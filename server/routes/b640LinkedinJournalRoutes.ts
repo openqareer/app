@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -44,9 +45,9 @@ async function readJournal(
 ) {
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
-  if (!principal.candidate) return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+  if (!principal.candidate) return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
   const query = querySchema.safeParse(request.query ?? {});
-  if (!query.success) return sendError(reply, request, 400, 'invalid_query', 'Проверьте параметры журнала.', false);
+  if (!query.success) return sendError(reply, request, 400, 'invalid_query', t('Проверьте параметры журнала.'), false);
   const candidateId = principal.candidate.id;
   const replied = replies(deps, stores, candidateId, request, reply);
   if (!replied) return reply;

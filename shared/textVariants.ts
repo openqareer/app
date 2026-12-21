@@ -4,7 +4,16 @@
  * Перегенерация не расходует месячную квоту: предел считается здесь же.
  */
 
-export const TEXT_VARIANT_KINDS = ['letter', 'resume', 'post', 'comment', 'headline', 'message'] as const;
+import { t } from './i18n/t';
+
+export const TEXT_VARIANT_KINDS = [
+  'letter',
+  'resume',
+  'post',
+  'comment',
+  'headline',
+  'message',
+] as const;
 export type TextVariantKind = (typeof TEXT_VARIANT_KINDS)[number];
 
 /** Сколько других вариантов можно получить у одного текста. */
@@ -14,11 +23,20 @@ export const VARIANT_WISH_MAX_LENGTH = 300;
 export const VARIANT_WISH_CHIPS = ['shorter', 'warmer', 'formal', 'numbers'] as const;
 export type VariantWishChip = (typeof VARIANT_WISH_CHIPS)[number];
 
+/** Подписи читаются при показе: язык интерфейса известен только тогда, а не при загрузке модуля. */
 export const VARIANT_WISH_LABELS: Readonly<Record<VariantWishChip, string>> = {
-  shorter: 'Короче',
-  warmer: 'Теплее',
-  formal: 'Официальнее',
-  numbers: 'Больше цифр',
+  get shorter() {
+    return t('Короче');
+  },
+  get warmer() {
+    return t('Теплее');
+  },
+  get formal() {
+    return t('Официальнее');
+  },
+  get numbers() {
+    return t('Больше цифр');
+  },
 };
 
 export interface VariantWish {

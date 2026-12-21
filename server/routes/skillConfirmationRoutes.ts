@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -128,55 +129,73 @@ const REFUSALS = {
   unavailable: {
     status: 503,
     code: 'skill_quiz_unavailable',
-    message: 'Тест сейчас не собрать. Попробуйте позже.',
+    get message() {
+      return t('Тест сейчас не собрать. Попробуйте позже.');
+    },
     retryable: true,
   },
   notInProfile: {
     status: 404,
     code: 'skill_not_in_profile',
-    message: 'Такого навыка нет в профиле.',
+    get message() {
+      return t('Такого навыка нет в профиле.');
+    },
     retryable: false,
   },
   notCheckable: {
     status: 422,
     code: 'skill_quiz_not_checkable',
-    message: 'Этот навык тестом не проверить. Разберите его в беседе с ИИ-консультантом.',
+    get message() {
+      return t('Этот навык тестом не проверить. Разберите его в беседе с ИИ-консультантом.');
+    },
     retryable: false,
   },
   busy: {
     status: 429,
     code: 'skill_quiz_busy',
-    message: 'Тест уже собирается. Подождите несколько секунд.',
+    get message() {
+      return t('Тест уже собирается. Подождите несколько секунд.');
+    },
     retryable: true,
   },
   attemptNotFound: {
     status: 404,
     code: 'skill_quiz_attempt_not_found',
-    message: 'Попытка не найдена.',
+    get message() {
+      return t('Попытка не найдена.');
+    },
     retryable: false,
   },
   submitted: {
     status: 409,
     code: 'skill_quiz_attempt_submitted',
-    message: 'Эта попытка уже сдана.',
+    get message() {
+      return t('Эта попытка уже сдана.');
+    },
     retryable: false,
   },
   notApplicable: {
     status: 409,
     code: 'skill_quiz_attempt_not_applicable',
-    message: 'Результат этой попытки уже записан или ещё не получен.',
+    get message() {
+      return t('Результат этой попытки уже записан или ещё не получен.');
+    },
     retryable: false,
   },
   alreadyConfirmed: {
     status: 409,
     code: 'skill_already_confirmed',
-    message: 'Навык уже подтверждён, неудачная попытка его не меняет.',
+    get message() {
+      return t('Навык уже подтверждён, неудачная попытка его не меняет.');
+    },
     retryable: false,
   },
   noDispatcher: {
     status: 500,
     code: 'career_command_dispatcher_not_available',
-    message: 'Диспетчер карьерных команд недоступен.',
+    get message() {
+      return t('Диспетчер карьерных команд недоступен.');
+    },
     retryable: false,
   },
 } as const satisfies Record<string, Refusal>;
@@ -269,7 +288,7 @@ function legacyResult(attempt: SkillQuizAttempt): QuizEvaluationResult {
   return {
     ...result,
     quizId: attempt.id,
-    statusLabel: result.passed ? 'подтверждён' : 'не подтверждено',
+    statusLabel: result.passed ? t('подтверждён') : t('не подтверждено'),
     verifiedBadgeAwarded: false,
     review: [...result.review],
   };

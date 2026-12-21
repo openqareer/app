@@ -44,6 +44,7 @@ import {
   type FormReadiness,
 } from './model/formModel';
 import { missingRequiredLine } from './model/phoneTexts';
+import { shownQuestionText } from './model/standardQuestion';
 
 type Mark =
   { readonly kind: 'idle' | 'busy' | 'done' } | { readonly kind: 'error'; readonly text: string };
@@ -238,7 +239,7 @@ function Question({ question, suggestion, hint, state, rejected }: QuestionProps
   return (
     <li className="qa">
       <div className="qa-q">
-        <span>{inline && question.required ? `${question.text} *` : question.text}</span>
+        <span>{inline && question.required ? `${shownQuestionText(question)} *` : shownQuestionText(question)}</span>
         {suggestion && value === suggestion.text ? (
           <InfoTip label={t('Откуда ответ')} text={`${suggestion.source}: ${suggestion.text}`} />
         ) : null}
@@ -249,7 +250,7 @@ function Question({ question, suggestion, hint, state, rejected }: QuestionProps
         {/* У вопроса с выбором название несёт сама группа вариантов. */}
         {isChoice(question) ? null : (
           <label className="vh" htmlFor={fieldId}>
-            {t('Ваш ответ: {text}', { text: question.text })}
+            {t('Ваш ответ: {text}', { text: shownQuestionText(question) })}
           </label>
         )}
         <AnswerField

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { getCurrencyRates } from '../currency/cbrRates';
 import { careerTimeZone } from './careerRoleCounts';
 import { matchedFacetsResponse, readMatchedPart, withFilteredDates, type MatchedPart } from './matchedVacancyPart';
@@ -631,7 +632,7 @@ export function registerMatchedVacancyRoutes(app: FastifyInstance, deps: RouteDe
         return reply.code(400).send({
           error: {
             code: 'invalid_query',
-            message: 'Неизвестное значение фильтра вакансий',
+            message: t('Неизвестное значение фильтра вакансий'),
             requestId: request.id,
             retryable: false,
           },

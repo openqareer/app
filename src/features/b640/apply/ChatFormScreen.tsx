@@ -10,6 +10,7 @@ import { chatAskLabel, chatMeta } from './model/chatFormModel';
 import { answerOf, readiness, readinessTitle, type FormReadiness } from './model/formModel';
 import { useChatQuestionnaire, type ChatQuestionnaireState } from './hh/useChatQuestionnaire';
 import { chatReadyLine } from './model/phoneTexts';
+import { shownQuestionText } from './model/standardQuestion';
 
 /** Пройденный шаг: ссылка-заглушка без адреса, как в макете, — отклик уже ушёл. */
 function DoneStep({ label, checked }: { readonly label: string; readonly checked: boolean }) {
@@ -107,7 +108,7 @@ function Questions({
         return (
           <li className="qa" key={question.id}>
             <div className="qa-q">
-              <span>{question.text}</span>
+              <span>{shownQuestionText(question)}</span>
             </div>
             <div className="field">
               <label className="vh" htmlFor={fieldId}>

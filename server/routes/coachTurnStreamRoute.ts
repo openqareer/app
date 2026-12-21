@@ -4,6 +4,7 @@ import type { RouteDeps } from './deps';
 import { authenticateCandidate, sendError } from './helpers';
 import { withStaleAnalysis } from './coachTurnAnalysis';
 import { turnStreamHub, turnStreamId, type TurnStreamEvent } from './coachTurnStreamHub';
+import { t } from '../../shared/i18n/t';
 
 /** Proxies drop an idle connection; a comment line every 15 s keeps it open. */
 const HEARTBEAT_MS = 15_000;
@@ -39,7 +40,7 @@ export function registerCoachTurnStreamRoute(app: FastifyInstance, deps: RouteDe
       if (!candidate) return reply;
       const { key } = z.object({ key: z.string().uuid() }).parse(request.params);
       if (!deps.candidateStore.getCoachTurn(candidate.id, key)) {
-        return sendError(reply, request, 404, 'turn_not_found', 'Ответ не найден.', false);
+        return sendError(reply, request, 404, 'turn_not_found', t('Ответ не найден.'), false);
       }
       const sse = openStream(reply, open);
       const finish = (): void => {

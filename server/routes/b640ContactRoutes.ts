@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
@@ -92,7 +93,7 @@ async function listContacts(
   const candidate = sessionCandidate(request, reply, principal.candidate);
   if (!candidate) return reply;
   const query = querySchema.safeParse(request.query ?? {});
-  if (!query.success) return sendError(reply, request, 400, 'invalid_query', 'Неверные параметры списка контактов.', false);
+  if (!query.success) return sendError(reply, request, 400, 'invalid_query', t('Неверные параметры списка контактов.'), false);
   const repository = connectionRepository(deps, request, reply);
   if (!repository) return reply;
   const { contacts, receipt } = contactSources(deps, repository, candidate.id);
@@ -126,11 +127,11 @@ async function putStatus(
   if (!candidate) return reply;
   const contactId = contactIdSchema.safeParse((request.params as { contactId?: string }).contactId);
   const body = statusBodySchema.safeParse(request.body ?? {});
-  if (!body.success) return sendError(reply, request, 400, 'invalid_body', 'Неверный статус контакта.', false);
+  if (!body.success) return sendError(reply, request, 400, 'invalid_body', t('Неверный статус контакта.'), false);
   const repository = connectionRepository(deps, request, reply);
   if (!repository) return reply;
   const known = contactId.success && contactSources(deps, repository, candidate.id).contacts.some((contact) => contact.id === contactId.data);
-  if (!contactId.success || !known) return sendError(reply, request, 404, 'contact_not_found', 'Контакт не найден.', false);
+  if (!contactId.success || !known) return sendError(reply, request, 404, 'contact_not_found', t('Контакт не найден.'), false);
   const at = statuses.set(candidate.id, contactId.data, body.data.state, new Date().toISOString());
   const data: B640ContactStatusResult = { contactId: contactId.data, state: body.data.state, at };
   return { data, meta: { requestId: request.id } };

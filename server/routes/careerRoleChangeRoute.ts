@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { careerRoleId } from '../../shared/roleProposals';
@@ -45,7 +46,7 @@ export async function handleChangeCareerRole(
   if (!candidate) return undefined;
   const parsed = careerRoleChangeSchema.safeParse(request.body);
   if (!parsed.success) {
-    return sendError(reply, request, 400, 'invalid_role', 'Название роли не прочиталось.', false);
+    return sendError(reply, request, 400, 'invalid_role', t('Название роли не прочиталось.'), false);
   }
   const stored = workspaceForWrite(deps.candidateStore, candidate.id);
   const now = new Date().toISOString();
@@ -57,7 +58,7 @@ export async function handleChangeCareerRole(
   }
   const applied = applyRoleChange(deps, candidate.id, stored, parsed.data);
   if (!applied) {
-    const message = 'В подборе уже десять ролей. Уберите одну, чтобы добавить новую.';
+    const message = t('В подборе уже десять ролей. Уберите одну, чтобы добавить новую.');
     return sendError(reply, request, 409, 'too_many_roles', message, false);
   }
   deps.matchedPoolPrecompute?.prioritizeCampaign(candidate.id);

@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { PLATFORM_LABELS, type ConnectionPlatform } from './platformLabels';
 
 export interface ProfileReplaceOfferProps {
@@ -20,16 +21,17 @@ export function ProfileReplaceOffer({ platform, busy, onReplace }: ProfileReplac
     <section className="career-account-card" aria-labelledby="profile-replace-title">
       <div className="career-account-card-header">
         <h3 id="profile-replace-title" className="career-account-card-title">
-          {connected} подключён без импорта
+          {t('{connected} подключён без импорта', { connected })}
         </h3>
       </div>
       <p className="career-account-row-desc">
-        Профиль собран из {source} и не изменился. {connected} работает для откликов и
-        контактов. Если хотите строить профиль по {connected}, замените его: факты и резюме из{' '}
-        {source} уйдут из профиля, исправленные вами факты останутся.
+        {t(
+          'Профиль собран из {source} и не изменился. {connected} работает для откликов и контактов. Если хотите строить профиль по {connected}, замените его: факты и резюме из {source} уйдут из профиля, исправленные вами факты останутся.',
+          { source, connected },
+        )}
       </p>
       <button type="button" className="career-btn is-sm" disabled={busy} onClick={onReplace}>
-        {busy ? 'Заменяем…' : `Заменить профиль данными с ${connected}`}
+        {busy ? t('Заменяем…') : t('Заменить профиль данными с {connected}', { connected })}
       </button>
     </section>
   );
