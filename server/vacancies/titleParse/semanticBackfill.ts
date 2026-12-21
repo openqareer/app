@@ -1,3 +1,4 @@
+import { rewriteSemanticInPieces } from './semanticRewrite';
 import type { DatabaseSync } from 'node:sqlite';
 import { TAXONOMY_VERSION, type FunctionCode } from '../../../shared/roleTaxonomy';
 import { MIGRATION_35 } from '../../data/sqliteSchema';
@@ -35,6 +36,8 @@ export interface SemanticBackfillReport {
   readonly ontologyCorrected: number;
   /** B901: окно глубокого догона, если оно шло в этом шаге: сколько строк найдено и докуда дошёл курсор. */
   readonly deepWindow: { readonly found: number; readonly publishedMs: number | null } | null;
+  /** B901: строки индекса, переписанные в этом шаге правками разбора, и самая большая порция записи. */
+  readonly rewrite: { readonly rows: number; readonly biggestPiece: number } | null;
 }
 
 const PAUSED_REPORT: SemanticBackfillReport = {
@@ -47,6 +50,7 @@ const PAUSED_REPORT: SemanticBackfillReport = {
   relabeled: 0,
   ontologyCorrected: 0,
   deepWindow: null,
+  rewrite: null,
 };
 
 /** B761: докуда дошли обходы разметки; переживает перезапуск процесса. */
@@ -154,6 +158,9 @@ export class SemanticBackfill {
   private missingCursor: MissingCursor | null = MISSING_START;
   /** Граница «свежих» для этого запуска: строки новее неё догоняются в каждом шаге. */
   private freshCutoffMs: number | null = null;
+  /** Для журнала: сколько строк индекса переписано правками разбора и самая большая порция. */
+  private rewrittenRows = 0;
+  private biggestRewritePiece = 0;
   private deepMissing: DeepMissingState | undefined;
   private lastDeepMissingAt = 0;
   private readonly deepMissingCursor: PassCursor<DeepMissingState>;
@@ -245,6 +252,8 @@ export class SemanticBackfill {
         stages[name] = Date.now() - startedAt;
       }
     };
+    const rewrittenBefore = this.rewrittenRows;
+    this.biggestRewritePiece = 0;
     const ontologyCorrected = timed('corrections', () => this.correctByExactOntology());
     const relabeled = timed('relabel', () => this.relabelStale(RELABEL_CHUNK));
     const caughtUp = timed('catchUp', () => this.catchUpMissing(chunk));
@@ -278,6 +287,10 @@ export class SemanticBackfill {
       relabeled,
       ontologyCorrected,
       deepWindow,
+      rewrite:
+        this.rewrittenRows > rewrittenBefore
+          ? { rows: this.rewrittenRows - rewrittenBefore, biggestPiece: this.biggestRewritePiece }
+          : null,
     };
   }
 
@@ -414,31 +427,32 @@ export class SemanticBackfill {
       `UPDATE title_parse SET functions = ?, level_rank = ?, parsed_by = 'rules', model = NULL,
          taxonomy_version = ?, parsed_at = ? WHERE title_key = ?`,
     );
-    const drop = this.database.prepare('DELETE FROM vacancy_semantic WHERE title_key = ?');
     // Без строки очереди модель взяла бы название снова и вернула свой разбор.
     const keepFromModel = this.database.prepare(
       `INSERT OR REPLACE INTO title_parse_model_queue (title_key, eligible, failures, frozen)
        VALUES (?, 0, 0, 0)`,
     );
     const now = Date.now();
-    this.database.exec('BEGIN');
-    try {
-      for (const correction of corrections) {
-        update.run(
-          correction.functions,
-          correction.levelRank,
-          TAXONOMY_VERSION,
-          now,
-          correction.key,
-        );
-        drop.run(correction.key);
+    for (const correction of corrections) {
+      // B901: строки индекса переписываются, а не удаляются, и раньше разбора названия: прерванный
+      // проход остаётся находимым (title_parse ещё старый) и ничего не теряет.
+      this.rewriteIndexRows(correction.key, JSON.parse(correction.functions) as string[], correction.levelRank);
+      this.database.exec('BEGIN');
+      try {
+        update.run(correction.functions, correction.levelRank, TAXONOMY_VERSION, now, correction.key);
         keepFromModel.run(correction.key);
+        this.database.exec('COMMIT');
+      } catch (error) {
+        this.database.exec('ROLLBACK');
+        throw error;
       }
-      this.database.exec('COMMIT');
-    } catch (error) {
-      this.database.exec('ROLLBACK');
-      throw error;
     }
+  }
+
+  private rewriteIndexRows(titleKey: string, functions: readonly string[], levelRank: number | null): void {
+    const { rows, biggestPiece } = rewriteSemanticInPieces(this.database, titleKey, { functions, levelRank });
+    this.rewrittenRows += rows;
+    this.biggestRewritePiece = Math.max(this.biggestRewritePiece, biggestPiece);
   }
 
   /**
@@ -472,8 +486,8 @@ export class SemanticBackfill {
 
   /**
    * Смена словаря (`TAXONOMY_VERSION`): разбор правилами старой версии
-   * пересчитывается, строки индекса по этому названию удаляются, и ближайший
-   * проход наполнения вставляет их заново уже с новым разбором. Модельный
+   * пересчитывается, строки индекса по этому названию переписываются сразу
+   * с новым разбором (B901: не удаляются). Модельный
    * разбор не трогается — он главнее правил.
    */
   private relabelStale(limit: number): number {
@@ -498,11 +512,12 @@ export class SemanticBackfill {
       `UPDATE title_parse SET functions = ?, level_rank = ?, taxonomy_version = ?, parsed_at = ?
        WHERE title_key = ? AND parsed_by = 'rules'`,
     );
-    const drop = this.database.prepare('DELETE FROM vacancy_semantic WHERE title_key = ?');
     const now = Date.now();
-    this.database.exec('BEGIN');
-    try {
-      for (const row of parsed) {
+    for (const row of parsed) {
+      // B901: переписывание, а не удаление: строки не выпадают из подбора до догона; title_parse — после них.
+      this.rewriteIndexRows(row.title_key, row.parsed.functions, row.parsed.levelRank);
+      this.database.exec('BEGIN');
+      try {
         update.run(
           JSON.stringify(row.parsed.functions),
           row.parsed.levelRank,
@@ -510,12 +525,11 @@ export class SemanticBackfill {
           now,
           row.title_key,
         );
-        drop.run(row.title_key);
+        this.database.exec('COMMIT');
+      } catch (error) {
+        this.database.exec('ROLLBACK');
+        throw error;
       }
-      this.database.exec('COMMIT');
-    } catch (error) {
-      this.database.exec('ROLLBACK');
-      throw error;
     }
     return stale.length;
   }
