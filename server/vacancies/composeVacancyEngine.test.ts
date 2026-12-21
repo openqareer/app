@@ -1,9 +1,10 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
 import { composeVacancyEngine } from './composeVacancyEngine';
+import { registrySnapshotPath } from './registrySnapshot';
 import { detectLink } from '../companyDirectory/curation/adminUrl';
 import { SqliteCompanyDirectoryRepository } from '../data/sqliteCompanyDirectoryRepository';
 import { PLACEMENT_TABLES } from '../companyDirectory/placement/placementSchema';
@@ -49,6 +50,23 @@ describe('composeVacancyEngine (B230)', () => {
     // Настройки обхода hh.ru читаются из той же базы.
     expect(maintenance.hhCrawlSettings.read()).toEqual(http.hhCrawlSettings.read());
 
+    http.close();
+    maintenance.close();
+  });
+
+  it('B901: обслуживание кладёт снимок реестра, веб берёт его и видит те же площадки', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'compose-engine-'));
+    directories.push(directory);
+    const databasePath = join(directory, 'db.sqlite');
+    const fetcher = async () => [];
+    const base = { databasePath, fetchRobots: offline, fetcher, recluster: { mode: 'off' } } as const;
+
+    const maintenance = composeVacancyEngine({ ...base, registry: 'write' });
+    expect(existsSync(registrySnapshotPath(databasePath))).toBe(true);
+    const http = composeVacancyEngine({ ...base, registry: 'read' });
+
+    const ids = (engine: typeof http.engine) => engine.getSources().map((s) => s.id).sort();
+    expect(ids(http.engine)).toEqual(ids(maintenance.engine));
     http.close();
     maintenance.close();
   });

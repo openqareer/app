@@ -1,6 +1,11 @@
 import { DatabaseRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
 import { NEW_BOARDS_PER_DAY_ENV, readRolloutPlacementBoards } from './placementBoardRollout';
 import { abortableSleep } from './abortableSleep';
+import {
+  readRegistrySnapshot,
+  registrySnapshotPath,
+  writeRegistrySnapshot,
+} from './registrySnapshot';
 import { readVerifiedRequestedAts } from './verifiedRequestedAts';
 import { readAdminRequestedSource, readAdminSources } from './adminLinkSources';
 import { SwitchedOffCache, readSwitchedOffSources } from './switchedOffSources';
@@ -53,6 +58,8 @@ export interface ComposedVacancyEngine {
 export interface ComposeVacancyEngineOptions {
   readonly databasePath: string;
   readonly registerRequestedAts?: boolean;
+  /** B901: `'write'` — обслуживание кладёт снимок реестра, `'read'` — веб берёт его вместо пересчёта. */
+  readonly registry?: 'read' | 'write';
   /** Подмена сети в тестах: по умолчанию — настоящие площадки, robots и ссылки. */
   readonly fetcher?: SourceFetcher;
   readonly fetchRobots?: RobotsFetcher;
@@ -196,6 +203,27 @@ function createHhCrawlCoordinator(
   });
 }
 
+/**
+ * B901: реестр считает обслуживание и кладёт снимок (`registry: 'write'`); веб (`'read'`) берёт снимок
+ * и пересчитывает сам, только если его нет или он старше недели.
+ */
+function registryFor(options: ComposeVacancyEngineOptions): RegisteredVacancySource[] {
+  const path = registrySnapshotPath(options.databasePath);
+  if (options.registry === 'read') {
+    const snapshot = readRegistrySnapshot(path, Date.now());
+    if (snapshot) return snapshot;
+  }
+  const sources = registryWithCompanyChannels(options.databasePath);
+  if (options.registry === 'write') {
+    try {
+      writeRegistrySnapshot(path, sources, Date.now());
+    } catch {
+      // Снимок — ускорение старта веба; без него веб посчитает реестр сам.
+    }
+  }
+  return sources;
+}
+
 export function composeVacancyEngine(options: ComposeVacancyEngineOptions): ComposedVacancyEngine {
   const pool = new SqliteVacancyPoolStore({
     databasePath: options.databasePath,
@@ -213,7 +241,7 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
   // Карточки пула LinkedIn читаются своим соединением и только при опросе источника.
   const poolJobs = createPoolJobsReader(options.databasePath, (id) => engine.hasVacancy(id));
   const engine: MultiSourceVacancyEngine = new MultiSourceVacancyEngine({
-    sources: registryWithCompanyChannels(options.databasePath),
+    sources: registryFor(options),
     ...(options.registerRequestedAts
       ? {
           loadRequestedSource: (sourceId) =>

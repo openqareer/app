@@ -226,6 +226,7 @@ const careerCommandExecutor = new CareerCommandConnectorRouter({
 const vacancyEngine = composeVacancyEngine({
   databasePath: config.databasePath,
   recluster: { mode: 'off' },
+  registry: 'read',
   matchMode: config.matchMode,
 });
 const { engine: multiSourceEngine, hhCrawlSettings } = vacancyEngine;
