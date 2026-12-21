@@ -109,7 +109,7 @@ function Footer(props: ShellProps) {
         <div className="ps-footer-group">
           <b>{chrome.legal}</b>
           {legal.map((slug, index) => (
-            <a key={slug} href={localizedPath(`/legal/${slug}`, code)}>
+            <a key={slug} href={localizedPath(`/legal/${slug}`, 'en')} hrefLang="en">
               {chrome.legalLinks[index]}
             </a>
           ))}

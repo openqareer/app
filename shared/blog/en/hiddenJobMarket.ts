@@ -209,6 +209,6 @@ export const EN_HIDDEN_JOB_MARKET: LocalizedGuide = {
       date: '2026-12-21',
     },
   ],
-  related: ['how-to-message-a-recruiter', 'linkedin-job-search', 'ghost-jobs'],
+  related: ['informational-interviews', 'how-to-message-a-recruiter', 'linkedin-job-search'],
   queries: ['hidden job market', 'hidden job market percentage', 'hidden job market examples'],
 };

@@ -457,10 +457,12 @@ describe('B891: the pass reports itself, by family and gate', () => {
   });
 
   it('the WAL gate resumes soon after the stop threshold, not hours later', () => {
+    // B901 21.12: ждём выше 900 МБ, продолжаем ниже 700: пик пилы WAL (~600) ворота не закрывает.
     const gate = createWalGate();
-    expect(gate(650)).toBe(false);
-    expect(gate(560)).toBe(false);
-    expect(gate(540)).toBe(true);
+    expect(gate(650)).toBe(true);
+    expect(gate(950)).toBe(false);
+    expect(gate(760)).toBe(false);
+    expect(gate(690)).toBe(true);
   });
 });
 

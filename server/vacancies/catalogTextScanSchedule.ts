@@ -6,7 +6,8 @@ import { createCatalogTextScan, type HideNoTextMode } from './catalogTextHidden'
 const BETWEEN_STEPS_MS = 1_500;
 const BETWEEN_PASSES_MS = 60 * 60_000;
 const AFTER_FAILURE_MS = 10 * 60_000;
-const FIRST_STEP_MS = 15 * 60_000;
+// B901 21.12: см. catalogAddressFillSchedule — процесс живёт меньше прежних 15 минут.
+const FIRST_STEP_MS = 3 * 60_000;
 const REPORT_EVERY_STEPS = 200;
 /** Как у пережатия: раздутый WAL — обход ждёт, чтобы не мешать pool-repack. */
 const MAX_WAL_MB = 600;

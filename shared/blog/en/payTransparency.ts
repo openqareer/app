@@ -302,10 +302,6 @@ export const EN_PAY_TRANSPARENCY: LocalizedGuide = {
       date: '2026-12-21',
     },
   ],
-  related: [
-    'salary-expectations-on-application',
-    'how-to-negotiate-a-job-offer',
-    'questions-to-ask-in-an-interview',
-  ],
+  related: ['salary-expectations-on-application', 'w2-vs-1099', 'questions-to-ask-in-an-interview'],
   queries: ['pay transparency laws by state', 'pay transparency law', 'pay transparency states'],
 };
