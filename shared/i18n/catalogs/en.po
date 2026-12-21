@@ -1968,7 +1968,7 @@ msgid "OpenQareer соберёт свежие вакансии и подгото
 msgstr "OpenQareer will collect fresh jobs and prepare a resume for each."
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthSiteFrame.tsx:43
+#: src/features/site/AuthSiteFrame.tsx:76
 msgid "OpenQareer, главная"
 msgstr "OpenQareer home"
 
@@ -13029,7 +13029,7 @@ msgid "Настройка не сохранилась."
 msgstr "The setting wasn’t saved."
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthSiteFrame.tsx:74
+#: src/features/site/AuthSiteFrame.tsx:60
 msgid "Настройки cookie"
 msgstr "Cookie settings"
 
@@ -16888,7 +16888,7 @@ msgid "Отказ канала и очередь ошибок"
 msgstr "Channel failure and the error queue"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthSiteFrame.tsx:40
+#: src/features/site/AuthSiteFrame.tsx:42
 msgid "Отказ от ответственности"
 msgstr "Disclaimer"
 
@@ -18457,7 +18457,7 @@ msgid "Отстаёт «{title}»"
 msgstr "“{title}” is behind"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthSiteFrame.tsx:37
+#: src/features/site/AuthSiteFrame.tsx:39
 msgid "Оферта"
 msgstr "Terms of service"
 
@@ -20836,7 +20836,7 @@ msgstr "Useful evidence"
 
 #. js-lingui-explicit-id
 #: server/auth/emailPrivacyFooter.ts:12
-#: src/features/site/AuthSiteFrame.tsx:38
+#: src/features/site/AuthSiteFrame.tsx:40
 msgid "Политика обработки персональных данных"
 msgstr "Privacy policy"
 
@@ -21515,7 +21515,7 @@ msgid "Правки профиля"
 msgstr "Profile edits"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthSiteFrame.tsx:63
+#: src/features/site/AuthSiteFrame.tsx:49
 msgid "Право"
 msgstr "Legal"
 
@@ -23592,7 +23592,7 @@ msgid "Разделы профиля"
 msgstr "Profile sections"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthSiteFrame.tsx:52
+#: src/features/site/AuthSiteFrame.tsx:85
 msgid "Разделы сайта"
 msgstr "Sections"
 
@@ -26397,7 +26397,7 @@ msgstr "Consent given {since}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/ResponseDetail.tsx:48
-#: src/features/site/AuthSiteFrame.tsx:39
+#: src/features/site/AuthSiteFrame.tsx:41
 msgid "Согласие на обработку данных"
 msgstr "Consent to data processing"
 
@@ -27641,7 +27641,7 @@ msgstr "We couldn’t check your plan right now. Try again in a minute."
 #: src/features/b640/vacancies/card/desktop/Quota.tsx:27
 #: src/features/b640/vacancies/card/desktop/Quota.tsx:38
 #: src/features/b640/vacancies/card/quotaModel.ts:25
-#: src/features/site/AuthSiteFrame.tsx:53
+#: src/features/site/AuthSiteFrame.tsx:86
 msgid "Тарифы"
 msgstr "Plans"
 
@@ -29638,7 +29638,7 @@ msgid "Частые"
 msgstr "Popular"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthSiteFrame.tsx:54
+#: src/features/site/AuthSiteFrame.tsx:87
 msgid "Частые вопросы"
 msgstr "FAQ"
 

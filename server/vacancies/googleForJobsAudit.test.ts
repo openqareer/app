@@ -26,7 +26,6 @@ function sampleCluster(overrides: Partial<VacancyCluster> = {}): VacancyCluster 
     lastSeenAt: '2026-09-14T08:00:00.000Z',
     status: 'active',
     vacanciesCount: 1,
-    // Salary keeps the card in the indexable set, the only one with JobPosting.
     salary: { from: 90000, to: 110000, currency: 'EUR' },
     ...overrides,
   };
@@ -139,11 +138,11 @@ describe('B227: аудит разметки Google for Jobs (Schema.org JobPosti
   });
 
   it('ставит validThrough через 30 дней после последней проверки и не выдумывает остальное', () => {
-    const detail = buildVacancyDetail(sampleCluster({ canonicalLocation: undefined }));
+    const detail = buildVacancyDetail(sampleCluster({ salary: undefined }));
     const posting = detail!.jsonLd['@graph'].find((node) => node['@type'] === 'JobPosting');
     // 03.11: the card was still up when last seen (14.09), so the horizon counts from then.
     expect(posting!.validThrough).toBe('2026-10-14T08:00:00.000Z');
-    expect(posting).not.toHaveProperty('jobLocation');
+    expect(posting).not.toHaveProperty('baseSalary');
     // The language is read from the employer's own text, which is Russian here.
     expect(posting!.inLanguage).toBe('ru');
   });
