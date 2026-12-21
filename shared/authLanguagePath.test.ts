@@ -11,6 +11,12 @@ describe('authLanguagePath', () => {
     });
   });
 
+  it('reads the German prefix of the auth pages', () => {
+    expect(splitAuthPath('/de/signup')).toEqual({ language: 'de', path: '/signup' });
+    expect(splitAuthPath('/de/tariffs')).toEqual({ language: 'ru', path: '/de/tariffs' });
+    expect(localizeAuthTarget('/login?next=%2Fapp', 'de')).toBe('/de/login?next=%2Fapp');
+  });
+
   it('leaves Russian and other English addresses alone', () => {
     expect(splitAuthPath('/login')).toEqual({ language: 'ru', path: '/login' });
     expect(splitAuthPath('/en/tariffs')).toEqual({ language: 'ru', path: '/en/tariffs' });
@@ -26,9 +32,10 @@ describe('authLanguagePath', () => {
 });
 
 describe('authHrefFor', () => {
-  it('sends English pages to English auth and leaves other languages on the Russian pages', async () => {
+  it('sends translated languages to their own auth and leaves the rest on the Russian pages', async () => {
     const { authHrefFor } = await import('./authLanguagePath');
     expect(authHrefFor('/signup', 'en')).toBe('/en/signup');
-    expect(authHrefFor('/login', 'de')).toBe('/login');
+    expect(authHrefFor('/login', 'fr')).toBe('/login');
+    expect(authHrefFor('/login', 'de')).toBe('/de/login');
   });
 });
