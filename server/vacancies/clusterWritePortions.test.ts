@@ -56,6 +56,15 @@ function afterEachCommit(onCommit: (statement: string) => void): void {
   unwatch.push(watchWriteHolds((hold) => onCommit(hold.statement), 0));
 }
 
+describe('hasClusters (B901)', () => {
+  it('отвечает «есть ли кластеры» без подсчёта всех строк', () => {
+    const store = new SqliteVacancyPoolStore({ databasePath: ':memory:' });
+    expect(store.hasClusters()).toBe(false);
+    store.saveClusters(clusterVacancies(distinct(1)));
+    expect(store.hasClusters()).toBe(true);
+  });
+});
+
 describe('cluster write in short transactions (PRB-041)', () => {
   it('commits at the time budget and pauses between transactions, not after the last', () => {
     const pause = vi.fn();
