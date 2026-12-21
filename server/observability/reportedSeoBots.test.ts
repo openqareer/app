@@ -3,26 +3,35 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { registerReportedSeoBotObservability, reportedBot, seoSurface } from './reportedSeoBots';
 import { timeBudget } from '../../shared/testing/timeBudget';
 
-const names = ['YandexBot', 'YandexAdditional', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'Google-Extended', 'Googlebot', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot'];
+const names = ['YandexBot', 'YandexAdditional', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'Google-Extended', 'Googlebot', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Bingbot', 'Applebot'];
 afterEach(() => vi.useRealTimers());
 
-async function fixture() {
+async function fixture(options?: { maxBuckets?: number }) {
   const app = Fastify();
   const log = vi.spyOn(app.log, 'info');
-  registerReportedSeoBotObservability(app);
+  registerReportedSeoBotObservability(app, options);
   app.get('/*', async (request, reply) => reply.code(request.headers['x-test-status'] ? Number(request.headers['x-test-status']) : 200).send('ok'));
   await app.ready();
   return { app, log };
 }
 function reports(log: { mock: { calls: unknown[][] } }) {
-  return log.mock.calls.map(([value]) => value as { event?: string; buckets: { bot: string; count: number; status: string }[]; overflowResponses: number; complete: boolean; partial: boolean }).filter((value) => value?.event === 'seo_reported_bot_responses');
+  return log.mock.calls.map(([value]) => value as { event?: string; buckets: { bot: string; count: number; status: string; verified?: string }[]; overflowResponses: number; complete: boolean; partial: boolean }).filter((value) => value?.event === 'seo_reported_bot_responses');
 }
 
 describe('reported crawler classification', () => {
   it('matches only bounded allowlisted tokens, with ambiguous identities separate', () => {
     for (const name of names) expect(reportedBot(`Mozilla/5.0 (compatible; ${name}/1.0)`)).toBe(name);
     expect(reportedBot('GPTBot Googlebot')).toBe('ambiguous');
-    for (const ua of [undefined, '', 'Mozilla/5.0', 'FakeGPTBot', 'Googlebot-News', `GPTBot ${'a'.repeat(2048)}`]) expect(reportedBot(ua)).toBeNull();
+    for (const ua of [undefined, '', 'Mozilla/5.0', 'Mozilla/5.0 (Macintosh) Safari/605', `GPTBot ${'a'.repeat(2048)}`]) expect(reportedBot(ua)).toBeNull();
+  });
+  it('puts unnamed self-declared crawlers into «other»', () => {
+    for (const ua of ['FakeGPTBot', 'Googlebot-News', 'Mozilla/5.0 (compatible; AhrefsBot/7.0)', 'Amazonbot/0.1']) expect(reportedBot(ua)).toBe('other');
+  });
+  it('maps new public sections', () => {
+    expect(seoSurface('/blog')).toBe('blog_index');
+    expect(seoSurface('/blog/some-post?x=1')).toBe('blog_post');
+    expect(seoSurface('/guides/cant-find-a-job')).toBe('guide');
+    expect(seoSurface('/tools/other-tool')).toBe('tool');
   });
   it('accepts public surface shapes without retaining inputs', () => {
     expect(seoSurface('/vacancies/job/example?email=private')).toBe('vacancy_job');
@@ -40,12 +49,12 @@ describe('response aggregation lifecycle', () => {
     await app.inject({ url: '/faq', headers: { 'user-agent': 'GPTBot Googlebot' } });
     await app.close();
     const [report] = reports(log);
-    expect(report).toMatchObject({ partial: true, complete: true, overflowResponses: 0, identity: 'reported_user_agent_unverified' });
+    expect(report).toMatchObject({ partial: true, complete: true, overflowResponses: 0 });
     expect(report.buckets).toEqual(expect.arrayContaining([
-      { bot: 'GPTBot', surface: 'faq', status: '200', count: 2 },
-      { bot: 'GPTBot', surface: 'faq', status: '502', count: 1 },
-      { bot: 'GPTBot', surface: 'faq', status: '5xx', count: 1 },
-      { bot: 'ambiguous', surface: 'faq', status: '200', count: 1 },
+      { bot: 'GPTBot', surface: 'faq', status: '200', verified: 'na', count: 2 },
+      { bot: 'GPTBot', surface: 'faq', status: '502', verified: 'na', count: 1 },
+      { bot: 'GPTBot', surface: 'faq', status: '5xx', verified: 'na', count: 1 },
+      { bot: 'ambiguous', surface: 'faq', status: '200', verified: 'na', count: 1 },
     ]));
     expect(report.buckets).toHaveLength(4);
     const json = JSON.stringify(report);
@@ -68,7 +77,7 @@ describe('response aggregation lifecycle', () => {
   });
   it('bounds cardinality and reports dropped buckets as incomplete, then resets overflow', async () => {
     vi.useFakeTimers();
-    const { app, log } = await fixture();
+    const { app, log } = await fixture({ maxBuckets: 256 });
     const paths = ['/', '/faq', '/support', '/tools/country-fit', '/legal/terms', '/legal/privacy', '/robots.txt', '/llms.txt', '/sitemap.xml', '/vacancies', '/salaries', '/vacancies/moscow'];
     let requests = 0;
     for (const bot of names) for (const url of paths) for (const status of [200, 302, 404]) {
@@ -84,4 +93,39 @@ describe('response aggregation lifecycle', () => {
     await app.close();
     expect(reports(log)[1]).toMatchObject({ complete: true, overflowResponses: 0 });
   }, timeBudget(30_000));
+});
+
+describe('status groups, address verification and shutdown', () => {
+  it('keeps 404 and 410 apart from other 4xx', async () => {
+    const { app, log } = await fixture();
+    for (const status of [404, 410, 429]) await app.inject({ url: '/vacancies/job/x', headers: { 'user-agent': 'ClaudeBot', 'x-test-status': String(status) } });
+    await app.close();
+    expect(reports(log)[0].buckets.map((b) => b.status).sort()).toEqual(['404', '410', '4xx']);
+  });
+  it('marks Googlebot by published address ranges and never stores the address', async () => {
+    const { app, log } = await fixture();
+    const ua = { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' };
+    await app.inject({ url: '/faq', headers: ua, remoteAddress: '66.249.66.1' });
+    await app.inject({ url: '/faq', headers: ua, remoteAddress: '203.0.113.9' });
+    await app.inject({ url: '/faq', headers: { 'user-agent': 'ClaudeBot' }, remoteAddress: '203.0.113.9' });
+    await app.close();
+    const { buckets } = reports(log)[0];
+    expect(buckets).toEqual(expect.arrayContaining([
+      expect.objectContaining({ bot: 'Googlebot', verified: 'yes', count: 1 }),
+      expect.objectContaining({ bot: 'Googlebot', verified: 'no', count: 1 }),
+      expect.objectContaining({ bot: 'ClaudeBot', verified: 'na', count: 1 }),
+    ]));
+    const json = JSON.stringify(reports(log));
+    expect(json).not.toContain('66.249');
+    expect(json).not.toContain('203.0.113');
+  });
+  it('writes the pending counts when a slot is stopped, before the five-minute tick', async () => {
+    vi.useFakeTimers();
+    const { app, log } = await fixture();
+    await app.inject({ url: '/blog', headers: { 'user-agent': 'Bingbot/2.0' } });
+    expect(reports(log)).toHaveLength(0);
+    await app.close();
+    expect(reports(log)).toHaveLength(1);
+    expect(reports(log)[0]).toMatchObject({ partial: true });
+  });
 });
