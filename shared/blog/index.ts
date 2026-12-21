@@ -20,6 +20,12 @@ import { FIND_JOB_AFTER_40 } from './posts/findJobAfter40';
 import { FIND_JOB_FAST } from './posts/findJobFast';
 import { FIND_JOB_NO_EXPERIENCE } from './posts/findJobNoExperience';
 import { FIND_REMOTE_JOB } from './posts/findRemoteJob';
+import { COUNTEROFFER } from './posts/counteroffer';
+import { UNUSED_VACATION_PAY } from './posts/unusedVacationPay';
+import { ELECTRONIC_EMPLOYMENT_RECORD } from './posts/electronicEmploymentRecord';
+import { JOB_BURNOUT } from './posts/jobBurnout';
+import { SECOND_JOB } from './posts/secondJob';
+import { REGISTER_AS_UNEMPLOYED } from './posts/registerAsUnemployed';
 import { HOW_MANY_APPLICATIONS } from './posts/howManyApplications';
 import { HOW_TO_PASS_INTERVIEW } from './posts/howToPassInterview';
 import { HR_INTERVIEW_QUESTIONS } from './posts/hrInterviewQuestions';
@@ -75,6 +81,12 @@ export const BLOG_POSTS: readonly Guide[] = [
   FIND_JOB_FAST,
   FIND_JOB_NO_EXPERIENCE,
   FIND_REMOTE_JOB,
+  COUNTEROFFER,
+  UNUSED_VACATION_PAY,
+  ELECTRONIC_EMPLOYMENT_RECORD,
+  JOB_BURNOUT,
+  SECOND_JOB,
+  REGISTER_AS_UNEMPLOYED,
   HOW_MANY_APPLICATIONS,
   HOW_TO_PASS_INTERVIEW,
   HR_INTERVIEW_QUESTIONS,

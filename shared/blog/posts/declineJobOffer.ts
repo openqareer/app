@@ -186,6 +186,7 @@ export const DECLINE_JOB_OFFER: Guide = {
   ],
   sources: [],
   related: [
+    '/blog/counteroffer',
     '/blog/job-offer-checklist',
     '/blog/negotiate-job-offer',
     '/blog/how-to-quit-a-job',

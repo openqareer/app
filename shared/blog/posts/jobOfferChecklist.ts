@@ -268,6 +268,7 @@ export const JOB_OFFER_CHECKLIST: Guide = {
     },
   ],
   related: [
+    '/blog/counteroffer',
     '/blog/how-to-quit-a-job',
     '/blog/probation-period',
     '/guides/cover-letter',
