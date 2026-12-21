@@ -110,6 +110,30 @@ const smartRecruiters: DetailTextSource = {
   },
 };
 
+const BAMBOOHR_PREFIX = 'ats-bamboohr-';
+
+/**
+ * BambooHR: текст приходит вместе с опросом доски (`bamboohrBoardFetch`). Чтец нужен там, где
+ * карточка при опросе не ответила, и чтобы такой опрос не стёр уже прочитанный текст.
+ */
+const bamboohr: DetailTextSource = {
+  format: 'json',
+  detailUrl: (sourceId, vacancy) => {
+    const board = sourceId.slice(BAMBOOHR_PREFIX.length);
+    if (!/^[a-z0-9][a-z0-9-]*$/i.test(board)) return undefined;
+    const url = httpsUrl(vacancy.url, `${board.toLowerCase()}.bamboohr.com`);
+    return url && /^\/careers\/\d+$/.test(url.pathname)
+      ? `${url.origin}${url.pathname}/detail`
+      : undefined;
+  },
+  readText: (payload) =>
+    htmlText(text(record(record(record(payload).result).jobOpening).description)),
+  family: { id: 'ats-bamboohr', perTick: 2 },
+  intervalMs: 3_000,
+  intervalJitterMs: 2_000,
+  backoffOn403: true,
+};
+
 /** Id позиции Eightfold живёт в публичной ссылке `/careers/job/<id>`. */
 function eightfoldPositionId(
   vacancy: Pick<UnifiedVacancy, 'url'>,
@@ -260,6 +284,7 @@ export function detailTextSourceFor(sourceId: string): DetailTextSource | undefi
   if (sourceId.startsWith(WORKDAY_SOURCE_PREFIX)) return workday;
   if (sourceId.startsWith(SMARTRECRUITERS_PREFIX)) return smartRecruiters;
   if (sourceId.startsWith(TALEO_SOURCE_PREFIX)) return TALEO_DETAIL;
+  if (sourceId.startsWith(BAMBOOHR_PREFIX)) return bamboohr;
   return BY_ID[sourceId] ?? freehireDetailTextSource(sourceId);
 }
 

@@ -1,4 +1,5 @@
 import { htmlToFeedText } from '../../connectors/feedText';
+import { elementInnerHtml } from '../htmlElement';
 
 /**
  * schema.org JobPosting со страницы вакансии (B641). Перенос `jsonld.go`
@@ -115,9 +116,8 @@ export function readJobPostingMicrodata(html: string): JsonLdPosting[] {
     const attribute = /\\b(?:content|datetime|href)\\s*=\\s*(["'])(.*?)\\1/i.exec(opening[0]);
     if (attribute?.[2]) return htmlToFeedText(attribute[2]).trim();
     if (tag === 'meta' || tag === 'link') return '';
-    const start = opening.index + opening[0].length;
-    const closing = new RegExp(`</${tag}\\s*>`, 'i').exec(html.slice(start));
-    return closing ? htmlToFeedText(html.slice(start, start + closing.index)).trim() : '';
+    // SuccessFactors вкладывает `span` в `span`: первый закрывающий тег обрывал текст на первой фразе.
+    return htmlToFeedText(elementInnerHtml(html, tag, opening)?.content ?? '').trim();
   };
   const title = field('title');
   if (!title) return [];
