@@ -212,6 +212,7 @@ export const ONLINE_INTERVIEW: Guide = {
   ],
   sources: [],
   related: [
+    '/blog/interview-in-english',
     '/blog/how-to-pass-interview',
     '/blog/tell-about-yourself',
     '/blog/questions-to-ask-an-employer',

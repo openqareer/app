@@ -218,6 +218,7 @@ export const FIND_JOB_FAST: Guide = {
   ],
   sources: [],
   related: [
+    '/blog/avito-job-search',
     '/blog/no-replies-to-applications',
     '/blog/interview-questions-and-answers',
     '/blog/where-to-find-a-job',

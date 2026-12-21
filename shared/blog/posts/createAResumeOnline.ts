@@ -283,6 +283,7 @@ export const CREATE_A_RESUME_ONLINE: Guide = {
     },
   ],
   related: [
+    '/blog/ai-for-job-search',
     '/guides/how-to-write-a-resume',
     '/blog/resume-template',
     '/guides/cover-letter',

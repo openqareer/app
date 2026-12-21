@@ -45,6 +45,12 @@ import { STRENGTHS_AND_WEAKNESSES } from './posts/strengthsAndWeaknesses';
 import { TELL_ABOUT_YOURSELF } from './posts/tellAboutYourself';
 import { ABOUT_ME_IN_A_RESUME } from './posts/aboutMeInResume';
 import { WHICH_COUNTRY_TO_MOVE_TO } from './posts/whichCountryToMoveTo';
+import { AI_FOR_JOB_SEARCH } from './posts/aiForJobSearch';
+import { REPLY_TO_A_REJECTION } from './posts/replyToARejection';
+import { INTERVIEW_IN_ENGLISH } from './posts/interviewInEnglish';
+import { WORKING_IN_UAE } from './posts/workingInUae';
+import { AVITO_JOB_SEARCH } from './posts/avitoJobSearch';
+import { REDUNDANCY_PAYMENTS } from './posts/redundancyPayments';
 import { HH_RU_JOB_SEARCH } from './posts/hhRuJobSearch';
 
 /**
@@ -100,6 +106,12 @@ export const BLOG_POSTS: readonly Guide[] = [
   TELL_ABOUT_YOURSELF,
   RECOMMENDATION_LETTER,
   WHICH_COUNTRY_TO_MOVE_TO,
+  AI_FOR_JOB_SEARCH,
+  REPLY_TO_A_REJECTION,
+  INTERVIEW_IN_ENGLISH,
+  WORKING_IN_UAE,
+  AVITO_JOB_SEARCH,
+  REDUNDANCY_PAYMENTS,
   HH_RU_JOB_SEARCH,
 ];
 
