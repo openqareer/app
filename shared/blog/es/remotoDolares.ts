@@ -100,7 +100,7 @@ export const ES_REMOTO_DOLARES: LocalizedGuide = {
         {
           kind: 'example',
           title: 'La cuenta de Mariana, diseñadora en Guadalajara',
-          text: 'Pago ofrecido: 2.400 USD al mes.\nMenos un mes sin facturar al año, repartido: 200 USD.\nMenos seguro médico, contadora y equipo: 230 USD.\nQueda antes de impuestos: 1.970 USD.\nCon esa cifra, y no con 2.400, comparo mi sueldo actual con aguinaldo incluido.',
+          text: 'Pago ofrecido: 2400 USD al mes.\nMenos un mes sin facturar al año, repartido: 200 USD.\nMenos seguro médico, contadora y equipo: 230 USD.\nQueda antes de impuestos: 1970 USD.\nCon esa cifra, y no con 2400, comparo mi sueldo actual con aguinaldo incluido.',
           why: 'Los importes son de ejemplo. El orden de la cuenta sirve en cualquier país.',
         },
         {

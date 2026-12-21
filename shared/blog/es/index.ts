@@ -4,11 +4,16 @@ import { ES_BAJA_VOLUNTARIA } from './bajaVoluntaria';
 import { ES_BUSCAR_EN_LINKEDIN } from './buscarEnLinkedin';
 import { ES_CAMBIAR_A_LOS_50 } from './cambiarALos50';
 import { ES_CARTA_PRESENTACION } from './cartaPresentacion';
+import { ES_COMPUTRABAJO } from './computrabajo';
 import { ES_CURRICULUM_ATS } from './curriculumAts';
 import { ES_CURRICULUM_CON_IA } from './curriculumConIa';
+import { ES_CURRICULUM_EUROPASS } from './curriculumEuropass';
 import { ES_CURRICULUM_FOTO } from './curriculumFoto';
 import { ES_CURRICULUM_INGLES } from './curriculumIngles';
+import { ES_DESPIDO } from './despido';
+import { ES_FINIQUITO } from './finiquito';
 import { ES_HABLAME_DE_TI } from './hablameDeTi';
+import { ES_HOMOLOGAR_TITULO } from './homologarTitulo';
 import { ES_INFOJOBS_ESTADOS } from './infojobsEstados';
 import { ES_NEGOCIAR_SALARIO } from './negociarSalario';
 import { ES_NO_ME_LLAMAN } from './noMeLlaman';
@@ -20,8 +25,13 @@ import { ES_PRETENSIONES_SALARIALES } from './pretensionesSalariales';
 import { ES_PUNTOS_FUERTES } from './puntosFuertes';
 import { ES_RECHAZAR_OFERTA } from './rechazarOferta';
 import { ES_REMOTO_DOLARES } from './remotoDolares';
+import { ES_RENUNCIA_MEXICO } from './renunciaMexico';
+import { ES_SEGUIMIENTO_ENTREVISTA } from './seguimientoEntrevista';
 import { ES_SEPE_OFERTAS } from './sepeOfertas';
+import { ES_SIN_EXPERIENCIA } from './sinExperiencia';
+import { ES_SUIZA_ALEMANIA } from './suizaAlemania';
 import { ES_TRANSPARENCIA_SALARIAL } from './transparenciaSalarial';
+import { ES_VIDEOENTREVISTA } from './videoentrevista';
 
 /** B885: served with noindex until the language is open. */
 export const ES_POSTS: readonly LocalizedGuide[] = [
@@ -48,4 +58,14 @@ export const ES_POSTS: readonly LocalizedGuide[] = [
   ES_CURRICULUM_FOTO,
   ES_PERIODO_PRUEBA,
   ES_RECHAZAR_OFERTA,
+  ES_SEGUIMIENTO_ENTREVISTA,
+  ES_FINIQUITO,
+  ES_CURRICULUM_EUROPASS,
+  ES_HOMOLOGAR_TITULO,
+  ES_RENUNCIA_MEXICO,
+  ES_COMPUTRABAJO,
+  ES_VIDEOENTREVISTA,
+  ES_SIN_EXPERIENCIA,
+  ES_SUIZA_ALEMANIA,
+  ES_DESPIDO,
 ];
