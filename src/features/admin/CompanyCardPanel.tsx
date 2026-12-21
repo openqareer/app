@@ -149,7 +149,7 @@ export function CompanyCardPanel({
       ) : null}
       <h3>Ссылки</h3>
       {data.links.length === 0 ? (
-        <p className="admin-note">Ссылок нет: платформа эту компанию не читает.</p>
+        <p className="admin-note">Подключённых ссылок пока нет.</p>
       ) : (
         <ul className="admin-companies-links">
           {data.links.map((link) => (
@@ -163,6 +163,7 @@ export function CompanyCardPanel({
           ))}
         </ul>
       )}
+      <DiscoveredLinks items={data.observations} />
       <AddLinkForm companyKey={c.companyKey} onChanged={onChanged} />
       <CompanyEditPanel
         key={`${c.companyKey}:${data.curation.edits.length}`}
@@ -170,5 +171,30 @@ export function CompanyCardPanel({
         onChanged={onChanged}
       />
     </div>
+  );
+}
+
+const observationKinds: Record<string, string> = {
+  board: 'Доска ATS', ats_hint: 'Возможная ATS', host: 'Домен', platform: 'Площадка',
+  label: 'Метка FreeHire', redirect: 'Переадресация FreeHire', profile: 'Профиль',
+  invalid: 'Нераспознанный адрес', discovery: 'Найдено на сайте',
+};
+
+function DiscoveredLinks({ items }: { items: CompanyCardData['observations'] }) {
+  if (!items?.length) return null;
+  return (
+    <details className="admin-companies-more">
+          <summary>Обнаруженные ссылки и метки ({items.length})</summary>
+          <p className="admin-note">Здесь собраны и неподтверждённые данные. Состояние опроса указано в разделе «Ссылки».</p>
+          <ul className="admin-companies-samples">
+            {items.map((item, index) => (
+              <li className="admin-companies-link__url" key={index}>
+                <strong>{item.provider}</strong> · {observationKinds[item.kind] ?? item.kind}
+                {item.identity && <> · {item.identity}</>}
+                {' · '}{item.fetchedAt.slice(0, 10)} · {item.observations} шт.
+              </li>
+            ))}
+          </ul>
+        </details>
   );
 }
