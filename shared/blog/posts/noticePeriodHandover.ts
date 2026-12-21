@@ -233,6 +233,7 @@ export const NOTICE_PERIOD_HANDOVER: Guide = {
     },
   ],
   related: [
+    '/blog/unused-vacation-pay',
     '/blog/how-to-quit-a-job',
     '/blog/quit-without-two-weeks',
     '/blog/resignation-letter',

@@ -258,6 +258,7 @@ export const HOW_TO_QUIT_A_JOB: Guide = {
     '/blog/probation-period',
     '/blog/where-to-find-a-job',
     '/guides/how-to-write-a-resume',
+    '/blog/unused-vacation-pay',
   ],
   queries: [
     'как уволиться',

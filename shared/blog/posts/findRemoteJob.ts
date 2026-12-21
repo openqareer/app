@@ -262,6 +262,7 @@ export const FIND_REMOTE_JOB: Guide = {
   related: [
     '/blog/where-to-find-a-job',
     '/blog/working-abroad',
+    '/blog/second-job',
     '/blog/job-offer-checklist',
     '/guides/cant-find-a-job',
     '/tools/resume',

@@ -229,6 +229,7 @@ export const RESIGNATION_LETTER: Guide = {
     },
   ],
   related: [
+    '/blog/unused-vacation-pay',
     '/blog/how-to-quit-a-job',
     '/blog/job-offer-checklist',
     '/blog/probation-period',

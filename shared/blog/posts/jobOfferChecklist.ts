@@ -272,6 +272,7 @@ export const JOB_OFFER_CHECKLIST: Guide = {
     '/blog/probation-period',
     '/guides/cover-letter',
     '/tools/salary-calculator',
+    '/blog/counteroffer',
   ],
   queries: [
     'оффер',
