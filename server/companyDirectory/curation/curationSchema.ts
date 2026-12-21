@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { execSchemaIfMissing } from '../../data/sqliteSchemaGuard';
 import { REVIEW_TABLES } from '../readingRules/reviewSchema';
 
 /**
@@ -191,11 +192,11 @@ export function placementGuardSql(): string {
 
 /** Idempotent. Needs `company_directory`; guards `company_placement` when it exists. */
 export function applyCurationLayer(db: DatabaseSync): void {
-  db.exec(curationLayerSql());
+  execSchemaIfMissing(db, curationLayerSql());
   const placement = db
     .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='company_placement'")
     .get();
-  if (placement) db.exec(placementGuardSql());
+  if (placement) execSchemaIfMissing(db, placementGuardSql());
 }
 
 export function urlKeyOf(url: string): string {

@@ -87,6 +87,7 @@ import { createBulkLlmRuntime } from './providers/bulkLlmRuntime';
 import { logPoolWrites } from './maintenance/poolWriteLog';
 import { watchWriteHolds } from './observability/sqliteWriteHolds';
 import { watchSlowStatements } from './observability/sqliteSlowStatements';
+import { createStatementTally } from './observability/sqliteStatementTally';
 import { composeVacancyEngine } from './vacancies/composeVacancyEngine';
 import { DEFAULT_KEYED_BATCH_SIZE } from './vacancies/multiSourceVacancyEngine';
 import { createHhFetchSummary } from './vacancies/hhFetchSummary';
@@ -134,12 +135,24 @@ import { createStorePassMark } from './maintenance/storePassMark';
  * держала цикл событий, отвечающий кандидатам. Кластеры сводятся по ключам
  * (`recluster: keyed`); полная пересборка на проде не помещается в память.
  */
+const STATEMENT_TOP_EVERY_MS = 600_000;
+const STATEMENT_TOP_LIMIT = 15;
 const config = readServerConfig(process.env);
 const log = createJsonLineLog();
 watchWriteHolds((hold) =>
   log.warn({ ...hold, heldMs: Math.round(hold.heldMs) }, 'write-lock-held-long'),
 );
-watchSlowStatements((statement) => log.warn({ ...statement }, 'sqlite-slow-statement'));
+// B901: свод запросов короче порога — раз в 10 минут верх по суммарному времени.
+const statementTally = createStatementTally();
+watchSlowStatements(
+  (statement) => log.warn({ ...statement }, 'sqlite-slow-statement'),
+  undefined,
+  statementTally,
+);
+setInterval(
+  () => log.info({ top: statementTally.take(STATEMENT_TOP_LIMIT) }, 'sqlite-statement-top'),
+  STATEMENT_TOP_EVERY_MS,
+).unref();
 // B761: временно, до разбора держателя памяти — снимается отдельным PR. До сборки
 // движка, чтобы в профиль попала база процесса.
 await startHeapProfile(log);

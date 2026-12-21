@@ -14,6 +14,7 @@ import {
 import { CompanyCuration } from '../companyDirectory/curation/companyCuration';
 import { curationQueues } from '../companyDirectory/curation/curationQueues';
 import { CompanyGroupCache } from '../companyDirectory/curation/companyGroups';
+import { execSchemaIfMissing } from './sqliteSchemaGuard';
 import { applyCurationLayer } from '../companyDirectory/curation/curationSchema';
 import { loadCompanyDirectorySeed } from './companyDirectorySeedLoader';
 
@@ -152,6 +153,16 @@ function parseEvidence(raw: string | null | undefined): Readonly<Record<string, 
   }
 }
 
+/** Правка данных идёт в базу, только когда есть что менять: пустой UPDATE тоже берёт замок записи. */
+function markDeadAtsBoards(database: DatabaseSync): void {
+  const select = COMPANY_DIRECTORY_DEAD_ATS_BOARDS_MIGRATION.replace(
+    /UPDATE (\S+) SET status = 'dormant', updated_at = '[^']*'\s*WHERE/u,
+    'SELECT 1 FROM $1 WHERE',
+  ).replace(/;\s*$/u, ' LIMIT 1;');
+  if (!database.prepare(select).get()) return;
+  database.exec(COMPANY_DIRECTORY_DEAD_ATS_BOARDS_MIGRATION);
+}
+
 function ensureEvidenceColumn(database: DatabaseSync): void {
   const columns = database
     .prepare(`PRAGMA table_info(${COMPANY_DIRECTORY_TABLE})`)
@@ -171,8 +182,8 @@ export class SqliteCompanyDirectoryRepository {
     if (options instanceof DatabaseSync) {
       this.database = options;
       this.ownsDatabase = false;
-      this.database.exec(COMPANY_DIRECTORY_MIGRATION);
-      this.database.exec(COMPANY_DIRECTORY_DEAD_ATS_BOARDS_MIGRATION);
+      execSchemaIfMissing(this.database, COMPANY_DIRECTORY_MIGRATION);
+      markDeadAtsBoards(this.database);
       ensureEvidenceColumn(this.database);
       applyCurationLayer(this.database);
     } else {
@@ -185,8 +196,8 @@ export class SqliteCompanyDirectoryRepository {
       this.database.exec('PRAGMA journal_mode = WAL;');
       applySqliteBusyTimeout(this.database);
       this.database.exec('PRAGMA foreign_keys = ON;');
-      this.database.exec(COMPANY_DIRECTORY_MIGRATION);
-      this.database.exec(COMPANY_DIRECTORY_DEAD_ATS_BOARDS_MIGRATION);
+      execSchemaIfMissing(this.database, COMPANY_DIRECTORY_MIGRATION);
+      markDeadAtsBoards(this.database);
       ensureEvidenceColumn(this.database);
       applyCurationLayer(this.database);
 
