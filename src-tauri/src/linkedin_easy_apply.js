@@ -103,7 +103,9 @@
     var texts = [].slice
       .call(document.querySelectorAll('button, a, span, p, h2, h3, div'))
       .filter(function (el) {
-        return visible(el) && (/^(BUTTON|A)$/.test(el.tagName) || !el.children.length);
+        // Списком LinkedIn рисует соседние вакансии: их пометки к этой не относятся.
+        if (!visible(el) || el.closest('li')) return false;
+        return /^(BUTTON|A)$/.test(el.tagName) || !el.children.length;
       })
       .map(function (el) {
         return buttonText(el) + '\n' + norm(el.textContent);
@@ -158,7 +160,10 @@
   }
 
   // Память шагов живёт в странице: окно формы одно, а вызовов скрипта много.
-  var memo = window.__oqEasyApply || (window.__oqEasyApply = { waits: 0 });
+  var memo = window.__oqEasyApply;
+  // Кандидат закрыл проверенную форму и открыл новую сам: всё прежнее к ней не относится.
+  if (!memo || (memo.checked && memo.checked !== dialog))
+    memo = window.__oqEasyApply = { waits: 0 };
   var fileText = /\.(pdf|docx?)$/i;
   // Имя выбранного файла резюме: на шаге выбора — у отмеченной карточки, на проверке — единственное.
   var shownResume = function () {
@@ -192,7 +197,7 @@
   };
 
   // Готовую форму кандидат проверил и мог поправить: при отправке её не заполняем заново.
-  var checked = ACT.submit === true && memo.checked === true;
+  var checked = ACT.submit === true && memo.checked === dialog;
 
   // Одобренное резюме кандидата — в поле файла резюме; повторно в той же странице не загружаем.
   if (ACT.resume && !checked) {
@@ -408,7 +413,7 @@
     return reply({ code: 'submitting' });
   }
   if (submit) {
-    memo.checked = true;
+    memo.checked = dialog;
     return reply({ code: 'ready' });
   }
   var next = findButton(

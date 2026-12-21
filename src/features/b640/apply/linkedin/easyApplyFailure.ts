@@ -52,10 +52,39 @@ function openFormFailure(code: string | null, sending: boolean): EasyApplyFailur
   }
 }
 
+/** Отказ до вакансии: окно LinkedIn занято, не открылось или открывать его пока нельзя. */
+function notOpenedFailure(code: string | null): EasyApplyFailure | null {
+  switch (code) {
+    case 'apply_running':
+      return { text: t('Предыдущий отклик в LinkedIn ещё заполняется. Подождите минуту') };
+    case 'linkedin_job_budget_exhausted':
+    case 'linkedin_detail_budget_exhausted':
+    case 'linkedin_read_budget_exhausted':
+      return {
+        text: t(
+          'Сегодня уже открыто много страниц LinkedIn. Откройте вакансию и отправьте отклик в ней',
+        ),
+      };
+    case 'session_expired':
+      return { text: t('Войдите в OpenQareer заново и повторите') };
+    case 'bootstrap_unavailable':
+    case 'bootstrap_invalid':
+    case 'tunnel_start_failed':
+    case 'navigate_failed':
+    case 'session_window_missing':
+    case 'session_window_not_opened':
+      return {
+        text: t('LinkedIn не открылся. Проверьте интернет и нажмите «Ответить в LinkedIn» ещё раз'),
+      };
+    default:
+      return null;
+  }
+}
+
 /** Что показать кандидату; `sending` — отказ после «Отправить в LinkedIn». */
 export function easyApplyFailure(code: string | null, sending = false): EasyApplyFailure {
-  const open = openFormFailure(code, sending);
-  if (open) return open;
+  const known = openFormFailure(code, sending) ?? notOpenedFailure(code);
+  if (known) return known;
   switch (code) {
     case 'signed_out':
       return {
@@ -80,19 +109,6 @@ export function easyApplyFailure(code: string | null, sending = false): EasyAppl
       };
     case 'job_closed':
       return { text: t('Вакансия в LinkedIn закрыта и больше не принимает отклики') };
-    case 'apply_running':
-      return { text: t('Предыдущий отклик в LinkedIn ещё заполняется. Подождите минуту') };
-    case 'session_expired':
-      return { text: t('Войдите в OpenQareer заново и повторите') };
-    case 'bootstrap_unavailable':
-    case 'bootstrap_invalid':
-    case 'tunnel_start_failed':
-    case 'navigate_failed':
-    case 'session_window_missing':
-    case 'session_window_not_opened':
-      return {
-        text: t('LinkedIn не открылся. Проверьте интернет и нажмите «Ответить в LinkedIn» ещё раз'),
-      };
     default:
       return {
         text: sending

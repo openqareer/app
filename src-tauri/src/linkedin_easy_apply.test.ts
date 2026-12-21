@@ -208,6 +208,20 @@ describe('B641: ответы в форме Easy Apply в окне LinkedIn пр�
     expect(p.submitted()).toBe(false);
   });
 
+  it('форму, которую кандидат закрыл и открыл сам, снова показывает до отправки', () => {
+    const p = page(FORM);
+    p.run();
+    // LinkedIn рисует новое окно формы со своими значениями.
+    const old = p.doc.getElementById('dialog')!;
+    const fresh = old.cloneNode(true) as HTMLElement;
+    old.replaceWith(fresh);
+    fresh.querySelector('#s3')!.addEventListener('click', () => fresh.remove());
+    expect(p.confirm().at(-1)).toBe('ready');
+    expect(p.doc.getElementById('dialog')).not.toBeNull();
+    expect(p.confirm().at(-1)).not.toBe('ready');
+    expect(p.doc.getElementById('dialog')).toBeNull();
+  });
+
   it('без подтверждения и с пустым обязательным вопросом не отправляет', () => {
     const p = page(FORM.replace('with Team Management', 'with Kubernetes'), JOB, true);
     expect(p.run().at(-1)).toBe('needs_candidate');
@@ -231,6 +245,11 @@ describe('B641: ответы в форме Easy Apply в окне LinkedIn пр�
       ],
       ['вакансия закрыта', '<span>No longer accepting applications</span>', 'job_closed'],
       ['вход не выполнен', '<button>Join to apply</button>', 'signed_out'],
+      [
+        'закрыта соседняя вакансия',
+        '<ul><li><span>No longer accepting applications</span></li></ul>',
+        'waiting',
+      ],
       ['страница ещё грузится', '<p>About the job</p>', 'waiting'],
     ])('%s', (_, html, code) => {
       expect(reason(html)).toBe(code);
