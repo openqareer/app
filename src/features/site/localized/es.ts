@@ -127,7 +127,7 @@ export const ES_CONTENT: SiteContent = {
       {
         question: '¿Cómo cancelo?',
         answer:
-          'Desactiva la renovación automática en tu cuenta, en «Suscripción y pago». El plan sigue hasta el final del mes pagado. Sin renovación automática, el mes siguiente no se cobra.',
+          'Desactiva la renovación automática en tu cuenta, en «Suscripción y pagos». El plan sigue hasta el final del mes pagado. Sin renovación automática, el mes siguiente no se cobra.',
       },
       {
         question: '¿Qué pasa después de cancelar?',

@@ -46,7 +46,7 @@ export const PT_CONTENT: SiteContent = {
     howKicker: 'Como funciona',
     howHeading: 'Cinco passos do currículo à proposta',
     howLead:
-      'Você envia o currículo e escolhe vagas, nós preparamos os documentos. As candidaturas você envia e com as empresas você conversa.',
+      'Você envia o currículo e escolhe vagas, nós preparamos os documentos. Quem envia as candidaturas e conversa com as empresas é você.',
     steps: [
       {
         title: 'Envie o currículo ou conte sobre você',
