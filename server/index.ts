@@ -232,6 +232,8 @@ startMark('хранилища коуча и расхода');
 const vacancyEngine = composeVacancyEngine({
   databasePath: config.databasePath,
   recluster: { mode: 'off' },
+  registry: 'read',
+  registryLog: writeWaitLog,
   matchMode: config.matchMode,
 });
 const { engine: multiSourceEngine, hhCrawlSettings } = vacancyEngine;
