@@ -70,7 +70,7 @@ import type { RouteDeps } from './deps';
 import { withDeps } from './helpers';
 import { loadRuFirstCatalogPage } from '../vacancies/catalogRuFirst';
 import { loadMixedCatalogPage, type TextProbe } from '../vacancies/catalogEmployerMix';
-import { createCatalogTextProbe } from '../vacancies/catalogTextProbe';
+import { createPageTextProbe } from '../vacancies/catalogTextProbe';
 import { readMatchBundle } from '../vacancies/catalogMatchBundle';
 
 function sendDocument(reply: FastifyReply, html: string, status = 200): FastifyReply {
@@ -279,7 +279,7 @@ const textProbes = new WeakMap<object, TextProbe>();
 function textProbeOf(deps: RouteDeps): TextProbe {
   const found = textProbes.get(deps.multiSourceEngine);
   if (found) return found;
-  const probe = createCatalogTextProbe(deps.multiSourceEngine);
+  const probe = createPageTextProbe(deps.multiSourceEngine);
   textProbes.set(deps.multiSourceEngine, probe);
   return probe;
 }

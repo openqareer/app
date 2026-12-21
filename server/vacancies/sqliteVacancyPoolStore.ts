@@ -73,7 +73,7 @@ import { readDiskCapacity } from './diskCapacity';
 import {
   CATALOG_TEXT_HIDDEN_TABLE_SQL,
   catalogEntriesTotalSql,
-  createCatalogTextProbe,
+  readCatalogTextMarks,
   publicCatalogEntrySql,
   unhideCatalogText,
 } from './catalogTextHidden';
@@ -2799,12 +2799,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return found;
   }
 
-  private catalogTextProbe?: ReturnType<typeof createCatalogTextProbe>;
-
-  /** B891: из заданных карточек каталога (id кластеров) те, у которых нет текста. */
+  /** B891: из заданных карточек каталога (id кластеров) те, что отмечены «текста нет»; пул не читается. */
   catalogClustersWithoutText(clusterIds: readonly string[]): ReadonlySet<string> {
-    this.catalogTextProbe ??= createCatalogTextProbe(this.database);
-    return this.catalogTextProbe(clusterIds);
+    return readCatalogTextMarks(this.database, clusterIds);
   }
 
   /** B891: текст пришёл — карточка возвращается в каталог без ожидания круга обхода. */

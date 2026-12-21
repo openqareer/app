@@ -41,6 +41,8 @@ import { createJsonLineLog } from './maintenance/jsonLineLog';
 import { startDiskTelemetry } from './vacancies/diskCapacity';
 import { hideNoTextMode } from './vacancies/catalogTextHidden';
 import { scheduleCatalogTextScan } from './vacancies/catalogTextScanSchedule';
+import { scheduleFirstWindowMarks } from './vacancies/catalogFirstWindowMarks';
+import { createWalGate } from './vacancies/textFillGuard';
 import { scheduleTextNeedFill } from './vacancies/textNeedFillSchedule';
 import {
   addressFillMode,
@@ -548,6 +550,13 @@ try {
   );
   // B891: очередь «текст нужен» для строк пула, записанных до неё; без неё обход их не видит.
   scheduleTextNeedFill(semanticDatabase, log);
+  // B891: отметка «текста нет» для первых окон списков и ленты главной; страница читает только её.
+  scheduleFirstWindowMarks(
+    semanticDatabase,
+    createWalGate(),
+    () => readDiskCapacity(semanticDatabase.location() ?? undefined)?.walSizeMb ?? 0,
+    log,
+  );
   // B897: адреса и карточки каталога для вакансий без английского слага; `off`/`count` — OPENQAREER_CATALOG_ADDRESS_FILL.
   scheduleCatalogAddressFill(
     semanticDatabase,

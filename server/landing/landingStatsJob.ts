@@ -6,8 +6,7 @@
  * server's event loop. The result is one row in `landing_stats`; the web
  * server reads that row by primary key.
  */
-import { createCatalogTextProbe } from '../vacancies/catalogTextHidden';
-import { requestDetailTextPriority } from '../vacancies/detailTextPriority';
+import { readCatalogTextMarks } from '../vacancies/catalogTextHidden';
 import { poolPayload, registerPoolText } from '../vacancies/poolText';
 import type { DatabaseSync } from 'node:sqlite';
 import {
@@ -177,18 +176,12 @@ function hasClusterId(database: DatabaseSync): boolean {
 
 function textFirstFeedRows(database: DatabaseSync, rows: CatalogFeedRow[]): CatalogFeedRow[] {
   if (rows.every((row) => !row.cluster_id)) return rows;
-  const missing = createCatalogTextProbe(database)(rows.map((row) => row.cluster_id ?? ''));
+  // Только готовая отметка из каталога: пул не читается, записей нет (их ведёт обслуживание).
+  const missing = readCatalogTextMarks(
+    database,
+    rows.map((row) => row.cluster_id ?? ''),
+  );
   if (missing.size === 0) return rows;
-  try {
-    requestDetailTextPriority(
-      database,
-      [...missing].map((id) => id.replace(/^cluster-/u, '')),
-      0,
-      Date.now(),
-    );
-  } catch {
-    // Очередь текста — подспорье; лента строится и без неё.
-  }
   return [
     ...rows.filter((row) => !missing.has(row.cluster_id ?? '')),
     ...rows.filter((row) => missing.has(row.cluster_id ?? '')),

@@ -58,11 +58,11 @@ export function catalogEntriesTotalSql(
      WHERE e.status = 'active' AND e.path <> '') AS n`;
 }
 
-const POOL_ID_FROM = 'cluster-'.length + 1;
+export const POOL_ID_FROM = 'cluster-'.length + 1;
 const WINDOW_ROWS = 500;
 const STEP_BUDGET_MS = 400;
 
-interface ScanRow {
+export interface ScanRow {
   readonly rowid: number;
   readonly cluster_id: string;
   readonly title: string;
@@ -110,14 +110,19 @@ function isState(value: unknown): value is TextScanState {
   return typeof state?.after === 'number' && typeof state.hidden === 'number';
 }
 
-function prepareScan(database: DatabaseSync) {
+/** SQL «есть готовая русская сводка» для строки `e` каталога. */
+export function readyRuSummarySql(database: DatabaseSync): string {
   const hasSummaries = database
     .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_ru_summaries'")
     .get();
-  const ru = hasSummaries
+  return hasSummaries
     ? `EXISTS (SELECT 1 FROM catalog_ru_summaries s WHERE s.cluster_id = e.cluster_id
                       AND s.status = 'ready' AND s.version = ${CATALOG_RU_SUMMARY_VERSION})`
     : '0';
+}
+
+function prepareScan(database: DatabaseSync) {
+  const ru = readyRuSummarySql(database);
   return {
     // Только каталог: пул (87 ГБ, случайные чтения) открывают лишь для карточек без текста в выжимке.
     window: database.prepare(
@@ -131,17 +136,12 @@ function prepareScan(database: DatabaseSync) {
             json_extract(${poolPayload('p')}, '$.description') AS short
        FROM vacancy_pool p WHERE p.id = ?`,
     ),
-    // Те же поля по id кластера: страницы читают строку так же, как обход.
-    byCluster: database.prepare(
-      `SELECT e.rowid AS rowid, e.cluster_id, e.title, e.summary, ${ru} AS ru
-         FROM catalog_entries e WHERE e.cluster_id = ?`,
-    ),
     hide: database.prepare('INSERT OR IGNORE INTO catalog_text_hidden (cluster_id) VALUES (?)'),
     show: database.prepare('DELETE FROM catalog_text_hidden WHERE cluster_id = ?'),
   };
 }
 
-interface PoolTexts {
+export interface PoolTexts {
   readonly full: string | null;
   readonly short: string | null;
 }
@@ -229,26 +229,23 @@ export function unhideCatalogText(database: DatabaseSync, poolId: string): void 
 }
 
 /**
- * B891: карточки без текста среди заданных (id кластеров), по тому же правилу, что у обхода и страницы.
- * Выжимка в каталоге читается дёшево; в пул идут только карточки без неё, и таких на первой странице единицы.
+ * B891: готовая отметка «текста нет» среди заданных карточек (id кластеров). Только каталог: запрос страницы
+ * пула не читает. Отметку ведёт обход каталога и шаг первых окон (`textMarkSchedule`); нет отметки — карточка
+ * остаётся на своём месте по дате.
  */
-export function createCatalogTextProbe(
+export function readCatalogTextMarks(
   database: DatabaseSync,
-): (clusterIds: readonly string[]) => ReadonlySet<string> {
-  registerPoolText(database);
-  const { byCluster, pool } = prepareScan(database);
-  return (clusterIds) => {
-    const missing = new Set<string>();
-    for (const id of clusterIds) {
-      const row = byCluster.get(id) as unknown as ScanRow | undefined;
-      if (!row) continue;
-      if (cardHasText({ title: row.title, texts: [row.summary], hasRuSummary: row.ru === 1 }))
-        continue;
-      const texts = pool.get(id.slice(POOL_ID_FROM - 1)) as PoolTexts | undefined;
-      if (!entryHasText({ ...row, full: texts?.full ?? null, short: texts?.short ?? null })) {
-        missing.add(id);
-      }
-    }
-    return missing;
-  };
+  clusterIds: readonly string[],
+): ReadonlySet<string> {
+  if (clusterIds.length === 0) return new Set();
+  const hasTable = database
+    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_text_hidden'")
+    .get();
+  if (!hasTable) return new Set();
+  const rows = database
+    .prepare(
+      'SELECT cluster_id AS id FROM catalog_text_hidden WHERE cluster_id IN (SELECT value FROM json_each(?))',
+    )
+    .all(JSON.stringify(clusterIds)) as { id: string }[];
+  return new Set(rows.map((row) => row.id));
 }
