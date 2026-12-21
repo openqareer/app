@@ -10,7 +10,6 @@ import {
 } from './walCheckpointer';
 
 const done: CheckpointResult = { busy: 0, log: 100, checkpointed: 100 };
-const stuck: CheckpointResult = { busy: 1, log: 100, checkpointed: 40 };
 
 function harness(results: CheckpointResult[], walMb: () => number) {
   const lines: { message: string; context: Record<string, unknown> }[] = [];

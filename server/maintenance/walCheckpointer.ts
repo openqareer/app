@@ -37,6 +37,25 @@ const BUSY_LOG_EVERY = 10;
 const PAGE_BYTES = 4_096;
 const TRUNCATE_MAX_REST_MB = 20;
 
+async function attemptCheckpoint(
+  run: CheckpointRunner,
+  now: () => number,
+  pageBytes: number,
+  truncateMaxRestMb: number,
+) {
+  const timed = async (mode: CheckpointMode) => {
+    const at = now();
+    const result = await run(mode);
+    return { result, ms: now() - at };
+  };
+  const { result: passive, ms: passiveMs } = await timed('PASSIVE');
+  const restMb = ((passive.log - passive.checkpointed) * pageBytes) / 1_048_576;
+  // TRUNCATE держит блокировку записи, пока переносит остаток: к нему идём, когда переносить почти нечего.
+  if (restMb > truncateMaxRestMb) return { passive, passiveMs, restMb };
+  const { result: truncate, ms: truncateMs } = await timed('TRUNCATE');
+  return { passive, passiveMs, restMb, truncate, truncateMs };
+}
+
 /**
  * B901 21.12: WAL держался на 570–860 МБ (а на выкатках до 1,2 ГБ), и по его размеру стояли заполнение
  * адресов, проход «без текста» и пережатие. Автоматическая контрольная точка SQLite сбрасывает WAL
@@ -55,6 +74,7 @@ export function createWalCheckpointer(options: WalCheckpointerOptions): { tick()
   const now = options.now ?? Date.now;
   let running = false;
   let busyStreak = 0;
+  const attempt = () => attemptCheckpoint(options.run, now, pageBytes, truncateMaxRestMb);
   return {
     async tick(): Promise<void> {
       if (running) return;
@@ -66,18 +86,7 @@ export function createWalCheckpointer(options: WalCheckpointerOptions): { tick()
       running = true;
       const startedAt = now();
       try {
-        const passiveAt = now();
-        const passive = await options.run('PASSIVE');
-        const passiveMs = now() - passiveAt;
-        const restMb = ((passive.log - passive.checkpointed) * pageBytes) / 1_048_576;
-        let truncate: CheckpointResult | undefined;
-        let truncateMs: number | undefined;
-        // TRUNCATE держит блокировку записи, пока переносит остаток: к нему идём, когда переносить почти нечего.
-        if (restMb <= truncateMaxRestMb) {
-          const truncateAt = now();
-          truncate = await options.run('TRUNCATE');
-          truncateMs = now() - truncateAt;
-        }
+        const { passive, passiveMs, restMb, truncate, truncateMs } = await attempt();
         const truncated = truncate !== undefined && truncate.busy === 0;
         busyStreak = truncated ? 0 : busyStreak + 1;
         if (truncated || busyStreak % busyLogEvery === 1) {
