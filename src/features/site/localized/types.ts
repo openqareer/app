@@ -75,6 +75,12 @@ export interface SiteContent {
     readonly endHeading: string;
     readonly endText: string;
     readonly endAction: string;
+    readonly downloadKicker: string;
+    readonly downloadHeading: string;
+    readonly downloadText: string;
+    readonly downloadLead: string;
+    readonly blogKicker: string;
+    readonly blogHeading: string;
   };
   readonly tariffs: PageMeta & {
     readonly kicker: string;

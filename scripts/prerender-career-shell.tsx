@@ -641,6 +641,15 @@ export function pageModuleHints(manifest: Manifest | undefined, names: readonly 
   return `<!--oq-page-hints--><template id="oq-page-hints">${links.join('')}</template><!--/oq-page-hints-->`;
 }
 
+/** The landing blocks sheet is a CSS-only dynamic import: its manifest entry is the file itself. */
+export function landingBlocksStylesheet(manifest: Manifest | undefined): string {
+  if (!manifest) return '';
+  const file = manifest['src/features/site/landingBlocks.css']?.file;
+  if (typeof file !== 'string' || !/^assets\/[A-Za-z0-9_-]+\.css$/u.test(file))
+    throw new Error('Missing emitted landing blocks stylesheet');
+  return `<link rel="stylesheet" crossorigin href="${escapeHtml(`/${file}`)}">`;
+}
+
 /** A page chunk's stylesheet plus the preloads of its modules (B574). */
 function pageAssets(manifest: Manifest | undefined, name: string): string {
   return pageStylesheets(manifest, name) + pageModuleHints(manifest, [name]);
@@ -841,7 +850,12 @@ export async function prerenderShells(
 
   await writeFile(
     indexPath,
-    withPageStyles(html, pageModuleHints(manifest, LANDING_CHUNKS)).replace(
+    withPageStyles(
+      html,
+      // Blocks below the first screen are styled before JavaScript (B888); the
+      // sheet is a separate file, so the cabinet's first-paint CSS stays as is.
+      landingBlocksStylesheet(manifest) + pageModuleHints(manifest, LANDING_CHUNKS),
+    ).replace(
       EMPTY_ROOT,
       bootstrapRoot(
         renderAt('/', <LandingPage onNavigate={() => {}} stats={landingTokenStats()} />),

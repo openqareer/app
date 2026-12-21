@@ -10,6 +10,7 @@ import {
 import { LandingPage } from './LandingPage';
 import { HOME_TIERS } from './landingHomeContent';
 import { TARIFF_LEVELS } from '../tariffs/tariffsData';
+import { BLOG_POSTS, blogPath } from '../../../shared/blog';
 
 const candidate = {
   id: 'u1',
@@ -53,9 +54,24 @@ describe('LandingPage (B569, mockup 01-home)', () => {
     expect(html.match(/class="macbadge"/gu)).toHaveLength(2);
   });
 
-  it('has the six screens and the tools anchor', () => {
+  it('has nine blocks in the approved order, and no tagline over the tools (B888)', () => {
     const html = render();
-    expect(html.match(/class="scr[ "]/gu)).toHaveLength(6);
+    const order = ['how', 'vacancies', 'tools', 'tariffs', 'faq', 'download', 'blog'].map((id) =>
+      html.indexOf(`id="${id}"`),
+    );
+    expect(order.every((at) => at > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(html.indexOf('class="scr end"')).toBeGreaterThan(order[6] ?? 0);
+    expect(html).not.toContain('Открыты всем');
+    const blog = html.slice(html.indexOf('id="blog"'));
+    const latest = [...BLOG_POSTS].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+    for (const post of latest.slice(0, 3)) expect(blog).toContain(`href="${blogPath(post.slug)}"`);
+    expect(html).toContain('href="/vacancies/moscow/accountant"');
+  });
+
+  it('has the nine screens and the tools anchor', () => {
+    const html = render();
+    expect(html.match(/class="scr[ "]/gu)).toHaveLength(9);
     expect(html).not.toContain('Что умеет OpenQareer');
     expect(html).toContain('id="tools"');
     expect(html).toContain('Попробуйте без регистрации');
