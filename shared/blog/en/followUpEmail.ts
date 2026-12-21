@@ -178,8 +178,8 @@ export const EN_FOLLOW_UP_EMAIL: LocalizedGuide = {
   ],
   related: [
     'no-response-to-job-applications',
-    'overqualified-for-a-job',
-    'how-to-tailor-your-resume',
+    'job-references',
+    'questions-to-ask-in-an-interview',
   ],
   queries: [
     'follow up email after interview',

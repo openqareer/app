@@ -203,7 +203,7 @@ export const EN_JOB_SEARCH_SPREADSHEET: LocalizedGuide = {
   related: [
     'how-many-job-applications-does-it-take',
     'how-long-does-it-take-to-find-a-job',
-    'linkedin-job-search',
+    'indeed-job-search',
   ],
   queries: ['job search spreadsheet', 'job search spreadsheet template', 'job search tracker'],
 };

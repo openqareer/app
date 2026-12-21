@@ -207,7 +207,11 @@ export const EN_SALARY_EXPECTATIONS: LocalizedGuide = {
       date: '2026-12-21',
     },
   ],
-  related: ['how-to-negotiate-a-job-offer', 'how-to-tailor-your-resume', 'overqualified-for-a-job'],
+  related: [
+    'pay-transparency-laws',
+    'how-to-negotiate-a-job-offer',
+    'internal-promotion-interview',
+  ],
   queries: [
     'salary expectations on job application',
     'salary expectations answer',

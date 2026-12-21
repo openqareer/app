@@ -10,6 +10,8 @@ import { EN_HIDDEN_JOB_MARKET } from './hiddenJobMarket';
 import { EN_HOW_LONG_TO_FIND_JOB } from './howLongToFindJob';
 import { EN_HOW_MANY_APPLICATIONS } from './howManyApplications';
 import { EN_INDEED_JOB_SEARCH } from './indeedJobSearch';
+import { EN_INFORMATIONAL_INTERVIEWS } from './informationalInterviews';
+import { EN_INTERNAL_PROMOTION } from './internalPromotion';
 import { EN_JOB_REFERENCES } from './jobReferences';
 import { EN_JOB_SEARCH_SPREADSHEET } from './jobSearchSpreadsheet';
 import { EN_LAID_OFF } from './laidOff';
@@ -17,6 +19,7 @@ import { EN_LINKEDIN_JOB_SEARCH } from './linkedinJobSearch';
 import { EN_MESSAGE_RECRUITER } from './messageRecruiter';
 import { EN_NEGOTIATE_OFFER } from './negotiateOffer';
 import { EN_NO_RESPONSE_TO_APPLICATIONS } from './noResponseToApplications';
+import { EN_OFFER_RESCINDED } from './offerRescinded';
 import { EN_ONE_WAY_INTERVIEW } from './oneWayInterview';
 import { EN_OVERQUALIFIED } from './overqualified';
 import { EN_PAY_TRANSPARENCY } from './payTransparency';
@@ -24,8 +27,11 @@ import { EN_QUESTIONS_TO_ASK } from './questionsToAsk';
 import { EN_REMOTE_JOB_SCAMS } from './remoteJobScams';
 import { EN_RESUME_LENGTH } from './resumeLength';
 import { EN_RESUME_SUMMARY } from './resumeSummary';
+import { EN_RETURNSHIP_PROGRAMS } from './returnshipPrograms';
 import { EN_SALARY_EXPECTATIONS } from './salaryExpectations';
+import { EN_SEARCH_BURNOUT } from './searchBurnout';
 import { EN_TAILOR_RESUME } from './tailorResume';
+import { EN_TWO_WEEKS_NOTICE } from './twoWeeksNotice';
 import { EN_VISA_SPONSORSHIP } from './visaSponsorship';
 import { EN_W2_VS_1099 } from './w2vs1099';
 
@@ -60,4 +66,10 @@ export const EN_POSTS: readonly LocalizedGuide[] = [
   EN_PAY_TRANSPARENCY,
   EN_QUESTIONS_TO_ASK,
   EN_JOB_REFERENCES,
+  EN_TWO_WEEKS_NOTICE,
+  EN_OFFER_RESCINDED,
+  EN_INFORMATIONAL_INTERVIEWS,
+  EN_RETURNSHIP_PROGRAMS,
+  EN_INTERNAL_PROMOTION,
+  EN_SEARCH_BURNOUT,
 ];
