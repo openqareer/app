@@ -4,10 +4,8 @@
  */
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { splitSitePath } from '../../shared/siteLanguages';
+import { SOURCE_SITE_LANGUAGE, splitSitePath } from '../../shared/siteLanguages';
 import type { PriceCurrency } from '../../shared/tariffPrices';
-
-const SOURCE_LANGUAGE_CODE = 'ru';
 import { authenticateSession } from '../routes/helpers';
 import type { SessionAuth } from '../auth/authService';
 import type { ServerConfig } from '../config';
@@ -41,7 +39,7 @@ export function rememberedCurrency(request: FastifyRequest, key: Buffer): PriceC
 }
 
 function robotCurrency(url: string): PriceCurrency {
-  return splitSitePath(url.split(/[?#]/u)[0] ?? '/').code === SOURCE_LANGUAGE_CODE ? 'RUB' : 'USD';
+  return splitSitePath(url.split(/[?#]/u)[0] ?? '/').code === SOURCE_SITE_LANGUAGE ? 'RUB' : 'USD';
 }
 
 function isRobot(userAgent: string | undefined): boolean {

@@ -101,33 +101,29 @@
   gap: 4px 12px;
   padding-block: 2px;
 }
-/* The text takes what is left and wraps inside itself, so the link and the close
-   button stay on one row down to 280 px. */
+/* The text shrinks and wraps inside itself, so the link and the close button stay on
+   one row down to 280 px. */
 .ps-langhint > .ps-wrap > span {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
   line-height: 1.3;
 }
 .ps-langhint a {
-  flex: none;
-}
-.ps-langhint button {
-  flex: none;
-}
-.ps-langhint a {
   display: inline-flex;
   align-items: center;
+  flex: none;
   min-height: 44px;
   color: var(--ps-blue);
   font-weight: 600;
 }
 .ps-langhint button {
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   width: 44px;
   height: 44px;
-  margin-left: 0;
+  margin-left: auto;
   padding: 0;
   border: 0;
   border-radius: 8px;
