@@ -42,7 +42,7 @@ export interface AuthPageProps {
 type SignedIn = (user: AuthUser) => void;
 
 /** Куда ведёт вход: подтверждение почты, админка или запрошенная страница. */
-function signedInHandler({
+export function signedInHandler({
   onNavigate,
   onSessionChange,
   nextPath,
@@ -59,7 +59,7 @@ function signedInHandler({
   };
 }
 
-function useLoginForm({
+export function useLoginForm({
   bootstrapPending = false,
   onSignedIn,
   onTwoFactor,
@@ -80,8 +80,11 @@ function useLoginForm({
     setError(undefined);
     setFieldErrors({});
 
-    if (!identifier.trim()) return setFieldErrors({ username: t('Укажите email или логин') });
-    if (!password) return setFieldErrors({ password: t('Введите пароль') });
+    const missing = {
+      ...(identifier.trim() ? {} : { username: t('Укажите email или логин') }),
+      ...(password ? {} : { password: t('Введите пароль') }),
+    };
+    if (Object.keys(missing).length > 0) return setFieldErrors(missing);
 
     setBusy(true);
     try {
@@ -281,8 +284,12 @@ export function validateSignup(
   consentAccepted = true,
   termsAccepted = true,
 ): Record<string, string> | null {
-  if (!email.trim() || !email.includes('@')) return { email: t('Укажите корректный email') };
-  if (pass.length < 8) return { password: t('Длина пароля — от 8 символов') };
+  // Both fields show their error at once (B887); consents are asked only once these two pass.
+  const fields = {
+    ...(!email.trim() || !email.includes('@') ? { email: t('Укажите корректный email') } : {}),
+    ...(pass.length < 8 ? { password: t('Длина пароля — от 8 символов') } : {}),
+  };
+  if (Object.keys(fields).length > 0) return fields;
   if (!consentAccepted) {
     return {
       personalDataConsent: t(
@@ -298,7 +305,7 @@ export function validateSignup(
   return null;
 }
 
-function useSignupForm({
+export function useSignupForm({
   onNavigate,
   onSessionChange,
   nextPath,
@@ -439,7 +446,7 @@ function SignupForm({
  * carries the policy reference and the disclaimer) is the second one. Registration is refused
  * without both and the accepted version travels to the server (B173).
  */
-function PersonalDataConsentField({
+export function PersonalDataConsentField({
   accepted,
   disabled,
   error,
@@ -482,7 +489,7 @@ function PersonalDataConsentField({
 
 const LEGAL_AGE = 16;
 
-function LegalConsentField({
+export function LegalConsentField({
   accepted,
   disabled,
   error,

@@ -3,6 +3,7 @@ import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
 import { normalizeUrl, sourceMemberKey } from './vacancyDeduplicator';
 import { strippedUrlKey } from './vacancyLinkKey';
 import { toCatalogEntry } from './vacancyCatalogPage';
+import { SPLIT_ADDRESS } from './clusterSplitAddress';
 import { hasCrossSourceIdCollision, sameVacancyTitle } from './vacancyIdentity';
 
 /**
@@ -147,8 +148,9 @@ export function predictPageOutcome(
   links: LinkOwners,
 ): Exclude<PageOutcome, 'unresolved'> {
   const owner = pageOwner(page, pieces, links);
-  if (owner === 0) return toCatalogEntry(pieces[0]!) ? 'kept' : 'gone';
-  if (owner !== undefined) return toCatalogEntry(pieces[owner]!) ? 'redirect' : 'gone';
+  if (owner === 0) return toCatalogEntry(pieces[0]!, SPLIT_ADDRESS) ? 'kept' : 'gone';
+  if (owner !== undefined)
+    return toCatalogEntry(pieces[owner]!, SPLIT_ADDRESS) ? 'redirect' : 'gone';
   return outsideOwner(db, page, new Set(pieces.map((piece) => piece.id))) ? 'redirect' : 'gone';
 }
 

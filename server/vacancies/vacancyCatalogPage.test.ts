@@ -50,18 +50,21 @@ describe('страница публичного каталога ваканси�
   });
   afterEach(() => vi.useRealTimers());
 
-  it('оставляет только вакансии, которым правило адресов даёт адрес', () => {
+  it('даёт адрес каждой вакансии: слаг роли, латинские слова или нейтральный (B897)', () => {
     const page = buildCatalogPage(
       [
         cluster(),
         cluster({ id: 'c2', canonicalTitle: 'Специалист по щебню', canonicalCompany: 'Карьер' }),
+        cluster({ id: 'c3', canonicalTitle: 'Спам-аналитик / Spam analyst' }),
       ],
       1,
     );
 
-    expect(page.total).toBe(1);
-    expect(page.entries).toHaveLength(1);
-    expect(page.entries[0].path).toMatch(/^\/vacancies\/job\/director-privacy-legal-at-reddit-/u);
+    expect(page.total).toBe(3);
+    const paths = page.entries.map((entry) => entry.path);
+    expect(paths.find((path) => path.includes('director-privacy-legal-at-reddit-'))).toBeDefined();
+    expect(paths.find((path) => /\/spam-analyst-at-reddit-[a-z0-9]+$/u.test(path))).toBeDefined();
+    expect(paths.find((path) => /\/vacancy(-in-[a-z-]+)?-[a-z0-9]+$/u.test(path))).toBeDefined();
   });
 
   it('считает страницы по всему отобранному каталогу, а не по одной странице', () => {
@@ -331,8 +334,14 @@ describe('страница публичного каталога ваканси�
     ]);
   });
 
-  it('отказывает вакансии без адреса', () => {
-    expect(buildVacancyDetail(cluster({ canonicalTitle: 'Специалист по щебню' }))).toBeNull();
+  it.each([
+    ['Director, Privacy Legal', /^\/vacancies\/job\/director-privacy-legal-at-reddit-[a-z0-9]+$/u],
+    ['Спам-аналитик / Spam analyst', /^\/vacancies\/job\/spam-analyst-at-reddit-[a-z0-9]+$/u],
+    ['Специалист по щебню', /^\/vacancies\/job\/vacancy(-in-[a-z-]+)?-at-reddit-[a-z0-9]+$/u],
+  ])('у вакансии «%s» страница есть, адрес уровня по правилу B897', (canonicalTitle, expected) => {
+    const detail = buildVacancyDetail(cluster({ canonicalTitle }));
+    expect(detail).not.toBeNull();
+    expect(detail!.entry.path).toMatch(expected);
   });
 
   it.each([

@@ -929,7 +929,11 @@ export default function App() {
   return (
     <AppErrorBoundary>
       <Suspense fallback={null}>
-        <LandingPage session={state.session} onNavigate={navigate} />
+        <LandingPage
+          session={state.session}
+          onNavigate={navigate}
+          onSessionChange={handleSessionChange}
+        />
       </Suspense>
     </AppErrorBoundary>
   );

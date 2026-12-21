@@ -468,7 +468,7 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
   loadCatalogEntriesPage(query: CatalogEntriesQuery): CatalogEntriesPage {
     const rows = Array.from(this.clusters.values())
       .filter((cluster) => cluster.status === 'active')
-      .map(catalogEntryRowOfCluster)
+      .map((cluster) => catalogEntryRowOfCluster(cluster))
       .filter((entry): entry is CatalogEntryRow => entry !== null)
       .filter((entry) => !query.place || entry.placeSlug === query.place)
       .filter((entry) => !query.role || entry.roleSlug === query.role)
@@ -575,7 +575,7 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
     return catalogListings(
       Array.from(this.clusters.values())
         .filter((cluster) => cluster.status === 'active')
-        .map(catalogEntryRowOfCluster)
+        .map((cluster) => catalogEntryRowOfCluster(cluster))
         .filter((entry): entry is CatalogEntryRow => entry !== null),
     );
   }

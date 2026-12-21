@@ -129,6 +129,7 @@ import { hhTextNeedsRead } from './hhStubText';
 import { withLoadedText } from './hhLoadedText';
 import { isHhSource } from '../../shared/hhVacancySource';
 import { hasDetailText } from './detailTextPriority';
+import { recentEventLoopStallMs } from './freehire/atsFuse';
 import { WithoutTextQueue, type WithoutTextReader } from './withoutTextQueue';
 
 /**
@@ -1502,6 +1503,8 @@ export class MultiSourceVacancyEngine {
       // Такт воркера — 10 с; источник без своего темпа спрашивается раз в 20 с.
       defaultIntervalMs: 20_000,
       hasRoom: () => pool.hasRoomForTextBackfill?.() ?? true,
+      // B891: стоянка цикла в последние 30 с обрывает запросы по таймауту; значение снимает монитор процесса.
+      loopStallMs: () => recentEventLoopStallMs(30_000),
       // B891: массовый проход ats-oracle включает владелец (`OPENQAREER_TEXT_FILL=on`); темп — число досок за такт.
       massFill: () => process.env.OPENQAREER_TEXT_FILL === 'on',
       ...textFillPerTick(process.env.OPENQAREER_TEXT_FILL_PER_TICK),

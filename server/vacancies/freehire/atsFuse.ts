@@ -34,6 +34,11 @@ export function recordEventLoopStall(ms: number, now: number = Date.now()): void
   state.stalls = [...state.stalls.filter((s) => s.at > now - HOUR_MS), { at: now, ms }];
 }
 
+/** Самая долгая стоянка цикла за последние `windowMs`; читает уже записанные монитором стоянки. */
+export function recentEventLoopStallMs(windowMs: number, now: number = Date.now()): number {
+  return state.stalls.reduce((max, s) => (s.at > now - windowMs ? Math.max(max, s.ms) : max), 0);
+}
+
 /**
  * Полное чтение задаёт число вакансий доски. Частичное чтение sitemap уже несёт всё
  * прочитанное, а Oracle — только новые строки опроса, их прибавляем.

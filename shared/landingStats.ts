@@ -11,6 +11,7 @@
  * names the employer (B648: the owner lifted the 20.10 «no company» rule on
  * 12.11); the older `vacancies` rows still carry none.
  */
+import { interfaceLocale, t } from './i18n/t';
 import { formatVacancyCount } from './vacancyCount';
 
 export interface LandingVacancy {
@@ -107,13 +108,22 @@ export const LANDING_TOKENS = {
   remote: '%%OQ_REMOTE%%',
   /** The three reach chips over the feed (B648). */
   reach: (index: number) => `%%OQ_REACH_${index}%%`,
-  /** «активных вакансий · 223 641 компания» after the count, or the line without a number. */
+  /** B887: «вакансии» после общего числа и две подписи шапки ленты. */
+  activeWord: '%%OQ_ACTIVE_WORD%%',
+  fresh: '%%OQ_FRESH%%',
+  freshWord: '%%OQ_FRESH_WORD%%',
+  reachSources: '%%OQ_REACH_SOURCES%%',
+  reachSourcesWord: '%%OQ_REACH_SOURCES_WORD%%',
+  /** «активных вакансий · 223 641 компания» after the count, or the line without a number (FAQ). */
   countRest: '%%OQ_COUNT_REST%%',
   date: '%%OQ_DATE%%',
   json: '%%OQ_STATS_JSON%%',
   vacancy: (index: number, field: keyof LandingVacancy) =>
     `%%OQ_V${index}_${field.toUpperCase()}%%`,
   feed: (index: number, field: keyof LandingFeedRow) => `%%OQ_F${index}_${field.toUpperCase()}%%`,
+  /** B887: короткая сумма и период строки ленты. */
+  feedAmount: (index: number) => `%%OQ_F${index}_AMOUNT%%`,
+  feedPeriod: (index: number) => `%%OQ_F${index}_PERIOD%%`,
 } as const;
 
 export const LANDING_REACH_CHIPS = 3;
@@ -136,6 +146,11 @@ export function landingCountHead(stats: LandingStats): string {
   return hasLiveCount(stats) ? formatVacancyCount(stats.activeCount) : 'Вакансии';
 }
 
+/** B887: the words after the bold head of the hero line: «вакансий в каталоге», or the line without a number. */
+export function landingCountWord(stats: LandingStats): string {
+  return hasLiveCount(stats) ? vacanciesWord(stats.activeCount) : t('с сайтов работодателей');
+}
+
 /** The rest of the count line after the bold head. */
 export function landingCountRest(stats: LandingStats): string {
   if (!hasLiveCount(stats)) return ' с сайтов работодателей';
@@ -152,6 +167,120 @@ export function landingReachChips(stats: LandingStats): readonly string[] {
     `${formatVacancyCount(reach.sources)} ${sourcesWord(reach.sources)}`,
     `+${formatVacancyCount(reach.newToday)} за сутки`,
   ];
+}
+
+/** «вакансия / вакансии / вакансий» после общего числа первого экрана. */
+export function vacanciesWord(count: number): string {
+  return t(
+    '{count, plural, one {вакансия} few {вакансии} many {вакансий} other {вакансии}} в каталоге',
+    {
+      count,
+    },
+  );
+}
+
+/** «новая вакансия / новые вакансии / новых вакансий» за сутки; число стоит перед словом. */
+export function freshVacanciesWord(count: number): string {
+  return t(
+    '{count, plural, one {новая вакансия за сутки} few {новые вакансии за сутки} many {новых вакансий за сутки} other {новой вакансии за сутки}}',
+    { count },
+  );
+}
+
+export function sourcesCountWord(count: number): string {
+  return t('{count, plural, one {источник} few {источника} many {источников} other {источника}}', {
+    count,
+  });
+}
+
+/** Шапка ленты (B887): сколько новых вакансий за сутки и сколько источников. */
+export interface LandingFeedHead {
+  readonly fresh: string;
+  readonly freshWord: string;
+  readonly sources: string;
+  readonly sourcesWord: string;
+}
+
+export function landingFeedHead(stats: LandingStats): LandingFeedHead {
+  const reach = hasLiveCount(stats) ? stats.reach : undefined;
+  if (!reach) {
+    return { fresh: '', freshWord: t('Новые вакансии'), sources: '', sourcesWord: '' };
+  }
+  const { newToday: fresh, sources } = reach;
+  return {
+    fresh: formatVacancyCount(fresh),
+    freshWord: freshVacanciesWord(fresh),
+    sources: formatVacancyCount(sources),
+    sourcesWord: sourcesCountWord(sources),
+  };
+}
+
+/** Сумма строки ленты коротко, период отдельно: «104–218 тыс. $» и «в год» (B887). */
+export interface ShortSalary {
+  readonly amount: string;
+  readonly period: string;
+}
+
+const AMOUNT = String.raw`(\d[\d\s\u00a0\u202f]*(?:,\d+)?)`;
+const SALARY_BODY = new RegExp(
+  String.raw`^(от |до )?${AMOUNT}(?:\s*[—–-]\s*${AMOUNT})?\s*(\S*)$`,
+  'u',
+);
+const PERIOD_TAIL = /\s+(в час|в месяц|в год)$/u;
+
+function readNumber(text: string): number {
+  return Number.parseFloat(text.replace(/[\s\u00a0\u202f]/gu, '').replace(',', '.'));
+}
+
+function periodText(period: string | undefined): string {
+  if (period === 'в час') return t('в час');
+  if (period === 'в месяц') return t('в месяц');
+  if (period === 'в год') return t('в год');
+  return '';
+}
+
+function shorten(values: readonly number[]): { readonly text: string; readonly unit: string } {
+  const top = Math.max(...values);
+  const [divider, unit] =
+    top >= 1_000_000 ? [1_000_000, t('млн')] : top >= 1_000 ? [1_000, t('тыс.')] : [1, ''];
+  const scale = divider === 1_000_000 ? 10 : 1;
+  const figure = (value: number) =>
+    (Math.round((value / divider) * scale) / scale).toLocaleString(interfaceLocale());
+  return { text: values.map(figure).join('–'), unit };
+}
+
+const SHORT_FROM = 10_000;
+
+/** Короткий вид допустим, если он не меняет смысл: сумма от 10 000 и концы вилки остаются разными. */
+function shortensSafely(values: readonly number[], text: string): boolean {
+  if (Math.min(...values) < SHORT_FROM) return false;
+  const distinctInput = new Set(values).size;
+  return new Set(text.split('–')).size === distinctInput;
+}
+
+/**
+ * «103 800 — 218 100 $ в год» → «104–218 тыс. $» и «в год». Подпись, которую не удалось прочесть,
+ * остаётся как есть, без периода: лучше длинная строка, чем неверная сумма.
+ */
+export function shortSalary(label: string): ShortSalary {
+  const trimmed = label.trim();
+  const tail = PERIOD_TAIL.exec(trimmed);
+  const found = SALARY_BODY.exec(tail ? trimmed.slice(0, tail.index) : trimmed);
+  if (!found) return { amount: label, period: '' };
+  const [, bound, first, second, sign] = found;
+  const values = [readNumber(first ?? ''), ...(second ? [readNumber(second)] : [])];
+  if (values.some((value) => !Number.isFinite(value))) return { amount: label, period: '' };
+  const { text, unit } = shorten(values);
+  const body = tail ? trimmed.slice(0, tail.index) : trimmed;
+  if (!shortensSafely(values, text))
+    return { amount: fullSalary(body), period: periodText(tail?.[1]) };
+  const amount = [`${bound ?? ''}${text}`, unit, sign].filter(Boolean).join(' ');
+  return { amount, period: periodText(tail?.[1]) };
+}
+
+/** Полная сумма для окна входа: «103 800–218 100 $ в год», цифры не рвутся переносом. */
+export function fullSalary(label: string): string {
+  return label.replace(/\s+[—–-]\s+/gu, '–').replace(/(?<=\d)[\s\u202f](?=\d)/gu, '\u00a0');
 }
 
 /** Catalog rows for the feed; before the first reading, the salaried rows with a link to the catalog. */
@@ -214,6 +343,8 @@ export function applyLandingStats(html: string, stats: LandingStats): string {
   let out = bare
     .split(LANDING_TOKENS.active)
     .join(escapeHtml(landingCountHead(stats)))
+    .split(LANDING_TOKENS.activeWord)
+    .join(escapeHtml(landingCountWord(stats)))
     .split(LANDING_TOKENS.countRest)
     .join(escapeHtml(landingCountRest(stats)))
     .split(LANDING_TOKENS.sourcesWord)
@@ -239,9 +370,25 @@ export function applyLandingStats(html: string, stats: LandingStats): string {
     if (!chips[index]) out = out.split(`<span class="chip"><i></i>${token}</span>`).join('');
     out = out.split(token).join(escapeHtml(chips[index] ?? ''));
   }
+  const head = landingFeedHead(stats);
+  out = out
+    .split(LANDING_TOKENS.freshWord)
+    .join(escapeHtml(head.freshWord))
+    .split(LANDING_TOKENS.fresh)
+    .join(escapeHtml(head.fresh))
+    .split(LANDING_TOKENS.reachSourcesWord)
+    .join(escapeHtml(head.sourcesWord))
+    .split(LANDING_TOKENS.reachSources)
+    .join(escapeHtml(head.sources));
   const feed = landingFeed(stats);
   for (let index = 0; index < LANDING_FEED_SHOWN; index += 1) {
     const row = feed[index];
+    const short = shortSalary(row?.salary ?? '');
+    out = out
+      .split(LANDING_TOKENS.feedAmount(index))
+      .join(escapeHtml(short.amount))
+      .split(LANDING_TOKENS.feedPeriod(index))
+      .join(escapeHtml(short.period));
     for (const field of ['title', 'salary', 'meta', 'href'] as const) {
       out = out.split(LANDING_TOKENS.feed(index, field)).join(escapeHtml(row?.[field] ?? ''));
     }

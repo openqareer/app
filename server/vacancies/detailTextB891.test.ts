@@ -452,7 +452,7 @@ describe('B891: the pass reports itself, by family and gate', () => {
       hasRoom: () => true,
     });
     const report = await backfill.step();
-    expect(report.gate).toEqual({ flag: true, wal: false, room: true, walMb: 700 });
+    expect(report.gate).toEqual({ flag: true, wal: false, room: true, calm: true, walMb: 700 });
     expect(report.byFamily?.['ats-oracle']).toMatchObject({ requested: 2 });
   });
 
@@ -619,5 +619,118 @@ describe('B891: failures are explained without row data', () => {
     );
     expect(report.failedBy?.['ats-oracle']).toEqual({ write_failed: 1 });
     expect(report.writeErrors).toEqual([{ name: 'Error', message: 'database is locked' }]);
+  });
+});
+
+describe('B891: a network failure is the network, not the card', () => {
+  const board = 'ats-oracle-h1.fa.us2.oraclecloud.com/jobsearch';
+  const url =
+    'https://h1.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/jobsearch/job/1';
+  const good = async () => ({
+    status: 200,
+    payload: { items: [{ ExternalDescriptionStr: '<p>Text</p>' }] },
+  });
+  const withCause = (code: string) => Object.assign(new Error('fetch failed'), { cause: { code } });
+  const timeout = () =>
+    Object.assign(new Error('The operation timed out'), { name: 'TimeoutError' });
+
+  function setup(
+    fetchDetail: ConstructorParameters<typeof WorkdayDescriptionBackfill>[0]['fetchDetail'],
+    clock = { now: 1_000_000 },
+    extra: { loopStallMs?: () => number } = {},
+  ) {
+    const reads: string[][] = [];
+    const backfill = new WorkdayDescriptionBackfill({
+      pool: {
+        loadVacanciesWithoutFullText: async (sourceId, _limit, exclude) => {
+          reads.push([...exclude]);
+          return exclude.includes(`${sourceId}:1`) ? [] : [vacancy(`${sourceId}:1`, sourceId, url)];
+        },
+        mergeSourceSlice: () => undefined as never,
+        markExpired: () => 0,
+      },
+      sourceIds: () => [board],
+      fetchDetail,
+      sleep: async () => undefined,
+      now: () => clock.now,
+      random: () => 0,
+      ...extra,
+    });
+    return { backfill, reads, clock };
+  }
+
+  it('tells timeout, reset, dns, tls and the rest apart by error name and code only', async () => {
+    const reasonOf = async (error: unknown) => {
+      const { backfill } = setup(async () => {
+        throw error;
+      });
+      return (await backfill.step()).failedBy?.['ats-oracle'];
+    };
+    expect(await reasonOf(timeout())).toEqual({ timeout: 1 });
+    expect(await reasonOf(withCause('ECONNRESET'))).toEqual({ reset: 1 });
+    expect(await reasonOf(withCause('UND_ERR_SOCKET'))).toEqual({ reset: 1 });
+    expect(await reasonOf(withCause('ENOTFOUND'))).toEqual({ dns: 1 });
+    expect(await reasonOf(withCause('ERR_TLS_CERT_ALTNAME_INVALID'))).toEqual({ tls: 1 });
+    expect(await reasonOf(new Error('boom'))).toEqual({ network: 1 });
+    expect(await reasonOf(new SyntaxError('Unexpected token <'))).toEqual({ bad_body: 1 });
+  });
+
+  it('three network failures in a row do not use up the card attempts', async () => {
+    let calls = 0;
+    const { backfill, clock } = setup(async () => {
+      calls += 1;
+      if (calls <= 3) throw withCause('ECONNRESET');
+      return good();
+    });
+    for (let i = 0; i < 3; i += 1) {
+      expect(await backfill.step()).toMatchObject({ failed: 1, loaded: 0 });
+      clock.now += 120_000;
+    }
+    expect(await backfill.step()).toMatchObject({ loaded: 1, failed: 0 });
+  });
+
+  it('a status failure still spends attempts: after three the card is left alone', async () => {
+    const { backfill, clock, reads } = setup(async () => ({ status: 500 }));
+    for (let i = 0; i < 4; i += 1) {
+      await backfill.step();
+      clock.now += 120_000;
+    }
+    expect(reads.at(-1)).toContain(`${board}:1`);
+  });
+
+  it('the board waits its usual pause after a network failure, no longer', async () => {
+    let calls = 0;
+    const { backfill, clock } = setup(async () => {
+      calls += 1;
+      throw timeout();
+    });
+    await backfill.step();
+    clock.now += 1_000;
+    await backfill.step();
+    expect(calls).toBe(1);
+    clock.now += 120_000;
+    await backfill.step();
+    expect(calls).toBe(2);
+  });
+
+  it('skips the tick while the event loop was stalled, says so once, and goes on when calm', async () => {
+    let stall = 5_000;
+    let calls = 0;
+    const { backfill, clock } = setup(
+      async () => {
+        calls += 1;
+        return good();
+      },
+      { now: 1_000_000 },
+      { loopStallMs: () => stall },
+    );
+    const first = await backfill.step();
+    expect(first).toMatchObject({ requested: 0, gateChanged: true });
+    expect(first.gate).toMatchObject({ calm: false });
+    expect(await backfill.step()).toMatchObject({ requested: 0, gateChanged: false });
+    expect(calls).toBe(0);
+    stall = 300;
+    clock.now += 60_000;
+    expect(await backfill.step()).toMatchObject({ loaded: 1, gateChanged: true });
   });
 });

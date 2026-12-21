@@ -60,10 +60,10 @@ describe('market report routes', () => {
     expect(page.body).not.toContain('"license"');
     expect(page.body).toContain('id="method"');
     expect(page.body).toContain('Как мы считаем');
-    expect(page.body).toContain('1 072 319');
+    expect(page.body).toContain('1 072 319');
     expect(page.body).toContain('02.12.2026');
     expect(page.body).toContain('выборка 140');
-    expect(page.body).toContain('120 000');
+    expect(page.body).toContain('120 000');
     expect(page.body).not.toContain('Как считали');
   });
 

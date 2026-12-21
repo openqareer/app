@@ -14,7 +14,7 @@ describe('countLabel', () => {
     expect(countLabel(1)).toBe('1 вакансия');
     expect(countLabel(24)).toBe('24 вакансии');
     expect(countLabel(11)).toBe('11 вакансий');
-    expect(countLabel(155000)).toBe('155 000 вакансий');
+    expect(countLabel(155000)).toBe('155 000 вакансий');
   });
 });
 

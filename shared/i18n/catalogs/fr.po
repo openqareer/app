@@ -38,7 +38,7 @@ msgid " Расшифровываем…"
 msgstr " Transcription…"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:471
+#: src/features/site/AuthPages.tsx:478
 msgid ", в том числе на передачу данных за границу."
 msgstr ", y compris au transfert de mes données à l’étranger."
 
@@ -48,7 +48,7 @@ msgid ". Верно?"
 msgstr ". C’est bien cela ?"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:518
+#: src/features/site/AuthPages.tsx:525
 msgid ". Мне исполнилось {age} лет."
 msgstr ". J’ai {age} ans ou plus."
 
@@ -509,6 +509,11 @@ msgid "{count, plural, one {вакансия} few {вакансии} many {ва�
 msgstr "{count, plural, one {offre} other {offres}}"
 
 #. js-lingui-explicit-id
+#: shared/landingStats.ts:174
+msgid "{count, plural, one {вакансия} few {вакансии} many {вакансий} other {вакансии}} в каталоге"
+msgstr "{count, plural, one {offre} other {offres}} dans le catalogue"
+
+#. js-lingui-explicit-id
 #: src/features/b640/career/roleCounts.ts:17
 msgid "{count, plural, one {Выбрано # роль} few {Выбрано # роли} many {Выбрано # ролей} other {Выбрано # роли}}"
 msgstr "{count, plural, one {# poste sélectionné} other {# postes sélectionnés}}"
@@ -522,6 +527,16 @@ msgstr "{count, plural, one {# autre poste qui correspond à votre profil} other
 #: src/features/b640/career/roleCounts.ts:5
 msgid "{count, plural, one {Ещё # роль} few {Ещё # роли} many {Ещё # ролей} other {Ещё # роли}}"
 msgstr "{count, plural, one {# autre poste} other {# autres postes}}"
+
+#. js-lingui-explicit-id
+#: shared/landingStats.ts:191
+msgid "{count, plural, one {источник} few {источника} many {источников} other {источника}}"
+msgstr "{count, plural, one {source} other {sources}}"
+
+#. js-lingui-explicit-id
+#: shared/landingStats.ts:184
+msgid "{count, plural, one {новая вакансия за сутки} few {новые вакансии за сутки} many {новых вакансий за сутки} other {новой вакансии за сутки}}"
+msgstr "{count, plural, one {nouvelle offre ces dernières 24 heures} other {nouvelles offres ces dernières 24 heures}}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/diary/goalsModel.ts:288
@@ -1326,13 +1341,13 @@ msgid "% от плана"
 msgstr "% du plan"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:203
-#: src/features/site/AuthPages.tsx:569
+#: src/features/site/AuthPages.tsx:206
+#: src/features/site/AuthPages.tsx:576
 msgid "← Вернуться на главную"
 msgstr "← Retour à l’accueil"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:219
+#: src/features/site/AuthPages.tsx:222
 msgid "← Войти с другим аккаунтом"
 msgstr "← Se connecter avec un autre compte"
 
@@ -1489,7 +1504,8 @@ msgid "Email аккаунта"
 msgstr "E-mail du compte"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:119
+#: src/features/site/AuthPages.tsx:122
+#: src/features/site/MatchDialog.tsx:200
 msgid "Email или логин"
 msgstr "E-mail ou nom d’utilisateur"
 
@@ -1645,12 +1661,12 @@ msgid "LinkedIn приложит «{file}», а не одобренное вам
 msgstr "LinkedIn joindra « {file} », et non le CV que vous avez validé"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:105
+#: server/vacancies/catalogListingHtml.ts:106
 msgid "OpenQareer соберёт свежие вакансии {role} и подготовит резюме под каждую."
 msgstr "OpenQareer réunira les offres récentes de {role} et préparera un CV pour chacune."
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:108
+#: server/vacancies/catalogListingHtml.ts:109
 msgid "OpenQareer соберёт свежие вакансии и подготовит резюме под каждую."
 msgstr "OpenQareer réunira les offres récentes et préparera un CV pour chacune."
 
@@ -2080,12 +2096,12 @@ msgid "Без правок"
 msgstr "Aucune modification"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:295
+#: src/features/site/AuthPages.tsx:302
 msgid "Без принятия оферты регистрация невозможна."
 msgstr "Vous devez accepter les conditions d’utilisation pour vous inscrire."
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:288
+#: src/features/site/AuthPages.tsx:295
 msgid "Без согласия на обработку персональных данных регистрация невозможна."
 msgstr "Vous devez consentir au traitement des données personnelles pour vous inscrire."
 
@@ -2343,6 +2359,7 @@ msgid "В валюте оценки {original}; {rates}"
 msgstr "Estimé à {original} ; {rates}"
 
 #. js-lingui-explicit-id
+#: shared/landingStats.ts:238
 #: src/features/b640/vacancies/card/desktop/moneyModel.ts:166
 #: src/features/vacancies/vacancyCompensation.ts:70
 msgid "в год"
@@ -2415,7 +2432,8 @@ msgstr "La racine du dépôt {repo} contient un fichier d’environnement : {fi
 
 #. js-lingui-explicit-id
 #: server/vacancies/catalogListingFigures.ts:48
-#: server/vacancies/catalogListingHtml.ts:96
+#: server/vacancies/catalogListingHtml.ts:97
+#: shared/landingStats.ts:237
 #: src/features/b640/account/TariffsScreen.tsx:91
 #: src/features/b640/vacancies/card/desktop/moneyModel.ts:165
 msgid "в месяц"
@@ -2647,6 +2665,7 @@ msgid "В файле указана программа создания: «{app}
 msgstr "Le fichier indique l’application utilisée pour le créer : {app}. Risque : faible."
 
 #. js-lingui-explicit-id
+#: shared/landingStats.ts:236
 #: src/features/b640/account/LiveConsultant.tsx:70
 #: src/features/b640/vacancies/card/desktop/moneyModel.ts:167
 #: src/features/vacancies/vacancyCompensation.ts:68
@@ -2664,7 +2683,7 @@ msgid "В этих стадиях откликов нет"
 msgstr "Aucune candidature à ces étapes"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:177
+#: server/vacancies/catalogListingHtml.ts:178
 msgid "В этом разделе сейчас нет вакансий"
 msgstr "Aucune offre dans cette section pour le moment"
 
@@ -2800,7 +2819,7 @@ msgstr "L’offre a été retirée, il n’y a donc plus où postuler"
 
 #. js-lingui-explicit-id
 #: server/domain/todayDigest.ts:328
-#: server/vacancies/catalogListingJobs.ts:116
+#: server/vacancies/catalogListingJobs.ts:125
 #: src/features/b640/apply/model/applyModel.ts:66
 #: src/features/b640/apply/wide/WideApply.tsx:33
 #: src/features/b640/routes/vacancies.ts:32
@@ -3188,7 +3207,7 @@ msgid "Введите email адрес."
 msgstr "Saisissez une adresse e-mail."
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:245
+#: src/features/site/AuthPages.tsx:248
 msgid "Введите ваш email или логин для доступа к профилю"
 msgstr "Saisissez votre e-mail ou votre nom d’utilisateur pour ouvrir votre profil"
 
@@ -3224,7 +3243,7 @@ msgstr "Saisissez le nom d’une entreprise."
 
 #. js-lingui-explicit-id
 #: shared/accountValidation.ts:62
-#: src/features/site/AuthPages.tsx:84
+#: src/features/site/AuthPages.tsx:85
 msgid "Введите пароль"
 msgstr "Saisissez votre mot de passe"
 
@@ -3632,9 +3651,16 @@ msgid "Войдите заново."
 msgstr "Reconnectez-vous."
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingJobs.ts:150
-#: src/features/site/AuthPages.tsx:564
+#: src/features/site/MatchDialog.tsx:257
+msgid "Войдите, чтобы узнать процент"
+msgstr "Connectez-vous pour voir votre compatibilité"
+
+#. js-lingui-explicit-id
+#: server/vacancies/catalogListingJobs.ts:159
+#: src/features/site/AuthPages.tsx:571
 #: src/features/site/EmailVerificationPage.tsx:368
+#: src/features/site/MatchDialog.tsx:184
+#: src/features/site/MatchDialog.tsx:280
 msgid "Войти"
 msgstr "Se connecter"
 
@@ -3648,7 +3674,7 @@ msgid "Войти в hh.ru"
 msgstr "Se connecter à hh.ru"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:184
+#: src/features/site/AuthPages.tsx:187
 #: src/features/site/TwoFactorLoginStep.tsx:55
 msgid "Войти в кабинет"
 msgstr "Se connecter"
@@ -3828,6 +3854,7 @@ msgstr "Les 6 conditions côte à côte"
 #: src/features/b640/vacancies/card/desktop/BackLink.tsx:19
 #: src/features/b640/vacancies/list/WideParts.tsx:108
 #: src/features/b640/vacancies/list/WideParts.tsx:161
+#: src/features/site/LandingFeed.tsx:177
 msgid "Все вакансии"
 msgstr "Toutes les offres"
 
@@ -4003,7 +4030,7 @@ msgid "Вход в hh.ru истёк"
 msgstr "Votre session hh.ru a expiré"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:244
+#: src/features/site/AuthPages.tsx:247
 msgid "Вход в кабинет"
 msgstr "Connexion"
 
@@ -4045,7 +4072,8 @@ msgid "Вход по Touch ID / Face ID"
 msgstr "Connexion par Touch ID / Face ID"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:184
+#: src/features/site/AuthPages.tsx:187
+#: src/features/site/MatchDialog.tsx:280
 #: src/features/site/TwoFactorLoginStep.tsx:55
 msgid "Входим..."
 msgstr "Connexion..."
@@ -4112,6 +4140,11 @@ msgstr "Vous pouvez retirer ce consentement à tout moment dans les réglages de
 #: src/features/b640/vacancies/list/VacancyRow.tsx:126
 msgid "Вы откликнулись"
 msgstr "Vous avez postulé"
+
+#. js-lingui-explicit-id
+#: src/features/site/MatchDialog.tsx:336
+msgid "Вы подходите на"
+msgstr "Vous correspondez à"
 
 #. js-lingui-explicit-id
 #: server/billing/billingRoutes.ts:146
@@ -4944,6 +4977,7 @@ msgstr "trimestre suivant"
 #. js-lingui-explicit-id
 #: src/features/b640/profile/ReviewScreen.tsx:196
 #: src/features/b640/profile/SourcesScreen.tsx:302
+#: src/features/site/LandingFeed.tsx:146
 msgid "Дальше"
 msgstr "Suivant"
 
@@ -5091,7 +5125,7 @@ msgid "Дать согласие"
 msgstr "Donner mon consentement"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:467
+#: src/features/site/AuthPages.tsx:474
 msgid "Даю"
 msgstr "Je donne mon"
 
@@ -5299,7 +5333,7 @@ msgid "дирхамы"
 msgstr "dirhams"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:285
+#: src/features/site/AuthPages.tsx:290
 msgid "Длина пароля — от 8 символов"
 msgstr "Utilisez au moins 8 caractères"
 
@@ -6079,6 +6113,11 @@ msgid "Если отличается от оклада"
 msgstr "S’il diffère de votre salaire"
 
 #. js-lingui-explicit-id
+#: src/features/site/MatchDialog.tsx:274
+msgid "Если резюме уже в профиле, сразу покажем совпадение с этой вакансией."
+msgstr "Si votre CV est déjà dans votre profil, nous vous montrerons tout de suite votre adéquation avec cette offre."
+
+#. js-lingui-explicit-id
 #: src/features/b640/interview/model/mockModel.ts:25
 msgid "есть"
 msgstr "couvert"
@@ -6267,7 +6306,8 @@ msgid "Ещё на месте"
 msgstr "Toujours en ligne"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:196
+#: src/features/site/AuthPages.tsx:199
+#: src/features/site/MatchDialog.tsx:283
 msgid "Ещё нет аккаунта?"
 msgstr "Pas encore de compte ?"
 
@@ -6460,7 +6500,8 @@ msgid "заброшенный профиль ещё открыт"
 msgstr "un profil abandonné est toujours public"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:164
+#: src/features/site/AuthPages.tsx:167
+#: src/features/site/MatchDialog.tsx:221
 msgid "Забыли пароль?"
 msgstr "Mot de passe oublié ?"
 
@@ -6724,8 +6765,8 @@ msgid "Загружаем условия поиска"
 msgstr "Chargement des critères de recherche"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:241
-#: src/features/site/AuthPages.tsx:543
+#: src/features/site/AuthPages.tsx:244
+#: src/features/site/AuthPages.tsx:550
 msgid "Загружаем форму…"
 msgstr "Chargement du formulaire…"
 
@@ -6746,7 +6787,7 @@ msgid "Загружаем цель"
 msgstr "Chargement de l’objectif"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingJobs.ts:124
+#: server/vacancies/catalogListingJobs.ts:133
 #: src/features/b640/footprint/FootprintScreen.tsx:24
 #: src/features/b640/interview/DebriefOwnWords.tsx:84
 #: src/features/b640/vacancies/list/OwnRows.tsx:105
@@ -6786,7 +6827,7 @@ msgid "Загрузите резюме, и посчитаем совпадени
 msgstr "Importez votre CV pour voir à quel point vous correspondez à cette offre."
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:549
+#: src/features/site/AuthPages.tsx:556
 msgid "Загрузите резюме: соберём профиль, проверим на ATS и покажем вакансии с процентом совпадения. Старт бесплатно."
 msgstr "Importez votre CV : nous construisons votre profil, le vérifions pour les ATS et affichons les offres avec un score de compatibilité. Gratuit pour commencer."
 
@@ -6824,7 +6865,7 @@ msgid "Загрузить запись"
 msgstr "Importer un enregistrement"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:200
+#: server/vacancies/catalogListingHtml.ts:201
 #: src/features/b640/profile/DesktopEmpty.tsx:67
 #: src/features/b640/profile/ProfileMobileEmpty.tsx:74
 #: src/features/b640/profile/SourcesScreen.tsx:121
@@ -7053,13 +7094,14 @@ msgid "Закрытые сохранённые вакансии"
 msgstr "Offres enregistrées clôturées"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingJobs.ts:150
+#: server/vacancies/catalogListingJobs.ts:159
 #: src/features/b640/apply/MobileSheet.tsx:52
 #: src/features/b640/kit/Dialog.tsx:53
 #: src/features/b640/messages/ConnectionSend.tsx:36
 #: src/features/b640/vacancies/card/FitWhy.tsx:44
 #: src/features/b640/vacancies/card/FitWhy.tsx:57
 #: src/features/b640/vacancies/list/FilterSheet.tsx:135
+#: src/features/site/MatchDialog.tsx:360
 msgid "Закрыть"
 msgstr "Fermer"
 
@@ -7485,13 +7527,14 @@ msgid "Запуск при входе в систему"
 msgstr "Ouvrir au démarrage de la session"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:198
+#: src/features/site/AuthPages.tsx:201
+#: src/features/site/MatchDialog.tsx:284
 msgid "Зарегистрироваться"
 msgstr "S’inscrire"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingJobs.ts:106
-#: server/vacancies/catalogListingJobs.ts:117
+#: server/vacancies/catalogListingJobs.ts:115
+#: server/vacancies/catalogListingJobs.ts:126
 msgid "Зарплата"
 msgstr "Salaire"
 
@@ -7669,12 +7712,12 @@ msgid "Значок в строке меню"
 msgstr "Icône dans la barre des menus"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:514
+#: src/features/site/AuthPages.tsx:521
 msgid "и"
 msgstr "et la"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingJobs.ts:45
+#: server/vacancies/catalogListingJobs.ts:53
 msgid "и ещё {count}"
 msgstr "et {count} de plus"
 
@@ -8733,7 +8776,7 @@ msgid "Как измеряем"
 msgstr "Comment c’est mesuré"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:387
+#: src/features/site/AuthPages.tsx:394
 msgid "Как к вам обращаться"
 msgstr "Comment devons-nous vous appeler ?"
 
@@ -9369,8 +9412,8 @@ msgid "Компаний пока нет"
 msgstr "Aucune entreprise pour l’instant"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingJobs.ts:103
-#: server/vacancies/catalogListingJobs.ts:116
+#: server/vacancies/catalogListingJobs.ts:112
+#: server/vacancies/catalogListingJobs.ts:125
 #: src/features/b640/adaptation/CompanyField.tsx:92
 #: src/features/b640/career/ConditionsStop.tsx:29
 #: src/features/b640/interview/model/companyFacts.ts:49
@@ -9810,7 +9853,7 @@ msgid "масштабирование чтения репликами, повт�
 msgstr "montée en charge des lectures avec des réplicas, relances pour le chargement des flux des vendeurs"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:96
+#: server/vacancies/catalogListingHtml.ts:97
 msgid "медиана вилок"
 msgstr "médiane des fourchettes"
 
@@ -9956,9 +9999,15 @@ msgid "Миллионы постоянных соединений"
 msgstr "Des millions de connexions persistantes"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:358
+#: src/features/site/AuthPages.tsx:365
+#: src/features/site/MatchDialog.tsx:88
 msgid "Минимум 8 символов"
 msgstr "Au moins 8 caractères"
+
+#. js-lingui-explicit-id
+#: shared/landingStats.ts:245
+msgid "млн"
+msgstr "M"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/card/coachVerdict.ts:15
@@ -10726,7 +10775,7 @@ msgid "Например, Ладога Банк"
 msgstr "Par exemple : Acme Bank"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:389
+#: src/features/site/AuthPages.tsx:396
 msgid "Например, Мария"
 msgstr "Par exemple : Marie"
 
@@ -10861,7 +10910,7 @@ msgid "Например: цели года"
 msgstr "Par exemple : objectifs de l’année"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingJobs.ts:158
+#: server/vacancies/catalogListingJobs.ts:167
 msgid "Насколько вам подходит эта вакансия?"
 msgstr "Dans quelle mesure cette offre vous correspond-elle ?"
 
@@ -11661,7 +11710,7 @@ msgid "Не удалось войти. Попробуйте ещё раз."
 msgstr "Connexion impossible. Réessayez."
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:96
+#: src/features/site/AuthPages.tsx:99
 msgid "Не удалось войти. Проверьте данные и повторите попытку."
 msgstr "Connexion impossible. Vérifiez vos informations et réessayez."
 
@@ -11696,7 +11745,7 @@ msgid "Не удалось загрузить «Сегодня»."
 msgstr "Impossible de charger Aujourd’hui."
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingJobs.ts:125
+#: server/vacancies/catalogListingJobs.ts:134
 msgid "Не удалось загрузить вакансии"
 msgstr "Impossible de charger les offres"
 
@@ -12103,7 +12152,7 @@ msgid "Не удалось собрать факты из ответов"
 msgstr "Impossible de recueillir les faits de vos réponses"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:338
+#: src/features/site/AuthPages.tsx:345
 msgid "Не удалось создать аккаунт. Попробуйте ещё раз."
 msgstr "Impossible de créer le compte. Réessayez."
 
@@ -12189,8 +12238,8 @@ msgid "не указан"
 msgstr "non précisé"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingJobs.ts:39
-#: server/vacancies/catalogListingJobs.ts:71
+#: server/vacancies/catalogListingJobs.ts:48
+#: server/vacancies/catalogListingJobs.ts:80
 #: src/features/b640/offers/OfferFields.tsx:45
 msgid "Не указан"
 msgstr "Non précisé"
@@ -12217,8 +12266,8 @@ msgid "не указана"
 msgstr "non communiqué"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingJobs.ts:54
-#: server/vacancies/catalogListingJobs.ts:78
+#: server/vacancies/catalogListingJobs.ts:63
+#: server/vacancies/catalogListingJobs.ts:87
 #: src/features/b640/vacancies/format.ts:108
 #: src/features/b640/vacancies/list/OwnRows.tsx:364
 msgid "Не указана"
@@ -12729,6 +12778,7 @@ msgid "новые вакансии"
 msgstr "nouvelles offres"
 
 #. js-lingui-explicit-id
+#: shared/landingStats.ts:207
 #: src/features/b640/responses/CompanyWantsScreen.tsx:35
 msgid "Новые вакансии"
 msgstr "Nouvelles offres"
@@ -12744,7 +12794,12 @@ msgid "Новые вакансии за неделю"
 msgstr "Nouvelles offres cette semaine"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:110
+#: src/features/site/LandingFeed.tsx:83
+msgid "Новые вакансии из открытого каталога"
+msgstr "Nouvelles offres du catalogue ouvert"
+
+#. js-lingui-explicit-id
+#: server/vacancies/catalogListingHtml.ts:111
 msgid "Новые вакансии каждый день"
 msgstr "De nouvelles offres chaque jour"
 
@@ -15426,7 +15481,7 @@ msgid "Оферта"
 msgstr "Conditions d’utilisation"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:512
+#: src/features/site/AuthPages.tsx:519
 msgid "оферту"
 msgstr "conditions d’utilisation"
 
@@ -15642,12 +15697,14 @@ msgstr "Les mots de passe ne correspondent pas."
 
 #. js-lingui-explicit-id
 #: src/features/b640/account/SecurityScreen.tsx:172
-#: src/features/site/AuthPages.tsx:131
+#: src/features/site/AuthPages.tsx:134
+#: src/features/site/MatchDialog.tsx:147
+#: src/features/site/MatchDialog.tsx:217
 msgid "Пароль"
 msgstr "Mot de passe"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:355
+#: src/features/site/AuthPages.tsx:362
 msgid "Пароль (от 8 символов)"
 msgstr "Mot de passe (8 caractères ou plus)"
 
@@ -15706,6 +15763,7 @@ msgstr "Pauses de plus de 3 s"
 #. js-lingui-explicit-id
 #: server/routes/candidateAutomationScheduleRoutes.ts:165
 #: server/routes/candidateAutomationScheduleRoutes.ts:303
+#: src/features/site/LandingFeed.tsx:146
 msgid "Пауза"
 msgstr "En pause"
 
@@ -16576,7 +16634,7 @@ msgid "Повторите пароль"
 msgstr "Répétez le mot de passe"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingJobs.ts:127
+#: server/vacancies/catalogListingJobs.ts:136
 #: src/features/b640/account/parts.tsx:63
 #: src/features/b640/account/PaymentReturn.tsx:26
 #: src/features/b640/account/states.tsx:31
@@ -17027,7 +17085,7 @@ msgid "Подписка и оплата"
 msgstr "Abonnement et paiement"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:110
+#: server/vacancies/catalogListingHtml.ts:111
 msgid "Подписка на вакансии"
 msgstr "Alertes emploi"
 
@@ -17037,7 +17095,7 @@ msgid "Подпись у галочки: {label}"
 msgstr "Libellé de la case : {label}"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:178
+#: server/vacancies/catalogListingHtml.ts:179
 msgid "Подпишитесь, и мы пришлём новые. А пока посмотрите свежие вакансии из других разделов."
 msgstr "Abonnez-vous et nous vous enverrons les nouvelles. En attendant, consultez les offres récentes d’autres sections."
 
@@ -17245,6 +17303,11 @@ msgid "Покажем, чего чаще всего не хватало, и чт
 msgstr "Nous montrerons ce qui manquait le plus souvent et quoi corriger dans votre CV."
 
 #. js-lingui-explicit-id
+#: src/features/site/MatchDialog.tsx:341
+msgid "Покажем, что из вашего опыта уже подходит, а чего не хватает."
+msgstr "Nous vous montrerons ce qui dans votre expérience correspond déjà et ce qui manque."
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/wide/PromptCards.tsx:214
 msgid "Покажем, что из опыта уже подходит и чего не хватает. Подберём вакансии в промежуточной роли."
 msgstr "Nous montrerons ce qui correspond déjà dans votre expérience et ce qui manque, et nous trouverons au passage des offres pour un poste."
@@ -17362,8 +17425,8 @@ msgid "Показать все отклики"
 msgstr "Afficher toutes les candidatures"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingJobs.ts:124
-#: server/vacancies/catalogListingJobs.ts:135
+#: server/vacancies/catalogListingJobs.ts:133
+#: server/vacancies/catalogListingJobs.ts:144
 #: src/features/b640/account/BillingScreen.tsx:269
 #: src/features/b640/adaptation/PeopleScreen.tsx:236
 #: src/features/b640/apply/ChoiceField.tsx:84
@@ -17428,6 +17491,7 @@ msgstr "Afficher la fenêtre"
 
 #. js-lingui-explicit-id
 #: src/features/site/AuthPageComponents.tsx:52
+#: src/features/site/MatchDialog.tsx:80
 msgid "Показать пароль"
 msgstr "Afficher le mot de passe"
 
@@ -17505,7 +17569,7 @@ msgid "Политика работодателя"
 msgstr "Politique de l’employeur"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:516
+#: src/features/site/AuthPages.tsx:523
 msgid "политику обработки персональных данных"
 msgstr "politique de données personnelles"
 
@@ -17530,7 +17594,7 @@ msgid "Получатель не найден."
 msgstr "Ce destinataire est introuvable."
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:111
+#: server/vacancies/catalogListingHtml.ts:112
 msgid "Получать новые вакансии"
 msgstr "Recevoir les nouvelles offres"
 
@@ -18297,7 +18361,7 @@ msgid "примерно, например 9"
 msgstr "environ, par exemple 9"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:510
+#: src/features/site/AuthPages.tsx:517
 msgid "Принимаю"
 msgstr "J’accepte les"
 
@@ -18331,6 +18395,11 @@ msgstr "Proposition d’embauche reçue"
 #: src/features/b640/today/startModel.ts:18
 msgid "Присматриваюсь"
 msgstr "À l’écoute des offres"
+
+#. js-lingui-explicit-id
+#: src/features/site/LandingFeed.tsx:174
+msgid "Присылать новые по моей профессии"
+msgstr "Recevoir par e-mail les nouvelles offres de mon métier"
 
 #. js-lingui-explicit-id
 #: server/domain/candidateStatus.ts:112
@@ -18869,7 +18938,7 @@ msgid "Проверьте идентификатор тренировки."
 msgstr "Vérifiez l’identifiant de la séance d’entraînement."
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingJobs.ts:126
+#: server/vacancies/catalogListingJobs.ts:135
 msgid "Проверьте интернет и попробуйте ещё раз."
 msgstr "Vérifiez votre connexion et réessayez."
 
@@ -19986,8 +20055,8 @@ msgid "ревизия: {number}, {rest}"
 msgstr "révision : {number}, {rest}"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingJobs.ts:104
-#: server/vacancies/catalogListingJobs.ts:116
+#: server/vacancies/catalogListingJobs.ts:113
+#: server/vacancies/catalogListingJobs.ts:125
 msgid "Регион"
 msgstr "Région"
 
@@ -20814,6 +20883,11 @@ msgid "С переездом"
 msgstr "Avec aide au déménagement"
 
 #. js-lingui-explicit-id
+#: shared/landingStats.ts:151
+msgid "с сайтов работодателей"
+msgstr "sur les sites des employeurs"
+
+#. js-lingui-explicit-id
 #: src/features/b640/responses/CompanyWantsScreen.tsx:467
 msgid "С таким статусом компаний нет"
 msgstr "Aucune entreprise avec ce statut"
@@ -20920,7 +20994,7 @@ msgid "Свежесть витрин для бизнеса"
 msgstr "Fraîcheur des datamarts pour le métier"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingHtml.ts:183
+#: server/vacancies/catalogListingHtml.ts:184
 msgid "Свежие вакансии"
 msgstr "Offres récentes"
 
@@ -21576,6 +21650,7 @@ msgstr "Masquer la sélection · <n>{count}</n>"
 
 #. js-lingui-explicit-id
 #: src/features/site/AuthPageComponents.tsx:52
+#: src/features/site/MatchDialog.tsx:80
 msgid "Скрыть пароль"
 msgstr "Masquer le mot de passe"
 
@@ -22067,8 +22142,8 @@ msgid "совпадение"
 msgstr "compatibilité"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingJobs.ts:117
-#: server/vacancies/catalogListingJobs.ts:146
+#: server/vacancies/catalogListingJobs.ts:126
+#: server/vacancies/catalogListingJobs.ts:155
 #: src/features/b640/vacancies/list/DetailRow.tsx:99
 #: src/features/b640/vacancies/list/sortModel.ts:24
 msgid "Совпадение"
@@ -22156,7 +22231,7 @@ msgid "Согласие на обработку данных"
 msgstr "Consentement au traitement des données"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:469
+#: src/features/site/AuthPages.tsx:476
 msgid "согласие на обработку персональных данных"
 msgstr "consentement au traitement des données personnelles"
 
@@ -22208,14 +22283,20 @@ msgid "Создаём резюме на hh.ru"
 msgstr "Création du CV sur hh.ru"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:429
+#: src/features/site/AuthPages.tsx:436
+#: src/features/site/MatchDialog.tsx:182
 msgid "Создаём..."
 msgstr "Création..."
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingJobs.ts:148
+#: server/vacancies/catalogListingJobs.ts:157
 msgid "Создайте аккаунт и загрузите резюме: процент совпадения и чего не хватает покажем сразу, бесплатно."
 msgstr "Créez un compte et importez votre CV : nous montrons tout de suite la correspondance et ce qui manque, gratuitement."
+
+#. js-lingui-explicit-id
+#: src/features/site/MatchDialog.tsx:178
+msgid "Создайте аккаунт и загрузите резюме. Это бесплатно."
+msgstr "Créez un compte et importez votre CV. C’est gratuit."
 
 #. js-lingui-explicit-id
 #: server/domain/footprintText.ts:117
@@ -22243,9 +22324,10 @@ msgid "Создано под вакансию, на hh.ru не видно ник
 msgstr "Créé pour cette offre, masqué pour tout le monde sur hh.ru"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingJobs.ts:149
-#: src/features/site/AuthPages.tsx:429
-#: src/features/site/AuthPages.tsx:548
+#: server/vacancies/catalogListingJobs.ts:158
+#: src/features/site/AuthPages.tsx:436
+#: src/features/site/AuthPages.tsx:555
+#: src/features/site/MatchDialog.tsx:182
 msgid "Создать аккаунт"
 msgstr "Créer un compte"
 
@@ -23583,6 +23665,7 @@ msgid "Трудовой договор и испытательный срок"
 msgstr "Contrat de travail et période d’essai"
 
 #. js-lingui-explicit-id
+#: shared/landingStats.ts:245
 #: src/features/b640/vacancies/list/FilterPanes.tsx:193
 msgid "тыс."
 msgstr "k"
@@ -23954,8 +24037,9 @@ msgid "Уже в профиле"
 msgstr "Déjà dans votre profil"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingJobs.ts:149
-#: src/features/site/AuthPages.tsx:562
+#: server/vacancies/catalogListingJobs.ts:158
+#: src/features/site/AuthPages.tsx:569
+#: src/features/site/MatchDialog.tsx:184
 msgid "Уже есть аккаунт?"
 msgstr "Vous avez déjà un compte ?"
 
@@ -23982,15 +24066,21 @@ msgid "Уже работаю, хочу расти"
 msgstr "J’ai un emploi et je veux évoluer"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingJobs.ts:147
+#: src/features/site/MatchDialog.tsx:177
+msgid "Узнайте свой процент"
+msgstr "Découvrez votre compatibilité"
+
+#. js-lingui-explicit-id
+#: server/vacancies/catalogListingJobs.ts:156
 msgid "Узнайте, насколько вам подходит вакансия"
 msgstr "Découvrez dans quelle mesure l’offre vous correspond"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingJobs.ts:87
-#: server/vacancies/catalogListingJobs.ts:159
+#: server/vacancies/catalogListingJobs.ts:96
+#: server/vacancies/catalogListingJobs.ts:168
+#: src/features/site/LandingFeed.tsx:103
 msgid "Узнать совпадение"
-msgstr "Voir ma correspondance"
+msgstr "Voir ma compatibilité"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/StatusSheet.tsx:120
@@ -24003,7 +24093,7 @@ msgid "Уйдёт в этом виде"
 msgstr "Elle sera envoyée telle quelle"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:83
+#: src/features/site/AuthPages.tsx:84
 msgid "Укажите email или логин"
 msgstr "Saisissez votre e-mail ou votre nom d’utilisateur"
 
@@ -24042,7 +24132,7 @@ msgid "Укажите компанию"
 msgstr "Saisissez l’entreprise"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthPages.tsx:284
+#: src/features/site/AuthPages.tsx:289
 msgid "Укажите корректный email"
 msgstr "Saisissez un e-mail valide"
 
@@ -24519,7 +24609,7 @@ msgid "формат"
 msgstr "format de travail"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingJobs.ts:105
+#: server/vacancies/catalogListingJobs.ts:114
 #: src/features/b640/career/ConditionsForm.tsx:70
 #: src/features/b640/career/conditionsModel.ts:39
 #: src/features/b640/interview/WhenForm.tsx:49
@@ -24545,7 +24635,7 @@ msgid "Формат «{formats}»"
 msgstr "Format de travail « {formats} »"
 
 #. js-lingui-explicit-id
-#: server/vacancies/catalogListingJobs.ts:117
+#: server/vacancies/catalogListingJobs.ts:126
 #: server/vacancies/catalogListingSearch.ts:64
 #: server/vacancies/catalogListingSearch.ts:93
 #: src/features/b640/offers/OfferFields.tsx:267

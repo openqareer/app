@@ -93,9 +93,9 @@ describe('B890: переход со строки прежнего формата
     const stats = readLandingStats(databaseWith(OLD_ROW));
     if (stats) setLandingStats(stats);
     const after = renderPage(getLandingStats());
-    expect(after).toContain('2 582 476'); // flat() folds the narrow no-break space
+    expect(after).toContain('2 582 476'); // flat() folds the no-break space
     expect(after).not.toMatch(STALE);
-    expect(buildLlmsTxt(getLandingStats())).toContain('2\u202f582\u202f476');
+    expect(buildLlmsTxt(getLandingStats())).toContain('2\u00a0582\u00a0476');
     resetLandingStats();
   });
 });
