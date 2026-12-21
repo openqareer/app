@@ -307,10 +307,10 @@ export const WHAT_JOB_SUITS_ME: Guide = {
   related: [
     '/blog/where-to-find-a-job',
     '/guides/how-to-write-a-resume',
+    '/blog/job-burnout',
     '/guides/cant-find-a-job',
     '/salaries',
     '/vacancies',
-    '/blog/job-burnout',
   ],
   queries: [
     'кем я могу работать',
