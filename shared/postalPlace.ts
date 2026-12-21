@@ -44,3 +44,11 @@ export function stripPostalCode(label: string): string {
   const stripped = label.trim().replace(LEADING_POSTAL, '').replace(TRAILING_POSTAL, '').trim();
   return stripped || label.trim();
 }
+
+/**
+ * B904: `75001-paris` → `paris`. Labels lose the code before the slug is made; sections built
+ * earlier keep it. Undefined when the slug does not start with a 4–5-digit code.
+ */
+export function placeSlugWithoutPostalCode(slug: string): string | undefined {
+  return /^\d{4,5}-(?=\p{L})(.+)$/u.exec(slug)?.[1];
+}
