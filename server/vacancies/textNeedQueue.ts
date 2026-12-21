@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { createPassCursor } from '../maintenance/passCursor';
+import { freshnessAnchorMs } from './poolLiveness';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { poolPayload } from './poolText';
 
@@ -12,9 +13,10 @@ import { poolPayload } from './poolText';
 export const TEXT_NEED_TABLE = `
 CREATE TABLE IF NOT EXISTS vacancy_text_need (
   id TEXT PRIMARY KEY,
-  source_id TEXT NOT NULL
+  source_id TEXT NOT NULL,
+  published_ms INTEGER NOT NULL DEFAULT 0
 );
-CREATE INDEX IF NOT EXISTS vacancy_text_need_source ON vacancy_text_need(source_id);
+CREATE INDEX IF NOT EXISTS vacancy_text_need_source ON vacancy_text_need(source_id, published_ms);
 `;
 
 /** Правило одно и то же в записи, в обходе и в заполнении старых строк. */
@@ -25,126 +27,187 @@ export function needsFullText(vacancy: Pick<UnifiedVacancy, 'fullDescription'>):
 
 /** Закрытые вакансии в очередь не идут: их большинство, а вернуться они могут только через `prepareTextNeedReinstate`. */
 export const NEED_SQL = (row: string) =>
-  `CASE WHEN ${row}.expired_at IS NOT NULL THEN 0 WHEN json_valid(${poolPayload(row)})
-     THEN length(trim(coalesce(json_extract(${poolPayload(row)}, '$.fullDescription'), ''))) = 0
-     ELSE 0 END`;
+  `CASE WHEN ${row}.expired_at IS NOT NULL THEN 0 ELSE (
+     SELECT CASE WHEN json_valid(x)
+       THEN length(trim(coalesce(json_extract(x, '$.fullDescription'), ''))) = 0 ELSE 0 END
+       FROM (SELECT ${poolPayload(row)} AS x)) END`;
 
 /** Запись вакансии в очередь или из неё; зовётся там же, где пишется строка индекса. */
 export function prepareTextNeedSync(
   database: DatabaseSync,
 ): (vacancy: UnifiedVacancy, sourceId: string) => void {
   const add = database.prepare(
-    `INSERT INTO vacancy_text_need (id, source_id)
-       SELECT ?1, ?2 WHERE EXISTS (SELECT 1 FROM vacancy_pool WHERE id = ?1 AND expired_at IS NULL)
-     ON CONFLICT(id) DO NOTHING`,
+    `INSERT INTO vacancy_text_need (id, source_id, published_ms)
+       SELECT ?1, ?2, ?3 WHERE EXISTS (SELECT 1 FROM vacancy_pool WHERE id = ?1 AND expired_at IS NULL)
+     ON CONFLICT(id) DO UPDATE SET published_ms = excluded.published_ms`,
   );
   const remove = database.prepare('DELETE FROM vacancy_text_need WHERE id = ?');
   return (vacancy, sourceId) => {
-    if (needsFullText(vacancy)) add.run(vacancy.id, sourceId);
+    if (needsFullText(vacancy)) add.run(vacancy.id, sourceId, freshnessAnchorMs(vacancy) ?? 0);
     else remove.run(vacancy.id);
-  };
-}
-
-export interface TextNeedSlice {
-  /** Сколько строк пула разобрано за вызов. */
-  readonly classified: number;
-  readonly done: boolean;
-}
-
-interface CursorValue {
-  readonly rowid: number;
-  readonly done: boolean;
-}
-
-const isCursor = (value: unknown): value is CursorValue =>
-  typeof value === 'object' &&
-  value !== null &&
-  typeof (value as CursorValue).rowid === 'number' &&
-  typeof (value as CursorValue).done === 'boolean';
-
-interface ClassifiedRow {
-  position: number;
-  id: string;
-  sourceId: string;
-  need: number;
-}
-
-const SLICE_BUDGET_MS = 50;
-const WINDOW_ROWS = 200;
-
-function prepareClassifierStatements(database: DatabaseSync) {
-  return {
-    read: database.prepare(
-      `SELECT p.rowid AS position, p.id AS id, p.source_id AS sourceId, ${NEED_SQL('p')} AS need
-         FROM vacancy_pool p WHERE p.rowid > ? ORDER BY p.rowid LIMIT ?`,
-    ),
-    add: database.prepare(
-      'INSERT INTO vacancy_text_need (id, source_id) VALUES (?, ?) ON CONFLICT(id) DO NOTHING',
-    ),
-    remove: database.prepare('DELETE FROM vacancy_text_need WHERE id = ?'),
-  };
-}
-
-/**
- * Один проход по старым строкам пула, кусками по `rowid`: окно читается и записывается одной
- * короткой транзакцией, курсор переживает перезапуск. Признак берётся из самой строки в момент
- * записи, поэтому строка, обновлённая посреди прохода, не откатывается к старому значению.
- */
-export function createTextNeedClassifier(
-  database: DatabaseSync,
-  inTransaction: (operation: () => void) => void,
-) {
-  const cursor = createPassCursor<CursorValue>(database, {
-    name: 'vacancy-text-need',
-    version: '1',
-    accepts: isCursor,
-  });
-  const { read, add, remove } = prepareClassifierStatements(database);
-  let finished = cursor.load()?.done === true;
-
-  const window = (from: number, size: number): { classified: number; last: number } => {
-    let classified = 0;
-    let last = from;
-    inTransaction(() => {
-      const rows = read.all(from, size) as unknown as ClassifiedRow[];
-      for (const row of rows) {
-        if (row.need === 1) add.run(row.id, row.sourceId);
-        else remove.run(row.id);
-        last = row.position;
-      }
-      classified = rows.length;
-      cursor.save({ rowid: last, done: rows.length < size });
-    });
-    return { classified, last };
-  };
-
-  return (
-    now: () => number = () => performance.now(),
-    budgetMs: number = SLICE_BUDGET_MS,
-    windowRows: number = WINDOW_ROWS,
-  ): TextNeedSlice => {
-    if (finished) return { classified: 0, done: true };
-    const startedAt = now();
-    let from = cursor.load()?.rowid ?? 0;
-    let total = 0;
-    for (;;) {
-      const step = window(from, windowRows);
-      total += step.classified;
-      from = step.last;
-      if (step.classified < windowRows) {
-        finished = true;
-        return { classified: total, done: true };
-      }
-      if (now() - startedAt >= budgetMs) return { classified: total, done: false };
-    }
   };
 }
 
 /** Открытая заново вакансия без текста возвращается в очередь: по ключу, без прохода по таблице. */
 export function prepareTextNeedReinstate(database: DatabaseSync) {
   return database.prepare(
-    `INSERT INTO vacancy_text_need (id, source_id)
-       SELECT p.id, p.source_id FROM vacancy_pool p WHERE p.id = ? AND ${NEED_SQL('p')} = 1
+    `INSERT INTO vacancy_text_need (id, source_id, published_ms)
+       SELECT p.id, p.source_id, coalesce((SELECT published_ms FROM vacancy_pool_index WHERE id = p.id), 0)
+         FROM vacancy_pool p WHERE p.id = ? AND ${NEED_SQL('p')} = 1
      ON CONFLICT(id) DO NOTHING`,
   );
+}
+
+export interface TextNeedSlice {
+  /** Сколько открытых строк разобрано за вызов. */
+  readonly checked: number;
+  /** Сколько из них поставлено в очередь. */
+  readonly queued: number;
+  readonly done: boolean;
+}
+
+/** Идём от свежих к старым; строки без даты — вторым проходом. */
+interface FillCursor {
+  readonly phase: 'dated' | 'undated';
+  readonly ms: number;
+  readonly id: string;
+  readonly done: boolean;
+}
+
+const isCursor = (value: unknown): value is FillCursor => {
+  const c = value as FillCursor;
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    (c.phase === 'dated' || c.phase === 'undated') &&
+    typeof c.ms === 'number' &&
+    typeof c.id === 'string' &&
+    typeof c.done === 'boolean'
+  );
+};
+
+interface IndexRow {
+  readonly id: string;
+  readonly sourceId: string;
+  readonly ms: number | null;
+}
+
+interface Checked {
+  readonly row: IndexRow;
+  readonly storedAt: string;
+}
+
+const SLICE_BUDGET_MS = 50;
+const WINDOW_ROWS = 200;
+const START: FillCursor = {
+  phase: 'dated',
+  ms: Number.MAX_SAFE_INTEGER,
+  id: '\uffff',
+  done: false,
+};
+
+function prepareFillStatements(database: DatabaseSync) {
+  const head =
+    'SELECT i.id AS id, i.source_id AS sourceId, i.published_ms AS ms FROM vacancy_pool_index i';
+  return {
+    dated: database.prepare(
+      `${head} WHERE i.expired = 0 AND i.published_ms IS NOT NULL
+          AND (i.published_ms < ?1 OR (i.published_ms = ?1 AND i.id < ?2))
+        ORDER BY i.published_ms DESC, i.id DESC LIMIT ?3`,
+    ),
+    undated: database.prepare(
+      `${head} WHERE i.expired = 0 AND i.published_ms IS NULL AND i.id > ?1 ORDER BY i.id LIMIT ?2`,
+    ),
+    // Чтение и распаковка текста идут вне транзакции записи.
+    check: database.prepare(
+      `SELECT p.stored_at AS storedAt, ${NEED_SQL('p')} AS need FROM vacancy_pool p WHERE p.id = ?`,
+    ),
+    // Запись берёт строку, только если она не менялась с чтения: изменённую уже поставила запись.
+    add: database.prepare(
+      `INSERT INTO vacancy_text_need (id, source_id, published_ms)
+         SELECT ?1, ?2, ?3 WHERE EXISTS (
+           SELECT 1 FROM vacancy_pool WHERE id = ?1 AND stored_at = ?4 AND expired_at IS NULL)
+       ON CONFLICT(id) DO NOTHING`,
+    ),
+  };
+}
+
+type FillStatements = ReturnType<typeof prepareFillStatements>;
+
+function readWindow(sql: FillStatements, at: FillCursor, size: number): IndexRow[] {
+  const rows =
+    at.phase === 'dated' ? sql.dated.all(at.ms, at.id, size) : sql.undated.all(at.id, size);
+  return rows as unknown as IndexRow[];
+}
+
+function nextCursor(at: FillCursor, rows: readonly IndexRow[], size: number): FillCursor {
+  const last = rows[rows.length - 1];
+  if (rows.length >= size && last) return { ...at, ms: last.ms ?? 0, id: last.id };
+  if (at.phase === 'dated') return { phase: 'undated', ms: 0, id: '', done: false };
+  return { ...at, done: true };
+}
+
+function fillStep(
+  sql: FillStatements,
+  inTransaction: (operation: () => void) => void,
+  save: (value: FillCursor) => void,
+  at: FillCursor,
+  size: number,
+): { next: FillCursor; checked: number; queued: number } {
+  const rows = readWindow(sql, at, size);
+  const needing: Checked[] = [];
+  for (const row of rows) {
+    const found = sql.check.get(row.id) as { storedAt: string; need: number } | undefined;
+    if (found?.need === 1) needing.push({ row, storedAt: found.storedAt });
+  }
+  const next = nextCursor(at, rows, size);
+  let queued = 0;
+  inTransaction(() => {
+    for (const { row, storedAt } of needing)
+      queued += Number(sql.add.run(row.id, row.sourceId, row.ms ?? 0, storedAt).changes);
+    save(next);
+  });
+  return { next, checked: rows.length, queued };
+}
+
+/**
+ * Заполнение очереди для строк, записанных до неё: от свежих открытых к старым, по индексу
+ * открытых строк. Окно: чтение и распаковка текста вне транзакции, затем одна короткая запись.
+ * Курсор в `maintenance_cursors` переживает перезапуск.
+ */
+export function createTextNeedFill(
+  database: DatabaseSync,
+  inTransaction: (operation: () => void) => void,
+) {
+  const cursor = createPassCursor<FillCursor>(database, {
+    name: 'vacancy-text-need',
+    version: '2',
+    accepts: isCursor,
+  });
+  const sql = prepareFillStatements(database);
+  let finished = cursor.load()?.done === true;
+
+  const step = (at: FillCursor, size: number) =>
+    fillStep(sql, inTransaction, (value) => cursor.save(value), at, size);
+
+  return (
+    now: () => number = () => performance.now(),
+    budgetMs: number = SLICE_BUDGET_MS,
+    windowRows: number = WINDOW_ROWS,
+  ): TextNeedSlice => {
+    if (finished) return { checked: 0, queued: 0, done: true };
+    const startedAt = now();
+    let at = cursor.load() ?? START;
+    let checked = 0;
+    let queued = 0;
+    while (!at.done) {
+      const result = step(at, windowRows);
+      at = result.next;
+      checked += result.checked;
+      queued += result.queued;
+      if (now() - startedAt >= budgetMs) break;
+    }
+    finished = at.done;
+    return { checked, queued, done: at.done };
+  };
 }

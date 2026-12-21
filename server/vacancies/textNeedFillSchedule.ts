@@ -1,0 +1,75 @@
+/**
+ * B891: заполнение очереди «текст нужен» своим шагом обслуживания, не зависящим от такта сбора.
+ * Окно за окном с паузой: работа не больше `MAX_DUTY` времени цикла, при большом WAL шаг стоит.
+ */
+import type { DatabaseSync } from 'node:sqlite';
+import { readDiskCapacity } from './diskCapacity';
+import { createTextNeedFill } from './textNeedQueue';
+
+/** Доля времени цикла, которую занимает заполнение: пауза после шага = работа × (1 / доля − 1). */
+export const MAX_DUTY = 0.05;
+const MIN_PAUSE_MS = 500;
+const AFTER_FAILURE_MS = 10 * 60_000;
+const FIRST_STEP_MS = 60_000;
+const REPORT_EVERY_STEPS = 500;
+/** Как у пережатия и обхода каталога: раздутый WAL — заполнение ждёт. */
+const MAX_WAL_MB = 600;
+
+export function pauseAfter(workMs: number): number {
+  return Math.max(MIN_PAUSE_MS, Math.ceil(workMs * (1 / MAX_DUTY - 1)));
+}
+
+function immediate(database: DatabaseSync): (operation: () => void) => void {
+  return (operation) => {
+    database.exec('BEGIN IMMEDIATE');
+    try {
+      operation();
+      database.exec('COMMIT');
+    } catch (error) {
+      database.exec('ROLLBACK');
+      throw error;
+    }
+  };
+}
+
+export function scheduleTextNeedFill(
+  database: DatabaseSync,
+  log: {
+    info(context: Record<string, unknown>, message: string): void;
+    error(context: Record<string, unknown>, message: string): void;
+  },
+): void {
+  const fill = createTextNeedFill(database, immediate(database));
+  let steps = 0;
+  let checked = 0;
+  let queued = 0;
+  const run = (): void => {
+    let delay = MIN_PAUSE_MS;
+    try {
+      const wal = readDiskCapacity(database.location() ?? undefined)?.walSizeMb ?? 0;
+      if (wal > MAX_WAL_MB) {
+        log.info({ walSizeMb: wal }, 'text-need-fill-waiting');
+        delay = AFTER_FAILURE_MS;
+      } else {
+        const startedAt = performance.now();
+        const slice = fill();
+        const workMs = performance.now() - startedAt;
+        steps += 1;
+        checked += slice.checked;
+        queued += slice.queued;
+        if (slice.done || steps % REPORT_EVERY_STEPS === 0)
+          log.info(
+            { steps, checked, queued, done: slice.done, workMs: Math.round(workMs) },
+            'text-need-fill-progress',
+          );
+        if (slice.done) return;
+        delay = pauseAfter(workMs);
+      }
+    } catch (error: unknown) {
+      log.error({ errorName: (error as Error).name }, 'text-need-fill-failed');
+      delay = AFTER_FAILURE_MS;
+    }
+    setTimeout(run, delay).unref();
+  };
+  setTimeout(run, FIRST_STEP_MS).unref();
+}

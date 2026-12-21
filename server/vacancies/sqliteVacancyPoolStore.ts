@@ -143,7 +143,8 @@ import {
   rowPayload,
 } from './poolText';
 import {
-  createTextNeedClassifier,
+  createTextNeedFill,
+  type TextNeedSlice,
   needsFullText,
   prepareTextNeedReinstate,
   prepareTextNeedSync,
@@ -2697,22 +2698,18 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   /** Обходы за текстом идут по одному: иначе их чтения K площадок встают в один оборот цикла. */
   private textScans: Promise<unknown> = Promise.resolve();
 
-  private textNeedClassifier?: ReturnType<typeof createTextNeedClassifier>;
+  private textNeedFill?: ReturnType<typeof createTextNeedFill>;
 
-  private get classifyTextNeed(): ReturnType<typeof createTextNeedClassifier> {
-    this.textNeedClassifier ??= createTextNeedClassifier(this.database, (operation) =>
+  private get fillTextNeed(): ReturnType<typeof createTextNeedFill> {
+    this.textNeedFill ??= createTextNeedFill(this.database, (operation) =>
       this.inTransaction(operation),
     );
-    return this.textNeedClassifier;
+    return this.textNeedFill;
   }
 
   /** B891: один кусок заполнения очереди «текст нужен» для строк, записанных до неё. */
-  classifyTextNeedSlice(
-    now?: () => number,
-    budgetMs?: number,
-    windowRows?: number,
-  ): { classified: number; done: boolean } {
-    return this.classifyTextNeed(now, budgetMs, windowRows);
+  fillTextNeedSlice(now?: () => number, budgetMs?: number, windowRows?: number): TextNeedSlice {
+    return this.fillTextNeed(now, budgetMs, windowRows);
   }
 
   /**
@@ -2738,29 +2735,37 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     limit: number,
     excludeIds: readonly string[],
   ): Promise<UnifiedVacancy[]> {
-    this.classifyTextNeed();
     const want = Math.max(1, Math.min(Math.trunc(limit), 100));
     const excluded = new Set(excludeIds);
     const queue = this.database.prepare(
-      `SELECT n.rowid AS position, n.id AS id
+      `SELECT n.rowid AS position, n.published_ms AS ms, n.id AS id
          FROM vacancy_text_need n JOIN vacancy_pool p ON p.id = n.id AND p.expired_at IS NULL
-        WHERE n.source_id = ? AND n.rowid < ?
-        ORDER BY n.rowid DESC LIMIT ?`,
+        WHERE n.source_id = ?1
+          AND (n.published_ms < ?2 OR (n.published_ms = ?2 AND n.rowid < ?3))
+        ORDER BY n.published_ms DESC, n.rowid DESC LIMIT ?4`,
     );
     const payload = this.database.prepare(
       `SELECT ${poolPayload()} AS payload FROM vacancy_pool WHERE id = ?`,
     );
     const stale = this.database.prepare('DELETE FROM vacancy_text_need WHERE id = ?');
     const found: UnifiedVacancy[] = [];
-    let below = Number.MAX_SAFE_INTEGER;
+    let belowMs = Number.MAX_SAFE_INTEGER;
+    let belowRow = Number.MAX_SAFE_INTEGER;
     while (found.length < want) {
-      const rows = queue.all(sourceId, below, want + excluded.size) as unknown as Array<{
+      const rows = queue.all(
+        sourceId,
+        belowMs,
+        belowRow,
+        want + excluded.size,
+      ) as unknown as Array<{
         position: number;
+        ms: number;
         id: string;
       }>;
       if (rows.length === 0) break;
       for (const row of rows) {
-        below = row.position;
+        belowMs = row.ms;
+        belowRow = row.position;
         if (excluded.has(row.id) || found.length >= want) continue;
         const stored = payload.get(row.id) as { payload: string } | undefined;
         const vacancy = stored ? parseVacancy(stored.payload) : undefined;

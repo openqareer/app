@@ -58,7 +58,7 @@ describe('B891: очередь «текст нужен» ведёт запись
     const store = open();
     store.mergeSourceSlice(SOURCE, [1, 2, 3, 4, 5, 6].map(withText));
     store.mergeSourceSlice(SOURCE, [vacancy(7)]);
-    while (!store.classifyTextNeedSlice().done); // разовый проход по старым строкам — не обход
+    while (!store.fillTextNeedSlice().done); // разовый проход по старым строкам — не обход
     const database = databaseOf(store);
     const prepare = database.prepare.bind(database);
     const reads: string[] = [];
@@ -136,27 +136,16 @@ describe('B891: заполнение очереди для старых стро
 
     let clock = 0;
     const slices: number[] = [];
-    let state = store.classifyTextNeedSlice(() => (clock += 1), 1, 1);
-    slices.push(state.classified);
+    let state = store.fillTextNeedSlice(() => (clock += 1), 1, 1);
+    slices.push(state.checked);
     while (!state.done) {
-      state = store.classifyTextNeedSlice(() => (clock += 1), 1, 1);
-      slices.push(state.classified);
+      state = store.fillTextNeedSlice(() => (clock += 1), 1, 1);
+      slices.push(state.checked);
     }
     expect(slices.length).toBeGreaterThan(1);
     expect(slices.reduce((a, b) => a + b, 0)).toBe(4);
     expect((await load(store)).sort()).toEqual([vacancy(2).id, vacancy(4).id].sort());
-    expect(store.classifyTextNeedSlice().classified).toBe(0);
-  });
-
-  it('обход сам продвигает проход, пока он не закончен', async () => {
-    const store = open();
-    store.mergeSourceSlice(SOURCE, [vacancy(1), withText(2), vacancy(3)]);
-    legacy(store);
-    const found = new Set<string>();
-    for (let turn = 0; turn < 20 && found.size < 2; turn += 1) {
-      (await load(store)).forEach((id) => found.add(id));
-    }
-    expect([...found].sort()).toEqual([vacancy(1).id, vacancy(3).id].sort());
+    expect(store.fillTextNeedSlice().checked).toBe(0);
   });
 
   it('закрытые вакансии проход в очередь не берёт', async () => {
@@ -164,18 +153,46 @@ describe('B891: заполнение очереди для старых стро
     store.mergeSourceSlice(SOURCE, [1, 2, 3].map(vacancy));
     store.markExpired([vacancy(2).id], new Date().toISOString());
     legacy(store);
-    while (!store.classifyTextNeedSlice().done);
+    while (!store.fillTextNeedSlice().done);
     const queued = databaseOf(store).prepare('SELECT id FROM vacancy_text_need').all();
     expect(queued.map((row) => row.id).sort()).toEqual([vacancy(1).id, vacancy(3).id].sort());
+  });
+
+  it('заполнение идёт от свежих к старым, обход отдаёт самую свежую, в том числе после новой записи', async () => {
+    const store = open();
+    const dated = (n: number, iso: string): UnifiedVacancy => {
+      const base = vacancy(n);
+      return {
+        ...base,
+        publishedAt: iso,
+        provenance: { ...base.provenance, observedAt: iso },
+      };
+    };
+    // Вставлены от самой свежей к самой старой: порядок вставки обратный дате.
+    store.mergeSourceSlice(SOURCE, [
+      dated(1, '2026-12-01T00:00:00Z'),
+      dated(2, '2025-01-01T00:00:00Z'),
+      dated(3, '2020-01-01T00:00:00Z'),
+    ]);
+    legacy(store);
+    let turns = 0;
+    let slice = store.fillTextNeedSlice(undefined, 0, 1);
+    while (!slice.done && turns < 50) {
+      turns += 1;
+      slice = store.fillTextNeedSlice(undefined, 0, 1);
+    }
+    store.mergeSourceSlice(SOURCE, [dated(4, '2026-06-01T00:00:00Z')]);
+
+    expect(await load(store)).toEqual([1, 4, 2, 3].map((n) => vacancy(n).id));
   });
 
   it('проход не теряет строку, записанную посреди прохода', async () => {
     const store = open();
     store.mergeSourceSlice(SOURCE, [vacancy(1), vacancy(2)]);
     legacy(store);
-    store.classifyTextNeedSlice(undefined, 1, 1);
+    store.fillTextNeedSlice(undefined, 1, 1);
     store.mergeSourceSlice(SOURCE, [vacancy(3), withText(1)]);
-    while (!store.classifyTextNeedSlice().done);
+    while (!store.fillTextNeedSlice().done);
     expect((await load(store)).sort()).toEqual([vacancy(2).id, vacancy(3).id].sort());
   });
 });
