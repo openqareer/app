@@ -212,3 +212,37 @@ describe('B891: заполнение очереди для старых стро
     expect((await load(store)).sort()).toEqual([vacancy(2).id, vacancy(3).id].sort());
   });
 });
+
+describe('B891: курсор запросов очереди ограничивает индекс по published_ms', () => {
+  it('план обоих запросов — SEARCH с границей published_ms, а не SCAN', async () => {
+    const store = open();
+    store.mergeSourceSlice(SOURCE, [vacancy(1), vacancy(2)]);
+    const database = databaseOf(store);
+    const prepare = database.prepare.bind(database);
+    const seen: string[] = [];
+    vi.spyOn(database, 'prepare').mockImplementation((sql: string) => {
+      if (/published_ms <= \?\d/u.test(sql)) seen.push(sql);
+      return prepare(sql);
+    });
+    databaseOf(store).exec(
+      'DELETE FROM vacancy_text_need; DROP TABLE IF EXISTS maintenance_cursors',
+    );
+    store.fillTextNeedSlice();
+    await load(store);
+    vi.restoreAllMocks();
+
+    expect(seen).toHaveLength(2);
+    for (const sql of seen) {
+      const params = sql.includes('vacancy_text_need')
+        ? [SOURCE, Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER, 5]
+        : [Number.MAX_SAFE_INTEGER, '\uffff', 5];
+      const plan = (
+        database.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...params) as { detail: string }[]
+      )
+        .map((row) => row.detail)
+        .join(' | ');
+      expect(plan).toMatch(/SEARCH/u);
+      expect(plan).toMatch(/published_ms</u);
+    }
+  });
+});
