@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -70,5 +70,53 @@ describe('B777: копия пользовательских таблиц', () =>
     ).toEqual([{ body: 'разговор о карьере' }]);
     expect(copy.prepare('PRAGMA integrity_check').get()).toEqual({ integrity_check: 'ok' });
     copy.close();
+  });
+});
+
+describe('B902: список таблиц, собираемых заново, — боевой файл', () => {
+  const real = parsePatterns(
+    readFileSync(new URL('./db-backup-recollectable.txt', import.meta.url), 'utf8'),
+  );
+
+  it('тексты пула (≈9,8 ГБ на 21.12) и производные сводки не едут в копию users', () => {
+    for (const table of [
+      'vacancy_pool_text',
+      'vacancy_match_facts',
+      'vacancy_match_facts_state',
+      'pool_source_counts',
+      'pool_source_counts_state',
+      'vacancy_city_places',
+      'vacancy_city_members',
+      'vacancy_city_dirty',
+      'vacancy_city_big',
+      'company_admin_summary',
+      'sealed_matched_list_choices',
+    ]) {
+      expect(isRecollectable(table, real), table).toBe(true);
+    }
+  });
+
+  it('данные кандидатов, учётные записи, платежи, согласия и ответы остаются в копии', () => {
+    for (const table of [
+      'users',
+      'sessions',
+      'candidates',
+      'candidate_documents',
+      'candidate_resume_versions',
+      'resume_drafts',
+      'applications',
+      'vacancy_applications',
+      'vacancy_fit_answers',
+      'vacancy_hidden',
+      'recruiter_contacts',
+      'company_field_override',
+      'company_alias',
+      'billing_ladder_events',
+      'memory',
+      'messages',
+      'schema_migrations',
+    ]) {
+      expect(isRecollectable(table, real), table).toBe(false);
+    }
   });
 });
