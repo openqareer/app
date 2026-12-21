@@ -1,3 +1,4 @@
+import { rewriteSemanticAll } from './semanticRewrite';
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
 import { ROLE_TAXONOMY, TAXONOMY_VERSION, type FunctionCode } from '../../../shared/roleTaxonomy';
@@ -391,20 +392,10 @@ export class TitleModelStep {
 
   /** Вакансии названия переписываются сразу: иначе они выпадают из подбора до следующего прохода разметки. */
   private rewriteSemantic(result: TitleModelResult): void {
-    const rows = this.database
-      .prepare(
-        'SELECT DISTINCT id, published_ms, is_remote FROM vacancy_semantic WHERE title_key = ?',
-      )
-      .all(result.titleKey) as { id: string; published_ms: number; is_remote: number }[];
-    this.database.prepare('DELETE FROM vacancy_semantic WHERE title_key = ?').run(result.titleKey);
-    const insert = this.database.prepare(
-      `INSERT OR IGNORE INTO vacancy_semantic (id, function_code, level_rank, title_key, published_ms, is_remote)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-    );
-    const pairs = rows.flatMap((row) => result.functions.map((code) => ({ row, code })));
-    for (const { row, code } of pairs) {
-      insert.run(row.id, code, result.levelRank, result.titleKey, row.published_ms, row.is_remote);
-    }
+    rewriteSemanticAll(this.database, result.titleKey, {
+      functions: result.functions,
+      levelRank: result.levelRank,
+    });
   }
 
   private dailyState(): { day: string; calls: number } {
