@@ -60,14 +60,13 @@ export function catalogEntriesTotalSql(
 
 const POOL_ID_FROM = 'cluster-'.length + 1;
 const WINDOW_ROWS = 500;
+const STEP_BUDGET_MS = 400;
 
 interface ScanRow {
   readonly rowid: number;
   readonly cluster_id: string;
   readonly title: string;
   readonly summary: string;
-  readonly full: string | null;
-  readonly short: string | null;
   readonly ru: number;
 }
 
@@ -88,7 +87,7 @@ export function cardHasText(card: {
 }
 
 export function entryHasText(
-  row: Pick<ScanRow, 'title' | 'summary' | 'full' | 'short'> & { readonly ru?: number },
+  row: Pick<ScanRow, 'title' | 'summary'> & PoolTexts & { readonly ru?: number },
 ): boolean {
   return cardHasText({
     title: row.title,
@@ -120,22 +119,58 @@ function prepareScan(database: DatabaseSync) {
                       AND s.status = 'ready' AND s.version = ${CATALOG_RU_SUMMARY_VERSION})`
     : '0';
   return {
+    // Только каталог: пул (87 ГБ, случайные чтения) открывают лишь для карточек без текста в выжимке.
     window: database.prepare(
-      `SELECT e.rowid AS rowid, e.cluster_id, e.title, e.summary,
-            json_extract(${poolPayload('p')}, '$.fullDescription') AS full,
-            json_extract(${poolPayload('p')}, '$.description') AS short,
-            ${ru} AS ru
+      `SELECT e.rowid AS rowid, e.cluster_id, e.title, e.summary, ${ru} AS ru
        FROM catalog_entries e
-       LEFT JOIN vacancy_pool p ON p.id = substr(e.cluster_id, ${POOL_ID_FROM})
       WHERE e.rowid > ? AND e.status = 'active' AND e.path <> ''
       ORDER BY e.rowid LIMIT ?`,
+    ),
+    pool: database.prepare(
+      `SELECT json_extract(${poolPayload('p')}, '$.fullDescription') AS full,
+            json_extract(${poolPayload('p')}, '$.description') AS short
+       FROM vacancy_pool p WHERE p.id = ?`,
     ),
     hide: database.prepare('INSERT OR IGNORE INTO catalog_text_hidden (cluster_id) VALUES (?)'),
     show: database.prepare('DELETE FROM catalog_text_hidden WHERE cluster_id = ?'),
   };
 }
 
-export function createCatalogTextScan(database: DatabaseSync, windowRows: number = WINDOW_ROWS) {
+interface PoolTexts {
+  readonly full: string | null;
+  readonly short: string | null;
+}
+
+export interface TextScanOptions {
+  /** Сколько один шаг держит цикл: на холодном диске 500 строк пула стояли 70–250 с. */
+  readonly budgetMs?: number;
+  readonly now?: () => number;
+}
+
+/** Разбирает строки по порядку, пока не вышло время; одну строку берёт всегда. */
+function sortWithinBudget(
+  rows: readonly ScanRow[],
+  hasText: (row: ScanRow) => boolean,
+  budgetMs: number,
+  now: () => number,
+): { checked: ScanRow[]; hidden: ScanRow[]; shown: ScanRow[] } {
+  const startedAt = now();
+  const out = { checked: [] as ScanRow[], hidden: [] as ScanRow[], shown: [] as ScanRow[] };
+  for (const row of rows) {
+    if (out.checked.length > 0 && now() - startedAt >= budgetMs) break;
+    out.checked.push(row);
+    (hasText(row) ? out.shown : out.hidden).push(row);
+  }
+  return out;
+}
+
+export function createCatalogTextScan(
+  database: DatabaseSync,
+  windowRows: number = WINDOW_ROWS,
+  options: TextScanOptions = {},
+) {
+  const budgetMs = options.budgetMs ?? STEP_BUDGET_MS;
+  const now = options.now ?? (() => performance.now());
   registerPoolText(database);
   database.exec(CATALOG_TEXT_HIDDEN_TABLE_SQL);
   const saved = createPassCursor(database, {
@@ -143,22 +178,30 @@ export function createCatalogTextScan(database: DatabaseSync, windowRows: number
     version: '1',
     accepts: isState,
   });
-  const { window, hide, show } = prepareScan(database);
+  const { window, pool, hide, show } = prepareScan(database);
+
+  const hasText = (row: ScanRow): boolean => {
+    if (cardHasText({ title: row.title, texts: [row.summary], hasRuSummary: row.ru === 1 })) {
+      return true;
+    }
+    const texts = pool.get(row.cluster_id.slice(POOL_ID_FROM - 1)) as PoolTexts | undefined;
+    return entryHasText({ ...row, full: texts?.full ?? null, short: texts?.short ?? null });
+  };
 
   return {
-    /** Одно окно; в конце круга курсор возвращается к началу, новые карточки проверит следующий круг. */
+    /** Одно окно или его начало, пока не вышло время; курсор встаёт после последней разобранной строки. */
     step(): TextScanState & { readonly passFinished: boolean } {
       const state = saved.load() ?? START;
       const rows = window.all(state.after, windowRows) as unknown as ScanRow[];
-      const passFinished = rows.length < windowRows;
+      const { checked, hidden, shown } = sortWithinBudget(rows, hasText, budgetMs, now);
+      const passFinished = rows.length < windowRows && checked.length === rows.length;
       database.exec('BEGIN IMMEDIATE');
       try {
-        const hidden = rows.filter((row) => !entryHasText(row));
-        rows.filter(entryHasText).forEach((row) => show.run(row.cluster_id));
+        shown.forEach((row) => show.run(row.cluster_id));
         hidden.forEach((row) => hide.run(row.cluster_id));
         const tally: TextScanState = {
-          after: rows.at(-1)?.rowid ?? state.after,
-          scanned: state.scanned + rows.length,
+          after: checked.at(-1)?.rowid ?? state.after,
+          scanned: state.scanned + checked.length,
           hidden: state.hidden + hidden.length,
           pass: state.pass,
         };

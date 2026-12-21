@@ -125,6 +125,28 @@ describe('Oracle Recruiting Cloud', () => {
   });
 });
 
+describe('B891: Oracle requisition ids that are not plain numbers', () => {
+  const host = 'eluq.fa.us2.oraclecloud.com';
+  it.each(['PLT1234', 'REQ_1', 'VAC-12', 'USAPEAKREQ77'])('reads the detail of %s', (id) => {
+    const url = `https://${host}/hcmUI/CandidateExperience/en-US/sites/CX_1/job/${id}`;
+    expect(ORACLE_DETAIL.detailUrl('src-fh-oracle-x', { url })).toBe(
+      `https://${host}/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails?expand=all&onlyData=true&finder=ById;Id=%22${id}%22,siteNumber=CX_1`,
+    );
+  });
+  it('still refuses a path with extra segments or a foreign host', () => {
+    expect(
+      ORACLE_DETAIL.detailUrl('x', {
+        url: `https://${host}/hcmUI/CandidateExperience/en/sites/CX/job/1/extra`,
+      }),
+    ).toBeUndefined();
+    expect(
+      ORACLE_DETAIL.detailUrl('x', {
+        url: 'https://a.example/hcmUI/CandidateExperience/en/sites/CX/job/1',
+      }),
+    ).toBeUndefined();
+  });
+});
+
 describe('B641 rollout and paid-model gate', () => {
   it('admits 300 ATS boards per day from the start date', async () => {
     const { admittedAtsBoards, ATS_ROLLOUT_START_MS } = await import('./freehireFeeds');
