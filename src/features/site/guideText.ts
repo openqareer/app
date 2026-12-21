@@ -3,6 +3,12 @@
  * выглядит как раньше; английская отрисовка подставляет свои через контекст.
  */
 import React from 'react';
+import { authHrefFor } from '../../../shared/authLanguagePath';
+
+/** Регистрация из статьи. Языки без своей страницы входа ведут на русскую. */
+export function guideSignupHref(code: string): string {
+  return `${authHrefFor('/signup', code)}?from=guide`;
+}
 
 export interface RelatedLink {
   readonly href: string;
@@ -23,6 +29,8 @@ export interface GuideText {
   readonly breadcrumbs: string;
   readonly home: string;
   readonly homeHref: string;
+  /** Регистрация на языке статьи, с меткой источника. */
+  readonly signupHref: string;
   readonly finalTitle: string;
   readonly finalText: string;
   readonly finalAction: string;
@@ -54,6 +62,7 @@ export const RUSSIAN_GUIDE_TEXT: GuideText = {
   breadcrumbs: 'Хлебные крошки',
   home: 'Главная',
   homeHref: '/',
+  signupHref: guideSignupHref('ru'),
   finalTitle: 'Начните с резюме, которое отвечает на вакансию',
   finalText: 'Тариф Free бесплатен без срока: профиль, должности и вакансии со всего рынка.',
   finalAction: 'Найти работу',

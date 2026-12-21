@@ -1,5 +1,5 @@
 import { relatedArticle } from './related';
-import type { GuideText } from '../guideText';
+import { guideSignupHref, type GuideText } from '../guideText';
 
 const MONTH_DAY_YEAR = new Intl.DateTimeFormat('en-US', {
   month: 'long',
@@ -21,6 +21,7 @@ export const EN_GUIDE_TEXT: GuideText = {
   breadcrumbs: 'Breadcrumb',
   home: 'Home',
   homeHref: '/en',
+  signupHref: guideSignupHref('en'),
   finalTitle: 'Start with a resume that answers the vacancy',
   finalText: 'Free has no time limit: role recommendations, vacancy matching and tailored resumes.',
   finalAction: 'Start free',
