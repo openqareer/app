@@ -17,7 +17,7 @@ export function addressFillMode(value: string | undefined): AddressFillMode {
 
 const BETWEEN_STEPS_MS = 1_000;
 const BETWEEN_PASSES_MS = 6 * 3_600_000;
-const WAITING_MS = 10 * 60_000;
+const WAITING_MS = 60_000;
 // B901 21.12: обслуживание живёт 9–25 минут между выкатками; первый шаг через 20 минут почти никогда не наступал.
 const FIRST_STEP_MS = 3 * 60_000;
 const REPORT_EVERY_STEPS = 20;
