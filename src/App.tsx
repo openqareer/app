@@ -180,7 +180,12 @@ async function loadAdminConsole() {
 }
 
 async function loadLandingPage() {
-  if (typeof document !== 'undefined') await import('./features/site/landing.css');
+  if (typeof document !== 'undefined') {
+    await Promise.all([
+      import('./features/site/landing.css'),
+      import('./features/site/landingBlocks.css'),
+    ]);
+  }
   const module = await import('./features/site/LandingPage');
   markAppReady();
   return { default: module.LandingPage };
@@ -193,7 +198,12 @@ async function loadHelpPage(name: 'SupportPage' | 'NotFoundPage') {
 }
 
 async function loadLegalDocumentPage() {
-  if (typeof document !== 'undefined') await import('./features/site/landing.css');
+  if (typeof document !== 'undefined') {
+    await Promise.all([
+      import('./features/site/landing.css'),
+      import('./features/site/landingBlocks.css'),
+    ]);
+  }
   const module = await import('./features/legal/LegalDocumentPage');
   markAppReady();
   return { default: module.LegalDocumentPage };
@@ -314,7 +324,10 @@ export default function App() {
       // B574: the public header learns the answer now, not after the workspace read.
       rememberSignedIn(Boolean(session), session?.role, session?.features?.cabinetB640);
       if (!session) forgetInterfaceLanguage();
-      else if (syncInterfaceLanguage(session.interfaceLanguage, leavingEnglishAuth(authLanguage, session))) return;
+      else if (
+        syncInterfaceLanguage(session.interfaceLanguage, leavingEnglishAuth(authLanguage, session))
+      )
+        return;
       if (session?.emailVerified === false) {
         setState({
           session,
@@ -575,7 +588,10 @@ export default function App() {
   function handleSessionChange(session: AuthUser | null) {
     if (session === null) clearCountryFitScenario();
     if (session === null) forgetInterfaceLanguage();
-    else if (syncInterfaceLanguage(session.interfaceLanguage, leavingEnglishAuth(authLanguage, session))) return;
+    else if (
+      syncInterfaceLanguage(session.interfaceLanguage, leavingEnglishAuth(authLanguage, session))
+    )
+      return;
     // A delayed restore must never replace a login/logout completed after it.
     const revision = ++sessionRevision.current;
     const emailVerificationPending = session?.emailVerified === false;
