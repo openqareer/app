@@ -13,6 +13,9 @@ function notSeenTooLong(vacancy: UnifiedVacancy): boolean {
 }
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
 import type { CandidateMatchProfile } from './vacancyMatcher';
+import { getCurrencyRates } from '../currency/cbrRates';
+import { salaryMonthRub } from '../data/catalogEntryFacets';
+import { workFormatOf } from '../../shared/workFormat';
 import {
   clusterProjectionOf,
   DEFAULT_MATCH_CANDIDATE_LIMIT,
@@ -469,6 +472,17 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
       .filter((entry): entry is CatalogEntryRow => entry !== null)
       .filter((entry) => !query.place || entry.placeSlug === query.place)
       .filter((entry) => !query.role || entry.roleSlug === query.role)
+      .filter((entry) => !query.format || workFormatOf(entry) === query.format)
+      .filter(
+        (entry) =>
+          !query.company?.trim() ||
+          entry.company.toLowerCase() === query.company.trim().toLowerCase(),
+      )
+      .filter(
+        (entry) =>
+          query.salaryFrom === undefined ||
+          (salaryMonthRub(entry.salaryLabel, getCurrencyRates()) ?? -1) >= query.salaryFrom,
+      )
       .sort(
         (a, b) =>
           (parseMs(b.publishedAt) ?? 0) - (parseMs(a.publishedAt) ?? 0) ||

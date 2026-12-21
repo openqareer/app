@@ -99,6 +99,7 @@ import { scheduleOpenRouterBalanceAlert } from './providers/openRouterBalanceSch
 import { scheduleSalaryUpkeep } from './vacancies/openqareerSalary/salaryUpkeep';
 import { scheduleEmployerCountryJob } from './vacancies/vacancyCountry/employerCountryJob';
 import { scheduleMarketSalaryEstimateJob } from './vacancies/marketSalary/marketSalaryEstimateSchedule';
+import { scheduleCatalogFacets } from './vacancies/catalogFacetsSchedule';
 import { scheduleCatalogPlaceBackfill } from './vacancies/catalogPlaceBackfillSchedule';
 import { scheduleSalaryLabelBackfill } from './vacancies/salaryLabelBackfillSchedule';
 import { scheduleRemoteScopeBackfill } from './vacancies/remoteScopeBackfillSchedule';
@@ -595,6 +596,8 @@ try {
   stopJobs.push(scheduleRemoteScopeBackfill(semanticDatabase, log));
   // B866: период в подписях зарплаты для строк, записанных до него; пачками, с курсором.
   stopJobs.push(scheduleSalaryLabelBackfill(semanticDatabase, log));
+  // B889: формат работы и месячная зарплата строк каталога; малыми пачками, под сторожами WAL и диска.
+  stopJobs.push(scheduleCatalogFacets(semanticDatabase, log));
   // Города-тёзки: раздел места у прежних строк каталога; пачками, с курсором.
   stopJobs.push(scheduleCatalogPlaceBackfill(semanticDatabase, log));
   // B803: открытая статистика заработков, раз в неделю.

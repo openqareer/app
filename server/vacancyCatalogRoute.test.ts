@@ -160,6 +160,57 @@ describe('B209: публичный каталог вакансий', () => {
     expect(bare.headers.location).toBe('/vacancies/moscow');
   });
 
+  it('B889: старые адреса плашек ведут на поля «Зарплата от» и «Формат работы» (301)', async () => {
+    const app = await createApp();
+    for (const [url, target] of [
+      ['/vacancies?f=from-100k', '/vacancies?salary=100000'],
+      ['/vacancies?f=remote', '/vacancies?format=remote'],
+      ['/vacancies/moscow?f=from-100k', '/vacancies/moscow?salary=100000'],
+      [
+        '/vacancies/remote/frontend-developer?f=remote',
+        '/vacancies/remote/frontend-developer?format=remote',
+      ],
+    ] as const) {
+      const response = await app.inject({ method: 'GET', url });
+      expect(response.statusCode, url).toBe(301);
+      expect(response.headers.location, url).toBe(target);
+    }
+  });
+
+  it('B889: список с форматом и зарплатой ведёт canonical на список', async () => {
+    const app = await appWithPool(
+      Array.from({ length: 6 }, (_, index) => ({
+        ...vacancy(index),
+        location: 'Moscow, Russia',
+        isRemote: index % 2 === 0,
+        ...(index === 1 ? { salary: { from: 150_000, to: 200_000, currency: 'RUB' } } : {}),
+      })),
+    );
+    const plain = await app.inject({ method: 'GET', url: '/vacancies/moscow' });
+    expect(plain.statusCode).toBe(200);
+    const filtered = await app.inject({ method: 'GET', url: '/vacancies/moscow?format=remote' });
+    expect(filtered.statusCode).toBe(200);
+    expect(filtered.body).toContain(
+      '<link rel="canonical" href="https://openqareer.com/vacancies/moscow">',
+    );
+    expect(filtered.body.match(/class="lv-job"/gu)?.length).toBe(3);
+    const salaried = await app.inject({ method: 'GET', url: '/vacancies/moscow?salary=100000' });
+    expect(salaried.statusCode).toBe(200);
+    expect(salaried.body.match(/class="lv-job"/gu)?.length ?? 0).toBe(1);
+    const empty = await app.inject({ method: 'GET', url: '/vacancies/moscow?format=office' });
+    expect(empty.statusCode).toBe(200);
+    expect(empty.body.match(/class="lv-job"/gu)?.length ?? 0).toBe(0);
+    const root = await app.inject({ method: 'GET', url: '/vacancies?format=remote&salary=1' });
+    expect(root.statusCode).toBe(200);
+    expect(root.body).toContain('<link rel="canonical" href="https://openqareer.com/vacancies">');
+    const nonsense = await app.inject({
+      method: 'GET',
+      url: '/vacancies/moscow?format=bogus&salary=-3',
+    });
+    expect(nonsense.statusCode).toBe(200);
+    expect(nonsense.body.match(/class="lv-job"/gu)?.length).toBe(6);
+  });
+
   /**
    * Пропавшая вакансия обязана отвечать `410`: только по нему поисковик
    * выбрасывает адрес из индекса сразу, а не копит мёртвые ссылки на домене.
@@ -244,28 +295,41 @@ describe('B209: публичный каталог вакансий', () => {
     expect(role.body).toContain('"@type":"ItemList"');
   });
 
-  it('B574: печатает только чипы с вакансиями и сужает список по ?f=', async () => {
+  it('B889: чипов быстрых фильтров нет, старые ?f= открывают раздел', async () => {
     const app = await appWithPool([
       ...Array.from({ length: 3 }, (_, index) => vacancy(index)),
       vacancy(3, { isRemote: true, salary: { from: 150_000, to: 200_000, currency: 'RUB' } }),
       vacancy(4, { isRemote: true }),
     ]);
     const list = await app.inject({ method: 'GET', url: '/vacancies/berlin/frontend-developer' });
-    expect(list.body).toContain('href="/vacancies/berlin/frontend-developer?f=remote"');
-    expect(list.body).toContain('>Удалённо или гибрид</a>');
-    expect(list.body).not.toContain('>Без опыта</a>');
+    // B889 (владелец 21.12): ряда быстрых фильтров на страницах «Вакансий» нет совсем.
+    for (const label of ['С зарплатой', 'Без опыта', 'Удалённо или гибрид', 'от 100 000']) {
+      expect(list.body).not.toContain(`>${label}`);
+    }
+    expect(list.body).not.toContain('?f=');
 
-    const remote = await app.inject({
+    // Старый адрес ?f=salary открывает обычный раздел с каноническим адресом раздела.
+    const salaried = await app.inject({
       method: 'GET',
-      url: '/vacancies/berlin/frontend-developer?f=remote',
+      url: '/vacancies/berlin/frontend-developer?f=salary',
     });
-    expect(remote.statusCode).toBe(200);
-    expect(remote.body).toContain('aria-current="true">Удалённо или гибрид</a>');
-    expect(remote.body).not.toContain('noindex');
-    expect(remote.body).toContain(
+    expect(salaried.statusCode).toBe(200);
+    expect(salaried.body).toContain(
       '<link rel="canonical" href="https://openqareer.com/vacancies/berlin/frontend-developer">',
     );
-    expect(remote.body.match(/class="lv-job"/gu)?.length).toBe(2);
+    expect(salaried.body.match(/class="lv-job"/gu)?.length).toBe(5);
+
+    // B889: «За последние 3 дня» убрана; старый адрес открывает обычный раздел.
+    const fresh = await app.inject({
+      method: 'GET',
+      url: '/vacancies/berlin/frontend-developer?f=fresh',
+    });
+    expect(fresh.statusCode).toBe(200);
+    expect(fresh.body).not.toContain('За последние 3 дня');
+    expect(fresh.body).toContain(
+      '<link rel="canonical" href="https://openqareer.com/vacancies/berlin/frontend-developer">',
+    );
+    expect(fresh.body.match(/class="lv-job"/gu)?.length).toBe(5);
 
     const unknown = await app.inject({
       method: 'GET',
