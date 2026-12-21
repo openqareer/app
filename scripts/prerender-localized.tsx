@@ -1,6 +1,6 @@
 /**
  * B874: статические страницы на других языках (`dist/<язык>/…html`). Без бандла
- * приложения и без счётчика с русским уведомлением: страница — это разметка,
+ * приложения; уведомление о cookie говорит на языке страницы: страница — это разметка,
  * стили, меню телефона и переключатель языка.
  */
 import { createHash } from 'node:crypto';
@@ -85,12 +85,9 @@ async function writeSwitcherStyles(distDirectory: string): Promise<string> {
 }
 
 /** Из шаблона убирается всё русское и всё, что грузит приложение. */
-function staticTemplate(html: string, styles: string, keepAnalytics = false): string {
+function staticTemplate(html: string, styles: string): string {
   return html
     .replace(/<script type="module"[^>]*><\/script>/gu, '')
-    .replace(/<script src="\/assets\/oq-analytics[^>]*><\/script>/gu, (tag) =>
-      keepAnalytics ? tag : '',
-    )
     .replace(/<meta (?:property|name)="(?:og|twitter):image[^>]*>/gu, '')
     .replace('</head>', () => `${styles}</head>`)
     .replace('</body>', '<script src="/assets/oq-chrome-3.js" defer></script></body>');
@@ -266,10 +263,8 @@ export async function writeLocalizedPages(
   for (const language of SITE_LANGUAGES) {
     if (language.code === 'ru') continue;
     const code = language.code;
-    // B874: баннер cookie говорит на языке страницы (en, de), поэтому на таких страницах счётчик остаётся.
-    const keepAnalytics = code === 'en' || code === 'de';
-    const pageTemplate = staticTemplate(html, pageStyles, keepAnalytics);
-    const articleTemplate = staticTemplate(html, assets.articleStyles, keepAnalytics);
+    const pageTemplate = staticTemplate(html, pageStyles);
+    const articleTemplate = staticTemplate(html, assets.articleStyles);
     await mkdir(`${distDirectory}/${code}`, { recursive: true });
     await writeFile(
       `${distDirectory}/${localizedDocumentFile(code, '/not-found')}`,
