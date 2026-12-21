@@ -62,7 +62,7 @@ describe('B845: язык интерфейса аккаунта', () => {
   it('отклоняет незнакомый язык, чужой источник и гостя', async () => {
     const app = await appWith({ english: ['*'] });
     const { cookie } = await login(app, 'candidate.test', PASSWORD);
-    expect((await save(app, cookie, { language: 'fr' })).statusCode).toBe(400);
+    expect((await save(app, cookie, { language: 'kk' })).statusCode).toBe(400);
     expect((await save(app, cookie, { language: 'en' }, 'https://evil.example')).statusCode).toBe(
       403,
     );
@@ -76,7 +76,8 @@ describe('B845: язык интерфейса аккаунта', () => {
     ['en-US', 'oq_lang=ru', undefined, 'ru'],
     [undefined, undefined, undefined, 'ru'],
     [undefined, undefined, 'kk-KZ,ru-KZ,en-KZ', 'ru'],
-    [undefined, undefined, 'de-DE,en-DE,ru-DE', 'en'],
+    [undefined, undefined, 'de-DE,en-DE,ru-DE', 'de'],
+    [undefined, undefined, 'it-IT,en-IT,ru-IT', 'en'],
   ])(
     'новый аккаунт: браузер %s, выбор гостя %s, .app %s → %s',
     async (accept, cookie, system, expected) => {

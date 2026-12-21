@@ -556,7 +556,9 @@ async function photoCrop(page: Page): Promise<void> {
       mimeType: 'image/png',
       buffer: Buffer.from(data, 'base64'),
     });
-  await page.getByRole('button', { name: /^(Сохранить фото|Save photo)$/u }).waitFor();
+  await page
+    .getByRole('button', { name: /^(Сохранить фото|Save photo|Foto speichern)$/u })
+    .waitFor();
 }
 
 /** «Профиль», «Опыта нет» (e01): резюме без мест работы, учёбы и навыков. */
@@ -1602,7 +1604,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     open: async (p) => {
       await profile(p, '/app/profile/connections', mockConnections);
       await p
-        .getByRole('button', { name: /^(Написать|Message):/u })
+        .getByRole('button', { name: /^(Написать|Message|Nachricht):/u })
         .first()
         .click();
       await p.waitForTimeout(500);

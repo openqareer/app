@@ -7,7 +7,7 @@ export type InterfaceLanguage = (typeof INTERFACE_LANGUAGES)[number];
  * в `catalogs/`; остальные места (`features/i18n/dictionaries.ts`, `server/i18n/requestLanguage.ts`,
  * первый кадр кабинета) назовёт проверка типов.
  */
-export const CABINET_LANGUAGES = ['ru', 'en'] as const satisfies readonly InterfaceLanguage[];
+export const CABINET_LANGUAGES = ['ru', 'en', 'de', 'es', 'pt-BR', 'fr'] as const satisfies readonly InterfaceLanguage[];
 export type CabinetLanguage = (typeof CABINET_LANGUAGES)[number];
 export type TranslatedLanguage = Exclude<CabinetLanguage, typeof SOURCE_LANGUAGE>;
 

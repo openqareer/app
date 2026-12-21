@@ -1,5 +1,12 @@
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
+import { getCurrencyRates } from '../currency/cbrRates';
+import {
+  ensureCatalogEntryFacets,
+  facetsOf,
+  forgetCatalogEntryFacets,
+  upsertCatalogEntryFacets,
+} from '../data/catalogEntryFacets';
 import { CATALOG_FIRST_SEEN_TABLE } from '../data/catalogFirstSeen';
 import { catalogEntryRowOfCluster } from './vacancyCatalogProjection';
 
@@ -31,10 +38,14 @@ export function ensureCatalogFirstSeen(db: DatabaseSync): void {
   FIRST_SEEN_READY.add(db);
 }
 
-/** Deletes a card's first-seen row; every path that removes a catalog card calls it. */
+/**
+ * Deletes the rows that follow a card (first seen, B889 facets); every path that removes a
+ * catalog card calls it.
+ */
 export function forgetCatalogFirstSeen(db: DatabaseSync, clusterId: string): void {
   ensureCatalogFirstSeen(db);
   db.prepare('DELETE FROM catalog_first_seen WHERE cluster_id = ?').run(clusterId);
+  forgetCatalogEntryFacets(db, clusterId);
 }
 
 type Writer = { run(...values: SQLInputValue[]): unknown };
@@ -51,18 +62,37 @@ function trackFirstSeen(db: DatabaseSync, upsert: Writer, remove: Writer) {
     'INSERT OR IGNORE INTO catalog_first_seen (cluster_id, first_seen_ms) VALUES (?, ?)',
   );
   const forget = db.prepare('DELETE FROM catalog_first_seen WHERE cluster_id = ?');
+  ensureCatalogEntryFacets(db);
+  const forgetFacets = db.prepare('DELETE FROM catalog_entry_facets WHERE cluster_id = ?');
   return {
     upsert: {
       run: (...values: SQLInputValue[]) => {
         const known = exists.get(values[0] as string);
         const result = upsert.run(...values);
-        if (!known && result !== undefined) insert.run(values[0] as string, Date.now());
+        if (result === undefined) return result;
+        if (!known) insert.run(values[0] as string, Date.now());
+        // B889: формат и месячная зарплата карточки пишутся вместе с ней.
+        upsertCatalogEntryFacets(
+          db,
+          values[0] as string,
+          facetsOf(
+            {
+              isRemote: values[6] === 1,
+              title: values[3] as string,
+              summary: values[8] as string,
+              location: values[5] as string | null,
+              salaryLabel: values[7] as string | null,
+            },
+            getCurrencyRates(),
+          ),
+        );
         return result;
       },
     },
     remove: {
       run: (...values: SQLInputValue[]) => {
         forget.run(values[0] as string);
+        forgetFacets.run(values[0] as string);
         return remove.run(...values);
       },
     },

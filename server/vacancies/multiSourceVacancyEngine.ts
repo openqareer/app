@@ -20,6 +20,7 @@ import { parseAtsBoardSourceId } from './atsBoardAdapters';
 import type { ChipCounts } from './catalogChips';
 import type { CatalogChipQuery } from './vacancyPoolStore';
 import type { SalaryStats } from './catalogSalaryStats';
+import type { SectionFacts } from './catalogSectionFacts';
 import { compareMatchedVacancies } from '../../shared/vacancyMatchOrder';
 import type {
   UnifiedVacancy,
@@ -1081,7 +1082,14 @@ export class MultiSourceVacancyEngine {
     const page = this.pool.loadCatalogEntriesPage(
       known === undefined ? query : { ...query, knownTotal: known },
     );
-    if (!query.place && !query.role && known === undefined) {
+    if (
+      !query.place &&
+      !query.role &&
+      !query.format &&
+      !query.company &&
+      query.salaryFrom === undefined &&
+      known === undefined
+    ) {
       this.rootTotalCache = { at: this.now(), total: page.total };
     }
     return page;
@@ -1153,6 +1161,14 @@ export class MultiSourceVacancyEngine {
     role?: string;
   }): SalaryStats | undefined {
     return this.pool.getCatalogSalaryStats?.(query);
+  }
+
+  /** B889: top employers and format shares of one list; a primary-key read, never a scan. */
+  public getPublicCatalogSectionFacts(query: {
+    place: string;
+    role?: string;
+  }): SectionFacts | undefined {
+    return this.pool.getCatalogSectionFacts?.(query);
   }
 
   /** B574: chip counts of one list; maintenance writes them, the request reads one row. */

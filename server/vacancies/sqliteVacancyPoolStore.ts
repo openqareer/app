@@ -8,6 +8,49 @@ import { CITY_PLACES_SCHEMA } from './cityPlacesTable';
 import { withTextSalary } from './textSalary';
 import { parsePlaceRow, type PlaceCountRow } from './conditionPlaceCounts';
 import { freshnessAnchorMs, VACANCY_POOL_INDEX_FIRST_SEEN_COLUMN } from './poolLiveness';
+/** B889: сколько строк списка просматривает страница с фильтром формата и зарплаты. */
+export const FACET_SCAN_CAP = 4000;
+
+interface FacetRow {
+  readonly workFormat: string | null;
+  readonly salaryMonthRub: number | null;
+  readonly company: string;
+}
+
+/** Условия списка раздела для страницы с фильтром; публичное правило без псевдонимов таблиц. */
+function facetListWhere(query: CatalogEntriesQuery): { where: string[]; params: SQLInputValue[] } {
+  const where = [publicCatalogEntry()];
+  const params: SQLInputValue[] = [];
+  if (query.place) {
+    where.push('place_slug = ?');
+    params.push(query.place);
+  }
+  if (query.role) {
+    where.push('role_slug = ?');
+    params.push(query.role);
+  }
+  if (query.after) {
+    where.push('published_ms <= ? AND (published_ms < ? OR entry_key > ?)');
+    params.push(query.after.publishedMs, query.after.publishedMs, query.after.key);
+  }
+  return { where, params };
+}
+
+/** B889: строка списка подходит под формат, «Зарплата от» и компанию (`wantedCompany` — в нижнем регистре). */
+function facetRowMatches(
+  row: FacetRow,
+  query: CatalogEntriesQuery,
+  wantedCompany: string | undefined,
+): boolean {
+  if (query.format && row.workFormat !== query.format) return false;
+  if (
+    query.salaryFrom !== undefined &&
+    (row.salaryMonthRub === null || row.salaryMonthRub < query.salaryFrom)
+  ) {
+    return false;
+  }
+  return wantedCompany === undefined || row.company.toLowerCase() === wantedCompany;
+}
 /* eslint-disable max-lines -- pool persistence and its bounded public projection
    share one SQLite transaction boundary. */
 import { readInWorker } from '../data/readInWorker';
@@ -171,6 +214,7 @@ import {
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import type { SalaryStats } from './catalogSalaryStats';
 import { readCatalogSalaryStats } from './catalogSalaryStatsStore';
+import { readCatalogSectionFacts, type SectionFacts } from './catalogSectionFacts';
 import { readCatalogChipCounts, readCatalogChipKeys } from './catalogChipStore';
 import type { ChipCounts } from './catalogChips';
 import { extractSkillsFromText } from '../connectors/telegramChannelParser';
@@ -3727,7 +3771,62 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     ).n;
   }
 
+  /**
+   * B889: страница с фильтром «Формат работы» и «Зарплата от». Идёт по индексу раздела в порядке
+   * списка, по одной строке и ищет фасеты по первичному ключу; останавливается, когда нашла
+   * `limit + 1` совпадений или просмотрела `FACET_SCAN_CAP` строк. Во втором случае страница
+   * может быть короче, а курсор ведёт дальше с последней просмотренной строки, поэтому редкое
+   * сочетание не держит запрос дольше обычного.
+   */
+  private loadCatalogFacetPage(query: CatalogEntriesQuery): CatalogEntriesPage {
+    const limit = Math.max(1, Math.min(Math.trunc(query.limit), 500));
+    // Таблицу создаёт запись карточки или обслуживание; до них фильтр ничего не находит.
+    const hasFacets = this.database
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_entry_facets'")
+      .get();
+    if (!hasFacets) return { items: [], total: 0 };
+    const { where, params } = facetListWhere(query);
+    const statement = this.database.prepare(
+      `SELECT catalog_entries.entry_key AS entryKey, catalog_entries.published_ms AS publishedMs, catalog_entries.company AS company,
+              f.work_format AS workFormat, f.salary_month_rub AS salaryMonthRub
+         FROM catalog_entries
+         LEFT JOIN catalog_entry_facets f ON f.cluster_id = catalog_entries.cluster_id
+        WHERE ${where.join(' AND ')}
+        ORDER BY catalog_entries.published_ms DESC, catalog_entries.entry_key ASC`,
+    );
+    const cap = Math.max(1, query.scanCap ?? FACET_SCAN_CAP);
+    const wantedCompany = query.company?.trim().toLowerCase() || undefined;
+    const matched: { entryKey: string; publishedMs: number }[] = [];
+    let last: { entryKey: string; publishedMs: number } | undefined;
+    let examined = 0;
+    for (const raw of statement.iterate(...params)) {
+      const row = raw as unknown as FacetRow & { entryKey: string; publishedMs: number };
+      examined += 1;
+      last = row;
+      if (facetRowMatches(row, query, wantedCompany)) matched.push(row);
+      if (matched.length > limit || examined >= cap) break;
+    }
+    const hasMatchNext = matched.length > limit;
+    const selected = hasMatchNext ? matched.slice(0, limit) : matched;
+    const items = selected
+      .map((key) => this.getCatalogEntry(key.entryKey))
+      .filter((entry): entry is CatalogEntryRow => entry !== undefined);
+    // Курсор: за последним показанным, если совпадений больше; за последней просмотренной
+    // строкой, если просмотр упёрся в потолок и конец списка не достигнут.
+    const cursorFrom = hasMatchNext ? selected.at(-1) : examined >= cap ? last : undefined;
+    return {
+      items,
+      total: selected.length,
+      ...(cursorFrom
+        ? { nextCursor: { publishedMs: cursorFrom.publishedMs, key: cursorFrom.entryKey } }
+        : {}),
+    };
+  }
+
   loadCatalogEntriesPage(query: CatalogEntriesQuery): CatalogEntriesPage {
+    if (query.format || query.salaryFrom !== undefined || query.company) {
+      return this.loadCatalogFacetPage(query);
+    }
     const limit = Math.max(1, Math.min(Math.trunc(query.limit), 50_000));
     const where = [publicCatalogEntry()];
     const filterParams: SQLInputValue[] = [];
@@ -3799,6 +3898,10 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
 
   getCatalogSalaryStats(query: { place: string; role?: string }): SalaryStats | undefined {
     return readCatalogSalaryStats(this.database, query);
+  }
+
+  getCatalogSectionFacts(query: { place: string; role?: string }): SectionFacts | undefined {
+    return readCatalogSectionFacts(this.database, query);
   }
 
   getCatalogChipCounts(listKey: string): ChipCounts {

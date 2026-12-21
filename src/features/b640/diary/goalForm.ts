@@ -1,5 +1,5 @@
 import { t } from '../../../../shared/i18n/t';
-import { isRussianInterface } from '../../../../shared/i18n/dates';
+import { usesDecimalPoint } from '../../../../shared/i18n/dates';
 import type { CareerDiaryHorizon } from '../../../../shared/careerDiary';
 import {
   GOAL_INDICATORS_MAX,
@@ -49,7 +49,7 @@ export function emptyDraft(): GoalDraft {
 function text(value: unknown): string {
   if (value === null || value === undefined) return '';
   if (typeof value === 'boolean') return value ? t('да') : t({ id: 'answer.no', message: 'нет' });
-  return isRussianInterface() ? String(value).replace('.', ',') : String(value);
+  return usesDecimalPoint() ? String(value) : String(value).replace('.', ',');
 }
 
 export function draftOf(card: CareerDiaryGoalCard): GoalDraft {

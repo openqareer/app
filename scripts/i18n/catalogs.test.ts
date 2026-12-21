@@ -35,3 +35,28 @@ describe('B845: словари сходятся с кодом (исправит�
     TREE_WALK_TIMEOUT_MS,
   );
 });
+
+describe('B845: запасной язык новых словарей — английский', () => {
+  it.each(translated.filter((language) => language !== 'en'))(
+    '%s: строка без перевода берётся из английского словаря, не из русского',
+    async (language) => {
+      const config = getConfig({ cwd: process.cwd() });
+      const [catalog] = await getCatalogs(config);
+      const id = 'Сохранить условия';
+      const entries = {
+        ru: { [id]: { message: id, translation: id } },
+        en: { [id]: { message: id, translation: 'Save preferences' } },
+        [language]: { [id]: { message: id, translation: '' } },
+      };
+      const stub = Object.assign(Object.create(catalog), {
+        readAll: async () => entries,
+        readTemplate: async () => ({}),
+      });
+      const { messages } = await stub.getTranslations(language, {
+        sourceLocale: config.sourceLocale,
+        fallbackLocales: config.fallbackLocales,
+      });
+      expect(messages[id]).toBe('Save preferences');
+    },
+  );
+});

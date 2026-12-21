@@ -17,7 +17,8 @@ export function buildPasswordResetNotifier({
   fetchImpl = fetch,
 }: PasswordResetNotifierOptions): (input: PasswordResetDelivery) => Promise<void> {
   return async (input) => {
-    const english = requestLanguage() === 'en';
+    // Письма на своём языке есть у русского и английского.
+    const english = requestLanguage() !== 'ru';
     const resetUrl = new URL(english ? '/en/reset-password' : '/reset-password', publicBaseUrl);
     resetUrl.searchParams.set('token', input.token);
     const text = english ? EMAIL_TEXT.en : EMAIL_TEXT.ru;
