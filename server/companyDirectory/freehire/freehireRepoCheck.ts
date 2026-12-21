@@ -84,8 +84,9 @@ export function confirmedToday(database: DatabaseSync, nowMs: number): number {
 }
 
 const FULL_PASS_EVERY_MS = 24 * 3_600_000;
-/** Когда последний раз просматривались все размещения с начала; в базе, чтобы перезапуск не повторял проход. */
-const PASS_TABLE = 'CREATE TABLE IF NOT EXISTS freehire_repo_pass (id INTEGER PRIMARY KEY CHECK (id = 1), full_pass_at INTEGER NOT NULL)';
+/** Проход с начала: когда начат, докуда дошёл ключ, закончен ли. Хранится в базе, перезапуск его не теряет. */
+const PASS_TABLE =
+  'CREATE TABLE IF NOT EXISTS freehire_repo_pass (id INTEGER PRIMARY KEY CHECK (id = 1), started_at INTEGER NOT NULL, cursor TEXT NOT NULL, done INTEGER NOT NULL)';
 
 function pendingFrom(database: DatabaseSync, after: string, limit: number): readonly Pending[] {
   const providers = CHECKED_PROVIDERS.map((p) => `'${p}'`).join(',');
@@ -101,28 +102,37 @@ function pendingFrom(database: DatabaseSync, after: string, limit: number): read
 }
 
 /**
- * B901 21.12: проверка идёт по placement_id, и каждый вызов заново проходил весь уже проверенный
- * префикс (NOT EXISTS по каждой строке, 38,7 с одним вызовом на проде, время растёт с каждой проверкой).
- * Теперь с наибольшего проверенного ключа (максимум по первичному ключу, мгновенно); а чтобы не терять
- * новые размещения с меньшим ключом, раз в сутки проход идёт с начала.
+ * B901 21.12: проверка идёт по placement_id, и каждый вызов заново проходил весь уже проверенный префикс
+ * (NOT EXISTS по каждой строке, 38,7 с одним вызовом на проде, время растёт с каждой проверкой).
+ * Теперь с наибольшего проверенного ключа (максимум по первичному ключу, мгновенно). Размещения с меньшим
+ * ключом ловит проход с начала до конца порциями по `limit`: курсор в `freehire_repo_pass`, новый проход
+ * начинается раз в сутки; первый после выкатки не сразу, а через сутки.
  */
 function pending(database: DatabaseSync, limit: number, nowMs: number): readonly Pending[] {
   const last = database.prepare('SELECT max(placement_id) AS id FROM freehire_repo_check').get() as { id: string | null };
   const ahead = pendingFrom(database, last.id ?? '', limit);
   if (ahead.length > 0 || last.id === null) return ahead;
   database.exec(PASS_TABLE);
-  const done = database.prepare('SELECT full_pass_at AS at FROM freehire_repo_pass WHERE id = 1').get() as { at: number } | undefined;
-  const stamp = database.prepare(
-    'INSERT INTO freehire_repo_pass (id, full_pass_at) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET full_pass_at = excluded.full_pass_at',
+  const pass = database.prepare('SELECT started_at AS startedAt, cursor, done FROM freehire_repo_pass WHERE id = 1').get() as
+    | { startedAt: number; cursor: string; done: number }
+    | undefined;
+  const save = database.prepare(
+    `INSERT INTO freehire_repo_pass (id, started_at, cursor, done) VALUES (1, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET started_at = excluded.started_at, cursor = excluded.cursor, done = excluded.done`,
   );
-  if (done === undefined) {
-    // Первый запуск после выкатки: проход с начала через сутки, а не сразу (он читает весь префикс).
-    stamp.run(nowMs);
+  if (pass === undefined) {
+    save.run(nowMs, '', 1);
     return ahead;
   }
-  if (nowMs - done.at < FULL_PASS_EVERY_MS) return ahead;
-  stamp.run(nowMs);
-  return pendingFrom(database, '', limit);
+  if (pass.done === 1) {
+    if (nowMs - pass.startedAt < FULL_PASS_EVERY_MS) return ahead;
+    save.run(nowMs, '', 0);
+    return pending(database, limit, nowMs);
+  }
+  const rows = pendingFrom(database, pass.cursor, limit);
+  const finished = rows.length < limit;
+  save.run(pass.startedAt, rows.length > 0 ? rows[rows.length - 1]!.placement_id : pass.cursor, finished ? 1 : 0);
+  return rows;
 }
 
 export interface CheckTotals {
