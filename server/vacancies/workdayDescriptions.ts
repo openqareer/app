@@ -199,15 +199,11 @@ const IDLE_PAUSE_JITTER = 0.2;
  * базе занимал 38 с первой минуты (прод 25.11, 07:30Z): обход большой площадки — десятки мс.
  */
 const PROBE_BUDGET_MS = 2_000;
+/** B891: столько ответов без текста подряд — и площадка ждёт часы: у неё текста нет, спрашивать незачем. */
+const NO_TEXT_STREAK = 5;
+const NO_TEXT_PAUSE_MS = 6 * 60 * 60_000;
 /** Стоянка цикла от этого порога обрывает запросы по таймауту: массовый такт пропускается. */
 const LOOP_STALL_SKIP_MS = 3_000;
-const EMPTY_REPORT: WorkdayDescriptionReport = {
-  requested: 0,
-  loaded: 0,
-  gone: 0,
-  failed: 0,
-  throttled: 0,
-};
 
 function familyOf(sourceId: string): string {
   return detailTextSourceFor(sourceId)?.family?.id ?? sourceId.split('-').slice(0, 2).join('-');
@@ -259,8 +255,10 @@ export class WorkdayDescriptionBackfill {
   private readonly idle = new Set<string>();
   /** Неудачи по id: после `maxAttempts` запись больше не запрашивается до перезапуска. */
   private readonly attempts = new Map<string, number>();
-  private readonly failures = new FailureLog();
-  private running = false;
+  /** B891: площадки, чей запрос ещё идёт: следующий такт берёт остальные, медленные его не держат. */
+  private readonly inFlight = new Set<string>();
+  /** B891: ответы без текста подряд по площадке. */
+  private readonly noTextStreak = new Map<string, number>();
   /** С какого места списка площадок продолжается обход без известной работы. */
   private probeCursor = 0;
 
@@ -303,52 +301,54 @@ export class WorkdayDescriptionBackfill {
     this.loopStallMs = options.loopStallMs ?? (() => 0);
   }
 
-  /** Один тик; если прошлый ещё идёт, новый не начинается. */
+  /**
+   * Один тик. Ждёт только то, что сам начал: площадки прошлых тиков, ещё не ответившие, в него
+   * не входят, поэтому медленное семейство не задерживает остальные.
+   */
   async step(): Promise<WorkdayDescriptionReport> {
-    if (this.running) return EMPTY_REPORT;
-    this.running = true;
-    try {
-      const startedAt = this.now();
-      this.failures.reset();
-      const { working, probes } = this.dueSources(startedAt);
-      // B641 10.11: выборка площадки без текста — до 100 мс; 147 площадок подряд
-      // держали цикл событий до 8 с. Каждая площадка начинается в своём обороте.
-      const started: Promise<Outcome[]>[] = [];
-      const sourceOf: string[] = [];
-      let probesFrom: number | undefined;
-      for (const [index, { sourceId, position }] of [...working, ...probes].entries()) {
-        await new Promise<void>((resolve) => setImmediate(resolve));
-        if (index >= working.length) {
-          // Время по часам: в него входит и работа, идущая между площадками.
-          probesFrom ??= this.elapsed();
-          if (this.elapsed() - probesFrom >= PROBE_BUDGET_MS) break;
-          this.probeCursor = position + 1;
-        }
-        // B756 22.11: обработчик — сразу. Площадка, упавшая, пока цикл ещё ждёт оборота,
-        // давала отказ без обработчика и роняла процесс (exit 1 на «database is locked»).
-        sourceOf.push(sourceId);
-        started.push(
-          this.stepSource(sourceId).catch((): Outcome[] => {
-            this.failures.add(sourceId, 'scan_failed');
-            return ['failed'];
-          }),
-        );
+    const startedAt = this.now();
+    const failures = new FailureLog();
+    const { working, probes } = this.dueSources(startedAt);
+    // B641 10.11: выборка площадки без текста — до 100 мс; 147 площадок подряд
+    // держали цикл событий до 8 с. Каждая площадка начинается в своём обороте.
+    const started: Promise<Outcome[]>[] = [];
+    const sourceOf: string[] = [];
+    let probesFrom: number | undefined;
+    for (const [index, { sourceId, position }] of [...working, ...probes].entries()) {
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      if (index >= working.length) {
+        // Время по часам: в него входит и работа, идущая между площадками.
+        probesFrom ??= this.elapsed();
+        if (this.elapsed() - probesFrom >= PROBE_BUDGET_MS) break;
+        this.probeCursor = position + 1;
       }
-      const outcomes = await Promise.all(started);
-      const flat = outcomes.flat();
-      return {
-        byFamily: countByFamily(sourceOf, outcomes),
-        ...this.failures.report(familyOf),
-        ...this.gateReport(),
-        requested: flat.length,
-        loaded: flat.filter((o) => o === 'loaded').length,
-        gone: flat.filter((o) => o === 'gone').length,
-        failed: flat.filter((o) => o === 'failed' || o === 'offline').length,
-        throttled: flat.filter((o) => o === 'throttled').length,
-      };
-    } finally {
-      this.running = false;
+      // Пока цикл ждал оборота, соседний тик мог уже взять площадку.
+      if (this.inFlight.has(sourceId)) continue;
+      this.inFlight.add(sourceId);
+      // B756 22.11: обработчик — сразу. Площадка, упавшая, пока цикл ещё ждёт оборота,
+      // давала отказ без обработчика и роняла процесс (exit 1 на «database is locked»).
+      sourceOf.push(sourceId);
+      started.push(
+        this.stepSource(sourceId, failures)
+          .catch((): Outcome[] => {
+            failures.add(sourceId, 'scan_failed');
+            return ['failed'];
+          })
+          .finally(() => this.inFlight.delete(sourceId)),
+      );
     }
+    const outcomes = await Promise.all(started);
+    const flat = outcomes.flat();
+    return {
+      byFamily: countByFamily(sourceOf, outcomes),
+      ...failures.report(familyOf),
+      ...this.gateReport(),
+      requested: flat.length,
+      loaded: flat.filter((o) => o === 'loaded').length,
+      gone: flat.filter((o) => o === 'gone').length,
+      failed: flat.filter((o) => o === 'failed' || o === 'offline').length,
+      throttled: flat.filter((o) => o === 'throttled').length,
+    };
   }
 
   private lastGateKey = '';
@@ -383,7 +383,7 @@ export class WorkdayDescriptionBackfill {
     const priority = new Set(this.pool.sourcesWithPriority?.() ?? []);
     const eligible = this.sourceIds()
       .map((sourceId, position) => ({ sourceId, position }))
-      .filter(({ sourceId }) => isDetailTextSource(sourceId))
+      .filter(({ sourceId }) => isDetailTextSource(sourceId) && !this.inFlight.has(sourceId))
       .filter(({ sourceId }) => (this.nextDueAt.get(sourceId) ?? 0) <= nowMs)
       .filter(({ sourceId }) => {
         // B891: сторож и флаг — только для семейств досок; прежние источники работают как до него.
@@ -421,7 +421,12 @@ export class WorkdayDescriptionBackfill {
   ): SourceAt[] {
     const chosen = new Set<string>();
     const taken = new Map<string, number>();
+    // Хост, чей запрос ещё идёт, в этот тик не берётся.
     const hosts = new Set<string>();
+    for (const sourceId of this.inFlight) {
+      const kind = detailTextSourceFor(sourceId)?.family;
+      if (kind) hosts.add(`${kind.id}|${hostOf(sourceId, kind.id)}`);
+    }
     let urgent = 0;
     const family = (item: SourceAt) => detailTextSourceFor(item.sourceId)?.family;
     const ordered = eligible
@@ -466,7 +471,7 @@ export class WorkdayDescriptionBackfill {
     return [...this.attempts].filter(([, count]) => count >= this.maxAttempts).map(([id]) => id);
   }
 
-  private async stepSource(sourceId: string): Promise<Outcome[]> {
+  private async stepSource(sourceId: string, failures: FailureLog): Promise<Outcome[]> {
     const source = detailTextSourceFor(sourceId);
     const paced = source?.intervalMs !== undefined;
     const interval = paced
@@ -493,7 +498,7 @@ export class WorkdayDescriptionBackfill {
     const outcomes: Outcome[] = [];
     for (let index = 0; index < batch.length; index += 1) {
       if (index > 0) await this.sleep(this.delayMs);
-      const outcome = await this.loadOne(sourceId, batch[index]!);
+      const outcome = await this.loadOne(sourceId, batch[index]!, failures);
       outcomes.push(outcome);
       if (outcome === 'offline') break;
       if (outcome === 'throttled') {
@@ -502,59 +507,76 @@ export class WorkdayDescriptionBackfill {
         break;
       }
     }
+    // Площадка молчит о тексте: пауза на часы; после неё одна проба.
+    if ((this.noTextStreak.get(sourceId) ?? 0) >= NO_TEXT_STREAK) {
+      this.nextDueAt.set(sourceId, this.now() + NO_TEXT_PAUSE_MS);
+      this.noTextStreak.set(sourceId, NO_TEXT_STREAK - 1);
+    }
     return outcomes;
   }
 
-  private async loadOne(sourceId: string, vacancy: UnifiedVacancy): Promise<Outcome> {
+  private async loadOne(
+    sourceId: string,
+    vacancy: UnifiedVacancy,
+    failures: FailureLog,
+  ): Promise<Outcome> {
     const source = detailTextSourceFor(sourceId);
     const url = source?.detailUrl(sourceId, vacancy);
-    if (!source || !url) return this.fail(vacancy.id, sourceId, 'no_url', this.maxAttempts);
+    if (!source || !url)
+      return this.fail(failures, vacancy.id, sourceId, 'no_url', this.maxAttempts);
     const known = this.textByUrl.get(url);
-    if (known !== undefined) return this.store(sourceId, vacancy, known);
+    if (known !== undefined) return this.store(failures, sourceId, vacancy, known);
     let response: WorkdayDetailResponse;
     try {
       response = await this.fetchDetail(url, source.format);
     } catch (error: unknown) {
-      return this.fail(vacancy.id, sourceId, reasonForError(error));
+      return this.fail(failures, vacancy.id, sourceId, reasonForError(error));
     }
     if (response.status === 429 || (response.status === 403 && source.backoffOn403)) {
       return 'throttled';
     }
     if (response.status === 404 || response.status === 410)
-      return this.expire(vacancy.id, sourceId);
+      return this.expire(failures, vacancy.id, sourceId);
     const fullText = response.status === 200 ? source.readText(response.payload) : '';
     if (!fullText && response.status === 200 && source.isGone?.(response.payload)) {
-      return this.expire(vacancy.id, sourceId);
+      return this.expire(failures, vacancy.id, sourceId);
+    }
+    if (!fullText && response.status === 200) {
+      // Ответ есть, текста в нём нет: повтор через минуты ничего не даст.
+      this.noTextStreak.set(sourceId, (this.noTextStreak.get(sourceId) ?? 0) + 1);
+      return this.fail(failures, vacancy.id, sourceId, 'no_text', this.maxAttempts);
     }
     if (!fullText) {
-      return this.fail(
-        vacancy.id,
-        sourceId,
-        response.status === 200 ? 'no_text' : reasonForStatus(response.status),
-      );
+      return this.fail(failures, vacancy.id, sourceId, reasonForStatus(response.status));
     }
     this.remember(url, fullText);
-    return this.store(sourceId, vacancy, fullText);
+    return this.store(failures, sourceId, vacancy, fullText);
   }
 
-  private expire(id: string, sourceId: string): Outcome {
-    if (!this.write(() => this.pool.markExpired([id], new Date().toISOString()))) {
-      this.failures.add(sourceId, 'write_failed');
+  private expire(failures: FailureLog, id: string, sourceId: string): Outcome {
+    if (!this.write(failures, () => this.pool.markExpired([id], new Date().toISOString()))) {
+      failures.add(sourceId, 'write_failed');
       return 'failed';
     }
     this.attempts.delete(id);
+    this.noTextStreak.delete(sourceId);
     return 'gone';
   }
 
-  private store(sourceId: string, vacancy: UnifiedVacancy, fullText: string): Outcome {
-    if (
-      !this.write(() => this.pool.mergeSourceSlice(sourceId, [withWorkdayText(vacancy, fullText)]))
-    ) {
-      this.failures.add(sourceId, 'write_failed');
+  private store(
+    failures: FailureLog,
+    sourceId: string,
+    vacancy: UnifiedVacancy,
+    fullText: string,
+  ): Outcome {
+    const merge = () => this.pool.mergeSourceSlice(sourceId, [withWorkdayText(vacancy, fullText)]);
+    if (!this.write(failures, merge)) {
+      failures.add(sourceId, 'write_failed');
       return 'failed';
     }
-    this.write(() => this.pool.textArrived?.(vacancy.id));
+    this.write(failures, () => this.pool.textArrived?.(vacancy.id));
     this.attempts.delete(vacancy.id);
+    this.noTextStreak.delete(sourceId);
     return 'loaded';
   }
 
@@ -569,18 +591,24 @@ export class WorkdayDescriptionBackfill {
    * Запись в пул. База занята дольше busy_timeout — не вина площадки: попытка не
    * считается, запись повторится на следующем такте.
    */
-  private write(operation: () => unknown): boolean {
+  private write(failures: FailureLog, operation: () => unknown): boolean {
     try {
       operation();
       return true;
     } catch (error: unknown) {
-      this.failures.addWriteError(error);
+      failures.addWriteError(error);
       return false;
     }
   }
 
-  private fail(id: string, sourceId: string, reason: FailureReason, by = 1): Outcome {
-    this.failures.add(sourceId, reason);
+  private fail(
+    failures: FailureLog,
+    id: string,
+    sourceId: string,
+    reason: FailureReason,
+    by = 1,
+  ): Outcome {
+    failures.add(sourceId, reason);
     // Сеть упала у нас, а не у карточки: попытки она не теряет, площадка ждёт обычный темп.
     if (NETWORK_REASONS.has(reason)) return 'offline';
     this.attempts.set(id, (this.attempts.get(id) ?? 0) + by);
