@@ -26,9 +26,9 @@ export const DE_ENTGELTTRANSPARENZ: LocalizedGuide = {
           'Für alle Beschäftigten',
         ],
         [
-          'Vergleich',
-          'Median des anderen Geschlechts',
-          'Durchschnitt nach Geschlecht für gleiche Arbeit',
+          'Gespräche über das eigene Gehalt',
+          'Verbotsklauseln kommen in Verträgen noch vor',
+          'Verbotsklauseln sind unzulässig',
         ],
       ],
     },
@@ -178,7 +178,7 @@ export const DE_ENTGELTTRANSPARENZ: LocalizedGuide = {
     {
       question: 'Darf ich mit Kollegen über mein Gehalt sprechen?',
       answer:
-        'Ein pauschales Verbot im Arbeitsvertrag ist in der Regel unwirksam. Einzelheiten hängen von der Klausel ab. Der Betriebsrat oder eine Gewerkschaft kann sie sich ansehen.',
+        'Lesen Sie zuerst Ihren Arbeitsvertrag. Steht dort eine Klausel zur Verschwiegenheit, lassen Sie Betriebsrat, Gewerkschaft oder Anwalt prüfen, ob sie gilt. Die Richtlinie erklärt solche Verbote für unzulässig, ein deutsches Gesetz dazu fehlt noch.',
     },
     {
       question: 'Was mache ich, wenn ich weniger bekomme als vergleichbare Kollegen?',
