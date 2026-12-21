@@ -128,6 +128,13 @@ function isDeepMissingState(value: unknown): value is DeepMissingState {
       typeof cursor.id === 'string');
   return cursorOk && (state.finishedAtMs === null || Number.isFinite(state.finishedAtMs));
 }
+
+/**
+ * B901 (прод 21.12): обход 13,4 млн строк `vacancy_semantic` по окнам в 1 000 с JOIN на индекс пула шёл
+ * каждый шаг: 94 мс × 283 раза за 10 минут = 26 с синхронной работы цикла ради удаления единиц сирот.
+ * Чистка идёт каждый пятый шаг: круг дольше, строки ушедших вакансий живут дольше, на выдачу это не влияет.
+ */
+const PRUNE_EVERY_NTH_STEP = 5;
 const RELABEL_WINDOW = 5_000;
 
 interface Correction {
@@ -155,6 +162,7 @@ export class SemanticBackfill {
   private cursor = '';
   private pruneCursor = 0;
   private prunedSincePass = 0;
+  private stepsTaken = 0;
   private missingCursor: MissingCursor | null = MISSING_START;
   /** Граница «свежих» для этого запуска: строки новее неё догоняются в каждом шаге. */
   private freshCutoffMs: number | null = null;
@@ -182,6 +190,7 @@ export class SemanticBackfill {
     private readonly onSlowStep?: (stages: Readonly<Record<string, number>>) => void,
     /** Разовые правки повторяются на новом выпуске: правила меняются только с ним. */
     rulesRelease = 'local',
+    private readonly pruneEveryNthStep = PRUNE_EVERY_NTH_STEP,
   ) {
     this.database = database;
     this.database.exec(MIGRATION_35);
@@ -270,7 +279,10 @@ export class SemanticBackfill {
       windowEnd === null ? timed('countRemaining', () => this.countRemainingRows()) : chunk;
     const passFinished = windowEnd === null;
     this.cursor = nextCursor;
-    this.prunedSincePass += timed('prune', () => this.pruneOrphans());
+    if (this.stepsTaken % this.pruneEveryNthStep === 0) {
+      this.prunedSincePass += timed('prune', () => this.pruneOrphans());
+    }
+    this.stepsTaken += 1;
     const pruned = passFinished ? this.prunedSincePass : 0;
     if (passFinished) this.prunedSincePass = 0;
     timed('grade', () => this.gradeStep());

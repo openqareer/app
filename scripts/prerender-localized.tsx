@@ -26,6 +26,8 @@ import { GuideTextContext, type GuideText } from '../src/features/site/guideText
 import { EnglishLegalDocument } from '../src/features/legal/EnglishLegalDocument';
 import { LEGAL_META_EN, legalDocumentTitleEn } from '../src/features/legal/legalContentEn';
 import { LEGAL_DOCS, legalPath } from '../shared/legalRegistry';
+import { DE_CONTENT } from '../src/features/site/localized/de';
+import { DE_GUIDE_TEXT } from '../src/features/site/localized/deGuideText';
 import { EN_CONTENT } from '../src/features/site/localized/en';
 import { EN_GUIDE_TEXT } from '../src/features/site/localized/enGuideText';
 import { NOT_FOUND_TEXT } from '../src/features/site/localized/notFound';
@@ -47,7 +49,7 @@ interface Translation {
   readonly hubDescription: string;
 }
 
-/** Язык с готовыми текстами. de, es, pt-br и fr добавляются своими PR. */
+/** Язык с готовыми текстами. es, pt-br и fr добавляются своими PR. */
 const TRANSLATIONS: Partial<Record<TranslatedLanguageCode, Translation>> = {
   en: {
     content: EN_CONTENT,
@@ -55,6 +57,13 @@ const TRANSLATIONS: Partial<Record<TranslatedLanguageCode, Translation>> = {
     hubTitle: 'Job search articles',
     hubDescription:
       'Why applications get no reply, how to pass applicant tracking systems and what to check in your resume.',
+  },
+  de: {
+    content: DE_CONTENT,
+    guideText: DE_GUIDE_TEXT,
+    hubTitle: 'Artikel zur Jobsuche',
+    hubDescription:
+      'Warum Bewerbungen unbeantwortet bleiben, wie Sie Bewerbermanagementsysteme überwinden und was Sie im Lebenslauf prüfen sollten.',
   },
 };
 
@@ -257,8 +266,8 @@ export async function writeLocalizedPages(
   for (const language of SITE_LANGUAGES) {
     if (language.code === 'ru') continue;
     const code = language.code;
-    // B874: баннер cookie говорит по-английски, поэтому на английских страницах счётчик остаётся.
-    const keepAnalytics = code === 'en';
+    // B874: баннер cookie говорит на языке страницы (en, de), поэтому на таких страницах счётчик остаётся.
+    const keepAnalytics = code === 'en' || code === 'de';
     const pageTemplate = staticTemplate(html, pageStyles, keepAnalytics);
     const articleTemplate = staticTemplate(html, assets.articleStyles, keepAnalytics);
     await mkdir(`${distDirectory}/${code}`, { recursive: true });

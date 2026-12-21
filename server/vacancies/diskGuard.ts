@@ -14,7 +14,7 @@ import { readDiskCapacity } from './diskCapacity';
 /** Запас (диск + freelist), с которого приём останавливается. */
 export const CRITICAL_FREE_MB = 8 * 1024;
 /**
- * Жёсткий порог по самому диску: WAL до 600 МБ (`REPACK_MAX_WAL_MB`), временные
+ * Жёсткий порог по самому диску: WAL до 900 МБ (`REPACK_MAX_WAL_MB`), временные
  * файлы выкатки и сортировок (17.12 убрали 2,8 ГБ) и запас на копии.
  */
 export const HARD_FLOOR_MB = 4 * 1024;

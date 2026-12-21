@@ -315,12 +315,14 @@ export const WHERE_TO_FIND_A_JOB: Guide = {
     },
   ],
   related: [
+    '/blog/job-scams',
     '/guides/cant-find-a-job',
     '/guides/how-to-write-a-resume',
     '/guides/executive-job-search',
     '/vacancies',
     '/blog/create-a-resume-online',
     '/tools/relocation',
+    '/blog/job-search-in-moscow',
   ],
   queries: [
     'где искать работу',

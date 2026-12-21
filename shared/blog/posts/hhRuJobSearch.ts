@@ -257,6 +257,7 @@ export const HH_RU_JOB_SEARCH: Guide = {
     '/blog/where-to-find-a-job',
     '/blog/interview-questions-and-answers',
     '/vacancies',
+    '/blog/hh-application-statuses',
   ],
   queries: ['работа на hh', 'хедхантер резюме', 'как искать работу на hh'],
 };

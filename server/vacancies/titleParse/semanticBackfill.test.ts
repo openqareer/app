@@ -204,7 +204,7 @@ describe('SemanticBackfill (B267 S2)', () => {
     const database = poolDatabase();
     addVacancy(database, 'v1', 'Software Engineer');
     addVacancy(database, 'v2', 'Software Engineer');
-    const backfill = new SemanticBackfill(database);
+    const backfill = new SemanticBackfill(database, undefined, undefined, 'local', 1);
     backfill.step(100);
     database.prepare('UPDATE vacancy_pool_index SET expired = 1 WHERE id = ?').run('v2');
 
@@ -214,10 +214,21 @@ describe('SemanticBackfill (B267 S2)', () => {
     expect(semanticRows(database).map((row) => row.id)).toEqual(['v1']);
   });
 
-  it('ищет устаревшие строки чтением, а удаляет только по списку — без JOIN под блокировкой записи (B303)', () => {
+  it('чистка сирот идёт каждый пятый шаг: обход 13 млн строк не занимает цикл каждую секунду (B901)', () => {
     const database = poolDatabase();
     addVacancy(database, 'v1', 'Software Engineer');
     const backfill = new SemanticBackfill(database);
+    backfill.step(100);
+    database.prepare('UPDATE vacancy_pool_index SET expired = 1 WHERE id = ?').run('v1');
+    const prunes: number[] = [];
+    for (let step = 2; step <= 6; step += 1) prunes.push(backfill.step(100).pruned);
+    expect(prunes).toEqual([0, 0, 0, 0, 1]);
+  });
+
+  it('ищет устаревшие строки чтением, а удаляет только по списку — без JOIN под блокировкой записи (B303)', () => {
+    const database = poolDatabase();
+    addVacancy(database, 'v1', 'Software Engineer');
+    const backfill = new SemanticBackfill(database, undefined, undefined, 'local', 1);
     backfill.step(100);
     database.prepare('UPDATE vacancy_pool_index SET expired = 1 WHERE id = ?').run('v1');
     const statements: string[] = [];
