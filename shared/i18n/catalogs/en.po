@@ -508,7 +508,7 @@ msgid "{count, plural, one {вакансия} few {вакансии} many {ва�
 msgstr "{count, plural, one {job} other {jobs}}"
 
 #. js-lingui-explicit-id
-#: shared/landingStats.ts:151
+#: shared/landingStats.ts:174
 msgid "{count, plural, one {вакансия} few {вакансии} many {вакансий} other {вакансии}} в каталоге"
 msgstr "{count, plural, one {job} other {jobs}} in the catalog"
 
@@ -528,12 +528,12 @@ msgid "{count, plural, one {Ещё # роль} few {Ещё # роли} many {Е�
 msgstr "{count, plural, one {# more role} other {# more roles}}"
 
 #. js-lingui-explicit-id
-#: shared/landingStats.ts:168
+#: shared/landingStats.ts:191
 msgid "{count, plural, one {источник} few {источника} many {источников} other {источника}}"
 msgstr "{count, plural, one {source} other {sources}}"
 
 #. js-lingui-explicit-id
-#: shared/landingStats.ts:161
+#: shared/landingStats.ts:184
 msgid "{count, plural, one {новая вакансия за сутки} few {новые вакансии за сутки} many {новых вакансий за сутки} other {новой вакансии за сутки}}"
 msgstr "{count, plural, one {new job in the last 24 hours} other {new jobs in the last 24 hours}}"
 
@@ -2348,7 +2348,7 @@ msgid "В валюте оценки {original}; {rates}"
 msgstr "Estimated as {original}; {rates}"
 
 #. js-lingui-explicit-id
-#: shared/landingStats.ts:213
+#: shared/landingStats.ts:238
 #: src/features/b640/vacancies/card/desktop/moneyModel.ts:166
 #: src/features/vacancies/vacancyCompensation.ts:70
 msgid "в год"
@@ -2420,7 +2420,7 @@ msgid "В корне репозитория «{repo}» обнаружен фай
 msgstr "The root of the {repo} repository has an environment file: {file}. Publishing .env files puts your configuration at risk. Risk: critical."
 
 #. js-lingui-explicit-id
-#: shared/landingStats.ts:212
+#: shared/landingStats.ts:237
 #: src/features/b640/account/TariffsScreen.tsx:91
 #: src/features/b640/vacancies/card/desktop/moneyModel.ts:165
 msgid "в месяц"
@@ -2652,7 +2652,7 @@ msgid "В файле указана программа создания: «{app}
 msgstr "The file names the app it was made in: {app}. Risk: low."
 
 #. js-lingui-explicit-id
-#: shared/landingStats.ts:211
+#: shared/landingStats.ts:236
 #: src/features/b640/account/LiveConsultant.tsx:70
 #: src/features/b640/vacancies/card/desktop/moneyModel.ts:167
 #: src/features/vacancies/vacancyCompensation.ts:68
@@ -9912,7 +9912,7 @@ msgid "Минимум 8 символов"
 msgstr "At least 8 characters"
 
 #. js-lingui-explicit-id
-#: shared/landingStats.ts:220
+#: shared/landingStats.ts:245
 msgid "млн"
 msgstr "M"
 
@@ -12651,6 +12651,7 @@ msgid "новые вакансии"
 msgstr "new jobs"
 
 #. js-lingui-explicit-id
+#: shared/landingStats.ts:207
 #: src/features/b640/responses/CompanyWantsScreen.tsx:35
 msgid "Новые вакансии"
 msgstr "New jobs"
@@ -20710,6 +20711,11 @@ msgid "С переездом"
 msgstr "With relocation"
 
 #. js-lingui-explicit-id
+#: shared/landingStats.ts:151
+msgid "с сайтов работодателей"
+msgstr "from employer websites"
+
+#. js-lingui-explicit-id
 #: src/features/b640/responses/CompanyWantsScreen.tsx:467
 msgid "С таким статусом компаний нет"
 msgstr "No companies with this status"
@@ -23470,7 +23476,7 @@ msgid "Трудовой договор и испытательный срок"
 msgstr "Employment contract and probation"
 
 #. js-lingui-explicit-id
-#: shared/landingStats.ts:220
+#: shared/landingStats.ts:245
 #: src/features/b640/vacancies/list/FilterPanes.tsx:193
 msgid "тыс."
 msgstr "K"

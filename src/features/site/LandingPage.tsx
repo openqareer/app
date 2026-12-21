@@ -5,15 +5,15 @@ import {
   LANDING_STATS_SCRIPT_ID,
   LANDING_STATS_SNAPSHOT,
   LANDING_TOKENS,
+  landingCountHead,
+  landingCountWord,
   formatPoolDate,
   landingFeed,
   landingFeedHead,
-  vacanciesWord,
   type LandingFeedHead,
   type LandingFeedRow,
   type LandingStats,
 } from '../../../shared/landingStats';
-import { formatVacancyCount } from '../../../shared/vacancyCount';
 import {
   AppVersionNote,
   DESKTOP_DOWNLOAD_PATH,
@@ -69,8 +69,8 @@ const TOKEN_HEAD: LandingFeedHead = {
 function counts(stats: LandingStats) {
   const tokens = stats.activeCount < 0;
   return {
-    active: tokens ? LANDING_TOKENS.active : formatVacancyCount(stats.activeCount),
-    word: tokens ? LANDING_TOKENS.activeWord : vacanciesWord(stats.activeCount),
+    active: tokens ? LANDING_TOKENS.active : landingCountHead(stats),
+    word: tokens ? LANDING_TOKENS.activeWord : landingCountWord(stats),
     head: tokens ? TOKEN_HEAD : landingFeedHead(stats),
     date: tokens ? LANDING_TOKENS.date : formatPoolDate(stats.updatedAt),
     json: tokens ? LANDING_TOKENS.json : JSON.stringify(stats).replace(/</gu, '\\u003c'),

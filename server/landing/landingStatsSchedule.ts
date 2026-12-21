@@ -6,6 +6,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { labelledTimer } from '../observability/backgroundSteps';
 import { schedulePersistedJob } from '../maintenance/persistedJobSchedule';
+import { landingStatsRowIsCurrent } from './landingStatsRow';
 import { setLandingStats } from './landingStatsCache';
 import { heavyRead } from '../maintenance/heavyReads/runHeavyRead';
 import { setCatalogSources, type CatalogSourceCount } from '../vacancies/catalogSources';
@@ -27,6 +28,22 @@ const REFRESH_INTERVAL_MS = 5 * 60_000;
 
 function errorName(error: unknown): string {
   return error instanceof Error ? error.name : 'UnknownError';
+}
+
+/**
+ * B890: a stored row in the format before B890 serves the site with fewer fields; the saved term of the
+ * job (three hours) would leave it so. Forgetting the last run makes the job start after `JOB_FIRST_RUN_MS`.
+ */
+function forgetLastRunWhenRowIsOld(database: DatabaseSync, log: StatsLog): void {
+  try {
+    if (landingStatsRowIsCurrent(database)) return;
+    database.exec(
+      "CREATE TABLE IF NOT EXISTS maintenance_job_runs (job TEXT PRIMARY KEY, finished_ms INTEGER NOT NULL)",
+    );
+    database.prepare('DELETE FROM maintenance_job_runs WHERE job = ?').run('landing-stats');
+  } catch (error: unknown) {
+    log.error({ errorName: errorName(error) }, 'landing-stats-row-check-failed');
+  }
 }
 
 /** Maintenance process only: the counts scan the whole pool index. */
@@ -59,6 +76,7 @@ export function scheduleLandingStatsJob(database: DatabaseSync, log: StatsLog): 
       return false;
     }
   };
+  forgetLastRunWhenRowIsOld(database, log);
   return schedulePersistedJob(database, log, {
     job: 'landing-stats',
     firstRunMs: JOB_FIRST_RUN_MS,
