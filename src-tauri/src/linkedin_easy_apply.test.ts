@@ -244,6 +244,8 @@ describe('B641: ответы в форме Easy Apply в окне LinkedIn пр�
         'external_apply',
       ],
       ['вакансия закрыта', '<span>No longer accepting applications</span>', 'job_closed'],
+      // Живая страница 21.12: вакансия SmAile Health, LinkedIn 4498917124.
+      ['отклики не принимают', '<span>Not currently accepting applications</span>', 'job_closed'],
       ['вход не выполнен', '<button>Join to apply</button>', 'signed_out'],
       [
         'закрыта соседняя вакансия',
