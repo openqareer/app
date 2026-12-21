@@ -1360,7 +1360,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       for (const id of vacancyIds) {
         restored += Number(pool.run(id).changes);
         index.run(id);
-        queue.run(id);
+        queue(id);
       }
     });
     return restored;

@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { createPassCursor } from '../maintenance/passCursor';
+import { isDetailTextSource } from './detailTextSources';
 import { freshnessAnchorMs } from './poolLiveness';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { poolPayload } from './poolText';
@@ -43,19 +44,25 @@ export function prepareTextNeedSync(
   );
   const remove = database.prepare('DELETE FROM vacancy_text_need WHERE id = ?');
   return (vacancy, sourceId) => {
-    if (needsFullText(vacancy)) add.run(vacancy.id, sourceId, freshnessAnchorMs(vacancy) ?? 0);
+    if (needsFullText(vacancy) && isDetailTextSource(sourceId))
+      add.run(vacancy.id, sourceId, freshnessAnchorMs(vacancy) ?? 0);
     else remove.run(vacancy.id);
   };
 }
 
 /** Открытая заново вакансия без текста возвращается в очередь: по ключу, без прохода по таблице. */
-export function prepareTextNeedReinstate(database: DatabaseSync) {
-  return database.prepare(
+export function prepareTextNeedReinstate(database: DatabaseSync): (id: string) => void {
+  const source = database.prepare('SELECT source_id AS sourceId FROM vacancy_pool WHERE id = ?');
+  const add = database.prepare(
     `INSERT INTO vacancy_text_need (id, source_id, published_ms)
        SELECT p.id, p.source_id, coalesce((SELECT published_ms FROM vacancy_pool_index WHERE id = p.id), 0)
          FROM vacancy_pool p WHERE p.id = ? AND ${NEED_SQL('p')} = 1
      ON CONFLICT(id) DO NOTHING`,
   );
+  return (id) => {
+    const row = source.get(id) as { sourceId: string } | undefined;
+    if (row && isDetailTextSource(row.sourceId)) add.run(id);
+  };
 }
 
 export interface TextNeedSlice {
@@ -157,6 +164,8 @@ function fillStep(
   const rows = readWindow(sql, at, size);
   const needing: Checked[] = [];
   for (const row of rows) {
+    // Источники без чтеца текста обход не спрашивает: в очередь им нечего делать.
+    if (!isDetailTextSource(row.sourceId)) continue;
     const found = sql.check.get(row.id) as { storedAt: string; need: number } | undefined;
     if (found?.need === 1) needing.push({ row, storedAt: found.storedAt });
   }

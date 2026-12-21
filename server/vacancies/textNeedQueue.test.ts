@@ -148,6 +148,22 @@ describe('B891: заполнение очереди для старых стро
     expect(store.fillTextNeedSlice().checked).toBe(0);
   });
 
+  it('источник без чтеца текста в очередь не попадает ни записью, ни заполнением', async () => {
+    const store = open();
+    const other = 'src-someboard';
+    const plain = {
+      ...vacancy(1),
+      id: `${other}:1`,
+      provenance: { ...vacancy(1).provenance, sourceId: other },
+    };
+    store.mergeSourceSlice(other, [plain]);
+    store.mergeSourceSlice(SOURCE, [vacancy(2)]);
+    legacy(store);
+    while (!store.fillTextNeedSlice().done);
+    const queued = databaseOf(store).prepare('SELECT id FROM vacancy_text_need').all();
+    expect(queued.map((row) => row.id)).toEqual([vacancy(2).id]);
+  });
+
   it('закрытые вакансии проход в очередь не берёт', async () => {
     const store = open();
     store.mergeSourceSlice(SOURCE, [1, 2, 3].map(vacancy));
