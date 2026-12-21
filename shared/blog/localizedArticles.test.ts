@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LOCALIZED_ARTICLES, localizedArticlePath } from '../guides/localized';
-import { LOCALIZABLE_PATHS } from '../siteLanguages';
+import { LOCALIZABLE_PATHS, localizedPath, siteLanguage } from '../siteLanguages';
 
 const allowed = new Set([...LOCALIZABLE_PATHS, '/blog', '/guides', '/signup']);
 const cases = LOCALIZED_ARTICLES.map((post) => [localizedArticlePath(post), post] as const);
@@ -36,5 +36,16 @@ describe('B885 articles in other languages', () => {
         siblings.map((item) => item.slug),
         entry,
       ).toContain(entry);
+    // Links in the text carry the language prefix and lead to pages that exist in it.
+    const pages = new Set([
+      '/signup',
+      ...siteLanguage(post.language).translatedPaths.map((path) =>
+        localizedPath(path, post.language),
+      ),
+      ...siblings.map(localizedArticlePath),
+    ]);
+    for (const block of post.sections.flatMap((section) => section.blocks))
+      if (block.kind === 'links')
+        for (const link of block.items) expect(pages.has(link.href), link.href).toBe(true);
   });
 });
