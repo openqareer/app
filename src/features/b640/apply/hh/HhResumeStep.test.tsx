@@ -271,6 +271,30 @@ it('B787: перепривязанная скрытая копия при выб
   expect(text).not.toContain('Одобрить резюме');
 });
 
+it.each([
+  ['captcha', 'Повторить'],
+  ['new_place_left', null],
+])('B868: копия не довелась до конца (%s) — исходным резюме можно откликнуться', async (code, retry) => {
+  bridge.isTauriEnvironment.mockReturnValue(true);
+  api.getHhResumeEdits.mockResolvedValue(EDITS);
+  api.getHhResumes.mockResolvedValue({
+    ...READ,
+    readAt: new Date().toISOString(),
+    copy: { ...COPY, stage: 'hidden' },
+  });
+  desktop.readHhResumes.mockRejectedValue(new Error(code));
+  desktop.hideHhCopy.mockResolvedValue({ outcome: 'hidden' });
+  // Сервер возвращает сохранённую копию: начатое не забыто.
+  api.saveHhCopyFor.mockImplementation(async (_, copy) => ({ ...READ, copy }));
+  await render();
+  expect(button('Одобрить резюме')).toBeUndefined();
+  click(button('Продолжить создание'));
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+  expect(button('Повторить') !== undefined).toBe(retry !== null);
+  click(button('Одобрить резюме'));
+  expect(onConfirm).toHaveBeenCalledOnce();
+});
+
 it('B787: перевод правок ещё идёт — шаг переспрашивает и показывает дошедшие правки', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   try {
