@@ -49,7 +49,13 @@ export interface MaintenanceEngine extends MeasuredEngine, SelectionLivenessEngi
   ): Promise<{ backfillWindows: number }>;
   syncSource(sourceId: string): Promise<SourceSyncOutcome>;
   syncDue(nowMs?: number): Promise<SourceSyncOutcome[]>;
-  getLastTickStats?(): Record<string, number>;
+  getLastTickStats?(): {
+    readonly selected: number;
+    readonly synced: number;
+    readonly errors: number;
+    readonly deferred: number;
+    readonly durationMs: number;
+  };
   getRequestedSourceSyncs(): RequestedSourceSync[];
   markSourceSyncStarted(request: RequestedSourceSync, startedAt?: string): boolean;
   clearSourceSyncRequest(request: RequestedSourceSync): boolean;
@@ -392,7 +398,7 @@ export class MaintenanceWorker {
     const wave = this.engine.syncDue().then(async (outcomes) => {
       const report = await this.reportWave(outcomes);
       const tick = this.engine.getLastTickStats?.();
-      if (tick) this.log.info(tick, 'multi-source-sync-tick');
+      if (tick) this.log.info({ ...tick }, 'multi-source-sync-tick');
       this.refreshCatalogTotals();
       return report;
     });
