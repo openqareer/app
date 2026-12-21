@@ -310,6 +310,7 @@ export const WHAT_JOB_SUITS_ME: Guide = {
     '/guides/cant-find-a-job',
     '/salaries',
     '/vacancies',
+    '/blog/in-demand-professions',
   ],
   queries: [
     'кем я могу работать',

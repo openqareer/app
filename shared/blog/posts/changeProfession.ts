@@ -267,6 +267,7 @@ export const CHANGE_PROFESSION: Guide = {
     '/blog/what-job-suits-me',
     '/blog/find-job-after-40',
     '/tools/resume',
+    '/blog/in-demand-professions',
   ],
   queries: ['как сменить профессию', 'смена профессии в 30 лет', 'смена профессии в 35'],
 };

@@ -321,6 +321,7 @@ export const WHERE_TO_FIND_A_JOB: Guide = {
     '/vacancies',
     '/blog/create-a-resume-online',
     '/tools/relocation',
+    '/blog/job-search-in-moscow',
   ],
   queries: [
     'где искать работу',

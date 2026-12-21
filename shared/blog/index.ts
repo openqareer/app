@@ -46,6 +46,12 @@ import { TELL_ABOUT_YOURSELF } from './posts/tellAboutYourself';
 import { ABOUT_ME_IN_A_RESUME } from './posts/aboutMeInResume';
 import { WHICH_COUNTRY_TO_MOVE_TO } from './posts/whichCountryToMoveTo';
 import { HH_RU_JOB_SEARCH } from './posts/hhRuJobSearch';
+import { ACHIEVEMENTS_IN_RESUME } from './posts/achievementsInResume';
+import { JOB_SEARCH_IN_MOSCOW } from './posts/jobSearchInMoscow';
+import { RESUME_IN_ENGLISH } from './posts/resumeInEnglish';
+import { IN_DEMAND_PROFESSIONS } from './posts/inDemandProfessions';
+import { HH_APPLICATION_STATUSES } from './posts/hhApplicationStatuses';
+import { RESPOND_TO_VACANCY } from './posts/respondToVacancy';
 
 /**
  * B617: статьи блога. Каждая попадает сюда только смёрженным PR после вычитки
@@ -101,6 +107,12 @@ export const BLOG_POSTS: readonly Guide[] = [
   RECOMMENDATION_LETTER,
   WHICH_COUNTRY_TO_MOVE_TO,
   HH_RU_JOB_SEARCH,
+  ACHIEVEMENTS_IN_RESUME,
+  JOB_SEARCH_IN_MOSCOW,
+  RESUME_IN_ENGLISH,
+  IN_DEMAND_PROFESSIONS,
+  HH_APPLICATION_STATUSES,
+  RESPOND_TO_VACANCY,
 ];
 
 export function blogPath(slug: string): string {

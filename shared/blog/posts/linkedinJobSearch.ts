@@ -237,6 +237,7 @@ export const LINKEDIN_JOB_SEARCH: Guide = {
     '/blog/where-to-find-a-job',
     '/blog/working-abroad',
     '/tools/resume',
+    '/blog/resume-in-english',
   ],
   queries: [
     'как найти работу через linkedin',
