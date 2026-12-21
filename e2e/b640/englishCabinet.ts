@@ -14,6 +14,17 @@ export function cabinetLanguage(): CheckedLanguage {
   return language === 'de' ? 'de' : 'en';
 }
 
+/**
+ * Подпись кабинета на языке прохода по её русскому тексту. У подписи с подстановкой
+ * берётся начало до неё: `getByRole` ищет по части имени.
+ */
+export function uiLabel(russian: string): string {
+  const message = (CATALOGS[cabinetLanguage()] as Record<string, unknown>)[russian];
+  const start: unknown = Array.isArray(message) ? message[0] : undefined;
+  if (typeof start !== 'string') throw new Error(`Нет подписи в словаре: ${russian}`);
+  return start.trim();
+}
+
 const CYRILLIC = /[а-яё]/iu;
 
 /** Должности, компании и темы из общих моков: данные человека, а не интерфейс. */
