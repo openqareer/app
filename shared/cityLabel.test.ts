@@ -107,6 +107,8 @@ describe('название офиса — не название города', (
   it('не оставляет пустое место, когда города в строке нет', () => {
     expect(normalizeCityLabel('Office')).toBeUndefined();
     expect(normalizeCityLabel('Головной офис')).toBeUndefined();
+    // B904: iCIMS ставит это слово вместо города.
+    expect(normalizeCityLabel('UNAVAILABLE')).toBeUndefined();
   });
 
   it('не трогает город, в имени которого такое слово настоящее', () => {

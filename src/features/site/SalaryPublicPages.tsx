@@ -12,6 +12,11 @@ import {
   type SalaryProfessionView,
 } from '../../../shared/salaryPublicPages';
 import { MIN_CITY_SALARY_SAMPLE } from '../../../shared/salaryMarketSnapshot';
+import {
+  interviewProfession,
+  interviewProfessionPath,
+  interviewProfessionPublished,
+} from '../../../shared/interviewQuestions';
 
 /** B351 round 5 (27.10): mockups 06a and 06b; every figure arrives in the view model. */
 function Arrow() {
@@ -287,7 +292,13 @@ function ProfessionNext({ view }: { readonly view: SalaryProfessionView }) {
   );
 }
 
-function ProfessionLinks({ view }: { readonly view: SalaryProfessionView }) {
+/** Not every profession has a published question bank; its address answers 404 then. */
+function hasInterviewPage(role: string): boolean {
+  const profession = interviewProfession(role);
+  return profession !== undefined && interviewProfessionPublished(profession);
+}
+
+function ProfessionLinks({ view, hasRoleList }: SalaryProfessionPageProps) {
   const lead = view.lead;
   return (
     <section className="sp-s" aria-labelledby="sp-next">
@@ -295,12 +306,20 @@ function ProfessionLinks({ view }: { readonly view: SalaryProfessionView }) {
         Что дальше
       </h2>
       <div className="sp-links">
-        <a className="sp-link" href={`/vacancies/${lead.placeSlug}/${view.role}`}>
-          {vacancies(lead.vacancyCount)} {view.labelGenitive}: {lead.city} <Arrow />
-        </a>
-        <a className="sp-link" href={`/tools/interview-questions/${view.role}`}>
-          Вопросы на собеседовании {view.labelGenitive} <Arrow />
-        </a>
+        {hasRoleList ? (
+          <a className="sp-link" href={`/vacancies/${lead.placeSlug}/${view.role}`}>
+            {vacancies(lead.vacancyCount)} {view.labelGenitive}: {lead.city} <Arrow />
+          </a>
+        ) : (
+          <a className="sp-link" href={`/vacancies/${lead.placeSlug}`}>
+            Вакансии: {lead.city} <Arrow />
+          </a>
+        )}
+        {hasInterviewPage(view.role) ? (
+          <a className="sp-link" href={interviewProfessionPath(view.role)}>
+            Вопросы на собеседовании {view.labelGenitive} <Arrow />
+          </a>
+        ) : null}
         <a className="sp-link" href="/tools/resume">
           Резюме {view.labelGenitive} в конструкторе <Arrow />
         </a>
@@ -658,7 +677,13 @@ function CountryOthers({ view }: { readonly view: SalaryCountryView }) {
   );
 }
 
-export function SalaryProfessionPage({ view }: { readonly view: SalaryProfessionView }) {
+interface SalaryProfessionPageProps {
+  readonly view: SalaryProfessionView;
+  /** The catalog has a list of this role in the lead city; without one its address answers 410. */
+  readonly hasRoleList: boolean;
+}
+
+export function SalaryProfessionPage({ view, hasRoleList }: SalaryProfessionPageProps) {
   return (
     <main className="sp" id="main">
       <Crumbs current={view.label} />
@@ -679,16 +704,18 @@ export function SalaryProfessionPage({ view }: { readonly view: SalaryProfession
       </section>
       <ProfessionCompare view={view} />
       <ProfessionNext view={view} />
-      <ProfessionLinks view={view} />
+      <ProfessionLinks view={view} hasRoleList={hasRoleList} />
       <ProfessionMethod />
       <Faq
         title={`О зарплате ${view.labelGenitive}`}
         faqs={view.faqs}
         columns
         aside={
-          <a className="sp-link" href={`/tools/interview-questions/${view.role}`}>
-            Вопросы на собеседовании {view.labelGenitive} <Arrow />
-          </a>
+          hasInterviewPage(view.role) ? (
+            <a className="sp-link" href={interviewProfessionPath(view.role)}>
+              Вопросы на собеседовании {view.labelGenitive} <Arrow />
+            </a>
+          ) : null
         }
       />
     </main>

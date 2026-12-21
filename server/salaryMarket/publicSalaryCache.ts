@@ -47,7 +47,12 @@ export function setPublicSalaryCache(
 ): void {
   // Пустая выборка не стирает известное: таблицу мог ещё не записать процесс обслуживания.
   if (nextSnapshots.size > 0) snapshots = nextSnapshots;
-  if (nextIndex.length > 0) index = nextIndex;
+  if (nextIndex.length > 0)
+    index = nextIndex.map((entry) =>
+      nextSnapshots.get(entry.role)?.cityMarket?.cities.length
+        ? { ...entry, cityPage: true }
+        : entry,
+    );
 }
 
 /** undefined — роли нет в памяти (читать из базы), как раньше. */
