@@ -206,10 +206,6 @@ export const EN_W2_VS_1099: LocalizedGuide = {
       date: '2026-11-19',
     },
   ],
-  related: [
-    'contract-to-hire',
-    'how-to-negotiate-a-job-offer',
-    'salary-expectations-on-application',
-  ],
+  related: ['contract-to-hire', 'how-to-negotiate-a-job-offer', 'pay-transparency-laws'],
   queries: ['w2 vs 1099', 'w2 vs 1099 which is better for employee', 'w2 vs 1099 taxes'],
 };

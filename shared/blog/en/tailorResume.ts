@@ -210,7 +210,7 @@ export const EN_TAILOR_RESUME: LocalizedGuide = {
       date: '2026-12-21',
     },
   ],
-  related: ['ats-resume-check', 'overqualified-for-a-job', 'no-response-to-job-applications'],
+  related: ['ats-resume-check', 'resume-summary-examples', 'one-page-or-two-page-resume'],
   queries: [
     'tailor resume to job description',
     'resume tailored to job description',

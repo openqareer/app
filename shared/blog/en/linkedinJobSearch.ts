@@ -228,6 +228,6 @@ export const EN_LINKEDIN_JOB_SEARCH: LocalizedGuide = {
       date: '2026-12-21',
     },
   ],
-  related: ['ghost-jobs', 'remote-job-scams', 'how-to-tailor-your-resume'],
+  related: ['indeed-job-search', 'how-to-message-a-recruiter', 'ghost-jobs'],
   queries: ['linkedin job search', 'linkedin job search filters', 'easy apply linkedin'],
 };

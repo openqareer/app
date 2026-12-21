@@ -184,11 +184,7 @@ export const EN_HOW_LONG_TO_FIND_JOB: LocalizedGuide = {
       date: '2026-12-21',
     },
   ],
-  related: [
-    'job-search-spreadsheet',
-    'laid-off-what-to-do',
-    'how-many-job-applications-does-it-take',
-  ],
+  related: ['job-search-spreadsheet', 'laid-off-what-to-do', 'job-search-burnout'],
   queries: [
     'how long does it take to find a job',
     'how long does it take to find a job after being laid off',

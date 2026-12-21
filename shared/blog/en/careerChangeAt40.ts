@@ -221,10 +221,6 @@ export const EN_CAREER_CHANGE_AT_40: LocalizedGuide = {
       date: '2026-12-21',
     },
   ],
-  related: [
-    'overqualified-for-a-job',
-    'how-to-tailor-your-resume',
-    'how-long-does-it-take-to-find-a-job',
-  ],
+  related: ['informational-interviews', 'overqualified-for-a-job', 'returnship-programs'],
   queries: ['career change at 40', 'career change at 40 with no degree', 'career change at 50'],
 };

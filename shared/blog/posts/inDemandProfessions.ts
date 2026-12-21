@@ -2,7 +2,7 @@ import type { Guide } from '../../guides/types';
 
 /**
  * Блог: «Востребованные профессии». Числа — обзор hh.ru за апрель 2026 (первоисточник, PDF,
- * стр. 5–9) и страница /salaries на 21.12.2026. Ноябрьские итоги — по пересказу, сам обзор не найден.
+ * стр. 5–9) и страница /salaries на 21.12.2026. Ноябрьские числа — из обзора hh.ru за ноябрь.
  */
 export const IN_DEMAND_PROFESSIONS: Guide = {
   slug: 'in-demand-professions',
@@ -190,9 +190,9 @@ export const IN_DEMAND_PROFESSIONS: Guide = {
     },
     {
       id: 'nov',
-      title: 'Индекс hh.ru за ноябрь 2026: пересказ данных площадки (дата — проверка)',
-      publisher: 'Digital Report',
-      url: 'https://digital-report.ru/headhunter-naschital-32-6-rezyume-na-it-vakansiyu-v-rossii/',
+      title: 'Краткий обзор рынка труда, ноябрь 2026 (дата — проверка)',
+      publisher: 'hh.ru',
+      url: 'https://stats.hh.ru/api/v1/monthly-report/f-3f41398e-d0d8-4b2a-814d-74bcb896fd63',
       date: '2026-12-21',
     },
     {
