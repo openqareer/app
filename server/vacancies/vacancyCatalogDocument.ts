@@ -96,7 +96,7 @@ const LIST_SCRIPT = '<script src="/assets/oq-vacancy-list-1.js" defer></script>'
 
 function pageScripts(): string {
   const base =
-    '<script src="/assets/oq-analytics-7.js" defer></script>' +
+    '<script src="/assets/oq-analytics-8.js" defer></script>' +
     '<script src="/assets/oq-chrome-3.js" defer></script>' +
     SEARCH_SCRIPT;
   return base + LIST_SCRIPT;
@@ -395,9 +395,7 @@ function vacancySide(entry: CatalogEntry, employer: string): string {
 
 export function renderVacancyDocument(detail: VacancyDetail): string {
   const { entry } = detail;
-  const posting = detail.indexable
-    ? detail.jsonLd['@graph'].find((node) => node['@type'] === 'JobPosting')
-    : undefined;
+  const posting = detail.jsonLd['@graph'].find((node) => node['@type'] === 'JobPosting');
   const jsonLd: StructuredGraph = {
     ...detail.jsonLd,
     '@graph': detail.jsonLd['@graph'].filter((node) => node['@type'] !== 'JobPosting'),
@@ -440,7 +438,7 @@ export function renderVacancyDocument(detail: VacancyDetail): string {
       jsonLd,
       ogType: 'article',
       ...(contentLanguage === 'en' ? { ogLocale: 'en_US' } : {}),
-      // 11.11: outside the indexable set the card only loses JobPosting and its sitemap line.
+      // 11.11: outside the indexable set the card only loses its sitemap line.
       // B891 (владелец 20.12): страница без текста вакансии в индекс не идёт совсем.
       ...(catalogCardHasText(detail) ? {} : { noindex: true }),
     }),

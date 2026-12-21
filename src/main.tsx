@@ -47,9 +47,9 @@ function mountApp() {
 
 const authPath = splitAuthPath(window.location.pathname);
 
-if (!isTauriEnvironment() && authPath.language === 'en') {
-  // B874: английский словарь готов до первой отрисовки, иначе форма мигнёт русским.
-  void prepareAuthLanguage()
+if (!isTauriEnvironment() && authPath.language !== 'ru') {
+  // B874: словарь языка страницы готов до первой отрисовки, иначе форма мигнёт русским.
+  void prepareAuthLanguage(authPath.language)
     .then(loadAuthPages)
     .catch(() => undefined)
     .then(mountApp);
