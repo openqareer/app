@@ -264,7 +264,7 @@ export async function sendBulk({ baseUrl, requests, fetchImpl = fetch }) {
 export async function readJournal(sinceIso) {
   const { stdout } = await run(
     'journalctl',
-    ['-u', 'openqareer-static@*.service', '--since', sinceIso, '-o', 'cat', '--no-pager', `--grep=seo_(reported_bot_responses|crawl_coverage_full)`],
+    ['-u', 'openqareer-static@*.service', '--since', sinceIso, '-o', 'cat', '--no-pager', `--grep=seo_(reported_bot_responses|crawl_coverage_full)|site_hits_summary`],
     { maxBuffer: 256 * 1024 * 1024, timeout: 5 * 60_000 },
   );
   return stdout;
@@ -427,12 +427,14 @@ async function main() {
   const { cov, coverage, text } = await updateCoverage({ now, sinceEpoch, dryRun });
   if (plan.send.length > 0) {
     const days = aggregateReports(parseJournal(text));
+    const people = await import('./botsPeople.mjs');
+    const peopleDays = people.aggregateHits(people.parseHitLines(text));
     for (const day of plan.send) {
       const entry = days.get(day);
       if (!entry) console.error(`bots-matomo: ВНИМАНИЕ день ${day}: в журнале нет сводок роботов (журнал мог ротироваться)`);
-      const events = [...(entry ? dayEvents(entry) : []), ...cov.coverageEvents(coverage, day)];
+      const events = [...(entry ? dayEvents(entry) : []), ...cov.coverageEvents(coverage, day), ...people.hitEvents(peopleDays.get(day))];
       if (dryRun) {
-        console.log(`bots-matomo: [dry-run] день ${day}: событий ${events.length}, запросов роботов ${events.filter((e) => !e.category.startsWith('Обход') && !e.category.startsWith('Не обойдено') && e.category !== OVERFLOW_CATEGORY).reduce((s, e) => s + e.value, 0)}`);
+        console.log(`bots-matomo: [dry-run] день ${day}: событий ${events.length}, запросов роботов ${events.filter((e) => !e.category.startsWith('Обход') && !e.category.startsWith('Не обойдено') && e.category !== OVERFLOW_CATEGORY && !e.category.startsWith('Люди')).reduce((s, e) => s + e.value, 0)}`);
         continue;
       }
       if (events.length === 0) {

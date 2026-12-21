@@ -9,6 +9,7 @@ import { registerEventLoopWatch } from './observability/eventLoopWatch';
 import { redactRequestUrlForLogs } from './observability/redactRequestUrl';
 import { registerReportedSeoBotObservability } from './observability/reportedSeoBots';
 import { mainPagePaths } from './observability/seoMainPages';
+import { registerPublicHitCounter } from './observability/publicHits';
 import { SqliteSalaryEstimateReader } from './vacancies/openqareerSalary/salaryEstimateReader';
 import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
@@ -328,6 +329,7 @@ async function createFastifyBase(
   registerRequestLanguage(app);
   await app.register(cookie);
   await registerRateLimits(app, isSignedIn, limits);
+  registerPublicHitCounter(app);
   registerBillingFormParser(app);
 
   app.addHook('onRequest', async (request, reply) => {
