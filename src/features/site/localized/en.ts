@@ -92,6 +92,12 @@ export const EN_CONTENT: SiteContent = {
     endHeading: 'Start with your resume',
     endText: 'Upload it and see which roles your experience supports right now.',
     endAction: 'Start free',
+    downloadKicker: 'Download',
+    downloadHeading: 'The app for Windows and Mac',
+    downloadText: 'In the app: connect LinkedIn, apply, and write LinkedIn posts and comments',
+    downloadLead: 'Download for',
+    blogKicker: 'Blog',
+    blogHeading: 'Articles on job search',
   },
   tariffs: {
     title: 'OpenQareer pricing: Free and monthly plans',
@@ -133,7 +139,8 @@ export const EN_CONTENT: SiteContent = {
       },
       {
         question: 'Which currency are prices in?',
-        answer: 'Prices are shown in the currency of your region. You see the exact amount before you pay.',
+        answer:
+          'Prices are shown in the currency of your region. You see the exact amount before you pay.',
       },
     ],
   },
