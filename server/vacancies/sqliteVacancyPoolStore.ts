@@ -2636,42 +2636,61 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     at: HhTextPosition,
     size: number,
   ): Array<{ id: string; ms: number; key: string; need: number; title?: string }> {
-    const needsText = HH_NEEDS_TEXT;
-    // B761: отдельное `published_ms <= ?` даёт индексу прыгнуть к курсору; с одним `OR`
-    // каждая порция читала индекс с самого начала, и проход рос квадратично.
-    if (at.phase === 'catalog') {
-      return this.database
-        .prepare(
-          `SELECT substr(c.cluster_id, 9) AS id, c.published_ms AS ms, c.entry_key AS key,
-                  CASE WHEN p.id IS NOT NULL AND ${needsText} THEN 1 ELSE 0 END AS need
-             FROM catalog_entries c
-             LEFT JOIN vacancy_pool p
-               ON p.id = substr(c.cluster_id, 9) AND p.source_id = '${HH_SEARCH_SOURCE_ID}'
-            WHERE c.status = 'active'
-              AND c.cluster_id >= 'cluster-${HH_SEARCH_SOURCE_ID}:'
-              AND c.cluster_id < 'cluster-${HH_SEARCH_SOURCE_ID};'
-              AND c.published_ms <= ? AND (c.published_ms < ? OR c.entry_key > ?)
-            ORDER BY c.published_ms DESC, c.entry_key ASC
-            LIMIT ?`,
-        )
-        .all(at.ms, at.ms, at.key, size) as Array<{
-        id: string;
-        ms: number;
-        key: string;
-        need: number;
-      }>;
-    }
+    return at.phase === 'catalog' ? this.hhCatalogPage(at, size) : this.hhPoolPage(at, size);
+  }
+
+  /** B761: отдельное `published_ms <= ?` даёт индексу прыгнуть к курсору; с одним `OR` проход рос квадратично. */
+  private hhCatalogPage(
+    at: HhTextPosition,
+    size: number,
+  ): Array<{ id: string; ms: number; key: string; need: number }> {
+    const needsText = hhNeedsTextOn('txt', 'pexp', 'pshort', 'phidden');
     return this.database
       .prepare(
-        `SELECT i.id AS id, i.published_ms AS ms, i.id AS key,
-                CASE WHEN c.cluster_id IS NULL AND ${needsText} THEN 1 ELSE 0 END AS need
-           FROM vacancy_pool_index i
-           JOIN vacancy_pool p ON p.id = i.id
-           LEFT JOIN catalog_entries c ON c.cluster_id = 'cluster-' || i.id
-          WHERE i.source_id = '${HH_SEARCH_SOURCE_ID}' AND i.expired = 0
-            AND i.published_ms <= ? AND (i.published_ms < ? OR i.id > ?)
-          ORDER BY i.published_ms DESC, i.id ASC
-          LIMIT ?`,
+        `SELECT id, ms, key, CASE WHEN pid IS NOT NULL AND ${needsText} THEN 1 ELSE 0 END AS need
+             FROM (SELECT substr(c.cluster_id, 9) AS id, c.published_ms AS ms, c.entry_key AS key,
+                          p.id AS pid, p.expired_at AS pexp,
+                          CASE WHEN p.id IS NOT NULL AND p.expired_at IS NULL THEN json_extract(p.payload, '$.descriptionShort') END AS pshort,
+                          CASE WHEN p.id IS NOT NULL AND p.expired_at IS NULL THEN json_extract(p.payload, '$.descriptionHidden') END AS phidden,
+                          CASE WHEN p.id IS NOT NULL AND p.expired_at IS NULL THEN ${HH_TEXT_SQL} END AS txt
+                     FROM catalog_entries c
+                     LEFT JOIN vacancy_pool p
+                       ON p.id = substr(c.cluster_id, 9) AND p.source_id = '${HH_SEARCH_SOURCE_ID}'
+                    WHERE c.status = 'active'
+                      AND c.cluster_id >= 'cluster-${HH_SEARCH_SOURCE_ID}:'
+                      AND c.cluster_id < 'cluster-${HH_SEARCH_SOURCE_ID};'
+                      AND c.published_ms <= ? AND (c.published_ms < ? OR c.entry_key > ?)
+                    ORDER BY c.published_ms DESC, c.entry_key ASC
+                    LIMIT ?)`,
+      )
+      .all(at.ms, at.ms, at.key, size) as Array<{
+      id: string;
+      ms: number;
+      key: string;
+      need: number;
+    }>;
+  }
+
+  private hhPoolPage(
+    at: HhTextPosition,
+    size: number,
+  ): Array<{ id: string; ms: number; key: string; need: number }> {
+    const needsText = hhNeedsTextOn('txt', 'pexp', 'pshort', 'phidden');
+    return this.database
+      .prepare(
+        `SELECT id, ms, key, CASE WHEN cid IS NULL AND ${needsText} THEN 1 ELSE 0 END AS need
+           FROM (SELECT i.id AS id, i.published_ms AS ms, i.id AS key, c.cluster_id AS cid,
+                        p.expired_at AS pexp,
+                        CASE WHEN c.cluster_id IS NULL AND p.expired_at IS NULL THEN json_extract(p.payload, '$.descriptionShort') END AS pshort,
+                        CASE WHEN c.cluster_id IS NULL AND p.expired_at IS NULL THEN json_extract(p.payload, '$.descriptionHidden') END AS phidden,
+                        CASE WHEN c.cluster_id IS NULL AND p.expired_at IS NULL THEN ${HH_TEXT_SQL} END AS txt
+                   FROM vacancy_pool_index i
+                   JOIN vacancy_pool p ON p.id = i.id
+                   LEFT JOIN catalog_entries c ON c.cluster_id = 'cluster-' || i.id
+                  WHERE i.source_id = '${HH_SEARCH_SOURCE_ID}' AND i.expired = 0
+                    AND i.published_ms <= ? AND (i.published_ms < ? OR i.id > ?)
+                  ORDER BY i.published_ms DESC, i.id ASC
+                  LIMIT ?)`,
       )
       .all(at.ms, at.ms, at.key, size) as Array<{
       id: string;
@@ -4072,14 +4091,26 @@ const HH_TEXT_TARGET_REFRESH_MS = 60 * 60 * 1_000;
 
 const HH_TEXT_SQL = `coalesce(json_extract(${poolPayload('p')}, '$.fullDescription'), '')`;
 const HH_TEXT_UNREAD = `coalesce(json_extract(p.payload, '$.descriptionShort'), 0) = 0`;
-const HH_CUT_TEXT = hhCutTextSql(HH_TEXT_SQL);
 /**
  * Живая hh-запись, которой нужен текст: не снята, работодатель его не скрыл, текста нет
  * или он обрезан старым разбором и с тех пор не перечитан (B872).
  */
-const HH_NEEDS_TEXT = `p.expired_at IS NULL AND
-      (length(trim(${HH_TEXT_SQL})) = 0 OR (${HH_TEXT_UNREAD} AND ${HH_CUT_TEXT})) AND
-      coalesce(json_extract(p.payload, '$.descriptionHidden'), 0) = 0`;
+const HH_NEEDS_TEXT = hhNeedsTextOn(
+  HH_TEXT_SQL,
+  'p.expired_at',
+  "json_extract(p.payload, '$.descriptionShort')",
+  "json_extract(p.payload, '$.descriptionHidden')",
+);
+/**
+ * То же условие над уже вычисленными столбцами подзапроса. B901 21.12: текст строки распаковывался
+ * заново в каждом из ~10 его вхождений (`HH_CUT_TEXT` повторяет его по числу заголовков), 7 мс на
+ * строку и 97 с за 10 минут обхода. Здесь текст вычисляется один раз на строку страницы.
+ */
+function hhNeedsTextOn(text: string, expiredAt: string, short: string, hidden: string): string {
+  return `${expiredAt} IS NULL AND
+      (length(trim(${text})) = 0 OR (coalesce(${short}, 0) = 0 AND ${hhCutTextSql(text)})) AND
+      coalesce(${hidden}, 0) = 0`;
+}
 /**
  * B794: строка подборки с обрывком текста читается ещё раз; общий обход коротких не трогает.
  * Перечитка обрезанных (B872) сюда не входит: тексты подборок идут раньше неё.
