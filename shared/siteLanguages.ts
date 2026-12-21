@@ -126,7 +126,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Français',
     switcherLabel: 'Langue',
     open: false,
-    translatedPaths: [],
+    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
     suggestion: {
       text: 'Ce site est aussi disponible en français.',
       action: 'Voir en français',
