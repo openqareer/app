@@ -50,6 +50,7 @@ const authManifest = {
     file: 'assets/landing-from-build.js',
     css: ['assets/landing-from-build.css'],
   },
+  'src/features/site/landingBlocks.css': { file: 'assets/landingBlocks-from-build.css' },
   'auth-key': {
     name: 'auth',
     file: 'assets/auth-from-build.js',
@@ -125,6 +126,9 @@ describe('production career shell prerender', () => {
     );
     await prerenderShells(entry, join(directory, 'admin.html'), directory, authManifest);
     expect(readFileSync(entry, 'utf8')).not.toContain('AuthPages-from-build.js');
+    expect(readFileSync(entry, 'utf8')).toContain(
+      '<link rel="stylesheet" crossorigin href="/assets/landingBlocks-from-build.css">',
+    );
     for (const [file, title] of [
       ['login.html', 'Вход в кабинет'],
       ['signup.html', 'Создать аккаунт'],
