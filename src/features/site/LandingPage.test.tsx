@@ -99,6 +99,14 @@ describe('LandingPage (B569, mockup 01-home)', () => {
     expect(html).toContain('<a class="v" href="/vacancies">');
   });
 
+  it('without a live reading the lines carry no number at all (B890 rule)', () => {
+    const html = render(undefined, LANDING_STATS_SNAPSHOT);
+    expect(html).toContain('<b>Вакансии</b> с сайтов работодателей');
+    expect(html).not.toMatch(/<strong><\/strong> новых/u);
+    expect(html).not.toMatch(/\b0 (новых|источник)/u);
+    expect(html).not.toMatch(/712[\s\u00a0\u202f]?000/u);
+  });
+
   it('prerenders tokens the server replaces, never a stale number', () => {
     const html = renderToStaticMarkup(
       <LandingPage onNavigate={vi.fn()} stats={landingTokenStats()} />,
