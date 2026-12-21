@@ -9,7 +9,6 @@ import { build } from 'esbuild';
 // Без опережающей проверки: фильтр esbuild — регулярное выражение Go; index.ts отсеивается в обработчике.
 const ARTICLE_FILE = /shared[\\/]blog[\\/](?:posts|de|en|es|fr|pt-br)[\\/][^\\/]+\.ts$/;
 const INDEX_FILE = /[\\/]index\.ts$/;
-/shared[\\/]blog[\\/](?:posts|de|en|es|fr|pt-br)[\\/](?!index\.ts$)[^\\/]+\.ts$/u;
 
 /** Поля, которые читает только страница статьи: у обслуживания они пустые. */
 const BODY_ARRAYS = ['sections', 'faq', 'sources', 'queries'];
