@@ -17,7 +17,7 @@ import type {
 } from '../../../shared/candidateCompany';
 import { pluralRu } from '../../../shared/pluralRu';
 import { RecruiterChannelList } from './RecruiterChannelList';
-import { SEARCH_CONSENT_TEXT } from '../../../shared/searchConsent';
+import { searchConsentText } from '../../../shared/searchConsent';
 import {
   CompanyPeopleCards,
   toLetterTarget,
@@ -194,7 +194,7 @@ function RecruiterSearch(props: CompanyPeopleSectionProps) {
         <p>
           {props.searchError ??
             (needsConsent
-              ? SEARCH_CONSENT_TEXT
+              ? searchConsentText()
               : retry
                 ? 'В объявлениях и публичных профилях рекрутера не нашли. Поиск можно повторить.'
                 : 'В объявлениях имени нет. Это не значит, что рекрутера нет: поищем среди сотрудников с ролью HR и Talent.')}

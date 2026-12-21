@@ -1,4 +1,5 @@
 import { clockTime, dayMonth } from '../../../../shared/i18n/dates';
+import { t } from '../../../../shared/i18n/t';
 import type { CandidateMemory, CoachTurnStage } from '../../coach/coachApi';
 import {
   QUOTA_PLAN_NAMES,
@@ -16,15 +17,15 @@ export interface ChatMessage {
   readonly at?: string;
 }
 
-const STAGE_LABEL: Readonly<Record<CoachTurnStage, string>> = {
-  today: 'Сегодня',
-  profile: 'Профиль',
-  career: 'Карьера',
-  vacancies: 'Вакансии',
-  responses: 'Отклики',
-  interviews: 'Интервью',
-  diary: 'Дневник',
-};
+const stageLabels = (): Readonly<Record<CoachTurnStage, string>> => ({
+  today: t('Сегодня'),
+  profile: t('Профиль'),
+  career: t('Карьера'),
+  vacancies: t('Вакансии'),
+  responses: t('Отклики'),
+  interviews: t('Интервью'),
+  diary: t('Дневник'),
+});
 
 const NAV_STAGE: Readonly<Partial<Record<B640Nav, CoachTurnStage>>> = {
   today: 'today',
@@ -42,19 +43,16 @@ export function stageOfNav(nav: B640Nav | null): CoachTurnStage {
 
 /** «Консультант · Вакансии»; панель без раздела под ней — «Консультант». */
 export function panelTitle(stage: CoachTurnStage | null): string {
-  return stage ? `ИИ-консультант · ${STAGE_LABEL[stage]}` : 'ИИ-консультант';
-}
-
-function plural(count: number, one: string, few: string, many: string): string {
-  const tens = count % 100;
-  const units = count % 10;
-  if (tens >= 11 && tens <= 14) return many;
-  if (units === 1) return one;
-  return units >= 2 && units <= 4 ? few : many;
+  return stage
+    ? t('ИИ-консультант · {stage}', { stage: stageLabels()[stage] })
+    : t('ИИ-консультант');
 }
 
 export function pendingLabel(count: number): string {
-  return `${count} ${plural(count, 'запись ждёт', 'записи ждут', 'записей ждут')} проверки`;
+  return t(
+    '{count, plural, one {# запись ждёт проверки} few {# записи ждут проверки} many {# записей ждут проверки} other {# записи ждут проверки}}',
+    { count },
+  );
 }
 
 /** Записи из разговора, которые ждут решения кандидата. */
@@ -128,8 +126,10 @@ const LOW_DIALOGS_FLOOR = 3;
 const LOW_DIALOGS_SHARE = 0.1;
 
 export function lowDialogsLabel(left: number): string {
-  const verb = plural(left, 'Остался', 'Осталось', 'Осталось');
-  return `${verb} ${left} ${plural(left, 'диалог', 'диалога', 'диалогов')}`;
+  return t(
+    '{left, plural, one {Остался # диалог} few {Осталось # диалога} many {Осталось # диалогов} other {Осталось # диалога}}',
+    { left },
+  );
 }
 
 /** Остаток, о котором пора предупредить; `null` — безлимит, диалогов нет или их ещё много. */
@@ -188,7 +188,7 @@ export function conversationTitle(item: {
   readonly firstPhrase: string;
 }): string {
   const lines = [item.firstPhrase, ...(item.summary ?? '').split('\n')].map(plainLine);
-  return lines.find((line) => line.length > 0) ?? 'Разговор без темы';
+  return lines.find((line) => line.length > 0) ?? t('Разговор без темы');
 }
 
 function yesterdayOf(now: Date): string {
@@ -200,8 +200,8 @@ export function dayLabel(iso: string, now: Date = new Date()): string | null {
   const date = parseDate(iso);
   if (!date) return null;
   const day = date.toDateString();
-  if (day === now.toDateString()) return `Сегодня, ${clockTime(date)}`;
-  if (day === yesterdayOf(now)) return `Вчера, ${clockTime(date)}`;
+  if (day === now.toDateString()) return t('Сегодня, {time}', { time: clockTime(date) });
+  if (day === yesterdayOf(now)) return t('Вчера, {time}', { time: clockTime(date) });
   return dayMonth(date);
 }
 

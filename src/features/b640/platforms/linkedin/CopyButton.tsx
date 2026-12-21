@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon, useToast } from '../../kit';
+import { t } from '../../../../../shared/i18n/t';
 
 const DONE_MS = 2000;
 
@@ -41,7 +42,9 @@ export function CopyButton({
   async function copy() {
     const ok = await writeText(text);
     toast.show({
-      text: ok ? 'Скопировано' : 'Не удалось скопировать. Выделите текст и скопируйте вручную',
+      text: ok
+        ? t('Скопировано')
+        : t('Не удалось скопировать. Выделите текст и скопируйте вручную'),
     });
     if (!ok) return;
     onCopied?.();
@@ -54,7 +57,7 @@ export function CopyButton({
     <button
       className={className ?? (caption ? 'btn is-primary' : 'icon-btn li-copy')}
       type="button"
-      aria-label={`Скопировать: ${label}`}
+      aria-label={t('Скопировать: {label}', { label })}
       onClick={() => void copy()}
     >
       <Icon name={done ? 'check' : 'copy'} />

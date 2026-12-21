@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { t } from '../../../../../shared/i18n/t';
 import type { LinkedinProfileView } from '../../../../../shared/b640LinkedinProfile';
 import type { SectionProps } from '../../sections';
 import { useLoad } from '../../today/useLoad';
@@ -32,15 +33,15 @@ function useRewriteRefresh(load: ProfileLoad): void {
 }
 
 function DeskBody({ load }: { readonly load: ProfileLoad }) {
-  if (load.state === 'loading') return <DeskWait text="Загружаем LinkedIn…" />;
+  if (load.state === 'loading') return <DeskWait text={t('Загружаем LinkedIn…')} />;
   if (load.state === 'error')
-    return <DeskError text="Не удалось загрузить LinkedIn" onRetry={load.retry} />;
+    return <DeskError text={t('Не удалось загрузить LinkedIn')} onRetry={load.retry} />;
   if (load.data.kind === 'no_import')
     return isTauriEnvironment() ? <NotConnectedDesk /> : <AppWorks platform="linkedin" />;
   const { rewriting, sections } = load.data;
   return (
     <>
-      {rewriting ? <DeskWait text="Готовим тексты для «О себе» и опыта…" /> : null}
+      {rewriting ? <DeskWait text={t('Готовим тексты для «О себе» и опыта…')} /> : null}
       <ProfileDesk key={rewriting ? 'rewriting' : 'ready'} initial={sections} />
     </>
   );

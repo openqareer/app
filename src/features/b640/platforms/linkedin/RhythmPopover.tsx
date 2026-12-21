@@ -9,7 +9,8 @@ import {
 import { Button, Icon } from '../../kit';
 import { DeskError } from './desk/DeskPage';
 import { saveRhythm } from './linkedinQueueApi';
-import { DAY_LABELS, orderedDays, windowError } from './rhythmModel';
+import { t } from '../../../../../shared/i18n/t';
+import { dayLabels, orderedDays, windowError } from './rhythmModel';
 
 const PER_DAY = Array.from({ length: LINKEDIN_COMMENTS_PER_DAY_MAX }, (_, index) => index + 1);
 
@@ -29,7 +30,7 @@ function PerDay({
   return (
     <div className="va-pop-f">
       <span className="va-pop-l" id="rh-per">
-        В день
+        {t('В день')}
       </span>
       <div className="seg rh-seg" role="group" aria-labelledby="rh-per">
         {PER_DAY.map((count) => (
@@ -59,7 +60,7 @@ function Days({
   return (
     <div className="va-pop-f">
       <span className="va-pop-l" id="rh-days">
-        Дни
+        {t('Дни')}
       </span>
       <div className="chips va-pop-chips" role="group" aria-labelledby="rh-days">
         {LINKEDIN_RHYTHM_DAYS.map((day) => (
@@ -70,7 +71,7 @@ function Days({
             aria-pressed={value.includes(day)}
             onClick={() => onToggle(day)}
           >
-            {DAY_LABELS[day]}
+            {dayLabels()[day]}
           </button>
         ))}
       </div>
@@ -90,25 +91,25 @@ function Window({
   return (
     <div className="va-pop-f">
       <span className="va-pop-l" id="rh-time">
-        Время
+        {t('Время')}
       </span>
       <div className="rh-time" role="group" aria-labelledby="rh-time">
-        <label htmlFor="rh-from">с</label>
+        <label htmlFor="rh-from">{t({ id: 'linkedin.rhythm.from', message: 'с' })}</label>
         <input
           id="rh-from"
           type="text"
           inputMode="numeric"
           value={from}
-          aria-label="С какого времени"
+          aria-label={t('С какого времени')}
           onChange={(event) => onChange({ from: event.target.value.trim(), to })}
         />
-        <label htmlFor="rh-to">до</label>
+        <label htmlFor="rh-to">{t({ id: 'linkedin.rhythm.to', message: 'до' })}</label>
         <input
           id="rh-to"
           type="text"
           inputMode="numeric"
           value={to}
-          aria-label="До какого времени"
+          aria-label={t('До какого времени')}
           onChange={(event) => onChange({ from, to: event.target.value.trim() })}
         />
       </div>
@@ -131,7 +132,7 @@ function useRhythmForm({ rhythm, onSaved }: Pick<FormProps, 'rhythm' | 'onSaved'
   const save = () => {
     const problem = draft.days.length
       ? windowError(draft.from, draft.to)
-      : 'Выберите хотя бы один день';
+      : t('Выберите хотя бы один день');
     setError(problem);
     setUnsaved(false);
     if (problem) return;
@@ -154,7 +155,7 @@ function RhythmForm({
   return (
     <div className="va-pop" id="va-pop-rh" role="dialog" aria-labelledby={titleId}>
       <h3 className="va-pop-t" id={titleId}>
-        Ритм публикации
+        {t('Ритм публикации')}
       </h3>
       <PerDay
         value={form.draft.perDay}
@@ -166,7 +167,7 @@ function RhythmForm({
         to={form.draft.to}
         onChange={(window) => form.setDraft({ ...form.draft, ...window })}
       />
-      {form.unsaved ? <DeskError text="Ритм не сохранился" onRetry={form.save} /> : null}
+      {form.unsaved ? <DeskError text={t('Ритм не сохранился')} onRetry={form.save} /> : null}
       {form.error ? (
         <p className="row-sub" role="alert">
           {form.error}
@@ -174,9 +175,9 @@ function RhythmForm({
       ) : null}
       <div className="va-pop-foot">
         <Button variant="primary" busy={form.busy} onClick={form.save}>
-          Сохранить
+          {t('Сохранить')}
         </Button>
-        <Button onClick={onCancel}>Отмена</Button>
+        <Button onClick={onCancel}>{t('Отмена')}</Button>
       </div>
     </div>
   );
@@ -208,7 +209,7 @@ export function RhythmPopover({
         aria-controls="va-pop-rh"
         onClick={() => setOpen((value) => !value)}
       >
-        {quiet ?? 'Настроить ритм'}
+        {quiet ?? t('Настроить ритм')}
       </Button>
       {open ? (
         <RhythmForm

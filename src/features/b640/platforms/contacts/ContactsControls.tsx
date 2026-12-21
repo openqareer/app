@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { B640_CONTACT_SEARCH_MAX } from '../../../../../shared/b640Contacts';
 import { ContactFilterBar, ContactChips } from './ContactFilters';
 import { ContactSheet } from './ContactSheet';
-import { SORT_OPTIONS, type ContactKind } from './contactsFilters';
+import { sortOptions, type ContactKind } from './contactsFilters';
 import type { ContactsState } from './useContacts';
+import { t } from '../../../../../shared/i18n/t';
 
 /** Поиск, фильтры, сортировка и чипы выбранного над списком (a02). */
 export function ContactsControls({ state }: { readonly state: ContactsState }) {
@@ -11,9 +12,10 @@ export function ContactsControls({ state }: { readonly state: ContactsState }) {
   const [sheet, setSheet] = useState(false);
   const { criteria, facets, total } = state;
   const onSort = (label: string) => {
-    const next = SORT_OPTIONS.find((option) => option.label === label);
+    const next = sortOptions().find((option) => option.label === label);
     if (next) state.setSort(next.id);
   };
+  const sorts = sortOptions();
   const pane = { filters: criteria.filters, facets, onChange: state.setFilters };
   return (
     <>
@@ -21,13 +23,13 @@ export function ContactsControls({ state }: { readonly state: ContactsState }) {
         <div className="ct-q-wrap">
           <div className="field co-q ct-q">
             <label className="vh" htmlFor="ct-q">
-              Поиск по контактам
+              {t('Поиск по контактам')}
             </label>
             <input
               id="ct-q"
               type="text"
               inputMode="search"
-              placeholder="Имя, компания, должность"
+              placeholder={t('Имя, компания, должность')}
               maxLength={B640_CONTACT_SEARCH_MAX}
               value={state.searchText}
               onChange={(event) => state.setSearchText(event.target.value)}
@@ -37,10 +39,10 @@ export function ContactsControls({ state }: { readonly state: ContactsState }) {
         <ContactFilterBar {...pane} total={total} openKind={openKind} onOpenKind={setOpenKind} onOpenSheet={() => setSheet(true)} onReset={state.resetAll} />
         <div className="field co-sort ls-f ct-sort">
           <label className="vh" htmlFor="ct-sort">
-            Сортировка
+            {t('Сортировка')}
           </label>
-          <select id="ct-sort" value={SORT_OPTIONS.find((option) => option.id === criteria.sort)?.label} onChange={(event) => onSort(event.target.value)}>
-            {SORT_OPTIONS.map((option) => (
+          <select id="ct-sort" value={sorts.find((option) => option.id === criteria.sort)?.label} onChange={(event) => onSort(event.target.value)}>
+            {sorts.map((option) => (
               <option key={option.id} value={option.label}>
                 {option.label}
               </option>

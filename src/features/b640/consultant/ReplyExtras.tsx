@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link } from '../shell/Link';
 import { dismissOffer, isOfferDismissed } from './dismissedOffers';
 import { actionLink, linkedRecords, type ConsultantReplyExtras } from './replyModel';
+import { t } from '../../../../shared/i18n/t';
 
 export interface ReplyExtrasProps {
   readonly extras: ConsultantReplyExtras;
@@ -65,7 +66,7 @@ export function ReplyExtras({ extras, memory }: ReplyExtrasProps) {
                 setDismissed(true);
               }}
             >
-              Не сейчас
+              {t('Не сейчас')}
             </button>
           ) : null}
         </div>
