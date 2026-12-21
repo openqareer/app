@@ -41,11 +41,17 @@ describe('reverse DNS verifier', () => {
     expect(await verifier.verify('203.0.113.6', ['.yandex.ru'])).toBe('no');
     expect(await verifier.verify('203.0.113.7', ['.yandex.ru'])).toBe('no');
   });
-  it('a failure is «unknown», not a forgery, and is not cached', async () => {
+  it('a failure is «unknown», not a forgery; it is remembered for a minute only, so a dead resolver is not hammered', async () => {
     const failing = new Set(['5.255.253.1']);
-    const verifier = createReverseDnsVerifier({ dns: dns(real, failing) });
+    let clock = 0;
+    const client = dns(real, failing);
+    const reverse = vi.spyOn(client, 'reverse');
+    const verifier = createReverseDnsVerifier({ dns: client, now: () => clock });
     expect(await verifier.verify('5.255.253.1', ['.yandex.com'])).toBe('unknown');
+    expect(await verifier.verify('5.255.253.1', ['.yandex.com'])).toBe('unknown');
+    expect(reverse).toHaveBeenCalledTimes(1);
     failing.clear();
+    clock += 61_000;
     expect(await verifier.verify('5.255.253.1', ['.yandex.com'])).toBe('yes');
   });
   it('gives up after the time limit', async () => {
@@ -97,13 +103,15 @@ describe('crawl coverage', () => {
   });
   it('a failed check is retried later instead of being counted as a forgery', async () => {
     const failing = new Set(['5.255.253.1']);
-    const flaky = createReverseDnsVerifier({ dns: dns({ '5.255.253.1': { host: 'spider.yandex.com', forward: ['5.255.253.1'] } }, failing) });
+    let clock = 0;
+    const flaky = createReverseDnsVerifier({ dns: dns({ '5.255.253.1': { host: 'spider.yandex.com', forward: ['5.255.253.1'] } }, failing), now: () => clock });
     const c = createCrawlCoverage({ mainPages: MAIN, reverseDns: flaky });
     c.observe({ bot: 'YandexBot', path: '/', status: 200, verdict: 'na', address: '5.255.253.1' });
     await flush(); await flush();
     expect(c.all()).toEqual([]);
     expect(c.pendingCount()).toBe(1);
     failing.clear();
+    clock += 61_000;
     await c.retryPending();
     expect(c.all()).toHaveLength(1);
   });
