@@ -190,7 +190,7 @@ export function createTextNeedFill(
 ) {
   const cursor = createPassCursor<FillCursor>(database, {
     name: 'vacancy-text-need',
-    version: '2',
+    version: '3',
     accepts: isCursor,
   });
   const sql = prepareFillStatements(database);
