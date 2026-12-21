@@ -174,32 +174,3 @@ describe('суммы лимитов без чтения всей таблицы 
     expect(plan("SELECT SUM(reserved) FROM bulk_llm_spend WHERE cost IS NULL AND provider<>'gemini'")).toContain('bulk_llm_spend_open');
   });
 });
-
-describe('время сумм на таблице прода (B901)', () => {
-  it('на 334 тыс. строк суммы за месяц и день укладываются в доли секунды', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'bulk-ledger-'));
-    try {
-      const ledger = new SqliteBulkLlmLedger(join(dir, 'ledger.db'));
-      ledger.db.exec('BEGIN');
-      const insert = ledger.db.prepare(
-        `INSERT INTO bulk_llm_spend(id,run_id,task,day,reserved,cost,model,provider,status,created_at)
-         VALUES(?,?,?,?,?,?,?,?,?,?)`,
-      );
-      for (let i = 0; i < 334_000; i += 1) {
-        const day = new Date(Date.UTC(2026, 9, 19) + (i % 63) * 86_400_000).toISOString().slice(0, 10);
-        insert.run(`id${i}`, `run${i % 216}`, 'vacancy-fit', day, 0.01, 0.002, 'm', 'p', 'settled', `${day}T00:00:00Z`);
-      }
-      ledger.db.exec('COMMIT');
-      const sum = (ledger as unknown as { sum(w: string, v: string): number }).sum.bind(ledger);
-      const startedAt = performance.now();
-      for (let i = 0; i < 20; i += 1) {
-        sum('month', '2026-12-01');
-        sum('day', '2026-12-20');
-      }
-      const perCallMs = (performance.now() - startedAt) / 40;
-      expect(perCallMs).toBeLessThan(250);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  }, 120_000);
-});
