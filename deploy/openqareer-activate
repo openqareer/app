@@ -214,9 +214,10 @@ record_env_hash() {
   [[ -z "$current" ]] || printf '%s\n' "$current" > "$RELEASE_ROOT/.$1.env-sha256"
 }
 
-# refresh_worker <юнит> <ссылка> <файл отпечатка>: печатает kept или restarted.
+# refresh_worker <юнит> <ссылка> <файл отпечатка> [watch-env]: печатает kept или restarted.
+# watch-env: служба читает файл окружения (обслуживание); воркер соответствия его не отслеживает.
 refresh_worker() {
-  local -r service="$1" link_name="$2" fingerprint_file="$3"
+  local -r service="$1" link_name="$2" fingerprint_file="$3" watch_env="${4:-}"
   local next_fingerprint running_target running_fingerprint
   next_fingerprint="$(fingerprint_in "$release_dir" "$fingerprint_file")"
   running_target="$(readlink "$link_name" 2>/dev/null || true)"
@@ -226,7 +227,7 @@ refresh_worker() {
   if [[ -n "$next_fingerprint" && "$next_fingerprint" == "$running_fingerprint" ]] &&
     unit_runs_from_link "$service" "$link_name" &&
     systemctl is-active --quiet "$service"; then
-    if env_unchanged "$link_name"; then
+    if [[ "$watch_env" != watch-env ]] || env_unchanged "$link_name"; then
       printf 'kept'
       return 0
     fi
@@ -240,13 +241,13 @@ refresh_worker() {
     [[ -z "$previous_target" ]] || atomic_link "$previous_target" "$link_name"
     return 1
   fi
-  record_env_hash "$link_name"
+  [[ "$watch_env" != watch-env ]] || record_env_hash "$link_name"
   printf 'restarted'
 }
 
 maintenance_state=none
 if maintenance_installed; then
-  maintenance_state="$(refresh_worker "$MAINTENANCE_SERVICE" "$MAINTENANCE_LINK" maintenance.fingerprint)" ||
+  maintenance_state="$(refresh_worker "$MAINTENANCE_SERVICE" "$MAINTENANCE_LINK" maintenance.fingerprint watch-env)" ||
     fail "maintenance service is not active after release restart; check journalctl -u $MAINTENANCE_SERVICE"
 fi
 
