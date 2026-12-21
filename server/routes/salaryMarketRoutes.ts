@@ -19,7 +19,7 @@ import type {
   SalaryMarketIndexEntry,
   SalaryMarketSnapshot,
 } from '../../shared/salaryMarketSnapshot';
-import { SITE_ORIGIN } from '../../shared/aeoSurface';
+import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import {
   SalaryMarketPage,
   SalaryMarketDirectory,

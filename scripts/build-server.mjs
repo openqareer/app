@@ -4,6 +4,7 @@ import { writePositions } from './bundlePositions.mjs';
 import { writeFingerprints } from './maintenanceFingerprint.mjs';
 import { assertReleaseFits } from './releaseSize.mjs';
 import { REACT_PRODUCTION } from './reactProduction.mjs';
+import { permanentPagesAliasPlugin, writePermanentPages } from './permanentPagesBuild.mjs';
 import { assertBundlesCarry, computeRegistryFingerprint } from './registryFingerprintBuild.mjs';
 
 const release = process.env.VITE_OPENQAREER_RELEASE || 'local';
@@ -45,12 +46,16 @@ await build({
   ...shared,
   entryPoints: ['server/maintenance.ts'],
   outfile: 'dist/maintenance.mjs',
+  // B901: постоянные страницы обслуживание читает из файла релиза, а не из кода.
+  plugins: [...shared.plugins, permanentPagesAliasPlugin()],
   // B761: места для профиля кучи; карта без текстов исходников, в релиз идёт таблица.
   sourcemap: 'external',
   sourcesContent: false,
 });
 writePositions('dist/maintenance.mjs');
 assertBundlesCarry(registryFingerprint, ['dist/server.mjs', 'dist/maintenance.mjs']);
+// B901: постоянные страницы для обслуживания: файл релиза, не код.
+await writePermanentPages('dist');
 // B643: site render runs on its own event loop; maintenance.mjs spawns it from the same directory.
 // Прод 10.12: чтения веб-таймеров лендинга и карт сайта — в своём потоке, рядом с server.mjs.
 await build({
@@ -87,6 +92,7 @@ await build({
   ...shared,
   entryPoints: ['server/maintenance/heavyReads/heavyReadWorker.ts'],
   outfile: 'dist/heavy-read-worker.mjs',
+  plugins: [...shared.plugins, permanentPagesAliasPlugin()],
 });
 await build({
   ...shared,

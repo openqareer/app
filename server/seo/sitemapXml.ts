@@ -6,16 +6,10 @@
  * (`catalogIndexing`). Deep catalog pages are not listed anywhere.
  */
 import { localizedSitemapPaths, type SiteLanguage } from '../../shared/siteLanguages';
-import { localizedArticleSitemapPaths } from '../../shared/guides/localizedRoutes';
-import { SITE_ORIGIN } from '../../shared/aeoSurface';
-import {
-  INTERVIEW_EVIDENCE,
-  INTERVIEW_HUB_PATH,
-  interviewProfessionIndexable,
-  interviewProfessionPath,
-  publishedInterviewProfessions,
-} from '../../shared/interviewQuestions';
-import { publicPages, type PublicPage } from '../../shared/publicPages';
+import { articleSitemapPathsOf } from '../../shared/guides/localizedPaths';
+import { SITE_ORIGIN } from '../../shared/siteOrigin';
+import type { PublicPage } from '../../shared/publicPages';
+import { readPermanentPages } from './permanentPagesSource';
 
 /**
  * URLs per child file. The site's working limit leaves headroom below the
@@ -110,19 +104,6 @@ export function file(name: string, urls: readonly SitemapUrl[]): SitemapFile {
   };
 }
 
-export { PUBLIC_PAGES_UPDATED_AT } from '../../shared/publicPages';
-
-/** B568: the hub and every reviewed profession; noindex professions stay out. */
-export function interviewSitemapUrls(): SitemapUrl[] {
-  const lastmod = INTERVIEW_EVIDENCE.measuredAt;
-  return [
-    { path: INTERVIEW_HUB_PATH, lastmod },
-    ...publishedInterviewProfessions()
-      .filter(interviewProfessionIndexable)
-      .map((profession) => ({ path: interviewProfessionPath(profession.slug), lastmod })),
-  ];
-}
-
 /**
  * GEO 09.11: permanent pages come from the one registry that also writes
  * llms.txt. `catalogLastmod` — the freshest listing date; the catalog root
@@ -136,7 +117,7 @@ export function staticSitemapUrls(
     const lastmod = page.datedByCatalog ? catalogLastmod : page.updatedAt;
     return { path: page.path, ...(lastmod ? { lastmod } : {}) };
   };
-  return [...publicPages().map(withDate), ...extraPages.map(withDate)];
+  return [...readPermanentPages().pages.map(withDate), ...extraPages.map(withDate)];
 }
 
 /**
@@ -152,7 +133,7 @@ export function buildSitemapFiles(input: {
   const files = [file(STATIC_SITEMAP, staticSitemapUrls(newest(input.listings), input.extraPages))];
   const translated = [
     ...localizedSitemapPaths(input.languages),
-    ...localizedArticleSitemapPaths(undefined, input.languages),
+    ...articleSitemapPathsOf(readPermanentPages().localizedArticles, input.languages),
   ].map((path) => ({ path }));
   if (translated.length) files.push(file(LANGUAGES_SITEMAP, translated));
   for (let start = 0; start < input.listings.length; start += SITEMAP_FILE_URL_LIMIT) {

@@ -14,7 +14,7 @@
 import { catalogSummarySourceText, type CatalogRuSummary } from '../seo/catalogRuSummary';
 import type { CatalogRuSummaryRead } from '../seo/catalogRuSummaryReader';
 import { RELOCATION_PLACE } from './catalogChips';
-import { SITE_ORIGIN } from '../../shared/aeoSurface';
+import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import { PRIVATE_EMPLOYER, publicEmployerName } from '../../shared/privateEmployer';
 import { isCountryName, latinCityName } from '../../shared/placeNames';
 import { normalizeCityLabel } from '../../shared/cityLabel';

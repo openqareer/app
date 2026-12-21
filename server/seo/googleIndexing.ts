@@ -17,7 +17,7 @@
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
-import { SITE_ORIGIN } from '../../shared/aeoSurface';
+import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import { parseVacancyPath } from '../../shared/vacancyCatalogRoutes';
 import { VertexTokenProvider } from '../providers/vertexAi';
 import { safeMessage } from './safeMessage';
