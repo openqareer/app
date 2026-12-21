@@ -52,6 +52,9 @@ export interface SectionMedian {
   readonly rubPerMonth: number;
   /** Вакансии с вилкой, по которым посчитана. */
   readonly sample: number;
+  /** У половины вакансий середина вилки между этими числами (квартили), с округлением до тысяч. */
+  readonly lower: number;
+  readonly upper: number;
 }
 
 export interface SectionFacts {
@@ -142,7 +145,14 @@ function medianOf(mids: readonly number[]): SectionMedian | null {
   const sorted = [...mids].sort((a, b) => a - b);
   const middle = sorted.length >> 1;
   const value = sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
-  return { rubPerMonth: Math.round(value / 1000) * 1000, sample: sorted.length };
+  const quartile = (share: number): number =>
+    Math.round(sorted[Math.floor((sorted.length - 1) * share)]! / 1000) * 1000;
+  return {
+    rubPerMonth: Math.round(value / 1000) * 1000,
+    sample: sorted.length,
+    lower: quartile(0.25),
+    upper: quartile(0.75),
+  };
 }
 
 let russianPlaces: ReadonlySet<string> | undefined;

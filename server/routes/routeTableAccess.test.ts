@@ -51,6 +51,7 @@ const PUBLIC_PATHS: readonly string[] = [
   'GET /vacancies',
   'GET /vacancies/search-index.json',
   'GET /vacancies/home-counts.json',
+  'GET /vacancies/match-bundle.json',
   'GET /vacancies/page/x',
   'GET /vacancies/job/x',
   'GET /vacancies/x',

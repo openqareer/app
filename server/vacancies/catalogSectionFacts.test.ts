@@ -70,11 +70,13 @@ describe('данные раздела под списком (B889)', () => {
     );
     const facts = computeCatalogSectionFacts(db, NOW);
     const moscow = facts.get('moscow')!;
-    expect(moscow.median).toEqual({ rubPerMonth: 115_000, sample: 30 });
+    expect(moscow.median).toMatchObject({ rubPerMonth: 115_000, sample: 30 });
+    expect(moscow.median?.lower).toBeLessThan(115_000);
+    expect(moscow.median?.upper).toBeGreaterThan(115_000);
     expect(moscow.formats?.sample).toBeGreaterThanOrEqual(30);
     expect(moscow.companies[0]).toEqual({ name: 'Сбер', count: 33 });
     expect(facts.get('berlin')?.median?.rubPerMonth).toBe(900_000);
-    expect(facts.get('')?.median).toEqual({ rubPerMonth: 115_000, sample: 30 });
+    expect(facts.get('')?.median).toMatchObject({ rubPerMonth: 115_000, sample: 30 });
   });
 
   it('топ работодателей — три', () => {

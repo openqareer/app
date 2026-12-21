@@ -51,6 +51,7 @@ import { deferEntryScript, landingTokenStats } from '../shared/landingStats';
 import { LegalDocumentPage, legalDocumentTitle } from '../src/features/legal/LegalDocumentPage';
 import { buildLlmsFullTxt, buildLlmsTxt } from '../shared/aeoSurface';
 import { CATALOG_STYLE, CATALOG_STYLESHEET_PATH } from '../server/vacancies/vacancyCatalogDocument';
+import { MATCH_BUNDLE_FILE, matchBundleFromManifest } from '../server/vacancies/catalogMatchBundle';
 import { publicPages } from '../shared/publicPages';
 import {
   LOCALIZABLE_PATHS,
@@ -544,9 +545,13 @@ export function authResourceHints(manifest: Manifest): string {
   const dynamicImports = manifest['index.html']?.dynamicImports;
   if (!Array.isArray(dynamicImports)) throw new Error('Missing entry build graph');
   const chunk = (name: string) => {
-    const matches = dynamicImports
-      .map((key) => manifest[key])
-      .filter((entry) => entry?.name === name);
+    const lazy = dynamicImports.map((key) => manifest[key]).filter((entry) => entry?.name === name);
+    // B889: a chunk the catalog's window entry also imports is shared, so the entry no longer
+    // reaches it as a dynamic import of its own; it is still emitted exactly once.
+    const matches =
+      lazy.length > 0
+        ? lazy
+        : Object.values(manifest).filter((entry) => entry?.name === name && !entry.isEntry);
     if (matches.length !== 1) throw new Error(`Expected one emitted auth chunk: ${name}`);
     return matches[0];
   };
@@ -892,6 +897,9 @@ if (directPath && import.meta.url === pathToFileURL(directPath).href) {
     await readFile(`${distDirectory}/.vite/manifest.json`, 'utf8'),
   ) as Manifest;
   await prerenderShells(indexPath, adminPath, distDirectory, manifest);
+  // B889: the catalog's sign-in window is found by the server through this file.
+  const match = matchBundleFromManifest(manifest);
+  if (match) await writeFile(`${distDirectory}/${MATCH_BUNDLE_FILE}`, JSON.stringify(match));
   // The emitted graph is build input, not a public application resource.
   await unlink(`${distDirectory}/.vite/manifest.json`);
   process.stdout.write(
