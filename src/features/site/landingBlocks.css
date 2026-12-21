@@ -214,6 +214,11 @@
   margin-top: 8px;
   font-size: 15px;
   color: var(--soft);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 .hm .blog .sh {
   display: flex;
