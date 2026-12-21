@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { buildRecruiterVacancyInput } from '../outreach/recruiterIntelligenceInput';
@@ -26,7 +27,7 @@ function requireSearchConsent(
     request,
     403,
     'search_consent_required',
-    'Нужно согласие «Вы в поиске» в Профиле, чтобы искать контакт нанимающего.',
+    t('Нужно согласие «Вы в поиске» в Профиле, чтобы искать контакт нанимающего.'),
     false,
   );
   return false;
@@ -45,11 +46,11 @@ function vacancyNotFoundError(
       request,
       410,
       'vacancy_gone',
-      'Вакансия снята или обновилась — обновите список.',
+      t('Вакансия снята или обновилась — обновите список.'),
       false,
     );
   }
-  return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена в серверном пуле.', false);
+  return sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена в серверном пуле.'), false);
 }
 
 const enrichBodySchema = z
@@ -94,7 +95,7 @@ async function handleEnrichContacts(
   const vacancyId = (request.params as { id: string }).id;
   const parsed = enrichBodySchema.safeParse(request.body ?? {});
   if (!parsed.success) {
-    return sendError(reply, request, 400, 'invalid_request', 'Данные вакансии должны поступать из серверного пула.', false);
+    return sendError(reply, request, 400, 'invalid_request', t('Данные вакансии должны поступать из серверного пула.'), false);
   }
   const vacancyInput = buildRecruiterVacancyInput(vacancyId, deps);
   if (!vacancyInput.title) {
@@ -107,7 +108,7 @@ async function handleEnrichContacts(
       request,
       503,
       'recruiter_intelligence_unavailable',
-      'Поиск контактов временно недоступен. Попробуйте ещё раз позже.',
+      t('Поиск контактов временно недоступен. Попробуйте ещё раз позже.'),
       true,
     );
   }

@@ -1,7 +1,7 @@
 import { t } from '../../../../shared/i18n/t';
 import { createContext, useContext, type ReactNode } from 'react';
 import {
-  HIDDEN_TEXT_COPY,
+  hiddenTextCopy,
   vacancySummaryText,
   type VacancyDetailState,
 } from '../../vacancies/vacancyDetailApi';
@@ -64,7 +64,7 @@ export function VacancyColumn({ head, fallbacks = [], waiting, children }: Vacan
         {view.kind === 'missing' ? (
           <StatusLine state="err" text={t('Текст вакансии не загрузился')} />
         ) : null}
-        {view.kind === 'hidden' ? <p className="mod-text">{HIDDEN_TEXT_COPY}</p> : null}
+        {view.kind === 'hidden' ? <p className="mod-text">{hiddenTextCopy()}</p> : null}
         {view.kind === 'text' ? (
           // B645: длинный текст прокручивается внутри карточки и не растягивает страницу.
           <div

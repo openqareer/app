@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { MAX_TEXT_VARIANTS } from '../../shared/textVariants';
@@ -54,12 +55,12 @@ function locate(
 function stale(request: FastifyRequest, reply: FastifyReply) {
   return sendError(
     reply, request, 409, 'rewrite_stale',
-    'Факты или места работы изменились. Обновите профиль, и ИИ-консультант предложит заново.', true,
+    t('Факты или места работы изменились. Обновите профиль, и ИИ-консультант предложит заново.'), true,
   );
 }
 
 function invalid(request: FastifyRequest, reply: FastifyReply) {
-  return sendError(reply, request, 400, 'invalid_variant_request', 'Проверьте пожелание.', false);
+  return sendError(reply, request, 400, 'invalid_variant_request', t('Проверьте пожелание.'), false);
 }
 
 async function writeVariant(
@@ -111,7 +112,7 @@ function createHandler(source: FactRewriteVariantSource) {
     if (!located) return stale(request, reply);
     if (source.variants.count(located.subject) >= MAX_TEXT_VARIANTS) return limitReached(reply, request);
     const flight = `${candidate.id}:${located.subject.subjectId}`;
-    if (inFlight.has(flight)) return sendError(reply, request, 409, 'variant_in_progress', 'Вариант уже собирается.', true);
+    if (inFlight.has(flight)) return sendError(reply, request, 409, 'variant_in_progress', t('Вариант уже собирается.'), true);
     inFlight.add(flight);
     try {
       return await writeVariant(deps, source, located, body.data, request, reply);

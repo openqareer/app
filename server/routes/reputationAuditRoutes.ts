@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { CAPABILITY_CONSENTS_APPROVED } from '../../src/features/legal/capabilityConsents';
 import type { RouteDeps } from './deps';
@@ -29,8 +30,8 @@ async function handleStartAudit(
     ? 'query_plan_required'
     : 'consent_text_not_approved';
   const message = CAPABILITY_CONSENTS_APPROVED
-    ? 'Перед запуском проверьте план запросов цифрового следа.'
-    : 'Скоро: ждёт утверждения текста согласия.';
+    ? t('Перед запуском проверьте план запросов цифрового следа.')
+    : t('Скоро: ждёт утверждения текста согласия.');
   return sendError(reply, request, 409, code, message, false);
 }
 

@@ -1,4 +1,5 @@
 import type { CandidateSnapshot, CoachTurnStage } from './coachApi';
+import { apiMessages } from './apiMessages';
 import { CoachApiError as CoachApiErrorClass, apiFetch, throwApiError } from './apiClient';
 
 /**
@@ -27,7 +28,7 @@ async function readSnapshotPage(memoryOffset: number): Promise<{
   }
   const envelope = (await response.json()) as SnapshotHeadEnvelope;
   if (envelope.data === null || typeof envelope.data !== 'object') {
-    throw new CoachApiErrorClass('Ответ сервиса не разобран.', 'malformed_response', false);
+    throw new CoachApiErrorClass(apiMessages().unparsed, 'malformed_response', false);
   }
   const nextOffset = envelope.meta?.memory?.nextOffset;
   const nextTurn = envelope.meta?.turns?.nextOffset;
@@ -52,7 +53,7 @@ async function readTurnPage(offset: number): Promise<CandidateSnapshot['turns']>
   }
   const envelope = (await response.json()) as { data?: unknown };
   if (!Array.isArray(envelope.data)) {
-    throw new CoachApiErrorClass('Ответ сервиса не разобран.', 'malformed_response', false);
+    throw new CoachApiErrorClass(apiMessages().unparsed, 'malformed_response', false);
   }
   // Страница ходов идёт от свежего к старому; экраны читают ленту как есть.
   return [...(envelope.data as CandidateSnapshot['turns'])].reverse();
@@ -69,7 +70,7 @@ async function readMemoryPage(
   }
   const envelope = (await response.json()) as { data?: unknown; meta?: { nextOffset?: unknown } };
   if (!Array.isArray(envelope.data)) {
-    throw new CoachApiErrorClass('Ответ сервиса не разобран.', 'malformed_response', false);
+    throw new CoachApiErrorClass(apiMessages().unparsed, 'malformed_response', false);
   }
   const nextOffset = envelope.meta?.nextOffset;
   return {
@@ -144,7 +145,7 @@ export async function getCandidateMessagePage(
     meta?: { nextOffset?: unknown };
   };
   if (!Array.isArray(envelope.data)) {
-    throw new CoachApiErrorClass('Ответ сервиса не разобран.', 'malformed_response', false);
+    throw new CoachApiErrorClass(apiMessages().unparsed, 'malformed_response', false);
   }
   const nextOffset = envelope.meta?.nextOffset;
   return {

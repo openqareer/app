@@ -351,7 +351,7 @@ describe('MaintenanceWorker (B230)', () => {
     expect(seen).toEqual(['daily_limit', 'outside_window', 'daily_limit']);
   });
 
-  it('a stuck source does not block the next wave for the other sources', async () => {
+  it('a stuck source keeps the wave open, the next tick is skipped, the others were still read', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'maintenance-worker-'));
     directories.push(directory);
     let calls = 0;
@@ -384,23 +384,14 @@ describe('MaintenanceWorker (B230)', () => {
     await vi.waitFor(() => expect(healthy()).toBeGreaterThan(0), { timeout: timeBudget(10_000) });
     const afterFirst = healthy();
 
-    // Следующая волна не ждёт предыдущую: новые площадки читаются.
-    let nextWaveFinished = false;
-    const nextWave = worker.runSyncWave().then((report) => {
-      nextWaveFinished = true;
-      return report;
-    });
-    await vi.waitFor(() => expect(healthy()).toBeGreaterThan(afterFirst), {
-      timeout: 10_000,
-    });
+    // B903: такты не накладываются — пока предыдущий идёт, следующий пропускается,
+    // а зависший опрос держит такт не дольше потолка полосы (COMPANY_LANE_SOURCE_TIMEOUT_MS).
+    await expect(worker.runSyncWave()).resolves.toMatchObject({ skipped: 'busy' });
     expect(firstWaveFinished).toBe(false);
-    // B628: следующая волна не выбирает площадку, которая ещё опрашивается, и
-    // завершается без неё — зависший опрос больше не держит обе волны.
-    await vi.waitFor(() => expect(nextWaveFinished).toBe(true), { timeout: timeBudget(10_000) });
 
     releaseStuckSource?.();
     await expect(firstWave).resolves.toMatchObject({ synced: expect.any(Number) });
-    await expect(nextWave).resolves.toMatchObject({ synced: expect.any(Number) });
+    expect(afterFirst).toBeGreaterThan(0);
     composed.close();
   }, timeBudget(30_000));
 

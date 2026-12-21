@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { CoachApiError } from '../coach/apiClient';
 import type { ApprovalState } from './vacancyLetterController';
@@ -131,7 +132,7 @@ function approvalFailed(reason: unknown, sinks: ApprovalFailureSinks): void {
   if (reason instanceof CoachApiError && REBUILD_CODES.has(reason.code)) {
     sinks.onResumeChanged();
   }
-  sinks.setError(errorMessage(reason, 'Не удалось сохранить снимок письма.'));
+  sinks.setError(errorMessage(reason, t('Не удалось сохранить снимок письма.')));
 }
 
 /** Обычное одобрение закрыто, пока снимок не готов; повтор снимка и своё общее резюме его открывают. */
@@ -189,7 +190,7 @@ export function useLetterApproval(input: ApprovalInput): LetterApprovalState {
       const pitch = input.pitch;
       const language = pitch.language ?? (input.language === 'auto' ? undefined : input.language);
       if (!language) {
-        setError('Не удалось определить язык письма. Выберите его вручную.');
+        setError(t('Не удалось определить язык письма. Выберите его вручную.'));
         return;
       }
       setBusy(true);

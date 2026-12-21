@@ -32,7 +32,12 @@ export class SqliteBulkLlmLedger {
    */
   private ensureVertexIndexes() {
     this.db.exec(
-      'CREATE INDEX IF NOT EXISTS bulk_llm_spend_provider_created ON bulk_llm_spend(provider, created_at); CREATE INDEX IF NOT EXISTS bulk_llm_events_kind_created ON bulk_llm_events(kind, created_at);',
+      'CREATE INDEX IF NOT EXISTS bulk_llm_spend_provider_created ON bulk_llm_spend(provider, created_at); CREATE INDEX IF NOT EXISTS bulk_llm_events_kind_created ON bulk_llm_events(kind, created_at);' +
+        // B901 21.12: суммы лимитов и просрочка висящих броней читали все 334 тыс. строк (до 4,3 с на вызов,
+        // 68 с за 10 минут). Брони (cost IS NULL) — единицы, их индекс частичный; прогон — по run_id.
+        'CREATE INDEX IF NOT EXISTS bulk_llm_spend_open ON bulk_llm_spend(created_at) WHERE cost IS NULL; CREATE INDEX IF NOT EXISTS bulk_llm_spend_run ON bulk_llm_spend(run_id);' +
+        // Покрывающий: суммы за день и месяц читают только этот индекс, не таблицу (COVERING INDEX).
+        'CREATE INDEX IF NOT EXISTS bulk_llm_spend_day_cost ON bulk_llm_spend(day, provider, cost);',
     );
   }
   /**
@@ -66,16 +71,29 @@ export class SqliteBulkLlmLedger {
       ) === 1
     );
   }
-  private sum(where: string, ...values: string[]) {
-    return Number(
-      (
-        this.db
-          .prepare(
-            `SELECT COALESCE(SUM(COALESCE(cost,reserved)),0) AS total FROM bulk_llm_spend WHERE ${where} AND provider<>'gemini'`,
-          )
-          .get(...values) as { total: number }
-      ).total,
-    );
+  /**
+   * Сумма расходов и броней, кроме Gemini. Равна прежнему `SUM(COALESCE(cost,reserved)) WHERE
+   * (<условие> OR cost IS NULL)`, но без `OR`, который читал всю таблицу: списанное по условию берётся
+   * по индексу (day, task) или run_id, а брони (cost IS NULL, их единицы) — по частичному индексу.
+   */
+  private sum(where: 'month' | 'day' | 'run', value: string) {
+    // Прогон считает только свои строки, включая свои брони; месяц и день — ещё и брони любых дней.
+    if (where === 'run') {
+      const row = this.db
+        .prepare(
+          `SELECT COALESCE(SUM(COALESCE(cost,reserved)),0) AS total FROM bulk_llm_spend WHERE run_id=? AND provider<>'gemini'`,
+        )
+        .get(value) as { total: number };
+      return Number(row.total);
+    }
+    const row = this.db
+      .prepare(
+        `SELECT
+           (SELECT COALESCE(SUM(cost),0) FROM bulk_llm_spend WHERE ${where === 'month' ? 'day>=?' : 'day=?'} AND cost IS NOT NULL AND provider<>'gemini')
+         + (SELECT COALESCE(SUM(reserved),0) FROM bulk_llm_spend WHERE cost IS NULL AND provider<>'gemini') AS total`,
+      )
+      .get(value) as { total: number };
+    return Number(row.total);
   }
   /**
    * A call that threw before settle (timeout, 5xx, worker stopped mid-call) left its hold at the
@@ -110,9 +128,9 @@ export class SqliteBulkLlmLedger {
       // A latch here stopped every fit for hours after one Vertex call at $0.0101 over a $0.01
       // hold (28.10, B580).
       if (
-        this.sum('(day>=? OR cost IS NULL)', monthStart()) + amount > config.monthUsd ||
-        this.sum('run_id=?', input.runId) + amount > config.runUsd ||
-        this.sum('(day=? OR cost IS NULL)', day) + amount > config.dayUsd
+        this.sum('month', monthStart()) + amount > config.monthUsd ||
+        this.sum('run', input.runId) + amount > config.runUsd ||
+        this.sum('day', day) + amount > config.dayUsd
       ) {
         this.event('budget_exceeded');
         return null;
@@ -198,7 +216,7 @@ export class SqliteBulkLlmLedger {
         ? Math.max(
             0,
             config.dayUsd -
-              this.sum('(day=? OR cost IS NULL)', new Date().toISOString().slice(0, 10)),
+              this.sum('day', new Date().toISOString().slice(0, 10)),
           )
         : 0,
       runs: this.db

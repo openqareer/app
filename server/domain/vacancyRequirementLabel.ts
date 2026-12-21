@@ -1,3 +1,5 @@
+import { t } from '../../shared/i18n/t';
+import { languageNameRu } from '../../shared/languageNames';
 import { extractSkillsFromText } from '../connectors/telegramChannelParser';
 import type { VacancyRequirement } from './vacancyRequirements';
 
@@ -13,26 +15,27 @@ export function shortRequirementLabel(text: string): string | undefined {
 }
 
 const LANGUAGES: ReadonlyArray<readonly [RegExp, string]> = [
-  [/english|английск/iu, 'Английский'], [/german|немецк/iu, 'Немецкий'],
-  [/french|французск/iu, 'Французский'], [/spanish|испанск/iu, 'Испанский'],
+  [/english|английск/iu, 'english'], [/german|немецк/iu, 'german'],
+  [/french|французск/iu, 'french'], [/spanish|испанск/iu, 'spanish'],
 ];
 
 function kindLabel(requirement: VacancyRequirement): string | undefined {
   const text = requirement.text;
   switch (requirement.kind) {
     case 'experience':
-      return requirement.minYears ? `Опыт от ${requirement.minYears} ${requirement.minYears === 1 ? 'года' : 'лет'}` : undefined;
+      return requirement.minYears ? t('Опыт от {years, plural, =1 {# года} other {# лет}}', { years: requirement.minYears }) : undefined;
     case 'language': {
-      const language = LANGUAGES.find(([pattern]) => pattern.test(text))?.[1];
-      if (!language) return undefined;
+      const key = LANGUAGES.find(([pattern]) => pattern.test(text))?.[1];
+      if (!key) return undefined;
+      const language = languageNameRu(key);
       const level = text.match(/\b([ABC][12])\b/u)?.[1];
       return level ? `${language} ${level}` : language;
     }
-    case 'education': return 'Высшее образование';
-    case 'license': return 'Лицензия или допуск';
-    case 'workAuthorization': return 'Право на работу';
+    case 'education': return t('Высшее образование');
+    case 'license': return t('Лицензия или допуск');
+    case 'workAuthorization': return t('Право на работу');
     case 'workFormat':
-      return /remote|удал[её]н/iu.test(text) ? 'Удалённая работа' : /hybrid|гибрид/iu.test(text) ? 'Гибридный формат' : 'Работа в офисе';
+      return /remote|удал[её]н/iu.test(text) ? t('Удалённая работа') : /hybrid|гибрид/iu.test(text) ? t('Гибридный формат') : t('Работа в офисе');
     default: return undefined;
   }
 }
@@ -80,7 +83,8 @@ function alternativesLabel(text: string, skills: readonly string[]): string | un
   const shown = fittingAlternatives(names);
   // «AWS или GCP или Azure или Яндекс Облако»: последний вариант — не известный навык, но он есть.
   const more = MORE_AFTER.test(text.slice(ordered[ordered.length - 1].span!.end));
-  return shown.length < names.length || more ? `${shown.join(' или ')}…` : shown.join(' или ');
+  const joined = shown.reduce((left, right) => t('{left} или {right}', { left, right }));
+  return shown.length < names.length || more ? `${joined}…` : joined;
 }
 
 /**

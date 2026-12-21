@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { reportHhAlive } from '../b640/apply/hh/hhAlive';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { HhProfileIdentity } from '../../services/connectors/hhProfileParser';
@@ -155,7 +156,7 @@ export function HhConnectModal({
       sessionOpened.current = false;
       setWaiting(undefined);
       setStep('idle');
-      setError('Окно закрыто, вход не завершён. Подключение не изменилось.');
+      setError(t('Окно закрыто, вход не завершён. Подключение не изменилось.'));
     };
     const timer = window.setInterval(() => void checkPopup(), SESSION_POLL_INTERVAL_MS);
     return () => {
@@ -247,7 +248,7 @@ export function HhConnectModal({
         // sign-in — and the step then reported the import as failed (B157).
         signedIn.current = true;
         void reportHhAlive();
-        setWaiting({ text: 'Вход выполнен — читаем список ваших резюме…', stuck: false });
+        setWaiting({ text: t('Вход выполнен — читаем список ваших резюме…'), stuck: false });
       },
       onChoiceRequired: (result) => {
         // Nothing left for the poll to detect, and the window stays: the
@@ -283,7 +284,7 @@ export function HhConnectModal({
     if (isReconnect && result.stage === 'login') {
       unrecognisedPolls.current = 0;
       return {
-        text: 'Сессия hh.ru истекла. Войдите снова в открытом окне.',
+        text: t('Сессия hh.ru истекла. Войдите снова в открытом окне.'),
         stuck: false,
       };
     }
@@ -314,7 +315,7 @@ export function HhConnectModal({
         sessionUnreadableNotice(
           explained.message,
           unreadablePolls.current,
-          'Загружаем страницу hh.ru…',
+          t('Загружаем страницу hh.ru…'),
         ),
       );
       return;
@@ -328,7 +329,9 @@ export function HhConnectModal({
     // the sentence behind the dialog that was still on screen, and left it
     // there through the next, successful attempt (owner report, 2026-08-26).
     setError(
-      'Вход в hh.ru выполнен, но список резюме прочитать не удалось. Откройте окно входа ещё раз или загрузите PDF-резюме.',
+      t(
+        'Вход в hh.ru выполнен, но список резюме прочитать не удалось. Откройте окно входа ещё раз или загрузите PDF-резюме.',
+      ),
     );
   }
 
@@ -432,7 +435,7 @@ export function HhConnectModal({
   // The step is never silent: while the window is being built there is nothing
   // to poll yet, and silence is exactly what an undetected sign-in looks like.
   const status: HhWaitingNotice | undefined =
-    step === 'opening' ? { text: 'Открываем окно входа hh.ru…', stuck: false } : waiting;
+    step === 'opening' ? { text: t('Открываем окно входа hh.ru…'), stuck: false } : waiting;
   // The frame is part of the step from the moment the window is being opened:
   // it is what the native window is measured against, and it is where the
   // candidate's own controls live.
@@ -464,7 +467,7 @@ export function HhConnectModal({
       isOpen={isOpen}
       onClose={closeModal}
       titleId="hh-modal-title"
-      title="Подключение hh.ru"
+      title={t('Подключение hh.ru')}
       icon={<PlatformLogo platform="hh" size={26} />}
       wide={false}
       detail={!isTauriEnvironment() && sessionActive}
@@ -478,9 +481,9 @@ export function HhConnectModal({
           <>
             <RouteNoticeLine notice={route} />
             <p className="career-modal-intro">
-              Вход проходит на странице самой hh.ru, в вашей собственной сессии. После входа
-              OpenQareer сам загрузит резюме и закроет окно. Если резюме несколько, вы выберете
-              нужное.
+              {t(
+                'Вход проходит на странице самой hh.ru, в вашей собственной сессии. После входа OpenQareer сам загрузит резюме и закроет окно. Если резюме несколько, вы выберете нужное.',
+              )}
             </p>
           </>
         )}
@@ -501,7 +504,7 @@ export function HhConnectModal({
             onClick={() => void startSession()}
           >
             <ArrowSquareOut size={18} weight="bold" />
-            <span>{error ? 'Подключить снова' : 'Открыть окно входа в hh.ru'}</span>
+            <span>{error ? t('Подключить снова') : t('Открыть окно входа в hh.ru')}</span>
           </button>
         ) : null}
 
@@ -518,8 +521,9 @@ export function HhConnectModal({
 
         {sessionActive && !isTauriEnvironment() ? (
           <p className="career-connector-waiting" role="status">
-            Войдите в hh.ru в отдельном окне. Веб-версия не может прочитать страницу и не обновит
-            резюме.
+            {t(
+              'Войдите в hh.ru в отдельном окне. Веб-версия не может прочитать страницу и не обновит резюме.',
+            )}
           </p>
         ) : null}
 
@@ -568,7 +572,7 @@ export function HhConnectModal({
       {sessionActive ? null : (
         <div className="career-modal-footer is-compact">
           <button type="button" className="career-quiet-button" onClick={closeModal}>
-            Отмена
+            {t('Отмена')}
           </button>
         </div>
       )}
@@ -577,11 +581,11 @@ export function HhConnectModal({
 }
 
 function resumeChoiceLabel(count: number, connectOnly: boolean): string {
-  if (connectOnly) return 'Резюме hh.ru для откликов';
-  return count > 1 ? 'Выберите резюме для импорта' : 'Импортируйте резюме в профиль';
+  if (connectOnly) return t('Резюме hh.ru для откликов');
+  return count > 1 ? t('Выберите резюме для импорта') : t('Импортируйте резюме в профиль');
 }
 
 function resumeChoiceAction(busy: boolean, connectOnly: boolean): string {
-  if (connectOnly) return busy ? 'Подключаем…' : 'Подключить hh.ru';
-  return busy ? 'Импортируем…' : 'Импортировать выбранное резюме';
+  if (connectOnly) return busy ? t('Подключаем…') : t('Подключить hh.ru');
+  return busy ? t('Импортируем…') : t('Импортировать выбранное резюме');
 }

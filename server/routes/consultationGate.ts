@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { ConsultationGateDecision, DialogTarget } from '../billing/consultationRepository';
 import type { RouteDeps } from './deps';
@@ -38,7 +39,7 @@ export function gateConsultationTurn(
 
 /** Тариф не прочитан (PostgreSQL недоступен): не Free и не разрешение, просьба повторить. */
 function unavailable(reply: FastifyReply, request: FastifyRequest): false {
-  sendError(reply, request, 503, 'billing_unavailable', 'Тариф сейчас не удалось проверить. Попробуйте ещё раз через минуту.', true);
+  sendError(reply, request, 503, 'billing_unavailable', t('Тариф сейчас не удалось проверить. Попробуйте ещё раз через минуту.'), true);
   return false;
 }
 
@@ -56,7 +57,7 @@ function refuse(reply: FastifyReply, request: FastifyRequest, decision: Refusal)
       request,
       429,
       'too_many_requests',
-      'Слишком много запросов. Попробуйте позже.',
+      t('Слишком много запросов. Попробуйте позже.'),
       true,
     );
   } else if (decision.kind === 'dialogs_exhausted') {
@@ -65,7 +66,7 @@ function refuse(reply: FastifyReply, request: FastifyRequest, decision: Refusal)
       request,
       402,
       'consultation_dialogs_exhausted',
-      'Диалоги этого месяца закончились.',
+      t('Диалоги этого месяца закончились.'),
       false,
       undefined,
       {
@@ -79,7 +80,7 @@ function refuse(reply: FastifyReply, request: FastifyRequest, decision: Refusal)
       request,
       409,
       'consultation_dialog_full',
-      'Диалог стал слишком длинным. Начните новый.',
+      t('Диалог стал слишком длинным. Начните новый.'),
       false,
       undefined,
       {
