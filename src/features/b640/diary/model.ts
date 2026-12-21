@@ -71,7 +71,11 @@ function rangeText(weekStart: string, view: (date: string) => string): string {
   const [start, end] = [parts(weekStart), parts(last)];
   if (start.month !== end.month)
     return `${view(weekStart)} ${isRussianInterface() ? '—' : '–'} ${view(last)}`;
-  return isRussianInterface() ? `${start.day}–${view(last)}` : `${view(weekStart)}–${end.day}`;
+  if (isRussianInterface()) return `${start.day}–${view(last)}`;
+  if (interfaceLocale().startsWith('en')) return `${view(weekStart)}–${end.day}`;
+  // Остальные языки ставят день перед месяцем: «21–27 dic», «21.–27. Dez.» — это знает Intl.
+  const range = new Intl.DateTimeFormat(interfaceLocale(), { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return range.formatRange(utc(weekStart), utc(last));
 }
 
 /** «21–27 дек» или «28 дек — 3 янв». */

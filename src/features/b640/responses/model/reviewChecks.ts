@@ -1,4 +1,3 @@
-import { isRussianInterface } from '../../../../../shared/i18n/dates';
 import { interfaceLocale, t } from '../../../../../shared/i18n/t';
 import type { RejectionReviewChecks } from '../../../../../shared/rejectionReview';
 import type { IconName } from '../../kit';
@@ -22,7 +21,8 @@ const CURRENCY_SIGNS: Readonly<Record<string, string>> = { RUB: '₽', USD: '$',
 function money(amount: number, currency: string): string {
   const value = amount.toLocaleString(interfaceLocale()).replace(/\s/gu, ' ');
   const sign = CURRENCY_SIGNS[currency];
-  return sign && !isRussianInterface() ? `${sign}${value}` : `${value} ${sign ?? currency}`;
+  // Знак впереди — английская запись; в остальных языках кабинета он после суммы.
+  return sign && interfaceLocale().startsWith('en') ? `${sign}${value}` : `${value} ${sign ?? currency}`;
 }
 
 /** Вилки: с «Зарплатой от» — сколько вакансий ниже неё; без неё — просьба указать сумму (c10b). */

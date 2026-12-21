@@ -1,3 +1,4 @@
+import type { WorkFormat } from '../../shared/workFormat';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { catalogPlaceOf, catalogRoleOf } from './vacancyCatalogFacets';
 import { toCatalogEntry, type CatalogEntry, type CatalogEntryOptions } from './vacancyCatalogPage';
@@ -47,6 +48,14 @@ export interface CatalogEntriesQuery {
   readonly after?: CatalogCursor;
   readonly place?: string;
   readonly role?: string;
+  /** B889: «Формат работы»; без него формат любой. */
+  readonly format?: WorkFormat;
+  /** B889: «Зарплата от», рублей в месяц; вакансии без зарплаты не показываются. */
+  readonly salaryFrom?: number;
+  /** B889: поле «Компания» в поиске: работодатель точно по названию, без учёта регистра. */
+  readonly company?: string;
+  /** B889: сколько строк просматривает страница с фильтром; без значения — `FACET_SCAN_CAP`. */
+  readonly scanCap?: number;
   /** A total the caller already holds (bounded-stale); the store skips its count scan. */
   readonly knownTotal?: number;
 }

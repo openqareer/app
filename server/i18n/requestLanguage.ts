@@ -1,7 +1,11 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { I18n } from '@lingui/core';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { messages as german } from '../../shared/i18n/catalogs/de';
 import { messages as english } from '../../shared/i18n/catalogs/en';
+import { messages as spanish } from '../../shared/i18n/catalogs/es';
+import { messages as french } from '../../shared/i18n/catalogs/fr';
+import { messages as portuguese } from '../../shared/i18n/catalogs/pt-BR';
 import {
   isCabinetLanguage,
   SOURCE_LANGUAGE,
@@ -16,6 +20,10 @@ interface LanguageContext {
 const translators: Readonly<Record<CabinetLanguage, I18n>> = {
   ru: createTranslator('ru'),
   en: createTranslator('en', english),
+  de: createTranslator('de', german),
+  es: createTranslator('es', spanish),
+  'pt-BR': createTranslator('pt-BR', portuguese),
+  fr: createTranslator('fr', french),
 };
 const current = new AsyncLocalStorage<LanguageContext>();
 const contexts = new WeakMap<FastifyRequest, LanguageContext>();

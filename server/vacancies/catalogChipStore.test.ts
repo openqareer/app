@@ -49,7 +49,8 @@ describe('catalog chips (B574)', () => {
     expect(chipMatches('from-100k', { ...base, salaryLabel: 'до 90 000 ₽' }, NOW)).toBe(false);
     expect(chipMatches('from-100k', { ...base, salaryLabel: '300 000 ₸' }, NOW)).toBe(false);
     expect(chipMatches('fresh', { ...base, publishedMs: NOW - 4 * DAY }, NOW)).toBe(false);
-    expect(parseListingChip('salary')).toBe('salary');
+    // B889: ряда быстрых фильтров нет, ?f= ничего не включает.
+    expect(parseListingChip('salary')).toBeUndefined();
     expect(parseListingChip('relocation')).toBeUndefined();
     expect(parseListingChip(['salary'])).toBeUndefined();
   });
@@ -58,40 +59,8 @@ describe('catalog chips (B574)', () => {
     const database = catalog();
     const snapshot = computeCatalogChips(database, NOW);
     writeCatalogChips(database, snapshot, new Date(NOW));
-    expect(readCatalogChipCounts(database, 'moscow|accountant')).toEqual({
-      salary: 2,
-      'from-100k': 1,
-      remote: 2,
-      fresh: 1,
-      'no-experience': 1,
-    });
+    expect(readCatalogChipCounts(database, 'moscow|accountant')).toEqual({});
     expect(readCatalogChipCounts(database, '')).toEqual({ relocation: 1 });
-    const keys = readCatalogChipKeys(
-      database,
-      { listKey: 'moscow', chip: 'salary', limit: 1 },
-      NOW,
-    );
-    expect(keys.map((key) => key.entryKey)).toEqual(['a']);
-    const next = readCatalogChipKeys(
-      database,
-      {
-        listKey: 'moscow',
-        chip: 'salary',
-        limit: 5,
-        after: { publishedMs: keys[0]!.publishedMs, key: keys[0]!.entryKey },
-      },
-      NOW,
-    );
-    expect(next.map((key) => key.entryKey)).toEqual(['b']);
-  });
-
-  it('re-checks «За последние 3 дня» against the clock at read time', () => {
-    const database = catalog();
-    writeCatalogChips(database, computeCatalogChips(database, NOW), new Date(NOW));
-    const later = NOW + 3 * DAY;
-    expect(
-      readCatalogChipKeys(database, { listKey: 'moscow', chip: 'fresh', limit: 5 }, later),
-    ).toEqual([]);
   });
 
   it('reads nothing before the first maintenance pass', () => {

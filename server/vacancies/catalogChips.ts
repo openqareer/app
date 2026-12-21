@@ -12,14 +12,12 @@ import { parseSalaryLabel } from './catalogSalaryStats';
 export type CatalogChip =
   'salary' | 'from-100k' | 'remote' | 'fresh' | 'no-experience' | 'relocation';
 
-/** Chips of a list page, in the order of mockup 08. */
-export const LISTING_CHIPS: readonly { readonly id: CatalogChip; readonly label: string }[] = [
-  { id: 'salary', label: 'С зарплатой' },
-  { id: 'from-100k', label: 'от 100 000 ₽' },
-  { id: 'remote', label: 'Удалённо или гибрид' },
-  { id: 'fresh', label: 'За последние 3 дня' },
-  { id: 'no-experience', label: 'Без опыта' },
-];
+/**
+ * Chips of a list page. B889 (owner, 21.12): the quick-filter row is gone from the «Вакансии» pages;
+ * salary and format are set only through the search fields (`?salary=`, `?format=`). The old `?f=`
+ * addresses open the plain section (no 404, canonical = the section), so no chip is parsed.
+ */
+export const LISTING_CHIPS: readonly { readonly id: CatalogChip; readonly label: string }[] = [];
 
 /** `/vacancies/relocation` is a list over the whole catalog, not a place. */
 export const RELOCATION_PLACE = 'relocation';

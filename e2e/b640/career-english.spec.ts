@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '../fixtures/test';
 import { openCareer } from './careerFixture';
 import { CHANGING, GROWTH_NO_GOAL, WORKING } from './careerStates';
-import { expectEnglish, speakEnglish } from './englishCabinet';
+import { cabinetLanguage, expectEnglish, speakEnglish } from './englishCabinet';
 import { PARITY_STATES } from './parity/states';
 import { openSkillCheck } from './skillCheckFixture';
 
@@ -70,10 +70,16 @@ test.describe('B845: «Карьера» на английском', () => {
       await settled(page);
       await page.getByRole('textbox').first().fill('I would look into the causes with the team.');
       await page
-        .getByRole('button', { name: RUSSIAN ? 'Проверить ответ' : 'Check my answer' })
+        .getByRole('button', {
+          name: RUSSIAN
+            ? 'Проверить ответ'
+            : { en: 'Check my answer', de: 'Antwort prüfen' }[cabinetLanguage()],
+        })
         .click();
       await expect(
-        page.getByRole('heading', { name: RUSSIAN ? /засчитан|раскрыт/u : /accepted|covered/u }),
+        page.getByRole('heading', {
+          name: RUSSIAN ? /засчитан|раскрыт/u : /accepted|covered|gewertet|abgedeckt/u,
+        }),
       ).toBeVisible();
       await shoot(page, name, testInfo.project.name);
       if (!RUSSIAN) await expectEnglish(page, '[data-testid="cabinet-b640"]');
@@ -81,7 +87,7 @@ test.describe('B845: «Карьера» на английском', () => {
   }
 
   test('условия сохраняются с суммой в английской записи', async ({ page }) => {
-    test.skip(RUSSIAN, 'запись с запятой есть только у английского');
+    test.skip(RUSSIAN || cabinetLanguage() !== 'en', 'запись с запятой есть только у английского');
     const calls = await openCareer(page, CONDITIONS);
     await settled(page);
     const field = page.getByLabel(/^Minimum pay/u).first();

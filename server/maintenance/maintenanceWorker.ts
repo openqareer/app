@@ -512,7 +512,8 @@ export class MaintenanceWorker {
     try {
       const report = await this.engine.runWorkdayDescriptionStep();
       if (report.requested > 0 || report.gateChanged) {
-        this.log.info({ ...report }, 'vacancy-workday-description-tick');
+        const level = report.writeErrors?.length ? 'warn' : 'info';
+        this.log[level]({ ...report }, 'vacancy-workday-description-tick');
       }
       return report;
     } catch (error: unknown) {
