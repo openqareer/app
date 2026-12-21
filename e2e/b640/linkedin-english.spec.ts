@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '../fixtures/test';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
-import { expectEnglish, speakEnglish } from './englishCabinet';
+import { expectEnglish, speakEnglish, uiLabel } from './englishCabinet';
 
 const SHOTS = process.env.B640_SHOTS;
 /** Тот же проход по-русски — вторая половина пары снимков. */
@@ -308,28 +308,28 @@ const at =
     await page.goto(path, { waitUntil: 'domcontentloaded' });
   };
 
+const label = (russian: string): string =>
+  RUSSIAN ? (russian.split('{')[0] ?? '').trim() : uiLabel(russian);
+
 /** Открывает экран и нажимает кнопку или ссылку, которая что-то раскрывает. */
 const thenClick =
-  (path: string, options: Options, name: RegExp | string): Opener =>
+  (path: string, options: Options, russian: string): Opener =>
   async (page) => {
     await at(path, options)(page);
-    const target = page.getByRole('button', { name }).or(page.getByRole('link', { name }));
+    const name = label(russian);
+    const target = page
+      .getByRole('button', { name })
+      .or(page.getByRole('link', { name }))
+      .or(page.locator('summary', { hasText: name }));
     await target.first().click({ timeout: 20_000 });
   };
 
-const RUSSIAN_NAMES = {
+const NAMES = {
   rhythm: 'Настроить',
   bring: 'Добавить пост',
   addText: 'Добавить текст',
-  rowMenu: /Ещё действия: комментарий/u,
+  rowMenu: 'Ещё действия: комментарий {text}',
 } as const;
-const ENGLISH_NAMES = {
-  rhythm: 'Set up',
-  bring: 'Add a post',
-  addText: 'Add a text',
-  rowMenu: /More actions: comment/u,
-} as const;
-const names = RUSSIAN ? RUSSIAN_NAMES : ENGLISH_NAMES;
 
 const wide = { feed: [feedPost(1), feedPost(2), feedPost(3)], queue: [queueItem(1), queueItem(2)] };
 
@@ -367,16 +367,16 @@ const STATES: readonly (readonly [string, Opener, string?])[] = [
   ['new-post', at(`${POSTS}?view=new`, { strategy: STRATEGY })],
   ['strategy', at(`${POSTS}?view=strategy`, { strategy: STRATEGY })],
   ['strategy-empty', at(`${POSTS}?view=strategy`)],
-  ['strategy-add-text', thenClick(`${POSTS}?view=strategy`, { strategy: STRATEGY }, names.addText)],
+  ['strategy-add-text', thenClick(`${POSTS}?view=strategy`, { strategy: STRATEGY }, NAMES.addText)],
   ['strategy-error', at(`${POSTS}?view=strategy`, { failStrategy: true })],
   ['comments', at(FEED, wide)],
   ['comments-empty', at(FEED)],
   ['comments-error', at(FEED, { failFeed: true })],
-  ['comments-bring', thenClick(FEED, wide, names.bring)],
+  ['comments-bring', thenClick(FEED, wide, NAMES.bring)],
   ['queue', at(`${FEED}?stage=queue`, wide)],
   ['queue-empty', at(`${FEED}?stage=queue`)],
-  ['queue-rhythm', thenClick(`${FEED}?stage=queue`, wide, names.rhythm)],
-  ['queue-row-menu', thenClick(`${FEED}?stage=queue`, wide, names.rowMenu)],
+  ['queue-rhythm', thenClick(`${FEED}?stage=queue`, wide, NAMES.rhythm)],
+  ['queue-row-menu', thenClick(`${FEED}?stage=queue`, wide, NAMES.rowMenu)],
   ['sent', at(`${FEED}?stage=sent`, { ...wide, journal: journalEvents })],
   ['sent-empty', at(`${FEED}?stage=sent`)],
   ['sent-error', at(`${FEED}?stage=sent`, { failJournal: true })],
@@ -409,9 +409,9 @@ test.describe('B845: LinkedIn на английском', () => {
 
   test('перенос комментария: диалог целиком по-английски', async ({ page }) => {
     test.skip(RUSSIAN, 'проверка английского');
-    await thenClick(`${FEED}?stage=queue`, wide, names.rowMenu)(page);
-    await page.getByRole('menuitem', { name: 'Reschedule' }).click();
-    await expect(page.getByRole('dialog', { name: 'Reschedule comment' })).toBeVisible();
+    await thenClick(`${FEED}?stage=queue`, wide, NAMES.rowMenu)(page);
+    await page.getByRole('menuitem', { name: label('Перенести') }).click();
+    await expect(page.getByRole('dialog', { name: label('Перенести комментарий') })).toBeVisible();
     await expectEnglish(page, 'body');
   });
 });

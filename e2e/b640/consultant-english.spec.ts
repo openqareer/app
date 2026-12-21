@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '../fixtures/test';
-import { expectEnglish, speakEnglish } from './englishCabinet';
+import { expectEnglish, speakEnglish, uiLabel } from './englishCabinet';
 import { consultant } from './parity/states';
 import { CONSULTANT_PARITY_STATES } from './parity/consultantStates';
 
 const SHOTS = process.env.B640_SHOTS;
 /** Тот же проход по-русски — вторая половина пары снимков. */
 const RUSSIAN = process.env.B640_SHOTS_LANG === 'ru';
+const label = (russian: string): string => (RUSSIAN ? russian : uiLabel(russian));
 const PANEL = '.b640 aside.panel-col';
 
 type Opener = (page: Page) => Promise<unknown>;
@@ -27,17 +28,26 @@ const dialog =
 
 const OK = { state: 'ok', dialogsUsed: 3, dialogsLimit: 10, upgradePlan: 'pro' };
 
-/** Карточка записи: «Fix» открывает поле правки с «Save» и «Cancel». */
+/** Карточка записи: «Исправить» открывает поле правки. */
 const factEdit: Opener = async (page) => {
   await dialog(OK)(page);
-  await page.locator(`${PANEL} section.fc`).getByRole('button', { name: 'Fix' }).click();
+  await page
+    .locator(`${PANEL} section.fc`)
+    .getByRole('button', { name: label('Исправить') })
+    .click();
   await expect(page.locator(`${PANEL} section.fc textarea`)).toBeVisible();
 };
 
-/** Карточка записи, решённая «Yes»: итог с переходом в профиль. */
+/** Карточка записи, решённая «Верно»: итог с переходом в профиль. */
 const factSaved: Opener = async (page) => {
   await dialog(OK)(page);
-  await page.locator(`${PANEL} section.fc`).getByRole('button', { name: 'Yes' }).click();
+  await page.route('**/api/v1/candidate/memory/*', (route) =>
+    route.fulfill({ json: { data: { ok: true } } }),
+  );
+  await page
+    .locator(`${PANEL} section.fc`)
+    .getByRole('button', { name: label('Верно') })
+    .click();
   await expect(page.locator(`${PANEL} .fc-saved`)).toBeVisible();
 };
 
