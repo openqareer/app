@@ -1,6 +1,6 @@
 import { isRussianInterface } from '../../../shared/i18n/dates';
 import { interfaceLocale } from '../../../shared/i18n/t';
-import { COUNTRY_NAMES } from '../../../shared/locationGazetteer';
+import { CITY_NAMES, COUNTRY_NAMES } from '../../../shared/locationGazetteer';
 import { latinCityName } from '../../../shared/placeNames';
 
 const CYRILLIC = /[а-яё]/iu;
@@ -31,6 +31,33 @@ function titled(slug: string): string {
     .join(' ');
 }
 
+/** Города «Релокации», которых нет среди названий для разбора вакансий. */
+const RELOCATION_CITY_NAMES: Readonly<Record<string, string>> = {
+  'франкфурт-на-майне': 'Frankfurt',
+  кёльн: 'Cologne',
+  штутгарт: 'Stuttgart',
+  дюссельдорф: 'Düsseldorf',
+  ларнака: 'Larnaca',
+  пафос: 'Paphos',
+  'нови-сад': 'Novi Sad',
+  ниш: 'Niš',
+  шарджа: 'Sharjah',
+  кутаиси: 'Kutaisi',
+};
+
+let gazetteerCities: ReadonlyMap<string, string> | null = null;
+
+/** Город, у которого нет своей страницы, но есть название в справочнике мест: Лимасол, Дублин. */
+function gazetteerCity(name: string): string | undefined {
+  gazetteerCities ??= new Map(
+    Object.entries(CITY_NAMES)
+      .filter(([latin]) => /^[a-z -]+$/u.test(latin))
+      .reverse()
+      .map(([latin, label]) => [key(label), titled(latin.replaceAll(' ', '-'))]),
+  );
+  return RELOCATION_CITY_NAMES[key(name)] ?? gazetteerCities.get(key(name));
+}
+
 function part(name: string): string {
   if (!CYRILLIC.test(name)) return name;
   const code = countryCode(name);
@@ -39,7 +66,7 @@ function part(name: string): string {
     return names.of(code.toUpperCase()) ?? name;
   }
   const city = latinCityName(name);
-  return city ? titled(city) : name;
+  return city ? titled(city) : (gazetteerCity(name) ?? name);
 }
 
 /** «Москва, Россия» на языке интерфейса: в данных места записаны по-русски. */
