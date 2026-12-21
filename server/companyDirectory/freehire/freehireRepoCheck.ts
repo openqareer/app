@@ -83,17 +83,46 @@ export function confirmedToday(database: DatabaseSync, nowMs: number): number {
   return row.n;
 }
 
-function pending(database: DatabaseSync, limit: number): readonly Pending[] {
+const FULL_PASS_EVERY_MS = 24 * 3_600_000;
+/** Когда последний раз просматривались все размещения с начала; в базе, чтобы перезапуск не повторял проход. */
+const PASS_TABLE = 'CREATE TABLE IF NOT EXISTS freehire_repo_pass (id INTEGER PRIMARY KEY CHECK (id = 1), full_pass_at INTEGER NOT NULL)';
+
+function pendingFrom(database: DatabaseSync, after: string, limit: number): readonly Pending[] {
   const providers = CHECKED_PROVIDERS.map((p) => `'${p}'`).join(',');
   return database
     .prepare(
       `SELECT p.placement_id, p.company_key, p.provider, p.slug FROM company_placement p
-        WHERE p.discovered_by = 'freehire' AND p.type = 'ats' AND p.company_key IS NOT NULL
+        WHERE p.placement_id > ? AND p.discovered_by = 'freehire' AND p.type = 'ats' AND p.company_key IS NOT NULL
           AND p.provider IN (${providers})
           AND NOT EXISTS (SELECT 1 FROM freehire_repo_check c WHERE c.placement_id = p.placement_id)
         ORDER BY p.placement_id LIMIT ?`,
     )
-    .all(limit) as unknown as Pending[];
+    .all(after, limit) as unknown as Pending[];
+}
+
+/**
+ * B901 21.12: проверка идёт по placement_id, и каждый вызов заново проходил весь уже проверенный
+ * префикс (NOT EXISTS по каждой строке, 38,7 с одним вызовом на проде, время растёт с каждой проверкой).
+ * Теперь с наибольшего проверенного ключа (максимум по первичному ключу, мгновенно); а чтобы не терять
+ * новые размещения с меньшим ключом, раз в сутки проход идёт с начала.
+ */
+function pending(database: DatabaseSync, limit: number, nowMs: number): readonly Pending[] {
+  const last = database.prepare('SELECT max(placement_id) AS id FROM freehire_repo_check').get() as { id: string | null };
+  const ahead = pendingFrom(database, last.id ?? '', limit);
+  if (ahead.length > 0 || last.id === null) return ahead;
+  database.exec(PASS_TABLE);
+  const done = database.prepare('SELECT full_pass_at AS at FROM freehire_repo_pass WHERE id = 1').get() as { at: number } | undefined;
+  const stamp = database.prepare(
+    'INSERT INTO freehire_repo_pass (id, full_pass_at) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET full_pass_at = excluded.full_pass_at',
+  );
+  if (done === undefined) {
+    // Первый запуск после выкатки: проход с начала через сутки, а не сразу (он читает весь префикс).
+    stamp.run(nowMs);
+    return ahead;
+  }
+  if (nowMs - done.at < FULL_PASS_EVERY_MS) return ahead;
+  stamp.run(nowMs);
+  return pendingFrom(database, '', limit);
 }
 
 export interface CheckTotals {
@@ -122,7 +151,7 @@ export async function checkRepoBoards(
   let withJobs = 0;
   let dead = 0;
   let promoted = 0;
-  const rows = pending(database, limit);
+  const rows = pending(database, limit, now());
   for (const row of rows) {
     const jobs = await count(row.provider, row.slug);
     const at = now();
