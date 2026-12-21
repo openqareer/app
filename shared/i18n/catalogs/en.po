@@ -7257,7 +7257,7 @@ msgid "Если аккаунт существует, письмо со ссыл�
 msgstr "If an account exists, we sent a reset link to that email."
 
 #. js-lingui-explicit-id
-#: server/auth/passwordResetEmail.ts:70
+#: server/auth/passwordResetEmail.ts:76
 msgid "Если вы не запрашивали сброс, ничего делать не нужно."
 msgstr "If you did not request a reset, you can ignore this email."
 
@@ -8294,7 +8294,7 @@ msgid "Задайте город, формат и деньги"
 msgstr "Set your city, work setup, and salary"
 
 #. js-lingui-explicit-id
-#: server/auth/passwordResetEmail.ts:69
+#: server/auth/passwordResetEmail.ts:75
 msgid "Задать новый пароль"
 msgstr "Set a new password"
 
@@ -9090,14 +9090,14 @@ msgstr "Health"
 #. js-lingui-explicit-id
 #: server/auth/appSignInEmail.ts:42
 #: server/auth/passkeyAddedEmail.ts:28
-#: server/auth/passwordResetEmail.ts:63
+#: server/auth/passwordResetEmail.ts:69
 msgid "Здравствуйте, {name}!"
 msgstr "Hello {name},"
 
 #. js-lingui-explicit-id
 #: server/auth/appSignInEmail.ts:43
 #: server/auth/passkeyAddedEmail.ts:29
-#: server/auth/passwordResetEmail.ts:64
+#: server/auth/passwordResetEmail.ts:70
 msgid "Здравствуйте!"
 msgstr "Hello,"
 
@@ -12046,7 +12046,7 @@ msgid "Мы отправили код на {email}. Он действует 15 �
 msgstr "We sent a code to {email}. It is valid for 15 minutes."
 
 #. js-lingui-explicit-id
-#: server/auth/passwordResetEmail.ts:66
+#: server/auth/passwordResetEmail.ts:72
 msgid "Мы получили запрос на сброс пароля. Ссылка действует один час и сработает только один раз."
 msgstr "We received a request to reset your password. The link works once and expires in one hour."
 
@@ -20835,7 +20835,7 @@ msgid "Полезные доказательства"
 msgstr "Useful evidence"
 
 #. js-lingui-explicit-id
-#: server/auth/emailPrivacyFooter.ts:12
+#: server/auth/emailPrivacyFooter.ts:17
 #: src/features/site/AuthSiteFrame.tsx:40
 msgid "Политика обработки персональных данных"
 msgstr "Privacy policy"
@@ -24941,12 +24941,12 @@ msgid "сборка {sha}"
 msgstr "build {sha}"
 
 #. js-lingui-explicit-id
-#: server/auth/passwordResetEmail.ts:65
+#: server/auth/passwordResetEmail.ts:71
 msgid "Сброс пароля"
 msgstr "Reset your password"
 
 #. js-lingui-explicit-id
-#: server/auth/passwordResetEmail.ts:61
+#: server/auth/passwordResetEmail.ts:67
 msgid "Сброс пароля — OpenQareer"
 msgstr "Reset your OpenQareer password"
 

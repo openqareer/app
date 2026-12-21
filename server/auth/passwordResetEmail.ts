@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { isTranslatedAuthLanguage, localizeAuthTarget } from '../../shared/authLanguagePath';
+import type { CabinetLanguage } from '../../shared/i18n/language';
 import { t } from '../../shared/i18n/t';
 import type { PasswordResetDelivery } from './authService';
 import { privacyFooterHtml } from './emailPrivacyFooter';
@@ -18,9 +20,7 @@ export function buildPasswordResetNotifier({
   fetchImpl = fetch,
 }: PasswordResetNotifierOptions): (input: PasswordResetDelivery) => Promise<void> {
   return async (input) => {
-    // Страница сброса есть на русском и английском: остальные языки ведём на английскую.
-    const english = requestLanguage() !== 'ru';
-    const resetUrl = new URL(english ? '/en/reset-password' : '/reset-password', publicBaseUrl);
+    const resetUrl = new URL(resetPath(requestLanguage()), publicBaseUrl);
     resetUrl.searchParams.set('token', input.token);
     const text = emailText(input.displayName);
     const response = await fetchImpl('https://api.resend.com/emails', {
@@ -45,6 +45,12 @@ export function buildPasswordResetNotifier({
       throw new Error(`password reset email rejected with status ${response.status}`);
     }
   };
+}
+
+/** Язык без своей страницы сброса ведём на английскую. */
+function resetPath(language: CabinetLanguage): string {
+  const page = language === 'ru' || isTranslatedAuthLanguage(language) ? language : 'en';
+  return localizeAuthTarget('/reset-password', page);
 }
 
 interface EmailText {

@@ -80,6 +80,16 @@ describe('B845: письма кандидату на языке аккаунта
     });
   }
 
+  it.each([
+    ['ru', '/reset-password?', '/legal/privacy'],
+    ['de', '/de/reset-password?', '/en/legal/privacy'],
+    ['fr', '/en/reset-password?', '/en/legal/privacy'],
+  ] as const)('сброс пароля: %s ведёт на готовые страницы', async (language, reset, policy) => {
+    const { html } = await letter(language, LETTERS['сброс пароля']!);
+    expect(html).toContain(`https://openqareer.com${reset}`);
+    expect(html).toContain(`https://openqareer.com${policy}`);
+  });
+
   it('русское письмо о списании прежнее', async () => {
     const { subject, text } = await letter('ru', LETTERS['списание за тариф']!);
     expect(subject).toBe('Списание за тариф Pro 24 декабря 2026 г. в 11:00');

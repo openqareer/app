@@ -7257,7 +7257,7 @@ msgid "Если аккаунт существует, письмо со ссыл�
 msgstr "Si un compte existe, nous avons envoyé un lien de réinitialisation à cette adresse."
 
 #. js-lingui-explicit-id
-#: server/auth/passwordResetEmail.ts:70
+#: server/auth/passwordResetEmail.ts:76
 msgid "Если вы не запрашивали сброс, ничего делать не нужно."
 msgstr "Si vous n’avez pas demandé de réinitialisation, vous n’avez rien à faire."
 
@@ -8294,7 +8294,7 @@ msgid "Задайте город, формат и деньги"
 msgstr "Définissez votre ville, votre mode de travail et votre salaire"
 
 #. js-lingui-explicit-id
-#: server/auth/passwordResetEmail.ts:69
+#: server/auth/passwordResetEmail.ts:75
 msgid "Задать новый пароль"
 msgstr "Définir un nouveau mot de passe"
 
@@ -9090,14 +9090,14 @@ msgstr "Santé"
 #. js-lingui-explicit-id
 #: server/auth/appSignInEmail.ts:42
 #: server/auth/passkeyAddedEmail.ts:28
-#: server/auth/passwordResetEmail.ts:63
+#: server/auth/passwordResetEmail.ts:69
 msgid "Здравствуйте, {name}!"
 msgstr "Bonjour {name},"
 
 #. js-lingui-explicit-id
 #: server/auth/appSignInEmail.ts:43
 #: server/auth/passkeyAddedEmail.ts:29
-#: server/auth/passwordResetEmail.ts:64
+#: server/auth/passwordResetEmail.ts:70
 msgid "Здравствуйте!"
 msgstr "Bonjour,"
 
@@ -12046,7 +12046,7 @@ msgid "Мы отправили код на {email}. Он действует 15 �
 msgstr "Nous avons envoyé un code à {email}. Il est valable 15 minutes."
 
 #. js-lingui-explicit-id
-#: server/auth/passwordResetEmail.ts:66
+#: server/auth/passwordResetEmail.ts:72
 msgid "Мы получили запрос на сброс пароля. Ссылка действует один час и сработает только один раз."
 msgstr "Nous avons reçu une demande de réinitialisation de votre mot de passe. Le lien est valable une heure et ne fonctionne qu’une fois."
 
@@ -20835,7 +20835,7 @@ msgid "Полезные доказательства"
 msgstr "Preuves utiles"
 
 #. js-lingui-explicit-id
-#: server/auth/emailPrivacyFooter.ts:12
+#: server/auth/emailPrivacyFooter.ts:17
 #: src/features/site/AuthSiteFrame.tsx:40
 msgid "Политика обработки персональных данных"
 msgstr "Politique de confidentialité"
@@ -24941,12 +24941,12 @@ msgid "сборка {sha}"
 msgstr "build {sha}"
 
 #. js-lingui-explicit-id
-#: server/auth/passwordResetEmail.ts:65
+#: server/auth/passwordResetEmail.ts:71
 msgid "Сброс пароля"
 msgstr "Réinitialiser le mot de passe"
 
 #. js-lingui-explicit-id
-#: server/auth/passwordResetEmail.ts:61
+#: server/auth/passwordResetEmail.ts:67
 msgid "Сброс пароля — OpenQareer"
 msgstr "Réinitialisez votre mot de passe OpenQareer"
 
