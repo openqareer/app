@@ -50,3 +50,55 @@ describe('companyLanePerHost (B628 throughput)', () => {
     expect(pickCompanyLane(sorted, 96, companyLanePerHost, (s) => s.host)).toHaveLength(16);
   });
 });
+
+describe('B903 — lane throughput', () => {
+  it('the lane takes three times the old 96 channels per tick', async () => {
+    const { COMPANY_LANE_LIMIT } = await import('./syncWave');
+    expect(COMPANY_LANE_LIMIT).toBe(288);
+  });
+
+  it('single-host ATS services get the service limit, not the corporate-site one', () => {
+    for (const host of [
+      'recruiting.paylocity.com',
+      'join.com',
+      'recruitingbypaycor.com',
+      'workforcenow.adp.com',
+      'careers.hireology.com',
+      'recruit.zoho.com',
+    ]) {
+      expect(companyLanePerHost(host)).toBe(16);
+    }
+    expect(companyLanePerHost('www.example.com')).toBe(3);
+  });
+
+  it('failing channels yield seats to healthy ones but keep a reserved share', async () => {
+    const { pickCompanyLaneWithRetries, FAILING_LANE_RESERVE } = await import('./syncWave');
+    const healthy = Array.from({ length: 400 }, (_, i) => ({ id: `h${i}`, host: `h${i}.io`, bad: false }));
+    const failing = Array.from({ length: 100 }, (_, i) => ({ id: `f${i}`, host: `f${i}.io`, bad: true }));
+    const picked = pickCompanyLaneWithRetries(
+      [...failing, ...healthy],
+      288,
+      3,
+      (s) => s.host,
+      (s) => s.bad,
+    );
+    expect(picked).toHaveLength(288);
+    expect(picked.filter((s) => s.bad)).toHaveLength(FAILING_LANE_RESERVE);
+    expect(picked[0]?.bad).toBe(false);
+  });
+
+  it('failing channels take every free seat when healthy ones run out', async () => {
+    const { pickCompanyLaneWithRetries } = await import('./syncWave');
+    const healthy = Array.from({ length: 10 }, (_, i) => ({ id: `h${i}`, host: `h${i}.io`, bad: false }));
+    const failing = Array.from({ length: 500 }, (_, i) => ({ id: `f${i}`, host: `f${i}.io`, bad: true }));
+    const picked = pickCompanyLaneWithRetries(
+      [...healthy, ...failing],
+      288,
+      3,
+      (s) => s.host,
+      (s) => s.bad,
+    );
+    expect(picked).toHaveLength(288);
+    expect(picked.filter((s) => !s.bad)).toHaveLength(10);
+  });
+});

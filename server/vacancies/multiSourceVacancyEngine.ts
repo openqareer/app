@@ -117,7 +117,7 @@ import {
   COMPANY_LANE_LIMIT,
   companyLanePerHost,
   COMPANY_LANE_SOURCE_TIMEOUT_MS,
-  pickCompanyLane,
+  pickCompanyLaneWithRetries,
   pickWave,
 } from './syncWave';
 import {
@@ -2616,11 +2616,12 @@ export class MultiSourceVacancyEngine {
       [...this.running.keys()].flatMap((id) => this.sources.get(id) ?? []),
       (source) => source.targetUrl,
     );
-    const companyLane = pickCompanyLane(
+    const companyLane = pickCompanyLaneWithRetries(
       ready.filter((source) => tierOf(source) === 1),
       COMPANY_LANE_LIMIT,
       companyLanePerHost,
       sourceHost,
+      (source) => this.scheduler.failureStreak(source.id) > 0,
     );
     const live = pickWave(
       ready.filter((source) => tierOf(source) !== 1),

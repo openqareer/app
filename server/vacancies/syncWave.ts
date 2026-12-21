@@ -32,7 +32,7 @@ export function pickWave<T>(
  * полоса берёт до COMPANY_LANE_LIMIT каналов, но не больше
  * COMPANY_LANE_PER_HOST на один хост (все доски Greenhouse — один API).
  */
-export const COMPANY_LANE_LIMIT = 96;
+export const COMPANY_LANE_LIMIT = 288;
 export const COMPANY_LANE_PER_HOST = 3;
 export const COMPANY_LANE_CONCURRENCY = 24;
 /**
@@ -41,7 +41,7 @@ export const COMPANY_LANE_CONCURRENCY = 24;
  */
 export const ATS_SERVICE_PER_HOST = 16;
 const ATS_API_HOST =
-  /(?:^|\.)(?:greenhouse\.io|lever\.co|ashbyhq\.com|workable\.com|smartrecruiters\.com|recruitee\.com|personio\.(?:de|com)|pinpointhq\.com|breezy\.hr|bamboohr\.com|teamtailor\.com|myworkdayjobs\.com)$/;
+  /(?:^|\.)(?:greenhouse\.io|lever\.co|ashbyhq\.com|workable\.com|smartrecruiters\.com|recruitee\.com|personio\.(?:de|com)|pinpointhq\.com|breezy\.hr|bamboohr\.com|teamtailor\.com|myworkdayjobs\.com|paylocity\.com|join\.com|recruitingbypaycor\.com|adp\.com|hireology\.com|ultipro\.com|ukg\.com|zohorecruit\.[a-z.]+|recruit\.zoho\.[a-z.]+)$/;
 
 export function companyLanePerHost(host: string): number {
   return ATS_API_HOST.test(host) ? ATS_SERVICE_PER_HOST : COMPANY_LANE_PER_HOST;
@@ -67,4 +67,27 @@ export function pickCompanyLane<T>(
     picked.push(item);
   }
   return picked;
+}
+
+/**
+ * B903: на проде 21.12 лента брала 96 каналов за такт (около 1 000 обходов в час)
+ * при 246 тыс. площадок: 11 % за сутки, 40 % за трое. Лимит утроен; 40 % мест
+ * съедали площадки с ошибкой, которые возвращаются после паузы каждые сутки, —
+ * им оставлена закреплённая доля, остальное идёт здоровым.
+ */
+export const FAILING_LANE_RESERVE = 48;
+
+export function pickCompanyLaneWithRetries<T>(
+  sorted: readonly T[],
+  limit: number,
+  perHost: number | ((host: string) => number),
+  hostOf: (item: T) => string,
+  isFailing: (item: T) => boolean,
+): T[] {
+  const failing = sorted.filter(isFailing);
+  const healthy = sorted.filter((item) => !isFailing(item));
+  const reserve = Math.min(failing.length, FAILING_LANE_RESERVE, limit);
+  const live = pickCompanyLane(healthy, limit - reserve, perHost, hostOf);
+  const retries = pickCompanyLane(failing, limit - live.length, perHost, hostOf);
+  return [...live, ...retries];
 }
