@@ -73,6 +73,13 @@ function siteUrl(input: WaysInput): string | undefined {
   return undefined;
 }
 
+const LINKEDIN_JOB = /^\/jobs\/view\/(?:[^/]*-)?\d{6,}\/?$/u;
+
+/** Вакансия LinkedIn: на неё откликаются через отклик, как из списка, а не с её страницы (B868). */
+function isLinkedInJob(url: URL): boolean {
+  return /(?:^|\.)linkedin\.com$/u.test(url.hostname) && LINKEDIN_JOB.test(url.pathname);
+}
+
 /**
  * B726: название и надпись ссылки — те же, что в меню строки (`sourceLinkLabel`): «Сайт
  * компании» — только у работодателя, пост Telegram — постом, иначе имя источника.
@@ -106,8 +113,16 @@ function siteWay(input: WaysInput): ApplyWay | undefined {
       action: { kind: 'letter', label: t('Заполнить анкету') },
     };
   }
-  const url = siteUrl(input);
-  return url ? linkWay(new URL(url), input) : undefined;
+  const href = siteUrl(input);
+  if (!href) return undefined;
+  const url = new URL(href);
+  if (!isLinkedInJob(url)) return linkWay(url, input);
+  return {
+    id: 'site',
+    title: 'LinkedIn',
+    icon: 'responses',
+    action: { kind: 'letter', label: t('Откликнуться') },
+  };
 }
 
 /** Способы отклика по порядку макета: знакомый (рекомендуем), hh.ru, сайт. Только известные по вакансии. */
