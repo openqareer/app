@@ -28,22 +28,42 @@ function vacancy(n: number): UnifiedVacancy {
   } as unknown as UnifiedVacancy;
 }
 
+const keeper = (sourceId: string): UnifiedVacancy => ({
+  ...vacancy(99),
+  id: `${sourceId}:open`,
+});
+
+/** Удачный опрос и одна открытая вакансия: без них снятиям источника не верят. */
+function alive(store: SqliteVacancyPoolStore, sourceId: string): void {
+  store.saveSourceState({
+    sourceId,
+    lastStatus: 'healthy',
+    lastSyncAt: new Date(NOW).toISOString(),
+    itemsFoundTotal: 1,
+    itemsActiveTotal: 1,
+  });
+}
+
 function setup(count = 3) {
   const dir = mkdtempSync(join(tmpdir(), 'oq-purge-'));
   dirs.push(dir);
   const databasePath = join(dir, 'pool.db');
   const store = new SqliteVacancyPoolStore({ databasePath });
-  store.replaceSourceSlice(
-    SOURCE,
-    Array.from({ length: count }, (_, i) => vacancy(i + 1)),
-  );
+  store.replaceSourceSlice(SOURCE, [
+    ...Array.from({ length: count }, (_, i) => vacancy(i + 1)),
+    keeper(SOURCE),
+  ]);
+  // Источник жив: открытая вакансия и удачное чтение после снятий.
   const database = new DatabaseSync(databasePath);
+  alive(store, SOURCE);
   for (const [table, column] of PEOPLE_REFERENCES)
     database.exec(`CREATE TABLE IF NOT EXISTS ${table} (${column} TEXT)`);
   const rows = () =>
-    (database.prepare('SELECT id FROM vacancy_pool ORDER BY id').all() as { id: string }[]).map(
-      (row) => row.id,
-    );
+    (
+      database
+        .prepare("SELECT id FROM vacancy_pool WHERE id NOT LIKE '%:open' ORDER BY id")
+        .all() as { id: string }[]
+    ).map((row) => row.id);
   const purge = (mode: 'on' | 'dry' = 'on', windowRows?: number) =>
     createExpiredPurge(database, { mode, now: () => NOW, windowRows });
   return { store, database, rows, purge };
@@ -95,6 +115,8 @@ describe('B878 purge of long-expired vacancies', () => {
     );
     expect(await purge('on', 2).step()).toMatchObject({ removed: 2, passFinished: false });
     expect(await purge('on', 2).step()).toMatchObject({ removed: 4, passFinished: false });
+    // Шестая строка пула — открытая вакансия источника.
+    expect(await purge('on', 2).step()).toMatchObject({ removed: 5, passFinished: false });
     expect(await purge('on', 2).step()).toMatchObject({ removed: 5, passFinished: true });
     expect(rows()).toEqual([]);
   });
@@ -222,7 +244,9 @@ describe('B878 purge holds vacancies buried by a lying HEAD', () => {
     'keeps %s until it is rechecked with GET',
     async (id) => {
       const { store, database, purge } = setup(0);
-      store.replaceSourceSlice(id.split(':')[0]!, [{ ...vacancy(1), id }]);
+      const source = id.split(':')[0]!;
+      store.replaceSourceSlice(source, [{ ...vacancy(1), id }, keeper(source)]);
+      alive(store, source);
       store.markExpired([id], OLD);
       expect((await purge().step()).removed).toBe(0);
       expect(database.prepare('SELECT 1 FROM vacancy_pool WHERE id = ?').get(id)).toBeDefined();
@@ -235,10 +259,39 @@ describe('B878 purge holds sources whose expiry cannot be trusted', () => {
     'keeps %s even when expired after the HEAD fix',
     async (id) => {
       const { store, database, purge } = setup(0);
-      store.replaceSourceSlice(id.split(':')[0]!, [{ ...vacancy(1), id }]);
+      const source = id.split(':')[0]!;
+      store.replaceSourceSlice(source, [{ ...vacancy(1), id }, keeper(source)]);
+      alive(store, source);
       store.markExpired([id], OLD);
       expect((await purge().step()).removed).toBe(0);
       expect(database.prepare('SELECT 1 FROM vacancy_pool WHERE id = ?').get(id)).toBeDefined();
     },
   );
+});
+
+describe('B878 purge trusts an expiry only from a living, freshly read source', () => {
+  const attempt = async (lastStatus: 'healthy' | 'error', lastSyncAt: string, open = true) => {
+    const { store, purge, database } = setup(1);
+    store.markExpired([`${SOURCE}:1`, ...(open ? [] : [`${SOURCE}:open`])], OLD);
+    database
+      .prepare('UPDATE vacancy_source_state SET last_status = ?, last_sync_at = ?')
+      .run(lastStatus, lastSyncAt);
+    return (await purge().step()).removed;
+  };
+
+  it('removes when the source is healthy, was read after the expiry and has open rows', async () => {
+    expect(await attempt('healthy', RECENT)).toBe(1);
+  });
+
+  it('holds when the last read failed', async () => {
+    expect(await attempt('error', RECENT)).toBe(0);
+  });
+
+  it('holds when the source was not read since the expiry', async () => {
+    expect(await attempt('healthy', '2026-11-30T00:00:00.000Z')).toBe(0);
+  });
+
+  it('holds a source with no open vacancy left', async () => {
+    expect(await attempt('healthy', RECENT, false)).toBe(0);
+  });
 });
