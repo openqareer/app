@@ -208,6 +208,20 @@ describe('B641: ответы в форме Easy Apply в окне LinkedIn пр�
     expect(p.submitted()).toBe(false);
   });
 
+  it('форму, которую кандидат закрыл и открыл сам, снова показывает до отправки', () => {
+    const p = page(FORM);
+    p.run();
+    // LinkedIn рисует новое окно формы со своими значениями.
+    const old = p.doc.getElementById('dialog')!;
+    const fresh = old.cloneNode(true) as HTMLElement;
+    old.replaceWith(fresh);
+    fresh.querySelector('#s3')!.addEventListener('click', () => fresh.remove());
+    expect(p.confirm().at(-1)).toBe('ready');
+    expect(p.doc.getElementById('dialog')).not.toBeNull();
+    expect(p.confirm().at(-1)).not.toBe('ready');
+    expect(p.doc.getElementById('dialog')).toBeNull();
+  });
+
   it('без подтверждения и с пустым обязательным вопросом не отправляет', () => {
     const p = page(FORM.replace('with Team Management', 'with Kubernetes'), JOB, true);
     expect(p.run().at(-1)).toBe('needs_candidate');
