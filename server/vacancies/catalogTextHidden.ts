@@ -58,6 +58,12 @@ export function catalogEntriesTotalSql(
      WHERE e.status = 'active' AND e.path <> '') AS n`;
 }
 
+/**
+ * Букв и цифр сверх названия, с которых выдержка — текст. Прод 22.12: у paycom выдержка из списка —
+ * 149–153 знака оборванной фразы, и страница с ней пустая.
+ */
+const MIN_EXCERPT_CHARS = 150;
+
 export const POOL_ID_FROM = 'cluster-'.length + 1;
 const WINDOW_ROWS = 500;
 const STEP_BUDGET_MS = 400;
@@ -71,9 +77,8 @@ export interface ScanRow {
 }
 
 /**
- * Единое правило «у карточки есть текст»: его читают и страница (`catalogCardHasText`: noindex), и
- * обход (скрытие). Текст даёт полное описание, короткое описание, выжимка кластера или наша
- * русская сводка.
+ * Правило страницы (`catalogCardHasText`: noindex): полное описание, короткое описание, выжимка
+ * кластера или наша русская сводка.
  */
 export function cardHasText(card: {
   readonly title: string;
@@ -86,14 +91,20 @@ export function cardHasText(card: {
   );
 }
 
+/**
+ * Правило списков (обход и отметка первых окон): выдержка из списка площадки — ещё не текст.
+ * Полный текст годится и короткий.
+ */
 export function entryHasText(
-  row: Pick<ScanRow, 'title' | 'summary'> & PoolTexts & { readonly ru?: number },
+  row: Pick<ScanRow, 'title' | 'summary'> & Partial<PoolTexts> & { readonly ru?: number },
 ): boolean {
-  return cardHasText({
-    title: row.title,
-    texts: [row.full, row.short, row.summary],
-    hasRuSummary: row.ru === 1,
-  });
+  return (
+    row.ru === 1 ||
+    meaningfulText(row.full ?? '', row.title) !== '' ||
+    [row.short, row.summary].some(
+      (text) => meaningfulText(text ?? '', row.title, MIN_EXCERPT_CHARS) !== '',
+    )
+  );
 }
 
 export interface TextScanState {
@@ -186,9 +197,7 @@ export function createCatalogTextScan(
   const { window, pool, hide, show } = prepareScan(database);
 
   const hasText = (row: ScanRow): boolean => {
-    if (cardHasText({ title: row.title, texts: [row.summary], hasRuSummary: row.ru === 1 })) {
-      return true;
-    }
+    if (entryHasText(row)) return true;
     const texts = pool.get(row.cluster_id.slice(POOL_ID_FROM - 1)) as PoolTexts | undefined;
     return entryHasText({ ...row, full: texts?.full ?? null, short: texts?.short ?? null });
   };

@@ -7,7 +7,9 @@ import { createFirstWindowMarks } from './catalogFirstWindowMarks';
 
 const TEXT = 'Настоящий текст вакансии от работодателя: обязанности и требования. '.repeat(3);
 
-function database(cards: ReadonlyArray<{ id: string; summary?: string; full?: string }>) {
+function database(
+  cards: ReadonlyArray<{ id: string; summary?: string; full?: string; place?: string }>,
+) {
   const db = new DatabaseSync(':memory:');
   db.exec(VACANCY_CATALOG_ENTRIES_TABLE);
   db.exec(CATALOG_TEXT_HIDDEN_TABLE_SQL);
@@ -20,12 +22,13 @@ function database(cards: ReadonlyArray<{ id: string; summary?: string; full?: st
       `INSERT INTO catalog_entries (cluster_id, entry_key, path, title, company, location, is_remote, salary_label, summary,
          skills_json, source_url, source_name, published_at, last_seen_at, source_count, status, place_slug, place_label,
          role_slug, role_label, published_ms, last_seen_ms)
-       VALUES (?, ?, ?, 'Supervisor', 'Acme', NULL, 0, NULL, ?, '[]', 'https://x', NULL, 'd', 'd', 1, 'active', NULL, NULL, NULL, NULL, ?, 1)`,
+       VALUES (?, ?, ?, 'Supervisor', 'Acme', NULL, 0, NULL, ?, '[]', 'https://x', NULL, 'd', 'd', 1, 'active', ?, NULL, NULL, NULL, ?, 1)`,
     ).run(
       `cluster-${card.id}`,
       card.id,
       `/vacancies/job/${card.id}`,
       card.summary ?? '',
+      card.place ?? null,
       1000 - index,
     );
     db.prepare('INSERT INTO vacancy_pool (id, payload) VALUES (?, ?)').run(
@@ -55,27 +58,47 @@ describe('B891: отметка «текста нет» для первых ок�
     expect(queued).toEqual([{ vacancy_id: 'ats-oracle-x:1', rank: 0 }]);
   });
 
-  it('карточка с текстом в пуле не читается заново, пока не прошло полчаса', () => {
-    const db = database([{ id: 'ats-oracle-x:3', full: TEXT }]);
-    const reads: string[] = [];
-    const prepare = db.prepare.bind(db);
-    (db as { prepare: unknown }).prepare = (sql: string) => {
-      if (sql.includes('FROM vacancy_pool p')) reads.push(sql);
-      const statement = prepare(sql);
-      if (!sql.includes('FROM vacancy_pool p')) return statement;
-      const get = statement.get.bind(statement);
-      statement.get = (...args: never[]) => {
-        reads.push('get');
-        return get(...args);
-      };
-      return statement;
-    };
+  it('место обхода переживает перезапуск: новый процесс читает следующую карточку', () => {
+    const db = database([{ id: 'ats-oracle-x:1' }, { id: 'ats-oracle-x:2' }]);
+    let clock = 0;
+    const slow = { budgetMs: 1, now: () => (clock += 10) };
+    expect(createFirstWindowMarks(db, slow).step(1_000).marked).toBe(1);
+    expect(createFirstWindowMarks(db, slow).step(2_000).marked).toBe(1);
+    expect(readCatalogTextMarks(db, ['cluster-ats-oracle-x:2']).size).toBe(1);
+  });
+
+  it('города: за пределом общих окон отмечаются и город с главной, и остальной', () => {
+    const newer = Array.from({ length: 400 }, (_, index) => ({ id: `t:${index}`, summary: TEXT }));
+    const db = database([
+      ...newer,
+      { id: 'ats-oracle-x:ny', place: 'new-york' },
+      { id: 'ats-oracle-x:omsk', place: 'omsk' },
+    ]);
     const marks = createFirstWindowMarks(db);
-    marks.step(0);
-    marks.step(60_000);
-    expect(reads.filter((entry) => entry === 'get')).toHaveLength(1);
-    marks.step(31 * 60_000);
-    expect(reads.filter((entry) => entry === 'get')).toHaveLength(2);
+    for (let step = 0; step < 5; step += 1) marks.step(step);
+    expect(
+      readCatalogTextMarks(db, ['cluster-ats-oracle-x:ny', 'cluster-ats-oracle-x:omsk']).size,
+    ).toBe(2);
+  });
+
+  it('короткая выдержка из списка — не текст, короткий полный текст — текст', () => {
+    const excerpt =
+      'about wagamama from bowl to soul is not just how we serve food it is how we show up for our guests and our teams every single day of the week';
+    const db = database([
+      { id: 'ats-paycom-x:1', summary: excerpt },
+      { id: 'ats-paycom-x:2', full: excerpt },
+    ]);
+    createFirstWindowMarks(db).step(1_000);
+    expect([
+      ...readCatalogTextMarks(db, ['cluster-ats-paycom-x:1', 'cluster-ats-paycom-x:2']),
+    ]).toEqual(['cluster-ats-paycom-x:1']);
+  });
+
+  it('пройденный круг начинается заново', () => {
+    const db = database([{ id: 'ats-oracle-x:1', summary: TEXT }]);
+    const marks = createFirstWindowMarks(db);
+    expect(marks.step(0).passFinished).toBe(true);
+    expect(marks.step(1).passFinished).toBe(true);
   });
 
   it('чтение отметок в запросе страницы не обращается к vacancy_pool', () => {
