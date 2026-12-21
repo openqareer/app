@@ -2636,13 +2636,18 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     at: HhTextPosition,
     size: number,
   ): Array<{ id: string; ms: number; key: string; need: number; title?: string }> {
+    return at.phase === 'catalog' ? this.hhCatalogPage(at, size) : this.hhPoolPage(at, size);
+  }
+
+  /** B761: отдельное `published_ms <= ?` даёт индексу прыгнуть к курсору; с одним `OR` проход рос квадратично. */
+  private hhCatalogPage(
+    at: HhTextPosition,
+    size: number,
+  ): Array<{ id: string; ms: number; key: string; need: number }> {
     const needsText = hhNeedsTextOn('txt', 'pexp', 'pshort', 'phidden');
-    // B761: отдельное `published_ms <= ?` даёт индексу прыгнуть к курсору; с одним `OR`
-    // каждая порция читала индекс с самого начала, и проход рос квадратично.
-    if (at.phase === 'catalog') {
-      return this.database
-        .prepare(
-          `SELECT id, ms, key, CASE WHEN pid IS NOT NULL AND ${needsText} THEN 1 ELSE 0 END AS need
+    return this.database
+      .prepare(
+        `SELECT id, ms, key, CASE WHEN pid IS NOT NULL AND ${needsText} THEN 1 ELSE 0 END AS need
              FROM (SELECT substr(c.cluster_id, 9) AS id, c.published_ms AS ms, c.entry_key AS key,
                           p.id AS pid, p.expired_at AS pexp,
                           CASE WHEN p.id IS NOT NULL AND p.expired_at IS NULL THEN json_extract(p.payload, '$.descriptionShort') END AS pshort,
@@ -2657,14 +2662,20 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
                       AND c.published_ms <= ? AND (c.published_ms < ? OR c.entry_key > ?)
                     ORDER BY c.published_ms DESC, c.entry_key ASC
                     LIMIT ?)`,
-        )
-        .all(at.ms, at.ms, at.key, size) as Array<{
-        id: string;
-        ms: number;
-        key: string;
-        need: number;
-      }>;
-    }
+      )
+      .all(at.ms, at.ms, at.key, size) as Array<{
+      id: string;
+      ms: number;
+      key: string;
+      need: number;
+    }>;
+  }
+
+  private hhPoolPage(
+    at: HhTextPosition,
+    size: number,
+  ): Array<{ id: string; ms: number; key: string; need: number }> {
+    const needsText = hhNeedsTextOn('txt', 'pexp', 'pshort', 'phidden');
     return this.database
       .prepare(
         `SELECT id, ms, key, CASE WHEN cid IS NULL AND ${needsText} THEN 1 ELSE 0 END AS need
