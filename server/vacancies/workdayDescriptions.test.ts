@@ -227,7 +227,8 @@ describe('WorkdayDescriptionBackfill', () => {
       maxAttempts: 3,
     });
     for (let tick = 0; tick < 5; tick += 1) await backfill.step();
-    expect(calls).toBe(3);
+    // B891: отказ сети (третий вызов) попытку карточки не тратит: до отказа по maxAttempts нужен четвёртый вызов.
+    expect(calls).toBe(4);
     expect(pool.merged).toHaveLength(0);
     expect(pool.expired).toHaveLength(0);
   });

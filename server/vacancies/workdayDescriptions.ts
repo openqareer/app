@@ -4,6 +4,8 @@ import { detailTextSourceFor, isDetailTextSource, type DetailFormat } from './de
 import { WORKDAY_SOURCE_PREFIX } from './workdayBoardSources';
 import {
   FailureLog,
+  NETWORK_REASONS,
+  reasonForError,
   reasonForStatus,
   type FailureReason,
   type FailureReport,
@@ -73,6 +75,8 @@ export interface FamilyCounts {
 
 /** Состояние ворот массового прохода: почему он стоит (флаг, WAL, место). */
 export interface TextFillGate {
+  /** Цикл событий процесса не стоял долго: иначе запросы дозаполнения обрываются по таймауту. */
+  readonly calm: boolean;
   readonly flag: boolean;
   readonly wal: boolean;
   readonly room: boolean;
@@ -167,7 +171,8 @@ interface SourceAt {
   readonly position: number;
 }
 
-type Outcome = 'loaded' | 'gone' | 'failed' | 'throttled';
+/** `offline` — отказ сети: считается неудачей такта, но не карточки, и обрывает порцию площадки. */
+type Outcome = 'loaded' | 'gone' | 'failed' | 'throttled' | 'offline';
 
 /** Тексты досок-близнецов (один хост, два сайта) держатся в памяти недолго: хватает на соседний такт. */
 const TEXT_BY_URL_MAX = 500;
@@ -194,6 +199,8 @@ const IDLE_PAUSE_JITTER = 0.2;
  * базе занимал 38 с первой минуты (прод 25.11, 07:30Z): обход большой площадки — десятки мс.
  */
 const PROBE_BUDGET_MS = 2_000;
+/** Стоянка цикла от этого порога обрывает запросы по таймауту: массовый такт пропускается. */
+const LOOP_STALL_SKIP_MS = 3_000;
 const EMPTY_REPORT: WorkdayDescriptionReport = {
   requested: 0,
   loaded: 0,
@@ -218,7 +225,7 @@ function countByFamily(
       requested: now.requested + list.length,
       loaded: now.loaded + list.filter((o) => o === 'loaded').length,
       gone: now.gone + list.filter((o) => o === 'gone').length,
-      failed: now.failed + list.filter((o) => o === 'failed').length,
+      failed: now.failed + list.filter((o) => o === 'failed' || o === 'offline').length,
       throttled: now.throttled + list.filter((o) => o === 'throttled').length,
     };
   });
@@ -241,6 +248,7 @@ export class WorkdayDescriptionBackfill {
   private readonly hasRoom: () => boolean;
   private readonly massFill: () => boolean;
   private readonly familyPerTick: number | undefined;
+  private readonly loopStallMs: () => number;
   /** B891: текст карточки по адресу: одна карточка — один запрос, даже если она лежит на двух досках. */
   private readonly textByUrl = new Map<string, string>();
   /** B891: когда хост семейства можно спрашивать снова. */
@@ -275,6 +283,8 @@ export class WorkdayDescriptionBackfill {
     massFill?: () => boolean;
     /** B891: сколько досок семейства за такт; без него — число из читалки (`family.perTick`). */
     familyPerTick?: number;
+    /** B891: самая долгая стоянка цикла событий за последние секунды (уже снятое значение монитора). */
+    loopStallMs?: () => number;
   }) {
     this.pool = options.pool;
     this.sourceIds = options.sourceIds;
@@ -290,6 +300,7 @@ export class WorkdayDescriptionBackfill {
     this.hasRoom = options.hasRoom ?? (() => true);
     this.massFill = options.massFill ?? (() => true);
     this.familyPerTick = options.familyPerTick;
+    this.loopStallMs = options.loopStallMs ?? (() => 0);
   }
 
   /** Один тик; если прошлый ещё идёт, новый не начинается. */
@@ -332,7 +343,7 @@ export class WorkdayDescriptionBackfill {
         requested: flat.length,
         loaded: flat.filter((o) => o === 'loaded').length,
         gone: flat.filter((o) => o === 'gone').length,
-        failed: flat.filter((o) => o === 'failed').length,
+        failed: flat.filter((o) => o === 'failed' || o === 'offline').length,
         throttled: flat.filter((o) => o === 'throttled').length,
       };
     } finally {
@@ -344,15 +355,20 @@ export class WorkdayDescriptionBackfill {
 
   private gateReport(): { gate: TextFillGate; gateChanged: boolean } {
     const gate = this.gateState();
-    const key = `${gate.flag}|${gate.wal}|${gate.room}`;
+    const key = `${gate.flag}|${gate.wal}|${gate.room}|${gate.calm}`;
     const gateChanged = key !== this.lastGateKey;
     this.lastGateKey = key;
     return { gate, gateChanged };
   }
 
+  private loopCalm(): boolean {
+    return this.loopStallMs() < LOOP_STALL_SKIP_MS;
+  }
+
   private gateState(): TextFillGate {
     const state = this.pool.textFillGateState?.();
     return {
+      calm: this.loopCalm(),
       flag: this.massFill(),
       wal: state?.wal ?? true,
       room: state?.room ?? true,
@@ -363,7 +379,7 @@ export class WorkdayDescriptionBackfill {
   /** Площадки с работой — все; новые, разбуженные и пустые — в пределах бюджета такта. */
   private dueSources(nowMs: number): { working: SourceAt[]; probes: SourceAt[] } {
     const room = this.hasRoom();
-    const mass = this.massFill();
+    const mass = this.massFill() && this.loopCalm();
     const priority = new Set(this.pool.sourcesWithPriority?.() ?? []);
     const eligible = this.sourceIds()
       .map((sourceId, position) => ({ sourceId, position }))
@@ -479,6 +495,7 @@ export class WorkdayDescriptionBackfill {
       if (index > 0) await this.sleep(this.delayMs);
       const outcome = await this.loadOne(sourceId, batch[index]!);
       outcomes.push(outcome);
+      if (outcome === 'offline') break;
       if (outcome === 'throttled') {
         const pause = source?.throttlePauseMs ?? DEFAULT_THROTTLE_PAUSE_MS;
         this.nextDueAt.set(sourceId, this.now() + pause);
@@ -497,8 +514,8 @@ export class WorkdayDescriptionBackfill {
     let response: WorkdayDetailResponse;
     try {
       response = await this.fetchDetail(url, source.format);
-    } catch {
-      return this.fail(vacancy.id, sourceId, 'network');
+    } catch (error: unknown) {
+      return this.fail(vacancy.id, sourceId, reasonForError(error));
     }
     if (response.status === 429 || (response.status === 403 && source.backoffOn403)) {
       return 'throttled';
@@ -564,6 +581,8 @@ export class WorkdayDescriptionBackfill {
 
   private fail(id: string, sourceId: string, reason: FailureReason, by = 1): Outcome {
     this.failures.add(sourceId, reason);
+    // Сеть упала у нас, а не у карточки: попытки она не теряет, площадка ждёт обычный темп.
+    if (NETWORK_REASONS.has(reason)) return 'offline';
     this.attempts.set(id, (this.attempts.get(id) ?? 0) + by);
     return 'failed';
   }
