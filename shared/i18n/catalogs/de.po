@@ -18153,7 +18153,7 @@ msgstr "Annehmen"
 #. js-lingui-explicit-id
 #: src/features/b640/offers/OfferTermsScreen.tsx:85
 msgid "Принял оффер, перейти в «Работаю»"
-msgstr "Ich habe angenommen, zu „Berufstätig“ wechseln"
+msgstr "Angenommen, „Berufstätig“ setzen"
 
 #. js-lingui-explicit-id
 #: src/features/b640/diary/KpiReviewScreen.tsx:106

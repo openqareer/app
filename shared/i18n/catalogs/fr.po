@@ -18153,7 +18153,7 @@ msgstr "Accepter"
 #. js-lingui-explicit-id
 #: src/features/b640/offers/OfferTermsScreen.tsx:85
 msgid "Принял оффер, перейти в «Работаю»"
-msgstr "J’ai accepté, passer à « En poste »"
+msgstr "Accepté, passer à « En poste »"
 
 #. js-lingui-explicit-id
 #: src/features/b640/diary/KpiReviewScreen.tsx:106
