@@ -5,15 +5,15 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { readDiskCapacity } from './diskCapacity';
 import { createTextNeedFill } from './textNeedQueue';
+import { createWalGate } from './textFillGuard';
 
 /** Доля времени цикла, которую занимает заполнение: пауза после шага = работа × (1 / доля − 1). */
 export const MAX_DUTY = 0.05;
 const MIN_PAUSE_MS = 500;
 const AFTER_FAILURE_MS = 10 * 60_000;
+const WAL_RETRY_MS = 60_000;
 const FIRST_STEP_MS = 60_000;
 const REPORT_EVERY_STEPS = 500;
-/** Как у пережатия и обхода каталога: раздутый WAL — заполнение ждёт. */
-const MAX_WAL_MB = 600;
 
 export function pauseAfter(workMs: number): number {
   return Math.max(MIN_PAUSE_MS, Math.ceil(workMs * (1 / MAX_DUTY - 1)));
@@ -40,6 +40,8 @@ export function scheduleTextNeedFill(
   },
 ): void {
   const fill = createTextNeedFill(database, immediate(database));
+  const walOpen = createWalGate();
+  let waiting = false;
   let steps = 0;
   let checked = 0;
   let queued = 0;
@@ -47,10 +49,12 @@ export function scheduleTextNeedFill(
     let delay = MIN_PAUSE_MS;
     try {
       const wal = readDiskCapacity(database.location() ?? undefined)?.walSizeMb ?? 0;
-      if (wal > MAX_WAL_MB) {
-        log.info({ walSizeMb: wal }, 'text-need-fill-waiting');
-        delay = AFTER_FAILURE_MS;
+      if (!walOpen(wal)) {
+        if (!waiting) log.info({ walSizeMb: wal }, 'text-need-fill-waiting');
+        waiting = true;
+        delay = WAL_RETRY_MS;
       } else {
+        waiting = false;
         const startedAt = performance.now();
         const slice = fill();
         const workMs = performance.now() - startedAt;

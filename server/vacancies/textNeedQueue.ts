@@ -118,7 +118,7 @@ function prepareFillStatements(database: DatabaseSync) {
     'SELECT i.id AS id, i.source_id AS sourceId, i.published_ms AS ms FROM vacancy_pool_index i';
   return {
     dated: database.prepare(
-      `${head} WHERE i.expired = 0 AND i.published_ms IS NOT NULL
+      `${head} WHERE i.expired = 0 AND i.published_ms IS NOT NULL AND i.published_ms <= ?1
           AND (i.published_ms < ?1 OR (i.published_ms = ?1 AND i.id < ?2))
         ORDER BY i.published_ms DESC, i.id DESC LIMIT ?3`,
     ),

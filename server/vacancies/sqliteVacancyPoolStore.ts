@@ -2740,7 +2740,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const queue = this.database.prepare(
       `SELECT n.rowid AS position, n.published_ms AS ms, n.id AS id
          FROM vacancy_text_need n JOIN vacancy_pool p ON p.id = n.id AND p.expired_at IS NULL
-        WHERE n.source_id = ?1
+        WHERE n.source_id = ?1 AND n.published_ms <= ?2
           AND (n.published_ms < ?2 OR (n.published_ms = ?2 AND n.rowid < ?3))
         ORDER BY n.published_ms DESC, n.rowid DESC LIMIT ?4`,
     );
