@@ -33,6 +33,8 @@ export interface SemanticBackfillReport {
   readonly relabeled: number;
   /** Модельные разборы, исправленные точным вариантом онтологии (раз за процесс). */
   readonly ontologyCorrected: number;
+  /** B901: окно глубокого догона, если оно шло в этом шаге: сколько строк найдено и докуда дошёл курсор. */
+  readonly deepWindow: { readonly found: number; readonly publishedMs: number | null } | null;
 }
 
 const PAUSED_REPORT: SemanticBackfillReport = {
@@ -44,6 +46,7 @@ const PAUSED_REPORT: SemanticBackfillReport = {
   passFinished: true,
   relabeled: 0,
   ontologyCorrected: 0,
+  deepWindow: null,
 };
 
 /** B761: докуда дошли обходы разметки; переживает перезапуск процесса. */
@@ -94,6 +97,33 @@ const CORRECTION_WINDOW = 5_000;
 const CORRECTION_CHUNK = 500;
 const CORRECTION_BUDGET_MS = 100;
 const SLOW_STEP_MS = 1_000;
+/**
+ * B901 (прод 21.12): догон без разметки обходил весь живой пул (2,8 млн за 7 суток) на каждом старте, а
+ * без разметки среди свежих 3 суток нашлось 920 из 1,2 млн. Теперь на старте строки за последние
+ * 3 суток идут в прежнем темпе, глубже — по одному окну в минуту, а курсор глубокой части переживает
+ * перезапуск. Круг глубокой части заканчивается примерно за сутки и начинается заново через сутки.
+ */
+const FRESH_MISSING_MS = 3 * 24 * 3_600_000;
+const DEEP_MISSING_EVERY_MS = 60_000;
+const DEEP_MISSING_RESTART_MS = 24 * 3_600_000;
+
+/** Где остановился глубокий догон; `cursor: null` — круг закончен `finishedAtMs`. */
+interface DeepMissingState {
+  readonly cursor: MissingCursor | null;
+  readonly finishedAtMs: number | null;
+}
+
+function isDeepMissingState(value: unknown): value is DeepMissingState {
+  const state = value as Partial<DeepMissingState> | null;
+  if (!state || !('cursor' in state) || !('finishedAtMs' in state)) return false;
+  const cursor = state.cursor as Partial<MissingCursor> | null;
+  const cursorOk =
+    cursor === null ||
+    (typeof cursor?.dated === 'boolean' &&
+      Number.isFinite(cursor.publishedMs) &&
+      typeof cursor.id === 'string');
+  return cursorOk && (state.finishedAtMs === null || Number.isFinite(state.finishedAtMs));
+}
 const RELABEL_WINDOW = 5_000;
 
 interface Correction {
@@ -122,6 +152,11 @@ export class SemanticBackfill {
   private pruneCursor = 0;
   private prunedSincePass = 0;
   private missingCursor: MissingCursor | null = MISSING_START;
+  /** Граница «свежих» для этого запуска: строки новее неё догоняются в каждом шаге. */
+  private freshCutoffMs: number | null = null;
+  private deepMissing: DeepMissingState | undefined;
+  private lastDeepMissingAt = 0;
+  private readonly deepMissingCursor: PassCursor<DeepMissingState>;
   private gradeCursor = '';
   /** Устаревших разборов не осталось — до рестарта таблицу больше не обходим. */
   private relabelDone = false;
@@ -153,6 +188,13 @@ export class SemanticBackfill {
       version: `${rulesRelease}:${TAXONOMY_VERSION}`,
       accepts: isDoneMark,
     });
+    // Новый выпуск правил разметки сбрасывает глубокий курсор: строки надо проверить заново.
+    this.deepMissingCursor = createPassCursor(database, {
+      name: 'title-parse-missing-deep',
+      version: `${rulesRelease}:${TAXONOMY_VERSION}`,
+      accepts: isDeepMissingState,
+    });
+    this.deepMissing = this.deepMissingCursor.load();
     this.ontologyCorrectionDone = this.corrections.load() !== undefined;
     this.restoreWalk(this.walk.load());
   }
@@ -206,6 +248,7 @@ export class SemanticBackfill {
     const ontologyCorrected = timed('corrections', () => this.correctByExactOntology());
     const relabeled = timed('relabel', () => this.relabelStale(RELABEL_CHUNK));
     const caughtUp = timed('catchUp', () => this.catchUpMissing(chunk));
+    const deepWindow = caughtUp.deepWindow;
     const windowEnd = timed('windowEnd', () => this.windowEnd(chunk));
     const rows = timed('readWindow', () => this.readWindow(windowEnd));
     const nextCursor = windowEnd ?? '';
@@ -234,6 +277,7 @@ export class SemanticBackfill {
       passFinished,
       relabeled,
       ontologyCorrected,
+      deepWindow,
     };
   }
 
@@ -551,16 +595,62 @@ export class SemanticBackfill {
    * (04.11: 7 эталонных вакансий пропали из подбора). Окно в MISSING_WINDOW строк за шаг, от свежих
    * вакансий к старым; проход один раз за процесс.
    */
-  private catchUpMissing(chunk: number): { backfilled: number; newKeys: number } {
-    if (!this.missingCursor) return { backfilled: 0, newKeys: 0 };
-    const { rows, next } = readMissingRows(
-      this.database,
-      this.missingCursor,
-      MISSING_WINDOW,
-      chunk,
-    );
-    this.missingCursor = next;
+  private catchUpMissing(chunk: number): {
+    backfilled: number;
+    newKeys: number;
+    deepWindow: SemanticBackfillReport['deepWindow'];
+  } {
+    if (this.missingCursor) return { ...this.catchUpFresh(this.missingCursor, chunk), deepWindow: null };
+    return this.catchUpDeep(chunk);
+  }
+
+  /** Свежие строки: в прежнем темпе, пока курсор не уйдёт глубже границы в 3 суток. */
+  private catchUpFresh(
+    cursor: MissingCursor,
+    chunk: number,
+  ): { backfilled: number; newKeys: number } {
+    const cutoff = (this.freshCutoffMs ??= Date.now() - FRESH_MISSING_MS);
+    const { rows, next } = readMissingRows(this.database, cursor, MISSING_WINDOW, chunk);
+    const crossed = next !== null && next.dated && next.publishedMs < cutoff;
+    this.missingCursor = crossed ? null : next;
+    if (this.missingCursor === null && !this.deepMissing) {
+      // Первый запуск после выкатки без сохранённого курсора: глубокая часть начинается там, где кончились свежие.
+      this.deepMissing = next === null
+        ? { cursor: null, finishedAtMs: Date.now() }
+        : { cursor: next, finishedAtMs: null };
+      this.deepMissingCursor.save(this.deepMissing);
+    }
     return this.writeChunk(rows);
+  }
+
+  /** Глубокая часть: одно окно в минуту; курсор сохраняется между запусками. */
+  private catchUpDeep(chunk: number): {
+    backfilled: number;
+    newKeys: number;
+    deepWindow: SemanticBackfillReport['deepWindow'];
+  } {
+    const idle = { backfilled: 0, newKeys: 0, deepWindow: null };
+    const now = Date.now();
+    if (now - this.lastDeepMissingAt < DEEP_MISSING_EVERY_MS) return idle;
+    const state = this.deepMissing ?? { cursor: null, finishedAtMs: null };
+    const cursor = state.cursor ?? this.restartedDeepCursor(state, now);
+    if (!cursor) return idle;
+    this.lastDeepMissingAt = now;
+    const { rows, next } = readMissingRows(this.database, cursor, MISSING_WINDOW, chunk);
+    const written = this.writeChunk(rows);
+    this.deepMissing = next ? { cursor: next, finishedAtMs: null } : { cursor: null, finishedAtMs: now };
+    this.deepMissingCursor.save(this.deepMissing);
+    return {
+      ...written,
+      deepWindow: { found: written.backfilled, publishedMs: next?.publishedMs ?? null },
+    };
+  }
+
+  /** Новый круг глубокой части — через сутки после конца прошлого; он идёт ниже границы свежих. */
+  private restartedDeepCursor(state: DeepMissingState, now: number): MissingCursor | null {
+    if (state.finishedAtMs !== null && now - state.finishedAtMs < DEEP_MISSING_RESTART_MS) return null;
+    const cutoff = this.freshCutoffMs ?? now - FRESH_MISSING_MS;
+    return { ...MISSING_START, publishedMs: cutoff };
   }
 
   /** Последний ключ окна; `null` — окно дошло до конца индекса. */

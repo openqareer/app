@@ -467,6 +467,7 @@ describe('MaintenanceWorker title parse step (B267 S2)', () => {
       newKeys: number;
       passFinished: boolean;
       poolRowsScanned: number;
+      deepWindow?: { found: number; publishedMs: number | null } | null;
     }>,
   ) {
     let call = 0;
@@ -475,6 +476,29 @@ describe('MaintenanceWorker title parse step (B267 S2)', () => {
       countKeys: () => 42,
     };
   }
+
+  it('B901: окно глубокого догона попадает в журнал с числом найденных строк', () => {
+    const entries: Array<{ context: Record<string, unknown>; msg: string }> = [];
+    const log: MaintenanceLog = {
+      info: (context, msg) => entries.push({ context, msg }),
+      warn: (context, msg) => entries.push({ context, msg }),
+      error: (context, msg) => entries.push({ context, msg }),
+    };
+    const worker = new MaintenanceWorker({
+      engine: engineStub,
+      log,
+      titleParse: stepStub([
+        { backfilled: 3, newKeys: 0, poolRowsScanned: 100, passFinished: false, deepWindow: { found: 3, publishedMs: 1_700_000_000_000 } },
+      ]),
+    });
+
+    worker.runTitleParseStep();
+
+    expect(entries.find((entry) => entry.msg === 'title-parse-deep-window')?.context).toEqual({
+      found: 3,
+      publishedMs: 1_700_000_000_000,
+    });
+  });
 
   it('пишет итог прохода с числом уникальных названий', () => {
     const entries: Array<{ context: Record<string, unknown>; msg: string }> = [];

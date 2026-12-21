@@ -120,6 +120,8 @@ export interface TitleParseStep {
     newKeys: number;
     pruned: number;
     passFinished: boolean;
+    /** B901: окно глубокого догона этого шага, если оно шло. */
+    deepWindow?: { found: number; publishedMs: number | null } | null;
   };
   countKeys(): number;
 }
@@ -566,6 +568,8 @@ export class MaintenanceWorker {
       const stepMs = Date.now() - startedAt;
       this.lastTitleParseStepAt = Date.now();
       this.lastTitleParseStepMs = stepMs;
+      // B901: глубокий догон идёт раз в минуту; сколько строк он нашёл, видно в журнале.
+      if (report.deepWindow) this.log.info({ ...report.deepWindow }, 'title-parse-deep-window');
       const pass = {
         ...this.titleParsePass,
         steps: this.titleParsePass.steps + 1,
