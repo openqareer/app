@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -29,7 +30,7 @@ async function candidateOf(deps: BoundDeps, request: FastifyRequest, reply: Fast
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   return principal.candidate.id;
@@ -51,14 +52,14 @@ const putPlaces: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
   const parsed = placesSchema.safeParse(request.body);
   if (!parsed.success)
-    return sendError(reply, request, 400, 'invalid_places', 'Проверьте список мест.', false);
+    return sendError(reply, request, 400, 'invalid_places', t('Проверьте список мест.'), false);
   if (!deps.candidateStore.relocationQuestionnaireRepo.getConsent(candidateId).granted)
     return sendError(
       reply,
       request,
       403,
       'relocation_consent_required',
-      'Подтвердите согласие на данные о переезде перед сохранением.',
+      t('Подтвердите согласие на данные о переезде перед сохранением.'),
       false,
     );
   const data = deps.places.replace(candidateId, parsed.data.places, new Date().toISOString());
@@ -99,7 +100,7 @@ const getCities: Handler = async (deps, request, reply) => {
     return { data: { cities }, meta: { requestId: request.id } };
   } catch (error) {
     request.log.warn({ err: error }, 'relocation-cities-unreadable');
-    return sendError(reply, request, 503, 'cities_unavailable', 'Города не прочитались.', true);
+    return sendError(reply, request, 503, 'cities_unavailable', t('Города не прочитались.'), true);
   }
 };
 

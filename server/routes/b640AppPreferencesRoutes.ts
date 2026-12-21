@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { APP_THEMES, MONEY_CURRENCIES, type B640AppPreferences } from '../../shared/b640AppPreferences';
@@ -38,7 +39,7 @@ export function registerB640AppPreferencesRoutes(app: FastifyInstance, deps: Rou
       reply.header('Cache-Control', 'no-store');
       if (!write) return { data: shown(candidate.id, store.get(candidate.id)), meta: { requestId: request.id } };
       const body = patchSchema.safeParse(request.body);
-      if (!body.success) return sendError(reply, request, 400, 'invalid_app_preferences', 'Настройка не сохранилась.', false);
+      if (!body.success) return sendError(reply, request, 400, 'invalid_app_preferences', t('Настройка не сохранилась.'), false);
       const data = store.patch(candidate.id, body.data, new Date().toISOString());
       return { data: shown(candidate.id, data), meta: { requestId: request.id } };
     });

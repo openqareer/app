@@ -1,3 +1,5 @@
+import { t } from './i18n/t';
+
 /**
  * Утилиты проверки и определения часовых поясов IANA (B328).
  *
@@ -19,31 +21,156 @@ export interface TimezoneOption {
  * Постоянный упорядоченный список часовых поясов (B332).
  */
 export const COMMON_TIMEZONES: readonly TimezoneOption[] = [
-  { city: 'Москва', timezone: 'Europe/Moscow' },
-  { city: 'Калининград', timezone: 'Europe/Kaliningrad' },
-  { city: 'Самара', timezone: 'Europe/Samara' },
-  { city: 'Екатеринбург', timezone: 'Asia/Yekaterinburg' },
-  { city: 'Новосибирск', timezone: 'Asia/Novosibirsk' },
-  { city: 'Красноярск', timezone: 'Asia/Krasnoyarsk' },
-  { city: 'Иркутск', timezone: 'Asia/Irkutsk' },
-  { city: 'Владивосток', timezone: 'Asia/Vladivostok' },
-  { city: 'Минск', timezone: 'Europe/Minsk' },
-  { city: 'Киев', timezone: 'Europe/Kyiv' },
-  { city: 'Тбилиси', timezone: 'Asia/Tbilisi' },
-  { city: 'Ереван', timezone: 'Asia/Yerevan' },
-  { city: 'Алматы', timezone: 'Asia/Almaty' },
-  { city: 'Ташкент', timezone: 'Asia/Tashkent' },
-  { city: 'Дубай', timezone: 'Asia/Dubai' },
-  { city: 'Стамбул', timezone: 'Europe/Istanbul' },
-  { city: 'Каир', timezone: 'Africa/Cairo' },
-  { city: 'Берлин', timezone: 'Europe/Berlin' },
-  { city: 'Амстердам', timezone: 'Europe/Amsterdam' },
-  { city: 'Лондон', timezone: 'Europe/London' },
-  { city: 'Лиссабон', timezone: 'Europe/Lisbon' },
-  { city: 'Нью-Йорк', timezone: 'America/New_York' },
-  { city: 'Лос-Анджелес', timezone: 'America/Los_Angeles' },
-  { city: 'Сингапур', timezone: 'Asia/Singapore' },
-  { city: 'Бангкок', timezone: 'Asia/Bangkok' },
+  {
+    get city() {
+      return t('Москва');
+    },
+    timezone: 'Europe/Moscow',
+  },
+  {
+    get city() {
+      return t('Калининград');
+    },
+    timezone: 'Europe/Kaliningrad',
+  },
+  {
+    get city() {
+      return t('Самара');
+    },
+    timezone: 'Europe/Samara',
+  },
+  {
+    get city() {
+      return t('Екатеринбург');
+    },
+    timezone: 'Asia/Yekaterinburg',
+  },
+  {
+    get city() {
+      return t('Новосибирск');
+    },
+    timezone: 'Asia/Novosibirsk',
+  },
+  {
+    get city() {
+      return t('Красноярск');
+    },
+    timezone: 'Asia/Krasnoyarsk',
+  },
+  {
+    get city() {
+      return t('Иркутск');
+    },
+    timezone: 'Asia/Irkutsk',
+  },
+  {
+    get city() {
+      return t('Владивосток');
+    },
+    timezone: 'Asia/Vladivostok',
+  },
+  {
+    get city() {
+      return t('Минск');
+    },
+    timezone: 'Europe/Minsk',
+  },
+  {
+    get city() {
+      return t('Киев');
+    },
+    timezone: 'Europe/Kyiv',
+  },
+  {
+    get city() {
+      return t('Тбилиси');
+    },
+    timezone: 'Asia/Tbilisi',
+  },
+  {
+    get city() {
+      return t('Ереван');
+    },
+    timezone: 'Asia/Yerevan',
+  },
+  {
+    get city() {
+      return t('Алматы');
+    },
+    timezone: 'Asia/Almaty',
+  },
+  {
+    get city() {
+      return t('Ташкент');
+    },
+    timezone: 'Asia/Tashkent',
+  },
+  {
+    get city() {
+      return t('Дубай');
+    },
+    timezone: 'Asia/Dubai',
+  },
+  {
+    get city() {
+      return t('Стамбул');
+    },
+    timezone: 'Europe/Istanbul',
+  },
+  {
+    get city() {
+      return t('Каир');
+    },
+    timezone: 'Africa/Cairo',
+  },
+  {
+    get city() {
+      return t('Берлин');
+    },
+    timezone: 'Europe/Berlin',
+  },
+  {
+    get city() {
+      return t('Амстердам');
+    },
+    timezone: 'Europe/Amsterdam',
+  },
+  {
+    get city() {
+      return t('Лондон');
+    },
+    timezone: 'Europe/London',
+  },
+  {
+    get city() {
+      return t('Лиссабон');
+    },
+    timezone: 'Europe/Lisbon',
+  },
+  {
+    get city() {
+      return t('Нью-Йорк');
+    },
+    timezone: 'America/New_York',
+  },
+  {
+    get city() {
+      return t('Лос-Анджелес');
+    },
+    timezone: 'America/Los_Angeles',
+  },
+  {
+    get city() {
+      return t('Сингапур');
+    },
+    timezone: 'Asia/Singapore',
+  },
+  {
+    get city() {
+      return t('Бангкок');
+    },
+    timezone: 'Asia/Bangkok',
+  },
 ] as const;
 
 /**
@@ -72,7 +199,13 @@ export function formatTimezoneOffset(timezone: string, date: Date = new Date()):
     }).formatToParts(date);
     const tzPart = parts.find((p) => p.type === 'timeZoneName')?.value ?? '';
     const offset = tzPart.replace(/^GMT/, '');
-    if (!offset || offset === '+0' || offset === '-0' || offset === '+00:00' || offset === '-00:00') {
+    if (
+      !offset ||
+      offset === '+0' ||
+      offset === '-0' ||
+      offset === '+00:00' ||
+      offset === '-00:00'
+    ) {
       return 'UTC';
     }
     return `UTC${offset}`;
@@ -249,25 +382,50 @@ export function inferTimezoneFromRegionOrLabel(labelOrRegion?: string | null): s
   }
 
   // Франция / Париж
-  if (text.includes('франци') || text.includes('france') || text.includes('paris') || text.includes('париж')) {
+  if (
+    text.includes('франци') ||
+    text.includes('france') ||
+    text.includes('paris') ||
+    text.includes('париж')
+  ) {
     return 'Europe/Paris';
   }
 
   // Испания / Мадрид / Барселона
-  if (text.includes('испани') || text.includes('spain') || text.includes('madrid') || text.includes('barcelona')) {
+  if (
+    text.includes('испани') ||
+    text.includes('spain') ||
+    text.includes('madrid') ||
+    text.includes('barcelona')
+  ) {
     return 'Europe/Madrid';
   }
 
   // Австрия / Швейцария
-  if (text.includes('австри') || text.includes('austria') || text.includes('vienna') || text.includes('вена')) {
+  if (
+    text.includes('австри') ||
+    text.includes('austria') ||
+    text.includes('vienna') ||
+    text.includes('вена')
+  ) {
     return 'Europe/Vienna';
   }
-  if (text.includes('швейцари') || text.includes('switzerland') || text.includes('zurich') || text.includes('цюрих')) {
+  if (
+    text.includes('швейцари') ||
+    text.includes('switzerland') ||
+    text.includes('zurich') ||
+    text.includes('цюрих')
+  ) {
     return 'Europe/Zurich';
   }
 
   // Польша / Варшава
-  if (text.includes('польш') || text.includes('poland') || text.includes('warsaw') || text.includes('варшава')) {
+  if (
+    text.includes('польш') ||
+    text.includes('poland') ||
+    text.includes('warsaw') ||
+    text.includes('варшава')
+  ) {
     return 'Europe/Warsaw';
   }
 

@@ -1,3 +1,4 @@
+import { apiMessages } from './apiMessages';
 import { apiFetch, CoachApiError as CoachApiErrorClass, readDataObject } from './apiClient';
 import type { CoachResult, CoachTurnStage, CoachTurnSubject } from './coachApi';
 import { RESULT_WAIT_MS, receiveCoachResult } from './coachResultDelivery';
@@ -40,7 +41,7 @@ export async function sendCoachTurn(input: {
     if (typeof data.message === 'string') return data;
     if (data.status !== 'pending' && data.status !== 'completed') {
       throw new CoachApiErrorClass(
-        'Сервис вернул ответ неожиданной формы.',
+        apiMessages().unexpectedShape,
         'malformed_response',
         true,
       );

@@ -2,20 +2,33 @@
  * B820: стратегия ИИ-постов LinkedIn — голос по своим текстам, аудитория, темы и частота.
  * Частота только «раз в 2 недели» или «раз в неделю»: прод не пускает больше 1 поста в неделю.
  */
+import { t } from './i18n/t';
+
 export const STRATEGY_FREQUENCIES = ['biweekly', 'weekly'] as const;
 export type StrategyFrequency = (typeof STRATEGY_FREQUENCIES)[number];
 
+/** Подписи читаются при показе: язык интерфейса известен только тогда, а не при загрузке модуля. */
 export const STRATEGY_FREQUENCY_LABELS: Readonly<Record<StrategyFrequency, string>> = {
-  biweekly: 'Раз в 2 недели',
-  weekly: 'Раз в неделю',
+  get biweekly() {
+    return t('Раз в 2 недели');
+  },
+  get weekly() {
+    return t('Раз в неделю');
+  },
 };
 
 export const STRATEGY_SAMPLE_KINDS = ['post', 'letter', 'comment'] as const;
 export type StrategySampleKind = (typeof STRATEGY_SAMPLE_KINDS)[number];
 export const STRATEGY_SAMPLE_KIND_LABELS: Readonly<Record<StrategySampleKind, string>> = {
-  post: 'пост',
-  letter: 'письмо',
-  comment: 'комментарий',
+  get post() {
+    return t('пост');
+  },
+  get letter() {
+    return t('письмо');
+  },
+  get comment() {
+    return t('комментарий');
+  },
 };
 
 export const MAX_VOICE_SAMPLES = 3;

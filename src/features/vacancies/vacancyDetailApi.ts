@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { useEffect, useState } from 'react';
 import { apiFetch, readData } from '../coach/apiClient';
 import type { VacancyBrief } from '../../../shared/vacancyBrief';
@@ -72,8 +73,8 @@ export function useVacancyDetail(clusterId: string, enabled: boolean): VacancyDe
 }
 
 /** 02.11: hh answered «работодатель ограничил доступ» — not «нет описания». */
-export const HIDDEN_TEXT_COPY =
-  'Работодатель открыл текст вакансии не всем соискателям — прочитайте его на площадке.';
+export const hiddenTextCopy = (): string =>
+  t('Работодатель открыл текст вакансии не всем соискателям — прочитайте его на площадке.');
 
 export interface VacancySummaryText {
   readonly text?: string;

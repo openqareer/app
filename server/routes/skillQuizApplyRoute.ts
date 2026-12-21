@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
@@ -92,13 +93,13 @@ async function handleApplySkillQuiz(
       request,
       500,
       'career_command_dispatcher_not_available',
-      'Диспетчер карьерных команд недоступен.',
+      t('Диспетчер карьерных команд недоступен.'),
       false,
     );
   }
   const quiz = getSkillQuizById(body.quizId);
   if (!quiz) {
-    return sendError(reply, request, 404, 'skill_quiz_not_found', 'Квиз не найден.', false);
+    return sendError(reply, request, 404, 'skill_quiz_not_found', t('Квиз не найден.'), false);
   }
   const { result, fact, command } = prepareCommand(deps, candidate.id, commandId, body, quiz);
   approveSkillVerdictCommand(candidateStore, candidate.id, command);

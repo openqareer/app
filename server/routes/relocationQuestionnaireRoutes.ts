@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { registerRelocationScenarioRoutes } from './relocationScenarioRoutes';
 import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -86,7 +87,7 @@ const handlePutConsent: Handler = async (
       request,
       400,
       'invalid_relocation_consent',
-      'Проверьте версию согласия.',
+      t('Проверьте версию согласия.'),
       false,
       fieldMessages(parsed.error),
     );
@@ -96,7 +97,7 @@ const handlePutConsent: Handler = async (
       request,
       409,
       'invalid_relocation_consent_version',
-      'Версия согласия устарела.',
+      t('Версия согласия устарела.'),
       false,
     );
   if (!RELOCATION_CONSENT_TEXT_APPROVED)
@@ -105,7 +106,7 @@ const handlePutConsent: Handler = async (
       request,
       409,
       'relocation_consent_text_not_approved',
-      'Текст согласия ожидает проверки и пока не может быть принят.',
+      t('Текст согласия ожидает проверки и пока не может быть принят.'),
       false,
     );
   try {
@@ -158,7 +159,7 @@ const handlePutStep: Handler = async ({ authService, candidateStore, config }, r
       request,
       400,
       'invalid_relocation_step',
-      'Проверьте поля шага анкеты.',
+      t('Проверьте поля шага анкеты.'),
       false,
     );
   return saveStep(candidateStore, candidate.id, parsed, revision, request, reply);
@@ -181,7 +182,7 @@ const handlePutProgress: Handler = async (
       request,
       400,
       'invalid_relocation_progress',
-      'Проверьте текущий шаг анкеты.',
+      t('Проверьте текущий шаг анкеты.'),
       false,
       fieldMessages(parsed.error),
     );
@@ -233,7 +234,7 @@ const handleImportLinkedInLanguages: Handler = async (
       request,
       400,
       'invalid_linkedin_language_import',
-      'Не удалось прочитать запрос импорта.',
+      t('Не удалось прочитать запрос импорта.'),
       false,
     );
   let source: LinkedInLanguageImportSnapshot | null;
@@ -248,7 +249,7 @@ const handleImportLinkedInLanguages: Handler = async (
       request,
       409,
       'linkedin_languages_unavailable',
-      'Сначала импортируйте профиль LinkedIn с языками.',
+      t('Сначала импортируйте профиль LinkedIn с языками.'),
       false,
     );
   return saveLinkedInLanguages(candidateStore, candidate.id, source, revision, request, reply);
@@ -312,7 +313,7 @@ function readStepId(request: FastifyRequest, reply: FastifyReply): RelocationSte
   const stepId = (request.params as { stepId?: string }).stepId;
   if (stepId && (RELOCATION_STEPS as readonly string[]).includes(stepId))
     return stepId as RelocationStepId;
-  sendError(reply, request, 404, 'unknown_relocation_step', 'Такого шага анкеты нет.', false);
+  sendError(reply, request, 404, 'unknown_relocation_step', t('Такого шага анкеты нет.'), false);
   return null;
 }
 
@@ -324,7 +325,7 @@ function readIfMatch(request: FastifyRequest, reply: FastifyReply): number | nul
       request,
       428,
       'if_match_required',
-      'Обновите анкету перед сохранением.',
+      t('Обновите анкету перед сохранением.'),
       false,
     );
     return null;
@@ -336,7 +337,7 @@ function readIfMatch(request: FastifyRequest, reply: FastifyReply): number | nul
       request,
       400,
       'invalid_if_match',
-      'Версия анкеты имеет неверный формат.',
+      t('Версия анкеты имеет неверный формат.'),
       false,
     );
     return null;
@@ -436,7 +437,7 @@ function saveLinkedInLanguages(
       request,
       409,
       'linkedin_languages_unavailable',
-      'В импортированном профиле нет распознанных языков.',
+      t('В импортированном профиле нет распознанных языков.'),
       false,
     );
   try {
@@ -554,7 +555,7 @@ function consentRequiredError(request: FastifyRequest, reply: FastifyReply): Fas
     request,
     409,
     'relocation_consent_required',
-    'Сначала предоставьте отдельное согласие на анкету релокации.',
+    t('Сначала предоставьте отдельное согласие на анкету релокации.'),
     false,
   );
 }
@@ -569,7 +570,7 @@ function profileRevisionError(
     request,
     412,
     'relocation_profile_revision_conflict',
-    'Анкета изменилась. Загрузите актуальную версию.',
+    t('Анкета изменилась. Загрузите актуальную версию.'),
     false,
     undefined,
     { currentRevision: error.currentRevision },
@@ -586,7 +587,7 @@ function invalidRelocationStepError(
     request,
     400,
     'invalid_relocation_step',
-    'Проверьте поля шага анкеты.',
+    t('Проверьте поля шага анкеты.'),
     false,
     fieldMessages(error),
   );
@@ -602,7 +603,7 @@ function profileUnavailableError(
     { requestId: request.id, errorType: error instanceof Error ? error.name : 'UnknownError' },
     'relocation questionnaire storage operation failed',
   );
-  const message = isReadFailure ? 'Не удалось прочитать анкету.' : 'Не удалось сохранить анкету.';
+  const message = isReadFailure ? t('Не удалось прочитать анкету.') : t('Не удалось сохранить анкету.');
   return sendError(reply, request, 500, 'relocation_profile_unavailable', message, true);
 }
 

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { CandidateDocumentRetentionError } from '../data/sqliteCandidateStore';
@@ -50,7 +51,7 @@ const handleDocumentPart: Handler = async (deps, request, reply) => {
       request,
       400,
       'document_upload_part_rejected',
-      error instanceof Error ? error.message : 'Часть файла не принята.',
+      error instanceof Error ? error.message : t('Часть файла не принята.'),
       false,
     );
   }
@@ -71,7 +72,7 @@ const handleSaveDocument: Handler = async (deps, request, reply) => {
       request,
       409,
       'document_upload_incomplete',
-      'Загрузка не собрана: часть файла не дошла. Повторите отправку.',
+      t('Загрузка не собрана: часть файла не дошла. Повторите отправку.'),
       true,
     );
   }
@@ -88,7 +89,7 @@ const handleSaveDocument: Handler = async (deps, request, reply) => {
         request,
         400,
         'document_invalid',
-        'Файл не прошёл проверку формата или размера.',
+        t('Файл не прошёл проверку формата или размера.'),
         false,
       );
     }
@@ -98,7 +99,7 @@ const handleSaveDocument: Handler = async (deps, request, reply) => {
         request,
         409,
         'document_version_conflict',
-        'Предыдущая версия документа недоступна.',
+        t('Предыдущая версия документа недоступна.'),
         false,
       );
     }
@@ -120,7 +121,7 @@ async function loadCandidateDocument(
     .parse((request.params as { documentId: string }).documentId);
   const document = candidateStore.getDocument(candidate.id, documentId);
   if (!document) {
-    sendError(reply, request, 404, 'document_not_found', 'Документ не найден.', false);
+    sendError(reply, request, 404, 'document_not_found', t('Документ не найден.'), false);
     return null;
   }
   return document;
@@ -196,7 +197,7 @@ const handleSetRetention: Handler = async (deps, request, reply) => {
       new Date().toISOString(),
     );
     if (!document) {
-      return sendError(reply, request, 404, 'document_not_found', 'Документ не найден.', false);
+      return sendError(reply, request, 404, 'document_not_found', t('Документ не найден.'), false);
     }
     return { data: document, meta: { requestId: request.id } };
   } catch (error) {
@@ -206,7 +207,7 @@ const handleSetRetention: Handler = async (deps, request, reply) => {
         request,
         422,
         'document_retention_invalid',
-        'Срок хранения должен быть в будущем и не дальше десяти лет.',
+        t('Срок хранения должен быть в будущем и не дальше десяти лет.'),
         false,
       );
     }
@@ -224,7 +225,7 @@ const handleDeleteDocument: Handler = async (deps, request, reply) => {
     .uuid()
     .parse((request.params as { documentId: string }).documentId);
   if (!candidateStore.deleteDocument(candidate.id, documentId)) {
-    return sendError(reply, request, 404, 'document_not_found', 'Документ не найден.', false);
+    return sendError(reply, request, 404, 'document_not_found', t('Документ не найден.'), false);
   }
   return reply.code(204).send();
 };
