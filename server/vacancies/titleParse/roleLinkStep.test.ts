@@ -194,13 +194,51 @@ describe('связь названия с ролью (малая партия)', 
     );
     for (let index = 0; index < ROLE_LINK_MODEL_TITLES; index += 1) insert.run(`k${index}`);
     const client = answer([{ titleKey: 'странная служба ит', roleId: null }]);
-    const step = new RoleLinkStep(database, client as never, undefined, Date.now, 'pass');
+    let clock = 1_000_000;
+    const step = new RoleLinkStep(database, client as never, undefined, () => clock, 'pass');
     await step.run();
     expect(client.complete).toHaveBeenCalledOnce();
 
     spend.run(1);
+    clock += 3 * 60_000;
     await step.run();
     expect(client.complete).toHaveBeenCalledOnce();
+  });
+
+  it('расход читает из базы не чаще раза в пять минут, а свои траты прибавляет к кэшу сразу (B901)', async () => {
+    const database = databaseWith([['странная служба ит', '["it-ops"]']]);
+    database.exec(`CREATE TABLE bulk_llm_spend (task TEXT, cost REAL)`);
+    database
+      .prepare(`INSERT INTO bulk_llm_spend (task, cost) VALUES ('role-link', ?)`)
+      .run(ROLE_LINK_SPEND_CAP_USD - 1);
+    const client = {
+      complete: vi.fn(async () => ({
+        content: JSON.stringify({ items: [{ titleKey: 'странная служба ит', roleId: null }] }),
+        model: 'gemini-test',
+        provider: 'gemini',
+        usage: { cost: 2, promptTokens: 1, cachedTokens: 0, completionTokens: 1 },
+      })),
+    };
+    const reads = vi.spyOn(database, 'prepare');
+    let clock = 1_000_000;
+    const step = new RoleLinkStep(database, client as never, undefined, () => clock, 'pass');
+
+    await step.run();
+    expect(client.complete).toHaveBeenCalledOnce();
+    const sums = () =>
+      reads.mock.calls.filter(([sql]) => String(sql).includes('sum(cost)')).length;
+    expect(sums()).toBe(1);
+
+    // Свои 2 $ уже в кэше: потолок достигнут без нового чтения суммы, хотя в базе их нет.
+    clock += 150_000;
+    await step.run();
+    expect(client.complete).toHaveBeenCalledOnce();
+    expect(sums()).toBe(1);
+
+    // Через пять минут кэш читается заново из базы.
+    clock += 4 * 60_000;
+    await step.run();
+    expect(sums()).toBe(2);
   });
 
   it('отказы подряд удваивают паузу до потолка и не тратят предел вызовов', async () => {
