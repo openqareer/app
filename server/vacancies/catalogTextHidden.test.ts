@@ -138,6 +138,36 @@ describe('B891: одно правило «есть текст» для стра�
     );
   });
 
+  it('карточке с текстом в выжимке пул не читают: порченая запись пула не роняет шаг', () => {
+    const db = database([
+      { id: 'a', summary: TEXT, pool: null },
+      { id: 'b', summary: '', pool: {} },
+    ]);
+    db.prepare('INSERT INTO vacancy_pool (id, payload) VALUES (?, ?)').run('a', 'не json');
+    const step = createCatalogTextScan(db).step();
+    expect(step.scanned).toBe(2);
+    expect(hidden(db)).toEqual(['cluster-b']);
+  });
+
+  it('шаг ограничен по времени и продолжается с места остановки; итог тот же', () => {
+    const cards = Array.from({ length: 7 }, (_, index) => ({
+      id: `c${index}`,
+      pool: index % 2 ? { fullDescription: TEXT } : ({} as Record<string, string>),
+    }));
+    const reference = database(cards);
+    createCatalogTextScan(reference, 100).step();
+    const db = database(cards);
+    let clock = 0;
+    const scan = createCatalogTextScan(db, 100, { budgetMs: 10, now: () => (clock += 6) });
+    const first = scan.step();
+    expect(first.scanned).toBeGreaterThan(0);
+    expect(first.scanned).toBeLessThan(7);
+    expect(first.passFinished).toBe(false);
+    let guard = 0;
+    while (guard++ < 20 && !scan.step().passFinished);
+    expect(hidden(db)).toEqual(hidden(reference));
+  });
+
   it('любая комбинация входов даёт один ответ', async () => {
     const { catalogCardHasText } = await import('./vacancyCatalogDocument');
     for (const description of ['', 'Supervisor', TEXT]) {

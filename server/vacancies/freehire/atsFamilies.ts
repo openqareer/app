@@ -2644,7 +2644,7 @@ export const ORACLE_DETAIL: DetailTextSource = {
     try {
       const url = new URL(vacancy.url);
       const m = url.pathname.match(
-        /^\/hcmUI\/CandidateExperience\/[a-z-]+\/sites\/(\w+)\/job\/(\d+)$/,
+        /^\/hcmUI\/CandidateExperience\/[A-Za-z-]+\/sites\/(\w+)\/job\/([\w-]+)$/,
       );
       if (url.protocol !== 'https:' || !url.hostname.endsWith('.oraclecloud.com') || !m) {
         return undefined;
