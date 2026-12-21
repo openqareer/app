@@ -4,7 +4,10 @@
  */
 const REASONS = {
   'словарь, а не текст в коде': ['shared/i18n/catalogs/{de,en,es,fr,pt-BR}.ts'],
-  'название языка на нём самом': ['shared/i18n/language.ts#INTERFACE_LANGUAGE_NAMES'],
+  'название языка на нём самом': [
+    'shared/i18n/language.ts#INTERFACE_LANGUAGE_NAMES',
+    'shared/siteLanguages.ts#SITE_LANGUAGES',
+  ],
   'на каждом языке своя запись, словарь ещё не загружен': [
     'src/features/b640/CabinetB640Bootstrap.tsx#OPENING',
     'src/features/coach/apiMessages.ts#RUSSIAN',
@@ -33,6 +36,7 @@ const REASONS = {
     'shared/geo/{countryNames,geoDirectory,moscowArea}.ts',
     'shared/{locationGazetteer,locationTree,placeNames,remoteScope,salaryCountryCities}.ts',
     'src/features/b640/career/conditionsPlaces.ts',
+    'src/features/i18n/placeLabel.ts#countryCode',
     'src/features/b640/today/startCityModel.ts#CITY_CHOICES',
     'src/features/b640/vacancies/cityChoice.ts#fold',
     'src/features/b640/vacancies/list/filterModel.ts#REMOTE_LOCATION',
@@ -45,6 +49,7 @@ const REASONS = {
     'src/features/b640/apply/model/referralModel.ts#{MALE_NAMES_ENDING_IN_A,dativeGivenRu}',
     'src/features/b640/apply/model/referralModel.ts#{instrumentalGivenRu,dativeFullRu}',
     'src/features/b640/profile/cityCases.ts#CITY_IN',
+    'src/features/b640/companies/writeTo.ts#{IRREGULAR,dative}',
     'src/features/b640/platforms/format.ts#ON_WEEKDAY',
     'src/features/b640/platforms/journal/journalModel.ts#{FLEETING,givenNameDative}',
     'src/features/b640/vacancies/card/ComposeView.tsx#dative',
@@ -53,7 +58,7 @@ const REASONS = {
     'src/features/today/todayFormat.ts#COMMON_RUSSIAN_GIVEN_NAMES',
   ],
   'значение хранится или сравнивается, на экран идёт перевод': [
-    'src/features/b640/account/model.ts#deviceLabelText',
+    'shared/deviceLabelText.ts#deviceLabelText',
     'src/features/b640/account/tariffGrid.ts#LIMIT_ROWS',
     'src/features/b640/apply/ats/atsQuestions.ts#{NO,YES}',
     'src/features/b640/apply/model/choiceModel.ts#optionText',
@@ -61,6 +66,8 @@ const REASONS = {
     'src/features/b640/apply/model/standardQuestion.ts#shownQuestionText',
     'src/features/b640/apply/visibilityQuestion.ts#{VISIBILITY_QUESTION,VISIBILITY_YES}',
     'src/features/b640/career/professionPathModel.ts#GENERAL_MANAGEMENT',
+    'src/features/b640/career/relocationCostsApi.ts#BASIS',
+    'src/features/b640/career/relocationTaxNames.ts#CONTRIBUTION_NAMES',
     'src/features/onboarding/executiveOnboarding.ts',
     'src/features/site/tariffsPageContent.ts#COMPARE_ROWS',
   ],

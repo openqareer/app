@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useState } from 'react';
 import type { B640CompanyPerson } from '../../../../../shared/b640Companies';
 import { useToast } from '../../kit/Toast';
@@ -20,7 +21,7 @@ export function usePeopleDraft() {
         setSent((now) => new Map([...now].filter(([id]) => id !== personId)));
         setOpenId(personId);
       },
-      () => toast.show({ text: 'Отметку не удалось отменить.' }),
+      () => toast.show({ text: t('Отметку не удалось отменить.') }),
     );
   };
 
@@ -32,8 +33,8 @@ export function usePeopleDraft() {
       setOpenId(null);
       const to = recipientDative(message.name);
       toast.show({
-        text: `Отмечено: письмо ${to ? `${to} ` : ''}отправлено`,
-        undo: { label: 'Отменить', onUndo: () => undo(personId, message.id) },
+        text: to ? t('Отмечено: письмо {to} отправлено', { to }) : t('Отмечено: письмо отправлено'),
+        undo: { label: t('Отменить'), onUndo: () => undo(personId, message.id) },
         timeoutMs: UNDO_TOAST_MS,
       });
     },

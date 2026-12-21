@@ -41,6 +41,10 @@ export const noUntranslatedText = {
  * Из общих частей осталась витрина `/app/kit`.
  */
 export const TRANSLATED_FILES = [
+  'server/auth/{appSignIn,passkeyAdded,passwordReset,emailVerification}Email.ts',
+  'server/auth/emailPrivacyFooter.ts',
+  'server/billing/billingReminderEmail.ts',
+  'server/notifications/notificationDelivery.ts',
   'server/billing/{billingRoutes,tariffFeatures,tariffQuotas}.ts',
   'server/routes/{hhSession,notification,passkey,twoFactor}Routes.ts',
   'server/domain/{candidateStatus,footprintRisk,footprintText,growthGoal,profileHistoryText,roleSkillText}.ts',
@@ -52,8 +56,8 @@ export const TRANSLATED_FILES = [
   'src/features/b640/routes/*.ts',
   'src/features/b640/today/**/*.{ts,tsx}',
   'src/features/b640/profile/**/*.{ts,tsx}',
-  // «Релокация» (relocation*) переводится своим разделом.
-  'src/features/b640/career/{[!rR],[rR]o}*.{ts,tsx}',
+  // `relocationCostsApi`: там русское значение, которое хранит расчёт.
+  'src/features/b640/career/{[!r],r[!e],re[!l],relocation[!C],relocationCostsM}*.{ts,tsx}',
   'src/features/b640/vacancies/{*,card/*,card/desktop/{[!t],t[!e]}*,list/{[!f],f[!i],fi[!x]}*}.{ts,tsx}',
   // Письмо компании идёт на языке вакансии, testApplication — образец данных для проверок.
   'src/features/b640/responses/{*,data/*,model/{[!rt]*,responseList,responseRow,review*}}.{ts,tsx}',
@@ -74,5 +78,6 @@ export const TRANSLATED_FILES = [
   'src/features/b640/hints/*.{ts,tsx}',
   'src/features/b640/kit/{ActionDock,Button,Composer,DateInput,Dialog,Icon,InfoTip,PagedList,ResultLine,RowAction,Section,SegControl,Settings,Toast}.tsx',
   'src/features/b640/kit/dateText.ts',
-  'src/features/b640/companies/CompanySeg.tsx',
+  // Русские падежи имён в `writeTo` остаются.
+  'src/features/b640/companies/{[!w]*,{card,list,wide}/*}.{ts,tsx}',
 ];

@@ -1,3 +1,5 @@
+import { t } from '../../../../shared/i18n/t';
+import { rich } from '../../i18n/rich';
 import { useState } from 'react';
 import { Button, Icon, InfoTip, Link, SegControl, type SegOption } from '../kit';
 import { buildNodePath, type B640Node } from '../routes';
@@ -14,14 +16,16 @@ import { RelocationPlacesDialog } from './RelocationPlacesDialog';
 import { RelocationRow, type RowContext } from './RelocationRow';
 import { RelocationWhoDialog } from './RelocationWhoDialog';
 
-const TIP =
-  'Доход до налогов — середина вилок вакансий страны или города, число вакансий — у строки «Доход до налогов». Налог и взносы — по шкалам страны на текущий год. Траты по разделам вводите вы; раздел «Не про меня» в остаток не входит. Это не юридическая консультация.';
+const tip = (): string =>
+  t(
+    'Доход до налогов — середина вилок вакансий страны или города, число вакансий — у строки «Доход до налогов». Налог и взносы — по шкалам страны на текущий год. Траты по разделам вводите вы; раздел «Не про меня» в остаток не входит. Это не юридическая консультация.',
+  );
 
 function Loading() {
   return (
     <div className="st-var is-wait col-wide" role="status" aria-busy="true">
-      <span>Считаем страну…</span>
-      <ul className="ls-skel c12-skel" aria-label="Загрузка">
+      <span>{t('Считаем страну…')}</span>
+      <ul className="ls-skel c12-skel" aria-label={t('Загрузка')}>
         <li className="c12-skel-row">
           <span className="ls-bar w4" />
           <span className="ls-bar w1" />
@@ -33,10 +37,10 @@ function Loading() {
 
 type Scope = 'all' | 'inside' | 'abroad';
 
-const SCOPES: readonly SegOption<Scope>[] = [
-  { value: 'all', label: 'Все' },
-  { value: 'inside', label: 'Внутри страны' },
-  { value: 'abroad', label: 'Другие страны' },
+const scopes = (): readonly SegOption<Scope>[] => [
+  { value: 'all', label: t('Все') },
+  { value: 'inside', label: t('Внутри страны') },
+  { value: 'abroad', label: t('Другие страны') },
 ];
 
 function useSkips(data: RelocationData) {
@@ -89,10 +93,10 @@ function Lists(props: {
       {abroad.length > 0 && inside.length > 0 ? (
         <fieldset className="decide">
           <SegControl
-            label="Куда смотреть"
+            label={t('Куда смотреть')}
             name="rl-seg"
             value={scope}
-            options={SCOPES}
+            options={scopes()}
             onChange={setScope}
           />
         </fieldset>
@@ -100,7 +104,7 @@ function Lists(props: {
       {scope !== 'inside' ? (
         <PlaceList
           id="rl-abroad"
-          title="В другие страны"
+          title={t('В другие страны')}
           places={abroad}
           firstOpen
           context={context}
@@ -109,7 +113,7 @@ function Lists(props: {
       {scope !== 'abroad' ? (
         <PlaceList
           id="rl-inside"
-          title="Внутри страны"
+          title={t('Внутри страны')}
           places={inside}
           firstOpen={abroad.length === 0 || scope === 'inside'}
           context={context}
@@ -127,23 +131,23 @@ function Head(props: {
 }) {
   return (
     <>
-      <p className="cr-kicker">Условия поиска</p>
+      <p className="cr-kicker">{t('Условия поиска')}</p>
       <div className="lead-head">
         <h2 className="lead-title is-long" id="rl-title">
           {props.title}
         </h2>
-        <InfoTip label="Как посчитано" text={TIP} />
+        <InfoTip label={t('Как посчитано')} text={tip()} />
       </div>
       {props.role ? <p className="lead-sub">{props.role}</p> : null}
       <div className="actions">
         <Button variant="primary" icon="question" onClick={props.onWho}>
-          Уточнить: кто едет и бюджет
+          {t('Уточнить: кто едет и бюджет')}
         </Button>
       </div>
       {/* «Изменить места» — вторичным действием, не в главной позиции (B645 c06). */}
       <button className="row-act" type="button" onClick={props.onPlaces}>
         <Icon name="pin" />
-        Изменить места
+        {t('Изменить места')}
       </button>
     </>
   );
@@ -229,12 +233,14 @@ function Companies({ count }: { readonly count: number | null }) {
     <div className="col">
       <section className="mod" aria-labelledby="rl-co">
         <h3 className="mod-title" id="rl-co">
-          Компании, которые оплачивают релокацию
+          {t('Компании, которые оплачивают релокацию')}
         </h3>
         <div className="actions">
           <Link className="btn" to={`${buildNodePath('v10')}?relocation=true`}>
             <Icon name="building" />
-            Смотреть компании · <span className="num">{count}</span>
+            {rich(t('Смотреть компании · <n>{count}</n>', { count }), {
+              n: (text) => <span className="num">{text}</span>,
+            })}
           </Link>
         </div>
       </section>
@@ -253,7 +259,7 @@ export function RelocationScreen({ node }: { readonly node: B640Node }) {
         <Loading />
       ) : load.state === 'error' ? (
         <div className="col">
-          <BlockError text="Не удалось посчитать страны." onRetry={load.retry} />
+          <BlockError text={t('Не удалось посчитать страны.')} onRetry={load.retry} />
         </div>
       ) : (
         <Places data={load.data} reload={load.retry} />

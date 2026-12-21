@@ -32,6 +32,22 @@ export function accountInterfaceLanguage(
   return isCabinetLanguage(chosen) ? chosen : SOURCE_LANGUAGE;
 }
 
+/** Язык письма или сообщения кандидату вне запроса; сбой чтения не мешает доставке: она уйдёт по-русски. */
+export async function candidateLetterLanguage(
+  deps: {
+    readonly config: LanguageConfig;
+    readonly authService: Pick<SessionAuth, 'getCandidateLanguage'>;
+  },
+  candidateId: string,
+): Promise<CabinetLanguage> {
+  try {
+    const choice = await deps.authService.getCandidateLanguage?.(candidateId);
+    return (choice && accountInterfaceLanguage(deps.config, choice)) ?? SOURCE_LANGUAGE;
+  } catch {
+    return SOURCE_LANGUAGE;
+  }
+}
+
 function countryOf(request: FastifyRequest): string | null {
   try {
     return currentIpCountryResolver()?.(request.ip) ?? null;

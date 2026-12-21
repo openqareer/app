@@ -1,10 +1,11 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { B640CompanyPerson } from '../../../../../shared/b640Companies';
 import { Icon, InfoTip, Link, StatusLine } from '../../kit';
 import { MessageDraft } from '../../messages/MessageDraft';
 import { statusTag } from '../../platforms/contacts/contactsFilters';
 import { buildNodePath } from '../../routes';
 import {
-  ACTION_LABELS,
+  actionLabels,
   NextStep,
   personRowId,
   type PeopleDraft,
@@ -16,16 +17,16 @@ import { RetryLine } from '../RetryLine';
 import { writtenLabel, writeToLabel } from '../writeTo';
 import { initials } from './initials';
 
-const CIRCLES =
-  '1 круг — вы знакомы; 2 круг — знакомый вашего знакомого; 3 круг — знакомый через двоих';
+const circlesText = (): string =>
+  t('1 круг — вы знакомы; 2 круг — знакомый вашего знакомого; 3 круг — знакомый через двоих');
 
 /** Рекрутера зовут по имени, остальных — по шагу: «Написать знакомому», «Попросить представить». */
 function actionLabel(person: B640CompanyPerson): string {
   if (person.nextStep === 'cold_application' && person.message && person.name) {
     const label = writeToLabel(person.name);
-    return label === ACTION_LABELS.write_known_contact ? 'Написать рекрутеру' : label;
+    return label === actionLabels().write_known_contact ? t('Написать рекрутеру') : label;
   }
-  return ACTION_LABELS[person.nextStep];
+  return actionLabels()[person.nextStep];
 }
 
 function Action({
@@ -69,9 +70,9 @@ function Person({
   readonly person: B640CompanyPerson;
   readonly draft: PeopleDraft;
 }) {
-  const name = person.platformMember ? 'Участник OpenQareer' : (person.name ?? 'Без имени');
+  const name = person.platformMember ? t('Участник OpenQareer') : (person.name ?? t('Без имени'));
   const sub = person.platformMember
-    ? ['Имя скрыто', person.roleTitle, person.evidence].filter(Boolean).join(' · ')
+    ? [t('Имя скрыто'), person.roleTitle, person.evidence].filter(Boolean).join(' · ')
     : [person.roleTitle, person.evidence].filter(Boolean).join(', ');
   const open = draft.openId === person.id && !draft.sent.has(person.id);
   return (
@@ -82,9 +83,9 @@ function Person({
       <div className="cow-who-t">
         <b>
           {name}
-          <span
-            className={person.circle === 1 ? 'cow-circle is-1' : 'cow-circle'}
-          >{`${person.circle} круг`}</span>
+          <span className={person.circle === 1 ? 'cow-circle is-1' : 'cow-circle'}>
+            {t('{circle} круг', { circle: person.circle })}
+          </span>
         </b>
         {sub ? <span>{sub}</span> : null}
       </div>
@@ -96,7 +97,9 @@ function Person({
             kind={person.message.kind}
             recipientName={person.name}
             card={{ sentLabel: writtenLabel(person.name) }}
-            onSent={(sentAt, id) => draft.onSent(person.id, sentAt, { id, name: person.name ?? '' })}
+            onSent={(sentAt, id) =>
+              draft.onSent(person.id, sentAt, { id, name: person.name ?? '' })
+            }
             onClose={() => draft.onToggle(person.id)}
           />
         </div>
@@ -112,14 +115,15 @@ interface WidePeopleProps {
 }
 
 function Body({ state, next, draft }: WidePeopleProps) {
-  if (state.load === 'loading') return <StatusLine state="wait" text="Ищем знакомых в компании" />;
+  if (state.load === 'loading')
+    return <StatusLine state="wait" text={t('Ищем знакомых в компании')} />;
   if (state.load === 'error')
-    return <RetryLine text="Люди не загрузились." onRetry={state.retry} line />;
+    return <RetryLine text={t('Люди не загрузились.')} onRetry={state.retry} line />;
   if (state.people.length === 0) {
     return (
       <div className="cow-none">
-        <b role="status">Знакомых в компании не нашли</b>
-        {next.kind === 'recruiter' ? null : <p>Можно откликнуться напрямую.</p>}
+        <b role="status">{t('Знакомых в компании не нашли')}</b>
+        {next.kind === 'recruiter' ? null : <p>{t('Можно откликнуться напрямую.')}</p>}
         <NextStep next={next} />
       </div>
     );
@@ -140,7 +144,7 @@ export function WidePeople(props: WidePeopleProps) {
     <section className="cow-ppl" aria-labelledby="co-ppl">
       <div className="cow-ppl-h">
         <h2 id="co-ppl">
-          Мои связи в компании
+          {t('Мои связи в компании')}
           {total === null ? null : (
             <>
               {' '}
@@ -149,8 +153,11 @@ export function WidePeople(props: WidePeopleProps) {
           )}
         </h2>
         <span>
-          круги знакомства
-          <InfoTip label={`Что значат круги: ${CIRCLES}`} text={CIRCLES} />
+          {t('круги знакомства')}
+          <InfoTip
+            label={t('Что значат круги: {circles}', { circles: circlesText() })}
+            text={circlesText()}
+          />
         </span>
       </div>
       <Body {...props} />
