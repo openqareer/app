@@ -236,6 +236,7 @@ export const SALARY_EXPECTATIONS: Guide = {
     '/blog/questions-to-ask-an-employer',
     '/tools/salary-calculator',
     '/salaries',
+    '/blog/ask-for-a-raise',
   ],
   queries: [
     'какую зарплату называть на собеседовании',

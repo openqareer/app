@@ -298,6 +298,7 @@ export const RESUME_TEMPLATE: Guide = {
     },
   ],
   related: [
+    '/blog/resume-engineer',
     '/guides/how-to-write-a-resume',
     '/blog/create-a-resume-online',
     '/guides/cant-find-a-job',

@@ -217,6 +217,7 @@ export const NEGOTIATE_JOB_OFFER: Guide = {
     '/blog/probation-period',
     '/blog/how-to-quit-a-job',
     '/guides/how-to-write-a-resume',
+    '/blog/ask-for-a-raise',
   ],
   queries: [
     'как торговаться по зарплате',

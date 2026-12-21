@@ -267,6 +267,7 @@ export const FIND_REMOTE_JOB: Guide = {
     '/blog/job-offer-checklist',
     '/guides/cant-find-a-job',
     '/tools/resume',
+    '/blog/return-to-work-after-parental-leave',
   ],
   queries: ['как найти удаленную работу', 'we work remotely удаленные вакансии', 'работа на дому'],
 };

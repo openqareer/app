@@ -254,6 +254,7 @@ export const HOW_TO_QUIT_A_JOB: Guide = {
     },
   ],
   related: [
+    '/blog/unofficial-salary',
     '/blog/job-offer-checklist',
     '/blog/probation-period',
     '/blog/where-to-find-a-job',

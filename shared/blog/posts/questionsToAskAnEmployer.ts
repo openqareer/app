@@ -316,6 +316,7 @@ export const QUESTIONS_TO_ASK_AN_EMPLOYER: Guide = {
     },
   ],
   related: [
+    '/blog/unofficial-salary',
     '/blog/interview-questions-and-answers',
     '/tools/interview-questions',
     '/blog/job-offer-checklist',
