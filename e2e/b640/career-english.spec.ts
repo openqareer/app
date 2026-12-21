@@ -70,10 +70,16 @@ test.describe('B845: «Карьера» на английском', () => {
       await settled(page);
       await page.getByRole('textbox').first().fill('I would look into the causes with the team.');
       await page
-        .getByRole('button', { name: RUSSIAN ? 'Проверить ответ' : 'Check my answer' })
+        .getByRole('button', {
+          name: RUSSIAN
+            ? 'Проверить ответ'
+            : { en: 'Check my answer', de: 'Antwort prüfen' }[cabinetLanguage()],
+        })
         .click();
       await expect(
-        page.getByRole('heading', { name: RUSSIAN ? /засчитан|раскрыт/u : /accepted|covered/u }),
+        page.getByRole('heading', {
+          name: RUSSIAN ? /засчитан|раскрыт/u : /accepted|covered|gewertet|abgedeckt/u,
+        }),
       ).toBeVisible();
       await shoot(page, name, testInfo.project.name);
       if (!RUSSIAN) await expectEnglish(page, '[data-testid="cabinet-b640"]');
