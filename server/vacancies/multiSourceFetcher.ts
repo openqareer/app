@@ -1,3 +1,4 @@
+import { taleoColumnHeaders, taleoPostedAt } from './taleoColumns';
 import type { ReadingRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
 import { createPlatformPacer } from './pacedPlatforms';
 import { parseRssJobFeed } from '../connectors/rssFeedParser';
@@ -12832,7 +12833,7 @@ async function fetchTaleoBoard(
       .join('; ');
     const portal = /portalNo:\s*'(\d+)'/.exec(html)?.[1];
     if (!portal) throw new Error('taleo: public careersection did not expose portalNo');
-    return { cookie, portal };
+    return { cookie, portal, headers: taleoColumnHeaders(html) };
   });
   const searchUrl = 'https://' + host + '/careersection/rest/jobboard/searchjobs?lang=en&portal=' + encodeURIComponent(bootstrap.portal);
   const postings: unknown[] = [];
@@ -12895,7 +12896,7 @@ async function fetchTaleoBoard(
         }
       }
       const location = [...new Set(locationParts)].join(', ');
-      const postedAt = columns.find((value) => !Number.isNaN(Date.parse(value)) && /[a-z]{3}\s+\d{1,2},\s+\d{4}/i.test(value));
+      const postedAt = taleoPostedAt(columns, bootstrap.headers);
       const detailUrl = 'https://' + host + '/careersection/' + encodeURIComponent(section) + '/jobdetail.ftl?job=' + encodeURIComponent(id) + '&lang=en';
       const known = id ? deps.getKnownVacancy?.(source.id + ':' + id) : undefined;
       const knownDescription =

@@ -106,6 +106,12 @@ describe('Vacancy Deduplication & Clustering', () => {
     );
     expect(asyncClusters).toEqual(syncClusters);
   });
+  it('B889: дата публикации из будущего не принимается за дату первого появления', () => {
+    // Таблица вакансий часто отдаёт «дату снятия» там, где ждут «дату публикации».
+    const ahead = { ...vacancyFromHh, publishedAt: '2027-01-15T00:00:00.000Z' };
+    const [cluster] = clusterVacancies([ahead]);
+    expect(cluster?.firstObservedAt).toBe(ahead.provenance.observedAt);
+  });
 });
 
 describe('Vacancies with no named employer stay apart (B164)', () => {
