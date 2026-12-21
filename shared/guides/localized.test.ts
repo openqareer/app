@@ -15,13 +15,16 @@ const ARTICLE = {
   slug: 'lebenslauf-schreiben',
 } as LocalizedGuide;
 
+/** Только русский открыт. */
+const CLOSED = SITE_LANGUAGES.map((language) => ({ ...language, open: language.code === 'ru' }));
+
 describe('статьи на других языках', () => {
   it('живут под префиксом языка с местным slug', () => {
     expect(localizedArticlePath(ARTICLE)).toBe('/de/blog/lebenslauf-schreiben');
   });
 
   it('не публикуются, пока язык закрыт', () => {
-    expect(publishedLocalizedArticles([ARTICLE])).toEqual([]);
+    expect(publishedLocalizedArticles([ARTICLE], CLOSED)).toEqual([]);
     const open = SITE_LANGUAGES.map((language) => ({ ...language, open: true }));
     expect(publishedLocalizedArticles([ARTICLE], open)).toEqual([ARTICLE]);
   });
@@ -44,7 +47,7 @@ describe('пары языков статьи', () => {
   const open = SITE_LANGUAGES.map((language) => ({ ...language, open: true }));
 
   it('нет, пока язык закрыт', () => {
-    expect(articleAlternates('/blog/ghost-vacancies', [article])).toEqual([]);
+    expect(articleAlternates('/blog/ghost-vacancies', [article], CLOSED)).toEqual([]);
   });
 
   it('связывает статью с русской по translationOf, а раздел с разделом', () => {
