@@ -1,6 +1,6 @@
 import type { LocalizedGuide } from '../../guides/localized';
 
-/** EN, US market. New topic. BLS figures: November 2026 release and the 2024 Spotlight. Refresh monthly figures on update. */
+/** EN, US market. New topic. November 2026 figures: table A-12 of the release PDF. Completed searches: only 2019 to 2021 are confirmed in the 2024 Spotlight. Refresh monthly figures on update. */
 export const EN_HOW_LONG_TO_FIND_JOB: LocalizedGuide = {
   language: 'en',
   kind: 'blog',
@@ -13,7 +13,7 @@ export const EN_HOW_LONG_TO_FIND_JOB: LocalizedGuide = {
   eyebrow: 'Job search',
   lead: 'You will see “five months” quoted a lot. That figure is about people who are still looking, and it says less about you than it seems to.',
   short: {
-    text: 'Half of unemployed people in the US in November 2026 had been looking for 12 weeks or less, and the average was 27 weeks. Neither number is the time it takes to find a job. When the Bureau of Labor Statistics looked at searches that ended in a job, the median in 2023 was about five and a half weeks. Plan for three to six months of savings if you are out of work, longer for senior or narrow roles, and track your own pace after the first month.',
+    text: 'Half of unemployed people in the US in November 2026 had been looking for 12 weeks or less, and the average was 27 weeks. Neither number is the time it takes to find a job. When the Bureau of Labor Statistics looked at searches that ended in a job, the median was 5.6 weeks in 2019, before the pandemic, and 8.2 weeks in 2021, during it. Plan for three to six months of savings if you are out of work, longer for senior or narrow roles, and track your own pace after the first month.',
     table: {
       caption: 'Three official numbers that people mix up',
       head: ['Number', 'What it measures'],
@@ -23,7 +23,7 @@ export const EN_HOW_LONG_TO_FIND_JOB: LocalizedGuide = {
           'How long people who are still unemployed have been looking',
         ],
         ['27.4 weeks, average, November 2026', 'The same, pulled up by very long searches'],
-        ['5.5 weeks, median, 2023', 'Searches that ended with a job'],
+        ['5.6 weeks, median, 2019 (8.2 in 2021)', 'Searches that ended with a job'],
       ],
     },
   },
@@ -52,7 +52,7 @@ export const EN_HOW_LONG_TO_FIND_JOB: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'To get closer to the real question, its researchers followed people from one month to the next. For those who moved from unemployment into a job, the median search was 5.6 weeks in 2019, 8.5 in 2020, 4.9 in 2022 and 5.5 in 2023. By its own account the method runs a little low, by up to three weeks for any one person.',
+          text: 'To get closer to the real question, its researchers followed people from one month to the next. For those who moved from unemployment into a job, the median search was 5.6 weeks in 2019, 8.5 in 2020 and 8.2 in 2021. The first figure is from before the pandemic and the other two are from the middle of it, so read them as a range and not as a forecast for 2027.',
           sourceIds: ['spotlight'],
         },
         {
@@ -171,10 +171,10 @@ export const EN_HOW_LONG_TO_FIND_JOB: LocalizedGuide = {
   sources: [
     {
       id: 'empsit',
-      title: 'The Employment Situation, November 2026, table A-12',
+      title: 'The Employment Situation, November 2026, table A-12 (PDF)',
       publisher: 'US Bureau of Labor Statistics',
-      url: 'https://www.bls.gov/news.release/empsit.t12.htm',
-      date: '2026-12-21',
+      url: 'https://www.dol.gov/newsroom/economicdata/empsit_12042026.pdf',
+      date: '2026-12-04',
     },
     {
       id: 'spotlight',
