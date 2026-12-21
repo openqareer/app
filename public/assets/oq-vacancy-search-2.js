@@ -166,6 +166,88 @@
     });
     return f;
   }
+  /* B889: «Зарплата от» и «Формат работы». Телефон берёт поля из «Фильтров», остальные — из строки. */
+  var phone = function () {
+    return window.matchMedia && window.matchMedia('(max-width:760px)').matches;
+  };
+  var fmtButton = form.querySelector('.fm');
+  var fmtList = document.getElementById('cat-fmt-l');
+  var filterButton = form.querySelector('.flt');
+  var filterPanel = form.querySelector('.fp');
+  function chosenFormat() {
+    if (phone()) {
+      var on = form.querySelector('.fp input[type=radio]:checked');
+      return on ? on.value : '';
+    }
+    var sel = fmtList && fmtList.querySelector('[aria-selected=true]');
+    return sel ? sel.getAttribute('data-value') || '' : '';
+  }
+  function filters() {
+    var field = form.querySelector(phone() ? '#cat-pay-m' : '#cat-pay');
+    var digits = field ? field.value.replace(/\D/g, '').replace(/^0+/, '') : '';
+    var parts = [];
+    if (digits && Number(digits) <= 10000000) parts.push('salary=' + digits);
+    var format = chosenFormat();
+    if (format) parts.push('format=' + encodeURIComponent(format));
+    return parts.join('&');
+  }
+  function groupDigits(input) {
+    var digits = input.value.replace(/\D/g, '').slice(0, 8);
+    input.value = digits ? Number(digits).toLocaleString('ru-RU') : '';
+  }
+  [].forEach.call(form.querySelectorAll('[data-cat-pay]'), function (input) {
+    input.addEventListener('input', function () {
+      groupDigits(input);
+      summary();
+    });
+  });
+  function setFormatList(open) {
+    if (!fmtButton || !fmtList) return;
+    fmtButton.setAttribute('aria-expanded', String(open));
+    fmtList.hidden = !open;
+  }
+  if (fmtButton && fmtList) {
+    fmtButton.addEventListener('click', function () {
+      setFormatList(fmtList.hidden);
+    });
+    fmtList.addEventListener('click', function (e) {
+      var li = e.target.closest ? e.target.closest('li') : null;
+      if (!li) return;
+      [].forEach.call(fmtList.querySelectorAll('li'), function (x) {
+        x.setAttribute('aria-selected', String(x === li));
+      });
+      fmtButton.querySelector('span').textContent = li.textContent.trim();
+      setFormatList(false);
+      fmtButton.focus();
+    });
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest || !e.target.closest('.fl')) setFormatList(false);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !fmtList.hidden) {
+        setFormatList(false);
+        fmtButton.focus();
+      }
+    });
+  }
+  function summary() {
+    if (!filterButton) return;
+    var pay = form.querySelector('#cat-pay-m');
+    var digits = pay ? pay.value.replace(/\D/g, '') : '';
+    var on = form.querySelector('.fp input[type=radio]:checked');
+    var parts = [];
+    if (digits) parts.push('от ' + Number(digits).toLocaleString('ru-RU') + '\u00a0₽');
+    if (on && on.value) parts.push(on.parentNode.textContent.trim().toLowerCase());
+    filterButton.querySelector('.v').textContent = parts.join(', ');
+  }
+  if (filterButton && filterPanel) {
+    filterButton.addEventListener('click', function () {
+      var open = filterPanel.hidden;
+      filterPanel.hidden = !open;
+      filterButton.setAttribute('aria-expanded', String(open));
+    });
+    filterPanel.addEventListener('change', summary);
+  }
   var role = setup('role');
   var city = setup('city');
   form.addEventListener('submit', function (e) {
@@ -189,7 +271,8 @@
         p = known && known[3] ? known[3] : '';
       }
       var path = '/vacancies' + (p ? '/' + p : '') + (r && p ? '/' + r : '');
-      window.location.assign(path);
+      var query = filters();
+      window.location.assign(query ? path + '?' + query : path);
     });
   });
 })();

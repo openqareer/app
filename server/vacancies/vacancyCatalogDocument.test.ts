@@ -503,7 +503,7 @@ describe('JobPosting single-copy public document', () => {
     expect(html).not.toContain('"@type":"JobPosting"');
     expect(html).toContain('"@type":"BreadcrumbList"');
     expect(html).not.toContain('baseSalary');
-    expect(Buffer.byteLength(html)).toBeLessThanOrEqual(20_000);
+    expect(Buffer.byteLength(html)).toBeLessThanOrEqual(20_500); // B889: +блок «Насколько вам подходит»
   });
 
   it('keeps text boundaries between headings, paragraphs and list requirements', () => {

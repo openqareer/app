@@ -34,6 +34,7 @@ import { cardHasText } from './catalogTextHidden';
 import { meaningfulText, plainSummary, renderDescriptionHtml } from './catalogMarkdown';
 import { renderListingMain, type ListingExtras } from './catalogListingHtml';
 import { formatRuDate } from './catalogCopy';
+import { matchBlock } from './catalogListingJobs';
 import { jobPostingMetadata } from './jobPostingMicrodata';
 
 /**
@@ -90,6 +91,17 @@ function contentLanguageOf(detail: VacancyDetail): string | undefined {
     : undefined;
 }
 
+const SEARCH_SCRIPT = '<script src="/assets/oq-vacancy-search-2.js" defer></script>';
+const LIST_SCRIPT = '<script src="/assets/oq-vacancy-list-1.js" defer></script>';
+
+function pageScripts(vacancyPage?: boolean): string {
+  const base =
+    '<script src="/assets/oq-analytics-7.js" defer></script>' +
+    '<script src="/assets/oq-chrome-3.js" defer></script>' +
+    SEARCH_SCRIPT;
+  return vacancyPage ? base : base + LIST_SCRIPT;
+}
+
 function head(options: {
   title: string;
   description: string;
@@ -103,6 +115,8 @@ function head(options: {
   previousPath?: string;
   nextPath?: string;
   ogType?: 'website' | 'article';
+  /** The vacancy page has no table: the list script is not loaded there. */
+  vacancyPage?: boolean;
 }): string {
   return [
     '<meta charset="UTF-8">',
@@ -136,9 +150,7 @@ function head(options: {
     `<meta property="og:url" content="${SITE_ORIGIN}${escapeHtml(options.canonicalPath)}">`,
     `<link rel="stylesheet" href="${CATALOG_STYLESHEET_PATH}">`,
     jsonLdScript(options.jsonLd),
-    '<script src="/assets/oq-analytics-7.js" defer></script>',
-    '<script src="/assets/oq-chrome-3.js" defer></script>',
-    '<script src="/assets/oq-vacancy-search-1.js" defer></script>',
+    pageScripts(options.vacancyPage),
   ]
     .filter(Boolean)
     .join('');
@@ -292,7 +304,8 @@ export function renderCatalogDocument(
   filters: readonly CatalogFilterGroup[] = [],
   extras: ListingExtras = {},
 ): string {
-  const empty = page.total === 0;
+  // B889: пустая выдача фильтра или пустой раздел рисуются тем же видом; пуст только весь каталог.
+  const empty = page.total === 0 && !page.listing && !extras.search;
   const body =
     siteHeader() +
     '<main id="main" class="lv-main">' +
@@ -378,6 +391,10 @@ const VACANCY_PREP_LINKS =
   '<a href="/tools/interview-questions">вопросы интервью</a>, ' +
   '<a href="/salaries">зарплаты</a>.</p>';
 
+function vacancySide(entry: CatalogEntry, employer: string): string {
+  return `<aside class="cat-side">${matchBlock(entry)}${CTA_BOX}${aboutBox(entry, employer)}</aside>`;
+}
+
 export function renderVacancyDocument(detail: VacancyDetail): string {
   const { entry } = detail;
   const posting = detail.indexable
@@ -414,16 +431,14 @@ export function renderVacancyDocument(detail: VacancyDetail): string {
     vacancyText(detail, Boolean(posting)) +
     VACANCY_PREP_LINKS +
     // B574: the cabinet offer leads the column; «О вакансии» keeps one button.
-    '</article><aside class="cat-side">' +
-    CTA_BOX +
-    aboutBox(entry, employer) +
-    '</aside></div></main>' +
+    `</article>${vacancySide(entry, employer)}</div></main>` +
     siteFooter();
 
   return shell(
     head({
       title,
       description,
+      vacancyPage: true,
       canonicalPath: entry.path,
       jsonLd,
       ogType: 'article',

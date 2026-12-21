@@ -7,7 +7,7 @@ import { salaryRolePath } from '../../shared/salaryMarketPublic';
 import { escapeHtml } from './catalogHtml';
 import { dataDate, type Names } from './catalogListingNames';
 import type { SalaryStats } from './catalogSalaryStats';
-import { groupMedian, shownGroups } from './catalogSalaryText';
+import type { SectionFacts } from './catalogSectionFacts';
 import type { CatalogPage } from './vacancyCatalogPage';
 
 interface Item {
@@ -23,7 +23,44 @@ function plural(value: number, one: string, few: string, many: string): string {
   return ones === 1 ? one : ones >= 2 && ones <= 4 ? few : many;
 }
 
-function items(page: CatalogPage, names: Names, stats?: SalaryStats): Item[] {
+function salaryItem(
+  names: Names,
+  role: string | undefined,
+  stats?: SalaryStats,
+  figures?: SectionFacts,
+): Item | undefined {
+  const question =
+    names.roleDat && names.placePrep
+      ? `Сколько платят ${names.roleDat} в ${names.placePrep}?`
+      : 'Сколько платят в этих вакансиях?';
+  const salaryPath = (role && stats?.salaryPage ? salaryRolePath(role) : undefined) ?? '/salaries';
+  if (figures?.median) {
+    const median = figures.median.rubPerMonth.toLocaleString('ru-RU');
+    return {
+      question,
+      answerHtml:
+        `Медиана вилок — ${escapeHtml(median)}\u00a0₽ в месяц, по ${figures.median.sample.toLocaleString('ru-RU')} вакансиям. ` +
+        `<a href="${escapeHtml(salaryPath)}">Подробнее по городам</a>.`,
+    };
+  }
+  if (stats && stats.withSalary > 0) {
+    // Меньше 30 вилок: медианы нет, говорим только, сколько вакансий называют зарплату.
+    return {
+      question,
+      answerHtml: escapeHtml(
+        `Зарплата указана в ${stats.withSalary.toLocaleString('ru-RU')} вакансиях.`,
+      ),
+    };
+  }
+  return undefined;
+}
+
+function items(
+  page: CatalogPage,
+  names: Names,
+  stats?: SalaryStats,
+  figures?: SectionFacts,
+): Item[] {
   const role = page.listing?.role;
   const list: Item[] = [
     {
@@ -37,19 +74,8 @@ function items(page: CatalogPage, names: Names, stats?: SalaryStats): Item[] {
       ),
     },
   ];
-  if (stats?.groups?.length) {
-    const salaryPath =
-      (role && stats?.salaryPage ? salaryRolePath(role) : undefined) ?? '/salaries';
-    list.push({
-      question:
-        names.roleDat && names.placePrep
-          ? `Сколько платят ${names.roleDat} в ${names.placePrep}?`
-          : 'Сколько платят в этих вакансиях?',
-      answerHtml:
-        `Медиана вилок — ${shownGroups(stats).map(groupMedian).join('; ')}. ` +
-        `<a href="${escapeHtml(salaryPath)}">Подробнее по городам</a>.`,
-    });
-  }
+  const salary = salaryItem(names, role, stats, figures);
+  if (salary) list.push(salary);
   list.push({
     question: 'Как откликнуться?',
     answerHtml: escapeHtml(
@@ -69,9 +95,14 @@ function items(page: CatalogPage, names: Names, stats?: SalaryStats): Item[] {
   return list;
 }
 
-export function listingFaq(page: CatalogPage, names: Names, stats?: SalaryStats): string {
+export function listingFaq(
+  page: CatalogPage,
+  names: Names,
+  stats?: SalaryStats,
+  figures?: SectionFacts,
+): string {
   if (page.total === 0) return '';
-  const all = items(page, names, stats);
+  const all = items(page, names, stats, figures);
   const half = Math.ceil(all.length / 2);
   const render = (list: readonly Item[], offset: number) =>
     '<div>' +
