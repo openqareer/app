@@ -43,6 +43,12 @@ import { SALARY_EXPECTATIONS } from './posts/salaryExpectations';
 import { SHORT_COVER_LETTER } from './posts/shortCoverLetter';
 import { STRENGTHS_AND_WEAKNESSES } from './posts/strengthsAndWeaknesses';
 import { TELL_ABOUT_YOURSELF } from './posts/tellAboutYourself';
+import { WORK_EXPERIENCE_IN_A_RESUME } from './posts/workExperienceInResume';
+import { RESUME_MANAGER } from './posts/resumeManager';
+import { CAREER_CONSULTANT } from './posts/careerConsultant';
+import { RECRUITMENT_AGENCIES } from './posts/recruitmentAgencies';
+import { JOB_SCAMS } from './posts/jobScams';
+import { TAKE_HOME_PAY } from './posts/takeHomePay';
 import { ABOUT_ME_IN_A_RESUME } from './posts/aboutMeInResume';
 import { WHICH_COUNTRY_TO_MOVE_TO } from './posts/whichCountryToMoveTo';
 import { HH_RU_JOB_SEARCH } from './posts/hhRuJobSearch';
@@ -98,6 +104,12 @@ export const BLOG_POSTS: readonly Guide[] = [
   SHORT_COVER_LETTER,
   STRENGTHS_AND_WEAKNESSES,
   TELL_ABOUT_YOURSELF,
+  WORK_EXPERIENCE_IN_A_RESUME,
+  RESUME_MANAGER,
+  CAREER_CONSULTANT,
+  RECRUITMENT_AGENCIES,
+  JOB_SCAMS,
+  TAKE_HOME_PAY,
   RECOMMENDATION_LETTER,
   WHICH_COUNTRY_TO_MOVE_TO,
   HH_RU_JOB_SEARCH,

@@ -305,6 +305,7 @@ export const WHAT_JOB_SUITS_ME: Guide = {
     },
   ],
   related: [
+    '/blog/career-consultant',
     '/blog/where-to-find-a-job',
     '/guides/how-to-write-a-resume',
     '/guides/cant-find-a-job',
