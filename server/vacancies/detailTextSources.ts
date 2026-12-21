@@ -241,6 +241,38 @@ const apple: DetailTextSource = {
   },
 };
 
+// Board lists can contain only a title or a short excerpt. Read the public
+// posting through the same bounded detail queue used by other ATS sources.
+const paylocityDetail: DetailTextSource = {
+  format: 'html',
+  detailUrl: (_sourceId, vacancy) => {
+    const url = httpsUrl(vacancy.url, 'recruiting.paylocity.com');
+    return url && /^\/Recruiting\/Jobs\/Details\/\d+$/.test(url.pathname)
+      ? url.origin + url.pathname : undefined;
+  },
+  readText: (payload) => typeof payload === 'string' ? readJsonLdJobPosting(payload) : '',
+  family: { id: 'ats-paylocity', perTick: 2 },
+  intervalMs: 3000,
+  intervalJitterMs: 2000,
+  backoffOn403: true,
+};
+
+const breezyDetail: DetailTextSource = {
+  format: 'html',
+  detailUrl: (sourceId, vacancy) => {
+    const board = sourceId.slice('ats-breezy-'.length);
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(board)) return undefined;
+    const url = httpsUrl(vacancy.url, board + '.breezy.hr');
+    return url && /^\/p\/[a-zA-Z0-9-]+$/.test(url.pathname)
+      ? url.origin + url.pathname : undefined;
+  },
+  readText: (payload) => typeof payload === 'string' ? readJsonLdJobPosting(payload) : '',
+  family: { id: 'ats-breezy', perTick: 2 },
+  intervalMs: 3000,
+  intervalJitterMs: 2000,
+  backoffOn403: true,
+};
+
 const BY_ID: Readonly<Record<string, DetailTextSource>> = {
   'src-microsoft-careers': eightfoldPcsx('apply.careers.microsoft.com', 'microsoft.com'),
   'src-qualcomm-careers': eightfoldPcsx('careers.qualcomm.com', 'qualcomm.com'),
@@ -257,6 +289,8 @@ const BY_ID: Readonly<Record<string, DetailTextSource>> = {
 };
 
 export function detailTextSourceFor(sourceId: string): DetailTextSource | undefined {
+  if (sourceId.startsWith('ats-paylocity-')) return paylocityDetail;
+  if (sourceId.startsWith('ats-breezy-')) return breezyDetail;
   if (sourceId.startsWith(WORKDAY_SOURCE_PREFIX)) return workday;
   if (sourceId.startsWith(SMARTRECRUITERS_PREFIX)) return smartRecruiters;
   if (sourceId.startsWith(TALEO_SOURCE_PREFIX)) return TALEO_DETAIL;
