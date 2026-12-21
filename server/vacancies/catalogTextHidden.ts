@@ -131,6 +131,11 @@ function prepareScan(database: DatabaseSync) {
             json_extract(${poolPayload('p')}, '$.description') AS short
        FROM vacancy_pool p WHERE p.id = ?`,
     ),
+    // Те же поля по id кластера: страницы читают строку так же, как обход.
+    byCluster: database.prepare(
+      `SELECT e.rowid AS rowid, e.cluster_id, e.title, e.summary, ${ru} AS ru
+         FROM catalog_entries e WHERE e.cluster_id = ?`,
+    ),
     hide: database.prepare('INSERT OR IGNORE INTO catalog_text_hidden (cluster_id) VALUES (?)'),
     show: database.prepare('DELETE FROM catalog_text_hidden WHERE cluster_id = ?'),
   };
@@ -221,4 +226,29 @@ export function createCatalogTextScan(
 /** Текст пришёл в пул: карточка возвращается в каталог без ожидания круга обхода. */
 export function unhideCatalogText(database: DatabaseSync, poolId: string): void {
   database.prepare('DELETE FROM catalog_text_hidden WHERE cluster_id = ?').run(`cluster-${poolId}`);
+}
+
+/**
+ * B891: карточки без текста среди заданных (id кластеров), по тому же правилу, что у обхода и страницы.
+ * Выжимка в каталоге читается дёшево; в пул идут только карточки без неё, и таких на первой странице единицы.
+ */
+export function createCatalogTextProbe(
+  database: DatabaseSync,
+): (clusterIds: readonly string[]) => ReadonlySet<string> {
+  registerPoolText(database);
+  const { byCluster, pool } = prepareScan(database);
+  return (clusterIds) => {
+    const missing = new Set<string>();
+    for (const id of clusterIds) {
+      const row = byCluster.get(id) as unknown as ScanRow | undefined;
+      if (!row) continue;
+      if (cardHasText({ title: row.title, texts: [row.summary], hasRuSummary: row.ru === 1 }))
+        continue;
+      const texts = pool.get(id.slice(POOL_ID_FROM - 1)) as PoolTexts | undefined;
+      if (!entryHasText({ ...row, full: texts?.full ?? null, short: texts?.short ?? null })) {
+        missing.add(id);
+      }
+    }
+    return missing;
+  };
 }

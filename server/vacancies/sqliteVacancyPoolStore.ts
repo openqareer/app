@@ -73,6 +73,7 @@ import { readDiskCapacity } from './diskCapacity';
 import {
   CATALOG_TEXT_HIDDEN_TABLE_SQL,
   catalogEntriesTotalSql,
+  createCatalogTextProbe,
   publicCatalogEntrySql,
   unhideCatalogText,
 } from './catalogTextHidden';
@@ -2762,6 +2763,14 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       if (now() - startedAt >= TEXT_SCAN_SLICE_MS) return { found, next: row.position };
     }
     return { found };
+  }
+
+  private catalogTextProbe?: ReturnType<typeof createCatalogTextProbe>;
+
+  /** B891: из заданных карточек каталога (id кластеров) те, у которых нет текста. */
+  catalogClustersWithoutText(clusterIds: readonly string[]): ReadonlySet<string> {
+    this.catalogTextProbe ??= createCatalogTextProbe(this.database);
+    return this.catalogTextProbe(clusterIds);
   }
 
   /** B891: текст пришёл — карточка возвращается в каталог без ожидания круга обхода. */
