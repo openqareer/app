@@ -109,7 +109,13 @@ async fn start_tunnel(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<TunnelStatusReport, String> {
-    state.tunnel.start(&app, config).await
+    let started = state.tunnel.start(&app, config).await;
+    if let Err(error) = &started {
+        // Only the code: the text after it may name addresses.
+        let code = error.split(':').next().unwrap_or_default();
+        ats_apply::note(&app, "linkedin-tunnel", code);
+    }
+    started
 }
 
 #[tauri::command]
