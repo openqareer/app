@@ -189,3 +189,16 @@ function readRetainedBoards(database: DatabaseSync): PlacementRow[] {
         AND json_extract(p.evidence, '$.verifiedImport.provider') = p.provider
         AND json_extract(p.evidence, '$.verifiedImport.slug') = p.slug END`).all() as unknown as PlacementRow[];
 }
+
+/** B901: всё, от чего зависит выборка досок; снимок реестра с другим значением отбрасывается. */
+export const PLACEMENT_READ_FINGERPRINT = JSON.stringify([
+  LEGACY_PLACEMENTS,
+  NEW_PROVIDER_PLACEMENTS,
+  PLACEMENT_ROLLOUT_PROVIDERS,
+  VERIFIED_IMPORT_PROVIDERS,
+  FREEHIRE_FAMILY_PROVIDER_LIST,
+  [...LEGACY_PROVIDERS],
+  [PLACEMENT_ROLLOUT_START_MS, PLACEMENT_BOARDS_PER_DAY, NEW_PROVIDER_ROLLOUT_START_MS, NEW_PROVIDER_BOARDS_PER_DAY],
+  readRetainedBoards.toString(),
+  toCompany.toString(),
+]);

@@ -238,6 +238,7 @@ const composed = composeVacancyEngine({
   signal: collection.signal,
   registerRequestedAts: true,
   registry: 'write',
+  registryLog: log,
   linkedinBudget,
   linkedinFetch,
   renderScriptPage,

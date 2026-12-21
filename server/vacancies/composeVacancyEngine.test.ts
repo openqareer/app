@@ -60,10 +60,28 @@ describe('composeVacancyEngine (B230)', () => {
     const databasePath = join(directory, 'db.sqlite');
     const fetcher = async () => [];
     const base = { databasePath, fetchRobots: offline, fetcher, recluster: { mode: 'off' } } as const;
+    const seed = new DatabaseSync(databasePath);
+    new SqliteCompanyDirectoryRepository(seed);
+    seed
+      .prepare(
+        `INSERT INTO company_directory (company_key, company_name, source_type, ats_provider, ats_slug, created_at, updated_at)
+         VALUES ('acme', 'Acme', 'ats_direct', 'greenhouse', 'acme', 'x', 'x')`,
+      )
+      .run();
+    seed.close();
 
-    const maintenance = composeVacancyEngine({ ...base, registry: 'write' });
+    const lines: { message: string; fields: Record<string, unknown> }[] = [];
+    const registryLog = {
+      info: (fields: Record<string, unknown>, message: string) => lines.push({ message, fields }),
+      warn: (fields: Record<string, unknown>, message: string) => lines.push({ message, fields }),
+    };
+    const maintenance = composeVacancyEngine({ ...base, registry: 'write', registryLog });
     expect(existsSync(registrySnapshotPath(databasePath))).toBe(true);
-    const http = composeVacancyEngine({ ...base, registry: 'read' });
+    const http = composeVacancyEngine({ ...base, registry: 'read', registryLog });
+    expect(lines.map((l) => `${l.message}:${String(l.fields.source)}`)).toEqual([
+      'registry-loaded:пересчёт',
+      'registry-loaded:снимок',
+    ]);
 
     const ids = (engine: typeof http.engine) => engine.getSources().map((s) => s.id).sort();
     expect(ids(http.engine)).toEqual(ids(maintenance.engine));
