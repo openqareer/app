@@ -13,7 +13,6 @@ import {
   type CatalogRuSummaryReport,
 } from './catalogRuSummaryJob';
 import { CatalogRuSummaryStore } from './catalogRuSummaryStore';
-import { CATALOG_RU_SUMMARY_VERSION } from './catalogRuSummary';
 import { CATALOG_RU_SUMMARY_BOOST_UNTIL_MS } from './catalogRuSummaryJob';
 
 interface SummaryLog {
@@ -54,17 +53,19 @@ function limitsFrom(
 }
 
 /** One tick and its journal lines; a pause is logged once when it starts, not every 20 s. */
-function ticker(job: CatalogRuSummaryJob, store: CatalogRuSummaryStore, log: SummaryLog) {
+export function catalogRuSummaryTicker(
+  job: CatalogRuSummaryJob,
+  _store: CatalogRuSummaryStore,
+  log: SummaryLog,
+) {
   let lastSkip: string | undefined;
   return async () => {
     try {
       const report = await job.step();
       if (worthLogging(report)) log.info({ ...report }, 'catalog-ru-summary-tick');
       if (report.skipped && report.skipped !== 'idle' && report.skipped !== lastSkip) {
-        log.info(
-          { skipped: report.skipped, ready: store.countReady(CATALOG_RU_SUMMARY_VERSION) },
-          'catalog-ru-summary-paused',
-        );
+        // B901: число готовых сводок здесь не считается — count(*) без индекса держал цикл до 11 с.
+        log.info({ skipped: report.skipped }, 'catalog-ru-summary-paused');
       }
       lastSkip = report.skipped;
     } catch (error: unknown) {
@@ -104,7 +105,7 @@ export function scheduleCatalogRuSummaryJob(
     spend: sqliteCatalogRuSummarySpend(database),
     limits: limitsFrom(env, config),
   });
-  const tick = ticker(job, store, log);
+  const tick = catalogRuSummaryTicker(job, store, log);
   const first = setTimeout(() => void tick(), FIRST_TICK_MS);
   // A short tick until the credit ends, then the usual one; `step` skips while a pack is running.
   let last = 0;
