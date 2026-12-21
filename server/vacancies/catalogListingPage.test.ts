@@ -144,6 +144,18 @@ describe('catalog list page (mockup 08)', () => {
     expect(main.indexOf('Новые вакансии каждый день')).toBeGreaterThan(main.indexOf('в цифрах'));
   });
 
+  it('counts shares from the base of the section, the vacancies with a stated format', () => {
+    const counted = render(438, salaryStats(ranges.length, ranges), {
+      ...figures,
+      formats: { remote: 1090, hybrid: 775, office: 1005, sample: 2870 },
+    }).replace(/[\u00a0\u202f]/gu, ' ');
+    expect(counted).toContain('<progress value="38" max="100"');
+    expect(counted).toContain('<progress value="27" max="100"');
+    expect(counted).toContain('<progress value="35" max="100"');
+    expect(counted).toContain('<b>38 %</b>');
+    expect(counted).toContain('2 870 вакансий, <span class="nb">20.12.2026</span>');
+  });
+
   it('searches by role, city, salary and format', () => {
     expect(main).toContain('Зарплата от');
     expect(main).toContain('data-cat-pay');
