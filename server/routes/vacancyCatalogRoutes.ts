@@ -67,6 +67,7 @@ import { loadedVacancyTotal } from '../landing/landingStatsCache';
 import { parseFormatFilter, parseSalaryFilter, type WorkFormat } from '../../shared/workFormat';
 import type { RouteDeps } from './deps';
 import { withDeps } from './helpers';
+import { loadRuFirstCatalogPage } from '../vacancies/catalogRuFirst';
 import { loadMixedCatalogPage } from '../vacancies/catalogEmployerMix';
 import { readMatchBundle } from '../vacancies/catalogMatchBundle';
 
@@ -283,11 +284,14 @@ async function handleCatalog(deps: RouteDeps, request: FastifyRequest, reply: Fa
   if (redirect) return reply.redirect(redirect, 301);
   const cursor = cursorOf(request);
   const facets = facetFilterOf(request);
-  const projected = mixedEntriesPage(deps, {
-    limit: CATALOG_PAGE_SIZE,
-    ...(cursor ? { after: cursor } : {}),
-    ...facetQuery(facets),
-  });
+  const projected = loadRuFirstCatalogPage(
+    (q) => deps.multiSourceEngine.getPublicCatalogEntriesPage(q),
+    {
+      limit: CATALOG_PAGE_SIZE,
+      ...(cursor ? { after: cursor } : {}),
+      ...facetQuery(facets),
+    },
+  );
   const projectedListings = deps.multiSourceEngine.getPublicCatalogListings();
   if (projected && projectedListings) {
     const requestedPage = cursor ? pageNumber(request) : 1;

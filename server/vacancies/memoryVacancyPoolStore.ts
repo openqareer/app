@@ -472,6 +472,10 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
       .filter((entry): entry is CatalogEntryRow => entry !== null)
       .filter((entry) => !query.place || entry.placeSlug === query.place)
       .filter((entry) => !query.role || entry.roleSlug === query.role)
+      .filter(
+        (entry) =>
+          !query.ruSalaried || (Boolean(entry.salaryLabel) && /[А-Яа-яЁё]/u.test(entry.title)),
+      )
       .filter((entry) => !query.format || workFormatOf(entry) === query.format)
       .filter(
         (entry) =>

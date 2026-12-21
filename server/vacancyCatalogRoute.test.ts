@@ -163,6 +163,33 @@ describe('B209: публичный каталог вакансий', () => {
     expect(seen.length).toBeGreaterThanOrEqual(56);
   });
 
+  it('B889: русская страница начинается с русских вакансий с зарплатой, дальше список без пропусков и повторов', async () => {
+    const russian = Array.from({ length: 60 }, (_, index) =>
+      vacancy(index, {
+        title: `Менеджер по продажам ${index}`,
+        company: `Компания Север ${index}`,
+        location: 'Москва',
+        salary: { from: 90_000 + index, currency: 'RUB' },
+        description: `Описание русской вакансии номер ${index}, уникальный текст. `.repeat(20),
+      }),
+    );
+    const foreign = Array.from({ length: 40 }, (_, index) => vacancy(200 + index));
+    const app = await appWithPool([...foreign, ...russian]);
+    const seen: string[] = [];
+    let url: string | undefined = '/vacancies';
+    for (let guard = 0; url && guard < 12; guard += 1) {
+      const response: { body: string } = await app.inject({ method: 'GET', url });
+      const links = [...response.body.matchAll(/href="(\/vacancies\/job\/[^"]+)"/gu)].map(
+        (m) => m[1]!,
+      );
+      if (guard === 0) expect(response.body).toContain('Менеджер по продажам');
+      seen.push(...links);
+      url = /href="(\/vacancies\/page\/\d+\?after=[^"]+)"/u.exec(response.body)?.[1];
+    }
+    expect(new Set(seen).size).toBe(seen.length);
+    expect(seen.length).toBeGreaterThanOrEqual(100);
+  });
+
   it('страница списка за курсором не индексируется, но ведёт дальше к карточкам', async () => {
     const app = await appWithPool(
       Array.from({ length: 60 }, (_, index) => ({
