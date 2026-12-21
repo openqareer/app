@@ -63,9 +63,21 @@ describe('адреса публичного каталога вакансий (B
   });
 
   it('даёт один и тот же адрес одной и той же вакансии', () => {
-    const first = vacancyPath({ id: 'board-12:cluster-42', title: 'Data Analyst', company: 'Acme' });
-    const second = vacancyPath({ id: 'board-12:cluster-42', title: 'Data Analyst', company: 'Acme' });
-    const other = vacancyPath({ id: 'board-12:cluster-43', title: 'Data Analyst', company: 'Acme' });
+    const first = vacancyPath({
+      id: 'board-12:cluster-42',
+      title: 'Data Analyst',
+      company: 'Acme',
+    });
+    const second = vacancyPath({
+      id: 'board-12:cluster-42',
+      title: 'Data Analyst',
+      company: 'Acme',
+    });
+    const other = vacancyPath({
+      id: 'board-12:cluster-43',
+      title: 'Data Analyst',
+      company: 'Acme',
+    });
     expect(first).toBe(second);
     expect(first).not.toBe(other);
   });
@@ -76,12 +88,17 @@ describe('адреса публичного каталога вакансий (B
     expect(isValidPublicPath(path!)).toBe(true);
   });
 
-  it('не строит адрес, когда роль не переводится на английский', () => {
-    expect(vacancyPath({ id: 'c1', title: 'Специалист по щебню', company: 'Рога и копыта' })).toBeNull();
+  it('роль без английского слага получает нейтральный адрес, а не отказ (B897)', () => {
+    const path = vacancyPath({ id: 'c1', title: 'Специалист по щебню', company: 'Рога и копыта' });
+    expect(path).toBe(`/vacancies/job/vacancy-${vacancyKey('c1')}`);
   });
 
   it('разбирает адрес карточки обратно в короткий ключ', () => {
-    const path = vacancyPath({ id: 'board-12:cluster-42', title: 'Data Analyst', company: 'Acme' })!;
+    const path = vacancyPath({
+      id: 'board-12:cluster-42',
+      title: 'Data Analyst',
+      company: 'Acme',
+    })!;
     expect(parseVacancyPath(path)).toBe(vacancyKey('board-12:cluster-42'));
     expect(parseVacancyPath('/vacancies')).toBeNull();
     expect(parseVacancyPath('/vacancies/job/')).toBeNull();

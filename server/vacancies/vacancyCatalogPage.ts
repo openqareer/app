@@ -16,7 +16,8 @@ import type { CatalogRuSummaryRead } from '../seo/catalogRuSummaryReader';
 import { RELOCATION_PLACE } from './catalogChips';
 import { SITE_ORIGIN } from '../../shared/aeoSurface';
 import { PRIVATE_EMPLOYER, publicEmployerName } from '../../shared/privateEmployer';
-import { isCountryName } from '../../shared/placeNames';
+import { isCountryName, latinCityName } from '../../shared/placeNames';
+import { normalizeCityLabel } from '../../shared/cityLabel';
 import {
   CATALOG_ROOT,
   catalogPagePath,
@@ -145,13 +146,31 @@ export function readableSkill(skill: string): string {
 }
 
 /** Карточка каталога, или `null`, если правило адресов не даёт вакансии адрес. */
-export function toCatalogEntry(cluster: VacancyCluster): CatalogEntry | null {
+function placeForPath(cluster: VacancyCluster): { place?: string } {
+  const city = normalizeCityLabel(cluster.canonicalLocation?.split(',')[0]);
+  const slug = city ? latinCityName(city) : undefined;
+  if (slug) return { place: slug };
+  return cluster.isRemote ? { place: 'remote' } : {};
+}
+
+export interface CatalogEntryOptions {
+  /** B752: разбиение даёт адрес только по слагу роли (см. `VacancyPathInput.roleAddressOnly`). */
+  readonly roleAddressOnly?: boolean;
+}
+
+export function toCatalogEntry(
+  cluster: VacancyCluster,
+  options: CatalogEntryOptions = {},
+): CatalogEntry | null {
   const company = publicEmployerName(cluster.canonicalCompany, cluster.employerIsPerson);
   const path = vacancyPath({
     id: cluster.id,
     title: cluster.canonicalTitle,
     // Имя частного лица не ложится и в адрес (INC-023).
     company: company === PRIVATE_EMPLOYER ? '' : company,
+    // B897: нейтральный адрес вакансии без английского слага роли называет место.
+    ...placeForPath(cluster),
+    ...(options.roleAddressOnly ? { roleAddressOnly: true } : {}),
   });
   if (!path) return null;
 
@@ -188,7 +207,7 @@ function primarySourceName(cluster: VacancyCluster): string | undefined {
 /** Каждая вакансия, у которой есть публичный адрес. Порядок — свежие первыми. */
 export function catalogEntries(clusters: readonly VacancyCluster[]): CatalogEntry[] {
   return clusters
-    .map(toCatalogEntry)
+    .map((cluster) => toCatalogEntry(cluster))
     .filter((entry): entry is CatalogEntry => entry !== null)
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt) || a.title.localeCompare(b.title));
 }

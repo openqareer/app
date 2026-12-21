@@ -1,7 +1,7 @@
 import type { WorkFormat } from '../../shared/workFormat';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { catalogPlaceOf, catalogRoleOf } from './vacancyCatalogFacets';
-import { toCatalogEntry, type CatalogEntry } from './vacancyCatalogPage';
+import { toCatalogEntry, type CatalogEntry, type CatalogEntryOptions } from './vacancyCatalogPage';
 
 /**
  * A row that is safe to serve from the materialized public catalog.
@@ -20,8 +20,11 @@ export interface CatalogEntryRow extends CatalogEntry {
 }
 
 /** Convert a persisted cluster into the fields used by public catalog pages. */
-export function catalogEntryRowOfCluster(cluster: VacancyCluster): CatalogEntryRow | null {
-  const entry = toCatalogEntry(cluster);
+export function catalogEntryRowOfCluster(
+  cluster: VacancyCluster,
+  options: CatalogEntryOptions = {},
+): CatalogEntryRow | null {
+  const entry = toCatalogEntry(cluster, options);
   if (!entry) return null;
   const place = catalogPlaceOf(entry);
   const role = catalogRoleOf(entry);

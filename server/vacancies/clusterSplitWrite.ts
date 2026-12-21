@@ -6,6 +6,8 @@ import {
   writeCatalogEntry,
   type CatalogProjectionStatements,
 } from './catalogEntryWriter';
+import { catalogEntryRowOfCluster } from './vacancyCatalogProjection';
+import { SPLIT_ADDRESS } from './clusterSplitAddress';
 import { CATALOG_CLUSTER_TABLES } from './clusterSplitJournal';
 import { tableExists } from './clusterSplit';
 import {
@@ -70,7 +72,7 @@ function writeRow(writers: SplitWriters, piece: VacancyCluster): void {
 /** Кусок (не основатель): строка, ключи и страница каталога. Повтор безвреден. */
 export function writePiece(writers: SplitWriters, piece: VacancyCluster): void {
   writeRow(writers, piece);
-  writeCatalogEntry(piece, writers.catalog);
+  writeCatalogEntry(piece, writers.catalog, catalogEntryRowOfCluster(piece, SPLIT_ADDRESS));
 }
 
 /** Кусок из прежнего плана, которого нет в новом: строка, ключи и каталог снимаются. */
@@ -128,7 +130,7 @@ export function writeFounder(
   }
   db.prepare('DELETE FROM vacancy_cluster_keys WHERE cluster_id = ?').run(founder.id);
   writeRow(writers, founder);
-  writeCatalogEntry(founder, writers.catalog);
+  writeCatalogEntry(founder, writers.catalog, catalogEntryRowOfCluster(founder, SPLIT_ADDRESS));
   if (!page) return undefined;
   const held = db.prepare('SELECT 1 FROM catalog_entries WHERE cluster_id = ?').get(founder.id);
   // Вакансия у основателя, но её новое имя адреса не даёт: адрес снят, а не забыт.
