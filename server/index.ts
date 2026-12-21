@@ -5,6 +5,7 @@ import { candidateFlagsFor, queueDueRaisesFor } from './candidate/hhRaiseQueue';
 import { userDirectoryFor } from './auth/userDirectory';
 import { SqliteHhRaiseRepository } from './candidate/sqliteHhRaiseRepository';
 import { captureCpuProfileOnSignal } from './observability/cpuProfileOnSignal';
+import { createStartupSteps } from './observability/startupSteps';
 import { readServerConfig } from './config';
 import {
   scheduleLandingStatsRefresh,
@@ -96,6 +97,7 @@ const config = readServerConfig(process.env);
 // B702: веб ждёт чужую блокировку синхронно; журнал называет, кто и сколько. Ставится до
 // открытия хранилищ: наблюдатель видит только запросы, подготовленные после него.
 const writeWaitLog = createJsonLineLog(undefined, { pid: process.pid, process: 'web' });
+const startMark = createStartupSteps(writeWaitLog, () => performance.now(), 'web');
 watchWriteHolds((hold) =>
   writeWaitLog.warn(
     { ...hold, heldMs: Math.round(hold.heldMs), lockWaitMs: Math.round(hold.lockWaitMs) },
@@ -107,8 +109,10 @@ const candidateStore = new SqliteCandidateStore({
   encryptionKey: config.dataEncryptionKey,
   snapshotForeignCommitGraceMs: FOREIGN_COMMIT_GRACE_MS,
 });
+startMark('хранилище кандидатов');
 // B859: при `OPENQAREER_USERS_DB=postgres` вход целиком на PostgreSQL; её недоступность останавливает запуск.
 const authStorage = await authStorageFor(config, config.dataEncryptionKey);
+startMark('хранилище входа');
 const authService = new AuthService({
   databasePath: usersDatabasePathOf(config),
   ...(authStorage
@@ -160,6 +164,7 @@ await authService.seedAccounts(config.seedAccounts, candidateStore);
 // Цепочка консультанта названа в коде (B580, решение владельца 29.10):
 // deepseek-v4.1-flash-1017 → deepseek-v4.1-flash → luna. Обоим классам данных — одна цепочка;
 // очередь из `OPENQAREER_PERSONAL_AI_*` и `OPENQAREER_SYNTHETIC_AI_*` консультант не читает.
+startMark('заполнение учётных записей');
 const buildCoachQueue = (onAttempts: ResilientCoachProviderOptions['onAttempts']) =>
   buildCoachChainProvider({
     credentials: config.providerCredentials ?? {},
@@ -223,12 +228,14 @@ const careerCommandExecutor = new CareerCommandConnectorRouter({
 // Движок пула собирается той же фабрикой, что и у обслуживателя (B230):
 // HTTP только читает пул, пополняет его отдельный процесс `maintenance.mjs`.
 // Полная пересборка кластеров здесь запрещена — в кучу HTTP она не входит.
+startMark('хранилища коуча и расхода');
 const vacancyEngine = composeVacancyEngine({
   databasePath: config.databasePath,
   recluster: { mode: 'off' },
   matchMode: config.matchMode,
 });
 const { engine: multiSourceEngine, hhCrawlSettings } = vacancyEngine;
+startMark('движок вакансий');
 const matchedPoolPrecompute = new MatchedPoolPrecompute({
   candidateStore,
   engine: multiSourceEngine,
@@ -249,15 +256,18 @@ const candidateReputationRepo = new SqliteCandidateReputationRepository({
 const searchConsentRepo = new SqliteSearchConsentRepository({
   databasePath: config.databasePath,
 });
+startMark('хранилища откликов и спроса');
 const companyDirectoryRepo = new SqliteCompanyDirectoryRepository({
   databasePath: config.databasePath,
   encryptionKey: config.dataEncryptionKey,
 });
+startMark('справочник компаний');
 const linkedinPool = new SqliteLinkedinPoolRepository({
   databasePath: config.databasePath,
   encryptionKey: config.dataEncryptionKey,
   runtimeRoot: config.linkedinRuntimeRoot,
 });
+startMark('пул LinkedIn');
 // B373: вход в LinkedIn в браузере сервера; Chromium запускается только по запросу админа.
 const linkedinRemoteLogin = new LinkedinRemoteLoginService({
   profileDirectoryFor: (accountId) => linkedinProfileDirectory(config.databasePath, accountId),
@@ -287,6 +297,7 @@ const smmAssistant = smmConfig
         ),
     })
   : null;
+startMark('службы до приложения');
 const app = await buildApp({
   ...(smmAssistant ? { smmTelegram: smmAssistant } : {}),
   config,
@@ -546,7 +557,9 @@ process.once('SIGTERM', () => void shutdown('SIGTERM'));
 captureCpuProfileOnSignal((fields, message) => app.log.info(fields, message));
 
 try {
+  startMark('приложение собрано');
   await app.listen({ host: config.host, port: config.port });
+  startMark('слушает порт');
   // B535: the landing's pool numbers, one primary-key read every 5 minutes.
   const scheduleLog = {
     info: (details: Record<string, unknown>, message: string) => app.log.info(details, message),
