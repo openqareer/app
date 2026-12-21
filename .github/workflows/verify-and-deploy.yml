@@ -724,8 +724,6 @@ jobs:
     environment: production
     permissions:
       contents: read
-      # B771: starts «Desktop release» for the deployed commit.
-      actions: write
     steps:
       - name: Fetch the deploy script
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -947,14 +945,3 @@ jobs:
       - name: Remove runner SSH material
         if: always()
         run: rm -f "$HOME/.ssh/openqareer_deploy" "$HOME/.ssh/known_hosts"
-
-      # B771: batcher deploys are dispatched with GITHUB_TOKEN, so no workflow_run
-      # event reaches «Desktop release»; a dispatch is the one event that does.
-      # It decides itself whether the app changed and skips an outdated commit.
-      - name: Start the desktop release
-        if: github.ref == 'refs/heads/main'
-        # The site is already live; a failed start must not mark the deploy failed.
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run desktop-release.yml --repo "$GITHUB_REPOSITORY" --ref main -f sha="$GITHUB_SHA"

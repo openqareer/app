@@ -55,3 +55,21 @@ describe('desktop-release.yml', () => {
     expect(workflow).toContain("      - 'scripts/download-sing-box-sidecars.sh'");
   });
 });
+
+describe('desktop release: once in two hours, not after every deploy (B901)', () => {
+  const read = (name) =>
+    readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), 'utf8');
+  const release = read('desktop-release.yml');
+
+  it('the deploy job no longer starts a release', () => {
+    expect(read('verify-and-deploy.yml')).not.toContain('desktop-release.yml');
+  });
+  it('a schedule starts it every two hours', () => {
+    expect(release).toMatch(/schedule:\n\s+(#.*\n\s+)*- cron: '\d+ \*\/2 \* \* \*'/);
+  });
+  it('a scheduled run releases the commit production serves', () => {
+    expect(release).toContain('https://openqareer.com/health');
+    // Every job builds the commit the plan chose, not the head of main.
+    expect(release.match(/RELEASE_SHA: \$\{\{ needs\.plan\.outputs\.sha \}\}/g)).toHaveLength(4);
+  });
+});
