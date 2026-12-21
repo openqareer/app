@@ -5,10 +5,18 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::{path::PathBuf, sync::Arc, time::Duration};
 use tauri::{AppHandle, Manager};
-use tauri_plugin_shell::{process::CommandChild, ShellExt};
-use tokio::{net::TcpStream, sync::Mutex};
+use tauri_plugin_shell::{
+    process::{CommandChild, CommandEvent},
+    ShellExt,
+};
+use tokio::{
+    net::TcpStream,
+    sync::{mpsc::Receiver, Mutex},
+};
 
-const START_TIMEOUT: Duration = Duration::from_secs(8);
+/// B868: macOS checks a freshly installed sidecar before its first run, and that alone took up to
+/// 5.5 s on an idle disk. With 8 s the first LinkedIn attempt after every update failed.
+const START_TIMEOUT: Duration = Duration::from_secs(45);
 const START_POLL: Duration = Duration::from_millis(150);
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -123,6 +131,32 @@ pub fn generate_singbox_split_config(c: &TunnelConfig) -> Result<serde_json::Val
     }))
 }
 
+/// Waits until the sidecar serves its port; one that exited is reported at once.
+async fn wait_until_listening(
+    port: u16,
+    events: &mut Receiver<CommandEvent>,
+) -> Result<(), &'static str> {
+    let deadline = tokio::time::Instant::now() + START_TIMEOUT;
+    while TcpStream::connect(("127.0.0.1", port)).await.is_err() {
+        if tokio::time::Instant::now() >= deadline {
+            return Err("tunnel_proxy_start_timeout");
+        }
+        let pause = tokio::time::sleep(START_POLL);
+        tokio::pin!(pause);
+        loop {
+            tokio::select! {
+                () = &mut pause => break,
+                event = events.recv() => {
+                    if matches!(event, None | Some(CommandEvent::Terminated(_))) {
+                        return Err("tunnel_sidecar_exited");
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 pub struct TunnelManager {
     config: Mutex<Option<TunnelConfig>>,
     state: Mutex<TunnelState>,
@@ -232,7 +266,7 @@ impl TunnelManager {
                 .map_err(|e| format!("tunnel_config_permissions_failed: {e}"))?;
         }
         *self.runtime_config_path.lock().await = Some(path.clone());
-        let (_events, child) = app
+        let (mut events, child) = app
             .shell()
             .sidecar("sing-box")
             .map_err(|e| format!("tunnel_sidecar_unavailable: {e}"))?
@@ -243,15 +277,8 @@ impl TunnelManager {
         // follows an uncatchable kill can identify and reap it (PRB-011).
         let _ = tokio::fs::write(pid_path_for(&path), child.pid().to_string()).await;
         *self.child.lock().await = Some(child);
-        let deadline = tokio::time::Instant::now() + START_TIMEOUT;
-        while TcpStream::connect(("127.0.0.1", config.local_http_port))
-            .await
-            .is_err()
-        {
-            if tokio::time::Instant::now() >= deadline {
-                return self.fail("tunnel_proxy_start_timeout".into()).await;
-            }
-            tokio::time::sleep(START_POLL).await;
+        if let Err(reason) = wait_until_listening(config.local_http_port, &mut events).await {
+            return self.fail(reason.into()).await;
         }
         let proxy = reqwest::Proxy::all(format!("http://127.0.0.1:{}", config.local_http_port))
             .map_err(|e| format!("tunnel_proxy_invalid: {e}"))?;
@@ -332,9 +359,7 @@ mod tests {
         let rules = j["route"]["rules"].as_array().expect("route rules");
         let challenge_rule = rules
             .iter()
-            .find(|rule| {
-                rule["outbound"] == "linkedin-proxy-out" && rule.get("domain").is_some()
-            })
+            .find(|rule| rule["outbound"] == "linkedin-proxy-out" && rule.get("domain").is_some())
             .expect("challenge dependency rule");
         for host in [
             "accounts.google.com",
@@ -367,5 +392,45 @@ mod tests {
             m.last_error.lock().await.clone(),
             Some("tunnel_process_not_listening".into())
         );
+    }
+
+    async fn free_port() -> u16 {
+        let probe = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await;
+        let address = probe.expect("free port").local_addr();
+        address.expect("address").port()
+    }
+
+    // B868, walk 21.12: the first run of a freshly installed sidecar is slow, not broken.
+    #[tokio::test]
+    async fn waits_for_a_sidecar_whose_first_run_is_slow() {
+        let port = free_port().await;
+        let (_alive, mut events) = tokio::sync::mpsc::channel(1);
+        let server = tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_secs(9)).await;
+            let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await;
+            let _connection = listener.expect("bind").accept().await;
+        });
+        assert_eq!(wait_until_listening(port, &mut events).await, Ok(()));
+        server.abort();
+    }
+
+    #[tokio::test]
+    async fn reports_a_sidecar_that_exited_without_waiting() {
+        let port = free_port().await;
+        let (sender, mut events) = tokio::sync::mpsc::channel(1);
+        let exit = tauri_plugin_shell::process::TerminatedPayload {
+            code: Some(1),
+            signal: None,
+        };
+        sender
+            .send(CommandEvent::Terminated(exit))
+            .await
+            .expect("sent");
+        let started = std::time::Instant::now();
+        assert_eq!(
+            wait_until_listening(port, &mut events).await,
+            Err("tunnel_sidecar_exited")
+        );
+        assert!(started.elapsed() < Duration::from_secs(3));
     }
 }
