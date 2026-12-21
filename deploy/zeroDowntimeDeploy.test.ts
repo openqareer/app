@@ -24,6 +24,7 @@ const DEPLOY = import.meta.dirname;
 const SHA_A = 'a'.repeat(40);
 const SHA_B = 'b'.repeat(40);
 const SHA_C = 'c'.repeat(40);
+const SHA_D = 'd'.repeat(40);
 const isLinux = process.platform === 'linux';
 
 const STUBS: Record<string, string> = {
@@ -574,6 +575,51 @@ describe.runIf(isLinux)(
       expect(link(host, 'maintenance')).toBe(`releases/${SHA_B}`);
       expect(link(host, 'mechanics')).toBe(`releases/${SHA_B}`);
       expect(link(host, 'current')).toBe(`releases/${SHA_C}`);
+    });
+
+    describe('окружение службы (B901)', () => {
+      const envFile = (host: Host): string => join(host.root, 'openqareer.env');
+      const withEnv = (host: Host, body: string): void => {
+        host.env.OPENQAREER_ENV_FILE = envFile(host);
+        writeFileSync(envFile(host), body);
+      };
+      const deploy = (host: Host, sha: string) =>
+        run(host, 'openqareer-activate', [sha, stageArchive(host, sha, { fingerprints: SAME })]);
+
+      it('окружение то же — не перезапускается; значение сменилось — перезапуск, значения не печатаются', () => {
+        const host = makeHost();
+        serving(host, SHA_B, '3211', { fingerprints: SAME });
+        workersOnLinks(host, SHA_B);
+        withEnv(host, 'SECRET_ONE=alpha\n');
+        writeFileSync(
+          join(host.root, '.maintenance.env-sha256'),
+          `${createHash('sha256').update('SECRET_ONE=alpha\n').digest('hex')}\n`,
+        );
+
+        const same = deploy(host, SHA_C);
+        expect(same.stdout).toContain('maintenance=kept');
+        expect(restarts(host)).toEqual([]);
+
+        withEnv(host, 'SECRET_ONE=beta\n');
+        const changed = deploy(host, SHA_D);
+        expect(changed.stdout).toContain('maintenance=restarted mechanics=kept');
+        expect(restarts(host)).toEqual([`restart ${MAINTENANCE}`]);
+        expect(`${changed.stdout}${changed.stderr}`).not.toMatch(/alpha|beta|SECRET_ONE/);
+        expect(read(join(host.root, '.maintenance.env-sha256')).trim()).toBe(
+          createHash('sha256').update('SECRET_ONE=beta\n').digest('hex'),
+        );
+      });
+
+      it('записи об окружении нет — перезапуск; следующая выкатка с тем же окружением не перезапускает', () => {
+        const host = makeHost();
+        serving(host, SHA_B, '3211', { fingerprints: SAME });
+        workersOnLinks(host, SHA_B);
+        withEnv(host, 'A=1\n');
+
+        expect(deploy(host, SHA_C).stdout).toContain('maintenance=restarted');
+        expect(deploy(host, SHA_D).stdout).toContain('maintenance=kept');
+        expect(restarts(host)).toEqual([`restart ${MAINTENANCE}`]);
+      });
     });
 
     it('отпечаток обслуживания другой — его ссылка на новом релизе и он перезапущен, воркер нет', () => {
