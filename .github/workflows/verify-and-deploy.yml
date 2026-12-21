@@ -51,6 +51,8 @@ jobs:
   # light  - a PR push: one quick-gates job + one job with the affected tests
   #          (8 shards when the diff reaches more than 250 browser tests
   #          or changes the interface dictionary).
+  # content - part of full: a queue group of article texts or dictionaries only
+  #          (scripts/ci-plan-lib.mjs) runs one short job instead of the suites.
   # full   - a PR labelled merge-ready (or merge_group / manual run / a push to
   #          main that no PR verified): every gate, sharded. Its success posts
   #          the commit status "Full verify" that the ruleset on main requires.
@@ -70,11 +72,13 @@ jobs:
     outputs:
       mode: ${{ steps.plan.outputs.mode }}
       b640: ${{ steps.plan.outputs.b640 || 'false' }}
+      content: ${{ steps.plan.outputs.content || 'false' }}
+      catalogs: ${{ steps.plan.outputs.catalogs || 'false' }}
       affected_shards: ${{ steps.affected.outputs.shards || '[1]' }}
       affected_shard_count: ${{ steps.affected.outputs.count || '1' }}
     steps:
       - name: Check out the plan scripts
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: scripts
@@ -93,6 +97,8 @@ jobs:
           DEPLOY_VERIFIED: ${{ inputs.deploy_verified == true }}
           ACTION: ${{ github.event.action }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GROUP_BASE: ${{ github.event.merge_group.base_sha }}
+          GROUP_HEAD: ${{ github.event.merge_group.head_sha }}
         run: |
           set -euo pipefail
           mode=full
@@ -146,6 +152,17 @@ jobs:
                 --paginate --jq '.check_runs[] | {name, status, conclusion, details_url}' \
                 | node scripts/ci-plan.mjs covered "$GITHUB_RUN_ID")"
               if [ "$covered" = "true" ]; then mode=noop; fi
+            fi
+          fi
+          # A queue group of article texts or dictionaries only (B901). Any error
+          # in finding the files leaves the full run.
+          if [ "$EVENT" = "merge_group" ]; then
+            if files="$(gh api "repos/$REPO/compare/$GROUP_BASE...$GROUP_HEAD" \
+              --jq '.files[] | .filename, (.previous_filename // empty)')" \
+              && verdict="$(printf '%s\n' "$files" | node scripts/ci-plan.mjs content)"; then
+              printf '%s\n' "$verdict" | tee -a "$GITHUB_OUTPUT"
+            else
+              printf 'group files unknown: full run\n'
             fi
           fi
           printf 'b640=%s\n' "$b640" | tee -a "$GITHUB_OUTPUT"
@@ -387,10 +404,55 @@ jobs:
           E2E_WEBKIT: skip
         run: npx playwright test e2e/b640/ --shard=${{ matrix.shard }}/4
 
+  # Instead of unit, coverage and browser jobs for a text-only queue group.
+  content:
+    name: Article and dictionary tests
+    needs: plan
+    if: needs.plan.outputs.mode == 'full' && needs.plan.outputs.content == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      # No --with-deps: the runner ships Chrome's libraries, apt is not needed.
+      - name: Install Playwright Chromium
+        timeout-minutes: 6
+        run: npx playwright install chromium
+
+      - name: Unit tests of articles, dictionaries and the sitemap
+        env:
+          CATALOGS: ${{ needs.plan.outputs.catalogs }}
+        run: |
+          set -euo pipefail
+          files="$(node scripts/ci-plan.mjs content-tests "$CATALOGS")"
+          npx vitest run $files
+
+      # Articles are server pages with no browser specs; dictionaries are what
+      # the foreign-language cabinet specs read.
+      - name: Build production artifact
+        if: needs.plan.outputs.catalogs == 'true'
+        run: npm run build
+
+      - name: Foreign-language browser specs
+        if: needs.plan.outputs.catalogs == 'true'
+        env:
+          E2E_WEBKIT: skip
+        run: npx playwright test english
+
   unit:
     name: Unit tests (shard ${{ matrix.shard }}/4)
     needs: plan
-    if: needs.plan.outputs.mode == 'full'
+    if: needs.plan.outputs.mode == 'full' && needs.plan.outputs.content != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -445,7 +507,7 @@ jobs:
   coverage:
     name: Coverage thresholds
     needs: [plan, unit]
-    if: needs.plan.outputs.mode == 'full'
+    if: needs.plan.outputs.mode == 'full' && needs.plan.outputs.content != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20 # прогон с покрытием подошёл к 10 мин и снимался (23.10)
     steps:
@@ -480,7 +542,7 @@ jobs:
   e2e:
     name: Browser tests (shard ${{ matrix.shard }}/8)
     needs: plan
-    if: needs.plan.outputs.mode == 'full'
+    if: needs.plan.outputs.mode == 'full' && needs.plan.outputs.content != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -534,7 +596,7 @@ jobs:
     # each other, so one PR that breaks a WebKit spec failed every group behind it
     # (13.12: 17 of 18 queue runs red on three .webkit specs no PR check had run).
     if: >-
-      needs.plan.outputs.mode == 'full'
+      (needs.plan.outputs.mode == 'full' && needs.plan.outputs.content != 'true')
       || (needs.plan.outputs.mode == 'light' && needs.plan.outputs.b640 == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -670,7 +732,7 @@ jobs:
   verify:
     name: Verify
     if: always() && needs.plan.result != 'skipped' && needs.plan.outputs.mode != 'noop'
-    needs: [plan, static, affected, cabinet, unit, coverage, e2e, e2e-webkit, release, release-start]
+    needs: [plan, static, affected, cabinet, content, unit, coverage, e2e, e2e-webkit, release, release-start]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -683,6 +745,7 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
           MODE: ${{ needs.plan.outputs.mode }}
           B640: ${{ needs.plan.outputs.b640 }}
+          CONTENT: ${{ needs.plan.outputs.content }}
           DEPLOYS: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.batch) }}
         run: |
           set -euo pipefail
@@ -693,6 +756,7 @@ jobs:
             deploy) want='["plan"]' ;;
             *) exit 1 ;;
           esac
+          if [ "$MODE" = "full" ] && [ "$CONTENT" = "true" ]; then want='["plan","static","content","release-start"]'; fi
           if [ "$MODE" = "light" ] && [ "$B640" = "true" ]; then want="$(printf '%s' "$want" | jq -c '. + ["cabinet","e2e-webkit"]')"; fi
           if [ "$DEPLOYS" = "true" ]; then want="$(printf '%s' "$want" | jq -c '. + ["release"]')"; fi
           printf '%s' "$NEEDS" | jq -e --argjson want "$want" \
