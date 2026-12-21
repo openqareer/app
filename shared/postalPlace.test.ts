@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { northAmericanCountryOf, stripPostalCode } from './postalPlace';
+import { northAmericanCountryOf, placeSlugWithoutPostalCode, stripPostalCode } from './postalPlace';
 
 describe('postal codes in place names (A9, B546)', () => {
   it('strips postal codes after and before the city name', () => {
@@ -29,5 +29,14 @@ describe('postal codes in place names (A9, B546)', () => {
     expect(northAmericanCountryOf('Israel')).toBeUndefined();
     expect(northAmericanCountryOf('GB')).toBeUndefined();
     expect(northAmericanCountryOf('IL 1234')).toBeUndefined();
+  });
+
+  it('names the city of an old section address (B904)', () => {
+    expect(placeSlugWithoutPostalCode('75001-paris')).toBe('paris');
+    expect(placeSlugWithoutPostalCode('1000-brussels')).toBe('brussels');
+    expect(placeSlugWithoutPostalCode('paris')).toBeUndefined();
+    expect(placeSlugWithoutPostalCode('dublin-2')).toBeUndefined();
+    expect(placeSlugWithoutPostalCode('100-6324')).toBeUndefined();
+    expect(placeSlugWithoutPostalCode('75001')).toBeUndefined();
   });
 });

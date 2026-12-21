@@ -104,7 +104,10 @@ const CARD_QUALITY_RULES: ReadonlyArray<(entry: IndexableCardFields) => boolean>
 ];
 
 /** Live: re-observed recently, has a real posting date (> epoch 0), and is not past `validThrough`. */
-function isLiveCard(entry: IndexableCardFields, now: Date): boolean {
+export function isLiveCard(
+  entry: Pick<IndexableCardFields, 'publishedAt' | 'lastSeenAt' | 'withdrawnAt'>,
+  now: Date,
+): boolean {
   const posted = Date.parse(entry.publishedAt);
   if (!Number.isFinite(posted) || posted <= DAY_MS) return false;
   if (!withinDays(entry.lastSeenAt, CARD_SEEN_WITHIN_DAYS, now)) return false;

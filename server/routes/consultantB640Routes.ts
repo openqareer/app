@@ -11,6 +11,7 @@ import { requireCabinetB640 } from './cabinetB640Flag';
 import { withStaleAnalysis } from './coachTurnAnalysis';
 import type { RouteDeps } from './deps';
 import { sendError, withDeps } from './helpers';
+import { t } from '../../shared/i18n/t';
 
 /**
  * B688: консультант нового кабинета. «Новый разговор», продолжение закрытого
@@ -33,7 +34,7 @@ async function candidateId(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   return principal.candidate.id;
@@ -44,7 +45,7 @@ const handleCurrent: Handler = async (deps, request, reply) => {
   if (!id) return reply;
   const query = currentQuery.safeParse(request.query);
   if (!query.success)
-    return sendError(reply, request, 400, 'invalid_stage', 'Проверьте раздел.', false);
+    return sendError(reply, request, 400, 'invalid_stage', t('Проверьте раздел.'), false);
   const conversation = deps.candidateStore.currentConsultantConversation(id, query.data.stage);
   const data = conversation
     ? { ...conversation, ...replyExtras(deps, id, conversation.id, conversation.messages) }
@@ -153,7 +154,7 @@ const handleResume: Handler = async (deps, request, reply) => {
       request,
       400,
       'invalid_conversation_id',
-      'Проверьте идентификатор беседы.',
+      t('Проверьте идентификатор беседы.'),
       false,
     );
   const conversation = deps.candidateStore.resumeConsultantConversation(
@@ -161,7 +162,7 @@ const handleResume: Handler = async (deps, request, reply) => {
     params.data.conversationId,
   );
   if (!conversation)
-    return sendError(reply, request, 404, 'conversation_not_found', 'Беседа не найдена.', false);
+    return sendError(reply, request, 404, 'conversation_not_found', t('Беседа не найдена.'), false);
   return { data: conversation, meta: { requestId: request.id } };
 };
 
@@ -170,17 +171,17 @@ const handleConfirmFact: Handler = async (deps, request, reply) => {
   if (!id) return reply;
   const params = factParams.safeParse(request.params);
   if (!params.success)
-    return sendError(reply, request, 400, 'invalid_memory_id', 'Проверьте запись.', false);
+    return sendError(reply, request, 400, 'invalid_memory_id', t('Проверьте запись.'), false);
   const result = confirmConsultantFact(deps.candidateStore, id, params.data.memoryId);
   if (result.state === 'not_found')
-    return sendError(reply, request, 404, 'memory_not_found', 'Запись не найдена.', false);
+    return sendError(reply, request, 404, 'memory_not_found', t('Запись не найдена.'), false);
   if (result.state === 'not_proposed')
     return sendError(
       reply,
       request,
       409,
       'memory_already_decided',
-      'По этой записи уже есть решение.',
+      t('По этой записи уже есть решение.'),
       false,
     );
   return { data: { changeId: result.changeId }, meta: { requestId: request.id } };

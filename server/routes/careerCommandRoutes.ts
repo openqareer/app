@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -104,7 +105,7 @@ function resolveExecutionTarget(
       ok: false,
       status: 422,
       code: 'resume_revision_target_missing',
-      message: 'В предложении нет проверяемого раздела профиля и новой формулировки.',
+      message: t('В предложении нет проверяемого раздела профиля и новой формулировки.'),
     };
   }
   const normalizedRevision = {
@@ -125,7 +126,7 @@ function resolveExecutionTarget(
       ok: false,
       status: 422,
       code: 'resume_revision_target_stale',
-      message: 'Раздел профиля изменился. Обновите предложение ИИ-консультанта.',
+      message: t('Раздел профиля изменился. Обновите предложение ИИ-консультанта.'),
     };
   }
   return {
@@ -181,10 +182,10 @@ function validateProposal(
 ) {
   const { turn, proposal } = findCompletedProposal(snapshot, body);
   if (!turn || !proposal) {
-    return { ok: false, err: 'Такого предложения нет в сохранённом карьерном ходе.' } as const;
+    return { ok: false, err: t('Такого предложения нет в сохранённом карьерном ходе.') } as const;
   }
   if (isProposalRejected(candidateStore, candidateId, proposal)) {
-    return { ok: false, err: 'Предложение было отклонено.' } as const;
+    return { ok: false, err: t('Предложение было отклонено.') } as const;
   }
   return { ok: true, turn, proposal } as const;
 }
@@ -321,7 +322,7 @@ const handleApproveCommand: Handler = async (deps, request, reply) => {
       request,
       409,
       'resume_revision_stale',
-      'Профиль изменился после подготовки. Обновите предложение перед применением.',
+      t('Профиль изменился после подготовки. Обновите предложение перед применением.'),
       false,
     );
   }
@@ -363,7 +364,7 @@ const handleRevertCommand: Handler = async (deps, request, reply) => {
       request,
       500,
       'career_command_dispatcher_not_available',
-      'Диспетчер карьерных команд недоступен.',
+      t('Диспетчер карьерных команд недоступен.'),
       false,
     );
   }
@@ -377,7 +378,7 @@ const handleRevertCommand: Handler = async (deps, request, reply) => {
         request,
         404,
         'career_command_not_found',
-        'Команда не найдена.',
+        t('Команда не найдена.'),
         false,
       );
     }

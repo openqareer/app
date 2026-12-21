@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CoachApiError } from '../coach/apiClient';
 import type {
@@ -98,7 +99,7 @@ function useConnectionCircles(vacancyId: string): ConnectionCirclesState {
       .catch((reason: unknown) => {
         if (!active) return;
         if (hasNoCircles(reason)) setData(null);
-        else setError(reason instanceof Error ? reason.message : 'Не удалось загрузить пути.');
+        else setError(reason instanceof Error ? reason.message : t('Не удалось загрузить пути.'));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -157,7 +158,9 @@ function beginLetterPitchRequest(input: {
     })
     .catch((reason: unknown) => {
       if (active && input.requestSequence.current === sequence) {
-        input.setError(reason instanceof Error ? reason.message : 'Не удалось подготовить письмо.');
+        input.setError(
+          reason instanceof Error ? reason.message : t('Не удалось подготовить письмо.'),
+        );
       }
     })
     .finally(() => {

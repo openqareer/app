@@ -13,6 +13,7 @@ import { checkIndexCoverage } from './catalogIndexCoverage';
 import { heavyRead } from '../maintenance/heavyReads/runHeavyRead';
 import { decodeSitemapUrls, type SitemapBuildSummary } from './catalogSitemapWrite';
 import { safeMessage } from './safeMessage';
+import { withCurrentPages } from './sitemapCurrentPages';
 import { labelledTimer } from '../observability/backgroundSteps';
 import { runWebRefresh, type RunWebRefreshOptions } from '../webRefresh/runWebRefresh';
 import type { ListingIndexHistory } from './catalogIndexing';
@@ -46,7 +47,7 @@ export function getCatalogSitemaps(): readonly SitemapFile[] | null {
 }
 
 export function setCatalogSitemaps(next: readonly SitemapFile[] | null): void {
-  if (next && next.length > 0) current = next;
+  if (next && next.length > 0) current = withCurrentPages(next);
 }
 
 /** Undefined: the listing was never published, so its path never existed for crawlers. */

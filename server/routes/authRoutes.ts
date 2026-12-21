@@ -442,13 +442,13 @@ async function passwordChangeSecondFactor(
   const store = twoFactorStoreFor(deps);
   if (!(await store.isEnabled(userId))) return null;
   if (!(await deps.authService.passwordMatches?.(userId, currentPassword))) {
-    return { status: 400, code: 'current_password_invalid', message: 'Текущий пароль указан неверно.' };
+    return { status: 400, code: 'current_password_invalid', message: t('Текущий пароль указан неверно.') };
   }
   const check = code ? (await store.verify(userId, code, new Date(), 'session')) : 'invalid';
   if (check === 'ok') return null;
   return check === 'locked'
-    ? { status: 429, code: 'two_factor_locked', message: 'Слишком много попыток. Попробуйте через 15 минут.' }
-    : { status: 400, code: 'two_factor_invalid', message: 'Код не подошёл.' };
+    ? { status: 429, code: 'two_factor_locked', message: t('Слишком много попыток. Попробуйте через 15 минут.') }
+    : { status: 400, code: 'two_factor_invalid', message: t('Код не подошёл.') };
 }
 
 async function handleChangePassword(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
@@ -486,7 +486,7 @@ async function handleChangePassword(deps: RouteDeps, request: FastifyRequest, re
         request,
         400,
         'current_password_invalid',
-        'Текущий пароль указан неверно.',
+        t('Текущий пароль указан неверно.'),
         false,
       );
     }
@@ -522,7 +522,7 @@ async function handleRevokeAccountSession(
   }
   const parsed = accountSessionIdSchema.safeParse(request.params);
   if (!parsed.success) {
-    return sendError(reply, request, 400, 'invalid_session_id', 'Некорректный идентификатор сессии.', false);
+    return sendError(reply, request, 400, 'invalid_session_id', t('Некорректный идентификатор сессии.'), false);
   }
   if (!requireVerifiedEmail(request, reply, principal)) return undefined;
   const result =
@@ -531,7 +531,7 @@ async function handleRevokeAccountSession(
     return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
   }
   if (result === 'not_found') {
-    return sendError(reply, request, 404, 'session_not_found', 'Сессия не найдена.', false);
+    return sendError(reply, request, 404, 'session_not_found', t('Сессия не найдена.'), false);
   }
   if (result === 'current') {
     return sendError(
@@ -539,7 +539,7 @@ async function handleRevokeAccountSession(
       request,
       409,
       'current_session_cannot_be_revoked',
-      'Нельзя завершить сессию, с которой вы сейчас работаете.',
+      t('Нельзя завершить сессию, с которой вы сейчас работаете.'),
       false,
     );
   }
@@ -610,7 +610,7 @@ async function handleGetPendingAccountEmailChange(
   }
   if (!requireVerifiedEmail(request, reply, principal)) return undefined;
   if (!deps.authService.getPendingAccountEmailChange) {
-    return sendError(reply, request, 503, 'email_change_unavailable', 'Смена адреса временно недоступна.', true);
+    return sendError(reply, request, 503, 'email_change_unavailable', t('Смена адреса временно недоступна.'), true);
   }
   return {
     data: await deps.authService.getPendingAccountEmailChange(sessionToken),

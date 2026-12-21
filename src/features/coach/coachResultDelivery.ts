@@ -1,3 +1,4 @@
+import { apiMessages } from './apiMessages';
 import { apiFetch, CoachApiError, readDataObject, throwApiError } from './apiClient';
 
 interface Part {
@@ -9,12 +10,12 @@ interface Part {
 }
 
 function incomplete(): CoachApiError {
-  return new CoachApiError('Не удалось получить ответ полностью. Повторите попытку.', 'delivery_incomplete', true);
+  return new CoachApiError(apiMessages().deliveryIncomplete, 'delivery_incomplete', true);
 }
 
 /** Ход ещё идёт: это ожидание, а не поломка, и называть его надо честно. */
 function stillRunning(): CoachApiError {
-  return new CoachApiError('Ответ ещё готовится. Откройте разговор чуть позже — генерация не повторится.', 'turn_still_running', true);
+  return new CoachApiError(apiMessages().stillRunning, 'turn_still_running', true);
 }
 
 /**

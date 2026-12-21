@@ -25,7 +25,6 @@ Clean-param: plan /signup
 User-agent: GPTBot
 User-agent: OAI-SearchBot
 User-agent: ChatGPT-User
-User-agent: ClaudeBot
 User-agent: Claude-SearchBot
 User-agent: Claude-User
 User-agent: PerplexityBot
@@ -43,5 +42,19 @@ Disallow: /login
 Disallow: /signup
 Disallow: /reset-password
 Disallow: /verify-email
+
+# Same rules, plus one: it walked the catalog's continuation links, 573 009 requests in two days
+User-agent: ClaudeBot
+Allow: /
+Disallow: /app/
+Disallow: /app$
+Disallow: /api/
+Disallow: /admin
+Disallow: /login
+Disallow: /signup
+Disallow: /reset-password
+Disallow: /verify-email
+Disallow: /*?after=
+Disallow: /*&after=
 
 Sitemap: https://openqareer.com/sitemap.xml

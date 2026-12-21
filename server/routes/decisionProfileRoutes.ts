@@ -7,6 +7,7 @@ import {
 } from '../../shared/workPreferences';
 import type { RouteDeps } from './deps';
 import { authenticateCandidate, csrfError, hasSafeMutationOrigin, withDeps } from './helpers';
+import { t } from '../../shared/i18n/t';
 
 type Handler = (deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 
@@ -69,7 +70,7 @@ const handlePut: Handler = async (deps, request, reply) => {
     return reply.code(400).send({
       error: {
         code: 'invalid_decision_profile',
-        message: 'Профиль ограничений заполнен неверно',
+        message: t('Профиль ограничений заполнен неверно'),
         requestId: request.id,
         retryable: false,
       },

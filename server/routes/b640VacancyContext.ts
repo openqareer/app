@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { B640_PAGE_LIMIT_DEFAULT, B640_PAGE_LIMIT_MAX } from '../../shared/b640Vacancies';
@@ -51,12 +52,12 @@ export function sessionCandidate(
   candidate: CandidateIdentity | null | undefined,
 ): CandidateIdentity | null {
   if (candidate) return candidate;
-  sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+  sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
   return null;
 }
 
 export function invalidQuery(request: FastifyRequest, reply: FastifyReply): FastifyReply {
-  return sendError(reply, request, 400, 'invalid_query', 'Неверные параметры запроса вакансий.', false);
+  return sendError(reply, request, 400, 'invalid_query', t('Неверные параметры запроса вакансий.'), false);
 }
 
 export { campaignMeta };
