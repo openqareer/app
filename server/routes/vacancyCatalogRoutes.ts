@@ -65,6 +65,7 @@ import { loadedVacancyTotal } from '../landing/landingStatsCache';
 import { parseFormatFilter, parseSalaryFilter, type WorkFormat } from '../../shared/workFormat';
 import type { RouteDeps } from './deps';
 import { withDeps } from './helpers';
+import { readMatchBundle } from '../vacancies/catalogMatchBundle';
 
 function sendDocument(reply: FastifyReply, html: string, status = 200): FastifyReply {
   return (
@@ -711,6 +712,13 @@ function liveJobsFile(
 }
 
 /** Cities and roles that have a public list, with counts, for the search box. */
+/** B889: the sign-in window of this release; 404 where the build has none. */
+async function handleMatchBundle(deps: RouteDeps, _request: FastifyRequest, reply: FastifyReply) {
+  const bundle = readMatchBundle(deps.config.staticRoot);
+  if (!bundle) return reply.code(404).header('Cache-Control', 'no-store').send();
+  return reply.header('Cache-Control', 'no-store').send(bundle);
+}
+
 async function handleSearchIndex(deps: RouteDeps, _request: FastifyRequest, reply: FastifyReply) {
   const listings = deps.multiSourceEngine.getPublicCatalogListings() ?? [];
   return reply
@@ -721,6 +729,7 @@ async function handleSearchIndex(deps: RouteDeps, _request: FastifyRequest, repl
 
 export function registerVacancyCatalogRoutes(app: FastifyInstance, deps: RouteDeps): void {
   app.get(`${CATALOG_ROOT}/search-index.json`, withDeps(deps, handleSearchIndex));
+  app.get(`${CATALOG_ROOT}/match-bundle.json`, withDeps(deps, handleMatchBundle));
   app.get(CATALOG_ROOT, withDeps(deps, handleCatalog));
   app.get(`${CATALOG_ROOT}/page/:page`, withDeps(deps, handleCatalog));
   app.get(`${CATALOG_ROOT}/job/:slug`, withDeps(deps, handleVacancy));

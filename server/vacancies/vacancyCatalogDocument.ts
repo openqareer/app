@@ -94,12 +94,12 @@ function contentLanguageOf(detail: VacancyDetail): string | undefined {
 const SEARCH_SCRIPT = '<script src="/assets/oq-vacancy-search-2.js" defer></script>';
 const LIST_SCRIPT = '<script src="/assets/oq-vacancy-list-1.js" defer></script>';
 
-function pageScripts(vacancyPage?: boolean): string {
+function pageScripts(): string {
   const base =
     '<script src="/assets/oq-analytics-7.js" defer></script>' +
     '<script src="/assets/oq-chrome-3.js" defer></script>' +
     SEARCH_SCRIPT;
-  return vacancyPage ? base : base + LIST_SCRIPT;
+  return base + LIST_SCRIPT;
 }
 
 function head(options: {
@@ -115,8 +115,6 @@ function head(options: {
   previousPath?: string;
   nextPath?: string;
   ogType?: 'website' | 'article';
-  /** The vacancy page has no table: the list script is not loaded there. */
-  vacancyPage?: boolean;
 }): string {
   return [
     '<meta charset="UTF-8">',
@@ -150,7 +148,7 @@ function head(options: {
     `<meta property="og:url" content="${SITE_ORIGIN}${escapeHtml(options.canonicalPath)}">`,
     `<link rel="stylesheet" href="${CATALOG_STYLESHEET_PATH}">`,
     jsonLdScript(options.jsonLd),
-    pageScripts(options.vacancyPage),
+    pageScripts(),
   ]
     .filter(Boolean)
     .join('');
@@ -438,7 +436,6 @@ export function renderVacancyDocument(detail: VacancyDetail): string {
     head({
       title,
       description,
-      vacancyPage: true,
       canonicalPath: entry.path,
       jsonLd,
       ogType: 'article',

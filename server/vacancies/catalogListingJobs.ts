@@ -101,7 +101,9 @@ function jobData(entry: CatalogEntry): string {
   const meta = [employerLabel(publicEmployerName(entry.company)), entry.location?.split(',')[0]]
     .filter(Boolean)
     .join(' · ');
-  return escapeHtml(JSON.stringify({ t: entry.title, m: meta, s: entry.salaryLabel ?? '' }));
+  return escapeHtml(
+    JSON.stringify({ t: entry.title, m: meta, s: entry.salaryLabel ?? '', h: entry.path }),
+  );
 }
 
 export function jobRow(entry: CatalogEntry): string {
@@ -133,9 +135,7 @@ function statesData(): string {
     `data-t-loading="${escapeHtml(t('Загружаем…'))}" data-t-more="${escapeHtml(t('Показать ещё'))}" ` +
     `data-t-fail="${escapeHtml(t('Не удалось загрузить вакансии'))}" ` +
     `data-t-fail-hint="${escapeHtml(t('Проверьте интернет и попробуйте ещё раз.'))}" ` +
-    `data-t-retry="${escapeHtml(t('Повторить'))}" ` +
-    ' ' +
-    dialogData()
+    `data-t-retry="${escapeHtml(t('Повторить'))}"`
   );
 }
 
@@ -149,22 +149,11 @@ export function jobsTable(entries: readonly CatalogEntry[], nextPath?: string): 
   );
 }
 
-/** Подписи окна «Узнать совпадение»: скрипт берёт их с блока, где окно открывается. */
-export function dialogData(): string {
-  return (
-    `data-t-dlg-match="${escapeHtml(t('Совпадение'))}" ` +
-    `data-t-dlg-title="${escapeHtml(t('Узнайте, насколько вам подходит вакансия'))}" ` +
-    `data-t-dlg-sub="${escapeHtml(t('Создайте аккаунт и загрузите резюме: процент совпадения и чего не хватает покажем сразу, бесплатно.'))}" ` +
-    `data-t-dlg-signup="${escapeHtml(t('Создать аккаунт'))}" data-t-dlg-have="${escapeHtml(t('Уже есть аккаунт?'))} " ` +
-    `data-t-dlg-login="${escapeHtml(t('Войти'))}" data-t-dlg-close="${escapeHtml(t('Закрыть'))}"`
-  );
-}
-
 /** Блок «Насколько вам подходит вакансия» на странице вакансии. */
 export function matchBlock(entry: CatalogEntry): string {
   const href = `/signup?from=catalog&amp;job=${encodeURIComponent(entry.path)}`;
   return (
-    `<div class="fb"><h2>${escapeHtml(t('Насколько вам подходит эта вакансия?'))}</h2>` +
-    `<a class="fit" href="${href}">${escapeHtml(t('Узнать совпадение'))}</a></div>`
+    `<div class="fb" data-job="${jobData(entry)}"><h2>${escapeHtml(t('Насколько вам подходит эта вакансия?'))}</h2>` +
+    `<a class="fit" href="${href}" data-match>${escapeHtml(t('Узнать совпадение'))}</a></div>`
   );
 }

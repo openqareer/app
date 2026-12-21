@@ -4,11 +4,10 @@
  * this script both are ordinary links, so the list works for a crawler and a reader without scripts.
  * Every text comes from data-t-* attributes the server wrote on [data-jobs]. */
 (function () {
-  var box = document.querySelector('[data-jobs],[data-dlg]');
-  if (!box) return;
-  var jobs = box.hasAttribute('data-jobs');
+  var box = document.querySelector('[data-jobs]');
+  var jobs = Boolean(box);
   var text = function (name) {
-    return box.getAttribute('data-t-' + name) || '';
+    return box ? box.getAttribute('data-t-' + name) || '' : '';
   };
 
   /* ---- more rows ---- */
@@ -134,84 +133,66 @@
     load(link.getAttribute('href'));
   });
 
-  /* ---- match window ---- */
-  var backdrop = null;
-  var opener = null;
-  function make(tag, className, content) {
-    var node = document.createElement(tag);
-    if (className) node.className = className;
-    if (content) node.textContent = content;
-    return node;
+  /* ---- match window ----
+   * The window is the landing's sign-in window. Its code is fetched only now, by the name the
+   * server reads from the build manifest; whatever fails, the link goes to sign-up as it would
+   * without this script. */
+  var pending = null;
+  function toLink(link) {
+    window.location.assign(link.getAttribute('href'));
   }
-  function closeWindow() {
-    if (!backdrop) return;
-    backdrop.remove();
-    backdrop = null;
-    document.documentElement.style.overflow = '';
-    if (opener) opener.focus();
+  function jobOf(link) {
+    try {
+      return JSON.parse(link.closest('[data-job]').getAttribute('data-job') || '{}');
+    } catch (_error) {
+      return {};
+    }
   }
   function openWindow(link) {
-    var job = {};
-    try {
-      job = JSON.parse(link.closest('[data-job]').getAttribute('data-job') || '{}');
-    } catch (_error) {
-      job = {};
+    var job = jobOf(link);
+    if (document.documentElement.hasAttribute('data-oq-signed-in') && job.h) {
+      window.location.assign(job.h);
+      return;
     }
-    opener = link;
-    backdrop = make('div', 'mt-back');
-    var dialog = make('div', 'mt-dlg');
-    dialog.setAttribute('role', 'dialog');
-    dialog.setAttribute('aria-modal', 'true');
-    dialog.setAttribute('aria-labelledby', 'mt-title');
-    var side = make('div', 'mt-job');
-    side.appendChild(make('b', '', job.t || ''));
-    side.appendChild(make('div', 'm', job.m || ''));
-    if (job.s) side.appendChild(make('div', 's', job.s));
-    var big = make('div', 'mt-big', text('dlg-match'));
-    var dashed = make('span');
-    dashed.appendChild(make('i', '', '?'));
-    dashed.appendChild(document.createTextNode('%'));
-    big.appendChild(dashed);
-    side.appendChild(big);
-    var form = make('div', 'mt-form');
-    var title = make('h2', '', text('dlg-title'));
-    title.id = 'mt-title';
-    form.appendChild(title);
-    form.appendChild(make('p', 'sub', text('dlg-sub')));
-    var path = link.getAttribute('href') || '/signup?from=catalog';
-    var signup = make('a', 'mt-go', text('dlg-signup'));
-    signup.href = path;
-    signup.style.display = 'grid';
-    signup.style.placeItems = 'center';
-    form.appendChild(signup);
-    var alt = make('div', 'mt-alt', text('dlg-have'));
-    var login = make('a', 'lk', text('dlg-login'));
-    login.href = '/login?from=catalog';
-    alt.appendChild(login);
-    form.appendChild(alt);
-    var close = make('button', 'mt-x');
-    close.type = 'button';
-    close.setAttribute('aria-label', text('dlg-close'));
-    close.textContent = '×';
-    close.addEventListener('click', closeWindow);
-    dialog.appendChild(close);
-    dialog.appendChild(side);
-    dialog.appendChild(form);
-    backdrop.appendChild(dialog);
-    backdrop.addEventListener('click', function (event) {
-      if (event.target === backdrop) closeWindow();
-    });
-    document.body.appendChild(backdrop);
-    document.documentElement.style.overflow = 'hidden';
-    signup.focus({ preventScroll: true });
+    link.setAttribute('aria-busy', 'true');
+    pending =
+      pending ||
+      fetch('/vacancies/match-bundle.json', { credentials: 'same-origin' })
+        .then(function (response) {
+          if (!response.ok) throw new Error('no bundle');
+          return response.json();
+        })
+        .then(function (bundle) {
+          (bundle.css || []).forEach(function (href) {
+            var tag = document.createElement('link');
+            tag.rel = 'stylesheet';
+            tag.href = href;
+            document.head.appendChild(tag);
+          });
+          return import(bundle.js);
+        });
+    pending
+      .then(function (module) {
+        link.removeAttribute('aria-busy');
+        module.default(
+          {
+            title: job.t || '',
+            meta: job.m || '',
+            salary: job.s || '',
+            href: job.h || '/vacancies',
+          },
+          link,
+        );
+      })
+      .catch(function () {
+        pending = null;
+        toLink(link);
+      });
   }
   document.addEventListener('click', function (event) {
     var link = event.target.closest ? event.target.closest('[data-match]') : null;
     if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
     openWindow(link);
-  });
-  document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') closeWindow();
   });
 })();

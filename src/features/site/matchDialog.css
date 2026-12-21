@@ -1,0 +1,358 @@
+/* B887: sign-in window over the landing */
+html.mq-lock {
+  overflow: hidden;
+}
+.mq-back {
+  --err: oklch(50% 0.19 27);
+  --bg: oklch(98.4% 0.004 250);
+  --bg-2: oklch(96.2% 0.006 250);
+  --surface: oklch(99.6% 0.002 250);
+  --line: oklch(30% 0.02 255 / 0.1);
+  --line-2: oklch(30% 0.02 255 / 0.18);
+  --ink: oklch(20% 0.02 260);
+  --soft: oklch(40% 0.02 260);
+  --mute: oklch(50% 0.015 260);
+  --blue: oklch(52% 0.19 256);
+  --blue-hover: oklch(46% 0.19 256);
+  --blue-ink: oklch(98% 0.01 256);
+  --blue-soft: oklch(95% 0.03 256);
+  --ok: oklch(47% 0.12 155);
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s7: 28px;
+  --s8: 32px;
+  --s10: 40px;
+  --s12: 48px;
+  --s16: 64px;
+  --r-md: 16px;
+  --r-sm: 10px;
+  --r-xs: 8px;
+  --t-xs: 13px;
+  --t-sm: 14px;
+  --t-md: 16px;
+  --t-lg: 19px;
+  --t-xl: 24px;
+  --t-2xl: 30px;
+  --shadow: 0 1px 2px oklch(20% 0.02 260 / 0.04), 0 12px 32px -16px oklch(20% 0.02 260 / 0.16);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  font-family: Onest, -apple-system, 'Segoe UI', system-ui, sans-serif;
+  color: var(--ink);
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: oklch(20% 0.02 260 / 0.5);
+  overflow: auto;
+}
+.mq-back .mq-dlg {
+  position: relative;
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  width: min(860px, 100%);
+  background: var(--surface);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 24px 64px -16px oklch(20% 0.02 260 / 0.4);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 400;
+}
+.mq-back .mq-x {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--soft);
+  cursor: pointer;
+}
+.mq-back .mq-x:hover {
+  background: var(--bg-2);
+  color: var(--ink);
+}
+.mq-back .mq-job {
+  padding: 32px 28px;
+  background: var(--blue-soft);
+  display: flex;
+  flex-direction: column;
+}
+.mq-back .mq-job b {
+  display: block;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.mq-back .mq-job .m {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.mq-back .mq-job .s {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.mq-back .mq-big {
+  margin-top: auto;
+  padding-top: 28px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--blue);
+}
+.mq-back .mq-big span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 52px;
+  line-height: 1;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.mq-back .mq-big i {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 72px;
+  border: 2px dashed var(--blue);
+  border-radius: 14px;
+  background: var(--surface);
+  font-style: normal;
+}
+.mq-back .mq-job .w {
+  margin: 18px 0 14px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.mq-back .mq-form {
+  padding: 32px 36px 24px;
+  min-width: 0;
+}
+.mq-back .mq-form h2 {
+  margin: 0;
+  padding-right: 40px;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+.mq-back .mq-form .sub {
+  margin: 8px 0 18px;
+  font-size: 15px;
+  color: var(--soft);
+}
+.mq-back .mq-f {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.mq-back .mq-f .h {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mq-back .mq-f label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.mq-back .mq-f .in {
+  position: relative;
+}
+.mq-back .mq-f input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 48px;
+  padding: 0 15px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: normal;
+}
+.mq-back .mq-f input::placeholder {
+  color: var(--mute);
+}
+.mq-back .mq-f input:focus {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+.mq-back .mq-f.bad input {
+  border-color: var(--err);
+}
+.mq-back .mq-f .eye {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  cursor: pointer;
+}
+.mq-back .mq-form .e {
+  margin: 0;
+  font-size: 13px;
+  color: var(--err);
+}
+.mq-back .mq-form .e.is-global {
+  margin-bottom: 8px;
+}
+.mq-back .mq-form .auth-legal-consent {
+  margin: 0;
+}
+.mq-back .mq-form .auth-legal-consent label {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--soft);
+  font-weight: 400;
+  cursor: pointer;
+}
+.mq-back .mq-form .auth-legal-consent input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  accent-color: var(--blue);
+}
+.mq-back .mq-form .auth-legal-consent a {
+  color: var(--blue);
+  font-weight: 600;
+  text-decoration: none;
+}
+.mq-back .mq-form .auth-legal-consent .auth-field-error {
+  grid-column: 1/-1;
+  margin: 0;
+  font-size: 13px;
+  color: var(--err);
+}
+.mq-back .mq-go {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--blue);
+  color: var(--surface);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: normal;
+  cursor: pointer;
+}
+.mq-back .mq-go:hover {
+  background: var(--blue-hover);
+}
+.mq-back .mq-go:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+.mq-back .mq-alt {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.mq-back .mq-form .lk {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: inline-flex;
+  align-items: center;
+  color: var(--blue);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: normal;
+  cursor: pointer;
+}
+.mq-back .mq-f .h .lk {
+  min-height: 24px;
+}
+@media (max-width: 760px) {
+  .mq-back {
+    padding: 0;
+    place-items: end stretch;
+  }
+  .mq-back .mq-dlg {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    border-radius: 16px 16px 0 0;
+  }
+  .mq-back .mq-job {
+    padding: 20px 64px 16px 16px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mq-back .mq-job b {
+    font-size: 16px;
+  }
+  .mq-back .mq-job .m {
+    margin-top: 2px;
+    font-size: 13px;
+  }
+  .mq-back .mq-big {
+    margin: 0;
+    padding-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+  }
+  .mq-back .mq-big span {
+    margin: 0;
+    font-size: 26px;
+    gap: 6px;
+  }
+  .mq-back .mq-big i {
+    width: 44px;
+    height: 38px;
+    border-radius: 9px;
+    border-width: 1.5px;
+  }
+  .mq-back .mq-job .w {
+    display: none;
+  }
+  .mq-back .mq-form {
+    padding: 18px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  .mq-back .mq-form h2 {
+    font-size: 22px;
+    padding: 0;
+  }
+  .mq-back .mq-form .sub {
+    margin: 4px 0 14px;
+    font-size: 14px;
+  }
+  .mq-back .mq-form .auth-legal-consent label {
+    padding: 8px 0;
+  }
+}
