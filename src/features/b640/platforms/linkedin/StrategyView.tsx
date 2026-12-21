@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { t } from '../../../../../shared/i18n/t';
 import { ActionDock, Button, Icon, ResultLine, StatusLine } from '../../kit';
 import {
   MAX_AUDIENCE,
@@ -62,7 +63,7 @@ function KindSelect({
 }) {
   return (
     <div className="field">
-      <label htmlFor="st-sk">Что это</label>
+      <label htmlFor="st-sk">{t('Что это')}</label>
       <select
         className="input"
         id="st-sk"
@@ -95,7 +96,7 @@ function SampleForm({
     <div className="rw-add">
       <TextField
         id="st-st"
-        label="Название текста"
+        label={t('Название текста')}
         value={title}
         maxLength={100}
         onChange={setTitle}
@@ -103,7 +104,7 @@ function SampleForm({
       <KindSelect value={kind} onChange={setKind} />
       <TextField
         id="st-sx"
-        label="Текст"
+        label={t('Текст')}
         value={text}
         maxLength={MAX_SAMPLE_TEXT}
         rows={4}
@@ -111,10 +112,10 @@ function SampleForm({
       />
       <div className="b6-acts">
         <Button variant="primary" disabled={!ready} onClick={add}>
-          Добавить
+          {t('Добавить')}
         </Button>
         <Button variant="quiet" onClick={onCancel}>
-          Отмена
+          {t('Отмена')}
         </Button>
       </div>
     </div>
@@ -127,8 +128,8 @@ function VoiceHint() {
   return (
     <p className="s">
       {narrow
-        ? 'Добавьте три своих текста'
-        : 'Добавьте три своих текста, и посты будут звучать как вы'}
+        ? t('Добавьте три своих текста')
+        : t('Добавьте три своих текста, и посты будут звучать как вы')}
     </p>
   );
 }
@@ -148,7 +149,7 @@ function VoiceSamples({
   };
   return (
     <div className="rw-sec">
-      <h3 id="st-v">Ваш голос</h3>
+      <h3 id="st-v">{t('Ваш голос')}</h3>
       <VoiceHint />
       <ul className="rw-ex" aria-labelledby="st-v">
         {strategy.voiceSamples.map((sample, index) => (
@@ -160,7 +161,7 @@ function VoiceSamples({
             <button
               className="ib"
               type="button"
-              aria-label={`Убрать: ${sample.title}`}
+              aria-label={t('Убрать: {title}', { title: sample.title })}
               onClick={() =>
                 onChange({ ...strategy, voiceSamples: removeAt(strategy.voiceSamples, index) })
               }
@@ -175,7 +176,7 @@ function VoiceSamples({
       ) : full ? null : (
         <div>
           <Button variant="quiet" icon="plus" onClick={() => setAdding(true)}>
-            Добавить текст
+            {t('Добавить текст')}
           </Button>
         </div>
       )}
@@ -196,7 +197,7 @@ function TopicChips({
       <button
         className="cx"
         type="button"
-        aria-label={`Убрать тему: ${topic}`}
+        aria-label={t('Убрать тему: {topic}', { topic })}
         onClick={() => onRemove(index)}
       >
         <Icon name="close" />
@@ -230,8 +231,8 @@ function Topics({
   };
   return (
     <div className="rw-sec">
-      <h3 id="st-th">О чём писать</h3>
-      <p className="s">От 3 до 5 тем</p>
+      <h3 id="st-th">{t('О чём писать')}</h3>
+      <p className="s">{t('От 3 до 5 тем')}</p>
       <div className="chips" aria-labelledby="st-th">
         <TopicChips
           topics={strategy.topics}
@@ -240,7 +241,7 @@ function Topics({
         {full || typing ? null : (
           <button className="chip" type="button" onClick={() => setTyping(true)}>
             <Icon name="plus" />
-            Добавить тему
+            {t('Добавить тему')}
           </button>
         )}
       </div>
@@ -248,14 +249,14 @@ function Topics({
         <div className="rw-inline">
           <TextField
             id="st-nt"
-            label="Своя тема"
+            label={t('Своя тема')}
             value={draft}
             maxLength={80}
             onChange={setDraft}
             onEnter={add}
           />
           <Button variant="quiet" icon="plus" disabled={!draft.trim()} onClick={add}>
-            Добавить тему
+            {t('Добавить тему')}
           </Button>
         </div>
       )}
@@ -272,7 +273,7 @@ function Frequency({
 }) {
   return (
     <fieldset className="rw-sec field">
-      <legend>Как часто публиковать</legend>
+      <legend>{t('Как часто публиковать')}</legend>
       <div className="chips">
         {STRATEGY_FREQUENCIES.map((value) => (
           <label className="chip rw-rc" key={value}>
@@ -286,7 +287,7 @@ function Frequency({
           </label>
         ))}
       </div>
-      <p className="s">Не чаще одного поста в неделю: так мы бережём ваш аккаунт</p>
+      <p className="s">{t('Не чаще одного поста в неделю: так мы бережём ваш аккаунт')}</p>
     </fieldset>
   );
 }
@@ -294,9 +295,10 @@ function Frequency({
 type SaveState = 'idle' | 'busy' | 'saved' | 'error';
 
 function SaveStatus({ state }: { readonly state: SaveState }) {
-  if (state === 'busy') return <StatusLine state="wait" text="Сохраняем…" />;
-  if (state === 'saved') return <ResultLine text="Стратегия сохранена" />;
-  if (state === 'error') return <StatusLine state="err" text="Не удалось сохранить стратегию" />;
+  if (state === 'busy') return <StatusLine state="wait" text={t('Сохраняем…')} />;
+  if (state === 'saved') return <ResultLine text={t('Стратегия сохранена')} />;
+  if (state === 'error')
+    return <StatusLine state="err" text={t('Не удалось сохранить стратегию')} />;
   return null;
 }
 
@@ -314,12 +316,12 @@ function SaveDock({
   const narrow = useNarrowScreen();
   const primary = (
     <Button variant="primary" disabled={disabled} onClick={onSave}>
-      Сохранить стратегию
+      {t('Сохранить стратегию')}
     </Button>
   );
   const secondary = (
     <Button variant="quiet" onClick={onDone}>
-      {saved ? 'К постам' : 'Отмена'}
+      {saved ? t('К постам') : t('Отмена')}
     </Button>
   );
   // Телефон (g31l): главная закреплена над навигацией, «Отмена» — в конце карточки.
@@ -359,12 +361,12 @@ function Editor({
   return (
     <section className="card rw-strat" aria-labelledby="st-t">
       <h2 id="st-t" className="q-title">
-        Стратегия
+        {t('Стратегия')}
       </h2>
       <VoiceSamples strategy={strategy} onChange={change} />
       <TextField
         id="st-a"
-        label="Для кого пишете"
+        label={t('Для кого пишете')}
         value={strategy.audience}
         maxLength={MAX_AUDIENCE}
         onChange={(audience) => change({ ...strategy, audience })}
@@ -386,8 +388,8 @@ function Editor({
 /** g31l «Стратегия»: голос по своим текстам, аудитория, 3–5 тем и частота. */
 export function StrategyView({ onDone }: { readonly onDone: () => void }) {
   const load = useLoad(getStrategy);
-  if (load.state === 'loading') return <StatusLine state="wait" text="Загружаем стратегию…" />;
+  if (load.state === 'loading') return <StatusLine state="wait" text={t('Загружаем стратегию…')} />;
   if (load.state === 'error')
-    return <PlatformRetry text="Не удалось загрузить стратегию" onRetry={load.retry} />;
+    return <PlatformRetry text={t('Не удалось загрузить стратегию')} onRetry={load.retry} />;
   return <Editor initial={load.data} onDone={onDone} />;
 }

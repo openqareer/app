@@ -69,7 +69,8 @@ import { parseFormatFilter, parseSalaryFilter, type WorkFormat } from '../../sha
 import type { RouteDeps } from './deps';
 import { withDeps } from './helpers';
 import { loadRuFirstCatalogPage } from '../vacancies/catalogRuFirst';
-import { loadMixedCatalogPage } from '../vacancies/catalogEmployerMix';
+import { loadMixedCatalogPage, type TextProbe } from '../vacancies/catalogEmployerMix';
+import { createPageTextProbe } from '../vacancies/catalogTextProbe';
 import { readMatchBundle } from '../vacancies/catalogMatchBundle';
 
 function sendDocument(reply: FastifyReply, html: string, status = 200): FastifyReply {
@@ -272,9 +273,24 @@ function projectedPage(
     : built;
 }
 
+const textProbes = new WeakMap<object, TextProbe>();
+
+/** B891: первые страницы берут карточки с текстом первыми; одна проба на движок, у неё свой счёт запросов. */
+function textProbeOf(deps: RouteDeps): TextProbe {
+  const found = textProbes.get(deps.multiSourceEngine);
+  if (found) return found;
+  const probe = createPageTextProbe(deps.multiSourceEngine);
+  textProbes.set(deps.multiSourceEngine, probe);
+  return probe;
+}
+
 /** B889: a list page; one employer's fresh batch does not fill the first pages. */
 function mixedEntriesPage(deps: RouteDeps, query: CatalogEntriesQuery) {
-  return loadMixedCatalogPage((q) => deps.multiSourceEngine.getPublicCatalogEntriesPage(q), query);
+  return loadMixedCatalogPage(
+    (q) => deps.multiSourceEngine.getPublicCatalogEntriesPage(q),
+    query,
+    textProbeOf(deps),
+  );
 }
 
 async function handleCatalog(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
@@ -292,6 +308,7 @@ async function handleCatalog(deps: RouteDeps, request: FastifyRequest, reply: Fa
       ...(cursor ? { after: cursor } : {}),
       ...facetQuery(facets),
     },
+    textProbeOf(deps),
   );
   const projectedListings = deps.multiSourceEngine.getPublicCatalogListings();
   if (projected && projectedListings) {

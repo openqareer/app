@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 /** Разделы трат C06: ежемесячные и разовые, в валюте страны. */
 export type CostKey =
   | 'rent'
@@ -16,16 +17,25 @@ export interface CostSection {
   readonly once: boolean;
 }
 
+/** Подпись раздела читается при показе: язык кабинета известен только к этому моменту. */
+const section = (key: CostKey, once: boolean, text: () => string): CostSection => ({
+  key,
+  once,
+  get label() {
+    return text();
+  },
+});
+
 export const COST_SECTIONS: readonly CostSection[] = [
-  { key: 'rent', label: 'Жильё', once: false },
-  { key: 'utilities', label: 'Коммунальные', once: false },
-  { key: 'food', label: 'Еда и быт', once: false },
-  { key: 'transport', label: 'Транспорт', once: false },
-  { key: 'insurance', label: 'Здоровье', once: false },
-  { key: 'education', label: 'Дети и учёба', once: false },
-  { key: 'other', label: 'Прочее', once: false },
-  { key: 'moving', label: 'Переезд, разово', once: true },
-  { key: 'deposit', label: 'Залог за жильё', once: true },
+  section('rent', false, () => t('Жильё')),
+  section('utilities', false, () => t('Коммунальные')),
+  section('food', false, () => t('Еда и быт')),
+  section('transport', false, () => t('Транспорт')),
+  section('insurance', false, () => t('Здоровье')),
+  section('education', false, () => t('Дети и учёба')),
+  section('other', false, () => t('Прочее')),
+  section('moving', true, () => t('Переезд, разово')),
+  section('deposit', true, () => t('Залог за жильё')),
 ];
 
 /** Запас на старте: столько месяцев трат. */
@@ -38,19 +48,16 @@ export interface Family {
   readonly children: number;
 }
 
-function childrenWord(count: number): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return 'ребёнок';
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'ребёнка';
-  return 'детей';
-}
+const childrenText = (children: number): string =>
+  t('{children, plural, one {# ребёнок} few {# ребёнка} many {# детей} other {# ребёнка}}', {
+    children,
+  });
 
 export function whoLabel(family: Family | null): string {
-  if (!family || (!family.partner && family.children === 0)) return 'только вы';
-  const kids = family.children > 0 ? `${family.children} ${childrenWord(family.children)}` : null;
-  if (family.partner) return kids ? `вы, партнёр и ${kids}` : 'вы и партнёр';
-  return `вы и ${kids}`;
+  if (!family || (!family.partner && family.children === 0)) return t('только вы');
+  const kids = family.children > 0 ? childrenText(family.children) : null;
+  if (family.partner) return kids ? t('вы, партнёр и {kids}', { kids }) : t('вы и партнёр');
+  return t('вы и {kids}', { kids });
 }
 
 export const householdOf = (family: Family | null): number =>

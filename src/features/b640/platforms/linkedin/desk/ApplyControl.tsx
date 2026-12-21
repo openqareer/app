@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { t } from '../../../../../../shared/i18n/t';
 import { Icon, Link } from '../../../kit';
 import { buildNodePath } from '../../../routes';
 import {
@@ -66,7 +67,7 @@ export function ApplyControl({
     return (
       <span className="li-done" role="status" tabIndex={-1} ref={status}>
         <Icon name="check" />
-        Обновлено в LinkedIn
+        {t('Обновлено в LinkedIn')}
       </span>
     );
   }
@@ -75,14 +76,14 @@ export function ApplyControl({
     <button
       className="btn is-sm"
       type="button"
-      aria-label={`Применить: ${label}`}
+      aria-label={t('Применить: {label}', { label })}
       aria-describedby={textId}
       aria-busy={busy || undefined}
       disabled={busy}
       onClick={onApply}
     >
       <Icon name="check" />
-      Применить
+      {t({ id: 'linkedin.apply', message: 'Применить' })}
     </button>
   );
 }
@@ -92,7 +93,7 @@ export function ApplyNote({ state }: { readonly state: ApplyState }) {
   if (state.kind === 'busy') {
     return (
       <p className="b6-now" role="status">
-        Вносим текст в LinkedIn, это займёт до минуты
+        {t('Вносим текст в LinkedIn, это займёт до минуты')}
       </p>
     );
   }
@@ -104,7 +105,7 @@ export function ApplyNote({ state }: { readonly state: ApplyState }) {
       <span>{text}</span>
       {next === 'import' ? (
         <Link className="btn is-line" to={buildNodePath('n03')}>
-          Обновить импорт
+          {t('Обновить импорт')}
         </Link>
       ) : (
         <button
@@ -112,7 +113,7 @@ export function ApplyNote({ state }: { readonly state: ApplyState }) {
           type="button"
           onClick={() => void showLinkedinToCandidate(next)}
         >
-          Открыть LinkedIn
+          {t('Открыть LinkedIn')}
         </button>
       )}
     </p>

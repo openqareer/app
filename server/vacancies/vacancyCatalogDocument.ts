@@ -14,7 +14,7 @@
  * закрывающего тега.
  */
 import { vacancySourceDisplayName } from '../../shared/vacancySourceLabel';
-import { SITE_ORIGIN } from '../../shared/aeoSurface';
+import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import { CATALOG_ROOT } from '../../shared/vacancyCatalogRoutes';
 import { employerLabel } from '../../shared/employerLabel';
 import { publicEmployerName } from '../../shared/privateEmployer';

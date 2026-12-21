@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useState } from 'react';
 import { Button, StatusLine } from '../kit';
 import { COST_SECTIONS, type CostKey, type CostSection } from './relocationCostsModel';
@@ -25,7 +26,7 @@ function SectionSelect(props: {
   if (props.sections.length < 2) return null;
   return (
     <div className="field">
-      <label htmlFor={props.id}>Раздел</label>
+      <label htmlFor={props.id}>{t('Раздел')}</label>
       <select
         id={props.id}
         value={props.value}
@@ -64,7 +65,7 @@ function EditActions(props: {
         disabled={!props.canSave || props.blocked}
         onClick={props.onSave}
       >
-        Сохранить
+        {t('Сохранить')}
       </Button>
       <Button
         variant="quiet"
@@ -72,10 +73,10 @@ function EditActions(props: {
         disabled={props.busy || props.blocked}
         onClick={props.onSkip}
       >
-        Не про меня
+        {t('Не про меня')}
       </Button>
       <Button variant="quiet" size="sm" onClick={props.onCancel}>
-        Отмена
+        {t('Отмена')}
       </Button>
     </div>
   );
@@ -93,7 +94,9 @@ export function RelocationCostEdit(props: CostEditProps) {
       <SectionSelect id={`${id}-k`} sections={props.sections} value={key} onChange={setKey} />
       <div className="field">
         <label htmlFor={`${id}-a`}>
-          {section.label}, {props.currency} {section.once ? 'разово' : 'в месяц'}
+          {section.once
+            ? t('{label}, {currency} разово', { label: section.label, currency: props.currency })
+            : t('{label}, {currency} в месяц', { label: section.label, currency: props.currency })}
         </label>
         <input
           id={`${id}-a`}
@@ -111,7 +114,7 @@ export function RelocationCostEdit(props: CostEditProps) {
         onSkip={() => props.onSkip(key)}
       />
       {props.failed ? (
-        <StatusLine state="err" text="Сумма не сохранилась. Попробуйте ещё раз." />
+        <StatusLine state="err" text={t('Сумма не сохранилась. Попробуйте ещё раз.')} />
       ) : null}
     </li>
   );

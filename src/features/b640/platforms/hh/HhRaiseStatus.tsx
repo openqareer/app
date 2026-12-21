@@ -6,6 +6,7 @@ import { requestHhRaiseStep } from '../../apply/hh/hhRaisePoller';
 import { Button, StatusLine } from '../../kit';
 import { getHhRaise, retryHhRaise, setHhRaiseEnabled } from './hhRaiseApi';
 import { lineOf } from './hhRaiseText';
+import { t } from '../../../../../shared/i18n/t';
 
 /** Как часто экран перечитывает состояние, пока по резюме есть незавершённое задание. */
 export const HH_RAISE_REFRESH_MS = 5_000;
@@ -22,7 +23,7 @@ interface RaiseSwitchProps {
 function RaiseSwitch({ checked, disabled, onChange }: RaiseSwitchProps) {
   return (
     <div className="hh-sw">
-      <label htmlFor={SWITCH_ID}>Автоподнятие резюме</label>
+      <label htmlFor={SWITCH_ID}>{t('Автоподнятие резюме')}</label>
       <input
         className="sw"
         id={SWITCH_ID}
@@ -47,7 +48,7 @@ interface RaiseResumeProps {
 function RaiseResume({ resumes, value, disabled, onChange }: RaiseResumeProps) {
   return (
     <div className="pf-f hh-cv">
-      <label htmlFor={RESUME_ID}>Резюме</label>
+      <label htmlFor={RESUME_ID}>{t('Резюме')}</label>
       <select
         id={RESUME_ID}
         value={value ?? undefined}
@@ -127,14 +128,14 @@ interface HhRaiseStatusProps {
 
 export function HhRaiseStatus({ initial = null }: HhRaiseStatusProps) {
   const { view, failed, busy, change } = useHhRaise(initial);
-  if (failed && !view) return <StatusLine state="err" text="Состояние поднятия не загрузилось" />;
-  if (!view) return <StatusLine state="wait" text="Загружаем состояние поднятия" />;
+  if (failed && !view) return <StatusLine state="err" text={t('Состояние поднятия не загрузилось')} />;
+  if (!view) return <StatusLine state="wait" text={t('Загружаем состояние поднятия')} />;
   if (!view.connected) return null;
   const line = lineOf(view);
-  const retry = <Button size="sm" busy={busy} onClick={() => change(() => retryHhRaise(view.resumeId ?? undefined), true)}>Повторить</Button>;
-  const signIn = <Button size="sm" onClick={() => void openHhSignIn()}>Войти</Button>;
+  const retry = <Button size="sm" busy={busy} onClick={() => change(() => retryHhRaise(view.resumeId ?? undefined), true)}>{t('Повторить')}</Button>;
+  const signIn = <Button size="sm" onClick={() => void openHhSignIn()}>{t('Войти')}</Button>;
   const captcha = isTauriEnvironment() ? (
-    <Button size="sm" onClick={() => void showHhCaptcha()}>Открыть окно hh.ru</Button>
+    <Button size="sm" onClick={() => void showHhCaptcha()}>{t('Открыть окно hh.ru')}</Button>
   ) : undefined;
   const actions = { retry, sign_in: signIn, captcha };
   return (
@@ -157,7 +158,7 @@ export function HhRaiseStatus({ initial = null }: HhRaiseStatusProps) {
           action={line.action ? actions[line.action] : undefined}
         />
       )}
-      {failed ? <StatusLine state="err" text="Не получилось, попробуйте ещё раз" /> : null}
+      {failed ? <StatusLine state="err" text={t('Не получилось, попробуйте ещё раз')} /> : null}
     </>
   );
 }

@@ -23,7 +23,7 @@ import type {
   CandidateCompanyRecruiter,
 } from '../../../shared/candidateCompany';
 import { pluralRu } from '../../../shared/pluralRu';
-import { SEARCH_CONSENT_TEXT } from '../../../shared/searchConsent';
+import { searchConsentText } from '../../../shared/searchConsent';
 import { openExternalLink } from '../../services/desktop/openExternalLink';
 import { dativeNameRu } from '../today/dativeNameRu';
 import { toLetterTarget, type CompanyPeopleState } from './CompanyConnectionCircles';
@@ -223,7 +223,7 @@ function searching(props: CompanyMobilePushProps): boolean {
 }
 
 function searchText(props: CompanyMobilePushProps): string {
-  if (!props.searchConsentGranted) return SEARCH_CONSENT_TEXT;
+  if (!props.searchConsentGranted) return searchConsentText();
   if (['ready', 'failed'].includes(props.company.recruiterSearchStatus))
     return 'В объявлениях и публичных профилях рекрутера не нашли. Поиск можно повторить.';
   return 'Рекрутер не найден. В объявлениях и публичных профилях имени нет, но это не значит, что его нет: поищем среди сотрудников с ролью HR и Talent.';

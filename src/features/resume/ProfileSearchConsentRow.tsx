@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { SearchConsentState } from '../../../shared/searchConsent';
-import { SEARCH_CONSENT_ACTIVE_TEXT, SEARCH_CONSENT_TEXT } from '../../../shared/searchConsent';
+import { SEARCH_CONSENT_ACTIVE_TEXT, searchConsentText } from '../../../shared/searchConsent';
 import { getSearchConsent, setSearchConsent } from '../vacancies/recruiterContactsApi';
 
 export interface ProfileSearchConsentRowProps {
@@ -124,7 +124,7 @@ export function ProfileSearchConsentRow({
         onToggle={handleToggle}
       />
       <p className="career-profile-screen-search-consent-text">
-        {granted ? SEARCH_CONSENT_ACTIVE_TEXT : SEARCH_CONSENT_TEXT}
+        {granted ? SEARCH_CONSENT_ACTIVE_TEXT : searchConsentText()}
       </p>
       {error ? (
         <p className="career-profile-screen-search-consent-error" role="alert">

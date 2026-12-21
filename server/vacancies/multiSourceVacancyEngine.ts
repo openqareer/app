@@ -1634,6 +1634,11 @@ export class MultiSourceVacancyEngine {
     return load;
   }
 
+  /** B891: из карточек каталога (id кластеров) те, у которых нет текста; без хранилища с признаком — никакие. */
+  public catalogClustersWithoutText(clusterIds: readonly string[]): ReadonlySet<string> {
+    return this.pool.catalogClustersWithoutText?.(clusterIds) ?? new Set<string>();
+  }
+
   /**
    * 01.11: строки подборки в голову очереди текста hh воркера обслуживания; сеть здесь
    * не трогается. Ошибку записи видит вызывающий.

@@ -5,6 +5,7 @@ import type {
   AccountOpsStore,
   AuditWrite,
   CandidateContact,
+  CandidateLanguageChoice,
   ConsentWrite,
   ProfileWrite,
   RevokeSessionResult,
@@ -136,6 +137,15 @@ export class PostgresAccountOpsStore implements AccountOpsStore {
       [candidateId],
     );
     return rows[0]?.timezone ?? null;
+  }
+
+  async candidateLanguage(candidateId: string): Promise<CandidateLanguageChoice | null> {
+    const rows = await this.pool.query<CandidateLanguageChoice>(
+      `SELECT username, interface_language AS "interfaceLanguage" FROM users
+       WHERE candidate_id = $1 AND role = 'candidate' ORDER BY created_at DESC LIMIT 1`,
+      [candidateId],
+    );
+    return rows[0] ?? null;
   }
 
   async candidateContact(candidateId: string): Promise<CandidateContact | null> {

@@ -24,6 +24,12 @@ export interface ProfileWrite {
   readonly now: string;
 }
 
+/** Что нужно, чтобы ответить кандидату на его языке вне запроса: в письме и в Telegram. */
+export interface CandidateLanguageChoice {
+  readonly username: string;
+  readonly interfaceLanguage: InterfaceLanguage | null;
+}
+
 export interface CandidateContact {
   readonly candidate_id: string;
   readonly email: string;
@@ -84,6 +90,7 @@ export interface AccountOpsStore {
     now: string,
   ): Promise<RevokeSessionResult>;
   candidateTimezone(candidateId: string): Promise<string | null>;
+  candidateLanguage(candidateId: string): Promise<CandidateLanguageChoice | null>;
   candidateContact(candidateId: string): Promise<CandidateContact | null>;
   recordConsent(input: ConsentWrite): Promise<void>;
   listConsents(userId: string): Promise<readonly LegalConsentRecord[]>;

@@ -58,11 +58,11 @@ export function catalogEntriesTotalSql(
      WHERE e.status = 'active' AND e.path <> '') AS n`;
 }
 
-const POOL_ID_FROM = 'cluster-'.length + 1;
+export const POOL_ID_FROM = 'cluster-'.length + 1;
 const WINDOW_ROWS = 500;
 const STEP_BUDGET_MS = 400;
 
-interface ScanRow {
+export interface ScanRow {
   readonly rowid: number;
   readonly cluster_id: string;
   readonly title: string;
@@ -110,14 +110,19 @@ function isState(value: unknown): value is TextScanState {
   return typeof state?.after === 'number' && typeof state.hidden === 'number';
 }
 
-function prepareScan(database: DatabaseSync) {
+/** SQL «есть готовая русская сводка» для строки `e` каталога. */
+export function readyRuSummarySql(database: DatabaseSync): string {
   const hasSummaries = database
     .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_ru_summaries'")
     .get();
-  const ru = hasSummaries
+  return hasSummaries
     ? `EXISTS (SELECT 1 FROM catalog_ru_summaries s WHERE s.cluster_id = e.cluster_id
                       AND s.status = 'ready' AND s.version = ${CATALOG_RU_SUMMARY_VERSION})`
     : '0';
+}
+
+function prepareScan(database: DatabaseSync) {
+  const ru = readyRuSummarySql(database);
   return {
     // Только каталог: пул (87 ГБ, случайные чтения) открывают лишь для карточек без текста в выжимке.
     window: database.prepare(
@@ -136,7 +141,7 @@ function prepareScan(database: DatabaseSync) {
   };
 }
 
-interface PoolTexts {
+export interface PoolTexts {
   readonly full: string | null;
   readonly short: string | null;
 }
@@ -221,4 +226,26 @@ export function createCatalogTextScan(
 /** Текст пришёл в пул: карточка возвращается в каталог без ожидания круга обхода. */
 export function unhideCatalogText(database: DatabaseSync, poolId: string): void {
   database.prepare('DELETE FROM catalog_text_hidden WHERE cluster_id = ?').run(`cluster-${poolId}`);
+}
+
+/**
+ * B891: готовая отметка «текста нет» среди заданных карточек (id кластеров). Только каталог: запрос страницы
+ * пула не читает. Отметку ведёт обход каталога и шаг первых окон (`textMarkSchedule`); нет отметки — карточка
+ * остаётся на своём месте по дате.
+ */
+export function readCatalogTextMarks(
+  database: DatabaseSync,
+  clusterIds: readonly string[],
+): ReadonlySet<string> {
+  if (clusterIds.length === 0) return new Set();
+  const hasTable = database
+    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_text_hidden'")
+    .get();
+  if (!hasTable) return new Set();
+  const rows = database
+    .prepare(
+      'SELECT cluster_id AS id FROM catalog_text_hidden WHERE cluster_id IN (SELECT value FROM json_each(?))',
+    )
+    .all(JSON.stringify(clusterIds)) as { id: string }[];
+  return new Set(rows.map((row) => row.id));
 }

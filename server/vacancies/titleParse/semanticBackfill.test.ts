@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MIGRATION_23, VACANCY_POOL_INDEX_TABLE } from '../../data/sqliteSchema';
 import { SemanticBackfill } from './semanticBackfill';
 import { timeBudget } from '../../../shared/testing/timeBudget';
@@ -532,5 +532,88 @@ describe('SemanticBackfill (B267 S2)', () => {
     expect(Object.keys(slow[0]!)).toEqual(
       expect.arrayContaining(['corrections', 'catchUp', 'readWindow', 'writeChunk', 'totalMs']),
     );
+  });
+
+  describe('глубокий догон (B901)', () => {
+    const DAY = 86_400_000;
+    const T0 = Date.UTC(2026, 11, 21, 12);
+
+    afterEach(() => vi.useRealTimers());
+
+    /** Старые строки: id растёт к более свежим, чтобы обход по ключу шёл с другого конца, чем догон. */
+    function deepPool(oldCount: number): DatabaseSync {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(T0);
+      const database = poolDatabase();
+      for (let i = 0; i < oldCount; i += 1) {
+        addVacancy(database, `b${String(oldCount - i).padStart(6, '0')}`, 'Software Engineer', {
+          publishedMs: T0 - 10 * DAY - i * 1_000,
+        });
+      }
+      for (const id of ['z1', 'z2', 'z3']) addVacancy(database, id, 'Software Engineer', { publishedMs: T0 - DAY });
+      return database;
+    }
+
+    const labelled = (database: DatabaseSync, id: string): boolean =>
+      database.prepare('SELECT 1 FROM vacancy_semantic WHERE id = ?').get(id) !== undefined;
+    const oldId = (count: number, i: number): string => `b${String(count - i).padStart(6, '0')}`;
+
+    it('свежие за 3 суток догоняются сразу, старые — по окну в минуту, а не все разом', () => {
+      const database = deepPool(6_000);
+      const backfill = new SemanticBackfill(database, undefined, undefined, 'r1');
+
+      backfill.step(100);
+      expect(['z1', 'z2', 'z3'].every((id) => labelled(database, id))).toBe(true);
+      const second = backfill.step(100);
+      expect(second.deepWindow?.found).toBe(100);
+      // Тот же минутный интервал: глубокая часть молчит.
+      expect(backfill.step(100).deepWindow).toBeNull();
+      vi.setSystemTime(T0 + 61_000);
+      expect(backfill.step(100).deepWindow?.found).toBe(100);
+    });
+
+    it('после перезапуска глубокая часть продолжается с места, а свежая проходит заново', () => {
+      const database = deepPool(6_000);
+      const first = new SemanticBackfill(database, undefined, undefined, 'r1');
+      first.step(100);
+      first.step(100);
+      const stopped = oldId(6_000, 250);
+      expect(labelled(database, stopped)).toBe(false);
+
+      addVacancy(database, 'z4', 'Software Engineer', { publishedMs: T0 - DAY });
+      vi.setSystemTime(T0 + 120_000);
+      const restarted = new SemanticBackfill(database, undefined, undefined, 'r1');
+      restarted.step(100);
+      expect(labelled(database, 'z4')).toBe(true);
+      const deep = restarted.step(100);
+      expect(deep.deepWindow?.found).toBe(100);
+      // Продолжение: найдены строки дальше прежнего места (≈ 200–300-я от свежих), а не снова с 1-й.
+      expect(labelled(database, stopped)).toBe(true);
+      expect(deep.deepWindow?.publishedMs).toBeLessThan(T0 - 10 * DAY - 250 * 1_000);
+    });
+
+    it('новый выпуск правил сбрасывает глубокий курсор, тот же выпуск его сохраняет', () => {
+      const database = deepPool(6_000);
+      const first = new SemanticBackfill(database, undefined, undefined, 'r1');
+      first.step(100);
+      first.step(100);
+      const stored = () =>
+        database
+          .prepare("SELECT version, value FROM maintenance_cursors WHERE name = 'title-parse-missing-deep'")
+          .get() as { version: string; value: string };
+      const position = stored().value;
+      expect(stored().version.startsWith('r1:')).toBe(true);
+
+      vi.setSystemTime(T0 + 61_000);
+      const same = new SemanticBackfill(database, undefined, undefined, 'r1');
+      expect(JSON.parse(stored().value)).toEqual(JSON.parse(position));
+      same.step(100);
+      expect(stored().version.startsWith('r1:')).toBe(true);
+
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      new SemanticBackfill(database, undefined, undefined, 'r2');
+      expect(warn).toHaveBeenCalledWith('pass-cursor-reset', expect.objectContaining({ name: 'title-parse-missing-deep', reason: 'version' }));
+      warn.mockRestore();
+    });
   });
 });

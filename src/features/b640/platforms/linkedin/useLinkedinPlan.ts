@@ -1,4 +1,5 @@
 import type { LinkedinRhythm } from '../../../../../shared/b640LinkedinQueue';
+import { t } from '../../../../../shared/i18n/t';
 import { useLoad } from '../../today/useLoad';
 import { getRhythm, listQueue } from './linkedinQueueApi';
 
@@ -32,7 +33,7 @@ export function useLinkedinPlan() {
 /** «не больше 1 поста в неделю»: из ритма кандидата. */
 export function rhythmText(rhythm: LinkedinRhythm | null): string | null {
   if (!rhythm) return null;
-  const count = rhythm.postsPerWeek;
-  const word = count === 1 ? 'поста' : 'постов';
-  return `не больше ${count} ${word} в неделю`;
+  return t('не больше {count, plural, =1 {# поста} other {# постов}} в неделю', {
+    count: rhythm.postsPerWeek,
+  });
 }

@@ -1,0 +1,354 @@
+[
+  [
+    "registered-nurse-paramedic",
+    "Медицинская сестра / фельдшер",
+    "healthcare.nurse.ic",
+    16758,
+    true
+  ],
+  ["project-manager", "Менеджер проектов", "project-mgmt.pm.ic", 13543, true],
+  ["accountant", "Бухгалтер", "finance.accountant.ic", 8415, true],
+  ["account-manager", "Менеджер по работе с клиентами", "sales.account-manager.ic", 8393, true],
+  ["product-manager", "Продакт-менеджер", "product.pm.ic", 8129, true],
+  [
+    "maintenance-process-technician",
+    "Наладчик оборудования / технолог",
+    "manufacturing.technician.ic",
+    7542,
+    true
+  ],
+  ["customer-support-agent", "Специалист поддержки клиентов", "support.agent.ic", 6527, true],
+  ["marketing-specialist", "Специалист по маркетингу", "marketing.specialist.ic", 6425, true],
+  [
+    "sales-representative-account-executive",
+    "Менеджер по продажам / аккаунт-менеджер",
+    "sales.rep.ic",
+    6244,
+    true
+  ],
+  [
+    "allied-health-specialist",
+    "Специалист реабилитационной и коррекционной медицины",
+    "healthcare.allied-health.ic",
+    5794,
+    true
+  ],
+  ["store-manager", "Директор магазина", "retail.store-manager.lead", 5349, true],
+  ["program-manager", "Программный менеджер", "project-mgmt.program.lead", 5251, true],
+  ["operations-manager", "Операционный менеджер", "ops.manager.lead", 5116, true],
+  ["general-manager", "Генеральный менеджер", "exec-general.gm", 4081, true],
+  ["chief-accountant", "Главный бухгалтер", "finance.chief-accountant.head", 3173, true],
+  ["administrative-clerk", "Административный специалист", "admin.clerk.ic", 3114, true],
+  ["solutions-architect", "Архитектор решений", "eng.architecture.solutions", 3006, true],
+  ["backend-engineer", "Backend-разработчик", "eng.backend.ic", 2913, true],
+  [
+    "key-account-manager",
+    "Менеджер по работе с ключевыми клиентами",
+    "sales.key-account-manager.lead",
+    2902,
+    true
+  ],
+  [
+    "business-development-representative",
+    "Менеджер по развитию продаж",
+    "sales.bdr.ic",
+    2831,
+    true
+  ],
+  ["social-media-manager", "Менеджер социальных сетей", "marketing.social.ic", 2684, true],
+  ["data-analyst", "Аналитик данных", "data.analyst.ic", 2642, true],
+  ["engineering-manager", "Руководитель группы разработки", "eng-mgmt.em", 2569, true],
+  [
+    "logistics-coordinator-warehouse-keeper",
+    "Логист / кладовщик",
+    "logistics.coordinator.ic",
+    2534,
+    true
+  ],
+  ["executive-assistant", "Помощник руководителя", "admin.executive-assistant.ic", 2512, true],
+  ["head-sales", "Руководитель отдела продаж", "sales.head", 2473, true],
+  ["full-stack-engineer", "Full-stack разработчик", "eng.fullstack.ic", 2247, true],
+  [
+    "civil-site-engineer",
+    "Инженер-строитель / инженер ПТО",
+    "construction.engineer.ic",
+    2125,
+    true
+  ],
+  ["customer-success-manager", "Менеджер по работе с клиентами", "support.success.ic", 2110, true],
+  [
+    "site-manager-construction-manager",
+    "Руководитель строительного участка / проекта",
+    "construction.site-manager.head",
+    2061,
+    true
+  ],
+  [
+    "sales-assistant-cashier",
+    "Продавец-консультант / кассир",
+    "retail.sales-assistant.ic",
+    1802,
+    true
+  ],
+  ["fp-analyst", "Финансовый аналитик по планированию", "finance.fp-a.ic", 1727, true],
+  ["principal-staff-engineer", "Главный инженер (принципал)", "eng.principal.ic", 1711, true],
+  [
+    "quality-inspector-quality-technician",
+    "Контролёр качества / специалист ОТК",
+    "manufacturing.quality-inspector.ic",
+    1708,
+    true
+  ],
+  [
+    "recruiter-talent-acquisition-specialist",
+    "Рекрутер / специалист по подбору персонала",
+    "hr.recruiter.ic",
+    1662,
+    true
+  ],
+  ["financial-controller", "Финансовый контролёр", "finance.controller.lead", 1521, true],
+  ["hr-business-partner", "HR-бизнес-партнёр", "hr.bp.lead", 1485, true],
+  ["hr-specialist-hr-generalist", "HR-специалист / HR-дженералист", "hr.specialist.ic", 1452, true],
+  ["lecturer-professor", "Преподаватель вуза / профессор", "education.lecturer.ic", 1429, true],
+  ["business-development-manager", "Менеджер по развитию бизнеса", "bizdev.generic", 1413, true],
+  [
+    "process-manufacturing-engineer",
+    "Инженер-технолог / инженер производства",
+    "manufacturing.process-engineer.ic",
+    1388,
+    true
+  ],
+  ["office-manager", "Офис-менеджер", "admin.office-manager.lead", 1330, true],
+  ["data-engineer", "Инженер данных", "data.engineer.ic", 1211, true],
+  ["head-operations", "Руководитель операций", "ops.head", 1189, true],
+  ["head-marketing", "Руководитель отдела маркетинга", "marketing.head", 1172, true],
+  [
+    "payroll-specialist",
+    "Специалист по расчёту заработной платы",
+    "finance.payroll.ic",
+    1168,
+    true
+  ],
+  [
+    "research-assistant",
+    "Младший научный сотрудник / ассистент исследователя",
+    "research.assistant.ic",
+    1168,
+    true
+  ],
+  ["ux-ui-designer", "UX/UI-дизайнер", "design.craft.ic", 1165, true],
+  ["compliance-officer", "Специалист по комплаенсу", "audit-risk.compliance.ic", 1137, true],
+  [
+    "logistics-manager-head-supply-chain",
+    "Руководитель логистики / цепочки поставок",
+    "logistics.head",
+    1108,
+    true
+  ],
+  ["legal-generalist", "Юрист общего профиля", "legal.generic", 1037, true],
+  [
+    "account-executive-new-business-manager",
+    "Менеджер по привлечению новых клиентов",
+    "sales.ae.ic",
+    1028,
+    true
+  ],
+  [
+    "medical-director-clinical-director",
+    "Медицинский директор / клинический директор",
+    "healthcare.medical-director.head",
+    1011,
+    true
+  ],
+  ["brand-manager", "Бренд-менеджер", "marketing.brand.ic", 906, true],
+  [
+    "head-quality-quality-director",
+    "Руководитель службы качества",
+    "manufacturing.quality.head",
+    902,
+    true
+  ],
+  [
+    "performance-marketing-specialist",
+    "Специалист по performance-маркетингу",
+    "marketing.performance.ic",
+    902,
+    true
+  ],
+  [
+    "academic-coordinator-program-lead",
+    "Академический координатор / руководитель программы",
+    "education.academic-coordinator.lead",
+    893,
+    true
+  ],
+  ["system-administrator", "Системный администратор", "it-ops.sysadmin.ic", 886, true],
+  [
+    "compliance-manager",
+    "Руководитель направления комплаенса",
+    "audit-risk.compliance-lead",
+    861,
+    true
+  ],
+  ["category-manager", "Категорийный менеджер", "procurement.category-manager.ic", 845, true],
+  ["head-finance-finance-director", "Руководитель финансового отдела", "finance.head", 838, true],
+  ["devops-engineer", "DevOps-инженер", "it-ops.devops.ic", 833, true],
+  ["procurement-specialist", "Специалист по закупкам", "procurement.generic", 821, true],
+  ["soc-security-analyst", "Аналитик SOC / ИБ", "security.analyst.ic", 797, true],
+  ["marketing-team-lead", "Руководитель группы маркетинга", "marketing.lead", 784, true],
+  ["scrum-master-agile-coach", "Скрам-мастер / Agile-коуч", "project-mgmt.scrum.ic", 780, true],
+  ["frontend-engineer", "Frontend-разработчик", "eng.frontend.ic", 764, true],
+  ["qa-engineer", "Инженер по тестированию", "qa.manual.ic", 745, true],
+  [
+    "contracts-manager-contract-counsel",
+    "Юрист по договорной работе",
+    "legal.contracts.ic",
+    740,
+    true
+  ],
+  [
+    "logistics-team-lead-warehouse-supervisor",
+    "Старший логист / начальник склада",
+    "logistics.lead",
+    729,
+    true
+  ],
+  ["chief-executive-officer", "Генеральный директор", "exec-general.ceo", 714, true],
+  ["head-engineering", "Руководитель отдела разработки", "eng-mgmt.head", 711, true],
+  [
+    "content-marketing-specialist",
+    "Специалист по контент-маркетингу",
+    "marketing.content.ic",
+    668,
+    true
+  ],
+  ["content-producer", "Продюсер контента", "media.generic", 667, true],
+  ["network-engineer", "Сетевой инженер", "it-ops.network.ic", 661, true],
+  [
+    "tax-accountant-tax-specialist",
+    "Налоговый бухгалтер / специалист по налогам",
+    "finance.tax.ic",
+    654,
+    true
+  ],
+  [
+    "strategic-sourcing-specialist",
+    "Специалист по стратегическим закупкам",
+    "procurement.strategic-sourcing.ic",
+    632,
+    true
+  ],
+  [
+    "public-relations-specialist",
+    "Специалист по связям с общественностью",
+    "pr.generic",
+    598,
+    true
+  ],
+  ["head-business-development", "Руководитель отдела развития бизнеса", "bizdev.head", 596, true],
+  [
+    "driver-forklift-operator",
+    "Водитель / оператор погрузчика",
+    "logistics.driver.ic",
+    3010,
+    false
+  ],
+  [
+    "machine-operator-assembler",
+    "Оператор станка / сборщик",
+    "manufacturing.operator.ic",
+    3000,
+    false
+  ],
+  ["waiter-cook-barista", "Официант / повар / бариста", "hospitality.waiter.ic", 1612, false],
+  [
+    "loader-warehouse-operative",
+    "Грузчик / рабочий склада",
+    "elementary-labor.loader.ic",
+    1577,
+    false
+  ],
+  [
+    "security-guard-safety-officer",
+    "Охранник / специалист по охране труда",
+    "security-services.guard.ic",
+    1457,
+    false
+  ],
+  [
+    "maintenance-team-lead",
+    "Старший мастер по обслуживанию оборудования",
+    "manufacturing.maintenance.lead",
+    1378,
+    false
+  ],
+  [
+    "quantity-surveyor-land-surveyor",
+    "Сметчик / инженер-геодезист",
+    "construction.surveyor.ic",
+    1280,
+    false
+  ],
+  ["sous-chef-shift-manager", "Су-шеф / старший смены", "hospitality.chef.lead", 1275, false],
+  [
+    "nurse-manager-charge-nurse",
+    "Старшая медицинская сестра",
+    "healthcare.nursing.lead",
+    1244,
+    false
+  ],
+  [
+    "shift-supervisor-line-supervisor",
+    "Старший смены / мастер участка",
+    "manufacturing.shift-lead",
+    1105,
+    false
+  ],
+  [
+    "property-manager",
+    "Менеджер по управлению недвижимостью",
+    "real-estate.property-manager.ic",
+    1099,
+    false
+  ],
+  [
+    "hotel-restaurant-manager",
+    "Управляющий отелем / рестораном",
+    "hospitality.manager.head",
+    1040,
+    false
+  ],
+  [
+    "executive-chef",
+    "Шеф-повар / руководитель кухни",
+    "hospitality.executive-chef.head",
+    862,
+    false
+  ],
+  ["sales-team-lead-sales-manager", "Руководитель группы продаж", "sales.lead", 861, false],
+  ["physician", "Врач", "healthcare.physician.ic", 843, false],
+  ["foreman-site-supervisor", "Прораб / мастер участка", "construction.foreman.lead", 773, false],
+  [
+    "housekeeper-room-attendant",
+    "Горничная / сотрудник службы уборки",
+    "hospitality.housekeeping.ic",
+    770,
+    false
+  ],
+  ["office-coordinator", "Координатор офиса", "admin.office-coordinator.ic", 737, false],
+  [
+    "production-manager-plant-manager",
+    "Начальник производства / директор завода",
+    "manufacturing.head",
+    653,
+    false
+  ],
+  [
+    "early-childhood-educator",
+    "Воспитатель детского сада",
+    "education.early-childhood.ic",
+    649,
+    false
+  ],
+  ["merchandiser", "Мерчандайзер", "retail.merchandiser.ic", 597, false]
+]
