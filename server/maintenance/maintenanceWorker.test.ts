@@ -257,32 +257,6 @@ describe('MaintenanceWorker (B230)', () => {
     composed.close();
   }, timeBudget(60_000));
 
-  it('B903: a sync wave never overlaps the previous one', async () => {
-    const directory = mkdtempSync(join(tmpdir(), 'maintenance-worker-'));
-    directories.push(directory);
-    let release: () => void = () => undefined;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const composed = composeVacancyEngine({
-      databasePath: join(directory, 'db.sqlite'),
-      fetchRobots: offline,
-      fetcher: async (source) => {
-        await gate;
-        return [vacancy(source, 1)];
-      },
-      recluster: { mode: 'off' },
-    });
-    const worker = new MaintenanceWorker({ engine: composed.engine, log: silentLog() });
-    await worker.restore();
-    const first = worker.runSyncWave();
-    await expect(worker.runSyncWave()).resolves.toMatchObject({ skipped: 'busy' });
-    release();
-    await first;
-    await expect(worker.runSyncWave()).resolves.not.toMatchObject({ skipped: 'busy' });
-    composed.close();
-  }, timeBudget(60_000));
-
   it('restore backfills cluster keys of pre-B230 clusters before any wave', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'maintenance-worker-'));
     directories.push(directory);

@@ -9,7 +9,11 @@ import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 import { mapWithConcurrency } from '../vacancies/boundedConcurrency';
 import type { LinkCheckCensus } from '../vacancies/linkLivenessProbe';
 import { MemoryGuard, readProcessHeap, type HeapReading } from '../vacancies/memoryGuard';
-import type { LinkedinPoolExecutorReport } from '../linkedinPool/companyPageExecutor';
+import type {
+  MaintenanceLinkedinPoolExecutor,
+  TitleModelStep,
+  TitleParseStep,
+} from './maintenanceSteps';
 import type { WorkdayDescriptionReport } from '../vacancies/workdayDescriptions';
 import { startSelectionLiveness, type SelectionLivenessEngine } from './selectionLivenessStep';
 import type { HhCatalogTextReport } from '../vacancies/hhCatalogText';
@@ -26,6 +30,7 @@ import type { StorePassMark } from './storePassMark';
 import type { StorePassOptions } from '../vacancies/storePassSteps';
 
 export { STORE_PASS_MIN_GAP_MS } from './storePass';
+export type { MaintenanceLinkedinPoolExecutor, TitleModelStep, TitleParseStep };
 
 /** Тот же контракт, что у `fastify.log`: объект контекста, потом сообщение. */
 export interface MaintenanceLog {
@@ -113,39 +118,9 @@ export interface MaintenanceIntervals {
   readonly storePassDelayMs?: number;
 }
 
-export interface MaintenanceLinkedinPoolExecutor {
-  runStep(): Promise<LinkedinPoolExecutorReport>;
-  stop(): Promise<void> | void;
-}
-
-/** Шаг смыслового индекса (B267 S2): одна порция разметки пула правилами. */
-export interface TitleParseStep {
-  step(chunk: number): {
-    scanned: number;
-    poolRowsScanned: number;
-    backfilled: number;
-    newKeys: number;
-    pruned: number;
-    passFinished: boolean;
-  };
-  countKeys(): number;
-}
-
 const ROLE_LINK_INTERVAL_MS = 60_000;
 /** B643-3, B761: часть размещений за вызов (бюджеты частей не складываются в стоянку 1,3 с), каждая раз в 1,65 с. */
 const PLACEMENT_INTERVAL_MS = 550;
-
-export interface TitleModelStep {
-  run(): Promise<{
-    batches: number;
-    parsed: number;
-    refused: number;
-    frozen: number;
-    callsToday: number;
-    dailyCapReached: boolean;
-    ms: number;
-  }>;
-}
 
 /**
  * Сколько `stop()` ждёт текущую волну. Отмену (B759) слышит только обход hh:

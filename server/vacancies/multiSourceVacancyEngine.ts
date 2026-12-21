@@ -2617,6 +2617,40 @@ export class MultiSourceVacancyEngine {
    * pressed it by hand (B161 review §2).
    */
   public async syncDue(nowMs: number = Date.now()): Promise<SourceSyncOutcome[]> {
+    const { companyLane, live, rechecks } = this.pickDueSources(nowMs);
+    const tickStartedAt = Date.now();
+    const pastDeadline = (): boolean => Date.now() - tickStartedAt >= this.laneStartBudgetMs;
+    const [lane, rest] = await Promise.all([
+      mapUntilDeadline(
+        companyLane,
+        COMPANY_LANE_CONCURRENCY,
+        (source) => this.syncWithinLane(source.id, nowMs),
+        pastDeadline,
+      ),
+      Promise.all([
+        ...live.map((source) => this.syncWithinLane(source.id, nowMs)),
+        ...rechecks.map((source) => this.recheckDeadSource(source.id, nowMs)),
+      ]),
+    ]);
+    const outcomes = [...lane.done, ...rest];
+    this.pauseRateLimitedHosts(outcomes);
+    this.lastTickStats = {
+      selected: companyLane.length + live.length + rechecks.length,
+      synced: outcomes.filter((outcome) => outcome.status === 'healthy').length,
+      errors: outcomes.filter((outcome) => outcome.status === 'error').length,
+      deferred: lane.deferred,
+      durationMs: Date.now() - tickStartedAt,
+    };
+    this.reclusterIfChanged();
+    return outcomes;
+  }
+
+  /** Выбор площадок такта: полоса каналов компаний, живые уровни 2–3 и повторные проверки мёртвых. */
+  private pickDueSources(nowMs: number): {
+    companyLane: VacancySourceConfig[];
+    live: VacancySourceConfig[];
+    rechecks: VacancySourceConfig[];
+  } {
     this.admitRolloutDay(nowMs);
     const due = Array.from(this.sources.values())
       .filter((source) => source.enabled && !source.requiresQuery && this.isDue(source, nowMs))
@@ -2654,31 +2688,7 @@ export class MultiSourceVacancyEngine {
       SYNC_BATCH_LIMIT - rechecks.length,
       tierOf,
     );
-    const tickStartedAt = Date.now();
-    const pastDeadline = (): boolean => Date.now() - tickStartedAt >= this.laneStartBudgetMs;
-    const [lane, rest] = await Promise.all([
-      mapUntilDeadline(
-        companyLane,
-        COMPANY_LANE_CONCURRENCY,
-        (source) => this.syncWithinLane(source.id, nowMs),
-        pastDeadline,
-      ),
-      Promise.all([
-        ...live.map((source) => this.syncWithinLane(source.id, nowMs)),
-        ...rechecks.map((source) => this.recheckDeadSource(source.id, nowMs)),
-      ]),
-    ]);
-    const outcomes = [...lane.done, ...rest];
-    this.pauseRateLimitedHosts(outcomes);
-    this.lastTickStats = {
-      selected: companyLane.length + live.length + rechecks.length,
-      synced: outcomes.filter((outcome) => outcome.status === 'healthy').length,
-      errors: outcomes.filter((outcome) => outcome.status === 'error').length,
-      deferred: lane.deferred,
-      durationMs: Date.now() - tickStartedAt,
-    };
-    this.reclusterIfChanged();
-    return outcomes;
+    return { companyLane, live, rechecks };
   }
 
   private pauseRateLimitedHosts(outcomes: readonly SourceSyncOutcome[]): void {
