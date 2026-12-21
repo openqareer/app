@@ -10,7 +10,7 @@
  */
 import type { DatabaseSync } from 'node:sqlite';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
-import { createPassCursor } from '../maintenance/passCursor';
+import { createPassCursor, type PassCursor } from '../maintenance/passCursor';
 import { entryHasText } from './catalogTextHidden';
 import {
   ensureCatalogFirstSeen,
@@ -23,6 +23,12 @@ import { poolPayload, registerPoolText } from './poolText';
 const POOL_ID_FROM = 'cluster-'.length + 1;
 /** Ширина окна по rowid кластеров; строк с записью в нём не больше этого числа. */
 export const ADDRESS_FILL_WINDOW = 1_000;
+/**
+ * Сколько миллисекунд шаг крутит окна подряд. Окно в начале пула даёт 30–90 записей за 50–150 мс, а
+ * тик таймера в процессе обслуживания приходит раз в минуту (простои цикла событий по 1–3 минуты):
+ * по одному окну на тик круг по 3,9 млн строк шёл бы дольше двух суток (B897, замер 21.12).
+ */
+export const ADDRESS_FILL_STEP_BUDGET_MS = 1_500;
 
 export interface AddressFillState {
   readonly after: number;
@@ -114,50 +120,76 @@ function fillRow(prepared: Prepared, row: FillRow, dryRun: boolean, now: () => n
   return 'noEntry';
 }
 
+interface FillContext {
+  readonly database: DatabaseSync;
+  readonly prepared: Prepared;
+  readonly saved: PassCursor<AddressFillState>;
+  readonly window: number;
+  readonly dryRun: boolean;
+  readonly now: () => number;
+}
+
+/** Одно окно; в конце круга курсор возвращается к началу — новые кластеры возьмёт следующий круг. */
+function fillWindow(ctx: FillContext): AddressFillTally {
+  const { database, prepared, saved } = ctx;
+  const state = saved.load() ?? START;
+  const upper = state.after + ctx.window;
+  const passFinished = upper >= (prepared.maxRowid.get() as { m: number }).m;
+  const found = prepared.rows.all(state.after, upper) as unknown as FillRow[];
+  database.exec('BEGIN IMMEDIATE');
+  try {
+    const counts = { written: 0, noText: 0, noEntry: 0 };
+    for (const row of found) counts[fillRow(prepared, row, ctx.dryRun, ctx.now)] += 1;
+    const tally: AddressFillState = {
+      after: upper,
+      scanned: state.scanned + found.length,
+      written: state.written + counts.written,
+      noText: state.noText + counts.noText,
+      noEntry: state.noEntry + counts.noEntry,
+      pass: state.pass,
+    };
+    saved.save(passFinished ? { ...START, pass: state.pass + 1 } : tally);
+    database.exec('COMMIT');
+    return { ...tally, passFinished };
+  } catch (error) {
+    database.exec('ROLLBACK');
+    throw error;
+  }
+}
+
 export function createCatalogAddressFill(
   database: DatabaseSync,
   options: {
     readonly dryRun?: boolean;
     readonly window?: number;
     readonly now?: () => number;
+    /** Шаг берёт следующие окна, пока не истёк бюджет; 0 — ровно одно окно. */
+    readonly budgetMs?: number;
+    readonly clock?: () => number;
   } = {},
 ) {
-  const { dryRun = false, window = ADDRESS_FILL_WINDOW, now = Date.now } = options;
+  const { budgetMs = 0, clock = () => performance.now() } = options;
   registerPoolText(database);
   ensureCatalogFirstSeen(database);
-  const saved = createPassCursor(database, {
-    name: 'catalog-address-fill',
-    version: '1',
-    accepts: isState,
-  });
-  const prepared = prepareFill(database);
-
+  const ctx: FillContext = {
+    database,
+    prepared: prepareFill(database),
+    saved: createPassCursor(database, {
+      name: 'catalog-address-fill',
+      version: '1',
+      accepts: isState,
+    }),
+    window: options.window ?? ADDRESS_FILL_WINDOW,
+    dryRun: options.dryRun ?? false,
+    now: options.now ?? Date.now,
+  };
   return {
-    /** Одно окно; в конце круга курсор возвращается к началу — новые кластеры возьмёт следующий круг. */
+    /** Окна подряд, пока не кончился бюджет времени или круг; каждое окно — своя транзакция. */
     step(): AddressFillTally {
-      const state = saved.load() ?? START;
-      const upper = state.after + window;
-      const passFinished = upper >= (prepared.maxRowid.get() as { m: number }).m;
-      const found = prepared.rows.all(state.after, upper) as unknown as FillRow[];
-      database.exec('BEGIN IMMEDIATE');
-      try {
-        const counts = { written: 0, noText: 0, noEntry: 0 };
-        for (const row of found) counts[fillRow(prepared, row, dryRun, now)] += 1;
-        const tally: AddressFillState = {
-          after: upper,
-          scanned: state.scanned + found.length,
-          written: state.written + counts.written,
-          noText: state.noText + counts.noText,
-          noEntry: state.noEntry + counts.noEntry,
-          pass: state.pass,
-        };
-        saved.save(passFinished ? { ...START, pass: state.pass + 1 } : tally);
-        database.exec('COMMIT');
-        return { ...tally, passFinished };
-      } catch (error) {
-        database.exec('ROLLBACK');
-        throw error;
-      }
+      const startedAt = clock();
+      let tally = fillWindow(ctx);
+      while (!tally.passFinished && clock() - startedAt < budgetMs) tally = fillWindow(ctx);
+      return tally;
     },
   };
 }
