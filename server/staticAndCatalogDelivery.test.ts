@@ -75,7 +75,7 @@ describe('B209: сервер поднимается с раздачей стат
       expect(response.statusCode).toBe(200);
       expect(response.headers['content-type']).toBe('text/markdown; charset=utf-8');
       expect(response.body).toContain('## Срез пула');
-      expect(response.body).toContain('1\u202f998\u202f115');
+      expect(response.body).toContain('1\u00a0998\u00a0115');
       expect(response.body).not.toContain('STALE');
       expect(response.headers['cache-control']).toBe('public, max-age=300');
     }

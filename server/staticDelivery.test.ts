@@ -204,7 +204,7 @@ describe('static release delivery', () => {
         expect(response.headers['content-type'], url).toContain('text/html');
         expect(response.headers['cache-control'], url).toContain('no-store');
         expect(response.body, url).not.toContain('%%OQ_');
-        expect(response.body, url).toContain('<b>1\u202f998\u202f115</b>');
+        expect(response.body, url).toContain('<b>1\u00a0998\u00a0115</b>');
         expect(response.body, url).toContain('<b>324</b> источника');
         expect(response.body, url).toContain('<i>26.10.2026</i>');
         expect(response.body, url).toContain('<u>Бухгалтер 0</u>');
