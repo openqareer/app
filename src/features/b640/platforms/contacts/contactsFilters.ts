@@ -1,4 +1,4 @@
-import { t } from '../../../../../shared/i18n/t';
+import { interfaceLocale, t } from '../../../../../shared/i18n/t';
 import type {
   B640ContactFacets,
   B640ContactLink,
@@ -25,29 +25,31 @@ export function filtersFromSearch(search: string): ContactFilters {
   return company ? { ...EMPTY_FILTERS, company: [company] } : EMPTY_FILTERS;
 }
 
-export const KIND_LABELS: Readonly<Record<ContactKind, string>> = {
+export const kindLabels = (): Readonly<Record<ContactKind, string>> => ({
   company: t('Компания'),
   link: t('Связь'),
   status: t('Статус'),
-};
+});
 export const KINDS: readonly ContactKind[] = ['company', 'link', 'status'];
 
-export const LINK_LABELS: Readonly<Record<B640ContactLink, string>> = {
+export const linkLabels = (): Readonly<Record<B640ContactLink, string>> => ({
   direct: t('Знакомы'),
   intro: t('Через знакомого'),
   none: t('Нет общих'),
-};
-export const STATE_LABELS: Readonly<Record<B640ContactState, string>> = {
+});
+export const stateLabels = (): Readonly<Record<B640ContactState, string>> => ({
   none: t('Не писали'),
   written: t('Писали'),
   replied: t('Ответили'),
-};
-export const SORT_OPTIONS: ReadonlyArray<{ readonly id: B640ContactSort; readonly label: string }> =
-  [
-    { id: 'selection', label: t('Сначала: компании из подборки') },
-    { id: 'recent', label: t('Сначала: по последнему контакту') },
-    { id: 'name', label: t('Сначала: по имени') },
-  ];
+});
+export const sortOptions = (): ReadonlyArray<{
+  readonly id: B640ContactSort;
+  readonly label: string;
+}> => [
+  { id: 'selection', label: t('Сначала: компании из подборки') },
+  { id: 'recent', label: t('Сначала: по последнему контакту') },
+  { id: 'name', label: t('Сначала: по имени') },
+];
 
 export interface ContactChip {
   readonly kind: ContactKind;
@@ -59,10 +61,12 @@ export const toggleValue = <T,>(list: readonly T[], value: T): readonly T[] =>
   list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
 
 export function chipsOf(filters: ContactFilters): readonly ContactChip[] {
+  const links = linkLabels();
+  const states = stateLabels();
   return [
     ...filters.company.map((id) => ({ kind: 'company' as const, id, label: id })),
-    ...filters.link.map((id) => ({ kind: 'link' as const, id, label: LINK_LABELS[id] })),
-    ...filters.status.map((id) => ({ kind: 'status' as const, id, label: STATE_LABELS[id] })),
+    ...filters.link.map((id) => ({ kind: 'link' as const, id, label: links[id] })),
+    ...filters.status.map((id) => ({ kind: 'status' as const, id, label: states[id] })),
   ];
 }
 
@@ -75,10 +79,16 @@ export const activeCount = (filters: ContactFilters): number => chipsOf(filters)
 /** Подпись кнопки фильтра: «Компания» или «Компания · 2». */
 export function kindLabel(kind: ContactKind, filters: ContactFilters): string {
   const count = filters[kind].length;
-  return count > 0 ? `${KIND_LABELS[kind]} · ${count}` : KIND_LABELS[kind];
+  const label = kindLabels()[kind];
+  return count > 0 ? t('{label} · {count}', { label, count }) : label;
 }
 
-const DAY = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: '2-digit', timeZone: 'Europe/Moscow' });
+const dayFormat = () =>
+  new Intl.DateTimeFormat(interfaceLocale(), {
+    day: 'numeric',
+    month: '2-digit',
+    timeZone: 'Europe/Moscow',
+  });
 
 /** Метка статуса в строке: «не писали», «писали 12.11», «ответил». */
 export function statusTag(status: B640ContactStatus): {
@@ -91,7 +101,7 @@ export function statusTag(status: B640ContactStatus): {
   return {
     cls: 'tag part',
     text: Number.isFinite(time)
-      ? t('писали {value}', { value: DAY.format(new Date(time)) })
+      ? t('писали {value}', { value: dayFormat().format(new Date(time)) })
       : t('писали'),
   };
 }

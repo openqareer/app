@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { t } from '../../../../../../shared/i18n/t';
 import { getAppPreferences, saveAppPreferences } from '../../../account/appPreferencesApi';
 import { DeskError } from './DeskPage';
 
@@ -52,10 +53,10 @@ export function ImportChoice() {
           disabled={busy}
           onChange={(event) => void save(event.currentTarget.checked)}
         />
-        <label htmlFor="off-imp-li">Импортировать данные из профиля</label>
+        <label htmlFor="off-imp-li">{t('Импортировать данные из профиля')}</label>
       </div>
       {failed === null ? null : (
-        <DeskError text="Не сохранилось" onRetry={() => void save(failed)} />
+        <DeskError text={t('Не сохранилось')} onRetry={() => void save(failed)} />
       )}
     </>
   );

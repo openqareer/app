@@ -6,6 +6,7 @@ import { FactCard } from './FactCard';
 import { proposedFacts } from './model';
 import { ErrorRow } from './parts';
 import { sendFactDecision, withFact, type FactDecision } from './useDialog';
+import { t } from '../../../../shared/i18n/t';
 
 type Load = 'loading' | 'ready' | 'failed';
 
@@ -67,10 +68,12 @@ function ReviewList({ facts, onDecide }: ReviewListProps) {
       </div>
       {facts.length > PAGE ? (
         <div className="vl-foot ct-foot">
-          <span className="ct-count num">{`${visible.length} из ${facts.length}`}</span>
+          <span className="ct-count num">
+            {t('{shown} из {total}', { shown: visible.length, total: facts.length })}
+          </span>
           {left > 0 ? (
             <Button icon="down" onClick={() => setShown((value) => value + PAGE)}>
-              <span>{`Показать ещё ${Math.min(PAGE, left)}`}</span>
+              <span>{t('Показать ещё {count}', { count: Math.min(PAGE, left) })}</span>
             </Button>
           ) : null}
         </div>
@@ -88,10 +91,10 @@ export function ReviewView() {
   return (
     <div className="chat" aria-busy={review.load === 'loading'}>
       {review.load === 'failed' ? (
-        <ErrorRow text="Записи не загрузились" onRetry={review.retry} />
+        <ErrorRow text={t('Записи не загрузились')} onRetry={review.retry} />
       ) : null}
       {review.load === 'ready' && review.facts.length === 0 ? (
-        <p className="mod-text">Все записи проверены</p>
+        <p className="mod-text">{t('Все записи проверены')}</p>
       ) : null}
       {review.facts.length > 0 ? (
         <ReviewList facts={review.facts} onDecide={review.decide} />

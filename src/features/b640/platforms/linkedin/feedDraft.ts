@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { t } from '../../../../../shared/i18n/t';
 import type { FeedPostItem } from '../../../../../shared/b640FeedComments';
 import { updateDraft } from '../../../today/linkedinDraftApi';
 import { skipFeedPost } from './linkedinQueueApi';
@@ -28,11 +29,11 @@ export function useFeedDraft({
     run(async () => {
       if (text !== post.comment) await updateDraft(post.draftId, { text });
       approve([post.draftId]);
-    }, 'Не удалось сохранить правку');
+    }, t('Не удалось сохранить правку'));
   const onSkip = () =>
     run(async () => {
       await skipFeedPost(post.draftId);
       onChanged();
-    }, 'Не удалось пропустить пост');
+    }, t('Не удалось пропустить пост'));
   return { error, onApprove, onSkip };
 }

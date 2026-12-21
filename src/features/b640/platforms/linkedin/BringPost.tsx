@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { t } from '../../../../../shared/i18n/t';
 import { createFeedPost } from './linkedinQueueApi';
 import { draftErrorText } from './useLinkedinDrafts';
 
@@ -18,7 +19,7 @@ export function Fields({
   return (
     <>
       <div className="field">
-        <label htmlFor="fp-text">Текст поста</label>
+        <label htmlFor="fp-text">{t('Текст поста')}</label>
         <textarea
           id="fp-text"
           rows={4}
@@ -28,7 +29,7 @@ export function Fields({
         />
       </div>
       <div className="field">
-        <label htmlFor="fp-url">Ссылка на пост, если есть</label>
+        <label htmlFor="fp-url">{t('Ссылка на пост, если есть')}</label>
         <input
           id="fp-url"
           type="text"

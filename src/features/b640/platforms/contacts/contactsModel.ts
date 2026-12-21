@@ -1,16 +1,5 @@
 import type { B640Contact } from '../../../../../shared/b640Contacts';
-import { pluralRu } from '../../vacancies/format';
-
-const COUNT = new Intl.NumberFormat('ru-RU');
-
-export const formatCount = (count: number): string => COUNT.format(count);
-
-/** «1 500 контактов» — заголовок списка. */
-export const contactsTitle = (count: number): string =>
-  `${formatCount(count)} ${contactsWord(count)}`;
-
-/** Слово после числа: «контактов», «контакт», «контакта». */
-export const contactsWord = (count: number): string => pluralRu(count, 'контакт', 'контакта', 'контактов');
+import { dayMonth } from '../../../../../shared/i18n/dates';
 
 /** «руководитель найма · Гринкод»; пустые части не выводим. */
 export function workLine(contact: Pick<B640Contact, 'roleTitle' | 'companyName'>): string {
@@ -27,5 +16,5 @@ export function appendContacts(before: readonly B640Contact[], next: readonly B6
 export function importedOn(iso: string | null): string {
   const time = iso ? Date.parse(iso) : Number.NaN;
   if (!Number.isFinite(time)) return '';
-  return new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' }).format(new Date(time));
+  return dayMonth(new Date(time));
 }

@@ -10,6 +10,7 @@ import {
   type FactCorrectionProposal,
 } from '../../../../shared/factCorrection';
 import type { CandidateMemory } from '../../coach/coachApi';
+import { t } from '../../../../shared/i18n/t';
 import type { IconName } from '../kit/Icon';
 import { buildNodePath } from '../routes';
 
@@ -21,22 +22,23 @@ export interface ReplyActionLink {
   readonly to: string;
 }
 
-const ACTION_LINK: Readonly<Record<ConsultantReplyAction, ReplyActionLink>> = {
-  profile: { label: 'Открыть в профиле', icon: 'profile', to: buildNodePath('s01') },
-  career: { label: 'Открыть «Карьеру»', icon: 'career', to: buildNodePath('s09') },
-  vacancies: { label: 'Открыть вакансии', icon: 'search', to: buildNodePath('s07') },
-  responses: { label: 'Открыть отклики', icon: 'send', to: buildNodePath('o01') },
-  letter: { label: 'Открыть письмо', icon: 'mail', to: buildNodePath('o01') },
-};
+const actionLinks = (): Readonly<Record<ConsultantReplyAction, ReplyActionLink>> => ({
+  profile: { label: t('Открыть в профиле'), icon: 'profile', to: buildNodePath('s01') },
+  career: { label: t('Открыть «Карьеру»'), icon: 'career', to: buildNodePath('s09') },
+  vacancies: { label: t('Открыть вакансии'), icon: 'search', to: buildNodePath('s07') },
+  responses: { label: t('Открыть отклики'), icon: 'send', to: buildNodePath('o01') },
+  letter: { label: t('Открыть письмо'), icon: 'mail', to: buildNodePath('o01') },
+});
 
 /** «Открыть письмо» ведёт в окно отклика на вакансию из реплики; без вакансии кнопки нет. */
 export function actionLink(
   action: ConsultantReplyAction,
   vacancyId?: string,
 ): ReplyActionLink | null {
-  if (action !== 'letter') return ACTION_LINK[action];
+  const links = actionLinks();
+  if (action !== 'letter') return links[action];
   return vacancyId
-    ? { ...ACTION_LINK.letter, to: buildNodePath('o02', { responseId: vacancyId }) }
+    ? { ...links.letter, to: buildNodePath('o02', { responseId: vacancyId }) }
     : null;
 }
 

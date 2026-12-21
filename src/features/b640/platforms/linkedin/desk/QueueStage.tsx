@@ -1,4 +1,5 @@
 import { RowMenu } from '../QueueRowMenu';
+import { t } from '../../../../../../shared/i18n/t';
 import { RhythmPopover } from '../RhythmPopover';
 import { queueWhen } from '../rhythmModel';
 import type { CommentPlan } from '../useCommentPlan';
@@ -13,13 +14,13 @@ interface BodyProps {
 }
 
 function QueueBody({ plan, state, reload, reloadPlan }: BodyProps) {
-  if (state === 'loading') return <DeskWait text="Загружаем очередь…" />;
+  if (state === 'loading') return <DeskWait text={t('Загружаем очередь…')} />;
   if (state === 'error')
-    return <DeskError text="Не удалось загрузить очередь" onRetry={reloadPlan} />;
+    return <DeskError text={t('Не удалось загрузить очередь')} onRetry={reloadPlan} />;
   if (!plan?.waiting.length)
     return (
       <div className="b6-empty" role="status">
-        <p>В очереди пусто</p>
+        <p>{t('В очереди пусто')}</p>
       </div>
     );
   const now = Date.now();
@@ -60,12 +61,14 @@ export function QueueStage({
   return (
     <Block
       id="queue"
-      title="В очереди"
+      title={t('В очереди')}
       count={state === 'ready' ? items.length : null}
       summary={summary}
       open={open}
       action={
-        plan ? <RhythmPopover rhythm={plan.rhythm} onSaved={reloadPlan} quiet="Настроить" /> : null
+        plan ? (
+          <RhythmPopover rhythm={plan.rhythm} onSaved={reloadPlan} quiet={t('Настроить')} />
+        ) : null
       }
     >
       <QueueBody plan={plan} state={state} reload={reload} reloadPlan={reloadPlan} />

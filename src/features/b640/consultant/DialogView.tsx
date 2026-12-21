@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { CandidateMemory, CoachTurnStage, CoachTurnSubject } from '../../coach/coachApi';
 import { useTariffQuotas } from '../../tariffs/useTariffQuotas';
+import { rich } from '../../i18n/rich';
 import { Composer } from '../kit/Composer';
 import { Icon } from '../kit/Icon';
 import { Link } from '../shell/Link';
@@ -21,6 +22,7 @@ import type { ConsultantReplyExtras } from './replyModel';
 import { ReplyExtras } from './ReplyExtras';
 import { useDialog, type DialogState, type FactDecision } from './useDialog';
 import { useVoiceInput } from '../voice/useVoiceInput';
+import { t } from '../../../../shared/i18n/t';
 
 export interface DialogViewProps {
   readonly stage: CoachTurnStage;
@@ -114,7 +116,7 @@ function Feed({ dialog, placed, onDecide, resumeFactId, resumeReason }: FeedProp
   return (
     <div className="chat" aria-live="polite" aria-busy={dialog.loading} ref={chat}>
       {dialog.loadFailed ? (
-        <ErrorRow text="Разговор не загрузился" onRetry={dialog.reload} />
+        <ErrorRow text={t('Разговор не загрузился')} onRetry={dialog.reload} />
       ) : null}
       {dialog.messages.map((message) => {
         const extra = extras.get(message.id);
@@ -144,7 +146,7 @@ function Feed({ dialog, placed, onDecide, resumeFactId, resumeReason }: FeedProp
         />
       ) : null}
       {dialog.reply !== null ? <Reply text={dialog.reply} /> : null}
-      {dialog.sendFailed ? <ErrorRow text="Ответ не пришёл" onRetry={dialog.retry} /> : null}
+      {dialog.sendFailed ? <ErrorRow text={t('Ответ не пришёл')} onRetry={dialog.retry} /> : null}
     </div>
   );
 }
@@ -159,13 +161,15 @@ function LowLine({ limit, tariffsPath }: { limit: ConsultantLimit; tariffsPath: 
           <>
             {' '}
             <span className="cmp-line-d">
-              до <span className="num">{limit.resetLabel}</span>
+              {rich(t('до <num>{date}</num>', { date: limit.resetLabel }), {
+                num: (text) => <span className="num">{text}</span>,
+              })}
             </span>
           </>
         ) : null}
       </span>
       <Link className="cmp-line-a" to={tariffsPath}>
-        Тарифы
+        {t('Тарифы')}
       </Link>
     </>
   );
@@ -184,10 +188,10 @@ function LimitLine({
   if (limit.kind === 'dialog_full') {
     return (
       <>
-        <span className="cmp-line-t">Диалог заполнен</span>
+        <span className="cmp-line-t">{t('Диалог заполнен')}</span>
         {onStartNew ? (
           <button type="button" className="btn is-primary cmp-line-a" onClick={onStartNew}>
-            Начать новый
+            {t('Начать новый')}
           </button>
         ) : null}
       </>
@@ -196,19 +200,21 @@ function LimitLine({
   return (
     <>
       <span className="cmp-line-t">
-        Лимит диалогов исчерпан
+        {t('Лимит диалогов исчерпан')}
         {limit.resetLabel ? (
           <>
             {' · '}
             <span className="cmp-line-d">
-              обновится <span className="num">{limit.resetLabel}</span>
+              {rich(t('обновится <num>{date}</num>', { date: limit.resetLabel }), {
+                num: (text) => <span className="num">{text}</span>,
+              })}
             </span>
           </>
         ) : null}
       </span>
       {limit.upgradePlan ? (
         <Link className="btn is-primary cmp-line-a" to={tariffsPath}>
-          Перейти на {limit.upgradePlan}
+          {t('Перейти на {plan}', { plan: limit.upgradePlan })}
         </Link>
       ) : null}
     </>
@@ -231,8 +237,8 @@ function Ask({ onSubmit, busy, limit, tariffsPath, onStartNew }: AskProps) {
   const low = limit?.kind === 'low';
   return (
     <Composer
-      label="Ваш вопрос ИИ-консультанту"
-      placeholder="Спросите своими словами"
+      label={t('Ваш вопрос ИИ-консультанту')}
+      placeholder={t('Спросите своими словами')}
       onSubmit={onSubmit}
       busy={busy}
       text={text}
