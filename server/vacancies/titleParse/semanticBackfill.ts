@@ -12,6 +12,36 @@ import { freehireItFunction } from './freehireClassify/classify';
 import { MISSING_START, readMissingRows, type MissingCursor } from './missingRows';
 import { createPassCursor, type PassCursor } from '../../maintenance/passCursor';
 import { freeSpaceCritical } from '../diskGuard';
+import {
+  CORRECTION_BUDGET_MS,
+  CORRECTION_CHUNK,
+  CORRECTION_WINDOW,
+  Correction,
+  DEEP_MISSING_EVERY_MS,
+  DEEP_MISSING_RESTART_MS,
+  DeepMissingState,
+  FRESH_MISSING_MS,
+  GRADE_CHUNK,
+  GRADE_MAX_LEVEL_RANK,
+  MISSING_WINDOW,
+  OneRoleRow,
+  PAUSED_REPORT,
+  PRUNE_CHUNK,
+  PRUNE_EVERY_NTH_STEP,
+  PRUNE_WINDOW,
+  ParsedTitle,
+  PoolRow,
+  RELABEL_CHUNK,
+  RELABEL_WINDOW,
+  SLOW_STEP_MS,
+  SemanticBackfillReport,
+  WalkState,
+  createStageTimer,
+  isDeepMissingState,
+  isDoneMark,
+  isWalkState,
+} from './semanticBackfillParts';
+export type { SemanticBackfillReport } from './semanticBackfillParts';
 
 /**
  * Фоновое наполнение смыслового индекса правилами (B267 S2, план §4 фаза 1).
@@ -22,140 +52,6 @@ import { freeSpaceCritical } from '../diskGuard';
  * транзакция. Название, которое правила не узнали, получает код `other`:
  * иначе строка без семантики выбиралась бы на каждом проходе заново.
  */
-
-export interface SemanticBackfillReport {
-  readonly scanned: number;
-  /** Индексные строки, пройденные курсором, включая размеченные и expired. */
-  readonly poolRowsScanned: number;
-  readonly backfilled: number;
-  readonly newKeys: number;
-  readonly pruned: number;
-  readonly passFinished: boolean;
-  readonly relabeled: number;
-  /** Модельные разборы, исправленные точным вариантом онтологии (раз за процесс). */
-  readonly ontologyCorrected: number;
-  /** B901: окно глубокого догона, если оно шло в этом шаге: сколько строк найдено и докуда дошёл курсор. */
-  readonly deepWindow: { readonly found: number; readonly publishedMs: number | null } | null;
-  /** B901: строки индекса, переписанные в этом шаге правками разбора, и самая большая порция записи. */
-  readonly rewrite: { readonly rows: number; readonly biggestPiece: number } | null;
-}
-
-const PAUSED_REPORT: SemanticBackfillReport = {
-  scanned: 0,
-  poolRowsScanned: 0,
-  backfilled: 0,
-  newKeys: 0,
-  pruned: 0,
-  passFinished: true,
-  relabeled: 0,
-  ontologyCorrected: 0,
-  deepWindow: null,
-  rewrite: null,
-};
-
-/** B761: докуда дошли обходы разметки; переживает перезапуск процесса. */
-interface WalkState {
-  readonly cursor: string;
-  readonly gradeCursor: string;
-  readonly relabelCursor: number;
-  readonly relabelDone: boolean;
-  readonly pruneCursor: number;
-  readonly prunedSincePass: number;
-}
-
-function isWalkState(value: unknown): value is WalkState {
-  const state = value as Partial<WalkState> | null;
-  return (
-    typeof state?.cursor === 'string' &&
-    typeof state.gradeCursor === 'string' &&
-    typeof state.relabelDone === 'boolean' &&
-    [state.relabelCursor, state.pruneCursor, state.prunedSincePass].every(Number.isFinite)
-  );
-}
-
-function isDoneMark(value: unknown): value is { done: true } {
-  return (value as { done?: unknown } | null)?.done === true;
-}
-
-interface PoolRow {
-  id: string;
-  published_ms: number | null;
-  is_remote: number | null;
-  title: string | null;
-}
-
-interface ParsedTitle {
-  readonly functions: readonly FunctionCode[];
-  readonly levelRank: number | null;
-  readonly roleId?: string;
-}
-
-// B761 09.12: шаг разметки идёт в 5 раз чаще (такт 1 с), окна чистки и грейдов — в 5 раз меньше:
-// в окне 5 000 чистка держала цикл до 0,9 с, грейды до 1,6 с за шаг.
-const PRUNE_CHUNK = 1_000;
-/** B641 10.11: whole-table prune at pass end held the loop ~10 s; one rowid window per step. */
-// B649-4 13.11: на проде окно 20 000 держало шаг ~0,9 с, весь шаг 1,1 с; окна по 5 000.
-const PRUNE_WINDOW = 1_000;
-const MISSING_WINDOW = 5_000;
-const CORRECTION_WINDOW = 5_000;
-const CORRECTION_CHUNK = 500;
-const CORRECTION_BUDGET_MS = 100;
-const SLOW_STEP_MS = 1_000;
-/**
- * B901 (прод 21.12): догон без разметки обходил весь живой пул (2,8 млн за 7 суток) на каждом старте, а
- * без разметки среди свежих 3 суток нашлось 920 из 1,2 млн. Теперь на старте строки за последние
- * 3 суток идут в прежнем темпе, глубже — по одному окну в минуту, а курсор глубокой части переживает
- * перезапуск. Круг глубокой части заканчивается примерно за сутки и начинается заново через сутки.
- */
-const FRESH_MISSING_MS = 3 * 24 * 3_600_000;
-const DEEP_MISSING_EVERY_MS = 60_000;
-const DEEP_MISSING_RESTART_MS = 24 * 3_600_000;
-
-/** Где остановился глубокий догон; `cursor: null` — круг закончен `finishedAtMs`. */
-interface DeepMissingState {
-  readonly cursor: MissingCursor | null;
-  readonly finishedAtMs: number | null;
-}
-
-function isDeepMissingState(value: unknown): value is DeepMissingState {
-  const state = value as Partial<DeepMissingState> | null;
-  if (!state || !('cursor' in state) || !('finishedAtMs' in state)) return false;
-  const cursor = state.cursor as Partial<MissingCursor> | null;
-  const cursorOk =
-    cursor === null ||
-    (typeof cursor?.dated === 'boolean' &&
-      Number.isFinite(cursor.publishedMs) &&
-      typeof cursor.id === 'string');
-  return cursorOk && (state.finishedAtMs === null || Number.isFinite(state.finishedAtMs));
-}
-
-/**
- * B901 (прод 21.12): обход 13,4 млн строк `vacancy_semantic` по окнам в 1 000 с JOIN на индекс пула шёл
- * каждый шаг: 94 мс × 283 раза за 10 минут = 26 с синхронной работы цикла ради удаления единиц сирот.
- * Чистка идёт каждый пятый шаг: круг дольше, строки ушедших вакансий живут дольше, на выдачу это не влияет.
- */
-const PRUNE_EVERY_NTH_STEP = 5;
-const RELABEL_WINDOW = 5_000;
-
-interface Correction {
-  key: string;
-  functions: string;
-  levelRank: number | null;
-}
-
-interface OneRoleRow {
-  title_key: string;
-  sample_title: string;
-  functions: string;
-  level_rank: number | null;
-  parsed_by: string;
-}
-/** Названий на шаг для грейдов: только правила, модель не вызывается. */
-const GRADE_CHUNK = 100;
-/** Выше этой ступени название уже различает `level_rank`. */
-const GRADE_MAX_LEVEL_RANK = 1;
-/** Названий на переразбор за шаг: удаление строк индекса идёт по `title_key`. */
-const RELABEL_CHUNK = 200;
 
 export class SemanticBackfill {
   private readonly database: DatabaseSync;
@@ -250,17 +146,7 @@ export class SemanticBackfill {
   step(chunk: number): SemanticBackfillReport {
     // B878: на полном диске разбор стоит; «проход окончен», чтобы такт не крутился вхолостую.
     if (freeSpaceCritical(this.database)) return PAUSED_REPORT;
-    // B641 10.11: первый шаг после старта держал цикл 7,6 с; стадии медленного
-    // шага уходят в журнал, чтобы найти виновника на проде.
-    const stages: Record<string, number> = {};
-    const timed = <T>(name: string, run: () => T): T => {
-      const startedAt = Date.now();
-      try {
-        return run();
-      } finally {
-        stages[name] = Date.now() - startedAt;
-      }
-    };
+    const { stages, timed } = createStageTimer();
     const rewrittenBefore = this.rewrittenRows;
     this.biggestRewritePiece = 0;
     const ontologyCorrected = timed('corrections', () => this.correctByExactOntology());
@@ -448,10 +334,20 @@ export class SemanticBackfill {
     for (const correction of corrections) {
       // B901: строки индекса переписываются, а не удаляются, и раньше разбора названия: прерванный
       // проход остаётся находимым (title_parse ещё старый) и ничего не теряет.
-      this.rewriteIndexRows(correction.key, JSON.parse(correction.functions) as string[], correction.levelRank);
+      this.rewriteIndexRows(
+        correction.key,
+        JSON.parse(correction.functions) as string[],
+        correction.levelRank,
+      );
       this.database.exec('BEGIN');
       try {
-        update.run(correction.functions, correction.levelRank, TAXONOMY_VERSION, now, correction.key);
+        update.run(
+          correction.functions,
+          correction.levelRank,
+          TAXONOMY_VERSION,
+          now,
+          correction.key,
+        );
         keepFromModel.run(correction.key);
         this.database.exec('COMMIT');
       } catch (error) {
@@ -461,8 +357,15 @@ export class SemanticBackfill {
     }
   }
 
-  private rewriteIndexRows(titleKey: string, functions: readonly string[], levelRank: number | null): void {
-    const { rows, biggestPiece } = rewriteSemanticInPieces(this.database, titleKey, { functions, levelRank });
+  private rewriteIndexRows(
+    titleKey: string,
+    functions: readonly string[],
+    levelRank: number | null,
+  ): void {
+    const { rows, biggestPiece } = rewriteSemanticInPieces(this.database, titleKey, {
+      functions,
+      levelRank,
+    });
     this.rewrittenRows += rows;
     this.biggestRewritePiece = Math.max(this.biggestRewritePiece, biggestPiece);
   }
@@ -626,7 +529,8 @@ export class SemanticBackfill {
     newKeys: number;
     deepWindow: SemanticBackfillReport['deepWindow'];
   } {
-    if (this.missingCursor) return { ...this.catchUpFresh(this.missingCursor, chunk), deepWindow: null };
+    if (this.missingCursor)
+      return { ...this.catchUpFresh(this.missingCursor, chunk), deepWindow: null };
     return this.catchUpDeep(chunk);
   }
 
@@ -641,9 +545,10 @@ export class SemanticBackfill {
     this.missingCursor = crossed ? null : next;
     if (this.missingCursor === null && !this.deepMissing) {
       // Первый запуск после выкатки без сохранённого курсора: глубокая часть начинается там, где кончились свежие.
-      this.deepMissing = next === null
-        ? { cursor: null, finishedAtMs: Date.now() }
-        : { cursor: next, finishedAtMs: null };
+      this.deepMissing =
+        next === null
+          ? { cursor: null, finishedAtMs: Date.now() }
+          : { cursor: next, finishedAtMs: null };
       this.deepMissingCursor.save(this.deepMissing);
     }
     return this.writeChunk(rows);
@@ -664,7 +569,9 @@ export class SemanticBackfill {
     this.lastDeepMissingAt = now;
     const { rows, next } = readMissingRows(this.database, cursor, MISSING_WINDOW, chunk);
     const written = this.writeChunk(rows);
-    this.deepMissing = next ? { cursor: next, finishedAtMs: null } : { cursor: null, finishedAtMs: now };
+    this.deepMissing = next
+      ? { cursor: next, finishedAtMs: null }
+      : { cursor: null, finishedAtMs: now };
     this.deepMissingCursor.save(this.deepMissing);
     return {
       ...written,
@@ -674,7 +581,8 @@ export class SemanticBackfill {
 
   /** Новый круг глубокой части — через сутки после конца прошлого; он идёт ниже границы свежих. */
   private restartedDeepCursor(state: DeepMissingState, now: number): MissingCursor | null {
-    if (state.finishedAtMs !== null && now - state.finishedAtMs < DEEP_MISSING_RESTART_MS) return null;
+    if (state.finishedAtMs !== null && now - state.finishedAtMs < DEEP_MISSING_RESTART_MS)
+      return null;
     const cutoff = this.freshCutoffMs ?? now - FRESH_MISSING_MS;
     return { ...MISSING_START, publishedMs: cutoff };
   }

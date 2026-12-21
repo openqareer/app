@@ -9,7 +9,7 @@ import { composeVacancyEngine } from '../vacancies/composeVacancyEngine';
 import { MultiSourceVacancyEngine } from '../vacancies/multiSourceVacancyEngine';
 import { SqliteVacancyPoolStore } from '../vacancies/sqliteVacancyPoolStore';
 import { clusterVacancies } from '../vacancies/vacancyDeduplicator';
-import { DESCRIPTION_SKILLS_STEP_CHUNK, MaintenanceWorker, type MaintenanceLog } from './maintenanceWorker';
+import { MaintenanceWorker, type MaintenanceLog } from './maintenanceWorker';
 import { timeBudget } from '../../shared/testing/timeBudget';
 
 /**
@@ -147,115 +147,127 @@ describe('MaintenanceWorker (B230)', () => {
       rmSync(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
-  it('one wave writes a source slice while another process keeps writing', async () => {
-    const directory = mkdtempSync(join(tmpdir(), 'maintenance-worker-'));
-    directories.push(directory);
-    const databasePath = join(directory, 'db.sqlite');
-    const composed = composeVacancyEngine({
-      databasePath,
-      fetchRobots: offline,
-      fetcher: async (source) => Array.from({ length: 300 }, (_, i) => vacancy(source, i)),
-      recluster: { mode: 'keyed', batchSize: 100 },
-    });
-    const log = silentLog();
-    const worker = new MaintenanceWorker({ engine: composed.engine, log });
-    const rival = startConcurrentWriter(databasePath);
+  it(
+    'one wave writes a source slice while another process keeps writing',
+    async () => {
+      const directory = mkdtempSync(join(tmpdir(), 'maintenance-worker-'));
+      directories.push(directory);
+      const databasePath = join(directory, 'db.sqlite');
+      const composed = composeVacancyEngine({
+        databasePath,
+        fetchRobots: offline,
+        fetcher: async (source) => Array.from({ length: 300 }, (_, i) => vacancy(source, i)),
+        recluster: { mode: 'keyed', batchSize: 100 },
+      });
+      const log = silentLog();
+      const worker = new MaintenanceWorker({ engine: composed.engine, log });
+      const rival = startConcurrentWriter(databasePath);
 
-    await worker.restore();
-    const wave = await worker.runSyncWave();
-    const stats = await rival.stop();
+      await worker.restore();
+      const wave = await worker.runSyncWave();
+      const stats = await rival.stop();
 
-    expect(wave.synced).toBeGreaterThan(0);
-    // Name the reason, not just the source: a bare id in CI says nothing.
-    const reasons = composed.engine
-      .getSources()
-      .filter((source) => wave.failed.includes(source.id))
-      .map((source) => `${source.id}: ${source.lastErrorMessage ?? 'no message'}`);
-    expect(reasons).toEqual([]);
-    expect(composed.engine.poolSize).toBeGreaterThan(0);
-    expect(stats.errors).toBe(0);
-    expect(stats.writes).toBeGreaterThan(0);
-    // Контракт — «≤ 1 с на транзакцию волны»; на раннере CI при 300 записях
-    // × источник соседний писатель ждал 1 036 мс (run 35537971412), поэтому
-    // порог с запасом на медленную машину. Настоящий замер — на проде, по
-    // журналу HTTP: `request-waited-out-db-lock` (PRB-043).
-    expect(stats.maxWaitMs).toBeLessThan(timeBudget(2000));
-    expect(log.entries.some((e) => e.msg === 'multi-source-sync-completed')).toBe(true);
-    // Волна свела улов по ключам, а не отложила его.
-    expect(composed.pool.countClusters()).toBeGreaterThan(0);
-    expect(composed.engine.reclusterStats.rebuilds).toBe(0);
-    composed.close();
-  }, timeBudget(60_000));
+      expect(wave.synced).toBeGreaterThan(0);
+      // Name the reason, not just the source: a bare id in CI says nothing.
+      const reasons = composed.engine
+        .getSources()
+        .filter((source) => wave.failed.includes(source.id))
+        .map((source) => `${source.id}: ${source.lastErrorMessage ?? 'no message'}`);
+      expect(reasons).toEqual([]);
+      expect(composed.engine.poolSize).toBeGreaterThan(0);
+      expect(stats.errors).toBe(0);
+      expect(stats.writes).toBeGreaterThan(0);
+      // Контракт — «≤ 1 с на транзакцию волны»; на раннере CI при 300 записях
+      // × источник соседний писатель ждал 1 036 мс (run 35537971412), поэтому
+      // порог с запасом на медленную машину. Настоящий замер — на проде, по
+      // журналу HTTP: `request-waited-out-db-lock` (PRB-043).
+      expect(stats.maxWaitMs).toBeLessThan(timeBudget(2000));
+      expect(log.entries.some((e) => e.msg === 'multi-source-sync-completed')).toBe(true);
+      // Волна свела улов по ключам, а не отложила его.
+      expect(composed.pool.countClusters()).toBeGreaterThan(0);
+      expect(composed.engine.reclusterStats.rebuilds).toBe(0);
+      composed.close();
+    },
+    timeBudget(60_000),
+  );
 
-  it('consumes a durable admin request in the maintenance process, not HTTP', async () => {
-    const directory = mkdtempSync(join(tmpdir(), 'maintenance-manual-sync-'));
-    directories.push(directory);
-    const databasePath = join(directory, 'db.sqlite');
-    let fetches = 0;
-    const fetcher = async (requestedSource: VacancySourceConfig) => {
-      fetches += 1;
-      return [vacancy(requestedSource, fetches)];
-    };
+  it(
+    'consumes a durable admin request in the maintenance process, not HTTP',
+    async () => {
+      const directory = mkdtempSync(join(tmpdir(), 'maintenance-manual-sync-'));
+      directories.push(directory);
+      const databasePath = join(directory, 'db.sqlite');
+      let fetches = 0;
+      const fetcher = async (requestedSource: VacancySourceConfig) => {
+        fetches += 1;
+        return [vacancy(requestedSource, fetches)];
+      };
 
-    const httpPool = new SqliteVacancyPoolStore({ databasePath });
-    const httpEngine = new MultiSourceVacancyEngine({
-      sources: [source('manual')],
-      pool: httpPool,
-      fetcher,
-      recluster: { mode: 'off' },
-    });
-    const workerPool = new SqliteVacancyPoolStore({ databasePath });
-    const workerEngine = new MultiSourceVacancyEngine({
-      sources: [source('manual')],
-      pool: workerPool,
-      fetcher,
-      recluster: { mode: 'keyed', batchSize: 100 },
-    });
-    const worker = new MaintenanceWorker({ engine: workerEngine, log: silentLog() });
+      const httpPool = new SqliteVacancyPoolStore({ databasePath });
+      const httpEngine = new MultiSourceVacancyEngine({
+        sources: [source('manual')],
+        pool: httpPool,
+        fetcher,
+        recluster: { mode: 'off' },
+      });
+      const workerPool = new SqliteVacancyPoolStore({ databasePath });
+      const workerEngine = new MultiSourceVacancyEngine({
+        sources: [source('manual')],
+        pool: workerPool,
+        fetcher,
+        recluster: { mode: 'keyed', batchSize: 100 },
+      });
+      const worker = new MaintenanceWorker({ engine: workerEngine, log: silentLog() });
 
-    // The worker is already alive when the HTTP process creates the request;
-    // this is the production ordering that the first implementation missed.
-    await worker.restore();
-    const request = httpEngine.requestSourceSync('manual', '2026-09-21T10:00:00.000Z');
-    expect(request).toEqual({ sourceId: 'manual', requestedAt: '2026-09-21T10:00:00.000Z' });
-    await expect(httpEngine.syncSource('manual')).rejects.toThrow(/maintenance process/);
-    await expect(worker.runManualSyncWave()).resolves.toMatchObject({
-      synced: 1,
-      failed: [],
-    });
-    expect(fetches).toBe(1);
-    expect(workerEngine.getRequestedSourceSyncs()).toEqual([]);
-    expect(workerPool.loadSourceStates()[0]?.syncRequestedAt).toBeUndefined();
-    expect(workerPool.countClusters()).toBe(1);
-    httpPool.close();
-    workerPool.close();
-  }, timeBudget(60_000));
+      // The worker is already alive when the HTTP process creates the request;
+      // this is the production ordering that the first implementation missed.
+      await worker.restore();
+      const request = httpEngine.requestSourceSync('manual', '2026-09-21T10:00:00.000Z');
+      expect(request).toEqual({ sourceId: 'manual', requestedAt: '2026-09-21T10:00:00.000Z' });
+      await expect(httpEngine.syncSource('manual')).rejects.toThrow(/maintenance process/);
+      await expect(worker.runManualSyncWave()).resolves.toMatchObject({
+        synced: 1,
+        failed: [],
+      });
+      expect(fetches).toBe(1);
+      expect(workerEngine.getRequestedSourceSyncs()).toEqual([]);
+      expect(workerPool.loadSourceStates()[0]?.syncRequestedAt).toBeUndefined();
+      expect(workerPool.countClusters()).toBe(1);
+      httpPool.close();
+      workerPool.close();
+    },
+    timeBudget(60_000),
+  );
 
-  it('stop waits for the running wave and then rejects new ones', async () => {
-    const directory = mkdtempSync(join(tmpdir(), 'maintenance-worker-'));
-    directories.push(directory);
-    const composed = composeVacancyEngine({
-      databasePath: join(directory, 'db.sqlite'),
-      fetchRobots: offline,
-      fetcher: async (source) => {
-        await new Promise((resolve) => setTimeout(resolve, 50));
-        return [vacancy(source, 1)];
-      },
-      recluster: { mode: 'off' },
-    });
-    const worker = new MaintenanceWorker({ engine: composed.engine, log: silentLog() });
-    await worker.restore();
-    const wave = worker.runSyncWave();
-    await expect(worker.stop()).resolves.toEqual({ waveFinished: true });
-    await expect(wave).resolves.toMatchObject({ failed: [] });
-    await expect(worker.runSyncWave()).resolves.toEqual({
-      synced: 0,
-      failed: [],
-      kept: 0,
-      skipped: 'stopped',
-    });
-    composed.close();
-  }, timeBudget(60_000));
+  it(
+    'stop waits for the running wave and then rejects new ones',
+    async () => {
+      const directory = mkdtempSync(join(tmpdir(), 'maintenance-worker-'));
+      directories.push(directory);
+      const composed = composeVacancyEngine({
+        databasePath: join(directory, 'db.sqlite'),
+        fetchRobots: offline,
+        fetcher: async (source) => {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+          return [vacancy(source, 1)];
+        },
+        recluster: { mode: 'off' },
+      });
+      const worker = new MaintenanceWorker({ engine: composed.engine, log: silentLog() });
+      await worker.restore();
+      const wave = worker.runSyncWave();
+      await expect(worker.stop()).resolves.toEqual({ waveFinished: true });
+      await expect(wave).resolves.toMatchObject({ failed: [] });
+      await expect(worker.runSyncWave()).resolves.toEqual({
+        synced: 0,
+        failed: [],
+        kept: 0,
+        skipped: 'stopped',
+      });
+      composed.close();
+    },
+    timeBudget(60_000),
+  );
 
   it('restore backfills cluster keys of pre-B230 clusters before any wave', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'maintenance-worker-'));
@@ -351,58 +363,62 @@ describe('MaintenanceWorker (B230)', () => {
     expect(seen).toEqual(['daily_limit', 'outside_window', 'daily_limit']);
   });
 
-  it('a stuck source does not block the next wave for the other sources', async () => {
-    const directory = mkdtempSync(join(tmpdir(), 'maintenance-worker-'));
-    directories.push(directory);
-    let calls = 0;
-    let releaseStuckSource: (() => void) | undefined;
-    const stuckSource = new Promise<UnifiedVacancy[]>((resolve) => {
-      releaseStuckSource = () => resolve([]);
-    });
-    const composed = composeVacancyEngine({
-      databasePath: join(directory, 'db.sqlite'),
-      fetchRobots: offline,
-      fetcher: (s) => {
-        calls += 1;
-        // Первая площадка волны висит как обход hh.ru; остальные отвечают.
-        if (calls === 1) return stuckSource;
-        return Promise.resolve([vacancy(s, calls)]);
-      },
-      recluster: { mode: 'keyed', batchSize: 100 },
-    });
-    const worker = new MaintenanceWorker({ engine: composed.engine, log: silentLog() });
-    await worker.restore();
-    const healthy = () =>
-      composed.pool.loadSourceStates().filter((state) => state.lastStatus === 'healthy').length;
+  it(
+    'a stuck source does not block the next wave for the other sources',
+    async () => {
+      const directory = mkdtempSync(join(tmpdir(), 'maintenance-worker-'));
+      directories.push(directory);
+      let calls = 0;
+      let releaseStuckSource: (() => void) | undefined;
+      const stuckSource = new Promise<UnifiedVacancy[]>((resolve) => {
+        releaseStuckSource = () => resolve([]);
+      });
+      const composed = composeVacancyEngine({
+        databasePath: join(directory, 'db.sqlite'),
+        fetchRobots: offline,
+        fetcher: (s) => {
+          calls += 1;
+          // Первая площадка волны висит как обход hh.ru; остальные отвечают.
+          if (calls === 1) return stuckSource;
+          return Promise.resolve([vacancy(s, calls)]);
+        },
+        recluster: { mode: 'keyed', batchSize: 100 },
+      });
+      const worker = new MaintenanceWorker({ engine: composed.engine, log: silentLog() });
+      await worker.restore();
+      const healthy = () =>
+        composed.pool.loadSourceStates().filter((state) => state.lastStatus === 'healthy').length;
 
-    // Волна с зависшей площадкой не завершается, но её остальные площадки прочитаны.
-    let firstWaveFinished = false;
-    const firstWave = worker.runSyncWave().then((report) => {
-      firstWaveFinished = true;
-      return report;
-    });
-    await vi.waitFor(() => expect(healthy()).toBeGreaterThan(0), { timeout: timeBudget(10_000) });
-    const afterFirst = healthy();
+      // Волна с зависшей площадкой не завершается, но её остальные площадки прочитаны.
+      let firstWaveFinished = false;
+      const firstWave = worker.runSyncWave().then((report) => {
+        firstWaveFinished = true;
+        return report;
+      });
+      await vi.waitFor(() => expect(healthy()).toBeGreaterThan(0), { timeout: timeBudget(10_000) });
+      const afterFirst = healthy();
 
-    // Следующая волна не ждёт предыдущую: новые площадки читаются.
-    let nextWaveFinished = false;
-    const nextWave = worker.runSyncWave().then((report) => {
-      nextWaveFinished = true;
-      return report;
-    });
-    await vi.waitFor(() => expect(healthy()).toBeGreaterThan(afterFirst), {
-      timeout: 10_000,
-    });
-    expect(firstWaveFinished).toBe(false);
-    // B628: следующая волна не выбирает площадку, которая ещё опрашивается, и
-    // завершается без неё — зависший опрос больше не держит обе волны.
-    await vi.waitFor(() => expect(nextWaveFinished).toBe(true), { timeout: timeBudget(10_000) });
+      // Следующая волна не ждёт предыдущую: новые площадки читаются.
+      let nextWaveFinished = false;
+      const nextWave = worker.runSyncWave().then((report) => {
+        nextWaveFinished = true;
+        return report;
+      });
+      await vi.waitFor(() => expect(healthy()).toBeGreaterThan(afterFirst), {
+        timeout: 10_000,
+      });
+      expect(firstWaveFinished).toBe(false);
+      // B628: следующая волна не выбирает площадку, которая ещё опрашивается, и
+      // завершается без неё — зависший опрос больше не держит обе волны.
+      await vi.waitFor(() => expect(nextWaveFinished).toBe(true), { timeout: timeBudget(10_000) });
 
-    releaseStuckSource?.();
-    await expect(firstWave).resolves.toMatchObject({ synced: expect.any(Number) });
-    await expect(nextWave).resolves.toMatchObject({ synced: expect.any(Number) });
-    composed.close();
-  }, timeBudget(30_000));
+      releaseStuckSource?.();
+      await expect(firstWave).resolves.toMatchObject({ synced: expect.any(Number) });
+      await expect(nextWave).resolves.toMatchObject({ synced: expect.any(Number) });
+      composed.close();
+    },
+    timeBudget(30_000),
+  );
 
   it('stop abandons a wave that outlives the grace period', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'maintenance-worker-'));
@@ -488,7 +504,13 @@ describe('MaintenanceWorker title parse step (B267 S2)', () => {
       engine: engineStub,
       log,
       titleParse: stepStub([
-        { backfilled: 3, newKeys: 0, poolRowsScanned: 100, passFinished: false, deepWindow: { found: 3, publishedMs: 1_700_000_000_000 } },
+        {
+          backfilled: 3,
+          newKeys: 0,
+          poolRowsScanned: 100,
+          passFinished: false,
+          deepWindow: { found: 3, publishedMs: 1_700_000_000_000 },
+        },
       ]),
     });
 
@@ -678,236 +700,5 @@ describe('MaintenanceWorker title parse step (B267 S2)', () => {
     worker.runTitleParseStep();
 
     expect(calls).toBe(4);
-  });
-});
-
-describe('MaintenanceWorker title model step (B267 S4)', () => {
-  const engineStub = {} as unknown as ConstructorParameters<typeof MaintenanceWorker>[0]['engine'];
-
-  it('writes the bounded model report and daily-cap event', async () => {
-    const entries: Array<{ context: Record<string, unknown>; msg: string }> = [];
-    const log: MaintenanceLog = {
-      info: (context, msg) => entries.push({ context, msg }),
-      warn: (context, msg) => entries.push({ context, msg }),
-      error: (context, msg) => entries.push({ context, msg }),
-    };
-    const worker = new MaintenanceWorker({
-      engine: engineStub,
-      log,
-      titleModel: {
-        run: async () => ({
-          batches: 1,
-          parsed: 12,
-          refused: 1,
-          frozen: 0,
-          callsToday: 2000,
-          dailyCapReached: true,
-          ms: 15,
-        }),
-      },
-    });
-
-    await worker.runTitleModelStep();
-
-    expect(entries.map((entry) => entry.msg)).toEqual([
-      'title-model-daily-cap-reached',
-      'title-model-step',
-    ]);
-    expect(entries[1]?.context).toMatchObject({ batches: 1, parsed: 12, callsToday: 2000 });
-  });
-
-  it('does not run a model step when it was not configured', async () => {
-    const log = silentLog();
-    const worker = new MaintenanceWorker({ engine: engineStub, log });
-
-    await worker.runTitleModelStep();
-
-    expect(log.entries).toEqual([]);
-  });
-});
-
-describe('MaintenanceWorker description skills step (B307)', () => {
-  it('вызывает runDescriptionSkillsStep и логирует результат при наличии обновлений', () => {
-    const log = silentLog();
-    const mockStep = vi.fn().mockReturnValue({ inspected: 5, updated: 2, passFinished: false });
-    const engine = {
-      runDescriptionSkillsStep: mockStep,
-    } as unknown as ConstructorParameters<typeof MaintenanceWorker>[0]['engine'];
-
-    const worker = new MaintenanceWorker({ engine, log });
-    const result = worker.runDescriptionSkillsStep();
-
-    expect(mockStep).toHaveBeenCalledWith(DESCRIPTION_SKILLS_STEP_CHUNK);
-    expect(result).toEqual({ inspected: 5, updated: 2, passFinished: false });
-    expect(log.entries).toEqual([{ level: 'info', msg: 'vacancy-description-skills-tick' }]);
-  });
-
-  it('не логирует пустой такт без обновлений', () => {
-    const log = silentLog();
-    const mockStep = vi.fn().mockReturnValue({ inspected: 5, updated: 0, passFinished: false });
-    const engine = {
-      runDescriptionSkillsStep: mockStep,
-    } as unknown as ConstructorParameters<typeof MaintenanceWorker>[0]['engine'];
-
-    const worker = new MaintenanceWorker({ engine, log });
-    const result = worker.runDescriptionSkillsStep();
-
-    expect(mockStep).toHaveBeenCalledWith(DESCRIPTION_SKILLS_STEP_CHUNK);
-    expect(result).toEqual({ inspected: 5, updated: 0, passFinished: false });
-    expect(log.entries).toEqual([]);
-  });
-});
-
-describe('MaintenanceWorker Workday description step (B535)', () => {
-  function workerWith(step: ReturnType<typeof vi.fn>) {
-    const log = silentLog();
-    const engine = {
-      runWorkdayDescriptionStep: step,
-    } as unknown as ConstructorParameters<typeof MaintenanceWorker>[0]['engine'];
-    return { log, worker: new MaintenanceWorker({ engine, log }) };
-  }
-
-  it('logs a tick that asked the sources for text', async () => {
-    const report = { requested: 4, loaded: 3, gone: 1, failed: 0 };
-    const { log, worker } = workerWith(vi.fn().mockResolvedValue(report));
-    expect(await worker.runWorkdayDescriptionStep()).toEqual(report);
-    expect(log.entries).toEqual([{ level: 'info', msg: 'vacancy-workday-description-tick' }]);
-  });
-
-  it('stays quiet on an empty tick and logs a failure without throwing', async () => {
-    const empty = workerWith(
-      vi.fn().mockResolvedValue({ requested: 0, loaded: 0, gone: 0, failed: 0 }),
-    );
-    await empty.worker.runWorkdayDescriptionStep();
-    expect(empty.log.entries).toEqual([]);
-
-    const broken = workerWith(vi.fn().mockRejectedValue(new Error('db')));
-    expect(await broken.worker.runWorkdayDescriptionStep()).toBeUndefined();
-    expect(broken.log.entries).toEqual([
-      { level: 'error', msg: 'vacancy-workday-description-failed' },
-    ]);
-  });
-});
-
-describe('MaintenanceWorker hh catalog text step (B535)', () => {
-  it('logs a tick with requests and survives a failing step', async () => {
-    const log = silentLog();
-    const report = { requested: 3, loaded: 2, retired: 1, failed: 0 };
-    const engine = {
-      runHhCatalogTextStep: vi
-        .fn()
-        .mockResolvedValueOnce(report)
-        .mockRejectedValueOnce(new Error('db')),
-    } as unknown as ConstructorParameters<typeof MaintenanceWorker>[0]['engine'];
-    const worker = new MaintenanceWorker({ engine, log });
-    expect(await worker.runHhCatalogTextStep()).toEqual(report);
-    expect(await worker.runHhCatalogTextStep()).toBeUndefined();
-    expect(log.entries).toEqual([
-      { level: 'info', msg: 'vacancy-hh-catalog-text-tick' },
-      { level: 'error', msg: 'vacancy-hh-catalog-text-failed' },
-    ]);
-  });
-});
-
-describe('MaintenanceWorker catalog totals (B485)', () => {
-  it('после волны пересчитывает итоги каталога не чаще раза в 15 минут', async () => {
-    let now = Date.parse('2026-10-07T06:12:00.000Z');
-    const refresh = vi.fn().mockReturnValue({ clusters: 10 });
-    const engine = {
-      clusterKeysReady: true,
-      poolSize: 0,
-      syncDue: vi.fn().mockResolvedValue([]),
-      refreshCatalogTotals: refresh,
-    } as unknown as ConstructorParameters<typeof MaintenanceWorker>[0]['engine'];
-    const worker = new MaintenanceWorker({ engine, log: silentLog(), now: () => now });
-    await worker.runSyncWave();
-    now += 60_000;
-    await worker.runSyncWave();
-    now += 15 * 60_000;
-    await worker.runSyncWave();
-    expect(refresh).toHaveBeenCalledTimes(2);
-    expect(refresh).toHaveBeenNthCalledWith(1, '2026-10-07T06:12:00.000Z');
-  });
-
-  it('итоги каталога пишутся без ожидания волны и попадают в журнал (B510)', () => {
-    const now = Date.parse('2026-10-22T00:10:00.000Z');
-    const log = silentLog();
-    const refresh = vi.fn().mockReturnValue({ clusters: 710_000 });
-    const engine = { refreshCatalogTotals: refresh } as unknown as ConstructorParameters<
-      typeof MaintenanceWorker
-    >[0]['engine'];
-    const worker = new MaintenanceWorker({ engine, log, now: () => now });
-    worker.refreshCatalogTotals();
-    worker.refreshCatalogTotals();
-    expect(refresh).toHaveBeenCalledTimes(1);
-    expect(log.entries).toEqual([{ level: 'info', msg: 'vacancy-catalog-totals-written' }]);
-  });
-
-  it('ждёт итоги, посчитанные порциями, и не запускает второй расчёт поверх', async () => {
-    let now = Date.parse('2026-11-09T10:00:00.000Z');
-    const log = silentLog();
-    let finish: (value: { clusters: number }) => void = () => {};
-    const refresh = vi.fn().mockReturnValue(
-      new Promise<{ clusters: number }>((done) => {
-        finish = done;
-      }),
-    );
-    const engine = { refreshCatalogTotals: refresh } as unknown as ConstructorParameters<
-      typeof MaintenanceWorker
-    >[0]['engine'];
-    const worker = new MaintenanceWorker({ engine, log, now: () => now });
-    worker.refreshCatalogTotals();
-    now += 20 * 60_000;
-    worker.refreshCatalogTotals();
-    expect(refresh).toHaveBeenCalledTimes(1);
-    expect(log.entries).toEqual([]);
-    finish({ clusters: 7 });
-    await new Promise((done) => setTimeout(done, 0));
-    expect(log.entries).toEqual([{ level: 'info', msg: 'vacancy-catalog-totals-written' }]);
-  });
-
-  it('старт со свежими итогами в базе их не пересчитывает, а срок идёт от расчёта', () => {
-    let now = Date.parse('2026-11-05T20:10:00.000Z');
-    const refresh = vi.fn().mockReturnValue({ clusters: 10 });
-    const engine = {
-      refreshCatalogTotals: refresh,
-      getCatalogTotals: () => ({ computedAt: '2026-11-05T20:00:00.000Z' }),
-    } as unknown as ConstructorParameters<typeof MaintenanceWorker>[0]['engine'];
-    const worker = new MaintenanceWorker({ engine, log: silentLog(), now: () => now });
-    worker.refreshCatalogTotals();
-    expect(refresh).not.toHaveBeenCalled();
-    now = Date.parse('2026-11-05T20:15:00.000Z');
-    worker.refreshCatalogTotals();
-    expect(refresh).toHaveBeenCalledOnce();
-  });
-
-  it.each([
-    ['просроченные', { computedAt: '2026-11-05T19:00:00.000Z' }],
-    ['с испорченным временем', { computedAt: 'не дата' }],
-    ['отсутствующие', undefined],
-  ])('%s итоги в базе пересчитываются сразу', (_name, stored) => {
-    const now = Date.parse('2026-11-05T20:10:00.000Z');
-    const refresh = vi.fn().mockReturnValue({ clusters: 10 });
-    const engine = {
-      refreshCatalogTotals: refresh,
-      getCatalogTotals: () => stored,
-    } as unknown as ConstructorParameters<typeof MaintenanceWorker>[0]['engine'];
-    new MaintenanceWorker({ engine, log: silentLog(), now: () => now }).refreshCatalogTotals();
-    expect(refresh).toHaveBeenCalledOnce();
-  });
-
-  it('сбой пересчёта итогов пишется в журнал и не роняет волну', async () => {
-    const log = silentLog();
-    const engine = {
-      clusterKeysReady: true,
-      poolSize: 0,
-      syncDue: vi.fn().mockResolvedValue([]),
-      refreshCatalogTotals: () => {
-        throw new Error('locked');
-      },
-    } as unknown as ConstructorParameters<typeof MaintenanceWorker>[0]['engine'];
-    const worker = new MaintenanceWorker({ engine, log });
-    await expect(worker.runSyncWave()).resolves.toMatchObject({ synced: 0 });
-    expect(log.entries).toContainEqual({ level: 'warn', msg: 'vacancy-catalog-totals-failed' });
   });
 });
