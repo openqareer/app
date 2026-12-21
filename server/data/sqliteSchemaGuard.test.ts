@@ -33,7 +33,7 @@ describe('sqliteSchemaGuard', () => {
 
   it('does not take the write lock when the schema is already there', () => {
     const path = tempDb();
-    new SqliteCompanyDirectoryRepository({ databasePath: path, encryptionKey: 'k', autoSeed: false }).close();
+    new SqliteCompanyDirectoryRepository({ databasePath: path, encryptionKey: Buffer.alloc(32), autoSeed: false }).close();
 
     const holder = new DatabaseSync(path);
     holder.exec('BEGIN IMMEDIATE');
