@@ -1870,7 +1870,7 @@ msgid "OpenQareer соберёт свежие вакансии и подгото
 msgstr "OpenQareer réunira les offres récentes et préparera un CV pour chacune."
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthSiteFrame.tsx:43
+#: src/features/site/AuthSiteFrame.tsx:76
 msgid "OpenQareer, главная"
 msgstr "Accueil OpenQareer"
 
@@ -12373,7 +12373,7 @@ msgid "Настройка не сохранилась."
 msgstr "Le paramètre n’a pas été enregistré."
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthSiteFrame.tsx:74
+#: src/features/site/AuthSiteFrame.tsx:60
 msgid "Настройки cookie"
 msgstr "Réglages des cookies"
 
@@ -16153,7 +16153,7 @@ msgid "Отказ канала и очередь ошибок"
 msgstr "Panne d’un canal et file des erreurs"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthSiteFrame.tsx:40
+#: src/features/site/AuthSiteFrame.tsx:42
 msgid "Отказ от ответственности"
 msgstr "Avertissement"
 
@@ -17676,7 +17676,7 @@ msgid "Отстаёт «{title}»"
 msgstr "« {title} » est en retard"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthSiteFrame.tsx:37
+#: src/features/site/AuthSiteFrame.tsx:39
 msgid "Оферта"
 msgstr "Conditions d’utilisation"
 
@@ -19959,7 +19959,7 @@ msgid "Полезные доказательства"
 msgstr "Preuves utiles"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthSiteFrame.tsx:38
+#: src/features/site/AuthSiteFrame.tsx:40
 msgid "Политика обработки персональных данных"
 msgstr "Politique de confidentialité"
 
@@ -20613,7 +20613,7 @@ msgid "Правки профиля"
 msgstr "Modifications du profil"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthSiteFrame.tsx:63
+#: src/features/site/AuthSiteFrame.tsx:49
 msgid "Право"
 msgstr "Mentions légales"
 
@@ -22655,7 +22655,7 @@ msgid "Разделы профиля"
 msgstr "Rubriques du profil"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthSiteFrame.tsx:52
+#: src/features/site/AuthSiteFrame.tsx:85
 msgid "Разделы сайта"
 msgstr "Rubriques"
 
@@ -25403,7 +25403,7 @@ msgstr "Consentement donné {since}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/ResponseDetail.tsx:48
-#: src/features/site/AuthSiteFrame.tsx:39
+#: src/features/site/AuthSiteFrame.tsx:41
 msgid "Согласие на обработку данных"
 msgstr "Consentement au traitement des données"
 
@@ -26592,7 +26592,7 @@ msgstr "Impossible de vérifier votre tarif pour le moment. Réessayez dans une 
 #: src/features/b640/vacancies/card/desktop/Quota.tsx:27
 #: src/features/b640/vacancies/card/desktop/Quota.tsx:38
 #: src/features/b640/vacancies/card/quotaModel.ts:25
-#: src/features/site/AuthSiteFrame.tsx:53
+#: src/features/site/AuthSiteFrame.tsx:86
 msgid "Тарифы"
 msgstr "Tarifs"
 
@@ -28501,7 +28501,7 @@ msgid "Частые"
 msgstr "Populaires"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthSiteFrame.tsx:54
+#: src/features/site/AuthSiteFrame.tsx:87
 msgid "Частые вопросы"
 msgstr "FAQ"
 
