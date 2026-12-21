@@ -23,6 +23,10 @@ export interface WalCheckpointerOptions {
   readonly log: WalCheckpointerLog;
   /** Ниже этого размера файла WAL ничего не делается. */
   readonly minWalMb?: number;
+  /** Размер страницы базы: из него по числу кадров считается, сколько WAL ещё не перенесено. */
+  readonly pageBytes?: number;
+  /** TRUNCATE (держит блокировку записи всё время переноса) только когда осталось не больше стольких МБ. */
+  readonly truncateMaxRestMb?: number;
   /** Сколько неудач подряд молчать, прежде чем записать строку (успех пишется всегда). */
   readonly busyLogEvery?: number;
   readonly now?: () => number;
@@ -30,19 +34,24 @@ export interface WalCheckpointerOptions {
 
 const MIN_WAL_MB = 256;
 const BUSY_LOG_EVERY = 10;
+const PAGE_BYTES = 4_096;
+const TRUNCATE_MAX_REST_MB = 20;
 
 /**
  * B901 21.12: WAL держался на 570–860 МБ (а на выкатках до 1,2 ГБ), и по его размеру стояли заполнение
  * адресов, проход «без текста» и пережатие. Автоматическая контрольная точка SQLite сбрасывает WAL
  * только в миг, когда ни один читатель не сидит на старом снимке; у обслуживания длинные чтения на
  * основном потоке (справочник 20 с, размещения 18 с, счёт пула 21 с, карточки 19 с) идут вплотную,
- * и такого мига у пишущего соединения почти не бывает. Здесь мы сами пробуем TRUNCATE в паузе между
- * чтениями основного потока, в отдельном потоке (перенос сотен МБ не держит цикл событий), а при отказе
- * делаем PASSIVE, чтобы WAL хотя бы не рос. Каждая попытка называет результат в журнале.
+ * и такого мига у пишущего соединения почти не бывает. Здесь мы сами, в отдельном потоке (перенос сотен МБ
+ * не держит цикл событий), сначала делаем PASSIVE: он не берёт блокировку записи, и веб пишет отклик или вход
+ * как обычно. Только если после него осталось не больше ~20 МБ, пробуем TRUNCATE, который держит блокировку
+ * записи на время переноса остатка. Время и результат каждого режима — в журнале.
  */
 export function createWalCheckpointer(options: WalCheckpointerOptions): { tick(): Promise<void> } {
   const minWalMb = options.minWalMb ?? MIN_WAL_MB;
   const busyLogEvery = options.busyLogEvery ?? BUSY_LOG_EVERY;
+  const pageBytes = options.pageBytes ?? PAGE_BYTES;
+  const truncateMaxRestMb = options.truncateMaxRestMb ?? TRUNCATE_MAX_REST_MB;
   const now = options.now ?? Date.now;
   let running = false;
   let busyStreak = 0;
@@ -57,19 +66,27 @@ export function createWalCheckpointer(options: WalCheckpointerOptions): { tick()
       running = true;
       const startedAt = now();
       try {
-        let mode: CheckpointMode = 'TRUNCATE';
-        let result = await options.run(mode);
-        if (result.busy === 1) {
-          mode = 'PASSIVE';
-          result = await options.run(mode);
+        const passiveAt = now();
+        const passive = await options.run('PASSIVE');
+        const passiveMs = now() - passiveAt;
+        const restMb = ((passive.log - passive.checkpointed) * pageBytes) / 1_048_576;
+        let truncate: CheckpointResult | undefined;
+        let truncateMs: number | undefined;
+        // TRUNCATE держит блокировку записи, пока переносит остаток: к нему идём, когда переносить почти нечего.
+        if (restMb <= truncateMaxRestMb) {
+          const truncateAt = now();
+          truncate = await options.run('TRUNCATE');
+          truncateMs = now() - truncateAt;
         }
-        const truncated = mode === 'TRUNCATE' && result.busy === 0;
+        const truncated = truncate !== undefined && truncate.busy === 0;
         busyStreak = truncated ? 0 : busyStreak + 1;
         if (truncated || busyStreak % busyLogEvery === 1) {
           options.log.info(
             {
-              mode,
-              ...result,
+              passive,
+              passiveMs,
+              restMb: Math.round(restMb),
+              ...(truncate ? { truncate, truncateMs } : {}),
               busyStreak,
               walMbBefore: before,
               walMbAfter: options.readWalMb(),
