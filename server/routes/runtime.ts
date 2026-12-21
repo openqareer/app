@@ -2,7 +2,11 @@ import { applyPriceCurrency } from '../../shared/priceCurrencyHtml';
 import type { PageCurrency } from '../billing/pageCurrency';
 import { AuthAccountDeletionRequestedError } from '../auth/authErrors';
 import { registerMarketReportRoutes } from './marketReportRoutes';
-import { splitAuthPath } from '../../shared/authLanguagePath';
+import {
+  splitAuthPath,
+  type SplitAuthPath,
+  type TranslatedAuthLanguage,
+} from '../../shared/authLanguagePath';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { errorDiagnostics } from '../observability/errorDiagnostics';
 import { isSqliteBusy } from '../data/sqliteBusyRetry';
@@ -72,7 +76,7 @@ function isClientRoute(path: string): boolean {
     bare === '/admin' ||
     bare.startsWith('/admin/') ||
     ['/login', '/signup', '/reset-password', '/verify-email', '/app-sign-in'].includes(bare) ||
-    splitAuthPath(bare).language === 'en' ||
+    splitAuthPath(bare).language !== 'ru' ||
     bare in HELP_DOCUMENTS ||
     legalSlugFromPath(bare) !== undefined
   );
@@ -85,42 +89,68 @@ const ARTICLE_PATH = /^\/(?:blog|guides)(?:\/[a-z0-9-]+)?$/u;
 function localizedNotFoundFor(url: string, staticRoot: string): string | undefined {
   const { code } = splitSitePath(url);
   if (code === SOURCE_SITE_LANGUAGE) return undefined;
-  if (englishAuthPath(url)) return undefined;
+  if (translatedAuthPath(url)) return undefined;
   const document = localizedDocumentFile(code, '/not-found');
   return existsSync(join(staticRoot, document)) ? document : undefined;
 }
 
-const ENGLISH_AUTH_HEAD: Readonly<Record<string, { title: string; description: string }>> = {
-  '/login': {
-    title: 'Sign in · OpenQareer',
-    description: 'Sign in to your OpenQareer workspace.',
+interface AuthHead {
+  readonly title: string;
+  readonly description: string;
+}
+
+const AUTH_HEADS: Readonly<Record<TranslatedAuthLanguage, Readonly<Record<string, AuthHead>>>> = {
+  en: {
+    '/login': {
+      title: 'Sign in · OpenQareer',
+      description: 'Sign in to your OpenQareer workspace.',
+    },
+    '/signup': {
+      title: 'Create an account · OpenQareer',
+      description: 'Create an OpenQareer account and upload your resume.',
+    },
+    '/verify-email': {
+      title: 'Confirm your email · OpenQareer',
+      description: 'Enter the code from the email to confirm your address.',
+    },
+    '/reset-password': {
+      title: 'Reset your password · OpenQareer',
+      description: 'Set a new password for your OpenQareer account.',
+    },
   },
-  '/signup': {
-    title: 'Create an account · OpenQareer',
-    description: 'Create an OpenQareer account and upload your resume.',
-  },
-  '/verify-email': {
-    title: 'Confirm your email · OpenQareer',
-    description: 'Enter the code from the email to confirm your address.',
-  },
-  '/reset-password': {
-    title: 'Reset your password · OpenQareer',
-    description: 'Set a new password for your OpenQareer account.',
+  de: {
+    '/login': {
+      title: 'Anmelden · OpenQareer',
+      description: 'Melden Sie sich in Ihrem OpenQareer-Konto an.',
+    },
+    '/signup': {
+      title: 'Konto erstellen · OpenQareer',
+      description: 'Erstellen Sie ein OpenQareer-Konto und laden Sie Ihren Lebenslauf hoch.',
+    },
+    '/verify-email': {
+      title: 'E-Mail-Adresse bestätigen · OpenQareer',
+      description: 'Geben Sie den Code aus der E-Mail ein, um Ihre Adresse zu bestätigen.',
+    },
+    '/reset-password': {
+      title: 'Passwort zurücksetzen · OpenQareer',
+      description: 'Legen Sie ein neues Passwort für Ihr OpenQareer-Konto fest.',
+    },
   },
 };
 
-/** B874: `/en/login` и родня; это страницы приложения, а не пререндер сайта. */
-function englishAuthPath(url: string): string | undefined {
-  const { language, path } = splitAuthPath(url.split('?')[0] ?? '');
-  return language === 'en' ? path : undefined;
+/** B874: `/en/login`, `/de/login` und родня; это страницы приложения, а не пререндер сайта. */
+function translatedAuthPath(url: string): SplitAuthPath | undefined {
+  const split = splitAuthPath(url.split('?')[0] ?? '');
+  return split.language === 'ru' ? undefined : split;
 }
 
-/** Документ приложения с английской головой: язык, заголовок и `noindex`, без canonical и hreflang. */
-function englishAuthDocument(html: string, path: string): string {
-  const head = ENGLISH_AUTH_HEAD[path];
+/** Документ приложения с головой на языке страницы: язык, заголовок и `noindex`, без canonical и hreflang. */
+function translatedAuthDocument(html: string, { language, path }: SplitAuthPath): string {
+  if (language === 'ru') return html;
+  const head = AUTH_HEADS[language][path];
   if (!head) return html;
   return stripPageHints(html)
-    .replace(/<html lang="[^"]*"/u, '<html lang="en"')
+    .replace(/<html lang="[^"]*"/u, `<html lang="${language}"`)
     .replace(/<title>[^<]*<\/title>/u, () => `<title>${head.title}</title>`)
     .replace(
       /(<meta name="description" content=")[^"]*/u,
@@ -180,8 +210,8 @@ function entryHtml(document: string, staticRoot: string, url: string): string {
   }
   if (document !== ENTRY_DOCUMENT) return readFileSync(join(staticRoot, document), 'utf8');
   const html = entryDocumentHtml(staticRoot);
-  const englishAuth = englishAuthPath(url);
-  if (englishAuth) return englishAuthDocument(html, englishAuth);
+  const translatedAuth = translatedAuthPath(url);
+  if (translatedAuth) return translatedAuthDocument(html, translatedAuth);
   // B535: only the landing defers the application bundle; deep links keep it.
   const path = url.split('?')[0] ?? '';
   const landing = path === '/' || path === '/index.html';
@@ -634,11 +664,17 @@ function registerDirectPages(
   app.addHook('onRequest', async (request, reply) => {
     if (request.method !== 'GET' && request.method !== 'HEAD') return;
     const document = directDocumentFor(request.url, config.staticRoot);
-    if (document) return sendEntryDocument(request, reply, document, config.staticRoot, pageCurrency);
+    if (document)
+      return sendEntryDocument(request, reply, document, config.staticRoot, pageCurrency);
   });
 }
 
-const DIRECT_IGNORED = new Set([FAQ_DOCUMENT, ENTRY_DOCUMENT, 'salary-market.html', ...SERVER_ONLY_FILES]);
+const DIRECT_IGNORED = new Set([
+  FAQ_DOCUMENT,
+  ENTRY_DOCUMENT,
+  'salary-market.html',
+  ...SERVER_ONLY_FILES,
+]);
 
 function directDocumentFor(url: string, staticRoot: string): string | undefined {
   const path = url.split('?')[0] ?? '';

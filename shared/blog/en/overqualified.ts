@@ -204,10 +204,6 @@ export const EN_OVERQUALIFIED: LocalizedGuide = {
       date: '2026-12-21',
     },
   ],
-  related: [
-    'how-to-tailor-your-resume',
-    'follow-up-email-after-interview',
-    'how-to-explain-a-gap-in-your-resume',
-  ],
+  related: ['how-to-tailor-your-resume', 'career-change-at-40', 'returnship-programs'],
   queries: ['overqualified for a job', 'overqualified meaning'],
 };

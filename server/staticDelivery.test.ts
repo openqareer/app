@@ -482,6 +482,29 @@ describe('B874: страницы на других языках', () => {
     await app.close();
   });
 
+  it('отдаёт вход и регистрацию на немецком, закрытыми от поиска', async () => {
+    const app = await createStaticApp({
+      files,
+      indexHtml:
+        '<!doctype html><html lang="ru"><head><title>ru</title><meta name="description" content="ru">' +
+        '<link rel="canonical" href="https://openqareer.com/"></head><body></body></html>',
+    });
+    for (const [url, title] of [
+      ['/de/login', 'Anmelden'],
+      ['/de/signup?next=%2Fapp', 'Konto erstellen'],
+      ['/de/verify-email', 'E-Mail-Adresse bestätigen'],
+      ['/de/reset-password?token=abc', 'Passwort zurücksetzen'],
+    ]) {
+      const response = await app.inject({ method: 'GET', url, headers: { accept: 'text/html' } });
+      expect(response.statusCode, url).toBe(200);
+      expect(response.body, url).toContain('<html lang="de"');
+      expect(response.body, url).toContain(`<title>${title}`);
+      expect(response.body, url).toContain('name="robots" content="noindex, follow"');
+      expect(response.body, url).not.toContain('rel="canonical"');
+    }
+    await app.close();
+  });
+
   it('отвечает 404, пока перевода страницы нет', async () => {
     const app = await createStaticApp({ files });
     for (const url of ['/fr', '/de/faq', '/de/vacancies', '/en/..%2Findex']) {

@@ -270,9 +270,9 @@ export default function App() {
           window.location.assign(path);
           return;
         }
-        if (authLanguage === 'en' && path === '/') {
-          // Английская главная — готовая страница сервера, не маршрут приложения.
-          window.location.assign('/en/');
+        if (authLanguage !== 'ru' && path === '/') {
+          // Главная на языке страницы — готовая страница сервера, не маршрут приложения.
+          window.location.assign(`/${authLanguage}/`);
           return;
         }
         window.history.pushState(null, '', localizeAuthTarget(path, authLanguage));
@@ -325,7 +325,7 @@ export default function App() {
       rememberSignedIn(Boolean(session), session?.role, session?.features?.cabinetB640);
       if (!session) forgetInterfaceLanguage();
       else if (
-        syncInterfaceLanguage(session.interfaceLanguage, leavingEnglishAuth(authLanguage, session))
+        syncInterfaceLanguage(session.interfaceLanguage, leavingTranslatedAuth(authLanguage, session))
       )
         return;
       if (session?.emailVerified === false) {
@@ -589,7 +589,7 @@ export default function App() {
     if (session === null) clearCountryFitScenario();
     if (session === null) forgetInterfaceLanguage();
     else if (
-      syncInterfaceLanguage(session.interfaceLanguage, leavingEnglishAuth(authLanguage, session))
+      syncInterfaceLanguage(session.interfaceLanguage, leavingTranslatedAuth(authLanguage, session))
     )
       return;
     // A delayed restore must never replace a login/logout completed after it.
@@ -964,8 +964,8 @@ function AuthLoadingFallback() {
 }
 
 /** B874: язык кабинета берётся из аккаунта; с английской страницы входа другой язык уходит сразу в кабинет. */
-function leavingEnglishAuth(language: AuthLanguage, session: AuthUser): string | undefined {
-  if (language !== 'en') return undefined;
+function leavingTranslatedAuth(language: AuthLanguage, session: AuthUser): string | undefined {
+  if (language === 'ru') return undefined;
   return session.emailVerified === false ? '/verify-email' : '/app';
 }
 
