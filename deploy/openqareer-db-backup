@@ -9,8 +9,9 @@
 #          скорость чтения ограничена OPENQAREER_BACKUP_READ_MBPS (100 МБ/с). Целостность на хосте
 #          не проверяется (нет места): quick_check делает openqareer-db-restore-drill там, где место
 #          есть. Хранятся 2 последние.
-# users: копия → проверка → zstd -T2 | age -R <публичный ключ> → загрузка с манифестом и сверкой
-# размера → сообщение владельцу. Сторож: WAL > 2 ГБ (при потоке full — 8 ГБ, читатель держит
+# users: копия → проверка → zstd -T2 | age -R <публичный ключ> | rclone rcat потоком, без архива на
+# диске (B902: архив 5,5 ГБ съедал место) → сверка размера и sha256 объекта из S3 → манифест →
+# сообщение владельцу. Архивы users от прежних версий удаляются только после такой же сверки. Сторож: WAL > 2 ГБ (при потоке full — 8 ГБ, читатель держит
 # чекпойнт всё время потока) или задержка сайта > 5 с; на сторожевой остановке недозагруженный
 # объект удаляется.
 # Секреты: /etc/openqareer/backup.env (CLOUDRU_*), Telegram — две строки из openqareer.env.
@@ -23,7 +24,7 @@ readonly WORK="${OPENQAREER_BACKUP_DIR:-/var/lib/openqareer-backup}"
 readonly BACKUP_ENV=/etc/openqareer/backup.env
 readonly APP_ENV=/etc/openqareer/openqareer.env
 readonly RECIPIENT=/etc/openqareer/backup-age.pub
-readonly LIB=/usr/local/lib/openqareer
+readonly LIB="${OPENQAREER_BACKUP_LIB:-/usr/local/lib/openqareer}"
 readonly NODE="${OPENQAREER_NODE:-/opt/openqareer/node-v24.14.1-linux-x64/bin/node}"
 readonly BUCKET="${OPENQAREER_BACKUP_BUCKET:-openqareer-data}"
 readonly WAL_MAX=$((2 * 1024 * 1024 * 1024))
@@ -34,6 +35,11 @@ readonly CHECK_MBPS="${OPENQAREER_BACKUP_CHECK_MBPS:-40}"
 readonly CHECK_MEMORY="${OPENQAREER_BACKUP_CHECK_MEMORY:-512M}"
 readonly CHECK_TIMEOUT="${OPENQAREER_BACKUP_CHECK_TIMEOUT:-3h}"
 readonly GIB=$((1024 * 1024 * 1024))
+# B902: копия users идёт через файл копии (в норме десятки МБ). Запас 4 ГБ свободного места держим
+# сверх допуска на файл копии; ниже порога во время работы задача останавливается.
+readonly USERS_RESERVE=$((4 * GIB))
+readonly USERS_COPY_MAX=$((2 * GIB))
+readonly DISK_FLOOR="${OPENQAREER_BACKUP_DISK_FLOOR:-$GIB}"
 
 step=start
 tier=users
@@ -43,7 +49,7 @@ readback=''
 source_check=''
 guard_reason=''
 log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*"; }
-free_bytes() { df --output=avail -B1 "$WORK" | tail -1; }
+free_bytes() { df -Pk "$WORK" | awk 'NR == 2 { printf "%.0f\n", $4 * 1024 }'; }
 gb() { awk -v b="$1" 'BEGIN { printf "%.1f", b / 1073741824 }' | tr . ,; }
 # «7,0 ГБ» или «4,2 МБ»: копия незаменимых данных весит мегабайты.
 human() { awk -v b="$1" 'BEGIN { if (b >= 1073741824) printf "%.1f ГБ", b / 1073741824; else printf "%.1f МБ", b / 1048576 }' | tr . ,; }
@@ -76,8 +82,8 @@ telegram() {
 on_error() {
   local -r reason="${1:-код $?}"
   log "FAILED $tier at $step: $reason"
-  telegram "Бэкап базы $(TZ=Europe/Moscow date +%d.%m), $(tier_word) — не удался на шаге «$step»: $reason"
-  rm -f -- "$WORK"/*.copy.db "$WORK"/*.copy.db-* "$WORK"/*.partial "$WORK"/full.sum.json "$WORK"/full.sizes.json
+  telegram "Бэкап базы $(TZ=Europe/Moscow date +%d.%m), $(tier_word) — не удался на шаге «${step}»: $reason"
+  rm -f -- "$WORK"/*.copy.db "$WORK"/*.copy.db-* "$WORK"/*.partial "$WORK"/full.sum.json "$WORK"/full.sizes.json "$WORK"/users.sum.json
   # Поток оборван: недозагруженный объект и незавершённые части не оставляем.
   if [[ -n "$uploading" && -n "$key" ]]; then
     rclone deletefile "oqs3:$BUCKET/$key" 2>/dev/null || true
@@ -115,7 +121,7 @@ stop_job() { kill -- "-$1" 2>/dev/null || kill "$1" 2>/dev/null || true; }
 # превышении останавливает задачу, пишет причину в guard_reason и возвращает 75.
 watch_job() {
   local -r pid="$1" wal_max="${2:-$WAL_MAX}"
-  local since wal stall now
+  local since wal stall now free
   guard_reason=''
   since="$(date +%s)"
   while kill -0 "$pid" 2>/dev/null; do
@@ -126,6 +132,8 @@ watch_job() {
     since="$now"
     if (( wal > wal_max )); then guard_reason="WAL базы больше $(gb "$wal_max") ГБ ($(gb "$wal") ГБ)"; fi
     if (( ${stall:-0} > STALL_MAX_MS )); then guard_reason="задержка сайта ${stall} мс"; fi
+    free="$(free_bytes)"
+    if (( free < DISK_FLOOR )); then guard_reason="на диске осталось $(gb "$free") ГБ, меньше $(gb "$DISK_FLOOR") ГБ"; fi
     if [[ -n "$guard_reason" ]]; then stop_job "$pid"; wait "$pid" || true; return 75; fi
   done
   wait "$pid"
@@ -200,21 +208,82 @@ check_copy() {
   [[ "$integrity" == ok ]] || on_error "$pragma: $integrity"
 }
 
-pack_copy() {
-  step='сжатие и шифрование'
-  nice -n 19 ionice -c3 zstd -T2 -q -c "$copy" | age -R "$RECIPIENT" > "$archive.partial"
-  mv -- "$archive.partial" "$archive"
-  rm -f -- "$copy"
-  sha="$(sha256sum "$archive" | cut -d' ' -f1)"
-  size="$(stat -c %s "$archive")"
+# Размер объекта в S3 (байты) или -1, если его нет.
+remote_size() {
+  rclone lsjson "oqs3:$BUCKET/$1" 2>/dev/null |
+    "$NODE" -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s)[0]?.Size ?? -1)}catch{console.log(-1)}})' ||
+    echo -1
 }
 
-upload() {
-  step='загрузка в S3'
-  rclone copyto --s3-upload-concurrency 4 "$archive" "oqs3:$BUCKET/$key"
+# B902: копия → zstd → age → объект в S3 одним потоком, архива на диске нет. sha256 и размер
+# считаются по пути (tee); затем размер в бакете и чтение объекта обратно со сверкой sha256.
+# Только после этого файл копии удаляется. Обрыв любой стадии (pipefail) удаляет недозагруженный объект.
+stream_users() {
+  step='сжатие, шифрование и загрузка в S3'
+  rm -f -- "$WORK/users.sum.json"
+  uploading=1
+  set -m
+  (
+    trap - ERR
+    set -o pipefail
+    nice -n 19 ionice -c3 zstd -T2 -q -c "$copy" |
+      age -R "$RECIPIENT" |
+      "$NODE" "$LIB/dbBackupStream.mjs" tee "$WORK/users.sum.json" |
+      rclone rcat --s3-upload-concurrency 4 "oqs3:$BUCKET/$key"
+  ) &
+  local -r pid=$!
+  set +m
+  guard "$pid"
+  sha="$("$NODE" -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).sha256)' "$WORK/users.sum.json")"
+  size="$("$NODE" -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).bytes)' "$WORK/users.sum.json")"
   local remote
-  remote="$(rclone lsjson "oqs3:$BUCKET/$key" | "$NODE" -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s)[0]?.Size ?? -1))')"
-  (( remote == size )) || on_error "размер в бакете $remote не равен $size"
+  remote="$(remote_size "$key")"
+  (( remote == size && size > 0 )) || on_error "размер в бакете $remote не равен $size"
+  readback_full
+  uploading=''
+  rm -f -- "$copy" "$WORK/users.sum.json"
+}
+
+# B902, решение владельца 21.12: локальный архив users удаляется, когда проверено, что он целиком в
+# облаке: тот же размер и тот же sha256 (объект читается из S3 заново). Иначе файл остаётся, владельцу
+# уходит сообщение. Трогаются только файлы openqareer-users-ГГГГММДД-ЧЧММ.db.zst.age в $WORK.
+purge_verified_archives() {
+  step='сверка локальных архивов с S3'
+  local file name stamp object local_size local_sha remote_len remote_sha
+  for file in "$WORK"/openqareer-users-*.db.zst.age; do
+    [[ -f "$file" ]] || continue
+    name="$(basename "$file")"
+    if [[ ! "$name" =~ ^openqareer-users-([0-9]{8})-[0-9]{4}\.db\.zst\.age$ ]]; then continue; fi
+    stamp="${BASH_REMATCH[1]}"
+    object="db/users/${stamp:0:4}/${stamp:4:2}/$name"
+    local_size="$(wc -c < "$file" | tr -d ' ')"
+    remote_len="$(remote_size "$object")"
+    if (( remote_len != local_size )); then
+      log "keep $name: в S3 размер $remote_len, локально $local_size"
+      telegram "Бэкап базы: локальный архив $name оставлен — в S3 размер $remote_len, у файла $local_size. Освободите место вручную, когда выясните причину."
+      continue
+    fi
+    local_sha="$(sha256sum "$file" | cut -d' ' -f1)"
+    remote_sha="$(rclone cat "oqs3:$BUCKET/$object" 2>/dev/null | nice -n 19 ionice -c3 sha256sum | cut -d' ' -f1)" || remote_sha=''
+    if [[ -n "$remote_sha" && "$remote_sha" == "$local_sha" ]]; then
+      rm -f -- "$file"
+      log "purged $name: размер $local_size и sha256 совпали с объектом в S3"
+    else
+      log "keep $name: sha256 объекта в S3 не совпал"
+      telegram "Бэкап базы: локальный архив $name оставлен — контрольная сумма (sha256) объекта в S3 не совпала с файлом. Освободите место вручную, когда выясните причину."
+    fi
+  done
+}
+
+# До копии: места хватает на файл копии и запас 4 ГБ, иначе понятная ошибка вместо ENOSPC посреди работы.
+preflight_users() {
+  step='проверка места'
+  local -r need="${OPENQAREER_BACKUP_USERS_NEED:-$((USERS_RESERVE + USERS_COPY_MAX))}"
+  local avail
+  avail="$(free_bytes)"
+  if (( avail < need )); then
+    on_error "мало места под копию: свободно $(gb "$avail") ГБ, нужно $(gb "$need") ГБ (запас $(gb "$USERS_RESERVE") ГБ и файл копии до $(gb "$USERS_COPY_MAX") ГБ); освободите место на диске сервера"
+  fi
 }
 
 manifest() {
@@ -285,23 +354,21 @@ run_users() {
   local stamp
   stamp="$(TZ=Europe/Moscow date +%Y%m%d-%H%M)"
   key="db/users/${stamp:0:4}/${stamp:4:2}/openqareer-users-$stamp.db.zst.age"
-  archive="$WORK/openqareer-users-$stamp.db.zst.age"
   copy="$WORK/users.copy.db"
   rm -f -- "$copy" "$copy"-*
-  local t0 t1 t2 t3 t4
+  purge_verified_archives
+  preflight_users
+  local t0 t1 t2 t3
   t0="$(date +%s)"; copy_users
   t1="$(date +%s)"; check_copy integrity_check
-  t2="$(date +%s)"; pack_copy
-  t3="$(date +%s)"; upload
-  t4="$(date +%s)"
-  manifest integrity_check $((t1 - t0)) $((t2 - t1)) $((t3 - t2)) $((t4 - t3))
+  t2="$(date +%s)"; stream_users
+  t3="$(date +%s)"
+  manifest integrity_check $((t1 - t0)) $((t2 - t1)) 0 $((t3 - t2))
   step='ссылка'
   local link
   link="$(rclone link --expire 7d "oqs3:$BUCKET/$key")"
-  log "done users: key=$key bytes=$size copy=$((t1 - t0))s check=$((t2 - t1))s pack=$((t3 - t2))s upload=$((t4 - t3))s"
-  telegram "Бэкап базы $(TZ=Europe/Moscow date +'%d.%m %H:%M'), $(tier_word) — готово. $(human "$size"), проверка целостности: $integrity, загрузка $(minutes $((t4 - t3))) мин. Скачать (ссылка 7 дней): $link"
-  # Локально остаётся только последняя копия данных.
-  find "$WORK" -maxdepth 1 -name 'openqareer-users-*.db.zst.age' ! -name "$(basename "$archive")" -delete
+  log "done users: key=$key bytes=$size copy=$((t1 - t0))s check=$((t2 - t1))s stream=$((t3 - t2))s"
+  telegram "Бэкап базы $(TZ=Europe/Moscow date +'%d.%m %H:%M'), $(tier_word) — готово. $(human "$size"), проверка целостности: $integrity, поток в S3 без локального архива, $(minutes $((t3 - t2))) мин; объект из S3 прочитан обратно, sha256 сошёлся. Скачать (ссылка 7 дней): $link"
 }
 
 # Уровень full: поток базы и WAL в S3 без локального файла → манифест → сообщение.
@@ -347,6 +414,8 @@ main() {
   install -d -m 0700 "$WORK"
   rm -f -- "$WORK"/*.copy.db "$WORK"/*.copy.db-* "$WORK"/*.partial
   rclone_env
+  # Разовая сверка и удаление локальных архивов users (после этого выход): `openqareer-db-backup purge-local`.
+  if [[ "${1:-}" == purge-local ]]; then purge_verified_archives; return 0; fi
   local -r requested="${OPENQAREER_BACKUP_TIER:-auto}"
   if [[ "$requested" != full ]]; then run_users; fi
   if [[ "$requested" == full || ( "$requested" == auto && "$(TZ=Europe/Moscow date +%u)" == 7 ) ]]; then

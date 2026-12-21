@@ -2,10 +2,18 @@
 # (они есть в еженедельной полной). Имя таблицы или префикс со «*». Всё, чего здесь нет,
 # копируется каждый день: новая таблица по умолчанию попадает в копию.
 # Размеры — dbstat на проде 23.11, МБ.
+# B902 (21.12): копия users выросла с 15 МБ до 5,5 ГБ в сжатом виде из-за vacancy_pool_text (описания
+# вакансий пула, ≈5,6 млн строк, ≈9,8 ГБ; строка уходит вместе с записью пула по триггеру) — её не было
+# в списке, потому что описания лежали в vacancy_pool.payload. Рядом — производные от пула и каталога:
+# vacancy_match_facts (6,05 млн строк, 568 МБ в копии на 21.12, триггеры от vacancy_pool_index),
+# pool_source_counts (счётчики на триггерах), города склейки, сводка компаний, кэш подборки.
 
 # Пул вакансий, склейка и индексы (≈26 ГБ)
 vacancy_pool
 vacancy_pool_gone
+vacancy_pool_text
+vacancy_match_facts*
+pool_source_counts*
 vacancy_pool_index
 vacancy_cluster_input
 vacancy_cluster_keys
@@ -20,6 +28,7 @@ vacancy_demand_terms
 vacancy_versions
 vacancies
 cluster_*
+vacancy_city_*
 unclustered_catch_up_state
 remote_scope_backfill_state
 
@@ -38,6 +47,7 @@ recruiter_dossier_cache
 mass_recount_daily
 matched_snapshot_seals
 sealed_matched_lists
+sealed_matched_list_choices
 bulk_llm_*
 
 # Публичный каталог, карты сайта, индексация
@@ -49,6 +59,7 @@ landing_stats
 # Источники и каталог компаний
 freehire_*
 company_directory
+company_admin_summary
 company_placement
 company_discovery_queue
 company_direct_ats_check
