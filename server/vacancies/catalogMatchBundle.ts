@@ -8,7 +8,7 @@ import { join } from 'node:path';
 
 const ENTRY_KEY = 'src/features/site/catalogMatch.tsx';
 
-interface ManifestChunk {
+export interface ManifestChunk {
   readonly file: string;
   readonly css?: readonly string[];
   readonly imports?: readonly string[];
@@ -39,21 +39,33 @@ function stylesOf(manifest: Record<string, ManifestChunk>, entry: ManifestChunk)
   return [...css];
 }
 
+/** The release file the build writes next to the pages; the manifest itself is not shipped. */
+export const MATCH_BUNDLE_FILE = 'match-bundle.json';
+
+/** The window's entry and styles out of a Vite manifest; `null` when the build has no entry. */
+export function matchBundleFromManifest(
+  manifest: Record<string, ManifestChunk>,
+): MatchBundle | null {
+  const entry = manifest[ENTRY_KEY];
+  return entry ? { js: href(entry.file), css: stylesOf(manifest, entry) } : null;
+}
+
 let cache:
   | { readonly file: string; readonly mtimeMs: number; readonly value: MatchBundle | null }
   | undefined;
 
 /** `null` when this build has no window (a dev run, an old release): the buttons stay links. */
 export function readMatchBundle(staticRoot: string): MatchBundle | null {
-  const file = join(staticRoot, '.vite', 'manifest.json');
+  const file = join(staticRoot, MATCH_BUNDLE_FILE);
   if (!existsSync(file)) return null;
   const mtimeMs = statSync(file).mtimeMs;
   if (cache?.file === file && cache.mtimeMs === mtimeMs) return cache.value;
   let value: MatchBundle | null = null;
   try {
-    const manifest = JSON.parse(readFileSync(file, 'utf8')) as Record<string, ManifestChunk>;
-    const entry = manifest[ENTRY_KEY];
-    if (entry) value = { js: href(entry.file), css: stylesOf(manifest, entry) };
+    const parsed = JSON.parse(readFileSync(file, 'utf8')) as Partial<MatchBundle>;
+    if (typeof parsed.js === 'string' && Array.isArray(parsed.css)) {
+      value = { js: parsed.js, css: parsed.css.filter((x): x is string => typeof x === 'string') };
+    }
   } catch {
     value = null;
   }

@@ -1,16 +1,15 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { readMatchBundle } from './catalogMatchBundle';
+import { matchBundleFromManifest, readMatchBundle } from './catalogMatchBundle';
 
 const roots: string[] = [];
 
-function release(manifest: unknown): string {
+function release(file: unknown): string {
   const root = mkdtempSync(join(tmpdir(), 'oq-match-'));
   roots.push(root);
-  mkdirSync(join(root, '.vite'));
-  writeFileSync(join(root, '.vite', 'manifest.json'), JSON.stringify(manifest));
+  writeFileSync(join(root, 'match-bundle.json'), JSON.stringify(file));
   return root;
 }
 
@@ -19,11 +18,10 @@ afterEach(() => {
 });
 
 describe('sign-in window of the catalog pages (B889)', () => {
-  it('reads the hashed entry and the styles of its chunks from the build manifest', () => {
-    const root = release({
+  it('takes the hashed entry and the styles of its chunks from the build manifest', () => {
+    const manifest = {
       'src/features/site/catalogMatch.tsx': {
         file: 'assets/catalogMatch-AAA.js',
-        isEntry: true,
         imports: ['_MatchDialog-BBB.js', '_react-CCC.js'],
       },
       '_MatchDialog-BBB.js': {
@@ -32,15 +30,18 @@ describe('sign-in window of the catalog pages (B889)', () => {
         imports: ['_react-CCC.js'],
       },
       '_react-CCC.js': { file: 'assets/react-CCC.js' },
-    });
-    expect(readMatchBundle(root)).toEqual({
+    };
+    expect(matchBundleFromManifest(manifest)).toEqual({
       js: '/assets/catalogMatch-AAA.js',
       css: ['/assets/MatchDialog-BBB.css'],
     });
+    expect(matchBundleFromManifest({ 'index.html': { file: 'assets/index-X.js' } })).toBeNull();
   });
 
-  it('has no window when the build has no manifest or no entry: the buttons stay links', () => {
+  it('serves what the build wrote; no file or a broken one means no window', () => {
+    const written = { js: '/assets/catalogMatch-AAA.js', css: ['/assets/MatchDialog-BBB.css'] };
+    expect(readMatchBundle(release(written))).toEqual(written);
     expect(readMatchBundle(join(tmpdir(), 'oq-match-absent'))).toBeNull();
-    expect(readMatchBundle(release({ 'index.html': { file: 'assets/index-X.js' } }))).toBeNull();
+    expect(readMatchBundle(release({ js: 5 }))).toBeNull();
   });
 });

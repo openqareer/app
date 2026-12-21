@@ -51,6 +51,7 @@ import { deferEntryScript, landingTokenStats } from '../shared/landingStats';
 import { LegalDocumentPage, legalDocumentTitle } from '../src/features/legal/LegalDocumentPage';
 import { buildLlmsFullTxt, buildLlmsTxt } from '../shared/aeoSurface';
 import { CATALOG_STYLE, CATALOG_STYLESHEET_PATH } from '../server/vacancies/vacancyCatalogDocument';
+import { MATCH_BUNDLE_FILE, matchBundleFromManifest } from '../server/vacancies/catalogMatchBundle';
 import { publicPages } from '../shared/publicPages';
 import {
   LOCALIZABLE_PATHS,
@@ -896,6 +897,9 @@ if (directPath && import.meta.url === pathToFileURL(directPath).href) {
     await readFile(`${distDirectory}/.vite/manifest.json`, 'utf8'),
   ) as Manifest;
   await prerenderShells(indexPath, adminPath, distDirectory, manifest);
+  // B889: the catalog's sign-in window is found by the server through this file.
+  const match = matchBundleFromManifest(manifest);
+  if (match) await writeFile(`${distDirectory}/${MATCH_BUNDLE_FILE}`, JSON.stringify(match));
   // The emitted graph is build input, not a public application resource.
   await unlink(`${distDirectory}/.vite/manifest.json`);
   process.stdout.write(

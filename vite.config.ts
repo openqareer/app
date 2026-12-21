@@ -30,7 +30,7 @@ export default defineConfig({
       // B889: besides the app shell, the sign-in window the server-rendered «Вакансии»
       // pages open on demand (loaded by its manifest entry, never by a fixed path).
       input: {
-        main: resolve(__dirname, 'index.html'),
+        index: resolve(__dirname, 'index.html'),
         catalogMatch: resolve(__dirname, 'src/features/site/catalogMatch.tsx'),
       },
     },
