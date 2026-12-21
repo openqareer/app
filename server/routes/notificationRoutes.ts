@@ -1,5 +1,7 @@
 import { t } from '../../shared/i18n/t';
-import { requestLanguage } from '../i18n/requestLanguage';
+import { CABINET_LANGUAGES, SOURCE_LANGUAGE } from '../../shared/i18n/language';
+import { candidateLetterLanguage } from '../i18n/interfaceLanguageAccess';
+import { inLanguage, requestLanguage } from '../i18n/requestLanguage';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
@@ -326,9 +328,12 @@ async function linkTelegramChat(deps: RouteDeps, request: FastifyRequest): Promi
     await rememberTelegramUsername(deps, request.log, candidateId, update.data.message.from?.username);
   if (candidateId && deps.config.telegramBotToken) {
     try {
+      const language = await candidateLetterLanguage(deps, candidateId);
       await buildNotificationTelegramSender(deps.config.telegramBotToken)({
         chatId,
-        text: t('Уведомления OpenQareer подключены. Управлять ими можно в настройках аккаунта.'),
+        text: inLanguage(language, () =>
+          t('Уведомления OpenQareer подключены. Управлять ими можно в настройках аккаунта.'),
+        ),
       });
     } catch (error) {
       request.log.error(
@@ -343,12 +348,14 @@ async function linkTelegramChat(deps: RouteDeps, request: FastifyRequest): Promi
   }
 }
 
-const unsubscribeQuerySchema = z
-  .object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/u) })
-  .strict();
+/** Ссылку открывают без входа, поэтому язык письма едет в ней самой; у русской ссылки его нет. */
+const unsubscribeSchema = z.object({
+  token: z.string().regex(/^[A-Za-z0-9_-]{43}$/u),
+  language: z.enum(CABINET_LANGUAGES).catch(SOURCE_LANGUAGE),
+});
 
 async function handleUnsubscribePage(request: FastifyRequest, reply: FastifyReply) {
-  const query = unsubscribeQuerySchema.safeParse(request.query);
+  const query = unsubscribeSchema.strict().safeParse(request.query);
   if (!query.success)
     return sendError(
       reply,
@@ -358,18 +365,22 @@ async function handleUnsubscribePage(request: FastifyRequest, reply: FastifyRepl
       t('Ссылка недействительна или устарела.'),
       false,
     );
-  const token = query.data.token;
+  const { token, language } = query.data;
   reply.type('text/html; charset=utf-8');
-  return `<!doctype html><html lang="${requestLanguage()}"><meta charset="utf-8"><title>${t('Настройки писем — OpenQareer')}</title><main><h1>${t('Отписаться от необязательных писем?')}</h1><p>${t('Обязательные сообщения о безопасности и платежах останутся включены.')}</p><form method="post" action="/api/v1/candidate/notifications/unsubscribe"><input type="hidden" name="token" value="${token}"><button type="submit">${t('Отписаться')}</button></form></main></html>`;
+  return inLanguage(language, () => unsubscribePage(token));
+}
+
+function unsubscribePage(token: string): string {
+  return `<!doctype html><html lang="${requestLanguage()}"><meta charset="utf-8"><title>${t('Настройки писем — OpenQareer')}</title><main><h1>${t('Отписаться от необязательных писем?')}</h1><p>${t('Обязательные сообщения о безопасности и платежах останутся включены.')}</p><form method="post" action="/api/v1/candidate/notifications/unsubscribe"><input type="hidden" name="token" value="${token}"><input type="hidden" name="language" value="${requestLanguage()}"><button type="submit">${t('Отписаться')}</button></form></main></html>`;
 }
 
 async function handleUnsubscribe(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
   const payload =
     request.body instanceof URLSearchParams
-      ? { token: request.body.get('token') ?? '' }
+      ? Object.fromEntries(request.body)
       : request.body;
-  const body = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/u) }).safeParse(payload);
+  const body = unsubscribeSchema.safeParse(payload);
   if (!body.success)
     return sendError(
       reply,
@@ -392,6 +403,10 @@ async function handleUnsubscribe(deps: RouteDeps, request: FastifyRequest, reply
       false,
     );
   reply.type('text/html; charset=utf-8');
+  return inLanguage(body.data.language, unsubscribedPage);
+}
+
+function unsubscribedPage(): string {
   return `<!doctype html><html lang="${requestLanguage()}"><meta charset="utf-8"><title>${t('Готово — OpenQareer')}</title><main><h1>${t('Настройки писем обновлены')}</h1><p>${t('Необязательные письма отключены. Обязательные сообщения останутся включены.')}</p></main></html>`;
 }
 
@@ -502,7 +517,7 @@ function registerUnsubscribeFormParser(app: FastifyInstance): void {
     { parseAs: 'string', bodyLimit: 1_024 },
     (_request, body, done) => {
       const fields = new URLSearchParams(String(body));
-      done(null, { token: fields.get('token') ?? '' });
+      done(null, { token: fields.get('token') ?? '', language: fields.get('language') });
     },
   );
 }
@@ -547,6 +562,7 @@ function createDeliveryProcessor(
     resolveCompany: (candidateId, source) => applicationCompany(deps, candidateId, source),
     resolveTimeZone: async (candidateId) =>
       (await deps.authService.getCandidateTimezone?.(candidateId)) ?? null,
+    resolveLanguage: (candidateId) => candidateLetterLanguage(deps, candidateId),
   });
 }
 
@@ -642,5 +658,6 @@ function createUnsubscribeUrl(
   );
   const url = new URL('/api/v1/candidate/notifications/unsubscribe', publicBaseUrl);
   url.searchParams.set('token', token);
+  if (requestLanguage() !== SOURCE_LANGUAGE) url.searchParams.set('language', requestLanguage());
   return url.toString();
 }

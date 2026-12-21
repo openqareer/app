@@ -185,10 +185,19 @@ export function russianText(entries) {
   return [...found.values()].sort((a, b) => a.file.localeCompare(b.file, 'en') || a.line - b.line);
 }
 
-/** Русский текст кабинета: от всех файлов нового кабинета. */
+/** Письма, Telegram и уведомления: экраны их не зовут, поэтому это отдельные входы. */
+const LETTERS = [
+  'server/auth/*Email.ts',
+  'server/auth/emailPrivacyFooter.ts',
+  'server/billing/billingReminderEmail.ts',
+  'server/notifications/notificationDelivery.ts',
+  'server/routes/{notification,telegramLinkState}Routes.ts',
+];
+
+/** Русский текст кабинета: от всех файлов нового кабинета и от писем кандидату. */
 export const cabinetText = () =>
   russianText(
-    globSync('src/features/b640/**/*.{ts,tsx}')
+    globSync(['src/features/b640/**/*.{ts,tsx}', ...LETTERS])
       .filter((file) => !NOT_A_SCREEN.test(file))
       .sort(),
   );

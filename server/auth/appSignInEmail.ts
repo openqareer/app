@@ -1,4 +1,7 @@
 import { createHash } from 'node:crypto';
+import { interfaceLocale, t } from '../../shared/i18n/t';
+import { deviceLabelText } from '../../shared/deviceLabelText';
+import { requestLanguage } from '../i18n/requestLanguage';
 import type { AppSignInDelivery } from './authTypes';
 import { escapeHtml } from './passkeyAddedEmail';
 import { privacyFooterHtml } from './emailPrivacyFooter';
@@ -10,13 +13,17 @@ interface AppSignInNotifierOptions {
   readonly fetchImpl?: typeof fetch;
 }
 
-const WHEN = new Intl.DateTimeFormat('ru-RU', {
-  timeZone: 'Europe/Moscow',
-  day: 'numeric',
-  month: 'long',
-  hour: '2-digit',
-  minute: '2-digit',
-});
+/** Время в письме московское и так и названо. */
+function moscowTime(at: Date): string {
+  const time = new Intl.DateTimeFormat(interfaceLocale(), {
+    timeZone: 'Europe/Moscow',
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(at);
+  return t('{time} по Москве', { time });
+}
 
 /**
  * B755: письмо владельцу о входе в приложение через системный лист — сразу, с устройством и
@@ -32,9 +39,9 @@ export function buildAppSignInNotifier({
   return async (input) => {
     const securityUrl = new URL('/app/account/security', publicBaseUrl).toString();
     const greeting = input.displayName
-      ? `Здравствуйте, ${escapeHtml(input.displayName)}!`
-      : 'Здравствуйте!';
-    const when = `${WHEN.format(input.at)} по Москве`;
+      ? t('Здравствуйте, {name}!', { name: escapeHtml(input.displayName) })
+      : t('Здравствуйте!');
+    const when = moscowTime(input.at);
     const response = await fetchImpl('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
@@ -49,7 +56,7 @@ export function buildAppSignInNotifier({
       body: JSON.stringify({
         from,
         to: [input.email],
-        subject: 'Вход в приложение OpenQareer',
+        subject: t('Вход в приложение OpenQareer'),
         html: appSignInHtml(greeting, input.deviceLabel, when, securityUrl),
       }),
     });
@@ -66,13 +73,13 @@ function appSignInHtml(
   securityUrl: string,
 ): string {
   return `<!doctype html>
-<html lang="ru">
+<html lang="${requestLanguage()}">
   <body style="margin:0;background:#f4f7f6;font-family:Arial,sans-serif;color:#17211f">
     <main style="max-width:560px;margin:0 auto;padding:32px 24px">
       <p style="margin:0 0 16px;font-size:16px;line-height:1.5">${greeting}</p>
-      <p style="margin:0 0 24px;font-size:16px;line-height:1.5">Выполнен вход в ваш аккаунт OpenQareer: «${escapeHtml(deviceLabel)}», ${escapeHtml(when)}.</p>
-      <a href="${escapeHtml(securityUrl)}" style="display:inline-block;padding:12px 18px;border-radius:12px;background:#2f6f62;color:#ffffff;text-decoration:none;font-weight:700">Вход и безопасность</a>
-      <p style="margin:24px 0 0;color:#60736e;font-size:13px;line-height:1.5">Если это были не вы, завершите эту сессию в «Вход и безопасность» и смените пароль.</p>
+      <p style="margin:0 0 24px;font-size:16px;line-height:1.5">${t('Выполнен вход в ваш аккаунт OpenQareer: «{device}», {when}.', { device: escapeHtml(deviceLabelText(deviceLabel)), when: escapeHtml(when) })}</p>
+      <a href="${escapeHtml(securityUrl)}" style="display:inline-block;padding:12px 18px;border-radius:12px;background:#2f6f62;color:#ffffff;text-decoration:none;font-weight:700">${t('Вход и безопасность')}</a>
+      <p style="margin:24px 0 0;color:#60736e;font-size:13px;line-height:1.5">${t('Если это были не вы, завершите эту сессию в «Вход и безопасность» и смените пароль.')}</p>
       ${privacyFooterHtml()}
     </main>
   </body>

@@ -55,7 +55,7 @@ const REASONS = {
     'src/features/today/todayFormat.ts#COMMON_RUSSIAN_GIVEN_NAMES',
   ],
   'значение хранится или сравнивается, на экран идёт перевод': [
-    'src/features/b640/account/model.ts#deviceLabelText',
+    'shared/deviceLabelText.ts#deviceLabelText',
     'src/features/b640/account/tariffGrid.ts#LIMIT_ROWS',
     'src/features/b640/apply/ats/atsQuestions.ts#{NO,YES}',
     'src/features/b640/apply/model/choiceModel.ts#optionText',

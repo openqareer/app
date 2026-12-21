@@ -1,3 +1,4 @@
+import type { CandidateLanguageChoice } from './accountOpsStore';
 import type { InterfaceLanguage } from '../../shared/i18n/language';
 import type { LimitStore } from './limitStore';
 import type { CandidateIdentity, CandidateStore } from '../data/candidateStore';
@@ -296,6 +297,8 @@ export interface SessionAuth {
   getCandidateEmail?(candidateId: string): Promise<string | null>;
   /** n02: пояс из «Приложения» для 09:00 сводки уведомлений; `null` — не выбран. */
   getCandidateTimezone?(candidateId: string): Promise<string | null>;
+  /** B845: выбор языка для писем и Telegram; кому выбор открыт, решает `candidateLetterLanguage`. */
+  getCandidateLanguage?(candidateId: string): Promise<CandidateLanguageChoice | null>;
   /** B173: proof of which published documents the account accepted, and when. */
   recordLegalConsent?(input: {
     userId: string;

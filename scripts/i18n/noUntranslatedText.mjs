@@ -41,6 +41,10 @@ export const noUntranslatedText = {
  * Из общих частей осталась витрина `/app/kit`.
  */
 export const TRANSLATED_FILES = [
+  'server/auth/{appSignIn,passkeyAdded,passwordReset,emailVerification}Email.ts',
+  'server/auth/emailPrivacyFooter.ts',
+  'server/billing/billingReminderEmail.ts',
+  'server/notifications/notificationDelivery.ts',
   'server/billing/{billingRoutes,tariffFeatures,tariffQuotas}.ts',
   'server/routes/{hhSession,notification,passkey,twoFactor}Routes.ts',
   'server/domain/{candidateStatus,footprintRisk,footprintText,growthGoal,profileHistoryText,roleSkillText}.ts',

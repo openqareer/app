@@ -1,20 +1,15 @@
+import { t } from '../../shared/i18n/t';
 import { legalPath } from '../../shared/legalRegistry';
 import { localizedPath } from '../../shared/siteLanguages';
 import { requestLanguage } from '../i18n/requestLanguage';
 
 /** Письма уходят с адреса сайта, поэтому ссылка на политику не зависит от окружения. */
 const ORIGIN = 'https://openqareer.com';
-const POLICIES = {
-  ru: { label: 'Политика обработки персональных данных', url: `${ORIGIN}${legalPath('privacy')}` },
-  en: {
-    label: 'Privacy policy',
-    url: `${ORIGIN}${localizedPath(legalPath('privacy'), 'en')}`,
-  },
-} as const;
 
-/** Своё письмо есть у русского и английского; остальные языки получают английское. */
+/** Политика опубликована на русском и английском: остальные языки ведём на английскую. */
 function policy() {
-  return requestLanguage() === 'ru' ? POLICIES.ru : POLICIES.en;
+  const path = localizedPath(legalPath('privacy'), requestLanguage() === 'ru' ? 'ru' : 'en');
+  return { label: t('Политика обработки персональных данных'), url: `${ORIGIN}${path}` };
 }
 
 export function privacyFooterText(): string {

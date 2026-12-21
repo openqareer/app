@@ -143,7 +143,7 @@ msgid "«Сегодня» не загрузилось."
 msgstr "Aujourd’hui ne s’est pas chargé."
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:48
+#: src/features/b640/account/model.ts:49
 msgid "{account} · подключено"
 msgstr "{account} · connecté"
 
@@ -761,7 +761,7 @@ msgid "{field}: «{value}»"
 msgstr "{field} : {value}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:43
+#: src/features/b640/account/model.ts:44
 msgid "{first} и {last} подключены"
 msgstr "{first} et {last} connectés"
 
@@ -816,7 +816,7 @@ msgid "{interviews, plural, one {# интервью} few {# интервью} ma
 msgstr "{interviews, plural, one {# entretien} other {# entretiens}}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:144
+#: src/features/b640/account/model.ts:137
 msgid "{join} и {last}"
 msgstr "{join} et {last}"
 
@@ -1030,7 +1030,7 @@ msgid "plan.activated"
 msgstr "{name} est actif"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:42
+#: src/features/b640/account/model.ts:43
 msgid "{name} подключён"
 msgstr "{name} connecté"
 
@@ -1305,6 +1305,11 @@ msgstr "{text} net"
 #: src/features/b640/vacancies/list/WideDetail.tsx:91
 msgid "{text}, вы просите от {floor}"
 msgstr "{text}, vous voulez {floor} ou plus"
+
+#. js-lingui-explicit-id
+#: server/auth/appSignInEmail.ts:25
+msgid "{time} по Москве"
+msgstr "{time}, heure de Moscou"
 
 #. js-lingui-explicit-id
 #: src/features/b640/footprint/SummaryView.tsx:126
@@ -2112,6 +2117,11 @@ msgid "Автопродление"
 msgstr "Renouvellement automatique"
 
 #. js-lingui-explicit-id
+#: server/billing/billingReminderEmail.ts:37
+msgid "Автопродление можно отключить в OpenQareer в разделе «Тарифы». При отмене доступ останется до конца оплаченного периода."
+msgstr "Vous pouvez désactiver le renouvellement automatique dans OpenQareer, rubrique « Tarifs ». En cas d’annulation, vous gardez l’accès jusqu’à la fin de la période payée."
+
+#. js-lingui-explicit-id
 #: server/billing/billingRoutes.ts:424
 msgid "Автопродление пока недоступно. Оплатите тариф на месяц."
 msgstr "Le renouvellement automatique n’est pas encore disponible. Payez plutôt un mois."
@@ -2697,7 +2707,7 @@ msgid "В PDF слишком мало читаемого текста. Испо�
 msgstr "Ce PDF contient trop peu de texte lisible. Utilisez un PDF avec texte sélectionnable ou saisissez-le à la main."
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:131
+#: src/features/b640/account/model.ts:124
 msgid "в Telegram"
 msgstr "sur Telegram"
 
@@ -2759,6 +2769,16 @@ msgstr "Indiqué à {original} ; {rates}"
 #: src/features/b640/vacancies/format.ts:233
 msgid "В валюте оценки {original}; {rates}"
 msgstr "Estimé à {original} ; {rates}"
+
+#. js-lingui-explicit-id
+#: server/auth/passkeyAddedEmail.ts:60
+msgid "В ваш аккаунт OpenQareer добавлен вход по Touch ID / Face ID на устройстве «{device}»."
+msgstr "La connexion par Touch ID / Face ID a été ajoutée à votre compte OpenQareer sur l’appareil « {device} »."
+
+#. js-lingui-explicit-id
+#: server/auth/passkeyAddedEmail.ts:63
+msgid "В ваш аккаунт OpenQareer добавлен вход по Touch ID / Face ID."
+msgstr "La connexion par Touch ID / Face ID a été ajoutée à votre compte OpenQareer."
 
 #. js-lingui-explicit-id
 #: server/domain/salaryMarketAnswer.ts:74
@@ -2980,7 +3000,7 @@ msgid "В предложении нет проверяемого раздела 
 msgstr "La suggestion ne contient ni section de profil vérifiable ni nouvelle formulation."
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:129
+#: src/features/b640/account/model.ts:122
 msgid "в приложении"
 msgstr "dans l’application"
 
@@ -3269,7 +3289,7 @@ msgid "Вакансии новой профессии: {profession}"
 msgstr "Offres dans le nouveau domaine : {profession}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:121
+#: src/features/b640/account/model.ts:114
 msgid "Вакансии нужных компаний"
 msgstr "Offres dans les entreprises cibles"
 
@@ -3553,6 +3573,11 @@ msgstr "Votre question au coach IA"
 #: src/features/b640/platforms/linkedin/StrategyView.tsx:152
 msgid "Ваш голос"
 msgstr "Votre voix"
+
+#. js-lingui-explicit-id
+#: server/auth/emailVerificationEmail.ts:71
+msgid "Ваш код подтверждения: {code}. Он действует 15 минут. Если это были не вы, проигнорируйте письмо."
+msgstr "Votre code de vérification est {code}. Il est valable 15 minutes. Si vous ne l’avez pas demandé, ignorez cet e-mail."
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/StartDone.tsx:185
@@ -4303,8 +4328,8 @@ msgid "Войдите заново."
 msgstr "Reconnectez-vous."
 
 #. js-lingui-explicit-id
-#: server/routes/appCodeRoutes.ts:65
-#: server/routes/appCodeRoutes.ts:71
+#: server/routes/appCodeRoutes.ts:67
+#: server/routes/appCodeRoutes.ts:73
 msgid "Войдите на сайте."
 msgstr "Connectez-vous sur le site."
 
@@ -4584,6 +4609,7 @@ msgid "Все связи"
 msgstr "Tous les contacts"
 
 #. js-lingui-explicit-id
+#: server/notifications/notificationDelivery.ts:224
 #: src/features/b640/routes/today.ts:13
 #: src/features/b640/today/NotificationsPanel.tsx:146
 msgid "Все уведомления"
@@ -4748,6 +4774,11 @@ msgid "Вход в кабинет"
 msgstr "Connexion"
 
 #. js-lingui-explicit-id
+#: server/auth/appSignInEmail.ts:59
+msgid "Вход в приложение OpenQareer"
+msgstr "Connexion à l’application OpenQareer"
+
+#. js-lingui-explicit-id
 #: src/features/b640/account/ConnectionsScreen.tsx:391
 msgid "вход выполнен"
 msgstr "connecté"
@@ -4788,6 +4819,8 @@ msgid "Вход закрыт. Вернуть: {address}"
 msgstr "La connexion est fermée. Pour restaurer : {address}"
 
 #. js-lingui-explicit-id
+#: server/auth/appSignInEmail.ts:81
+#: server/auth/passkeyAddedEmail.ts:70
 #: src/features/b640/account/AccountSide.tsx:12
 #: src/features/b640/account/SectionsScreen.tsx:137
 #: src/features/b640/account/SecurityScreen.tsx:337
@@ -4838,7 +4871,7 @@ msgid "Входит в любой тариф"
 msgstr "Inclus dans tous les tarifs"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:77
+#: src/features/b640/account/model.ts:78
 msgid "вчера, {time}"
 msgstr "hier, {time}"
 
@@ -5307,9 +5340,14 @@ msgid "выключены"
 msgstr "désactivé"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:143
+#: src/features/b640/account/model.ts:136
 msgid "Выключены"
 msgstr "Désactivé"
+
+#. js-lingui-explicit-id
+#: server/auth/appSignInEmail.ts:80
+msgid "Выполнен вход в ваш аккаунт OpenQareer: «{device}», {when}."
+msgstr "Une connexion à votre compte OpenQareer a eu lieu : « {device} », {when}."
 
 #. js-lingui-explicit-id
 #: src/features/b640/platforms/linkedin/SectionOffer.tsx:138
@@ -5786,7 +5824,7 @@ msgid "Готово"
 msgstr "Terminé"
 
 #. js-lingui-explicit-id
-#: server/routes/notificationRoutes.ts:395
+#: server/routes/notificationRoutes.ts:410
 msgid "Готово — OpenQareer"
 msgstr "Terminé — OpenQareer"
 
@@ -5844,7 +5882,7 @@ msgid "Да, это я"
 msgstr "Oui, c’est moi"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:92
+#: src/features/b640/account/model.ts:93
 msgid "давно"
 msgstr "il y a un moment"
 
@@ -5908,7 +5946,7 @@ msgid "данные загружены"
 msgstr "données importées"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:50
+#: src/features/b640/account/model.ts:51
 msgid "данные загружены, вход не выполнен"
 msgstr "données importées, non connecté"
 
@@ -6745,6 +6783,11 @@ msgid "Добавить:"
 msgstr "Ajouter :"
 
 #. js-lingui-explicit-id
+#: server/auth/passkeyAddedEmail.ts:44
+msgid "Добавлен вход по Touch ID / Face ID — OpenQareer"
+msgstr "Connexion par Touch ID / Face ID ajoutée à OpenQareer"
+
+#. js-lingui-explicit-id
 #: src/features/b640/career/OwnRole.tsx:107
 msgid "Добавление роли"
 msgstr "Ajout du poste"
@@ -7103,7 +7146,7 @@ msgid "другое подключение"
 msgstr "une autre connexion"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:106
+#: src/features/b640/account/model.ts:99
 msgid "Другое устройство"
 msgstr "Autre appareil"
 
@@ -7214,6 +7257,11 @@ msgid "Если аккаунт существует, письмо со ссыл�
 msgstr "Si un compte existe, nous avons envoyé un lien de réinitialisation à cette adresse."
 
 #. js-lingui-explicit-id
+#: server/auth/passwordResetEmail.ts:70
+msgid "Если вы не запрашивали сброс, ничего делать не нужно."
+msgstr "Si vous n’avez pas demandé de réinitialisation, vous n’avez rien à faire."
+
+#. js-lingui-explicit-id
 #: src/features/b640/offers/OfferFields.tsx:198
 msgid "Если отличается от оклада"
 msgstr "S’il diffère de votre salaire"
@@ -7227,6 +7275,16 @@ msgstr "Si le texte proposé ne convient pas, vous trouverez « Autre version »
 #: src/features/site/MatchDialog.tsx:275
 msgid "Если резюме уже в профиле, сразу покажем совпадение с этой вакансией."
 msgstr "Si votre CV est déjà dans votre profil, nous vous montrerons tout de suite votre adéquation avec cette offre."
+
+#. js-lingui-explicit-id
+#: server/auth/appSignInEmail.ts:82
+msgid "Если это были не вы, завершите эту сессию в «Вход и безопасность» и смените пароль."
+msgstr "Si ce n’était pas vous, fermez cette session dans « Connexion et sécurité » et changez votre mot de passe."
+
+#. js-lingui-explicit-id
+#: server/auth/passkeyAddedEmail.ts:71
+msgid "Если это были не вы, смените пароль: при сбросе пароля все ключи входа удаляются."
+msgstr "Si ce n’était pas vous, changez votre mot de passe. Sa réinitialisation supprime toutes les clés d’accès."
 
 #. js-lingui-explicit-id
 #: src/features/b640/interview/model/mockModel.ts:25
@@ -8236,6 +8294,11 @@ msgid "Задайте город, формат и деньги"
 msgstr "Définissez votre ville, votre mode de travail et votre salaire"
 
 #. js-lingui-explicit-id
+#: server/auth/passwordResetEmail.ts:69
+msgid "Задать новый пароль"
+msgstr "Définir un nouveau mot de passe"
+
+#. js-lingui-explicit-id
 #: src/features/b640/adaptation/ResultRows.tsx:58
 msgid "Задать цели"
 msgstr "Définir des objectifs"
@@ -8870,7 +8933,7 @@ msgid "Запрос заполнен неверно."
 msgstr "La demande n’est pas correctement remplie."
 
 #. js-lingui-explicit-id
-#: server/routes/notificationRoutes.ts:301
+#: server/routes/notificationRoutes.ts:303
 msgid "Запрос не принят."
 msgstr "La demande n’a pas été acceptée."
 
@@ -9025,6 +9088,20 @@ msgid "Здоровье"
 msgstr "Santé"
 
 #. js-lingui-explicit-id
+#: server/auth/appSignInEmail.ts:42
+#: server/auth/passkeyAddedEmail.ts:28
+#: server/auth/passwordResetEmail.ts:63
+msgid "Здравствуйте, {name}!"
+msgstr "Bonjour {name},"
+
+#. js-lingui-explicit-id
+#: server/auth/appSignInEmail.ts:43
+#: server/auth/passkeyAddedEmail.ts:29
+#: server/auth/passwordResetEmail.ts:64
+msgid "Здравствуйте!"
+msgstr "Bonjour,"
+
+#. js-lingui-explicit-id
 #: src/features/b640/footprint/footprintModel.ts:265
 msgid "Здравствуйте! Прошу удалить мою учётную запись и все связанные с ней данные. Я больше не пользуюсь сервисом и отзываю согласие на обработку персональных данных."
 msgstr "Bonjour ! Veuillez supprimer mon compte et toutes les données associées. Je n’utilise plus le service et je retire mon consentement au traitement de mes données personnelles."
@@ -9033,6 +9110,11 @@ msgstr "Bonjour ! Veuillez supprimer mon compte et toutes les données associé
 #: src/features/b640/footprint/footprintModel.ts:261
 msgid "Здравствуйте! Прошу удалить мою учётную запись на странице {url} и все связанные с ней данные. Я больше не пользуюсь сервисом и отзываю согласие на обработку персональных данных."
 msgstr "Bonjour ! Veuillez supprimer mon compte sur {url} et toutes les données associées. Je n’utilise plus le service et je retire mon consentement au traitement de mes données personnelles."
+
+#. js-lingui-explicit-id
+#: server/billing/billingReminderEmail.ts:30
+msgid "Здравствуйте."
+msgstr "Bonjour,"
 
 #. js-lingui-explicit-id
 #: src/features/b640/footprint/footprintModel.ts:252
@@ -10114,7 +10196,7 @@ msgid "Итоги не сохранились, попробуйте ещё ра�
 msgstr "Impossible d’enregistrer vos notes. Réessayez."
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:122
+#: src/features/b640/account/model.ts:115
 msgid "Итоги недели"
 msgstr "Bilan hebdomadaire"
 
@@ -10968,6 +11050,11 @@ msgstr "Ce code ne correspond pas. Vérifiez l’adresse e-mail et réessayez."
 #: src/features/site/EmailVerificationPage.tsx:153
 msgid "Код отправлен на {email}."
 msgstr "Nous avons envoyé un code à {email}."
+
+#. js-lingui-explicit-id
+#: server/auth/emailVerificationEmail.ts:67
+msgid "Код подтверждения email — OpenQareer"
+msgstr "Votre code de vérification OpenQareer"
 
 #. js-lingui-explicit-id
 #: src/features/b640/account/TwoFactorSection.tsx:136
@@ -11959,6 +12046,11 @@ msgid "Мы отправили код на {email}. Он действует 15 �
 msgstr "Nous avons envoyé un code à {email}. Il est valable 15 minutes."
 
 #. js-lingui-explicit-id
+#: server/auth/passwordResetEmail.ts:66
+msgid "Мы получили запрос на сброс пароля. Ссылка действует один час и сработает только один раз."
+msgstr "Nous avons reçu une demande de réinitialisation de votre mot de passe. Le lien est valable une heure et ne fonctionne qu’une fois."
+
+#. js-lingui-explicit-id
 #: src/features/legal/capabilityConsents.ts:80
 msgid "Мы только читаем открытые страницы: не входим в ваши аккаунты, ничего не публикуем и не просим пароли, телефон или паспортные данные. По фото из профиля в интернете не ищем."
 msgstr "Nous lisons uniquement des pages publiques. Nous ne nous connectons pas à vos comptes, ne publions rien et ne demandons ni mots de passe, ni numéro de téléphone, ni pièces d’identité. Nous ne faisons pas de recherche sur Internet à partir de votre photo de profil."
@@ -12027,7 +12119,7 @@ msgid "На основе резюме: {baseResume}"
 msgstr "Basé sur le CV : {baseResume}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:130
+#: src/features/b640/account/model.ts:123
 msgid "на почту"
 msgstr "par e-mail"
 
@@ -12617,7 +12709,7 @@ msgid "Напоминание компании"
 msgstr "Rappel à l’entreprise"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:118
+#: src/features/b640/account/model.ts:111
 msgid "Напоминания"
 msgstr "Rappels"
 
@@ -12953,12 +13045,12 @@ msgid "Настройки не загрузились"
 msgstr "Les réglages ne se sont pas chargés"
 
 #. js-lingui-explicit-id
-#: server/routes/notificationRoutes.ts:363
+#: server/routes/notificationRoutes.ts:374
 msgid "Настройки писем — OpenQareer"
 msgstr "Réglages des e-mails — OpenQareer"
 
 #. js-lingui-explicit-id
-#: server/routes/notificationRoutes.ts:395
+#: server/routes/notificationRoutes.ts:410
 msgid "Настройки писем обновлены"
 msgstr "Réglages des e-mails mis à jour"
 
@@ -13094,7 +13186,7 @@ msgid "Начнём с того, что вам нужно сейчас. Поме
 msgstr "Commençons par ce dont vous avez besoin maintenant. Vous pourrez le changer à tout moment."
 
 #. js-lingui-explicit-id
-#: server/routes/appCodeRoutes.ts:86
+#: server/routes/appCodeRoutes.ts:88
 msgid "Начните вход в приложении заново."
 msgstr "Relancez la connexion depuis l’application."
 
@@ -13391,7 +13483,7 @@ msgstr "Pas contacté"
 
 #. js-lingui-explicit-id
 #: src/features/b640/account/ConnectionsPhone.tsx:62
-#: src/features/b640/account/model.ts:50
+#: src/features/b640/account/model.ts:51
 msgid "не подключено"
 msgstr "non connecté"
 
@@ -13813,7 +13905,7 @@ msgid "Не удалось войти. Повторите попытку."
 msgstr "Connexion impossible. Réessayez."
 
 #. js-lingui-explicit-id
-#: server/routes/appCodeRoutes.ts:102
+#: server/routes/appCodeRoutes.ts:104
 #: src/features/site/BrowserSignInButton.tsx:39
 msgid "Не удалось войти. Попробуйте ещё раз."
 msgstr "Connexion impossible. Réessayez."
@@ -14342,7 +14434,7 @@ msgid "Не удалось проверить подключения. Повто
 msgstr "Impossible de vérifier les connexions. Réessayez une fois la connexion rétablie."
 
 #. js-lingui-explicit-id
-#: server/routes/notificationRoutes.ts:91
+#: server/routes/notificationRoutes.ts:93
 msgid "Не удалось продолжить этот список. Обновите страницу."
 msgstr "Impossible de charger la suite de cette liste. Actualisez la page."
 
@@ -14893,7 +14985,7 @@ msgid "необязательно"
 msgstr "facultatif"
 
 #. js-lingui-explicit-id
-#: server/routes/notificationRoutes.ts:395
+#: server/routes/notificationRoutes.ts:410
 msgid "Необязательные письма отключены. Обязательные сообщения останутся включены."
 msgstr "Les e-mails facultatifs sont désactivés. Vous recevrez toujours les messages essentiels."
 
@@ -15725,7 +15817,7 @@ msgid "Обновления"
 msgstr "Mises à jour"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:83
+#: src/features/b640/account/model.ts:84
 msgid "Обновлено {when}"
 msgstr "Mis à jour {when}"
 
@@ -15835,7 +15927,7 @@ msgid "Обязательные пенсионные взносы"
 msgstr "Cotisations retraite obligatoires"
 
 #. js-lingui-explicit-id
-#: server/routes/notificationRoutes.ts:363
+#: server/routes/notificationRoutes.ts:374
 msgid "Обязательные сообщения о безопасности и платежах останутся включены."
 msgstr "Vous recevrez toujours les messages essentiels sur la sécurité et les paiements."
 
@@ -16667,7 +16759,7 @@ msgid "Ответы"
 msgstr "Réponses"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:117
+#: src/features/b640/account/model.ts:110
 msgid "notify.replies"
 msgstr "Réponses"
 
@@ -17293,6 +17385,11 @@ msgstr "Ouvrez l’échange depuis votre journal de carrière."
 #: server/routes/interviewSimulatorRoutes.ts:442
 msgid "Откройте текущий вопрос."
 msgstr "Ouvrez la question en cours."
+
+#. js-lingui-explicit-id
+#: server/notifications/notificationDelivery.ts:224
+msgid "Откройте уведомление в аккаунте"
+msgstr "Ouvrez la notification dans votre compte"
 
 #. js-lingui-explicit-id
 #: src/features/b640/shell/panels.tsx:72
@@ -18083,12 +18180,17 @@ msgid "Отозвать согласие? Проверки и находки у�
 msgstr "Retirer le consentement ? Les vérifications et les résultats seront supprimés."
 
 #. js-lingui-explicit-id
-#: server/routes/notificationRoutes.ts:363
+#: server/routes/notificationRoutes.ts:374
 msgid "Отписаться"
 msgstr "Se désabonner"
 
 #. js-lingui-explicit-id
-#: server/routes/notificationRoutes.ts:363
+#: server/notifications/notificationDelivery.ts:228
+msgid "Отписаться от необязательных писем"
+msgstr "Se désabonner des e-mails facultatifs"
+
+#. js-lingui-explicit-id
+#: server/routes/notificationRoutes.ts:374
 msgid "Отписаться от необязательных писем?"
 msgstr "Se désabonner des e-mails facultatifs ?"
 
@@ -18631,7 +18733,7 @@ msgid "Пароль указан неверно."
 msgstr "Le mot de passe est incorrect."
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:20
+#: src/features/b640/account/model.ts:21
 msgid "Пароль, двухфакторная защита, {devices, plural, one {# устройство} few {# устройства} many {# устройств} other {# устройства}}"
 msgstr "Mot de passe, authentification à deux facteurs, {devices, plural, one {# appareil} other {# appareils}}"
 
@@ -19089,7 +19191,7 @@ msgid "Письмо и резюме собраны под вакансию. Пр
 msgstr "Votre lettre de motivation et votre CV sont adaptés à l’offre. Vérifiez-les et postulez."
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:119
+#: src/features/b640/account/model.ts:112
 msgid "Письмо на одобрение"
 msgstr "Lettre à valider"
 
@@ -19361,7 +19463,7 @@ msgid "Площадки"
 msgstr "Sites d’emploi"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:40
+#: src/features/b640/account/model.ts:41
 msgid "Площадки не подключены"
 msgstr "Aucun compte connecté"
 
@@ -19967,7 +20069,7 @@ msgid "Подключение LinkedIn"
 msgstr "Connecter LinkedIn"
 
 #. js-lingui-explicit-id
-#: server/routes/notificationRoutes.ts:254
+#: server/routes/notificationRoutes.ts:256
 msgid "Подключение Telegram пока недоступно."
 msgstr "La connexion de Telegram n’est pas encore disponible."
 
@@ -20009,7 +20111,7 @@ msgstr "Profil connecté"
 
 #. js-lingui-explicit-id
 #: src/features/b640/account/ConnectionsPhone.tsx:58
-#: src/features/b640/account/model.ts:48
+#: src/features/b640/account/model.ts:49
 msgid "подключено"
 msgstr "connecté"
 
@@ -20733,6 +20835,7 @@ msgid "Полезные доказательства"
 msgstr "Preuves utiles"
 
 #. js-lingui-explicit-id
+#: server/auth/emailPrivacyFooter.ts:12
 #: src/features/site/AuthSiteFrame.tsx:38
 msgid "Политика обработки персональных данных"
 msgstr "Politique de confidentialité"
@@ -21217,7 +21320,7 @@ msgstr "Pourquoi la personne précédente est-elle partie ?"
 #. js-lingui-explicit-id
 #: src/features/b640/account/ConnectionsPhone.tsx:84
 #: src/features/b640/account/ConnectionsScreen.tsx:443
-#: src/features/b640/account/model.ts:125
+#: src/features/b640/account/model.ts:118
 msgid "Почта"
 msgstr "E-mail"
 
@@ -21553,7 +21656,7 @@ msgid "Приглашение на интервью"
 msgstr "Invitation à un entretien"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:116
+#: src/features/b640/account/model.ts:109
 #: src/features/b640/today/feedModel.ts:18
 msgid "Приглашения"
 msgstr "Invitations"
@@ -21581,7 +21684,7 @@ msgstr "réception des événements dans une file, traitement en flux, stockage 
 #. js-lingui-explicit-id
 #: src/features/b640/account/AccountSide.tsx:15
 #: src/features/b640/account/AppScreen.tsx:216
-#: src/features/b640/account/model.ts:125
+#: src/features/b640/account/model.ts:118
 #: src/features/b640/account/SectionsScreen.tsx:140
 #: src/features/b640/routes/account.ts:72
 #: src/features/b640/routes/account.ts:90
@@ -21589,12 +21692,12 @@ msgid "Приложение"
 msgstr "Application"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:100
+#: shared/deviceLabelText.ts:7
 msgid "приложение OpenQareer"
 msgstr "Application OpenQareer"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:99
+#: shared/deviceLabelText.ts:6
 msgid "Приложение OpenQareer"
 msgstr "Application OpenQareer"
 
@@ -22340,7 +22443,7 @@ msgid "Проверьте место работы."
 msgstr "Vérifiez l’expérience."
 
 #. js-lingui-explicit-id
-#: server/routes/notificationRoutes.ts:196
+#: server/routes/notificationRoutes.ts:198
 msgid "Проверьте настройки события."
 msgstr "Vérifiez les réglages de l’événement."
 
@@ -22413,7 +22516,7 @@ msgid "Проверьте параметры списка людей."
 msgstr "Vérifiez les réglages de la liste de personnes."
 
 #. js-lingui-explicit-id
-#: server/routes/notificationRoutes.ts:65
+#: server/routes/notificationRoutes.ts:67
 msgid "Проверьте параметры списка уведомлений."
 msgstr "Vérifiez les paramètres de la liste de notifications."
 
@@ -22580,7 +22683,7 @@ msgid "Проверьте тренировку."
 msgstr "Vérifiez la séance d’entraînement."
 
 #. js-lingui-explicit-id
-#: server/routes/notificationRoutes.ts:129
+#: server/routes/notificationRoutes.ts:131
 msgid "Проверьте уведомление."
 msgstr "Vérifiez la notification."
 
@@ -24818,7 +24921,7 @@ msgid "Сб"
 msgstr "Sam"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:120
+#: src/features/b640/account/model.ts:113
 msgid "Сбой отклика"
 msgstr "Échec de la candidature"
 
@@ -24836,6 +24939,16 @@ msgstr "collecte des événements produit, traitement et reporting pour le méti
 #: src/features/b640/account/appBuild.ts:19
 msgid "сборка {sha}"
 msgstr "build {sha}"
+
+#. js-lingui-explicit-id
+#: server/auth/passwordResetEmail.ts:65
+msgid "Сброс пароля"
+msgstr "Réinitialiser le mot de passe"
+
+#. js-lingui-explicit-id
+#: server/auth/passwordResetEmail.ts:61
+msgid "Сброс пароля — OpenQareer"
+msgstr "Réinitialisez votre mot de passe OpenQareer"
 
 #. js-lingui-explicit-id
 #: src/features/b640/companies/list/PlaceFilters.tsx:69
@@ -25090,7 +25203,7 @@ msgid "Сегодня, {name}"
 msgstr "Aujourd’hui, {name}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:76
+#: src/features/b640/account/model.ts:77
 msgid "сегодня, {time}"
 msgstr "aujourd’hui, {time}"
 
@@ -25114,7 +25227,7 @@ msgid "Сейчас"
 msgstr "Actuellement"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:92
+#: src/features/b640/account/model.ts:93
 msgid "сейчас · эта сессия"
 msgstr "maintenant · cette session"
 
@@ -26733,6 +26846,16 @@ msgid "Спасибо, ответ записан"
 msgstr "Merci, votre réponse est enregistrée"
 
 #. js-lingui-explicit-id
+#: server/billing/billingReminderEmail.ts:50
+msgid "Списание за тариф {plan} {chargeAt}"
+msgstr "Paiement du tarif {plan} : {chargeAt}"
+
+#. js-lingui-explicit-id
+#: server/billing/billingReminderEmail.ts:32
+msgid "Списание за тариф {plan} запланировано на {chargeAt}. Сумма — {amount}."
+msgstr "Le paiement du tarif {plan} est prévu le {chargeAt}. Montant : {amount}."
+
+#. js-lingui-explicit-id
 #: server/routes/savedVacancyStateRoutes.ts:88
 msgid "Список вакансий не распознан."
 msgstr "Impossible de lire la liste des offres."
@@ -26990,9 +27113,9 @@ msgid "Ссылка не убрана"
 msgstr "Le lien n’a pas été supprimé"
 
 #. js-lingui-explicit-id
-#: server/routes/notificationRoutes.ts:358
-#: server/routes/notificationRoutes.ts:379
-#: server/routes/notificationRoutes.ts:391
+#: server/routes/notificationRoutes.ts:365
+#: server/routes/notificationRoutes.ts:390
+#: server/routes/notificationRoutes.ts:402
 msgid "Ссылка недействительна или устарела."
 msgstr "Ce lien n’est pas valide ou a expiré."
 
@@ -28151,7 +28274,12 @@ msgid "Убрать: {title}"
 msgstr "Retirer : {title}"
 
 #. js-lingui-explicit-id
-#: server/routes/notificationRoutes.ts:140
+#: server/notifications/notificationDelivery.ts:204
+msgid "Уведомление в OpenQareer"
+msgstr "Nouvelle notification dans OpenQareer"
+
+#. js-lingui-explicit-id
+#: server/routes/notificationRoutes.ts:142
 msgid "Уведомление не найдено."
 msgstr "Notification introuvable."
 
@@ -28169,13 +28297,23 @@ msgid "Уведомления"
 msgstr "Notifications"
 
 #. js-lingui-explicit-id
-#: server/routes/notificationRoutes.ts:331
+#: server/notifications/notificationDelivery.ts:65
+msgid "Уведомления OpenQareer за день"
+msgstr "Vos notifications OpenQareer du jour"
+
+#. js-lingui-explicit-id
+#: server/notifications/notificationDelivery.ts:66
+msgid "Уведомления OpenQareer за неделю"
+msgstr "Vos notifications OpenQareer de la semaine"
+
+#. js-lingui-explicit-id
+#: server/routes/notificationRoutes.ts:335
 msgid "Уведомления OpenQareer подключены. Управлять ими можно в настройках аккаунта."
 msgstr "Les notifications OpenQareer sont connectées. Vous pouvez les gérer dans les réglages de votre compte."
 
 #. js-lingui-explicit-id
 #: server/routes/b640NotificationRoutes.ts:177
-#: server/routes/notificationRoutes.ts:107
+#: server/routes/notificationRoutes.ts:109
 msgid "Уведомления временно недоступны."
 msgstr "Les notifications sont temporairement indisponibles."
 
@@ -28741,7 +28879,7 @@ msgid "Устройства"
 msgstr "Appareils"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:27
+#: src/features/b640/account/model.ts:28
 msgid "Устройства · {devices}"
 msgstr "Appareils · {devices}"
 
@@ -30336,7 +30474,7 @@ msgid "Это скан: нужен OCR для страниц {pageList}. "
 msgstr "Il s’agit d’un scan : les pages {pageList} nécessitent la reconnaissance de texte (OCR). "
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:106
+#: src/features/b640/account/model.ts:99
 msgid "Это устройство"
 msgstr "Cet appareil"
 
@@ -30488,7 +30626,7 @@ msgid "Языки не сохранились. Повторите."
 msgstr "Les langues n’ont pas été enregistrées. Réessayez."
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/model.ts:101
+#: shared/deviceLabelText.ts:8
 msgid "Яндекс Браузер"
 msgstr "Yandex Browser"
 
