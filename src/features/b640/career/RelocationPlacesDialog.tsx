@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { getCountryMobilityData } from '../../../../shared/countryFit';
 import type { RelocationQuestionnaireResponse } from '../../relocation/relocationApi';
 import { Button, Dialog, StatusLine } from '../kit';
+import { placeLabel } from '../../i18n/placeLabel';
 import { PAY_COUNTRIES } from './relocationApi';
 import { vacanciesLabel } from './relocationModel';
 import { choiceKey, putPlaces, type PlaceChoice, type RussianCity } from './relocationPlacesApi';
@@ -19,12 +20,12 @@ interface Option {
 function options(cities: readonly RussianCity[]) {
   const countries: Option[] = PAY_COUNTRIES.map((code) => ({
     choice: { kind: 'country', code, skipped: [] },
-    label: getCountryMobilityData(code).name,
+    label: placeLabel(getCountryMobilityData(code).name),
     meta: null,
   }));
   const inside: Option[] = cities.map((city) => ({
     choice: { kind: 'city', slug: city.slug, skipped: [] },
-    label: city.name,
+    label: placeLabel(city.name),
     meta: vacanciesLabel(city.vacancies),
   }));
   return { countries, inside };
