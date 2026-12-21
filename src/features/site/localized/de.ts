@@ -97,13 +97,6 @@ export const DE_CONTENT: SiteContent = {
     endHeading: 'Beginnen Sie mit Ihrem Lebenslauf',
     endText: 'Laden Sie ihn hoch und sehen Sie, welche Rollen Ihre Erfahrung jetzt trägt.',
     endAction: 'Kostenlos starten',
-    downloadKicker: 'Download',
-    downloadHeading: 'Die App für Windows und Mac',
-    downloadText:
-      'In der App: LinkedIn verbinden, sich bewerben und LinkedIn-Beiträge und -Kommentare schreiben',
-    downloadLead: 'Herunterladen für',
-    blogKicker: 'Blog',
-    blogHeading: 'Artikel zur Jobsuche',
   },
   tariffs: {
     title: 'OpenQareer Preise: Free und Monatstarife',

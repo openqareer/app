@@ -619,6 +619,23 @@ describe('03.11: listings keep their address and index between thresholds', () =
     expect(robots(response.body)).toBeUndefined();
   });
 
+  it('moves a section with a postal code in its address to the city (B904)', async () => {
+    const app = await appWithPool(Array.from({ length: 5 }, (_, index) => vacancy(index)));
+    const get = (url: string) => app.inject({ method: 'GET', url });
+
+    const place = await get('/vacancies/10115-berlin');
+    expect(place.statusCode).toBe(301);
+    expect(place.headers.location).toBe('/vacancies/berlin');
+    const role = await get('/vacancies/10115-berlin/frontend-developer');
+    expect(role.statusCode).toBe(301);
+    expect(role.headers.location).toBe('/vacancies/berlin/frontend-developer');
+    const otherRole = await get('/vacancies/10115-berlin/data-engineer');
+    expect(otherRole.headers.location).toBe('/vacancies/berlin');
+    // No list for the city: nothing to move to.
+    expect((await get('/vacancies/3610-accendra')).statusCode).toBe(410);
+    expect((await get('/vacancies/berlin')).statusCode).toBe(200);
+  });
+
   it('moves an emptied role list to its place, and an emptied place to the catalog (301)', async () => {
     const app = await appWithPool(Array.from({ length: 3 }, (_, index) => vacancy(index)));
     setListingHistory(

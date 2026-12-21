@@ -8,6 +8,7 @@ import {
   type MarketSalaryEstimateView,
 } from '../../shared/marketSalaryEstimate';
 import { nearestAccepted } from '../../shared/questionnaireNumber';
+import { interfaceLocale, t } from '../../shared/i18n/t';
 import { periodOfEvidence } from '../../shared/vacancySalaryPeriod';
 import { salaryGeography } from '../salaryMarket/salaryMarketGeography';
 import { salaryAsk, type SalaryAsk } from './salaryQuestion';
@@ -63,7 +64,14 @@ const signOf = (currency: string): string => SIGNS[currency] ?? currency;
 const round = (value: number): number =>
   value >= 10_000 ? Math.round(value / 1000) * 1000 : Math.round(value);
 const dateOf = (iso: string): string =>
-  new Date(iso).toLocaleDateString('ru-RU', { timeZone: 'Europe/Moscow' });
+  new Date(iso).toLocaleDateString(interfaceLocale(), { timeZone: 'Europe/Moscow' });
+/** Подпись источника читает человек на своём языке; текст ответа работодателю остаётся на языке вопроса. */
+const sourceMoney = (value: number): string =>
+  new Intl.NumberFormat(interfaceLocale(), { maximumFractionDigits: 0 })
+    .format(value)
+    .replace(/\p{Zs}/gu, ' ');
+const periodLabel = (period: Period): string =>
+  period === 'hour' ? t('в час') : period === 'month' ? t('в месяц') : t('в год');
 
 const positive = (value: number | undefined): value is number =>
   value !== undefined && Number.isFinite(value) && value > 0;
@@ -82,16 +90,23 @@ function vacancyFigure({ salary, sourceName, observedAt }: SalaryVacancy): Figur
   const period = periodOfEvidence(salary.periodEvidence) ?? null;
   const proven = period !== null && period === salary.period ? period : null;
   const [first] = bounds;
-  const prefix = positive(from) ? 'от ' : 'до ';
   const span =
-    bounds.length > 1 ? `${money(first!)}–${money(bounds[1]!)}` : `${prefix}${money(first!)}`;
-  const per = proven ? ` ${PERIOD_WORDS[proven][0]}` : '';
+    bounds.length > 1
+      ? `${sourceMoney(first!)}–${sourceMoney(bounds[1]!)}`
+      : positive(from)
+        ? t('от {amount}', { amount: sourceMoney(first!) })
+        : t('до {amount}', { amount: sourceMoney(first!) });
+  const per = proven ? ` ${periodLabel(proven)}` : '';
   return {
     amount: round(bounds.reduce((sum, value) => sum + value, 0) / bounds.length),
     currency,
     period: proven,
     basis: salary.gross === true ? 'gross' : salary.gross === false ? 'net' : 'unknown',
-    source: `Вилка вакансии ${span} ${signOf(currency)}${per}, ${sourceName}, ${dateOf(observedAt)}`,
+    source: t('Вилка вакансии {range}, {source}, {date}', {
+      range: `${span} ${signOf(currency)}${per}`,
+      source: sourceName,
+      date: dateOf(observedAt),
+    }),
   };
 }
 
@@ -135,8 +150,10 @@ function answerText(
     perAsked === null ? undefined : convertAmount(perAsked, figure.currency, currency, rates);
   if (!positive(amount)) return null;
   const period = ask.period ?? figure.period;
-  const note = converted && rates ? `, курс ЦБ на ${dateOf(rates.date)}` : '';
-  const source = `${figure.source}${note}`;
+  const source =
+    converted && rates
+      ? t('{source}, курс ЦБ на {date}', { source: figure.source, date: dateOf(rates.date) })
+      : figure.source;
   if (question.numeric) {
     const fits = nearestAccepted(round(amount), question.limits);
     return fits === null ? null : { text: String(fits), source };

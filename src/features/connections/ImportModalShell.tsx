@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useEscapeLayer } from '../shell/escapeLayers';
@@ -109,7 +110,7 @@ export function ImportModalShell({
             type="button"
             className="career-modal-close"
             onClick={onClose}
-            aria-label="Закрыть"
+            aria-label={t('Закрыть')}
             ref={closeButton}
           >
             <X size={18} />

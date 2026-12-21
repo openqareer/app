@@ -1,15 +1,21 @@
-import { UnclusteredCatchUp } from './unclusteredCatchUpStep';
-import { engineFigures, memorySpaces } from './memoryFigures';
+import { UnclusteredCatchUp, type RunUnclusteredCatchUp } from './unclusteredCatchUpStep';
+import { engineFigures, memorySpaces, type MeasuredEngine } from './memoryFigures';
 import type { RoleLinkStep } from '../vacancies/titleParse/roleLinkStep';
 import type { PlacementBackfillTicker } from '../companyDirectory/placement/placementBackfill';
 import type { CareersPruneTicker } from '../companyDirectory/siteDiscovery/careersPrune';
 import type { AggregatorCompanyTicker } from '../companyDirectory/placement/aggregatorBackfill';
 import { CATALOG_TOTALS_REFRESH_MS } from '../vacancies/matchedCatalogSummary';
+import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 import { mapWithConcurrency } from '../vacancies/boundedConcurrency';
 import type { LinkCheckCensus } from '../vacancies/linkLivenessProbe';
 import { MemoryGuard, readProcessHeap, type HeapReading } from '../vacancies/memoryGuard';
+import type {
+  MaintenanceLinkedinPoolExecutor,
+  TitleModelStep,
+  TitleParseStep,
+} from './maintenanceSteps';
 import type { WorkdayDescriptionReport } from '../vacancies/workdayDescriptions';
-import { startSelectionLiveness } from './selectionLivenessStep';
+import { startSelectionLiveness, type SelectionLivenessEngine } from './selectionLivenessStep';
 import type { HhCatalogTextReport } from '../vacancies/hhCatalogText';
 import {
   SYNC_BATCH_LIMIT,
@@ -21,41 +27,100 @@ import { timedStep } from './stepTiming';
 import { nextStorePassDelayMs, runStorePass, STORE_PASS_DELAY_MS } from './storePass';
 import { guardStep } from './guardStep';
 import type { StorePassMark } from './storePassMark';
+import type { StorePassOptions } from '../vacancies/storePassSteps';
 
 export { STORE_PASS_MIN_GAP_MS } from './storePass';
+export type { MaintenanceLinkedinPoolExecutor, TitleModelStep, TitleParseStep };
 
-import type {
-  MaintenanceLog,
-  MaintenanceEngine,
-  SyncWaveReport,
-  MaintenanceIntervals,
-  MaintenanceLinkedinPoolExecutor,
-  TitleParseStep,
-} from './maintenanceWorkerTypes';
-export type {
-  MaintenanceLog,
-  MaintenanceEngine,
-  SyncWaveReport,
-  MaintenanceIntervals,
-  MaintenanceLinkedinPoolExecutor,
-  TitleParseStep,
-} from './maintenanceWorkerTypes';
+/** Тот же контракт, что у `fastify.log`: объект контекста, потом сообщение. */
+export interface MaintenanceLog {
+  info(context: Record<string, unknown>, message: string): void;
+  warn(context: Record<string, unknown>, message: string): void;
+  error(context: Record<string, unknown>, message: string): void;
+}
+
+/** Ровно то, что обслуживатель просит у движка — остальное ему не нужно. */
+export interface MaintenanceEngine extends MeasuredEngine, SelectionLivenessEngine {
+  getSources(): VacancySourceConfig[];
+  restoreAsync(
+    nowMs?: number,
+    chunkSize?: number,
+    options?: { prune?: boolean; backfill?: boolean },
+  ): Promise<{ restored: number }>;
+  maintainStoreAsync(
+    nowMs?: number,
+    shouldStop?: () => boolean,
+    options?: StorePassOptions,
+  ): Promise<{ backfillWindows: number }>;
+  syncSource(sourceId: string): Promise<SourceSyncOutcome>;
+  syncDue(nowMs?: number): Promise<SourceSyncOutcome[]>;
+  getLastTickStats?(): {
+    readonly selected: number;
+    readonly synced: number;
+    readonly errors: number;
+    readonly deferred: number;
+    readonly durationMs: number;
+  };
+  getRequestedSourceSyncs(): RequestedSourceSync[];
+  markSourceSyncStarted(request: RequestedSourceSync, startedAt?: string): boolean;
+  clearSourceSyncRequest(request: RequestedSourceSync): boolean;
+  probeDueLinks(nowMs?: number): Promise<LinkCheckCensus | undefined>;
+  probeUnseenEmployerLinks(
+    nowMs?: number,
+  ): Promise<{ checked: number; gone: number; open: number; unknown: number }>;
+  runCatalogMaintenanceStep(chunk?: number): { processed: number; pending: number } | undefined;
+  runClusterKeysBackfillStep(chunk?: number): number;
+  runDescriptionSkillsStep?(chunk?: number): {
+    inspected: number;
+    updated: number;
+    passFinished: boolean;
+  };
+  runWorkdayDescriptionStep?(): Promise<WorkdayDescriptionReport>;
+  runHhCatalogTextStep?(): Promise<HhCatalogTextReport>;
+  runOrphanClusterStep?(chunk?: number): {
+    inspected: number;
+    removed: number;
+    passFinished: boolean;
+  };
+  runUnclusteredCatchUpStep?: RunUnclusteredCatchUp; // B763: записи пула без кластера
+  readonly clusterKeysReady: boolean;
+  /** B485: итоги каталога для сводки подборки после сведения пула. */
+  refreshCatalogTotals?(observedAt: string): unknown;
+  getCatalogTotals?(): { readonly computedAt?: string } | undefined;
+  readonly poolSize: number;
+  /** B649-4: тот же счёт в своём потоке, для строки памяти раз в минуту. */
+  poolSizeInWorker?(): Promise<number>;
+}
+
+export interface SyncWaveReport {
+  readonly synced: number;
+  readonly failed: readonly string[];
+  readonly kept: number;
+  readonly skipped?: 'stopped' | 'memory' | 'keys' | 'busy';
+}
+
+export interface MaintenanceIntervals {
+  readonly manualSyncMs: number;
+  readonly syncMs: number;
+  readonly livenessMs: number;
+  readonly catalogMs: number;
+  readonly reportMs: number;
+  readonly titleParseMs: number;
+  readonly titleModelMs: number;
+  readonly descriptionSkillsMs?: number;
+  readonly workdayDescriptionMs?: number;
+  readonly hhCatalogTextMs?: number;
+  readonly orphanClustersMs?: number;
+  readonly unclusteredCatchUpMs?: number;
+  readonly linkedinPoolExecutorMs: number;
+  readonly recruiterPurgeMs: number;
+  /** Через сколько после старта идёт фоновая чистка пула (B759). */
+  readonly storePassDelayMs?: number;
+}
 
 const ROLE_LINK_INTERVAL_MS = 60_000;
 /** B643-3, B761: часть размещений за вызов (бюджеты частей не складываются в стоянку 1,3 с), каждая раз в 1,65 с. */
 const PLACEMENT_INTERVAL_MS = 550;
-
-export interface TitleModelStep {
-  run(): Promise<{
-    batches: number;
-    parsed: number;
-    refused: number;
-    frozen: number;
-    callsToday: number;
-    dailyCapReached: boolean;
-    ms: number;
-  }>;
-}
 
 /**
  * Сколько `stop()` ждёт текущую волну. Отмену (B759) слышит только обход hh:
@@ -284,6 +349,8 @@ export class MaintenanceWorker {
     );
   }
 
+  private syncWaveRunning = false;
+
   /** Одна волна опросов: только площадки, у которых подошёл срок. */
   async runSyncWave(): Promise<SyncWaveReport> {
     if (this.stopped) return { synced: 0, failed: [], kept: 0, skipped: 'stopped' };
@@ -300,12 +367,23 @@ export class MaintenanceWorker {
       );
     }
     if (memory.paused) return { synced: 0, failed: [], kept: 0, skipped: 'memory' };
+    // B903: такты не накладываются; полоса сама укладывается в срок (COMPANY_LANE_START_BUDGET_MS).
+    if (this.syncWaveRunning) return { synced: 0, failed: [], kept: 0, skipped: 'busy' };
+    this.syncWaveRunning = true;
     const wave = this.engine.syncDue().then(async (outcomes) => {
       const report = await this.reportWave(outcomes);
+      const tick = this.engine.getLastTickStats?.();
+      if (tick) this.log.info({ ...tick }, 'multi-source-sync-tick');
       this.refreshCatalogTotals();
       return report;
     });
-    return this.track(wave, 'multi-source-sync-failed', { synced: 0, failed: [], kept: 0 });
+    return this.track(
+      wave.finally(() => {
+        this.syncWaveRunning = false;
+      }),
+      'multi-source-sync-failed',
+      { synced: 0, failed: [], kept: 0 },
+    );
   }
 
   /**

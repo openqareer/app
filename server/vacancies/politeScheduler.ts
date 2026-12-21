@@ -173,6 +173,11 @@ export class PoliteScheduler {
     return initial;
   }
 
+  /** B903: сколько опросов подряд кончились ошибкой; 0 — здорова или не опрашивалась. */
+  public failureStreak(sourceId: string): number {
+    return this.states.get(sourceId)?.consecutiveFailures ?? 0;
+  }
+
   public setRobotsPolicy(
     sourceId: string,
     policy: { verdict: RobotsVerdictStatus; crawlDelaySeconds?: number | null },

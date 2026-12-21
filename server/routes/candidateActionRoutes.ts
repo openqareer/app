@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
@@ -92,7 +93,7 @@ async function handleExecuteBatch(
       request,
       503,
       'runner_not_connected',
-      'Исполнитель действий не подключён к сессии на этом устройстве. Действия не запускались.',
+      t('Исполнитель действий не подключён к сессии на этом устройстве. Действия не запускались.'),
       false,
     );
   }
@@ -107,7 +108,7 @@ function validateBatchRequest(
 ): z.infer<typeof executeBatchBodySchema> | null {
   const parsed = executeBatchBodySchema.safeParse(request.body);
   if (!parsed.success) {
-    sendError(reply, request, 400, 'invalid_batch_payload', 'Некорректный формат пакета действий.', false);
+    sendError(reply, request, 400, 'invalid_batch_payload', t('Некорректный формат пакета действий.'), false);
     return null;
   }
   if (!parsed.data.confirmedByCandidate) {
@@ -116,7 +117,7 @@ function validateBatchRequest(
       request,
       400,
       'candidate_confirmation_required',
-      'Подтвердите, что вы проверили действия и тексты писем.',
+      t('Подтвердите, что вы проверили действия и тексты писем.'),
       false,
     );
     return null;
@@ -127,7 +128,7 @@ function validateBatchRequest(
       request,
       403,
       'consent_required',
-      'Для действий от вашего имени требуется действующее согласие.',
+      t('Для действий от вашего имени требуется действующее согласие.'),
       false,
     );
     return null;
@@ -177,7 +178,7 @@ function handleCandidateActionError(
     return sendError(reply, request, 429, err.code, err.message, false);
   }
   request.log.error({ errorClass: err instanceof Error ? err.name : 'unknown' }, 'candidate-action-batch-failed');
-  return sendError(reply, request, 500, 'action_execution_failed', 'Не удалось выполнить действия. Попробуйте позже.', false);
+  return sendError(reply, request, 500, 'action_execution_failed', t('Не удалось выполнить действия. Попробуйте позже.'), false);
 }
 
 async function handleListReceipts(
@@ -221,7 +222,7 @@ async function handleToggleKillSwitch(
 
   const parsed = killSwitchBodySchema.safeParse(request.body);
   if (!parsed.success) {
-    return sendError(reply, request, 400, 'invalid_kill_switch_payload', 'Некорректные параметры kill-switch.', false);
+    return sendError(reply, request, 400, 'invalid_kill_switch_payload', t('Некорректные параметры kill-switch.'), false);
   }
 
   const repo = getOrCreateRepo(deps);

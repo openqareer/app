@@ -1,0 +1,22 @@
+[Unit]
+Description=OpenQareer B906 суточные суммы запросов роботов в Matomo
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/etc/openqareer/matomo-bots.env
+ExecStart=/usr/bin/env node /usr/local/lib/openqareer/botsToMatomo.mjs
+StateDirectory=openqareer-bots-matomo
+StateDirectoryMode=0700
+TimeoutStartSec=10min
+# Чтение journald тяжёлое (десятки секунд процессора): не мешаем приложению.
+Nice=19
+IOSchedulingClass=idle
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadOnlyPaths=/etc/openqareer

@@ -341,21 +341,38 @@ html[data-oq-admin] .ps-top-actions .ps-member {
 .ps-sl {
   position: relative;
   display: flex;
+  padding-right: 2px;
   border-radius: 8px;
+  transition: background-color 0.18s;
 }
-.ps-nav .ps-sl > a {
+/* Один ровный фон на всю пару «слово + стрелка»: фон у обёртки, у частей его нет. */
+.ps-nav .ps-sl:hover,
+.ps-menu .ps-sl:hover,
+.ps-nav .ps-sl:has(.ps-sl-caret[aria-expanded='true']) {
+  background: var(--ps-bg-2);
+}
+.ps-nav .ps-sl:has(.ps-sl-caret[aria-expanded='true']) {
+  background: var(--ps-blue-soft);
+}
+.ps-nav .ps-sl > a,
+.ps-menu .ps-sl > a {
   padding-right: 0;
+}
+.ps-nav .ps-sl > a:hover,
+.ps-menu .ps-sl > a:hover {
+  background: none;
 }
 /* До загрузки скрипта места под стрелку нет: резервируем, чтобы шапка не прыгала. */
 .ps-nav .ps-sl:not(:has(.ps-sl-caret)) > a {
-  margin-right: 30px;
+  margin-right: 28px;
 }
 .ps-sl-caret {
   display: grid;
   place-items: center;
-  width: 44px;
+  flex: none;
+  width: 28px;
   height: 44px;
-  margin: 0 -8px 0 -6px;
+  margin: 0;
   padding: 0;
   border: 0;
   border-radius: 8px;
@@ -365,21 +382,6 @@ html[data-oq-admin] .ps-top-actions .ps-member {
 }
 .ps-sl-caret:hover {
   color: var(--ps-ink);
-}
-.ps-sl-caret::before {
-  content: '';
-  grid-area: 1 / 1;
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  transition: background-color 0.18s;
-}
-.ps-sl-caret:hover::before,
-.ps-sl-caret[aria-expanded='true']::before {
-  background: var(--ps-bg-2);
-}
-.ps-nav .ps-sl-caret[aria-expanded='true']::before {
-  background: var(--ps-blue-soft);
 }
 .ps-sl-caret[aria-expanded='true'] {
   color: var(--ps-blue);
@@ -391,8 +393,10 @@ html[data-oq-admin] .ps-top-actions .ps-member {
   width: 12px;
   height: 12px;
   background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E") center / 12px no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E") center / 12px no-repeat;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E")
+    center / 12px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E")
+    center / 12px no-repeat;
   transition: transform 0.18s;
 }
 .ps-sl-caret[aria-expanded='true']::after {
@@ -448,8 +452,11 @@ html[data-oq-admin] .ps-top-actions .ps-member {
     flex: 1;
     padding-left: 12px;
   }
+  .ps-menu .ps-sl {
+    padding-right: 0;
+  }
   .ps-menu .ps-sl-caret {
-    margin: 0;
+    width: 44px;
   }
   .ps-menu .ps-sl-list {
     flex-basis: 100%;

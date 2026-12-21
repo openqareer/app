@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { RouteDeps } from './deps';
@@ -22,7 +23,7 @@ const handleGetCandidateMedia: Handler = async (deps, request, reply) => {
     (request.params as { mediaId: string }).mediaId,
   );
   const media = deps.candidateStore.getCandidateMedia(candidate.id, mediaId);
-  if (!media) return sendError(reply, request, 404, 'media_not_found', 'Файл не найден.', false);
+  if (!media) return sendError(reply, request, 404, 'media_not_found', t('Файл не найден.'), false);
   reply.header('Cache-Control', 'private, max-age=86400');
   reply.header('ETag', mediaId);
   reply.header('X-Content-Type-Options', 'nosniff');

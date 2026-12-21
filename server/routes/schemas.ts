@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { t } from '../../shared/i18n/t';
 import { coachTurnStageSchema, coachTurnSubjectSchema } from '../domain/coach';
 import { getEmailError, getNameError, getPasswordError } from '../../shared/accountValidation';
 import { LEGAL_PACK_VERSION_ID } from '../../shared/legalRegistry';
@@ -31,13 +32,17 @@ export const registrationSchema = z.object({
     .object(
       { versionId: z.string().trim().min(1).max(120) },
       {
-        error:
-          'Примите пользовательское соглашение, политику обработки персональных данных и согласие — без этого регистрация невозможна.',
+        error: () =>
+          t(
+            'Примите пользовательское соглашение, политику обработки персональных данных и согласие — без этого регистрация невозможна.',
+          ),
       },
     )
     .refine((value) => value.versionId === LEGAL_PACK_VERSION_ID, {
-      message:
-        'Документы обновились, пока была открыта страница. Обновите страницу и примите действующую редакцию.',
+      error: () =>
+        t(
+          'Документы обновились, пока была открыта страница. Обновите страницу и примите действующую редакцию.',
+        ),
     }),
 });
 
@@ -65,7 +70,7 @@ export const accountProfileSchema = z
     timezone: z
       .string()
       .trim()
-      .refine(isValidTimezone, 'Неверный часовой пояс IANA')
+      .refine(isValidTimezone, { error: () => t('Неверный часовой пояс IANA') })
       .nullable()
       .optional(),
   })
@@ -74,7 +79,9 @@ export const accountProfileSchema = z
   });
 
 export const accountSessionIdSchema = z.object({
-  sessionId: z.string().regex(/^[0-9a-f]{16}$/u, 'Некорректный идентификатор сессии.'),
+  sessionId: z.string().regex(/^[0-9a-f]{16}$/u, {
+    error: () => t('Некорректный идентификатор сессии.'),
+  }),
 });
 
 export const passwordChangeSchema = z
@@ -99,7 +106,7 @@ export const passwordResetSchema = z.object({
 });
 
 export const emailVerificationCodeSchema = z.object({
-  code: z.string().regex(/^\d{6}$/u, 'Введите 6 цифр из письма.'),
+  code: z.string().regex(/^\d{6}$/u, { error: () => t('Введите 6 цифр из письма.') }),
 });
 
 export const changeUnverifiedEmailSchema = z.object({
@@ -166,10 +173,9 @@ export const candidateDocumentSchema = z
     parseStatus: z.enum(['pending', 'ready', 'failed', 'not_applicable']),
     replacesDocumentId: z.string().uuid().optional(),
   })
-  .refine(
-    (value) => Boolean(value.contentBase64) !== Boolean(value.uploadId),
-    'Нужен либо файл целиком, либо идентификатор собранной загрузки.',
-  );
+  .refine((value) => Boolean(value.contentBase64) !== Boolean(value.uploadId), {
+    error: () => t('Нужен либо файл целиком, либо идентификатор собранной загрузки.'),
+  });
 
 /** Смещение страницы разобранного текста: маршрут отдаёт его частями (INC-034). */
 export const documentTextQuerySchema = z.object({

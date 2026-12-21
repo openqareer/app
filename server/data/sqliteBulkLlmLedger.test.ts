@@ -110,3 +110,67 @@ describe('причина отказа в журнале (04.11)', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 });
+
+describe('суммы лимитов без чтения всей таблицы (B901)', () => {
+  let dir = '';
+  afterEach(() => {
+    if (dir) rmSync(dir, { recursive: true, force: true });
+  });
+
+  function seeded() {
+    dir = mkdtempSync(join(tmpdir(), 'bulk-ledger-'));
+    const path = join(dir, 'ledger.db');
+    const ledger = new SqliteBulkLlmLedger(path);
+    const insert = ledger.db.prepare(
+      `INSERT INTO bulk_llm_spend(id,run_id,task,day,reserved,cost,model,provider,status,created_at)
+       VALUES(?,?,?,?,?,?,?,?,?,?)`,
+    );
+    insert.run('a', 'r1', 't', '2026-12-01', 0.5, 0.1, 'm', 'p', 'settled', '2026-12-01T00:00:00Z');
+    insert.run('b', 'r1', 't', '2026-12-21', 0.5, 0.2, 'm', 'p', 'settled', '2026-12-21T00:00:00Z');
+    insert.run('c', 'r2', 't', '2026-11-30', 0.4, null, 'm', 'p', 'reserved', '2026-11-30T00:00:00Z');
+    insert.run('d', 'r2', 't', '2026-12-21', 0.3, 0.05, 'm', 'gemini', 'settled', '2026-12-21T00:00:00Z');
+    return ledger;
+  }
+
+  const OLD = (db: DatabaseSync, where: string, value: string) =>
+    Number(
+      (
+        db
+          .prepare(
+            `SELECT COALESCE(SUM(COALESCE(cost,reserved)),0) AS total FROM bulk_llm_spend WHERE ${where} AND provider<>'gemini'`,
+          )
+          .get(value) as { total: number }
+      ).total,
+    );
+
+  it('дают те же числа, что прежний запрос с OR, включая висящие брони старых дней', () => {
+    const ledger = seeded();
+    const sum = (where: 'month' | 'day' | 'run', value: string) =>
+      (ledger as unknown as { sum(w: string, v: string): number }).sum(where, value);
+    expect(sum('month', '2026-12-01')).toBeCloseTo(OLD(ledger.db, '(day>=? OR cost IS NULL)', '2026-12-01'));
+    expect(sum('day', '2026-12-21')).toBeCloseTo(OLD(ledger.db, '(day=? OR cost IS NULL)', '2026-12-21'));
+    expect(sum('run', 'r1')).toBeCloseTo(OLD(ledger.db, 'run_id=?', 'r1'));
+    expect(sum('day', '2026-12-21')).toBeCloseTo(0.2 + 0.4);
+  });
+
+  it('просрочка броней и суммы идут по индексам, а не по всей таблице', () => {
+    const ledger = seeded();
+    const plan = (sql: string, ...values: string[]) =>
+      (ledger.db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...values) as { detail: string }[])
+        .map((row) => row.detail)
+        .join('\n');
+    const expiry = plan(
+      "SELECT 1 FROM bulk_llm_spend AS hold WHERE hold.status='reserved' AND hold.cost IS NULL AND hold.batch_id IS NULL AND hold.created_at<?",
+      'x',
+    );
+    expect(expiry).toContain('bulk_llm_spend_open');
+    // Суммы за день и месяц — только по покрывающему индексу, без обращения к таблице.
+    const daySum = plan(
+      "SELECT COALESCE(SUM(cost),0) FROM bulk_llm_spend WHERE day>=? AND cost IS NOT NULL AND provider<>'gemini'",
+      '2026-12-01',
+    );
+    expect(daySum).toContain('COVERING INDEX bulk_llm_spend_day_cost');
+    expect(plan("SELECT SUM(COALESCE(cost,reserved)) FROM bulk_llm_spend WHERE run_id=? AND provider<>'gemini'", 'r')).toContain('bulk_llm_spend_run');
+    expect(plan("SELECT SUM(reserved) FROM bulk_llm_spend WHERE cost IS NULL AND provider<>'gemini'")).toContain('bulk_llm_spend_open');
+  });
+});

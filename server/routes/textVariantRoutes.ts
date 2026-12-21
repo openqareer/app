@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
@@ -21,11 +22,7 @@ import type { RouteDeps } from './deps';
 import { sendError, withDeps } from './helpers';
 import { refuseWhenSent } from './sentApplicationGuard';
 import { requireTariffQuota } from './tariffQuotaGuard';
-import {
-  pitchSourceId,
-  resolvePitchVacancy,
-  writeVacancyPitch,
-} from './vacancyPitchRoutes';
+import { pitchSourceId, resolvePitchVacancy, writeVacancyPitch } from './vacancyPitchRoutes';
 
 /**
  * B682: «Другой вариант» для нового кабинета. Маршруты начинаются с `requireCabinetB640`.
@@ -82,7 +79,7 @@ async function candidateOf(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   return principal.candidate.id;
@@ -109,7 +106,7 @@ const listVariants: Handler = async (deps, request, reply) => {
   if (!candidateId) return reply;
   const parsed = listQuerySchema.safeParse(request.query ?? {});
   if (!parsed.success) {
-    return sendError(reply, request, 400, 'invalid_variant_subject', 'Проверьте текст.', false);
+    return sendError(reply, request, 400, 'invalid_variant_subject', t('Проверьте текст.'), false);
   }
   return {
     data: currentVariants(deps, { candidateId, ...parsed.data }),
@@ -123,7 +120,7 @@ export function limitReached(reply: FastifyReply, request: FastifyRequest) {
     request,
     409,
     'variant_limit_reached',
-    `У этого текста уже ${MAX_TEXT_VARIANTS} других варианта.`,
+    t('У этого текста уже {count} других варианта.', { count: MAX_TEXT_VARIANTS }),
     false,
   );
 }
@@ -151,22 +148,42 @@ const createLetterVariant: Handler = async (deps, request, reply) => {
   const vacancyId = (request.params as { id: string }).id;
   const parsed = letterVariantSchema.safeParse(request.body ?? {});
   if (!vacancyId || vacancyId.length > SUBJECT_ID_MAX_LENGTH || !parsed.success) {
-    return sendError(reply, request, 400, 'invalid_variant_request', 'Проверьте пожелание.', false);
+    return sendError(
+      reply,
+      request,
+      400,
+      'invalid_variant_request',
+      t('Проверьте пожелание.'),
+      false,
+    );
   }
   const subject = { candidateId, kind: 'letter' as const, subjectId: vacancyId };
   // Проверяем предел до вызова модели: четвёртый вариант не собирается вовсе.
   if (deps.variants.count(subject) >= MAX_TEXT_VARIANTS) return limitReached(reply, request);
 
   const letter = parsed.data.letter ?? {};
-  if (!letter.recipient && refuseWhenSent(deps, request, reply, candidateId, vacancyId)) return reply;
+  if (!letter.recipient && refuseWhenSent(deps, request, reply, candidateId, vacancyId))
+    return reply;
   // Один вариант на текст за раз: параллельные запросы не обходят предел лишними вызовами модели.
   const flight = `${candidateId}:${vacancyId}`;
   if (inFlight.has(flight)) {
-    return sendError(reply, request, 409, 'variant_in_progress', 'Вариант уже собирается.', true);
+    return sendError(
+      reply,
+      request,
+      409,
+      'variant_in_progress',
+      t('Вариант уже собирается.'),
+      true,
+    );
   }
   inFlight.add(flight);
   try {
-    return await writeLetterVariant(deps, request, reply, { subject, vacancyId, letter, wish: parsed.data.wish });
+    return await writeLetterVariant(deps, request, reply, {
+      subject,
+      vacancyId,
+      letter,
+      wish: parsed.data.wish,
+    });
   } catch (error) {
     request.log.warn({ err: error }, 'letter_variant_failed');
     return generationFailed(reply, request);
@@ -178,7 +195,14 @@ const createLetterVariant: Handler = async (deps, request, reply) => {
 const inFlight = new Set<string>();
 
 export function generationFailed(reply: FastifyReply, request: FastifyRequest) {
-  return sendError(reply, request, 503, 'variant_generation_failed', 'Не удалось подготовить другой вариант. Попробуйте ещё раз.', true);
+  return sendError(
+    reply,
+    request,
+    503,
+    'variant_generation_failed',
+    t('Не удалось подготовить другой вариант. Попробуйте ещё раз.'),
+    true,
+  );
 }
 
 interface VariantJob {
@@ -202,11 +226,12 @@ async function writeLetterVariant(
   const poolVacancy = loaded.vacancy ?? multiSourceEngine.getVacancy?.(pitchSourceId(vacancyId));
   const vacancy = resolvePitchVacancy(letter, vacancyId, cluster, poolVacancy);
   if ((!cluster && !poolVacancy) || !vacancy.title) {
-    return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
+    return sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена.'), false);
   }
   // Вариант стоит на той же единице квоты, что и письмо к вакансии: повтор к ней бесплатен,
   // а без письма единица списывается, как у первого письма. При сбое единица не возвращается.
-  if (!await requireTariffQuota(deps, request, reply, candidateId, 'applications', vacancyId)) return reply;
+  if (!(await requireTariffQuota(deps, request, reply, candidateId, 'applications', vacancyId)))
+    return reply;
   const wish = normalizeWish(job.wish);
   const result = await writeVacancyPitch(
     deps,

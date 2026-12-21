@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { useState } from 'react';
 import { ArrowSquareOut, SpinnerGap, X } from '@phosphor-icons/react';
 import type { ConnectionPlatform } from './platformLabels';
@@ -33,33 +34,33 @@ export function ConnectorSessionToolbar({
     <div
       className="career-connector-toolbar"
       role="group"
-      aria-label="Окно входа"
+      aria-label={t('Окно входа')}
       data-platform={platform}
     >
       {signedIn ? null : (
         <p className="career-connector-hint">
-          Войдите в открывшемся окне. Пароль вводится на странице площадки, мы его не видим.
+          {t('Войдите в открывшемся окне. Пароль вводится на странице площадки, мы его не видим.')}
         </p>
       )}
       <div className="career-connector-toolbar-actions">
         {signedIn ? null : (
           <span className="career-connector-waiting-label" role="status">
             <SpinnerGap size={16} className="spin" aria-hidden="true" />
-            Ждём вход
+            {t('Ждём вход')}
           </span>
         )}
         <button type="button" className="career-quiet-button" onClick={() => void showWindow()}>
           <ArrowSquareOut size={18} aria-hidden="true" />
-          <span>Показать окно</span>
+          <span>{t('Показать окно')}</span>
         </button>
         <button type="button" className="career-quiet-button" onClick={onCancel}>
           <X size={18} aria-hidden="true" />
-          <span>Отмена</span>
+          <span>{t('Отмена')}</span>
         </button>
       </div>
       {showFailed ? (
         <p className="career-modal-error" role="status">
-          Окно входа не найдено. Нажмите «Отмена» и подключитесь снова.
+          {t('Окно входа не найдено. Нажмите «Отмена» и подключитесь снова.')}
         </p>
       ) : null}
     </div>

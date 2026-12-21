@@ -53,7 +53,28 @@ function markAt(lastMs: number | null) {
 }
 
 /** The worker under test runs only the store pass: every other tick is far away. */
-const ONLY_STORE_PASS = { storePassDelayMs: 1_000 };
+/**
+ * Остальные шаги раз в неделю: тест двигает часы на 12 часов, и шаги по умолчанию (секунда-две, со
+ * своими запросами) срабатывали бы сотни тысяч раз; тест висел 75 секунд и больше.
+ */
+const WEEK_MS = 7 * 24 * 3_600_000;
+const ONLY_STORE_PASS = {
+  storePassDelayMs: 1_000,
+  manualSyncMs: WEEK_MS,
+  syncMs: WEEK_MS,
+  livenessMs: WEEK_MS,
+  catalogMs: WEEK_MS,
+  reportMs: WEEK_MS,
+  titleParseMs: WEEK_MS,
+  titleModelMs: WEEK_MS,
+  descriptionSkillsMs: WEEK_MS,
+  workdayDescriptionMs: WEEK_MS,
+  hhCatalogTextMs: WEEK_MS,
+  orphanClustersMs: WEEK_MS,
+  unclusteredCatchUpMs: WEEK_MS,
+  linkedinPoolExecutorMs: WEEK_MS,
+  recruiterPurgeMs: WEEK_MS,
+};
 
 function startOnlyStorePass(worker: MaintenanceWorker): void {
   // Keep the other timers from running: the store pass is the only thing measured.

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { B640CompanyCard, B640CompanyPage } from '../../shared/b640Companies';
@@ -50,7 +51,7 @@ function badQuery(request: FastifyRequest, reply: FastifyReply): FastifyReply {
     request,
     400,
     'invalid_company_query',
-    'Проверьте параметры списка компаний.',
+    t('Проверьте параметры списка компаний.'),
     false,
   );
 }
