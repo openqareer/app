@@ -187,11 +187,26 @@ export function toCatalogEntry(
     summary: cluster.descriptionSummary,
     skills: cluster.skills,
     sourceUrl: cluster.primaryUrl,
-    publishedAt: cluster.firstObservedAt,
+    publishedAt: publishedAtOf(cluster),
     lastSeenAt: cluster.lastSeenAt,
     sourceCount: cluster.sources.length,
     ...(primarySourceName(cluster) ? { sourceName: primarySourceName(cluster) } : {}),
   };
+}
+
+/**
+ * B889: дата публикации в каталоге. Дата позже последнего наблюдения — не публикация
+ * (площадка отдала срок снятия): тогда берётся самое раннее наблюдение источника, то есть
+ * момент, когда мы вакансию впервые увидели. Такая вакансия не встаёт в списке выше свежих.
+ */
+function publishedAtOf(cluster: VacancyCluster): string {
+  const lastSeen = Date.parse(cluster.lastSeenAt);
+  if (!(Date.parse(cluster.firstObservedAt) > lastSeen)) return cluster.firstObservedAt;
+  const seen = cluster.sources
+    .map((source) => source.observedAt)
+    .filter((at) => Date.parse(at) <= lastSeen)
+    .sort();
+  return seen[0] ?? cluster.lastSeenAt;
 }
 
 /**

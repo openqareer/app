@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildCatalogPage,
+  catalogEntries,
   buildListingPage,
   buildVacancyDetail,
   CATALOG_PAGE_SIZE,
@@ -424,6 +425,32 @@ describe('страница публичного каталога ваканси�
     const detail = buildVacancyDetail(cluster({ skills: [] }))!;
     const posting = detail.jsonLd['@graph'].find((node) => node['@type'] === 'JobPosting')!;
     expect(posting).not.toHaveProperty('skills');
+  });
+  it('B889: дата из будущего не поднимает вакансию, не печатается на странице и в JobPosting', () => {
+    const ahead = cluster({
+      id: 'c-ahead',
+      canonicalTitle: 'Mine Planner',
+      canonicalCompany: 'Agnico Eagle',
+      firstObservedAt: '2026-12-26T00:00:00.000Z',
+      lastSeenAt: '2026-09-06T00:00:00.000Z',
+    });
+    const [entry] = catalogEntries([ahead]);
+    // Берётся самое раннее наблюдение источника: известный нам момент первого появления.
+    expect(entry?.publishedAt).toBe('2026-09-06T00:00:00.000Z');
+    const page = buildCatalogPage(
+      [
+        cluster({
+          id: 'c-fresh',
+          firstObservedAt: '2026-09-06T10:00:00.000Z',
+          lastSeenAt: '2026-09-06T10:00:00.000Z',
+        }),
+        ahead,
+      ],
+      1,
+    );
+    expect(page.entries[0]?.title).toBe('Director, Privacy Legal');
+    const detail = buildVacancyDetail(ahead);
+    expect(JSON.stringify(detail)).not.toContain('2026-12-26');
   });
 });
 

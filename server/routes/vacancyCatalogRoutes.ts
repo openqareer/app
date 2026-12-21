@@ -45,6 +45,7 @@ import {
   decodeCatalogCursor,
   encodeCatalogCursor,
   type CatalogEntriesPage,
+  type CatalogEntriesQuery,
 } from '../vacancies/vacancyCatalogProjection';
 import {
   renderArchivedVacancyDocument,
@@ -66,6 +67,7 @@ import { loadedVacancyTotal } from '../landing/landingStatsCache';
 import { parseFormatFilter, parseSalaryFilter, type WorkFormat } from '../../shared/workFormat';
 import type { RouteDeps } from './deps';
 import { withDeps } from './helpers';
+import { loadMixedCatalogPage } from '../vacancies/catalogEmployerMix';
 import { readMatchBundle } from '../vacancies/catalogMatchBundle';
 
 function sendDocument(reply: FastifyReply, html: string, status = 200): FastifyReply {
@@ -268,6 +270,11 @@ function projectedPage(
     : built;
 }
 
+/** B889: a list page; one employer's fresh batch does not fill the first pages. */
+function mixedEntriesPage(deps: RouteDeps, query: CatalogEntriesQuery) {
+  return loadMixedCatalogPage((q) => deps.multiSourceEngine.getPublicCatalogEntriesPage(q), query);
+}
+
 async function handleCatalog(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const pathPage = (request.params as { page?: string }).page ? pageNumber(request) : undefined;
   const legacy = legacyChipTarget(request, CATALOG_ROOT);
@@ -276,7 +283,7 @@ async function handleCatalog(deps: RouteDeps, request: FastifyRequest, reply: Fa
   if (redirect) return reply.redirect(redirect, 301);
   const cursor = cursorOf(request);
   const facets = facetFilterOf(request);
-  const projected = deps.multiSourceEngine.getPublicCatalogEntriesPage({
+  const projected = mixedEntriesPage(deps, {
     limit: CATALOG_PAGE_SIZE,
     ...(cursor ? { after: cursor } : {}),
     ...facetQuery(facets),
@@ -314,7 +321,7 @@ function listingEntriesPage(
   cursor: ReturnType<typeof cursorOf>,
 ) {
   const facets = facetFilterOf(request);
-  const projected = deps.multiSourceEngine.getPublicCatalogEntriesPage({
+  const projected = mixedEntriesPage(deps, {
     limit: CATALOG_PAGE_SIZE,
     ...(cursor ? { after: cursor } : {}),
     place: listing.place,

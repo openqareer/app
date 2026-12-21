@@ -41,6 +41,11 @@ export function catalogEntryRowOfCluster(
 export interface CatalogCursor {
   readonly publishedMs: number;
   readonly key: string;
+  /**
+   * B889: the first pages are mixed by employer inside a fixed window of the list;
+   * this names the window (where it starts) and the page of it that comes next.
+   */
+  readonly mix?: { readonly startMs: number; readonly page: number };
 }
 
 export interface CatalogEntriesQuery {
@@ -71,8 +76,16 @@ export function encodeCatalogCursor(cursor: CatalogCursor): string {
   return Buffer.from(JSON.stringify(cursor), 'utf8').toString('base64url');
 }
 
+function mixOf(raw: unknown): CatalogCursor['mix'] {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const { startMs, page } = raw as Record<string, unknown>;
+  if (!Number.isSafeInteger(startMs) || !Number.isSafeInteger(page)) return undefined;
+  if ((startMs as number) < 0 || (page as number) < 1 || (page as number) > 16) return undefined;
+  return { startMs: startMs as number, page: page as number };
+}
+
 export function decodeCatalogCursor(raw: unknown): CatalogCursor | undefined {
-  if (typeof raw !== 'string' || raw.length === 0 || raw.length > 256) return undefined;
+  if (typeof raw !== 'string' || raw.length === 0 || raw.length > 512) return undefined;
   try {
     const parsed: unknown = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'));
     if (!parsed || typeof parsed !== 'object') return undefined;
@@ -87,7 +100,12 @@ export function decodeCatalogCursor(raw: unknown): CatalogCursor | undefined {
     ) {
       return undefined;
     }
-    return { publishedMs: candidate.publishedMs, key: candidate.key };
+    const mix = mixOf(candidate.mix);
+    return {
+      publishedMs: candidate.publishedMs,
+      key: candidate.key,
+      ...(mix ? { mix } : {}),
+    };
   } catch {
     return undefined;
   }

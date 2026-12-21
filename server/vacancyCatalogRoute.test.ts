@@ -127,6 +127,42 @@ describe('B209: публичный каталог вакансий', () => {
     expect(second.body).not.toContain('noindex');
   });
 
+  it('B889: пачка одного работодателя не занимает первую страницу, «Показать ещё» ничего не теряет', async () => {
+    const roles = [
+      'Welder',
+      'Geologist',
+      'Surveyor',
+      'Electrician',
+      'Mechanic',
+      'Driller',
+      'Chemist',
+      'Planner',
+    ];
+    const batch = Array.from({ length: 16 }, (_, index) =>
+      vacancy(index, {
+        title: `${roles[index % roles.length]} ${['North', 'South'][index % 2]} ${index}`,
+        company: 'Agnico Eagle',
+        description: `Особое описание ${index} ${roles[index % roles.length]}. `.repeat(20),
+      }),
+    );
+    const others = Array.from({ length: 40 }, (_, index) => vacancy(100 + index));
+    const app = await appWithPool([...batch, ...others]);
+    const seen: string[] = [];
+    let url: string | undefined = '/vacancies';
+    for (let guard = 0; url && guard < 10; guard += 1) {
+      const response: { body: string } = await app.inject({ method: 'GET', url });
+      const body: string = response.body;
+      const rows = [...body.matchAll(/<tr data-job="[^>]*>[\s\S]*?<\/tr>/gu)].map((m) => m[0]);
+      if (guard === 0) {
+        expect(rows.filter((row) => row.includes('Agnico Eagle')).length).toBeLessThanOrEqual(3);
+      }
+      seen.push(...[...body.matchAll(/href="(\/vacancies\/job\/[^"]+)"/gu)].map((m) => m[1]!));
+      url = /href="(\/vacancies\/page\/\d+\?after=[^"]+)"/u.exec(body)?.[1];
+    }
+    expect(new Set(seen).size).toBe(seen.length);
+    expect(seen.length).toBeGreaterThanOrEqual(56);
+  });
+
   it('страница списка за курсором не индексируется, но ведёт дальше к карточкам', async () => {
     const app = await appWithPool(
       Array.from({ length: 60 }, (_, index) => ({
@@ -412,83 +448,101 @@ async function cardHref(app: Awaited<ReturnType<typeof appWithPool>>): Promise<s
 describe('SEO review 20.10: sitemap index and card indexing', () => {
   afterEach(() => resetCatalogSitemaps());
 
-  it('serves /sitemap.xml as an index of static, listing and job files', async () => {
-    setCatalogSitemaps(
-      buildSitemapFiles({
-        listings: [{ path: '/vacancies/berlin', lastmod: '2026-10-20' }],
-        jobs: [{ path: '/vacancies/job/data-engineer-at-paid-co-test', lastmod: '2026-10-20' }],
-      }),
-    );
-    const app = await appWithPool(
-      Array.from({ length: 5 }, (_, index) => vacancy(index, { salary: SALARY })),
-    );
-    const response = await app.inject({ method: 'GET', url: '/sitemap.xml' });
-    expect(response.statusCode).toBe(200);
-    expect(response.headers['content-type']).toContain('application/xml');
-    expect(response.body).toContain('<sitemapindex');
-    expect(response.body).toContain('<loc>https://openqareer.com/sitemaps/static-1.xml</loc>');
-    expect(response.body).toContain('<loc>https://openqareer.com/sitemaps/listings-1.xml</loc>');
-    expect(response.body).toContain('<loc>https://openqareer.com/sitemaps/jobs-1.xml</loc>');
-    expect(response.body).not.toContain('<urlset');
-  }, timeBudget(20_000));
+  it(
+    'serves /sitemap.xml as an index of static, listing and job files',
+    async () => {
+      setCatalogSitemaps(
+        buildSitemapFiles({
+          listings: [{ path: '/vacancies/berlin', lastmod: '2026-10-20' }],
+          jobs: [{ path: '/vacancies/job/data-engineer-at-paid-co-test', lastmod: '2026-10-20' }],
+        }),
+      );
+      const app = await appWithPool(
+        Array.from({ length: 5 }, (_, index) => vacancy(index, { salary: SALARY })),
+      );
+      const response = await app.inject({ method: 'GET', url: '/sitemap.xml' });
+      expect(response.statusCode).toBe(200);
+      expect(response.headers['content-type']).toContain('application/xml');
+      expect(response.body).toContain('<sitemapindex');
+      expect(response.body).toContain('<loc>https://openqareer.com/sitemaps/static-1.xml</loc>');
+      expect(response.body).toContain('<loc>https://openqareer.com/sitemaps/listings-1.xml</loc>');
+      expect(response.body).toContain('<loc>https://openqareer.com/sitemaps/jobs-1.xml</loc>');
+      expect(response.body).not.toContain('<urlset');
+    },
+    timeBudget(20_000),
+  );
 
-  it('serves each child file and keeps deep pages and unsalaried cards out', async () => {
-    const app = await appWithPool([
-      ...Array.from({ length: 30 }, (_, index) => vacancy(index)),
-      vacancy(40, { title: 'Data Engineer', company: 'Paid Co', salary: SALARY }),
-    ]);
-    const root = await app.inject({ method: 'GET', url: '/vacancies' });
-    const live = /href="(\/vacancies\/job\/data-engineer-at-paid-co-[^"]+)"/u.exec(root.body)![1]!;
-    // 11.11: a closed card (unknown key) is dropped from the served file.
-    setCatalogSitemaps(
-      buildSitemapFiles({
-        listings: [{ path: '/vacancies/berlin', lastmod: '2026-10-20' }],
-        jobs: [
-          { path: live, lastmod: '2026-10-20' },
-          { path: '/vacancies/job/closed-at-gone-co-zzz', lastmod: '2026-10-20' },
-        ],
-      }),
-    );
-    const statics = await app.inject({ method: 'GET', url: '/sitemaps/static-1.xml' });
-    expect(statics.statusCode).toBe(200);
-    expect(statics.body).toContain('<loc>https://openqareer.com/vacancies</loc>');
-    expect(statics.body).toContain('<loc>https://openqareer.com/legal/terms</loc>');
+  it(
+    'serves each child file and keeps deep pages and unsalaried cards out',
+    async () => {
+      const app = await appWithPool([
+        ...Array.from({ length: 30 }, (_, index) => vacancy(index)),
+        vacancy(40, { title: 'Data Engineer', company: 'Paid Co', salary: SALARY }),
+      ]);
+      const root = await app.inject({ method: 'GET', url: '/vacancies' });
+      const live = /href="(\/vacancies\/job\/data-engineer-at-paid-co-[^"]+)"/u.exec(
+        root.body,
+      )![1]!;
+      // 11.11: a closed card (unknown key) is dropped from the served file.
+      setCatalogSitemaps(
+        buildSitemapFiles({
+          listings: [{ path: '/vacancies/berlin', lastmod: '2026-10-20' }],
+          jobs: [
+            { path: live, lastmod: '2026-10-20' },
+            { path: '/vacancies/job/closed-at-gone-co-zzz', lastmod: '2026-10-20' },
+          ],
+        }),
+      );
+      const statics = await app.inject({ method: 'GET', url: '/sitemaps/static-1.xml' });
+      expect(statics.statusCode).toBe(200);
+      expect(statics.body).toContain('<loc>https://openqareer.com/vacancies</loc>');
+      expect(statics.body).toContain('<loc>https://openqareer.com/legal/terms</loc>');
 
-    const listings = await app.inject({ method: 'GET', url: '/sitemaps/listings-1.xml' });
-    expect(listings.body).toContain('<loc>https://openqareer.com/vacancies/berlin</loc>');
+      const listings = await app.inject({ method: 'GET', url: '/sitemaps/listings-1.xml' });
+      expect(listings.body).toContain('<loc>https://openqareer.com/vacancies/berlin</loc>');
 
-    const jobs = await app.inject({ method: 'GET', url: '/sitemaps/jobs-1.xml' });
-    expect(jobs.statusCode).toBe(200);
-    const locs = [...jobs.body.matchAll(/<loc>([^<]+)<\/loc>/gu)].map((match) => match[1]);
-    expect(locs).toHaveLength(1);
-    expect(locs[0]).toContain('/vacancies/job/data-engineer-at-paid-co-');
+      const jobs = await app.inject({ method: 'GET', url: '/sitemaps/jobs-1.xml' });
+      expect(jobs.statusCode).toBe(200);
+      const locs = [...jobs.body.matchAll(/<loc>([^<]+)<\/loc>/gu)].map((match) => match[1]);
+      expect(locs).toHaveLength(1);
+      expect(locs[0]).toContain('/vacancies/job/data-engineer-at-paid-co-');
 
-    const all = statics.body + listings.body + jobs.body;
-    expect(all).not.toContain('/vacancies/page/');
-  }, timeBudget(20_000));
+      const all = statics.body + listings.body + jobs.body;
+      expect(all).not.toContain('/vacancies/page/');
+    },
+    timeBudget(20_000),
+  );
 
-  it('answers 404 for a job file that does not exist', async () => {
-    const app = await appWithPool([vacancy(1, { salary: SALARY })]);
-    const response = await app.inject({ method: 'GET', url: '/sitemaps/jobs-7.xml' });
-    expect(response.statusCode).toBe(404);
-  }, timeBudget(20_000));
+  it(
+    'answers 404 for a job file that does not exist',
+    async () => {
+      const app = await appWithPool([vacancy(1, { salary: SALARY })]);
+      const response = await app.inject({ method: 'GET', url: '/sitemaps/jobs-7.xml' });
+      expect(response.statusCode).toBe(404);
+    },
+    timeBudget(20_000),
+  );
 
-  it('serves the files written by the maintenance process when they are loaded', async () => {
-    setCatalogSitemaps(
-      buildSitemapFiles({
-        listings: [{ path: '/vacancies/moscow', lastmod: '2026-10-19' }],
-        jobs: [],
-      }),
-    );
-    const app = await appWithPool([vacancy(1, { salary: SALARY })]);
-    const index = await app.inject({ method: 'GET', url: '/sitemap.xml' });
-    expect(index.body).toContain(
-      '<sitemap><loc>https://openqareer.com/sitemaps/listings-1.xml</loc><lastmod>2026-10-19</lastmod></sitemap>',
-    );
-    expect(index.body).not.toContain('jobs-1.xml');
-    const listings = await app.inject({ method: 'GET', url: '/sitemaps/listings-1.xml' });
-    expect(listings.body).toContain('/vacancies/moscow');
-  }, timeBudget(20_000));
+  it(
+    'serves the files written by the maintenance process when they are loaded',
+    async () => {
+      setCatalogSitemaps(
+        buildSitemapFiles({
+          listings: [{ path: '/vacancies/moscow', lastmod: '2026-10-19' }],
+          jobs: [],
+        }),
+      );
+      const app = await appWithPool([vacancy(1, { salary: SALARY })]);
+      const index = await app.inject({ method: 'GET', url: '/sitemap.xml' });
+      expect(index.body).toContain(
+        '<sitemap><loc>https://openqareer.com/sitemaps/listings-1.xml</loc><lastmod>2026-10-19</lastmod></sitemap>',
+      );
+      expect(index.body).not.toContain('jobs-1.xml');
+      const listings = await app.inject({ method: 'GET', url: '/sitemaps/listings-1.xml' });
+      expect(listings.body).toContain('/vacancies/moscow');
+    },
+    timeBudget(20_000),
+  );
 
   it('marks a card outside the indexable set noindex, follow and drops its JobPosting', async () => {
     const app = await appWithPool([

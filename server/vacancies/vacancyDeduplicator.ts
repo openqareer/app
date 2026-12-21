@@ -368,7 +368,11 @@ export function mergeVacancyIntoCluster(cluster: VacancyCluster, vacancy: Unifie
     cluster.status = vacancy.status;
   }
   if (isNewMembership) cluster.vacanciesCount += 1;
-  pickPrimaryUrl(cluster, vacancy, getSourcePriority(vacancy.provenance) > highestPriority(cluster));
+  pickPrimaryUrl(
+    cluster,
+    vacancy,
+    getSourcePriority(vacancy.provenance) > highestPriority(cluster),
+  );
   pickHigherPrioritySource(cluster, vacancy);
   // A cluster built before the platform's category was read learns it from the
   // re-observation of the same employer (INC-023).
@@ -433,9 +437,16 @@ export function absorbCluster(target: VacancyCluster, twin: VacancyCluster): voi
 
 /** B797: нулевая дата значит «площадка её не дала» (лента Pinpoint), а не 1970 год. */
 function firstKnownDate(vacancy: UnifiedVacancy): string {
-  return vacancy.publishedAt === UNKNOWN_PUBLISHED_AT
-    ? vacancy.provenance.observedAt
-    : vacancy.publishedAt;
+  // B889: вакансия не может быть опубликована позже, чем её увидели; такая дата — не
+  // публикация (площадка отдала срок снятия, или дату поправили вперёд), и вперёд списка
+  // она вакансию не двигает.
+  if (
+    vacancy.publishedAt === UNKNOWN_PUBLISHED_AT ||
+    new Date(vacancy.publishedAt) > new Date(vacancy.provenance.observedAt)
+  ) {
+    return vacancy.provenance.observedAt;
+  }
+  return vacancy.publishedAt;
 }
 
 /** Записанная раньше нулевая дата уступает любой известной. */
@@ -910,7 +921,11 @@ export function sourceMemberKey(source: {
 
 /** Ключи членства кластера: пары источников и их `sourceUrl`. */
 export function sourceMemberKeys(
-  sources: readonly { readonly sourceId?: string; readonly externalId?: string; readonly sourceUrl?: string }[],
+  sources: readonly {
+    readonly sourceId?: string;
+    readonly externalId?: string;
+    readonly sourceUrl?: string;
+  }[],
 ): Set<string> {
   const members = new Set<string>();
   for (const source of sources) {

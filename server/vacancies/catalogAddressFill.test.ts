@@ -42,7 +42,7 @@ function cluster(card: Card) {
       },
     ],
     firstObservedAt: card.observed ?? '2026-12-01T00:00:00.000Z',
-    lastSeenAt: '2026-12-20T00:00:00.000Z',
+    lastSeenAt: '2026-12-21T09:00:00.000Z',
     status: 'active',
     vacanciesCount: 1,
   };
