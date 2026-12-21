@@ -84,8 +84,8 @@ export const EN_VISA_SPONSORSHIP: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'You will also read about a $100,000 payment for some H-1B petitions, mainly for people outside the US. In June 2026 a federal court in Massachusetts set aside the guidance that put it into effect, and in July an appeals court let that ruling stand while the case continues. As of December 21, 2026 the case was not over. Check the USCIS page before you rely on this, because it can change in a day.',
-          sourceIds: ['h1b', 'cu'],
+          text: 'You will also read about a $100,000 payment for some H-1B petitions, mainly for people outside the US. In June 2026 a federal court in Massachusetts struck it down, and in July an appeals court let that ruling stand while the case continues. On September 18 the president extended the payment to September 21, 2027. On September 30 a second court, in California, blocked it, extension included. The latest report we found, from October 7, 2026, says the payment is not being collected. Check the USCIS page before you rely on this, because it can change in a day.',
+          sourceIds: ['h1b', 'ogletree', 'cu'],
         },
         {
           kind: 'paragraph',
@@ -238,6 +238,13 @@ export const EN_VISA_SPONSORSHIP: LocalizedGuide = {
       publisher: 'US Citizenship and Immigration Services',
       url: 'https://www.uscis.gov/working-in-the-united-states/temporary-workers/h-1b-specialty-occupations/h-1b-electronic-registration-process',
       date: '2026-12-21',
+    },
+    {
+      id: 'ogletree',
+      title: 'Federal court issues new order blocking agency implementation of $100,000 H-1B fee',
+      publisher: 'Ogletree Deakins',
+      url: 'https://ogletree.com/insights-resources/blog-posts/federal-court-issues-new-order-blocking-agency-implementation-of-100000-h-1b-fee/',
+      date: '2026-10-02',
     },
     {
       id: 'cu',

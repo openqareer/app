@@ -87,7 +87,7 @@ export const EN_RESUME_SUMMARY: LocalizedGuide = {
           kind: 'example',
           title: 'Returning after a break',
           text: 'Marketing manager with nine years in consumer goods, returning after three years of family care. Last role: $2M annual media budget, team of four. Google Ads certification renewed this fall.',
-          why: 'The break takes six words, so there is nothing left to wonder about.',
+          why: 'The break takes one short phrase, with its length and reason, so there is nothing left to wonder about.',
         },
         {
           kind: 'example',

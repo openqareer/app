@@ -70,9 +70,9 @@ export const EN_ONE_WAY_INTERVIEW: LocalizedGuide = {
         },
         {
           kind: 'example',
-          title: 'A 90-second answer',
+          title: 'An answer that fits in a minute',
           text: 'Question: Tell us about a time you dealt with an upset customer.\n\nLast spring a contractor came in because we had shipped the wrong valves twice. He had a crew standing idle. I apologized, called our other branch, and found the right ones 40 minutes away. I drove them over myself. Then I looked at why it happened: two part numbers differed by one letter. I asked our manager to change the shelf labels, and we have not mixed them up since. He still orders from us every month.',
-          why: 'An invented story, about 80 words, or 40 seconds at a normal pace. There is room to breathe. It starts with the situation, spends most of its time on what the person did and ends with a result.',
+          why: 'An invented story of 77 words, which takes about 40 seconds to say. That leaves room to breathe even under a one-minute limit. It starts with the situation, spends most of its time on what the person did and ends with a result.',
         },
         {
           kind: 'paragraph',
