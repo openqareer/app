@@ -544,9 +544,13 @@ export function authResourceHints(manifest: Manifest): string {
   const dynamicImports = manifest['index.html']?.dynamicImports;
   if (!Array.isArray(dynamicImports)) throw new Error('Missing entry build graph');
   const chunk = (name: string) => {
-    const matches = dynamicImports
-      .map((key) => manifest[key])
-      .filter((entry) => entry?.name === name);
+    const lazy = dynamicImports.map((key) => manifest[key]).filter((entry) => entry?.name === name);
+    // B889: a chunk the catalog's window entry also imports is shared, so the entry no longer
+    // reaches it as a dynamic import of its own; it is still emitted exactly once.
+    const matches =
+      lazy.length > 0
+        ? lazy
+        : Object.values(manifest).filter((entry) => entry?.name === name && !entry.isEntry);
     if (matches.length !== 1) throw new Error(`Expected one emitted auth chunk: ${name}`);
     return matches[0];
   };
