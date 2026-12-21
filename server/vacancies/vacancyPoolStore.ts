@@ -259,6 +259,8 @@ export interface VacancyPoolStore {
   clusterKeysReady?(): boolean;
   /** Materialized public catalog (B229); absent while its bounded backfill runs. */
   loadCatalogEntriesPage?(query: CatalogEntriesQuery): CatalogEntriesPage;
+  /** B891: из заданных карточек каталога (id кластеров) те, у которых нет текста. */
+  catalogClustersWithoutText?(clusterIds: readonly string[]): ReadonlySet<string>;
   loadCatalogListings?(): Array<{
     place: string;
     placeLabel: string;

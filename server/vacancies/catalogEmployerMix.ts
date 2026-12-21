@@ -52,6 +52,25 @@ export function mixEmployerPages(
   return pages;
 }
 
+/**
+ * B891: какие из карточек без текста (id кластера). Вызывается один раз на окно первых страниц.
+ */
+export type TextProbe = (entries: readonly CatalogEntryRow[]) => ReadonlySet<string>;
+
+/** Карточки с текстом первыми, без текста — после них; порядок по дате внутри каждой части. */
+export function textFirst(
+  rows: readonly CatalogEntryRow[],
+  withoutText: TextProbe | undefined,
+): CatalogEntryRow[] {
+  if (!withoutText) return [...rows];
+  const missing = withoutText(rows);
+  if (missing.size === 0) return [...rows];
+  return [
+    ...rows.filter((entry) => !missing.has(entry.clusterId)),
+    ...rows.filter((entry) => missing.has(entry.clusterId)),
+  ];
+}
+
 function isMixed(query: CatalogEntriesQuery): boolean {
   return !query.company && !query.format && query.salaryFrom === undefined;
 }
@@ -66,6 +85,7 @@ type Load<Page extends CatalogEntriesPage | undefined> = (query: CatalogEntriesQ
 export function loadMixedCatalogPage<Page extends CatalogEntriesPage | undefined>(
   load: Load<Page>,
   query: CatalogEntriesQuery,
+  withoutText?: TextProbe,
 ): Page | CatalogEntriesPage {
   const cursor = query.after;
   if (!isMixed(query) || (cursor && !cursor.mix)) return load(query);
@@ -76,7 +96,7 @@ export function loadMixedCatalogPage<Page extends CatalogEntriesPage | undefined
     ...(cursor?.mix ? { after: { publishedMs: cursor.mix.startMs, key: '' } } : {}),
   });
   if (!window) return window;
-  const pages = mixEmployerPages(window.items, query.limit);
+  const pages = mixEmployerPages(textFirst(window.items, withoutText), query.limit);
   const index = cursor?.mix?.page ?? 0;
   const first = window.items[0];
   const end = window.items.at(-1);
