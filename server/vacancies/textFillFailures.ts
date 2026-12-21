@@ -5,6 +5,11 @@
 export type FailureReason =
   | 'no_url'
   | 'network'
+  | 'timeout'
+  | 'reset'
+  | 'dns'
+  | 'tls'
+  | 'bad_body'
   | 'http_4xx'
   | 'http_5xx'
   | 'http_other'
@@ -33,6 +38,32 @@ const MESSAGE_CHARS = 200;
 export function reasonForStatus(status: number): FailureReason {
   if (status >= 500) return 'http_5xx';
   return status >= 400 ? 'http_4xx' : 'http_other';
+}
+
+const RESET_CODES = new Set(['ECONNRESET', 'UND_ERR_SOCKET', 'EPIPE', 'ECONNREFUSED', 'ETIMEDOUT']);
+const DNS_CODES = new Set(['ENOTFOUND', 'EAI_AGAIN']);
+
+/** Сетевые причины: карточка тут ни при чём, попытка ей не засчитывается. */
+export const NETWORK_REASONS: ReadonlySet<FailureReason> = new Set([
+  'network',
+  'timeout',
+  'reset',
+  'dns',
+  'tls',
+]);
+
+/** Причина исключения запроса по имени и коду ошибки; текст ошибки и адрес не читаются. */
+export function reasonForError(error: unknown): FailureReason {
+  const name = error instanceof Error ? error.name : '';
+  if (name === 'TimeoutError' || name === 'AbortError') return 'timeout';
+  if (name === 'SyntaxError') return 'bad_body';
+  const cause =
+    error instanceof Error ? (error.cause as { code?: unknown } | undefined) : undefined;
+  const code = typeof cause?.code === 'string' ? cause.code : '';
+  if (RESET_CODES.has(code)) return code === 'ETIMEDOUT' ? 'timeout' : 'reset';
+  if (DNS_CODES.has(code)) return 'dns';
+  if (/^(ERR_TLS|ERR_SSL|CERT_|UNABLE_TO_|DEPTH_ZERO|SELF_SIGNED)/.test(code)) return 'tls';
+  return 'network';
 }
 
 export class FailureLog {
