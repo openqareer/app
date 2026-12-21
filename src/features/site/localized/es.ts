@@ -98,13 +98,6 @@ export const ES_CONTENT: SiteContent = {
     endHeading: 'Empieza con tu currículum',
     endText: 'Súbelo y mira qué puestos respalda hoy tu experiencia.',
     endAction: 'Empezar gratis',
-    downloadKicker: 'Descarga',
-    downloadHeading: 'La aplicación para Windows y Mac',
-    downloadText:
-      'En la aplicación: conecta LinkedIn, postúlate y escribe publicaciones y comentarios en LinkedIn',
-    downloadLead: 'Descargar para',
-    blogKicker: 'Blog',
-    blogHeading: 'Artículos sobre búsqueda de empleo',
   },
   tariffs: {
     title: 'Precios de OpenQareer: Free y planes mensuales',
