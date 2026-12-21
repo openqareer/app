@@ -2,6 +2,12 @@ import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { extractSkillsFromText } from '../connectors/telegramChannelParser';
 import { detailTextSourceFor, isDetailTextSource, type DetailFormat } from './detailTextSources';
 import { WORKDAY_SOURCE_PREFIX } from './workdayBoardSources';
+import {
+  FailureLog,
+  reasonForStatus,
+  type FailureReason,
+  type FailureReport,
+} from './textFillFailures';
 
 /**
  * Дочитывание текста вакансий Workday (B535).
@@ -73,7 +79,7 @@ export interface TextFillGate {
   readonly walMb: number;
 }
 
-export interface WorkdayDescriptionReport {
+export interface WorkdayDescriptionReport extends Partial<FailureReport> {
   /** B891: то же по семействам источников (`ats-oracle`, `ats-workday`…). */
   readonly byFamily?: Readonly<Record<string, FamilyCounts>>;
   readonly gate?: TextFillGate;
@@ -245,6 +251,7 @@ export class WorkdayDescriptionBackfill {
   private readonly idle = new Set<string>();
   /** Неудачи по id: после `maxAttempts` запись больше не запрашивается до перезапуска. */
   private readonly attempts = new Map<string, number>();
+  private readonly failures = new FailureLog();
   private running = false;
   /** С какого места списка площадок продолжается обход без известной работы. */
   private probeCursor = 0;
@@ -291,6 +298,7 @@ export class WorkdayDescriptionBackfill {
     this.running = true;
     try {
       const startedAt = this.now();
+      this.failures.reset();
       const { working, probes } = this.dueSources(startedAt);
       // B641 10.11: выборка площадки без текста — до 100 мс; 147 площадок подряд
       // держали цикл событий до 8 с. Каждая площадка начинается в своём обороте.
@@ -308,12 +316,18 @@ export class WorkdayDescriptionBackfill {
         // B756 22.11: обработчик — сразу. Площадка, упавшая, пока цикл ещё ждёт оборота,
         // давала отказ без обработчика и роняла процесс (exit 1 на «database is locked»).
         sourceOf.push(sourceId);
-        started.push(this.stepSource(sourceId).catch((): Outcome[] => ['failed']));
+        started.push(
+          this.stepSource(sourceId).catch((): Outcome[] => {
+            this.failures.add(sourceId, 'scan_failed');
+            return ['failed'];
+          }),
+        );
       }
       const outcomes = await Promise.all(started);
       const flat = outcomes.flat();
       return {
         byFamily: countByFamily(sourceOf, outcomes),
+        ...this.failures.report(familyOf),
         ...this.gateReport(),
         requested: flat.length,
         loaded: flat.filter((o) => o === 'loaded').length,
@@ -365,8 +379,10 @@ export class WorkdayDescriptionBackfill {
         );
       });
     const due = this.withinFamilyPace(eligible, nowMs, priority);
+    // Доска семейства, выбранная счётом `perTick`, — работа, а не проба: бюджет проб на неё не действует.
     const isProbe = ({ sourceId }: SourceAt) =>
-      this.idle.has(sourceId) || !this.nextDueAt.has(sourceId);
+      detailTextSourceFor(sourceId)?.family === undefined &&
+      (this.idle.has(sourceId) || !this.nextDueAt.has(sourceId));
     const probes = due.filter(isProbe);
     return {
       working: due.filter((source) => !isProbe(source)),
@@ -394,9 +410,7 @@ export class WorkdayDescriptionBackfill {
     const family = (item: SourceAt) => detailTextSourceFor(item.sourceId)?.family;
     const ordered = eligible
       .filter((item) => family(item) !== undefined)
-      .sort(
-        (a, b) => (this.nextDueAt.get(a.sourceId) ?? 0) - (this.nextDueAt.get(b.sourceId) ?? 0),
-      );
+      .sort((a, b) => this.dueRank(a.sourceId) - this.dueRank(b.sourceId));
     for (const item of ordered) {
       const kind = family(item)!;
       const host = `${kind.id}|${hostOf(item.sourceId, kind.id)}`;
@@ -416,6 +430,11 @@ export class WorkdayDescriptionBackfill {
       chosen.add(item.sourceId);
     }
     return eligible.filter((item) => family(item) === undefined || chosen.has(item.sourceId));
+  }
+
+  /** Спрошенные доски идут по сроку (давно подошедший — первым), ни разу не спрошенные — после них. */
+  private dueRank(sourceId: string): number {
+    return this.nextDueAt.get(sourceId) ?? Number.MAX_SAFE_INTEGER;
   }
 
   private idlePauseMs(): number {
@@ -472,30 +491,40 @@ export class WorkdayDescriptionBackfill {
   private async loadOne(sourceId: string, vacancy: UnifiedVacancy): Promise<Outcome> {
     const source = detailTextSourceFor(sourceId);
     const url = source?.detailUrl(sourceId, vacancy);
-    if (!source || !url) return this.fail(vacancy.id, this.maxAttempts);
+    if (!source || !url) return this.fail(vacancy.id, sourceId, 'no_url', this.maxAttempts);
     const known = this.textByUrl.get(url);
     if (known !== undefined) return this.store(sourceId, vacancy, known);
     let response: WorkdayDetailResponse;
     try {
       response = await this.fetchDetail(url, source.format);
     } catch {
-      return this.fail(vacancy.id);
+      return this.fail(vacancy.id, sourceId, 'network');
     }
     if (response.status === 429 || (response.status === 403 && source.backoffOn403)) {
       return 'throttled';
     }
-    if (response.status === 404 || response.status === 410) return this.expire(vacancy.id);
+    if (response.status === 404 || response.status === 410)
+      return this.expire(vacancy.id, sourceId);
     const fullText = response.status === 200 ? source.readText(response.payload) : '';
     if (!fullText && response.status === 200 && source.isGone?.(response.payload)) {
-      return this.expire(vacancy.id);
+      return this.expire(vacancy.id, sourceId);
     }
-    if (!fullText) return this.fail(vacancy.id);
+    if (!fullText) {
+      return this.fail(
+        vacancy.id,
+        sourceId,
+        response.status === 200 ? 'no_text' : reasonForStatus(response.status),
+      );
+    }
     this.remember(url, fullText);
     return this.store(sourceId, vacancy, fullText);
   }
 
-  private expire(id: string): Outcome {
-    if (!this.write(() => this.pool.markExpired([id], new Date().toISOString()))) return 'failed';
+  private expire(id: string, sourceId: string): Outcome {
+    if (!this.write(() => this.pool.markExpired([id], new Date().toISOString()))) {
+      this.failures.add(sourceId, 'write_failed');
+      return 'failed';
+    }
     this.attempts.delete(id);
     return 'gone';
   }
@@ -504,6 +533,7 @@ export class WorkdayDescriptionBackfill {
     if (
       !this.write(() => this.pool.mergeSourceSlice(sourceId, [withWorkdayText(vacancy, fullText)]))
     ) {
+      this.failures.add(sourceId, 'write_failed');
       return 'failed';
     }
     this.write(() => this.pool.textArrived?.(vacancy.id));
@@ -526,12 +556,14 @@ export class WorkdayDescriptionBackfill {
     try {
       operation();
       return true;
-    } catch {
+    } catch (error: unknown) {
+      this.failures.addWriteError(error);
       return false;
     }
   }
 
-  private fail(id: string, by = 1): Outcome {
+  private fail(id: string, sourceId: string, reason: FailureReason, by = 1): Outcome {
+    this.failures.add(sourceId, reason);
     this.attempts.set(id, (this.attempts.get(id) ?? 0) + by);
     return 'failed';
   }

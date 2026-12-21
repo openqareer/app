@@ -463,3 +463,161 @@ describe('B891: the pass reports itself, by family and gate', () => {
     expect(gate(540)).toBe(true);
   });
 });
+
+describe('B891: family boards are work, not probes', () => {
+  const host = (n: number) => `h${n}.fa.us2.oraclecloud.com`;
+  const boardOf = (n: number) => `ats-oracle-${host(n)}/jobsearch`;
+  const oracleBoards = Array.from({ length: 40 }, (_, n) => boardOf(n));
+  /** Пустые площадки без своего темпа: каждая стоит обхода, как 14 тыс. пустых на проде. */
+  const idleSources = Array.from(
+    { length: 3_000 },
+    (_, n) => `src-fh-oracle-idle${n}-x-oraclecloud-com`,
+  );
+  const poolOf = (read: string[] = []): WorkdayDescriptionPool => ({
+    loadVacanciesWithoutFullText: async (sourceId) =>
+      sourceId.startsWith('ats-oracle-')
+        ? (read.push(sourceId),
+          [
+            vacancy(
+              `${sourceId}:1`,
+              sourceId,
+              `https://${sourceId.slice('ats-oracle-'.length).split('/')[0]}/hcmUI/CandidateExperience/en/sites/jobsearch/job/1`,
+            ),
+          ])
+        : [],
+    mergeSourceSlice: () => undefined as never,
+    markExpired: () => 0,
+  });
+  const text = async () => ({
+    status: 200,
+    payload: { items: [{ ExternalDescriptionStr: '<p>Text</p>' }] },
+  });
+
+  function backfillOf(read: string[], clock: { now: number }) {
+    let spent = 0;
+    return new WorkdayDescriptionBackfill({
+      pool: poolOf(read),
+      // Пустые площадки идут первыми: курсор до досок семейства дойдёт не скоро.
+      sourceIds: () => [...idleSources, ...oracleBoards],
+      fetchDetail: text,
+      sleep: async () => undefined,
+      now: () => clock.now,
+      random: () => 0,
+      // Каждая проба «стоит» секунду из двух: бюджет кончается на второй.
+      elapsed: () => (spent += 1_000),
+      familyPerTick: 5,
+    });
+  }
+
+  it('the first tick reads the family perTick boards even behind thousands of idle sources', async () => {
+    const read: string[] = [];
+    const report = await backfillOf(read, { now: 1_000_000 }).step();
+    expect(report.byFamily?.['ats-oracle']).toMatchObject({ requested: 5, loaded: 5 });
+    expect(new Set(read).size).toBe(5);
+  });
+
+  it('boards asked before and due again are not pushed out by boards never asked', async () => {
+    const read: string[] = [];
+    const clock = { now: 1_000_000 };
+    const backfill = backfillOf(read, clock);
+    await backfill.step();
+    const first = new Set(read.splice(0));
+    clock.now += 120_000;
+    await backfill.step();
+    expect(new Set(read)).toEqual(first);
+  });
+
+  it('a board that was asked and is not due yet is left alone while others are taken', async () => {
+    const read: string[] = [];
+    const clock = { now: 1_000_000 };
+    const backfill = backfillOf(read, clock);
+    await backfill.step();
+    const first = new Set(read.splice(0));
+    clock.now += 1_000;
+    await backfill.step();
+    expect(read.length).toBe(5);
+    expect(read.some((id) => first.has(id))).toBe(false);
+  });
+
+  it('a shut WAL gate still stops the family', async () => {
+    const asked: string[] = [];
+    const backfill = new WorkdayDescriptionBackfill({
+      pool: poolOf(),
+      sourceIds: () => oracleBoards,
+      fetchDetail: async (url) => {
+        asked.push(url);
+        return text();
+      },
+      sleep: async () => undefined,
+      hasRoom: () => false,
+    });
+    expect((await backfill.step()).requested).toBe(0);
+    expect(asked).toEqual([]);
+  });
+});
+
+describe('B891: failures are explained without row data', () => {
+  const board = 'ats-oracle-h1.fa.us2.oraclecloud.com/jobsearch';
+  const goodUrl =
+    'https://h1.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/jobsearch/job/1?secret=token';
+  const poolOf = (url: string, merge: () => never | undefined = () => undefined as never) =>
+    ({
+      loadVacanciesWithoutFullText: async (sourceId: string) => [
+        vacancy(`${sourceId}:1`, sourceId, url),
+      ],
+      mergeSourceSlice: merge,
+      markExpired: () => 0,
+    }) satisfies WorkdayDescriptionPool;
+  const run = (
+    url: string,
+    fetchDetail: ConstructorParameters<typeof WorkdayDescriptionBackfill>[0]['fetchDetail'],
+    merge?: () => never | undefined,
+  ) =>
+    new WorkdayDescriptionBackfill({
+      pool: poolOf(url, merge),
+      sourceIds: () => [board],
+      fetchDetail,
+      sleep: async () => undefined,
+    }).step();
+
+  it('counts a reason per family: no address, network, status, no text', async () => {
+    const reasons = async (...args: Parameters<typeof run>) =>
+      (await run(...args)).failedBy?.['ats-oracle'];
+    expect(await reasons('https://evil.example/x', async () => ({ status: 200 }))).toEqual({
+      no_url: 1,
+    });
+    expect(
+      await reasons(goodUrl, async () => {
+        throw new Error('boom');
+      }),
+    ).toEqual({ network: 1 });
+    expect(await reasons(goodUrl, async () => ({ status: 500 }))).toEqual({ http_5xx: 1 });
+    expect(await reasons(goodUrl, async () => ({ status: 200, payload: { items: [{}] } }))).toEqual(
+      {
+        no_text: 1,
+      },
+    );
+  });
+
+  it('lists the worst boards by id and count, never an address', async () => {
+    const report = await run(goodUrl, async () => ({ status: 500 }));
+    expect(report.worstSources).toEqual([{ sourceId: board, failed: 1 }]);
+    expect(JSON.stringify(report)).not.toContain('secret');
+    expect(JSON.stringify(report)).not.toContain('token');
+  });
+
+  it('a failed pool write is a failure with name and message of the error, no row data', async () => {
+    const report = await run(
+      goodUrl,
+      async () => ({
+        status: 200,
+        payload: { items: [{ ExternalDescriptionStr: '<p>Text</p>' }] },
+      }),
+      () => {
+        throw new Error('database is locked');
+      },
+    );
+    expect(report.failedBy?.['ats-oracle']).toEqual({ write_failed: 1 });
+    expect(report.writeErrors).toEqual([{ name: 'Error', message: 'database is locked' }]);
+  });
+});
