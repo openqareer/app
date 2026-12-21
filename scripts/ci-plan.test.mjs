@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { lightRunCovers, needsB640Specs } from './ci-plan-lib.mjs';
+import { contentChange, contentTests, lightRunCovers, needsB640Specs } from './ci-plan-lib.mjs';
 import { INVARIANT_TESTS, NOT_INVARIANT } from './invariant-tests.mjs';
 
 const check = (name, status, conclusion = null, run = 1) => ({
@@ -54,6 +54,69 @@ describe('needsB640Specs', () => {
   );
   it('skips them for other files', () => {
     expect(needsB640Specs(['server/app.ts', 'src/features/b640/x.test.ts'])).toBe(false);
+  });
+});
+
+describe('contentChange: a queue group of article texts or dictionaries only', () => {
+  it.each([
+    'shared/blog/es/despido.ts',
+    'shared/blog/pt-br/index.ts',
+    'shared/blog/posts/counteroffer.ts',
+  ])('takes the short set for the article %s', (file) => {
+    expect(contentChange([file])).toEqual({ content: true, catalogs: false });
+  });
+  it('takes the short set with browser specs for a dictionary', () => {
+    const files = ['shared/i18n/catalogs/de.po', 'shared/i18n/catalogs/pt-BR.ts'];
+    expect(contentChange([...files, 'shared/blog/de/absage.ts'])).toEqual({
+      content: true,
+      catalogs: true,
+    });
+  });
+  it.each([
+    'shared/blog/index.ts',
+    'shared/blog/localizedArticles.test.ts',
+    'shared/blog/es/despido.test.ts',
+    'shared/blog/es/deep/x.ts',
+    'shared/blog/es/x.tsx',
+    'shared/i18n/catalogs/ru.ts',
+    'shared/i18n/t.ts',
+    'server/routes/blogRoutes.ts',
+    'package.json',
+    '.github/workflows/verify-and-deploy.yml',
+  ])('runs everything when %s is in the diff', (file) => {
+    expect(contentChange(['shared/blog/es/despido.ts', file]).content).toBe(false);
+  });
+  it('runs everything when the file list is empty or cut by the API', () => {
+    expect(contentChange([]).content).toBe(false);
+    const many = Array.from({ length: 300 }, (_, i) => `shared/blog/es/a${i}.ts`);
+    expect(contentChange(many).content).toBe(false);
+  });
+});
+
+describe('contentTests: the unit tests of the short set', () => {
+  const sources = {
+    'server/a.test.ts': "get('/?lang=de')",
+    'src/b.test.tsx': "setInterfaceLanguage('en')",
+    'src/c.test.ts': 'expect(1).toBe(1)',
+  };
+  const list = (catalogs) => contentTests(Object.keys(sources), catalogs, (f) => sources[f]);
+  it('always checks articles, dictionaries and the sitemap', () => {
+    const files = list(false);
+    expect(files).toEqual(
+      expect.arrayContaining([
+        'shared/blog/localizedArticles.test.ts',
+        'scripts/i18n/catalogs.test.ts',
+        'server/routes/blogRoutes.test.ts',
+        'server/seo/sitemapCurrentPages.test.ts',
+      ]),
+    );
+    expect(files).not.toContain('server/a.test.ts');
+    expect(files.filter((file) => !existsSync(file))).toEqual([]);
+  });
+  it('adds the tests that render another language when a dictionary changed', () => {
+    const files = list(true);
+    expect(files).toEqual(expect.arrayContaining(['server/a.test.ts', 'src/b.test.tsx']));
+    expect(files).not.toContain('src/c.test.ts');
   });
 });
 
