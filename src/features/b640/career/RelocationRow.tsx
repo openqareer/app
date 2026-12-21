@@ -1,3 +1,4 @@
+import { HOME_COUNTRY } from '../../../../shared/locationGazetteer';
 import { dayMonth, isRussianInterface } from '../../../../shared/i18n/dates';
 import { t } from '../../../../shared/i18n/t';
 import { placeLabel } from '../../i18n/placeLabel';
@@ -106,7 +107,7 @@ function Costs({
     <RelocationCosts
       target={{
         countryCode: place.code as ScenarioCountry,
-        countryName: place.kind === 'city' ? t('Россия') : place.name,
+        countryName: place.kind === 'city' ? HOME_COUNTRY : place.name,
         city,
         currency: taxes.currency,
         grossMonthly: pay.median,

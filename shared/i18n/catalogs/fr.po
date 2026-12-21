@@ -5682,7 +5682,7 @@ msgid "Города не прочитались."
 msgstr "Les villes n’ont pas pu être chargées."
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/RelocationPlacesDialog.tsx:167
+#: src/features/b640/career/RelocationPlacesDialog.tsx:168
 msgid "Города России"
 msgstr "Villes de Russie"
 
@@ -6990,12 +6990,12 @@ msgid "Доход до налогов"
 msgstr "Revenu avant impôts"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/RelocationRow.tsx:39
+#: src/features/b640/career/RelocationRow.tsx:40
 msgid "Доход до налогов — середина вилок {sampleSize} вакансий города.{rate}"
 msgstr "Le revenu avant impôts est le milieu des fourchettes de {sampleSize} offres de la ville.{rate}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/RelocationRow.tsx:40
+#: src/features/b640/career/RelocationRow.tsx:41
 msgid "Доход до налогов — середина вилок {sampleSize} вакансий страны.{rate}"
 msgstr "Le revenu avant impôts est le milieu des fourchettes de {sampleSize} offres du pays.{rate}"
 
@@ -7080,7 +7080,7 @@ msgid "Другие способы"
 msgstr "Autres options"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/RelocationPlacesDialog.tsx:160
+#: src/features/b640/career/RelocationPlacesDialog.tsx:161
 #: src/features/b640/career/RelocationScreen.tsx:43
 msgid "Другие страны"
 msgstr "Autres pays"
@@ -8934,7 +8934,7 @@ msgid "Зарплатная карта"
 msgstr "Compte bancaire pour votre salaire"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/RelocationRow.tsx:74
+#: src/features/b640/career/RelocationRow.tsx:75
 msgid "Зарплаты не прочитались"
 msgstr "Les salaires n’ont pas été chargés"
 
@@ -8944,8 +8944,8 @@ msgid "Зарплаты по городам"
 msgstr "Salaires par ville"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/RelocationRow.tsx:75
-#: src/features/b640/career/RelocationRow.tsx:79
+#: src/features/b640/career/RelocationRow.tsx:76
+#: src/features/b640/career/RelocationRow.tsx:80
 msgid "Зарплаты: мало данных"
 msgstr "Salaires : données insuffisantes"
 
@@ -10413,7 +10413,7 @@ msgstr "Comment les salaires sont convertis"
 
 #. js-lingui-explicit-id
 #: src/features/b640/career/CompareView.tsx:75
-#: src/features/b640/career/RelocationRow.tsx:54
+#: src/features/b640/career/RelocationRow.tsx:55
 #: src/features/b640/career/RelocationScreen.tsx:139
 #: src/features/b640/career/RoleTable.tsx:93
 #: src/features/b640/companies/card/CompanyVacancies.tsx:99
@@ -11440,7 +11440,7 @@ msgid "Куда отправить"
 msgstr "Où envoyer"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/RelocationPlacesDialog.tsx:158
+#: src/features/b640/career/RelocationPlacesDialog.tsx:159
 #: src/features/b640/career/RelocationScreen.tsx:96
 msgid "Куда смотреть"
 msgstr "Où chercher"
@@ -11461,7 +11461,7 @@ msgid "курс ЦБ на {date}: {pairs}"
 msgstr "Taux de la Banque de Russie du {date} : {pairs}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/RelocationRow.tsx:33
+#: src/features/b640/career/RelocationRow.tsx:34
 msgid "Курс ЦБ на {date}."
 msgstr "Taux de la Banque centrale au {date}."
 
@@ -11725,7 +11725,7 @@ msgid "Мест работы пока нет"
 msgstr "Aucun poste pour l’instant"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/RelocationPlacesDialog.tsx:179
+#: src/features/b640/career/RelocationPlacesDialog.tsx:180
 msgid "Места не сохранились. Попробуйте ещё раз."
 msgstr "Les lieux n’ont pas été enregistrés. Réessayez."
 
@@ -12047,12 +12047,12 @@ msgid "на руки"
 msgstr "après impôts"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/RelocationRow.tsx:63
+#: src/features/b640/career/RelocationRow.tsx:64
 msgid "На руки"
 msgstr "Net"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/RelocationRow.tsx:78
+#: src/features/b640/career/RelocationRow.tsx:79
 msgid "на руки {net}"
 msgstr "net {net}"
 
@@ -12481,7 +12481,7 @@ msgid "Налог, %"
 msgstr "Impôt, %"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/RelocationRow.tsx:48
+#: src/features/b640/career/RelocationRow.tsx:49
 msgid "Налоги и взносы"
 msgstr "Impôts et cotisations"
 
@@ -17756,7 +17756,7 @@ msgstr "Plus tard"
 #: src/features/b640/apply/ResumeEdits.tsx:46
 #: src/features/b640/apply/VariantControls.tsx:205
 #: src/features/b640/career/RelocationCostEdit.tsx:79
-#: src/features/b640/career/RelocationPlacesDialog.tsx:126
+#: src/features/b640/career/RelocationPlacesDialog.tsx:127
 #: src/features/b640/career/RelocationWhoDialog.tsx:146
 #: src/features/b640/career/RolePickDialog.tsx:86
 #: src/features/b640/consultant/FactCard.tsx:79
@@ -23710,7 +23710,7 @@ msgid "Расчёт пока недоступен."
 msgstr "Le score de compatibilité n’est pas encore disponible."
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/RelocationRow.tsx:49
+#: src/features/b640/career/RelocationRow.tsx:50
 msgid "Расчёт: {name}"
 msgstr "Calcul : {name}"
 
@@ -24528,11 +24528,6 @@ msgstr "Votre poste cible et les postes proches, dans Carrière"
 #: src/features/b640/vacancies/list/ListParts.tsx:145
 msgid "Роль поиска не выбрана"
 msgstr "Aucun poste visé sélectionné"
-
-#. js-lingui-explicit-id
-#: src/features/b640/career/RelocationRow.tsx:109
-msgid "Россия"
-msgstr "Russie"
 
 #. js-lingui-explicit-id
 #: server/domain/candidateStatus.ts:76
@@ -26571,7 +26566,7 @@ msgstr "Mettez une offre en favori dans vos offres recommandées et elle appara�
 #: src/features/b640/career/EditFrame.tsx:40
 #: src/features/b640/career/GrowthScreen.tsx:225
 #: src/features/b640/career/RelocationCostEdit.tsx:68
-#: src/features/b640/career/RelocationPlacesDialog.tsx:129
+#: src/features/b640/career/RelocationPlacesDialog.tsx:130
 #: src/features/b640/career/RelocationWhoDialog.tsx:143
 #: src/features/b640/consultant/FactCard.tsx:76
 #: src/features/b640/diary/EntryEditor.tsx:146
