@@ -148,6 +148,37 @@ describe('TitleModelStep (B267 S4)', () => {
   });
 });
 
+describe('TitleModelStep: чтение очереди (B901)', () => {
+  it('ищет новые названия для очереди не чаще раза в пять минут, пока не набралась полная порция', async () => {
+    const db = database();
+    addVacancy(db, 'unknown', 'Wibble Specialist');
+    new SemanticBackfill(db).step(100);
+    let clock = NOW;
+    const parser: ModelTitleParser = { parse: async () => ({ model: 'm', results: [] }) };
+    const step = new TitleModelStep(db, parser, { dailyCalls: 10, maxWaitMs: 60 * MINUTE, now: () => clock });
+    const prepare = vi.spyOn(db, 'prepare');
+    const seeds = () =>
+      prepare.mock.calls.filter(([sql]) => String(sql).includes('NOT EXISTS')).length;
+
+    const batchReads = () =>
+      prepare.mock.calls.filter(([sql]) => String(sql).includes('LIMIT 40')).length;
+
+    await step.run();
+    clock += 30_000;
+    await step.run();
+    clock += 30_000;
+    await step.run();
+    expect(seeds()).toBe(1);
+    // Неполная пачка ждёт добора: её не перечитывают, пока очередь не менялась.
+    expect(batchReads()).toBe(1);
+
+    clock += 5 * MINUTE;
+    await step.run();
+    expect(seeds()).toBe(2);
+    expect(batchReads()).toBe(2);
+  });
+});
+
 describe('TitleModelStep through the bulk channel', () => {
   const dirs: string[] = [];
   afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
@@ -292,6 +323,8 @@ describe('partial batch timer', () => {
     await step.run();
     addVacancy(db, 'late', 'Zibble Manager');
     new SemanticBackfill(db).step(100);
+    // B901: новое название попадает в очередь на ближайшем пополнении (раз в пять минут).
+    clock.now += 5 * MINUTE;
     await step.run();
     expect(sizes).toEqual([5]);
     clock.now += 30 * MINUTE;
