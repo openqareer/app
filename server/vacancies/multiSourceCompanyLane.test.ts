@@ -4,7 +4,7 @@ import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 
 /**
  * B628: каналы компаний (ярус 1) не делят шесть мест волны — у них своя
- * полоса до 96 каналов: три на хост сайта, 16 на API сервиса ATS; агрегаторы своё место сохраняют.
+ * полоса до 288 каналов (B903, было 96): три на хост сайта, 16 на API сервиса ATS; агрегаторы своё место сохраняют.
  */
 function source(id: string, host: string, tier: 1 | 3): VacancySourceConfig {
   return {
@@ -22,7 +22,7 @@ function source(id: string, host: string, tier: 1 | 3): VacancySourceConfig {
 
 describe('B628 — полоса каналов компаний', () => {
   it('одна волна опрашивает больше шести сайтов компаний и не забывает агрегаторы', async () => {
-    const sites = Array.from({ length: 100 }, (_, i) => source(`site-${i}`, `c${i}.example`, 1));
+    const sites = Array.from({ length: 300 }, (_, i) => source(`site-${i}`, `c${i}.example`, 1));
     const shared = Array.from({ length: 20 }, (_, i) =>
       source(`gh-${i}`, 'boards-api.greenhouse.io', 1),
     );
@@ -41,7 +41,7 @@ describe('B628 — полоса каналов компаний', () => {
     await engine.syncDue();
 
     const companies = synced.filter((id) => !id.startsWith('agg-'));
-    expect(companies).toHaveLength(96);
+    expect(companies).toHaveLength(288);
     expect(companies.filter((id) => id.startsWith('gh-'))).toHaveLength(16);
     expect(synced.filter((id) => id.startsWith('agg-'))).toHaveLength(4);
   });
@@ -90,5 +90,66 @@ describe('B761 — площадка с темпом один запрос в с�
     await engine.syncDue();
 
     expect(started).toHaveLength(12);
+  });
+});
+
+describe('B903 — упавшие каналы не вытесняют здоровые', () => {
+  it('движок отдаёт полосе серию ошибок площадки', async () => {
+    const engine = new MultiSourceVacancyEngine({
+      sources: [source('x', 'x.example', 1)],
+      fetcher: async () => {
+        throw new Error('vacancy_source_unreachable: 500');
+      },
+    });
+    expect(engine.getScheduler().failureStreak('x')).toBe(0);
+    await engine.syncDue();
+    expect(engine.getScheduler().failureStreak('x')).toBe(1);
+  });
+});
+
+describe('B903 — предел времени такта', () => {
+  it('после срока новые опросы полосы не начинаются, остаток ждёт следующего такта и считается', async () => {
+    const boards = Array.from({ length: 120 }, (_, i) => source(`t-${i}`, `t${i}.example`, 1));
+    const started: string[] = [];
+    const engine = new MultiSourceVacancyEngine({
+      sources: boards,
+      laneStartBudgetMs: 30,
+      fetcher: async (s) => {
+        started.push(s.id);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return [];
+      },
+    } as ConstructorParameters<typeof MultiSourceVacancyEngine>[0]);
+
+    await engine.syncDue();
+    const stats = engine.getLastTickStats();
+
+    expect(stats.selected).toBe(120);
+    expect(stats.deferred).toBeGreaterThan(0);
+    expect(started.length).toBe(120 - stats.deferred);
+    expect(stats.synced + stats.errors).toBe(started.length);
+
+    const before = started.length;
+    await engine.syncDue();
+    expect(started.length).toBeGreaterThan(before);
+  });
+});
+
+describe('B903 — хост, ответивший 429, отдыхает', () => {
+  it('другие доски того же хоста не опрашиваются в следующем такте', async () => {
+    const boards = Array.from({ length: 6 }, (_, i) => source(`p-${i}`, 'recruiting.paylocity.com', 1));
+    const started: string[] = [];
+    const engine = new MultiSourceVacancyEngine({
+      sources: boards,
+      fetcher: async (s) => {
+        started.push(s.id);
+        throw new Error('vacancy_source_unreachable: 429');
+      },
+    });
+    await engine.syncDue();
+    const first = started.length;
+    expect(first).toBeGreaterThan(0);
+    await engine.syncDue();
+    expect(started.length).toBe(first);
   });
 });

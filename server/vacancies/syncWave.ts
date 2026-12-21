@@ -32,7 +32,14 @@ export function pickWave<T>(
  * полоса берёт до COMPANY_LANE_LIMIT каналов, но не больше
  * COMPANY_LANE_PER_HOST на один хост (все доски Greenhouse — один API).
  */
-export const COMPANY_LANE_LIMIT = 96;
+/** B903: сколько каналов компаний полоса берёт за такт (на проде 21.12 было 96 ≈ 1 000 обходов в час). */
+export const COMPANY_LANE_LIMIT = 288;
+/**
+ * B903: сколько от начала такта полоса ещё начинает новые опросы. Такт идёт каждые
+ * 5 минут и не накладывается на предыдущий: начатые опросы доживают свой потолок
+ * (COMPANY_LANE_SOURCE_TIMEOUT_MS), остаток ждёт следующего такта.
+ */
+export const COMPANY_LANE_START_BUDGET_MS = 240_000;
 export const COMPANY_LANE_PER_HOST = 3;
 export const COMPANY_LANE_CONCURRENCY = 24;
 /**
@@ -43,8 +50,18 @@ export const ATS_SERVICE_PER_HOST = 16;
 const ATS_API_HOST =
   /(?:^|\.)(?:greenhouse\.io|lever\.co|ashbyhq\.com|workable\.com|smartrecruiters\.com|recruitee\.com|personio\.(?:de|com)|pinpointhq\.com|breezy\.hr|bamboohr\.com|teamtailor\.com|myworkdayjobs\.com)$/;
 
+/**
+ * B903: ATS, где все доски — один хост (paylocity, join, paycor, adp, hireology, ukg, zoho).
+ * 3 опроса на такт давали paylocity 860 в сутки на 12 тыс. досок; поднимаем осторожно, до 8,
+ * и при ответе 429 хост отдыхает (HOST_RATE_LIMIT_PAUSE_MS).
+ */
+export const ATS_SINGLE_HOST_PER_HOST = 8;
+export const HOST_RATE_LIMIT_PAUSE_MS = 15 * 60_000;
+const ATS_SINGLE_HOST = /(?:^|\.)(?:paylocity\.com|join\.com|recruitingbypaycor\.com|adp\.com|hireology\.com|ultipro\.com|ukg\.com|zohorecruit\.[a-z.]+|recruit\.zoho\.[a-z.]+)$/;
+
 export function companyLanePerHost(host: string): number {
-  return ATS_API_HOST.test(host) ? ATS_SERVICE_PER_HOST : COMPANY_LANE_PER_HOST;
+  if (ATS_API_HOST.test(host)) return ATS_SERVICE_PER_HOST;
+  return ATS_SINGLE_HOST.test(host) ? ATS_SINGLE_HOST_PER_HOST : COMPANY_LANE_PER_HOST;
 }
 /** Потолок ожидания одного канала в полосе; сам опрос не прерывается. */
 export const COMPANY_LANE_SOURCE_TIMEOUT_MS = 120_000;
@@ -67,4 +84,48 @@ export function pickCompanyLane<T>(
     picked.push(item);
   }
   return picked;
+}
+
+/**
+ * B903: на проде 21.12 лента брала 96 каналов за такт (около 1 000 обходов в час)
+ * при 246 тыс. площадок: 11 % за сутки, 40 % за трое. Лимит утроен; 40 % мест
+ * съедали площадки с ошибкой, которые возвращаются после паузы каждые сутки, —
+ * им оставлена закреплённая доля, остальное идёт здоровым.
+ */
+export const FAILING_LANE_RESERVE = 48;
+
+export function pickCompanyLaneWithRetries<T>(
+  sorted: readonly T[],
+  limit: number,
+  perHost: number | ((host: string) => number),
+  hostOf: (item: T) => string,
+  isFailing: (item: T) => boolean,
+): T[] {
+  const failing = sorted.filter(isFailing);
+  const healthy = sorted.filter((item) => !isFailing(item));
+  const reserve = Math.min(failing.length, FAILING_LANE_RESERVE, limit);
+  const live = pickCompanyLane(healthy, limit - reserve, perHost, hostOf);
+  const retries = pickCompanyLane(failing, limit - live.length, perHost, hostOf);
+  return [...live, ...retries];
+}
+
+/** Как `mapWithConcurrency`, но после `pastDeadline()` новые элементы не начинаются. */
+export async function mapUntilDeadline<TItem, TResult>(
+  items: readonly TItem[],
+  limit: number,
+  run: (item: TItem) => Promise<TResult>,
+  pastDeadline: () => boolean,
+): Promise<{ done: TResult[]; deferred: number }> {
+  const done: TResult[] = [];
+  let next = 0;
+  async function worker(): Promise<void> {
+    while (next < items.length && !pastDeadline()) {
+      const index = next;
+      next += 1;
+      done.push(await run(items[index]!));
+    }
+  }
+  const width = Math.max(1, Math.floor(limit));
+  await Promise.all(Array.from({ length: Math.min(width, items.length) }, () => worker()));
+  return { done, deferred: items.length - next };
 }
