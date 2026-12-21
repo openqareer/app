@@ -40,7 +40,9 @@ export async function fetchBamboohrBoard(
     if (!id) return item;
     try {
       const detail = await getJson(fetchImpl, `https://${board}.bamboohr.com/careers/${id}/detail`);
-      return { ...item, datePosted: datePostedOf(detail) };
+      const opening = (detail as { result?: { jobOpening?: Record<string, unknown> } })?.result?.jobOpening;
+      const description = typeof opening?.description === 'string' ? opening.description.trim() : '';
+      return { ...item, datePosted: datePostedOf(detail), fullDescription: description };
     } catch {
       return item;
     }
