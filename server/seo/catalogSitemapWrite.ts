@@ -7,11 +7,16 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { pauseClusterWrite } from '../vacancies/clusterWritePause';
 import { snapshotDue, snapshotSitemapCards } from './catalogArchive';
-import { computeCatalogSitemaps, writeCatalogSitemaps } from './catalogSitemapJob';
+import {
+  computeCatalogSitemaps,
+  sitemapCardPortion,
+  writeCatalogSitemaps,
+} from './catalogSitemapJob';
 import { nextTurn } from '../data/chunkedRows';
 import { safeMessage } from './safeMessage';
 import type { SitemapUrl } from './sitemapXml';
-import { priorityPublishedFiles } from './sitemapPriority';
+import { freshCardSitemapUrls } from './sitemapFreshCards';
+import { PRIORITY_VACANCY_LISTINGS, priorityPublishedFiles } from './sitemapPriority';
 
 export type ArchiveReport =
   { readonly copied: number; readonly ms: number } | { readonly reason: string };
@@ -50,13 +55,20 @@ export function computeAndWriteSitemaps(
 ): SitemapBuildSummary {
   const t0 = Date.now();
   const files = computeCatalogSitemaps(reader, now, writer, pauseClusterWrite);
+  const cards = freshCardSitemapUrls(
+    reader,
+    now,
+    sitemapCardPortion(process.env.OPENQAREER_SITEMAP_CARD_PORTION),
+  );
   closeReader();
   const t1 = Date.now();
-  // Полный набор нужен Indexing API и архиву; в /sitemap.xml уходит только приоритетный.
-  writeCatalogSitemaps(writer, priorityPublishedFiles(files), now, pauseClusterWrite);
+  // Полный набор нужен IndexNow и архиву; в /sitemap.xml уходит только приоритетный.
+  const published = priorityPublishedFiles(files, PRIORITY_VACANCY_LISTINGS, cards);
+  writeCatalogSitemaps(writer, published, now, pauseClusterWrite);
   const t2 = Date.now();
   const urls = files.flatMap((file) => file.urls ?? []);
-  const archive = archiveCards(writer, urls, now);
+  // B904: a card offered to search keeps its archive page when it closes, instead of a 410.
+  const archive = archiveCards(writer, [...urls, ...cards], now);
   return {
     files: files.map(({ name, urlCount }) => ({ name, urlCount })),
     urlsJson: files.map((file) => JSON.stringify(file.urls ?? [])),

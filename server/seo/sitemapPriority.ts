@@ -1,8 +1,8 @@
 /**
  * 07.12: /sitemap.xml offers search engines a short priority list, not the whole catalog.
  * Search Console showed ~2.7k indexed pages out of ~250k offered while the home page and
- * the landing pages waited. Vacancy cards go to Google through the Indexing API
- * (`googleIndexing`), which reads the full computed set, so they are not in the sitemap.
+ * the landing pages waited. B904 (21.12): the Indexing API is off, so cards had no way into
+ * search; the file `jobs-1.xml` now holds a capped set of safe ones (`sitemapFreshCards`).
  * City and role listings are capped to the busiest ones; permanent pages and salary
  * pages stay whole.
  */
@@ -11,6 +11,7 @@ import {
   LISTINGS_SITEMAP,
   STATIC_SITEMAP,
   file,
+  jobsSitemapName,
   listingsSitemapName,
   type SitemapFile,
   type SitemapUrl,
@@ -32,11 +33,16 @@ function isListings(name: string): boolean {
 export function priorityPublishedFiles(
   files: readonly SitemapFile[],
   limit: number = PRIORITY_VACANCY_LISTINGS,
+  cards: readonly SitemapUrl[] = [],
 ): SitemapFile[] {
   const statics = files.filter((item) => isStatic(item.name));
   const listings = files.filter((item) => isListings(item.name)).flatMap((item) => item.urls ?? []);
   const vacancyLists = listings.filter((url) => VACANCY_LISTING.test(url.path)).slice(0, limit);
   const others = listings.filter((url) => !VACANCY_LISTING.test(url.path));
   const merged: SitemapUrl[] = [...vacancyLists, ...others];
-  return [...statics, ...(merged.length ? [file(listingsSitemapName(1), merged)] : [])];
+  return [
+    ...statics,
+    ...(merged.length ? [file(listingsSitemapName(1), merged)] : []),
+    ...(cards.length ? [file(jobsSitemapName(1), cards)] : []),
+  ];
 }

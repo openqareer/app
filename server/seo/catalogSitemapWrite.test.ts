@@ -30,14 +30,19 @@ function catalogFile(cards: number): DatabaseSync {
        cluster_id, entry_key, path, title, company, location, is_remote, salary_label, summary,
        skills_json, source_url, source_name, published_at, last_seen_at, source_count, status,
        place_slug, place_label, role_slug, role_label, published_ms, last_seen_ms
-     ) VALUES (?, ?, ?, 'Frontend Developer', 'Acme', NULL, 0, NULL, ?, '[]', 'https://x', NULL,
+     ) VALUES (?, ?, ?, 'Frontend Developer', 'Acme', 'Berlin', 0, NULL, ?, '[]', 'https://x', NULL,
        ?, ?, 1, 'active', 'berlin', 'Berlin', 'frontend-developer', 'Frontend Developer', ?, ?)`,
+  );
+  const insertCluster = database.prepare(
+    `INSERT INTO vacancy_clusters (id, fingerprint, title, company, cluster_json, items_count, updated_at)
+     VALUES (?, ?, 't', 'c', '{"sources":[{"sourceId":"src-indeed"}]}', 1, 0)`,
   );
   for (let i = 0; i < cards; i += 1) {
     const key = `a${i}`;
     const path = `/vacancies/job/frontend-developer-at-acme-${key}`;
     const at = NOW.toISOString();
     insert.run(`c-${i}`, key, path, 'Build the product. '.repeat(10), at, at, +NOW, +NOW);
+    insertCluster.run(`c-${i}`, key);
   }
   return database;
 }
@@ -49,8 +54,9 @@ describe('прод 24.11: карты сайта собирает поток со
     const summary = runHeavyReadJob(database.location() ?? '', 'sitemapsWrite', {
       nowMs: +NOW,
     });
-    // 07.12: карточки вакансий не в sitemap (уходят через Indexing API), но в сводке остаются.
-    expect(readCatalogSitemaps(database)?.map((file) => file.name)).not.toContain('jobs-1.xml');
+    // B904: в опубликованной карте — отобранные карточки, в сводке — полный набор.
+    const cards = readCatalogSitemaps(database)?.find((file) => file.name === 'jobs-1.xml');
+    expect(cards?.urlCount).toBe(60);
     expect(summary.files.map((file) => file.name)).toContain('jobs-1.xml');
     const count = (table: string) =>
       (database.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }).n;
