@@ -1,106 +1,159 @@
 /**
- * B569: the vacancy table of a catalog list (mockup 08): one card, a header
- * row, rows with title / employer · source · date / salary, the inline
- * «Какие из N подойдут вам?» row, and the pager. Rows are plain HTML; folding
- * to the first rows is done by public/assets/oq-vacancy-search-1.js, so a
- * reader without scripts (and a crawler) gets all 24 rows.
+ * B889: the vacancy table of a catalog list. One continuous list, newest first, no groups by day:
+ * columns «Вакансия, Компания, Регион, Формат работы, Зарплата, Совпадение». From 1100 px it is a
+ * table, below it each row becomes a card. «Показать ещё» is a plain link to the next page; the
+ * page script appends its rows in place, so a reader without scripts (and a crawler) walks the
+ * same list page by page.
  */
-import { vacancySourceDisplayName } from '../../shared/vacancySourceLabel';
-import { employerLabel } from '../../shared/employerLabel';
+import { FORMAT_LABEL, workFormatOf } from '../../shared/workFormat';
+import { employerLabel, EMPLOYER_NOT_NAMED } from '../../shared/employerLabel';
 import { publicEmployerName } from '../../shared/privateEmployer';
+import { t } from '../../shared/i18n/t';
 import { escapeHtml } from './catalogHtml';
-import { formatRuDate } from './catalogCopy';
-import { CATALOG_PAGE_SIZE, type CatalogEntry, type CatalogPage } from './vacancyCatalogPage';
+import { catalogPlaceOf } from './vacancyCatalogFacets';
+import type { CatalogEntry } from './vacancyCatalogPage';
 
 export const ARROW =
   '<svg class="lv-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
-const DAY_MS = 86_400_000;
-const FRESH_DAYS = 14;
+const NBSP = '\u00a0';
+/** Показывается, пока расчёт совпадения не запрошен: пустой круг-значок и подпись кнопки. */
+const SPINNER =
+  '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="2.4" opacity=".28"></circle><path d="M10 2a8 8 0 0 1 8 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg>';
 
-function plural(value: number, one: string, few: string, many: string): string {
-  const tens = value % 100;
-  const ones = value % 10;
-  if (tens >= 11 && tens <= 14) return many;
-  return ones === 1 ? one : ones >= 2 && ones <= 4 ? few : many;
+const notStated = (label: string): string => `<span class="no">${escapeHtml(label)}</span>`;
+
+const pl = (text: string): string => `<span class="pl">${escapeHtml(text)}</span>`;
+
+/** Слова названия по одному: строка рвётся между словами, «Нью-Йорк» остаётся целым. */
+const words = (name: string, suffix: string): string[] => {
+  const list = name.split(/\s+/u).filter(Boolean);
+  return list.map((word, index) => pl(index === list.length - 1 ? word + suffix : word));
+};
+
+/** Города вакансии: первые два через «;» и «и ещё N»; название города не разрывается. */
+export function regionCell(entry: CatalogEntry): string {
+  const parts = (entry.location ?? '')
+    .split(/;|\s+or\s+|\s+\/\s+|\s+\|\s+/iu)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const names: string[] = [];
+  for (const part of parts) {
+    const place = catalogPlaceOf({ ...entry, location: part, isRemote: false });
+    const name =
+      place?.label ?? (parts.length > 1 ? part.split(',')[0]?.trim() : part.trim()) ?? '';
+    const shown = name ? name.charAt(0).toUpperCase() + name.slice(1) : '';
+    if (shown && !names.includes(shown)) names.push(shown);
+  }
+  if (names.length === 0) return notStated(t('Не указан'));
+  const shown = names
+    .slice(0, 2)
+    .map((name, index, list) => words(name, index < list.length - 1 ? ';' : ''));
+  const more = names.length - 2;
+  const tail = more > 0 ? [pl(t('и ещё {count}', { count: more }))] : [];
+  return `<span>${[...shown.flat(), ...tail].join(' ')}</span>`;
 }
 
-/** «сегодня», «вчера», «3 дня назад»; older than two weeks — the date itself. */
-export function relativeDay(iso: string, now: Date): string {
-  const published = Date.parse(iso);
-  if (!Number.isFinite(published)) return '';
-  const days = Math.max(0, Math.floor((now.getTime() - published) / DAY_MS));
-  if (days === 0) return 'сегодня';
-  if (days === 1) return 'вчера';
-  if (days <= FRESH_DAYS) return `${days} ${plural(days, 'день', 'дня', 'дней')} назад`;
-  return formatRuDate(iso);
+/** Число и знак валюты одной строкой: «150 000 ₽» не рвётся посередине. */
+const tight = (value: string): string => value.replace(/\s+/gu, NBSP);
+
+/** «до 250 000 ₽ в месяц»: сумма жирно, период ниже мелко. Каждая граница вилки не разрывается. */
+export function salaryCell(label: string | undefined): string {
+  const text = label?.trim();
+  if (!text) return notStated(t('Не указана'));
+  const period = /\s+(в месяц|в год|в час|в день|в неделю)$/u.exec(text);
+  const amount = period ? text.slice(0, period.index) : text;
+  const bounds = amount
+    .split(/\s+—\s+/u)
+    .map((bound) => `<span class="nb">${escapeHtml(tight(bound))}</span>`)
+    .join('–');
+  return `<b>${bounds}</b>${period ? ` <small>${escapeHtml(period[1]!)}</small>` : ''}`;
 }
 
-function jobRow(entry: CatalogEntry, now: Date): string {
-  const salary = entry.salaryLabel
-    ? `<span class="lv-s">${escapeHtml(entry.salaryLabel.replace(/\s—\s/u, '–'))}</span>`
-    : '<span class="lv-s lv-none">зарплата не указана</span>';
-  const when = relativeDay(entry.publishedAt, now);
-  const source = [entry.sourceName ? vacancySourceDisplayName(entry.sourceName) : '', when]
+export function formatCell(entry: CatalogEntry): string {
+  const format = workFormatOf({
+    isRemote: entry.isRemote,
+    title: entry.title,
+    summary: entry.summary,
+  });
+  return format === 'unknown'
+    ? notStated(t('Не указан'))
+    : `<span>${escapeHtml(FORMAT_LABEL[format])}</span>`;
+}
+
+function companyCell(entry: CatalogEntry): string {
+  const name = employerLabel(publicEmployerName(entry.company));
+  return name === EMPLOYER_NOT_NAMED
+    ? notStated(t('Не указана'))
+    : `<span>${escapeHtml(name)}</span>`;
+}
+
+/** Ссылка на окно «Узнать совпадение»; без скриптов ведёт на регистрацию. */
+function matchButton(entry: CatalogEntry): string {
+  const href = `/signup?from=catalog&amp;job=${encodeURIComponent(entry.path)}`;
+  return (
+    `<a class="fit" href="${href}" data-match>${SPINNER}` +
+    `${escapeHtml(t('Узнать совпадение'))}</a>`
+  );
+}
+
+function jobData(entry: CatalogEntry): string {
+  const meta = [employerLabel(publicEmployerName(entry.company)), entry.location?.split(',')[0]]
     .filter(Boolean)
     .join(' · ');
-  const employer = employerLabel(publicEmployerName(entry.company));
-  return (
-    `<div class="lv-job"><span class="lv-t"><a href="${escapeHtml(entry.path)}">${escapeHtml(entry.title)}</a></span>` +
-    salary +
-    `<span class="lv-m"><span>${escapeHtml(employer)}</span>` +
-    (source ? `<span class="lv-src">${escapeHtml(source)}</span>` : '') +
-    '</span>' +
-    (entry.isRemote
-      ? '<span class="lv-tags"><span class="lv-chip">удалённо</span></span>'
-      : '<span></span>') +
-    '</div>'
+  return escapeHtml(
+    JSON.stringify({ t: entry.title, m: meta, s: entry.salaryLabel ?? '', h: entry.path }),
   );
 }
 
-function lockRow(total: number): string {
+export function jobRow(entry: CatalogEntry): string {
+  const head = (label: string): string => `<i>${escapeHtml(label)}</i>`;
   return (
-    `<div class="lv-lock"><p><b>Какие из ${total.toLocaleString('ru-RU')} подходят вам?</b> ` +
-    'Процент совпадения и чего не хватает — после загрузки резюме, бесплатно.</p>' +
-    '<a class="ps-btn" href="/signup?from=catalog">Загрузить резюме</a></div>'
+    `<tr data-job="${jobData(entry)}">` +
+    `<td class="c1"><h3><a href="${escapeHtml(entry.path)}">${escapeHtml(entry.title)}</a></h3></td>` +
+    `<td class="c2">${head(t('Компания'))}${companyCell(entry)}</td>` +
+    `<td class="c3">${head(t('Регион'))}${regionCell(entry)}</td>` +
+    `<td class="c4">${head(t('Формат'))}${formatCell(entry)}</td>` +
+    `<td class="c5">${head(t('Зарплата'))}<span>${salaryCell(entry.salaryLabel)}</span></td>` +
+    `<td class="c6">${matchButton(entry)}</td></tr>`
   );
 }
 
-/** The inline sign-up row sits after the fifth vacancy, as in the mockup. */
-const LOCK_AFTER = 5;
-
-export function jobsCard(page: CatalogPage, now: Date): string {
-  const first = (page.page - 1) * CATALOG_PAGE_SIZE + 1;
-  const last = first + page.entries.length - 1;
-  const rows = page.entries.map((entry) => jobRow(entry, now));
-  const body =
-    rows.length > LOCK_AFTER
-      ? [...rows.slice(0, LOCK_AFTER), lockRow(page.total), ...rows.slice(LOCK_AFTER)]
-      : [...rows, lockRow(page.total)];
+function tableHead(): string {
+  const th = (cls: string, label: string): string =>
+    `<th scope="col" class="${cls}">${escapeHtml(label)}</th>`;
   return (
-    '<div class="lv-card lv-jobs" data-fold="6" data-fold-m="4" data-fold-label="Показать ещё вакансии">' +
-    `<div class="lv-card-h lv-keep"><span>Сначала новые · ${first.toLocaleString('ru-RU')}–${last.toLocaleString('ru-RU')} из ${page.total.toLocaleString('ru-RU')}</span>` +
-    '<span>Источник и дата у каждой вакансии</span></div>' +
-    body.join('') +
-    '</div>'
+    '<colgroup><col class="k1"><col class="k2"><col class="k3"><col class="k4"><col class="k5"><col class="k6"></colgroup>' +
+    `<thead><tr>${th('c1', t('Вакансия'))}${th('c2', t('Компания'))}${th('c3', t('Регион'))}` +
+    `${th('c4', t('Формат работы'))}${th('c5', t('Зарплата'))}${th('c6', t('Совпадение'))}</tr></thead>`
   );
 }
 
-export function pager(page: CatalogPage): string {
-  if (page.pageCount <= 1) return '';
-  const remaining = page.total - page.page * CATALOG_PAGE_SIZE;
-  const step = Math.min(CATALOG_PAGE_SIZE, Math.max(remaining, 0));
-  const previous = page.previousPath
-    ? `<a class="ps-btn" rel="prev" href="${escapeHtml(page.previousPath)}">← Предыдущие</a>`
-    : '';
-  const next = page.nextPath
-    ? `<a class="ps-btn" rel="next" href="${escapeHtml(page.nextPath)}">Следующие ${step} ${ARROW}</a>`
+/** Подписи состояний «загружаем» и «не удалось»: скрипт берёт их отсюда, сам он их не знает. */
+function statesData(): string {
+  return (
+    `data-t-loading="${escapeHtml(t('Загружаем…'))}" data-t-more="${escapeHtml(t('Показать ещё'))}" ` +
+    `data-t-fail="${escapeHtml(t('Не удалось загрузить вакансии'))}" ` +
+    `data-t-fail-hint="${escapeHtml(t('Проверьте интернет и попробуйте ещё раз.'))}" ` +
+    `data-t-retry="${escapeHtml(t('Повторить'))}"`
+  );
+}
+
+export function jobsTable(entries: readonly CatalogEntry[], nextPath?: string): string {
+  const next = nextPath
+    ? `<div class="more"><a class="ps-btn" rel="next" data-more href="${escapeHtml(nextPath)}">${escapeHtml(t('Показать ещё'))}</a></div>`
     : '';
   return (
-    '<nav class="lv-pager" aria-label="Страницы каталога">' +
-    previous +
-    `<span>Страница ${page.page} из ${page.pageCount}</span>` +
-    next +
-    '</nav>'
+    `<div class="jl" data-jobs ${statesData()}><table class="jt">${tableHead()}` +
+    `<tbody>${entries.map(jobRow).join('')}</tbody></table></div>${next}`
+  );
+}
+
+/** Блок «Насколько вам подходит вакансия» на странице вакансии. */
+export function matchBlock(entry: CatalogEntry): string {
+  const href = `/signup?from=catalog&amp;job=${encodeURIComponent(entry.path)}`;
+  return (
+    `<div class="fb" data-job="${jobData(entry)}"><h2>${escapeHtml(t('Насколько вам подходит эта вакансия?'))}</h2>` +
+    `<a class="fit" href="${href}" data-match>${escapeHtml(t('Узнать совпадение'))}</a></div>`
   );
 }

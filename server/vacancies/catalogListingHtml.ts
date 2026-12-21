@@ -9,31 +9,30 @@ import { CATALOG_ROOT, listingPath } from '../../shared/vacancyCatalogRoutes';
 import { interviewProfession, interviewProfessionPath } from '../../shared/interviewQuestions';
 import { salaryRolePath } from '../../shared/salaryMarketPublic';
 import { salaryCountryPathForPlace } from '../../shared/salaryPublicPages';
-import { LISTING_CHIPS, type CatalogChip, type ChipCounts } from './catalogChips';
+import { t } from '../../shared/i18n/t';
 import { countLabel } from './catalogCopy';
 import { escapeHtml } from './catalogHtml';
-import { ARROW, jobsCard, pager } from './catalogListingJobs';
+import { ARROW, jobsTable } from './catalogListingJobs';
+import { figuresBlock } from './catalogListingFigures';
+import { searchForm, type SearchState } from './catalogListingSearch';
 import type { NearbyListing } from './catalogNearbyListings';
 import type { SalaryStats } from './catalogSalaryStats';
-import { groupMedian, groupSpread, shownGroups } from './catalogSalaryText';
+import type { SectionFacts } from './catalogSectionFacts';
 import type { CatalogFilterGroup } from './vacancyCatalogFilters';
-import type { CatalogPage } from './vacancyCatalogPage';
+import type { CatalogEntry, CatalogPage } from './vacancyCatalogPage';
 import { listingFaq } from './catalogListingFaq';
 import { listingIntroBlock, listingIntroFor } from './catalogListingIntro';
-import { dataDate, namesOf, type Names } from './catalogListingNames';
-
-/** B574: chips of the list; only chips with vacancies behind them are printed. */
-export interface ListingChips {
-  readonly counts: ChipCounts;
-  readonly active?: CatalogChip;
-  /** The list without a filter; an active chip links back to it. */
-  readonly path: string;
-}
+import { namesOf, type Names } from './catalogListingNames';
 
 export interface ListingExtras {
   readonly stats?: SalaryStats;
   readonly now?: Date;
-  readonly chips?: ListingChips;
+  /** B889: median, top employers and format shares of the list, written by maintenance. */
+  readonly figures?: SectionFacts;
+  /** B889: `?salary=` and `?format=` of the request, shown in the search card. */
+  readonly search?: SearchState;
+  /** B889: fresh vacancies shown under an empty list. */
+  readonly fresh?: readonly CatalogEntry[];
   /** Set below the publication threshold: the page says so and links nearby lists. */
   readonly nearby?: readonly NearbyListing[];
 }
@@ -53,18 +52,6 @@ function fewCard(page: CatalogPage, nearby?: readonly NearbyListing[]): string {
     (items ? `<ul class="lv-facet">${items}</ul>` : '') +
     '</div>'
   );
-}
-
-function chipRow(chips?: ListingChips): string {
-  if (!chips) return '';
-  const shown = LISTING_CHIPS.filter((chip) => (chips.counts[chip.id] ?? 0) > 0);
-  if (shown.length === 0) return '';
-  const links = shown.map((chip) => {
-    const on = chip.id === chips.active;
-    const href = on ? chips.path : `${chips.path}?f=${chip.id}`;
-    return `<a class="lv-chip is-out" href="${escapeHtml(href)}"${on ? ' aria-current="true"' : ''}>${escapeHtml(chip.label)}</a>`;
-  });
-  return `<div class="lv-vf" role="group" aria-label="Фильтры" tabindex="0">${links.join('')}</div>`;
 }
 
 function heading(page: CatalogPage, names: Names): string {
@@ -94,99 +81,35 @@ function crumbs(page: CatalogPage, names: Names): string {
   return `<nav class="ps-wrap lv-crumbs" aria-label="Хлебные крошки">${trail.join(sep)}</nav>`;
 }
 
-function factsLine(page: CatalogPage, names: Names, stats?: SalaryStats): string {
+/** Под заголовком: число вакансий, с зарплатой и с вилкой, медиана. Чего нет в данных — не пишем. */
+function factsLine(page: CatalogPage, stats?: SalaryStats, figures?: SectionFacts): string {
   const count = `<span><b>${page.total.toLocaleString('ru-RU')}</b> ${countLabel(page.total).split(/\s/u).pop()}</span>`;
   const salaried =
-    stats && stats.withSalary > 0
-      ? `<span><b>${stats.withSalary.toLocaleString('ru-RU')}</b> с зарплатой` +
+    page.listing && stats && stats.withSalary > 0
+      ? `<span><b>${stats.withSalary.toLocaleString('ru-RU')}</b> ${escapeHtml(t('с зарплатой'))}` +
         (stats.withRange > 0
-          ? `, из них ${stats.withRange.toLocaleString('ru-RU')} с вилкой «от — до»`
+          ? `, ${escapeHtml(t('из них {count} с вилкой «от — до»', { count: stats.withRange.toLocaleString('ru-RU') }))}`
           : '') +
         '</span>'
       : '';
-  const lead = stats?.groups?.[0];
-  const median = lead ? `<span>медиана вилок <b>${groupMedian(lead)}</b></span>` : '';
-  const role = page.listing?.role;
-  const alertText = `Присылать новые вакансии${names.roleGen ? ` ${names.roleGen}` : ''}`;
-  const alertHref = `/signup?from=catalog&amp;alert=${role ? encodeURIComponent(role) : '1'}`;
-  return (
-    `<div class="lv-facts">${count}${salaried}${median}<span>данные на <b>${dataDate(page)}</b></span>` +
-    `<a class="lv-alert" href="${alertHref}">${escapeHtml(alertText)}</a></div>`
-  );
-}
-
-/** Role and city boxes; the script suggests real lists from the search index. */
-function searchForm(page: CatalogPage, names: Names): string {
-  const box = (kind: 'role' | 'city', label: string, hint: string, list: string) => {
-    const value = kind === 'role' ? names.roleName : names.placeName;
-    const slug = kind === 'role' ? page.listing?.role : page.listing?.place;
-    const filled = value
-      ? ` value="${escapeHtml(value)}"${slug ? ` data-slug="${escapeHtml(slug)}"` : ''}`
-      : ` placeholder="${hint}"`;
-    return (
-      `<div class="cat-fld"><label for="cat-${kind}">${label}</label>` +
-      `<input class="cat-in" id="cat-${kind}" data-cat-${kind}${filled} role="combobox" ` +
-      `aria-autocomplete="list" aria-expanded="false" aria-controls="cat-${kind}-l" autocomplete="off">` +
-      `<ul class="cat-ac" id="cat-${kind}-l" role="listbox" aria-label="${list}" hidden></ul></div>`
-    );
-  };
-  return (
-    '<form class="cat-search" role="search" action="/vacancies" data-cat-search>' +
-    box('role', 'Должность', 'Например, бухгалтер', 'Должности') +
-    box('city', 'Город', 'Например, Москва', 'Города') +
-    '<button class="ps-btn is-lg" type="submit">Найти</button></form>'
-  );
-}
-
-function answer(page: CatalogPage, names: Names, stats?: SalaryStats): string {
-  const where = names.roleGen && names.placePrep ? ` ${names.roleGen} в ${names.placePrep}` : '';
-  const ranges =
-    stats && stats.withRange > 0
-      ? `, у ${stats.withRange.toLocaleString('ru-RU')} указана вилка «от — до»`
+  const median =
+    page.listing && figures?.median
+      ? `<span>${escapeHtml(t('медиана вилок'))} <b>${figures.median.rubPerMonth.toLocaleString('ru-RU')}\u00a0₽ ${escapeHtml(t('в месяц'))}</b></span>`
       : '';
-  const spread = shownGroups(stats)
-    .map(
-      (group) =>
-        ` Медиана — ${groupMedian(group)}, половина таких вакансий — ${groupSpread(group)} (по ${group.sample.toLocaleString('ru-RU')}).`,
-    )
-    .join('');
-  return (
-    `<p class="lv-answer lv-hm"><b>Коротко:</b> на ${dataDate(page)} в открытом каталоге ` +
-    `${countLabel(page.total)}${where}${ranges}.${spread}</p>`
-  );
+  return `<div class="lv-facts">${count}${salaried}${median}</div>`;
 }
 
-function salaryCard(page: CatalogPage, names: Names, stats?: SalaryStats): string {
-  const groups = shownGroups(stats);
-  if (!groups.length) return '';
-  const role = page.listing?.role;
-  const country = role ? undefined : salaryCountryPathForPlace(page.listing?.place);
-  const href =
-    (role && stats?.salaryPage ? salaryRolePath(role) : undefined) ?? country?.path ?? '/salaries';
-  const title = names.placeGen
-    ? `Зарплаты в вакансиях ${names.placeGen}`
-    : 'Зарплаты в этих вакансиях';
-  const lines = groups
-    .map(
-      (group) =>
-        `<b>${groupMedian(group)}</b><span>медиана · половина вакансий ${groupSpread(group)} · по ${group.sample.toLocaleString('ru-RU')} вакансиям</span>`,
-    )
-    .join('');
-  return (
-    `<div class="lv-card lv-hm"><h2>${escapeHtml(title)}</h2><div class="lv-sal">${lines}` +
-    `<span class="lv-small">Только вилки «от — до», где источник указал период; годовые, месячные и почасовые считаются отдельно. ${dataDate(page)}</span></div>` +
-    `<a class="lv-link" href="${escapeHtml(href)}">${escapeHtml(country?.name ?? 'Зарплаты по городам')} ${ARROW}</a></div>`
-  );
-}
-
-function alertCard(page: CatalogPage, names: Names): string {
+/** Полоса под списком: подписка на новые вакансии раздела. */
+function alertStrip(page: CatalogPage, names: Names): string {
   const role = page.listing?.role;
   const lead = names.roleGen
-    ? `OpenQareer соберёт свежие вакансии ${names.roleGen} и подготовит резюме под каждую.`
-    : 'OpenQareer соберёт свежие вакансии и подготовит резюме под каждую.';
+    ? t('OpenQareer соберёт свежие вакансии {role} и подготовит резюме под каждую.', {
+        role: names.roleGen,
+      })
+    : t('OpenQareer соберёт свежие вакансии и подготовит резюме под каждую.');
   return (
-    '<div class="lv-card lv-dark lv-hm"><b>Новые вакансии каждый день</b>' +
-    `<p>${escapeHtml(lead)}</p><a class="ps-btn" href="/signup?from=catalog&amp;alert=${role ? encodeURIComponent(role) : '1'}">Получать новые вакансии</a></div>`
+    `<aside class="al" aria-label="${escapeHtml(t('Подписка на вакансии'))}"><div><b>${escapeHtml(t('Новые вакансии каждый день'))}</b>` +
+    `<p>${escapeHtml(lead)}</p></div><a class="ps-btn" href="/signup?from=catalog&amp;alert=${role ? encodeURIComponent(role) : '1'}">${escapeHtml(t('Получать новые вакансии'))}</a></aside>`
   );
 }
 
@@ -241,29 +164,69 @@ function prepCard(page: CatalogPage, names: Names, stats?: SalaryStats): string 
   return `<div class="lv-card lv-side-like lv-hm"><h2>Подготовьтесь к отклику</h2><div class="lv-prep">${links.join('')}</div></div>`;
 }
 
+/** Ссылка блока «в цифрах» на зарплаты: роль — её страница, иначе страна или общий раздел. */
+function salaryHref(page: CatalogPage, stats?: SalaryStats): string {
+  const role = page.listing?.role;
+  const country = role ? undefined : salaryCountryPathForPlace(page.listing?.place);
+  return (
+    (role && stats?.salaryPage ? salaryRolePath(role) : undefined) ?? country?.path ?? '/salaries'
+  );
+}
+
+/** Пустой раздел или пустая выдача: слово, подписка и свежие вакансии из других разделов. */
+function emptyBlock(page: CatalogPage, names: Names, fresh: readonly CatalogEntry[]): string {
+  const title = t('В этом разделе сейчас нет вакансий');
+  const lead = t(
+    'Подпишитесь, и мы пришлём новые. А пока посмотрите свежие вакансии из других разделов.',
+  );
+  const list =
+    fresh.length > 0
+      ? `<h2 class="nx nx0 ps-wrap">${escapeHtml(t('Свежие вакансии'))}</h2>${jobsTable(fresh)}`
+      : '';
+  return (
+    `<div class="ps-wrap em"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(lead)}</p>${alertStrip(page, names)}</div>` +
+    (list ? `<div class="ps-wrap lv-grid k">${list}</div>` : '')
+  );
+}
+
+function heroBlock(
+  page: CatalogPage,
+  names: Names,
+  extras: ListingExtras,
+  role: string | undefined,
+): string {
+  return (
+    '<section class="lv-phero"><div class="ps-wrap"><div class="cat-vh"><div>' +
+    `<h1>${escapeHtml(heading(page, names))}</h1>${factsLine(page, extras.stats, extras.figures)}</div>` +
+    `<a class="ps-btn is-primary is-lg" href="/signup?from=catalog${role ? `&amp;role=${encodeURIComponent(role)}` : ''}">${escapeHtml(t('Загрузить резюме'))}</a></div>` +
+    `${searchForm(page, names, extras.search)}</div></section>`
+  );
+}
+
 export function renderListingMain(
   page: CatalogPage,
   filters: readonly CatalogFilterGroup[],
   extras: ListingExtras = {},
 ): string {
   const names = namesOf(page);
-  const now = extras.now ?? new Date();
   const role = page.listing?.role;
+  const sectionPath = page.listing
+    ? (listingPath(page.listing.place, page.listing.role) ?? CATALOG_ROOT)
+    : CATALOG_ROOT;
+  const empty = page.entries.length === 0;
   return (
     crumbs(page, names) +
-    '<section class="lv-phero"><div class="ps-wrap"><div class="cat-vh"><div>' +
-    `<h1>${escapeHtml(heading(page, names))}</h1>${factsLine(page, names, extras.stats)}</div>` +
-    `<a class="ps-btn is-primary is-lg" href="/signup?from=catalog${role ? `&amp;role=${encodeURIComponent(role)}` : ''}">Загрузить резюме</a></div>` +
-    `${searchForm(page, names)}${chipRow(extras.chips)}</div></section>` +
-    '<div class="ps-wrap lv-grid"><div>' +
-    fewCard(page, extras.nearby) +
-    jobsCard(page, now) +
-    answer(page, names, extras.stats) +
-    '<div class="lv-sticky"><a class="ps-btn is-primary is-lg" href="/signup?from=catalog">Загрузить резюме</a></div>' +
-    pager(page) +
-    `</div><aside class="lv-side">${salaryCard(page, names, extras.stats)}${alertCard(page, names)}</aside></div>` +
+    heroBlock(page, names, extras, role) +
+    (empty
+      ? emptyBlock(page, names, extras.fresh ?? [])
+      : '<div class="ps-wrap lv-grid k">' +
+        fewCard(page, extras.nearby) +
+        jobsTable(page.entries, page.nextPath) +
+        figuresBlock(extras.figures, names, sectionPath, salaryHref(page, extras.stats)) +
+        alertStrip(page, names) +
+        '</div>') +
     listingIntroBlock(
-      page.listing && page.page === 1 && !extras.chips?.active
+      page.listing && page.page === 1 && !extras.search?.salary && !extras.search?.format
         ? listingIntroFor(page.listing.place, role)
         : undefined,
       names.roleGen && names.placePrep
@@ -271,6 +234,6 @@ export function renderListingMain(
         : 'О рынке вакансий',
     ) +
     `<section class="lv-sec"><div class="ps-wrap lv-facets">${facetCards(filters, names)}${prepCard(page, names, extras.stats)}</div></section>` +
-    listingFaq(page, names, extras.stats)
+    listingFaq(page, names, extras.stats, extras.figures)
   );
 }

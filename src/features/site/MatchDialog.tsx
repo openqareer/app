@@ -12,6 +12,7 @@ import {
 } from './AuthPages';
 import { TwoFactorLoginStep } from './TwoFactorLoginStep';
 import './auth.css';
+import './matchDialog.css';
 
 /** B887: the sign-in window over the landing; the vacancy on the left, the form on the right. */
 export interface MatchDialogProps {

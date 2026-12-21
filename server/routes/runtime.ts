@@ -592,6 +592,7 @@ const SERVER_ONLY_FILES = [
   'data/**',
   'fonts/**',
   'no-warm-reserve',
+  'match-bundle.json',
 ];
 
 function registerLegacyRedirects(app: FastifyInstance): void {

@@ -51,6 +51,7 @@ import {
   renderGoneDocument,
   renderVacancyDocument,
 } from '../vacancies/vacancyCatalogDocument';
+import type { ListingExtras } from '../vacancies/catalogListingHtml';
 import { readCatalogRedirect } from '../seo/catalogRedirectReader';
 import { archivePageDecision, readCatalogArchiveCard } from '../seo/catalogArchive';
 import type { CatalogArchiveCard } from '../seo/catalogArchive';
@@ -59,17 +60,12 @@ import { getCatalogSitemaps, getListingHistory } from '../seo/catalogSitemapSche
 import { isValidIndexNowKey } from '../seo/indexNow';
 import { LiveJobsCache } from '../seo/liveJobsCache';
 import { renderSitemapIndex, type SitemapFile } from '../seo/sitemapXml';
-import {
-  RELOCATION_LIST_KEY,
-  RELOCATION_PLACE,
-  parseListingChip,
-  type CatalogChip,
-} from '../vacancies/catalogChips';
-import { salaryStatsKey } from '../vacancies/catalogSalaryStatsStore';
+import { RELOCATION_LIST_KEY, RELOCATION_PLACE } from '../vacancies/catalogChips';
 import { loadedVacancyTotal } from '../landing/landingStatsCache';
 import { parseFormatFilter, parseSalaryFilter, type WorkFormat } from '../../shared/workFormat';
 import type { RouteDeps } from './deps';
 import { withDeps } from './helpers';
+import { readMatchBundle } from '../vacancies/catalogMatchBundle';
 
 function sendDocument(reply: FastifyReply, html: string, status = 200): FastifyReply {
   return (
@@ -165,17 +161,18 @@ function facetFilterOf(request: FastifyRequest): FacetFilter {
   };
 }
 
+/** Сколько свежих вакансий из других разделов показывает пустой список. */
+const FRESH_WHEN_EMPTY = 10;
+
 const isFiltered = (facets: FacetFilter): boolean =>
   facets.format !== undefined || facets.salary !== undefined || facets.company !== undefined;
 
 function withCursor(
   path: string,
   cursor: ReturnType<typeof decodeCatalogCursor>,
-  chip?: CatalogChip,
   facets: FacetFilter = {},
 ): string {
   const query = [
-    ...(chip ? [`f=${chip}`] : []),
     ...(facets.format ? [`format=${facets.format}`] : []),
     ...(facets.salary !== undefined ? [`salary=${facets.salary}`] : []),
     ...(facets.company ? [`company=${encodeURIComponent(facets.company)}`] : []),
@@ -190,9 +187,11 @@ function withCursor(
  */
 function legacyChipTarget(request: FastifyRequest, basePath: string): string | null {
   const wanted = queryValue(request, 'f');
+  if (wanted === undefined) return null;
   if (wanted === 'from-100k') return `${basePath}?salary=100000`;
   if (wanted === 'remote') return `${basePath}?format=remote`;
-  return null;
+  // B889: быстрых фильтров нет; адрес с ?f= не живёт отдельной страницей.
+  return basePath;
 }
 
 /**
@@ -231,9 +230,7 @@ function facetPage(
     ...built,
     indexable: false,
     canonicalPath: firstPage,
-    ...(page.nextCursor
-      ? { nextPath: withCursor(firstPage, page.nextCursor, undefined, facets) }
-      : {}),
+    ...(page.nextCursor ? { nextPath: withCursor(firstPage, page.nextCursor, facets) } : {}),
   };
 }
 
@@ -241,24 +238,9 @@ function projectedPage(
   page: CatalogEntriesPage,
   requestedPage: number,
   listing?: CatalogListingSummary,
-  chip?: CatalogChip,
   facets: FacetFilter = {},
 ): CatalogPage {
-  if (isFiltered(facets) && !chip) return facetPage(page, requestedPage, listing, facets);
-  if (listing && chip) {
-    // B574: a chip narrows the list; the unfiltered list stays the indexed one.
-    const {
-      nextPath: _next,
-      previousPath: _previous,
-      ...built
-    } = projectedPage(page, requestedPage, listing);
-    return {
-      ...built,
-      indexable: false,
-      canonicalPath: listing.path,
-      ...(page.nextCursor ? { nextPath: withCursor(listing.path, page.nextCursor, chip) } : {}),
-    };
-  }
+  if (isFiltered(facets)) return facetPage(page, requestedPage, listing, facets);
   if (listing) {
     const built = buildListingPageFromEntries(
       page.items,
@@ -309,11 +291,12 @@ async function handleCatalog(deps: RouteDeps, request: FastifyRequest, reply: Fa
       reply,
       renderCatalogDocument(
         cursorPageView(
-          projectedPage(shown, requestedPage, undefined, undefined, facets),
+          projectedPage(shown, requestedPage, undefined, facets),
           cursor,
           CATALOG_ROOT,
         ),
         filtersForListings(projectedListings),
+        listingExtras(deps, { place: '' }, facets, projected),
       ),
     );
   }
@@ -322,34 +305,44 @@ async function handleCatalog(deps: RouteDeps, request: FastifyRequest, reply: Fa
   return sendDocument(reply, renderCatalogDocument(page, filtersFor(catalogEntries(clusters))));
 }
 
-/** B574: a list page, narrowed by `?f=` when that chip has vacancies behind it. */
+/** B889: a list page; `?format=`, `?salary=` and `?company=` narrow it. */
 function listingEntriesPage(
   deps: RouteDeps,
   request: FastifyRequest,
   listing: { place: string; role?: string },
   cursor: ReturnType<typeof cursorOf>,
 ) {
-  const listKey = salaryStatsKey(listing);
-  const counts = deps.multiSourceEngine.getPublicCatalogChipCounts(listKey);
-  const wanted = parseListingChip(queryValue(request, 'f'));
-  const chip = wanted && (counts[wanted] ?? 0) > 0 ? wanted : undefined;
-  const after = cursor ? { after: cursor } : {};
   const facets = facetFilterOf(request);
-  const projected = chip
-    ? deps.multiSourceEngine.getPublicCatalogChipPage({
-        listKey,
-        chip,
-        limit: CATALOG_PAGE_SIZE,
-        ...after,
-      })
-    : deps.multiSourceEngine.getPublicCatalogEntriesPage({
-        limit: CATALOG_PAGE_SIZE,
-        ...after,
-        place: listing.place,
-        ...(listing.role ? { role: listing.role } : {}),
-        ...facetQuery(facets),
-      });
-  return { counts, chip, projected, facets };
+  const projected = deps.multiSourceEngine.getPublicCatalogEntriesPage({
+    limit: CATALOG_PAGE_SIZE,
+    ...(cursor ? { after: cursor } : {}),
+    place: listing.place,
+    ...(listing.role ? { role: listing.role } : {}),
+    ...facetQuery(facets),
+  });
+  return { projected, facets };
+}
+
+/** B889: data under the list (median, employers, formats), the search state, fresh vacancies. */
+function listingExtras(
+  deps: RouteDeps,
+  key: { place: string; role?: string },
+  facets: FacetFilter,
+  projected: CatalogEntriesPage,
+): Pick<ListingExtras, 'figures' | 'search' | 'fresh'> {
+  const figures = deps.multiSourceEngine.getPublicCatalogSectionFacts(key);
+  const fresh =
+    projected.items.length === 0
+      ? deps.multiSourceEngine.getPublicCatalogEntriesPage({ limit: FRESH_WHEN_EMPTY })
+      : undefined;
+  return {
+    ...(figures ? { figures } : {}),
+    search: {
+      ...(facets.salary !== undefined ? { salary: facets.salary } : {}),
+      ...(facets.format ? { format: facets.format } : {}),
+    },
+    ...(fresh ? { fresh: buildCatalogPageFromEntries(fresh.items, 1, fresh.total).entries } : {}),
+  };
 }
 
 /**
@@ -372,7 +365,7 @@ function handleProjectedListing(
   const projectedListings = deps.multiSourceEngine.getPublicCatalogListings();
   if (!projectedListings) return undefined;
   const cursor = cursorOf(request);
-  const { counts, chip, projected, facets } = listingEntriesPage(deps, request, listing, cursor);
+  const { projected, facets } = listingEntriesPage(deps, request, listing, cursor);
   if (!projected) return undefined;
   const listingKey = { place: listing.place, ...(listing.role ? { role: listing.role } : {}) };
   const history = getListingHistory(listing.place, listing.role);
@@ -386,10 +379,10 @@ function handleProjectedListing(
   const summary = published ?? smallListingSummary(listing, projected.items, projected.total);
   if (!summary) return undefined;
   const requestedPage = cursor ? (listing.page ?? 1) : 1;
-  const built = projectedPage(projected, requestedPage, summary, chip, facets);
-  const narrowed = Boolean(chip) || isFiltered(facets);
+  const built = projectedPage(projected, requestedPage, summary, facets);
+  const narrowed = isFiltered(facets);
   const page = narrowed ? built : cursorPageView(built, cursor, summary.path);
-  // A chip or facet page counts its own list; the listing itself is the unfiltered total.
+  // A facet page counts its own list; the listing itself is the unfiltered total.
   const total = narrowed ? summary.count : projected.total;
   return sendDocument(
     reply,
@@ -404,7 +397,7 @@ function handleProjectedListing(
       filtersForListings(projectedListings, listingKey),
       {
         stats: deps.multiSourceEngine.getPublicCatalogSalaryStats(listingKey),
-        chips: { counts, ...(chip ? { active: chip } : {}), path: summary.path },
+        ...listingExtras(deps, listingKey, facets, projected),
         ...(total < MIN_LISTING_SIZE ? { nearby: nearbyListings(projectedListings, listing) } : {}),
       },
     ),
@@ -719,6 +712,13 @@ function liveJobsFile(
 }
 
 /** Cities and roles that have a public list, with counts, for the search box. */
+/** B889: the sign-in window of this release; 404 where the build has none. */
+async function handleMatchBundle(deps: RouteDeps, _request: FastifyRequest, reply: FastifyReply) {
+  const bundle = readMatchBundle(deps.config.staticRoot);
+  if (!bundle) return reply.code(404).header('Cache-Control', 'no-store').send();
+  return reply.header('Cache-Control', 'no-store').send(bundle);
+}
+
 async function handleSearchIndex(deps: RouteDeps, _request: FastifyRequest, reply: FastifyReply) {
   const listings = deps.multiSourceEngine.getPublicCatalogListings() ?? [];
   return reply
@@ -729,6 +729,7 @@ async function handleSearchIndex(deps: RouteDeps, _request: FastifyRequest, repl
 
 export function registerVacancyCatalogRoutes(app: FastifyInstance, deps: RouteDeps): void {
   app.get(`${CATALOG_ROOT}/search-index.json`, withDeps(deps, handleSearchIndex));
+  app.get(`${CATALOG_ROOT}/match-bundle.json`, withDeps(deps, handleMatchBundle));
   app.get(CATALOG_ROOT, withDeps(deps, handleCatalog));
   app.get(`${CATALOG_ROOT}/page/:page`, withDeps(deps, handleCatalog));
   app.get(`${CATALOG_ROOT}/job/:slug`, withDeps(deps, handleVacancy));
