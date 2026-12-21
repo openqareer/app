@@ -223,7 +223,7 @@ export const EN_MESSAGE_RECRUITER: LocalizedGuide = {
       date: '2026-12-21',
     },
   ],
-  related: ['linkedin-job-search', 'hidden-job-market', 'follow-up-email-after-interview'],
+  related: ['hidden-job-market', 'linkedin-job-search', 'visa-sponsorship-jobs'],
   queries: [
     'how to find a recruiter',
     'how to find a recruiter on linkedin',

@@ -224,7 +224,7 @@ export const EN_AI_RESUME: LocalizedGuide = {
       date: '2026-03-13',
     },
   ],
-  related: ['how-to-tailor-your-resume', 'ats-resume-check', 'career-change-at-40'],
+  related: ['how-to-tailor-your-resume', 'ats-resume-check', 'one-way-video-interview'],
   queries: [
     'should i use ai to write my resume',
     'can i use ai to write my resume',

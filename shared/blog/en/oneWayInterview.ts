@@ -219,6 +219,10 @@ export const EN_ONE_WAY_INTERVIEW: LocalizedGuide = {
       date: '2025-07-01',
     },
   ],
-  related: ['follow-up-email-after-interview', 'ai-to-write-a-resume', 'how-to-tailor-your-resume'],
+  related: [
+    'follow-up-email-after-interview',
+    'ai-to-write-a-resume',
+    'questions-to-ask-in-an-interview',
+  ],
   queries: ['one way interview', 'one way interview tips', 'one way interview practice'],
 };

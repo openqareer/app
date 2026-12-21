@@ -196,8 +196,8 @@ export const EN_JOB_REFERENCES: LocalizedGuide = {
   ],
   related: [
     'follow-up-email-after-interview',
+    'job-offer-rescinded',
     'questions-to-ask-in-an-interview',
-    'how-to-negotiate-a-job-offer',
   ],
   queries: ['references for a job', 'references for a job format', 'reference check questions'],
 };

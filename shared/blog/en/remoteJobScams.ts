@@ -230,6 +230,6 @@ export const EN_REMOTE_JOB_SCAMS: LocalizedGuide = {
       date: '2026-08-04',
     },
   ],
-  related: ['ghost-jobs', 'linkedin-job-search', 'laid-off-what-to-do'],
+  related: ['ghost-jobs', 'indeed-job-search', 'visa-sponsorship-jobs'],
   queries: ['remote jobs scams', 'job scams on indeed', 'job scams on linkedin', 'job scams text'],
 };

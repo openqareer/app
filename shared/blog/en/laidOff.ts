@@ -246,10 +246,6 @@ export const EN_LAID_OFF: LocalizedGuide = {
       date: '2026-12-21',
     },
   ],
-  related: [
-    'how-to-explain-a-gap-in-your-resume',
-    'linkedin-job-search',
-    'how-many-job-applications-does-it-take',
-  ],
+  related: ['how-long-does-it-take-to-find-a-job', 'contract-to-hire', 'job-search-burnout'],
   queries: ['laid off what to do', 'laid off vs fired', 'severance package'],
 };

@@ -206,8 +206,8 @@ export const EN_QUESTIONS_TO_ASK: LocalizedGuide = {
   ],
   related: [
     'follow-up-email-after-interview',
-    'how-to-negotiate-a-job-offer',
     'one-way-video-interview',
+    'internal-promotion-interview',
   ],
   queries: ['questions to ask employer in interview', 'second interview questions to ask employer'],
 };
