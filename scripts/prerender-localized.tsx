@@ -28,6 +28,8 @@ import { LEGAL_META_EN, legalDocumentTitleEn } from '../src/features/legal/legal
 import { LEGAL_DOCS, legalPath } from '../shared/legalRegistry';
 import { DE_CONTENT } from '../src/features/site/localized/de';
 import { DE_GUIDE_TEXT } from '../src/features/site/localized/deGuideText';
+import { ES_CONTENT } from '../src/features/site/localized/es';
+import { ES_GUIDE_TEXT } from '../src/features/site/localized/esGuideText';
 import { EN_CONTENT } from '../src/features/site/localized/en';
 import { EN_GUIDE_TEXT } from '../src/features/site/localized/enGuideText';
 import { NOT_FOUND_TEXT } from '../src/features/site/localized/notFound';
@@ -64,6 +66,13 @@ const TRANSLATIONS: Partial<Record<TranslatedLanguageCode, Translation>> = {
     hubTitle: 'Artikel zur Jobsuche',
     hubDescription:
       'Warum Bewerbungen unbeantwortet bleiben, wie Sie Bewerbermanagementsysteme überwinden und was Sie im Lebenslauf prüfen sollten.',
+  },
+  es: {
+    content: ES_CONTENT,
+    guideText: ES_GUIDE_TEXT,
+    hubTitle: 'Artículos sobre búsqueda de empleo',
+    hubDescription:
+      'Por qué no contestan tus candidaturas, cómo superar los sistemas de seguimiento de candidatos y qué revisar en tu currículum.',
   },
 };
 
