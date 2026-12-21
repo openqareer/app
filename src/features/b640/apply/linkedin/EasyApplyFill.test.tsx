@@ -70,6 +70,7 @@ describe('B868: отказ LinkedIn называет причину и след�
       'resume_lost',
       'form_timeout',
       'apply_running',
+      'linkedin_job_budget_exhausted',
       'session_expired',
       'tunnel_start_failed',
       'script_error',

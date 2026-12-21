@@ -245,6 +245,11 @@ describe('B641: ответы в форме Easy Apply в окне LinkedIn пр�
       ],
       ['вакансия закрыта', '<span>No longer accepting applications</span>', 'job_closed'],
       ['вход не выполнен', '<button>Join to apply</button>', 'signed_out'],
+      [
+        'закрыта соседняя вакансия',
+        '<ul><li><span>No longer accepting applications</span></li></ul>',
+        'waiting',
+      ],
       ['страница ещё грузится', '<p>About the job</p>', 'waiting'],
     ])('%s', (_, html, code) => {
       expect(reason(html)).toBe(code);

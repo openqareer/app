@@ -1721,7 +1721,7 @@ msgid "LinkedIn запросил одноразовый код — введит�
 msgstr "LinkedIn asked for a one-time code. Enter it in the sign-in window."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/linkedin/easyApplyFailure.ts:94
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:77
 msgid "LinkedIn не открылся. Проверьте интернет и нажмите «Ответить в LinkedIn» ещё раз"
 msgstr "LinkedIn didn’t open. Check your internet connection and press “Answer on LinkedIn” again"
 
@@ -1741,7 +1741,7 @@ msgid "LinkedIn приложит «{file}», а не одобренное вам
 msgstr "LinkedIn will attach “{file}”, not the resume you approved"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/linkedin/easyApplyFailure.ts:67
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:96
 msgid "LinkedIn просит проверку. Пройдите её и нажмите «Ответить в LinkedIn» ещё раз"
 msgstr "LinkedIn is asking for a security check. Complete it and press “Answer on LinkedIn” again"
 
@@ -3058,7 +3058,7 @@ msgid "Вакансия «{vacancy}» не относится к вашим ро
 msgstr "{vacancy} isn’t one of your roles, so the cases come from jobs for your selected role, {selected}."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/linkedin/easyApplyFailure.ts:82
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:111
 msgid "Вакансия в LinkedIn закрыта и больше не принимает отклики"
 msgstr "This LinkedIn job is closed and no longer accepts applications"
 
@@ -3923,12 +3923,12 @@ msgid "Войдите в LinkedIn в отдельном окне. Веб-вер�
 msgstr "Sign in to LinkedIn in a separate window. The web version can’t read that page, so your profile won’t be updated."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/linkedin/easyApplyFailure.ts:62
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:91
 msgid "Войдите в LinkedIn и нажмите «Ответить в LinkedIn» ещё раз"
 msgstr "Sign in to LinkedIn and press “Answer on LinkedIn” again"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/linkedin/easyApplyFailure.ts:86
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:69
 msgid "Войдите в OpenQareer заново и повторите"
 msgstr "Sign in to OpenQareer again and retry"
 
@@ -4553,7 +4553,7 @@ msgid "Выберите PDF-файл."
 msgstr "Choose a PDF file."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/linkedin/easyApplyFailure.ts:72
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:101
 msgid "Выберите в LinkedIn английский язык и нажмите «Ответить в LinkedIn» ещё раз"
 msgstr "Set LinkedIn’s language to English and press “Answer on LinkedIn” again"
 
@@ -11043,7 +11043,7 @@ msgid "На этот срок целей нет."
 msgstr "No goals for this period."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/linkedin/easyApplyFailure.ts:77
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:106
 msgid "На эту вакансию откликаются на сайте компании. Откройте вакансию и отправьте отклик там"
 msgstr "This job takes applications on the company’s website. Open the job and apply there"
 
@@ -15464,7 +15464,7 @@ msgid "Отклик не найден."
 msgstr "Application not found."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/linkedin/easyApplyFailure.ts:99
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:115
 msgid "Отклик не отправился. Откройте вакансию и отправьте в ней"
 msgstr "Your application wasn’t sent. Open the job and apply there"
 
@@ -19657,7 +19657,7 @@ msgid "Предыдущий вариант"
 msgstr "Previous version"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/linkedin/easyApplyFailure.ts:84
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:59
 msgid "Предыдущий отклик в LinkedIn ещё заполняется. Подождите минуту"
 msgstr "Your previous LinkedIn application is still being filled in. Wait a minute"
 
@@ -23028,6 +23028,11 @@ msgstr "Today"
 #: src/features/b640/shell/navigation.ts:24
 msgid "nav.today"
 msgstr "Today"
+
+#. js-lingui-explicit-id
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:64
+msgid "Сегодня уже открыто много страниц LinkedIn. Откройте вакансию и отправьте отклик в ней"
+msgstr "You’ve opened a lot of LinkedIn pages today. Open the job and apply there"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/wide/timelineModel.ts:40
@@ -26713,7 +26718,7 @@ msgid "Форма Google"
 msgstr "Google form"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/linkedin/easyApplyFailure.ts:100
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:116
 msgid "Форма LinkedIn не заполнилась. Откройте вакансию и ответьте в ней"
 msgstr "We couldn’t fill out the LinkedIn form. Open the job and answer there"
 

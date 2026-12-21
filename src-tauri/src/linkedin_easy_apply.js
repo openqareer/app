@@ -103,7 +103,9 @@
     var texts = [].slice
       .call(document.querySelectorAll('button, a, span, p, h2, h3, div'))
       .filter(function (el) {
-        return visible(el) && (/^(BUTTON|A)$/.test(el.tagName) || !el.children.length);
+        // Списком LinkedIn рисует соседние вакансии: их пометки к этой не относятся.
+        if (!visible(el) || el.closest('li')) return false;
+        return /^(BUTTON|A)$/.test(el.tagName) || !el.children.length;
       })
       .map(function (el) {
         return buttonText(el) + '\n' + norm(el.textContent);
