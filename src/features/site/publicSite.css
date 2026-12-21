@@ -452,6 +452,12 @@ html[data-oq-admin] .ps-top-actions .ps-member {
     flex: 1;
     padding-left: 12px;
   }
+  .ps-menu .ps-sl {
+    padding-right: 0;
+  }
+  .ps-menu .ps-sl-caret {
+    width: 44px;
+  }
   .ps-menu .ps-sl-list {
     flex-basis: 100%;
     padding: 0 0 6px 12px;
