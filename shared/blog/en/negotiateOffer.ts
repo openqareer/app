@@ -206,11 +206,7 @@ export const EN_NEGOTIATE_OFFER: LocalizedGuide = {
       date: '2025-11-13',
     },
   ],
-  related: [
-    'salary-expectations-on-application',
-    'follow-up-email-after-interview',
-    'career-change-at-40',
-  ],
+  related: ['salary-expectations-on-application', 'two-weeks-notice', 'job-offer-rescinded'],
   queries: [
     'how to negotiate salary after job offer',
     'salary negotiation email',

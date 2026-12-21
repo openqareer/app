@@ -199,6 +199,6 @@ export const EN_INDEED_JOB_SEARCH: LocalizedGuide = {
       date: '2026-12-21',
     },
   ],
-  related: ['linkedin-job-search', 'ghost-jobs', 'remote-job-scams'],
+  related: ['linkedin-job-search', 'ghost-jobs', 'job-search-spreadsheet'],
   queries: ['indeed job search', 'indeed job search tips', 'indeed jobs near me'],
 };

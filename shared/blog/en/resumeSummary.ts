@@ -202,6 +202,6 @@ export const EN_RESUME_SUMMARY: LocalizedGuide = {
       date: '2026-12-21',
     },
   ],
-  related: ['how-to-tailor-your-resume', 'ai-to-write-a-resume', 'career-change-at-40'],
+  related: ['one-page-or-two-page-resume', 'how-to-tailor-your-resume', 'career-change-at-40'],
   queries: ['resume summary examples', 'resume summary statement', 'resume objective vs summary'],
 };
