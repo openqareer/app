@@ -63,6 +63,18 @@ describe('public discovery metadata', () => {
     // B173: the published legal pack has to be discoverable, so robots names
     // the sitemap that lists it.
     expect(robots).toContain('Sitemap: https://openqareer.com/sitemap.xml');
+    // B904: only ClaudeBot is kept off the catalog's `?after=` continuation links.
+    const groups = robots.split(/\n\s*\n/u);
+    const closed = groups.filter((group) => group.includes('after='));
+    expect(closed).toHaveLength(1);
+    expect(closed[0]!.match(/^User-agent: .+$/gmu)).toEqual(['User-agent: ClaudeBot']);
+    const shared = groups.find((group) => group.includes('User-agent: GPTBot'))!;
+    const rules = (group: string) => group.match(/^(?:Allow|Disallow): .+$/gmu);
+    expect(rules(closed[0]!)).toEqual([
+      ...rules(shared)!,
+      'Disallow: /*?after=',
+      'Disallow: /*&after=',
+    ]);
     expect(llms).toMatch(/^# OpenQareer\n/u);
     expect(llms).toContain('https://openqareer.com');
     expect(llms).not.toMatch(/гарантирует (работу|оффер|интервью)/iu);

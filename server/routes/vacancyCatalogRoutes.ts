@@ -63,6 +63,7 @@ import { isValidIndexNowKey } from '../seo/indexNow';
 import { LiveJobsCache } from '../seo/liveJobsCache';
 import { renderSitemapIndex, type SitemapFile } from '../seo/sitemapXml';
 import { RELOCATION_LIST_KEY, RELOCATION_PLACE } from '../vacancies/catalogChips';
+import { placeSlugWithoutPostalCode } from '../../shared/postalPlace';
 import { loadedVacancyTotal } from '../landing/landingStatsCache';
 import { parseFormatFilter, parseSalaryFilter, type WorkFormat } from '../../shared/workFormat';
 import type { RouteDeps } from './deps';
@@ -416,6 +417,25 @@ function handleProjectedListing(
   );
 }
 
+/**
+ * B904: `/vacancies/75001-paris` stood in search beside `/vacancies/paris`. It moves to the
+ * city (to the same role there, if listed); a city without a list keeps the old page.
+ */
+function postalPlaceTarget(
+  deps: RouteDeps,
+  listing: NonNullable<ReturnType<typeof parseListingPath>>,
+): string | null {
+  const city = placeSlugWithoutPostalCode(listing.place);
+  if (!city) return null;
+  const ofCity = (deps.multiSourceEngine.getPublicCatalogListings() ?? []).filter(
+    (candidate) => candidate.place === city,
+  );
+  if (listing.role && ofCity.some((candidate) => candidate.role === listing.role)) {
+    return listingPath(city, listing.role);
+  }
+  return ofCity.some((candidate) => !candidate.role) ? listingPath(city) : null;
+}
+
 /** A role list moves to its place while the place has a vacancy, else to the catalog. */
 function emptiedListingTarget(
   deps: RouteDeps,
@@ -480,6 +500,8 @@ async function handleListing(deps: RouteDeps, request: FastifyRequest, reply: Fa
     const relocationReply = handleRelocation(deps, request, reply, listing);
     if (relocationReply) return relocationReply;
   }
+  const city = listing ? postalPlaceTarget(deps, listing) : null;
+  if (city) return reply.redirect(city, 301);
   const projectedReply = handleProjectedListing(deps, request, reply, listing);
   if (projectedReply) return projectedReply;
   const clusters = deps.multiSourceEngine.getPublicCatalogClusters();

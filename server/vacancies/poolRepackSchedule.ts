@@ -5,7 +5,7 @@ import { createPoolRepack, type PoolRepackMode } from './poolRepack';
 
 const BETWEEN_STEPS_MS = 1_000;
 const AFTER_FAILURE_MS = 10 * 60_000;
-const FIRST_STEP_MS = 10 * 60_000;
+const FIRST_STEP_MS = 3 * 60_000;
 /**
  * Пережатие освобождает места больше, чем занимает пакет, но WAL растёт с записью:
  * при тесном диске или раздутом WAL оно ждёт, а не пишет.

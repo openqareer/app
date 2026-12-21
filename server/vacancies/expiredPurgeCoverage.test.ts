@@ -77,6 +77,7 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'vacancy_company.vacancy_id': POOL,
   'vacancy_pool.source_id': POOL,
   'vacancy_pool_index.source_id': POOL,
+  'vacancy_text_need.source_id': POOL,
   'vacancy_requirements_cache.cluster_id': POOL,
   'vacancy_requirements_cache.vacancy_id': POOL,
   'vacancy_source_state.source_id': POOL,
