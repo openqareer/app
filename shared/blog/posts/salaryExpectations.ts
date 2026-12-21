@@ -230,12 +230,12 @@ export const SALARY_EXPECTATIONS: Guide = {
   ],
   sources: [],
   related: [
-    '/blog/ask-for-a-raise',
     '/blog/job-offer-checklist',
     '/blog/how-to-pass-interview',
     '/blog/questions-to-ask-an-employer',
     '/tools/salary-calculator',
     '/salaries',
+    '/blog/ask-for-a-raise',
   ],
   queries: [
     'какую зарплату называть на собеседовании',

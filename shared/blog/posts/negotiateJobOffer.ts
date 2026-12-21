@@ -211,12 +211,12 @@ export const NEGOTIATE_JOB_OFFER: Guide = {
   ],
   sources: [],
   related: [
-    '/blog/ask-for-a-raise',
     '/blog/job-offer-checklist',
     '/blog/decline-job-offer',
     '/blog/probation-period',
     '/blog/how-to-quit-a-job',
     '/guides/how-to-write-a-resume',
+    '/blog/ask-for-a-raise',
   ],
   queries: [
     'как торговаться по зарплате',
