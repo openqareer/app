@@ -13,7 +13,7 @@ export const ES_FINIQUITO: LocalizedGuide = {
   eyebrow: 'Dejar el trabajo',
   lead: 'Te ponen un papel delante, una cifra al final y un bolígrafo. Diez minutos con calma pueden valer varios cientos de euros.',
   short: {
-    text: 'El finiquito liquida lo que la empresa te debe hasta tu último día: salario del mes, vacaciones sin disfrutar, parte de las pagas extra y cualquier variable pendiente. Si te vas por voluntad propia, no lleva indemnización. Pide el borrador antes del último día. Si no estás de acuerdo, firma «recibido, no conforme» con la fecha y tienes un año para reclamar.',
+    text: 'En España el finiquito liquida lo que la empresa te debe hasta tu último día: salario del mes, vacaciones sin disfrutar, parte de las pagas extra y cualquier variable pendiente. Si te vas por voluntad propia, no lleva indemnización. Pide el borrador antes del último día. Si no estás de acuerdo, firma «recibido, no conforme» con la fecha y tienes un año para reclamar.',
     table: {
       caption: 'Finiquito e indemnización no son lo mismo',
       head: ['Final del contrato', 'Finiquito', 'Indemnización'],
@@ -42,7 +42,7 @@ export const ES_FINIQUITO: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'La ley dice que, al comunicarte el fin del contrato, la empresa debe acompañar una propuesta del documento de liquidación. Tiene que venir desglosada para que puedas comprobarla.',
+          text: 'La ley española dice que, al comunicarte el fin del contrato, la empresa debe acompañar una propuesta del documento de liquidación. Tiene que venir desglosada para que puedas comprobarla.',
           sourceIds: ['et'],
         },
         {

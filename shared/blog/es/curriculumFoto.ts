@@ -42,12 +42,12 @@ export const ES_CURRICULUM_FOTO: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'No hay ninguna ley que te obligue a ponerla. El Estatuto de los Trabajadores protege el derecho a no ser discriminado para el empleo por edad, sexo, origen, discapacidad y otros motivos, y una foto enseña varios de golpe.',
+          text: 'En España no hay ninguna ley que te obligue a ponerla. El Estatuto de los Trabajadores protege el derecho a no ser discriminado para el empleo por edad, sexo, origen, discapacidad y otros motivos, y una foto enseña varios de golpe.',
           sourceIds: ['et'],
         },
         {
           kind: 'paragraph',
-          text: 'La Ley 15/2022 aplica la misma idea a los criterios de selección: no pueden discriminar, ni siquiera de forma indirecta. Por eso cada vez más empresas piden currículums sin foto ni edad.',
+          text: 'La Ley 15/2022, también española, aplica la misma idea a los criterios de selección: no pueden discriminar, ni siquiera de forma indirecta. Por eso cada vez más empresas piden currículums sin foto ni edad.',
           sourceIds: ['igualdad'],
         },
         {

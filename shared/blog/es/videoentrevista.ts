@@ -13,7 +13,7 @@ export const ES_VIDEOENTREVISTA: LocalizedGuide = {
   eyebrow: 'Entrevista',
   lead: 'Hay dos tipos y se preparan distinto. En una te escucha una persona. En la otra hablas con un contador que baja de sesenta a cero.',
   short: {
-    text: 'Pregunta si es en directo o grabada, cuánto dura y con qué programa. Haz una prueba la tarde anterior en el mismo sitio y a la misma hora. Pon la cámara a la altura de los ojos y la luz de frente. Si te van a grabar, tienes derecho a saber quién guarda el vídeo, para qué y durante cuánto tiempo.',
+    text: 'Pregunta si es en directo o grabada, cuánto dura y con qué programa. Haz una prueba la tarde anterior en el mismo sitio y a la misma hora. Pon la cámara a la altura de los ojos y la luz de frente. Si te van a grabar, en España y en la UE tienes derecho a saber quién guarda el vídeo, para qué y durante cuánto tiempo.',
     table: {
       caption: 'En directo o grabada',
       head: ['Aspecto', 'En directo', 'Grabada'],
@@ -134,7 +134,7 @@ export const ES_VIDEOENTREVISTA: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Si no te contratan, conservar tus datos para otras vacantes necesita tu consentimiento o un interés legítimo que puedan justificar. Si no, deben suprimirlos.',
+          text: 'En España, si no te contratan, conservar tus datos para otras vacantes necesita tu consentimiento o un interés legítimo que puedan justificar. Si no, deben suprimirlos.',
           sourceIds: ['aepd'],
         },
         {

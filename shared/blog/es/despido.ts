@@ -13,7 +13,7 @@ export const ES_DESPIDO: LocalizedGuide = {
   eyebrow: 'Despido',
   lead: 'Hoy no hace falta decidir tu futuro. Hace falta guardar los papeles y no perder dos plazos, porque corren desde ya.',
   short: {
-    text: 'Recoge la carta y firma «recibido, no conforme» con la fecha. Tienes 20 días hábiles para impugnar el despido y 15 días para pedir el paro. Se hacen a la vez y uno no anula el otro. Llama esta semana a un sindicato o a un abogado laboralista, aunque creas que la empresa tiene razón.',
+    text: 'Recoge la carta y firma «recibido, no conforme» con la fecha. En España tienes 20 días hábiles para impugnar el despido y 15 días para pedir el paro. Se hacen a la vez y uno no anula el otro. Llama esta semana a un sindicato o a un abogado laboralista, aunque creas que la empresa tiene razón.',
     table: {
       caption: 'Los plazos en España',
       head: ['Qué', 'Plazo', 'Cuenta desde'],
@@ -52,7 +52,7 @@ export const ES_DESPIDO: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'El despido tiene que ser por escrito, con los hechos y la fecha de efectos. Si te lo dicen de palabra y no te dejan volver, escribe ese mismo día a la empresa preguntando si estás despedido, y busca ayuda enseguida: el plazo puede estar corriendo.',
+          text: 'En España el despido tiene que ser por escrito, con los hechos y la fecha de efectos. Si te lo dicen de palabra y no te dejan volver, escribe ese mismo día a la empresa preguntando si estás despedido, y busca ayuda enseguida: el plazo puede estar corriendo.',
           sourceIds: ['et'],
         },
         {

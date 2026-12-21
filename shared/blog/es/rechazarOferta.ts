@@ -13,7 +13,7 @@ export const ES_RECHAZAR_OFERTA: LocalizedGuide = {
   eyebrow: 'Oferta',
   lead: 'Decir que no a tiempo es un favor para la empresa. Lo que molesta es el silencio, o un no el día que tenías que empezar.',
   short: {
-    text: 'Avisa en cuanto lo tengas decidido, por teléfono si hablaste mucho con esa persona y después por correo. Da las gracias, di que no sigues y ofrece un motivo breve si quieres. No hace falta justificarse. Si cobras el paro y la oferta te la envió el servicio público, comprueba primero si es adecuada: rechazarla puede costarte tres meses.',
+    text: 'Avisa en cuanto lo tengas decidido, por teléfono si hablaste mucho con esa persona y después por correo. Da las gracias, di que no sigues y ofrece un motivo breve si quieres. No hace falta justificarse. Si cobras el paro en España y la oferta te la envió el servicio público, comprueba primero si es adecuada: rechazarla puede costarte tres meses.',
     table: {
       caption: 'Cuánto explicar',
       head: ['Motivo', 'Qué decir'],
@@ -131,12 +131,12 @@ export const ES_RECHAZAR_OFERTA: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Una oferta que encuentras tú en un portal puedes rechazarla sin más. La sanción se refiere a ofertas de empleo adecuadas que te hacen el servicio público de empleo o una agencia que colabora con él.',
+          text: 'En España, una oferta que encuentras tú en un portal puedes rechazarla sin más. La sanción se refiere a ofertas de empleo adecuadas que te hacen el servicio público de empleo o una agencia que colabora con él.',
           sourceIds: ['lisos'],
         },
         {
           kind: 'paragraph',
-          text: 'La ley considera adecuada la colocación en la profesión que pediste, en la habitual o en otra que se ajuste a tus aptitudes. Tiene que ser indefinida y no bajar del salario mínimo. En los dos últimos casos, con un sueldo equivalente al del sector. Fuera de tu localidad, o con contrato temporal o parcial, solo si entra en el acuerdo de actividad que firmaste.',
+          text: 'La ley española considera adecuada la colocación en la profesión que pediste, en la habitual o en otra que se ajuste a tus aptitudes. Tiene que ser indefinida y no bajar del salario mínimo. En los dos últimos casos, con un sueldo equivalente al del sector. Fuera de tu localidad, o con contrato temporal o parcial, solo si entra en el acuerdo de actividad que firmaste.',
           sourceIds: ['empleo'],
         },
         {

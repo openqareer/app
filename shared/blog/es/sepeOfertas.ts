@@ -13,7 +13,7 @@ export const ES_SEPE_OFERTAS: LocalizedGuide = {
   eyebrow: 'Buscar trabajo',
   lead: 'Mucha gente entra en la web del SEPE, no encuentra ofertas y se va. Están en otra dirección, y las de tu comunidad, en una tercera.',
   short: {
-    text: 'Las ofertas públicas se consultan en Empléate, el portal único de empleo. Tu inscripción como demandante la lleva el servicio de tu comunidad autónoma, que además publica sus propias vacantes. Revisa los dos una vez por semana, crea alertas y añade las webs de empresas y los portales privados, porque ninguna lista las tiene todas.',
+    text: 'En España las ofertas públicas se consultan en Empléate, el portal único de empleo. Tu inscripción como demandante la lleva el servicio de tu comunidad autónoma, que además publica sus propias vacantes. Revisa los dos una vez por semana, crea alertas y añade las webs de empresas y los portales privados, porque ninguna lista las tiene todas.',
     table: {
       caption: 'Quién hace qué',
       head: ['Necesitas', 'Dónde'],
@@ -115,7 +115,7 @@ export const ES_SEPE_OFERTAS: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Al recibir la prestación te comprometes a buscar empleo y a acudir cuando te citen. Incumplir el acuerdo de actividad o faltar a una cita sin causa puede costarte un mes de prestación la primera vez.',
+          text: 'Al recibir la prestación en España te comprometes a buscar empleo y a acudir cuando te citen. Incumplir el acuerdo de actividad o faltar a una cita sin causa puede costarte un mes de prestación la primera vez.',
           sourceIds: ['lisos'],
         },
         {

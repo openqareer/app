@@ -113,8 +113,8 @@ export const ES_NEGOCIAR_SALARIO: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'La empresa ya no puede preguntar por lo que ganas o ganabas. La prohibición alcanza también a consultoras y portales que intervienen en la selección. Si aun así sale el tema, basta una respuesta tranquila.',
-          sourceIds: ['empleo'],
+          text: 'En España la empresa ya no puede preguntar por lo que ganas o ganabas. La prohibición alcanza también a consultoras y portales que intervienen en la selección. Si aun así sale el tema, basta una respuesta tranquila.',
+          sourceIds: ['empleo', 'conv'],
         },
         {
           kind: 'example',
@@ -196,6 +196,13 @@ export const ES_NEGOCIAR_SALARIO: LocalizedGuide = {
       title: 'Encuesta Anual de Estructura Salarial 2024, datos definitivos',
       publisher: 'INE',
       url: 'https://www.ine.es/dyngs/Prensa/EAES2024.htm',
+      date: '2026-12-21',
+    },
+    {
+      id: 'conv',
+      title: 'Resolución de 26 de noviembre de 2026: convalidación del Real Decreto-ley 39/2026',
+      publisher: 'BOE',
+      url: 'https://www.boe.es/buscar/doc.php?id=BOE-A-2026-25022',
       date: '2026-12-21',
     },
   ],

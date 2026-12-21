@@ -13,7 +13,7 @@ export const ES_RENUNCIA_MEXICO: LocalizedGuide = {
   eyebrow: 'México',
   lead: 'La carta es de cinco líneas. Lo delicado es lo que firmas junto con ella y lo que te pagan después.',
   short: {
-    text: 'Escribe tu nombre, tu puesto, la fecha del último día y tu firma. Entrega dos copias y quédate con una sellada. Aunque renuncies, te corresponden los días trabajados y la parte proporcional de aguinaldo, vacaciones y prima vacacional. La prima de antigüedad solo entra si tienes 15 años o más en la empresa. Si te presionan para renunciar, no firmes y llama a la PROFEDET.',
+    text: 'Escribe tu nombre, tu puesto, la fecha del último día y tu firma. Entrega dos copias y quédate con una sellada. En México, aunque renuncies, te corresponden los días trabajados y la parte proporcional de aguinaldo, vacaciones y prima vacacional. La prima de antigüedad solo entra si tienes 15 años o más en la empresa. Si te presionan para renunciar, no firmes y llama a la PROFEDET.',
     table: {
       caption: 'Qué te toca al renunciar en México',
       head: ['Concepto', '¿Te corresponde?'],
@@ -144,7 +144,7 @@ export const ES_RENUNCIA_MEXICO: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Si no te pagan el finiquito, el plazo es de un año a partir del día siguiente a tu salida. Antes del juicio, casi siempre hay que pasar por el centro de conciliación laboral. En un despido injustificado el plazo baja a dos meses, así que no esperes a ver qué pasa.',
+          text: 'En México, si no te pagan el finiquito, el plazo es de un año a partir del día siguiente a tu salida. Antes del juicio, casi siempre hay que pasar por el centro de conciliación laboral. En un despido injustificado el plazo baja a dos meses, así que no esperes a ver qué pasa.',
           sourceIds: ['plazos'],
         },
       ],

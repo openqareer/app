@@ -13,7 +13,7 @@ export const ES_HOMOLOGAR_TITULO: LocalizedGuide = {
   eyebrow: 'Trabajar en España',
   lead: 'Mucha gente espera un papel que su profesión no exige. Otra empieza a trabajar sin el que sí necesita. Lo primero es saber en qué grupo estás.',
   short: {
-    text: 'Si tu profesión está regulada, como medicina, enfermería o arquitectura, necesitas la homologación para ejercer. Si no lo está, puedes trabajar con tu título extranjero, y la equivalencia es una ayuda. El Real Decreto 1074/2026 cambia el procedimiento desde el 17 de enero de 2027 y mantiene un plazo máximo de seis meses. Sin respuesta en ese tiempo, la solicitud se puede entender desestimada.',
+    text: 'Si tu profesión está regulada en España, como medicina, enfermería o arquitectura, necesitas la homologación para ejercer. Si no lo está, puedes trabajar con tu título extranjero, y la equivalencia es una ayuda. El Real Decreto 1074/2026 cambia el procedimiento desde el 17 de enero de 2027 y mantiene un plazo máximo de seis meses. Sin respuesta en ese tiempo, la solicitud se puede entender desestimada.',
     table: {
       caption: 'Homologación o equivalencia',
       head: ['Pregunta', 'Homologación', 'Equivalencia'],

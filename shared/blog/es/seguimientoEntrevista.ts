@@ -99,7 +99,7 @@ export const ES_SEGUIMIENTO_ENTREVISTA: LocalizedGuide = {
         {
           kind: 'paragraph',
           text: 'Si al preguntarte por la otra oferta quieren saber también cuánto cobras ahora, no tienes que decirlo. En España la ley no permite pedir a los candidatos su historial salarial.',
-          sourceIds: ['empleo'],
+          sourceIds: ['empleo', 'conv'],
         },
         {
           kind: 'paragraph',
@@ -184,6 +184,13 @@ export const ES_SEGUIMIENTO_ENTREVISTA: LocalizedGuide = {
       title: 'Ley 3/2023 de Empleo, artículo 5 g)',
       publisher: 'BOE',
       url: 'https://www.boe.es/buscar/act.php?id=BOE-A-2023-5365',
+      date: '2026-12-21',
+    },
+    {
+      id: 'conv',
+      title: 'Resolución de 26 de noviembre de 2026: convalidación del Real Decreto-ley 39/2026',
+      publisher: 'BOE',
+      url: 'https://www.boe.es/buscar/doc.php?id=BOE-A-2026-25022',
       date: '2026-12-21',
     },
   ],

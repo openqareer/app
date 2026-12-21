@@ -42,7 +42,7 @@ export const ES_PERIODO_PRUEBA: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Tiene que estar en el contrato, por escrito. Si no aparece, no hay periodo de prueba, aunque te lo dijeran de palabra. El convenio puede fijar un plazo más corto. Uno más largo que el tope legal solo vale si el propio convenio lo justifica.',
+          text: 'En España tiene que estar en el contrato, por escrito. Si no aparece, no hay periodo de prueba, aunque te lo dijeran de palabra. El convenio puede fijar un plazo más corto. Uno más largo que el tope legal solo vale si el propio convenio lo justifica.',
           sourceIds: ['et'],
         },
         {
@@ -57,8 +57,8 @@ export const ES_PERIODO_PRUEBA: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Los topes nuevos vienen del Real Decreto-ley 39/2026. Si firmaste antes del 19 de noviembre, pregunta en tu sindicato qué versión se te aplica.',
-          sourceIds: ['rdl'],
+          text: 'Los topes nuevos vienen del Real Decreto-ley 39/2026, que el Congreso convalidó el 26 de noviembre. Si firmaste antes del 19 de noviembre, pregunta en tu sindicato qué versión se te aplica.',
+          sourceIds: ['rdl', 'conv'],
         },
       ],
     },
@@ -68,7 +68,7 @@ export const ES_PERIODO_PRUEBA: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Es nula si ya hiciste las mismas funciones en esa empresa, con cualquier tipo de contrato. Ocurre a menudo: seis meses de temporal, después indefinido, y en el papel nuevo aparece otra prueba.',
+          text: 'En España es nula si ya hiciste las mismas funciones en esa empresa, con cualquier tipo de contrato. Ocurre a menudo: seis meses de temporal, después indefinido, y en el papel nuevo aparece otra prueba.',
           sourceIds: ['et'],
         },
         {
@@ -80,7 +80,7 @@ export const ES_PERIODO_PRUEBA: LocalizedGuide = {
     },
     {
       id: 'derechos',
-      title: 'Lo que tienes desde el primer día',
+      title: 'Lo que tienes en España desde el primer día',
       blocks: [
         {
           kind: 'list',
@@ -106,7 +106,7 @@ export const ES_PERIODO_PRUEBA: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'No hace falta que expliquen el motivo ni que avisen con días, salvo que el convenio o el contrato digan otra cosa. Tú tampoco tienes que avisar si te vas, pero hazlo si puedes.',
+          text: 'En España no hace falta que expliquen el motivo ni que avisen con días, salvo que el convenio o el contrato digan otra cosa. Tú tampoco tienes que avisar si te vas, pero hazlo si puedes.',
         },
         {
           kind: 'checklist',
@@ -158,7 +158,7 @@ export const ES_PERIODO_PRUEBA: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Tiene que constar por escrito y con seguridad social. Si no, se entiende que la relación es por tiempo indeterminado. No se puede prorrogar ni repetir con el mismo patrón, aunque cambies de puesto. Para dudas, la PROFEDET da asesoría gratuita.',
+          text: 'En México también tiene que constar por escrito, y con seguridad social. Si no, se entiende que la relación es por tiempo indeterminado. No se puede prorrogar ni repetir con el mismo patrón, aunque cambies de puesto. Para dudas, la PROFEDET da asesoría gratuita.',
           sourceIds: ['lft'],
         },
       ],
@@ -219,6 +219,13 @@ export const ES_PERIODO_PRUEBA: LocalizedGuide = {
       title: 'Ley Federal del Trabajo, artículos 39-A a 39-E',
       publisher: 'Cámara de Diputados, México',
       url: 'https://www.diputados.gob.mx/LeyesBiblio/pdf/LFT.pdf',
+      date: '2026-12-21',
+    },
+    {
+      id: 'conv',
+      title: 'Resolución de 26 de noviembre de 2026: convalidación del Real Decreto-ley 39/2026',
+      publisher: 'BOE',
+      url: 'https://www.boe.es/buscar/doc.php?id=BOE-A-2026-25022',
       date: '2026-12-21',
     },
   ],

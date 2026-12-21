@@ -13,7 +13,7 @@ export const ES_BAJA_VOLUNTARIA: LocalizedGuide = {
   eyebrow: 'Dejar el trabajo',
   lead: 'Irte es tu derecho y no tienes que explicar por qué. Lo que sí importa es la fecha, la firma y no perder dinero por el camino.',
   short: {
-    text: 'Mira en tu convenio cuántos días de preaviso te tocan y entrega una carta breve con la fecha de tu último día. Quédate con una copia sellada o firmada. Te tienen que pagar los días trabajados, la parte de las pagas extra y las vacaciones que no hayas disfrutado. Una baja voluntaria no da derecho a paro, así que firma antes el siguiente contrato.',
+    text: 'En España, mira en tu convenio cuántos días de preaviso te tocan y entrega una carta breve con la fecha de tu último día. Quédate con una copia sellada o firmada. Te tienen que pagar los días trabajados, la parte de las pagas extra y las vacaciones que no hayas disfrutado. Una baja voluntaria no da derecho a paro, así que firma antes el siguiente contrato.',
     table: {
       caption: 'El calendario, paso a paso',
       head: ['Cuándo', 'Qué hacer'],
@@ -110,7 +110,7 @@ export const ES_BAJA_VOLUNTARIA: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Quien deja el trabajo por voluntad propia no está en situación legal de desempleo. Hay excepciones contadas, como un traslado forzoso, ciertos cambios sustanciales de condiciones o un incumplimiento grave de la empresa.',
+          text: 'En España, quien deja el trabajo por voluntad propia no está en situación legal de desempleo. Hay excepciones contadas, como un traslado forzoso, ciertos cambios sustanciales de condiciones o un incumplimiento grave de la empresa.',
           sourceIds: ['lgss'],
         },
         {

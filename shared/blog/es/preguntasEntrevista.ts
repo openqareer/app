@@ -110,13 +110,13 @@ export const ES_PREGUNTAS_ENTREVISTA: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'La ley prohíbe excluir a alguien en el acceso al empleo por motivos como el sexo, la edad, el origen, la religión, la orientación sexual o la salud. Añade algo muy concreto: quien contrata no puede preguntar por tu estado de salud.',
+          text: 'La ley española prohíbe excluir a alguien en el acceso al empleo por motivos como el sexo, la edad, el origen, la religión, la orientación sexual o la salud. Añade algo muy concreto: quien contrata no puede preguntar por tu estado de salud.',
           sourceIds: ['ley15'],
         },
         {
           kind: 'paragraph',
           text: 'Pedir datos prohibidos en un proceso de selección figura entre las infracciones muy graves. Y desde el 19 de noviembre de 2026 tampoco pueden preguntarte cuánto ganas o ganabas.',
-          sourceIds: ['lisos', 'empleo'],
+          sourceIds: ['lisos', 'empleo', 'conv'],
         },
         {
           kind: 'example',
@@ -195,6 +195,13 @@ export const ES_PREGUNTAS_ENTREVISTA: LocalizedGuide = {
       title: 'Ley 3/2023 de Empleo, artículo 5 g), en la redacción del Real Decreto-ley 39/2026',
       publisher: 'BOE',
       url: 'https://www.boe.es/buscar/act.php?id=BOE-A-2023-5365',
+      date: '2026-12-21',
+    },
+    {
+      id: 'conv',
+      title: 'Resolución de 26 de noviembre de 2026: convalidación del Real Decreto-ley 39/2026',
+      publisher: 'BOE',
+      url: 'https://www.boe.es/buscar/doc.php?id=BOE-A-2026-25022',
       date: '2026-12-21',
     },
   ],

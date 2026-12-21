@@ -61,13 +61,13 @@ export const ES_PREGUNTAS_ENTREVISTADOR: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Con Recursos Humanos puedes hablar claro. La empresa debe informarte por escrito de los elementos esenciales del contrato.',
+          text: 'Con Recursos Humanos puedes hablar claro. En España la empresa debe informarte por escrito de los elementos esenciales del contrato.',
           sourceIds: ['et'],
         },
         {
           kind: 'paragraph',
-          text: 'El convenio y el sueldo inicial tienen que constar ya en la oferta. Si faltan, son tu primera pregunta.',
-          sourceIds: ['empleo'],
+          text: 'Desde noviembre de 2026 el convenio y el sueldo inicial tienen que constar ya en la oferta. Si faltan, son tu primera pregunta.',
+          sourceIds: ['empleo', 'conv'],
         },
         {
           kind: 'table',
@@ -89,7 +89,7 @@ export const ES_PREGUNTAS_ENTREVISTADOR: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'En el teletrabajo regular la ley pide un acuerdo por escrito antes de empezar, con el horario, los medios y la compensación de gastos. Se considera regular desde el 30 por ciento de la jornada en tres meses. Dos días de cada cinco lo superan.',
+          text: 'En el teletrabajo regular la ley española pide un acuerdo por escrito antes de empezar, con el horario, los medios y la compensación de gastos. Se considera regular desde el 30 por ciento de la jornada en tres meses. Dos días de cada cinco lo superan.',
           sourceIds: ['remoto'],
         },
       ],
@@ -207,6 +207,13 @@ export const ES_PREGUNTAS_ENTREVISTADOR: LocalizedGuide = {
       title: 'Ley 10/2021 de trabajo a distancia, artículos 1, 6 y 7',
       publisher: 'BOE',
       url: 'https://www.boe.es/buscar/act.php?id=BOE-A-2021-11472',
+      date: '2026-12-21',
+    },
+    {
+      id: 'conv',
+      title: 'Resolución de 26 de noviembre de 2026: convalidación del Real Decreto-ley 39/2026',
+      publisher: 'BOE',
+      url: 'https://www.boe.es/buscar/doc.php?id=BOE-A-2026-25022',
       date: '2026-12-21',
     },
   ],

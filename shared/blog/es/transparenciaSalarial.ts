@@ -13,7 +13,7 @@ export const ES_TRANSPARENCIA_SALARIAL: LocalizedGuide = {
   eyebrow: 'Salario',
   lead: 'Desde noviembre de 2026 el sueldo ya no es un secreto que descubres en la tercera entrevista. Si trabajas, también puedes pedir por escrito lo que cobran de media quienes hacen tu mismo trabajo.',
   short: {
-    text: 'El Real Decreto-ley 39/2026 está en vigor desde el 19 de noviembre de 2026. Las ofertas deben incluir la retribución inicial y el convenio. No pueden preguntarte cuánto cobras o cobrabas. Dentro de la empresa puedes solicitar, una vez al año, tu retribución y la media de tu grupo separada por sexo, y tienen dos meses para contestar.',
+    text: 'En España, el Real Decreto-ley 39/2026 está en vigor desde el 19 de noviembre de 2026. Las ofertas deben incluir la retribución inicial y el convenio. No pueden preguntarte cuánto cobras o cobrabas. Dentro de la empresa puedes solicitar, una vez al año, tu retribución y la media de tu grupo separada por sexo, y tienen dos meses para contestar.',
     table: {
       caption: 'Lo que cambia según tu situación',
       head: ['Situación', 'Tu derecho'],
@@ -42,7 +42,7 @@ export const ES_TRANSPARENCIA_SALARIAL: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'La Ley de Empleo exige ahora que la oferta incluya la retribución inicial del puesto, basada en criterios objetivos, y el convenio que se aplica. «Según valía» no cumple con eso.',
+          text: 'La Ley de Empleo española exige ahora que la oferta incluya la retribución inicial del puesto, basada en criterios objetivos, y el convenio que se aplica. «Según valía» no cumple con eso.',
           sourceIds: ['empleo'],
         },
         {
@@ -147,12 +147,17 @@ export const ES_TRANSPARENCIA_SALARIAL: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
+          text: 'Un real decreto-ley necesita el visto bueno del Congreso para seguir en vigor. Lo tiene: la Diputación Permanente lo convalidó el 26 de noviembre de 2026.',
+          sourceIds: ['conv'],
+        },
+        {
+          kind: 'paragraph',
           text: 'Las empresas de 50 o más personas tienen además que informar de su brecha: cada año si llegan a 250 y cada tres años si están por debajo.',
           sourceIds: ['rdl'],
         },
         {
           kind: 'paragraph',
-          text: 'Este resumen recoge el texto del BOE consultado en diciembre de 2026. Puede haber desarrollo reglamentario o cambios en el Congreso, así que mira la versión consolidada antes de citar un artículo.',
+          text: 'Este resumen recoge el texto del BOE consultado en diciembre de 2026. Puede haber cambios posteriores, así que mira la versión consolidada antes de citar un artículo.',
         },
       ],
       action: {
@@ -212,6 +217,13 @@ export const ES_TRANSPARENCIA_SALARIAL: LocalizedGuide = {
       title: 'Directiva (UE) 2023/970 sobre transparencia retributiva',
       publisher: 'EUR-Lex',
       url: 'https://eur-lex.europa.eu/eli/dir/2023/970/oj?locale=es',
+      date: '2026-12-21',
+    },
+    {
+      id: 'conv',
+      title: 'Resolución de 26 de noviembre de 2026: convalidación del Real Decreto-ley 39/2026',
+      publisher: 'BOE',
+      url: 'https://www.boe.es/buscar/doc.php?id=BOE-A-2026-25022',
       date: '2026-12-21',
     },
   ],
