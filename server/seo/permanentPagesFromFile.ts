@@ -4,6 +4,7 @@
  * и прошлый снимок; если прошлого нет, ошибка (сборка карты не запишет карту без постоянных страниц).
  */
 import { readFileSync, statSync } from 'node:fs';
+import { isMainThread } from 'node:worker_threads';
 import { dirname, join, resolve } from 'node:path';
 import {
   PERMANENT_PAGES_FILE,
@@ -18,6 +19,23 @@ interface Loaded {
 }
 
 let last: Loaded | undefined;
+let configuredPath: string | undefined;
+
+/**
+ * Путь задаёт запускающий процесс и передаёт потоку в аргументах задания. Поток запускается от import.meta.url,
+ * который Node раскрывает до `releases/<sha>`, поэтому `process.argv[1]` в потоке — не путь ссылки обслуживания.
+ */
+export function setPermanentPagesPath(path: string): void {
+  configuredPath = path;
+}
+
+function resolvedPath(): string {
+  if (configuredPath) return configuredPath;
+  if (!isMainThread) {
+    throw new Error('permanent pages path was not passed to the worker thread');
+  }
+  return permanentPagesPath();
+}
 
 /** Каталог `current` рядом со ссылкой, с которой запущено обслуживание: `<корень>/maintenance/maintenance.mjs`. */
 export function permanentPagesPath(
@@ -48,9 +66,10 @@ function warn(message: string): void {
 
 export function resetPermanentPagesForTest(): void {
   last = undefined;
+  configuredPath = undefined;
 }
 
-export function readPermanentPages(path: string = permanentPagesPath()): PermanentPages {
+export function readPermanentPages(path: string = resolvedPath()): PermanentPages {
   try {
     const stat = statSync(path);
     const stamp = `${stat.size}:${stat.mtimeMs}`;
