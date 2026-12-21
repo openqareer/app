@@ -1,6 +1,12 @@
 import React from 'react';
 import { ArrowRight } from '@phosphor-icons/react';
-import { HOME_VACANCY_CITIES, HOME_VACANCY_ROLES } from './landingBlocksContent';
+import {
+  HOME_VACANCY_CITIES,
+  HOME_VACANCY_ROLES,
+  HOME_VACANCY_ROLE_PLACE,
+  homePairKey,
+  type HomeVacancyCounts,
+} from '../../../shared/landingVacancyLinks';
 
 type SearchEntry = readonly [string, string, number, string?];
 
@@ -48,18 +54,36 @@ function formatCount(value: number): string {
   return value.toLocaleString('ru-RU');
 }
 
-function useCityCounts(): ReadonlyMap<string, number> {
-  const [counts, setCounts] = React.useState<ReadonlyMap<string, number>>(new Map());
+const NO_COUNTS: HomeVacancyCounts = { cities: {}, pairs: {} };
+
+async function loadCounts(): Promise<HomeVacancyCounts> {
+  try {
+    const response = await fetch('/vacancies/home-counts.json');
+    if (!response.ok) return NO_COUNTS;
+    const body = (await response.json()) as Partial<HomeVacancyCounts> | null;
+    return { cities: body?.cities ?? {}, pairs: body?.pairs ?? {} };
+  } catch {
+    return NO_COUNTS;
+  }
+}
+
+/** Counts arrive after the page is loaded, so the markup carries no number. */
+function useCounts(): HomeVacancyCounts {
+  const [counts, setCounts] = React.useState<HomeVacancyCounts>(NO_COUNTS);
   React.useEffect(() => {
     let alive = true;
-    void loadIndex().then((index) => {
-      if (alive && index) setCounts(new Map(index.cities.map((c) => [c[0], c[2]])));
+    void loadCounts().then((next) => {
+      if (alive) setCounts(next);
     });
     return () => {
       alive = false;
     };
   }, []);
   return counts;
+}
+
+function Count({ value }: { readonly value: number | undefined }) {
+  return value ? <span>{formatCount(value)}</span> : null;
 }
 
 function SearchForm({ onNavigate }: { readonly onNavigate: (path: string) => void }) {
@@ -91,7 +115,7 @@ function Lists({
   counts,
   signupLabel,
 }: {
-  readonly counts: ReadonlyMap<string, number>;
+  readonly counts: HomeVacancyCounts;
   readonly signupLabel: React.ReactNode;
 }) {
   return (
@@ -103,7 +127,7 @@ function Lists({
             <li key={slug}>
               <a href={`/vacancies/${slug}`}>
                 {label}
-                {counts.has(slug) ? <span>{formatCount(counts.get(slug) ?? 0)}</span> : null}
+                <Count value={counts.cities[slug]} />
               </a>
             </li>
           ))}
@@ -114,7 +138,10 @@ function Lists({
         <ul>
           {HOME_VACANCY_ROLES.map(([slug, label]) => (
             <li key={slug}>
-              <a href={`/vacancies/moscow/${slug}`}>{label}</a>
+              <a href={`/vacancies/${HOME_VACANCY_ROLE_PLACE}/${slug}`}>
+                {label}
+                <Count value={counts.pairs[homePairKey(HOME_VACANCY_ROLE_PLACE, slug)]} />
+              </a>
             </li>
           ))}
         </ul>
@@ -135,7 +162,7 @@ export function LandingVacancies({
   readonly onNavigate: (path: string) => void;
   readonly signupLabel: React.ReactNode;
 }) {
-  const counts = useCityCounts();
+  const counts = useCounts();
   return (
     <section className="scr" id="vacancies" aria-labelledby="vacancies-heading">
       <div className="wrap">

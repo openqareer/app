@@ -9,6 +9,7 @@ import { isCardInRollout } from '../seo/catalogCardRolloutReader';
 import { readCatalogRuSummary } from '../seo/catalogRuSummaryReader';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { searchIndexFor } from '../vacancies/vacancyCatalogSearch';
+import { homeVacancyCounts } from '../vacancies/homeVacancyCounts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
   CATALOG_ROOT,
@@ -727,7 +728,17 @@ async function handleSearchIndex(deps: RouteDeps, _request: FastifyRequest, repl
     .send(searchIndexFor(listings));
 }
 
+/** Counts of the landing's «Вакансии» block (B888). */
+async function handleHomeCounts(deps: RouteDeps, _request: FastifyRequest, reply: FastifyReply) {
+  const listings = deps.multiSourceEngine.getPublicCatalogListings() ?? [];
+  return reply
+    .header('Cache-Control', 'public, max-age=300')
+    .type('application/json; charset=utf-8')
+    .send(homeVacancyCounts(listings));
+}
+
 export function registerVacancyCatalogRoutes(app: FastifyInstance, deps: RouteDeps): void {
+  app.get(`${CATALOG_ROOT}/home-counts.json`, withDeps(deps, handleHomeCounts));
   app.get(`${CATALOG_ROOT}/search-index.json`, withDeps(deps, handleSearchIndex));
   app.get(CATALOG_ROOT, withDeps(deps, handleCatalog));
   app.get(`${CATALOG_ROOT}/page/:page`, withDeps(deps, handleCatalog));
