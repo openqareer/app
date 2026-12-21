@@ -110,7 +110,8 @@ export function useEasyApplyFill(props: EasyApplyFillProps) {
   function run(id: string, submit: boolean) {
     setState({ kind: submit ? 'sending' : 'filling' });
     const report = (value: EasyApplyReport) => {
-      if (!submit) setAttached(Boolean(value.resumeOurs));
+      // Форма, открытая заново, возвращается на проверку: файл в ней — тоже новый ответ.
+      if (!submit || value.outcome === 'ready') setAttached(Boolean(value.resumeOurs));
       setState({
         kind: value.outcome === 'failed' ? 'error' : 'done',
         outcome: value.outcome,

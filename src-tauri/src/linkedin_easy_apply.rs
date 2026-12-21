@@ -398,6 +398,12 @@ async fn watch_once(app: &AppHandle, request: &EasyApplyRequest) -> EasyApplyRep
     report
 }
 
+/// The candidate checked the form in this very page and may have corrected it: the
+/// confirmed send presses its button there. A reload would bring back the old answers.
+fn keeps_page(request: &EasyApplyRequest, shown: Option<&str>) -> bool {
+    request.submit && shown.is_some_and(|url| is_job_page(url, &request.job_id))
+}
+
 /// Opens the vacancy in the candidate's LinkedIn window on screen and fills the form.
 pub async fn run_easy_apply(
     app: &AppHandle,
@@ -418,10 +424,16 @@ pub async fn run_easy_apply(
         session_key: None,
         background: false,
     };
+    let shown = app
+        .get_webview(label)
+        .and_then(|window| window.url().ok())
+        .map(String::from);
+    let mut keep = keeps_page(&request, shown.as_deref());
     // B841: after a restart there is no LinkedIn window. It opens here, under the guard,
     // so a second press cannot move it while answers are being filled.
     let proxy = crate::session_proxy(app, &page.url).await;
     if app.get_webview(label).is_none() || session_route_is_stale(app, label, proxy.as_ref()) {
+        keep = false;
         tokio::time::sleep(pace_linkedin_navigation(app)).await;
         if !open_session_window(app, &page, proxy).await.opened {
             return Ok(EasyApplyReport::failed("session_window_not_opened"));
@@ -429,7 +441,9 @@ pub async fn run_easy_apply(
     } else {
         show_session_window(app, "linkedin");
     }
-    read_fresh_session_page(app, &page).await?;
+    if !keep {
+        read_fresh_session_page(app, &page).await?;
+    }
     let window = app.get_webview(label).ok_or("session_window_missing")?;
     let script = step_script(&request);
     let report = drive(&window, &request.job_id, &script, request.submit).await;
@@ -545,6 +559,20 @@ mod tests {
         ] {
             assert!(!is_job_page(url, "4487604103"), "{url}");
         }
+    }
+
+    #[test]
+    fn a_confirmed_send_keeps_the_form_the_candidate_checked() {
+        let send = EasyApplyRequest {
+            submit: true,
+            ..request("4487891415")
+        };
+        let job = job_url("4487891415");
+        assert!(keeps_page(&send, Some(&job)));
+        // Filling starts from a fresh page; another vacancy or no window too.
+        assert!(!keeps_page(&request("4487891415"), Some(&job)));
+        assert!(!keeps_page(&send, Some(&job_url("1"))));
+        assert!(!keeps_page(&send, None));
     }
 
     #[test]
