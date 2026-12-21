@@ -46,6 +46,8 @@ export interface CatalogCursor {
    * this names the window (where it starts) and the page of it that comes next.
    */
   readonly mix?: { readonly startMs: number; readonly page: number };
+  /** B889: страница начала списка (русские вакансии с зарплатой), которая идёт следующей. */
+  readonly head?: number;
 }
 
 export interface CatalogEntriesQuery {
@@ -59,6 +61,8 @@ export interface CatalogEntriesQuery {
   readonly salaryFrom?: number;
   /** B889: поле «Компания» в поиске: работодатель точно по названию, без учёта регистра. */
   readonly company?: string;
+  /** B889: только русские вакансии с названной зарплатой — начало русского списка. */
+  readonly ruSalaried?: boolean;
   /** B889: сколько строк просматривает страница с фильтром; без значения — `FACET_SCAN_CAP`. */
   readonly scanCap?: number;
   /** A total the caller already holds (bounded-stale); the store skips its count scan. */
@@ -101,10 +105,12 @@ export function decodeCatalogCursor(raw: unknown): CatalogCursor | undefined {
       return undefined;
     }
     const mix = mixOf(candidate.mix);
+    const head = Number.isSafeInteger(candidate.head) ? (candidate.head as number) : undefined;
     return {
       publishedMs: candidate.publishedMs,
       key: candidate.key,
       ...(mix ? { mix } : {}),
+      ...(head !== undefined && head >= 0 && head <= 4 ? { head } : {}),
     };
   } catch {
     return undefined;

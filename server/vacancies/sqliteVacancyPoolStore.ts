@@ -3838,6 +3838,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       where.push('role_slug = ?');
       filterParams.push(query.role);
     }
+    // B889: начало русского списка — зарплата названа, в названии кириллица.
+    if (query.ruSalaried) where.push("salary_label <> '' AND title GLOB '*[А-Яа-яЁё]*'");
     const total = query.knownTotal ?? this.countCatalogEntries(where.join(' AND '), filterParams);
 
     const pageWhere = [...where];

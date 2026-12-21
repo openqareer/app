@@ -472,6 +472,7 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
       .filter((entry): entry is CatalogEntryRow => entry !== null)
       .filter((entry) => !query.place || entry.placeSlug === query.place)
       .filter((entry) => !query.role || entry.roleSlug === query.role)
+      .filter((entry) => !query.ruSalaried || isRussianSalaried(entry))
       .filter((entry) => !query.format || workFormatOf(entry) === query.format)
       .filter(
         (entry) =>
@@ -743,4 +744,9 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
     }
     return { inspected, updated, passFinished: true };
   }
+}
+
+/** B889: начало русского списка — зарплата названа, в названии кириллица. */
+function isRussianSalaried(entry: CatalogEntryRow): boolean {
+  return Boolean(entry.salaryLabel) && /[А-Яа-яЁё]/u.test(entry.title);
 }

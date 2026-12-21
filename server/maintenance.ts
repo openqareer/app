@@ -105,6 +105,7 @@ import { scheduleEmployerCountryJob } from './vacancies/vacancyCountry/employerC
 import { scheduleMarketSalaryEstimateJob } from './vacancies/marketSalary/marketSalaryEstimateSchedule';
 import { scheduleCatalogFacets } from './vacancies/catalogFacetsSchedule';
 import { scheduleCatalogPlaceBackfill } from './vacancies/catalogPlaceBackfillSchedule';
+import { scheduleCatalogFuturePublished } from './vacancies/catalogFuturePublishedSchedule';
 import { scheduleSalaryLabelBackfill } from './vacancies/salaryLabelBackfillSchedule';
 import { scheduleRemoteScopeBackfill } from './vacancies/remoteScopeBackfillSchedule';
 import { scheduleSemanticCoverIndex } from './vacancies/semanticCoverIndex';
@@ -610,6 +611,8 @@ try {
   stopJobs.push(scheduleCatalogFacets(semanticDatabase, log));
   // Города-тёзки: раздел места у прежних строк каталога; пачками, с курсором.
   stopJobs.push(scheduleCatalogPlaceBackfill(semanticDatabase, log));
+  // B889: дата публикации из будущего в готовых строках каталога опускается до последнего наблюдения.
+  stopJobs.push(scheduleCatalogFuturePublished(semanticDatabase, log));
   // B803: открытая статистика заработков, раз в неделю.
   stopJobs.push(scheduleOpenStatisticsJob(semanticDatabase, log));
   // B725: покрывающий индекс подбора — один раз, вне старта веб-процесса.
