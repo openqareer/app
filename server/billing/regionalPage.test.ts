@@ -126,6 +126,28 @@ describe('B881: цена на публичной странице', () => {
     expect(robot.headers['set-cookie']).toBeUndefined();
   });
 
+  it('B874: на страницах другого языка робот видит доллары, на русских рубли', async () => {
+    const get = await site();
+    const robot = { 'user-agent': GOOGLEBOT };
+    installIpCountryResolver(() => 'RU');
+
+    for (const address of ['/en/tariffs', '/en', '/en/tariffs?x=1']) {
+      const page = await get(address, robot);
+      expect(page.body, address).toContain('<b>$19</b>');
+      expect(page.headers['set-cookie']).toBeUndefined();
+    }
+    for (const address of ['/tariffs', '/']) {
+      expect((await get(address, robot)).body, address).toContain('<b>990 ₽</b>');
+    }
+    // Человек из России на английской странице по-прежнему получает рубли.
+    expect((await get('/en/tariffs')).body).toContain('<b>990 ₽</b>');
+  });
+
+  it('B874: пока региональные цены выключены, робот видит рубли и на /en', async () => {
+    const get = await site({ regionPricing: false });
+    expect((await get('/en/tariffs', { 'user-agent': GOOGLEBOT })).body).toContain('990 ₽');
+  });
+
   it.each([
     ['русский браузер из Германии', 'ru-RU,ru;q=0.9', 'DE', 'RUB'],
     ['россиянин с VPN в США', 'ru-RU,ru;q=0.9,en;q=0.8', 'US', 'RUB'],
@@ -194,7 +216,7 @@ describe('B881: цена на публичной странице', () => {
   it('прямая страница без цены не требует валюты и не запоминает её', async () => {
     const get = await site();
 
-    const bot = await get('/en/', { 'user-agent': GOOGLEBOT });
+    const bot = await get('/', { 'user-agent': GOOGLEBOT });
 
     expect(bot.body).toBe(PAGE);
     expect(bot.headers['set-cookie']).toBeUndefined();
