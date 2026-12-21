@@ -207,7 +207,7 @@ function primarySourceName(cluster: VacancyCluster): string | undefined {
 /** Каждая вакансия, у которой есть публичный адрес. Порядок — свежие первыми. */
 export function catalogEntries(clusters: readonly VacancyCluster[]): CatalogEntry[] {
   return clusters
-    .map(toCatalogEntry)
+    .map((cluster) => toCatalogEntry(cluster))
     .filter((entry): entry is CatalogEntry => entry !== null)
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt) || a.title.localeCompare(b.title));
 }
