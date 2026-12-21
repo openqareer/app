@@ -66,7 +66,7 @@ export const FR_CONTENT: SiteContent = {
       },
       {
         title: 'Entretien et négociation',
-        text: 'L’entraînement aux entretiens fait partie des offres payantes. Max ajoute le débriefing et l’aide à la négociation de la proposition.',
+        text: 'L’entraînement aux entretiens fait partie des formules payantes. Max ajoute le débriefing et l’aide à la négociation de la proposition.',
       },
     ],
     tariffsHeading: 'Quelle part du travail déléguer',
@@ -75,7 +75,7 @@ export const FR_CONTENT: SiteContent = {
     faqLink: 'Toutes les questions et réponses',
     faq: [
       {
-        question: 'Que comprend l’offre gratuite ?',
+        question: 'Que comprend la formule gratuite ?',
         answer:
           'Free n’a pas de durée limite et ne demande pas de carte. Recommandations de postes, compatibilité pour un poste et 2 candidatures par mois avec CV et lettre adaptés.',
       },
@@ -102,12 +102,12 @@ export const FR_CONTENT: SiteContent = {
   tariffs: {
     title: 'Tarifs OpenQareer : Free et abonnements mensuels',
     description:
-      'Free sans durée limite, puis Standard, Pro et Max : compatibilité avec les offres, CV et lettre adaptés, coach de carrière IA et entraînement aux entretiens.',
+      'Free sans durée limite, puis les formules Standard, Pro et Max : compatibilité avec les offres, CV et lettre adaptés, coach de carrière IA et entraînement aux entretiens.',
     kicker: 'Tarifs',
     heading: 'Du choix du poste à la proposition',
-    lead: 'Commencez gratuitement : voyez les postes que votre expérience permet de viser et ouvrez les offres qui correspondent. Passez à une offre payante quand il vous faut plus de candidatures, de postes et d’entraînement.',
+    lead: 'Commencez gratuitement : voyez les postes que votre expérience permet de viser et ouvrez les offres qui correspondent. Passez à une formule payante quand il vous faut plus de candidatures, de postes et d’entraînement.',
     recommended: 'Recommandé',
-    stepsHeading: 'Une candidature dans toutes les offres',
+    stepsHeading: 'Une candidature dans toutes les formules',
     steps: [
       {
         title: 'Choisissez une offre',
@@ -127,7 +127,7 @@ export const FR_CONTENT: SiteContent = {
       {
         question: 'Comment résilier ?',
         answer:
-          'Désactivez le renouvellement automatique dans votre compte, rubrique « Abonnement et paiement ». L’offre reste active jusqu’à la fin du mois payé. Sans renouvellement, le mois suivant n’est pas facturé.',
+          'Désactivez le renouvellement automatique dans votre compte, rubrique « Abonnement et paiement ». La formule reste active jusqu’à la fin du mois payé. Sans renouvellement, le mois suivant n’est pas facturé.',
       },
       {
         question: 'Que se passe-t-il après la résiliation ?',

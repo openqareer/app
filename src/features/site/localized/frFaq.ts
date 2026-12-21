@@ -94,7 +94,7 @@ export const FR_FAQ_TOPICS: SiteContent['faq']['topics'] = [
     title: 'À propos d’OpenQareer',
     items: [
       {
-        question: 'Que comprend l’offre gratuite ?',
+        question: 'Que comprend la formule gratuite ?',
         answer:
           'Free n’a pas de durée limite et ne demande pas de carte : recommandations de postes, compatibilité pour un poste et 2 candidatures par mois avec CV et lettre adaptés.',
       },
