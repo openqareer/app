@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import BalancedSequencer from './scripts/vitest-balanced-shards.mjs';
 import { timeBudget } from './shared/testing/timeBudget';
 
 export default defineConfig({
@@ -13,6 +14,7 @@ export default defineConfig({
   test: {
     // B718: локально тайм-аут ×5 (хост делят несколько сессий), в CI прежние 15 с.
     testTimeout: timeBudget(15_000),
+    sequence: { sequencer: BalancedSequencer },
     exclude: [
       '**/e2e/**',
       // Agent worktrees hold a second checkout of this repo; running their
