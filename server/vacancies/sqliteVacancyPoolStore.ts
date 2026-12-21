@@ -2636,7 +2636,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     at: HhTextPosition,
     size: number,
   ): Array<{ id: string; ms: number; key: string; need: number; title?: string }> {
-    const needsText = hhNeedsTextOn('txt', 'pexp', 'ppay');
+    const needsText = hhNeedsTextOn('txt', 'pexp', 'pshort', 'phidden');
     // B761: отдельное `published_ms <= ?` даёт индексу прыгнуть к курсору; с одним `OR`
     // каждая порция читала индекс с самого начала, и проход рос квадратично.
     if (at.phase === 'catalog') {
@@ -2644,7 +2644,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         .prepare(
           `SELECT id, ms, key, CASE WHEN pid IS NOT NULL AND ${needsText} THEN 1 ELSE 0 END AS need
              FROM (SELECT substr(c.cluster_id, 9) AS id, c.published_ms AS ms, c.entry_key AS key,
-                          p.id AS pid, p.expired_at AS pexp, p.payload AS ppay,
+                          p.id AS pid, p.expired_at AS pexp,
+                          CASE WHEN p.id IS NOT NULL AND p.expired_at IS NULL THEN json_extract(p.payload, '$.descriptionShort') END AS pshort,
+                          CASE WHEN p.id IS NOT NULL AND p.expired_at IS NULL THEN json_extract(p.payload, '$.descriptionHidden') END AS phidden,
                           CASE WHEN p.id IS NOT NULL AND p.expired_at IS NULL THEN ${HH_TEXT_SQL} END AS txt
                      FROM catalog_entries c
                      LEFT JOIN vacancy_pool p
@@ -2667,7 +2669,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       .prepare(
         `SELECT id, ms, key, CASE WHEN cid IS NULL AND ${needsText} THEN 1 ELSE 0 END AS need
            FROM (SELECT i.id AS id, i.published_ms AS ms, i.id AS key, c.cluster_id AS cid,
-                        p.expired_at AS pexp, p.payload AS ppay,
+                        p.expired_at AS pexp,
+                        CASE WHEN c.cluster_id IS NULL AND p.expired_at IS NULL THEN json_extract(p.payload, '$.descriptionShort') END AS pshort,
+                        CASE WHEN c.cluster_id IS NULL AND p.expired_at IS NULL THEN json_extract(p.payload, '$.descriptionHidden') END AS phidden,
                         CASE WHEN c.cluster_id IS NULL AND p.expired_at IS NULL THEN ${HH_TEXT_SQL} END AS txt
                    FROM vacancy_pool_index i
                    JOIN vacancy_pool p ON p.id = i.id
@@ -4076,16 +4080,21 @@ const HH_TEXT_UNREAD = `coalesce(json_extract(p.payload, '$.descriptionShort'), 
  * Живая hh-запись, которой нужен текст: не снята, работодатель его не скрыл, текста нет
  * или он обрезан старым разбором и с тех пор не перечитан (B872).
  */
-const HH_NEEDS_TEXT = hhNeedsTextOn(HH_TEXT_SQL, 'p.expired_at', 'p.payload');
+const HH_NEEDS_TEXT = hhNeedsTextOn(
+  HH_TEXT_SQL,
+  'p.expired_at',
+  "json_extract(p.payload, '$.descriptionShort')",
+  "json_extract(p.payload, '$.descriptionHidden')",
+);
 /**
  * То же условие над уже вычисленными столбцами подзапроса. B901 21.12: текст строки распаковывался
  * заново в каждом из ~10 его вхождений (`HH_CUT_TEXT` повторяет его по числу заголовков), 7 мс на
  * строку и 97 с за 10 минут обхода. Здесь текст вычисляется один раз на строку страницы.
  */
-function hhNeedsTextOn(text: string, expiredAt: string, payload: string): string {
+function hhNeedsTextOn(text: string, expiredAt: string, short: string, hidden: string): string {
   return `${expiredAt} IS NULL AND
-      (length(trim(${text})) = 0 OR (coalesce(json_extract(${payload}, '$.descriptionShort'), 0) = 0 AND ${hhCutTextSql(text)})) AND
-      coalesce(json_extract(${payload}, '$.descriptionHidden'), 0) = 0`;
+      (length(trim(${text})) = 0 OR (coalesce(${short}, 0) = 0 AND ${hhCutTextSql(text)})) AND
+      coalesce(${hidden}, 0) = 0`;
 }
 /**
  * B794: строка подборки с обрывком текста читается ещё раз; общий обход коротких не трогает.
