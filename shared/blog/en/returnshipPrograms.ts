@@ -13,9 +13,9 @@ export const EN_RETURNSHIP_PROGRAMS: LocalizedGuide = {
   eyebrow: 'Career break',
   lead: 'A returnship is a paid trial of three or four months for people who have been away from work. The gap that other employers ask about is the entry requirement here.',
   short: {
-    text: 'Returnships are paid programs, usually 12 to 16 weeks, for experienced people who have been out of work for a while, most often two years or more. Some participants are offered a permanent job at the end, and nobody is guaranteed one. As of December 21, 2026, JPMorganChase is taking applications until February 28, Goldman Sachs has an interest form, and Morgan Stanley has closed for this cycle. For more, search Path Forward’s free directory of US programs.',
+    text: 'Returnships are paid programs, usually 12 to 16 weeks, for experienced people who have been out of work for a while, most often two years or more. Some participants are offered a permanent job at the end, and nobody is guaranteed one. As of December 21, 2026, JPMorganChase is taking applications until February 28, Goldman Sachs has 2027 openings you can apply to in New York and Dallas, and Morgan Stanley has closed for this cycle. For more, search Path Forward’s free directory of US programs.',
     table: {
-      caption: 'Three programs, checked on their own pages on December 21, 2026',
+      caption: 'Three programs, checked on company pages on December 21, 2026',
       head: ['Program', 'Length and break', '2027 status'],
       rows: [
         [
@@ -25,8 +25,8 @@ export const EN_RETURNSHIP_PROGRAMS: LocalizedGuide = {
         ],
         [
           'Goldman Sachs Returnship, Americas',
-          '12 weeks, paid; two years or more away, three or more years of experience',
-          'Planned for the first quarter; not open, interest form only',
+          '12 weeks, paid; two years or more away as of November 1, 2026, five years or more of experience',
+          'Openings with an Apply button in New York and Dallas; no deadline shown',
         ],
         [
           'Morgan Stanley Return to Work',
@@ -53,6 +53,11 @@ export const EN_RETURNSHIP_PROGRAMS: LocalizedGuide = {
           kind: 'paragraph',
           text: 'Path Forward, a US nonprofit, keeps a directory of returnships that it says is updated weekly. You can filter it by location and by whether the job is technical. iRelaunch is another long-running site in this field.',
           sourceIds: ['pf', 'irl'],
+        },
+        {
+          kind: 'paragraph',
+          text: 'Check the job listings as well as the program page, because the two can disagree. On December 21, 2026, the Goldman Sachs program page said that 2027 applications were not open yet and asked for three years of experience. Its job site had 2027 returnship openings with an Apply button, among them Controllers in New York and Compliance and Risk in Dallas, and those ask for at least five years. Go by the listing. None of the three shows a deadline, so apply early.',
+          sourceIds: ['gsny', 'gsdc', 'gsdr', 'gs'],
         },
         {
           kind: 'paragraph',
@@ -186,6 +191,27 @@ export const EN_RETURNSHIP_PROGRAMS: LocalizedGuide = {
       title: 'ReEntry program',
       publisher: 'JPMorganChase',
       url: 'https://www.jpmorganchase.com/careers/explore-opportunities/programs/reentry-program',
+      date: '2026-12-21',
+    },
+    {
+      id: 'gsny',
+      title: '2027 Americas Returnship Program: Controllers, New York',
+      publisher: 'Goldman Sachs',
+      url: 'https://higher.gs.com/roles/191816',
+      date: '2026-12-21',
+    },
+    {
+      id: 'gsdc',
+      title: '2027 Americas Returnship Program: Compliance, Dallas',
+      publisher: 'Goldman Sachs',
+      url: 'https://higher.gs.com/roles/191689',
+      date: '2026-12-21',
+    },
+    {
+      id: 'gsdr',
+      title: '2027 Americas Returnship Program: Risk, Dallas',
+      publisher: 'Goldman Sachs',
+      url: 'https://higher.gs.com/roles/191820',
       date: '2026-12-21',
     },
     {

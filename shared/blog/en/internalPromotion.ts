@@ -122,7 +122,7 @@ export const EN_INTERNAL_PROMOTION: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Surveys do not agree on the typical raise, partly because they count different things. A 2026 Mercer survey of US employers put the expected increase for a one-level promotion at about 8.5 percent. A Gallagher survey reported average promotion increases of 3.2 percent for 2026. Neither tells you what your company does, so ask HR whether there is a standard percentage and what the pay range for the new job is.',
+          text: 'Surveys do not agree on the typical raise, partly because they count different things. A 2026 Mercer survey of US employers put the expected increase for a one-level promotion at about 8.5 percent. A Gallagher survey looked at budgets: across organizations, the average budget for promotion increases is planned at 3.4 percent for 2027, after an actual 3.2 percent in 2026. That is what companies set aside, and it should not be read as the raise one promoted person gets. Neither survey tells you what your company does, so ask HR whether there is a standard percentage and what the pay range for the new job is.',
           sourceIds: ['mercer', 'gallagher'],
         },
         {
