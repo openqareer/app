@@ -5,7 +5,7 @@ import { Button, ResultLine, StatusLine } from '../../kit';
 import type { ApprovedVacancyLetterResult } from '../../../vacancies/vacancyLetterApi';
 import { loadAtsFacts, loadAtsResume } from '../ats/atsFacts';
 import { runEasyApplyInSession, type EasyApplyReport } from './easyApplyDesktop';
-import { useSentWatch } from './sentWatch';
+import { stopSentWatch, useSentWatch } from './sentWatch';
 import {
   easyApplyErrorCode,
   easyApplyFailure,
@@ -151,6 +151,7 @@ export function useEasyApplyFill(props: EasyApplyFillProps) {
   const jobId = isTauriEnvironment() ? linkedinJobId(url) : null;
   const action = easyApplyAction(state);
   function run(id: string, submit: boolean) {
+    stopSentWatch();
     setState({ kind: submit ? 'sending' : 'filling' });
     const report = (value: EasyApplyReport) => {
       // Форма, открытая заново, возвращается на проверку: файл в ней — тоже новый ответ.
@@ -168,7 +169,7 @@ export function useEasyApplyFill(props: EasyApplyFillProps) {
       .catch((reason: unknown) => report(notStarted(reason)));
   }
   // «Submit application» есть и в самом окне LinkedIn: нажатое там тоже отмечаем.
-  useSentWatch(watchesWindow(state) ? jobId : null, (appliedAt) => {
+  useSentWatch(jobId, watchesWindow(state), (appliedAt) => {
     setState({ kind: 'done', outcome: 'sent', text: t('Отклик отправлен в LinkedIn') });
     onSent(appliedAt);
   });
