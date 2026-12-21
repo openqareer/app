@@ -271,7 +271,10 @@ function registryFor(options: ComposeVacancyEngineOptions): RegisteredVacancySou
   }
   const inputs = readRegistryInputs(options.databasePath);
   const sources = buildRegistry(inputs);
-  if (options.registry === 'write') {
+  if (options.registry === 'write' && inputs.companies.length === 0) {
+    // Пустой список — сбой чтения базы: хороший снимок не затираем.
+    log?.warn({ path }, 'registry-snapshot-skipped-empty');
+  } else if (options.registry === 'write') {
     try {
       writeRegistrySnapshot(path, inputs, fingerprint, Date.now());
     } catch (error) {

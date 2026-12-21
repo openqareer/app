@@ -93,6 +93,31 @@ describe('composeVacancyEngine (B230)', () => {
     maintenance.close();
   });
 
+  it('B901: пустой список компаний не пишется поверх хорошего снимка, а даёт warn', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'compose-engine-'));
+    directories.push(directory);
+    const databasePath = join(directory, 'db.sqlite');
+    const seed = new DatabaseSync(databasePath);
+    new SqliteCompanyDirectoryRepository(seed);
+    seed.close();
+    const lines: string[] = [];
+    const registryLog = {
+      info: (_f: Record<string, unknown>, message: string) => lines.push(message),
+      warn: (_f: Record<string, unknown>, message: string) => lines.push(message),
+    };
+    const composed = composeVacancyEngine({
+      databasePath,
+      fetchRobots: offline,
+      fetcher: async () => [],
+      recluster: { mode: 'off' },
+      registry: 'write',
+      registryLog,
+    });
+    expect(existsSync(registrySnapshotPath(databasePath))).toBe(false);
+    expect(lines).toContain('registry-snapshot-skipped-empty');
+    composed.close();
+  });
+
   it('close releases the pool store so the file can be reopened', () => {
     const directory = mkdtempSync(join(tmpdir(), 'compose-engine-'));
     directories.push(directory);

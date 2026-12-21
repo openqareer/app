@@ -1,4 +1,4 @@
-import { directoryBoard, type DirectoryCompany } from './companyDirectorySources';
+import { directoryBoard, EXTERNAL_EVIDENCE_PROVIDERS, type DirectoryCompany } from './companyDirectorySources';
 
 /**
  * B901: в снимок реестра идёт только то, что читает `atsEvidenceAllows` (companyDirectorySources.ts) и
@@ -6,8 +6,6 @@ import { directoryBoard, type DirectoryCompany } from './companyDirectorySources
  * `evidence.freehireCandidate.boards[{provider,slug}]`, `evidence.verifiedAtsSources[{sourceId,provider,slug}]`.
  * Остальное свидетельство (≈1 КБ на компанию) планировщик не читает. Правишь `atsEvidenceAllows` — правь здесь.
  */
-const EXTERNAL_EVIDENCE_PROVIDERS: ReadonlySet<string> = new Set(['gem', 'rippling', 'avature', 'mokahr']);
-
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json =>
   Boolean(value) && typeof value === 'object' && !Array.isArray(value);

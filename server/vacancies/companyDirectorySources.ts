@@ -48,7 +48,8 @@ const LINKEDIN_COMPANY_REFRESH_MINUTES = 720;
 const KNOWN_PROVIDERS = new Set<string>(ATS_PROVIDERS.map((p) => p.provider));
 const ATS_HOSTS =
   /(greenhouse\.io|lever\.co|ashbyhq\.com|workable\.com|recruitee\.com|smartrecruiters\.com|breezy\.hr|pinpointhq\.com|personio\.(de|com)|bamboohr\.com|myworkdayjobs\.com|icims\.com|jobvite\.com|oraclecloud\.com|taleo\.net|csod\.com|keka\.com|applitrack\.com|hrmos\.co|softgarden\.io|career\.softgarden\.de|pandape\.infojobs\.com\.br|pandape\.computrabajo\.com|linkedin\.com|gohire\.io|jobappnetwork\.com|workstream\.us|apply\.clearcompany\.com|jobs\.gusto\.com|comeet\.(co|com)|teamtailor\.com|hireology\.com|rippling\.com|gupy\.io|solides\.com\.br|careers-page\.com|careerplug\.com|applytojob\.com|betterteam\.com|saashr\.com|entertimeonline\.com|yourpayrollhr\.com|mykronos\.com|workforceready\.[a-z.]+|ultipro\.(com|ca|net)|workforcenow\.adp\.com|myjobs\.adp\.com|recruitingbypaycor\.com|dayforcehcm\.com|factorial(?:hr)?\.[a-z.]+|hiringthing\.com|prismhr-hire\.com|oasisrecruit\.com|verahr-hiring\.com|gnahiring\.com|hire\.trakstar\.com|paycomonline\.net|zohorecruit\.(com|eu)|coveto\.de|recruiterflow\.com|apply\.careers\.[a-z0-9.-]+|herp\.careers|helixjobs\.com|rexx-systems\.com|rexx-recruitment\.com|applicantstack\.com|freshteam\.com|talent-soft\.com|profils\.org|mokahr\.com|jobs\.gem\.com|pulse\.tenstreet\.com|avature\.net|careers\.hibob\.com|easyapply\.co|traffit\.com|bizneo\.cloud|inhire\.app|jobs\.feishu\.cn|jobs\.bytedance\.com|dvinci-hr\.com|dvinci-easy\.com|careers\.pageuppeople\.com|jobs\.northmemorial\.com)$/i;
-const EXTERNAL_EVIDENCE_PROVIDERS = new Set(['gem', 'rippling', 'avature', 'mokahr']);
+/** Единый список: его читают `atsEvidenceAllows`, урезание снимка реестра и отпечаток читающего кода. */
+export const EXTERNAL_EVIDENCE_PROVIDERS: ReadonlySet<string> = new Set(['gem', 'rippling', 'avature', 'mokahr']);
 
 function parseCompanyEvidence(raw: string | null | undefined): Record<string, unknown> {
   if (!raw) return {};
@@ -88,6 +89,9 @@ function freehireEvidenceMatchesBoard(
  * answering board proves it exists but not whose it is: require an exact importer
  * record, a FreeHire job card tied to this company and board, or a first-party
  * career-page link. Providers already polled in production keep their sources.
+ *
+ * B901: меняешь читаемые поля свидетельства — прибавь REGISTRY_READER_VERSION (registryFingerprint.ts)
+ * и поправь slimEvidence (directorySlim.ts), иначе снимок реестра потеряет доски молча.
  */
 function atsEvidenceAllows(company: DirectoryCompany, provider: string, board: string): boolean {
   if (!EXTERNAL_EVIDENCE_PROVIDERS.has(provider)) return true;

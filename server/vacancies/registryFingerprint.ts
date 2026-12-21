@@ -1,4 +1,4 @@
-import { DIRECTORY_COMPANIES_SQL } from './companyDirectorySources';
+import { DIRECTORY_COMPANIES_SQL, EXTERNAL_EVIDENCE_PROVIDERS } from './companyDirectorySources';
 import { PLACEMENT_READ_FINGERPRINT } from './placementBoardRollout';
 import { registryFingerprint } from './registrySnapshot';
 
@@ -12,8 +12,11 @@ export const REGISTRY_READER_VERSION = 1;
 declare const __OPENQAREER_REGISTRY_FP__: string | undefined;
 
 /** Отпечаток из исходников: версия, текст выборок и константы допуска досок. Не зависит от имён в сборке. */
-export function readerFingerprint(): string {
-  return registryFingerprint([String(REGISTRY_READER_VERSION), DIRECTORY_COMPANIES_SQL, PLACEMENT_READ_FINGERPRINT], {});
+export function readerFingerprint(providers: ReadonlySet<string> = EXTERNAL_EVIDENCE_PROVIDERS): string {
+  return registryFingerprint(
+    [String(REGISTRY_READER_VERSION), DIRECTORY_COMPANIES_SQL, PLACEMENT_READ_FINGERPRINT, [...providers].sort().join(',')],
+    {},
+  );
 }
 
 /** Отпечаток читающей части плюс окружение, от которого зависит выборка. */
