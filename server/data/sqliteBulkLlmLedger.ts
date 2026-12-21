@@ -35,7 +35,9 @@ export class SqliteBulkLlmLedger {
       'CREATE INDEX IF NOT EXISTS bulk_llm_spend_provider_created ON bulk_llm_spend(provider, created_at); CREATE INDEX IF NOT EXISTS bulk_llm_events_kind_created ON bulk_llm_events(kind, created_at);' +
         // B901 21.12: суммы лимитов и просрочка висящих броней читали все 334 тыс. строк (до 4,3 с на вызов,
         // 68 с за 10 минут). Брони (cost IS NULL) — единицы, их индекс частичный; прогон — по run_id.
-        'CREATE INDEX IF NOT EXISTS bulk_llm_spend_open ON bulk_llm_spend(created_at) WHERE cost IS NULL; CREATE INDEX IF NOT EXISTS bulk_llm_spend_run ON bulk_llm_spend(run_id);',
+        'CREATE INDEX IF NOT EXISTS bulk_llm_spend_open ON bulk_llm_spend(created_at) WHERE cost IS NULL; CREATE INDEX IF NOT EXISTS bulk_llm_spend_run ON bulk_llm_spend(run_id);' +
+        // Покрывающий: суммы за день и месяц читают только этот индекс, не таблицу (COVERING INDEX).
+        'CREATE INDEX IF NOT EXISTS bulk_llm_spend_day_cost ON bulk_llm_spend(day, provider, cost);',
     );
   }
   /**
