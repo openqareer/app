@@ -444,6 +444,10 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
     this.clusters.delete(clusterId);
   }
 
+  hasClusters(): boolean {
+    return this.countClusters() > 0;
+  }
+
   countClusters(): number {
     return this.clusters.size;
   }

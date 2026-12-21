@@ -730,7 +730,9 @@ export class MultiSourceVacancyEngine {
         await new Promise((resolve) => setImmediate(resolve));
       }
     }
-    return this.finishRestore(nowMs);
+    // B901: счёт свежих строк (18 с на проде) читается в своём потоке, а не держит цикл на старте.
+    this.finishRestore(nowMs, false);
+    return { restored: await this.poolSizeInWorker() };
   }
 
   /**
@@ -778,8 +780,7 @@ export class MultiSourceVacancyEngine {
     }
     if (
       this.clusters.length === 0 &&
-      typeof this.pool.countClusters === 'function' &&
-      this.pool.countClusters() > 0
+      this.poolHasClusters()
     ) {
       this.clusters = typeof this.pool.loadClusters === 'function' ? this.pool.loadClusters() : [];
     }
@@ -798,24 +799,30 @@ export class MultiSourceVacancyEngine {
     }
   }
 
-  private finishRestore(nowMs: number): { restored: number } {
+  private poolHasClusters(): boolean {
+    if (typeof this.pool.hasClusters === 'function') return this.pool.hasClusters();
+    return typeof this.pool.countClusters === 'function' && this.pool.countClusters() > 0;
+  }
+
+  private finishRestore(nowMs: number, countRestored = true): { restored: number } {
     this.restoreSourceStates();
-    const persistedClusterCount = this.pool.countClusters();
+    // B901: нужен только ответ «есть ли кластеры»; count(*) по 460 тыс. строк стоил 8 с на старте.
+    const persistedClusters = this.poolHasClusters();
     if (typeof this.pool.loadClustersPage === 'function') {
       // A disk-backed store already has the durable snapshot. Do not hydrate
       // every cluster just to answer the next public request; that was the
       // production OOM path. Public routes use loadClustersPage instead.
       this.clusters = [];
       this.clusterBuilder = new IncrementalClusterBuilder([]);
-      this.poolChangedSinceRecluster = persistedClusterCount === 0;
-    } else if (persistedClusterCount > 0) {
+      this.poolChangedSinceRecluster = !persistedClusters;
+    } else if (persistedClusters) {
       this.clusters = typeof this.pool.loadClusters === 'function' ? this.pool.loadClusters() : [];
       this.clusterBuilder = new IncrementalClusterBuilder(this.clusters);
       this.poolChangedSinceRecluster = false;
     } else {
       this.poolChangedSinceRecluster = true;
     }
-    return { restored: this.pool.countVacancies(freshnessWindow(nowMs)) };
+    return { restored: countRestored ? this.pool.countVacancies(freshnessWindow(nowMs)) : 0 };
   }
 
   /**
@@ -1531,8 +1538,7 @@ export class MultiSourceVacancyEngine {
     }
     if (
       this.clusters.length === 0 &&
-      typeof this.pool.countClusters === 'function' &&
-      this.pool.countClusters() > 0
+      this.poolHasClusters()
     ) {
       if (options.hydrateDisk === false && typeof this.pool.loadClustersPage === 'function') {
         return;
@@ -2370,8 +2376,7 @@ export class MultiSourceVacancyEngine {
   private ensureLoadedClusters(): void {
     if (
       this.clusters.length === 0 &&
-      typeof this.pool.countClusters === 'function' &&
-      this.pool.countClusters() > 0
+      this.poolHasClusters()
     ) {
       this.clusters = typeof this.pool.loadClusters === 'function' ? this.pool.loadClusters() : [];
       this.clusterBuilder = new IncrementalClusterBuilder(this.clusters);
@@ -2501,7 +2506,7 @@ export class MultiSourceVacancyEngine {
   }
 
   private handleExpiredVacancies(goneVacancyIds: readonly string[]): void {
-    if (this.clusters.length === 0 && this.pool.countClusters() > 0) {
+    if (this.clusters.length === 0 && this.poolHasClusters()) {
       this.clusters = this.pool.loadClusters();
     }
     const goneSet = new Set(goneVacancyIds);
