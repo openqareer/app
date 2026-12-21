@@ -1,22 +1,20 @@
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { currentIpCountryResolver } from '../auth/userRegion/ipCountrySchedule';
 import {
-  classifyReferrerHost, deviceOf, sectionOrNull, utmOrNull,
+  classifyReferrerHost, deviceOf, refererHost, sectionOfPath, utmOrNull,
   type Device, type HitSection, type SourceGroup, type UtmSource,
 } from './publicHitClassify';
 import { reportedBot } from './reportedSeoBots';
 
 const INTERVAL_MS = 5 * 60 * 1_000;
 const MAX_DOMAINS = 100;
-const GLOBAL_PER_MINUTE = 1_500;
-const BODY_LIMIT = 512;
-const ROUTE = '/api/v1/public/hit';
 
 type Counts = Map<string, number>;
-const bump = (map: Counts, key: string, by = 1) => map.set(key, (map.get(key) ?? 0) + by);
+const bump = (map: Counts, key: string) => map.set(key, (map.get(key) ?? 0) + 1);
 
-interface Hit {
+export interface Hit {
   readonly section: HitSection;
+  /** `null` — переход изнутри сайта: открытие есть, захода нет. */
   readonly source: { group: SourceGroup; domain?: string } | null;
   readonly utm: UtmSource | null;
   readonly country: string;
@@ -31,7 +29,7 @@ export function createHitCounters() {
   let utm: Counts = new Map();
   let countries: Counts = new Map();
   let devices: Counts = new Map();
-  let dropped = 0;
+  let undetermined = 0;
   return {
     add(hit: Hit): void {
       bump(views, hit.section);
@@ -40,93 +38,76 @@ export function createHitCounters() {
       if (!hit.source) return;
       bump(sources, hit.source.group);
       if (hit.utm) bump(utm, hit.utm);
-      if (hit.source.domain) {
-        if (domains.has(hit.source.domain) || domains.size < MAX_DOMAINS) bump(domains, hit.source.domain);
-        else bump(domains, 'other');
-      }
+      const domain = hit.source.domain;
+      if (domain) bump(domains, domains.has(domain) || domains.size < MAX_DOMAINS ? domain : 'other');
     },
-    drop: (): void => { dropped += 1; },
-    isEmpty: (): boolean => views.size === 0 && dropped === 0,
+    addUndetermined: (): void => { undetermined += 1; },
+    isEmpty: (): boolean => views.size === 0 && undetermined === 0,
     take() {
       const out = {
         views: Object.fromEntries(views), sources: Object.fromEntries(sources), domains: Object.fromEntries(domains),
-        utm: Object.fromEntries(utm), countries: Object.fromEntries(countries), devices: Object.fromEntries(devices), dropped,
+        utm: Object.fromEntries(utm), countries: Object.fromEntries(countries), devices: Object.fromEntries(devices), undetermined,
       };
       views = new Map(); sources = new Map(); domains = new Map(); utm = new Map(); countries = new Map(); devices = new Map();
-      dropped = 0;
+      undetermined = 0;
       return out;
     },
   };
 }
 
-interface Body { s?: unknown; e?: unknown; r?: unknown; u?: unknown }
+type Verdict = 'person' | 'undetermined' | 'skip';
 
-function parseBody(raw: unknown): Body | null {
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
-  const keys = Object.keys(raw);
-  const body = raw as Body;
-  return keys.every((key) => ['s', 'e', 'r', 'u'].includes(key)) && typeof body.e === 'boolean' ? body : null;
-}
-
-/** Сигнал допустим только со своей страницы и без запрета отслеживания в браузере. */
-function acceptable(request: FastifyRequest): boolean {
+/**
+ * Человек — не робот и браузер сообщил, что открывает документ (Sec-Fetch-Mode: navigate, Dest: document).
+ * Без этих заголовков — «не определено». Предзагрузка, Global Privacy Control и «Не отслеживать» не считаются.
+ */
+export function judgeRequest(request: FastifyRequest): Verdict {
   const h = request.headers;
-  if (h['sec-gpc'] === '1' || h.dnt === '1') return false;
-  if (h['sec-fetch-site'] && h['sec-fetch-site'] !== 'same-origin') return false;
-  if (typeof h.origin === 'string') {
-    try {
-      if (new URL(h.origin).hostname !== request.hostname.split(':')[0]) return false;
-    } catch {
-      return false;
-    }
-  }
   const agent = h['user-agent'];
-  return typeof agent === 'string' && agent.length <= 512 && reportedBot(agent) === null;
+  if (typeof agent !== 'string' || agent.length > 512 || reportedBot(agent) !== null) return 'skip';
+  if (h['sec-gpc'] === '1' || h.dnt === '1') return 'skip';
+  const purpose = `${h['sec-purpose'] ?? ''} ${h.purpose ?? ''} ${h['x-moz'] ?? ''}`.toLowerCase();
+  if (purpose.includes('prefetch') || purpose.includes('prerender')) return 'skip';
+  return h['sec-fetch-mode'] === 'navigate' && h['sec-fetch-dest'] === 'document' ? 'person' : 'undetermined';
 }
 
-function toHit(body: Body, request: FastifyRequest): Hit | null {
-  const section = sectionOrNull(body.s);
-  if (!section) return null;
-  const entry = body.e === true;
-  const host = typeof body.r === 'string' ? body.r : '';
-  const source = entry ? classifyReferrerHost(host || undefined) : null;
-  if (entry && source === null) return null; // переход с имени самого сайта или нечитаемый хост: не заход
+function isHtml200(request: FastifyRequest, reply: FastifyReply): boolean {
+  if (request.method !== 'GET' || reply.statusCode !== 200) return false;
+  return String(reply.getHeader('content-type') ?? '').startsWith('text/html');
+}
+
+function toHit(request: FastifyRequest, section: HitSection): Hit {
+  const host = refererHost(request.headers.referer);
+  const source = classifyReferrerHost(host);
+  const entry = source !== null; // null: переход с имени самого сайта
   const code = currentIpCountryResolver()?.(request.ip) ?? null;
-  const country = code && /^[A-Z]{2}$/u.test(code) ? code : 'unknown';
-  return { section, source, utm: entry ? utmOrNull(body.u) : null, country, device: deviceOf(String(request.headers['user-agent'])) };
-}
-
-function perMinuteBudget() {
-  let minute = 0;
-  let used = 0;
-  return (): boolean => {
-    const now = Math.floor(Date.now() / 60_000);
-    if (now !== minute) { minute = now; used = 0; }
-    used += 1;
-    return used <= GLOBAL_PER_MINUTE;
+  const url = new URL(request.url, 'http://x');
+  return {
+    section, source,
+    utm: entry ? utmOrNull(url.searchParams.get('utm_source')) : null,
+    country: code && /^[A-Z]{2}$/u.test(code) ? code : 'unknown',
+    device: deviceOf(String(request.headers['user-agent'])),
   };
 }
 
 /**
- * B906 PR3: сигнал открытия публичной страницы. Без cookie и идентификаторов; IP используется только на лету
- * для определения страны и лимита частоты (лимитер `@fastify/rate-limit`, ключ — адрес, только в памяти), в
- * суммы и журнал не попадает. Ответ всегда 204: по нему нельзя понять, засчитан ли сигнал.
+ * B906 PR3: открытия публичных HTML-страниц людьми, только суммами. На страницы ничего не добавляется, свой
+ * маршрут не нужен: всё берётся из обычного запроса и ответа. Адрес используется только на лету для страны,
+ * Referer — только имя хоста; ни то ни другое не попадает в суммы и журнал.
  */
 export function registerPublicHitCounter(app: FastifyInstance): void {
   const counters = createHitCounters();
-  const budget = perMinuteBudget();
   const flush = (partial: boolean) => {
     if (counters.isEmpty()) return;
     app.log.info({ event: 'site_hits_summary', at: new Date().toISOString(), partial, ...counters.take() }, 'Aggregate public page openings');
   };
-  app.post(ROUTE, { bodyLimit: BODY_LIMIT, config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (request, reply) => {
-    void reply.code(204);
-    if (!acceptable(request)) return reply.send();
-    const body = parseBody(request.body);
-    const hit = body ? toHit(body, request) : null;
-    if (!hit) return reply.send();
-    if (budget()) counters.add(hit); else counters.drop();
-    return reply.send();
+  app.addHook('onResponse', async (request, reply) => {
+    if (!isHtml200(request, reply)) return;
+    const section = sectionOfPath(request.url.split('?', 1)[0]);
+    if (!section) return;
+    const verdict = judgeRequest(request);
+    if (verdict === 'person') counters.add(toHit(request, section));
+    else if (verdict === 'undetermined') counters.addUndetermined();
   });
   const timer = setInterval(() => flush(false), INTERVAL_MS);
   timer.unref();

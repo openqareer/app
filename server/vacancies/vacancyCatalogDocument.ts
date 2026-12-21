@@ -97,7 +97,6 @@ const LIST_SCRIPT = '<script src="/assets/oq-vacancy-list-1.js" defer></script>'
 function pageScripts(): string {
   const base =
     '<script src="/assets/oq-analytics-8.js" defer></script>' +
-    '<script src="/assets/oq-hit-1.js" defer></script>' +
     '<script src="/assets/oq-chrome-3.js" defer></script>' +
     SEARCH_SCRIPT;
   return base + LIST_SCRIPT;

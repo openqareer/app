@@ -59,12 +59,35 @@ export function classifyReferrerHost(rawHost: string | undefined): ClassifiedSou
   return { group: 'site_other', domain: registrableDomain(host) };
 }
 
-export function sectionOrNull(value: unknown): HitSection | null {
-  return typeof value === 'string' && (HIT_SECTIONS as readonly string[]).includes(value) ? (value as HitSection) : null;
+/** Раздел публичной страницы по пути без запроса; `null` — не публичная страница (кабинет, вход, служебные файлы). */
+export function sectionOfPath(rawPath: string): HitSection | null {
+  const path = rawPath.replace(/^\/(?:en|de)(?=\/|$)/u, '').replace(/\/$/u, '') || '/';
+  if (path === '/') return 'home';
+  if (path === '/blog' || path.startsWith('/blog/')) return 'blog';
+  if (path === '/guides' || path.startsWith('/guides/')) return 'guides';
+  if (path.startsWith('/tools/')) return 'tools';
+  if (path === '/salaries' || path.startsWith('/salaries/')) return 'salaries';
+  if (path.startsWith('/vacancies/job/')) return 'vacancy_card';
+  if (path === '/vacancies' || path.startsWith('/vacancies/')) return 'vacancies_list';
+  if (path === '/faq' || path === '/support' || path === '/tariffs') return 'faq_support';
+  if (path.startsWith('/legal/')) return 'legal';
+  if (path === '/reports' || path.startsWith('/reports/') || path === '/about' || path.startsWith('/authors/')) return 'other';
+  return null;
 }
 
 export function utmOrNull(value: unknown): UtmSource | null {
-  return typeof value === 'string' && (UTM_SOURCES as readonly string[]).includes(value) ? (value as UtmSource) : null;
+  const label = typeof value === 'string' ? value.toLowerCase() : '';
+  return (UTM_SOURCES as readonly string[]).includes(label) ? (label as UtmSource) : null;
+}
+
+/** Имя хоста из заголовка Referer; остальное (путь, параметры) сразу отбрасывается. */
+export function refererHost(referer: unknown): string | undefined {
+  if (typeof referer !== 'string' || referer.length === 0 || referer.length > 2_048) return undefined;
+  try {
+    return new URL(referer).hostname || undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export function deviceOf(userAgent: string): Device {

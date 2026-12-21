@@ -21,8 +21,11 @@ export const CATEGORIES = {
   utm: 'Люди: заходы по метке utm_source',
   countries: 'Люди: открытия по странам',
   devices: 'Люди: открытия по устройствам',
-  dropped: 'Служебное',
+  undetermined: 'Люди: открытия без признаков браузера (не определено)',
 };
+/** Меньше стольких заходов (открытий) за день у домена или страны — в «прочие», чтобы редкое не опознавалось. */
+export const MIN_BUCKET = 3;
+const OTHER_LABEL = { domains: 'Прочие сайты', countries: 'Прочие страны' };
 
 const regionNames = (() => {
   try {
@@ -56,7 +59,7 @@ export function parseHitLines(text) {
 
 const labelOf = { views: (k) => SECTION[k], sources: (k) => SOURCE[k], domains: (k) => (k === 'other' ? 'Прочие сайты' : k), utm: (k) => k, countries: countryLabel, devices: (k) => DEVICE[k] };
 
-/** Суммы по дням (день — по концу окна, МСК), события «категория → действие» со значением. */
+/** Суммы по дням (день — по концу окна, МСК): измерение → действие → число. Редкие домены и страны сливаются. */
 export function aggregateHits(reports) {
   const days = new Map();
   for (const report of reports) {
@@ -70,11 +73,26 @@ export function aggregateHits(reports) {
         sums.set(id, (sums.get(id) ?? 0) + count);
       }
     }
-    const dropped = Number(report.dropped) || 0;
-    if (dropped > 0) sums.set(`dropped\u0000не учтено: потолок частоты сигналов`, (sums.get(`dropped\u0000не учтено: потолок частоты сигналов`) ?? 0) + dropped);
+    const undetermined = Number(report.undetermined) || 0;
+    if (undetermined > 0) {
+      const id = 'undetermined\u0000Открытия без Sec-Fetch (старые браузеры, прокси)';
+      sums.set(id, (sums.get(id) ?? 0) + undetermined);
+    }
     days.set(day, sums);
   }
+  for (const [day, sums] of days) days.set(day, mergeRare(sums));
   return days;
+}
+
+function mergeRare(sums) {
+  const merged = new Map();
+  for (const [id, value] of sums) {
+    const [dimension, action] = id.split('\u0000');
+    const other = OTHER_LABEL[dimension];
+    const target = other && value < MIN_BUCKET && action !== other && action !== 'Страна не определена' ? `${dimension}\u0000${other}` : id;
+    merged.set(target, (merged.get(target) ?? 0) + value);
+  }
+  return merged;
 }
 
 export function hitEvents(sums) {
