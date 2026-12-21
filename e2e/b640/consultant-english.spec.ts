@@ -41,7 +41,7 @@ const factEdit: Opener = async (page) => {
 /** Карточка записи, решённая «Верно»: итог с переходом в профиль. */
 const factSaved: Opener = async (page) => {
   await dialog(OK)(page);
-  await page.route('**/api/v1/candidate/memory/*', (route) =>
+  await page.route('**/api/v1/candidate/consultant/facts/*/confirm', (route) =>
     route.fulfill({ json: { data: { ok: true } } }),
   );
   await page
