@@ -262,6 +262,7 @@ export const CHANGE_PROFESSION: Guide = {
   ],
   sources: [],
   related: [
+    '/blog/career-consultant',
     '/guides/how-to-write-a-resume',
     '/guides/cant-find-a-job',
     '/blog/job-burnout',

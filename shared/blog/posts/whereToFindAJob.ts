@@ -315,6 +315,7 @@ export const WHERE_TO_FIND_A_JOB: Guide = {
     },
   ],
   related: [
+    '/blog/job-scams',
     '/guides/cant-find-a-job',
     '/guides/how-to-write-a-resume',
     '/guides/executive-job-search',

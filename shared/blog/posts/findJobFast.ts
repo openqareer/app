@@ -225,6 +225,7 @@ export const FIND_JOB_FAST: Guide = {
     '/blog/where-to-find-a-job',
     '/guides/cant-find-a-job',
     '/tools/resume',
+    '/blog/recruitment-agencies',
   ],
   queries: ['как быстро найти работу', 'как найти новую работу', 'как найти другую работу'],
 };
