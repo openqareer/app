@@ -32,8 +32,21 @@ import { TALEO_DETAIL, TALEO_SOURCE_PREFIX } from './taleoDetailText';
  */
 export type DetailFormat = 'json' | 'html';
 
+/** B891: площадка отдаёт тексты списком — один запрос на пачку номеров вместо запроса на карточку. */
+export interface BulkDetail {
+  readonly size: number;
+  /** `base` — общая часть адреса: в одну пачку идут только карточки с одинаковым. */
+  key(vacancy: Pick<UnifiedVacancy, 'url'>): { base: string; id: string } | undefined;
+  url(base: string, ids: readonly string[]): string;
+  /** `undefined` — ответ не того вида. Номера, которого нет в `texts`, площадка не назвала. */
+  read(
+    payload: unknown,
+  ): { texts: ReadonlyMap<string, () => string>; truncated: boolean } | undefined;
+}
+
 export interface DetailTextSource {
   readonly format: DetailFormat;
+  readonly bulk?: BulkDetail;
   detailUrl(sourceId: string, vacancy: Pick<UnifiedVacancy, 'url'>): string | undefined;
   readText(payload: unknown): string;
   /** 200 с пустым списком: площадка забыла объявление, оно снято (Oracle не отвечает 404). */

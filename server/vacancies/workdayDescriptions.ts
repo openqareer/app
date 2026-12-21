@@ -1,6 +1,13 @@
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { extractSkillsFromText } from '../connectors/telegramChannelParser';
-import { detailTextSourceFor, isDetailTextSource, type DetailFormat } from './detailTextSources';
+import { readBounded } from './boundedBody';
+import { askBulk, BulkQueue, type BulkAnswer, type BulkCard } from './bulkText';
+import {
+  detailTextSourceFor,
+  isDetailTextSource,
+  type DetailFormat,
+  type DetailTextSource,
+} from './detailTextSources';
 import { WORKDAY_SOURCE_PREFIX } from './workdayBoardSources';
 import {
   FailureLog,
@@ -31,6 +38,11 @@ const DEFAULT_PER_SOURCE = 2;
 const DEFAULT_MAX_ATTEMPTS = 3;
 const DEFAULT_DELAY_MS = 1_500;
 const DETAIL_TIMEOUT_MS = 20_000;
+/** B891: тексты списка пишутся порциями с паузой: 50 одной транзакцией дают стоянку. */
+const BULK_WRITE_CHUNK = 10;
+const BULK_WRITE_PAUSE_MS = 250;
+/** B891: предел разбора одного списка; что не успело, спрашивается снова без попытки. */
+const BULK_PARSE_MS = 5_000;
 const USER_AGENT = 'Mozilla/5.0 (compatible; openqareer/1.0; +https://openqareer.com)';
 const ACCEPT: Readonly<Record<DetailFormat, string>> = {
   json: 'application/json',
@@ -163,7 +175,8 @@ export const fetchWorkdayDetail: WorkdayDetailFetch = async (url, format) => {
     await res.body?.cancel().catch(() => undefined);
     return { status: res.status };
   }
-  return { status: res.status, payload: format === 'json' ? await res.json() : await res.text() };
+  const body = await readBounded(res);
+  return { status: res.status, payload: format === 'json' ? (JSON.parse(body) as unknown) : body };
 };
 
 interface SourceAt {
@@ -257,6 +270,8 @@ export class WorkdayDescriptionBackfill {
   private readonly attempts = new Map<string, number>();
   /** B891: площадки, чей запрос ещё идёт: следующий такт берёт остальные, медленные его не держат. */
   private readonly inFlight = new Set<string>();
+  /** B891: половины упавших пачек и номера на одиночную проверку. */
+  private readonly bulkQueue = new BulkQueue();
   /** B891: ответы без текста подряд по площадке. */
   private readonly noTextStreak = new Map<string, number>();
   /** С какого места списка площадок продолжается обход без известной работы. */
@@ -484,28 +499,20 @@ export class WorkdayDescriptionBackfill {
         this.now() + interval,
       );
     }
-    const batch = await this.pool.loadVacanciesWithoutFullText(
-      sourceId,
-      paced ? 1 : this.perSource,
-      this.exhaustedIds(),
-    );
+    const batch = await this.nextBatch(sourceId, source, paced);
     if (batch.length === 0) {
       this.idle.add(sourceId);
       this.nextDueAt.set(sourceId, this.now() + this.idlePauseMs());
       return [];
     }
     this.idle.delete(sourceId);
-    const outcomes: Outcome[] = [];
-    for (let index = 0; index < batch.length; index += 1) {
-      if (index > 0) await this.sleep(this.delayMs);
-      const outcome = await this.loadOne(sourceId, batch[index]!, failures);
-      outcomes.push(outcome);
-      if (outcome === 'offline') break;
-      if (outcome === 'throttled') {
-        const pause = source?.throttlePauseMs ?? DEFAULT_THROTTLE_PAUSE_MS;
-        this.nextDueAt.set(sourceId, this.now() + pause);
-        break;
-      }
+    const outcomes =
+      source?.bulk && batch.length > 1
+        ? await this.loadBulk(sourceId, source, batch, failures)
+        : await this.loadEach(sourceId, batch, failures);
+    if (outcomes.includes('throttled')) {
+      const pause = source?.throttlePauseMs ?? DEFAULT_THROTTLE_PAUSE_MS;
+      this.nextDueAt.set(sourceId, this.now() + pause);
     }
     // Площадка молчит о тексте: пауза на часы; после неё одна проба.
     if ((this.noTextStreak.get(sourceId) ?? 0) >= NO_TEXT_STREAK) {
@@ -513,6 +520,151 @@ export class WorkdayDescriptionBackfill {
       this.noTextStreak.set(sourceId, NO_TEXT_STREAK - 1);
     }
     return outcomes;
+  }
+
+  private async nextBatch(
+    sourceId: string,
+    source: DetailTextSource | undefined,
+    paced: boolean,
+  ): Promise<readonly UnifiedVacancy[]> {
+    const pending = this.bulkQueue.nextPending(sourceId);
+    if (pending) return pending;
+    const loaded = await this.pool.loadVacanciesWithoutFullText(
+      sourceId,
+      source?.bulk?.size ?? (paced ? 1 : this.perSource),
+      [...this.exhaustedIds(), ...this.bulkQueue.awaiting(sourceId)],
+    );
+    if (loaded.length > 0) return loaded;
+    // Новых карточек нет: черёд пропавших из списка, по одной.
+    const confirm = this.bulkQueue.nextConfirm(sourceId);
+    return confirm ? [confirm] : [];
+  }
+
+  private async loadEach(
+    sourceId: string,
+    batch: readonly UnifiedVacancy[],
+    failures: FailureLog,
+  ): Promise<Outcome[]> {
+    const outcomes: Outcome[] = [];
+    for (let index = 0; index < batch.length; index += 1) {
+      if (index > 0) await this.sleep(this.delayMs);
+      const outcome = await this.loadOne(sourceId, batch[index]!, failures);
+      outcomes.push(outcome);
+      if (outcome === 'offline' || outcome === 'throttled') break;
+    }
+    return outcomes;
+  }
+
+  /** Один запрос на пачку. Упавшая пачка даёт один отказ и делится; карточки попыток не теряют. */
+  private async loadBulk(
+    sourceId: string,
+    source: DetailTextSource,
+    batch: readonly UnifiedVacancy[],
+    failures: FailureLog,
+  ): Promise<Outcome[]> {
+    const bulk = source.bulk!;
+    const outcomes: Outcome[] = [];
+    const cards: BulkCard[] = [];
+    for (const vacancy of batch) {
+      const key = bulk.key(vacancy);
+      if (key) cards.push({ vacancy, ...key });
+      else outcomes.push(this.fail(failures, vacancy.id, sourceId, 'no_url', this.maxAttempts));
+    }
+    const same = cards.filter((card) => card.base === cards[0]?.base);
+    const other = cards.filter((card) => card.base !== cards[0]?.base);
+    if (other.length > 0)
+      this.bulkQueue.retry(
+        sourceId,
+        other.map((card) => card.vacancy),
+      );
+    if (same.length === 0) return outcomes;
+    const vacancies = same.map((card) => card.vacancy);
+    const answer = await askBulk(
+      bulk,
+      same,
+      source.format,
+      source.backoffOn403 === true,
+      this.fetchDetail,
+    );
+    if (answer.kind === 'throttled') {
+      this.bulkQueue.retry(sourceId, vacancies);
+      return [...outcomes, 'throttled'];
+    }
+    if (answer.kind === 'failed') {
+      this.bulkQueue.split(sourceId, vacancies);
+      failures.add(sourceId, answer.reason);
+      return [...outcomes, NETWORK_REASONS.has(answer.reason) ? 'offline' : 'failed'];
+    }
+    return [...outcomes, ...(await this.storeBulk(sourceId, same, answer, failures))];
+  }
+
+  private async storeBulk(
+    sourceId: string,
+    cards: readonly BulkCard[],
+    answer: Extract<BulkAnswer, { kind: 'answer' }>,
+    failures: FailureLog,
+  ): Promise<Outcome[]> {
+    const outcomes: Outcome[] = [];
+    const found: { vacancy: UnifiedVacancy; text: string }[] = [];
+    const rest: UnifiedVacancy[] = [];
+    let textless = 0;
+    const startedAt = this.elapsed();
+    for (let index = 0; index < cards.length; index += 1) {
+      if (index > 0 && index % BULK_WRITE_CHUNK === 0) {
+        outcomes.push(...this.storeChunk(sourceId, found.splice(0), failures));
+        await this.sleep(BULK_WRITE_PAUSE_MS);
+      }
+      const { vacancy, id } = cards[index]!;
+      const read = answer.texts.get(id);
+      if (this.elapsed() - startedAt >= BULK_PARSE_MS) {
+        rest.push(vacancy);
+      } else if (read) {
+        const text = read();
+        if (text) found.push({ vacancy, text });
+        else {
+          textless += 1;
+          outcomes.push(this.fail(failures, vacancy.id, sourceId, 'no_text', this.maxAttempts));
+        }
+      } else if (answer.truncated) {
+        rest.push(vacancy);
+      } else {
+        // Нет в списке — ещё не «снята»: попытка засчитана, закроет только одиночный запрос.
+        this.bulkQueue.awaitConfirm(sourceId, vacancy);
+        outcomes.push(this.fail(failures, vacancy.id, sourceId, 'not_listed'));
+      }
+    }
+    outcomes.push(...this.storeChunk(sourceId, found, failures));
+    if (rest.length > 0) {
+      this.bulkQueue.split(sourceId, rest);
+      failures.add(sourceId, 'bad_body');
+    }
+    if (outcomes.includes('loaded')) this.noTextStreak.delete(sourceId);
+    else if (textless > 0) {
+      this.noTextStreak.set(sourceId, (this.noTextStreak.get(sourceId) ?? 0) + textless);
+    }
+    return outcomes;
+  }
+
+  private storeChunk(
+    sourceId: string,
+    found: readonly { vacancy: UnifiedVacancy; text: string }[],
+    failures: FailureLog,
+  ): Outcome[] {
+    if (found.length === 0) return [];
+    const merge = () =>
+      this.pool.mergeSourceSlice(
+        sourceId,
+        found.map(({ vacancy, text }) => withWorkdayText(vacancy, text)),
+      );
+    if (!this.write(failures, merge)) {
+      failures.add(sourceId, 'write_failed');
+      return found.map((): Outcome => 'failed');
+    }
+    return found.map(({ vacancy }): Outcome => {
+      this.write(failures, () => this.pool.textArrived?.(vacancy.id));
+      this.attempts.delete(vacancy.id);
+      return 'loaded';
+    });
   }
 
   private async loadOne(
