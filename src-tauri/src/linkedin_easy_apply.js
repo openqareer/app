@@ -117,7 +117,7 @@
     };
     var code = shows(/^join to apply\b/im)
       ? 'signed_out'
-      : shows(/^no longer accepting applications\b/im)
+      : shows(/^(?:no longer|not currently) accepting applications\b/im)
         ? 'job_closed'
         : shows(/^apply\b.* on company (web)?site$/im)
           ? 'external_apply'
