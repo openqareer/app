@@ -26,6 +26,8 @@ import { GuideTextContext, type GuideText } from '../src/features/site/guideText
 import { EnglishLegalDocument } from '../src/features/legal/EnglishLegalDocument';
 import { LEGAL_META_EN, legalDocumentTitleEn } from '../src/features/legal/legalContentEn';
 import { LEGAL_DOCS, legalPath } from '../shared/legalRegistry';
+import { PT_CONTENT } from '../src/features/site/localized/pt';
+import { PT_GUIDE_TEXT } from '../src/features/site/localized/ptGuideText';
 import { DE_CONTENT } from '../src/features/site/localized/de';
 import { DE_GUIDE_TEXT } from '../src/features/site/localized/deGuideText';
 import { EN_CONTENT } from '../src/features/site/localized/en';
@@ -51,6 +53,13 @@ interface Translation {
 
 /** Язык с готовыми текстами. es, pt-br и fr добавляются своими PR. */
 const TRANSLATIONS: Partial<Record<TranslatedLanguageCode, Translation>> = {
+  'pt-br': {
+    content: PT_CONTENT,
+    guideText: PT_GUIDE_TEXT,
+    hubTitle: 'Artigos sobre busca de emprego',
+    hubDescription:
+      'Por que as candidaturas ficam sem resposta, como passar pelos sistemas de rastreamento de candidatos e o que conferir no currículo.',
+  },
   en: {
     content: EN_CONTENT,
     guideText: EN_GUIDE_TEXT,

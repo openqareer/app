@@ -113,7 +113,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Português (Brasil)',
     switcherLabel: 'Idioma',
     open: false,
-    translatedPaths: [],
+    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
     suggestion: {
       text: 'Este site também está disponível em português.',
       action: 'Ver em português',
