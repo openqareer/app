@@ -262,12 +262,12 @@ export const CHANGE_PROFESSION: Guide = {
   ],
   sources: [],
   related: [
-    '/blog/job-burnout',
     '/guides/how-to-write-a-resume',
     '/guides/cant-find-a-job',
     '/blog/what-job-suits-me',
     '/blog/find-job-after-40',
     '/tools/resume',
+    '/blog/job-burnout',
   ],
   queries: ['как сменить профессию', 'смена профессии в 30 лет', 'смена профессии в 35'],
 };
