@@ -191,3 +191,41 @@ describe('applyWays: источник без сайта работодателя
     });
   });
 });
+
+/** B868, проход в приложении 21.12: карточка уводила вакансию LinkedIn наружу мимо отклика. */
+describe('applyWays: вакансия LinkedIn', () => {
+  const linkedin = {
+    sourceType: 'json_api',
+    sourceId: 'src-linkedin-guest',
+    sourceName: 'LinkedIn',
+    sourceUrl: 'https://www.linkedin.com/jobs/view/4498917124',
+  };
+
+  it('ведёт в отклик, как в списке, и не называется сайтом компании', () => {
+    const ways = applyWays({
+      sources: [linkedin],
+      primaryUrl: linkedin.sourceUrl,
+      company: 'SmAile Health',
+    });
+    expect(ways).toEqual([
+      {
+        id: 'site',
+        title: 'LinkedIn',
+        icon: 'responses',
+        action: { kind: 'letter', label: 'Откликнуться' },
+      },
+    ]);
+  });
+
+  it('похожий чужой адрес остаётся ссылкой', () => {
+    const url = 'https://linkedin.com.example.org/jobs/view/1';
+    const [way] = applyWays({ sources: [], primaryUrl: url, company: 'Ладога' });
+    expect(way?.action).toMatchObject({ kind: 'external', url });
+  });
+
+  it('страница компании в LinkedIn — не вакансия', () => {
+    const url = 'https://www.linkedin.com/company/smaile/';
+    const [way] = applyWays({ sources: [], primaryUrl: url, company: 'Ладога' });
+    expect(way?.action?.kind).toBe('external');
+  });
+});
