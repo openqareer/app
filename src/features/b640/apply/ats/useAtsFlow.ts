@@ -7,6 +7,7 @@ import type { QuestionnaireState } from '../FormStep';
 import type { ApplyDestination, ApplyHead, ApplyStep, ApplyTarget } from '../model/applyModel';
 import { isUnsent, type QueueManual } from '../useManualApply';
 import { closeManualApply } from '../data/manualApplyApi';
+import { useOpened } from '../useOpened';
 import { useKeptMark, type KeptMark } from '../markSent';
 import { markApplied } from '../SendStep';
 import { atsAddressOf, ownSiteReason } from './atsTarget';
@@ -92,7 +93,9 @@ export function useAtsFlow(input: AtsFlowInput): AtsFlow {
   const { questionnaire } = input;
   const approved = input.letter.approval.saved;
   const held = useHeld(input.held, step);
-  const onSend = step === 'send' && Boolean(approved) && !held;
+  // «К письму» меняет шаг, но карточка отправки остаётся: одобренное там письмо продолжает её.
+  const opened = useOpened(step === 'send');
+  const onSend = opened && Boolean(approved) && !held;
   // Площадка, узнанная при открытии, не меняется: очередь выключает форму через её состояние.
   const address = useAddress(input);
   const onSent = async () => {
