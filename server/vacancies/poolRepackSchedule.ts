@@ -11,7 +11,7 @@ const FIRST_STEP_MS = 10 * 60_000;
  * при тесном диске или раздутом WAL оно ждёт, а не пишет.
  */
 export const REPACK_MIN_FREE_MB = 3_000;
-export const REPACK_MAX_WAL_MB = 600;
+export const REPACK_MAX_WAL_MB = 900;
 /** Раз в столько окон ход виден в журнале. */
 const REPORT_EVERY_STEPS = 500;
 
