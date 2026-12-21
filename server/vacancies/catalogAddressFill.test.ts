@@ -193,4 +193,19 @@ describe('B897: дозаполнение адресов каталога', () =>
     expect(again.written).toBe(0);
     expect(entries(db)).toHaveLength(3);
   });
+  it('шаг берёт окна подряд, пока не кончился бюджет; без бюджета — одно окно', () => {
+    const rows = [1, 2, 3, 4, 5].map((n) => ({ n, title: `Зуборезчик ${n}` }));
+    let ticks = 0;
+    const budgeted = createCatalogAddressFill(setup(rows), {
+      window: 1,
+      now: () => NOW,
+      budgetMs: 3,
+      clock: () => (ticks += 1),
+    });
+    const tally = budgeted.step();
+    expect(tally.after).toBeGreaterThan(1);
+    expect(tally.written).toBe(tally.after);
+    const single = createCatalogAddressFill(setup(rows), { window: 1, now: () => NOW });
+    expect(single.step().after).toBe(1);
+  });
 });

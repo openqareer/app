@@ -7,7 +7,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { readDiskCapacity } from './diskCapacity';
 import { CRITICAL_FREE_MB, hasRoomMb } from './diskGuard';
 import { createWalGate } from './textFillGuard';
-import { createCatalogAddressFill } from './catalogAddressFill';
+import { ADDRESS_FILL_STEP_BUDGET_MS, createCatalogAddressFill } from './catalogAddressFill';
 
 export type AddressFillMode = 'off' | 'count' | 'on';
 
@@ -19,7 +19,7 @@ const BETWEEN_STEPS_MS = 1_000;
 const BETWEEN_PASSES_MS = 6 * 3_600_000;
 const WAITING_MS = 10 * 60_000;
 const FIRST_STEP_MS = 20 * 60_000;
-const REPORT_EVERY_STEPS = 100;
+const REPORT_EVERY_STEPS = 20;
 
 type Log = {
   info(context: Record<string, unknown>, message: string): void;
@@ -43,7 +43,10 @@ export function scheduleCatalogAddressFill(
   log: Log,
 ): void {
   if (mode === 'off') return;
-  const fill = createCatalogAddressFill(database, { dryRun: mode === 'count' });
+  const fill = createCatalogAddressFill(database, {
+    dryRun: mode === 'count',
+    budgetMs: ADDRESS_FILL_STEP_BUDGET_MS,
+  });
   const walOpen = createWalGate();
   let steps = 0;
   let waiting: FillWait = null;
