@@ -11,6 +11,7 @@ import {
 import { conversationTitle, dayLabel } from './model';
 import { ErrorRow, Message } from './parts';
 import { useHistory } from './useHistory';
+import { t } from '../../../../shared/i18n/t';
 
 export interface HistoryViewProps {
   /** Адрес прошлого разговора по его номеру. */
@@ -31,7 +32,7 @@ interface RowsProps {
 function Rows({ items, pathOf, onOpen }: RowsProps) {
   const mobile = useIsMobile();
   return (
-    <ul className="hist hist2" aria-label="Разговоры, последние сверху">
+    <ul className="hist hist2" aria-label={t('Разговоры, последние сверху')}>
       {items.map((item) => (
         <li key={item.id}>
           <Link
@@ -44,7 +45,7 @@ function Rows({ items, pathOf, onOpen }: RowsProps) {
           >
             <span className="hist-tt">{conversationTitle(item)}</span>
             <span className="hist-open" aria-hidden="true">
-              <span className="hist-open-l">Открыть</span>
+              <span className="hist-open-l">{t('Открыть')}</span>
               <Icon name={mobile ? 'right' : 'arrow'} />
             </span>
           </Link>
@@ -57,11 +58,11 @@ function Rows({ items, pathOf, onOpen }: RowsProps) {
 function Empty({ onStart }: { readonly onStart: () => void }) {
   return (
     <div className="vl-empty" role="status">
-      <p className="vl-empty-t">Разговоров пока нет</p>
+      <p className="vl-empty-t">{t('Разговоров пока нет')}</p>
       <div className="actions">
         <button className="btn is-primary" type="button" onClick={onStart}>
           <Icon name="chat" />
-          Начать
+          {t('Начать')}
         </button>
       </div>
     </div>
@@ -79,7 +80,9 @@ export function HistoryView({ conversationPath, onOpen, onStart, onEmpty }: Hist
   return (
     <div className="chat" aria-live="polite" aria-busy={status === 'loading'}>
       {items.length > 0 ? <Rows items={items} pathOf={conversationPath} onOpen={onOpen} /> : null}
-      {status === 'failed' ? <ErrorRow text="Разговоры не загрузились" onRetry={retry} /> : null}
+      {status === 'failed' ? (
+        <ErrorRow text={t('Разговоры не загрузились')} onRetry={retry} />
+      ) : null}
       {nextCursor && status !== 'failed' ? (
         <div className="vl-foot">
           <button
@@ -89,7 +92,7 @@ export function HistoryView({ conversationPath, onOpen, onStart, onEmpty }: Hist
             aria-busy={loadingMore || undefined}
             onClick={loadMore}
           >
-            Показать ещё
+            {t('Показать ещё')}
           </button>
         </div>
       ) : null}
@@ -130,7 +133,7 @@ function Continue({ id, onContinued }: Pick<ConversationViewProps, 'id' | 'onCon
     <div className="vl-foot conv-foot">
       {failed ? (
         <ErrorRow
-          text="Разговор не продолжился"
+          text={t('Разговор не продолжился')}
           onRetry={mobile ? () => void start() : undefined}
         />
       ) : null}
@@ -141,7 +144,7 @@ function Continue({ id, onContinued }: Pick<ConversationViewProps, 'id' | 'onCon
         aria-busy={busy || undefined}
         onClick={() => void start()}
       >
-        Продолжить разговор
+        {t('Продолжить разговор')}
       </button>
     </div>
   );
@@ -177,7 +180,7 @@ export function ConversationView({ id, onContinued, onTitle }: ConversationViewP
     <>
       <div className="chat" aria-live="polite" aria-busy={state.status === 'loading'}>
         {state.status === 'failed' ? (
-          <ErrorRow text="Разговор не загрузился" onRetry={retry} />
+          <ErrorRow text={t('Разговор не загрузился')} onRetry={retry} />
         ) : null}
         {day ? <span className="day">{day}</span> : null}
         {detail?.messages.map((message) => (

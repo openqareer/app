@@ -1,6 +1,6 @@
 import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
-import { SEARCH_CONSENT_TEXT } from '../../../../shared/searchConsent';
+import { searchConsentText } from '../../../../shared/searchConsent';
 import { setSearchConsent } from '../../vacancies/recruiterContactsApi';
 import { Dialog } from '../kit/Dialog';
 import { Icon } from '../kit/Icon';
@@ -8,7 +8,7 @@ import { ConsentSwitch, ConsentTitle, useAction } from './consentParts';
 import { SEARCH_CONSENT_ROW } from './dataModel';
 import { ErrorLine } from './parts';
 
-const CONSENT_TEXT = <p className="c5-lead">{SEARCH_CONSENT_TEXT}</p>;
+const CONSENT_TEXT = <p className="c5-lead">{searchConsentText()}</p>;
 
 interface SearchConsentRowProps {
   /** null — согласие не прочиталось: строка остаётся с ошибкой и «Повторить». */

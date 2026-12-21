@@ -1,5 +1,6 @@
 import { InfoTip } from '../../kit';
 import { useTariffQuotas } from '../../../tariffs/useTariffQuotas';
+import { t } from '../../../../../shared/i18n/t';
 
 /**
  * ⓘ «О посте» у названия черновика (a03b): остаток черновиков LinkedIn за месяц.
@@ -13,8 +14,11 @@ export function PostTip() {
   if (!quota || quota.limit === null || quota.limit <= 0) return null;
   return (
     <InfoTip
-      label="О посте"
-      text={`Ваши посты: осталось ${quota.remaining} из ${quota.limit} в этом месяце.`}
+      label={t('О посте')}
+      text={t('Ваши посты: осталось {remaining} из {limit} в этом месяце.', {
+        remaining: quota.remaining,
+        limit: quota.limit,
+      })}
     />
   );
 }

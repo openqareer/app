@@ -1,5 +1,6 @@
 /** Сохранение черновика поста. В LinkedIn платформа ничего не отправляет: кандидат публикует сам. */
 import { useRef, useState } from 'react';
+import { t } from '../../../../../shared/i18n/t';
 import { ResultLine, StatusLine } from '../../kit';
 import { updateDraft, type LinkedinDraft } from '../../../today/linkedinDraftApi';
 import { LiError } from './LiError';
@@ -16,9 +17,9 @@ export function SaveStatus({
   readonly dirty: boolean;
   readonly onRetry: () => void;
 }) {
-  if (save === 'busy') return <StatusLine state="wait" text="Сохраняем…" />;
-  if (save === 'done' && !dirty) return <ResultLine text="Сохранено" />;
-  if (save === 'error') return <LiError text="Не удалось сохранить" onRetry={onRetry} />;
+  if (save === 'busy') return <StatusLine state="wait" text={t('Сохраняем…')} />;
+  if (save === 'done' && !dirty) return <ResultLine text={t('Сохранено')} />;
+  if (save === 'error') return <LiError text={t('Не удалось сохранить')} onRetry={onRetry} />;
   return null;
 }
 

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { SEARCH_CONSENT_ACTIVE_TEXT, SEARCH_CONSENT_TEXT } from '../../../shared/searchConsent';
+import { SEARCH_CONSENT_ACTIVE_TEXT, searchConsentText } from '../../../shared/searchConsent';
 import { ProfileSearchConsentRow } from './ProfileSearchConsentRow';
 
 describe('ProfileSearchConsentRow (C64)', () => {
@@ -17,7 +17,7 @@ describe('ProfileSearchConsentRow (C64)', () => {
     expect(html).toContain('Вы в поиске');
     expect(html).toContain('выключено');
     expect(html).toContain('is-disabled');
-    expect(html).toContain(SEARCH_CONSENT_TEXT);
+    expect(html).toContain(searchConsentText());
     expect(html).toContain('Включить');
     expect(html).not.toContain('is-granted');
   });
@@ -38,7 +38,7 @@ describe('ProfileSearchConsentRow (C64)', () => {
     expect(html).toContain('обновлено 27 сентября 2026');
     // B333: включённый режим не просит «включите режим».
     expect(html).toContain(SEARCH_CONSENT_ACTIVE_TEXT);
-    expect(html).not.toContain(SEARCH_CONSENT_TEXT);
+    expect(html).not.toContain(searchConsentText());
     expect(html).toContain('Выключить');
   });
 

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { t } from '../../../../../../shared/i18n/t';
 import type { FeedPostItem } from '../../../../../../shared/b640FeedComments';
 import { Icon } from '../../../kit';
 import { VariantButton, VariantSwitch } from '../../../apply/VariantControls';
@@ -32,7 +33,7 @@ function Variants({
   return (
     <>
       <VariantButton variants={variants} className="btn is-line" />
-      <VariantSwitch variants={variants} label="Варианты комментария" />
+      <VariantSwitch variants={variants} label={t('Варианты комментария')} />
     </>
   );
 }
@@ -45,16 +46,16 @@ export function PostCard({ post, approve, onChanged }: CardProps) {
   const actions = useFeedDraft({ post, approve, onChanged, text });
   const { title, body } = splitExcerpt(post.postExcerpt);
   return (
-    <section className="li2-card b6-feed" aria-label="Комментарий к посту">
+    <section className="li2-card b6-feed" aria-label={t('Комментарий к посту')}>
       <h3>{title}</h3>
       {body ? <p className="b6-now">{body}</p> : null}
       {post.postUrl ? (
         <a className="btn is-quiet" href={post.postUrl} target="_blank" rel="noopener noreferrer">
-          Открыть в LinkedIn
+          {t('Открыть в LinkedIn')}
         </a>
       ) : null}
       <div className="field">
-        <label htmlFor={id}>Черновик от ИИ</label>
+        <label htmlFor={id}>{t('Черновик от ИИ')}</label>
         <textarea
           id={id}
           rows={3}
@@ -69,7 +70,7 @@ export function PostCard({ post, approve, onChanged }: CardProps) {
           <>
             <div className="li2-pin">
               <button className="btn is-primary" type="button" onClick={actions.onApprove}>
-                Одобрить
+                {t('Одобрить')}
               </button>
             </div>
             <Variants post={post} text={text} setText={setText} />
@@ -77,7 +78,7 @@ export function PostCard({ post, approve, onChanged }: CardProps) {
         ) : null}
         {draft || (post.state === 'approved' && !post.scheduledAt) ? (
           <button className="btn is-quiet" type="button" onClick={actions.onSkip}>
-            Пропустить
+            {t('Пропустить')}
           </button>
         ) : null}
       </div>
@@ -92,21 +93,21 @@ export function Bring({ onCreated }: { readonly onCreated: () => void }) {
     <details className="b6-bring">
       <summary className="btn is-quiet">
         <Icon name="plus" />
-        Добавить пост
+        {t('Добавить пост')}
       </summary>
       <form onSubmit={(event) => void submit(event)}>
         <Fields text={text} url={url} setText={setText} setUrl={setUrl} />
         {phase.kind === 'error' ? (
           <DeskError text={phase.text} onRetry={() => void submit()} />
         ) : null}
-        {phase.kind === 'busy' ? <DeskWait text="Готовим комментарий…" /> : null}
+        {phase.kind === 'busy' ? <DeskWait text={t('Готовим комментарий…')} /> : null}
         <button
           className="btn is-line"
           type="submit"
           disabled={!text.trim() || phase.kind === 'busy'}
         >
           <Icon name="plus" />
-          Подготовить комментарий
+          {t('Подготовить комментарий')}
         </button>
       </form>
     </details>

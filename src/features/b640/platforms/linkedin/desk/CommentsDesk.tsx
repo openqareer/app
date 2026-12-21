@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { t } from '../../../../../../shared/i18n/t';
 import type { FeedPostItem } from '../../../../../../shared/b640FeedComments';
 import { Icon, Link } from '../../../kit';
 import { buildNodePath } from '../../../routes';
@@ -87,7 +88,7 @@ function FeedMenu({
       <button
         className="ib"
         type="button"
-        aria-label="Ещё действия: комментарии"
+        aria-label={t('Ещё действия: комментарии')}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
@@ -102,13 +103,13 @@ function FeedMenu({
               type="button"
               onClick={() => (setOpen(false), approve(ids.slice(0, PAGE)))}
             >
-              Одобрить все
+              {t('Одобрить все')}
             </button>
           </li>
         ) : null}
         <li role="none">
           <Link role="menuitem" to={TOPICS_PATH}>
-            Изменить темы
+            {t('Изменить темы')}
           </Link>
         </li>
       </ul>
@@ -133,10 +134,10 @@ function NewPosts({
   if (!current)
     return (
       <section className="li2-card b6-nc">
-        <h3>Новых постов нет</h3>
+        <h3>{t('Новых постов нет')}</h3>
         <div className="li2-pin">
           <Link className="btn is-primary" to={TOPICS_PATH}>
-            Изменить темы
+            {t('Изменить темы')}
           </Link>
         </div>
       </section>
@@ -152,7 +153,7 @@ function NewPosts({
                 <b>{splitExcerpt(post.postExcerpt).title}</b>
               </div>
               <button className="btn is-line" type="button" onClick={() => setPicked(post.draftId)}>
-                Подготовить комментарий
+                {t('Подготовить комментарий')}
               </button>
             </li>
           ))}
@@ -160,7 +161,7 @@ function NewPosts({
       ) : null}
       {rest.length > shown ? (
         <button className="btn is-quiet" type="button" onClick={() => setShown(shown + PAGE)}>
-          Показать ещё
+          {t('Показать ещё')}
         </button>
       ) : null}
     </>
@@ -170,13 +171,17 @@ function NewPosts({
 function todayText(plan: CommentPlan | null): string {
   if (!plan) return '';
   const today = commentsToday(plan.rhythm.comments, plan.rhythm.timezone, plan.items, Date.now());
-  return today ? `Сегодня осталось ${today.left} из ${today.total}` : '';
+  return today
+    ? t('Сегодня осталось {left} из {total}', { left: today.left, total: today.total })
+    : '';
 }
 
 function queueText(plan: CommentPlan | null): string {
   const first = plan?.waiting[0];
   return first && plan
-    ? `Следующий: ${nextText(first.scheduledAt, plan.rhythm.timezone, Date.now())}`
+    ? t('Следующий: {when}', {
+        when: nextText(first.scheduledAt, plan.rhythm.timezone, Date.now()),
+      })
     : '';
 }
 
@@ -199,7 +204,7 @@ function Stages({ stage, posts, plan, planState, journal, reload, reloadPlan }: 
     <div className="rw-stages">
       <StageBlock
         id="new"
-        title="Новые посты"
+        title={t('Новые посты')}
         count={fresh.length}
         summary={todayText(plan)}
         open={stage === 'new'}
@@ -220,7 +225,7 @@ function Stages({ stage, posts, plan, planState, journal, reload, reloadPlan }: 
       />
       <StageBlock
         id="sent"
-        title="Отправленные"
+        title={t('Отправленные')}
         count={page ? page.total : null}
         summary={sentSummary(page)}
         open={stage === 'sent'}
@@ -247,9 +252,9 @@ export function CommentsDesk() {
   const journal = useJournal();
   const { search } = useShell();
   const reload = () => (load.retry(), reloadPlan());
-  if (load.state === 'loading') return <DeskWait text="Загружаем комментарии…" />;
+  if (load.state === 'loading') return <DeskWait text={t('Загружаем комментарии…')} />;
   if (load.state === 'error')
-    return <DeskError text="Не удалось загрузить комментарии" onRetry={load.retry} />;
+    return <DeskError text={t('Не удалось загрузить комментарии')} onRetry={load.retry} />;
   return (
     <Stages
       stage={stageOf(search ?? '')}

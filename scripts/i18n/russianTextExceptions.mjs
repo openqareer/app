@@ -45,6 +45,8 @@ const REASONS = {
     'src/features/b640/apply/model/referralModel.ts#{MALE_NAMES_ENDING_IN_A,dativeGivenRu}',
     'src/features/b640/apply/model/referralModel.ts#{instrumentalGivenRu,dativeFullRu}',
     'src/features/b640/profile/cityCases.ts#CITY_IN',
+    'src/features/b640/platforms/format.ts#ON_WEEKDAY',
+    'src/features/b640/platforms/journal/journalModel.ts#{FLEETING,givenNameDative}',
     'src/features/b640/vacancies/card/ComposeView.tsx#dative',
     'src/features/b640/vacancies/card/acquaintances.ts#DATIVE_ENDINGS',
     'src/features/today/dativeNameRu.ts',
@@ -71,9 +73,6 @@ const REASONS = {
     'src/features/b640/apply/hh/hhHiddenCopy.ts#UNTITLED',
     'src/features/b640/apply/model/resumeSheet.ts#EXTRA_TITLES',
     'src/features/b640/responses/model/reminderDraft.ts#reminderDraft',
-  ],
-  'текст согласия меняется только вместе с правовой редакцией': [
-    'shared/searchConsent.ts#SEARCH_CONSENT_TEXT',
   ],
   'название площадки': ['shared/vacancyBoards.ts#VACANCY_BOARDS'],
   'новый кабинет этот текст не показывает: он для прежнего и публичных страниц': [
