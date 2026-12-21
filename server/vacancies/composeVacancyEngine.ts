@@ -1,16 +1,12 @@
 import { DatabaseRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
-import {
-  NEW_BOARDS_PER_DAY_ENV,
-  PLACEMENT_READ_FINGERPRINT,
-  readRolloutPlacementBoards,
-} from './placementBoardRollout';
+import { NEW_BOARDS_PER_DAY_ENV, readRolloutPlacementBoards } from './placementBoardRollout';
+import { registryFingerprintNow } from './registryFingerprint';
 import { abortableSleep } from './abortableSleep';
 import {
   MAINTENANCE_SNAPSHOT_MAX_AGE_MS,
   REGISTRY_SNAPSHOT_MAX_AGE_MS,
   type RegistryInputs,
   readRegistrySnapshot,
-  registryFingerprint,
   registrySnapshotPath,
   writeRegistrySnapshot,
 } from './registrySnapshot';
@@ -181,20 +177,12 @@ export function registryWithCompanyChannels(databasePath: string): RegisteredVac
   return buildRegistry(readRegistryInputs(databasePath));
 }
 
-function registryFingerprintNow(): string {
+function registryFingerprintForEnvironment(): string {
   const env = verifiedCompanySourceEnvironment();
-  return registryFingerprint(
-    [
-      readDirectoryCompanies.toString(),
-      readRolloutPlacementBoards.toString(),
-      readAdminSources.toString(),
-      PLACEMENT_READ_FINGERPRINT,
-    ],
-    {
-      [VERIFIED_COMPANY_SOURCES_ENV]: env[VERIFIED_COMPANY_SOURCES_ENV],
-      [NEW_BOARDS_PER_DAY_ENV]: env[NEW_BOARDS_PER_DAY_ENV],
-    },
-  );
+  return registryFingerprintNow({
+    [VERIFIED_COMPANY_SOURCES_ENV]: env[VERIFIED_COMPANY_SOURCES_ENV],
+    [NEW_BOARDS_PER_DAY_ENV]: env[NEW_BOARDS_PER_DAY_ENV],
+  });
 }
 
 /**
@@ -261,7 +249,7 @@ function createHhCrawlCoordinator(
 function registryFor(options: ComposeVacancyEngineOptions): RegisteredVacancySource[] {
   const log = options.registryLog;
   const path = registrySnapshotPath(options.databasePath);
-  const fingerprint = registryFingerprintNow();
+  const fingerprint = registryFingerprintForEnvironment();
   let reason = 'снимок не запрошен';
   if (options.registry) {
     const maxAge =

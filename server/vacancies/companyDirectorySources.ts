@@ -720,19 +720,20 @@ interface DirectoryRow {
  * (B644: 140 тыс. имён из каталога freehire без досок не читаются при старте).
  * Без таблицы — пустой список.
  */
+/** B901: текст выборки входит в отпечаток снимка реестра. */
+export const DIRECTORY_COMPANIES_SQL = `SELECT company_key, company_name, website_url, careers_url, linkedin_org_id,
+              ats_provider, ats_slug, evidence
+         FROM company_directory WHERE status = 'active'
+          AND (ats_provider IS NOT NULL OR careers_url IS NOT NULL OR website_url IS NOT NULL OR linkedin_org_id IS NOT NULL)
+        ORDER BY company_key`;
+
 export function readDirectoryCompanies(database: DatabaseSync): readonly DirectoryCompany[] {
   const table = database
     .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'company_directory'")
     .get();
   if (!table) return [];
   const rows = database
-    .prepare(
-      `SELECT company_key, company_name, website_url, careers_url, linkedin_org_id,
-              ats_provider, ats_slug, evidence
-         FROM company_directory WHERE status = 'active'
-          AND (ats_provider IS NOT NULL OR careers_url IS NOT NULL OR website_url IS NOT NULL OR linkedin_org_id IS NOT NULL)
-        ORDER BY company_key`,
-    )
+    .prepare(DIRECTORY_COMPANIES_SQL)
     .all() as unknown as DirectoryRow[];
   return rows.map((row) => ({
     companyKey: row.company_key,

@@ -173,10 +173,7 @@ export function readRolloutPlacementBoards(
   return result;
 }
 
-function readRetainedBoards(database: DatabaseSync): PlacementRow[] {
-  // Keep previously verified, explicitly registered boards across restarts.
-  // Daily discovery limits can otherwise drop a live source during pool pruning.
-  return database.prepare(`SELECT p.company_key, d.company_name,
+const RETAINED_BOARDS_SQL = `SELECT p.company_key, d.company_name,
       d.evidence AS company_evidence, d.careers_url, p.provider, p.slug, p.url
     FROM company_placement p JOIN company_directory d ON d.company_key = p.company_key
     WHERE p.type = 'ats' AND d.status = 'active'
@@ -187,7 +184,12 @@ function readRetainedBoards(database: DatabaseSync): PlacementRow[] {
         json_extract(p.evidence, '$.verifiedImport.sourceId') = p.source_id
         AND json_extract(p.evidence, '$.verifiedImport.companyKey') = p.company_key
         AND json_extract(p.evidence, '$.verifiedImport.provider') = p.provider
-        AND json_extract(p.evidence, '$.verifiedImport.slug') = p.slug END`).all() as unknown as PlacementRow[];
+        AND json_extract(p.evidence, '$.verifiedImport.slug') = p.slug END`;
+
+function readRetainedBoards(database: DatabaseSync): PlacementRow[] {
+  // Keep previously verified, explicitly registered boards across restarts.
+  // Daily discovery limits can otherwise drop a live source during pool pruning.
+  return database.prepare(RETAINED_BOARDS_SQL).all() as unknown as PlacementRow[];
 }
 
 /** B901: всё, от чего зависит выборка досок; снимок реестра с другим значением отбрасывается. */
@@ -199,6 +201,5 @@ export const PLACEMENT_READ_FINGERPRINT = JSON.stringify([
   FREEHIRE_FAMILY_PROVIDER_LIST,
   [...LEGACY_PROVIDERS],
   [PLACEMENT_ROLLOUT_START_MS, PLACEMENT_BOARDS_PER_DAY, NEW_PROVIDER_ROLLOUT_START_MS, NEW_PROVIDER_BOARDS_PER_DAY],
-  readRetainedBoards.toString(),
-  toCompany.toString(),
+  RETAINED_BOARDS_SQL,
 ]);
