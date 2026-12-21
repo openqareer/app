@@ -185,8 +185,8 @@ function Compare({ weak, strong }: { weak: string; strong: string }) {
   );
 }
 
-function actionHref(action: GuideAction): string {
-  return action.href === '/signup' ? '/signup?from=guide' : action.href;
+function actionHref(action: GuideAction, signupHref: string): string {
+  return action.href === '/signup' ? signupHref : action.href;
 }
 
 function ActionCard({ action }: { action: GuideAction }) {
@@ -205,7 +205,7 @@ function ActionCard({ action }: { action: GuideAction }) {
         </p>
         <p>{action.note}</p>
       </div>
-      <a className="ps-btn" href={actionHref(action)}>
+      <a className="ps-btn" href={actionHref(action, t.signupHref)}>
         {action.label}
         <Arrow />
       </a>
@@ -310,7 +310,7 @@ function FinalCta() {
         <h2 id="h-final">{t.finalTitle}</h2>
         <p>{t.finalText}</p>
       </div>
-      <a className="ps-btn is-primary is-lg" href="/signup?from=guide">
+      <a className="ps-btn is-primary is-lg" href={t.signupHref}>
         {t.finalAction}
         <Arrow />
       </a>
@@ -367,7 +367,7 @@ function GuideHero({ guide }: { guide: Guide }) {
         </section>
       ) : null}
       <div className="oq-guide-cta">
-        <a className="ps-btn is-primary is-lg" href={actionHref(guide.primaryAction)}>
+        <a className="ps-btn is-primary is-lg" href={actionHref(guide.primaryAction, t.signupHref)}>
           {guide.primaryAction.label}
           <Arrow />
         </a>
