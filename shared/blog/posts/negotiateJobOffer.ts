@@ -211,6 +211,7 @@ export const NEGOTIATE_JOB_OFFER: Guide = {
   ],
   sources: [],
   related: [
+    '/blog/ask-for-a-raise',
     '/blog/job-offer-checklist',
     '/blog/decline-job-offer',
     '/blog/probation-period',

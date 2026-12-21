@@ -230,6 +230,7 @@ export const SALARY_EXPECTATIONS: Guide = {
   ],
   sources: [],
   related: [
+    '/blog/ask-for-a-raise',
     '/blog/job-offer-checklist',
     '/blog/how-to-pass-interview',
     '/blog/questions-to-ask-an-employer',

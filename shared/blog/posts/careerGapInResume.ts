@@ -249,6 +249,7 @@ export const CAREER_GAP_IN_RESUME: Guide = {
   ],
   sources: [],
   related: [
+    '/blog/return-to-work-after-parental-leave',
     '/guides/how-to-write-a-resume',
     '/guides/cant-find-a-job',
     '/blog/reason-for-leaving-a-job',

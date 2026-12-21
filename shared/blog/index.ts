@@ -40,6 +40,12 @@ import { RESUME_NO_EXPERIENCE } from './posts/resumeNoExperience';
 import { RESUME_ON_HH } from './posts/resumeOnHh';
 import { RESUME_SALES_MANAGER } from './posts/resumeSalesManager';
 import { SALARY_EXPECTATIONS } from './posts/salaryExpectations';
+import { EMPLOYMENT_OR_CIVIL_CONTRACT } from './posts/employmentOrCivilContract';
+import { UNOFFICIAL_SALARY } from './posts/unofficialSalary';
+import { DISMISSAL_DURING_PROBATION } from './posts/dismissalDuringProbation';
+import { RETURN_TO_WORK_AFTER_PARENTAL_LEAVE } from './posts/returnToWorkAfterParentalLeave';
+import { RESUME_ENGINEER } from './posts/resumeEngineer';
+import { ASK_FOR_A_RAISE } from './posts/askForARaise';
 import { SHORT_COVER_LETTER } from './posts/shortCoverLetter';
 import { STRENGTHS_AND_WEAKNESSES } from './posts/strengthsAndWeaknesses';
 import { TELL_ABOUT_YOURSELF } from './posts/tellAboutYourself';
@@ -95,6 +101,12 @@ export const BLOG_POSTS: readonly Guide[] = [
   RESUME_ON_HH,
   RESUME_SALES_MANAGER,
   SALARY_EXPECTATIONS,
+  EMPLOYMENT_OR_CIVIL_CONTRACT,
+  UNOFFICIAL_SALARY,
+  DISMISSAL_DURING_PROBATION,
+  RETURN_TO_WORK_AFTER_PARENTAL_LEAVE,
+  RESUME_ENGINEER,
+  ASK_FOR_A_RAISE,
   SHORT_COVER_LETTER,
   STRENGTHS_AND_WEAKNESSES,
   TELL_ABOUT_YOURSELF,

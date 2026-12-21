@@ -260,6 +260,7 @@ export const FIND_REMOTE_JOB: Guide = {
   ],
   sources: [],
   related: [
+    '/blog/return-to-work-after-parental-leave',
     '/blog/where-to-find-a-job',
     '/blog/working-abroad',
     '/blog/job-offer-checklist',

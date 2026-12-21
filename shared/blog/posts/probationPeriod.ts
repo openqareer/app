@@ -270,6 +270,7 @@ export const PROBATION_PERIOD: Guide = {
     },
   ],
   related: [
+    '/blog/dismissal-during-probation',
     '/blog/how-to-quit-a-job',
     '/blog/questions-to-ask-an-employer',
     '/blog/job-offer-checklist',
