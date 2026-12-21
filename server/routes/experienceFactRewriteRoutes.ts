@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -160,7 +161,7 @@ function proposeHandler(running: RunningRewrites): Handler {
         request,
         503,
         'rewrite_unavailable',
-        'ИИ-консультант сейчас недоступен.',
+        t('ИИ-консультант сейчас недоступен.'),
         true,
       );
     }
@@ -174,7 +175,7 @@ function proposeHandler(running: RunningRewrites): Handler {
         request,
         502,
         'rewrite_failed',
-        'ИИ-консультант не успел подготовить формулировки. Попробуйте ещё раз.',
+        t('ИИ-консультант не успел подготовить формулировки. Попробуйте ещё раз.'),
         true,
       );
     }
@@ -206,7 +207,7 @@ function staleError(request: FastifyRequest, reply: FastifyReply) {
     request,
     409,
     'rewrite_stale',
-    'Факты или места работы изменились. Обновите профиль, и ИИ-консультант предложит заново.',
+    t('Факты или места работы изменились. Обновите профиль, и ИИ-консультант предложит заново.'),
     true,
   );
 }
@@ -217,7 +218,7 @@ function editError(request: FastifyRequest, reply: FastifyReply) {
     request,
     400,
     'rewrite_edit_invalid',
-    'Пункт пустой или слишком длинный, либо все пункты убраны. Поправьте и примите снова.',
+    t('Пункт пустой или слишком длинный, либо все пункты убраны. Поправьте и примите снова.'),
     false,
   );
 }
@@ -319,7 +320,7 @@ const handleRevert: Handler = async (deps, request, reply) => {
   if (!candidate) return undefined;
   const { id } = idParams.parse(request.params);
   if (!deps.candidateStore.revertExperienceFactRewrite(candidate.id, id)) {
-    return sendError(reply, request, 404, 'rewrite_not_found', 'Эта правка уже отменена.', false);
+    return sendError(reply, request, 404, 'rewrite_not_found', t('Эта правка уже отменена.'), false);
   }
   return reply200(request, { reverted: true });
 };

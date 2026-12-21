@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { useSyncExternalStore } from 'react';
 import {
   SignatureVerificationError,
@@ -22,7 +23,11 @@ const EMPTY_INFO: AppUpdateReleaseInfo = {
   changelog: [],
 };
 
-export const IDLE_UPDATER_STATUS: AppUpdateStatusData = { state: 'idle', modal: 'none', info: EMPTY_INFO };
+export const IDLE_UPDATER_STATUS: AppUpdateStatusData = {
+  state: 'idle',
+  modal: 'none',
+  info: EMPTY_INFO,
+};
 
 /** B771: what one check found; `busy` — an update is already found, loading or waiting. */
 export type CheckOutcome = 'latest' | 'available' | 'failed' | 'busy';
@@ -53,9 +58,23 @@ function progressInfo(progress: UpdateProgress): Partial<AppUpdateReleaseInfo> {
   };
 }
 
+function foundInfo(result: {
+  readonly version: string;
+  readonly currentVersion: string;
+  readonly date?: string;
+  readonly notes?: string;
+}): Partial<AppUpdateReleaseInfo> {
+  return {
+    version: result.version,
+    currentVersion: result.currentVersion,
+    releaseDate: releaseDate(result.date),
+    changelog: result.notes ? [{ tag: 'new', tagLabel: t('Новое'), text: result.notes }] : [],
+  };
+}
+
 function errorText(error: unknown): string {
   if (error instanceof SignatureVerificationError) return error.message;
-  return 'Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно.';
+  return t('Загрузка прервалась. Работа продолжается на текущей версии, ничего не потеряно.');
 }
 
 function createActions(patch: Patch, install: () => Promise<void>): AppUpdateActions {
@@ -105,12 +124,7 @@ export function createDesktopUpdater(): DesktopUpdater {
     try {
       const result = await checkForUpdate();
       if (result.status !== 'available') return 'latest';
-      patch({ state: 'available', modal: 'none' }, {
-        version: result.version,
-        currentVersion: result.currentVersion,
-        releaseDate: releaseDate(result.date),
-        changelog: result.notes ? [{ tag: 'new', tagLabel: 'Новое', text: result.notes }] : [],
-      });
+      patch({ state: 'available', modal: 'none' }, foundInfo(result));
       if (autoInstall) await install();
       return 'available';
     } catch {
@@ -121,7 +135,10 @@ export function createDesktopUpdater(): DesktopUpdater {
   };
 
   const install = async () => {
-    patch({ state: 'downloading', modal: 'none', errorMessage: undefined }, { progressPercent: 0, downloadedMb: 0 });
+    patch(
+      { state: 'downloading', modal: 'none', errorMessage: undefined },
+      { progressPercent: 0, downloadedMb: 0 },
+    );
     try {
       await downloadAndInstall((progress) => patch({}, progressInfo(progress)));
       patch({ state: 'ready', modal: 'none' });

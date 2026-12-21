@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { parseHhResumeHtml, parseHhResumesList } from '../../services/connectors/hhResumeParser';
 import {
   parseHhProfilePage,
@@ -31,18 +32,20 @@ export interface HhResumeItem {
 export type HhWaitingStage = SessionWaitingStage;
 export type HhWaitingNotice = SessionWaitingNotice;
 
-const HH_WAITING_COPY = {
-  loading: 'Загружаем страницу hh.ru…',
-  login: 'Ждём, пока вы войдёте в hh.ru в открывшемся окне.',
-  otp: 'hh.ru запросил одноразовый код — введите его в окне входа.',
-  captcha: 'hh.ru показывает проверку — пройдите её в окне входа.',
-  checking: 'Проверяем, завершён ли вход…',
-  unrecognised:
-    'Вход выполнен, но OpenQareer не узнаёт страницу hh.ru. Откройте на hh.ru раздел «Мои резюме» или загрузите PDF-резюме.',
-} as const;
+const hhWaitingCopy = () =>
+  ({
+    loading: t('Загружаем страницу hh.ru…'),
+    login: t('Ждём, пока вы войдёте в hh.ru в открывшемся окне.'),
+    otp: t('hh.ru запросил одноразовый код — введите его в окне входа.'),
+    captcha: t('hh.ru показывает проверку — пройдите её в окне входа.'),
+    checking: t('Проверяем, завершён ли вход…'),
+    unrecognised: t(
+      'Вход выполнен, но OpenQareer не узнаёт страницу hh.ru. Откройте на hh.ru раздел «Мои резюме» или загрузите PDF-резюме.',
+    ),
+  }) as const;
 
 export function hhWaitingNotice(stage: HhWaitingStage, unrecognisedPolls: number): HhWaitingNotice {
-  return sessionWaitingNotice(stage, unrecognisedPolls, HH_WAITING_COPY);
+  return sessionWaitingNotice(stage, unrecognisedPolls, hhWaitingCopy());
 }
 
 export type HhSessionPollResult =
@@ -170,12 +173,18 @@ export function hhResumeImportFailure(reason: unknown): string {
   const raw = reason instanceof Error ? reason.message : String(reason ?? '');
   switch (raw.split(':')[0].trim()) {
     case 'hh_session_window_gone':
-      return 'Окно площадки закрылось, и открыть его заново не удалось. Закройте это окно и нажмите «Подключить hh.ru» ещё раз.';
+      return t(
+        'Окно площадки закрылось, и открыть его заново не удалось. Закройте это окно и нажмите «Подключить hh.ru» ещё раз.',
+      );
     case 'hh_resume_not_read':
-      return 'Страница выбранного резюме не прочиталась. Выберите другое резюме, повторите попытку или загрузите PDF-резюме.';
+      return t(
+        'Страница выбранного резюме не прочиталась. Выберите другое резюме, повторите попытку или загрузите PDF-резюме.',
+      );
     case 'hh_native_connection_not_persisted':
     case 'native_connection_receipt_missing':
-      return 'Резюме прочитано, но сервер не подтвердил сохранение в профиль. Повторите импорт или загрузите PDF-резюме.';
+      return t(
+        'Резюме прочитано, но сервер не подтвердил сохранение в профиль. Повторите импорт или загрузите PDF-резюме.',
+      );
     default:
       // Anything else is the server's own sentence about its own refusal —
       // «в документе не нашлось ни одного факта», a rate limit, an expired
@@ -183,8 +192,10 @@ export function hhResumeImportFailure(reason: unknown): string {
       // hiding it is what left the owner with an unexplained dead end
       // (owner report, 2026-08-26).
       return raw.trim().length > 24
-        ? `Резюме прочитано, но импорт отклонён: ${raw.trim()}`
-        : 'Импортировать выбранное резюме не удалось. Повторите попытку или загрузите PDF-резюме.';
+        ? t('Резюме прочитано, но импорт отклонён: {reason}', { reason: raw.trim() })
+        : t(
+            'Импортировать выбранное резюме не удалось. Повторите попытку или загрузите PDF-резюме.',
+          );
   }
 }
 

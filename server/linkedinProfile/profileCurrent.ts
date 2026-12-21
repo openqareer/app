@@ -1,5 +1,6 @@
 import type { LinkedinSection } from '../../shared/b640LinkedinProfile';
 import type { ResumeDraft } from '../domain/resumeDraft';
+import { t } from '../../shared/i18n/t';
 
 /**
  * B645 (a03): «сейчас» по разделам — короткие строки из данных, которые платформа взяла импортом
@@ -26,7 +27,7 @@ const NATIVE = /native|bilingual|родн/iu;
 const clean = (value: string | undefined | null) => value?.replace(/\s+/gu, ' ').trim() || null;
 const join = (parts: readonly (string | null | undefined)[]) =>
   parts.map((part) => clean(part)).filter(Boolean).join(SEP) || null;
-const more = (line: string | null, rest: number) => (line && rest > 0 ? `${line}${SEP}ещё ${rest}` : line);
+const more = (line: string | null, rest: number) => (line && rest > 0 ? `${line}${SEP}${t('ещё {rest}', { rest })}` : line);
 const period = (start?: string, end?: string) => (start || end ? [start, end].filter(Boolean).join(' — ') : null);
 
 /** Первое предложение: на экране «сейчас» — строка, а не весь текст места работы. */
@@ -58,7 +59,7 @@ function languages(draft: CurrentDraft): string | null {
   const lines = draft.languages.flatMap((language) => {
     const name = clean(language.name);
     if (!name) return [];
-    const level = language.sourceLabel && NATIVE.test(language.sourceLabel) ? 'родной' : language.cefr;
+    const level = language.sourceLabel && NATIVE.test(language.sourceLabel) ? t('родной') : language.cefr;
     return [level ? `${name} — ${level}` : name];
   });
   return lines.join(SEP) || null;

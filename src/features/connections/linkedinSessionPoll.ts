@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { parseResumeContent, type ParsedResume } from '../workspace/resumeParser';
 import { extractLinkedInProfile } from './linkedinProfileExtract';
 import {
@@ -44,22 +45,24 @@ const DETAIL_PAGE_PATHS: Readonly<
 export type LinkedInWaitingStage = SessionWaitingStage;
 export type LinkedInWaitingNotice = SessionWaitingNotice;
 
-const LINKEDIN_WAITING_COPY = {
-  loading: 'Загружаем страницу LinkedIn…',
-  login: 'Ждём, пока вы войдёте в LinkedIn в открывшемся окне.',
-  otp: 'LinkedIn запросил одноразовый код — введите его в окне входа.',
-  captcha: 'LinkedIn показывает проверку — пройдите её в окне входа.',
-  checking: 'Проверяем, завершён ли вход…',
-  unrecognised:
-    'Вход выполнен, но OpenQareer не узнаёт страницу LinkedIn. Откройте свой профиль в окне LinkedIn или загрузите PDF-экспорт профиля.',
-} as const;
+const linkedinWaitingCopy = () =>
+  ({
+    loading: t('Загружаем страницу LinkedIn…'),
+    login: t('Ждём, пока вы войдёте в LinkedIn в открывшемся окне.'),
+    otp: t('LinkedIn запросил одноразовый код — введите его в окне входа.'),
+    captcha: t('LinkedIn показывает проверку — пройдите её в окне входа.'),
+    checking: t('Проверяем, завершён ли вход…'),
+    unrecognised: t(
+      'Вход выполнен, но OpenQareer не узнаёт страницу LinkedIn. Откройте свой профиль в окне LinkedIn или загрузите PDF-экспорт профиля.',
+    ),
+  }) as const;
 
 /** What the candidate is told while the LinkedIn sign-in is still running. */
 export function linkedinWaitingNotice(
   stage: LinkedInWaitingStage,
   unrecognisedPolls: number,
 ): LinkedInWaitingNotice {
-  return sessionWaitingNotice(stage, unrecognisedPolls, LINKEDIN_WAITING_COPY);
+  return sessionWaitingNotice(stage, unrecognisedPolls, linkedinWaitingCopy());
 }
 
 export type LinkedInSessionPollResult =

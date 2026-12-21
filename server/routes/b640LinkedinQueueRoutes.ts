@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { requireLinkedinPlan } from './tariffQuotaGuard';
 import { z } from 'zod';
@@ -58,7 +59,7 @@ async function context(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   const zone = (await deps.authService.getUser?.(principal.userId))?.timezone;
@@ -74,16 +75,17 @@ const ok = (request: FastifyRequest, data: unknown) => ({ data, meta: { requestI
 
 function changed(request: FastifyRequest, reply: FastifyReply, result: ChangeResult) {
   if (result.ok) return ok(request, result.item);
-  if (result.error === 'not_found') return sendError(reply, request, 404, 'queue_item_not_found', 'Запись очереди не найдена.', false);
-  return sendError(reply, request, 409, 'queue_item_state', 'Запись очереди сейчас в другом состоянии.', false);
+  if (result.error === 'not_found') return sendError(reply, request, 404, 'queue_item_not_found', t('Запись очереди не найдена.'), false);
+  return sendError(reply, request, 409, 'queue_item_state', t('Запись очереди сейчас в другом состоянии.'), false);
 }
 
-const ENQUEUE_ERRORS = {
-  not_found: [404, 'draft_not_found', 'Черновик не найден.'],
-  not_approved: [409, 'draft_not_approved', 'В очередь ставится только одобренный и ещё не опубликованный черновик.'],
-  already_queued: [409, 'draft_already_queued', 'Черновик уже в очереди или опубликован.'],
-  no_slot: [409, 'no_free_slot', 'В ближайшие месяцы нет свободного слота ритма.'],
-} as const;
+const enqueueErrors = () =>
+  ({
+  not_found: [404, 'draft_not_found', t('Черновик не найден.')],
+  not_approved: [409, 'draft_not_approved', t('В очередь ставится только одобренный и ещё не опубликованный черновик.')],
+  already_queued: [409, 'draft_already_queued', t('Черновик уже в очереди или опубликован.')],
+  no_slot: [409, 'no_free_slot', t('В ближайшие месяцы нет свободного слота ритма.')],
+  }) as const;
 
 function registerRhythm(app: FastifyInstance, deps: RouteDeps, repo: LinkedinQueueRepository, reminders: PostReminders): void {
   app.get(`${BASE}/rhythm`, READ_LIMIT, async (request, reply) => {
@@ -96,7 +98,7 @@ function registerRhythm(app: FastifyInstance, deps: RouteDeps, repo: LinkedinQue
     if (!ctx) return reply;
     if (!await requireLinkedinPlan(deps, request, reply, ctx.candidateId)) return reply;
     const parsed = rhythmSchema.safeParse(request.body);
-    if (!parsed.success) return bad(request, reply, 'invalid_rhythm', 'Проверьте ритм: посты в неделю, дни, время и пояс.');
+    if (!parsed.success) return bad(request, reply, 'invalid_rhythm', t('Проверьте ритм: посты в неделю, дни, время и пояс.'));
     const days = LINKEDIN_RHYTHM_DAYS.filter((day) => parsed.data.days.includes(day));
     // a05e: без `comments` ритм комментариев остаётся прежним.
     const saved = parsed.data.comments ?? repo.getRhythm(ctx.candidateId, ctx.timezone).comments;
@@ -117,7 +119,7 @@ function registerQueueRead(app: FastifyInstance, deps: RouteDeps, repo: Linkedin
     const ctx = await context(deps, repo, request, reply);
     if (!ctx) return reply;
     const parsed = querySchema.safeParse(request.query);
-    if (!parsed.success) return bad(request, reply, 'invalid_query', 'Проверьте параметры очереди.');
+    if (!parsed.success) return bad(request, reply, 'invalid_query', t('Проверьте параметры очереди.'));
     return ok(request, repo.list(ctx.candidateId, parsed.data));
   });
   app.post(`${BASE}/queue`, WRITE_LIMIT, async (request, reply) => {
@@ -125,13 +127,13 @@ function registerQueueRead(app: FastifyInstance, deps: RouteDeps, repo: Linkedin
     if (!ctx) return reply;
     if (!await requireLinkedinPlan(deps, request, reply, ctx.candidateId)) return reply;
     const parsed = enqueueSchema.safeParse(request.body);
-    if (!parsed.success) return bad(request, reply, 'invalid_queue_request', 'Проверьте черновик и время: оно должно быть в будущем.');
+    if (!parsed.success) return bad(request, reply, 'invalid_queue_request', t('Проверьте черновик и время: оно должно быть в будущем.'));
     const result = repo.enqueue(ctx.candidateId, parsed.data.draftId, parsed.data.at && new Date(parsed.data.at).toISOString(), repo.getRhythm(ctx.candidateId, ctx.timezone));
     if (result.ok) {
       reminders.schedule(ctx.candidateId, result.item);
       return ok(request, result.item);
     }
-    const [status, code, message] = ENQUEUE_ERRORS[result.error];
+    const [status, code, message] = enqueueErrors()[result.error];
     return sendError(reply, request, status, code, message, false);
   });
 }
@@ -156,7 +158,7 @@ function registerItemChanges(app: FastifyInstance, deps: RouteDeps, repo: Linked
             request,
             reply,
             'invalid_queue_request',
-            'Проверьте время или ссылку на публикацию.',
+            t('Проверьте время или ссылку на публикацию.'),
           );
         return changed(request, reply, run(ctx, params.data.id, body.data as never));
       },

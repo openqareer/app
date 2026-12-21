@@ -7,6 +7,7 @@ import {
 } from '../../shared/applicationChat';
 import { chatView, ok, signed, type ChatDeps, type Signed } from './applicationChatRoutes';
 import { authenticateCandidate, csrfError, hasSafeMutationOrigin, sendError } from './helpers';
+import { t } from '../../shared/i18n/t';
 
 /**
  * B795: ответ работодателю и открытие непрочитанного. Просьбу ставит кандидат своей кнопкой с
@@ -31,11 +32,18 @@ function enqueue(
   // Отвечают в прочитанный открытый диалог; открывают только непрочитанный.
   const allowed = kind === 'open' ? chat?.unread : chat && !chat.closed && !chat.unread;
   if (!allowed) {
-    return sendError(reply, request, 409, 'chat_not_writable', 'Переписка изменилась.', false);
+    return sendError(reply, request, 409, 'chat_not_writable', t('Переписка изменилась.'), false);
   }
   const queued = deps.requests.enqueue(who.candidateId, who.applicationId, kind, text, new Date());
   if (!queued && kind === 'reply') {
-    return sendError(reply, request, 409, 'reply_in_flight', 'Прошлый ответ ещё не ушёл.', false);
+    return sendError(
+      reply,
+      request,
+      409,
+      'reply_in_flight',
+      t('Прошлый ответ ещё не ушёл.'),
+      false,
+    );
   }
   return ok(request, chatView(deps, who));
 }
@@ -48,7 +56,7 @@ function registerCandidateAsks(app: FastifyInstance, deps: ChatDeps): void {
     if (!who) return reply;
     const parsed = replySchema.safeParse(request.body ?? {});
     if (!parsed.success) {
-      return sendError(reply, request, 400, 'invalid_reply', 'Проверьте ответ.', false);
+      return sendError(reply, request, 400, 'invalid_reply', t('Проверьте ответ.'), false);
     }
     return enqueue(deps, request, reply, who, 'reply', parsed.data.text);
   });
@@ -119,7 +127,7 @@ function registerAppSide(app: FastifyInstance, deps: ChatDeps): void {
     if (!owner) return reply;
     const parsed = resultSchema.safeParse(request.body ?? {});
     if (!parsed.success) {
-      return sendError(reply, request, 400, 'invalid_result', 'Неизвестный исход.', false);
+      return sendError(reply, request, 400, 'invalid_result', t('Неизвестный исход.'), false);
     }
     settle(deps, owner, requestId.parse(request.params).id, parsed.data.outcome);
     return ok(request, {});
