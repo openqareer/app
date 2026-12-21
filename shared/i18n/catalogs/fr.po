@@ -1570,7 +1570,7 @@ msgid "hh.ru — письмо и ваше резюме"
 msgstr "hh.ru : lettre de motivation et votre CV"
 
 #. js-lingui-explicit-id
-#: server/routes/vacancyRoutes.ts:79
+#: server/routes/vacancyRoutes.ts:81
 msgid "hh.ru закрыл поиск вакансий без авторизации. Пока официальный доступ не получен, выборку с hh.ru продукт не показывает."
 msgstr "hh.ru a fermé la recherche d’offres sans connexion. Tant que nous n’avons pas d’accès officiel, nous n’affichons pas les résultats de hh.ru."
 
@@ -1580,7 +1580,7 @@ msgid "hh.ru запросил одноразовый код — введите �
 msgstr "hh.ru demande un code à usage unique. Saisissez-le dans la fenêtre de connexion."
 
 #. js-lingui-explicit-id
-#: server/routes/vacancyRoutes.ts:89
+#: server/routes/vacancyRoutes.ts:91
 msgid "hh.ru не вернул выборку. Попробуйте позже или добавьте вакансию вручную."
 msgstr "hh.ru n’a renvoyé aucun résultat. Réessayez plus tard ou ajoutez l’offre manuellement."
 
@@ -2571,7 +2571,7 @@ msgid "В документе найдены комментарии реценз�
 msgstr "Le document contient des commentaires du relecteur {name}. Ils révèlent qui a participé à une relecture interne. Risque : moyen."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateRoutes.ts:491
+#: server/routes/candidateRoutes.ts:468
 msgid "В документе не нашлось ни одного факта для профиля. Проверьте файл или добавьте опыт вручную."
 msgstr "Aucun élément pour votre profil n’a été trouvé dans le document. Vérifiez le fichier ou ajoutez votre expérience manuellement."
 
@@ -2679,7 +2679,7 @@ msgid "В подборе доступно до трёх ролей. Все ро�
 msgstr "Votre tarif inclut jusqu’à trois postes visés. Pro les inclut tous."
 
 #. js-lingui-explicit-id
-#: server/routes/careerRoleChangeRoute.ts:73
+#: server/routes/careerRoleChangeRoute.ts:61
 msgid "В подборе уже десять ролей. Уберите одну, чтобы добавить новую."
 msgstr "Vos offres recommandées couvrent déjà dix postes. Retirez-en un pour en ajouter un nouveau."
 
@@ -2705,7 +2705,7 @@ msgid "В последнюю проверку не входил"
 msgstr "Ne faisait pas partie de la dernière vérification"
 
 #. js-lingui-explicit-id
-#: server/routes/careerCommandRoutes.ts:114
+#: server/routes/careerCommandRoutes.ts:108
 msgid "В предложении нет проверяемого раздела профиля и новой формулировки."
 msgstr "La suggestion ne contient ni section de profil vérifiable ni nouvelle formulation."
 
@@ -2804,7 +2804,7 @@ msgid "В своей роли, активно"
 msgstr "Activement, dans mon domaine"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateCompanyRoutes.ts:610
+#: server/routes/candidateCompanyRoutes.ts:606
 msgid "В списке есть компания не из текущей подборки."
 msgstr "La liste contient une entreprise absente de vos offres recommandées actuelles."
 
@@ -2819,7 +2819,7 @@ msgid "В схеме слишком много связей."
 msgstr "Le schéma comporte trop de liens."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateCompanyRoutes.ts:802
+#: server/routes/candidateCompanyRoutes.ts:798
 msgid "В текущей подборке нет вакансии компании, по которой можно искать рекрутёра."
 msgstr "Vos offres recommandées actuelles ne contiennent aucune offre de l’entreprise pour chercher un recruteur."
 
@@ -3103,7 +3103,7 @@ msgid "Вакансия не найдена"
 msgstr "Offre introuvable"
 
 #. js-lingui-explicit-id
-#: server/routes/recruiterIntelligenceRoutes.ts:58
+#: server/routes/recruiterIntelligenceRoutes.ts:53
 msgid "Вакансия не найдена в серверном пуле."
 msgstr "Offre introuvable dans le pool du serveur."
 
@@ -3129,7 +3129,7 @@ msgstr "Cette offre ne fait pas partie de vos offres recommandées actuelles."
 #: server/routes/textVariantRoutes.ts:229
 #: server/routes/vacancyFitRoutes.ts:32
 #: server/routes/vacancyPitchRoutes.ts:191
-#: server/routes/vacancyRoutes.ts:679
+#: server/routes/vacancyRoutes.ts:681
 msgid "Вакансия не найдена."
 msgstr "Offre introuvable."
 
@@ -3151,7 +3151,7 @@ msgstr "L’offre a été retirée de hh.ru, votre candidature n’a donc pas é
 
 #. js-lingui-explicit-id
 #: server/routes/b640VacancyCardRoutes.ts:76
-#: server/routes/vacancyRoutes.ts:677
+#: server/routes/vacancyRoutes.ts:679
 msgid "Вакансия снята с площадки."
 msgstr "Cette offre n’est plus sur le site d’emploi."
 
@@ -3185,7 +3185,7 @@ msgstr "Devise du salaire"
 #. js-lingui-explicit-id
 #: server/routes/b640ContactMessageVariantRoutes.ts:146
 #: server/routes/b640LinkedinDraftVariantRoutes.ts:147
-#: server/routes/factRewriteVariantRoutes.ts:163
+#: server/routes/factRewriteVariantRoutes.ts:115
 #: server/routes/hhResumeVariantRoutes.ts:127
 #: server/routes/textVariantRoutes.ts:175
 msgid "Вариант уже собирается."
@@ -5378,7 +5378,7 @@ msgid "Данные аккаунта изменились. Запросите н
 msgstr "Les données de votre compte ont changé. Demandez un nouveau code."
 
 #. js-lingui-explicit-id
-#: server/routes/recruiterIntelligenceRoutes.ts:110
+#: server/routes/recruiterIntelligenceRoutes.ts:98
 msgid "Данные вакансии должны поступать из серверного пула."
 msgstr "Les données de l’offre doivent provenir du pool du serveur."
 
@@ -5719,7 +5719,7 @@ msgid "Диалог — один разговор с консультантом.
 msgstr "Un échange est une conversation avec le coach IA. Il dure jusqu’à ce que vous en commenciez un nouveau, changiez de rubrique ou n’écriviez rien pendant une demi-heure."
 
 #. js-lingui-explicit-id
-#: server/routes/consultationGate.ts:96
+#: server/routes/consultationGate.ts:83
 msgid "Диалог стал слишком длинным. Начните новый."
 msgstr "Cet échange est devenu trop long. Commencez-en un nouveau."
 
@@ -5729,7 +5729,7 @@ msgid "Диалоги консультанта"
 msgstr "Échanges avec le coach IA"
 
 #. js-lingui-explicit-id
-#: server/routes/consultationGate.ts:82
+#: server/routes/consultationGate.ts:69
 msgid "Диалоги этого месяца закончились."
 msgstr "Les échanges de ce mois sont épuisés."
 
@@ -5739,7 +5739,7 @@ msgid "дирхамы"
 msgstr "dirhams"
 
 #. js-lingui-explicit-id
-#: server/routes/careerCommandRoutes.ts:397
+#: server/routes/careerCommandRoutes.ts:367
 #: server/routes/skillConfirmationRoutes.ts:197
 #: server/routes/skillQuizApplyRoute.ts:96
 msgid "Диспетчер карьерных команд недоступен."
@@ -7013,7 +7013,7 @@ msgid "Забыли пароль?"
 msgstr "Mot de passe oublié ?"
 
 #. js-lingui-explicit-id
-#: server/routes/workspaceHandlers.ts:73
+#: server/routes/workspaceHandlers.ts:63
 msgid "Завершение настройки временно недоступно."
 msgstr "La finalisation de la configuration est momentanément indisponible."
 
@@ -8605,7 +8605,7 @@ msgid "ИИ-консультант"
 msgstr "Coach IA"
 
 #. js-lingui-explicit-id
-#: server/routes/experienceFactRewriteRoutes.ts:193
+#: server/routes/experienceFactRewriteRoutes.ts:178
 msgid "ИИ-консультант не успел подготовить формулировки. Попробуйте ещё раз."
 msgstr "Le coach IA n’a pas pu préparer les formulations à temps. Réessayez."
 
@@ -8620,7 +8620,7 @@ msgid "ИИ-консультант предложил правки"
 msgstr "Votre coach IA a suggéré des modifications"
 
 #. js-lingui-explicit-id
-#: server/routes/experienceFactRewriteRoutes.ts:179
+#: server/routes/experienceFactRewriteRoutes.ts:164
 msgid "ИИ-консультант сейчас недоступен."
 msgstr "Le coach IA est indisponible pour le moment."
 
@@ -9105,7 +9105,7 @@ msgid "Источник данных"
 msgstr "Source"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateCompanyRoutes.ts:105
+#: server/routes/candidateCompanyRoutes.ts:101
 msgid "Источник неизвестен"
 msgstr "Source inconnue"
 
@@ -10069,7 +10069,7 @@ msgid "Команда {team}"
 msgstr "Équipe de {team}"
 
 #. js-lingui-explicit-id
-#: server/routes/careerCommandRoutes.ts:411
+#: server/routes/careerCommandRoutes.ts:381
 msgid "Команда не найдена."
 msgstr "Commande introuvable."
 
@@ -10152,13 +10152,13 @@ msgid "Компания"
 msgstr "Entreprise"
 
 #. js-lingui-explicit-id
-#: server/routes/companiesRoute.ts:87
+#: server/routes/companiesRoute.ts:69
 msgid "Компания не найдена в реестре"
 msgstr "Entreprise introuvable dans le registre"
 
 #. js-lingui-explicit-id
 #: server/routes/b640CompanyPeople.ts:200
-#: server/routes/candidateCompanyRoutes.ts:363
+#: server/routes/candidateCompanyRoutes.ts:359
 msgid "Компания не найдена в текущей подборке."
 msgstr "Cette entreprise ne figure pas dans vos offres recommandées actuelles."
 
@@ -11198,12 +11198,12 @@ msgid "Название блока"
 msgstr "Nom du bloc"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateCompanyRoutes.ts:542
+#: server/routes/candidateCompanyRoutes.ts:538
 msgid "Название компании не указано."
 msgstr "Le nom de l’entreprise n’est pas indiqué."
 
 #. js-lingui-explicit-id
-#: server/routes/careerRoleChangeRoute.ts:54
+#: server/routes/careerRoleChangeRoute.ts:49
 msgid "Название роли не прочиталось."
 msgstr "Impossible de lire l’intitulé du poste."
 
@@ -12561,7 +12561,7 @@ msgid "Не удалось взять фото из LinkedIn."
 msgstr "Impossible de récupérer la photo depuis LinkedIn."
 
 #. js-lingui-explicit-id
-#: server/routes/passkeyLoginRoutes.ts:24
+#: server/routes/passkeyLoginRoutes.ts:19
 msgid "Не удалось войти. Войдите по паролю."
 msgstr "Connexion impossible. Connectez-vous avec votre mot de passe."
 
@@ -12841,7 +12841,7 @@ msgid "Не удалось обработать расписание."
 msgstr "Impossible de traiter le planning."
 
 #. js-lingui-explicit-id
-#: src/features/vacancies/vacancyLetterApproval.ts:203
+#: src/features/vacancies/vacancyLetterApproval.ts:193
 msgid "Не удалось определить язык письма. Выберите его вручную."
 msgstr "Impossible de détecter la langue de la lettre. Choisissez-la manuellement."
 
@@ -13153,7 +13153,7 @@ msgid "Не удалось сохранить расчёт. Повторите �
 msgstr "Impossible d’enregistrer le calcul. Réessayez."
 
 #. js-lingui-explicit-id
-#: src/features/vacancies/vacancyLetterApproval.ts:145
+#: src/features/vacancies/vacancyLetterApproval.ts:135
 msgid "Не удалось сохранить снимок письма."
 msgstr "Impossible d’enregistrer la version de la lettre de motivation."
 
@@ -13457,7 +13457,7 @@ msgid "Неизвестно"
 msgstr "Inconnu"
 
 #. js-lingui-explicit-id
-#: server/routes/matchedVacancyRoutes.ts:760
+#: server/routes/matchedVacancyRoutes.ts:635
 msgid "Неизвестное значение фильтра вакансий"
 msgstr "Valeur inconnue du filtre d’offres"
 
@@ -13776,7 +13776,7 @@ msgstr "Nouvel objectif"
 #. js-lingui-explicit-id
 #: src/features/appUpdate/useDesktopUpdater.ts:71
 msgid "Новое"
-msgstr ""
+msgstr "Nouveau"
 
 #. js-lingui-explicit-id
 #: server/domain/candidateStatus.ts:43
@@ -14005,7 +14005,7 @@ msgid "нужен результат к сроку, а данных, време�
 msgstr "un résultat est attendu à une échéance, avec peu de données, de temps ou d’aide d’autres équipes"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateCompanyRoutes.ts:579
+#: server/routes/candidateCompanyRoutes.ts:575
 msgid "Нужен список от 1 до {limit} компаний."
 msgstr "Il faut une liste de 1 à {limit} entreprises."
 
@@ -14117,7 +14117,7 @@ msgid "Нужна ссылка на пост linkedin.com или текст по
 msgstr "Indiquez un lien vers une publication linkedin.com ou le texte de la publication (3 000 caractères maximum)."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateCompanyRoutes.ts:730
+#: server/routes/candidateCompanyRoutes.ts:726
 msgid "Нужно включить режим «Вы в поиске», чтобы искать контакты рекрутёров."
 msgstr "Activez « En recherche d’emploi » pour chercher des contacts de recruteurs."
 
@@ -14198,7 +14198,7 @@ msgid "Обновите анкету перед сохранением."
 msgstr "Actualisez le questionnaire avant d’enregistrer."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateRoutes.ts:783
+#: server/routes/candidateRoutes.ts:743
 msgid "Обновите приложение, чтобы сохранить резюме."
 msgstr "Mettez l’application à jour pour enregistrer votre CV."
 
@@ -14330,7 +14330,7 @@ msgid "общий знакомый: {via}"
 msgstr "contact commun : {via}"
 
 #. js-lingui-explicit-id
-#: server/routes/coachRoutes.ts:496
+#: server/routes/coachRoutes.ts:463
 msgid "Объект не найден."
 msgstr "Élément introuvable."
 
@@ -14345,7 +14345,7 @@ msgid "объём индекса, запросов в секунду, как б�
 msgstr "taille de l’index, requêtes par seconde, délai d’apparition des modifications dans la recherche"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateCompanyRoutes.ts:138
+#: server/routes/candidateCompanyRoutes.ts:134
 msgid "Объявление вакансии"
 msgstr "Annonce de l’offre"
 
@@ -14371,7 +14371,7 @@ msgid "Один из выбранных источников не подключ
 msgstr "L’une des sources choisies n’est pas connectée."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateRoutes.ts:418
+#: server/routes/candidateRoutes.ts:394
 msgid "Один из фактов не найден — обновите страницу и повторите."
 msgstr "Un des éléments est introuvable. Actualisez la page et réessayez."
 
@@ -15740,7 +15740,7 @@ msgid "Откройте новую вакансию"
 msgstr "Ouvrez une nouvelle offre"
 
 #. js-lingui-explicit-id
-#: server/routes/coachRoutes.ts:572
+#: server/routes/coachRoutes.ts:512
 msgid "Откройте обсуждение из карьерного дневника."
 msgstr "Ouvrez l’échange depuis votre journal de carrière."
 
@@ -17095,7 +17095,7 @@ msgid "Перед добавлением записи проверяются н�
 msgstr "Nous vérifions que les entrées ne contiennent pas de données confidentielles de l’employeur avant de les ajouter. Seul ce que vous avez écrit va dans votre profil."
 
 #. js-lingui-explicit-id
-#: server/routes/reputationAuditRoutes.ts:31
+#: server/routes/reputationAuditRoutes.ts:33
 msgid "Перед запуском проверьте план запросов цифрового следа."
 msgstr "Avant de lancer, vérifiez le plan de requêtes de votre présence en ligne."
 
@@ -17106,7 +17106,7 @@ msgstr "Envoyez jusqu’à 100 de vos candidatures refusées."
 
 #. js-lingui-explicit-id
 #: server/billing/billingRoutes.ts:341
-#: server/routes/coachRoutes.ts:480
+#: server/routes/coachRoutes.ts:447
 msgid "Передайте корректный Idempotency-Key."
 msgstr "Indiquez une clé Idempotency-Key valide."
 
@@ -18621,7 +18621,7 @@ msgid "Позиция опыта изменилась. Обновите проф
 msgstr "Cette expérience a changé. Actualisez votre profil et réessayez."
 
 #. js-lingui-explicit-id
-#: server/routes/recruiterIntelligenceRoutes.ts:125
+#: server/routes/recruiterIntelligenceRoutes.ts:111
 msgid "Поиск контактов временно недоступен. Попробуйте ещё раз позже."
 msgstr "La recherche de contacts est temporairement indisponible. Réessayez plus tard."
 
@@ -18636,12 +18636,12 @@ msgid "Поиск по связям"
 msgstr "Rechercher parmi les contacts"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateCompanyRoutes.ts:741
+#: server/routes/candidateCompanyRoutes.ts:737
 msgid "Поиск рекрутёра временно недоступен."
 msgstr "La recherche de recruteurs est temporairement indisponible."
 
 #. js-lingui-explicit-id
-#: server/routes/vacancyRoutes.ts:58
+#: server/routes/vacancyRoutes.ts:59
 msgid "Поисковое направление не найдено."
 msgstr "Cette direction de recherche est introuvable."
 
@@ -18666,7 +18666,7 @@ msgid "Пока остаюсь как есть"
 msgstr "Je reste où je suis pour l’instant"
 
 #. js-lingui-explicit-id
-#: server/routes/vacancyRoutes.ts:357
+#: server/routes/vacancyRoutes.ts:359
 msgid "Пока профиль не подтверждён, выбирать роль не из чего."
 msgstr "Tant que votre profil n’est pas confirmé, il n’y a pas de poste à choisir."
 
@@ -19560,7 +19560,7 @@ msgid "Правок пока нет"
 msgstr "Aucune modification pour l’instant"
 
 #. js-lingui-explicit-id
-#: server/routes/careerCommandRoutes.ts:194
+#: server/routes/careerCommandRoutes.ts:188
 msgid "Предложение было отклонено."
 msgstr "La suggestion a été refusée."
 
@@ -20463,7 +20463,7 @@ msgid "Проверьте ответы."
 msgstr "Vérifiez vos réponses."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateCompanyRoutes.ts:456
+#: server/routes/candidateCompanyRoutes.ts:452
 msgid "Проверьте параметры вакансий компании."
 msgstr "Vérifiez les réglages des offres de l’entreprise."
 
@@ -20489,7 +20489,7 @@ msgstr "Vérifiez les réglages de la file."
 
 #. js-lingui-explicit-id
 #: server/routes/b640CompanyRoutes.ts:54
-#: server/routes/candidateCompanyRoutes.ts:398
+#: server/routes/candidateCompanyRoutes.ts:394
 #: server/routes/candidateCompanyWantRoutes.ts:55
 msgid "Проверьте параметры списка компаний."
 msgstr "Vérifiez les réglages de la liste d’entreprises."
@@ -20544,7 +20544,7 @@ msgstr "Relisez votre lettre de motivation et envoyez-la"
 #. js-lingui-explicit-id
 #: server/routes/b640ContactMessageVariantRoutes.ts:60
 #: server/routes/b640LinkedinDraftVariantRoutes.ts:117
-#: server/routes/factRewriteVariantRoutes.ts:91
+#: server/routes/factRewriteVariantRoutes.ts:63
 #: server/routes/textVariantRoutes.ts:156
 msgid "Проверьте пожелание."
 msgstr "Vérifiez votre demande."
@@ -20955,7 +20955,7 @@ msgid "Профиль изменился после подготовки. Обн
 msgstr "Votre profil a changé après la préparation de la proposition. Actualisez la proposition avant de réessayer."
 
 #. js-lingui-explicit-id
-#: server/routes/careerCommandRoutes.ts:349
+#: server/routes/careerCommandRoutes.ts:325
 msgid "Профиль изменился после подготовки. Обновите предложение перед применением."
 msgstr "Votre profil a changé après la préparation. Actualisez la suggestion avant de l’appliquer."
 
@@ -21123,22 +21123,22 @@ msgid "Публикацию в LinkedIn подтверждает и запуск
 msgstr "Vous confirmez et lancez vous-même la publication sur LinkedIn."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateCompanyRoutes.ts:98
+#: server/routes/candidateCompanyRoutes.ts:97
 msgid "Публичный источник"
 msgstr "Source publique"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateCompanyRoutes.ts:141
+#: server/routes/candidateCompanyRoutes.ts:137
 msgid "Публичный профиль"
 msgstr "Profil public"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateCompanyRoutes.ts:140
+#: server/routes/candidateCompanyRoutes.ts:136
 msgid "Публичный профиль LinkedIn"
 msgstr "Profil LinkedIn public"
 
 #. js-lingui-explicit-id
-#: server/routes/experienceFactRewriteRoutes.ts:236
+#: server/routes/experienceFactRewriteRoutes.ts:221
 msgid "Пункт пустой или слишком длинный, либо все пункты убраны. Поправьте и примите снова."
 msgstr "Un point est vide ou trop long, ou tous les points ont été retirés. Corrigez puis acceptez de nouveau."
 
@@ -21463,7 +21463,7 @@ msgid "Раздел не загрузился"
 msgstr "Cette rubrique ne s’est pas chargée"
 
 #. js-lingui-explicit-id
-#: server/routes/careerCommandRoutes.ts:135
+#: server/routes/careerCommandRoutes.ts:129
 msgid "Раздел профиля изменился. Обновите предложение ИИ-консультанта."
 msgstr "La section du profil a changé. Actualisez la suggestion du coach IA."
 
@@ -23063,9 +23063,9 @@ msgid "Сервис вернул ответ неожиданной формы."
 msgstr "Le service a renvoyé une réponse inattendue."
 
 #. js-lingui-explicit-id
-#: src/features/applications/applicationsApi.ts:222
-#: src/features/applications/applicationsApi.ts:229
-#: src/features/applications/applicationsApi.ts:237
+#: src/features/applications/applicationsApi.ts:214
+#: src/features/applications/applicationsApi.ts:217
+#: src/features/applications/applicationsApi.ts:221
 #: src/features/i18n/activateDictionary.ts:12
 msgid "Сервис вернул ответ неожиданной формы. Повторите запрос."
 msgstr "Nous avons reçu une réponse inattendue. Réessayez."
@@ -23373,7 +23373,7 @@ msgstr "Entretien à venir · {company}"
 
 #. js-lingui-explicit-id
 #: server/routes/candidateFootprintRoutes.ts:236
-#: server/routes/reputationAuditRoutes.ts:32
+#: server/routes/reputationAuditRoutes.ts:34
 msgid "Скоро: ждёт утверждения текста согласия."
 msgstr "Bientôt disponible : le texte du consentement est en attente de validation."
 
@@ -23597,7 +23597,7 @@ msgid "Слишком много запросов. Повторите дейст
 msgstr "Trop de requêtes. Réessayez dans {seconds} s."
 
 #. js-lingui-explicit-id
-#: server/routes/consultationGate.ts:73
+#: server/routes/consultationGate.ts:60
 msgid "Слишком много запросов. Попробуйте позже."
 msgstr "Trop de requêtes. Réessayez plus tard."
 
@@ -23654,7 +23654,7 @@ msgid "Смена профессии"
 msgstr "Reconversion"
 
 #. js-lingui-explicit-id
-#: server/routes/vacancyRoutes.ts:382
+#: server/routes/vacancyRoutes.ts:384
 msgid "Смена роли обнуляет накопленную воронку — назовите причину, чтобы она осталась в истории."
 msgstr "Changer de poste remet votre entonnoir à zéro. Indiquez un motif pour qu’il reste dans l’historique."
 
@@ -23812,7 +23812,7 @@ msgid "Сначала добавьте в профиль опыт."
 msgstr "Ajoutez d’abord de l’expérience à votre profil."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateCompanyRoutes.ts:667
+#: server/routes/candidateCompanyRoutes.ts:663
 msgid "Сначала добавьте компанию в «Хочу»."
 msgstr "Ajoutez d’abord l’entreprise à Entreprises cibles."
 
@@ -24226,7 +24226,7 @@ msgid "Создать резюме под вакансию"
 msgstr "Créer un CV pour cette offre"
 
 #. js-lingui-explicit-id
-#: server/routes/coachRoutes.ts:565
+#: server/routes/coachRoutes.ts:508
 msgid "Сократите вопрос до 7000 символов."
 msgstr "Raccourcissez votre question à 7000 caractères."
 
@@ -24548,7 +24548,7 @@ msgstr "Vos entretiens ne se sont pas chargés."
 
 #. js-lingui-explicit-id
 #: server/routes/applicationOperationsRoutes.ts:472
-#: server/routes/candidateCompanyRoutes.ts:375
+#: server/routes/candidateCompanyRoutes.ts:371
 msgid "Список компаний временно недоступен."
 msgstr "La liste des entreprises est temporairement indisponible."
 
@@ -25182,7 +25182,7 @@ msgid "Такого оффера нет"
 msgstr "Cette proposition est introuvable"
 
 #. js-lingui-explicit-id
-#: server/routes/careerCommandRoutes.ts:191
+#: server/routes/careerCommandRoutes.ts:185
 msgid "Такого предложения нет в сохранённом карьерном ходе."
 msgstr "Cette suggestion ne figure pas dans l’échange de carrière enregistré."
 
@@ -25249,7 +25249,7 @@ msgid "Тариф"
 msgstr "Tarif"
 
 #. js-lingui-explicit-id
-#: server/routes/consultationGate.ts:53
+#: server/routes/consultationGate.ts:42
 #: server/routes/tariffQuotaGuard.ts:56
 msgid "Тариф сейчас не удалось проверить. Попробуйте ещё раз через минуту."
 msgstr "Impossible de vérifier votre tarif pour le moment. Réessayez dans une minute."
@@ -26195,7 +26195,7 @@ msgid "Укажите показатель"
 msgstr "Saisissez l’indicateur"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateCompanyRoutes.ts:658
+#: server/routes/candidateCompanyRoutes.ts:654
 msgid "Укажите следующий шаг и проверьте дату."
 msgstr "Indiquez la prochaine étape et vérifiez la date."
 
@@ -26593,8 +26593,8 @@ msgid "Факты из ответов"
 msgstr "Faits tirés de vos réponses"
 
 #. js-lingui-explicit-id
-#: server/routes/experienceFactRewriteRoutes.ts:225
-#: server/routes/factRewriteVariantRoutes.ts:80
+#: server/routes/experienceFactRewriteRoutes.ts:210
+#: server/routes/factRewriteVariantRoutes.ts:58
 msgid "Факты или места работы изменились. Обновите профиль, и ИИ-консультант предложит заново."
 msgstr "Les éléments ou les postes ont changé. Actualisez le profil et le coach IA vous proposera de nouvelles formulations."
 
@@ -27752,7 +27752,7 @@ msgid "Электронная почта"
 msgstr "E-mail"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateRoutes.ts:389
+#: server/routes/candidateRoutes.ts:367
 msgid "Элемент памяти не найден."
 msgstr "Élément de mémoire introuvable."
 
@@ -27802,7 +27802,7 @@ msgid "Эта правка сейчас действует: возвращать
 msgstr "Cette modification est déjà en vigueur. Il n’y a rien à rétablir."
 
 #. js-lingui-explicit-id
-#: server/routes/experienceFactRewriteRoutes.ts:352
+#: server/routes/experienceFactRewriteRoutes.ts:323
 msgid "Эта правка уже отменена."
 msgstr "Cette modification a déjà été annulée."
 
