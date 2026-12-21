@@ -6,6 +6,8 @@ import {
 } from './placementBoardRollout';
 import { abortableSleep } from './abortableSleep';
 import {
+  MAINTENANCE_SNAPSHOT_MAX_AGE_MS,
+  REGISTRY_SNAPSHOT_MAX_AGE_MS,
   type RegistryInputs,
   readRegistrySnapshot,
   registryFingerprint,
@@ -145,6 +147,22 @@ export function readRegistryInputs(databasePath: string): RegistryInputs {
   }
 }
 
+function readAdminInputs(
+  databasePath: string,
+  fallback: readonly RegisteredVacancySource[],
+): readonly RegisteredVacancySource[] {
+  try {
+    const database = new DatabaseSync(databasePath, { readOnly: true });
+    try {
+      return readAdminSources(database);
+    } finally {
+      database.close();
+    }
+  } catch {
+    return fallback;
+  }
+}
+
 /** Реестр из кода выпуска (`defaults`) и прочитанного из базы. */
 export function buildRegistry(
   inputs: RegistryInputs,
@@ -245,10 +263,16 @@ function registryFor(options: ComposeVacancyEngineOptions): RegisteredVacancySou
   const path = registrySnapshotPath(options.databasePath);
   const fingerprint = registryFingerprintNow();
   let reason = 'снимок не запрошен';
-  if (options.registry === 'read') {
-    const snapshot = readRegistrySnapshot(path, fingerprint, Date.now());
+  if (options.registry) {
+    const maxAge =
+      options.registry === 'write' ? MAINTENANCE_SNAPSHOT_MAX_AGE_MS : REGISTRY_SNAPSHOT_MAX_AGE_MS;
+    const snapshot = readRegistrySnapshot(path, fingerprint, Date.now(), maxAge);
     if (snapshot.ok) {
-      const sources = buildRegistry(snapshot.inputs);
+      // Админские источники читаются заново: это один небольшой запрос, а ссылку админ мог добавить после снимка.
+      const sources = buildRegistry({
+        companies: snapshot.inputs.companies,
+        adminSources: readAdminInputs(options.databasePath, snapshot.inputs.adminSources),
+      });
       log?.info(
         { source: 'снимок', ageMs: snapshot.ageMs, companies: snapshot.inputs.companies.length, sources: sources.length },
         'registry-loaded',

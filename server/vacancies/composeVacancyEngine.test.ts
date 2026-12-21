@@ -82,6 +82,10 @@ describe('composeVacancyEngine (B230)', () => {
       'registry-loaded:пересчёт',
       'registry-loaded:снимок',
     ]);
+    // Рестарт обслуживания в течение двух часов берёт свежий снимок и не читает справочник заново.
+    const restarted = composeVacancyEngine({ ...base, registry: 'write', registryLog });
+    expect(lines.at(-1)?.fields.source).toBe('снимок');
+    restarted.close();
 
     const ids = (engine: typeof http.engine) => engine.getSources().map((s) => s.id).sort();
     expect(ids(http.engine)).toEqual(ids(maintenance.engine));

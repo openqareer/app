@@ -13,6 +13,8 @@ import type { DirectoryCompany } from './companyDirectorySources';
  * отбрасывает снимок.
  */
 export const REGISTRY_SNAPSHOT_MAX_AGE_MS = 36 * 3_600_000;
+/** Обслуживание перезапускается каждые 20–60 мин от выкаток; снимок моложе двух часов берёт и оно. */
+export const MAINTENANCE_SNAPSHOT_MAX_AGE_MS = 2 * 3_600_000;
 const FORMAT = 2;
 
 export interface RegistryInputs {
@@ -53,7 +55,12 @@ export function writeRegistrySnapshot(
   renameSync(temporary, path);
 }
 
-export function readRegistrySnapshot(path: string, fingerprint: string, nowMs: number): SnapshotRead {
+export function readRegistrySnapshot(
+  path: string,
+  fingerprint: string,
+  nowMs: number,
+  maxAgeMs = REGISTRY_SNAPSHOT_MAX_AGE_MS,
+): SnapshotRead {
   let parsed: {
     format?: unknown;
     writtenAtMs?: unknown;
@@ -73,7 +80,7 @@ export function readRegistrySnapshot(path: string, fingerprint: string, nowMs: n
     return { ok: false, reason: 'отпечаток читающего кода или окружения не совпал' };
   }
   const ageMs = nowMs - parsed.writtenAtMs;
-  if (ageMs > REGISTRY_SNAPSHOT_MAX_AGE_MS) return { ok: false, reason: 'снимок старше 36 часов' };
+  if (ageMs > maxAgeMs) return { ok: false, reason: `снимок старше ${Math.round(maxAgeMs / 3_600_000)} ч` };
   const { companies, adminSources } = parsed.inputs ?? {};
   if (!Array.isArray(companies) || !Array.isArray(adminSources) || companies.length === 0) {
     return { ok: false, reason: 'в снимке нет компаний' };
