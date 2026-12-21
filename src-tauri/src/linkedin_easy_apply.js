@@ -147,6 +147,9 @@
     if (notices.some(isThisSent)) return { code: 'already_sent' };
     // Окно отклика уже открыто и ещё грузится: повторно «Easy Apply» не нажимать.
     if (dialogs.some(has(/\bapply to\b/i))) return { code: 'waiting' };
+    // Отправка уже нажата, а ответа нет: заново форму не открываем, чтобы отклик не ушёл дважды.
+    if (window.__oqEasyApply && window.__oqEasyApply.pressed)
+      return appliedBefore() || { code: 'waiting' };
     var open = findButton(document, /^easy apply\b/i);
     if (open) {
       // Форма откроется заново: прежнюю проверку кандидата к ней не относим.
@@ -194,6 +197,22 @@
     if (memo.file) answer.resumeFile = memo.file;
     answer.resumeOurs = ours();
     return answer;
+  };
+
+  // «Submit application» нажимаем один раз: форма после обрыва может остаться на месте.
+  if (memo.pressed) return reply({ code: 'waiting' });
+
+  // Вид формы в момент проверки: по нему видно, что шаг или ответы с тех пор другие.
+  var look = function () {
+    var fields = [].slice
+      .call(dialog.querySelectorAll('input, textarea, select'))
+      .filter(function (field) {
+        return field.type !== 'hidden' && field.type !== 'file';
+      })
+      .map(function (field) {
+        return [field.id, field.value, !!field.checked];
+      });
+    return JSON.stringify([norm(dialog.textContent), fields]);
   };
 
   // Готовую форму кандидат проверил и мог поправить: при отправке её не заполняем заново.
@@ -409,11 +428,18 @@
   if (submit && checked) {
     // Кандидату обещан его файл: с другим не отправляем.
     if (ACT.resume && !ours()) return reply({ code: 'resume_lost' });
+    // Шаг или ответы уже не те, что кандидат проверил: показываем их ещё раз.
+    if (memo.look !== look()) {
+      memo.look = look();
+      return reply({ code: 'ready' });
+    }
+    memo.pressed = true;
     submit.click();
     return reply({ code: 'submitting' });
   }
   if (submit) {
     memo.checked = dialog;
+    memo.look = look();
     return reply({ code: 'ready' });
   }
   var next = findButton(
@@ -421,6 +447,7 @@
     /^(continue to next step|review your application|next|review|continue)$/i,
   );
   if (next) {
+    memo.look = null;
     next.click();
     return reply({ code: 'next' });
   }

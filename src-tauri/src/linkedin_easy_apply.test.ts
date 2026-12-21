@@ -188,9 +188,38 @@ describe('B641: ответы в форме Easy Apply в окне LinkedIn пр�
     p.doc.getElementById('s1')!.hidden = false;
     field('ct').value = 'Дубай';
     field('why').value = 'My own words.';
+    // Шаг и ответы уже не те, что он проверил: сначала показываем ещё раз.
+    expect(p.confirm().at(-1)).toBe('ready');
+    expect(p.submitted()).toBe(false);
     expect(p.confirm().at(-1)).toBe('already_sent');
     expect(p.value('ct')).toBe('Дубай');
     expect(p.value('why')).toBe('My own words.');
+  });
+
+  it('поле на проверенном шаге изменилось — возвращает к проверке, а не отправляет', () => {
+    const p = page(FORM);
+    p.run();
+    (p.doc.getElementById('ct') as HTMLInputElement).value = 'Дубай';
+    expect(p.confirm().at(-1)).toBe('ready');
+    expect(p.submitted()).toBe(false);
+  });
+
+  it('LinkedIn не ответил на отправку — второй раз «Submit application» не нажимает', () => {
+    const p = page(FORM);
+    p.run();
+    let presses = 0;
+    // Обрыв: нажатие ушло, а форма осталась на месте.
+    p.doc.getElementById('submit')!.addEventListener(
+      'click',
+      (event) => {
+        presses += 1;
+        event.stopImmediatePropagation();
+      },
+      true,
+    );
+    p.confirm();
+    expect(p.confirm().at(-1)).toBe('waiting');
+    expect(presses).toBe(1);
   });
 
   it('форму, которой кандидат не видел, заполняет и показывает, а не отправляет', () => {
@@ -381,6 +410,8 @@ describe('B868: резюме под вакансию в форме Easy Apply', 
     const p = resumePage();
     p.run();
     (p.doc.getElementById('follow-company-checkbox') as HTMLInputElement).checked = true;
+    // Галочка другая: форма возвращается на проверку, затем уходит как есть.
+    expect(p.confirm().at(-1)).toBe('ready');
     p.confirm();
     expect(p.submitted()).toBe(true);
     expect(p.uploads()).toBe(1);

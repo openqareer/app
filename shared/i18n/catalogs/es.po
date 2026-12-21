@@ -15134,7 +15134,7 @@ msgid "Ответить · {missing, plural, one {# вопрос} few {# воп�
 msgstr "Responder · {missing, plural, one {# pregunta} other {# preguntas}}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:184
+#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:185
 msgid "Ответить в LinkedIn"
 msgstr "Responder en LinkedIn"
 
@@ -15519,7 +15519,7 @@ msgstr "Candidatura enviada · la empresa te pide rellenar un formulario en hh.r
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/linkedin/EasyApplyFill.tsx:45
-#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:172
+#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:173
 msgid "Отклик отправлен в LinkedIn"
 msgstr "Candidatura enviada en LinkedIn"
 
@@ -16573,7 +16573,7 @@ msgstr "Enviar respuestas"
 
 #. js-lingui-explicit-id
 #: shared/manualApply.ts:43
-#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:184
+#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:185
 msgid "Отправить в LinkedIn"
 msgstr "Enviar por LinkedIn"
 
