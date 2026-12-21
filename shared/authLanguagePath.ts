@@ -3,7 +3,10 @@
  * Русские адреса прежние, английские стоят под `/en`. Страницы одни и те же: язык
  * им задаёт префикс, а тексты берутся из словаря интерфейса (B845).
  */
-export type AuthLanguage = 'ru' | 'en';
+/** Языки с готовыми страницами входа. Остальные до перевода кабинета ведут на русские. */
+export const TRANSLATED_AUTH_LANGUAGES = ['en', 'de'] as const;
+export type TranslatedAuthLanguage = (typeof TRANSLATED_AUTH_LANGUAGES)[number];
+export type AuthLanguage = 'ru' | TranslatedAuthLanguage;
 
 export const AUTH_PATHS: readonly string[] = [
   '/login',
@@ -12,33 +15,37 @@ export const AUTH_PATHS: readonly string[] = [
   '/reset-password',
 ];
 
-const PREFIX = '/en';
-
 export interface SplitAuthPath {
   readonly language: AuthLanguage;
   /** Русский адрес страницы: по нему работает маршрутизатор. */
   readonly path: string;
 }
 
+export function isTranslatedAuthLanguage(value: string): value is TranslatedAuthLanguage {
+  return (TRANSLATED_AUTH_LANGUAGES as readonly string[]).includes(value);
+}
+
 export function splitAuthPath(pathname: string): SplitAuthPath {
-  if (pathname.startsWith(`${PREFIX}/`)) {
-    const rest = pathname.slice(PREFIX.length).replace(/\/$/u, '');
-    if (AUTH_PATHS.includes(rest)) return { language: 'en', path: rest };
+  for (const language of TRANSLATED_AUTH_LANGUAGES) {
+    const prefix = `/${language}`;
+    if (!pathname.startsWith(`${prefix}/`)) continue;
+    const rest = pathname.slice(prefix.length).replace(/\/$/u, '');
+    if (AUTH_PATHS.includes(rest)) return { language, path: rest };
   }
   return { language: 'ru', path: pathname };
 }
 
-/** Куда вести ссылку внутри потока входа: по-английски остаётся по-английски. */
+/** Куда вести ссылку внутри потока входа: на своём языке остаётся на своём. */
 export function localizeAuthTarget(target: string, language: AuthLanguage): string {
   if (language === 'ru') return target;
   const [path = '', query = ''] = target.split(/(?=\?)/u);
-  return AUTH_PATHS.includes(path) ? `${PREFIX}${path}${query}` : target;
+  return AUTH_PATHS.includes(path) ? `/${language}${path}${query}` : target;
 }
 
 /**
- * Адрес входа или регистрации для страницы сайта на языке `code`. Английский уже ведёт на свои страницы,
- * остальные языки до готовности входа оставляют русский адрес.
+ * Адрес входа или регистрации для страницы сайта на языке `code`. Языки с готовым входом ведут на свои
+ * страницы, остальные до готовности входа оставляют русский адрес.
  */
 export function authHrefFor(path: string, code: string): string {
-  return localizeAuthTarget(path, code === 'en' ? 'en' : 'ru');
+  return localizeAuthTarget(path, isTranslatedAuthLanguage(code) ? code : 'ru');
 }

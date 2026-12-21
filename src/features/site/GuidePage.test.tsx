@@ -53,7 +53,11 @@ describe('signup buttons keep the language of the article (B892)', () => {
     expect(new Set(hrefs)).toEqual(new Set(['/signup?from=guide']));
   });
 
-  it.each(['de', 'es', 'pt-BR', 'fr'])('leaves %s on the Russian signup: no page yet', (code) => {
+  it.each(['es', 'pt-BR', 'fr'])('leaves %s on the Russian signup: no page yet', (code) => {
     expect(guideSignupHref(code)).toBe('/signup?from=guide');
+  });
+
+  it('sends German articles to the German signup', () => {
+    expect(guideSignupHref('de')).toBe('/de/signup?from=guide');
   });
 });

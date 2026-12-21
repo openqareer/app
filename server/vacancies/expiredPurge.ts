@@ -106,7 +106,10 @@ function statements(database: DatabaseSync) {
   registerPoolText(database);
   return {
     window: database.prepare(
-      `SELECT rowid AS row, id, expired, octet_length(search_text) AS searchBytes,
+      // B901 21.12: размер поискового текста нужен только для итога по снятым; octet_length читает
+      // весь текст строки, а у живых он не используется (91 вызов, 18 с за 10 минут на проде).
+      `SELECT rowid AS row, id, expired,
+              CASE WHEN expired = 1 THEN octet_length(search_text) END AS searchBytes,
               first_seen_ms AS firstSeenMs FROM vacancy_pool_index
         WHERE rowid > ? ORDER BY rowid LIMIT ?`,
     ),
