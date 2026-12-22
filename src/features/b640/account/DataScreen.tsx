@@ -28,6 +28,7 @@ import { Link } from '../shell/Link';
 import { AccountDeletionRow } from './AccountDeletion';
 import { getAccountDeletion, type AccountDeletion } from './accountDeletionApi';
 import { countScheduledPosts } from '../platforms/linkedin/linkedinQueueApi';
+import { useHhOffered } from '../profile/hhOffer';
 import { ConsentDialog, ConsentItems, ConsentSwitch, ConsentTitle, useAction } from './consentParts';
 import {
   automationLine,
@@ -193,9 +194,14 @@ interface StopDialogProps {
 /** N5c: подтверждение «Остановить всё». */
 function StopDialog({ open, busy, failed, onStop, onClose }: StopDialogProps) {
   const mobile = useIsMobile();
+  // B845: кому hh.ru не предлагают, о его автооткликах не пишем.
+  const hh = useHhOffered();
+  const consequence = hh
+    ? t('Остановятся автоотклики на hh.ru и публикации в LinkedIn.')
+    : t('Остановятся публикации в LinkedIn.');
   return (
     <Dialog open={open} title={t('Остановить всё?')} className={mobile ? 'acc-sheet dlx-sheet' : undefined} onClose={onClose}>
-      <p className={mobile ? 'scx-dl' : 'c5-lead'}>{t('Остановятся автоотклики на hh.ru и публикации в LinkedIn.')}</p>
+      <p className={mobile ? 'scx-dl' : 'c5-lead'}>{consequence}</p>
       {failed ? <ErrorLine text={t('Остановить не получилось')} /> : null}
       <div className={mobile ? 'acc-sheet-acts' : 'actions'}>
         <button

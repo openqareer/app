@@ -154,14 +154,21 @@ export async function getApplicationQuota(signal?: AbortSignal): Promise<B640App
   return readDataObject<B640ApplicationQuota>(await apiFetch(`${BASE}/application-quota`, { signal }));
 }
 
-/** B715: одна вакансия пула для карточки v04, когда её нет в загруженной подборке. */
-export async function getVacancyCard(vacancyId: string, signal?: AbortSignal): Promise<MatchedVacancyItem> {
+async function readVacancyItem(path: string, signal?: AbortSignal): Promise<MatchedVacancyItem> {
   const data = await readDataObject<MatchedVacancyItem>(
-    await apiFetch(`${BASE}/vacancies/${encodeURIComponent(vacancyId)}`, { signal }),
+    await apiFetch(`${BASE}/vacancies/${path}`, { signal }),
   );
   if (typeof data.cluster?.id !== 'string' || !data.explanation) throw malformedResponseError();
   return data;
 }
+
+/** B715: одна вакансия пула для карточки v04, когда её нет в загруженной подборке. */
+export const getVacancyCard = (vacancyId: string, signal?: AbortSignal) =>
+  readVacancyItem(encodeURIComponent(vacancyId), signal);
+
+/** B845: та же вакансия строкой списка (с видом процента) — для «Сохранённых». */
+export const getVacancyRow = (vacancyId: string, signal?: AbortSignal) =>
+  readVacancyItem(`${encodeURIComponent(vacancyId)}?view=row`, signal);
 
 /** B797: сверить открытую карточку с площадкой. */
 export async function postVacancyLiveness(

@@ -3,12 +3,12 @@ import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import type { OwnVacancy } from '../../../../../shared/b640OwnVacancy';
 import { useCurrencyRates } from '../../../vacancies/useCurrencyRates';
 import type { ApplicationView } from '../../../applications/applicationsApi';
-import { useMatchedPool, type MatchedPool } from '../../../vacancies/useMatchedPool';
+import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { OWN_VACANCY_ID_PREFIX } from '../../../../../shared/b640OwnVacancy';
 import { Link, useToast } from '../../kit';
 import { buildNodePath } from '../../routes';
 import { type MoneyCurrency } from '../format';
-import { groupIds, savedEntry } from '../cityChoice';
+import { groupIds } from '../cityChoice';
 import { isSaved, useVacancyLinks, type VacancyLinks } from '../vacancyLinks';
 import { CountTitle, LoadErrors, LoadingLine } from './ListParts';
 import { SERVER_SORT, nextSort, sortItems, type SortState } from './sortModel';
@@ -17,7 +17,7 @@ import { TableBlock } from './TableBlock';
 import { OwnRows } from './OwnRows';
 import { SavedClosed } from './SavedClosed';
 import { useOwnVacancies } from './useOwnVacancies';
-import { savedMissingFromPool, useSavedBeyondPool } from './savedBeyondPool';
+import { platformBookmarks, useSavedReads } from './savedReads';
 
 const SAVED_WORD = (count: number): string =>
   t(
@@ -37,47 +37,25 @@ function EmptySaved() {
   );
 }
 
-/** Подборка читается порциями: пока найдены не все сохранённые, число не называем. */
-function isCounting(
-  pool: MatchedPool,
-  links: VacancyLinks,
-  hiddenIds: ReadonlySet<string>,
-  found: number,
-): boolean {
-  if (pool.reading !== true || pool.complete) return false;
-  const saved = [...links.byCluster].filter(([id, item]) => isSaved(item) && !hiddenIds.has(id));
-  return found < saved.length;
-}
-
-function useSavedItems(
-  pool: MatchedPool,
-  links: VacancyLinks,
-  hiddenIds: ReadonlySet<string>,
-  sortState: SortState | null,
-  rates: ReturnType<typeof useCurrencyRates>,
-) {
-  return useMemo(
-    () =>
-      sortItems(
-        pool.matched.filter(
-          (item) =>
-            isSaved(savedEntry(links.byCluster, item.cluster)) && !hiddenIds.has(item.cluster.id),
-        ),
-        sortState,
-        rates,
-      ),
-    [pool.matched, links.byCluster, hiddenIds, sortState, rates],
-  );
+/** Закладки на два города одной вакансии — одна строка, как в подборке (B879). */
+function oneRowPerVacancy(items: readonly MatchedVacancyItem[]): MatchedVacancyItem[] {
+  const covered = new Set<string>();
+  return items.filter((item) => {
+    if (covered.has(item.cluster.id)) return false;
+    for (const id of groupIds(item.cluster)) covered.add(id);
+    return true;
+  });
 }
 
 function SavedTop(props: {
-  pool: MatchedPool;
+  retry: () => void;
+  failed: boolean;
   links: VacancyLinks;
   count: number;
   counting: boolean;
   waiting: boolean;
 }) {
-  const { pool, links, count, counting, waiting } = props;
+  const { retry, failed, links, count, counting, waiting } = props;
   return (
     <>
       {count > 0 ? (
@@ -86,9 +64,9 @@ function SavedTop(props: {
         </div>
       ) : null}
       <LoadErrors
-        pool={pool}
+        pool={{ refresh: retry }}
         links={links}
-        poolFailed={pool.failed}
+        poolFailed={failed}
         poolText={t('Сохранённые вакансии не загрузились')}
       />
       {waiting ? <LoadingLine text={t('Загружаем сохранённые вакансии')} /> : null}
@@ -96,40 +74,30 @@ function SavedTop(props: {
   );
 }
 
-/** Сохранённые из подборки плюс те, что в неё не попали: живые читаются карточкой, снятые остаются строкой. */
+/** Сохранённые вакансии площадок, каждая по своему id: живые — в таблицу, снятые — строкой. */
 function useSavedRows(
-  pool: MatchedPool,
   links: VacancyLinks,
   hiddenIds: ReadonlySet<string>,
   sortState: SortState | null,
   rates: ReturnType<typeof useCurrencyRates>,
 ) {
-  const poolIds = useMemo(
-    () => new Set(pool.matched.flatMap((item) => groupIds(item.cluster))),
-    [pool.matched],
-  );
-  const poolDone = !pool.loading && pool.reading !== true && !pool.failed && !links.loading;
-  const beyond = useSavedBeyondPool(savedMissingFromPool(links.byCluster, poolIds), poolDone);
-  const extra = useMemo(
-    () => beyond.flatMap(({ read }) => (read.state === 'ready' ? [read.item] : [])),
-    [beyond],
-  );
-  const closedRows = beyond.filter(({ read }) => read.state === 'closed');
-  const items = useSavedItems(
-    { ...pool, matched: [...pool.matched, ...extra] },
-    links,
-    hiddenIds,
-    sortState,
-    rates,
-  );
-  const shown = items.length + closedRows.length;
-  const waiting =
-    shown === 0 &&
-    (pool.loading ||
-      pool.reading === true ||
-      links.loading ||
-      beyond.some(({ read }) => read.state === 'loading'));
-  return { items, closedRows, shown, waiting };
+  const bookmarks = useMemo(() => platformBookmarks(links.byCluster), [links.byCluster]);
+  const { saved, retry } = useSavedReads(bookmarks);
+  const items = useMemo(() => {
+    const ready = saved.flatMap(({ read }) =>
+      read.state === 'ready' && !hiddenIds.has(read.item.cluster.id) ? [read.item] : [],
+    );
+    return sortItems(oneRowPerVacancy(ready), sortState ?? SERVER_SORT, rates);
+  }, [saved, hiddenIds, sortState, rates]);
+  const closedRows = saved.filter(({ read }) => read.state === 'closed');
+  return {
+    items,
+    closedRows,
+    retry,
+    shown: items.length + closedRows.length,
+    reading: saved.some(({ read }) => read.state === 'loading'),
+    failed: saved.some(({ read }) => read.state === 'failed'),
+  };
 }
 
 /** Сохранённые свои вакансии (B843): в подборке их нет, строки даёт список своих. */
@@ -152,7 +120,7 @@ function useSavedOwn(links: VacancyLinks) {
 }
 
 interface SavedTableProps {
-  readonly items: ReturnType<typeof useSavedItems>;
+  readonly items: readonly MatchedVacancyItem[];
   readonly ownSaved: readonly OwnVacancy[];
   readonly removeOwn: (id: string) => void;
   readonly links: VacancyLinks;
@@ -182,13 +150,11 @@ function SavedTable({ items, ownSaved, removeOwn, links, rows, rates, sortState,
 
 /** Узел v06s: та же таблица по вакансиям, у которых карточка в стадии «сохранено». */
 export function SavedScreen() {
-  const pool = useMatchedPool();
   const links = useVacancyLinks();
   const rates = useCurrencyRates();
   const rows = useRowInteractions(links);
   const [sortState, setSortState] = useState<SortState | null>(null);
-  const { items, closedRows, shown, waiting } = useSavedRows(
-    pool,
+  const { items, closedRows, shown, reading, failed, retry } = useSavedRows(
     links,
     rows.hiddenIds,
     sortState,
@@ -196,19 +162,18 @@ export function SavedScreen() {
   );
   const { ownSaved, ownWaiting, removeOwn } = useSavedOwn(links);
   const total = shown + ownSaved.length;
-  const counting = isCounting(pool, links, rows.hiddenIds, items.length + ownSaved.length);
-  const loading = total === 0 && (waiting || ownWaiting);
-  const empty = !loading && total === 0 && !pool.failed && !links.failed;
+  const loading = total === 0 && (links.loading || reading || ownWaiting);
+  const empty = !loading && total === 0 && !failed && !links.failed;
   return (
     <div className="page" data-b640-node="v06s" data-b640-section="vacancies">
       {empty ? <EmptySaved /> : null}
       <section
         className="col vl vt-wrap is-v6"
-        {...(counting
+        {...(reading
           ? { 'aria-label': t('Сохранённые вакансии') }
           : { 'aria-labelledby': 'list-title' })}
       >
-        <SavedTop pool={pool} links={links} count={total} counting={counting} waiting={loading} />
+        <SavedTop retry={retry} failed={failed} links={links} count={total} counting={reading} waiting={loading} />
         {items.length + ownSaved.length > 0 ? (
           <SavedTable items={items} ownSaved={ownSaved} removeOwn={removeOwn} links={links} rows={rows} rates={rates} sortState={sortState} setSortState={setSortState} />
         ) : null}
