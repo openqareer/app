@@ -245,4 +245,17 @@ describe('B891: курсор запросов очереди ограничив�
       expect(plan).toMatch(/published_ms</u);
     }
   });
+
+  it('B886: называет площадки с записями в очереди и помнит список минуту', () => {
+    const store = open();
+    expect([...store.sourcesNeedingText(0)]).toEqual([]);
+    store.mergeSourceSlice(SOURCE, [vacancy(1), vacancy(2)]);
+    expect([...store.sourcesNeedingText(59_000)]).toEqual([]);
+    expect([...store.sourcesNeedingText(60_000)]).toEqual([SOURCE]);
+    store.mergeSourceSlice(
+      SOURCE,
+      [1, 2].map((n) => withWorkdayText(vacancy(n), 'Full text')),
+    );
+    expect([...store.sourcesNeedingText(120_000)]).toEqual([]);
+  });
 });

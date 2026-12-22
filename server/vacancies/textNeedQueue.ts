@@ -93,13 +93,13 @@ const isCursor = (value: unknown): value is FillCursor => {
   );
 };
 
-interface IndexRow {
+export interface IndexRow {
   readonly id: string;
   readonly sourceId: string;
   readonly ms: number | null;
 }
 
-interface Checked {
+export interface Checked {
   readonly row: IndexRow;
   readonly storedAt: string;
 }
@@ -113,10 +113,41 @@ const START: FillCursor = {
   done: false,
 };
 
+/** Проверка и постановка старых строк: одна и та же для общего прохода и прохода по площадкам. */
+export function prepareNeedRows(database: DatabaseSync) {
+  // Чтение и распаковка текста идут вне транзакции записи.
+  const check = database.prepare(
+    `SELECT p.stored_at AS storedAt, ${NEED_SQL('p')} AS need FROM vacancy_pool p WHERE p.id = ?`,
+  );
+  // Запись берёт строку, только если она не менялась с чтения: изменённую уже поставила запись.
+  const add = database.prepare(
+    `INSERT INTO vacancy_text_need (id, source_id, published_ms)
+       SELECT ?1, ?2, ?3 WHERE EXISTS (
+         SELECT 1 FROM vacancy_pool WHERE id = ?1 AND stored_at = ?4 AND expired_at IS NULL)
+     ON CONFLICT(id) DO NOTHING`,
+  );
+  return {
+    pick: (rows: readonly IndexRow[]): Checked[] =>
+      rows.flatMap((row) => {
+        // Источники без чтеца текста обход не спрашивает: в очередь им нечего делать.
+        if (!isDetailTextSource(row.sourceId)) return [];
+        const found = check.get(row.id) as { storedAt: string; need: number } | undefined;
+        return found?.need === 1 ? [{ row, storedAt: found.storedAt }] : [];
+      }),
+    queue: (needing: readonly Checked[]): number =>
+      needing.reduce(
+        (sum, { row, storedAt }) =>
+          sum + Number(add.run(row.id, row.sourceId, row.ms ?? 0, storedAt).changes),
+        0,
+      ),
+  };
+}
+
 function prepareFillStatements(database: DatabaseSync) {
   const head =
     'SELECT i.id AS id, i.source_id AS sourceId, i.published_ms AS ms FROM vacancy_pool_index i';
   return {
+    rows: prepareNeedRows(database),
     dated: database.prepare(
       `${head} WHERE i.expired = 0 AND i.published_ms IS NOT NULL AND i.published_ms <= ?1
           AND (i.published_ms < ?1 OR (i.published_ms = ?1 AND i.id < ?2))
@@ -124,17 +155,6 @@ function prepareFillStatements(database: DatabaseSync) {
     ),
     undated: database.prepare(
       `${head} WHERE i.expired = 0 AND i.published_ms IS NULL AND i.id > ?1 ORDER BY i.id LIMIT ?2`,
-    ),
-    // Чтение и распаковка текста идут вне транзакции записи.
-    check: database.prepare(
-      `SELECT p.stored_at AS storedAt, ${NEED_SQL('p')} AS need FROM vacancy_pool p WHERE p.id = ?`,
-    ),
-    // Запись берёт строку, только если она не менялась с чтения: изменённую уже поставила запись.
-    add: database.prepare(
-      `INSERT INTO vacancy_text_need (id, source_id, published_ms)
-         SELECT ?1, ?2, ?3 WHERE EXISTS (
-           SELECT 1 FROM vacancy_pool WHERE id = ?1 AND stored_at = ?4 AND expired_at IS NULL)
-       ON CONFLICT(id) DO NOTHING`,
     ),
   };
 }
@@ -162,18 +182,11 @@ function fillStep(
   size: number,
 ): { next: FillCursor; checked: number; queued: number } {
   const rows = readWindow(sql, at, size);
-  const needing: Checked[] = [];
-  for (const row of rows) {
-    // Источники без чтеца текста обход не спрашивает: в очередь им нечего делать.
-    if (!isDetailTextSource(row.sourceId)) continue;
-    const found = sql.check.get(row.id) as { storedAt: string; need: number } | undefined;
-    if (found?.need === 1) needing.push({ row, storedAt: found.storedAt });
-  }
+  const needing = sql.rows.pick(rows);
   const next = nextCursor(at, rows, size);
   let queued = 0;
   inTransaction(() => {
-    for (const { row, storedAt } of needing)
-      queued += Number(sql.add.run(row.id, row.sourceId, row.ms ?? 0, storedAt).changes);
+    queued = sql.rows.queue(needing);
     save(next);
   });
   return { next, checked: rows.length, queued };

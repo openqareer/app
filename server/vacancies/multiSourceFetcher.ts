@@ -47,7 +47,7 @@ import {
   createLinkedinGuestBudget,
   type LinkedinGuestBudget,
 } from './linkedinGuestBudget';
-import { fetchGenericCorporateVacancies } from './genericCorporateSiteAdapter';
+import { fetchGenericCorporateVacancies, hasTruncatedBoard } from './genericCorporateSiteAdapter';
 import type { RenderScriptPage } from './scriptPageRenderer';
 import { fetchBamboohrBoard } from './bamboohrBoardFetch';
 import { fetchPaycomBoard } from './paycomBoardFetch';
@@ -2527,16 +2527,6 @@ function peopleforceDetailField(html: string, label: 'Location' | 'Work type'): 
     if (gustoHtmlText(match[1] ?? '').toLowerCase() === label.toLowerCase()) {
       return gustoHtmlText(match[2] ?? '');
     }
-  }
-  return '';
-}
-
-function peopleforceDescription(html: string): string {
-  for (const opening of html.matchAll(/<div\b(?=[^>]*\bclass=["'][^"']*\b(?:tw-)?col-lg-8\b[^"']*["'])[^>]*>/gi)) {
-    const content = elementInnerHtml(html, 'div', opening)?.content ?? '';
-    const safeText = content.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ');
-    const description = gustoHtmlText(safeText);
-    if (description) return description;
   }
   return '';
 }
@@ -7494,6 +7484,8 @@ function eployFallbackPosting(html: string) {
 
 const ASHBY_GRAPHQL_LIST_QUERY =
   'query ApiJobBoardWithTeams($organizationHostedJobsPageName: String!) { jobBoard: jobBoardWithTeams(organizationHostedJobsPageName: $organizationHostedJobsPageName) { jobPostings { id title locationName employmentType } } }';
+import { elementInnerHtml } from './htmlElement';
+import { peopleforceDescription } from './peopleforceText';
 import { readJobPostingMicrodata } from './freehire/jsonLdPosting';
 const ASHBY_GRAPHQL_DETAIL_QUERY =
   'query ApiJobPosting($organizationHostedJobsPageName: String!, $jobPostingId: String!) { jobPosting(organizationHostedJobsPageName: $organizationHostedJobsPageName, jobPostingId: $jobPostingId) { id title descriptionHtml locationName } }';
@@ -11680,25 +11672,6 @@ function gustoHtmlText(value: string): string {
     .trim();
 }
 
-function elementInnerHtml(
-  html: string,
-  tagName: string,
-  opening: RegExpExecArray,
-): { content: string; end: number } | undefined {
-  if (opening.index === undefined) return undefined;
-  const start = opening.index + opening[0].length;
-  const tags = new RegExp('</?' + tagName + '\\b[^>]*>', 'gi');
-  tags.lastIndex = start;
-  let depth = 1;
-  let match: RegExpExecArray | null;
-  while ((match = tags.exec(html)) !== null) {
-    if (/^<\//.test(match[0])) depth -= 1;
-    else if (!/\/>$/.test(match[0])) depth += 1;
-    if (depth === 0) return { content: html.slice(start, match.index), end: tags.lastIndex };
-  }
-  return undefined;
-}
-
 function gustoDescription(html: string): string {
   let summary = '';
   const h1 = /<h1\b[^>]*>[\s\S]*?<\/h1>/i.exec(html);
@@ -13419,8 +13392,8 @@ async function fetchJsonApi(
   const board = parseAtsBoardSourceId(source.id);
   if (board && (await directoryHostIsPrivate(board.board, source.targetUrl)))
     throw new Error('vacancy_source_host_not_public');
-  if (board?.provider === 'gem') return fetchGemBoard(source, board.board);
-  if (board?.provider === 'rippling') return fetchRipplingBoard(source, board.board);
+  if (board?.provider === 'gem') return fetchGemBoard(source, board.board, deps.getKnownVacancy);
+  if (board?.provider === 'rippling') return fetchRipplingBoard(source, board.board, deps.getKnownVacancy);
   if (board?.provider === 'mokahr') return fetchMokaHRBoard(source, board.board);
   if (board?.provider === 'avature') return fetchAvatureBoard(source, board.board);
   if (board?.provider === 'cornerstone') return fetchCornerstoneBoard(source, board.board, deps);
@@ -14484,7 +14457,8 @@ async function fetchJsonOrCareerSite(
   if (source.type === 'career_site') {
     const generic = () =>
       fetchGenericCorporateVacancies(source, deps.fetchWithStealth, deps.renderScriptPage);
-    return deps.readingRules ? deps.readingRules.read(source, generic) : generic();
+    const read = await (deps.readingRules ? deps.readingRules.read(source, generic) : generic());
+    return hasTruncatedBoard(read) ? { vacancies: read, partial: true } : read;
   }
   if (source.type === 'json_api') {
     if (freehireFeedFor(source.id)) return fetchFreehireFeed(source.id, source.name);

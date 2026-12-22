@@ -82,8 +82,11 @@ describe('B845: письма кандидату на языке аккаунта
 
   it.each([
     ['ru', '/reset-password?', '/legal/privacy'],
+    ['en', '/en/reset-password?', '/en/legal/privacy'],
     ['de', '/de/reset-password?', '/en/legal/privacy'],
-    ['fr', '/en/reset-password?', '/en/legal/privacy'],
+    ['es', '/es/reset-password?', '/en/legal/privacy'],
+    ['pt-BR', '/pt-br/reset-password?', '/en/legal/privacy'],
+    ['fr', '/fr/reset-password?', '/en/legal/privacy'],
   ] as const)('сброс пароля: %s ведёт на готовые страницы', async (language, reset, policy) => {
     const { html } = await letter(language, LETTERS['сброс пароля']!);
     expect(html).toContain(`https://openqareer.com${reset}`);

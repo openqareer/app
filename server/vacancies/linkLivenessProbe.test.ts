@@ -251,3 +251,27 @@ describe('Career Ops · HTML evidence', () => {
     expect(judgeLinkOutcome(await probe(url), url).verdict).toBe(verdict);
   });
 });
+
+describe('B878 · адрес Workday без имени доски', () => {
+  const siteless = 'https://darktrace.wd3.myworkdayjobs.com/job/Cambridge/Engineer_JR1';
+  const withSite =
+    'https://darktrace.wd3.myworkdayjobs.com/DarktaceExternal/job/Cambridge/Engineer_JR1';
+
+  it('не снимает по 404 и 410 адрес без доски', () => {
+    for (const status of [404, 410])
+      expect(judgeLinkOutcome({ status }, siteless).verdict).toBe('unknown');
+  });
+
+  it('снимает по 404 адрес с доской', () => {
+    expect(judgeLinkOutcome({ status: 404 }, withSite).verdict).toBe('gone');
+  });
+});
+
+describe('B878 · сбой сети и защита частоты не закрывают вакансию', () => {
+  it('429, DNS и таймаут остаются «неизвестно»', () => {
+    const url = 'https://careers-acme.icims.com/jobs/1/engineer/job';
+    expect(judgeLinkOutcome({ status: 429 }, url).verdict).toBe('unknown');
+    expect(judgeLinkOutcome({ error: 'getaddrinfo ENOTFOUND' }, url).verdict).toBe('unknown');
+    expect(judgeLinkOutcome({ error: 'The operation was aborted' }, url).verdict).toBe('unknown');
+  });
+});

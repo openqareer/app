@@ -32,6 +32,7 @@ function maintenanceDist(release, body = 'run()') {
     'freehire-pages-worker.mjs': 'pages()',
     'freehire-pages-run.mjs': 'pages-run()',
     'heavy-read-worker.mjs': 'reads()',
+    'text-fetch-worker.mjs': 'texts()',
     'data/freehire/boards.tsv.gz': 'boards',
     'chunks/freehire-pages/chunk-A.mjs': 'shared()',
     'chunks/chunk-HAND.mjs': 'hand()',
