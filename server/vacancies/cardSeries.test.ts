@@ -181,6 +181,24 @@ describe('B886: серия занимает одно место', () => {
     expect(lane.series[1]!.urls).toEqual([2, 3, 4, 5].map(url));
   });
 
+  it('проверка Cloudflare посреди серии вакансию не снимает: хост ждёт, карточки в очереди', async () => {
+    const lane = harness(3, () => [
+      text('One'),
+      { response: { status: 404, challenged: true }, text: '', gone: false },
+    ]);
+    expect(await lane.step()).toMatchObject({
+      requested: 2,
+      loaded: 1,
+      throttled: 1,
+      gone: 0,
+      failedBy: { 'ats-breezy': { challenge: 1 } },
+    });
+    expect(lane.absent).toEqual([]);
+    expect(lane.left()).toEqual([2, 3].map((n) => `${BOARD}:${n}`));
+    await lane.step(60 * 60_000);
+    expect(lane.series).toHaveLength(1);
+  });
+
   it('каждая карточка получает свой исход: снята, пустая, с текстом', async () => {
     const lane = harness(3, () => [
       { response: { status: 404 }, text: '', gone: false },
