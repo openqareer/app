@@ -176,8 +176,8 @@ describe('таблица фактов подбора (B702)', () => {
     database
       .prepare('INSERT INTO vacancy_cluster_input (id, cluster_json) VALUES (?, ?)')
       .run('v41', JSON.stringify({ id: 'v41', location: 'Moscow' }));
-    database.exec(`DELETE FROM vacancy_cluster_input WHERE id = 'v10'`);
-    database.exec(`DELETE FROM vacancy_pool_index WHERE id = 'v19'`);
+    for (const table of ['vacancy_cluster_input', 'vacancy_pool_index'])
+      database.exec(`DELETE FROM ${table} WHERE id IN ('v10', 'v19')`);
     backfillAll();
     expectSameAnswers();
     expect(
@@ -198,7 +198,23 @@ describe('таблица фактов подбора (B702)', () => {
   it('повторный запуск ничего не пересоздаёт и не сбрасывает', () => {
     seedAll(0, 100);
     backfillAll();
+    const version = () => database.prepare('PRAGMA schema_version').get();
+    const before = version();
     ensureMatchFacts(database);
+    expect(version()).toEqual(before);
     expect(isMatchFactsReady(database)).toBe(true);
+  });
+
+  it('B878: триггер прошлого выпуска с тем же именем заменяется', () => {
+    ensureMatchFacts(database);
+    database.exec(`DROP TRIGGER vacancy_match_facts_index_change;
+      CREATE TRIGGER vacancy_match_facts_index_change AFTER UPDATE ON vacancy_pool_index
+      BEGIN DELETE FROM vacancy_match_facts WHERE id = NEW.id; END;`);
+    ensureMatchFacts(database);
+    seed(1, { withProjection: true });
+    database.exec('UPDATE vacancy_pool_index SET published_ms = 7');
+    expect(database.prepare('SELECT published_ms FROM vacancy_match_facts').all()).toEqual([
+      { published_ms: 7 },
+    ]);
   });
 });

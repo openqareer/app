@@ -18,6 +18,7 @@ import { companyKeyFromName, resolveCompanyFromAggregator } from '../server/comp
 import { atsPublicUrl, atsPublicUrlFromCareers } from '../server/companyDirectory/placement/placementWriter';
 import { runPlacementPublicUrlReconcileTick } from '../server/companyDirectory/placement/placementPublicUrlReconcile';
 import { PLACEMENT_TABLES } from '../server/companyDirectory/placement/placementSchema';
+import { matchField, matchSource } from '../server/vacancies/matchRowTable';
 import { ATS_PROVIDERS } from '../server/vacancies/atsBoardAdapters';
 import {
   NEW_BOARDS_PER_DAY_ENV,
@@ -31,6 +32,9 @@ const LOCAL_DATABASE_PATH = ARGUMENTS.find((arg) => arg.startsWith('--local-db='
 const HOST = ARGUMENTS.find((arg) => !arg.startsWith('--')) ?? 'openqareer-de-1';
 const ROW_LIMIT = 5_000;
 const MINIMUM_COMPANY_DIRECTORY_COUNT = 1_026_809;
+
+/** Проекция вакансии-образца: короткая строка или прежняя. */
+const SAMPLE_ROW = matchSource('q.sample_vacancy_id');
 
 const EXPORTER = String.raw`
 import json, sqlite3, sys
@@ -65,11 +69,10 @@ queries = [
         FROM freehire_company_source_candidates ORDER BY slug'''),
     ('dryrun_aggregator_candidates', '''SELECT q.name_key, q.company_name, q.vacancies_count,
         q.sample_vacancy_id, i.source_id,
-        json_extract(v.cluster_json, '$.employerSite') AS site,
-        json_extract(v.cluster_json, '$.employerId') AS employer_id,
-        json_extract(v.cluster_json, '$.employerIsPerson') AS employer_is_person
+        ${matchField(SAMPLE_ROW, 'employerSite')} AS site,
+        ${matchField(SAMPLE_ROW, 'employerId')} AS employer_id,
+        ${matchField(SAMPLE_ROW, 'employerIsPerson')} AS employer_is_person
         FROM company_discovery_queue q
-        LEFT JOIN vacancy_cluster_input v ON v.id = q.sample_vacancy_id
         LEFT JOIN vacancy_pool_index i ON i.id = q.sample_vacancy_id
         WHERE q.status = 'pending' ORDER BY q.name_key'''),
 ]

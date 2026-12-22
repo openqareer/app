@@ -153,7 +153,8 @@ import {
 } from './textNeedQueue';
 import { MATCH_ORDER_SCHEMA } from './vacancyMatchIndex';
 import { VacancyMatchReader, type MatchRowReader } from './vacancyMatchReader';
-import { matchPayload, matchRowMissing, matchRowWriter, parseMatchPayload } from './matchRowTable';
+import { matchPayload, matchRowMissing, parseMatchPayload } from './matchRowTable';
+import { matchRowWriter } from './matchRowWriter';
 import { buildSemanticMatchQuery } from './semanticMatchQuery';
 import { isMatchFactsReady } from './matchFactsTable';
 import {
@@ -742,14 +743,16 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
           continue;
         }
         const projected = { ...vacancy, id: row.id };
-        projection(row.id, clusterProjectionOf(projected));
         // Строка индекса с выката 1 уже есть: переписывать её целиком (и все
         // её индексы) впятеро дороже, чем добавить одну проекцию.
-        if (hasIndexRow.get(row.id) !== undefined) continue;
-        // Любая другая ошибка — не повод тихо удалять строку: она всплывает
-        // в лог старта, а проход повторится на следующем запуске.
-        insert.run(...indexColumns(projected, row.source_id), row.expired_at === null ? 0 : 1);
-        textNeed(projected, row.source_id);
+        if (hasIndexRow.get(row.id) === undefined) {
+          // Любая другая ошибка — не повод тихо удалять строку: она всплывает
+          // в лог старта, а проход повторится на следующем запуске.
+          insert.run(...indexColumns(projected, row.source_id), row.expired_at === null ? 0 : 1);
+          textNeed(projected, row.source_id);
+        }
+        // После индекса: его триггер заводит строку фактов, проекция дописывает в неё место.
+        projection(row.id, clusterProjectionOf(projected));
       }
     });
   }

@@ -115,6 +115,8 @@ import { scheduleSalaryLabelBackfill } from './vacancies/salaryLabelBackfillSche
 import { scheduleRemoteScopeBackfill } from './vacancies/remoteScopeBackfillSchedule';
 import { scheduleCityPlaces } from './vacancies/cityPlacesSchedule';
 import { scheduleMatchFacts } from './vacancies/matchFactsSchedule';
+import { matchRowMoveMode } from './vacancies/matchRowMove';
+import { scheduleMatchRowMove } from './vacancies/matchRowMoveSchedule';
 import { schedulePoolCounts } from './vacancies/poolCountsSchedule';
 import { scheduleOpenStatisticsJob } from './vacancies/occupationEarnings/occupationEarningSchedule';
 import { pauseClusterWrite } from './vacancies/clusterWritePause';
@@ -654,6 +656,14 @@ try {
   stopJobs.push(scheduleOpenStatisticsJob(semanticDatabase, log));
   // B702: узкая таблица фактов подбора — переносится порциями, один раз.
   stopJobs.push(scheduleMatchFacts(semanticDatabase, log));
+  // B878: строки подбора — в короткую таблицу; включает OPENQAREER_MATCH_ROW_MOVE=on|back.
+  stopJobs.push(
+    scheduleMatchRowMove(
+      semanticDatabase,
+      matchRowMoveMode(process.env.OPENQAREER_MATCH_ROW_MOVE),
+      log,
+    ),
+  );
   // B879: города склеек — изменившиеся и один раз старые.
   stopJobs.push(scheduleCityPlaces(semanticDatabase, log));
   // B840: счётчики пула по источникам: триггеры, порционное заполнение и ночная сверка.
