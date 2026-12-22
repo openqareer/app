@@ -74,6 +74,7 @@ import {
   CATALOG_TEXT_HIDDEN_TABLE_SQL,
   catalogEntriesTotalSql,
   readCatalogTextMarks,
+  prepareTextArrival,
   publicCatalogEntrySql,
   unhideCatalogText,
 } from './catalogTextHidden';
@@ -1708,6 +1709,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       projection: matchRowWriter(this.database),
       textPending: this.prepareClusterTextPending(),
       reopened: this.database.prepare('DELETE FROM vacancy_pool_gone WHERE id = ?'),
+      textArrival: prepareTextArrival(this.database),
     };
   }
 
@@ -1730,6 +1732,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       statements.textNeed(stored, sourceId);
       // Открытая заново вакансия снова в пуле: карточка закрытой больше не нужна.
       statements.reopened.run(stored.id);
+      statements.textArrival(stored);
       statements.semanticDates.run(...semanticDateColumns(stored));
       statements.projection(stored.id, projection);
       if (gainedFullText(previous, stored)) statements.textPending.run(stored.id, Date.now());
