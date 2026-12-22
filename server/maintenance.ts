@@ -75,6 +75,7 @@ import { existsSync } from 'node:fs';
 import { Worker } from 'node:worker_threads';
 import type { LinkedinPoolExecutorConfig } from './linkedinPool/companyPageExecutorPolicy';
 import { notifyOwner } from './notifications/ownerTelegram';
+import { scheduleOverdueAlert } from './maintenance/overdueAlert';
 import { startEventLoopDelayLog } from './maintenance/eventLoopDelayLog';
 import { recordStepStall, startStepTimingLog } from './maintenance/stepTiming';
 import { startCpuProfileLog } from './maintenance/cpuProfileTop';
@@ -638,6 +639,14 @@ try {
     ),
   );
   // B535: landing numbers are counted here, never on the web server's event loop.
+  // B916: задание, не завершавшееся дольше двух сроков, — в журнал и владельцу, раз в сутки.
+  stopJobs.push(
+    scheduleOverdueAlert({
+      database: semanticDatabase,
+      log,
+      notify: (text) => notifyOwner(config, text),
+    }),
+  );
   // B916: тяжёлые задания ниже читают диск по одному, начиная через 2 минуты после старта.
   openHeavyLane();
   stopJobs.push(scheduleLandingStatsJob(semanticDatabase, log));

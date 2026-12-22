@@ -33,6 +33,13 @@ export interface PersistedJobOptions {
 const DAY_MS = 24 * 60 * 60_000;
 const DAILY_CATCH_UP_MS = 60 * 60_000;
 
+const scheduled = new Map<string, number>();
+
+/** Задания, поставленные в этом процессе, и их сроки: по ним проверяется просрочка. */
+export function scheduledJobs(): ReadonlyMap<string, number> {
+  return scheduled;
+}
+
 /** Последний слот дня не позже `nowMs`. */
 function slotAtOrBefore(nowMs: number, atUtcMinute: number): number {
   const slot = Math.floor(nowMs / DAY_MS) * DAY_MS + atUtcMinute * 60_000;
@@ -159,6 +166,7 @@ export function schedulePersistedJob(
     }
   };
 
+  scheduled.set(job, intervalMs);
   plan(firstDelayMs());
-  return () => (clearTimeout(timer), turn.cancel());
+  return () => (scheduled.delete(job), clearTimeout(timer), turn.cancel());
 }
