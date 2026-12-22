@@ -1,0 +1,296 @@
+/**
+ * B914: what each share picture says. Headings repeat the page's own h1; the names
+ * and figures on the cards are examples, plan limits and the salary sum are the
+ * ones the page itself shows.
+ */
+
+/** Raise it with every redraw: messengers cache a picture by its address. */
+export const OG_VERSION = 'v2';
+
+const home = (title, meta, summary, facts) => ({
+  kind: 'fit',
+  title,
+  meta,
+  figure: '86',
+  unit: '%',
+  summary,
+  facts: facts.map((text, index) => [text, index < 2]),
+});
+const questions = (...rows) => ({ kind: 'list', narrow: true, rows: rows.map((row) => [row]) });
+const plans = (title, meta, unlimited) => ({
+  kind: 'list',
+  narrow: true,
+  head: [title, meta],
+  rows: [
+    ['Free', '', '2'],
+    ['Standard', '', '30'],
+    ['Pro', '', '150'],
+    ['Max', '', unlimited],
+  ],
+});
+
+const RUSSIAN = {
+  home: {
+    heading: ['Выберите роль.', 'Остальное подготовим мы'],
+    size: 74,
+    card: home('Руководитель проектов', 'Москва · Гибрид', '6 из 7 требований есть в вашем опыте', [
+      'Управление проектами',
+      'Бюджет и сроки',
+      'Опыт в логистике',
+    ]),
+  },
+  faq: {
+    heading: ['Какую работу выбрать', 'и как её найти'],
+    size: 74,
+    card: questions(
+      'Кем я могу работать с моим опытом?',
+      'Почему нет ответа на отклики?',
+      'Как найти работу без опыта?',
+      'Можно ли торговаться по офферу?',
+    ),
+  },
+  tariffs: {
+    heading: ['От выбора роли<br>до оффера:', 'тарифы OpenQareer'],
+    size: 70,
+    card: plans('Резюме и письмо под вакансию', 'в месяц', 'без лимита'),
+  },
+  'salary-calculator': {
+    heading: ['Калькулятор зарплаты на руки', 'после вычета налогов'],
+    size: 72,
+    card: {
+      kind: 'fit',
+      title: 'Россия',
+      meta: '300 000 ₽ в месяц до налогов',
+      figure: '259 000',
+      unit: '₽',
+      size: 92,
+      summary: 'на руки в месяц, в среднем за год',
+      facts: [
+        ['Январь – август: 261 000 ₽', true],
+        ['Сентябрь – декабрь: 255 000 ₽', true],
+        ['С сентября ставка 15 %', false],
+      ],
+    },
+  },
+  resume: {
+    heading: ['Конструктор резюме онлайн', 'с образцом и проверкой на ATS'],
+    size: 68,
+    card: {
+      kind: 'fit',
+      title: 'Главный бухгалтер',
+      meta: 'Проверка резюме на ATS',
+      figure: '3/4',
+      summary: 'Структура, даты и формат в порядке',
+      facts: [
+        ['Разделы читаются системой', true],
+        ['Одна колонка, без таблиц', true],
+        ['Нет слов из вакансии', false],
+      ],
+    },
+  },
+  'interview-questions': {
+    heading: ['Вопросы на собеседовании', 'и ответы по профессиям'],
+    size: 62,
+    card: {
+      kind: 'fit',
+      title: 'Менеджер по работе с клиентами',
+      meta: 'Тест перед собеседованием',
+      figure: '4/5',
+      summary: '4 верных ответа из 5',
+      facts: [
+        ['Клиентский портфель', true],
+        ['Допродажи', true],
+        ['Удержание клиентов', false],
+      ],
+    },
+  },
+  relocation: {
+    heading: ['Работа за границей:', 'в какую страну вы можете переехать'],
+    size: 70,
+    card: {
+      kind: 'list',
+      narrow: true,
+      head: ['Пути, которые вам открыты', 'По шести ответам'],
+      rows: [
+        ['Германия', 'Blue Card под оффер компании'],
+        ['ОАЭ', 'Рабочее разрешение под оффер'],
+        ['Грузия', 'Удалёнка на зарубежную компанию'],
+      ],
+    },
+  },
+  salaries: {
+    heading: ['Сколько зарабатывают', 'по профессиям'],
+    size: 74,
+    card: {
+      kind: 'fit',
+      title: 'Аналитик данных',
+      meta: 'Пример · Москва · Гибрид',
+      figure: '200 000',
+      unit: '₽',
+      size: 92,
+      summary: '174 000 ₽ на руки в месяц',
+      facts: [
+        ['SQL', true],
+        ['Python', true],
+        ['A/B-тесты', false],
+      ],
+    },
+  },
+  vacancies: {
+    heading: ['Свежие<br>вакансии'],
+    size: 98,
+    card: {
+      kind: 'list',
+      rows: [
+        ['Руководитель проектов', 'Москва · Гибрид', '86 %'],
+        ['Бизнес-аналитик', 'Удалённо', '80 %'],
+        ['Операционный менеджер', 'Казань · Офис', '75 %'],
+        ['Менеджер продукта', 'Санкт-Петербург · Гибрид', '67 %'],
+      ],
+    },
+  },
+};
+
+const TRANSLATED = {
+  en: {
+    home: {
+      heading: ['Pick the role.', 'We prepare the rest'],
+      size: 84,
+      card: home('Project Manager', 'London · Hybrid', 'You have 6 of 7 requirements', [
+        'Project management',
+        'Budget and deadlines',
+        'Logistics experience',
+      ]),
+    },
+    tariffs: {
+      heading: ['From choosing<br>a role', 'to an offer'],
+      size: 78,
+      card: plans('Tailored resume and cover letter', 'a month', 'unlimited'),
+    },
+    faq: {
+      heading: ['Questions', 'and answers'],
+      size: 92,
+      card: questions(
+        'What jobs fit my experience?',
+        'Why is there no reply to my applications?',
+        'Do I need a cover letter?',
+        'Can I negotiate an offer?',
+      ),
+    },
+  },
+  de: {
+    home: {
+      heading: ['Wählen Sie<br>die Rolle.', 'Den Rest bereiten wir vor'],
+      size: 70,
+      card: home(
+        'Projektleitung',
+        'Berlin · Hybrid',
+        '6 von 7 Anforderungen in Ihrer Erfahrung vorhanden',
+        ['Projektmanagement', 'Budget und Termine', 'Erfahrung in Logistik'],
+      ),
+    },
+    tariffs: {
+      heading: ['Von der<br>Rollenwahl', 'bis zum<br>Angebot'],
+      size: 78,
+      card: plans('Angepasster Lebenslauf und Anschreiben', 'im Monat', 'unbegrenzt'),
+    },
+    faq: {
+      heading: ['Fragen', 'und Antworten'],
+      size: 76,
+      card: questions(
+        'Welche Stellen passen zu meiner Erfahrung?',
+        'Warum antwortet niemand auf meine Bewerbungen?',
+        'Brauche ich ein Anschreiben?',
+        'Kann ich über ein Angebot verhandeln?',
+      ),
+    },
+  },
+  es: {
+    home: {
+      heading: ['Elige el puesto.', 'Nosotros preparamos el resto'],
+      size: 74,
+      card: home(
+        'Responsable de proyectos',
+        'Madrid · Híbrido',
+        'Tu experiencia cubre 6 de 7 requisitos',
+        ['Gestión de proyectos', 'Presupuesto y plazos', 'Experiencia en logística'],
+      ),
+    },
+    tariffs: {
+      heading: ['De elegir un puesto', 'a recibir una oferta'],
+      size: 78,
+      card: plans('Currículum y carta adaptados', 'al mes', 'sin límite'),
+    },
+    faq: {
+      heading: ['Preguntas', 'y respuestas'],
+      size: 84,
+      card: questions(
+        '¿Qué empleos encajan con mi experiencia?',
+        '¿Por qué nadie contesta mis candidaturas?',
+        '¿Necesito carta de presentación?',
+        '¿Se puede negociar una oferta?',
+      ),
+    },
+  },
+  'pt-br': {
+    home: {
+      heading: ['Escolha o cargo.', 'Nós preparamos o resto'],
+      size: 74,
+      card: home(
+        'Gerente de projetos',
+        'São Paulo · Híbrido',
+        'Sua experiência cobre 6 de 7 requisitos',
+        ['Gestão de projetos', 'Orçamento e prazos', 'Experiência em logística'],
+      ),
+    },
+    tariffs: {
+      heading: ['Da escolha do cargo', 'à proposta'],
+      size: 78,
+      card: plans('Currículo e carta adaptados', 'por mês', 'ilimitado'),
+    },
+    faq: {
+      heading: ['Perguntas', 'e respostas'],
+      size: 84,
+      card: questions(
+        'Que vagas combinam com a minha experiência?',
+        'Por que ninguém responde às minhas candidaturas?',
+        'Preciso de carta de apresentação?',
+        'Dá para negociar uma proposta?',
+      ),
+    },
+  },
+  fr: {
+    home: {
+      heading: ['Choisissez le poste.', 'Nous préparons le reste'],
+      size: 74,
+      card: home('Chef de projet', 'Paris · Hybride', 'Votre expérience couvre 6 exigences sur 7', [
+        'Gestion de projet',
+        'Budget et délais',
+        'Expérience en logistique',
+      ]),
+    },
+    tariffs: {
+      heading: ['Du choix du poste', 'à la proposition'],
+      size: 78,
+      card: plans('CV et lettre adaptés', 'par mois', 'illimité'),
+    },
+    faq: {
+      heading: ['Questions', 'et réponses'],
+      size: 92,
+      card: questions(
+        'Quelles offres correspondent à mon expérience ?',
+        'Pourquoi personne ne répond à mes candidatures ?',
+        'Comment rédiger un CV ?',
+        'Peut-on négocier une proposition ?',
+      ),
+    },
+  },
+};
+
+const pictures = (lang, pages, prefix) =>
+  Object.entries(pages).map(([name, page]) => ({ lang, name: `${prefix}${name}`, ...page }));
+
+export const OG_PICTURES = [
+  ...pictures('ru', RUSSIAN, ''),
+  ...Object.entries(TRANSLATED).flatMap(([lang, pages]) => pictures(lang, pages, `${lang}-`)),
+];
