@@ -1,21 +1,22 @@
-import type { AutoApplyClaim, AutoApplyResult, AutoApplyTask } from '../../shared/autoApply';
+import type { AutoApplyClaim, AutoApplyPlatform, AutoApplyReport } from '../../shared/autoApply';
 import type { ApplicationStage } from '../../shared/applicationStage';
-import {
-  hhVacancyIdFromUrl,
-  type HhApplyOutcome,
-  type HhResumeSnapshot,
-} from '../../shared/hhCandidateSession';
+import type { HhApplyOutcome } from '../../shared/hhCandidateSession';
 import {
   autoApplyMinimumFit,
   autoApplyRuleKey,
-  autoAttemptId,
   contactedCompanyKeys,
-  mayHaveSent,
   settledOutcome,
   type SettledOutcome,
 } from '../domain/autoApply';
 import { companyStopKey } from '../domain/candidateAutomation';
-import { HH_COOLDOWN_MS, hhApplyGate, type HhApplyGateResult } from '../domain/hhApplyGate';
+import {
+  LINKEDIN_REST_MS,
+  askLinkedinStep,
+  createAutoApplyLanes,
+  type AutoApplyLane,
+  type AutoApplyLanePorts,
+  type LinkedinRest,
+} from './autoApplyLanes';
 import {
   CandidateAutomationDispatch,
   type AutoApplyDevice,
@@ -27,7 +28,6 @@ import type {
   CandidateAutomationSettings,
   SqliteCandidateAutomationRepository,
 } from './sqliteCandidateAutomationRepository';
-import type { SqliteHhSessionRepository } from './sqliteHhSessionRepository';
 
 /** Приложение молчит дольше — его закрыли посреди отклика: исход неизвестен, сам он не повторяется. */
 export const AUTO_APPLY_STALE_MS = 15 * 60_000;
@@ -49,39 +49,37 @@ export interface AutoApplyPlan {
   readonly spend: (unitKey: string) => boolean;
 }
 
-export interface AutoApplyPorts {
+export interface AutoApplyPorts extends AutoApplyLanePorts {
   readonly repository: SqliteCandidateAutomationRepository;
   readonly actions: SqliteCandidateActionRepository;
-  readonly hh: SqliteHhSessionRepository;
   readonly plan: (candidateId: string) => Promise<AutoApplyPlan>;
   readonly refund: (candidateId: string, unitKey: string) => void;
   readonly hasMandate: (candidateId: string) => boolean;
-  /** Вход в hh.ru в приложении заведомо истёк: отклик упёрся бы в страницу входа. */
-  readonly isSignedOut?: (candidateId: string) => boolean;
   readonly applications: (candidateId: string) => readonly AutoApplyCard[];
   readonly alreadySent: (candidateId: string, item: CandidateAutomationQueueItem) => boolean;
-  /** Вакансия открыта и по этому адресу hh.ru по-прежнему она. */
+  /** Вакансия открыта и по этому адресу по-прежнему она. */
   readonly isOpenVacancy: (item: CandidateAutomationQueueItem) => boolean;
-  readonly resumeFor: (snapshot: HhResumeSnapshot, vacancyId: string) => HhResumeSnapshot;
   /** Площадка держит отклик: карточка переходит в «Отправлен». */
-  readonly markApplied: (candidateId: string, applicationId: string, now: Date) => void;
+  readonly markApplied: (candidateId: string, item: CandidateAutomationQueueItem, now: Date) => void;
   readonly random?: () => number;
 }
 
-const plainTitle = (title: string): string => title.replace(/\s+/gu, ' ').trim();
+type Lanes = Readonly<Record<AutoApplyPlatform, AutoApplyLane>>;
 
-/** Заголовок резюме, если в списке кандидата он один: по нему форма hh.ru узнаёт резюме. */
-function uniqueTitle(snapshot: HhResumeSnapshot, resumeId: string): string | undefined {
-  const title = plainTitle(snapshot.resumes.find((resume) => resume.id === resumeId)?.title ?? '');
-  const same = snapshot.resumes.filter((resume) => plainTitle(resume.title) === title);
-  return title && same.length === 1 && !/\p{Cc}/u.test(title) ? title : undefined;
+interface Moment {
+  readonly settings: CandidateAutomationSettings;
+  readonly contacted: ReadonlySet<string>;
+  readonly now: Date;
 }
 
 /** B922: одна выдача задания приложению кандидата; тариф уже прочитан. */
-class HhAutoApplyDevice implements AutoApplyDevice {
+class QueueDevice implements AutoApplyDevice {
   constructor(
     private readonly ports: AutoApplyPorts,
+    private readonly lanes: Lanes,
     private readonly plan: AutoApplyPlan,
+    /** Что умеет приложение, которое спрашивает. */
+    private readonly platforms: readonly AutoApplyPlatform[],
   ) {}
 
   openReceipt(candidateId: string): StoredActionReceipt | null {
@@ -91,91 +89,96 @@ class HhAutoApplyDevice implements AutoApplyDevice {
 
   closeStale(candidateId: string, receipt: StoredActionReceipt, now: Date): StoredActionReceipt | null {
     if (now.getTime() - Date.parse(receipt.executedAt) < AUTO_APPLY_STALE_MS) return null;
-    return closeReceipt(this.ports, candidateId, receipt, { kind: 'attempted', code: AUTO_APPLY_ABANDONED }, now);
+    return closeReceipt(this.ports, this.lanes, candidateId, receipt, { kind: 'attempted', code: AUTO_APPLY_ABANDONED }, now);
   }
 
-  next(candidateId: string, now: Date): AutoApplyNext {
+  /** Первый отклик, который можно отправить сейчас; `isOpen` — окно и лимит дня площадки. */
+  next(candidateId: string, now: Date, isOpen: (platform: AutoApplyPlatform) => boolean): AutoApplyNext {
     const refusal = this.refusal(candidateId);
     if (refusal) return { kind: 'hold', code: refusal };
     const settings = this.ports.repository.getSettings(candidateId);
-    const contacted = this.contacted(candidateId, now);
+    const moment = { settings, contacted: this.contacted(candidateId, now), now };
+    let stopped: AutoApplyNext | null = null;
+    let later: AutoApplyNext | null = null;
     for (const item of this.ports.repository.listApprovedQueue(candidateId)) {
-      if (!this.isCurrent(candidateId, settings, item)) continue;
-      if (this.ports.alreadySent(candidateId, item) || !this.ports.isOpenVacancy(item)) {
-        this.drop(candidateId, item, now);
-        continue;
-      }
-      if (this.maySentBefore(candidateId, item)) {
-        this.drop(candidateId, item, now);
-        continue;
-      }
-      if (contacted.has(companyStopKey(item.payload.company) ?? '')) continue;
-      const gate = this.gate(candidateId, item, now);
-      if (gate.ok) return { kind: 'item', item };
-      if (gate.refusal === 'hh_already_applied') this.drop(candidateId, item, now);
-      if (gate.refusal === 'hh_cooldown') return hold(gate.refusal, now, HH_COOLDOWN_MS);
-      if (gate.refusal === 'hh_daily_limit_reached') return hold(gate.refusal, now, HH_COOLDOWN_MS);
+      const found = this.consider(candidateId, item, moment);
+      if (found?.kind === 'item' && isOpen(item.payload.platform)) return found;
+      if (found?.kind === 'hold') stopped ??= found;
+      if (found?.kind === 'item') later ??= found;
     }
-    return { kind: 'empty' };
+    // Одна площадка стоит, другая ждёт своего часа: кандидату важнее причина остановки.
+    return stopped ?? later ?? { kind: 'empty' };
+  }
+
+  /** `null` — этот отклик сейчас не уходит: ждёт, чужой площадки или вышел из очереди. */
+  private consider(candidateId: string, item: CandidateAutomationQueueItem, moment: Moment): AutoApplyNext | null {
+    const { platform, company } = item.payload;
+    if (!this.platforms.includes(platform) || !this.isCurrent(candidateId, moment.settings, item)) return null;
+    const lane = this.lanes[platform];
+    const stop = lane.refusal(candidateId, moment.now);
+    if (stop) return { kind: 'hold', ...stop };
+    const check = this.isGone(candidateId, item) ? 'drop' : lane.check(candidateId, item, moment.now);
+    if (check === 'drop') {
+      this.ports.repository.transitionQueueItem(candidateId, item.id, 'remove', moment.now.toISOString());
+      return null;
+    }
+    if (check === 'skip' || moment.contacted.has(companyStopKey(company) ?? '')) return null;
+    return check === 'ok' ? { kind: 'item', item } : { kind: 'hold', ...check };
+  }
+
+  /** Отклик уже ушёл, вакансия закрыта или квитанция по нему есть: второй раз не отправляется. */
+  private isGone(candidateId: string, item: CandidateAutomationQueueItem): boolean {
+    return (
+      this.ports.alreadySent(candidateId, item) ||
+      !this.ports.isOpenVacancy(item) ||
+      this.ports.actions.getReceipt(candidateId, item.id) !== null
+    );
+  }
+
+  /** Отклик уже у приложения: за это время кандидат мог остановить автоотклики или сменить правило. */
+  isStillWanted(candidateId: string, item: CandidateAutomationQueueItem, now: Date): boolean {
+    return (
+      this.refusal(candidateId) === null &&
+      this.lanes[item.payload.platform].refusal(candidateId, now) === null &&
+      this.isCurrent(candidateId, this.ports.repository.getSettings(candidateId), item) &&
+      this.ports.isOpenVacancy(item)
+    );
   }
 
   open(candidateId: string, item: CandidateAutomationQueueItem, now: Date): string | null {
-    const target = this.target(candidateId, item);
-    if (!target) return 'hh_resumes_not_read';
+    const lane = this.lanes[item.payload.platform];
+    if (!lane.task(item, now)) return lane.noTaskCode;
     if (!this.plan.spend(item.id)) return 'quota_exhausted';
     try {
-      this.record(candidateId, item, target, now);
+      this.record(candidateId, item, lane, now);
     } catch (error) {
       // Задание не выдано: ни квитанции, ни попытки, ни списания от него не остаётся.
       this.ports.actions.discardPendingReceipt(candidateId, item.id);
-      this.ports.hh.discardAttempt(candidateId, autoAttemptId(item.id));
+      lane.discard(candidateId, item.id);
       this.ports.refund(candidateId, item.id);
       throw error;
     }
     return null;
   }
 
-  private record(
-    candidateId: string,
-    item: CandidateAutomationQueueItem,
-    target: { readonly vacancyId: string; readonly resumeId: string },
-    now: Date,
-  ): void {
-    const { actions, hh } = this.ports;
+  private record(candidateId: string, item: CandidateAutomationQueueItem, lane: AutoApplyLane, now: Date): void {
+    const { actions } = this.ports;
     const at = now.toISOString();
     actions.discardEmptyBatch(candidateId, item.id);
     actions.createBatch(item.id, candidateId, item.payload.approvedAt ?? at);
     actions.createPendingReceipts(
       item.id,
       candidateId,
-      [{ id: item.id, platform: 'hh', actionKind: 'hh_apply', applicationId: item.applicationId }],
+      [{ id: item.id, platform: item.payload.platform, actionKind: lane.actionKind, applicationId: item.applicationId }],
       at,
     );
-    hh.startAttempt(candidateId, {
-      id: autoAttemptId(item.id),
-      vacancyId: target.vacancyId,
-      resumeId: target.resumeId,
-      ...(item.applicationId ? { cardId: item.applicationId } : {}),
-      now,
-    });
-  }
-
-  /** Номер вакансии и резюме hh.ru, с которым уйдёт отклик. */
-  target(candidateId: string, item: CandidateAutomationQueueItem) {
-    const vacancyId = hhVacancyIdFromUrl(item.payload.targetUrl);
-    const stored = this.ports.hh.getSnapshot(candidateId);
-    if (!vacancyId || !stored) return null;
-    const snapshot = this.ports.resumeFor(stored, item.payload.clusterId);
-    const resumeId = snapshot.selected?.id;
-    return resumeId ? { vacancyId, resumeId, resumeTitle: uniqueTitle(snapshot, resumeId) } : null;
+    lane.start(item, now);
   }
 
   private refusal(candidateId: string): string | null {
     if (!this.plan.allowed) return 'max_plan_required';
     if (!this.ports.hasMandate(candidateId)) return 'apply_mandate_required';
-    if (this.ports.actions.isKillSwitchActive('hh', candidateId)) return 'automation_paused';
-    if (this.ports.isSignedOut?.(candidateId)) return 'not_signed_in';
-    return this.ports.hh.getSnapshot(candidateId)?.resumes.length ? null : 'hh_resumes_not_read';
+    return this.ports.actions.isKillSwitchActive(undefined, candidateId) ? 'automation_paused' : null;
   }
 
   private contacted(candidateId: string, now: Date): ReadonlySet<string> {
@@ -193,46 +196,19 @@ class HhAutoApplyDevice implements AutoApplyDevice {
     { mode, rules }: CandidateAutomationSettings,
     { payload }: CandidateAutomationQueueItem,
   ): boolean {
-    if (payload.platform !== 'hh' || !rules.platforms.includes('hh')) return false;
+    if (!rules.platforms.includes(payload.platform)) return false;
     const company = companyStopKey(payload.company);
     if (company && this.ports.repository.listStopCompanyKeys(candidateId).has(company)) return false;
     if (payload.approvalType === 'candidate') return true;
     if ((payload.fit ?? 0) < autoApplyMinimumFit(rules.minimumMatchPercent)) return false;
     return mode === 'automatic' && payload.ruleKey === autoApplyRuleKey(rules.roles);
   }
-
-  /** Отклик на эту вакансию уже уходил или мог уйти, хоть и рукой: сам он не повторяется. */
-  private maySentBefore(candidateId: string, item: CandidateAutomationQueueItem): boolean {
-    const vacancyId = hhVacancyIdFromUrl(item.payload.targetUrl);
-    if (this.ports.actions.getReceipt(candidateId, item.id)) return true;
-    return vacancyId !== null && this.ports.hh.attemptsFor(candidateId, vacancyId).some(mayHaveSent);
-  }
-
-  private gate(candidateId: string, item: CandidateAutomationQueueItem, now: Date): HhApplyGateResult {
-    const target = this.target(candidateId, item);
-    if (!target) return { ok: false, refusal: 'hh_resume_not_in_session' };
-    return hhApplyGate({
-      snapshot: this.ports.hh.getSnapshot(candidateId),
-      resumeId: target.resumeId,
-      recent: this.ports.hh.recentAttempts(candidateId, now),
-      forVacancy: this.ports.hh.attemptsFor(candidateId, target.vacancyId),
-      now,
-      automatic: true,
-    });
-  }
-
-  private drop(candidateId: string, item: CandidateAutomationQueueItem, now: Date): void {
-    this.ports.repository.transitionQueueItem(candidateId, item.id, 'remove', now.toISOString());
-  }
 }
 
-function hold(code: string, now: Date, forMs: number): AutoApplyNext {
-  return { kind: 'hold', code, until: new Date(now.getTime() + forMs) };
-}
-
-/** Квитанция, попытка hh.ru и лимит тарифа закрываются вместе. */
+/** Квитанция, попытка площадки и лимит тарифа закрываются вместе. */
 function closeReceipt(
   ports: AutoApplyPorts,
+  lanes: Lanes,
   candidateId: string,
   receipt: StoredActionReceipt,
   settled: Extract<SettledOutcome, { kind: 'delivered' | 'failed' | 'attempted' }>,
@@ -249,30 +225,20 @@ function closeReceipt(
     executedAt: now.toISOString(),
   });
   ports.actions.updateBatchStatus(receipt.batchId, settled.kind === 'delivered' ? 'completed' : 'partial_failure');
-  ports.hh.finishAttempt(candidateId, autoAttemptId(receipt.id), { outcome, failureCode, now });
+  lanes[receipt.platform].finish(candidateId, receipt.id, { outcome, failureCode, now });
   if (settled.kind === 'failed') ports.refund(candidateId, receipt.id);
   return closed;
 }
 
 export interface AutoApplyService {
-  claim(candidateId: string, now?: Date): Promise<AutoApplyClaim>;
-  /** `false` — задание закрыто или чужое. */
-  settle(candidateId: string, taskId: string, result: AutoApplyResult, now?: Date): boolean;
+  /** `platforms` — что умеет приложение; версия без LinkedIn получает только hh.ru. */
+  claim(candidateId: string, now?: Date, platforms?: readonly AutoApplyPlatform[]): Promise<AutoApplyClaim>;
+  /** Перед самой отправкой: выданное задание по-прежнему можно отправить. */
+  maySend(candidateId: string, taskId: string, claimId: string, now?: Date): Promise<boolean>;
+  /** `false` — задание закрыто, чужое или выдано заново. */
+  settle(candidateId: string, taskId: string, result: AutoApplyReport, now?: Date): boolean;
   /** Закрывает задание, исход которого уже не придёт. */
   closeAbandoned(candidateId: string, now?: Date): void;
-}
-
-function taskOf(device: HhAutoApplyDevice, item: CandidateAutomationQueueItem): AutoApplyTask | null {
-  const target = device.target(item.candidateId, item);
-  if (!target) return null;
-  const { resumeTitle, ...ids } = target;
-  return {
-    taskId: item.id,
-    platform: 'hh',
-    ...ids,
-    ...(resumeTitle ? { resumeTitle } : {}),
-    letter: item.payload.letterText,
-  };
 }
 
 /** Чем пауза на несколько дней помечает свой выключатель. */
@@ -294,53 +260,97 @@ function liftEndedPause({ repository, actions }: AutoApplyPorts, candidateId: st
 
 const NO_PLAN: AutoApplyPlan = { allowed: false, spend: () => false };
 
-/** B922: «взять отклик» и «вот исход» — два запроса приложения; все проверки стоят здесь, на сервере. */
-export function createAutoApplyService(ports: AutoApplyPorts): AutoApplyService {
-  const dispatchWith = (device: HhAutoApplyDevice, plan: AutoApplyPlan) =>
+interface ServiceContext {
+  readonly ports: AutoApplyPorts;
+  readonly rest: LinkedinRest;
+  readonly lanes: ReturnType<typeof createAutoApplyLanes>;
+  readonly dispatchWith: (plan: AutoApplyPlan, platforms: readonly AutoApplyPlatform[]) => CandidateAutomationDispatch;
+  readonly closing: () => CandidateAutomationDispatch;
+}
+
+function serviceContext(ports: AutoApplyPorts): ServiceContext {
+  const rest: LinkedinRest = new Map();
+  const lanes = createAutoApplyLanes(ports, rest);
+  const dispatchWith: ServiceContext['dispatchWith'] = (plan, platforms) =>
     new CandidateAutomationDispatch({
       repository: ports.repository,
-      device,
+      device: new QueueDevice(ports, lanes, plan, platforms),
       alreadySent: ports.alreadySent,
       automaticAllowed: () => plan.allowed,
       ...(ports.random ? { random: ports.random } : {}),
     });
-  const closing = () => dispatchWith(new HhAutoApplyDevice(ports, NO_PLAN), NO_PLAN);
+  return { ports, rest, lanes, dispatchWith, closing: () => dispatchWith(NO_PLAN, []) };
+}
 
+function settleTask(
+  { ports, rest, lanes, closing }: ServiceContext,
+  candidateId: string,
+  taskId: string,
+  { outcome, failureCode, submitted, claimId }: AutoApplyReport,
+  now: Date,
+): boolean {
+  const receipt = ports.actions.getReceipt(candidateId, taskId);
+  const item = ports.repository.getQueueItem(candidateId, taskId);
+  if (!item || !receipt) return false;
+  const lane = lanes[receipt.platform];
+  // Окно hh.ru само не знает, ушёл ли отклик: там «не отправлено» решают только коды.
+  const settled = settledOutcome(outcome, failureCode ?? null, receipt.platform === 'linkedin' ? submitted : undefined);
+  if (settled.kind === 'delivered' && receipt.status === 'attempted') {
+    return confirmLate(ports, lane, closing(), item, outcome, now);
+  }
+  if (receipt.status !== 'pending') return false;
+  // Запоздавший исход прежней выдачи: этот отклик уже у другого окна приложения.
+  if (claimId !== undefined && claimId !== receipt.executedAt) return false;
+  if (settled.kind === 'released' || settled.kind === 'dropped' || settled.kind === 'blocked') {
+    if (receipt.platform === 'linkedin') holdLinkedin(ports, rest, candidateId, settled, now);
+    return giveBack(ports, lane, closing(), item, settled, now);
+  }
+  const closed = closeReceipt(ports, lanes, candidateId, receipt, settled, now, outcome);
+  closing().settle(candidateId, closed, now);
+  if (settled.kind === 'delivered' && item.applicationId) ports.markApplied(candidateId, item, now);
+  return true;
+}
+
+/** B922: «взять отклик» и «вот исход» — два запроса приложения; все проверки стоят здесь, на сервере. */
+export function createAutoApplyService(ports: AutoApplyPorts): AutoApplyService {
+  const context = serviceContext(ports);
+  const { lanes, dispatchWith, closing } = context;
   return {
-    async claim(candidateId, now = new Date()) {
+    async claim(candidateId, now = new Date(), platforms = ['hh']) {
       liftEndedPause(ports, candidateId, now);
       const plan = await ports.plan(candidateId);
-      const device = new HhAutoApplyDevice(ports, plan);
-      const result = await dispatchWith(device, plan).runCandidate(candidateId, now);
+      const result = await dispatchWith(plan, platforms).runCandidate(candidateId, now);
       const item =
         result.status === 'claimed' && result.queueItemId
           ? ports.repository.getQueueItem(candidateId, result.queueItemId)
           : null;
-      return { task: item ? taskOf(device, item) : null, nextCheckAt: result.nextSendAt ?? null };
+      const task = item ? lanes[item.payload.platform].task(item, now) : null;
+      const claimId = task ? ports.actions.getReceipt(candidateId, task.taskId)?.executedAt : undefined;
+      return { task, ...(claimId ? { claimId } : {}), nextCheckAt: result.nextSendAt ?? null };
     },
-    settle(candidateId, taskId, { outcome, failureCode }, now = new Date()) {
+    async maySend(candidateId, taskId, claimId, now = new Date()) {
+      const plan = await ports.plan(candidateId);
       const receipt = ports.actions.getReceipt(candidateId, taskId);
       const item = ports.repository.getQueueItem(candidateId, taskId);
-      if (!item || !receipt) return false;
-      const settled = settledOutcome(outcome, failureCode ?? null);
-      if (settled.kind === 'delivered' && receipt.status === 'attempted') {
-        return confirmLate(ports, closing(), item, outcome, now);
-      }
-      if (receipt.status !== 'pending') return false;
-      if (settled.kind === 'released' || settled.kind === 'dropped') {
-        return giveBack(ports, closing(), item, settled, now);
-      }
-      const closed = closeReceipt(ports, candidateId, receipt, settled, now, outcome);
-      closing().settle(candidateId, closed, now);
-      if (settled.kind === 'delivered' && item.applicationId) {
-        ports.markApplied(candidateId, item.applicationId, now);
-      }
-      return true;
+      if (!item || receipt?.status !== 'pending' || receipt.executedAt !== claimId) return false;
+      if (now.getTime() - Date.parse(claimId) >= AUTO_APPLY_STALE_MS) return false;
+      return dispatchWith(plan, [item.payload.platform]).maySendClaimed(candidateId, item, now);
     },
-    closeAbandoned(candidateId, now = new Date()) {
-      closing().closeAbandoned(candidateId, now);
-    },
+    settle: (candidateId, taskId, report, now = new Date()) => settleTask(context, candidateId, taskId, report, now),
+    closeAbandoned: (candidateId, now = new Date()) => closing().closeAbandoned(candidateId, now),
   };
+}
+
+/** LinkedIn ждёт шага кандидата или отдыхает; отклики hh.ru при этом идут дальше. */
+function holdLinkedin(
+  { actions }: AutoApplyPorts,
+  rest: LinkedinRest,
+  candidateId: string,
+  settled: Extract<SettledOutcome, { kind: 'released' | 'dropped' | 'blocked' }>,
+  now: Date,
+): void {
+  if (settled.kind === 'blocked') askLinkedinStep(actions, candidateId, settled.code);
+  if (settled.kind === 'released') rest.set(candidateId, now.getTime() + LINKEDIN_REST_MS);
 }
 
 /**
@@ -349,6 +359,7 @@ export function createAutoApplyService(ports: AutoApplyPorts): AutoApplyService 
  */
 function confirmLate(
   ports: AutoApplyPorts,
+  lane: AutoApplyLane,
   dispatch: CandidateAutomationDispatch,
   item: CandidateAutomationQueueItem,
   outcome: HhApplyOutcome,
@@ -358,32 +369,33 @@ function confirmLate(
   const receipt = ports.actions.confirmAttemptedReceipt(candidateId, item.id, AUTO_APPLY_ABANDONED, now.toISOString());
   if (!receipt) return false;
   ports.actions.updateBatchStatus(receipt.batchId, 'completed');
-  ports.hh.confirmAttempt(candidateId, autoAttemptId(item.id), { outcome, failureCode: AUTO_APPLY_ABANDONED, now });
+  lane.confirm(candidateId, item.id, { outcome, failureCode: AUTO_APPLY_ABANDONED, now });
   dispatch.settleLate(candidateId, item, receipt.id, AUTO_APPLY_ABANDONED, now);
-  if (item.applicationId) ports.markApplied(candidateId, item.applicationId, now);
+  if (item.applicationId) ports.markApplied(candidateId, item, now);
   return true;
 }
 
-/** Отклик не отправлен, и это не сбой: окно было занято, вакансия закрылась или отклик там уже есть. */
+/** Отклик не отправлен, и это не сбой: окно занято, нужен вход, вакансия закрылась или отклик там уже есть. */
 function giveBack(
   ports: AutoApplyPorts,
+  lane: AutoApplyLane,
   dispatch: CandidateAutomationDispatch,
   item: CandidateAutomationQueueItem,
-  settled: Extract<SettledOutcome, { kind: 'released' | 'dropped' }>,
+  settled: Extract<SettledOutcome, { kind: 'released' | 'dropped' | 'blocked' }>,
   now: Date,
 ): boolean {
   const { candidateId } = item;
   if (!ports.actions.discardPendingReceipt(candidateId, item.id)) return false;
   ports.refund(candidateId, item.id);
-  if (settled.kind === 'released') {
-    ports.hh.discardAttempt(candidateId, autoAttemptId(item.id));
+  if (settled.kind !== 'dropped') {
+    lane.discard(candidateId, item.id);
   } else {
-    ports.hh.finishAttempt(candidateId, autoAttemptId(item.id), { outcome: 'failed', failureCode: settled.code, now });
+    lane.finish(candidateId, item.id, { outcome: 'failed', failureCode: settled.code, now });
     if (item.status === 'approved' || item.status === 'pending_approval') {
       ports.repository.transitionQueueItem(candidateId, item.id, 'remove', now.toISOString());
     }
     if (settled.code === 'already_applied' && item.applicationId) {
-      ports.markApplied(candidateId, item.applicationId, now);
+      ports.markApplied(candidateId, item, now);
     }
   }
   dispatch.postpone(candidateId, item, now);

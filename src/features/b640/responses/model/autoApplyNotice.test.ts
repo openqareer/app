@@ -49,6 +49,27 @@ describe('B922: строка под «Автооткликами»', () => {
     expect(autoApplyNotice(stop('letter_not_kept', 'Ромашка'), true)?.text).toBe('Ромашка: отклик не отправлен');
   });
 
+  it.each([
+    ['linkedin_not_signed_in', 'linkedin_sign_in', 'Войдите в LinkedIn, чтобы автоотклики там продолжились'],
+    ['linkedin_captcha', 'linkedin_captcha', 'LinkedIn просит пройти проверку'],
+    ['linkedin_not_english', 'linkedin_language', 'Выберите в LinkedIn английский язык, чтобы автоотклики там продолжились'],
+  ])('%s зовёт к шагу в LinkedIn', (code, action, text) => {
+    expect(autoApplyNotice(stop(code), true)).toEqual({ kind: 'stop', action, text, applicationId: null });
+  });
+
+  it('отклик LinkedIn называет LinkedIn, а не hh.ru', () => {
+    const at = (code: string) =>
+      autoApplyNotice({ ...CALM, stop: { code, platform: 'linkedin', company: 'Ромашка', applicationId: 'card-1' } }, true);
+    expect(at('no_confirmation')).toEqual({
+      kind: 'stop',
+      action: 'continue',
+      applicationId: 'card-1',
+      text: 'Ромашка: LinkedIn не подтвердил отклик, проверьте его в LinkedIn',
+    });
+    expect(at('form_incomplete')?.text).toBe('Ромашка: отклик не отправлен');
+    expect(at('questionnaire_required')?.text).toContain('просит ответить на вопросы, отклик не отправлен');
+  });
+
   it('остановка важнее письма, письмо важнее предложения паузы', () => {
     const waiting = { count: 2, company: 'Василёк', applicationId: 'card-2' };
     const all = { ...stop('captcha'), waiting, unanswered: 40 };

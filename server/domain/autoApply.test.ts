@@ -93,6 +93,16 @@ describe('автоотклики: исход из окна hh.ru', () => {
     }
     expect(settledOutcome('failed', null)).toEqual({ kind: 'attempted', code: 'no_confirmation' });
   });
+
+  it('приложение видело, что до отправки не дошло: отклик ждёт шага или не считается ушедшим', () => {
+    for (const code of ['captcha', 'not_signed_in', 'not_english']) {
+      expect(settledOutcome('failed', code, false)).toEqual({ kind: 'blocked', code });
+    }
+    expect(settledOutcome('failed', 'form_incomplete', false)).toEqual({ kind: 'failed', code: 'form_incomplete' });
+    expect(settledOutcome('failed', 'form_incomplete')).toEqual({ kind: 'attempted', code: 'form_incomplete' });
+    expect(settledOutcome('failed', 'not_started', false)).toEqual({ kind: 'released' });
+    expect(settledOutcome('failed', 'external_apply', false)).toEqual({ kind: 'dropped', code: 'external_apply' });
+  });
 });
 
 describe('автоотклики: учёт попыток hh.ru', () => {

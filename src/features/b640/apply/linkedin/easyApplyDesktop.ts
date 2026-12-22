@@ -22,7 +22,12 @@ export interface EasyApplyReport {
 /** Ответы в форме Easy Apply в окне LinkedIn приложения; `submit` — только по нажатию кандидата. */
 export async function runEasyApplyInSession(
   jobId: string,
-  payload: EasyApplyPayload & { readonly submit: boolean; readonly resume?: AtsFile },
+  payload: EasyApplyPayload & {
+    readonly submit: boolean;
+    readonly resume?: AtsFile;
+    /** B922: автоотклик — окно LinkedIn на экран не выводится. */
+    readonly background?: boolean;
+  },
 ): Promise<EasyApplyReport> {
   const report = await withLinkedInRoute(() =>
     invokeDesktopCommand<EasyApplyReport>('run_linkedin_easy_apply', {

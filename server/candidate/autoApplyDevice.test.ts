@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { AutoApplyPlatform } from '../../shared/autoApply';
 import type { HhResumeSnapshot } from '../../shared/hhCandidateSession';
 import { autoApplyRuleKey, autoAttemptId } from '../domain/autoApply';
 import { createAutoApplyService, type AutoApplyCard, type AutoApplyPorts } from './autoApplyDevice';
@@ -29,7 +30,11 @@ const SNAPSHOT: HhResumeSnapshot = {
 const cleanups: Array<() => void> = [];
 afterEach(() => cleanups.splice(0).forEach((cleanup) => cleanup()));
 
-function setup(overrides: Partial<AutoApplyPorts> = {}, mode: CandidateAutomationMode = 'approval_required') {
+function setup(
+  overrides: Partial<AutoApplyPorts> = {},
+  mode: CandidateAutomationMode = 'approval_required',
+  platforms: readonly AutoApplyPlatform[] = ['hh'],
+) {
   const directory = mkdtempSync(path.join(tmpdir(), 'auto-apply-'));
   const databasePath = path.join(directory, 'app.sqlite');
   const database = new DatabaseSync(databasePath);
@@ -48,7 +53,7 @@ function setup(overrides: Partial<AutoApplyPorts> = {}, mode: CandidateAutomatio
   const settings = {
     enabled: true,
     mode,
-    rules: { roles: ROLES, minimumMatchPercent: 80, platforms: ['hh' as const], excludeStopCompanies: true },
+    rules: { roles: ROLES, minimumMatchPercent: 80, platforms: [...platforms], excludeStopCompanies: true },
   };
   repository.saveSettings('alice', settings, at(0).toISOString());
   hh.saveSnapshot('alice', SNAPSHOT);
@@ -67,7 +72,7 @@ function setup(overrides: Partial<AutoApplyPorts> = {}, mode: CandidateAutomatio
     alreadySent: () => false,
     isOpenVacancy: () => true,
     resumeFor: (snapshot) => snapshot,
-    markApplied: (_candidateId, applicationId) => void applied.push(applicationId),
+    markApplied: (_candidateId, { applicationId }) => void applied.push(applicationId!),
     random: () => 0,
     ...overrides,
   };

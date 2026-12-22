@@ -9,8 +9,7 @@ export const AUTO_APPLY_UNANSWERED_OFFER = 30;
 /** На сколько дней встают автоотклики по этому предложению. */
 export const AUTO_APPLY_PAUSE_DAYS = 7;
 
-/** Один отклик, который приложение отправляет в окне площадки. Сервер на площадку не ходит. */
-export interface AutoApplyTask {
+export interface HhAutoApplyTask {
   readonly taskId: string;
   readonly platform: 'hh';
   readonly vacancyId: string;
@@ -19,8 +18,32 @@ export interface AutoApplyTask {
   readonly letter: string;
 }
 
+/** Резюме кандидата: одобренное вместе с письмом или собранное под вакансию. */
+export interface AutoApplyResume {
+  readonly kind: 'targeted' | 'master' | 'general';
+  readonly versionId: string | null;
+  readonly documentId: string;
+  readonly snapshotAt: string;
+}
+
+export interface LinkedinAutoApplyTask {
+  readonly taskId: string;
+  readonly platform: 'linkedin';
+  /** Вакансия в кабинете: по ней приложение берёт ответы анкеты и файл резюме. */
+  readonly vacancyId: string;
+  readonly jobId: string;
+  readonly resume: AutoApplyResume;
+}
+
+/** Один отклик, который приложение отправляет в окне площадки. Сервер на площадку не ходит. */
+export type AutoApplyTask = HhAutoApplyTask | LinkedinAutoApplyTask;
+
+export type AutoApplyPlatform = AutoApplyTask['platform'];
+
 export interface AutoApplyClaim {
   readonly task: AutoApplyTask | null;
+  /** Номер выдачи: тот же отклик могут выдать снова, и исход прежней выдачи к новой не относится. */
+  readonly claimId?: string;
   /** Когда спросить снова; `null` — сервер не знает, приложение спрашивает в своём темпе. */
   readonly nextCheckAt: string | null;
 }
@@ -28,11 +51,18 @@ export interface AutoApplyClaim {
 export interface AutoApplyResult {
   readonly outcome: HhApplyOutcome;
   readonly failureCode?: string;
+  /** Приложение точно не нажимало отправку: такой отклик не считается ушедшим. */
+  readonly submitted?: false;
 }
+
+/** Исход вместе с номером выдачи, к которой он относится. */
+export type AutoApplyReport = AutoApplyResult & { readonly claimId?: string };
 
 /** Почему отправка стоит и что показать кандидату. */
 export interface AutoApplyStop {
   readonly code: string;
+  /** Площадка отклика, на котором встали. */
+  readonly platform?: AutoApplyPlatform;
   readonly company: string | null;
   readonly applicationId: string | null;
 }

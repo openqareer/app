@@ -8,7 +8,9 @@ const api = vi.hoisted(() => ({ pauseCandidateAutomation: vi.fn(), resumeCandida
 const consentApi = vi.hoisted(() => ({ grantAccountCapabilityConsent: vi.fn() }));
 const desktop = vi.hoisted(() => ({ openHhSignIn: vi.fn(), showHhCaptcha: vi.fn() }));
 const environment = vi.hoisted(() => ({ tauri: true }));
+const linkedin = vi.hoisted(() => ({ openEasyApplyWindow: vi.fn() }));
 vi.mock('../../automation/automationApi', () => api);
+vi.mock('../apply/linkedin/easyApplyFailure', () => linkedin);
 vi.mock('../../account/accountCapabilityConsentApi', () => consentApi);
 vi.mock('../apply/hh/hhDesktop', () => desktop);
 vi.mock('../../../services/desktop/desktopBridge', async (original) => ({
@@ -69,6 +71,16 @@ describe('B922: состояние автооткликов', () => {
   it('в браузере окна hh.ru нет, кнопка к нему не показывается', () => {
     environment.tauri = false;
     show(stopped('captcha'));
+    expect(labels()).toEqual(['Продолжить']);
+  });
+
+  it('LinkedIn просит войти: открывается его окно, продолжает сам кандидат', () => {
+    show(stopped('linkedin_not_signed_in'));
+    expect(labels()).toEqual(['Открыть LinkedIn', 'Продолжить']);
+    click(button('Открыть LinkedIn'));
+    expect(linkedin.openEasyApplyWindow).toHaveBeenCalledWith('login', null);
+    environment.tauri = false;
+    show(stopped('linkedin_captcha'));
     expect(labels()).toEqual(['Продолжить']);
   });
 

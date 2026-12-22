@@ -7,6 +7,7 @@ import { pauseCandidateAutomation, resumeCandidateAutomation } from '../../autom
 import { CAPABILITY_CONSENT_CURRENT_VERSION } from '../../legal/capabilityConsents';
 import { ConsentDialog, useAction } from '../account/consentParts';
 import { openHhSignIn, showHhCaptcha } from '../apply/hh/hhDesktop';
+import { openEasyApplyWindow, type EasyApplyWay } from '../apply/linkedin/easyApplyFailure';
 import { Button, Link, StatusLine } from '../kit';
 import { buildNodePath } from '../routes';
 import { autoApplyNotice, type AutoApplyAction, type AutoApplyNotice as Notice } from './model/autoApplyNotice';
@@ -65,8 +66,21 @@ function MandateStep({ reload }: Pick<NoticeProps, 'reload'>) {
   );
 }
 
-/** Кнопка шага; `null` — в браузере окна hh.ru нет, шаг делают в приложении. */
+/** Шаг в LinkedIn → что открыть в его окне. */
+const LINKEDIN_WAYS: Readonly<Partial<Record<AutoApplyAction, EasyApplyWay>>> = {
+  linkedin_sign_in: 'login',
+  linkedin_captcha: 'window',
+  linkedin_language: 'language',
+};
+
+/** Кнопка шага; `null` — в браузере окна площадки нет, шаг делают в приложении. */
 function stepButton(action: AutoApplyAction, { onSetup, reload }: NoticeProps): ReactNode {
+  const way = LINKEDIN_WAYS[action];
+  if (way) {
+    return isTauriEnvironment() ? (
+      <Button size="sm" onClick={() => void openEasyApplyWindow(way, null)}>{t('Открыть LinkedIn')}</Button>
+    ) : null;
+  }
   switch (action) {
     case 'mandate':
       return <MandateStep reload={reload} />;
@@ -88,7 +102,16 @@ function stepButton(action: AutoApplyAction, { onSetup, reload }: NoticeProps): 
 }
 
 /** После этих шагов отправку возобновляет сам кандидат; остальные снимаются выполненным шагом. */
-const RESUMED_BY_HAND: ReadonlySet<AutoApplyAction> = new Set(['sign_in', 'captcha', 'continue', 'consent', 'plan']);
+const RESUMED_BY_HAND: ReadonlySet<AutoApplyAction> = new Set([
+  'sign_in',
+  'captcha',
+  'linkedin_sign_in',
+  'linkedin_captcha',
+  'linkedin_language',
+  'continue',
+  'consent',
+  'plan',
+]);
 
 function StopLine({ notice, ...props }: NoticeProps & { readonly notice: Extract<Notice, { kind: 'stop' }> }) {
   const { busy, failed, run } = useAction(props.reload);

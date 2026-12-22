@@ -30,6 +30,7 @@ import type { CandidateIdentity, CandidateSnapshot } from '../data/candidateStor
 import { ensureSavedApplication } from './automationSavedApplication';
 import type { RouteDeps } from './deps';
 import { registerAutoApplyRoutes, type AutoApplyStateReader } from './autoApplyRoutes';
+import { resumeLinkedinStep } from '../candidate/autoApplyLanes';
 import { createAutomationPausePort } from '../candidate/automationPausePort';
 import { postRemindersFor } from './linkedinPostReminders';
 import { registerCandidateStatusRoutes } from './candidateStatusRoutes';
@@ -330,6 +331,7 @@ const resumeAutomation: Handler = async (deps, request, reply) => {
   if (!candidate) return;
   const settings = deps.automationRepository.setPause(candidate.id, null);
   deps.candidateActionRepository?.setKillSwitch(`candidate:${candidate.id}`, false, 'manual_pause');
+  resumeLinkedinStep(deps.candidateActionRepository, candidate.id);
   const runtime = deps.automationRepository.schedulerRepository.setEmergencyPause(candidate.id, false);
   postRemindersFor(deps, request.log)?.resumeAll(candidate.id);
   return reply.send({ data: { settings, runtime } });

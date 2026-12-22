@@ -9,7 +9,17 @@ import { hhApplyStep } from '../../../../../shared/hhCandidateSession';
 import { t } from '../../../../../shared/i18n/t';
 
 /** Что кандидат делает, чтобы автоотклики пошли дальше. */
-export type AutoApplyAction = 'mandate' | 'consent' | 'plan' | 'resumes' | 'sign_in' | 'captcha' | 'continue';
+export type AutoApplyAction =
+  | 'mandate'
+  | 'consent'
+  | 'plan'
+  | 'resumes'
+  | 'sign_in'
+  | 'captcha'
+  | 'linkedin_sign_in'
+  | 'linkedin_captcha'
+  | 'linkedin_language'
+  | 'continue';
 
 export type AutoApplyNotice =
   | {
@@ -22,8 +32,27 @@ export type AutoApplyNotice =
   | { readonly kind: 'letter'; readonly text: string; readonly applicationId: string }
   | { readonly kind: 'pause_offer'; readonly text: string; readonly unanswered: number };
 
+interface Step {
+  readonly text: string;
+  readonly action: AutoApplyAction;
+}
+
+/** Шаг в LinkedIn: отклики hh.ru при нём не останавливаются. */
+function linkedinStep(code: string): Step | null {
+  switch (code) {
+    case 'linkedin_not_signed_in':
+      return { text: t('Войдите в LinkedIn, чтобы автоотклики там продолжились'), action: 'linkedin_sign_in' };
+    case 'linkedin_captcha':
+      return { text: t('LinkedIn просит пройти проверку'), action: 'linkedin_captcha' };
+    case 'linkedin_not_english':
+      return { text: t('Выберите в LinkedIn английский язык, чтобы автоотклики там продолжились'), action: 'linkedin_language' };
+    default:
+      return null;
+  }
+}
+
 /** Шаг один на все отклики: после него очередь идёт дальше. Компания — на чьём отклике встали. */
-function commonStep({ code, company }: AutoApplyStop): { readonly text: string; readonly action: AutoApplyAction } | null {
+function commonStep({ code, company }: AutoApplyStop): Step | null {
   switch (code) {
     case 'apply_mandate_required':
       return { text: t('Автоотклики ждут вашего согласия на отправку'), action: 'mandate' };
@@ -50,8 +79,19 @@ function commonStep({ code, company }: AutoApplyStop): { readonly text: string; 
         action: 'captcha',
       };
     default:
-      return null;
+      return linkedinStep(code);
   }
+}
+
+/** LinkedIn о неизвестном исходе сообщает одним кодом, остальные значат «точно не отправлен». */
+function linkedinFailedText({ code, company }: AutoApplyStop): string {
+  const name = company ?? 'LinkedIn';
+  if (code === 'no_confirmation') {
+    return t('{company}: LinkedIn не подтвердил отклик, проверьте его в LinkedIn', { company: name });
+  }
+  return code === 'questionnaire_required'
+    ? t('{company}: работодатель просит ответить на вопросы, отклик не отправлен', { company: name })
+    : t('{company}: отклик не отправлен', { company: name });
 }
 
 /** Остановка на одном отклике: точно не ушёл — причина, неизвестно — просим проверить на hh.ru. */
@@ -74,10 +114,11 @@ function failedText({ code, company }: AutoApplyStop): string {
 }
 
 function stopNotice(stop: AutoApplyStop): AutoApplyNotice {
-  const common = commonStep(stop);
+  const isLinkedin = stop.platform === 'linkedin';
+  const common = isLinkedin ? null : commonStep(stop);
   return {
     kind: 'stop',
-    text: common?.text ?? failedText(stop),
+    text: common?.text ?? (isLinkedin ? linkedinFailedText(stop) : failedText(stop)),
     action: common?.action ?? 'continue',
     applicationId: common ? null : stop.applicationId,
   };

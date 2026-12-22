@@ -12,6 +12,7 @@ import {
   type CandidateAutomationPlatform,
   type CandidateAutomationSchedule,
 } from './candidateAutomationScheduler';
+import { AUTO_APPLY_DAY_LIMIT_MAX } from '../../shared/autoApply';
 import { companyStopKey } from '../domain/candidateAutomation';
 import { formatLocalDate, getCandidateActionResetAt } from '../../shared/candidateActionPolicy';
 import type {
@@ -20,6 +21,8 @@ import type {
   SqliteCandidateAutomationRepository,
 } from './sqliteCandidateAutomationRepository';
 import type { StoredActionReceipt } from './sqliteCandidateActionRepository';
+
+const PLATFORMS: readonly CandidateAutomationPlatform[] = ['hh', 'linkedin'];
 
 export type CandidateAutomationDispatchStatus =
   | 'waiting'
@@ -63,7 +66,14 @@ export interface AutoApplyDevice {
   openReceipt(candidateId: string): StoredActionReceipt | null;
   /** Приложение закрыли посреди отклика: исход неизвестен, `null` — ещё ждём. */
   closeStale(candidateId: string, receipt: StoredActionReceipt, now: Date): StoredActionReceipt | null;
-  next(candidateId: string, now: Date): AutoApplyNext;
+  /** `isOpen` — окно отправки и лимит дня площадки позволяют отправить сейчас. */
+  next(
+    candidateId: string,
+    now: Date,
+    isOpen: (platform: CandidateAutomationPlatform) => boolean,
+  ): AutoApplyNext;
+  /** Выданный отклик по-прежнему нужен кандидату и разрешён. */
+  isStillWanted(candidateId: string, item: CandidateAutomationQueueItem, now: Date): boolean;
   /** Код отказа; `null` — квитанция открыта. */
   open(candidateId: string, item: CandidateAutomationQueueItem, now: Date): string | null;
 }
@@ -165,7 +175,7 @@ export class CandidateAutomationDispatch {
     const schedule = this.repository.schedulerRepository.getSchedule(candidateId);
     return this.wait(
       candidateId,
-      nextCandidateAutomationSendAt(now, item.payload.platform, schedule, this.random),
+      this.nextSendAt(candidateId, now, item.payload.platform, schedule),
       item.id,
       now,
     );
@@ -220,7 +230,7 @@ export class CandidateAutomationDispatch {
     now: Date,
     schedule: CandidateAutomationSchedule,
   ): Promise<CandidateAutomationDispatchResult> {
-    const next = this.nextItem(candidateId, now);
+    const next = this.nextItem(candidateId, now, schedule);
     if (next.kind === 'hold') return this.hold(candidateId, next.code, next.until, now);
     if (next.kind === 'empty') return { candidateId, status: 'idle' };
     const { item } = next;
@@ -230,12 +240,12 @@ export class CandidateAutomationDispatch {
     const runtime = this.repository.schedulerRepository.getRuntime(candidateId);
     const dueAt = runtime.nextSendAt
       ? new Date(runtime.nextSendAt)
-      : initialDueAt(item, schedule, this.random);
+      : this.nextSendAt(candidateId, new Date(item.updatedAt), item.payload.platform, schedule);
     if (dueAt.getTime() > now.getTime()) return this.wait(candidateId, dueAt, item.id, now);
     if (!isCandidateAutomationWindowOpen(now, item.payload.platform, schedule)) {
       return this.wait(
         candidateId,
-        nextCandidateAutomationSendAt(now, item.payload.platform, schedule, this.random),
+        this.nextSendAt(candidateId, now, item.payload.platform, schedule),
         item.id,
         now,
       );
@@ -243,8 +253,16 @@ export class CandidateAutomationDispatch {
     return this.sendApprovedItem(candidateId, item, now, schedule);
   }
 
-  private nextItem(candidateId: string, now: Date): AutoApplyNext {
-    if (this.device) return this.device.next(candidateId, now);
+  private nextItem(candidateId: string, now: Date, schedule: CandidateAutomationSchedule): AutoApplyNext {
+    if (this.device) {
+      return this.device.next(
+        candidateId,
+        now,
+        (platform) =>
+          isCandidateAutomationWindowOpen(now, platform, schedule) &&
+          !this.isDayFull(candidateId, now, platform, schedule),
+      );
+    }
     const item = this.repository.getNextApprovedQueueItem(candidateId);
     return item ? { kind: 'item', item } : { kind: 'empty' };
   }
@@ -285,6 +303,58 @@ export class CandidateAutomationDispatch {
     return { candidateId, status: 'claimed', queueItemId: item.id, receiptId: item.id };
   }
 
+  /** Лимит площадки на день или, у приложения, общий потолок дня на все площадки. */
+  private isDayFull(
+    candidateId: string,
+    now: Date,
+    platform: CandidateAutomationPlatform,
+    schedule: CandidateAutomationSchedule,
+  ): boolean {
+    const localDate = formatLocalDate(now, schedule.timezone);
+    const { schedulerRepository } = this.repository;
+    const used = schedulerRepository.countDailyAttempts(candidateId, localDate, platform);
+    if (used >= dailyCandidateAutomationLimit(candidateId, localDate, platform, schedule)) return true;
+    return (
+      this.device !== undefined &&
+      PLATFORMS.reduce(
+        (total, one) => total + schedulerRepository.countDailyAttempts(candidateId, localDate, one),
+        0,
+      ) >= AUTO_APPLY_DAY_LIMIT_MAX
+    );
+  }
+
+  /** Лимит одной площадки вышел, а другой нет: отклики второй, даже новые, уходят сегодня. */
+  private hasRoomElsewhere(candidateId: string, now: Date, schedule: CandidateAutomationSchedule): boolean {
+    return (
+      this.device !== undefined &&
+      this.repository
+        .getSettings(candidateId)
+        .rules.platforms.some((platform) => !this.isDayFull(candidateId, now, platform, schedule))
+    );
+  }
+
+  /**
+   * Когда отправлять следующий. У приложения очередь одна на площадки: берётся та, чьё окно
+   * откроется раньше, иначе закрытый LinkedIn держал бы отклики hh.ru. Площадки, у которых лимит
+   * дня вышел, ждут завтра и срока не сдвигают.
+   */
+  private nextSendAt(
+    candidateId: string,
+    from: Date,
+    platform: CandidateAutomationPlatform,
+    schedule: CandidateAutomationSchedule,
+  ): Date {
+    const pause = this.random();
+    const chosen = this.device ? this.repository.getSettings(candidateId).rules.platforms : [];
+    const open = [...new Set([platform, ...chosen])].filter(
+      (one) => !this.device || !this.isDayFull(candidateId, from, one, schedule),
+    );
+    const times = (open.length > 0 ? open : [platform]).map((one) =>
+      nextCandidateAutomationSendAt(from, one, schedule, () => pause).getTime(),
+    );
+    return new Date(Math.min(...times));
+  }
+
   private async sendApprovedItem(
     candidateId: string,
     item: CandidateAutomationQueueItem,
@@ -292,15 +362,11 @@ export class CandidateAutomationDispatch {
     schedule: CandidateAutomationSchedule,
   ): Promise<CandidateAutomationDispatchResult> {
     const localDate = formatLocalDate(now, schedule.timezone);
-    const used = this.repository.schedulerRepository.countDailyAttempts(
-      candidateId,
-      localDate,
-      item.payload.platform,
-    );
-    if (
-      used >= dailyCandidateAutomationLimit(candidateId, localDate, item.payload.platform, schedule)
-    ) {
-      return this.pauseAtDailyLimit(candidateId, now, schedule, item.payload.platform, item.id);
+    const { platform } = item.payload;
+    if (this.isDayFull(candidateId, now, platform, schedule)) {
+      return this.hasRoomElsewhere(candidateId, now, schedule)
+        ? this.wait(candidateId, this.nextSendAt(candidateId, now, platform, schedule), item.id, now)
+        : this.pauseAtDailyLimit(candidateId, now, schedule, platform, item.id);
     }
     if (this.device) return this.claimForDevice(this.device, candidateId, item, now);
     if (!this.executor) return this.prepared(candidateId, now, item.id);
@@ -441,6 +507,11 @@ export class CandidateAutomationDispatch {
     return this.isStillSendable(candidateId, queueItemId, now);
   }
 
+  /** B922: последняя проверка перед отправкой — приложение спрашивает её, когда форма уже заполнена. */
+  maySendClaimed(candidateId: string, item: CandidateAutomationQueueItem, now: Date): boolean {
+    return this.device?.isStillWanted(candidateId, item, now) === true && this.isStillSendable(candidateId, item.id, now);
+  }
+
   private isStillSendable(candidateId: string, queueItemId: string, now: Date): boolean {
     const settings = this.repository.getSettings(candidateId);
     const runtime = this.repository.schedulerRepository.getRuntime(candidateId);
@@ -479,12 +550,7 @@ export class CandidateAutomationDispatch {
     const sentSinceBreak = runtime.sentSinceBreak + 1;
     const breakDue = sentSinceBreak >= schedule.breakAfterSent;
     const availableAt = breakDue ? new Date(now.getTime() + schedule.breakMinutes * 60_000) : now;
-    const next = nextCandidateAutomationSendAt(
-      availableAt,
-      item.payload.platform,
-      schedule,
-      this.random,
-    );
+    const next = this.nextSendAt(candidateId, availableAt, item.payload.platform, schedule);
     this.repository.schedulerRepository.setRuntime(
       candidateId,
       {
@@ -519,12 +585,7 @@ export class CandidateAutomationDispatch {
     const stopped = errors >= schedule.stopAfterErrors;
     const next = stopped
       ? null
-      : nextCandidateAutomationSendAt(
-          now,
-          item.payload.platform,
-          schedule,
-          this.random,
-        ).toISOString();
+      : this.nextSendAt(candidateId, now, item.payload.platform, schedule).toISOString();
     this.repository.schedulerRepository.setRuntime(
       candidateId,
       {
@@ -709,19 +770,6 @@ export class CandidateAutomationDispatch {
   ): CandidateAutomationDispatchResult {
     return { candidateId, status: 'error', nextSendAt: null, failureCode: runtime.lastFailureCode };
   }
-}
-
-function initialDueAt(
-  item: CandidateAutomationQueueItem,
-  schedule: CandidateAutomationSchedule,
-  random: () => number,
-): Date {
-  return nextCandidateAutomationSendAt(
-    new Date(item.updatedAt),
-    item.payload.platform,
-    schedule,
-    random,
-  );
 }
 
 function actionFromQueueItem(

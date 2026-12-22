@@ -1,9 +1,16 @@
-import type { AutoApplyResult, AutoApplyTask } from '../../../../../shared/autoApply';
+import type {
+  AutoApplyPlatform,
+  AutoApplyReport,
+  AutoApplyResult,
+  AutoApplyTask,
+  HhAutoApplyTask,
+  LinkedinAutoApplyTask,
+} from '../../../../../shared/autoApply';
 import { HH_APPLY_OUTCOMES } from '../../../../../shared/hhCandidateSession';
 import { invokeDesktopCommand, isTauriEnvironment } from '../../../../services/desktop/desktopBridge';
 import { CoachApiError } from '../../../coach/apiClient';
 import { logConnectorDiagnostic } from '../../../connections/connectorSession';
-import { claimAutoApply, sendAutoApplyResult } from '../data/autoApplyApi';
+import { claimAutoApply, mayAutoApply, sendAutoApplyResult } from '../data/autoApplyApi';
 import type { HhDesktopReport } from './hhDesktop';
 import { withHhWindow } from './hhWindowTurn';
 
@@ -20,11 +27,16 @@ const FAILURE_CODE = /^[a-z][a-z0-9_]{0,63}$/u;
 /** Исхода не видно — отклик мог уйти: сервер не повторит его и покажет кандидату. */
 const UNKNOWN: AutoApplyResult = { outcome: 'failed', failureCode: 'no_confirmation' };
 
-/** Что приложение делает в окне hh.ru; подменяется в тестах. */
+/** Площадки, на которые эта версия приложения отправляет сама. */
+const PLATFORMS: readonly AutoApplyPlatform[] = ['hh', 'linkedin'];
+
+/** Что приложение делает в окнах площадок; подменяется в тестах. */
 export interface HhAutoApplyDriver {
-  /** Свободно ли окно: идущий отклик и входящего человека не перебивать. */
+  /** Свободно ли окно hh.ru: идущий отклик и входящего человека не перебивать. */
   free(): Promise<boolean>;
-  send(task: AutoApplyTask): Promise<HhDesktopReport>;
+  send(task: HhAutoApplyTask): Promise<HhDesktopReport>;
+  /** `maySend` спрашивает сервер ещё раз, когда форма уже заполнена. */
+  sendLinkedin(task: LinkedinAutoApplyTask, maySend: () => Promise<boolean>): Promise<AutoApplyResult>;
 }
 
 const windowDriver: HhAutoApplyDriver = {
@@ -41,11 +53,15 @@ const windowDriver: HhAutoApplyDriver = {
       ...(resumeTitle ? { uniqueResumeTitle: resumeTitle } : {}),
     });
   },
+  async sendLinkedin(task, maySend) {
+    const { sendLinkedinTask } = await import('../linkedin/easyApplyAutoTask');
+    return sendLinkedinTask(task, maySend);
+  },
 };
 
 interface StoredResult {
   readonly taskId: string;
-  readonly result: AutoApplyResult;
+  readonly result: AutoApplyReport;
 }
 
 /** Исход лежит на диске, пока сервер его не принял: перезапуск приложения его не теряет. */
@@ -99,6 +115,13 @@ function thrownResult(error: unknown): AutoApplyResult {
   return { outcome: 'failed', failureCode: FAILURE_CODE.test(code) ? code : 'desktop_failed' };
 }
 
+function sendTask(driver: HhAutoApplyDriver, task: AutoApplyTask, claimId: string | undefined): Promise<AutoApplyResult> {
+  if (task.platform === 'hh') return driver.send(task).then(resultOf, thrownResult);
+  // Отправка LinkedIn сама различает «не дошло» и «неизвестно»; её сбой — неизвестность.
+  const maySend = async () => claimId !== undefined && mayAutoApply(task.taskId, claimId);
+  return driver.sendLinkedin(task, maySend).catch(() => UNKNOWN);
+}
+
 function untilNext(nextCheckAt: string | null): number {
   const wait = nextCheckAt ? Date.parse(nextCheckAt) - Date.now() : AUTO_APPLY_IDLE_MS;
   return Number.isFinite(wait) ? Math.min(Math.max(wait, AUTO_APPLY_STEP_MS), AUTO_APPLY_IDLE_MS) : AUTO_APPLY_IDLE_MS;
@@ -107,12 +130,12 @@ function untilNext(nextCheckAt: string | null): number {
 async function sendNext(driver: HhAutoApplyDriver): Promise<number> {
   // Задание берётся, только когда окно уже наше: взятое не ждёт в очереди к окну.
   if (!(await driver.free())) return AUTO_APPLY_STEP_MS;
-  const { task, nextCheckAt } = await claimAutoApply();
+  const { task, claimId, nextCheckAt } = await claimAutoApply(PLATFORMS);
   if (!task) return untilNext(nextCheckAt);
-  const result = await driver.send(task).then(resultOf, thrownResult);
-  const stored = { taskId: task.taskId, result };
+  const result = await sendTask(driver, task, claimId);
+  const stored = { taskId: task.taskId, result: claimId ? { ...result, claimId } : result };
   writeStored(stored);
-  logConnectorDiagnostic('hh-auto-apply', result.outcome, result.failureCode ?? 'ok');
+  logConnectorDiagnostic(`${task.platform}-auto-apply`, result.outcome, result.failureCode ?? 'ok');
   await deliver(stored);
   return AUTO_APPLY_STEP_MS;
 }

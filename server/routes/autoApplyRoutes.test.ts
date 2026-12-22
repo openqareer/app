@@ -6,9 +6,11 @@ import { SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidat
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
 import { autoApplyRuleKey } from '../domain/autoApply';
 import { createB640Harness, poolItem, type HarnessUser } from '../testHelpers/b640VacancyHarness';
+import { seedResume } from '../testHelpers/letterApprovalHarness';
 
 const CLAIM = '/api/v1/candidate/b640/auto-apply/claim';
 const STATE = '/api/v1/candidate/automation';
+const checkUrl = (taskId: string) => `/api/v1/candidate/b640/auto-apply/${taskId}/check`;
 const resultUrl = (taskId: string) => `/api/v1/candidate/b640/auto-apply/${taskId}/result`;
 const KEY = Buffer.alloc(32, 8);
 const ROLES = ['Инженер данных'];
@@ -124,6 +126,46 @@ describe('автоотклики приложению', () => {
     });
   });
 
+  it('LinkedIn: старому приложению не выдаётся, шаг кандидата виден и снимается «Продолжить»', async () => {
+    const h = await setup();
+    const { rules, mode } = h.repository.getSettings(h.candidateId);
+    h.repository.saveSettings(h.candidateId, { enabled: true, mode, rules: { ...rules, platforms: ['hh', 'linkedin'] } });
+    const queued = h.repository.addQueueItem(
+      h.candidateId,
+      { ...h.item.payload, clusterId: 'c2', platform: 'linkedin', targetUrl: 'https://www.linkedin.com/jobs/view/501' },
+      'today',
+      false,
+    );
+    const past = new Date(Date.now() - 20 * 60_000).toISOString();
+    h.repository.transitionQueueItem(h.candidateId, h.item.id, 'remove', past);
+    h.repository.transitionQueueItem(h.candidateId, queued.id, 'approve', past);
+    const user = 'flagged.test' as const;
+    expect((await h.post(CLAIM, { platforms: ['site'] }, user)).statusCode).toBe(400);
+    expect((await h.claim()).task).toBeNull();
+
+    const both = async () => (await h.post(CLAIM, { platforms: ['hh', 'linkedin'] }, user)).json().data;
+    // Своего резюме нет: файл, который хранит LinkedIn, за кандидата не прикладываем.
+    expect((await both()).task).toBeNull();
+    seedResume(h.candidates, h.candidateId, 'Инженер данных');
+    h.passPause();
+    const { task, claimId } = await both();
+    expect(task).toMatchObject({ taskId: queued.id, platform: 'linkedin', jobId: '501', resume: { kind: 'targeted' } });
+
+    const check = (body: object, who: HarnessUser = user) => h.post(checkUrl(task.taskId), body, who);
+    expect((await check({ claimId })).json().data).toEqual({ send: true });
+    expect((await check({})).statusCode).toBe(400);
+    expect((await check({ claimId }, 'other.test')).statusCode).toBe(404);
+    expect((await check({ claimId: '2026-01-01T00:00:00.000Z' })).json().data).toEqual({ send: false });
+    const stopped = await h.post(resultUrl(task.taskId), { outcome: 'failed', failureCode: 'captcha', submitted: false, claimId }, user);
+    expect(stopped.statusCode).toBe(200);
+    const stop = async () => (await h.get(STATE, user)).json().data.autoApply.stop;
+    expect(await stop()).toEqual({ code: 'linkedin_captcha', company: null, applicationId: null });
+
+    await h.app.inject({ method: 'DELETE', url: `${STATE}/pause`, headers: { authorization: `Bearer ${h.tokens[user]}` } });
+    expect(await stop()).toBeNull();
+    expect(h.repository.getQueueItem(h.candidateId, queued.id)?.status).toBe('approved');
+  });
+
   it('неодобренное письмо не выдаётся, одобренное уходит один раз и закрывается квитанцией', async () => {
     const h = await setup();
     expect((await h.claim()).task).toBeNull();
@@ -160,7 +202,7 @@ describe('автоотклики приложению', () => {
     await h.post(resultUrl(task.taskId), { outcome: 'failed', failureCode: 'captcha' }, 'flagged.test');
 
     expect((await h.get(STATE, 'flagged.test')).json().data.autoApply.stop).toEqual({
-      code: 'captcha', company: 'Ромашка', applicationId: h.card.id,
+      code: 'captcha', platform: 'hh', company: 'Ромашка', applicationId: h.card.id,
     });
     expect((await h.claim()).task).toBeNull();
     expect(h.candidates.getApplication(h.candidateId, h.card.id)).toMatchObject({ stage: 'saved' });

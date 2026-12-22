@@ -5,6 +5,7 @@ import {
   type AttemptEntry,
   type SentCard,
 } from '../domain/autoApply';
+import type { AutoApplyPlatform } from '../../shared/autoApply';
 import { companyStopKey } from '../domain/candidateAutomation';
 import { formatLocalDate } from '../../shared/timezoneUtils';
 import {
@@ -20,8 +21,9 @@ export const AUTO_APPLY_LETTERS_PER_PASS = 3;
 const COOLDOWN_DAYS = 14;
 const JOURNAL_LIMIT = 5_000;
 
-/** Вакансия подборки с откликом через hh.ru. */
+/** Вакансия подборки с откликом через hh.ru или быстрым откликом LinkedIn. */
 export interface AutoApplyVacancy {
+  readonly platform: AutoApplyPlatform;
   readonly clusterId: string;
   readonly title: string;
   readonly company: string;
@@ -33,16 +35,24 @@ export interface AutoApplyVacancy {
 
 export interface AutoApplyFillPorts {
   readonly repository: SqliteCandidateAutomationRepository;
-  /** Max, поручение откликаться от имени кандидата и прочитанные резюме hh.ru. */
+  /** Max и поручение откликаться от имени кандидата. */
   readonly isAllowed: (candidateId: string) => Promise<boolean>;
+  /** Площадка готова принимать отклики: у hh.ru прочитаны резюме, LinkedIn не ждёт шага кандидата. */
+  readonly isReady: (candidateId: string, platform: AutoApplyPlatform) => boolean;
   /** Подборка кандидата в порядке списка, только целевые роли правила. */
-  readonly vacancies: (candidateId: string, rules: CandidateAutomationRules) => Promise<readonly AutoApplyVacancy[]>;
+  readonly vacancies: (
+    candidateId: string,
+    rules: CandidateAutomationRules,
+    platforms: readonly AutoApplyPlatform[],
+  ) => Promise<readonly AutoApplyVacancy[]>;
   readonly fitsRoles: (item: CandidateAutomationQueueItem, roles: readonly string[]) => boolean;
   readonly applications: (candidateId: string) => readonly SentCard[];
   /** У вакансии уже есть карточка или отклик: ею занимается сам кандидат. */
   readonly isTaken: (candidateId: string, vacancy: AutoApplyVacancy) => boolean;
   readonly saveCard: (candidateId: string, vacancy: AutoApplyVacancy) => string | null;
   readonly writeLetter: (candidateId: string, clusterId: string) => Promise<string | null>;
+  /** Ответы формы собираются заранее, как у ручного отклика. */
+  readonly prepareForm?: (candidateId: string, vacancy: AutoApplyVacancy) => Promise<void>;
 }
 
 function mayPrepare(
@@ -57,7 +67,6 @@ function mayPrepare(
     settings.enabled &&
     (automatic || settings.mode === 'approval_required') &&
     settings.rules.roles.length > 0 &&
-    settings.rules.platforms.includes('hh') &&
     !(settings.pausedUntil && Date.parse(settings.pausedUntil) > now.getTime()) &&
     !runtime.emergencyPaused &&
     runtime.status !== 'error' &&
@@ -104,18 +113,30 @@ function dropBelowMinimum(repository: SqliteCandidateAutomationRepository, rule:
   }
 }
 
-/** Сколько откликов ещё готовить: одно письмо до первого одобрения, потом — остаток дня. */
-function roomFor(repository: SqliteCandidateAutomationRepository, rule: Rule, now: Date): number {
+type Room = Readonly<Partial<Record<AutoApplyPlatform, number>>>;
+
+/** Первое письмо правила ждёт кандидата: пока он его не одобрит, готовится только одно. */
+function isFirstLetter({ settings, automatic }: Rule): boolean {
+  return settings.mode === 'automatic' && !automatic;
+}
+
+/** Сколько откликов ещё готовить каждой площадке: одно письмо до первого одобрения, потом — остаток дня. */
+function roomFor(ports: AutoApplyFillPorts, rule: Rule, now: Date): Room {
+  const { repository } = ports;
   const { candidateId, settings } = rule;
   const pending = pendingOf(repository, candidateId);
-  if (settings.mode === 'automatic' && !rule.automatic) {
-    return pending.some(({ payload }) => payload.ruleKey === rule.key) ? 0 : 1;
-  }
+  const waits = isFirstLetter(rule) && pending.some(({ payload }) => payload.ruleKey === rule.key);
   const scheduler = repository.schedulerRepository;
   const { dailyLimits, timezone } = scheduler.getSchedule(candidateId);
-  const used = scheduler.countDailyAttempts(candidateId, formatLocalDate(now, timezone), 'hh');
-  const open = pending.length + repository.listApprovedQueue(candidateId).length;
-  return dailyLimits.hh - used - open;
+  const today = formatLocalDate(now, timezone);
+  const open = [...pending, ...repository.listApprovedQueue(candidateId)];
+  const left = (platform: AutoApplyPlatform): number => {
+    if (waits || !ports.isReady(candidateId, platform)) return 0;
+    if (isFirstLetter(rule)) return 1;
+    const queued = open.filter(({ payload }) => payload.platform === platform).length;
+    return dailyLimits[platform] - scheduler.countDailyAttempts(candidateId, today, platform) - queued;
+  };
+  return Object.fromEntries(settings.rules.platforms.map((platform) => [platform, Math.max(0, left(platform))]));
 }
 
 /** Компании, куда второй отклик не ставится: стоп-лист, отклики за 14 дней и сама очередь. */
@@ -163,42 +184,46 @@ export async function fillAutoApplyQueue(
   const rule = readRule(repository, candidateId);
   dropBelowMinimum(repository, rule, now);
   approveWaiting(repository, rule, now);
-  const room = Math.min(roomFor(repository, rule, now), AUTO_APPLY_LETTERS_PER_PASS);
-  if (room <= 0) return 0;
-  return addVacancies(ports, rule, room, now);
+  return addVacancies(ports, rule, roomFor(ports, rule, now), now);
 }
 
-async function addVacancies(ports: AutoApplyFillPorts, rule: Rule, room: number, now: Date): Promise<number> {
+async function addVacancies(ports: AutoApplyFillPorts, rule: Rule, room: Room, now: Date): Promise<number> {
   const { candidateId, settings } = rule;
+  const platforms = settings.rules.platforms.filter((platform) => (room[platform] ?? 0) > 0);
+  if (platforms.length === 0) return 0;
+  const limit = isFirstLetter(rule) ? 1 : AUTO_APPLY_LETTERS_PER_PASS;
   const minimum = autoApplyMinimumFit(settings.rules.minimumMatchPercent);
   const closed = closedCompanies(ports, candidateId, now);
-  let added = 0;
+  const added: AutoApplyPlatform[] = [];
+  const isFull = (platform: AutoApplyPlatform) =>
+    added.filter((one) => one === platform).length >= (room[platform] ?? 0);
   let written = 0;
-  for (const vacancy of await ports.vacancies(candidateId, settings.rules)) {
-    if (added >= room || written >= AUTO_APPLY_LETTERS_PER_PASS) break;
+  for (const vacancy of await ports.vacancies(candidateId, settings.rules, platforms)) {
+    if (added.length >= limit || written >= AUTO_APPLY_LETTERS_PER_PASS) break;
     const company = companyStopKey(vacancy.company);
-    if (vacancy.fit === null || vacancy.fit < minimum) continue;
+    if (isFull(vacancy.platform) || vacancy.fit === null || vacancy.fit < minimum) continue;
     if (!company || closed.has(company)) continue;
     if (ports.repository.getQueueItemByCluster(candidateId, vacancy.clusterId)) continue;
     if (ports.isTaken(candidateId, vacancy)) continue;
     written += 1;
     const letter = await ports.writeLetter(candidateId, vacancy.clusterId);
-    if (!isSameRule(ports, rule, now)) return added;
+    if (letter?.trim()) await ports.prepareForm?.(candidateId, vacancy);
+    if (!isSameRule(ports, rule, now)) return added.length;
     if (!letter?.trim() || !addItem(ports, rule, vacancy, letter, now)) continue;
     closed.add(company);
-    added += 1;
+    added.push(vacancy.platform);
   }
-  return added;
+  return added.length;
 }
 
 function addItem(ports: AutoApplyFillPorts, rule: Rule, vacancy: AutoApplyVacancy, letterText: string, now: Date): boolean {
   const applicationId = ports.saveCard(rule.candidateId, vacancy);
   if (!applicationId) return false;
-  const { clusterId, title, company, targetUrl, requirements, fit } = vacancy;
+  const { clusterId, platform, title, company, targetUrl, requirements, fit } = vacancy;
   ports.repository.addQueueItem(
     rule.candidateId,
     {
-      clusterId, applicationId, platform: 'hh', title, role: title, company, targetUrl, requirements,
+      clusterId, applicationId, platform, title, role: title, company, targetUrl, requirements,
       letterText, materials: [], ruleKey: rule.key, ...(fit === null ? {} : { fit }),
     },
     'today',

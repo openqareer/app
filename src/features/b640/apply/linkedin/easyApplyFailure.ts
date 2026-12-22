@@ -118,11 +118,11 @@ export function easyApplyFailure(code: string | null, sending = false): EasyAppl
   }
 }
 
-/** Окно LinkedIn по нажатию кандидата; открытую форму не перезагружает. */
-export async function openEasyApplyWindow(way: EasyApplyWay, jobId: string): Promise<void> {
+/** Окно LinkedIn по нажатию кандидата; открытую форму не перезагружает. Без вакансии и окна — вход. */
+export async function openEasyApplyWindow(way: EasyApplyWay, jobId: string | null): Promise<void> {
   if (way === 'window' && (await showConnectorSession('linkedin'))) return;
   const url =
-    way === 'login'
+    way === 'login' || (way === 'window' && jobId === null)
       ? LOGIN_URL
       : way === 'language'
         ? LANGUAGE_URL
