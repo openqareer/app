@@ -113,7 +113,11 @@ export function sectionsOf(parsed: ParsedResume, fallbackTitle: string): HhResum
     })),
     ...(parsed.experienceComplete === undefined
       ? {}
-      : { placesComplete: parsed.experienceComplete }),
+      : {
+          // Места сверх предела на сервер не уходят: такое чтение тоже неполное.
+          placesComplete:
+            parsed.experienceComplete && parsed.experience.length <= HH_SECTION_PLACES_MAX,
+        }),
   };
 }
 
