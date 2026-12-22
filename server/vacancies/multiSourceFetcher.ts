@@ -11395,16 +11395,12 @@ async function fetchUkgBoard(
   deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
   const [host, tenant, guid, ...extra] = board.split('/');
-  const supportedHost =
-    host?.endsWith('.ultipro.com') ||
-    host?.endsWith('.ultipro.ca') ||
-    host?.endsWith('.ultipro.net');
   if (
     !host ||
     !tenant ||
     !guid ||
     extra.length > 0 ||
-    !supportedHost ||
+    !isUkgProHost(host) ||
     !/^[a-z0-9-]+$/i.test(tenant) ||
     !/^[a-z0-9-]+$/i.test(guid)
   ) {
@@ -14187,6 +14183,7 @@ async function fetchLinkedinGuestSource(
 export const BAYT_PAGES_PER_SYNC = 5;
 import { readJsonLdPostings } from './freehire/jsonLdPosting';
 import { inStage } from './syncStages';
+import { isUkgProHost } from './ukgProBoards';
 export const BAYT_DELAY_MS = 1_000;
 
 function baytRequestUrl(targetUrl: string, query?: string, page = 1): string {
