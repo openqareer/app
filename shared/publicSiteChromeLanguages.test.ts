@@ -107,7 +107,7 @@ describe('B874: список рядом со словом меню на друг
     document.body.innerHTML = i18n.withTranslator(i18n.createTranslator('de', german), () =>
       chrome.renderChromeHeaderHtml(''),
     );
-    new Function(readFileSync(join(process.cwd(), 'public/assets/oq-chrome-3.js'), 'utf8'))();
+    new Function(readFileSync(join(process.cwd(), 'public/assets/oq-chrome-4.js'), 'utf8'))();
 
     const ids = [...document.querySelectorAll('[id]')].map((node) => node.id);
     expect(new Set(ids).size).toBe(ids.length);

@@ -489,7 +489,7 @@ async function writeSalaryTemplate(html: string, distDirectory: string): Promise
     withPageStyles(html, `<link rel="stylesheet" href="${stylesheet}">`)
       .replace(
         '</body>',
-        '<script src="/assets/oq-chrome-3.js" defer></script>' +
+        '<script src="/assets/oq-chrome-4.js" defer></script>' +
           '<script src="/assets/oq-lang-2.js" defer></script></body>',
       )
       .replace(

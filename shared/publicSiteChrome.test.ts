@@ -90,23 +90,23 @@ describe('B569: public chrome has one link list', () => {
       expect(html).toMatch(/class="ps-btn is-cta ps-guest"[^>]*>Войти/u);
       expect(html).toMatch(/class="ps-btn is-cta ps-member"[^>]*>Открыть кабинет/u);
     }
-    // Static markup prints only the words; the arrows come with the bundle or oq-chrome-3.js.
+    // Static markup prints only the words; the arrows come with the bundle or oq-chrome-4.js.
     expect(react).not.toContain('ps-sl-caret');
     expect(server).not.toContain('ps-sl-caret');
   });
 
-  it('B574: oq-chrome-3.js builds the same six tools as PUBLIC_TOOLS', () => {
+  it('B574: oq-chrome-4.js builds the same six tools as PUBLIC_TOOLS', () => {
     const script = readFileSync(
-      new URL('../public/assets/oq-chrome-3.js', import.meta.url),
+      new URL('../public/assets/oq-chrome-4.js', import.meta.url),
       'utf8',
     );
     const listed = [...script.matchAll(/\['([^']+)', '([^']+)'\]/gu)].map((m) => [m[1], m[2]]);
     expect(listed).toEqual(PUBLIC_TOOLS.map((tool) => [tool.href, tool.label]));
   });
 
-  it('B888: oq-chrome-3.js lists the same two installers as PUBLIC_DOWNLOADS', () => {
+  it('B888: oq-chrome-4.js lists the same two installers as PUBLIC_DOWNLOADS', () => {
     const script = readFileSync(
-      new URL('../public/assets/oq-chrome-3.js', import.meta.url),
+      new URL('../public/assets/oq-chrome-4.js', import.meta.url),
       'utf8',
     );
     const listed = [...script.matchAll(/href: '([^']+)', label: '([^']+)', icon: '([^']+)'/gu)].map(
