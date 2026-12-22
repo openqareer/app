@@ -39,17 +39,29 @@ function world(job = 'catalog-sitemaps', finishedMs?: number) {
 const journal = (log: { error: ReturnType<typeof vi.fn> }) =>
   log.error.mock.calls.filter(([, message]) => message === 'maintenance-job-overdue');
 
+/** 22:00 МСК и 09:00 МСК следующего утра. */
+const EVENING = Date.parse('2026-12-22T19:00:00Z');
+const MORNING = Date.parse('2026-12-23T06:00:00Z');
+
 describe('сигнал о просроченном задании', () => {
-  it('просрочка больше чем вдвое — строка в журнале и сообщение с названием и временем', async () => {
-    const { log, notify, check } = world('catalog-sitemaps', START - 13 * HOUR);
+  it('просрочка больше чем вдвое — строка в журнале и сообщение понятными словами', async () => {
+    const { log, notify, check } = world('salary-market-snapshots', START - 13 * HOUR);
 
     await check(START);
 
     expect(journal(log)).toEqual([
-      [{ job: 'catalog-sitemaps', hoursSince: 13, intervalHours: 6 }, 'maintenance-job-overdue'],
+      [
+        { job: 'salary-market-snapshots', hoursSince: 13, intervalHours: 6 },
+        'maintenance-job-overdue',
+      ],
     ]);
-    expect(notify).toHaveBeenCalledOnce();
-    expect(notify.mock.calls[0]![0]).toContain('карта сайта: последний раз 21.12 23:00 МСК');
+    expect(notify.mock.calls).toEqual([
+      [
+        'OpenQareer: давно не обновлялись данные. Сайт работает.\n' +
+          '• зарплатные страницы: последний раз 21.12 в 23:00\n' +
+          'Перешлите это сообщение Claude.',
+      ],
+    ]);
   });
 
   it('в пределах двух сроков молчит', async () => {
@@ -61,15 +73,30 @@ describe('сигнал о просроченном задании', () => {
     expect(notify).not.toHaveBeenCalled();
   });
 
+  it('с 22:00 до 09:00 МСК пишет только в журнал, сообщение уходит утром', async () => {
+    const { log, notify, check } = world('catalog-sitemaps', START - 13 * HOUR);
+
+    await check(EVENING);
+    await check(MORNING - HOUR);
+    expect(journal(log)).toHaveLength(1);
+    expect(notify).not.toHaveBeenCalled();
+
+    await check(MORNING);
+    expect(notify).toHaveBeenCalledOnce();
+    expect(journal(log)).toHaveLength(1);
+  });
+
   it('об одном задании не чаще раза в сутки', async () => {
-    const { notify, check } = world('catalog-sitemaps', START - 13 * HOUR);
+    const { log, notify, check } = world('catalog-sitemaps', START - 13 * HOUR);
 
     await check(START);
     await check(START + 23 * HOUR);
     expect(notify).toHaveBeenCalledOnce();
+    expect(journal(log)).toHaveLength(1);
 
     await check(START + 24 * HOUR);
     expect(notify).toHaveBeenCalledTimes(2);
+    expect(journal(log)).toHaveLength(2);
   });
 
   it('ни разу не завершившееся считается от первой проверки', async () => {
@@ -77,14 +104,15 @@ describe('сигнал о просроченном задании', () => {
 
     await check(START);
     await check(START + 12 * HOUR);
+    await check(START + 13 * HOUR);
     expect(notify).not.toHaveBeenCalled();
 
-    await check(START + 13 * HOUR);
-    expect(notify.mock.calls[0]![0]).toContain('отчёт о рынке: ни разу с 22.12 12:00 МСК');
+    await check(MORNING);
+    expect(notify.mock.calls[0]![0]).toContain('• отчёт о рынке: ещё ни разу\n');
   });
 
   it('если Telegram не принял, повторяет на следующей проверке', async () => {
-    const { notify, check } = world('catalog-sitemaps', START - 13 * HOUR);
+    const { log, notify, check } = world('catalog-sitemaps', START - 13 * HOUR);
     notify.mockResolvedValueOnce({ status: 'failed', reason: 'network' });
 
     await check(START);
@@ -92,6 +120,7 @@ describe('сигнал о просроченном задании', () => {
     await check(START + 2 * HOUR);
 
     expect(notify).toHaveBeenCalledTimes(2);
+    expect(journal(log)).toHaveLength(1);
   });
 
   it('проверяет сам: через 5 минут после старта и дальше каждый час', async () => {
