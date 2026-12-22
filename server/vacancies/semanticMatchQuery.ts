@@ -3,12 +3,12 @@ import type { FunctionCode } from '../../shared/roleTaxonomy';
 import type { FreshnessWindow } from './vacancyPoolQuery';
 import type { MatchGeography } from './matchGeography';
 import type { GradeRange } from './titleParse/gradeRange';
-import { SEMANTIC_COVER_INDEX } from './semanticCoverIndex';
+import { SEMANTIC_COVER_INDEX } from '../data/titleParseSchema';
 import { MATCH_FACTS_TABLE } from './matchFactsTable';
 
 /**
  * Смысловой подбор (B267 S3, план §5): равенство по индексу
- * `vacancy_semantic_match` вместо LIKE по описанию, без второй фазы
+ * `vacancy_semantic_match_cover` вместо LIKE по описанию, без второй фазы
  * добивки — пусто значит пусто. `functionCodes` не бывает пустым: вызывающая
  * сторона откатывается на legacy раньше, чем построить этот запрос.
  */
@@ -29,8 +29,6 @@ export interface SemanticMatchQueryInput {
   readonly window: FreshnessWindow;
   readonly preferRemote: boolean;
   readonly limit: number;
-  /** B725: покрывающий индекс уже построен обслуживанием (`semanticCoverIndex`). */
-  readonly coverIndex?: boolean;
   /** B702: узкая таблица фактов перенесена целиком (`matchFactsTable`). */
   readonly facts?: boolean;
   /** B839: `places` — только поля, нужные числам мест, а не вся запись. */
@@ -55,7 +53,7 @@ const PLACE_ROW_COLUMN = `json_object('id', sel.id, ${PLACE_ROW_FIELDS.map(
 /**
  * Свежесть — по дате пула: дата смыслового индекса могла остаться от первой
  * публикации (аудит 01.11). Индекс читается с запасом в 30 дней — так ветка
- * остаётся диапазоном по `vacancy_semantic_match`; на проде 0.9 с вместо 0.5.
+ * остаётся диапазоном по `vacancy_semantic_match_cover`; на проде 0.9 с вместо 0.5.
  */
 const STALE_SEMANTIC_DATE_SLACK_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -63,7 +61,7 @@ const STALE_SEMANTIC_DATE_SLACK_MS = 30 * 24 * 60 * 60 * 1000;
  * Одна ветка на код функции (план §5 п.3): у массовой функции (`eng` ≈ 30 %
  * пула) `IN (...)` + `GROUP BY` по всем кодам сразу сортировал сотни тысяч
  * совпавших строк одним temp b-tree (замер до правки — 957–1542 мс на 750
- * тыс. строк). Каждая ветка использует `vacancy_semantic_match` напрямую под
+ * тыс. строк). Каждая ветка использует `vacancy_semantic_match_cover` напрямую под
  * свой `ORDER BY published_ms DESC LIMIT`, без полной сортировки функции;
  * слияние веток идёт уже по ограниченному числу строк (после правки — 3–9 мс
  * на том же наборе, см. `semanticMatchQuery.bench.test.ts`). Смежной
@@ -71,7 +69,6 @@ const STALE_SEMANTIC_DATE_SLACK_MS = 30 * 24 * 60 * 60 * 1000;
  * если `product` есть среди функций ролей кандидата.
  */
 function buildFunctionBranch(
-  index: string,
   levelFilter: string,
   excludedFunctionFilter: string,
   geographyFilter: string,
@@ -82,7 +79,7 @@ function buildFunctionBranch(
   return `SELECT *, ROW_NUMBER() OVER (ORDER BY ${placeOrder}p DESC) AS place FROM (
     SELECT s.id AS id, s.published_ms AS p, i.is_remote AS remote,
       ${isTargetFunction ? 1 : 0} AS target
-    FROM vacancy_semantic s INDEXED BY ${index}
+    FROM vacancy_semantic s INDEXED BY ${SEMANTIC_COVER_INDEX}
     JOIN ${factsTable} i ON i.id = s.id
     WHERE s.function_code = ? ${levelFilter} ${excludedFunctionFilter} ${geographyFilter}
       AND s.published_ms BETWEEN ? AND ? AND i.published_ms BETWEEN ? AND ?
@@ -257,11 +254,9 @@ export function buildSemanticMatchQuery(input: SemanticMatchQueryInput): {
   const queryFunctionCodes = queryFunctionCodesFor(input.functionCodes);
   const remoteOrder = '(CASE WHEN remote = 1 THEN 1 ELSE 0 END)';
   const remoteSelectionOrder = input.preferRemote ? `${remoteOrder} DESC, ` : '';
-  const index = input.coverIndex ? SEMANTIC_COVER_INDEX : 'vacancy_semantic_match';
   const branches = queryFunctionCodes
     .map((code) =>
       buildFunctionBranch(
-        index,
         levelFilterOf(input, specialistTitlesOf(input, code).length),
         excludedFunctionFilter,
         geography.sql,

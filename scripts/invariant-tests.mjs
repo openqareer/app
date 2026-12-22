@@ -8,6 +8,7 @@ export const INVARIANT_TESTS = [
   // Reads the workflow file, which `--changed` cannot follow.
   'scripts/ci-diff-base.test.mjs',
   'scripts/ci-plan.test.mjs',
+  'scripts/desktop-retry.test.mjs',
   // B845: словари против всех вызовов t().
   'scripts/i18n/catalogs.test.ts',
   'scripts/vite/logicalVarToPhysical.test.ts',

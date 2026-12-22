@@ -155,7 +155,6 @@ import {
 import { MATCH_ORDER_SCHEMA } from './vacancyMatchIndex';
 import { VacancyMatchReader, type MatchRowReader } from './vacancyMatchReader';
 import { buildSemanticMatchQuery } from './semanticMatchQuery';
-import { hasSemanticCoverIndex } from './semanticCoverIndex';
 import { isMatchFactsReady } from './matchFactsTable';
 import {
   storedHhSampleByRole,
@@ -564,7 +563,6 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   /** Раз увидели строку в `vacancy_semantic` — считаем таблицу наполненной насовсем:
    * обслуживатель её не опустошает, а лишний запрос на каждого кандидата не нужен. */
   private semanticTableSeenReady = false;
-  private semanticCoverIndexSeen = false;
   private matchFactsSeen = false;
   /** Докуда дошло обогащение управленческими навыками по описаниям (B307). */
   private descriptionSkillsCursor = 0;
@@ -1009,7 +1007,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       ? `AND (${terms.map(() => 'i.search_text LIKE ?').join(' OR ')})`
       : '';
     const exclusion = seenIds.size ? 'AND i.id NOT IN (SELECT value FROM json_each(?))' : '';
-    const index = preferRemote ? 'vacancy_pool_match_remote' : 'vacancy_pool_match_recent';
+    const index = preferRemote ? 'vacancy_pool_match_remote' : 'vacancy_pool_index_fresh';
     return {
       // Only selected IDs join wide cluster JSON. MATERIALIZED is intentional:
       // SQLite otherwise flattens the subquery back into the unbounded join.
@@ -1083,7 +1081,6 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       window,
       preferRemote,
       limit,
-      coverIndex: this.isSemanticCoverIndexReady(),
       facts: this.isMatchFactsReady(),
       ...(projection ? { projection } : {}),
     });
@@ -1093,12 +1090,6 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private isMatchFactsReady(): boolean {
     this.matchFactsSeen ||= isMatchFactsReady(this.database);
     return this.matchFactsSeen;
-  }
-
-  /** B725: индекс строит обслуживание; до того подбор идёт по прежнему. */
-  private isSemanticCoverIndexReady(): boolean {
-    this.semanticCoverIndexSeen ||= hasSemanticCoverIndex(this.database);
-    return this.semanticCoverIndexSeen;
   }
 
   queryMatchCandidates(

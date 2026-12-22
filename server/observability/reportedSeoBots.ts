@@ -1,5 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { verifyBotAddress, type AddressVerdict } from './seoBotRanges';
+import { createCrawlCoverage, type CrawlCoverage } from './seoCrawlCoverage';
+import { createReverseDnsVerifier, type ReverseDnsVerifier } from './seoReverseDns';
 
 const BOT_NAMES = [
   'YandexBot', 'YandexAdditional', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User',
@@ -20,6 +22,7 @@ const STATIC_SURFACES = new Map([
 ]);
 const DEFAULT_MAX_BUCKETS = 2_048;
 const INTERVAL_MS = 5 * 60 * 1_000;
+const FULL_COVERAGE_INTERVAL_MS = 24 * 3_600_000;
 
 type Bot = typeof BOT_NAMES[number] | 'other' | 'ambiguous';
 type Bucket = { bot: Bot; surface: string; status: string; verified: AddressVerdict; count: number };
@@ -56,44 +59,94 @@ function statusBucket(status: number): string {
   return 'other';
 }
 
-export function registerReportedSeoBotObservability(app: FastifyInstance, options: { maxBuckets?: number } = {}): void {
-  const maxBuckets = options.maxBuckets ?? DEFAULT_MAX_BUCKETS;
+export interface SeoBotObservabilityOptions {
+  readonly maxBuckets?: number;
+  /** Основные страницы для счёта обхода (из карты сайта); без них счёт обхода выключен. */
+  readonly mainPages?: readonly string[];
+  readonly reverseDns?: ReverseDnsVerifier;
+}
+
+/** Счётчики ответов по (робот, раздел, ответ, проверка): ограниченное число ячеек, лишнее считается переполнением. */
+function createBucketStore(maxBuckets: number) {
   const buckets = new Map<string, Bucket>();
   let overflow = 0;
-  let startedAt = new Date().toISOString();
-  const flush = (partial: boolean) => {
-    if (buckets.size || overflow) {
-      app.log.info({
-        event: 'seo_reported_bot_responses',
-        identity: 'reported_user_agent_address_checked_where_ranges_known',
-        startedAt, endedAt: new Date().toISOString(), partial,
-        complete: overflow === 0, overflowResponses: overflow,
-        buckets: [...buckets.values()],
-      }, 'Aggregate responses for reported crawler user agents');
-    }
-    buckets.clear();
-    overflow = 0;
-    startedAt = new Date().toISOString();
+  return {
+    add(bot: Bot, surface: string, status: string, verified: AddressVerdict): void {
+      const key = `${bot}:${surface}:${status}:${verified}`;
+      const bucket = buckets.get(key);
+      if (bucket) bucket.count += 1;
+      else if (buckets.size < maxBuckets) buckets.set(key, { bot, surface, status, verified, count: 1 });
+      else overflow += 1;
+    },
+    isEmpty: () => buckets.size === 0 && overflow === 0,
+    snapshot: () => ({ buckets: [...buckets.values()], overflow }),
+    reset(): void {
+      buckets.clear();
+      overflow = 0;
+    },
   };
+}
+
+function createReports(app: FastifyInstance, store: ReturnType<typeof createBucketStore>, coverage: CrawlCoverage | null) {
+  let startedAt = new Date().toISOString();
+  return {
+    flush(partial: boolean): void {
+      const crawled = coverage?.takeNew() ?? [];
+      if (!store.isEmpty() || crawled.length) {
+        const { buckets, overflow } = store.snapshot();
+        app.log.info({
+          event: 'seo_reported_bot_responses',
+          identity: 'reported_user_agent_address_checked_where_ranges_known',
+          startedAt, endedAt: new Date().toISOString(), partial,
+          complete: overflow === 0, overflowResponses: overflow,
+          buckets,
+          ...(crawled.length ? { crawled } : {}),
+        }, 'Aggregate responses for reported crawler user agents');
+      }
+      store.reset();
+      startedAt = new Date().toISOString();
+    },
+    logFullCoverage(): void {
+      if (!coverage) return;
+      app.log.info({
+        event: 'seo_crawl_coverage_full', at: new Date().toISOString(),
+        mainPages: coverage.mainPages, pairs: coverage.all(),
+      }, 'Full crawl coverage of main pages held by this slot');
+    },
+  };
+}
+
+export function registerReportedSeoBotObservability(app: FastifyInstance, options: SeoBotObservabilityOptions = {}): void {
+  const coverage = options.mainPages
+    ? createCrawlCoverage({ mainPages: options.mainPages, reverseDns: options.reverseDns ?? createReverseDnsVerifier() })
+    : null;
+  const store = createBucketStore(options.maxBuckets ?? DEFAULT_MAX_BUCKETS);
+  const reports = createReports(app, store, coverage);
   app.addHook('onResponse', async (request, reply) => {
     if (request.method !== 'GET' && request.method !== 'HEAD') return;
     const bot = reportedBot(request.headers['user-agent']);
     if (!bot) return;
-    const surface = seoSurface(request.url);
-    if (!surface) return;
-    const status = statusBucket(reply.statusCode);
-    // Адрес нужен только для сравнения с диапазонами вендора и не сохраняется.
+    // Адрес нужен только для сравнения с диапазонами вендора и проверки DNS; в сводку не попадает.
     const verified = verifyBotAddress(bot, request.ip);
-    const key = `${bot}:${surface}:${status}:${verified}`;
-    const bucket = buckets.get(key);
-    if (bucket) bucket.count += 1;
-    else if (buckets.size < maxBuckets) buckets.set(key, { bot, surface, status, verified, count: 1 });
-    else overflow += 1;
+    // Страница обхода считается только за GET: HEAD не отдаёт содержимого.
+    if (request.method === 'GET') {
+      coverage?.observe({ bot, path: request.url.split('?', 1)[0], status: reply.statusCode, verdict: verified, address: request.ip });
+    }
+    const surface = seoSurface(request.url);
+    if (surface) store.add(bot, surface, statusBucket(reply.statusCode), verified);
   });
-  const timer = setInterval(() => flush(false), INTERVAL_MS);
+  app.addHook('onReady', async () => reports.logFullCoverage());
+  const timer = setInterval(() => {
+    reports.flush(false);
+    void coverage?.retryPending();
+  }, INTERVAL_MS);
   timer.unref();
+  const fullTimer = setInterval(reports.logFullCoverage, FULL_COVERAGE_INTERVAL_MS);
+  fullTimer.unref();
   app.addHook('onClose', async () => {
     clearInterval(timer);
-    flush(true);
+    clearInterval(fullTimer);
+    reports.flush(true);
+    reports.logFullCoverage();
   });
 }
