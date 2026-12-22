@@ -313,7 +313,6 @@ function isVacancyFresh(publishedAt: string, nowMs: number = Date.now()): boolea
   return isWithin(parseMs(publishedAt), freshnessWindow(nowMs));
 }
 
-/** Замер B642: сколько записей улова отсёк срок публикации. */
 /** Что из улова вообще принимается, с названием площадки и читаемым текстом. */
 function keptReading(
   source: VacancySourceConfig,
@@ -328,6 +327,7 @@ function keptReading(
     );
 }
 
+/** Замер B642: сколько записей улова отсёк срок публикации. */
 function logStaleIntake(
   source: VacancySourceConfig,
   fetched: number,
@@ -2471,14 +2471,25 @@ export class MultiSourceVacancyEngine {
 
   /** B891: снятую, которую лента показывает, возвращаем, когда открывается её страница. */
   private async relistOpened(sourceId: string, kept: readonly UnifiedVacancy[]): Promise<void> {
-    if (!this.linkProbe) return;
+    const probe = this.linkProbe;
+    if (!probe || this.signal?.aborted) return;
     const candidates = this.pool.relistCandidates?.(kept) ?? [];
     if (candidates.length === 0) return;
-    const { openVacancyIds } = await probeVacancyLinks(candidates, this.linkProbe, {
-      sample: candidates.length,
-    });
+    // Остановка обслуживания не ждёт остальных ссылок; не спрошенные не считаются закрытыми.
+    const skipped = new Set<string>();
+    const { openVacancyIds } = await probeVacancyLinks(
+      candidates,
+      async (url) => {
+        if (!this.signal?.aborted) return probe(url);
+        skipped.add(url);
+        return { error: 'остановка обслуживания' };
+      },
+      { sample: candidates.length },
+    );
     const open = new Set(openVacancyIds);
-    const closedIds = candidates.map((vacancy) => vacancy.id).filter((id) => !open.has(id));
+    const closedIds = candidates
+      .filter((vacancy) => !open.has(vacancy.id) && !skipped.has(vacancy.url.trim()))
+      .map((vacancy) => vacancy.id);
     this.pool.settleRelisting?.(openVacancyIds, closedIds);
     console.info(
       JSON.stringify({
