@@ -5,6 +5,7 @@ import { getConnections, type CandidateConnection } from '../../coach/coachApi';
 import { BlockSkeleton } from '../today/parts';
 import { useLoad } from '../today/useLoad';
 import type { ReviewRow } from './experienceForm';
+import { hhOffered } from './hhOffer';
 import { importedDay } from './importedDay';
 import { ConfirmNext, loadReview, ReviewList } from './ReviewScreen';
 import {
@@ -275,7 +276,9 @@ export function SourcesScreen({ node }: { readonly node: B640Node }) {
   const load = useLoad(loadSources);
   const connections = load.state === 'ready' ? load.data.connections : [];
   const rows = load.state === 'ready' ? load.data.rows : [];
-  const days = PLATFORMS.map((item) => ({ ...item, day: importedDay(connections, item.platform) }));
+  const days = PLATFORMS.filter((item) => item.platform !== 'hh' || hhOffered(connections)).map(
+    (item) => ({ ...item, day: importedDay(connections, item.platform) }),
+  );
   const read = days.filter(({ day }) => day !== undefined);
   return (
     <div className="page pf" data-b640-node={node.code} data-b640-section={node.section}>

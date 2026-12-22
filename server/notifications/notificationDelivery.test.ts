@@ -49,27 +49,33 @@ function addReply(repository: SqliteNotificationRepository): void {
 }
 
 describe('notification channel delivery processor', () => {
-  it('B845: письмо и Telegram целиком на языке аккаунта', async () => {
-    registerRequestLanguage(Fastify());
-    const repository = createRepository();
-    addReply(repository);
-    const sendEmail = vi.fn(async (_input: { subject: string; text: string }) => ({}));
-    const sendTelegram = vi.fn(async (_input: { text: string }) => ({}));
-    const processor = new NotificationDeliveryProcessor({
-      repository,
-      publicBaseUrl: 'https://openqareer.test',
-      resolveEmail: () => 'candidate@example.test',
-      createUnsubscribeUrl: () => 'https://openqareer.test/unsubscribe',
-      resolveLanguage: () => 'de',
-      sendEmail,
-      sendTelegram,
-    });
-    expect(await processor.processDue(NOW)).toMatchObject({ delivered: 2, failed: 0 });
-    const { subject, text } = sendEmail.mock.calls[0]![0];
-    const sent = [subject, text, sendTelegram.mock.calls[0]![0].text].join('\n');
-    expect(sent).toContain('Neue Benachrichtigung in OpenQareer');
-    expect(sent).not.toMatch(/[а-яё]/iu);
-  });
+  it.each([
+    ['de', 'Neue Benachrichtigung in OpenQareer'],
+    ['en', 'New notification in OpenQareer'],
+  ] as const)(
+    'B845: письмо и Telegram целиком на языке аккаунта: %s',
+    async (language, subjectText) => {
+      registerRequestLanguage(Fastify());
+      const repository = createRepository();
+      addReply(repository);
+      const sendEmail = vi.fn(async (_input: { subject: string; text: string }) => ({}));
+      const sendTelegram = vi.fn(async (_input: { text: string }) => ({}));
+      const processor = new NotificationDeliveryProcessor({
+        repository,
+        publicBaseUrl: 'https://openqareer.test',
+        resolveEmail: () => 'candidate@example.test',
+        createUnsubscribeUrl: () => 'https://openqareer.test/unsubscribe',
+        resolveLanguage: () => language,
+        sendEmail,
+        sendTelegram,
+      });
+      expect(await processor.processDue(NOW)).toMatchObject({ delivered: 2, failed: 0 });
+      const { subject, text } = sendEmail.mock.calls[0]![0];
+      const sent = [subject, text, sendTelegram.mock.calls[0]![0].text].join('\n');
+      expect(sent).toContain(subjectText);
+      expect(sent).not.toMatch(/[а-яё]/iu);
+    },
+  );
 
   it('sends selected channels once with a stable email idempotency key', async () => {
     const repository = createRepository();
