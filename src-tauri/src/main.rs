@@ -22,6 +22,7 @@ mod hh_chat_send;
 mod hh_apply_scripts;
 #[cfg(test)]
 mod hh_jsdom_harness;
+mod hh_page_state;
 mod hh_questionnaire;
 mod hh_raise;
 mod hh_resume_copy;

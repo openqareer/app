@@ -1,7 +1,7 @@
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import type { BulkDetail, DetailFormat } from './detailTextSources';
 import { reasonForError, reasonForStatus, type FailureReason } from './textFillFailures';
-import type { WorkdayDetailFetch } from './workdayDescriptions';
+import { asksToWait, type WorkdayDetailFetch } from './detailFetch';
 
 /** Столько пропавших номеров площадки помнятся до одиночной проверки; лишние придут пачкой снова. */
 const CONFIRM_MAX = 200;
@@ -64,7 +64,7 @@ export type BulkAnswer =
       readonly truncated: boolean;
     }
   | { readonly kind: 'failed'; readonly reason: FailureReason }
-  | { readonly kind: 'throttled' };
+  | { readonly kind: 'throttled'; readonly challenged: boolean };
 
 export async function askBulk(
   bulk: BulkDetail,
@@ -79,8 +79,8 @@ export async function askBulk(
   );
   try {
     const response = await fetchDetail(url, format);
-    if (response.status === 429 || (response.status === 403 && backoffOn403)) {
-      return { kind: 'throttled' };
+    if (asksToWait(response, backoffOn403)) {
+      return { kind: 'throttled', challenged: response.challenged === true };
     }
     if (response.status !== 200)
       return { kind: 'failed', reason: reasonForStatus(response.status) };

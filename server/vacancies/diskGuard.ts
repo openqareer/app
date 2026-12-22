@@ -1,23 +1,29 @@
 /**
- * B878: предохранитель. Меньше 8 ГБ запаса — пул не принимает новые вакансии
+ * B878: предохранитель. Меньше 6 ГБ запаса — пул не принимает новые вакансии
  * и производные таблицы не строятся; проверка закрытия, чистка, веб и записи
  * людей продолжают работать.
  *
  * Запас — свободное место на диске плюс свободные страницы внутри базы
  * (freelist): после чистки и пережатия файл не уменьшается, а новые записи
  * занимают эти страницы, не растя файл. Диск при этом не может опускаться ниже
- * жёсткого порога: WAL, временные файлы выкатки и копии лежат вне базы.
+ * жёсткого порога: WAL, временные файлы выкатки и копии лежат вне базы. Приёму
+ * и текстам вдобавок нужно на самом диске `BACKUP_DISK_MB` (B908).
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { readDiskCapacity } from './diskCapacity';
 
 /** Запас (диск + freelist), с которого приём останавливается. */
-export const CRITICAL_FREE_MB = 8 * 1024;
+export const CRITICAL_FREE_MB = 6 * 1024;
 /**
  * Жёсткий порог по самому диску: WAL до 900 МБ (`REPACK_MAX_WAL_MB`), временные
  * файлы выкатки и сортировок (17.12 убрали 2,8 ГБ) и запас на копии.
  */
 export const HARD_FLOOR_MB = 4 * 1024;
+/**
+ * B908: столько свободного самого диска требует ночная копия людей (`openqareer-db-backup`:
+ * запас 4 ГБ и до 2 ГБ на файл копии). Свободные страницы базы копии не помогают.
+ */
+export const BACKUP_DISK_MB = 6 * 1024;
 const CACHE_MS = 60_000;
 const BYTES_PER_MB = 1024 * 1024;
 
@@ -86,11 +92,23 @@ export function hasRoomMb(
   return !room || (room.diskFreeMb >= HARD_FLOOR_MB && room.roomMb >= needMb);
 }
 
+/** Для записей, растящих базу: запаса хватает на `needMb` и на диске есть место ночной копии. */
+export function hasWriteRoomMb(
+  source: Source,
+  needMb: number,
+  read?: typeof readDiskCapacity,
+  now?: () => number,
+  freelist?: (database: DatabaseSync) => number,
+): boolean {
+  const room = poolRoom(source, read, now, freelist);
+  return !room || (room.diskFreeMb >= BACKUP_DISK_MB && room.roomMb >= needMb);
+}
+
 export function freeSpaceCritical(
   source: Source,
   read?: typeof readDiskCapacity,
   now?: () => number,
   freelist?: (database: DatabaseSync) => number,
 ): boolean {
-  return !hasRoomMb(source, CRITICAL_FREE_MB, read, now, freelist);
+  return !hasWriteRoomMb(source, CRITICAL_FREE_MB, read, now, freelist);
 }

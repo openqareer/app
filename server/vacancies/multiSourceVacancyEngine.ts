@@ -128,6 +128,7 @@ import {
 } from './syncWave';
 import {
   WorkdayDescriptionBackfill,
+  type WorkdayDescriptionPool,
   type WorkdayDescriptionReport,
   type WorkdayDetailFetch,
 } from './workdayDescriptions';
@@ -1504,7 +1505,10 @@ export class MultiSourceVacancyEngine {
     return this.workdayDescriptions.step();
   }
 
-  private createTextBackfill(pool: VacancyPoolStore): WorkdayDescriptionBackfill {
+  /** Первыми идут карточки, которые открыл человек, за ними очередь площадки. */
+  private textCardReader(
+    pool: VacancyPoolStore,
+  ): WorkdayDescriptionPool['loadVacanciesWithoutFullText'] {
     const load: WithoutTextReader['load'] = (sourceId, limit, excludeIds) =>
       pool.loadVacanciesWithoutFullText!(sourceId, limit, excludeIds);
     const queue = pool.reloadVacanciesWithoutFullText
@@ -1513,23 +1517,27 @@ export class MultiSourceVacancyEngine {
           reload: (sourceId, ids) => pool.reloadVacanciesWithoutFullText!(sourceId, ids),
         })
       : undefined;
+    return async (sourceId, limit, excludeIds) => {
+      const ids = pool.peekDetailTextPriority?.(sourceId, limit, excludeIds) ?? [];
+      const head = ids.length
+        ? (pool.reloadVacanciesWithoutFullText?.(sourceId, ids) ?? [])
+        : [];
+      if (head.length >= limit) return head;
+      const exclude = [...excludeIds, ...head.map((vacancy) => vacancy.id)];
+      const rest = limit - head.length;
+      return [
+        ...head,
+        ...(await (queue
+          ? queue.take(sourceId, rest, exclude)
+          : load(sourceId, rest, exclude))),
+      ];
+    };
+  }
+
+  private createTextBackfill(pool: VacancyPoolStore): WorkdayDescriptionBackfill {
     return new WorkdayDescriptionBackfill({
       pool: {
-        loadVacanciesWithoutFullText: async (sourceId, limit, excludeIds) => {
-          const ids = pool.peekDetailTextPriority?.(sourceId, limit, excludeIds) ?? [];
-          const head = ids.length
-            ? (pool.reloadVacanciesWithoutFullText?.(sourceId, ids) ?? [])
-            : [];
-          if (head.length >= limit) return head;
-          const exclude = [...excludeIds, ...head.map((vacancy) => vacancy.id)];
-          const rest = limit - head.length;
-          return [
-            ...head,
-            ...(await (queue
-              ? queue.take(sourceId, rest, exclude)
-              : load(sourceId, rest, exclude))),
-          ];
-        },
+        loadVacanciesWithoutFullText: this.textCardReader(pool),
         mergeSourceSlice: (sourceId, vacancies) => pool.mergeSourceSlice(sourceId, vacancies),
         markExpired: (ids, atIso) => pool.markExpired(ids, atIso),
         sourcesWithPriority: () => pool.sourcesWithDetailTextPriority?.() ?? [],
@@ -1545,6 +1553,7 @@ export class MultiSourceVacancyEngine {
         [...this.sources.values()]
           .filter((source) => source.enabled && this.rights.get(source.id) === 'live')
           .map((source) => source.id),
+      boardUrl: (sourceId) => this.sources.get(sourceId)?.targetUrl,
       // Такт воркера — 10 с; источник без своего темпа спрашивается раз в 20 с.
       defaultIntervalMs: 20_000,
       hasRoom: () => pool.hasRoomForTextBackfill?.() ?? true,
