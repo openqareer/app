@@ -19,7 +19,7 @@ import {
 } from './catalogEntryWriter';
 import { catalogEntryRowOfCluster } from './vacancyCatalogProjection';
 import { poolPayload, registerPoolText } from './poolText';
-import { ensureTextCheckMarks, poolSigSql, prepareMarkWriter } from './textCheckMarks';
+import { ensureTextCheckMarks, markSigSql, prepareMarkWriter } from './textCheckMarks';
 import { TEXT_NEED_TABLE } from './textNeedQueue';
 
 const POOL_ID_FROM = 'cluster-'.length + 1;
@@ -85,7 +85,7 @@ function parseCluster(json: string): VacancyCluster | null {
   }
 }
 
-const SIG_SQL = `coalesce(${poolSigSql('p')}, '') || ':' || length(c.cluster_json)`;
+const SIG_SQL = `coalesce(${markSigSql('address', 'p')}, '') || ':' || length(c.cluster_json)`;
 
 function prepareFill(database: DatabaseSync) {
   return {
