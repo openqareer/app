@@ -35,6 +35,7 @@ import type {
   CatalogTotalsRow,
   MergeSliceResult,
   StoredSourceState,
+  ListedCounts,
   VacancyLink,
   VacancyPoolStore,
   ClusterMerge,
@@ -342,6 +343,12 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
       }
     }
     return { dropped };
+  }
+
+  countListed(vacancyIds: readonly string[]): ListedCounts {
+    const rows = vacancyIds.flatMap((id) => this.rows.get(id) ?? []);
+    const buried = rows.filter((row) => row.expiredAt !== undefined).length;
+    return { open: rows.length - buried, buried, returned: 0 };
   }
 
   markExpired(vacancyIds: readonly string[], atIso: string): number {
