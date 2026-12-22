@@ -2926,8 +2926,8 @@ msgstr "Pour votre histoire « {title} », décrivez la situation, la tâche, 
 
 #. js-lingui-explicit-id
 #: server/vacancies/vacancyCatalogDocument.ts:174
-msgid "В кабинете вакансий больше"
-msgstr "Plus d’offres dans votre espace"
+msgid "Вакансии с процентом совпадения"
+msgstr "Les offres avec votre compatibilité"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/WideDetail.tsx:160
@@ -9309,8 +9309,8 @@ msgstr "Toutes vos candidatures et les réponses des entreprises seront ici."
 
 #. js-lingui-explicit-id
 #: server/vacancies/vacancyCatalogDocument.ts:170
-msgid "Здесь открыта часть пула. После регистрации — все вакансии OpenQareer, включая те, которых нет в открытом каталоге, с процентом совпадения с вашим резюме. OpenQareer проверит резюме на ATS и подготовит отклик, который вы одобрите."
-msgstr "Vous voyez ici une partie des offres. Après inscription, vous accédez à toutes les offres OpenQareer, y compris celles absentes de la liste publique, avec votre taux de compatibilité. OpenQareer vérifie votre CV pour les ATS et prépare la candidature que vous validez."
+msgid "Все вакансии открыты бесплатно. После регистрации OpenQareer покажет процент совпадения с вашим резюме, проверит резюме на ATS и подготовит отклик, который вы одобрите."
+msgstr "Toutes les offres sont ouvertes gratuitement. Après inscription, OpenQareer affiche votre compatibilité, vérifie votre CV pour les ATS et prépare la candidature que vous validez."
 
 #. js-lingui-explicit-id
 #: server/vacancies/catalogListingHtml.ts:54
