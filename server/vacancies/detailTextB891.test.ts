@@ -136,7 +136,7 @@ describe('B891: detail text for ATS Oracle and Taleo boards', () => {
 
   it('Taleo: a page without description chunks gives empty text', () => {
     const source = detailTextSourceFor(TALEO_ID)!;
-    expect(source.readText('<html>Page not Found</html>')).toBe('');
+    expect(source.readText(taleoPage())).toBe('');
     expect(source.readText(undefined)).toBe('');
   });
 });

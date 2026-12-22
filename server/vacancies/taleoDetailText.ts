@@ -1,5 +1,6 @@
 import type { DetailTextSource } from './detailTextSources';
 import { htmlToFeedText } from '../connectors/feedText';
+import { notACard } from './publicCardPages';
 
 /** B891: доски Oracle Taleo (`ats-taleo-<хост>/<раздел>`); список отдаёт их без текста. */
 export const TALEO_SOURCE_PREFIX = 'ats-taleo-';
@@ -41,8 +42,17 @@ function plainSentences(page: string): string[] {
     );
 }
 
+/** Снятая вакансия: та же страница с ответом 200, но имя её другое (с опечаткой площадки). */
+const UNAVAILABLE = /id="ftlpageid"[^>]*value="unavai\w*RequisitionPage"/i;
+
+function isTaleoGone(payload: unknown): boolean {
+  return typeof payload === 'string' && UNAVAILABLE.test(payload);
+}
+
 function readTaleoText(payload: unknown): string {
-  if (typeof payload !== 'string') return '';
+  if (typeof payload !== 'string' || isTaleoGone(payload)) return '';
+  // «Career Section Unavailable» — раздел закрыт на обслуживание: вакансии вернутся вместе с ним.
+  if (!payload.includes('requisitionDescriptionInterface')) throw notACard();
   const chunks = [...payload.matchAll(CHUNK)]
     .map((match) => htmlToFeedText(decoded(match[1])).trim())
     .filter((part) => part !== '');
@@ -68,6 +78,7 @@ export const TALEO_DETAIL: DetailTextSource = {
     }
   },
   readText: readTaleoText,
+  isGone: isTaleoGone,
   intervalMs: 5_000,
   intervalJitterMs: 3_000,
   throttlePauseMs: 600_000,

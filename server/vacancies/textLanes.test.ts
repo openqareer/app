@@ -52,7 +52,10 @@ function harness(boards: readonly string[], nodeOf: (sourceId: string) => string
     maxInFlight: 8,
     fetchDetail: (url) => new Promise((answer) => asked.push({ url, answer })),
   });
-  const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
+  // Обороты цикла, а не миллисекунды: на занятой машине такт иначе не успевает.
+  const settle = async () => {
+    for (let turn = 0; turn < 50; turn += 1) await new Promise((resolve) => setImmediate(resolve));
+  };
   const step = async (afterMs = 0) => {
     // Ответы, данные тестом, доходят раньше следующего такта.
     await settle();
