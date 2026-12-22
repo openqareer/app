@@ -646,6 +646,7 @@ export class SqliteCandidateStore implements CandidateStore {
   declare createApplication: ApplicationTrackerMethods['createApplication'];
   declare patchApplication: ApplicationTrackerMethods['patchApplication'];
   declare restoreApplication: ApplicationTrackerMethods['restoreApplication'];
+  declare archiveClosedVacancy: ApplicationTrackerMethods['archiveClosedVacancy'];
   declare recordApplicationEvent: ApplicationTrackerMethods['recordApplicationEvent'];
   declare applicationFunnel: ApplicationTrackerMethods['applicationFunnel'];
   declare linkApplicationMaterial: ApplicationTrackerMethods['linkApplicationMaterial'];

@@ -362,7 +362,15 @@ export interface VacancyPoolStore {
   reloadVacanciesWithoutFullText?(sourceId: string, ids: readonly string[]): UnifiedVacancy[];
   /** B891: хватает ли места на диске, чтобы дозаполнять тексты; неизвестно — хватает. */
   hasRoomForTextBackfill?(): boolean;
-  textFillGateState?(): { open: boolean; wal: boolean; room: boolean; walMb: number };
+  /** B886: площадки, у которых есть записи в очереди на текст. */
+  sourcesNeedingText?(): ReadonlySet<string>;
+  textFillGateState?(): {
+    open: boolean;
+    wal: boolean;
+    room: boolean;
+    walMb: number;
+    moving?: boolean;
+  };
   /** B891: площадки с открытой человеком карточкой без текста. */
   sourcesWithDetailTextPriority?(): string[];
   /** B891: текст пришёл в пул — карточка возвращается в каталог. */
