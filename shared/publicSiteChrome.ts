@@ -4,16 +4,24 @@
  * React (`PublicSiteChrome.tsx`) and the server-rendered pages (catalog,
  * salaries, interview questions) both render from these lists, and
  * `publicSiteChrome.test.ts` holds the two renderings to the same links.
+ *
+ * B874: подписи читаются при отрисовке через `t()`, поэтому списки одни на все языки. Ссылка
+ * на чужом языке есть только тогда, когда там уже есть такая страница: `chromeHref`.
  */
-import { LEGAL_DOCS, legalPath } from './legalRegistry';
+import { authHrefFor } from './authLanguagePath';
+import { interfaceLanguage, t } from './i18n/t';
+import { LEGAL_DOCS, legalPath, type LegalDocSlug } from './legalRegistry';
 import { SITE_ORIGIN } from './siteOrigin';
 import {
+  localizedPath,
   openSiteLanguages,
+  siteCodeForHtmlLang,
   switchTarget,
   SITE_LANGUAGES,
   splitSitePath,
   siteLanguage,
   type SiteLanguage,
+  type SiteLanguageCode,
 } from './siteLanguages';
 
 export type PublicSection = 'vacancies' | 'tools' | 'tariffs' | 'faq';
@@ -39,22 +47,101 @@ export interface PublicNavItem extends ChromeLink {
   readonly list?: PublicDisclosure;
 }
 
+/** На сайте «Тарифы» и «Документы» названы иначе, чем в кабинете, поэтому у них свои ключи. */
+const pricingLabel = (): string => t({ id: 'site.pricing', message: 'Тарифы' });
+const legalColumnLabel = (): string => t({ id: 'site.legal', message: 'Документы' });
+
+/** Подпись читается при обращении: на каком языке тогда отвечает `t()`, на том и она. */
+function labelled<T extends object>(label: () => string, rest: T): T & { readonly label: string } {
+  return {
+    ...rest,
+    get label() {
+      return label();
+    },
+  };
+}
+
+/** Язык страницы, которая сейчас рисуется. */
+export function pageSiteCode(): SiteLanguageCode {
+  return siteCodeForHtmlLang(interfaceLanguage());
+}
+
+/**
+ * Адрес ссылки шапки и подвала на языке страницы; `null` — на этом языке такой страницы или блока
+ * ещё нет, и пункта не будет. Перевели страницу (`translatedPaths`, `homeBlocks`) — пункт появился.
+ */
+export function chromeHref(
+  href: string,
+  code: SiteLanguageCode = pageSiteCode(),
+  languages: readonly SiteLanguage[] = SITE_LANGUAGES,
+): string | null {
+  if (code === 'ru') return href;
+  const language = siteLanguage(code, languages);
+  if (href.startsWith('/#')) {
+    const block = href.slice(2);
+    // Блока на главной ещё нет, а страница есть (тарифы, вопросы): ведём на страницу.
+    return language.homeBlocks.includes(block)
+      ? `/${code}#${block}`
+      : chromeHref(`/${block}`, code, languages);
+  }
+  // Установщики и кабинет на всех языках одни.
+  if (href.startsWith('/downloads/') || href === '/app' || href === '/admin') return href;
+  if (href === '/login' || href === '/signup') return authHrefFor(href, code);
+  if (language.translatedPaths.includes(href) || language.articleSections.includes(href))
+    return localizedPath(href, code);
+  // Документы переведены только на английский.
+  const english = siteLanguage('en', languages).translatedPaths.includes(href);
+  return href.startsWith('/legal/') && english ? localizedPath(href, 'en') : null;
+}
+
+/** Ссылки списка, которые есть на языке страницы, с адресами этого языка. */
+export function visibleLinks<T extends ChromeLink>(links: readonly T[]): T[] {
+  return links.flatMap((link) => {
+    const href = chromeHref(link.href);
+    if (!href) return [];
+    return href === link.href ? [link] : [{ ...link, label: link.label, href }];
+  });
+}
+
+/** Главная на языке страницы: знак и название в шапке и подвале. */
+export function chromeHomeHref(): string {
+  return localizedPath('/', pageSiteCode());
+}
+
 /**
  * B888: header order is the order of the landing blocks. Block links are
  * absolute (`/#how`) so they work from every public page;
  */
 export const PUBLIC_NAV: readonly PublicNavItem[] = [
-  { label: 'Как это работает', href: '/#how' },
-  { id: 'vacancies', label: 'Вакансии', href: '/#vacancies' },
-  { id: 'tools', label: 'Инструменты', href: '/#tools', list: 'tools' },
-  { id: 'tariffs', label: 'Тарифы', href: '/#tariffs' },
-  { id: 'faq', label: 'Вопросы', href: '/#faq' },
-  { label: 'Скачать', href: '/#download', list: 'download' },
+  labelled(() => t('Как это работает'), { href: '/#how' }),
+  labelled(() => t('Вакансии'), { id: 'vacancies' as const, href: '/#vacancies' }),
+  labelled(() => t('Инструменты'), {
+    id: 'tools' as const,
+    href: '/#tools',
+    list: 'tools' as const,
+  }),
+  labelled(pricingLabel, { id: 'tariffs' as const, href: '/#tariffs' }),
+  labelled(() => t('Вопросы'), { id: 'faq' as const, href: '/#faq' }),
+  labelled(() => t('Скачать'), { href: '/#download', list: 'download' as const }),
 ];
 
-export const MENU_LABEL = 'Меню разделов';
+export const menuLabel = (): string => t('Меню разделов');
 export const MENU_ID = 'ps-menu';
-export const BRAND_LABEL = 'OpenQareer — на главную';
+export const brandLabel = (): string => t('OpenQareer — на главную');
+export const sectionsLabel = (): string => t('Разделы');
+export const cookieSettingsLabel = (): string => t('Настройки cookie');
+export const planBarLabel = pricingLabel;
+export const headerActionLabels = {
+  get signIn() {
+    return t('Войти');
+  },
+  get workspace() {
+    return t('Открыть кабинет');
+  },
+  get admin() {
+    return t('Администрирование');
+  },
+};
 
 /**
  * B574, B888: the arrow beside «Инструменты» opens this list; without JS the
@@ -62,12 +149,12 @@ export const BRAND_LABEL = 'OpenQareer — на главную';
  * repeats it — `publicSiteChrome.test.ts` keeps the two equal.
  */
 export const PUBLIC_TOOLS: readonly ChromeLink[] = [
-  { label: 'Каталог вакансий', href: '/vacancies' },
-  { label: 'Калькулятор зарплаты на руки', href: '/tools/salary-calculator' },
-  { label: 'Зарплаты по профессиям', href: '/salaries' },
-  { label: 'Конструктор резюме', href: '/tools/resume' },
-  { label: 'Вопросы на собеседовании', href: '/tools/interview-questions' },
-  { label: 'В какую страну переехать', href: '/tools/relocation' },
+  labelled(() => t('Каталог вакансий'), { href: '/vacancies' }),
+  labelled(() => t('Калькулятор зарплаты на руки'), { href: '/tools/salary-calculator' }),
+  labelled(() => t('Зарплаты по профессиям'), { href: '/salaries' }),
+  labelled(() => t('Конструктор резюме'), { href: '/tools/resume' }),
+  labelled(() => t('Вопросы на собеседовании'), { href: '/tools/interview-questions' }),
+  labelled(() => t('В какую страну переехать'), { href: '/tools/relocation' }),
 ];
 /** Desktop dropdown and the phone menu group each get their own list id. */
 export const TOOLS_MENU_IDS = { nav: 'ps-tooldrop-menu', menu: 'ps-menu-tools' } as const;
@@ -75,14 +162,24 @@ export const DOWNLOAD_MENU_IDS = { nav: 'ps-download-menu', menu: 'ps-menu-downl
 export const DISCLOSURE_IDS = { tools: TOOLS_MENU_IDS, download: DOWNLOAD_MENU_IDS } as const;
 
 export const DISCLOSURE_LABELS: Readonly<Record<PublicDisclosure, string>> = {
-  tools: 'Список инструментов',
-  download: 'Ссылки для скачивания',
+  get tools() {
+    return t('Список инструментов');
+  },
+  get download() {
+    return t('Ссылки для скачивания');
+  },
 };
 
 /** B888: «Скачать» opens only links to the installers, no pages. */
 export const PUBLIC_DOWNLOADS: readonly (ChromeLink & { readonly icon: 'windows' | 'apple' })[] = [
-  { label: 'Для Windows', href: '/downloads/openqareer-windows.exe', icon: 'windows' },
-  { label: 'Для Mac', href: '/downloads/openqareer-macos.dmg', icon: 'apple' },
+  labelled(() => t('Для Windows'), {
+    href: '/downloads/openqareer-windows.exe',
+    icon: 'windows' as const,
+  }),
+  labelled(() => t('Для Mac'), {
+    href: '/downloads/openqareer-macos.dmg',
+    icon: 'apple' as const,
+  }),
 ];
 
 // Phosphor «WindowsLogo» and «AppleLogo» (fill), the same glyphs the React header draws.
@@ -93,56 +190,85 @@ export const DOWNLOAD_ICON_PATHS = {
     'M128.23,30A40,40,0,0,1,167,0h1a8,8,0,0,1,0,16h-1a24,24,0,0,0-23.24,18,8,8,0,1,1-15.5-4ZM223.3,169.59a8.07,8.07,0,0,0-2.8-3.4C203.53,154.53,200,134.64,200,120c0-17.67,13.47-33.06,21.5-40.67a8,8,0,0,0,0-11.62C208.82,55.74,187.82,48,168,48a72.23,72.23,0,0,0-40,12.13,71.56,71.56,0,0,0-90.71,9.09A74.63,74.63,0,0,0,16,123.4a127,127,0,0,0,40.14,89.73A39.8,39.8,0,0,0,83.59,224h87.68a39.84,39.84,0,0,0,29.12-12.57,125,125,0,0,0,17.82-24.6C225.23,174,224.33,172,223.3,169.59Z',
 } as const;
 
-export const FOOTER_ABOUT =
-  'Вакансии с прямых досок компаний без дублей, резюме под каждую вакансию по вашим фактам, отклики и подготовка к офферу.';
+export const footerAbout = (): string =>
+  t(
+    'Вакансии с прямых досок компаний без дублей, резюме под каждую вакансию по вашим фактам, отклики и подготовка к офферу.',
+  );
+
+const LEGAL_LABELS: Readonly<Record<LegalDocSlug, () => string>> = {
+  terms: () => t('Соглашение'),
+  privacy: () => t('Персональные данные'),
+  consent: () => t('Согласие'),
+  disclaimer: () => t('Дисклеймер'),
+};
+
+function column(title: () => string, links: readonly ChromeLink[]): ChromeColumn {
+  return {
+    links,
+    get title() {
+      return title();
+    },
+  };
+}
 
 /** Footer columns of mockup `FOOTER`; balanced links without dead or duplicate items. */
 export const PUBLIC_FOOTER_COLUMNS: readonly ChromeColumn[] = [
-  {
-    title: 'Вакансии',
-    links: [
-      { label: 'Все вакансии', href: '/vacancies' },
-      { label: 'Удалённая работа', href: '/vacancies/remote' },
-      { label: 'Вакансии с релокацией', href: '/vacancies/relocation' },
-      { label: 'Отчёты о рынке', href: '/reports' },
+  column(
+    () => t('Вакансии'),
+    [
+      labelled(() => t('Все вакансии'), { href: '/vacancies' }),
+      labelled(() => t('Удалённая работа'), { href: '/vacancies/remote' }),
+      labelled(() => t('Вакансии с релокацией'), { href: '/vacancies/relocation' }),
+      labelled(() => t('Отчёты о рынке'), { href: '/reports' }),
     ],
-  },
-  {
-    title: 'Инструменты',
-    links: [
-      { label: 'Конструктор резюме', href: '/tools/resume' },
-      { label: 'Вопросы на собеседовании', href: '/tools/interview-questions' },
-      { label: 'Калькулятор зарплаты на руки', href: '/tools/salary-calculator' },
-      { label: 'Зарплаты по профессиям', href: '/salaries' },
-      { label: 'В какую страну переехать', href: '/tools/relocation' },
+  ),
+  column(
+    () => t('Инструменты'),
+    [
+      labelled(() => t('Конструктор резюме'), { href: '/tools/resume' }),
+      labelled(() => t('Вопросы на собеседовании'), { href: '/tools/interview-questions' }),
+      labelled(() => t('Калькулятор зарплаты на руки'), { href: '/tools/salary-calculator' }),
+      labelled(() => t('Зарплаты по профессиям'), { href: '/salaries' }),
+      labelled(() => t('В какую страну переехать'), { href: '/tools/relocation' }),
     ],
-  },
-  {
-    title: 'Помощь',
-    links: [
-      { label: 'Блог', href: '/blog' },
-      { label: 'Материалы для кандидата', href: '/guides' },
-      { label: 'Тарифы', href: '/tariffs' },
-      { label: 'Вопросы и ответы', href: '/faq' },
-      { label: 'Поддержка', href: '/support' },
-      { label: 'О проекте', href: '/about' },
-      { label: 'Telegram-бот', href: 'https://t.me/openqareer_bot', external: true },
-      { label: 'Приложение для Mac', href: '/downloads/openqareer-macos.dmg' },
-      { label: 'Приложение для Windows', href: '/downloads/openqareer-windows.exe' },
+  ),
+  column(
+    () => t('Помощь'),
+    [
+      labelled(() => t('Блог'), { href: '/blog' }),
+      labelled(() => t('Материалы для кандидата'), { href: '/guides' }),
+      labelled(pricingLabel, { href: '/tariffs' }),
+      labelled(() => t('Вопросы и ответы'), { href: '/faq' }),
+      labelled(() => t('Поддержка'), { href: '/support' }),
+      labelled(() => t('О проекте'), { href: '/about' }),
+      labelled(() => t('Telegram-бот'), {
+        href: 'https://t.me/openqareer_bot',
+        external: true,
+      }),
+      labelled(() => t('Приложение для Mac'), { href: '/downloads/openqareer-macos.dmg' }),
+      labelled(() => t('Приложение для Windows'), {
+        href: '/downloads/openqareer-windows.exe',
+      }),
     ],
-  },
-  {
-    title: 'Документы',
-    links: LEGAL_DOCS.map((doc) => ({ label: doc.navLabel, href: legalPath(doc.slug) })),
-  },
+  ),
+  column(
+    legalColumnLabel,
+    LEGAL_DOCS.map((doc) => labelled(LEGAL_LABELS[doc.slug], { href: legalPath(doc.slug) })),
+  ),
 ];
 
 export const PLAN_BAR = {
-  strong: 'Free навсегда',
-  rest: ' · резюме, должности и вакансии со всего рынка',
-  label: 'Тарифы и что в них входит →',
+  get strong() {
+    return t('Free навсегда');
+  },
+  get rest() {
+    return ` · ${t('резюме, должности и вакансии со всего рынка')}`;
+  },
+  get label() {
+    return t('Тарифы и что в них входит →');
+  },
   href: '/tariffs',
-} as const;
+};
 
 export const SUPPORT_CONTACT = 'support@openqareer.com';
 
@@ -180,17 +306,54 @@ function attrs(link: ChromeLink, current: boolean): string {
  * The arrow and the list are built by oq-chrome-3.js (it also copies the nav into the
  * phone menu): the page prints only the word, a link to its block. Keeps the HTML light.
  */
-function splitHtml(item: PublicNavItem, current: boolean): string {
-  return `<div class="ps-sl"><a ${attrs(item, current)}>${item.label}</a></div>`;
+const escapeHtml = (text: string): string =>
+  text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
+
+const plainLink = (link: ChromeLink, current = false): string =>
+  `<a ${attrs(link, current)}>${escapeHtml(link.label)}</a>`;
+
+/** Ссылки списка рядом со словом меню: инструменты, которые есть на языке, или установщики. */
+function listLinksHtml(list: PublicDisclosure): string {
+  if (list === 'tools')
+    return visibleLinks(PUBLIC_TOOLS)
+      .map((link) => plainLink(link))
+      .join('');
+  return PUBLIC_DOWNLOADS.map(
+    (item) =>
+      `<a href="${item.href}"><svg width="18" height="18" viewBox="0 0 256 256" fill="currentColor"` +
+      ` aria-hidden="true"><path d="${DOWNLOAD_ICON_PATHS[item.icon]}"/></svg>${escapeHtml(item.label)}</a>`,
+  ).join('');
 }
 
-function navLinksHtml(current?: PublicSection): string {
-  return PUBLIC_NAV.map((item) => {
-    const isCurrent = item.id !== undefined && item.id === current;
-    return item.list
-      ? splitHtml(item, isCurrent)
-      : `<a ${attrs(item, isCurrent)}>${item.label}</a>`;
-  }).join('');
+/**
+ * Стрелка и список на других языках печатаются сервером: `oq-chrome-3.js` собирает их сам только
+ * с русскими подписями и готовые не трогает.
+ */
+function printedSplitHtml(item: PublicNavItem, current: boolean, where: 'nav' | 'menu'): string {
+  const list = item.list!;
+  const links = listLinksHtml(list);
+  if (!links) return plainLink(item, current);
+  const id = DISCLOSURE_IDS[list][where];
+  return (
+    `<div class="ps-sl">${plainLink(item, current)}<button type="button" class="ps-sl-caret"` +
+    ` aria-expanded="false" aria-label="${escapeHtml(DISCLOSURE_LABELS[list])}" aria-controls="${id}"` +
+    ` data-ps-disclosure=""></button><div class="ps-sl-list${list === 'download' ? ' is-short' : ''}"` +
+    ` id="${id}" hidden>${links}</div></div>`
+  );
+}
+
+function navLinksHtml(current: PublicSection | undefined, where: 'nav' | 'menu'): string {
+  const russian = pageSiteCode() === 'ru';
+  return visibleLinks(PUBLIC_NAV)
+    .map((item) => {
+      const isCurrent = item.id !== undefined && item.id === current;
+      if (!item.list) return plainLink(item, isCurrent);
+      // Русская страница печатает только слово: стрелку добавляет скрипт (бюджет веса HTML).
+      return russian
+        ? `<div class="ps-sl">${plainLink(item, isCurrent)}</div>`
+        : printedSplitHtml(item, isCurrent, where);
+    })
+    .join('');
 }
 
 /**
@@ -198,35 +361,49 @@ function navLinksHtml(current?: PublicSection): string {
  * visitor on `<html>` before the first paint and CSS shows one pair (B574);
  * an administrator sees «Администрирование» in place of «Открыть кабинет» (B575, B576).
  */
-const HEADER_ACTIONS_HTML =
-  '<a class="ps-btn is-cta ps-guest" href="/login">Войти</a>' +
-  '<a class="ps-btn is-cta ps-member" href="/app">Открыть кабинет</a>' +
-  '<a class="ps-btn is-cta ps-admin" href="/admin">Администрирование</a>';
+function headerActionsHtml(): string {
+  return (
+    `<a class="ps-btn is-cta ps-guest" href="${chromeHref('/login')}">${escapeHtml(headerActionLabels.signIn)}</a>` +
+    `<a class="ps-btn is-cta ps-member" href="/app">${escapeHtml(headerActionLabels.workspace)}</a>` +
+    `<a class="ps-btn is-cta ps-admin" href="/admin">${escapeHtml(headerActionLabels.admin)}</a>`
+  );
+}
+
+/** Пары самой страницы по `html lang`: куда переключатель уводит с неё. */
+export type LanguagePairs = Readonly<Partial<Record<string, string>>>;
 
 /**
- * B874: переключатель на серверных (русских) страницах. Пока открыт один язык, его нет.
- * Ссылки печатаются один раз: в меню телефона их копирует `oq-lang-1.js`, он же
+ * B874: переключатель на серверных страницах. Пока открыт один язык, его нет.
+ * Ссылки печатаются один раз: в меню телефона их копирует `oq-lang-2.js`, он же
  * запоминает выбор и закрывает список по Escape.
  */
 export function renderLanguageSwitcherHtml(
   languages: readonly SiteLanguage[] = SITE_LANGUAGES,
   path = '/vacancies',
+  pairs: LanguagePairs = {},
 ): string {
   const open = openSiteLanguages(languages);
   if (open.length < 2) return '';
-  const current = siteLanguage(splitSitePath(path).code, languages);
+  const prefix = splitSitePath(path).code;
+  const current = siteLanguage(prefix === 'ru' ? pageSiteCode() : prefix, languages);
   const links = open
     .map(
       (language) =>
-        `<a href="${switchTarget(path, language.code, languages)}" lang="${language.htmlLang}"` +
-        `${language.code === current.code ? ' aria-current="true"' : ''}>${language.name}</a>`,
+        // Пустой адрес — «эта же страница»: серверный слой не знает, где напечатана его шапка.
+        `<a href="${
+          language === current
+            ? ''
+            : (pairs[language.htmlLang] ?? switchTarget(path, language.code, languages))
+        }"` +
+        ` lang="${language.htmlLang}"` +
+        `${language === current ? ' aria-current="true"' : ''}>${language.name}</a>`,
     )
     .join('');
   return (
     `<details class="ps-lang is-bar" data-label="${current.switcherLabel}">` +
     `<summary aria-label="${current.switcherLabel}: ${current.name}">` +
     `${current.name}</summary><div class="ps-lang-list">${links}</div></details>` +
-    '<script src="/assets/oq-lang-1.js" defer></script>'
+    '<script src="/assets/oq-lang-2.js" defer></script>'
   );
 }
 
@@ -248,42 +425,63 @@ export function pointSwitcherAtPairs(document: string): string {
   );
 }
 
-/** Server-side header; `brand` is the page's own logo anchor. */
-export function renderChromeHeaderHtml(brand: string, current?: PublicSection): string {
+/**
+ * Server-side header; `brand` is the page's own logo anchor. `page` — русский или языковой адрес
+ * страницы и её пары: по ним переключатель ведёт на эту же страницу.
+ */
+export function renderChromeHeaderHtml(
+  brand: string,
+  current?: PublicSection,
+  page: { readonly path?: string; readonly pairs?: LanguagePairs } = {},
+): string {
+  const sections = escapeHtml(sectionsLabel());
+  // Меню телефона копирует ссылки шапки скриптом; со списками на другом языке копия повторила бы
+  // их id, поэтому такое меню печатается целиком.
+  const menuCopy = pageSiteCode() === 'ru' ? '' : navLinksHtml(current, 'menu');
+  const printedMenu = menuCopy.includes('class="ps-sl"') ? menuCopy : '';
   return (
     '<header class="ps-top"><div class="ps-wrap ps-top-row">' +
     brand +
-    `<nav class="ps-nav is-sections" aria-label="Разделы">${navLinksHtml(current)}</nav>` +
-    `<div class="ps-top-actions">${renderLanguageSwitcherHtml()}${HEADER_ACTIONS_HTML}` +
-    `<button class="ps-menu-btn" type="button" aria-label="${MENU_LABEL}" aria-expanded="false" aria-controls="${MENU_ID}" data-ps-menu>${MENU_ICON}</button></div></div>` +
+    `<nav class="ps-nav is-sections" aria-label="${sections}">${navLinksHtml(current, 'nav')}</nav>` +
+    `<div class="ps-top-actions">${renderLanguageSwitcherHtml(SITE_LANGUAGES, page.path, page.pairs)}${headerActionsHtml()}` +
+    `<button class="ps-menu-btn" type="button" aria-label="${escapeHtml(menuLabel())}" aria-expanded="false" aria-controls="${MENU_ID}" data-ps-menu>${MENU_ICON}</button></div></div>` +
     // The phone menu opens only with oq-chrome-3.js, which copies the nav into
     // it: the links are printed once (vacancy pages keep to a 20 KB budget).
-    `<nav class="ps-menu" id="${MENU_ID}" aria-label="Разделы" hidden>` +
-    '<a class="ps-menu-login ps-guest" href="/login">Войти</a></nav></header>'
+    `<nav class="ps-menu" id="${MENU_ID}" aria-label="${sections}" hidden>` +
+    printedMenu +
+    `<a class="ps-menu-login ps-guest" href="${chromeHref('/login')}">${escapeHtml(headerActionLabels.signIn)}</a></nav></header>`
   );
 }
 
 export function renderPlanBarHtml(): string {
+  const href = chromeHref(PLAN_BAR.href);
   return (
-    '<aside class="ps-plan" aria-label="Тарифы"><div class="ps-wrap">' +
-    `<span><b>${PLAN_BAR.strong}</b>${PLAN_BAR.rest}</span>` +
-    `<a class="ps-plan-link" href="${PLAN_BAR.href}">${PLAN_BAR.label}</a></div></aside>`
+    `<aside class="ps-plan" aria-label="${escapeHtml(pricingLabel())}"><div class="ps-wrap">` +
+    `<span><b>${escapeHtml(PLAN_BAR.strong)}</b>${escapeHtml(PLAN_BAR.rest)}</span>` +
+    (href ? `<a class="ps-plan-link" href="${href}">${escapeHtml(PLAN_BAR.label)}</a>` : '') +
+    '</div></aside>'
   );
 }
 
 export function renderChromeFooterHtml(brand: string, year: number): string {
-  const columns = PUBLIC_FOOTER_COLUMNS.map(
-    (column) =>
-      `<div class="ps-footer-group"><b>${column.title}</b>` +
-      column.links.map((link) => `<a ${attrs(link, false)}>${link.label}</a>`).join('') +
-      '</div>',
-  ).join('');
+  const columns = PUBLIC_FOOTER_COLUMNS.map((column) => ({
+    title: column.title,
+    links: visibleLinks(column.links),
+  }))
+    .filter((column) => column.links.length > 0)
+    .map(
+      (column) =>
+        `<div class="ps-footer-group"><b>${escapeHtml(column.title)}</b>` +
+        column.links.map((link) => plainLink(link)).join('') +
+        '</div>',
+    )
+    .join('');
   return (
     '<footer class="ps-footer"><div class="ps-wrap ps-footer-grid">' +
-    `<div>${brand}<p class="ps-footer-about">${FOOTER_ABOUT}</p></div>${columns}` +
+    `<div>${brand}<p class="ps-footer-about">${escapeHtml(footerAbout())}</p></div>${columns}` +
     `<div class="ps-footer-legal"><span>© ${year} OpenQareer</span>` +
     `<span>${SUPPORT_CONTACT}</span>` +
-    '<button type="button" class="ps-footer-cookie" data-oq-consent-open="">Настройки cookie</button></div>' +
+    `<button type="button" class="ps-footer-cookie" data-oq-consent-open="">${escapeHtml(cookieSettingsLabel())}</button></div>` +
     '</div></footer>'
   );
 }

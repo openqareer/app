@@ -54,6 +54,7 @@ import type { ResumeImportSource } from './features/resume/resumeApi';
 import { clearCareerCabinetCache } from './features/cabinet/careerCabinetCache';
 import { SESSION_EXPIRED_TEXT } from './features/onboarding/firstRunSpecialState';
 import { readRememberedCabinetB640, rememberSignedIn } from './features/site/signedInFlag';
+import { dictionaryDiffersFromAddress } from './features/i18n/addressLanguage';
 import { forgetInterfaceLanguage, syncSessionLanguage } from './features/i18n/interfaceLanguage';
 import { APP_SIGN_IN_PATH } from './features/site/appSignIn';
 
@@ -131,13 +132,23 @@ const PUBLIC_PAGE_PRELOADS: Readonly<Record<string, () => Promise<void>>> = {
   '/authors/alexey-denisov': authorPage.preload,
 };
 
+const publicPageKey = (path: string): string => (path === '/' ? '/' : path.replace(/\/$/u, ''));
+
+const isPublicPagePath = (path: string): boolean =>
+  publicPageKey(path) in PUBLIC_PAGE_PRELOADS || Boolean(legalSlugFromPath(path));
+
+/** B874: публичную страницу с чужим словарём открывают заново (`addressLanguage.ts`). */
+const needsOwnDictionary = (url: string): boolean =>
+  isPublicPagePath(splitAppPath(url.split(/[?#]/u)[0] ?? '/').path) &&
+  dictionaryDiffersFromAddress(url);
+
 /**
  * B577: loads the public page for `path` before the first mount, so React
  * draws it in one commit instead of an empty root and then the page again.
  * Resolves at once for paths that are not public pages.
  */
 export function preloadPublicPage(path: string): Promise<void> {
-  const page = path === '/' ? '/' : path.replace(/\/$/u, '');
+  const page = publicPageKey(path);
   if (legalSlugFromPath(path)) return legalDocumentPage.preload();
   return PUBLIC_PAGE_PRELOADS[page]?.() ?? Promise.resolve();
 }
@@ -269,10 +280,6 @@ export default function App() {
           navigateDesktopHome(setCurrentPath);
           return;
         }
-        if (requiresAnalyticsDocumentNavigation(here, path, isDesktop)) {
-          window.location.assign(path);
-          return;
-        }
         if (authLanguage !== 'ru' && path === '/') {
           // Главная на языке страницы — готовая страница сервера, не маршрут приложения.
           window.location.assign(`/${authLanguage}/`);
@@ -282,6 +289,13 @@ export default function App() {
         // рисовалась со словарём этого языка на русском адресе.
         if (authLanguage !== 'ru' && herePath.startsWith('/tools/')) {
           window.location.assign(siteHref(path));
+          return;
+        }
+        if (
+          (!isDesktop && needsOwnDictionary(path)) ||
+          requiresAnalyticsDocumentNavigation(here, path, isDesktop)
+        ) {
+          window.location.assign(path);
           return;
         }
         window.history.pushState(null, '', localizeAuthTarget(path, authLanguage));
@@ -470,6 +484,11 @@ export default function App() {
 
   useEffect(() => {
     const handlePopState = () => {
+      // «Назад» из кабинета на публичную страницу.
+      if (!isTauriEnvironment() && needsOwnDictionary(window.location.pathname)) {
+        window.location.reload();
+        return;
+      }
       const split = splitAppPath(window.location.pathname);
       setAuthLanguage(split.code);
       setCurrentPath(split.path);

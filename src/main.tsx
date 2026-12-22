@@ -51,9 +51,9 @@ const page = splitAppPath(window.location.pathname);
 if (!isTauriEnvironment() && page.code !== 'ru') {
   // B874: словарь языка страницы готов до первой отрисовки, иначе она мигнёт русским.
   void prepareAuthLanguage(page.code)
-    .then(async () => {
-      await (AUTH_PATHS.includes(page.path) ? loadAuthPages() : preloadPublicPage(page.path));
-    })
+    .then((): Promise<unknown> =>
+      AUTH_PATHS.includes(page.path) ? loadAuthPages() : preloadPublicPage(page.path),
+    )
     .catch(() => undefined)
     .then(mountApp);
 } else if (!isTauriEnvironment() && ['/login', '/signup'].includes(window.location.pathname)) {

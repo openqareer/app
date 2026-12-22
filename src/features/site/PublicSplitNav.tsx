@@ -5,6 +5,7 @@ import {
   DISCLOSURE_LABELS,
   PUBLIC_DOWNLOADS,
   PUBLIC_TOOLS,
+  visibleLinks,
   type ChromeLink,
   type PublicDisclosure,
 } from '../../../shared/publicSiteChrome';
@@ -66,7 +67,7 @@ function ListLinks({ list }: { readonly list: PublicDisclosure }) {
   if (list === 'tools') {
     return (
       <>
-        {PUBLIC_TOOLS.map((link: ChromeLink) => (
+        {visibleLinks(PUBLIC_TOOLS).map((link: ChromeLink) => (
           <a key={link.href} href={link.href}>
             {link.label}
           </a>
