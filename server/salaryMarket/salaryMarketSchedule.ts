@@ -37,7 +37,8 @@ export function scheduleSalaryMarketSnapshots(
     intervalMs: 24 * 60 * 60_000,
     // Прод 10.12: расчёт читает базу 79 минут; идёт ночью, в 03:30 МСК (00:30 UTC), а не после каждого старта.
     dailyAtUtcMinute: SALARY_SNAPSHOT_UTC_MINUTE,
-    dailyCatchUpMs: 2 * 60 * 60_000,
+    // B916: пропущенный или прерванный слот догоняется весь день, с отметки черновика.
+    dailyCatchUpMs: 24 * 60 * 60_000,
     run,
   });
 }

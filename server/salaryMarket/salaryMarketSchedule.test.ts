@@ -25,22 +25,44 @@ describe('salary snapshot maintenance schedule', () => {
     expect(readSalaryMarketSnapshot(db, readSalaryMarketIndex(db)[0]!.role)?.skills).toEqual([
       { name: 'SQL', count: 1, frequency: 100 },
     ]);
-    expect(log.info.mock.calls.filter(([, m]) => m === 'salary-market-snapshots-written')).toHaveLength(1);
+    expect(
+      log.info.mock.calls.filter(([, m]) => m === 'salary-market-snapshots-written'),
+    ).toHaveLength(1);
     stop();
     await vi.advanceTimersByTimeAsync(24 * 60 * 60_000);
-    expect(log.info.mock.calls.filter(([, m]) => m === 'salary-market-snapshots-written')).toHaveLength(1);
+    expect(
+      log.info.mock.calls.filter(([, m]) => m === 'salary-market-snapshots-written'),
+    ).toHaveLength(1);
     db.close();
   });
-  it('днём не стартует: ждёт ночного слота 03:30 МСК', async () => {
+  it('сегодняшний расчёт прошёл: днём не стартует, ждёт ночного слота 03:30 МСК', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-10-23T09:00:00Z')); // 12:00 МСК
     const db = new DatabaseSync(':memory:');
     db.exec('CREATE TABLE vacancy_clusters (id TEXT PRIMARY KEY, cluster_json TEXT)');
+    db.exec(
+      'CREATE TABLE maintenance_job_runs (job TEXT PRIMARY KEY, finished_ms INTEGER NOT NULL)',
+    );
+    db.prepare("INSERT INTO maintenance_job_runs VALUES ('salary-market-snapshots', ?)").run(
+      Date.parse('2026-10-23T00:40:00Z'),
+    );
     const log = { info: vi.fn(), error: vi.fn() };
     const stop = scheduleSalaryMarketSnapshots(db, log);
     await vi.advanceTimersByTimeAsync(15 * 60 * 60_000); // до 00:00 UTC следующих суток
     expect(log.error).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(31 * 60_000); // слот 00:30 UTC
+    expect(log.error).toHaveBeenCalledOnce();
+    stop();
+    db.close();
+  });
+  it('пропущенный слот догоняется в любое время дня: перезапуск не откладывает на сутки', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-23T15:00:00Z'));
+    const db = new DatabaseSync(':memory:');
+    db.exec('CREATE TABLE vacancy_clusters (id TEXT PRIMARY KEY, cluster_json TEXT)');
+    const log = { info: vi.fn(), error: vi.fn() };
+    const stop = scheduleSalaryMarketSnapshots(db, log);
+    await vi.advanceTimersByTimeAsync(4 * 60_000);
     expect(log.error).toHaveBeenCalledOnce();
     stop();
     db.close();
