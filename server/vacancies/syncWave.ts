@@ -131,7 +131,12 @@ export async function mapUntilDeadline<TItem, TResult>(
 }
 
 /** Пауза перед следующим тактом, пока полоса не исчерпана: дать пройти другим шагам. */
-export const SYNC_WAVE_CHAIN_DELAY_MS = 1_000;
+export const SYNC_WAVE_CHAIN_DELAY_MS = 7_000;
+/**
+ * B903: опрос канала, не начавший запись за этот срок, прерывается. Срок больше потолка
+ * полосы (120 с) намеренно: треть чтений живёт дольше него и всё же дочитывается.
+ */
+export const COMPANY_LANE_ABORT_MS = 10 * 60_000;
 
 /** B903: пустая доска встаёт в очередь так же, как доска с вакансиями втрое моложе. */
 const EMPTY_BOARD_AGE_DIVISOR = 3;

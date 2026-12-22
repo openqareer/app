@@ -137,7 +137,9 @@ describe('B903 — предел времени такта', () => {
 
 describe('B903 — хост, ответивший 429, отдыхает', () => {
   it('другие доски того же хоста не опрашиваются в следующем такте', async () => {
-    const boards = Array.from({ length: 6 }, (_, i) => source(`p-${i}`, 'recruiting.paylocity.com', 1));
+    const boards = Array.from({ length: 6 }, (_, i) =>
+      source(`p-${i}`, 'recruiting.paylocity.com', 1),
+    );
     const started: string[] = [];
     const engine = new MultiSourceVacancyEngine({
       sources: boards,
@@ -151,5 +153,33 @@ describe('B903 — хост, ответивший 429, отдыхает', () => 
     expect(first).toBeGreaterThan(0);
     await engine.syncDue();
     expect(started.length).toBe(first);
+  });
+});
+
+describe('B903 — переживший потолок опрос прерывается по-настоящему', () => {
+  it('через laneAbortMs сигнал отменяет опрос, площадка помечена ошибкой и освобождена', async () => {
+    const hung = source('hung', 'hung.example', 1);
+    let late: (() => void) | undefined;
+    const engine = new MultiSourceVacancyEngine({
+      sources: [hung],
+      companyLaneSourceTimeoutMs: 10,
+      laneAbortMs: 40,
+      fetcher: () =>
+        new Promise((resolve) => {
+          late = () => resolve([]);
+        }),
+    } as ConstructorParameters<typeof MultiSourceVacancyEngine>[0]);
+
+    await engine.syncDue();
+    expect(engine.getLastTickStats().timedOut).toBe(1);
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    late?.();
+
+    const [state] = engine.getSources();
+    expect(state?.lastStatus).toBe('error');
+    expect(state?.lastErrorMessage).toBe('vacancy_source_lane_aborted');
+
+    await engine.syncDue();
+    expect(engine.getLastTickStats().time.aborted).toBe(1);
   });
 });

@@ -16,7 +16,7 @@ import type {
   TitleModelStep,
   TitleParseStep,
 } from './maintenanceSteps';
-import { SYNC_WAVE_CHAIN_DELAY_MS } from '../vacancies/syncWave';
+import { scheduleNextWave } from './syncWaveChain';
 import type { SyncTickStats } from '../vacancies/multiSourceVacancyEngine';
 import { logTextFillTick, TextFillSummary, type WorkdayDescriptionReport } from './textFillSummary';
 import { startSelectionLiveness, type SelectionLivenessEngine } from './selectionLivenessStep';
@@ -337,19 +337,17 @@ export class MaintenanceWorker {
   private syncWaveRunning = false;
 
   /**
-   * B903: полоса не уместилась в такт — следующий идёт сразу. Такт длится дольше
-   * шага таймера, и без этого новые опросы шли 240 с из каждых 600.
+   * B903: полоса не уместилась в такт — следующий идёт после короткой паузы. Такт длится
+   * дольше шага таймера, и без этого новые опросы шли 240 с из каждых 600.
    */
   private continueSyncWave(): void {
-    const timer = setTimeout(() => {
-      this.timers.splice(this.timers.indexOf(timer), 1);
+    scheduleNextWave(this.timers, () =>
       guardStep(
         this.log,
         'runSyncWave',
         timedStep('runSyncWave', () => this.runSyncWave()),
-      );
-    }, SYNC_WAVE_CHAIN_DELAY_MS);
-    this.timers.push(timer);
+      ),
+    );
   }
 
   /** Одна волна опросов: только площадки, у которых подошёл срок. */

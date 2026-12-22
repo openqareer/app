@@ -13,6 +13,16 @@ const silentLog = (): MaintenanceLog => ({
 });
 
 const stats = (deferred: number) => ({
+  time: {
+    channels: 1,
+    aborted: 0,
+    networkMs: 0,
+    pauseMs: 0,
+    queueMs: 0,
+    writeMs: 0,
+    otherMs: 0,
+    stalledMs: 0,
+  },
   selected: 1,
   synced: 1,
   errors: 0,
@@ -40,32 +50,40 @@ describe('MaintenanceWorker: следующий такт не ждёт тайм�
     });
   };
 
-  it('starts the next wave while the previous one left channels waiting', async () => {
-    const composed = compose();
-    const syncDue = vi.spyOn(composed.engine, 'syncDue').mockResolvedValue([]);
-    vi.spyOn(composed.engine, 'getLastTickStats')
-      .mockReturnValueOnce(stats(5))
-      .mockReturnValue(stats(0));
-    const worker = new MaintenanceWorker({ engine: composed.engine, log: silentLog() });
-    await worker.restore();
-    await worker.runSyncWave();
-    await vi.waitFor(() => expect(syncDue).toHaveBeenCalledTimes(2), { timeout: 5_000 });
-    await new Promise((resolve) => setTimeout(resolve, 1_500));
-    expect(syncDue).toHaveBeenCalledTimes(2);
-    await worker.stop();
-    composed.close();
-  }, timeBudget(60_000));
+  it(
+    'starts the next wave while the previous one left channels waiting',
+    async () => {
+      const composed = compose();
+      const syncDue = vi.spyOn(composed.engine, 'syncDue').mockResolvedValue([]);
+      vi.spyOn(composed.engine, 'getLastTickStats')
+        .mockReturnValueOnce(stats(5))
+        .mockReturnValue(stats(0));
+      const worker = new MaintenanceWorker({ engine: composed.engine, log: silentLog() });
+      await worker.restore();
+      await worker.runSyncWave();
+      await vi.waitFor(() => expect(syncDue).toHaveBeenCalledTimes(2), { timeout: 15_000 });
+      await new Promise((resolve) => setTimeout(resolve, 8_000));
+      expect(syncDue).toHaveBeenCalledTimes(2);
+      await worker.stop();
+      composed.close();
+    },
+    timeBudget(60_000),
+  );
 
-  it('a stopped worker drops the pending wave', async () => {
-    const composed = compose();
-    const syncDue = vi.spyOn(composed.engine, 'syncDue').mockResolvedValue([]);
-    vi.spyOn(composed.engine, 'getLastTickStats').mockReturnValue(stats(5));
-    const worker = new MaintenanceWorker({ engine: composed.engine, log: silentLog() });
-    await worker.restore();
-    await worker.runSyncWave();
-    await worker.stop();
-    await new Promise((resolve) => setTimeout(resolve, 1_500));
-    expect(syncDue).toHaveBeenCalledTimes(1);
-    composed.close();
-  }, timeBudget(60_000));
+  it(
+    'a stopped worker drops the pending wave',
+    async () => {
+      const composed = compose();
+      const syncDue = vi.spyOn(composed.engine, 'syncDue').mockResolvedValue([]);
+      vi.spyOn(composed.engine, 'getLastTickStats').mockReturnValue(stats(5));
+      const worker = new MaintenanceWorker({ engine: composed.engine, log: silentLog() });
+      await worker.restore();
+      await worker.runSyncWave();
+      await worker.stop();
+      await new Promise((resolve) => setTimeout(resolve, 8_000));
+      expect(syncDue).toHaveBeenCalledTimes(1);
+      composed.close();
+    },
+    timeBudget(60_000),
+  );
 });
