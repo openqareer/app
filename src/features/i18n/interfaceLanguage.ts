@@ -5,7 +5,11 @@ import {
   type CabinetLanguage,
   type TranslatedLanguage,
 } from '../../../shared/i18n/language';
-import { authLanguageForHtmlLang, type AuthLanguage } from '../../../shared/authLanguagePath';
+import {
+  AUTH_PATHS,
+  authLanguageForHtmlLang,
+  type AuthLanguage,
+} from '../../../shared/authLanguagePath';
 import { invokeDesktopCommand, isTauriEnvironment } from '../../services/desktop/desktopBridge';
 import { desktopLanguages } from './systemLanguages';
 
@@ -148,11 +152,15 @@ export function syncInterfaceLanguage(
  * Пока почта не подтверждена, язык держит адрес страницы: с /en/signup код из письма вводят
  * по-английски, даже если язык аккаунта не записан. С русского адреса аккаунт на другом языке
  * уходит на свою страницу подтверждения. После подтверждения язык берётся из аккаунта.
+ * B874: публичная страница под префиксом языка (`pagePath` не из входа) говорит на языке
+ * адреса, поэтому вошедший остаётся на ней и видит свою кнопку кабинета.
  */
 export function syncSessionLanguage(
   pageLanguage: AuthLanguage,
   session: { readonly interfaceLanguage?: CabinetLanguage; readonly emailVerified?: boolean },
+  pagePath = '/login',
 ): boolean {
+  if (pageLanguage !== 'ru' && !AUTH_PATHS.includes(pagePath)) return false;
   if (session.emailVerified === false) {
     if (pageLanguage !== 'ru') return false;
     const own = isTauriEnvironment()

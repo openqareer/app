@@ -1,6 +1,7 @@
 import { taleoColumnHeaders, taleoPostedAt } from './taleoColumns';
 import type { ReadingRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
 import { createPlatformPacer } from './pacedPlatforms';
+import { fetchIsolvedBoard, isIsolvedProvider } from './isolvedBoardSources';
 import { parseRssJobFeed } from '../connectors/rssFeedParser';
 import { readBoundedText } from '../connectors/readBoundedJson';
 import { isPublicHost, resolvesPublic } from '../connectors/publicHost';
@@ -11395,16 +11396,12 @@ async function fetchUkgBoard(
   deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
   const [host, tenant, guid, ...extra] = board.split('/');
-  const supportedHost =
-    host?.endsWith('.ultipro.com') ||
-    host?.endsWith('.ultipro.ca') ||
-    host?.endsWith('.ultipro.net');
   if (
     !host ||
     !tenant ||
     !guid ||
     extra.length > 0 ||
-    !supportedHost ||
+    !isUkgProHost(host) ||
     !/^[a-z0-9-]+$/i.test(tenant) ||
     !/^[a-z0-9-]+$/i.test(guid)
   ) {
@@ -13396,6 +13393,7 @@ async function fetchJsonApi(
     throw new Error('vacancy_source_host_not_public');
   if (board?.provider === 'gem') return fetchGemBoard(source, board.board, deps.getKnownVacancy);
   if (board?.provider === 'rippling') return fetchRipplingBoard(source, board.board, deps.getKnownVacancy);
+  if (isIsolvedProvider(board?.provider)) return fetchIsolvedBoard(source, board.provider, board.board, deps);
   if (board?.provider === 'mokahr') return fetchMokaHRBoard(source, board.board);
   if (board?.provider === 'avature') return fetchAvatureBoard(source, board.board);
   if (board?.provider === 'cornerstone') return fetchCornerstoneBoard(source, board.board, deps);
@@ -14187,6 +14185,7 @@ async function fetchLinkedinGuestSource(
 export const BAYT_PAGES_PER_SYNC = 5;
 import { readJsonLdPostings } from './freehire/jsonLdPosting';
 import { inStage } from './syncStages';
+import { isUkgProHost } from './ukgProBoards';
 export const BAYT_DELAY_MS = 1_000;
 
 function baytRequestUrl(targetUrl: string, query?: string, page = 1): string {

@@ -2,10 +2,10 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SqliteVacancyPoolStore } from '../../vacancies/sqliteVacancyPoolStore';
 import { runHeavyReadJob } from './heavyReadJobs';
-import { checkpointAfterRead, runHeavyRead } from './runHeavyRead';
+import { busyHeavyReads, checkpointAfterRead, runHeavyRead } from './runHeavyRead';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -99,6 +99,24 @@ describe('runHeavyRead', () => {
       { workerFile },
     )) as unknown;
     expect(result).toEqual({ job: 'sitemapsWrite', path: database.location(), args: { nowMs: 5 } });
+    database.close();
+  });
+
+  it('B916: пока поток занят, чтение числится идущим, после его конца — нет', async () => {
+    const database = fileDatabase();
+    const workerFile = join(tempDir(), 'slow-worker.mjs');
+    writeFileSync(
+      workerFile,
+      `import { parentPort } from 'node:worker_threads';
+       setTimeout(() => parentPort.postMessage({ result: 1 }), 300);`,
+    );
+
+    const reading = runHeavyRead(database, 'landingWrite', { nowMs: 1 }, { workerFile });
+    // Потоки прошлых тестов могут ещё завершаться: важно только своё чтение.
+    expect(busyHeavyReads()).toContain('landingWrite');
+    await reading;
+
+    await vi.waitFor(() => expect(busyHeavyReads()).not.toContain('landingWrite'));
     database.close();
   });
 

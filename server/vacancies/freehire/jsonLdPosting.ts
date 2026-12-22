@@ -82,7 +82,7 @@ function toPosting(node: Node): JsonLdPosting {
 }
 
 /** Управляющие символы (код < 32) внутри строк ломают JSON.parse у части сайтов. */
-function stripControlChars(raw: string): string {
+export function stripControlChars(raw: string): string {
   let out = '';
   for (const ch of raw) out += ch.charCodeAt(0) < 32 ? ' ' : ch;
   return out;

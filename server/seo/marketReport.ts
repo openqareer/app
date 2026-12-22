@@ -16,6 +16,7 @@ import { nextTurn } from '../data/chunkedRows';
 import { readCatalogSources } from '../vacancies/catalogSources';
 import { readSalaryMarketIndex } from '../salaryMarket/salaryMarketSnapshot';
 import { VACANCY_CLUSTERS_TABLE } from '../data/sqliteSchema';
+import { openYearWalk, type Accumulator } from './marketReportWalk';
 import type { PublicPage } from '../../shared/publicPages';
 import {
   MARKET_REPORTS_ROOT,
@@ -35,15 +36,26 @@ export const MARKET_REPORTS_TABLE_SQL = `CREATE TABLE IF NOT EXISTS market_repor
 
 const TOP_ROLES = 10;
 const BATCH = 200;
+/** B901: позиция пишется раз в столько порций — на проде около двух минут обхода. */
+const SAVE_EVERY_BATCHES = 50;
 
 function yearBounds(year: string): { from: number; to: number } {
   const y = Number(year);
   return { from: Date.UTC(y, 0, 1), to: Date.UTC(y + 1, 0, 1) };
 }
 
-function median(sorted: readonly number[]): number {
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
+/** Медиана по счётчикам значений: как по отсортированному списку из `total` чисел. */
+function median(counts: ReadonlyMap<number, number>, total: number): number {
+  const sorted = [...counts].sort((a, b) => a[0] - b[0]);
+  const at = (position: number): number => {
+    let seen = 0;
+    for (const [value, count] of sorted) {
+      seen += count;
+      if (position < seen) return value;
+    }
+    return sorted.at(-1)![0];
+  };
+  return (at(Math.floor((total - 1) / 2)) + at(Math.floor(total / 2))) / 2;
 }
 
 function round(value: number): number {
@@ -57,15 +69,6 @@ interface Row {
   readonly role_label: string | null;
   readonly source_count: number;
   readonly salary_json: string | null;
-}
-
-interface Accumulator {
-  vacancies: number;
-  records: number;
-  remote: number;
-  withPeriodisedRange: number;
-  roles: Map<string, { label: string; count: number }>;
-  ranges: Map<string, { currency: string; period: string; low: number[]; high: number[] }>;
 }
 
 function add(acc: Accumulator, row: Row): void {
@@ -87,11 +90,13 @@ function add(acc: Accumulator, row: Row): void {
   const group = acc.ranges.get(key) ?? {
     currency: range.currency,
     period: range.period,
-    low: [],
-    high: [],
+    sample: 0,
+    low: new Map<number, number>(),
+    high: new Map<number, number>(),
   };
-  group.low.push(range.from);
-  group.high.push(range.to);
+  group.sample += 1;
+  group.low.set(range.from, (group.low.get(range.from) ?? 0) + 1);
+  group.high.set(range.to, (group.high.get(range.to) ?? 0) + 1);
   acc.ranges.set(key, group);
 }
 
@@ -101,13 +106,13 @@ function salaryGroups(acc: Accumulator): {
 } {
   const all = [...acc.ranges.values()];
   const groups = all
-    .filter((group) => group.low.length >= MIN_REPORT_SAMPLE)
+    .filter((group) => group.sample >= MIN_REPORT_SAMPLE)
     .map((group) => ({
       currency: group.currency,
       period: group.period as MarketReportSalaryGroup['period'],
-      sample: group.low.length,
-      medianLow: round(median([...group.low].sort((a, b) => a - b))),
-      medianHigh: round(median([...group.high].sort((a, b) => a - b))),
+      sample: group.sample,
+      medianLow: round(median(group.low, group.sample)),
+      medianHigh: round(median(group.high, group.sample)),
     }))
     .sort((a, b) => b.sample - a.sample || a.currency.localeCompare(b.currency));
   return { groups, hidden: all.length - groups.length };
@@ -121,6 +126,7 @@ export async function computeMarketReport(
   database: DatabaseSync,
   year: string,
   now: Date,
+  options: { readonly saveEveryBatches?: number } = {},
 ): Promise<MarketReport> {
   database.exec(VACANCY_CLUSTERS_TABLE);
   const { from, to } = yearBounds(year);
@@ -131,22 +137,19 @@ export async function computeMarketReport(
       WHERE e.cluster_id > ? AND e.published_ms >= ? AND e.published_ms < ?
       ORDER BY e.cluster_id LIMIT ${BATCH}`,
   );
-  const acc: Accumulator = {
-    vacancies: 0,
-    records: 0,
-    remote: 0,
-    withPeriodisedRange: 0,
-    roles: new Map(),
-    ranges: new Map(),
-  };
-  let cursor = '';
-  for (;;) {
+  const walk = openYearWalk(database, year, now);
+  const { acc } = walk;
+  const saveEvery = options.saveEveryBatches ?? SAVE_EVERY_BATCHES;
+  let { cursor } = walk;
+  for (let batch = 1; ; batch += 1) {
     const rows = read.all(cursor, from, to) as unknown as Row[];
     for (const row of rows) add(acc, row);
     if (rows.length < BATCH) break;
     cursor = rows.at(-1)!.cluster_id;
+    if (batch % saveEvery === 0) walk.save(cursor);
     await nextTurn();
   }
+  walk.finish();
   const { groups, hidden } = salaryGroups(acc);
   const topRoles = [...acc.roles.entries()]
     .map(([slug, role]) => ({ slug, label: role.label, count: role.count }))

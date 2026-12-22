@@ -6,6 +6,7 @@ import { WorkdayDescriptionBackfill } from './workdayDescriptions';
 
 const HOUR = 60 * 60_000;
 const oracle = (n: number) => `ats-oracle-h${n}.fa.ocs.oraclecloud.com/CX_1`;
+const freehireOracle = (n: number) => `src-fh-oracle-h${n}-fa-ocs-oraclecloud-com-cx-1`;
 const bamboo = (n: number) => `ats-bamboohr-b${n}`;
 const workday = (n: number) => `ats-workday-t${n}`;
 const range = (count: number, make: (n: number) => string) =>
@@ -15,6 +16,8 @@ function urlOf(sourceId: string, node: string): string {
   const name = sourceId.split('-').slice(2).join('-');
   if (sourceId.startsWith('ats-oracle-'))
     return `https://${name.split('/')[0]}/hcmUI/CandidateExperience/en/sites/CX_1/job/1`;
+  if (sourceId.startsWith('src-fh-oracle-'))
+    return `https://${/h\d+/.exec(sourceId)![0]}.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/1`;
   if (sourceId.startsWith('ats-bamboohr-')) return `https://${name}.bamboohr.com/careers/1`;
   return `https://${name}.${node}.myworkdayjobs.com/ext/job/Oslo/Clerk_R1`;
 }
@@ -25,7 +28,11 @@ interface Asked {
 }
 
 /** Каждая доска всегда держит в очереди одну карточку; ответ даёт тест. */
-function harness(boards: readonly string[], nodeOf: (sourceId: string) => string = () => 'wd1') {
+function harness(
+  boards: readonly string[],
+  nodeOf: (sourceId: string) => string = () => 'wd1',
+  random: () => number = () => 0,
+) {
   let clock = 0;
   const asked: Asked[] = [];
   const reports: Array<Awaited<ReturnType<WorkdayDescriptionBackfill['step']>>> = [];
@@ -47,12 +54,15 @@ function harness(boards: readonly string[], nodeOf: (sourceId: string) => string
     sourceIds: () => boards,
     boardUrl: (sourceId) => urlOf(sourceId, nodeOf(sourceId)),
     now: () => clock,
-    random: () => 0,
+    random,
     maxAttempts: 99,
     maxInFlight: 8,
     fetchDetail: (url) => new Promise((answer) => asked.push({ url, answer })),
   });
-  const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
+  // Обороты цикла, а не миллисекунды: на занятой машине такт иначе не успевает.
+  const settle = async () => {
+    for (let turn = 0; turn < 50; turn += 1) await new Promise((resolve) => setImmediate(resolve));
+  };
   const step = async (afterMs = 0) => {
     // Ответы, данные тестом, доходят раньше следующего такта.
     await settle();
@@ -85,6 +95,50 @@ describe('B886: места в работе делятся между площа�
   });
 });
 
+describe('B886: первый круг после перезапуска', () => {
+  // Служба перезапускается каждые 7–10 минут и за это время доходит до полутора сотен досок.
+  const boards = [...range(40, freehireOracle), ...range(360, (n) => oracle(n + 100))];
+  const firstBoards = async (seed: number) => {
+    let state = seed;
+    const random = () => (state = (state * 48_271) % 2_147_483_647) / 2_147_483_647;
+    const lanes = harness(boards, undefined, random);
+    await lanes.step();
+    return lanes.asked.map(({ url }) => Number(/h(\d+)/.exec(url)![1]));
+  };
+
+  it('доски в начале списка не занимают места всякий раз', async () => {
+    const starts = await Promise.all([7, 77, 777].map(firstBoards));
+    expect(starts.map((asked) => asked.length)).toEqual([5, 5, 5]);
+    expect(new Set(starts.flat()).size).toBeGreaterThan(12);
+    expect(starts.flat().filter((n) => n <= 40).length).toBeLessThan(5);
+  });
+});
+
+describe('B886: доли мест', () => {
+  it('Oracle с тремя свободными хостами берёт три места, пока ждут десять одиночных площадок', async () => {
+    const single = [
+      bamboo(1),
+      'ats-paylocity-p1',
+      'ats-paycom-p1',
+      'ats-breezy-b1',
+      'ats-coveto-c1',
+      'ats-taleo-t1.taleo.net/2',
+      'ats-hireclick-h1',
+      workday(1),
+      'ats-join-j1',
+      'ats-smartrecruiters-s1',
+    ];
+    const lanes = harness([...single, ...range(3, oracle)]);
+    await lanes.step();
+    for (const { answer } of lanes.asked) answer({ status: 500 });
+    await lanes.settle();
+    const { given } = lanes.reports[0]!.lanes!;
+    expect(given['ats-oracle']).toBe(3);
+    // Мест восемь: остальные пять достались пяти разным площадкам.
+    expect(Object.values(given).sort()).toEqual([1, 1, 1, 1, 1, 3]);
+  });
+});
+
 describe('B886: медленная площадка', () => {
   it('восемь медленных досок одной площадки не лишают места остальных', async () => {
     const boards = range(40, oracle);
@@ -110,6 +164,25 @@ describe('B886: медленная площадка', () => {
       { max: 8, busy: { 'ats-oracle': 5 }, given: { 'ats-oracle': 1 } },
       { max: 8, busy: { 'ats-oracle': 6 }, given: { 'ats-bamboohr': 2 } },
     ]);
+  });
+});
+
+describe('B886: доски Oracle из двух списков', () => {
+  it('сотни досок src-fh-oracle стоят в общем счёте Oracle и оставляют места остальным', async () => {
+    const boards = range(200, freehireOracle);
+    const lanes = harness(boards);
+    for (let tick = 0; tick < 4; tick += 1) await lanes.step(10_000);
+    expect(lanes.count('oraclecloud')).toBe(6);
+    boards.push(bamboo(1), bamboo(2));
+    await lanes.step(10_000);
+    expect(lanes.count('bamboohr')).toBe(2);
+  });
+
+  it('одна площадка в двух списках получает один запрос за раз', async () => {
+    const lanes = harness([oracle(1), freehireOracle(1), freehireOracle(2)]);
+    for (let tick = 0; tick < 3; tick += 1) await lanes.step(60_000);
+    expect(lanes.count('//h1.')).toBe(1);
+    expect(lanes.count('//h2.')).toBe(1);
   });
 });
 

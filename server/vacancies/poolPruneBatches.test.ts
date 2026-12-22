@@ -3,7 +3,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
-import { PrunePassStopped, pruneClustersInBatchesAsync } from './poolPruneBatches';
+import {
+  PrunePassStopped,
+  pruneClustersInBatchesAsync,
+  prunePoolInBatchesAsync,
+} from './poolPruneBatches';
 import { SqliteVacancyPoolStore, type PoolWriteEvent } from './sqliteVacancyPoolStore';
 import { STALE_CLUSTERS_SQL } from './poolPruneBatches';
 
@@ -73,6 +77,29 @@ function watchReads(store: SqliteVacancyPoolStore) {
     return statement;
   }) as DatabaseSync['prepare'];
   return inTransaction;
+}
+
+/** Самый длинный параметр каждого удаления: список всех источников прод разбирал 0,2–0,4 с на строку. */
+function watchDeletes(store: SqliteVacancyPoolStore, afterRead: (sql: string) => void = () => {}) {
+  const database = (store as unknown as { database: DatabaseSync }).database;
+  const longest: number[] = [];
+  const prepare = database.prepare.bind(database);
+  database.prepare = ((sql: string) => {
+    const statement = prepare(sql);
+    const run = statement.run.bind(statement);
+    const all = statement.all.bind(statement);
+    statement.run = ((...params: Parameters<StatementSync['run']>) => {
+      if (sql.startsWith('DELETE')) longest.push(Math.max(...params.map((p) => String(p).length)));
+      return run(...params);
+    }) as StatementSync['run'];
+    statement.all = ((...params: Parameters<StatementSync['all']>) => {
+      const rows = all(...params);
+      afterRead(sql);
+      return rows;
+    }) as StatementSync['all'];
+    return statement;
+  }) as DatabaseSync['prepare'];
+  return longest;
 }
 
 describe('pool prune at worker start (PRB-041: one transaction held the write lock 6.9 s)', () => {
@@ -211,6 +238,44 @@ describe('prune with more known sources than SQLite variables (prod 12.11: too m
       { s: 'ats:company-39999', n: 2 },
       { s: 'board', n: 2 },
     ]);
+  });
+
+  it('список всех источников не разбирается заново на каждую удаляемую строку', () => {
+    const { store, seed } = openStore();
+    seedPool(seed, 'gone', 3, 'g');
+    seed.prepare('INSERT INTO vacancy_source_state (source_id) VALUES (?)').run('gone');
+    const longest = watchDeletes(store);
+    store.prune(manySources([]), '2026-01-01T00:00:00.000Z');
+    expect(countOf(seed, 'vacancy_pool')).toBe(0);
+    expect(countOf(seed, 'vacancy_source_state')).toBe(0);
+    expect(longest).toHaveLength(4);
+    expect(Math.max(...longest)).toBeLessThan(100);
+  });
+
+  it('за проход уходит не больше порции, даже когда чужих источников тысячи', () => {
+    const { store, seed } = openStore();
+    seed.exec('BEGIN');
+    for (let index = 0; index < 2_300; index += 1) seedPool(seed, `gone-${index}`, 1, `g${index}-`);
+    seedPool(seed, 'ats:company-7', 1, 'k');
+    seed.exec('COMMIT');
+    const longest = watchDeletes(store);
+    const left = [1_301, 301, 1, 1];
+    for (const rows of left) {
+      store.prune(manySources([]), '2026-01-01T00:00:00.000Z');
+      expect(countOf(seed, 'vacancy_pool')).toBe(rows);
+    }
+    expect(Math.max(...longest)).toBeLessThan(2_000);
+  });
+
+  it('строка, перешедшая к известному источнику после поиска, остаётся', () => {
+    const { store, seed } = openStore();
+    seedPool(seed, 'gone', 2, 'g');
+    watchDeletes(store, (sql) => {
+      if (sql.startsWith('SELECT rowid AS key FROM vacancy_pool'))
+        seed.exec("UPDATE vacancy_pool SET source_id = 'board' WHERE id = 'g0'");
+    });
+    store.prune(manySources(['board']), '2026-01-01T00:00:00.000Z');
+    expect(seed.prepare('SELECT id FROM vacancy_pool').all()).toEqual([{ id: 'g0' }]);
   });
 
   it('removes nothing when the known list is empty', () => {
@@ -382,5 +447,87 @@ describe('cluster prune reads stale clusters by the freshness index (B759: 919 0
     expect(clusters).toBe(0);
     expect(report.transactions).toBe(0);
     expect(countOf(seed, 'vacancy_clusters')).toBe(30);
+  });
+});
+
+describe('B901: невиденные записи ищутся окнами по источникам', () => {
+  const known = Array.from({ length: 2_500 }, (_, index) => `src-company-site-c${index}`);
+
+  function seedUnseen(seed: DatabaseSync, sourceId: string, id: string): void {
+    seedPool(seed, sourceId, 1, id);
+    seed
+      .prepare(
+        `INSERT INTO vacancy_pool_index (id, source_id, published_ms, observed_ms, is_active, url, search_text, expired)
+         VALUES (?, ?, ?, ?, 1, '', '', 0)`,
+      )
+      .run(`${id}0`, sourceId, Date.now(), Date.now() - 40 * 86_400_000);
+  }
+
+  it('снимает записи из первого и последнего окна, не разбирая весь список одним запросом', () => {
+    const { store, seed } = openStore();
+    seedUnseen(seed, known[0]!, 'first');
+    seedUnseen(seed, known.at(-1)!, 'last');
+    const lists: number[] = [];
+    const database = (store as unknown as { database: DatabaseSync }).database;
+    const prepare = database.prepare.bind(database);
+    database.prepare = ((sql: string) => {
+      const statement = prepare(sql);
+      const all = statement.all.bind(statement);
+      statement.all = ((...params: Parameters<StatementSync['all']>) => {
+        if (sql.includes('vacancy_pool_index_source'))
+          lists.push((JSON.parse(String(params[0])) as string[]).length);
+        return all(...params);
+      }) as StatementSync['all'];
+      return statement;
+    }) as DatabaseSync['prepare'];
+    store.prune(known, '2026-01-01T00:00:00.000Z');
+    expect(countOf(seed, 'vacancy_pool')).toBe(0);
+    expect(lists).toEqual([1_000, 1_000, 500]);
+  });
+});
+
+describe('B901: сироты ищутся окнами по rowid и переживают перезапуск', () => {
+  const limits = { chunkRows: 10, budgetMs: 100, orphanWindowRows: 1 };
+  const old = '2026-01-01T00:00:00.000Z';
+
+  /** Нижние границы окон поиска сирот индекса. */
+  function watchWindows(database: DatabaseSync): number[] {
+    const from: number[] = [];
+    const prepare = database.prepare.bind(database);
+    database.prepare = ((sql: string) => {
+      const statement = prepare(sql);
+      if (!/LEFT JOIN vacancy_pool p/u.test(sql)) return statement;
+      const all = statement.all.bind(statement);
+      statement.all = ((...params: Parameters<StatementSync['all']>) => {
+        from.push(Number(params[0]));
+        return all(...params);
+      }) as StatementSync['all'];
+      return statement;
+    }) as DatabaseSync['prepare'];
+    return from;
+  }
+
+  it('после остановки следующий проход продолжает с сохранённого окна', async () => {
+    const { seed } = openStore();
+    seedOrphanIndex(seed, 40);
+    const windows = watchWindows(seed);
+    await expect(
+      prunePoolInBatchesAsync(seed, ['board'], old, limits, {
+        shouldStop: () => windows.length >= 25,
+      }),
+    ).rejects.toBeInstanceOf(PrunePassStopped);
+    expect(countOf(seed, 'vacancy_pool_index')).toBeGreaterThan(0);
+
+    const before = windows.length;
+    await prunePoolInBatchesAsync(seed, ['board'], old, limits);
+
+    expect(windows[before]).toBeGreaterThanOrEqual(20);
+    expect(countOf(seed, 'vacancy_pool_index')).toBe(0);
+    // Дошедший до конца начинает следующий круг сначала.
+    const next = windows.length;
+    seedOrphanIndex(seed, 1);
+    await prunePoolInBatchesAsync(seed, ['board'], old, limits);
+    expect(windows[next]).toBe(0);
+    expect(countOf(seed, 'vacancy_pool_index')).toBe(0);
   });
 });

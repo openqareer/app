@@ -57,6 +57,27 @@ describe('native resume import API', () => {
 
     expect(imported.connection).toEqual(connection);
   });
+
+  it('sends the «page not read in full» mark of a page read (B868)', async () => {
+    const fetchMock = vi.fn(
+      async (_input: string, _init?: RequestInit) =>
+        new Response(JSON.stringify({ data: {}, meta: {} }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await importCandidateResume({
+      text: 'Product Director\nLed a platform team and reduced lead time.',
+      source: 'hh',
+      partialRead: true,
+    });
+
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toMatchObject({
+      partialRead: true,
+    });
+  });
 });
 
 describe('B811: плашка проверки', () => {

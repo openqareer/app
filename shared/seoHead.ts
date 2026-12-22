@@ -1,4 +1,6 @@
 /** B569 SEO-03/04: per-page share image and self-hosted Onest hints for public documents. */
+import type { SiteLanguageCode } from './siteLanguages';
+
 const SITE_ORIGIN = 'https://openqareer.com';
 
 export type OgImageName =
@@ -12,18 +14,51 @@ export type OgImageName =
   | 'salaries'
   | 'vacancies';
 
-export function ogImageUrl(name: OgImageName): string {
-  return `${SITE_ORIGIN}/og/${name}.png`;
+/** B914: the home, pricing and FAQ pictures of the translated site. */
+export type LocalizedOgImageName =
+  `${Exclude<SiteLanguageCode, 'ru'>}-${'home' | 'tariffs' | 'faq'}`;
+
+/** Raised with every redraw (`OG_VERSION` in scripts/og/content.mjs): messengers cache by address. */
+const OG_IMAGE_VERSION = 'v2';
+
+export function ogImageUrl(name: OgImageName | LocalizedOgImageName): string {
+  return `${SITE_ORIGIN}/og/${name}-${OG_IMAGE_VERSION}.png`;
+}
+
+/** Fills the tag, or adds it to `<head>` when the page has none. */
+function withMeta(
+  html: string,
+  attribute: 'property' | 'name',
+  key: string,
+  value: string,
+): string {
+  const tag = new RegExp(`(<meta ${attribute}="${key}" content=")[^"]*`, 'u');
+  return tag.test(html)
+    ? html.replace(tag, (_match, start: string) => `${start}${value}`)
+    : html.replace('</head>', () => `<meta ${attribute}="${key}" content="${value}"></head>`);
 }
 
 /** Points og:image and twitter:image at the page's own 1200x630 picture. */
-export function withOgImage(html: string, name: OgImageName, alt?: string): string {
+export function withOgImage(
+  html: string,
+  name: OgImageName | LocalizedOgImageName,
+  alt?: string,
+): string {
   const url = ogImageUrl(name);
-  const withImages = html
-    .replace(/(<meta property="og:image" content=")[^"]*/u, `$1${url}`)
-    .replace(/(<meta name="twitter:image" content=")[^"]*/u, `$1${url}`);
   const title = /<meta property="og:title" content="([^"]*)"/u.exec(html)?.[1] ?? '';
-  return withImages.replace(/(<meta property="og:image:alt" content=")[^"]*/u, `$1${alt ?? title}`);
+  const tags = [
+    ['property', 'og:image', url],
+    ['property', 'og:image:type', 'image/png'],
+    ['property', 'og:image:width', '1200'],
+    ['property', 'og:image:height', '630'],
+    ['property', 'og:image:alt', alt ?? title],
+    ['name', 'twitter:card', 'summary_large_image'],
+    ['name', 'twitter:image', url],
+  ] as const;
+  return tags.reduce(
+    (page, [attribute, key, value]) => withMeta(page, attribute, key, value),
+    html,
+  );
 }
 
 const CYRILLIC = 'U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116';

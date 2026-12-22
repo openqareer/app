@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from './app';
 import { config, noSessions, successProvider } from './appTestHarness';
 import { SqliteCandidateStore } from './data/sqliteCandidateStore';
@@ -14,6 +14,7 @@ import { MultiSourceVacancyEngine } from './vacancies/multiSourceVacancyEngine';
 const dirs: string[] = [];
 afterEach(() => {
   closeCatalogArchiveReaders();
+  vi.unstubAllEnvs();
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
@@ -148,5 +149,29 @@ describe('11.11: archive page of a closed vacancy', () => {
     }
     const never = await server.inject({ method: 'GET', url: '/vacancies/job/x-at-y-nope' });
     expect(never.statusCode).toBe(410);
+  });
+});
+
+describe('B912: an archived card obeys the same Yandex rule as a live one', () => {
+  const META = '<meta name="yandex" content="noindex">';
+  const page = async (mode: string, summary?: string) => {
+    vi.stubEnv('OPENQAREER_YANDEX_CARDS', mode);
+    const server = await app(archiveDatabase([archived('arch1', summary ? { summary } : {})]));
+    return server.inject({ method: 'GET', url: ARCHIVED_PATH });
+  };
+
+  it('closes an archived card without Russian text', async () => {
+    const response = await page('on', 'We build interfaces for banks in React.');
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toContain(META);
+  });
+
+  it('keeps an archived Russian card open', async () => {
+    const russian = 'Делаем интерфейсы для банков и помогаем клиентам переводить деньги.';
+    expect((await page('on', russian)).body).not.toContain(META);
+  });
+
+  it('changes nothing while the switch is off', async () => {
+    expect((await page('off', 'We build interfaces.')).body).not.toContain(META);
   });
 });

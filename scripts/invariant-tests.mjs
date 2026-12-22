@@ -5,6 +5,8 @@
 import { fileURLToPath } from 'node:url';
 
 export const INVARIANT_TESTS = [
+  // B912: walks the tree to see that only the catalog routes import the Yandex switch.
+  'server/yandexIndexingRoute.test.ts',
   // Reads the workflow file, which `--changed` cannot follow.
   'scripts/ci-diff-base.test.mjs',
   'scripts/ci-plan.test.mjs',
@@ -42,10 +44,21 @@ export const INVARIANT_TESTS = [
 export const NOT_INVARIANT = [
   'scripts/build-desktop-dist.test.ts',
   'scripts/google-seo-snapshot.integration.test.mjs',
+  'scripts/og-images.test.ts',
   'scripts/route-asset-budget.test.mjs',
   'scripts/seo-prepared-projection.test.ts',
   'src/features/site/vacancyCountSurfaces.test.tsx',
   'server/observability/cpuProfileOnSignal.test.ts',
 ];
+
+const TEST_FILE = /^(src|server|shared|scripts)\/.*\.test\.(ts|tsx|mjs)$/;
+const WALKS = /readdir(Sync)?\(|globSync\(|import\.meta\.glob/;
+
+/** A test that walks a directory and is in neither list: CI and pre-commit both stop on it. */
+export function isUnlistedWalker(file, read) {
+  if (!TEST_FILE.test(file)) return false;
+  if (INVARIANT_TESTS.includes(file) || NOT_INVARIANT.includes(file)) return false;
+  return WALKS.test(read(file));
+}
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) console.log(INVARIANT_TESTS.join('\n'));

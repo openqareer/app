@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { DatabaseSync } from 'node:sqlite';
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
-import { OVER_CAP_TOKENS_TTL_MS, SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
+import { EXACT_SIZES_TTL_MS, OVER_CAP_TOKENS_TTL_MS } from './overCapTokens';
+import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
 /**
  * B761 23.11: после стоп-листа `bucketSize` занял 12,5 % профиля — каждый токен за
@@ -120,6 +121,11 @@ describe('over-cap tokens are remembered between batches (B761)', () => {
 
     advance(OVER_CAP_TOKENS_TTL_MS);
     await sync('g3', 'Senior Manager', 'Group');
+    // B901: точный размер помнится сутки, а не час.
+    expect(exact.length).toBe(first);
+
+    advance(EXACT_SIZES_TTL_MS);
+    await sync('g4', 'Senior Manager', 'Group');
     expect(exact.length).toBeGreaterThan(first);
     pool.close();
   });

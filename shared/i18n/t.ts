@@ -34,6 +34,25 @@ const LOCALES: Readonly<Record<InterfaceLanguage, string>> = {
   fr: 'fr-FR',
 };
 
+/** Язык, на котором сейчас отвечает `t()`. */
+export function interfaceLanguage(): InterfaceLanguage {
+  return currentTranslator().locale as InterfaceLanguage;
+}
+
+/**
+ * Синхронный рендер на заданном языке: сборка страниц делает их на нескольких языках в одном
+ * процессе. На сервере язык запроса задаёт `inLanguage`, в браузере — словарь страницы.
+ */
+export function withTranslator<T>(translator: I18n, render: () => T): T {
+  const previous = currentTranslator;
+  currentTranslator = () => translator;
+  try {
+    return render();
+  } finally {
+    currentTranslator = previous;
+  }
+}
+
 /** Запись чисел и дат на языке интерфейса: для `Intl`. */
 export function interfaceLocale(): string {
   return LOCALES[currentTranslator().locale as InterfaceLanguage];

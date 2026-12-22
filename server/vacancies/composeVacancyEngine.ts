@@ -24,7 +24,12 @@ import { HhCrawlCoordinator } from './hhCrawlCoordinator';
 import { createHhCrawlSettings, type SqliteHhCrawlSettings } from './hhCrawlSettings';
 import { buildHhPageFetcher, type HhFetchEvent } from './hhSearchTransport';
 import type { HhSearchTransport } from './hhSearchFetcher';
+import { createHhTextPauseStore } from './hhTextPause';
 import { HhTextRateController } from './hhTextRate';
+import { parseRereadSince } from './onceReread';
+import type { LaneSeats } from './laneSeats';
+import type { ReadingDayLog } from './readingDay';
+import { sourceQueueOn } from './sourceQueueFlag';
 import { createLinkedinLivenessProbe } from './linkedinGuestLiveness';
 import { HhVacancyDescriptionLoader } from './hhVacancyDescription';
 import { createHttpLinkProbe } from './linkLivenessProbe';
@@ -50,7 +55,7 @@ import { DEFAULT_VACANCY_SOURCES, type RegisteredVacancySource } from './default
 import { RobotsPolicyLoader, type RobotsFetcher } from './robotsPolicyLoader';
 import { SqliteVacancyPoolStore, type PoolWriteEvent } from './sqliteVacancyPoolStore';
 import type { RenderScriptPage } from './scriptPageRenderer';
-import type { WorkdayDetailFetch } from './detailFetch';
+import type { TextFetchThread } from './textFetchInWorker';
 
 export interface ComposedVacancyEngine {
   readonly engine: MultiSourceVacancyEngine;
@@ -76,12 +81,17 @@ export interface ComposeVacancyEngineOptions {
   readonly recluster?: ReclusterMode;
   /** Свидетель транзакций записи пула — журнал обслуживателя (PRB-043 срез 2). */
   readonly onPoolWrite?: (event: PoolWriteEvent) => void;
+  /** B886: суточный журнал чтения; только у процесса обслуживания. */
+  readonly readingDay?: ReadingDayLog;
+  readonly laneSeats?: LaneSeats;
   /** Каждая прямая выборка hh.ru: время до заголовков, тело, задержка цикла (B756). */
   readonly onHhFetch?: (event: HhFetchEvent) => void;
   /** Прямая выборка hh.ru в своём потоке (B756): строка и замеры приходят сообщением. */
   readonly hhDirect?: HhSearchTransport;
   /** B886: запрос и разбор текста вакансий в своём потоке; без него — прежний путь. */
-  readonly textFetchThread?: WorkdayDetailFetch;
+  readonly textFetchThread?: TextFetchThread;
+  /** B901: процесс сразу зовёт `restoreAsync` — конструктору состояния не нужны. */
+  readonly deferSourceStates?: boolean;
   /** Остановка процесса (B759): обход hh сохраняет курсор по прочитанному и выходит. */
   readonly signal?: AbortSignal;
   /** Ожидание между транзакциями записи кластеров: только у фонового процесса. */
@@ -219,9 +229,13 @@ function linkedinLiveness({ linkedinBudget, linkedinFetch }: ComposeVacancyEngin
     : {};
 }
 
-function createDescriptionLoader(transport: ReturnType<typeof buildHhPageFetcher>) {
+function createDescriptionLoader(
+  transport: ReturnType<typeof buildHhPageFetcher>,
+  databasePath: string,
+) {
   return new HhVacancyDescriptionLoader({
     transport,
+    pause: createHhTextPauseStore(databasePath),
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     // 03.11: адаптивный темп (старт 2/с, потолок 10/с); первый отказ делит его пополам.
     rate: new HhTextRateController(),
@@ -312,6 +326,7 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
   const poolJobs = createPoolJobsReader(options.databasePath, (id) => engine.hasVacancy(id));
   const engine: MultiSourceVacancyEngine = new MultiSourceVacancyEngine({
     sources: registryFor(options),
+    ...(options.deferSourceStates ? { deferSourceStates: true } : {}),
     ...(options.registerRequestedAts
       ? {
           loadRequestedSource: (sourceId) =>
@@ -321,6 +336,7 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
       : {}),
     // Во время паузы бюджета LinkedIn-источники не занимают места в волне (B622).
     holdSource: holdForWorker(options),
+    ...sourceQueueOptions(options),
     fetcher:
       options.fetcher ??
       buildFetcher(options, hhCrawlCoordinator, poolJobs.read, (id) => pool.getVacancy(id)),
@@ -333,7 +349,7 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
     // срез 2).
     linkProbe: options.linkProbe ?? createHttpLinkProbe(),
     ...linkedinLiveness(options),
-    descriptionLoader: createDescriptionLoader(hhPageFetcher),
+    descriptionLoader: createDescriptionLoader(hhPageFetcher, options.databasePath),
     ...(options.recluster ? { recluster: options.recluster } : {}),
     ...(options.textFetchThread ? { textFetchThread: options.textFetchThread } : {}),
     ...(options.signal ? { signal: options.signal } : {}),
@@ -364,6 +380,20 @@ function applyPersistedSwitches(engine: MultiSourceVacancyEngine, databasePath: 
   } catch {
     // The list shows the source as on until the next start; the worker's hold does not depend on it.
   }
+}
+
+function sourceQueueOptions({ readingDay, laneSeats }: ComposeVacancyEngineOptions) {
+  return {
+    ...rereadOption(process.env.OPENQAREER_REREAD_SINCE),
+    sourceQueue: sourceQueueOn(),
+    ...(readingDay ? { readingDay } : {}),
+    ...(laneSeats ? { laneSeats } : {}),
+  };
+}
+
+function rereadOption(raw: string | undefined): { rereadSinceMs?: number } {
+  const rereadSinceMs = parseRereadSince(raw);
+  return rereadSinceMs === undefined ? {} : { rereadSinceMs };
 }
 
 function holdForWorker(options: ComposeVacancyEngineOptions) {

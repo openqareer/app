@@ -20,7 +20,7 @@ CREATE INDEX IF NOT EXISTS vacancy_text_absent_checked ON vacancy_text_absent(ch
 export const TEXT_ABSENT_MS = 14 * 24 * 60 * 60_000;
 
 /** Поднять, если пустые ответы дал дефект чтеца: прежние отметки перестанут действовать. */
-const MARK_VERSION = 1;
+const MARK_VERSION = 2;
 
 /** Отживших строк за одну запись: таблица не растёт дольше срока отметки. */
 const DROP_OLD_ROWS = 20;

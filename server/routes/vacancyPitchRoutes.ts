@@ -534,11 +534,14 @@ function currentSourceMark(
   vacancyId: string,
   body: z.infer<typeof vacancyPitchInputSchema>,
 ): string {
+  const founder = pitchSourceId(vacancyId);
+  // B891: письмо пишется по записи, заменившей снятую основную: пометка сверяется по ней же.
+  const sourceId = deps.multiSourceEngine.textRecordIdFor?.(founder) ?? founder;
   const vacancy = resolvePitchVacancy(
     body,
     vacancyId,
     deps.multiSourceEngine.getActiveCluster(vacancyId),
-    deps.multiSourceEngine.getVacancy?.(pitchSourceId(vacancyId)),
+    deps.multiSourceEngine.getVacancy?.(sourceId),
   );
   const snapshot = deps.candidateStore.getSnapshot(candidateId);
   const relocation = snapshot.resume?.draft.additional?.relocation;

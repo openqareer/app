@@ -27,6 +27,13 @@ function defaultWorkerFile(): string {
   return join(dirname(process.argv[1] ?? ''), HEAVY_READ_WORKER_FILE);
 }
 
+/** Чтения, чей поток ещё жив: при остановке они названы в журнале. */
+const reading = new Set<{ readonly job: HeavyReadJob }>();
+
+export function busyHeavyReads(): HeavyReadJob[] {
+  return [...reading].map((entry) => entry.job);
+}
+
 /**
  * B649-3: чтение идёт в своём потоке со своим соединением readOnly; без
  * собранного файла потока (тесты, dev) или для базы в памяти — в процессе.
@@ -52,6 +59,8 @@ export function runHeavyRead<K extends HeavyReadJob>(
       // B901: путь к постоянным страницам считает главный процесс: в потоке argv[1] — путь релиза, не ссылки.
       workerData: { path, job, args, permanentPages: permanentPagesPath() },
     });
+    const entry = { job };
+    reading.add(entry);
     worker.once('message', (message: { result?: HeavyReadResult<K>; error?: string }) => {
       settled = true;
       if (message.error !== undefined) reject(new Error(message.error));
@@ -63,6 +72,7 @@ export function runHeavyRead<K extends HeavyReadJob>(
       reject(error);
     });
     worker.once('exit', (code) => {
+      reading.delete(entry);
       if (!settled) reject(new Error(`heavy-read worker exited with code ${code} before replying`));
     });
   });

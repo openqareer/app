@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildLlmsFullTxt, buildLlmsTxt } from '../shared/aeoSurface';
 import { publicPathViolation } from '../shared/seoSlugPolicy';
+import { LOCALIZED_ARTICLES } from '../shared/guides/localized';
+import { localizedDocumentFile } from '../shared/siteLanguages';
 import {
   assertSitemapUrlPolicy,
   authResourceHints,
@@ -361,6 +363,41 @@ describe('production career shell prerender', () => {
 
     expect(readFileSync(join(directory, 'llms.txt'), 'utf8')).toBe(buildLlmsTxt());
     expect(readFileSync(join(directory, 'llms-full.txt'), 'utf8')).toBe(buildLlmsFullTxt());
+  });
+
+  /**
+   * B874: статьи, зарплаты и отчёты сервер собирает из этого шаблона, приложение на
+   * них не запускается. Меню языков должно работать без него.
+   */
+  it('ships working language links in the server page template', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'openqareer-prerender-'));
+    temporaryDirectories.push(directory);
+    const indexPath = join(directory, 'index.html');
+    writeFileSync(indexPath, '<!doctype html><html><body><div id="root"></div></body></html>');
+
+    await prerenderShells(indexPath, join(directory, 'admin.html'));
+
+    const template = readFileSync(join(directory, 'salary-market.html'), 'utf8');
+    expect(template).toMatch(/<a href="\/en" lang="en">English<\/a>/u);
+    expect(template).toContain('<script src="/assets/oq-lang-2.js" defer></script>');
+  });
+
+  it('points the language menu of a translated article at its Russian pair', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'openqareer-prerender-'));
+    temporaryDirectories.push(directory);
+    const indexPath = join(directory, 'index.html');
+    writeFileSync(
+      indexPath,
+      '<!doctype html><html><head></head><body><div id="root"></div></body></html>',
+    );
+
+    await prerenderShells(indexPath, join(directory, 'admin.html'));
+
+    const article = LOCALIZED_ARTICLES.find((a) => a.language === 'en' && a.translationOf)!;
+    const file = localizedDocumentFile('en', `/${article.kind}/${article.slug}`);
+    expect(readFileSync(join(directory, file), 'utf8')).toContain(
+      `<a href="/${article.kind}/${article.translationOf}" lang="ru"`,
+    );
   });
 
   /**

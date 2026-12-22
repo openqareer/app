@@ -19,7 +19,9 @@ describe('B799: старые цены тарифов нигде не остал�
     expect(SMM_ROLE_PROMPT).not.toContain('откликается за вас');
   });
 
-  it('картинка для соцсетей без сумм', () => {
-    expect(readFileSync('scripts/og-images.mjs', 'utf8')).not.toContain('₽');
+  it('картинка для соцсетей без цен тарифов', () => {
+    const text = readFileSync('scripts/og/content.mjs', 'utf8');
+    for (const tier of TARIFF_GRID) expect(text).not.toContain(`'${tierPrice(tier)}'`);
+    expect(text).not.toMatch(OLD_PRICES);
   });
 });

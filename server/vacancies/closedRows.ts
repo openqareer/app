@@ -1,3 +1,4 @@
+import { textRecordIdOf } from './catalogTextRecord';
 import { sourceMemberKey } from './vacancyDeduplicator';
 import type { MatchedVacancyItem } from './multiSourceVacancyEngine';
 
@@ -18,7 +19,7 @@ export function withoutClosedRows(
       ({ cluster }) =>
         !(cluster.sources.length > 1
           ? cluster.sources.every((source) => closed.has(sourceMemberKey(source) ?? ''))
-          : closed.has(cluster.id.replace(/^cluster-/u, ''))),
+          : closed.has(textRecordIdOf(cluster))),
     )
     .map((row) => withoutClosedPlaces(row, closed));
 }

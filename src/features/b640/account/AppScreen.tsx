@@ -12,7 +12,7 @@ import { SegControl } from '../kit/SegControl';
 import type { B640Node } from '../routes';
 import { useShell } from '../shell/ShellContext';
 import type { B640Theme } from '../theme';
-import { CABINET_LANGUAGES, type CabinetLanguage } from '../../../../shared/i18n/language';
+import { RELEASED_CABINET_LANGUAGES, type CabinetLanguage } from '../../../../shared/i18n/language';
 import { syncInterfaceLanguage } from '../../i18n/interfaceLanguage';
 import { saveInterfaceLanguage } from './interfaceLanguageApi';
 import type { AppMoneyCurrency } from '../../../../shared/b640AppPreferences';
@@ -89,7 +89,7 @@ function LanguageSwitchRow({ saved }: { readonly saved: CabinetLanguage }) {
         {failed ? <ErrorLine text={t('Не сохранилось')} /> : null}
       </div>
       <div className="set-r">
-        <LanguageList labelId={labelId} languages={CABINET_LANGUAGES} value={current} onChoose={(value) => void choose(value)} />
+        <LanguageList labelId={labelId} languages={RELEASED_CABINET_LANGUAGES} value={current} onChoose={(value) => void choose(value)} />
       </div>
     </li>
   );
