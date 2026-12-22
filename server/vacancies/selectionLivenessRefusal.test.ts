@@ -39,7 +39,14 @@ describe('B797: отказ и пауза площадки различаются
     expect(await loader.load('https://hh.ru/vacancy/1')).toMatchObject({ blocked: 'refused' });
     expect(await loader.load('https://hh.ru/vacancy/2')).toMatchObject({ blocked: 'backoff' });
     expect(shapes).toEqual([
-      { code: 200, route: 'fallback', captcha: true, vacancyState: false, length: 23 },
+      {
+        reason: 'captcha',
+        code: 200,
+        route: 'fallback',
+        captcha: true,
+        vacancyState: false,
+        length: 23,
+      },
     ]);
     expect(JSON.stringify(shapes)).not.toContain('Secret');
   });

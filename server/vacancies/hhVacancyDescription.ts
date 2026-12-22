@@ -1,5 +1,6 @@
 import { decodeFeedEntities, htmlToFeedText } from '../connectors/feedText';
 import type { HhSearchTransport, HhSearchTransportResult } from './hhSearchFetcher';
+import type { HhTextPauseStore } from './hhTextPause';
 import type { HhTextRateController } from './hhTextRate';
 
 /** Не чаще одного чтения карточки в секунду — медленнее обычного просмотра человеком. */
@@ -64,11 +65,15 @@ export interface HhVacancyDescriptionLoaderOptions {
   readonly maxConcurrent?: number;
   /** 03.11: адаптивный темп (AIMD); если задан, он заменяет `minIntervalMs` и `maxConcurrent`. */
   readonly rate?: HhTextRateController;
+  /** B901: пауза и счётчик отказов, переживающие перезапуск. */
+  readonly pause?: HhTextPauseStore;
   /** B797: площадка отказала на запрос — вид ответа для журнала, без текста страницы. */
   readonly onRefusal?: (shape: HhRefusalShape) => void;
 }
 
 export interface HhRefusalShape {
+  /** B901: капча видна в журнале без разбора остальных полей. */
+  readonly reason: 'captcha' | 'refused';
   readonly code: number;
   readonly route: 'direct' | 'fallback';
   readonly captcha: boolean;
@@ -92,6 +97,8 @@ function isCaptchaPage(body: string): boolean {
 
 /** Пауза после отказа удваивается с каждым подряд идущим, но не дольше этого. */
 const MAX_REFUSAL_BACKOFF_MS = 15 * 60 * 1_000;
+/** B901: пока подряд идёт капча, частые повторы её только продлевают. */
+const MAX_CAPTCHA_BACKOFF_MS = 2 * 60 * 60 * 1_000;
 /** Столько подряд ответов 5xx/сбоев сети считаются сбоем площадки, а не карточки. */
 const TRANSIENT_STREAK_TO_PAUSE = 3;
 
@@ -107,6 +114,7 @@ function isBareRefusal({ status, body }: HhSearchTransportResult): boolean {
 
 function refusalShape(response: HhSearchTransportResult): HhRefusalShape {
   return {
+    reason: isCaptchaPage(response.body) ? 'captcha' : 'refused',
     code: response.status,
     route: response.via ?? 'direct',
     captcha: CAPTCHA_MARKER.test(response.body),
@@ -222,6 +230,7 @@ export class HhVacancyDescriptionLoader {
     if (this.isLoaded(url)) return Promise.resolve(this.cached.get(url)?.details);
     const pending = this.inFlight.get(url);
     if (pending) return pending;
+    this.restorePause();
     if (this.retryAfter > (this.options.now ?? Date.now)()) return Promise.resolve(BACKOFF);
     const maxPendingRequests = Math.max(
       1,
@@ -242,6 +251,20 @@ export class HhVacancyDescriptionLoader {
       () => this.inFlight.delete(url),
     );
     return request;
+  }
+
+  /** Пауза, записанная прошлым или соседним процессом. */
+  private restorePause(): void {
+    const saved = this.options.pause?.load();
+    if (!saved) return;
+    this.retryAfter = Math.max(this.retryAfter, saved.until);
+    this.refusalStreak = saved.streak;
+  }
+
+  private resetStreaks(): void {
+    if (this.refusalStreak > 0) this.options.pause?.save({ until: 0, streak: 0 });
+    this.refusalStreak = 0;
+    this.transientStreak = 0;
   }
 
   private async acquireSlot(): Promise<void> {
@@ -290,19 +313,21 @@ export class HhVacancyDescriptionLoader {
     }
   }
 
-  /** 03.11: подряд идущие отказы удваивают паузу (60 с, 2, 4 ... до 15 мин); сбои 5xx — после серии. */
+  /** 03.11: подряд идущие отказы удваивают паузу (60 с, 2, 4 ...); сбои 5xx — после серии. */
   private extendPause(
     refused: boolean,
     baseMs: number,
     jitterMs: number,
     nowMs: number,
     serverWaitMs = 0,
+    capMs = MAX_REFUSAL_BACKOFF_MS,
   ): void {
     if (refused) {
       this.refusalStreak += 1;
-      const grown = Math.min(baseMs * 2 ** (this.refusalStreak - 1), MAX_REFUSAL_BACKOFF_MS);
-      const waited = Math.max(grown + jitterMs, Math.min(serverWaitMs, MAX_REFUSAL_BACKOFF_MS));
+      const grown = Math.min(baseMs * 2 ** (this.refusalStreak - 1), capMs);
+      const waited = Math.max(grown + jitterMs, Math.min(serverWaitMs, capMs));
       this.retryAfter = Math.max(this.retryAfter, nowMs + waited);
+      this.options.pause?.save({ until: this.retryAfter, streak: this.refusalStreak });
     } else if (this.transientStreak >= TRANSIENT_STREAK_TO_PAUSE) {
       const grown = Math.min(
         baseMs * 2 ** (this.transientStreak - TRANSIENT_STREAK_TO_PAUSE),
@@ -310,6 +335,19 @@ export class HhVacancyDescriptionLoader {
       );
       this.retryAfter = Math.max(this.retryAfter, nowMs + grown);
     }
+  }
+
+  private jitterMs(): number {
+    const bound = Math.max(0, this.options.failedCacheJitterMs ?? 5_000);
+    const random = Math.max(0, Math.min(1, (this.options.random ?? Math.random)()));
+    return Math.floor(random * bound);
+  }
+
+  /** Пишет вид отказа в журнал; отвечает, капча ли это. */
+  private reportRefusal(response: HhSearchTransportResult): boolean {
+    const shape = refusalShape(response);
+    this.options.onRefusal?.(shape);
+    return shape.reason === 'captcha';
   }
 
   private recordRate(refused: boolean, transient: boolean): void {
@@ -321,6 +359,7 @@ export class HhVacancyDescriptionLoader {
     let details: HhVacancyDetails | undefined;
     let refused = false;
     let restricted = false;
+    let captcha = false;
     let transient = false;
     let serverWaitMs = 0;
     try {
@@ -334,14 +373,13 @@ export class HhVacancyDescriptionLoader {
         details = detailsFromPage(response.body);
         if (!details && isCaptchaPage(response.body)) refused = true;
       }
-      if (refused) this.options.onRefusal?.(refusalShape(response));
+      if (refused) captcha = this.reportRefusal(response);
     } catch {
       transient = true;
     }
     this.recordRate(refused, transient);
     if (details || restricted) {
-      this.refusalStreak = 0;
-      this.transientStreak = 0;
+      this.resetStreaks();
     } else if (transient && !refused) {
       this.transientStreak += 1;
     }
@@ -351,9 +389,7 @@ export class HhVacancyDescriptionLoader {
     }
     const failedCacheTtlMs = Math.max(0, this.options.failedCacheTtlMs ?? 60_000);
     if (failedCacheTtlMs > 0) {
-      const jitterBound = Math.max(0, this.options.failedCacheJitterMs ?? 5_000);
-      const random = Math.max(0, Math.min(1, (this.options.random ?? Math.random)()));
-      const retryAt = now() + failedCacheTtlMs + Math.floor(random * jitterBound);
+      const retryAt = now() + failedCacheTtlMs + this.jitterMs();
       this.cached.set(url, { retryAt });
       // Общая пауза — только когда hh отказывает нам; сбой одной карточки
       // (404, страница без описания, сеть) остальных не держит (прод 21.10).
@@ -363,6 +399,7 @@ export class HhVacancyDescriptionLoader {
         retryAt - now() - failedCacheTtlMs,
         now(),
         serverWaitMs,
+        captcha ? MAX_CAPTCHA_BACKOFF_MS : MAX_REFUSAL_BACKOFF_MS,
       );
     }
     if (refused) return { blocked: 'refused', skills: [] };
