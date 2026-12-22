@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FAST_INVARIANTS, localWorkerLimit, planChecks, planFast } from './check-changed.mjs';
+import { localWorkerLimit, planChecks, planFast } from './check-changed.mjs';
 
 const impact = (over = {}) => ({
   unitFiles: [],
@@ -59,20 +59,28 @@ describe('localWorkerLimit (19.11: хук без лимита грузил Mac �
   });
 });
 
-describe('planFast (B851)', () => {
-  it('правка кода: типы и все инварианты дерева', () => {
-    const plan = planFast(['src/App.tsx']);
-    expect(plan.typecheck).toBe(true);
-    expect(plan.invariants).toEqual(FAST_INVARIANTS);
+describe('planFast: до push только ESLint, prettier и ci-plan', () => {
+  const fast = (...files) => planFast(files, prettierTargets);
+
+  it('правка кабинета: eslint по изменённым файлам, без ci-plan', () => {
+    expect(fast('src/App.tsx', 'README.md')).toEqual({
+      lintFiles: ['src/App.tsx'],
+      formatFiles: [],
+      ciPlan: false,
+    });
   });
 
-  it('CSS без типов: инварианты есть, tsgo не нужен', () => {
-    const plan = planFast(['src/features/b640/x.css']);
-    expect(plan.typecheck).toBe(false);
-    expect(plan.invariants.length).toBeGreaterThan(0);
+  it.each([
+    'server/x.test.ts',
+    'src/y.test.tsx',
+    'scripts/new-walker.test.mjs',
+    'scripts/invariant-tests.mjs',
+    '.github/workflows/verify-and-deploy.yml',
+  ])('%s: проверяется ci-plan', (file) => {
+    expect(fast(file).ciPlan).toBe(true);
   });
 
-  it('только документы и скрипты — быстрый уровень пуст', () => {
-    expect(planFast(['docs/a.md', 'scripts/x.mjs'])).toEqual({ typecheck: false, invariants: [] });
+  it('prettier только на своих путях', () => {
+    expect(fast('e2e/foo.spec.ts', 'src/a.ts').formatFiles).toEqual(['e2e/foo.spec.ts']);
   });
 });

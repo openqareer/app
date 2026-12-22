@@ -1,11 +1,7 @@
 #!/bin/sh
-# Два уровня проверки перед push.
-# Быстрый (≤60 с, НЕ отключается): tsgo по изменённому + инвариантные тесты дерева
-# (cssContract, cssTokenContract, productVocabulary, dataRetention, accountPurgeCoverage):
-# за 4 недели они дали 15 % красных PR. Нет node_modules — пропуск (свежий клон).
-# Медленный: lint, prettier, затронутые unit-тесты. Пропустить только его: SKIP_PRE_PUSH=1 git push.
-# Подключение один раз на клон (действует для всех worktree): npm run hooks:install
-[ -x node_modules/.bin/vitest ] || { echo "pre-push: нет node_modules, проверка пропущена" >&2; exit 0; }
-node scripts/check-changed.mjs --fast || exit $?
-[ "${SKIP_PRE_PUSH:-0}" = "1" ] && exit 0
-exec node scripts/check-changed.mjs --no-e2e
+# До push только дешёвое по изменённым файлам: ESLint (без правил по типам), prettier и ci-plan.
+# По одному процессу, без замков: ждать хуку некого. Типы, остальные инварианты и unit-тесты — в CI.
+# Затронутые тесты вручную: npm run check:changed -- --no-e2e
+# Подключение: npm run hooks:install (само при npm install); нет node_modules — пропуск.
+[ -x node_modules/.bin/eslint ] || { echo "pre-push: нет node_modules, проверка пропущена" >&2; exit 0; }
+exec node scripts/check-changed.mjs --fast

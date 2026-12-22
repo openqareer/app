@@ -139,20 +139,26 @@ export default tseslint.config(
       ],
     },
   },
-  {
-    // B859: проверка сессии стала асинхронной. Пропущенный await превращает
-    // «нет входа» в Promise, который всегда истина, то есть вход без проверки.
-    files: ['server/**/*.ts'],
-    // maintenance.ts: старый незавершённый промис журнала, к входу не относится.
-    ignores: ['**/*.test.ts', 'server/maintenance.ts'],
-    languageOptions: {
-      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
-    },
-    rules: {
-      '@typescript-eslint/no-misused-promises': ['error', { checksVoidReturn: false }],
-      '@typescript-eslint/no-floating-promises': 'error',
-    },
-  },
+  // Проверка до push (OQ_LINT_TYPES=0) правила по типам пропускает: программа TypeScript по
+  // server/ грузится минутами. `npm run lint` и CI проверяют всегда.
+  ...(process.env.OQ_LINT_TYPES === '0'
+    ? []
+    : [
+        {
+          // B859: проверка сессии стала асинхронной. Пропущенный await превращает
+          // «нет входа» в Promise, который всегда истина, то есть вход без проверки.
+          files: ['server/**/*.ts'],
+          // maintenance.ts: старый незавершённый промис журнала, к входу не относится.
+          ignores: ['**/*.test.ts', 'server/maintenance.ts'],
+          languageOptions: {
+            parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+          },
+          rules: {
+            '@typescript-eslint/no-misused-promises': ['error', { checksVoidReturn: false }],
+            '@typescript-eslint/no-floating-promises': 'error',
+          },
+        },
+      ]),
   {
     files: ['**/*.{jsx,tsx}'],
     plugins: {
