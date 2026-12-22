@@ -1,6 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { contentChange, contentTests, lightRunCovers, needsB640Specs } from './ci-plan-lib.mjs';
+import {
+  affectedParts,
+  contentChange,
+  contentTests,
+  lightRunCovers,
+  needsB640Specs,
+} from './ci-plan-lib.mjs';
 import { INVARIANT_TESTS, NOT_INVARIANT } from './invariant-tests.mjs';
 
 const check = (name, status, conclusion = null, run = 1) => ({
@@ -171,5 +177,56 @@ describe('unit tests keep their temporary databases in memory', () => {
     const mounts = steps.filter((step) => step.includes('mount -t tmpfs'));
     expect(mounts).toHaveLength(3);
     for (const step of mounts) expect(step).toContain('size=40g');
+  });
+});
+
+describe('affectedParts: the light run splits what does not fit one runner (B915)', () => {
+  const combined = (parts) => parts.filter((part) => part.unit && part.browser);
+
+  it('keeps one job for an ordinary diff', () => {
+    expect(affectedParts(['src/a.ts', 'package-lock.json'], 40)).toEqual([
+      { part: 1, unit: '1/1', browser: '1/1' },
+    ]);
+  });
+
+  it.each(['package.json', 'vitest.config.ts', 'vite.config.ts'])(
+    'takes the whole suite of %s in four parts, browser specs in their own',
+    (file) => {
+      expect(affectedParts(['src/a.ts', file], 40)).toEqual([
+        { part: 1, unit: '1/4', browser: '' },
+        { part: 2, unit: '2/4', browser: '' },
+        { part: 3, unit: '3/4', browser: '' },
+        { part: 4, unit: '4/4', browser: '' },
+        { part: 5, unit: '', browser: '1/1' },
+      ]);
+    },
+  );
+
+  it('splits the browser specs too when the whole suite reaches many of them', () => {
+    const parts = affectedParts(['package.json'], 900);
+    expect(parts).toHaveLength(12);
+    expect(parts.at(-1)).toEqual({ part: 12, unit: '', browser: '8/8' });
+    expect(combined(parts)).toEqual([]);
+  });
+
+  it('runs eight combined shards for many browser tests or a dictionary', () => {
+    for (const parts of [
+      affectedParts(['e2e/fixtures.ts'], 251),
+      affectedParts(['shared/i18n/catalogs/en.po'], 3),
+    ]) {
+      expect(combined(parts)).toHaveLength(8);
+      expect(parts.at(-1)).toEqual({ part: 8, unit: '8/8', browser: '8/8' });
+    }
+  });
+
+  it('feeds the job its shards and keeps the 30-minute limit', () => {
+    const workflow = readFileSync('.github/workflows/verify-and-deploy.yml', 'utf8');
+    const job = workflow.split('\n  affected:\n')[1].split('\n  cabinet:\n')[0];
+    expect(workflow).toContain('node scripts/ci-plan.mjs affected');
+    expect(job).toContain('timeout-minutes: 30');
+    expect(job).toContain('include: ${{ fromJSON(needs.plan.outputs.affected_parts) }}');
+    expect(job).toContain('--shard=${{ matrix.unit }}');
+    expect(job).toContain('--shard=${{ matrix.browser }}');
+    expect(job.match(/if: matrix\.browser != ''/g)).toHaveLength(2);
   });
 });

@@ -5,6 +5,13 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import { noUntranslatedText, TRANSLATED_FILES } from './scripts/i18n/noUntranslatedText.mjs';
+import { enterQueue, isCli } from './scripts/lib/machine-queue.mjs';
+
+// B915: программа TypeScript по server/ занимает гигабайты и грузится минутами, поэтому правила по
+// типам проверяет CI; локально — по просьбе (OQ_LINT_TYPES=1).
+const inCI = Boolean(process.env.CI && process.env.CI !== 'false');
+const typedRules = inCI || process.env.OQ_LINT_TYPES === '1';
+if (isCli('eslint') && (typedRules || process.argv.includes('.'))) enterQueue('heavy');
 
 // B042 establishes a fail-closed baseline without turning this tooling ticket
 // into a rewrite of every pre-existing large module. New production files get
@@ -139,9 +146,9 @@ export default tseslint.config(
       ],
     },
   },
-  // Проверка до push (OQ_LINT_TYPES=0) правила по типам пропускает: программа TypeScript по
-  // server/ грузится минутами. `npm run lint` и CI проверяют всегда.
-  ...(process.env.OQ_LINT_TYPES === '0'
+  // Без правил по типам их отключающие комментарии выглядят лишними.
+  ...(typedRules ? [] : [{ linterOptions: { reportUnusedDisableDirectives: 'off' } }]),
+  ...(!typedRules
     ? []
     : [
         {
