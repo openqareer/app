@@ -8,7 +8,7 @@ import { preview } from 'vite';
  * missing from this folder.
  */
 const DESKTOP_DIST = process.argv[2] ?? 'dist-desktop';
-const LANDING_TEXT = /Остальное подготовим/u;
+const LANDING_TEXT = /Отклик уйдёт в/u;
 const CRASH_TEXT = /Что-то пошло не так/u;
 // B874: без аккаунта язык берётся у системы, поэтому окно открывается на двух языках.
 const SIGN_IN_TEXT = { 'ru-RU': /Вход в кабинет/u, 'en-US': /Sign in/u };
