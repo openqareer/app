@@ -1,6 +1,7 @@
 import { silenceCaseTwin } from './caseTwinBoards';
 import { detachRecordByOwnKeys, replacePrimaryUrl } from './restoredAddress';
 import { logGoneEvidence } from './goneEvidence';
+import { isCompanySite } from './companySitePage';
 import { confirmsAlive, OPEN_PAGE_SAVE_EVERY_MS, type PageEvidence } from './pageGoneTrust';
 import { mixRereads, needsReread, pickRereads } from './onceReread';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
@@ -141,6 +142,7 @@ import {
   type WorkdayDescriptionReport,
   type WorkdayDetailFetch,
 } from './workdayDescriptions';
+import type { TextFetchThread } from './textFetchInWorker';
 import { hhTextNeedsRead } from './hhStubText';
 import { withLoadedText } from './hhLoadedText';
 import { isHhSource } from '../../shared/hhVacancySource';
@@ -333,7 +335,6 @@ function logStaleIntake(
   );
 }
 
-const COMPANY_SITE_PREFIX = 'src-company-site-';
 
 /**
  * B642: полное чтение доски работодателя подтверждает, что вакансия открыта, —
@@ -342,7 +343,7 @@ const COMPANY_SITE_PREFIX = 'src-company-site-';
 function keptOnIntake(vacancy: UnifiedVacancy, sourceId: string, partial: boolean): boolean {
   if (isVacancyFresh(vacancy.publishedAt)) return true;
   // B886: вакансия видна в списке самого работодателя — открыта, даже если список прочитан не весь.
-  return confirmsLiveness(sourceId) && (!partial || sourceId.startsWith(COMPANY_SITE_PREFIX));
+  return confirmsLiveness(sourceId) && (!partial || isCompanySite(sourceId));
 }
 
 function vacancyMembershipFields(vacancy: UnifiedVacancy): string {
@@ -632,7 +633,7 @@ export class MultiSourceVacancyEngine {
   private readonly descriptionLoader?: VacancyDescriptionLoader;
   private readonly descriptionLoads = new Map<string, Promise<VacancyDescriptionLoadResult>>();
   private readonly workdayDetailFetch?: WorkdayDetailFetch;
-  private readonly textFetchThread?: WorkdayDetailFetch;
+  private readonly textFetchThread?: TextFetchThread;
   private workdayDescriptions?: WorkdayDescriptionBackfill;
   private hhCatalogText?: HhCatalogTextBackfill;
   private lastHhSideStepAt = 0;
@@ -652,7 +653,7 @@ export class MultiSourceVacancyEngine {
     /** Роли кандидатов для очереди текста hh (02.11); без них очередь — каталог и пул. */
     workdayDetailFetch?: WorkdayDetailFetch;
     /** B886: запрос и разбор текста в отдельном потоке; без него — прежний путь. */
-    textFetchThread?: WorkdayDetailFetch;
+    textFetchThread?: TextFetchThread;
     /** Источник сейчас нельзя опрашивать (пауза бюджета LinkedIn): место в волне не занимает. */
     holdSource?: (source: VacancySourceConfig) => boolean;
     loadRequestedSource?: (sourceId: string) => VacancySourceConfig | undefined;
@@ -2481,7 +2482,7 @@ export class MultiSourceVacancyEngine {
     const fetched = kept.length;
     // B886: сайт компании, который не открылся, читается как пустой (22.12: 1 683 сайта обнулились
     // при открытых вакансиях). Снятые закроет проверка ссылок.
-    const emptySite = fetched === 0 && existing > 0 && sourceId.startsWith(COMPANY_SITE_PREFIX);
+    const emptySite = fetched === 0 && existing > 0 && isCompanySite(sourceId);
     return emptySite || refusesSliceReplace(existing, fetched) ? { existing, fetched } : undefined;
   }
 
@@ -3351,13 +3352,17 @@ export function textFillPerTick(raw: string | undefined): { familyPerTick?: numb
  * B886: в своём потоке запросы от стоянки не зависят, и такт её не ждёт.
  */
 function textFetchOptions(
-  thread: WorkdayDetailFetch | undefined,
+  thread: TextFetchThread | undefined,
 ): Pick<
   ConstructorParameters<typeof WorkdayDescriptionBackfill>[0],
-  'fetchDetail' | 'maxInFlight' | 'loopStallMs'
+  'fetchDetail' | 'fetchSeries' | 'maxInFlight' | 'loopStallMs'
 > {
   return thread
-    ? { fetchDetail: thread, maxInFlight: TEXT_FETCH_MAX_IN_FLIGHT }
+    ? {
+        fetchDetail: thread.fetchDetail,
+        fetchSeries: thread.fetchSeries,
+        maxInFlight: TEXT_FETCH_MAX_IN_FLIGHT,
+      }
     : { loopStallMs: () => recentEventLoopStallMs(30_000) };
 }
 

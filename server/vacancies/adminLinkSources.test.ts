@@ -56,6 +56,21 @@ const requested = (db: DatabaseSync): unknown[] =>
   db.prepare('SELECT source_id, sync_requested_at FROM vacancy_source_state').all();
 
 describe('B817 queue for admin links', () => {
+  // B901 22.12: the read walked every active company (13 s on prod) to find one admin link.
+  it('starts from the admin links, not from the company directory', () => {
+    const { db } = fixture();
+    const sql: string[] = [];
+    const prepare = db.prepare.bind(db);
+    db.prepare = ((text: string) => {
+      sql.push(text);
+      return prepare(text);
+    }) as typeof db.prepare;
+    readAdminSources(db);
+    const query = sql.find((text) => text.includes('company_link_admin a'))!;
+    const plan = prepare(`EXPLAIN QUERY PLAN ${query}`).all() as Array<{ detail: string }>;
+    expect(plan[0]?.detail).toBe('SCAN a');
+  });
+
   it('queues a new link for the next pass and the worker loads it without a restart', () => {
     const { path, db, curation } = fixture();
     const site = curation.addLink('acme', link('site', 'https://acme.com/careers'), ACTOR);

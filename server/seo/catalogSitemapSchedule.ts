@@ -127,6 +127,7 @@ function scheduleMarketReportJob(
 ): () => void {
   return schedulePersistedJob(database, log, {
     job: 'market-report',
+    heavy: 'long',
     firstRunMs: MARKET_REPORT_FIRST_RUN_MS,
     intervalMs: MARKET_REPORT_INTERVAL_MS,
     run: async () => {
@@ -152,6 +153,7 @@ function scheduleWithReport(
   let running = false;
   const stopSitemaps = schedulePersistedJob(database, log, {
     job: 'catalog-sitemaps',
+    heavy: 'short',
     firstRunMs: JOB_FIRST_RUN_MS,
     intervalMs: SITEMAP_JOB_INTERVAL_MS,
     run: () => {

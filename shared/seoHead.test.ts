@@ -12,8 +12,19 @@ const head =
 describe('seoHead', () => {
   it('points og and twitter images at the page picture', () => {
     const out = withOgImage(head, 'faq');
-    expect(out.match(/\/og\/faq\.png/gu)).toHaveLength(2);
+    expect(out.match(/\/og\/faq-v2\.png/gu)).toHaveLength(2);
     expect(out).toContain('og:image:alt" content="Заголовок"');
+  });
+
+  it('adds the tags to a page that has none (B914)', () => {
+    const out = withOgImage(
+      '<head><meta property="og:title" content="Preise"></head>',
+      'de-tariffs',
+    );
+    expect(out.match(/https:\/\/openqareer\.com\/og\/de-tariffs-v2\.png/gu)).toHaveLength(2);
+    expect(out).toContain('<meta property="og:image:alt" content="Preise">');
+    expect(out).toContain('<meta name="twitter:card" content="summary_large_image">');
+    expect(withOgImage(out, 'de-tariffs')).toBe(out);
   });
 
   it('preloads only cyrillic 400 and 600 once', () => {

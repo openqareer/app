@@ -1,6 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { createPassCursor } from '../maintenance/passCursor';
+import { COMPANY_SITE_PREFIX, isCompanySite, siteTextKnown } from './companySitePage';
 import { isDetailTextSource } from './detailTextSources';
+import { MIN_JOB_TEXT_CHARS } from './jobPageText';
 import { freshnessAnchorMs } from './poolLiveness';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { prepareTextAbsentCheck, TEXT_ABSENT_MS, TEXT_ABSENT_TABLE } from './textAbsent';
@@ -22,16 +24,23 @@ CREATE INDEX IF NOT EXISTS vacancy_text_need_source ON vacancy_text_need(source_
 ${TEXT_ABSENT_TABLE}`;
 
 /** Правило одно и то же в записи, в обходе и в заполнении старых строк. */
-export function needsFullText(vacancy: Pick<UnifiedVacancy, 'fullDescription'>): boolean {
+export function needsFullText(
+  vacancy: Pick<UnifiedVacancy, 'fullDescription' | 'description'>,
+  sourceId: string,
+): boolean {
   const text = vacancy.fullDescription;
-  return typeof text !== 'string' || text.trim().length === 0;
+  if (typeof text === 'string' && text.trim().length > 0) return false;
+  return !(isCompanySite(sourceId) && siteTextKnown(vacancy));
 }
 
 /** Закрытые вакансии в очередь не идут: их большинство, а вернуться они могут только через `prepareTextNeedReinstate`. */
 export const NEED_SQL = (row: string) =>
   `CASE WHEN ${row}.expired_at IS NOT NULL THEN 0 ELSE (
      SELECT CASE WHEN json_valid(x)
-       THEN length(trim(coalesce(json_extract(x, '$.fullDescription'), ''))) = 0 ELSE 0 END
+       THEN length(trim(coalesce(json_extract(x, '$.fullDescription'), ''))) = 0
+         AND NOT (substr(${row}.source_id, 1, ${COMPANY_SITE_PREFIX.length}) = '${COMPANY_SITE_PREFIX}'
+           AND length(trim(coalesce(json_extract(x, '$.description'), ''))) >= ${MIN_JOB_TEXT_CHARS})
+       ELSE 0 END
        FROM (SELECT ${poolPayload(row)} AS x)) END`;
 
 /** Запись вакансии в очередь или из неё; зовётся там же, где пишется строка индекса. */
@@ -46,7 +55,7 @@ export function prepareTextNeedSync(
   const remove = database.prepare('DELETE FROM vacancy_text_need WHERE id = ?');
   const absent = prepareTextAbsentCheck(database);
   return (vacancy, sourceId) => {
-    if (needsFullText(vacancy) && isDetailTextSource(sourceId) && !absent(vacancy))
+    if (isDetailTextSource(sourceId) && needsFullText(vacancy, sourceId) && !absent(vacancy))
       add.run(vacancy.id, sourceId, freshnessAnchorMs(vacancy) ?? 0);
     else remove.run(vacancy.id);
   };

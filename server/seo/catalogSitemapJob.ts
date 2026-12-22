@@ -191,15 +191,53 @@ export function computeCatalogSitemaps(
   pause: () => void = () => undefined,
   cardPortion: number = sitemapCardPortion(process.env.OPENQAREER_SITEMAP_CARD_PORTION),
 ): SitemapFile[] {
+  prepareSitemapTables(writer);
+  const listingUrls = computeSitemapListings(database, now, writer, pause);
+  return computeSitemapFiles(database, now, listingUrls, cardPortion);
+}
+
+/** Таблицы, которые другие задания создают на своём первом такте. */
+export function prepareSitemapTables(writer: DatabaseSync): void {
   writer.exec(CATALOG_RU_SUMMARIES_TABLE_SQL);
   writer.exec(CATALOG_CARD_ROLLOUT_TABLE_SQL);
   writer.exec(VACANCY_CLUSTERS_TABLE);
+}
+
+/** B916, первый шаг: списки городов и ролей и зарплатные страницы — то, что уходит в /sitemap.xml. */
+export function computeSitemapListings(
+  database: DatabaseSync,
+  now: Date,
+  writer: DatabaseSync,
+  pause: () => void = () => undefined,
+): SitemapUrl[] {
+  return [
+    ...listings(database, now, writer, pause),
+    ...salaryMarketSitemapUrls(database, (code) => countryCatalogFrom(database, code)),
+  ];
+}
+
+/** Полный набор: с карточками вакансий для Indexing API, архива и IndexNow. */
+export function computeSitemapFiles(
+  database: DatabaseSync,
+  now: Date,
+  listingUrls: readonly SitemapUrl[],
+  cardPortion: number = sitemapCardPortion(process.env.OPENQAREER_SITEMAP_CARD_PORTION),
+): SitemapFile[] {
   return buildSitemapFiles({
-    listings: [
-      ...listings(database, now, writer, pause),
-      ...salaryMarketSitemapUrls(database, (code) => countryCatalogFrom(database, code)),
-    ],
+    listings: listingUrls,
     jobs: indexableJobs(database, now, cardPortion),
+    extraPages: marketReportPages(database),
+  });
+}
+
+/** Страницы и списки без карточек: ровно то, что публикуется. */
+export function computeListingPages(
+  database: DatabaseSync,
+  listingUrls: readonly SitemapUrl[],
+): SitemapFile[] {
+  return buildSitemapFiles({
+    listings: listingUrls,
+    jobs: [],
     extraPages: marketReportPages(database),
   });
 }

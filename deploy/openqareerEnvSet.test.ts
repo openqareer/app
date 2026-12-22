@@ -304,6 +304,15 @@ describe('openqareer-env-set: дозаполнение текстов (B891)', (
 });
 
 describe('openqareer-env-set: пережатие и перепроверка (B878)', () => {
+  it('перенос строк подбора принимает off, on и back', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(file, '');
+    for (const value of ['off', 'on', 'back']) {
+      expect(run(`OPENQAREER_MATCH_ROW_MOVE=${value}\n`, file)).toContain('set');
+    }
+    expect(() => run('OPENQAREER_MATCH_ROW_MOVE=count\n', file)).toThrow(/unexpected shape/u);
+  });
+
   it('принимают off, count и on', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
     writeFileSync(file, '');

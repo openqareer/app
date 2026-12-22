@@ -61,7 +61,7 @@ const LOST_TEXT_SQL = `FROM catalog_card_rollout r
    LEFT JOIN vacancy_pool_index i ON i.id = substr(r.cluster_id, ${POOL_ID_FROM})
   WHERE (e.cluster_id IS NULL
      OR (coalesce(i.expired, 1) = 1 AND length(trim(e.summary)) < ?))`;
-/** Cards read and deleted per window; each DELETE is a few-millisecond write. */
+/** Admitted cards checked per window, lost or not; each DELETE is a few-millisecond write. */
 const DROP_WINDOW = 500;
 
 /**
@@ -69,22 +69,23 @@ const DROP_WINDOW = 500;
  * on prod, longer than busy_timeout. Now the scan reads windows by key outside
  * any transaction, and each DELETE names only the window's ids, re-checking the
  * condition for them so a card that got its text back in between stays.
+ * B901 22.12: a window is the next 500 keys, checked afterwards — a filtered
+ * `LIMIT` walked the whole table (18 s on prod) looking for 500 lost cards.
  */
 async function dropWithoutText(
   database: DatabaseSync,
   pause: () => Promise<void>,
 ): Promise<number> {
   const window = database.prepare(
-    `SELECT r.cluster_id AS id ${LOST_TEXT_SQL} AND r.cluster_id > ?
-      ORDER BY r.cluster_id LIMIT ${DROP_WINDOW}`,
+    `SELECT cluster_id AS id FROM catalog_card_rollout WHERE cluster_id > ?
+      ORDER BY cluster_id LIMIT ${DROP_WINDOW}`,
   );
   let dropped = 0;
   let cursor = '';
   for (;;) {
-    const ids = (window.all(INDEXED_CARD_SUMMARY_MIN, cursor) as Array<{ id: string }>).map(
-      (row) => row.id,
-    );
-    if (ids.length > 0) dropped += deleteLostText(database, ids);
+    const ids = (window.all(cursor) as Array<{ id: string }>).map((row) => row.id);
+    const lost = lostAmong(database, ids);
+    if (lost.length > 0) dropped += deleteLostText(database, lost);
     if (ids.length < DROP_WINDOW) break;
     cursor = ids[ids.length - 1]!;
     // B761 23.11: 73 тыс. карточек подряд держали цикл 5–8 с на каждом проходе карт сайта.
@@ -93,13 +94,26 @@ async function dropWithoutText(
   return dropped;
 }
 
+function lostAmong(database: DatabaseSync, ids: readonly string[]): string[] {
+  if (ids.length === 0) return [];
+  const rows = database
+    .prepare(
+      `SELECT r.cluster_id AS id ${LOST_TEXT_SQL} AND r.cluster_id IN (${placeholdersFor(ids)})`,
+    )
+    .all(INDEXED_CARD_SUMMARY_MIN, ...ids) as Array<{ id: string }>;
+  return rows.map((row) => row.id);
+}
+
+function placeholdersFor(ids: readonly string[]): string {
+  return ids.map(() => '?').join(', ');
+}
+
 function deleteLostText(database: DatabaseSync, ids: readonly string[]): number {
-  const placeholders = ids.map(() => '?').join(', ');
   return Number(
     database
       .prepare(
         `DELETE FROM catalog_card_rollout WHERE cluster_id IN (
-           SELECT r.cluster_id ${LOST_TEXT_SQL} AND r.cluster_id IN (${placeholders}))`,
+           SELECT r.cluster_id ${LOST_TEXT_SQL} AND r.cluster_id IN (${placeholdersFor(ids)}))`,
       )
       .run(INDEXED_CARD_SUMMARY_MIN, ...ids).changes,
   );
