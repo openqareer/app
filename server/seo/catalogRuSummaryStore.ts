@@ -192,19 +192,35 @@ export class CatalogRuSummaryStore {
       ) as unknown as CandidateRecord[];
   }
 
+  /** Only a live row, as the page's `getVacancy` reads: an expired one leaves the page on the snippet. */
+  private livePayload(poolId: string): { payload: string } | undefined {
+    return this.database
+      .prepare(
+        `SELECT ${poolPayload('p')} AS payload FROM vacancy_pool p JOIN vacancy_pool_index i ON i.id = p.id
+          WHERE p.id = ? AND i.expired = 0`,
+      )
+      .get(poolId) as { payload: string } | undefined;
+  }
+
+  /** B891: the record the page reads once the founder of the cluster is gone. */
+  private standInIdOf(clusterId: string): string | undefined {
+    const hasClusters = this.database
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'vacancy_clusters'")
+      .get();
+    if (!hasClusters) return undefined;
+    const row = this.database
+      .prepare(
+        `SELECT json_extract(cluster_json, '$.textRecordId') AS id FROM vacancy_clusters WHERE id = ?`,
+      )
+      .get(clusterId) as { id: string | null } | undefined;
+    return row?.id ?? undefined;
+  }
+
   /** The text the card page shows: the pool row's full text, its description, else the snippet. */
   sourceText(candidate: Pick<CatalogRuSummaryCandidate, 'clusterId' | 'snippet'>): string {
     registerPoolText(this.database);
-    const poolId = poolIdOf(candidate.clusterId);
-    const row = poolId
-      ? // Only a live row, as the page's `getVacancy` reads: an expired one leaves the page on the snippet.
-        (this.database
-          .prepare(
-            `SELECT ${poolPayload('p')} AS payload FROM vacancy_pool p JOIN vacancy_pool_index i ON i.id = p.id
-              WHERE p.id = ? AND i.expired = 0`,
-          )
-          .get(poolId) as { payload: string } | undefined)
-      : undefined;
+    const poolId = this.standInIdOf(candidate.clusterId) ?? poolIdOf(candidate.clusterId);
+    const row = poolId ? this.livePayload(poolId) : undefined;
     let payload: { fullDescription?: unknown; description?: unknown } = {};
     try {
       payload = row ? (JSON.parse(row.payload) as typeof payload) : {};
