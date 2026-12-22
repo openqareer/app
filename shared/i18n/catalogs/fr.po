@@ -1867,7 +1867,7 @@ msgid "hh.ru просит пройти проверку. Пройдите её �
 msgstr "hh.ru vous demande de passer une vérification. Terminez-la dans la fenêtre hh.ru et renvoyez."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/hh/useHhResumeApply.ts:34
+#: src/features/b640/apply/hh/useHhResumeApply.ts:38
 msgid "hh.ru сохранил правку, но проверить её не получилось. Откройте резюме на hh.ru и посмотрите раздел."
 msgstr "hh.ru a enregistré la modification, mais nous n’avons pas pu la vérifier. Ouvrez le CV sur hh.ru et vérifiez la section."
 
@@ -3216,6 +3216,11 @@ msgstr "Aucune entreprise proposant un déménagement trouvée dans cette ville"
 #: server/vacancies/catalogListingHtml.ts:178
 msgid "В этом разделе сейчас нет вакансий"
 msgstr "Aucune offre dans cette section pour le moment"
+
+#. js-lingui-explicit-id
+#: src/features/b640/apply/hh/useHhResumeApply.ts:33
+msgid "В этом резюме на hh.ru уже две версии этого места. Оставьте отмеченной одну и нажмите ещё раз."
+msgstr "Ce CV hh.ru contient déjà deux versions de ce poste. Laissez-en une cochée et appuyez de nouveau."
 
 #. js-lingui-explicit-id
 #: shared/footprintRisk.ts:132
@@ -8950,7 +8955,7 @@ msgid "Заполнить вручную"
 msgstr "Remplir manuellement"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/hh/useHhHiddenCopy.ts:85
+#: src/features/b640/apply/hh/useHhHiddenCopy.ts:87
 msgid "Заполняем резюме: {done} из {total}"
 msgstr "Remplissage du CV : {done} sur {total}"
 
@@ -13610,7 +13615,7 @@ msgid "Не получилось закончить прошлое интерв�
 msgstr "Impossible de terminer l’entretien précédent. Réessayez."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/hh/useHhResumeApply.ts:38
+#: src/features/b640/apply/hh/useHhResumeApply.ts:42
 msgid "Не получилось изменить резюме на hh.ru. Скопируйте текст и вставьте на hh.ru."
 msgstr "Impossible de modifier le CV sur hh.ru. Copiez le texte et collez-le là-bas."
 
@@ -15316,7 +15321,7 @@ msgid "Новое за неделю"
 msgstr "Nouveautés de la semaine"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/hh/useHhResumeApply.ts:33
+#: src/features/b640/apply/hh/useHhResumeApply.ts:37
 msgid "Новое место добавилось в резюме, а прежнее место осталось. Откройте резюме на hh.ru и снимите у прежнего места галочку этого резюме."
 msgstr "Le nouveau poste a été ajouté, mais l’ancien y est toujours. Ouvrez le CV sur hh.ru et décochez la case de ce CV sur l’ancien poste."
 
@@ -25681,7 +25686,7 @@ msgid "Скоро: ждёт утверждения текста согласия
 msgstr "Bientôt disponible : le texte du consentement est en attente de validation."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/hh/useHhHiddenCopy.ts:84
+#: src/features/b640/apply/hh/useHhHiddenCopy.ts:86
 msgid "Скрываем резюме на hh.ru"
 msgstr "Masquage du CV sur hh.ru"
 
@@ -26501,7 +26506,7 @@ msgid "Согласовать с нанимающим менеджером кр�
 msgstr "Convenir avec le responsable du recrutement des critères de réussite de la période d’essai."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/hh/useHhHiddenCopy.ts:83
+#: src/features/b640/apply/hh/useHhHiddenCopy.ts:85
 msgid "Создаём резюме на hh.ru"
 msgstr "Création du CV sur hh.ru"
 
@@ -28209,6 +28214,11 @@ msgstr "La moitié des offres paie"
 #: server/auth/authErrors.ts:59
 msgid "У этого адреса почта не принимается. Проверьте домен после @."
 msgstr "Cette adresse n’accepte pas les e-mails. Vérifiez la partie après le @."
+
+#. js-lingui-explicit-id
+#: src/features/b640/apply/hh/useHhResumeApply.ts:35
+msgid "У этого места на hh.ru свой текст, приложение его не заменяет. Скопируйте новый текст и вставьте на hh.ru."
+msgstr "Ce poste contient votre propre texte sur hh.ru, l’application ne le remplace pas. Copiez le nouveau texte et collez-le sur hh.ru."
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/ApplyScreen.tsx:846
