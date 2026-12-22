@@ -149,3 +149,20 @@ export function laneOrderMs(lastSyncedMs: number, itemsActive: number, nowMs: nu
   if (itemsActive > 0 || lastSyncedMs === 0) return lastSyncedMs;
   return nowMs - (nowMs - lastSyncedMs) / EMPTY_BOARD_AGE_DIVISOR;
 }
+
+const UNRESOLVABLE_AFTER_FAILURES = 6;
+const UNRESOLVABLE_RECHECK_MS = 7 * 24 * 60 * 60_000;
+
+/**
+ * B903: адрес площадки не находится в DNS шесть опросов подряд (iCIMS с 17.12 — сотни досок
+ * в сутки). Такая доска не занимает мест в такте и проверяется раз в неделю.
+ */
+export function restsUnresolvable(
+  lastError: string | undefined,
+  failures: number,
+  lastSyncedMs: number,
+  nowMs: number,
+): boolean {
+  if (failures < UNRESOLVABLE_AFTER_FAILURES || !lastError?.includes('(ENOTFOUND)')) return false;
+  return nowMs - lastSyncedMs < UNRESOLVABLE_RECHECK_MS;
+}
