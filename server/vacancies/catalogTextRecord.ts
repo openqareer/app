@@ -250,8 +250,8 @@ function retarget({ database, sql, writer }: Replacer, clusterId: string): Outco
   );
   if (!best) {
     if (!everyMemberGone(sql, cluster)) return 'kept';
-    sql.nominate.run(cluster.id);
-    return 'dead';
+    // Уже отмеченная второй раз не считается.
+    return sql.nominate.run(cluster.id).changes > 0 ? 'dead' : 'kept';
   }
   writer.retargetClusterText(withTextRecord(cluster, best));
   const texts = { full: best.fullDescription ?? null, short: best.description ?? null };

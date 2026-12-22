@@ -52,7 +52,9 @@ export function createDeadCardCloser(
     `SELECT cluster_id AS id FROM catalog_dead_card
       WHERE checked_ms IS NULL OR checked_ms < ? ORDER BY checked_ms LIMIT 1`,
   );
-  const asked = database.prepare('UPDATE catalog_dead_card SET checked_ms = ? WHERE cluster_id = ?');
+  const asked = database.prepare(
+    'UPDATE catalog_dead_card SET checked_ms = ? WHERE cluster_id = ?',
+  );
   const forget = database.prepare('DELETE FROM catalog_dead_card WHERE cluster_id = ?');
 
   /** Все адреса склейки ответили «нет»; иначе закрывать нечем подтвердить. */
@@ -61,13 +63,15 @@ export function createDeadCardCloser(
       ...new Set([cluster.primaryUrl, ...cluster.sources.map((source) => source.sourceUrl)]),
     ].filter(Boolean);
     if (urls.length === 0 || urls.length > MAX_PAGES || !urls.every(isPublicHttpUrl)) return false;
+    const evidence: Parameters<typeof logGoneEvidence>[1][] = [];
     for (const url of urls) {
       await pause();
       const outcome = await probe(url);
       const judgement = judgeLinkOutcome(outcome, url);
       if (judgement.verdict !== 'gone') return false;
-      logGoneEvidence('dead_card', { id: cluster.id, url, status: outcome.status, ...judgement });
+      evidence.push({ id: cluster.id, url, status: outcome.status, ...judgement });
     }
+    evidence.forEach((details) => logGoneEvidence('dead_card', details));
     return true;
   }
 
