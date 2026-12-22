@@ -1531,6 +1531,7 @@ export class MultiSourceVacancyEngine {
         markExpired: (ids, atIso) => pool.markExpired(ids, atIso),
         sourcesWithPriority: () => pool.sourcesWithDetailTextPriority?.() ?? [],
         textArrived: (id) => pool.unhideCatalogText?.(id),
+        textAbsent: pool.markTextAbsent?.bind(pool),
         ...(this.textFetchThread && pool.sourcesNeedingText
           ? { sourcesNeedingText: () => pool.sourcesNeedingText!() }
           : {}),

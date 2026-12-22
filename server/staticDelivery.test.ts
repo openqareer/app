@@ -54,6 +54,7 @@ async function createStaticApp(
     legalDocuments?: boolean;
     indexHtml?: string;
     files?: readonly string[];
+    contents?: Readonly<Record<string, string>>;
   } = {},
 ) {
   const directory = mkdtempSync(join(tmpdir(), 'openqareer-static-'));
@@ -87,7 +88,7 @@ async function createStaticApp(
   }
   for (const file of options.files ?? []) {
     mkdirSync(dirname(join(directory, file)), { recursive: true });
-    writeFileSync(join(directory, file), `contents of ${file}`);
+    writeFileSync(join(directory, file), options.contents?.[file] ?? `contents of ${file}`);
   }
   const store = new SqliteCandidateStore({
     databasePath: ':memory:',
@@ -493,6 +494,43 @@ describe('B874: страницы на других языках', () => {
       expect(response.body, url).toContain('name="robots" content="noindex, follow"');
       expect(response.body, url).not.toContain('rel="canonical"');
     }
+    await app.close();
+  });
+
+  it('не показывает лендинг на входе, регистрации, почте и сбросе пароля (B845)', async () => {
+    const app = await createStaticApp({
+      indexHtml: '<!doctype html><title>landing</title><h1>Выберите роль</h1>',
+      files: ['auth-shell.html', 'en/auth-shell.html', 'pt-br/auth-shell.html'],
+    });
+    for (const [url, file] of [
+      ['/en/login', 'en/auth-shell.html'],
+      ['/en/signup?next=%2Fapp', 'en/auth-shell.html'],
+      ['/en/verify-email', 'en/auth-shell.html'],
+      ['/pt-br/reset-password?token=abc', 'pt-br/auth-shell.html'],
+      ['/reset-password?token=abc', 'auth-shell.html'],
+      ['/verify-email', 'auth-shell.html'],
+      ['/app-sign-in?challenge=c&state=s', 'auth-shell.html'],
+    ]) {
+      const response = await app.inject({ method: 'GET', url, headers: { accept: 'text/html' } });
+      expect(response.statusCode, url).toBe(200);
+      expect(response.body, url).toContain(`contents of ${file}`);
+      expect(response.body, url).not.toContain('Выберите роль');
+    }
+    await app.close();
+  });
+
+  it('ставит переведённой странице входа голову на её языке поверх шапки (B845)', async () => {
+    const app = await createStaticApp({
+      files: ['en/auth-shell.html'],
+      contents: {
+        'en/auth-shell.html':
+          '<!doctype html><html lang="ru"><head><title>OpenQareer</title></head><body>shell</body></html>',
+      },
+    });
+    const response = await app.inject({ url: '/en/login', headers: { accept: 'text/html' } });
+    expect(response.body).toContain('<html lang="en"');
+    expect(response.body).toContain('<title>Sign in · OpenQareer</title>');
+    expect(response.body).toContain('shell');
     await app.close();
   });
 

@@ -5,26 +5,34 @@ import { RESUME_FILE_ACCEPT } from '../../workspace/readResumeFile';
 import { Icon, Link, type IconName } from '../kit';
 import { buildNodePath } from '../routes';
 import { CONSULTANT_PATH } from '../shell/navigation';
+import { useHhOffered } from './hhOffer';
 import { ReplaceDialog, UploadStatus, useUpload } from './SourcesScreen';
 
 interface Way {
   readonly icon: IconName;
   readonly title: string;
   readonly to: () => string;
+  readonly hh?: true;
 }
 
 const OTHER_WAYS: readonly Way[] = [
   ...importOrder<Way>(
-    { icon: 'brief2', title: t('Импортировать из hh.ru'), to: () => buildNodePath('a11') },
+    {
+      icon: 'brief2',
+      title: t('Импортировать из hh.ru'),
+      to: () => buildNodePath('a11'),
+      hh: true,
+    },
     { icon: 'linkedin', title: t('Импортировать из LinkedIn'), to: () => buildNodePath('a03') },
   ),
   { icon: 'mic', title: t('Расскажу сам'), to: () => CONSULTANT_PATH },
 ];
 
 function OtherWays() {
+  const hh = useHhOffered();
   return (
     <div className="alts mt4">
-      {OTHER_WAYS.map((way) => (
+      {OTHER_WAYS.filter((way) => hh || !way.hh).map((way) => (
         <Link key={way.title} className="alt" to={way.to()}>
           <Icon name={way.icon} />
           <span>{way.title}</span>

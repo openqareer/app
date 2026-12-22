@@ -8,6 +8,8 @@ const TEXT_KEYS = [
   'ExternalResponsibilitiesStr',
   'ExternalQualificationsStr',
 ] as const;
+/** Разделы страницы о самой компании: льготы, условия, кто она. Без описания роли это не текст вакансии. */
+const COMPANY_KEYS = ['CorporateDescriptionStr', 'OrganizationDescriptionStr'] as const;
 
 /** Замер 22.12, 10 площадок по 50 номеров: вернулись 496 из 500, ответ до 1,7 МБ за 4–7 с. */
 const BULK_SIZE = 50;
@@ -35,12 +37,19 @@ export function oracleDetailUrl(base: string, ids: readonly string[]): string {
   );
 }
 
-export function oracleText(item: unknown): string {
+function sections(item: unknown, keys: readonly string[]): string[] {
   const d = record(item);
-  return TEXT_KEYS.map((key) => text(d[key]))
-    .filter((part) => part.trim())
-    .map((part) => htmlToFeedText(part).trim())
-    .join('\n\n');
+  return keys.map((key) => htmlToFeedText(text(d[key])).trim()).filter((part) => part !== '');
+}
+
+export function oracleText(item: unknown): string {
+  const role = sections(item, TEXT_KEYS);
+  if (role.length === 0) return '';
+  // Часть работодателей повторяет рассказ о компании в самом описании.
+  const company = sections(item, COMPANY_KEYS).filter(
+    (part) => !role.some((section) => section.includes(part)),
+  );
+  return [...new Set([...role, ...company])].join('\n\n');
 }
 
 export const ORACLE_BULK: BulkDetail = {
