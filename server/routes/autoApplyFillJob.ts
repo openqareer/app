@@ -11,7 +11,7 @@ import { SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidat
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
 import { mayHaveSent } from '../domain/autoApply';
 import type { CandidateAutomationRules } from '../domain/candidateAutomation';
-import { hasLetterContacts, letterSites } from '../domain/letterProfile';
+import { foreignSites, hasLetterContacts, letterSites } from '../domain/letterProfile';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { candidateRoleFunctionCodes } from '../vacancies/titleParse/candidateRoleFunctions';
 import { evaluateTitleRole } from '../vacancies/vacancyMatcher';
@@ -78,12 +78,10 @@ function letterOf(written: Awaited<ReturnType<QueuedLetterWriter>>): string | nu
 
 /** Адрес в письме, которого нет ни у кандидата, ни в названии компании: он пришёл из текста вакансии. */
 function hasForeignSite(deps: RouteDeps, candidateId: string, clusterId: string, text: string): boolean {
-  const sites = letterSites(text);
-  if (sites.length === 0) return false;
+  if (letterSites(text).length === 0) return false;
   const { memory, resume } = deps.candidateStore.getSnapshot(candidateId);
   const company = deps.multiSourceEngine.getActiveCluster(clusterId)?.canonicalCompany ?? '';
-  const known = new Set(letterSites(JSON.stringify([memory.map(({ statement }) => statement), resume, company])));
-  return sites.some((site) => !known.has(site));
+  return foreignSites(text, JSON.stringify([memory.map(({ statement }) => statement), resume, company])).length > 0;
 }
 
 interface FillStores {

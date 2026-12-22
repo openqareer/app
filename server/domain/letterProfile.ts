@@ -35,13 +35,29 @@ export function hasLetterContacts(text: string): boolean {
   return withoutContacts(text) !== text || /https?:\/\/|www\./iu.test(text);
 }
 
-const BARE_SITE = /(?<![\p{L}\d@.-])(?:[a-z\d-]+\.)+[a-z]{2,24}(?![\p{L}\d-])|(?<![\p{L}\d@.-])[а-яё\d-]+\.рф(?!\p{L})/giu;
+/** Имя сайта на любом алфавите или IP и путь за ним. Лишнее срабатывание не страшно: письмо прочтёт кандидат. */
+const SITE =
+  /(?<![\p{L}\d@.-])(?:(?:[\p{L}\d-]+\.)+(?:xn--[a-z\d-]+|\p{L}{2,24})|\d{1,3}(?:\.\d{1,3}){3})(?![\p{L}\d-])(?:[/?#][^\s"'«»<>()[\]\\]*)?/giu;
 /** Технологии с точкой в названии: «Node.js», «ASP.NET». */
 const TECHNOLOGY = /\.js$|^(?:asp|ado|vb|ml)\.net$/u;
 
-/** B922: адреса сайтов без «https://» в готовом письме, строчными буквами. */
+const hostOf = (site: string): string => site.split(/[/?#]/u)[0]!;
+
+/** B922: адреса сайтов вместе с путём, с «https://» и без, строчными буквами. */
 export function letterSites(text: string): readonly string[] {
-  return [...text.matchAll(BARE_SITE)].map(([site]) => site.toLowerCase()).filter((site) => !TECHNOLOGY.test(site));
+  return [...text.normalize('NFKC').replace(/[。｡]/gu, '.').matchAll(SITE)]
+    .map(([site]) => site.toLowerCase().replace(/[.,;:!?/]+$/u, ''))
+    .filter((site) => !TECHNOLOGY.test(hostOf(site)));
+}
+
+/**
+ * Адреса письма, которых нет в `known`. Имя сайта без пути достаточно назвать; путь сверяется целиком:
+ * «github.com/ivan» кандидата не разрешает «github.com/other».
+ */
+export function foreignSites(text: string, known: string): readonly string[] {
+  const addresses = letterSites(known);
+  const allowed = new Set([...addresses, ...addresses.map(hostOf)]);
+  return letterSites(text).filter((site) => !allowed.has(site));
 }
 
 function visibleItems<T extends { readonly evidenceMemoryId?: string }>(

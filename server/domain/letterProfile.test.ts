@@ -4,6 +4,7 @@ import {
   letterNoteFacts,
   letterNotesToTranslate,
   letterProfileText,
+  foreignSites,
   letterSites,
   MAX_LETTER_PROFILE_CHARS,
 } from './letterProfile';
@@ -323,15 +324,32 @@ describe('letterProfileText: весь мастер-профиль для пис�
 });
 
 describe('B922: адреса сайтов в письме', () => {
-  it('находит адрес без «https://»', () => {
-    expect(letterSites('Подробности на Example.com и cv.evil-site.io, а также сайт.рф.')).toEqual([
-      'example.com',
-      'cv.evil-site.io',
-      'сайт.рф',
-    ]);
+  it.each([
+    ['Подробности на Example.com.', 'example.com'],
+    ['cv.evil-site.io/a?b=1, посмотрите', 'cv.evil-site.io/a?b=1'],
+    ['https://github.com/ivan/', 'github.com/ivan'],
+    ['сайт.рф', 'сайт.рф'],
+    ['münchen.de', 'münchen.de'],
+    ['пример.онлайн', 'пример.онлайн'],
+    ['例え.テスト', '例え.テスト'],
+    ['xn--e1afmkfd.xn--p1ai', 'xn--e1afmkfd.xn--p1ai'],
+    ['зайдите на 203.0.113.7/x', '203.0.113.7/x'],
+    ['ｅｖｉｌ．ｃｏｍ', 'evil.com'],
+    ['evil。com', 'evil.com'],
+  ])('«%s» — адрес %s', (text, site) => {
+    expect(letterSites(text)).toEqual([site]);
   });
 
   it('технологии, сокращения и числа адресами не считает', () => {
-    expect(letterSites('Node.js, ASP.NET, .NET, Vue.js, т.е. рост 1.5 раза, Ph.D., команда.Готов начать')).toEqual([]);
+    expect(letterSites('Node.js/TypeScript, ASP.NET, .NET, CI/CD, т.е. рост 1.5 раза, Ph.D., 10.2021, к.т.н.')).toEqual([]);
+  });
+
+  it('чужим считается адрес, которого кандидат не называл, и другой путь на знакомом сайте', () => {
+    const known = JSON.stringify(['Код: https://github.com/ivan\nПродукт moy-produkt.com']);
+    expect(foreignSites('github.com/ivan, moy-produkt.com и github.com', known)).toEqual([]);
+    expect(foreignSites('github.com/attacker и moy-produkt.com/?to=x', known)).toEqual([
+      'github.com/attacker',
+      'moy-produkt.com/?to=x',
+    ]);
   });
 });
