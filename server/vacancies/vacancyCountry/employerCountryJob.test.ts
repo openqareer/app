@@ -9,7 +9,9 @@ describe('employer countries', () => {
   it('writes the dominant country of an employer', async () => {
     const database = new DatabaseSync(':memory:');
     expect(sqliteEmployerCountry(database)('acme')).toBeUndefined();
-    database.exec('CREATE TABLE vacancy_cluster_input (id TEXT PRIMARY KEY, cluster_json TEXT)');
+    database.exec(
+      'CREATE TABLE vacancy_cluster_input (id TEXT PRIMARY KEY, cluster_json TEXT); CREATE TABLE vacancy_match_row (id TEXT PRIMARY KEY, pack TEXT NOT NULL)',
+    );
     const insert = database.prepare('INSERT INTO vacancy_cluster_input VALUES (?, ?)');
     ['Berlin', 'München', 'Hamburg, Germany', 'Remote'].forEach((location, index) =>
       insert.run(`${index}`, JSON.stringify({ company: 'Acme  GmbH', location })),
