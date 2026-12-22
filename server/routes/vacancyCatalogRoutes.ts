@@ -8,6 +8,7 @@
 import { isCardInRollout } from '../seo/catalogCardRolloutReader';
 import { readCatalogRuSummary } from '../seo/catalogRuSummaryReader';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
+import { textRecordIdOf } from '../vacancies/catalogTextRecord';
 import { searchIndexFor } from '../vacancies/vacancyCatalogSearch';
 import { homeVacancyCounts } from '../vacancies/homeVacancyCounts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -589,8 +590,8 @@ function sendMovedVacancy(
  * самое, что отдала площадка, а не обрывок на полуслове.
  */
 function detailOf(deps: RouteDeps, found: VacancyCluster) {
-  const sourceId = found.id.startsWith('cluster-') ? found.id.slice('cluster-'.length) : undefined;
-  const full = sourceId ? deps.multiSourceEngine.getVacancy(sourceId) : undefined;
+  // B891: основную вакансию склейки могли снять — тогда текст берётся у заменившей её.
+  const full = deps.multiSourceEngine.getVacancy(textRecordIdOf(found));
   return buildVacancyDetail(
     found,
     full?.fullDescription ?? full?.description,

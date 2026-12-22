@@ -42,6 +42,7 @@ import { applySqliteBusyTimeout } from './data/sqliteBusyTimeout';
 import { createJsonLineLog } from './maintenance/jsonLineLog';
 import { startDiskTelemetry } from './vacancies/diskCapacity';
 import { hideNoTextMode } from './vacancies/catalogTextHidden';
+import { scheduleCatalogTextRecords } from './vacancies/catalogTextRecord';
 import { scheduleCatalogTextScan } from './vacancies/catalogTextScanSchedule';
 import { scheduleFirstWindowMarks } from './vacancies/catalogFirstWindowMarks';
 import { createWalGate } from './vacancies/textFillGuard';
@@ -566,6 +567,12 @@ try {
   scheduleCatalogTextScan(
     semanticDatabase,
     hideNoTextMode(process.env.OPENQAREER_HIDE_NO_TEXT),
+    log,
+  );
+  // B891: основную вакансию склейки сняли — карточка берёт текст и ссылку у живой.
+  scheduleCatalogTextRecords(
+    semanticDatabase,
+    (cluster) => composed.pool.retargetClusterText(cluster),
     log,
   );
   // B891: очередь «текст нужен» для строк пула, записанных до неё; без неё обход их не видит.

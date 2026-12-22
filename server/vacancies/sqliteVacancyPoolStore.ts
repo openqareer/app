@@ -203,6 +203,7 @@ import type {
   ClusterMerge,
 } from './vacancyPoolStore';
 import {
+  catalogEntryRowOfCluster,
   type CatalogEntriesPage,
   type CatalogEntriesQuery,
   type CatalogEntryRow,
@@ -3695,6 +3696,35 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       );
       this.upsertCatalogEntry(cluster);
       this.writeClusterKeys(cluster);
+    });
+  }
+
+  /**
+   * B891: текст и ссылка карточки переехали на другую запись склейки. Адрес страницы остаётся тем,
+   * что стоит в списках и sitemap; карточки без строки каталога он не создаёт.
+   */
+  retargetClusterText(cluster: VacancyCluster): void {
+    this.inTransaction(() => {
+      this.prepareClusterUpsert().run(
+        cluster.id,
+        cluster.id,
+        cluster.canonicalTitle,
+        cluster.canonicalCompany,
+        JSON.stringify(cluster),
+        cluster.vacanciesCount,
+        Date.now(),
+        serializeRepresentative(cluster),
+      );
+      this.writeClusterKeys(cluster);
+      const stored = this.database
+        .prepare('SELECT path FROM catalog_entries WHERE cluster_id = ?')
+        .get(cluster.id) as { path: string } | undefined;
+      const entry = catalogEntryRowOfCluster(cluster);
+      if (!stored || !entry) return;
+      writeCatalogEntry(cluster, prepareCatalogProjectionStatements(this.database), {
+        ...entry,
+        path: stored.path,
+      });
     });
   }
 
