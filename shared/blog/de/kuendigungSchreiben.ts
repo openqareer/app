@@ -120,7 +120,7 @@ export const DE_KUENDIGUNG_SCHREIBEN: LocalizedGuide = {
       ],
       action: {
         label: 'Gegenangebot in Ruhe bewerten',
-        href: '/tariffs',
+        href: '/de/tariffs',
         note: 'Im Tarif Max gehört Unterstützung bei der Gehaltsverhandlung dazu. Was die anderen Tarife enthalten, steht daneben.',
         signedIn: true,
       },

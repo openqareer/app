@@ -28,7 +28,7 @@ export const DE_ETWAS_UEBER_SICH: LocalizedGuide = {
   updatedAt: '2026-12-21',
   primaryAction: {
     label: 'Tarife mit Interviewtraining ansehen',
-    href: '/tariffs',
+    href: '/de/tariffs',
     note: 'Im Training üben Sie Antworten für eine bestimmte Stelle. Es gehört zu den kostenpflichtigen Tarifen.',
     signedIn: true,
   },
