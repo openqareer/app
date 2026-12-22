@@ -137,3 +137,20 @@ describe('invariant tests', () => {
     expect(walkers.filter((file) => !known.has(file))).toEqual([]);
   });
 });
+
+describe('no machine time spent twice (B901)', () => {
+  const read = (name) => readFileSync(`.github/workflows/${name}`, 'utf8');
+  const main = read('verify-and-deploy.yml');
+  const release = main.slice(main.indexOf('\n  release:'), main.indexOf('\n  release-start:'));
+
+  // The deployed tree already passed tsgo and `npm run build` in the gates, and
+  // tsc emits nothing: another 80 s of it only delays the site.
+  it('builds the release archive without repeating the type check', () => {
+    expect(release).toContain('npm run build:fast');
+    expect(release).not.toMatch(/npm run build\n/);
+    expect(main).toContain('npx tsgo --noEmit');
+  });
+  it('drops the parity report of a head that was pushed over', () => {
+    expect(read('mockup-parity.yml')).toMatch(/concurrency:[\s\S]*cancel-in-progress: true/);
+  });
+});

@@ -14,3 +14,13 @@ export function isUnverifiedHeadExpiry(vacancyId: string, expiredAt: string): bo
     LYING_HEAD_PREFIXES.some((prefix) => vacancyId.startsWith(prefix))
   );
 }
+
+/**
+ * B878 22.12: снятиям этих источников пока нельзя верить. У darktrace и accenture адрес вакансии
+ * собран без имени доски Workday и всегда 404, а открытые вакансии сняты (проверено на JR101853);
+ * iCIMS (freehire) проверить нечем. Чистка их не берёт при любой дате снятия, пока не перепроверим.
+ */
+export const HELD_BACK_PREFIXES = ['src-darktrace-ai:', 'src-accenture:', 'src-fh-icims-'] as const;
+
+export const isHeldBackFromPurge = (vacancyId: string): boolean =>
+  HELD_BACK_PREFIXES.some((prefix) => vacancyId.startsWith(prefix));
