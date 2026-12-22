@@ -3,6 +3,7 @@ import { decodeFeedEntities, htmlToFeedText } from '../connectors/feedText';
 import { record, text } from './jsonVacancyRecord';
 import { WORKDAY_SOURCE_PREFIX } from './workdayBoardSources';
 import { freehireDetailTextSource } from './freehire/freehireFeeds';
+import { elementInnerHtml } from './htmlElement';
 import { TALEO_DETAIL, TALEO_SOURCE_PREFIX } from './taleoDetailText';
 
 /**
@@ -245,6 +246,8 @@ function publicCard(
     readonly path: (board: string) => RegExp;
     readonly family: NonNullable<DetailTextSource['family']>;
     readonly intervalMs: number;
+    /** Описание со страницы, на которой площадка не поставила разметку вакансии. */
+    readonly withoutMarkup?: (html: string) => string;
   },
 ): DetailTextSource {
   return {
@@ -257,12 +260,23 @@ function publicCard(
         ? `${url.origin}${url.pathname}`
         : undefined;
     },
-    readText: (payload) => (typeof payload === 'string' ? readJsonLdJobPosting(payload) : ''),
+    readText: (payload) =>
+      typeof payload === 'string'
+        ? readJsonLdJobPosting(payload) || (options.withoutMarkup?.(payload) ?? '')
+        : '',
     family: options.family,
     intervalMs: options.intervalMs,
     intervalJitterMs: 2_000,
     backoffOn403: true,
   };
+}
+
+/** Замер 22.12: у одной из 26 страниц Breezy разметки нет, описание стоит в `div.description`. */
+function breezyDescription(html: string): string {
+  const opening = /<div class="description">/.exec(html);
+  return opening
+    ? htmlToFeedText(elementInnerHtml(html, 'div', opening)?.content ?? '').trim()
+    : '';
 }
 
 const PAYLOCITY_HOST = 'recruiting.paylocity.com';
@@ -304,6 +318,7 @@ const PUBLIC_CARDS: Readonly<Record<string, DetailTextSource>> = {
     path: () => /^\/p\/[a-z0-9-]+$/i,
     family: { id: 'ats-breezy', perTick: 2 },
     intervalMs: 3_000,
+    withoutMarkup: breezyDescription,
   }),
 };
 

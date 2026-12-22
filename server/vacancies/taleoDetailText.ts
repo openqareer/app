@@ -11,24 +11,44 @@ export const TALEO_SOURCE_PREFIX = 'ats-taleo-';
  * robots.txt площадки пуст.
  */
 const CHUNK = /'!\*!([^']*)'/g;
+/** Тот же список целиком: рядом с кусками лежат поля простым текстом. */
+const FIELDS =
+  /fillList\('requisitionDescriptionInterface',\s*'descRequisition',\s*\[([\s\S]*?)\]\)/;
+const PLAIN = /'(?!!\*!)([^']{60,})'/g;
+/** Заголовок письма с откликом, а не часть вакансии. */
+const MAIL_SUBJECT = /^Submission for the position/i;
+const SENTENCE_WORDS = 10;
+
+/** Знак процента площадка оставляет как есть (`12% and`), без замены кусок не раскодировать. */
+function decoded(value: string | undefined): string {
+  try {
+    return decodeURIComponent((value ?? '').replace(/%(?![0-9a-f]{2})/gi, '%25'));
+  } catch {
+    return '';
+  }
+}
+
+/** Оклад с пояснением или условия найма бывают отдельным полем; адреса и названия короче фразы. */
+function plainSentences(page: string): string[] {
+  const list = FIELDS.exec(page)?.[1] ?? '';
+  return [...list.matchAll(PLAIN)]
+    .map((match) => decoded(match[1]).trim())
+    .filter(
+      (value) =>
+        !value.includes('<') &&
+        !MAIL_SUBJECT.test(value) &&
+        value.split(/\s+/).length >= SENTENCE_WORDS,
+    );
+}
 
 function readTaleoText(payload: unknown): string {
   if (typeof payload !== 'string') return '';
-  const seen = new Set<string>();
-  const parts: string[] = [];
-  for (const match of payload.matchAll(CHUNK)) {
-    let html: string;
-    try {
-      html = decodeURIComponent(match[1] ?? '');
-    } catch {
-      continue;
-    }
-    const text = htmlToFeedText(html).trim();
-    if (!text || seen.has(text)) continue;
-    seen.add(text);
-    parts.push(text);
-  }
-  return parts.join('\n\n');
+  const chunks = [...payload.matchAll(CHUNK)]
+    .map((match) => htmlToFeedText(decoded(match[1])).trim())
+    .filter((part) => part !== '');
+  if (chunks.length === 0) return '';
+  const sentences = plainSentences(payload).map((value) => htmlToFeedText(value).trim());
+  return [...new Set([...chunks, ...sentences])].join('\n\n');
 }
 
 export const TALEO_DETAIL: DetailTextSource = {
