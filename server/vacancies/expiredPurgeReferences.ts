@@ -5,7 +5,7 @@
  * `vacancy_subscription_items.vacancy_id` в список не входит: он ссылается на
  * таблицу `vacancies`, а не на пул.
  * `vacancy_hidden` тоже не входит: компанию скрывает служебная задача, а не человек; строку
- * скрытия чистка не трогает (B891).
+ * скрытия чистка не трогает, а приём отказывает вычищенной скрытой (B891).
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { sourceMemberKey } from './vacancyDeduplicator';

@@ -181,6 +181,29 @@ describe('B878 purge of long-expired vacancies', () => {
     expect([...store.refusedIntake([vacancy(1)]).closed]).toEqual([`${SOURCE}:1`]);
   });
 
+  it('B891: скрытая не возвращается и с новой датой площадки, карточка не стареет', async () => {
+    const { store, database, purge } = setup();
+    database
+      .prepare(
+        'INSERT INTO vacancy_hidden (vacancy_id, company_key, source_id, hidden_at) VALUES (?, ?, ?, ?)',
+      )
+      .run(`${SOURCE}:1`, 'acme', SOURCE, NOW);
+    store.markExpired([`${SOURCE}:1`, `${SOURCE}:2`], '2026-01-01T00:00:00.000Z');
+
+    await purge().step();
+
+    const reopened = [1, 2].map((n) => ({
+      ...vacancy(n),
+      publishedAt: '2026-12-15T00:00:00.000Z',
+    }));
+    // Вторая не скрыта: её работодатель открыл заново. Первая скрыта.
+    expect([...store.refusedIntake(reopened).closed]).toEqual([`${SOURCE}:1`]);
+    // Карточка старше срока и давно не в списках: без скрытия её бы забыли.
+    expect(database.prepare('SELECT id FROM vacancy_pool_gone ORDER BY id').all()).toEqual([
+      { id: `${SOURCE}:1` },
+    ]);
+  });
+
   it('counts without writing in dry mode', async () => {
     const { store, rows, purge } = setup();
     store.markExpired([`${SOURCE}:1`], OLD);

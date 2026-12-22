@@ -9,7 +9,7 @@ import { poolPayload, registerPoolText } from './poolText';
 import { createExpiryTrust } from './expiredPurgeTrust';
 import type { DatabaseSync } from 'node:sqlite';
 import { createPassCursor } from '../maintenance/passCursor';
-import { cardRecord } from './expiredPurgeCards';
+import { cardRecord, hasHiddenTable } from './expiredPurgeCards';
 import type { PurgeStage } from './expiredPurgeFailure';
 import {
   directlyReferenced,
@@ -289,8 +289,15 @@ function passBounds(nowMs: number) {
 /** Карточки старше срока, на которые никто не ссылается. */
 function dropOldCards(database: DatabaseSync, now: number): void {
   const cutoffMs = now - CARD_KEEP_DAYS * DAY_MS;
+  // Карточка скрытой не стареет: по ней приём отказывает, пока компанию не показали снова.
+  const shown = hasHiddenTable(database)
+    ? 'AND id NOT IN (SELECT vacancy_id FROM vacancy_hidden)'
+    : '';
   const old = database
-    .prepare('SELECT id FROM vacancy_pool_gone WHERE expired_at < ? AND coalesce(listed_ms, 0) < ?')
+    .prepare(
+      `SELECT id FROM vacancy_pool_gone
+        WHERE expired_at < ? AND coalesce(listed_ms, 0) < ? ${shown}`,
+    )
     .all(new Date(cutoffMs).toISOString(), cutoffMs) as { id: string }[];
   if (old.length === 0) return;
   const referenced = peopleReferencedIds(database);

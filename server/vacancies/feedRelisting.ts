@@ -6,6 +6,7 @@
  */
 import type { DatabaseSync } from 'node:sqlite';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
+import { hasHiddenTable } from './expiredPurgeCards';
 import { confirmsLiveness } from './poolLiveness';
 
 export const FEED_RELISTED_TABLE = `
@@ -37,12 +38,8 @@ const RETIRED = `(
 const fromOfficialFeed = (vacancy: UnifiedVacancy): boolean =>
   vacancy.status === 'active' && confirmsLiveness(vacancy.provenance?.sourceId ?? '');
 
-/** Таблицу скрытых заводит кураторство: в базе, где его не было, её нет. */
 function notHidden(database: DatabaseSync): string {
-  const exists = database
-    .prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'vacancy_hidden'`)
-    .get();
-  return exists
+  return hasHiddenTable(database)
     ? 'AND NOT EXISTS (SELECT 1 FROM vacancy_hidden h WHERE h.vacancy_id = j.value)'
     : '';
 }
