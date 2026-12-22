@@ -12,6 +12,8 @@ export interface PackagePlace {
   readonly employer: string;
   readonly title: string;
   readonly period: string;
+  readonly startDate?: string;
+  readonly endDate?: string;
   readonly language: ProfileLanguage;
   readonly teamSize?: number;
   readonly tools: readonly string[];
@@ -55,6 +57,8 @@ export interface PackageRequest {
   readonly skillLanguage: ProfileLanguage;
   /** Прошлая реплика консультанта: короткий ответ «38 человек» без неё не понять. */
   readonly question: string;
+  /** `question` — уточнение прежнего пакета: второй раз о том же не спрашиваем. */
+  readonly clarified: boolean;
   readonly today: string;
 }
 
@@ -102,6 +106,8 @@ function placesOf(
     employer: entry.employerRealName ?? entry.employer ?? '',
     title: entry.title ?? '',
     period: periodOf(entry),
+    ...(entry.startDate ? { startDate: entry.startDate } : {}),
+    ...(entry.endDate && !entry.current ? { endDate: entry.endDate } : {}),
     language: languageOf(entry.id),
     ...(entry.teamSize ? { teamSize: entry.teamSize } : {}),
     tools: entry.skills ?? [],
@@ -127,6 +133,7 @@ export function buildPackageRequest(input: {
   readonly memory: readonly RewriteMemory[];
   readonly story: string;
   readonly question?: string;
+  readonly clarified?: boolean;
   readonly today: string;
 }): PackageRequest {
   // Чувствительное (здоровье, семья) в профиль не идёт и модели не показывается.
@@ -166,6 +173,7 @@ export function buildPackageRequest(input: {
     projectLanguage: languageOf(projects.map((item) => item.description ?? '').join('\n')),
     skillLanguage: languageOf(skills.join('\n')),
     question: input.question ?? '',
+    clarified: input.clarified ?? false,
     today: input.today,
   };
 }

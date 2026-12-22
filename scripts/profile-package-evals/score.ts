@@ -5,6 +5,22 @@ import type { StoryCase } from './stories';
 
 const PROSE = new Set(['about', 'result', 'project']);
 
+type Check = readonly [passed: boolean, problem: string];
+
+/** Перенос строк в новое место и вопрос о спорном сроке. */
+function placeChecks({ expect: want }: StoryCase, { lines, clarify }: CheckedContent): Check[] {
+  const moved = new Set(
+    lines.flatMap((line) => (line.dependsOn ? (line.replacesMemoryIds ?? []) : [])),
+  );
+  return [
+    ...(want.moved ?? []).map((id): Check => [moved.has(id), `строка ${id} не перенесена`]),
+    [
+      want.clarify === undefined || Boolean(clarify) === want.clarify,
+      `вопрос: ${clarify ?? 'нет'}`,
+    ],
+  ];
+}
+
 /** Что в пакете не так; пустой список — рассказ разобран верно. */
 export function scoreStory(story: StoryCase, content: CheckedContent): string[] {
   const { lines, droppedFactIds } = content;
@@ -36,6 +52,7 @@ export function scoreStory(story: StoryCase, content: CheckedContent): string[] 
         of('project').filter((line) => !line.projectId).length === want.newProjects,
       'число новых проектов',
     ],
+    ...placeChecks(story, content),
     [want.newPlaces === undefined || of('place').length === want.newPlaces, 'число новых мест'],
     [of('skill').length >= (want.minSkills ?? 0), `навыков ${of('skill').length}`],
     [lines.length >= (want.minLines ?? 0), `строк ${lines.length}`],

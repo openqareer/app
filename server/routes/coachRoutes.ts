@@ -20,7 +20,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { STAGE_TO_PHASE, type CoachTurnInput, type MarketObservation } from '../domain/coach';
 import { checkGeneratedTextFacts } from '../domain/generatedTextFactGate';
-import { runProfilePackage } from '../orchestration/profilePackageRun';
+import { awaitsAnswer, runProfilePackage } from '../orchestration/profilePackageRun';
 import { tellsAboutWork } from '../domain/profilePackageTrigger';
 import { profileReplyDraft, withoutProfileRecital } from '../domain/profileRecital';
 import { selectCoachPhase } from '../orchestration/coachPhaseRouter';
@@ -303,7 +303,11 @@ function wantsProfilePackage(
   body: { readonly profilePackage?: boolean; readonly isService?: boolean; readonly content: string; readonly stage?: string },
 ): boolean {
   if (!body.profilePackage || body.isService || body.stage === 'diary') return false;
-  if (!deps.profilePackageComposer || !tellsAboutWork(body.content)) return false;
+  if (!deps.profilePackageComposer) return false;
+  const answers =
+    !body.content.trim().endsWith('?') &&
+    awaitsAnswer(deps.candidateStore.profilePackages.list(candidateId)[0]);
+  if (!answers && !tellsAboutWork(body.content)) return false;
   return correctionCards(deps.candidateStore.getSnapshot(candidateId), body.content).length === 0;
 }
 

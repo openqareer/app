@@ -38,6 +38,7 @@ export function profilePackageView(item: StoredProfilePackage): ProfilePackageVi
     messageId: item.messageId,
     status: isStale(item) ? 'failed' : item.status,
     lines: item.content.lines.map(packageLineView),
+    ...(item.content.clarify ? { clarify: item.content.clarify } : {}),
     ...(item.applied ? { appliedCount: item.applied.count } : {}),
   };
 }
@@ -80,14 +81,41 @@ function questionBefore(messages: readonly PackageMessage[], latest: PackageMess
   return asked?.content.slice(-QUESTION_CHARS) ?? '';
 }
 
-function requestOf(store: Store, candidateId: string, story: string, question: string) {
+/** Консультант спросил о сроке, ответа ещё нет: следующая реплика — ответ, даже из двух слов. */
+export function awaitsAnswer(item: StoredProfilePackage | undefined): boolean {
+  if (item?.status !== 'proposed' && item?.status !== 'applied') return false;
+  return Boolean(item.content.clarify);
+}
+
+/** Остальные строки кандидат уже внёс, а вопрос остался: ответ читается вместе с тем рассказом. */
+function answeredPackage(
+  store: Store,
+  candidateId: string,
+  messages: readonly PackageMessage[],
+  latest: PackageMessage,
+): StoredProfilePackage[] {
+  const before = messages.slice(0, messages.indexOf(latest));
+  const said = before.filter((message) => message.role === 'user').at(-1);
+  return store.profilePackages
+    .list(candidateId)
+    .filter(
+      (item) => item.status === 'applied' && item.messageId === said?.id && awaitsAnswer(item),
+    );
+}
+
+function requestOf(
+  store: Store,
+  candidateId: string,
+  story: string,
+  question: { readonly question: string; readonly clarified: boolean },
+) {
   const { resume, memory } = store.getSnapshot(candidateId);
   const today = new Date().toISOString().slice(0, 10);
   return buildPackageRequest({
     draft: resume?.draft ?? EMPTY_RESUME_DRAFT,
     memory,
     story,
-    question,
+    ...question,
     today,
   });
 }
@@ -104,12 +132,18 @@ export async function runProfilePackage(
   const latest = messages.filter((message) => message.role === 'user').at(-1);
   if (!latest) return;
   const { store } = deps;
-  const open = openPackages(store, candidateId, messages, latest.id);
+  const waiting = openPackages(store, candidateId, messages, latest.id);
+  const open = waiting.length > 0 ? waiting : answeredPackage(store, candidateId, messages, latest);
   const { story, messageIds, merged } = storyOf(messages, latest, open);
   const id = store.profilePackages.start(candidateId, latest.id, messageIds);
   if (!id) return;
   try {
-    const question = questionBefore(messages, latest);
+    // Ответ на вопрос из прежнего пакета без самого вопроса непонятен.
+    const asked = merged ? open.at(-1)?.content.clarify : undefined;
+    const question = {
+      question: asked ?? questionBefore(messages, latest),
+      clarified: asked !== undefined,
+    };
     const composed = await deps.composer.compose(requestOf(store, candidateId, story, question));
     if (!composed) {
       store.profilePackages.update(candidateId, id, 'preparing', { status: 'failed' });
@@ -118,7 +152,7 @@ export async function runProfilePackage(
     }
     const { content, ...usage } = composed;
     deps.log({ event: 'profile-package-composed', lines: content.lines.length, ...usage });
-    if (content.lines.length === 0) {
+    if (content.lines.length === 0 && !content.clarify) {
       // Все строки отброшены проверкой — сказанное не теряем: рассказ можно собрать ещё раз.
       if (composed.refused > 0)
         store.profilePackages.update(candidateId, id, 'preparing', { status: 'failed' });

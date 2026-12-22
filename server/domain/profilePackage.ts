@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   PROFILE_ABOUT_MAX,
+  PROFILE_PACKAGE_CLARIFY_MAX,
   PROFILE_PACKAGE_LINE_KINDS,
   PROFILE_PACKAGE_MAX_LINES,
   PROFILE_PACKAGE_TEXT_MAX,
@@ -59,6 +60,8 @@ export const packageContentSchema = z
     droppedFactIds: z.array(z.string().max(120)).max(300),
     /** Реплики кандидата, из которых собран пакет: источник новых записей профиля. */
     messageIds: z.array(z.string().max(120)).max(500).default([]),
+    /** Что уточнить у кандидата: срок из рассказа не сходится с датами. */
+    clarify: z.string().max(PROFILE_PACKAGE_CLARIFY_MAX).optional(),
     /** Факты исключённых строк: повторное внесение их тоже не снимает. */
     keptFactIds: z.array(z.string().max(120)).optional(),
   })

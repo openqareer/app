@@ -21,6 +21,10 @@ export interface StoryCase {
     readonly minLines?: number;
     readonly maxLines?: number;
     readonly teamSize?: number;
+    /** Строки прежнего места, которые должны встать под новым. */
+    readonly moved?: readonly string[];
+    /** Консультант должен (или не должен) переспросить о сроке. */
+    readonly clarify?: boolean;
     /** Сырые записи, которых после внесения не остаётся. */
     readonly gone?: readonly string[];
   };
@@ -230,5 +234,67 @@ export const STORIES: readonly StoryCase[] = [
     question: 'Сколько человек было у вас в команде в «Сфера Платежи»?',
     story: 'в команде было 38 человек',
     expect: { teamSize: 38, minLines: 1, maxLines: 1, language: 'ru' },
+  },
+  {
+    id: 'split-place',
+    draft: {
+      ...empty,
+      candidate: { about: 'Предприниматель в общественном питании.' },
+      experience: [
+        {
+          id: 'group',
+          chronologyMemoryId: 'c1',
+          title: 'Основатель',
+          employer: 'Группа Теремок-Юг',
+          startDate: '2024-02',
+          current: true,
+          bulletMemoryIds: ['g1', 'g2', 'g3'],
+        },
+      ],
+      skills: [],
+    },
+    memory: [
+      bullet('g1', 'Открыл 3 кофейни у вокзалов и вывел их на прибыль за год.'),
+      bullet('g2', 'Запустил пекарню «Хлебный двор» с производством 900 булок в день.'),
+      bullet('g3', 'Заключил договоры на поставку хлеба пекарни «Хлебный двор» с 14 магазинами.'),
+    ],
+    story:
+      'Пекарню «Хлебный двор» заведи отдельным местом работы: я её основатель, начал в мае 2026 года. Группу оставь параллельно, под ней кофейни. В пекарне у меня 11 человек.',
+    expect: {
+      newPlaces: 1,
+      moved: ['g2', 'g3'],
+      never: [/параллельн|отдельн/iu],
+      teamSize: 11,
+      clarify: false,
+      language: 'ru',
+    },
+  },
+  {
+    id: 'period-conflict',
+    draft: {
+      ...empty,
+      candidate: {},
+      experience: [
+        {
+          id: 'shop',
+          chronologyMemoryId: 'c1',
+          title: 'Управляющий магазином',
+          employer: 'Садовый центр «Липа»',
+          startDate: '2026-06',
+          current: true,
+          bulletMemoryIds: [],
+        },
+      ],
+      skills: [],
+    },
+    memory: [],
+    story:
+      'В «Липе» я поднял выручку магазина на 35 процентов за три года. Ещё собрал смену из 8 продавцов.',
+    expect: {
+      never: [/тр[иё]х? (?:года|лет)|3 года/iu],
+      teamSize: 8,
+      clarify: true,
+      language: 'ru',
+    },
   },
 ];

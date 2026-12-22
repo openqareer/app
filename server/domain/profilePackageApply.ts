@@ -25,6 +25,8 @@ export interface AppliedPackage {
   readonly memories: readonly PackageMemory[];
   /** Записи беседы, которые пакет заменил или отбросил. */
   readonly supersededFactIds: readonly string[];
+  /** Из них — строки мест, которые пакет заменил: они уходят, откуда бы ни пришли. */
+  readonly replacedFactIds: readonly string[];
   /** Тексты внесённых строк: их показывает «История». */
   readonly texts: readonly string[];
 }
@@ -101,6 +103,8 @@ function linkedMemoryIds(draft: ResumeDraft): Set<string> {
 class PackageWriter {
   private readonly memories: PackageMemory[] = [];
   private readonly superseded = new Set<string>();
+  /** Строки профиля, вместо которых встали новые. */
+  private readonly replaced = new Set<string>();
   /** Факты строк, которые не внесены: они остаются в памяти, иначе сказанное пропало бы. */
   private readonly kept = new Set<string>();
   private readonly texts: string[] = [];
@@ -130,10 +134,14 @@ class PackageWriter {
     }
     if (lines.length > 0) content.droppedFactIds.forEach((id) => this.superseded.add(id));
     const linked = linkedMemoryIds(this.draft);
+    const leaves = (id: string) => !this.kept.has(id) && !linked.has(id);
     return {
       draft: this.draft,
       memories: this.memories,
-      supersededFactIds: [...this.superseded].filter((id) => !this.kept.has(id) && !linked.has(id)),
+      supersededFactIds: [...this.superseded].filter(leaves),
+      replacedFactIds: [...this.replaced, ...this.wordsBehind(this.replaced, linked)].filter(
+        leaves,
+      ),
       texts: this.texts,
     };
   }
@@ -252,12 +260,35 @@ class PackageWriter {
     const replaced = this.untouched(line);
     const stays = entry.bulletMemoryIds.filter((id) => !replaced.has(id));
     const twin = stays.some((id) => saysTheSame(this.statements.get(id) ?? '', line.text));
+    if (!twin && stays.length >= MAX_BULLETS_PER_PLACE) return 'skipped';
+    this.takeFromOthers(entry.id, replaced);
     if (twin) return 'present';
-    if (stays.length >= MAX_BULLETS_PER_PLACE) return 'skipped';
     const memoryId = this.remember(line, line.text);
     const at = entry.bulletMemoryIds.findIndex((id) => replaced.has(id));
     const bullets = at < 0 ? [...stays, memoryId] : insertedAt(stays, at, memoryId);
     return this.changePlace(line, (place) => ({ ...place, bulletMemoryIds: bullets }));
+  }
+
+  /** Слова, из которых консультант написал ушедшие строки: под прежним местом им больше не стоять. */
+  private wordsBehind(gone: ReadonlySet<string>, linked: ReadonlySet<string>): string[] {
+    const bullets = (this.draft.factRewrites ?? []).flatMap((rewrite) => rewrite.bullets);
+    const sources = (ids: ReadonlySet<string>) =>
+      bullets.filter(({ memoryId }) => ids.has(memoryId)).flatMap((item) => item.sourceFactIds);
+    const live = new Set(sources(linked));
+    return sources(gone).filter((id) => !live.has(id));
+  }
+
+  /** Результат перешёл к другому месту: на прежнем он не остаётся. */
+  private takeFromOthers(placeId: string, moved: ReadonlySet<string>): void {
+    moved.forEach((id) => this.replaced.add(id));
+    this.draft = {
+      ...this.draft,
+      experience: this.draft.experience.map((place) =>
+        place.id === placeId || !place.bulletMemoryIds.some((id) => moved.has(id))
+          ? place
+          : { ...place, bulletMemoryIds: place.bulletMemoryIds.filter((id) => !moved.has(id)) },
+      ),
+    };
   }
 
   private placeOf(line: PackageLine): ResumeExperienceInput | undefined {
@@ -293,7 +324,7 @@ class PackageWriter {
     const next: ResumeProjectInput = {
       ...base,
       description: line.text,
-      ...(employer && !base.employer ? { employer } : {}),
+      ...(employer ? { employer } : {}),
       ...(url && !base.url ? { url } : {}),
       ...(startDate && !base.startDate ? { startDate } : {}),
       ...(endDate && !base.endDate && !base.current ? { endDate } : {}),

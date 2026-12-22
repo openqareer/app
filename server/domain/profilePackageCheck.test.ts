@@ -339,3 +339,120 @@ describe('unsourcedNames', () => {
     expect(unsourcedNames('Работала в Газпроме', ['работала в банке'])).toEqual(['Газпроме']);
   });
 });
+
+describe('перенос результатов в другое место', () => {
+  const told =
+    'Школу ухода заведи отдельным местом: я её основатель, начала в июле 2026 года. Клинику оставь.';
+  const line = { text: 'Обучила 12 новичков.', replaces: ['e1.2'], from: [] };
+  const founder = { title: 'Основатель', employer: 'Школа ухода', start: '2026-07', current: true };
+  const check = (value: object, words = told) =>
+    checkPackageOutput(
+      buildPackageRequest({ draft, memory, story: words, today: '2026-12-23' }),
+      answer(value),
+    ).content;
+
+  it('строка прежнего места встаёт под новым и уходит со старого', () => {
+    const { lines } = check({
+      places: [{ place: 'new1', new: { ...founder, from: ['s1'] }, lines: [line] }],
+    });
+    const created = lines.find((item) => item.kind === 'place')!;
+    expect(created.fields).toMatchObject({ employer: 'Школа ухода', startDate: '2026-07' });
+    expect(lines.find((item) => item.kind === 'result')).toMatchObject({
+      dependsOn: created.id,
+      previous: 'ну обучили мы там 12 новичков',
+      replacesMemoryIds: ['b2'],
+    });
+  });
+
+  it('просьбу о разделах результатом не пишет', () => {
+    const words = 'Клинику оставь параллельно, с марта 2017 года.';
+    const lines = [{ text: 'Работала в клинике параллельно с марта 2017 года', from: ['s1'] }];
+    expect(check({ places: [{ place: 'e1', lines }] }, words).lines).toEqual([]);
+  });
+
+  it('место, о котором кандидат не говорил, чужих строк не забирает', () => {
+    const two = {
+      ...draft,
+      experience: [
+        ...draft.experience,
+        { ...draft.experience[0]!, id: 'exp-2', employer: 'Госпиталь', bulletMemoryIds: [] },
+      ],
+    };
+    const { lines } = checkPackageOutput(
+      buildPackageRequest({ draft: two, memory, story: told, today: '2026-12-23' }),
+      answer({ places: [{ place: 'e2', lines: [{ ...line, from: ['s1'] }] }] }),
+    ).content;
+    expect(lines.some((item) => item.replacesMemoryIds)).toBe(false);
+  });
+});
+
+describe('повтор в одном пакете', () => {
+  it('ту же мысль другими словами второй строкой не ставит', () => {
+    const from = ['s2', 's3'];
+    const { lines } = checkPackageOutput(
+      request,
+      answer(
+        place({
+          lines: [
+            { text: 'Ввела чек-лист назначений и сократила ошибки на 30 %', from },
+            { text: 'Внедрила чек-лист, сократила ошибки назначений на 30 %', from },
+            { text: 'Обучила 12 новичков за год', from },
+          ],
+        }),
+      ),
+    ).content;
+    expect(lines.map(({ text }) => text)).toEqual([
+      'Ввела чек-лист назначений и сократила ошибки на 30 %.',
+      'Обучила 12 новичков за год.',
+    ]);
+  });
+});
+
+describe('срок результата и даты места', () => {
+  const ask = (text: string, words: string, clarify?: string) =>
+    checkPackageOutput(
+      buildPackageRequest({
+        draft: {
+          ...draft,
+          experience: [{ ...draft.experience[0]!, startDate: '2026-07' }],
+        },
+        memory,
+        story: words,
+        today: '2026-12-23',
+      }),
+      answer({ ...place({ lines: [{ text, from: ['s1'] }] }), clarify }),
+    );
+
+  it('срок длиннее места не вносится, консультант спрашивает', () => {
+    const words = 'Сократила ошибки назначений на 30 % за два года.';
+    const { content, problems } = ask(words, words);
+    expect(content.lines).toEqual([]);
+    expect(content.clarify).toContain('за два года');
+    expect(content.clarify).toContain('Клиника «Северная»');
+    expect(problems.join()).toContain('длиннее самого места');
+  });
+
+  it('вопрос модели берётся раньше готового, не вопрос — нет', () => {
+    const words = 'Сократила ошибки назначений на 30 % за два года.';
+    expect(ask(words, words, 'Два года или пять месяцев?').content.clarify).toBe(
+      'Два года или пять месяцев?',
+    );
+    expect(ask(words, words, 'Проверь срок').content.clarify).toContain('за два года');
+  });
+
+  it('модель убрала срок молча — строка вносится, вопрос остаётся', () => {
+    const { content } = ask(
+      'Сократила ошибки назначений на 30 %.',
+      'Сократила ошибки назначений на 30 % за два года.',
+    );
+    expect(content.lines).toHaveLength(1);
+    expect(content.clarify).toContain('за два года');
+  });
+
+  it('срок в пределах места проходит без вопроса', () => {
+    const words = 'Сократила ошибки назначений на 30 % за пять месяцев.';
+    const { content } = ask(words, words);
+    expect(content.lines).toHaveLength(1);
+    expect(content.clarify).toBeUndefined();
+  });
+});

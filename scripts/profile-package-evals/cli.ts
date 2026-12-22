@@ -54,7 +54,7 @@ async function runOne(story: StoryCase, attempt: number) {
       )
     : [];
   process.stdout.write(
-    `${[head, ...problems.map((problem) => `    ! ${problem}`), ...body].join('\n')}\n`,
+    `${[head, ...(composed?.content.clarify ? [`    ? ${composed.content.clarify}`] : []), ...problems.map((problem) => `    ! ${problem}`), ...body].join('\n')}\n`,
   );
   return { passed: problems.length === 0, cost: composed?.costUsd ?? 0 };
 }

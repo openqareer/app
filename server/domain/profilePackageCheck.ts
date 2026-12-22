@@ -1,10 +1,14 @@
 import type { CheckedContent, PackageLine } from './profilePackage';
-import { PROFILE_PACKAGE_MAX_LINES } from '../../shared/profilePackage';
+import {
+  PROFILE_PACKAGE_CLARIFY_MAX,
+  PROFILE_PACKAGE_MAX_LINES,
+} from '../../shared/profilePackage';
 import type { PackageOutput } from './profilePackagePrompt';
-import type { PackagePlace, PackageRequest } from './profilePackageRequest';
+import type { PackagePlace, PackagePlaceLine, PackageRequest } from './profilePackageRequest';
 import { arithmeticFails, speaksInFirstPerson } from './experienceFactRewrite';
 import { unsourcedNames } from './profilePackageNames';
 import { textLanguage, type ProfileLanguage } from './profileLanguage';
+import { longerThanPlace, type PlaceDates } from './periodConflict';
 import { quantityFacts, unsourcedQuantities } from './quantityFacts';
 
 /**
@@ -17,6 +21,8 @@ export interface PackageCheck {
   readonly problems: readonly string[];
   /** Ответу не хватает целого раздела или нескольких строк: стоит спросить ещё раз. */
   readonly incomplete: boolean;
+  /** Результаты есть, а навыков почти нет: модель ответила небрежно. */
+  readonly thin: boolean;
 }
 
 const LINE_MIN = 8;
@@ -76,11 +82,15 @@ function stems(text: string): string[] {
   return [...new Set(words.map((word) => word.slice(0, 5)))];
 }
 
-export function saysTheSame(left: string, right: string): boolean {
+const SAME_SHARE = 0.85;
+/** Уточнение модель часто пишет другими словами: в одном месте пакета хватает и меньшего сходства. */
+const RETOLD_SHARE = 0.6;
+
+export function saysTheSame(left: string, right: string, share = SAME_SHARE): boolean {
   const [a, b] = [stems(left), stems(right)];
   const [short, long] = a.length <= b.length ? [a, b] : [b, a];
   if (short.length === 0) return false;
-  return short.filter((stem) => long.includes(stem)).length / short.length >= 0.85;
+  return short.filter((stem) => long.includes(stem)).length / short.length >= share;
 }
 
 interface Evidence {
@@ -90,6 +100,24 @@ interface Evidence {
   readonly weak: boolean;
 }
 
+/** «Заведи отдельно», «оставь параллельно»: как разложить профиль, а не что сделано. */
+const LAYOUT_REQUEST =
+  /(?:^|[^\p{L}])(?:заведи|оставь|размести|перенеси|вынеси)(?=$|[^\p{L}])|^(?:please\s+)?(?:keep|move|put|split)\s/iu;
+const PARALLEL = /параллельн|parallel|alongside/iu;
+const DATES_ONLY = /параллельн|parallel|(?:19|20)\d{2}/iu;
+
+/** Просьба о разделах, пересказанная как результат: «вёл параллельно с ноября 2025». */
+function retellsLayout(text: string, sentences: readonly string[]): boolean {
+  return (
+    sentences.length > 0 &&
+    sentences.every((said) => LAYOUT_REQUEST.test(said)) &&
+    DATES_ONLY.test(text) &&
+    quantityFacts(text).every(({ value }) => value >= 1900 && value < 2100)
+  );
+}
+
+const NO_EVIDENCE: Evidence = { sentences: [], sourceFactIds: [], weak: false };
+
 class PackageChecker {
   private readonly lines: PackageLine[] = [];
   private readonly problems: string[] = [];
@@ -98,6 +126,11 @@ class PackageChecker {
   private readonly weak: ReadonlySet<string>;
   private readonly gender: Gender | undefined;
   private aboutRefused = false;
+  /** Просьба «оставь параллельно» попала в текст правки: ответ стоит исправить. */
+  private layoutLeaked = false;
+  /** Строки профиля, вместо которых уже встала новая. */
+  private readonly taken = new Set<string>();
+  private conflict: { readonly said: string; readonly group: string } | undefined;
 
   constructor(
     private readonly request: PackageRequest,
@@ -128,16 +161,54 @@ class PackageChecker {
     const missed = [...this.missedNumbers(), ...this.erasedNumbers()];
     const incomplete =
       this.aboutRefused ||
+      this.layoutLeaked ||
       noSkills ||
       missed.length > 0 ||
       this.problems.length >= REFUSED_FOR_RETRY;
     this.problems.push(...missed);
+    const clarify = this.clarify();
     if (noSkills) this.refuse('skills: в рассказе видно больше навыков, перечисли их');
     return {
       incomplete,
-      content: { lines: this.lines.slice(0, PROFILE_PACKAGE_MAX_LINES), droppedFactIds },
+      thin: noSkills,
+      content: {
+        lines: this.lines.slice(0, PROFILE_PACKAGE_MAX_LINES),
+        droppedFactIds,
+        ...(clarify ? { clarify } : {}),
+      },
       problems: this.problems,
     };
+  }
+
+  /** Спорный срок в профиль не идёт: консультант спрашивает о нём одним вопросом. */
+  private clarify(): string | undefined {
+    if (this.request.clarified) return undefined;
+    const asked = clean(this.output.clarify ?? '');
+    if (asked.endsWith('?') && asked.length <= PROFILE_PACKAGE_CLARIFY_MAX) return asked;
+    if (!this.conflict) return undefined;
+    const { said, group } = this.conflict;
+    const question =
+      textLanguage(this.request.sentences.map(({ text }) => text).join(' ')) === 'en'
+        ? `“${said}” is longer than the dates of “${group}”. Which is right?`
+        : `«${said}» больше, чем длится «${group}» по датам. Как правильно?`;
+    return question.length <= PROFILE_PACKAGE_CLARIFY_MAX ? question : undefined;
+  }
+
+  /** Модель убрала спорный срок сама: строка годится, но спросить о нём всё равно надо. */
+  private noteDispute(sentences: readonly string[], dates: PlaceDates, group: string): void {
+    const said = sentences
+      .map((text) => longerThanPlace(text, dates, this.request.today))
+      .find((span) => span !== null);
+    if (said) this.conflict ??= { said, group };
+  }
+
+  /** Срок длиннее самого места: строка не вносится, пока кандидат не уточнит. */
+  private contradicts(text: string, dates: PlaceDates, group: string): boolean {
+    const said = longerThanPlace(text, dates, this.request.today);
+    if (!said) return false;
+    this.conflict ??= { said, group };
+    this.refuse(`«${text.slice(0, 160)}»: срок «${said}» длиннее самого места, напиши без срока`);
+    return true;
   }
 
   /** Число из рассказа, которого нет ни в одной правке, — потерянный факт, если это не слабое место. */
@@ -146,10 +217,14 @@ class PackageChecker {
       this.lines.map((line) => `${line.text} ${JSON.stringify(line.fields ?? {})}`).join('\n'),
     );
     const stands = quantityFacts(this.standing().join('\n'));
+    const disputed = new Set(quantityFacts(this.conflict?.said ?? '').map(({ value }) => value));
     return this.request.sentences.flatMap(({ key, text }) => {
       if (this.weak.has(key) || CHAT_TALK.test(text.replace(CHAT_TALK, ' '))) return [];
       const lost = quantityFacts(text.replace(CHAT_TALK, ' ')).filter(
-        ({ value }) => value > 3 && ![...written, ...stands].some((fact) => fact.value === value),
+        ({ value }) =>
+          value > 3 &&
+          !disputed.has(value) &&
+          ![...written, ...stands].some((fact) => fact.value === value),
       );
       if (lost.length === 0) return [];
       const numbers = [...new Set(lost.map(({ value }) => value))].join(', ');
@@ -232,6 +307,10 @@ class PackageChecker {
     if (this.gender && genders([text]).some((gender) => gender !== this.gender)) {
       return this.refuse(`${quote}: кандидат говорит о себе в другом роде`);
     }
+    if (this.leaksLayout(text)) {
+      this.layoutLeaked = true;
+      return this.refuse(`${quote}: «параллельно» — просьба о разделах, напиши без неё`);
+    }
     const written = textLanguage(text);
     if (written && written !== language) {
       return this.refuse(`${quote}: язык этого раздела — ${language}`);
@@ -250,6 +329,13 @@ class PackageChecker {
     }
     if (arithmeticFails(text)) return this.refuse(`${quote}: числа противоречат друг другу`);
     return true;
+  }
+
+  /** «Параллельно» кандидат сказал только о том, как разложить профиль. */
+  private leaksLayout(text: string): boolean {
+    if (!PARALLEL.test(text)) return false;
+    const said = [...this.story.values()].filter((own) => PARALLEL.test(own));
+    return said.length > 0 && said.every((own) => LAYOUT_REQUEST.test(own));
   }
 
   private has(kind: PackageLine['kind'], experienceId: string): boolean {
@@ -344,8 +430,8 @@ class PackageChecker {
         ? { id: known.experienceId, group: groupOf(known.employer, known.title), place: known }
         : this.newPlace(proposal);
       if (!target) continue;
-      const { place, ...link } = target;
-      this.placeLines(proposal, link, place);
+      const { place, dates = place ?? {}, ...link } = target;
+      this.placeLines(proposal, link, place, dates);
       this.team(proposal, link, place);
       this.tools(proposal, link, place);
     }
@@ -384,7 +470,7 @@ class PackageChecker {
       { kind: 'place', group, text, fields: { title, employer, ...dates } },
       evidence,
     );
-    return { id: lineId, group, dependsOn: lineId, place: undefined };
+    return { id: lineId, group, dependsOn: lineId, dates, place: undefined };
   }
 
   /** Год даты должен звучать в рассказе; у текущего дела окончания нет. */
@@ -407,33 +493,29 @@ class PackageChecker {
     proposal: PackageOutput['places'][number],
     link: PlaceLink,
     place: PackagePlace | undefined,
+    dates: PlaceDates,
   ): void {
     const language = place?.language ?? this.newPlaceLanguage();
-    const taken = new Set<string>();
+    const own = place?.lines ?? [];
+    const movable = this.movableTo(link, place);
     for (const item of proposal.lines) {
-      const evidence = this.evidence(item.from);
+      const replaced = this.replacedBy(item.replaces ?? [], [...own, ...movable]);
+      // Перенесённая строка стоит на тексте профиля, слов рассказа у неё может не быть.
+      const evidence = this.evidence(item.from) ?? (replaced.length > 0 ? NO_EVIDENCE : null);
       const text = sentence(item.text);
       if (!evidence || text.length < LINE_MIN || text.length > LINE_MAX) continue;
-      const replaced = (item.replaces ?? []).flatMap((key) => {
-        const line = place?.lines.find((candidate) => candidate.key === key);
-        return line && !taken.has(line.memoryId) ? [line] : [];
-      });
-      const others = (place?.lines ?? []).filter((line) => !replaced.includes(line));
+      const others = own.filter((line) => !replaced.includes(line));
       if (others.some((line) => saysTheSame(line.text, text))) continue;
-      if (replaced.length === 1 && replaced[0]!.text === text) continue;
+      if (replaced.length === 1 && own.includes(replaced[0]!) && replaced[0]!.text === text)
+        continue;
       // Одно дело не стоит под двумя местами: остаётся то, где модель назвала его первым.
-      if (this.lines.some((line) => line.kind === 'result' && saysTheSame(line.text, text)))
-        continue;
-      if (
-        !this.passes(
-          text,
-          evidence,
-          language,
-          (place?.lines ?? []).map((line) => line.text),
-        )
-      )
-        continue;
-      replaced.forEach((line) => taken.add(line.memoryId));
+      if (this.alreadyWritten(text, link.id)) continue;
+      if (replaced.length === 0 && retellsLayout(text, evidence.sentences)) continue;
+      const known = [...own, ...replaced].map((line) => line.text);
+      if (!this.passes(text, evidence, language, known)) continue;
+      if (this.contradicts(text, dates, link.group)) continue;
+      this.noteDispute(evidence.sentences, dates, link.group);
+      replaced.forEach((line) => this.taken.add(line.memoryId));
       this.add(
         {
           kind: 'result',
@@ -451,6 +533,30 @@ class PackageChecker {
         evidence,
       );
     }
+  }
+
+  private alreadyWritten(text: string, placeId: string): boolean {
+    return this.lines.some(
+      (line) =>
+        line.kind === 'result' &&
+        saysTheSame(line.text, text, line.experienceId === placeId ? RETOLD_SHARE : SAME_SHARE),
+    );
+  }
+
+  private replacedBy(keys: readonly string[], lines: readonly PackagePlaceLine[]) {
+    return keys.flatMap((key) => {
+      const line = lines.find((candidate) => candidate.key === key);
+      return line && !this.taken.has(line.memoryId) ? [line] : [];
+    });
+  }
+
+  /** Чужие строки переходят только к месту, которое кандидат заводит или называет в рассказе. */
+  private movableTo(link: PlaceLink, place: PackagePlace | undefined): PackagePlaceLine[] {
+    const employer = nameKey(place?.employer ?? '');
+    const named =
+      employer.length > 0 && nameKey([...this.story.values()].join(' ')).includes(employer);
+    if (!link.dependsOn && !named) return [];
+    return this.request.places.filter((other) => other !== place).flatMap((other) => other.lines);
   }
 
   private newPlaceLanguage(): ProfileLanguage {
@@ -534,7 +640,7 @@ class PackageChecker {
           ...(known ? { projectId: known.projectId, previous: known.description } : {}),
           fields: {
             name: known?.name ?? name,
-            ...(employer && !known?.employer ? { employer } : {}),
+            ...(employer && this.placesProject(employer, known?.employer) ? { employer } : {}),
             ...(url && !known?.url ? { url } : {}),
             ...(known?.period ? {} : this.dates(proposal)),
           },
@@ -542,6 +648,15 @@ class PackageChecker {
         evidence,
       );
     }
+  }
+
+  /** Проект переходит к другому месту, только если кандидат завёл его этим рассказом. */
+  private placesProject(employer: string, known: string | undefined): boolean {
+    if (!known) return true;
+    const created = this.lines.some(
+      (line) => line.kind === 'place' && line.fields?.employer === employer,
+    );
+    return created && nameKey(known) !== nameKey(employer);
   }
 
   /** Работодатель проекта — только место профиля или место этого пакета. */
@@ -627,6 +742,7 @@ interface PlaceLink {
 }
 
 interface NewPlaceLink extends PlaceLink {
+  readonly dates?: PlaceDates;
   readonly place: PackagePlace | undefined;
 }
 

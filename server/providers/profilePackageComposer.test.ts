@@ -60,6 +60,30 @@ describe('QueuedProfilePackageComposer', () => {
     ]);
   });
 
+  it('небрежный ответ без навыков спрашивает заново и берёт полный', async () => {
+    const told = buildPackageRequest({
+      draft: EMPTY_RESUME_DRAFT,
+      memory: [],
+      story: 'Я пекарь в «Хлебном доме». Запустил линию. Обучил новичков. Наладил учёт муки.',
+      today: '2026-12-23',
+    });
+    const bakery = {
+      place: 'new1',
+      new: { title: 'Пекарь', employer: 'Хлебном доме', from: ['s1'] },
+      lines: [
+        { text: 'Запустил линию выпечки', from: ['s2'] },
+        { text: 'Обучил новичков', from: ['s3'] },
+        { text: 'Наладил учёт муки', from: ['s4'] },
+      ],
+    };
+    const skills = ['Выпечка', 'Обучение персонала', 'Складской учёт', 'Запуск линии'];
+    const full = { places: [bakery], skills: skills.map((name) => ({ name, from: ['s2'] })) };
+    const one = stage('one', [{ places: [bakery] }, {}, {}, full]);
+    const result = await new QueuedProfilePackageComposer([one.stage]).compose(told);
+    expect(result?.calls).toBe(4);
+    expect(result?.content.lines.filter(({ kind }) => kind === 'skill')).toHaveLength(4);
+  });
+
   it('негодный ответ передаёт следующей ступени, без ступеней — null', async () => {
     const failures = vi.fn();
     const [one, two] = [

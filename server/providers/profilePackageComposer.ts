@@ -171,7 +171,29 @@ export class QueuedProfilePackageComposer implements ProfilePackageComposer {
         break;
       }
     }
+    if (best.check.thin) {
+      const again = await this.askedAgain(stage, request);
+      costUsd += again.costUsd;
+      calls += 1;
+      if (again.check && again.check.content.lines.length > best.check.content.lines.length) {
+        return { ...again.check, costUsd, calls };
+      }
+    }
     return { ...best.check, costUsd, calls };
+  }
+
+  /** Небрежный ответ уточнения не спасают: тот же рассказ спрашивается ещё раз с чистого листа. */
+  private async askedAgain(
+    stage: PackageStage,
+    request: PackageRequest,
+  ): Promise<{ readonly check: PackageCheck | null; readonly costUsd: number }> {
+    try {
+      const { output, costUsd } = await ask(stage, request);
+      return { check: output ? checkPackageOutput(request, output) : null, costUsd };
+    } catch (error) {
+      this.onStageFailure(stage.model, error);
+      return { check: null, costUsd: 0 };
+    }
   }
 }
 

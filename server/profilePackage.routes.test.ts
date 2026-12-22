@@ -324,6 +324,43 @@ describe('пакет правок профиля', () => {
     expect(store.profilePackages.list(candidateId)).toHaveLength(2);
   });
 
+  it('спорный срок: остальное вносится, ответ собирается вместе с рассказом и без повтора вопроса', async () => {
+    const composer = composerAnswering({
+      places: [{ place: 'e1', lines: [], team: { size: 9, from: ['s1'] } }],
+      clarify: 'За какой срок ошибок стало меньше?',
+    });
+    const { tell, act, shown } = await setup(composer);
+    await tell(STORY);
+    const [pack] = await shown();
+    expect(pack!.clarify).toBe('За какой срок ошибок стало меньше?');
+    expect((await act(pack!.id, 'apply')).statusCode).toBe(200);
+    await tell('за четыре месяца');
+    const answered = composer.requests[1]!;
+    expect(answered).toMatchObject({ question: pack!.clarify, clarified: true });
+    expect(answered.sentences.map(({ text }) => text).join(' ')).toContain('адресное хранение');
+  });
+
+  it('пакет из одного вопроса внести нельзя', async () => {
+    const { tell, act, shown } = await setup(
+      composerAnswering({ clarify: 'За какой срок ошибок стало меньше?' }),
+    );
+    await tell(STORY);
+    const [pack] = await shown();
+    expect(pack).toMatchObject({ status: 'proposed', lines: [] });
+    expect((await act(pack!.id, 'apply')).statusCode).toBe(409);
+  });
+
+  it('строка места, вместо которой встала новая, уходит из памяти и возвращается отменой', async () => {
+    const { tell, act, shown, store, candidateId } = await setup(composerAnswering(ANSWER));
+    const words = () => store.getSnapshot(candidateId).memory.map((item) => item.statement);
+    await tell(STORY);
+    const [pack] = await shown();
+    await act(pack!.id, 'apply');
+    expect(words()).not.toContain('ну склад на адреса перевели мы');
+    await act(pack!.id, 'revert');
+    expect(words()).toContain('ну склад на адреса перевели мы');
+  });
+
   it('без нового кабинета отметка запроса ничего не меняет', async () => {
     const composer = composerAnswering(ANSWER);
     const { tell } = await setup(composer, []);

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { ProfilePackageDecision } from '../../shared/profilePackage';
 import {
   acceptedContent,
+  type AppliedPackage,
   applyPackage,
   packageUndo,
   undoPackage,
@@ -67,16 +68,22 @@ function addPackageMemories(
   }
 }
 
-/** Снимаются только записи бесед; строки из резюме и LinkedIn остаются. Прежнее состояние — для отмены. */
-function removeRawFacts(
+/**
+ * Снимаются записи бесед и строки мест, вместо которых встали новые: письма и консультант опираются
+ * только на нынешний профиль. Прежнее состояние — для отмены.
+ */
+function removeLeftFacts(
   deps: MemoryMethodDeps,
   candidateId: string,
-  factIds: readonly string[],
+  applied: Pick<AppliedPackage, 'supersededFactIds' | 'replacedFactIds'>,
   known: SnapshotMemory,
 ): FactTrustState[] {
-  const raw = factIds.filter((id) => RAW_ORIGINS.has(known.get(id)?.provenance?.kind ?? ''));
-  const states = deps.profileChangeLog.readFactStates(candidateId, raw);
-  setFactStatus(deps, candidateId, deleted(raw));
+  const spoken = applied.supersededFactIds.filter((id) =>
+    RAW_ORIGINS.has(known.get(id)?.provenance?.kind ?? ''),
+  );
+  const left = [...new Set([...spoken, ...applied.replacedFactIds.filter((id) => known.has(id))])];
+  const states = deps.profileChangeLog.readFactStates(candidateId, left);
+  setFactStatus(deps, candidateId, deleted(left));
   return [...states];
 }
 
@@ -107,7 +114,7 @@ function recordPackage(
 
 /**
  * Весь пакет одной транзакцией: черновик, новые записи, снятые сырые записи беседы и одна строка
- * «Истории». Строка резюме, которую пакет заменил, остаётся в памяти, как и при правке K6.
+ * «Истории».
  */
 function applyStored(
   deps: MemoryMethodDeps,
@@ -120,7 +127,9 @@ function applyStored(
   return deps.transaction(() => {
     const stored = packages.get(candidateId, id);
     if (stored?.status === 'applied') return stored;
-    if (stored?.status !== 'proposed') throw new CandidateStoreConflictError();
+    // Пакет с одним вопросом вносить нечего: он ждёт ответа.
+    if (stored?.status !== 'proposed' || stored.content.lines.length === 0)
+      throw new CandidateStoreConflictError();
     const snapshot = deps.getSnapshot(candidateId);
     const before = snapshot.resume?.draft ?? EMPTY_RESUME_DRAFT;
     const memory = new Map(snapshot.memory.map((item) => [item.id, item]));
@@ -139,7 +148,7 @@ function applyStored(
       stored.content.messageIds,
       memory,
     );
-    const removedFacts = removeRawFacts(deps, candidateId, applied.supersededFactIds, memory);
+    const removedFacts = removeLeftFacts(deps, candidateId, applied, memory);
     saveDraft(deps, candidateId, applied.draft);
     const created = applied.memories.map(({ id: memoryId, statement }) => ({ id: memoryId, statement }));
     const createdIds = created.map((item) => item.id);

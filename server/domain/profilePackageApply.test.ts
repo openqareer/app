@@ -94,6 +94,18 @@ function run(decision = { excluded: [] as string[], edits: [] as { id: string; t
   });
 }
 
+const apply = (changed: ResumeDraft, picked: PackageLine[], excluded: string[] = []) => {
+  let next = 0;
+  return applyPackage({
+    draft: changed,
+    content: { lines: picked, droppedFactIds: [], messageIds: ['m1'] },
+    decision: { excluded, edits: [] },
+    statements: new Map([['raw', 'обучили сварщиков']]),
+    newId: () => `new-${(next += 1)}`,
+    now: '2026-12-23T10:00:00.000Z',
+  });
+};
+
 describe('applyPackage', () => {
   it('вносит все строки в свои разделы и не трогает исходный черновик', () => {
     const before = structuredClone(draft);
@@ -133,18 +145,6 @@ describe('applyPackage', () => {
 });
 
 describe('пока пакет ждал, профиль изменился', () => {
-  const apply = (changed: ResumeDraft, picked: PackageLine[], excluded: string[] = []) => {
-    let next = 0;
-    return applyPackage({
-      draft: changed,
-      content: { lines: picked, droppedFactIds: [], messageIds: ['m1'] },
-      decision: { excluded, edits: [] },
-      statements: new Map([['raw', 'обучили сварщиков']]),
-      newId: () => `new-${(next += 1)}`,
-      now: '2026-12-23T10:00:00.000Z',
-    });
-  };
-
   it('факт строки, которую некуда внести, остаётся в памяти', () => {
     const applied = apply({ ...draft, experience: [] }, [lines[1]!]);
     expect(applied.texts).toEqual([]);
@@ -233,6 +233,40 @@ describe('пока пакет ждал, профиль изменился', () =
     expect(applied.draft.experience).toHaveLength(2);
     expect(applied.draft.experience[1]!.bulletMemoryIds).toHaveLength(1);
     expect(applied.texts).toEqual(['Собрал 3 корпуса.']);
+  });
+});
+
+describe('перенос результата', () => {
+  const moved = [
+    lines[3]!,
+    line({
+      id: 'l5',
+      kind: 'result',
+      text: 'Обучил 5 сварщиков.',
+      experienceId: 'l4',
+      dependsOn: 'l4',
+      replacesMemoryIds: ['raw'],
+      previous: 'обучили сварщиков',
+    }),
+  ];
+
+  it('строка уходит с прежнего места, отмена возвращает её туда же', () => {
+    const applied = apply(draft, moved);
+    const [first, second] = applied.draft.experience;
+    expect(first!.bulletMemoryIds).toEqual(['b1', 'b2']);
+    expect(second!.bulletMemoryIds).toHaveLength(1);
+    expect(applied.replacedFactIds).toEqual(['raw']);
+    expect(undoPackage(applied.draft, packageUndo(draft, applied.draft))).toEqual(draft);
+  });
+
+  it('слова, из которых была написана ушедшая строка, уходят с ней', () => {
+    const bullets = [
+      { memoryId: 'raw', experienceId: 'exp-1', sourceFactIds: ['told', 'shared'] },
+      { memoryId: 'b1', experienceId: 'exp-1', sourceFactIds: ['shared'] },
+    ];
+    const factRewrites = [{ id: 'rw', appliedAt: 'x', bullets, declinedFactIds: [] }];
+    const applied = apply({ ...draft, factRewrites }, moved);
+    expect(applied.replacedFactIds).toEqual(['raw', 'told']);
   });
 });
 

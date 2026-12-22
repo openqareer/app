@@ -43,12 +43,15 @@ export interface ProfilePackageView {
   readonly messageId: string;
   readonly status: ProfilePackageStatus;
   readonly lines: readonly ProfilePackageLineView[];
+  /** Вопрос консультанта: срок из рассказа не сходится с датами, поэтому в правки не вошёл. */
+  readonly clarify?: string;
   /** Сколько строк внесено; есть только у внесённого пакета. */
   readonly appliedCount?: number;
 }
 
 export const PROFILE_PACKAGE_MAX_LINES = 120;
 export const PROFILE_PACKAGE_TEXT_MAX = 5_000;
+export const PROFILE_PACKAGE_CLARIFY_MAX = 300;
 /** Сколько вмещает «О себе» в профиле. */
 export const PROFILE_ABOUT_MAX = 10_000;
 
