@@ -7,6 +7,7 @@ import {
   russianAliasTarget,
   splitSitePath,
   suggestedLanguage,
+  homeRedirectPath,
   switchTarget,
   type SiteLanguage,
 } from './siteLanguages';
@@ -95,5 +96,25 @@ describe('B874: адрес под /ru', () => {
     expect(russianAliasTarget('/ru/\t/evil.example')).toBeNull();
     expect(russianAliasTarget('/rubric')).toBeNull();
     expect(russianAliasTarget('/support')).toBeNull();
+  });
+});
+
+describe('B874: «/» остаётся русской, если русский есть в языках браузера', () => {
+  it.each([
+    ['en-US,en;q=0.9,ru;q=0.8', null],
+    ['en, ru', null],
+    ['de,ru;q=0.3', null],
+    ['en-US,en', '/en'],
+    ['de', '/de'],
+    ['zh', '/en'],
+    ['de,*;q=0.5', '/de'],
+    ['en,ru;q=0', '/en'],
+  ])('%s', (header, expected) => {
+    expect(homeRedirectPath(undefined, header)).toBe(expected);
+  });
+
+  it('выбор в шапке сильнее', () => {
+    expect(homeRedirectPath('de', 'en,ru')).toBe('/de');
+    expect(homeRedirectPath('en', 'ru')).toBe('/en');
   });
 });
