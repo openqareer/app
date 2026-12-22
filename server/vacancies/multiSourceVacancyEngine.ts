@@ -2873,8 +2873,13 @@ export class MultiSourceVacancyEngine {
   }
 
   private restsUnresolved(source: VacancySourceConfig, nowMs: number): boolean {
-    const failures = this.scheduler.failureStreak(source.id);
-    return restsUnresolvable(source.lastErrorMessage, failures, lastSyncMs(source), nowMs);
+    const record = {
+      lastError: source.lastErrorMessage,
+      failures: this.scheduler.failureStreak(source.id),
+      lastSuccessMs: this.scheduler.lastSuccessMs(source.id),
+      lastSyncedMs: lastSyncMs(source),
+    };
+    return restsUnresolvable(record, nowMs);
   }
 
   private pauseRateLimitedHosts(outcomes: readonly SourceSyncOutcome[]): void {

@@ -226,7 +226,7 @@ describe('B903 — переживший потолок опрос прерыва
 });
 
 describe('B903 — площадка с неразрешимым адресом не занимает мест в такте', () => {
-  it('после шести ENOTFOUND подряд доска проверяется не чаще раза в неделю', async () => {
+  it('после двух ENOTFOUND подряд доска проверяется не чаще раза в неделю', async () => {
     let calls = 0;
     const engine = new MultiSourceVacancyEngine({
       sources: [source('gone', 'gone.example', 1)],
@@ -237,14 +237,14 @@ describe('B903 — площадка с неразрешимым адресом �
     });
     const day = 24 * 60 * 60 * 1_000;
     let now = Date.now();
-    for (let i = 0; i < 6; i += 1) {
+    for (let i = 0; i < 2; i += 1) {
       await engine.syncDue(now);
       now += 2 * day;
     }
-    expect(calls).toBe(6);
+    expect(calls).toBe(2);
     await engine.syncDue(now);
-    expect(calls).toBe(6);
+    expect(calls).toBe(2);
     await engine.syncDue(now + 6 * day);
-    expect(calls).toBe(7);
+    expect(calls).toBe(3);
   });
 });

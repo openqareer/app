@@ -150,19 +150,25 @@ export function laneOrderMs(lastSyncedMs: number, itemsActive: number, nowMs: nu
   return nowMs - (nowMs - lastSyncedMs) / EMPTY_BOARD_AGE_DIVISOR;
 }
 
-const UNRESOLVABLE_AFTER_FAILURES = 6;
+const UNRESOLVABLE_AFTER_FAILURES = 2;
+const UNRESOLVABLE_SILENT_MS = 3 * 24 * 60 * 60_000;
 const UNRESOLVABLE_RECHECK_MS = 7 * 24 * 60 * 60_000;
 
+export interface FailingRecord {
+  readonly lastError: string | undefined;
+  readonly failures: number;
+  readonly lastSuccessMs: number;
+  readonly lastSyncedMs: number;
+}
+
 /**
- * B903: адрес площадки не находится в DNS шесть опросов подряд (iCIMS с 17.12 — сотни досок
- * в сутки). Такая доска не занимает мест в такте и проверяется раз в неделю.
+ * B903: адрес площадки не находится в DNS два чтения подряд и три дня без удачного
+ * (iCIMS с 17.12 — сотни досок в сутки). Такая доска не занимает мест в такте и
+ * проверяется раз в неделю. Порог низкий: очередь растянута, чтения одной доски редки.
  */
-export function restsUnresolvable(
-  lastError: string | undefined,
-  failures: number,
-  lastSyncedMs: number,
-  nowMs: number,
-): boolean {
-  if (failures < UNRESOLVABLE_AFTER_FAILURES || !lastError?.includes('(ENOTFOUND)')) return false;
-  return nowMs - lastSyncedMs < UNRESOLVABLE_RECHECK_MS;
+export function restsUnresolvable(record: FailingRecord, nowMs: number): boolean {
+  if (record.failures < UNRESOLVABLE_AFTER_FAILURES) return false;
+  if (!record.lastError?.includes('(ENOTFOUND)')) return false;
+  if (nowMs - record.lastSuccessMs < UNRESOLVABLE_SILENT_MS) return false;
+  return nowMs - record.lastSyncedMs < UNRESOLVABLE_RECHECK_MS;
 }
