@@ -39,7 +39,11 @@ const oracleRow = (n: number) =>
     `https://acme.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/${n}`,
   );
 const x5Row = (n: number) =>
-  vacancy(X5, n, `https://rabota.x5.ru/vacancies/5d4148a3c68db40007f5a09${n}`);
+  vacancy(
+    X5,
+    n,
+    `https://rabota.x5.ru/vacancies/5d4148a3c68db40007f5a0${String(n).padStart(2, '0')}`,
+  );
 
 class Pool implements WorkdayDescriptionPool {
   readonly merged: string[] = [];
@@ -135,34 +139,32 @@ describe('B891: медленное семейство не держит такт
 });
 
 describe('B891: ответ без текста не переспрашивается зря', () => {
-  it('одна карточка без текста — один запрос, площадка с пятью подряд уходит на часы', async () => {
+  it('одна карточка без текста — один запрос, 25 подряд — пауза на часы', async () => {
     let clock = 0;
     const asked: string[] = [];
-    const rows = [1, 2, 3, 4, 5, 6, 7].map(x5Row);
+    const rows = Array.from({ length: 60 }, (_, index) => x5Row(index + 10));
     const backfill = new WorkdayDescriptionBackfill({
       pool: new Pool(new Map([[X5, rows]])),
       sourceIds: () => [X5],
       now: () => clock,
       random: () => 0,
       fetchDetail: (url) => {
-        asked.push(url.slice(-1));
+        asked.push(url.slice(-2));
         return Promise.resolve(empty);
       },
     });
-    for (let index = 0; index < 7; index += 1) {
-      await backfill.step();
-      clock += 60_000;
-    }
-    expect(asked).toEqual(['1', '2', '3', '4', '5']);
-    clock += 5 * 60 * 60_000;
-    await backfill.step();
-    expect(asked).toHaveLength(5);
-    clock += 2 * 60 * 60_000;
-    await backfill.step();
-    clock += 60_000;
-    await backfill.step();
-    // После паузы одна проба; снова пусто — снова пауза.
-    expect(asked).toEqual(['1', '2', '3', '4', '5', '6']);
+    const steps = async (count: number) => {
+      for (let index = 0; index < count; index += 1) {
+        await backfill.step();
+        clock += 60_000;
+      }
+    };
+    await steps(30);
+    expect(asked).toHaveLength(25);
+    clock += 6 * 60 * 60_000;
+    // После паузы счёт идёт с начала: дальше по очереди, без повторов.
+    await steps(30);
+    expect(asked).toEqual(rows.slice(0, 50).map((row) => row.url.slice(-2)));
   });
 });
 
