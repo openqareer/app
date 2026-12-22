@@ -6,11 +6,18 @@
 /** short укладывается в окно между выкатками, long — нет и поэтому идёт после всех коротких. */
 export type HeavyKind = 'short' | 'long';
 
+/** С запасом над самым долгим проходом (прод 22.12: лендинг 17 мин, расчёт зарплат 79 мин). */
+export const HEAVY_LIMIT_MS: Readonly<Record<HeavyKind, number>> = {
+  short: 45 * 60_000,
+  long: 3 * 60 * 60_000,
+};
+
 interface Waiting {
   readonly kind: HeavyKind;
   /** Сколько сроков прошло с последнего завершения. */
   readonly overdue: number;
   readonly start: () => Promise<void>;
+  readonly timedOut: (limitMs: number) => void;
 }
 
 let waiting: readonly Waiting[] = [];
@@ -29,16 +36,34 @@ function nextJob(): Waiting | undefined {
   return mostOverdue('short') ?? (busy.has('long') ? undefined : mostOverdue('long'));
 }
 
+/** Место отдаётся один раз: по концу задания или по сроку. */
+function takePlace(job: Waiting): () => void {
+  let held = true;
+  const release = () => {
+    if (!held) return;
+    held = false;
+    clearTimeout(limit);
+    busy.delete(job.kind);
+    startNext();
+  };
+  const limitMs = HEAVY_LIMIT_MS[job.kind];
+  // Зависшее не прерывается, но место отдаёт: остальные не ждут его до перезапуска.
+  const limit = setTimeout(() => {
+    job.timedOut(limitMs);
+    release();
+  }, limitMs);
+  limit.unref();
+  busy.add(job.kind);
+  return release;
+}
+
 function startNext(): void {
   if (!open) return;
   const next = nextJob();
   if (!next) return;
   waiting = waiting.filter((job) => job !== next);
-  busy.add(next.kind);
-  void next.start().finally(() => {
-    busy.delete(next.kind);
-    startNext();
-  });
+  const release = takePlace(next);
+  void next.start().finally(release);
   startNext();
 }
 
@@ -61,6 +86,7 @@ export function runInHeavyLane(
   kind: HeavyKind,
   overdue: number,
   task: () => boolean | Promise<boolean>,
+  timedOut: (limitMs: number) => void = () => undefined,
 ): Promise<boolean> {
   return new Promise((resolve, reject) => {
     const start = async () => {
@@ -70,7 +96,7 @@ export function runInHeavyLane(
         reject(error instanceof Error ? error : new Error(String(error)));
       }
     };
-    waiting = [...waiting, { kind, overdue, start }];
+    waiting = [...waiting, { kind, overdue, start, timedOut }];
     startNext();
   });
 }

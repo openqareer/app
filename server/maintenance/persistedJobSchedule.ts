@@ -102,11 +102,13 @@ function inTurn(
     const turns = overdue();
     pending = true;
     const queuedAt = Date.now();
-    return runInHeavyLane(heavy, turns, async () => {
+    const task = async () => {
       if (cancelled) return false;
       log.info?.({ job, waitedMs: Date.now() - queuedAt }, 'heavy-job-started');
       return run();
-    }).finally(() => {
+    };
+    const timedOut = (limitMs: number) => log.error({ job, limitMs }, 'heavy-job-timeout');
+    return runInHeavyLane(heavy, turns, task, timedOut).finally(() => {
       pending = false;
     });
   };
