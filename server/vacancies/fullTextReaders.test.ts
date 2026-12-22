@@ -81,6 +81,16 @@ describe('B886: полный текст из ответа площадки', () 
     expect(peopleforceDescription('<div class="other">x</div>')).toBe('');
   });
 
+  it('микроразметка с незакрытым тегом читается до первого закрывающего, вакансия не теряется', () => {
+    const page =
+      '<div itemscope itemtype="https://schema.org/JobPosting">' +
+      '<h1 itemprop="title">Аналитик <h1></h1>' +
+      '<div itemprop="description"><div>Задачи и условия</div>';
+    const [posting] = readJobPostingMicrodata(page);
+    expect(posting?.title).toBe('Аналитик');
+    expect(posting?.description).toBe('Задачи и условия');
+  });
+
   it('SuccessFactors: вложенный span не обрывает текст на первой фразе', () => {
     const [posting] = readJobPostingMicrodata(fixture('successfactors.html'));
     expect(posting?.title).toBe('ANALISTA DATA');
@@ -102,6 +112,28 @@ describe('B886: полный текст из ответа площадки', () 
       url: 'https://myconceptdentistry.hireclick.com/jb/associate-dentist/view/235603',
       file: 'hireclick-card.html',
       parts: ['Associate Dentist', 'motivated', 'We look forward to hearing from you!'],
+    },
+    {
+      sourceId: 'ats-paylocity-0005a0af-b8ae-4a24-9ae3-458109fffbda',
+      url: 'https://recruiting.paylocity.com/Recruiting/Jobs/Details/2380845',
+      file: 'paylocity-card.html',
+      parts: [
+        'Description',
+        'At Positive Leaps',
+        'Requirements',
+        'unless doing so would result in an undue hardship.',
+      ],
+    },
+    {
+      sourceId: 'ats-breezy-kelsus-inc',
+      url: 'https://kelsus-inc.breezy.hr/p/fd2af5364749-data-engineer',
+      file: 'breezy-card.html',
+      parts: [
+        "We're hiring a highly motivated Data Engineer",
+        'Responsibil',
+        'Benefits:',
+        'data processing and management solutions!',
+      ],
     },
   ])('$sourceId: публичная карточка даёт текст от начала до конца', (card) => {
     const source = detailTextSourceFor(card.sourceId)!;

@@ -117,7 +117,12 @@ export function readJobPostingMicrodata(html: string): JsonLdPosting[] {
     if (attribute?.[2]) return htmlToFeedText(attribute[2]).trim();
     if (tag === 'meta' || tag === 'link') return '';
     // SuccessFactors вкладывает `span` в `span`: первый закрывающий тег обрывал текст на первой фразе.
-    return htmlToFeedText(elementInnerHtml(html, tag, opening)?.content ?? '').trim();
+    const whole = elementInnerHtml(html, tag, opening)?.content;
+    if (whole !== undefined) return htmlToFeedText(whole).trim();
+    // Тег не закрыт: берём текст до первого закрывающего, иначе поле и сама вакансия пропали бы.
+    const rest = html.slice(opening.index + opening[0].length);
+    const end = rest.search(new RegExp(`</${tag}\\s*>`, 'i'));
+    return end < 0 ? '' : htmlToFeedText(rest.slice(0, end)).trim();
   };
   const title = field('title');
   if (!title) return [];

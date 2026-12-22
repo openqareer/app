@@ -235,7 +235,8 @@ function jsonLdPage(host: string, path: RegExp): DetailTextSource {
 
 /**
  * B886: доска отдаёт список без текста, а публичная карточка несёт `JobPosting` со всем текстом.
- * robots.txt проверены 22.12: обе площадки карточки разрешают, HireClick просит 10 с между запросами.
+ * robots.txt проверены 22.12: площадки карточки разрешают, HireClick просит 10 с между запросами;
+ * у Paylocity файла robots.txt нет (404).
  */
 function publicCard(
   prefix: string,
@@ -262,6 +263,8 @@ function publicCard(
   };
 }
 
+const PAYLOCITY_HOST = 'recruiting.paylocity.com';
+
 const PUBLIC_CARDS: Readonly<Record<string, DetailTextSource>> = {
   'ats-coveto-': publicCard('ats-coveto-', {
     host: (board) => `${board}.coveto.de`,
@@ -274,6 +277,19 @@ const PUBLIC_CARDS: Readonly<Record<string, DetailTextSource>> = {
     path: /^\/jb\/[^/]+\/view\/\d+$/,
     family: { id: 'ats-hireclick', perTick: 2 },
     intervalMs: 10_000,
+  }),
+  // Все доски Paylocity стоят на одном хосте: за такт читается одна карточка.
+  'ats-paylocity-': publicCard('ats-paylocity-', {
+    host: () => PAYLOCITY_HOST,
+    path: /^\/Recruiting\/Jobs\/Details\/\d+$/i,
+    family: { id: 'ats-paylocity', perTick: 1, host: PAYLOCITY_HOST },
+    intervalMs: 3_000,
+  }),
+  'ats-breezy-': publicCard('ats-breezy-', {
+    host: (board) => `${board}.breezy.hr`,
+    path: /^\/p\/[a-z0-9-]+$/i,
+    family: { id: 'ats-breezy', perTick: 2 },
+    intervalMs: 3_000,
   }),
 };
 
