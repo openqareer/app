@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ManualApplyReason } from '../../../../../shared/manualApply';
 import type { ApprovedVacancyLetterResult } from '../../../vacancies/vacancyLetterApi';
+import { takeFromAutoApply } from '../data/autoApplyApi';
 import type { QuestionnaireState } from '../FormStep';
 import { answerOf, type AnswerDraft } from '../model/formModel';
 import { closeAtsForm, readAtsOutcome, releaseAtsAttempt } from './atsDesktop';
@@ -8,9 +9,11 @@ import { askedFields, atsFormInput, isOffList, missingAnswers, questionIdOf } fr
 import { allFields, isOffTarget, type AtsRunResult } from './atsRun';
 import {
   holdWindow,
+  keepForCandidate,
   mandateAccepted,
   openForm,
   priorAttempt,
+  releaseCandidateWindow,
   sendSession,
   windowOutcome,
   type AtsApplyState,
@@ -76,6 +79,7 @@ export interface AtsApplyControls {
 }
 
 const closeWindow = (): void => {
+  releaseCandidateWindow();
   void closeAtsForm().catch(() => undefined);
 };
 
@@ -148,6 +152,7 @@ function useOpen({ latest, alive, show, takeForm, toManual }: Core): () => Promi
     const { address, vacancyId } = latest.current;
     if (!address) return;
     show({ kind: 'reading' });
+    keepForCandidate();
     try {
       const prior = await priorAttempt(vacancyId);
       if (prior) {
@@ -233,6 +238,7 @@ async function sendNow(core: Core, open: () => Promise<void>): Promise<void> {
   let result: AtsRunResult = { kind: 'failed' };
   try {
     if (!(await mandateAccepted())) return show({ kind: 'mandate' });
+    await takeFromAutoApply(vacancyId);
     const { draft } = questionnaire;
     result = await holdWindow(
       sendSession(current, { vacancyId, employer, approved, letterText, draft }),
@@ -275,6 +281,7 @@ async function dropCodeAttempt(
     const seen = await readAtsOutcome(vacancyId);
     if (seen?.outcome === 'code') {
       await closeAtsForm();
+      releaseCandidateWindow();
       await releaseAtsAttempt(vacancyId);
       if (leave) return leave();
     }

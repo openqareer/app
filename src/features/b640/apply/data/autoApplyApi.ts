@@ -1,5 +1,5 @@
 import type { AutoApplyClaim, AutoApplyPlatform, AutoApplyReport } from '../../../../../shared/autoApply';
-import { apiFetch, readDataObject } from '../../../coach/apiClient';
+import { apiFetch, CoachApiError, readDataObject } from '../../../coach/apiClient';
 
 const BASE = '/api/v1/candidate/b640/auto-apply';
 
@@ -31,4 +31,21 @@ export async function mayAutoApply(taskId: string, claimId: string): Promise<boo
 
 export async function sendAutoApplyResult(taskId: string, report: AutoApplyReport): Promise<void> {
   await readDataObject<{ recorded: boolean }>(await postTask(taskId, 'result', report));
+}
+
+/**
+ * Кандидат отправляет форму сам: автоотклик на эту вакансию снимается до нажатия. Ошибка — нажимать
+ * нельзя: отклик мог уйти с другого компьютера. Без автооткликов снимать нечего.
+ */
+export async function takeFromAutoApply(vacancyId: string): Promise<void> {
+  try {
+    const response = await apiFetch(`${BASE}/taken`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ vacancyId }),
+    });
+    await readDataObject<{ taken: boolean }>(response);
+  } catch (error: unknown) {
+    if (!(error instanceof CoachApiError && error.code === 'route_not_found')) throw error;
+  }
 }

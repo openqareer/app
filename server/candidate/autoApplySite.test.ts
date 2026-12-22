@@ -1,0 +1,159 @@
+import { describe, expect, it } from 'vitest';
+import type { AutoApplyPlatform } from '../../shared/autoApply';
+import { at, NOT_SUBMITTED, queue, RESUME, runtime, setup } from '../testHelpers/autoApplyHarness';
+import { SITE_REST_MS } from './autoApplyLanes';
+
+const ALL: readonly AutoApplyPlatform[] = ['hh', 'linkedin', 'site'];
+const REST = SITE_REST_MS / 60_000;
+
+describe('автоотклик через форму работодателя', () => {
+  it('приложение получает адрес формы, письмо и резюме, квитанция открыта до отправки', async () => {
+    const harness = setup(ALL);
+    const item = queue(harness, 'site', '1');
+    await harness.claim(0, ALL);
+
+    expect((await harness.claim(2, ALL)).task).toEqual({
+      taskId: item.id,
+      platform: 'site',
+      vacancyId: '1',
+      applicationId: 'card-1',
+      url: 'https://jobs.lever.co/acme/1/apply',
+      company: 'Компания 1',
+      letter: 'Письмо 1',
+      resume: RESUME,
+    });
+    expect(harness.actions.getReceipt('alice', item.id)).toMatchObject({
+      status: 'pending', platform: 'site', actionKind: 'site_apply',
+    });
+    // Второе окно приложения того же задания не получит.
+    expect((await harness.claim(3, ALL)).task).toBeNull();
+
+    expect(harness.settle(item.id, { outcome: 'sent' }, 4)).toBe(true);
+    expect(harness.actions.getReceipt('alice', item.id)?.status).toBe('delivered');
+    expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('sent');
+    expect(harness.applied).toEqual(['card-1']);
+    expect(harness.settle(item.id, { outcome: 'sent' }, 5)).toBe(false);
+  });
+
+  it('версия приложения без форм и правило без сайтов отклик не получают', async () => {
+    const old = setup(ALL);
+    queue(old, 'site', '1');
+    await old.claim(0);
+    expect((await old.claim(2)).task).toBeNull();
+
+    const other = setup(['hh', 'linkedin']);
+    queue(other, 'site', '1');
+    await other.claim(0, ALL);
+    expect((await other.claim(2, ALL)).task).toBeNull();
+  });
+
+  it('кандидат отправляет форму сам: этот отклик из очереди уже не уйдёт', async () => {
+    const harness = setup(ALL);
+    const item = queue(harness, 'site', '1');
+    expect(harness.service.takeByHand('alice', '1', at(1))).toBe(true);
+    expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('removed');
+    expect(harness.service.takeByHand('alice', '1', at(1))).toBe(true);
+    expect(harness.service.takeByHand('alice', 'другая', at(1))).toBe(true);
+    await harness.claim(1, ALL);
+    expect((await harness.claim(5, ALL)).task).toBeNull();
+  });
+
+  it('форму уже отправляет приложение: вручную нажать нельзя, потерянный исход держит 15 минут', async () => {
+    const harness = setup(ALL);
+    const item = queue(harness, 'site', '1');
+    await harness.claim(0, ALL);
+    expect((await harness.claim(2, ALL)).task).not.toBeNull();
+    expect(harness.service.takeByHand('alice', '1', at(3))).toBe(false);
+    expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('approved');
+    // Исход так и не пришёл: отклик закрыт как неизвестный и сам не повторится.
+    expect(harness.service.takeByHand('alice', '1', at(20))).toBe(true);
+    expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('attempted');
+  });
+
+  it('форма больше не узнаётся: отклик выходит из очереди, следующий уходит', async () => {
+    const harness = setup(ALL, {
+      siteForm: ({ payload }) => (payload.clusterId === '1' ? null : `${payload.targetUrl}/apply`),
+    });
+    const item = queue(harness, 'site', '1');
+    queue(harness, 'site', '2');
+    await harness.claim(0, ALL);
+
+    expect((await harness.claim(2, ALL)).task).toMatchObject({ vacancyId: '2' });
+    expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('removed');
+  });
+
+  it('своего резюме нет: отклик ждёт в очереди', async () => {
+    const harness = setup(ALL, { ownResume: () => null });
+    const item = queue(harness, 'site', '1');
+    await harness.claim(0, ALL);
+    expect((await harness.claim(2, ALL)).task).toBeNull();
+    expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('approved');
+  });
+
+  it('перед нажатием сервер проверяет ещё раз: пауза останавливает и начатый отклик', async () => {
+    const harness = setup(ALL);
+    const item = queue(harness, 'site', '1');
+    await harness.claim(0, ALL);
+    const { claimId } = await harness.claim(2, ALL);
+    expect(await harness.service.maySend('alice', item.id, claimId!, at(3))).toBe(true);
+    harness.repository.setPause('alice', at(600).toISOString(), at(3).toISOString());
+    expect(await harness.service.maySend('alice', item.id, claimId!, at(4))).toBe(false);
+  });
+
+  it('окно форм занято: сайты отдыхают, hh.ru не ждёт', async () => {
+    const harness = setup(ALL);
+    const item = queue(harness, 'site', '1');
+    queue(harness, 'hh', '101');
+    await harness.claim(0, ALL);
+    await harness.claim(2, ALL);
+    harness.settle(item.id, NOT_SUBMITTED('apply_running'), 3);
+
+    expect(harness.refunded).toEqual([item.id]);
+    const next = (await harness.claim(5, ALL)).task!;
+    expect(next.platform).toBe('hh');
+    harness.settle(next.taskId, { outcome: 'sent' }, 6);
+    expect((await harness.claim(REST + 8, ALL)).task?.taskId).toBe(item.id);
+  });
+
+  it.each(['consent_required', 'questionnaire_required', 'form_captcha', 'form_unknown'])(
+    '%s до нажатия: не отправлено, лимит возвращён, очередь стоит до кандидата',
+    async (code) => {
+      const harness = setup(ALL);
+      const item = queue(harness, 'site', '1');
+      queue(harness, 'hh', '101');
+      await harness.claim(0, ALL);
+      await harness.claim(2, ALL);
+      harness.settle(item.id, NOT_SUBMITTED(code), 3);
+
+      expect(harness.actions.getReceipt('alice', item.id)).toMatchObject({ status: 'failed', failureCode: code });
+      expect(harness.refunded).toEqual([item.id]);
+      expect(runtime(harness)).toMatchObject({ status: 'error', lastFailureCode: code });
+      expect((await harness.claim(30, ALL)).task).toBeNull();
+    },
+  );
+
+  it('нажатие без подтверждения: не повторяется, лимит не возвращается', async () => {
+    const harness = setup(ALL);
+    const item = queue(harness, 'site', '1');
+    await harness.claim(0, ALL);
+    await harness.claim(2, ALL);
+    harness.settle(item.id, { outcome: 'failed', failureCode: 'no_confirmation' }, 3);
+
+    expect(harness.actions.getReceipt('alice', item.id)?.status).toBe('attempted');
+    expect(harness.refunded).toEqual([]);
+    expect((await harness.claim(300, ALL)).task).toBeNull();
+  });
+
+  it('дневной лимит сайтов свой: hh.ru после него уходит', async () => {
+    const harness = setup(ALL);
+    const { schedulerRepository } = harness.repository;
+    const schedule = schedulerRepository.getSchedule('alice');
+    schedulerRepository.saveSchedule('alice', { ...schedule, dailyLimits: { hh: 10, linkedin: 10, site: 1 } });
+    queue(harness, 'site', '1');
+    queue(harness, 'site', '2');
+    queue(harness, 'hh', '101');
+    await harness.claim(0, ALL);
+    harness.settle((await harness.claim(2, ALL)).task!.taskId, { outcome: 'sent' }, 3);
+    expect((await harness.claim(12, ALL)).task?.platform).toBe('hh');
+  });
+});

@@ -24,6 +24,7 @@ type RuleRow = 'roles' | 'match' | 'platforms';
 const PLATFORM_LABEL: Record<CandidateAutomationPlatform, string> = {
   hh: 'hh.ru',
   linkedin: 'LinkedIn',
+  site: 'Сайты работодателей',
 };
 
 function parseRoles(text: string): string[] {

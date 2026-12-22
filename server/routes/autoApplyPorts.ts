@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
+import { knownAtsForm, type AtsAddress } from '../../shared/atsForm';
 import { hhVacancyIdFromUrl } from '../../shared/hhCandidateSession';
 import { TARIFF_QUOTAS } from '../billing/tariffQuotas';
 import { hasApplyMandate } from '../candidate/applyMandate';
@@ -7,6 +8,7 @@ import type { AutoApplyPlan, AutoApplyPorts } from '../candidate/autoApplyDevice
 import {
   HH_DELIVERY_RECEIPT,
   LINKEDIN_DELIVERY_RECEIPT,
+  SITE_DELIVERY_RECEIPT,
   markApplicationApplied,
 } from '../candidate/candidateActionExecutor';
 import type { SqliteCandidateActionRepository } from '../candidate/sqliteCandidateActionRepository';
@@ -18,6 +20,7 @@ import { SqliteHhRaiseRepository } from '../candidate/sqliteHhRaiseRepository';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
 import { SqliteResumeEditChoicesRepository } from '../candidate/sqliteResumeEditChoicesRepository';
 import { resolvePoolVacancyCluster } from '../vacancies/poolVacancyCluster';
+import { resolveVacancyApplyTarget } from '../vacancies/vacancyApplyTarget';
 import { sameVacancyTitle } from '../vacancies/vacancyIdentity';
 import { autoApplyResume } from './autoApplyResume';
 import { hhSessionExpiry } from './b640HhSessionState';
@@ -26,6 +29,7 @@ import { billingFor, storedPlan } from './helpers';
 import { resumesForVacancy } from './hhVacancyResume';
 
 const QUOTA = 'auto_applications';
+const RECEIPTS = { hh: HH_DELIVERY_RECEIPT, linkedin: LINKEDIN_DELIVERY_RECEIPT, site: SITE_DELIVERY_RECEIPT } as const;
 
 /** B922: автоотклики — только на Max; тариф читается заново перед каждым откликом. */
 export async function hasMaxPlan(deps: RouteDeps, candidateId: string): Promise<boolean> {
@@ -57,6 +61,13 @@ function isOpenVacancy(deps: RouteDeps, { payload }: CandidateAutomationQueueIte
   const record = vacancyId ? deps.multiSourceEngine.getVacancy?.(`src-hh-search:${vacancyId}`) : undefined;
   // По этому адресу hh.ru теперь другая вакансия или прежняя закрыта.
   return !record || (record.status === 'active' && sameVacancyTitle(payload.title, record.title));
+}
+
+/** Форма работодателя, которую приложение заполнит само: узнанная площадка этой вакансии. */
+export function siteFormOf(deps: RouteDeps, clusterId: string): AtsAddress | null {
+  const cluster = resolvePoolVacancyCluster(deps.multiSourceEngine, clusterId);
+  if (!cluster) return null;
+  return knownAtsForm(resolveVacancyApplyTarget(deps.multiSourceEngine, cluster), cluster.primaryUrl);
 }
 
 export interface AutoApplyStores {
@@ -103,12 +114,12 @@ export function createAutoApplyPorts(
         urls: [payload.targetUrl],
       }) !== null,
     isOpenVacancy: (item) => isOpenVacancy(deps, item),
+    siteForm: ({ payload }) => siteFormOf(deps, payload.clusterId)?.url ?? null,
     resumeFor: (snapshot, vacancyId) => resumesForVacancy(deps, snapshot, vacancyId),
-    linkedinResume: (item, now) => autoApplyResume({ ...deps, resumeEdits }, item, now.toISOString()),
+    ownResume: (item, now) => autoApplyResume({ ...deps, resumeEdits }, item, now.toISOString()),
     markApplied: (candidateId, { applicationId, payload }, now) => {
       if (!applicationId) return;
-      const receipt = payload.platform === 'linkedin' ? LINKEDIN_DELIVERY_RECEIPT : HH_DELIVERY_RECEIPT;
-      markApplicationApplied(deps.candidateStore, candidateId, applicationId, now.toISOString(), receipt);
+      markApplicationApplied(deps.candidateStore, candidateId, applicationId, now.toISOString(), RECEIPTS[payload.platform]);
     },
   };
 }

@@ -25,11 +25,13 @@ const consents = vi.hoisted(() => ({
   grantAccountCapabilityConsent: vi.fn(),
 }));
 const facts = vi.hoisted(() => ({ loadAtsFacts: vi.fn(), loadAtsResume: vi.fn() }));
+const autoApply = vi.hoisted(() => ({ takeFromAutoApply: vi.fn() }));
 const shell = vi.hoisted(() => ({ navigate: vi.fn() }));
 vi.mock('../../shell/ShellContext', () => ({ useShell: () => shell }));
 vi.mock('./atsDesktop', () => desktop);
 vi.mock('./atsConsentJournal', () => ({ serverConsentJournal: journal }));
 vi.mock('./atsFacts', () => facts);
+vi.mock('../data/autoApplyApi', () => autoApply);
 vi.mock('../../../account/accountCapabilityConsentApi', () => consents);
 vi.mock('../../shell/Link', () => ({
   Link: ({ to, children }: { to: string; children: unknown }) => (
@@ -174,6 +176,15 @@ describe('«Отправка» формы работодателя', () => {
     expect(text()).toContain(`Отправлено 25.11, 14:32 · ${HOST}`);
     expect(onSent).toHaveBeenCalledTimes(1);
     expect(button('Отправить отклик')).toBeUndefined();
+  });
+
+  it('автоотклик на эту вакансию уже отправляется: кнопка формы не нажата', async () => {
+    autoApply.takeFromAutoApply.mockRejectedValue(new Error('auto_apply_running'));
+    await open();
+    await send();
+    expect(autoApply.takeFromAutoApply).toHaveBeenCalledWith('v1');
+    expect(desktop.submitAtsForm).not.toHaveBeenCalled();
+    expect(onSent).not.toHaveBeenCalled();
   });
 
   it('без подтверждения — честный итог, второго нажатия нет', async () => {

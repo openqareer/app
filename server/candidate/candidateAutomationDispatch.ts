@@ -13,7 +13,8 @@ import {
   type CandidateAutomationSchedule,
 } from './candidateAutomationScheduler';
 import { AUTO_APPLY_DAY_LIMIT_MAX } from '../../shared/autoApply';
-import { companyStopKey } from '../domain/candidateAutomation';
+import type { CandidateActionKind } from '../../shared/candidateActionPolicy';
+import { CANDIDATE_AUTOMATION_PLATFORMS, companyStopKey } from '../domain/candidateAutomation';
 import { formatLocalDate, getCandidateActionResetAt } from '../../shared/candidateActionPolicy';
 import type {
   CandidateAutomationMode,
@@ -22,7 +23,11 @@ import type {
 } from './sqliteCandidateAutomationRepository';
 import type { StoredActionReceipt } from './sqliteCandidateActionRepository';
 
-const PLATFORMS: readonly CandidateAutomationPlatform[] = ['hh', 'linkedin'];
+const ACTION_KINDS: Readonly<Record<CandidateAutomationPlatform, CandidateActionKind>> = {
+  hh: 'hh_apply',
+  linkedin: 'linkedin_easy_apply',
+  site: 'site_apply',
+};
 
 export type CandidateAutomationDispatchStatus =
   | 'waiting'
@@ -316,7 +321,7 @@ export class CandidateAutomationDispatch {
     if (used >= dailyCandidateAutomationLimit(candidateId, localDate, platform, schedule)) return true;
     return (
       this.device !== undefined &&
-      PLATFORMS.reduce(
+      CANDIDATE_AUTOMATION_PLATFORMS.reduce(
         (total, one) => total + schedulerRepository.countDailyAttempts(candidateId, localDate, one),
         0,
       ) >= AUTO_APPLY_DAY_LIMIT_MAX
@@ -778,7 +783,7 @@ function actionFromQueueItem(
   return {
     id: item.id,
     platform: item.payload.platform,
-    actionKind: item.payload.platform === 'hh' ? 'hh_apply' : 'linkedin_easy_apply',
+    actionKind: ACTION_KINDS[item.payload.platform],
     applicationId: item.applicationId,
     targetUrl: item.payload.targetUrl,
     letterText: item.payload.letterText,

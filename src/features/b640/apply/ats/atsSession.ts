@@ -14,6 +14,7 @@ import {
   runAtsForm,
   type AtsForm,
   type AtsObstacle,
+  type AtsRunDeps,
   type AtsRunResult,
 } from './atsRun';
 import { settleAtsConsents } from './atsSend';
@@ -51,7 +52,7 @@ export type AtsApplyState =
   /** Отклик уходит в очередь кандидата. */
   | { readonly kind: 'manual' };
 
-const DEPS = {
+export const ATS_DEPS: AtsRunDeps = {
   desktop,
   journal: serverConsentJournal,
   newId: () => crypto.randomUUID(),
@@ -71,12 +72,38 @@ export function holdWindow<T>(job: Promise<T>): Promise<T> {
   return job;
 }
 
+/** Окно форм освободилось: идущая отправка закончилась. */
+const windowTurn = (): Promise<unknown> => running.catch(() => undefined);
+
+/** Дождаться окна и занять его: следующая работа начнётся только после этой. */
+export const inWindow = <T>(job: () => Promise<T>): Promise<T> => holdWindow(windowTurn().then(job));
+
+/** Столько форма, открытая кандидатом, ждёт его; дольше — он её оставил. */
+const CANDIDATE_WINDOW_MS = 60 * 60_000;
+let candidateUntil = 0;
+
+/** B922: форму открыл кандидат или она ждёт его шага: автоотклик это окно не закрывает. */
+export function keepForCandidate(now = Date.now()): void {
+  candidateUntil = now + CANDIDATE_WINDOW_MS;
+}
+
+export function releaseCandidateWindow(): void {
+  candidateUntil = 0;
+}
+
+export const isCandidateWindow = (now = Date.now()): boolean => now < candidateUntil;
+
 export type Opened =
   | { readonly kind: 'form'; readonly form: AtsForm; readonly facts: IdentityFacts }
   | { readonly kind: 'manual'; readonly reason: ManualApplyReason; readonly host: string };
 
 export async function openForm(vacancyId: string, address: AtsAddress): Promise<Opened> {
-  await running.catch(() => undefined);
+  await windowTurn();
+  return readFormAt(vacancyId, address);
+}
+
+/** Открыть форму, когда окно уже наше. */
+export async function readFormAt(vacancyId: string, address: AtsAddress): Promise<Opened> {
   const facts = await loadAtsFacts();
   try {
     const report = await desktop.openAtsForm(vacancyId, address.url);
@@ -130,15 +157,18 @@ export async function mandateAccepted(): Promise<boolean> {
 export interface AtsSendInput {
   readonly vacancyId: string;
   readonly employer: string;
-  readonly approved: ApprovedVacancyLetterResult;
+  readonly approved: Pick<ApprovedVacancyLetterResult, 'applicationId' | 'resume'>;
   readonly letterText: string;
   readonly draft: AnswerDraft;
+  /** Без файла резюме форма не отправляется (B922). */
+  readonly resumeRequired?: true;
 }
 
 /** Заполнить открытую форму и нажать её кнопку. */
 export async function sendSession(
   { form, facts }: AtsSession,
-  { vacancyId, employer, approved, letterText, draft }: AtsSendInput,
+  { vacancyId, employer, approved, letterText, draft, resumeRequired }: AtsSendInput,
+  deps: AtsRunDeps = ATS_DEPS,
 ): Promise<AtsRunResult> {
   // Teamtailor дорисовывает поле файла позже остальных: там резюме нужно заранее.
   const needsFile =
@@ -146,6 +176,7 @@ export async function sendSession(
   const resume = needsFile
     ? await loadAtsResume(vacancyId, approved.resume, facts.fullName ?? '')
     : null;
+  if (resumeRequired && !resume) throw new Error('resume_lost');
   const input = {
     vacancyId,
     applicationId: approved.applicationId,
@@ -156,5 +187,5 @@ export async function sendSession(
     draft,
     now: () => new Date(),
   };
-  return runAtsForm(form, input, DEPS);
+  return runAtsForm(form, input, deps);
 }

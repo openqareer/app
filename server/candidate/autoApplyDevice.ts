@@ -10,12 +10,11 @@ import {
 } from '../domain/autoApply';
 import { companyStopKey } from '../domain/candidateAutomation';
 import {
-  LINKEDIN_REST_MS,
+  LaneRest,
   askLinkedinStep,
   createAutoApplyLanes,
   type AutoApplyLane,
   type AutoApplyLanePorts,
-  type LinkedinRest,
 } from './autoApplyLanes';
 import {
   CandidateAutomationDispatch,
@@ -239,6 +238,8 @@ export interface AutoApplyService {
   settle(candidateId: string, taskId: string, result: AutoApplyReport, now?: Date): boolean;
   /** Закрывает задание, исход которого уже не придёт. */
   closeAbandoned(candidateId: string, now?: Date): void;
+  /** Кандидат отправляет сам: отклик выходит из очереди. `false` — приложение уже отправляет его. */
+  takeByHand(candidateId: string, clusterId: string, now?: Date): boolean;
 }
 
 /** Чем пауза на несколько дней помечает свой выключатель. */
@@ -260,16 +261,19 @@ function liftEndedPause({ repository, actions }: AutoApplyPorts, candidateId: st
 
 const NO_PLAN: AutoApplyPlan = { allowed: false, spend: () => false };
 
+/** Отклик ещё ждёт отправки или одобрения. */
+const OPEN_ITEM: ReadonlySet<string> = new Set(['approved', 'pending_approval', 'letter_not_ready']);
+
 interface ServiceContext {
   readonly ports: AutoApplyPorts;
-  readonly rest: LinkedinRest;
+  readonly rest: LaneRest;
   readonly lanes: ReturnType<typeof createAutoApplyLanes>;
   readonly dispatchWith: (plan: AutoApplyPlan, platforms: readonly AutoApplyPlatform[]) => CandidateAutomationDispatch;
   readonly closing: () => CandidateAutomationDispatch;
 }
 
 function serviceContext(ports: AutoApplyPorts): ServiceContext {
-  const rest: LinkedinRest = new Map();
+  const rest = new LaneRest();
   const lanes = createAutoApplyLanes(ports, rest);
   const dispatchWith: ServiceContext['dispatchWith'] = (plan, platforms) =>
     new CandidateAutomationDispatch({
@@ -294,7 +298,7 @@ function settleTask(
   if (!item || !receipt) return false;
   const lane = lanes[receipt.platform];
   // Окно hh.ru само не знает, ушёл ли отклик: там «не отправлено» решают только коды.
-  const settled = settledOutcome(outcome, failureCode ?? null, receipt.platform === 'linkedin' ? submitted : undefined);
+  const settled = settledOutcome(outcome, failureCode ?? null, receipt.platform === 'hh' ? undefined : submitted);
   if (settled.kind === 'delivered' && receipt.status === 'attempted') {
     return confirmLate(ports, lane, closing(), item, outcome, now);
   }
@@ -302,7 +306,7 @@ function settleTask(
   // Запоздавший исход прежней выдачи: этот отклик уже у другого окна приложения.
   if (claimId !== undefined && claimId !== receipt.executedAt) return false;
   if (settled.kind === 'released' || settled.kind === 'dropped' || settled.kind === 'blocked') {
-    if (receipt.platform === 'linkedin') holdLinkedin(ports, rest, candidateId, settled, now);
+    if (receipt.platform !== 'hh') holdLane(ports, rest, receipt.platform, candidateId, settled, now);
     return giveBack(ports, lane, closing(), item, settled, now);
   }
   const closed = closeReceipt(ports, lanes, candidateId, receipt, settled, now, outcome);
@@ -338,19 +342,28 @@ export function createAutoApplyService(ports: AutoApplyPorts): AutoApplyService 
     },
     settle: (candidateId, taskId, report, now = new Date()) => settleTask(context, candidateId, taskId, report, now),
     closeAbandoned: (candidateId, now = new Date()) => closing().closeAbandoned(candidateId, now),
+    takeByHand(candidateId, clusterId, now = new Date()) {
+      closing().closeAbandoned(candidateId, now);
+      const item = ports.repository.getQueueItemByCluster(candidateId, clusterId);
+      if (!item || !OPEN_ITEM.has(item.status)) return true;
+      if (ports.actions.getReceipt(candidateId, item.id)?.status === 'pending') return false;
+      ports.repository.transitionQueueItem(candidateId, item.id, 'remove', now.toISOString());
+      return true;
+    },
   };
 }
 
-/** LinkedIn ждёт шага кандидата или отдыхает; отклики hh.ru при этом идут дальше. */
-function holdLinkedin(
+/** Площадка ждёт шага кандидата или отдыхает; отклики на других при этом идут дальше. */
+function holdLane(
   { actions }: AutoApplyPorts,
-  rest: LinkedinRest,
+  rest: LaneRest,
+  platform: 'linkedin' | 'site',
   candidateId: string,
   settled: Extract<SettledOutcome, { kind: 'released' | 'dropped' | 'blocked' }>,
   now: Date,
 ): void {
-  if (settled.kind === 'blocked') askLinkedinStep(actions, candidateId, settled.code);
-  if (settled.kind === 'released') rest.set(candidateId, now.getTime() + LINKEDIN_REST_MS);
+  if (settled.kind === 'blocked' && platform === 'linkedin') askLinkedinStep(actions, candidateId, settled.code);
+  if (settled.kind === 'released') rest.start(platform, candidateId, now);
 }
 
 /**

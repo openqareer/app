@@ -94,6 +94,25 @@ function linkedinFailedText({ code, company }: AutoApplyStop): string {
     : t('{company}: отклик не отправлен', { company: name });
 }
 
+/** Форма работодателя: неизвестный исход — один код, остальные значат «точно не отправлен». */
+function siteFailedText({ code, company }: AutoApplyStop): string {
+  const name = company ?? t('Сайт работодателя');
+  switch (code) {
+    case 'no_confirmation':
+      return t('{company}: сайт работодателя не подтвердил отклик, проверьте его', { company: name });
+    case 'questionnaire_required':
+      return t('{company}: работодатель просит ответить на вопросы, отклик не отправлен', { company: name });
+    case 'consent_required':
+      return t('{company}: в форме нужно ваше согласие, отклик не отправлен', { company: name });
+    case 'form_captcha':
+      return t('{company}: сайт просит пройти проверку, отклик не отправлен', { company: name });
+    case 'form_account_required':
+      return t('{company}: на сайте нужен вход, отклик не отправлен', { company: name });
+    default:
+      return t('{company}: отклик не отправлен', { company: name });
+  }
+}
+
 /** Остановка на одном отклике: точно не ушёл — причина, неизвестно — просим проверить на hh.ru. */
 function failedText({ code, company }: AutoApplyStop): string {
   const name = company ?? 'hh.ru';
@@ -113,12 +132,16 @@ function failedText({ code, company }: AutoApplyStop): string {
   }
 }
 
+function failedTextOf(stop: AutoApplyStop): string {
+  if (stop.platform === 'site') return siteFailedText(stop);
+  return stop.platform === 'linkedin' ? linkedinFailedText(stop) : failedText(stop);
+}
+
 function stopNotice(stop: AutoApplyStop): AutoApplyNotice {
-  const isLinkedin = stop.platform === 'linkedin';
-  const common = isLinkedin ? null : commonStep(stop);
+  const common = stop.platform === 'linkedin' || stop.platform === 'site' ? null : commonStep(stop);
   return {
     kind: 'stop',
-    text: common?.text ?? (isLinkedin ? linkedinFailedText(stop) : failedText(stop)),
+    text: common?.text ?? failedTextOf(stop),
     action: common?.action ?? 'continue',
     applicationId: common ? null : stop.applicationId,
   };

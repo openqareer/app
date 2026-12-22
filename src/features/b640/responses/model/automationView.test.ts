@@ -7,6 +7,8 @@ import {
   dayLimitMax,
   missingConsents,
   pauseDays,
+  platformChoice,
+  platformLabel,
   splitDayLimit,
 } from './automationView';
 
@@ -104,13 +106,16 @@ describe('B656: строка «Автоотклики»', () => {
   });
 
   it('делит дневной лимит между площадками', () => {
-    expect(splitDayLimit(31, ['hh', 'linkedin'], { hh: 1, linkedin: 1 })).toEqual({
+    expect(splitDayLimit(31, ['hh', 'linkedin'], { hh: 1, linkedin: 1, site: 1 })).toEqual({
       hh: 21,
       linkedin: 10,
+      site: 1,
     });
-    expect(splitDayLimit(20, ['hh', 'linkedin'], { hh: 1, linkedin: 1 })).toEqual({ hh: 10, linkedin: 10 });
-    expect(splitDayLimit(50, ['linkedin', 'hh'], { hh: 1, linkedin: 1 })).toEqual({ hh: 40, linkedin: 10 });
-    expect(splitDayLimit(30, ['hh'], { hh: 1, linkedin: 7 })).toEqual({ hh: 30, linkedin: 7 });
+    expect(splitDayLimit(20, ['hh', 'linkedin'], { hh: 1, linkedin: 1, site: 1 })).toEqual({ hh: 10, linkedin: 10, site: 1 });
+    expect(splitDayLimit(50, ['linkedin', 'hh'], { hh: 1, linkedin: 1, site: 1 })).toEqual({ hh: 40, linkedin: 10, site: 1 });
+    expect(splitDayLimit(30, ['hh'], { hh: 1, linkedin: 7, site: 1 })).toEqual({ hh: 30, linkedin: 7, site: 1 });
+    expect(splitDayLimit(20, ['hh', 'linkedin', 'site'], { hh: 1, linkedin: 1, site: 1 })).toEqual({ hh: 7, linkedin: 7, site: 6 });
+    expect(splitDayLimit(50, ['hh', 'linkedin', 'site'], { hh: 1, linkedin: 1, site: 1 })).toEqual({ hh: 30, linkedin: 10, site: 10 });
   });
 
   it('потолок дня: 50 на всё, у LinkedIn свой предел', () => {
@@ -141,6 +146,13 @@ describe('B656: строка «Автоотклики»', () => {
     expect(buildAutomationView(snapshot({}), quotas(500), NOW).canSendAtOnce).toBe(false);
     const fromApp = { ...snapshot({}), autoApply: { stop: null, waiting: null, unanswered: 0 } };
     expect(buildAutomationView(fromApp, quotas(500), NOW).canSendAtOnce).toBe(true);
+  });
+
+  it('сайты работодателей предлагаются, только когда отклики уходят из приложения', () => {
+    expect(platformChoice(snapshot({}))).toEqual(['hh', 'linkedin']);
+    const fromApp = { ...snapshot({}), autoApply: { stop: null, waiting: null, unanswered: 0 } };
+    expect(platformChoice(fromApp)).toEqual(['hh', 'linkedin', 'site']);
+    expect(platformChoice(fromApp).map(platformLabel)).toEqual(['hh.ru', 'LinkedIn', 'Сайты работодателей']);
   });
 
   it('считает дни паузы до даты', () => {
