@@ -600,7 +600,7 @@ try {
     restore: (id, url) => composed.engine.restoreWithUrl(id, url),
     log: (event) => console.info(JSON.stringify(event)),
   });
-  // B878, B908: ниже 8 и 4 ГБ свободных — сообщение владельцу, раз в сутки.
+  // B878: порог 15 и 8 ГБ свободных — сообщение владельцу, раз в сутки.
   startDiskTelemetry(
     config.databasePath,
     log,

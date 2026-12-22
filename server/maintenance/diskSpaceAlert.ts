@@ -1,7 +1,6 @@
 /**
  * B878: владелец узнаёт о кончающемся месте из Telegram, а не по остановке
- * продукта. Два порога, каждый не чаще раза в сутки. B908: пороги ниже 10 ГБ,
- * на которых загрузка текстов останавливается сама.
+ * продукта. Два порога, каждый не чаще раза в сутки.
  */
 import type { DatabaseSync } from 'node:sqlite';
 import type { OwnerTelegramOutcome } from '../notifications/ownerTelegram';
@@ -10,7 +9,7 @@ import { createPassCursor, type PassCursor } from './passCursor';
 
 const MB_PER_GB = 1024;
 /** От меньшего к большему: действует самый строгий из достигнутых. */
-const THRESHOLDS_GB = [4, 8] as const;
+const THRESHOLDS_GB = [8, 15] as const;
 const REPEAT_MS = 24 * 60 * 60_000;
 /** Ответа не дождались: сообщение могло дойти, повтор не раньше чем через час. */
 const UNCONFIRMED_RETRY_MS = 60 * 60_000;

@@ -35,23 +35,23 @@ const GB = 1024;
 describe('B878 disk space alert', () => {
   it('stays silent while there is still room', async () => {
     const { alert, texts } = setup();
-    await alert(snapshot(14 * GB));
-    await alert(snapshot(8 * GB));
+    await alert(snapshot(16 * GB));
+    await alert(snapshot(15 * GB));
     expect(texts).toEqual([]);
   });
 
-  it('warns below 8 GB once a day, and again at once below 4 GB', async () => {
+  it('warns below 15 GB once a day, and again at once below 8 GB', async () => {
     const { alert, texts, advance } = setup();
-    await alert(snapshot(7.9 * GB));
-    await alert(snapshot(6 * GB));
+    await alert(snapshot(14 * GB));
+    await alert(snapshot(13 * GB));
     expect(texts).toHaveLength(1);
-    expect(texts[0]).toContain('7,9 ГБ, это меньше 8 ГБ');
-    await alert(snapshot(3.9 * GB));
-    await alert(snapshot(3 * GB));
+    expect(texts[0]).toContain('14,0 ГБ, это меньше 15 ГБ');
+    await alert(snapshot(7 * GB));
+    await alert(snapshot(6 * GB));
     expect(texts).toHaveLength(2);
-    expect(texts[1]).toContain('меньше 4 ГБ');
+    expect(texts[1]).toContain('меньше 8 ГБ');
     advance(DAY);
-    await alert(snapshot(3 * GB));
+    await alert(snapshot(6 * GB));
     expect(texts).toHaveLength(3);
   });
 
@@ -82,8 +82,8 @@ describe('B878 disk space alert', () => {
 
   it('keeps the stricter warning on time while the milder one is unconfirmed', async () => {
     const { alert, texts } = setup(undefined, network);
+    await alert(snapshot(14 * GB));
     await alert(snapshot(7 * GB));
-    await alert(snapshot(3 * GB));
     expect(texts).toHaveLength(2);
   });
 
@@ -103,7 +103,7 @@ describe('B878 disk space alert', () => {
     );
   });
 
-  it('reads marks left by the 15 and 8 GB thresholds without an extra message', async () => {
+  it('reads marks written before the deploy without an extra message', async () => {
     const database = new DatabaseSync(':memory:');
     createPassCursor(database, {
       name: 'disk-space-alert',

@@ -27,7 +27,7 @@ type Log = {
   error(context: Record<string, unknown>, message: string): void;
 };
 
-/** Запас диска (диск + freelist), с которого проход ждёт: как порог приёма пула, 8 ГБ. */
+/** Запас диска (диск + freelist), с которого проход ждёт: как порог приёма пула, 5 ГБ. */
 export const ADDRESS_FILL_MIN_ROOM_MB = CRITICAL_FREE_MB;
 
 export type FillWait = 'wal' | 'disk' | null;

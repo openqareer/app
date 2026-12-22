@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it, vi } from 'vitest';
 import { freeSpaceCritical, freelistMb, hasRoomMb, HARD_FLOOR_MB, poolRoom } from './diskGuard';
-import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
+import { SqliteVacancyPoolStore, TEXT_BACKFILL_MIN_ROOM_MB } from './sqliteVacancyPoolStore';
 
 const disk = (diskFreeMb: number) => () => ({
   dbSizeMb: 1,
@@ -44,14 +44,14 @@ describe('B878 pool room: disk plus free pages inside the database', () => {
     database.close();
   });
 
-  it('free pages inside the database lift a disk below 8 GB out of critical', () => {
+  it('free pages inside the database lift a disk below 5 GB out of critical', () => {
     const database = fakeDatabase('/room/a.db', 5);
-    expect(freeSpaceCritical(database, disk(6 * 1024), () => 0)).toBe(false);
-    expect(poolRoom(database, disk(6 * 1024), () => 100_000)?.roomMb).toBe(11 * 1024);
+    expect(freeSpaceCritical(database, disk(4.5 * 1024), () => 0)).toBe(false);
+    expect(poolRoom(database, disk(4.5 * 1024), () => 100_000)?.roomMb).toBe(9.5 * 1024);
   });
 
-  it('room below 8 GB stays critical, as without free pages', () => {
-    expect(freeSpaceCritical(fakeDatabase('/room/b.db', 2), disk(5 * 1024), () => 0)).toBe(true);
+  it('room below 5 GB stays critical, as without free pages', () => {
+    expect(freeSpaceCritical(fakeDatabase('/room/b.db', 0), disk(4.5 * 1024), () => 0)).toBe(true);
   });
 
   it('the disk alone never drops below the hard floor, whatever the free pages', () => {
@@ -79,12 +79,35 @@ describe('B878 pool room: disk plus free pages inside the database', () => {
   });
 });
 
+describe('B908: загрузка текстов встаёт ниже 6 ГБ запаса, приём — ниже 5 ГБ', () => {
+  const at = (path: string, diskGb: number, freelistGb = 0) => {
+    const database = fakeDatabase(path, freelistGb);
+    const read = disk(diskGb * 1024);
+    return {
+      texts: hasRoomMb(database, TEXT_BACKFILL_MIN_ROOM_MB, read, () => 0),
+      intake: !freeSpaceCritical(database, read, () => 0),
+    };
+  };
+
+  it.each([
+    [6.1, { texts: true, intake: true }],
+    [5.9, { texts: false, intake: true }],
+    [4.9, { texts: false, intake: false }],
+  ])('запас %s ГБ', (gb, expected) => {
+    expect(at(`/b908/${gb}.db`, gb)).toEqual(expected);
+  });
+
+  it('диск меньше 4 ГБ при большом freelist — стоит всё', () => {
+    expect(at('/b908/floor.db', 3.9, 50)).toEqual({ texts: false, intake: false });
+  });
+});
+
 describe('B878 disk guard', () => {
-  it('trips below 8 GB and rereads the disk once a minute', () => {
+  it('trips below 5 GB and rereads the disk once a minute', () => {
     const read = vi.fn(disk(9 * 1024));
     let now = 0;
     expect(freeSpaceCritical('/a', read, () => now)).toBe(false);
-    read.mockImplementation(disk(7 * 1024));
+    read.mockImplementation(disk(4.5 * 1024));
     expect(freeSpaceCritical('/a', read, () => now)).toBe(false);
     now = 61_000;
     expect(freeSpaceCritical('/a', read, () => now)).toBe(true);
