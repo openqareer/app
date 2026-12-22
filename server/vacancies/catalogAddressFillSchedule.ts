@@ -12,6 +12,7 @@ import {
   ADDRESS_FILL_STEP_BUDGET_MS,
   createCatalogAddressFill,
 } from './catalogAddressFill';
+import { createLoopGate } from './loopGate';
 
 export type AddressFillMode = 'off' | 'count' | 'on';
 
@@ -53,6 +54,7 @@ export function scheduleCatalogAddressFill(
     budgetMs: ADDRESS_FILL_STEP_BUDGET_MS,
   });
   const walOpen = createWalGate();
+  const loopFree = createLoopGate();
   let steps = 0;
   let waiting: FillWait = null;
   const run = (): void => {
@@ -70,7 +72,7 @@ export function scheduleCatalogAddressFill(
       }
       if (wait) {
         delay = WAITING_MS;
-      } else {
+      } else if (loopFree()) {
         const tally = fill.step();
         steps += 1;
         if (tally.restingMs) {
