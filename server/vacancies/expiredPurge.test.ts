@@ -99,16 +99,20 @@ describe('B878 purge of long-expired vacancies', () => {
     });
   });
 
-  const shownAgain = (store: SqliteVacancyPoolStore, observedAt: string) =>
-    store.mergeSourceSlice(SOURCE, [
-      { ...vacancy(1), provenance: { ...vacancy(1).provenance, observedAt } },
-    ]);
+  const shownAgain = (store: SqliteVacancyPoolStore, observedAt: string, ...numbers: number[]) =>
+    store.mergeSourceSlice(
+      SOURCE,
+      (numbers.length ? numbers : [1]).map((n) => ({
+        ...vacancy(n),
+        provenance: { ...vacancy(n).provenance, observedAt },
+      })),
+    );
 
   it('B891: keeps a vacancy the platform listed after it was expired', async () => {
     const { store, rows, purge } = setup();
     store.markExpired([`${SOURCE}:1`, `${SOURCE}:2`], OLD);
-    // Позже снятия на минуту: запаса в сутки нет, любой показ после снятия его оспаривает.
-    shownAgain(store, '2026-12-01T00:01:00.000Z');
+    // Свежий показ после снятия его оспаривает.
+    shownAgain(store, '2026-12-15T00:00:00.000Z');
 
     const step = await purge().step();
 
@@ -129,6 +133,52 @@ describe('B878 purge of long-expired vacancies', () => {
 
     expect(rows()).toContain(`${SOURCE}:1`);
     expect(database.prepare('SELECT 1 FROM vacancy_pool_gone').get()).toBeUndefined();
+  });
+
+  it('B891: показ старше трёх дней запись уже не держит', async () => {
+    const { store, rows, purge } = setup();
+    store.markExpired([`${SOURCE}:1`], OLD);
+    shownAgain(store, '2026-12-12T00:00:00.000Z');
+
+    const step = await purge().step();
+
+    expect(step).toMatchObject({ expired: 1, listed: 0, removed: 1 });
+    expect(rows()).toEqual([`${SOURCE}:2`, `${SOURCE}:3`]);
+  });
+
+  it('B891: недавний показ не держит, когда страница ответила «нет»', async () => {
+    const { store, rows, purge } = setup();
+    store.markExpired([`${SOURCE}:1`, `${SOURCE}:2`], OLD);
+    shownAgain(store, '2026-12-15T00:00:00.000Z', 1, 2);
+    // Первая ответила «нет», вторая не ответила вовсе.
+    store.settleRelisting({
+      open: [],
+      closed: [`${SOURCE}:1`, `${SOURCE}:2`],
+      gone: [`${SOURCE}:1`],
+    });
+
+    const step = await purge().step();
+
+    expect(step).toMatchObject({ expired: 2, listed: 1, removed: 1 });
+    expect(rows()).toEqual([`${SOURCE}:2`, `${SOURCE}:3`]);
+  });
+
+  it('B891: скрытие компании запись не держит, строка скрытия остаётся', async () => {
+    const { store, database, rows, purge } = setup();
+    database
+      .prepare(
+        'INSERT INTO vacancy_hidden (vacancy_id, company_key, source_id, hidden_at) VALUES (?, ?, ?, ?)',
+      )
+      .run(`${SOURCE}:1`, 'acme', SOURCE, NOW);
+    store.markExpired([`${SOURCE}:1`], OLD);
+
+    const step = await purge().step();
+
+    expect(step).toMatchObject({ removed: 1, referenced: 0 });
+    expect(rows()).not.toContain(`${SOURCE}:1`);
+    expect(database.prepare('SELECT count(*) AS n FROM vacancy_hidden').get()).toEqual({ n: 1 });
+    // Площадка перечисляет её дальше: по карточке приём отказывает, скрытая не возвращается.
+    expect([...store.refusedIntake([vacancy(1)]).closed]).toEqual([`${SOURCE}:1`]);
   });
 
   it('counts without writing in dry mode', async () => {
@@ -307,18 +357,15 @@ describe('B878 purge holds sources whose expiry cannot be trusted', () => {
     'src-accenture:1',
     'src-fh-icims-athletico:1',
     'ats-icims-24hrhcs:23209',
-  ])(
-    'keeps %s even when expired after the HEAD fix',
-    async (id) => {
-      const { store, database, purge } = setup(0);
-      const source = id.split(':')[0]!;
-      store.replaceSourceSlice(source, [{ ...vacancy(1), id }, keeper(source)]);
-      alive(store, source);
-      store.markExpired([id], OLD);
-      expect((await purge().step()).removed).toBe(0);
-      expect(database.prepare('SELECT 1 FROM vacancy_pool WHERE id = ?').get(id)).toBeDefined();
-    },
-  );
+  ])('keeps %s even when expired after the HEAD fix', async (id) => {
+    const { store, database, purge } = setup(0);
+    const source = id.split(':')[0]!;
+    store.replaceSourceSlice(source, [{ ...vacancy(1), id }, keeper(source)]);
+    alive(store, source);
+    store.markExpired([id], OLD);
+    expect((await purge().step()).removed).toBe(0);
+    expect(database.prepare('SELECT 1 FROM vacancy_pool WHERE id = ?').get(id)).toBeDefined();
+  });
 });
 
 describe('B878 purge trusts an expiry only from a living, freshly read source', () => {

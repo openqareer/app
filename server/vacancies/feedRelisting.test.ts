@@ -166,6 +166,34 @@ describe('B891: официальная лента показывает снят�
     expect(pool.expiredAtOf(ID)).toBeDefined();
   });
 
+  it('«нет» и «не ответила» записываются раздельно; открывшаяся «нет» снимает', async () => {
+    const { database, read, retire, page } = world();
+    await read('1', '2');
+    retire('1', '2');
+    let asked = 0;
+    page.onAsk = () => {
+      asked += 1;
+      page.status = asked === 1 ? 404 : 503;
+    };
+    const ids = (table: string) =>
+      database
+        .prepare(`SELECT id FROM ${table} ORDER BY id`)
+        .all()
+        .map((row) => row.id);
+
+    await read('1', '2');
+
+    expect(ids('vacancy_pool_relist_closed')).toEqual([`${BOARD}:1`, `${BOARD}:2`]);
+    expect(ids('vacancy_pool_relist_gone')).toHaveLength(1);
+
+    database.exec(`UPDATE vacancy_pool_relist_closed SET checked_ms = checked_ms - ${DAY + 1}`);
+    page.onAsk = () => undefined;
+    page.status = 200;
+    await read('1', '2');
+
+    expect(ids('vacancy_pool_relist_gone')).toEqual([]);
+  });
+
   it('после остановки обслуживания страницы не спрашивает', async () => {
     const { pool, read, retire, page, stop, reading } = world();
     await read('1');

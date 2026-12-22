@@ -17,6 +17,10 @@ CREATE TABLE IF NOT EXISTS vacancy_pool_relist_closed (
   id TEXT PRIMARY KEY,
   checked_ms INTEGER NOT NULL
 ) STRICT;
+CREATE TABLE IF NOT EXISTS vacancy_pool_relist_gone (
+  id TEXT PRIMARY KEY,
+  checked_ms INTEGER NOT NULL
+) STRICT;
 `;
 
 /** Не открывшуюся страницу спрашиваем снова не раньше. */
@@ -68,27 +72,35 @@ export function relistCandidates(
   return listed.filter((vacancy) => asked.has(vacancy.id));
 }
 
-/** Открывшиеся получают отметку о возврате, остальные — время проверки. */
+export interface RelistAnswers {
+  readonly open: readonly string[];
+  /** Не открылись: и «нет», и без ответа. */
+  readonly closed: readonly string[];
+  /** Из них страница ответила явным «нет». */
+  readonly gone: readonly string[];
+}
+
+/** Открывшиеся получают отметку о возврате, остальные — время проверки; «нет» — отдельно. */
 export function noteRelistChecks(
   database: DatabaseSync,
-  openIds: readonly string[],
-  closedIds: readonly string[],
+  answers: RelistAnswers,
   nowMs: number,
 ): void {
-  const open = JSON.stringify(openIds);
+  const open = JSON.stringify(answers.open);
   database
     .prepare(
       `INSERT OR REPLACE INTO vacancy_pool_relisted (id, relisted_ms)
        SELECT value, ? FROM json_each(?)`,
     )
     .run(nowMs, open);
-  database
-    .prepare('DELETE FROM vacancy_pool_relist_closed WHERE id IN (SELECT value FROM json_each(?))')
-    .run(open);
-  database
-    .prepare(
-      `INSERT OR REPLACE INTO vacancy_pool_relist_closed (id, checked_ms)
-       SELECT value, ? FROM json_each(?)`,
-    )
-    .run(nowMs, JSON.stringify(closedIds));
+  const unmark = (table: string) =>
+    database.prepare(`DELETE FROM ${table} WHERE id IN (SELECT value FROM json_each(?))`).run(open);
+  const mark = (table: string, ids: readonly string[]) =>
+    database
+      .prepare(`INSERT OR REPLACE INTO ${table} (id, checked_ms) SELECT value, ? FROM json_each(?)`)
+      .run(nowMs, JSON.stringify(ids));
+  unmark('vacancy_pool_relist_closed');
+  unmark('vacancy_pool_relist_gone');
+  mark('vacancy_pool_relist_closed', answers.closed);
+  mark('vacancy_pool_relist_gone', answers.gone);
 }

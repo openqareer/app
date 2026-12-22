@@ -350,7 +350,6 @@ function logStaleIntake(
   );
 }
 
-
 /**
  * B642: полное чтение доски работодателя подтверждает, что вакансия открыта, —
  * её дата публикации не важна. Остальным — 30 дней от публикации.
@@ -2488,7 +2487,7 @@ export class MultiSourceVacancyEngine {
     if (candidates.length === 0) return;
     // Остановка обслуживания не ждёт остальных ссылок; не спрошенные не считаются закрытыми.
     const skipped = new Set<string>();
-    const { openVacancyIds } = await probeVacancyLinks(
+    const { openVacancyIds, goneVacancyIds } = await probeVacancyLinks(
       candidates,
       async (url) => {
         if (!this.signal?.aborted) return probe(url);
@@ -2501,13 +2500,18 @@ export class MultiSourceVacancyEngine {
     const closedIds = candidates
       .filter((vacancy) => !open.has(vacancy.id) && !skipped.has(vacancy.url.trim()))
       .map((vacancy) => vacancy.id);
-    this.pool.settleRelisting?.(openVacancyIds, closedIds);
+    this.pool.settleRelisting?.({
+      open: openVacancyIds,
+      closed: closedIds,
+      gone: goneVacancyIds,
+    });
     console.info(
       JSON.stringify({
         event: 'feed-relist',
         sourceId,
         returned: openVacancyIds.length,
         notOpened: closedIds.length,
+        saidNo: goneVacancyIds.length,
       }),
     );
   }
