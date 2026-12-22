@@ -3,7 +3,7 @@
 // прогону нескольких названных тест-файлов.
 // Замок — flock, взятый при открытии файла, тот же, что у lockf(1): ядро снимает его, когда
 // процесс умер, и старые обёртки с lockf стоят в той же очереди. В CI и вне macOS очереди нет.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -26,6 +26,8 @@ const LEGACY_LOCKS = [
 // Сама обёртка, а не оболочка, в тексте команды которой есть слово lockf.
 const LOCKF = /^(\S*\/)?lockf\s/u;
 const WRAPPER_NOISE = /^\s*(nice -n \d+\s+)?(perl -e alarm \d+; exec @ARGV or die "[^"]*"\s+)?/u;
+// Помощник держит замок, пока жив процесс, который его позвал.
+const HOLD = 'echo > "$1"; while kill -0 "$2" 2>/dev/null; do sleep 1; done; rm -f "$1"';
 const sleepCell = new Int32Array(new SharedArrayBuffer(4));
 const NOOP = Object.freeze({ release() {} });
 
@@ -50,7 +52,8 @@ export function lockPaths(slot, { dir, legacy, ancestors }) {
   if (slot !== 'heavy') return [own];
   // Старый замок уже держит родитель: ждать под ним остальные старые значит ждать друг друга вечно.
   const wrapped = ancestors.some((c) => LOCKF.test(c) && legacy.some((file) => c.includes(file)));
-  return wrapped ? [own] : [own, ...legacy.filter((file) => fs.existsSync(path.dirname(file)))];
+  // Старые замки первыми: в очереди к ним стоят и старые обёртки.
+  return wrapped ? [own] : [...legacy.filter((file) => fs.existsSync(path.dirname(file))), own];
 }
 
 function processTable() {
@@ -120,18 +123,53 @@ function describeHolder(slot, busy, dir) {
   return `pid ${wrapper[0]}: ${inside.slice(0, 160)}`;
 }
 
+/**
+ * Опрос всегда проигрывает тем, кто ждёт замок в ядре (там очередь по порядку прихода), поэтому
+ * встаём в ту же очередь: помощник lockf берёт замок в свой черёд.
+ */
+function queueUp(file, dir) {
+  const flag = path.join(dir, `turn-${process.pid}-${Date.now()}`);
+  const args = ['-k', file, 'sh', '-c', HOLD, 'sh', flag, String(process.pid)];
+  const helper = spawn('lockf', args, { detached: true, stdio: 'ignore' });
+  helper.on('error', () => {}); // без помощника остаётся опрос
+  helper.unref();
+  const drop = () => {
+    try {
+      if (helper.pid) process.kill(-helper.pid, 'SIGKILL');
+    } catch {
+      // уже вышел
+    }
+    fs.rmSync(flag, { force: true });
+  };
+  return { file, ready: () => fs.existsSync(flag), drop };
+}
+
 function waitForLock(slot, files, { dir, env, log, waitMs, pollMs = POLL_MS }) {
   const limit = waitMs ?? (env.OQ_QUEUE_WAIT_S ? Number(env.OQ_QUEUE_WAIT_S) * 1000 : Infinity);
   const started = Date.now();
   let reported = -Infinity;
+  let turn = null;
   for (;;) {
-    const attempt = tryLock(files);
-    if (attempt.held) return attempt.held;
+    const mine = turn?.ready() ? turn.file : null;
+    const attempt = tryLock(files.filter((file) => file !== mine));
+    if (attempt.held) {
+      if (!mine) turn?.drop();
+      return () => {
+        attempt.held.forEach((fd) => fs.closeSync(fd));
+        if (mine) turn.drop();
+      };
+    }
     const waited = Date.now() - started;
     if (waited >= limit) {
+      turn?.drop();
       const who = describeHolder(slot, attempt.busy, dir);
       log(`очередь: место «${slot}» занято, не жду дольше ${Math.round(limit / 1000)} с: ${who}`);
       return null;
+    }
+    // Черёд подошёл, а занят другой замок: отпустить и ждать его, не держа ничего.
+    if (!turn || mine) {
+      turn?.drop();
+      turn = queueUp(attempt.busy, dir);
     }
     if (waited - reported >= REPORT_MS) {
       reported = waited;
@@ -155,8 +193,8 @@ export function acquireSlot(slot, options = {}) {
   fs.mkdirSync(dir, { recursive: true });
   const legacy = options.legacy ?? LEGACY_LOCKS;
   const files = lockPaths(slot, { dir, legacy, ancestors: ancestorCommands() });
-  const held = waitForLock(slot, files, { ...options, dir, env, log });
-  if (!held) return null;
+  const unlock = waitForLock(slot, files, { ...options, dir, env, log });
+  if (!unlock) return null;
   const holderFile = path.join(dir, `${slot}.holder.json`);
   const label =
     options.label ??
@@ -173,7 +211,7 @@ export function acquireSlot(slot, options = {}) {
     if (released) return;
     released = true;
     if (readHolder(holderFile)?.pid === process.pid) fs.rmSync(holderFile, { force: true });
-    held.forEach((fd) => fs.closeSync(fd));
+    unlock();
     if (outer === undefined) delete env.OQ_QUEUE_HELD;
     else env.OQ_QUEUE_HELD = outer;
   };

@@ -29,7 +29,11 @@ function holder(command, args) {
 function stop(child) {
   if (child.exitCode !== null || child.signalCode !== null) return undefined;
   const closed = new Promise((resolve) => child.once('close', resolve));
-  process.kill(-child.pid, 'SIGKILL');
+  try {
+    process.kill(-child.pid, 'SIGKILL');
+  } catch {
+    // группа уже вышла, событие close ещё не разобрано
+  }
   return closed;
 }
 
@@ -50,7 +54,7 @@ const take = (slot, extra = {}) => {
 };
 
 const freeForLockf = (file) =>
-  spawnSync('lockf', ['-k', '-s', '-t', '0', file, 'true']).status === 0;
+  spawnSync('lockf', ['-k', '-s', '-t', '1', file, 'true']).status === 0;
 
 describe('выбор места для vitest', () => {
   const six = ['a', 'b', 'c', 'd', 'e', 'f'].map((n) => `${n}.test.ts`);
@@ -68,7 +72,7 @@ describe('какие замки берутся', () => {
   const paths = (slot, ancestors = []) => lockPaths(slot, { dir, legacy: legacy(), ancestors });
 
   it('тяжёлое место берёт свой замок и все старые', () => {
-    expect(paths('heavy')).toEqual([own('heavy'), ...legacy()]);
+    expect(paths('heavy')).toEqual([...legacy(), own('heavy')]);
   });
 
   it('под старой обёрткой lockf берёт только свой: её замок уже держит родитель', () => {
@@ -78,7 +82,7 @@ describe('какие замки берутся', () => {
 
   it('оболочка, упомянувшая lockf в тексте команды, обёрткой не считается', () => {
     const shell = `/bin/zsh -c grep lockf ${legacy()[0]}; npm run typecheck`;
-    expect(paths('heavy', [shell])).toEqual([own('heavy'), ...legacy()]);
+    expect(paths('heavy', [shell])).toEqual([...legacy(), own('heavy')]);
   });
 
   it('быстрое место старые замки не трогает', () => {
@@ -109,6 +113,23 @@ describe.runIf(process.platform === 'darwin')('замок ядра', () => {
     const { lock, lines } = take('heavy');
     expect(lock).toBeNull();
     expect(lines[0]).toContain('echo held; exec sleep 60');
+  });
+
+  it('ждёт в очереди ядра: пришедший позже lockf не проходит вперёд', async () => {
+    await holder('lockf', ['-k', legacy()[0], 'sh', '-c', 'echo held; exec sleep 2']);
+    const late = ['-c', 'sleep 1; exec lockf -k "$0" sleep 30', legacy()[0]];
+    children.push(spawn('sh', late, { detached: true, stdio: 'ignore' }));
+    const { lock } = take('heavy', { waitMs: 8000, pollMs: 100 });
+    expect(lock).not.toBeNull();
+    lock.release();
+  });
+
+  it('дождавшись своей очереди, отдаёт замок вместе с release', async () => {
+    await holder('lockf', ['-k', legacy()[0], 'sh', '-c', 'echo held; exec sleep 1']);
+    const { lock } = take('heavy', { waitMs: 8000, pollMs: 100 });
+    expect(legacy().map(freeForLockf)).toEqual([false, false]);
+    lock.release();
+    expect(legacy().map(freeForLockf)).toEqual([true, true]);
   });
 
   it('пока идёт прогон из очереди, старый lockf не проходит', () => {
