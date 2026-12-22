@@ -23,13 +23,13 @@ import { poolPayload, registerPoolText } from './poolText';
 
 /** Ранг ниже открытой человеком карточки (−1): та идёт раньше. */
 export const FIRST_WINDOW_TEXT_RANK = 0;
-const HEAD_WINDOWS = [
+export const HEAD_WINDOWS = [
   { where: '1 = 1', rows: 400 },
   { where: "salary_label <> '' AND title GLOB '*[А-Яа-яЁё]*'", rows: 200 },
   { where: "salary_label <> ''", rows: 300 },
 ];
 /** Города, на которые ведут ссылки с главной и из корня каталога. */
-const MAIN_PLACES = [
+export const MAIN_PLACES = [
   'moscow',
   'saint-petersburg',
   'london',
@@ -41,7 +41,7 @@ const MAIN_PLACES = [
   'remote',
 ];
 /** Четыре первые страницы списка города. */
-const PLACE_ROWS = 96;
+export const PLACE_ROWS = 96;
 const WALK_PLACES = 20;
 /** Пустые и уже отмеченные окна не читают пул: без предела один шаг прошёл бы весь круг. */
 const WINDOWS_PER_STEP = 20;

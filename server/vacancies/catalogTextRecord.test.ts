@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { CatalogRuSummaryStore } from '../seo/catalogRuSummaryStore';
 import { createFirstWindowMarks } from './catalogFirstWindowMarks';
-import { createCatalogTextRecords } from './catalogTextRecord';
+import { createCatalogTextRecords, createTextRecordReport } from './catalogTextRecord';
 import { withoutClosedRows } from './closedRows';
 import { createDeadCardCloser } from './deadCardCloser';
 import type { LinkProbeOutcome } from './linkLivenessProbe';
@@ -378,5 +378,57 @@ describe('B891: карточка без живых вакансий закрыв
     expect(await step()).toBe('kept');
     expect(await step()).toBe('idle');
     expect(asked).toEqual([]);
+  });
+});
+
+describe('B891: замены — сначала видимые карточки, и это видно в журнале', () => {
+  const other: UnifiedVacancy = {
+    ...vacancy('src-test-x', text('Другая', 8)),
+    title: 'Бухгалтер',
+    company: 'Лютик',
+    fingerprint: 'f2',
+  };
+
+  it('карточку первой страницы чинит первый же шаг: круг по каталогу до неё ещё не дошёл', () => {
+    seed([other]);
+    seed([founder, second]);
+    const steps = createCatalogTextRecords(database, store, { windowRows: 1 });
+    store.markExpired([founder.id], GONE_AT);
+    // Снятое до появления триггеров: срочная очередь о нём не знает.
+    database.exec('DELETE FROM catalog_text_record_dirty');
+
+    const tally = steps.step();
+
+    expect(tally).toMatchObject({ replaced: 1 });
+    expect(tally.replaceMs).toBeGreaterThan(0);
+    expect(card()).toMatchObject(pointsTo(second));
+  });
+
+  it('строка в журнале — раз в полчаса и при остановке, с ценой одной замены', () => {
+    const lines: Record<string, unknown>[] = [];
+    let at = 0;
+    const report = createTextRecordReport({ info: (fields) => lines.push(fields) }, () => at);
+    const tally = {
+      checked: 5,
+      replaced: 2,
+      dead: 1,
+      replaceMs: 30,
+      maxReplaceMs: 20,
+      passFinished: false,
+    };
+
+    report.add(tally);
+    at = 29 * 60_000;
+    report.add(tally);
+    expect(lines).toEqual([]);
+
+    at = 30 * 60_000;
+    report.add(tally);
+    expect(lines).toEqual([
+      { replaced: 6, dead: 3, msPerReplaced: 15, maxReplaceMs: 20, passFinished: false },
+    ]);
+
+    report.flush();
+    expect(lines).toHaveLength(2);
   });
 });

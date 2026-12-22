@@ -580,7 +580,7 @@ try {
     log,
   );
   // B891: основную вакансию склейки сняли — карточка берёт текст у живой, а без живых отмечается.
-  scheduleCatalogTextRecords(semanticDatabase, composed.pool, log);
+  stopJobs.push(scheduleCatalogTextRecords(semanticDatabase, composed.pool, log));
   // B891: отмеченную закрываем, когда её страницы отвечают «нет»; по флагу.
   scheduleDeadCardCloser(semanticDatabase, composed.pool, log);
   // B891: очередь «текст нужен» для строк пула, записанных до неё; без неё обход их не видит.
