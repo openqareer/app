@@ -117,4 +117,22 @@ describe('install-git-hooks: every working copy runs its own hooks', () => {
     installHooks(repo);
     expect(installHooks(repo).warnings).toEqual([]);
   });
+
+  it('works on the folder it was given when a git hook exports GIT_DIR', () => {
+    const other = path.join(base, 'other');
+    git(base, 'init', '-qb', 'main', other);
+    git(other, 'config', 'core.hooksPath', '.githooks');
+    git(repo, 'config', 'core.hooksPath', '.githooks');
+    const before = process.env.GIT_DIR;
+    process.env.GIT_DIR = path.join(other, '.git');
+    try {
+      installHooks(repo);
+    } finally {
+      if (before === undefined) delete process.env.GIT_DIR;
+      else process.env.GIT_DIR = before;
+    }
+
+    expect(config(other, '--local', '--get', 'core.hooksPath')).toBe('.githooks');
+    expect(config(repo, '--local', '--get', 'core.hooksPath')).toBe('');
+  });
 });
