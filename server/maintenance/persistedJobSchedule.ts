@@ -160,8 +160,5 @@ export function schedulePersistedJob(
   };
 
   plan(firstDelayMs());
-  return () => {
-    clearTimeout(timer);
-    turn.cancel();
-  };
+  return () => (clearTimeout(timer), turn.cancel());
 }
