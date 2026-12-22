@@ -84,6 +84,21 @@ describe('B878 purge of long-expired vacancies', () => {
     }
   });
 
+  it('takes the text-check marks of a removed vacancy along with it', async () => {
+    const { store, database, purge } = setup();
+    store.markExpired([`${SOURCE}:1`], OLD);
+    const step = purge();
+    const mark = database.prepare(
+      'INSERT INTO vacancy_text_check_mark (scope, id, sig) VALUES (?, ?, ?)',
+    );
+    mark.run('hh', `${SOURCE}:1`, 's');
+    mark.run('address', `cluster-${SOURCE}:1`, 's');
+    await step.step();
+    expect(database.prepare('SELECT count(*) AS n FROM vacancy_text_check_mark').get()).toEqual({
+      n: 0,
+    });
+  });
+
   it('counts without writing in dry mode', async () => {
     const { store, rows, purge } = setup();
     store.markExpired([`${SOURCE}:1`], OLD);
@@ -255,7 +270,12 @@ describe('B878 purge holds vacancies buried by a lying HEAD', () => {
 });
 
 describe('B878 purge holds sources whose expiry cannot be trusted', () => {
-  it.each(['src-darktrace-ai:1', 'src-accenture:1', 'src-fh-icims-athletico:1'])(
+  it.each([
+    'src-darktrace-ai:1',
+    'src-accenture:1',
+    'src-fh-icims-athletico:1',
+    'ats-icims-24hrhcs:23209',
+  ])(
     'keeps %s even when expired after the HEAD fix',
     async (id) => {
       const { store, database, purge } = setup(0);
@@ -309,4 +329,3 @@ describe('B878 purge holds Workday boards read only partly', () => {
     expect((await purge().step()).removed).toBe(removed);
   });
 });
-

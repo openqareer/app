@@ -25,7 +25,8 @@ describe('B569: public chrome has one link list', () => {
 
   it('React and server headers link the same places', () => {
     const react = renderToStaticMarkup(React.createElement(PublicHeader, props));
-    const server = catalogChromeHeader();
+    // The language list is printed by the server and drawn on opening in React (B874).
+    const server = catalogChromeHeader().replace(/<details class="ps-lang[\s\S]*?<\/details>/u, '');
     const nav = PUBLIC_NAV.map((item) => item.href);
     for (const html of [react, server]) {
       for (const href of nav) expect(hrefs(html)).toContain(href);

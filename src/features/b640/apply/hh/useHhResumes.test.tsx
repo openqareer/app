@@ -149,3 +149,39 @@ describe('useHhResumes (B710)', () => {
     expect(picker.kind === 'choose' ? picker.review : undefined).toEqual(review);
   });
 });
+
+describe('B868: резюме, прочитанное до проверки всех мест', () => {
+  const place = SAVED.selected!.sections!.places[0]!;
+  const open = async (count: number, placesComplete?: boolean) => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const selected = SAVED.selected!;
+    api.getHhResumes.mockResolvedValue({
+      ...SAVED,
+      selected: {
+        ...selected,
+        sections: {
+          ...selected.sections!,
+          places: Array.from({ length: count }, () => place),
+          ...(placesComplete === undefined ? {} : { placesComplete }),
+        },
+      },
+    });
+    desktop.readHhResumeContent.mockResolvedValue(selected);
+    api.saveHhResumes.mockResolvedValue(SAVED);
+    await mount();
+  };
+
+  it('три места без отметки — читается заново один раз', async () => {
+    await open(3);
+    expect(desktop.readHhResumeContent).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['двум местам сворачиваться нечему', 2, undefined],
+    ['прочитано целиком', 3, true],
+    ['раскрыть не вышло: ждёт обычного срока', 3, false],
+  ])('не перечитывается: %s', async (_name, count, complete) => {
+    await open(count, complete);
+    expect(desktop.readHhResumeContent).not.toHaveBeenCalled();
+  });
+});

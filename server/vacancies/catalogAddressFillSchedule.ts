@@ -5,9 +5,14 @@
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { readDiskCapacity } from './diskCapacity';
-import { CRITICAL_FREE_MB, hasRoomMb } from './diskGuard';
+import { CRITICAL_FREE_MB, hasWriteRoomMb } from './diskGuard';
 import { createWalGate } from './textFillGuard';
-import { ADDRESS_FILL_STEP_BUDGET_MS, createCatalogAddressFill } from './catalogAddressFill';
+import {
+  ADDRESS_FILL_REST_MS,
+  ADDRESS_FILL_STEP_BUDGET_MS,
+  createCatalogAddressFill,
+} from './catalogAddressFill';
+import { createLoopGate } from './loopGate';
 
 export type AddressFillMode = 'off' | 'count' | 'on';
 
@@ -15,19 +20,19 @@ export function addressFillMode(value: string | undefined): AddressFillMode {
   return value === 'off' || value === 'count' ? value : 'on';
 }
 
-const BETWEEN_STEPS_MS = 1_000;
-const BETWEEN_PASSES_MS = 6 * 3_600_000;
+// B901 22.12: шаг 400 мс раз в 30 с — не больше 8 с за 10 минут (было 72–132 с).
+const BETWEEN_STEPS_MS = 30_000;
 const WAITING_MS = 60_000;
 // B901 21.12: обслуживание живёт 9–25 минут между выкатками; первый шаг через 20 минут почти никогда не наступал.
 const FIRST_STEP_MS = 3 * 60_000;
-const REPORT_EVERY_STEPS = 20;
+const REPORT_EVERY_STEPS = 10;
 
 type Log = {
   info(context: Record<string, unknown>, message: string): void;
   error(context: Record<string, unknown>, message: string): void;
 };
 
-/** Запас диска (диск + freelist), с которого проход ждёт: как порог приёма пула, 8 ГБ. */
+/** Запас диска (диск + freelist), с которого проход ждёт: как порог приёма пула, 6 ГБ. */
 export const ADDRESS_FILL_MIN_ROOM_MB = CRITICAL_FREE_MB;
 
 export type FillWait = 'wal' | 'disk' | null;
@@ -49,13 +54,14 @@ export function scheduleCatalogAddressFill(
     budgetMs: ADDRESS_FILL_STEP_BUDGET_MS,
   });
   const walOpen = createWalGate();
+  const loopFree = createLoopGate();
   let steps = 0;
   let waiting: FillWait = null;
   const run = (): void => {
     let delay = BETWEEN_STEPS_MS;
     try {
       const wal = readDiskCapacity(database.location() ?? undefined)?.walSizeMb ?? 0;
-      const wait = fillWait(walOpen(wal), hasRoomMb(database, ADDRESS_FILL_MIN_ROOM_MB));
+      const wait = fillWait(walOpen(wal), hasWriteRoomMb(database, ADDRESS_FILL_MIN_ROOM_MB));
       // Журнал только при смене состояния ворот, а не каждые десять минут ожидания.
       if (wait !== waiting) {
         log.info(
@@ -66,12 +72,14 @@ export function scheduleCatalogAddressFill(
       }
       if (wait) {
         delay = WAITING_MS;
-      } else {
+      } else if (loopFree()) {
         const tally = fill.step();
         steps += 1;
-        if (tally.passFinished) {
+        if (tally.restingMs) {
+          delay = tally.restingMs;
+        } else if (tally.passFinished) {
           log.info({ mode, ...tally }, 'catalog-address-fill-pass-finished');
-          delay = BETWEEN_PASSES_MS;
+          delay = ADDRESS_FILL_REST_MS;
         } else if (steps % REPORT_EVERY_STEPS === 0) {
           log.info({ mode, ...tally }, 'catalog-address-fill-progress');
         }

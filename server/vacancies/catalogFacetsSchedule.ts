@@ -22,7 +22,7 @@ const IDLE_MS = 24 * 60 * 60_000;
 const RETRY_MS = 60_000;
 const BATCH_ROWS = 200;
 const LOG_EVERY_BATCHES = 200;
-/** Таблица занимает около 0,15 ГБ; дозаполнение стоит, пока запас меньше этого (приём встаёт на 8 ГБ). */
+/** Таблица занимает около 0,15 ГБ; дозаполнение стоит, пока запас меньше этого (приём встаёт на 6 ГБ). */
 export const FACETS_MIN_FREE_MB = 9 * 1024;
 
 export interface FacetsScheduleOptions {

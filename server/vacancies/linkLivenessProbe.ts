@@ -197,6 +197,10 @@ export interface LinkProbeOptions {
   readonly sample?: number;
   readonly concurrency?: number;
   readonly nowMs?: number;
+  /** B878: открывшиеся ссылки пачки — называются до решения о снятых. */
+  readonly opened?: (ids: readonly string[]) => void;
+  /** B878: `false` — «снята» по этой ссылке сейчас не принимается, ответ «неизвестно». */
+  readonly mayRetire?: (id: string) => boolean;
 }
 
 export interface LinkProbeReport {
@@ -205,6 +209,48 @@ export interface LinkProbeReport {
   readonly goneVacancyIds: readonly string[];
   /** Записи, чья ссылка открылась (B642: виденные вновь). */
   readonly openVacancyIds: readonly string[];
+}
+
+async function judgeLink(
+  vacancy: ProbeableVacancy,
+  probe: LinkProbe,
+): Promise<ReturnType<typeof judgeLinkOutcome>> {
+  const url = vacancy.url!.trim();
+  // Исключение самой пробы — это тоже «ответа нет», а не приговор объявлению: обход обязан
+  // дойти до конца и назвать причину.
+  let outcome: LinkProbeOutcome;
+  try {
+    outcome = await probe(url);
+  } catch (error) {
+    outcome = { error: error instanceof Error ? error.message : String(error) };
+  }
+  return judgeLinkOutcome(outcome, url);
+}
+
+interface JudgedLink {
+  readonly vacancy: ProbeableVacancy;
+  readonly judgement: ReturnType<typeof judgeLinkOutcome>;
+}
+
+/**
+ * Раскладывает ответы пачки по исходам. Открытые называются первыми: открытая страница
+ * соседней вакансии подтверждает, что площадка жива, и тогда «снята» принимается (B878).
+ */
+function settleJudged(
+  judged: readonly JudgedLink[],
+  options: LinkProbeOptions,
+): { readonly goneVacancyIds: string[]; readonly openVacancyIds: string[] } {
+  const openVacancyIds = judged
+    .filter(({ judgement }) => judgement.verdict === 'open')
+    .map(({ vacancy }) => vacancy.id);
+  options.opened?.(openVacancyIds);
+  const goneVacancyIds: string[] = [];
+  for (const { vacancy, judgement } of judged) {
+    if (judgement.verdict !== 'gone' || options.mayRetire?.(vacancy.id) === false) continue;
+    goneVacancyIds.push(vacancy.id);
+    logGoneEvidence('link_probe', { id: vacancy.id, url: vacancy.url, ...judgement });
+  }
+  return { goneVacancyIds, openVacancyIds };
 }
 
 /** Обходит выборку ссылок площадки и считает, сколько из них ещё открывается. */
@@ -219,41 +265,17 @@ export async function probeVacancyLinks(
   const judged = await mapWithConcurrency(
     sample,
     options.concurrency ?? DEFAULT_LINK_CONCURRENCY,
-    async (vacancy) => {
-      // Исключение самой пробы — это тоже «ответа нет», а не приговор
-      // объявлению: обход обязан дойти до конца и назвать причину.
-      let outcome: LinkProbeOutcome;
-      try {
-        outcome = await probe(vacancy.url!.trim());
-      } catch (error) {
-        outcome = { error: error instanceof Error ? error.message : String(error) };
-      }
-      return { vacancy, judgement: judgeLinkOutcome(outcome, vacancy.url!.trim()) };
-    },
+    async (vacancy) => ({ vacancy, judgement: await judgeLink(vacancy, probe) }),
   );
 
-  let open = 0;
-  let gone = 0;
-  let unknown = 0;
-  const goneVacancyIds: string[] = [];
-  const openVacancyIds: string[] = [];
-  for (const { vacancy, judgement } of judged) {
-    if (judgement.verdict === 'open') {
-      open += 1;
-      openVacancyIds.push(vacancy.id);
-    } else if (judgement.verdict === 'gone') {
-      gone += 1;
-      goneVacancyIds.push(vacancy.id);
-      logGoneEvidence('link_probe', { id: vacancy.id, url: vacancy.url, ...judgement });
-    } else unknown += 1;
-  }
+  const { goneVacancyIds, openVacancyIds } = settleJudged(judged, options);
 
   return {
     census: {
       checkedAt: new Date(nowMs).toISOString(),
-      open,
-      gone,
-      unknown,
+      open: openVacancyIds.length,
+      gone: goneVacancyIds.length,
+      unknown: judged.length - openVacancyIds.length - goneVacancyIds.length,
       checked: judged.length,
       sampledFrom: vacancies.length,
     },
