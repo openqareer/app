@@ -307,6 +307,15 @@ const PUBLIC_CARDS: Readonly<Record<string, DetailTextSource>> = {
   }),
 };
 
+/**
+ * Площадки, чтец которых появился позже начала общего прохода по очереди: их уже пройденные
+ * строки ставит отдельный проход (`textNeedFamilyFill`). Новая площадка добавляется сюда же.
+ */
+export const LATE_TEXT_FAMILIES: readonly string[] = [
+  ...Object.keys(PUBLIC_CARDS),
+  BAMBOOHR_PREFIX,
+];
+
 function publicCardFor(sourceId: string): DetailTextSource | undefined {
   const prefix = /^ats-[a-z]+-/.exec(sourceId)?.[0];
   return prefix ? PUBLIC_CARDS[prefix] : undefined;
