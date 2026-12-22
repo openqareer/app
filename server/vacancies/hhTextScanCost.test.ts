@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
+import { unpackPayload } from './poolText';
+import { MARK_RULE_VERSION } from './textCheckMarks';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
 const HH = 'src-hh-search';
@@ -75,6 +77,12 @@ describe('обход hh-записей без текста (B901)', () => {
       .get() as { n: number };
     database.close();
     expect(marks.n).toBe(3);
+    const reader = new DatabaseSync(databasePath, { readOnly: true });
+    const sigs = reader.prepare('SELECT sig FROM vacancy_text_check_mark').all() as Array<{
+      sig: string;
+    }>;
+    reader.close();
+    expect(sigs.every((row) => row.sig.startsWith(`${MARK_RULE_VERSION.hh}:`))).toBe(true);
 
     // Повторное чтение выдачи дочитанный текст не стирает: запись меняем напрямую.
     const writer = new DatabaseSync(databasePath);
@@ -103,5 +111,69 @@ describe('обход hh-записей без текста (B901)', () => {
       found.push(...page.ids);
     }
     expect(found).toEqual([`${HH}:110`]);
+  });
+
+  it('распаковывает текст строки один раз за проход', () => {
+    const { store } = open(20, () => long);
+    const { database } = store as unknown as { database: DatabaseSync };
+    let calls = 0;
+    database.function('oq_pool_payload', { varargs: false }, (payload, pack) => {
+      calls += 1;
+      return unpackPayload(payload as string, pack as Uint8Array);
+    });
+
+    store.loadHhTextCandidates(undefined, 5, still);
+
+    expect(calls).toBe(20);
+  });
+
+  it('страница роли берёт текст раз на строку и пишет отметки одной транзакцией', () => {
+    const { store } = open(3, () => long);
+    const { database } = store as unknown as { database: DatabaseSync };
+    const role = database.prepare(
+      `INSERT OR REPLACE INTO vacancy_semantic (id, function_code, level_rank, title_key, published_ms)
+       VALUES (?, 'eng', 3, 'k', 1)`,
+    );
+    for (let n = 0; n < 3; n += 1) role.run(`${HH}:${n}`);
+    store.recordHhTextRoleTarget('candidate', ['eng'], null);
+    let calls = 0;
+    database.function('oq_pool_payload', { varargs: false }, (payload, pack) => {
+      calls += 1;
+      return unpackPayload(payload as string, pack as Uint8Array);
+    });
+    let transactions = 0;
+    const exec = database.exec.bind(database);
+    database.exec = (sql: string) => {
+      if (/^BEGIN/u.test(sql)) transactions += 1;
+      exec(sql);
+    };
+
+    expect(store.loadHhRoleTextCandidates(undefined, 5).ids).toEqual([]);
+    expect([calls, transactions]).toEqual([3, 1]);
+
+    // Второй круг по тем же строкам: тексты не открываются, писать нечего.
+    expect(store.loadHhRoleTextCandidates(undefined, 5).ids).toEqual([]);
+    expect([calls, transactions]).toEqual([3, 1]);
+  });
+
+  it('в фазе каталога тоже берёт текст один раз на строку', () => {
+    const { store } = open(20, () => long);
+    const { database } = store as unknown as { database: DatabaseSync };
+    const insert = database.prepare(
+      `INSERT INTO catalog_entries (cluster_id, entry_key, path, title, company, is_remote, summary, skills_json, source_url,
+         published_at, last_seen_at, source_count, status, published_ms, last_seen_ms)
+       VALUES (?, ?, ?, 'T', 'Co', 0, 's', '[]', 'u', 'x', 'x', 1, 'active', ?, 1)`,
+    );
+    for (let n = 0; n < 20; n += 1)
+      insert.run(`cluster-${HH}:${n}`, `k${n}`, `/vacancies/job/${n}`, 1_000 - n);
+    let calls = 0;
+    database.function('oq_pool_payload', { varargs: false }, (payload, pack) => {
+      calls += 1;
+      return unpackPayload(payload as string, pack as Uint8Array);
+    });
+
+    store.loadHhTextCandidates(undefined, 5, still);
+
+    expect(calls).toBe(20);
   });
 });
