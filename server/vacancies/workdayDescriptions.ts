@@ -31,6 +31,7 @@ import { withWorkdayText } from './workdayText';
 import {
   AttemptLog,
   FailureLog,
+  FINAL_REASONS,
   NETWORK_REASONS,
   NoTextStreak,
   reasonForError,
@@ -137,7 +138,7 @@ export class WorkdayDescriptionBackfill {
   private readonly threaded: boolean;
   private readonly textByUrl = new TextByUrl();
   /** B891: когда хост семейства можно спрашивать снова. */
-  private readonly hostPace = new HostPace();
+  private readonly hostPace: HostPace;
   /** B886: когда площадка последний раз получила место в работе. */
   private readonly servedAt = new Map<string, number>();
   /** Когда источник снова можно спрашивать (темп и пауза после 429). */
@@ -156,6 +157,8 @@ export class WorkdayDescriptionBackfill {
   /** Доски с карточкой, которую только что открыл человек: она идёт одна, серию не ждёт. */
   private opened: ReadonlySet<string> = new Set();
   private readonly noTextStreak = new NoTextStreak();
+  /** B886: карточки с окончательным ответом, ещё не снятые с первого места. */
+  private settled: readonly string[] = [];
   /** С какого места списка площадок продолжается обход без известной работы. */
   private probeCursor = 0;
   private readonly evidence: PageEvidence;
@@ -164,6 +167,7 @@ export class WorkdayDescriptionBackfill {
     this.pool = options.pool;
     this.evidence = options.evidence ?? TRUST_EVERY_PAGE;
     this.sourceIds = options.sourceIds;
+    this.hostPace = new HostPace(options.hostPauses);
     this.fetchDetail = options.fetchDetail ?? fetchWorkdayDetail;
     this.fetchSeries = options.fetchSeries;
     this.sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
@@ -218,7 +222,10 @@ export class WorkdayDescriptionBackfill {
             failures.add(sourceId, 'scan_failed');
             return ['failed'];
           })
-          .finally(() => this.inFlight.delete(sourceId)),
+          .finally(() => {
+            this.settlePriority(failures);
+            this.inFlight.delete(sourceId);
+          }),
       );
     }
     const outcomes = await Promise.all(started);
@@ -285,6 +292,8 @@ export class WorkdayDescriptionBackfill {
       .map((sourceId, position) => ({ sourceId, position }))
       .filter(({ sourceId }) => isDetailTextSource(sourceId) && !this.inFlight.has(sourceId))
       .filter(({ sourceId }) => (this.nextDueAt.get(sourceId) ?? 0) <= nowMs)
+      // У площадки без общего темпа пауза хоста записана на неё саму.
+      .filter(({ sourceId }) => !this.hostPace.isWaiting(sourceId, nowMs))
       // Без записей в очереди спрашивать нечего; место обхода не зависит от перезапуска.
       .filter(({ sourceId }) => !needing || needing.has(sourceId) || priority.has(sourceId))
       // Сайтов компаний тысячи: без потока и списка нуждающихся их обход занял бы такт целиком.
@@ -417,6 +426,13 @@ export class WorkdayDescriptionBackfill {
     }
     this.settlePace(sourceId, source, host ?? sourceId, outcomes, failures);
     return outcomes;
+  }
+
+  /** База занята: отметка повторится после следующей площадки. */
+  private settlePriority(failures: FailureLog): void {
+    const ids = this.settled;
+    if (ids.length === 0) return;
+    if (this.write(failures, () => this.pool.prioritySettled?.(ids))) this.settled = [];
   }
 
   /** Паузы после ответа: просьба остановиться и площадка, у которой текста нет. */
@@ -827,7 +843,8 @@ export class WorkdayDescriptionBackfill {
     failures.add(sourceId, reason);
     // Сеть упала у нас, а не у карточки: попытки она не теряет, площадка ждёт обычный темп.
     if (NETWORK_REASONS.has(reason)) return 'offline';
-    this.attempts.add(sourceId, id, by);
+    const spent = this.attempts.add(sourceId, id, by);
+    if (spent || FINAL_REASONS.has(reason)) this.settled = [...this.settled, id];
     return 'failed';
   }
 }
