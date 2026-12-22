@@ -116,6 +116,8 @@ interface EasyApplyFillProps {
   readonly primary: boolean;
   /** LinkedIn принял отклик: отметить его отправленным. */
   readonly onSent: (appliedAt?: string) => void;
+  /** LinkedIn на странице вакансии пишет, что отклики не принимают. */
+  readonly onClosed?: () => void;
 }
 
 /** Канал или команда приложения отказали до формы: причина остаётся в журнале приложения. */
@@ -144,7 +146,7 @@ function reportState(value: EasyApplyReport, sending: boolean, approved: boolean
  * «Отправить в LinkedIn» нажимает в ней «Submit application» по подтверждению кандидата.
  */
 export function useEasyApplyFill(props: EasyApplyFillProps) {
-  const { url, payload, primary, onSent, resume } = props;
+  const { url, payload, primary, onSent, onClosed, resume } = props;
   const [state, setState] = useState<EasyApplyState>({ kind: 'idle' });
   // Приложил ли LinkedIn наш файл при заполнении: только тогда отправка требует именно его.
   const [attached, setAttached] = useState(false);
@@ -158,6 +160,7 @@ export function useEasyApplyFill(props: EasyApplyFillProps) {
       if (!submit || value.outcome === 'ready') setAttached(Boolean(value.resumeOurs));
       setState(reportState(value, submit, Boolean(resume.approved)));
       if (value.outcome === 'sent') onSent(value.appliedAt ?? undefined);
+      if (value.failureCode === 'job_closed') onClosed?.();
     };
     const answers = payload();
     // При отправке прикладываем файл, только если кандидат видел его принятым.

@@ -107,6 +107,8 @@ export interface ApplicationTrackerMethods
     expectedVersion: number,
     archiveStaleDays?: number,
   ): ApplicationView;
+
+  archiveClosedVacancy(candidateId: string, applicationId: string): void;
   recordApplicationEvent(
     candidateId: string,
     applicationId: string,
@@ -253,8 +255,15 @@ function createCoreApplicationMethods(
 function createApplicationMutationMethods(
   tracker: ApplicationTrackerController,
   requireCandidate: RequireCandidate,
-): Pick<ApplicationTrackerMethods, 'patchApplication' | 'restoreApplication' | 'linkedMaterialId'> {
+): Pick<
+  ApplicationTrackerMethods,
+  'patchApplication' | 'restoreApplication' | 'archiveClosedVacancy' | 'linkedMaterialId'
+> {
   return {
+    archiveClosedVacancy(candidateId, applicationId) {
+      requireCandidate(candidateId);
+      tracker.archiveClosedVacancy(candidateId, applicationId);
+    },
     linkedMaterialId(candidateId, applicationId, role) {
       requireCandidate(candidateId);
       return tracker.linkedMaterialId(candidateId, applicationId, role);
