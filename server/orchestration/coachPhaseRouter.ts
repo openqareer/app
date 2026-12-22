@@ -31,10 +31,17 @@ const PHASE_SIGNALS: ReadonlyArray<{
   },
 ];
 
+/** Рассказ о своей работе длиннее вопроса: слово «отклик» в нём — о продукте, а не просьба о письме. */
+const STORY_CHARS = 400;
+
+const matches = (phase: CoachPhase, content: string): boolean =>
+  PHASE_SIGNALS.some((signal) => signal.phase === phase && signal.pattern.test(content));
+
 export function selectCoachPhase(input: {
   content: string;
   previousPhase: CoachPhase | null;
 }): CoachPhase {
+  if (input.content.length >= STORY_CHARS && matches('resume', input.content)) return 'resume';
   return (
     PHASE_SIGNALS.find(({ pattern }) => pattern.test(input.content))?.phase ??
     input.previousPhase ??

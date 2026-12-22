@@ -1,0 +1,281 @@
+import { randomUUID } from 'node:crypto';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ProfilePackageView } from '../shared/profilePackage';
+import { buildApp } from './app';
+import { config as baseConfig, noSessions, successProvider } from './appTestHarness';
+import type { SessionAuth } from './auth/authService';
+import { SqliteCandidateStore } from './data/sqliteCandidateStore';
+import { packageOutputSchema } from './domain/profilePackagePrompt';
+import { checkPackageOutput } from './domain/profilePackageCheck';
+import type { PackageRequest } from './domain/profilePackageRequest';
+import { EMPTY_RESUME_DRAFT, type ResumeDraft } from './domain/resumeDraft';
+import { sessionCookieName } from './routes/helpers';
+import type { ProfilePackageComposer } from './providers/profilePackageComposer';
+
+const ORIGIN = 'http://localhost:3000';
+const STORY =
+  'Я старший кладовщик, у меня смена 9 человек. Перевёл склад на адресное хранение, ошибок в сборке стало меньше на 40 процентов. С отчётами пока не справляюсь.';
+
+/** Модель отвечает одинаково, проверка ответа настоящая. */
+function composerAnswering(
+  answer: object | null,
+): ProfilePackageComposer & { requests: PackageRequest[] } {
+  const requests: PackageRequest[] = [];
+  return {
+    requests,
+    compose: vi.fn(async (request: PackageRequest) => {
+      requests.push(request);
+      if (!answer) return null;
+      const { content } = checkPackageOutput(request, packageOutputSchema.parse(answer));
+      return { content, model: 'test', costUsd: 0, calls: 1, refused: 0 };
+    }),
+  };
+}
+
+const ANSWER = {
+  places: [
+    {
+      place: 'e1',
+      lines: [
+        {
+          text: 'Перевёл склад на адресное хранение, сократил ошибки сборки на 40 %',
+          replaces: ['e1.2'],
+          from: ['s2'],
+        },
+      ],
+      team: { size: 9, from: ['s1'] },
+    },
+  ],
+  skills: [{ name: 'Адресное хранение', from: ['s2'] }],
+  weak: ['s3', 'r1'],
+};
+
+const cleanups: Array<() => Promise<void> | void> = [];
+afterEach(async () => {
+  for (const cleanup of cleanups.splice(0)) await cleanup();
+});
+
+async function setup(composer: ProfilePackageComposer | undefined) {
+  const config = { ...baseConfig, databasePath: ':memory:', cabinetB640Usernames: ['a.test'] };
+  const store = new SqliteCandidateStore({
+    databasePath: ':memory:',
+    encryptionKey: config.dataEncryptionKey,
+  });
+  const candidate = store.createCandidate({ dataClass: 'synthetic', locale: 'ru-RU' });
+  const candidateId = candidate.id;
+  const principal = {
+    userId: 'u',
+    username: 'a.test',
+    email: null,
+    displayName: null,
+    role: 'candidate' as const,
+    isTest: true,
+    candidate,
+  };
+  const authService: SessionAuth = {
+    ...noSessions,
+    authenticate: async (token: string) => (token === 'ok' ? principal : null),
+  };
+  const app = await buildApp({
+    config,
+    candidateStore: store,
+    authService,
+    coachProvider: successProvider,
+    serveStatic: false,
+    profilePackageComposer: composer,
+  });
+  cleanups.push(async () => {
+    await app.close();
+    store.close();
+  });
+  const headers = { cookie: `${sessionCookieName(false)}=ok`, origin: ORIGIN };
+  const place = {
+    id: 'exp-1',
+    chronologyMemoryId: 'chronology-1',
+    title: 'Старший кладовщик',
+    employer: 'Склад Север',
+    startDate: '2021',
+    current: true,
+    bulletMemoryIds: [],
+  };
+  store.saveResumeDraft(
+    candidateId,
+    { ...EMPTY_RESUME_DRAFT, experience: [place] } as ResumeDraft,
+    [],
+  );
+  store.addManualExperienceFact(candidateId, 'line-1', 'Приёмка и отгрузка товара.', 'exp-1');
+  store.addManualExperienceFact(candidateId, 'line-2', 'ну склад на адреса перевели мы', 'exp-1');
+  store.addManualExperienceFact(candidateId, 'raw-1', 'с отчётами беда');
+  const tell = async (content: string, flag = true) => {
+    const messageId = randomUUID();
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/coach/turn',
+      headers: { ...headers, 'idempotency-key': randomUUID() },
+      payload: { messageId, content, stage: 'today', ...(flag ? { profilePackage: true } : {}) },
+    });
+    expect(response.statusCode).toBe(200);
+    await vi.waitFor(() =>
+      expect(
+        store.profilePackages.list(candidateId).some((item) => item.status === 'preparing'),
+      ).toBe(false),
+    );
+    return messageId;
+  };
+  const act = (id: string, action: string, payload: object = {}) =>
+    app.inject({
+      method: 'POST',
+      url: `/api/v1/candidate/consultant/packages/${id}/${action}`,
+      headers,
+      payload,
+    });
+  const shown = async (): Promise<ProfilePackageView[]> => {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/v1/candidate/consultant/current?stage=today',
+      headers,
+    });
+    return response.json().data.packages;
+  };
+  const place1 = () => {
+    const snapshot = store.getSnapshot(candidateId);
+    const entry = snapshot.resume!.draft.experience[0]!;
+    const statements = new Map(snapshot.memory.map((item) => [item.id, item.statement]));
+    return { entry, lines: entry.bulletMemoryIds.map((id) => statements.get(id)) };
+  };
+  return { app, headers, store, candidateId, tell, act, shown, place1 };
+}
+
+describe('пакет правок профиля', () => {
+  it('рассказ даёт один пакет, внесение целиком и отмена из «Истории» возвращает всё', async () => {
+    const composer = composerAnswering(ANSWER);
+    const { app, headers, store, candidateId, tell, act, shown, place1 } = await setup(composer);
+    const before = store.getSnapshot(candidateId);
+    const messageId = await tell(STORY);
+
+    const [pack] = await shown();
+    expect(pack).toMatchObject({ messageId, status: 'proposed' });
+    expect(
+      store.getSnapshot(candidateId).memory.filter((item) => item.status === 'proposed'),
+    ).toEqual([]);
+    expect(pack!.lines.map((line) => line.kind)).toEqual(['result', 'teamSize', 'skill']);
+    expect(JSON.stringify(pack)).not.toContain('raw-1');
+    expect(store.getSnapshot(candidateId).memory).toEqual(before.memory);
+
+    const applied = await act(pack!.id, 'apply');
+    expect(applied.json().data).toMatchObject({ status: 'applied', appliedCount: 3 });
+    expect(place1().lines).toEqual([
+      'Приёмка и отгрузка товара.',
+      'Перевёл склад на адресное хранение, сократил ошибки сборки на 40 %.',
+    ]);
+    expect(place1().entry.teamSize).toBe(9);
+    const after = store.getSnapshot(candidateId);
+    expect(after.memory.map((item) => item.id)).not.toContain('raw-1');
+    expect(after.memory.map((item) => item.id)).not.toContain('line-2');
+    const created = after.memory.find((item) => item.statement.startsWith('Перевёл'))!;
+    expect(created.sourceMessageIds).toEqual([messageId]);
+
+    // Второе нажатие ничего не удваивает.
+    expect((await act(pack!.id, 'apply')).statusCode).toBe(200);
+    expect(place1().lines).toHaveLength(2);
+
+    const history = await app.inject({
+      method: 'GET',
+      url: '/api/v1/candidate/profile/history',
+      headers,
+    });
+    const [entry] = history.json().data.entries;
+    expect(entry).toMatchObject({
+      section: 'package',
+      label: 'Рассказ об опыте',
+      appliedText: '3 правки',
+    });
+    expect(entry.details).toHaveLength(3);
+    const reverted = await app.inject({
+      method: 'POST',
+      url: `/api/v1/candidate/profile/history/${entry.id}/revert`,
+      headers,
+      payload: {},
+    });
+    expect(reverted.statusCode).toBeLessThan(300);
+
+    const restored = store.getSnapshot(candidateId);
+    expect(restored.resume!.draft).toEqual(before.resume!.draft);
+    const words = (memory: typeof before.memory) =>
+      memory.map(({ id, statement, status }) => ({ id, statement, status }));
+    expect(words(restored.memory)).toEqual(words(before.memory));
+    expect((await shown())[0]).toMatchObject({ status: 'reverted' });
+
+    // «Вернуть» снова предлагает тот же пакет, и он снова вносится.
+    expect((await act(pack!.id, 'restore')).json().data.status).toBe('proposed');
+    expect((await act(pack!.id, 'apply')).json().data.status).toBe('applied');
+    expect(place1().lines).toHaveLength(2);
+  });
+
+  it('исключённая строка не вносится, поправленная вносится словами кандидата', async () => {
+    const { tell, act, shown, place1 } = await setup(composerAnswering(ANSWER));
+    await tell(STORY);
+    const [pack] = await shown();
+    const [result, team] = pack!.lines;
+    expect(
+      (await act(pack!.id, 'apply', { edits: [{ id: result!.id, text: '' }] })).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await act(pack!.id, 'apply', {
+          excluded: [team!.id],
+          edits: [{ id: result!.id, text: 'Внедрил адресное хранение.' }],
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(place1().entry.teamSize).toBeUndefined();
+    expect(place1().lines).toContain('Внедрил адресное хранение.');
+  });
+
+  it('отклонённый пакет ничего не меняет и возвращается', async () => {
+    const { tell, act, shown, place1 } = await setup(composerAnswering(ANSWER));
+    await tell(STORY);
+    const [pack] = await shown();
+    expect((await act(pack!.id, 'dismiss')).json().data.status).toBe('dismissed');
+    expect(place1().lines).toHaveLength(2);
+    expect((await act(pack!.id, 'apply')).statusCode).toBe(409);
+    expect((await act(pack!.id, 'restore')).json().data.status).toBe('proposed');
+  });
+
+  it('второй рассказ продолжает невнесённый пакет: решение остаётся одно', async () => {
+    const composer = composerAnswering(ANSWER);
+    const { tell, shown } = await setup(composer);
+    await tell(STORY);
+    const second = await tell('Ещё я обучил 4 новых кладовщиков за год.');
+    const packages = await shown();
+    expect(packages).toHaveLength(1);
+    expect(packages[0]!.messageId).toBe(second);
+    expect(composer.requests[1]!.sentences.length).toBeGreaterThan(
+      composer.requests[0]!.sentences.length,
+    );
+  });
+
+  it('отказ модели оставляет повтор, вопрос пакета не заводит', async () => {
+    const failing = await setup(composerAnswering(null));
+    await failing.tell(STORY);
+    const [pack] = await failing.shown();
+    expect(pack!.status).toBe('failed');
+    expect((await failing.act(pack!.id, 'retry')).statusCode).toBe(202);
+
+    const composer = composerAnswering(ANSWER);
+    const asking = await setup(composer);
+    await asking.tell('Какие вакансии мне смотреть первыми?');
+    await asking.tell(STORY, false);
+    expect(composer.requests).toHaveLength(0);
+    expect(await asking.shown()).toEqual([]);
+  });
+
+  it('чужой пакет недоступен', async () => {
+    const one = await setup(composerAnswering(ANSWER));
+    await one.tell(STORY);
+    const [pack] = await one.shown();
+    const other = await setup(composerAnswering(ANSWER));
+    expect((await other.act(pack!.id, 'apply')).statusCode).toBe(404);
+    expect((await other.act('не-id', 'apply')).statusCode).toBe(404);
+  });
+});

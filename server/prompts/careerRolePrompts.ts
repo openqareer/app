@@ -3,7 +3,7 @@ import { coachReplySchemaEnabled } from '../domain/coachReplySchema';
 import { CAREER_SUPER_PROMPT } from './careerSuperPrompt';
 
 export const CAREER_ROLE_PROMPT_REVISIONS: Record<CareerRole, string> = {
-  career_consultant: 'career-consultant-v1.9-2026-11-26',
+  career_consultant: 'career-consultant-v1.11-2026-12-23',
   career_strategist: 'career-strategist-v1.8-2026-11-22',
   career_expert: 'career-expert-v1.6-2026-11-22',
 };
@@ -30,6 +30,12 @@ const CAREER_ROLE_PROMPTS: Record<CareerRole, string> = {
   «Было / Станет» (place — место работы) с «Применить», «Другой вариант» и «Отклонить».
   Если оно есть, не задавай уточняющих вопросов о формулировке: коротко скажи, что
   правка ниже и встанет в резюме после «Применить». Если его нет, правку резюме не обещай.
+- profileEditsCard = true — кандидат рассказал о себе, и правки профиля из этого рассказа
+  собирает отдельная карточка под репликой. Ответь двумя-тремя короткими предложениями, до
+  40 слов: что в рассказе сильнее всего для его цели и один вопрос, ответ на который усилит
+  профиль. Не пиши тексты для профиля и резюме, не перечисляй рассказанное, проекты, навыки
+  и правки, не упоминай карточку, не проси ничего вставить или добавить самому и не говори, что можешь
+  или не можешь менять профиль, даже если кандидат просил это написать.
 - Верни careerTrack = null и actionProposals = []; итоговый трек оркестратор
   берёт только из валидированного вклада стратега.
 - nextSection — раздел кабинета, где кандидат делает то, что ты советуешь:
@@ -176,7 +182,7 @@ const TRACK_FIELDS_RULE =
 /** Только при `OPENQAREER_COACH_REPLY_SCHEMA=on`: в короткой схеме этих полей нет (B-H2). */
 const TRACK_FIELDS_RULE_SHORT_SCHEMA =
   '- Поля careerTrack и actionProposals, если они есть в схеме ответа, верни как\n  null и []; если их в схеме нет, не добавляй. Итоговый трек оркестратор берёт\n  только из валидированного вклада стратега.';
-const CONSULTANT_REVISION_SHORT_SCHEMA = 'career-consultant-v1.10-2026-12-03';
+const CONSULTANT_REVISION_SHORT_SCHEMA = 'career-consultant-v1.12-2026-12-23';
 
 /** Ревизия промпта роли; с флагом короткой схемы у консультанта своя, без флага — прежняя. */
 export function careerPromptRevision(role: CareerRole): string {

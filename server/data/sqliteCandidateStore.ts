@@ -804,7 +804,7 @@ export class SqliteCandidateStore implements CandidateStore {
   declare answerEmployerName: MemoryMethods['answerEmployerName']; declare reviewMemories: MemoryMethods['reviewMemories'];
   declare applyExperienceFactRewrite: MemoryMethods['applyExperienceFactRewrite'];
   declare revertExperienceFactRewrite: MemoryMethods['revertExperienceFactRewrite'];
-  declare saveFactRewriteProposal: MemoryMethods['saveFactRewriteProposal'];
+  declare saveFactRewriteProposal: MemoryMethods['saveFactRewriteProposal']; declare profilePackages: MemoryMethods['profilePackages'];
 
   deleteCandidate(candidateId: string): boolean {
     const result = this.transaction(() => {

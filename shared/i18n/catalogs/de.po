@@ -554,6 +554,7 @@ msgid "{count, plural, one {# пост} few {# поста} many {# постов}
 msgstr "{count, plural, one {# Beitrag} other {# Beiträge}}"
 
 #. js-lingui-explicit-id
+#: server/orchestration/profileHistory.ts:187
 #: src/features/b640/apply/hh/HhResumeEdits.tsx:25
 msgid "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}}"
 msgstr "{count, plural, one {# Änderung} other {# Änderungen}}"
@@ -866,7 +867,7 @@ msgid "{label} отключён. Входы в LinkedIn и hh.ru на этом �
 msgstr "{label} wurde getrennt. Die Anmeldungen bei LinkedIn und hh.ru wurden auf diesem Gerät gelöscht."
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:630
+#: src/features/connections/AccountConnections.tsx:633
 msgid "{label} подключён. Профиль не изменился."
 msgstr "{label} ist verbunden. Ihr Profil hat sich nicht geändert."
 
@@ -2556,7 +2557,7 @@ msgstr "Berlin"
 #: server/routes/candidateConsultantHistoryRoutes.ts:47
 #: server/routes/candidateConsultantHistoryRoutes.ts:64
 #: server/routes/candidateConsultantHistoryRoutes.ts:82
-#: server/routes/consultantB640Routes.ts:165
+#: server/routes/consultantB640Routes.ts:189
 msgid "Беседа не найдена."
 msgstr "Das Gespräch wurde nicht gefunden."
 
@@ -2890,7 +2891,7 @@ msgid "В документе найдены комментарии реценз�
 msgstr "Das Dokument enthält Kommentare des Prüfers {name}. Sie verraten, wer an einer internen Prüfung beteiligt war. Risiko: mittel."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateRoutes.ts:468
+#: server/routes/candidateRoutes.ts:470
 msgid "В документе не нашлось ни одного факта для профиля. Проверьте файл или добавьте опыт вручную."
 msgstr "Im Dokument wurden keine Fakten für Ihr Profil gefunden. Prüfen Sie die Datei oder tragen Sie Ihre Erfahrung manuell ein."
 
@@ -4972,7 +4973,7 @@ msgid "Вход выполнен, но OpenQareer не узнаёт страни
 msgstr "Sie sind angemeldet, aber OpenQareer erkennt die LinkedIn-Seite nicht. Öffnen Sie Ihr Profil im LinkedIn-Fenster oder laden Sie einen PDF-Export Ihres Profils hoch."
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:606
+#: src/features/connections/AccountConnections.tsx:609
 msgid "Вход выполнен, но выбранное резюме прочитать не удалось. Повторите подключение или загрузите резюме файлом."
 msgstr "Sie sind angemeldet, aber der ausgewählte Lebenslauf konnte nicht gelesen werden. Verbinden Sie erneut oder laden Sie den Lebenslauf als Datei hoch."
 
@@ -5074,13 +5075,13 @@ msgid "Вы → {name}"
 msgstr "Sie → {name}"
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:603
-#: src/features/connections/AccountConnections.tsx:617
+#: src/features/connections/AccountConnections.tsx:606
+#: src/features/connections/AccountConnections.tsx:620
 msgid "Вы вышли из OpenQareer. Войдите снова и повторите подключение площадки."
 msgstr "Sie wurden von OpenQareer abgemeldet. Melden Sie sich erneut an und verbinden Sie das Jobportal noch einmal."
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:596
+#: src/features/connections/AccountConnections.tsx:599
 msgid "Вы вышли из OpenQareer. Войдите снова, чтобы увидеть подключения."
 msgstr "Sie wurden von OpenQareer abgemeldet. Melden Sie sich erneut an, um Ihre Verbindungen zu sehen."
 
@@ -6133,7 +6134,7 @@ msgid "данные загружены, вход не выполнен"
 msgstr "Daten importiert, nicht angemeldet"
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:619
+#: src/features/connections/AccountConnections.tsx:622
 msgid "Данные с {platform} прочитаны, но сохранить не удалось. Повторите подключение."
 msgstr "Die Daten von {platform} wurden gelesen, konnten aber nicht gespeichert werden. Verbinden Sie erneut."
 
@@ -9022,7 +9023,7 @@ msgid "Запись не из этой недели."
 msgstr "Dieser Eintrag stammt nicht aus dieser Woche."
 
 #. js-lingui-explicit-id
-#: server/routes/consultantB640Routes.ts:177
+#: server/routes/consultantB640Routes.ts:201
 #: server/routes/interviewDiaryRoutes.ts:31
 #: server/routes/interviewDiaryRoutes.ts:52
 #: server/routes/interviewRecordingRoutes.ts:54
@@ -9482,7 +9483,7 @@ msgid "идут"
 msgstr "laufen"
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:631
+#: src/features/connections/AccountConnections.tsx:634
 msgid "Из {label} сохранено {count, plural, one {# факт} few {# факта} many {# фактов} other {# факта}}."
 msgstr "Von {label} gespeichert: {count, plural, one {# Fakt} other {# Fakten}}."
 
@@ -9605,7 +9606,7 @@ msgid "изменён: {date}"
 msgstr "geändert: {date}"
 
 #. js-lingui-explicit-id
-#: server/orchestration/profileHistory.ts:36
+#: server/orchestration/profileHistory.ts:38
 msgid "Изменение не найдено."
 msgstr "Änderung nicht gefunden."
 
@@ -14729,7 +14730,7 @@ msgid "Не удалось проверить обновления"
 msgstr "Updates konnten nicht geprüft werden"
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:598
+#: src/features/connections/AccountConnections.tsx:601
 msgid "Не удалось проверить подключения. Повторите после восстановления соединения."
 msgstr "Die Verbindungen konnten nicht geprüft werden. Versuchen Sie es erneut, sobald die Internetverbindung wieder besteht."
 
@@ -15878,7 +15879,7 @@ msgstr "Wählen Sie eine Stelle."
 #: server/routes/careerDiaryKpiRoutes.ts:110
 #: server/routes/careerDiaryPeopleRoutes.ts:69
 #: server/routes/careerDiaryTaskSuggestionRoutes.ts:54
-#: server/routes/consultantB640Routes.ts:37
+#: server/routes/consultantB640Routes.ts:39
 #: server/routes/factCorrectionRoutes.ts:37
 #: server/routes/footprintRemovalRoutes.ts:39
 #: server/routes/footprintRiskRoutes.ts:35
@@ -15891,6 +15892,7 @@ msgstr "Wählen Sie eine Stelle."
 #: server/routes/manualApplyRoutes.ts:117
 #: server/routes/professionPathRoutes.ts:45
 #: server/routes/profileB640Routes.ts:70
+#: server/routes/profilePackageRoutes.ts:67
 #: server/routes/questionnaireRoutes.ts:233
 #: server/routes/rejectionReviewRoutes.ts:66
 #: server/routes/relocationPayRoutes.ts:91
@@ -16076,7 +16078,7 @@ msgid "Обновите анкету перед сохранением."
 msgstr "Aktualisieren Sie den Fragebogen vor dem Speichern."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateRoutes.ts:743
+#: server/routes/candidateRoutes.ts:747
 msgid "Обновите приложение, чтобы сохранить резюме."
 msgstr "Aktualisieren Sie die App, um den Lebenslauf zu speichern."
 
@@ -16234,7 +16236,7 @@ msgid "общих знакомых нет"
 msgstr "keine gemeinsamen Kontakte"
 
 #. js-lingui-explicit-id
-#: server/routes/coachRoutes.ts:463
+#: server/routes/coachRoutes.ts:510
 msgid "Объект не найден."
 msgstr "Das Objekt wurde nicht gefunden."
 
@@ -16280,7 +16282,7 @@ msgid "Один из выбранных источников не подключ
 msgstr "Eine der gewählten Quellen ist nicht verbunden."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateRoutes.ts:394
+#: server/routes/candidateRoutes.ts:396
 msgid "Один из фактов не найден — обновите страницу и повторите."
 msgstr "Einer der Fakten wurde nicht gefunden. Laden Sie die Seite neu und versuchen Sie es erneut."
 
@@ -17742,7 +17744,7 @@ msgid "Откройте новую вакансию"
 msgstr "Öffnen Sie eine neue Stelle"
 
 #. js-lingui-explicit-id
-#: server/routes/coachRoutes.ts:512
+#: server/routes/coachRoutes.ts:560
 msgid "Откройте обсуждение из карьерного дневника."
 msgstr "Öffnen Sie die Diskussion aus Ihrem Karrieretagebuch."
 
@@ -19222,7 +19224,7 @@ msgstr "Senden Sie bis zu 100 Ihrer abgelehnten Bewerbungen."
 
 #. js-lingui-explicit-id
 #: server/billing/billingRoutes.ts:341
-#: server/routes/coachRoutes.ts:447
+#: server/routes/coachRoutes.ts:494
 msgid "Передайте корректный Idempotency-Key."
 msgstr "Geben Sie einen gültigen Idempotency-Key an."
 
@@ -20039,7 +20041,7 @@ msgid "По этой вакансии уже есть отклик"
 msgstr "Für diese Stelle gibt es schon eine Bewerbung"
 
 #. js-lingui-explicit-id
-#: server/routes/consultantB640Routes.ts:184
+#: server/routes/consultantB640Routes.ts:208
 msgid "По этой записи уже есть решение."
 msgstr "Zu diesem Eintrag gibt es bereits eine Entscheidung."
 
@@ -21907,6 +21909,11 @@ msgid "Правки в текущее"
 msgstr "Aktuellen bearbeiten"
 
 #. js-lingui-explicit-id
+#: server/routes/profilePackageRoutes.ts:78
+msgid "Правки не найдены."
+msgstr "Änderungen nicht gefunden."
+
+#. js-lingui-explicit-id
 #: server/domain/systemDesignTaskSpecs.ts:276
 msgid "правки пишу локально и отправляю позже — интерфейс быстрый, но нужна обработка конфликтов"
 msgstr "Änderungen speichere ich lokal und sende sie später; die Oberfläche bleibt schnell, aber Konflikte müssen behandelt werden"
@@ -22805,7 +22812,7 @@ msgid "Проверьте загруженные данные."
 msgstr "Prüfen Sie die hochgeladenen Daten."
 
 #. js-lingui-explicit-id
-#: server/routes/consultantB640Routes.ts:174
+#: server/routes/consultantB640Routes.ts:198
 #: server/routes/interviewDiaryRoutes.ts:29
 #: server/routes/interviewDiaryRoutes.ts:51
 msgid "Проверьте запись."
@@ -22835,7 +22842,7 @@ msgstr "Prüfen und senden"
 #: server/routes/candidateConsultantHistoryRoutes.ts:45
 #: server/routes/candidateConsultantHistoryRoutes.ts:62
 #: server/routes/candidateConsultantHistoryRoutes.ts:80
-#: server/routes/consultantB640Routes.ts:157
+#: server/routes/consultantB640Routes.ts:181
 msgid "Проверьте идентификатор беседы."
 msgstr "Prüfen Sie die Gesprächs-ID."
 
@@ -23020,7 +23027,7 @@ msgid "Проверьте правку."
 msgstr "Prüfen Sie Ihre Änderung."
 
 #. js-lingui-explicit-id
-#: server/routes/consultantB640Routes.ts:48
+#: server/routes/consultantB640Routes.ts:50
 msgid "Проверьте раздел."
 msgstr "Prüfen Sie den Bereich."
 
@@ -23084,6 +23091,11 @@ msgstr "Prüfen Sie das Anschreiben und geben Sie es erneut frei."
 #: server/routes/letterDraftRoutes.ts:57
 msgid "Проверьте текст письма."
 msgstr "Prüfen Sie den Text des Anschreibens."
+
+#. js-lingui-explicit-id
+#: server/routes/profilePackageRoutes.ts:88
+msgid "Проверьте текст правок."
+msgstr "Prüfen Sie den Text der Änderungen."
 
 #. js-lingui-explicit-id
 #: server/routes/textVariantRoutes.ts:109
@@ -24213,6 +24225,11 @@ msgid "Расскажу сам"
 msgstr "Ich beschreibe es selbst"
 
 #. js-lingui-explicit-id
+#: server/orchestration/profileHistory.ts:220
+msgid "Рассказ об опыте"
+msgstr "Bericht über Ihre Erfahrung"
+
+#. js-lingui-explicit-id
 #: src/features/b640/career/ProfessionDesk.tsx:76
 #: src/features/b640/career/ProfessionMobile.tsx:31
 #: src/features/b640/profile/DesktopHead.tsx:123
@@ -24727,7 +24744,7 @@ msgid "Резюме поднято · {time}, следующее ≈ {next}"
 msgstr "Lebenslauf hochgeschoben · {time}, nächstes ≈ {next}"
 
 #. js-lingui-explicit-id
-#: server/routes/partialResumeRead.ts:19
+#: server/routes/partialResumeRead.ts:16
 msgid "Резюме прочиталось не полностью, профиль не менялся. Повторите."
 msgstr "Der Lebenslauf wurde nicht vollständig gelesen, das Profil wurde nicht geändert. Versuchen Sie es erneut."
 
@@ -24749,7 +24766,7 @@ msgid "Резюме прочитано, но сервер не подтверд�
 msgstr "Der Lebenslauf wurde gelesen, aber der Server hat das Speichern im Profil nicht bestätigt. Wiederholen Sie den Import oder laden Sie einen Lebenslauf als PDF hoch."
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:610
+#: src/features/connections/AccountConnections.tsx:613
 msgid "Резюме прочитано, но сохранить не удалось. Повторите подключение — статус площадки не изменился."
 msgstr "Der Lebenslauf wurde gelesen, konnte aber nicht gespeichert werden. Verbinden Sie erneut; der Status des Jobportals hat sich nicht geändert."
 
@@ -25332,7 +25349,7 @@ msgid "С тех пор это место изменилось. Вернуть �
 msgstr "Dieser Eintrag hat sich seitdem geändert, daher lässt sich die Änderung nicht wiederherstellen."
 
 #. js-lingui-explicit-id
-#: server/orchestration/profileHistory.ts:49
+#: server/orchestration/profileHistory.ts:51
 msgid "С тех пор это место изменилось. Вернуть прежнее значение нельзя."
 msgstr "Dieser Eintrag hat sich seitdem geändert, daher lässt sich der frühere Wert nicht wiederherstellen."
 
@@ -26798,6 +26815,11 @@ msgid "Собираем шаги к цели"
 msgstr "Schritte zu Ihrem Ziel werden gesammelt"
 
 #. js-lingui-explicit-id
+#: server/domain/profileRecital.ts:33
+msgid "Собираю правки профиля из вашего рассказа."
+msgstr "Ich stelle aus Ihrem Bericht die Profiländerungen zusammen."
+
+#. js-lingui-explicit-id
 #: server/orchestration/candidateActions.ts:97
 msgid "собрал резюме под вакансию {name}"
 msgstr "hat Ihren Lebenslauf für die Stelle {name} angepasst"
@@ -27024,7 +27046,7 @@ msgid "Создать резюме под вакансию"
 msgstr "Lebenslauf für diese Stelle erstellen"
 
 #. js-lingui-explicit-id
-#: server/routes/coachRoutes.ts:508
+#: server/routes/coachRoutes.ts:556
 msgid "Сократите вопрос до 7000 символов."
 msgstr "Kürzen Sie die Frage auf 7000 Zeichen."
 
@@ -30903,7 +30925,7 @@ msgid "Электронная почта"
 msgstr "E-Mail"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateRoutes.ts:367
+#: server/routes/candidateRoutes.ts:369
 msgid "Элемент памяти не найден."
 msgstr "Das Gedächtniselement wurde nicht gefunden."
 
@@ -30948,7 +30970,7 @@ msgid "Эта попытка уже сдана."
 msgstr "Dieser Versuch wurde bereits abgegeben."
 
 #. js-lingui-explicit-id
-#: server/orchestration/profileHistory.ts:389
+#: server/orchestration/profileHistory.ts:433
 msgid "Эта правка сейчас действует: возвращать нечего."
 msgstr "Diese Änderung gilt bereits. Es gibt nichts wiederherzustellen."
 
@@ -30988,6 +31010,11 @@ msgid "этапы работы, ответственность участник�
 msgstr "die Arbeitsphasen, wer wofür verantwortlich ist, die Reihenfolge der Freigaben"
 
 #. js-lingui-explicit-id
+#: server/routes/profilePackageRoutes.ts:47
+msgid "Эти правки уже изменились. Обновите беседу."
+msgstr "Diese Änderungen sind nicht mehr aktuell. Aktualisieren Sie das Gespräch."
+
+#. js-lingui-explicit-id
 #: server/routes/interviewSimulatorRoutes.ts:486
 msgid "Это действие недоступно для текущего вопроса."
 msgstr "Diese Aktion ist für die aktuelle Frage nicht verfügbar."
@@ -30998,7 +31025,7 @@ msgid "Это задание закрыто или чужое."
 msgstr "Diese Aufgabe ist geschlossen oder gehört jemand anderem."
 
 #. js-lingui-explicit-id
-#: server/orchestration/profileHistory.ts:42
+#: server/orchestration/profileHistory.ts:44
 msgid "Это изменение уже возвращено."
 msgstr "Diese Änderung wurde bereits rückgängig gemacht."
 

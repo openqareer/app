@@ -18,6 +18,7 @@ import type { ResumeFactRewriteRecord, ResumePendingFactRewrite } from '../domai
 import { confirmRewrittenPlaces, restoreRewrittenPlaces } from './factRewriteConfirmation';
 import type { SqliteProfileChangeLogRepository } from './sqliteProfileChangeLogRepository';
 import { createFactCorrectionMethods } from './factCorrectionMethods';
+import { createProfilePackageMethods } from './profilePackageMethods';
 import { answerEmployerName, type EmployerNameAnswer } from './employerNameMethod';
 
 /** What the dossier-review methods need from `SqliteCandidateStore` (kept out of it for the 800-line gate). */
@@ -186,6 +187,7 @@ function revertExperienceFactRewrite(
 export function createMemoryMethods(deps: MemoryMethodDeps) {
   return {
     ...createFactCorrectionMethods(deps),
+    ...createProfilePackageMethods(deps),
     addManualExperienceFact: (
       candidateId: string,
       memoryId: string,

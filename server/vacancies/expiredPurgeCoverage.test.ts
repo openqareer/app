@@ -218,6 +218,8 @@ const NO_VACANCY_IDS = [
   'profile_change_log.previous_cipher',
   'profile_change_log.applied_cipher',
   'profile_change_log.fact_states_json',
+  'profile_packages.content_cipher',
+  'profile_packages.applied_cipher',
   'profile_revisions.previous_text_cipher',
   'profile_revisions.applied_text_cipher',
   'relocation_questionnaire_profiles.profile_cipher',

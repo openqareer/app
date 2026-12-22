@@ -179,6 +179,7 @@ export const USERS_TABLES: readonly string[] = [
   'password_reset_tokens',
   'plan_requests',
   'profile_change_log',
+  'profile_packages',
   'profile_revision_experience_links',
   'profile_revisions',
   'recruiter_contact_channels',

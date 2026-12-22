@@ -1,0 +1,209 @@
+import OpenAI from 'openai';
+import type { CheckedContent } from '../domain/profilePackage';
+import { checkPackageOutput, type PackageCheck } from '../domain/profilePackageCheck';
+import {
+  mergePackageOutputs,
+  packageCorrectionMessage,
+  packageOutputSchema,
+  packageUserMessage,
+  PROFILE_PACKAGE_INSTRUCTIONS,
+  PROFILE_PACKAGE_JSON_SCHEMA,
+  type PackageOutput,
+} from '../domain/profilePackagePrompt';
+import type { PackageRequest } from '../domain/profilePackageRequest';
+import { MODEL_CHAINS, resolveChain } from './modelChains';
+import { modelRegistry, type ProviderId } from './modelRegistry';
+import {
+  assertOpenRouterModelForPersonalData,
+  isOpenRouterBaseUrl,
+  openRouterRouting,
+} from './openRouterPrivacy';
+import type { ChatCompletionClient } from './resumeStructurer';
+
+const STAGE_TIMEOUT_MS = 90_000;
+/** Длинный рассказ с размышлением занимал до 19 тысяч токенов; на 12 тысячах ответ обрывался (23.12). */
+const MAX_OUTPUT_TOKENS = 20_000;
+/** GLM без размышления отвечает отказом 400. */
+const REASONING_REQUIRED = 'z-ai/';
+const MAX_REASONING_TOKENS = 3_000;
+
+export interface ComposedPackage {
+  readonly content: CheckedContent;
+  readonly model: string;
+  readonly costUsd: number;
+  readonly calls: number;
+  /** Сколько строк не прошло проверку в принятом ответе. */
+  readonly refused: number;
+}
+
+export interface ProfilePackageComposer {
+  /** `null` — ни одна ступень не дала годного ответа. */
+  compose(request: PackageRequest): Promise<ComposedPackage | null>;
+}
+
+export interface PackageStage {
+  readonly model: string;
+  readonly client: ChatCompletionClient;
+  readonly openRouter: boolean;
+}
+
+interface StageAnswer {
+  readonly output: PackageOutput | null;
+  /** Почему модель остановилась: обрезанный ответ видно в журнале. */
+  readonly finish: string;
+  readonly costUsd: number;
+}
+
+function readOutput(content: string): PackageOutput | null {
+  const [first, last] = [content.indexOf('{'), content.lastIndexOf('}')];
+  if (first < 0 || last <= first) return null;
+  try {
+    const parsed = packageOutputSchema.safeParse(JSON.parse(content.slice(first, last + 1)));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+async function ask(
+  stage: PackageStage,
+  request: PackageRequest,
+  followUp: readonly { readonly role: 'assistant' | 'user'; readonly content: string }[] = [],
+): Promise<StageAnswer> {
+  if (stage.openRouter) assertOpenRouterModelForPersonalData(stage.model);
+  const response = await stage.client.chat.completions.create({
+    model: stage.model,
+    messages: [
+      { role: 'system', content: PROFILE_PACKAGE_INSTRUCTIONS },
+      { role: 'user', content: packageUserMessage(request) },
+      ...followUp,
+    ],
+    max_completion_tokens: MAX_OUTPUT_TOKENS,
+    response_format: {
+      type: 'json_schema' as const,
+      json_schema: {
+        name: 'profile_package',
+        strict: true,
+        schema: PROFILE_PACKAGE_JSON_SCHEMA as unknown as Record<string, unknown>,
+      },
+    },
+    ...openRouterRouting({ personal: stage.openRouter, model: stage.model }),
+    ...(stage.openRouter
+      ? {
+          // Уточнение — работа по готовому списку: без размышления оно занимает секунды.
+          reasoning:
+            followUp.length > 0 && !stage.model.startsWith(REASONING_REQUIRED)
+              ? { enabled: false }
+              : { max_tokens: MAX_REASONING_TOKENS },
+          usage: { include: true },
+        }
+      : {}),
+  });
+  const { usage, choices } = response as {
+    usage?: { cost?: number };
+    choices: readonly { finish_reason?: string | null }[];
+  };
+  return {
+    output: readOutput(response.choices[0]?.message.content ?? ''),
+    finish: choices[0]?.finish_reason ?? 'none',
+    costUsd: usage?.cost ?? 0,
+  };
+}
+
+const MAX_CORRECTIONS = 2;
+
+/** Ступени по очереди; ответ, где не прошли проверку несколько строк, та же ступень исправляет. */
+export class QueuedProfilePackageComposer implements ProfilePackageComposer {
+  constructor(
+    private readonly stages: readonly PackageStage[],
+    private readonly onStageFailure: (model: string, error: unknown) => void = () => undefined,
+  ) {}
+
+  async compose(request: PackageRequest): Promise<ComposedPackage | null> {
+    let costUsd = 0;
+    let calls = 0;
+    for (const stage of this.stages) {
+      try {
+        const answer = await ask(stage, request);
+        costUsd += answer.costUsd;
+        calls += 1;
+        if (!answer.output) throw new Error(`invalid_answer:${answer.finish}`);
+        const first = checkPackageOutput(request, answer.output);
+        const best = await this.corrected(stage, request, answer.output, first);
+        return {
+          content: best.content,
+          model: stage.model,
+          costUsd: costUsd + best.costUsd,
+          calls: calls + best.calls,
+          refused: best.problems.length,
+        };
+      } catch (error) {
+        this.onStageFailure(stage.model, error);
+      }
+    }
+    return null;
+  }
+
+  /** Недостающее спрашивается ещё раз, но не больше двух; прошедшие проверку строки первого ответа остаются. */
+  private async corrected(
+    stage: PackageStage,
+    request: PackageRequest,
+    output: PackageOutput,
+    first: PackageCheck,
+  ) {
+    let best = { output, check: first };
+    let costUsd = 0;
+    let calls = 0;
+    while (best.check.incomplete && calls < MAX_CORRECTIONS) {
+      calls += 1;
+      try {
+        const answer = await ask(stage, request, [
+          { role: 'assistant', content: JSON.stringify(best.output) },
+          { role: 'user', content: packageCorrectionMessage(best.check.problems.slice(0, 15)) },
+        ]);
+        costUsd += answer.costUsd;
+        if (!answer.output) break;
+        const merged = mergePackageOutputs(best.output, answer.output);
+        best = { output: merged, check: checkPackageOutput(request, merged) };
+      } catch (error) {
+        // Уточнение не удалось — прежний ответ уже годен без отброшенных строк.
+        this.onStageFailure(stage.model, error);
+        break;
+      }
+    }
+    return { ...best.check, costUsd, calls };
+  }
+}
+
+export function buildProfilePackageComposer(config: {
+  readonly providerCredentials?: Partial<Record<ProviderId, string>>;
+  readonly onStageFailure?: (model: string, error: unknown) => void;
+  /** Замер одной модели вместо цепочки. */
+  readonly onlyModel?: string;
+}): ProfilePackageComposer | undefined {
+  const stages = resolveChain(
+    MODEL_CHAINS.profilePackage,
+    config.providerCredentials ?? {},
+    undefined,
+  ).flatMap((stage): PackageStage[] => {
+    if (stage.kind === 'vertex' || (config.onlyModel && stage.route.model !== config.onlyModel))
+      return [];
+    const baseUrl =
+      stage.route.provider === 'openai' ? undefined : modelRegistry[stage.route.provider].baseUrl;
+    return [
+      {
+        model: stage.route.model,
+        openRouter: isOpenRouterBaseUrl(baseUrl),
+        client: new OpenAI({
+          apiKey: stage.route.apiKey,
+          ...(baseUrl ? { baseURL: baseUrl } : {}),
+          timeout: STAGE_TIMEOUT_MS,
+          maxRetries: 0,
+        }) as unknown as ChatCompletionClient,
+      },
+    ];
+  });
+  return stages.length > 0
+    ? new QueuedProfilePackageComposer(stages, config.onStageFailure)
+    : undefined;
+}

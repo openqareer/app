@@ -1,0 +1,77 @@
+import { describe, expect, it, vi } from 'vitest';
+import { buildPackageRequest } from '../domain/profilePackageRequest';
+import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
+import { QueuedProfilePackageComposer, type PackageStage } from './profilePackageComposer';
+
+const request = buildPackageRequest({
+  draft: {
+    ...EMPTY_RESUME_DRAFT,
+    experience: [
+      {
+        id: 'exp-1',
+        chronologyMemoryId: 'c1',
+        title: 'Пекарь',
+        employer: 'Хлебный дом',
+        current: true,
+        bulletMemoryIds: [],
+      },
+    ],
+  },
+  memory: [],
+  story: 'Запустил новую линию за 45 дней. Обучил 12 пекарей.',
+  today: '2026-12-23',
+});
+const line = (text: string, from: string) => ({
+  places: [{ place: 'e1', lines: [{ text, from: [from] }] }],
+});
+const FIRST = line('Запустил новую линию за 45 дней', 's1');
+const SECOND = line('Обучил 12 пекарей', 's2');
+
+function stage(model: string, answers: readonly (object | string | Error)[]) {
+  const queue = [...answers];
+  const create = vi.fn(async (_body: { messages: unknown[] }) => {
+    const answer = queue.shift();
+    if (answer === undefined) throw new Error('лишний вызов');
+    if (answer instanceof Error) throw answer;
+    const content = typeof answer === 'string' ? answer : JSON.stringify(answer);
+    return { choices: [{ message: { content }, finish_reason: 'stop' }], usage: { cost: 0.001 } };
+  });
+  const client = { chat: { completions: { create } } } as unknown as PackageStage['client'];
+  return { stage: { model, client, openRouter: false }, create };
+}
+
+const texts = (value: Awaited<ReturnType<QueuedProfilePackageComposer['compose']>>) =>
+  value?.content.lines.map(({ text }) => text);
+
+describe('QueuedProfilePackageComposer', () => {
+  it('спрашивает недостающее и складывает оба ответа', async () => {
+    const one = stage('one', [FIRST, SECOND]);
+    const result = await new QueuedProfilePackageComposer([one.stage]).compose(request);
+    expect(texts(result)).toEqual(['Запустил новую линию за 45 дней.', 'Обучил 12 пекарей.']);
+    expect(result).toMatchObject({ model: 'one', calls: 2, refused: 0 });
+    expect(result!.costUsd).toBeCloseTo(0.002);
+    expect(JSON.stringify(one.create.mock.calls[1]![0].messages)).toContain('12');
+  });
+
+  it('сбой уточнения оставляет первый ответ', async () => {
+    const one = stage('one', [FIRST, new Error('timeout')]);
+    expect(texts(await new QueuedProfilePackageComposer([one.stage]).compose(request))).toEqual([
+      'Запустил новую линию за 45 дней.',
+    ]);
+  });
+
+  it('негодный ответ передаёт следующей ступени, без ступеней — null', async () => {
+    const failures = vi.fn();
+    const [one, two] = [
+      stage('one', ['не JSON']),
+      stage('two', [{ ...FIRST, places: [...FIRST.places, ...SECOND.places] }]),
+    ];
+    const result = await new QueuedProfilePackageComposer([one.stage, two.stage], failures).compose(
+      request,
+    );
+    expect(result?.model).toBe('two');
+    expect(failures).toHaveBeenCalledWith('one', expect.any(Error));
+    const none = stage('one', [new Error('503')]);
+    expect(await new QueuedProfilePackageComposer([none.stage]).compose(request)).toBeNull();
+  });
+});

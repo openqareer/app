@@ -6,6 +6,8 @@ import {
   FACT_REWRITE_COMMAND_PREFIX,
   rewriteHistoryText,
 } from '../data/factRewriteConfirmation';
+import { CandidateStoreConflictError } from '../data/store/errors';
+import { PROFILE_PACKAGE_COMMAND_PREFIX } from '../data/profilePackageMethods';
 import type {
   FactTrustState,
   ProfileChangeActor,
@@ -174,7 +176,23 @@ function withRevertable(
   return { ...item, revertable: entry !== null && outside.canRevert(candidateId, entry) };
 }
 
+const isPackage = (entry: ProfileChangeEntry): boolean =>
+  entry.commandId?.startsWith(PROFILE_PACKAGE_COMMAND_PREFIX) ?? false;
+
+/** Пакет правок — одна строка: сколько внесено, сами тексты под «Показать изменения». */
+function packageHistoryText(applied: string) {
+  const details = JSON.parse(applied) as string[];
+  return {
+    previousText: '',
+    appliedText: t('{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}}', {
+      count: details.length,
+    }),
+    details,
+  };
+}
+
 function describeEntry(entry: ProfileChangeEntry) {
+  if (isPackage(entry)) return packageHistoryText(entry.applied);
   if (entry.commandId?.startsWith(FACT_REWRITE_COMMAND_PREFIX)) {
     return {
       previousText: '',
@@ -198,10 +216,14 @@ function toHistoryItem(
     kind: entry.kind,
     itemId: entry.itemId,
     label:
-      entry.section === 'skills'
+      isPackage(entry)
+        ? t('Рассказ об опыте')
+        : entry.section === 'skills'
         ? displayNameOf(entry.previous, entry.applied, entry.label)
         : entry.label,
     ...describeEntry(entry),
+    // Отменённый пакет возвращается карточкой в беседе, а не строкой «Истории».
+    ...(isPackage(entry) ? { revertable: true, reappliable: false } : {}),
     createdAt: entry.createdAt,
     revertedAt: entry.revertedAt,
   };
@@ -330,13 +352,7 @@ export async function revertProfileChange(
   const entry = store.profileChangeLog.get(candidateId, changeId);
   if (!entry) throw new ProfileChangeNotFoundError();
   if (entry.revertedAt) throw new ProfileChangeAlreadyRevertedError();
-  if (entry.commandId?.startsWith(FACT_REWRITE_COMMAND_PREFIX)) {
-    const rewriteId = entry.commandId.slice(FACT_REWRITE_COMMAND_PREFIX.length);
-    if (!store.revertExperienceFactRewrite(candidateId, rewriteId)) {
-      throw new ProfileChangeAlreadyRevertedError();
-    }
-    return;
-  }
+  if (revertWhole(store, candidateId, entry)) return;
   if (entry.commandId) {
     await revertCommand(entry.commandId);
     return;
@@ -351,6 +367,34 @@ export async function revertProfileChange(
     }
     store.profileChangeLog.markReverted(candidateId, entry.id, revertedAt);
   });
+}
+
+function revertPackage(store: CandidateStore, candidateId: string, packageId: string): boolean {
+  try {
+    return store.profilePackages.revert(candidateId, packageId);
+  } catch (error) {
+    if (error instanceof CandidateStoreConflictError) throw new ProfileChangeConflictError();
+    throw error;
+  }
+}
+
+/** Правка, внесённая одним действием, отменяется целиком; `false` — запись не такая. */
+function revertWhole(
+  store: CandidateStore,
+  candidateId: string,
+  { commandId }: ProfileChangeEntry,
+): boolean {
+  const idAfter = (prefix: string) =>
+    commandId?.startsWith(prefix) ? commandId.slice(prefix.length) : null;
+  const rewriteId = idAfter(FACT_REWRITE_COMMAND_PREFIX);
+  const packageId = idAfter(PROFILE_PACKAGE_COMMAND_PREFIX);
+  if (rewriteId === null && packageId === null) return false;
+  const reverted =
+    rewriteId === null
+      ? revertPackage(store, candidateId, packageId!)
+      : store.revertExperienceFactRewrite(candidateId, rewriteId);
+  if (!reverted) throw new ProfileChangeAlreadyRevertedError();
+  return true;
 }
 
 /** Статус, доход и фото отменяет их раздел; `false` — правка самого профиля. */

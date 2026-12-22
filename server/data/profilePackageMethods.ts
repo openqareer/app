@@ -1,0 +1,220 @@
+import { randomUUID } from 'node:crypto';
+import type { ProfilePackageDecision } from '../../shared/profilePackage';
+import {
+  acceptedLines,
+  applyPackage,
+  packageUndo,
+  undoPackage,
+  type PackageMemory,
+} from '../domain/profilePackageApply';
+import { EMPTY_RESUME_DRAFT, resumeDraftSchema, type ResumeDraft } from '../domain/resumeDraft';
+import { buildResumeStudioProjection } from '../domain/resumeStudio';
+import type { MemoryMethodDeps } from './sqliteCandidateStoreMemoryMethods';
+import { SqliteManualExperienceFactRepository } from './sqliteManualExperienceFactRepository';
+import {
+  SqliteProfilePackageRepository,
+  type StoredProfilePackage,
+} from './sqliteProfilePackageRepository';
+import type { FactTrustState } from './sqliteProfileChangeLogRepository';
+import { CandidateStoreConflictError } from './store/errors';
+
+/** Запись «Истории» внесённого пакета находится по этому ключу. */
+export const PROFILE_PACKAGE_COMMAND_PREFIX = 'profile-package:';
+/** Раздел журнала: пакет меняет сразу несколько разделов профиля. */
+export const PROFILE_PACKAGE_SECTION = 'package';
+const RAW_ORIGINS = new Set(['candidate', 'consultant']);
+
+function saveDraft(deps: MemoryMethodDeps, candidateId: string, draft: ResumeDraft): void {
+  if (!resumeDraftSchema.safeParse(draft).success) throw new CandidateStoreConflictError();
+  const { memory } = deps.getSnapshot(candidateId);
+  const { evidenceSnapshot } = buildResumeStudioProjection({ ...draft, evidence: memory });
+  deps.saveResumeDraft(candidateId, draft, evidenceSnapshot);
+}
+
+function setFactStatus(
+  deps: MemoryMethodDeps,
+  candidateId: string,
+  states: readonly { readonly memoryId: string; readonly status: string }[],
+): void {
+  const write = deps.database.prepare(
+    'UPDATE memory SET status = ?, updated_at = ? WHERE candidate_id = ? AND id = ?',
+  );
+  const now = new Date().toISOString();
+  for (const state of states) write.run(state.status, now, candidateId, state.memoryId);
+}
+
+const deleted = (memoryIds: readonly string[]) =>
+  memoryIds.map((memoryId) => ({ memoryId, status: 'deleted' }));
+
+type SnapshotMemory = ReadonlyMap<
+  string,
+  ReturnType<MemoryMethodDeps['getSnapshot']>['memory'][number]
+>;
+
+/** Новые записи профиля держатся за реплики рассказа и за те, откуда взяты прежние записи. */
+function addPackageMemories(
+  deps: MemoryMethodDeps,
+  candidateId: string,
+  memories: readonly PackageMemory[],
+  messageIds: readonly string[],
+  known: SnapshotMemory,
+): void {
+  const facts = new SqliteManualExperienceFactRepository(deps.database, deps.sealedText);
+  for (const { id, statement, kind, domain, sourceFactIds } of memories) {
+    const sources = sourceFactIds.flatMap((factId) => known.get(factId)?.sourceMessageIds ?? []);
+    const messages = [...new Set([...messageIds, ...sources])];
+    facts.addDerived(candidateId, id, statement, messages, { kind, domain });
+  }
+}
+
+/** Снимаются только записи бесед; строки из резюме и LinkedIn остаются. Прежнее состояние — для отмены. */
+function removeRawFacts(
+  deps: MemoryMethodDeps,
+  candidateId: string,
+  factIds: readonly string[],
+  known: SnapshotMemory,
+): FactTrustState[] {
+  const raw = factIds.filter((id) => RAW_ORIGINS.has(known.get(id)?.provenance?.kind ?? ''));
+  const states = deps.profileChangeLog.readFactStates(candidateId, raw);
+  setFactStatus(deps, candidateId, deleted(raw));
+  return [...states];
+}
+
+/** Одна строка «Истории» на весь пакет. */
+function recordPackage(
+  deps: MemoryMethodDeps,
+  candidateId: string,
+  packageId: string,
+  texts: readonly string[],
+  createdMemoryIds: readonly string[],
+): string {
+  const id = randomUUID();
+  deps.profileChangeLog.record({
+    id,
+    candidateId,
+    actor: 'consultant',
+    section: PROFILE_PACKAGE_SECTION,
+    itemId: null,
+    label: '',
+    previous: '',
+    applied: JSON.stringify(texts),
+    commandId: `${PROFILE_PACKAGE_COMMAND_PREFIX}${packageId}`,
+    factStates: deps.profileChangeLog.readFactStates(candidateId, createdMemoryIds),
+    createdAt: new Date().toISOString(),
+  });
+  return id;
+}
+
+/**
+ * Весь пакет одной транзакцией: черновик, новые записи, снятые сырые записи беседы и одна строка
+ * «Истории». Строка резюме, которую пакет заменил, остаётся в памяти, как и при правке K6.
+ */
+function applyStored(
+  deps: MemoryMethodDeps,
+  packages: SqliteProfilePackageRepository,
+  candidateId: string,
+  id: string,
+  decision: ProfilePackageDecision,
+): StoredProfilePackage {
+  deps.requireCandidate(candidateId);
+  return deps.transaction(() => {
+    const stored = packages.get(candidateId, id);
+    if (stored?.status === 'applied') return stored;
+    if (stored?.status !== 'proposed') throw new CandidateStoreConflictError();
+    const snapshot = deps.getSnapshot(candidateId);
+    const before = snapshot.resume?.draft ?? EMPTY_RESUME_DRAFT;
+    const memory = new Map(snapshot.memory.map((item) => [item.id, item]));
+    const applied = applyPackage({
+      draft: before,
+      content: stored.content,
+      decision,
+      statements: new Map(snapshot.memory.map((item) => [item.id, item.statement])),
+      newId: () => randomUUID(),
+      now: new Date().toISOString(),
+    });
+    addPackageMemories(
+      deps,
+      candidateId,
+      applied.memories,
+      stored.content.messageIds,
+      memory,
+    );
+    const removedFacts = removeRawFacts(deps, candidateId, applied.supersededFactIds, memory);
+    saveDraft(deps, candidateId, applied.draft);
+    const created = applied.memories.map(({ id: memoryId, statement }) => ({ id: memoryId, statement }));
+    const createdIds = created.map((item) => item.id);
+    const changeId = recordPackage(deps, candidateId, id, applied.texts, createdIds);
+    packages.update(candidateId, id, 'proposed', {
+      status: 'applied',
+      // «Вернуть» после отмены повторит то же решение; исключённых строк пакет больше не хранит.
+      content: { ...stored.content, lines: acceptedLines(stored.content, decision) },
+      applied: {
+        changeId,
+        undo: packageUndo(before, applied.draft),
+        created,
+        removedFacts,
+        count: applied.texts.length,
+      },
+    });
+    return packages.get(candidateId, id)!;
+  });
+}
+
+/** Отмена одним действием: профиль, снятые записи беседы и строка «Истории». */
+function revertStored(
+  deps: MemoryMethodDeps,
+  packages: SqliteProfilePackageRepository,
+  candidateId: string,
+  id: string,
+): boolean {
+  deps.requireCandidate(candidateId);
+  return deps.transaction(() => {
+    const stored = packages.get(candidateId, id);
+    if (stored?.status !== 'applied' || !stored.applied) return false;
+    const { applied } = stored;
+    const { resume, memory } = deps.getSnapshot(candidateId);
+    const now = new Map(memory.map((item) => [item.id, item.statement]));
+    const edited = new Set(
+      applied.created
+        .filter(({ id: memoryId, statement }) => now.has(memoryId) && now.get(memoryId) !== statement)
+        .map((item) => item.id),
+    );
+    const undone = undoPackage(resume?.draft ?? EMPTY_RESUME_DRAFT, applied.undo, edited);
+    // Место, которое кандидат успел дополнить сам, остаётся, и его даты ещё держатся за запись.
+    const linked = new Set(undone.experience.map((entry) => entry.chronologyMemoryId));
+    setFactStatus(deps, candidateId, applied.removedFacts);
+    setFactStatus(
+      deps,
+      candidateId,
+      deleted(
+        applied.created
+          .map((item) => item.id)
+          .filter((memoryId) => !linked.has(memoryId) && !edited.has(memoryId)),
+      ),
+    );
+    saveDraft(deps, candidateId, undone);
+    deps.profileChangeLog.markReverted(candidateId, applied.changeId, new Date().toISOString());
+    return packages.update(candidateId, id, 'applied', { status: 'reverted', applied: null });
+  });
+}
+
+export function createProfilePackageMethods(deps: MemoryMethodDeps) {
+  const packages = new SqliteProfilePackageRepository(deps.database, deps.sealedText);
+  return {
+    profilePackages: {
+      start: (candidateId: string, messageId: string, messageIds: readonly string[]) => {
+        const id = randomUUID();
+        return packages.start(candidateId, id, messageId, messageIds) ? id : null;
+      },
+      get: packages.get.bind(packages),
+      list: packages.list.bind(packages),
+      update: packages.update.bind(packages),
+      remove: packages.remove.bind(packages),
+      apply: (candidateId: string, id: string, decision: ProfilePackageDecision) =>
+        applyStored(deps, packages, candidateId, id, decision),
+      revert: (candidateId: string, id: string) => revertStored(deps, packages, candidateId, id),
+    },
+  };
+}
+
+export type ProfilePackageStore = ReturnType<typeof createProfilePackageMethods>['profilePackages'];

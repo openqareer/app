@@ -42,6 +42,7 @@ import { withStoredFactRewrites } from '../domain/experienceFactRewrite';
 import { registerCandidateConsultantHistoryRoutes } from './candidateConsultantHistoryRoutes';
 import { registerFactCorrectionRoutes } from './factCorrectionRoutes';
 import { registerConsultantB640Routes } from './consultantB640Routes';
+import { registerProfilePackageRoutes } from './profilePackageRoutes';
 import { registerCandidateMediaRoutes } from './candidateMediaRoutes';
 import { registerCandidateDocumentRoutes } from './candidateDocumentRoutes';
 import { registerCandidateResumeVersionRoutes } from './candidateResumeVersionRoutes';
@@ -863,6 +864,7 @@ export async function registerCandidateRoutes(
   await registerCandidateLifecycle(app, deps);
   await registerCandidateConsultantHistoryRoutes(app, deps);
   registerConsultantB640Routes(app, deps);
+  registerProfilePackageRoutes(app, deps);
   registerFactCorrectionRoutes(app, deps);
   await registerCandidateExperienceFactRoutes(app, deps);
   await registerExperienceFactRewriteRoutes(app, deps);
