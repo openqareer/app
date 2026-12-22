@@ -866,7 +866,7 @@ msgid "{label} отключён. Входы в LinkedIn и hh.ru на этом �
 msgstr "{label} wurde getrennt. Die Anmeldungen bei LinkedIn und hh.ru wurden auf diesem Gerät gelöscht."
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:630
+#: src/features/connections/AccountConnections.tsx:633
 msgid "{label} подключён. Профиль не изменился."
 msgstr "{label} ist verbunden. Ihr Profil hat sich nicht geändert."
 
@@ -2915,7 +2915,7 @@ msgid "В документе найдены комментарии реценз�
 msgstr "Das Dokument enthält Kommentare des Prüfers {name}. Sie verraten, wer an einer internen Prüfung beteiligt war. Risiko: mittel."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateRoutes.ts:468
+#: server/routes/candidateRoutes.ts:469
 msgid "В документе не нашлось ни одного факта для профиля. Проверьте файл или добавьте опыт вручную."
 msgstr "Im Dokument wurden keine Fakten für Ihr Profil gefunden. Prüfen Sie die Datei oder tragen Sie Ihre Erfahrung manuell ein."
 
@@ -5025,7 +5025,7 @@ msgid "Вход выполнен, но OpenQareer не узнаёт страни
 msgstr "Sie sind angemeldet, aber OpenQareer erkennt die LinkedIn-Seite nicht. Öffnen Sie Ihr Profil im LinkedIn-Fenster oder laden Sie einen PDF-Export Ihres Profils hoch."
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:606
+#: src/features/connections/AccountConnections.tsx:609
 msgid "Вход выполнен, но выбранное резюме прочитать не удалось. Повторите подключение или загрузите резюме файлом."
 msgstr "Sie sind angemeldet, aber der ausgewählte Lebenslauf konnte nicht gelesen werden. Verbinden Sie erneut oder laden Sie den Lebenslauf als Datei hoch."
 
@@ -5127,13 +5127,13 @@ msgid "Вы → {name}"
 msgstr "Sie → {name}"
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:603
-#: src/features/connections/AccountConnections.tsx:617
+#: src/features/connections/AccountConnections.tsx:606
+#: src/features/connections/AccountConnections.tsx:620
 msgid "Вы вышли из OpenQareer. Войдите снова и повторите подключение площадки."
 msgstr "Sie wurden von OpenQareer abgemeldet. Melden Sie sich erneut an und verbinden Sie das Jobportal noch einmal."
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:596
+#: src/features/connections/AccountConnections.tsx:599
 msgid "Вы вышли из OpenQareer. Войдите снова, чтобы увидеть подключения."
 msgstr "Sie wurden von OpenQareer abgemeldet. Melden Sie sich erneut an, um Ihre Verbindungen zu sehen."
 
@@ -6186,7 +6186,7 @@ msgid "данные загружены, вход не выполнен"
 msgstr "Daten importiert, nicht angemeldet"
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:619
+#: src/features/connections/AccountConnections.tsx:622
 msgid "Данные с {platform} прочитаны, но сохранить не удалось. Повторите подключение."
 msgstr "Die Daten von {platform} wurden gelesen, konnten aber nicht gespeichert werden. Verbinden Sie erneut."
 
@@ -9557,7 +9557,7 @@ msgid "идут"
 msgstr "laufen"
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:631
+#: src/features/connections/AccountConnections.tsx:634
 msgid "Из {label} сохранено {count, plural, one {# факт} few {# факта} many {# фактов} other {# факта}}."
 msgstr "Von {label} gespeichert: {count, plural, one {# Fakt} other {# Fakten}}."
 
@@ -14839,7 +14839,7 @@ msgid "Не удалось проверить обновления"
 msgstr "Updates konnten nicht geprüft werden"
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:598
+#: src/features/connections/AccountConnections.tsx:601
 msgid "Не удалось проверить подключения. Повторите после восстановления соединения."
 msgstr "Die Verbindungen konnten nicht geprüft werden. Versuchen Sie es erneut, sobald die Internetverbindung wieder besteht."
 
@@ -16191,7 +16191,7 @@ msgid "Обновите анкету перед сохранением."
 msgstr "Aktualisieren Sie den Fragebogen vor dem Speichern."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateRoutes.ts:743
+#: server/routes/candidateRoutes.ts:746
 msgid "Обновите приложение, чтобы сохранить резюме."
 msgstr "Aktualisieren Sie die App, um den Lebenslauf zu speichern."
 
@@ -16395,7 +16395,7 @@ msgid "Один из выбранных источников не подключ
 msgstr "Eine der gewählten Quellen ist nicht verbunden."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateRoutes.ts:394
+#: server/routes/candidateRoutes.ts:395
 msgid "Один из фактов не найден — обновите страницу и повторите."
 msgstr "Einer der Fakten wurde nicht gefunden. Laden Sie die Seite neu und versuchen Sie es erneut."
 
@@ -24874,6 +24874,11 @@ msgid "Резюме поднято · {time}, следующее ≈ {next}"
 msgstr "Lebenslauf hochgeschoben · {time}, nächstes ≈ {next}"
 
 #. js-lingui-explicit-id
+#: server/routes/partialResumeRead.ts:16
+msgid "Резюме прочиталось не полностью, профиль не менялся. Повторите."
+msgstr "Der Lebenslauf wurde nicht vollständig gelesen, das Profil wurde nicht geändert. Versuchen Sie es erneut."
+
+#. js-lingui-explicit-id
 #: src/features/b640/profile/SourcesScreen.tsx:63
 #: src/features/b640/shell/ResumeImportBanner.tsx:65
 #: src/features/b640/today/StartDone.tsx:185
@@ -24891,7 +24896,7 @@ msgid "Резюме прочитано, но сервер не подтверд�
 msgstr "Der Lebenslauf wurde gelesen, aber der Server hat das Speichern im Profil nicht bestätigt. Wiederholen Sie den Import oder laden Sie einen Lebenslauf als PDF hoch."
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:610
+#: src/features/connections/AccountConnections.tsx:613
 msgid "Резюме прочитано, но сохранить не удалось. Повторите подключение — статус площадки не изменился."
 msgstr "Der Lebenslauf wurde gelesen, konnte aber nicht gespeichert werden. Verbinden Sie erneut; der Status des Jobportals hat sich nicht geändert."
 
@@ -31082,7 +31087,7 @@ msgid "Электронная почта"
 msgstr "E-Mail"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateRoutes.ts:367
+#: server/routes/candidateRoutes.ts:368
 msgid "Элемент памяти не найден."
 msgstr "Das Gedächtniselement wurde nicht gefunden."
 

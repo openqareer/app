@@ -5,7 +5,7 @@ import type {
   ParsedResumeLanguage,
 } from '../../features/workspace/resumeParser';
 import type { CefrLevel } from '../../features/resume/resumeTypes';
-import { hhResumeAboutCard } from './hhResumeCards';
+import { hhQaBlocks, hhResumeAboutCard } from './hhResumeCards';
 import { hhResumeExperience } from './hhResumePlaces';
 import { extractAllTagContents, extractTagContent, plainText } from './hhMarkup';
 
@@ -250,6 +250,8 @@ export function parseHhResumeHtml(html: string, sourceUrl: string): ParsedResume
     contact,
     experience,
     experienceComplete: read.complete,
+    // Отметку ставит приложение (connector_session.rs, HH_CUT_SHORT_MARK).
+    ...(hhQaBlocks(html, 'oq-resume-cut-short').length > 0 ? { readCutShort: true } : {}),
     skills,
     education,
     courses: [],

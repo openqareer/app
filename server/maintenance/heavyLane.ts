@@ -19,14 +19,40 @@ let configured = false;
 let open = false;
 /** По одному заданию каждого вида: короткое не ждёт, пока кончится длинное. */
 const busy = new Set<HeavyKind>();
+/**
+ * B901: столько длинное ждёт идущее короткое. Короткое, не успевающее между перезапусками,
+ * держало отчёт о рынке и зарплатные расчёты по двое суток (прод 22.12).
+ */
+export const LONG_YIELDS_MS = 5 * 60_000;
+let yielding: ReturnType<typeof setTimeout> | undefined;
+let yielded = false;
 
 const mostOverdue = (kind: HeavyKind): Waiting | undefined =>
   waiting.filter((job) => job.kind === kind).sort((a, b) => b.overdue - a.overdue)[0];
 
-/** Длинное начинается, только когда коротких не осталось ни в очереди, ни в работе. */
+function stopYielding(): void {
+  clearTimeout(yielding);
+  yielding = undefined;
+  yielded = false;
+}
+
+function yieldToShort(): undefined {
+  yielding ??= setTimeout(() => {
+    yielded = true;
+    startNext();
+  }, LONG_YIELDS_MS);
+  yielding.unref();
+}
+
+/** Длинное уступает коротким, но идущее короткое ждёт не дольше `LONG_YIELDS_MS`. */
 function nextJob(): Waiting | undefined {
-  if (busy.has('short')) return undefined;
-  return mostOverdue('short') ?? (busy.has('long') ? undefined : mostOverdue('long'));
+  const short = busy.has('short') ? undefined : mostOverdue('short');
+  if (short) return short;
+  const long = busy.has('long') ? undefined : mostOverdue('long');
+  if (!long) return undefined;
+  if (busy.has('short') && !yielded) return yieldToShort();
+  stopYielding();
+  return long;
 }
 
 function startNext(): void {
@@ -77,6 +103,7 @@ export function runInHeavyLane(
 
 export function resetHeavyLaneForTest(): void {
   clearTimeout(timer);
+  stopYielding();
   waiting = [];
   configured = false;
   open = false;

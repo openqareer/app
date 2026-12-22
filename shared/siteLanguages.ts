@@ -225,9 +225,9 @@ export const SITE_CHOICE_COOKIE = 'oq_site_lang';
 const FALLBACK_HOME: SiteLanguageCode = 'en';
 
 /**
- * Куда уйти с `/`: выбор человека, затем первый из наших языков в `Accept-Language`, затем
- * английский. `null` — остаться на русской: так выходит по выбору и по списку, а ещё когда
- * заголовка нет (так ходят поисковые роботы). Страна и IP не участвуют.
+ * Куда уйти с `/`: выбор человека; без него — никуда, если в `Accept-Language` есть русский, иначе
+ * первый из наших языков там, затем английский. `null` — остаться на русской: так выходит по выбору
+ * и по списку, а ещё когда заголовка нет (так ходят поисковые роботы). Страна и IP не участвуют.
  */
 export function homeRedirectPath(
   chosen: string | undefined,
@@ -235,9 +235,10 @@ export function homeRedirectPath(
   languages: readonly SiteLanguage[] = SITE_LANGUAGES,
 ): string | null {
   const open = openSiteLanguages(languages);
-  const picked =
-    open.find((language) => language.htmlLang === chosen) ??
-    preferredLanguage(acceptLanguage, open);
+  const byChoice = open.find((language) => language.htmlLang === chosen);
+  // Русский в любом месте списка: система на английском, а читает человек по-русски (22.12).
+  if (!byChoice && acceptedInterfaceLanguage(acceptLanguage, ['ru'])) return null;
+  const picked = byChoice ?? preferredLanguage(acceptLanguage, open);
   if (!picked || picked.code === SOURCE_SITE_LANGUAGE) return null;
   return localizedPath('/', picked.code);
 }
