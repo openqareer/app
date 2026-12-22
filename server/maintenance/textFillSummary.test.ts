@@ -30,6 +30,20 @@ describe('B886: темп дочитки в журнале', () => {
     expect(summary.record(report(0), 10 * MINUTE)?.ticks).toEqual({ moving: 1, no_requests: 1 });
   });
 
+  it('называет, кому за час достались места, и такты без свободных мест', () => {
+    const summary = new TextFillSummary();
+    const lanes = (busy: Record<string, number>, given: Record<string, number>) => ({
+      lanes: { max: 8, busy, given },
+    });
+    summary.record({ ...report(50), ...lanes({}, { 'ats-oracle': 5, 'ats-breezy': 2 }) }, 0);
+    summary.record({ ...report(0), ...lanes({ 'ats-oracle': 6, 'ats-breezy': 2 }, {}) }, MINUTE);
+    const last = { ...report(1), ...lanes({ 'ats-oracle': 5 }, { 'ats-oracle': 1 }) };
+    expect(summary.record(last, 10 * MINUTE)).toMatchObject({
+      lanesByFamily: { 'ats-oracle': 6, 'ats-breezy': 2 },
+      ticks: { worked: 2, lanes_full: 1 },
+    });
+  });
+
   it('такты старше часа в счёт не идут', () => {
     const summary = new TextFillSummary();
     summary.record(report(50), 0);

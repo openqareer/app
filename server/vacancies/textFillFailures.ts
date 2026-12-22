@@ -16,6 +16,8 @@ export type FailureReason =
   | 'http_5xx'
   | 'http_other'
   | 'no_text'
+  /** Проверка Cloudflare «вы не бот»: хост ждёт часы, карточка попытку не теряет. */
+  | 'challenge'
   | 'write_failed'
   | 'scan_failed';
 
@@ -82,6 +84,10 @@ export class FailureLog {
     const reasons = this.bySource.get(sourceId) ?? new Map<FailureReason, number>();
     reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
     this.bySource.set(sourceId, reasons);
+  }
+
+  has(sourceId: string, reason: FailureReason): boolean {
+    return this.bySource.get(sourceId)?.has(reason) === true;
   }
 
   addWriteError(error: unknown): void {
