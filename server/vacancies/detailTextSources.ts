@@ -3,8 +3,10 @@ import { decodeFeedEntities, htmlToFeedText } from '../connectors/feedText';
 import { record, text } from './jsonVacancyRecord';
 import { WORKDAY_SOURCE_PREFIX } from './workdayBoardSources';
 import { freehireDetailTextSource } from './freehire/freehireFeeds';
-import { elementInnerHtml } from './htmlElement';
+import { stripControlChars } from './freehire/jsonLdPosting';
+import { BREEZY_PAGE, HIRECLICK_PAGE, PAYLOCITY_PAGE, type CardPage } from './publicCardPages';
 import { TALEO_DETAIL, TALEO_SOURCE_PREFIX } from './taleoDetailText';
+import { COMPANY_SITE_PAGE, COMPANY_SITE_PREFIX, isCompanySite } from './companySitePage';
 
 /**
  * Площадки, чей список не отдаёт текст вакансии, а карточка — отдаёт (B535).
@@ -31,7 +33,11 @@ import { TALEO_DETAIL, TALEO_SOURCE_PREFIX } from './taleoDetailText';
  * отвечает 403 боту, а текст уже несёт JSON-источник `src-himalayas-api`),
  * hh (текст дочитывается по запросу, B304).
  */
-export type DetailFormat = 'json' | 'html';
+/**
+ * `page` — страница чужого сайта: публичный хост, robots.txt и каждый переход проверяются, а
+ * разбор остаётся в потоке загрузки, и ответ несёт готовый текст.
+ */
+export type DetailFormat = 'json' | 'html' | 'page';
 
 /** B891: площадка отдаёт тексты списком — один запрос на пачку номеров вместо запроса на карточку. */
 export interface BulkDetail {
@@ -80,6 +86,12 @@ export interface DetailTextSource {
   readonly threadPace?: BoardPace;
   /** B891: 403 площадки — просьба отступить, как 429. */
   readonly backoffOn403?: boolean;
+  /**
+   * B886: тысячи разных сайтов, адрес карточки ведёт куда угодно. Работает только в потоке загрузки;
+   * темп держит хост из адреса; снятой карточку делает только 410; пустая страница, запрет
+   * robots.txt и 4xx отмечаются в `vacancy_text_absent`.
+   */
+  readonly anySite?: boolean;
 }
 
 const SMARTRECRUITERS_PREFIX = 'ats-smartrecruiters-';
@@ -214,7 +226,8 @@ export function readJsonLdJobPosting(html: string): string {
   for (const [, body] of blocks) {
     let parsed: unknown;
     try {
-      parsed = JSON.parse(body ?? '');
+      // HireClick ставит в разметку переводы строк как есть; без замены она не разбирается.
+      parsed = JSON.parse(stripControlChars(body ?? ''));
     } catch {
       continue;
     }
@@ -253,8 +266,8 @@ function publicCard(
     readonly path: (board: string) => RegExp;
     readonly family: NonNullable<DetailTextSource['family']>;
     readonly intervalMs: number;
-    /** Описание со страницы, на которой площадка не поставила разметку вакансии. */
-    readonly withoutMarkup?: (html: string) => string;
+    /** Чтение самой страницы: разметки нет или она несёт не всё. */
+    readonly page?: CardPage;
   },
 ): DetailTextSource {
   return {
@@ -267,23 +280,17 @@ function publicCard(
         ? `${url.origin}${url.pathname}`
         : undefined;
     },
-    readText: (payload) =>
-      typeof payload === 'string'
-        ? readJsonLdJobPosting(payload) || (options.withoutMarkup?.(payload) ?? '')
-        : '',
+    readText: (payload) => {
+      if (typeof payload !== 'string') return '';
+      const markup = readJsonLdJobPosting(payload);
+      return options.page ? options.page.text(payload, markup) : markup;
+    },
+    isGone: (payload) => typeof payload === 'string' && options.page?.isGone?.(payload) === true,
     family: options.family,
     intervalMs: options.intervalMs,
     intervalJitterMs: 2_000,
     backoffOn403: true,
   };
-}
-
-/** Замер 22.12: у одной из 26 страниц Breezy разметки нет, описание стоит в `div.description`. */
-function breezyDescription(html: string): string {
-  const opening = /<div class="description">/.exec(html);
-  return opening
-    ? htmlToFeedText(elementInnerHtml(html, 'div', opening)?.content ?? '').trim()
-    : '';
 }
 
 const PAYLOCITY_HOST = 'recruiting.paylocity.com';
@@ -300,6 +307,7 @@ const PUBLIC_CARDS: Readonly<Record<string, DetailTextSource>> = {
     path: () => /^\/jb\/[^/]+\/view\/\d+$/,
     family: { id: 'ats-hireclick', perTick: 2 },
     intervalMs: 10_000,
+    page: HIRECLICK_PAGE,
   }),
   // Доски Paylocity, Join и Paycom стоят на одном хосте площадки: за такт читается одна карточка.
   'ats-paylocity-': publicCard('ats-paylocity-', {
@@ -307,6 +315,7 @@ const PUBLIC_CARDS: Readonly<Record<string, DetailTextSource>> = {
     path: () => /^\/Recruiting\/Jobs\/Details\/\d+$/i,
     family: { id: 'ats-paylocity', perTick: 1, host: PAYLOCITY_HOST },
     intervalMs: 3_000,
+    page: PAYLOCITY_PAGE,
   }),
   'ats-join-': publicCard('ats-join-', {
     host: () => 'join.com',
@@ -325,7 +334,7 @@ const PUBLIC_CARDS: Readonly<Record<string, DetailTextSource>> = {
     path: () => /^\/p\/[a-z0-9-]+$/i,
     family: { id: 'ats-breezy', perTick: 2 },
     intervalMs: 3_000,
-    withoutMarkup: breezyDescription,
+    page: BREEZY_PAGE,
   }),
 };
 
@@ -336,6 +345,7 @@ const PUBLIC_CARDS: Readonly<Record<string, DetailTextSource>> = {
 export const LATE_TEXT_FAMILIES: readonly string[] = [
   ...Object.keys(PUBLIC_CARDS),
   BAMBOOHR_PREFIX,
+  COMPANY_SITE_PREFIX,
 ];
 
 function publicCardFor(sourceId: string): DetailTextSource | undefined {
@@ -423,6 +433,7 @@ export function detailTextSourceFor(sourceId: string): DetailTextSource | undefi
   if (sourceId.startsWith(SMARTRECRUITERS_PREFIX)) return smartRecruiters;
   if (sourceId.startsWith(TALEO_SOURCE_PREFIX)) return TALEO_DETAIL;
   if (sourceId.startsWith(BAMBOOHR_PREFIX)) return bamboohr;
+  if (isCompanySite(sourceId)) return COMPANY_SITE_PAGE;
   return BY_ID[sourceId] ?? publicCardFor(sourceId) ?? freehireDetailTextSource(sourceId);
 }
 

@@ -2858,7 +2858,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         const vacancy = stored ? parseVacancy(stored.payload) : undefined;
         if (!vacancy) continue;
         // Текст у записи уже есть: очередь отстала от строки, её чинит сам обход.
-        if (needsFullText(vacancy)) found.push(vacancy);
+        if (needsFullText(vacancy, sourceId)) found.push(vacancy);
         else stale.run(row.id);
       }
       if (found.length < want) await nextTurn();
