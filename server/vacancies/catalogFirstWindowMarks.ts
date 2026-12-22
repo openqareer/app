@@ -11,6 +11,7 @@ import { createPassCursor } from '../maintenance/passCursor';
 import { requestDetailTextPriority } from './detailTextPriority';
 import {
   CATALOG_TEXT_HIDDEN_TABLE_SQL,
+  entryHasFullText,
   entryHasText,
   POOL_ID_FROM,
   readyRuSummarySql,
@@ -90,8 +91,12 @@ function prepareStatements(database: DatabaseSync) {
               json_extract(${poolPayload('p')}, '$.description') AS short
          FROM vacancy_pool p WHERE p.id = ?`,
     ),
-    hidden: database.prepare('SELECT 1 FROM catalog_text_hidden WHERE cluster_id = ?'),
+    marked: database.prepare(
+      `SELECT 1 FROM catalog_text_hidden WHERE cluster_id = ?1
+       UNION ALL SELECT 1 FROM catalog_text_short WHERE cluster_id = ?1`,
+    ),
     hide: database.prepare('INSERT OR IGNORE INTO catalog_text_hidden (cluster_id) VALUES (?)'),
+    short: database.prepare('INSERT OR IGNORE INTO catalog_text_short (cluster_id) VALUES (?)'),
   };
 }
 
@@ -120,20 +125,27 @@ function newPass(sql: Statements, at: Position): Position {
   return { ...START, after: sql.nextPlace.get(at.after) ? at.after : '' };
 }
 
+/** `bare` — текста нет совсем (скрываемые), `short` — только выдержка (в конец списка). */
+interface Missing {
+  readonly bare: string[];
+  readonly short: string[];
+}
+
 /** Отметка, запрос текста и место обхода одной короткой транзакцией. */
 function writeMarks(
   database: DatabaseSync,
   sql: Statements,
-  missing: readonly string[],
+  missing: Missing,
   at: number,
   save: () => void,
 ): void {
   database.exec('BEGIN IMMEDIATE');
   try {
-    missing.forEach((id) => sql.hide.run(id));
+    missing.bare.forEach((id) => sql.hide.run(id));
+    missing.short.forEach((id) => sql.short.run(id));
     requestDetailTextPriority(
       database,
-      missing.map((id) => id.slice(POOL_ID_FROM - 1)),
+      [...missing.bare, ...missing.short].map((id) => id.slice(POOL_ID_FROM - 1)),
       FIRST_WINDOW_TEXT_RANK,
       at,
     );
@@ -147,7 +159,7 @@ function writeMarks(
 
 /** Есть ли у карточки без текста в выжимке текст в пуле; `undefined` — читать нечего. */
 function needsPool(sql: Statements, row: ScanRow): boolean {
-  return !entryHasText(row) && !sql.hidden.get(row.cluster_id);
+  return !entryHasFullText(row) && !sql.marked.get(row.cluster_id);
 }
 
 export function createFirstWindowMarks(
@@ -168,7 +180,7 @@ export function createFirstWindowMarks(
   /** Разбирает окна с сохранённого места, пока не вышло время. */
   const walk = () => {
     const startedAt = clock();
-    const missing: string[] = [];
+    const missing: Missing = { bare: [], short: [] };
     let position = saved.load() ?? START;
     let checked = 0;
     for (let windows = 0; windows < WINDOWS_PER_STEP; windows += 1) {
@@ -179,14 +191,17 @@ export function createFirstWindowMarks(
       let offset = position.offset;
       for (; offset < window.rows.length; offset += 1) {
         const row = window.rows[offset]!;
-        if (missing.includes(row.cluster_id) || !needsPool(sql, row)) continue;
+        const seen =
+          missing.bare.includes(row.cluster_id) || missing.short.includes(row.cluster_id);
+        if (seen || !needsPool(sql, row)) continue;
         if (checked > 0 && clock() - startedAt >= budgetMs) {
           return { position: { ...position, offset }, missing, checked, passFinished: false };
         }
         checked += 1;
         const texts = sql.pool.get(row.cluster_id.slice(POOL_ID_FROM - 1)) as PoolTexts | undefined;
         const found = { ...row, full: texts?.full ?? null, short: texts?.short ?? null };
-        if (!entryHasText(found)) missing.push(row.cluster_id);
+        if (!entryHasText(found)) missing.bare.push(row.cluster_id);
+        else if (!entryHasFullText(found)) missing.short.push(row.cluster_id);
       }
       position = { stage: position.stage + 1, offset: 0, after: window.walked ?? position.after };
     }
@@ -198,7 +213,8 @@ export function createFirstWindowMarks(
     step(at: number = Date.now()): FirstWindowTally {
       const { position, missing, checked, passFinished } = walk();
       writeMarks(database, sql, missing, at, () => saved.save(position));
-      return { checked, marked: missing.length, requested: missing.length, passFinished };
+      const marked = missing.bare.length + missing.short.length;
+      return { checked, marked, requested: marked, passFinished };
     },
   };
 }

@@ -27,6 +27,14 @@ CREATE TRIGGER IF NOT EXISTS catalog_text_hidden_with_entry
   AFTER DELETE ON catalog_entries
   BEGIN
     DELETE FROM catalog_text_hidden WHERE cluster_id = old.cluster_id;
+  END;
+CREATE TABLE IF NOT EXISTS catalog_text_short (
+  cluster_id TEXT PRIMARY KEY
+) STRICT, WITHOUT ROWID;
+CREATE TRIGGER IF NOT EXISTS catalog_text_short_with_entry
+  AFTER DELETE ON catalog_entries
+  BEGIN
+    DELETE FROM catalog_text_short WHERE cluster_id = old.cluster_id;
   END;`;
 
 export type HideNoTextMode = 'off' | 'count' | 'on';
@@ -77,8 +85,9 @@ export interface ScanRow {
 }
 
 /**
- * Правило страницы (`catalogCardHasText`: noindex): полное описание, короткое описание, выжимка
- * кластера или наша русская сводка.
+ * Единое правило «у карточки есть текст»: его читают и страница (`catalogCardHasText`: noindex), и
+ * обход (скрытие). Текст даёт полное описание, короткое описание, выжимка кластера или наша
+ * русская сводка.
  */
 export function cardHasText(card: {
   readonly title: string;
@@ -91,11 +100,21 @@ export function cardHasText(card: {
   );
 }
 
-/**
- * Правило списков (обход и отметка первых окон): выдержка из списка площадки — ещё не текст.
- * Полный текст годится и короткий.
- */
 export function entryHasText(
+  row: Pick<ScanRow, 'title' | 'summary'> & PoolTexts & { readonly ru?: number },
+): boolean {
+  return cardHasText({
+    title: row.title,
+    texts: [row.full, row.short, row.summary],
+    hasRuSummary: row.ru === 1,
+  });
+}
+
+/**
+ * Порядок списков и очередь дочитки: выдержка из списка площадки — ещё не полный текст. Скрытия это
+ * правило не касается. Полный текст годится и короткий.
+ */
+export function entryHasFullText(
   row: Pick<ScanRow, 'title' | 'summary'> & Partial<PoolTexts> & { readonly ru?: number },
 ): boolean {
   return (
@@ -197,7 +216,9 @@ export function createCatalogTextScan(
   const { window, pool, hide, show } = prepareScan(database);
 
   const hasText = (row: ScanRow): boolean => {
-    if (entryHasText(row)) return true;
+    if (cardHasText({ title: row.title, texts: [row.summary], hasRuSummary: row.ru === 1 })) {
+      return true;
+    }
     const texts = pool.get(row.cluster_id.slice(POOL_ID_FROM - 1)) as PoolTexts | undefined;
     return entryHasText({ ...row, full: texts?.full ?? null, short: texts?.short ?? null });
   };
@@ -235,26 +256,39 @@ export function createCatalogTextScan(
 /** Текст пришёл в пул: карточка возвращается в каталог без ожидания круга обхода. */
 export function unhideCatalogText(database: DatabaseSync, poolId: string): void {
   database.prepare('DELETE FROM catalog_text_hidden WHERE cluster_id = ?').run(`cluster-${poolId}`);
+  if (hasTable(database, 'catalog_text_short')) {
+    database
+      .prepare('DELETE FROM catalog_text_short WHERE cluster_id = ?')
+      .run(`cluster-${poolId}`);
+  }
+}
+
+function hasTable(database: DatabaseSync, name: string): boolean {
+  return Boolean(
+    database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name),
+  );
 }
 
 /**
- * B891: готовая отметка «текста нет» среди заданных карточек (id кластеров). Только каталог: запрос страницы
- * пула не читает. Отметку ведёт обход каталога и шаг первых окон (`textMarkSchedule`); нет отметки — карточка
- * остаётся на своём месте по дате.
+ * B891: кого ставить в конец списка: «текста нет» или только выдержка. Только каталог: запрос страницы
+ * пула не читает. Отметки ведут обход каталога и шаг первых окон; нет отметки — карточка остаётся на
+ * своём месте по дате.
  */
 export function readCatalogTextMarks(
   database: DatabaseSync,
   clusterIds: readonly string[],
 ): ReadonlySet<string> {
   if (clusterIds.length === 0) return new Set();
-  const hasTable = database
-    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_text_hidden'")
-    .get();
-  if (!hasTable) return new Set();
-  const rows = database
-    .prepare(
-      'SELECT cluster_id AS id FROM catalog_text_hidden WHERE cluster_id IN (SELECT value FROM json_each(?))',
-    )
-    .all(JSON.stringify(clusterIds)) as { id: string }[];
+  const ids = JSON.stringify(clusterIds);
+  const rows = ['catalog_text_hidden', 'catalog_text_short']
+    .filter((table) => hasTable(database, table))
+    .flatMap(
+      (table) =>
+        database
+          .prepare(
+            `SELECT cluster_id AS id FROM ${table} WHERE cluster_id IN (SELECT value FROM json_each(?))`,
+          )
+          .all(ids) as { id: string }[],
+    );
   return new Set(rows.map((row) => row.id));
 }

@@ -2,7 +2,11 @@ import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { VACANCY_CATALOG_ENTRIES_TABLE } from '../data/sqliteSchema';
 import { DETAIL_TEXT_PRIORITY_TABLE } from './detailTextPriority';
-import { CATALOG_TEXT_HIDDEN_TABLE_SQL, readCatalogTextMarks } from './catalogTextHidden';
+import {
+  CATALOG_TEXT_HIDDEN_TABLE_SQL,
+  readCatalogTextMarks,
+  unhideCatalogText,
+} from './catalogTextHidden';
 import { createFirstWindowMarks } from './catalogFirstWindowMarks';
 
 const TEXT = 'Настоящий текст вакансии от работодателя: обязанности и требования. '.repeat(3);
@@ -92,6 +96,17 @@ describe('B891: отметка «текста нет» для первых ок�
     expect([
       ...readCatalogTextMarks(db, ['cluster-ats-paycom-x:1', 'cluster-ats-paycom-x:2']),
     ]).toEqual(['cluster-ats-paycom-x:1']);
+  });
+
+  it('выдержка уходит в конец списка, но под скрытие не попадает', () => {
+    const excerpt =
+      'about wagamama from bowl to soul is not just how we serve food it is how we show up for our guests and our teams every single day of the week';
+    const db = database([{ id: 'ats-paycom-x:1', summary: excerpt }]);
+    createFirstWindowMarks(db).step(1_000);
+    expect(readCatalogTextMarks(db, ['cluster-ats-paycom-x:1']).size).toBe(1);
+    expect(db.prepare('SELECT count(*) AS n FROM catalog_text_hidden').get()).toEqual({ n: 0 });
+    unhideCatalogText(db, 'ats-paycom-x:1');
+    expect(readCatalogTextMarks(db, ['cluster-ats-paycom-x:1']).size).toBe(0);
   });
 
   it('пройденный круг начинается заново', () => {
