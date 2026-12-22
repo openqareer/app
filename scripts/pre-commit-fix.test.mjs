@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planFixes, prettierTargetsOf } from './pre-commit-fix.mjs';
+import { eslintFixRun, planFixes, prettierTargetsOf } from './pre-commit-fix.mjs';
 
 const targets = ['package.json', 'e2e', 'scripts/check-changed.mjs'];
 
@@ -24,5 +24,20 @@ describe('pre-commit-fix: план', () => {
   it('пути prettier берутся из package.json', () => {
     const json = JSON.stringify({ scripts: { 'format:check': 'prettier --check a.json e2e' } });
     expect(prettierTargetsOf(json)).toEqual(['a.json', 'e2e']);
+  });
+});
+
+describe('pre-commit-fix: eslint не грузит программу типов', () => {
+  it('выключает правила по типам и не вырезает их eslint-disable', () => {
+    const run = eslintFixRun(['server/a.ts']);
+    expect(run.env).toEqual({ OQ_LINT_TYPES: '0' });
+    expect(run.args).toEqual([
+      '--fix',
+      '--fix-type',
+      'problem,suggestion,layout',
+      '--report-unused-disable-directives-severity=off',
+      '--no-warn-ignored',
+      'server/a.ts',
+    ]);
   });
 });
