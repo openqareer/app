@@ -24,6 +24,8 @@ const OWNER_COLUMN =
 
 const POOL = 'служебная таблица пула или каталога, данных человека в ней нет';
 const ADMIN = 'служебное действие администратора, не ссылка человека на вакансию';
+const SALARY_DRAFT =
+  'черновой файл расчёта зарплат рядом с базой: только вакансии пула, удаляется после расчёта';
 
 /** Столбцы с id, за которыми не стоит ссылка человека. */
 const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
@@ -70,6 +72,8 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'link_reading_rule.source_id': POOL,
   'link_review_log.source_id': POOL,
   'link_review_queue.source_id': POOL,
+  'salary_market_classified.cluster_id': SALARY_DRAFT,
+  'salary_market_cursor.cluster_id': SALARY_DRAFT,
   'selection_liveness.vacancy_id': POOL,
   'selection_liveness_tried.vacancy_id': POOL,
   'vacancy_cluster_keys.cluster_id': POOL,
