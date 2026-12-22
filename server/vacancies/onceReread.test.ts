@@ -153,15 +153,30 @@ describe('B886 — разовое перечитывание в волне', () 
     expect(engine.getLastTickStats().rereadsLeft).toBe(10);
   });
 
+  it('в начале полосы каждый третий опрос обычный: медленный такт не отдаёт всё перечитыванию', async () => {
+    const lost = Array.from({ length: REREAD_SEATS }, (_, i) => source(`src-company-site-l${i}`));
+    const regular = Array.from({ length: 60 }, (_, i) =>
+      source(`ats-lever-r${i}`, 4, 90 * HOUR_MS),
+    );
+    const { engine, read } = engineOf([...lost, ...regular], SINCE_MS);
+    await engine.syncDue(NOW);
+    expect(read.slice(0, 90).filter((id) => id.startsWith('ats-lever-'))).toHaveLength(30);
+    expect(new Set(read).size).toBe(REREAD_SEATS + 60);
+  });
+
   it('места делятся поровну между сайтами и площадками', async () => {
     const many = (prefix: string, items: number) =>
-      Array.from({ length: REREAD_SEATS }, (_, i) => source(`${prefix}${i}`, items, 90 * HOUR_MS));
+      Array.from({ length: REREAD_SEATS }, (_, i) => ({
+        ...source(`${prefix}${i}`, items, 90 * HOUR_MS),
+        // Обычный срок не подошёл: в полосе только перечитывание.
+        refreshIntervalMinutes: 30 * 24 * 60,
+      }));
     const { engine, read } = engineOf(
       [...many('src-company-site-', 0), ...many('ats-personio-', 9)],
       SINCE_MS,
     );
     await engine.syncDue(NOW);
-    const first = read.slice(0, REREAD_SEATS);
-    expect(first.filter((id) => id.startsWith('ats-personio-'))).toHaveLength(REREAD_SEATS / 2);
+    expect(read).toHaveLength(REREAD_SEATS);
+    expect(read.filter((id) => id.startsWith('ats-personio-'))).toHaveLength(REREAD_SEATS / 2);
   });
 });

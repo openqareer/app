@@ -70,3 +70,18 @@ export function pickRereads(
   ).flat();
   return pickCompanyLane(inTurn, REREAD_SEATS, companyLanePerHost, hostOf);
 }
+
+/** Обычных опросов в начале полосы — каждый третий. */
+const REREADS_PER_REGULAR = 2;
+
+/**
+ * Такт на проде успевает начать 71–175 опросов из 288. Перечитывание, стоящее в полосе первым,
+ * оставляло бы обычному обходу пятую часть, а в медленном такте ничего.
+ */
+export function mixRereads<T>(rereads: readonly T[], regular: readonly T[]): T[] {
+  const mixed = rereads.flatMap((source, index) => {
+    const turn = (index + 1) / REREADS_PER_REGULAR;
+    return Number.isInteger(turn) ? [source, ...regular.slice(turn - 1, turn)] : [source];
+  });
+  return [...mixed, ...regular.slice(Math.floor(rereads.length / REREADS_PER_REGULAR))];
+}

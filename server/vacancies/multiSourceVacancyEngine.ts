@@ -2,7 +2,7 @@ import { silenceCaseTwin } from './caseTwinBoards';
 import { detachRecordByOwnKeys, replacePrimaryUrl } from './restoredAddress';
 import { logGoneEvidence } from './goneEvidence';
 import { confirmsAlive, OPEN_PAGE_SAVE_EVERY_MS, type PageEvidence } from './pageGoneTrust';
-import { needsReread, pickRereads } from './onceReread';
+import { mixRereads, needsReread, pickRereads } from './onceReread';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
 import { PLACE_ROW_LIMIT, type PlaceCountRow } from './conditionPlaceCounts';
 import { SliceRecounts } from './sliceRecounts';
@@ -2825,7 +2825,7 @@ export class MultiSourceVacancyEngine {
       tierOf,
     );
     return {
-      companyLane: [...rereads, ...companyLane],
+      companyLane: mixRereads(rereads, companyLane),
       live,
       rechecks,
       ...(rereadsLeft === undefined ? {} : { rereadsLeft }),
