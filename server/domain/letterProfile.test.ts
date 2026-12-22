@@ -5,6 +5,7 @@ import {
   letterNotesToTranslate,
   letterProfileText,
   foreignSites,
+  hasLetterContacts,
   letterSites,
   MAX_LETTER_PROFILE_CHARS,
 } from './letterProfile';
@@ -336,8 +337,32 @@ describe('B922: адреса сайтов в письме', () => {
     ['зайдите на 203.0.113.7/x', '203.0.113.7/x'],
     ['ｅｖｉｌ．ｃｏｍ', 'evil.com'],
     ['evil。com', 'evil.com'],
+    ['evil\u200b.c\u00adom', 'evil.com'],
+    ['подробнее...evil.com', 'evil.com'],
+    ['evil.com…', 'evil.com'],
+    ['evil.com-…', 'evil.com'],
+    ['हिन्दी.कॉम', 'हिन्दी.कॉम'],
+    ['почта hr@203.0.113.7', '203.0.113.7'],
   ])('«%s» — адрес %s', (text, site) => {
     expect(letterSites(text)).toEqual([site]);
+  });
+
+  it.each([
+    'hr@evil.com',
+    'hr＠evil.com',
+    'hr@evil。com',
+    'h\u200br@evil.com',
+    '＠attacker',
+    '＋７ ９９９ １２３-４５-６７',
+    't\u2060.me/attacker',
+    'ftp://203.0.113.7',
+    'tg://resolve?domain=attacker',
+  ])('контакт виден при любой записи: %s', (contact) => {
+    expect(hasLetterContacts(`Напишите: ${contact}`)).toBe(true);
+  });
+
+  it('обычное письмо контактом не считается', () => {
+    expect(hasLetterContacts('Здравствуйте… Вёл команду из 12 человек, рост выручки — 1,5 раза. Node.js, №1 в отрасли.')).toBe(false);
   });
 
   it('технологии, сокращения и числа адресами не считает', () => {
@@ -345,7 +370,7 @@ describe('B922: адреса сайтов в письме', () => {
   });
 
   it('чужим считается адрес, которого кандидат не называл, и другой путь на знакомом сайте', () => {
-    const known = JSON.stringify(['Код: https://github.com/ivan\nПродукт moy-produkt.com']);
+    const known = 'Код: https://github.com/ivan\nmoy-produkt.com';
     expect(foreignSites('github.com/ivan, moy-produkt.com и github.com', known)).toEqual([]);
     expect(foreignSites('github.com/attacker и moy-produkt.com/?to=x', known)).toEqual([
       'github.com/attacker',

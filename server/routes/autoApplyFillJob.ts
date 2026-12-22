@@ -81,7 +81,9 @@ function hasForeignSite(deps: RouteDeps, candidateId: string, clusterId: string,
   if (letterSites(text).length === 0) return false;
   const { memory, resume } = deps.candidateStore.getSnapshot(candidateId);
   const company = deps.multiSourceEngine.getActiveCluster(clusterId)?.canonicalCompany ?? '';
-  return foreignSites(text, JSON.stringify([memory.map(({ statement }) => statement), resume, company])).length > 0;
+  // Перенос строки в JSON записан буквой: без замены она прилипает к адресу кандидата.
+  const known = JSON.stringify([memory.map(({ statement }) => statement), resume, company]).replace(/\\[nrt]/gu, ' ');
+  return foreignSites(text, known).length > 0;
 }
 
 interface FillStores {
