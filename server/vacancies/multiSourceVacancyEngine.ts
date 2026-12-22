@@ -2412,7 +2412,10 @@ export class MultiSourceVacancyEngine {
     if (readingPartial) return undefined;
     const existing = (await this.sourceSlice(sourceId)).total;
     const fetched = kept.length;
-    return refusesSliceReplace(existing, fetched) ? { existing, fetched } : undefined;
+    // B886: сайт компании, который не открылся, читается как пустой (22.12: 1 683 сайта обнулились
+    // при открытых вакансиях). Снятые закроет проверка ссылок.
+    const emptySite = fetched === 0 && existing > 0 && sourceId.startsWith(COMPANY_SITE_PREFIX);
+    return emptySite || refusesSliceReplace(existing, fetched) ? { existing, fetched } : undefined;
   }
 
   /**

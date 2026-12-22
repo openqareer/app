@@ -2596,6 +2596,21 @@ export async function mockSignedInCabinet(
         },
       });
     }
+    // B845: «Сохранённые» читают вакансию по id — та же строка, что в подборке.
+    const savedRow = path.match(/\/candidate\/b640\/vacancies\/([^/]+)$/u);
+    if (savedRow && url.searchParams.get('view') === 'row') {
+      const all = matchedVacancyPage(0, options.vacancyTotal, options.vacancyTotal || 50);
+      const { data } = withFirstFitView(all, 0, options.firstVacancyFitView);
+      const rows = options.vacancyItemsMap ? options.vacancyItemsMap(data) : data;
+      const wanted = decodeURIComponent(savedRow[1]!);
+      const item = rows.find(({ cluster }) => cluster.id === wanted);
+      const gone = { code: 'vacancy_not_found', message: 'Вакансия не найдена.', retryable: false };
+      return route.fulfill(
+        item
+          ? { json: { data: item, meta: { requestId: 'saved-row' } } }
+          : { status: 404, json: { error: gone } },
+      );
+    }
     // Список s07 читает порции по 20 (первая несёт и кампанию), прежний маршрут — по 50.
     // Порядок столбцов здесь не моделируется.
     if (/\/candidate\/(?:b640\/)?matched-vacancies$/u.test(path)) {

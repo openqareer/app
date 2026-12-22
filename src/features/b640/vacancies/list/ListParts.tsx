@@ -19,7 +19,7 @@ export function LoadErrors({
   poolFailed,
   poolText = t('Подборка не обновилась'),
 }: {
-  pool: MatchedPool;
+  pool: Pick<MatchedPool, 'refresh'>;
   links: VacancyLinks;
   poolFailed: boolean;
   poolText?: string;

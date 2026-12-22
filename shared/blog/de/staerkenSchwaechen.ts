@@ -126,7 +126,7 @@ export const DE_STAERKEN_SCHWAECHEN: LocalizedGuide = {
       ],
       action: {
         label: 'Antwort im Interviewtraining testen',
-        href: '/tariffs',
+        href: '/de/tariffs',
         note: 'Laut gesprochen merkt man, welche Sätze auswendig gelernt klingen. In den Tarifen steht, wie viele Trainings enthalten sind.',
         signedIn: true,
       },
