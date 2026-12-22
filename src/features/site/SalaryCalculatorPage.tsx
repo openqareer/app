@@ -11,27 +11,39 @@ import {
   calculateMonthlyBudget,
   calculateSalary,
   formatCalcMoney,
+  formatCalcPercent,
   parseCalcQuery,
   type CalcCountry,
   type CalcMode,
   type CalcResult,
 } from '../../../shared/salaryCalculator';
+import { interfaceLocale, t } from '../../../shared/i18n/t';
 import { saveCountryFitScenario } from './countryFitScenario';
 import { SiteLink } from './SiteLink';
 import { PublicFooter, PublicHeader } from './PublicSiteChrome';
 import { ToolCrumbs } from './ToolCrumbs';
 import {
   CALC_COUNTRY_COUNT,
-  CALC_DESCRIPTION,
   CALC_FAQ,
-  CALC_H1,
-  CALC_NEXT,
   CALC_SCALE,
-  CALC_STRUCTURED_DATA,
-  CALC_TITLE,
+  calcDescription,
+  calcH1,
+  calcNext,
+  calcStructuredData,
+  calcTitle,
 } from './salaryCalculatorData';
+import {
+  CALC_HOME_AMOUNTS,
+  calcHome,
+  calcHomeFaq,
+  calcHomeHeading,
+  calcHomeScale,
+  compareCountryFor,
+  type CalcHomeCountry,
+} from './salaryCalculatorHome';
+import { siteHref } from './siteHref';
 
-export { CALC_DESCRIPTION, CALC_TITLE };
+export { calcDescription, calcTitle };
 
 interface PageProps {
   readonly onNavigate: (path: string) => void;
@@ -40,7 +52,7 @@ interface PageProps {
 }
 
 const digits = (value: string) => Number.parseInt(value.replace(/\D/gu, ''), 10) || 0;
-const group = (amount: number) => amount.toLocaleString('ru-RU');
+const group = (amount: number) => amount.toLocaleString(interfaceLocale());
 
 /** Rows past `keep` hide behind one button; `phoneOnly` folds just on phones. */
 function FoldTable({
@@ -79,7 +91,7 @@ function FoldTable({
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
-          {open ? 'Свернуть' : label}
+          {open ? t('Свернуть') : label}
         </button>
       ) : null}
     </>
@@ -113,9 +125,9 @@ function Segmented<T extends string>({
   );
 }
 
-const MODES: readonly { id: CalcMode; label: string }[] = [
-  { id: 'gross', label: 'Зарплата до налогов' },
-  { id: 'net', label: 'Сумма на руки' },
+const modes = (): readonly { id: CalcMode; label: string }[] => [
+  { id: 'gross', label: t('Зарплата до налогов') },
+  { id: 'net', label: t('Сумма на руки') },
 ];
 
 function OutputRows({ result }: { readonly result: CalcResult }) {
@@ -125,24 +137,25 @@ function OutputRows({ result }: { readonly result: CalcResult }) {
     <>
       <div className="sc-r2">
         <span>
-          {ru ? 'НДФЛ за год' : 'Налоги и взносы за год'} ({result.taxRatePct}&nbsp;%)
+          {ru ? t('НДФЛ за год') : t('Налоги и взносы за год')} (
+          {formatCalcPercent(result.taxRatePct)})
         </span>
-        <b>{formatCalcMoney(result.annualTax, country.symbol)}</b>
+        <b>{formatCalcMoney(result.annualTax, country)}</b>
       </div>
       {result.contributions > 0 ? (
         <div className="sc-r2 sc-hide-m">
-          <span>Из них социальные взносы</span>
-          <b>{formatCalcMoney(result.contributions, country.symbol)}</b>
+          <span>{t('Из них социальные взносы')}</span>
+          <b>{formatCalcMoney(result.contributions, country)}</b>
         </div>
       ) : null}
       <div className="sc-r2 sc-hide-m">
-        <span>На руки за год</span>
-        <b>{formatCalcMoney(result.netYear, country.symbol)}</b>
+        <span>{t('На руки за год')}</span>
+        <b>{formatCalcMoney(result.netYear, country)}</b>
       </div>
       {ru ? (
         <div className="sc-r2">
-          <span>Ставка 15 % с месяца</span>
-          <b>{result.raisedFrom ?? 'не выросла'}</b>
+          <span>{t('Ставка 15 % с месяца')}</span>
+          <b>{result.raisedFrom ?? t('не выросла')}</b>
         </div>
       ) : null}
     </>
@@ -150,8 +163,8 @@ function OutputRows({ result }: { readonly result: CalcResult }) {
 }
 
 function outputLabel(mode: CalcMode, ru: boolean): string {
-  if (mode === 'net') return 'Зарплата до налогов в месяц';
-  return ru ? 'На руки в месяц, в среднем за год' : 'На руки в месяц';
+  if (mode === 'net') return t('Зарплата до налогов в месяц');
+  return ru ? t('На руки в месяц, в среднем за год') : t('На руки в месяц');
 }
 
 function Output({
@@ -169,11 +182,11 @@ function Output({
 }) {
   const { country } = result;
   const ru = country.code === 'RU';
-  const label = copied ? 'Ссылка скопирована' : 'Скопировать ссылку на расчёт';
+  const label = copied ? t('Ссылка скопирована') : t('Скопировать ссылку на расчёт');
   const big =
     mode === 'net'
-      ? formatCalcMoney(result.gross, country.symbol)
-      : formatCalcMoney(result.netMonthly, country.symbol);
+      ? formatCalcMoney(result.gross, country)
+      : formatCalcMoney(result.netMonthly, country);
   const bigLabel = outputLabel(mode, ru);
   return (
     <div className="sc-out" aria-live="polite">
@@ -182,7 +195,7 @@ function Output({
       <OutputRows result={result} />
       <div className="sc-act">
         <SiteLink to={calcCatalogHref()} onNavigate={onNavigate} className="sc-btn is-primary">
-          Смотреть вакансии
+          {t('Смотреть вакансии')}
         </SiteLink>
         <button
           type="button"
@@ -199,26 +212,25 @@ function Output({
 }
 
 function MonthsTable({ result }: { readonly result: CalcResult }) {
-  const { symbol } = result.country;
-  const money = (value: number) => formatCalcMoney(value, symbol);
+  const money = (value: number) => formatCalcMoney(value, result.country);
   return (
     <FoldTable
       keep={3}
-      label="Все 12 месяцев"
+      label={t('Все 12 месяцев')}
       head={
         <tr>
-          <th>Месяц</th>
-          <th className="n">Доход с начала года</th>
-          <th className="n">Ставка</th>
-          <th className="n">НДФЛ</th>
-          <th className="n">На руки</th>
+          <th>{t('Месяц')}</th>
+          <th className="n">{t('Доход с начала года')}</th>
+          <th className="n">{t('Ставка')}</th>
+          <th className="n">{t('НДФЛ')}</th>
+          <th className="n">{t('На руки')}</th>
         </tr>
       }
       rows={result.months.map((row) => (
         <tr key={row.month}>
           <td>{row.month}</td>
           <td className="n">{money(row.cumulative)}</td>
-          <td className={`n${row.raised ? ' hl' : ''}`}>{row.rate}&nbsp;%</td>
+          <td className={`n${row.raised ? ' hl' : ''}`}>{formatCalcPercent(row.rate)}</td>
           <td className="n">{money(row.tax)}</td>
           <td className="n">{money(row.net)}</td>
         </tr>
@@ -227,17 +239,18 @@ function MonthsTable({ result }: { readonly result: CalcResult }) {
   );
 }
 
-function QuickTable() {
-  const rows = CALC_QUICK_AMOUNTS.map((amount) => {
-    const r = calculateSalary('RU', amount, 'gross');
-    const money = (value: number) => formatCalcMoney(value, '₽');
+function QuickTable({ country }: { readonly country: CalcCountry }) {
+  const russian = country === 'RU';
+  const rows = (russian ? CALC_QUICK_AMOUNTS : CALC_HOME_AMOUNTS).map((amount) => {
+    const r = calculateSalary(country, amount, 'gross');
+    const money = (value: number) => formatCalcMoney(value, r.country);
     return (
       <tr key={amount}>
         <td>{money(amount)}</td>
-        <td className="n" data-l="НДФЛ">
+        <td className="n" data-l={t('НДФЛ')}>
           {money(r.annualTax / 12)}
         </td>
-        <td className="n" data-l="На руки">
+        <td className="n" data-l={t('На руки')}>
           <b>{money(r.netMonthly)}</b>
         </td>
       </tr>
@@ -248,19 +261,24 @@ function QuickTable() {
       keep={3}
       phoneOnly
       stack
-      label="Все суммы"
+      label={t('Все суммы')}
       head={
         <tr>
-          <th>До налогов в месяц</th>
-          <th className="n">НДФЛ в месяц, в среднем</th>
-          <th className="n">На руки в месяц, в среднем</th>
+          <th>{t('До налогов в месяц')}</th>
+          <th className="n">{t('НДФЛ в месяц, в среднем')}</th>
+          <th className="n">{t('На руки в месяц, в среднем')}</th>
         </tr>
       }
       rows={rows}
       footer={
         <div className="sc-card-f">
-          При зарплате выше 200 000 ₽ в месяц доход за год превышает 2,4 млн ₽, и с превышения берут
-          15 %. Источник ставок: ФНС России.
+          {russian
+            ? t(
+                'При зарплате выше 200 000 ₽ в месяц доход за год превышает 2,4 млн ₽, и с превышения берут 15 %. Источник ставок: ФНС России.',
+              )
+            : t('Источник ставок: {source}.', {
+                source: calcHomeScale(country as CalcHomeCountry).source.title,
+              })}
         </div>
       }
     />
@@ -268,10 +286,12 @@ function QuickTable() {
 }
 
 function writeCalcUrl(next: { country: CalcCountry; mode: CalcMode; amount: number }) {
-  window.history.replaceState(window.history.state, '', `${CALC_PATH}${calcQueryString(next)}`);
+  const path = siteHref(CALC_PATH);
+  window.history.replaceState(window.history.state, '', `${path}${calcQueryString(next)}`);
 }
 
 function useCalcQuerySync(
+  home: CalcCountry,
   setCountry: (c: CalcCountry) => void,
   setMode: (m: CalcMode) => void,
   setAmount: (n: number) => void,
@@ -284,8 +304,8 @@ function useCalcQuerySync(
       if (!calcCountry(query.country)?.primary) setShowAllCountries(true);
     }
     if (query.mode) setMode(query.mode);
-    setAmount(query.amount ?? (query.country ? calcCountry(query.country)!.defaultGross : 300000));
-  }, [setCountry, setMode, setAmount, setShowAllCountries]);
+    setAmount(query.amount ?? calcCountry(query.country ?? home)!.defaultGross);
+  }, [home, setCountry, setMode, setAmount, setShowAllCountries]);
 }
 
 function copyShareUrl(
@@ -301,10 +321,12 @@ function copyShareUrl(
   else done();
 }
 
-function useBudgetAndCompare(netMonthly: number) {
+function useBudgetAndCompare(netMonthly: number, home: CalcCountry) {
   const [expenses, setExpenses] = useState<readonly string[]>(['', '', '']);
-  const [compareCountry, setCompareCountry] = useState<CalcCountry>('DE');
-  const [compareAmount, setCompareAmount] = useState(5000);
+  const [compareCountry, setCompareCountry] = useState<CalcCountry>(() => compareCountryFor(home));
+  const [compareAmount, setCompareAmount] = useState(
+    () => calcCountry(compareCountryFor(home))!.defaultGross,
+  );
   const compareResult = useMemo(
     () => calculateSalary(compareCountry, compareAmount, 'gross'),
     [compareCountry, compareAmount],
@@ -335,14 +357,15 @@ function useBudgetAndCompare(netMonthly: number) {
 }
 
 function useCalculator() {
-  const [country, setCountry] = useState<CalcCountry>('RU');
+  const [home] = useState<CalcCountry>(() => calcHome().country);
+  const [country, setCountry] = useState<CalcCountry>(home);
   const [mode, setMode] = useState<CalcMode>('gross');
-  const [amount, setAmount] = useState(300000);
+  const [amount, setAmount] = useState(() => calcCountry(home)!.defaultGross);
   const [showAllCountries, setShowAllCountries] = useState(false);
   const [copied, setCopied] = useState(false);
-  useCalcQuerySync(setCountry, setMode, setAmount, setShowAllCountries);
+  useCalcQuerySync(home, setCountry, setMode, setAmount, setShowAllCountries);
   const result = useMemo(() => calculateSalary(country, amount, mode), [country, amount, mode]);
-  const side = useBudgetAndCompare(result.netMonthly);
+  const side = useBudgetAndCompare(result.netMonthly, home);
   return {
     ...side,
     country,
@@ -379,7 +402,7 @@ function CountryPickerField({ calc }: { readonly calc: ReturnType<typeof useCalc
     <div className="sc-field">
       <div className="sc-field-head">
         <span className="sc-lab" id="sc-cc">
-          Страна
+          {t('Страна')}
         </span>
         <button
           type="button"
@@ -387,7 +410,12 @@ function CountryPickerField({ calc }: { readonly calc: ReturnType<typeof useCalc
           aria-expanded={showAllCountries}
           onClick={() => setShowAllCountries(!showAllCountries)}
         >
-          {showAllCountries ? 'Основные 6' : 'Все 13 стран'}
+          {showAllCountries
+            ? t('Основные {count}', { count: CALC_COUNTRIES.filter((c) => c.primary).length })
+            : t(
+                'Все {count, plural, one {# страна} few {# страны} many {# стран} other {# страны}}',
+                { count: CALC_COUNTRIES.length },
+              )}
         </button>
       </div>
       <Segmented
@@ -407,13 +435,13 @@ function CalcForm({ calc }: { readonly calc: ReturnType<typeof useCalculator> })
       <CountryPickerField calc={calc} />
       <div className="sc-field">
         <span className="sc-lab" id="sc-dir">
-          Считать от
+          {t('Считать от')}
         </span>
-        <Segmented labelId="sc-dir" items={MODES} value={mode} onPick={calc.pickMode} />
+        <Segmented labelId="sc-dir" items={modes()} value={mode} onPick={calc.pickMode} />
       </div>
       <div className="sc-field">
         <label htmlFor="sc-g">
-          {mode === 'gross' ? 'Зарплата до налогов в месяц' : 'Сумма на руки в месяц'}
+          {mode === 'gross' ? t('Зарплата до налогов в месяц') : t('Сумма на руки в месяц')}
         </label>
         <div className="sc-money">
           <input
@@ -437,8 +465,10 @@ function UnderLinks({ result }: { readonly result: CalcResult }) {
     <div className="sc-under">
       <p className="sc-small">
         {source
-          ? `Источник: ${source.title}. Расчёт для найма, без ИП и digital nomad.`
-          : 'Расчёт для найма.'}
+          ? t('Источник: {source}. Расчёт для найма, без ИП и digital nomad.', {
+              source: source.title,
+            })
+          : t('Расчёт для найма.')}
       </p>
     </div>
   );
@@ -457,15 +487,15 @@ function PersonalBudgetCard({
     <div className="sc-card sc-extra-panel">
       <div className="sc-extra-head">
         <h2 id="sc-budget-title" className="sc-h3">
-          Личные расходы и остаток
+          {t('Личные расходы и остаток')}
         </h2>
         <span className="sc-budget-total">
-          Остаток: <b>{formatCalcMoney(Math.max(0, budget.remainder), sym)}</b>
-          {budget.remainder < 0 ? ' (дефицит)' : ''}
+          {t('Остаток:')} <b>{formatCalcMoney(Math.max(0, budget.remainder), result.country)}</b>
+          {budget.remainder < 0 ? ` (${t('дефицит')})` : ''}
         </span>
       </div>
       <div className="sc-budget-inputs">
-        {['Аренда', 'Страховка', 'Прочее'].map((label, index) => (
+        {[t('Аренда'), t('Страховка'), t('Прочее')].map((label, index) => (
           <label key={label} className="sc-mini-field">
             <span>
               {label}, {sym}
@@ -482,7 +512,7 @@ function PersonalBudgetCard({
       </div>
       <div className="sc-card-f sc-extra-foot">
         <button type="button" className="sc-link-btn" onClick={onSave}>
-          Сохранить страну для подбора вакансий
+          {t('Сохранить страну для подбора вакансий')}
         </button>
       </div>
     </div>
@@ -492,14 +522,16 @@ function PersonalBudgetCard({
 function CountrySourcesList({ result }: { readonly result: CalcResult }) {
   return (
     <div className="sc-sources-list">
-      <span className="sc-lab">Источники для страны «{result.country.label}»</span>
+      <span className="sc-lab">
+        {t('Источники для страны «{country}»', { country: result.country.label })}
+      </span>
       <ul>
         {result.sources.map((src) => (
           <li key={src.url}>
             <a href={src.url} target="_blank" rel="noopener noreferrer">
               {src.title}
             </a>{' '}
-            ({src.dataYear}, проверено {src.retrievedAt})
+            ({t('{year}, проверено {date}', { year: String(src.dataYear), date: src.retrievedAt })})
           </li>
         ))}
       </ul>
@@ -511,11 +543,11 @@ function CountryCompareDetails({ calc }: { readonly calc: ReturnType<typeof useC
   const { result, compareCountry, compareAmount, compareResult } = calc;
   return (
     <details className="sc-card sc-extra-details">
-      <summary>Сравнение и источники ставок</summary>
+      <summary>{t('Сравнение и источники ставок')}</summary>
       <div className="sc-compare-body">
         <div className="sc-field">
           <span className="sc-lab" id="sc-cc2">
-            Вторая страна
+            {t('Вторая страна')}
           </span>
           <Segmented
             labelId="sc-cc2"
@@ -526,7 +558,9 @@ function CountryCompareDetails({ calc }: { readonly calc: ReturnType<typeof useC
         </div>
         <div className="sc-compare-row">
           <label className="sc-mini-field" htmlFor="sc-g2">
-            <span>Зарплата до налогов, {compareResult.country.symbol}/мес</span>
+            <span>
+              {t('Зарплата до налогов, {symbol}/мес', { symbol: compareResult.country.symbol })}
+            </span>
             <input
               id="sc-g2"
               className="sc-mini-input"
@@ -536,9 +570,11 @@ function CountryCompareDetails({ calc }: { readonly calc: ReturnType<typeof useC
             />
           </label>
           <div className="sc-compare-stat">
-            <span>На руки в месяц</span>
-            <b>{formatCalcMoney(compareResult.netMonthly, compareResult.country.symbol)}</b>
-            <small>Нагрузка: {compareResult.taxRatePct} %</small>
+            <span>{t('На руки в месяц')}</span>
+            <b>{formatCalcMoney(compareResult.netMonthly, compareResult.country)}</b>
+            <small>
+              {t('Нагрузка: {rate}', { rate: formatCalcPercent(compareResult.taxRatePct, ' ') })}
+            </small>
           </div>
         </div>
         <CountrySourcesList result={result} />
@@ -606,7 +642,7 @@ function Calculator({
         <section className="sc-s">
           <div className="sc-wrap">
             <div className="sc-months" id="months">
-              <h2 className="sc-h3">По месяцам</h2>
+              <h2 className="sc-h3">{t('По месяцам')}</h2>
               <MonthsTable result={result} />
             </div>
           </div>
@@ -633,6 +669,33 @@ function Sh({
       </div>
       {text ? <p>{text}</p> : null}
     </div>
+  );
+}
+
+/** Шкала ставок страны языка; у России своя, с разбором примера. */
+function HomeScaleSection({ country }: { readonly country: CalcHomeCountry }) {
+  const scale = calcHomeScale(country);
+  return (
+    <section className="sc-s">
+      <div className="sc-wrap">
+        <Sh title={scale.title} text={scale.lead} />
+        <div className="sc-scale">
+          {scale.bands.map((band, index) => (
+            <div key={band.rate} className={index === 0 ? 'me' : undefined}>
+              <b>{band.rate}</b>
+              <span>{band.range}</span>
+            </div>
+          ))}
+        </div>
+        <p className="sc-src">
+          {t('Источник:')}{' '}
+          <a href={scale.source.url} rel="noopener">
+            {scale.source.title}
+          </a>
+          .
+        </p>
+      </div>
+    </section>
   );
 }
 
@@ -668,9 +731,9 @@ function NextSection({ onNavigate }: { readonly onNavigate: (path: string) => vo
   return (
     <section className="sc-s">
       <div className="sc-wrap">
-        <Sh title="Что дальше" one />
+        <Sh title={t('Что дальше')} one />
         <div className="sc-hint">
-          {CALC_NEXT.map((item) => (
+          {calcNext().map((item) => (
             <SiteLink key={item.href} to={item.href} onNavigate={onNavigate}>
               <b>{item.title}</b>
               <span>{item.text}</span>
@@ -683,15 +746,17 @@ function NextSection({ onNavigate }: { readonly onNavigate: (path: string) => vo
 }
 
 function FaqSection() {
+  const home = calcHome().country;
+  const faq = home === 'RU' ? CALC_FAQ : calcHomeFaq(home);
   return (
     <section className="sc-s">
       <div className="sc-wrap">
-        <Sh title="Вопросы о расчёте зарплаты" one />
+        <Sh title={t('Вопросы о расчёте зарплаты')} one />
         <div className="sc-faq">
-          {[CALC_FAQ.slice(0, 3), CALC_FAQ.slice(3)].map((column) => (
+          {[faq.slice(0, 3), faq.slice(3)].map((column) => (
             <div key={column[0].q}>
               {column.map((item) => (
-                <details key={item.q} className="sc-q" open={item === CALC_FAQ[0]}>
+                <details key={item.q} className="sc-q" open={item === faq[0]}>
                   <summary>{item.q}</summary>
                   <div className="sc-a">{item.a}</div>
                 </details>
@@ -705,34 +770,53 @@ function FaqSection() {
 }
 
 function Lower({ onNavigate }: { readonly onNavigate: (path: string) => void }) {
+  const home = calcHome().country;
   return (
     <>
       <section className="sc-s">
         <div className="sc-wrap">
-          <Sh
-            title="Зарплата на руки в России"
-            text="Налоговый резидент РФ, без вычетов, ставки 2026 года."
-          />
-          <QuickTable />
+          {home === 'RU' ? (
+            <Sh
+              title="Зарплата на руки в России"
+              text="Налоговый резидент РФ, без вычетов, ставки 2026 года."
+            />
+          ) : (
+            <Sh title={calcHomeHeading(home)} text={calcCountry(home)!.note} />
+          )}
+          <QuickTable country={home} />
         </div>
       </section>
-      <ScaleSection />
+      {home === 'RU' ? <ScaleSection /> : <HomeScaleSection country={home} />}
       <NextSection onNavigate={onNavigate} />
       <FaqSection />
     </>
   );
 }
 
+function heroLead(): string {
+  const home = calcHome();
+  if (home.country === 'RU') {
+    return t(
+      'Расчёт зарплаты на руки в {count, plural, one {# стране} other {# странах}}. НДФЛ России по месяцам и ещё {rest, plural, one {# страна} few {# страны} many {# стран} other {# страны}} по ставкам 2026 года. Выбираете страну для работы?',
+      { count: CALC_COUNTRY_COUNT, rest: CALC_COUNTRY_COUNT - 1 },
+    );
+  }
+  const lead = t(
+    'Расчёт зарплаты на руки в {count, plural, one {# стране} other {# странах}} по ставкам 2026 года. Выбираете страну для работы?',
+    { count: CALC_COUNTRY_COUNT },
+  );
+  return home.missing ? `${home.missing} ${lead}` : lead;
+}
+
 function Hero({ onNavigate }: { readonly onNavigate: (path: string) => void }) {
   return (
     <section className="sc-hero">
       <div className="sc-wrap">
-        <h1>{CALC_H1}</h1>
+        <h1>{calcH1()}</h1>
         <p className="sc-lead">
-          Расчёт зарплаты на руки в {CALC_COUNTRY_COUNT} странах. НДФЛ России по месяцам и ещё{' '}
-          {CALC_COUNTRY_COUNT - 1} стран по ставкам 2026 года. Выбираете страну для работы?{' '}
-          <SiteLink to="/tools/relocation" onNavigate={onNavigate}>
-            Оцените пути переезда
+          {heroLead()}{' '}
+          <SiteLink to={siteHref('/tools/relocation')} onNavigate={onNavigate}>
+            {t('Оцените пути переезда')}
           </SiteLink>
           .
         </p>
@@ -743,17 +827,17 @@ function Hero({ onNavigate }: { readonly onNavigate: (path: string) => void }) {
 
 export function SalaryCalculatorPage({ onNavigate, signedIn = false, isAdmin = false }: PageProps) {
   useEffect(() => {
-    document.title = CALC_TITLE;
+    document.title = calcTitle();
   }, []);
   return (
     <div className="ps sc-page">
       <a className="ps-skip" href="#main">
-        К содержимому
+        {t('К содержимому')}
       </a>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(CALC_STRUCTURED_DATA).replace(/</gu, '\\u003c'),
+          __html: JSON.stringify(calcStructuredData()).replace(/</gu, '\\u003c'),
         }}
       />
       <PublicHeader
@@ -764,7 +848,7 @@ export function SalaryCalculatorPage({ onNavigate, signedIn = false, isAdmin = f
         current="tools"
       />
       <main id="main">
-        <ToolCrumbs trail={[{ label: 'Калькулятор зарплаты на руки' }]} />
+        <ToolCrumbs trail={[{ label: t('Калькулятор зарплаты на руки') }]} />
         <Hero onNavigate={onNavigate} />
         <Calculator onNavigate={onNavigate} signedIn={signedIn} />
         <Lower onNavigate={onNavigate} />

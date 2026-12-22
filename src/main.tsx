@@ -16,7 +16,7 @@ import './features/site/landingHome.css';
 import './features/site/countryFitPage.css';
 import './features/shell/session-gate.css';
 import './features/desktopNotify/desktopNotificationService';
-import { splitAuthPath } from '../shared/authLanguagePath';
+import { LOCALIZED_TOOL_PATHS, splitAppPath } from '../shared/appLanguagePath';
 import { loadAuthPages } from './features/site/authPagesLoader';
 import { prepareAuthLanguage } from './features/site/authLanguage';
 import { captureEmbeddedLandingStats } from './features/site/embeddedLandingStats';
@@ -45,12 +45,17 @@ function mountApp() {
   );
 }
 
-const authPath = splitAuthPath(window.location.pathname);
+const authPath = splitAppPath(window.location.pathname);
 
 if (!isTauriEnvironment() && authPath.language !== 'ru') {
   // B874: словарь языка страницы готов до первой отрисовки, иначе форма мигнёт русским.
+  // B919: у инструмента на языке грузится сама страница, а не формы входа.
   void prepareAuthLanguage(authPath.language)
-    .then(loadAuthPages)
+    .then(() =>
+      LOCALIZED_TOOL_PATHS.includes(authPath.path)
+        ? preloadPublicPage(authPath.path)
+        : loadAuthPages(),
+    )
     .catch(() => undefined)
     .then(mountApp);
 } else if (!isTauriEnvironment() && ['/login', '/signup'].includes(window.location.pathname)) {

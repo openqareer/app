@@ -72,7 +72,7 @@ const REASONS = {
     'src/features/site/tariffsPageContent.ts#COMPARE_ROWS',
   ],
   'уходит работодателю, на hh.ru или в само резюме': [
-    'shared/resumeBuilder/model.ts#{HEADINGS,jobPeriod}',
+    'shared/resumeBuilder/model.ts#{HEADINGS,PRESENT}',
     'server/domain/resumeAtsText.ts',
     'src/features/applications/companyReminderDraft.ts',
     'src/features/b640/apply/ats/atsRun.ts#SEND_COMMAND',

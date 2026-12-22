@@ -4,7 +4,9 @@ import { PublicFooter, PublicHeader } from '../PublicSiteChrome';
 import { SiteLink } from '../SiteLink';
 import { ResumeEditor } from './ResumeEditor';
 import { VacancyBox } from './VacancyBox';
-import { RESUME_BUILDER_FAQ, RESUME_BUILDER_TITLE, RESUME_GUIDE } from './resumeBuilderContent';
+import { resumeBuilderFaq, resumeBuilderTitle, resumeGuide } from './resumeBuilderContent';
+import { t } from '../../../../shared/i18n/t';
+import { currentSiteCode, siteHref } from '../siteHref';
 import { useResumeBuilder, type ResumeBuilderModel } from './useResumeBuilder';
 import { ToolCrumbs } from '../ToolCrumbs';
 
@@ -22,11 +24,12 @@ function Hero({ model }: { readonly model: ResumeBuilderModel }) {
     document.getElementById('builder')?.scrollIntoView?.({ behavior: 'smooth' });
   return (
     <div>
-      <span className="ps-label eyebrow">Конструктор резюме · 3 шаблона</span>
-      <h1>Конструктор резюме онлайн с образцом и проверкой на ATS</h1>
+      <span className="ps-label eyebrow">{t('Конструктор резюме · 3 шаблона')}</span>
+      <h1>{t('Конструктор резюме онлайн с образцом и проверкой на ATS')}</h1>
       <p className="lead">
-        Составьте резюме онлайн по образцу прямо на этой странице. К каждому полю есть подсказка,
-        как записать результат цифрой. Готовое резюме скачайте в PDF или DOCX.
+        {t(
+          'Составьте резюме онлайн по образцу прямо на этой странице. К каждому полю есть подсказка, как записать результат цифрой. Готовое резюме скачайте в PDF или DOCX.',
+        )}
       </p>
       <div className="src-row">
         <button
@@ -37,7 +40,7 @@ function Hero({ model }: { readonly model: ResumeBuilderModel }) {
             scrollToBuilder();
           }}
         >
-          Создать резюме
+          {t('Создать резюме')}
         </button>
         <button
           type="button"
@@ -46,7 +49,7 @@ function Hero({ model }: { readonly model: ResumeBuilderModel }) {
           onClick={() => fileInput.current?.click()}
         >
           <FileText className="ic" aria-hidden="true" />
-          {model.busy === 'upload' ? 'Читаем файл…' : 'Загрузить готовое'}
+          {model.busy === 'upload' ? t('Читаем файл…') : t('Загрузить готовое')}
         </button>
         <input
           ref={fileInput}
@@ -64,22 +67,28 @@ function Hero({ model }: { readonly model: ResumeBuilderModel }) {
         <li>
           <span className="n">1</span>
           <span>
-            <b>Шаг за шагом.</b> Должность, результаты, опыт, образование, навыки — с примерами
-            сильных формулировок.
+            <b>{t('Шаг за шагом.')}</b>{' '}
+            {t(
+              'Должность, результаты, опыт, образование, навыки — с примерами сильных формулировок.',
+            )}
           </span>
         </li>
         <li>
           <span className="n">2</span>
           <span>
-            <b>Проверка на ATS сразу.</b> Структура, даты и формат проверяются по ходу; вставьте
-            ссылку или текст вакансии — проверим и ключевые слова.
+            <b>{t('Проверка на ATS сразу.')}</b>{' '}
+            {t(
+              'Структура, даты и формат проверяются по ходу; вставьте ссылку или текст вакансии — проверим и ключевые слова.',
+            )}
           </span>
         </li>
         <li>
           <span className="n">3</span>
           <span>
-            <b>PDF и DOCX.</b> Скачать можно после регистрации: резюме сохранится в профиле, и его
-            не придётся заполнять заново.
+            <b>{t('PDF и DOCX.')}</b>{' '}
+            {t(
+              'Скачать можно после регистрации: резюме сохранится в профиле, и его не придётся заполнять заново.',
+            )}
           </span>
         </li>
       </ol>
@@ -87,7 +96,8 @@ function Hero({ model }: { readonly model: ResumeBuilderModel }) {
   );
 }
 
-const CHIP_TEXT = { ok: 'в порядке', fix: 'поправить', needs_vacancy: 'нужна вакансия' } as const;
+const chipText = (status: 'ok' | 'fix' | 'needs_vacancy'): string =>
+  ({ ok: t('в порядке'), fix: t('поправить'), needs_vacancy: t('нужна вакансия') })[status];
 
 function ChecksSection({ model }: { readonly model: ResumeBuilderModel }) {
   return (
@@ -95,26 +105,26 @@ function ChecksSection({ model }: { readonly model: ResumeBuilderModel }) {
       <div className="ps-wrap">
         <div className="ps-sh">
           <div>
-            <p className="ps-label">Что видит система</p>
-            <h2 id="rb-checks">Проверка резюме на ATS</h2>
+            <p className="ps-label">{t('Что видит система')}</p>
+            <h2 id="rb-checks">{t('Проверка резюме на ATS')}</h2>
           </div>
           <p className="rb-hide-m">
-            Компании принимают отклики через ATS: система разбирает резюме и ищет слова из вакансии.
-            Структуру, даты и формат проверяем сразу, ключевые слова — по вакансии: вставьте ссылку
-            или текст.
+            {t(
+              'Компании принимают отклики через ATS: система разбирает резюме и ищет слова из вакансии. Структуру, даты и формат проверяем сразу, ключевые слова — по вакансии: вставьте ссылку или текст.',
+            )}
           </p>
         </div>
         {/* Sideways on a phone: the row itself takes focus so the keyboard can scroll it. */}
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-        <div className="checks" tabIndex={0} aria-label="Проверки, листаются вбок">
+        <div className="checks" tabIndex={0} aria-label={t('Проверки, листаются вбок')}>
           {model.ats.checks.map((check) => (
             <div className="chk" key={check.id}>
               <div className="top">
                 <h3>{check.title}</h3>
                 <span className={check.status === 'ok' ? 'ps-chip is-ok' : 'ps-chip'}>
                   {check.id === 'format' && check.status === 'ok'
-                    ? 'одна колонка'
-                    : CHIP_TEXT[check.status]}
+                    ? t('одна колонка')
+                    : chipText(check.status)}
                 </span>
               </div>
               <p>{check.detail}</p>
@@ -129,19 +139,23 @@ function ChecksSection({ model }: { readonly model: ResumeBuilderModel }) {
 
 const GUIDE_FOLD = 2;
 
+/** Банк вопросов пока только русский (B920): на других языках ссылок на него нет. */
+const hasInterviewBank = (): boolean => currentSiteCode() === 'ru';
+
 // One block of markup; splitting it would scatter a single layout.
 // eslint-disable-next-line max-lines-per-function
 function GuideSection({ onNavigate }: { readonly onNavigate: (path: string) => void }) {
   const [open, setOpen] = useState(false);
-  const steps = open ? RESUME_GUIDE : RESUME_GUIDE.slice(0, GUIDE_FOLD);
+  const guide = resumeGuide();
+  const steps = open ? guide : guide.slice(0, GUIDE_FOLD);
   return (
     <section className="ps-section" aria-labelledby="how-to-write-a-resume">
       <div className="ps-wrap guide">
         <div>
           <div className="ps-sh">
             <div>
-              <p className="ps-label">Гайд</p>
-              <h2 id="how-to-write-a-resume">Как составить резюме на работу</h2>
+              <p className="ps-label">{t('Гайд')}</p>
+              <h2 id="how-to-write-a-resume">{t('Как составить резюме на работу')}</h2>
             </div>
           </div>
           <ol>
@@ -152,11 +166,11 @@ function GuideSection({ onNavigate }: { readonly onNavigate: (path: string) => v
                 {item.example ? (
                   <div className="bad-good">
                     <div className="b">
-                      <small>Слабо</small>
+                      <small>{t('Слабо')}</small>
                       {item.example[0]}
                     </div>
                     <div className="g">
-                      <small>Сильно</small>
+                      <small>{t('Сильно')}</small>
                       {item.example[1]}
                     </div>
                   </div>
@@ -170,20 +184,25 @@ function GuideSection({ onNavigate }: { readonly onNavigate: (path: string) => v
             aria-expanded={open}
             onClick={() => setOpen(!open)}
           >
-            {open ? 'Свернуть' : `Ещё ${RESUME_GUIDE.length - GUIDE_FOLD} шага`}
+            {open
+              ? t('Свернуть')
+              : t('Ещё {count, plural, one {# шаг} few {# шага} many {# шагов} other {# шага}}', {
+                  count: guide.length - GUIDE_FOLD,
+                })}
           </button>
         </div>
-        <aside className="aside" aria-label="Собрать резюме">
-          <b className="aside-title">Соберём резюме по вашим фактам</b>
+        <aside className="aside" aria-label={t('Собрать резюме')}>
+          <b className="aside-title">{t('Соберём резюме по вашим фактам')}</b>
           <p>
-            В кабинете помощник задаст вопросы о ваших результатах, соберёт резюме и покажет
-            вакансии, где оно подходит.
+            {t(
+              'В кабинете помощник задаст вопросы о ваших результатах, соберёт резюме и покажет вакансии, где оно подходит.',
+            )}
           </p>
           <ul>
             {[
-              'Резюме из всех ваших фактов',
-              'Версия под каждую вакансию на Standard и выше',
-              'PDF и DOCX',
+              t('Резюме из всех ваших фактов'),
+              t('Версия под каждую вакансию на Standard и выше'),
+              t('PDF и DOCX'),
             ].map((text) => (
               <li key={text}>
                 <Check className="ic" aria-hidden="true" />
@@ -192,11 +211,11 @@ function GuideSection({ onNavigate }: { readonly onNavigate: (path: string) => v
             ))}
           </ul>
           <SiteLink
-            to="/signup?from=resume"
+            to={siteHref('/signup?from=resume')}
             className="ps-btn is-primary is-lg"
             onNavigate={onNavigate}
           >
-            Собрать резюме в кабинете
+            {t('Собрать резюме в кабинете')}
           </SiteLink>
         </aside>
       </div>
@@ -205,8 +224,9 @@ function GuideSection({ onNavigate }: { readonly onNavigate: (path: string) => v
 }
 
 function FaqSection() {
-  const half = Math.ceil(RESUME_BUILDER_FAQ.length / 3);
-  const columns = [RESUME_BUILDER_FAQ.slice(0, half), RESUME_BUILDER_FAQ.slice(half)];
+  const faq = resumeBuilderFaq();
+  const half = Math.ceil(faq.length / 3);
+  const columns = [faq.slice(0, half), faq.slice(half)];
   return (
     <section
       className="ps-section"
@@ -217,15 +237,17 @@ function FaqSection() {
       <div className="ps-wrap">
         <div className="ps-sh">
           <div>
-            <p className="ps-label">Вопросы</p>
-            <h2 id="rb-faq">Вопросы о конструкторе резюме</h2>
+            <p className="ps-label">{t('Вопросы')}</p>
+            <h2 id="rb-faq">{t('Вопросы о конструкторе резюме')}</h2>
           </div>
           <p className="rb-links">
-            <a className="link" href="/tools/interview-questions">
-              Вопросы на собеседовании по профессиям <ArrowRight aria-hidden="true" />
-            </a>
-            <a className="link" href="/faq#resume">
-              Все вопросы о резюме <ArrowRight aria-hidden="true" />
+            {hasInterviewBank() ? (
+              <a className="link" href="/tools/interview-questions">
+                {t('Вопросы на собеседовании по профессиям')} <ArrowRight aria-hidden="true" />
+              </a>
+            ) : null}
+            <a className="link" href={siteHref('/faq#resume')}>
+              {t('Все вопросы о резюме')} <ArrowRight aria-hidden="true" />
             </a>
           </p>
         </div>
@@ -258,15 +280,15 @@ function FinalSection({ onNavigate }: { readonly onNavigate: (path: string) => v
     <section className="ps-section rb-final">
       <div className="ps-wrap rb-final-row">
         <div>
-          <h2>Обновите резюме за один сеанс</h2>
-          <p>И сразу список вакансий, на которые с ним можно откликнуться.</p>
+          <h2>{t('Обновите резюме за один сеанс')}</h2>
+          <p>{t('И сразу список вакансий, на которые с ним можно откликнуться.')}</p>
         </div>
         <SiteLink
-          to="/signup?from=resume"
+          to={siteHref('/signup?from=resume')}
           className="ps-btn is-primary is-lg"
           onNavigate={onNavigate}
         >
-          Загрузить резюме
+          {t('Загрузить резюме')}
         </SiteLink>
       </div>
     </section>
@@ -285,12 +307,12 @@ export function ResumeBuilderPage({
 }: ResumeBuilderPageProps) {
   const model = useResumeBuilder(signedIn, onNavigate);
   useEffect(() => {
-    document.title = RESUME_BUILDER_TITLE;
+    document.title = resumeBuilderTitle();
   }, []);
   return (
     <div className="ps rbp">
       <a className="ps-skip" href="#main">
-        К содержимому
+        {t('К содержимому')}
       </a>
       <PublicHeader
         onNavigate={onNavigate}
@@ -300,7 +322,7 @@ export function ResumeBuilderPage({
         current="tools"
       />
       <main id="main">
-        <ToolCrumbs trail={[{ label: 'Конструктор резюме' }]} />
+        <ToolCrumbs trail={[{ label: t('Конструктор резюме') }]} />
         <section className="phero">
           <div className="ps-wrap rb">
             <Hero model={model} />
@@ -312,16 +334,19 @@ export function ResumeBuilderPage({
         <FaqSection />
         <section className="ps-section rb-next" aria-labelledby="rb-next">
           <div className="ps-wrap">
-            <h2 id="rb-next">Дальше</h2>
+            <h2 id="rb-next">{t('Дальше')}</h2>
             <div className="rb-links">
               <a className="link" href="/vacancies">
-                Вакансии, где подойдёт это резюме <ArrowRight aria-hidden="true" />
+                {t('Вакансии, где подойдёт это резюме')} <ArrowRight aria-hidden="true" />
               </a>
-              <a className="link" href="/tools/interview-questions">
-                Вопросы на собеседовании по вашей профессии <ArrowRight aria-hidden="true" />
-              </a>
-              <a className="link" href="/faq#resume">
-                Все вопросы о резюме <ArrowRight aria-hidden="true" />
+              {hasInterviewBank() ? (
+                <a className="link" href="/tools/interview-questions">
+                  {t('Вопросы на собеседовании по вашей профессии')}{' '}
+                  <ArrowRight aria-hidden="true" />
+                </a>
+              ) : null}
+              <a className="link" href={siteHref('/faq#resume')}>
+                {t('Все вопросы о резюме')} <ArrowRight aria-hidden="true" />
               </a>
             </div>
           </div>

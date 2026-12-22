@@ -9,10 +9,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { AdminConsole } from '../src/features/admin/AdminConsole';
 import { ResumeBuilderPage } from '../src/features/site/resumeBuilder/ResumeBuilderPage';
 import {
-  RESUME_BUILDER_DESCRIPTION,
+  resumeBuilderDescription,
   RESUME_BUILDER_PATH,
   RESUME_BUILDER_PUBLISHED_AT,
-  RESUME_BUILDER_TITLE,
+  resumeBuilderTitle,
 } from '../src/features/site/resumeBuilder/resumeBuilderContent';
 import {
   RELOCATION_DESCRIPTION,
@@ -20,14 +20,15 @@ import {
   RelocationPage,
 } from '../src/features/site/RelocationPage';
 import {
-  CALC_DESCRIPTION,
-  CALC_TITLE,
+  calcDescription,
+  calcTitle,
   SalaryCalculatorPage,
 } from '../src/features/site/SalaryCalculatorPage';
 import { localizedArticleSitemapPaths } from '../shared/guides/localizedRoutes';
 import { writeLocalizedPages } from './prerender-localized';
 import { applyLocalizedOgImages } from './prerender-og-images';
 import { writeAuthShells } from './prerender-auth-shells';
+import { writeLocalizedTools, type LocalizedTool } from './prerender-localized-tools';
 import { LoginPage, SignupPage } from '../src/features/site/AuthPages';
 import { LandingPage } from '../src/features/site/LandingPage';
 import { PublicHeader, PublicFooter } from '../src/features/site/PublicSiteChrome';
@@ -57,8 +58,10 @@ import { MATCH_BUNDLE_FILE, matchBundleFromManifest } from '../server/vacancies/
 import { publicPages } from '../shared/publicPages';
 import {
   LOCALIZABLE_PATHS,
+  localizedPath,
   localizedSitemapPaths,
   SOURCE_SITE_LANGUAGE,
+  type SiteLanguageCode,
 } from '../shared/siteLanguages';
 import {
   SiteLanguageStaticContext,
@@ -307,7 +310,7 @@ async function writeResumeBuilderPage(
   const structured = toolStructuredData({
     path: RESUME_BUILDER_PATH,
     name: 'Конструктор резюме онлайн с образцом и проверкой на ATS',
-    description: RESUME_BUILDER_DESCRIPTION,
+    description: resumeBuilderDescription(),
     applicationCategory: 'BusinessApplication',
   });
   const document = compactCountryFitDocument(
@@ -315,8 +318,8 @@ async function writeResumeBuilderPage(
       withPageStyles(
         pageHead(html, {
           path: RESUME_BUILDER_PATH,
-          title: RESUME_BUILDER_TITLE,
-          description: RESUME_BUILDER_DESCRIPTION,
+          title: resumeBuilderTitle(),
+          description: resumeBuilderDescription(),
           shareDescription:
             'Составьте резюме онлайн по образцу, с подсказками и проверкой на ATS. PDF и DOCX.',
         }),
@@ -381,8 +384,8 @@ async function writeSalaryCalculatorPage(
     withPageStyles(
       pageHead(html, {
         path: '/tools/salary-calculator',
-        title: CALC_TITLE,
-        description: CALC_DESCRIPTION,
+        title: calcTitle(),
+        description: calcDescription(),
       }),
       styles,
     ),
@@ -391,6 +394,41 @@ async function writeSalaryCalculatorPage(
     bootstrapRoot(renderToStaticMarkup(<SalaryCalculatorPage onNavigate={() => {}} />)),
   );
   await writeFile(`${distDirectory}/salary-calculator.html`, document);
+}
+
+/** B919: страница калькулятора на языке словаря, который сейчас действует. */
+function localizedCalculatorDocument(html: string, styles: string, code: SiteLanguageCode): string {
+  const path = '/tools/salary-calculator';
+  const address = localizedPath(path, code);
+  const head = pageHead(translatedTemplate(html), {
+    path: address,
+    title: calcTitle(),
+    description: calcDescription(),
+  });
+  return deferEntryScript(withPageStyles(applyLanguageHead(head, { path, code }), styles)).replace(
+    EMPTY_ROOT,
+    bootstrapRoot(renderAt(address, <SalaryCalculatorPage onNavigate={() => {}} />)),
+  );
+}
+
+/**
+ * Из шаблона убираются русские комментарии и картинки ссылок: свою картинку языка
+ * ставит `applyLocalizedOgImages`.
+ */
+function translatedTemplate(html: string): string {
+  return html
+    .replace(/<!--[^]*?-->/gu, (comment) => (/[а-яё]/iu.test(comment) ? '' : comment))
+    .replace(/<meta (?:property|name)="(?:og|twitter):image[^>]*>/gu, '');
+}
+
+function localizedTools(html: string, manifest?: Manifest): readonly LocalizedTool[] {
+  const styles = pageAssets(manifest, 'salaryCalculatorRoute');
+  return [
+    {
+      path: '/tools/salary-calculator',
+      document: (code) => localizedCalculatorDocument(html, styles, code),
+    },
+  ];
 }
 
 async function writeToolPages(
@@ -795,8 +833,15 @@ async function applyRussianAlternates(indexPath: string, distDirectory: string):
   }
 }
 
+/** Русские файлы инструментов названы не по адресу. */
+const RUSSIAN_TOOL_FILES: Readonly<Record<string, string>> = {
+  '/tools/salary-calculator': 'salary-calculator.html',
+};
+
 function russianDocumentFile(path: string): string {
   if (path === '/') return 'index.html';
+  const tool = RUSSIAN_TOOL_FILES[path];
+  if (tool) return tool;
   return `${path.slice(1).replace('/', '-')}.html`;
 }
 
@@ -897,6 +942,7 @@ export async function prerenderShells(
     docStyles: pageAssets(manifest, 'publicDocsRoute'),
     articleStyles: `<link rel="stylesheet" href="${await writeServerPageStyles(distDirectory)}">`,
   });
+  await writeLocalizedTools(distDirectory, localizedTools(html, manifest));
   await writeAuthPages(html, distDirectory, manifest ? authResourceHints(manifest) : '');
   await applyLocalizedOgImages(distDirectory);
 

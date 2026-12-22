@@ -39,6 +39,7 @@ export const LOCALIZABLE_PATHS: readonly string[] = [
   '/faq',
   '/support',
   '/about',
+  '/tools/salary-calculator',
   '/legal/terms',
   '/legal/privacy',
   '/legal/consent',
@@ -71,6 +72,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
       '/faq',
       '/support',
       '/about',
+      '/tools/salary-calculator',
       '/legal/terms',
       '/legal/privacy',
       '/legal/consent',
@@ -88,7 +90,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Deutsch',
     switcherLabel: 'Sprache',
     open: true,
-    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
+    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about', '/tools/salary-calculator'],
     suggestion: {
       text: 'Diese Website gibt es auch auf Deutsch.',
       action: 'Auf Deutsch ansehen',
@@ -101,7 +103,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Español',
     switcherLabel: 'Idioma',
     open: true,
-    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
+    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about', '/tools/salary-calculator'],
     suggestion: {
       text: 'Este sitio también está disponible en español.',
       action: 'Ver en español',
@@ -114,7 +116,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Português (Brasil)',
     switcherLabel: 'Idioma',
     open: true,
-    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
+    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about', '/tools/salary-calculator'],
     suggestion: {
       text: 'Este site também está disponível em português.',
       action: 'Ver em português',
@@ -127,7 +129,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Français',
     switcherLabel: 'Langue',
     open: true,
-    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
+    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about', '/tools/salary-calculator'],
     suggestion: {
       text: 'Ce site est aussi disponible en français.',
       action: 'Voir en français',
