@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { contentChange, contentTests, lightRunCovers, needsB640Specs } from './ci-plan-lib.mjs';
-import { INVARIANT_TESTS, NOT_INVARIANT } from './invariant-tests.mjs';
+import { INVARIANT_TESTS, isUnlistedWalker } from './invariant-tests.mjs';
 
 const check = (name, status, conclusion = null, run = 1) => ({
   name,
@@ -129,12 +129,8 @@ describe('invariant tests', () => {
       .flatMap((root) =>
         readdirSync(root, { recursive: true, encoding: 'utf8' }).map((f) => `${root}/${f}`),
       )
-      .filter((file) => /\.test\.(ts|tsx|mjs)$/.test(file))
-      .filter((file) =>
-        /readdir(Sync)?\(|globSync\(|import\.meta\.glob/.test(readFileSync(file, 'utf8')),
-      );
-    const known = new Set([...INVARIANT_TESTS, ...NOT_INVARIANT]);
-    expect(walkers.filter((file) => !known.has(file))).toEqual([]);
+      .filter((file) => isUnlistedWalker(file, (name) => readFileSync(name, 'utf8')));
+    expect(walkers).toEqual([]);
   });
 });
 
