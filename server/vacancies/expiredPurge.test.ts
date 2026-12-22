@@ -270,7 +270,12 @@ describe('B878 purge holds vacancies buried by a lying HEAD', () => {
 });
 
 describe('B878 purge holds sources whose expiry cannot be trusted', () => {
-  it.each(['src-darktrace-ai:1', 'src-accenture:1', 'src-fh-icims-athletico:1'])(
+  it.each([
+    'src-darktrace-ai:1',
+    'src-accenture:1',
+    'src-fh-icims-athletico:1',
+    'ats-icims-24hrhcs:23209',
+  ])(
     'keeps %s even when expired after the HEAD fix',
     async (id) => {
       const { store, database, purge } = setup(0);

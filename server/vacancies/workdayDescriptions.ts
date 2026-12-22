@@ -13,6 +13,7 @@ import {
   type DetailTextSource,
 } from './detailTextSources';
 import { logGoneEvidence } from './goneEvidence';
+import { TRUST_EVERY_PAGE, type PageEvidence } from './pageGoneTrust';
 import { countLanes, HostPace, hostKey, pickLanes, type LaneReport } from './textLanes';
 import { WORKDAY_SOURCE_PREFIX } from './workdayBoardSources';
 import { withWorkdayText } from './workdayText';
@@ -231,6 +232,7 @@ export class WorkdayDescriptionBackfill {
   private readonly noTextStreak = new Map<string, number>();
   /** С какого места списка площадок продолжается обход без известной работы. */
   private probeCursor = 0;
+  private readonly evidence: PageEvidence;
 
   constructor(options: {
     pool: WorkdayDescriptionPool;
@@ -260,10 +262,13 @@ export class WorkdayDescriptionBackfill {
      * процесс стоит, готовые ответы копятся в пределах этого числа, новых запросов нет.
      */
     maxInFlight?: number;
+    /** B878: кому сообщать об открытой странице и можно ли принять «снята». */
+    evidence?: PageEvidence;
     /** B886: адрес доски: по нему узнаётся узел площадки, общий для многих досок. */
     boardUrl?: (sourceId: string) => string | undefined;
   }) {
     this.pool = options.pool;
+    this.evidence = options.evidence ?? TRUST_EVERY_PAGE;
     this.sourceIds = options.sourceIds;
     this.fetchDetail = options.fetchDetail ?? fetchWorkdayDetail;
     this.sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
@@ -611,8 +616,10 @@ export class WorkdayDescriptionBackfill {
         rest.push(vacancy);
       } else if (read) {
         const text = read();
-        if (text) found.push({ vacancy, text });
-        else textless.push(vacancy);
+        if (text) {
+          this.evidence.opened(sourceId, vacancy.id, this.now());
+          found.push({ vacancy, text });
+        } else textless.push(vacancy);
       } else if (answer.truncated) {
         rest.push(vacancy);
       } else {
@@ -707,6 +714,7 @@ export class WorkdayDescriptionBackfill {
       return this.fail(failures, vacancy.id, sourceId, reasonForStatus(response.status));
     }
     this.remember(url, fullText);
+    this.evidence.opened(sourceId, vacancy.id, this.now());
     return this.store(failures, sourceId, vacancy, fullText);
   }
 
@@ -717,6 +725,9 @@ export class WorkdayDescriptionBackfill {
     status: number,
     url: string,
   ): Outcome {
+    if (!this.evidence.mayRetire(sourceId, id, this.now())) {
+      return this.fail(failures, id, sourceId, reasonForStatus(status));
+    }
     if (!this.write(failures, () => this.pool.markExpired([id], new Date().toISOString()))) {
       failures.add(sourceId, 'write_failed');
       return 'failed';
