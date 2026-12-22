@@ -6,6 +6,7 @@ import { getResumeStudio } from '../../resume/resumeApi';
 import { forgetSharedRead } from '../../resume/sharedRead';
 import { RESUME_FILE_ACCEPT } from '../../workspace/readResumeFile';
 import { changeStatus } from '../profile/statusChoice';
+import { useHhOffered } from '../profile/hhOffer';
 import { resetResumeImport, useResumeImport } from '../profile/resumeImportStore';
 import { Button, Icon, Link, StatusLine, type IconName } from '../kit';
 import { ReplaceDialog, useUpload } from '../profile/SourcesScreen';
@@ -181,6 +182,7 @@ function ExperienceStep({
   readonly fileError: string | null;
   readonly onFile: (event: ChangeEvent<HTMLInputElement>) => void;
 }) {
+  const hh = useHhOffered();
   return (
     <section className="st-card st-next" aria-labelledby="st-next-t">
       <h2 id="st-next-t">{t('Расскажите о своём опыте')}</h2>
@@ -190,9 +192,11 @@ function ExperienceStep({
       <ResumeDrop fileError={fileError} onFile={onFile} />
       <div className="st-alts">
         {importOrder(
-          <Alt key="hh" icon="brief2" to={buildNodePath('a11')}>
-            {t('Импортировать из hh.ru')}
-          </Alt>,
+          hh ? (
+            <Alt key="hh" icon="brief2" to={buildNodePath('a11')}>
+              {t('Импортировать из hh.ru')}
+            </Alt>
+          ) : null,
           <Alt key="linkedin" icon="linkedin" to={buildNodePath('a03')}>
             {t('Импортировать из LinkedIn')}
           </Alt>,

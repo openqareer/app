@@ -1,5 +1,9 @@
 import { DEFAULT_CANDIDATE_ACTION_LIMITS } from '../../shared/candidateActionPolicy';
-import type { HhResumeSnapshot } from '../../shared/hhCandidateSession';
+import {
+  hhPlacesSingle,
+  type HhResumeCopy,
+  type HhResumeSnapshot,
+} from '../../shared/hhCandidateSession';
 import { HH_ATTEMPT_STALE_MS, type HhAttemptRow } from '../candidate/sqliteHhSessionRepository';
 
 /**
@@ -45,14 +49,30 @@ function inProgress(attempt: HhAttemptRow, now: Date): boolean {
   return attempt.outcome === null && now.getTime() - Date.parse(attempt.startedAt) < HH_ATTEMPT_STALE_MS;
 }
 
+/**
+ * B868: копия, в которой прочитанное с hh.ru показывает две версии места, не готова,
+ * какой бы ни была сохранённая стадия.
+ */
+export function hhCopyAsRead(snapshot: HhResumeSnapshot, copy: HhResumeCopy): HhResumeCopy {
+  if (copy.stage !== 'ready') return copy;
+  const read = [
+    ...(snapshot.selected ? [snapshot.selected] : []),
+    ...(snapshot.contents ?? []),
+  ].find((content) => content.id === copy.copyId && content.sections?.places.length);
+  return !read?.sections || hhPlacesSingle(read.sections.places)
+    ? copy
+    : { ...copy, stage: 'hidden' };
+}
+
 export function hhApplyGate(input: HhApplyGateInput): HhApplyGateResult {
   if (!input.snapshot) return { ok: false, refusal: 'hh_resumes_not_read' };
   if (!input.snapshot.resumes.some((resume) => resume.id === input.resumeId)) {
     return { ok: false, refusal: 'hh_resume_not_in_session' };
   }
   // B787: копия под вакансию без правок или с видимостью «всем» работодателю не уходит.
-  const copies = Object.values(input.snapshot.copies ?? {});
-  if (copies.some((copy) => copy.copyId === input.resumeId && copy.stage !== 'ready')) {
+  const { snapshot, resumeId } = input;
+  const copies = Object.values(snapshot.copies ?? {});
+  if (copies.some((copy) => copy.copyId === resumeId && hhCopyAsRead(snapshot, copy).stage !== 'ready')) {
     return { ok: false, refusal: 'hh_copy_not_ready' };
   }
   if (input.forVacancy.some((attempt) => inProgress(attempt, input.now))) {

@@ -64,6 +64,9 @@ const HELP_DOCUMENTS: Record<string, string> = {
   '/tools/salary-calculator': 'salary-calculator.html',
 };
 const AUTH_DOCUMENTS: Record<string, string> = { '/login': 'login.html', '/signup': 'signup.html' };
+/** B845: шапка и фон на языке страницы вместо лендинга из index.html. */
+const AUTH_SHELL_DOCUMENT = 'auth-shell.html';
+const SHELL_PATHS: readonly string[] = ['/reset-password', '/verify-email', '/app-sign-in'];
 const NOT_FOUND_DOCUMENT = 'not-found.html';
 
 /** Paths the client router owns; anything else is a 404, not the landing (B535). */
@@ -238,7 +241,8 @@ async function sendEntryDocument(
 ) {
   reply.header('Cache-Control', 'no-store, max-age=0');
   const currency = pageCurrency ? await pageCurrency(request, reply) : 'RUB';
-  const asIs = document !== FAQ_DOCUMENT && document !== ENTRY_DOCUMENT;
+  const asIs =
+    document !== FAQ_DOCUMENT && document !== ENTRY_DOCUMENT && !translatedAuthPath(request.url);
   if (asIs && currency === 'RUB') return reply.sendFile(document);
   // Долларовая страница не должна осесть в общем кэше и уйти россиянину.
   if (currency !== 'RUB') reply.header('Cache-Control', 'private, no-store');
@@ -251,14 +255,23 @@ function entryHtml(document: string, staticRoot: string, url: string): string {
   if (document === FAQ_DOCUMENT) {
     return applyLandingStats(readFileSync(join(staticRoot, document), 'utf8'), getLandingStats());
   }
-  if (document !== ENTRY_DOCUMENT) return readFileSync(join(staticRoot, document), 'utf8');
-  const html = entryDocumentHtml(staticRoot);
   const translatedAuth = translatedAuthPath(url);
+  const html =
+    document === ENTRY_DOCUMENT
+      ? entryDocumentHtml(staticRoot)
+      : readFileSync(join(staticRoot, document), 'utf8');
   if (translatedAuth) return translatedAuthDocument(html, translatedAuth);
+  if (document !== ENTRY_DOCUMENT) return html;
   // B535: only the landing defers the application bundle; deep links keep it.
   const path = url.split('?')[0] ?? '';
   const landing = path === '/' || path === '/index.html';
   return landing ? deferEntryScript(html) : stripPageHints(html);
+}
+
+function authShellFor(path: string): string | undefined {
+  const translated = translatedAuthPath(path);
+  if (translated) return `${translated.language}/${AUTH_SHELL_DOCUMENT}`;
+  return SHELL_PATHS.includes(path.replace(/\/$/u, '')) ? AUTH_SHELL_DOCUMENT : undefined;
 }
 
 /**
@@ -274,6 +287,8 @@ function entryDocumentFor(url: string, staticRoot: string): string {
   }
   const authDocument = AUTH_DOCUMENTS[path.replace(/\/$/u, '')];
   if (authDocument && existsSync(join(staticRoot, authDocument))) return authDocument;
+  const shell = authShellFor(path);
+  if (shell && existsSync(join(staticRoot, shell))) return shell;
   const helpDocument = HELP_DOCUMENTS[path.replace(/\/$/u, '')];
   if (helpDocument && existsSync(join(staticRoot, helpDocument))) return helpDocument;
   const legalSlug = legalSlugFromPath(path);

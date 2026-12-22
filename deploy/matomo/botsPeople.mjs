@@ -1,5 +1,6 @@
-// B906 PR3: суммы открытий страниц людьми (без согласия и с ним, без идентификаторов) из сводок приложения
-// `site_hits_summary`. Измерения не перемножаются: отдельная сумма по каждому. «Заходы», не «посетители».
+// B906 PR3: суммы открытий страниц браузерами (без идентификаторов) из сводок приложения `site_hits_summary`.
+// Это не число людей: роботы с заголовками браузера считаются здесь же (22.12 их было большинство).
+// Измерения не перемножаются: отдельная сумма по каждому. «Заходы», не «посетители».
 import { mskDay } from './botsToMatomo.mjs';
 
 export const HITS_EVENT = 'site_hits_summary';
@@ -14,15 +15,18 @@ const SOURCE = {
 };
 const DEVICE = { phone: 'Телефон', tablet: 'Планшет', desktop: 'Компьютер' };
 
+const PREFIX = 'Браузеры (люди и скрытые роботы): ';
 export const CATEGORIES = {
-  views: 'Люди: открытия страниц по разделам',
-  sources: 'Люди: заходы по источникам',
-  domains: 'Люди: заходы с других сайтов (домен)',
-  utm: 'Люди: заходы по метке utm_source',
-  countries: 'Люди: открытия по странам',
-  devices: 'Люди: открытия по устройствам',
-  undetermined: 'Люди: открытия без признаков браузера (не определено)',
+  views: `${PREFIX}открытия страниц по разделам`,
+  sources: `${PREFIX}заходы по источникам`,
+  domains: `${PREFIX}заходы с других сайтов (домен)`,
+  utm: `${PREFIX}заходы по метке utm_source`,
+  countries: `${PREFIX}открытия по странам`,
+  devices: `${PREFIX}открытия по устройствам`,
+  undetermined: `${PREFIX}открытия без признаков браузера (не определено)`,
 };
+/** Заходы с известным источником (без прямых): ближе всего к настоящим людям. */
+export const REFERRALS_CATEGORY = 'Переходы из поиска, ИИ, соцсетей и других сайтов';
 /** Меньше стольких заходов (открытий) за день у домена или страны — в «прочие», чтобы редкое не опознавалось. */
 export const MIN_BUCKET = 3;
 const OTHER_LABEL = { domains: 'Прочие сайты', countries: 'Прочие страны' };
@@ -97,10 +101,13 @@ function mergeRare(sums) {
 
 export function hitEvents(sums) {
   if (!sums) return [];
-  return [...sums.entries()]
-    .map(([id, value]) => {
-      const [dimension, action] = id.split('\u0000');
-      return { category: CATEGORIES[dimension], action, name: '-', value };
-    })
+  const events = [...sums.entries()].map(([id, value]) => {
+    const [dimension, action] = id.split('\u0000');
+    return { category: CATEGORIES[dimension], action, name: '-', value };
+  });
+  const referrals = events
+    .filter((e) => e.category === CATEGORIES.sources && e.action !== SOURCE.direct)
+    .map((e) => ({ ...e, category: REFERRALS_CATEGORY }));
+  return [...events, ...referrals]
     .sort((a, b) => a.category.localeCompare(b.category, 'ru') || b.value - a.value || a.action.localeCompare(b.action, 'ru'));
 }

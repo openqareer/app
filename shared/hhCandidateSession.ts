@@ -32,6 +32,38 @@ export interface HhResumePlace {
   readonly text: string;
 }
 
+/**
+ * B868: у каждого места одна версия. Новая версия повторяет компанию, должность и срок,
+ * поэтому два таких места — это прежний и новый текст рядом.
+ */
+export function hhPlacesSingle(places: readonly HhResumePlace[]): boolean {
+  const keys = places.map((place) => placeKey(place.employer, place.title, place.period));
+  return new Set(keys).size === keys.length;
+}
+
+/**
+ * B868: у места копии, которое есть и в исходном резюме, тот же срок: новая версия
+ * не потеряла дату окончания. Убранные и добавленные в исходное места не в счёт.
+ */
+export function hhPeriodsKept(
+  copy: readonly HhResumePlace[],
+  source: readonly HhResumePlace[],
+): boolean {
+  const jobs = new Set(source.map((place) => placeKey(place.employer, place.title)));
+  const known = new Set(source.map((place) => placeKey(place.employer, place.title, place.period)));
+  return copy.every(
+    (place) =>
+      !jobs.has(placeKey(place.employer, place.title)) ||
+      known.has(placeKey(place.employer, place.title, place.period)),
+  );
+}
+
+function placeKey(...parts: readonly string[]): string {
+  return JSON.stringify(
+    parts.map((part) => part.trim().replace(/\s+/gu, ' ').toLocaleLowerCase()),
+  );
+}
+
 /** B678: разделы резюме hh.ru, которые платформа предлагает поправить. */
 export interface HhResumeSections {
   readonly title: string;

@@ -63,7 +63,11 @@ export function connectedCount(input: ConnectedInput): { connected: number; tota
   const platforms = input.connections.filter((item) => item.status === 'connected').length;
   return {
     connected: Number(input.emailVerified) + platforms + Number(input.telegram === true),
-    total: 3 + Number(input.telegram !== null),
+    // B845: площадку, которую не предлагают (hh.ru вне России и СНГ), в «из N» не считаем.
+    total:
+      3 +
+      Number(input.telegram !== null) -
+      input.connections.filter((item) => item.offered === false).length,
   };
 }
 

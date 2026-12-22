@@ -1512,6 +1512,12 @@ export class MultiSourceVacancyEngine {
     return this.workdayDescriptions.step();
   }
 
+  private liveSourceIds(): string[] {
+    return [...this.sources.values()]
+      .filter((source) => source.enabled && this.rights.get(source.id) === 'live')
+      .map((source) => source.id);
+  }
+
   private createTextBackfill(pool: VacancyPoolStore): WorkdayDescriptionBackfill {
     const load: WithoutTextReader['load'] = (sourceId, limit, excludeIds) =>
       pool.loadVacanciesWithoutFullText!(sourceId, limit, excludeIds);
@@ -1542,16 +1548,14 @@ export class MultiSourceVacancyEngine {
         markExpired: (ids, atIso) => pool.markExpired(ids, atIso),
         sourcesWithPriority: () => pool.sourcesWithDetailTextPriority?.() ?? [],
         textArrived: (id) => pool.unhideCatalogText?.(id),
+        textAbsent: pool.markTextAbsent?.bind(pool),
         ...(this.textFetchThread && pool.sourcesNeedingText
           ? { sourcesNeedingText: () => pool.sourcesNeedingText!() }
           : {}),
         textFillGateState: () =>
           pool.textFillGateState?.() ?? { open: true, wal: true, room: true, walMb: 0 },
       },
-      sourceIds: () =>
-        [...this.sources.values()]
-          .filter((source) => source.enabled && this.rights.get(source.id) === 'live')
-          .map((source) => source.id),
+      sourceIds: () => this.liveSourceIds(),
       // Такт воркера — 10 с; источник без своего темпа спрашивается раз в 20 с.
       defaultIntervalMs: 20_000,
       hasRoom: () => pool.hasRoomForTextBackfill?.() ?? true,

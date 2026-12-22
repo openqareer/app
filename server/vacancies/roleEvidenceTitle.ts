@@ -6,14 +6,14 @@
 const LAST_PARENS = /\(([^()]{0,60})\)$/u;
 const PERIOD_BODY = /\d{4}.*\s[—–-]\s/u;
 const EMPLOYER_SEPARATOR = ' — ';
-const NO_TITLE = 'Роль не названа';
+const NO_TITLE = /^(?:Роль не названа|Role not specified)/u;
 
 /** `draftTitle` — должность из записи об опыте, с которой связан факт. */
 export function jobTitleOfRoleFact(statement: string, draftTitle?: string): string {
   const own = draftTitle?.trim();
   if (own) return own;
   const text = statement.trim();
-  if (text.startsWith(NO_TITLE)) return '';
+  if (NO_TITLE.test(text)) return '';
   // Без периода строка может быть обычной фразой кандидата — её не режем.
   const tail = LAST_PARENS.exec(text);
   if (!tail || !PERIOD_BODY.test(tail[1] ?? '')) return text;

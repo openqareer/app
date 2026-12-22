@@ -79,6 +79,7 @@ interface Setup {
   readonly count?: number;
   readonly url?: (n: number) => string;
   readonly pool?: SqliteVacancyPoolStore;
+  readonly detail?: (link: string) => { status: number; payload?: unknown };
 }
 
 const FAILURES = {
@@ -102,7 +103,7 @@ function setup({ id = 'ats-icims-acme', count = 2, url = icimsUrl, ...rest }: Se
       throw new Error(`vacancy_source_unreachable: ${state.answer}`);
     },
     linkProbe: async (link) => ({ status: isOpen(link) ? 200 : 404 }),
-    workdayDetailFetch: async () => ({ status: 404 }),
+    workdayDetailFetch: async (link) => rest.detail?.(link) ?? { status: 404 },
   });
   const read = async (answer: Answer, atMs: number) => {
     state.answer = answer;
@@ -222,6 +223,19 @@ describe('B878 · «снята» по странице: нужно свежее 
     await fresh.check(2);
     expect(await fresh.engine.runWorkdayDescriptionStep()).toMatchObject({ gone: 1 });
     expect([fresh.alive(1), fresh.alive(2)]).toEqual([false, true]);
+  });
+
+  it('пустой ответ страницы открытой не считается: соседняя остаётся «неизвестно»', async () => {
+    const world = setup({
+      id: 'ats-workday-acme',
+      url: workdayUrl,
+      detail: (link) => (link.includes('CFO_R2') ? { status: 200, payload: {} } : { status: 503 }),
+    });
+    await readThenFail(world);
+    await world.engine.runWorkdayDescriptionStep();
+
+    expect(await world.check(1)).toMatchObject({ gone: 0, unknown: 1 });
+    expect(world.alive(1)).toBe(true);
   });
 });
 

@@ -24,6 +24,12 @@ describe('B886: темп дочитки в журнале', () => {
     });
   });
 
+  it('пауза на время переноса строк базы названа отдельно (B878)', () => {
+    const summary = new TextFillSummary();
+    summary.record(report(0, { ...OPEN, moving: true } as typeof OPEN), 0);
+    expect(summary.record(report(0), 10 * MINUTE)?.ticks).toEqual({ moving: 1, no_requests: 1 });
+  });
+
   it('такты старше часа в счёт не идут', () => {
     const summary = new TextFillSummary();
     summary.record(report(50), 0);
