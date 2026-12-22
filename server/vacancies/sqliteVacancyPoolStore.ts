@@ -105,6 +105,7 @@ import {
   requestSelectionLiveness,
   SELECTION_LIVENESS_TABLE,
 } from './selectionLiveness';
+import { markTextAbsent } from './textAbsent';
 import { HH_TEXT_PRIORITY_MAX_IDS, HH_TEXT_PRIORITY_TABLE } from './hhTextPriorityTable';
 import { loadRoleTextPage, type HhRoleTextPage, type HhTextRoleTarget } from './hhTextRolePosition';
 import { normalizeSalaryLabel } from './catalogCopy';
@@ -2839,6 +2840,10 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         source_id: string;
       }>
     ).map((row) => row.source_id);
+  }
+
+  markTextAbsent(vacancies: readonly UnifiedVacancy[]): void {
+    this.inTransaction(() => markTextAbsent(this.database, vacancies, Date.now()));
   }
 
   private textNeedSources: { readonly at: number; readonly ids: ReadonlySet<string> } | undefined;

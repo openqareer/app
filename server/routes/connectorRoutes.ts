@@ -10,6 +10,7 @@ import {
 } from './helpers';
 import { z } from 'zod';
 import { profileImportSchema } from './schemas';
+import { withHhOffer } from './hhOffer';
 import {
   deriveImportedFactSources,
   connectionAccount,
@@ -145,11 +146,12 @@ async function handleListConnections(
   const accounts = new Map(
     native.map((stored) => [stored.platform, connectionAccount(stored, resumeName)]),
   );
+  const views = listCandidateConnectionViews(
+    native,
+    deriveImportedFactSources(snapshot.messages, snapshot.memory),
+  );
   return {
-    data: listCandidateConnectionViews(
-      native,
-      deriveImportedFactSources(snapshot.messages, snapshot.memory),
-    ).map((view) => {
+    data: withHhOffer(views, deps.candidateStore, candidate.id).map((view) => {
       const walk = walks.get(view.platform);
       const withAccount =
         view.status === 'connected'

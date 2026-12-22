@@ -7,6 +7,8 @@ import { click, mount, type Mounted } from '../../kit/testDom';
 const desktop = vi.hoisted(() => ({ applyHhResumeEditInSession: vi.fn() }));
 const reading = vi.hoisted(() => ({ forgetReadResumes: vi.fn() }));
 const pace = vi.hoisted(() => ({ pauseBetweenEdits: vi.fn(async () => undefined) }));
+const api = vi.hoisted(() => ({ markHhCopyUnsettled: vi.fn(async () => undefined) }));
+vi.mock('./hhSessionApi', () => api);
 vi.mock('./hhDesktop', () => desktop);
 vi.mock('./hhResumeReading', () => reading);
 vi.mock('./hhEditPace', () => pace);
@@ -98,6 +100,26 @@ describe('B678, срез 3: «Применить» на hh.ru', () => {
     await settle();
     expect(row!.textContent).toContain('прежнее место');
     expect([...row!.querySelectorAll('button')].some((item) => item.textContent?.trim() === 'Применить')).toBe(false);
+  });
+
+  it.each(['new_place_left', 'saved_unconfirmed', 'other_resumes_ticked', 'target_redirect_rejected'])(
+    'B868: после неудачной записи места (%s) копия этого резюме отмечается неготовой',
+    async (failureCode) => {
+      desktop.applyHhResumeEditInSession.mockResolvedValue({ outcome: 'failed', failureCode });
+      render();
+      const row = [...document.querySelectorAll('.hh2-r')].find((item) => item.textContent?.includes('Лютик'));
+      click([...row!.querySelectorAll('button')].find((item) => item.textContent?.trim() === 'Применить')!);
+      await settle();
+      expect(api.markHhCopyUnsettled).toHaveBeenCalledWith('abc1');
+    },
+  );
+
+  it('B868: неудача с навыками версий места не плодит — копию не трогаем', async () => {
+    desktop.applyHhResumeEditInSession.mockResolvedValue({ outcome: 'failed', failureCode: 'field_invalid' });
+    render();
+    click(buttons('Применить')[2]!);
+    await settle();
+    expect(api.markHhCopyUnsettled).not.toHaveBeenCalled();
   });
 
   it('«Применить» переносит один раздел и показывает, что hh.ru его принял', async () => {

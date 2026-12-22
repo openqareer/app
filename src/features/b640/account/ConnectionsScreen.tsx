@@ -55,6 +55,12 @@ export const connectionsRead = prefetch(fetchConnections);
 type Platform = CandidateConnection['platform'];
 const ORDER: readonly Platform[] = ['hh', 'linkedin'];
 
+/** B845: площадку, которую сервер не предлагает (hh.ru вне России и СНГ), не показываем. */
+const offeredRows = (connections: readonly CandidateConnection[]): CandidateConnection[] =>
+  ORDER.flatMap((platform) =>
+    connections.filter((item) => item.platform === platform && item.offered !== false),
+  );
+
 /** Закрывает меню и подтверждение по нажатию вне строки и по Esc. */
 function useDismiss(open: boolean, close: () => void) {
   const ref = useRef<HTMLDivElement>(null);
@@ -541,7 +547,7 @@ export function ConnectionsScreen({ node }: { readonly node: B640Node }) {
     );
   }
   const { platforms, telegram, hhExpired } = load.data;
-  const rows = ORDER.flatMap((platform) => platforms.filter((item) => item.platform === platform));
+  const rows = offeredRows(platforms);
   const disconnected = (platform: Platform) => {
     toast.show({ text: t('{name}: отключено', { name: PLATFORM_NAME[platform] }) });
     // Лист входа открывается сам только по нажатию в списке, не после отключения.

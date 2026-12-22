@@ -351,3 +351,50 @@ describe('B787: скрытая копия резюме hh.ru', () => {
     expect(log.filter((line) => line.startsWith('edit'))).toEqual(['edit title new']);
   });
 });
+
+describe('B868: копия с двумя версиями одного места', () => {
+  const withPlaces = (places: typeof PLACES) =>
+    deps.readContent.mockImplementation(async (entry: { id: string; title: string }) => ({
+      id: entry.id,
+      title: entry.title,
+      text: 'x',
+      sections: { title: entry.title, about: '', skills: [], places },
+    }));
+
+  it('не становится готовой', async () => {
+    withPlaces([...PLACES, { ...PLACES[0]!, text: 'Вырастил платформу' }]);
+    expect(await create()).toEqual({ ok: false, code: 'versions_ambiguous' });
+    expect(saved.at(-1)).toMatchObject({ stage: 'hidden' });
+  });
+
+  it('две должности в одной компании — это два места, а не две версии', async () => {
+    withPlaces([...PLACES, { ...PLACES[0]!, period: '2018 — 2020' }]);
+    expect(await create()).toEqual({ ok: true, copyId: 'new' });
+  });
+});
+
+describe('B868: повтор после потерянной даты окончания', () => {
+  const read = (copyPeriod: string) =>
+    deps.readContent.mockImplementation(async (entry: { id: string; title: string }) => ({
+      id: entry.id,
+      title: entry.title,
+      text: 'x',
+      sections: {
+        title: entry.title,
+        about: '',
+        skills: [],
+        places: [{ ...PLACES[0]!, period: entry.id === 'src' ? '2018 — 2020' : copyPeriod }],
+      },
+    }));
+
+  it('копия, где срок не как в исходном, не становится готовой', async () => {
+    read('2018 — по настоящее время');
+    expect(await create()).toEqual({ ok: false, code: 'end_date_lost' });
+    expect(saved.at(-1)).toMatchObject({ stage: 'hidden' });
+  });
+
+  it('тот же срок — готова', async () => {
+    read('2018 — 2020');
+    expect(await create()).toEqual({ ok: true, copyId: 'new' });
+  });
+});
