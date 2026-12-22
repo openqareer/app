@@ -26,6 +26,7 @@ import { buildHhPageFetcher, type HhFetchEvent } from './hhSearchTransport';
 import type { HhSearchTransport } from './hhSearchFetcher';
 import { createHhTextPauseStore } from './hhTextPause';
 import { HhTextRateController } from './hhTextRate';
+import { parseRereadSince } from './onceReread';
 import { createLinkedinLivenessProbe } from './linkedinGuestLiveness';
 import { HhVacancyDescriptionLoader } from './hhVacancyDescription';
 import { createHttpLinkProbe } from './linkLivenessProbe';
@@ -86,6 +87,8 @@ export interface ComposeVacancyEngineOptions {
   readonly textFetchThread?: TextFetchThread;
   /** B903: доски ATS читает поток. */
   readonly boardFetchThread?: BoardFetchThread;
+  /** B901: процесс сразу зовёт `restoreAsync` — конструктору состояния не нужны. */
+  readonly deferSourceStates?: boolean;
   /** Остановка процесса (B759): обход hh сохраняет курсор по прочитанному и выходит. */
   readonly signal?: AbortSignal;
   /** Ожидание между транзакциями записи кластеров: только у фонового процесса. */
@@ -196,12 +199,6 @@ function registryFingerprintForEnvironment(): string {
   });
 }
 
-/**
- * Одна сборка движка пула для обоих процессов (B230): HTTP отвечает из пула,
- * обслуживатель его пополняет. Раньше всё это жило в `server/index.ts`, и
- * второй процесс неизбежно разошёлся бы с первым по набору площадок или
- * настройкам обхода — а расходятся они молча.
- */
 /** B903: с потоком опроса доски ATS читает он, остальное — этот процесс. */
 function engineFetcher(options: ComposeVacancyEngineOptions, build: () => SourceFetcher) {
   return withBoardThread(options.fetcher ?? build(), options.boardFetchThread, (fields, event) =>
@@ -209,6 +206,12 @@ function engineFetcher(options: ComposeVacancyEngineOptions, build: () => Source
   );
 }
 
+/**
+ * Одна сборка движка пула для обоих процессов (B230): HTTP отвечает из пула,
+ * обслуживатель его пополняет. Раньше всё это жило в `server/index.ts`, и
+ * второй процесс неизбежно разошёлся бы с первым по набору площадок или
+ * настройкам обхода — а расходятся они молча.
+ */
 function buildFetcher(
   options: ComposeVacancyEngineOptions,
   hhCrawlCoordinator: HhCrawlCoordinator,
@@ -336,6 +339,7 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
   const poolJobs = createPoolJobsReader(options.databasePath, (id) => engine.hasVacancy(id));
   const engine: MultiSourceVacancyEngine = new MultiSourceVacancyEngine({
     sources: registryFor(options),
+    ...(options.deferSourceStates ? { deferSourceStates: true } : {}),
     ...(options.registerRequestedAts
       ? {
           loadRequestedSource: (sourceId) =>
@@ -345,6 +349,7 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
       : {}),
     // Во время паузы бюджета LinkedIn-источники не занимают места в волне (B622).
     holdSource: holdForWorker(options),
+    ...rereadOption(process.env.OPENQAREER_REREAD_SINCE),
     fetcher: engineFetcher(options, () =>
       buildFetcher(options, hhCrawlCoordinator, poolJobs.read, (id) => pool.getVacancy(id)),
     ),
@@ -388,6 +393,11 @@ function applyPersistedSwitches(engine: MultiSourceVacancyEngine, databasePath: 
   } catch {
     // The list shows the source as on until the next start; the worker's hold does not depend on it.
   }
+}
+
+function rereadOption(raw: string | undefined): { rereadSinceMs?: number } {
+  const rereadSinceMs = parseRereadSince(raw);
+  return rereadSinceMs === undefined ? {} : { rereadSinceMs };
 }
 
 function holdForWorker(options: ComposeVacancyEngineOptions) {

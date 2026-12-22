@@ -7,7 +7,7 @@ import {
 } from '../../../shared/siteLanguages';
 import { SiteLanguageStaticContext, useSitePath, useSiteLanguageList } from './siteLanguageContext';
 import { useLanguageStyles } from './useLanguageStyles';
-import { rememberSiteLanguage } from './siteLanguageCookie';
+import { rememberChosenLanguage } from './siteLanguageCookie';
 
 /** Список ссылок: выбранный язык отмечен `aria-current` и знаком, не только цветом. */
 function LanguageLinks({
@@ -26,7 +26,7 @@ function LanguageLinks({
           href={switchTarget(path, language.code, languages)}
           lang={language.htmlLang}
           aria-current={language.code === current ? 'true' : undefined}
-          onClick={() => rememberSiteLanguage(language.htmlLang)}
+          onClick={() => rememberChosenLanguage(language.htmlLang)}
         >
           {language.name}
         </a>
@@ -60,7 +60,7 @@ function useCloseOutside(details: React.RefObject<HTMLDetailsElement | null>) {
  * B874: выпадающий список в шапке и тот же список внутри меню телефона. Ссылки
  * рисуются при раскрытии: у страниц-инструментов бюджет на размер документа, а
  * поисковику пары языков называет `hreflang`. На странице без приложения ссылки
- * стоят в документе сразу, а выбор и Escape берёт на себя `oq-lang-1.js`.
+ * стоят в документе сразу, а выбор и Escape берёт на себя `oq-lang-2.js`.
  */
 export function SiteLanguageSwitcher({ where }: { readonly where: 'bar' | 'menu' }) {
   const path = useSitePath();

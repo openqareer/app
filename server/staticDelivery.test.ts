@@ -588,3 +588,131 @@ describe('B874: страницы на других языках', () => {
     }
   });
 });
+
+describe('B874: /ru и переход с главной по языку', () => {
+  const files = [
+    'en/index.html',
+    'de/index.html',
+    'pt-br/index.html',
+    'en/tariffs.html',
+    'en/not-found.html',
+  ];
+
+  it.each([
+    ['/ru', '/'],
+    ['/ru/', '/'],
+    ['/ru/support', '/support'],
+    ['/ru/faq?utm_source=x', '/faq?utm_source=x'],
+    ['/ru/ru/support', '/support'],
+    ['/ru//ru//ru/support', '/support'],
+  ])('%s ведёт 301 на %s', async (url, location) => {
+    const app = await createStaticApp({ files });
+    const response = await app.inject({ url });
+    expect(response.statusCode).toBe(301);
+    expect(response.headers.location).toBe(location);
+  });
+
+  it('под /ru нет того, чего нет без него, и чужой адрес не получается', async () => {
+    const app = await createStaticApp({ files });
+    for (const url of ['/ru/nope', '/ru//evil.example', '/ru/api/v1/auth/session', '/rubric']) {
+      const response = await app.inject({ url });
+      expect(response.statusCode, url).toBe(404);
+      expect(response.headers.location, url).toBeUndefined();
+    }
+  });
+
+  const home = (headers: Record<string, string>, url = '/') =>
+    createStaticApp({ files }).then((app) => app.inject({ url, headers }));
+  const browser = (acceptLanguage: string) => ({
+    'accept-language': acceptLanguage,
+    'user-agent': 'Mozilla/5.0 (Macintosh) Safari/605.1.15',
+  });
+
+  it.each([
+    ['en-US,en;q=0.9', '/en'],
+    ['de-AT,de;q=0.8,en;q=0.5', '/de'],
+    ['es-MX', '/es'],
+    ['pt-PT,pt;q=0.9', '/pt-br'],
+    ['fr-CH, fr;q=0.9', '/fr'],
+    ['pl-PL,pl;q=0.9', '/en'],
+    ['pl,de;q=0.7', '/de'],
+    ['en;q=0.4,fr;q=0.9', '/fr'],
+  ])('браузер «%s»: / отвечает 302 на %s', async (header, location) => {
+    const app = await createStaticApp({ files });
+    for (const method of ['GET', 'HEAD'] as const) {
+      const response = await app.inject({ method, url: '/', headers: browser(header) });
+      expect(response.statusCode).toBe(302);
+      expect(response.headers.location).toBe(location);
+      expect(response.headers['cache-control']).toBe('private, no-store');
+      expect(response.headers.vary).toContain('Accept-Language, Cookie');
+    }
+  });
+
+  it.each(['ru-RU,ru;q=0.9,en;q=0.8', 'kk, ru', '*', ''])(
+    'браузер «%s»: остаётся русская',
+    async (header) => {
+      const response = await home(browser(header));
+      expect(response.statusCode).toBe(200);
+      expect(response.body).toContain('current release');
+      expect(response.headers.vary).toContain('Accept-Language, Cookie');
+    },
+  );
+
+  it('без заголовка языка остаётся русская', async () => {
+    const response = await home({});
+    expect(response.statusCode).toBe(200);
+  });
+
+  it.each([
+    'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+    'Mozilla/5.0 (compatible; YandexBot/3.0; +http://yandex.com/bots)',
+    'Mozilla/5.0 (compatible; YandexAccessibilityBot/3.0; +http://yandex.com/bots)',
+    'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)',
+    'TelegramBot (like TwitterBot)',
+    'facebookexternalhit/1.1',
+  ])('роботу %s русская и с английским заголовком', async (agent) => {
+    const response = await home({ 'accept-language': 'en-US', 'user-agent': agent });
+    expect(response.statusCode).toBe(200);
+  });
+
+  it.each([
+    'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 YaApp_Android/23.1 YandexSearch/23.1',
+    'Mozilla/5.0 (Linux; Android 12; CUBOT X50) AppleWebKit/537.36 Chrome/120 Mobile',
+  ])('обычный человек с %s не робот', async (agent) => {
+    const response = await home({ 'accept-language': 'en-US', 'user-agent': agent });
+    expect(response.headers.location).toBe('/en');
+  });
+
+  it.each([
+    ['de', 'en-US', '/de'],
+    ['pt-BR', 'ru-RU', '/pt-br'],
+    ['en', '', '/en'],
+  ])('выбранный %s сильнее браузера «%s»', async (choice, header, location) => {
+    const response = await home({ ...browser(header), cookie: `oq_site_lang=${choice}` });
+    expect(response.statusCode).toBe(302);
+    expect(response.headers.location).toBe(location);
+  });
+
+  it('выбранный «Русский» не уводит, чужая кука и страница входа выбором не считаются', async () => {
+    const chosen = await home({ ...browser('en-US'), cookie: 'oq_site_lang=ru' });
+    expect(chosen.statusCode).toBe(200);
+    for (const cookie of ['oq_site_lang=xx', 'oq_lang=de']) {
+      const response = await home({ ...browser('en-US'), cookie });
+      expect(response.headers.location, cookie).toBe('/en');
+    }
+  });
+
+  it('метки адреса при переходе сохраняются', async () => {
+    const response = await home(browser('en-US'), '/?utm_source=x&utm_medium=cpc');
+    expect(response.headers.location).toBe('/en?utm_source=x&utm_medium=cpc');
+  });
+
+  it('внутренние страницы не переадресуются ни по выбору, ни по браузеру', async () => {
+    const app = await createStaticApp({ files });
+    for (const url of ['/support', '/vacancies', '/faq']) {
+      const headers = { ...browser('en-US'), cookie: 'oq_site_lang=de' };
+      const response = await app.inject({ url, headers });
+      expect(response.headers.location, url).toBeUndefined();
+    }
+  });
+});

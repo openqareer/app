@@ -172,6 +172,8 @@ describe('B886: карточки без описания на самой пло�
     const id = `${BOARD}:1001`;
     store.requestDetailTextPriority([id]);
     expect(store.peekDetailTextPriority(BOARD, 5)).toEqual([id]);
+    expect(store.sourcesWithDetailTextPriority(Date.now())).toEqual([BOARD]);
+    expect(store.sourcesWithDetailTextPriority(Date.now() + 1)).toEqual([]);
     store.markTextAbsent([card(1_001)]);
     store.requestDetailTextPriority([id]);
     expect(store.peekDetailTextPriority(BOARD, 5)).toEqual([]);

@@ -2894,12 +2894,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     unhideCatalogText(this.database, poolId);
   }
 
-  /** B891: площадки, где есть открытая человеком карточка без текста; одним запросом на такт. */
-  sourcesWithDetailTextPriority(): string[] {
+  /** B891: площадки, где есть карточка без текста, открытая человеком или из подборки. */
+  sourcesWithDetailTextPriority(sinceMs = 0): string[] {
     return (
-      this.database.prepare('SELECT DISTINCT source_id FROM detail_text_priority').all() as Array<{
-        source_id: string;
-      }>
+      this.database
+        .prepare('SELECT DISTINCT source_id FROM detail_text_priority WHERE requested_ms >= ?')
+        .all(sinceMs) as Array<{ source_id: string }>
     ).map((row) => row.source_id);
   }
 
