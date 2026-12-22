@@ -6,6 +6,7 @@
  * `publicSiteChrome.test.ts` holds the two renderings to the same links.
  */
 import { LEGAL_DOCS, legalPath } from './legalRegistry';
+import { SITE_ORIGIN } from './siteOrigin';
 import {
   openSiteLanguages,
   switchTarget,
@@ -226,6 +227,24 @@ export function renderLanguageSwitcherHtml(
     `<summary aria-label="${current.switcherLabel}: ${current.name}">` +
     `${current.name}</summary><div class="ps-lang-list">${links}</div></details>` +
     '<script src="/assets/oq-lang-1.js" defer></script>'
+  );
+}
+
+/**
+ * B874: меню языков серверной страницы ведёт на пару самой страницы. Адреса берутся
+ * из `hreflang` документа; у языка без пары остаётся его главная.
+ */
+export function pointSwitcherAtPairs(document: string): string {
+  const pairs = new Map(
+    [...document.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/gu)].map(
+      (match) => [match[1]!, match[2]!.replace(SITE_ORIGIN, '') || '/'],
+    ),
+  );
+  return document.replace(/<div class="ps-lang-list">.*?<\/div>/gu, (list) =>
+    list.replace(/<a href="[^"]*" lang="([^"]+)"/gu, (link, lang: string) => {
+      const path = pairs.get(lang);
+      return path ? `<a href="${path}" lang="${lang}"` : link;
+    }),
   );
 }
 

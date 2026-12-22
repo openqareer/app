@@ -21,7 +21,7 @@ export const DE_FAQ_TOPICS: SiteContent['faq']['topics'] = [
           'Vergleichen Sie Ihre Ergebnisse mit den Anforderungen auf mehreren Ebenen. Wenn Sie die meisten erfüllen, ist das Ihre Ebene. Wenn Sie alle erfüllen, zielen Sie oft zu niedrig.',
       },
       {
-        question: 'Warum bekomme ich keine Angebote?',
+        question: 'Warum bekomme ich keine Jobangebote?',
         answer:
           'Prüfen Sie der Reihe nach drei Dinge: ob Ihr Lebenslauf die Begriffe der Stellenanzeige enthält, ob die Ebene passt und ob Ihre Gehaltsvorstellung über dem üblichen Rahmen liegt.',
       },
@@ -72,7 +72,7 @@ export const DE_FAQ_TOPICS: SiteContent['faq']['topics'] = [
     ],
   },
   {
-    title: 'Vorstellungsgespräch und Angebot',
+    title: 'Vorstellungsgespräch und Jobangebot',
     items: [
       {
         question: 'Was ist die STAR-Methode?',
@@ -85,9 +85,9 @@ export const DE_FAQ_TOPICS: SiteContent['faq']['topics'] = [
           'In etwa einer Minute: was Sie jetzt tun, zwei oder drei Ergebnisse, die für diese Stelle zählen, und warum Sie hier sind.',
       },
       {
-        question: 'Kann ich über ein Angebot verhandeln?',
+        question: 'Kann ich über ein Jobangebot verhandeln?',
         answer:
-          'In der Regel ja. Stützen Sie sich auf marktübliche Gehaltsspannen und, falls vorhanden, auf ein zweites Angebot. Auch Bonus, Starttermin und Homeoffice-Tage lassen sich besprechen.',
+          'In der Regel ja. Stützen Sie sich auf marktübliche Gehaltsspannen und, falls vorhanden, auf ein zweites Jobangebot. Auch Bonus, Starttermin und Homeoffice-Tage lassen sich besprechen.',
       },
     ],
   },

@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { FastifyInstance } from 'fastify';
 import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import { articleAlternateTags } from '../../shared/guides/localizedRoutes';
+import { pointSwitcherAtPairs } from '../../shared/publicSiteChrome';
 import { GUIDES, GUIDES_ROOT, findGuide, guidePath, type Guide } from '../../shared/guides';
 import {
   GUIDES_HUB_NAME,
@@ -42,7 +43,7 @@ export function renderGuideDocument(
     '@context': 'https://schema.org',
     '@graph': meta.structured,
   }).replace(/</gu, '\\u003c');
-  return withOgImage(template, 'home', meta.title)
+  const document = withOgImage(template, 'home', meta.title)
     .replace(/<title>[^<]*<\/title>/u, () => `<title>${title}</title>`)
     .replace(
       /<meta name="description" content="[^"]*">/u,
@@ -71,6 +72,7 @@ export function renderGuideDocument(
         `${articleAlternateTags(meta.path)}<meta name="robots" content="index, follow"><script type="application/ld+json">${structured}</script></head>`,
     )
     .replace('%%SALARY_CONTENT%%', () => content);
+  return pointSwitcherAtPairs(document);
 }
 
 export function renderGuide(template: string, guide: Guide): string {
