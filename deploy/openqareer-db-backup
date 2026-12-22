@@ -35,10 +35,12 @@ readonly CHECK_MBPS="${OPENQAREER_BACKUP_CHECK_MBPS:-40}"
 readonly CHECK_MEMORY="${OPENQAREER_BACKUP_CHECK_MEMORY:-512M}"
 readonly CHECK_TIMEOUT="${OPENQAREER_BACKUP_CHECK_TIMEOUT:-3h}"
 readonly GIB=$((1024 * 1024 * 1024))
-# B902: копия users идёт через файл копии (в норме десятки МБ). Запас 4 ГБ свободного места держим
-# сверх допуска на файл копии; ниже порога во время работы задача останавливается.
-readonly USERS_RESERVE=$((4 * GIB))
-readonly USERS_COPY_MAX=$((2 * GIB))
+# B902: копия users идёт через файл копии (в норме сотни МБ). B908: перед копией нужно свободного
+# места не меньше 2 ГБ и вчетверо больше прошлого файла копии; во время работы задача
+# останавливается ниже DISK_FLOOR. Размер прошлой копии пишется после сверки объекта в S3.
+readonly USERS_NEED_MIN=$((2 * GIB))
+readonly USERS_NEED_FACTOR=4
+readonly USERS_SIZE_FILE="$WORK/users.last-copy-bytes"
 readonly DISK_FLOOR="${OPENQAREER_BACKUP_DISK_FLOOR:-$GIB}"
 
 step=start
@@ -241,6 +243,7 @@ stream_users() {
   (( remote == size && size > 0 )) || on_error "размер в бакете $remote не равен $size"
   readback_full
   uploading=''
+  wc -c < "$copy" | tr -d ' ' > "$USERS_SIZE_FILE"
   rm -f -- "$copy" "$WORK/users.sum.json"
 }
 
@@ -275,14 +278,23 @@ purge_verified_archives() {
   done
 }
 
-# До копии: места хватает на файл копии и запас 4 ГБ, иначе понятная ошибка вместо ENOSPC посреди работы.
+# Сколько свободного места нужно под копию; без записи о прошлой копии — нижняя граница.
+users_need() {
+  local last=''
+  if [[ -f "$USERS_SIZE_FILE" ]]; then last="$(tr -d '[:space:]' < "$USERS_SIZE_FILE")"; fi
+  [[ "$last" =~ ^[0-9]+$ ]] || last=0
+  local -r grown=$(( USERS_NEED_FACTOR * 10#$last ))
+  printf '%s\n' "$(( grown > USERS_NEED_MIN ? grown : USERS_NEED_MIN ))"
+}
+
+# До копии: места хватает под файл копии, иначе понятная ошибка вместо ENOSPC посреди работы.
 preflight_users() {
   step='проверка места'
-  local -r need="${OPENQAREER_BACKUP_USERS_NEED:-$((USERS_RESERVE + USERS_COPY_MAX))}"
+  local -r need="${OPENQAREER_BACKUP_USERS_NEED:-$(users_need)}"
   local avail
   avail="$(free_bytes)"
   if (( avail < need )); then
-    on_error "мало места под копию: свободно $(gb "$avail") ГБ, нужно $(gb "$need") ГБ (запас $(gb "$USERS_RESERVE") ГБ и файл копии до $(gb "$USERS_COPY_MAX") ГБ); освободите место на диске сервера"
+    on_error "мало места под копию: свободно $(gb "$avail") ГБ, нужно $(gb "$need") ГБ (не меньше $(gb "$USERS_NEED_MIN") ГБ и вчетверо больше прошлой копии); освободите место на диске сервера"
   fi
 }
 
