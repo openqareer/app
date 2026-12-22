@@ -604,6 +604,7 @@ describe('B874: /ru и выбор языка переключателем', () =
     ['/ru/support', '/support'],
     ['/ru/faq?utm_source=x', '/faq?utm_source=x'],
     ['/ru/ru/support', '/support'],
+    ['/ru//ru//ru/support', '/support'],
   ])('%s ведёт 301 на %s', async (url, location) => {
     const app = await createStaticApp({ files });
     const response = await app.inject({ url });

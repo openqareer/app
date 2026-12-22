@@ -4,6 +4,7 @@ import {
   localizedPath,
   openSiteLanguages,
   SITE_LANGUAGES,
+  russianAliasTarget,
   splitSitePath,
   suggestedLanguage,
   switchTarget,
@@ -83,5 +84,16 @@ describe('siteLanguages', () => {
     expect(suggestedLanguage(['en-US'], 'ru', CLOSED)).toBeNull();
     expect(suggestedLanguage(['en-US'], 'ru')?.code).toBe('en');
     expect(suggestedLanguage(['de-AT'], 'ru')?.code).toBe('de');
+  });
+});
+
+describe('B874: адрес под /ru', () => {
+  it('снимает все повторы префикса сразу, с любыми косыми чертами', () => {
+    expect(russianAliasTarget('/ru//ru///ru/support?a=1')).toBe('/support?a=1');
+    expect(russianAliasTarget('/ru\\ru/support')).toBe('/support');
+    expect(russianAliasTarget('/ru//evil.example')).toBe('/evil.example');
+    expect(russianAliasTarget('/ru/\t/evil.example')).toBeNull();
+    expect(russianAliasTarget('/rubric')).toBeNull();
+    expect(russianAliasTarget('/support')).toBeNull();
   });
 });

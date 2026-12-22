@@ -202,8 +202,10 @@ export function chosenHomePath(
 /** `/ru/...` → тот же адрес без префикса; `null`, когда префикса `/ru` нет. */
 export function russianAliasTarget(url: string): string | null {
   const [path = '', ...query] = url.split('?');
-  const rest = /^(?:\/ru)+(?=\/|$)(.*)$/u.exec(path)?.[1];
-  if (rest === undefined) return null;
+  // Все повторы разом и с любыми косыми чертами: иначе проба снимала бы их по одному за заход.
+  const rest = /^(?:[/\\]+ru)+(?=[/\\]|$)(.*)$/u.exec(path)?.[1];
+  // Наши адреса — печатный ASCII. Таб и перевод строки браузер выбрасывает, и «/\t/x» стал бы чужим узлом.
+  if (rest === undefined || !/^[\x21-\x7e]*$/u.test(rest)) return null;
   // Один ведущий слэш: `//host` браузер прочтёт как адрес чужого сайта.
   const target = `/${rest.replace(/^[/\\]+/u, '')}`;
   return query.length > 0 ? `${target}?${query.join('?')}` : target;
