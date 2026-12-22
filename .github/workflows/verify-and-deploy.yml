@@ -668,7 +668,8 @@ jobs:
         run: |
           set -euo pipefail
           npm ci
-          npm run build
+          # No tsc here: the gates typecheck this tree, and tsc emits nothing.
+          npm run build:fast
           printf '%s\n' "$GITHUB_SHA" > dist/health
           # A schema-changing squash release must opt out of the old warm reserve.
           # Include [db-schema] in the release PR title so the marker enters this archive.
