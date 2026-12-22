@@ -10,6 +10,8 @@ export type FailureReason =
   | 'dns'
   | 'tls'
   | 'bad_body'
+  | 'too_large'
+  | 'not_listed'
   | 'http_4xx'
   | 'http_5xx'
   | 'http_other'
@@ -57,6 +59,7 @@ export function reasonForError(error: unknown): FailureReason {
   const name = error instanceof Error ? error.name : '';
   if (name === 'TimeoutError' || name === 'AbortError') return 'timeout';
   if (name === 'SyntaxError') return 'bad_body';
+  if (name === 'BodyTooLargeError') return 'too_large';
   const cause =
     error instanceof Error ? (error.cause as { code?: unknown } | undefined) : undefined;
   const code = typeof cause?.code === 'string' ? cause.code : '';
