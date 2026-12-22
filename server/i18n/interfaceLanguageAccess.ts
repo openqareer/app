@@ -8,7 +8,7 @@ import {
   chooseInterfaceLanguage,
   isCabinetLanguage,
   LANGUAGE_COOKIE,
-  RELEASED_CABINET_LANGUAGES,
+  releasedCabinetLanguage,
   SOURCE_LANGUAGE,
   type CabinetLanguage,
 } from '../../shared/i18n/language';
@@ -30,7 +30,7 @@ export function accountInterfaceLanguage(
 ): CabinetLanguage | null {
   if (!interfaceLanguageEnabled(config, principal.username)) return null;
   const chosen = principal.interfaceLanguage;
-  return isCabinetLanguage(chosen) ? chosen : SOURCE_LANGUAGE;
+  return isCabinetLanguage(chosen) ? releasedCabinetLanguage(chosen) : SOURCE_LANGUAGE;
 }
 
 /** Язык письма или сообщения кандидату вне запроса; сбой чтения не мешает доставке: она уйдёт по-русски. */
@@ -87,7 +87,7 @@ export async function withRegisteredLanguage(
     },
     CABINET_LANGUAGES,
   );
-  const interfaceLanguage = RELEASED_CABINET_LANGUAGES.includes(preferred) ? preferred : 'en';
+  const interfaceLanguage = releasedCabinetLanguage(preferred);
   try {
     await deps.authService.saveInterfaceLanguage?.(principal.userId, interfaceLanguage);
     return { ...principal, interfaceLanguage };
