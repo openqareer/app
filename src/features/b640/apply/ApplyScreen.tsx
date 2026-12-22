@@ -43,6 +43,8 @@ import { ResumeStep } from './ResumeStep';
 import { HhResumeStep } from './hh/HhResumeStep';
 import { useSavedHhResumeTitle } from './hh/useHhResumes';
 import { SharedHhResumes } from './hh/sharedHhResumes';
+import { HhVpnLine } from './hh/HhVpnLine';
+import { useHhVpnBlocked } from '../../connections/hhVpn';
 import { approvedLabel, NeedsLetter, NeedsResume, SendStep } from './SendStep';
 import { useShownResume, type ShownResume } from './useShownResume';
 import { useLetterVariants, type LetterVariantsState } from './useLetterVariants';
@@ -608,6 +610,7 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
   const onHh = Boolean(url && hhVacancyIdFromUrl(url));
   // g06s — по адресу вакансии, а не по очереди: вид не меняется после «Откликнуться».
   const inline = !mobile || (Boolean(url) && !onHh);
+  const vpn = useHhVpnBlocked();
   // На странице все блоки видны сразу, шаг их не прячет.
   const at = (step: ApplyStep) =>
     inline ? { ...body, step, resumeSeen: true } : { ...body, step };
@@ -622,6 +625,7 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
     onSite: Boolean(body.manual ?? body.ats.apply),
     inline,
     ...siteLink(body, onHh, url),
+    ...(onHh && vpn ? { hold: <HhVpnLine /> } : {}),
     onApply: body.onLetterSend,
     hasForm: Boolean(flow.questionnaire.form ?? body.ats.apply),
     facts: (

@@ -31405,3 +31405,8 @@ msgstr "Yandex Browser"
 #: src/features/b640/footprint/FindingScreen.tsx:136
 msgid "Яндекс: удаление по запросам с именем, откроется в новой вкладке"
 msgstr "Yandex: remoção de buscas pelo nome, abre em uma nova aba"
+
+#. js-lingui-explicit-id
+#: src/features/connections/hhVpn.ts:6
+msgid "hh.ru не открывается через VPN. Выключите VPN для hh.ru и повторите."
+msgstr "O hh.ru não abre com VPN. Desative a VPN para o hh.ru e tente de novo."

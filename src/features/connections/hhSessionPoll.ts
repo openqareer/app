@@ -8,6 +8,8 @@ import {
 import type { ParsedResume } from '../workspace/resumeParser';
 import type { SessionInspectionResult, SessionPageResult } from './connectorSession';
 import { captureSignedInPage } from './sessionCapture';
+import { HH_VPN_CHECK, isHhVpnCheck, isHhVpnCheckUrl } from '../../../shared/hhVpnCheck';
+import { hhVpnText } from './hhVpn';
 import {
   sessionWaitingNotice,
   sessionWaitingStage,
@@ -172,6 +174,8 @@ export async function readChosenHhResume(
 export function hhResumeImportFailure(reason: unknown): string {
   const raw = reason instanceof Error ? reason.message : String(reason ?? '');
   switch (raw.split(':')[0].trim()) {
+    case HH_VPN_CHECK:
+      return hhVpnText();
     case 'hh_session_window_gone':
       return t(
         'Окно площадки закрылось, и открыть его заново не удалось. Закройте это окно и нажмите «Подключить hh.ru» ещё раз.',
@@ -253,6 +257,7 @@ export function createHhSessionPoller(dependencies: HhSessionPollDependencies): 
 
 async function pollOnce(dependencies: HhSessionPollDependencies): Promise<HhSessionPollResult> {
   const current = await dependencies.inspectCurrentPage();
+  if (showsHhVpnCheck(current)) throw new Error(HH_VPN_CHECK);
   if (!isSignedInApplicantPage(current)) {
     return { status: 'waiting_for_sign_in', stage: sessionWaitingStage(current) };
   }
@@ -301,9 +306,7 @@ async function pollOnce(dependencies: HhSessionPollDependencies): Promise<HhSess
   }
 
   const first = resumes[0];
-  const read = await readHhResumeFromSession(first.url, dependencies.readSessionPage).catch(
-    () => undefined,
-  );
+  const read = await readOnlyResume(first.url, dependencies.readSessionPage);
   return {
     status: 'ready',
     resumes,
@@ -311,6 +314,17 @@ async function pollOnce(dependencies: HhSessionPollDependencies): Promise<HhSess
     rawUrl: first.url,
     profile,
   };
+}
+
+/** Единственное резюме читается сразу; проверку VPN на его странице не глотаем (B868). */
+function readOnlyResume(
+  url: string,
+  readSessionPage: (url: string) => Promise<SessionPageResult>,
+): Promise<ParsedResume | undefined> {
+  return readHhResumeFromSession(url, readSessionPage).catch((reason: unknown) => {
+    if (isHhVpnCheck(reason)) throw new Error(HH_VPN_CHECK);
+    return undefined;
+  });
 }
 
 function sameResumeUrl(actual: string | undefined, expected: string): boolean {
@@ -326,6 +340,11 @@ function sameResumeUrl(actual: string | undefined, expected: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** B868: вместо страницы hh.ru — его проверка VPN. */
+export function showsHhVpnCheck(page: { readonly url: string; readonly vpnCheck?: boolean }): boolean {
+  return page.vpnCheck === true || isHhVpnCheckUrl(page.url);
 }
 
 function isSignedInApplicantPage(page: SessionInspectionResult): boolean {

@@ -11,7 +11,14 @@ export const HH_RAISE_CAPTCHA_PAUSE_HOURS = 24;
 /** Московское время с кнопки hh.ru «Поднять в ЧЧ:ММ». */
 export const HH_RAISE_CLOCK = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
-export type HhRaiseOutcome = 'ok' | 'captcha' | 'logged_out' | 'foreign_page' | 'too_early' | 'error';
+export type HhRaiseOutcome =
+  | 'ok'
+  | 'captcha'
+  | 'logged_out'
+  | 'foreign_page'
+  | 'too_early'
+  | 'vpn_check'
+  | 'error';
 export type HhRaisePauseReason = 'captcha' | 'logged_out';
 
 export interface B640HhRaiseLastResult {
