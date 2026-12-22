@@ -16,6 +16,7 @@ import {
 } from '../../vacancies/vacancyLetterResumePreview';
 import { Button, Icon, InfoTip, Link, StatusLine, useToast, PrimaryDemoted } from '../kit';
 import { useAsync } from '../responses/data/useAsync';
+import { PROFILE_CHANGED } from '../profile/profileChanged';
 import { buildNodePath } from '../routes';
 import { editsForJob } from './hh/HhResumeEdits';
 import { decideResumeEdit, getResumeEdits } from './model/resumeEditsApi';
@@ -130,19 +131,31 @@ interface StepActionsProps {
   readonly dock: HTMLElement | null;
   /** «Открыть» рядом с одобрением (v2). */
   readonly extra?: ReactNode;
+  readonly awaitsReview?: boolean;
 }
 
-function StepActions({ kind, confirmed, disabled, onConfirm, dock, extra }: StepActionsProps) {
+/** Что делать, когда резюме нет: проверить факты или добавить опыт в профиле. */
+function NoResumeLink({ awaitsReview, demoted }: { awaitsReview?: boolean; demoted: boolean }) {
+  return (
+    <Link
+      className={demoted ? 'btn' : 'btn is-primary'}
+      to={buildNodePath(awaitsReview ? 'p06' : 's01')}
+    >
+      <Icon name={awaitsReview ? 'checkc' : 'profile'} />
+      {awaitsReview ? t('Проверить факты') : t('Открыть профиль')}
+    </Link>
+  );
+}
+
+function StepActions(props: StepActionsProps) {
+  const { kind, confirmed, disabled, onConfirm, dock, extra, awaitsReview } = props;
   // g06s: главная кнопка на странице уже есть.
   const demoted = useContext(PrimaryDemoted);
   // v2: всё на одной странице, «К письму» вести некуда.
   const wide = useContext(WideApplyView) !== null;
   const action =
     kind === 'none' ? (
-      <Link className={demoted ? 'btn' : 'btn is-primary'} to={buildNodePath('s01')}>
-        <Icon name="profile" />
-        {t('Открыть профиль')}
-      </Link>
+      <NoResumeLink awaitsReview={awaitsReview} demoted={demoted} />
     ) : (
       <Button
         variant="primary"
@@ -226,7 +239,21 @@ function useResumeStep(vacancyId: string, approved: ResumeStepProps['approved'])
 
 function titleOf(preview: LetterResumePreview, edits: ResumeEditsState['edits']): string {
   const active = edits.filter((item) => !item.cancelled).length;
+  // B845: места есть, но не проверены — зовём проверить, а не добавлять опыт.
+  if (preview.awaitsReview) return t('Проверьте факты');
   return active > 0 ? editsForJob(active) : TITLES[preview.kind];
+}
+
+/** «В профиле нет мест работы» при непроверенных местах было бы неправдой. */
+const tipOf = (preview: LetterResumePreview): string | undefined =>
+  preview.awaitsReview ? undefined : KIND_TIPS[preview.kind];
+
+/** Факты подтвердили или дочиталось резюме из файла — лист собирается заново (B845). */
+function useReloadOnProfileChange(reload: () => void) {
+  useEffect(() => {
+    window.addEventListener(PROFILE_CHANGED, reload);
+    return () => window.removeEventListener(PROFILE_CHANGED, reload);
+  }, [reload]);
 }
 
 /** «Одобрить резюме»: отказ сервера оставляет кандидата на шаге. */
@@ -258,6 +285,7 @@ function useSheetPeek(document: ResumeDocument | null | undefined, lang: ResumeL
 export function ResumeStep(props: ResumeStepProps) {
   const { vacancyId, approved, confirmed, onConfirm, dock, onDocument } = props;
   const { state, reload, decide, lang } = useResumeStep(vacancyId, approved);
+  useReloadOnProfileChange(reload);
   const { busy, confirm } = useConfirm(onConfirm, state.data?.preview.versionId ?? null);
   const preview = state.data?.preview;
   const edits = state.data?.choices.edits ?? [];
@@ -272,9 +300,7 @@ export function ResumeStep(props: ResumeStepProps) {
         <h2 className="lead-title is-long" id="rs-title">
           {titleOf(preview, edits)}
         </h2>
-        {KIND_TIPS[preview.kind] ? (
-          <InfoTip label={t('Пояснение')} text={KIND_TIPS[preview.kind] ?? ''} />
-        ) : null}
+        {tipOf(preview) ? <InfoTip label={t('Пояснение')} text={tipOf(preview) ?? ''} /> : null}
       </div>
       {edits.length > 0 ? (
         <ResumeEdits edits={edits} readOnly={Boolean(approved)} onDecide={decide} />
@@ -295,6 +321,7 @@ export function ResumeStep(props: ResumeStepProps) {
       <StepActions
         extra={peek.button}
         kind={preview.kind}
+        awaitsReview={preview.awaitsReview}
         confirmed={confirmed}
         disabled={busy || state.status !== 'ready' || Boolean(lang?.busy)}
         onConfirm={confirm}

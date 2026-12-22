@@ -174,6 +174,26 @@ describe('hasAttachableResume', () => {
   });
 });
 
+describe('B845: что говорит подготовка, когда резюме собрать не из чего', () => {
+  it('места есть, но их факты ещё не проверены — их ждут', async () => {
+    const { candidates, candidateId, prepareResume } = await setup();
+    candidates.importResumeEvidence(candidateId, {
+      sourceLabel: 'synthetic',
+      entries: [{ memoryId: 'mem-x', domain: 'role-evidence', statement: 'CTO — Финтех Лаб' }],
+    } as never);
+    candidates.saveResumeDraft(candidateId, {
+      ...EMPTY_RESUME_DRAFT,
+      experience: [{ id: 'exp-1', chronologyMemoryId: 'mem-x', title: 'CTO', current: true, bulletMemoryIds: [] }],
+    }, []);
+    expect((await prepareResume()).json().data).toMatchObject({ ready: false, awaitsReview: true });
+  });
+
+  it('мест работы нет — проверять нечего', async () => {
+    const { prepareResume } = await setup();
+    expect((await prepareResume()).json().data).toMatchObject({ ready: false, awaitsReview: false });
+  });
+});
+
 describe('B601: возврат к прежнему резюме', () => {
   it('резюме вернулось к прежнему виду: заявка получает этот снимок снова, а не остаётся с промежуточным', async () => {
     const { candidates, candidateId, approve, linkedResume } = await setup('Head of Platform');

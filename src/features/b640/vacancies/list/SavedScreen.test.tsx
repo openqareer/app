@@ -1,18 +1,21 @@
 // @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mount, type Mounted } from '../../kit/testDom';
+import { click, mount, type Mounted } from '../../kit/testDom';
 import { CoachApiError } from '../../../coach/apiClient';
 import { SavedScreen } from './SavedScreen';
 
-const pool = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
-vi.mock('../../../vacancies/useMatchedPool', () => ({ useMatchedPool: () => pool.value }));
+/** B845: подборку экран не читает — ни на пустом списке, ни с закладками. */
+const pool = vi.hoisted(() => ({ read: vi.fn() }));
+vi.mock('../../../coach/coachApi', () => ({ getMatchedVacancyPage: pool.read }));
 const saved = vi.hoisted(() => ({ value: new Map<string, object>() }));
 vi.mock('../vacancyLinks', () => ({
   isSaved: (application: unknown) => Boolean(application),
   useVacancyLinks: () => ({ byCluster: saved.value, loading: false, failed: false }),
 }));
 const card = vi.hoisted(() => ({ read: vi.fn() }));
-vi.mock('../b640Api', () => ({ getVacancyCard: card.read }));
+vi.mock('../b640Api', () => ({ getVacancyRow: card.read }));
 const own = vi.hoisted(() => ({ items: [] as Array<{ id: string }>, loaded: true }));
 vi.mock('./useOwnVacancies', () => ({
   useOwnVacancies: () => ({ items: own.items, loaded: own.loaded, remove: async () => undefined }),
@@ -35,6 +38,7 @@ vi.mock('../../kit', async (original) => ({
 let view: Mounted | null = null;
 beforeEach(() => {
   card.read.mockImplementation(() => Promise.reject(new Error('offline')));
+  pool.read.mockClear();
 });
 afterEach(() => {
   view?.unmount();
@@ -44,60 +48,130 @@ afterEach(() => {
   card.read.mockClear();
 });
 
-function text(reading: boolean): string {
-  const row = { cluster: { id: 'c' } };
-  pool.value = { matched: [row], loading: false, reading, failed: false, complete: !reading };
+const row = (id: string, places: readonly string[] = []) => ({
+  cluster: { id, places: places.map((vacancyId) => ({ vacancyId })) },
+  explanation: {},
+});
+
+const flush = () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+
+function text(): string {
   view = mount(<SavedScreen />);
   return view.container.textContent ?? '';
 }
 
+const shown = () => view?.container.textContent ?? '';
+const bookmarks = (...ids: string[]) => new Map(ids.map((id) => [id, {}]));
+const later = () => new Promise<never>(() => undefined);
+
 describe('v06s «Сохранённые» (Д3)', () => {
-  it('подборка дочитывается — ожидание, а не пусто', () => {
-    expect(text(true)).not.toContain('Сохранённых вакансий нет');
+  afterEach(() => expect(pool.read).not.toHaveBeenCalled());
+
+  it('сохранённого нет — «пусто» сразу, ни одного запроса', () => {
+    expect(text()).toContain('Сохранённых вакансий нет');
+    expect(card.read).not.toHaveBeenCalled();
   });
-  it('дочитана — пусто', () => {
-    expect(text(false)).toContain('Сохранённых вакансий нет');
+  it('читает только сохранённые, каждую по её id', async () => {
+    saved.value = bookmarks('c', 'd');
+    card.read.mockImplementation((id: string) => Promise.resolve(row(id)));
+    text();
+    await flush();
+    expect(card.read.mock.calls.map(([id]) => id)).toEqual(['c', 'd']);
+    expect(shown()).toContain('2 сохранённые вакансии');
   });
-  it('найдены не все сохранённые — число не называется; все — называется', () => {
-    saved.value = new Map([
-      ['c', {}],
-      ['d', {}],
-    ]);
-    expect(text(true)).not.toContain('сохранённая вакансия');
+  it('вакансии ещё читаются — ожидание, а не пусто', () => {
+    saved.value = bookmarks('c');
+    card.read.mockImplementation(later);
+    expect(text()).not.toContain('Сохранённых вакансий нет');
+    expect(shown()).toContain('Загружаем сохранённые вакансии');
+  });
+  it('прочитаны не все — число не называется; все — называется', async () => {
+    saved.value = bookmarks('c', 'd');
+    card.read.mockImplementation((id: string) => (id === 'c' ? Promise.resolve(row(id)) : later()));
+    text();
+    await flush();
+    expect(shown()).not.toContain('сохранённая вакансия');
     view?.unmount();
-    expect(text(false)).toContain('1 сохранённая вакансия');
-    view?.unmount();
-    saved.value = new Map([['c', {}]]);
-    expect(text(true)).toContain('1 сохранённая вакансия');
+    saved.value = bookmarks('c');
+    text();
+    await flush();
+    expect(shown()).toContain('1 сохранённая вакансия');
+  });
+  it('два города одной вакансии — одна строка', async () => {
+    saved.value = bookmarks('c', 'd');
+    card.read.mockImplementation((id: string) => Promise.resolve(row(id, ['c', 'd'])));
+    text();
+    await flush();
+    expect(shown()).toContain('1 сохранённая вакансия');
+  });
+  it('не прочиталось — ошибка с повтором, а не пусто; повтор читает только её', async () => {
+    saved.value = bookmarks('c', 'd');
+    card.read.mockImplementation((id: string) =>
+      id === 'c' ? Promise.resolve(row(id)) : Promise.reject(new Error('offline')),
+    );
+    text();
+    await flush();
+    expect(shown()).toContain('Сохранённые вакансии не загрузились');
+    expect(shown()).not.toContain('Сохранённых вакансий нет');
+    card.read.mockClear();
+    card.read.mockImplementation((id: string) => Promise.resolve(row(id)));
+    click(view!.container.querySelector('.vl-err button'));
+    await flush();
+    expect(card.read.mock.calls.map(([id]) => id)).toEqual(['d']);
+    expect(shown()).toContain('2 сохранённые вакансии');
+  });
+  it('закладка на вакансию, которой больше нет в каталоге, ошибкой не считается', async () => {
+    saved.value = bookmarks('c');
+    card.read.mockImplementation(() =>
+      Promise.reject(new CoachApiError('нет', 'vacancy_not_found', false, {}, {})),
+    );
+    text();
+    await flush();
+    expect(shown()).not.toContain('Сохранённые вакансии не загрузились');
+    expect(shown()).toContain('Сохранённых вакансий нет');
+  });
+  it('снял закладку и отменил — прочитанное не читается заново', async () => {
+    const root = createRoot(document.createElement('div'));
+    const render = async (...ids: string[]) => {
+      saved.value = bookmarks(...ids);
+      await act(async () => root.render(<SavedScreen />));
+    };
+    card.read.mockImplementation((id: string) => Promise.resolve(row(id)));
+    await render('c', 'd');
+    await render('d');
+    await render('c', 'd');
+    await act(async () => root.unmount());
+    expect(card.read.mock.calls.map(([id]) => id)).toEqual(['c', 'd']);
   });
   it('сохранённая снята с площадки — остаётся строкой «Вакансия закрыта», число её считает', async () => {
     saved.value = new Map([
       ['c', {}],
       ['gone', { id: 'a1', vacancy: { title: 'IT Director', company: 'Career Passport' } }],
     ]);
-    card.read.mockImplementation(() =>
-      Promise.reject(
-        new CoachApiError('снята', 'vacancy_gone', false, {}, { closedAt: '2026-12-01' }),
-      ),
+    card.read.mockImplementation((id: string) =>
+      id === 'c'
+        ? Promise.resolve(row(id))
+        : Promise.reject(
+            new CoachApiError('снята', 'vacancy_gone', false, {}, { closedAt: '2026-12-01' }),
+          ),
     );
-    text(false);
-    await vi.waitFor(() => expect(view?.container.textContent).toContain('Вакансия закрыта'));
-    expect(view?.container.textContent).toContain('IT Director');
-    expect(view?.container.textContent).toContain('2 сохранённые вакансии');
-    expect(view?.container.textContent).not.toContain('Сохранённых вакансий нет');
+    text();
+    await vi.waitFor(() => expect(shown()).toContain('Вакансия закрыта'));
+    expect(shown()).toContain('IT Director');
+    expect(shown()).toContain('2 сохранённые вакансии');
+    expect(shown()).not.toContain('Сохранённых вакансий нет');
   });
-  it('B843: сохранённая своя вакансия — строкой таблицы, карточку подборки для неё не читаем', () => {
+  it('B843: сохранённая своя вакансия — строкой таблицы, по id из подборки её не читаем', () => {
     saved.value = new Map([['own-1', { id: 'a1' }]]);
     own.items = [{ id: 'own-1' }, { id: 'own-2' }];
-    const shown = text(false);
-    expect(shown).toContain('своя:own-1');
-    expect(shown).not.toContain('своя:own-2');
-    expect(shown).toContain('1 сохранённая вакансия');
+    expect(text()).toContain('своя:own-1');
+    expect(shown()).not.toContain('своя:own-2');
+    expect(shown()).toContain('1 сохранённая вакансия');
     expect(card.read).not.toHaveBeenCalled();
   });
   it('B843: свои вакансии ещё читаются — не «пусто»', () => {
     saved.value = new Map([['own-1', { id: 'a1' }]]);
     own.loaded = false;
-    expect(text(false)).not.toContain('Сохранённых вакансий нет');
+    expect(text()).not.toContain('Сохранённых вакансий нет');
   });
 });
