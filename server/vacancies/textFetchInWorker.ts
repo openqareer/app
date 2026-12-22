@@ -1,3 +1,10 @@
+import {
+  SERIES_BUDGET_MS,
+  type CardRead,
+  type CardSeries,
+  type SeriesAnswer,
+  type SeriesFetch,
+} from './cardSeries';
 import type { WorkdayDetailFetch, WorkdayDetailResponse } from './detailFetch';
 import type { DetailFormat } from './detailTextSources';
 
@@ -6,11 +13,9 @@ import type { DetailFormat } from './detailTextSources';
  * большую часть времени (прод 22.12: 92 такта из 106 за час пропущены из-за стоянок), и раньше
  * массовый проход ждал, пока он успокоится. Запись в базу остаётся в основном потоке.
  */
-export interface TextFetchRequest {
-  readonly id: number;
-  readonly url: string;
-  readonly format: DetailFormat;
-}
+export type TextFetchRequest =
+  | { readonly id: number; readonly url: string; readonly format: DetailFormat }
+  | { readonly id: number; readonly series: CardSeries };
 
 /** Имя и код ошибки: по ним `reasonForError` называет причину. Адреса и текста ошибки здесь нет. */
 export interface TextFetchErrorNote {
@@ -18,8 +23,11 @@ export interface TextFetchErrorNote {
   readonly code?: string;
 }
 
+export type SeriesNote = CardRead | { readonly error: TextFetchErrorNote };
+
 export type TextFetchReply =
   | { readonly id: number; readonly response: WorkdayDetailResponse }
+  | { readonly id: number; readonly series: readonly SeriesNote[] }
   | { readonly id: number; readonly error: TextFetchErrorNote };
 
 export interface TextFetchWorkerHandle {
@@ -42,15 +50,21 @@ export interface TextFetchInWorkerOptions {
 
 export interface TextFetchInWorker {
   readonly fetchDetail: WorkdayDetailFetch;
+  readonly fetchSeries: SeriesFetch;
   /** Остановка процесса: поток снимается, ожидающие получают отказ сети. */
   close(): Promise<void>;
 }
 
+/** То, что нужно движку: запрос карточки и серии. */
+export type TextFetchThread = Pick<TextFetchInWorker, 'fetchDetail' | 'fetchSeries'>;
+
 const DEFAULT_TIMEOUT_MS = 60_000;
 const DEFAULT_GRACE_MS = 1_000;
 
+type Answered = Exclude<TextFetchReply, { error: unknown }>;
+
 interface Pending {
-  readonly resolve: (response: WorkdayDetailResponse) => void;
+  readonly resolve: (reply: Answered) => void;
   readonly reject: (error: Error) => void;
   timer: NodeJS.Timeout;
 }
@@ -67,6 +81,14 @@ function errorFrom({ name, code }: TextFetchErrorNote): Error {
   return error;
 }
 
+export function answerNote(answer: SeriesAnswer): SeriesNote {
+  return 'error' in answer ? { error: errorNote(answer.error) } : answer;
+}
+
+function answerFrom(note: SeriesNote): SeriesAnswer {
+  return 'error' in note ? { error: errorFrom(note.error) } : note;
+}
+
 function createPendingTable() {
   const entries = new Map<number, Pending>();
   const take = (id: number): Pending | undefined => {
@@ -81,7 +103,7 @@ function createPendingTable() {
       const entry = take(reply.id);
       if (!entry) return;
       if ('error' in reply) entry.reject(errorFrom(reply.error));
-      else entry.resolve(reply.response);
+      else entry.resolve(reply);
     },
     rejectAll: (name: string): void => {
       for (const id of [...entries.keys()]) take(id)?.reject(errorFrom({ name }));
@@ -103,6 +125,29 @@ function listen(
   current.on('exit', () => drop('WorkerExited'));
   // Простаивающий поток не держит процесс при остановке обслуживания.
   current.unref();
+}
+
+/** Одно сообщение потоку и его ответ; `waitMs` — страховка, если поток замолчал. */
+type AskThread = (
+  url: string,
+  waitMs: number,
+  request: (id: number) => TextFetchRequest,
+) => Promise<Answered>;
+
+function fetchesOver(ask: AskThread, timeoutMs: number): TextFetchThread {
+  return {
+    fetchDetail: async (url, format) => {
+      const reply = await ask(url, timeoutMs, (id) => ({ id, url, format }));
+      if (!('response' in reply)) throw errorFrom({ name: 'WorkerMismatch' });
+      return reply.response;
+    },
+    fetchSeries: async (series) => {
+      const waitMs = SERIES_BUDGET_MS + timeoutMs;
+      const reply = await ask(series.urls[0]!, waitMs, (id) => ({ id, series }));
+      if (!('series' in reply)) throw errorFrom({ name: 'WorkerMismatch' });
+      return reply.series.map(answerFrom);
+    },
+  };
 }
 
 export function createTextFetchInWorker(options: TextFetchInWorkerOptions): TextFetchInWorker {
@@ -134,20 +179,20 @@ export function createTextFetchInWorker(options: TextFetchInWorkerOptions): Text
     void current.terminate().catch(() => undefined);
   };
 
-  const fetchDetail: WorkdayDetailFetch = (url, format) => {
+  const ask: AskThread = (url, waitMs, request) => {
     if (closed) return Promise.reject(errorFrom({ name: 'WorkerClosed' }));
     const current = ensureWorker();
     const id = nextId++;
-    return new Promise<WorkdayDetailResponse>((resolve, reject) => {
+    return new Promise((resolve, reject) => {
       const entry: Pending = {
         resolve,
         reject,
         timer: setTimeout(() => {
           entry.timer = setTimeout(() => onStuck(url, current), graceMs);
-        }, timeoutMs),
+        }, waitMs),
       };
       pending.add(id, entry);
-      current.postMessage({ id, url, format });
+      current.postMessage(request(id));
     });
   };
 
@@ -159,5 +204,5 @@ export function createTextFetchInWorker(options: TextFetchInWorkerOptions): Text
     await current.terminate().catch(() => undefined);
   };
 
-  return { fetchDetail, close };
+  return { ...fetchesOver(ask, timeoutMs), close };
 }

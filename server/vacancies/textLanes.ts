@@ -130,7 +130,8 @@ function lanesOf(boards: readonly string[], rules: LaneRules): Lane[] {
   }));
 }
 
-const load = (lane: Lane): number => (lane.busy + lane.taken) / lane.weight;
+/** Нагрузка вместе с местом, которое сейчас выдаётся: так большой вес берёт свои три, а не одно. */
+const load = (lane: Lane): number => (lane.busy + lane.taken + 1) / lane.weight;
 
 /**
  * B891: семейство делит такт (не больше `perTick` досок), у хоста один запрос за раз и пауза.

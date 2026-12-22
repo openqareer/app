@@ -144,3 +144,25 @@ export class AttemptLog {
     return [...tried].filter(([, count]) => count >= this.max).map(([id]) => id);
   }
 }
+
+/** B886: столько пачек подряд без единого текста; на одиночном пути пачкой считаются пять карточек. */
+const NO_TEXT_BATCHES = 5;
+const NO_TEXT_SINGLE_BATCH = 5;
+
+/** B891: ответы без текста подряд по площадке: дошла до предела — у неё текста нет, спрашивать незачем. */
+export class NoTextStreak {
+  private readonly bySource = new Map<string, number>();
+
+  add(sourceId: string, count: number): void {
+    this.bySource.set(sourceId, (this.bySource.get(sourceId) ?? 0) + count);
+  }
+
+  forget(sourceId: string): void {
+    this.bySource.delete(sourceId);
+  }
+
+  reached(sourceId: string, batch: number): boolean {
+    const limit = NO_TEXT_BATCHES * Math.max(NO_TEXT_SINGLE_BATCH, batch);
+    return (this.bySource.get(sourceId) ?? 0) >= limit;
+  }
+}

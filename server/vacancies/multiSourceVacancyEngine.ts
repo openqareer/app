@@ -132,6 +132,7 @@ import {
   type WorkdayDescriptionReport,
   type WorkdayDetailFetch,
 } from './workdayDescriptions';
+import type { TextFetchThread } from './textFetchInWorker';
 import { hhTextNeedsRead } from './hhStubText';
 import { withLoadedText } from './hhLoadedText';
 import { isHhSource } from '../../shared/hhVacancySource';
@@ -586,7 +587,7 @@ export class MultiSourceVacancyEngine {
   private readonly descriptionLoader?: VacancyDescriptionLoader;
   private readonly descriptionLoads = new Map<string, Promise<VacancyDescriptionLoadResult>>();
   private readonly workdayDetailFetch?: WorkdayDetailFetch;
-  private readonly textFetchThread?: WorkdayDetailFetch;
+  private readonly textFetchThread?: TextFetchThread;
   private workdayDescriptions?: WorkdayDescriptionBackfill;
   private hhCatalogText?: HhCatalogTextBackfill;
   private lastHhSideStepAt = 0;
@@ -606,7 +607,7 @@ export class MultiSourceVacancyEngine {
     /** Роли кандидатов для очереди текста hh (02.11); без них очередь — каталог и пул. */
     workdayDetailFetch?: WorkdayDetailFetch;
     /** B886: запрос и разбор текста в отдельном потоке; без него — прежний путь. */
-    textFetchThread?: WorkdayDetailFetch;
+    textFetchThread?: TextFetchThread;
     /** Источник сейчас нельзя опрашивать (пауза бюджета LinkedIn): место в волне не занимает. */
     holdSource?: (source: VacancySourceConfig) => boolean;
     loadRequestedSource?: (sourceId: string) => VacancySourceConfig | undefined;
@@ -3119,13 +3120,17 @@ export function textFillPerTick(raw: string | undefined): { familyPerTick?: numb
  * B886: в своём потоке запросы от стоянки не зависят, и такт её не ждёт.
  */
 function textFetchOptions(
-  thread: WorkdayDetailFetch | undefined,
+  thread: TextFetchThread | undefined,
 ): Pick<
   ConstructorParameters<typeof WorkdayDescriptionBackfill>[0],
-  'fetchDetail' | 'maxInFlight' | 'loopStallMs'
+  'fetchDetail' | 'fetchSeries' | 'maxInFlight' | 'loopStallMs'
 > {
   return thread
-    ? { fetchDetail: thread, maxInFlight: TEXT_FETCH_MAX_IN_FLIGHT }
+    ? {
+        fetchDetail: thread.fetchDetail,
+        fetchSeries: thread.fetchSeries,
+        maxInFlight: TEXT_FETCH_MAX_IN_FLIGHT,
+      }
     : { loopStallMs: () => recentEventLoopStallMs(30_000) };
 }
 

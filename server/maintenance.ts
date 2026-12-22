@@ -281,7 +281,7 @@ const composed = composeVacancyEngine({
   // B756: где стоит выборка hh.ru — соединение, тело или цикл событий процесса.
   onHhFetch: (event) => hhFetchSummary.record(event),
   ...(hhFetchInWorker ? { hhDirect: hhFetchInWorker.transport } : {}),
-  ...(textFetchInWorker ? { textFetchThread: textFetchInWorker.fetchDetail } : {}),
+  ...(textFetchInWorker ? { textFetchThread: textFetchInWorker } : {}),
   // HTTP ждёт запись на главном потоке: между транзакциями кластеров ему нужен зазор.
   clusterWritePause: pauseClusterWrite,
 });

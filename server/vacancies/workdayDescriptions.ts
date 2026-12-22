@@ -1,4 +1,5 @@
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
+import { askCard, SERIES_CARDS, type SeriesAnswer, type SeriesFetch } from './cardSeries';
 import { askBulk, BulkQueue, type BulkAnswer, type BulkCard } from './bulkText';
 import {
   asksToWait,
@@ -14,6 +15,7 @@ import {
 } from './detailTextSources';
 import { logGoneEvidence } from './goneEvidence';
 import { siteTextKnown } from './companySitePage';
+import type { TextBackfillOptions, WorkdayDescriptionPool } from './textFillOptions';
 import {
   countByFamily,
   familyOf,
@@ -23,11 +25,13 @@ import {
 } from './textFillReport';
 import { countLanes, HostPace, hostKey, pickLanes, type LaneReport } from './textLanes';
 import { WORKDAY_SOURCE_PREFIX } from './workdayBoardSources';
+import { TextByUrl } from './textByUrl';
 import { withWorkdayText } from './workdayText';
 import {
   AttemptLog,
   FailureLog,
   NETWORK_REASONS,
+  NoTextStreak,
   reasonForError,
   reasonForStatus,
   type FailureReason,
@@ -59,34 +63,7 @@ const BULK_PARSE_MS = 5_000;
 
 export { fetchWorkdayDetail, type WorkdayDetailFetch, type WorkdayDetailResponse };
 export { mergeWorkdaySnapshot, withWorkdayText } from './workdayText';
-export type { TextFillGate, WorkdayDescriptionReport };
-
-/** Ровно то, что шагу нужно от хранилища пула. */
-export interface WorkdayDescriptionPool {
-  loadVacanciesWithoutFullText(
-    sourceId: string,
-    limit: number,
-    excludeIds: readonly string[],
-  ): UnifiedVacancy[] | Promise<UnifiedVacancy[]>;
-  mergeSourceSlice(sourceId: string, vacancies: readonly UnifiedVacancy[]): unknown;
-  markExpired(vacancyIds: readonly string[], atIso: string): number;
-  /** B891: площадки с карточкой, которую открыл человек; её читают всегда. Один запрос на такт. */
-  sourcesWithPriority?(): readonly string[];
-  /** B886: площадки, у которых есть записи в очереди на текст; без метода обходятся все подряд. */
-  sourcesNeedingText?(): ReadonlySet<string>;
-  /** B891: ворота дозаполнения для журнала; без них журнал молчит о причине простоя. */
-  textFillGateState?(): {
-    open: boolean;
-    wal: boolean;
-    room: boolean;
-    walMb: number;
-    moving?: boolean;
-  };
-  /** B891: текст записан; скрытая «без текста» карточка возвращается в каталог. */
-  textArrived?(vacancyId: string): void;
-  /** B886: описания нет на самой площадке; карточка уходит из очереди и после перезапуска. */
-  textAbsent?(vacancies: readonly UnifiedVacancy[]): void;
-}
+export type { TextFillGate, WorkdayDescriptionPool, WorkdayDescriptionReport };
 
 export function isWorkdaySource(sourceId: string): boolean {
   return sourceId.startsWith(WORKDAY_SOURCE_PREFIX);
@@ -111,9 +88,6 @@ interface SourceAt {
   readonly position: number;
 }
 
-/** Тексты досок-близнецов (один хост, два сайта) держатся в памяти недолго: хватает на соседний такт. */
-const TEXT_BY_URL_MAX = 500;
-
 const DEFAULT_THROTTLE_PAUSE_MS = 15 * 60_000;
 /**
  * B761 25.11, прод: 12,7 из 13,7 тыс. площадок без единой записи на дочитку стоили 87 с
@@ -128,10 +102,6 @@ const IDLE_PAUSE_JITTER = 0.2;
  * базе занимал 38 с первой минуты (прод 25.11, 07:30Z): обход большой площадки — десятки мс.
  */
 const PROBE_BUDGET_MS = 2_000;
-/** B891: столько ответов без текста подряд — и площадка ждёт часы: у неё текста нет, спрашивать незачем. */
-/** B886: столько пачек подряд без единого текста; на одиночном пути пачкой считаются пять карточек. */
-const NO_TEXT_BATCHES = 5;
-const NO_TEXT_SINGLE_BATCH = 5;
 const NO_TEXT_PAUSE_MS = 6 * 60 * 60_000;
 /** Стоянка цикла от этого порога обрывает запросы по таймауту: массовый такт пропускается. */
 const LOOP_STALL_SKIP_MS = 3_000;
@@ -140,6 +110,7 @@ export class WorkdayDescriptionBackfill {
   private readonly pool: WorkdayDescriptionPool;
   private readonly sourceIds: () => readonly string[];
   private readonly fetchDetail: WorkdayDetailFetch;
+  private readonly fetchSeries: SeriesFetch | undefined;
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly perSource: number;
   private readonly maxAttempts: number;
@@ -158,8 +129,7 @@ export class WorkdayDescriptionBackfill {
   private readonly boardUrl: (sourceId: string) => string | undefined;
   /** B886: запросы идут в потоке — общий темп действует и для `threadPace`. */
   private readonly threaded: boolean;
-  /** B891: текст карточки по адресу: одна карточка — один запрос, даже если она лежит на двух досках. */
-  private readonly textByUrl = new Map<string, string>();
+  private readonly textByUrl = new TextByUrl();
   /** B891: когда хост семейства можно спрашивать снова. */
   private readonly hostPace = new HostPace();
   /** B886: когда площадка последний раз получила место в работе. */
@@ -175,45 +145,17 @@ export class WorkdayDescriptionBackfill {
   private readonly inFlight = new Set<string>();
   /** B891: половины упавших пачек и номера на одиночную проверку. */
   private readonly bulkQueue = new BulkQueue();
-  /** B891: ответы без текста подряд по площадке. */
-  private readonly noTextStreak = new Map<string, number>();
+  /** Доски с карточкой, которую открыл человек: она идёт одна, серию не ждёт. */
+  private opened: ReadonlySet<string> = new Set();
+  private readonly noTextStreak = new NoTextStreak();
   /** С какого места списка площадок продолжается обход без известной работы. */
   private probeCursor = 0;
 
-  constructor(options: {
-    pool: WorkdayDescriptionPool;
-    sourceIds: () => readonly string[];
-    fetchDetail?: WorkdayDetailFetch;
-    sleep?: (ms: number) => Promise<void>;
-    perSource?: number;
-    maxAttempts?: number;
-    delayMs?: number;
-    now?: () => number;
-    random?: () => number;
-    /** Часы бюджета обхода, мс. */
-    elapsed?: () => number;
-    defaultIntervalMs?: number;
-    /** B891: есть ли на диске место под дозаполнение; без места такт никого не спрашивает. */
-    hasRoom?: () => boolean;
-    /** B891: массовое дозаполнение семейств досок включено (флаг); без него — только открытые карточки. */
-    massFill?: () => boolean;
-    /** B891: сколько досок семейства за такт; без него — число из читалки (`family.perTick`). */
-    familyPerTick?: number;
-    /** B891: сколько номеров в списочном запросе; без числа — по одной карточке на запрос. */
-    bulkSize?: number;
-    /** B891: самая долгая стоянка цикла событий за последние секунды (уже снятое значение монитора). */
-    loopStallMs?: () => number;
-    /**
-     * B886: сколько досок семейств может быть в работе сразу — от запроса до записи. Пока основной
-     * процесс стоит, готовые ответы копятся в пределах этого числа, новых запросов нет.
-     */
-    maxInFlight?: number;
-    /** B886: адрес доски: по нему узнаётся узел площадки, общий для многих досок. */
-    boardUrl?: (sourceId: string) => string | undefined;
-  }) {
+  constructor(options: TextBackfillOptions) {
     this.pool = options.pool;
     this.sourceIds = options.sourceIds;
     this.fetchDetail = options.fetchDetail ?? fetchWorkdayDetail;
+    this.fetchSeries = options.fetchSeries;
     this.sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
     this.perSource = options.perSource ?? DEFAULT_PER_SOURCE;
     this.maxAttempts = options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
@@ -324,6 +266,7 @@ export class WorkdayDescriptionBackfill {
     const room = this.hasRoom();
     const mass = this.massFill() && this.loopCalm();
     const priority = new Set(this.pool.sourcesWithPriority?.() ?? []);
+    this.opened = priority;
     const needing = this.pool.sourcesNeedingText?.();
     const eligible = this.sourceIds()
       .map((sourceId, position) => ({ sourceId, position }))
@@ -422,7 +365,9 @@ export class WorkdayDescriptionBackfill {
     const pace = this.paceOf(sourceId);
     const host = pace && this.hostOf(sourceId, pace);
     if (host) this.hostPace.wait(host, this.now() + interval);
-    const batch = await this.nextBatch(sourceId, source, paced);
+    // Решается один раз: карточку могут открыть, пока читается очередь.
+    const inSeries = this.takesSeries(sourceId, source);
+    const batch = await this.nextBatch(sourceId, source, inSeries);
     if (batch.length === 0) {
       this.idle.add(sourceId);
       this.nextDueAt.set(sourceId, this.now() + this.idlePauseMs());
@@ -430,10 +375,17 @@ export class WorkdayDescriptionBackfill {
     }
     this.idle.delete(sourceId);
     if (source?.anySite) return this.stepSite(sourceId, source, batch[0]!, interval, failures);
-    const outcomes =
-      source?.bulk && batch.length > 1
-        ? await this.loadBulk(sourceId, source, batch, failures)
-        : await this.loadEach(sourceId, batch, failures);
+    let outcomes: Outcome[];
+    if (source?.bulk && batch.length > 1) {
+      outcomes = await this.loadBulk(sourceId, source, batch, failures);
+    } else if (source && host && inSeries) {
+      outcomes = await this.loadSeries(sourceId, source, batch, failures);
+      // Последний запрос серии только что прошёл: пауза хоста считается от него.
+      this.nextDueAt.set(sourceId, this.now() + interval);
+      this.hostPace.wait(host, this.now() + interval);
+    } else {
+      outcomes = await this.loadEach(sourceId, batch, failures);
+    }
     this.settlePace(sourceId, source, host ?? sourceId, outcomes, failures);
     return outcomes;
   }
@@ -456,9 +408,10 @@ export class WorkdayDescriptionBackfill {
       this.hostPace.answered(host);
     }
     // Площадка молчит о тексте: пауза на часы; после неё счёт с начала, спрошенные не повторяются.
-    if ((this.noTextStreak.get(sourceId) ?? 0) >= this.noTextLimit(source)) {
+    const batch = source?.bulk ? Math.min(this.bulkSize, source.bulk.size) : 1;
+    if (this.noTextStreak.reached(sourceId, batch)) {
       this.nextDueAt.set(sourceId, this.now() + NO_TEXT_PAUSE_MS);
-      this.noTextStreak.delete(sourceId);
+      this.noTextStreak.forget(sourceId);
     }
   }
 
@@ -497,25 +450,34 @@ export class WorkdayDescriptionBackfill {
     }
   }
 
-  private noTextLimit(source: DetailTextSource | undefined): number {
-    const batch = source?.bulk ? Math.min(this.bulkSize, source.bulk.size) : 1;
-    return NO_TEXT_BATCHES * Math.max(NO_TEXT_SINGLE_BATCH, batch);
+  /** Площадка со своей паузой и без списочного запроса: иначе за место приходил бы один текст. */
+  private takesSeries(sourceId: string, source: DetailTextSource | undefined): boolean {
+    return (
+      this.fetchSeries !== undefined &&
+      source?.intervalMs !== undefined &&
+      !source.bulk &&
+      !source.anySite &&
+      this.paceOf(sourceId) !== undefined &&
+      !this.opened.has(sourceId)
+    );
+  }
+
+  private batchSize(source: DetailTextSource | undefined, inSeries: boolean): number {
+    if (source?.bulk && this.bulkSize > 1) return Math.min(this.bulkSize, source.bulk.size);
+    if (inSeries) return SERIES_CARDS;
+    return source?.intervalMs === undefined ? this.perSource : 1;
   }
 
   private async nextBatch(
     sourceId: string,
     source: DetailTextSource | undefined,
-    paced: boolean,
+    inSeries: boolean,
   ): Promise<readonly UnifiedVacancy[]> {
     const pending = this.bulkQueue.nextPending(sourceId);
     if (pending) return pending;
     const loaded = await this.pool.loadVacanciesWithoutFullText(
       sourceId,
-      source?.bulk && this.bulkSize > 1
-        ? Math.min(this.bulkSize, source.bulk.size)
-        : paced
-          ? 1
-          : this.perSource,
+      this.batchSize(source, inSeries),
       [...this.attempts.exhausted(sourceId), ...this.bulkQueue.awaiting(sourceId)],
     );
     if (loaded.length > 0) return loaded;
@@ -537,6 +499,56 @@ export class WorkdayDescriptionBackfill {
       if (outcome === 'offline' || outcome === 'throttled') break;
     }
     return outcomes;
+  }
+
+  /** Карточки по одной спрашивает и разбирает поток; здесь остаются исходы и одна короткая запись. */
+  private async loadSeries(
+    sourceId: string,
+    source: DetailTextSource,
+    batch: readonly UnifiedVacancy[],
+    failures: FailureLog,
+  ): Promise<Outcome[]> {
+    const outcomes: Outcome[] = [];
+    const found: { vacancy: UnifiedVacancy; text: string }[] = [];
+    const textless: UnifiedVacancy[] = [];
+    const asked: { vacancy: UnifiedVacancy; url: string }[] = [];
+    for (const vacancy of batch) {
+      const url = source.detailUrl(sourceId, vacancy);
+      const known = url && this.textByUrl.get(url);
+      if (!url) {
+        outcomes.push(this.fail(failures, vacancy.id, sourceId, 'no_url', this.maxAttempts));
+      } else if (known) found.push({ vacancy, text: known });
+      else asked.push({ vacancy, url });
+    }
+    const answers = await this.askSeries(
+      sourceId,
+      source,
+      asked.map(({ url }) => url),
+    );
+    for (const [index, answer] of answers.entries()) {
+      const { vacancy, url } = asked[index]!;
+      const settled = this.settleAnswer(sourceId, source, vacancy, url, answer, failures);
+      if (typeof settled !== 'object') outcomes.push(settled);
+      else if (settled.text) {
+        this.textByUrl.remember(url, settled.text);
+        found.push({ vacancy, text: settled.text });
+      } else textless.push(vacancy);
+    }
+    outcomes.push(...this.storeChunk(sourceId, found, failures));
+    outcomes.push(...this.noteTextless(sourceId, textless, failures));
+    if (outcomes.includes('loaded')) this.noTextStreak.forget(sourceId);
+    return outcomes;
+  }
+
+  private async askSeries(
+    sourceId: string,
+    { format, intervalMs = 0, intervalJitterMs = 0 }: DetailTextSource,
+    urls: readonly string[],
+  ): Promise<readonly SeriesAnswer[]> {
+    if (urls.length === 0) return [];
+    const series = { sourceId, urls, format, intervalMs, jitterMs: intervalJitterMs };
+    // Поток упал: отказ сети на одну карточку, остальные ждут следующей серии.
+    return this.fetchSeries!(series).catch((error: unknown) => [{ error }]);
   }
 
   /** Один запрос на пачку. Упавшая пачка даёт один отказ и делится; карточки попыток не теряют. */
@@ -621,7 +633,7 @@ export class WorkdayDescriptionBackfill {
       failures.add(sourceId, 'bad_body');
     }
     outcomes.push(...this.noteTextless(sourceId, textless, failures));
-    if (outcomes.includes('loaded')) this.noTextStreak.delete(sourceId);
+    if (outcomes.includes('loaded')) this.noTextStreak.forget(sourceId);
     return outcomes;
   }
 
@@ -636,7 +648,7 @@ export class WorkdayDescriptionBackfill {
     reason: FailureReason = 'no_text',
   ): Outcome[] {
     if (vacancies.length === 0) return [];
-    this.noTextStreak.set(sourceId, (this.noTextStreak.get(sourceId) ?? 0) + vacancies.length);
+    this.noTextStreak.add(sourceId, vacancies.length);
     const { textAbsent } = this.pool;
     const kept = textAbsent !== undefined && this.write(failures, () => textAbsent(vacancies));
     return vacancies.map(({ id }): Outcome => {
@@ -679,12 +691,26 @@ export class WorkdayDescriptionBackfill {
       return this.fail(failures, vacancy.id, sourceId, 'no_url', this.maxAttempts);
     const known = this.textByUrl.get(url);
     if (known !== undefined) return this.store(failures, sourceId, vacancy, known);
-    let response: WorkdayDetailResponse;
-    try {
-      response = await this.fetchDetail(url, source.format);
-    } catch (error: unknown) {
-      return this.fail(failures, vacancy.id, sourceId, reasonForError(error));
-    }
+    const answer = await askCard({ sourceId, format: source.format }, url, this.fetchDetail);
+    const settled = this.settleAnswer(sourceId, source, vacancy, url, answer, failures);
+    if (typeof settled !== 'object') return settled;
+    if (!settled.text) return this.noteTextless(sourceId, [vacancy], failures)[0]!;
+    this.textByUrl.remember(url, settled.text);
+    return this.store(failures, sourceId, vacancy, settled.text);
+  }
+
+  /** Исход отказа — сразу; текст (или пустая страница) возвращается вызвавшему: запись его. */
+  private settleAnswer(
+    sourceId: string,
+    source: DetailTextSource,
+    vacancy: UnifiedVacancy,
+    url: string,
+    answer: SeriesAnswer,
+    failures: FailureLog,
+  ): Outcome | { readonly text: string } {
+    if ('error' in answer)
+      return this.fail(failures, vacancy.id, sourceId, reasonForError(answer.error));
+    const { response, text, gone } = answer;
     if (asksToWait(response, source.backoffOn403 === true)) {
       if (response.challenged) failures.add(sourceId, 'challenge');
       return 'throttled';
@@ -693,20 +719,11 @@ export class WorkdayDescriptionBackfill {
       const refused = this.siteRefusal(url, response);
       if (refused) return this.noteTextless(sourceId, [vacancy], failures, refused)[0]!;
     }
-    if (response.status === 404 || response.status === 410)
+    if (gone || response.status === 404 || response.status === 410)
       return this.expire(failures, vacancy.id, sourceId, response.status, url);
-    const fullText = response.status === 200 ? source.readText(response.payload) : '';
-    if (!fullText && response.status === 200 && source.isGone?.(response.payload)) {
-      return this.expire(failures, vacancy.id, sourceId, response.status, url);
-    }
-    if (!fullText && response.status === 200) {
-      return this.noteTextless(sourceId, [vacancy], failures)[0]!;
-    }
-    if (!fullText) {
-      return this.fail(failures, vacancy.id, sourceId, reasonForStatus(response.status));
-    }
-    this.remember(url, fullText);
-    return this.store(failures, sourceId, vacancy, fullText);
+    return response.status === 200
+      ? { text }
+      : this.fail(failures, vacancy.id, sourceId, reasonForStatus(response.status));
   }
 
   /**
@@ -735,7 +752,7 @@ export class WorkdayDescriptionBackfill {
       return 'failed';
     }
     this.attempts.forget(sourceId, id);
-    this.noTextStreak.delete(sourceId);
+    this.noTextStreak.forget(sourceId);
     logGoneEvidence('detail_text', { id, url, status });
     return 'gone';
   }
@@ -744,24 +761,11 @@ export class WorkdayDescriptionBackfill {
     failures: FailureLog,
     sourceId: string,
     vacancy: UnifiedVacancy,
-    fullText: string,
+    text: string,
   ): Outcome {
-    const merge = () => this.pool.mergeSourceSlice(sourceId, [withWorkdayText(vacancy, fullText)]);
-    if (!this.write(failures, merge)) {
-      failures.add(sourceId, 'write_failed');
-      return 'failed';
-    }
-    this.write(failures, () => this.pool.textArrived?.(vacancy.id));
-    this.attempts.forget(sourceId, vacancy.id);
-    this.noTextStreak.delete(sourceId);
-    return 'loaded';
-  }
-
-  private remember(url: string, text: string): void {
-    this.textByUrl.set(url, text);
-    if (this.textByUrl.size > TEXT_BY_URL_MAX) {
-      this.textByUrl.delete(this.textByUrl.keys().next().value as string);
-    }
+    const outcome = this.storeChunk(sourceId, [{ vacancy, text }], failures)[0]!;
+    if (outcome === 'loaded') this.noTextStreak.forget(sourceId);
+    return outcome;
   }
 
   /**
