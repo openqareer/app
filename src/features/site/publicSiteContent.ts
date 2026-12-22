@@ -24,7 +24,7 @@ export const WEBSITE_ID = `${SITE_ORIGIN}/#website`;
 
 export const LANDING_TITLE_SEO = 'Какую работу выбрать и кем работать по резюме · OpenQareer';
 export const LANDING_DESCRIPTION =
-  'Загрузите резюме и узнайте, какую работу выбрать и кем можно работать: должности по опыту, зарплаты и вакансии с процентом совпадения.';
+  'ИИ найдёт вакансии под ваш опыт, сделает резюме под вакансию и сопроводительное письмо. Отклик на вакансию уходит в одно нажатие. Начните бесплатно.';
 
 export interface PipelineStep {
   readonly title: string;

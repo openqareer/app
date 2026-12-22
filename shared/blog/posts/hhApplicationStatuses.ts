@@ -25,7 +25,7 @@ export const HH_APPLICATION_STATUSES: Guide = {
     },
   },
   publishedAt: '2026-12-21',
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-22',
   primaryAction: {
     label: 'Собрать отклики в одном списке',
     href: '/signup',
@@ -161,7 +161,7 @@ export const HH_APPLICATION_STATUSES: Guide = {
     {
       question: 'OpenQareer отправляет отклики на hh.ru за меня?',
       answer:
-        'Нет. Сервис готовит резюме и письмо, а отправляете вы. Автоотклики обещаны на тарифе Max, сейчас их нет.',
+        'Да, по вашему нажатию. ИИ готовит резюме и письмо, вы их видите и нажимаете, а приложение для Mac или Windows отправляет отклик на hh.ru. Без нажатия ничего не уходит.',
     },
   ],
   sources: [
