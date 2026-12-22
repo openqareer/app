@@ -60,6 +60,11 @@ describe('короткая строка подбора (B878)', () => {
     },
   );
 
+  it.each(['src-a:1\nx', 'src-a:1\0x', '{src-a:1x'])('id %j хранится обычным JSON', (id) => {
+    const source = vacancy(1, { id, fingerprint: id });
+    expect(packMatchRow(id, source)).toBe(JSON.stringify(source));
+  });
+
   it('обычная запись занимает вдвое меньше места', () => {
     const source = vacancy(1, { location: 'Москва' });
     const pack = packMatchRow(source.id, source);

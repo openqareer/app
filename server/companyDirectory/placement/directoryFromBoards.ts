@@ -36,7 +36,7 @@ export function topCompanyName(database: DatabaseSync, sourceId: string): string
     .prepare(
       `SELECT ${matchField('c.projection', 'company')} AS name, count(*) AS n
       FROM (SELECT ${matchSource('i.id')} AS projection FROM vacancy_pool_index i
-             WHERE i.source_id = ? AND i.expired = 0) c
+             WHERE i.source_id = ? AND i.expired = 0 LIMIT -1) c
      WHERE c.projection IS NOT NULL GROUP BY 1 ORDER BY n DESC LIMIT 1`,
     )
     .get(sourceId) as { name: string | null } | undefined;

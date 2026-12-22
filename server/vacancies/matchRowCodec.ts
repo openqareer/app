@@ -118,8 +118,12 @@ export function readMatchRow(id: string, packed: string): unknown {
   return expand(id, parsed as Row);
 }
 
+/** Id стоит перед массивом до перевода строки: с такими знаками границу не найти. */
+const AMBIGUOUS_ID = /^\{|[\n\0]/u;
+
 export function packMatchRow(id: string, projection: UnifiedVacancy): string {
   const plain = JSON.stringify(projection);
+  if (AMBIGUOUS_ID.test(id)) return plain;
   try {
     const packed = compact(projection);
     if (isDeepStrictEqual(readMatchRow(id, packed), JSON.parse(plain))) return packed;

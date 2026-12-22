@@ -13,7 +13,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { packMatchRow, readMatchRow } from './matchRowCodec';
 
-/** Между id и массивом: ни в id, ни в JSON перевода строки не бывает. */
+/** Между id и массивом; id с переводом строки `packMatchRow` хранит обычным JSON. */
 const SEPARATOR = '\n';
 
 const packed = (id: string, column: string): string =>
