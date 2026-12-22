@@ -20,12 +20,8 @@ import { splitAuthPath } from '../shared/authLanguagePath';
 import { loadAuthPages } from './features/site/authPagesLoader';
 import { prepareAuthLanguage } from './features/site/authLanguage';
 import { APP_SIGN_IN_PATH } from './features/site/appSignIn';
-import { getStoredSessionToken } from './features/coach/apiClient';
-import {
-  prepareAppSignInLanguage,
-  prepareDesktopSignInLanguage,
-} from './features/i18n/interfaceLanguage';
-import { readSavedDesktopSessionToken } from './services/desktop/desktopSessionToken';
+import { prepareAppSignInLanguage } from './features/i18n/interfaceLanguage';
+import { openDesktopWindow } from './features/i18n/desktopStartup';
 import { captureEmbeddedLandingStats } from './features/site/embeddedLandingStats';
 import { isTauriEnvironment } from './services/desktop/desktopBridge';
 import { installExternalLinkInterceptor } from './services/desktop/externalLinkInterceptor';
@@ -76,18 +72,8 @@ if (!isTauriEnvironment() && authPath.language !== 'ru') {
     .catch(() => undefined)
     .then(mountApp);
 } else {
-  // B874: до входа окно говорит на языке системы.
-  void hasDesktopSession()
-    .then(prepareDesktopSignInLanguage)
-    .catch(() => undefined)
-    .then(mountApp);
-}
-
-/** Вход может лежать только в файле приложения: WebKit теряет `localStorage` (B327). */
-async function hasDesktopSession(): Promise<boolean> {
-  return Boolean(
-    getStoredSessionToken() ?? (await readSavedDesktopSessionToken().catch(() => null)),
-  );
+  // B874: до входа окно говорит на языке системы и открывается не позже чем через 1,5 с.
+  void openDesktopWindow(mountApp);
 }
 
 if (isTauriEnvironment()) {

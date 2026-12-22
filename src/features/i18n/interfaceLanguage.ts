@@ -48,13 +48,19 @@ function signedOutLanguage(tags: readonly string[]): 'ru' | 'en' {
   return acceptedInterfaceLanguage(tags.join(','), ['ru', 'en']) ?? 'en';
 }
 
-async function applyDictionary(language: TranslatedLanguage): Promise<void> {
+/** `isStale` — окно уже нарисовано: словарь, приехавший поздно, перевёл бы его наполовину. */
+async function applyDictionary(
+  language: TranslatedLanguage,
+  isStale: () => boolean = () => false,
+): Promise<void> {
   try {
     const [{ activateDictionary }, { DICTIONARIES }] = await Promise.all([
       import('./activateDictionary'),
       import('./dictionaries'),
     ]);
     const { messages } = await DICTIONARIES[language]();
+    // Отметку языка для нарисованного окна ставит тот, кто его рисовал.
+    if (isStale()) return;
     activateDictionary(language, messages);
     document.documentElement.lang = language;
   } catch {
@@ -63,9 +69,9 @@ async function applyDictionary(language: TranslatedLanguage): Promise<void> {
 }
 
 /** Готовит язык до загрузки кабинета; для русского ждать нечего — `null`. */
-export function prepareInterfaceLanguage(): Promise<void> | null {
+export function prepareInterfaceLanguage(isStale?: () => boolean): Promise<void> | null {
   loadedLanguage = rememberedLanguage();
-  return loadedLanguage === SOURCE_LANGUAGE ? null : applyDictionary(loadedLanguage);
+  return loadedLanguage === SOURCE_LANGUAGE ? null : applyDictionary(loadedLanguage, isStale);
 }
 
 /**
@@ -94,10 +100,18 @@ export function forgetInterfaceLanguage(): void {
  * системы. Русскому ждать нечего: словарь не грузится, и вход в аккаунт на другом языке
  * обходится без перезагрузки.
  */
-export async function prepareDesktopSignInLanguage(hasSession: boolean): Promise<void> {
-  if (!hasSession) rememberLanguage(signedOutLanguage(await desktopLanguages()));
-  else tellShell(rememberedLanguage());
-  if (rememberedLanguage() !== SOURCE_LANGUAGE) await prepareInterfaceLanguage();
+export async function prepareDesktopSignInLanguage(
+  hasSession: boolean,
+  isLate: () => boolean = () => false,
+): Promise<void> {
+  if (isLate()) return;
+  if (!hasSession) {
+    const tags = await desktopLanguages();
+    // Окно уже нарисовано: запомненный язык посреди сеанса не меняем.
+    if (isLate()) return;
+    rememberLanguage(signedOutLanguage(tags));
+  } else tellShell(rememberedLanguage());
+  if (rememberedLanguage() !== SOURCE_LANGUAGE) await prepareInterfaceLanguage(isLate);
 }
 
 /**
