@@ -28,6 +28,7 @@ import {
   type RuSummaryReader,
   catalogEntries,
   type CatalogPage,
+  type VacancyDetail,
 } from '../vacancies/vacancyCatalogPage';
 import {
   MIN_LISTING_SIZE,
