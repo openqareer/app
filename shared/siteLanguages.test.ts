@@ -24,8 +24,15 @@ const CLOSED: readonly SiteLanguage[] = SITE_LANGUAGES.map((language) => ({
 }));
 
 describe('siteLanguages', () => {
-  it('открыты русский и английский, остальные языки закрыты', () => {
-    expect(openSiteLanguages().map((language) => language.code)).toEqual(['ru', 'en']);
+  it('открыты все шесть языков сайта', () => {
+    expect(openSiteLanguages().map((language) => language.code)).toEqual([
+      'ru',
+      'en',
+      'de',
+      'es',
+      'pt-br',
+      'fr',
+    ]);
   });
 
   it('разбирает и собирает адреса с префиксом', () => {
@@ -70,6 +77,6 @@ describe('siteLanguages', () => {
     expect(suggestedLanguage(['ja'], 'ru', ALL)).toBeNull();
     expect(suggestedLanguage(['en-US'], 'ru', CLOSED)).toBeNull();
     expect(suggestedLanguage(['en-US'], 'ru')?.code).toBe('en');
-    expect(suggestedLanguage(['de'], 'ru')).toBeNull();
+    expect(suggestedLanguage(['de-AT'], 'ru')?.code).toBe('de');
   });
 });

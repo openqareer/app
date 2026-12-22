@@ -32,3 +32,17 @@ export interface TitleModelStep {
     ms: number;
   }>;
 }
+
+/** Тот же контракт, что у `fastify.log`: объект контекста, потом сообщение. */
+export interface MaintenanceLog {
+  info(context: Record<string, unknown>, message: string): void;
+  warn(context: Record<string, unknown>, message: string): void;
+  error(context: Record<string, unknown>, message: string): void;
+}
+
+export interface SyncWaveReport {
+  readonly synced: number;
+  readonly failed: readonly string[];
+  readonly kept: number;
+  readonly skipped?: 'stopped' | 'memory' | 'keys' | 'busy';
+}

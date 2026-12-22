@@ -176,7 +176,7 @@ export const PT_CONTENT: SiteContent = {
         'Compatibilidade com vagas: todos os cargos',
         'Currículo e carta adaptados: 150 por mês',
         'Treino de entrevistas: 15 por mês',
-        'Perguntas prováveis da entrevista e testes de competências',
+        'Perguntas de entrevista e testes de competências',
         'Coach de carreira com IA: 40 conversas por mês',
       ],
       action: 'Escolher Pro',

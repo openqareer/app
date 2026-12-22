@@ -1,3 +1,4 @@
+import { noteStall } from './vacancies/syncStages';
 import { poolRepackMode } from './vacancies/poolRepack';
 import { schedulePoolRepack } from './vacancies/poolRepackSchedule';
 import { headRecheckMode } from './vacancies/headRecheck';
@@ -42,6 +43,7 @@ import { applySqliteBusyTimeout } from './data/sqliteBusyTimeout';
 import { createJsonLineLog } from './maintenance/jsonLineLog';
 import { startDiskTelemetry } from './vacancies/diskCapacity';
 import { hideNoTextMode } from './vacancies/catalogTextHidden';
+import { scheduleCatalogTextRecords } from './vacancies/catalogTextRecord';
 import { scheduleCatalogTextScan } from './vacancies/catalogTextScanSchedule';
 import { scheduleFirstWindowMarks } from './vacancies/catalogFirstWindowMarks';
 import { createWalGate } from './vacancies/textFillGuard';
@@ -105,6 +107,7 @@ import { scheduleLandingStatsJob } from './landing/landingStatsSchedule';
 import { scheduleCurrencyRatesJob } from './currency/cbrRatesSchedule';
 import { scheduleCatalogSearchEvidence } from './seo/catalogSearchEvidence';
 import { scheduleCatalogSitemapJob } from './seo/catalogSitemapSchedule';
+import { schedulePermanentIndexNow } from './seo/indexNowPermanentSchedule';
 import { scheduleSitemapHealth } from './seo/sitemapHealth';
 import { scheduleCatalogRuSummaryJob } from './seo/catalogRuSummarySchedule';
 import { scheduleOpenRouterBalanceAlert } from './providers/openRouterBalanceSchedule';
@@ -545,6 +548,7 @@ try {
   startEventLoopDelayLog(log, {
     onStall: (ms, cpuMs) => {
       recordStepStall(ms);
+      noteStall(ms);
       recordEventLoopStall(ms);
       void stallProfile.onStall(ms, cpuMs);
     },
@@ -566,6 +570,12 @@ try {
   scheduleCatalogTextScan(
     semanticDatabase,
     hideNoTextMode(process.env.OPENQAREER_HIDE_NO_TEXT),
+    log,
+  );
+  // B891: основную вакансию склейки сняли — карточка берёт текст и ссылку у живой.
+  scheduleCatalogTextRecords(
+    semanticDatabase,
+    (cluster) => composed.pool.retargetClusterText(cluster),
     log,
   );
   // B891: очередь «текст нужен» для строк пула, записанных до неё; без неё обход их не видит.
@@ -643,6 +653,7 @@ try {
   stopSalaryMarketSnapshots = scheduleSalaryMarketSnapshots(semanticDatabase, log);
   // Sitemap files: the listings query groups the whole catalog, so it runs here too.
   stopJobs.push(scheduleCatalogSitemapJob(semanticDatabase, log, config));
+  stopJobs.push(schedulePermanentIndexNow(semanticDatabase, log));
   // 11.11: 2 000 random sitemap addresses a day by the same rules as verify-sitemap.
   stopJobs.push(scheduleSitemapHealth(semanticDatabase, log, config));
   // 04.11: listings with impressions in Google keep `index` below their threshold.

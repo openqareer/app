@@ -11,6 +11,8 @@ name: Desktop release
 # after every deploy built macOS and Windows some forty times a day. (A
 # workflow_run trigger is no way back: deploys dispatched with GITHUB_TOKEN
 # create no such event, B771.)
+# The schedule alone did not fire on 22.12: the deploy job also starts this
+# workflow when `scripts/desktop-release-due.mjs` says a release is due.
 on:
   # A PR that touches the release path builds both clients but publishes nothing.
   pull_request:

@@ -63,6 +63,8 @@ describe('B845: язык интерфейса аккаунта', () => {
     const app = await appWith({ english: ['*'] });
     const { cookie } = await login(app, 'candidate.test', PASSWORD);
     expect((await save(app, cookie, { language: 'kk' })).statusCode).toBe(400);
+    // B874: кабинет на этом языке ещё не выпущен.
+    expect((await save(app, cookie, { language: 'de' })).statusCode).toBe(400);
     expect((await save(app, cookie, { language: 'en' }, 'https://evil.example')).statusCode).toBe(
       403,
     );
@@ -76,7 +78,14 @@ describe('B845: язык интерфейса аккаунта', () => {
     ['en-US', 'oq_lang=ru', undefined, 'ru'],
     [undefined, undefined, undefined, 'ru'],
     [undefined, undefined, 'kk-KZ,ru-KZ,en-KZ', 'ru'],
-    [undefined, undefined, 'de-DE,en-DE,ru-DE', 'de'],
+    [undefined, undefined, 'de-DE,en-DE,ru-DE', 'en'],
+    // B874: сайт открыт на шести языках, кабинет выпущен на русском и английском.
+    ['de-DE,de;q=0.9', 'oq_lang=de', undefined, 'en'],
+    ['es-ES', 'oq_lang=es', undefined, 'en'],
+    ['pt-BR', 'oq_lang=pt-BR', undefined, 'en'],
+    ['fr-FR', 'oq_lang=fr', undefined, 'en'],
+    ['ru-RU', 'oq_lang=fr', undefined, 'en'],
+    ['de-DE', undefined, undefined, 'en'],
     [undefined, undefined, 'it-IT,en-IT,ru-IT', 'en'],
   ])(
     'новый аккаунт: браузер %s, выбор гостя %s, .app %s → %s',

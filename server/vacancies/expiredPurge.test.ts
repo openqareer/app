@@ -99,6 +99,38 @@ describe('B878 purge of long-expired vacancies', () => {
     });
   });
 
+  const shownAgain = (store: SqliteVacancyPoolStore, observedAt: string) =>
+    store.mergeSourceSlice(SOURCE, [
+      { ...vacancy(1), provenance: { ...vacancy(1).provenance, observedAt } },
+    ]);
+
+  it('B891: keeps a vacancy the platform listed after it was expired', async () => {
+    const { store, rows, purge } = setup();
+    store.markExpired([`${SOURCE}:1`, `${SOURCE}:2`], OLD);
+    // Позже снятия на минуту: запаса в сутки нет, любой показ после снятия его оспаривает.
+    shownAgain(store, '2026-12-01T00:01:00.000Z');
+
+    const step = await purge().step();
+
+    expect(step).toMatchObject({ expired: 2, listed: 1, referenced: 0, removed: 1 });
+    expect(rows()).toEqual([`${SOURCE}:1`, `${SOURCE}:3`]);
+  });
+
+  it('B891: keeps a vacancy listed while the pass was choosing rows', async () => {
+    const { store, database, rows } = setup();
+    store.markExpired([`${SOURCE}:1`], OLD);
+    const step = createExpiredPurge(database, {
+      mode: 'on',
+      now: () => NOW,
+      beforeRemove: () => shownAgain(store, '2026-12-15T00:00:00.000Z'),
+    });
+
+    await step.step();
+
+    expect(rows()).toContain(`${SOURCE}:1`);
+    expect(database.prepare('SELECT 1 FROM vacancy_pool_gone').get()).toBeUndefined();
+  });
+
   it('counts without writing in dry mode', async () => {
     const { store, rows, purge } = setup();
     store.markExpired([`${SOURCE}:1`], OLD);

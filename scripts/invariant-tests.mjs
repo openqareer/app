@@ -5,6 +5,8 @@
 import { fileURLToPath } from 'node:url';
 
 export const INVARIANT_TESTS = [
+  // B912: walks the tree to see that only the catalog routes import the Yandex switch.
+  'server/yandexIndexingRoute.test.ts',
   // Reads the workflow file, which `--changed` cannot follow.
   'scripts/ci-diff-base.test.mjs',
   'scripts/ci-plan.test.mjs',

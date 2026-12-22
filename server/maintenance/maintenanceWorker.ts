@@ -11,9 +11,13 @@ import type { LinkCheckCensus } from '../vacancies/linkLivenessProbe';
 import { MemoryGuard, readProcessHeap, type HeapReading } from '../vacancies/memoryGuard';
 import type {
   MaintenanceLinkedinPoolExecutor,
+  MaintenanceLog,
+  SyncWaveReport,
   TitleModelStep,
   TitleParseStep,
 } from './maintenanceSteps';
+import { scheduleNextWave } from './syncWaveChain';
+import type { SyncTickStats } from '../vacancies/multiSourceVacancyEngine';
 import { logTextFillTick, TextFillSummary, type WorkdayDescriptionReport } from './textFillSummary';
 import { startSelectionLiveness, type SelectionLivenessEngine } from './selectionLivenessStep';
 import type { HhCatalogTextReport } from '../vacancies/hhCatalogText';
@@ -21,7 +25,6 @@ import {
   SYNC_BATCH_LIMIT,
   type RequestedSourceSync,
   type SourceSyncOutcome,
-  type SyncTickStats,
 } from '../vacancies/multiSourceVacancyEngine';
 import { nextPlacementPart } from './placementParts';
 import { timedStep } from './stepTiming';
@@ -31,14 +34,7 @@ import type { StorePassMark } from './storePassMark';
 import type { StorePassOptions } from '../vacancies/storePassSteps';
 
 export { STORE_PASS_MIN_GAP_MS } from './storePass';
-export type { MaintenanceLinkedinPoolExecutor, TitleModelStep, TitleParseStep };
-
-/** Тот же контракт, что у `fastify.log`: объект контекста, потом сообщение. */
-export interface MaintenanceLog {
-  info(context: Record<string, unknown>, message: string): void;
-  warn(context: Record<string, unknown>, message: string): void;
-  error(context: Record<string, unknown>, message: string): void;
-}
+export type * from './maintenanceSteps';
 
 /** Ровно то, что обслуживатель просит у движка — остальное ему не нужно. */
 export interface MaintenanceEngine extends MeasuredEngine, SelectionLivenessEngine {
@@ -55,7 +51,7 @@ export interface MaintenanceEngine extends MeasuredEngine, SelectionLivenessEngi
   ): Promise<{ backfillWindows: number }>;
   syncSource(sourceId: string): Promise<SourceSyncOutcome>;
   syncDue(nowMs?: number): Promise<SourceSyncOutcome[]>;
-  getLastTickStats?(): SyncTickStats;
+  getLastTickStats?(): SyncTickStats | undefined;
   getRequestedSourceSyncs(): RequestedSourceSync[];
   markSourceSyncStarted(request: RequestedSourceSync, startedAt?: string): boolean;
   clearSourceSyncRequest(request: RequestedSourceSync): boolean;
@@ -85,13 +81,6 @@ export interface MaintenanceEngine extends MeasuredEngine, SelectionLivenessEngi
   readonly poolSize: number;
   /** B649-4: тот же счёт в своём потоке, для строки памяти раз в минуту. */
   poolSizeInWorker?(): Promise<number>;
-}
-
-export interface SyncWaveReport {
-  readonly synced: number;
-  readonly failed: readonly string[];
-  readonly kept: number;
-  readonly skipped?: 'stopped' | 'memory' | 'keys' | 'busy';
 }
 
 export interface MaintenanceIntervals {
@@ -347,6 +336,20 @@ export class MaintenanceWorker {
 
   private syncWaveRunning = false;
 
+  /**
+   * B903: полоса не уместилась в такт — следующий идёт после короткой паузы. Такт длится
+   * дольше шага таймера, и без этого новые опросы шли 240 с из каждых 600.
+   */
+  private continueSyncWave(): void {
+    scheduleNextWave(this.timers, () =>
+      guardStep(
+        this.log,
+        'runSyncWave',
+        timedStep('runSyncWave', () => this.runSyncWave()),
+      ),
+    );
+  }
+
   /** Одна волна опросов: только площадки, у которых подошёл срок. */
   async runSyncWave(): Promise<SyncWaveReport> {
     if (this.stopped) return { synced: 0, failed: [], kept: 0, skipped: 'stopped' };
@@ -370,6 +373,7 @@ export class MaintenanceWorker {
       const report = await this.reportWave(outcomes);
       const tick = this.engine.getLastTickStats?.();
       if (tick) this.log.info({ ...tick }, 'multi-source-sync-tick');
+      if (tick?.deferred) this.continueSyncWave();
       this.refreshCatalogTotals();
       return report;
     });

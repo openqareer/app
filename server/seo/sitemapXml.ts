@@ -120,6 +120,27 @@ export function staticSitemapUrls(
   return [...readPermanentPages().pages.map(withDate), ...extraPages.map(withDate)];
 }
 
+/** Переведённые страницы и статьи: адреса без дат. */
+function translatedSitemapUrls(languages?: readonly SiteLanguage[]): SitemapUrl[] {
+  return [
+    ...localizedSitemapPaths(languages),
+    ...articleSitemapPathsOf(readPermanentPages().localizedArticles, languages),
+  ].map((path) => ({ path }));
+}
+
+/**
+ * B916: всё, чей адрес и дата известны без каталога, — для ранней отправки в IndexNow. Страницы с датой
+ * из каталога (`datedByCatalog`) остаются общей сборке: иначе адрес уходил бы дважды с разными датами.
+ */
+export function permanentSitemapUrls(): SitemapUrl[] {
+  const dated = new Set(
+    readPermanentPages()
+      .pages.filter((page) => page.datedByCatalog)
+      .map((page) => page.path),
+  );
+  return [...staticSitemapUrls().filter((url) => !dated.has(url.path)), ...translatedSitemapUrls()];
+}
+
 /**
  * All child files. A section with no URLs gets no file: an empty urlset is
  * rejected by Yandex Webmaster as an invalid sitemap.
@@ -131,10 +152,7 @@ export function buildSitemapFiles(input: {
   readonly languages?: readonly SiteLanguage[];
 }): SitemapFile[] {
   const files = [file(STATIC_SITEMAP, staticSitemapUrls(newest(input.listings), input.extraPages))];
-  const translated = [
-    ...localizedSitemapPaths(input.languages),
-    ...articleSitemapPathsOf(readPermanentPages().localizedArticles, input.languages),
-  ].map((path) => ({ path }));
+  const translated = translatedSitemapUrls(input.languages);
   if (translated.length) files.push(file(LANGUAGES_SITEMAP, translated));
   for (let start = 0; start < input.listings.length; start += SITEMAP_FILE_URL_LIMIT) {
     const chunk = input.listings.slice(start, start + SITEMAP_FILE_URL_LIMIT);
