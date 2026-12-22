@@ -205,7 +205,7 @@ const HEADER_ACTIONS_HTML =
 
 /**
  * B874: переключатель на серверных (русских) страницах. Пока открыт один язык, его нет.
- * Ссылки печатаются один раз: в меню телефона их копирует `oq-lang-1.js`, он же
+ * Ссылки печатаются один раз: в меню телефона их копирует `oq-lang-2.js`, он же
  * запоминает выбор и закрывает список по Escape.
  */
 export function renderLanguageSwitcherHtml(
@@ -218,15 +218,17 @@ export function renderLanguageSwitcherHtml(
   const links = open
     .map(
       (language) =>
-        `<a href="${switchTarget(path, language.code, languages)}" lang="${language.htmlLang}"` +
-        `${language.code === current.code ? ' aria-current="true"' : ''}>${language.name}</a>`,
+        // Пустой адрес — «эта же страница»: серверный слой не знает, где напечатана его шапка.
+        `<a href="${language === current ? '' : switchTarget(path, language.code, languages)}"` +
+        ` lang="${language.htmlLang}"` +
+        `${language === current ? ' aria-current="true"' : ''}>${language.name}</a>`,
     )
     .join('');
   return (
     `<details class="ps-lang is-bar" data-label="${current.switcherLabel}">` +
     `<summary aria-label="${current.switcherLabel}: ${current.name}">` +
     `${current.name}</summary><div class="ps-lang-list">${links}</div></details>` +
-    '<script src="/assets/oq-lang-1.js" defer></script>'
+    '<script src="/assets/oq-lang-2.js" defer></script>'
   );
 }
 

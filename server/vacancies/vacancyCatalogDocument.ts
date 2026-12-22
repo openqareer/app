@@ -16,8 +16,7 @@
 import { vacancySourceDisplayName } from '../../shared/vacancySourceLabel';
 import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import { CATALOG_ROOT } from '../../shared/vacancyCatalogRoutes';
-import { employerLabel } from '../../shared/employerLabel';
-import { publicEmployerName } from '../../shared/privateEmployer';
+import { t } from '../../shared/i18n/t';
 import type {
   CatalogEntry,
   CatalogPage,
@@ -33,7 +32,8 @@ import { catalogChromeFooter, catalogChromeHeader } from './catalogChrome';
 import { cardHasText } from './catalogTextHidden';
 import { meaningfulText, plainSummary, renderDescriptionHtml } from './catalogMarkdown';
 import { renderListingMain, type ListingExtras } from './catalogListingHtml';
-import { formatRuDate } from './catalogCopy';
+import { formatCatalogDate } from './catalogCopy';
+import { shownEmployer, shownPlace } from './catalogLabels';
 import { matchBlock } from './catalogListingJobs';
 import { jobPostingMetadata } from './jobPostingMicrodata';
 
@@ -155,7 +155,7 @@ function head(options: {
 }
 
 function shell(headHtml: string, bodyHtml: string): string {
-  return `<!doctype html><html lang="ru"><head>${headHtml}</head><body><div class="ps"><a class="ps-skip" href="#main">К содержимому</a>${bodyHtml}</div></body></html>`;
+  return `<!doctype html><html lang="ru"><head>${headHtml}</head><body><div class="ps"><a class="ps-skip" href="#main">${escapeHtml(t('К содержимому'))}</a>${bodyHtml}</div></body></html>`;
 }
 
 function siteHeader(): string {
@@ -166,14 +166,18 @@ function siteFooter(): string {
   return catalogChromeFooter();
 }
 
-const CTA_BOX =
-  '<div class="cat-box"><h2>В кабинете вакансий больше</h2>' +
-  '<p>Здесь открыта часть пула. После регистрации — все вакансии OpenQareer, включая те, ' +
-  'которых нет в открытом каталоге, с процентом совпадения с вашим резюме. OpenQareer ' +
-  'проверит резюме на ATS и подготовит отклик, который вы одобрите.</p>' +
-  '<a class="ps-btn is-primary" href="/signup">Загрузить резюме бесплатно</a></div>';
+function ctaBox(): string {
+  const lead = t(
+    'Здесь открыта часть пула. После регистрации — все вакансии OpenQareer, включая те, которых нет в открытом каталоге, с процентом совпадения с вашим резюме. OpenQareer проверит резюме на ATS и подготовит отклик, который вы одобрите.',
+  );
+  return (
+    `<div class="cat-box"><h2>${escapeHtml(t('В кабинете вакансий больше'))}</h2>` +
+    `<p>${escapeHtml(lead)}</p>` +
+    `<a class="ps-btn is-primary" href="/signup">${escapeHtml(t('Загрузить резюме бесплатно'))}</a></div>`
+  );
+}
 
-const formatDate = formatRuDate;
+const formatDate = formatCatalogDate;
 
 function descriptionBlock(
   markdown: string,
@@ -187,9 +191,11 @@ function descriptionBlock(
     (structured ? ' itemprop="description"' : '') + (language ? ` lang="${language}"` : '');
   // Microdata text values must keep word boundaries between paragraphs/list items.
   const content = structured ? html.replace(/<\/(p|h2|li)>/gu, '</$1>\n') : html;
-  return html
-    ? `<div class="cat-body"${property}>${content}</div>`
-    : '<div class="cat-body"><p>Источник не передал полный текст. Условия и требования — на сайте работодателя, кнопка «Открыть у работодателя».</p></div>';
+  if (html) return `<div class="cat-body"${property}>${content}</div>`;
+  const missing = t(
+    'Источник не передал полный текст. Условия и требования — на сайте работодателя, кнопка «Открыть у работодателя».',
+  );
+  return `<div class="cat-body"><p>${escapeHtml(missing)}</p></div>`;
 }
 
 function crumbs(trail: readonly { readonly label: string; readonly path: string }[]): string {
@@ -197,21 +203,15 @@ function crumbs(trail: readonly { readonly label: string; readonly path: string 
   const links = [{ label: 'OpenQareer', path: '/' }, ...trail]
     .map((item) => `<a href="${escapeHtml(item.path)}">${escapeHtml(item.label)}</a>`)
     .join(' / ');
-  return `<nav class="ps-crumbs" aria-label="Навигационная цепочка">${links}</nav>`;
-}
-
-function placeLabel(entry: CatalogEntry): string {
-  if (entry.isRemote && !entry.location) return 'Удалённо';
-  if (entry.isRemote && entry.location) return `Удалённо · ${entry.location}`;
-  return entry.location ?? 'Место не указано';
+  return `<nav class="ps-crumbs" aria-label="${escapeHtml(t('Навигационная цепочка'))}">${links}</nav>`;
 }
 
 function metaLine(entry: CatalogEntry): string {
   return (
     '<p class="cat-meta">' +
     (entry.salaryLabel ? `<span class="cat-salary">${escapeHtml(entry.salaryLabel)}</span>` : '') +
-    `<span>${escapeHtml(employerLabel(publicEmployerName(entry.company)))}</span>` +
-    `<span>${escapeHtml(placeLabel(entry))}</span>` +
+    `<span>${escapeHtml(shownEmployer(entry.company))}</span>` +
+    `<span>${escapeHtml(shownPlace(entry))}</span>` +
     '</p>'
   );
 }
@@ -238,45 +238,47 @@ function entryCard(entry: CatalogEntry): string {
  * вместо вакансии список. Поисковику этот адрес индексировать нечего — отсюда
  * `noindex` поверх кода `410`.
  */
-const GONE_COPY = {
-  vacancy: {
-    heading: 'Этой вакансии больше нет',
-    lead:
-      'Площадка сняла вакансию, а карточку без подтверждения источником мы не показываем. ' +
-      'Откройте актуальные вакансии из каталога ниже или загрузите резюме: подберём похожие.',
-    title: 'Вакансия снята · OpenQareer',
-    description:
-      'Эту вакансию сняли с площадки, и в каталоге её больше нет. ' +
-      'Откройте актуальные вакансии и откликайтесь на сайте работодателя.',
-  },
-  listing: {
-    heading: 'В этом разделе сейчас нет вакансий',
-    lead:
-      'Вакансии по этому городу или роли закрылись или ещё не появились. ' +
-      'Откройте вакансии из каталога ниже или загрузите резюме: подберём похожие.',
-    title: 'Раздел каталога пуст · OpenQareer',
-    description:
-      'Вакансий по этому городу или роли сейчас нет. ' +
-      'Откройте актуальные вакансии каталога и откликайтесь на сайте работодателя.',
-  },
-} as const;
+function goneCopy(kind: 'vacancy' | 'listing') {
+  if (kind === 'vacancy') {
+    return {
+      heading: t('Этой вакансии больше нет'),
+      lead: t(
+        'Площадка сняла вакансию, а карточку без подтверждения источником мы не показываем. Откройте актуальные вакансии из каталога ниже или загрузите резюме: подберём похожие.',
+      ),
+      title: t('Вакансия снята · OpenQareer'),
+      description: t(
+        'Эту вакансию сняли с площадки, и в каталоге её больше нет. Откройте актуальные вакансии и откликайтесь на сайте работодателя.',
+      ),
+    };
+  }
+  return {
+    heading: t('В этом разделе сейчас нет вакансий'),
+    lead: t(
+      'Вакансии по этому городу или роли закрылись или ещё не появились. Откройте вакансии из каталога ниже или загрузите резюме: подберём похожие.',
+    ),
+    title: t('Раздел каталога пуст · OpenQareer'),
+    description: t(
+      'Вакансий по этому городу или роли сейчас нет. Откройте актуальные вакансии каталога и откликайтесь на сайте работодателя.',
+    ),
+  };
+}
 
 export function renderGoneDocument(
   page: CatalogPage,
-  kind: keyof typeof GONE_COPY = 'vacancy',
+  kind: 'vacancy' | 'listing' = 'vacancy',
 ): string {
-  const copy = GONE_COPY[kind];
+  const copy = goneCopy(kind);
   const body =
     siteHeader() +
     '<main id="main" class="ps-wrap ps-page">' +
     crumbs([]) +
-    `<div class="cat-head"><h1>${copy.heading}</h1><p class="cat-lead">${copy.lead}</p></div>` +
+    `<div class="cat-head"><h1>${escapeHtml(copy.heading)}</h1><p class="cat-lead">${escapeHtml(copy.lead)}</p></div>` +
     '<div class="cat-layout"><div>' +
     (page.entries.length > 0
       ? `<ul class="cat-list">${page.entries.map(entryCard).join('')}</ul>`
       : '') +
     '</div><aside class="cat-side">' +
-    CTA_BOX +
+    ctaBox() +
     '</aside></div></main>' +
     siteFooter();
 
@@ -310,8 +312,11 @@ export function renderCatalogDocument(
     (empty
       ? '<div class="ps-wrap ps-page">' +
         `<div class="cat-head"><h1>${escapeHtml(page.heading)}</h1>` +
-        '<p class="cat-empty">Каталог пока пуст: ни одной вакансии с публичным адресом ' +
-        'в пуле сейчас нет. Это состояние данных, а не ошибка страницы.</p></div></div>'
+        `<p class="cat-empty">${escapeHtml(
+          t(
+            'Каталог пока пуст: ни одной вакансии с публичным адресом в пуле сейчас нет. Это состояние данных, а не ошибка страницы.',
+          ),
+        )}</p></div></div>`
       : renderListingMain(page, filters, extras)) +
     '</main>' +
     siteFooter();
@@ -331,24 +336,22 @@ export function renderCatalogDocument(
   );
 }
 
+function fact(label: string, value: string): string {
+  return `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`;
+}
+
 function aboutBox({ entry, publishedUnknown }: VacancyDetail, employer: string): string {
   return (
-    '<div class="cat-box"><h2>О вакансии</h2><dl class="cat-facts">' +
-    (entry.salaryLabel ? `<dt>Зарплата</dt><dd>${escapeHtml(entry.salaryLabel)}</dd>` : '') +
-    `<dt>Работодатель</dt><dd>${escapeHtml(employer)}</dd>` +
-    `<dt>Где</dt><dd>${escapeHtml(placeLabel(entry))}</dd>` +
-    (publishedUnknown
-      ? ''
-      : `<dt>Опубликована</dt><dd>${escapeHtml(formatDate(entry.publishedAt))}</dd>`) +
-    `<dt>Проверена</dt><dd>${escapeHtml(formatDate(entry.lastSeenAt))}</dd>` +
-    (entry.sourceName
-      ? `<dt>Источник</dt><dd>${escapeHtml(vacancySourceDisplayName(entry.sourceName))}</dd>`
-      : '') +
-    (entry.sourceCount > 1
-      ? `<dt>Площадок с этой вакансией</dt><dd>${entry.sourceCount}</dd>`
-      : '') +
+    `<div class="cat-box"><h2>${escapeHtml(t('О вакансии'))}</h2><dl class="cat-facts">` +
+    (entry.salaryLabel ? fact(t('Зарплата'), entry.salaryLabel) : '') +
+    fact(t('Работодатель'), employer) +
+    fact(t('Где'), shownPlace(entry)) +
+    (publishedUnknown ? '' : fact(t('Опубликована'), formatDate(entry.publishedAt))) +
+    fact(t('Проверена'), formatDate(entry.lastSeenAt)) +
+    (entry.sourceName ? fact(t('Источник'), vacancySourceDisplayName(entry.sourceName)) : '') +
+    (entry.sourceCount > 1 ? fact(t('Площадок с этой вакансией'), String(entry.sourceCount)) : '') +
     '</dl>' +
-    `<a class="ps-btn is-primary" rel="nofollow noopener" target="_blank" href="${escapeHtml(entry.sourceUrl)}">Открыть у работодателя</a>` +
+    `<a class="ps-btn is-primary" rel="nofollow noopener" target="_blank" href="${escapeHtml(entry.sourceUrl)}">${escapeHtml(t('Открыть у работодателя'))}</a>` +
     '</div>'
   );
 }
@@ -385,15 +388,20 @@ function vacancyText(detail: VacancyDetail, structured: boolean): string {
   );
 }
 
-const VACANCY_PREP_LINKS =
-  '<p class="cat-note">OpenQareer не кадровое агентство: вакансия из открытого источника, ' +
-  'отклик у работодателя. <a href="/tools/resume">Проверить резюме на ATS</a>, ' +
-  '<a href="/tools/interview-questions">вопросы интервью</a>, ' +
-  '<a href="/salaries">зарплаты</a>.</p>';
+function prepNote(): string {
+  const lead = t(
+    'OpenQareer не кадровое агентство: вакансия из открытого источника, отклик у работодателя.',
+  );
+  return (
+    `<p class="cat-note">${escapeHtml(lead)} <a href="/tools/resume">${escapeHtml(t('Проверить резюме на ATS'))}</a>, ` +
+    `<a href="/tools/interview-questions">${escapeHtml(t('вопросы интервью'))}</a>, ` +
+    `<a href="/salaries">${escapeHtml(t('зарплаты'))}</a>.</p>`
+  );
+}
 
 function vacancySide(detail: VacancyDetail, employer: string): string {
   const about = aboutBox(detail, employer);
-  return `<aside class="cat-side">${matchBlock(detail.entry)}${CTA_BOX}${about}</aside>`;
+  return `<aside class="cat-side">${matchBlock(detail.entry)}${ctaBox()}${about}</aside>`;
 }
 
 export function renderVacancyDocument(detail: VacancyDetail): string {
@@ -403,7 +411,7 @@ export function renderVacancyDocument(detail: VacancyDetail): string {
     ...detail.jsonLd,
     '@graph': detail.jsonLd['@graph'].filter((node) => node['@type'] !== 'JobPosting'),
   };
-  const employer = employerLabel(publicEmployerName(entry.company));
+  const employer = shownEmployer(entry.company);
   const title = `${entry.title} — ${employer} · OpenQareer`;
   // 03.11: our Russian summary is the snippet; the employer's text only when there is none.
   const description = detail.ruSummary
@@ -411,7 +419,7 @@ export function renderVacancyDocument(detail: VacancyDetail): string {
     : plainSummary(
         // The body goes through plainSummary on its own first: the generated
         // template preamble («Статус: Опубликовано…») is only dropped at its start.
-        `${entry.title}, ${employer}, ${placeLabel(entry)}${entry.salaryLabel ? `, ${entry.salaryLabel}` : ''}. ${plainSummary(meaningfulText(detail.description, entry.title) || meaningfulText(entry.summary, entry.title), 400)}`,
+        `${entry.title}, ${employer}, ${shownPlace(entry)}${entry.salaryLabel ? `, ${entry.salaryLabel}` : ''}. ${plainSummary(meaningfulText(detail.description, entry.title) || meaningfulText(entry.summary, entry.title), 400)}`,
         160,
       );
 
@@ -419,7 +427,7 @@ export function renderVacancyDocument(detail: VacancyDetail): string {
   const body =
     siteHeader() +
     '<main id="main" class="ps-wrap ps-page">' +
-    crumbs([{ label: 'Вакансии', path: CATALOG_ROOT }]) +
+    crumbs([{ label: t('Вакансии'), path: CATALOG_ROOT }]) +
     `<div class="cat-detail"><article${contentLanguage ? ` lang="${contentLanguage}"` : ''}${posting ? ' itemscope itemtype="https://schema.org/JobPosting"' : ''}>` +
     (posting ? jobPostingMetadata(posting) : '') +
     `<h1${posting ? ' itemprop="title"' : ''}>${escapeHtml(entry.title)}</h1>` +
@@ -428,7 +436,7 @@ export function renderVacancyDocument(detail: VacancyDetail): string {
       ? `<ul class="cat-skills">${entry.skills.map((skill) => `<li>${escapeHtml(skill)}</li>`).join('')}</ul>`
       : '') +
     vacancyText(detail, Boolean(posting)) +
-    VACANCY_PREP_LINKS +
+    prepNote() +
     // B574: the cabinet offer leads the column; «О вакансии» keeps one button.
     `</article>${vacancySide(detail, employer)}</div></main>` +
     siteFooter();
@@ -465,27 +473,42 @@ export interface ArchivedVacancyView {
 function archivedAboutBox(view: ArchivedVacancyView, employer: string): string {
   const { entry } = view;
   return (
-    '<div class="cat-box"><h2>О вакансии</h2><dl class="cat-facts">' +
-    (entry.salaryLabel ? `<dt>Зарплата</dt><dd>${escapeHtml(entry.salaryLabel)}</dd>` : '') +
-    `<dt>Работодатель</dt><dd>${escapeHtml(employer)}</dd>` +
-    `<dt>Где</dt><dd>${escapeHtml(placeLabel(entry))}</dd>` +
-    `<dt>Опубликована</dt><dd>${escapeHtml(formatDate(entry.publishedAt))}</dd>` +
-    `<dt>В архиве с</dt><dd>${escapeHtml(formatDate(view.closedAt))}</dd>` +
+    `<div class="cat-box"><h2>${escapeHtml(t('О вакансии'))}</h2><dl class="cat-facts">` +
+    (entry.salaryLabel ? fact(t('Зарплата'), entry.salaryLabel) : '') +
+    fact(t('Работодатель'), employer) +
+    fact(t('Где'), shownPlace(entry)) +
+    fact(t('Опубликована'), formatDate(entry.publishedAt)) +
+    fact(t('В архиве с'), formatDate(view.closedAt)) +
     '</dl>' +
-    '<button type="button" class="ps-btn is-primary" disabled>Отклик закрыт</button>' +
+    `<button type="button" class="ps-btn is-primary" disabled>${escapeHtml(t('Отклик закрыт'))}</button>` +
     '</div>'
   );
 }
 
+/** Ссылка внутри переведённой фразы: перевод решает, где она стоит. */
+function withLink(translated: (link: string) => string, html: string): string {
+  const mark = '\u0000';
+  return escapeHtml(translated(mark)).replace(mark, () => html);
+}
+
 function similarBlock(view: ArchivedVacancyView): string {
   const more = view.listingPath
-    ? `<p class="cat-note"><a href="${escapeHtml(view.listingPath)}">Все открытые вакансии этой роли и города</a></p>`
+    ? `<p class="cat-note"><a href="${escapeHtml(view.listingPath)}">${escapeHtml(t('Все открытые вакансии этой роли и города'))}</a></p>`
     : '';
+  const heading =
+    view.similarSameRole || view.similar.length === 0
+      ? t('Похожие открытые вакансии')
+      : t('Открытые вакансии в этом городе');
+  const none = () =>
+    withLink(
+      (link) => t('Похожих открытых вакансий сейчас нет. Откройте {link}.', { link }),
+      `<a href="${CATALOG_ROOT}">${escapeHtml(t('весь каталог'))}</a>`,
+    );
   return (
-    `<section class="cat-similar" aria-labelledby="cat-similar-h"><h2 id="cat-similar-h">${view.similarSameRole || view.similar.length === 0 ? 'Похожие открытые вакансии' : 'Открытые вакансии в этом городе'}</h2>` +
+    `<section class="cat-similar" aria-labelledby="cat-similar-h"><h2 id="cat-similar-h">${escapeHtml(heading)}</h2>` +
     (view.similar.length > 0
       ? `<ul class="cat-list">${view.similar.map(entryCard).join('')}</ul>`
-      : '<p class="cat-empty">Похожих открытых вакансий сейчас нет. Откройте <a href="/vacancies">весь каталог</a>.</p>') +
+      : `<p class="cat-empty">${none()}</p>`) +
     more +
     '</section>'
   );
@@ -498,44 +521,48 @@ function similarBlock(view: ArchivedVacancyView): string {
  */
 export function renderArchivedVacancyDocument(view: ArchivedVacancyView): string {
   const { entry } = view;
-  const employer = employerLabel(publicEmployerName(entry.company));
+  const employer = shownEmployer(entry.company);
   const text = meaningfulText(entry.summary, entry.title);
+  const closed = t('Работодатель закрыл вакансию {date}, откликнуться на неё уже нельзя.', {
+    date: formatDate(view.closedAt),
+  });
+  const below =
+    view.similar.length === 0
+      ? ''
+      : ` ${view.similarSameRole ? t('Ниже открытые вакансии той же роли в том же городе.') : t('Ниже открытые вакансии в том же городе.')}`;
   const body =
     siteHeader() +
     '<main id="main" class="ps-wrap ps-page">' +
-    crumbs([{ label: 'Вакансии', path: CATALOG_ROOT }]) +
+    crumbs([{ label: t('Вакансии'), path: CATALOG_ROOT }]) +
     '<div class="cat-detail"><article>' +
-    '<p class="cat-archived">В архиве</p>' +
+    `<p class="cat-archived">${escapeHtml(t('В архиве'))}</p>` +
     `<h1>${escapeHtml(entry.title)}</h1>` +
     metaLine(entry) +
-    `<p class="cat-archive-lead">Работодатель закрыл вакансию ${escapeHtml(formatDate(view.closedAt))}, ` +
-    'откликнуться на неё уже нельзя.' +
-    (view.similar.length === 0
-      ? ''
-      : view.similarSameRole
-        ? ' Ниже открытые вакансии той же роли в том же городе.'
-        : ' Ниже открытые вакансии в том же городе.') +
-    '</p>' +
+    `<p class="cat-archive-lead">${escapeHtml(closed + below)}</p>` +
     (text
-      ? '<details class="cat-cut"><summary>Описание вакансии</summary>' +
+      ? `<details class="cat-cut"><summary>${escapeHtml(t('Описание вакансии'))}</summary>` +
         descriptionBlock('', text) +
         '</details>'
       : '') +
     similarBlock(view) +
     '</article><aside class="cat-side">' +
     archivedAboutBox(view, employer) +
-    CTA_BOX +
+    ctaBox() +
     '</aside></div></main>' +
     siteFooter();
 
+  const snippet = `${t('Вакансия в архиве: {title}, {employer}, {place}.', {
+    title: entry.title,
+    employer,
+    place: shownPlace(entry),
+  })} ${t('Откликнуться уже нельзя, рядом открытые вакансии той же роли.')}`;
   return shell(
     head({
-      title: `${entry.title} — ${employer}, вакансия в архиве · OpenQareer`,
-      description: plainSummary(
-        `Вакансия в архиве: ${entry.title}, ${employer}, ${placeLabel(entry)}. ` +
-          'Откликнуться уже нельзя, рядом открытые вакансии той же роли.',
-        160,
-      ),
+      title: t('{title} — {employer}, вакансия в архиве · OpenQareer', {
+        title: entry.title,
+        employer,
+      }),
+      description: plainSummary(snippet, 160),
       canonicalPath: entry.path,
       jsonLd: { '@context': 'https://schema.org', '@graph': [] },
       ogType: 'article',

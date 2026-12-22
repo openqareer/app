@@ -74,6 +74,14 @@ export interface MergeSliceResult {
   readonly dropped: readonly VacancyLink[];
 }
 
+/** B886: что уже известно о вакансиях, которые площадка показала. */
+export interface ListedCounts {
+  readonly open: number;
+  readonly buried: number;
+  /** Вычищены раньше, а площадка открыла их заново. */
+  readonly returned: number;
+}
+
 /** Ссылка объявления без остальной записи — всё, что нужно обходу живости. */
 export interface VacancyLink {
   readonly id: string;
@@ -219,6 +227,8 @@ export interface VacancyPoolStore {
   loadUnseenLinks?(sourceIds: readonly string[], beforeMs: number, limit: number): VacancyLink[];
   /** B642: ссылка открылась — запись считается виденной в `nowMs`. */
   markSeen?(vacancyIds: readonly string[], nowMs: number): void;
+  /** B886: сколько показанных площадкой вакансий у нас открыто, закрыто и вычищено. */
+  countListed?(vacancyIds: readonly string[]): ListedCounts;
   /** Drops rows of sources the registry no longer knows and stale readings. */
   prune(knownSourceIds: readonly string[], oldestPublishedAt: string): void;
   /**
@@ -379,8 +389,8 @@ export interface VacancyPoolStore {
     walMb: number;
     moving?: boolean;
   };
-  /** B891: площадки с открытой человеком карточкой без текста. */
-  sourcesWithDetailTextPriority?(): string[];
+  /** B891: площадки с открытой человеком карточкой без текста, запрошенной не раньше `sinceMs`. */
+  sourcesWithDetailTextPriority?(sinceMs?: number): string[];
   /** B891: текст пришёл в пул — карточка возвращается в каталог. */
   unhideCatalogText?(poolId: string): void;
   /** Bounded maintenance tick: enriches stored vacancies that have descriptions with management skills (B307). */

@@ -104,6 +104,11 @@ const IDLE_PAUSE_JITTER = 0.2;
  */
 const PROBE_BUDGET_MS = 2_000;
 const NO_TEXT_PAUSE_MS = 6 * 60 * 60_000;
+/**
+ * Столько человек ждёт текст открытой карточки. Запрошенные раньше, как и вся подборка, идут первыми
+ * в серии: на общем хосте Paylocity и Paycom такая доска есть всегда, и за место приходил один текст.
+ */
+const JUST_OPENED_MS = 60_000;
 /** Стоянка цикла от этого порога обрывает запросы по таймауту: массовый такт пропускается. */
 const LOOP_STALL_SKIP_MS = 3_000;
 
@@ -148,7 +153,7 @@ export class WorkdayDescriptionBackfill {
   private readonly inFlight = new Set<string>();
   /** B891: половины упавших пачек и номера на одиночную проверку. */
   private readonly bulkQueue = new BulkQueue();
-  /** Доски с карточкой, которую открыл человек: она идёт одна, серию не ждёт. */
+  /** Доски с карточкой, которую только что открыл человек: она идёт одна, серию не ждёт. */
   private opened: ReadonlySet<string> = new Set();
   private readonly noTextStreak = new NoTextStreak();
   /** С какого места списка площадок продолжается обход без известной работы. */
@@ -271,7 +276,10 @@ export class WorkdayDescriptionBackfill {
     const room = this.hasRoom();
     const mass = this.massFill() && this.loopCalm();
     const priority = new Set(this.pool.sourcesWithPriority?.() ?? []);
-    this.opened = priority;
+    this.opened =
+      priority.size === 0
+        ? priority
+        : new Set(this.pool.sourcesWithPriority?.(nowMs - JUST_OPENED_MS));
     const needing = this.pool.sourcesNeedingText?.();
     const eligible = this.sourceIds()
       .map((sourceId, position) => ({ sourceId, position }))

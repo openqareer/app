@@ -20,6 +20,7 @@ export const PT_CONTENT: SiteContent = {
     about: 'Sobre',
     signIn: 'Entrar',
     openWorkspace: 'Abrir minha área',
+    admin: 'Administração',
     footerAbout:
       'Vagas das páginas de carreiras das empresas em uma só lista, um currículo para cada vaga feito com os seus dados, candidaturas e treino de entrevistas.',
     product: 'Produto',

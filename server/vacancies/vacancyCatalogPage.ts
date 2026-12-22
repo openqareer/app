@@ -34,6 +34,7 @@ import { renderUnifiedVacancyView } from './renderVacancyTemplate';
 import { renderDescriptionHtml } from './catalogMarkdown';
 import { countryCodeOf } from '../domain/geoCoordinates';
 import { countLabel } from './catalogCopy';
+import { t } from '../../shared/i18n/t';
 import { applicantCountries } from './applicantLocations';
 import {
   INDEXED_CARD_SUMMARY_MIN,
@@ -247,7 +248,12 @@ export interface ListingSummary {
 function breadcrumbs(extra?: { name: string; path: string }): StructuredNode {
   const items = [
     { '@type': 'ListItem', position: 1, name: 'OpenQareer', item: `${SITE_ORIGIN}/` },
-    { '@type': 'ListItem', position: 2, name: 'Вакансии', item: `${SITE_ORIGIN}${CATALOG_ROOT}` },
+    {
+      '@type': 'ListItem',
+      position: 2,
+      name: t('Вакансии'),
+      item: `${SITE_ORIGIN}${CATALOG_ROOT}`,
+    },
     ...(extra
       ? [
           {
@@ -287,16 +293,18 @@ export function buildCatalogPageFromEntries(
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const page = requestedPage >= 1 && requestedPage <= pageCount ? Math.trunc(requestedPage) : 1;
   return {
-    heading: 'Свежие вакансии',
+    heading: t('Свежие вакансии'),
     documentTitle:
       page > 1
-        ? `Вакансии — страница ${page} · OpenQareer`
-        : 'Свежие вакансии и удалённая работа · OpenQareer',
+        ? t('Вакансии — страница {page} · OpenQareer', { page })
+        : t('Свежие вакансии и удалённая работа · OpenQareer'),
     description:
       total === 0
-        ? 'Каталог вакансий OpenQareer: сейчас в нём нет ни одной записи с публичным адресом.'
-        : `Свежие вакансии и удалённая работа. ${countLabel(total)} с сайтов ` +
-          'работодателей и открытых площадок, у каждой источник, дата и ссылка на отклик.',
+        ? t('Каталог вакансий OpenQareer: сейчас в нём нет ни одной записи с публичным адресом.')
+        : t(
+            'Свежие вакансии и удалённая работа. {count} с сайтов работодателей и открытых площадок, у каждой источник, дата и ссылка на отклик.',
+            { count: countLabel(total) },
+          ),
     page,
     pageCount,
     total,
@@ -309,7 +317,7 @@ export function buildCatalogPageFromEntries(
       '@graph': [
         {
           '@type': 'ItemList',
-          name: 'Вакансии в OpenQareer',
+          name: t('Вакансии в OpenQareer'),
           numberOfItems: entries.length,
           itemListElement: entries.map((entry, index) => ({
             '@type': 'ListItem',
@@ -587,31 +595,41 @@ export function buildVacancyDetail(
  */
 function listingHeading(summary: ListingSummary): string {
   // B574: the relocation list spans every place.
-  if (summary.place === RELOCATION_PLACE) return 'Вакансии с релокацией';
+  if (summary.place === RELOCATION_PLACE) return t('Вакансии с релокацией');
   const remote = summary.place === 'remote';
   if (summary.roleLabel) {
     return remote
-      ? `${summary.roleLabel} — удалённые вакансии`
-      : `${summary.roleLabel} — вакансии, ${summary.placeLabel}`;
+      ? t('{role} — удалённые вакансии', { role: summary.roleLabel })
+      : t('{role} — вакансии, {place}', { role: summary.roleLabel, place: summary.placeLabel });
   }
-  return remote ? 'Удалённая работа и вакансии' : `Вакансии — ${summary.placeLabel}`;
+  return remote
+    ? t('Удалённая работа и вакансии')
+    : t('Вакансии — {place}', { place: summary.placeLabel });
 }
 
 function listingDescription(summary: ListingSummary, heading: string, total: number): string {
-  const tail =
-    'У каждой вакансии работодатель, источник и дата публикации. Отклик подаётся на сайте работодателя.';
+  const tail = t(
+    'У каждой вакансии работодатель, источник и дата публикации. Отклик подаётся на сайте работодателя.',
+  );
+  const count = countLabel(total);
   if (summary.place === RELOCATION_PLACE) {
-    return `Работа с релокацией. ${countLabel(total)}, где работодатель пишет о помощи с переездом. ${tail}`;
+    const lead = t('Работа с релокацией. {count}, где работодатель пишет о помощи с переездом.', {
+      count,
+    });
+    return `${lead} ${tail}`;
   }
   if (summary.place === 'remote' && !summary.roleLabel) {
-    return `Удалённая работа: ${countLabel(total)} на удалёнку. Отбор по должности и зарплате, отдельно вакансии без опыта. У каждой источник, дата и ссылка на отклик.`;
+    return t(
+      'Удалённая работа: {count} на удалёнку. Отбор по должности и зарплате, отдельно вакансии без опыта. У каждой источник, дата и ссылка на отклик.',
+      { count },
+    );
   }
-  return `${heading}: ${countLabel(total)}. ${tail}`;
+  return `${heading}: ${count}. ${tail}`;
 }
 
 /** Число вакансий в title первой страницы — сниппет отвечает «сколько» до клика. */
 function listingTitle(heading: string, page: number, total: number): string {
-  if (page > 1) return `${heading} — страница ${page} · OpenQareer`;
+  if (page > 1) return t('{heading} — страница {page} · OpenQareer', { heading, page });
   const withCount = `${heading}: ${countLabel(total)} · OpenQareer`;
   // Title до 60 знаков: длинный заголовок отдаёт число, а не обрезается в сниппете.
   return withCount.length <= 60 ? withCount : `${heading} · OpenQareer`;
