@@ -7,13 +7,11 @@ import { autoApplyEnabled } from '../auth/autoApplyAccess';
 import { userDirectoryFor } from '../auth/userDirectory';
 import { hasApplyMandate } from '../candidate/applyMandate';
 import { fillAutoApplyQueue, type AutoApplyFillPorts, type AutoApplyVacancy } from '../candidate/autoApplyFill';
-import {
-  SqliteCandidateAutomationRepository,
-  type CandidateAutomationRules,
-} from '../candidate/sqliteCandidateAutomationRepository';
+import { SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
 import { mayHaveSent } from '../domain/autoApply';
-import { hasLetterContacts } from '../domain/letterProfile';
+import type { CandidateAutomationRules } from '../domain/candidateAutomation';
+import { hasLetterContacts, letterSites } from '../domain/letterProfile';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { candidateRoleFunctionCodes } from '../vacancies/titleParse/candidateRoleFunctions';
 import { evaluateTitleRole } from '../vacancies/vacancyMatcher';
@@ -78,6 +76,16 @@ function letterOf(written: Awaited<ReturnType<QueuedLetterWriter>>): string | nu
   return written && source === 'model' && !hasLetterContacts(written.text) ? written.text : null;
 }
 
+/** Адрес в письме, которого нет ни у кандидата, ни в названии компании: он пришёл из текста вакансии. */
+function hasForeignSite(deps: RouteDeps, candidateId: string, clusterId: string, text: string): boolean {
+  const sites = letterSites(text);
+  if (sites.length === 0) return false;
+  const { memory, resume } = deps.candidateStore.getSnapshot(candidateId);
+  const company = deps.multiSourceEngine.getActiveCluster(clusterId)?.canonicalCompany ?? '';
+  const known = new Set(letterSites(JSON.stringify([memory.map(({ statement }) => statement), resume, company])));
+  return sites.some((site) => !known.has(site));
+}
+
 interface FillStores {
   readonly repository: SqliteCandidateAutomationRepository;
   readonly hh: SqliteHhSessionRepository;
@@ -128,8 +136,9 @@ export function createAutoApplyFillPorts(
           return null;
         }),
       );
-      if (!letter) retries.postpone(candidateId, clusterId);
-      return letter;
+      if (letter && !hasForeignSite(deps, candidateId, clusterId, letter)) return letter;
+      retries.postpone(candidateId, clusterId);
+      return null;
     },
   };
 }

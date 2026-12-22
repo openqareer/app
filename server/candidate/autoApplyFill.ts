@@ -5,12 +5,11 @@ import {
   type AttemptEntry,
   type SentCard,
 } from '../domain/autoApply';
-import { companyStopKey } from '../domain/candidateAutomation';
+import { companyStopKey, type CandidateAutomationRules } from '../domain/candidateAutomation';
 import { formatLocalDate } from '../../shared/timezoneUtils';
 import {
   MAX_OPEN_CANDIDATE_AUTOMATION_ITEMS,
   type CandidateAutomationQueueItem,
-  type CandidateAutomationRules,
   type CandidateAutomationSettings,
   type SqliteCandidateAutomationRepository,
 } from './sqliteCandidateAutomationRepository';

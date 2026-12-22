@@ -35,6 +35,15 @@ export function hasLetterContacts(text: string): boolean {
   return withoutContacts(text) !== text || /https?:\/\/|www\./iu.test(text);
 }
 
+const BARE_SITE = /(?<![\p{L}\d@.-])(?:[a-z\d-]+\.)+[a-z]{2,24}(?![\p{L}\d-])|(?<![\p{L}\d@.-])[а-яё\d-]+\.рф(?!\p{L})/giu;
+/** Технологии с точкой в названии: «Node.js», «ASP.NET». */
+const TECHNOLOGY = /\.js$|^(?:asp|ado|vb|ml)\.net$/u;
+
+/** B922: адреса сайтов без «https://» в готовом письме, строчными буквами. */
+export function letterSites(text: string): readonly string[] {
+  return [...text.matchAll(BARE_SITE)].map(([site]) => site.toLowerCase()).filter((site) => !TECHNOLOGY.test(site));
+}
+
 function visibleItems<T extends { readonly evidenceMemoryId?: string }>(
   items: readonly T[] | undefined,
   withheld: ReadonlySet<string>,

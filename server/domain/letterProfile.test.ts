@@ -4,6 +4,7 @@ import {
   letterNoteFacts,
   letterNotesToTranslate,
   letterProfileText,
+  letterSites,
   MAX_LETTER_PROFILE_CHARS,
 } from './letterProfile';
 import type { VacancyPitchInputFact } from './vacancyPitchService';
@@ -318,5 +319,19 @@ describe('letterProfileText: весь мастер-профиль для пис�
 
   it('пустой черновик без фактов даёт пустой профиль: спрашивать модель не о чем', () => {
     expect(letterProfileText({ draft: EMPTY_RESUME_DRAFT, facts: [] })).toBe('');
+  });
+});
+
+describe('B922: адреса сайтов в письме', () => {
+  it('находит адрес без «https://»', () => {
+    expect(letterSites('Подробности на Example.com и cv.evil-site.io, а также сайт.рф.')).toEqual([
+      'example.com',
+      'cv.evil-site.io',
+      'сайт.рф',
+    ]);
+  });
+
+  it('технологии, сокращения и числа адресами не считает', () => {
+    expect(letterSites('Node.js, ASP.NET, .NET, Vue.js, т.е. рост 1.5 раза, Ph.D., команда.Готов начать')).toEqual([]);
   });
 });
