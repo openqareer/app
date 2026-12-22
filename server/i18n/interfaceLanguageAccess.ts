@@ -8,6 +8,7 @@ import {
   chooseInterfaceLanguage,
   isCabinetLanguage,
   LANGUAGE_COOKIE,
+  RELEASED_CABINET_LANGUAGES,
   SOURCE_LANGUAGE,
   type CabinetLanguage,
 } from '../../shared/i18n/language';
@@ -69,6 +70,7 @@ interface RegistrationDeps {
 
 /**
  * Язык нового аккаунта: выбор гостя, затем браузер, затем страна. Страна нигде не сохраняется.
+ * Язык, на котором кабинет ещё не выпущен, заменяется английским.
  * Сбой записи регистрацию не роняет: аккаунт останется русским, выбрать язык можно в кабинете.
  */
 export async function withRegisteredLanguage(
@@ -77,7 +79,7 @@ export async function withRegisteredLanguage(
   principal: AuthPrincipal,
 ): Promise<AuthPrincipal> {
   if (!interfaceLanguageEnabled(deps.config, principal.username)) return principal;
-  const interfaceLanguage = chooseInterfaceLanguage(
+  const preferred = chooseInterfaceLanguage(
     {
       chosen: request.cookies[LANGUAGE_COOKIE],
       acceptLanguage: appLanguages(request) ?? request.headers['accept-language'],
@@ -85,6 +87,7 @@ export async function withRegisteredLanguage(
     },
     CABINET_LANGUAGES,
   );
+  const interfaceLanguage = RELEASED_CABINET_LANGUAGES.includes(preferred) ? preferred : 'en';
   try {
     await deps.authService.saveInterfaceLanguage?.(principal.userId, interfaceLanguage);
     return { ...principal, interfaceLanguage };
