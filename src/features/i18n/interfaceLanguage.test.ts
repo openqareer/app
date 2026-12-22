@@ -20,6 +20,46 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// Выше блока про страницу: его последний тест оставляет jsdom без localStorage.
+describe('B845: язык, пока почта не подтверждена', () => {
+  const replace = vi.fn();
+  beforeEach(() => vi.stubGlobal('location', { reload, replace }));
+  const unverified = (interfaceLanguage?: 'ru' | 'en' | 'pt-BR') => ({
+    interfaceLanguage,
+    emailVerified: false,
+  });
+
+  it('с /en/signup код вводят по-английски, даже когда язык аккаунта не записан', () => {
+    module.markLoadedLanguage('en');
+    expect(module.syncSessionLanguage('en', unverified())).toBe(false);
+    expect(replace).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('с русского адреса аккаунт на другом языке уходит на свою страницу подтверждения', () => {
+    expect(module.syncSessionLanguage('ru', unverified('pt-BR'))).toBe(true);
+    expect(replace).toHaveBeenCalledWith('/pt-br/verify-email');
+  });
+
+  it('русский аккаунт остаётся на русском адресе', () => {
+    expect(module.syncSessionLanguage('ru', unverified('ru'))).toBe(false);
+    expect(module.syncSessionLanguage('ru', unverified())).toBe(false);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('в .app языковых адресов нет: переход не нужен', () => {
+    vi.stubGlobal('__TAURI_INTERNALS__', {});
+    expect(module.syncSessionLanguage('ru', unverified('en'))).toBe(false);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('после подтверждения язык снова берётся из аккаунта', () => {
+    module.markLoadedLanguage('en');
+    expect(module.syncSessionLanguage('en', { emailVerified: true })).toBe(true);
+    expect(replace).toHaveBeenCalledWith('/app');
+  });
+});
+
 describe('B845: язык страницы', () => {
   it('русский не ждёт и не грузит словарь', () => {
     expect(module.prepareInterfaceLanguage()).toBeNull();

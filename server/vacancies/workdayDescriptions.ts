@@ -23,6 +23,7 @@ import {
   type TextFillGate,
   type WorkdayDescriptionReport,
 } from './textFillReport';
+import { TRUST_EVERY_PAGE, type PageEvidence } from './pageGoneTrust';
 import { countLanes, HostPace, hostKey, pickLanes, type LaneReport } from './textLanes';
 import { WORKDAY_SOURCE_PREFIX } from './workdayBoardSources';
 import { TextByUrl } from './textByUrl';
@@ -150,9 +151,11 @@ export class WorkdayDescriptionBackfill {
   private readonly noTextStreak = new NoTextStreak();
   /** С какого места списка площадок продолжается обход без известной работы. */
   private probeCursor = 0;
+  private readonly evidence: PageEvidence;
 
   constructor(options: TextBackfillOptions) {
     this.pool = options.pool;
+    this.evidence = options.evidence ?? TRUST_EVERY_PAGE;
     this.sourceIds = options.sourceIds;
     this.fetchDetail = options.fetchDetail ?? fetchWorkdayDetail;
     this.fetchSeries = options.fetchSeries;
@@ -617,8 +620,10 @@ export class WorkdayDescriptionBackfill {
         rest.push(vacancy);
       } else if (read) {
         const text = read();
-        if (text) found.push({ vacancy, text });
-        else textless.push(vacancy);
+        if (text) {
+          this.evidence.opened(sourceId, vacancy.id, this.now());
+          found.push({ vacancy, text });
+        } else textless.push(vacancy);
       } else if (answer.truncated) {
         rest.push(vacancy);
       } else {
@@ -721,9 +726,10 @@ export class WorkdayDescriptionBackfill {
     }
     if (gone || response.status === 404 || response.status === 410)
       return this.expire(failures, vacancy.id, sourceId, response.status, url);
-    return response.status === 200
-      ? { text }
-      : this.fail(failures, vacancy.id, sourceId, reasonForStatus(response.status));
+    if (response.status !== 200)
+      return this.fail(failures, vacancy.id, sourceId, reasonForStatus(response.status));
+    if (text) this.evidence.opened(sourceId, vacancy.id, this.now());
+    return { text };
   }
 
   /**
@@ -747,6 +753,9 @@ export class WorkdayDescriptionBackfill {
     status: number,
     url: string,
   ): Outcome {
+    if (!this.evidence.mayRetire(sourceId, id, this.now())) {
+      return this.fail(failures, id, sourceId, reasonForStatus(status));
+    }
     if (!this.write(failures, () => this.pool.markExpired([id], new Date().toISOString()))) {
       failures.add(sourceId, 'write_failed');
       return 'failed';

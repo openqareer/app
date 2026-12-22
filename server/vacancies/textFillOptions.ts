@@ -1,3 +1,4 @@
+import type { PageEvidence } from './pageGoneTrust';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import type { SeriesFetch } from './cardSeries';
 import type { WorkdayDetailFetch } from './detailFetch';
@@ -59,6 +60,8 @@ export interface TextBackfillOptions {
    * процесс стоит, готовые ответы копятся в пределах этого числа, новых запросов нет.
    */
   maxInFlight?: number;
+  /** B878: кому сообщать об открытой странице и можно ли принять «снята». */
+  evidence?: PageEvidence;
   /** B886: адрес доски: по нему узнаётся узел площадки, общий для многих досок. */
   boardUrl?: (sourceId: string) => string | undefined;
 }

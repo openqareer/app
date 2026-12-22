@@ -459,6 +459,34 @@ describe('B868: испорченной копией отклик не уходи
     expect(await refusal(app, 'copy1')).toBeUndefined();
   });
 
+  it('в копии мест не столько, сколько в исходном резюме, — не готова', async () => {
+    const { app } = await withCopy();
+    const whole = (id: string, places: (typeof PLACE)[]) => ({
+      id,
+      title: 'CTO',
+      text: 't',
+      sections: { title: 'CTO', about: '', skills: [], places, placesComplete: true },
+    });
+    const put = (source: (typeof PLACE)[]) =>
+      call(app, 'PUT', RESUMES, flagged, {
+        ...read([PLACE]),
+        selected: whole('copy1', [PLACE]),
+        contents: [whole('abc123', source)],
+      });
+    await put([PLACE, { ...PLACE, employer: 'Банк' }]);
+    expect(await refusal(app, 'copy1')).toBe('hh_copy_not_ready');
+    await put([PLACE]);
+    expect(await refusal(app, 'copy1')).toBeUndefined();
+  });
+
+  it('копия, прочитанная не целиком, не готова', async () => {
+    const { app } = await withCopy();
+    const cut = read([PLACE]);
+    const sections = { ...cut.selected.sections, placesComplete: false };
+    await call(app, 'PUT', RESUMES, flagged, { ...cut, selected: { ...cut.selected, sections } });
+    expect(await refusal(app, 'copy1')).toBe('hh_copy_not_ready');
+  });
+
   it('неподтверждённая запись возвращает копию в «не готова»', async () => {
     const { app } = await withCopy();
     const mark = (resumeId: string) =>

@@ -5,7 +5,8 @@ import type {
   ParsedResumeLanguage,
 } from '../../features/workspace/resumeParser';
 import type { CefrLevel } from '../../features/resume/resumeTypes';
-import { hhResumeAboutCard, hhResumeExperienceCards } from './hhResumeCards';
+import { hhResumeAboutCard } from './hhResumeCards';
+import { hhResumeExperience } from './hhResumePlaces';
 import { extractAllTagContents, extractTagContent, plainText } from './hhMarkup';
 
 // One parser, one document shape: splitting it would scatter the field map.
@@ -74,7 +75,8 @@ export function parseHhResumeHtml(html: string, sourceUrl: string): ParsedResume
   );
 
   // Extract Experience items
-  const experience: ParsedResumeExperience[] = hhResumeExperienceCards(html);
+  const read = hhResumeExperience(html);
+  const experience: ParsedResumeExperience[] = [...read.experience];
   const expItems = experience.length > 0 ? [] : html.split(/class=["'][^"']*resume-block-item-gap[^"']*["']/giu);
   if (expItems.length > 1) {
     for (let i = 1; i < expItems.length; i += 1) {
@@ -247,6 +249,7 @@ export function parseHhResumeHtml(html: string, sourceUrl: string): ParsedResume
     about,
     contact,
     experience,
+    experienceComplete: read.complete,
     skills,
     education,
     courses: [],

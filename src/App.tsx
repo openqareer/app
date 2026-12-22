@@ -52,7 +52,7 @@ import type { ResumeImportSource } from './features/resume/resumeApi';
 import { clearCareerCabinetCache } from './features/cabinet/careerCabinetCache';
 import { SESSION_EXPIRED_TEXT } from './features/onboarding/firstRunSpecialState';
 import { readRememberedCabinetB640, rememberSignedIn } from './features/site/signedInFlag';
-import { forgetInterfaceLanguage, syncInterfaceLanguage } from './features/i18n/interfaceLanguage';
+import { forgetInterfaceLanguage, syncSessionLanguage } from './features/i18n/interfaceLanguage';
 import { APP_SIGN_IN_PATH } from './features/site/appSignIn';
 
 const EXPIRED_SESSION_NOTICE = SESSION_EXPIRED_TEXT;
@@ -324,10 +324,7 @@ export default function App() {
       // B574: the public header learns the answer now, not after the workspace read.
       rememberSignedIn(Boolean(session), session?.role, session?.features?.cabinetB640);
       if (!session) forgetInterfaceLanguage();
-      else if (
-        syncInterfaceLanguage(session.interfaceLanguage, leavingTranslatedAuth(authLanguage, session))
-      )
-        return;
+      else if (syncSessionLanguage(authLanguage, session)) return;
       if (session?.emailVerified === false) {
         setState({
           session,
@@ -588,10 +585,7 @@ export default function App() {
   function handleSessionChange(session: AuthUser | null) {
     if (session === null) clearCountryFitScenario();
     if (session === null) forgetInterfaceLanguage();
-    else if (
-      syncInterfaceLanguage(session.interfaceLanguage, leavingTranslatedAuth(authLanguage, session))
-    )
-      return;
+    else if (syncSessionLanguage(authLanguage, session)) return;
     // A delayed restore must never replace a login/logout completed after it.
     const revision = ++sessionRevision.current;
     const emailVerificationPending = session?.emailVerified === false;
@@ -961,12 +955,6 @@ function WorkspaceLoadingFallback() {
 
 function AuthLoadingFallback() {
   return <div className="auth-page-container" aria-busy="true" />;
-}
-
-/** B874: язык кабинета берётся из аккаунта; с английской страницы входа другой язык уходит сразу в кабинет. */
-function leavingTranslatedAuth(language: AuthLanguage, session: AuthUser): string | undefined {
-  if (language === 'ru') return undefined;
-  return session.emailVerified === false ? '/verify-email' : '/app';
 }
 
 export function isAuthPath(path: string): boolean {

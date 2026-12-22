@@ -63,7 +63,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     htmlLang: 'en',
     name: 'English',
     switcherLabel: 'Language',
-    open: false,
+    open: true,
     translatedPaths: [
       '/',
       '/tariffs',
