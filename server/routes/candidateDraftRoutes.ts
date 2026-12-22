@@ -172,7 +172,7 @@ function installWorkflowSchema(database: DatabaseSync): void {
 function draftTopics(snapshot: CandidateSnapshot, candidateId: string): DraftTopic[] {
   return collectDraftFacts({ memory: snapshot.memory, resume: snapshot.resume }).map((fact) => ({
     id: createHash('sha256').update(`${candidateId}\n${fact.ref}\n${fact.statement}`).digest('hex'),
-    title: fact.statement.trim().slice(0, 200),
+    title: (fact.title ?? fact.statement).trim().slice(0, 200),
     source: fact.ref.startsWith('resume:') ? t('Резюме') : t('Подтверждённый факт профиля'),
     sourceRef: fact.ref,
   }));

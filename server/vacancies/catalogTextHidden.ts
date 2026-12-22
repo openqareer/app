@@ -27,6 +27,14 @@ CREATE TRIGGER IF NOT EXISTS catalog_text_hidden_with_entry
   AFTER DELETE ON catalog_entries
   BEGIN
     DELETE FROM catalog_text_hidden WHERE cluster_id = old.cluster_id;
+  END;
+CREATE TABLE IF NOT EXISTS catalog_text_short (
+  cluster_id TEXT PRIMARY KEY
+) STRICT, WITHOUT ROWID;
+CREATE TRIGGER IF NOT EXISTS catalog_text_short_with_entry
+  AFTER DELETE ON catalog_entries
+  BEGIN
+    DELETE FROM catalog_text_short WHERE cluster_id = old.cluster_id;
   END;`;
 
 export type HideNoTextMode = 'off' | 'count' | 'on';
@@ -57,6 +65,12 @@ export function catalogEntriesTotalSql(
       CROSS JOIN catalog_entries e ON e.cluster_id = h.cluster_id
      WHERE e.status = 'active' AND e.path <> '') AS n`;
 }
+
+/**
+ * Букв и цифр сверх названия, с которых выдержка — текст. Прод 22.12: у paycom выдержка из списка —
+ * 149–153 знака оборванной фразы, и страница с ней пустая.
+ */
+const MIN_EXCERPT_CHARS = 150;
 
 export const POOL_ID_FROM = 'cluster-'.length + 1;
 const WINDOW_ROWS = 500;
@@ -94,6 +108,22 @@ export function entryHasText(
     texts: [row.full, row.short, row.summary],
     hasRuSummary: row.ru === 1,
   });
+}
+
+/**
+ * Порядок списков и очередь дочитки: выдержка из списка площадки — ещё не полный текст. Скрытия это
+ * правило не касается. Полный текст годится и короткий.
+ */
+export function entryHasFullText(
+  row: Pick<ScanRow, 'title' | 'summary'> & Partial<PoolTexts> & { readonly ru?: number },
+): boolean {
+  return (
+    row.ru === 1 ||
+    meaningfulText(row.full ?? '', row.title) !== '' ||
+    [row.short, row.summary].some(
+      (text) => meaningfulText(text ?? '', row.title, MIN_EXCERPT_CHARS) !== '',
+    )
+  );
 }
 
 export interface TextScanState {
@@ -226,26 +256,65 @@ export function createCatalogTextScan(
 /** Текст пришёл в пул: карточка возвращается в каталог без ожидания круга обхода. */
 export function unhideCatalogText(database: DatabaseSync, poolId: string): void {
   database.prepare('DELETE FROM catalog_text_hidden WHERE cluster_id = ?').run(`cluster-${poolId}`);
+  if (hasTable(database, 'catalog_text_short')) {
+    database
+      .prepare('DELETE FROM catalog_text_short WHERE cluster_id = ?')
+      .run(`cluster-${poolId}`);
+  }
+}
+
+function hasTable(database: DatabaseSync, name: string): boolean {
+  return Boolean(
+    database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name),
+  );
+}
+
+/** Есть ли у карточки любая из двух отметок (`?1` — id кластера). */
+export const CATALOG_TEXT_MARKED_SQL = `SELECT 1 FROM catalog_text_hidden WHERE cluster_id = ?1
+  UNION ALL SELECT 1 FROM catalog_text_short WHERE cluster_id = ?1`;
+
+/**
+ * Запись пула: если у отмеченной карточки появился полный текст, отметки снимаются сразу. Обычное
+ * чтение источника выжимку карточки не меняет (`descriptionSummary` пишется при создании кластера),
+ * поэтому по изменению карточки это не заметить.
+ */
+export function prepareTextArrival(database: DatabaseSync) {
+  const marked = database.prepare(CATALOG_TEXT_MARKED_SQL);
+  return (record: {
+    readonly id: string;
+    readonly title: string;
+    readonly description?: string;
+    readonly fullDescription?: string;
+  }): void => {
+    // Сначала поиск по ключу: текст разбирается только у отмеченных.
+    if (!marked.get(`cluster-${record.id}`)) return;
+    const texts = { full: record.fullDescription ?? null, short: record.description ?? null };
+    if (entryHasFullText({ title: record.title, summary: '', ...texts })) {
+      unhideCatalogText(database, record.id);
+    }
+  };
 }
 
 /**
- * B891: готовая отметка «текста нет» среди заданных карточек (id кластеров). Только каталог: запрос страницы
- * пула не читает. Отметку ведёт обход каталога и шаг первых окон (`textMarkSchedule`); нет отметки — карточка
- * остаётся на своём месте по дате.
+ * B891: кого ставить в конец списка: «текста нет» или только выдержка. Только каталог: запрос страницы
+ * пула не читает. Отметки ведут обход каталога и шаг первых окон; нет отметки — карточка остаётся на
+ * своём месте по дате.
  */
 export function readCatalogTextMarks(
   database: DatabaseSync,
   clusterIds: readonly string[],
 ): ReadonlySet<string> {
   if (clusterIds.length === 0) return new Set();
-  const hasTable = database
-    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_text_hidden'")
-    .get();
-  if (!hasTable) return new Set();
-  const rows = database
-    .prepare(
-      'SELECT cluster_id AS id FROM catalog_text_hidden WHERE cluster_id IN (SELECT value FROM json_each(?))',
-    )
-    .all(JSON.stringify(clusterIds)) as { id: string }[];
+  const ids = JSON.stringify(clusterIds);
+  const rows = ['catalog_text_hidden', 'catalog_text_short']
+    .filter((table) => hasTable(database, table))
+    .flatMap(
+      (table) =>
+        database
+          .prepare(
+            `SELECT cluster_id AS id FROM ${table} WHERE cluster_id IN (SELECT value FROM json_each(?))`,
+          )
+          .all(ids) as { id: string }[],
+    );
   return new Set(rows.map((row) => row.id));
 }
