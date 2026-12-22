@@ -117,7 +117,7 @@ function staticTemplate(html: string, styles: string): string {
     .replace(/<script type="module"[^>]*><\/script>/gu, '')
     .replace(/<meta (?:property|name)="(?:og|twitter):image[^>]*>/gu, '')
     .replace('</head>', () => `${styles}</head>`)
-    .replace('</body>', '<script src="/assets/oq-chrome-3.js" defer></script></body>');
+    .replace('</body>', '<script src="/assets/oq-chrome-4.js" defer></script></body>');
 }
 
 interface Document {

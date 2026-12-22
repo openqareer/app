@@ -90,6 +90,8 @@ type ResumeImportInput = {
   readonly fileName?: string;
   /** Why a LinkedIn structured capture fell back to text — logged server-side (B266). */
   readonly structuredFallback?: 'extract_failed' | 'no_substance' | 'schema_rejected';
+  /** Страница площадки прочитана не вся (B868). */
+  readonly partialRead?: boolean;
 } & (
   | {
       readonly source: 'hh' | 'linkedin';
@@ -120,6 +122,7 @@ export async function importCandidateResume(input: ResumeImportInput): Promise<R
       ...(input.sourceReceipt ? { sourceReceipt: input.sourceReceipt } : {}),
       ...(input.structuredFallback ? { structuredFallback: input.structuredFallback } : {}),
       ...(input.importMode ? { importMode: input.importMode } : {}),
+      ...(input.partialRead ? { partialRead: true } : {}),
     }),
   });
   return readData<ResumeImportResult>(response);

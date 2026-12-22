@@ -195,6 +195,8 @@ export interface VacancyDescriptionLoaded {
 export interface VacancyDescriptionLoader {
   load(url: string): Promise<VacancyDescriptionLoaded | string | undefined>;
   isLoaded?(url: string): boolean;
+  /** B929: чем ответила страница, когда текста не вышло. */
+  failureOf?(url: string): string | undefined;
   recheck?(url: string): Promise<VacancyDescriptionLoaded | string | undefined>;
   /** 03.11: адаптивный темп загрузчика; без него остаются фиксированные порция и конвейер. */
   rateControl?(): HhTextRateController | undefined;
@@ -209,6 +211,8 @@ export interface VacancyDescriptionLoadResult {
   readonly blocked?: 'refused' | 'backoff';
   /** Текст скрыт работодателем насовсем: строка ушла из очередей текста (02.11). */
   readonly restricted?: boolean;
+  /** B929: причина неудачи для журнала такта дочитывания. */
+  readonly reason?: string;
 }
 
 export interface VacancyDescriptionPreloadSummary {
@@ -1645,6 +1649,7 @@ export class MultiSourceVacancyEngine {
         mergeSourceSlice: (sourceId, vacancies) => pool.mergeSourceSlice(sourceId, vacancies),
         markExpired: (ids, atIso) => pool.markExpired(ids, atIso),
         sourcesWithPriority: (sinceMs) => pool.sourcesWithDetailTextPriority?.(sinceMs) ?? [],
+        prioritySettled: pool.settleDetailTextPriority?.bind(pool),
         textArrived: (id) => pool.unhideCatalogText?.(id),
         textAbsent: pool.markTextAbsent?.bind(pool),
         ...(this.textFetchThread && pool.sourcesNeedingText
@@ -1655,6 +1660,7 @@ export class MultiSourceVacancyEngine {
       },
       sourceIds: () => this.liveSourceIds(),
       boardUrl: (sourceId) => this.sources.get(sourceId)?.targetUrl,
+      ...(pool.hostChallengePauses ? { hostPauses: pool.hostChallengePauses() } : {}),
       // Такт воркера — 10 с; источник без своего темпа спрашивается раз в 20 с.
       defaultIntervalMs: 20_000,
       hasRoom: () => pool.hasRoomForTextBackfill?.() ?? true,
@@ -2093,7 +2099,7 @@ export class MultiSourceVacancyEngine {
       this.pool.markExpired([vacancy.id], new Date().toISOString());
     } catch {
       // B756: база занята дольше busy_timeout — снять запись на следующем такте, как запись текста.
-      return { vacancy, unavailable: true, status: 'failed' };
+      return { vacancy, unavailable: true, status: 'failed', reason: 'write_failed' };
     }
     return { vacancy, unavailable: true, status: 'skipped' };
   }
@@ -2113,11 +2119,17 @@ export class MultiSourceVacancyEngine {
     try {
       this.pool.mergeSourceSlice(vacancy.provenance.sourceId, [updated]);
     } catch {
-      return { vacancy, unavailable: true, status: 'failed' };
+      return { vacancy, unavailable: true, status: 'failed', reason: 'write_failed' };
     }
     return hidden
       ? { vacancy: updated, unavailable: true, status: 'skipped', restricted: true }
-      : { vacancy: updated, unavailable: true, status: 'failed', restricted: true };
+      : {
+          vacancy: updated,
+          unavailable: true,
+          status: 'failed',
+          restricted: true,
+          reason: 'hidden_by_employer',
+        };
   }
 
   private async loadAndStoreVacancyDescription(
@@ -2127,11 +2139,15 @@ export class MultiSourceVacancyEngine {
     try {
       loaded = await this.descriptionLoader!.load(vacancy.url);
     } catch {
-      return { vacancy, unavailable: true, status: 'failed' };
+      return { vacancy, unavailable: true, status: 'failed', reason: 'loader_error' };
     }
-    if (!loaded) return { vacancy, unavailable: true, status: 'failed' };
+    if (!loaded) {
+      const reason = this.descriptionLoader!.failureOf?.(vacancy.url) ?? 'no_answer';
+      return { vacancy, unavailable: true, status: 'failed', reason };
+    }
     if (typeof loaded === 'object' && loaded.blocked) {
-      return { vacancy, unavailable: true, status: 'failed', blocked: loaded.blocked };
+      const { blocked } = loaded;
+      return { vacancy, unavailable: true, status: 'failed', blocked, reason: blocked };
     }
     if (typeof loaded === 'object' && loaded.archived) return this.retireArchivedVacancy(vacancy);
     if (typeof loaded === 'object' && loaded.restricted) return this.noteHiddenText(vacancy);
@@ -2140,14 +2156,14 @@ export class MultiSourceVacancyEngine {
     const loadedSkills =
       typeof loaded === 'object' && Array.isArray(loaded.skills) ? loaded.skills : [];
     if (!fullDescription && loadedSkills.length === 0) {
-      return { vacancy, unavailable: true, status: 'failed' };
+      return { vacancy, unavailable: true, status: 'failed', reason: 'empty_text' };
     }
 
     const updated = withLoadedText(vacancy, fullDescription, loadedSkills);
     try {
       this.pool.mergeSourceSlice(vacancy.provenance.sourceId, [updated]);
     } catch {
-      return { vacancy, unavailable: true, status: 'failed' };
+      return { vacancy, unavailable: true, status: 'failed', reason: 'write_failed' };
     }
     this.persistedDescriptionIds.delete(vacancy.id);
     this.persistedDescriptionIds.add(vacancy.id);
@@ -3055,22 +3071,26 @@ export class MultiSourceVacancyEngine {
       [...this.running.keys()].flatMap((id) => this.sources.get(id) ?? []),
       (source) => source.targetUrl,
     );
+    // B929: выдача hh читается раз в 20 минут и в общей очереди по давности не стоит. 23.12 перед
+    // ней ждали 1 836 площадок (1 755 каналов компаний LinkedIn), и приток упал с 10 000 до 1 600.
+    const hhSearch = ready.filter((source) => source.type === 'hh_search');
+    const queued = ready.filter((source) => source.type !== 'hh_search');
     const companyLane = pickCompanyLaneWithRetries(
-      ready.filter((source) => laneTier(source) === 1),
+      queued.filter((source) => laneTier(source) === 1),
       COMPANY_LANE_LIMIT - rereads.length,
       this.sourceQueue ? (host) => this.laneSeats.perHost(host, nowMs) : companyLanePerHost,
       sourceHost,
       (source) => this.scheduler.failureStreak(source.id) > 0,
       this.sourceQueue ? (host) => this.laneSeats.retriesPerHost(host, nowMs) : companyLanePerHost,
     );
-    const live = pickWave(
-      ready.filter((source) => laneTier(source) !== 1),
-      SYNC_BATCH_LIMIT - rechecks.length,
+    const wave = pickWave(
+      queued.filter((source) => laneTier(source) !== 1),
+      SYNC_BATCH_LIMIT - rechecks.length - hhSearch.length,
       tierOf,
     );
     return {
       companyLane: mixRereads(rereads, companyLane),
-      live,
+      live: [...hhSearch, ...wave],
       rechecks,
       ...(rereadsLeft === undefined ? {} : { rereadsLeft }),
     };

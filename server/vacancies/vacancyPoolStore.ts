@@ -11,6 +11,7 @@ import type { SectionFacts } from './catalogSectionFacts';
 import type { CandidateMatchProfile } from './vacancyMatcher';
 import type { FunctionCode } from '../../shared/roleTaxonomy';
 import type { IntakeRefusal } from './expiredPurgeCards';
+import type { HostChallengePauses } from './hostChallengePause';
 import type {
   ClusterProjection,
   FreshnessWindow,
@@ -391,6 +392,10 @@ export interface VacancyPoolStore {
   };
   /** B891: площадки с открытой человеком карточкой без текста, запрошенной не раньше `sinceMs`. */
   sourcesWithDetailTextPriority?(sinceMs?: number): string[];
+  /** B886: паузы хостов после проверки Cloudflare, пережившие перезапуск. */
+  hostChallengePauses?(): HostChallengePauses;
+  /** B886: площадка ответила окончательно, карточки уходят с первого места. */
+  settleDetailTextPriority?(vacancyIds: readonly string[], nowMs?: number): void;
   /** B891: текст пришёл в пул — карточка возвращается в каталог. */
   unhideCatalogText?(poolId: string): void;
   /** Bounded maintenance tick: enriches stored vacancies that have descriptions with management skills (B307). */
