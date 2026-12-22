@@ -460,29 +460,54 @@ pub async fn run_hh_experience_edit(
         Err(code) => return Ok(HhResumeEditReport::failed(&code)),
     };
     let text = field_text(&request.text);
-    // hh.ru must have ticked the new place for this resume only, or nothing more is done.
-    if added == Added::New {
-        if let Err(code) = new_place_only_here(app, &url, &place, &text, &request.resume_id).await {
-            return Ok(HhResumeEditReport::failed(&code));
-        }
-    }
-    let reuse = (added == Added::Existing).then(|| existing_place_script(&fields, &text, true));
-    // The new place is on hh.ru: a failure from here says so, not the step's code.
-    // A rewritten version has nothing to tick or untick.
-    if added != Added::Rewritten && finish(app, &url, &place, reuse.as_deref()).await.is_err() {
-        return Ok(HhResumeEditReport::failed(NEW_PLACE_LEFT));
-    }
-    let end_year = (!fields.now).then_some(fields.end_year.as_str());
-    let report = read_back_report(read_back(app, &url, &place, &text, end_year).await);
-    let code = report.failure_code.clone().unwrap_or_else(|| "ok".into());
-    note(app, "read_back", &code);
-    if report.failure_code.is_none() {
+    let (report, read) = settle(app, &url, &request.resume_id, &fields, added, &place, &text).await;
+    // Ours from now on: the next run may replace it even if this one failed.
+    if text_on_hh(added, &read) {
         crate::hh_written_places::record(app, &request.resume_id, &text);
     }
+    Ok(report)
+}
+
+/// Our text is on hh.ru for sure: a place `add_place` saved or found there, or a
+/// rewritten version the read back shows ticked. What became of the ticks does
+/// not matter.
+fn text_on_hh(added: Added, read: &Result<Value, String>) -> bool {
+    added != Added::Rewritten || matches!(read, Ok(value) if value["added"] == true)
+}
+
+/// Everything after the text reached hh.ru: the ticks, then the read back,
+/// which is returned beside the report.
+async fn settle(
+    app: &AppHandle,
+    url: &str,
+    resume_id: &str,
+    fields: &PlaceFields,
+    added: Added,
+    place: &PlaceKey,
+    text: &str,
+) -> (HhResumeEditReport, Result<Value, String>) {
+    let stopped = |code: &str| (HhResumeEditReport::failed(code), Err(code.to_string()));
+    // hh.ru must have ticked the new place for this resume only, or nothing more is done.
+    if added == Added::New {
+        if let Err(code) = new_place_only_here(app, url, place, text, resume_id).await {
+            return stopped(&code);
+        }
+    }
+    let reuse = (added == Added::Existing).then(|| existing_place_script(fields, text, true));
+    // The new place is on hh.ru: a failure from here says so, not the step's code.
+    // A rewritten version has nothing to tick or untick.
+    if added != Added::Rewritten && finish(app, url, place, reuse.as_deref()).await.is_err() {
+        return stopped(NEW_PLACE_LEFT);
+    }
+    let end_year = (!fields.now).then_some(fields.end_year.as_str());
+    let read = read_back(app, url, place, text, end_year).await;
+    let report = read_back_report(read.clone());
+    let code = report.failure_code.clone().unwrap_or_else(|| "ok".into());
+    note(app, "read_back", &code);
     if report.failure_code.is_some() {
         dump_page(app).await;
     }
-    Ok(report)
+    (report, read)
 }
 
 /// After the new place: this resume's tick of the original goes, then the page is saved.
@@ -559,6 +584,18 @@ fn page_save_outcome(answer: Result<Value, String>) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keeps_the_written_text_whatever_became_of_the_ticks() {
+        let stopped = Err("new_place_left".to_string());
+        assert!(text_on_hh(Added::New, &stopped));
+        assert!(text_on_hh(Added::Existing, &stopped));
+        let left = Ok(serde_json::json!({"code": "read", "added": true, "single": false}));
+        assert!(text_on_hh(Added::Rewritten, &left));
+        let unsaved = Ok(serde_json::json!({"code": "read", "added": false}));
+        assert!(!text_on_hh(Added::Rewritten, &unsaved));
+        assert!(!text_on_hh(Added::Rewritten, &stopped));
+    }
     use crate::connector_session::is_allowed_session_url;
     use serde_json::json;
 
