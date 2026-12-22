@@ -17029,6 +17029,11 @@ msgid "Отклик в архиве"
 msgstr "Application archived"
 
 #. js-lingui-explicit-id
+#: src/features/b640/account/tariffGrid.ts:52
+msgid "Отклик в одно нажатие в приложении для Mac и Windows"
+msgstr "One-click apply in the Mac and Windows app"
+
+#. js-lingui-explicit-id
 #: src/features/b640/responses/useResponseActions.ts:142
 msgid "Отклик возвращён из архива"
 msgstr "Application restored from archive"

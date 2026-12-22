@@ -105,7 +105,7 @@ describe('production career shell prerender', () => {
     expect(html).toContain('class="career-bootstrap-shell" data-bootstrap-shell="true">');
     expect(html).not.toContain('data-bootstrap-shell="true" inert');
     expect(html).toContain('href="/login"');
-    expect(html).toContain('Выберите роль');
+    expect(html).toContain('Выберите вакансию');
     // B535: pool numbers are server tokens, replaced on every request.
     expect(html).toContain('%%OQ_ACTIVE%%');
     expect(html).toContain('Как это работает');
@@ -140,7 +140,7 @@ describe('production career shell prerender', () => {
       const body = html.slice(html.indexOf('<body>'));
       expect(body, prefix).toContain('<div class="ps ps-auth"><header class="ps-top">');
       expect(body, prefix).toContain(pricing);
-      expect(body, prefix).not.toMatch(/Выберите роль|Остальное подготовим|%%OQ_|₽/u);
+      expect(body, prefix).not.toMatch(/Выберите вакансию|Отклик уйдёт|%%OQ_|₽/u);
       expect(body, prefix).not.toContain('auth-card');
       expect(body, prefix).not.toContain('<footer');
       if (prefix) expect(body, prefix).not.toMatch(/\p{Script=Cyrillic}/u);

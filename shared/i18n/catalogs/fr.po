@@ -17029,6 +17029,11 @@ msgid "Отклик в архиве"
 msgstr "Candidature archivée"
 
 #. js-lingui-explicit-id
+#: src/features/b640/account/tariffGrid.ts:52
+msgid "Отклик в одно нажатие в приложении для Mac и Windows"
+msgstr "Candidature en un clic dans l’application Mac et Windows"
+
+#. js-lingui-explicit-id
 #: src/features/b640/responses/useResponseActions.ts:142
 msgid "Отклик возвращён из архива"
 msgstr "Candidature restaurée depuis l’archive"
