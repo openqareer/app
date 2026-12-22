@@ -47,7 +47,7 @@ const CSS = `${fontFaces()}
 *{box-sizing:border-box;margin:0}body{width:${WIDTH}px;height:${HEIGHT}px;overflow:hidden}
 .p{width:${WIDTH}px;height:${HEIGHT}px;position:relative;overflow:hidden;background:var(--bg);color:var(--ink);font-family:Onest;-webkit-font-smoothing:antialiased}
 .logo{display:flex;align-items:center;gap:12px;font-weight:700;font-size:36px;letter-spacing:-.03em;line-height:1}.logo svg{width:46px;height:46px}.logo b{color:var(--blue)}
-h1{font-weight:600;letter-spacing:-.035em;line-height:1.05}h1 span{display:block;text-wrap:balance}h1 .s{color:var(--blue)}
+h1{font-weight:600;letter-spacing:-.035em;line-height:1.05}.sub{margin-top:22px;font-size:29px;line-height:1.35;color:var(--soft);text-wrap:balance}h1 span{display:block;text-wrap:balance}h1 .s{color:var(--blue)}
 .card{background:var(--sf);border:1px solid var(--line2);border-radius:24px;box-shadow:var(--sh);position:absolute;left:640px;right:60px;top:56px;bottom:56px}
 .i{width:32px;height:32px;fill:var(--blue);flex:none}.WarningCircle{fill:var(--warn)}
 .num{font-variant-numeric:tabular-nums;font-weight:700;color:var(--ok);white-space:nowrap}
@@ -79,9 +79,9 @@ const CARDS = {
       .join('')}</div>`,
 };
 
-export function pictureHtml({ lang, heading, size, card }) {
+export function pictureHtml({ lang, heading, caption, size, card }) {
   const [plain, accent] = heading;
   const lines = `<span>${glue(plain)}</span>${accent ? `<span class="s">${glue(accent)}</span>` : ''}`;
   const width = card.kind === 'list' && !card.narrow ? ' style="width:460px"' : '';
-  return `<!doctype html><html lang="${lang}"><meta charset="utf-8"><style>${CSS}</style><div class="p"><div class="l"${width}><div class="logo">${mark}<div>open<b>qareer</b></div></div><h1 style="font-size:${size}px">${lines}</h1></div>${CARDS[card.kind](card)}</div></html>`;
+  return `<!doctype html><html lang="${lang}"><meta charset="utf-8"><style>${CSS}</style><div class="p"><div class="l"${width}><div class="logo">${mark}<div>open<b>qareer</b></div></div><div><h1 style="font-size:${size}px">${lines}</h1>${caption ? `<p class="sub">${glue(caption)}</p>` : ''}</div></div>${CARDS[card.kind](card)}</div></html>`;
 }

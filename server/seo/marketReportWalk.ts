@@ -48,8 +48,12 @@ export function emptyAccumulator(): Accumulator {
 /** Поменялось правило подсчёта — поднять: начатый обход не продолжается. */
 const CALCULATION_VERSION = '2';
 
-/** Отчёт датирован днём расчёта: обход другого дня не продолжается. */
-const utcDay = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
+/**
+ * B916: было «тот же день по UTC» — обход на несколько часов, прерванный выкаткой после
+ * полуночи, начинался с нуля и держал за собой остальные длинные задания очереди.
+ * Старше двух суток позиция не годится: отчёт датирован днём, когда досчитан.
+ */
+const RESUME_MAX_AGE_MS = 48 * 60 * 60_000;
 
 interface Saved {
   readonly startedMs: number;
@@ -99,7 +103,7 @@ export function openYearWalk(database: DatabaseSync, year: string, now: Date): Y
     accepts: isSaved,
   });
   const saved = store.load();
-  const resume = saved && utcDay(saved.startedMs) === utcDay(now.getTime()) ? saved : undefined;
+  const resume = saved && now.getTime() - saved.startedMs < RESUME_MAX_AGE_MS ? saved : undefined;
   const acc = resume ? restored(resume) : emptyAccumulator();
   const startedMs = resume?.startedMs ?? now.getTime();
   return {

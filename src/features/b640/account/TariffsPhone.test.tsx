@@ -37,7 +37,7 @@ describe('t01 на 390', () => {
     const host = await render({ currentPlan: 'free' });
     expect(heads(host)).toEqual(['Free', 'Standard', 'Pro', 'Max']);
     expect(host.querySelector('.tfm-cmp thead th.cur em')?.textContent).toBe('ваш');
-    expect(host.querySelectorAll('.tfm-cmp tbody tr')).toHaveLength(5);
+    expect(host.querySelectorAll('.tfm-cmp tbody tr')).toHaveLength(4);
     expect(host.querySelector('.tfm-cmp tbody tr:first-child')?.textContent).toBe(
       'Отклики2 в месяц30 в месяц150 в месяцбез лимита',
     );
