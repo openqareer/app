@@ -24334,6 +24334,11 @@ msgid "Резюме поднято · {time}, следующее ≈ {next}"
 msgstr "CV remonté · {time}, prochaine ≈ {next}"
 
 #. js-lingui-explicit-id
+#: server/routes/partialResumeRead.ts:19
+msgid "Резюме прочиталось не полностью, профиль не менялся. Повторите."
+msgstr "Le CV n’a pas été lu en entier, le profil n’a pas été modifié. Réessayez."
+
+#. js-lingui-explicit-id
 #: src/features/b640/profile/SourcesScreen.tsx:63
 #: src/features/b640/shell/ResumeImportBanner.tsx:65
 #: src/features/b640/today/StartDone.tsx:185
