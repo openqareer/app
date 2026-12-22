@@ -1,5 +1,6 @@
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
 import { buildJsonVacancy, fromIso, fromLooseDate } from './jsonVacancyRecord';
+import { workdayPublicUrl } from './jsonSourceAdapters';
 import { parseDouCompanyVacanciesHtml } from './douVacanciesAdapter';
 import { withRequestTimeout } from './requestTimeout';
 import { isPublicHost, resolvesPublic } from '../connectors/publicHost';
@@ -329,7 +330,8 @@ async function fetchWorkdayAts(
     const extId = String(bullets[0] || job.title || '');
     const title = String(job.title || 'Specialist');
     const relPath = String(job.externalPath || '');
-    const jobUrl = ats.endpointUrl.split('/wday/')[0] + relPath;
+    // B878: без имени доски адрес Workday всегда отвечает 404 (darktrace, accenture).
+    const jobUrl = workdayPublicUrl(ats.endpointUrl, relPath);
     const location = Array.isArray(job.locationsText)
       ? job.locationsText.join(', ')
       : String(job.locationsText || '');
