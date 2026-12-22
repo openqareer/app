@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
-import { fetchGenericCorporateVacancies, hasTruncatedBoard } from './genericCorporateSiteAdapter';
+import { fetchGenericCorporateVacancies } from './genericCorporateSiteAdapter';
+import { isPartialReading } from './partialReading';
 
 vi.mock('../connectors/publicHost', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../connectors/publicHost')>()),
@@ -50,8 +51,8 @@ describe('B878 · Workday за корпоративным сайтом', () => {
         ),
       );
     serve(45);
-    expect(hasTruncatedBoard(await fetchGenericCorporateVacancies(source))).toBe(true);
+    expect(isPartialReading(await fetchGenericCorporateVacancies(source))).toBe(true);
     serve(1);
-    expect(hasTruncatedBoard(await fetchGenericCorporateVacancies(source))).toBe(false);
+    expect(isPartialReading(await fetchGenericCorporateVacancies(source))).toBe(false);
   });
 });

@@ -320,12 +320,16 @@ function logStaleIntake(
   );
 }
 
+const COMPANY_SITE_PREFIX = 'src-company-site-';
+
 /**
  * B642: полное чтение доски работодателя подтверждает, что вакансия открыта, —
  * её дата публикации не важна. Остальным — 30 дней от публикации.
  */
 function keptOnIntake(vacancy: UnifiedVacancy, sourceId: string, partial: boolean): boolean {
-  return isVacancyFresh(vacancy.publishedAt) || (!partial && confirmsLiveness(sourceId));
+  if (isVacancyFresh(vacancy.publishedAt)) return true;
+  // B886: вакансия видна в списке самого работодателя — открыта, даже если список прочитан не весь.
+  return confirmsLiveness(sourceId) && (!partial || sourceId.startsWith(COMPANY_SITE_PREFIX));
 }
 
 function vacancyMembershipFields(vacancy: UnifiedVacancy): string {
