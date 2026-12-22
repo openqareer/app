@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AutoApplyTask, LinkedinAutoApplyTask } from '../../../../../shared/autoApply';
+import type { HhAutoApplyTask, LinkedinAutoApplyTask } from '../../../../../shared/autoApply';
 import { CoachApiError } from '../../../coach/apiClient';
 import type { HhAutoApplyDriver } from './hhAutoApplyPoller';
 
@@ -20,7 +20,7 @@ const {
   startHhAutoApplyPoller,
 } = await import('./hhAutoApplyPoller');
 
-const task: AutoApplyTask = {
+const task: HhAutoApplyTask = {
   taskId: 't1', platform: 'hh', vacancyId: '101', resumeId: 'abc123', resumeTitle: 'CTO', letter: 'Письмо',
 };
 const NOW = new Date('2026-10-12T07:00:00.000Z');
@@ -28,7 +28,7 @@ const closed = () => new CoachApiError('Исход уже записан', 'auto
 
 const driver = (report: unknown = { outcome: 'sent' }, free = true) => ({
   free: vi.fn(async () => free),
-  send: vi.fn(async (): Promise<never> => {
+  send: vi.fn<HhAutoApplyDriver['send']>(async (): Promise<never> => {
     if (report instanceof Error) throw report;
     return report as never;
   }),
@@ -69,9 +69,11 @@ describe('B922: автоотклик в окне hh.ru', () => {
     const window = driver();
     expect(await runHhAutoApplyOnce(window)).toBe(AUTO_APPLY_STEP_MS);
     expect(window.send).toHaveBeenCalledTimes(1);
-    expect(window.send).toHaveBeenCalledWith(task);
+    expect(window.send).toHaveBeenCalledWith(task, expect.any(Function));
     expect(api.sendAutoApplyResult).toHaveBeenCalledWith('t1', { outcome: 'sent' });
     expect(localStorage).toHaveLength(0);
+    // Без номера выдачи спросить сервер нечем: отправку не нажимаем.
+    expect(await window.send.mock.calls[0]![1]()).toBe(false);
   });
 
   it.each([
@@ -85,6 +87,16 @@ describe('B922: автоотклик в окне hh.ru', () => {
     api.claimAutoApply.mockResolvedValue({ task, nextCheckAt: null });
     await runHhAutoApplyOnce({ ...driver(report instanceof Error ? report : report ?? null) });
     expect(api.sendAutoApplyResult).toHaveBeenCalledWith('t1', expected);
+  });
+
+  it('перед отправкой hh.ru спрашивает сервер об этой же выдаче', async () => {
+    const claimId = NOW.toISOString();
+    api.claimAutoApply.mockResolvedValue({ task, claimId, nextCheckAt: null });
+    api.mayAutoApply.mockResolvedValue(true);
+    const window = driver();
+    await runHhAutoApplyOnce(window);
+    expect(await window.send.mock.calls[0]![1]()).toBe(true);
+    expect(api.mayAutoApply).toHaveBeenCalledWith('t1', claimId);
   });
 
   it('называет серверу свои площадки, задание LinkedIn отправляет в окне LinkedIn', async () => {

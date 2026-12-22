@@ -9,7 +9,7 @@ import { autoApplyEnabled } from '../auth/autoApplyAccess';
 import { userDirectoryFor } from '../auth/userDirectory';
 import { hasApplyMandate } from '../candidate/applyMandate';
 import { fillAutoApplyQueue, type AutoApplyFillPorts, type AutoApplyVacancy } from '../candidate/autoApplyFill';
-import { linkedinStepOf } from '../candidate/autoApplyLanes';
+import { platformStopOf } from '../candidate/autoApplyStops';
 import { SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
 import { SqliteQuestionnaireRepository } from '../candidate/sqliteQuestionnaireRepository';
@@ -122,7 +122,7 @@ function hasForeignSite(deps: RouteDeps, candidateId: string, clusterId: string,
 /** LinkedIn не ждёт шага кандидата, и резюме, которое приложится к отклику, у него есть. */
 function isLinkedinReady(deps: RouteDeps, candidateId: string): boolean {
   const actions = deps.candidateActionRepository;
-  if (!actions || linkedinStepOf(actions, candidateId) || actions.isKillSwitchActive('linkedin', candidateId)) return false;
+  if (!actions || actions.isKillSwitchActive('linkedin', candidateId)) return false;
   return hasAutoApplyResume(deps, candidateId);
 }
 
@@ -178,10 +178,13 @@ export function createAutoApplyFillPorts(
     repository,
     isAllowed: async (candidateId) =>
       hasApplyMandate(deps.capabilityConsentStore, candidateId) && (await hasMaxPlan(deps, candidateId)),
-    isReady: (candidateId, platform) =>
-      platform === 'hh'
+    isReady: (candidateId, platform) => {
+      const actions = deps.candidateActionRepository;
+      if (!actions || platformStopOf(actions, candidateId, platform)) return false;
+      return platform === 'hh'
         ? Boolean(hh.getSnapshot(candidateId)?.resumes.length)
-        : isLinkedinReady(deps, candidateId),
+        : isLinkedinReady(deps, candidateId);
+    },
     vacancies,
     fitsRoles: ({ payload }, roles) => isTargetRole(payload.title, roles),
     applications: (candidateId) => deps.candidateStore.listApplications(candidateId),

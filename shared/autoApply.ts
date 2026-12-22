@@ -78,7 +78,19 @@ export interface AutoApplyState {
   readonly stop: AutoApplyStop | null;
   readonly waiting: AutoApplyWaiting | null;
   readonly unanswered: number;
+  /** Столько одобренных откликов ждёт приложение, которое давно не открывали; `0` — ждать нечего. */
+  readonly waitingForApp: number;
 }
+
+/**
+ * Не отправлено из-за самой вакансии: вопросы без ответа, согласие или переезд решает кандидат.
+ * Уходит из очереди только этот отклик, следующие идут дальше.
+ */
+export const AUTO_APPLY_FOR_CANDIDATE: ReadonlySet<string> = new Set([
+  'questionnaire_required',
+  'consent_required',
+  'relocation_warning',
+]);
 
 /** Шаг остановился до нашего «Откликнуться»: на площадку ничего не ушло. */
 export const AUTO_APPLY_NOT_SENT: ReadonlySet<string> = new Set([

@@ -158,8 +158,6 @@ class LinkedinLane implements AutoApplyLane {
   ) {}
 
   refusal(candidateId: string, now: Date): LaneStop | null {
-    const step = linkedinStepOf(this.ports.actions, candidateId);
-    if (step) return { code: step };
     if (this.ports.actions.isKillSwitchActive('linkedin', candidateId)) return { code: 'automation_paused' };
     const until = this.rest.get(candidateId) ?? 0;
     return until > now.getTime() ? { code: 'linkedin_unavailable', until: new Date(until) } : null;
@@ -183,32 +181,6 @@ class LinkedinLane implements AutoApplyLane {
   finish(): void {}
   confirm(): void {}
   discard(): void {}
-}
-
-/** Причины, которые кандидат снимает сам: вошёл, прошёл проверку, сменил язык. */
-const LINKEDIN_STEPS: ReadonlySet<string> = new Set([
-  'linkedin_not_signed_in',
-  'linkedin_captcha',
-  'linkedin_not_english',
-]);
-
-/** Свой выключатель автооткликов: посты, комментарии и другие действия в LinkedIn он не трогает. */
-const linkedinScope = (candidateId: string): string => `candidate:${candidateId}:linkedin_apply`;
-
-/** Шаг, без которого автоотклик в LinkedIn не отправить; `null` — ничего не нужно. */
-export function linkedinStepOf(actions: SqliteCandidateActionRepository, candidateId: string): string | null {
-  const stop = actions.getKillSwitch(linkedinScope(candidateId));
-  return stop?.active && stop.reason && LINKEDIN_STEPS.has(stop.reason) ? stop.reason : null;
-}
-
-/** LinkedIn ждёт шага кандидата; отклики hh.ru при этом идут дальше. */
-export function askLinkedinStep(actions: SqliteCandidateActionRepository, candidateId: string, code: string): void {
-  actions.setKillSwitch(linkedinScope(candidateId), true, `linkedin_${code}`);
-}
-
-/** «Продолжить»: шаг в LinkedIn сделан. Остановку LinkedIn по другой причине не снимает. */
-export function resumeLinkedinStep(actions: SqliteCandidateActionRepository | undefined, candidateId: string): void {
-  if (actions && linkedinStepOf(actions, candidateId)) actions.setKillSwitch(linkedinScope(candidateId), false);
 }
 
 export function createAutoApplyLanes(

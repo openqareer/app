@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { AutoApplyPlatform, AutoApplyReport, AutoApplyResult, AutoApplyResume } from '../../shared/autoApply';
 import type { HhResumeSnapshot } from '../../shared/hhCandidateSession';
 import { createAutoApplyService, type AutoApplyPorts } from './autoApplyDevice';
-import { LINKEDIN_REST_MS, linkedinStepOf, resumeLinkedinStep } from './autoApplyLanes';
+import { LINKEDIN_REST_MS } from './autoApplyLanes';
+import { platformStopOf, resumePlatform } from './autoApplyStops';
 import { SqliteCandidateActionRepository } from './sqliteCandidateActionRepository';
 import { SqliteCandidateAutomationRepository } from './sqliteCandidateAutomationRepository';
 import { SqliteHhSessionRepository } from './sqliteHhSessionRepository';
@@ -249,7 +250,7 @@ describe('LinkedIn остановился до отправки', () => {
     expect(harness.actions.getReceipt('alice', item.id)).toBeNull();
     expect(harness.refunded).toEqual([item.id]);
     expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('approved');
-    expect(linkedinStepOf(harness.actions, 'alice')).toBe(`linkedin_${code}`);
+    expect(platformStopOf(harness.actions, 'alice', 'linkedin')).toEqual({ code: `linkedin_${code}`, itemId: null });
     // Другие действия в LinkedIn этот шаг не останавливает.
     expect(harness.actions.isKillSwitchActive('linkedin', 'alice')).toBe(false);
     const next = (await harness.claim(5)).task!;
@@ -257,7 +258,7 @@ describe('LinkedIn остановился до отправки', () => {
     harness.settle(next.taskId, { outcome: 'sent' }, 6);
     expect((await harness.claim(10)).task).toBeNull();
 
-    resumeLinkedinStep(harness.actions, 'alice');
+    resumePlatform(harness.actions, 'alice', 'linkedin');
     expect((await harness.claim(12)).task?.taskId).toBe(item.id);
   });
 
@@ -265,7 +266,7 @@ describe('LinkedIn остановился до отправки', () => {
     const harness = setup();
     queue(harness, 'linkedin', '501');
     harness.actions.setKillSwitch('candidate:alice:linkedin', true, 'account_restricted');
-    resumeLinkedinStep(harness.actions, 'alice');
+    resumePlatform(harness.actions, 'alice', 'linkedin');
     expect(harness.actions.isKillSwitchActive('linkedin', 'alice')).toBe(true);
     await harness.claim(0);
     expect((await harness.claim(2)).task).toBeNull();
@@ -286,7 +287,7 @@ describe('LinkedIn остановился до отправки', () => {
     expect((await harness.claim(HOUR + 4)).task?.taskId).toBe(item.id);
   });
 
-  it('незнакомый вопрос: не отправлено, лимит возвращён, очередь стоит до кандидата', async () => {
+  it('незнакомый вопрос: не отправлено, лимит возвращён, остальные отклики идут дальше', async () => {
     const harness = setup();
     const item = queue(harness, 'linkedin', '501');
     queue(harness, 'hh', '101');
@@ -296,8 +297,8 @@ describe('LinkedIn остановился до отправки', () => {
 
     expect(harness.actions.getReceipt('alice', item.id)).toMatchObject({ status: 'failed', failureCode: 'questionnaire_required' });
     expect(harness.refunded).toEqual([item.id]);
-    expect(runtime(harness)).toMatchObject({ status: 'error', lastFailureCode: 'questionnaire_required' });
-    expect((await harness.claim(30)).task).toBeNull();
+    expect(platformStopOf(harness.actions, 'alice', 'linkedin')).toBeNull();
+    expect((await harness.claim(5)).task?.platform).toBe('hh');
   });
 
   it('отклик на сайте компании выходит из очереди без остановки', async () => {
@@ -314,9 +315,11 @@ describe('LinkedIn остановился до отправки', () => {
 });
 
 describe('LinkedIn мог принять отклик', () => {
-  it('исход неизвестен: не повторяется, лимит не возвращается, очередь стоит', async () => {
+  it('исход неизвестен: не повторяется, LinkedIn стоит, hh.ru идёт дальше', async () => {
     const harness = setup();
     const item = queue(harness, 'linkedin', '501');
+    queue(harness, 'linkedin', '502');
+    queue(harness, 'hh', '101');
     await harness.claim(0);
     await harness.claim(2);
     harness.settle(item.id, { outcome: 'failed', failureCode: 'no_confirmation' }, 3);
@@ -324,7 +327,24 @@ describe('LinkedIn мог принять отклик', () => {
     expect(harness.actions.getReceipt('alice', item.id)?.status).toBe('attempted');
     expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('attempted');
     expect(harness.refunded).toEqual([]);
-    expect((await harness.claim(300)).task).toBeNull();
+    expect(platformStopOf(harness.actions, 'alice', 'linkedin')).toEqual({ code: 'no_confirmation', itemId: item.id });
+    const next = (await harness.claim(5)).task!;
+    expect(next.platform).toBe('hh');
+    harness.settle(next.taskId, { outcome: 'sent' }, 6);
+    expect((await harness.claim(60)).task).toBeNull();
+  });
+
+  it('hh.ru остановился на своём отклике — LinkedIn идёт дальше', async () => {
+    const harness = setup();
+    const item = queue(harness, 'hh', '101');
+    queue(harness, 'hh', '102');
+    queue(harness, 'linkedin', '501');
+    await harness.claim(0);
+    await harness.claim(2);
+    harness.settle(item.id, { outcome: 'failed', failureCode: 'captcha' }, 3);
+
+    expect(platformStopOf(harness.actions, 'alice', 'hh')).toEqual({ code: 'captcha', itemId: item.id });
+    expect((await harness.claim(5)).task?.platform).toBe('linkedin');
   });
 
   it('капча после отправки считается неизвестным исходом, а не «не отправлено»', async () => {
@@ -335,7 +355,7 @@ describe('LinkedIn мог принять отклик', () => {
     harness.settle(item.id, { outcome: 'failed', failureCode: 'captcha' }, 3);
 
     expect(harness.actions.getReceipt('alice', item.id)?.status).toBe('attempted');
-    expect(linkedinStepOf(harness.actions, 'alice')).toBeNull();
+    expect(platformStopOf(harness.actions, 'alice', 'linkedin')).toEqual({ code: 'captcha', itemId: item.id });
   });
 
   it('«не отправлено» от hh.ru на веру не берётся: там это решают коды', async () => {

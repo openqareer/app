@@ -130,7 +130,7 @@ function StopLine({ notice, ...props }: NoticeProps & { readonly notice: Extract
             </Link>
           ) : null}
           {RESUMED_BY_HAND.has(action) ? (
-            <Button size="sm" busy={busy} onClick={() => run(resumeCandidateAutomation)}>
+            <Button size="sm" busy={busy} onClick={() => run(() => resumeCandidateAutomation(notice.platform))}>
               {t('Продолжить')}
             </Button>
           ) : null}
@@ -164,8 +164,11 @@ function PauseOffer({ text, reload, onKeep }: Pick<NoticeProps, 'reload'> & { re
 /** B922: строка под «Автооткликами» — остановка с шагом, письмо на одобрение или предложение паузы. */
 export function AutoApplyNotice(props: NoticeProps) {
   const [keptAt, setKeptAt] = useState(readKept);
-  const notice = autoApplyNotice(props.state, props.on, keptAt);
+  // В самом приложении ждать его не нужно: первый отклик оно возьмёт через минуту.
+  const state = props.state && isTauriEnvironment() ? { ...props.state, waitingForApp: 0 } : props.state;
+  const notice = autoApplyNotice(state, props.on, keptAt);
   if (!notice) return null;
+  if (notice.kind === 'app') return <StatusLine className="ot-auto-note" state="wait" text={notice.text} />;
   if (notice.kind === 'stop') return <StopLine {...props} notice={notice} />;
   if (notice.kind === 'letter') {
     return (

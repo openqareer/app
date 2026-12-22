@@ -12,7 +12,7 @@ import {
   type CandidateAutomationPlatform,
   type CandidateAutomationSchedule,
 } from './candidateAutomationScheduler';
-import { AUTO_APPLY_DAY_LIMIT_MAX } from '../../shared/autoApply';
+import { AUTO_APPLY_DAY_LIMIT_MAX, AUTO_APPLY_FOR_CANDIDATE } from '../../shared/autoApply';
 import { companyStopKey } from '../domain/candidateAutomation';
 import { formatLocalDate, getCandidateActionResetAt } from '../../shared/candidateActionPolicy';
 import type {
@@ -146,13 +146,9 @@ export class CandidateAutomationDispatch {
     return this.handleReceipt(candidateId, item, receipt, now, schedule, formatLocalDate(now, schedule.timezone));
   }
 
-  /**
-   * B922: неизвестный исход `code` оказался отправленным. Попытка уже в журнале дня; снимается только
-   * остановка из-за самой неизвестности.
-   */
-  settleLate(candidateId: string, item: CandidateAutomationQueueItem, receiptId: string, code: string, now: Date): void {
-    const { schedulerRepository } = this.repository;
-    const schedule = schedulerRepository.getSchedule(candidateId);
+  /** B922: неизвестный исход оказался отправленным. Попытка уже в журнале дня. */
+  settleLate(candidateId: string, item: CandidateAutomationQueueItem, receiptId: string, now: Date): void {
+    const schedule = this.repository.schedulerRepository.getSchedule(candidateId);
     this.repository.completeScheduledQueueItem({
       candidateId,
       queueItemId: item.id,
@@ -164,10 +160,6 @@ export class CandidateAutomationDispatch {
       receiptStatus: 'delivered',
       attempted: false,
     });
-    const { status, lastFailureCode, emergencyPaused } = schedulerRepository.getRuntime(candidateId);
-    if (status === 'error' && lastFailureCode === code && !emergencyPaused) {
-      this.recordDelivery(candidateId, item, now, schedule, receiptId);
-    }
   }
 
   /** B922: ничего не отправлено и не сломано — следующий отклик после обычной паузы. */
@@ -477,10 +469,12 @@ export class CandidateAutomationDispatch {
       receiptId: receipt.id,
       failureCode: receipt.failureCode ?? pendingFailureCode(receipt),
       receiptStatus: receipt.status,
-      attempted: true,
+      attempted: !this.isForCandidate(receipt),
     });
-    return action === 'sent'
-      ? this.recordDelivery(candidateId, item, now, schedule, receipt.id)
+    if (action === 'sent') return this.recordDelivery(candidateId, item, now, schedule, receipt.id);
+    // Свою площадку остановила выдача, отклики других площадок идут дальше.
+    return this.device
+      ? this.postpone(candidateId, item, now)
       : this.recordFailure(
           candidateId,
           item,
@@ -489,6 +483,11 @@ export class CandidateAutomationDispatch {
           receipt.id,
           receipt.failureCode ?? 'provider_error',
         );
+  }
+
+  /** Приложение открыло форму, но ничего не отправило: отклик решает кандидат, лимит дня цел. */
+  private isForCandidate({ status, failureCode }: StoredActionReceipt): boolean {
+    return this.device !== undefined && status === 'failed' && AUTO_APPLY_FOR_CANDIDATE.has(failureCode ?? '');
   }
 
   /** Автоотправка только на Max; тариф читается из хранилища денег (асинхронно). */

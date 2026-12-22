@@ -30,7 +30,7 @@ import type { CandidateIdentity, CandidateSnapshot } from '../data/candidateStor
 import { ensureSavedApplication } from './automationSavedApplication';
 import type { RouteDeps } from './deps';
 import { registerAutoApplyRoutes, type AutoApplyStateReader } from './autoApplyRoutes';
-import { resumeLinkedinStep } from '../candidate/autoApplyLanes';
+import { resumeOnePlatform, resumeQuerySchema } from './automationPlatformResume';
 import { createAutomationPausePort } from '../candidate/automationPausePort';
 import { postRemindersFor } from './linkedinPostReminders';
 import { registerCandidateStatusRoutes } from './candidateStatusRoutes';
@@ -329,9 +329,11 @@ const resumeAutomation: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
   const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
+  const query = resumeQuerySchema.safeParse(request.query ?? {});
+  if (!query.success) return sendError(reply, request, 400, 'invalid_platform', t('Неверный запрос.'), false);
+  if (query.data.platform) return reply.send({ data: resumeOnePlatform(deps, candidate.id, query.data.platform) });
   const settings = deps.automationRepository.setPause(candidate.id, null);
   deps.candidateActionRepository?.setKillSwitch(`candidate:${candidate.id}`, false, 'manual_pause');
-  resumeLinkedinStep(deps.candidateActionRepository, candidate.id);
   const runtime = deps.automationRepository.schedulerRepository.setEmergencyPause(candidate.id, false);
   postRemindersFor(deps, request.log)?.resumeAll(candidate.id);
   return reply.send({ data: { settings, runtime } });

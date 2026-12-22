@@ -1,0 +1,43 @@
+import type { AutoApplyPlatform } from '../../shared/autoApply';
+import type { SqliteCandidateActionRepository } from './sqliteCandidateActionRepository';
+
+/** B922: почему отклики одной площадки стоят до «Продолжить»; другие площадки идут дальше. */
+export interface PlatformStop {
+  readonly code: string;
+  /** Отклик, на котором встали; `null` — шаг нужен всей площадке: вход, проверка, язык. */
+  readonly itemId: string | null;
+}
+
+const REASON = /^auto_apply:([a-z][a-z0-9_]{0,63})(?::([0-9a-f-]{36}))?$/u;
+
+/** Свой выключатель автооткликов: посты, комментарии и ручные отклики он не трогает. */
+const scopeOf = (candidateId: string, platform: AutoApplyPlatform): string =>
+  `candidate:${candidateId}:${platform}_apply`;
+
+export function platformStopOf(
+  actions: Pick<SqliteCandidateActionRepository, 'getKillSwitch'>,
+  candidateId: string,
+  platform: AutoApplyPlatform,
+): PlatformStop | null {
+  const stored = actions.getKillSwitch(scopeOf(candidateId, platform));
+  const [, code, itemId] = (stored?.active && REASON.exec(stored.reason ?? '')) || [];
+  return code ? { code, itemId: itemId ?? null } : null;
+}
+
+export function stopPlatform(
+  actions: Pick<SqliteCandidateActionRepository, 'setKillSwitch'>,
+  candidateId: string,
+  platform: AutoApplyPlatform,
+  { code, itemId }: PlatformStop,
+): void {
+  actions.setKillSwitch(scopeOf(candidateId, platform), true, `auto_apply:${code}${itemId ? `:${itemId}` : ''}`);
+}
+
+/** «Продолжить»: кандидат увидел причину и сделал шаг. */
+export function resumePlatform(
+  actions: Pick<SqliteCandidateActionRepository, 'getKillSwitch' | 'setKillSwitch'>,
+  candidateId: string,
+  platform: AutoApplyPlatform,
+): void {
+  if (platformStopOf(actions, candidateId, platform)) actions.setKillSwitch(scopeOf(candidateId, platform), false);
+}

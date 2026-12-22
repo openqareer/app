@@ -11,12 +11,13 @@ import {
 import { companyStopKey } from '../domain/candidateAutomation';
 import {
   LINKEDIN_REST_MS,
-  askLinkedinStep,
   createAutoApplyLanes,
   type AutoApplyLane,
   type AutoApplyLanePorts,
+  type LaneStop,
   type LinkedinRest,
 } from './autoApplyLanes';
+import { platformStopOf, resumePlatform, stopPlatform } from './autoApplyStops';
 import {
   CandidateAutomationDispatch,
   type AutoApplyDevice,
@@ -115,7 +116,7 @@ class QueueDevice implements AutoApplyDevice {
     const { platform, company } = item.payload;
     if (!this.platforms.includes(platform) || !this.isCurrent(candidateId, moment.settings, item)) return null;
     const lane = this.lanes[platform];
-    const stop = lane.refusal(candidateId, moment.now);
+    const stop = this.laneStop(candidateId, platform, moment.now);
     if (stop) return { kind: 'hold', ...stop };
     const check = this.isGone(candidateId, item) ? 'drop' : lane.check(candidateId, item, moment.now);
     if (check === 'drop') {
@@ -124,6 +125,12 @@ class QueueDevice implements AutoApplyDevice {
     }
     if (check === 'skip' || moment.contacted.has(companyStopKey(company) ?? '')) return null;
     return check === 'ok' ? { kind: 'item', item } : { kind: 'hold', ...check };
+  }
+
+  /** Площадка ждёт кандидата или своего часа. */
+  private laneStop(candidateId: string, platform: AutoApplyPlatform, now: Date): LaneStop | null {
+    const stop = platformStopOf(this.ports.actions, candidateId, platform);
+    return stop ? { code: stop.code } : this.lanes[platform].refusal(candidateId, now);
   }
 
   /** Отклик уже ушёл, вакансия закрыта или квитанция по нему есть: второй раз не отправляется. */
@@ -139,7 +146,7 @@ class QueueDevice implements AutoApplyDevice {
   isStillWanted(candidateId: string, item: CandidateAutomationQueueItem, now: Date): boolean {
     return (
       this.refusal(candidateId) === null &&
-      this.lanes[item.payload.platform].refusal(candidateId, now) === null &&
+      this.laneStop(candidateId, item.payload.platform, now) === null &&
       this.isCurrent(candidateId, this.ports.repository.getSettings(candidateId), item) &&
       this.ports.isOpenVacancy(item)
     );
@@ -205,13 +212,16 @@ class QueueDevice implements AutoApplyDevice {
   }
 }
 
-/** Квитанция, попытка площадки и лимит тарифа закрываются вместе. */
+/**
+ * Квитанция, попытка площадки и лимит тарифа закрываются вместе. Неясный исход и незнакомая страница
+ * останавливают свою площадку: следующий отклик там упрётся в то же самое.
+ */
 function closeReceipt(
   ports: AutoApplyPorts,
   lanes: Lanes,
   candidateId: string,
   receipt: StoredActionReceipt,
-  settled: Extract<SettledOutcome, { kind: 'delivered' | 'failed' | 'attempted' }>,
+  settled: Extract<SettledOutcome, { kind: 'delivered' | 'skipped' | 'failed' | 'attempted' }>,
   now: Date,
   outcome: HhApplyOutcome = 'failed',
 ): StoredActionReceipt {
@@ -220,13 +230,16 @@ function closeReceipt(
     id: receipt.id,
     batchId: receipt.batchId,
     candidateId,
-    status: settled.kind,
+    status: settled.kind === 'skipped' ? 'failed' : settled.kind,
     failureCode,
     executedAt: now.toISOString(),
   });
   ports.actions.updateBatchStatus(receipt.batchId, settled.kind === 'delivered' ? 'completed' : 'partial_failure');
   lanes[receipt.platform].finish(candidateId, receipt.id, { outcome, failureCode, now });
-  if (settled.kind === 'failed') ports.refund(candidateId, receipt.id);
+  if (settled.kind === 'failed' || settled.kind === 'skipped') ports.refund(candidateId, receipt.id);
+  if (settled.kind === 'failed' || settled.kind === 'attempted') {
+    stopPlatform(ports.actions, candidateId, receipt.platform, { code: settled.code, itemId: receipt.id });
+  }
   return closed;
 }
 
@@ -349,7 +362,9 @@ function holdLinkedin(
   settled: Extract<SettledOutcome, { kind: 'released' | 'dropped' | 'blocked' }>,
   now: Date,
 ): void {
-  if (settled.kind === 'blocked') askLinkedinStep(actions, candidateId, settled.code);
+  if (settled.kind === 'blocked') {
+    stopPlatform(actions, candidateId, 'linkedin', { code: `linkedin_${settled.code}`, itemId: null });
+  }
   if (settled.kind === 'released') rest.set(candidateId, now.getTime() + LINKEDIN_REST_MS);
 }
 
@@ -370,7 +385,11 @@ function confirmLate(
   if (!receipt) return false;
   ports.actions.updateBatchStatus(receipt.batchId, 'completed');
   lane.confirm(candidateId, item.id, { outcome, failureCode: AUTO_APPLY_ABANDONED, now });
-  dispatch.settleLate(candidateId, item, receipt.id, AUTO_APPLY_ABANDONED, now);
+  dispatch.settleLate(candidateId, item, receipt.id, now);
+  // Площадка стояла только из-за этой неизвестности.
+  if (platformStopOf(ports.actions, candidateId, receipt.platform)?.itemId === item.id) {
+    resumePlatform(ports.actions, candidateId, receipt.platform);
+  }
   if (item.applicationId) ports.markApplied(candidateId, item, now);
   return true;
 }

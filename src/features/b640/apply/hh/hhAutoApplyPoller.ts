@@ -34,8 +34,8 @@ const PLATFORMS: readonly AutoApplyPlatform[] = ['hh', 'linkedin'];
 export interface HhAutoApplyDriver {
   /** Свободно ли окно hh.ru: идущий отклик и входящего человека не перебивать. */
   free(): Promise<boolean>;
-  send(task: HhAutoApplyTask): Promise<HhDesktopReport>;
   /** `maySend` спрашивает сервер ещё раз, когда форма уже заполнена. */
+  send(task: HhAutoApplyTask, maySend: () => Promise<boolean>): Promise<HhDesktopReport>;
   sendLinkedin(task: LinkedinAutoApplyTask, maySend: () => Promise<boolean>): Promise<AutoApplyResult>;
 }
 
@@ -43,15 +43,10 @@ const windowDriver: HhAutoApplyDriver = {
   async free() {
     return (await invokeDesktopCommand<boolean>('hh_chat_window_free', {})) === true;
   },
-  async send({ vacancyId, resumeId, resumeTitle, letter }) {
+  async send(task, maySend) {
     // Код окна грузится только под задание. Отклик уходит той же командой, что и по нажатию.
-    const { runHhApplyInSession } = await import('./hhDesktop');
-    return runHhApplyInSession({
-      vacancyId,
-      resumeId,
-      letter,
-      ...(resumeTitle ? { uniqueResumeTitle: resumeTitle } : {}),
-    });
+    const { sendHhTask } = await import('./hhAutoApplyTask');
+    return sendHhTask(task, maySend);
   },
   async sendLinkedin(task, maySend) {
     const { sendLinkedinTask } = await import('../linkedin/easyApplyAutoTask');
@@ -116,9 +111,9 @@ function thrownResult(error: unknown): AutoApplyResult {
 }
 
 function sendTask(driver: HhAutoApplyDriver, task: AutoApplyTask, claimId: string | undefined): Promise<AutoApplyResult> {
-  if (task.platform === 'hh') return driver.send(task).then(resultOf, thrownResult);
-  // Отправка LinkedIn сама различает «не дошло» и «неизвестно»; её сбой — неизвестность.
   const maySend = async () => claimId !== undefined && mayAutoApply(task.taskId, claimId);
+  if (task.platform === 'hh') return driver.send(task, maySend).then(resultOf, thrownResult);
+  // Отправка LinkedIn сама различает «не дошло» и «неизвестно»; её сбой — неизвестность.
   return driver.sendLinkedin(task, maySend).catch(() => UNKNOWN);
 }
 

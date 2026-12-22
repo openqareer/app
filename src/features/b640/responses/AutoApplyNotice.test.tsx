@@ -25,7 +25,7 @@ vi.mock('../shell/Link', () => ({
 
 const { AutoApplyNotice } = await import('./AutoApplyNotice');
 
-const CALM: AutoApplyState = { stop: null, waiting: null, unanswered: 0 };
+const CALM: AutoApplyState = { stop: null, waiting: null, unanswered: 0, waitingForApp: 0 };
 let view: Mounted | null = null;
 const reload = vi.fn();
 const onSetup = vi.fn();
@@ -66,6 +66,22 @@ describe('B922: состояние автооткликов', () => {
     await flush();
     expect(api.resumeCandidateAutomation).toHaveBeenCalledOnce();
     expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('«Продолжить» снимает остановку той площадки, которую видно', async () => {
+    api.resumeCandidateAutomation.mockResolvedValue(undefined);
+    show({ stop: { code: 'no_confirmation', platform: 'linkedin', company: 'Ромашка', applicationId: 'card-1' } });
+    click(button('Продолжить'));
+    await flush();
+    expect(api.resumeCandidateAutomation).toHaveBeenCalledWith('linkedin');
+  });
+
+  it('приложение закрыто: строка видна в браузере, а в самом приложении её нет', () => {
+    show({ waitingForApp: 2 });
+    expect(text()).toBe('');
+    environment.tauri = false;
+    show({ waitingForApp: 2 });
+    expect(text()).toContain('2 отклика ждут отправки: откройте приложение на компьютере');
   });
 
   it('в браузере окна hh.ru нет, кнопка к нему не показывается', () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AutoApplyState } from '../../../../../shared/autoApply';
 import { autoApplyNotice } from './autoApplyNotice';
 
-const CALM: AutoApplyState = { stop: null, waiting: null, unanswered: 0 };
+const CALM: AutoApplyState = { stop: null, waiting: null, unanswered: 0, waitingForApp: 0 };
 const stop = (code: string, company: string | null = null): AutoApplyState => ({
   ...CALM,
   stop: { code, company, applicationId: company ? 'card-1' : null },
@@ -57,6 +57,21 @@ describe('B922: строка под «Автооткликами»', () => {
     expect(autoApplyNotice(stop(code), true)).toEqual({ kind: 'stop', action, text, applicationId: null });
   });
 
+  it('площадка встала целиком: шаг, а «Продолжить» снимает только её', () => {
+    const state = { ...CALM, stop: { code: 'linkedin_captcha', platform: 'linkedin' as const, company: null, applicationId: null } };
+    expect(autoApplyNotice(state, true)).toEqual({
+      kind: 'stop', action: 'linkedin_captcha', text: 'LinkedIn просит пройти проверку', applicationId: null, platform: 'linkedin',
+    });
+  });
+
+  it('приложение закрыто: говорит, сколько откликов ждёт и что сделать', () => {
+    const text = (waitingForApp: number) => autoApplyNotice({ ...CALM, waitingForApp, unanswered: 40 }, true)?.text;
+    expect(text(1)).toBe('1 отклик ждёт отправки: откройте приложение на компьютере');
+    expect(text(3)).toBe('3 отклика ждут отправки: откройте приложение на компьютере');
+    expect(text(12)).toBe('12 откликов ждут отправки: откройте приложение на компьютере');
+    expect(autoApplyNotice({ ...stop('captcha'), waitingForApp: 3 }, true)?.kind).toBe('stop');
+  });
+
   it('отклик LinkedIn называет LinkedIn, а не hh.ru', () => {
     const at = (code: string) =>
       autoApplyNotice({ ...CALM, stop: { code, platform: 'linkedin', company: 'Ромашка', applicationId: 'card-1' } }, true);
@@ -64,6 +79,7 @@ describe('B922: строка под «Автооткликами»', () => {
       kind: 'stop',
       action: 'continue',
       applicationId: 'card-1',
+      platform: 'linkedin',
       text: 'Ромашка: LinkedIn не подтвердил отклик, проверьте его в LinkedIn',
     });
     expect(at('form_incomplete')?.text).toBe('Ромашка: отклик не отправлен');

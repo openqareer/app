@@ -1,6 +1,7 @@
 import {
   AUTO_APPLY_NOT_SENT,
   AUTO_APPLY_UNANSWERED_OFFER,
+  type AutoApplyPlatform,
   type AutoApplyState,
   type AutoApplyStop,
   type AutoApplyWaiting,
@@ -28,7 +29,10 @@ export type AutoApplyNotice =
       readonly action: AutoApplyAction;
       /** Отклик, который не ушёл или исход которого неизвестен. */
       readonly applicationId: string | null;
+      /** Стоит только эта площадка: «Продолжить» снимает её остановку. */
+      readonly platform?: AutoApplyPlatform;
     }
+  | { readonly kind: 'app'; readonly text: string }
   | { readonly kind: 'letter'; readonly text: string; readonly applicationId: string }
   | { readonly kind: 'pause_offer'; readonly text: string; readonly unanswered: number };
 
@@ -115,12 +119,14 @@ function failedText({ code, company }: AutoApplyStop): string {
 
 function stopNotice(stop: AutoApplyStop): AutoApplyNotice {
   const isLinkedin = stop.platform === 'linkedin';
-  const common = isLinkedin ? null : commonStep(stop);
+  // У LinkedIn шаг всей площадки приходит без компании, с компанией — остановка на одном отклике.
+  const common = isLinkedin && stop.company ? null : commonStep(stop);
   return {
     kind: 'stop',
     text: common?.text ?? (isLinkedin ? linkedinFailedText(stop) : failedText(stop)),
     action: common?.action ?? 'continue',
     applicationId: common ? null : stop.applicationId,
+    ...(stop.platform ? { platform: stop.platform } : {}),
   };
 }
 
@@ -132,9 +138,20 @@ function letterNotice({ count, company, applicationId }: AutoApplyWaiting): Auto
   return { kind: 'letter', applicationId, text };
 }
 
+/** Отправляет приложение на компьютере: пока оно закрыто, отклики ждут и лимит дня не тратится. */
+function appNotice(count: number): AutoApplyNotice {
+  return {
+    kind: 'app',
+    text: t(
+      '{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} отправки: откройте приложение на компьютере',
+      { count },
+    ),
+  };
+}
+
 /**
- * B922: одна строка под «Автооткликами» — самое важное сейчас: остановка, письмо на одобрение или
- * предложение паузы. `keptAt` — при каком числе без ответа кандидат уже нажал «Оставить»: снова
+ * B922: одна строка под «Автооткликами» — самое важное сейчас: остановка, письмо на одобрение,
+ * закрытое приложение или предложение паузы. `keptAt` — при каком числе без ответа кандидат уже нажал «Оставить»: снова
  * предлагаем ещё через столько же.
  */
 export function autoApplyNotice(
@@ -145,6 +162,7 @@ export function autoApplyNotice(
   if (!state || !on) return null;
   if (state.stop) return stopNotice(state.stop);
   if (state.waiting) return letterNotice(state.waiting);
+  if (state.waitingForApp > 0) return appNotice(state.waitingForApp);
   const { unanswered } = state;
   // Кто-то ответил — счёт пошёл заново, прежнее «Оставить» больше ни к чему.
   const since = unanswered < keptAt ? 0 : keptAt;

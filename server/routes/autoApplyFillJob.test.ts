@@ -142,7 +142,7 @@ describe('готовность LinkedIn', () => {
       { log: { warn: vi.fn(), info: vi.fn(), error: vi.fn() } } as never,
       {
         candidateActionRepository: {
-          getKillSwitch: () => (over.step ? { active: true, reason: over.step } : null),
+          getKillSwitch: () => (over.step ? { active: true, reason: `auto_apply:${over.step}` } : null),
           isKillSwitchActive: () => over.stopped ?? false,
         },
       } as never,

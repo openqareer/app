@@ -7,6 +7,7 @@ import type { AutoApplyPlatform } from '../../shared/autoApply';
 import type { HhResumeSnapshot } from '../../shared/hhCandidateSession';
 import { autoApplyRuleKey, autoAttemptId } from '../domain/autoApply';
 import { createAutoApplyService, type AutoApplyCard, type AutoApplyPorts } from './autoApplyDevice';
+import { platformStopOf, resumePlatform } from './autoApplyStops';
 import { SqliteCandidateActionRepository } from './sqliteCandidateActionRepository';
 import {
   SqliteCandidateAutomationRepository,
@@ -169,7 +170,7 @@ describe('выдача автоотклика приложению', () => {
 
     expect(harness.actions.getReceipt('alice', item.id)).toMatchObject({ status: 'attempted', failureCode: 'no_confirmation' });
     expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('attempted');
-    expect(harness.repository.schedulerRepository.getRuntime('alice')).toMatchObject({ status: 'error', lastFailureCode: 'no_confirmation' });
+    expect(platformStopOf(harness.actions, 'alice', 'hh')).toEqual({ code: 'no_confirmation', itemId: item.id });
     expect((await harness.service.claim('alice', at(120))).task).toBeNull();
     expect(harness.service.settle('alice', item.id, { outcome: 'failed', failureCode: 'captcha' }, at(121))).toBe(false);
   });
@@ -193,16 +194,19 @@ describe('выдача автоотклика приложению', () => {
     expect((await harness.service.claim('alice', at(30))).task?.vacancyId).toBe('2');
   });
 
-  it('поздний исход не снимает остановку из-за другой ошибки', async () => {
+  it('поздний исход не снимает остановку из-за другого отклика', async () => {
     const harness = setup();
     const item = queue(harness);
     await claimDue(harness);
+    const next = queue(harness, { clusterId: '2' });
     await harness.service.claim('alice', at(20));
-    harness.repository.schedulerRepository.setRuntime('alice', { status: 'error', lastFailureCode: 'captcha' });
+    resumePlatform(harness.actions, 'alice', 'hh');
+    await claimDue(harness, 30);
+    harness.service.settle('alice', next.id, { outcome: 'failed', failureCode: 'no_confirmation' }, at(31));
 
-    expect(harness.service.settle('alice', item.id, { outcome: 'sent' }, at(21))).toBe(true);
+    expect(harness.service.settle('alice', item.id, { outcome: 'sent' }, at(32))).toBe(true);
 
-    expect(harness.repository.schedulerRepository.getRuntime('alice')).toMatchObject({ status: 'error', lastFailureCode: 'captcha' });
+    expect(platformStopOf(harness.actions, 'alice', 'hh')).toEqual({ code: 'no_confirmation', itemId: next.id });
   });
 
   it('сбой при открытии квитанции ничего не оставляет: отклик выдаётся в следующий раз', async () => {
@@ -466,19 +470,47 @@ describe('исход автоотклика', () => {
     expect(harness.applied).toEqual([]);
     expect((await harness.service.claim('alice', at(300))).task).toBeNull();
 
-    harness.repository.schedulerRepository.setEmergencyPause('alice', false, at(300).toISOString());
+    resumePlatform(harness.actions, 'alice', 'hh');
     expect((await harness.service.claim('alice', at(300))).task?.vacancyId).toBe('2');
   });
 
-  it('незнакомая анкета: не отправлено, лимит тарифа возвращается, очередь стоит', async () => {
-    const harness = setup();
-    const item = queue(harness);
-    await claimDue(harness);
-    harness.service.settle('alice', item.id, { outcome: 'failed', failureCode: 'questionnaire_required' }, at(3));
+  it.each(['questionnaire_required', 'consent_required', 'relocation_warning'])(
+    '%s: ждёт кандидата только этот отклик, следующий уходит после паузы',
+    async (failureCode) => {
+      const harness = setup();
+      const item = queue(harness, { clusterId: '1' });
+      queue(harness, { clusterId: '2' });
+      await claimDue(harness);
+      expect(harness.service.settle('alice', item.id, { outcome: 'failed', failureCode }, at(3))).toBe(true);
 
-    expect(harness.actions.getReceipt('alice', item.id)).toMatchObject({ status: 'failed', failureCode: 'questionnaire_required' });
+      expect(harness.actions.getReceipt('alice', item.id)).toMatchObject({ status: 'failed', failureCode });
+      expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('failed');
+      expect(harness.refunded).toEqual([item.id]);
+      expect(journal(harness)).toMatchObject([{ result: 'error', failureCode, attempted: false }]);
+      const { schedulerRepository } = harness.repository;
+      expect(schedulerRepository.countDailyAttempts('alice', '2026-10-12', 'hh')).toBe(0);
+
+      expect((await harness.service.claim('alice', at(3))).task).toBeNull();
+      const next = (await harness.service.claim('alice', at(5))).task!;
+      expect(next.vacancyId).toBe('2');
+      harness.service.settle('alice', next.taskId, { outcome: 'sent' }, at(6));
+      // Сам он больше не уходит: ответить на вопросы может только кандидат.
+      expect((await harness.service.claim('alice', at(60))).task).toBeNull();
+    },
+  );
+
+  it('незнакомая страница: не отправлено, но площадка стоит до «Продолжить»', async () => {
+    const harness = setup();
+    const item = queue(harness, { clusterId: '1' });
+    queue(harness, { clusterId: '2' });
+    await claimDue(harness);
+    harness.service.settle('alice', item.id, { outcome: 'failed', failureCode: 'no_response_button' }, at(3));
+
     expect(harness.refunded).toEqual([item.id]);
-    expect(harness.repository.schedulerRepository.getRuntime('alice').status).toBe('error');
+    expect(platformStopOf(harness.actions, 'alice', 'hh')).toEqual({ code: 'no_response_button', itemId: item.id });
+    expect((await harness.service.claim('alice', at(60))).task).toBeNull();
+    resumePlatform(harness.actions, 'alice', 'hh');
+    expect((await harness.service.claim('alice', at(61))).task?.vacancyId).toBe('2');
   });
 
   it('окно было занято: отклик остаётся в очереди и уходит позже один раз', async () => {
