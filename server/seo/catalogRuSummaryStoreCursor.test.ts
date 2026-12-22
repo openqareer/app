@@ -166,3 +166,25 @@ describe('B901: чтение кандидатов окнами с уступко
     expect(scanning).toEqual([true, true, true, false]);
   });
 });
+
+describe('B901: круг по каталогу переживает перезапуск', () => {
+  it('новый процесс читает дальше, а не с самой новой карточки', async () => {
+    const first = await read(3);
+    store = new CatalogRuSummaryStore(database);
+    store.ensureTable();
+
+    const second = await read(3);
+
+    expect(second).toHaveLength(3);
+    expect(second.filter((id) => first.includes(id))).toEqual([]);
+  });
+
+  it('шаг назад к недочитанной карточке тоже помнится', async () => {
+    const first = await read(3);
+    store.resumeAt(first[1]!);
+    store = new CatalogRuSummaryStore(database);
+    store.ensureTable();
+
+    expect((await read(1))[0]).toBe(first[1]);
+  });
+});

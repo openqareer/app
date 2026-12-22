@@ -39,8 +39,9 @@ describe('reviewLetterBody: принятые письма проходят', () 
     expect(acceptedLetters.map((letter) => letter.model)).toHaveLength(3);
   });
 
-  it.each(acceptedLetters)('$model: без замечаний на настоящем профиле', ({ body }) => {
-    expect(reviewLetterBody(body, OWNER)).toEqual([]);
+  // 22.12: обычные английские слова («turnaround», «cloud») новое правило заставляет переводить.
+  it.each(acceptedLetters)('$model: на настоящем профиле замечания только к английским словам', ({ body }) => {
+    expect(reviewLetterBody(body, OWNER).filter((item) => item.rule !== 'english')).toEqual([]);
   });
 });
 
@@ -196,11 +197,15 @@ describe('reviewLetterBody: чужие компании', () => {
   it.each([
     ['аббревиатуры направления', 'Отвечал за SLA, CSAT, FCR, P&L, RTO, SRE, ИТ и ИИ.'],
     ['смешанный регистр', 'Строю FinOps и PostgreSQL.'],
-    ['термин со строчной', 'Провёл turnaround и self-service.'],
     ['термин из вакансии', 'Работаю с Python и Kubernetes.'],
     ['аббревиатура во множественном числе (10.11)', 'Ввёл сменные KPIs и SLAs.'],
   ])('термины не отклоняет: %s', (_name, body) => {
     expect(rules(body)).toEqual([]);
+  });
+
+  // 22.12: строчное английское слово — не чужая компания, но в русском письме его переводят.
+  it('строчное слово считает непереведённым, а не чужой компанией', () => {
+    expect(rules('Провёл turnaround и self-service.')).toEqual(['english']);
   });
 
   it('первое слово без словаря не проверить: это остаётся непроверенным', () => {
