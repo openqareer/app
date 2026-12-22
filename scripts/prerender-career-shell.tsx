@@ -20,14 +20,15 @@ import {
   RelocationPage,
 } from '../src/features/site/RelocationPage';
 import {
-  CALC_DESCRIPTION,
-  CALC_TITLE,
+  calcDescription,
+  calcTitle,
   SalaryCalculatorPage,
 } from '../src/features/site/SalaryCalculatorPage';
 import { localizedArticleSitemapPaths } from '../shared/guides/localizedRoutes';
 import { writeLocalizedPages } from './prerender-localized';
 import { applyLocalizedOgImages } from './prerender-og-images';
 import { writeAuthShells } from './prerender-auth-shells';
+import { writeLocalizedTools } from './prerender-localized-tools';
 import { LoginPage, SignupPage } from '../src/features/site/AuthPages';
 import { LandingPage } from '../src/features/site/LandingPage';
 import { PublicHeader, PublicFooter } from '../src/features/site/PublicSiteChrome';
@@ -219,7 +220,7 @@ export function assertSitemapUrlPolicy(urls: readonly string[]): void {
   }
 }
 
-const EMPTY_ROOT = '<div id="root"></div>';
+export const EMPTY_ROOT = '<div id="root"></div>';
 
 /** Served with status 404 for addresses no surface owns (B535). */
 export const NOT_FOUND_DOCUMENT = 'not-found.html';
@@ -230,7 +231,7 @@ export const NOT_FOUND_DOCUMENT = 'not-found.html';
  * маршруте это 10–17 с, и владелец 2026-09-20 не мог нажать «Войти»). `inert`
  * остаётся только у консоли, где до гидратации нечего нажимать.
  */
-function bootstrapRoot(markup: string, options: { inert?: boolean } = {}): string {
+export function bootstrapRoot(markup: string, options: { inert?: boolean } = {}): string {
   const inert = options.inert ? ' inert' : '';
   return (
     `<div id="root" aria-busy="true">` +
@@ -381,8 +382,8 @@ async function writeSalaryCalculatorPage(
     withPageStyles(
       pageHead(html, {
         path: '/tools/salary-calculator',
-        title: CALC_TITLE,
-        description: CALC_DESCRIPTION,
+        title: calcTitle(),
+        description: calcDescription(),
       }),
       styles,
     ),
@@ -662,11 +663,11 @@ export function landingBlocksStylesheet(manifest: Manifest | undefined): string 
 }
 
 /** A page chunk's stylesheet plus the preloads of its modules (B574). */
-function pageAssets(manifest: Manifest | undefined, name: string): string {
+export function pageAssets(manifest: Manifest | undefined, name: string): string {
   return pageStylesheets(manifest, name) + pageModuleHints(manifest, [name]);
 }
 
-function withPageStyles(html: string, styles: string): string {
+export function withPageStyles(html: string, styles: string): string {
   return styles ? html.replace('</head>', `${styles}</head>`) : html;
 }
 
@@ -776,7 +777,7 @@ const OG_BY_FILE: Readonly<Record<string, OgImageName>> = {
 };
 
 /** Пререндер страницы, которая знает свой адрес: по нему переключатель находит пару. */
-function renderAt(path: string, element: React.ReactElement): string {
+export function renderAt(path: string, element: React.ReactElement): string {
   return renderToStaticMarkup(
     <SitePathContext.Provider value={path}>{element}</SitePathContext.Provider>,
   );
@@ -797,6 +798,8 @@ async function applyRussianAlternates(indexPath: string, distDirectory: string):
 
 function russianDocumentFile(path: string): string {
   if (path === '/') return 'index.html';
+  // Русский файл калькулятора назван не по адресу.
+  if (path === '/tools/salary-calculator') return 'salary-calculator.html';
   return `${path.slice(1).replace('/', '-')}.html`;
 }
 
@@ -897,6 +900,7 @@ export async function prerenderShells(
     docStyles: pageAssets(manifest, 'publicDocsRoute'),
     articleStyles: `<link rel="stylesheet" href="${await writeServerPageStyles(distDirectory)}">`,
   });
+  await writeLocalizedTools(html, distDirectory, manifest);
   await writeAuthPages(html, distDirectory, manifest ? authResourceHints(manifest) : '');
   await applyLocalizedOgImages(distDirectory);
 

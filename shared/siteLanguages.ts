@@ -39,6 +39,7 @@ export const LOCALIZABLE_PATHS: readonly string[] = [
   '/faq',
   '/support',
   '/about',
+  '/tools/salary-calculator',
   '/legal/terms',
   '/legal/privacy',
   '/legal/consent',
@@ -71,6 +72,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
       '/faq',
       '/support',
       '/about',
+      '/tools/salary-calculator',
       '/legal/terms',
       '/legal/privacy',
       '/legal/consent',
@@ -88,7 +90,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Deutsch',
     switcherLabel: 'Sprache',
     open: true,
-    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
+    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about', '/tools/salary-calculator'],
     suggestion: {
       text: 'Diese Website gibt es auch auf Deutsch.',
       action: 'Auf Deutsch ansehen',
@@ -159,6 +161,20 @@ export function splitSitePath(pathname: string): { code: SiteLanguageCode; path:
   );
   if (!language) return { code: SOURCE_SITE_LANGUAGE, path: clean };
   return { code: language.code, path: `/${rest.join('/')}` };
+}
+
+/** Префикс адреса по `html lang` (`pt-BR` → `pt-br`); чужой язык считается русским. */
+export function siteCodeForHtmlLang(htmlLang: string): SiteLanguageCode {
+  return SITE_LANGUAGES.find((language) => language.htmlLang === htmlLang)?.code ?? 'ru';
+}
+
+/**
+ * Страница приложения под префиксом языка: маршрутизатор работает с русским адресом, язык держит
+ * префикс. Без префикса адрес остаётся таким, каким пришёл.
+ */
+export function splitAppPath(pathname: string): { code: SiteLanguageCode; path: string } {
+  const split = splitSitePath(pathname);
+  return split.code === SOURCE_SITE_LANGUAGE ? { code: split.code, path: pathname } : split;
 }
 
 /** `path` — русский адрес страницы. */

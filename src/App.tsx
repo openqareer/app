@@ -32,7 +32,9 @@ import { CareerShellBootstrap } from './features/shell/CareerShellBootstrap';
 import { loadCabinetB640 } from './features/b640/loadCabinetB640';
 import { CabinetB640Bootstrap } from './features/b640/CabinetB640Bootstrap';
 import { legalSlugFromPath } from '../shared/legalRegistry';
-import { localizeAuthTarget, splitAuthPath, type AuthLanguage } from '../shared/authLanguagePath';
+import { localizeAuthTarget, type AuthLanguage } from '../shared/authLanguagePath';
+import { splitAppPath } from '../shared/siteLanguages';
+import { siteHref } from './features/site/siteHref';
 import { getLoadedAuthPages, loadAuthPages } from './features/site/authPagesLoader';
 import {
   desktopSessionFailureRequiresSignOut,
@@ -230,11 +232,11 @@ export default function App() {
   const [isResolvingSession, setIsResolvingSession] = useState(true);
   // B874: `/en/login` и родня — те же страницы; язык держит отдельное значение, а маршрутизатор видит русский адрес.
   const [authLanguage, setAuthLanguage] = useState<AuthLanguage>(() =>
-    typeof window === 'undefined' ? 'ru' : splitAuthPath(window.location.pathname).language,
+    typeof window === 'undefined' ? 'ru' : splitAppPath(window.location.pathname).code,
   );
   const [currentPath, setCurrentPath] = useState<string>(() => {
     if (typeof window !== 'undefined') {
-      const path = splitAuthPath(window.location.pathname).path;
+      const path = splitAppPath(window.location.pathname).path;
       if (isTauriEnvironment() && (path === '/' || path === '' || path === '/index.html')) {
         return '/app';
       }
@@ -260,7 +262,8 @@ export default function App() {
       if (typeof window !== 'undefined') {
         // B535: navigating to the page already open (the session check sends an
         // anonymous visitor to `/`) must not throw the reader back to the top.
-        const here = `${splitAuthPath(window.location.pathname).path}${window.location.search}`;
+        const herePath = splitAppPath(window.location.pathname).path;
+        const here = `${herePath}${window.location.search}`;
         if (path === here) return;
         if (isDesktop && path === '/') {
           navigateDesktopHome(setCurrentPath);
@@ -273,6 +276,12 @@ export default function App() {
         if (authLanguage !== 'ru' && path === '/') {
           // Главная на языке страницы — готовая страница сервера, не маршрут приложения.
           window.location.assign(`/${authLanguage}/`);
+          return;
+        }
+        // B919: с инструмента на языке уходим новым документом, чтобы следующая страница не
+        // рисовалась со словарём этого языка на русском адресе.
+        if (authLanguage !== 'ru' && herePath.startsWith('/tools/')) {
+          window.location.assign(siteHref(path));
           return;
         }
         window.history.pushState(null, '', localizeAuthTarget(path, authLanguage));
@@ -313,7 +322,7 @@ export default function App() {
         onboardingComplete: false,
       });
       setIsResolvingSession(false);
-      const path = splitAuthPath(window.location.pathname).path;
+      const path = splitAppPath(window.location.pathname).path;
       if (path !== '/login' && path !== '/signup') navigate('/login');
       return;
     }
@@ -333,7 +342,7 @@ export default function App() {
           onboardingStatusKnown: true,
           onboardingComplete: false,
         });
-        if (splitAuthPath(window.location.pathname).path !== '/verify-email')
+        if (splitAppPath(window.location.pathname).path !== '/verify-email')
           navigate('/verify-email');
         return;
       }
@@ -461,8 +470,8 @@ export default function App() {
 
   useEffect(() => {
     const handlePopState = () => {
-      const split = splitAuthPath(window.location.pathname);
-      setAuthLanguage(split.language);
+      const split = splitAppPath(window.location.pathname);
+      setAuthLanguage(split.code);
       setCurrentPath(split.path);
     };
     window.addEventListener('popstate', handlePopState);
