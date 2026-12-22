@@ -108,6 +108,7 @@ import {
   HhCatalogTextBackfill,
   type HhCatalogTextReport,
 } from './hhCatalogText';
+import { createLoopGate } from './loopGate';
 import { expireClusterSources } from './clusterExpiry';
 import { HH_SEARCH_SOURCE_ID } from './hhSearchState';
 import { syncSection } from '../observability/syncSections';
@@ -1419,6 +1420,8 @@ export class MultiSourceVacancyEngine {
     this.hhCatalogText ??= new HhCatalogTextBackfill({
       perTick: () => this.rate()?.portionFor(HH_TEXT_TICK_MS) ?? HH_TEXT_PER_TICK,
       concurrency: () => this.rate()?.maxInFlight() ?? HH_TEXT_CONCURRENCY,
+      // B901: занятый цикл пропускает через раз: при пропуске шести тактов подряд очередь пустеет.
+      refillAllowed: createLoopGate({ maxDeferrals: 1 }),
       engine: {
         hhTextReady: () => {
           const source = this.sources.get(HH_SEARCH_SOURCE_ID);
@@ -1772,7 +1775,12 @@ export class MultiSourceVacancyEngine {
     const outcome = await this.linkProbe(vacancy.url);
     const judgement = judgeLinkOutcome(outcome, vacancy.url);
     if (judgement.verdict === 'gone') {
-      logGoneEvidence('opened_check', { id, url: vacancy.url, status: outcome.status, ...judgement });
+      logGoneEvidence('opened_check', {
+        id,
+        url: vacancy.url,
+        status: outcome.status,
+        ...judgement,
+      });
     }
     return judgement.verdict;
   }
