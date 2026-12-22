@@ -168,6 +168,47 @@ function rotatingDetails<T>(
   return selected.map((entry) => entry.item);
 }
 
+type KnownVacancy = (id: string) => UnifiedVacancy | undefined;
+
+/** Текст, прочитанный прежним опросом; название вместо описания текстом не считается. */
+function knownText(vacancy: UnifiedVacancy | undefined): string {
+  if (!vacancy) return '';
+  const body = vacancy.fullDescription?.trim() || vacancy.description.trim();
+  return body === vacancy.title.trim() ? '' : body;
+}
+
+/** Карточки за опрос: сначала вакансии без текста, остаток предела обновляет прочитанные. */
+function detailsToRead<T>(
+  sourceId: string,
+  items: readonly T[],
+  idOf: (item: T) => string,
+  limit: number,
+  getKnownVacancy: KnownVacancy | undefined,
+): T[] {
+  const hasText = (item: T) => knownText(getKnownVacancy?.(`${sourceId}:${idOf(item)}`)) !== '';
+  const known = new Set(items.filter(hasText));
+  const missing = rotatingDetails(
+    `${sourceId}|missing`,
+    items.filter((item) => !known.has(item)),
+    idOf,
+    limit,
+  );
+  const left = limit - missing.length;
+  return left > 0 ? [...missing, ...rotatingDetails(sourceId, [...known], idOf, left)] : missing;
+}
+
+/** Список доски текста не несёт: у карточек вне этого опроса остаётся прочитанный раньше. */
+function keepKnownText(
+  vacancies: readonly UnifiedVacancy[],
+  getKnownVacancy: KnownVacancy | undefined,
+): UnifiedVacancy[] {
+  return vacancies.map((vacancy) => {
+    if (vacancy.fullDescription) return vacancy;
+    const body = knownText(getKnownVacancy?.(vacancy.id));
+    return body ? { ...vacancy, description: body, fullDescription: body } : vacancy;
+  });
+}
+
 function gemPostings(payload: unknown): unknown[] {
   const listings = record(record(record(payload).data).oatsExternalJobPostings);
   const postings = asArray(listings.jobPostings);
@@ -209,6 +250,7 @@ async function fetchGemDetail(
 export async function fetchGemBoard(
   source: VacancySourceConfig,
   board: string,
+  getKnownVacancy?: KnownVacancy,
 ): Promise<UnifiedVacancy[]> {
   const contract = atsBoardContract('gem');
   const list = await fetchAtsJson('gem', contract.endpoint(board), {
@@ -225,7 +267,13 @@ export async function fetchGemBoard(
   });
   const postings = gemPostings(list.payload);
   const limit = contract.maxDetailRequestsPerSync ?? 25;
-  const selected = rotatingDetails(source.id, postings, (item) => text(record(item).extId), limit);
+  const selected = detailsToRead(
+    source.id,
+    postings,
+    (item) => text(record(item).extId),
+    limit,
+    getKnownVacancy,
+  );
   const details = new Map<string, Record<string, unknown>>();
   for (const item of selected) {
     const posting = record(item);
@@ -236,11 +284,12 @@ export async function fetchGemBoard(
     ...record(item),
     ...(details.get(text(record(item).extId)) ?? {}),
   }));
-  return normalizeAtsBoard(
+  const vacancies = normalizeAtsBoard(
     source.id,
     { data: { oatsExternalJobPostings: { jobPostings: merged } } },
     { observedAt: list.observedAt, sourceName: source.name, sourceUrl: contract.boardUrl(board) },
   );
+  return keepKnownText(vacancies, getKnownVacancy);
 }
 
 function ripplingPostings(payload: unknown): unknown[] {
@@ -264,13 +313,20 @@ async function fetchRipplingDetail(url: string): Promise<Record<string, unknown>
 export async function fetchRipplingBoard(
   source: VacancySourceConfig,
   board: string,
+  getKnownVacancy?: KnownVacancy,
 ): Promise<UnifiedVacancy[]> {
   const contract = atsBoardContract('rippling');
   const base = contract.endpoint(board);
   const list = await fetchAtsJson('rippling', base);
   const postings = ripplingPostings(list.payload);
   const limit = contract.maxDetailRequestsPerSync ?? 25;
-  const selected = rotatingDetails(source.id, postings, (item) => text(record(item).uuid), limit);
+  const selected = detailsToRead(
+    source.id,
+    postings,
+    (item) => text(record(item).uuid),
+    limit,
+    getKnownVacancy,
+  );
   const details = new Map<string, Record<string, unknown>>();
   for (const item of selected) {
     const uuid = text(record(item).uuid);
@@ -281,11 +337,12 @@ export async function fetchRipplingBoard(
     ...record(item),
     ...(details.get(text(record(item).uuid)) ?? {}),
   }));
-  return normalizeAtsBoard(source.id, merged, {
+  const vacancies = normalizeAtsBoard(source.id, merged, {
     observedAt: list.observedAt,
     sourceName: source.name,
     sourceUrl: contract.boardUrl(board),
   });
+  return keepKnownText(vacancies, getKnownVacancy);
 }
 
 function splitBoard(board: string): [string, string] | null {

@@ -6,11 +6,11 @@ name: Desktop release
 # themselves from /desktop/latest.json; the landing links always serve the
 # current installers, and no older version is kept on the host.
 #
-# B771: the deploy job of «Verify and deploy» starts this workflow with the
-# deployed commit (`sha`) once production answers with it. A workflow_run
-# trigger never fired for batcher deploys: those runs are dispatched with
-# GITHUB_TOKEN, and GitHub creates no workflow_run event for them, so no
-# release shipped after 22.11.
+# B901: a release every two hours at most, of the commit production serves at
+# that moment, and only when something the app bundles changed. Starting it
+# after every deploy built macOS and Windows some forty times a day. (A
+# workflow_run trigger is no way back: deploys dispatched with GITHUB_TOKEN
+# create no such event, B771.)
 on:
   # A PR that touches the release path builds both clients but publishes nothing.
   pull_request:
@@ -22,10 +22,13 @@ on:
       - 'scripts/build-desktop-dist.ts'
       - 'scripts/download-sing-box-sidecars.sh'
       - 'deploy/openqareer-desktop-publish'
+  schedule:
+    # Off the hour: GitHub delays and drops runs scheduled at :00.
+    - cron: '23 */2 * * *'
   workflow_dispatch:
     inputs:
       sha:
-        description: Deployed commit to release (set by the deploy job; empty means the branch head)
+        description: Deployed commit to release (empty means the commit production serves)
         type: string
         default: ''
       force:
@@ -42,12 +45,11 @@ permissions:
 
 concurrency:
   group: desktop-release-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
-  # A main release is never cut off mid-publish; a newer deploy waits as the one
+  # A main release is never cut off mid-publish; a newer start waits as the one
   # pending run (GitHub keeps only the latest pending run of a group).
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  RELEASE_SHA: ${{ inputs.sha || github.event.pull_request.head.sha || github.sha }}
   # Everything the desktop bundle is built from; server-only changes ship no release.
   APP_PATHS: >-
     src shared src-tauri public index.html package.json package-lock.json
@@ -63,16 +65,28 @@ jobs:
     outputs:
       release: ${{ steps.plan.outputs.release }}
       version: ${{ steps.plan.outputs.version }}
+      sha: ${{ steps.commit.outputs.sha }}
     steps:
+      - name: Choose the commit
+        id: commit
+        env:
+          GIVEN: ${{ inputs.sha || github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          sha="${GIVEN:-$(curl -fsS --max-time 15 -H 'Cache-Control: no-cache' https://openqareer.com/health)}"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "release commit '$sha' is not a full SHA" >&2; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
       - name: Check out the deployed commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ env.RELEASE_SHA }}
+          ref: ${{ steps.commit.outputs.sha }}
           fetch-depth: 0
 
       - name: Compare with the published release
         id: plan
         env:
+          RELEASE_SHA: ${{ steps.commit.outputs.sha }}
           FORCE: ${{ (inputs.force || github.event_name == 'pull_request') && 'true' || 'false' }}
           FROM_DEPLOY: ${{ inputs.sha && 'true' || 'false' }}
         run: |
@@ -133,6 +147,7 @@ jobs:
     timeout-minutes: 60
     env:
       VERSION: ${{ needs.plan.outputs.version }}
+      RELEASE_SHA: ${{ needs.plan.outputs.sha }}
     steps:
       - name: Check out the deployed commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -277,6 +292,7 @@ jobs:
     timeout-minutes: 60
     env:
       VERSION: ${{ needs.plan.outputs.version }}
+      RELEASE_SHA: ${{ needs.plan.outputs.sha }}
     steps:
       - name: Check out the deployed commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -372,6 +388,7 @@ jobs:
     environment: production
     env:
       VERSION: ${{ needs.plan.outputs.version }}
+      RELEASE_SHA: ${{ needs.plan.outputs.sha }}
     steps:
       - name: Check out the deployed commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -447,8 +464,8 @@ jobs:
           done
 
   # A macOS runner "not granted due to capacity" cancels the build before its first
-  # step and nothing ships. A deploy starts releases with GITHUB_TOKEN, so no
-  # workflow_run watcher ever sees them: the run retries itself (B851).
+  # step and nothing ships. The run retries itself (B851) instead of waiting two
+  # hours for the next scheduled one.
   retry:
     name: Retry when a runner was not granted
     needs: [plan, macos, windows]
@@ -461,6 +478,8 @@ jobs:
     permissions:
       contents: read
       actions: write
+    env:
+      RELEASE_SHA: ${{ needs.plan.outputs.sha }}
     steps:
       - name: Check out the plan script
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

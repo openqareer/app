@@ -5,7 +5,14 @@ import { Button, ResultLine, StatusLine } from '../../kit';
 import type { ApprovedVacancyLetterResult } from '../../../vacancies/vacancyLetterApi';
 import { loadAtsFacts, loadAtsResume } from '../ats/atsFacts';
 import { runEasyApplyInSession, type EasyApplyReport } from './easyApplyDesktop';
-import { useSentWatch } from './sentWatch';
+import { stopSentWatch, useSentWatch } from './sentWatch';
+import {
+  easyApplyErrorCode,
+  easyApplyFailure,
+  openEasyApplyWindow,
+  type EasyApplyWay,
+} from './easyApplyFailure';
+import { logConnectorDiagnostic } from '../../../connections/connectorSession';
 import { linkedinJobId, type EasyApplyPayload } from './easyApplyModel';
 
 export type EasyApplyState =
@@ -14,6 +21,10 @@ export type EasyApplyState =
       readonly kind: 'done' | 'error';
       readonly text: string;
       readonly outcome?: EasyApplyReport['outcome'];
+      /** Кнопка «Открыть LinkedIn» у отказа. */
+      readonly open?: EasyApplyWay;
+      /** Отказ, после которого форма осталась в окне LinkedIn. */
+      readonly formOpen?: boolean;
     };
 
 /** Какой файл резюме уйдёт: наш одобренный или тот, что оставил LinkedIn. */
@@ -45,9 +56,7 @@ export function easyApplyText(report: EasyApplyReport, sending = false, resume =
       { missing: report.missing },
     );
   }
-  return sending
-    ? t('Отклик не отправился. Откройте вакансию и отправьте в ней')
-    : t('Форма LinkedIn не заполнилась. Откройте вакансию и ответьте в ней');
+  return easyApplyFailure(report.failureCode, sending).text;
 }
 
 /** Следующее действие: заполнить форму или, когда она готова, отправить её. */
@@ -57,14 +66,29 @@ export function easyApplyAction(state: EasyApplyState): 'fill' | 'send' {
 
 /** Форма ждёт кандидата в окне: «Submit application» он может нажать прямо там. */
 export function watchesWindow(state: EasyApplyState): boolean {
+  if (state.kind === 'error') return state.formOpen === true;
   return (
     state.kind === 'done' && (state.outcome === 'ready' || state.outcome === 'needs_candidate')
   );
 }
 
-export function EasyApplyLine({ state }: { readonly state: EasyApplyState }) {
+interface EasyApplyLineProps {
+  readonly state: EasyApplyState;
+  readonly onOpen?: (way: EasyApplyWay) => void;
+}
+
+export function EasyApplyLine({ state, onOpen }: EasyApplyLineProps) {
   if (state.kind === 'done' && state.outcome !== 'sent') return <ResultLine text={state.text} />;
-  if (state.kind === 'error') return <StatusLine state="err" text={state.text} />;
+  if (state.kind === 'error') {
+    const { open } = state;
+    const action =
+      open && onOpen ? (
+        <Button size="sm" onClick={() => onOpen(open)}>
+          {t('Открыть LinkedIn')}
+        </Button>
+      ) : null;
+    return <StatusLine state="err" text={state.text} action={action} />;
+  }
   return null;
 }
 
@@ -94,7 +118,26 @@ interface EasyApplyFillProps {
   readonly onSent: (appliedAt?: string) => void;
 }
 
-const FAILED: EasyApplyReport = { outcome: 'failed', failureCode: null, missing: 0 };
+/** Канал или команда приложения отказали до формы: причина остаётся в журнале приложения. */
+function notStarted(reason: unknown): EasyApplyReport {
+  const failureCode = easyApplyErrorCode(reason);
+  logConnectorDiagnostic('linkedin-easy-apply', 'not_started', failureCode);
+  return { outcome: 'failed', failureCode, missing: 0 };
+}
+
+function reportState(value: EasyApplyReport, sending: boolean, approved: boolean): EasyApplyState {
+  if (value.outcome === 'failed')
+    return {
+      kind: 'error',
+      outcome: 'failed',
+      ...easyApplyFailure(value.failureCode, sending),
+    };
+  return {
+    kind: 'done',
+    outcome: value.outcome,
+    text: easyApplyText(value, sending, resumeNote(value, approved)),
+  };
+}
 
 /**
  * B641: «Ответить в LinkedIn» — в .app ответы попадают в форму Easy Apply; когда форма готова,
@@ -108,14 +151,12 @@ export function useEasyApplyFill(props: EasyApplyFillProps) {
   const jobId = isTauriEnvironment() ? linkedinJobId(url) : null;
   const action = easyApplyAction(state);
   function run(id: string, submit: boolean) {
+    stopSentWatch();
     setState({ kind: submit ? 'sending' : 'filling' });
     const report = (value: EasyApplyReport) => {
-      if (!submit) setAttached(Boolean(value.resumeOurs));
-      setState({
-        kind: value.outcome === 'failed' ? 'error' : 'done',
-        outcome: value.outcome,
-        text: easyApplyText(value, submit, resumeNote(value, Boolean(resume.approved))),
-      });
+      // Форма, открытая заново, возвращается на проверку: файл в ней — тоже новый ответ.
+      if (!submit || value.outcome === 'ready') setAttached(Boolean(value.resumeOurs));
+      setState(reportState(value, submit, Boolean(resume.approved)));
       if (value.outcome === 'sent') onSent(value.appliedAt ?? undefined);
     };
     const answers = payload();
@@ -125,10 +166,10 @@ export function useEasyApplyFill(props: EasyApplyFillProps) {
         runEasyApplyInSession(id, { ...answers, submit, ...(file ? { resume: file } : {}) }),
       )
       .then(report)
-      .catch(() => report(FAILED));
+      .catch((reason: unknown) => report(notStarted(reason)));
   }
   // «Submit application» есть и в самом окне LinkedIn: нажатое там тоже отмечаем.
-  useSentWatch(watchesWindow(state) ? jobId : null, (appliedAt) => {
+  useSentWatch(jobId, watchesWindow(state), (appliedAt) => {
     setState({ kind: 'done', outcome: 'sent', text: t('Отклик отправлен в LinkedIn') });
     onSent(appliedAt);
   });
@@ -144,5 +185,11 @@ export function useEasyApplyFill(props: EasyApplyFillProps) {
       {action === 'send' ? t('Отправить в LinkedIn') : t('Ответить в LinkedIn')}
     </Button>
   ) : null;
-  return { button, line: <EasyApplyLine state={state} /> };
+  const line = (
+    <EasyApplyLine
+      state={state}
+      onOpen={(way) => void (jobId && openEasyApplyWindow(way, jobId))}
+    />
+  );
+  return { button, line };
 }

@@ -1,5 +1,6 @@
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
 import { buildJsonVacancy, fromIso, fromLooseDate } from './jsonVacancyRecord';
+import { workdayPublicUrl } from './jsonSourceAdapters';
 import { parseDouCompanyVacanciesHtml } from './douVacanciesAdapter';
 import { withRequestTimeout } from './requestTimeout';
 import { isPublicHost, resolvesPublic } from '../connectors/publicHost';
@@ -311,6 +312,16 @@ import { detectEmbeddedAts, type DetectedAts } from './embeddedAtsDetector';
 import { fetchPageText } from '../companyDirectory/curation/adminUrl';
 import { fetchEmbeddedAtsBoard } from './embeddedAtsBoardFetch';
 
+/** Вакансии из чтения, где список доски длиннее прочитанного. */
+const fromTruncatedList = new WeakSet<UnifiedVacancy>();
+
+/**
+ * B878: чтение неполное — «нет в улове» не значит «снята», такой улов только
+ * дополняет срез и не удаляет остальное.
+ */
+export const hasTruncatedBoard = (vacancies: readonly UnifiedVacancy[]): boolean =>
+  vacancies.some((vacancy) => fromTruncatedList.has(vacancy));
+
 async function fetchWorkdayAts(
   ats: DetectedAts,
   source: VacancySourceConfig,
@@ -324,12 +335,15 @@ async function fetchWorkdayAts(
   if (!json) return [];
   const postings = json.jobPostings || [];
   if (!Array.isArray(postings) || postings.length === 0) return [];
-  return postings.map((job: Record<string, unknown>) => {
+  // Берётся только первая страница из 20; `total` называет, сколько вакансий на доске.
+  const truncated = Number(json.total) > postings.length;
+  const vacancies = postings.map((job: Record<string, unknown>) => {
     const bullets = Array.isArray(job.bulletFields) ? job.bulletFields : [];
     const extId = String(bullets[0] || job.title || '');
     const title = String(job.title || 'Specialist');
     const relPath = String(job.externalPath || '');
-    const jobUrl = ats.endpointUrl.split('/wday/')[0] + relPath;
+    // B878: без имени доски адрес Workday всегда отвечает 404 (darktrace, accenture).
+    const jobUrl = workdayPublicUrl(ats.endpointUrl, relPath);
     const location = Array.isArray(job.locationsText)
       ? job.locationsText.join(', ')
       : String(job.locationsText || '');
@@ -348,6 +362,8 @@ async function fetchWorkdayAts(
       publishedAt: observedAt,
     });
   });
+  if (truncated) for (const vacancy of vacancies) fromTruncatedList.add(vacancy);
+  return vacancies;
 }
 
 async function fetchGreenhouseAts(

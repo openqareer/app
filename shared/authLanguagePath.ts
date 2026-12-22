@@ -4,7 +4,7 @@
  * им задаёт префикс, а тексты берутся из словаря интерфейса (B845).
  */
 /** Языки с готовыми страницами входа. Остальные до перевода кабинета ведут на русские. */
-export const TRANSLATED_AUTH_LANGUAGES = ['en', 'de'] as const;
+export const TRANSLATED_AUTH_LANGUAGES = ['en', 'de', 'es', 'pt-br', 'fr'] as const;
 export type TranslatedAuthLanguage = (typeof TRANSLATED_AUTH_LANGUAGES)[number];
 export type AuthLanguage = 'ru' | TranslatedAuthLanguage;
 
@@ -23,6 +23,12 @@ export interface SplitAuthPath {
 
 export function isTranslatedAuthLanguage(value: string): value is TranslatedAuthLanguage {
   return (TRANSLATED_AUTH_LANGUAGES as readonly string[]).includes(value);
+}
+
+/** `html lang` вроде `pt-BR` против префикса адреса `pt-br`. */
+export function authLanguageForHtmlLang(htmlLang: string): TranslatedAuthLanguage | undefined {
+  const code = htmlLang.toLowerCase();
+  return isTranslatedAuthLanguage(code) ? code : undefined;
 }
 
 export function splitAuthPath(pathname: string): SplitAuthPath {

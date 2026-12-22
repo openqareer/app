@@ -117,7 +117,7 @@ export const PRIVACY_EN: readonly LegalSection[] = [
       },
       {
         kind: 'paragraph',
-        text: `We determine the country from the IP address on our own servers using the IP Geolocation by DB-IP database (https://db-ip.com), CC BY 4.0 licence: to calculate the account region and, if you have consented to statistics, also the visitor's country and city in our Matomo system. The IP address is not passed to third parties for this purpose. It is not included in the result of the region calculation, and in the statistics it is stored in truncated form.`,
+        text: `We determine the country from the IP address on our own servers using the IP Geolocation by DB-IP database (https://db-ip.com), CC BY 4.0 licence: to calculate the account region and the country in the aggregate statistics of page openings and, if you have consented to statistics, also the visitor's country and city in our Matomo system. The IP address is not passed to third parties for this purpose. It is not included in the result of the region calculation, and in the statistics it is stored in truncated form.`,
       },
     ],
   },
@@ -164,7 +164,7 @@ export const PRIVACY_EN: readonly LegalSection[] = [
     blocks: [
       {
         kind: 'paragraph',
-        text: `The service does not use advertising cookies. Traffic counters are connected on public pages (home page, FAQ, support, legal documents): Yandex Metrica (Yandex LLC, Russian Federation) and Matomo, the operator's own statistics system (address stats.openqareer.com, operator's server in the Russian Federation; Matomo stores the IP address in truncated form, keeps the visit log for no more than 180 days and does not pass data to third parties). They set cookies and receive the IP address, information about the browser and device, addresses of pages visited and actions on the page: clicks, scrolling, following of links; Metrica may also record the visitor's session (Webvisor); Matomo does not record sessions. The counters are loaded only after the visitor has clicked "Accept" in the cookie notice; before that, and after refusal, they are not loaded and do not set cookies.`,
+        text: `The service does not use advertising cookies. Traffic counters are connected on public pages (home page, FAQ, support, legal documents): Yandex Metrica (Yandex LLC, Russian Federation) and Matomo, the operator's own statistics system (address stats.openqareer.com, operator's server in the Russian Federation; Matomo stores the IP address in truncated form, keeps the visit log for no more than 180 days and does not pass data to third parties). They set cookies and receive the IP address, information about the browser and device, addresses of pages visited and actions on the page: clicks, scrolling, following of links; Metrica may also record the visitor's session (Webvisor); Matomo does not record sessions. The counters are loaded only after the visitor has clicked "Accept" in the cookie notice; before that, and after refusal, they are not loaded and do not set cookies. Without counters, the server keeps aggregate statistics of public page openings: section, referral source, country and device type. The IP address is not stored for it, no cookies are set, and individual visitors are not distinguished.`,
       },
       {
         kind: 'paragraph',
