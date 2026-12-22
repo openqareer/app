@@ -1,4 +1,4 @@
-import { isTranslatedAuthLanguage } from '../../../shared/authLanguagePath';
+import { authLanguageForHtmlLang } from '../../../shared/authLanguagePath';
 import { apiMessages } from './apiMessages';
 import {
   desktopNativeFetch,
@@ -174,7 +174,7 @@ function reportFunnel(
 function addPageLanguage(headers: Record<string, string>): void {
   if (typeof document === 'undefined') return;
   const language = document.documentElement.lang;
-  if (isTranslatedAuthLanguage(language)) {
+  if (authLanguageForHtmlLang(language)) {
     headers['X-OpenQareer-Page-Language'] = language;
   }
 }

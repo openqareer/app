@@ -100,7 +100,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Español',
     switcherLabel: 'Idioma',
     open: false,
-    translatedPaths: [],
+    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
     suggestion: {
       text: 'Este sitio también está disponible en español.',
       action: 'Ver en español',
@@ -113,7 +113,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Português (Brasil)',
     switcherLabel: 'Idioma',
     open: false,
-    translatedPaths: [],
+    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
     suggestion: {
       text: 'Este site também está disponível em português.',
       action: 'Ver em português',
@@ -126,7 +126,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Français',
     switcherLabel: 'Langue',
     open: false,
-    translatedPaths: [],
+    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
     suggestion: {
       text: 'Ce site est aussi disponible en français.',
       action: 'Voir en français',

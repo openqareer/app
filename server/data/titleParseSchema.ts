@@ -1,4 +1,10 @@
 /**
+ * B725: уровень и название лежат в индексе, поэтому ветка подбора не ходит в таблицу.
+ * B878: он же заменил `vacancy_semantic_match` — тот повторял первые три столбца.
+ */
+export const SEMANTIC_COVER_INDEX = 'vacancy_semantic_match_cover';
+
+/**
  * B267 срез 1 — кеш разбора названия и узкий индекс смыслового подбора.
  * Обе таблицы пустые до шага наполнения воркера обслуживания (срез 2), поэтому
  * `CREATE TABLE/INDEX IF NOT EXISTS` не стоит ничего в окне здоровья выката
@@ -29,8 +35,8 @@ CREATE TABLE IF NOT EXISTS vacancy_semantic (
   is_remote INTEGER,
   PRIMARY KEY (id, function_code)
 ) STRICT;
-CREATE INDEX IF NOT EXISTS vacancy_semantic_match
-  ON vacancy_semantic(function_code, published_ms DESC, id);
+CREATE INDEX IF NOT EXISTS ${SEMANTIC_COVER_INDEX}
+  ON vacancy_semantic(function_code, published_ms DESC, id, level_rank, title_key);
 CREATE INDEX IF NOT EXISTS vacancy_semantic_title ON vacancy_semantic(title_key);
 
 CREATE TABLE IF NOT EXISTS vacancy_grade (
