@@ -16,6 +16,7 @@ export type FailureReason =
   | 'http_5xx'
   | 'http_other'
   | 'no_text'
+  | 'robots'
   | 'write_failed'
   | 'scan_failed';
 

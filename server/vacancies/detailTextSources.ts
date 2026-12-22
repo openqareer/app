@@ -4,6 +4,7 @@ import { record, text } from './jsonVacancyRecord';
 import { WORKDAY_SOURCE_PREFIX } from './workdayBoardSources';
 import { freehireDetailTextSource } from './freehire/freehireFeeds';
 import { TALEO_DETAIL, TALEO_SOURCE_PREFIX } from './taleoDetailText';
+import { COMPANY_SITE_PAGE, COMPANY_SITE_PREFIX, isCompanySite } from './companySitePage';
 
 /**
  * Площадки, чей список не отдаёт текст вакансии, а карточка — отдаёт (B535).
@@ -30,7 +31,8 @@ import { TALEO_DETAIL, TALEO_SOURCE_PREFIX } from './taleoDetailText';
  * отвечает 403 боту, а текст уже несёт JSON-источник `src-himalayas-api`),
  * hh (текст дочитывается по запросу, B304).
  */
-export type DetailFormat = 'json' | 'html';
+/** `page` — страница чужого сайта: публичный хост, robots.txt и каждый переход проверяются. */
+export type DetailFormat = 'json' | 'html' | 'page';
 
 /** B891: площадка отдаёт тексты списком — один запрос на пачку номеров вместо запроса на карточку. */
 export interface BulkDetail {
@@ -77,6 +79,12 @@ export interface DetailTextSource {
   readonly threadPace?: BoardPace;
   /** B891: 403 площадки — просьба отступить, как 429. */
   readonly backoffOn403?: boolean;
+  /**
+   * B886: тысячи разных сайтов, адрес карточки ведёт куда угодно. Работает только в потоке загрузки;
+   * темп держит хост из адреса; снятой карточку делает только 410; ответ без текста убирает её из
+   * очереди до следующего чтения списка.
+   */
+  readonly anySite?: boolean;
 }
 
 const SMARTRECRUITERS_PREFIX = 'ats-smartrecruiters-';
@@ -314,6 +322,7 @@ const PUBLIC_CARDS: Readonly<Record<string, DetailTextSource>> = {
 export const LATE_TEXT_FAMILIES: readonly string[] = [
   ...Object.keys(PUBLIC_CARDS),
   BAMBOOHR_PREFIX,
+  COMPANY_SITE_PREFIX,
 ];
 
 function publicCardFor(sourceId: string): DetailTextSource | undefined {
@@ -401,6 +410,7 @@ export function detailTextSourceFor(sourceId: string): DetailTextSource | undefi
   if (sourceId.startsWith(SMARTRECRUITERS_PREFIX)) return smartRecruiters;
   if (sourceId.startsWith(TALEO_SOURCE_PREFIX)) return TALEO_DETAIL;
   if (sourceId.startsWith(BAMBOOHR_PREFIX)) return bamboohr;
+  if (isCompanySite(sourceId)) return COMPANY_SITE_PAGE;
   return BY_ID[sourceId] ?? publicCardFor(sourceId) ?? freehireDetailTextSource(sourceId);
 }
 

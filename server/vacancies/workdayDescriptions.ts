@@ -1,4 +1,5 @@
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
+import { siteTextKnown } from './companySitePage';
 import { extractSkillsFromText } from '../connectors/telegramChannelParser';
 import { askBulk, BulkQueue, type BulkAnswer, type BulkCard } from './bulkText';
 import {
@@ -72,6 +73,8 @@ export interface WorkdayDescriptionPool {
   };
   /** B891: текст записан; скрытая «без текста» карточка возвращается в каталог. */
   textArrived?(vacancyId: string): void;
+  /** B886: страница ответила без текста; спрашивать её снова до нового чтения списка незачем. */
+  textAbsent?(vacancyId: string): void;
 }
 
 export interface FamilyCounts {
@@ -204,6 +207,8 @@ const NO_TEXT_PAUSE_MS = 6 * 60 * 60_000;
 /** Стоянка цикла от этого порога обрывает запросы по таймауту: массовый такт пропускается. */
 const LOOP_STALL_SKIP_MS = 3_000;
 
+const isClientError = (status: number): boolean => status >= 400 && status < 500 && status !== 429;
+
 function familyOf(sourceId: string): string {
   return detailTextSourceFor(sourceId)?.family?.id ?? sourceId.split('-').slice(0, 2).join('-');
 }
@@ -252,12 +257,17 @@ export class WorkdayDescriptionBackfill {
   private readonly textByUrl = new Map<string, string>();
   /** B891: когда хост семейства можно спрашивать снова. */
   private readonly hostDueAt = new Map<string, number>();
+  /** B886: хосты сайтов компаний, чья страница читается сейчас. */
+  private readonly siteHosts = new Set<string>();
   /** Когда источник снова можно спрашивать (темп и пауза после 429). */
   private readonly nextDueAt = new Map<string, number>();
   /** Площадки, где дочитывать было нечего. */
   private readonly idle = new Set<string>();
-  /** Неудачи по id: после `maxAttempts` запись больше не запрашивается до перезапуска. */
-  private readonly attempts = new Map<string, number>();
+  /**
+   * Неудачи по id внутри площадки: после `maxAttempts` запись не запрашивается до перезапуска.
+   * B886: выборка читает строк на число исключений больше, поэтому чужие неудачи в неё не идут.
+   */
+  private readonly attempts = new Map<string, Map<string, number>>();
   /** B891: площадки, чей запрос ещё идёт: следующий такт берёт остальные, медленные его не держат. */
   private readonly inFlight = new Set<string>();
   /** B891: половины упавших пачек и номера на одиночную проверку. */
@@ -409,6 +419,8 @@ export class WorkdayDescriptionBackfill {
       .filter(({ sourceId }) => (this.nextDueAt.get(sourceId) ?? 0) <= nowMs)
       // Без записей в очереди спрашивать нечего; место обхода не зависит от перезапуска.
       .filter(({ sourceId }) => !needing || needing.has(sourceId) || priority.has(sourceId))
+      // Сайтов компаний тысячи: без потока и списка нуждающихся их обход занял бы такт целиком.
+      .filter(({ sourceId }) => needing || !detailTextSourceFor(sourceId)?.anySite)
       .filter(({ sourceId }) => {
         // B891: сторож и флаг — только для семейств досок; прежние источники работают как до него.
         // Открытую человеком карточку семейства читают всегда.
@@ -501,8 +513,10 @@ export class WorkdayDescriptionBackfill {
     if (this.idle.delete(sourceId)) this.nextDueAt.delete(sourceId);
   }
 
-  private exhaustedIds(): string[] {
-    return [...this.attempts].filter(([, count]) => count >= this.maxAttempts).map(([id]) => id);
+  private exhaustedIds(sourceId: string): string[] {
+    return [...(this.attempts.get(sourceId) ?? [])]
+      .filter(([, count]) => count >= this.maxAttempts)
+      .map(([id]) => id);
   }
 
   private async stepSource(sourceId: string, failures: FailureLog): Promise<Outcome[]> {
@@ -521,10 +535,22 @@ export class WorkdayDescriptionBackfill {
       return [];
     }
     this.idle.delete(sourceId);
+    if (source?.anySite) return this.stepSite(sourceId, batch, interval, failures);
     const outcomes =
       source?.bulk && batch.length > 1
         ? await this.loadBulk(sourceId, source, batch, failures)
         : await this.loadEach(sourceId, batch, failures);
+    this.settlePace(sourceId, source, outcomes);
+    return outcomes;
+  }
+
+  /** Паузы после ответа: просьба остановиться и площадка, у которой текста нет. */
+  private settlePace(
+    sourceId: string,
+    source: DetailTextSource | undefined,
+    outcomes: readonly Outcome[],
+  ): void {
+    const pace = this.paceOf(sourceId);
     if (outcomes.includes('throttled')) {
       const pause = source?.throttlePauseMs ?? DEFAULT_THROTTLE_PAUSE_MS;
       this.nextDueAt.set(sourceId, this.now() + pause);
@@ -536,7 +562,50 @@ export class WorkdayDescriptionBackfill {
       this.nextDueAt.set(sourceId, this.now() + NO_TEXT_PAUSE_MS);
       this.noTextStreak.set(sourceId, NO_TEXT_STREAK - 1);
     }
-    return outcomes;
+  }
+
+  /**
+   * B886: карточки разных сайтов компаний бывают на одном хосте. Страница читается, только если
+   * хост свободен и выдержал паузу; иначе сайт ждёт его срока.
+   */
+  private async stepSite(
+    sourceId: string,
+    batch: readonly UnifiedVacancy[],
+    interval: number,
+    failures: FailureLog,
+  ): Promise<Outcome[]> {
+    const source = detailTextSourceFor(sourceId);
+    const vacancy = batch[0]!;
+    // Открытая человеком карточка приходит и с готовым описанием из ленты: страница ей не нужна.
+    if (siteTextKnown(vacancy)) {
+      this.write(failures, () => this.pool.textAbsent?.(vacancy.id));
+      return [];
+    }
+    const url = source?.detailUrl(sourceId, vacancy);
+    const host = url ? new URL(url).hostname : undefined;
+    if (!host) return this.loadEach(sourceId, batch, failures);
+    const dueAt = this.hostDueAt.get(host) ?? 0;
+    if (this.siteHosts.has(host) || dueAt > this.now()) {
+      this.nextDueAt.set(sourceId, Math.max(dueAt, this.now() + interval));
+      return [];
+    }
+    this.siteHosts.add(host);
+    try {
+      this.holdSite(sourceId, host, interval);
+      const outcomes = await this.loadEach(sourceId, batch, failures);
+      this.settlePace(sourceId, source, outcomes);
+      if (outcomes.includes('throttled')) this.holdSite(sourceId, host, DEFAULT_THROTTLE_PAUSE_MS);
+      return outcomes;
+    } finally {
+      this.siteHosts.delete(host);
+    }
+  }
+
+  /** Следующий запрос к сайту и его хосту — не раньше этого срока. */
+  private holdSite(sourceId: string, host: string, forMs: number): void {
+    const until = this.now() + forMs;
+    this.hostDueAt.set(host, Math.max(until, this.hostDueAt.get(host) ?? 0));
+    this.nextDueAt.set(sourceId, Math.max(until, this.nextDueAt.get(sourceId) ?? 0));
   }
 
   private async nextBatch(
@@ -553,7 +622,7 @@ export class WorkdayDescriptionBackfill {
         : paced
           ? 1
           : this.perSource,
-      [...this.exhaustedIds(), ...this.bulkQueue.awaiting(sourceId)],
+      [...this.exhaustedIds(sourceId), ...this.bulkQueue.awaiting(sourceId)],
     );
     if (loaded.length > 0) return loaded;
     // Новых карточек нет: черёд пропавших из списка, по одной.
@@ -683,7 +752,7 @@ export class WorkdayDescriptionBackfill {
     }
     return found.map(({ vacancy }): Outcome => {
       this.write(failures, () => this.pool.textArrived?.(vacancy.id));
-      this.attempts.delete(vacancy.id);
+      this.attempts.get(sourceId)?.delete(vacancy.id);
       return 'loaded';
     });
   }
@@ -695,8 +764,10 @@ export class WorkdayDescriptionBackfill {
   ): Promise<Outcome> {
     const source = detailTextSourceFor(sourceId);
     const url = source?.detailUrl(sourceId, vacancy);
-    if (!source || !url)
+    if (!source || !url) {
+      if (source?.anySite) this.write(failures, () => this.pool.textAbsent?.(vacancy.id));
       return this.fail(failures, vacancy.id, sourceId, 'no_url', this.maxAttempts);
+    }
     const known = this.textByUrl.get(url);
     if (known !== undefined) return this.store(failures, sourceId, vacancy, known);
     let response: WorkdayDetailResponse;
@@ -705,11 +776,20 @@ export class WorkdayDescriptionBackfill {
     } catch (error: unknown) {
       return this.fail(failures, vacancy.id, sourceId, reasonForError(error));
     }
+    if (response.crawlDelayMs)
+      this.holdSite(sourceId, new URL(url).hostname, response.crawlDelayMs);
     if (response.status === 429 || (response.status === 403 && source.backoffOn403)) {
       return 'throttled';
     }
-    if (response.status === 404 || response.status === 410)
+    // Адрес на чужом сайте бывает записан с ошибкой: там снятой вакансию называет только 410.
+    if (response.status === 410 || (response.status === 404 && !source.anySite))
       return this.expire(failures, vacancy.id, sourceId);
+    if (source.anySite && (response.disallowed || isClientError(response.status))) {
+      // Отказ касается всего сайта: остальные его страницы ждут, как после 429.
+      if (response.status === 403)
+        this.holdSite(sourceId, new URL(url).hostname, DEFAULT_THROTTLE_PAUSE_MS);
+      return this.dropAsked(failures, vacancy.id, sourceId, response.disallowed);
+    }
     const fullText = response.status === 200 ? source.readText(response.payload) : '';
     if (!fullText && response.status === 200 && source.isGone?.(response.payload)) {
       return this.expire(failures, vacancy.id, sourceId);
@@ -717,6 +797,7 @@ export class WorkdayDescriptionBackfill {
     if (!fullText && response.status === 200) {
       // Ответ есть, текста в нём нет: повтор через минуты ничего не даст.
       this.noTextStreak.set(sourceId, (this.noTextStreak.get(sourceId) ?? 0) + 1);
+      if (source.anySite) this.write(failures, () => this.pool.textAbsent?.(vacancy.id));
       return this.fail(failures, vacancy.id, sourceId, 'no_text', this.maxAttempts);
     }
     if (!fullText) {
@@ -726,12 +807,24 @@ export class WorkdayDescriptionBackfill {
     return this.store(failures, sourceId, vacancy, fullText);
   }
 
+  /** Страница закрыта для нас или её нет: из очереди уходит, вакансия остаётся как была. */
+  private dropAsked(
+    failures: FailureLog,
+    id: string,
+    sourceId: string,
+    disallowed: boolean | undefined,
+  ): Outcome {
+    this.write(failures, () => this.pool.textAbsent?.(id));
+    const reason = disallowed ? 'robots' : 'http_4xx';
+    return this.fail(failures, id, sourceId, reason, this.maxAttempts);
+  }
+
   private expire(failures: FailureLog, id: string, sourceId: string): Outcome {
     if (!this.write(failures, () => this.pool.markExpired([id], new Date().toISOString()))) {
       failures.add(sourceId, 'write_failed');
       return 'failed';
     }
-    this.attempts.delete(id);
+    this.attempts.get(sourceId)?.delete(id);
     this.noTextStreak.delete(sourceId);
     return 'gone';
   }
@@ -748,7 +841,7 @@ export class WorkdayDescriptionBackfill {
       return 'failed';
     }
     this.write(failures, () => this.pool.textArrived?.(vacancy.id));
-    this.attempts.delete(vacancy.id);
+    this.attempts.get(sourceId)?.delete(vacancy.id);
     this.noTextStreak.delete(sourceId);
     return 'loaded';
   }
@@ -784,7 +877,8 @@ export class WorkdayDescriptionBackfill {
     failures.add(sourceId, reason);
     // Сеть упала у нас, а не у карточки: попытки она не теряет, площадка ждёт обычный темп.
     if (NETWORK_REASONS.has(reason)) return 'offline';
-    this.attempts.set(id, (this.attempts.get(id) ?? 0) + by);
+    const tried = this.attempts.get(sourceId) ?? new Map<string, number>();
+    this.attempts.set(sourceId, tried.set(id, (tried.get(id) ?? 0) + by));
     return 'failed';
   }
 }

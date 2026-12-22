@@ -164,6 +164,10 @@ describe('B886: основной цикл стоит', () => {
       format: 'esm',
       outfile: file,
       logLevel: 'error',
+      // Как в scripts/build-server.mjs: без неё `undici` в потоке не загружается.
+      banner: {
+        js: "import { createRequire as c } from 'node:module'; const require = c(import.meta.url);",
+      },
     });
     board = new Worker(BOARD, { eval: true });
     port = await new Promise<number>((resolve) => board.once('message', resolve));

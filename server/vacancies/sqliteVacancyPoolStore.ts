@@ -2784,7 +2784,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         const vacancy = stored ? parseVacancy(stored.payload) : undefined;
         if (!vacancy) continue;
         // Текст у записи уже есть: очередь отстала от строки, её чинит сам обход.
-        if (needsFullText(vacancy)) found.push(vacancy);
+        if (needsFullText(vacancy, sourceId)) found.push(vacancy);
         else stale.run(row.id);
       }
       if (found.length < want) await nextTurn();
@@ -2809,6 +2809,13 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         source_id: string;
       }>
     ).map((row) => row.source_id);
+  }
+
+  dropTextNeed(id: string): void {
+    this.inTransaction(() => {
+      this.database.prepare('DELETE FROM vacancy_text_need WHERE id = ?').run(id);
+      this.database.prepare('DELETE FROM detail_text_priority WHERE vacancy_id = ?').run(id);
+    });
   }
 
   private textNeedSources: { readonly at: number; readonly ids: ReadonlySet<string> } | undefined;

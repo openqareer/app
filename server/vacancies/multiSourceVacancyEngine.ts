@@ -1,4 +1,5 @@
 import { silenceCaseTwin } from './caseTwinBoards';
+import { isCompanySite } from './companySitePage';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
 import { PLACE_ROW_LIMIT, type PlaceCountRow } from './conditionPlaceCounts';
 import { SliceRecounts } from './sliceRecounts';
@@ -320,7 +321,6 @@ function logStaleIntake(
   );
 }
 
-const COMPANY_SITE_PREFIX = 'src-company-site-';
 
 /**
  * B642: полное чтение доски работодателя подтверждает, что вакансия открыта, —
@@ -329,7 +329,7 @@ const COMPANY_SITE_PREFIX = 'src-company-site-';
 function keptOnIntake(vacancy: UnifiedVacancy, sourceId: string, partial: boolean): boolean {
   if (isVacancyFresh(vacancy.publishedAt)) return true;
   // B886: вакансия видна в списке самого работодателя — открыта, даже если список прочитан не весь.
-  return confirmsLiveness(sourceId) && (!partial || sourceId.startsWith(COMPANY_SITE_PREFIX));
+  return confirmsLiveness(sourceId) && (!partial || isCompanySite(sourceId));
 }
 
 function vacancyMembershipFields(vacancy: UnifiedVacancy): string {
@@ -1529,6 +1529,7 @@ export class MultiSourceVacancyEngine {
         markExpired: (ids, atIso) => pool.markExpired(ids, atIso),
         sourcesWithPriority: () => pool.sourcesWithDetailTextPriority?.() ?? [],
         textArrived: (id) => pool.unhideCatalogText?.(id),
+        textAbsent: (id) => pool.dropTextNeed?.(id),
         ...(this.textFetchThread && pool.sourcesNeedingText
           ? { sourcesNeedingText: () => pool.sourcesNeedingText!() }
           : {}),
