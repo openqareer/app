@@ -51,7 +51,9 @@ export function resumeImportFactKey(
   domain: ResumeImportEvidence['domain'],
   statement: string,
 ): string {
-  return `${domain}\u0000${normalizeResumeImportValue(statement)}`;
+  // B845: факты, записанные до смены слова, совпадают с новыми и не двоятся.
+  const period = statement.replace(/— наст\. время\)$/u, '— present)');
+  return `${domain}\u0000${normalizeResumeImportValue(period)}`;
 }
 
 /** Stable profile slots can conflict across source snapshots. */
@@ -444,6 +446,7 @@ function planExperience(
   const named = parsed.experience.filter(
     (role) => role.title.trim().length > 0 || role.employer.trim().length > 0,
   );
+  const ongoing = ongoingWord(parsed);
   return latestFirst(named)
     .slice(0, MAX_EXPERIENCE)
     .map((role, index) => {
@@ -451,7 +454,7 @@ function planExperience(
       evidence.push({
         memoryId: chronologyMemoryId,
         domain: 'role-evidence',
-        statement: statement(rolePeriodStatement(role)),
+        statement: statement(rolePeriodStatement(role, ongoing)),
       });
       const bulletMemoryIds = planRoleBullets(role, prefix, index, evidence);
       return {
@@ -603,9 +606,15 @@ function addProfileEvidence(
   }
 }
 
-function rolePeriodStatement(role: ParsedResume['experience'][number]): string {
+/** B845: в резюме без русского текста «наст. время» читалось бы чужой строкой в фактах. */
+function ongoingWord(parsed: ParsedResume): string {
+  const written = JSON.stringify([parsed.about, parsed.targetRole, parsed.experience]);
+  return /\p{Script=Cyrillic}/u.test(written) ? 'наст. время' : 'present';
+}
+
+function rolePeriodStatement(role: ParsedResume['experience'][number], ongoing: string): string {
   const period = role.startDate
-    ? ` (${role.startDate} — ${role.current ? 'наст. время' : (role.endDate ?? '?')})`
+    ? ` (${role.startDate} — ${role.current ? ongoing : (role.endDate ?? '?')})`
     : '';
   const employer = role.employer.trim() ? ` — ${role.employer.trim()}` : '';
   return `${role.title.trim() || 'Роль не названа'}${employer}${period}`;
