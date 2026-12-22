@@ -232,6 +232,7 @@ import { readCatalogChipCounts, readCatalogChipKeys } from './catalogChipStore';
 import type { ChipCounts } from './catalogChips';
 import { extractSkillsFromText } from '../connectors/telegramChannelParser';
 import { mapYielding } from './mapYielding';
+import { placeDisplayName } from './catalogPlaceName';
 import { CLOSED_SELECTION_TTL_MS, memoizeClosedSelection } from './closedSelectionMemo';
 
 const CATALOG_TOTALS_SLICE_ROWS = 20_000;
@@ -503,7 +504,7 @@ function listingSummaryOf(row: CatalogListingRow): CatalogListingSummary {
     : `/vacancies/${row.place_slug}`;
   return {
     place: row.place_slug,
-    placeLabel: row.place_label,
+    placeLabel: placeDisplayName(row.place_slug, row.place_label),
     ...(row.role_slug
       ? {
           role: row.role_slug,

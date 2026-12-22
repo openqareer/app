@@ -21,6 +21,7 @@ import {
   listingPath,
   type CatalogListing,
 } from '../../shared/vacancyCatalogRoutes';
+import { placeDisplayName } from './catalogPlaceName';
 import { homonymPlace } from './catalogPlaceHomonym';
 import type { CatalogEntry } from './vacancyCatalogPage';
 
@@ -158,7 +159,7 @@ export function catalogListings(entries: readonly CatalogEntry[]): CatalogListin
     if (!path) continue;
     listings.push({
       place: bucket.place,
-      placeLabel: bucket.placeLabel,
+      placeLabel: placeDisplayName(bucket.place, bucket.placeLabel),
       ...(bucket.role && bucket.roleTitle
         ? { role: bucket.role, roleLabel: roleLabelFromTitle(bucket.roleTitle) }
         : {}),

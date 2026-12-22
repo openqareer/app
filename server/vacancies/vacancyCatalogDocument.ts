@@ -91,7 +91,7 @@ function contentLanguageOf(detail: VacancyDetail): string | undefined {
     : undefined;
 }
 
-const SEARCH_SCRIPT = '<script src="/assets/oq-vacancy-search-2.js" defer></script>';
+const SEARCH_SCRIPT = '<script src="/assets/oq-vacancy-search-3.js" defer></script>';
 const LIST_SCRIPT = '<script src="/assets/oq-vacancy-list-1.js" defer></script>';
 
 function pageScripts(): string {
