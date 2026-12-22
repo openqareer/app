@@ -171,6 +171,7 @@ async function readDirectPage(
     result: {
       status: response.status,
       body,
+      ...(response.url ? { finalUrl: response.url } : {}),
       ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
     },
     timing: { totalMs, headersMs, bodyMs: totalMs - headersMs },

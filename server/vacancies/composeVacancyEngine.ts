@@ -24,6 +24,7 @@ import { HhCrawlCoordinator } from './hhCrawlCoordinator';
 import { createHhCrawlSettings, type SqliteHhCrawlSettings } from './hhCrawlSettings';
 import { buildHhPageFetcher, type HhFetchEvent } from './hhSearchTransport';
 import type { HhSearchTransport } from './hhSearchFetcher';
+import { createHhTextPauseStore } from './hhTextPause';
 import { HhTextRateController } from './hhTextRate';
 import { parseRereadSince } from './onceReread';
 import type { LaneSeats } from './laneSeats';
@@ -89,6 +90,8 @@ export interface ComposeVacancyEngineOptions {
   readonly hhDirect?: HhSearchTransport;
   /** B886: запрос и разбор текста вакансий в своём потоке; без него — прежний путь. */
   readonly textFetchThread?: TextFetchThread;
+  /** B901: процесс сразу зовёт `restoreAsync` — конструктору состояния не нужны. */
+  readonly deferSourceStates?: boolean;
   /** Остановка процесса (B759): обход hh сохраняет курсор по прочитанному и выходит. */
   readonly signal?: AbortSignal;
   /** Ожидание между транзакциями записи кластеров: только у фонового процесса. */
@@ -226,9 +229,13 @@ function linkedinLiveness({ linkedinBudget, linkedinFetch }: ComposeVacancyEngin
     : {};
 }
 
-function createDescriptionLoader(transport: ReturnType<typeof buildHhPageFetcher>) {
+function createDescriptionLoader(
+  transport: ReturnType<typeof buildHhPageFetcher>,
+  databasePath: string,
+) {
   return new HhVacancyDescriptionLoader({
     transport,
+    pause: createHhTextPauseStore(databasePath),
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     // 03.11: адаптивный темп (старт 2/с, потолок 10/с); первый отказ делит его пополам.
     rate: new HhTextRateController(),
@@ -319,6 +326,7 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
   const poolJobs = createPoolJobsReader(options.databasePath, (id) => engine.hasVacancy(id));
   const engine: MultiSourceVacancyEngine = new MultiSourceVacancyEngine({
     sources: registryFor(options),
+    ...(options.deferSourceStates ? { deferSourceStates: true } : {}),
     ...(options.registerRequestedAts
       ? {
           loadRequestedSource: (sourceId) =>
@@ -342,7 +350,7 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
     // срез 2).
     linkProbe: options.linkProbe ?? createHttpLinkProbe(),
     ...linkedinLiveness(options),
-    descriptionLoader: createDescriptionLoader(hhPageFetcher),
+    descriptionLoader: createDescriptionLoader(hhPageFetcher, options.databasePath),
     ...(options.recluster ? { recluster: options.recluster } : {}),
     ...(options.textFetchThread ? { textFetchThread: options.textFetchThread } : {}),
     ...(options.signal ? { signal: options.signal } : {}),

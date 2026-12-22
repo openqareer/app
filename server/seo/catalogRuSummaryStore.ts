@@ -161,11 +161,14 @@ export class CatalogRuSummaryStore {
     limit: number,
     clock: () => number = () => performance.now(),
   ): Promise<CatalogRuSummaryCandidate[]> {
-    const startedAt = clock();
+    // Только время своего чтения: чужая работа между окнами предел не расходует.
+    let readingMs = 0;
     const found: FoundCard[] = [];
     while (found.length < limit) {
+      const startedAt = clock();
       const rows = this.readWindow(now, version, this.cursor);
       const taken = this.consume(rows, limit - found.length);
+      readingMs += clock() - startedAt;
       found.push(...taken);
       this.lapHadCards ||= taken.length > 0;
       if (found.length >= limit) break;
@@ -176,7 +179,7 @@ export class CatalogRuSummaryStore {
         // A lap that gave nothing ends here (the job rests); else read on from the top.
         if (emptyLap || found.length > 0) break;
       }
-      if (clock() - startedAt >= SCAN_BUDGET_MS) break;
+      if (readingMs >= SCAN_BUDGET_MS) break;
       await nextTurn();
     }
     this.lastRead = found;

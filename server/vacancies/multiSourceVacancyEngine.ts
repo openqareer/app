@@ -657,6 +657,8 @@ export class MultiSourceVacancyEngine {
     robots?: RobotsPolicyLoader;
     linkProbe?: LinkProbe;
     descriptionLoader?: VacancyDescriptionLoader;
+    /** Состояния площадок прочитает `restore`/`restoreAsync`, не конструктор. */
+    deferSourceStates?: boolean;
     /** B797: гостевая проверка объявления LinkedIn; без неё его строки не сверяются. */
     linkedinProbe?: LinkedinLivenessProbe;
     recluster?: ReclusterMode;
@@ -708,7 +710,8 @@ export class MultiSourceVacancyEngine {
     // Source state is a small bounded registry, unlike the vacancy/cluster
     // pool. Load it immediately so the HTTP admin surface can show a durable
     // manual-sync request without hydrating any pool rows (B231).
-    this.restoreSourceStates();
+    // B901: обслуживание читает их в restoreAsync; второе чтение 248 тыс. строк стоило 11 с на старт.
+    if (!options?.deferSourceStates) this.restoreSourceStates();
   }
 
   private sliceRecounts: SliceRecounts | undefined;

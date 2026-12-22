@@ -137,6 +137,8 @@ export class WorkdayDescriptionBackfill {
   private readonly servedAt = new Map<string, number>();
   /** Когда источник снова можно спрашивать (темп и пауза после 429). */
   private readonly nextDueAt = new Map<string, number>();
+  /** Место неспрошенной доски в первом круге процесса. */
+  private readonly startRanks = new Map<string, number>();
   /** Площадки, где дочитывать было нечего. */
   private readonly idle = new Set<string>();
   private readonly attempts: AttemptLog;
@@ -346,7 +348,23 @@ export class WorkdayDescriptionBackfill {
    * держала бы общий хост, пока не кончится.
    */
   private dueRank(sourceId: string): number {
-    return this.nextDueAt.get(sourceId) ?? (this.threaded ? -1 : Number.MAX_SAFE_INTEGER);
+    return (
+      this.nextDueAt.get(sourceId) ??
+      (this.threaded ? this.startRank(sourceId) : Number.MAX_SAFE_INTEGER)
+    );
+  }
+
+  /**
+   * Неспрошенные доски идут в случайном порядке, своём у каждого процесса. По порядку списка круг
+   * после перезапуска начинался с одних и тех же: 22.12 места Oracle забирали старые списки с уже
+   * закрытыми вакансиями, 17 тыс. номеров за час без единого текста, а 2 604 новые доски ждали.
+   */
+  private startRank(sourceId: string): number {
+    const known = this.startRanks.get(sourceId);
+    if (known !== undefined) return known;
+    const rank = -1 - this.random();
+    this.startRanks.set(sourceId, rank);
+    return rank;
   }
 
   private idlePauseMs(): number {
@@ -619,11 +637,11 @@ export class WorkdayDescriptionBackfill {
       if (this.elapsed() - startedAt >= BULK_PARSE_MS) {
         rest.push(vacancy);
       } else if (read) {
+        // Карточка в ответе есть — площадка жива, даже если описания работодатель не дал.
+        this.evidence.opened(sourceId, vacancy.id, this.now());
         const text = read();
-        if (text) {
-          this.evidence.opened(sourceId, vacancy.id, this.now());
-          found.push({ vacancy, text });
-        } else textless.push(vacancy);
+        if (text) found.push({ vacancy, text });
+        else textless.push(vacancy);
       } else if (answer.truncated) {
         rest.push(vacancy);
       } else {

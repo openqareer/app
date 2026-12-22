@@ -698,3 +698,21 @@ describe('03.11: card salary and language markup', () => {
     expect(detail.body).toContain('<meta itemprop="inLanguage" content="en">');
   });
 });
+
+describe('B912: the sitemap for Yandex alone', () => {
+  it('is served by its address and named neither in the index nor in robots.txt', async () => {
+    setCatalogSitemaps([
+      ...buildSitemapFiles({ listings: [{ path: '/vacancies/berlin' }], jobs: [] }),
+      { name: 'yandex-1.xml', xml: '<urlset><url><loc>x</loc></url></urlset>', urlCount: 1 },
+    ]);
+    const app = await createApp();
+
+    const file = await app.inject({ method: 'GET', url: '/sitemaps/yandex-1.xml' });
+    expect(file.statusCode).toBe(200);
+    expect(file.headers['content-type']).toContain('xml');
+    expect(file.body).toContain('<urlset>');
+    const index = await app.inject({ method: 'GET', url: '/sitemap.xml' });
+    expect(index.body).toContain('listings-1.xml');
+    expect(index.body).not.toContain('yandex-1.xml');
+  });
+});

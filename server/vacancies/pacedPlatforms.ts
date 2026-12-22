@@ -12,6 +12,8 @@ const PACED_PLATFORMS = [
   'pandape.computrabajo.com',
   'workstream.us',
   'gohire.io',
+  // B910: у каждого клиента UKG свой поддомен; так в работе не больше 12 их досок сразу.
+  'rec.pro.ukg.net',
 ] as const;
 
 const INTERVAL_MS = 1_000;
