@@ -193,3 +193,66 @@ describe('B761: отчёт о рынке не держит цикл событи
     expect(turns).toBeGreaterThanOrEqual(2);
   });
 });
+
+describe('B901: обход года продолжается после перезапуска', () => {
+  const at = new Date('2026-11-01T03:00:00Z');
+  const rows = Array.from({ length: 1_000 }, (_, index) => ({
+    remote: index % 3 === 0,
+    role: index % 2 === 0 ? 'cto' : 'cfo',
+    salary: yearly(100_000 + index, 150_000 + index),
+  }));
+
+  /** Обрывает обход на выбранной порции, как перезапуск процесса. */
+  function failing(database: DatabaseSync, batches: number) {
+    const reads: string[] = [];
+    const prepare = database.prepare.bind(database);
+    database.prepare = ((sql: string) => {
+      const statement = prepare(sql);
+      if (!sql.includes('e.role_label, e.source_count')) return statement;
+      const all = statement.all.bind(statement);
+      statement.all = ((...params: Parameters<typeof all>) => {
+        if (reads.length >= batches) throw new Error('restart');
+        reads.push(String(params[0]));
+        return all(...params);
+      }) as typeof statement.all;
+      return statement;
+    }) as typeof database.prepare;
+    return { reads, restore: () => void (database.prepare = prepare as typeof database.prepare) };
+  }
+
+  it('второй запуск начинает с сохранённой позиции и даёт тот же отчёт', async () => {
+    const whole = db();
+    seed(whole, rows);
+    const expected = await computeMarketReport(whole, '2026', at);
+
+    const database = db();
+    seed(database, rows);
+    const broken = failing(database, 3);
+    await expect(
+      computeMarketReport(database, '2026', at, { saveEveryBatches: 1 }),
+    ).rejects.toThrow('restart');
+    broken.restore();
+    const resumed = failing(database, 100);
+    const report = await computeMarketReport(database, '2026', at, { saveEveryBatches: 1 });
+
+    expect(resumed.reads[0]).toBe('c0599');
+    expect(report).toEqual(expected);
+    // Готовый отчёт обход не продолжает: следующий начинается с начала.
+    resumed.reads.length = 0;
+    await computeMarketReport(database, '2026', at, { saveEveryBatches: 1 });
+    expect(resumed.reads[0]).toBe('');
+  });
+
+  it('позиция старше двух суток не продолжается', async () => {
+    const database = db();
+    seed(database, rows);
+    const broken = failing(database, 3);
+    await expect(
+      computeMarketReport(database, '2026', at, { saveEveryBatches: 1 }),
+    ).rejects.toThrow();
+    broken.restore();
+    const later = failing(database, 100);
+    await computeMarketReport(database, '2026', new Date('2026-11-05T03:00:00Z'));
+    expect(later.reads[0]).toBe('');
+  });
+});
