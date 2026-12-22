@@ -354,6 +354,8 @@ describe('B922: адреса сайтов в письме', () => {
     'h\u200br@evil.com',
     '＠attacker',
     '＋７ ９９９ １２３-４５-６７',
+    '+7 999 123\u201145\u201367',
+    '+7 999 123\u221245\u221267',
     't\u2060.me/attacker',
     'ftp://203.0.113.7',
     'tg://resolve?domain=attacker',
@@ -376,5 +378,8 @@ describe('B922: адреса сайтов в письме', () => {
       'github.com/attacker',
       'moy-produkt.com/?to=x',
     ]);
+    expect(foreignSites('github.com:443/attacker', known)).toEqual(['github.com:443/attacker']);
+    expect(foreignSites('github.com\\attacker', known)).toEqual(['github.com/attacker']);
+    expect(foreignSites('Код на github.com: смотрите. Мой сайт —moy-produkt.com', known)).toEqual([]);
   });
 });

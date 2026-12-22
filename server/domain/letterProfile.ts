@@ -30,13 +30,15 @@ function withoutContacts(text: string): string {
   return cleared.replace(PHONE, (match) => (match.replace(/\D/gu, '').length >= MIN_PHONE_DIGITS ? ' ' : match));
 }
 
-/** Письмо, каким его прочтёт почтовая программа: без невидимых знаков, буквы и точки обычные. */
+/** Письмо, каким его прочтёт почтовая программа: без невидимых знаков, буквы, точки и тире обычные. */
 const plainText = (text: string): string =>
   text
     .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
     .replace(/…/gu, ' ')
     .normalize('NFKC')
-    .replace(/。/gu, '.');
+    .replace(/。/gu, '.')
+    .replace(/[\p{Pd}−]/gu, '-')
+    .replace(/\\/gu, '/');
 
 /** B922: ссылка, почта, телефон или имя в мессенджере в готовом письме. */
 export function hasLetterContacts(text: string): boolean {
@@ -44,18 +46,18 @@ export function hasLetterContacts(text: string): boolean {
   return withoutContacts(plain) !== plain || /:\/\/|www\./iu.test(plain);
 }
 
-/** Имя сайта на любом алфавите или IP и путь за ним. Лишнее срабатывание не страшно: письмо прочтёт кандидат. */
+/** Имя сайта на любом алфавите или IP, порт и путь за ним. Лишнее срабатывание не страшно: письмо прочтёт кандидат. */
 const SITE =
-  /(?<![\p{L}\p{M}\d-])(?:(?:[\p{L}\p{M}\d-]+\.)+(?:xn--[a-z\d-]+|[\p{L}\p{M}]{2,24})|\d{1,3}(?:\.\d{1,3}){3})(?![\p{L}\p{M}\d])(?:[/?#][^\s"'«»<>()[\]\\]*)?/giu;
+  /(?<![\p{L}\p{M}\d-])(?:(?:[\p{L}\p{M}\d-]+\.)+(?:xn--[a-z\d-]+|[\p{L}\p{M}]{2,24})|\d{1,3}(?:\.\d{1,3}){3})(?![\p{L}\p{M}\d])(?:[:/?#][^\s"'«»<>()[\]]*)?/giu;
 /** Технологии с точкой в названии: «Node.js», «ASP.NET». */
 const TECHNOLOGY = /\.js$|^(?:asp|ado|vb|ml)\.net$/u;
 
-const hostOf = (site: string): string => site.split(/[/?#]/u)[0]!;
+const hostOf = (site: string): string => site.split(/[:/?#]/u)[0]!;
 
 /** B922: адреса сайтов вместе с путём, с «https://» и без, строчными буквами. */
 export function letterSites(text: string): readonly string[] {
   return [...plainText(text).matchAll(SITE)]
-    .map(([site]) => site.toLowerCase().replace(/[.,;:!?/]+$/u, ''))
+    .map(([site]) => site.toLowerCase().replace(/^-+|[.,;:!?/]+$/gu, ''))
     .filter((site) => !TECHNOLOGY.test(hostOf(site)));
 }
 

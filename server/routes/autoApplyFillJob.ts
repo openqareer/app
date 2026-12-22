@@ -76,14 +76,19 @@ function letterOf(written: Awaited<ReturnType<QueuedLetterWriter>>): string | nu
   return written && source === 'model' && !hasLetterContacts(written.text) ? written.text : null;
 }
 
+/** Все строки черновика резюме, в каком бы поле они ни стояли. */
+function stringsOf(value: unknown): readonly string[] {
+  if (typeof value === 'string') return [value];
+  return value && typeof value === 'object' ? Object.values(value).flatMap(stringsOf) : [];
+}
+
 /** Адрес в письме, которого нет ни у кандидата, ни в названии компании: он пришёл из текста вакансии. */
 function hasForeignSite(deps: RouteDeps, candidateId: string, clusterId: string, text: string): boolean {
   if (letterSites(text).length === 0) return false;
   const { memory, resume } = deps.candidateStore.getSnapshot(candidateId);
   const company = deps.multiSourceEngine.getActiveCluster(clusterId)?.canonicalCompany ?? '';
-  // Перенос строки в JSON записан буквой: без замены она прилипает к адресу кандидата.
-  const known = JSON.stringify([memory.map(({ statement }) => statement), resume, company]).replace(/\\[nrt]/gu, ' ');
-  return foreignSites(text, known).length > 0;
+  const known = [...memory.map(({ statement }) => statement), ...stringsOf(resume), company];
+  return foreignSites(text, known.join('\n')).length > 0;
 }
 
 interface FillStores {
