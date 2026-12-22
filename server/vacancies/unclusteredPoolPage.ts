@@ -5,6 +5,7 @@
  * `rowid` индекса, без транзакции; кластер есть, когда хотя бы один ключ
  * членства записи уже лежит в `vacancy_cluster_keys`.
  */
+import { matchPayload } from './matchRowTable';
 import type { DatabaseSync } from 'node:sqlite';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { legacyMemberKeyOf, sourceMemberKeys } from './vacancyDeduplicator';
@@ -40,12 +41,12 @@ export function readUnclusteredPoolPage(
   const size = Math.max(1, Math.min(Math.trunc(chunk), MAX_PAGE_ROWS));
   const rows = database
     .prepare(
-      `SELECT i.rowid AS rowid, c.cluster_json AS projection
-         FROM vacancy_pool_index i JOIN vacancy_cluster_input c ON c.id = i.id
+      `SELECT i.rowid AS rowid, ${matchPayload('i.id')} AS projection
+         FROM vacancy_pool_index i
         WHERE i.rowid > ? AND i.expired = 0
         ORDER BY i.rowid LIMIT ?`,
     )
-    .all(cursor, size) as Array<{ rowid: number; projection: string }>;
+    .all(cursor, size) as Array<{ rowid: number; projection: string | null }>;
   if (rows.length === 0) return { inspected: 0, unclustered: [], cursor: 0, passFinished: true };
   const member = database.prepare(
     "SELECT 1 FROM vacancy_cluster_keys WHERE kind = 'member' AND key = ? LIMIT 1",
@@ -54,7 +55,7 @@ export function readUnclusteredPoolPage(
   let inspected = 0;
   for (const row of rows) {
     inspected += 1;
-    const vacancy = parse(row.projection);
+    const vacancy = row.projection === null ? undefined : parse(row.projection);
     if (!vacancy) continue;
     const keys = memberKeysOfRow(vacancy);
     // Без ключей членства нельзя отличить «без кластера» от «в кластере».

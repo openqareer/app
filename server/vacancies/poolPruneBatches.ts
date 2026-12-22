@@ -229,6 +229,17 @@ function* pruneOrphanIndexes(pass: PrunePass): PruneSteps {
        AND NOT EXISTS (SELECT 1 FROM vacancy_pool_index i WHERE i.id = vacancy_cluster_input.id)`,
     orphanInput,
   );
+  const orphanMatchRow = pass.find(
+    `SELECT r.rowid AS key FROM vacancy_match_row r
+       LEFT JOIN vacancy_pool_index i ON i.id = r.id
+      WHERE i.id IS NULL LIMIT ${PRUNE_PORTION_ROWS}`,
+  );
+  yield;
+  yield* pass.remove(
+    `DELETE FROM vacancy_match_row WHERE rowid = ?
+       AND NOT EXISTS (SELECT 1 FROM vacancy_pool_index i WHERE i.id = vacancy_match_row.id)`,
+    orphanMatchRow,
+  );
   // B643: связь записи агрегатора с компанией живёт, пока жива запись.
   const orphanCompany = pass.find(
     `SELECT c.rowid AS key FROM vacancy_company c
@@ -381,7 +392,6 @@ export function pruneClustersInBatchesAsync(
 ): Promise<ClusterPruneResult> {
   return drainYielding(clusterPruneSteps(database, cutoffMs, limits), control);
 }
-
 
 function* clusterPruneSteps(
   database: DatabaseSync,

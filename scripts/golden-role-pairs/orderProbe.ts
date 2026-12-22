@@ -9,6 +9,7 @@ import { loadGeoDirectory } from '../../shared/geo/geoDirectory';
 import { exactRoleTest } from '../../server/routes/matchedFitRelevance';
 import { deriveCandidateTargetLevel } from '../../server/vacancies/candidateLevel';
 import { LEVEL_RANK } from '../../server/vacancies/levelMatcher';
+import { matchField } from '../../server/vacancies/matchRowTable';
 import { buildSemanticMatchQuery } from '../../server/vacancies/semanticMatchQuery';
 import {
   campaignLevelFloor,
@@ -50,8 +51,8 @@ function selection(profile: Profile): { id: string; title: string }[] {
   const rows = db
     .prepare(
       sql.replace(
-        'c.cluster_json AS payload',
-        "c.id AS id, coalesce(json_extract(c.cluster_json, '$.canonicalTitle'), json_extract(c.cluster_json, '$.title'), '') AS title",
+        'sel.projection AS payload',
+        `sel.id AS id, coalesce(${matchField('sel.projection', 'canonicalTitle')}, ${matchField('sel.projection', 'title')}, '') AS title`,
       ),
     )
     .all(...(params as SQLInputValue[]));
