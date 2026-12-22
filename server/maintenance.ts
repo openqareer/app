@@ -44,6 +44,7 @@ import { createJsonLineLog } from './maintenance/jsonLineLog';
 import { startDiskTelemetry } from './vacancies/diskCapacity';
 import { hideNoTextMode } from './vacancies/catalogTextHidden';
 import { scheduleCatalogTextRecords } from './vacancies/catalogTextRecord';
+import { scheduleDeadCardCloser } from './vacancies/deadCardCloser';
 import { scheduleCatalogTextScan } from './vacancies/catalogTextScanSchedule';
 import { scheduleFirstWindowMarks } from './vacancies/catalogFirstWindowMarks';
 import { createWalGate } from './vacancies/textFillGuard';
@@ -573,8 +574,10 @@ try {
     hideNoTextMode(process.env.OPENQAREER_HIDE_NO_TEXT),
     log,
   );
-  // B891: основную вакансию склейки сняли — карточка берёт текст у живой, а без живых закрывается.
+  // B891: основную вакансию склейки сняли — карточка берёт текст у живой, а без живых отмечается.
   scheduleCatalogTextRecords(semanticDatabase, composed.pool, log);
+  // B891: отмеченную закрываем, когда её страницы отвечают «нет»; по флагу.
+  scheduleDeadCardCloser(semanticDatabase, composed.pool, log);
   // B891: очередь «текст нужен» для строк пула, записанных до неё; без неё обход их не видит.
   scheduleTextNeedFill(semanticDatabase, log);
   // B891: отметка «текста нет» для первых окон списков и ленты главной; страница читает только её.
