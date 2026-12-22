@@ -7,6 +7,8 @@
  * переведённые страницы отдаются с `noindex` и не попадают в переключатель,
  * hreflang и карту сайта.
  */
+import { acceptedInterfaceLanguage, type InterfaceLanguage } from './i18n/language';
+
 export type SiteLanguageCode = 'ru' | 'en' | 'de' | 'es' | 'pt-br' | 'fr';
 
 export interface SiteLanguageSuggestion {
@@ -167,15 +169,72 @@ export function localizedPath(path: string, code: SiteLanguageCode): string {
   return path === '/' ? `/${code}` : `/${code}${path}`;
 }
 
-/** Та же страница на другом языке, а если перевода нет — главная этого языка. */
+/**
+ * Та же страница на другом языке, а если перевода нет — главная этого языка. Пункт языка самой
+ * страницы всегда оставляет на ней: пара ему не нужна.
+ */
 export function switchTarget(
   pathname: string,
   code: SiteLanguageCode,
   languages: readonly SiteLanguage[] = SITE_LANGUAGES,
 ): string {
-  const { path } = splitSitePath(pathname);
+  const current = splitSitePath(pathname);
+  if (current.code === code) return localizedPath(current.path, code);
+  const { path } = current;
   const has = siteLanguage(code, languages).translatedPaths.includes(path);
   return localizedPath(has ? path : '/', code);
+}
+
+/**
+ * Кука явного выбора переключателем: она на `/` сильнее языка браузера. Кука `oq_lang` для этого
+ * не годится — её ставит и простое посещение страницы входа на другом языке.
+ */
+export const SITE_CHOICE_COOKIE = 'oq_site_lang';
+
+/** Кому из чужих языков достаётся посетитель, чьих языков у сайта нет (решение владельца 22.12). */
+const FALLBACK_HOME: SiteLanguageCode = 'en';
+
+/**
+ * Куда уйти с `/`: выбор человека, затем первый из наших языков в `Accept-Language`, затем
+ * английский. `null` — остаться на русской: так выходит по выбору и по списку, а ещё когда
+ * заголовка нет (так ходят поисковые роботы). Страна и IP не участвуют.
+ */
+export function homeRedirectPath(
+  chosen: string | undefined,
+  acceptLanguage: string | undefined,
+  languages: readonly SiteLanguage[] = SITE_LANGUAGES,
+): string | null {
+  const open = openSiteLanguages(languages);
+  const picked =
+    open.find((language) => language.htmlLang === chosen) ??
+    preferredLanguage(acceptLanguage, open);
+  if (!picked || picked.code === SOURCE_SITE_LANGUAGE) return null;
+  return localizedPath('/', picked.code);
+}
+
+function preferredLanguage(
+  acceptLanguage: string | undefined,
+  open: readonly SiteLanguage[],
+): SiteLanguage | undefined {
+  // `*` — не язык: заголовок из одной звёздочки ничего о человеке не говорит.
+  if (!acceptLanguage || !/[a-z]/iu.test(acceptLanguage)) return undefined;
+  const match = acceptedInterfaceLanguage(
+    acceptLanguage,
+    open.map((language) => language.htmlLang as InterfaceLanguage),
+  );
+  return open.find((language) => language.htmlLang === (match ?? FALLBACK_HOME));
+}
+
+/** `/ru/...` → тот же адрес без префикса; `null`, когда префикса `/ru` нет. */
+export function russianAliasTarget(url: string): string | null {
+  const [path = '', ...query] = url.split('?');
+  // Все повторы разом и с любыми косыми чертами: иначе проба снимала бы их по одному за заход.
+  const rest = /^(?:[/\\]+ru)+(?=[/\\]|$)(.*)$/u.exec(path)?.[1];
+  // Наши адреса — печатный ASCII. Таб и перевод строки браузер выбрасывает, и «/\t/x» стал бы чужим узлом.
+  if (rest === undefined || !/^[\x21-\x7e]*$/u.test(rest)) return null;
+  // Один ведущий слэш: `//host` браузер прочтёт как адрес чужого сайта.
+  const target = `/${rest.replace(/^[/\\]+/u, '')}`;
+  return query.length > 0 ? `${target}?${query.join('?')}` : target;
 }
 
 export interface AlternateLink {
