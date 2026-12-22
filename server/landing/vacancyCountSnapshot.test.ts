@@ -35,13 +35,19 @@ function database(): DatabaseSync {
   );
   const seen = db.prepare('INSERT INTO catalog_first_seen VALUES (?, ?)');
   const at = (ms: number) => NOW.getTime() - ms;
-  entry.run('a', '/vacancies/job/a', 'A', 'GitLab', 'active', 1, at(2 * HOUR)); seen.run('a', at(HOUR)); // new
-  entry.run('b', '/vacancies/job/b', 'B', 'GitLab', 'active', 0, at(30 * DAY)); seen.run('b', at(HOUR)); // old backlog of a new board
+  entry.run('a', '/vacancies/job/a', 'A', 'GitLab', 'active', 1, at(2 * HOUR));
+  seen.run('a', at(HOUR)); // new
+  entry.run('b', '/vacancies/job/b', 'B', 'GitLab', 'active', 0, at(30 * DAY));
+  seen.run('b', at(HOUR)); // old backlog of a new board
   entry.run('c', '/vacancies/job/c', 'C', 'Сбер', 'active', 0, at(HOUR)); // first seen unknown
-  entry.run('d', '/vacancies/job/d', 'D', 'Сбер', 'active', 0, at(2 * DAY)); seen.run('d', at(2 * DAY)); // seen earlier
-  entry.run('e', '', 'E', 'Hidden', 'active', 0, at(HOUR)); seen.run('e', at(HOUR)); // no public path
-  entry.run('f', '/vacancies/job/f', 'F', 'Gone', 'archived', 0, at(HOUR)); seen.run('f', at(HOUR)); // archived
-  entry.run('g', '/vacancies/job/g', 'G', 'Yandex', 'active', 1, at(3 * DAY)); seen.run('g', at(2 * HOUR)); // late but fresh enough
+  entry.run('d', '/vacancies/job/d', 'D', 'Сбер', 'active', 0, at(2 * DAY));
+  seen.run('d', at(2 * DAY)); // seen earlier
+  entry.run('e', '', 'E', 'Hidden', 'active', 0, at(HOUR));
+  seen.run('e', at(HOUR)); // no public path
+  entry.run('f', '/vacancies/job/f', 'F', 'Gone', 'archived', 0, at(HOUR));
+  seen.run('f', at(HOUR)); // archived
+  entry.run('g', '/vacancies/job/g', 'G', 'Yandex', 'active', 1, at(3 * DAY));
+  seen.run('g', at(2 * HOUR)); // late but fresh enough
   const source = db.prepare('INSERT INTO vacancy_source_state VALUES (?, ?)');
   source.run('ats-greenhouse-gitlab', 40);
   source.run('src-company-site-sber', 3);
@@ -50,38 +56,22 @@ function database(): DatabaseSync {
   return db;
 }
 
-describe('B890: «new in 24 h» before and after the first-seen dates exist', () => {
-  function legacy(): DatabaseSync {
+/** B927: «за сутки» — опубликовано за последние 24 часа, а не «увидели за сутки». */
+describe('B927: «new in 24 h» is publication in the last 24 hours', () => {
+  it('never counts a card dated in the future or older than a day', () => {
     const db = database();
-    db.exec('DELETE FROM catalog_first_seen');
-    return db;
-  }
-
-  it('counts by publication date while no first appearance is recorded', () => {
-    // a, c, e(no path) published within a day; f archived; d two days; b old; g three days.
-    expect(computeLandingStats(legacy(), NOW).reach?.newToday).toBe(2); // a and c
-  });
-
-  it('counts by publication date until the first record is a day old, then switches', () => {
-    const db = legacy();
-    db.prepare('INSERT INTO catalog_first_seen VALUES (?, ?)').run('a', NOW.getTime() - HOUR);
-    expect(computeLandingStats(db, NOW).reach?.newToday).toBe(2); // still the old rule: a, c
-    db.prepare('INSERT INTO catalog_first_seen VALUES (?, ?)').run('d', NOW.getTime() - 3 * DAY);
-    expect(computeLandingStats(db, NOW).reach?.newToday).toBe(1); // new rule: only a
-  });
-
-  it('never counts a card dated in the future, by either rule', () => {
-    const db = legacy();
     db.prepare(
       `INSERT INTO catalog_entries (cluster_id, path, title, company, status, is_remote, published_ms)
        VALUES ('h', '/vacancies/job/h', 'H', 'Future', 'active', 0, ?)`,
     ).run(NOW.getTime() + 5 * DAY);
+    db.prepare('INSERT INTO catalog_first_seen VALUES (?, ?)').run('h', NOW.getTime() - HOUR);
+    expect(computeLandingStats(db, NOW).reach?.newToday).toBe(2); // a and c
+  });
+
+  it('does not depend on when the card was first seen', () => {
+    const db = database();
+    db.exec('DELETE FROM catalog_first_seen');
     expect(computeLandingStats(db, NOW).reach?.newToday).toBe(2);
-    db.prepare('INSERT INTO catalog_first_seen VALUES (?, ?)').run('d', NOW.getTime() - 3 * DAY);
-    for (const id of ['h', 'a']) {
-      db.prepare('INSERT OR REPLACE INTO catalog_first_seen VALUES (?, ?)').run(id, NOW.getTime() - HOUR);
-    }
-    expect(computeLandingStats(db, NOW).reach?.newToday).toBe(1);
   });
 });
 
@@ -99,23 +89,8 @@ describe('B890: the vacancy snapshot', () => {
     expect(stats.sourceCount).toBe(3);
   });
 
-  it('counts «new in 24 h» by first appearance, not by the board backlog or unknown dates', () => {
-    const stats = computeLandingStats(database(), NOW);
-    // a and g: first seen in the last day with a publication date in the last week.
-    // b: a backlog a new board brought along; c: unknown; d: seen two days ago.
-    expect(stats.reach?.newToday).toBe(2);
-  });
-});
-
-describe('B890: catalog_first_seen is written once and read by its index', () => {
-  it('reads «new» through the first_seen_ms index', () => {
-    const plan = database()
-      .prepare(
-        `EXPLAIN QUERY PLAN SELECT count(*) FROM catalog_first_seen f
-           JOIN catalog_entries e ON e.cluster_id = f.cluster_id
-          WHERE f.first_seen_ms > 1 AND f.first_seen_ms <= 2`,
-      )
-      .all() as { detail: string }[];
-    expect(plan.map((row) => row.detail).join(' | ')).toMatch(/catalog_first_seen_at/u);
+  it('counts «new in 24 h» by publication date, not by the first appearance', () => {
+    // a (2 h) and c (1 h). b, d, g were published days ago although seen today.
+    expect(computeLandingStats(database(), NOW).reach?.newToday).toBe(2);
   });
 });
