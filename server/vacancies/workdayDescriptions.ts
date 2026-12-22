@@ -1,4 +1,5 @@
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
+import { logGoneEvidence } from './goneEvidence';
 import { extractSkillsFromText } from '../connectors/telegramChannelParser';
 import { detailTextSourceFor, isDetailTextSource, type DetailFormat } from './detailTextSources';
 import { WORKDAY_SOURCE_PREFIX } from './workdayBoardSources';
@@ -521,10 +522,10 @@ export class WorkdayDescriptionBackfill {
       return 'throttled';
     }
     if (response.status === 404 || response.status === 410)
-      return this.expire(vacancy.id, sourceId);
+      return this.expire(vacancy.id, sourceId, response.status, url);
     const fullText = response.status === 200 ? source.readText(response.payload) : '';
     if (!fullText && response.status === 200 && source.isGone?.(response.payload)) {
-      return this.expire(vacancy.id, sourceId);
+      return this.expire(vacancy.id, sourceId, response.status, url);
     }
     if (!fullText) {
       return this.fail(
@@ -537,11 +538,12 @@ export class WorkdayDescriptionBackfill {
     return this.store(sourceId, vacancy, fullText);
   }
 
-  private expire(id: string, sourceId: string): Outcome {
+  private expire(id: string, sourceId: string, status: number, url: string): Outcome {
     if (!this.write(() => this.pool.markExpired([id], new Date().toISOString()))) {
       this.failures.add(sourceId, 'write_failed');
       return 'failed';
     }
+    logGoneEvidence('detail_text', { id, url, status });
     this.attempts.delete(id);
     return 'gone';
   }

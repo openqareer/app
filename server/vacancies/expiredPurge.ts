@@ -75,6 +75,7 @@ interface IndexRow {
   readonly row: number;
   readonly id: string;
   readonly sourceId: string;
+  url: string;
   readonly expired: number;
   readonly searchBytes: number | null;
   readonly firstSeenMs: number | null;
@@ -109,7 +110,7 @@ function statements(database: DatabaseSync) {
     window: database.prepare(
       // B901 21.12: размер поискового текста нужен только для итога по снятым; octet_length читает
       // весь текст строки, а у живых он не используется (91 вызов, 18 с за 10 минут на проде).
-      `SELECT rowid AS row, id, source_id AS sourceId, expired,
+      `SELECT rowid AS row, id, source_id AS sourceId, url, expired,
               CASE WHEN expired = 1 THEN octet_length(search_text) END AS searchBytes,
               first_seen_ms AS firstSeenMs FROM vacancy_pool_index
         WHERE rowid > ? ORDER BY rowid LIMIT ?`,
@@ -175,7 +176,7 @@ function expiredIn(sql: Statements, rows: readonly IndexRow[], cutoff: string): 
     .flatMap((row) => {
       const found = sql.read.get(row.id, cutoff) as
         { payload: string; expiredAt: string } | undefined;
-      return found && sql.trusted(row.id, row.sourceId, found.expiredAt)
+      return found && sql.trusted(row.id, row.sourceId, found.expiredAt, row.url)
         ? [{ ...found, id: row.id, searchBytes: row.searchBytes, firstSeenMs: row.firstSeenMs }]
         : [];
     });

@@ -1,4 +1,5 @@
 import { silenceCaseTwin } from './caseTwinBoards';
+import { logGoneEvidence } from './goneEvidence';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
 import { PLACE_ROW_LIMIT, type PlaceCountRow } from './conditionPlaceCounts';
 import { SliceRecounts } from './sliceRecounts';
@@ -1755,7 +1756,11 @@ export class MultiSourceVacancyEngine {
     if (kind === 'hh') return this.checkHhLiveness(vacancy);
     if (!this.linkProbe || !isPublicHttpUrl(vacancy.url)) return 'unknown';
     const outcome = await this.linkProbe(vacancy.url);
-    return judgeLinkOutcome(outcome, vacancy.url).verdict;
+    const judgement = judgeLinkOutcome(outcome, vacancy.url);
+    if (judgement.verdict === 'gone') {
+      logGoneEvidence('opened_check', { id, url: vacancy.url, status: outcome.status, ...judgement });
+    }
+    return judgement.verdict;
   }
 
   private async checkHhLiveness(vacancy: UnifiedVacancy): Promise<LivenessVerdict> {
@@ -1825,6 +1830,15 @@ export class MultiSourceVacancyEngine {
   public reopenFalselyGone(ids: readonly string[]): void {
     this.reinstateVacancies(ids);
     this.pool.markSeen?.(ids, Date.now());
+  }
+
+  /** B878: снятая по адресу без доски возвращается уже с адресом, который открывается. */
+  public restoreWithUrl(id: string, url: string): void {
+    this.reopenFalselyGone([id]);
+    const vacancy = this.pool.getVacancy(id);
+    if (!vacancy) return;
+    const provenance = { ...vacancy.provenance, sourceUrl: url };
+    this.pool.mergeSourceSlice(vacancy.provenance.sourceId, [{ ...vacancy, url, provenance }]);
   }
 
   private retireGone(id: string): void {

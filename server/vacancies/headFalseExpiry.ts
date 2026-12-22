@@ -24,3 +24,11 @@ export const HELD_BACK_PREFIXES = ['src-darktrace-ai:', 'src-accenture:', 'src-f
 
 export const isHeldBackFromPurge = (vacancyId: string): boolean =>
   HELD_BACK_PREFIXES.some((prefix) => vacancyId.startsWith(prefix));
+
+/**
+ * B878 22.12: доска Workday за сайтом компании читается только первыми 20, поэтому
+ * ошибочно снятая 21-я сама не откроется, а опрос источника всё равно «удачный».
+ * Снять удержание можно, когда доска читается целиком (B886).
+ */
+export const isUnreadWorkdaySite = (sourceId: string, url: string): boolean =>
+  !sourceId.startsWith('ats-') && url.includes('.myworkdayjobs.com/');
