@@ -114,7 +114,8 @@ export function scheduleSalaryUpkeep(database: DatabaseSync, log: Log): () => vo
   const stops = [
     schedulePersistedJob(database, log, {
       job: 'salary-prices',
-      firstRunMs: 40 * 60_000,
+      // B916: выкатки раз в ~22 мин; с паузой в 40 мин и 2 ч шаги не начинались.
+      firstRunMs: 9 * 60_000,
       // Один запрос в сутки: после отказа World Bank повтор завтра, а не через неделю.
       intervalMs: DAY_MS,
       run: () => refreshPrices(database, log),
@@ -127,7 +128,7 @@ export function scheduleSalaryUpkeep(database: DatabaseSync, log: Log): () => vo
     }),
     schedulePersistedJob(database, log, {
       job: 'salary-coverage',
-      firstRunMs: 2 * HOUR_MS,
+      firstRunMs: 12 * 60_000,
       intervalMs: DAY_MS,
       run: () => report(database, log),
     }),

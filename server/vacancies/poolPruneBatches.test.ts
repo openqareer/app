@@ -75,6 +75,29 @@ function watchReads(store: SqliteVacancyPoolStore) {
   return inTransaction;
 }
 
+/** Самый длинный параметр каждого удаления: список всех источников прод разбирал 0,2–0,4 с на строку. */
+function watchDeletes(store: SqliteVacancyPoolStore, afterRead: (sql: string) => void = () => {}) {
+  const database = (store as unknown as { database: DatabaseSync }).database;
+  const longest: number[] = [];
+  const prepare = database.prepare.bind(database);
+  database.prepare = ((sql: string) => {
+    const statement = prepare(sql);
+    const run = statement.run.bind(statement);
+    const all = statement.all.bind(statement);
+    statement.run = ((...params: Parameters<StatementSync['run']>) => {
+      if (sql.startsWith('DELETE')) longest.push(Math.max(...params.map((p) => String(p).length)));
+      return run(...params);
+    }) as StatementSync['run'];
+    statement.all = ((...params: Parameters<StatementSync['all']>) => {
+      const rows = all(...params);
+      afterRead(sql);
+      return rows;
+    }) as StatementSync['all'];
+    return statement;
+  }) as DatabaseSync['prepare'];
+  return longest;
+}
+
 describe('pool prune at worker start (PRB-041: one transaction held the write lock 6.9 s)', () => {
   it('finds the rows before taking the write lock', () => {
     const { store, seed } = openStore();
@@ -211,6 +234,44 @@ describe('prune with more known sources than SQLite variables (prod 12.11: too m
       { s: 'ats:company-39999', n: 2 },
       { s: 'board', n: 2 },
     ]);
+  });
+
+  it('список всех источников не разбирается заново на каждую удаляемую строку', () => {
+    const { store, seed } = openStore();
+    seedPool(seed, 'gone', 3, 'g');
+    seed.prepare('INSERT INTO vacancy_source_state (source_id) VALUES (?)').run('gone');
+    const longest = watchDeletes(store);
+    store.prune(manySources([]), '2026-01-01T00:00:00.000Z');
+    expect(countOf(seed, 'vacancy_pool')).toBe(0);
+    expect(countOf(seed, 'vacancy_source_state')).toBe(0);
+    expect(longest).toHaveLength(4);
+    expect(Math.max(...longest)).toBeLessThan(100);
+  });
+
+  it('за проход уходит не больше порции, даже когда чужих источников тысячи', () => {
+    const { store, seed } = openStore();
+    seed.exec('BEGIN');
+    for (let index = 0; index < 2_300; index += 1) seedPool(seed, `gone-${index}`, 1, `g${index}-`);
+    seedPool(seed, 'ats:company-7', 1, 'k');
+    seed.exec('COMMIT');
+    const longest = watchDeletes(store);
+    const left = [1_301, 301, 1, 1];
+    for (const rows of left) {
+      store.prune(manySources([]), '2026-01-01T00:00:00.000Z');
+      expect(countOf(seed, 'vacancy_pool')).toBe(rows);
+    }
+    expect(Math.max(...longest)).toBeLessThan(2_000);
+  });
+
+  it('строка, перешедшая к известному источнику после поиска, остаётся', () => {
+    const { store, seed } = openStore();
+    seedPool(seed, 'gone', 2, 'g');
+    watchDeletes(store, (sql) => {
+      if (sql.startsWith('SELECT rowid AS key FROM vacancy_pool'))
+        seed.exec("UPDATE vacancy_pool SET source_id = 'board' WHERE id = 'g0'");
+    });
+    store.prune(manySources(['board']), '2026-01-01T00:00:00.000Z');
+    expect(seed.prepare('SELECT id FROM vacancy_pool').all()).toEqual([{ id: 'g0' }]);
   });
 
   it('removes nothing when the known list is empty', () => {

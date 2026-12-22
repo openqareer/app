@@ -142,6 +142,8 @@ export interface VacancyCluster {
   /** Тип занятости из названия и выжимки до обрезки (B646-7); нет — чипа нет. */
   employmentKind?: import('../../shared/vacancyEmploymentKind').VacancyEmploymentKind;
   descriptionSummary: string;
+  /** B891: вакансию, по которой заведена склейка, сняли — текст и ссылка берутся у этой записи. */
+  textRecordId?: string;
   /** Отпечаток «название + полный текст» основателя: тот же текст сводится при другом работодателе. */
   textKey?: string;
   skills: string[];

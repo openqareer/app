@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { planImpact } from './impact-tests.mjs';
-import { acquireTestLock } from './lib/test-lock.mjs';
+import { enterQueue } from './lib/machine-queue.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const bin = (name) => path.join(root, 'node_modules', '.bin', name);
@@ -132,6 +132,10 @@ function staticSteps(plan) {
   return steps;
 }
 
+// Хук до push не стоит в очереди дольше этого; код 75 — «не дождался» (scripts/lib/machine-queue.mjs).
+const PUSH_WAIT_S = 30;
+const QUEUE_BUSY = 75;
+
 // Локально тесты делят машину с другими сессиями: без лимита vitest и Playwright
 // берут все ядра (19.11 хук pre-push довёл Mac до load 500). В CI лимита нет.
 const LOCAL_WORKERS = 2;
@@ -183,7 +187,14 @@ async function runFast(files) {
   steps.push(...staticSteps({ formatFiles: plan.formatFiles, lintFiles: [], typecheck: false }));
   if (plan.ciPlan)
     steps.push(['ci-plan', bin('vitest'), ['run', 'scripts/ci-plan.test.mjs', '--maxWorkers=1']]);
-  return runSequential(steps, { OQ_LINT_TYPES: '0' });
+  for (const [label, cmd, stepArgs] of steps) {
+    const env = { OQ_LINT_TYPES: '0', OQ_QUEUE_WAIT_S: String(PUSH_WAIT_S) };
+    const { code } = await run(label, cmd, stepArgs, env);
+    if (code === QUEUE_BUSY)
+      console.warn(`[check:fast] ${label} пропущен: очередь занята, CI проверит`);
+    else if (code !== 0) return code;
+  }
+  return 0;
 }
 
 async function main() {
@@ -206,9 +217,10 @@ async function main() {
   );
   if (args.includes('--dry')) return 0;
 
-  const results = await Promise.all(staticSteps(plan).map(([l, c, a]) => run(l, c, a)));
-  const failed = results.find((r) => r.code !== 0);
-  if (failed) return failed.code;
+  // B915: одно место на весь прогон и по одному процессу — память не складывается.
+  enterQueue('heavy', { label: 'check:changed' });
+  const failed = await runSequential(staticSteps(plan));
+  if (failed !== 0) return failed;
   if (plan.unitTargets.length) {
     const r = await run('unit', bin('vitest'), [
       'related',
@@ -219,16 +231,7 @@ async function main() {
     ]);
     if (r.code !== 0) return r.code;
   }
-  const e2e = withE2e ? e2eSteps(plan) : [];
-  if (!e2e.length) return 0;
-  // Сборка и Playwright — по одному на машину (scripts/lib/test-lock.mjs).
-  const lock = acquireTestLock({ log: (s) => console.log(`[check:changed] ${s}`) });
-  if (lock.acquired) process.env.OQ_LOCK_HELD = String(process.pid);
-  try {
-    return await runSequential(e2e);
-  } finally {
-    lock.release();
-  }
+  return withE2e ? runSequential(e2eSteps(plan)) : 0;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

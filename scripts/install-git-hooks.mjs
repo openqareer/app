@@ -33,10 +33,15 @@ exec "$hook" "$@"
 /** Значение core.hooksPath, которое ставили мы или приложение поверх нашего. */
 const isOurs = (value) => value === '.githooks' || value.endsWith('/.githooks');
 
+/** Git-хук выставляет GIT_DIR, и git ушёл бы в репозиторий хука вместо cwd. */
+const env = () =>
+  Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
+
 function gitOrEmpty(cwd, args) {
   try {
     return execFileSync('git', args, {
       cwd,
+      env: env(),
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
     }).trim();
@@ -73,7 +78,10 @@ function dropOverride(cwd, file) {
   const value = gitOrEmpty(cwd, ['config', '--file', file, '--get', 'core.hooksPath']);
   if (!value) return [];
   if (!isOurs(value)) return [`${file}: core.hooksPath=${value} не наш, не тронут`];
-  execFileSync('git', ['config', '--file', file, '--unset-all', 'core.hooksPath'], { cwd });
+  execFileSync('git', ['config', '--file', file, '--unset-all', 'core.hooksPath'], {
+    cwd,
+    env: env(),
+  });
   return [];
 }
 

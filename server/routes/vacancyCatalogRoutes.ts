@@ -8,6 +8,7 @@
 import { isCardInRollout } from '../seo/catalogCardRolloutReader';
 import { readCatalogRuSummary } from '../seo/catalogRuSummaryReader';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
+import { textRecordIdOf } from '../vacancies/catalogTextRecord';
 import { searchIndexFor } from '../vacancies/vacancyCatalogSearch';
 import { homeVacancyCounts } from '../vacancies/homeVacancyCounts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -28,6 +29,7 @@ import {
   type RuSummaryReader,
   catalogEntries,
   type CatalogPage,
+  type VacancyDetail,
 } from '../vacancies/vacancyCatalogPage';
 import {
   MIN_LISTING_SIZE,
@@ -67,6 +69,7 @@ import { placeSlugWithoutPostalCode } from '../../shared/postalPlace';
 import { loadedVacancyTotal } from '../landing/landingStatsCache';
 import { parseFormatFilter, parseSalaryFilter, type WorkFormat } from '../../shared/workFormat';
 import type { RouteDeps } from './deps';
+import { createYandexIndexing, type YandexIndexing } from '../seo/yandexIndexing';
 import { withDeps } from './helpers';
 import { loadRuFirstCatalogPage } from '../vacancies/catalogRuFirst';
 import { loadMixedCatalogPage, type TextProbe } from '../vacancies/catalogEmployerMix';
@@ -82,6 +85,31 @@ function sendDocument(reply: FastifyReply, html: string, status = 200): FastifyR
       .header('Cache-Control', 'public, max-age=300')
       .send(html)
   );
+}
+
+const yandexByDeps = new WeakMap<RouteDeps, YandexIndexing>();
+
+/** B912: Yandex-only noindex, off unless the owner's flags say otherwise. */
+function yandexOf(deps: RouteDeps, request: FastifyRequest): YandexIndexing {
+  let indexing = yandexByDeps.get(deps);
+  if (!indexing) {
+    indexing = createYandexIndexing({
+      databasePath: deps.config.databasePath,
+      env: process.env,
+      log: (count) => request.log.info(count, 'yandex-noindex-count'),
+    });
+    yandexByDeps.set(deps, indexing);
+  }
+  return indexing;
+}
+
+function vacancyPageHtml(deps: RouteDeps, request: FastifyRequest, detail: VacancyDetail): string {
+  return yandexOf(deps, request).card(renderVacancyDocument(detail), {
+    title: detail.entry.title,
+    summary: detail.entry.summary,
+    ruSummary: detail.ruSummary,
+    ...(detail.entry.sourceName ? { sourceName: detail.entry.sourceName } : {}),
+  });
 }
 
 function pageNumber(request: FastifyRequest): number {
@@ -414,23 +442,24 @@ function handleProjectedListing(
   const page = narrowed ? built : cursorPageView(built, cursor, summary.path);
   // A facet page counts its own list; the listing itself is the unfiltered total.
   const total = narrowed ? summary.count : projected.total;
+  const html = renderCatalogDocument(
+    {
+      ...page,
+      indexable:
+        !narrowed &&
+        !cursor &&
+        isIndexableListing(total, Boolean(listing.role), history, new Date()),
+    },
+    filtersForListings(projectedListings, listingKey),
+    {
+      stats: deps.multiSourceEngine.getPublicCatalogSalaryStats(listingKey),
+      ...listingExtras(deps, listingKey, facets, projected),
+      ...(total < MIN_LISTING_SIZE ? { nearby: nearbyListings(projectedListings, listing) } : {}),
+    },
+  );
   return sendDocument(
     reply,
-    renderCatalogDocument(
-      {
-        ...page,
-        indexable:
-          !narrowed &&
-          !cursor &&
-          isIndexableListing(total, Boolean(listing.role), history, new Date()),
-      },
-      filtersForListings(projectedListings, listingKey),
-      {
-        stats: deps.multiSourceEngine.getPublicCatalogSalaryStats(listingKey),
-        ...listingExtras(deps, listingKey, facets, projected),
-        ...(total < MIN_LISTING_SIZE ? { nearby: nearbyListings(projectedListings, listing) } : {}),
-      },
-    ),
+    yandexOf(deps, request).list(html, summary.path, projectedListings.length),
   );
 }
 
@@ -539,16 +568,15 @@ async function handleListing(deps: RouteDeps, request: FastifyRequest, reply: Fa
     chosen.some((entry) => entry.key === vacancyKey(cluster.id)),
   );
   const page = buildListingPage(chosenClusters, summary, listing.page ?? 1);
-  return sendDocument(
-    reply,
-    renderCatalogDocument(
-      page,
-      filtersFor(entries, {
-        place: listing.place,
-        ...(listing.role ? { role: listing.role } : {}),
-      }),
-    ),
+  const html = renderCatalogDocument(
+    page,
+    filtersFor(entries, {
+      place: listing.place,
+      ...(listing.role ? { role: listing.role } : {}),
+    }),
   );
+  const published = deps.multiSourceEngine.getPublicCatalogListings()?.length;
+  return sendDocument(reply, yandexOf(deps, request).list(html, summary.path, published));
 }
 
 /**
@@ -589,8 +617,8 @@ function sendMovedVacancy(
  * самое, что отдала площадка, а не обрывок на полуслове.
  */
 function detailOf(deps: RouteDeps, found: VacancyCluster) {
-  const sourceId = found.id.startsWith('cluster-') ? found.id.slice('cluster-'.length) : undefined;
-  const full = sourceId ? deps.multiSourceEngine.getVacancy(sourceId) : undefined;
+  // B891: основную вакансию склейки могли снять — тогда текст берётся у заменившей её.
+  const full = deps.multiSourceEngine.getVacancy(textRecordIdOf(found));
   return buildVacancyDetail(
     found,
     full?.fullDescription ?? full?.description,
@@ -615,7 +643,7 @@ async function handleVacancy(deps: RouteDeps, request: FastifyRequest, reply: Fa
     // rebuilt from a since-cleaned title must not point the canonical elsewhere.
     if (detail) {
       const entry = { ...detail.entry, path: projected.path };
-      return sendDocument(reply, renderVacancyDocument({ ...detail, entry }));
+      return sendDocument(reply, vacancyPageHtml(deps, request, { ...detail, entry }));
     }
     return sendClosedVacancy(deps, reply, projected.key, () =>
       renderGoneDocument(buildCatalogPageFromEntries([projected], 1, 1)),
@@ -631,7 +659,7 @@ async function handleVacancy(deps: RouteDeps, request: FastifyRequest, reply: Fa
       renderGoneDocument(buildCatalogPage(clusters, 1)),
     );
   }
-  return sendDocument(reply, renderVacancyDocument(detail));
+  return sendDocument(reply, vacancyPageHtml(deps, request, detail));
 }
 
 const SIMILAR_LIMIT = 6;
@@ -700,16 +728,16 @@ function sendClosedVacancy(
   }
   const listingPath = publishedListingPath(deps, card);
   const similar = similarOpen(deps, card);
-  return sendDocument(
-    reply,
-    renderArchivedVacancyDocument({
-      entry: archiveEntry(card),
-      closedAt: card.lastSeenAt,
-      similar: similar.items,
-      similarSameRole: similar.sameRole,
-      ...(listingPath ? { listingPath } : {}),
-    }),
-  );
+  const html = renderArchivedVacancyDocument({
+    entry: archiveEntry(card),
+    closedAt: card.lastSeenAt,
+    similar: similar.items,
+    similarSameRole: similar.sameRole,
+    ...(listingPath ? { listingPath } : {}),
+  });
+  // B912: the same rule as for an open card, on the text the archive page shows.
+  const yandex = yandexOf(deps, reply.request);
+  return sendDocument(reply, yandex.card(html, { title: card.title, summary: card.summary }));
 }
 
 function sitemapFiles(): readonly SitemapFile[] {

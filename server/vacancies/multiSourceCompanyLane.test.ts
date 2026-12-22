@@ -137,7 +137,9 @@ describe('B903 — предел времени такта', () => {
 
 describe('B903 — хост, ответивший 429, отдыхает', () => {
   it('другие доски того же хоста не опрашиваются в следующем такте', async () => {
-    const boards = Array.from({ length: 6 }, (_, i) => source(`p-${i}`, 'recruiting.paylocity.com', 1));
+    const boards = Array.from({ length: 6 }, (_, i) =>
+      source(`p-${i}`, 'recruiting.paylocity.com', 1),
+    );
     const started: string[] = [];
     const engine = new MultiSourceVacancyEngine({
       sources: boards,
@@ -151,5 +153,98 @@ describe('B903 — хост, ответивший 429, отдыхает', () => 
     expect(first).toBeGreaterThan(0);
     await engine.syncDue();
     expect(started.length).toBe(first);
+  });
+});
+
+describe('B903 — переживший потолок опрос прерывается по-настоящему', () => {
+  it('адаптер, проглотивший отмену и отдавший пустой список, даёт ошибку чтения, а не снятие', async () => {
+    const posting = {
+      id: 'cut:1',
+      fingerprint: 'cut:1',
+      title: 'Engineer',
+      company: 'Firm',
+      description: 'React, TypeScript '.repeat(20),
+      requiredSkills: ['React'],
+      url: 'https://cut.example/jobs/1',
+      provenance: {
+        sourceType: 'career_site' as const,
+        sourceId: 'cut',
+        sourceUrl: 'https://cut.example/jobs/1',
+        observedAt: new Date().toISOString(),
+      },
+      publishedAt: new Date().toISOString(),
+      status: 'active' as const,
+    };
+    let reads = 0;
+    const engine = new MultiSourceVacancyEngine({
+      sources: [source('cut', 'cut.example', 1)],
+      companyLaneSourceTimeoutMs: 10,
+      laneAbortMs: 30,
+      fetcher: async () => {
+        reads += 1;
+        if (reads === 1) return [posting];
+        await new Promise((resolve) => setTimeout(resolve, 60));
+        return [];
+      },
+    } as ConstructorParameters<typeof MultiSourceVacancyEngine>[0]);
+    const now = Date.now();
+
+    await engine.syncDue(now);
+    await engine.syncDue(now + 2 * 24 * 60 * 60 * 1_000);
+    await new Promise((resolve) => setTimeout(resolve, 90));
+
+    const [state] = engine.getSources();
+    expect(state?.lastErrorMessage).toBe('vacancy_source_lane_aborted');
+    expect(state?.itemsActiveTotal).toBe(1);
+  });
+
+  it('через laneAbortMs сигнал отменяет опрос, площадка помечена ошибкой и освобождена', async () => {
+    const hung = source('hung', 'hung.example', 1);
+    let late: (() => void) | undefined;
+    const engine = new MultiSourceVacancyEngine({
+      sources: [hung],
+      companyLaneSourceTimeoutMs: 10,
+      laneAbortMs: 40,
+      fetcher: () =>
+        new Promise((resolve) => {
+          late = () => resolve([]);
+        }),
+    } as ConstructorParameters<typeof MultiSourceVacancyEngine>[0]);
+
+    await engine.syncDue();
+    expect(engine.getLastTickStats().timedOut).toBe(1);
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    late?.();
+
+    const [state] = engine.getSources();
+    expect(state?.lastStatus).toBe('error');
+    expect(state?.lastErrorMessage).toBe('vacancy_source_lane_aborted');
+
+    await engine.syncDue();
+    expect(engine.getLastTickStats().time.aborted).toBe(1);
+  });
+});
+
+describe('B903 — площадка с неразрешимым адресом не занимает мест в такте', () => {
+  it('после двух ENOTFOUND подряд доска проверяется не чаще раза в неделю', async () => {
+    let calls = 0;
+    const engine = new MultiSourceVacancyEngine({
+      sources: [source('gone', 'gone.example', 1)],
+      fetcher: async () => {
+        calls += 1;
+        throw new Error('fetch failed (ENOTFOUND)');
+      },
+    });
+    const day = 24 * 60 * 60 * 1_000;
+    let now = Date.now();
+    for (let i = 0; i < 2; i += 1) {
+      await engine.syncDue(now);
+      now += 2 * day;
+    }
+    expect(calls).toBe(2);
+    await engine.syncDue(now);
+    expect(calls).toBe(2);
+    await engine.syncDue(now + 6 * day);
+    expect(calls).toBe(3);
   });
 });

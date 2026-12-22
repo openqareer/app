@@ -2,16 +2,12 @@
  * B878: `vacancy_match_row` — та же проекция, что в `vacancy_cluster_input`, вдвое короче
  * (`matchRowCodec`). Читатели берут строку отсюда, а если её нет — прежнюю.
  *
- * Пока прежняя таблица не перенесена, сюда идут только новые записи и те, что здесь уже есть:
- * вторая копия каждой обойдённой вакансии заняла бы ≈4 ГБ. Остальные читаются из прежней таблицы,
- * где они свежие.
- *
- * Прошлый выпуск пишет только прежнюю таблицу. Триггеры снимают короткую строку при каждой такой
- * записи, поэтому после отката и возврата она не бывает старше прежней.
+ * Пишется только новая таблица (`matchRowWriter`), прежние строки переносит обслуживание
+ * (`matchRowMove`). Прежняя таблица остаётся пустой: прошлый выпуск, на который можно
+ * откатиться, пишет в обе и читает обе. Его запись в прежнюю снимает короткую строку триггером,
+ * поэтому более старой копии рядом со свежей не бывает.
  */
-import type { DatabaseSync } from 'node:sqlite';
-import type { UnifiedVacancy } from '../domain/unifiedVacancy';
-import { packMatchRow, readMatchRow } from './matchRowCodec';
+import { readMatchRow } from './matchRowCodec';
 
 /** Между id и массивом; id с переводом строки `packMatchRow` хранит обычным JSON. */
 const SEPARATOR = '\n';
@@ -29,16 +25,20 @@ export const matchPayload = (id: string): string =>
 export const matchSource = (id: string): string =>
   `coalesce(${packed(id, 'mr.pack')}, ${plain(id)})`;
 
-/** Две таблицы проекций для обхода по номеру строки: запись, лежащая в обеих, берётся из короткой. */
+/**
+ * Две таблицы проекций для обхода по номеру строки; запись, лежащая в обеих, берётся из короткой.
+ * Прежняя идёт первой: строка, переехавшая во время обхода, встретится в короткой. При обратном
+ * порядке её не увидел бы никто. Прочитанная до переезда встретится дважды — для долей это не важно.
+ */
 export const MATCH_ROW_SCANS: readonly { readonly table: string; readonly rows: string }[] = [
-  {
-    table: 'vacancy_match_row',
-    rows: 'SELECT id, pack AS projection FROM vacancy_match_row WHERE rowid > ? AND rowid <= ?',
-  },
   {
     table: 'vacancy_cluster_input',
     rows: `SELECT id, cluster_json AS projection FROM vacancy_cluster_input o WHERE rowid > ? AND rowid <= ?
       AND NOT EXISTS (SELECT 1 FROM vacancy_match_row mr WHERE mr.id = o.id)`,
+  },
+  {
+    table: 'vacancy_match_row',
+    rows: 'SELECT id, pack AS projection FROM vacancy_match_row WHERE rowid > ? AND rowid <= ?',
   },
 ];
 
@@ -79,28 +79,4 @@ export function parseMatchPayload(payload: string): unknown {
   return end < 0
     ? JSON.parse(payload)
     : readMatchRow(payload.slice(0, end), payload.slice(end + 1));
-}
-
-/** Записывает проекцию; зовётся внутри транзакции записи. */
-export function matchRowWriter(
-  database: DatabaseSync,
-): (id: string, projection: UnifiedVacancy) => void {
-  const wanted = database.prepare(
-    `SELECT EXISTS (SELECT 1 FROM vacancy_match_row WHERE id = ?1)
-         OR NOT EXISTS (SELECT 1 FROM vacancy_cluster_input WHERE id = ?1) AS wanted`,
-  );
-  const putPlain = database.prepare(
-    `INSERT INTO vacancy_cluster_input (id, cluster_json) VALUES (?, ?)
-     ON CONFLICT(id) DO UPDATE SET cluster_json = excluded.cluster_json`,
-  );
-  const putPacked = database.prepare(
-    `INSERT INTO vacancy_match_row (id, pack) VALUES (?, ?)
-     ON CONFLICT(id) DO UPDATE SET pack = excluded.pack`,
-  );
-  return (id, projection) => {
-    // До записи в прежнюю таблицу: её триггер снимает короткую строку.
-    const row = wanted.get(id) as { wanted: number };
-    putPlain.run(id, JSON.stringify(projection));
-    if (row.wanted === 1) putPacked.run(id, packMatchRow(id, projection));
-  };
 }

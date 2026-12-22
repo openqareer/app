@@ -28,6 +28,8 @@ export interface HhSearchTransportResult {
   readonly retryAfterMs?: number;
   /** Статус 0: тип ошибки, код причины и время до сбоя — для журнала (B643). */
   readonly failure?: string;
+  /** Адрес после переходов: капча и статьи вместо вакансии видны по нему. */
+  readonly finalUrl?: string;
   /** Ответил запасной путь, а не прямой (B797, для журнала отказов). */
   readonly via?: 'fallback';
 }

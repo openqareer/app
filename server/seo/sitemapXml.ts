@@ -21,6 +21,8 @@ export const STATIC_SITEMAP = 'static-1.xml';
 /** B874: страницы на других языках; файла нет, пока ни один язык не открыт. */
 export const LANGUAGES_SITEMAP = 'languages-1.xml';
 export const LISTINGS_SITEMAP = 'listings-1.xml';
+/** B912: added by hand in Yandex Webmaster; the sitemap index never names it. */
+export const YANDEX_LISTS_SITEMAP = 'yandex-1.xml';
 
 export function jobsSitemapName(index: number): string {
   return `jobs-${index}.xml`;
@@ -77,6 +79,7 @@ export function renderSitemapIndex(
   files: readonly Pick<SitemapFile, 'name' | 'lastmod'>[],
 ): string {
   const body = files
+    .filter((file) => file.name !== YANDEX_LISTS_SITEMAP)
     .map(
       (file) =>
         `  <sitemap><loc>${escapeXml(`${SITE_ORIGIN}/sitemaps/${file.name}`)}</loc>${lastmodTag(file.lastmod)}</sitemap>`,
@@ -120,6 +123,27 @@ export function staticSitemapUrls(
   return [...readPermanentPages().pages.map(withDate), ...extraPages.map(withDate)];
 }
 
+/** Переведённые страницы и статьи: адреса без дат. */
+function translatedSitemapUrls(languages?: readonly SiteLanguage[]): SitemapUrl[] {
+  return [
+    ...localizedSitemapPaths(languages),
+    ...articleSitemapPathsOf(readPermanentPages().localizedArticles, languages),
+  ].map((path) => ({ path }));
+}
+
+/**
+ * B916: всё, чей адрес и дата известны без каталога, — для ранней отправки в IndexNow. Страницы с датой
+ * из каталога (`datedByCatalog`) остаются общей сборке: иначе адрес уходил бы дважды с разными датами.
+ */
+export function permanentSitemapUrls(): SitemapUrl[] {
+  const dated = new Set(
+    readPermanentPages()
+      .pages.filter((page) => page.datedByCatalog)
+      .map((page) => page.path),
+  );
+  return [...staticSitemapUrls().filter((url) => !dated.has(url.path)), ...translatedSitemapUrls()];
+}
+
 /**
  * All child files. A section with no URLs gets no file: an empty urlset is
  * rejected by Yandex Webmaster as an invalid sitemap.
@@ -131,10 +155,7 @@ export function buildSitemapFiles(input: {
   readonly languages?: readonly SiteLanguage[];
 }): SitemapFile[] {
   const files = [file(STATIC_SITEMAP, staticSitemapUrls(newest(input.listings), input.extraPages))];
-  const translated = [
-    ...localizedSitemapPaths(input.languages),
-    ...articleSitemapPathsOf(readPermanentPages().localizedArticles, input.languages),
-  ].map((path) => ({ path }));
+  const translated = translatedSitemapUrls(input.languages);
   if (translated.length) files.push(file(LANGUAGES_SITEMAP, translated));
   for (let start = 0; start < input.listings.length; start += SITEMAP_FILE_URL_LIMIT) {
     const chunk = input.listings.slice(start, start + SITEMAP_FILE_URL_LIMIT);

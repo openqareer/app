@@ -20,7 +20,7 @@ import {
   siteLanguage,
 } from '../shared/siteLanguages';
 import { applyLanguageHead } from '../shared/siteLanguageHead';
-import { renderLanguageSwitcherHtml } from '../shared/publicSiteChrome';
+import { pointSwitcherAtPairs, renderLanguageSwitcherHtml } from '../shared/publicSiteChrome';
 import { GuidePage, GuidesHubPage } from '../src/features/site/GuidePage';
 import { GuideTextContext, type GuideText } from '../src/features/site/guideText';
 import { EnglishLegalDocument } from '../src/features/legal/EnglishLegalDocument';
@@ -144,9 +144,11 @@ async function writeDocument(
   const markup = renderToStaticMarkup(page.body).replace(SWITCHER_SLOT, () => switcher);
   await writeFile(
     `${distDirectory}/${localizedDocumentFile(page.code, page.path)}`,
-    head
-      .replace('</head>', () => `${page.head ?? ''}</head>`)
-      .replace('<div id="root"></div>', () => markup),
+    pointSwitcherAtPairs(
+      head
+        .replace('</head>', () => `${page.head ?? ''}</head>`)
+        .replace('<div id="root"></div>', () => markup),
+    ),
   );
 }
 

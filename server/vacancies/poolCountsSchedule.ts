@@ -74,7 +74,8 @@ function reconcile(database: DatabaseSync, log: CountsLog): () => void {
   };
   return schedulePersistedJob(database, log, {
     job: 'pool-counts-reconcile',
-    firstRunMs: 10 * 60_000,
+    heavy: 'short',
+    firstRunMs: 90_000,
     intervalMs: 24 * 60 * 60_000,
     dailyAtUtcMinute: POOL_COUNTS_RECONCILE_UTC_MINUTE,
     dailyCatchUpMs: 2 * 60 * 60_000,

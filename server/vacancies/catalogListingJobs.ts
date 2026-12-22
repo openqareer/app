@@ -11,6 +11,7 @@ import { publicEmployerName } from '../../shared/privateEmployer';
 import { t } from '../../shared/i18n/t';
 import { escapeHtml } from './catalogHtml';
 import { catalogPlaceOf } from './vacancyCatalogFacets';
+import { placeDisplayName } from './catalogPlaceName';
 import type { CatalogEntry } from './vacancyCatalogPage';
 
 export const ARROW =
@@ -40,8 +41,10 @@ export function regionCell(entry: CatalogEntry): string {
   const names: string[] = [];
   for (const part of parts) {
     const place = catalogPlaceOf({ ...entry, location: part, isRemote: false });
-    const name =
-      place?.label ?? (parts.length > 1 ? part.split(',')[0]?.trim() : part.trim()) ?? '';
+    // B912: a place we know is named as in the list's heading; anything else as the source wrote it.
+    const name = place
+      ? placeDisplayName(place.slug, place.label)
+      : ((parts.length > 1 ? part.split(',')[0]?.trim() : part.trim()) ?? '');
     const shown = name ? name.charAt(0).toUpperCase() + name.slice(1) : '';
     if (shown && !names.includes(shown)) names.push(shown);
   }

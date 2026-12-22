@@ -5,7 +5,7 @@ import {
   switchTarget,
   type SiteLanguage,
 } from '../../../shared/siteLanguages';
-import { useSitePath, useSiteLanguageList } from './siteLanguageContext';
+import { SiteLanguageStaticContext, useSitePath, useSiteLanguageList } from './siteLanguageContext';
 import { useLanguageStyles } from './useLanguageStyles';
 import { rememberSiteLanguage } from './siteLanguageCookie';
 
@@ -59,12 +59,14 @@ function useCloseOutside(details: React.RefObject<HTMLDetailsElement | null>) {
 /**
  * B874: выпадающий список в шапке и тот же список внутри меню телефона. Ссылки
  * рисуются при раскрытии: у страниц-инструментов бюджет на размер документа, а
- * поисковику пары языков называет `hreflang`.
+ * поисковику пары языков называет `hreflang`. На странице без приложения ссылки
+ * стоят в документе сразу, а выбор и Escape берёт на себя `oq-lang-1.js`.
  */
 export function SiteLanguageSwitcher({ where }: { readonly where: 'bar' | 'menu' }) {
   const path = useSitePath();
   const languages = useSiteLanguageList();
   const details = React.useRef<HTMLDetailsElement>(null);
+  const isStatic = React.useContext(SiteLanguageStaticContext);
   useCloseOutside(details);
   const [expanded, setExpanded] = React.useState(false);
   useLanguageStyles(openSiteLanguages(languages).length > 1);
@@ -81,11 +83,12 @@ export function SiteLanguageSwitcher({ where }: { readonly where: 'bar' | 'menu'
   return (
     <details
       className="ps-lang is-bar"
+      data-label={isStatic ? current.switcherLabel : undefined}
       ref={details}
       onToggle={(event) => setExpanded(event.currentTarget.open)}
     >
       <summary aria-label={`${current.switcherLabel}: ${current.name}`}>{current.name}</summary>
-      {expanded ? (
+      {expanded || isStatic ? (
         <div className="ps-lang-list">
           <LanguageLinks path={path} languages={languages} />
         </div>
