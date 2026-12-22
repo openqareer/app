@@ -13419,8 +13419,8 @@ async function fetchJsonApi(
   const board = parseAtsBoardSourceId(source.id);
   if (board && (await directoryHostIsPrivate(board.board, source.targetUrl)))
     throw new Error('vacancy_source_host_not_public');
-  if (board?.provider === 'gem') return fetchGemBoard(source, board.board);
-  if (board?.provider === 'rippling') return fetchRipplingBoard(source, board.board);
+  if (board?.provider === 'gem') return fetchGemBoard(source, board.board, deps.getKnownVacancy);
+  if (board?.provider === 'rippling') return fetchRipplingBoard(source, board.board, deps.getKnownVacancy);
   if (board?.provider === 'mokahr') return fetchMokaHRBoard(source, board.board);
   if (board?.provider === 'avature') return fetchAvatureBoard(source, board.board);
   if (board?.provider === 'cornerstone') return fetchCornerstoneBoard(source, board.board, deps);
