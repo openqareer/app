@@ -29,7 +29,7 @@ export const DE_ZWEITES_GESPRAECH: LocalizedGuide = {
   updatedAt: '2026-12-21',
   primaryAction: {
     label: 'Interviewtraining in den Tarifen ansehen',
-    href: '/tariffs',
+    href: '/de/tariffs',
     note: 'Vor der zweiten Runde lohnt sich eine Probe mit Fragen zur konkreten Stelle. Das Training ist Teil der kostenpflichtigen Tarife.',
     signedIn: true,
   },

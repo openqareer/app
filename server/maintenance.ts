@@ -105,6 +105,7 @@ import { scheduleLandingStatsJob } from './landing/landingStatsSchedule';
 import { scheduleCurrencyRatesJob } from './currency/cbrRatesSchedule';
 import { scheduleCatalogSearchEvidence } from './seo/catalogSearchEvidence';
 import { scheduleCatalogSitemapJob } from './seo/catalogSitemapSchedule';
+import { schedulePermanentIndexNow } from './seo/indexNowPermanentSchedule';
 import { scheduleSitemapHealth } from './seo/sitemapHealth';
 import { scheduleCatalogRuSummaryJob } from './seo/catalogRuSummarySchedule';
 import { scheduleOpenRouterBalanceAlert } from './providers/openRouterBalanceSchedule';
@@ -643,6 +644,7 @@ try {
   stopSalaryMarketSnapshots = scheduleSalaryMarketSnapshots(semanticDatabase, log);
   // Sitemap files: the listings query groups the whole catalog, so it runs here too.
   stopJobs.push(scheduleCatalogSitemapJob(semanticDatabase, log, config));
+  stopJobs.push(schedulePermanentIndexNow(semanticDatabase, log));
   // 11.11: 2 000 random sitemap addresses a day by the same rules as verify-sitemap.
   stopJobs.push(scheduleSitemapHealth(semanticDatabase, log, config));
   // 04.11: listings with impressions in Google keep `index` below their threshold.

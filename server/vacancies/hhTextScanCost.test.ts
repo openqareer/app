@@ -176,4 +176,38 @@ describe('обход hh-записей без текста (B901)', () => {
 
     expect(calls).toBe(20);
   });
+
+  it('операторы отметок готовятся один раз', () => {
+    const { store } = open(3, () => long);
+    store.loadHhTextCandidates(undefined, 5, still);
+    const { database } = store as unknown as { database: DatabaseSync };
+    let prepared = 0;
+    const prepare = database.prepare.bind(database);
+    database.prepare = (sql: string) => {
+      if (sql.includes('vacancy_text_check_mark')) prepared += 1;
+      return prepare(sql);
+    };
+    store.loadHhTextCandidates(undefined, 5, still);
+    store.loadHhTextCandidates(undefined, 5, still);
+    expect(prepared).toBe(0);
+  });
+
+  it('пока первый проход не кончился, вызов читает 200 мс, после него 100', () => {
+    const { store } = open(400, () => long);
+    const pagesBeforeStop = () => {
+      let ms = 0;
+      let reads = 0;
+      const page = store.loadHhTextCandidates(undefined, 5, () => {
+        reads += 1;
+        return (ms += 60);
+      });
+      return { reads, cursor: page.cursor };
+    };
+    const first = pagesBeforeStop();
+    expect(first.cursor).toBeDefined();
+    // Проход до конца: дальше действует обычный предел.
+    let page = store.loadHhTextCandidates(undefined, 5, still);
+    while (page.cursor) page = store.loadHhTextCandidates(page.cursor, 5, still);
+    expect(pagesBeforeStop().reads).toBeLessThan(first.reads);
+  });
 });

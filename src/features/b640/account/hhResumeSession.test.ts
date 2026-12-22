@@ -51,6 +51,17 @@ describe('hhResumeSession', () => {
     await expect(readHhResumeList()).resolves.toEqual({ kind: 'ready', resumes, selectedId: null });
   });
 
+  it('B868: копию с двумя версиями в «Сменить резюме» не предлагаем', async () => {
+    hh.getHhResumes.mockResolvedValue({ selected: { id: 'r1' }, spoiled: ['r2'] });
+    hh.readHhResumes.mockResolvedValueOnce({ kind: 'ready', resumes });
+    await expect(readHhResumeList()).resolves.toEqual({
+      kind: 'ready',
+      resumes: [resumes[0]],
+      listed: resumes,
+      selectedId: 'r1',
+    });
+  });
+
   it('обновление читает выбранное резюме, без выбора — первое; пустое чтение — сбой', async () => {
     await refreshHhProfile(resumes, 'r2');
     expect(hh.readHhResumeFromSession).toHaveBeenCalledWith(
