@@ -5,7 +5,7 @@
  * articles published that day were missing from the sitemap. The web server knows
  * its own pages, so it rebuilds these files itself; listings stay the job's.
  */
-import { SITE_ORIGIN } from '../../shared/aeoSurface';
+import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import { MARKET_REPORTS_ROOT } from '../../shared/marketReport';
 import {
   LANGUAGES_SITEMAP,

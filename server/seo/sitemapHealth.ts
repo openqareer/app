@@ -9,7 +9,7 @@
  * the owner's Telegram in plain words.
  */
 import type { DatabaseSync } from 'node:sqlite';
-import { SITE_ORIGIN } from '../../shared/aeoSurface';
+import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import {
   notifyOwner,
   type OwnerTelegramConfig,

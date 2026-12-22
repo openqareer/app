@@ -6,6 +6,8 @@ vi.mock('../../../../services/desktop/desktopBridge', () => bridge);
 vi.mock('../../platforms/hh/hhRaiseApi', () => api);
 const hhWindow = vi.hoisted(() => ({ ensureHhWindow: vi.fn() }));
 vi.mock('./hhWindow', () => hhWindow);
+const journal = vi.hoisted(() => ({ logConnectorDiagnostic: vi.fn() }));
+vi.mock('../../../connections/connectorSession', () => journal);
 
 const { HH_RAISE_POLL_MS, requestHhRaiseStep, runHhRaiseOnce, startHhRaisePoller } = await import('./hhRaisePoller');
 const task = { taskId: 't1', resumeId: 'abc123' };
@@ -47,6 +49,24 @@ describe('B699: опрос поднятия резюме', () => {
     bridge.invokeDesktopCommand.mockResolvedValueOnce({ outcome: 'busy' });
     await runHhRaiseOnce();
     expect(api.sendHhRaiseResult).not.toHaveBeenCalled();
+  });
+
+  it('B868: шаг, не дошедший до страницы hh.ru, оставляет причину в журнале приложения', async () => {
+    api.claimHhRaise.mockResolvedValue({ task });
+    const logged = async () => {
+      journal.logConnectorDiagnostic.mockClear();
+      await runHhRaiseOnce();
+      return journal.logConnectorDiagnostic.mock.calls;
+    };
+    bridge.invokeDesktopCommand.mockResolvedValueOnce({ outcome: 'busy' });
+    expect(await logged()).toEqual([['hh-raise', 'skipped', 'busy']]);
+    hhWindow.ensureHhWindow.mockResolvedValueOnce('signed_out');
+    expect(await logged()).toEqual([['hh-raise', 'failed', 'logged_out']]);
+    hhWindow.ensureHhWindow.mockRejectedValueOnce(new Error('hh_window_not_opened'));
+    expect(await logged()).toEqual([['hh-raise', 'failed', 'hh_window_not_opened']]);
+    // Исход со страницы hh.ru пишет сама команда приложения.
+    bridge.invokeDesktopCommand.mockResolvedValueOnce({ outcome: 'ok' });
+    expect(await logged()).toEqual([]);
   });
 
   it('B708: окна нет — открывается до команды; страница входа — logged_out, сбой окна — error', async () => {

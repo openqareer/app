@@ -682,7 +682,12 @@
   }
   function read() {
     var form = findForm();
-    var base = { host: location.hostname, path: location.pathname, captcha: captcha() };
+    var base = {
+      host: location.hostname,
+      path: location.pathname,
+      captcha: captcha(),
+      loaded: document.readyState === 'complete',
+    };
     if (!form) {
       openForm();
       base.state = document.querySelector('input[type="password"]')
@@ -701,7 +706,6 @@
     base.state = form.querySelector('input[type="password"]') ? 'account_required' : 'ready';
     if (!drawn(form)) base.state = 'loading';
     base.fields = result.fields;
-    base.loaded = document.readyState === 'complete';
     base.unkeyed = result.unkeyed;
     base.submitButtons = buttons.length;
     base.submitLabel = buttons.length === 1 ? caption(buttons[0]) : '';

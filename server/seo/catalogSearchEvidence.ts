@@ -10,7 +10,7 @@
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
-import { SITE_ORIGIN } from '../../shared/aeoSurface';
+import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import { parseListingPath, parseVacancyPath } from '../../shared/vacancyCatalogRoutes';
 import { recordArchiveImpressions } from './catalogArchive';
 import { VertexTokenProvider } from '../providers/vertexAi';

@@ -1,4 +1,7 @@
 import { createHash } from 'node:crypto';
+import { t } from '../../shared/i18n/t';
+import { deviceLabelText } from '../../shared/deviceLabelText';
+import { requestLanguage } from '../i18n/requestLanguage';
 import type { PasskeyAddedDelivery } from './authTypes';
 import { privacyFooterHtml } from './emailPrivacyFooter';
 
@@ -22,8 +25,8 @@ export function buildPasskeyAddedNotifier({
   return async (input) => {
     const securityUrl = new URL('/app/account/security', publicBaseUrl).toString();
     const greeting = input.displayName
-      ? `Здравствуйте, ${escapeHtml(input.displayName)}!`
-      : 'Здравствуйте!';
+      ? t('Здравствуйте, {name}!', { name: escapeHtml(input.displayName) })
+      : t('Здравствуйте!');
     const response = await fetchImpl('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
@@ -38,7 +41,7 @@ export function buildPasskeyAddedNotifier({
       body: JSON.stringify({
         from,
         to: [input.email],
-        subject: 'Добавлен вход по Touch ID / Face ID — OpenQareer',
+        subject: t('Добавлен вход по Touch ID / Face ID — OpenQareer'),
         html: passkeyAddedHtml(greeting, input.deviceLabel, securityUrl),
       }),
     });
@@ -53,15 +56,19 @@ function passkeyAddedHtml(
   deviceLabel: string | null,
   securityUrl: string,
 ): string {
-  const device = deviceLabel ? ` на устройстве «${escapeHtml(deviceLabel)}»` : '';
+  const added = deviceLabel
+    ? t('В ваш аккаунт OpenQareer добавлен вход по Touch ID / Face ID на устройстве «{device}».', {
+        device: escapeHtml(deviceLabelText(deviceLabel)),
+      })
+    : t('В ваш аккаунт OpenQareer добавлен вход по Touch ID / Face ID.');
   return `<!doctype html>
-<html lang="ru">
+<html lang="${requestLanguage()}">
   <body style="margin:0;background:#f4f7f6;font-family:Arial,sans-serif;color:#17211f">
     <main style="max-width:560px;margin:0 auto;padding:32px 24px">
       <p style="margin:0 0 16px;font-size:16px;line-height:1.5">${greeting}</p>
-      <p style="margin:0 0 24px;font-size:16px;line-height:1.5">В ваш аккаунт OpenQareer добавлен вход по Touch ID / Face ID${device}.</p>
-      <a href="${escapeHtml(securityUrl)}" style="display:inline-block;padding:12px 18px;border-radius:12px;background:#2f6f62;color:#ffffff;text-decoration:none;font-weight:700">Вход и безопасность</a>
-      <p style="margin:24px 0 0;color:#60736e;font-size:13px;line-height:1.5">Если это были не вы, смените пароль: при сбросе пароля все ключи входа удаляются.</p>
+      <p style="margin:0 0 24px;font-size:16px;line-height:1.5">${added}</p>
+      <a href="${escapeHtml(securityUrl)}" style="display:inline-block;padding:12px 18px;border-radius:12px;background:#2f6f62;color:#ffffff;text-decoration:none;font-weight:700">${t('Вход и безопасность')}</a>
+      <p style="margin:24px 0 0;color:#60736e;font-size:13px;line-height:1.5">${t('Если это были не вы, смените пароль: при сбросе пароля все ключи входа удаляются.')}</p>
       ${privacyFooterHtml()}
     </main>
   </body>

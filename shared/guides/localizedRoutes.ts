@@ -6,30 +6,21 @@ import {
   type SiteLanguage,
 } from '../siteLanguages';
 import { SITE_ORIGIN } from '../siteOrigin';
+import { articleRoutesOf, articleSitemapPathsOf } from './localizedPaths';
 import { LOCALIZED_ARTICLES, type LocalizedGuide, type TranslatedLanguageCode } from './localized';
 
-/** Адреса статей и их разделов на языке, без префикса: `/blog`, `/blog/<slug>`. */
 export function localizedArticleRoutes(
   code: TranslatedLanguageCode,
   articles: readonly LocalizedGuide[] = LOCALIZED_ARTICLES,
 ): readonly string[] {
-  const own = articles.filter((article) => article.language === code);
-  const hubs = [...new Set(own.map((article) => `/${article.kind}`))];
-  return [...hubs, ...own.map((article) => `/${article.kind}/${article.slug}`)];
+  return articleRoutesOf(code, articles);
 }
 
-/** Статьи открытых языков и их разделы для карты сайта. */
 export function localizedArticleSitemapPaths(
   articles: readonly LocalizedGuide[] = LOCALIZED_ARTICLES,
   languages: readonly SiteLanguage[] = SITE_LANGUAGES,
 ): readonly string[] {
-  return openSiteLanguages(languages).flatMap((language) =>
-    language.code === 'ru'
-      ? []
-      : localizedArticleRoutes(language.code, articles).map((path) =>
-          localizedPath(path, language.code),
-        ),
-  );
+  return articleSitemapPathsOf(articles, languages);
 }
 
 /**

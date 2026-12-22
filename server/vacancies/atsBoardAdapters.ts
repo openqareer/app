@@ -4410,10 +4410,16 @@ const READERS: Readonly<Record<AtsProvider, BoardReader>> = {
         url !== 'https://taleez.com/apply/' + text(job.token) || !job.id) throw new Error(UNREADABLE);
     if (job.jobStatus === 'CLOSED' || job.jobStatus === 'ARCHIVED') return [];
     if (job.jobStatus !== 'PUBLISHED' || (job.visibility !== 'PUBLIC' && job.visibility !== 'INTERNAL_AND_PUBLIC') || !text(job.label)) throw new Error(UNREADABLE);
+    const body = text(job.jobDesc);
+    const plain = htmlToFeedText(body).trim();
+    if (!plain || plain === htmlToFeedText(text(job.label)).trim()) throw new Error(UNREADABLE);
+    const description = [body, text(job.profileDesc), text(job.companyDesc)]
+      .filter((section) => section.trim())
+      .join('<br><br>');
     return [buildJsonVacancy({
       sourceId, context, externalId: String(job.id), title: text(job.label),
       company: employer(text(job.company), context, board), location: text(record(job.location).city) || undefined,
-      isRemote: job.remote === true, description: htmlToFeedText(text(job.jobDesc)) || text(job.label),
+      isRemote: job.remote === true, description, fullDescription: description,
       skills: [], url, publishedAt: fromLooseDate(job.datePosted),
     })];
   },

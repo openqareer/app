@@ -126,6 +126,7 @@ describe('static release delivery', () => {
     'maintenance.mjs',
     'company-cleanup.mjs',
     'maintenance.fingerprint',
+    'permanent-pages.json',
     'chunks/chunk-AAAA.mjs',
     'data/careerOps/employer-boards.ndjson',
     'fonts/resume/DejaVuSans.ttf',

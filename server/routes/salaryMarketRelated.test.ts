@@ -1,5 +1,6 @@
 import { it, expect } from 'vitest';
-import { relatedSalaryMarkets } from './salaryMarketRoutes';
+import { relatedSalaryMarkets } from '../salaryMarket/relatedSalaryMarkets';
+import salaryIndex from '../../scripts/fixtures/salary-index.json';
 import type {
   SalaryMarketIndexEntry,
   SalaryMarketSnapshot,
@@ -30,4 +31,27 @@ it('joins explicit ontology adjacency to actual published paths without guessing
       entry('actual-backend-path', 'eng.backend.ic'),
     ]),
   ).toEqual([]);
+});
+
+it('gives every role outside the first portion of the directory a place in some block (B904)', () => {
+  const index = (salaryIndex as [string, string, string, number, boolean][]).map(
+    ([role, roleLabel, roleId, sampleSize, indexable]): SalaryMarketIndexEntry => ({
+      role,
+      roleLabel,
+      sampleSize,
+      indexable,
+      updatedAt: '2026-12-19T00:00:00Z',
+      profession: { kind: 'b267', roleId },
+      // These pages show city salaries instead of the block.
+      ...(['accountant', 'chief-accountant', 'social-media-manager'].includes(role)
+        ? { cityPage: true }
+        : {}),
+    }),
+  );
+  const shown = index
+    .filter((entry) => !entry.cityPage)
+    .map((entry) => relatedSalaryMarkets(entry, index).map((row) => row.role));
+  expect(Math.max(...shown.map((roles) => roles.length))).toBeLessThanOrEqual(3);
+  const linked = new Set([...index.slice(0, 20).map((entry) => entry.role), ...shown.flat()]);
+  expect(index.filter((entry) => entry.indexable && !linked.has(entry.role))).toEqual([]);
 });

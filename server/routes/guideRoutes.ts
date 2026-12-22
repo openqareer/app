@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { FastifyInstance } from 'fastify';
-import { SITE_ORIGIN } from '../../shared/aeoSurface';
+import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import { articleAlternateTags } from '../../shared/guides/localizedRoutes';
 import { GUIDES, GUIDES_ROOT, findGuide, guidePath, type Guide } from '../../shared/guides';
 import {

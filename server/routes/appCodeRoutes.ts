@@ -1,3 +1,5 @@
+import { accountInterfaceLanguage } from '../i18n/interfaceLanguageAccess';
+import { inLanguage } from '../i18n/requestLanguage';
 import { t } from '../../shared/i18n/t';
 import { evaluateRegionAfterSignIn } from '../auth/userRegion/userRegionRuntime';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -112,9 +114,10 @@ async function postExchange(deps: RouteDeps, request: FastifyRequest, reply: Fas
   if (!userId || !issued) return refuse();
   await recordDeviceIp(deps, request, issued.sessionToken);
   evaluateRegionAfterSignIn(deps, request, issued.principal);
-  deps.authService
-    .notifyAppSignIn?.(userId, now)
-    ?.catch((error: unknown) => request.log.error({ err: error }, 'app sign-in email failed'));
+  // Обмен кода идёт до входа, поэтому язык запроса ещё не известен: берём из аккаунта.
+  inLanguage(accountInterfaceLanguage(deps.config, issued.principal) ?? 'ru', () =>
+    deps.authService.notifyAppSignIn?.(userId, now),
+  )?.catch((error: unknown) => request.log.error({ err: error }, 'app sign-in email failed'));
   return {
     data: { ...publicPrincipal(issued.principal, deps.config), sessionToken: issued.sessionToken },
     meta: { requestId: request.id },
