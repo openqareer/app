@@ -196,13 +196,12 @@ function StopDialog({ open, busy, failed, onStop, onClose }: StopDialogProps) {
   const mobile = useIsMobile();
   // B845: кому hh.ru не предлагают, о его автооткликах не пишем.
   const hh = useHhOffered();
+  const consequence = hh
+    ? t('Остановятся автоотклики на hh.ru и публикации в LinkedIn.')
+    : t('Остановятся публикации в LinkedIn.');
   return (
     <Dialog open={open} title={t('Остановить всё?')} className={mobile ? 'acc-sheet dlx-sheet' : undefined} onClose={onClose}>
-      {hh ? (
-        <p className={mobile ? 'scx-dl' : 'c5-lead'}>
-          {t('Остановятся автоотклики на hh.ru и публикации в LinkedIn.')}
-        </p>
-      ) : null}
+      <p className={mobile ? 'scx-dl' : 'c5-lead'}>{consequence}</p>
       {failed ? <ErrorLine text={t('Остановить не получилось')} /> : null}
       <div className={mobile ? 'acc-sheet-acts' : 'actions'}>
         <button

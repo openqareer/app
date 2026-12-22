@@ -118,6 +118,7 @@ describe('g37: согласия и данные на телефоне', () => {
     const root = await open();
     act(() => click(button(root, 'Остановить всё')));
     expect(sheet()!.textContent).not.toContain('hh.ru');
+    expect(sheet()!.textContent).toContain('Остановятся публикации в LinkedIn.');
     expect(button(sheet()!, 'Отмена')).not.toBeNull();
   });
 

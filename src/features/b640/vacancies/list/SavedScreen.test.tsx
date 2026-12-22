@@ -120,15 +120,37 @@ describe('v06s «Сохранённые» (Д3)', () => {
     expect(card.read.mock.calls.map(([id]) => id)).toEqual(['d']);
     expect(shown()).toContain('2 сохранённые вакансии');
   });
-  it('закладка на вакансию, которой больше нет в каталоге, ошибкой не считается', async () => {
-    saved.value = bookmarks('c');
+  it('вакансии нет в каталоге — строка остаётся закрытой, число её считает (B797)', async () => {
+    saved.value = new Map([
+      ['c', { id: 'a1', vacancy: { title: 'IT Director', company: 'Career Passport' } }],
+    ]);
     card.read.mockImplementation(() =>
       Promise.reject(new CoachApiError('нет', 'vacancy_not_found', false, {}, {})),
     );
     text();
     await flush();
+    expect(shown()).toContain('IT Director');
+    expect(shown()).toContain('Career Passport · Вакансия закрыта');
+    expect(shown()).toContain('1 сохранённая вакансия');
     expect(shown()).not.toContain('Сохранённые вакансии не загрузились');
-    expect(shown()).toContain('Сохранённых вакансий нет');
+    expect(shown()).not.toContain('Сохранённых вакансий нет');
+  });
+  it('сохранённых много — разом читаются шесть, остальные по мере ответов', async () => {
+    const ids = Array.from({ length: 20 }, (_, index) => `v${index}`);
+    saved.value = bookmarks(...ids);
+    const answers: Array<() => void> = [];
+    card.read.mockImplementation(
+      (id: string) => new Promise((resolve) => answers.push(() => resolve(row(id)))),
+    );
+    text();
+    await flush();
+    expect(card.read).toHaveBeenCalledTimes(6);
+    for (let answered = 1; answered <= ids.length; answered += 1) {
+      await act(async () => answers[answered - 1]!());
+      expect(card.read).toHaveBeenCalledTimes(Math.min(answered + 6, ids.length));
+    }
+    expect(card.read.mock.calls.map(([id]) => id)).toEqual(ids);
+    expect(shown()).toContain('20 сохранённых вакансий');
   });
   it('снял закладку и отменил — прочитанное не читается заново', async () => {
     const root = createRoot(document.createElement('div'));

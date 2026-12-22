@@ -6,12 +6,14 @@ import { CoachApiError } from '../../../coach/apiClient';
 import { getVacancyRow } from '../b640Api';
 import { isSaved } from '../vacancyLinks';
 
-/** Сохранённая вакансия и что с ней на площадке; `absent` — в каталоге такой записи нет. */
+/** Сколько вакансий читается разом: каждый запрос читает карточку и ставит расчёт процента. */
+const CONCURRENT_READS = 6;
+
+/** Сохранённая вакансия и что с ней на площадке. */
 export type SavedRead =
   | { readonly state: 'loading' }
   | { readonly state: 'ready'; readonly item: MatchedVacancyItem }
   | { readonly state: 'closed'; readonly closedAt?: string }
-  | { readonly state: 'absent' }
   | { readonly state: 'failed' };
 
 export interface SavedVacancy {
@@ -31,7 +33,8 @@ export function platformBookmarks(byCluster: ReadonlyMap<string, ApplicationView
 
 function readOf(reason: unknown): SavedRead {
   if (!(reason instanceof CoachApiError)) return { state: 'failed' };
-  if (reason.code === 'vacancy_not_found') return { state: 'absent' };
+  // Склейку разделили или объединили, и прежнего id в каталоге нет: закладка остаётся строкой (B797).
+  if (reason.code === 'vacancy_not_found') return { state: 'closed' };
   if (reason.code !== 'vacancy_gone') return { state: 'failed' };
   const closedAt = reason.details.closedAt;
   return { state: 'closed', closedAt: typeof closedAt === 'string' ? closedAt : undefined };
@@ -44,7 +47,6 @@ function readOf(reason: unknown): SavedRead {
  */
 export function useSavedReads(bookmarks: readonly Bookmark[]) {
   const [reads, setReads] = useState<ReadonlyMap<string, SavedRead>>(new Map());
-  const [attempt, setAttempt] = useState(0);
   const asked = useRef(new Set<string>());
   const controller = useRef(new AbortController());
   const key = bookmarks.map(([id]) => id).join('|');
@@ -59,25 +61,28 @@ export function useSavedReads(bookmarks: readonly Bookmark[]) {
     };
   }, []);
 
+  // Каждый ответ меняет `reads`, и на освободившееся место встаёт следующий запрос.
   useEffect(() => {
     const { signal } = controller.current;
     const settle = (id: string, read: SavedRead) => {
       if (!signal.aborted) setReads((known) => new Map(known).set(id, read));
     };
+    let free = CONCURRENT_READS - [...asked.current].filter((id) => !reads.has(id)).length;
     for (const id of key ? key.split('|') : []) {
+      if (free <= 0) break;
       if (asked.current.has(id)) continue;
       asked.current.add(id);
+      free -= 1;
       getVacancyRow(id, signal).then(
         (item) => settle(id, { state: 'ready', item }),
         (reason: unknown) => settle(id, readOf(reason)),
       );
     }
-  }, [key, attempt]);
+  }, [key, reads]);
 
   const retry = useCallback(() => {
     for (const [id, read] of reads) if (read.state === 'failed') asked.current.delete(id);
     setReads((known) => new Map([...known].filter(([, read]) => read.state !== 'failed')));
-    setAttempt((value) => value + 1);
   }, [reads]);
 
   const saved: readonly SavedVacancy[] = useMemo(
