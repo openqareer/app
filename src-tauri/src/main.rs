@@ -30,6 +30,7 @@ mod hh_resume_edit;
 mod hh_resume_edit_scripts;
 mod hh_resume_experience;
 mod hh_resume_experience_scripts;
+mod hh_written_places;
 mod linkedin_easy_apply;
 mod linkedin_edit;
 mod linkedin_edit_scripts;

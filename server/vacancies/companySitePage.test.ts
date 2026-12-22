@@ -42,6 +42,11 @@ function open() {
     store.close();
     rmSync(directory, { recursive: true, force: true });
   });
+  const reopen = () => {
+    const next = new SqliteVacancyPoolStore({ databasePath: join(directory, 'pool.db') });
+    cleanups.unshift(() => next.close());
+    return next;
+  };
   const database = (store as unknown as { database: DatabaseSync }).database;
   const ids = (sql: string) =>
     database
@@ -50,6 +55,7 @@ function open() {
       .map((row) => String(row.id));
   return {
     store,
+    reopen,
     database,
     queued: () => ids('SELECT id FROM vacancy_text_need ORDER BY id'),
     expired: () => ids('SELECT id FROM vacancy_pool WHERE expired_at IS NOT NULL ORDER BY id'),
@@ -70,7 +76,7 @@ function reader(
         options.load?.() ?? store.loadVacanciesWithoutFullText(sourceId, limit, excludeIds),
       mergeSourceSlice: (sourceId, vacancies) => store.mergeSourceSlice(sourceId, vacancies),
       markExpired: (ids, atIso) => store.markExpired(ids, atIso),
-      textAbsent: (id) => store.dropTextNeed(id),
+      textAbsent: (vacancies) => store.markTextAbsent(vacancies),
       ...(options.queue === false
         ? {}
         : { sourcesNeedingText: () => new Set(names.map(site)) as ReadonlySet<string> }),
@@ -158,6 +164,49 @@ describe('B886: страницы сайтов компаний', () => {
     });
   });
 
+  it('пустая страница, запрет и 4xx не возвращаются в очередь ни опросом списка, ни перезапуском', async () => {
+    const { store, reopen, database, queued } = open();
+    const answers: Record<string, WorkdayDetailResponse> = {
+      a: { status: 404 },
+      b: { status: 0, disallowed: true },
+      c: { status: 200, payload: '' },
+    };
+    const names = Object.keys(answers);
+    const list = names.map((name) => vacancy(name, 1, `https://${name}.com/job/1`));
+    names.forEach((name, index) => store.mergeSourceSlice(site(name), [list[index]!]));
+    await reader(store, names, (url) => answers[new URL(url).hostname[0]!]!).backfill.step();
+    expect(queued()).toEqual([]);
+
+    const restarted = reopen();
+    names.forEach((name, index) => restarted.mergeSourceSlice(site(name), [list[index]!]));
+    createTextNeedFamilyFill(database, (operation) => operation(), ['src-company-site-'])(1_000);
+    expect(queued()).toEqual([]);
+
+    // Сайт поправил вакансию: страницу стоит открыть снова.
+    restarted.mergeSourceSlice(site('a'), [{ ...list[0]!, title: 'Role 1, Perth' }]);
+    expect(queued()).toEqual([`${site('a')}:1`]);
+  });
+
+  it('проверка Cloudflare: сайт не трогаем шесть часов, вакансия остаётся в очереди', async () => {
+    const { store, queued } = open();
+    store.mergeSourceSlice(site('a'), [vacancy('a', 1, 'https://a.com/job/1')]);
+    const { backfill, asked, clock } = reader(store, ['a'], () => ({
+      status: 403,
+      challenged: true,
+    }));
+    expect(await backfill.step()).toMatchObject({
+      throttled: 1,
+      failedBy: { 'src-company-site': { challenge: 1 } },
+    });
+    expect(queued()).toEqual([`${site('a')}:1`]);
+    clock.now += 5 * 60 * 60_000;
+    await backfill.step();
+    expect(asked).toHaveLength(1);
+    clock.now += 60 * 60_000;
+    await backfill.step();
+    expect(asked).toHaveLength(2);
+  });
+
   it('сайты на одном хосте читаются по одному, с паузой хоста и сроком из robots.txt', async () => {
     const { store } = open();
     for (const name of ['a', 'b'])
@@ -181,15 +230,17 @@ describe('B886: страницы сайтов компаний', () => {
     const { store } = open();
     for (const name of ['a', 'b'])
       store.mergeSourceSlice(site(name), [vacancy(name, 1, `https://${name}.com/job/1`)]);
-    const { backfill, clock } = reader(store, ['a', 'b'], () => ({ status: 404 }));
-    await backfill.step();
+    const { backfill, clock } = reader(store, ['a', 'b'], () => ({ status: 503 }));
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await backfill.step();
+      clock.now += 60_000;
+    }
     const excluded = new Map<string, readonly string[]>();
     const load = store.loadVacanciesWithoutFullText.bind(store);
     store.loadVacanciesWithoutFullText = (sourceId, limit, ids) => {
       excluded.set(sourceId, ids);
       return load(sourceId, limit, ids);
     };
-    clock.now += 60_000;
     await backfill.step();
     expect([...excluded]).toEqual([
       [site('a'), [`${site('a')}:1`]],

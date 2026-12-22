@@ -1,4 +1,4 @@
-import { readBounded } from './boundedBody';
+import { readBounded, refusedResponse } from './boundedBody';
 import type { DetailFormat } from './detailTextSources';
 import { fetchJobPage } from './jobPageFetch';
 
@@ -14,10 +14,21 @@ const ACCEPT: Readonly<Record<DetailFormat, string>> = {
 export interface WorkdayDetailResponse {
   readonly status: number;
   readonly payload?: unknown;
+  /** Вместо ответа Cloudflare прислал проверку «вы не бот». */
+  readonly challenged?: true;
   /** Правила обхода сайта запрещают эту страницу: запроса не было. */
   readonly disallowed?: true;
   /** `Crawl-delay` сайта, мс. */
   readonly crawlDelayMs?: number;
+}
+
+/** Площадка просит остановиться: 429, проверка Cloudflare или 403 там, где он значит то же. */
+export function asksToWait(response: WorkdayDetailResponse, backoffOn403: boolean): boolean {
+  return (
+    response.challenged === true ||
+    response.status === 429 ||
+    (response.status === 403 && backoffOn403)
+  );
 }
 
 /** `payload` — разобранный JSON для `json` и строка страницы для `html`, текст вакансии для `page`. */
@@ -31,10 +42,7 @@ export function createDetailFetch(timeoutMs: number = DETAIL_TIMEOUT_MS): Workda
     const headers = { 'User-Agent': USER_AGENT, Accept: ACCEPT[format] };
     if (format === 'page') return fetchJobPage(url, headers, timeoutMs);
     const res = await fetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
-    if (!res.ok) {
-      await res.body?.cancel().catch(() => undefined);
-      return { status: res.status };
-    }
+    if (!res.ok) return refusedResponse(res);
     const body = await readBounded(res);
     return {
       status: res.status,

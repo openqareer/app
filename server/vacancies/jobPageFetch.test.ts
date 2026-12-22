@@ -61,6 +61,12 @@ describe('B886: чтение страницы вакансии на чужом �
     expect(await read()).toEqual({ status: 410 });
   });
 
+  it('проверка Cloudflare «вы не бот» названа отдельно от обычного отказа', async () => {
+    const headers = { 'cf-mitigated': 'challenge' };
+    net.pages[`${site}/job/1`] = () => new Response('Just a moment', { status: 403, headers });
+    expect(await read()).toEqual({ status: 403, challenged: true });
+  });
+
   it('windows-1251 читается по заголовку и по meta, незнакомая кодировка — как UTF-8', () => {
     const cp1251 = Uint8Array.from([0xd2, 0xe5, 0xea, 0xf1, 0xf2]);
     expect(decodePage(cp1251, 'text/html; charset=windows-1251')).toBe('Текст');

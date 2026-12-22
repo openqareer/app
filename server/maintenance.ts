@@ -2,6 +2,8 @@ import { poolRepackMode } from './vacancies/poolRepack';
 import { schedulePoolRepack } from './vacancies/poolRepackSchedule';
 import { headRecheckMode } from './vacancies/headRecheck';
 import { scheduleHeadRecheck } from './vacancies/headRecheckSchedule';
+import { scheduleWorkdayRestore } from './vacancies/workdayRestore';
+import { WORKDAY_RESTORE } from './vacancies/workdayRestoreList';
 import { createHttpLinkProbe } from './vacancies/linkLivenessProbe';
 import { ReviewTicker } from './companyDirectory/readingRules/reviewTicker';
 import { ReviewAgent } from './companyDirectory/readingRules/reviewAgent';
@@ -114,6 +116,7 @@ import { scheduleCatalogPlaceBackfill } from './vacancies/catalogPlaceBackfillSc
 import { scheduleCatalogFuturePublished } from './vacancies/catalogFuturePublishedSchedule';
 import { scheduleSalaryLabelBackfill } from './vacancies/salaryLabelBackfillSchedule';
 import { scheduleRemoteScopeBackfill } from './vacancies/remoteScopeBackfillSchedule';
+import { scheduleDuplicateIndexDrop } from './vacancies/duplicateIndexDrop';
 import { scheduleCityPlaces } from './vacancies/cityPlacesSchedule';
 import { scheduleMatchFacts } from './vacancies/matchFactsSchedule';
 import { schedulePoolCounts } from './vacancies/poolCountsSchedule';
@@ -591,6 +594,12 @@ try {
     },
     log,
   );
+  // B878: разовый возврат вакансий Workday, подтверждённых открытыми.
+  scheduleWorkdayRestore(semanticDatabase, {
+    entries: WORKDAY_RESTORE,
+    restore: (id, url) => composed.engine.restoreWithUrl(id, url),
+    log: (event) => console.info(JSON.stringify(event)),
+  });
   // B878: порог 15 и 8 ГБ свободных — сообщение владельцу, раз в сутки.
   startDiskTelemetry(
     config.databasePath,
@@ -669,6 +678,8 @@ try {
   stopJobs.push(scheduleCatalogFuturePublished(semanticDatabase, log));
   // B803: открытая статистика заработков, раз в неделю.
   stopJobs.push(scheduleOpenStatisticsJob(semanticDatabase, log));
+  // B878: два индекса, повторяющие соседние, — один раз, с прогревом.
+  stopJobs.push(scheduleDuplicateIndexDrop(semanticDatabase, log));
   // B702: узкая таблица фактов подбора — переносится порциями, один раз.
   stopJobs.push(scheduleMatchFacts(semanticDatabase, log));
   // B879: города склеек — изменившиеся и один раз старые.

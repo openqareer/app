@@ -2,6 +2,7 @@ import { poolPayload, registerPoolText } from './poolText';
 import type { DatabaseSync } from 'node:sqlite';
 import { isDetailTextSource } from './detailTextSources';
 import { HH_TEXT_PRIORITY_MAX_IDS } from './hhTextPriorityTable';
+import { TEXT_ABSENT_MS } from './textAbsent';
 
 /**
  * B791 25.11: записи подборок и открытые карточки — первыми в очереди дочитки площадок без
@@ -56,7 +57,10 @@ export function requestDetailTextPriority(
     .forEach((id, index) => insert.run(id, sourceIdOf(id), baseRank + index, nowMs));
 }
 
-/** Голова очереди площадки; дочитанные, снятые и удалённые из пула уходят из неё тут же. */
+/**
+ * Голова очереди площадки; дочитанные, снятые, удалённые из пула и недавно оказавшиеся без описания
+ * на самой площадке уходят из неё тут же.
+ */
 export function peekDetailTextPriority(
   database: DatabaseSync,
   sourceId: string,
@@ -69,6 +73,8 @@ export function peekDetailTextPriority(
       `SELECT q.vacancy_id AS id,
               CASE WHEN p.id IS NOT NULL AND p.expired_at IS NULL
                 AND length(trim(coalesce(json_extract(${poolPayload('p')}, '$.fullDescription'), ''))) = 0
+                AND NOT EXISTS (SELECT 1 FROM vacancy_text_absent a
+                                 WHERE a.id = q.vacancy_id AND a.checked_ms > ?)
               THEN 1 ELSE 0 END AS need
          FROM detail_text_priority q
          LEFT JOIN vacancy_pool p ON p.id = q.vacancy_id AND p.source_id = q.source_id
@@ -76,7 +82,10 @@ export function peekDetailTextPriority(
         ORDER BY q.rank ASC, q.requested_ms DESC
         LIMIT ?`,
     )
-    .all(sourceId, limit * 4 + excludeIds.length) as Array<{ id: string; need: number }>;
+    .all(Date.now() - TEXT_ABSENT_MS, sourceId, limit * 4 + excludeIds.length) as Array<{
+    id: string;
+    need: number;
+  }>;
   const remove = database.prepare('DELETE FROM detail_text_priority WHERE vacancy_id = ?');
   rows.filter((row) => row.need !== 1).forEach((row) => remove.run(row.id));
   const excluded = new Set(excludeIds);

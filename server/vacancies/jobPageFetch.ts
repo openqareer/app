@@ -1,4 +1,4 @@
-import { readBoundedBytes } from './boundedBody';
+import { readBoundedBytes, refusedResponse } from './boundedBody';
 import type { WorkdayDetailResponse } from './detailFetch';
 import { readJobPageTextInTime } from './jobPageText';
 import { fetchPublicHops, siteRobots } from './publicSiteFetch';
@@ -30,10 +30,7 @@ export async function fetchJobPage(
   if (policy.verdict === 'disallowed') return { status: 0, disallowed: true };
   const pace = policy.crawlDelaySeconds ? { crawlDelayMs: policy.crawlDelaySeconds * 1_000 } : {};
   const res = await fetchPublicHops(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
-  if (!res.ok) {
-    await res.body?.cancel().catch(() => undefined);
-    return { status: res.status, ...pace };
-  }
+  if (!res.ok) return { ...(await refusedResponse(res)), ...pace };
   const html = decodePage(await readBoundedBytes(res), res.headers.get('content-type'));
   const payload = readJobPageTextInTime(html);
   return { status: res.status, payload, ...pace };

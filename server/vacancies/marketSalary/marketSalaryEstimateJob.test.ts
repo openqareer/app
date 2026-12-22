@@ -20,7 +20,7 @@ function poolDatabase(rows: readonly Row[]): DatabaseSync {
   database.exec(`CREATE TABLE vacancy_pool_index (id TEXT PRIMARY KEY, is_active INTEGER NOT NULL, expired INTEGER NOT NULL);
     CREATE TABLE vacancy_semantic (id TEXT NOT NULL, function_code TEXT NOT NULL, level_rank INTEGER,
       PRIMARY KEY (id, function_code));
-    CREATE TABLE vacancy_cluster_input (id TEXT PRIMARY KEY, cluster_json TEXT NOT NULL);`);
+    CREATE TABLE vacancy_cluster_input (id TEXT PRIMARY KEY, cluster_json TEXT NOT NULL); CREATE TABLE vacancy_match_row (id TEXT PRIMARY KEY, pack TEXT NOT NULL);`);
   for (const row of rows) {
     database
       .prepare('INSERT INTO vacancy_cluster_input VALUES (?, ?)')

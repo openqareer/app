@@ -20,3 +20,13 @@ export async function readBoundedBytes(res: Response): Promise<Uint8Array> {
   }
   return Buffer.concat(chunks);
 }
+
+/** Отказ вместо страницы: тело не читается; проверка Cloudflare «вы не бот» названа отдельно. */
+export async function refusedResponse(
+  res: Response,
+): Promise<{ readonly status: number; readonly challenged?: true }> {
+  await res.body?.cancel().catch(() => undefined);
+  return res.headers.get('cf-mitigated') === 'challenge'
+    ? { status: res.status, challenged: true }
+    : { status: res.status };
+}

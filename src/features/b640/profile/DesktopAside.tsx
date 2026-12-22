@@ -8,6 +8,7 @@ import { CONSULTANT_PATH } from '../shell/navigation';
 import { BlockError } from '../today/parts';
 import { useLoad, type Load } from '../today/useLoad';
 import { shortDay } from './desktopModel';
+import { hhOffered } from './hhOffer';
 import { importedDay } from './importedDay';
 import { loadVersions, type ProfileTerms, type ProfileVersions } from './profileAsideApi';
 import { headLine } from './profileModel';
@@ -155,7 +156,10 @@ function Sources({ view }: { readonly view: ResumeStudioView }) {
       connectTo={buildNodePath('a03')}
     />
   );
-  const [first, last] = importOrder(hh, linkedin);
+  const [first, last] = importOrder(
+    hhOffered(load.state === 'ready' ? load.data : null) ? hh : null,
+    linkedin,
+  );
   return (
     <section className="card" aria-labelledby="mx-src">
       <h2 id="mx-src" className="q-title">

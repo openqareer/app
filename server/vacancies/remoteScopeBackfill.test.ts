@@ -26,7 +26,7 @@ function seeded(): DatabaseSync {
   database.exec(`
     CREATE TABLE vacancy_pool (id TEXT PRIMARY KEY, payload TEXT NOT NULL); CREATE TABLE vacancy_pool_text (id TEXT PRIMARY KEY, pack BLOB);
     CREATE TABLE vacancy_pool_index (id TEXT PRIMARY KEY, is_remote INTEGER, expired INTEGER NOT NULL);
-    CREATE TABLE vacancy_cluster_input (id TEXT PRIMARY KEY, cluster_json TEXT NOT NULL);
+    CREATE TABLE vacancy_cluster_input (id TEXT PRIMARY KEY, cluster_json TEXT NOT NULL); CREATE TABLE vacancy_match_row (id TEXT PRIMARY KEY, pack TEXT NOT NULL);
   `);
   const rows = [
     vacancy('tidi', 'Remote', true, 'This role can work remotely anywhere in the US.'),

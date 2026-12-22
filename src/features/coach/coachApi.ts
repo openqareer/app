@@ -92,6 +92,8 @@ export type CandidateConnection = {
   available: boolean;
   capabilities: Array<'lite_identity' | 'profile_read' | 'resume_read'>;
   importsCareerHistory: boolean;
+  /** B845: `false` — площадку этому человеку не предлагаем (hh.ru вне России и СНГ). */
+  offered?: false;
 } & (
   | { status: 'disconnected' }
   | { status: 'imported'; importedAt: string }

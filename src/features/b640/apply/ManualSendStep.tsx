@@ -253,6 +253,8 @@ export function useAnswers(
     payload: () => easyApplyPayload(questions, questionnaire.draft),
     primary: ready.missingRequired === 0,
     onSent: (appliedAt) => close('sent', appliedAt),
+    // Строка причины остаётся на экране, отклик уходит в архив «вакансия закрыта».
+    onClosed: () => void closeManualApply(target.vacancyId, 'closed').catch(() => undefined),
     resume: { vacancyId: target.vacancyId, approved },
   });
   return { questions, ready, easy };

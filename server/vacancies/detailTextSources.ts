@@ -55,6 +55,8 @@ export interface BoardPace {
   readonly perTick: number;
   /** B886: карточки всех досок лежат на одном хосте; без поля хост берётся из id доски. */
   readonly host?: string;
+  /** B886: узел площадки по адресу доски, если предел запросов у неё общий на узел, а не на доску. */
+  readonly nodeOf?: (boardUrl: string) => string | undefined;
 }
 
 export interface DetailTextSource {
@@ -84,8 +86,8 @@ export interface DetailTextSource {
   readonly backoffOn403?: boolean;
   /**
    * B886: тысячи разных сайтов, адрес карточки ведёт куда угодно. Работает только в потоке загрузки;
-   * темп держит хост из адреса; снятой карточку делает только 410; ответ без текста убирает её из
-   * очереди до следующего чтения списка.
+   * темп держит хост из адреса; снятой карточку делает только 410; пустая страница, запрет
+   * robots.txt и 4xx отмечаются в `vacancy_text_absent`.
    */
   readonly anySite?: boolean;
 }
@@ -107,7 +109,12 @@ function htmlText(html: string): string {
 
 const workday: DetailTextSource = {
   format: 'json',
-  threadPace: { id: 'ats-workday', perTick: 3 },
+  threadPace: {
+    id: 'ats-workday',
+    perTick: 3,
+    // Замер 22.12: 214 досок спрошены по разу, wd1, wd5 и wd103 отказали почти всем, wd12 и wd105 никому.
+    nodeOf: (boardUrl) => /\.(wd\d+)\.myworkdayjobs\.com\//.exec(boardUrl)?.[1],
+  },
   detailUrl: (sourceId, vacancy) => {
     const tenant = sourceId.slice(WORKDAY_SOURCE_PREFIX.length);
     let url: URL;

@@ -731,6 +731,7 @@ export interface CandidateStore extends ConsultantHistoryMethods, NativeSourceCo
     expectedVersion: number,
     archiveStaleDays?: number,
   ): ApplicationView;
+  archiveClosedVacancy(candidateId: string, applicationId: string): void;
 
   /** `POST /applications/:id/events` (B251, S2). */
   recordApplicationEvent(

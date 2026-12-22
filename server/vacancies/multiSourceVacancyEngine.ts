@@ -1,4 +1,6 @@
 import { silenceCaseTwin } from './caseTwinBoards';
+import { detachRecordByOwnKeys, replacePrimaryUrl } from './restoredAddress';
+import { logGoneEvidence } from './goneEvidence';
 import { isCompanySite } from './companySitePage';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
 import { PLACE_ROW_LIMIT, type PlaceCountRow } from './conditionPlaceCounts';
@@ -126,6 +128,7 @@ import {
 } from './syncWave';
 import {
   WorkdayDescriptionBackfill,
+  type WorkdayDescriptionPool,
   type WorkdayDescriptionReport,
   type WorkdayDetailFetch,
 } from './workdayDescriptions';
@@ -1499,7 +1502,10 @@ export class MultiSourceVacancyEngine {
     return this.workdayDescriptions.step();
   }
 
-  private createTextBackfill(pool: VacancyPoolStore): WorkdayDescriptionBackfill {
+  /** Первыми идут карточки, которые открыл человек, за ними очередь площадки. */
+  private textCardReader(
+    pool: VacancyPoolStore,
+  ): WorkdayDescriptionPool['loadVacanciesWithoutFullText'] {
     const load: WithoutTextReader['load'] = (sourceId, limit, excludeIds) =>
       pool.loadVacanciesWithoutFullText!(sourceId, limit, excludeIds);
     const queue = pool.reloadVacanciesWithoutFullText
@@ -1508,28 +1514,32 @@ export class MultiSourceVacancyEngine {
           reload: (sourceId, ids) => pool.reloadVacanciesWithoutFullText!(sourceId, ids),
         })
       : undefined;
+    return async (sourceId, limit, excludeIds) => {
+      const ids = pool.peekDetailTextPriority?.(sourceId, limit, excludeIds) ?? [];
+      const head = ids.length
+        ? (pool.reloadVacanciesWithoutFullText?.(sourceId, ids) ?? [])
+        : [];
+      if (head.length >= limit) return head;
+      const exclude = [...excludeIds, ...head.map((vacancy) => vacancy.id)];
+      const rest = limit - head.length;
+      return [
+        ...head,
+        ...(await (queue
+          ? queue.take(sourceId, rest, exclude)
+          : load(sourceId, rest, exclude))),
+      ];
+    };
+  }
+
+  private createTextBackfill(pool: VacancyPoolStore): WorkdayDescriptionBackfill {
     return new WorkdayDescriptionBackfill({
       pool: {
-        loadVacanciesWithoutFullText: async (sourceId, limit, excludeIds) => {
-          const ids = pool.peekDetailTextPriority?.(sourceId, limit, excludeIds) ?? [];
-          const head = ids.length
-            ? (pool.reloadVacanciesWithoutFullText?.(sourceId, ids) ?? [])
-            : [];
-          if (head.length >= limit) return head;
-          const exclude = [...excludeIds, ...head.map((vacancy) => vacancy.id)];
-          const rest = limit - head.length;
-          return [
-            ...head,
-            ...(await (queue
-              ? queue.take(sourceId, rest, exclude)
-              : load(sourceId, rest, exclude))),
-          ];
-        },
+        loadVacanciesWithoutFullText: this.textCardReader(pool),
         mergeSourceSlice: (sourceId, vacancies) => pool.mergeSourceSlice(sourceId, vacancies),
         markExpired: (ids, atIso) => pool.markExpired(ids, atIso),
         sourcesWithPriority: () => pool.sourcesWithDetailTextPriority?.() ?? [],
         textArrived: (id) => pool.unhideCatalogText?.(id),
-        textAbsent: (id) => pool.dropTextNeed?.(id),
+        textAbsent: pool.markTextAbsent?.bind(pool),
         ...(this.textFetchThread && pool.sourcesNeedingText
           ? { sourcesNeedingText: () => pool.sourcesNeedingText!() }
           : {}),
@@ -1540,6 +1550,7 @@ export class MultiSourceVacancyEngine {
         [...this.sources.values()]
           .filter((source) => source.enabled && this.rights.get(source.id) === 'live')
           .map((source) => source.id),
+      boardUrl: (sourceId) => this.sources.get(sourceId)?.targetUrl,
       // Такт воркера — 10 с; источник без своего темпа спрашивается раз в 20 с.
       defaultIntervalMs: 20_000,
       hasRoom: () => pool.hasRoomForTextBackfill?.() ?? true,
@@ -1768,7 +1779,11 @@ export class MultiSourceVacancyEngine {
     if (kind === 'hh') return this.checkHhLiveness(vacancy);
     if (!this.linkProbe || !isPublicHttpUrl(vacancy.url)) return 'unknown';
     const outcome = await this.linkProbe(vacancy.url);
-    return judgeLinkOutcome(outcome, vacancy.url).verdict;
+    const judgement = judgeLinkOutcome(outcome, vacancy.url);
+    if (judgement.verdict === 'gone') {
+      logGoneEvidence('opened_check', { id, url: vacancy.url, status: outcome.status, ...judgement });
+    }
+    return judgement.verdict;
   }
 
   private async checkHhLiveness(vacancy: UnifiedVacancy): Promise<LivenessVerdict> {
@@ -1838,6 +1853,22 @@ export class MultiSourceVacancyEngine {
   public reopenFalselyGone(ids: readonly string[]): void {
     this.reinstateVacancies(ids);
     this.pool.markSeen?.(ids, Date.now());
+  }
+
+  /**
+   * B878: снятая по адресу без доски возвращается уже с адресом, который открывается.
+   * Порядок важен: сначала прежняя группа отпускает запись (она держит старый адрес и
+   * сама на новый его не меняет), потом пишется адрес, и только затем возврат и сведение.
+   */
+  public restoreWithUrl(id: string, url: string): void {
+    const buried = this.pool.getVacancyIncludingExpired?.(id);
+    if (!buried) return;
+    const keyed = this.reclusterMode.mode === 'keyed';
+    if (keyed) detachRecordByOwnKeys(this.keyedStore(), buried);
+    const provenance = { ...buried.provenance, sourceUrl: url };
+    this.pool.mergeSourceSlice(buried.provenance.sourceId, [{ ...buried, url, provenance }]);
+    this.reopenFalselyGone([id]);
+    if (keyed) replacePrimaryUrl(this.keyedStore(), id, buried.url, url);
   }
 
   private retireGone(id: string): void {
