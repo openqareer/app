@@ -1,10 +1,12 @@
 /**
  * B891: заполнение очереди «текст нужен» своим шагом обслуживания, не зависящим от такта сбора.
- * Окно за окном с паузой: работа не больше `MAX_DUTY` времени цикла, при большом WAL шаг стоит.
+ * Окно за окном с паузой: работа не больше `MAX_DUTY` времени цикла; при большом WAL и на время
+ * переноса строк базы (B878) шаг стоит.
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { readDiskCapacity } from './diskCapacity';
 import { LATE_TEXT_FAMILIES } from './detailTextSources';
+import { matchMoveHoldsFill } from './matchMoveGate';
 import { createTextNeedFamilyFill } from './textNeedFamilyFill';
 import { createTextNeedFill, type TextNeedSlice } from './textNeedQueue';
 import { createWalGate } from './textFillGuard';
@@ -65,8 +67,9 @@ export function scheduleTextNeedFill(database: DatabaseSync, log: FillLog): void
     let delay = MIN_PAUSE_MS;
     try {
       const wal = readDiskCapacity(database.location() ?? undefined)?.walSizeMb ?? 0;
-      if (!walOpen(wal)) {
-        if (!waiting) log.info({ walSizeMb: wal }, 'text-need-fill-waiting');
+      const moving = matchMoveHoldsFill(database);
+      if (!walOpen(wal) || moving) {
+        if (!waiting) log.info({ walSizeMb: wal, moving }, 'text-need-fill-waiting');
         waiting = true;
         delay = WAL_RETRY_MS;
       } else {

@@ -63,7 +63,13 @@ export interface WorkdayDescriptionPool {
   /** B886: площадки, у которых есть записи в очереди на текст; без метода обходятся все подряд. */
   sourcesNeedingText?(): ReadonlySet<string>;
   /** B891: ворота дозаполнения для журнала; без них журнал молчит о причине простоя. */
-  textFillGateState?(): { open: boolean; wal: boolean; room: boolean; walMb: number };
+  textFillGateState?(): {
+    open: boolean;
+    wal: boolean;
+    room: boolean;
+    walMb: number;
+    moving?: boolean;
+  };
   /** B891: текст записан; скрытая «без текста» карточка возвращается в каталог. */
   textArrived?(vacancyId: string): void;
 }
@@ -84,6 +90,8 @@ export interface TextFillGate {
   readonly wal: boolean;
   readonly room: boolean;
   readonly walMb: number;
+  /** B878: идёт перенос строк базы, массовое заполнение ждёт. */
+  readonly moving?: boolean;
 }
 
 export interface WorkdayDescriptionReport extends Partial<FailureReport> {
@@ -362,7 +370,7 @@ export class WorkdayDescriptionBackfill {
 
   private gateReport(): { gate: TextFillGate; gateChanged: boolean } {
     const gate = this.gateState();
-    const key = `${gate.flag}|${gate.wal}|${gate.room}|${gate.calm}`;
+    const key = `${gate.flag}|${gate.wal}|${gate.room}|${gate.calm}|${gate.moving ?? false}`;
     const gateChanged = key !== this.lastGateKey;
     this.lastGateKey = key;
     return { gate, gateChanged };
@@ -385,6 +393,7 @@ export class WorkdayDescriptionBackfill {
       wal: state?.wal ?? true,
       room: state?.room ?? true,
       walMb: state?.walMb ?? 0,
+      ...(state?.moving ? { moving: true } : {}),
     };
   }
 

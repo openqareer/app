@@ -364,7 +364,13 @@ export interface VacancyPoolStore {
   hasRoomForTextBackfill?(): boolean;
   /** B886: площадки, у которых есть записи в очереди на текст. */
   sourcesNeedingText?(): ReadonlySet<string>;
-  textFillGateState?(): { open: boolean; wal: boolean; room: boolean; walMb: number };
+  textFillGateState?(): {
+    open: boolean;
+    wal: boolean;
+    room: boolean;
+    walMb: number;
+    moving?: boolean;
+  };
   /** B891: площадки с открытой человеком карточкой без текста. */
   sourcesWithDetailTextPriority?(): string[];
   /** B891: текст пришёл в пул — карточка возвращается в каталог. */

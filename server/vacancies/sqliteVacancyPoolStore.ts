@@ -78,6 +78,7 @@ import {
   unhideCatalogText,
 } from './catalogTextHidden';
 import { freeSpaceCritical, hasRoomMb } from './diskGuard';
+import { matchMoveHoldsFill } from './matchMoveGate';
 import { createWalGate } from './textFillGuard';
 import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
 import {
@@ -2852,12 +2853,19 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return this.textFillGateState().open;
   }
 
-  /** B891: почему дозаполнение стоит: WAL выше порога или нет места. Для журнала. */
-  textFillGateState(): { open: boolean; wal: boolean; room: boolean; walMb: number } {
+  /** B891: почему дозаполнение стоит: WAL выше порога, нет места или идёт перенос строк. Для журнала. */
+  textFillGateState(): {
+    open: boolean;
+    wal: boolean;
+    room: boolean;
+    walMb: number;
+    moving?: boolean;
+  } {
     const walMb = readDiskCapacity(this.database.location() ?? undefined)?.walSizeMb ?? 0;
     const wal = this.fillWalGate(walMb);
     const room = hasRoomMb(this.database, TEXT_BACKFILL_MIN_ROOM_MB);
-    return { open: wal && room, wal, room, walMb: Math.round(walMb) };
+    const moving = matchMoveHoldsFill(this.database);
+    return { open: wal && room && !moving, wal, room, walMb: Math.round(walMb), moving };
   }
 
   /** Те из `ids` площадки, что живы и всё ещё без текста; порядок — как у `ids` (B761). */
