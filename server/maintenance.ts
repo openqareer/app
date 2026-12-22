@@ -115,7 +115,6 @@ import { scheduleCatalogPlaceBackfill } from './vacancies/catalogPlaceBackfillSc
 import { scheduleCatalogFuturePublished } from './vacancies/catalogFuturePublishedSchedule';
 import { scheduleSalaryLabelBackfill } from './vacancies/salaryLabelBackfillSchedule';
 import { scheduleRemoteScopeBackfill } from './vacancies/remoteScopeBackfillSchedule';
-import { scheduleSemanticCoverIndex } from './vacancies/semanticCoverIndex';
 import { scheduleCityPlaces } from './vacancies/cityPlacesSchedule';
 import { scheduleMatchFacts } from './vacancies/matchFactsSchedule';
 import { schedulePoolCounts } from './vacancies/poolCountsSchedule';
@@ -661,8 +660,6 @@ try {
   stopJobs.push(scheduleCatalogFuturePublished(semanticDatabase, log));
   // B803: открытая статистика заработков, раз в неделю.
   stopJobs.push(scheduleOpenStatisticsJob(semanticDatabase, log));
-  // B725: покрывающий индекс подбора — один раз, вне старта веб-процесса.
-  stopJobs.push(scheduleSemanticCoverIndex(semanticDatabase, log));
   // B702: узкая таблица фактов подбора — переносится порциями, один раз.
   stopJobs.push(scheduleMatchFacts(semanticDatabase, log));
   // B879: города склеек — изменившиеся и один раз старые.
