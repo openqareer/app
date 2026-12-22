@@ -242,7 +242,8 @@ const DETAIL: Record<string, DetailTextSource> = {
   ),
   'src-fh-x5': jsonDetail(
     'rabota.x5.ru',
-    /^\/vacancies\/([0-9a-f-]{36})$/,
+    // Номер — UUID или 24 шестнадцатеричных знака (замер 22.12: `…/5d4148a3c68db40007f5a091` отвечает 200).
+    /^\/vacancies\/([0-9a-f-]{36}|[0-9a-f]{24})$/,
     (m) => `https://rabota.x5.ru/vacancy/api/v1/public/vacancies/${m[1]}`,
     (p) => {
       const c = record(record(p).content);

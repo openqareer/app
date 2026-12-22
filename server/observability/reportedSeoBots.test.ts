@@ -71,7 +71,7 @@ describe('response aggregation lifecycle', () => {
     await app.close();
     expect(reports(log)).toHaveLength(2);
     expect(reports(log)[1].buckets[0].count).toBe(1);
-    expect(clear).toHaveBeenCalledOnce();
+    expect(clear).toHaveBeenCalledTimes(2);
     vi.advanceTimersByTime(600_000);
     expect(reports(log)).toHaveLength(2);
   });
