@@ -351,3 +351,126 @@ describe('B787: скрытая копия резюме hh.ru', () => {
     expect(log.filter((line) => line.startsWith('edit'))).toEqual(['edit title new']);
   });
 });
+
+describe('B868: копия с двумя версиями одного места', () => {
+  const withPlaces = (places: typeof PLACES) =>
+    deps.readContent.mockImplementation(async (entry: { id: string; title: string }) => ({
+      id: entry.id,
+      title: entry.title,
+      text: 'x',
+      sections: { title: entry.title, about: '', skills: [], places },
+    }));
+
+  it('не становится готовой', async () => {
+    withPlaces([...PLACES, { ...PLACES[0]!, text: 'Вырастил платформу' }]);
+    expect(await create()).toEqual({ ok: false, code: 'versions_ambiguous' });
+    expect(saved.at(-1)).toMatchObject({ stage: 'hidden' });
+  });
+
+  it('две должности в одной компании — это два места, а не две версии', async () => {
+    withPlaces([...PLACES, { ...PLACES[0]!, period: '2018 — 2020' }]);
+    expect(await create()).toEqual({ ok: true, copyId: 'new' });
+  });
+});
+
+describe('B868: повтор после потерянной даты окончания', () => {
+  const read = (copyPeriod: string) =>
+    deps.readContent.mockImplementation(async (entry: { id: string; title: string }) => ({
+      id: entry.id,
+      title: entry.title,
+      text: 'x',
+      sections: {
+        title: entry.title,
+        about: '',
+        skills: [],
+        places: [{ ...PLACES[0]!, period: entry.id === 'src' ? '2018 — 2020' : copyPeriod }],
+      },
+    }));
+
+  it('копия, где срок не как в исходном, не становится готовой', async () => {
+    read('2018 — по настоящее время');
+    expect(await create()).toEqual({ ok: false, code: 'end_date_lost' });
+    expect(saved.at(-1)).toMatchObject({ stage: 'hidden' });
+  });
+
+  it('тот же срок — готова', async () => {
+    read('2018 — 2020');
+    expect(await create()).toEqual({ ok: true, copyId: 'new' });
+  });
+});
+
+describe('B868: страница отдала не все места', () => {
+  const read = (cut: 'new' | 'src') =>
+    deps.readContent.mockImplementation(async (entry: { id: string; title: string }) => ({
+      id: entry.id,
+      title: entry.title,
+      text: 'x',
+      sections: {
+        title: entry.title,
+        about: '',
+        skills: [],
+        places: PLACES,
+        placesComplete: entry.id !== cut,
+      },
+    }));
+
+  it('копия, прочитанная не целиком, не становится готовой', async () => {
+    read('new');
+    expect(await create()).toEqual({ ok: false, code: 'copy_not_read' });
+    expect(saved.at(-1)).toMatchObject({ stage: 'hidden' });
+  });
+
+  it('исходное, прочитанное не целиком, готовности не даёт', async () => {
+    read('src');
+    expect(await create()).toEqual({ ok: false, code: 'source_not_read' });
+  });
+
+  const counted = (sizes: Record<string, number>) =>
+    deps.readContent.mockImplementation(async (entry: { id: string; title: string }) => ({
+      id: entry.id,
+      title: entry.title,
+      text: 'x',
+      sections: {
+        title: entry.title,
+        about: '',
+        skills: [],
+        places: Array.from({ length: sizes[entry.id] ?? 1 }, (_, index) => ({
+          ...PLACES[0]!,
+          employer: `Компания ${index}`,
+        })),
+        placesComplete: true,
+      },
+    }));
+
+  it('в копии мест не столько, сколько в исходном, — копия прочитана не целиком', async () => {
+    counted({ src: 4, new: 3 });
+    expect(await create()).toEqual({ ok: false, code: 'copy_not_read' });
+    expect(saved.at(-1)).toMatchObject({ stage: 'hidden' });
+  });
+
+  it('начатая копия сверяется с резюме, из которого сделана, а не с выбранным сейчас', async () => {
+    counted({ src: 1, other: 2, new: 2 });
+    listed = [...listed, item('new')];
+    const started: HhResumeCopy = {
+      sourceId: 'other',
+      knownIds: KNOWN,
+      stage: 'hidden',
+      copyId: 'new',
+    };
+    expect(await create(started)).toEqual({ ok: true, copyId: 'new' });
+    const [, , others] = deps.choose.mock.calls.at(-1) as [unknown, unknown, { id: string }[]];
+    expect(others.map((entry) => entry.id)).toEqual(['other']);
+  });
+
+  it('исходное, прочитанное в этот проход, сохраняется вместе с копией', async () => {
+    counted({ src: 2, new: 2 });
+    expect(await create()).toEqual({ ok: true, copyId: 'new' });
+    const [, content, others] = deps.choose.mock.calls.at(-1) as [
+      unknown,
+      { id: string },
+      { id: string }[],
+    ];
+    expect(content.id).toBe('new');
+    expect(others.map((entry) => entry.id)).toEqual(['src']);
+  });
+});

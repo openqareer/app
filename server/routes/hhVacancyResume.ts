@@ -30,6 +30,16 @@ export function titleRank(vacancyTitle: string): (resumeTitle: string) => HhTitl
   });
 }
 
+/** B868: неполное чтение (места свёрнуты) не заменяет полное или более длинное. */
+export function fullerContent(
+  read: HhResumeContent,
+  before: HhResumeContent | undefined,
+): HhResumeContent {
+  if (read.sections?.placesComplete !== false || !before?.sections) return read;
+  const { placesComplete, places } = before.sections;
+  return placesComplete === true || places.length > read.sections.places.length ? before : read;
+}
+
 /** Прочитанное заново заменяет прежнее, остальное остаётся, пока резюме в списке. */
 export function mergedContents(
   previous: HhResumeSnapshot | null,
@@ -37,13 +47,18 @@ export function mergedContents(
   read: readonly HhResumeContent[],
 ): Pick<HhResumeSnapshot, 'contents'> {
   const before = (previous?.contents ?? []).filter((content) => listed.has(content.id));
-  const good = new Set(
-    before.filter((content) => hhSectionsRead(content.sections)).map((content) => content.id),
+  const good = new Map(
+    before
+      .filter((content) => hhSectionsRead(content.sections))
+      .map((content) => [content.id, content]),
   );
-  // Чтение без опыта не прочитанное прежде не портит.
-  const usable = read.filter(
-    (content) => hhSectionsRead(content.sections) || !good.has(content.id),
-  );
+  // Чтение без опыта или не целиком прочитанное прежде не портит.
+  const usable = read.filter((content) => {
+    const earlier = good.get(content.id);
+    return (
+      !earlier || (hhSectionsRead(content.sections) && fullerContent(content, earlier) === content)
+    );
+  });
   const fresh = new Set(usable.map((content) => content.id));
   const contents = [...usable, ...before.filter((content) => !fresh.has(content.id))];
   return contents.length > 0 ? { contents } : {};
@@ -88,7 +103,24 @@ export function reusableCopy(
   return found?.[1] ?? null;
 }
 
-/** Сохранённая под вакансией копия у прежней вакансии больше не числится (перепривязка). */
+/** B868: запись в копию не подтвердилась — она не готова, пока заполнение её не перечитает. */
+export function unsettleHhCopy(snapshot: HhResumeSnapshot, resumeId: string): HhResumeSnapshot {
+  if (!snapshot.copies) return snapshot;
+  const copies = Object.fromEntries(
+    Object.entries(snapshot.copies).map(([vacancyId, copy]) => [
+      vacancyId,
+      copy.copyId === resumeId && copy.stage === 'ready'
+        ? { ...copy, stage: 'hidden' as const }
+        : copy,
+    ]),
+  );
+  return { ...snapshot, copies };
+}
+
+/**
+ * Сохранённая под вакансией копия у прежней вакансии больше не числится (перепривязка).
+ * B868: и выбор её там снимается — иначе прежняя вакансия отправила бы чужой текст.
+ */
 export function saveHhCopy(snapshot: HhResumeSnapshot, vacancyId: string, copy: HhResumeCopy | null): HhResumeSnapshot {
   const { [vacancyId]: _previous, ...others } = snapshot.copies ?? {};
   const moved = copy?.copyId;
@@ -97,7 +129,14 @@ export function saveHhCopy(snapshot: HhResumeSnapshot, vacancyId: string, copy: 
       .filter(([, other]) => !moved || other.copyId !== moved)
       .slice(-(CHOICES_MAX - 1)),
   );
-  return { ...snapshot, copies: copy ? { ...kept, [vacancyId]: copy } : kept };
+  const choices = Object.entries(snapshot.choices ?? {}).filter(
+    ([id, chosen]) => id === vacancyId || chosen !== moved,
+  );
+  return {
+    ...snapshot,
+    copies: copy ? { ...kept, [vacancyId]: copy } : kept,
+    ...(snapshot.choices ? { choices: Object.fromEntries(choices) } : {}),
+  };
 }
 
 function contentOf(snapshot: HhResumeSnapshot, resumeId: string): HhResumeContent | null {
@@ -123,6 +162,11 @@ export function resumesForVacancy(
   const fitting = cluster
     ? reviewHhResumes(withoutOtherCopies(snapshot, vacancyId), cluster.skills, titleRank(cluster.canonicalTitle)).recommendedId
     : null;
-  const id = listed ?? fitting ?? snapshot.selected?.id;
+  // B868: общий выбор — копия, переписанная под другую вакансию: здесь берётся её исходное.
+  const common = snapshot.selected?.id;
+  const elsewhere = Object.entries(snapshot.copies ?? {}).find(
+    ([other, copy]) => other !== vacancyId && copy.copyId === common,
+  )?.[1].sourceId;
+  const id = listed ?? fitting ?? elsewhere ?? common;
   return { ...snapshot, selected: id ? contentOf(snapshot, id) : null };
 }

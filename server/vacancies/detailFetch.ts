@@ -11,6 +11,17 @@ const ACCEPT: Readonly<Record<DetailFormat, string>> = {
 export interface WorkdayDetailResponse {
   readonly status: number;
   readonly payload?: unknown;
+  /** Вместо ответа Cloudflare прислал проверку «вы не бот». */
+  readonly challenged?: true;
+}
+
+/** Площадка просит остановиться: 429, проверка Cloudflare или 403 там, где он значит то же. */
+export function asksToWait(response: WorkdayDetailResponse, backoffOn403: boolean): boolean {
+  return (
+    response.challenged === true ||
+    response.status === 429 ||
+    (response.status === 403 && backoffOn403)
+  );
 }
 
 /** `payload` — разобранный JSON для `json` и строка страницы для `html`. */
@@ -27,7 +38,9 @@ export function createDetailFetch(timeoutMs: number = DETAIL_TIMEOUT_MS): Workda
     });
     if (!res.ok) {
       await res.body?.cancel().catch(() => undefined);
-      return { status: res.status };
+      return res.headers.get('cf-mitigated') === 'challenge'
+        ? { status: res.status, challenged: true }
+        : { status: res.status };
     }
     const body = await readBounded(res);
     return {

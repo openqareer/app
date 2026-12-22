@@ -16,23 +16,26 @@ import {
   HH_REVIEW_RESUMES_MAX,
   HH_REVIEW_TEXT_MAX_LENGTH,
   HH_VACANCY_ID,
+  type HhResumeContent,
   type HhResumeEdit,
   type HhResumeSnapshot,
 } from '../../shared/hhCandidateSession';
 import { APPLY_MANDATE_REQUIRED, APPLY_MANDATE_VERSION, hasApplyMandate } from '../candidate/applyMandate';
 import type { SqliteApplyConsentJournal } from '../candidate/sqliteApplyConsentJournal';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
-import { hhApplyGate, type HhApplyRefusal } from '../domain/hhApplyGate';
+import { hhApplyGate, hhCopyAsRead, type HhApplyRefusal } from '../domain/hhApplyGate';
 import { draftHhResumeEdits, hhResumeLanguage } from '../domain/hhResumeEdits';
 import { localizeHhResumeEditsDetailed, type LocalizedHhEdits } from '../domain/hhResumeEditTranslation';
 import { hasVariants, hhResumeVariantSubject } from '../domain/hhResumeVariant';
 import { reviewHhResumes } from '../domain/hhResumeReview';
 import {
   chooseHhResume,
+  fullerContent,
   mergedContents,
   resumesForVacancy,
   reusableCopy,
   saveHhCopy,
+  unsettleHhCopy,
   titleRank,
   withoutOtherCopies,
 } from './hhVacancyResume';
@@ -63,6 +66,7 @@ const sectionsSchema = z
     title: z.string().trim().max(HH_RESUME_TITLE_MAX_LENGTH),
     about: sectionText,
     aboutRead: z.boolean().optional(),
+    placesComplete: z.boolean().optional(),
     skills: z.array(z.string().trim().min(1).max(200)).max(HH_SECTION_SKILLS_MAX),
     places: z
       .array(
@@ -201,10 +205,16 @@ function visibleResumes(
 ) {
   const shown = vacancyId ? resumesForVacancy(deps, snapshot, vacancyId) : snapshot;
   const { contents: _contents, choices: _choices, copies, ...visible } = shown;
-  const copy = vacancyId
-    ? (copies?.[vacancyId] ?? reusableCopy(shown, vacancyId, sentCopyIds(deps, candidateId, copies)))
-    : undefined;
-  return copy ? { ...visible, copy } : visible;
+  if (!vacancyId) return visible;
+  // B868: выбрана неготовая копия другой вакансии — здесь она тоже начата, а не готова.
+  const held = Object.values(copies ?? {}).find(
+    (copy) => copy.copyId === shown.selected?.id && hhCopyAsRead(shown, copy).stage !== 'ready',
+  );
+  const copy =
+    copies?.[vacancyId] ??
+    held ??
+    reusableCopy(shown, vacancyId, sentCopyIds(deps, candidateId, copies));
+  return copy ? { ...visible, copy: hhCopyAsRead(shown, copy) } : visible;
 }
 
 /** B787: копии, с которыми отклик по их вакансии уже ушёл. */
@@ -258,6 +268,19 @@ const putCopy: Handler = async (deps, request, reply) => {
   return { data: visibleResumes(deps, candidateId, next, vacancyId), meta: { requestId: request.id } };
 };
 
+const unsettledSchema = z.object({ resumeId }).strict();
+
+/** B868: запись в резюме не подтвердилась: если это копия, она снова не готова. */
+const putUnsettled: Handler = async (deps, request, reply) => {
+  const candidateId = await hhCandidateOf(deps, request, reply);
+  if (!candidateId) return reply;
+  const parsed = unsettledSchema.safeParse(request.body ?? {});
+  if (!parsed.success) return sendError(reply, request, 400, 'invalid_hh_choice', t('Выберите резюме hh.ru.'), false);
+  const snapshot = deps.hh.getSnapshot(candidateId);
+  if (snapshot) deps.hh.saveSnapshot(candidateId, unsettleHhCopy(snapshot, parsed.data.resumeId));
+  return { data: { resumeId: parsed.data.resumeId }, meta: { requestId: request.id } };
+};
+
 /** Общий выбор: прежний, если резюме ещё в списке; прочитанное заново обновляет его текст. */
 function commonSelected(
   previous: HhResumeSnapshot | null,
@@ -266,6 +289,13 @@ function commonSelected(
 ): HhResumeSnapshot['selected'] {
   const kept = previous?.selected && listed.has(previous.selected.id) ? previous.selected : null;
   return !kept || kept.id === read?.id ? read : kept;
+}
+
+/** B868: неполное чтение выбранного не заменяет прежнее полное. */
+function keptWhole(previous: HhResumeSnapshot | null, sent: HhResumeContent): HhResumeContent {
+  return [previous?.selected, ...(previous?.contents ?? [])]
+    .filter((content) => content?.id === sent.id)
+    .reduce<HhResumeContent>((kept, content) => fullerContent(kept, content ?? undefined), sent);
 }
 
 const putResumes: Handler = async (deps, request, reply) => {
@@ -280,9 +310,10 @@ const putResumes: Handler = async (deps, request, reply) => {
   // B704: дата чтения меняется, только когда прочитано содержимое, а не выбор и не список.
   const read = contentRead !== false && parsed.data.contents?.length !== 0;
   const listed = new Set(rest.resumes.map((item) => item.id));
+  const selected = rest.selected ? keptWhole(previous, rest.selected) : rest.selected;
   const snapshot: HhResumeSnapshot = {
     ...rest,
-    ...(vacancyId ? { selected: commonSelected(previous, rest.selected, listed) } : {}),
+    selected: vacancyId ? commonSelected(previous, selected, listed) : selected,
     ...mergedContents(previous, listed, vacancyId && rest.selected ? [rest.selected, ...contents.filter(({ id }) => id !== rest.selected?.id)] : contents),
     ...(previous?.choices ? { choices: previous.choices } : {}),
     ...(previous?.copies ? { copies: previous.copies } : {}),
@@ -552,6 +583,7 @@ export function registerHhSessionRoutes(
   app.put(`${base}/resumes`, { ...write, bodyLimit: RESUMES_BODY_LIMIT }, withDeps(bound, putResumes));
   app.put(`${base}/resumes/choice`, write, withDeps(bound, putChoice));
   app.put(`${base}/resumes/copy`, write, withDeps(bound, putCopy));
+  app.put(`${base}/resumes/copy/unsettled`, write, withDeps(bound, putUnsettled));
   app.get(`${base}/resumes/review`, withDeps(bound, getReview));
   app.get(`${base}/resumes/edits`, withDeps(bound, getEdits));
   app.post(`${base}/applications`, write, withDeps(bound, postAttempt));

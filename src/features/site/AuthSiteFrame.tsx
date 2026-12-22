@@ -65,6 +65,29 @@ function TranslatedFooter({ home }: { readonly home: React.ReactNode }) {
   );
 }
 
+function translatedHome(language: TranslatedAuthLanguage) {
+  return (
+    <a href={`/${language}/`} className="ps-brand" aria-label={t('OpenQareer, главная')}>
+      <BrandMark variant="lockup" size={26} />
+    </a>
+  );
+}
+
+/** B845: эта же шапка стоит в HTML страницы входа до загрузки приложения. */
+export function TranslatedHeader({ language }: { readonly language: TranslatedAuthLanguage }) {
+  return (
+    <header className="ps-top">
+      <div className="ps-wrap ps-top-row">
+        {translatedHome(language)}
+        <nav className="ps-nav" aria-label={t('Разделы сайта')}>
+          <a href={`/${language}/tariffs`}>{t('Тарифы')}</a>
+          <a href={`/${language}/faq`}>{t('Частые вопросы')}</a>
+        </nav>
+      </div>
+    </header>
+  );
+}
+
 function TranslatedFrame({
   language,
   children,
@@ -72,24 +95,11 @@ function TranslatedFrame({
   readonly language: TranslatedAuthLanguage;
   readonly children: React.ReactNode;
 }) {
-  const home = (
-    <a href={`/${language}/`} className="ps-brand" aria-label={t('OpenQareer, главная')}>
-      <BrandMark variant="lockup" size={26} />
-    </a>
-  );
   return (
     <>
-      <header className="ps-top">
-        <div className="ps-wrap ps-top-row">
-          {home}
-          <nav className="ps-nav" aria-label={t('Разделы сайта')}>
-            <a href={`/${language}/tariffs`}>{t('Тарифы')}</a>
-            <a href={`/${language}/faq`}>{t('Частые вопросы')}</a>
-          </nav>
-        </div>
-      </header>
+      <TranslatedHeader language={language} />
       {children}
-      <TranslatedFooter home={home} />
+      <TranslatedFooter home={translatedHome(language)} />
     </>
   );
 }

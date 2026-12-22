@@ -2,6 +2,7 @@ import Fastify from 'fastify';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { CabinetLanguage } from '../../shared/i18n/language';
 import { buildAppSignInNotifier } from '../auth/appSignInEmail';
+import { buildEmailVerificationNotifier } from '../auth/emailVerificationEmail';
 import { buildPasskeyAddedNotifier } from '../auth/passkeyAddedEmail';
 import { buildPasswordResetNotifier } from '../auth/passwordResetEmail';
 import { sendBillingRenewalReminder } from '../billing/billingReminderEmail';
@@ -32,6 +33,14 @@ async function letter(
 }
 
 const LETTERS: Readonly<Record<string, (fetchImpl: typeof fetch) => Promise<void>>> = {
+  'код подтверждения почты': (fetchImpl) =>
+    buildEmailVerificationNotifier({ apiKey: mail.apiKey, from: mail.from, fetchImpl })({
+      candidateId: 'candidate-1',
+      email: 'anna@example.test',
+      displayName: 'Anna',
+      code: '123456',
+      expiresAt: '2026-12-22T12:00:00.000Z',
+    }),
   'вход в приложение': (fetchImpl) =>
     buildAppSignInNotifier({ ...mail, fetchImpl })({
       email: 'anna@example.test',
@@ -91,6 +100,23 @@ describe('B845: письма кандидату на языке аккаунта
     const { html } = await letter(language, LETTERS['сброс пароля']!);
     expect(html).toContain(`https://openqareer.com${reset}`);
     expect(html).toContain(`https://openqareer.com${policy}`);
+  });
+
+  it.each(Object.keys(LETTERS))(
+    '%s по-английски: страницы сайта на /en, без рублей',
+    async (name) => {
+      const { subject, html = '', text = '' } = await letter('en', LETTERS[name]!);
+      const sent = `${subject}\n${html}\n${text}`;
+      // Кабинет (/app) языка в адресе не носит: он берётся из аккаунта.
+      for (const [, path] of sent.matchAll(/https:\/\/openqareer\.com([^"'\s<]*)/gu))
+        expect(path).toMatch(/^\/(en|app)\//u);
+      expect(sent).not.toMatch(/₽|руб|RUB/u);
+    },
+  );
+
+  it('по-английски сумма списания в долларах', async () => {
+    const { text } = await letter('en', LETTERS['списание за тариф']!);
+    expect(text).toContain('$39');
   });
 
   it('русское письмо о списании прежнее', async () => {

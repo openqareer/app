@@ -67,6 +67,16 @@ export async function saveHhCopyFor(vacancyId: string, copy: HhResumeCopy | null
   return readDataObject<HhResumeSnapshot>(response);
 }
 
+/** B868: запись в резюме не подтвердилась: копию сервер снова считает неготовой. */
+export async function markHhCopyUnsettled(resumeId: string): Promise<void> {
+  const response = await apiFetch(`${BASE}/resumes/copy/unsettled`, {
+    method: 'PUT',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ resumeId }),
+  });
+  await readDataObject<{ readonly resumeId: string }>(response);
+}
+
 export interface HhResumeVacancyReview extends HhResumeReview {
   readonly vacancyId: string;
 }

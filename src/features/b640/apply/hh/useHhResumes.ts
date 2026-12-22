@@ -1,6 +1,6 @@
 import { t } from '../../../../../shared/i18n/t';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { hhSectionsRead, type HhResumeContent, type HhResumeSnapshot } from '../../../../../shared/hhCandidateSession';
+import { hhPlacesUnchecked, hhSectionsRead, type HhResumeContent, type HhResumeSnapshot } from '../../../../../shared/hhCandidateSession';
 import { isTauriEnvironment } from '../../../../services/desktop/desktopBridge';
 import { apiErrorMessage } from '../../../coach/apiClient';
 import { publishedResumes, type HhResumeItem } from '../../../connections/hhSessionPoll';
@@ -114,7 +114,9 @@ function useSectionsRefresh(vacancyId: string, snapshot: HhResumeSnapshot | null
     const selected = snapshot?.selected;
     // Страницу hh.ru читает только приложение: в браузере ждать нечего.
     if (!isTauriEnvironment() || !selected || refreshed.current?.id === selected.id) return;
-    if (hhSectionsRead(selected.sections) && !needsFreshRead(snapshot, Date.now())) return;
+    // Прочитанное без проверки всех мест читаем заново один раз (B868).
+    const whole = hhSectionsRead(selected.sections) && !hhPlacesUnchecked(selected.sections);
+    if (whole && !needsFreshRead(snapshot, Date.now())) return;
     reread();
   }, [snapshot, reread]);
   const settled = async () => {
