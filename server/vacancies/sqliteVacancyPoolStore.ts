@@ -246,6 +246,7 @@ const CATALOG_TOTALS_SLICE_ROWS = 20_000;
 const CATALOG_ACTIVE_CLUSTERS_SQL = `SELECT coalesce(sum(json_extract(cluster_json, '$.status') = 'active'), 0) AS active FROM vacancy_clusters`;
 export const TEXT_BACKFILL_MIN_ROOM_MB = 7 * 1024;
 const TEXT_NEED_SOURCES_TTL_MS = 60_000;
+const TEXT_SCANS_TURN_MS = 25;
 /** Открытый каталог; при `OPENQAREER_HIDE_NO_TEXT=on` без скрытых «без текста» (B891). Читается при каждом запросе. */
 const publicCatalogEntry = (): string => publicCatalogEntrySql();
 const CATALOG_ENTRIES_TOTAL_SQL = () => catalogEntriesTotalSql();
@@ -2782,8 +2783,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     ).all(at.ms, at.ms, at.key, size) as unknown as HhTextRow[];
   }
 
-  /** Обходы за текстом идут по одному: иначе их чтения K площадок встают в один оборот цикла. */
+  /**
+   * Обходы за текстом идут по одному, и оборот цикла занимают не дольше `TEXT_SCANS_TURN_MS`. По обходу
+   * на оборот было мало: оборот на проде длится 1,5 с, и двести площадок ждали пять минут (B886, 22.12).
+   */
   private textScans: Promise<unknown> = Promise.resolve();
+  private textScansTurnMs = 0;
 
   private textNeedFill?: ReturnType<typeof createTextNeedFill>;
 
@@ -2809,9 +2814,18 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     limit: number,
     excludeIds: readonly string[],
   ): Promise<UnifiedVacancy[]> {
-    const scan = this.textScans
-      .then(nextTurn)
-      .then(() => this.scanWithoutFullText(sourceId, limit, excludeIds));
+    const scan = this.textScans.then(async () => {
+      if (this.textScansTurnMs >= TEXT_SCANS_TURN_MS) {
+        await nextTurn();
+        this.textScansTurnMs = 0;
+      }
+      const startedAt = performance.now();
+      try {
+        return await this.scanWithoutFullText(sourceId, limit, excludeIds);
+      } finally {
+        this.textScansTurnMs += performance.now() - startedAt;
+      }
+    });
     // Отказ получает вызвавший; очередь следующих обходов он не обрывает.
     this.textScans = scan.catch(() => undefined);
     return scan;
