@@ -179,6 +179,11 @@ interface ResumeBodyProps {
   readonly canWrite: boolean;
 }
 
+/** B868: копию с двумя версиями одного места выбрать нельзя. */
+function offeredResumes(snapshot: NonNullable<HhResumesState['snapshot']>) {
+  return snapshot.resumes.filter((item) => !snapshot.spoiled?.includes(item.id));
+}
+
 function ResumeBody({
   resumes,
   edits: { edits, loading, failed, closed, retry },
@@ -202,7 +207,7 @@ function ResumeBody({
       </div>
       {resumes.snapshot && !running ? (
         <HhResumeSelect
-          resumes={resumes.snapshot.resumes}
+          resumes={offeredResumes(resumes.snapshot)}
           selectedId={selected?.id ?? null}
           reading={resumes.loading}
           onPick={resumes.pick}

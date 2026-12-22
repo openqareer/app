@@ -177,6 +177,17 @@ const EDITS = {
 };
 const COPY = { sourceId: 'cio', knownIds: ['cio', 'coo'], copyId: 'new' };
 
+it('B868: копии с двумя версиями в списке выбора нет', async () => {
+  api.getHhResumes.mockResolvedValue({ ...READ, spoiled: ['coo'] });
+  await render();
+  const other = [...document.querySelectorAll('button')].find((item) =>
+    item.textContent?.includes('Выбрать другое'),
+  );
+  if (other) click(other);
+  const offered = [...document.querySelectorAll('select option')].map((item) => item.textContent);
+  expect(offered).not.toContain('COO');
+});
+
 it('B787: резюме подходит, правки есть — по умолчанию копия под вакансию, исходное не правим', async () => {
   bridge.isTauriEnvironment.mockReturnValue(true);
   api.getHhResumeEdits.mockResolvedValue(EDITS);

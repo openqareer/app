@@ -226,7 +226,8 @@ describe('HhCatalogTextBackfill', () => {
     expect(await backfill.step()).toMatchObject({ requested: 1, failed: 1, blocked: true });
     await backfill.step();
     expect(loaded).toEqual(['a', 'b']);
-    expect(cursors).toEqual([undefined, undefined]);
+    // B901: незапрошенная строка ждёт в запасе, страницу заново не читают.
+    expect(cursors).toEqual([undefined, 'c1']);
   });
 
   it('03.11: reads several cards in flight, and stops pulling new ones after a refusal', async () => {
@@ -340,9 +341,9 @@ describe('MultiSourceVacancyEngine.runHhCatalogTextStep', () => {
       },
     };
     const backfill = new HhCatalogTextBackfill({ engine, perTick: 5 });
-    expect(await backfill.step()).toMatchObject({ requested: 2, loaded: 1, failed: 1 });
+    // B901: подборка идёт первой, свободные места такта добирает общая очередь.
+    expect(await backfill.step()).toMatchObject({ requested: 3, loaded: 2, failed: 1 });
     expect(dropped).toEqual(['p1', 'p2']);
-    await backfill.step();
     expect(loaded).toEqual(['p1', 'p2', 'catalog']);
   });
 });

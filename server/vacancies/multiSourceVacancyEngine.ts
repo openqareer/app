@@ -110,6 +110,7 @@ import {
   HhCatalogTextBackfill,
   type HhCatalogTextReport,
 } from './hhCatalogText';
+import { createLoopGate } from './loopGate';
 import { expireClusterSources } from './clusterExpiry';
 import { HH_SEARCH_SOURCE_ID } from './hhSearchState';
 import { syncSection } from '../observability/syncSections';
@@ -1438,6 +1439,8 @@ export class MultiSourceVacancyEngine {
     this.hhCatalogText ??= new HhCatalogTextBackfill({
       perTick: () => this.rate()?.portionFor(HH_TEXT_TICK_MS) ?? HH_TEXT_PER_TICK,
       concurrency: () => this.rate()?.maxInFlight() ?? HH_TEXT_CONCURRENCY,
+      // B901: занятый цикл пропускает через раз: при пропуске шести тактов подряд очередь пустеет.
+      refillAllowed: createLoopGate({ maxDeferrals: 1 }),
       engine: {
         hhTextReady: () => {
           const source = this.sources.get(HH_SEARCH_SOURCE_ID);
@@ -1540,17 +1543,13 @@ export class MultiSourceVacancyEngine {
       : undefined;
     return async (sourceId, limit, excludeIds) => {
       const ids = pool.peekDetailTextPriority?.(sourceId, limit, excludeIds) ?? [];
-      const head = ids.length
-        ? (pool.reloadVacanciesWithoutFullText?.(sourceId, ids) ?? [])
-        : [];
+      const head = ids.length ? (pool.reloadVacanciesWithoutFullText?.(sourceId, ids) ?? []) : [];
       if (head.length >= limit) return head;
       const exclude = [...excludeIds, ...head.map((vacancy) => vacancy.id)];
       const rest = limit - head.length;
       return [
         ...head,
-        ...(await (queue
-          ? queue.take(sourceId, rest, exclude)
-          : load(sourceId, rest, exclude))),
+        ...(await (queue ? queue.take(sourceId, rest, exclude) : load(sourceId, rest, exclude))),
       ];
     };
   }
@@ -1808,7 +1807,12 @@ export class MultiSourceVacancyEngine {
     const judgement = judgeLinkOutcome(outcome, vacancy.url);
     const verdict = this.weighPageVerdict(sourceId, id, judgement.verdict);
     if (verdict === 'gone') {
-      logGoneEvidence('opened_check', { id, url: vacancy.url, status: outcome.status, ...judgement });
+      logGoneEvidence('opened_check', {
+        id,
+        url: vacancy.url,
+        status: outcome.status,
+        ...judgement,
+      });
     }
     return verdict;
   }
