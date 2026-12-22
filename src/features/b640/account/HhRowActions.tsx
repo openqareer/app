@@ -21,6 +21,7 @@ export type HhRowState =
   | {
       readonly kind: 'choose';
       readonly resumes: readonly HhResumeItem[];
+      readonly listed?: readonly HhResumeItem[] | undefined;
       readonly selectedId: string | null;
     }
   | { readonly kind: 'done'; readonly text: string }
@@ -84,7 +85,8 @@ async function runHh(
     if (list.kind !== 'ready') {
       setState({ kind: list.kind });
     } else if (flow === 'change') {
-      setState({ kind: 'choose', resumes: list.resumes, selectedId: list.selectedId });
+      const { resumes, listed, selectedId } = list;
+      setState({ kind: 'choose', resumes, listed, selectedId });
     } else {
       const unchanged = await refreshHhProfile(list.resumes, list.selectedId);
       setState({ kind: 'done', text: unchanged ?? t('Профиль обновлён из hh.ru') });
@@ -252,7 +254,7 @@ export function HhRowResult({ actions }: { readonly actions: ReturnType<typeof u
         <ResumeChooser
           resumes={state.resumes}
           selectedId={state.selectedId}
-          onChoose={(chosen) => actions.choose(state.resumes, chosen)}
+          onChoose={(chosen) => actions.choose(state.listed ?? state.resumes, chosen)}
           onClose={actions.close}
         />
       );

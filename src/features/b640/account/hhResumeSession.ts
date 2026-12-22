@@ -11,7 +11,12 @@ import type { ParsedResume } from '../../workspace/resumeParser';
 export type HhListRead =
   | { readonly kind: 'signin' }
   | { readonly kind: 'empty' }
-  | { readonly kind: 'ready'; readonly resumes: readonly HhResumeItem[] };
+  | {
+      readonly kind: 'ready';
+      readonly resumes: readonly HhResumeItem[];
+      /** Весь прочитанный список, если предлагается лишь часть: им сохраняется выбор. */
+      readonly listed?: readonly HhResumeItem[];
+    };
 
 /** Список резюме кандидата на hh.ru и то, которым он откликается сейчас. */
 export async function readHhResumeList(): Promise<
@@ -24,7 +29,12 @@ export async function readHhResumeList(): Promise<
   const [read, snapshot] = await Promise.all([readHhResumes(), getHhResumes().catch(() => null)]);
   const selectedId = snapshot?.selected?.id ?? null;
   if (read.kind === 'signed_out') return { kind: 'signin', selectedId };
-  return read.kind === 'empty' ? { kind: 'empty', selectedId } : { ...read, selectedId };
+  if (read.kind === 'empty') return { kind: 'empty', selectedId };
+  // B868: копию с двумя версиями одного места не предлагаем.
+  const spoiled = new Set(snapshot?.spoiled ?? []);
+  const resumes = read.resumes.filter((item) => !spoiled.has(item.id));
+  const listed = resumes.length < read.resumes.length ? { listed: read.resumes } : {};
+  return { kind: 'ready', resumes, ...listed, selectedId };
 }
 
 /** B710: выбранное резюме — то, которым уходят отклики; список сохраняется вместе с ним. */

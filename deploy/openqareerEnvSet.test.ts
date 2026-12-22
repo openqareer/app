@@ -240,6 +240,18 @@ describe('openqareer-env-set: чистка снятых вакансий (B878)'
     }
     expect(() => run('OPENQAREER_EXPIRED_PURGE=yes\n', file)).toThrow(/unexpected shape/u);
   });
+
+  it.each(['OPENQAREER_YANDEX_CARDS', 'OPENQAREER_YANDEX_LISTS'])(
+    'переключатель Яндекса %s принимает off, count и on (B912)',
+    (key) => {
+      const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+      writeFileSync(file, '');
+      for (const value of ['off', 'count', 'on']) {
+        expect(run(`${key}=${value}\n`, file)).toContain('set');
+      }
+      expect(() => run(`${key}=yes\n`, file)).toThrow(/unexpected shape/u);
+    },
+  );
 });
 
 describe('openqareer-env-set: закрытие карточек без живых вакансий (B891)', () => {

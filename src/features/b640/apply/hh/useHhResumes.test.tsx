@@ -103,6 +103,28 @@ describe('useHhResumes (B710)', () => {
     expect(resumeStep().snapshot).toEqual(SAVED);
   });
 
+  it('B868: копию с двумя версиями лист выбора не показывает', async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const bad = { id: 'bad', title: 'CTO', url: 'https://hh.ru/resume/bad' };
+    api.getHhResumes.mockResolvedValue(null);
+    desktop.readHhResumes.mockResolvedValue({ kind: 'ready', resumes: [ITEM, bad] });
+    desktop.readHhResumeContent.mockResolvedValue(SAVED.selected);
+    api.saveHhResumes.mockResolvedValue({ ...SAVED, spoiled: ['bad'] });
+    api.getHhResumeReview.mockResolvedValue(null);
+    const state = await mount();
+
+    await act(async () => state().openPicker());
+
+    const picker = state().picker;
+    expect(picker.kind === 'choose' ? picker.resumes : []).toEqual([ITEM]);
+    // Сохраняется весь список hh.ru: сервер не должен забыть про копию.
+    api.chooseHhResumeFor.mockResolvedValue(SAVED);
+    api.saveHhResumes.mockClear();
+    await act(async () => state().choose(ITEM));
+    const [listed] = api.saveHhResumes.mock.calls[0] as [{ id: string }[]];
+    expect(listed.map((item) => item.id)).toEqual(['r1', 'bad']);
+  });
+
   it('B678: открытие листа читает все резюме, сохраняет их и показывает сверку с вакансией', async () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const SECOND = { id: 'r2', title: 'CTO', url: 'https://hh.ru/resume/r2' };

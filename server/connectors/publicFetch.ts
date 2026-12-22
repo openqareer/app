@@ -2,7 +2,7 @@ import { lookup as dnsLookup } from 'node:dns/promises';
 import type { LookupFunction } from 'node:net';
 import { Agent, type Dispatcher } from 'undici';
 import { isPublicAddress as defaultIsPublicAddress, isPublicHost } from './publicHost';
-import { inStage } from '../vacancies/syncStages';
+import { inStage, syncAbortSignal } from '../vacancies/syncStages';
 
 /**
  * Единый выход к хостам, которые задаёт внешний сайт (доски вакансий, SSRF):
@@ -59,6 +59,12 @@ export function createPublicDispatcher(options: PublicDispatcherOptions = {}): D
   });
 }
 
+/** B903: прерывание опроса отменяет и его запросы, свой таймаут запроса остаётся. */
+function bothSignals(own?: AbortSignal, sync?: AbortSignal): AbortSignal | undefined {
+  if (!own || !sync) return own ?? sync;
+  return AbortSignal.any([own, sync]);
+}
+
 type Guard = (fetchImpl: typeof fetch) => typeof fetch;
 
 function createGuard(allowUrl: (url: URL) => boolean): Guard {
@@ -71,7 +77,10 @@ function createGuard(allowUrl: (url: URL) => boolean): Guard {
     const wrapped = (async (input: string | URL | Request, init?: RequestInit) => {
       const url = new URL(input instanceof Request ? input.url : input);
       if (!allowUrl(url)) throw new Error(REJECTED);
-      return inStage('network', () => fetchImpl(input, { ...init, dispatcher } as RequestInit));
+      const signal = bothSignals(init?.signal ?? undefined, syncAbortSignal());
+      return inStage('network', () =>
+        fetchImpl(input, { ...init, signal, dispatcher } as RequestInit),
+      );
     }) as typeof fetch;
     guarded.set(fetchImpl, wrapped);
     guarded.set(wrapped, wrapped);
