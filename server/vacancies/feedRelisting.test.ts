@@ -1,0 +1,173 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
+import { createExpiredPurge } from './expiredPurge';
+import { PEOPLE_REFERENCES } from './expiredPurgeReferences';
+import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
+import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
+
+/**
+ * B891 22.12: открытые вакансии Pinpoint сняла проверка ссылок (HEAD отвечал 404), и лента
+ * показывала их дальше, а они оставались снятыми. Официальная лента (площадка подбора или сайт
+ * работодателя) возвращает такую запись с прежним id и адресом.
+ */
+const BOARD = 'ats-pinpoint-acme';
+const ID = `${BOARD}:1`;
+const DAY = 86_400_000;
+
+const cleanup: Array<() => void> = [];
+afterEach(() => cleanup.splice(0).forEach((run) => run()));
+
+const source = (id: string): VacancySourceConfig => ({
+  id,
+  name: 'Acme',
+  type: 'json_api',
+  enabled: true,
+  targetUrl: 'https://acme.pinpointhq.com/postings.json',
+  refreshIntervalMinutes: 60,
+  itemsFoundTotal: 0,
+  itemsActiveTotal: 0,
+});
+
+function vacancy(sourceId: string, key: string, ageDays: number): UnifiedVacancy {
+  const url = `https://acme.pinpointhq.com/en/postings/${key}`;
+  return {
+    id: `${sourceId}:${key}`,
+    fingerprint: `${sourceId}:${key}`,
+    title: `Operations Manager ${key}`,
+    company: 'Acme',
+    description: 'Runs the store and the team.',
+    requiredSkills: [],
+    url,
+    provenance: {
+      sourceType: 'json_api',
+      sourceId,
+      sourceName: 'Acme',
+      externalId: key,
+      sourceUrl: url,
+      observedAt: new Date().toISOString(),
+    },
+    // Свежая: старую из агрегатора приём не берёт вовсе.
+    publishedAt: new Date(Date.now() - ageDays * DAY).toISOString(),
+    status: 'active',
+  };
+}
+
+function world(sourceId = BOARD, ageDays = 2) {
+  const directory = mkdtempSync(join(tmpdir(), 'relist-'));
+  const databasePath = join(directory, 'pool.db');
+  const pool = new SqliteVacancyPoolStore({ databasePath, diskCritical: () => false });
+  const database = new DatabaseSync(databasePath);
+  cleanup.push(() => {
+    database.close();
+    pool.close();
+    rmSync(directory, { recursive: true, force: true });
+  });
+  let listed: UnifiedVacancy[] = [];
+  const engine = new MultiSourceVacancyEngine({
+    sources: [source(sourceId)],
+    pool,
+    fetcher: async () => listed,
+    linkProbe: async () => ({ status: 404 }),
+    recluster: { mode: 'keyed', batchSize: 10 },
+  });
+  const read = async (...keys: string[]) => {
+    listed = keys.map((key) => vacancy(sourceId, key, ageDays));
+    await engine.syncSource(sourceId);
+  };
+  /** Так снимает проверка ссылок: дата снятия и выход из склейки. */
+  const retire = () => engine.retireVacancies([{ id: `${sourceId}:1`, url: listed[0]!.url }]);
+  const path = () =>
+    (
+      database
+        .prepare(`SELECT path FROM catalog_entries WHERE cluster_id = ? AND status = 'active'`)
+        .get(`cluster-${sourceId}:1`) as { path: string } | undefined
+    )?.path;
+  return { pool, database, engine, read, retire, path };
+}
+
+describe('B891: официальная лента показывает снятую вакансию', () => {
+  it('запись возвращается с прежним id, карточка — по прежнему адресу', async () => {
+    const { pool, read, retire, path } = world();
+    await read('1', '2');
+    const before = path();
+    retire();
+    expect(path()).toBeUndefined();
+
+    await read('1', '2');
+
+    expect(before).toBeDefined();
+    expect(pool.expiredAtOf(ID)).toBeUndefined();
+    expect(pool.getVacancy(ID)?.status).toBe('active');
+    expect(path()).toBe(before);
+  });
+
+  it('проверка ссылки возвращённую не снимает, пока лента её показывает', async () => {
+    const { pool, engine, read, retire } = world();
+    await read('1');
+    retire();
+    await read('1');
+
+    await engine.probeSourceLinks(BOARD);
+
+    expect(pool.expiredAtOf(ID)).toBeUndefined();
+  });
+
+  it('вакансия из агрегатора остаётся снятой', async () => {
+    const { pool, read, retire, path } = world('src-test-aggregator');
+    await read('1', '2');
+    retire();
+
+    await read('1', '2');
+
+    expect(pool.expiredAtOf('src-test-aggregator:1')).toBeDefined();
+    expect(path()).toBeUndefined();
+  });
+
+  it('скрытая куратором не возвращается', async () => {
+    const { pool, database, read, retire, path } = world();
+    await read('1', '2');
+    database.exec(
+      `CREATE TABLE IF NOT EXISTS vacancy_hidden (
+         vacancy_id TEXT PRIMARY KEY, company_key TEXT, source_id TEXT, hidden_at INTEGER)`,
+    );
+    database.prepare('INSERT INTO vacancy_hidden VALUES (?, ?, ?, 0)').run(ID, 'acme', BOARD);
+    retire();
+
+    await read('1', '2');
+
+    expect(pool.expiredAtOf(ID)).toBeDefined();
+    expect(path()).toBeUndefined();
+  });
+
+  it('вычищенная принимается заново, отметка об удалении снимается', async () => {
+    // Не Pinpoint: его снятия до 20.12 чистка не берёт и без этой правки.
+    const board = 'ats-greenhouse-acme';
+    const id = `${board}:1`;
+    // Опубликована раньше снятия: прежнее правило «открыта заново» её не берёт.
+    const { pool, database, read, retire, path } = world(board, 40);
+    await read('1', '2');
+    const before = path();
+    retire();
+    for (const [table, column] of PEOPLE_REFERENCES)
+      database.exec(`CREATE TABLE IF NOT EXISTS ${table} (${column} TEXT)`);
+    // Показ был до снятия, а само снятие старше порога чистки.
+    database
+      .prepare('UPDATE vacancy_pool SET expired_at = ? WHERE id = ?')
+      .run(new Date(Date.now() - 10 * DAY).toISOString(), id);
+    database
+      .prepare('UPDATE vacancy_pool_index SET observed_ms = ? WHERE id = ?')
+      .run(Date.now() - 20 * DAY, id);
+    await createExpiredPurge(database, { mode: 'on' }).step();
+    expect(database.prepare('SELECT count(*) AS n FROM vacancy_pool_gone').get()).toEqual({ n: 1 });
+
+    await read('1', '2');
+
+    expect(pool.getVacancy(id)?.status).toBe('active');
+    expect(database.prepare('SELECT count(*) AS n FROM vacancy_pool_gone').get()).toEqual({ n: 0 });
+    expect(path()).toBe(before);
+  });
+});

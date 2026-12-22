@@ -569,12 +569,8 @@ try {
     hideNoTextMode(process.env.OPENQAREER_HIDE_NO_TEXT),
     log,
   );
-  // B891: основную вакансию склейки сняли — карточка берёт текст и ссылку у живой.
-  scheduleCatalogTextRecords(
-    semanticDatabase,
-    (cluster) => composed.pool.retargetClusterText(cluster),
-    log,
-  );
+  // B891: основную вакансию склейки сняли — карточка берёт текст у живой, а без живых закрывается.
+  scheduleCatalogTextRecords(semanticDatabase, composed.pool, log);
   // B891: очередь «текст нужен» для строк пула, записанных до неё; без неё обход их не видит.
   scheduleTextNeedFill(semanticDatabase, log);
   // B891: отметка «текста нет» для первых окон списков и ленты главной; страница читает только её.

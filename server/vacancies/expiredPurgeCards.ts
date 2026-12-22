@@ -61,13 +61,21 @@ export function refusedIntake(
   const byId = new Map(vacancies.map((vacancy) => [vacancy.id, vacancy]));
   const unknown = database
     .prepare(
-      `SELECT j.value AS id, g.expired_at AS expiredAt FROM json_each(?) j
+      `SELECT j.value AS id, g.expired_at AS expiredAt, r.id IS NOT NULL AS relisted
+         FROM json_each(?) j
          LEFT JOIN vacancy_pool_gone g ON g.id = j.value
+         LEFT JOIN vacancy_pool_relisted r ON r.id = j.value
         WHERE NOT EXISTS (SELECT 1 FROM vacancy_pool p WHERE p.id = j.value)`,
     )
-    .all(JSON.stringify([...byId.keys()])) as { id: string; expiredAt: string | null }[];
+    .all(JSON.stringify([...byId.keys()])) as {
+    id: string;
+    expiredAt: string | null;
+    relisted: number;
+  }[];
+  // B891: показанную официальной лентой (`markRelisted`) берём без даты открытия.
   const stillClosed = unknown.filter(
-    (row) => row.expiredAt !== null && !reopenedAfter(byId.get(row.id)!, row.expiredAt),
+    (row) =>
+      row.expiredAt !== null && !row.relisted && !reopenedAfter(byId.get(row.id)!, row.expiredAt),
   );
   if (stillClosed.length > 0) {
     database

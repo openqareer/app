@@ -1,7 +1,13 @@
+import { withEditorText } from './editorJsonText';
 import { silenceCaseTwin } from './caseTwinBoards';
 import { detachRecordByOwnKeys, replacePrimaryUrl } from './restoredAddress';
 import { logGoneEvidence } from './goneEvidence';
-import { confirmsAlive, OPEN_PAGE_SAVE_EVERY_MS, type PageEvidence } from './pageGoneTrust';
+import {
+  ALIVE_CONFIRMATION_MS,
+  confirmsAlive,
+  OPEN_PAGE_SAVE_EVERY_MS,
+  type PageEvidence,
+} from './pageGoneTrust';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
 import { PLACE_ROW_LIMIT, type PlaceCountRow } from './conditionPlaceCounts';
 import { SliceRecounts } from './sliceRecounts';
@@ -1834,6 +1840,8 @@ export class MultiSourceVacancyEngine {
   private readonly pageEvidence: PageEvidence = {
     opened: (sourceId, vacancyId, nowMs) => this.notePageOpened(sourceId, vacancyId, nowMs),
     mayRetire: (sourceId, vacancyId, nowMs) =>
+      // B891: лента вернула запись и показывает её: 404 страницы при этом не доказательство.
+      !this.pool.relistedStillShown?.(vacancyId, nowMs - ALIVE_CONFIRMATION_MS) &&
       confirmsAlive(this.observations.get(sourceId), vacancyId, nowMs),
   };
 
@@ -2386,9 +2394,12 @@ export class MultiSourceVacancyEngine {
   ): { listed: UnifiedVacancy[]; freshFetched: UnifiedVacancy[] } {
     const kept = fetched
       .filter((v) => keptOnIntake(v, source.id, readingPartial))
+      .map(withEditorText)
       .map((v) =>
         v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v,
       );
+    // B891: до отказа вычищенным — показанное официальной лентой снова открыто.
+    this.pool.relistFromFeed?.(kept);
     const refused = this.pool.refusedIntake?.(kept);
     const listed = refused?.closed.size ? kept.filter((v) => !refused.closed.has(v.id)) : kept;
     const freshFetched = refused?.noRoom.size
@@ -2471,6 +2482,12 @@ export class MultiSourceVacancyEngine {
     this.keyedClusterings += 1;
   }
 
+  /** B891: снятую запись площадка может показать снова — карточку по ней сведение не открывает. */
+  private notRetired(batch: readonly UnifiedVacancy[]): readonly UnifiedVacancy[] {
+    const retired = this.pool.expiredAmong?.(batch.map((vacancy) => vacancy.id));
+    return retired?.size ? batch.filter((vacancy) => !retired.has(vacancy.id)) : batch;
+  }
+
   /** Партиями `batchSize`, с уступкой циклу событий между партиями (B230). */
   private async clusterInBatches(
     store: KeyedClusterStore,
@@ -2480,7 +2497,7 @@ export class MultiSourceVacancyEngine {
       this.reclusterMode.mode === 'keyed' ? this.reclusterMode.batchSize : DEFAULT_KEYED_BATCH_SIZE;
     for (let offset = 0; offset < vacancies.length; offset += batchSize) {
       if (offset > 0) await new Promise<void>((resolve) => setImmediate(resolve));
-      clusterBatchByKeys(store, vacancies.slice(offset, offset + batchSize));
+      clusterBatchByKeys(store, this.notRetired(vacancies.slice(offset, offset + batchSize)));
     }
     return vacancies.length;
   }

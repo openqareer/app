@@ -2,7 +2,8 @@
  * B891 22.12: карточка склейки берёт текст и ссылку у вакансии, по которой склейка заведена. Когда
  * её сняли или удалили, а другая вакансия склейки жива, на странице оставался обрывок снятой
  * (около 61 тысячи открытых карточек). Здесь карточка переезжает на живую вакансию с самым полным
- * текстом; адрес и место в списках не меняются.
+ * текстом; адрес и место в списках не меняются. Когда сняты все вакансии склейки, карточка
+ * закрывается.
  *
  * Новые снятия называют триггеры пула, уже случившиеся находит круг по каталогу.
  */
@@ -12,6 +13,7 @@ import { isSqliteBusy } from '../data/sqliteBusyRetry';
 import { createPassCursor } from '../maintenance/passCursor';
 import { meaningfulText } from './catalogMarkdown';
 import { entryHasFullText, unhideCatalogText } from './catalogTextHidden';
+import { expireClusterSources } from './clusterExpiry';
 import { readDiskCapacity } from './diskCapacity';
 import { createLoopGate } from './loopGate';
 import { poolPayload, registerPoolText } from './poolText';
@@ -110,6 +112,12 @@ function prepare(database: DatabaseSync) {
     again: database.prepare(
       'INSERT OR IGNORE INTO catalog_text_record_dirty (cluster_id) VALUES (?)',
     ),
+    goneOf: database.prepare(
+      `SELECT k.value AS id FROM json_each(?) k
+        WHERE EXISTS (SELECT 1 FROM vacancy_pool_index i
+                       WHERE i.id = k.value AND (i.expired = 1 OR i.is_active = 0))
+           OR EXISTS (SELECT 1 FROM vacancy_pool_gone g WHERE g.id = k.value)`,
+    ),
     window: database.prepare(
       `SELECT e.rowid AS rowid, e.cluster_id AS id, i.id IS NOT NULL AS live
          FROM catalog_entries e NOT INDEXED
@@ -135,9 +143,17 @@ function liveMembers(sql: Statements, cluster: VacancyCluster, current: string):
   });
 }
 
+/** Все участники сняты или вычищены. Участник без записи в пуле — не доказательство снятия. */
+function everyMemberGone(sql: Statements, cluster: VacancyCluster): boolean {
+  const ids = [cluster.id.slice(CLUSTER_PREFIX.length), ...cluster.sources.map(sourceMemberKey)];
+  const gone = sql.goneOf.all(JSON.stringify(ids.filter(Boolean))) as { id: string }[];
+  return expireClusterSources(cluster, new Set(gone.map((row) => row.id))).status === 'archived';
+}
+
 export interface TextRecordTally {
   readonly checked: number;
   readonly replaced: number;
+  readonly closed: number;
   readonly passFinished: boolean;
 }
 
@@ -160,55 +176,67 @@ export interface TextRecordOptions {
   readonly now?: () => number;
 }
 
+/** Пул: запись карточки без смены адреса и удаление склейки вместе с карточкой. */
+export interface CardWriter {
+  retargetClusterText(cluster: VacancyCluster): void;
+  deleteCluster(clusterId: string): void;
+}
+
 interface Replacer {
   readonly database: DatabaseSync;
   readonly sql: Statements;
-  readonly write: (cluster: VacancyCluster) => void;
+  readonly writer: CardWriter;
 }
 
-/** Переносит карточку склейки на живую вакансию с самым полным текстом. */
-function retarget({ database, sql, write }: Replacer, clusterId: string): boolean {
+type Outcome = 'replaced' | 'closed' | 'kept';
+
+/** Переносит карточку склейки на живую вакансию с самым полным текстом или закрывает её. */
+function retarget({ database, sql, writer }: Replacer, clusterId: string): Outcome {
   const row = sql.cluster.get(clusterId) as { json: string } | undefined;
   const cluster = row ? parsed<VacancyCluster>(row.json) : undefined;
-  if (!cluster || cluster.status !== 'active') return false;
+  if (!cluster || cluster.status !== 'active') return 'kept';
   const current = textRecordIdOf(cluster);
-  if (sql.live.get(current)) return false;
+  if (sql.live.get(current)) return 'kept';
   const title = cluster.canonicalTitle;
   const best = liveMembers(sql, cluster, current).reduce<UnifiedVacancy | undefined>(
     (chosen, next) => (!chosen || richness(next, title) > richness(chosen, title) ? next : chosen),
     undefined,
   );
-  if (!best) return false;
-  write(withTextRecord(cluster, best));
+  if (!best) {
+    if (!everyMemberGone(sql, cluster)) return 'kept';
+    writer.deleteCluster(cluster.id);
+    return 'closed';
+  }
+  writer.retargetClusterText(withTextRecord(cluster, best));
   const texts = { full: best.fullDescription ?? null, short: best.description ?? null };
   if (entryHasFullText({ title, summary: '', ...texts })) {
     unhideCatalogText(database, cluster.id.slice(CLUSTER_PREFIX.length));
   }
-  return true;
+  return 'replaced';
 }
 
 /** Названные триггерами — первыми: замена после снятия не ждёт круга. */
 function drainDirty(
   replacer: Replacer,
   spent: () => boolean,
-): { checked: number; replaced: number } {
+): Omit<TextRecordTally, 'passFinished'> {
   const { sql } = replacer;
+  const done = { kept: 0, replaced: 0, closed: 0 };
   let checked = 0;
-  let replaced = 0;
   for (const { id } of sql.dirty.all() as { id: string }[]) {
     if (checked > 0 && spent()) break;
     // Отметка уходит до разбора: сбой на одной склейке не держит очередь, круг найдёт её снова.
     sql.done.run(id);
     checked += 1;
     try {
-      if (retarget(replacer, id)) replaced += 1;
+      done[retarget(replacer, id)] += 1;
     } catch (error) {
       // База занята — не сбой склейки: замена не ждёт суточного круга.
       if (isSqliteBusy(error)) sql.again.run(id);
       throw error;
     }
   }
-  return { checked, replaced };
+  return { checked, replaced: done.replaced, closed: done.closed };
 }
 
 /** Окно каталога: то, что сняли до появления триггеров. */
@@ -220,7 +248,7 @@ function sweep(
 ): TextRecordTally {
   const state = saved.load() ?? START;
   if (state.after === 0 && Date.now() - state.finishedAtMs < BETWEEN_PASSES_MS) {
-    return { checked: 0, replaced: 0, passFinished: false };
+    return { checked: 0, replaced: 0, closed: 0, passFinished: false };
   }
   const rows = replacer.sql.window.all(state.after, windowRows) as unknown as {
     rowid: number;
@@ -229,14 +257,14 @@ function sweep(
   }[];
   let after = state.after;
   let checked = 0;
-  let replaced = 0;
+  const done = { kept: 0, replaced: 0, closed: 0 };
   const finished = () => rows.length < windowRows && checked === rows.length;
   try {
     for (const row of rows) {
       if (checked > 0 && spent()) break;
       after = row.rowid;
       checked += 1;
-      if (!row.live && retarget(replacer, row.id)) replaced += 1;
+      if (!row.live) done[retarget(replacer, row.id)] += 1;
     }
   } finally {
     saved.save(
@@ -245,13 +273,12 @@ function sweep(
         : { ...state, after },
     );
   }
-  return { checked, replaced, passFinished: finished() };
+  return { checked, replaced: done.replaced, closed: done.closed, passFinished: finished() };
 }
 
-/** `write` — запись склейки и её карточки без смены адреса (`retargetClusterText` пула). */
 export function createCatalogTextRecords(
   database: DatabaseSync,
-  write: (cluster: VacancyCluster) => void,
+  writer: CardWriter,
   options: TextRecordOptions = {},
 ) {
   const windowRows = options.windowRows ?? WINDOW_ROWS;
@@ -261,10 +288,11 @@ export function createCatalogTextRecords(
   database.exec(CATALOG_TEXT_RECORD_SCHEMA);
   const saved = createPassCursor<PassState>(database, {
     name: 'catalog-text-record',
-    version: '1',
+    // 2: круг идёт заново — закрытие карточек без единой живой вакансии.
+    version: '2',
     accepts: isPassState,
   });
-  const replacer: Replacer = { database, sql: prepare(database), write };
+  const replacer: Replacer = { database, sql: prepare(database), writer };
 
   return {
     step(): TextRecordTally {
@@ -275,6 +303,7 @@ export function createCatalogTextRecords(
       return {
         checked: named.checked + swept.checked,
         replaced: named.replaced + swept.replaced,
+        closed: named.closed + swept.closed,
         passFinished: swept.passFinished,
       };
     },
@@ -286,20 +315,20 @@ const AFTER_FAILURE_MS = 60_000;
 /** Обслуживание перезапускается каждой выкаткой: первый шаг не откладывается надолго. */
 const FIRST_STEP_MS = 90_000;
 const WAITING_MS = 60_000;
-const REPORT_EVERY_REPLACED = 500;
+const REPORT_EVERY_CHANGED = 500;
 
 export function scheduleCatalogTextRecords(
   database: DatabaseSync,
-  write: (cluster: VacancyCluster) => void,
+  writer: CardWriter,
   log: {
     info(context: Record<string, unknown>, message: string): void;
     error(context: Record<string, unknown>, message: string): void;
   },
 ): void {
-  const records = createCatalogTextRecords(database, write);
+  const records = createCatalogTextRecords(database, writer);
   const walOpen = createWalGate();
   const loopFree = createLoopGate();
-  let replaced = 0;
+  const total = { replaced: 0, closed: 0 };
   let reported = 0;
   const run = (): void => {
     let delay = BETWEEN_STEPS_MS;
@@ -309,10 +338,12 @@ export function scheduleCatalogTextRecords(
         delay = WAITING_MS;
       } else if (loopFree()) {
         const tally = records.step();
-        replaced += tally.replaced;
-        if (tally.passFinished || replaced - reported >= REPORT_EVERY_REPLACED) {
-          reported = replaced;
-          log.info({ replaced, passFinished: tally.passFinished }, 'catalog-text-record-progress');
+        total.replaced += tally.replaced;
+        total.closed += tally.closed;
+        const changed = total.replaced + total.closed;
+        if (tally.passFinished || changed - reported >= REPORT_EVERY_CHANGED) {
+          reported = changed;
+          log.info({ ...total, passFinished: tally.passFinished }, 'catalog-text-record-progress');
         }
       }
     } catch (error: unknown) {

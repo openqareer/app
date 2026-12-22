@@ -289,6 +289,12 @@ export interface VacancyPoolStore {
   getVacancyIncludingExpired?(id: string): UnifiedVacancy | undefined;
   /** Когда запись сняли — дата для «Вакансия закрыта» (C5). */
   expiredAtOf?(id: string): string | undefined;
+  /** B891: какие из названных записей сняты. */
+  expiredAmong?(vacancyIds: readonly string[]): ReadonlySet<string>;
+  /** B891: вернуть снятые, которые снова показывает официальная лента. */
+  relistFromFeed?(vacancies: readonly UnifiedVacancy[]): number;
+  /** B891: возвращена лентой и показана ею не раньше `sinceMs`. */
+  relistedStillShown?(vacancyId: string, sinceMs: number): boolean;
   /** B878: что из улова не пишут: вычищенные, а на полном диске и новые. */
   refusedIntake?(vacancies: readonly UnifiedVacancy[]): IntakeRefusal;
   /** Точечный поиск сохранённого кластера по ключу `member` (B247 S5). */
