@@ -19,6 +19,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 const SCRIPT = new URL('./openqareer-db-backup', import.meta.url).pathname;
 const LIB = new URL('.', import.meta.url).pathname;
 const SCRIPT_TEXT = readFileSync(SCRIPT, 'utf8');
+const SIZE_FILE = 'users.last-copy-bytes';
+const GIB = 1024 ** 3;
 const hasZstd = spawnSync('zstd', ['--version']).status === 0;
 const dirs: string[] = [];
 
@@ -103,7 +105,7 @@ function makeCopy(path: string): Buffer {
 }
 
 describe.skipIf(!hasZstd)('B902: копия users потоком, без архива на диске', () => {
-  it('zstd → age → tee → rclone rcat: на диске только копия, после сверки и её нет', () => {
+  it('zstd → age → tee → rclone rcat: после сверки копии нет, остаётся только её размер', () => {
     const box = sandbox();
     const copyPath = join(box.work, 'users.copy.db');
     const original = makeCopy(copyPath);
@@ -118,7 +120,8 @@ describe.skipIf(!hasZstd)('B902: копия users потоком, без арх�
     expect(sha).toBe(createHash('sha256').update(object).digest('hex'));
     expect(Number(size)).toBe(object.length);
     expect(readback).toBe('ok');
-    expect(readdirSync(box.work).filter((name) => !name.startsWith('.'))).toEqual([]);
+    expect(readdirSync(box.work).filter((name) => !name.startsWith('.'))).toEqual([SIZE_FILE]);
+    expect(readFileSync(join(box.work, SIZE_FILE), 'utf8').trim()).toBe(String(original.length));
 
     // Восстановление до шифрования (age в тесте проходной): zstd -d даёт ту же базу, она целая.
     const restored = join(box.root, 'restored.db');
@@ -143,6 +146,7 @@ describe.skipIf(!hasZstd)('B902: копия users потоком, без арх�
     expect(run.stdout).toMatch(/FAILED users at .*размер в бакете 100 не равен/u);
     expect(existsSync(join(box.remote, 'bkt', key))).toBe(false);
     expect(existsSync(join(box.work, 'users.copy.db'))).toBe(false);
+    expect(existsSync(join(box.work, SIZE_FILE))).toBe(false);
   });
 });
 
@@ -216,6 +220,40 @@ describe('B902: место на диске', () => {
     const box = sandbox();
     const run = box.run('preflight_users', { OPENQAREER_BACKUP_USERS_NEED: '1024' });
     expect(run.status, run.stderr).toBe(0);
+  });
+
+  function preflight(freeGb: number, lastCopy?: string) {
+    const box = sandbox();
+    if (lastCopy !== undefined) writeFileSync(join(box.work, SIZE_FILE), lastCopy);
+    const run = box.run(`free_bytes() { echo ${Math.round(freeGb * GIB)}; }
+preflight_users`);
+    return { run, telegram: box.telegramLog() };
+  }
+
+  it('B908: прошлой копии нет — нужно 2 ГБ: на 3 ГБ копия идёт', () => {
+    const { run, telegram } = preflight(3);
+    expect(run.status, run.stdout).toBe(0);
+    expect(telegram).toBe('');
+  });
+
+  it('B908: на 1,5 ГБ — отказ и сообщение владельцу с числами', () => {
+    const { run, telegram } = preflight(1.5);
+    expect(run.status).toBe(1);
+    expect(telegram).toMatch(/мало места под копию: свободно 1,5 ГБ, нужно 2,0 ГБ/u);
+  });
+
+  it('B908: копия выросла — нужно вчетверо больше прошлой', () => {
+    const { run, telegram } = preflight(3, `${GIB}\n`);
+    expect(run.status).toBe(1);
+    expect(telegram).toMatch(/нужно 4,0 ГБ/u);
+    expect(preflight(5, `${GIB}\n`).run.status).toBe(0);
+  });
+
+  it('B908: маленькая прошлая копия или мусор в записи — нижняя граница 2 ГБ', () => {
+    for (const record of ['304087040\n', '', 'oops\n']) {
+      expect(preflight(3, record).run.status).toBe(0);
+      expect(preflight(1.5, record).run.status).toBe(1);
+    }
   });
 
   it('во время копии: свободное место ниже порога останавливает задачу (код 75)', () => {
