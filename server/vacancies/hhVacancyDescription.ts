@@ -74,6 +74,9 @@ export interface HhVacancyDescriptionLoaderOptions {
 export interface HhRefusalShape {
   /** B901: капча видна в журнале без разбора остальных полей. */
   readonly reason: 'captcha' | 'refused';
+  readonly vacancyId: string;
+  /** Заголовок отказной страницы — без остального её текста. */
+  readonly title: string;
   readonly code: number;
   readonly route: 'direct' | 'fallback';
   readonly captcha: boolean;
@@ -83,16 +86,36 @@ export interface HhRefusalShape {
   readonly retryAfterMs?: number;
 }
 
-/** Страница-заглушка антибота: ответ 200 без карточки, но с маркером капчи. */
-const CAPTCHA_MARKER = /captcha/i;
-
 /**
- * Состояние вакансии есть только на странице карточки: слово «captcha» стоит и в её скриптах,
- * поэтому карточка без текста останавливала все запросы к hh (прод 30.11, B797).
+ * Капчу узнаём по её заголовку и форме. Слово «captcha» есть на каждой странице hh (строка
+ * перевода), и любая страница 200 без карточки считалась капчей (прод 22.12, B901).
  */
+const CAPTCHA_PAGE_MARKER =
+  /<title[^>]*>[^<]*не робот|(?:data-qa|id)=["']captcha["']|class=["'](?:[^"']*\s)?captcha(?:-container)?["'\s]/iu;
+const CAPTCHA_WORD = /captcha/i;
+/** Сколько символов заголовка страницы уходит в журнал отказа. */
+const LOGGED_TITLE_CHARS = 120;
+
+/** Состояние вакансии есть только на странице карточки. */
 const VACANCY_STATUS_MARKER = /(?:&#34;|")status(?:&#34;|"):\{(?:&#34;|")archived(?:&#34;|"):/u;
-function isCaptchaPage(body: string): boolean {
-  return CAPTCHA_MARKER.test(body) && !VACANCY_STATUS_MARKER.test(body);
+
+function pathOf(url: string | undefined): string {
+  if (!url) return '';
+  try {
+    return new URL(url).pathname;
+  } catch {
+    return '';
+  }
+}
+
+function isCaptchaPage({ body, finalUrl }: HhSearchTransportResult): boolean {
+  if (pathOf(finalUrl).startsWith('/account/captcha')) return true;
+  return CAPTCHA_PAGE_MARKER.test(body) && !VACANCY_STATUS_MARKER.test(body);
+}
+
+/** Партнёрскую вакансию hh уводит на статью: карточки и текста у неё нет. */
+function isArticleRedirect({ finalUrl }: HhSearchTransportResult): boolean {
+  return pathOf(finalUrl).startsWith('/article/');
 }
 
 /** Пауза после отказа удваивается с каждым подряд идущим, но не дольше этого. */
@@ -112,12 +135,22 @@ function isBareRefusal({ status, body }: HhSearchTransportResult): boolean {
   return REFUSAL_STATUSES.has(status) && !FORBIDDEN_VACANCY_MARKER.test(body);
 }
 
-function refusalShape(response: HhSearchTransportResult): HhRefusalShape {
+/** Ответ 200 без текста: капча — отказ нам, статья вместо вакансии — текста не будет. */
+function pageWithoutText(response: HhSearchTransportResult) {
+  const refused = isCaptchaPage(response);
+  return { refused, restricted: !refused && isArticleRedirect(response) };
+}
+
+function refusalShape(response: HhSearchTransportResult, url: string): HhRefusalShape {
   return {
-    reason: isCaptchaPage(response.body) ? 'captcha' : 'refused',
+    reason: isCaptchaPage(response) ? 'captcha' : 'refused',
+    vacancyId: pathOf(url).split('/').at(-1) ?? '',
+    title: (/<title[^>]*>([^<]*)/i.exec(response.body)?.[1] ?? '')
+      .trim()
+      .slice(0, LOGGED_TITLE_CHARS),
     code: response.status,
     route: response.via ?? 'direct',
-    captcha: CAPTCHA_MARKER.test(response.body),
+    captcha: CAPTCHA_WORD.test(response.body),
     vacancyState: VACANCY_STATUS_MARKER.test(response.body),
     length: response.body.length,
     ...(response.retryAfterMs !== undefined ? { retryAfterMs: response.retryAfterMs } : {}),
@@ -344,8 +377,8 @@ export class HhVacancyDescriptionLoader {
   }
 
   /** Пишет вид отказа в журнал; отвечает, капча ли это. */
-  private reportRefusal(response: HhSearchTransportResult): boolean {
-    const shape = refusalShape(response);
+  private reportRefusal(response: HhSearchTransportResult, url: string): boolean {
+    const shape = refusalShape(response, url);
     this.options.onRefusal?.(shape);
     return shape.reason === 'captcha';
   }
@@ -371,9 +404,9 @@ export class HhVacancyDescriptionLoader {
       if (isGoneAnswer(response.status, response.body)) details = { archived: true, skills: [] };
       else if (response.status === 200) {
         details = detailsFromPage(response.body);
-        if (!details && isCaptchaPage(response.body)) refused = true;
+        if (!details) ({ refused, restricted } = pageWithoutText(response));
       }
-      if (refused) captcha = this.reportRefusal(response);
+      if (refused) captcha = this.reportRefusal(response, url);
     } catch {
       transient = true;
     }

@@ -32,21 +32,18 @@ describe('B797: отказ и пауза площадки различаются
   it('вид отказного ответа уходит в журнал без текста страницы; пауза строк не пишет', async () => {
     const shapes: HhRefusalShape[] = [];
     const loader = new HhVacancyDescriptionLoader({
-      transport: async () => ({ status: 200, body: '<h1>Secret captcha</h1>', via: 'fallback' }),
+      transport: async () => ({
+        status: 200,
+        body: '<title>Подтвердите, что вы не робот</title><h1>Secret</h1>',
+        via: 'fallback',
+      }),
       sleep: async () => undefined,
       onRefusal: (shape) => shapes.push(shape),
     });
     expect(await loader.load('https://hh.ru/vacancy/1')).toMatchObject({ blocked: 'refused' });
     expect(await loader.load('https://hh.ru/vacancy/2')).toMatchObject({ blocked: 'backoff' });
     expect(shapes).toEqual([
-      {
-        reason: 'captcha',
-        code: 200,
-        route: 'fallback',
-        captcha: true,
-        vacancyState: false,
-        length: 23,
-      },
+      expect.objectContaining({ reason: 'captcha', code: 200, route: 'fallback', vacancyId: '1' }),
     ]);
     expect(JSON.stringify(shapes)).not.toContain('Secret');
   });

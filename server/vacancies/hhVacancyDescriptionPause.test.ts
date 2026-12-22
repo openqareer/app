@@ -6,14 +6,17 @@ import { createHhTextPauseStore, type HhTextPauseState } from './hhTextPause';
 import { HhVacancyDescriptionLoader, type HhRefusalShape } from './hhVacancyDescription';
 
 const CARD = '<main><div data-qa="vacancy-description"><p>Полное описание</p></div></main>';
-const CAPTCHA = '<html>showcaptcha</html>';
+const CAPTCHA = '<html><title>Подтвердите, что вы не робот</title></html>';
+/** Партнёрская вакансия: hh уводит на статью; слово captcha есть в переводах каждой страницы. */
+const ARTICLE =
+  '<html><title>Яндекс Еда. Курьер</title><script>error.signup.captcha.invalid</script></html>';
 const MINUTE = 60_000;
 
 /** Одна «база» на несколько загрузчиков: перезапуск процесса — новый загрузчик. */
 function world() {
   let now = 0;
   let saved: HhTextPauseState | undefined;
-  let answer = { status: 200, body: CAPTCHA };
+  let answer: { status: number; body: string; finalUrl?: string } = { status: 200, body: CAPTCHA };
   let requests = 0;
   let next = 0;
   const shapes: HhRefusalShape[] = [];
@@ -35,7 +38,8 @@ function world() {
     start,
     shapes,
     load: (loader: HhVacancyDescriptionLoader) => loader.load(`https://hh.ru/vacancy/${++next}`),
-    answer: (status: number, body: string) => (answer = { status, body }),
+    answer: (status: number, body: string, finalUrl?: string) =>
+      (answer = { status, body, ...(finalUrl ? { finalUrl } : {}) }),
     requests: () => requests,
     pauseMs: () => (saved?.until ?? 0) - now,
     waitOut: () => (now = saved?.until ?? now),
@@ -101,6 +105,44 @@ describe('B901: пауза после отказа hh переживает пе�
     hh.answer(429, '');
     await hh.load(hh.start());
     expect(hh.shapes.map((shape) => shape.reason)).toEqual(['captcha', 'refused']);
+  });
+});
+
+describe('B901: капчу узнаём по её странице, а не по слову', () => {
+  it('страница капчи останавливает запросы и названа в журнале вместе с вакансией', async () => {
+    const hh = world();
+    const loader = hh.start();
+    expect(await hh.load(loader)).toMatchObject({ blocked: 'refused' });
+    expect(hh.shapes).toEqual([
+      expect.objectContaining({
+        reason: 'captcha',
+        vacancyId: '1',
+        title: 'Подтвердите, что вы не робот',
+      }),
+    ]);
+  });
+
+  it('страница без состояния и без капчи — неудача одной записи, паузы нет', async () => {
+    const hh = world();
+    hh.answer(200, ARTICLE);
+    const loader = hh.start();
+    expect(await hh.load(loader)).toBeUndefined();
+    expect(await hh.load(loader)).toBeUndefined();
+    expect(hh.requests()).toBe(2);
+    expect(hh.shapes).toEqual([]);
+  });
+
+  it('переход на статью hh — у записи не будет текста, как у скрытой', async () => {
+    const hh = world();
+    hh.answer(200, ARTICLE, 'https://hh.ru/article/32027');
+    expect(await hh.load(hh.start())).toMatchObject({ restricted: true });
+    expect(hh.shapes).toEqual([]);
+  });
+
+  it('адрес капчи — капча, даже если заголовок другой', async () => {
+    const hh = world();
+    hh.answer(200, ARTICLE, 'https://hh.ru/account/captcha?state=x');
+    expect(await hh.load(hh.start())).toMatchObject({ blocked: 'refused' });
   });
 });
 
