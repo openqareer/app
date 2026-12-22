@@ -36,9 +36,7 @@ function ConsultationRow({ consultation }: { readonly consultation: TariffConsul
   );
 }
 
-/** Автоотклики ещё не запущены: на Max вместо остатка — «скоро», как на лендинге. */
 function quotaValue(quota: TariffQuotaStatus): string {
-  if (quota.key === 'auto_applications') return 'скоро';
   if (quota.limit === null || quota.remaining === null) return 'без лимита';
   return `${formatQuotaNumber(quota.remaining)} из ${formatQuotaNumber(quota.limit)}`;
 }
@@ -48,7 +46,8 @@ export function TariffQuotaList({ summary }: { readonly summary: TariffQuotaSumm
   const available = summary.quotas.filter(
     (quota) =>
       quota.key !== 'coach_turns' &&
-      (quota.key !== 'auto_applications' || summary.plan === 'max') &&
+      // Строка автооткликов появится с их запуском.
+      quota.key !== 'auto_applications' &&
       (quota.limit === null || quota.limit > 0),
   );
   const consultation = summary.consultation ?? null;

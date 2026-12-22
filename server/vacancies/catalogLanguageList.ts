@@ -33,6 +33,13 @@ export interface LanguageList {
 const TTL_MS = 5 * 60_000;
 const MAX_LISTS = 300;
 const MAX_REMEMBERED = 100_000;
+/**
+ * Фильтр читает базу синхронно. Без общего предела корень языка просматривал по 4 000 строк на
+ * каждый из 19 городов: на базе прода до 6,7 с (23.12). 6 000 строк — меньше секунды.
+ */
+export const FILTER_SCAN_BUDGET = 6000;
+/** Предел одного города — тот же, что у русского списка (`FACET_SCAN_CAP`). */
+const FILTER_SCAN_PER_PLACE = 4000;
 /** Столько вакансий одного работодателя стоят подряд с самыми свежими. */
 const PER_EMPLOYER = 2;
 
@@ -89,11 +96,18 @@ function ordered(code: CatalogLanguage, rows: readonly Row[]): string[] {
 function read(reader: EntriesReader, request: LanguageListRequest): LanguageList | undefined {
   const rows = new Map<string, Row>();
   let complete = true;
+  const filtered =
+    request.format !== undefined || request.salaryFrom !== undefined || Boolean(request.company);
+  const scanCap = Math.min(
+    FILTER_SCAN_PER_PLACE,
+    Math.floor(FILTER_SCAN_BUDGET / request.places.length),
+  );
   for (const place of request.places) {
     const page = reader({
       limit: request.perPlace,
       place,
       knownTotal: 0,
+      ...(filtered ? { scanCap } : {}),
       ...(request.role ? { role: request.role } : {}),
       ...(request.format ? { format: request.format } : {}),
       ...(request.salaryFrom !== undefined ? { salaryFrom: request.salaryFrom } : {}),

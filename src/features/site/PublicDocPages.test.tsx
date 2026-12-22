@@ -47,7 +47,7 @@ describe('/tariffs page', () => {
     expect(html).toContain('Рекомендуем');
     expect(html).toContain('pg-btn is-primary" href="/signup?plan=pro&amp;from=tariffs"');
     expect(html).toContain('Сопроводительное письмо и резюме под вакансию: 150 в месяц');
-    expect(html).toContain('Автоотклики (скоро)');
+    expect(html).not.toMatch(/автоотклик|скоро/iu);
     expect(html).toContain('ИИ карьерный консультант: без ограничений');
     expect(html).not.toMatch(/ходов|токен|анонимный режим/iu);
     expect(html).not.toContain('Эксперт проверит');
