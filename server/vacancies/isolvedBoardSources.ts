@@ -3,7 +3,7 @@ import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacan
 import { createFeedClient, FeedHttpError, type FeedClient } from './freehire/feedClient';
 import { readJsonLdPostings, type JsonLdPosting } from './freehire/jsonLdPosting';
 import { readSitemap } from './freehire/sitemapJsonLdFeed';
-import { buildJsonVacancy, fromIso, UNREADABLE } from './jsonVacancyRecord';
+import { buildJsonVacancy, fromIso, UNKNOWN_PUBLISHED_AT, UNREADABLE } from './jsonVacancyRecord';
 import type { SourceReading } from './multiSourceVacancyEngine';
 import { createPlatformPacer } from './pacedPlatforms';
 import { HOST_RATE_LIMIT_PAUSE_MS } from './syncWave';
@@ -117,7 +117,7 @@ function toVacancy(
     fullDescription: body && body !== posting.title ? posting.description : undefined,
     skills: [],
     url: listed.url,
-    publishedAt: day ? fromIso(day) : observedAt,
+    publishedAt: day ? fromIso(day) : UNKNOWN_PUBLISHED_AT,
   });
 }
 

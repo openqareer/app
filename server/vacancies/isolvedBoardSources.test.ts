@@ -5,6 +5,7 @@ import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { atsBoardSource } from './atsBoardSources';
 import type { FeedClient } from './freehire/feedClient';
 import { fetchIsolvedBoard, type IsolvedProvider } from './isolvedBoardSources';
+import { UNKNOWN_PUBLISHED_AT } from './jsonVacancyRecord';
 import { pacedPlatformOf } from './pacedPlatforms';
 import { HOST_RATE_LIMIT_PAUSE_MS } from './syncWave';
 
@@ -97,6 +98,17 @@ describe('B910: ApplicantPro и isolved Hire', () => {
       expect(vacancy?.id).toMatch(new RegExp(`^ats-${provider}-${board}:\\d+$`));
     },
   );
+
+  it('площадка не назвала дату: вакансия не выдаётся за сегодняшнюю', async () => {
+    const undated = page.replace(/datePosted/g, 'dateRemoved');
+    const fake = fakeClient((url) =>
+      url.endsWith('/sitemap.xml') ? sitemap('employer.applicantpro.com', [1]) : undated,
+    );
+
+    const reading = await read('applicantpro', 'employer', fake);
+
+    expect(reading.vacancies.map((v) => v.publishedAt)).toEqual([UNKNOWN_PUBLISHED_AT]);
+  });
 
   it('известную вакансию с текстом повторно не читает и отмечает увиденной сейчас', async () => {
     const map = sitemap('acme.applicantpro.com', [1, 2]);
