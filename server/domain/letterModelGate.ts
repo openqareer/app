@@ -9,6 +9,7 @@ import { withWrittenAmounts } from './writtenAmounts';
 import { letterPlaceCheck, residenceClaims } from './letterPlaces';
 import { missesVerbWithPosition } from './letterGrammar';
 import { distortedWords } from './letterWordDistortion';
+import { hasEnglishWord } from './letterEnglishWords';
 import { belongsToSentence, ownedLines, type OwnedLine } from './letterNumberOwner';
 
 export interface LetterGateSources {
@@ -32,7 +33,7 @@ export interface LetterGateSources {
   readonly resumeAttached?: boolean;
 }
 
-export type LetterGateRule = 'number' | 'name' | 'resume' | 'cyrillic' | 'distorted' | 'recipient' | 'place' | 'grammar';
+export type LetterGateRule = 'number' | 'name' | 'resume' | 'cyrillic' | 'distorted' | 'recipient' | 'place' | 'grammar' | 'english';
 
 export interface LetterGateViolation {
   readonly rule: LetterGateRule;
@@ -404,6 +405,8 @@ export function reviewLetterBody(body: string, sources: LetterGateSources): Lett
   // Модель сама выбирает язык письма и может разойтись с определением по вакансии.
   const language = /\p{Script=Cyrillic}/u.test(body) ? sources.language : 'en';
   const sentences = sentencesOf(body);
+  const russian = language === 'ru' && !isLatinLetter(body);
+  const companies = companyNames(sources);
   const hasForeignPlace = letterPlaceCheck({
     candidate: [...profileSentences, ...(sources.conditions ?? []).filter((text) => !NEGATED.test(text))],
     ...(sources.vacancyLocation ? { vacancyLocation: sources.vacancyLocation } : {}),
@@ -420,6 +423,7 @@ export function reviewLetterBody(body: string, sources: LetterGateSources): Lett
       ['number', hasForeignNumber(own, known, profile) || gluesGrowthToAmount(sentence, profileSentences) || movesAmount(own, profileLines)],
       ['name', hasForeignName(sentence, names, language)],
       ['place', hasForeignPlace(sentence)],
+      ['english', russian && hasEnglishWord(own, companies)],
     ];
     return checks.filter(([, failed]) => failed).map(([rule]) => ({ rule, sentence }));
   });
@@ -433,7 +437,6 @@ export function reviewLetterBody(body: string, sources: LetterGateSources): Lett
   const ungrammatical = sources.language === 'ru'
     ? sentences.filter(missesVerbWithPosition).map((sentence) => ({ rule: 'grammar' as const, sentence }))
     : [];
-  const companies = companyNames(sources);
   const cyrillic = isLatinLetter(body)
     ? sentences.filter((sentence) => hasForeignCyrillic(sentence, companies)).map((sentence) => ({ rule: 'cyrillic' as const, sentence }))
     : [];
