@@ -2,6 +2,7 @@
  * B803: страна работодателя — по каждой пятой порции вакансий раз в сутки: доля страны работодателя от
  * этого не меняется, а чтение впятеро короче.
  */
+import { MATCH_ROW_SCANS, matchField } from '../matchRowTable';
 import type { DatabaseSync } from 'node:sqlite';
 import { schedulePersistedJob } from '../../maintenance/persistedJobSchedule';
 import { marketSalaryCountry } from '../marketSalary/marketSalaryCountry';
@@ -25,9 +26,11 @@ const PAUSE_MS = 50;
 const FIRST_RUN_MS = 20 * 60_000;
 const INTERVAL_MS = 24 * 60 * 60_000;
 
-const SLICE_SQL = `SELECT json_extract(cluster_json, '$.company') AS company,
-    json_extract(cluster_json, '$.location') AS location
-  FROM vacancy_cluster_input WHERE rowid > ? AND rowid <= ?`;
+const sliceSql = (
+  rows: string,
+): string => `SELECT ${matchField('projection', 'company')} AS company,
+    ${matchField('projection', 'location')} AS location
+  FROM (${rows})`;
 
 export async function computeEmployerCountries(
   database: DatabaseSync,
@@ -35,24 +38,28 @@ export async function computeEmployerCountries(
 ): Promise<Map<string, string>> {
   const { sliceRows = SLICE_ROWS, every = EVERY } = options;
   const pause = options.pause ?? (() => new Promise<void>((done) => setTimeout(done, PAUSE_MS)));
-  const { last } = database
-    .prepare('SELECT coalesce(max(rowid), 0) AS last FROM vacancy_cluster_input')
-    .get() as { last: number };
-  const slice = database.prepare(SLICE_SQL);
   const counts = new Map<string, Map<string, number>>();
-  for (let from = 0; from < last; from += sliceRows * every) {
-    if (from > 0) await pause();
-    const rows = slice.all(from, from + sliceRows) as {
-      company: string | null;
-      location: string | null;
-    }[];
-    for (const { company, location } of rows) {
-      const country = company ? marketSalaryCountry(location) : undefined;
-      if (!company || !country) continue;
-      const key = employerKey(company);
-      const known = counts.get(key) ?? new Map<string, number>();
-      known.set(country, (known.get(country) ?? 0) + 1);
-      counts.set(key, known);
+  const count = (company: string, country: string) => {
+    const key = employerKey(company);
+    const known = counts.get(key) ?? new Map<string, number>();
+    known.set(country, (known.get(country) ?? 0) + 1);
+    counts.set(key, known);
+  };
+  for (const { table, rows } of MATCH_ROW_SCANS) {
+    const { last } = database
+      .prepare(`SELECT coalesce(max(rowid), 0) AS last FROM ${table}`)
+      .get() as { last: number };
+    const slice = database.prepare(sliceSql(rows));
+    for (let from = 0; from < last; from += sliceRows * every) {
+      if (from > 0) await pause();
+      const found = slice.all(from, from + sliceRows) as {
+        company: string | null;
+        location: string | null;
+      }[];
+      for (const { company, location } of found) {
+        const country = company ? marketSalaryCountry(location) : undefined;
+        if (company && country) count(company, country);
+      }
     }
   }
   return new Map(

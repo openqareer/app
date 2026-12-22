@@ -3,6 +3,7 @@ import type { TariffFeatureId } from '../../../../server/billing/tariffFeatures'
 /** Какая закрытая по тарифу функция стоит за узлом карты (B836); остальные узлы открыты всем. */
 export const NODE_FEATURE: Readonly<Record<string, TariffFeatureId>> = {
   a02: 'company_connections',
+  p11: 'company_connections',
   d01: 'adaptation',
   d01a: 'adaptation',
   d01b: 'adaptation',

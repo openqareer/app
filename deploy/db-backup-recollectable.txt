@@ -16,6 +16,7 @@ vacancy_match_facts*
 pool_source_counts*
 vacancy_pool_index
 vacancy_cluster_input
+vacancy_match_row
 vacancy_cluster_keys
 vacancy_clusters
 vacancy_semantic

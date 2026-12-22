@@ -286,6 +286,26 @@ describe('очередь «отправить вручную»', () => {
     expect(candidates.getApplication(candidateId, applicationId)?.stage).toBe('saved');
   });
 
+  it('B868: приложение увидело в LinkedIn закрытую вакансию — отклик в архиве с этой причиной', async () => {
+    const { call, candidates, candidateId } = await setup();
+    const { applicationId } = (await call('POST', QUEUE, put)).json().data;
+    await prepared(call);
+    expect((await call('POST', `${QUEUE}/cluster-99/closed`, {})).statusCode).toBe(200);
+    expect(candidates.getApplication(candidateId, applicationId)).toMatchObject({
+      stage: 'archived',
+      archiveReason: 'vacancy_closed',
+    });
+    expect((await call('GET', QUEUE)).json().data).toEqual([]);
+  });
+
+  it('B868: вакансию не из LinkedIn отчётом приложения не закрыть', async () => {
+    const { call } = await setup({ primaryUrl: 'https://careers.example.com/jobs/99' });
+    await call('POST', QUEUE, put);
+    await prepared(call);
+    expect((await call('POST', `${QUEUE}/cluster-99/closed`, {})).statusCode).toBe(404);
+    expect((await call('GET', QUEUE)).json().data).toHaveLength(1);
+  });
+
   it('с чужого origin не ставит, не отмечает и не убирает', async () => {
     const { call } = await setup();
     const evil = 'https://evil.example';
@@ -293,7 +313,7 @@ describe('очередь «отправить вручную»', () => {
     expect((await call('GET', QUEUE)).json().data).toEqual([]);
     await call('POST', QUEUE, put);
     await prepared(call);
-    for (const tail of ['sent', 'skip']) {
+    for (const tail of ['sent', 'skip', 'closed']) {
       expect((await call('POST', `${QUEUE}/cluster-99/${tail}`, {}, evil)).statusCode).toBe(403);
     }
     expect((await call('GET', QUEUE)).json().data).toHaveLength(1);

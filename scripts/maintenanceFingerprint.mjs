@@ -21,6 +21,7 @@ export const MAINTENANCE_FILES = [
   // so activating new reconciliation code restarts the pages worker with the same release.
   'freehire-pages-run.mjs',
   'heavy-read-worker.mjs',
+  'text-fetch-worker.mjs',
   'data',
   // Shared code of the two freehire pages bundles. Not all of `chunks/`: the other
   // chunks belong to tools run by hand and must not restart maintenance.
