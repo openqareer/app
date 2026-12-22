@@ -398,3 +398,30 @@ describe('B868: повтор после потерянной даты оконч
     expect(await create()).toEqual({ ok: true, copyId: 'new' });
   });
 });
+
+describe('B868: страница отдала не все места', () => {
+  const read = (cut: 'new' | 'src') =>
+    deps.readContent.mockImplementation(async (entry: { id: string; title: string }) => ({
+      id: entry.id,
+      title: entry.title,
+      text: 'x',
+      sections: {
+        title: entry.title,
+        about: '',
+        skills: [],
+        places: PLACES,
+        placesComplete: entry.id !== cut,
+      },
+    }));
+
+  it('копия, прочитанная не целиком, не становится готовой', async () => {
+    read('new');
+    expect(await create()).toEqual({ ok: false, code: 'copy_not_read' });
+    expect(saved.at(-1)).toMatchObject({ stage: 'hidden' });
+  });
+
+  it('исходное, прочитанное не целиком, готовности не даёт', async () => {
+    read('src');
+    expect(await create()).toEqual({ ok: false, code: 'source_not_read' });
+  });
+});

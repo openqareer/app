@@ -111,6 +111,9 @@ export function sectionsOf(parsed: ParsedResume, fallbackTitle: string): HhResum
         HH_SECTION_TEXT_MAX_LENGTH,
       ),
     })),
+    ...(parsed.experienceComplete === undefined
+      ? {}
+      : { placesComplete: parsed.experienceComplete }),
   };
 }
 

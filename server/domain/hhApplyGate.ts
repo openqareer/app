@@ -59,9 +59,10 @@ export function hhCopyAsRead(snapshot: HhResumeSnapshot, copy: HhResumeCopy): Hh
     ...(snapshot.selected ? [snapshot.selected] : []),
     ...(snapshot.contents ?? []),
   ].find((content) => content.id === copy.copyId && content.sections?.places.length);
-  return !read?.sections || hhPlacesSingle(read.sections.places)
-    ? copy
-    : { ...copy, stage: 'hidden' };
+  if (!read?.sections) return copy;
+  // Не все места видны — одну версию каждого не доказать.
+  const proven = read.sections.placesComplete !== false && hhPlacesSingle(read.sections.places);
+  return proven ? copy : { ...copy, stage: 'hidden' };
 }
 
 export function hhApplyGate(input: HhApplyGateInput): HhApplyGateResult {

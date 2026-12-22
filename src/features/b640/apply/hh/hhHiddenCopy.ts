@@ -6,7 +6,7 @@ import {
   type HhResumeContent,
   type HhResumeCopy,
   type HhResumeEdit,
-  type HhResumePlace,
+  type HhResumeSections,
   type HhResumeSummary,
 } from '../../../../../shared/hhCandidateSession';
 import type { HhResumeItem } from '../../../connections/hhSessionPoll';
@@ -272,20 +272,23 @@ async function fill(
   onStep({ kind: 'filling', done: queue.length, total: queue.length });
   await hidden(deps, copy);
   const after = await readCopy(deps, copy.copyId);
-  await proven(deps, input.source, after.sections?.places ?? []);
+  await proven(deps, input.source, after.sections);
 }
 
-/** B868: готова, только когда hh.ru показывает по одной версии каждого места с прежним сроком. */
+/** B868: готова, только когда hh.ru показывает все места, по одной версии и с прежним сроком. */
 async function proven(
   deps: HiddenCopyDeps,
   source: HhResumeSummary,
-  places: readonly HhResumePlace[],
+  copy: HhResumeSections | undefined,
 ): Promise<void> {
+  const places = copy?.places ?? [];
   if (!hhPlacesSingle(places)) stop('versions_ambiguous');
+  if (copy?.placesComplete === false) stop('copy_not_read');
   const listed = (await listOf(deps)).find((entry) => entry.id === source.id);
   const url = `https://hh.ru/resume/${source.id}`;
   const original = await deps.readContent(listed ?? { ...source, url });
-  if (!hhSectionsRead(original.sections)) stop('source_not_read');
+  const unread = !hhSectionsRead(original.sections) || original.sections.placesComplete === false;
+  if (unread) stop('source_not_read');
   else if (!hhPeriodsKept(places, original.sections.places)) stop('end_date_lost');
 }
 

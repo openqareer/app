@@ -459,6 +459,14 @@ describe('B868: испорченной копией отклик не уходи
     expect(await refusal(app, 'copy1')).toBeUndefined();
   });
 
+  it('копия, прочитанная не целиком, не готова', async () => {
+    const { app } = await withCopy();
+    const cut = read([PLACE]);
+    const sections = { ...cut.selected.sections, placesComplete: false };
+    await call(app, 'PUT', RESUMES, flagged, { ...cut, selected: { ...cut.selected, sections } });
+    expect(await refusal(app, 'copy1')).toBe('hh_copy_not_ready');
+  });
+
   it('неподтверждённая запись возвращает копию в «не готова»', async () => {
     const { app } = await withCopy();
     const mark = (resumeId: string) =>

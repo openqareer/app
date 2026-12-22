@@ -72,6 +72,16 @@ export interface HhResumeSections {
   readonly aboutRead?: boolean;
   readonly skills: readonly string[];
   readonly places: readonly HhResumePlace[];
+  /** B868: hh.ru сворачивает места; `false` — раскрыть не вышло. Нет признака — читали без проверки. */
+  readonly placesComplete?: boolean;
+}
+
+/** Сколько мест hh.ru показывает в странице резюме, пока список не раскрыт. */
+export const HH_PLACES_SHOWN = 3;
+
+/** Прочитано без проверки, все ли места видны, а свернуться было чему. */
+export function hhPlacesUnchecked(sections: HhResumeSections | undefined): boolean {
+  return sections?.placesComplete === undefined && (sections?.places.length ?? 0) >= HH_PLACES_SHOWN;
 }
 
 /**
