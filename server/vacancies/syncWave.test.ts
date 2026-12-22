@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { companyLanePerHost, pickCompanyLane, pickWave, type ChannelTier } from './syncWave';
+import { companyLanePerHost, pickCompanyLane, pickWave, type ChannelTier,
+  laneOrderMs,
+} from './syncWave';
 
 const items = (tier: ChannelTier, n: number) =>
   Array.from({ length: n }, (_, i) => ({ id: `t${tier}-${i}`, tier }));
@@ -132,5 +134,24 @@ describe('B903 — предел времени на старт опросов', 
   it('the start budget is a named constant of four minutes', async () => {
     const { COMPANY_LANE_START_BUDGET_MS } = await import('./syncWave');
     expect(COMPANY_LANE_START_BUDGET_MS).toBe(240_000);
+  });
+});
+
+describe('laneOrderMs (B903: доски с открытыми вакансиями впереди пустых)', () => {
+  const now = 1_000 * 24 * 60 * 60 * 1_000;
+  const daysAgo = (days: number) => now - days * 24 * 60 * 60 * 1_000;
+
+  it('keeps the real age for a board with open vacancies', () => {
+    expect(laneOrderMs(daysAgo(2), 5, now)).toBe(daysAgo(2));
+  });
+
+  it('an empty board waits three times longer for the same place in the queue', () => {
+    expect(laneOrderMs(daysAgo(6), 0, now)).toBe(daysAgo(2));
+    expect(laneOrderMs(daysAgo(3), 7, now)).toBeLessThan(laneOrderMs(daysAgo(6), 0, now));
+    expect(laneOrderMs(daysAgo(12), 0, now)).toBeLessThan(laneOrderMs(daysAgo(3), 7, now));
+  });
+
+  it('a never-read board stays first even without vacancies', () => {
+    expect(laneOrderMs(0, 0, now)).toBe(0);
   });
 });

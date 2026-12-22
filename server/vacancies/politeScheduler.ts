@@ -399,6 +399,11 @@ export class PoliteScheduler {
     return this.states.size;
   }
 
+  /** Когда площадка последний раз читалась удачно; 0 — ни разу. */
+  public lastSuccessMs(sourceId: string): number {
+    return this.states.get(sourceId)?.lastSuccessAtMs ?? 0;
+  }
+
   public exportState(): Record<string, SourceScheduleState> {
     const result: Record<string, SourceScheduleState> = {};
     for (const [id, state] of this.states.entries()) {

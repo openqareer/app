@@ -1,3 +1,4 @@
+import { noteStall } from './vacancies/syncStages';
 import { poolRepackMode } from './vacancies/poolRepack';
 import { schedulePoolRepack } from './vacancies/poolRepackSchedule';
 import { headRecheckMode } from './vacancies/headRecheck';
@@ -547,6 +548,7 @@ try {
   startEventLoopDelayLog(log, {
     onStall: (ms, cpuMs) => {
       recordStepStall(ms);
+      noteStall(ms);
       recordEventLoopStall(ms);
       void stallProfile.onStall(ms, cpuMs);
     },
