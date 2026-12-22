@@ -102,6 +102,49 @@ impl Default for DesktopNotificationState {
 
 pub struct TrayNotificationToggle(pub MenuItem<Wry>);
 
+/// Пункты меню без состояния: их подпись меняется только вместе с языком.
+pub struct TrayStaticItems {
+    open: MenuItem<Wry>,
+    quit: MenuItem<Wry>,
+}
+
+fn open_label() -> &'static str {
+    crate::shell_language::pick("Открыть openqareer", "Open openqareer")
+}
+
+fn quit_label() -> &'static str {
+    crate::shell_language::pick("Выйти", "Quit")
+}
+
+/// B874: окно называет свой язык (`ru` или `en`), меню в трее переходит на него.
+#[tauri::command]
+pub fn set_shell_language(
+    app: AppHandle,
+    language: String,
+    items: State<'_, TrayStaticItems>,
+    toggle: State<'_, TrayNotificationToggle>,
+) -> Result<(), String> {
+    crate::shell_language::set(language == "ru");
+    items
+        .open
+        .set_text(open_label())
+        .map_err(|_| "tray_menu_update_failed".to_string())?;
+    items
+        .quit
+        .set_text(quit_label())
+        .map_err(|_| "tray_menu_update_failed".to_string())?;
+    let saved = read_state(&state_path(&app)?)?;
+    toggle
+        .0
+        .set_text(format_notification_menu_label(
+            crate::shell_language::is_russian(),
+            saved.enabled,
+            saved.permission_status,
+            saved.permission_reason.as_deref(),
+        ))
+        .map_err(|_| "tray_menu_update_failed".to_string())
+}
+
 #[tauri::command]
 pub fn get_desktop_notification_state(app: AppHandle) -> Result<DesktopNotificationState, String> {
     read_state(&state_path(&app)?)
@@ -128,6 +171,7 @@ pub fn update_desktop_notification_menu_state(
     toggle
         .0
         .set_text(format_notification_menu_label(
+            crate::shell_language::is_russian(),
             enabled,
             permission_status,
             reason.as_deref(),
@@ -427,24 +471,34 @@ fn map_macos_permission_status(status: UNAuthorizationStatus) -> PermissionStatu
 }
 
 fn format_notification_menu_label(
+    russian: bool,
     enabled: bool,
     permission_status: PermissionStatus,
     reason: Option<&str>,
 ) -> String {
+    let pick = |ru: &'static str, en: &'static str| if russian { ru } else { en };
     match permission_status {
-        PermissionStatus::Denied => "Уведомления: запрещены в настройках macOS".to_string(),
+        PermissionStatus::Denied => pick(
+            "Уведомления: запрещены в настройках macOS",
+            "Notifications blocked in macOS settings",
+        )
+        .to_string(),
         PermissionStatus::Unavailable => format!(
-            "Уведомления: недоступны — {}",
+            "{} {}",
+            pick("Уведомления: недоступны —", "Notifications unavailable:"),
             reason
                 .map(str::trim)
                 .filter(|value| !value.is_empty())
-                .unwrap_or("сбой службы уведомлений")
+                .unwrap_or(pick(
+                    "сбой службы уведомлений",
+                    "notification service error"
+                ))
         ),
         PermissionStatus::Granted | PermissionStatus::Unknown if enabled => {
-            "Уведомления: выключить".to_string()
+            pick("Уведомления: выключить", "Turn off notifications").to_string()
         }
         PermissionStatus::Granted | PermissionStatus::Unknown => {
-            "Уведомления: включить".to_string()
+            pick("Уведомления: включить", "Turn on notifications").to_string()
         }
     }
 }
@@ -509,17 +563,23 @@ pub fn configure_tray(app: &mut App) -> tauri::Result<()> {
     #[cfg(target_os = "macos")]
     install_macos_notification_delegate(app.handle().clone());
 
-    let open = MenuItem::with_id(app, "open_app", "Открыть openqareer", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open_app", open_label(), true, None::<&str>)?;
     let toggle = MenuItem::with_id(
         app,
         "toggle_notifications",
-        "Уведомления: включить",
+        format_notification_menu_label(
+            crate::shell_language::is_russian(),
+            false,
+            PermissionStatus::Unknown,
+            None,
+        ),
         true,
         None::<&str>,
     )?;
-    let quit = MenuItem::with_id(app, "quit_app", "Выйти", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit_app", quit_label(), true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &toggle, &quit])?;
     let _ = app.manage(TrayNotificationToggle(toggle));
+    let _ = app.manage(TrayStaticItems { open, quit });
 
     let icon = app
         .default_window_icon()
@@ -608,24 +668,37 @@ mod tests {
     #[test]
     fn formats_each_notification_menu_state() {
         assert_eq!(
-            format_notification_menu_label(false, PermissionStatus::Unknown, None),
+            format_notification_menu_label(true, false, PermissionStatus::Unknown, None),
             "Уведомления: включить"
         );
         assert_eq!(
-            format_notification_menu_label(true, PermissionStatus::Granted, None),
+            format_notification_menu_label(true, true, PermissionStatus::Granted, None),
             "Уведомления: выключить"
         );
         assert_eq!(
-            format_notification_menu_label(false, PermissionStatus::Denied, None),
+            format_notification_menu_label(true, false, PermissionStatus::Denied, None),
             "Уведомления: запрещены в настройках macOS"
         );
         assert_eq!(
             format_notification_menu_label(
+                true,
                 false,
                 PermissionStatus::Unavailable,
                 Some("ошибка IPC")
             ),
             "Уведомления: недоступны — ошибка IPC"
+        );
+    }
+
+    #[test]
+    fn formats_the_menu_in_english() {
+        assert_eq!(
+            format_notification_menu_label(false, false, PermissionStatus::Unknown, None),
+            "Turn on notifications"
+        );
+        assert_eq!(
+            format_notification_menu_label(false, false, PermissionStatus::Unavailable, None),
+            "Notifications unavailable: notification service error"
         );
     }
 

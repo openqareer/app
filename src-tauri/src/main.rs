@@ -48,6 +48,7 @@ mod recording_macos;
 mod recording_macos_mic;
 mod recording_upload;
 mod session_token_store;
+mod shell_language;
 mod sidecar_lifecycle;
 mod system_languages;
 mod tunnel_manager;
@@ -902,6 +903,7 @@ fn main() {
         .manage(device_settings::DeviceSettingsState::default())
         .setup(|app| {
             window_theme::open_main_window(app.handle())?;
+            shell_language::init();
             desktop_notify::configure_tray(app)?;
             recording::purge_leftovers(app.handle());
             device_settings::load_on_startup(app.handle());
@@ -994,6 +996,7 @@ fn main() {
             desktop_notify::get_desktop_notification_state,
             desktop_notify::save_desktop_notification_state,
             desktop_notify::update_desktop_notification_menu_state,
+            desktop_notify::set_shell_language,
             desktop_notify::log_desktop_notification_failure,
             desktop_notify::get_desktop_notification_permission_state,
             desktop_notify::request_desktop_notification_permission,

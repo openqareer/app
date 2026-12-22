@@ -42,7 +42,11 @@
       "icons/icon.png"
     ],
     "macOS": {
-      "entitlements": "Entitlements.plist"
+      "entitlements": "Entitlements.plist",
+      "files": {
+        "Resources/en.lproj/InfoPlist.strings": "lproj/en.lproj/InfoPlist.strings",
+        "Resources/ru.lproj/InfoPlist.strings": "lproj/ru.lproj/InfoPlist.strings"
+      }
     }
   },
   "plugins": {

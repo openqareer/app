@@ -1,11 +1,13 @@
 import {
+  acceptedInterfaceLanguage,
   isCabinetLanguage,
   SOURCE_LANGUAGE,
   type CabinetLanguage,
   type TranslatedLanguage,
 } from '../../../shared/i18n/language';
 import { authLanguageForHtmlLang, type AuthLanguage } from '../../../shared/authLanguagePath';
-import { isTauriEnvironment } from '../../services/desktop/desktopBridge';
+import { invokeDesktopCommand, isTauriEnvironment } from '../../services/desktop/desktopBridge';
+import { desktopLanguages } from './systemLanguages';
 
 /** Подсказка до ответа `/auth/me`: словарь нужен раньше, чем исполнятся модули кабинета. */
 export const INTERFACE_LANGUAGE_KEY = 'oq_interface_language';
@@ -29,6 +31,21 @@ function rememberLanguage(language: CabinetLanguage): void {
   } catch {
     // Хранилище закрыто: страница остаётся на русском.
   }
+  tellShell(language);
+}
+
+/** B874: меню в трее и индикатор записи пишет оболочка приложения, язык ей нужен тот же. */
+function tellShell(language: CabinetLanguage): void {
+  if (!isTauriEnvironment()) return;
+  const shellLanguage = language === SOURCE_LANGUAGE ? 'ru' : 'en';
+  void invokeDesktopCommand('set_shell_language', { language: shellLanguage }).catch(
+    () => undefined,
+  );
+}
+
+/** B874: без аккаунта язык берётся у системы: русский для русской, иначе английский. */
+function signedOutLanguage(tags: readonly string[]): 'ru' | 'en' {
+  return acceptedInterfaceLanguage(tags.join(','), ['ru', 'en']) ?? 'en';
 }
 
 async function applyDictionary(language: TranslatedLanguage): Promise<void> {
@@ -61,7 +78,34 @@ export function markLoadedLanguage(language: CabinetLanguage): void {
 
 /** Человек вышел: следующему на этом устройстве чужой язык не достаётся. */
 export function forgetInterfaceLanguage(): void {
-  rememberLanguage(SOURCE_LANGUAGE);
+  if (!isTauriEnvironment()) {
+    rememberLanguage(SOURCE_LANGUAGE);
+    return;
+  }
+  void desktopLanguages().then((tags) => {
+    // Пока словарь не грузили, окно говорит по-русски.
+    loadedLanguage ??= SOURCE_LANGUAGE;
+    syncInterfaceLanguage(signedOutLanguage(tags));
+  });
+}
+
+/**
+ * B874: запуск приложения, до первой отрисовки. Без сохранённого входа окно говорит на языке
+ * системы. Русскому ждать нечего: словарь не грузится, и вход в аккаунт на другом языке
+ * обходится без перезагрузки.
+ */
+export async function prepareDesktopSignInLanguage(hasSession: boolean): Promise<void> {
+  if (!hasSession) rememberLanguage(signedOutLanguage(await desktopLanguages()));
+  else tellShell(rememberedLanguage());
+  if (rememberedLanguage() !== SOURCE_LANGUAGE) await prepareInterfaceLanguage();
+}
+
+/**
+ * B874: страница «Войти в приложение» в браузере говорит на языке браузера. Загруженным
+ * кабинетом это не считается: иначе русский аккаунт перезагружал бы страницу по кругу.
+ */
+export async function prepareAppSignInLanguage(tags: readonly string[]): Promise<void> {
+  if (signedOutLanguage(tags) === 'en') await applyDictionary('en');
 }
 
 /**

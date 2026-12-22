@@ -50,12 +50,10 @@ import {
 } from './features/workspace/workspaceStorage';
 import type { ResumeImportSource } from './features/resume/resumeApi';
 import { clearCareerCabinetCache } from './features/cabinet/careerCabinetCache';
-import { SESSION_EXPIRED_TEXT } from './features/onboarding/firstRunSpecialState';
+import { sessionExpiredText } from './features/onboarding/firstRunSpecialState';
 import { readRememberedCabinetB640, rememberSignedIn } from './features/site/signedInFlag';
 import { forgetInterfaceLanguage, syncSessionLanguage } from './features/i18n/interfaceLanguage';
 import { APP_SIGN_IN_PATH } from './features/site/appSignIn';
-
-const EXPIRED_SESSION_NOTICE = SESSION_EXPIRED_TEXT;
 
 const AdminConsole = lazy(() => loadAdminConsole());
 const CareerWorkspaceShell = lazy(async () => {
@@ -70,7 +68,11 @@ const CabinetB640 = lazy(async () => {
 });
 // B760: устройство, где новый кабинет уже открывался, грузит его код рядом с /auth/me,
 // а не после ответа сессии. Сбой загрузки здесь молчит: lazy выше повторит и покажет ошибку.
-if (readRememberedCabinetB640()) void loadCabinetB640().catch(() => undefined);
+// B874: в приложении без входа кабинет заранее не грузим: его тексты вычислились бы
+// на языке прошлого аккаунта раньше, чем выбран язык системы.
+if (readRememberedCabinetB640() && (!isTauriEnvironment() || getStoredSessionToken())) {
+  void loadCabinetB640().catch(() => undefined);
+}
 const landingPage = preloadablePage(loadLandingPage);
 const LandingPage = landingPage.Page;
 const AuthSiteFrame = lazy(() =>
@@ -452,7 +454,7 @@ export default function App() {
       });
       setSessionError(undefined);
       expiredSessionNotice.current = true;
-      setSignInNotice(EXPIRED_SESSION_NOTICE);
+      setSignInNotice(sessionExpiredText());
       navigate('/login');
     };
     window.addEventListener(SESSION_EXPIRED_EVENT, handleExpired);
@@ -608,7 +610,7 @@ export default function App() {
       expiredSessionNotice.current = false;
       setSignInNotice(undefined);
     } else {
-      setSignInNotice(expiredSessionNotice.current ? EXPIRED_SESSION_NOTICE : undefined);
+      setSignInNotice(expiredSessionNotice.current ? sessionExpiredText() : undefined);
     }
     if (session === null) {
       clearCareerCabinetCache();

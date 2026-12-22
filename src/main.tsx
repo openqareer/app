@@ -19,6 +19,13 @@ import './features/desktopNotify/desktopNotificationService';
 import { splitAuthPath } from '../shared/authLanguagePath';
 import { loadAuthPages } from './features/site/authPagesLoader';
 import { prepareAuthLanguage } from './features/site/authLanguage';
+import { APP_SIGN_IN_PATH } from './features/site/appSignIn';
+import { getStoredSessionToken } from './features/coach/apiClient';
+import {
+  prepareAppSignInLanguage,
+  prepareDesktopSignInLanguage,
+} from './features/i18n/interfaceLanguage';
+import { readSavedDesktopSessionToken } from './services/desktop/desktopSessionToken';
 import { captureEmbeddedLandingStats } from './features/site/embeddedLandingStats';
 import { isTauriEnvironment } from './services/desktop/desktopBridge';
 import { installExternalLinkInterceptor } from './services/desktop/externalLinkInterceptor';
@@ -57,6 +64,11 @@ if (!isTauriEnvironment() && authPath.language !== 'ru') {
   // Keep the styled, disabled server form until its lazy module AND CSS are
   // ready. Otherwise createRoot commits an empty Suspense fallback in between.
   void loadAuthPages().then(mountApp);
+} else if (!isTauriEnvironment() && window.location.pathname === APP_SIGN_IN_PATH) {
+  // B874: открывается из приложения, поэтому язык — у браузера, а не у адреса.
+  void prepareAppSignInLanguage(navigator.languages)
+    .catch(() => undefined)
+    .then(mountApp);
 } else if (!isTauriEnvironment()) {
   // B577: a public page is loaded before the mount, so createRoot replaces the
   // prerendered page with the same page in one commit, never with an empty root.
@@ -64,7 +76,18 @@ if (!isTauriEnvironment() && authPath.language !== 'ru') {
     .catch(() => undefined)
     .then(mountApp);
 } else {
-  mountApp();
+  // B874: до входа окно говорит на языке системы.
+  void hasDesktopSession()
+    .then(prepareDesktopSignInLanguage)
+    .catch(() => undefined)
+    .then(mountApp);
+}
+
+/** Вход может лежать только в файле приложения: WebKit теряет `localStorage` (B327). */
+async function hasDesktopSession(): Promise<boolean> {
+  return Boolean(
+    getStoredSessionToken() ?? (await readSavedDesktopSessionToken().catch(() => null)),
+  );
 }
 
 if (isTauriEnvironment()) {

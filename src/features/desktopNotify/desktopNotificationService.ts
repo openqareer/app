@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { t } from '../../../shared/i18n/t';
 import { listen } from '@tauri-apps/api/event';
 import { listNotifications, type CandidateNotification } from '../notifications/notificationsApi';
 import { isTauriEnvironment } from '../../services/desktop/desktopBridge';
@@ -46,7 +47,7 @@ async function initializeDesktopNotificationService(): Promise<void> {
       void runToggleSafely();
     });
   } catch (error) {
-    await setUnavailable('не удалось подключить пункт меню', error, 'register_menu_toggle');
+    await setUnavailable(t('не удалось подключить пункт меню'), error, 'register_menu_toggle');
     return;
   }
 
@@ -63,7 +64,7 @@ async function initializeDesktopNotificationService(): Promise<void> {
     state = stateWithPermission(stored, await readPermission());
     await persistState(state);
   } catch (error) {
-    await setUnavailable('не удалось проверить разрешение', error, 'initialize');
+    await setUnavailable(t('не удалось проверить разрешение'), error, 'initialize');
   }
 
   window.addEventListener('online', handleOnline);
@@ -78,7 +79,7 @@ async function runToggleSafely(): Promise<void> {
     await initialization;
     await toggleNotifications();
   } catch (error) {
-    await setUnavailable('не удалось изменить настройку', error, 'toggle_notifications');
+    await setUnavailable(t('не удалось изменить настройку'), error, 'toggle_notifications');
   } finally {
     toggleInProgress = false;
   }
@@ -168,7 +169,7 @@ async function showEnableConfirmation(): Promise<boolean> {
   try {
     await invoke('show_desktop_notification', {
       title: 'OpenQareer',
-      body: 'Уведомления OpenQareer включены',
+      body: t('Уведомления OpenQareer включены'),
       target: 'notifications',
     });
     return true;
@@ -177,7 +178,7 @@ async function showEnableConfirmation(): Promise<boolean> {
       await setPermissionDenied(error, 'send_enable_confirmation');
     } else {
       await setUnavailable(
-        `не удалось показать тестовое уведомление: ${errorMessage(error)}`,
+        t('не удалось показать тестовое уведомление: {reason}', { reason: errorMessage(error) }),
         error,
         'send_enable_confirmation',
       );
@@ -259,7 +260,7 @@ async function showNotification(notice: DesktopNotificationNotice): Promise<bool
       await setPermissionDenied(error, 'show_notification');
     } else {
       await setUnavailable(
-        `не удалось показать уведомление: ${errorMessage(error)}`,
+        t('не удалось показать уведомление: {reason}', { reason: errorMessage(error) }),
         error,
         'show_notification',
       );
@@ -346,7 +347,7 @@ function emptyState(): StoredDesktopNotificationState {
     lastPollAt: null,
     seenIds: [],
     permissionStatus: 'unavailable',
-    permissionReason: 'сбой службы уведомлений',
+    permissionReason: t('сбой службы уведомлений'),
   };
 }
 
@@ -355,7 +356,7 @@ async function reportFailure(context: string, error: unknown): Promise<void> {
   try {
     await invoke('log_desktop_notification_failure', { context, reason });
   } catch (logError) {
-    const message = `[desktop-notify] ${context}: ${reason}; журнал недоступен: ${errorMessage(logError)}`;
+    const message = `[desktop-notify] ${context}: ${reason}; log unavailable: ${errorMessage(logError)}`;
     const reportError = (globalThis as typeof globalThis & { reportError?: (error: Error) => void })
       .reportError;
     if (reportError) {

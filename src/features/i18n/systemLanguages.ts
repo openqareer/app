@@ -2,7 +2,7 @@ import { invokeDesktopCommand, isTauriEnvironment } from '../../services/desktop
 
 const MAX_LANGUAGES = 10;
 
-async function desktopLanguages(): Promise<readonly string[]> {
+export async function desktopLanguages(): Promise<readonly string[]> {
   try {
     const languages = await invokeDesktopCommand<string[]>('system_languages');
     if (languages?.length) return languages;

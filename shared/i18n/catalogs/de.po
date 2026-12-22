@@ -1756,12 +1756,12 @@ msgid "hh.ru не даёт менять резюме под вакансию."
 msgstr "hh.ru erlaubt nicht, den Lebenslauf für diese Stelle zu bearbeiten."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/hh/useHhResumeApply.ts:27
+#: src/features/b640/apply/hh/useHhResumeApply.ts:29
 msgid "hh.ru не даёт менять этот раздел сейчас. Скопируйте текст и вставьте на hh.ru."
 msgstr "hh.ru erlaubt gerade nicht, diesen Abschnitt zu bearbeiten. Kopieren Sie den Text und fügen Sie ihn auf hh.ru ein."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/hh/useHhResumeApply.ts:31
+#: src/features/b640/apply/hh/useHhResumeApply.ts:33
 msgid "hh.ru не даёт убрать прежнее место из этого резюме. Скопируйте текст и вставьте на hh.ru."
 msgstr "hh.ru erlaubt nicht, die alte Position aus diesem Lebenslauf zu entfernen. Kopieren Sie den Text und fügen Sie ihn auf hh.ru ein."
 
@@ -1771,7 +1771,7 @@ msgid "hh.ru не загрузился, отклик не отправлен. П
 msgstr "hh.ru wurde nicht geladen, daher wurde Ihre Bewerbung nicht gesendet. Versuchen Sie es erneut."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/hh/useHhResumeApply.ts:25
+#: src/features/b640/apply/hh/useHhResumeApply.ts:27
 msgid "hh.ru не загрузился. Нажмите ещё раз."
 msgstr "hh.ru wurde nicht geladen. Versuchen Sie es erneut."
 
@@ -1816,7 +1816,7 @@ msgid "hh.ru не принял текст правки."
 msgstr "hh.ru hat den geänderten Text nicht akzeptiert."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/hh/useHhResumeApply.ts:28
+#: src/features/b640/apply/hh/useHhResumeApply.ts:30
 msgid "hh.ru не принял текст. Скопируйте его и поправьте на hh.ru."
 msgstr "hh.ru hat den Text nicht akzeptiert. Kopieren Sie ihn und bearbeiten Sie ihn auf hh.ru."
 
@@ -1841,13 +1841,13 @@ msgid "hh.ru показывает проверку — пройдите её в 
 msgstr "hh.ru zeigt eine Sicherheitsprüfung. Schließen Sie sie im Anmeldefenster ab."
 
 #. js-lingui-explicit-id
-#: server/routes/hhSessionRoutes.ts:169
+#: server/routes/hhSessionRoutes.ts:173
 #: src/features/b640/apply/hh/hhSendModel.ts:50
 msgid "hh.ru просил проверку. Следующий отклик через hh.ru — через час."
 msgstr "hh.ru hat eine Prüfung verlangt. In einer Stunde können Sie sich wieder über hh.ru bewerben."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/hh/useHhResumeApply.ts:22
+#: src/features/b640/apply/hh/useHhResumeApply.ts:24
 msgid "hh.ru просит подтвердить, что вы не робот: откройте окно hh.ru, подтвердите и нажмите ещё раз."
 msgstr "hh.ru will, dass Sie bestätigen, kein Roboter zu sein. Öffnen Sie das hh.ru-Fenster, bestätigen Sie und versuchen Sie es erneut."
 
@@ -1867,7 +1867,7 @@ msgid "hh.ru просит пройти проверку. Пройдите её �
 msgstr "hh.ru verlangt eine Prüfung. Schließen Sie sie im hh.ru-Fenster ab und senden Sie erneut."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/hh/useHhResumeApply.ts:38
+#: src/features/b640/apply/hh/useHhResumeApply.ts:40
 msgid "hh.ru сохранил правку, но проверить её не получилось. Откройте резюме на hh.ru и посмотрите раздел."
 msgstr "hh.ru hat die Änderung gespeichert, wir konnten sie aber nicht prüfen. Öffnen Sie den Lebenslauf auf hh.ru und sehen Sie sich den Abschnitt an."
 
@@ -2090,7 +2090,7 @@ msgid "Автоотклики"
 msgstr "Auto-Bewerbungen"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/DataScreen.tsx:243
+#: src/features/b640/account/DataScreen.tsx:249
 msgid "Автоотклики и публикации в LinkedIn"
 msgstr "Auto-Bewerbungen und LinkedIn-Beiträge"
 
@@ -2191,6 +2191,11 @@ msgstr "Asien und Ozeanien"
 #: src/features/b640/shell/navigation.ts:73
 msgid "Аккаунт"
 msgstr "Konto"
+
+#. js-lingui-explicit-id
+#: src/features/site/AppSignInPage.tsx:100
+msgid "Аккаунт {name}"
+msgstr "Konto {name}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/account/AccountDeletion.tsx:42
@@ -3030,7 +3035,7 @@ msgid "В профиле нет мест работы"
 msgstr "Ihr Profil enthält noch keine Stellen"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/ResumeStep.tsx:37
+#: src/features/b640/apply/ResumeStep.tsx:38
 msgid "В профиле нет мест работы."
 msgstr "Ihr Profil enthält keine Berufserfahrung."
 
@@ -3218,7 +3223,7 @@ msgid "В этом разделе сейчас нет вакансий"
 msgstr "In diesem Bereich gibt es derzeit keine Stellen"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/hh/useHhResumeApply.ts:33
+#: src/features/b640/apply/hh/useHhResumeApply.ts:35
 msgid "В этом резюме на hh.ru уже две версии этого места. Оставьте отмеченной одну и нажмите ещё раз."
 msgstr "Dieser hh.ru-Lebenslauf enthält bereits zwei Versionen dieser Station. Lassen Sie nur eine angehakt und drücken Sie erneut."
 
@@ -3459,21 +3464,21 @@ msgstr "Diese Stelle gehört nicht zu Ihren aktuellen Treffern."
 
 #. js-lingui-explicit-id
 #: server/routes/b640OwnVacancyRoutes.ts:79
-#: server/routes/b640VacancyCardRoutes.ts:79
-#: server/routes/b640VacancyCardRoutes.ts:94
-#: server/routes/b640VacancyCardRoutes.ts:126
-#: server/routes/b640VacancyCardRoutes.ts:144
+#: server/routes/b640VacancyCardRoutes.ts:106
+#: server/routes/b640VacancyCardRoutes.ts:121
+#: server/routes/b640VacancyCardRoutes.ts:153
+#: server/routes/b640VacancyCardRoutes.ts:171
 #: server/routes/candidateResumeVersionRoutes.ts:644
 #: server/routes/hhResumeVariantRoutes.ts:51
-#: server/routes/hhSessionRoutes.ts:312
-#: server/routes/hhSessionRoutes.ts:429
+#: server/routes/hhSessionRoutes.ts:343
+#: server/routes/hhSessionRoutes.ts:460
 #: server/routes/letterDraftRoutes.ts:60
 #: server/routes/manualApplyRoutes.ts:419
 #: server/routes/resumeEditRoutes.ts:61
 #: server/routes/roleSkillAssessmentFocus.ts:102
 #: server/routes/textVariantRoutes.ts:229
 #: server/routes/vacancyFitRoutes.ts:32
-#: server/routes/vacancyPitchRoutes.ts:191
+#: server/routes/vacancyPitchRoutes.ts:192
 #: server/routes/vacancyRoutes.ts:681
 msgid "Вакансия не найдена."
 msgstr "Stelle nicht gefunden."
@@ -3485,7 +3490,7 @@ msgstr "Stelle ausgeblendet"
 
 #. js-lingui-explicit-id
 #: server/routes/recruiterIntelligenceRoutes.ts:49
-#: server/routes/vacancyPitchRoutes.ts:187
+#: server/routes/vacancyPitchRoutes.ts:188
 msgid "Вакансия снята или обновилась — обновите список."
 msgstr "Diese Stelle wurde entfernt oder aktualisiert. Laden Sie die Liste neu."
 
@@ -3495,7 +3500,7 @@ msgid "Вакансия снята с hh.ru, отклик не отправле�
 msgstr "Die Stelle wurde von hh.ru entfernt, daher wurde Ihre Bewerbung nicht gesendet."
 
 #. js-lingui-explicit-id
-#: server/routes/b640VacancyCardRoutes.ts:76
+#: server/routes/b640VacancyCardRoutes.ts:103
 #: server/routes/vacancyRoutes.ts:679
 msgid "Вакансия снята с площадки."
 msgstr "Diese Stelle ist nicht mehr auf dem Jobportal."
@@ -3682,13 +3687,13 @@ msgid "ваша<h>, видна только вам</h>"
 msgstr "Ihre<h>, nur für Sie sichtbar</h>"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/ResumeStep.tsx:31
 #: src/features/b640/apply/ResumeStep.tsx:32
+#: src/features/b640/apply/ResumeStep.tsx:33
 msgid "Ваше общее резюме"
 msgstr "Ihr allgemeiner Lebenslauf"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/DataScreen.tsx:331
+#: src/features/b640/account/DataScreen.tsx:337
 msgid "Ваши данные"
 msgstr "Ihre Daten"
 
@@ -3890,12 +3895,12 @@ msgid "Ведение аккаунта и оптимизация профиля 
 msgstr "LinkedIn-Profil und Kontoführung"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/LetterFacts.tsx:78
+#: src/features/b640/apply/LetterFacts.tsx:79
 msgid "верно"
 msgstr "stimmt"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/LetterFacts.tsx:83
+#: src/features/b640/apply/LetterFacts.tsx:84
 #: src/features/b640/career/SkillResult.tsx:142
 #: src/features/b640/consultant/FactCard.tsx:34
 #: src/features/b640/diary/BaselineHint.tsx:110
@@ -4300,12 +4305,12 @@ msgid "Возвращайтесь сюда за ответами"
 msgstr "Schauen Sie hier für Antworten wieder vorbei"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/DataScreen.tsx:255
+#: src/features/b640/account/DataScreen.tsx:261
 msgid "Возобновить"
 msgstr "Fortsetzen"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/hh/useHhResumeApply.ts:21
+#: src/features/b640/apply/hh/useHhResumeApply.ts:23
 msgid "Войдите в hh.ru в окне приложения и нажмите ещё раз."
 msgstr "Melden Sie sich bei hh.ru im App-Fenster an und versuchen Sie es erneut."
 
@@ -4370,6 +4375,7 @@ msgstr "Melden Sie sich an, um Ihre Übereinstimmung zu sehen"
 
 #. js-lingui-explicit-id
 #: src/features/b640/platforms/hh/HhRaiseStatus.tsx:136
+#: src/features/site/AppSignInPage.tsx:114
 #: src/features/site/AuthPages.tsx:571
 #: src/features/site/EmailVerificationPage.tsx:368
 #: src/features/site/MatchDialog.tsx:185
@@ -4391,6 +4397,11 @@ msgstr "Bei hh.ru anmelden"
 #: src/features/site/TwoFactorLoginStep.tsx:55
 msgid "Войти в кабинет"
 msgstr "Anmelden"
+
+#. js-lingui-explicit-id
+#: src/features/site/AppSignInPage.tsx:144
+msgid "Войти в приложение OpenQareer на этом Mac"
+msgstr "In der OpenQareer-App auf diesem Mac anmelden"
 
 #. js-lingui-explicit-id
 #: server/data/notificationPolicy.ts:136
@@ -4804,6 +4815,11 @@ msgid "Вход в кабинет"
 msgstr "Anmeldung"
 
 #. js-lingui-explicit-id
+#: src/features/site/AppSignInPage.tsx:36
+msgid "Вход в приложение"
+msgstr "Anmeldung in der App"
+
+#. js-lingui-explicit-id
 #: server/auth/appSignInEmail.ts:59
 msgid "Вход в приложение OpenQareer"
 msgstr "Anmeldung in der OpenQareer-App"
@@ -4886,6 +4902,11 @@ msgstr "Die Anmeldung erfolgt auf der Seite von LinkedIn selbst, in Ihrer eigene
 #: src/features/connections/HhConnectModal.tsx:484
 msgid "Вход проходит на странице самой hh.ru, в вашей собственной сессии. После входа OpenQareer сам загрузит резюме и закроет окно. Если резюме несколько, вы выберете нужное."
 msgstr "Die Anmeldung erfolgt auf der Seite von hh.ru selbst, in Ihrer eigenen Sitzung. Danach lädt OpenQareer den Lebenslauf und schließt das Fenster. Bei mehreren Lebensläufen wählen Sie den passenden aus."
+
+#. js-lingui-explicit-id
+#: src/features/onboarding/firstRunSpecialState.ts:11
+msgid "Вход устарел. Войдите снова, один раз для всего приложения."
+msgstr "Ihre Anmeldung ist abgelaufen. Melden Sie sich erneut an, einmal für die ganze App."
 
 #. js-lingui-explicit-id
 #: src/features/site/AuthPages.tsx:187
@@ -5014,7 +5035,7 @@ msgid "Вы уже откликнулись на hh.ru"
 msgstr "Sie haben sich bereits auf hh.ru beworben"
 
 #. js-lingui-explicit-id
-#: server/routes/hhSessionRoutes.ts:167
+#: server/routes/hhSessionRoutes.ts:171
 msgid "Вы уже откликнулись на эту вакансию через hh.ru."
 msgstr "Sie haben sich auf diese Stelle bereits über hh.ru beworben."
 
@@ -5108,12 +5129,13 @@ msgstr "Wählen Sie den Modus, der vor dem Senden Ihre Freigabe verlangt."
 
 #. js-lingui-explicit-id
 #: server/routes/hhResumeVariantRoutes.ts:46
-#: server/routes/hhSessionRoutes.ts:426
+#: server/routes/hhSessionRoutes.ts:457
 msgid "Выберите резюме hh.ru ещё раз: его разделы не прочитаны."
 msgstr "Wählen Sie Ihren hh.ru-Lebenslauf erneut. Seine Abschnitte konnten nicht gelesen werden."
 
 #. js-lingui-explicit-id
-#: server/routes/hhSessionRoutes.ts:232
+#: server/routes/hhSessionRoutes.ts:242
+#: server/routes/hhSessionRoutes.ts:278
 msgid "Выберите резюме hh.ru."
 msgstr "Wählen Sie einen hh.ru-Lebenslauf."
 
@@ -5300,19 +5322,19 @@ msgid "Вывод ИИ-консультанта"
 msgstr "Einschätzung des KI-Coachs"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/DataScreen.tsx:290
-#: src/features/b640/account/DataScreen.tsx:307
+#: src/features/b640/account/DataScreen.tsx:296
+#: src/features/b640/account/DataScreen.tsx:313
 msgid "Выгрузка готовится"
 msgstr "Export wird vorbereitet"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/DataScreen.tsx:300
+#: src/features/b640/account/DataScreen.tsx:306
 msgid "Выгрузка данных"
 msgstr "Datenexport"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/DataScreen.tsx:310
-#: src/features/b640/account/DataScreen.tsx:335
+#: src/features/b640/account/DataScreen.tsx:316
+#: src/features/b640/account/DataScreen.tsx:341
 msgid "Выгрузка не получилась"
 msgstr "Export fehlgeschlagen"
 
@@ -6161,7 +6183,7 @@ msgid "Действия"
 msgstr "Aktionen"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/DataScreen.tsx:239
+#: src/features/b640/account/DataScreen.tsx:245
 msgid "Действия от вашего имени"
 msgstr "Aktionen in Ihrem Namen"
 
@@ -6411,7 +6433,7 @@ msgstr "Probeinterviews brauchen einen kostenpflichtigen Tarif."
 
 #. js-lingui-explicit-id
 #: server/routes/applyConsentRoutes.ts:89
-#: server/routes/hhSessionRoutes.ts:463
+#: server/routes/hhSessionRoutes.ts:494
 msgid "Для отклика от вашего имени нужно ваше согласие."
 msgstr "Wir brauchen Ihre Einwilligung, um uns in Ihrem Namen zu bewerben."
 
@@ -8084,7 +8106,7 @@ msgid "Загружаем состояние поднятия"
 msgstr "Status wird geladen"
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/list/SavedScreen.tsx:94
+#: src/features/b640/vacancies/list/SavedScreen.tsx:72
 msgid "Загружаем сохранённые вакансии"
 msgstr "Gespeicherte Stellen werden geladen"
 
@@ -10014,7 +10036,7 @@ msgid "Используйте стек из вакансии: {stack}."
 msgstr "Verwenden Sie den Stack aus der Stelle: {stack}."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/LetterFacts.tsx:86
+#: src/features/b640/apply/LetterFacts.tsx:87
 #: src/features/b640/career/SkillResult.tsx:150
 #: src/features/b640/consultant/FactCard.tsx:42
 #: src/features/b640/profile/ReviewScreen.tsx:81
@@ -10037,7 +10059,7 @@ msgid "Исправить: {name}"
 msgstr "Korrigieren: {name}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/LetterFacts.tsx:34
+#: src/features/b640/apply/LetterFacts.tsx:35
 msgid "Исправленный факт"
 msgstr "Korrigierter Fakt"
 
@@ -10133,12 +10155,12 @@ msgid "Исход не записался."
 msgstr "Das Ergebnis wurde nicht gespeichert."
 
 #. js-lingui-explicit-id
-#: server/routes/hhSessionRoutes.ts:512
+#: server/routes/hhSessionRoutes.ts:543
 msgid "Исход отклика не записался."
 msgstr "Das Ergebnis der Bewerbung wurde nicht erfasst."
 
 #. js-lingui-explicit-id
-#: server/routes/hhSessionRoutes.ts:530
+#: server/routes/hhSessionRoutes.ts:561
 msgid "Исход этого отклика уже записан."
 msgstr "Das Ergebnis dieser Bewerbung ist bereits erfasst."
 
@@ -10327,7 +10349,7 @@ msgid "К отклику"
 msgstr "Zur Bewerbung"
 
 #. js-lingui-explicit-id
-#: server/routes/vacancyPitchRoutes.ts:660
+#: server/routes/vacancyPitchRoutes.ts:661
 msgid "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз."
 msgstr "An dieser Bewerbung hängt ein anderer Lebenslauf. Öffnen Sie den Schritt „Lebenslauf“ erneut."
 
@@ -10346,7 +10368,7 @@ msgstr "Zurück zu den Angeboten"
 #: src/features/b640/apply/hh/HhResumeStep.tsx:244
 #: src/features/b640/apply/hh/HhResumeStep.tsx:245
 #: src/features/b640/apply/ManualSendStep.tsx:106
-#: src/features/b640/apply/ResumeStep.tsx:153
+#: src/features/b640/apply/ResumeStep.tsx:166
 #: src/features/b640/apply/SendStep.tsx:142
 msgid "К письму"
 msgstr "Zum Anschreiben"
@@ -11999,6 +12021,11 @@ msgid "млн"
 msgstr "Mio."
 
 #. js-lingui-explicit-id
+#: src/features/site/AppSignInPage.tsx:49
+msgid "Можно вернуться в приложение."
+msgstr "Sie können zur App zurückkehren."
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/card/coachVerdict.ts:15
 #: src/features/b640/vacancies/card/desktop/fitModel.ts:75
 msgid "Можно откликаться с оговоркой"
@@ -12096,7 +12123,7 @@ msgid "на {platform}"
 msgstr "auf {platform}"
 
 #. js-lingui-explicit-id
-#: server/routes/hhSessionRoutes.ts:449
+#: server/routes/hhSessionRoutes.ts:480
 #: src/features/b640/apply/hh/hhSendModel.ts:47
 msgid "На hh.ru по этому адресу другая вакансия. Отклик не отправлен."
 msgstr "Dieser hh.ru-Link führt zu einer anderen Stelle. Ihre Bewerbung wurde nicht gesendet."
@@ -12119,7 +12146,7 @@ msgid "На hh.ru уже 20 резюме. Удалите ненужное на h
 msgstr "Sie haben bereits 20 Lebensläufe auf hh.ru. Löschen Sie dort einen und versuchen Sie es erneut."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/hh/useHhResumeApply.ts:30
+#: src/features/b640/apply/hh/useHhResumeApply.ts:32
 msgid "На hh.ru это место работы отмечено и другими резюме: изменение задело бы их. Скопируйте текст и вставьте на hh.ru."
 msgstr "Auch andere Lebensläufe auf hh.ru verwenden diese Position, die Änderung würde sie daher ebenfalls ändern. Kopieren Sie den Text und fügen Sie ihn auf hh.ru ein."
 
@@ -12196,7 +12223,7 @@ msgid "На сегодня дел нет"
 msgstr "Heute nichts zu tun"
 
 #. js-lingui-explicit-id
-#: server/routes/hhSessionRoutes.ts:168
+#: server/routes/hhSessionRoutes.ts:172
 #: src/features/b640/apply/hh/hhSendModel.ts:48
 msgid "На сегодня отклики через hh.ru закончились. Завтра можно продолжить."
 msgstr "Die hh.ru-Bewerbungen für heute sind aufgebraucht. Morgen können Sie weitermachen."
@@ -12222,7 +12249,7 @@ msgid "На тарифе выше откликов больше."
 msgstr "Mit einem höheren Tarif gibt es mehr Bewerbungen."
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/DataScreen.tsx:344
+#: src/features/b640/account/DataScreen.tsx:350
 msgid "На что вы дали согласие"
 msgstr "Wozu Sie eingewilligt haben"
 
@@ -12317,7 +12344,7 @@ msgid "Навыки роли · {count}"
 msgstr "Fähigkeiten für diese Rolle · {count}"
 
 #. js-lingui-explicit-id
-#: server/candidate/draftFacts.ts:84
+#: server/candidate/draftFacts.ts:81
 msgid "Навыки: {skills}"
 msgstr "Fähigkeiten: {skills}"
 
@@ -13033,14 +13060,14 @@ msgid "Насколько вам подходит эта вакансия?"
 msgstr "Wie gut passt Ihnen diese Stelle?"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/DataScreen.tsx:224
+#: src/features/b640/account/DataScreen.tsx:230
 #: src/features/b640/platforms/linkedin/desk/QueueStage.tsx:70
 #: src/features/b640/responses/AutomationBar.tsx:98
 msgid "Настроить"
 msgstr "Einrichten"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/DataScreen.tsx:223
+#: src/features/b640/account/DataScreen.tsx:229
 #: src/features/b640/responses/AutomationSheet.tsx:35
 msgid "Настроить автоотклики"
 msgstr "Auto-Bewerbungen einrichten"
@@ -13232,6 +13259,7 @@ msgstr "Wir beginnen mit dem, was Sie jetzt brauchen. Sie können es jederzeit �
 
 #. js-lingui-explicit-id
 #: server/routes/appCodeRoutes.ts:88
+#: src/features/site/AppSignInPage.tsx:44
 msgid "Начните вход в приложении заново."
 msgstr "Starten Sie die Anmeldung in der App neu."
 
@@ -13593,7 +13621,7 @@ msgstr "Firmennamen ausblenden"
 
 #. js-lingui-explicit-id
 #: src/features/b640/account/AccountDeletion.tsx:179
-#: src/features/b640/account/DataScreen.tsx:245
+#: src/features/b640/account/DataScreen.tsx:251
 #: src/features/b640/vacancies/list/RowMenu.tsx:128
 msgid "Не получилось"
 msgstr "Das hat nicht geklappt"
@@ -13620,7 +13648,7 @@ msgid "Не получилось закончить прошлое интерв�
 msgstr "Das vorherige Interview ließ sich nicht beenden. Versuchen Sie es erneut."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/hh/useHhResumeApply.ts:42
+#: src/features/b640/apply/hh/useHhResumeApply.ts:44
 msgid "Не получилось изменить резюме на hh.ru. Скопируйте текст и вставьте на hh.ru."
 msgstr "Der Lebenslauf konnte auf hh.ru nicht geändert werden. Kopieren Sie den Text und fügen Sie ihn dort ein."
 
@@ -13716,7 +13744,7 @@ msgid "Не получилось сохранить черновик. Попро
 msgstr "Der Entwurf ließ sich nicht speichern. Versuchen Sie es später noch einmal."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/LetterFacts.tsx:124
+#: src/features/b640/apply/LetterFacts.tsx:127
 #: src/features/b640/responses/AutomationSheet.tsx:317
 #: src/features/b640/responses/RejectionReasonForm.tsx:130
 #: src/features/b640/responses/useResponseActions.ts:128
@@ -13826,7 +13854,7 @@ msgstr "Sie sind mit der Bewertung nicht einverstanden?"
 #: src/features/b640/account/AppScreen.tsx:168
 #: src/features/b640/account/AppScreen.tsx:203
 #: src/features/b640/account/ConnectionImportToggle.tsx:49
-#: src/features/b640/account/DataScreen.tsx:162
+#: src/features/b640/account/DataScreen.tsx:163
 #: src/features/b640/account/DeviceSettingsSection.tsx:51
 #: src/features/b640/account/SearchConsentRow.tsx:39
 #: src/features/b640/consultant/FactCard.tsx:141
@@ -13943,6 +13971,11 @@ msgstr "Das Foto konnte nicht von LinkedIn übernommen werden."
 #: server/routes/passkeyLoginRoutes.ts:19
 msgid "Не удалось войти. Войдите по паролю."
 msgstr "Die Anmeldung ist fehlgeschlagen. Melden Sie sich mit Ihrem Passwort an."
+
+#. js-lingui-explicit-id
+#: src/features/site/AppSignInPage.tsx:105
+msgid "Не удалось войти. Начните вход в приложении заново."
+msgstr "Die Anmeldung ist fehlgeschlagen. Starten Sie die Anmeldung in der App neu."
 
 #. js-lingui-explicit-id
 #: src/features/site/TwoFactorLoginStep.tsx:30
@@ -14248,6 +14281,11 @@ msgid "Не удалось изменить адрес. Проверьте да�
 msgstr "Die Adresse konnte nicht geändert werden. Prüfen Sie die Angaben."
 
 #. js-lingui-explicit-id
+#: src/features/desktopNotify/desktopNotificationService.ts:82
+msgid "не удалось изменить настройку"
+msgstr "Einstellung konnte nicht geändert werden"
+
+#. js-lingui-explicit-id
 #: src/features/site/PasswordResetPage.tsx:232
 msgid "Не удалось изменить пароль. Попробуйте ещё раз."
 msgstr "Das Passwort konnte nicht geändert werden. Versuchen Sie es erneut."
@@ -14400,14 +14438,19 @@ msgid "Не удалось подготовить письмо."
 msgstr "Das Anschreiben konnte nicht vorbereitet werden."
 
 #. js-lingui-explicit-id
-#: server/routes/vacancyPitchRoutes.ts:637
+#: server/routes/vacancyPitchRoutes.ts:638
 msgid "Не удалось подготовить письмо. Попробуйте ещё раз."
 msgstr "Das Anschreiben konnte nicht verfasst werden. Versuchen Sie es erneut."
 
 #. js-lingui-explicit-id
-#: server/routes/vacancyPitchRoutes.ts:647
+#: server/routes/vacancyPitchRoutes.ts:648
 msgid "Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо."
 msgstr "Ihr Lebenslauf konnte nicht vorbereitet werden. Bereiten Sie ihn vor, um das Anschreiben freizugeben."
+
+#. js-lingui-explicit-id
+#: src/features/desktopNotify/desktopNotificationService.ts:50
+msgid "не удалось подключить пункт меню"
+msgstr "Menüpunkt konnte nicht verbunden werden"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/ReviewScreen.tsx:161
@@ -14418,6 +14461,16 @@ msgstr "Die Einträge konnten nicht bestätigt werden."
 #: src/features/b640/profile/ReviewScreen.tsx:53
 msgid "Не удалось подтвердить запись."
 msgstr "Der Eintrag konnte nicht bestätigt werden."
+
+#. js-lingui-explicit-id
+#: src/features/desktopNotify/desktopNotificationService.ts:181
+msgid "не удалось показать тестовое уведомление: {reason}"
+msgstr "Testmitteilung konnte nicht angezeigt werden: {reason}"
+
+#. js-lingui-explicit-id
+#: src/features/desktopNotify/desktopNotificationService.ts:263
+msgid "не удалось показать уведомление: {reason}"
+msgstr "Mitteilung konnte nicht angezeigt werden: {reason}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/StatusSheet.tsx:111
@@ -14477,6 +14530,11 @@ msgstr "Updates konnten nicht geprüft werden"
 #: src/features/connections/AccountConnections.tsx:598
 msgid "Не удалось проверить подключения. Повторите после восстановления соединения."
 msgstr "Die Verbindungen konnten nicht geprüft werden. Versuchen Sie es erneut, sobald die Internetverbindung wieder besteht."
+
+#. js-lingui-explicit-id
+#: src/features/desktopNotify/desktopNotificationService.ts:67
+msgid "не удалось проверить разрешение"
+msgstr "Berechtigung konnte nicht geprüft werden"
 
 #. js-lingui-explicit-id
 #: server/routes/notificationRoutes.ts:93
@@ -14712,7 +14770,7 @@ msgid "Не удалось удалить. Нажмите ещё раз."
 msgstr "Löschen nicht möglich. Wählen Sie es erneut."
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/list/SavedScreen.tsx:143
+#: src/features/b640/vacancies/list/SavedScreen.tsx:111
 #: src/features/b640/vacancies/list/useOwnSection.ts:34
 msgid "Не удалось удалить. Попробуйте ещё раз."
 msgstr "Löschen nicht möglich. Versuchen Sie es erneut."
@@ -14759,8 +14817,8 @@ msgid "Не указана"
 msgstr "Nicht angegeben"
 
 #. js-lingui-explicit-id
-#: server/routes/hhSessionRoutes.ts:303
-#: server/routes/hhSessionRoutes.ts:422
+#: server/routes/hhSessionRoutes.ts:334
+#: server/routes/hhSessionRoutes.ts:453
 msgid "Не указана вакансия."
 msgstr "Keine Stelle angegeben."
 
@@ -15326,7 +15384,7 @@ msgid "Новое за неделю"
 msgstr "Neu in dieser Woche"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/hh/useHhResumeApply.ts:37
+#: src/features/b640/apply/hh/useHhResumeApply.ts:39
 msgid "Новое место добавилось в резюме, а прежнее место осталось. Откройте резюме на hh.ru и снимите у прежнего места галочку этого резюме."
 msgstr "Die neue Position wurde hinzugefügt, die alte ist aber noch da. Öffnen Sie den Lebenslauf auf hh.ru und entfernen Sie bei der alten Position das Häkchen für diesen Lebenslauf."
 
@@ -15621,7 +15679,7 @@ msgstr "Wählen Sie eine Stelle."
 #: server/routes/helpers.ts:202
 #: server/routes/hhChatQuestionnaireRoutes.ts:61
 #: server/routes/hhChatQuestionnaireRoutes.ts:205
-#: server/routes/hhSessionRoutes.ts:180
+#: server/routes/hhSessionRoutes.ts:184
 #: server/routes/manualApplyRoutes.ts:117
 #: server/routes/professionPathRoutes.ts:45
 #: server/routes/profileB640Routes.ts:70
@@ -16067,8 +16125,8 @@ msgstr "Beitrag {title} freigeben"
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/hh/HhResumeStep.tsx:245
-#: src/features/b640/apply/ResumeStep.tsx:104
-#: src/features/b640/apply/ResumeStep.tsx:153
+#: src/features/b640/apply/ResumeStep.tsx:105
+#: src/features/b640/apply/ResumeStep.tsx:166
 msgid "Одобрить резюме"
 msgstr "Lebenslauf freigeben"
 
@@ -16145,12 +16203,12 @@ msgid "Окно hh.ru закрылось, отклик не отправлен. 
 msgstr "Das hh.ru-Fenster wurde geschlossen, daher wurde Ihre Bewerbung nicht gesendet. Versuchen Sie es erneut."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/hh/useHhResumeApply.ts:23
+#: src/features/b640/apply/hh/useHhResumeApply.ts:25
 msgid "Окно hh.ru закрылось. Нажмите ещё раз."
 msgstr "Das hh.ru-Fenster wurde geschlossen. Versuchen Sie es erneut."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/hh/useHhResumeApply.ts:26
+#: src/features/b640/apply/hh/useHhResumeApply.ts:28
 msgid "Окно hh.ru занято другим действием. Нажмите ещё раз через минуту."
 msgstr "Das hh.ru-Fenster ist beschäftigt. Versuchen Sie es in einer Minute erneut."
 
@@ -16160,7 +16218,7 @@ msgid "Окно hh.ru не открылось, отклик не отправл�
 msgstr "Das hh.ru-Fenster hat sich nicht geöffnet, daher wurde Ihre Bewerbung nicht gesendet. Versuchen Sie es erneut."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/hh/useHhResumeApply.ts:24
+#: src/features/b640/apply/hh/useHhResumeApply.ts:26
 msgid "Окно hh.ru не открылось. Нажмите ещё раз."
 msgstr "Das hh.ru-Fenster hat sich nicht geöffnet. Versuchen Sie es erneut."
 
@@ -16455,13 +16513,13 @@ msgid "Остановить"
 msgstr "Stoppen"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/DataScreen.tsx:209
-#: src/features/b640/account/DataScreen.tsx:255
+#: src/features/b640/account/DataScreen.tsx:215
+#: src/features/b640/account/DataScreen.tsx:261
 msgid "Остановить всё"
 msgstr "Alles stoppen"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/DataScreen.tsx:197
+#: src/features/b640/account/DataScreen.tsx:203
 msgid "Остановить всё?"
 msgstr "Alles stoppen?"
 
@@ -16479,7 +16537,7 @@ msgid "Остановить запись"
 msgstr "Aufnahme stoppen"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/DataScreen.tsx:199
+#: src/features/b640/account/DataScreen.tsx:205
 msgid "Остановить не получилось"
 msgstr "Stoppen nicht möglich"
 
@@ -16490,7 +16548,7 @@ msgid "остановлены"
 msgstr "gestoppt"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/DataScreen.tsx:198
+#: src/features/b640/account/DataScreen.tsx:200
 msgid "Остановятся автоотклики на hh.ru и публикации в LinkedIn."
 msgstr "Das stoppt Auto-Bewerbungen auf hh.ru und Beiträge auf LinkedIn."
 
@@ -17054,7 +17112,7 @@ msgid "Отклик на «{title}» уйдёт от вашего имени и�
 msgstr "Ihre Bewerbung für „{title}“ wird in Ihrem Namen aus Ihrem hh.ru-Konto gesendet."
 
 #. js-lingui-explicit-id
-#: server/routes/hhSessionRoutes.ts:166
+#: server/routes/hhSessionRoutes.ts:170
 #: src/features/b640/apply/hh/hhSendModel.ts:49
 msgid "Отклик на эту вакансию уже отправляется."
 msgstr "Eine Bewerbung auf diese Stelle wird bereits gesendet."
@@ -17099,7 +17157,7 @@ msgstr "Diese Bewerbung wurde nicht gefunden"
 #: server/routes/interviewSimulatorRoutes.ts:253
 #: server/routes/manualApplyRoutes.ts:320
 #: server/routes/rejectionReviewRoutes.ts:185
-#: server/routes/vacancyPitchRoutes.ts:426
+#: server/routes/vacancyPitchRoutes.ts:427
 msgid "Отклик не найден."
 msgstr "Bewerbung nicht gefunden."
 
@@ -17730,8 +17788,13 @@ msgid "Открыть пост в Telegram"
 msgstr "Telegram-Beitrag öffnen"
 
 #. js-lingui-explicit-id
+#: src/features/site/AppSignInPage.tsx:56
+msgid "Открыть приложение"
+msgstr "App öffnen"
+
+#. js-lingui-explicit-id
 #: server/data/notificationPolicy.ts:85
-#: src/features/b640/apply/ResumeStep.tsx:144
+#: src/features/b640/apply/ResumeStep.tsx:145
 #: src/features/b640/consultant/ResumeEditCard.tsx:361
 #: src/features/b640/diary/TransferPlaces.tsx:96
 #: src/features/b640/profile/DesktopExperience.tsx:83
@@ -17893,8 +17956,8 @@ msgstr "Später"
 
 #. js-lingui-explicit-id
 #: src/features/b640/account/consentParts.tsx:159
-#: src/features/b640/account/DataScreen.tsx:116
-#: src/features/b640/account/DataScreen.tsx:212
+#: src/features/b640/account/DataScreen.tsx:117
+#: src/features/b640/account/DataScreen.tsx:218
 #: src/features/b640/account/HhLoginSheet.tsx:74
 #: src/features/b640/account/HhRowActions.tsx:211
 #: src/features/b640/account/PasskeySection.tsx:188
@@ -17911,7 +17974,7 @@ msgstr "Später"
 #: src/features/b640/apply/hh/HhResumeEdits.tsx:152
 #: src/features/b640/apply/hh/HhSendStep.tsx:134
 #: src/features/b640/apply/hh/HhSendStep.tsx:232
-#: src/features/b640/apply/LetterFacts.tsx:44
+#: src/features/b640/apply/LetterFacts.tsx:45
 #: src/features/b640/apply/ResumeEdits.tsx:46
 #: src/features/b640/apply/VariantControls.tsx:205
 #: src/features/b640/career/RelocationCostEdit.tsx:79
@@ -17946,6 +18009,7 @@ msgstr "Später"
 #: src/features/connections/ConnectorSessionToolbar.tsx:58
 #: src/features/connections/HhConnectModal.tsx:575
 #: src/features/connections/LinkedInConnectModal.tsx:415
+#: src/features/site/AppSignInPage.tsx:122
 msgid "Отмена"
 msgstr "Abbrechen"
 
@@ -18211,7 +18275,7 @@ msgid "Отмечено: это не ваша страница"
 msgstr "Markiert: nicht Ihre Seite"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/DataScreen.tsx:113
+#: src/features/b640/account/DataScreen.tsx:114
 #: src/features/b640/career/SkillResult.tsx:97
 #: src/features/b640/footprint/SummaryView.tsx:187
 #: src/features/b640/footprint/SummaryView.tsx:194
@@ -18325,7 +18389,7 @@ msgid "Отправить на сайте"
 msgstr "Auf der Website bewerben"
 
 #. js-lingui-explicit-id
-#: server/routes/hhSessionRoutes.ts:498
+#: server/routes/hhSessionRoutes.ts:529
 #: src/features/b640/apply/ats/AtsCode.tsx:107
 #: src/features/b640/apply/ats/AtsSendStep.tsx:256
 #: src/features/b640/apply/hh/HhSendStep.tsx:357
@@ -18886,7 +18950,7 @@ msgstr "Automatische Zahlungen von der alten Karte umstellen"
 
 #. js-lingui-explicit-id
 #: server/routes/resumeEditRoutes.ts:42
-#: src/features/b640/apply/ResumeStep.tsx:189
+#: src/features/b640/apply/ResumeStep.tsx:202
 msgid "Перевод не собрался. Повторите."
 msgstr "Die Übersetzung hat nicht geklappt. Versuchen Sie es erneut."
 
@@ -19101,7 +19165,7 @@ msgid "Пересобираем письмо…"
 msgstr "Anschreiben wird neu verfasst…"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/LetterFacts.tsx:162
+#: src/features/b640/apply/LetterFacts.tsx:165
 #: src/features/b640/apply/LetterStep.tsx:259
 msgid "Пересобрать письмо"
 msgstr "Anschreiben neu verfassen"
@@ -19632,7 +19696,7 @@ msgid "По контактам в сети"
 msgstr "Nach Kontakten im Netzwerk"
 
 #. js-lingui-explicit-id
-#: server/candidate/draftFacts.ts:71
+#: server/candidate/draftFacts.ts:68
 msgid "по настоящее время"
 msgstr "heute"
 
@@ -19795,15 +19859,15 @@ msgstr "Passwort wiederholen"
 #: src/features/b640/apply/hh/HhResumeStep.tsx:95
 #: src/features/b640/apply/hh/HhResumeStep.tsx:158
 #: src/features/b640/apply/hh/HhResumeStep.tsx:270
-#: src/features/b640/apply/LetterFacts.tsx:103
+#: src/features/b640/apply/LetterFacts.tsx:104
 #: src/features/b640/apply/LetterStep.tsx:237
 #: src/features/b640/apply/LetterStep.tsx:275
 #: src/features/b640/apply/LetterStep.tsx:354
 #: src/features/b640/apply/ManualSendStep.tsx:63
 #: src/features/b640/apply/markSent.tsx:62
 #: src/features/b640/apply/ReferralLetter.tsx:108
-#: src/features/b640/apply/ResumeStep.tsx:95
-#: src/features/b640/apply/ResumeStep.tsx:288
+#: src/features/b640/apply/ResumeStep.tsx:96
+#: src/features/b640/apply/ResumeStep.tsx:314
 #: src/features/b640/career/ConditionsStates.tsx:13
 #: src/features/b640/career/RolePickStatus.tsx:24
 #: src/features/b640/career/SkillDesk.tsx:110
@@ -20366,7 +20430,7 @@ msgid "Подтвердите начало новой тренировки."
 msgstr "Bestätigen Sie, dass Sie eine neue Übung starten möchten."
 
 #. js-lingui-explicit-id
-#: server/routes/hhSessionRoutes.ts:443
+#: server/routes/hhSessionRoutes.ts:474
 msgid "Подтвердите отклик и выберите резюме."
 msgstr "Bestätigen Sie die Bewerbung und wählen Sie einen Lebenslauf."
 
@@ -21454,7 +21518,7 @@ msgid "Появится через минуту"
 msgstr "Fertig in einer Minute"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/ResumeStep.tsx:276
+#: src/features/b640/apply/ResumeStep.tsx:303
 #: src/features/b640/diary/GoalsScreen.tsx:140
 #: src/features/b640/diary/KpiUploadScreen.tsx:229
 #: src/features/b640/footprint/FindingsScreen.tsx:37
@@ -22212,6 +22276,7 @@ msgid "Проверить утечки по почте {email} (нужно со�
 msgstr "Auf Lecks von {email} prüfen (mit Ihrer Einwilligung)"
 
 #. js-lingui-explicit-id
+#: src/features/b640/apply/ResumeStep.tsx:145
 #: src/features/b640/shell/ResumeImportBanner.tsx:69
 msgid "Проверить факты"
 msgstr "Angaben prüfen"
@@ -22719,7 +22784,7 @@ msgid "Проверьте строку для профиля."
 msgstr "Prüfen Sie die Zeile für Ihr Profil."
 
 #. js-lingui-explicit-id
-#: server/routes/vacancyPitchRoutes.ts:640
+#: server/routes/vacancyPitchRoutes.ts:641
 msgid "Проверьте текст письма и повторите одобрение."
 msgstr "Prüfen Sie das Anschreiben und geben Sie es erneut frei."
 
@@ -22760,8 +22825,9 @@ msgid "Проверьте уведомление."
 msgstr "Prüfen Sie die Benachrichtigung."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/LetterFacts.tsx:98
-#: src/features/b640/apply/LetterFacts.tsx:148
+#: src/features/b640/apply/LetterFacts.tsx:99
+#: src/features/b640/apply/LetterFacts.tsx:151
+#: src/features/b640/apply/ResumeStep.tsx:243
 msgid "Проверьте факты"
 msgstr "Fakten prüfen"
 
@@ -23614,7 +23680,7 @@ msgstr "Kategorie"
 
 #. js-lingui-explicit-id
 #: src/features/b640/account/BillingScreen.tsx:341
-#: src/features/b640/account/DataScreen.tsx:368
+#: src/features/b640/account/DataScreen.tsx:374
 #: src/features/b640/account/parts.tsx:72
 #: src/features/b640/account/SecurityScreen.tsx:338
 msgid "Раздел не загрузился"
@@ -24045,7 +24111,7 @@ msgstr "Ihre Ergebnisse und Zahlen fließen in Lebenslauf und Anschreiben ein."
 #: src/features/b640/apply/ManualSendStep.tsx:74
 #: src/features/b640/apply/model/applyModel.ts:27
 #: src/features/b640/apply/ResumePage.tsx:109
-#: src/features/b640/apply/ResumeStep.tsx:87
+#: src/features/b640/apply/ResumeStep.tsx:88
 #: src/features/b640/apply/wide/useResumePeek.tsx:22
 #: src/features/b640/platforms/hh/HhRaiseStatus.tsx:51
 #: src/features/b640/profile/DesktopAside.tsx:68
@@ -24131,7 +24197,7 @@ msgid "Резюме hh.ru не прочитались"
 msgstr "Ihre hh.ru-Lebensläufe konnten nicht gelesen werden"
 
 #. js-lingui-explicit-id
-#: server/routes/hhSessionRoutes.ts:276
+#: server/routes/hhSessionRoutes.ts:306
 msgid "Резюме hh.ru не прочитались. Повторите."
 msgstr "Ihre hh.ru-Lebensläufe konnten nicht gelesen werden. Versuchen Sie es erneut."
 
@@ -24157,7 +24223,7 @@ msgid "Резюме будет поднято · следующее ≈ {time}"
 msgstr "Der Lebenslauf wird hochgeschoben · nächstes ≈ {time}"
 
 #. js-lingui-explicit-id
-#: server/routes/vacancyPitchRoutes.ts:656
+#: server/routes/vacancyPitchRoutes.ts:657
 msgid "Резюме в профиле изменилось. Письмо подготовлено заново: проверьте его и одобрите."
 msgstr "Der Lebenslauf in Ihrem Profil hat sich geändert. Wir haben das Anschreiben neu verfasst. Prüfen Sie es und geben Sie es frei."
 
@@ -24200,17 +24266,17 @@ msgid "Резюме на hh.ru"
 msgstr "Lebensläufe auf hh.ru"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/ResumeStep.tsx:33
+#: src/features/b640/apply/ResumeStep.tsx:34
 msgid "Резюме не из чего собрать"
 msgstr "Es gibt nichts, woraus sich ein Lebenslauf erstellen ließe"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/ResumeStep.tsx:240
+#: src/features/b640/apply/ResumeStep.tsx:267
 msgid "Резюме не одобрилось. Повторите."
 msgstr "Der Lebenslauf konnte nicht freigegeben werden. Versuchen Sie es erneut."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/hh/useHhResumes.ts:232
+#: src/features/b640/apply/hh/useHhResumes.ts:234
 msgid "Резюме не прочиталось. Выберите его ещё раз."
 msgstr "Der Lebenslauf konnte nicht gelesen werden. Wählen Sie ihn erneut."
 
@@ -24222,7 +24288,7 @@ msgstr "Einige Felder im Lebenslauf sind ungültig."
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/ManualSendStep.tsx:53
-#: src/features/b640/apply/ResumeStep.tsx:217
+#: src/features/b640/apply/ResumeStep.tsx:230
 msgid "Резюме не собралось."
 msgstr "Der Lebenslauf konnte nicht erstellt werden."
 
@@ -24233,12 +24299,12 @@ msgstr "Lebenslauf nicht gespeichert"
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/hh/HhResumeStep.tsx:244
-#: src/features/b640/apply/ResumeStep.tsx:153
+#: src/features/b640/apply/ResumeStep.tsx:166
 msgid "Резюме одобрено"
 msgstr "Lebenslauf freigegeben"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/ResumeStep.tsx:57
+#: src/features/b640/apply/ResumeStep.tsx:58
 msgid "Резюме переводится"
 msgstr "Lebenslauf wird übersetzt"
 
@@ -24255,7 +24321,7 @@ msgid "Резюме под вакансию"
 msgstr "Lebenslauf für die Stelle"
 
 #. js-lingui-explicit-id
-#: server/routes/hhSessionRoutes.ts:165
+#: server/routes/hhSessionRoutes.ts:169
 msgid "Резюме под вакансию ещё не готово. Повторите его создание."
 msgstr "Der angepasste Lebenslauf ist noch nicht fertig. Erstellen Sie ihn erneut."
 
@@ -24295,7 +24361,7 @@ msgid "Резюме под вакансию не создано: выбранн�
 msgstr "Der Lebenslauf für diese Stelle wurde nicht erstellt. Sie haben das Original gewählt, und das bearbeiten wir nicht."
 
 #. js-lingui-explicit-id
-#: server/routes/hhSessionRoutes.ts:249
+#: server/routes/hhSessionRoutes.ts:259
 msgid "Резюме под вакансию не создано. Повторите."
 msgstr "Der angepasste Lebenslauf wurde nicht erstellt. Versuchen Sie es erneut."
 
@@ -24309,7 +24375,7 @@ msgstr "Angepasster Lebenslauf, PDF"
 #: src/features/b640/apply/hh/HhResumeStep.tsx:195
 #: src/features/b640/apply/MobileApply.tsx:17
 #: src/features/b640/apply/MobileApply.tsx:139
-#: src/features/b640/apply/ResumeStep.tsx:30
+#: src/features/b640/apply/ResumeStep.tsx:31
 msgid "Резюме под эту вакансию"
 msgstr "Lebenslauf für diese Stelle"
 
@@ -24361,7 +24427,7 @@ msgid "Резюме прочитаны"
 msgstr "Lebensläufe gelesen"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/ResumeStep.tsx:101
+#: src/features/b640/apply/ResumeStep.tsx:102
 msgid "Резюме собирается"
 msgstr "Lebenslauf wird erstellt"
 
@@ -24993,6 +25059,11 @@ msgid "Сбой отклика"
 msgstr "Bewerbung fehlgeschlagen"
 
 #. js-lingui-explicit-id
+#: src/features/desktopNotify/desktopNotificationService.ts:350
+msgid "сбой службы уведомлений"
+msgstr "Fehler im Mitteilungsdienst"
+
+#. js-lingui-explicit-id
 #: server/domain/systemDesignTaskSpecs.ts:199
 msgid "Сбор событий из всех продуктов"
 msgstr "Ereignisse aus allen Produkten sammeln"
@@ -25525,12 +25596,12 @@ msgid "Скачать для Windows"
 msgstr "Für Windows herunterladen"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/DataScreen.tsx:316
+#: src/features/b640/account/DataScreen.tsx:322
 msgid "Скачать ещё раз"
 msgstr "Erneut herunterladen"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/DataScreen.tsx:316
+#: src/features/b640/account/DataScreen.tsx:322
 msgid "Скачать мои данные"
 msgstr "Meine Daten herunterladen"
 
@@ -26117,7 +26188,7 @@ msgid "Сначала выберите профессию."
 msgstr "Wählen Sie zuerst einen Bereich."
 
 #. js-lingui-explicit-id
-#: server/routes/hhSessionRoutes.ts:163
+#: server/routes/hhSessionRoutes.ts:167
 msgid "Сначала выберите резюме hh.ru."
 msgstr "Wählen Sie zuerst einen hh.ru-Lebenslauf."
 
@@ -26479,7 +26550,7 @@ msgid "согласие на обработку персональных дан�
 msgstr "Einwilligung in die Verarbeitung personenbezogener Daten"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/DataScreen.tsx:110
+#: src/features/b640/account/DataScreen.tsx:111
 msgid "Согласие не отозвано"
 msgstr "Einwilligung nicht widerrufen"
 
@@ -26502,7 +26573,7 @@ msgstr "Zustimmen"
 
 #. js-lingui-explicit-id
 #: src/features/b640/account/AccountSide.tsx:13
-#: src/features/b640/account/DataScreen.tsx:367
+#: src/features/b640/account/DataScreen.tsx:373
 #: src/features/b640/account/SectionsScreen.tsx:138
 #: src/features/b640/routes/account.ts:52
 #: src/features/b640/routes/account.ts:54
@@ -26697,12 +26768,12 @@ msgid "Сохранённые"
 msgstr "Gespeichert"
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/list/SavedScreen.tsx:208
+#: src/features/b640/vacancies/list/SavedScreen.tsx:173
 msgid "Сохранённые вакансии"
 msgstr "Gespeicherte Stellen"
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/list/SavedScreen.tsx:92
+#: src/features/b640/vacancies/list/SavedScreen.tsx:70
 msgid "Сохранённые вакансии не загрузились"
 msgstr "Gespeicherte Stellen wurden nicht geladen"
 
@@ -26751,7 +26822,7 @@ msgstr "Speichern Sie eine Stelle mit dem Lesezeichen in den Treffern, dann ersc
 
 #. js-lingui-explicit-id
 #: src/features/b640/adaptation/PeopleDialogs.tsx:110
-#: src/features/b640/apply/LetterFacts.tsx:41
+#: src/features/b640/apply/LetterFacts.tsx:42
 #: src/features/b640/apply/ResumeEdits.tsx:43
 #: src/features/b640/career/EditFrame.tsx:40
 #: src/features/b640/career/GrowthScreen.tsx:225
@@ -26959,7 +27030,7 @@ msgid "Список предложений изменился. Обновите 
 msgstr "Die Vorschläge haben sich geändert. Laden Sie die Seite neu."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/hh/useHhResumes.ts:140
+#: src/features/b640/apply/hh/useHhResumes.ts:142
 msgid "Список резюме hh.ru не прочитался. Повторите."
 msgstr "Ihre hh.ru-Lebensläufe konnten nicht gelesen werden. Versuchen Sie es erneut."
 
@@ -27612,7 +27683,7 @@ msgid "Такого отклика нет"
 msgstr "Diese Bewerbung gibt es nicht"
 
 #. js-lingui-explicit-id
-#: server/routes/hhSessionRoutes.ts:516
+#: server/routes/hhSessionRoutes.ts:547
 #: src/features/b640/interview/DebriefScreen.tsx:89
 #: src/features/b640/interview/PrepScreen.tsx:368
 msgid "Такого отклика нет."
@@ -28231,7 +28302,7 @@ msgid "У этого адреса почта не принимается. Про
 msgstr "Diese Adresse nimmt keine E-Mails an. Prüfen Sie den Teil nach dem @."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/hh/useHhResumeApply.ts:35
+#: src/features/b640/apply/hh/useHhResumeApply.ts:37
 msgid "У этого места на hh.ru свой текст, приложение его не заменяет. Скопируйте новый текст и вставьте на hh.ru."
 msgstr "Diese Station hat auf hh.ru Ihren eigenen Text, die App ersetzt ihn nicht. Kopieren Sie den neuen Text und fügen Sie ihn auf hh.ru ein."
 
@@ -28372,6 +28443,11 @@ msgstr "Benachrichtigung nicht gefunden."
 #: src/features/b640/today/NotificationsScreen.tsx:163
 msgid "Уведомления"
 msgstr "Benachrichtigungen"
+
+#. js-lingui-explicit-id
+#: src/features/desktopNotify/desktopNotificationService.ts:172
+msgid "Уведомления OpenQareer включены"
+msgstr "OpenQareer-Mitteilungen sind aktiviert"
 
 #. js-lingui-explicit-id
 #: server/notifications/notificationDelivery.ts:65
@@ -28549,7 +28625,7 @@ msgstr "entfernt"
 
 #. js-lingui-explicit-id
 #: src/features/b640/footprint/removalModel.ts:40
-#: src/features/b640/vacancies/list/SavedScreen.tsx:142
+#: src/features/b640/vacancies/list/SavedScreen.tsx:110
 #: src/features/b640/vacancies/list/useOwnSection.ts:33
 msgid "Удалено"
 msgstr "Entfernt"
@@ -29075,12 +29151,12 @@ msgid "файл"
 msgstr "Datei"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/DataScreen.tsx:291
+#: src/features/b640/account/DataScreen.tsx:297
 msgid "Файл JSON"
 msgstr "JSON-Datei"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/DataScreen.tsx:289
+#: src/features/b640/account/DataScreen.tsx:295
 msgid "Файл JSON со всеми данными профиля, откликов и дневника"
 msgstr "Eine JSON-Datei mit allen Daten zu Profil, Bewerbungen und Tagebuch"
 
@@ -29128,17 +29204,17 @@ msgid "Файл резюме прочитан: как мы прочитали"
 msgstr "Ihre Lebenslaufdatei wurde gelesen: so haben wir sie gelesen"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/ResumeStep.tsx:36
+#: src/features/b640/apply/ResumeStep.tsx:37
 msgid "Файл резюме, который вы загрузили."
 msgstr "Die Lebenslaufdatei, die Sie hochgeladen haben."
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/DataScreen.tsx:311
+#: src/features/b640/account/DataScreen.tsx:317
 msgid "Файл сохранён"
 msgstr "Datei gespeichert"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/DataScreen.tsx:291
+#: src/features/b640/account/DataScreen.tsx:297
 msgid "Файл сохранён: {file}"
 msgstr "Datei gespeichert: {file}"
 
@@ -29164,12 +29240,12 @@ msgid "Факты или места работы изменились. Обно�
 msgstr "Fakten oder Arbeitsstellen haben sich geändert. Aktualisieren Sie das Profil, dann macht der KI-Coach neue Vorschläge."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/LetterFacts.tsx:134
+#: src/features/b640/apply/LetterFacts.tsx:137
 msgid "Факты не загрузились."
 msgstr "Die Fakten wurden nicht geladen."
 
 #. js-lingui-explicit-id
-#: server/routes/vacancyPitchRoutes.ts:644
+#: server/routes/vacancyPitchRoutes.ts:645
 msgid "Факты письма изменились. Подготовьте письмо ещё раз."
 msgstr "Die Fakten im Anschreiben haben sich geändert. Verfassen Sie es neu."
 
@@ -29180,7 +29256,7 @@ msgid "Факты профиля изменились"
 msgstr "Ihre Profilfakten haben sich geändert"
 
 #. js-lingui-explicit-id
-#: server/routes/vacancyPitchRoutes.ts:664
+#: server/routes/vacancyPitchRoutes.ts:665
 msgid "Факты профиля изменились. Письмо подготовлено заново: проверьте его и одобрите."
 msgstr "Die Fakten in Ihrem Profil haben sich geändert. Wir haben das Anschreiben neu verfasst. Prüfen Sie es und geben Sie es frei."
 
@@ -29463,7 +29539,7 @@ msgid "Хранилище"
 msgstr "Speicher"
 
 #. js-lingui-explicit-id
-#: server/candidate/draftFacts.ts:59
+#: server/candidate/draftFacts.ts:56
 msgid "Целевая роль: {role}"
 msgstr "Zielposition: {role}"
 
@@ -30582,7 +30658,7 @@ msgid "Этого резюме нет на hh.ru. Выберите другое.
 msgstr "Dieser Lebenslauf ist nicht auf hh.ru. Wählen Sie einen anderen."
 
 #. js-lingui-explicit-id
-#: server/routes/hhSessionRoutes.ts:164
+#: server/routes/hhSessionRoutes.ts:168
 msgid "Этого резюме нет среди ваших резюме на hh.ru. Выберите его заново."
 msgstr "Dieser Lebenslauf gehört nicht zu Ihren hh.ru-Lebensläufen. Wählen Sie ihn erneut."
 
