@@ -21,10 +21,11 @@ interface AdminLinkRow {
   readonly source_id: string;
 }
 
+/** `CROSS JOIN` keeps the few admin links outside: SQLite otherwise walks the company directory. */
 const SELECT = `SELECT p.company_key, d.company_name, p.type, p.provider, p.slug, p.url, p.source_id
-  FROM company_placement p
+  FROM company_link_admin a
+  CROSS JOIN company_placement p ON p.placement_id = a.placement_id
   JOIN company_directory d ON d.company_key = p.company_key
-  JOIN company_link_admin a ON a.placement_id = p.placement_id
   WHERE p.discovered_by = 'admin' AND p.source_id IS NOT NULL AND a.polled = 1
     AND d.status = 'active'
     AND NOT EXISTS (SELECT 1 FROM vacancy_source_switch w WHERE w.source_id = p.source_id AND w.polled = 0)`;
