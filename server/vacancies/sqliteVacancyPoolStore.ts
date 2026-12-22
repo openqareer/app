@@ -154,6 +154,7 @@ import {
   prepareTextNeedSync,
   TEXT_NEED_TABLE,
 } from './textNeedQueue';
+import { ensureTextCheckMarks, poolSigSql, prepareMarkWriter } from './textCheckMarks';
 import { MATCH_ORDER_SCHEMA } from './vacancyMatchIndex';
 import { VacancyMatchReader, type MatchRowReader } from './vacancyMatchReader';
 import { matchPayload, matchRowMissing, matchRowWriter, parseMatchPayload } from './matchRowTable';
@@ -2495,18 +2496,25 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
    * в обходе; `undefined` — проход закончен. За вызов просматривается не больше
    * `HH_TEXT_SCAN_LIMIT` строк, чтобы тик не стал полным чтением пула.
    */
-  loadHhTextCandidates(cursor: string | undefined, limit: number): HhTextCandidates {
+  loadHhTextCandidates(
+    cursor: string | undefined,
+    limit: number,
+    clock: () => number = () => performance.now(),
+  ): HhTextCandidates {
+    const startedAt = clock();
     const want = Math.max(1, Math.min(Math.trunc(limit), 100));
     const ids: string[] = [];
     let scanned = 0;
     let at: HhTextPosition | undefined = parseHhTextCursor(cursor);
     while (at && ids.length < want) {
       if (scanned >= HH_TEXT_SCAN_LIMIT) break;
+      if (scanned > 0 && clock() - startedAt >= HH_TEXT_SCAN_BUDGET_MS) break;
       const rows = this.hhTextPage(at, HH_TEXT_PAGE);
       if (rows.length === 0) {
         at = nextHhTextPhase(at);
         continue;
       }
+      this.markHhTextSeen(rows);
       for (const row of rows) {
         scanned += 1;
         at = { phase: at.phase, ms: row.ms, key: row.key };
@@ -2640,30 +2648,37 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return row !== undefined;
   }
 
-  private hhTextPage(
-    at: HhTextPosition,
-    size: number,
-  ): Array<{ id: string; ms: number; key: string; need: number; title?: string }> {
+  private hhTextPage(at: HhTextPosition, size: number): HhTextRow[] {
+    ensureTextCheckMarks(this.database);
     return at.phase === 'catalog' ? this.hhCatalogPage(at, size) : this.hhPoolPage(at, size);
   }
 
+  /** B901: строки, которым текст не нужен, в следующий раз не распаковываются. */
+  private markHhTextSeen(rows: readonly HhTextRow[]): void {
+    const seen = rows.filter((row) => row.checked === 1 && row.need !== 1);
+    if (seen.length === 0) return;
+    const mark = prepareMarkWriter(this.database, 'hh');
+    this.inTransaction(() => seen.forEach((row) => mark(row.id, row.sig as string)));
+  }
+
   /** B761: отдельное `published_ms <= ?` даёт индексу прыгнуть к курсору; с одним `OR` проход рос квадратично. */
-  private hhCatalogPage(
-    at: HhTextPosition,
-    size: number,
-  ): Array<{ id: string; ms: number; key: string; need: number }> {
+  private hhCatalogPage(at: HhTextPosition, size: number): HhTextRow[] {
     const needsText = hhNeedsTextOn('txt', 'pexp', 'pshort', 'phidden');
+    const unseen = 'p.id IS NOT NULL AND p.expired_at IS NULL AND m.id IS NULL';
     return this.database
       .prepare(
-        `SELECT id, ms, key, CASE WHEN pid IS NOT NULL AND ${needsText} THEN 1 ELSE 0 END AS need
+        `SELECT id, ms, key, sig, unseen AS checked,
+                CASE WHEN unseen AND ${needsText} THEN 1 ELSE 0 END AS need
              FROM (SELECT substr(c.cluster_id, 9) AS id, c.published_ms AS ms, c.entry_key AS key,
-                          p.id AS pid, p.expired_at AS pexp,
-                          CASE WHEN p.id IS NOT NULL AND p.expired_at IS NULL THEN json_extract(p.payload, '$.descriptionShort') END AS pshort,
-                          CASE WHEN p.id IS NOT NULL AND p.expired_at IS NULL THEN json_extract(p.payload, '$.descriptionHidden') END AS phidden,
-                          CASE WHEN p.id IS NOT NULL AND p.expired_at IS NULL THEN ${HH_TEXT_SQL} END AS txt
+                          ${poolSigSql('p')} AS sig, ${unseen} AS unseen, p.expired_at AS pexp,
+                          CASE WHEN ${unseen} THEN json_extract(p.payload, '$.descriptionShort') END AS pshort,
+                          CASE WHEN ${unseen} THEN json_extract(p.payload, '$.descriptionHidden') END AS phidden,
+                          CASE WHEN ${unseen} THEN ${HH_TEXT_SQL} END AS txt
                      FROM catalog_entries c
                      LEFT JOIN vacancy_pool p
                        ON p.id = substr(c.cluster_id, 9) AND p.source_id = '${HH_SEARCH_SOURCE_ID}'
+                     LEFT JOIN vacancy_text_check_mark m
+                       ON m.scope = 'hh' AND m.id = p.id AND m.sig = ${poolSigSql('p')}
                     WHERE c.status = 'active'
                       AND c.cluster_id >= 'cluster-${HH_SEARCH_SOURCE_ID}:'
                       AND c.cluster_id < 'cluster-${HH_SEARCH_SOURCE_ID};'
@@ -2671,41 +2686,32 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
                     ORDER BY c.published_ms DESC, c.entry_key ASC
                     LIMIT ?)`,
       )
-      .all(at.ms, at.ms, at.key, size) as Array<{
-      id: string;
-      ms: number;
-      key: string;
-      need: number;
-    }>;
+      .all(at.ms, at.ms, at.key, size) as unknown as HhTextRow[];
   }
 
-  private hhPoolPage(
-    at: HhTextPosition,
-    size: number,
-  ): Array<{ id: string; ms: number; key: string; need: number }> {
+  private hhPoolPage(at: HhTextPosition, size: number): HhTextRow[] {
     const needsText = hhNeedsTextOn('txt', 'pexp', 'pshort', 'phidden');
+    const unseen = 'c.cluster_id IS NULL AND p.expired_at IS NULL AND m.id IS NULL';
     return this.database
       .prepare(
-        `SELECT id, ms, key, CASE WHEN cid IS NULL AND ${needsText} THEN 1 ELSE 0 END AS need
-           FROM (SELECT i.id AS id, i.published_ms AS ms, i.id AS key, c.cluster_id AS cid,
-                        p.expired_at AS pexp,
-                        CASE WHEN c.cluster_id IS NULL AND p.expired_at IS NULL THEN json_extract(p.payload, '$.descriptionShort') END AS pshort,
-                        CASE WHEN c.cluster_id IS NULL AND p.expired_at IS NULL THEN json_extract(p.payload, '$.descriptionHidden') END AS phidden,
-                        CASE WHEN c.cluster_id IS NULL AND p.expired_at IS NULL THEN ${HH_TEXT_SQL} END AS txt
+        `SELECT id, ms, key, sig, unseen AS checked,
+                CASE WHEN unseen AND ${needsText} THEN 1 ELSE 0 END AS need
+           FROM (SELECT i.id AS id, i.published_ms AS ms, i.id AS key, p.expired_at AS pexp,
+                        ${poolSigSql('p')} AS sig, ${unseen} AS unseen,
+                        CASE WHEN ${unseen} THEN json_extract(p.payload, '$.descriptionShort') END AS pshort,
+                        CASE WHEN ${unseen} THEN json_extract(p.payload, '$.descriptionHidden') END AS phidden,
+                        CASE WHEN ${unseen} THEN ${HH_TEXT_SQL} END AS txt
                    FROM vacancy_pool_index i
                    JOIN vacancy_pool p ON p.id = i.id
                    LEFT JOIN catalog_entries c ON c.cluster_id = 'cluster-' || i.id
+                   LEFT JOIN vacancy_text_check_mark m
+                     ON m.scope = 'hh' AND m.id = p.id AND m.sig = ${poolSigSql('p')}
                   WHERE i.source_id = '${HH_SEARCH_SOURCE_ID}' AND i.expired = 0
                     AND i.published_ms <= ? AND (i.published_ms < ? OR i.id > ?)
                   ORDER BY i.published_ms DESC, i.id ASC
                   LIMIT ?)`,
       )
-      .all(at.ms, at.ms, at.key, size) as Array<{
-      id: string;
-      ms: number;
-      key: string;
-      need: number;
-    }>;
+      .all(at.ms, at.ms, at.key, size) as unknown as HhTextRow[];
   }
 
   /** Обходы за текстом идут по одному: иначе их чтения K площадок встают в один оборот цикла. */
@@ -4133,10 +4139,22 @@ interface HhTextPosition {
   readonly key: string;
 }
 
-const HH_TEXT_PAGE = 200;
+const HH_TEXT_PAGE = 50;
+/** B901: вызов кончается по времени, даже если нужных строк не набрано; дальше с той же позиции. */
+const HH_TEXT_SCAN_BUDGET_MS = 100;
 const HH_TEXT_SCAN_LIMIT = 2_000;
 /** Цели кампаний, чей подбор считался за последние 14 дней: активные кампании. */
 const HH_TEXT_TARGET_TTL_MS = 14 * 24 * 60 * 60 * 1_000;
+/** `checked` — строку в этот раз распаковывали; `sig` нужна, чтобы это запомнить. */
+interface HhTextRow {
+  readonly id: string;
+  readonly ms: number;
+  readonly key: string;
+  readonly sig: string | null;
+  readonly checked: number;
+  readonly need: number;
+}
+
 const HH_TEXT_MAX_TARGETS = 50;
 const HH_TEXT_TARGET_REFRESH_MS = 60 * 60 * 1_000;
 
