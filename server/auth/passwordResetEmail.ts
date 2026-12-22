@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { isTranslatedAuthLanguage, localizeAuthTarget } from '../../shared/authLanguagePath';
+import { authLanguageForHtmlLang, localizeAuthTarget } from '../../shared/authLanguagePath';
 import type { CabinetLanguage } from '../../shared/i18n/language';
 import { t } from '../../shared/i18n/t';
 import type { PasswordResetDelivery } from './authService';
@@ -49,7 +49,7 @@ export function buildPasswordResetNotifier({
 
 /** Язык без своей страницы сброса ведём на английскую. */
 function resetPath(language: CabinetLanguage): string {
-  const page = language === 'ru' || isTranslatedAuthLanguage(language) ? language : 'en';
+  const page = language === 'ru' ? language : (authLanguageForHtmlLang(language) ?? 'en');
   return localizeAuthTarget('/reset-password', page);
 }
 
