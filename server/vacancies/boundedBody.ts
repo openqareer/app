@@ -2,14 +2,17 @@
 const DETAIL_MAX_BYTES = 8 * 1024 * 1024;
 
 export async function readBounded(res: Response): Promise<string> {
+  if (!res.body) return '';
+  const reader = res.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
-  for await (const chunk of res.body ?? []) {
-    size += chunk.byteLength;
+  for (let part = await reader.read(); !part.done; part = await reader.read()) {
+    size += part.value.byteLength;
     if (size > DETAIL_MAX_BYTES) {
+      await reader.cancel();
       throw Object.assign(new Error('detail body is too large'), { name: 'BodyTooLargeError' });
     }
-    chunks.push(chunk);
+    chunks.push(part.value);
   }
   return new TextDecoder().decode(Buffer.concat(chunks));
 }
