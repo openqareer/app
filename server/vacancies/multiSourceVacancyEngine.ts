@@ -4,6 +4,7 @@ import { closesOldList, OldListTwins, splitOldList } from './oldListTwins';
 import type { ReadingCounts, ReadingDayLog } from './readingDay';
 import { detachRecordByOwnKeys, replacePrimaryUrl } from './restoredAddress';
 import { logGoneEvidence } from './goneEvidence';
+import { isCompanySite } from './companySitePage';
 import { confirmsAlive, OPEN_PAGE_SAVE_EVERY_MS, type PageEvidence } from './pageGoneTrust';
 import { mixRereads, needsReread, pickRereads } from './onceReread';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
@@ -146,6 +147,7 @@ import {
   type WorkdayDescriptionReport,
   type WorkdayDetailFetch,
 } from './workdayDescriptions';
+import type { TextFetchThread } from './textFetchInWorker';
 import { hhTextNeedsRead } from './hhStubText';
 import { withLoadedText } from './hhLoadedText';
 import { isHhSource } from '../../shared/hhVacancySource';
@@ -338,7 +340,6 @@ function logStaleIntake(
   );
 }
 
-const COMPANY_SITE_PREFIX = 'src-company-site-';
 /** B886: строк старого списка за одну транзакцию: каждая — три точечных обновления. */
 const CONFIRM_WRITE_CHUNK = 100;
 
@@ -349,7 +350,7 @@ const CONFIRM_WRITE_CHUNK = 100;
 function keptOnIntake(vacancy: UnifiedVacancy, sourceId: string, partial: boolean): boolean {
   if (isVacancyFresh(vacancy.publishedAt)) return true;
   // B886: вакансия видна в списке самого работодателя — открыта, даже если список прочитан не весь.
-  return confirmsLiveness(sourceId) && (!partial || sourceId.startsWith(COMPANY_SITE_PREFIX));
+  return confirmsLiveness(sourceId) && (!partial || isCompanySite(sourceId));
 }
 
 function vacancyMembershipFields(vacancy: UnifiedVacancy): string {
@@ -642,7 +643,7 @@ export class MultiSourceVacancyEngine {
   private readonly descriptionLoader?: VacancyDescriptionLoader;
   private readonly descriptionLoads = new Map<string, Promise<VacancyDescriptionLoadResult>>();
   private readonly workdayDetailFetch?: WorkdayDetailFetch;
-  private readonly textFetchThread?: WorkdayDetailFetch;
+  private readonly textFetchThread?: TextFetchThread;
   private workdayDescriptions?: WorkdayDescriptionBackfill;
   private hhCatalogText?: HhCatalogTextBackfill;
   private lastHhSideStepAt = 0;
@@ -662,7 +663,7 @@ export class MultiSourceVacancyEngine {
     /** Роли кандидатов для очереди текста hh (02.11); без них очередь — каталог и пул. */
     workdayDetailFetch?: WorkdayDetailFetch;
     /** B886: запрос и разбор текста в отдельном потоке; без него — прежний путь. */
-    textFetchThread?: WorkdayDetailFetch;
+    textFetchThread?: TextFetchThread;
     /** Источник сейчас нельзя опрашивать (пауза бюджета LinkedIn): место в волне не занимает. */
     holdSource?: (source: VacancySourceConfig) => boolean;
     loadRequestedSource?: (sourceId: string) => VacancySourceConfig | undefined;
@@ -694,13 +695,7 @@ export class MultiSourceVacancyEngine {
     this.companyLaneSourceTimeoutMs =
       options?.companyLaneSourceTimeoutMs ?? COMPANY_LANE_SOURCE_TIMEOUT_MS;
     this.reclusterMode = options?.recluster ?? { mode: 'sync' };
-    const initial = options?.sources ?? DEFAULT_VACANCY_SOURCES;
-    for (const src of initial) {
-      this.sources.set(src.id, { ...src });
-      this.rememberRight(src);
-      this.configureSourcePoliteness(src);
-    }
-    for (const id of this.sources.keys()) silenceCaseTwin(this.sources, id);
+    this.registerInitial(options?.sources ?? DEFAULT_VACANCY_SOURCES);
     this.oldListTwins = new OldListTwins(this.sources.keys());
     this.fetcher = options?.fetcher;
     this.pool = options?.pool ?? new MemoryVacancyPoolStore();
@@ -1073,6 +1068,15 @@ export class MultiSourceVacancyEngine {
     this.oldListTwins.add(source.id);
     this.rememberRight(source);
     this.configureSourcePoliteness(source);
+  }
+
+  private registerInitial(initial: readonly VacancySourceConfig[]): void {
+    for (const src of initial) {
+      this.sources.set(src.id, { ...src });
+      this.rememberRight(src);
+      this.configureSourcePoliteness(src);
+    }
+    for (const id of this.sources.keys()) silenceCaseTwin(this.sources, id);
   }
 
   /**
@@ -2449,23 +2453,12 @@ export class MultiSourceVacancyEngine {
 
     // The clock of the run, so the next due check measures the same instant
     // the scheduler used rather than drifting against wall time.
-    source.lastSyncAt = new Date(nowMs).toISOString();
-    source.lastStatus = 'healthy';
-    source.lastErrorMessage = undefined;
-    // Счётчик называет размер среза, а не размер одного чтения: после
-    // частичного прохода «найдено 1 464» при 36 376 в пуле было бы неправдой.
-    source.itemsFoundTotal = slice.total;
-    source.itemsActiveTotal = slice.active;
-    this.persistSourceState(source, !partial);
+    this.settleReading(source, slice, nowMs, !partial);
     if (known) {
-      const { open, buried, returned } = known;
-      this.recordReading(source, nowMs, {
-        confirmed: open,
-        added: Math.max(0, freshFetched.length - open - buried - returned),
-        returned,
-        closed,
-        shownClosed: buried + refusedClosed,
-      });
+      const { open: confirmed, buried, returned } = known;
+      const added = Math.max(0, freshFetched.length - confirmed - buried - returned);
+      const shownClosed = buried + refusedClosed;
+      this.recordReading(source, nowMs, { confirmed, added, returned, closed, shownClosed });
     }
     await this.confirmOldLists(source, fetched, partial, nowMs);
 
@@ -2477,6 +2470,22 @@ export class MultiSourceVacancyEngine {
     }
     this.poolChangedSinceRecluster = true;
     return { kept: freshFetched.length, ...(replaceRefused ? { replaceRefused } : {}) };
+  }
+
+  private settleReading(
+    source: VacancySourceConfig,
+    slice: { readonly total: number; readonly active: number },
+    nowMs: number,
+    complete: boolean,
+  ): void {
+    source.lastSyncAt = new Date(nowMs).toISOString();
+    source.lastStatus = 'healthy';
+    source.lastErrorMessage = undefined;
+    // Счётчик называет размер среза, а не размер одного чтения: после
+    // частичного прохода «найдено 1 464» при 36 376 в пуле было бы неправдой.
+    source.itemsFoundTotal = slice.total;
+    source.itemsActiveTotal = slice.active;
+    this.persistSourceState(source, complete);
   }
 
   private recordReading(source: VacancySourceConfig, nowMs: number, counts: ReadingCounts): void {
@@ -2509,13 +2518,7 @@ export class MultiSourceVacancyEngine {
         );
       await this.inWriteChunks(seen, markSeen);
       await this.inWriteChunks(closes ? gone : [], (chunk) => this.retireVacancies(chunk));
-      const slice = await this.sourceSlice(oldId);
-      old.lastSyncAt = new Date(nowMs).toISOString();
-      old.lastStatus = 'healthy';
-      old.lastErrorMessage = undefined;
-      old.itemsFoundTotal = slice.total;
-      old.itemsActiveTotal = slice.active;
-      this.persistSourceState(old, closes);
+      this.settleReading(old, await this.sourceSlice(oldId), nowMs, closes);
       this.recordReading(old, nowMs, {
         confirmed: seen.length,
         added: 0,
@@ -2578,7 +2581,7 @@ export class MultiSourceVacancyEngine {
     const fetched = kept.length;
     // B886: сайт компании, который не открылся, читается как пустой (22.12: 1 683 сайта обнулились
     // при открытых вакансиях). Снятые закроет проверка ссылок.
-    const emptySite = fetched === 0 && existing > 0 && sourceId.startsWith(COMPANY_SITE_PREFIX);
+    const emptySite = fetched === 0 && existing > 0 && isCompanySite(sourceId);
     return emptySite || refusesSliceReplace(existing, fetched) ? { existing, fetched } : undefined;
   }
 
@@ -3462,13 +3465,17 @@ export function textFillPerTick(raw: string | undefined): { familyPerTick?: numb
  * B886: в своём потоке запросы от стоянки не зависят, и такт её не ждёт.
  */
 function textFetchOptions(
-  thread: WorkdayDetailFetch | undefined,
+  thread: TextFetchThread | undefined,
 ): Pick<
   ConstructorParameters<typeof WorkdayDescriptionBackfill>[0],
-  'fetchDetail' | 'maxInFlight' | 'loopStallMs'
+  'fetchDetail' | 'fetchSeries' | 'maxInFlight' | 'loopStallMs'
 > {
   return thread
-    ? { fetchDetail: thread, maxInFlight: TEXT_FETCH_MAX_IN_FLIGHT }
+    ? {
+        fetchDetail: thread.fetchDetail,
+        fetchSeries: thread.fetchSeries,
+        maxInFlight: TEXT_FETCH_MAX_IN_FLIGHT,
+      }
     : { loopStallMs: () => recentEventLoopStallMs(30_000) };
 }
 

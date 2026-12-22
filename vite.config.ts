@@ -5,6 +5,10 @@ import react from '@vitejs/plugin-react';
 import { e2eNoApi } from './scripts/vite/e2eNoApi.ts';
 import { logicalVarToPhysical } from './scripts/vite/logicalVarToPhysical.ts';
 import { parityPrepEngine } from './scripts/vite/parityPrepEngine.ts';
+import { enterQueue, isCli } from './scripts/lib/machine-queue.mjs';
+
+// B915: прямой `vite build` встаёт в ту же очередь, что и npm run build.
+if (isCli('vite') && process.argv.includes('build')) enterQueue('heavy');
 
 export default defineConfig({
   define: {

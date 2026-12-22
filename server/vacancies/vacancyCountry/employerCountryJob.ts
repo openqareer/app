@@ -23,7 +23,8 @@ export interface EmployerPassOptions {
 const SLICE_ROWS = 200;
 const EVERY = 5;
 const PAUSE_MS = 50;
-const FIRST_RUN_MS = 20 * 60_000;
+/** B916: было 20 мин — при перезапусках раз в 22 мин проход не успевал. */
+const FIRST_RUN_MS = 90_000;
 const INTERVAL_MS = 24 * 60 * 60_000;
 
 const sliceSql = (
@@ -112,6 +113,7 @@ export function scheduleEmployerCountryJob(database: DatabaseSync, log: Log): ()
   };
   return schedulePersistedJob(database, log, {
     job: 'employer-countries',
+    heavy: 'short',
     firstRunMs: FIRST_RUN_MS,
     intervalMs: INTERVAL_MS,
     run,

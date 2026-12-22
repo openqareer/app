@@ -79,6 +79,7 @@ export function scheduleLandingStatsJob(database: DatabaseSync, log: StatsLog): 
   forgetLastRunWhenRowIsOld(database, log);
   return schedulePersistedJob(database, log, {
     job: 'landing-stats',
+    heavy: 'short',
     firstRunMs: JOB_FIRST_RUN_MS,
     intervalMs: LANDING_JOB_INTERVAL_MS,
     run,

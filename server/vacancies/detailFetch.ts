@@ -1,11 +1,14 @@
-import { readBounded } from './boundedBody';
+import { readBounded, refusedResponse } from './boundedBody';
 import type { DetailFormat } from './detailTextSources';
+import { fetchJobPage } from './jobPageFetch';
 
 export const DETAIL_TIMEOUT_MS = 20_000;
 const USER_AGENT = 'Mozilla/5.0 (compatible; openqareer/1.0; +https://openqareer.com)';
+const HTML = 'text/html,application/xhtml+xml';
 const ACCEPT: Readonly<Record<DetailFormat, string>> = {
   json: 'application/json',
-  html: 'text/html,application/xhtml+xml',
+  html: HTML,
+  page: HTML,
 };
 
 export interface WorkdayDetailResponse {
@@ -13,6 +16,10 @@ export interface WorkdayDetailResponse {
   readonly payload?: unknown;
   /** Вместо ответа Cloudflare прислал проверку «вы не бот». */
   readonly challenged?: true;
+  /** Правила обхода сайта запрещают эту страницу: запроса не было. */
+  readonly disallowed?: true;
+  /** `Crawl-delay` сайта, мс. */
+  readonly crawlDelayMs?: number;
 }
 
 /** Площадка просит остановиться: 429, проверка Cloudflare или 403 там, где он значит то же. */
@@ -24,7 +31,7 @@ export function asksToWait(response: WorkdayDetailResponse, backoffOn403: boolea
   );
 }
 
-/** `payload` — разобранный JSON для `json` и строка страницы для `html`. */
+/** `payload` — разобранный JSON для `json` и строка страницы для `html`, текст вакансии для `page`. */
 export type WorkdayDetailFetch = (
   url: string,
   format: DetailFormat,
@@ -32,16 +39,10 @@ export type WorkdayDetailFetch = (
 
 export function createDetailFetch(timeoutMs: number = DETAIL_TIMEOUT_MS): WorkdayDetailFetch {
   return async (url, format) => {
-    const res = await fetch(url, {
-      headers: { 'User-Agent': USER_AGENT, Accept: ACCEPT[format] },
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!res.ok) {
-      await res.body?.cancel().catch(() => undefined);
-      return res.headers.get('cf-mitigated') === 'challenge'
-        ? { status: res.status, challenged: true }
-        : { status: res.status };
-    }
+    const headers = { 'User-Agent': USER_AGENT, Accept: ACCEPT[format] };
+    if (format === 'page') return fetchJobPage(url, headers, timeoutMs);
+    const res = await fetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
+    if (!res.ok) return refusedResponse(res);
     const body = await readBounded(res);
     return {
       status: res.status,

@@ -1,8 +1,10 @@
 import type { LocalizedGuide } from '../../guides/localized';
 import { DE_ABSAGE } from './absage';
+import { DE_ARBEITEN_IN_DER_SCHWEIZ } from './arbeitenInDerSchweiz';
 import { DE_ARBEITSAGENTUR_JOBSUCHE } from './arbeitsagenturJobsuche';
 import { DE_ARBEITSUCHEND_MELDEN } from './arbeitsuchendMelden';
 import { DE_ARBEITSZEUGNIS } from './arbeitszeugnis';
+import { DE_ASSESSMENT_CENTER } from './assessmentCenter';
 import { DE_AUFHEBUNGSVERTRAG } from './aufhebungsvertrag';
 import { DE_BEWERBUNG_EMAIL } from './bewerbungEmail';
 import { DE_BEWERBUNG_MIT_KI } from './bewerbungMitKi';
@@ -12,6 +14,7 @@ import { DE_ETWAS_UEBER_SICH } from './etwasUeberSich';
 import { DE_FRAGEN_ARBEITGEBER } from './fragenArbeitgeber';
 import { DE_GEHALTSVERHANDLUNG } from './gehaltsverhandlung';
 import { DE_GEHALTSVORSTELLUNG } from './gehaltsvorstellung';
+import { DE_HOBBYS_IM_LEBENSLAUF } from './hobbysImLebenslauf';
 import { DE_INITIATIVBEWERBUNG } from './initiativbewerbung';
 import { DE_JOBWECHSEL_MIT_50 } from './jobwechselMit50';
 import { DE_KEINE_ANTWORT } from './keineAntwort';
@@ -62,4 +65,7 @@ export const DE_POSTS: readonly LocalizedGuide[] = [
   DE_WIEDEREINSTIEG,
   DE_ZWISCHENZEUGNIS,
   DE_ENTGELTTRANSPARENZ,
+  DE_ASSESSMENT_CENTER,
+  DE_HOBBYS_IM_LEBENSLAUF,
+  DE_ARBEITEN_IN_DER_SCHWEIZ,
 ];

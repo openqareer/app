@@ -54,7 +54,7 @@ import { DEFAULT_VACANCY_SOURCES, type RegisteredVacancySource } from './default
 import { RobotsPolicyLoader, type RobotsFetcher } from './robotsPolicyLoader';
 import { SqliteVacancyPoolStore, type PoolWriteEvent } from './sqliteVacancyPoolStore';
 import type { RenderScriptPage } from './scriptPageRenderer';
-import type { WorkdayDetailFetch } from './detailFetch';
+import type { TextFetchThread } from './textFetchInWorker';
 
 export interface ComposedVacancyEngine {
   readonly engine: MultiSourceVacancyEngine;
@@ -88,7 +88,7 @@ export interface ComposeVacancyEngineOptions {
   /** Прямая выборка hh.ru в своём потоке (B756): строка и замеры приходят сообщением. */
   readonly hhDirect?: HhSearchTransport;
   /** B886: запрос и разбор текста вакансий в своём потоке; без него — прежний путь. */
-  readonly textFetchThread?: WorkdayDetailFetch;
+  readonly textFetchThread?: TextFetchThread;
   /** Остановка процесса (B759): обход hh сохраняет курсор по прочитанному и выходит. */
   readonly signal?: AbortSignal;
   /** Ожидание между транзакциями записи кластеров: только у фонового процесса. */
@@ -329,9 +329,7 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
     // Во время паузы бюджета LinkedIn-источники не занимают места в волне (B622).
     holdSource: holdForWorker(options),
     ...rereadOption(process.env.OPENQAREER_REREAD_SINCE),
-    sourceQueue: sourceQueueOn(),
-    ...(options.readingDay ? { readingDay: options.readingDay } : {}),
-    ...(options.laneSeats ? { laneSeats: options.laneSeats } : {}),
+    ...sourceQueueOptions(options),
     fetcher:
       options.fetcher ??
       buildFetcher(options, hhCrawlCoordinator, poolJobs.read, (id) => pool.getVacancy(id)),
@@ -375,6 +373,14 @@ function applyPersistedSwitches(engine: MultiSourceVacancyEngine, databasePath: 
   } catch {
     // The list shows the source as on until the next start; the worker's hold does not depend on it.
   }
+}
+
+function sourceQueueOptions({ readingDay, laneSeats }: ComposeVacancyEngineOptions) {
+  return {
+    sourceQueue: sourceQueueOn(),
+    ...(readingDay ? { readingDay } : {}),
+    ...(laneSeats ? { laneSeats } : {}),
+  };
 }
 
 function rereadOption(raw: string | undefined): { rereadSinceMs?: number } {

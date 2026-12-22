@@ -387,6 +387,18 @@ function callLivenessByLinks(link: LinkCheckCensus | null): LivenessCall | null 
   return null;
 }
 
+/** Площадка сама ответила, что доски больше нет. */
+function callClosedBoard(
+  { consecutiveNotFound = 0 }: SourceObservations,
+  rule: LivenessRule,
+): LivenessCall | null {
+  if (rule === 'any_date' || consecutiveNotFound < BOARD_CLOSED_AFTER_NOT_FOUND) return null;
+  return {
+    verdict: 'dead',
+    reason: `Площадка отвечает, что доски нет: 404 подряд — ${consecutiveNotFound}`,
+  };
+}
+
 function callLiveness(
   observations: SourceObservations,
   nowMs: number,
@@ -394,19 +406,14 @@ function callLiveness(
 ): LivenessCall {
   const census = observations.census;
   const total = census?.total ?? 0;
-  const notFound = observations.consecutiveNotFound ?? 0;
   const datesKnown = rule === 'any_date' || census?.withDate === total;
 
   if (observations.lastReadingAt === null) {
     return { verdict: 'never_read', reason: 'Площадку ещё ни разу не опрашивали' };
   }
 
-  if (rule === 'known_dates' && notFound >= BOARD_CLOSED_AFTER_NOT_FOUND) {
-    return {
-      verdict: 'dead',
-      reason: `Площадка отвечает, что доски нет: 404 подряд — ${notFound}`,
-    };
-  }
+  const closed = callClosedBoard(observations, rule);
+  if (closed) return closed;
 
   if (census && total > 0 && datesKnown && census.fresherThan180Days === 0) {
     return { verdict: 'dead', reason: `Ни одной вакансии свежее 180 дней: 0 из ${total}` };

@@ -161,8 +161,10 @@ import {
   prepareMarkWriter,
 } from './textCheckMarks';
 import { MATCH_ORDER_SCHEMA } from './vacancyMatchIndex';
+import { OverCapTokens } from './overCapTokens';
 import { VacancyMatchReader, type MatchRowReader } from './vacancyMatchReader';
-import { matchPayload, matchRowMissing, matchRowWriter, parseMatchPayload } from './matchRowTable';
+import { matchPayload, matchRowMissing, parseMatchPayload } from './matchRowTable';
+import { matchRowWriter } from './matchRowWriter';
 import { buildSemanticMatchQuery } from './semanticMatchQuery';
 import { isMatchFactsReady } from './matchFactsTable';
 import {
@@ -246,6 +248,7 @@ const CATALOG_TOTALS_SLICE_ROWS = 20_000;
 const CATALOG_ACTIVE_CLUSTERS_SQL = `SELECT coalesce(sum(json_extract(cluster_json, '$.status') = 'active'), 0) AS active FROM vacancy_clusters`;
 export const TEXT_BACKFILL_MIN_ROOM_MB = 7 * 1024;
 const TEXT_NEED_SOURCES_TTL_MS = 60_000;
+const TEXT_SCANS_TURN_MS = 25;
 /** Открытый каталог; при `OPENQAREER_HIDE_NO_TEXT=on` без скрытых «без текста» (B891). Читается при каждом запросе. */
 const publicCatalogEntry = (): string => publicCatalogEntrySql();
 const CATALOG_ENTRIES_TOTAL_SQL = () => catalogEntriesTotalSql();
@@ -587,7 +590,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     phase: 'clusters',
     rowid: 0,
   };
-  private readonly overCapTokens = new OverCapTokens();
+  private overCapTokensCache?: OverCapTokens;
+
+  private get overCapTokens(): OverCapTokens {
+    this.overCapTokensCache ??= new OverCapTokens(this.database);
+    return this.overCapTokensCache;
+  }
   /** B702: снятые записи подборки читаются вне веб-потока, ответ живёт минуту. */
   private readonly closedSelectionMemo = memoizeClosedSelection(
     () => closedSelectionOffLoop(this.database),
@@ -755,14 +763,16 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
           continue;
         }
         const projected = { ...vacancy, id: row.id };
-        projection(row.id, clusterProjectionOf(projected));
         // Строка индекса с выката 1 уже есть: переписывать её целиком (и все
         // её индексы) впятеро дороже, чем добавить одну проекцию.
-        if (hasIndexRow.get(row.id) !== undefined) continue;
-        // Любая другая ошибка — не повод тихо удалять строку: она всплывает
-        // в лог старта, а проход повторится на следующем запуске.
-        insert.run(...indexColumns(projected, row.source_id), row.expired_at === null ? 0 : 1);
-        textNeed(projected, row.source_id);
+        if (hasIndexRow.get(row.id) === undefined) {
+          // Любая другая ошибка — не повод тихо удалять строку: она всплывает
+          // в лог старта, а проход повторится на следующем запуске.
+          insert.run(...indexColumns(projected, row.source_id), row.expired_at === null ? 0 : 1);
+          textNeed(projected, row.source_id);
+        }
+        // После индекса: его триггер заводит строку фактов, проекция дописывает в неё место.
+        projection(row.id, clusterProjectionOf(projected));
       }
     });
   }
@@ -2791,8 +2801,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     ).all(at.ms, at.ms, at.key, size) as unknown as HhTextRow[];
   }
 
-  /** Обходы за текстом идут по одному: иначе их чтения K площадок встают в один оборот цикла. */
+  /**
+   * Обходы за текстом идут по одному, и оборот цикла занимают не дольше `TEXT_SCANS_TURN_MS`. По обходу
+   * на оборот было мало: оборот на проде длится 1,5 с, и двести площадок ждали пять минут (B886, 22.12).
+   */
   private textScans: Promise<unknown> = Promise.resolve();
+  private textScansTurnMs = 0;
 
   private textNeedFill?: ReturnType<typeof createTextNeedFill>;
 
@@ -2818,9 +2832,18 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     limit: number,
     excludeIds: readonly string[],
   ): Promise<UnifiedVacancy[]> {
-    const scan = this.textScans
-      .then(nextTurn)
-      .then(() => this.scanWithoutFullText(sourceId, limit, excludeIds));
+    const scan = this.textScans.then(async () => {
+      if (this.textScansTurnMs >= TEXT_SCANS_TURN_MS) {
+        await nextTurn();
+        this.textScansTurnMs = 0;
+      }
+      const startedAt = performance.now();
+      try {
+        return await this.scanWithoutFullText(sourceId, limit, excludeIds);
+      } finally {
+        this.textScansTurnMs += performance.now() - startedAt;
+      }
+    });
     // Отказ получает вызвавший; очередь следующих обходов он не обрывает.
     this.textScans = scan.catch(() => undefined);
     return scan;
@@ -2867,7 +2890,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         const vacancy = stored ? parseVacancy(stored.payload) : undefined;
         if (!vacancy) continue;
         // Текст у записи уже есть: очередь отстала от строки, её чинит сам обход.
-        if (needsFullText(vacancy)) found.push(vacancy);
+        if (needsFullText(vacancy, sourceId)) found.push(vacancy);
         else stale.run(row.id);
       }
       if (found.length < want) await nextTurn();
@@ -4391,44 +4414,4 @@ function gainedFullText(previous: UnifiedVacancy | undefined, stored: UnifiedVac
 
 function sum(values: readonly number[]): number {
   return values.reduce((total, value) => total + value, 0);
-}
-
-/** Сколько живёт память о токенах за потолком: корзина «group» за час не станет редкой. */
-export const OVER_CAP_TOKENS_TTL_MS = 60 * 60_000;
-
-/**
- * B761: токены, чья корзина достигла потолка. Без памяти каждый такой токен в каждой
- * партии заново читал 2 000 строк индекса (12,5 % профиля после стоп-листа). Раз в
- * `OVER_CAP_TOKENS_TTL_MS` память сбрасывается — токен, ставший редким, вернётся.
- * Там же точные размеры таких корзин: их считает сторона, где все токены за потолком.
- */
-class OverCapTokens {
-  private keys = new Set<string>();
-  private exact = new Map<string, number>();
-  private since: number | undefined;
-
-  has(key: string, nowMs: number): boolean {
-    this.expire(nowMs);
-    return this.keys.has(key);
-  }
-
-  add(key: string): void {
-    this.keys.add(key);
-  }
-
-  exactSize(key: string, nowMs: number): number | undefined {
-    this.expire(nowMs);
-    return this.exact.get(key);
-  }
-
-  rememberExact(key: string, size: number): void {
-    this.exact.set(key, size);
-  }
-
-  private expire(nowMs: number): void {
-    if (this.since !== undefined && nowMs - this.since < OVER_CAP_TOKENS_TTL_MS) return;
-    this.keys = new Set();
-    this.exact = new Map();
-    this.since = nowMs;
-  }
 }
