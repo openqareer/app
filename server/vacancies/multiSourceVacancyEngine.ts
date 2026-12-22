@@ -1541,6 +1541,7 @@ export class MultiSourceVacancyEngine {
         [...this.sources.values()]
           .filter((source) => source.enabled && this.rights.get(source.id) === 'live')
           .map((source) => source.id),
+      boardUrl: (sourceId) => this.sources.get(sourceId)?.targetUrl,
       // Такт воркера — 10 с; источник без своего темпа спрашивается раз в 20 с.
       defaultIntervalMs: 20_000,
       hasRoom: () => pool.hasRoomForTextBackfill?.() ?? true,

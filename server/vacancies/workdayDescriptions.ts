@@ -2,6 +2,7 @@ import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { extractSkillsFromText } from '../connectors/telegramChannelParser';
 import { askBulk, BulkQueue, type BulkAnswer, type BulkCard } from './bulkText';
 import {
+  asksToWait,
   fetchWorkdayDetail,
   type WorkdayDetailFetch,
   type WorkdayDetailResponse,
@@ -13,6 +14,7 @@ import {
   type DetailTextSource,
 } from './detailTextSources';
 import { logGoneEvidence } from './goneEvidence';
+import { hostKey, pickLanes } from './textLanes';
 import { WORKDAY_SOURCE_PREFIX } from './workdayBoardSources';
 import {
   FailureLog,
@@ -177,15 +179,9 @@ type Outcome = 'loaded' | 'gone' | 'failed' | 'throttled' | 'offline';
 /** Тексты досок-близнецов (один хост, два сайта) держатся в памяти недолго: хватает на соседний такт. */
 const TEXT_BY_URL_MAX = 500;
 
-/** Хост доски семейства: общий для площадки или из id: `ats-oracle-<хост>/<сайт>` → `<хост>`. */
-function hostKey(sourceId: string, pace: BoardPace): string {
-  return pace.host ?? `${pace.id}|${sourceId.slice(pace.id.length + 1).split('/')[0]}`;
-}
-
-/** Досок с открытой человеком карточкой за такт, сверх счёта семейства. */
-const PRIORITY_BOARDS_PER_TICK = 8;
-
 const DEFAULT_THROTTLE_PAUSE_MS = 15 * 60_000;
+/** B886: площадка проверяет, что мы не бот. Проверку не обходим и хост часами не трогаем. */
+const CHALLENGE_PAUSE_MS = 6 * 60 * 60_000;
 /**
  * B761 25.11, прод: 12,7 из 13,7 тыс. площадок без единой записи на дочитку стоили 87 с
  * чтения пула за проход, а проход шёл каждые 20 с. Пустая площадка ждёт час или нового
@@ -247,12 +243,15 @@ export class WorkdayDescriptionBackfill {
   private readonly bulkSize: number;
   private readonly loopStallMs: () => number;
   private readonly maxInFlight: number;
+  private readonly boardUrl: (sourceId: string) => string | undefined;
   /** B886: запросы идут в потоке — общий темп действует и для `threadPace`. */
   private readonly threaded: boolean;
   /** B891: текст карточки по адресу: одна карточка — один запрос, даже если она лежит на двух досках. */
   private readonly textByUrl = new Map<string, string>();
   /** B891: когда хост семейства можно спрашивать снова. */
   private readonly hostDueAt = new Map<string, number>();
+  /** B886: когда площадка последний раз получила место в работе. */
+  private readonly servedAt = new Map<string, number>();
   /** Когда источник снова можно спрашивать (темп и пауза после 429). */
   private readonly nextDueAt = new Map<string, number>();
   /** Площадки, где дочитывать было нечего. */
@@ -296,6 +295,8 @@ export class WorkdayDescriptionBackfill {
      * процесс стоит, готовые ответы копятся в пределах этого числа, новых запросов нет.
      */
     maxInFlight?: number;
+    /** B886: адрес доски: по нему узнаётся узел площадки, общий для многих досок. */
+    boardUrl?: (sourceId: string) => string | undefined;
   }) {
     this.pool = options.pool;
     this.sourceIds = options.sourceIds;
@@ -315,6 +316,7 @@ export class WorkdayDescriptionBackfill {
     this.loopStallMs = options.loopStallMs ?? (() => 0);
     this.maxInFlight = options.maxInFlight ?? Number.POSITIVE_INFINITY;
     this.threaded = options.maxInFlight !== undefined;
+    this.boardUrl = options.boardUrl ?? (() => undefined);
   }
 
   /**
@@ -435,53 +437,36 @@ export class WorkdayDescriptionBackfill {
     };
   }
 
-  /**
-   * B891: семейство делит такт (не больше `perTick` досок), одна доска хоста за такт, хост
-   * выдерживает паузу; те, кого дольше не спрашивали, идут первыми. Открытые карточки счёт не расходуют.
-   */
   private withinFamilyPace(
     eligible: SourceAt[],
     nowMs: number,
     priority: ReadonlySet<string>,
   ): SourceAt[] {
-    const chosen = new Set<string>();
-    const taken = new Map<string, number>();
-    // Хост, чей запрос ещё идёт, в этот тик не берётся.
-    const hosts = new Set<string>();
-    for (const sourceId of this.inFlight) {
-      const kind = this.paceOf(sourceId);
-      if (kind) hosts.add(hostKey(sourceId, kind));
-    }
-    const busy = hosts.size;
-    let urgent = 0;
-    const family = (item: SourceAt) => this.paceOf(item.sourceId);
-    const ordered = eligible
-      .filter((item) => family(item) !== undefined)
-      .sort(
-        (a, b) =>
-          Number(priority.has(b.sourceId)) - Number(priority.has(a.sourceId)) ||
-          this.dueRank(a.sourceId) - this.dueRank(b.sourceId),
-      );
-    for (const item of ordered) {
-      const kind = family(item)!;
-      const host = hostKey(item.sourceId, kind);
-      if (hosts.has(host) || (this.hostDueAt.get(host) ?? 0) > nowMs) continue;
-      if (priority.has(item.sourceId)) {
-        // Открытая человеком карточка обходит флаг и счёт семейства, но не паузу хоста и не предел.
-        if (urgent >= PRIORITY_BOARDS_PER_TICK) continue;
-        urgent += 1;
-        hosts.add(host);
-        chosen.add(item.sourceId);
-        continue;
-      }
-      if (busy + chosen.size >= this.maxInFlight) continue;
-      const count = taken.get(kind.id) ?? 0;
-      if (count >= (this.familyPerTick ?? kind.perTick)) continue;
-      hosts.add(host);
-      taken.set(kind.id, count + 1);
-      chosen.add(item.sourceId);
-    }
-    return eligible.filter((item) => family(item) === undefined || chosen.has(item.sourceId));
+    const paced = eligible.filter((item) => this.paceOf(item.sourceId) !== undefined);
+    const chosen = pickLanes(
+      paced.map((item) => item.sourceId),
+      {
+        nowMs,
+        priority,
+        inFlight: this.inFlight,
+        maxInFlight: this.maxInFlight,
+        paceOf: (sourceId) => this.paceOf(sourceId),
+        hostOf: (sourceId, pace) => this.hostOf(sourceId, pace),
+        hostDueAt: this.hostDueAt,
+        rankOf: (sourceId) => this.dueRank(sourceId),
+        perTick: (pace) => this.familyPerTick ?? pace.perTick,
+        isBulk: (sourceId) => detailTextSourceFor(sourceId)?.bulk !== undefined,
+        servedAt: this.servedAt,
+      },
+    );
+    for (const sourceId of chosen) this.servedAt.set(this.paceOf(sourceId)!.id, nowMs);
+    return eligible.filter(
+      (item) => this.paceOf(item.sourceId) === undefined || chosen.has(item.sourceId),
+    );
+  }
+
+  private hostOf(sourceId: string, pace: BoardPace): string {
+    return hostKey(sourceId, pace, pace.nodeOf && this.boardUrl(sourceId));
   }
 
   /**
@@ -514,7 +499,7 @@ export class WorkdayDescriptionBackfill {
       : this.defaultIntervalMs;
     this.nextDueAt.set(sourceId, this.now() + interval);
     const pace = this.paceOf(sourceId);
-    if (pace) this.hostDueAt.set(hostKey(sourceId, pace), this.now() + interval);
+    if (pace) this.hostDueAt.set(this.hostOf(sourceId, pace), this.now() + interval);
     const batch = await this.nextBatch(sourceId, source, paced);
     if (batch.length === 0) {
       this.idle.add(sourceId);
@@ -527,10 +512,12 @@ export class WorkdayDescriptionBackfill {
         ? await this.loadBulk(sourceId, source, batch, failures)
         : await this.loadEach(sourceId, batch, failures);
     if (outcomes.includes('throttled')) {
-      const pause = source?.throttlePauseMs ?? DEFAULT_THROTTLE_PAUSE_MS;
+      const pause = failures.has(sourceId, 'challenge')
+        ? CHALLENGE_PAUSE_MS
+        : (source?.throttlePauseMs ?? DEFAULT_THROTTLE_PAUSE_MS);
       this.nextDueAt.set(sourceId, this.now() + pause);
       // Просьба остановиться — от хоста: остальные его доски тоже ждут.
-      if (pace) this.hostDueAt.set(hostKey(sourceId, pace), this.now() + pause);
+      if (pace) this.hostDueAt.set(this.hostOf(sourceId, pace), this.now() + pause);
     }
     // Площадка молчит о тексте: пауза на часы; после неё одна проба.
     if ((this.noTextStreak.get(sourceId) ?? 0) >= NO_TEXT_STREAK) {
@@ -609,6 +596,7 @@ export class WorkdayDescriptionBackfill {
       this.fetchDetail,
     );
     if (answer.kind === 'throttled') {
+      if (answer.challenged) failures.add(sourceId, 'challenge');
       this.bulkQueue.retry(sourceId, vacancies);
       return [...outcomes, 'throttled'];
     }
@@ -706,7 +694,8 @@ export class WorkdayDescriptionBackfill {
     } catch (error: unknown) {
       return this.fail(failures, vacancy.id, sourceId, reasonForError(error));
     }
-    if (response.status === 429 || (response.status === 403 && source.backoffOn403)) {
+    if (asksToWait(response, source.backoffOn403 === true)) {
+      if (response.challenged) failures.add(sourceId, 'challenge');
       return 'throttled';
     }
     if (response.status === 404 || response.status === 410)

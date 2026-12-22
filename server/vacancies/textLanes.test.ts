@@ -1,0 +1,138 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { UnifiedVacancy } from '../domain/unifiedVacancy';
+import { createDetailFetch, type WorkdayDetailResponse } from './detailFetch';
+import { WorkdayDescriptionBackfill } from './workdayDescriptions';
+
+const HOUR = 60 * 60_000;
+const oracle = (n: number) => `ats-oracle-h${n}.fa.ocs.oraclecloud.com/CX_1`;
+const bamboo = (n: number) => `ats-bamboohr-b${n}`;
+const workday = (n: number) => `ats-workday-t${n}`;
+const range = (count: number, make: (n: number) => string) =>
+  Array.from({ length: count }, (_, index) => make(index + 1));
+
+function urlOf(sourceId: string, node: string): string {
+  const name = sourceId.split('-').slice(2).join('-');
+  if (sourceId.startsWith('ats-oracle-'))
+    return `https://${name.split('/')[0]}/hcmUI/CandidateExperience/en/sites/CX_1/job/1`;
+  if (sourceId.startsWith('ats-bamboohr-')) return `https://${name}.bamboohr.com/careers/1`;
+  return `https://${name}.${node}.myworkdayjobs.com/ext/job/Oslo/Clerk_R1`;
+}
+
+interface Asked {
+  readonly url: string;
+  readonly answer: (response: WorkdayDetailResponse) => void;
+}
+
+/** Каждая доска всегда держит в очереди одну карточку; ответ даёт тест. */
+function harness(boards: readonly string[], nodeOf: (sourceId: string) => string = () => 'wd1') {
+  let clock = 0;
+  const asked: Asked[] = [];
+  const reports: Array<Awaited<ReturnType<WorkdayDescriptionBackfill['step']>>> = [];
+  const backfill = new WorkdayDescriptionBackfill({
+    pool: {
+      loadVacanciesWithoutFullText: (sourceId) => [
+        {
+          id: `${sourceId}:1`,
+          title: 'Clerk',
+          company: 'Acme',
+          description: '',
+          requiredSkills: [],
+          url: urlOf(sourceId, nodeOf(sourceId)),
+        } as unknown as UnifiedVacancy,
+      ],
+      mergeSourceSlice: () => undefined,
+      markExpired: () => 0,
+    },
+    sourceIds: () => boards,
+    boardUrl: (sourceId) => urlOf(sourceId, nodeOf(sourceId)),
+    now: () => clock,
+    random: () => 0,
+    maxAttempts: 99,
+    maxInFlight: 8,
+    fetchDetail: (url) => new Promise((answer) => asked.push({ url, answer })),
+  });
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
+  const step = async (afterMs = 0) => {
+    // Ответы, данные тестом, доходят раньше следующего такта.
+    await settle();
+    clock += afterMs;
+    void backfill.step().then((report) => reports.push(report));
+    await settle();
+  };
+  const count = (part: string) => asked.filter(({ url }) => url.includes(part)).length;
+  return { asked, reports, step, count };
+}
+
+describe('B886: места в работе делятся между площадками', () => {
+  it('тысячи неспрошенных досок одной площадки не оставляют Oracle без места', async () => {
+    const lanes = harness([...range(40, bamboo), ...range(40, oracle)]);
+    for (let tick = 0; tick < 4; tick += 1) await lanes.step(10_000);
+    expect(lanes.asked).toHaveLength(8);
+    // Место Oracle приносит до 50 текстов, место одиночной карточки один.
+    expect(lanes.count('oraclecloud')).toBe(6);
+    expect(lanes.count('bamboohr')).toBe(2);
+  });
+
+  it('освободившееся место получает площадка, у которой в работе меньше всего', async () => {
+    const lanes = harness([...range(40, bamboo), ...range(40, oracle)]);
+    for (let tick = 0; tick < 4; tick += 1) await lanes.step(10_000);
+    const slow = lanes.asked.filter(({ url }) => url.includes('oraclecloud'));
+    for (const { answer } of slow.slice(0, 2)) answer({ status: 500 });
+    await lanes.step(10_000);
+    expect(lanes.asked).toHaveLength(10);
+    expect(lanes.count('oraclecloud')).toBe(8);
+  });
+});
+
+describe('B886: доски Workday делят узел', () => {
+  const nodeOf = (sourceId: string) => (Number(sourceId.slice(-1)) <= 3 ? 'wd1' : 'wd12');
+
+  it('на узел идёт один запрос, соседние узлы друг друга не ждут', async () => {
+    const lanes = harness(range(6, workday), nodeOf);
+    await lanes.step();
+    await lanes.step(60_000);
+    expect(lanes.count('.wd1.')).toBe(1);
+    expect(lanes.count('.wd12.')).toBe(1);
+  });
+
+  it('после 429 ждут все доски узла, другой узел читается дальше', async () => {
+    const lanes = harness(range(6, workday), nodeOf);
+    await lanes.step();
+    for (const { url, answer } of lanes.asked)
+      answer({ status: url.includes('.wd1.') ? 429 : 500 });
+    await lanes.step(60_000);
+    expect(lanes.count('.wd1.')).toBe(1);
+    expect(lanes.count('.wd12.')).toBe(2);
+    await lanes.step(15 * 60_000);
+    expect(lanes.count('.wd1.')).toBe(2);
+  });
+
+  it('проверка «вы не бот» закрывает узел на 6 часов и видна в журнале', async () => {
+    const lanes = harness([workday(1), workday(2)]);
+    await lanes.step();
+    lanes.asked[0]!.answer({ status: 429, challenged: true });
+    await lanes.step(5 * HOUR);
+    expect(lanes.asked).toHaveLength(1);
+    expect(lanes.reports.find((report) => report.throttled > 0)).toMatchObject({
+      throttled: 1,
+      failed: 0,
+      failedBy: { 'ats-workday': { challenge: 1 } },
+    });
+    await lanes.step(HOUR);
+    expect(lanes.asked).toHaveLength(2);
+  });
+});
+
+describe('B886: ответ с проверкой Cloudflare', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    [{ 'cf-mitigated': 'challenge' }, { status: 429, challenged: true }],
+    [{}, { status: 429 }],
+  ])('заголовки %j', async (headers, expected) => {
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response('<html>', { status: 429, headers })));
+    expect(await createDetailFetch()('https://a.wd1.myworkdayjobs.com/x', 'json')).toEqual(
+      expected,
+    );
+  });
+});
