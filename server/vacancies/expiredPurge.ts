@@ -1,6 +1,7 @@
 /**
  * B878: тяжёлые строки давно снятых вакансий занимают четверть пула. Проход идёт
  * окнами по индексу пула, удаляет короткими транзакциями и помнит место.
+ * B891: запись, которую площадка показала после снятия, не удаляется: снятие под вопросом.
  * `OPENQAREER_EXPIRED_PURGE`: `dry` — только счёт, `on` — удаление; иначе выключен.
  */
 import { poolPayload, registerPoolText } from './poolText';
@@ -38,6 +39,8 @@ export interface ExpiredPurgeTally {
   readonly expired: number;
   /** Из них оставлены: на них ссылается что-то у людей. */
   readonly referenced: number;
+  /** Из них оставлены: площадка показывала запись после снятия (B891). */
+  readonly listed: number;
   /** Удалены (в пробном режиме — были бы удалены). */
   readonly removed: number;
   /** Текст удаляемых строк: запись вакансии и поисковый текст, без индексов. */
@@ -59,6 +62,7 @@ const START: PassState = {
   after: 0,
   expired: 0,
   referenced: 0,
+  listed: 0,
   removed: 0,
   textBytes: 0,
   examples: [],
@@ -80,9 +84,12 @@ interface IndexRow {
   readonly expired: number;
   readonly searchBytes: number | null;
   readonly firstSeenMs: number | null;
+  /** Последнее чтение, в котором запись была. */
+  readonly observedMs: number | null;
 }
 
 interface Candidate {
+  readonly listed: boolean;
   readonly id: string;
   readonly expiredAt: string;
   readonly searchBytes: number | null;
@@ -113,7 +120,7 @@ function statements(database: DatabaseSync) {
       // весь текст строки, а у живых он не используется (91 вызов, 18 с за 10 минут на проде).
       `SELECT rowid AS row, id, source_id AS sourceId, url, expired,
               CASE WHEN expired = 1 THEN octet_length(search_text) END AS searchBytes,
-              first_seen_ms AS firstSeenMs FROM vacancy_pool_index
+              first_seen_ms AS firstSeenMs, observed_ms AS observedMs FROM vacancy_pool_index
         WHERE rowid > ? ORDER BY rowid LIMIT ?`,
     ),
     read: database.prepare(
@@ -124,7 +131,10 @@ function statements(database: DatabaseSync) {
       `INSERT OR REPLACE INTO vacancy_pool_gone (id, expired_at, first_seen_ms, record)
        VALUES (?, ?, ?, ?)`,
     ),
-    stillGone: database.prepare('SELECT 1 FROM vacancy_pool WHERE id = ? AND expired_at = ?'),
+    stillGone: database.prepare(
+      `SELECT i.observed_ms AS observedMs FROM vacancy_pool p
+         LEFT JOIN vacancy_pool_index i ON i.id = p.id WHERE p.id = ? AND p.expired_at = ?`,
+    ),
     trusted: createExpiryTrust(database),
     drops: [
       'DELETE FROM vacancy_semantic WHERE id = ?',
@@ -141,6 +151,17 @@ function statements(database: DatabaseSync) {
 }
 
 type Statements = ReturnType<typeof statements>;
+
+/** Позже снятия хоть на миг: реальное снятие чтение не застаёт. */
+const listedSince = (observedMs: number | null, expiredAt: string): boolean =>
+  observedMs !== null && observedMs > Date.parse(expiredAt);
+
+/** Всё ещё снята тем же снятием и с тех пор не показана. */
+function stillRemovable(sql: Statements, item: Candidate): boolean {
+  const row = sql.stillGone.get(item.id, item.expiredAt) as
+    { observedMs: number | null } | undefined;
+  return row !== undefined && !listedSince(row.observedMs, item.expiredAt);
+}
 
 /** Одна короткая транзакция; возвращает, сколько кандидатов разобрала. */
 function removeChunk(
@@ -161,7 +182,7 @@ function removeChunk(
     for (const item of chunk) {
       done += 1;
       // Между чтением и записью вакансия могла вернуться.
-      if (!taken.has(item.id) && sql.stillGone.get(item.id, item.expiredAt) !== undefined) {
+      if (!taken.has(item.id) && stillRemovable(sql, item)) {
         sql.keep.run(item.id, item.expiredAt, item.firstSeenMs, cardRecord(item.payload));
         for (const drop of sql.drops) drop.run(item.id);
       }
@@ -181,9 +202,10 @@ function expiredIn(sql: Statements, rows: readonly IndexRow[], cutoff: string): 
     .flatMap((row) => {
       const found = sql.read.get(row.id, cutoff) as
         { payload: string; expiredAt: string } | undefined;
-      return found && sql.trusted(row.id, row.sourceId, found.expiredAt, row.url)
-        ? [{ ...found, id: row.id, searchBytes: row.searchBytes, firstSeenMs: row.firstSeenMs }]
-        : [];
+      if (!found || !sql.trusted(row.id, row.sourceId, found.expiredAt, row.url)) return [];
+      const { searchBytes, firstSeenMs, observedMs } = row;
+      const listed = listedSince(observedMs, found.expiredAt);
+      return [{ ...found, id: row.id, searchBytes, firstSeenMs, listed }];
     });
 }
 
@@ -192,9 +214,11 @@ function addTally(
   old: readonly Candidate[],
   removable: readonly Candidate[],
 ): ExpiredPurgeTally {
+  const listed = old.filter((item) => item.listed).length;
   return {
     expired: state.expired + old.length,
-    referenced: state.referenced + old.length - removable.length,
+    referenced: state.referenced + old.length - listed - removable.length,
+    listed: state.listed + listed,
     removed: state.removed + removable.length,
     textBytes:
       state.textBytes +
@@ -250,7 +274,8 @@ export function createExpiredPurge(
   database.exec(VACANCY_POOL_GONE_TABLE);
   const cursor = createPassCursor(database, {
     name: `expired-purge-${mode}`,
-    version: '1',
+    // 2: в итоге прохода появились оставленные из-за показа после снятия.
+    version: '2',
     accepts: isPassState,
   });
   const sql = statements(database);
@@ -270,7 +295,7 @@ export function createExpiredPurge(
       const old = expiredIn(sql, rows, cutoff);
       stage = 'people';
       const referenced = old.length > 0 ? peopleReferencedIds(database) : new Set<string>();
-      let pending = old.filter((item) => !referenced.has(item.id));
+      let pending = old.filter((item) => !item.listed && !referenced.has(item.id));
       const tally = addTally(state, old, pending);
       options.beforeRemove?.();
       stage = 'remove';
