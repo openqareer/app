@@ -13,6 +13,12 @@ import { SEMANTIC_COVER_INDEX } from '../data/titleParseSchema';
 const WARM_ROWS = 20_000;
 const FIRST_RUN_MS = 10 * 60_000;
 const STEP_MS = 100;
+/**
+ * Окон за один ход — сколько уместится. Цикл событий обслуживания на проде занят, оборот идёт около
+ * 5 с: по одному 300 окон не успевали между выкатками. Чем короче прогрев, тем меньше успевает
+ * вытеснить из кэша остальная работа (первый индекс после 10 минут прогрева удалялся 34 с).
+ */
+const TURN_BUDGET_MS = 1_000;
 const RETRY_MS = 10 * 60_000;
 
 interface DuplicateIndex {
@@ -157,7 +163,11 @@ export function scheduleDuplicateIndexDrop(
   function step(): void {
     try {
       pass ??= dropDuplicateIndexes(database, log);
-      if (!pass.next().done) plan(STEP_MS);
+      const until = performance.now() + TURN_BUDGET_MS;
+      do {
+        if (pass.next().done) return;
+      } while (performance.now() < until);
+      plan(STEP_MS);
     } catch (error: unknown) {
       pass = undefined;
       log.error(

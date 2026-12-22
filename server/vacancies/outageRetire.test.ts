@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
+import type { WorkdayDetailResponse } from './detailFetch';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import { emptySourceObservations } from './sourceHealthVerdict';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
@@ -79,7 +80,7 @@ interface Setup {
   readonly count?: number;
   readonly url?: (n: number) => string;
   readonly pool?: SqliteVacancyPoolStore;
-  readonly detail?: (link: string) => { status: number; payload?: unknown };
+  readonly detail?: (link: string) => WorkdayDetailResponse;
 }
 
 const FAILURES = {
@@ -236,6 +237,24 @@ describe('B878 · «снята» по странице: нужно свежее 
 
     expect(await world.check(1)).toMatchObject({ gone: 0, unknown: 1 });
     expect(world.alive(1)).toBe(true);
+  });
+
+  it('проверка Cloudflare вместо страницы не снимает и при подтверждённой площадке', async () => {
+    const world = setup({
+      id: 'ats-workday-acme',
+      url: workdayUrl,
+      detail: () => ({ status: 404, challenged: true }),
+    });
+    await readThenFail(world);
+    world.state.open.add(2);
+    await world.check(2);
+
+    const report = await world.engine.runWorkdayDescriptionStep();
+
+    expect(report.requested).toBeGreaterThan(0);
+    expect(report.throttled).toBeGreaterThan(0);
+    expect(report.gone).toBe(0);
+    expect([world.alive(1), world.alive(2)]).toEqual([true, true]);
   });
 });
 

@@ -6,6 +6,7 @@
 //! the main window is declared in `tauri.conf.json`, so WKWebView/WebView2
 //! silently refuse the request and no window ever appears (B149).
 
+use crate::hh_page_state::HH_PAGE_STATE;
 use crate::linkedin_read_guard::{
     is_detail_page, is_job_view_page, is_people_search_page, LinkedInReadGuardState,
 };
@@ -1564,7 +1565,7 @@ fn pick_linkedin_srcset_variant(srcset: &str) -> Option<String> {
 /// `data-qa`/`class`/resume-href rule; LinkedIn additionally keeps a small,
 /// tested allowlist the extractor needs (id/componentkey/data-testid/
 /// aria-hidden/href/img src+srcset) per architecture.md §3.
-fn page_sanitize_script(platform: &str) -> String {
+pub(crate) fn page_sanitize_script(platform: &str) -> String {
     let linkedin_read = if platform == "linkedin" {
         "const id=node.getAttribute('id');\
 const componentkey=node.getAttribute('componentkey');\
@@ -1622,14 +1623,8 @@ if(/^\\/resume\\/[A-Za-z0-9_-]+$/u.test(parsed.pathname)){node.setAttribute('hre
 }catch(e){}}"
             .to_string()
     };
-    // hh.ru keeps the page state (the list of responses and their chat ids) in
-    // a `<template>` under `<body>`, outside `<main>`; cloning `main` alone
-    // dropped it and the in-app chat reading found nothing (B795).
     let hh_state = if platform == "hh" {
-        "if(location.hostname==='hh.ru'&&location.pathname.indexOf('/applicant/negotiations')===0){\
-const state=document.getElementById('HH-Lux-InitialState');\
-if(state){root.appendChild(state.cloneNode(true));}}\
-"
+        HH_PAGE_STATE
     } else {
         ""
     };

@@ -30,6 +30,16 @@ export function titleRank(vacancyTitle: string): (resumeTitle: string) => HhTitl
   });
 }
 
+/** B868: неполное чтение (места свёрнуты) не заменяет полное или более длинное. */
+export function fullerContent(
+  read: HhResumeContent,
+  before: HhResumeContent | undefined,
+): HhResumeContent {
+  if (read.sections?.placesComplete !== false || !before?.sections) return read;
+  const { placesComplete, places } = before.sections;
+  return placesComplete === true || places.length > read.sections.places.length ? before : read;
+}
+
 /** Прочитанное заново заменяет прежнее, остальное остаётся, пока резюме в списке. */
 export function mergedContents(
   previous: HhResumeSnapshot | null,
@@ -37,13 +47,18 @@ export function mergedContents(
   read: readonly HhResumeContent[],
 ): Pick<HhResumeSnapshot, 'contents'> {
   const before = (previous?.contents ?? []).filter((content) => listed.has(content.id));
-  const good = new Set(
-    before.filter((content) => hhSectionsRead(content.sections)).map((content) => content.id),
+  const good = new Map(
+    before
+      .filter((content) => hhSectionsRead(content.sections))
+      .map((content) => [content.id, content]),
   );
-  // Чтение без опыта не прочитанное прежде не портит.
-  const usable = read.filter(
-    (content) => hhSectionsRead(content.sections) || !good.has(content.id),
-  );
+  // Чтение без опыта или не целиком прочитанное прежде не портит.
+  const usable = read.filter((content) => {
+    const earlier = good.get(content.id);
+    return (
+      !earlier || (hhSectionsRead(content.sections) && fullerContent(content, earlier) === content)
+    );
+  });
   const fresh = new Set(usable.map((content) => content.id));
   const contents = [...usable, ...before.filter((content) => !fresh.has(content.id))];
   return contents.length > 0 ? { contents } : {};

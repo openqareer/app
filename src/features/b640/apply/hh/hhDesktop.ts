@@ -111,6 +111,13 @@ export function sectionsOf(parsed: ParsedResume, fallbackTitle: string): HhResum
         HH_SECTION_TEXT_MAX_LENGTH,
       ),
     })),
+    ...(parsed.experienceComplete === undefined
+      ? {}
+      : {
+          // Места сверх предела на сервер не уходят: такое чтение тоже неполное.
+          placesComplete:
+            parsed.experienceComplete && parsed.experience.length <= HH_SECTION_PLACES_MAX,
+        }),
   };
 }
 
