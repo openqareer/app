@@ -8,7 +8,7 @@ import { schedulePersistedJob } from '../../maintenance/persistedJobSchedule';
 import { marketSalaryCountry } from '../marketSalary/marketSalaryCountry';
 import { writeCityTable } from './bundledCities';
 import { EMPLOYER_TABLE_SQL } from './sqliteCities';
-import { openEmployerWalk } from './employerCountryWalk';
+import { openEmployerWalk, type EmployerCounts, type SavedSize } from './employerCountryWalk';
 import { dominantEmployerCountry, employerKey } from './vacancyCountryHint';
 
 interface Log {
@@ -20,6 +20,7 @@ export interface EmployerPassOptions {
   readonly every?: number;
   readonly pause?: () => Promise<void>;
   readonly saveEveryMs?: number;
+  readonly onSaved?: (save: SavedSize) => void;
 }
 
 const SLICE_ROWS = 200;
@@ -27,6 +28,10 @@ const EVERY = 5;
 const PAUSE_MS = 50;
 /** B901: позиция пишется по времени: порция на занятом диске идёт и секунды. */
 const SAVE_EVERY_MS = 30_000;
+/** Большая или долгая позиция пишется реже: запись синхронная. */
+const HEAVY_SAVE_BYTES = 8 * 1024 * 1024;
+const HEAVY_SAVE_MS = 200;
+const HEAVY_SAVE_EVERY_MS = 120_000;
 /** B916: было 20 мин — при перезапусках раз в 22 мин проход не успевал. */
 const FIRST_RUN_MS = 90_000;
 const INTERVAL_MS = 24 * 60 * 60_000;
@@ -37,22 +42,23 @@ const sliceSql = (
     ${matchField('projection', 'location')} AS location
   FROM (${rows})`;
 
+function countEmployer(counts: EmployerCounts, company: string, country: string): void {
+  const key = employerKey(company);
+  const known = counts.get(key) ?? new Map<string, number>();
+  known.set(country, (known.get(country) ?? 0) + 1);
+  counts.set(key, known);
+}
+
 export async function computeEmployerCountries(
   database: DatabaseSync,
   options: EmployerPassOptions = {},
 ): Promise<Map<string, string>> {
   const { sliceRows = SLICE_ROWS, every = EVERY } = options;
   const pause = options.pause ?? (() => new Promise<void>((done) => setTimeout(done, PAUSE_MS)));
-  const saveEveryMs = options.saveEveryMs ?? SAVE_EVERY_MS;
+  let saveEveryMs = options.saveEveryMs ?? SAVE_EVERY_MS;
   const walk = openEmployerWalk(database);
   const { counts } = walk;
   let savedAt = Date.now();
-  const count = (company: string, country: string) => {
-    const key = employerKey(company);
-    const known = counts.get(key) ?? new Map<string, number>();
-    known.set(country, (known.get(country) ?? 0) + 1);
-    counts.set(key, known);
-  };
   for (const [scan, { table, rows }] of MATCH_ROW_SCANS.entries()) {
     if (scan < walk.scan) continue;
     const { last } = database
@@ -68,10 +74,14 @@ export async function computeEmployerCountries(
       }[];
       for (const { company, location } of found) {
         const country = company ? marketSalaryCountry(location) : undefined;
-        if (company && country) count(company, country);
+        if (company && country) countEmployer(counts, company, country);
       }
       if (Date.now() - savedAt >= saveEveryMs) {
-        walk.save(scan, from + sliceRows * every);
+        const save = walk.save(scan, from + sliceRows * every);
+        options.onSaved?.(save);
+        if (save.bytes > HEAVY_SAVE_BYTES || save.ms > HEAVY_SAVE_MS) {
+          saveEveryMs = Math.max(saveEveryMs, HEAVY_SAVE_EVERY_MS);
+        }
         savedAt = Date.now();
       }
     }
@@ -107,7 +117,14 @@ export function scheduleEmployerCountryJob(database: DatabaseSync, log: Log): ()
     const started = Date.now();
     try {
       const cities = writeCityTable(database);
-      const countries = await computeEmployerCountries(database);
+      let logged = false;
+      const countries = await computeEmployerCountries(database, {
+        // Одна строка на запуск: размер и время первой записи.
+        onSaved: (save) => {
+          if (!logged) log.info({ ...save }, 'employer-countries-position-saved');
+          logged = true;
+        },
+      });
       writeEmployerCountries(database, countries);
       log.info(
         { ms: Date.now() - started, employers: countries.size, cities },
