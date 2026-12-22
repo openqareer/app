@@ -73,8 +73,7 @@ function seed(members: readonly UnifiedVacancy[]): void {
   store.saveClusters([cluster]);
 }
 
-const records = () =>
-  createCatalogTextRecords(database, (cluster) => store.retargetClusterText(cluster));
+const records = () => createCatalogTextRecords(database, store);
 
 const card = () =>
   database
@@ -160,28 +159,58 @@ describe('B891: у склейки нет живой основной вакан�
     expect(card()).toEqual(before);
   });
 
-  it('нет ни одной живой вакансии — карточка не тронута', () => {
+  it('сняты все вакансии склейки — карточка закрывается', () => {
     seed([founder, second]);
     const step = records();
-    const before = card();
 
     store.markExpired([founder.id, second.id], GONE_AT);
 
-    expect(step.step().replaced).toBe(0);
+    expect(step.step()).toMatchObject({ replaced: 0, closed: 1 });
+    expect(card()).toBeUndefined();
+    expect(store.getCluster(CARD)).toBeUndefined();
+  });
+
+  it('вычищенная чисткой вакансия — тоже снятая', () => {
+    seed([founder]);
+    const step = records();
+    database
+      .prepare(
+        `INSERT INTO vacancy_pool_gone (id, expired_at, first_seen_ms, record) VALUES (?, ?, 0, '{}')`,
+      )
+      .run(founder.id, GONE_AT);
+
+    purge(founder.id);
+
+    expect(step.step().closed).toBe(1);
+    expect(card()).toBeUndefined();
+  });
+
+  it('участник без записи в пуле снятия не доказывает: карточка остаётся', () => {
+    seed([founder, second]);
+    const step = records();
+    const before = card();
+    purge(second.id);
+
+    store.markExpired([founder.id], GONE_AT);
+
+    expect(step.step()).toMatchObject({ replaced: 0, closed: 0 });
     expect(card()).toEqual(before);
   });
 
   it('занятая база не откладывает замену до следующего круга', () => {
     seed([founder, second]);
     let busy = true;
-    const step = createCatalogTextRecords(database, (cluster) => {
-      if (busy) {
-        throw Object.assign(new Error('database is locked'), {
-          code: 'ERR_SQLITE_ERROR',
-          errcode: 5,
-        });
-      }
-      store.retargetClusterText(cluster);
+    const step = createCatalogTextRecords(database, {
+      deleteCluster: (id) => store.deleteCluster(id),
+      retargetClusterText: (cluster) => {
+        if (busy) {
+          throw Object.assign(new Error('database is locked'), {
+            code: 'ERR_SQLITE_ERROR',
+            errcode: 5,
+          });
+        }
+        store.retargetClusterText(cluster);
+      },
     });
     step.step();
     store.markExpired([founder.id], GONE_AT);
