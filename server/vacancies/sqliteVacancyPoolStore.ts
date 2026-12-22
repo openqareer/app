@@ -162,6 +162,7 @@ import {
   prepareMarkWriter,
 } from './textCheckMarks';
 import { MATCH_ORDER_SCHEMA } from './vacancyMatchIndex';
+import { OverCapTokens } from './overCapTokens';
 import { VacancyMatchReader, type MatchRowReader } from './vacancyMatchReader';
 import { matchPayload, matchRowMissing, matchRowWriter, parseMatchPayload } from './matchRowTable';
 import { buildSemanticMatchQuery } from './semanticMatchQuery';
@@ -587,7 +588,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     phase: 'clusters',
     rowid: 0,
   };
-  private readonly overCapTokens = new OverCapTokens();
+  private overCapTokensCache?: OverCapTokens;
+
+  private get overCapTokens(): OverCapTokens {
+    this.overCapTokensCache ??= new OverCapTokens(this.database);
+    return this.overCapTokensCache;
+  }
   /** B702: снятые записи подборки читаются вне веб-потока, ответ живёт минуту. */
   private readonly closedSelectionMemo = memoizeClosedSelection(
     () => closedSelectionOffLoop(this.database),
@@ -4399,44 +4405,4 @@ function gainedFullText(previous: UnifiedVacancy | undefined, stored: UnifiedVac
 
 function sum(values: readonly number[]): number {
   return values.reduce((total, value) => total + value, 0);
-}
-
-/** Сколько живёт память о токенах за потолком: корзина «group» за час не станет редкой. */
-export const OVER_CAP_TOKENS_TTL_MS = 60 * 60_000;
-
-/**
- * B761: токены, чья корзина достигла потолка. Без памяти каждый такой токен в каждой
- * партии заново читал 2 000 строк индекса (12,5 % профиля после стоп-листа). Раз в
- * `OVER_CAP_TOKENS_TTL_MS` память сбрасывается — токен, ставший редким, вернётся.
- * Там же точные размеры таких корзин: их считает сторона, где все токены за потолком.
- */
-class OverCapTokens {
-  private keys = new Set<string>();
-  private exact = new Map<string, number>();
-  private since: number | undefined;
-
-  has(key: string, nowMs: number): boolean {
-    this.expire(nowMs);
-    return this.keys.has(key);
-  }
-
-  add(key: string): void {
-    this.keys.add(key);
-  }
-
-  exactSize(key: string, nowMs: number): number | undefined {
-    this.expire(nowMs);
-    return this.exact.get(key);
-  }
-
-  rememberExact(key: string, size: number): void {
-    this.exact.set(key, size);
-  }
-
-  private expire(nowMs: number): void {
-    if (this.since !== undefined && nowMs - this.since < OVER_CAP_TOKENS_TTL_MS) return;
-    this.keys = new Set();
-    this.exact = new Map();
-    this.since = nowMs;
-  }
 }

@@ -338,4 +338,53 @@ describe('catalog Russian summary job', () => {
     expect(spend.channelDay('2026-11-03')).toBeCloseTo(0.0105);
     expect(spend.channelMonth('2026-11-01')).toBeCloseTo(2.0105);
   });
+
+  it('B901: пока обход кандидатов идёт, пустой такт не ставит паузу', async () => {
+    let scanning = true;
+    let reads = 0;
+    const step = new CatalogRuSummaryJob({
+      store: {
+        get scanning() {
+          return scanning;
+        },
+        candidates: async () => {
+          reads += 1;
+          return [];
+        },
+      } as unknown as CatalogRuSummaryStore,
+      client: fakeClient(),
+      spend: noSpend,
+      limits,
+      now: () => NOW,
+    });
+    await step.step();
+    await step.step();
+    scanning = false;
+    await step.step();
+    await step.step();
+    expect(reads).toBe(3);
+  });
+
+  it('B901: пока читаются кандидаты, второй такт тем же курсором не читает', async () => {
+    let reads = 0;
+    let release: (cards: never[]) => void = () => undefined;
+    const step = new CatalogRuSummaryJob({
+      store: {
+        scanning: true,
+        candidates: () => {
+          reads += 1;
+          return new Promise<never[]>((resolve) => (release = resolve));
+        },
+      } as unknown as CatalogRuSummaryStore,
+      client: fakeClient(),
+      spend: noSpend,
+      limits,
+      now: () => NOW,
+    });
+    const first = step.step();
+    await expect(step.step()).resolves.toMatchObject({ skipped: 'idle' });
+    release([]);
+    await first;
+    expect(reads).toBe(1);
+  });
 });
