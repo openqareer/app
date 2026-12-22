@@ -291,10 +291,10 @@ export interface VacancyPoolStore {
   expiredAtOf?(id: string): string | undefined;
   /** B891: какие из названных записей сняты. */
   expiredAmong?(vacancyIds: readonly string[]): ReadonlySet<string>;
-  /** B891: вернуть снятые, которые снова показывает официальная лента. */
-  relistFromFeed?(vacancies: readonly UnifiedVacancy[]): number;
-  /** B891: возвращена лентой и показана ею не раньше `sinceMs`. */
-  relistedStillShown?(vacancyId: string, sinceMs: number): boolean;
+  /** B891: снятые из улова официальной ленты, чью страницу пора спросить. */
+  relistCandidates?(vacancies: readonly UnifiedVacancy[]): readonly UnifiedVacancy[];
+  /** B891: вернуть открывшиеся, остальные спросить позже. */
+  settleRelisting?(openIds: readonly string[], closedIds: readonly string[]): number;
   /** B878: что из улова не пишут: вычищенные, а на полном диске и новые. */
   refusedIntake?(vacancies: readonly UnifiedVacancy[]): IntakeRefusal;
   /** Точечный поиск сохранённого кластера по ключу `member` (B247 S5). */

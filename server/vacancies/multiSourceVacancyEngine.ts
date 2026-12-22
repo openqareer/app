@@ -2,12 +2,7 @@ import { withEditorText } from './editorJsonText';
 import { silenceCaseTwin } from './caseTwinBoards';
 import { detachRecordByOwnKeys, replacePrimaryUrl } from './restoredAddress';
 import { logGoneEvidence } from './goneEvidence';
-import {
-  ALIVE_CONFIRMATION_MS,
-  confirmsAlive,
-  OPEN_PAGE_SAVE_EVERY_MS,
-  type PageEvidence,
-} from './pageGoneTrust';
+import { confirmsAlive, OPEN_PAGE_SAVE_EVERY_MS, type PageEvidence } from './pageGoneTrust';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
 import { PLACE_ROW_LIMIT, type PlaceCountRow } from './conditionPlaceCounts';
 import { SliceRecounts } from './sliceRecounts';
@@ -319,6 +314,20 @@ function isVacancyFresh(publishedAt: string, nowMs: number = Date.now()): boolea
 }
 
 /** Замер B642: сколько записей улова отсёк срок публикации. */
+/** Что из улова вообще принимается, с названием площадки и читаемым текстом. */
+function keptReading(
+  source: VacancySourceConfig,
+  fetched: readonly UnifiedVacancy[],
+  readingPartial: boolean,
+): UnifiedVacancy[] {
+  return fetched
+    .filter((v) => keptOnIntake(v, source.id, readingPartial))
+    .map(withEditorText)
+    .map((v) =>
+      v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v,
+    );
+}
+
 function logStaleIntake(
   source: VacancySourceConfig,
   fetched: number,
@@ -1886,8 +1895,6 @@ export class MultiSourceVacancyEngine {
   private readonly pageEvidence: PageEvidence = {
     opened: (sourceId, vacancyId, nowMs) => this.notePageOpened(sourceId, vacancyId, nowMs),
     mayRetire: (sourceId, vacancyId, nowMs) =>
-      // B891: лента вернула запись и показывает её: 404 страницы при этом не доказательство.
-      !this.pool.relistedStillShown?.(vacancyId, nowMs - ALIVE_CONFIRMATION_MS) &&
       confirmsAlive(this.observations.get(sourceId), vacancyId, nowMs),
   };
 
@@ -2384,7 +2391,10 @@ export class MultiSourceVacancyEngine {
   ): Promise<{ kept: number; replaceRefused?: ReplaceRefusal }> {
     // Название площадки едет вместе с записью: на экране кандидат читает
     // источник, а не тип адаптера (PRB-017).
-    const { listed, freshFetched } = this.intakeOf(source, fetched, readingPartial);
+    const kept = keptReading(source, fetched, readingPartial);
+    // B891: до отказа вычищенным — показанное официальной лентой снова открыто.
+    await this.relistOpened(source.id, kept);
+    const { listed, freshFetched } = this.intakeOf(kept);
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
     const replaceRefused = await this.replaceRefusal(source.id, listed, readingPartial);
     const partial = readingPartial || replaceRefused !== undefined;
@@ -2447,25 +2457,37 @@ export class MultiSourceVacancyEngine {
    * `freshFetched` — что пишется. B878: вычищенная снятая не возвращается; на
    * полном диске новые не пишутся, но закрытия у источника идут как обычно.
    */
-  private intakeOf(
-    source: VacancySourceConfig,
-    fetched: readonly UnifiedVacancy[],
-    readingPartial: boolean,
-  ): { listed: UnifiedVacancy[]; freshFetched: UnifiedVacancy[] } {
-    const kept = fetched
-      .filter((v) => keptOnIntake(v, source.id, readingPartial))
-      .map(withEditorText)
-      .map((v) =>
-        v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v,
-      );
-    // B891: до отказа вычищенным — показанное официальной лентой снова открыто.
-    this.pool.relistFromFeed?.(kept);
+  private intakeOf(kept: UnifiedVacancy[]): {
+    listed: UnifiedVacancy[];
+    freshFetched: UnifiedVacancy[];
+  } {
     const refused = this.pool.refusedIntake?.(kept);
     const listed = refused?.closed.size ? kept.filter((v) => !refused.closed.has(v.id)) : kept;
     const freshFetched = refused?.noRoom.size
       ? listed.filter((v) => !refused.noRoom.has(v.id))
       : listed;
     return { listed, freshFetched };
+  }
+
+  /** B891: снятую, которую лента показывает, возвращаем, когда открывается её страница. */
+  private async relistOpened(sourceId: string, kept: readonly UnifiedVacancy[]): Promise<void> {
+    if (!this.linkProbe) return;
+    const candidates = this.pool.relistCandidates?.(kept) ?? [];
+    if (candidates.length === 0) return;
+    const { openVacancyIds } = await probeVacancyLinks(candidates, this.linkProbe, {
+      sample: candidates.length,
+    });
+    const open = new Set(openVacancyIds);
+    const closedIds = candidates.map((vacancy) => vacancy.id).filter((id) => !open.has(id));
+    this.pool.settleRelisting?.(openVacancyIds, closedIds);
+    console.info(
+      JSON.stringify({
+        event: 'feed-relist',
+        sourceId,
+        returned: openVacancyIds.length,
+        notOpened: closedIds.length,
+      }),
+    );
   }
 
   /** B761: срез площадки считается в потоке чтения, если хранилище это умеет. */

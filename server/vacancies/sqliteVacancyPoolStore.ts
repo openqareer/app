@@ -82,7 +82,7 @@ import { freeSpaceCritical, hasWriteRoomMb } from './diskGuard';
 import { matchMoveHoldsFill } from './matchMoveGate';
 import { createWalGate } from './textFillGuard';
 import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
-import { FEED_RELISTED_TABLE, markRelisted, relistedStillShown } from './feedRelisting';
+import { FEED_RELISTED_TABLE, noteRelistChecks, relistCandidates } from './feedRelisting';
 import {
   CATALOG_ENTRIES_TOTAL_TABLE,
   CATALOG_LISTINGS_TABLE,
@@ -851,14 +851,15 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     );
   }
 
-  /** B891: снятые записи, которые снова показывает официальная лента, возвращаются. */
-  relistFromFeed(vacancies: readonly UnifiedVacancy[]): number {
-    const back = markRelisted(this.database, vacancies, this.clock());
-    return this.reinstateExpired(back);
+  /** B891: снятые записи из улова официальной ленты, чью страницу пора спросить. */
+  relistCandidates(vacancies: readonly UnifiedVacancy[]): readonly UnifiedVacancy[] {
+    return relistCandidates(this.database, vacancies, this.clock());
   }
 
-  relistedStillShown(vacancyId: string, sinceMs: number): boolean {
-    return relistedStillShown(this.database, vacancyId, sinceMs);
+  /** B891: вернуть открывшиеся, остальные спросить позже. */
+  settleRelisting(openIds: readonly string[], closedIds: readonly string[]): number {
+    noteRelistChecks(this.database, openIds, closedIds, this.clock());
+    return this.reinstateExpired(openIds);
   }
 
   /** B878: что из улова не писать (`refusedIntake`). */

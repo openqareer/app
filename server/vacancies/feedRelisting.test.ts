@@ -12,7 +12,8 @@ import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 /**
  * B891 22.12: открытые вакансии Pinpoint сняла проверка ссылок (HEAD отвечал 404), и лента
  * показывала их дальше, а они оставались снятыми. Официальная лента (площадка подбора или сайт
- * работодателя) возвращает такую запись с прежним id и адресом.
+ * работодателя) возвращает такую запись с прежним id и адресом — но только когда открывается её
+ * страница: мёртвую ссылку кандидату не показываем.
  */
 const BOARD = 'ats-pinpoint-acme';
 const ID = `${BOARD}:1`;
@@ -67,11 +68,15 @@ function world(sourceId = BOARD, ageDays = 2) {
     rmSync(directory, { recursive: true, force: true });
   });
   let listed: UnifiedVacancy[] = [];
+  const page = { status: 200, asked: 0 };
   const engine = new MultiSourceVacancyEngine({
     sources: [source(sourceId)],
     pool,
     fetcher: async () => listed,
-    linkProbe: async () => ({ status: 404 }),
+    linkProbe: async () => {
+      page.asked += 1;
+      return { status: page.status };
+    },
     recluster: { mode: 'keyed', batchSize: 10 },
   });
   const read = async (...keys: string[]) => {
@@ -86,7 +91,7 @@ function world(sourceId = BOARD, ageDays = 2) {
         .prepare(`SELECT path FROM catalog_entries WHERE cluster_id = ? AND status = 'active'`)
         .get(`cluster-${sourceId}:1`) as { path: string } | undefined
     )?.path;
-  return { pool, database, engine, read, retire, path };
+  return { pool, database, engine, read, retire, path, page };
 }
 
 describe('B891: официальная лента показывает снятую вакансию', () => {
@@ -105,15 +110,47 @@ describe('B891: официальная лента показывает снят�
     expect(path()).toBe(before);
   });
 
-  it('проверка ссылки возвращённую не снимает, пока лента её показывает', async () => {
-    const { pool, engine, read, retire } = world();
+  it('страница не открывается — запись остаётся снятой, карточки нет', async () => {
+    const { pool, read, retire, path, page } = world();
+    await read('1', '2');
+    retire();
+    page.status = 404;
+
+    await read('1', '2');
+
+    expect(pool.expiredAtOf(ID)).toBeDefined();
+    expect(path()).toBeUndefined();
+  });
+
+  it('не открывшуюся спрашивают снова через сутки, а не на каждом чтении', async () => {
+    const { pool, database, read, retire, page } = world();
+    await read('1');
+    retire();
+    page.status = 404;
+    await read('1');
+    await read('1');
+    const askedSameDay = page.asked;
+
+    database.exec(`UPDATE vacancy_pool_relist_closed SET checked_ms = checked_ms - ${DAY + 1}`);
+    page.status = 200;
+    await read('1');
+
+    expect(askedSameDay).toBe(1);
+    expect(page.asked).toBe(2);
+    expect(pool.expiredAtOf(ID)).toBeUndefined();
+  });
+
+  it('вернувшуюся проверка снимает снова, когда страница отвечает 404', async () => {
+    const { pool, engine, read, retire, page } = world();
     await read('1');
     retire();
     await read('1');
+    page.status = 404;
 
     await engine.probeSourceLinks(BOARD);
+    await read('1');
 
-    expect(pool.expiredAtOf(ID)).toBeUndefined();
+    expect(pool.expiredAtOf(ID)).toBeDefined();
   });
 
   it('вакансия из агрегатора остаётся снятой', async () => {
@@ -143,12 +180,14 @@ describe('B891: официальная лента показывает снят�
     expect(path()).toBeUndefined();
   });
 
-  it('вычищенная принимается заново, отметка об удалении снимается', async () => {
+  /** Снята давно и вычищена чисткой (B878). */
+  async function purged() {
     // Не Pinpoint: его снятия до 20.12 чистка не берёт и без этой правки.
     const board = 'ats-greenhouse-acme';
     const id = `${board}:1`;
     // Опубликована раньше снятия: прежнее правило «открыта заново» её не берёт.
-    const { pool, database, read, retire, path } = world(board, 40);
+    const setup = world(board, 40);
+    const { database, read, retire, path } = setup;
     await read('1', '2');
     const before = path();
     retire();
@@ -163,11 +202,26 @@ describe('B891: официальная лента показывает снят�
       .run(Date.now() - 20 * DAY, id);
     await createExpiredPurge(database, { mode: 'on' }).step();
     expect(database.prepare('SELECT count(*) AS n FROM vacancy_pool_gone').get()).toEqual({ n: 1 });
+    return { ...setup, id, before };
+  }
+
+  it('вычищенная принимается заново, отметка об удалении снимается', async () => {
+    const { pool, database, read, path, id, before } = await purged();
 
     await read('1', '2');
 
     expect(pool.getVacancy(id)?.status).toBe('active');
     expect(database.prepare('SELECT count(*) AS n FROM vacancy_pool_gone').get()).toEqual({ n: 0 });
     expect(path()).toBe(before);
+  });
+
+  it('вычищенная с мёртвой страницей не принимается', async () => {
+    const { pool, read, path, page, id } = await purged();
+    page.status = 404;
+
+    await read('1', '2');
+
+    expect(pool.getVacancy(id)).toBeUndefined();
+    expect(path()).toBeUndefined();
   });
 });
