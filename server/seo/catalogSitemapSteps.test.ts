@@ -106,9 +106,24 @@ describe('B912: the Yandex lists file', () => {
     const database = catalog();
     build(database, NOW);
     const files = readCatalogSitemaps(database) ?? [];
-    const yandex = files.find((file) => file.name === 'yandex-lists.xml');
+    const yandex = files.find((file) => file.name === 'yandex-1.xml');
     expect(yandex).toBeDefined();
-    expect(renderSitemapIndex(files)).not.toContain('yandex-lists.xml');
-    expect(readFileSync('public/robots.txt', 'utf8')).not.toContain('yandex-lists');
+    expect(renderSitemapIndex(files)).not.toContain('yandex-1.xml');
+    expect(readFileSync('public/robots.txt', 'utf8')).not.toContain('yandex-1');
+  });
+
+  it('reports a build it rejected, with both sizes, and keeps the previous file', () => {
+    const database = catalog();
+    build(database, NOW);
+    database
+      .prepare("UPDATE catalog_sitemaps SET url_count = 500 WHERE name = 'yandex-1.xml'")
+      .run();
+    database.exec('DELETE FROM catalog_sitemap_steps');
+    const summary = build(database, NOW + 7 * HOUR) as unknown as { yandexRejected?: unknown };
+    expect(summary.yandexRejected).toEqual({ built: expect.any(Number), previous: 500 });
+    const kept = database
+      .prepare("SELECT url_count FROM catalog_sitemaps WHERE name = 'yandex-1.xml'")
+      .get();
+    expect(kept).toEqual({ url_count: 500 });
   });
 });

@@ -22,7 +22,7 @@ export const STATIC_SITEMAP = 'static-1.xml';
 export const LANGUAGES_SITEMAP = 'languages-1.xml';
 export const LISTINGS_SITEMAP = 'listings-1.xml';
 /** B912: added by hand in Yandex Webmaster; the sitemap index never names it. */
-export const YANDEX_LISTS_SITEMAP = 'yandex-lists.xml';
+export const YANDEX_LISTS_SITEMAP = 'yandex-1.xml';
 
 export function jobsSitemapName(index: number): string {
   return `jobs-${index}.xml`;
