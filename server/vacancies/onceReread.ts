@@ -10,14 +10,18 @@ import { companyLanePerHost, pickCompanyLane } from './syncWave';
  * перезапуск ничего не повторяет, а неудачное чтение дальше ведёт обычное расписание.
  */
 const COMPANY_SITES = 'src-company-site-';
-/** С какого времени сборщик на проде читает полный текст: сайты на Teamtailor — #2185, ленты — #2183. */
-const FULL_TEXT_SINCE_MS: Readonly<Record<string, number>> = {
+const TEAMTAILOR = 'ats-teamtailor-';
+/** До #2196 доска Teamtailor отдавала только первую сотню вакансий; доски короче перечитывать незачем. */
+const TEAMTAILOR_FIRST_PAGE = 100;
+/** С какого времени сборщик на проде читает всё: сайты на Teamtailor — #2185, доски — #2196, ленты — #2183. */
+const FULL_READ_SINCE_MS: Readonly<Record<string, number>> = {
   [COMPANY_SITES]: Date.parse('2026-12-22T04:12:00Z'),
+  [TEAMTAILOR]: Date.parse('2026-12-22T05:36:00Z'),
   'ats-successfactors-': Date.parse('2026-12-22T03:00:00Z'),
   'ats-personio-': Date.parse('2026-12-22T03:00:00Z'),
   'ats-peopleforce-': Date.parse('2026-12-22T03:00:00Z'),
 };
-const FAMILIES = Object.keys(FULL_TEXT_SINCE_MS);
+const FAMILIES = Object.keys(FULL_READ_SINCE_MS);
 
 /** Мест в полосе такта: за такт прод начинает 100–150 опросов, остаток идёт обычному обходу. */
 export const REREAD_SEATS = 96;
@@ -40,7 +44,8 @@ export function needsReread(
   if (!family || !source.lastSyncAt) return false;
   const readMs = Date.parse(source.lastSyncAt);
   if (source.itemsFoundTotal > 0) {
-    return readMs < Math.min(sinceMs, FULL_TEXT_SINCE_MS[family]!);
+    if (family === TEAMTAILOR && source.itemsFoundTotal < TEAMTAILOR_FIRST_PAGE) return false;
+    return readMs < Math.min(sinceMs, FULL_READ_SINCE_MS[family]!);
   }
   return family === COMPANY_SITES && hadVacancies && readMs < sinceMs;
 }

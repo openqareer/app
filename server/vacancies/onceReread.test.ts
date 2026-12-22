@@ -48,6 +48,16 @@ describe('B886 — кого перечитать один раз', () => {
     expect(needsReread(after, true, SINCE_MS)).toBe(false);
   });
 
+  it('доска Teamtailor — только упёршаяся в первую сотню вакансий', () => {
+    const board = (items: number, at: string) => ({
+      ...source('ats-teamtailor-acme', items),
+      lastSyncAt: at,
+    });
+    expect(needsReread(board(100, '2026-12-21T10:00:00.000Z'), true, SINCE_MS)).toBe(true);
+    expect(needsReread(board(99, '2026-12-21T10:00:00.000Z'), true, SINCE_MS)).toBe(false);
+    expect(needsReread(board(340, '2026-12-22T06:00:00.000Z'), true, SINCE_MS)).toBe(false);
+  });
+
   it('пустая доска площадки ждёт обычного опроса', () => {
     expect(needsReread(source('ats-personio-acme', 0, 90 * HOUR_MS), true, SINCE_MS)).toBe(false);
   });
