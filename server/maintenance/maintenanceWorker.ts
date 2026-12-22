@@ -21,6 +21,7 @@ import {
   SYNC_BATCH_LIMIT,
   type RequestedSourceSync,
   type SourceSyncOutcome,
+  type SyncTickStats,
 } from '../vacancies/multiSourceVacancyEngine';
 import { nextPlacementPart } from './placementParts';
 import { timedStep } from './stepTiming';
@@ -54,13 +55,7 @@ export interface MaintenanceEngine extends MeasuredEngine, SelectionLivenessEngi
   ): Promise<{ backfillWindows: number }>;
   syncSource(sourceId: string): Promise<SourceSyncOutcome>;
   syncDue(nowMs?: number): Promise<SourceSyncOutcome[]>;
-  getLastTickStats?(): {
-    readonly selected: number;
-    readonly synced: number;
-    readonly errors: number;
-    readonly deferred: number;
-    readonly durationMs: number;
-  };
+  getLastTickStats?(): SyncTickStats;
   getRequestedSourceSyncs(): RequestedSourceSync[];
   markSourceSyncStarted(request: RequestedSourceSync, startedAt?: string): boolean;
   clearSourceSyncRequest(request: RequestedSourceSync): boolean;

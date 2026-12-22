@@ -2,6 +2,7 @@ import { silenceCaseTwin } from './caseTwinBoards';
 import { detachRecordByOwnKeys, replacePrimaryUrl } from './restoredAddress';
 import { logGoneEvidence } from './goneEvidence';
 import { confirmsAlive, OPEN_PAGE_SAVE_EVERY_MS, type PageEvidence } from './pageGoneTrust';
+import { needsReread, pickRereads } from './onceReread';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
 import { PLACE_ROW_LIMIT, type PlaceCountRow } from './conditionPlaceCounts';
 import { SliceRecounts } from './sliceRecounts';
@@ -377,6 +378,8 @@ export interface SyncTickStats {
   readonly errors: number;
   readonly deferred: number;
   readonly durationMs: number;
+  /** B886: сколько источников ещё ждут разового перечитывания; без него поля нет. */
+  readonly rereadsLeft?: number;
 }
 
 /**
@@ -531,6 +534,7 @@ export class MultiSourceVacancyEngine {
   private readonly loadRequestedSource?: (sourceId: string) => VacancySourceConfig | undefined;
   private readonly companyLaneSourceTimeoutMs: number;
   private readonly laneStartBudgetMs: number;
+  private readonly rereadSinceMs?: number;
   /** B903: хост, ответивший 429, отдыхает до этого момента. */
   private readonly hostPausedUntil = new Map<string, number>();
   private lastTickStats: SyncTickStats = {
@@ -615,6 +619,8 @@ export class MultiSourceVacancyEngine {
     companyLaneSourceTimeoutMs?: number;
     /** B903: сколько от начала такта полоса ещё начинает новые опросы. */
     laneStartBudgetMs?: number;
+    /** B886: момент, после которого чтению можно верить: прочитанное раньше перечитывается раз. */
+    rereadSinceMs?: number;
     /** B759: после отмены площадки не опрашиваются, начатые чтения получают короткий срок. */
     signal?: AbortSignal;
     stopReadingGraceMs?: number;
@@ -624,6 +630,7 @@ export class MultiSourceVacancyEngine {
     this.holdSource = options?.holdSource ?? (() => false);
     this.loadRequestedSource = options?.loadRequestedSource;
     this.laneStartBudgetMs = options?.laneStartBudgetMs ?? COMPANY_LANE_START_BUDGET_MS;
+    this.rereadSinceMs = options?.rereadSinceMs;
     this.companyLaneSourceTimeoutMs =
       options?.companyLaneSourceTimeoutMs ?? COMPANY_LANE_SOURCE_TIMEOUT_MS;
     this.reclusterMode = options?.recluster ?? { mode: 'sync' };
@@ -2743,7 +2750,7 @@ export class MultiSourceVacancyEngine {
    * pressed it by hand (B161 review §2).
    */
   public async syncDue(nowMs: number = Date.now()): Promise<SourceSyncOutcome[]> {
-    const { companyLane, live, rechecks } = this.pickDueSources(nowMs);
+    const { companyLane, live, rechecks, rereadsLeft } = this.pickDueSources(nowMs);
     const tickStartedAt = Date.now();
     const pastDeadline = (): boolean => Date.now() - tickStartedAt >= this.laneStartBudgetMs;
     const [lane, rest] = await Promise.all([
@@ -2766,6 +2773,7 @@ export class MultiSourceVacancyEngine {
       errors: outcomes.filter((outcome) => outcome.status === 'error').length,
       deferred: lane.deferred,
       durationMs: Date.now() - tickStartedAt,
+      ...(rereadsLeft === undefined ? {} : { rereadsLeft }),
     };
     this.reclusterIfChanged();
     return outcomes;
@@ -2776,10 +2784,14 @@ export class MultiSourceVacancyEngine {
     companyLane: VacancySourceConfig[];
     live: VacancySourceConfig[];
     rechecks: VacancySourceConfig[];
+    rereadsLeft?: number;
   } {
     this.admitRolloutDay(nowMs);
+    const { rereads, rereadsLeft } = this.pickOnceRereads(nowMs);
+    const rereadIds = new Set(rereads.map(({ id }) => id));
     const due = Array.from(this.sources.values())
       .filter((source) => source.enabled && !source.requiresQuery && this.isDue(source, nowMs))
+      .filter(({ id }) => !rereadIds.has(id))
       .sort((left, right) => tierOf(left) - tierOf(right) || lastSyncMs(left) - lastSyncMs(right));
     // Мёртвую площадку плановый опрос не выбирает: вежливость к чужому серверу
     // этим и измеряется (B200). Вердикт снимается только новым замером, поэтому
@@ -2792,19 +2804,13 @@ export class MultiSourceVacancyEngine {
     // B628: источник, который ещё опрашивается прошлой волной, места не занимает.
     // B761: у площадок с темпом в работе не больше, чем успевает их очередь.
     const ready = admitPaced(
-      due.filter(
-        (source) =>
-          !deadIds.has(source.id) &&
-          !this.holdSource(source) &&
-          !this.running.has(source.id) &&
-          (this.hostPausedUntil.get(sourceHost(source)) ?? 0) <= nowMs,
-      ),
+      due.filter((source) => !deadIds.has(source.id) && this.canStart(source, nowMs)),
       [...this.running.keys()].flatMap((id) => this.sources.get(id) ?? []),
       (source) => source.targetUrl,
     );
     const companyLane = pickCompanyLaneWithRetries(
       ready.filter((source) => tierOf(source) === 1),
-      COMPANY_LANE_LIMIT,
+      COMPANY_LANE_LIMIT - rereads.length,
       companyLanePerHost,
       sourceHost,
       (source) => this.scheduler.failureStreak(source.id) > 0,
@@ -2814,7 +2820,50 @@ export class MultiSourceVacancyEngine {
       SYNC_BATCH_LIMIT - rechecks.length,
       tierOf,
     );
-    return { companyLane, live, rechecks };
+    return {
+      companyLane: [...rereads, ...companyLane],
+      live,
+      rechecks,
+      ...(rereadsLeft === undefined ? {} : { rereadsLeft }),
+    };
+  }
+
+  private canStart(source: VacancySourceConfig, nowMs: number): boolean {
+    return (
+      !this.holdSource(source) &&
+      !this.running.has(source.id) &&
+      (this.hostPausedUntil.get(sourceHost(source)) ?? 0) <= nowMs
+    );
+  }
+
+  /**
+   * B886: источники на разовое перечитывание. Срок опроса и отметку «мёртвая» оно не ждёт (сайт
+   * обнулили мы сами), а паузы после ошибки и отказа площадки соблюдает: интервал 0, не обход.
+   */
+  private pickOnceRereads(nowMs: number): {
+    rereads: VacancySourceConfig[];
+    rereadsLeft?: number;
+  } {
+    const sinceMs = this.rereadSinceMs;
+    if (sinceMs === undefined || nowMs < sinceMs) return { rereads: [] };
+    const waiting = Array.from(this.sources.values()).filter(
+      (source) =>
+        source.enabled &&
+        !source.requiresQuery &&
+        needsReread(
+          source,
+          Boolean(this.observations.get(source.id)?.lastNonEmptyReadingAt),
+          sinceMs,
+        ),
+    );
+    const rereads = pickRereads(
+      waiting.filter(
+        (source) =>
+          this.canStart(source, nowMs) && this.scheduler.isSourceDue(source.id, 0, nowMs).due,
+      ),
+      sourceHost,
+    );
+    return { rereads, rereadsLeft: waiting.length - rereads.length };
   }
 
   private pauseRateLimitedHosts(outcomes: readonly SourceSyncOutcome[]): void {

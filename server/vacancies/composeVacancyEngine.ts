@@ -25,6 +25,7 @@ import { createHhCrawlSettings, type SqliteHhCrawlSettings } from './hhCrawlSett
 import { buildHhPageFetcher, type HhFetchEvent } from './hhSearchTransport';
 import type { HhSearchTransport } from './hhSearchFetcher';
 import { HhTextRateController } from './hhTextRate';
+import { parseRereadSince } from './onceReread';
 import { createLinkedinLivenessProbe } from './linkedinGuestLiveness';
 import { HhVacancyDescriptionLoader } from './hhVacancyDescription';
 import { createHttpLinkProbe } from './linkLivenessProbe';
@@ -321,6 +322,7 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
       : {}),
     // Во время паузы бюджета LinkedIn-источники не занимают места в волне (B622).
     holdSource: holdForWorker(options),
+    ...rereadOption(process.env.OPENQAREER_REREAD_SINCE),
     fetcher:
       options.fetcher ??
       buildFetcher(options, hhCrawlCoordinator, poolJobs.read, (id) => pool.getVacancy(id)),
@@ -364,6 +366,11 @@ function applyPersistedSwitches(engine: MultiSourceVacancyEngine, databasePath: 
   } catch {
     // The list shows the source as on until the next start; the worker's hold does not depend on it.
   }
+}
+
+function rereadOption(raw: string | undefined): { rereadSinceMs?: number } {
+  const rereadSinceMs = parseRereadSince(raw);
+  return rereadSinceMs === undefined ? {} : { rereadSinceMs };
 }
 
 function holdForWorker(options: ComposeVacancyEngineOptions) {
