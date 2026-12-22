@@ -42,6 +42,14 @@ describe('B715: GET b640/vacancies/:id — карточка вакансии в�
     expect(data.cluster).toMatchObject({ id: 'cluster-src-hh-search:139180469', canonicalTitle: 'Директор по данным', canonicalCompany: 'Ромашка', status: 'active' });
     expect(data.explanation.clusterId).toBe('cluster-src-hh-search:139180469');
   });
+  it('B845: по view=row приходит строка подборки с видом процента; карточка — без него', async () => {
+    const h = await setup();
+    const path = `${BASE}/${encodeURIComponent('cluster-src-hh-search:139180469')}`;
+    const row = (await h.get(`${path}?view=row`, 'flagged.test')).json().data;
+    expect(row.cluster.id).toBe('cluster-src-hh-search:139180469');
+    expect(row.explanation.fitView?.state).toEqual(expect.any(String));
+    expect((await h.get(path, 'flagged.test')).json().data.explanation.fitView).toBeUndefined();
+  });
   it('неизвестная запись — 404, снятая — 410', async () => {
     const h = await setup();
     expect((await h.get(`${BASE}/cluster-src-hh-search:99999999`, 'flagged.test')).statusCode).toBe(404);

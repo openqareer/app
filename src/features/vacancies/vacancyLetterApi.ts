@@ -237,6 +237,8 @@ export interface PreparedLetterResume {
   readonly versionId?: string | null;
   /** Письмо одобрено, не отправлено и версию под вакансию можно заменить этой (B785). */
   readonly replaceable?: boolean;
+  /** Мест работы в резюме нет только потому, что их факты ещё не проверены (B845). */
+  readonly awaitsReview?: boolean;
 }
 
 /** «Одобрить резюме» после одобрения письма: прикладывает ровно эту версию. */
