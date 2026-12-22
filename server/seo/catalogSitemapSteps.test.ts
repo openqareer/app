@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -7,6 +7,7 @@ import { VACANCY_CATALOG_ENTRIES_TABLE } from '../data/sqliteSchema';
 import { runHeavyReadJob } from '../maintenance/heavyReads/heavyReadJobs';
 import { SqliteVacancyPoolStore } from '../vacancies/sqliteVacancyPoolStore';
 import { readCatalogSitemaps } from './catalogSitemapJob';
+import { renderSitemapIndex } from './sitemapXml';
 
 // B916: сборка карт идёт двумя шагами с отметкой. Списки, которые видит поиск, публикуются первым;
 // перезапуск во время второго (карточки вакансий) первый не повторяет.
@@ -97,5 +98,32 @@ describe('карты сайта по шагам', () => {
     const summary = build(database, NOW + HOUR);
 
     expect(allPaths(summary)).not.toContain(`"${BERLIN}"`);
+  });
+});
+
+describe('B912: the Yandex lists file', () => {
+  it('is written with the lists step, apart from the index and the card files', () => {
+    const database = catalog();
+    build(database, NOW);
+    const files = readCatalogSitemaps(database) ?? [];
+    const yandex = files.find((file) => file.name === 'yandex-1.xml');
+    expect(yandex).toBeDefined();
+    expect(renderSitemapIndex(files)).not.toContain('yandex-1.xml');
+    expect(readFileSync('public/robots.txt', 'utf8')).not.toContain('yandex-1');
+  });
+
+  it('reports a build it rejected, with both sizes, and keeps the previous file', () => {
+    const database = catalog();
+    build(database, NOW);
+    database
+      .prepare("UPDATE catalog_sitemaps SET url_count = 500 WHERE name = 'yandex-1.xml'")
+      .run();
+    database.exec('DELETE FROM catalog_sitemap_steps');
+    const summary = build(database, NOW + 7 * HOUR) as unknown as { yandexRejected?: unknown };
+    expect(summary.yandexRejected).toEqual({ built: expect.any(Number), previous: 500 });
+    const kept = database
+      .prepare("SELECT url_count FROM catalog_sitemaps WHERE name = 'yandex-1.xml'")
+      .get();
+    expect(kept).toEqual({ url_count: 500 });
   });
 });

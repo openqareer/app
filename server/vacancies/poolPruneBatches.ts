@@ -271,28 +271,57 @@ function registryLooksComplete(database: DatabaseSync, known: number): number | 
   return known >= stateSources * (1 - UNKNOWN_PRUNE_TOLERANCE) ? null : stateSources;
 }
 
-function* pruneUnknownSources(pass: PrunePass, known: string): PruneSteps {
-  const unknown = pass.find(
-    `SELECT rowid AS key FROM vacancy_pool
-      WHERE source_id NOT IN ${SOURCE_SET} LIMIT ${PRUNE_PORTION_ROWS}`,
-    known,
-  );
-  yield;
-  yield* pass.remove(
-    `DELETE FROM vacancy_pool WHERE rowid = ? AND source_id NOT IN ${SOURCE_SET}`,
-    unknown,
-    known,
-  );
+/** Источников за одно чтение: по шагу индекса на каждый, цикл событий между чтениями свободен. */
+const SOURCE_WINDOW_ROWS = 1_000;
+const SOURCES_AFTER_SQL = `WITH RECURSIVE s(id) AS (
+    SELECT min(source_id) FROM vacancy_pool WHERE source_id > ?
+    UNION ALL
+    SELECT (SELECT min(source_id) FROM vacancy_pool WHERE source_id > s.id) FROM s
+     WHERE s.id IS NOT NULL
+  ) SELECT id AS key FROM s WHERE id IS NOT NULL LIMIT ${SOURCE_WINDOW_ROWS}`;
+
+/**
+ * Источников в списке одного удаления: SQLite разбирает его заново на каждую строку. С полным
+ * списком (248 тыс. имён, 9 МБ) прод 22.12 держал запись 0,2–0,4 с на строку, до 6 минут за чистку.
+ */
+const UNKNOWN_PER_DELETE = 100;
+
+function* findUnknownSources(pass: PrunePass, known: ReadonlySet<string>): PruneSteps<string[]> {
+  let unknown: string[] = [];
+  let after = '';
+  for (;;) {
+    const ids = pass.find(SOURCES_AFTER_SQL, after).map(String);
+    unknown = [...unknown, ...ids.filter((id) => !known.has(id))];
+    if (ids.length < SOURCE_WINDOW_ROWS || unknown.length >= PRUNE_PORTION_ROWS) return unknown;
+    after = ids.at(-1)!;
+    yield;
+  }
+}
+
+function* pruneUnknownSources(pass: PrunePass, knownSourceIds: readonly string[]): PruneSteps {
+  const unknown = yield* findUnknownSources(pass, new Set(knownSourceIds));
+  let left = PRUNE_PORTION_ROWS;
+  for (let index = 0; index < unknown.length && left > 0; index += UNKNOWN_PER_DELETE) {
+    const sources = JSON.stringify(unknown.slice(index, index + UNKNOWN_PER_DELETE));
+    const rows = pass.find(
+      `SELECT rowid AS key FROM vacancy_pool WHERE source_id IN ${SOURCE_SET} LIMIT ?`,
+      sources,
+      left,
+    );
+    left -= rows.length;
+    yield;
+    yield* pass.remove(
+      `DELETE FROM vacancy_pool WHERE rowid = ? AND source_id IN ${SOURCE_SET}`,
+      rows,
+      sources,
+    );
+  }
   const lostStates = pass.find(
     `SELECT source_id AS key FROM vacancy_source_state WHERE source_id NOT IN ${SOURCE_SET}`,
-    known,
+    JSON.stringify(knownSourceIds),
   );
   yield;
-  yield* pass.remove(
-    `DELETE FROM vacancy_source_state WHERE source_id = ? AND source_id NOT IN ${SOURCE_SET}`,
-    lostStates,
-    known,
-  );
+  yield* pass.remove('DELETE FROM vacancy_source_state WHERE source_id = ?', lostStates);
 }
 
 function* poolPruneSteps(
@@ -305,7 +334,7 @@ function* poolPruneSteps(
   yield* pruneStaleVacancies(pass, oldestPublishedAt);
   yield* pruneNotSeenVacancies(pass, knownSourceIds);
   const incomplete = registryLooksComplete(database, knownSourceIds.length);
-  if (incomplete === null) yield* pruneUnknownSources(pass, JSON.stringify(knownSourceIds));
+  if (incomplete === null) yield* pruneUnknownSources(pass, knownSourceIds);
   else pass.skipUnknown(knownSourceIds.length, incomplete);
   yield* pruneOrphanIndexes(pass);
   return pass.report();

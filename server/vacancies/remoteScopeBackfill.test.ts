@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { vacancyFitFingerprint } from '../domain/vacancyFit';
 import { readVacancyFitTarget } from '../routes/vacancyFitContext';
+import { matchPayload, parseMatchPayload } from './matchRowTable';
 import { runRemoteScopeBackfillBatch } from './remoteScopeBackfill';
 
 function vacancy(id: string, location: string, isRemote: boolean, description = '') {
@@ -48,16 +49,13 @@ function seeded(): DatabaseSync {
   return database;
 }
 
-const scopeOf = (database: DatabaseSync, id: string) =>
-  (
-    JSON.parse(
-      (
-        database.prepare('SELECT cluster_json FROM vacancy_cluster_input WHERE id = ?').get(id) as {
-          cluster_json: string;
-        }
-      ).cluster_json,
-    ) as { remoteScope?: string }
-  ).remoteScope;
+const projectionOf = (database: DatabaseSync, id: string) => {
+  const { payload } = database.prepare(`SELECT ${matchPayload('?1')} AS payload`).get(id) as {
+    payload: string;
+  };
+  return parseMatchPayload(payload) as { remoteScope?: string };
+};
+const scopeOf = (database: DatabaseSync, id: string) => projectionOf(database, id).remoteScope;
 
 describe('remote scope backfill', () => {
   it('rewrites only live remote projections, in batches, and then stops', () => {
@@ -124,7 +122,7 @@ describe('remote scope backfill', () => {
       const target = readVacancyFitTarget(
         {
           multiSourceEngine: {
-            getActiveCluster: () => JSON.parse(read('vacancy_cluster_input', 'cluster_json')),
+            getActiveCluster: () => projectionOf(database, 'tidi'),
             getVacancy: () => JSON.parse(read('vacancy_pool', 'payload')),
           },
         } as never,
@@ -148,7 +146,7 @@ describe('remote scope backfill', () => {
     };
     const [payload, key] = [read('vacancy_pool', 'payload'), fitKey()];
     expect(runRemoteScopeBackfillBatch(database, 10).updated).toBeGreaterThan(0);
-    expect(JSON.parse(read('vacancy_cluster_input', 'cluster_json'))).toEqual({
+    expect(projectionOf(database, 'tidi')).toEqual({
       ...stored,
       remoteScope: 'US',
     });

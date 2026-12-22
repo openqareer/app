@@ -190,6 +190,9 @@ export function scheduleCatalogSitemapJob(
       const { files } = build;
       await checkIndexCoverage({ database, files, telegram, log, now });
       logArchive(build.archive, log);
+      // B912: the old Yandex file stays for good unless someone hears about it.
+      if (build.yandexRejected)
+        log.error({ ...build.yandexRejected }, 'yandex-lists-kept-previous');
       const urls = await decodeSitemapUrls(build.urlsJson);
       await notifyIndexNow(database, urls);
       await notifyGoogle(database, urls);

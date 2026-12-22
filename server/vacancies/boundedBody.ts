@@ -2,7 +2,11 @@
 const DETAIL_MAX_BYTES = 8 * 1024 * 1024;
 
 export async function readBounded(res: Response): Promise<string> {
-  if (!res.body) return '';
+  return new TextDecoder().decode(await readBoundedBytes(res));
+}
+
+export async function readBoundedBytes(res: Response): Promise<Uint8Array> {
+  if (!res.body) return new Uint8Array();
   const reader = res.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -14,5 +18,15 @@ export async function readBounded(res: Response): Promise<string> {
     }
     chunks.push(part.value);
   }
-  return new TextDecoder().decode(Buffer.concat(chunks));
+  return Buffer.concat(chunks);
+}
+
+/** Отказ вместо страницы: тело не читается; проверка Cloudflare «вы не бот» названа отдельно. */
+export async function refusedResponse(
+  res: Response,
+): Promise<{ readonly status: number; readonly challenged?: true }> {
+  await res.body?.cancel().catch(() => undefined);
+  return res.headers.get('cf-mitigated') === 'challenge'
+    ? { status: res.status, challenged: true }
+    : { status: res.status };
 }

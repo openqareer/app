@@ -9,7 +9,7 @@
  */
 import { DatabaseSync } from 'node:sqlite';
 import { SITE_ORIGIN } from '../../shared/siteOrigin';
-import { LISTINGS_SITEMAP } from './sitemapXml';
+import { LISTINGS_SITEMAP, YANDEX_LISTS_SITEMAP } from './sitemapXml';
 
 export type YandexMode = 'off' | 'count' | 'on';
 
@@ -73,7 +73,8 @@ interface SitemapLists {
   readonly updatedAt: string | null;
 }
 
-/** Paths of the lists in `listings-1.xml`, unless the file is missing or stale. */
+
+/** Paths of the lists in both sitemaps, unless `listings-1.xml` is missing or stale. */
 function readSitemapLists(databasePath: string): SitemapLists {
   let database: DatabaseSync | undefined;
   try {
@@ -84,8 +85,11 @@ function readSitemapLists(databasePath: string): SitemapLists {
     if (!row) return { paths: null, updatedAt: null };
     const age = Date.now() - Date.parse(row.updatedAt);
     if (!(age <= SITEMAP_MAX_AGE_MS)) return { paths: null, updatedAt: row.updatedAt };
-    const paths = [...row.xml.matchAll(/<loc>([^<]+)<\/loc>/gu)].map((match) =>
-      match[1]!.slice(SITE_ORIGIN.length),
+    const own = database
+      .prepare('SELECT xml FROM catalog_sitemaps WHERE name = ?')
+      .get(YANDEX_LISTS_SITEMAP) as { xml: string } | undefined;
+    const paths = [...`${row.xml}${own?.xml ?? ''}`.matchAll(/<loc>([^<]+)<\/loc>/gu)].map(
+      (match) => match[1]!.slice(SITE_ORIGIN.length),
     );
     return { paths: paths.length > 0 ? new Set(paths) : null, updatedAt: row.updatedAt };
   } catch {

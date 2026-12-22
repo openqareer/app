@@ -1,10 +1,13 @@
 // B643-8: read-only dry run of the aggregator row → company rule on prod.
 // Never writes: the database is opened readOnly and only SELECTs run.
 // Usage: tsx scripts/measure-aggregator-linkage.ts <db path> [--sample 100]
+import { matchField, matchRowMissing, matchSource } from '../server/vacancies/matchRowTable';
 import { DatabaseSync } from 'node:sqlite';
 import { buildLinkageIndex, type DirectoryRow } from '../server/companyDirectory/placement/placementLinkage';
 import { linkAggregatorRow } from '../server/companyDirectory/placement/aggregatorLinkage';
 
+/** Проекция вакансии: короткая строка или прежняя. */
+const MATCH_ROW = matchSource('i.id');
 const path = process.argv[2];
 if (!path) throw new Error('Pass the database path explicitly');
 const sampleArg = process.argv.indexOf('--sample');
@@ -19,10 +22,10 @@ try {
     .all() as unknown as DirectoryRow[];
   const byKey = new Map(directory.map((row) => [row.companyKey, row]));
   const index = buildLinkageIndex(directory);
-  const groups = db.prepare(`SELECT i.source_id AS s, json_extract(c.cluster_json,'$.company') AS company,
-      json_extract(c.cluster_json,'$.employerIsPerson') AS person, count(*) AS n
-    FROM vacancy_pool_index i JOIN vacancy_cluster_input c ON c.id=i.id
-    WHERE i.expired=0 GROUP BY 1,2,3`).iterate() as Iterable<{ s: string; company: string | null; person: number | null; n: number }>;
+  const groups = db.prepare(`SELECT i.source_id AS s, ${matchField(MATCH_ROW, 'company')} AS company,
+      ${matchField(MATCH_ROW, 'employerIsPerson')} AS person, count(*) AS n
+    FROM vacancy_pool_index i
+    WHERE i.expired=0 AND NOT ${matchRowMissing('i.id')} GROUP BY 1,2,3`).iterate() as Iterable<{ s: string; company: string | null; person: number | null; n: number }>;
   const rows: Record<string, number> = {};
   const names: Record<string, number> = {};
   const topLinked = new Map<string, number>();

@@ -2194,27 +2194,44 @@ enum HhResumeReady {
     Empty,
 }
 
+fn hh_resume_field(state: &str, key: char) -> u32 {
+    state
+        .split('_')
+        .find_map(|part| part.strip_prefix(key)?.parse::<u32>().ok())
+        .unwrap_or(0)
+}
+
+fn hh_resume_has_experience(state: &str) -> bool {
+    (hh_resume_field(state, 'c') > 0 && hh_resume_field(state, 's') > 0)
+        || hh_resume_field(state, 'l') > 0
+}
+
 /// `c2_s5_a1_l0_w920_e1`: experience is drawn and the page is scrolled to its end.
 fn hh_resume_ready(state: &str, previous: Option<&str>) -> HhResumeReady {
-    let field = |key: char| {
-        state
-            .split('_')
-            .find_map(|part| part.strip_prefix(key)?.parse::<u32>().ok())
-            .unwrap_or(0)
-    };
-    let experience = (field('c') > 0 && field('s') > 0) || field('l') > 0;
-    if !experience {
-        return if field('a') > 0 {
+    if !hh_resume_has_experience(state) {
+        return if hh_resume_field(state, 'a') > 0 {
             HhResumeReady::Waiting
         } else {
             HhResumeReady::Empty
         };
     }
     // Two equal reads at the end: nothing more is being drawn.
-    if field('e') > 0 && previous == Some(state) {
+    if hh_resume_field(state, 'e') > 0 && previous == Some(state) {
         HhResumeReady::Ready
     } else {
         HhResumeReady::Waiting
+    }
+}
+
+/// The journal line for a wait that ran out. «No experience» is said only of a page
+/// seen to its end; otherwise places may simply not be drawn yet.
+fn hh_resume_timeout_code(state: &str) -> &'static str {
+    if hh_resume_ready(state, None) == HhResumeReady::Empty {
+        "resume_not_rendered"
+    } else if !hh_resume_has_experience(state) && hh_resume_field(state, 'e') > 0 {
+        "resume_no_experience"
+    } else {
+        "resume_not_read_to_end"
     }
 }
 
@@ -2227,15 +2244,14 @@ fn on_resume_page(window: &Webview) -> bool {
 
 /// Waits for the experience cards. After the timeout the page is read as it is: the
 /// screen refuses a resume without experience, and a captcha page stays recognisable.
+/// The journal tells a resume without experience from a page not read to its end.
 async fn await_hh_resume(app: &AppHandle, request: &SessionWindowRequest, window: &Webview) {
     let started = std::time::Instant::now();
     let mut previous: Option<String> = None;
-    let mut last = HhResumeReady::Empty;
     loop {
         if let Ok(raw) = eval_json(window, HH_RESUME_READY_SCRIPT).await {
             let state = raw.trim().trim_matches('"').to_string();
-            last = hh_resume_ready(&state, previous.as_deref());
-            if last == HhResumeReady::Ready {
+            if hh_resume_ready(&state, previous.as_deref()) == HhResumeReady::Ready {
                 read_diagnostic(app, request, "resume_state", Some(&state));
                 return;
             }
@@ -2243,10 +2259,7 @@ async fn await_hh_resume(app: &AppHandle, request: &SessionWindowRequest, window
         }
         if started.elapsed() >= HH_RESUME_READY_TIMEOUT {
             read_diagnostic(app, request, "resume_state", previous.as_deref());
-            let code = match last {
-                HhResumeReady::Empty => "resume_not_rendered",
-                _ => "resume_no_experience",
-            };
+            let code = hh_resume_timeout_code(previous.as_deref().unwrap_or(""));
             read_diagnostic(app, request, code, None);
             return;
         }
@@ -3193,6 +3206,23 @@ https://media.licdn.com/dms/image/c 800w";
         assert_eq!(hh_resume_ready(empty, Some(empty)), HhResumeReady::Empty);
         assert_eq!(hh_resume_ready("failed", None), HhResumeReady::Empty);
         assert!(diagnostic_line(1, "hh-read", "resume_state", Some(done)).is_some());
+    }
+
+    #[test]
+    fn a_page_not_read_to_its_end_is_not_reported_as_having_no_experience() {
+        use super::{diagnostic_line, hh_resume_timeout_code};
+        // 22.12: three companies on the page, but the scroll did not reach its end.
+        let unread = "resume_not_read_to_end";
+        assert_eq!(hh_resume_timeout_code("c3_s3_a1_l0_w920_e0"), unread);
+        assert_eq!(hh_resume_timeout_code("c0_s0_a1_l0_w920_e0"), unread);
+        assert_eq!(
+            hh_resume_timeout_code("c0_s0_a1_l0_w920_e1"),
+            "resume_no_experience"
+        );
+        for nothing in ["c0_s0_a0_l0_w920_e1", "failed", ""] {
+            assert_eq!(hh_resume_timeout_code(nothing), "resume_not_rendered");
+        }
+        assert!(diagnostic_line(1, "hh-read", unread, None).is_some());
     }
 
     #[test]

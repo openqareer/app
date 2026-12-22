@@ -66,7 +66,7 @@ function selection(profile: Profile, geographic: boolean) {
   };
 }
 
-const inPool = db.prepare('SELECT 1 AS ok FROM vacancy_cluster_input WHERE id = ?');
+const inPool = db.prepare('SELECT 1 AS ok FROM vacancy_match_facts WHERE id = ? AND has_input = 1');
 const semantic = db.prepare(
   "SELECT group_concat(function_code || ':' || ifnull(level_rank, '-')) AS parsed FROM vacancy_semantic WHERE id = ?",
 );

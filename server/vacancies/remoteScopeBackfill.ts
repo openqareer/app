@@ -12,7 +12,8 @@ import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { poolPayload, registerPoolText } from './poolText';
 import type { DatabaseSync } from 'node:sqlite';
 import { clusterProjectionOf } from './vacancyPoolQuery';
-import { matchPayload, matchRowWriter, parseMatchPayload } from './matchRowTable';
+import { matchPayload, parseMatchPayload } from './matchRowTable';
+import { matchRowWriter } from './matchRowWriter';
 import { parseVacancy } from './sqliteVacancyPoolStore';
 
 /**

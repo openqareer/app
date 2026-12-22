@@ -1,6 +1,13 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { DirectoryCompany } from './companyDirectorySources';
 import { ATS_PROVIDERS } from './atsBoardAdapters';
+import {
+  SITE_BOARD_FINGERPRINT,
+  SITE_BOARD_NOT_SWITCHED_OFF,
+  SITE_BOARD_PLACEMENTS,
+  admittedSiteBoards,
+  isOwnSourceId,
+} from './verifiedSiteBoards';
 
 /** FreeHire family readers can be canaried from exact company-to-board evidence while readiness is pending. */
 const FREEHIRE_FAMILY_PROVIDER_LIST = [
@@ -164,11 +171,14 @@ export function readRolloutPlacementBoards(
       JSON.stringify(FREEHIRE_FAMILY_PROVIDER_LIST),
       newLimit,
     ) as unknown as PlacementRow[];
-  const retained = readRetainedBoards(database);
   const result = [...legacy, ...fresh.map(toCompany)];
   const known = new Set(result.map((row) => row.atsProvider + ':' + row.atsSlug));
-  for (const row of retained) {
-    if (!known.has(row.provider + ':' + row.slug)) result.push(toCompany(row));
+  const site = readSiteBoards(database, nowMs, newBoardsPerDay(env));
+  for (const row of [...readRetainedBoards(database), ...site]) {
+    const key = row.provider + ':' + row.slug;
+    if (known.has(key)) continue;
+    known.add(key);
+    result.push(toCompany(row));
   }
   return result;
 }
@@ -192,6 +202,19 @@ function readRetainedBoards(database: DatabaseSync): PlacementRow[] {
   return database.prepare(RETAINED_BOARDS_SQL).all() as unknown as PlacementRow[];
 }
 
+/** B910: доски с проверенным владельцем, порциями по суткам. */
+function readSiteBoards(database: DatabaseSync, nowMs: number, perDay: number): PlacementRow[] {
+  const admitted = admittedSiteBoards(nowMs, perDay);
+  if (admitted.length === 0) return [];
+  const switches = database
+    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'company_link_admin'")
+    .get();
+  const rows = database
+    .prepare(switches ? SITE_BOARD_PLACEMENTS + SITE_BOARD_NOT_SWITCHED_OFF : SITE_BOARD_PLACEMENTS)
+    .all(JSON.stringify(admitted)) as unknown as (PlacementRow & { source_id: string | null })[];
+  return rows.filter((row) => isOwnSourceId(row.provider, row.slug, row.source_id));
+}
+
 /** B901: всё, от чего зависит выборка досок; снимок реестра с другим значением отбрасывается. */
 export const PLACEMENT_READ_FINGERPRINT = JSON.stringify([
   LEGACY_PLACEMENTS,
@@ -202,4 +225,5 @@ export const PLACEMENT_READ_FINGERPRINT = JSON.stringify([
   [...LEGACY_PROVIDERS],
   [PLACEMENT_ROLLOUT_START_MS, PLACEMENT_BOARDS_PER_DAY, NEW_PROVIDER_ROLLOUT_START_MS, NEW_PROVIDER_BOARDS_PER_DAY],
   RETAINED_BOARDS_SQL,
+  SITE_BOARD_FINGERPRINT,
 ]);

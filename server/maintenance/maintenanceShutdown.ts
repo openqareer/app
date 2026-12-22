@@ -5,7 +5,8 @@
  *
  * Код выхода всегда 0: SIGTERM — штатная остановка. Если волна не уложилась
  * в срок, базы не закрываются (её запись ещё может вернуться), процесс просто
- * выходит — SQLite откатит незавершённую транзакцию сам.
+ * выходит — SQLite откатит незавершённую транзакцию сам. Выход не ждёт потоки
+ * (`leaveProcess`), поэтому занятые чтением названы в последней строке.
  */
 export interface MaintenanceShutdownDeps {
   readonly stopTimers: () => void;
@@ -14,6 +15,8 @@ export interface MaintenanceShutdownDeps {
   /** Стартовый проход (чтение пула), если он ещё идёт. */
   readonly startup: Promise<unknown> | undefined;
   readonly closeStores: () => void;
+  /** Чтения в потоках, ещё занятые запросом. */
+  readonly busyReads: () => readonly string[];
   readonly log: {
     info(payload: Record<string, unknown>, message: string): void;
     error(payload: Record<string, unknown>, message: string): void;
@@ -34,11 +37,12 @@ export async function shutdownMaintenance(
   await deps.startup?.catch(() => undefined);
   const { waveFinished } = await stopping;
   if (!waveFinished) {
-    deps.log.error({ signal }, 'maintenance-shutdown-wave-abandoned');
+    deps.log.error({ signal, busyReads: deps.busyReads() }, 'maintenance-shutdown-wave-abandoned');
     deps.exit(0);
     return;
   }
   deps.closeStores();
-  deps.log.info({ signal, waveFinished }, 'maintenance-shutdown-finished');
+  const busyReads = deps.busyReads();
+  deps.log.info({ signal, waveFinished, busyReads }, 'maintenance-shutdown-finished');
   deps.exit(0);
 }

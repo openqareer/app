@@ -11,23 +11,34 @@ import {
   computeListingPages,
   computeSitemapFiles,
   computeSitemapListings,
+  readCatalogSitemaps,
+  type ListingRow,
   prepareSitemapTables,
   writeCatalogSitemaps,
 } from './catalogSitemapJob';
 import { clearListings, saveListings, savedListings } from './catalogSitemapSteps';
 import { nextTurn } from '../data/chunkedRows';
 import { safeMessage } from './safeMessage';
-import type { SitemapUrl } from './sitemapXml';
+import { file as sitemapFile, type SitemapFile, type SitemapUrl } from './sitemapXml';
+import { keepUnlessShrunk, yandexListUrls, YANDEX_LISTS_SITEMAP } from './yandexListsSitemap';
+import { YANDEX_SHOWN_LISTS } from './yandexShownLists';
 import { priorityPublishedFiles } from './sitemapPriority';
 
 export type ArchiveReport =
   { readonly copied: number; readonly ms: number } | { readonly reason: string };
+
+export interface YandexRejected {
+  readonly built: number;
+  readonly previous: number;
+}
 
 export interface SitemapBuildSummary {
   readonly files: ReadonlyArray<{ readonly name: string; readonly urlCount: number }>;
   readonly urlsJson: readonly string[];
   /** Null: the day's copy is already made. */
   readonly archive: ArchiveReport | null;
+  /** B912: the Yandex file came out empty or halved, so the previous one stayed. */
+  readonly yandexRejected?: YandexRejected;
   /** Прод 10.12: где уходит время и чтение запуска (мс по фазам). */
   readonly phasesMs: {
     readonly listings: number;
@@ -53,16 +64,42 @@ function archiveCards(
   }
 }
 
+/** B912: the Yandex file, or the previous one when this build came out empty or halved. */
+function yandexListsFile(
+  writer: DatabaseSync,
+  counts: readonly ListingRow[],
+  published: readonly SitemapFile[],
+): { readonly file: SitemapFile; readonly rejected?: YandexRejected } {
+  const main = new Set(published.flatMap((item) => item.urls ?? []).map((url) => url.path));
+  const urls = yandexListUrls(counts, YANDEX_SHOWN_LISTS.lastShown, main);
+  const previous = readCatalogSitemaps(writer)?.find((item) => item.name === YANDEX_LISTS_SITEMAP);
+  const built = sitemapFile(YANDEX_LISTS_SITEMAP, urls);
+  const file = keepUnlessShrunk(built, previous);
+  return file === built
+    ? { file }
+    : { file, rejected: { built: built.urlCount, previous: file.urlCount } };
+}
+
 /** Шаг 1: списки посчитаны, опубликованы и отмечены; после перезапуска берутся из отметки. */
-function publishListings(reader: DatabaseSync, writer: DatabaseSync, now: Date): SitemapUrl[] {
+function publishListings(
+  reader: DatabaseSync,
+  writer: DatabaseSync,
+  now: Date,
+): { readonly listings: SitemapUrl[]; readonly yandexRejected?: YandexRejected } {
   const saved = savedListings(writer, now.getTime());
-  if (saved) return saved;
-  const listings = computeSitemapListings(reader, now, writer, pauseClusterWrite);
+  if (saved) return { listings: saved };
+  let counts: readonly ListingRow[] = [];
+  const listings = computeSitemapListings(reader, now, writer, pauseClusterWrite, (rows) => {
+    counts = rows;
+  });
   const pages = computeListingPages(reader, listings);
   // В /sitemap.xml уходит только приоритетный набор.
-  writeCatalogSitemaps(writer, priorityPublishedFiles(pages), now, pauseClusterWrite);
+  const published = priorityPublishedFiles(pages);
+  const yandex = yandexListsFile(writer, counts, published);
+  const files = [...published, yandex.file];
+  writeCatalogSitemaps(writer, files, now, pauseClusterWrite);
   saveListings(writer, listings, now.getTime());
-  return listings;
+  return { listings, ...(yandex.rejected ? { yandexRejected: yandex.rejected } : {}) };
 }
 
 export function computeAndWriteSitemaps(
@@ -73,7 +110,7 @@ export function computeAndWriteSitemaps(
 ): SitemapBuildSummary {
   const t0 = Date.now();
   prepareSitemapTables(writer);
-  const listings = publishListings(reader, writer, now);
+  const { listings, yandexRejected } = publishListings(reader, writer, now);
   const t1 = Date.now();
   // Полный набор нужен Indexing API, архиву и IndexNow.
   const files = computeSitemapFiles(reader, now, listings);
@@ -86,6 +123,7 @@ export function computeAndWriteSitemaps(
     files: files.map(({ name, urlCount }) => ({ name, urlCount })),
     urlsJson: files.map((file) => JSON.stringify(file.urls ?? [])),
     archive,
+    ...(yandexRejected ? { yandexRejected } : {}),
     phasesMs: { listings: t1 - t0, cards: t2 - t1, archive: Date.now() - t2 },
   };
 }
