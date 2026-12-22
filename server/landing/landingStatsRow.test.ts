@@ -75,8 +75,11 @@ describe('B890: переход со строки прежнего формата
 
   it('прежний формат узнаётся, текущий и пустая база — нет', () => {
     expect(landingStatsRowIsCurrent(databaseWith(OLD_ROW))).toBe(false);
-    const current = { ...OLD_ROW, reach: { companies: 1, sources: 2, newToday: 3 } };
+    const current = { ...OLD_ROW, reach: { companies: 1, sources: 2, newToday: 3 }, feedIntl: [] };
     expect(landingStatsRowIsCurrent(databaseWith(current))).toBe(true);
+    // B926: строка без ленты других языков пересчитывается сразу после выката.
+    const { feedIntl: _none, ...beforeB926 } = current;
+    expect(landingStatsRowIsCurrent(databaseWith(beforeB926))).toBe(false);
     expect(landingStatsRowIsCurrent(new DatabaseSync(':memory:'))).toBe(false);
   });
 
@@ -85,7 +88,9 @@ describe('B890: переход со строки прежнего формата
     const before = renderPage(getLandingStats());
     expect(before).not.toMatch(STALE);
     expect(before).toContain('с сайтов работодателей');
-    expect(buildLlmsTxt(getLandingStats())).not.toMatch(/712[\s\u00a0\u202f]?000|Открытых вакансий/u);
+    expect(buildLlmsTxt(getLandingStats())).not.toMatch(
+      /712[\s\u00a0\u202f]?000|Открытых вакансий/u,
+    );
   });
 
   it('строка прежнего формата + новый код: на странице живое число, нигде нет 712 000', () => {
