@@ -256,6 +256,21 @@ describe('the rollout keeps the loop free (B761)', () => {
     expect(report.dropped).toBe(1_200);
     expect(pauses).toBeGreaterThanOrEqual(2);
   });
+
+  // B901 22.12: a window «500 lost cards» walked the whole table (18 s on prod) to find them.
+  it('a window is 500 admitted cards, lost or not, so it pauses on a healthy table too', async () => {
+    const cards = Array.from({ length: 1_200 }, (_, index) => ({
+      id: `c${String(index).padStart(4, '0')}`,
+    }));
+    const db = database(cards);
+    await admitCardRollout(db, NOW, 8_000);
+    let pauses = 0;
+    const report = await admitCardRollout(db, NOW, 8_000, {
+      pause: async () => void (pauses += 1),
+    });
+    expect(report.dropped).toBe(0);
+    expect(pauses).toBeGreaterThanOrEqual(2);
+  });
 });
 
 describe('the jobs sitemap with the rollout', () => {
