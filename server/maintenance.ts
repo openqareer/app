@@ -104,6 +104,7 @@ import { useFanDemand } from './vacancies/jobspyFan';
 import { SqliteVacancyDemandStore } from './vacancies/vacancyDemandStore';
 import { scheduleSalaryMarketSnapshots } from './salaryMarket/salaryMarketSchedule';
 import { scheduleLandingStatsJob } from './landing/landingStatsSchedule';
+import { openHeavyLane } from './maintenance/heavyLane';
 import { scheduleCurrencyRatesJob } from './currency/cbrRatesSchedule';
 import { scheduleCatalogSearchEvidence } from './seo/catalogSearchEvidence';
 import { scheduleCatalogSitemapJob } from './seo/catalogSitemapSchedule';
@@ -122,6 +123,8 @@ import { scheduleRemoteScopeBackfill } from './vacancies/remoteScopeBackfillSche
 import { scheduleDuplicateIndexDrop } from './vacancies/duplicateIndexDrop';
 import { scheduleCityPlaces } from './vacancies/cityPlacesSchedule';
 import { scheduleMatchFacts } from './vacancies/matchFactsSchedule';
+import { matchRowMoveMode } from './vacancies/matchRowMove';
+import { scheduleMatchRowMove } from './vacancies/matchRowMoveSchedule';
 import { schedulePoolCounts } from './vacancies/poolCountsSchedule';
 import { scheduleOpenStatisticsJob } from './vacancies/occupationEarnings/occupationEarningSchedule';
 import { pauseClusterWrite } from './vacancies/clusterWritePause';
@@ -137,6 +140,8 @@ import { scheduleSiteDiscovery } from './companyDirectory/siteDiscovery/siteDisc
 import { scheduleFreehireRepo } from './companyDirectory/freehire/freehireRepoSchedule';
 import { scheduleFreehirePages } from './companyDirectory/freehire/freehirePagesSchedule';
 import { shutdownMaintenance } from './maintenance/maintenanceShutdown';
+import { leaveProcess } from './maintenance/leaveProcess';
+import { busyHeavyReads } from './maintenance/heavyReads/runHeavyRead';
 import { readDiskCapacity } from './vacancies/diskCapacity';
 import { checkpointInWorker, createWalCheckpointer } from './maintenance/walCheckpointer';
 import { createStorePassMark } from './maintenance/storePassMark';
@@ -284,7 +289,7 @@ const composed = composeVacancyEngine({
   // B756: где стоит выборка hh.ru — соединение, тело или цикл событий процесса.
   onHhFetch: (event) => hhFetchSummary.record(event),
   ...(hhFetchInWorker ? { hhDirect: hhFetchInWorker.transport } : {}),
-  ...(textFetchInWorker ? { textFetchThread: textFetchInWorker.fetchDetail } : {}),
+  ...(textFetchInWorker ? { textFetchThread: textFetchInWorker } : {}),
   // HTTP ждёт запись на главном потоке: между транзакциями кластеров ему нужен зазор.
   clusterWritePause: pauseClusterWrite,
 });
@@ -531,8 +536,9 @@ function shutdown(signal: string): Promise<void> {
       linkedinPoolRepository?.close();
       composed.close();
     },
+    busyReads: busyHeavyReads,
     log,
-    exit: (code) => process.exit(code),
+    exit: (code) => leaveProcess(code, process),
   });
 }
 process.once('SIGINT', () => void shutdown('SIGINT'));
@@ -643,6 +649,8 @@ try {
     ),
   );
   // B535: landing numbers are counted here, never on the web server's event loop.
+  // B916: тяжёлые задания ниже читают диск по одному, начиная через 2 минуты после старта.
+  openHeavyLane();
   stopJobs.push(scheduleLandingStatsJob(semanticDatabase, log));
   // CPO 27.10: курсы ЦБ для фильтра «Зарплата», раз в сутки, наружу ходит только этот процесс.
   stopJobs.push(scheduleCurrencyRatesJob(semanticDatabase, log));
@@ -689,6 +697,14 @@ try {
   stopJobs.push(scheduleDuplicateIndexDrop(semanticDatabase, log));
   // B702: узкая таблица фактов подбора — переносится порциями, один раз.
   stopJobs.push(scheduleMatchFacts(semanticDatabase, log));
+  // B878: строки подбора — в короткую таблицу; включает OPENQAREER_MATCH_ROW_MOVE=on|back.
+  stopJobs.push(
+    scheduleMatchRowMove(
+      semanticDatabase,
+      matchRowMoveMode(process.env.OPENQAREER_MATCH_ROW_MOVE),
+      log,
+    ),
+  );
   // B879: города склеек — изменившиеся и один раз старые.
   stopJobs.push(scheduleCityPlaces(semanticDatabase, log));
   // B840: счётчики пула по источникам: триггеры, порционное заполнение и ночная сверка.

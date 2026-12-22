@@ -1,6 +1,7 @@
 // B643-1: one read-only measurement of how pool rows tie to directory companies.
 // Never writes: the database is opened readOnly and only SELECTs run.
 // Usage: tsx scripts/measure-company-linkage.ts <db path> [--sample 100]
+import { matchField, matchRowMissing, matchSource } from '../server/vacancies/matchRowTable';
 import { DatabaseSync } from 'node:sqlite';
 import { sourceKind } from '../server/vacancies/poolLiveness';
 import {
@@ -13,6 +14,8 @@ import {
   type PlacementType,
 } from '../server/companyDirectory/placement/placementLinkage';
 
+/** Проекция вакансии: короткая строка или прежняя. */
+const MATCH_ROW = matchSource('i.id');
 const path = process.argv[2];
 if (!path) throw new Error('Pass the database path explicitly');
 const sampleArg = process.argv.indexOf('--sample');
@@ -48,9 +51,9 @@ try {
     bump(rows, `${type}:unlinked`, n); unlinkedBoards.push({ s, n });
   }
 
-  const byName = db.prepare(`SELECT json_extract(c.cluster_json,'$.company') AS company, count(*) AS n
-    FROM vacancy_pool_index i JOIN vacancy_cluster_input c ON c.id=i.id
-    WHERE i.expired=0 AND i.source_id=? GROUP BY 1`);
+  const byName = db.prepare(`SELECT ${matchField(MATCH_ROW, 'company')} AS company, count(*) AS n
+    FROM vacancy_pool_index i
+    WHERE i.expired=0 AND NOT ${matchRowMissing('i.id')} AND i.source_id=? GROUP BY 1`);
   const samples: { name: string; directoryName: string; companyKey: string; source: string }[] = [];
   let linkedNames = 0;
   // Reservoir sample of distinct name pairs for the precision check.

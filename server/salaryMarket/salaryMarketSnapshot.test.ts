@@ -109,25 +109,13 @@ describe('public salary market snapshot', () => {
     expect(readSalaryMarketIndex(db)[0]?.roleLabel).toBe('Popular title');
     db.close();
   });
-  it('cleans temporary counters on success and failed computation before a repeated run', () => {
+  it('leaves no temporary counters on the catalog connection, also after a failed run', () => {
     const { db, now } = fixture();
-    db.exec(`CREATE TEMP TABLE salary_market_skill_counts (
-      role TEXT, skill TEXT, count INTEGER CHECK(count < 1), PRIMARY KEY(role, skill))`);
+    db.exec('ALTER TABLE vacancy_clusters RENAME TO vacancy_clusters_hidden');
     expect(() => computeSalaryMarketSnapshots(db, new Date(now))).toThrow();
-    expect(
-      db
-        .prepare("SELECT 1 FROM sqlite_temp_master WHERE name = 'salary_market_skill_counts'")
-        .get(),
-    ).toBeUndefined();
-    expect(
-      db.prepare("SELECT 1 FROM sqlite_temp_master WHERE name = 'salary_market_ranges'").get(),
-    ).toBeUndefined();
+    db.exec('ALTER TABLE vacancy_clusters_hidden RENAME TO vacancy_clusters');
     expect(computeSalaryMarketSnapshots(db, new Date(now))[0]?.sampleSize).toBe(2);
-    expect(
-      db
-        .prepare("SELECT 1 FROM sqlite_temp_master WHERE name = 'salary_market_skill_counts'")
-        .get(),
-    ).toBeUndefined();
+    expect(db.prepare('SELECT count(*) AS n FROM sqlite_temp_master').get()).toEqual({ n: 0 });
     db.close();
   });
   it('rejects malformed skills without changing the vacancy denominator', () => {

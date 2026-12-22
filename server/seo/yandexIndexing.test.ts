@@ -101,6 +101,21 @@ describe('Yandex-only noindex (B912)', () => {
     expect(log).toHaveBeenCalledWith({ kind: 'list-total', published: 55_715, named: 1 });
   });
 
+  it('keeps a list the Yandex sitemap names', () => {
+    const database = new DatabaseSync(databasePath);
+    database
+      .prepare('INSERT INTO catalog_sitemaps VALUES (?, ?, ?)')
+      .run(
+        'yandex-1.xml',
+        '<url><loc>https://openqareer.com/vacancies/exton</loc></url>',
+        new Date().toISOString(),
+      );
+    database.close();
+    const on = indexing({ OPENQAREER_YANDEX_LISTS: 'on' });
+    expect(on.list(HTML, '/vacancies/exton')).toBe(HTML);
+    expect(on.list(HTML, '/vacancies/keyport')).toContain('noindex, follow');
+  });
+
   it('only writes to the journal in count mode', () => {
     const log = vi.fn();
     const count = indexing({ OPENQAREER_YANDEX_CARDS: 'count' }, log);

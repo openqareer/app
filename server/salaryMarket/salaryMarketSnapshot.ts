@@ -7,7 +7,13 @@ import {
   classifiedSalaryPage,
   type ClassifiedSalaryRow,
 } from './salaryMarketClassifiedCatalog';
-import { publishedSalaryRoles, selectSalaryRolesToPublish } from './salaryMarketRetention';
+import {
+  draftRoles,
+  dropSalaryDraft,
+  openSalaryDraft,
+  saveRoleSnapshot,
+  type DraftRole,
+} from './salaryMarketDraft';
 import {
   salaryGeography,
   salaryLocationCohortKey,
@@ -139,53 +145,55 @@ function recordCohort(
   recordObservation(database, skills, `${key}|${row.grade}`, row, grade, names);
   state.gradeStates.set(row.grade, grade);
 }
-function accumulateClassifiedRoles(
+interface RoleCounters {
+  readonly skills: SkillCounter;
+  readonly cities: CityCounter;
+  readonly countries: CountryCounter;
+}
+function recordRow(
   database: DatabaseSync,
-  skills: SkillCounter,
-  cities: CityCounter,
-  countries: CountryCounter,
-  roles: readonly string[],
-): Map<string, RoleState> {
-  const groups = new Map<string, RoleState>();
+  { skills, cities, countries }: RoleCounters,
+  row: ClassifiedSalaryRow,
+  group: RoleState,
+): void {
+  // Merged clusters lack per-label provenance: withhold the entire contaminated
+  // skill set, including mixed-source clusters. Keep the vacancy denominator.
+  const names = row.skills_withheld === 1 ? [] : salarySkillsOf(row.skills_json);
+  recordCohort(database, skills, row.role, row, group, names);
+  cities.record(
+    row.role,
+    salaryCityOf(row.location, row.is_remote === 1),
+    row.cluster_id,
+    row.salary_json,
+  );
+  const geography = salaryGeography(row.location, row.is_remote === 1);
+  countries.record(row.role, geography.countryCode, row.grade, row.cluster_id, row.salary_json);
+  if (geography.status === 'explicit_country') group.geography.explicitCountryCount += 1;
+  else if (geography.status === 'ambiguous_country') group.geography.ambiguousCountryCount += 1;
+  else group.geography.unknownCountryCount += 1;
+  if (row.is_remote === 1) group.geography.remoteCount += 1;
+  for (const location of geography.locations) {
+    const state = group.locationStates.get(location) ?? cohortState();
+    recordCohort(database, skills, salaryLocationCohortKey(row.role, location), row, state, names);
+    group.locationStates.set(location, state);
+  }
+}
+function accumulateClassifiedRole(
+  database: DatabaseSync,
+  counters: RoleCounters,
+  role: string,
+): RoleState | undefined {
+  let group: RoleState | undefined;
   let cursor = '';
   while (true) {
-    const rows = classifiedSalaryPage(database, roles, cursor);
-    if (rows.length === 0) break;
+    const rows = classifiedSalaryPage(database, role, cursor);
+    if (rows.length === 0) return group;
     for (const row of rows) {
-      const group = groups.get(row.role) ?? roleState(row);
-      // Merged clusters lack per-label provenance: withhold the entire contaminated
-      // skill set, including mixed-source clusters. Keep the vacancy denominator.
-      const names = row.skills_withheld === 1 ? [] : salarySkillsOf(row.skills_json);
-      recordCohort(database, skills, row.role, row, group, names);
-      cities.record(
-        row.role,
-        salaryCityOf(row.location, row.is_remote === 1),
-        row.cluster_id,
-        row.salary_json,
-      );
-      const geography = salaryGeography(row.location, row.is_remote === 1);
-      countries.record(row.role, geography.countryCode, row.grade, row.cluster_id, row.salary_json);
-      if (geography.status === 'explicit_country') group.geography.explicitCountryCount += 1;
-      else if (geography.status === 'ambiguous_country') group.geography.ambiguousCountryCount += 1;
-      else group.geography.unknownCountryCount += 1;
-      if (row.is_remote === 1) group.geography.remoteCount += 1;
-      for (const location of geography.locations) {
-        const state = group.locationStates.get(location) ?? cohortState();
-        recordCohort(
-          database,
-          skills,
-          salaryLocationCohortKey(row.role, location),
-          row,
-          state,
-          names,
-        );
-        group.locationStates.set(location, state);
-      }
-      groups.set(row.role, group);
+      group ??= roleState(row);
+      recordRow(database, counters, row, group);
     }
     cursor = rows[rows.length - 1]!.cluster_id;
   }
-  return groups;
 }
 function skillEvidence(state: SliceState) {
   return {
@@ -269,46 +277,55 @@ function assembleRoleSnapshot(
   };
 }
 
-/** Classification is disk-backed before the bounded role publication decision, never on HTTP. */
-function buildSalaryMarketSnapshots(database: DatabaseSync, now: Date): SalaryMarketSnapshot[] {
-  prepareClassifiedSalaryCatalog(database, now);
-  const { roles, openedSampleSizes } = selectSalaryRolesToPublish(
-    database,
-    publishedSalaryRoles(database),
-  );
-  if (roles.length === 0) return [];
-  const skills = prepareSalarySkillCounts(database);
-  prepareSalaryRangeScratch(database);
-  const cities = prepareSalaryCityScratch(database);
-  const countries = prepareSalaryCountries(database);
-  const snapshots = [...accumulateClassifiedRoles(database, skills, cities, countries, roles)].map(
-    ([role, state]) => {
-      const snapshot = assembleRoleSnapshot(database, skills, role, state, now, cities, countries);
-      const openedSampleSize = openedSampleSizes.get(role);
-      return openedSampleSize === undefined ? snapshot : { ...snapshot, openedSampleSize };
-    },
-  );
-  // Skill history keeps the first `SALARY_MARKET_ROLE_LIMIT` roles: held pages go last.
-  return snapshots.sort(
-    (a, b) => Number(a.openedSampleSize !== undefined) - Number(b.openedSampleSize !== undefined),
-  );
+const ROLE_SCRATCH_TABLES = ['skill_counts', 'ranges', 'city_ranges'];
+
+/** Одна роль целиком из черновика: временные таблицы живут только пока она считается. */
+function roleSnapshot(
+  database: DatabaseSync,
+  { role, opened }: DraftRole,
+  now: Date,
+): SalaryMarketSnapshot | undefined {
+  try {
+    const skills = prepareSalarySkillCounts(database);
+    prepareSalaryRangeScratch(database);
+    const cities = prepareSalaryCityScratch(database);
+    const countries = prepareSalaryCountries(database);
+    const group = accumulateClassifiedRole(database, { skills, cities, countries }, role);
+    if (!group) return undefined;
+    const snapshot = assembleRoleSnapshot(database, skills, role, group, now, cities, countries);
+    return opened === null ? snapshot : { ...snapshot, openedSampleSize: opened };
+  } finally {
+    for (const table of ROLE_SCRATCH_TABLES) {
+      database.exec(`DROP TABLE IF EXISTS temp.salary_market_${table}`);
+    }
+  }
 }
 
-/** Always release the maintenance-only scratch vocabulary, including after failed writes. */
+/**
+ * Classification is disk-backed before the bounded role publication decision, never on HTTP.
+ * B916: всё сделанное остаётся в черновике до записи снимков.
+ */
 export function computeSalaryMarketSnapshots(
   database: DatabaseSync,
   now: Date,
 ): SalaryMarketSnapshot[] {
+  const { db: draft, startedMs } = openSalaryDraft(database, now);
   try {
-    return buildSalaryMarketSnapshots(database, now);
+    const startedAt = new Date(startedMs);
+    prepareClassifiedSalaryCatalog(database, draft, startedAt);
+    // Held pages come last: skill history keeps the first `SALARY_MARKET_ROLE_LIMIT` roles.
+    return draftRoles(database, draft).flatMap((entry) => {
+      if (entry.payload !== null) return [JSON.parse(entry.payload) as SalaryMarketSnapshot];
+      const snapshot = roleSnapshot(draft, entry, startedAt);
+      if (!snapshot) return [];
+      saveRoleSnapshot(draft, entry.position, snapshot);
+      return [snapshot];
+    });
   } finally {
-    database.exec(
-      'DROP TABLE IF EXISTS temp.salary_market_skill_counts; DROP TABLE IF EXISTS temp.salary_market_ranges; DROP TABLE IF EXISTS temp.salary_market_city_ranges; DROP TABLE IF EXISTS temp.salary_market_classified',
-    );
+    draft.close();
   }
 }
 
-/** Replace together so readers cannot observe half a new weekly slice. */
 export function writeSalaryMarketSnapshots(
   database: DatabaseSync,
   snapshots: readonly SalaryMarketSnapshot[],
@@ -349,6 +366,7 @@ export function writeSalaryMarketSnapshots(
     database.exec('ROLLBACK');
     throw error;
   }
+  dropSalaryDraft(database);
 }
 
 /** Bounded primary-key lookup for public SSR. Missing/unpublished snapshots stay unavailable. */

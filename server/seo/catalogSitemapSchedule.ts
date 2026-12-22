@@ -127,6 +127,7 @@ function scheduleMarketReportJob(
 ): () => void {
   return schedulePersistedJob(database, log, {
     job: 'market-report',
+    heavy: 'long',
     firstRunMs: MARKET_REPORT_FIRST_RUN_MS,
     intervalMs: MARKET_REPORT_INTERVAL_MS,
     run: async () => {
@@ -152,6 +153,7 @@ function scheduleWithReport(
   let running = false;
   const stopSitemaps = schedulePersistedJob(database, log, {
     job: 'catalog-sitemaps',
+    heavy: 'short',
     firstRunMs: JOB_FIRST_RUN_MS,
     intervalMs: SITEMAP_JOB_INTERVAL_MS,
     run: () => {
@@ -188,6 +190,9 @@ export function scheduleCatalogSitemapJob(
       const { files } = build;
       await checkIndexCoverage({ database, files, telegram, log, now });
       logArchive(build.archive, log);
+      // B912: the old Yandex file stays for good unless someone hears about it.
+      if (build.yandexRejected)
+        log.error({ ...build.yandexRejected }, 'yandex-lists-kept-previous');
       const urls = await decodeSitemapUrls(build.urlsJson);
       await notifyIndexNow(database, urls);
       await notifyGoogle(database, urls);

@@ -11,11 +11,12 @@ import { ensureMatchFacts } from './matchFactsTable';
 import {
   matchField,
   matchPayload,
-  matchRowWriter,
   matchSource,
   matchUrl,
   parseMatchPayload,
 } from './matchRowTable';
+import { createMatchRowMove } from './matchRowMove';
+import { matchRowWriter } from './matchRowWriter';
 import { buildSemanticMatchQuery, type SemanticMatchQueryInput } from './semanticMatchQuery';
 
 const vacancy = (n: number, over: Partial<UnifiedVacancy> = {}): UnifiedVacancy => ({
@@ -87,8 +88,6 @@ describe('две таблицы проекций (B878)', () => {
       )
       .run(v.id, JSON.stringify(v));
   const dropOld = () => {
-    database.exec('DROP TRIGGER vacancy_match_row_stale_delete');
-    database.exec('DROP TRIGGER IF EXISTS vacancy_match_facts_input_delete');
     database.exec('DELETE FROM vacancy_cluster_input');
   };
   const ids = (table: string) =>
@@ -103,25 +102,55 @@ describe('две таблицы проекций (B878)', () => {
     return payload === null ? undefined : parseMatchPayload(payload);
   };
 
-  it('новая запись попадает в обе таблицы, прежняя остаётся только в прежней', () => {
+  /** Триггеры прошлого выпуска: после отката и возврата они снова в базе. */
+  const oldTriggers = () =>
+    database.exec(`CREATE TRIGGER vacancy_match_row_stale_delete
+      AFTER DELETE ON vacancy_cluster_input
+      BEGIN DELETE FROM vacancy_match_row WHERE id = OLD.id; END;`);
+
+  it.each([false, true])('запись убирает прежнюю строку, триггеры прошлого выпуска: %s', (old) => {
+    if (old) oldTriggers();
     putOld(vacancy(1));
     const write = matchRowWriter(database);
     write('src-a:1x', vacancy(1, { title: 'Свежее' }));
     write('src-a:2x', vacancy(2));
-    expect(ids('vacancy_match_row')).toEqual(['src-a:2x']);
-    expect(ids('vacancy_cluster_input')).toEqual(['src-a:1x', 'src-a:2x']);
-    expect(read('src-a:1x')).toMatchObject({ title: 'Свежее' });
-    write('src-a:2x', vacancy(2, { title: 'Свежее' }));
-    expect(ids('vacancy_match_row')).toEqual(['src-a:2x']);
-    expect(read('src-a:2x')).toEqual(vacancy(2, { title: 'Свежее' }));
+    write('src-a:2x', vacancy(2, { title: 'Дважды' }));
+    expect(ids('vacancy_match_row')).toEqual(['src-a:1x', 'src-a:2x']);
+    expect(ids('vacancy_cluster_input')).toEqual([]);
+    expect(read('src-a:1x')).toEqual(vacancy(1, { title: 'Свежее' }));
+    expect(read('src-a:2x')).toEqual(vacancy(2, { title: 'Дважды' }));
+  });
+
+  it('место и область новой записи попадают в факты без прежней таблицы', () => {
+    ensureMatchFacts(database);
+    const write = matchRowWriter(database);
+    const add = (v: UnifiedVacancy) =>
+      database
+        .prepare(
+          `INSERT INTO vacancy_pool_index (id, source_id, is_active, url, search_text)
+           VALUES (?, 'src-a', 1, '', '')`,
+        )
+        .run(v.id);
+    const facts = () =>
+      database
+        .prepare('SELECT has_input, location, remote_scope FROM vacancy_match_facts ORDER BY id')
+        .all();
+    const known = { location: 'Москва', remoteScope: 'RU' };
+    const saved = { has_input: 1, location: 'Москва', remote_scope: 'RU' };
+    // Порядок «индекс, проекция» и обратный.
+    add(vacancy(1));
+    write('src-a:1x', vacancy(1, known));
+    write('src-a:2x', vacancy(2, known));
+    add(vacancy(2));
+    expect(facts()).toEqual([saved, saved]);
+    write('src-a:1x', vacancy(1));
+    expect(facts()[0]).toEqual({ has_input: 1, location: null, remote_scope: null });
   });
 
   it('запись прошлого выпуска снимает устаревшую короткую строку', () => {
     matchRowWriter(database)('src-a:1x', vacancy(1));
     putOld(vacancy(1, { title: 'После отката' }));
     expect(read('src-a:1x')).toMatchObject({ title: 'После отката' });
-    database.exec('DELETE FROM vacancy_cluster_input');
-    expect(read('src-a:1x')).toBeUndefined();
     expect(ids('vacancy_match_row')).toEqual([]);
   });
 
@@ -205,9 +234,11 @@ describe('две таблицы проекций (B878)', () => {
     expect(select(false)).toEqual(expected);
 
     // Перенос остальных строк, затем смена даты и живости у каждой записи.
-    const pack = database.prepare('INSERT OR REPLACE INTO vacancy_match_row VALUES (?, ?)');
-    all.forEach((v) => pack.run(v.id, packMatchRow(v.id, v)));
-    dropOld();
+    const move = createMatchRowMove(database, 'on');
+    while (!move.step(50).state.done) {
+      /* до конца таблицы */
+    }
+    expect(ids('vacancy_cluster_input')).toEqual([]);
     database.exec('UPDATE vacancy_pool_index SET is_active = 0, expired = 1');
     expect(select(true)).toEqual([]);
     database.exec('UPDATE vacancy_pool_index SET is_active = 1, expired = 0');

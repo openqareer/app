@@ -44,6 +44,7 @@ export const INVARIANT_TESTS = [
 export const NOT_INVARIANT = [
   'scripts/build-desktop-dist.test.ts',
   'scripts/google-seo-snapshot.integration.test.mjs',
+  'scripts/og-images.test.ts',
   'scripts/route-asset-budget.test.mjs',
   'scripts/seo-prepared-projection.test.ts',
   'src/features/site/vacancyCountSurfaces.test.tsx',

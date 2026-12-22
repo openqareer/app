@@ -57,7 +57,7 @@ const ATS_API_HOST =
  */
 export const ATS_SINGLE_HOST_PER_HOST = 8;
 export const HOST_RATE_LIMIT_PAUSE_MS = 15 * 60_000;
-const ATS_SINGLE_HOST = /(?:^|\.)(?:paylocity\.com|join\.com|recruitingbypaycor\.com|adp\.com|hireology\.com|ultipro\.com|ukg\.com|zohorecruit\.[a-z.]+|recruit\.zoho\.[a-z.]+)$/;
+const ATS_SINGLE_HOST = /(?:^|\.)(?:paylocity\.com|join\.com|recruitingbypaycor\.com|adp\.com|hireology\.com|ultipro\.com|ukg\.com|ukg\.net|zohorecruit\.[a-z.]+|recruit\.zoho\.[a-z.]+)$/;
 
 export function companyLanePerHost(host: string): number {
   if (ATS_API_HOST.test(host)) return ATS_SERVICE_PER_HOST;
