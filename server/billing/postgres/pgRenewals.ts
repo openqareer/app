@@ -1,3 +1,4 @@
+import type { InterfaceLanguage } from '../../../shared/i18n/language';
 import type { PgPool } from '../../data/postgres/pgPool';
 import { type PriceCurrency, TARIFF_PRICES } from '../../../shared/tariffPrices';
 import type { ReminderClaim, ReminderOutcome } from '../billingStore';
@@ -62,6 +63,8 @@ interface ClaimedRow {
   user_id: string;
   email: string;
   timezone: string | null;
+  username: string;
+  interface_language: InterfaceLanguage | null;
   plan_id: PaidPlanId;
   period_end: string;
   price_currency: PriceCurrency;
@@ -78,7 +81,7 @@ export async function claimDueRenewalReminders(pool: PgPool, input: ReminderClai
   const leaseUntil = new Date(Date.parse(input.now) + 5 * 60_000).toISOString();
   const rows = await pool.query<ClaimedRow>(
     `WITH due AS (
-       SELECT s.user_id, users.email, users.timezone, s.plan_id, s.current_period_ends_at AS period_end,
+       SELECT s.user_id, users.email, users.timezone, users.username, users.interface_language, s.plan_id, s.current_period_ends_at AS period_end,
          last.price_currency
        FROM billing_subscriptions AS s
        JOIN users ON users.id = s.user_id
@@ -110,6 +113,8 @@ export async function claimDueRenewalReminders(pool: PgPool, input: ReminderClai
     userId: row.user_id,
     email: row.email,
     timezone: row.timezone,
+    username: row.username,
+    interfaceLanguage: row.interface_language,
     planId: row.plan_id,
     periodEnd: row.period_end,
     currency: row.price_currency,

@@ -30,6 +30,8 @@ import { PT_CONTENT } from '../src/features/site/localized/pt';
 import { PT_GUIDE_TEXT } from '../src/features/site/localized/ptGuideText';
 import { DE_CONTENT } from '../src/features/site/localized/de';
 import { DE_GUIDE_TEXT } from '../src/features/site/localized/deGuideText';
+import { FR_CONTENT } from '../src/features/site/localized/fr';
+import { FR_GUIDE_TEXT } from '../src/features/site/localized/frGuideText';
 import { ES_CONTENT } from '../src/features/site/localized/es';
 import { ES_GUIDE_TEXT } from '../src/features/site/localized/esGuideText';
 import { EN_CONTENT } from '../src/features/site/localized/en';
@@ -68,6 +70,13 @@ const TRANSLATIONS: Partial<Record<TranslatedLanguageCode, Translation>> = {
     hubTitle: 'Job search articles',
     hubDescription:
       'Why applications get no reply, how to pass applicant tracking systems and what to check in your resume.',
+  },
+  fr: {
+    content: FR_CONTENT,
+    guideText: FR_GUIDE_TEXT,
+    hubTitle: 'Articles sur la recherche d’emploi',
+    hubDescription:
+      'Pourquoi les candidatures restent sans réponse, comment passer les logiciels de suivi et quoi vérifier dans son CV.',
   },
   de: {
     content: DE_CONTENT,

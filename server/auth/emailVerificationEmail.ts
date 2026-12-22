@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { EmailVerificationDelivery } from './emailVerification';
 import { privacyFooterText } from './emailPrivacyFooter';
-import { requestLanguage } from '../i18n/requestLanguage';
+import { t } from '../../shared/i18n/t';
 
 interface EmailVerificationNotifierOptions {
   readonly apiKey: string;
@@ -62,18 +62,16 @@ export function buildEmailVerificationNotifier({
   };
 }
 
-/** B874: язык письма — язык запроса; у кого письма на своём языке нет, тот получает английское. */
+/** B874: язык письма — язык запроса. */
 export function emailVerificationSubject(): string {
-  return requestLanguage() !== 'ru'
-    ? 'Your OpenQareer verification code'
-    : 'Код подтверждения email — OpenQareer';
+  return t('Код подтверждения email — OpenQareer');
 }
 
 export function emailVerificationEmailText(code: string): string {
-  const body =
-    requestLanguage() !== 'ru'
-      ? `Your verification code is ${code}. It is valid for 15 minutes. If you did not request it, ignore this email.`
-      : `Ваш код подтверждения: ${code}. Он действует 15 минут. Если это были не вы, проигнорируйте письмо.`;
+  const body = t(
+    'Ваш код подтверждения: {code}. Он действует 15 минут. Если это были не вы, проигнорируйте письмо.',
+    { code },
+  );
   return `${body}\n\n${privacyFooterText()}`;
 }
 

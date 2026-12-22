@@ -89,6 +89,10 @@ export function describeAccountOpsContract(label: string, setup: () => Promise<A
       expect(await userBy('u1')).toMatchObject({ email: 'Anna@Example.com', display_name: 'Анна', headline: 'QA', work_mode: 'remote', timezone: 'Asia/Almaty', profile_updated_at: NOW });
       expect(await store.candidateTimezone('cand-1')).toBe('Asia/Almaty');
       expect(await store.candidateTimezone('nobody')).toBeNull();
+      expect(await store.candidateLanguage('cand-1')).toEqual({ username: 'anna', interfaceLanguage: null });
+      await store.saveInterfaceLanguage('u1', 'de', NOW);
+      expect(await store.candidateLanguage('cand-1')).toEqual({ username: 'anna', interfaceLanguage: 'de' });
+      expect(await store.candidateLanguage('nobody')).toBeNull();
       expect(await store.candidateContact('cand-1')).toMatchObject({ candidate_id: 'cand-1', email: 'Anna@Example.com', role: 'candidate' });
       await addUser({ id: 'u2', username: 'blocked', candidateId: 'cand-2', email: 'b@example.com', blocked: true });
       await addUser({ id: 'u3', username: 'noemail', candidateId: 'cand-3' });
