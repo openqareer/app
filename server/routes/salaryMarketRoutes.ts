@@ -7,7 +7,6 @@ import {
   type SalaryMarketSkillSummary,
 } from '../../shared/salaryMarketPublic';
 import { existsSync, readFileSync } from 'node:fs';
-import { ontology } from '../../shared/roleOntology';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import React from 'react';
@@ -19,7 +18,7 @@ import type {
   SalaryMarketIndexEntry,
   SalaryMarketSnapshot,
 } from '../../shared/salaryMarketSnapshot';
-import { SITE_ORIGIN } from '../../shared/aeoSurface';
+import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import {
   SalaryMarketPage,
   SalaryMarketDirectory,
@@ -34,6 +33,8 @@ import {
   readSalaryMarketIndex,
 } from '../salaryMarket/salaryMarketSnapshot';
 import { MIN_SALARY_MARKET_SAMPLE } from '../../shared/salaryMarketSnapshot';
+import { hasCityRoleList } from '../salaryMarket/cityRoleList';
+import { relatedSalaryMarkets } from '../salaryMarket/relatedSalaryMarkets';
 import { escapeHtml } from '../vacancies/catalogHtml';
 import {
   faqStructuredData,
@@ -234,7 +235,10 @@ function countryPage(slug: string, options: SalaryRouteOptions): PublicSalaryPag
   };
 }
 
-function professionPage(snapshot: SalaryMarketSnapshot | null): PublicSalaryPage | null {
+function professionPage(
+  snapshot: SalaryMarketSnapshot | null,
+  databasePath: string,
+): PublicSalaryPage | null {
   const view = snapshot ? salaryProfessionView(snapshot) : null;
   if (!view) return null;
   return {
@@ -258,7 +262,10 @@ function professionPage(snapshot: SalaryMarketSnapshot | null): PublicSalaryPage
       variableMeasured: 'Медиана вилок зарплат в вакансиях, в месяц',
       measurementTechnique: `Медиана середин вилок «от — до», выборка ${view.sampleSize}`,
     },
-    element: React.createElement(SalaryProfessionPage, { view }),
+    element: React.createElement(SalaryProfessionPage, {
+      view,
+      hasRoleList: hasCityRoleList(databasePath, view.lead.placeSlug, view.role),
+    }),
   };
 }
 
@@ -445,7 +452,7 @@ export function registerSalaryMarketRoutes(
       return reply.code(503).header('X-Robots-Tag', 'noindex').send('Данные временно недоступны');
     }
     const plainView = Object.keys(request.query).length === 0;
-    const profession = plainView ? professionPage(snapshot) : null;
+    const profession = plainView ? professionPage(snapshot, options.databasePath) : null;
     if (profession) return sendPublicSalaryPage(reply, template, role, profession);
     let related: readonly SalaryMarketIndexEntry[] = [];
     if (snapshot?.profession?.kind === 'b267') {
@@ -620,25 +627,4 @@ function publicSkillSummary(
       frequency: Math.round((count / visible.sampleSize) * 10000) / 100,
     })),
   };
-}
-
-/** Only explicit ontology adjacency joined to actual prepared published paths. */
-export function relatedSalaryMarkets(
-  snapshot: SalaryMarketSnapshot,
-  index: readonly SalaryMarketIndexEntry[],
-): readonly SalaryMarketIndexEntry[] {
-  if (snapshot.profession?.kind !== 'b267') return [];
-  const adjacent = ontology.rolesById.get(snapshot.profession.roleId)?.adjacent ?? [];
-  const allowed = new Set(adjacent.map((row) => row.roleId));
-  return index
-    .slice(0, 100)
-    .filter(
-      (row) =>
-        row.role !== snapshot.role &&
-        row.indexable &&
-        row.profession?.kind === 'b267' &&
-        allowed.has(row.profession.roleId) &&
-        salaryRolePath(row.role),
-    )
-    .slice(0, 3);
 }

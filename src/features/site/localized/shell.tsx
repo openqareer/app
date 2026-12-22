@@ -44,15 +44,17 @@ function Header(props: ShellProps) {
       <div className="ps-wrap ps-top-row">
         <Brand {...props} />
         <nav className="ps-nav" aria-label={chrome.sections}>
-          {navItems(props).map((item) => (
-            <a
-              key={item.id}
-              href={item.href}
-              aria-current={item.id === current ? 'page' : undefined}
-            >
-              {item.label}
-            </a>
-          ))}
+          {navItems(props)
+            .filter((item) => item.id !== 'blog')
+            .map((item) => (
+              <a
+                key={item.id}
+                href={item.href}
+                aria-current={item.id === current ? 'page' : undefined}
+              >
+                {item.label}
+              </a>
+            ))}
         </nav>
         <div className="ps-top-actions">
           {SWITCHER_SLOT}
@@ -109,7 +111,7 @@ function Footer(props: ShellProps) {
         <div className="ps-footer-group">
           <b>{chrome.legal}</b>
           {legal.map((slug, index) => (
-            <a key={slug} href={localizedPath(`/legal/${slug}`, code)}>
+            <a key={slug} href={localizedPath(`/legal/${slug}`, 'en')} hrefLang="en">
               {chrome.legalLinks[index]}
             </a>
           ))}

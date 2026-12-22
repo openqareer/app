@@ -33,6 +33,8 @@ const KIND_CHIP: Record<InterviewQuestionKind, string> = {
 export interface InterviewHubEntry {
   readonly profession: InterviewProfession;
   readonly vacancies: number;
+  /** `/salaries/<slug>` is published; without it the address answers 404. */
+  readonly hasSalaryPage?: boolean;
 }
 
 function count(value: number, forms: [string, string, string]): string {
@@ -287,13 +289,24 @@ function QuestionEvidence({
   );
 }
 
+function SalaryLink({ slug, label }: Pick<InterviewProfession, 'slug' | 'label'>) {
+  return (
+    <>
+      {' '}
+      <a href={`/salaries/${slug}`}>Зарплаты: {label.toLowerCase()}</a>
+    </>
+  );
+}
+
 function OpenQuestion({
   question,
   profession,
+  hasSalaryPage,
   first,
 }: {
   question: InterviewQuestion;
   profession: InterviewProfession;
+  hasSalaryPage: boolean;
   first: boolean;
 }) {
   return (
@@ -309,14 +322,7 @@ function OpenQuestion({
         <div className="iq-good">
           <small>Сильный ответ</small>
           {question.strong}
-          {question.kind === 'money' ? (
-            <>
-              {' '}
-              <a href={`/salaries/${profession.slug}`}>
-                Зарплаты: {profession.label.toLowerCase()}
-              </a>
-            </>
-          ) : null}
+          {question.kind === 'money' && hasSalaryPage ? <SalaryLink {...profession} /> : null}
         </div>
         {question.weak ? (
           <div className="iq-weak">
@@ -490,10 +496,12 @@ function ProfessionHero({
 function ProfessionLinks({
   profession,
   vacancies,
+  hasSalaryPage,
   related,
 }: {
   profession: InterviewProfession;
   vacancies: number;
+  hasSalaryPage: boolean;
   related: readonly InterviewHubEntry[];
 }) {
   return (
@@ -504,9 +512,11 @@ function ProfessionLinks({
             {count(vacancies, VACANCIES)} {profession.genitive} в каталоге {ARROW}
           </a>
         ) : null}
-        <a href={`/salaries/${profession.slug}`}>
-          Зарплаты {profession.genitive} по городам {ARROW}
-        </a>
+        {hasSalaryPage ? (
+          <a href={`/salaries/${profession.slug}`}>
+            Зарплаты {profession.genitive} по городам {ARROW}
+          </a>
+        ) : null}
         <a href="/tools/resume">Составить резюме онлайн с проверкой на ATS {ARROW}</a>
       </nav>
       {related.length ? (
@@ -527,18 +537,23 @@ function ProfessionLinks({
   );
 }
 
-export function InterviewProfessionPage({
-  profession,
-  vacancies,
-  related,
-  unlocked = false,
-}: {
+interface InterviewProfessionPageProps {
   profession: InterviewProfession;
   vacancies: number;
+  /** `/salaries/<slug>` is published. */
+  hasSalaryPage?: boolean;
   related: readonly InterviewHubEntry[];
   /** Signed-in reader: every question is printed in full. */
   unlocked?: boolean;
-}) {
+}
+
+export function InterviewProfessionPage({
+  profession,
+  vacancies,
+  hasSalaryPage = false,
+  related,
+  unlocked = false,
+}: InterviewProfessionPageProps) {
   const open = unlocked ? profession.questions : openInterviewQuestions(profession);
   return (
     <main id="main" tabIndex={-1} className="ps-wrap ps-page iq-page">
@@ -558,12 +573,18 @@ export function InterviewProfessionPage({
                 key={question.id}
                 question={question}
                 profession={profession}
+                hasSalaryPage={hasSalaryPage}
                 first={index === 0}
               />
             ))}
           </div>
           {unlocked ? null : <LockedQuestions profession={profession} />}
-          <ProfessionLinks profession={profession} vacancies={vacancies} related={related} />
+          <ProfessionLinks
+            profession={profession}
+            vacancies={vacancies}
+            hasSalaryPage={hasSalaryPage}
+            related={related}
+          />
         </div>
         <Quiz profession={profession} unlocked={unlocked} />
       </div>

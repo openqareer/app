@@ -245,6 +245,7 @@ export const NO_REPLIES_TO_APPLICATIONS: Guide = {
     '/blog/find-job-fast',
     '/guides/how-to-write-a-resume',
     '/tools/resume',
+    '/blog/how-to-respond-to-a-vacancy',
   ],
   queries: [
     'почему не отвечают на отклики',

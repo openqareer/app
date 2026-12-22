@@ -12,6 +12,7 @@ import { ReviewView } from './ReviewView';
 import { panelTitle } from './model';
 import { ErrorRow } from './parts';
 import type { PanelView } from './panelRoute';
+import { t } from '../../../../shared/i18n/t';
 
 export type { PanelView };
 
@@ -54,14 +55,14 @@ function NewButton({ onNew, busy }: { readonly onNew: () => void; readonly busy:
     <button
       className="btn is-quiet is-sm ph-new"
       type="button"
-      aria-label="Новый разговор"
+      aria-label={t('Новый разговор')}
       disabled={busy}
       aria-busy={busy || undefined}
       onClick={onNew}
     >
       <Icon name="plus" />
       <span className="ph-new-l" aria-hidden="true">
-        Новый разговор
+        {t('Новый разговор')}
       </span>
     </button>
   );
@@ -72,7 +73,7 @@ function PanelHead({ titleId, conversation, back, onNew, newBusy, onClose }: Pan
     <header className="panel-head ph2">
       {conversation === null ? (
         <h2 className="ph-title" id={titleId}>
-          Все разговоры
+          {t('Все разговоры')}
         </h2>
       ) : (
         <>
@@ -99,7 +100,7 @@ function PanelHead({ titleId, conversation, back, onNew, newBusy, onClose }: Pan
           className="icon-btn"
           type="button"
           data-panel-close=""
-          aria-label="Свернуть"
+          aria-label={t('Свернуть')}
           onClick={onClose}
         >
           <Icon name="close" />
@@ -177,13 +178,13 @@ function useConversationTitle(view: PanelView) {
 
 function NewFailed({ fresh }: { readonly fresh: FreshDialog }) {
   if (!fresh.failed) return null;
-  return <ErrorRow text="Новый разговор не начался" onRetry={fresh.startNew} />;
+  return <ErrorRow text={t('Новый разговор не начался')} onRetry={fresh.startNew} />;
 }
 
 function headTitle(view: PanelView, stage: CoachTurnStage | null): string | null {
   if (view.kind === 'history') return null;
-  if (view.kind === 'dialog' && view.resumeFactId) return 'ИИ-консультант · Резюме';
-  return view.kind === 'review' ? 'Записи на проверку' : panelTitle(stage);
+  if (view.kind === 'dialog' && view.resumeFactId) return t('ИИ-консультант · Резюме');
+  return view.kind === 'review' ? t('Записи на проверку') : panelTitle(stage);
 }
 
 function backOf(
@@ -193,13 +194,13 @@ function backOf(
 ): PanelBack {
   if (view.kind === 'review') {
     return {
-      label: 'К разговору',
+      label: t('К разговору'),
       path: pathOf({ kind: 'dialog' }),
       onOpen: () => onView({ kind: 'dialog' }),
     };
   }
   return {
-    label: 'Все разговоры',
+    label: t('Все разговоры'),
     path: pathOf({ kind: 'history' }),
     onOpen: () => onView({ kind: 'history' }),
   };

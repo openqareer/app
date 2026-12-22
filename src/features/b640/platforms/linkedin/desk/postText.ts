@@ -1,3 +1,5 @@
+import { t } from '../../../../../../shared/i18n/t';
+
 const TITLE_MAX = 80;
 
 export interface PostText {
@@ -9,7 +11,7 @@ export interface PostText {
 /** У поста ленты есть только отрывок: первое предложение идёт в заголовок, остальное — под ним. */
 export function splitExcerpt(excerpt: string): PostText {
   const text = excerpt.trim();
-  if (!text) return { title: 'Пост из ленты', body: null };
+  if (!text) return { title: t('Пост из ленты'), body: null };
   const [, first, rest] = /^([\s\S]+?[.!?…])\s+([\s\S]+)$/.exec(text) ?? [];
   if (first && rest && first.length <= TITLE_MAX)
     return { title: first.replace(/(?<!\.)\.$/, ''), body: rest };

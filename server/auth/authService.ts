@@ -1,3 +1,4 @@
+import type { CandidateLanguageChoice } from './accountOpsStore';
 import { reportAuthError } from './authErrorLog';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { CandidateStore } from '../data/candidateStore';
@@ -122,6 +123,10 @@ export class AuthService extends AuthServiceCore {
 
   async getCandidateTimezone(candidateId: string): Promise<string | null> {
     return this.accountOps.candidateTimezone(candidateId);
+  }
+
+  async getCandidateLanguage(candidateId: string): Promise<CandidateLanguageChoice | null> {
+    return this.accountOps.candidateLanguage(candidateId);
   }
 
   async getCandidateEmail(candidateId: string): Promise<string | null> {

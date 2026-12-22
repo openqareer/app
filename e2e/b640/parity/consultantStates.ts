@@ -347,7 +347,7 @@ export const CONSULTANT_PARITY_STATES: readonly ConsultantParityState[] = [
         ],
       });
       await show(page, '/app/consultant?review=1', '.fc');
-      await page.locator(`${ROOT} .fc`).nth(1).getByRole('button', { name: 'Верно' }).click();
+      await page.locator(`${ROOT} .fc`).nth(1).locator('button.is-write').click();
       await page.waitForTimeout(600);
     },
   },

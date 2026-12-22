@@ -4,7 +4,8 @@
 //! hh.ru keeps places of work in the profile and ticks them per resume. The
 //! original place is copied into a new one with the new text, ticked for this
 //! resume only; this resume's tick of the original is removed and its text is
-//! never changed. Any step that does not find what it expects stops the run
+//! never changed. A copy that already carries such a place has its text rewritten
+//! in that same place, so one copy adds at most one place. Any step that does not find what it expects stops the run
 //! before a save, and only what hh.ru shows on a fresh page counts as applied.
 
 use crate::connector_session::{
@@ -17,8 +18,9 @@ use crate::hh_resume_edit::{
 };
 use crate::hh_resume_experience_scripts::{
     add_script, existing_place_script, fill_script, form_state_notes, form_state_script,
-    item_save_script, locate_script, new_place_ticks_script, page_save_script, read_back_script,
-    read_original_script, reload_script, untick_script, PlaceFields, PlaceKey,
+    item_save_script, locate_script, new_place_ticks_script, page_save_script,
+    previous_version_script, read_back_script, read_original_script, reload_script, rewrite_script,
+    untick_script, PlaceFields, PlaceKey,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -126,6 +128,7 @@ fn place_of(request: &HhExperienceEditRequest) -> PlaceKey {
         employer: request.employer.trim().to_string(),
         position: request.position.trim().to_string(),
         was: request.was.trim().to_string(),
+        exact: false,
     }
 }
 
@@ -195,6 +198,9 @@ pub fn read_back_report(read: Result<Value, String>) -> HhResumeEditReport {
     match read {
         Ok(value) if value["code"] == "read" => {
             match (value["added"] == true, value["originalTicked"] == true) {
+                (true, false) if value["single"] == false => {
+                    HhResumeEditReport::failed(NEW_PLACE_LEFT)
+                }
                 (true, false) if value["endKept"] == false => {
                     HhResumeEditReport::failed("end_date_lost")
                 }
@@ -242,11 +248,11 @@ async fn add_place(
     window: &tauri::Webview,
     url: &str,
     request: &HhExperienceEditRequest,
-    place: &PlaceKey,
-) -> Result<(PlaceFields, Added), String> {
+    original: &PlaceKey,
+) -> Result<(PlaceFields, Added, PlaceKey), String> {
     let found = step(
         window,
-        &locate_script(place),
+        &locate_script(original),
         STEP_WAIT,
         "located",
         "editor_missing",
@@ -262,7 +268,7 @@ async fn add_place(
     };
     let read = step(
         window,
-        &read_original_script(place),
+        &read_original_script(original),
         STEP_WAIT,
         "read",
         "form_missing",
@@ -278,6 +284,19 @@ async fn add_place(
         .and_then(|w| w.ok_or_else(|| "target_redirect_rejected".to_string()));
     let window = traced(app, "reopen", back).await?;
     let text = field_text(&request.text);
+    // In a reused copy the tick to move is on the earlier reworded version. A
+    // resume that already shows two versions of the place gets no third one.
+    let ticked = previous_version(app, &window, &fields, &text).await?;
+    let previous = ticked.filter(|_| unticked_here);
+    let missing = unticked_here && previous.is_none();
+    let place = previous.map_or_else(
+        || original.clone(),
+        |was| PlaceKey {
+            was,
+            exact: true,
+            ..original.clone()
+        },
+    );
     // A place with these fields and this text already on hh.ru (an earlier run
     // saved it) is reused: ticked here later, never added a second time.
     let existing = step(
@@ -291,12 +310,21 @@ async fn add_place(
     match existing {
         Ok(_) => {
             note(app, "existing", "present");
-            return Ok((fields, Added::Existing));
+            return Ok((fields, Added::Existing, place));
         }
         Err(code) if code == "absent" => note(app, "existing", "absent"),
         Err(code) => return traced(app, "existing", Err(code)).await,
     }
-    if unticked_here {
+    // A reused copy: its own earlier version takes the new text in place.
+    // Only a text this app wrote is replaced: the candidate's own is kept.
+    if place.exact {
+        if !crate::hh_written_places::wrote(app, &request.resume_id, &place.was) {
+            return traced(app, "previous", Err("version_not_ours".to_string())).await;
+        }
+        rewrite_previous(app, url, &place, &text, &request.resume_id).await?;
+        return Ok((fields, Added::Rewritten, place));
+    }
+    if missing {
         return traced(app, "locate_state", Err("place_not_in_resume".to_string())).await;
     }
     let added = step(
@@ -321,7 +349,7 @@ async fn add_place(
     .await;
     if saved.is_ok() {
         traced(app, "item_save", saved).await?;
-        return Ok((fields, Added::New));
+        return Ok((fields, Added::New, place));
     }
     // No confirmation: hh.ru may still have saved the place. The list is read
     // afresh before the run counts it as a failure.
@@ -345,14 +373,70 @@ async fn add_place(
         return Err("no_confirmation".into());
     }
     note(app, "recheck", "ok");
-    Ok((fields, Added::Existing))
+    Ok((fields, Added::Existing, place))
 }
 
-/// Whether this run saved the new place or found it already on hh.ru.
+/// The earlier reworded version of the original ticked in this resume, if exactly one.
+async fn previous_version(
+    app: &AppHandle,
+    window: &tauri::Webview,
+    fields: &PlaceFields,
+    text: &str,
+) -> Result<Option<String>, String> {
+    let found = step(
+        window,
+        &previous_version_script(fields, text),
+        STEP_WAIT,
+        "previous",
+        "existing_unknown",
+    )
+    .await;
+    match found {
+        Ok(value) => {
+            note(app, "previous", "present");
+            Ok(value["text"].as_str().map(str::to_string))
+        }
+        Err(code) if code == "absent" => Ok(None),
+        Err(code) => traced(app, "previous", Err(code)).await.map(|_: ()| None),
+    }
+}
+
+/// Replaces the text of the earlier version ticked here. A failure before the
+/// save changes nothing on hh.ru; after it the read back decides.
+async fn rewrite_previous(
+    app: &AppHandle,
+    url: &str,
+    place: &PlaceKey,
+    text: &str,
+    resume_id: &str,
+) -> Result<(), String> {
+    let window = new_place_only_here(app, url, place, &place.was, resume_id).await?;
+    let script = rewrite_script(text, &place.was, resume_id);
+    let filled = step(&window, &script, FILL_WAIT, "filled", "fill_incomplete").await;
+    traced(app, "rewrite", filled).await?;
+    let save = item_save_script(resume_id);
+    let saved = step(&window, &save, SAVE_WAIT, "item_saved", "no_confirmation").await;
+    match saved {
+        Err(code) if code != "no_confirmation" => traced(app, "item_save", Err(code)).await,
+        Err(code) => {
+            note(app, "item_save", &code);
+            describe_form(app, &window).await;
+            Ok(())
+        }
+        Ok(_) => {
+            note(app, "item_save", "ok");
+            Ok(())
+        }
+    }
+}
+
+/// Whether this run saved the new place, found it already on hh.ru, or rewrote
+/// the earlier version where it was.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Added {
     New,
     Existing,
+    Rewritten,
 }
 
 pub async fn run_hh_experience_edit(
@@ -371,30 +455,66 @@ pub async fn run_hh_experience_edit(
         note(app, "open", "target_redirect_rejected");
         return Ok(HhResumeEditReport::failed("target_redirect_rejected"));
     };
-    let (fields, added) = match add_place(app, &window, &url, &request, &place).await {
+    let (fields, added, place) = match add_place(app, &window, &url, &request, &place).await {
         Ok(found) => found,
-        Err(code) => return Ok(HhResumeEditReport::failed(&code)),
-    };
-    let text = field_text(&request.text);
-    // hh.ru must have ticked the new place for this resume only, or nothing more is done.
-    if added == Added::New {
-        if let Err(code) = new_place_only_here(app, &url, &place, &text, &request.resume_id).await {
+        Err(code) => {
+            // hh.ru may have saved the place without confirming it.
+            if code == "no_confirmation" {
+                let text = field_text(&request.text);
+                crate::hh_written_places::record(app, &request.resume_id, &text);
+            }
             return Ok(HhResumeEditReport::failed(&code));
         }
+    };
+    let text = field_text(&request.text);
+    let (report, read) = settle(app, &url, &request.resume_id, &fields, added, &place, &text).await;
+    // Ours from now on: the next run may replace it even if this one failed.
+    if text_on_hh(added, &read) {
+        crate::hh_written_places::record(app, &request.resume_id, &text);
     }
-    let reuse = (added == Added::Existing).then(|| existing_place_script(&fields, &text, true));
+    Ok(report)
+}
+
+/// Our text is or may be on hh.ru, whatever became of the ticks: only a rewrite
+/// that the read back shows was not kept is left out. Remembering a text that did
+/// not land costs nothing; forgetting one that did refuses it for good.
+fn text_on_hh(added: Added, read: &Result<Value, String>) -> bool {
+    added != Added::Rewritten || !matches!(read, Ok(value) if value["added"] == false)
+}
+
+/// Everything after the text reached hh.ru: the ticks, then the read back,
+/// which is returned beside the report.
+async fn settle(
+    app: &AppHandle,
+    url: &str,
+    resume_id: &str,
+    fields: &PlaceFields,
+    added: Added,
+    place: &PlaceKey,
+    text: &str,
+) -> (HhResumeEditReport, Result<Value, String>) {
+    let stopped = |code: &str| (HhResumeEditReport::failed(code), Err(code.to_string()));
+    // hh.ru must have ticked the new place for this resume only, or nothing more is done.
+    if added == Added::New {
+        if let Err(code) = new_place_only_here(app, url, place, text, resume_id).await {
+            return stopped(&code);
+        }
+    }
+    let reuse = (added == Added::Existing).then(|| existing_place_script(fields, text, true));
     // The new place is on hh.ru: a failure from here says so, not the step's code.
-    if finish(app, &url, &place, reuse.as_deref()).await.is_err() {
-        return Ok(HhResumeEditReport::failed(NEW_PLACE_LEFT));
+    // A rewritten version has nothing to tick or untick.
+    if added != Added::Rewritten && finish(app, url, place, reuse.as_deref()).await.is_err() {
+        return stopped(NEW_PLACE_LEFT);
     }
     let end_year = (!fields.now).then_some(fields.end_year.as_str());
-    let report = read_back_report(read_back(app, &url, &place, &text, end_year).await);
+    let read = read_back(app, url, place, text, end_year).await;
+    let report = read_back_report(read.clone());
     let code = report.failure_code.clone().unwrap_or_else(|| "ok".into());
     note(app, "read_back", &code);
     if report.failure_code.is_some() {
         dump_page(app).await;
     }
-    Ok(report)
+    (report, read)
 }
 
 /// After the new place: this resume's tick of the original goes, then the page is saved.
@@ -406,7 +526,7 @@ async fn new_place_only_here(
     place: &PlaceKey,
     text: &str,
     resume_id: &str,
-) -> Result<(), String> {
+) -> Result<tauri::Webview, String> {
     let opened = open_clean(app, url)
         .await
         .and_then(|w| w.ok_or_else(|| "target_redirect_rejected".to_string()));
@@ -421,7 +541,8 @@ async fn new_place_only_here(
     )
     .await
     .map(|_| ());
-    traced(app, "new_place_ticks", checked).await
+    traced(app, "new_place_ticks", checked).await?;
+    Ok(window)
 }
 
 /// Ticks a place found already on hh.ru (`reuse`), unticks the original, then
@@ -448,19 +569,41 @@ async fn finish(
         "original_still_ticked",
     )
     .await;
-    traced(app, "untick", unticked).await?;
-    let saved = match poll(&window, &page_save_script(), SAVE_WAIT).await {
-        Ok(value) if value["code"] == "saved" || value["code"] == "no_page_save" => Ok(()),
+    let unticked = traced(app, "untick", unticked).await?;
+    // Diagnosis only: hh.ru's box need not follow the press.
+    let still = unticked["checked"] == true;
+    note(app, "untick_box", if still { "checked" } else { "cleared" });
+    let saved = page_save_outcome(poll(&window, &page_save_script(), SAVE_WAIT).await);
+    traced(app, "page_save", saved).await
+}
+
+/// A list left, or a press with no confirmation, is decided by the read back.
+/// A list with no save button saved nothing.
+fn page_save_outcome(answer: Result<Value, String>) -> Result<(), String> {
+    match answer {
+        Ok(value) if value["code"] == "saved" => Ok(()),
         Err(code) if code == "timeout" => Ok(()),
         Ok(value) => Err(value["code"].as_str().unwrap_or("script_error").to_string()),
         Err(code) => Err(code),
-    };
-    traced(app, "page_save", saved).await
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keeps_the_written_text_whatever_became_of_the_ticks() {
+        let stopped = Err("new_place_left".to_string());
+        assert!(text_on_hh(Added::New, &stopped));
+        assert!(text_on_hh(Added::Existing, &stopped));
+        let left = Ok(serde_json::json!({"code": "read", "added": true, "single": false}));
+        assert!(text_on_hh(Added::Rewritten, &left));
+        let unsaved = Ok(serde_json::json!({"code": "read", "added": false}));
+        assert!(!text_on_hh(Added::Rewritten, &unsaved));
+        // Saved, but not confirmed: kept as ours, or it would be refused for good.
+        assert!(text_on_hh(Added::Rewritten, &Err("timeout".to_string())));
+    }
     use crate::connector_session::is_allowed_session_url;
     use serde_json::json;
 
@@ -472,6 +615,16 @@ mod tests {
             was: "Руководил отделом".into(),
             text: "Вырастил выручку на 40 %\nВыстроил воронку".into(),
         }
+    }
+
+    #[test]
+    fn a_list_without_a_save_button_is_not_saved() {
+        assert_eq!(
+            page_save_outcome(Ok(json!({"code": "no_page_save"}))),
+            Err("no_page_save".to_string())
+        );
+        assert_eq!(page_save_outcome(Ok(json!({"code": "saved"}))), Ok(()));
+        assert_eq!(page_save_outcome(Err("timeout".into())), Ok(()));
     }
 
     #[test]

@@ -2,6 +2,7 @@ import { existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { Worker } from 'node:worker_threads';
+import { permanentPagesPath } from '../../seo/permanentPagesFromFile';
 import {
   computeHeavyRead,
   type HeavyReadArgs,
@@ -47,7 +48,10 @@ export function runHeavyRead<K extends HeavyReadJob>(
   }
   return new Promise((resolve, reject) => {
     let settled = false;
-    const worker = new Worker(workerFile, { workerData: { path, job, args } });
+    const worker = new Worker(workerFile, {
+      // B901: путь к постоянным страницам считает главный процесс: в потоке argv[1] — путь релиза, не ссылки.
+      workerData: { path, job, args, permanentPages: permanentPagesPath() },
+    });
     worker.once('message', (message: { result?: HeavyReadResult<K>; error?: string }) => {
       settled = true;
       if (message.error !== undefined) reject(new Error(message.error));

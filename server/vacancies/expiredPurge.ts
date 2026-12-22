@@ -4,7 +4,7 @@
  * `OPENQAREER_EXPIRED_PURGE`: `dry` — только счёт, `on` — удаление; иначе выключен.
  */
 import { poolPayload, registerPoolText } from './poolText';
-import { isUnverifiedHeadExpiry } from './headFalseExpiry';
+import { createExpiryTrust } from './expiredPurgeTrust';
 import type { DatabaseSync } from 'node:sqlite';
 import { createPassCursor } from '../maintenance/passCursor';
 import { cardRecord } from './expiredPurgeCards';
@@ -74,6 +74,8 @@ const isPassState = (value: unknown): value is PassState =>
 interface IndexRow {
   readonly row: number;
   readonly id: string;
+  readonly sourceId: string;
+  url: string;
   readonly expired: number;
   readonly searchBytes: number | null;
   readonly firstSeenMs: number | null;
@@ -106,7 +108,10 @@ function statements(database: DatabaseSync) {
   registerPoolText(database);
   return {
     window: database.prepare(
-      `SELECT rowid AS row, id, expired, octet_length(search_text) AS searchBytes,
+      // B901 21.12: размер поискового текста нужен только для итога по снятым; octet_length читает
+      // весь текст строки, а у живых он не используется (91 вызов, 18 с за 10 минут на проде).
+      `SELECT rowid AS row, id, source_id AS sourceId, url, expired,
+              CASE WHEN expired = 1 THEN octet_length(search_text) END AS searchBytes,
               first_seen_ms AS firstSeenMs FROM vacancy_pool_index
         WHERE rowid > ? ORDER BY rowid LIMIT ?`,
     ),
@@ -119,10 +124,12 @@ function statements(database: DatabaseSync) {
        VALUES (?, ?, ?, ?)`,
     ),
     stillGone: database.prepare('SELECT 1 FROM vacancy_pool WHERE id = ? AND expired_at = ?'),
+    trusted: createExpiryTrust(database),
     drops: [
       'DELETE FROM vacancy_semantic WHERE id = ?',
       'DELETE FROM vacancy_company WHERE vacancy_id = ?',
       'DELETE FROM vacancy_cluster_input WHERE id = ?',
+      'DELETE FROM vacancy_match_row WHERE id = ?',
       'DELETE FROM vacancy_pool_index WHERE id = ?',
       'DELETE FROM vacancy_pool WHERE id = ?',
     ].map((sql) => database.prepare(sql)),
@@ -170,7 +177,7 @@ function expiredIn(sql: Statements, rows: readonly IndexRow[], cutoff: string): 
     .flatMap((row) => {
       const found = sql.read.get(row.id, cutoff) as
         { payload: string; expiredAt: string } | undefined;
-      return found && !isUnverifiedHeadExpiry(row.id, found.expiredAt)
+      return found && sql.trusted(row.id, row.sourceId, found.expiredAt, row.url)
         ? [{ ...found, id: row.id, searchBytes: row.searchBytes, firstSeenMs: row.firstSeenMs }]
         : [];
     });

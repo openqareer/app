@@ -1,21 +1,24 @@
+import { placeLabel } from '../../i18n/placeLabel';
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import type { ApplicationStage } from '../../../../shared/applicationStage';
-import { pluralRu } from '../vacancies/format';
+import { pluralRu, vacanciesWord } from '../vacancies/format';
 
 export { pluralRu };
 
-const COUNT = new Intl.NumberFormat('ru-RU');
+export const formatCount = (count: number): string =>
+  new Intl.NumberFormat(interfaceLocale()).format(count);
 
-export const formatCount = (count: number): string => COUNT.format(count);
-
-export const vacancyWord = (count: number): string =>
-  pluralRu(count, 'вакансия', 'вакансии', 'вакансий');
+export const vacancyWord = vacanciesWord;
 
 export const companyWord = (count: number): string =>
-  pluralRu(count, 'компания', 'компании', 'компаний');
+  t('{count, plural, one {компания} few {компании} many {компаний} other {компании}}', { count });
 
 /** «132 компании в подборке» — заголовок списка. */
 export function companiesTitle(count: number): string {
-  return `${companyWord(count)} в подборке`;
+  return t(
+    '{count, plural, one {компания} few {компании} many {компаний} other {компании}} в подборке',
+    { count },
+  );
 }
 
 /** Буква аватара: первая буква названия без кавычек и знаков. */
@@ -40,22 +43,22 @@ export function companyAbout(input: {
   readonly location: string | null;
 }): string {
   const lines: string[] = [];
-  if (input.industry) lines.push(`Отрасль: ${input.industry}`);
-  if (input.location) lines.push(`Город: ${input.location}`);
+  if (input.industry) lines.push(t('Отрасль: {industry}', { industry: input.industry }));
+  if (input.location) lines.push(t('Город: {location}', { location: placeLabel(input.location) }));
   return lines.join(' · ');
 }
 
-const STAGE_LABELS: Readonly<Record<ApplicationStage, string>> = {
-  saved: 'Сохранена',
-  applied: 'Отклик отправлен',
-  responded: 'Ответили',
-  interview: 'Интервью',
-  offer: 'Оффер',
-  rejected: 'Отказ',
-  archived: 'В архиве',
-};
+const stageLabels = (): Readonly<Record<ApplicationStage, string>> => ({
+  saved: t('Сохранена'),
+  applied: t('Отклик отправлен'),
+  responded: t('Ответили'),
+  interview: t('Интервью'),
+  offer: t('Оффер'),
+  rejected: t('Отказ'),
+  archived: t('В архиве'),
+});
 
 /** Статус отклика в строке вакансии компании; без отклика и для «сохранена» — кнопка «Откликнуться». */
 export function applicationTag(stage: ApplicationStage | undefined): string | null {
-  return stage && stage !== 'saved' ? STAGE_LABELS[stage] : null;
+  return stage && stage !== 'saved' ? stageLabels()[stage] : null;
 }

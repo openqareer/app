@@ -1,15 +1,17 @@
 /** B891: окно за окном с паузой; круг закончен — следующий через час (новые карточки). */
 import type { DatabaseSync } from 'node:sqlite';
 import { readDiskCapacity } from './diskCapacity';
+import { createWalGate } from './textFillGuard';
 import { createCatalogTextScan, type HideNoTextMode } from './catalogTextHidden';
 
 const BETWEEN_STEPS_MS = 1_500;
 const BETWEEN_PASSES_MS = 60 * 60_000;
 const AFTER_FAILURE_MS = 10 * 60_000;
-const FIRST_STEP_MS = 15 * 60_000;
+// B901 21.12: см. catalogAddressFillSchedule — процесс живёт меньше прежних 15 минут.
+const FIRST_STEP_MS = 3 * 60_000;
 const REPORT_EVERY_STEPS = 200;
-/** Как у пережатия: раздутый WAL — обход ждёт, чтобы не мешать pool-repack. */
-const MAX_WAL_MB = 600;
+/** Ожидание WAL короткое: порог проверяется чаще, чем меняется пила WAL. */
+const WAITING_MS = 60_000;
 
 export function scheduleCatalogTextScan(
   database: DatabaseSync,
@@ -21,14 +23,15 @@ export function scheduleCatalogTextScan(
 ): void {
   if (mode === 'off') return;
   const scan = createCatalogTextScan(database);
+  const walOpen = createWalGate();
   let steps = 0;
   const run = (): void => {
     let delay = BETWEEN_STEPS_MS;
     try {
       const wal = readDiskCapacity(database.location() ?? undefined)?.walSizeMb ?? 0;
-      if (wal > MAX_WAL_MB) {
+      if (!walOpen(wal)) {
         log.info({ mode, walSizeMb: wal }, 'catalog-text-scan-waiting');
-        delay = AFTER_FAILURE_MS;
+        delay = WAITING_MS;
       } else {
         const tally = scan.step();
         steps += 1;

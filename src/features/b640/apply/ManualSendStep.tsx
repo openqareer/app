@@ -22,6 +22,7 @@ import type { ManualApplyFlow } from './useManualApply';
 import { easyApplyPayload } from './linkedin/easyApplyModel';
 import { useEasyApplyFill, type EasyApplyResumeSource } from './linkedin/EasyApplyFill';
 import { useStateCopy } from './wide/useStateCopy';
+import { shownQuestionText } from './model/standardQuestion';
 
 type Closing =
   | { readonly kind: 'idle' | 'sending' | 'skipping' | 'sent' }
@@ -252,6 +253,8 @@ export function useAnswers(
     payload: () => easyApplyPayload(questions, questionnaire.draft),
     primary: ready.missingRequired === 0,
     onSent: (appliedAt) => close('sent', appliedAt),
+    // Строка причины остаётся на экране, отклик уходит в архив «вакансия закрыта».
+    onClosed: () => void closeManualApply(target.vacancyId, 'closed').catch(() => undefined),
     resume: { vacancyId: target.vacancyId, approved },
   });
   return { questions, ready, easy };
@@ -291,7 +294,7 @@ export function ManualSendStep({
         />
         {questions.map((question) => {
           const text = answerOf(questionnaire.draft, question.id).trim();
-          return text ? <CopyItem key={question.id} label={question.text} text={text} /> : null;
+          return text ? <CopyItem key={question.id} label={shownQuestionText(question)} text={text} /> : null;
         })}
       </ul>
       {closing.kind === 'sent' ? (

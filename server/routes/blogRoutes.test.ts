@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BLOG_POSTS as GUIDES, blogPath as guidePath } from '../../shared/blog';
 import { SALARY_MARKET_TEMPLATE } from '../../src/features/site/SalaryMarketPage';
+import { GUIDES as PILLARS, guidePath as pillarPath } from '../../shared/guides';
 import { registerBlogRoutes } from './blogRoutes';
 
 const TEMPLATE =
@@ -63,6 +64,18 @@ describe('B617 blog checklist', () => {
         expect(section.action?.href ?? '/', post.slug).toMatch(/^\//u);
       }
       expect(post.sections[0]?.action, `${post.slug}: первая секция без входа`).toBeUndefined();
+    }
+  });
+
+  it('links posts only to published posts and guides', () => {
+    const published = new Set([
+      ...GUIDES.map((post) => guidePath(post.slug)),
+      ...PILLARS.map((guide) => pillarPath(guide.slug)),
+    ]);
+    for (const post of GUIDES) {
+      const links = JSON.stringify(post).match(/"\/(?:blog|guides)\/[^"]+"/gu) ?? [];
+      for (const link of links)
+        expect(published.has(JSON.parse(link) as string), `${post.slug}: ${link}`).toBe(true);
     }
   });
 

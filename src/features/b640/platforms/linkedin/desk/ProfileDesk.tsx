@@ -3,8 +3,8 @@ import type {
   LinkedinSectionView,
 } from '../../../../../../shared/b640LinkedinProfile';
 import { LINKEDIN_VARIANTS_MAX } from '../../../../../../shared/b640LinkedinProfile';
-import { pluralRu } from '../../../../../../shared/pluralRu';
 import { useNarrowScreen } from '../../../career/useNarrowScreen';
+import { t } from '../../../../../../shared/i18n/t';
 import { Icon, Link } from '../../../kit';
 import { buildNodePath } from '../../../routes';
 import { CopyButton } from '../CopyButton';
@@ -16,7 +16,7 @@ import {
   useShownVariant,
   type SectionOfferProps,
 } from '../SectionOffer';
-import { changeTitle, pendingKeys, SECTION_TITLES, sectionOffers } from '../profileSectionModel';
+import { changeTitle, pendingKeys, sectionOffers, sectionTitles } from '../profileSectionModel';
 import type { LinkedinApplyTarget } from '../linkedinApply';
 import { ApplyControl, ApplyNote, useApply, useLinkedinApplyTarget } from './ApplyControl';
 import { DeskError } from './DeskPage';
@@ -49,7 +49,7 @@ function OfferTools({
       <button
         className="ib"
         type="button"
-        aria-label={`Переписать с ИИ: ${label} · осталось ${left}`}
+        aria-label={t('Переписать с ИИ: {label} · осталось {left}', { label, left })}
         aria-busy={busy === 'variant' || undefined}
         disabled={busy !== null || locked === true || left === 0}
         onClick={onRewrite}
@@ -190,7 +190,10 @@ function Places({
           <summary>
             <Icon name="down" />
             <span>
-              {`Ещё ${pluralRu(rest.length, ['место работы', 'места работы', 'мест работы'])} · ${names}`}
+              {`${t(
+                'Ещё {count, plural, one {# место работы} few {# места работы} many {# мест работы} other {# места работы}}',
+                { count: rest.length },
+              )} · ${names}`}
             </span>
           </summary>
           {rest.map((place) => (
@@ -213,7 +216,7 @@ function Section({
 }) {
   const apply =
     section.id === 'about' && target ? { target, was: section.current ?? '' } : undefined;
-  const title = SECTION_TITLES[section.id];
+  const title = sectionTitles()[section.id];
   const empty = !section.current && !section.offer && !section.places?.length;
   return (
     <section className="b6-sec" aria-label={title}>
@@ -223,7 +226,7 @@ function Section({
       ) : (
         <>
           {section.current ? <p className="b6-now">{section.current}</p> : null}
-          {empty ? <p className="b6-now">В импорте LinkedIn этого раздела нет</p> : null}
+          {empty ? <p className="b6-now">{t('В импорте LinkedIn этого раздела нет')}</p> : null}
           {section.offer ? (
             <Offer offer={section.offer} label={title} apply={apply} {...handlers} />
           ) : null}
@@ -238,7 +241,7 @@ function Lead({ sections }: { readonly sections: readonly LinkedinSectionView[] 
   const offered = sections.filter((section) => sectionOffers(section).length > 0).length;
   const applied = offered > 0 && pendingKeys(sections).length === 0;
   return (
-    <h2 className="b6-lead">{applied ? 'Все предложения выполнены' : changeTitle(sections)}</h2>
+    <h2 className="b6-lead">{applied ? t('Все предложения выполнены') : changeTitle(sections)}</h2>
   );
 }
 
@@ -255,7 +258,7 @@ function Primary({
   if (!pending)
     return (
       <Link className="btn is-primary" to={`${buildNodePath('a03b')}?view=new`}>
-        Новый пост
+        {t('Новый пост')}
       </Link>
     );
   return (
@@ -267,7 +270,7 @@ function Primary({
       onClick={onAll}
     >
       <Icon name="check" />
-      Отметить все выполненными
+      {t('Отметить все выполненными')}
     </button>
   );
 }
@@ -288,7 +291,7 @@ export function ProfileDesk({ initial }: { readonly initial: readonly LinkedinSe
           </div>
         ) : null}
         {allFailed ? (
-          <DeskError text="Не удалось сохранить отметки" onRetry={() => void doneAll()} />
+          <DeskError text={t('Не удалось сохранить отметки')} onRetry={() => void doneAll()} />
         ) : null}
         {sections.map((section) => (
           <Section key={section.id} section={section} handlers={handlers} target={target} />
@@ -303,13 +306,19 @@ export function NotConnectedDesk() {
   return (
     <section className="li2-card b6-nc" aria-labelledby="li-off-t">
       <h2 className="q-title" id="li-off-t">
-        LinkedIn не подключён
+        {t('LinkedIn не подключён')}
       </h2>
-      <p className="b6-now">Подключите профиль, и мы предложим, что изменить в каждом разделе.</p>
+      <p className="b6-now">
+        {t('Подключите профиль, и мы предложим, что изменить в каждом разделе.')}
+      </p>
       <ImportChoice />
       <div className="li2-pin">
-        <Link className="btn is-primary" to={buildNodePath('n03')} aria-label="Подключить LinkedIn">
-          Подключить
+        <Link
+          className="btn is-primary"
+          to={buildNodePath('n03')}
+          aria-label={t('Подключить LinkedIn')}
+        >
+          {t('Подключить')}
         </Link>
       </div>
     </section>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { carriesProfileSubstance, planResumeImport } from './resumeImport';
+import { carriesProfileSubstance, planResumeImport, resumeImportFactKey } from './resumeImport';
 import { resumeDraftSchema } from './resumeDraft';
 import { buildResumeStudioProjection } from './resumeStudio';
 import type { ParsedResume } from '../../src/features/workspace/resumeParser';
@@ -271,7 +271,7 @@ describe('planResumeImport', () => {
       { idPrefix: 'imp1' },
     );
 
-    expect(plan.evidence[0].statement).toContain('Роль не названа');
+    expect(plan.evidence[0].statement).toContain('Role not specified');
   });
 
   it('marks an ongoing role as current and leaves its end date empty', () => {
@@ -293,5 +293,52 @@ describe('planResumeImport', () => {
 
     expect(plan.draft.experience[0].current).toBe(true);
     expect(plan.draft.experience[0].endDate).toBeUndefined();
+  });
+
+  it('writes an ongoing period in Russian only when the resume has Russian text (B845)', () => {
+    const role = {
+      title: 'Consultant',
+      employer: 'OptiLab AI',
+      startDate: '2025-11',
+      current: true,
+      responsibilities: [],
+      achievements: [],
+    };
+    const statementOf = (about: string) =>
+      planResumeImport(resume({ about, experience: [role] }), { idPrefix: 'imp1' }).evidence[0]
+        .statement;
+
+    expect(statementOf('Consulting.')).toBe('Consultant — OptiLab AI (2025-11 — present)');
+    expect(statementOf('Консалтинг.')).toBe('Consultant — OptiLab AI (2025-11 — наст. время)');
+  });
+
+  it('matches a role written with either ongoing word on a repeat import (B845)', () => {
+    const key = (statement: string) => resumeImportFactKey('role-evidence', statement);
+
+    expect(key('Consultant — OptiLab AI (2025-11 — present)')).toBe(
+      key('Consultant — OptiLab AI (2025-11 — наст. время)'),
+    );
+  });
+
+  it('names a role without a title in the language of the resume (B845)', () => {
+    const role = {
+      title: '',
+      employer: 'Acme',
+      startDate: '2019',
+      endDate: '2021',
+      current: false,
+      responsibilities: [],
+      achievements: [],
+    };
+    const statementOf = (about: string) =>
+      planResumeImport(resume({ about, experience: [role] }), { idPrefix: 'imp1' }).evidence[0]
+        .statement;
+
+    expect(statementOf('Consulting.')).toBe('Role not specified — Acme (2019 — 2021)');
+    expect(statementOf('Консалтинг.')).toBe('Роль не названа — Acme (2019 — 2021)');
+    const key = (statement: string) => resumeImportFactKey('role-evidence', statement);
+    expect(key('Role not specified — Acme (2019 — 2021)')).toBe(
+      key('Роль не названа — Acme (2019 — 2021)'),
+    );
   });
 });

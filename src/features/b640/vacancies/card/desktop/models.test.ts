@@ -107,6 +107,18 @@ describe('C5: деньги на неполных данных', () => {
   const rates = { date: '2026-12-01', rubPerUnit: { EUR: 92, USD: 80 } };
   const input = { market: undefined, rates, currency: 'RUB' as const };
 
+  it('фунты — знаком £, а не кодом GBP', () => {
+    const model = moneyModel({
+      ...input,
+      item: item(),
+      market: { ...market, low: 3100, high: 5300, currency: 'GBP' },
+      currency: 'ORIG',
+    })!;
+    const scale = [model.scale?.marketKey, model.scale?.maxLabel, model.advice].join(' ');
+    expect(scale).toContain('£');
+    expect(scale).not.toContain('GBP');
+  });
+
   it('сумма без валюты не падает и не берёт валюту рынка', () => {
     const model = moneyModel({ ...input, market, item: item({ from: 5000 }) })!;
     expect(model.scale).toBeUndefined();

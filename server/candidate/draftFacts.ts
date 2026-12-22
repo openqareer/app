@@ -1,8 +1,11 @@
+import { t } from '../../shared/i18n/t';
 import type { ResumeDraft } from '../domain/resumeDraft';
 
 export interface DraftFact {
   readonly ref: string;
   readonly statement: string;
+  /** B845: то же на языке читателя; по `statement` считается id темы, он от языка не зависит. */
+  readonly title?: string;
 }
 
 interface DraftFactSource {
@@ -36,30 +39,48 @@ export function isServiceStatement(statement: string): boolean {
 const MAX_EXPERIENCE = 4;
 const MAX_SKILLS = 8;
 
+function periodText(item: ResumeDraft['experience'][number], ongoing: string): string {
+  if (!item.startDate) return '';
+  return ` (${item.startDate} — ${item.current ? ongoing : (item.endDate ?? '…')})`;
+}
+
 function resumeFacts(
   draft: Pick<ResumeDraft, 'targetRole' | 'experience' | 'skills'>,
 ): DraftFact[] {
-  const role = draft.targetRole?.trim()
-    ? [{ ref: 'resume:targetRole', statement: `Целевая роль: ${draft.targetRole.trim()}` }]
+  const target = draft.targetRole?.trim();
+  const role = target
+    ? [
+        {
+          ref: 'resume:targetRole',
+          statement: `Целевая роль: ${target}`,
+          title: t('Целевая роль: {role}', { role: target }),
+        },
+      ]
     : [];
   const experience = draft.experience
     .filter((item) => item.title?.trim() && item.employer?.trim())
     .slice(0, MAX_EXPERIENCE)
     .map((item) => {
-      const period = item.startDate
-        ? ` (${item.startDate} — ${item.current ? 'по настоящее время' : (item.endDate ?? '…')})`
-        : '';
+      const place = `${item.title!.trim()} — ${item.employer!.trim()}`;
       return {
         ref: `resume:experience:${item.id}`,
-        statement: `${item.title!.trim()} — ${item.employer!.trim()}${period}`,
+        statement: `${place}${periodText(item, 'по настоящее время')}`,
+        title: `${place}${periodText(item, t('по настоящее время'))}`,
       };
     });
   const skills = (draft.skills ?? [])
     .map((skill) => skill.name.trim())
     .filter(Boolean)
-    .slice(0, MAX_SKILLS);
-  const skillFact = skills.length
-    ? [{ ref: 'resume:skills', statement: `Навыки: ${skills.join(', ')}` }]
+    .slice(0, MAX_SKILLS)
+    .join(', ');
+  const skillFact = skills
+    ? [
+        {
+          ref: 'resume:skills',
+          statement: `Навыки: ${skills}`,
+          title: t('Навыки: {skills}', { skills }),
+        },
+      ]
     : [];
   return [...role, ...experience, ...skillFact];
 }

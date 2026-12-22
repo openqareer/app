@@ -15,7 +15,7 @@ import {
   type SiteLanguage,
 } from './siteLanguages';
 
-export type PublicSection = 'vacancies' | 'tools' | 'tariffs' | 'faq' | 'blog';
+export type PublicSection = 'vacancies' | 'tools' | 'tariffs' | 'faq';
 
 export interface ChromeLink {
   readonly label: string;
@@ -40,7 +40,7 @@ export interface PublicNavItem extends ChromeLink {
 
 /**
  * B888: header order is the order of the landing blocks. Block links are
- * absolute (`/#how`) so they work from every public page; «Блог» is a page.
+ * absolute (`/#how`) so they work from every public page;
  */
 export const PUBLIC_NAV: readonly PublicNavItem[] = [
   { label: 'Как это работает', href: '/#how' },
@@ -49,7 +49,6 @@ export const PUBLIC_NAV: readonly PublicNavItem[] = [
   { id: 'tariffs', label: 'Тарифы', href: '/#tariffs' },
   { id: 'faq', label: 'Вопросы', href: '/#faq' },
   { label: 'Скачать', href: '/#download', list: 'download' },
-  { id: 'blog', label: 'Блог', href: '/blog' },
 ];
 
 export const MENU_LABEL = 'Меню разделов';
@@ -152,7 +151,6 @@ const SECTION_PAGES: Readonly<Record<PublicSection, RegExp>> = {
   tools: /^\/(tools|salaries)(\/|$)/u,
   tariffs: /^\/tariffs(\/|$)/u,
   faq: /^\/faq(\/|$)/u,
-  blog: /^\/blog(\/|$)/u,
 };
 
 /** The nav section a public path belongs to, for `aria-current`. */

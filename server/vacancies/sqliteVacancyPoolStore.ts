@@ -73,10 +73,13 @@ import { readDiskCapacity } from './diskCapacity';
 import {
   CATALOG_TEXT_HIDDEN_TABLE_SQL,
   catalogEntriesTotalSql,
+  readCatalogTextMarks,
+  prepareTextArrival,
   publicCatalogEntrySql,
   unhideCatalogText,
 } from './catalogTextHidden';
 import { freeSpaceCritical, hasRoomMb } from './diskGuard';
+import { matchMoveHoldsFill } from './matchMoveGate';
 import { createWalGate } from './textFillGuard';
 import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
 import {
@@ -102,6 +105,7 @@ import {
   requestSelectionLiveness,
   SELECTION_LIVENESS_TABLE,
 } from './selectionLiveness';
+import { markTextAbsent } from './textAbsent';
 import { HH_TEXT_PRIORITY_MAX_IDS, HH_TEXT_PRIORITY_TABLE } from './hhTextPriorityTable';
 import { loadRoleTextPage, type HhRoleTextPage, type HhTextRoleTarget } from './hhTextRolePosition';
 import { normalizeSalaryLabel } from './catalogCopy';
@@ -142,10 +146,19 @@ import {
   registerPoolText,
   rowPayload,
 } from './poolText';
+import {
+  createTextNeedFill,
+  type TextNeedSlice,
+  needsFullText,
+  prepareTextNeedReinstate,
+  prepareTextNeedSync,
+  TEXT_NEED_TABLE,
+} from './textNeedQueue';
+import { ensureTextCheckMarks, poolSigSql, prepareMarkWriter } from './textCheckMarks';
 import { MATCH_ORDER_SCHEMA } from './vacancyMatchIndex';
 import { VacancyMatchReader, type MatchRowReader } from './vacancyMatchReader';
+import { matchPayload, matchRowMissing, matchRowWriter, parseMatchPayload } from './matchRowTable';
 import { buildSemanticMatchQuery } from './semanticMatchQuery';
-import { hasSemanticCoverIndex } from './semanticCoverIndex';
 import { isMatchFactsReady } from './matchFactsTable';
 import {
   storedHhSampleByRole,
@@ -224,6 +237,7 @@ import { CLOSED_SELECTION_TTL_MS, memoizeClosedSelection } from './closedSelecti
 const CATALOG_TOTALS_SLICE_ROWS = 20_000;
 const CATALOG_ACTIVE_CLUSTERS_SQL = `SELECT coalesce(sum(json_extract(cluster_json, '$.status') = 'active'), 0) AS active FROM vacancy_clusters`;
 const TEXT_BACKFILL_MIN_ROOM_MB = 10 * 1024;
+const TEXT_NEED_SOURCES_TTL_MS = 60_000;
 /** Открытый каталог; при `OPENQAREER_HIDE_NO_TEXT=on` без скрытых «без текста» (B891). Читается при каждом запросе. */
 const publicCatalogEntry = (): string => publicCatalogEntrySql();
 const CATALOG_ENTRIES_TOTAL_SQL = () => catalogEntriesTotalSql();
@@ -514,9 +528,6 @@ const EXPIRED_HH_CLUSTER_WINDOW = 1_000;
 const EXPIRED_HH_CLUSTER_MAX_WINDOWS = 20;
 const EXPIRED_HH_CLUSTER_BUDGET_MS = 100;
 
-/** B761: дольше этого обход площадки за текстом не держит цикл событий. */
-const TEXT_SCAN_SLICE_MS = 50;
-
 /** B641: the worker polls pending requests every 5 s; a covering partial index skips observations. */
 const SOURCE_SYNC_REQUESTED_INDEX = `CREATE INDEX IF NOT EXISTS vacancy_source_state_requested
   ON vacancy_source_state (source_id, sync_requested_at, sync_started_at)
@@ -556,7 +567,6 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   /** Раз увидели строку в `vacancy_semantic` — считаем таблицу наполненной насовсем:
    * обслуживатель её не опустошает, а лишний запрос на каждого кандидата не нужен. */
   private semanticTableSeenReady = false;
-  private semanticCoverIndexSeen = false;
   private matchFactsSeen = false;
   /** Докуда дошло обогащение управленческими навыками по описаниям (B307). */
   private descriptionSkillsCursor = 0;
@@ -649,6 +659,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private ensurePoolIndex(): void {
     this.database.exec(`${VACANCY_POOL_INDEX_TABLE};${SOURCE_SYNC_REQUESTED_INDEX};`);
     this.ensureColumn('vacancy_pool_index', 'first_seen_ms', VACANCY_POOL_INDEX_FIRST_SEEN_COLUMN);
+    this.database.exec(TEXT_NEED_TABLE);
   }
 
   private ensureSourceStateColumns(): void {
@@ -682,7 +693,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       .prepare(
         `SELECT count(*) AS n FROM vacancy_pool p
           WHERE (NOT EXISTS (SELECT 1 FROM vacancy_pool_index i WHERE i.id = p.id)
-               OR NOT EXISTS (SELECT 1 FROM vacancy_cluster_input c WHERE c.id = p.id))`,
+               OR ${matchRowMissing('p.id')})`,
       )
       .get() as { n: number };
     return row.n;
@@ -704,7 +715,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
            FROM vacancy_pool p
           WHERE p.rowid > ?
             AND (NOT EXISTS (SELECT 1 FROM vacancy_pool_index i WHERE i.id = p.id)
-               OR NOT EXISTS (SELECT 1 FROM vacancy_cluster_input c WHERE c.id = p.id))
+               OR ${matchRowMissing('p.id')})
           ORDER BY p.rowid LIMIT ?`,
       )
       .all(this.backfillCursor, chunk) as unknown as BackfillRow[];
@@ -719,7 +730,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
 
   private backfillRows(rows: readonly BackfillRow[]): void {
     const insert = this.prepareIndexUpsert();
-    const projection = this.prepareProjectionUpsert();
+    const textNeed = prepareTextNeedSync(this.database);
+    const projection = matchRowWriter(this.database);
     const hasIndexRow = this.database.prepare('SELECT 1 FROM vacancy_pool_index WHERE id = ?');
     const remove = this.database.prepare('DELETE FROM vacancy_pool WHERE id = ?');
     this.inTransaction(() => {
@@ -735,13 +747,14 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
           continue;
         }
         const projected = { ...vacancy, id: row.id };
-        projection.run(row.id, JSON.stringify(clusterProjectionOf(projected)));
+        projection(row.id, clusterProjectionOf(projected));
         // Строка индекса с выката 1 уже есть: переписывать её целиком (и все
         // её индексы) впятеро дороже, чем добавить одну проекцию.
         if (hasIndexRow.get(row.id) !== undefined) continue;
         // Любая другая ошибка — не повод тихо удалять строку: она всплывает
         // в лог старта, а проход повторится на следующем запуске.
         insert.run(...indexColumns(projected, row.source_id), row.expired_at === null ? 0 : 1);
+        textNeed(projected, row.source_id);
       }
     });
   }
@@ -763,7 +776,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
            FROM vacancy_pool p
           WHERE p.rowid > ? AND p.rowid <= ?
             AND (NOT EXISTS (SELECT 1 FROM vacancy_pool_index i WHERE i.id = p.id)
-               OR NOT EXISTS (SELECT 1 FROM vacancy_cluster_input c WHERE c.id = p.id))
+               OR ${matchRowMissing('p.id')})
           ORDER BY p.rowid`,
       )
       .all(from, upper) as unknown as BackfillRow[];
@@ -804,8 +817,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
    */
   *iterateClusterInput(window: FreshnessWindow): IterableIterator<UnifiedVacancy> {
     const statement = this.database.prepare(
-      `SELECT c.cluster_json AS payload
-         FROM vacancy_pool_index i JOIN vacancy_cluster_input c ON c.id = i.id
+      `SELECT ${matchPayload('i.id')} AS payload FROM vacancy_pool_index i
         WHERE ${FRESH}`,
     );
     for (const row of statement.iterate(
@@ -998,7 +1010,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       ? `AND (${terms.map(() => 'i.search_text LIKE ?').join(' OR ')})`
       : '';
     const exclusion = seenIds.size ? 'AND i.id NOT IN (SELECT value FROM json_each(?))' : '';
-    const index = preferRemote ? 'vacancy_pool_match_remote' : 'vacancy_pool_match_recent';
+    const index = preferRemote ? 'vacancy_pool_match_remote' : 'vacancy_pool_index_fresh';
     return {
       // Only selected IDs join wide cluster JSON. MATERIALIZED is intentional:
       // SQLite otherwise flattens the subquery back into the unbounded join.
@@ -1008,8 +1020,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         WHERE ${ALIVE} AND i.is_active = 1 AND i.published_ms BETWEEN ? AND ?
           ${termFilter} ${exclusion}
         ORDER BY ${order} LIMIT ?
-      ) SELECT c.cluster_json AS payload FROM selected s
-        JOIN vacancy_cluster_input c ON c.id = s.id
+      ) SELECT ${matchPayload('s.id')} AS payload FROM selected s
         ORDER BY ${preferRemote ? 's.remote_order DESC, ' : ''}s.published_ms DESC, s.id ASC`,
       params: [
         window.fromMs,
@@ -1072,7 +1083,6 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       window,
       preferRemote,
       limit,
-      coverIndex: this.isSemanticCoverIndexReady(),
       facts: this.isMatchFactsReady(),
       ...(projection ? { projection } : {}),
     });
@@ -1082,12 +1092,6 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private isMatchFactsReady(): boolean {
     this.matchFactsSeen ||= isMatchFactsReady(this.database);
     return this.matchFactsSeen;
-  }
-
-  /** B725: индекс строит обслуживание; до того подбор идёт по прежнему. */
-  private isSemanticCoverIndexReady(): boolean {
-    this.semanticCoverIndexSeen ||= hasSemanticCoverIndex(this.database);
-    return this.semanticCoverIndexSeen;
   }
 
   queryMatchCandidates(
@@ -1346,11 +1350,13 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const index = this.database.prepare(
       'UPDATE vacancy_pool_index SET expired = 0 WHERE id = ? AND expired = 1',
     );
+    const queue = prepareTextNeedReinstate(this.database);
     let restored = 0;
     this.inTransaction(() => {
       for (const id of vacancyIds) {
         restored += Number(pool.run(id).changes);
         index.run(id);
+        queue(id);
       }
     });
     return restored;
@@ -1364,10 +1370,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const mark = this.database.prepare(
       'UPDATE vacancy_pool_index SET expired = 1 WHERE id = ? AND expired = 0',
     );
+    const unqueue = this.database.prepare('DELETE FROM vacancy_text_need WHERE id = ?');
     let buried = 0;
     this.inTransaction(() => {
       for (const id of vacancyIds) {
         buried += Number(bury.run(atIso, id).changes);
+        unqueue.run(id);
         mark.run(id);
       }
     });
@@ -1547,13 +1555,6 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return found;
   }
 
-  private prepareProjectionUpsert() {
-    return this.database.prepare(
-      `INSERT INTO vacancy_cluster_input (id, cluster_json) VALUES (?, ?)
-       ON CONFLICT(id) DO UPDATE SET cluster_json = excluded.cluster_json`,
-    );
-  }
-
   /** Loads only the HH and Workday records in one write chunk so collection
    * snapshots can preserve loaded descriptions without hydrating the
    * 500k-record slice (detail-text sources since B535). */
@@ -1705,10 +1706,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       insert: this.prepareUpsert(),
       text: poolTextWriter(this.database),
       index: this.prepareIndexUpsert(),
+      textNeed: prepareTextNeedSync(this.database),
       semanticDates: this.prepareSemanticDateSync(),
-      projection: this.prepareProjectionUpsert(),
+      projection: matchRowWriter(this.database),
       textPending: this.prepareClusterTextPending(),
       reopened: this.database.prepare('DELETE FROM vacancy_pool_gone WHERE id = ?'),
+      textArrival: prepareTextArrival(this.database),
     };
   }
 
@@ -1728,10 +1731,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       statements.insert.run(stored.id, sourceId, stored.publishedAt, storedAt, payload);
       statements.text(stored.id, textPack);
       statements.index.run(...indexColumns(stored, sourceId), 0);
+      statements.textNeed(stored, sourceId);
       // Открытая заново вакансия снова в пуле: карточка закрытой больше не нужна.
       statements.reopened.run(stored.id);
+      statements.textArrival(stored);
       statements.semanticDates.run(...semanticDateColumns(stored));
-      statements.projection.run(stored.id, projection);
+      statements.projection(stored.id, projection);
       if (gainedFullText(previous, stored)) statements.textPending.run(stored.id, Date.now());
       written += 1;
       if (performance.now() - startedAt >= this.writeBudgetMs) break;
@@ -1767,6 +1772,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const removeProjection = this.database.prepare(
       'DELETE FROM vacancy_cluster_input WHERE id = ?',
     );
+    const removeMatchRow = this.database.prepare('DELETE FROM vacancy_match_row WHERE id = ?');
     const removeIndex = this.database.prepare('DELETE FROM vacancy_pool_index WHERE id = ?');
     const remove = this.database.prepare('DELETE FROM vacancy_pool WHERE id = ?');
     let removed = 0;
@@ -1775,6 +1781,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       this.writeTransaction('remove', sourceId, tally, () => {
         for (const id of chunk) {
           removeProjection.run(id);
+          removeMatchRow.run(id);
           removeIndex.run(id);
           removed += Number(remove.run(id).changes);
         }
@@ -1792,6 +1799,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const removeProjection = this.database.prepare(
       'DELETE FROM vacancy_cluster_input WHERE id = ?',
     );
+    const removeMatchRow = this.database.prepare('DELETE FROM vacancy_match_row WHERE id = ?');
     const removeIndex = this.database.prepare('DELETE FROM vacancy_pool_index WHERE id = ?');
     const remove = this.database.prepare('DELETE FROM vacancy_pool WHERE id = ?');
     let removed = 0;
@@ -1800,6 +1808,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       this.writeTransaction('remove', sourceId, tally, () => {
         for (const id of chunk) {
           removeProjection.run(id);
+          removeMatchRow.run(id);
           removeIndex.run(id);
           removed += Number(remove.run(id).changes);
         }
@@ -2487,18 +2496,25 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
    * в обходе; `undefined` — проход закончен. За вызов просматривается не больше
    * `HH_TEXT_SCAN_LIMIT` строк, чтобы тик не стал полным чтением пула.
    */
-  loadHhTextCandidates(cursor: string | undefined, limit: number): HhTextCandidates {
+  loadHhTextCandidates(
+    cursor: string | undefined,
+    limit: number,
+    clock: () => number = () => performance.now(),
+  ): HhTextCandidates {
+    const startedAt = clock();
     const want = Math.max(1, Math.min(Math.trunc(limit), 100));
     const ids: string[] = [];
     let scanned = 0;
     let at: HhTextPosition | undefined = parseHhTextCursor(cursor);
     while (at && ids.length < want) {
       if (scanned >= HH_TEXT_SCAN_LIMIT) break;
+      if (scanned > 0 && clock() - startedAt >= HH_TEXT_SCAN_BUDGET_MS) break;
       const rows = this.hhTextPage(at, HH_TEXT_PAGE);
       if (rows.length === 0) {
         at = nextHhTextPhase(at);
         continue;
       }
+      this.markHhTextSeen(rows);
       for (const row of rows) {
         scanned += 1;
         at = { phase: at.phase, ms: row.ms, key: row.key };
@@ -2632,72 +2648,102 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return row !== undefined;
   }
 
-  private hhTextPage(
-    at: HhTextPosition,
-    size: number,
-  ): Array<{ id: string; ms: number; key: string; need: number; title?: string }> {
-    const needsText = HH_NEEDS_TEXT;
-    // B761: отдельное `published_ms <= ?` даёт индексу прыгнуть к курсору; с одним `OR`
-    // каждая порция читала индекс с самого начала, и проход рос квадратично.
-    if (at.phase === 'catalog') {
-      return this.database
-        .prepare(
-          `SELECT substr(c.cluster_id, 9) AS id, c.published_ms AS ms, c.entry_key AS key,
-                  CASE WHEN p.id IS NOT NULL AND ${needsText} THEN 1 ELSE 0 END AS need
-             FROM catalog_entries c
-             LEFT JOIN vacancy_pool p
-               ON p.id = substr(c.cluster_id, 9) AND p.source_id = '${HH_SEARCH_SOURCE_ID}'
-            WHERE c.status = 'active'
-              AND c.cluster_id >= 'cluster-${HH_SEARCH_SOURCE_ID}:'
-              AND c.cluster_id < 'cluster-${HH_SEARCH_SOURCE_ID};'
-              AND c.published_ms <= ? AND (c.published_ms < ? OR c.entry_key > ?)
-            ORDER BY c.published_ms DESC, c.entry_key ASC
-            LIMIT ?`,
-        )
-        .all(at.ms, at.ms, at.key, size) as Array<{
-        id: string;
-        ms: number;
-        key: string;
-        need: number;
-      }>;
-    }
-    return this.database
-      .prepare(
-        `SELECT i.id AS id, i.published_ms AS ms, i.id AS key,
-                CASE WHEN c.cluster_id IS NULL AND ${needsText} THEN 1 ELSE 0 END AS need
-           FROM vacancy_pool_index i
-           JOIN vacancy_pool p ON p.id = i.id
-           LEFT JOIN catalog_entries c ON c.cluster_id = 'cluster-' || i.id
-          WHERE i.source_id = '${HH_SEARCH_SOURCE_ID}' AND i.expired = 0
-            AND i.published_ms <= ? AND (i.published_ms < ? OR i.id > ?)
-          ORDER BY i.published_ms DESC, i.id ASC
-          LIMIT ?`,
-      )
-      .all(at.ms, at.ms, at.key, size) as Array<{
-      id: string;
-      ms: number;
-      key: string;
-      need: number;
-    }>;
+  private hhTextPage(at: HhTextPosition, size: number): HhTextRow[] {
+    ensureTextCheckMarks(this.database);
+    return at.phase === 'catalog' ? this.hhCatalogPage(at, size) : this.hhPoolPage(at, size);
   }
 
-  /** Обходы за текстом идут по одному: иначе куски K площадок встают в один оборот цикла. */
+  /** B901: строки, которым текст не нужен, в следующий раз не распаковываются. */
+  private markHhTextSeen(rows: readonly HhTextRow[]): void {
+    const seen = rows.filter((row) => row.checked === 1 && row.need !== 1);
+    if (seen.length === 0) return;
+    const mark = prepareMarkWriter(this.database, 'hh');
+    this.inTransaction(() => seen.forEach((row) => mark(row.id, row.sig as string)));
+  }
+
+  /** B761: отдельное `published_ms <= ?` даёт индексу прыгнуть к курсору; с одним `OR` проход рос квадратично. */
+  private hhCatalogPage(at: HhTextPosition, size: number): HhTextRow[] {
+    const needsText = hhNeedsTextOn('txt', 'pexp', 'pshort', 'phidden');
+    const unseen = 'p.id IS NOT NULL AND p.expired_at IS NULL AND m.id IS NULL';
+    return this.database
+      .prepare(
+        `SELECT id, ms, key, sig, unseen AS checked,
+                CASE WHEN unseen AND ${needsText} THEN 1 ELSE 0 END AS need
+             FROM (SELECT substr(c.cluster_id, 9) AS id, c.published_ms AS ms, c.entry_key AS key,
+                          ${poolSigSql('p')} AS sig, ${unseen} AS unseen, p.expired_at AS pexp,
+                          CASE WHEN ${unseen} THEN json_extract(p.payload, '$.descriptionShort') END AS pshort,
+                          CASE WHEN ${unseen} THEN json_extract(p.payload, '$.descriptionHidden') END AS phidden,
+                          CASE WHEN ${unseen} THEN ${HH_TEXT_SQL} END AS txt
+                     FROM catalog_entries c
+                     LEFT JOIN vacancy_pool p
+                       ON p.id = substr(c.cluster_id, 9) AND p.source_id = '${HH_SEARCH_SOURCE_ID}'
+                     LEFT JOIN vacancy_text_check_mark m
+                       ON m.scope = 'hh' AND m.id = p.id AND m.sig = ${poolSigSql('p')}
+                    WHERE c.status = 'active'
+                      AND c.cluster_id >= 'cluster-${HH_SEARCH_SOURCE_ID}:'
+                      AND c.cluster_id < 'cluster-${HH_SEARCH_SOURCE_ID};'
+                      AND c.published_ms <= ? AND (c.published_ms < ? OR c.entry_key > ?)
+                    ORDER BY c.published_ms DESC, c.entry_key ASC
+                    LIMIT ?)`,
+      )
+      .all(at.ms, at.ms, at.key, size) as unknown as HhTextRow[];
+  }
+
+  private hhPoolPage(at: HhTextPosition, size: number): HhTextRow[] {
+    const needsText = hhNeedsTextOn('txt', 'pexp', 'pshort', 'phidden');
+    const unseen = 'c.cluster_id IS NULL AND p.expired_at IS NULL AND m.id IS NULL';
+    return this.database
+      .prepare(
+        `SELECT id, ms, key, sig, unseen AS checked,
+                CASE WHEN unseen AND ${needsText} THEN 1 ELSE 0 END AS need
+           FROM (SELECT i.id AS id, i.published_ms AS ms, i.id AS key, p.expired_at AS pexp,
+                        ${poolSigSql('p')} AS sig, ${unseen} AS unseen,
+                        CASE WHEN ${unseen} THEN json_extract(p.payload, '$.descriptionShort') END AS pshort,
+                        CASE WHEN ${unseen} THEN json_extract(p.payload, '$.descriptionHidden') END AS phidden,
+                        CASE WHEN ${unseen} THEN ${HH_TEXT_SQL} END AS txt
+                   FROM vacancy_pool_index i
+                   JOIN vacancy_pool p ON p.id = i.id
+                   LEFT JOIN catalog_entries c ON c.cluster_id = 'cluster-' || i.id
+                   LEFT JOIN vacancy_text_check_mark m
+                     ON m.scope = 'hh' AND m.id = p.id AND m.sig = ${poolSigSql('p')}
+                  WHERE i.source_id = '${HH_SEARCH_SOURCE_ID}' AND i.expired = 0
+                    AND i.published_ms <= ? AND (i.published_ms < ? OR i.id > ?)
+                  ORDER BY i.published_ms DESC, i.id ASC
+                  LIMIT ?)`,
+      )
+      .all(at.ms, at.ms, at.key, size) as unknown as HhTextRow[];
+  }
+
+  /** Обходы за текстом идут по одному: иначе их чтения K площадок встают в один оборот цикла. */
   private textScans: Promise<unknown> = Promise.resolve();
 
+  private textNeedFill?: ReturnType<typeof createTextNeedFill>;
+
+  private get fillTextNeed(): ReturnType<typeof createTextNeedFill> {
+    this.textNeedFill ??= createTextNeedFill(this.database, (operation) =>
+      this.inTransaction(operation),
+    );
+    return this.textNeedFill;
+  }
+
+  /** B891: один кусок заполнения очереди «текст нужен» для строк, записанных до неё. */
+  fillTextNeedSlice(now?: () => number, budgetMs?: number, windowRows?: number): TextNeedSlice {
+    return this.fillTextNeed(now, budgetMs, windowRows);
+  }
+
   /**
-   * Живые записи площадки без дочитанного текста, новые первыми (B535). B761: чтобы найти
-   * их, читается текст каждой строки площадки — на медленном диске это секунды, поэтому
-   * обход идёт кусками не дольше `TEXT_SCAN_SLICE_MS` и между ними отдаёт ход циклу.
+   * Живые записи площадки без дочитанного текста, новые первыми (B535). B891: очередь «текст
+   * нужен» ведёт запись вакансии, обход читает только её строки и только их текст; прежний
+   * обход распаковывал текст каждой строки площадки с самой новой (40 с за 10 минут на проде).
    */
   loadVacanciesWithoutFullText(
     sourceId: string,
     limit: number,
     excludeIds: readonly string[],
-    now: () => number = () => performance.now(),
   ): Promise<UnifiedVacancy[]> {
     const scan = this.textScans
       .then(nextTurn)
-      .then(() => this.scanWithoutFullText(sourceId, limit, excludeIds, now));
+      .then(() => this.scanWithoutFullText(sourceId, limit, excludeIds));
     // Отказ получает вызвавший; очередь следующих обходов он не обрывает.
     this.textScans = scan.catch(() => undefined);
     return scan;
@@ -2707,61 +2753,54 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     sourceId: string,
     limit: number,
     excludeIds: readonly string[],
-    now: () => number,
   ): Promise<UnifiedVacancy[]> {
-    const boundedLimit = Math.max(1, Math.min(Math.trunc(limit), 100));
+    const want = Math.max(1, Math.min(Math.trunc(limit), 100));
     const excluded = new Set(excludeIds);
-    let found: readonly UnifiedVacancy[] = [];
-    let below: number | undefined = Number.MAX_SAFE_INTEGER;
-    while (below !== undefined) {
-      const slice = this.readWithoutTextSlice(
+    const queue = this.database.prepare(
+      `SELECT n.rowid AS position, n.published_ms AS ms, n.id AS id
+         FROM vacancy_text_need n JOIN vacancy_pool p ON p.id = n.id AND p.expired_at IS NULL
+        WHERE n.source_id = ?1 AND n.published_ms <= ?2
+          AND (n.published_ms < ?2 OR (n.published_ms = ?2 AND n.rowid < ?3))
+        ORDER BY n.published_ms DESC, n.rowid DESC LIMIT ?4`,
+    );
+    const payload = this.database.prepare(
+      `SELECT ${poolPayload()} AS payload FROM vacancy_pool WHERE id = ?`,
+    );
+    const stale = this.database.prepare('DELETE FROM vacancy_text_need WHERE id = ?');
+    const found: UnifiedVacancy[] = [];
+    let belowMs = Number.MAX_SAFE_INTEGER;
+    let belowRow = Number.MAX_SAFE_INTEGER;
+    while (found.length < want) {
+      const rows = queue.all(
         sourceId,
-        below,
-        boundedLimit - found.length,
-        excluded,
-        now,
-      );
-      found = [...found, ...slice.found];
-      below = slice.next;
-      if (below !== undefined) await nextTurn();
+        belowMs,
+        belowRow,
+        want + excluded.size,
+      ) as unknown as Array<{
+        position: number;
+        ms: number;
+        id: string;
+      }>;
+      if (rows.length === 0) break;
+      for (const row of rows) {
+        belowMs = row.ms;
+        belowRow = row.position;
+        if (excluded.has(row.id) || found.length >= want) continue;
+        const stored = payload.get(row.id) as { payload: string } | undefined;
+        const vacancy = stored ? parseVacancy(stored.payload) : undefined;
+        if (!vacancy) continue;
+        // Текст у записи уже есть: очередь отстала от строки, её чинит сам обход.
+        if (needsFullText(vacancy)) found.push(vacancy);
+        else stale.run(row.id);
+      }
+      if (found.length < want) await nextTurn();
     }
-    return [...found];
+    return found;
   }
 
-  /** Кусок обхода ниже `below`; `next` пуст, когда набрано `want` или строки кончились. */
-  private readWithoutTextSlice(
-    sourceId: string,
-    below: number,
-    want: number,
-    excluded: ReadonlySet<string>,
-    now: () => number,
-  ): { found: UnifiedVacancy[]; next?: number } {
-    const rows = this.database
-      .prepare(
-        `SELECT rowid AS position, id,
-                CASE WHEN expired_at IS NULL THEN
-                  length(trim(coalesce(json_extract(${poolPayload()}, '$.fullDescription'), ''))) = 0
-                END AS need
-           FROM vacancy_pool
-          WHERE source_id = ? AND rowid < ?
-          ORDER BY rowid DESC`,
-      )
-      .iterate(sourceId, below) as Iterable<{ position: number; id: string; need: number | null }>;
-    const payload = this.database.prepare(
-      `SELECT ${poolPayload()} AS payload FROM vacancy_pool WHERE rowid = ?`,
-    );
-    const startedAt = now();
-    const found: UnifiedVacancy[] = [];
-    for (const row of rows) {
-      if (row.need === 1 && !excluded.has(row.id)) {
-        const stored = payload.get(row.position) as { payload: string } | undefined;
-        const vacancy = stored ? parseVacancy(stored.payload) : undefined;
-        if (vacancy) found.push(vacancy);
-        if (found.length >= want) return { found };
-      }
-      if (now() - startedAt >= TEXT_SCAN_SLICE_MS) return { found, next: row.position };
-    }
-    return { found };
+  /** B891: из заданных карточек каталога (id кластеров) те, что отмечены «текста нет»; пул не читается. */
+  catalogClustersWithoutText(clusterIds: readonly string[]): ReadonlySet<string> {
+    return readCatalogTextMarks(this.database, clusterIds);
   }
 
   /** B891: текст пришёл — карточка возвращается в каталог без ожидания круга обхода. */
@@ -2778,6 +2817,34 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     ).map((row) => row.source_id);
   }
 
+  markTextAbsent(vacancies: readonly UnifiedVacancy[]): void {
+    this.inTransaction(() => markTextAbsent(this.database, vacancies, Date.now()));
+  }
+
+  private textNeedSources: { readonly at: number; readonly ids: ReadonlySet<string> } | undefined;
+
+  /**
+   * B886: площадки с записями в очереди на текст. Список держится минуту: такту хватает, а новая
+   * площадка ждёт не дольше неё. Читается прыжками по индексу, а не проходом по всей очереди.
+   */
+  sourcesNeedingText(now: number = Date.now()): ReadonlySet<string> {
+    if (this.textNeedSources && now - this.textNeedSources.at < TEXT_NEED_SOURCES_TTL_MS)
+      return this.textNeedSources.ids;
+    const rows = this.database
+      .prepare(
+        `WITH RECURSIVE s(id) AS (
+           SELECT min(source_id) FROM vacancy_text_need
+           UNION ALL
+           SELECT (SELECT min(source_id) FROM vacancy_text_need WHERE source_id > s.id)
+             FROM s WHERE s.id IS NOT NULL)
+         SELECT id FROM s WHERE id IS NOT NULL`,
+      )
+      .all() as unknown as Array<{ id: string }>;
+    const ids = new Set(rows.map((row) => row.id));
+    this.textNeedSources = { at: now, ids };
+    return ids;
+  }
+
   /**
    * B891: дозаполнение сотен тысяч текстов растит базу. Запас (диск + свободные страницы) ниже
    * `TEXT_BACKFILL_MIN_ROOM_MB` останавливает его: приём новых вакансий встаёт на 8 ГБ, до этого запас
@@ -2787,12 +2854,19 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return this.textFillGateState().open;
   }
 
-  /** B891: почему дозаполнение стоит: WAL выше порога или нет места. Для журнала. */
-  textFillGateState(): { open: boolean; wal: boolean; room: boolean; walMb: number } {
+  /** B891: почему дозаполнение стоит: WAL выше порога, нет места или идёт перенос строк. Для журнала. */
+  textFillGateState(): {
+    open: boolean;
+    wal: boolean;
+    room: boolean;
+    walMb: number;
+    moving?: boolean;
+  } {
     const walMb = readDiskCapacity(this.database.location() ?? undefined)?.walSizeMb ?? 0;
     const wal = this.fillWalGate(walMb);
     const room = hasRoomMb(this.database, TEXT_BACKFILL_MIN_ROOM_MB);
-    return { open: wal && room, wal, room, walMb: Math.round(walMb) };
+    const moving = matchMoveHoldsFill(this.database);
+    return { open: wal && room && !moving, wal, room, walMb: Math.round(walMb), moving };
   }
 
   /** Те из `ids` площадки, что живы и всё ещё без текста; порядок — как у `ids` (B761). */
@@ -2884,7 +2958,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const updatePool = this.database.prepare('UPDATE vacancy_pool SET payload = ? WHERE id = ?');
     const writeText = poolTextWriter(this.database);
     const index = this.prepareIndexUpsert();
-    const projection = this.prepareProjectionUpsert();
+    const textNeed = prepareTextNeedSync(this.database);
+    const projection = matchRowWriter(this.database);
 
     this.inTransaction(() => {
       for (const item of toUpdate) {
@@ -2892,7 +2967,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         updatePool.run(packed.payload, item.vacancy.id);
         writeText(item.vacancy.id, packed.textPack);
         index.run(...indexColumns(item.vacancy, item.sourceId), item.isExpired ? 1 : 0);
-        projection.run(item.vacancy.id, JSON.stringify(clusterProjectionOf(item.vacancy)));
+        textNeed(item.vacancy, item.sourceId);
+        projection(item.vacancy.id, clusterProjectionOf(item.vacancy));
       }
     });
   }
@@ -3608,6 +3684,10 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return row.n;
   }
 
+  hasClusters(): boolean {
+    return this.database.prepare('SELECT 1 FROM vacancy_clusters LIMIT 1').get() !== undefined;
+  }
+
   /**
    * B485: только процесс обслуживания. Активность кластера хранится лишь в его
    * JSON, поэтому полный проход — здесь, вне HTTP, не чаще раза в 15 минут.
@@ -4059,23 +4139,47 @@ interface HhTextPosition {
   readonly key: string;
 }
 
-const HH_TEXT_PAGE = 200;
+const HH_TEXT_PAGE = 50;
+/** B901: вызов кончается по времени, даже если нужных строк не набрано; дальше с той же позиции. */
+const HH_TEXT_SCAN_BUDGET_MS = 100;
 const HH_TEXT_SCAN_LIMIT = 2_000;
 /** Цели кампаний, чей подбор считался за последние 14 дней: активные кампании. */
 const HH_TEXT_TARGET_TTL_MS = 14 * 24 * 60 * 60 * 1_000;
+/** `checked` — строку в этот раз распаковывали; `sig` нужна, чтобы это запомнить. */
+interface HhTextRow {
+  readonly id: string;
+  readonly ms: number;
+  readonly key: string;
+  readonly sig: string | null;
+  readonly checked: number;
+  readonly need: number;
+}
+
 const HH_TEXT_MAX_TARGETS = 50;
 const HH_TEXT_TARGET_REFRESH_MS = 60 * 60 * 1_000;
 
 const HH_TEXT_SQL = `coalesce(json_extract(${poolPayload('p')}, '$.fullDescription'), '')`;
 const HH_TEXT_UNREAD = `coalesce(json_extract(p.payload, '$.descriptionShort'), 0) = 0`;
-const HH_CUT_TEXT = hhCutTextSql(HH_TEXT_SQL);
 /**
  * Живая hh-запись, которой нужен текст: не снята, работодатель его не скрыл, текста нет
  * или он обрезан старым разбором и с тех пор не перечитан (B872).
  */
-const HH_NEEDS_TEXT = `p.expired_at IS NULL AND
-      (length(trim(${HH_TEXT_SQL})) = 0 OR (${HH_TEXT_UNREAD} AND ${HH_CUT_TEXT})) AND
-      coalesce(json_extract(p.payload, '$.descriptionHidden'), 0) = 0`;
+const HH_NEEDS_TEXT = hhNeedsTextOn(
+  HH_TEXT_SQL,
+  'p.expired_at',
+  "json_extract(p.payload, '$.descriptionShort')",
+  "json_extract(p.payload, '$.descriptionHidden')",
+);
+/**
+ * То же условие над уже вычисленными столбцами подзапроса. B901 21.12: текст строки распаковывался
+ * заново в каждом из ~10 его вхождений (`HH_CUT_TEXT` повторяет его по числу заголовков), 7 мс на
+ * строку и 97 с за 10 минут обхода. Здесь текст вычисляется один раз на строку страницы.
+ */
+function hhNeedsTextOn(text: string, expiredAt: string, short: string, hidden: string): string {
+  return `${expiredAt} IS NULL AND
+      (length(trim(${text})) = 0 OR (coalesce(${short}, 0) = 0 AND ${hhCutTextSql(text)})) AND
+      coalesce(${hidden}, 0) = 0`;
+}
 /**
  * B794: строка подборки с обрывком текста читается ещё раз; общий обход коротких не трогает.
  * Перечитка обрезанных (B872) сюда не входит: тексты подборок идут раньше неё.
@@ -4112,7 +4216,7 @@ interface PreparedUpsertRow {
   readonly stored: UnifiedVacancy;
   readonly payload: string;
   readonly textPack: Uint8Array | null;
-  readonly projection: string;
+  readonly projection: UnifiedVacancy;
   /** Stored payload length when the snapshot was read; undefined for a new row. */
   readonly bytes: number | undefined;
 }
@@ -4140,7 +4244,7 @@ function mergeUpsertRows(
       previous,
       stored,
       ...packPayload(JSON.stringify(stored)),
-      projection: JSON.stringify(clusterProjectionOf(stored)),
+      projection: clusterProjectionOf(stored),
       bytes: bytes.get(vacancy.id),
     };
   });
@@ -4159,7 +4263,7 @@ function mergeStoredSnapshot(
 
 export function parseVacancy(payload: string): UnifiedVacancy | undefined {
   try {
-    const parsed: unknown = JSON.parse(payload);
+    const parsed: unknown = parseMatchPayload(payload);
     if (!parsed || typeof parsed !== 'object') return undefined;
     const candidate = parsed as Partial<UnifiedVacancy>;
     if (

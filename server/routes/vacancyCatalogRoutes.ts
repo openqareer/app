@@ -63,12 +63,14 @@ import { isValidIndexNowKey } from '../seo/indexNow';
 import { LiveJobsCache } from '../seo/liveJobsCache';
 import { renderSitemapIndex, type SitemapFile } from '../seo/sitemapXml';
 import { RELOCATION_LIST_KEY, RELOCATION_PLACE } from '../vacancies/catalogChips';
+import { placeSlugWithoutPostalCode } from '../../shared/postalPlace';
 import { loadedVacancyTotal } from '../landing/landingStatsCache';
 import { parseFormatFilter, parseSalaryFilter, type WorkFormat } from '../../shared/workFormat';
 import type { RouteDeps } from './deps';
 import { withDeps } from './helpers';
 import { loadRuFirstCatalogPage } from '../vacancies/catalogRuFirst';
-import { loadMixedCatalogPage } from '../vacancies/catalogEmployerMix';
+import { loadMixedCatalogPage, type TextProbe } from '../vacancies/catalogEmployerMix';
+import { createPageTextProbe } from '../vacancies/catalogTextProbe';
 import { readMatchBundle } from '../vacancies/catalogMatchBundle';
 
 function sendDocument(reply: FastifyReply, html: string, status = 200): FastifyReply {
@@ -271,9 +273,24 @@ function projectedPage(
     : built;
 }
 
+const textProbes = new WeakMap<object, TextProbe>();
+
+/** B891: первые страницы берут карточки с текстом первыми; одна проба на движок, у неё свой счёт запросов. */
+function textProbeOf(deps: RouteDeps): TextProbe {
+  const found = textProbes.get(deps.multiSourceEngine);
+  if (found) return found;
+  const probe = createPageTextProbe(deps.multiSourceEngine);
+  textProbes.set(deps.multiSourceEngine, probe);
+  return probe;
+}
+
 /** B889: a list page; one employer's fresh batch does not fill the first pages. */
 function mixedEntriesPage(deps: RouteDeps, query: CatalogEntriesQuery) {
-  return loadMixedCatalogPage((q) => deps.multiSourceEngine.getPublicCatalogEntriesPage(q), query);
+  return loadMixedCatalogPage(
+    (q) => deps.multiSourceEngine.getPublicCatalogEntriesPage(q),
+    query,
+    textProbeOf(deps),
+  );
 }
 
 async function handleCatalog(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
@@ -291,6 +308,7 @@ async function handleCatalog(deps: RouteDeps, request: FastifyRequest, reply: Fa
       ...(cursor ? { after: cursor } : {}),
       ...facetQuery(facets),
     },
+    textProbeOf(deps),
   );
   const projectedListings = deps.multiSourceEngine.getPublicCatalogListings();
   if (projected && projectedListings) {
@@ -416,6 +434,25 @@ function handleProjectedListing(
   );
 }
 
+/**
+ * B904: `/vacancies/75001-paris` stood in search beside `/vacancies/paris`. It moves to the
+ * city (to the same role there, if listed); a city without a list keeps the old page.
+ */
+function postalPlaceTarget(
+  deps: RouteDeps,
+  listing: NonNullable<ReturnType<typeof parseListingPath>>,
+): string | null {
+  const city = placeSlugWithoutPostalCode(listing.place);
+  if (!city) return null;
+  const ofCity = (deps.multiSourceEngine.getPublicCatalogListings() ?? []).filter(
+    (candidate) => candidate.place === city,
+  );
+  if (listing.role && ofCity.some((candidate) => candidate.role === listing.role)) {
+    return listingPath(city, listing.role);
+  }
+  return ofCity.some((candidate) => !candidate.role) ? listingPath(city) : null;
+}
+
 /** A role list moves to its place while the place has a vacancy, else to the catalog. */
 function emptiedListingTarget(
   deps: RouteDeps,
@@ -480,6 +517,8 @@ async function handleListing(deps: RouteDeps, request: FastifyRequest, reply: Fa
     const relocationReply = handleRelocation(deps, request, reply, listing);
     if (relocationReply) return relocationReply;
   }
+  const city = listing ? postalPlaceTarget(deps, listing) : null;
+  if (city) return reply.redirect(city, 301);
   const projectedReply = handleProjectedListing(deps, request, reply, listing);
   if (projectedReply) return projectedReply;
   const clusters = deps.multiSourceEngine.getPublicCatalogClusters();

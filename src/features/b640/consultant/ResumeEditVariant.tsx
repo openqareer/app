@@ -2,6 +2,7 @@ import type { VariantWish } from '../../../../shared/textVariants';
 import type { VariantControlsState } from '../apply/VariantControls';
 import { Icon } from '../kit/Icon';
 import { StatusLine } from '../kit/ResultLine';
+import { t } from '../../../../shared/i18n/t';
 
 /** Макет k06: «Другой вариант» без окна «Что поменять» — новый вариант готовится сразу. */
 const PLAIN_WISH: VariantWish = { chips: [], text: '' };
@@ -14,7 +15,7 @@ interface ButtonProps {
 /** K6: «Другой вариант» в ряду действий; вариантов не осталось — кнопки нет, листание остаётся. */
 export function ResumeEditVariantButton({ variants, disabled }: ButtonProps) {
   if (variants.remaining <= 0) return null;
-  const label = 'Переписать с ИИ';
+  const label = t('Переписать с ИИ');
   return (
     <button
       className="btn is-sm is-line ec-ib"
@@ -35,7 +36,7 @@ export function ResumeEditVariantButton({ variants, disabled }: ButtonProps) {
 
 /** Под «Станет»: вариант готовится — строка ожидания; не собрался — причина и «Повторить». */
 export function ResumeEditVariantStatus({ variants }: { readonly variants: VariantControlsState }) {
-  if (variants.busy) return <StatusLine state="wait" text="Готовлю другой вариант…" />;
+  if (variants.busy) return <StatusLine state="wait" text={t('Готовлю другой вариант…')} />;
   if (!variants.error) return null;
   return (
     <StatusLine
@@ -43,7 +44,7 @@ export function ResumeEditVariantStatus({ variants }: { readonly variants: Varia
       text={variants.error}
       action={
         <button className="res-act" type="button" onClick={() => variants.create(PLAIN_WISH)}>
-          Повторить
+          {t('Повторить')}
         </button>
       }
     />

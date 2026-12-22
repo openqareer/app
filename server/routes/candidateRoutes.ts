@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { createHash, randomUUID } from 'node:crypto';
 import type { CandidateIdentity } from '../data/candidateStore';
 import {
@@ -363,7 +364,7 @@ const handleChangeMemory: Handler = async (deps, request, reply) => {
   const change = memoryChangeSchema.parse(request.body);
   const memory = candidateStore.changeMemory(candidate.id, memoryId, change);
   if (!memory && change.action !== 'delete') {
-    return sendError(reply, request, 404, 'memory_not_found', 'Элемент памяти не найден.', false);
+    return sendError(reply, request, 404, 'memory_not_found', t('Элемент памяти не найден.'), false);
   }
   return {
     data: { memory, deleted: change.action === 'delete' },
@@ -390,7 +391,7 @@ const handleReviewMemories: Handler = async (deps, request, reply) => {
       request,
       404,
       'memory_not_found',
-      'Один из фактов не найден — обновите страницу и повторите.',
+      t('Один из фактов не найден — обновите страницу и повторите.'),
       false,
     );
   }
@@ -464,7 +465,7 @@ function importRefusal(
   return {
     code: 'resume_without_facts',
     message:
-      'В документе не нашлось ни одного факта для профиля. Проверьте файл или добавьте опыт вручную.',
+      t('В документе не нашлось ни одного факта для профиля. Проверьте файл или добавьте опыт вручную.'),
   };
 }
 
@@ -739,7 +740,7 @@ const handlePutResume: Handler = async (deps, request, reply) => {
       request,
       409,
       'resume_client_outdated',
-      'Обновите приложение, чтобы сохранить резюме.',
+      t('Обновите приложение, чтобы сохранить резюме.'),
       false,
     );
   }

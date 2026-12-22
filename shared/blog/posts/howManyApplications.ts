@@ -248,6 +248,7 @@ export const HOW_MANY_APPLICATIONS: Guide = {
     '/blog/where-to-find-a-job',
     '/blog/interview-questions-and-answers',
     '/tools/resume',
+    '/blog/how-to-respond-to-a-vacancy',
   ],
   queries: ['сколько откликов нужно отправить', 'как отслеживать отклики на вакансии'],
 };

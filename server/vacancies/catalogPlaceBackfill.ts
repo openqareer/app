@@ -11,7 +11,8 @@ import type { DatabaseSync } from 'node:sqlite';
 import { catalogPlaceOf } from './vacancyCatalogFacets';
 import type { CatalogEntry } from './vacancyCatalogPage';
 
-export const CATALOG_PLACE_BACKFILL_KEY = 'catalog-place-homonym-v1';
+/** v2: «UNAVAILABLE» больше не город (B904), строки раздела пересчитываются тем же проходом. */
+export const CATALOG_PLACE_BACKFILL_KEY = 'catalog-place-homonym-v2';
 
 const STATE_TABLE_SQL = `CREATE TABLE IF NOT EXISTS catalog_place_backfill_state (
   key TEXT PRIMARY KEY,

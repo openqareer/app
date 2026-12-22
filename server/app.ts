@@ -8,6 +8,8 @@ import { backfillRoleTitlesRu } from './routes/careerRoleTitleRuBackfill';
 import { registerEventLoopWatch } from './observability/eventLoopWatch';
 import { redactRequestUrlForLogs } from './observability/redactRequestUrl';
 import { registerReportedSeoBotObservability } from './observability/reportedSeoBots';
+import { mainPagePaths } from './observability/seoMainPages';
+import { registerPublicHitCounter } from './observability/publicHits';
 import { SqliteSalaryEstimateReader } from './vacancies/openqareerSalary/salaryEstimateReader';
 import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
@@ -52,7 +54,7 @@ import { registerVacancyRoutes } from './routes/vacancyRoutes';
 import { registerCompanyRoutes } from './routes/companiesRoute';
 import { registerVacancyCatalogRoutes } from './routes/vacancyCatalogRoutes';
 import { registerDesktopDownloadRoutes } from './routes/desktopDownloadRoutes';
-import { registerRequestLanguage } from './i18n/requestLanguage';
+import { inLanguage, registerRequestLanguage } from './i18n/requestLanguage';
 import { registerErrorHandler, registerStaticDelivery } from './routes/runtime';
 import { SqliteRecruiterContactsRepository } from './data/sqliteRecruiterContactsRepository';
 import { SqliteCandidateReputationRepository } from './data/sqliteCandidateReputationRepository';
@@ -106,6 +108,7 @@ import { installRateLimitPolicy } from './routes/rateLimitPolicy';
 import { authenticateSession } from './routes/helpers';
 import { createRobokassaGateway } from './billing/robokassaProtocol';
 import { runDueBillingRenewals } from './billing/renewalRunner';
+import { accountInterfaceLanguage } from './i18n/interfaceLanguageAccess';
 import { sendBillingRenewalReminder } from './billing/billingReminderEmail';
 
 import { createBulkLlmRuntime } from './providers/bulkLlmRuntime';
@@ -323,10 +326,11 @@ async function createFastifyBase(
   limits?: LimitStore,
 ): Promise<FastifyInstance> {
   const app = newFastify(config, logDestination);
-  registerReportedSeoBotObservability(app);
+  registerReportedSeoBotObservability(app, { mainPages: mainPagePaths() });
   registerRequestLanguage(app);
   await app.register(cookie);
   await registerRateLimits(app, isSignedIn, limits);
+  registerPublicHitCounter(app);
   registerBillingFormParser(app);
 
   app.addHook('onRequest', async (request, reply) => {
@@ -649,7 +653,9 @@ function registerBillingRenewalScheduler(
           ? { quote: (planId, currency, at) => deps.regionalPricing!.quote(planId, currency, at) }
           : {}),
         ...(config.accountEmail
-          ? { sendReminder: (reminder) => sendBillingRenewalReminder(config.accountEmail!, reminder) }
+          ? { sendReminder: (reminder) =>
+              inLanguage(accountInterfaceLanguage(config, reminder) ?? 'ru', () =>
+                sendBillingRenewalReminder(config.accountEmail!, reminder)) }
           : {}),
       });
       if (Object.values(result).some((count) => count > 0)) app.log.info(result, 'billing_renewal_run_completed');

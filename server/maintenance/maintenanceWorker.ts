@@ -9,8 +9,12 @@ import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 import { mapWithConcurrency } from '../vacancies/boundedConcurrency';
 import type { LinkCheckCensus } from '../vacancies/linkLivenessProbe';
 import { MemoryGuard, readProcessHeap, type HeapReading } from '../vacancies/memoryGuard';
-import type { LinkedinPoolExecutorReport } from '../linkedinPool/companyPageExecutor';
-import type { WorkdayDescriptionReport } from '../vacancies/workdayDescriptions';
+import type {
+  MaintenanceLinkedinPoolExecutor,
+  TitleModelStep,
+  TitleParseStep,
+} from './maintenanceSteps';
+import { logTextFillTick, TextFillSummary, type WorkdayDescriptionReport } from './textFillSummary';
 import { startSelectionLiveness, type SelectionLivenessEngine } from './selectionLivenessStep';
 import type { HhCatalogTextReport } from '../vacancies/hhCatalogText';
 import {
@@ -26,6 +30,7 @@ import type { StorePassMark } from './storePassMark';
 import type { StorePassOptions } from '../vacancies/storePassSteps';
 
 export { STORE_PASS_MIN_GAP_MS } from './storePass';
+export type { MaintenanceLinkedinPoolExecutor, TitleModelStep, TitleParseStep };
 
 /** Тот же контракт, что у `fastify.log`: объект контекста, потом сообщение. */
 export interface MaintenanceLog {
@@ -49,6 +54,13 @@ export interface MaintenanceEngine extends MeasuredEngine, SelectionLivenessEngi
   ): Promise<{ backfillWindows: number }>;
   syncSource(sourceId: string): Promise<SourceSyncOutcome>;
   syncDue(nowMs?: number): Promise<SourceSyncOutcome[]>;
+  getLastTickStats?(): {
+    readonly selected: number;
+    readonly synced: number;
+    readonly errors: number;
+    readonly deferred: number;
+    readonly durationMs: number;
+  };
   getRequestedSourceSyncs(): RequestedSourceSync[];
   markSourceSyncStarted(request: RequestedSourceSync, startedAt?: string): boolean;
   clearSourceSyncRequest(request: RequestedSourceSync): boolean;
@@ -84,7 +96,7 @@ export interface SyncWaveReport {
   readonly synced: number;
   readonly failed: readonly string[];
   readonly kept: number;
-  readonly skipped?: 'stopped' | 'memory' | 'keys';
+  readonly skipped?: 'stopped' | 'memory' | 'keys' | 'busy';
 }
 
 export interface MaintenanceIntervals {
@@ -106,39 +118,9 @@ export interface MaintenanceIntervals {
   readonly storePassDelayMs?: number;
 }
 
-export interface MaintenanceLinkedinPoolExecutor {
-  runStep(): Promise<LinkedinPoolExecutorReport>;
-  stop(): Promise<void> | void;
-}
-
-/** Шаг смыслового индекса (B267 S2): одна порция разметки пула правилами. */
-export interface TitleParseStep {
-  step(chunk: number): {
-    scanned: number;
-    poolRowsScanned: number;
-    backfilled: number;
-    newKeys: number;
-    pruned: number;
-    passFinished: boolean;
-  };
-  countKeys(): number;
-}
-
 const ROLE_LINK_INTERVAL_MS = 60_000;
 /** B643-3, B761: часть размещений за вызов (бюджеты частей не складываются в стоянку 1,3 с), каждая раз в 1,65 с. */
 const PLACEMENT_INTERVAL_MS = 550;
-
-export interface TitleModelStep {
-  run(): Promise<{
-    batches: number;
-    parsed: number;
-    refused: number;
-    frozen: number;
-    callsToday: number;
-    dailyCapReached: boolean;
-    ms: number;
-  }>;
-}
 
 /**
  * Сколько `stop()` ждёт текущую волну. Отмену (B759) слышит только обход hh:
@@ -228,6 +210,7 @@ export class MaintenanceWorker {
   private readonly timers: NodeJS.Timeout[] = [];
   /** Идущая работа и её имя: остановка называет в журнале, чего не дождалась (B759). */
   private readonly inFlight = new Map<Promise<unknown>, string>();
+  private readonly textFill = new TextFillSummary();
   private readonly manualInFlight = new Set<string>();
   private readonly titleParse?: TitleParseStep;
   private readonly titleModel?: TitleModelStep;
@@ -367,6 +350,8 @@ export class MaintenanceWorker {
     );
   }
 
+  private syncWaveRunning = false;
+
   /** Одна волна опросов: только площадки, у которых подошёл срок. */
   async runSyncWave(): Promise<SyncWaveReport> {
     if (this.stopped) return { synced: 0, failed: [], kept: 0, skipped: 'stopped' };
@@ -383,12 +368,23 @@ export class MaintenanceWorker {
       );
     }
     if (memory.paused) return { synced: 0, failed: [], kept: 0, skipped: 'memory' };
+    // B903: такты не накладываются; полоса сама укладывается в срок (COMPANY_LANE_START_BUDGET_MS).
+    if (this.syncWaveRunning) return { synced: 0, failed: [], kept: 0, skipped: 'busy' };
+    this.syncWaveRunning = true;
     const wave = this.engine.syncDue().then(async (outcomes) => {
       const report = await this.reportWave(outcomes);
+      const tick = this.engine.getLastTickStats?.();
+      if (tick) this.log.info({ ...tick }, 'multi-source-sync-tick');
       this.refreshCatalogTotals();
       return report;
     });
-    return this.track(wave, 'multi-source-sync-failed', { synced: 0, failed: [], kept: 0 });
+    return this.track(
+      wave.finally(() => {
+        this.syncWaveRunning = false;
+      }),
+      'multi-source-sync-failed',
+      { synced: 0, failed: [], kept: 0 },
+    );
   }
 
   /**
@@ -512,9 +508,9 @@ export class MaintenanceWorker {
     try {
       const report = await this.engine.runWorkdayDescriptionStep();
       if (report.requested > 0 || report.gateChanged) {
-        const level = report.writeErrors?.length ? 'warn' : 'info';
-        this.log[level]({ ...report }, 'vacancy-workday-description-tick');
+        logTextFillTick(report, this.log);
       }
+      this.textFill.log(report, this.log);
       return report;
     } catch (error: unknown) {
       this.log.error({ errorName: errorName(error) }, 'vacancy-workday-description-failed');
@@ -566,6 +562,9 @@ export class MaintenanceWorker {
       const stepMs = Date.now() - startedAt;
       this.lastTitleParseStepAt = Date.now();
       this.lastTitleParseStepMs = stepMs;
+      // B901: глубокий догон идёт раз в минуту; сколько строк он нашёл, видно в журнале.
+      if (report.deepWindow) this.log.info({ ...report.deepWindow }, 'title-parse-deep-window');
+      if (report.rewrite) this.log.info({ ...report.rewrite }, 'title-parse-index-rewrite');
       const pass = {
         ...this.titleParsePass,
         steps: this.titleParsePass.steps + 1,

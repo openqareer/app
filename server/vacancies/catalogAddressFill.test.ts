@@ -7,7 +7,8 @@ import {
 } from '../data/sqliteSchema';
 import { vacancyKey } from '../../shared/vacancyCatalogRoutes';
 import { ensureCatalogFirstSeen } from './catalogEntryWriter';
-import { createCatalogAddressFill } from './catalogAddressFill';
+import { ADDRESS_FILL_REST_MS, createCatalogAddressFill } from './catalogAddressFill';
+import { TEXT_NEED_TABLE } from './textNeedQueue';
 
 const TEXT = 'Настоящий текст вакансии: обязанности, требования и условия работы. '.repeat(3);
 const DAY = 86_400_000;
@@ -56,6 +57,7 @@ function setup(cards: readonly Card[]) {
   db.exec(
     'CREATE TABLE vacancy_pool (id TEXT PRIMARY KEY, payload TEXT NOT NULL); CREATE TABLE vacancy_pool_text (id TEXT PRIMARY KEY, pack BLOB); CREATE TABLE vacancy_catalog_redirects (old_key TEXT, old_path TEXT, new_cluster_id TEXT)',
   );
+  db.exec(TEXT_NEED_TABLE);
   ensureCatalogFirstSeen(db);
   for (const card of cards) {
     const c = cluster(card);
@@ -189,7 +191,8 @@ describe('B897: дозаполнение адресов каталога', () =>
     const second = createCatalogAddressFill(db, { window: 1, now: () => NOW });
     drain(second);
     expect(entries(db)).toHaveLength(3);
-    const again = drain(createCatalogAddressFill(db, { now: () => NOW }));
+    const later = () => NOW + ADDRESS_FILL_REST_MS;
+    const again = drain(createCatalogAddressFill(db, { now: later }));
     expect(again.written).toBe(0);
     expect(entries(db)).toHaveLength(3);
   });
@@ -207,5 +210,36 @@ describe('B897: дозаполнение адресов каталога', () =>
     expect(tally.written).toBe(tally.after);
     const single = createCatalogAddressFill(setup(rows), { window: 1, now: () => NOW });
     expect(single.step().after).toBe(1);
+  });
+
+  it('карточку из очереди «текст нужен» не проверяет вовсе', () => {
+    const db = setup([{ n: 1, title: 'Зуборезчик' }]);
+    db.prepare("INSERT INTO vacancy_text_need (id, source_id) VALUES ('hh-1', 'hh')").run();
+    const tally = drain(createCatalogAddressFill(db, { now: () => NOW }));
+    expect(tally.scanned).toBe(0);
+    expect(entries(db)).toEqual([]);
+  });
+
+  it('проверенную без текста не берёт снова, пока не пришёл текст', () => {
+    const db = setup([{ n: 1, title: 'Протяжчик', text: '' }]);
+    drain(createCatalogAddressFill(db, { now: () => NOW }));
+    const second = drain(createCatalogAddressFill(db, { now: () => NOW + ADDRESS_FILL_REST_MS }));
+    expect(second.scanned).toBe(0);
+
+    db.prepare("UPDATE vacancy_pool SET payload = ? WHERE id = 'hh-1'").run(
+      JSON.stringify({ description: '', fullDescription: TEXT }),
+    );
+    drain(createCatalogAddressFill(db, { now: () => NOW + 2 * ADDRESS_FILL_REST_MS }));
+    expect(entries(db).map((row) => row.cluster_id)).toEqual(['cluster-hh-1']);
+  });
+
+  it('новый круг не раньше чем через 6 часов, и после перезапуска тоже', () => {
+    const db = setup([{ n: 1, title: 'Зуборезчик' }]);
+    drain(createCatalogAddressFill(db, { now: () => NOW }));
+    const early = createCatalogAddressFill(db, { now: () => NOW + 3_600_000 }).step();
+    expect(early.restingMs).toBe(ADDRESS_FILL_REST_MS - 3_600_000);
+    expect(early.passFinished).toBe(false);
+    const due = createCatalogAddressFill(db, { now: () => NOW + ADDRESS_FILL_REST_MS }).step();
+    expect(due.restingMs).toBeUndefined();
   });
 });

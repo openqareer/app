@@ -51,12 +51,15 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'catalog_card_rollout.cluster_id': POOL,
   'catalog_entries.cluster_id': POOL,
   'catalog_entries_seen.cluster_id': POOL,
-  'catalog_first_seen.cluster_id': 'дата первого появления карточки в каталоге; строка уходит вместе с карточкой',
+  'catalog_first_seen.cluster_id':
+    'дата первого появления карточки в каталоге; строка уходит вместе с карточкой',
   'catalog_entry_facets.cluster_id':
     'формат работы и зарплата в рублях для фильтров каталога; строка уходит вместе с карточкой',
   'catalog_ru_summaries.cluster_id': POOL,
   'catalog_text_hidden.cluster_id':
     'служебная таблица скрытия карточки без текста; строку уносит триггер вместе с карточкой',
+  'catalog_text_short.cluster_id':
+    'служебная отметка «только выдержка» для порядка списка; строку уносит триггер вместе с карточкой',
   'catalog_sources.source_id': POOL,
   'cluster_text_pending.vacancy_id': POOL,
   'company_discovery_queue.sample_vacancy_id': POOL,
@@ -77,6 +80,7 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'vacancy_company.vacancy_id': POOL,
   'vacancy_pool.source_id': POOL,
   'vacancy_pool_index.source_id': POOL,
+  'vacancy_text_need.source_id': POOL,
   'vacancy_requirements_cache.cluster_id': POOL,
   'vacancy_requirements_cache.vacancy_id': POOL,
   'vacancy_source_state.source_id': POOL,

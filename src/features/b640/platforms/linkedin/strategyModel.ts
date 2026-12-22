@@ -4,6 +4,7 @@ import {
   MIN_STRATEGY_TOPICS,
   type LinkedinStrategy,
 } from '../../../../../shared/linkedinStrategy';
+import { t } from '../../../../../shared/i18n/t';
 
 /** Тему можно добавить, пока их меньше пяти и такой ещё нет (без учёта регистра). */
 export function addTopic(topics: readonly string[], raw: string): readonly string[] {
@@ -19,7 +20,10 @@ export const removeAt = <T>(items: readonly T[], index: number): readonly T[] =>
 /** Причина, по которой стратегию пока нельзя сохранить; `null` — можно. */
 export function strategyProblem(strategy: LinkedinStrategy): string | null {
   if (strategy.topics.length < MIN_STRATEGY_TOPICS)
-    return `Выберите от ${MIN_STRATEGY_TOPICS} до ${MAX_STRATEGY_TOPICS} тем`;
+    return t('Выберите от {min} до {max} тем', {
+      min: MIN_STRATEGY_TOPICS,
+      max: MAX_STRATEGY_TOPICS,
+    });
   return null;
 }
 

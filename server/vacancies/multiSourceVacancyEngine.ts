@@ -1,4 +1,6 @@
 import { silenceCaseTwin } from './caseTwinBoards';
+import { detachRecordByOwnKeys, replacePrimaryUrl } from './restoredAddress';
+import { logGoneEvidence } from './goneEvidence';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
 import { PLACE_ROW_LIMIT, type PlaceCountRow } from './conditionPlaceCounts';
 import { SliceRecounts } from './sliceRecounts';
@@ -117,7 +119,10 @@ import {
   COMPANY_LANE_LIMIT,
   companyLanePerHost,
   COMPANY_LANE_SOURCE_TIMEOUT_MS,
-  pickCompanyLane,
+  COMPANY_LANE_START_BUDGET_MS,
+  HOST_RATE_LIMIT_PAUSE_MS,
+  mapUntilDeadline,
+  pickCompanyLaneWithRetries,
   pickWave,
 } from './syncWave';
 import {
@@ -317,12 +322,16 @@ function logStaleIntake(
   );
 }
 
+const COMPANY_SITE_PREFIX = 'src-company-site-';
+
 /**
  * B642: полное чтение доски работодателя подтверждает, что вакансия открыта, —
  * её дата публикации не важна. Остальным — 30 дней от публикации.
  */
 function keptOnIntake(vacancy: UnifiedVacancy, sourceId: string, partial: boolean): boolean {
-  return isVacancyFresh(vacancy.publishedAt) || (!partial && confirmsLiveness(sourceId));
+  if (isVacancyFresh(vacancy.publishedAt)) return true;
+  // B886: вакансия видна в списке самого работодателя — открыта, даже если список прочитан не весь.
+  return confirmsLiveness(sourceId) && (!partial || sourceId.startsWith(COMPANY_SITE_PREFIX));
 }
 
 function vacancyMembershipFields(vacancy: UnifiedVacancy): string {
@@ -359,6 +368,14 @@ function hasChangedExistingMembership(
  * проходит целиком, а не по кругу первым двенадцати (B202).
  */
 export const SYNC_BATCH_LIMIT = 12;
+
+export interface SyncTickStats {
+  readonly selected: number;
+  readonly synced: number;
+  readonly errors: number;
+  readonly deferred: number;
+  readonly durationMs: number;
+}
 
 /**
  * B622: основной канал компании (ярус 1) идёт в волну первым, прочие доски
@@ -511,6 +528,16 @@ export class MultiSourceVacancyEngine {
   private readonly holdSource: (source: VacancySourceConfig) => boolean;
   private readonly loadRequestedSource?: (sourceId: string) => VacancySourceConfig | undefined;
   private readonly companyLaneSourceTimeoutMs: number;
+  private readonly laneStartBudgetMs: number;
+  /** B903: хост, ответивший 429, отдыхает до этого момента. */
+  private readonly hostPausedUntil = new Map<string, number>();
+  private lastTickStats: SyncTickStats = {
+    selected: 0,
+    synced: 0,
+    errors: 0,
+    deferred: 0,
+    durationMs: 0,
+  };
   private readonly signal?: AbortSignal;
   private readonly stopReadingGraceMs: number;
   /**
@@ -558,6 +585,7 @@ export class MultiSourceVacancyEngine {
   private readonly descriptionLoader?: VacancyDescriptionLoader;
   private readonly descriptionLoads = new Map<string, Promise<VacancyDescriptionLoadResult>>();
   private readonly workdayDetailFetch?: WorkdayDetailFetch;
+  private readonly textFetchThread?: WorkdayDetailFetch;
   private workdayDescriptions?: WorkdayDescriptionBackfill;
   private hhCatalogText?: HhCatalogTextBackfill;
   private lastHhSideStepAt = 0;
@@ -576,11 +604,15 @@ export class MultiSourceVacancyEngine {
     recluster?: ReclusterMode;
     /** Роли кандидатов для очереди текста hh (02.11); без них очередь — каталог и пул. */
     workdayDetailFetch?: WorkdayDetailFetch;
+    /** B886: запрос и разбор текста в отдельном потоке; без него — прежний путь. */
+    textFetchThread?: WorkdayDetailFetch;
     /** Источник сейчас нельзя опрашивать (пауза бюджета LinkedIn): место в волне не занимает. */
     holdSource?: (source: VacancySourceConfig) => boolean;
     loadRequestedSource?: (sourceId: string) => VacancySourceConfig | undefined;
     /** B628: сколько полоса каналов компаний ждёт один источник, прежде чем освободить место. */
     companyLaneSourceTimeoutMs?: number;
+    /** B903: сколько от начала такта полоса ещё начинает новые опросы. */
+    laneStartBudgetMs?: number;
     /** B759: после отмены площадки не опрашиваются, начатые чтения получают короткий срок. */
     signal?: AbortSignal;
     stopReadingGraceMs?: number;
@@ -589,6 +621,7 @@ export class MultiSourceVacancyEngine {
     this.stopReadingGraceMs = options?.stopReadingGraceMs ?? STOP_READING_GRACE_MS;
     this.holdSource = options?.holdSource ?? (() => false);
     this.loadRequestedSource = options?.loadRequestedSource;
+    this.laneStartBudgetMs = options?.laneStartBudgetMs ?? COMPANY_LANE_START_BUDGET_MS;
     this.companyLaneSourceTimeoutMs =
       options?.companyLaneSourceTimeoutMs ?? COMPANY_LANE_SOURCE_TIMEOUT_MS;
     this.reclusterMode = options?.recluster ?? { mode: 'sync' };
@@ -606,6 +639,7 @@ export class MultiSourceVacancyEngine {
     this.linkedinProbe = options?.linkedinProbe;
     this.descriptionLoader = options?.descriptionLoader;
     this.workdayDetailFetch = options?.workdayDetailFetch;
+    this.textFetchThread = options?.textFetchThread;
     // Source state is a small bounded registry, unlike the vacancy/cluster
     // pool. Load it immediately so the HTTP admin surface can show a durable
     // manual-sync request without hydrating any pool rows (B231).
@@ -730,7 +764,9 @@ export class MultiSourceVacancyEngine {
         await new Promise((resolve) => setImmediate(resolve));
       }
     }
-    return this.finishRestore(nowMs);
+    // B901: счёт свежих строк (18 с на проде) читается в своём потоке, а не держит цикл на старте.
+    this.finishRestore(nowMs, false);
+    return { restored: await this.poolSizeInWorker() };
   }
 
   /**
@@ -776,11 +812,7 @@ export class MultiSourceVacancyEngine {
       this.clusterBuilder = new IncrementalClusterBuilder([]);
       return;
     }
-    if (
-      this.clusters.length === 0 &&
-      typeof this.pool.countClusters === 'function' &&
-      this.pool.countClusters() > 0
-    ) {
+    if (this.clusters.length === 0 && this.poolHasClusters()) {
       this.clusters = typeof this.pool.loadClusters === 'function' ? this.pool.loadClusters() : [];
     }
     const initialLen = this.clusters.length;
@@ -798,24 +830,30 @@ export class MultiSourceVacancyEngine {
     }
   }
 
-  private finishRestore(nowMs: number): { restored: number } {
+  private poolHasClusters(): boolean {
+    if (typeof this.pool.hasClusters === 'function') return this.pool.hasClusters();
+    return typeof this.pool.countClusters === 'function' && this.pool.countClusters() > 0;
+  }
+
+  private finishRestore(nowMs: number, countRestored = true): { restored: number } {
     this.restoreSourceStates();
-    const persistedClusterCount = this.pool.countClusters();
+    // B901: нужен только ответ «есть ли кластеры»; count(*) по 460 тыс. строк стоил 8 с на старте.
+    const persistedClusters = this.poolHasClusters();
     if (typeof this.pool.loadClustersPage === 'function') {
       // A disk-backed store already has the durable snapshot. Do not hydrate
       // every cluster just to answer the next public request; that was the
       // production OOM path. Public routes use loadClustersPage instead.
       this.clusters = [];
       this.clusterBuilder = new IncrementalClusterBuilder([]);
-      this.poolChangedSinceRecluster = persistedClusterCount === 0;
-    } else if (persistedClusterCount > 0) {
+      this.poolChangedSinceRecluster = !persistedClusters;
+    } else if (persistedClusters) {
       this.clusters = typeof this.pool.loadClusters === 'function' ? this.pool.loadClusters() : [];
       this.clusterBuilder = new IncrementalClusterBuilder(this.clusters);
       this.poolChangedSinceRecluster = false;
     } else {
       this.poolChangedSinceRecluster = true;
     }
-    return { restored: this.pool.countVacancies(freshnessWindow(nowMs)) };
+    return { restored: countRestored ? this.pool.countVacancies(freshnessWindow(nowMs)) : 0 };
   }
 
   /**
@@ -1493,6 +1531,10 @@ export class MultiSourceVacancyEngine {
         markExpired: (ids, atIso) => pool.markExpired(ids, atIso),
         sourcesWithPriority: () => pool.sourcesWithDetailTextPriority?.() ?? [],
         textArrived: (id) => pool.unhideCatalogText?.(id),
+        textAbsent: pool.markTextAbsent?.bind(pool),
+        ...(this.textFetchThread && pool.sourcesNeedingText
+          ? { sourcesNeedingText: () => pool.sourcesNeedingText!() }
+          : {}),
         textFillGateState: () =>
           pool.textFillGateState?.() ?? { open: true, wal: true, room: true, walMb: 0 },
       },
@@ -1503,11 +1545,12 @@ export class MultiSourceVacancyEngine {
       // Такт воркера — 10 с; источник без своего темпа спрашивается раз в 20 с.
       defaultIntervalMs: 20_000,
       hasRoom: () => pool.hasRoomForTextBackfill?.() ?? true,
-      // B891: стоянка цикла в последние 30 с обрывает запросы по таймауту; значение снимает монитор процесса.
-      loopStallMs: () => recentEventLoopStallMs(30_000),
+      ...textFetchOptions(this.textFetchThread),
       // B891: массовый проход ats-oracle включает владелец (`OPENQAREER_TEXT_FILL=on`); темп — число досок за такт.
       massFill: () => process.env.OPENQAREER_TEXT_FILL === 'on',
       ...textFillPerTick(process.env.OPENQAREER_TEXT_FILL_PER_TICK),
+      // B891: списочные запросы Oracle включаются отдельно: сначала малая пачка, потом до 50.
+      ...textBulkSize(process.env.OPENQAREER_TEXT_BULK),
       ...(this.workdayDetailFetch ? { fetchDetail: this.workdayDetailFetch } : {}),
     });
   }
@@ -1529,11 +1572,7 @@ export class MultiSourceVacancyEngine {
     ) {
       return;
     }
-    if (
-      this.clusters.length === 0 &&
-      typeof this.pool.countClusters === 'function' &&
-      this.pool.countClusters() > 0
-    ) {
+    if (this.clusters.length === 0 && this.poolHasClusters()) {
       if (options.hydrateDisk === false && typeof this.pool.loadClustersPage === 'function') {
         return;
       }
@@ -1608,6 +1647,11 @@ export class MultiSourceVacancyEngine {
     // ошибка загрузки роняла процесс обслуживания (exit 1); ошибку видит вызывающий.
     load.finally(() => this.descriptionLoads.delete(id)).catch(() => undefined);
     return load;
+  }
+
+  /** B891: из карточек каталога (id кластеров) те, у которых нет текста; без хранилища с признаком — никакие. */
+  public catalogClustersWithoutText(clusterIds: readonly string[]): ReadonlySet<string> {
+    return this.pool.catalogClustersWithoutText?.(clusterIds) ?? new Set<string>();
   }
 
   /**
@@ -1726,7 +1770,11 @@ export class MultiSourceVacancyEngine {
     if (kind === 'hh') return this.checkHhLiveness(vacancy);
     if (!this.linkProbe || !isPublicHttpUrl(vacancy.url)) return 'unknown';
     const outcome = await this.linkProbe(vacancy.url);
-    return judgeLinkOutcome(outcome, vacancy.url).verdict;
+    const judgement = judgeLinkOutcome(outcome, vacancy.url);
+    if (judgement.verdict === 'gone') {
+      logGoneEvidence('opened_check', { id, url: vacancy.url, status: outcome.status, ...judgement });
+    }
+    return judgement.verdict;
   }
 
   private async checkHhLiveness(vacancy: UnifiedVacancy): Promise<LivenessVerdict> {
@@ -1796,6 +1844,22 @@ export class MultiSourceVacancyEngine {
   public reopenFalselyGone(ids: readonly string[]): void {
     this.reinstateVacancies(ids);
     this.pool.markSeen?.(ids, Date.now());
+  }
+
+  /**
+   * B878: снятая по адресу без доски возвращается уже с адресом, который открывается.
+   * Порядок важен: сначала прежняя группа отпускает запись (она держит старый адрес и
+   * сама на новый его не меняет), потом пишется адрес, и только затем возврат и сведение.
+   */
+  public restoreWithUrl(id: string, url: string): void {
+    const buried = this.pool.getVacancyIncludingExpired?.(id);
+    if (!buried) return;
+    const keyed = this.reclusterMode.mode === 'keyed';
+    if (keyed) detachRecordByOwnKeys(this.keyedStore(), buried);
+    const provenance = { ...buried.provenance, sourceUrl: url };
+    this.pool.mergeSourceSlice(buried.provenance.sourceId, [{ ...buried, url, provenance }]);
+    this.reopenFalselyGone([id]);
+    if (keyed) replacePrimaryUrl(this.keyedStore(), id, buried.url, url);
   }
 
   private retireGone(id: string): void {
@@ -2368,11 +2432,7 @@ export class MultiSourceVacancyEngine {
   }
 
   private ensureLoadedClusters(): void {
-    if (
-      this.clusters.length === 0 &&
-      typeof this.pool.countClusters === 'function' &&
-      this.pool.countClusters() > 0
-    ) {
+    if (this.clusters.length === 0 && this.poolHasClusters()) {
       this.clusters = typeof this.pool.loadClusters === 'function' ? this.pool.loadClusters() : [];
       this.clusterBuilder = new IncrementalClusterBuilder(this.clusters);
     }
@@ -2501,7 +2561,7 @@ export class MultiSourceVacancyEngine {
   }
 
   private handleExpiredVacancies(goneVacancyIds: readonly string[]): void {
-    if (this.clusters.length === 0 && this.pool.countClusters() > 0) {
+    if (this.clusters.length === 0 && this.poolHasClusters()) {
       this.clusters = this.pool.loadClusters();
     }
     const goneSet = new Set(goneVacancyIds);
@@ -2594,6 +2654,40 @@ export class MultiSourceVacancyEngine {
    * pressed it by hand (B161 review §2).
    */
   public async syncDue(nowMs: number = Date.now()): Promise<SourceSyncOutcome[]> {
+    const { companyLane, live, rechecks } = this.pickDueSources(nowMs);
+    const tickStartedAt = Date.now();
+    const pastDeadline = (): boolean => Date.now() - tickStartedAt >= this.laneStartBudgetMs;
+    const [lane, rest] = await Promise.all([
+      mapUntilDeadline(
+        companyLane,
+        COMPANY_LANE_CONCURRENCY,
+        (source) => this.syncWithinLane(source.id, nowMs),
+        pastDeadline,
+      ),
+      Promise.all([
+        ...live.map((source) => this.syncWithinLane(source.id, nowMs)),
+        ...rechecks.map((source) => this.recheckDeadSource(source.id, nowMs)),
+      ]),
+    ]);
+    const outcomes = [...lane.done, ...rest];
+    this.pauseRateLimitedHosts(outcomes);
+    this.lastTickStats = {
+      selected: companyLane.length + live.length + rechecks.length,
+      synced: outcomes.filter((outcome) => outcome.status === 'healthy').length,
+      errors: outcomes.filter((outcome) => outcome.status === 'error').length,
+      deferred: lane.deferred,
+      durationMs: Date.now() - tickStartedAt,
+    };
+    this.reclusterIfChanged();
+    return outcomes;
+  }
+
+  /** Выбор площадок такта: полоса каналов компаний, живые уровни 2–3 и повторные проверки мёртвых. */
+  private pickDueSources(nowMs: number): {
+    companyLane: VacancySourceConfig[];
+    live: VacancySourceConfig[];
+    rechecks: VacancySourceConfig[];
+  } {
     this.admitRolloutDay(nowMs);
     const due = Array.from(this.sources.values())
       .filter((source) => source.enabled && !source.requiresQuery && this.isDue(source, nowMs))
@@ -2611,35 +2705,36 @@ export class MultiSourceVacancyEngine {
     const ready = admitPaced(
       due.filter(
         (source) =>
-          !deadIds.has(source.id) && !this.holdSource(source) && !this.running.has(source.id),
+          !deadIds.has(source.id) &&
+          !this.holdSource(source) &&
+          !this.running.has(source.id) &&
+          (this.hostPausedUntil.get(sourceHost(source)) ?? 0) <= nowMs,
       ),
       [...this.running.keys()].flatMap((id) => this.sources.get(id) ?? []),
       (source) => source.targetUrl,
     );
-    const companyLane = pickCompanyLane(
+    const companyLane = pickCompanyLaneWithRetries(
       ready.filter((source) => tierOf(source) === 1),
       COMPANY_LANE_LIMIT,
       companyLanePerHost,
       sourceHost,
+      (source) => this.scheduler.failureStreak(source.id) > 0,
     );
     const live = pickWave(
       ready.filter((source) => tierOf(source) !== 1),
       SYNC_BATCH_LIMIT - rechecks.length,
       tierOf,
     );
-    const outcomes = (
-      await Promise.all([
-        mapWithConcurrency(companyLane, COMPANY_LANE_CONCURRENCY, (source) =>
-          this.syncWithinLane(source.id, nowMs),
-        ),
-        Promise.all([
-          ...live.map((source) => this.syncOne(source.id, undefined, nowMs)),
-          ...rechecks.map((source) => this.recheckDeadSource(source.id, nowMs)),
-        ]),
-      ])
-    ).flat();
-    this.reclusterIfChanged();
-    return outcomes;
+    return { companyLane, live, rechecks };
+  }
+
+  private pauseRateLimitedHosts(outcomes: readonly SourceSyncOutcome[]): void {
+    for (const outcome of outcomes) {
+      if (outcome.status !== 'error' || !/\b429\b/.test(outcome.message ?? '')) continue;
+      const source = this.sources.get(outcome.sourceId);
+      if (source)
+        this.hostPausedUntil.set(sourceHost(source), Date.now() + HOST_RATE_LIMIT_PAUSE_MS);
+    }
   }
 
   /** Опрос канала компании с потолком ожидания: зависший сайт не держит место полосы. */
@@ -2680,6 +2775,11 @@ export class MultiSourceVacancyEngine {
     const interval = source.refreshIntervalMinutes * TIER_INTERVAL_FACTOR[tierOf(source)];
     const status = this.scheduler.isSourceDue(source.id, interval, nowMs);
     return status.due;
+  }
+
+  /** B903: итог последнего планового такта для строки журнала. */
+  public getLastTickStats(): SyncTickStats {
+    return this.lastTickStats;
   }
 
   public getScheduler(): PoliteScheduler {
@@ -2996,8 +3096,32 @@ function yieldTurn(): Promise<void> {
   return new Promise<void>((resolve) => setImmediate(resolve));
 }
 
+/** B886: досок в работе сразу. Замер 22.12: 16 списков по 1,7 МБ разом добавили процессу 160–190 МБ. */
+const TEXT_FETCH_MAX_IN_FLIGHT = 8;
+
 /** B891: досок за такт из env; пусто, не число или вне 1–16 — без значения (берётся число читалки). */
 export function textFillPerTick(raw: string | undefined): { familyPerTick?: number } {
   const value = /^\d{1,2}$/u.test(raw ?? '') ? Number(raw) : NaN;
   return value >= 1 && value <= 16 ? { familyPerTick: value } : {};
+}
+
+/**
+ * B891: стоянка цикла в последние 30 с обрывает запросы по таймауту; значение снимает монитор процесса.
+ * B886: в своём потоке запросы от стоянки не зависят, и такт её не ждёт.
+ */
+function textFetchOptions(
+  thread: WorkdayDetailFetch | undefined,
+): Pick<
+  ConstructorParameters<typeof WorkdayDescriptionBackfill>[0],
+  'fetchDetail' | 'maxInFlight' | 'loopStallMs'
+> {
+  return thread
+    ? { fetchDetail: thread, maxInFlight: TEXT_FETCH_MAX_IN_FLIGHT }
+    : { loopStallMs: () => recentEventLoopStallMs(30_000) };
+}
+
+/** B891: размер пачки списочного запроса (2–50); иное значение — по одной карточке. */
+export function textBulkSize(raw: string | undefined): { bulkSize?: number } {
+  const value = /^\d{1,2}$/u.test(raw ?? '') ? Number(raw) : NaN;
+  return value >= 2 && value <= 50 ? { bulkSize: value } : {};
 }

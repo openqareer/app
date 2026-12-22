@@ -536,12 +536,12 @@ function assessCandidateMasterResume(
         ? {
             kind: 'saved_vacancy',
             sourceId: input.savedVacancyId,
-            label: input.title?.trim() || 'Сохранённая вакансия',
+            label: input.title?.trim() || t('Сохранённая вакансия'),
             capturedAt: evaluatedAt,
           }
         : {
             kind: 'candidate_input',
-            label: input.title?.trim() || 'Требования, указанные кандидатом',
+            label: input.title?.trim() || t('Требования, указанные кандидатом'),
             capturedAt: evaluatedAt,
           }
       : null;

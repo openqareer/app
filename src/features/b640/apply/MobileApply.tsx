@@ -4,12 +4,14 @@ import { useShell } from '../shell/ShellContext';
 import { ActionDock, Button, Icon, PrimaryDemoted, type IconName } from '../kit';
 import { MobileSheet } from './MobileSheet';
 import { InlineApply } from './inlineApply';
+import { useOpened } from './useOpened';
 import type { QuestionnaireState } from './FormStep';
 import type { LetterScreenState } from '../../vacancies/vacancyLetterController';
 import type { LetterVariantsState } from './useLetterVariants';
 import type { ApplyStep } from './model/applyModel';
 import { answerOf } from './model/formModel';
 import { missingRequiredLine } from './model/phoneTexts';
+import { shownQuestionText } from './model/standardQuestion';
 
 const SHEET_TITLES: Readonly<Record<ApplyStep, string>> = {
   resume: t('Резюме под эту вакансию'),
@@ -165,7 +167,7 @@ function Questions({
           <li key={question.id}>
             <button type="button" className="ap-row is-q" onClick={() => show('form')}>
               <b>
-                {question.text}
+                {shownQuestionText(question)}
                 {question.required ? ' *' : ''}
               </b>
               <span className="ap-row-v">{answerOf(draft, question.id)}</span>
@@ -193,7 +195,7 @@ export function pending(props: MobileApplyProps): { text: string; warn?: boolean
       (question) => question.required && !answerOf(draft, question.id).trim(),
     );
     if (!missing.length) return null;
-    return { text: missingRequiredLine(missing.map((question) => question.text)), warn: true };
+    return { text: missingRequiredLine(missing.map((question) => shownQuestionText(question))), warn: true };
   }
   return {
     text: props.resumeOk ? t('Осталось одобрить письмо') : t('Осталось одобрить письмо и резюме'),
@@ -264,13 +266,6 @@ function SendButton({
       {t('Откликнуться')}
     </Button>
   );
-}
-
-/** Лист отправки после первого открытия не снимается: он помнит, что отклик уже уходит. */
-export function useOpened(open: boolean): boolean {
-  const [opened, setOpened] = useState(open);
-  if (open && !opened) setOpened(true);
-  return open || opened;
 }
 
 /** Окно отклика на 390 (g06): одна страница, письмо, резюме, анкета и отправка — листами. */

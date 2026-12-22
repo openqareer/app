@@ -2,6 +2,8 @@ import { poolRepackMode } from './vacancies/poolRepack';
 import { schedulePoolRepack } from './vacancies/poolRepackSchedule';
 import { headRecheckMode } from './vacancies/headRecheck';
 import { scheduleHeadRecheck } from './vacancies/headRecheckSchedule';
+import { scheduleWorkdayRestore } from './vacancies/workdayRestore';
+import { WORKDAY_RESTORE } from './vacancies/workdayRestoreList';
 import { createHttpLinkProbe } from './vacancies/linkLivenessProbe';
 import { ReviewTicker } from './companyDirectory/readingRules/reviewTicker';
 import { ReviewAgent } from './companyDirectory/readingRules/reviewAgent';
@@ -41,6 +43,9 @@ import { createJsonLineLog } from './maintenance/jsonLineLog';
 import { startDiskTelemetry } from './vacancies/diskCapacity';
 import { hideNoTextMode } from './vacancies/catalogTextHidden';
 import { scheduleCatalogTextScan } from './vacancies/catalogTextScanSchedule';
+import { scheduleFirstWindowMarks } from './vacancies/catalogFirstWindowMarks';
+import { createWalGate } from './vacancies/textFillGuard';
+import { scheduleTextNeedFill } from './vacancies/textNeedFillSchedule';
 import {
   addressFillMode,
   scheduleCatalogAddressFill,
@@ -65,6 +70,7 @@ import { playwrightModuleSpecifier } from './linkedinPool/playwrightModule';
 import { createScriptPageRenderer, launchSiteRenderBrowser } from './vacancies/scriptPageRenderer';
 import { createRenderInWorker } from './vacancies/siteRenderInWorker';
 import { createHhTransportInWorker } from './vacancies/hhFetchInWorker';
+import { createTextFetchInWorker } from './vacancies/textFetchInWorker';
 import { existsSync } from 'node:fs';
 import { Worker } from 'node:worker_threads';
 import type { LinkedinPoolExecutorConfig } from './linkedinPool/companyPageExecutorPolicy';
@@ -76,6 +82,7 @@ import { startStallProfile } from './maintenance/stallProfile';
 import { startHeapProfile } from './maintenance/heapProfile';
 import { recordEventLoopStall } from './vacancies/freehire/atsFuse';
 import { RoleLinkStep } from './vacancies/titleParse/roleLinkStep';
+import { rulesRevision } from './vacancies/titleParse/rulesRevision';
 import { SemanticBackfill } from './vacancies/titleParse/semanticBackfill';
 import { describeFailure, unfreezeLiveTitles } from './vacancies/titleParse/titleFreeze';
 import {
@@ -109,7 +116,7 @@ import { scheduleCatalogPlaceBackfill } from './vacancies/catalogPlaceBackfillSc
 import { scheduleCatalogFuturePublished } from './vacancies/catalogFuturePublishedSchedule';
 import { scheduleSalaryLabelBackfill } from './vacancies/salaryLabelBackfillSchedule';
 import { scheduleRemoteScopeBackfill } from './vacancies/remoteScopeBackfillSchedule';
-import { scheduleSemanticCoverIndex } from './vacancies/semanticCoverIndex';
+import { scheduleDuplicateIndexDrop } from './vacancies/duplicateIndexDrop';
 import { scheduleCityPlaces } from './vacancies/cityPlacesSchedule';
 import { scheduleMatchFacts } from './vacancies/matchFactsSchedule';
 import { schedulePoolCounts } from './vacancies/poolCountsSchedule';
@@ -127,6 +134,8 @@ import { scheduleSiteDiscovery } from './companyDirectory/siteDiscovery/siteDisc
 import { scheduleFreehireRepo } from './companyDirectory/freehire/freehireRepoSchedule';
 import { scheduleFreehirePages } from './companyDirectory/freehire/freehirePagesSchedule';
 import { shutdownMaintenance } from './maintenance/maintenanceShutdown';
+import { readDiskCapacity } from './vacancies/diskCapacity';
+import { checkpointInWorker, createWalCheckpointer } from './maintenance/walCheckpointer';
 import { createStorePassMark } from './maintenance/storePassMark';
 
 /**
@@ -136,6 +145,7 @@ import { createStorePassMark } from './maintenance/storePassMark';
  * (`recluster: keyed`); полная пересборка на проде не помещается в память.
  */
 const STATEMENT_TOP_EVERY_MS = 600_000;
+const WAL_CHECKPOINT_EVERY_MS = 15_000;
 const STATEMENT_TOP_LIMIT = 15;
 const config = readServerConfig(process.env);
 const log = createJsonLineLog();
@@ -153,6 +163,13 @@ setInterval(
   () => log.info({ top: statementTally.take(STATEMENT_TOP_LIMIT) }, 'sqlite-statement-top'),
   STATEMENT_TOP_EVERY_MS,
 ).unref();
+// B901: WAL сбрасывается сам по паузам между чтениями основного потока, отдельным потоком; результат в журнале.
+const walCheckpointer = createWalCheckpointer({
+  run: checkpointInWorker(config.databasePath),
+  readWalMb: () => readDiskCapacity(config.databasePath)?.walSizeMb ?? 0,
+  log,
+});
+setInterval(() => void walCheckpointer.tick(), WAL_CHECKPOINT_EVERY_MS).unref();
 // B761: временно, до разбора держателя памяти — снимается отдельным PR. До сборки
 // движка, чтобы в профиль попала база процесса.
 await startHeapProfile(log);
@@ -231,12 +248,28 @@ const hhFetchInWorker = existsSync(hhFetchWorkerFile)
       log: (fields, message) => log.warn(fields, message),
     })
   : undefined;
+// B886: запрос и разбор текста вакансий в своём потоке. Включает `OPENQAREER_TEXT_FETCH_THREAD=on`;
+// без него дочитка идёт прежним путём, в этом процессе.
+const textFetchWorkerFile = new URL('./text-fetch-worker.mjs', import.meta.url);
+const TEXT_FETCH_HEAP_MB = 192;
+const textFetchInWorker =
+  process.env.OPENQAREER_TEXT_FETCH_THREAD === 'on' && existsSync(textFetchWorkerFile)
+    ? createTextFetchInWorker({
+        spawn: () =>
+          new Worker(textFetchWorkerFile, {
+            resourceLimits: { maxOldGenerationSizeMb: TEXT_FETCH_HEAP_MB },
+          }),
+        log: (fields, message) => log.warn(fields, message),
+      })
+    : undefined;
 // B759: SIGTERM отменяет обход — курсор сохраняется по прочитанному, а не через минуту ожидания.
 const collection = new AbortController();
 const composed = composeVacancyEngine({
   databasePath: config.databasePath,
   signal: collection.signal,
   registerRequestedAts: true,
+  registry: 'write',
+  registryLog: log,
   linkedinBudget,
   linkedinFetch,
   renderScriptPage,
@@ -248,6 +281,7 @@ const composed = composeVacancyEngine({
   // B756: где стоит выборка hh.ru — соединение, тело или цикл событий процесса.
   onHhFetch: (event) => hhFetchSummary.record(event),
   ...(hhFetchInWorker ? { hhDirect: hhFetchInWorker.transport } : {}),
+  ...(textFetchInWorker ? { textFetchThread: textFetchInWorker.fetchDetail } : {}),
   // HTTP ждёт запись на главном потоке: между транзакциями кластеров ему нужен зазор.
   clusterWritePause: pauseClusterWrite,
 });
@@ -376,7 +410,7 @@ const worker = new MaintenanceWorker({
     semanticDatabase,
     (reason) => log.error({ reason }, 'title-grade-step-failed'),
     (stages) => log.info({ ...stages }, 'title-parse-slow-step'),
-    config.release,
+    rulesRevision(),
   ),
   ...(titleModelParser
     ? {
@@ -484,6 +518,7 @@ function shutdown(signal: string): Promise<void> {
       collection.abort();
       // Выборки в потоке получают отказ сразу: обход сохраняет курсор по прочитанному.
       void hhFetchInWorker?.close();
+      void textFetchInWorker?.close();
     },
     stopWorker: () => worker.stop(),
     startup: restoreInFlight,
@@ -533,6 +568,15 @@ try {
     hideNoTextMode(process.env.OPENQAREER_HIDE_NO_TEXT),
     log,
   );
+  // B891: очередь «текст нужен» для строк пула, записанных до неё; без неё обход их не видит.
+  scheduleTextNeedFill(semanticDatabase, log);
+  // B891: отметка «текста нет» для первых окон списков и ленты главной; страница читает только её.
+  scheduleFirstWindowMarks(
+    semanticDatabase,
+    createWalGate(),
+    () => readDiskCapacity(semanticDatabase.location() ?? undefined)?.walSizeMb ?? 0,
+    log,
+  );
   // B897: адреса и карточки каталога для вакансий без английского слага; `off`/`count` — OPENQAREER_CATALOG_ADDRESS_FILL.
   scheduleCatalogAddressFill(
     semanticDatabase,
@@ -550,6 +594,12 @@ try {
     },
     log,
   );
+  // B878: разовый возврат вакансий Workday, подтверждённых открытыми.
+  scheduleWorkdayRestore(semanticDatabase, {
+    entries: WORKDAY_RESTORE,
+    restore: (id, url) => composed.engine.restoreWithUrl(id, url),
+    log: (event) => console.info(JSON.stringify(event)),
+  });
   // B878: порог 15 и 8 ГБ свободных — сообщение владельцу, раз в сутки.
   startDiskTelemetry(
     config.databasePath,
@@ -628,8 +678,8 @@ try {
   stopJobs.push(scheduleCatalogFuturePublished(semanticDatabase, log));
   // B803: открытая статистика заработков, раз в неделю.
   stopJobs.push(scheduleOpenStatisticsJob(semanticDatabase, log));
-  // B725: покрывающий индекс подбора — один раз, вне старта веб-процесса.
-  stopJobs.push(scheduleSemanticCoverIndex(semanticDatabase, log));
+  // B878: два индекса, повторяющие соседние, — один раз, с прогревом.
+  stopJobs.push(scheduleDuplicateIndexDrop(semanticDatabase, log));
   // B702: узкая таблица фактов подбора — переносится порциями, один раз.
   stopJobs.push(scheduleMatchFacts(semanticDatabase, log));
   // B879: города склеек — изменившиеся и один раз старые.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RESUME_EDIT_VARIANT_HINT, withoutWishRequest } from './resumeEditReply';
+import { resumeEditVariantHint, withoutWishRequest } from './resumeEditReply';
 
 describe('withoutWishRequest (B786, приёмка 29.11)', () => {
   it('убирает просьбу сказать, что поправить: окна пожелания у k06 нет', () => {
@@ -10,7 +10,7 @@ describe('withoutWishRequest (B786, приёмка 29.11)', () => {
     const result = withoutWishRequest(message);
     expect(result).not.toMatch(/скажите|что именно поправить/u);
     expect(result).toContain('Правка формулировки по «Россети Цифра» готова ниже');
-    expect(result).toContain(RESUME_EDIT_VARIANT_HINT);
+    expect(result).toContain(resumeEditVariantHint());
   });
 
   it('не трогает реплику, где «Другой вариант» назван без просьбы', () => {
@@ -25,7 +25,7 @@ describe('withoutWishRequest (B786, приёмка 29.11)', () => {
       'Правка ниже, встанет в резюме после «Применить». Напишите, что изменить в формулировке, и я предложу другую.';
     const result = withoutWishRequest(message);
     expect(result).not.toMatch(/Напишите/u);
-    expect(result).toBe(`Правка ниже, встанет в резюме после «Применить».\n\n${RESUME_EDIT_VARIANT_HINT}`);
+    expect(result).toBe(`Правка ниже, встанет в резюме после «Применить».\n\n${resumeEditVariantHint()}`);
   });
 
   it('вопрос кандидату без просьбы о пожелании остаётся', () => {

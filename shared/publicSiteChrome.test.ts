@@ -43,7 +43,6 @@ describe('B569: public chrome has one link list', () => {
       'Тарифы',
       'Вопросы',
       'Скачать',
-      'Блог',
     ]);
     expect(PUBLIC_NAV.map((item) => item.href)).toEqual([
       '/#how',
@@ -52,7 +51,6 @@ describe('B569: public chrome has one link list', () => {
       '/#tariffs',
       '/#faq',
       '/#download',
-      '/blog',
     ]);
     for (const html of [
       renderToStaticMarkup(React.createElement(PublicHeader, props)),
@@ -126,7 +124,7 @@ describe('B569: public chrome has one link list', () => {
     expect(catalogChromeHeader()).toContain('href="/#vacancies" aria-current="page"');
     expect(sectionForPath('/faq')).toBe('faq');
     expect(sectionForPath('/tariffs')).toBe('tariffs');
-    expect(sectionForPath('/blog/some-article')).toBe('blog');
+    expect(sectionForPath('/blog/some-article')).toBeUndefined();
     expect(sectionForPath('/')).toBeUndefined();
     expect(sectionForPath('/vacancies/moscow')).toBe('vacancies');
     expect(sectionForPath('/tools/resume')).toBe('tools');

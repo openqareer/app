@@ -4410,10 +4410,16 @@ const READERS: Readonly<Record<AtsProvider, BoardReader>> = {
         url !== 'https://taleez.com/apply/' + text(job.token) || !job.id) throw new Error(UNREADABLE);
     if (job.jobStatus === 'CLOSED' || job.jobStatus === 'ARCHIVED') return [];
     if (job.jobStatus !== 'PUBLISHED' || (job.visibility !== 'PUBLIC' && job.visibility !== 'INTERNAL_AND_PUBLIC') || !text(job.label)) throw new Error(UNREADABLE);
+    const body = text(job.jobDesc);
+    const plain = htmlToFeedText(body).trim();
+    if (!plain || plain === htmlToFeedText(text(job.label)).trim()) throw new Error(UNREADABLE);
+    const description = [body, text(job.profileDesc), text(job.companyDesc)]
+      .filter((section) => section.trim())
+      .join('<br><br>');
     return [buildJsonVacancy({
       sourceId, context, externalId: String(job.id), title: text(job.label),
       company: employer(text(job.company), context, board), location: text(record(job.location).city) || undefined,
-      isRemote: job.remote === true, description: htmlToFeedText(text(job.jobDesc)) || text(job.label),
+      isRemote: job.remote === true, description, fullDescription: description,
       skills: [], url, publishedAt: fromLooseDate(job.datePosted),
     })];
   },
@@ -4703,7 +4709,8 @@ const READERS: Readonly<Record<AtsProvider, BoardReader>> = {
       const offices = [xmlTag(position, 'office'), ...xmlTags(position, 'office')]
         .map((office) => office.trim())
         .filter((office, index, all) => office.length > 0 && all.indexOf(office) === index);
-      const description = [
+      const fullDescription = personioText(position);
+      const facts = [
         xmlTag(position, 'department'),
         xmlTag(position, 'recruitingCategory'),
         xmlTag(position, 'seniority'),
@@ -4719,7 +4726,8 @@ const READERS: Readonly<Record<AtsProvider, BoardReader>> = {
         company,
         location: offices.join(', ') || undefined,
         isRemote: offices.some((office) => /remote|remotely|удалён/i.test(office)),
-        description: description || title,
+        description: fullDescription || facts || title,
+        fullDescription: fullDescription || undefined,
         skills: [],
         employmentType:
           [xmlTag(position, 'employmentType'), xmlTag(position, 'schedule')]
@@ -4835,6 +4843,18 @@ function xmlTags(xml: string, tag: string): string[] {
     .filter(Boolean);
 }
 
+/** Разделы вакансии Personio: заголовок и разметка каждого `<jobDescription>`, по порядку. */
+function personioText(position: string): string {
+  return [...position.matchAll(/<jobDescription>([\s\S]*?)<\/jobDescription>/gi)]
+    .map((match) => {
+      const body = xmlTag(match[1] ?? '', 'value');
+      const heading = xmlTag(match[1] ?? '', 'name');
+      return body && heading ? `<p>${heading}</p>${body}` : body;
+    })
+    .filter(Boolean)
+    .join('');
+}
+
 function readBamboohr(
   payload: unknown,
   context: JsonAdapterContext,
@@ -4860,7 +4880,8 @@ function readBamboohr(
       company: employer('', context, board),
       location: place,
       isRemote: job.isRemote === true || job.locationType === '1' || /remote/i.test(status),
-      description: text(job.jobDescription) || title,
+      description: text(job.fullDescription) || text(job.jobDescription) || title,
+      fullDescription: text(job.fullDescription) || undefined,
       skills: text(job.departmentLabel) ? [text(job.departmentLabel)] : [],
       employmentType: status || undefined,
       url: `https://${board}.bamboohr.com/careers/${id}`,

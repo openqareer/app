@@ -168,7 +168,7 @@ describe('документ публичного каталога (B209)', () => 
     expect(html).not.toContain('<article lang=');
   });
 
-  it('закрывает от индекса карточку вне индексируемого набора, но оставляет ссылки', () => {
+  it('карточка с давним наблюдением остаётся без noindex, но без JobPosting', () => {
     const html = renderVacancyDocument(buildVacancyDetail(cluster())!);
     // 11.11: живая страница без noindex; вне набора она просто не в sitemap.
     expect(html).not.toContain('noindex');
@@ -509,16 +509,16 @@ describe('JobPosting single-copy public document', () => {
   it('keeps text boundaries between headings, paragraphs and list requirements', () => {
     const detail = buildVacancyDetail(
       cluster({ salary: { from: 100000, to: 150000, currency: 'USD' } }),
-      '## Responsibilities\n\nFirst paragraph.\n\nSecond paragraph.\n\n- Python\n- SQL',
+      '## Responsibilities\n\nFirst paragraph.\n\nSecond paragraph.\n\n- Python\n- SQL\n- Five years of production experience',
       undefined,
       new Date('2026-09-06T12:00:00.000Z'),
     )!;
     const document = parseTestDocument(renderVacancyDocument(detail));
     const description = document.querySelector('[itemprop="description"]')!;
     expect(description.textContent?.replace(/\s+/gu, ' ').trim()).toBe(
-      'Responsibilities First paragraph. Second paragraph. Python SQL',
+      'Responsibilities First paragraph. Second paragraph. Python SQL Five years of production experience',
     );
-    expect(description.querySelectorAll('li')).toHaveLength(2);
+    expect(description.querySelectorAll('li')).toHaveLength(3);
   });
 
   it('preserves allowed applicant country for remote work without inventing a city', () => {
@@ -551,7 +551,7 @@ describe('JobPosting single-copy public document', () => {
         canonicalCompany: 'Acme" onload="alert(1)',
         salary: { from: 100000, to: 150000, currency: 'USD' },
       }),
-      'Description <script>alert(2)</script> with evidence.',
+      `Description <script>alert(2)</script> with evidence. ${'Duties and requirements. '.repeat(5)}`,
       undefined,
       new Date('2026-09-06T12:00:00.000Z'),
     )!;
@@ -565,8 +565,9 @@ describe('JobPosting single-copy public document', () => {
     expect(
       document.querySelectorAll('script:not([type="application/ld+json"]):not([src])'),
     ).toHaveLength(0);
-    const unindexed = renderVacancyDocument({ ...detail, indexable: false });
-    expect(unindexed).not.toContain('noindex');
-    expect(unindexed).not.toContain('itemtype="https://schema.org/JobPosting"');
+    // B904: the sitemap set no longer decides on the markup.
+    const unlisted = renderVacancyDocument({ ...detail, indexable: false });
+    expect(unlisted).not.toContain('noindex');
+    expect(unlisted).toContain('itemtype="https://schema.org/JobPosting"');
   });
 });

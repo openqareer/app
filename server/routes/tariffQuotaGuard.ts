@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { FEATURE_PLAN_NAMES, TARIFF_FEATURES, featureLockedMessage, tariffFeatureLabel } from '../billing/tariffFeatures';
 import type { AccountBoundBilling } from '../billing/accountBoundBilling';
@@ -52,12 +53,12 @@ function consumeTariffQuota(
 ): boolean {
   const now = new Date().toISOString();
   if (!billing) {
-    sendError(reply, request, 503, 'billing_unavailable', 'Тариф сейчас не удалось проверить. Попробуйте ещё раз через минуту.', true);
+    sendError(reply, request, 503, 'billing_unavailable', t('Тариф сейчас не удалось проверить. Попробуйте ещё раз через минуту.'), true);
     return false;
   }
   if (key === 'applications' && billing.ladder.applicationsGuarded(candidateId, unitKey, now)) {
     request.log.warn({ guard: 'applications_per_day' }, 'automation-guard');
-    sendError(reply, request, 429, 'too_many_requests', 'Слишком много откликов за сутки. Попробуйте завтра.', true);
+    sendError(reply, request, 429, 'too_many_requests', t('Слишком много откликов за сутки. Попробуйте завтра.'), true);
     return false;
   }
   const result = billing.consumeQuota(candidateId, key, unitKey, now);

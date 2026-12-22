@@ -26,6 +26,7 @@ import {
 } from '../src/features/site/SalaryCalculatorPage';
 import { localizedArticleSitemapPaths } from '../shared/guides/localizedRoutes';
 import { writeLocalizedPages } from './prerender-localized';
+import { writeAuthShells } from './prerender-auth-shells';
 import { LoginPage, SignupPage } from '../src/features/site/AuthPages';
 import { LandingPage } from '../src/features/site/LandingPage';
 import { PublicHeader, PublicFooter } from '../src/features/site/PublicSiteChrome';
@@ -61,7 +62,7 @@ import {
 import { SitePathContext } from '../src/features/site/siteLanguageContext';
 import { applyLanguageHead } from '../shared/siteLanguageHead';
 import { publicPathViolation } from '../shared/seoSlugPolicy';
-import { interviewSitemapUrls } from '../server/seo/sitemapXml';
+import { interviewSitemapUrls } from '../server/seo/interviewSitemapUrls';
 import {
   LEGAL_DOCS,
   LEGAL_PACK_PUBLISHED_AT,
@@ -689,9 +690,16 @@ async function writeAuthFirstPaintStyles(distDirectory: string): Promise<string>
  */
 async function writeAuthPages(html: string, distDirectory: string, hints: string): Promise<void> {
   const stylesheet = await writeAuthFirstPaintStyles(distDirectory);
+  const head = `${hints}<link rel="stylesheet" href="${stylesheet}">`;
+  const shell = pageHead(html, { ...AUTH_PAGES[0], title: 'OpenQareer' })
+    .replace('</head>', () => `${head}</head>`)
+    .replace(/<link rel="canonical"[^>]*>/u, '<meta name="robots" content="noindex, follow">');
+  await writeAuthShells(distDirectory, (markup) =>
+    shell.replace(EMPTY_ROOT, bootstrapRoot(markup)),
+  );
   for (const page of AUTH_PAGES) {
     const document = pageHead(html, page)
-      .replace('</head>', `${hints}<link rel="stylesheet" href="${stylesheet}"></head>`)
+      .replace('</head>', `${head}</head>`)
       .replace(
         /<link rel="canonical"[^>]*>/u,
         `<link rel="canonical" href="${SITE_ORIGIN}${page.path}"><meta name="robots" content="noindex, follow">`,

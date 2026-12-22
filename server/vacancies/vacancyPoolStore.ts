@@ -237,6 +237,8 @@ export interface VacancyPoolStore {
   upsertCluster(cluster: VacancyCluster): void;
   deleteCluster(clusterId: string): void;
   countClusters(): number;
+  /** B901: есть ли хоть один кластер; `count(*)` по 460 тыс. строк на старте стоил 8 с. */
+  hasClusters?(): boolean;
   /** B485: пересчёт итогов каталога — только процесс обслуживания. */
   recomputeCatalogTotals?(observedAt: string, computedAt?: string): CatalogTotalsRow;
   /** То же порциями с паузами: очередь обслуживания не стоит весь проход. */
@@ -257,6 +259,8 @@ export interface VacancyPoolStore {
   clusterKeysReady?(): boolean;
   /** Materialized public catalog (B229); absent while its bounded backfill runs. */
   loadCatalogEntriesPage?(query: CatalogEntriesQuery): CatalogEntriesPage;
+  /** B891: из заданных карточек каталога (id кластеров) те, у которых нет текста. */
+  catalogClustersWithoutText?(clusterIds: readonly string[]): ReadonlySet<string>;
   loadCatalogListings?(): Array<{
     place: string;
     placeLabel: string;
@@ -358,7 +362,17 @@ export interface VacancyPoolStore {
   reloadVacanciesWithoutFullText?(sourceId: string, ids: readonly string[]): UnifiedVacancy[];
   /** B891: хватает ли места на диске, чтобы дозаполнять тексты; неизвестно — хватает. */
   hasRoomForTextBackfill?(): boolean;
-  textFillGateState?(): { open: boolean; wal: boolean; room: boolean; walMb: number };
+  /** B886: описания нет на самой площадке: из очереди до изменения записи или на 14 дней. */
+  markTextAbsent?(vacancies: readonly UnifiedVacancy[]): void;
+  /** B886: площадки, у которых есть записи в очереди на текст. */
+  sourcesNeedingText?(): ReadonlySet<string>;
+  textFillGateState?(): {
+    open: boolean;
+    wal: boolean;
+    room: boolean;
+    walMb: number;
+    moving?: boolean;
+  };
   /** B891: площадки с открытой человеком карточкой без текста. */
   sourcesWithDetailTextPriority?(): string[];
   /** B891: текст пришёл в пул — карточка возвращается в каталог. */

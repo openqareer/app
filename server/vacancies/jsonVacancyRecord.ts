@@ -142,6 +142,8 @@ export function fromIso(value: unknown): string {
   return Number.isNaN(parsed) ? UNKNOWN_PUBLISHED_AT : new Date(parsed).toISOString();
 }
 
+const RFC_822_DATE = /^(?:[a-z]{3}, )?\d{1,2} [a-z]{3} \d{4} .*(?:GMT|[+-]\d{4})$/i;
+
 /** `2026-08-27 09:00:00` and `2026-08-14` are both dates these boards return. */
 export function fromLooseDate(value: unknown): string {
   // `2026-07-31 22:26:40 UTC` — форма Recruitee; часовой пояс словами Date.parse
@@ -150,6 +152,9 @@ export function fromLooseDate(value: unknown): string {
     .trim()
     .replace(/\s+UTC$/i, '');
   if (!raw) return UNKNOWN_PUBLISHED_AT;
+  // `Mon, 21 Dec 2026 18:08:48 +0100` — форма pubDate в RSS: пояс уже назван.
+  if (RFC_822_DATE.test(raw) && !Number.isNaN(Date.parse(raw)))
+    return new Date(Date.parse(raw)).toISOString();
   const parsed = Date.parse(raw.includes(' ') ? raw.replace(' ', 'T') + 'Z' : raw);
   return Number.isNaN(parsed) ? UNKNOWN_PUBLISHED_AT : new Date(parsed).toISOString();
 }

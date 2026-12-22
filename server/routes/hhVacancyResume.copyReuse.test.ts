@@ -41,3 +41,17 @@ describe('B787: черновик-копия с закрытой вакансии
     expect(next.copies).toEqual({ open: { ...draft, stage: 'hidden' } });
   });
 });
+
+describe('B868: копию переписали под другую вакансию', () => {
+  const chosen = { ...base, choices: { closed: 'copy-1', third: 'src' } };
+
+  it('прежняя вакансия ею больше не откликается', () => {
+    const next = saveHhCopy(chosen, 'open', { ...draft, stage: 'hidden' });
+    expect(next.choices).toEqual({ third: 'src' });
+  });
+
+  it('свой выбор копии вакансия сохраняет', () => {
+    const own = { ...base, choices: { closed: 'copy-1' } };
+    expect(saveHhCopy(own, 'closed', draft).choices).toEqual({ closed: 'copy-1' });
+  });
+});

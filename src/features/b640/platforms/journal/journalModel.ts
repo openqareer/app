@@ -1,5 +1,7 @@
 import type { LinkedinJournalEvent, LinkedinJournalMonth } from '../../../../../shared/b640LinkedinJournal';
 import { dativeNameRu } from '../../../today/dativeNameRu';
+import { interfaceLocale, t } from '../../../../../shared/i18n/t';
+import { isRussianInterface } from '../../../../../shared/i18n/dates';
 import { formatWhen } from '../format';
 
 export interface JournalRowView {
@@ -12,23 +14,26 @@ export interface JournalRowView {
 const quoted = (text: string | null): string => (text ? `«${text}»` : '');
 
 function title(event: LinkedinJournalEvent): string {
-  if (event.kind === 'replied') return `${event.contact?.name ?? 'Контакт'} ответил`;
-  if (event.kind === 'post_published') return 'Пост опубликован';
-  if (event.kind === 'comment_published') return 'Комментарий опубликован';
-  return 'Убрано из очереди';
+  if (event.kind === 'replied')
+    return event.contact?.name
+      ? t('{name} ответил', { name: event.contact.name })
+      : t('Контакт ответил');
+  if (event.kind === 'post_published') return t('Пост опубликован');
+  if (event.kind === 'comment_published') return t('Комментарий опубликован');
+  return t('Убрано из очереди');
 }
 
-const TAG: Readonly<Record<LinkedinJournalEvent['kind'], JournalRowView['tag']>> = {
-  replied: { text: 'ответил', ok: true },
-  post_published: { text: 'опубликован', ok: false },
-  comment_published: { text: 'опубликован', ok: false },
-  removed: { text: 'убран', ok: false },
-};
+const tags = (): Readonly<Record<LinkedinJournalEvent['kind'], JournalRowView['tag']>> => ({
+  replied: { text: t('ответил'), ok: true },
+  post_published: { text: t('опубликован'), ok: false },
+  comment_published: { text: t('опубликован'), ok: false },
+  removed: { text: t('убран'), ok: false },
+});
 
 /** Строка журнала a05c: что было, текст публикации и когда; реакций и ответов LinkedIn не читаем. */
 export function journalRow(event: LinkedinJournalEvent): JournalRowView {
   const sub = [quoted(event.text), formatWhen(event.at) ?? ''].filter(Boolean).join(' · ');
-  return { id: event.id, title: title(event), sub, tag: TAG[event.kind] };
+  return { id: event.id, title: title(event), sub, tag: tags()[event.kind] };
 }
 
 /** Последний «ответил» на первой странице — он ведёт экран (секция `lead` макета). */
@@ -42,18 +47,22 @@ const FLEETING: Readonly<Record<string, string>> = { Павел: 'Павлу', �
 /** «Павел» → «Павлу»: имя в дательном для «Написать …». */
 export function givenNameDative(fullName: string): string {
   const given = fullName.trim().split(/\s+/u)[0] ?? '';
+  if (!isRussianInterface()) return given;
   return FLEETING[given] ?? dativeNameRu(`${given} Иванов`).split(' ')[0] ?? given;
 }
 
 export const givenName = (fullName: string): string => fullName.trim().split(/\s+/u)[0] ?? fullName;
 
-const MONTH = new Intl.DateTimeFormat('ru-RU', { month: 'long', timeZone: 'UTC' });
+const monthName = (date: Date): string =>
+  new Intl.DateTimeFormat(interfaceLocale(), { month: 'long', timeZone: 'UTC' }).format(date);
 
 /** «За ноябрь»: месяц итогов в именительном (все месяцы мужского рода, «за» его не меняет). */
 export function monthTitle(month: LinkedinJournalMonth): string {
   const date = new Date(`${month.month}T12:00:00Z`);
-  const name = Number.isNaN(date.getTime()) ? '' : MONTH.format(date);
-  return name ? `За ${name}` : 'За месяц';
+  const name = Number.isNaN(date.getTime()) ? '' : monthName(date);
+  return name
+    ? t('За {name}', { name })
+    : t({ id: 'platforms.journal.month', message: 'За месяц' });
 }
 
 export interface JournalTotal {
@@ -65,8 +74,8 @@ export interface JournalTotal {
 /** Итоги месяца: посты, комментарии, ответы; реакций LinkedIn не читаем — строки нет. */
 export function journalTotals(month: LinkedinJournalMonth): readonly JournalTotal[] {
   return [
-    { id: 'posts', label: 'Посты', value: month.posts },
-    { id: 'comments', label: 'Комментарии', value: month.comments },
-    { id: 'replies', label: 'Ответы', value: month.replies },
+    { id: 'posts', label: t('Посты'), value: month.posts },
+    { id: 'comments', label: t('Комментарии'), value: month.comments },
+    { id: 'replies', label: t({ id: 'platforms.journal.replies', message: 'Ответы' }), value: month.replies },
   ];
 }

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { getCompanyRegistry, type CompanyRegistry } from '../domain/companyRegistry';
@@ -65,7 +66,7 @@ async function handleGetCompany(
   if (!company) {
     return reply.status(404).send({
       error: 'company_not_found',
-      message: 'Компания не найдена в реестре',
+      message: t('Компания не найдена в реестре'),
     });
   }
   return { company };

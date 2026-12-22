@@ -76,8 +76,12 @@ document.addEventListener('click', (e) => {
     history.pushState({}, '', '/profile/edit/experience/1967');
     const isNew = el.closest('#c2');
     formBox().innerHTML = form(full, isNew ? (window.__newTicks || tick('abc123', true) + tick('def456', false))
-      : tick('abc123', true) + tick('def456', true));
+      : (window.__editTicks || tick('abc123', true) + tick('def456', true)));
+    window.__editing = el.closest('[data-qa="resume-profile-experience-checkable-item"]').id;
+    document.getElementById('description').value =
+      document.querySelector('#' + window.__editing + ' [data-qa="position-description"]').textContent;
   }
+  if (qa === 'list-add') window.__editing = null;
   if (qa === 'list-add') formBox().innerHTML = form(empty,
     window.__ticks + '<button data-qa="profile-resumes-list-expand-button">ещё 1</button>');
   if (qa === 'profile-resumes-list-expand-button') { el.remove(); document.getElementById('ticks').insertAdjacentHTML('beforeend', window.__folded); }
@@ -93,7 +97,9 @@ document.addEventListener('click', (e) => {
   if (qa === 'resume-profile-experience-checkable-item-checkbox') window.__untickedByClick = 1;
   if (qa === 'profile-layout-save-button') {
     const area = document.getElementById('description');
-    if (area) {
+    if (area && window.__editing) {
+      document.querySelector('#' + window.__editing + ' [data-qa="position-description"]').textContent = area.value;
+    } else if (area) {
       document.getElementById('list').insertAdjacentHTML('beforeend',
         `<div class="group"><div data-qa="company-name-title">ООО «Ромашка»</div>
 <div data-qa="resume-profile-experience-checkable-item" id="c2"><input type="checkbox" readonly data-qa="resume-profile-experience-checkable-item-checkbox" checked>
@@ -113,6 +119,7 @@ fn place() -> PlaceKey {
         employer: "Ромашка".into(),
         position: "Руководитель отдела продаж".into(),
         was: WAS.into(),
+        exact: false,
     }
 }
 
@@ -209,7 +216,7 @@ fn copies_the_original_into_a_new_place_ticked_only_here_and_unticks_the_origina
     assert_eq!(got[23], "saved", "{got:?}");
     assert_eq!(
         out["results"][25],
-        json!({"code": "read", "added": true, "originalTicked": false, "endKept": true})
+        json!({"code": "read", "added": true, "originalTicked": false, "endKept": true, "single": true})
     );
     assert_eq!(count(&out, "profile-layout-save-button"), 2);
     assert_eq!(
@@ -425,7 +432,7 @@ fn reads_back_the_original_still_ticked() {
     };
     assert_eq!(
         out["results"][0],
-        json!({"code": "read", "added": true, "originalTicked": true, "endKept": false})
+        json!({"code": "read", "added": true, "originalTicked": true, "endKept": false, "single": false})
     );
 }
 
@@ -470,7 +477,7 @@ fn reads_back_a_new_place_that_lost_its_end_date() {
     };
     assert_eq!(
         out["results"].as_array().and_then(|r| r.last()).cloned(),
-        Some(json!({"code": "read", "added": true, "originalTicked": true, "endKept": false}))
+        Some(json!({"code": "read", "added": true, "originalTicked": true, "endKept": false, "single": true}))
     );
 }
 
@@ -771,4 +778,165 @@ fn form_state_codes_stay_inside_the_log_alphabet() {
         form_state_notes(&json!({"code": "form_gone"})),
         vec![("form_state", "form_gone".to_string())]
     );
+}
+
+/// A hidden copy reused for one more vacancy (live walk 21.12.2026): the original
+/// is no longer ticked here, the earlier reworded version of it is.
+const PREVIOUS: &str = "Вырастил отдел продаж с 5 до 12 человек и переписал воронку заново";
+
+fn reused_copy() -> String {
+    let previous = card("c3", "Руководитель отдела продаж", PREVIOUS, true)
+        .replace("3 года", "Март 2019 — Май 2023");
+    list(&group("ООО «Ромашка»", &previous)).replacen(
+        r#"data-qa="resume-profile-experience-checkable-item-checkbox" checked"#,
+        r#"data-qa="resume-profile-experience-checkable-item-checkbox""#,
+        1,
+    )
+}
+
+#[test]
+fn replaces_the_earlier_reworded_version_in_a_reused_copy() {
+    let setup = format!("{PAGE}window.__previous = 1;");
+    let found = run(
+        &reused_copy(),
+        PATH,
+        &setup,
+        &[previous_version_script(&fields(), NOW)],
+    );
+    let Some(found) = found else {
+        return;
+    };
+    assert_eq!(found["results"][0]["code"], "previous", "{found}");
+    let previous = PlaceKey {
+        was: found["results"][0]["text"].as_str().unwrap().to_string(),
+        exact: true,
+        ..place()
+    };
+
+    let out = run(&reused_copy(), PATH, &setup, &[untick_script(&previous)]).unwrap();
+    assert_eq!(
+        clicks(&out),
+        ["resume-profile-experience-checkable-item-checkbox"]
+    );
+}
+
+#[test]
+fn takes_no_earlier_version_it_cannot_tell_apart() {
+    let second = card("c4", "Руководитель отдела продаж", "Ещё одна версия", true)
+        .replace("3 года", "Март 2019 — Май 2023");
+    let other_dates = card("c5", "Руководитель отдела продаж", PREVIOUS, true);
+    for html in [
+        reused_copy().replacen(
+            "<div id=\"form\">",
+            &format!("{}<div id=\"form\">", group("ООО «Ромашка»", &second)),
+            1,
+        ),
+        list(&group("ООО «Ромашка»", &other_dates)),
+        list(""),
+    ] {
+        let Some(out) = run(
+            &html,
+            PATH,
+            PAGE,
+            &[previous_version_script(&fields(), NOW)],
+        ) else {
+            return;
+        };
+        let expected = if html.contains("Ещё одна версия") {
+            "versions_ambiguous"
+        } else {
+            "absent"
+        };
+        assert_eq!(codes(&out), [expected], "{html}");
+        assert!(clicks(&out).is_empty());
+    }
+}
+
+#[test]
+fn tells_the_new_place_from_an_earlier_version_that_starts_alike() {
+    let alike = format!("{NOW} по-старому");
+    let new = card("c4", "Руководитель отдела продаж", NOW, true);
+    let old = card("c3", "Руководитель отдела продаж", &alike, false);
+    let html = list(&group("ООО «Ромашка»", &format!("{old}{new}")));
+    let previous = PlaceKey {
+        was: alike,
+        exact: true,
+        ..place()
+    };
+    let Some(out) = run(
+        &html,
+        PATH,
+        PAGE,
+        &[
+            read_back_script(&previous, NOW, None),
+            new_place_ticks_script(&previous, NOW, HASH),
+        ],
+    ) else {
+        return;
+    };
+    assert_eq!(out["results"][0]["originalTicked"], false, "{out}");
+    assert_eq!(clicks(&out), ["resume-profile-experience-checkable-item-edit"]);
+}
+
+/// A reused copy moves to the next vacancy by rewriting its own version in place:
+/// nothing is added to the profile and no tick is touched.
+fn rewrite_previous() -> Vec<String> {
+    let previous = PlaceKey {
+        was: PREVIOUS.into(),
+        exact: true,
+        ..place()
+    };
+    let mut scripts = polled(new_place_ticks_script(&previous, PREVIOUS, HASH), 3);
+    scripts.extend(polled(rewrite_script(NOW, PREVIOUS, HASH), 4));
+    scripts.extend(polled(item_save_script(HASH), 2));
+    scripts.push(RELOADED.to_string());
+    scripts.push(read_back_script(&previous, NOW, None));
+    scripts
+}
+
+const ONLY_HERE: &str = "window.__editTicks = tick('abc123', true) + tick('def456', false);";
+
+#[test]
+fn rewrites_the_earlier_version_without_adding_a_place() {
+    let setup = format!("{PAGE}{ONLY_HERE}");
+    let Some(out) = run(&reused_copy(), PATH, &setup, &rewrite_previous()) else {
+        return;
+    };
+    assert_eq!(
+        out["results"].as_array().and_then(|r| r.last()).cloned(),
+        Some(json!({"code": "read", "added": true, "originalTicked": false, "endKept": true, "single": true})),
+        "{:?}",
+        codes(&out)
+    );
+    assert_eq!(count(&out, "list-add"), 0);
+    assert_eq!(count(&out, "profile-layout-save-button"), 1);
+    assert_eq!(
+        count(&out, "resume-profile-experience-checkable-item-checkbox"),
+        0
+    );
+    no_resume_tick_clicked(&out);
+}
+
+#[test]
+fn leaves_an_earlier_version_that_another_resume_uses() {
+    let Some(out) = run(&reused_copy(), PATH, PAGE, &rewrite_previous()) else {
+        return;
+    };
+    assert!(codes(&out).contains(&"other_resumes_ticked".to_string()));
+    assert_eq!(count(&out, "profile-layout-save-button"), 0);
+}
+
+#[test]
+fn does_not_rewrite_a_form_that_holds_other_text() {
+    let setup = format!(
+        "{PAGE}document.getElementById('form').innerHTML = form(full, tick('abc123', true));\
+history.pushState({{}}, '', '/profile/edit/experience/1967');\
+document.getElementById('description').value = 'Текст другого места';"
+    );
+    let scripts = [rewrite_script(NOW, PREVIOUS, HASH), item_save_script(HASH)];
+    let Some(out) = run(&list(""), PATH, &setup, &scripts) else {
+        return;
+    };
+    assert_eq!(codes(&out), ["form_unexpected", "form_missing"]);
+    assert!(clicks(&out).is_empty());
 }

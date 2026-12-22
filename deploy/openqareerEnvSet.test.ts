@@ -248,13 +248,25 @@ describe('openqareer-env-set: дозаполнение текстов (B891)', (
     writeFileSync(file, '');
     return file;
   };
-  it('флаг принимает только on и off', () => {
+  it.each(['OPENQAREER_TEXT_FILL', 'OPENQAREER_TEXT_FETCH_THREAD'])(
+    'флаг %s принимает только on и off',
+    (key) => {
+      const file = fresh();
+      for (const value of ['on', 'off']) {
+        expect(run(`${key}=${value}\n`, file)).toContain('set');
+      }
+      for (const value of ['1', 'true', 'ON', '']) {
+        expect(() => run(`${key}=${value}\n`, file)).toThrow(/unexpected shape/u);
+      }
+    },
+  );
+  it('размер пачки Oracle — 2–50, выключается 0 или off', () => {
     const file = fresh();
-    for (const value of ['on', 'off']) {
-      expect(run(`OPENQAREER_TEXT_FILL=${value}\n`, file)).toContain('set');
+    for (const value of ['2', '10', '50', '0', 'off']) {
+      expect(run(`OPENQAREER_TEXT_BULK=${value}\n`, file)).toContain('set');
     }
-    for (const value of ['1', 'true', 'ON', '']) {
-      expect(() => run(`OPENQAREER_TEXT_FILL=${value}\n`, file)).toThrow(/unexpected shape/u);
+    for (const value of ['1', '51', '100', '05', 'on', '-2', '']) {
+      expect(() => run(`OPENQAREER_TEXT_BULK=${value}\n`, file)).toThrow(/unexpected shape/u);
     }
   });
   it('число досок за такт — целое от 1 до 16', () => {
@@ -274,7 +286,11 @@ describe('openqareer-env-set: пережатие и перепроверка (B8
   it('принимают off, count и on', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
     writeFileSync(file, '');
-    for (const key of ['OPENQAREER_POOL_REPACK', 'OPENQAREER_HEAD_RECHECK']) {
+    for (const key of [
+      'OPENQAREER_POOL_REPACK',
+      'OPENQAREER_HEAD_RECHECK',
+      'OPENQAREER_CATALOG_ADDRESS_FILL',
+    ]) {
       for (const value of ['off', 'count', 'on']) {
         expect(run(`${key}=${value}\n`, file)).toContain('set');
       }

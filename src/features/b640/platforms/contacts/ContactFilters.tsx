@@ -1,8 +1,8 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { Icon } from '../../kit';
 import { ContactPane, type PaneProps } from './ContactPanes';
-import { contactsWord } from './contactsModel';
-import { KINDS, KIND_LABELS, activeCount, chipsOf, kindLabel, withoutChip, type ContactKind } from './contactsFilters';
+import { KINDS, activeCount, chipsOf, kindLabel, kindLabels, withoutChip, type ContactKind } from './contactsFilters';
+import { t } from '../../../../../shared/i18n/t';
 
 export interface ContactFiltersProps extends PaneProps {
   readonly total: number;
@@ -14,14 +14,14 @@ export interface ContactFiltersProps extends PaneProps {
 
 function Popover({ kind, ...props }: ContactFiltersProps & { kind: ContactKind }) {
   return (
-    <div className="vt-pop" id={`pop-${kind}`} role="dialog" aria-label={`Фильтр: ${KIND_LABELS[kind]}`}>
+    <div className="vt-pop" id={`pop-${kind}`} role="dialog" aria-label={t('Фильтр: {kind}', { kind: kindLabels()[kind] })}>
       <ContactPane {...props} kind={kind} />
       <div className="vt-pop-foot">
         <button className="btn is-quiet" type="button" onClick={props.onReset}>
-          Сбросить
+          {t('Сбросить')}
         </button>
         <button className="btn is-primary" type="button" onClick={() => props.onOpenKind(null)}>
-          Показать {props.total} {contactsWord(props.total)}
+          {t('Показать {total} {count, plural, one {контакт} few {контакта} many {контактов} other {контакта}}', { total: String(props.total), count: props.total })}
         </button>
       </div>
     </div>
@@ -33,12 +33,12 @@ export function ContactChips({ filters, onChange, onReset }: Pick<ContactFilters
   const chips = chipsOf(filters);
   if (chips.length === 0) return null;
   return (
-    <ul className="vt-chips ct-chips" aria-label="Выбранные фильтры">
+    <ul className="vt-chips ct-chips" aria-label={t('Выбранные фильтры')}>
       {chips.map((chip) => (
         <li key={`${chip.kind}:${chip.id}`}>
           <span className="vt-chip">
             {chip.label}
-            <button type="button" aria-label={`Убрать: ${chip.label}`} onClick={() => onChange(withoutChip(filters, chip))}>
+            <button type="button" aria-label={t('Убрать: {label}', { label: chip.label })} onClick={() => onChange(withoutChip(filters, chip))}>
               <Icon name="close" />
             </button>
           </span>
@@ -46,7 +46,7 @@ export function ContactChips({ filters, onChange, onReset }: Pick<ContactFilters
       ))}
       <li>
         <button className="vt-reset" type="button" onClick={onReset}>
-          Сбросить всё
+          {t('Сбросить всё')}
         </button>
       </li>
     </ul>
@@ -81,7 +81,7 @@ export function ContactFilterBar(props: ContactFiltersProps) {
   useCloseOnOutside(openKind !== null, root, () => onOpenKind(null));
   const count = activeCount(filters);
   return (
-    <div ref={root} className="vt-filters ct-filters" role="group" aria-label="Фильтры контактов">
+    <div ref={root} className="vt-filters ct-filters" role="group" aria-label={t('Фильтры контактов')}>
       <div className="vt-fbar">
         {KINDS.map((kind) => {
           const open = openKind === kind;
@@ -98,7 +98,7 @@ export function ContactFilterBar(props: ContactFiltersProps) {
       </div>
       <button className="vt-mfilter" type="button" aria-haspopup="dialog" aria-controls="ct-sheet" onClick={props.onOpenSheet}>
         <Icon name="funnel" />
-        {count > 0 ? `Фильтры · ${count}` : 'Фильтры'}
+        {count > 0 ? t('Фильтры · {count}', { count }) : t('Фильтры')}
       </button>
     </div>
   );

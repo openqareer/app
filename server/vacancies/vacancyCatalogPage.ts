@@ -8,13 +8,13 @@
  * читаемом виде, которую поисковик растиражирует. `validThrough` — не поле
  * площадки, а наш собственный срок: дата снятия, если площадка её назвала,
  * иначе публикация + 30 дней; снятую раньше вакансию закрывает ответ `410`.
- * `JobPosting` получает только карточка из индексируемого набора
- * (`seo/catalogIndexing`).
+ * `JobPosting` получает каждая живая карточка с полным текстом, если известны
+ * обязательные поля Google (`canMarkPosting`, B904).
  */
 import { catalogSummarySourceText, type CatalogRuSummary } from '../seo/catalogRuSummary';
 import type { CatalogRuSummaryRead } from '../seo/catalogRuSummaryReader';
 import { RELOCATION_PLACE } from './catalogChips';
-import { SITE_ORIGIN } from '../../shared/aeoSurface';
+import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import { PRIVATE_EMPLOYER, publicEmployerName } from '../../shared/privateEmployer';
 import { isCountryName, latinCityName } from '../../shared/placeNames';
 import { normalizeCityLabel } from '../../shared/cityLabel';
@@ -38,6 +38,7 @@ import {
   INDEXED_CARD_SUMMARY_MIN,
   isIndexableCard,
   isIndexableListing,
+  isLiveCard,
   validThroughOf,
 } from '../seo/catalogIndexing';
 import { hasSearchRestrictedSource } from '../seo/searchRestrictedSources';
@@ -110,7 +111,7 @@ export interface VacancyDetail {
   readonly description: string;
   readonly jsonLd: StructuredGraph;
   readonly vacancy?: UnifiedVacancy;
-  /** False → the page is `noindex, follow` and carries no `JobPosting`. */
+  /** Whether the card may enter the sitemap; `JobPosting` does not depend on it (B904). */
   readonly indexable: boolean;
   /** Language of the employer's own text when its letters are clear; the page chrome stays ru. */
   readonly language?: ProfileLanguage;
@@ -487,6 +488,36 @@ function cardSourceText(
   );
 }
 
+/** The cluster snippet is a cut of the text (`vacancyDeduplicator`): at this length it is not whole. */
+const CLUSTER_SUMMARY_CUT = 300;
+
+/**
+ * B904 (21.12): `JobPosting` used to follow the sitemap set, which also asks for a
+ * known role; on prod 5 of 45 cards had it while about half had their text. Google
+ * needs none of that: the whole text, an employer, a place and a live posting. A
+ * field nobody named is not invented, so a card without one stays unmarked.
+ */
+function canMarkPosting(
+  cluster: VacancyCluster,
+  entry: CatalogEntry,
+  sourceText: string,
+  withdrawnAt: string | undefined,
+  now: Date,
+): boolean {
+  const employer = entry.company.trim();
+  const onlyCutSnippet =
+    sourceText === entry.summary.trim() && entry.summary.length >= CLUSTER_SUMMARY_CUT;
+  return (
+    sourceText.length >= INDEXED_CARD_SUMMARY_MIN &&
+    !onlyCutSnippet &&
+    employer !== '' &&
+    employer !== PRIVATE_EMPLOYER &&
+    hasPostingLocation(entry, cluster.isRemote) &&
+    isLiveCard({ ...entry, ...(withdrawnAt ? { withdrawnAt } : {}) }, now) &&
+    !hasSearchRestrictedSource(cluster.sources)
+  );
+}
+
 /**
  * Карточка вакансии с микроразметкой, или `null`, если адреса у неё нет.
  *
@@ -529,7 +560,7 @@ export function buildVacancyDetail(
   const language = textLanguage(
     vacancy?.fullDescription || vacancy?.description || fullDescription || entry.summary,
   );
-  const markable = indexable && !hasSearchRestrictedSource(cluster.sources);
+  const markable = canMarkPosting(cluster, entry, sourceText, vacancy?.archivedAt, now);
   const posting = markable ? jobPosting(cluster, entry, description, vacancy, language) : undefined;
 
   return {
