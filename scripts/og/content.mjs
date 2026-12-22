@@ -190,7 +190,7 @@ const TRANSLATED = {
       ),
     },
     tariffs: {
-      heading: ['Von der<br>Rollenwahl', 'bis zum<br>Angebot'],
+      heading: ['Von der<br>Rollenwahl', 'bis zum<br>Jobangebot'],
       size: 78,
       card: plans('Angepasster Lebenslauf und Anschreiben', 'im Monat', 'unbegrenzt'),
     },
@@ -201,7 +201,7 @@ const TRANSLATED = {
         'Welche Stellen passen zu meiner Erfahrung?',
         'Warum antwortet niemand auf meine Bewerbungen?',
         'Brauche ich ein Anschreiben?',
-        'Kann ich über ein Angebot verhandeln?',
+        'Kann ich über ein Jobangebot verhandeln?',
       ),
     },
   },
@@ -270,7 +270,7 @@ const TRANSLATED = {
       ]),
     },
     tariffs: {
-      heading: ['Du choix du poste', 'à la proposition'],
+      heading: ['Du choix du poste', 'à la proposition d’embauche'],
       size: 78,
       card: plans('CV et lettre adaptés', 'par mois', 'illimité'),
     },
