@@ -131,7 +131,15 @@ describe('B881: цена на публичной странице', () => {
     const robot = { 'user-agent': GOOGLEBOT };
     installIpCountryResolver(() => 'RU');
 
-    for (const address of ['/en/tariffs', '/en', '/en/tariffs?x=1']) {
+    for (const address of [
+      '/en/tariffs',
+      '/en',
+      '/en/tariffs?x=1',
+      '/de/tariffs',
+      '/es',
+      '/pt-br/tariffs',
+      '/fr',
+    ]) {
       const page = await get(address, robot);
       expect(page.body, address).toContain('<b>$19</b>');
       expect(page.headers['set-cookie']).toBeUndefined();

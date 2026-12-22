@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import {
   inStage,
+  newSyncRecord,
   providerOfSource,
   runTracked,
   summarizeRunning,
@@ -9,9 +10,8 @@ import {
 } from './syncStages';
 
 const record = (patch: Partial<SyncRecord> = {}): SyncRecord => ({
-  provider: 'ats_lever',
+  ...newSyncRecord('ats_lever'),
   startedAtMs: 0,
-  stage: 'other',
   ...patch,
 });
 

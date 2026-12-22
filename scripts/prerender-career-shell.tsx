@@ -26,6 +26,7 @@ import {
 } from '../src/features/site/SalaryCalculatorPage';
 import { localizedArticleSitemapPaths } from '../shared/guides/localizedRoutes';
 import { writeLocalizedPages } from './prerender-localized';
+import { applyLocalizedOgImages } from './prerender-og-images';
 import { writeAuthShells } from './prerender-auth-shells';
 import { LoginPage, SignupPage } from '../src/features/site/AuthPages';
 import { LandingPage } from '../src/features/site/LandingPage';
@@ -59,7 +60,10 @@ import {
   localizedSitemapPaths,
   SOURCE_SITE_LANGUAGE,
 } from '../shared/siteLanguages';
-import { SitePathContext } from '../src/features/site/siteLanguageContext';
+import {
+  SiteLanguageStaticContext,
+  SitePathContext,
+} from '../src/features/site/siteLanguageContext';
 import { applyLanguageHead } from '../shared/siteLanguageHead';
 import { publicPathViolation } from '../shared/seoSlugPolicy';
 import { interviewSitemapUrls } from '../server/seo/interviewSitemapUrls';
@@ -483,23 +487,29 @@ async function writeSalaryTemplate(html: string, distDirectory: string): Promise
   await writeFile(
     `${distDirectory}/salary-market.html`,
     withPageStyles(html, `<link rel="stylesheet" href="${stylesheet}">`)
-      .replace('</body>', '<script src="/assets/oq-chrome-3.js" defer></script></body>')
+      .replace(
+        '</body>',
+        '<script src="/assets/oq-chrome-3.js" defer></script>' +
+          '<script src="/assets/oq-lang-1.js" defer></script></body>',
+      )
       .replace(
         EMPTY_ROOT,
         renderToStaticMarkup(
-          <div className="ps sm-public">
-            <a className="ps-skip" href="#main">
-              К содержимому
-            </a>
-            <PublicHeader
-              onNavigate={() => {}}
-              onLanding={false}
-              signedIn={false}
-              current="tools"
-            />
-            {'%%SALARY_CONTENT%%'}
-            <PublicFooter onNavigate={() => {}} onLanding={false} signedIn={false} planBar />
-          </div>,
+          <SiteLanguageStaticContext.Provider value={true}>
+            <div className="ps sm-public">
+              <a className="ps-skip" href="#main">
+                К содержимому
+              </a>
+              <PublicHeader
+                onNavigate={() => {}}
+                onLanding={false}
+                signedIn={false}
+                current="tools"
+              />
+              {'%%SALARY_CONTENT%%'}
+              <PublicFooter onNavigate={() => {}} onLanding={false} signedIn={false} planBar />
+            </div>
+          </SiteLanguageStaticContext.Provider>,
         ),
       )
       .replace(/<script type="module"[^>]*><\/script>/gu, ''),
@@ -888,6 +898,7 @@ export async function prerenderShells(
     articleStyles: `<link rel="stylesheet" href="${await writeServerPageStyles(distDirectory)}">`,
   });
   await writeAuthPages(html, distDirectory, manifest ? authResourceHints(manifest) : '');
+  await applyLocalizedOgImages(distDirectory);
 
   // Карту сайта отдаёт сервер из живого пула (B209, срез 2), поэтому файла в
   // сборке больше нет. Постоянные адреса всё равно проверяются здесь: сборка

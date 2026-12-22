@@ -8,7 +8,11 @@ import { SliceRecounts } from './sliceRecounts';
 import { atsRolloutAdmits } from './freehire/freehireFeeds';
 import { failureMessage } from './requestTimeout';
 import {
+  emptyChannelTime,
   inStage,
+  newSyncRecord,
+  settleChannelTime,
+  type ChannelTime,
   providerOfSource,
   runTracked,
   summarizeRunning,
@@ -109,6 +113,7 @@ import {
   HhCatalogTextBackfill,
   type HhCatalogTextReport,
 } from './hhCatalogText';
+import { createLoopGate } from './loopGate';
 import { expireClusterSources } from './clusterExpiry';
 import { HH_SEARCH_SOURCE_ID } from './hhSearchState';
 import { syncSection } from '../observability/syncSections';
@@ -116,13 +121,16 @@ import { mapYielding } from './mapYielding';
 import { runStepsYielding } from './yieldingSteps';
 import type { CatalogTotals } from './matchedCatalogSummary';
 import {
+  COMPANY_LANE_ABORT_MS,
   COMPANY_LANE_CONCURRENCY,
   COMPANY_LANE_LIMIT,
   companyLanePerHost,
   COMPANY_LANE_SOURCE_TIMEOUT_MS,
   COMPANY_LANE_START_BUDGET_MS,
   HOST_RATE_LIMIT_PAUSE_MS,
+  laneOrderMs,
   mapUntilDeadline,
+  restsUnresolvable,
   pickCompanyLaneWithRetries,
   pickWave,
 } from './syncWave';
@@ -361,6 +369,29 @@ function hasChangedExistingMembership(
   });
 }
 
+export interface TickChannelTime extends ChannelTime {
+  readonly channels: number;
+  readonly aborted: number;
+}
+
+function emptyTickTime(): TickChannelTime {
+  return { channels: 0, aborted: 0, ...emptyChannelTime() };
+}
+
+function addChannelTime(total: TickChannelTime, record: SyncRecord): TickChannelTime {
+  const time = settleChannelTime(record);
+  return {
+    channels: total.channels + 1,
+    aborted: total.aborted + (record.abort.signal.aborted ? 1 : 0),
+    networkMs: total.networkMs + time.networkMs,
+    pauseMs: total.pauseMs + time.pauseMs,
+    queueMs: total.queueMs + time.queueMs,
+    writeMs: total.writeMs + time.writeMs,
+    otherMs: total.otherMs + time.otherMs,
+    stalledMs: total.stalledMs + time.stalledMs,
+  };
+}
+
 /**
  * Сколько площадок плановый опрос берёт за один такт (такт — 5 минут,
  * `server/index.ts`). Доски работодателей исчисляются сотнями и после запуска
@@ -375,8 +406,11 @@ export interface SyncTickStats {
   readonly selected: number;
   readonly synced: number;
   readonly errors: number;
+  readonly timedOut: number;
   readonly deferred: number;
   readonly durationMs: number;
+  /** B903: время каналов, закончивших опрос с прошлого такта. */
+  readonly time: TickChannelTime;
 }
 
 /**
@@ -512,6 +546,9 @@ function extractErrorHttpDetails(err: unknown): { statusCode?: number; retryAfte
   return { statusCode: resolvedStatus, retryAfterHeader: retryAfterHeader ?? undefined };
 }
 
+/** B903: опрос прерван по сроку: не 404 и не отказ сети. */
+const LANE_ABORTED = 'vacancy_source_lane_aborted';
+
 export class MultiSourceVacancyEngine {
   private listingsCache: { at: number; value: CatalogListingSummary[] | undefined } | null = null;
   /** Whole-catalog total: the one count no listing summary covers. */
@@ -537,9 +574,13 @@ export class MultiSourceVacancyEngine {
     selected: 0,
     synced: 0,
     errors: 0,
+    timedOut: 0,
     deferred: 0,
     durationMs: 0,
+    time: emptyTickTime(),
   };
+  private tickTime = emptyTickTime();
+  private readonly laneAbortMs: number;
   private readonly signal?: AbortSignal;
   private readonly stopReadingGraceMs: number;
   /**
@@ -617,9 +658,11 @@ export class MultiSourceVacancyEngine {
     laneStartBudgetMs?: number;
     /** B759: после отмены площадки не опрашиваются, начатые чтения получают короткий срок. */
     signal?: AbortSignal;
+    laneAbortMs?: number;
     stopReadingGraceMs?: number;
   }) {
     this.signal = options?.signal;
+    this.laneAbortMs = options?.laneAbortMs ?? COMPANY_LANE_ABORT_MS;
     this.stopReadingGraceMs = options?.stopReadingGraceMs ?? STOP_READING_GRACE_MS;
     this.holdSource = options?.holdSource ?? (() => false);
     this.loadRequestedSource = options?.loadRequestedSource;
@@ -1431,6 +1474,8 @@ export class MultiSourceVacancyEngine {
     this.hhCatalogText ??= new HhCatalogTextBackfill({
       perTick: () => this.rate()?.portionFor(HH_TEXT_TICK_MS) ?? HH_TEXT_PER_TICK,
       concurrency: () => this.rate()?.maxInFlight() ?? HH_TEXT_CONCURRENCY,
+      // B901: занятый цикл пропускает через раз: при пропуске шести тактов подряд очередь пустеет.
+      refillAllowed: createLoopGate({ maxDeferrals: 1 }),
       engine: {
         hhTextReady: () => {
           const source = this.sources.get(HH_SEARCH_SOURCE_ID);
@@ -1533,17 +1578,13 @@ export class MultiSourceVacancyEngine {
       : undefined;
     return async (sourceId, limit, excludeIds) => {
       const ids = pool.peekDetailTextPriority?.(sourceId, limit, excludeIds) ?? [];
-      const head = ids.length
-        ? (pool.reloadVacanciesWithoutFullText?.(sourceId, ids) ?? [])
-        : [];
+      const head = ids.length ? (pool.reloadVacanciesWithoutFullText?.(sourceId, ids) ?? []) : [];
       if (head.length >= limit) return head;
       const exclude = [...excludeIds, ...head.map((vacancy) => vacancy.id)];
       const rest = limit - head.length;
       return [
         ...head,
-        ...(await (queue
-          ? queue.take(sourceId, rest, exclude)
-          : load(sourceId, rest, exclude))),
+        ...(await (queue ? queue.take(sourceId, rest, exclude) : load(sourceId, rest, exclude))),
       ];
     };
   }
@@ -1631,10 +1672,24 @@ export class MultiSourceVacancyEngine {
   }
 
   /**
+   * B891: из какой записи читать текст: из самой вакансии, а когда основную вакансию склейки сняли —
+   * из заменившей её.
+   */
+  public textRecordIdFor(recordId: string): string {
+    if (this.pool.getVacancy(recordId)) return recordId;
+    const clusterId = `cluster-${recordId}`;
+    const cluster =
+      this.clusters.find((item) => item.id === clusterId) ??
+      this.getPublicCatalogCluster(clusterId);
+    return cluster?.textRecordId ?? recordId;
+  }
+
+  /**
    * Дочитывает одну hh-карточку по явному действию кандидата и кладёт текст в
    * ту же запись пула. Никакого фонового обхода: один id — один запрос.
    */
-  public loadVacancyDescription(id: string): Promise<VacancyDescriptionLoadResult> {
+  public loadVacancyDescription(requested: string): Promise<VacancyDescriptionLoadResult> {
+    const id = this.textRecordIdFor(requested);
     const existing = this.pool.getVacancy(id);
     if (!existing || existing.provenance.sourceId !== 'src-hh-search' || !this.descriptionLoader) {
       return Promise.resolve({
@@ -1801,7 +1856,12 @@ export class MultiSourceVacancyEngine {
     const judgement = judgeLinkOutcome(outcome, vacancy.url);
     const verdict = this.weighPageVerdict(sourceId, id, judgement.verdict);
     if (verdict === 'gone') {
-      logGoneEvidence('opened_check', { id, url: vacancy.url, status: outcome.status, ...judgement });
+      logGoneEvidence('opened_check', {
+        id,
+        url: vacancy.url,
+        status: outcome.status,
+        ...judgement,
+      });
     }
     return verdict;
   }
@@ -2142,13 +2202,10 @@ export class MultiSourceVacancyEngine {
     const inFlight = this.running.get(sourceId);
     if (inFlight) return inFlight;
     const source = this.sources.get(sourceId);
-    const record: SyncRecord = {
-      provider: providerOfSource(sourceId, source?.type ?? 'unknown'),
-      startedAtMs: Date.now(),
-      stage: 'other',
-    };
+    const record = newSyncRecord(providerOfSource(sourceId, source?.type ?? 'unknown'));
     this.syncRecords.set(sourceId, record);
     const started = runTracked(record, () => this.runSync(sourceId, query, nowMs)).finally(() => {
+      this.tickTime = addChannelTime(this.tickTime, record);
       this.running.delete(sourceId);
       this.syncRecords.delete(sourceId);
     });
@@ -2162,11 +2219,7 @@ export class MultiSourceVacancyEngine {
     query: string | undefined,
     nowMs: number,
   ): Promise<SourceSyncOutcome> {
-    const reading = await untilStopped(
-      this.fetcher!(source, query ? { query } : undefined),
-      this.signal,
-      this.stopReadingGraceMs,
-    );
+    const reading = await this.fetchUnlessAborted(source, query);
     const fetched: UnifiedVacancy[] = Array.isArray(reading) ? reading : reading.vacancies;
     const partial = Array.isArray(reading) ? false : reading.partial;
     // B759: полное чтение площадки повторит следующий старт, а его запись и сведение держали
@@ -2191,6 +2244,8 @@ export class MultiSourceVacancyEngine {
       nowMs,
     });
 
+    const record = this.syncRecords.get(source.id);
+    if (record) record.writing = true;
     const { kept, replaceRefused } = await inStage('write', () =>
       this.acceptReading(source, fetched, nowMs, partial, dropObservedBefore),
     );
@@ -2202,6 +2257,25 @@ export class MultiSourceVacancyEngine {
       kept,
       ...(replaceRefused ? { replaceRefused } : {}),
     };
+  }
+
+  /** Чтение площадки; прерванный по сроку опрос — ошибка площадки, а не остановка службы. */
+  private async fetchUnlessAborted(source: VacancySourceConfig, query: string | undefined) {
+    const lane = this.syncRecords.get(source.id)?.abort.signal;
+    const fetching = untilStopped(
+      this.fetcher!(source, query ? { query } : undefined),
+      this.signal,
+      this.stopReadingGraceMs,
+    );
+    try {
+      const reading = await untilStopped(fetching, lane, 0);
+      // Адаптер мог проглотить отмену и отдать обрубок — он не заменяет срез.
+      if (lane?.aborted) throw new Error(LANE_ABORTED);
+      return reading;
+    } catch (error) {
+      if (lane?.aborted && !this.signal?.aborted) throw new Error(LANE_ABORTED);
+      throw error;
+    }
   }
 
   private async runSync(
@@ -2750,7 +2824,7 @@ export class MultiSourceVacancyEngine {
       mapUntilDeadline(
         companyLane,
         COMPANY_LANE_CONCURRENCY,
-        (source) => this.syncWithinLane(source.id, nowMs),
+        (source) => this.syncWithinLane(source.id, nowMs, true),
         pastDeadline,
       ),
       Promise.all([
@@ -2764,9 +2838,12 @@ export class MultiSourceVacancyEngine {
       selected: companyLane.length + live.length + rechecks.length,
       synced: outcomes.filter((outcome) => outcome.status === 'healthy').length,
       errors: outcomes.filter((outcome) => outcome.status === 'error').length,
+      timedOut: outcomes.filter((outcome) => outcome.status === 'lane_timeout').length,
       deferred: lane.deferred,
       durationMs: Date.now() - tickStartedAt,
+      time: this.tickTime,
     };
+    this.tickTime = emptyTickTime();
     this.reclusterIfChanged();
     return outcomes;
   }
@@ -2778,9 +2855,11 @@ export class MultiSourceVacancyEngine {
     rechecks: VacancySourceConfig[];
   } {
     this.admitRolloutDay(nowMs);
+    const order = (source: VacancySourceConfig): number =>
+      laneOrderMs(lastSyncMs(source), source.itemsActiveTotal, nowMs);
     const due = Array.from(this.sources.values())
       .filter((source) => source.enabled && !source.requiresQuery && this.isDue(source, nowMs))
-      .sort((left, right) => tierOf(left) - tierOf(right) || lastSyncMs(left) - lastSyncMs(right));
+      .sort((left, right) => tierOf(left) - tierOf(right) || order(left) - order(right));
     // Мёртвую площадку плановый опрос не выбирает: вежливость к чужому серверу
     // этим и измеряется (B200). Вердикт снимается только новым замером, поэтому
     // раз в неделю одна такая площадка за такт получает повторный опрос.
@@ -2796,6 +2875,7 @@ export class MultiSourceVacancyEngine {
         (source) =>
           !deadIds.has(source.id) &&
           !this.holdSource(source) &&
+          !this.restsUnresolved(source, nowMs) &&
           !this.running.has(source.id) &&
           (this.hostPausedUntil.get(sourceHost(source)) ?? 0) <= nowMs,
       ),
@@ -2817,6 +2897,16 @@ export class MultiSourceVacancyEngine {
     return { companyLane, live, rechecks };
   }
 
+  private restsUnresolved(source: VacancySourceConfig, nowMs: number): boolean {
+    const record = {
+      lastError: source.lastErrorMessage,
+      failures: this.scheduler.failureStreak(source.id),
+      lastSuccessMs: this.scheduler.lastSuccessMs(source.id),
+      lastSyncedMs: lastSyncMs(source),
+    };
+    return restsUnresolvable(record, nowMs);
+  }
+
   private pauseRateLimitedHosts(outcomes: readonly SourceSyncOutcome[]): void {
     for (const outcome of outcomes) {
       if (outcome.status !== 'error' || !/\b429\b/.test(outcome.message ?? '')) continue;
@@ -2827,7 +2917,11 @@ export class MultiSourceVacancyEngine {
   }
 
   /** Опрос канала компании с потолком ожидания: зависший сайт не держит место полосы. */
-  private syncWithinLane(sourceId: string, nowMs: number): Promise<SourceSyncOutcome> {
+  private syncWithinLane(
+    sourceId: string,
+    nowMs: number,
+    abortable = false,
+  ): Promise<SourceSyncOutcome> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<SourceSyncOutcome>((resolve) => {
       timer = setTimeout(
@@ -2835,9 +2929,18 @@ export class MultiSourceVacancyEngine {
         this.companyLaneSourceTimeoutMs,
       );
     });
-    return Promise.race([this.syncOne(sourceId, undefined, nowMs), timeout]).finally(() =>
-      clearTimeout(timer),
-    );
+    const started = this.syncOne(sourceId, undefined, nowMs);
+    if (abortable) this.abortAfterDeadline(sourceId, started);
+    return Promise.race([started, timeout]).finally(() => clearTimeout(timer));
+  }
+
+  private abortAfterDeadline(sourceId: string, work: Promise<unknown>): void {
+    const record = this.syncRecords.get(sourceId);
+    if (!record) return;
+    const timer = setTimeout(() => {
+      if (!record.writing) record.abort.abort();
+    }, this.laneAbortMs);
+    void work.finally(() => clearTimeout(timer)).catch(() => undefined);
   }
 
   private async recheckDeadSource(sourceId: string, nowMs: number): Promise<SourceSyncOutcome> {

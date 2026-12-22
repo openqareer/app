@@ -116,7 +116,7 @@ import {
 } from './unclusteredCatchUpCursor';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
 import {
   forgetCatalogFirstSeen,
   prepareCatalogProjectionStatements,
@@ -154,8 +154,14 @@ import {
   prepareTextNeedSync,
   TEXT_NEED_TABLE,
 } from './textNeedQueue';
-import { ensureTextCheckMarks, markSigSql, prepareMarkWriter } from './textCheckMarks';
+import {
+  ensureTextCheckMarks,
+  MARK_RULE_VERSION,
+  markSigSql,
+  prepareMarkWriter,
+} from './textCheckMarks';
 import { MATCH_ORDER_SCHEMA } from './vacancyMatchIndex';
+import { OverCapTokens } from './overCapTokens';
 import { VacancyMatchReader, type MatchRowReader } from './vacancyMatchReader';
 import { matchPayload, matchRowMissing, matchRowWriter, parseMatchPayload } from './matchRowTable';
 import { buildSemanticMatchQuery } from './semanticMatchQuery';
@@ -203,6 +209,7 @@ import type {
   ClusterMerge,
 } from './vacancyPoolStore';
 import {
+  catalogEntryRowOfCluster,
   type CatalogEntriesPage,
   type CatalogEntriesQuery,
   type CatalogEntryRow,
@@ -580,7 +587,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     phase: 'clusters',
     rowid: 0,
   };
-  private readonly overCapTokens = new OverCapTokens();
+  private overCapTokensCache?: OverCapTokens;
+
+  private get overCapTokens(): OverCapTokens {
+    this.overCapTokensCache ??= new OverCapTokens(this.database);
+    return this.overCapTokensCache;
+  }
   /** B702: снятые записи подборки читаются вне веб-потока, ответ живёт минуту. */
   private readonly closedSelectionMemo = memoizeClosedSelection(
     () => closedSelectionOffLoop(this.database),
@@ -2503,13 +2515,16 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     clock: () => number = () => performance.now(),
   ): HhTextCandidates {
     const startedAt = clock();
+    const budgetMs = this.hhFirstPass().load()
+      ? HH_TEXT_SCAN_BUDGET_MS
+      : HH_TEXT_FIRST_PASS_BUDGET_MS;
     const want = Math.max(1, Math.min(Math.trunc(limit), 100));
     const ids: string[] = [];
     let scanned = 0;
     let at: HhTextPosition | undefined = parseHhTextCursor(cursor);
     while (at && ids.length < want) {
       if (scanned >= HH_TEXT_SCAN_LIMIT) break;
-      if (scanned > 0 && clock() - startedAt >= HH_TEXT_SCAN_BUDGET_MS) break;
+      if (scanned > 0 && clock() - startedAt >= budgetMs) break;
       const rows = this.hhTextPage(at, HH_TEXT_PAGE);
       if (rows.length === 0) {
         at = nextHhTextPhase(at);
@@ -2523,7 +2538,21 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         if (ids.length >= want) break;
       }
     }
+    if (!at) this.hhFirstPass().save({ done: true });
     return { ids, ...(at ? { cursor: formatHhTextCursor(at) } : {}) };
+  }
+
+  private hhFirstPassCursor?: PassCursor<{ done: boolean }>;
+
+  /** Сменилось правило «нужен текст» — отметки недействительны, и проход снова первый. */
+  private hhFirstPass(): PassCursor<{ done: boolean }> {
+    this.hhFirstPassCursor ??= createPassCursor(this.database, {
+      name: 'hh-text-first-pass',
+      version: String(MARK_RULE_VERSION.hh),
+      accepts: (value): value is { done: boolean } =>
+        typeof (value as { done?: unknown } | null)?.done === 'boolean',
+    });
+    return this.hhFirstPassCursor;
   }
 
   /** Строки ролей активных кампаний: своя позиция, воркер берёт её первой (04.11). */
@@ -2650,13 +2679,27 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     });
   }
 
+  private readonly hhStatements = new Map<string, StatementSync>();
+
+  /** B901: `prepare` на каждую строку стоил на проде около 14 с за 10 минут. */
+  private hhStatement(key: string, sql: () => string): StatementSync {
+    const known = this.hhStatements.get(key);
+    if (known) return known;
+    ensureTextCheckMarks(this.database);
+    const statement = this.database.prepare(sql());
+    this.hhStatements.set(key, statement);
+    return statement;
+  }
+
+  private hhMarkWriter?: (id: string, sig: string) => void;
+
   /** B901: текст берётся один раз на строку, проверенная по отметке не открывается вовсе. */
   private hhTextMarkRow(id: string): HhTextMarkRow | undefined {
-    ensureTextCheckMarks(this.database);
     const needsText = hhNeedsTextOn('txt', 'pexp', 'pshort', 'phidden');
     const unseen = 'p.expired_at IS NULL AND m.id IS NULL';
-    return this.database
-      .prepare(
+    return this.hhStatement(
+      'row',
+      () =>
         // MATERIALIZED: иначе SQLite разворачивает подзапрос и берёт текст 13 раз на строку.
         `WITH one AS MATERIALIZED (SELECT p.id AS id, ${markSigSql('hh', 'p')} AS sig, ${unseen} AS unseen,
                         p.expired_at AS pexp,
@@ -2670,12 +2713,10 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
          SELECT id, sig, unseen AS checked,
                 CASE WHEN unseen AND ${needsText} THEN 1 ELSE 0 END AS need
            FROM one`,
-      )
-      .get(id) as HhTextMarkRow | undefined;
+    ).get(id) as HhTextMarkRow | undefined;
   }
 
   private hhTextPage(at: HhTextPosition, size: number): HhTextRow[] {
-    ensureTextCheckMarks(this.database);
     return at.phase === 'catalog' ? this.hhCatalogPage(at, size) : this.hhPoolPage(at, size);
   }
 
@@ -2683,7 +2724,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private markHhTextSeen(rows: readonly HhTextMarkRow[]): void {
     const seen = rows.filter((row) => row.checked === 1 && row.need !== 1);
     if (seen.length === 0) return;
-    const mark = prepareMarkWriter(this.database, 'hh');
+    this.hhMarkWriter ??= prepareMarkWriter(this.database, 'hh');
+    const mark = this.hhMarkWriter;
     this.inTransaction(() => seen.forEach((row) => mark(row.id, row.sig as string)));
   }
 
@@ -2691,8 +2733,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private hhCatalogPage(at: HhTextPosition, size: number): HhTextRow[] {
     const needsText = hhNeedsTextOn('txt', 'pexp', 'pshort', 'phidden');
     const unseen = 'p.id IS NOT NULL AND p.expired_at IS NULL AND m.id IS NULL';
-    return this.database
-      .prepare(
+    return this.hhStatement(
+      'catalog',
+      () =>
         `SELECT id, ms, key, sig, unseen AS checked,
                 CASE WHEN unseen AND ${needsText} THEN 1 ELSE 0 END AS need
              FROM (SELECT substr(c.cluster_id, 9) AS id, c.published_ms AS ms, c.entry_key AS key,
@@ -2711,15 +2754,15 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
                       AND c.published_ms <= ? AND (c.published_ms < ? OR c.entry_key > ?)
                     ORDER BY c.published_ms DESC, c.entry_key ASC
                     LIMIT ?)`,
-      )
-      .all(at.ms, at.ms, at.key, size) as unknown as HhTextRow[];
+    ).all(at.ms, at.ms, at.key, size) as unknown as HhTextRow[];
   }
 
   private hhPoolPage(at: HhTextPosition, size: number): HhTextRow[] {
     const needsText = hhNeedsTextOn('txt', 'pexp', 'pshort', 'phidden');
     const unseen = 'c.cluster_id IS NULL AND p.expired_at IS NULL AND m.id IS NULL';
-    return this.database
-      .prepare(
+    return this.hhStatement(
+      'pool',
+      () =>
         `SELECT id, ms, key, sig, unseen AS checked,
                 CASE WHEN unseen AND ${needsText} THEN 1 ELSE 0 END AS need
            FROM (SELECT i.id AS id, i.published_ms AS ms, i.id AS key, p.expired_at AS pexp,
@@ -2736,8 +2779,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
                     AND i.published_ms <= ? AND (i.published_ms < ? OR i.id > ?)
                   ORDER BY i.published_ms DESC, i.id ASC
                   LIMIT ?)`,
-      )
-      .all(at.ms, at.ms, at.key, size) as unknown as HhTextRow[];
+    ).all(at.ms, at.ms, at.key, size) as unknown as HhTextRow[];
   }
 
   /** Обходы за текстом идут по одному: иначе их чтения K площадок встают в один оборот цикла. */
@@ -3699,6 +3741,35 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     });
   }
 
+  /**
+   * B891: текст и ссылка карточки переехали на другую запись склейки. Адрес страницы остаётся тем,
+   * что стоит в списках и sitemap; карточки без строки каталога он не создаёт.
+   */
+  retargetClusterText(cluster: VacancyCluster): void {
+    this.inTransaction(() => {
+      this.prepareClusterUpsert().run(
+        cluster.id,
+        cluster.id,
+        cluster.canonicalTitle,
+        cluster.canonicalCompany,
+        JSON.stringify(cluster),
+        cluster.vacanciesCount,
+        Date.now(),
+        serializeRepresentative(cluster),
+      );
+      this.writeClusterKeys(cluster);
+      const stored = this.database
+        .prepare('SELECT path FROM catalog_entries WHERE cluster_id = ?')
+        .get(cluster.id) as { path: string } | undefined;
+      const entry = catalogEntryRowOfCluster(cluster);
+      if (!stored || !entry) return;
+      writeCatalogEntry(cluster, prepareCatalogProjectionStatements(this.database), {
+        ...entry,
+        path: stored.path,
+      });
+    });
+  }
+
   deleteCluster(clusterId: string): void {
     this.inTransaction(() => this.deleteClusterRows(clusterId));
   }
@@ -4168,6 +4239,8 @@ interface HhTextPosition {
 const HH_TEXT_PAGE = 50;
 /** B901: вызов кончается по времени, даже если нужных строк не набрано; дальше с той же позиции. */
 const HH_TEXT_SCAN_BUDGET_MS = 100;
+/** Пока первый проход не расставил отметки, вызову нужно вдвое больше, иначе очередь пустеет. */
+const HH_TEXT_FIRST_PASS_BUDGET_MS = 200;
 const HH_TEXT_SCAN_LIMIT = 2_000;
 /** Цели кампаний, чей подбор считался за последние 14 дней: активные кампании. */
 const HH_TEXT_TARGET_TTL_MS = 14 * 24 * 60 * 60 * 1_000;
@@ -4309,44 +4382,4 @@ function gainedFullText(previous: UnifiedVacancy | undefined, stored: UnifiedVac
 
 function sum(values: readonly number[]): number {
   return values.reduce((total, value) => total + value, 0);
-}
-
-/** Сколько живёт память о токенах за потолком: корзина «group» за час не станет редкой. */
-export const OVER_CAP_TOKENS_TTL_MS = 60 * 60_000;
-
-/**
- * B761: токены, чья корзина достигла потолка. Без памяти каждый такой токен в каждой
- * партии заново читал 2 000 строк индекса (12,5 % профиля после стоп-листа). Раз в
- * `OVER_CAP_TOKENS_TTL_MS` память сбрасывается — токен, ставший редким, вернётся.
- * Там же точные размеры таких корзин: их считает сторона, где все токены за потолком.
- */
-class OverCapTokens {
-  private keys = new Set<string>();
-  private exact = new Map<string, number>();
-  private since: number | undefined;
-
-  has(key: string, nowMs: number): boolean {
-    this.expire(nowMs);
-    return this.keys.has(key);
-  }
-
-  add(key: string): void {
-    this.keys.add(key);
-  }
-
-  exactSize(key: string, nowMs: number): number | undefined {
-    this.expire(nowMs);
-    return this.exact.get(key);
-  }
-
-  rememberExact(key: string, size: number): void {
-    this.exact.set(key, size);
-  }
-
-  private expire(nowMs: number): void {
-    if (this.since !== undefined && nowMs - this.since < OVER_CAP_TOKENS_TTL_MS) return;
-    this.keys = new Set();
-    this.exact = new Map();
-    this.since = nowMs;
-  }
 }

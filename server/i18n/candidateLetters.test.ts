@@ -148,7 +148,8 @@ describe('B845: язык письма вне запроса', () => {
     );
 
   it('берёт выбор аккаунта, только если язык ему открыт', async () => {
-    expect(await language('anna')).toBe('de');
+    // B874: выбран немецкий, но кабинет на нём не выпущен — письмо идёт по-английски.
+    expect(await language('anna')).toBe('en');
     expect(await language('boris')).toBe('ru');
   });
 

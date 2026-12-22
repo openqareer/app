@@ -14,4 +14,9 @@ describe('B901: фоновый проход уступает занятому ц
     const seen = Array.from({ length: 14 }, () => gate());
     expect(seen.flatMap((open, index) => (open ? [index] : []))).toEqual([6, 13]);
   });
+
+  it('может уступать через раз', () => {
+    const gate = createLoopGate({ sample: () => 1, maxDeferrals: 1 });
+    expect([gate(), gate(), gate(), gate()]).toEqual([false, true, false, true]);
+  });
 });

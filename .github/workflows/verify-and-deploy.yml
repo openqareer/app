@@ -819,11 +819,16 @@ jobs:
     environment: production
     permissions:
       contents: read
+      # B901: starts «Desktop release» when one is due.
+      actions: write
     steps:
       - name: Fetch the deploy script
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sparse-checkout: scripts
+          # B901: the release check reads APP_PATHS from the release workflow.
+          sparse-checkout: |
+            scripts
+            .github/workflows
           path: deploy-src
           persist-credentials: false
 
@@ -927,9 +932,9 @@ jobs:
           /favicon.svg|image/svg+xml
           /apple-touch-icon.png|image/png
           /og-cover.jpg|image/jpeg
-          /og/home.png|image/png
-          /og/salaries.png|image/png
-          /og/vacancies.png|image/png
+          /og/home-v2.png|image/png
+          /og/salaries-v2.png|image/png
+          /og/vacancies-v2.png|image/png
           /robots.txt|text/plain
           /llms.txt|text/markdown
           /llms-full.txt|text/markdown
@@ -1040,3 +1045,28 @@ jobs:
       - name: Remove runner SSH material
         if: always()
         run: rm -f "$HOME/.ssh/openqareer_deploy" "$HOME/.ssh/known_hosts"
+
+      # B901: the schedule of «Desktop release» did not fire once on 22.12, so a
+      # deploy starts it too — at most once in two hours and only for app changes.
+      # A dispatch is the one event GITHUB_TOKEN can create (B771); the release
+      # takes the commit production serves and decides again on its own.
+      - name: Start the desktop release when one is due
+        if: github.ref == 'refs/heads/main'
+        # The site is already live; a failed start must not mark the deploy failed.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          published="$(curl -fsS --max-time 15 -H 'Cache-Control: no-cache' https://openqareer.com/desktop/latest.json | jq -r '.pub_date // ""')"
+          commit="$(curl -fsS --max-time 15 https://openqareer.com/api/v1/desktop/release | jq -r '.data.commit // ""')"
+          changed="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${commit}...${GITHUB_SHA}" \
+            --jq '[.files[] | .filename, (.previous_filename // empty)]')" || changed=null
+          runs="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/desktop-release.yml/runs?branch=main&per_page=30" \
+            --jq '[.workflow_runs[] | select(.event != "pull_request") | {createdAt: .created_at, status}]')"
+          verdict="$(jq -n --arg published "$published" --argjson changed "$changed" --argjson runs "$runs" \
+            '{publishedAt: $published, changedFiles: $changed, runs: $runs}' | node deploy-src/scripts/desktop-release-due.mjs)"
+          echo "$verdict"
+          case "$verdict" in
+            start*) gh workflow run desktop-release.yml --repo "$GITHUB_REPOSITORY" --ref main ;;
+          esac

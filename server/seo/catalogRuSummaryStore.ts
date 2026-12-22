@@ -6,6 +6,7 @@
  * reads one row per card page. Candidates are the cards that can be indexed
  * (a known salary, employer, role, seen within 14 days), newest first.
  */
+import { nextTurn } from '../data/chunkedRows';
 import { poolPayload, registerPoolText } from '../vacancies/poolText';
 import type { DatabaseSync } from 'node:sqlite';
 import { CARD_SEEN_WITHIN_DAYS } from './catalogIndexing';
@@ -38,6 +39,14 @@ export const SUMMARY_RECHECK_MS = 86_400_000;
 export const SUMMARY_MAX_ATTEMPTS = 3;
 const SUMMARY_RETRY_MS = 6 * 3_600_000;
 const DAY_MS = 86_400_000;
+/** Строк каталога в одном окне чтения кандидатов. */
+const SCAN_WINDOW = 500;
+/**
+ * B901: вызов кончается по времени (на проде доходил до 12 с), дальше с того же места. Между
+ * окнами цикл отпускается, поэтому поток стоит не дольше одного окна (p95 55 мс), а 280 тыс.
+ * свежих карточек без работы проходятся за 2–3 минуты, а не за 30 (обслуживание живёт ~25 мин).
+ */
+const SCAN_BUDGET_MS = 2_500;
 
 export type CatalogRuSummaryStatus = 'ready' | 'thin' | 'failed';
 
@@ -81,11 +90,41 @@ interface CandidateRecord {
   next_attempt_ms: number | null;
   published_ms: number;
   entry_key: string;
+  due: number;
+}
+
+/** A due card and the place just before it: reading from there returns it first. */
+interface FoundCard {
+  readonly record: CandidateRecord;
+  readonly before: CardPosition | undefined;
 }
 
 /** A pool row id from a catalog cluster id, the same rule the card page uses. */
 function poolIdOf(clusterId: string): string | undefined {
   return clusterId.startsWith('cluster-') ? clusterId.slice('cluster-'.length) : undefined;
+}
+
+function candidateOf(row: CandidateRecord): CatalogRuSummaryCandidate {
+  return {
+    clusterId: row.cluster_id,
+    title: row.title,
+    company: row.company,
+    ...(row.location ? { location: row.location } : {}),
+    isRemote: row.is_remote === 1,
+    snippet: row.summary,
+    ...(row.source_hash !== null
+      ? {
+          stored: {
+            clusterId: row.cluster_id,
+            sourceHash: row.source_hash,
+            version: row.version ?? 0,
+            status: row.status ?? 'failed',
+            attempts: row.attempts ?? 0,
+            nextAttemptMs: row.next_attempt_ms ?? 0,
+          },
+        }
+      : {}),
+  };
 }
 
 export class CatalogRuSummaryStore {
@@ -101,61 +140,76 @@ export class CatalogRuSummaryStore {
    * 20 s tick re-read ~18.8k finished cards from the top to find eight due ones.
    */
   private cursor: CardPosition | undefined;
-  /** The last read and where it started: `resumeAt` steps back to a card the tick did not reach. */
-  private lastRead: {
-    readonly from: CardPosition | undefined;
-    readonly ids: string[];
-    readonly at: CardPosition[];
-  } = {
-    from: undefined,
-    ids: [],
-    at: [],
-  };
+  /** The cards of the last read: `resumeAt` steps back to one the tick did not reach. */
+  private lastRead: readonly FoundCard[] = [];
 
-  /** Cards to write, re-check or retry, newest postings first, continuing the last read. */
-  candidates(now: number, version: number, limit: number): CatalogRuSummaryCandidate[] {
-    let from = this.cursor;
-    let rows = this.readCandidates(now, version, limit, from);
-    if (rows.length === 0 && from) {
-      from = undefined;
-      rows = this.readCandidates(now, version, limit, from);
+  /** The current lap has given a card: its end continues from the top without a rest. */
+  private lapHadCards = false;
+
+  /** The current lap of the catalog is not finished: an empty read does not mean nothing is due. */
+  get scanning(): boolean {
+    return this.cursor !== undefined;
+  }
+
+  /**
+   * Cards to write, re-check or retry, newest postings first, continuing the last read.
+   * Reads the catalog by windows until `limit` cards are found or the time is out.
+   */
+  async candidates(
+    now: number,
+    version: number,
+    limit: number,
+    clock: () => number = () => performance.now(),
+  ): Promise<CatalogRuSummaryCandidate[]> {
+    const startedAt = clock();
+    const found: FoundCard[] = [];
+    while (found.length < limit) {
+      const rows = this.readWindow(now, version, this.cursor);
+      const taken = this.consume(rows, limit - found.length);
+      found.push(...taken);
+      this.lapHadCards ||= taken.length > 0;
+      if (found.length >= limit) break;
+      if (rows.length < SCAN_WINDOW) {
+        this.cursor = undefined;
+        const emptyLap = !this.lapHadCards;
+        this.lapHadCards = false;
+        // A lap that gave nothing ends here (the job rests); else read on from the top.
+        if (emptyLap || found.length > 0) break;
+      }
+      if (clock() - startedAt >= SCAN_BUDGET_MS) break;
+      await nextTurn();
     }
-    const at = rows.map((row) => ({ publishedMs: row.published_ms, entryKey: row.entry_key }));
-    this.lastRead = { from, ids: rows.map((row) => row.cluster_id), at };
-    this.cursor = at.at(-1);
-    return rows.map((row) => ({
-      clusterId: row.cluster_id,
-      title: row.title,
-      company: row.company,
-      ...(row.location ? { location: row.location } : {}),
-      isRemote: row.is_remote === 1,
-      snippet: row.summary,
-      ...(row.source_hash !== null
-        ? {
-            stored: {
-              clusterId: row.cluster_id,
-              sourceHash: row.source_hash,
-              version: row.version ?? 0,
-              status: row.status ?? 'failed',
-              attempts: row.attempts ?? 0,
-              nextAttemptMs: row.next_attempt_ms ?? 0,
-            },
-          }
-        : {}),
-    }));
+    this.lastRead = found;
+    return found.map((card) => candidateOf(card.record));
+  }
+
+  /** Takes due cards from a window and moves the cursor past the rows looked at. */
+  private consume(rows: readonly CandidateRecord[], want: number): FoundCard[] {
+    const found: FoundCard[] = [];
+    for (const record of rows) {
+      const before = this.cursor;
+      this.cursor = { publishedMs: record.published_ms, entryKey: record.entry_key };
+      if (record.due !== 1) continue;
+      found.push({ record, before });
+      if (found.length >= want) break;
+    }
+    return found;
   }
 
   /** The tick stopped at this card of the last read: the next read starts with it. */
   resumeAt(clusterId: string): void {
-    const index = this.lastRead.ids.indexOf(clusterId);
-    if (index < 0) return;
-    this.cursor = index === 0 ? this.lastRead.from : this.lastRead.at[index - 1];
+    const card = this.lastRead.find((item) => item.record.cluster_id === clusterId);
+    if (card) this.cursor = card.before;
   }
 
-  private readCandidates(
+  /**
+   * The next `SCAN_WINDOW` active cards in the order index. Every filter is a
+   * column of the result, not a `WHERE`: a filter would let SQLite walk on past
+   * the window looking for a match.
+   */
+  private readWindow(
     now: number,
     version: number,
-    limit: number,
     after: CardPosition | undefined,
   ): CandidateRecord[] {
     // `published_ms <= ?` is a range on `catalog_entries_order`, so the read seeks
@@ -168,43 +222,60 @@ export class CatalogRuSummaryStore {
       .prepare(
         `SELECT c.cluster_id, c.title, c.company, c.location, c.is_remote, c.summary,
                 c.published_ms, c.entry_key,
-                s.source_hash, s.version, s.status, s.attempts, s.next_attempt_ms
-           FROM catalog_entries c
+                s.source_hash, s.version, s.status, s.attempts, s.next_attempt_ms,
+                CASE WHEN c.path <> ''
+                  AND c.salary_label IS NOT NULL AND c.salary_label GLOB '*[1-9]*'
+                  AND trim(c.company) <> '' AND c.role_slug IS NOT NULL
+                  AND c.last_seen_ms >= ?
+                  AND ${notExcludedSourceUrlSql('c.source_url')}
+                  AND (s.cluster_id IS NULL OR s.version <> ? OR s.checked_ms < ?
+                       OR (s.status = 'failed' AND s.attempts < ? AND s.next_attempt_ms <= ?))
+                THEN 1 ELSE 0 END AS due
+           FROM catalog_entries c INDEXED BY catalog_entries_order
            LEFT JOIN catalog_ru_summaries s ON s.cluster_id = c.cluster_id
-          WHERE c.status = 'active' AND c.path <> '' ${resume}
-            AND c.salary_label IS NOT NULL AND c.salary_label GLOB '*[1-9]*'
-            AND trim(c.company) <> '' AND c.role_slug IS NOT NULL
-            AND c.last_seen_ms >= ?
-            AND ${notExcludedSourceUrlSql('c.source_url')}
-            AND (s.cluster_id IS NULL OR s.version <> ? OR s.checked_ms < ?
-                 OR (s.status = 'failed' AND s.attempts < ? AND s.next_attempt_ms <= ?))
+          WHERE c.status = 'active' ${resume}
           ORDER BY c.published_ms DESC, c.entry_key ASC
-          LIMIT ?`,
+          LIMIT ${SCAN_WINDOW}`,
       )
       .all(
-        ...resumeParams,
         now - CARD_SEEN_WITHIN_DAYS * DAY_MS,
         version,
         now - SUMMARY_RECHECK_MS,
         SUMMARY_MAX_ATTEMPTS,
         now,
-        limit,
+        ...resumeParams,
       ) as unknown as CandidateRecord[];
+  }
+
+  /** Only a live row, as the page's `getVacancy` reads: an expired one leaves the page on the snippet. */
+  private livePayload(poolId: string): { payload: string } | undefined {
+    return this.database
+      .prepare(
+        `SELECT ${poolPayload('p')} AS payload FROM vacancy_pool p JOIN vacancy_pool_index i ON i.id = p.id
+          WHERE p.id = ? AND i.expired = 0`,
+      )
+      .get(poolId) as { payload: string } | undefined;
+  }
+
+  /** B891: the record the page reads once the founder of the cluster is gone. */
+  private standInIdOf(clusterId: string): string | undefined {
+    const hasClusters = this.database
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'vacancy_clusters'")
+      .get();
+    if (!hasClusters) return undefined;
+    const row = this.database
+      .prepare(
+        `SELECT json_extract(cluster_json, '$.textRecordId') AS id FROM vacancy_clusters WHERE id = ?`,
+      )
+      .get(clusterId) as { id: string | null } | undefined;
+    return row?.id ?? undefined;
   }
 
   /** The text the card page shows: the pool row's full text, its description, else the snippet. */
   sourceText(candidate: Pick<CatalogRuSummaryCandidate, 'clusterId' | 'snippet'>): string {
     registerPoolText(this.database);
-    const poolId = poolIdOf(candidate.clusterId);
-    const row = poolId
-      ? // Only a live row, as the page's `getVacancy` reads: an expired one leaves the page on the snippet.
-        (this.database
-          .prepare(
-            `SELECT ${poolPayload('p')} AS payload FROM vacancy_pool p JOIN vacancy_pool_index i ON i.id = p.id
-              WHERE p.id = ? AND i.expired = 0`,
-          )
-          .get(poolId) as { payload: string } | undefined)
-      : undefined;
+    const poolId = this.standInIdOf(candidate.clusterId) ?? poolIdOf(candidate.clusterId);
+    const row = poolId ? this.livePayload(poolId) : undefined;
     let payload: { fullDescription?: unknown; description?: unknown } = {};
     try {
       payload = row ? (JSON.parse(row.payload) as typeof payload) : {};
