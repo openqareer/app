@@ -24,7 +24,8 @@ export function parseLandingStatsRow(payload: string): LandingStats | null {
   } catch {
     return null;
   }
-  if (!Array.isArray(parsed.vacancies) || parsed.vacancies.length < LANDING_VACANCY_ROWS) return null;
+  if (!Array.isArray(parsed.vacancies) || parsed.vacancies.length < LANDING_VACANCY_ROWS)
+    return null;
   if (reachIsCurrent(parsed.reach)) return parsed;
   const { reach: _old, ...kept } = parsed;
   return { ...kept, sourceCount: 0 };
@@ -36,8 +37,7 @@ function storedPayload(database: DatabaseSync): string | null {
     .get();
   if (!exists) return null;
   const row = database.prepare('SELECT payload FROM landing_stats WHERE id = 1').get() as
-    | { payload: string }
-    | undefined;
+    { payload: string } | undefined;
   return row?.payload ?? null;
 }
 
@@ -53,7 +53,12 @@ export function landingStatsRowIsCurrent(database: DatabaseSync): boolean {
   if (payload === null) return false;
   try {
     const parsed = JSON.parse(payload) as LandingStats;
-    return parsed.reach !== undefined && typeof parsed.reach.sources === 'number';
+    // B926: строка без ленты других языков переписывается сразу после выката.
+    return (
+      parsed.reach !== undefined &&
+      typeof parsed.reach.sources === 'number' &&
+      Array.isArray(parsed.feedIntl)
+    );
   } catch {
     return false;
   }

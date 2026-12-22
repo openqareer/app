@@ -866,7 +866,7 @@ msgid "{label} отключён. Входы в LinkedIn и hh.ru на этом �
 msgstr "{label} se ha desconectado. Se han olvidado los inicios de sesión de LinkedIn y hh.ru en este dispositivo."
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:630
+#: src/features/connections/AccountConnections.tsx:633
 msgid "{label} подключён. Профиль не изменился."
 msgstr "{label} está conectado. Tu perfil no ha cambiado."
 
@@ -1766,6 +1766,11 @@ msgid "Email слишком длинный"
 msgstr "El correo es demasiado largo"
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:263
+msgid "Free навсегда"
+msgstr "Free para siempre"
+
+#. js-lingui-explicit-id
 #: src/features/b640/footprint/FindingScreen.tsx:126
 msgid "Google: «Результаты с вашими данными», откроется в новой вкладке"
 msgstr "Google: «Resultados sobre ti», se abre en una pestaña nueva"
@@ -2008,6 +2013,11 @@ msgid "National Insurance: 8% от £12 570 до £50 270"
 msgstr "National Insurance: 8 % de £12 570 a £50 270"
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:131
+msgid "OpenQareer — на главную"
+msgstr "OpenQareer, inicio"
+
+#. js-lingui-explicit-id
 #: server/vacancies/vacancyCatalogDocument.ts:392
 msgid "OpenQareer не кадровое агентство: вакансия из открытого источника, отклик у работодателя."
 msgstr "OpenQareer no es una agencia de colocación: la vacante viene de una fuente pública y la candidatura se envía a la empresa."
@@ -2079,6 +2089,11 @@ msgstr "Telegram no respondió"
 #: src/features/b640/account/NotificationSettingsScreen.tsx:160
 msgid "Telegram подключён"
 msgstr "Telegram conectado"
+
+#. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:245
+msgid "Telegram-бот"
+msgstr "Bot de Telegram"
 
 #. js-lingui-explicit-id
 #: shared/vacancySourceLabel.ts:20
@@ -2201,6 +2216,11 @@ msgstr "Incorporación a un nuevo puesto"
 #: src/features/b640/adaptation/PlanScreen.tsx:118
 msgid "Адаптация по шагам"
 msgstr "Incorporación paso a paso"
+
+#. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:143
+msgid "Администрирование"
+msgstr "Administración"
 
 #. js-lingui-explicit-id
 #: src/features/connections/connectorSession.ts:369
@@ -2603,6 +2623,11 @@ msgid "Ближний Восток"
 msgstr "Oriente Medio"
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:239
+msgid "Блог"
+msgstr "Blog"
+
+#. js-lingui-explicit-id
 #: src/features/b640/interview/SchemaEditor.tsx:160
 msgid "Блоки появятся, когда вы назовёте части системы."
 msgstr "Los bloques aparecen cuando nombras las partes del sistema."
@@ -2890,7 +2915,7 @@ msgid "В документе найдены комментарии реценз�
 msgstr "El documento tiene comentarios del revisor {name}. Revelan quién participó en una revisión interna. Riesgo: medio."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateRoutes.ts:468
+#: server/routes/candidateRoutes.ts:469
 msgid "В документе не нашлось ни одного факта для профиля. Проверьте файл или добавьте опыт вручную."
 msgstr "No encontramos ningún dato para tu perfil en el documento. Revisa el archivo o añade tu experiencia manualmente."
 
@@ -2928,6 +2953,12 @@ msgstr "En tu historia «{title}», describe la situación, la tarea, lo que hic
 #: server/vacancies/vacancyCatalogDocument.ts:174
 msgid "Вакансии с процентом совпадения"
 msgstr "Ofertas con tu compatibilidad"
+
+#. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:158
+#: shared/publicSiteChrome.ts:233
+msgid "В какую страну переехать"
+msgstr "A qué país mudarte"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/WideDetail.tsx:160
@@ -3316,6 +3347,8 @@ msgstr "Peso, %: {name}"
 #: server/vacancies/vacancyCatalogDocument.ts:429
 #: server/vacancies/vacancyCatalogDocument.ts:535
 #: server/vacancies/vacancyCatalogPage.ts:251
+#: shared/publicSiteChrome.ts:117
+#: shared/publicSiteChrome.ts:218
 #: src/features/b640/account/billingModel.ts:34
 #: src/features/b640/apply/QuotaBlock.tsx:17
 #: src/features/b640/career/RoleTable.tsx:24
@@ -3434,7 +3467,13 @@ msgid "Вакансии профессии не прочитались."
 msgstr "No se pudieron cargar las ofertas de este campo."
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:195
+msgid "Вакансии с прямых досок компаний без дублей, резюме под каждую вакансию по вашим фактам, отклики и подготовка к офферу."
+msgstr "Ofertas de las páginas de empleo de las empresas en una sola lista, un currículum para cada oferta hecho con tus datos, candidaturas y práctica de entrevistas."
+
+#. js-lingui-explicit-id
 #: server/vacancies/vacancyCatalogPage.ts:595
+#: shared/publicSiteChrome.ts:222
 msgid "Вакансии с релокацией"
 msgstr "Vacantes con reubicación"
 
@@ -4481,6 +4520,7 @@ msgid "Войдите, чтобы узнать процент"
 msgstr "Inicia sesión para ver tu compatibilidad"
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:137
 #: src/features/b640/platforms/hh/HhRaiseStatus.tsx:136
 #: src/features/site/AuthPages.tsx:571
 #: src/features/site/EmailVerificationPage.tsx:368
@@ -4549,6 +4589,11 @@ msgid "Вопросов о профиле сейчас нет"
 msgstr "Ahora no hay preguntas sobre tu perfil"
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:125
+msgid "site.faq"
+msgstr "Preguntas"
+
+#. js-lingui-explicit-id
 #: server/vacancies/catalogListingFaq.ts:135
 msgid "Вопросы"
 msgstr "Preguntas"
@@ -4564,6 +4609,11 @@ msgstr "preguntas a RR. HH. y a tu jefe, plan de la primera semana"
 #: server/routes/questionnaireRoutes.ts:505
 msgid "Вопросы анкеты не прочитались."
 msgstr "No pudimos leer las preguntas del formulario."
+
+#. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:242
+msgid "Вопросы и ответы"
+msgstr "Preguntas y respuestas"
 
 #. js-lingui-explicit-id
 #: src/features/b640/interview/model/prepModel.ts:183
@@ -4593,6 +4643,8 @@ msgstr "Preguntas de entrevista"
 
 #. js-lingui-explicit-id
 #: server/vacancies/catalogListingHtml.ts:169
+#: shared/publicSiteChrome.ts:157
+#: shared/publicSiteChrome.ts:230
 msgid "Вопросы на собеседовании"
 msgstr "Preguntas de entrevista"
 
@@ -4708,6 +4760,7 @@ msgid "Все 6 условий рядом"
 msgstr "Las 6 condiciones, lado a lado"
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:220
 #: src/features/b640/today/roleModules.tsx:96
 #: src/features/b640/today/wide/VacanciesBlock.tsx:14
 #: src/features/b640/vacancies/card/desktop/BackLink.tsx:19
@@ -4972,7 +5025,7 @@ msgid "Вход выполнен, но OpenQareer не узнаёт страни
 msgstr "Has iniciado sesión, pero OpenQareer no reconoce la página de LinkedIn. Abre tu perfil en la ventana de LinkedIn o sube una exportación de tu perfil en PDF."
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:606
+#: src/features/connections/AccountConnections.tsx:609
 msgid "Вход выполнен, но выбранное резюме прочитать не удалось. Повторите подключение или загрузите резюме файлом."
 msgstr "Has iniciado sesión, pero no se pudo leer el currículum seleccionado. Vuelve a conectar o sube el currículum como archivo."
 
@@ -5074,13 +5127,13 @@ msgid "Вы → {name}"
 msgstr "Tú → {name}"
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:603
-#: src/features/connections/AccountConnections.tsx:617
+#: src/features/connections/AccountConnections.tsx:606
+#: src/features/connections/AccountConnections.tsx:620
 msgid "Вы вышли из OpenQareer. Войдите снова и повторите подключение площадки."
 msgstr "Has cerrado sesión en OpenQareer. Inicia sesión de nuevo y vuelve a conectar el portal."
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:596
+#: src/features/connections/AccountConnections.tsx:599
 msgid "Вы вышли из OpenQareer. Войдите снова, чтобы увидеть подключения."
 msgstr "Has cerrado sesión en OpenQareer. Inicia sesión de nuevo para ver tus conexiones."
 
@@ -6133,7 +6186,7 @@ msgid "данные загружены, вход не выполнен"
 msgstr "datos importados, sin iniciar sesión"
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:619
+#: src/features/connections/AccountConnections.tsx:622
 msgid "Данные с {platform} прочитаны, но сохранить не удалось. Повторите подключение."
 msgstr "Se leyeron los datos de {platform}, pero no se pudieron guardar. Vuelve a conectar."
 
@@ -6495,6 +6548,11 @@ msgid "дирхамы"
 msgstr "dírhams"
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:203
+msgid "Дисклеймер"
+msgstr "Exención de responsabilidad (en inglés)"
+
+#. js-lingui-explicit-id
 #: server/routes/careerCommandRoutes.ts:367
 #: server/routes/skillConfirmationRoutes.ts:197
 #: server/routes/skillQuizApplyRoute.ts:96
@@ -6505,6 +6563,16 @@ msgstr "El despachador de comandos de carrera no está disponible."
 #: src/features/site/AuthPages.tsx:290
 msgid "Длина пароля — от 8 символов"
 msgstr "Usa al menos 8 caracteres"
+
+#. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:180
+msgid "Для Mac"
+msgstr "Para Mac"
+
+#. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:176
+msgid "Для Windows"
+msgstr "Para Windows"
 
 #. js-lingui-explicit-id
 #: server/routes/candidateAutomationRoutes.ts:213
@@ -7081,6 +7149,11 @@ msgstr "Completar"
 #: server/routes/candidateDocumentRoutes.ts:228
 msgid "Документ не найден."
 msgstr "No se encontró el documento."
+
+#. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:52
+msgid "site.legal"
+msgstr "Legal"
 
 #. js-lingui-explicit-id
 #: server/domain/adaptationText.ts:13
@@ -9228,6 +9301,8 @@ msgstr "Salarios por ciudad"
 
 #. js-lingui-explicit-id
 #: server/vacancies/catalogListingHtml.ts:175
+#: shared/publicSiteChrome.ts:155
+#: shared/publicSiteChrome.ts:232
 msgid "Зарплаты по профессиям"
 msgstr "Salarios por profesión"
 
@@ -9482,7 +9557,7 @@ msgid "идут"
 msgstr "en marcha"
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:631
+#: src/features/connections/AccountConnections.tsx:634
 msgid "Из {label} сохранено {count, plural, one {# факт} few {# факта} many {# фактов} other {# факта}}."
 msgstr "Se guardó desde {label}: {count, plural, one {# dato} other {# datos}}."
 
@@ -10007,6 +10082,12 @@ msgstr "el índice va unos segundos por detrás de la base de datos, pero las co
 #: server/domain/systemDesignTaskSpecs.ts:136
 msgid "индексатор из очереди изменений, поисковый индекс, API запросов с кэшем популярных"
 msgstr "un indexador alimentado por una cola de cambios, un índice de búsqueda, una API de consultas con caché de las más populares"
+
+#. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:118
+#: shared/publicSiteChrome.ts:227
+msgid "Инструменты"
+msgstr "Herramientas"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/FunnelStrip.tsx:36
@@ -10858,6 +10939,11 @@ msgid "Как часто публиковать"
 msgstr "Con qué frecuencia publicar"
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:116
+msgid "Как это работает"
+msgstr "Cómo funciona"
+
+#. js-lingui-explicit-id
 #: server/vacancies/catalogListingFaq.ts:79
 msgid "Какие вопросы зададут на собеседовании?"
 msgstr "¿Qué preguntas harán en la entrevista?"
@@ -11003,6 +11089,12 @@ msgid "Калининград"
 msgstr "Kaliningrado"
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:154
+#: shared/publicSiteChrome.ts:231
+msgid "Калькулятор зарплаты на руки"
+msgstr "Calculadora de salario neto"
+
+#. js-lingui-explicit-id
 #: server/domain/footprintText.ts:143
 msgid "Канал YouTube"
 msgstr "Canal de YouTube"
@@ -11087,6 +11179,11 @@ msgstr "Carrera"
 #: src/features/b640/shell/navigation.ts:57
 msgid "Карьерный дневник"
 msgstr "Diario profesional"
+
+#. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:153
+msgid "Каталог вакансий"
+msgstr "Ofertas de empleo"
 
 #. js-lingui-explicit-id
 #: server/vacancies/vacancyCatalogPage.ts:300
@@ -11586,6 +11683,8 @@ msgid "коннекторы к источникам, сырой слой, пре
 msgstr "conectores a las fuentes, una capa en bruto, transformaciones, data marts y un catálogo de datos"
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:156
+#: shared/publicSiteChrome.ts:229
 #: src/features/b640/account/tariffGrid.ts:41
 msgid "Конструктор резюме"
 msgstr "Creador de currículum"
@@ -12052,6 +12151,11 @@ msgid "масштабирование чтения репликами, повт�
 msgstr "escalado de lecturas con réplicas, reintentos en la carga de feeds de vendedores"
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:240
+msgid "Материалы для кандидата"
+msgstr "Guías para candidatos"
+
+#. js-lingui-explicit-id
 #: server/vacancies/catalogListingHtml.ts:103
 msgid "медиана вилок"
 msgstr "mediana de rangos"
@@ -12075,6 +12179,11 @@ msgstr "Seguro médico"
 #: server/domain/candidateStatus.ts:89
 msgid "Меню и все разделы"
 msgstr "El menú y todas las secciones"
+
+#. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:129
+msgid "Меню разделов"
+msgstr "Menú"
 
 #. js-lingui-explicit-id
 #: shared/candidateStatus.ts:43
@@ -13329,6 +13438,7 @@ msgid "Настройка не сохранилась."
 msgstr "No se guardó el ajuste."
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:133
 #: src/features/site/AuthSiteFrame.tsx:60
 msgid "Настройки cookie"
 msgstr "Ajustes de cookies"
@@ -14729,7 +14839,7 @@ msgid "Не удалось проверить обновления"
 msgstr "No se pudo buscar actualizaciones"
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:598
+#: src/features/connections/AccountConnections.tsx:601
 msgid "Не удалось проверить подключения. Повторите после восстановления соединения."
 msgstr "No se pudieron comprobar las conexiones. Vuelve a intentarlo cuando se restablezca la conexión."
 
@@ -16031,6 +16141,11 @@ msgid "О посте"
 msgstr "Sobre la publicación"
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:244
+msgid "О проекте"
+msgstr "Quiénes somos"
+
+#. js-lingui-explicit-id
 #: src/features/b640/apply/hh/HhResumeEdits.tsx:17
 #: src/features/b640/apply/hh/HhResumeStep.tsx:79
 #: src/features/b640/platforms/linkedin/profileSectionModel.ts:10
@@ -16076,7 +16191,7 @@ msgid "Обновите анкету перед сохранением."
 msgstr "Actualiza el cuestionario antes de guardar."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateRoutes.ts:743
+#: server/routes/candidateRoutes.ts:746
 msgid "Обновите приложение, чтобы сохранить резюме."
 msgstr "Actualiza la aplicación para guardar tu currículum."
 
@@ -16280,7 +16395,7 @@ msgid "Один из выбранных источников не подключ
 msgstr "Una de las fuentes que elegiste no está conectada."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateRoutes.ts:394
+#: server/routes/candidateRoutes.ts:395
 msgid "Один из фактов не найден — обновите страницу и повторите."
 msgstr "No se encontró uno de los datos. Actualiza la página y vuelve a intentarlo."
 
@@ -17894,6 +18009,11 @@ msgid "Открыть запись"
 msgstr "Abrir entrada"
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:140
+msgid "Открыть кабинет"
+msgstr "Abrir mi espacio"
+
+#. js-lingui-explicit-id
 #: server/data/notificationPolicy.ts:144
 #: src/features/b640/today/notificationsModel.ts:35
 msgid "Открыть комментарий"
@@ -18833,6 +18953,11 @@ msgid "Отстаёт «{title}»"
 msgstr "«{title}» va con retraso"
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:223
+msgid "Отчёты о рынке"
+msgstr "Informes de mercado"
+
+#. js-lingui-explicit-id
 #: src/features/site/AuthSiteFrame.tsx:39
 msgid "Оферта"
 msgstr "Condiciones del servicio"
@@ -19471,6 +19596,11 @@ msgstr "Periodo de empleo"
 #: src/features/b640/profile/EducationEditScreen.tsx:78
 msgid "Период учёбы"
 msgstr "Periodo de estudios"
+
+#. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:201
+msgid "Персональные данные"
+msgstr "Privacidad (en inglés)"
 
 #. js-lingui-explicit-id
 #: src/features/b640/platforms/contacts/contactsFilters.ts:105
@@ -20435,6 +20565,11 @@ msgid "Подготовьтесь к отклику"
 msgstr "Prepara tu candidatura"
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:243
+msgid "Поддержка"
+msgstr "Soporte"
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/card/desktop/MoreMenu.tsx:117
 msgid "Поделиться"
 msgstr "Compartir"
@@ -21352,6 +21487,11 @@ msgid "Помочь выбрать"
 msgstr "Ayúdame a elegir"
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:237
+msgid "Помощь"
+msgstr "Ayuda"
+
+#. js-lingui-explicit-id
 #: server/billing/tariffFeatures.ts:103
 msgid "Помощь в торге по офферу"
 msgstr "Ayuda para negociar la oferta de trabajo"
@@ -22119,9 +22259,15 @@ msgid "Приложение OpenQareer"
 msgstr "App de OpenQareer"
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:249
 #: src/features/b640/account/DeviceSettingsSection.tsx:116
 msgid "Приложение для Mac"
 msgstr "App para Mac"
+
+#. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:250
+msgid "Приложение для Windows"
+msgstr "App para Windows"
 
 #. js-lingui-explicit-id
 #: src/features/connections/connectorSession.ts:363
@@ -24009,6 +24155,7 @@ msgid "Раздел профиля изменился. Обновите пред
 msgstr "La sección del perfil ha cambiado. Actualiza la sugerencia del coach de IA."
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:132
 #: src/features/b640/shell/BottomNav.tsx:119
 #: src/features/b640/shell/Rail.tsx:33
 msgid "Разделы"
@@ -24727,7 +24874,7 @@ msgid "Резюме поднято · {time}, следующее ≈ {next}"
 msgstr "Currículum subido · {time}, siguiente ≈ {next}"
 
 #. js-lingui-explicit-id
-#: server/routes/partialResumeRead.ts:19
+#: server/routes/partialResumeRead.ts:16
 msgid "Резюме прочиталось не полностью, профиль не менялся. Повторите."
 msgstr "El currículum no se leyó por completo y el perfil no cambió. Inténtalo de nuevo."
 
@@ -24749,7 +24896,7 @@ msgid "Резюме прочитано, но сервер не подтверд�
 msgstr "Se leyó el currículum, pero el servidor no confirmó que se guardara en tu perfil. Repite la importación o sube un currículum en PDF."
 
 #. js-lingui-explicit-id
-#: src/features/connections/AccountConnections.tsx:610
+#: src/features/connections/AccountConnections.tsx:613
 msgid "Резюме прочитано, но сохранить не удалось. Повторите подключение — статус площадки не изменился."
 msgstr "Se leyó el currículum, pero no se pudo guardar. Vuelve a conectar; el estado del portal no ha cambiado."
 
@@ -24762,6 +24909,11 @@ msgstr "Currículums leídos"
 #: src/features/b640/apply/ResumeStep.tsx:102
 msgid "Резюме собирается"
 msgstr "Creando el currículum"
+
+#. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:266
+msgid "резюме, должности и вакансии со всего рынка"
+msgstr "currículum, puestos y ofertas de todo el mercado"
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/ManualSendStep.tsx:286
@@ -25931,6 +26083,7 @@ msgid "Ситуация и ваша роль"
 msgstr "Situación y tu papel"
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:126
 #: src/features/b640/account/DeviceSettingsSection.tsx:120
 #: src/features/b640/account/TwoFactorParts.tsx:239
 #: src/features/b640/apply/ResumeBar.tsx:128
@@ -26902,6 +27055,11 @@ msgid "Согласен на обработку персональных дан�
 msgstr "Acepto que la empresa trate mis datos personales"
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:202
+msgid "Согласие"
+msgstr "Consentimiento (en inglés)"
+
+#. js-lingui-explicit-id
 #: server/routes/candidateFootprintRoutes.ts:309
 msgid "Согласие было отозвано. Обновите страницу."
 msgstr "Se retiró tu consentimiento. Actualiza la página."
@@ -26968,6 +27126,11 @@ msgstr "Consentimientos, exportación, eliminación"
 #: server/domain/adaptationText.ts:62
 msgid "Согласовать с нанимающим менеджером критерии успешности испытательного срока."
 msgstr "Acordar con el responsable de contratación los criterios para superar el periodo de prueba."
+
+#. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:200
+msgid "Соглашение"
+msgstr "Términos (en inglés)"
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/hh/useHhHiddenCopy.ts:85
@@ -27387,6 +27550,11 @@ msgid "Список городов и стран не загрузился."
 msgstr "No se pudo cargar la lista de ciudades y países."
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:167
+msgid "Список инструментов"
+msgstr "Lista de herramientas"
+
+#. js-lingui-explicit-id
 #: src/features/b640/interview/MobileInterviewHead.tsx:16
 msgid "Список интервью не загрузился."
 msgstr "Tus entrevistas no se cargaron."
@@ -27663,6 +27831,11 @@ msgstr "Enlace quitado"
 #: src/features/b640/account/NotificationSettingsScreen.tsx:150
 msgid "Ссылка устарела"
 msgstr "El enlace ha caducado"
+
+#. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:170
+msgid "Ссылки для скачивания"
+msgstr "Enlaces de descarga"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/ResponsesScreen.tsx:179
@@ -28157,6 +28330,11 @@ msgid "Тариф сейчас не удалось проверить. Попр�
 msgstr "No pudimos comprobar tu plan ahora. Inténtalo de nuevo en un minuto."
 
 #. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:51
+msgid "site.pricing"
+msgstr "Planes"
+
+#. js-lingui-explicit-id
 #: src/features/b640/account/index.tsx:28
 #: src/features/b640/consultant/DialogView.tsx:172
 #: src/features/b640/interview/MockScreen.tsx:59
@@ -28170,6 +28348,11 @@ msgstr "No pudimos comprobar tu plan ahora. Inténtalo de nuevo en un minuto."
 #: src/features/site/AuthSiteFrame.tsx:83
 msgid "Тарифы"
 msgstr "Planes"
+
+#. js-lingui-explicit-id
+#: shared/publicSiteChrome.ts:269
+msgid "Тарифы и что в них входит →"
+msgstr "Planes y qué incluyen →"
 
 #. js-lingui-explicit-id
 #: src/features/b640/account/TariffsScreen.tsx:154
@@ -28905,6 +29088,7 @@ msgstr "No se pueden eliminar los resultados ahora mismo."
 
 #. js-lingui-explicit-id
 #: server/domain/vacancyRequirementLabel.ts:38
+#: shared/publicSiteChrome.ts:221
 msgid "Удалённая работа"
 msgstr "Trabajo remoto"
 
@@ -30903,7 +31087,7 @@ msgid "Электронная почта"
 msgstr "Correo electrónico"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateRoutes.ts:367
+#: server/routes/candidateRoutes.ts:368
 msgid "Элемент памяти не найден."
 msgstr "No se encontró el elemento de memoria."
 
