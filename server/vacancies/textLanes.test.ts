@@ -28,7 +28,11 @@ interface Asked {
 }
 
 /** Каждая доска всегда держит в очереди одну карточку; ответ даёт тест. */
-function harness(boards: readonly string[], nodeOf: (sourceId: string) => string = () => 'wd1') {
+function harness(
+  boards: readonly string[],
+  nodeOf: (sourceId: string) => string = () => 'wd1',
+  random: () => number = () => 0,
+) {
   let clock = 0;
   const asked: Asked[] = [];
   const reports: Array<Awaited<ReturnType<WorkdayDescriptionBackfill['step']>>> = [];
@@ -50,7 +54,7 @@ function harness(boards: readonly string[], nodeOf: (sourceId: string) => string
     sourceIds: () => boards,
     boardUrl: (sourceId) => urlOf(sourceId, nodeOf(sourceId)),
     now: () => clock,
-    random: () => 0,
+    random,
     maxAttempts: 99,
     maxInFlight: 8,
     fetchDetail: (url) => new Promise((answer) => asked.push({ url, answer })),
@@ -88,6 +92,25 @@ describe('B886: места в работе делятся между площа�
     await lanes.step(10_000);
     expect(lanes.asked).toHaveLength(10);
     expect(lanes.count('oraclecloud')).toBe(8);
+  });
+});
+
+describe('B886: первый круг после перезапуска', () => {
+  // Служба перезапускается каждые 7–10 минут и за это время доходит до полутора сотен досок.
+  const boards = [...range(40, freehireOracle), ...range(360, (n) => oracle(n + 100))];
+  const firstBoards = async (seed: number) => {
+    let state = seed;
+    const random = () => (state = (state * 48_271) % 2_147_483_647) / 2_147_483_647;
+    const lanes = harness(boards, undefined, random);
+    await lanes.step();
+    return lanes.asked.map(({ url }) => Number(/h(\d+)/.exec(url)![1]));
+  };
+
+  it('доски в начале списка не занимают места всякий раз', async () => {
+    const starts = await Promise.all([7, 77, 777].map(firstBoards));
+    expect(starts.map((asked) => asked.length)).toEqual([5, 5, 5]);
+    expect(new Set(starts.flat()).size).toBeGreaterThan(12);
+    expect(starts.flat().filter((n) => n <= 40).length).toBeLessThan(5);
   });
 });
 
