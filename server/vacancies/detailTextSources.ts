@@ -205,6 +205,55 @@ function jsonLdPage(host: string, path: RegExp): DetailTextSource {
   };
 }
 
+/**
+ * B886: доска отдаёт список без текста, а публичная карточка несёт `JobPosting` со всем текстом.
+ * robots.txt проверены 22.12: обе площадки карточки разрешают, HireClick просит 10 с между запросами.
+ */
+function publicCard(
+  prefix: string,
+  options: {
+    readonly host: (board: string) => string;
+    readonly path: RegExp;
+    readonly family: NonNullable<DetailTextSource['family']>;
+    readonly intervalMs: number;
+  },
+): DetailTextSource {
+  return {
+    format: 'html',
+    detailUrl: (sourceId, vacancy) => {
+      const board = sourceId.slice(prefix.length);
+      if (!/^[a-z0-9][a-z0-9-]*$/i.test(board)) return undefined;
+      const url = httpsUrl(vacancy.url, options.host(board.toLowerCase()));
+      return url && options.path.test(url.pathname) ? `${url.origin}${url.pathname}` : undefined;
+    },
+    readText: (payload) => (typeof payload === 'string' ? readJsonLdJobPosting(payload) : ''),
+    family: options.family,
+    intervalMs: options.intervalMs,
+    intervalJitterMs: 2_000,
+    backoffOn403: true,
+  };
+}
+
+const PUBLIC_CARDS: Readonly<Record<string, DetailTextSource>> = {
+  'ats-coveto-': publicCard('ats-coveto-', {
+    host: (board) => `${board}.coveto.de`,
+    path: /^\/job-[^/]+-\d+\.html$/,
+    family: { id: 'ats-coveto', perTick: 2 },
+    intervalMs: 3_000,
+  }),
+  'ats-hireclick-': publicCard('ats-hireclick-', {
+    host: (board) => `${board}.hireclick.com`,
+    path: /^\/jb\/[^/]+\/view\/\d+$/,
+    family: { id: 'ats-hireclick', perTick: 2 },
+    intervalMs: 10_000,
+  }),
+};
+
+function publicCardFor(sourceId: string): DetailTextSource | undefined {
+  const prefix = /^ats-[a-z]+-/.exec(sourceId)?.[0];
+  return prefix ? PUBLIC_CARDS[prefix] : undefined;
+}
+
 const LINKEDIN_MARKUP =
   /show-more-less-html__markup[^>]*>([\s\S]*?)(?:<button[^>]*show-more-less-html__button|<\/section>)/;
 
@@ -285,7 +334,7 @@ export function detailTextSourceFor(sourceId: string): DetailTextSource | undefi
   if (sourceId.startsWith(SMARTRECRUITERS_PREFIX)) return smartRecruiters;
   if (sourceId.startsWith(TALEO_SOURCE_PREFIX)) return TALEO_DETAIL;
   if (sourceId.startsWith(BAMBOOHR_PREFIX)) return bamboohr;
-  return BY_ID[sourceId] ?? freehireDetailTextSource(sourceId);
+  return BY_ID[sourceId] ?? publicCardFor(sourceId) ?? freehireDetailTextSource(sourceId);
 }
 
 /** Источник, чей текст дочитывает воркер и чей дочитанный текст сохраняет повторная запись. */

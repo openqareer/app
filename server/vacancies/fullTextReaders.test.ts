@@ -89,4 +89,31 @@ describe('B886: полный текст из ответа площадки', () 
     expect(body).toContain('Áreas de Responsabilidad');
     expect(body.endsWith('Administración de Bases de Datos no Estructuradas')).toBe(true);
   });
+
+  it.each([
+    {
+      sourceId: 'ats-coveto-k60546',
+      url: 'https://k60546.coveto.de/job-lkw-fahrer-mit-kranschein-m-w-d-ettlingen-1939.html',
+      file: 'coveto-card.html',
+      parts: ['Wir suchen DICH ab sofort!', 'WIR BIETEN', 'Wir freuen uns auf Sie!'],
+    },
+    {
+      sourceId: 'ats-hireclick-myconceptdentistry',
+      url: 'https://myconceptdentistry.hireclick.com/jb/associate-dentist/view/235603',
+      file: 'hireclick-card.html',
+      parts: ['Associate Dentist', 'motivated', 'We look forward to hearing from you!'],
+    },
+  ])('$sourceId: публичная карточка даёт текст от начала до конца', (card) => {
+    const source = detailTextSourceFor(card.sourceId)!;
+    expect(source.detailUrl(card.sourceId, { url: card.url })).toBe(card.url);
+    const foreign = card.url.replace(/^https:\/\/[^/]+/, 'https://evil.com');
+    expect(source.detailUrl(card.sourceId, { url: foreign })).toBeUndefined();
+    expect(source.detailUrl(card.sourceId, { url: new URL(card.url).origin })).toBeUndefined();
+    const body = source.readText(fixture(card.file));
+    const places = card.parts.map((part) => body.indexOf(part));
+    expect(places[0]).toBe(0);
+    expect([...places].sort((a, b) => a - b)).toEqual(places);
+    expect(body.endsWith(card.parts.at(-1)!)).toBe(true);
+    expect(body).not.toMatch(MARKUP);
+  });
 });
