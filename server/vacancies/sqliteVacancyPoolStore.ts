@@ -206,6 +206,7 @@ import type {
   MergeSliceResult,
   SliceWriteOptions,
   StoredSourceState,
+  ListedCounts,
   VacancyLink,
   VacancyPoolStore,
   ClusterMerge,
@@ -1341,6 +1342,20 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
           ORDER BY i.observed_ms LIMIT ?`,
       )
       .all(JSON.stringify(sourceIds), beforeMs, limit) as unknown as VacancyLink[];
+  }
+
+  countListed(vacancyIds: readonly string[]): ListedCounts {
+    const row = this.database
+      .prepare(
+        `SELECT count(CASE WHEN i.expired = 0 THEN 1 END) AS open,
+                count(CASE WHEN i.expired = 1 THEN 1 END) AS buried,
+                count(CASE WHEN i.id IS NULL THEN g.id END) AS returned
+           FROM json_each(?) j
+           LEFT JOIN vacancy_pool_index i ON i.id = j.value
+           LEFT JOIN vacancy_pool_gone g ON g.id = j.value`,
+      )
+      .get(JSON.stringify(vacancyIds)) as unknown as ListedCounts;
+    return { open: row.open, buried: row.buried, returned: row.returned };
   }
 
   markSeen(vacancyIds: readonly string[], nowMs: number): void {

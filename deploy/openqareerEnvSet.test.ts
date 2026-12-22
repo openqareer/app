@@ -291,6 +291,15 @@ describe('openqareer-env-set: дозаполнение текстов (B891)', (
       expect(() => run(`OPENQAREER_REREAD_SINCE=${value}\n`, file)).toThrow(/unexpected shape/u);
     }
   });
+  it('общая очередь опроса — on или off', () => {
+    const file = fresh();
+    for (const value of ['on', 'off']) {
+      expect(run(`OPENQAREER_SOURCE_QUEUE=${value}\n`, file)).toContain('set');
+    }
+    for (const value of ['1', 'true', 'ON', '']) {
+      expect(() => run(`OPENQAREER_SOURCE_QUEUE=${value}\n`, file)).toThrow(/unexpected shape/u);
+    }
+  });
   it('число досок за такт — целое от 1 до 16', () => {
     const file = fresh();
     for (const value of ['1', '5', '9', '10', '16']) {
