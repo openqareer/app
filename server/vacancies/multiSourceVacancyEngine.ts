@@ -1630,6 +1630,7 @@ export class MultiSourceVacancyEngine {
         mergeSourceSlice: (sourceId, vacancies) => pool.mergeSourceSlice(sourceId, vacancies),
         markExpired: (ids, atIso) => pool.markExpired(ids, atIso),
         sourcesWithPriority: (sinceMs) => pool.sourcesWithDetailTextPriority?.(sinceMs) ?? [],
+        prioritySettled: pool.settleDetailTextPriority?.bind(pool),
         textArrived: (id) => pool.unhideCatalogText?.(id),
         textAbsent: pool.markTextAbsent?.bind(pool),
         ...(this.textFetchThread && pool.sourcesNeedingText
@@ -1640,6 +1641,7 @@ export class MultiSourceVacancyEngine {
       },
       sourceIds: () => this.liveSourceIds(),
       boardUrl: (sourceId) => this.sources.get(sourceId)?.targetUrl,
+      ...(pool.hostChallengePauses ? { hostPauses: pool.hostChallengePauses() } : {}),
       // Такт воркера — 10 с; источник без своего темпа спрашивается раз в 20 с.
       defaultIntervalMs: 20_000,
       hasRoom: () => pool.hasRoomForTextBackfill?.() ?? true,

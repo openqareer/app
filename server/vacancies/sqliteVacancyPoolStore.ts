@@ -90,10 +90,13 @@ import {
 import { expireClusterSources } from './clusterExpiry';
 import { CLUSTER_TEXT_PENDING_TABLE } from './clusterTextPendingTable';
 import { HH_STUB_TEXT_CHARS, hhCutTextSql } from './hhStubText';
+import { createHostChallengePauses, type HostChallengePauses } from './hostChallengePause';
 import {
   DETAIL_TEXT_PRIORITY_TABLE,
   peekDetailTextPriority,
   requestDetailTextPriority,
+  settleDetailTextPriority,
+  sourcesWithDetailTextPriority,
 } from './detailTextPriority';
 import {
   dueSelectionLiveness,
@@ -2914,11 +2917,15 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
 
   /** B891: площадки, где есть карточка без текста, открытая человеком или из подборки. */
   sourcesWithDetailTextPriority(sinceMs = 0): string[] {
-    return (
-      this.database
-        .prepare('SELECT DISTINCT source_id FROM detail_text_priority WHERE requested_ms >= ?')
-        .all(sinceMs) as Array<{ source_id: string }>
-    ).map((row) => row.source_id);
+    return sourcesWithDetailTextPriority(this.database, sinceMs);
+  }
+
+  hostChallengePauses(): HostChallengePauses {
+    return createHostChallengePauses(this.database);
+  }
+
+  settleDetailTextPriority(vacancyIds: readonly string[], nowMs: number = Date.now()): void {
+    settleDetailTextPriority(this.database, vacancyIds, nowMs);
   }
 
   markTextAbsent(vacancies: readonly UnifiedVacancy[]): void {
