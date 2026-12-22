@@ -585,6 +585,7 @@
   .b640 .lead-head > .lead-title,
   .b640 .lead-head > .mod-title { display: inline; }
   .b640 .lead-head > .tip { display: inline-flex; vertical-align: middle; margin-inline-start: var(--career-space-1); }
+  .b640:not(:lang(ru)) .lead-head { text-wrap: balance; } /* B845: ⓘ не остаётся один на строке */
   .b640 .ph-conv { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   @media (max-width: 767px) {
     .b640 .ph-conv { position: static; inline-size: auto; block-size: auto; overflow: hidden; clip-path: none; flex: 1 1 auto; min-inline-size: 0; }

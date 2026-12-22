@@ -51,9 +51,11 @@ export function resumeImportFactKey(
   domain: ResumeImportEvidence['domain'],
   statement: string,
 ): string {
-  // B845: факты, записанные до смены слова, совпадают с новыми и не двоятся.
-  const period = statement.replace(/— наст\. время\)$/u, '— present)');
-  return `${domain}\u0000${normalizeResumeImportValue(period)}`;
+  // B845: факты, записанные до смены слов, совпадают с новыми и не двоятся.
+  const worded = statement
+    .replace(/— наст\. время\)$/u, '— present)')
+    .replace(/^Роль не названа/u, 'Role not specified');
+  return `${domain}\u0000${normalizeResumeImportValue(worded)}`;
 }
 
 /** Stable profile slots can conflict across source snapshots. */
@@ -446,7 +448,7 @@ function planExperience(
   const named = parsed.experience.filter(
     (role) => role.title.trim().length > 0 || role.employer.trim().length > 0,
   );
-  const ongoing = ongoingWord(parsed);
+  const words = periodWords(parsed);
   return latestFirst(named)
     .slice(0, MAX_EXPERIENCE)
     .map((role, index) => {
@@ -454,7 +456,7 @@ function planExperience(
       evidence.push({
         memoryId: chronologyMemoryId,
         domain: 'role-evidence',
-        statement: statement(rolePeriodStatement(role, ongoing)),
+        statement: statement(rolePeriodStatement(role, words)),
       });
       const bulletMemoryIds = planRoleBullets(role, prefix, index, evidence);
       return {
@@ -606,18 +608,23 @@ function addProfileEvidence(
   }
 }
 
-/** B845: в резюме без русского текста «наст. время» читалось бы чужой строкой в фактах. */
-function ongoingWord(parsed: ParsedResume): string {
+/** B845: в резюме без русского текста «наст. время» и «Роль не названа» читались бы чужими строками. */
+function periodWords(parsed: ParsedResume): { ongoing: string; noTitle: string } {
   const written = JSON.stringify([parsed.about, parsed.targetRole, parsed.experience]);
-  return /\p{Script=Cyrillic}/u.test(written) ? 'наст. время' : 'present';
+  return /\p{Script=Cyrillic}/u.test(written)
+    ? { ongoing: 'наст. время', noTitle: 'Роль не названа' }
+    : { ongoing: 'present', noTitle: 'Role not specified' };
 }
 
-function rolePeriodStatement(role: ParsedResume['experience'][number], ongoing: string): string {
+function rolePeriodStatement(
+  role: ParsedResume['experience'][number],
+  words: ReturnType<typeof periodWords>,
+): string {
   const period = role.startDate
-    ? ` (${role.startDate} — ${role.current ? ongoing : (role.endDate ?? '?')})`
+    ? ` (${role.startDate} — ${role.current ? words.ongoing : (role.endDate ?? '?')})`
     : '';
   const employer = role.employer.trim() ? ` — ${role.employer.trim()}` : '';
-  return `${role.title.trim() || 'Роль не названа'}${employer}${period}`;
+  return `${role.title.trim() || words.noTitle}${employer}${period}`;
 }
 
 /**
