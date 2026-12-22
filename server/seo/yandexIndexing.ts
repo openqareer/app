@@ -9,7 +9,7 @@
  */
 import { DatabaseSync } from 'node:sqlite';
 import { SITE_ORIGIN } from '../../shared/siteOrigin';
-import { LISTINGS_SITEMAP } from './sitemapXml';
+import { LISTINGS_SITEMAP, YANDEX_LISTS_SITEMAP } from './sitemapXml';
 
 export type YandexMode = 'off' | 'count' | 'on';
 
@@ -73,8 +73,6 @@ interface SitemapLists {
   readonly updatedAt: string | null;
 }
 
-/** B912: `yandex-1.xml`, the sitemap for Yandex alone, names lists too. */
-const YANDEX_SITEMAP = 'yandex-1.xml';
 
 /** Paths of the lists in both sitemaps, unless `listings-1.xml` is missing or stale. */
 function readSitemapLists(databasePath: string): SitemapLists {
@@ -89,7 +87,7 @@ function readSitemapLists(databasePath: string): SitemapLists {
     if (!(age <= SITEMAP_MAX_AGE_MS)) return { paths: null, updatedAt: row.updatedAt };
     const own = database
       .prepare('SELECT xml FROM catalog_sitemaps WHERE name = ?')
-      .get(YANDEX_SITEMAP) as { xml: string } | undefined;
+      .get(YANDEX_LISTS_SITEMAP) as { xml: string } | undefined;
     const paths = [...`${row.xml}${own?.xml ?? ''}`.matchAll(/<loc>([^<]+)<\/loc>/gu)].map(
       (match) => match[1]!.slice(SITE_ORIGIN.length),
     );
