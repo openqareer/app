@@ -9,6 +9,65 @@ const PRIORITY_BOARDS_PER_TICK = 8;
  */
 const BULK_WEIGHT = 3;
 
+/** Одна площадка занимает не больше стольких долей мест: остальное ждёт тех, у кого появится работа. */
+const FAMILY_SHARE = 0.75;
+
+const PAUSE_MAX_MS = 6 * 60 * 60_000;
+/** Дальше отказы не копятся, иначе после долгой череды пауза не вернулась бы к обычной. */
+const REFUSALS_MAX = 6;
+
+/** Когда хост площадки можно спросить снова: обычный темп и пауза после отказа. */
+export class HostPace {
+  private readonly dueAt = new Map<string, number>();
+  private readonly refusals = new Map<string, number>();
+
+  isWaiting(host: string, nowMs: number): boolean {
+    return (this.dueAt.get(host) ?? 0) > nowMs;
+  }
+
+  wait(host: string, untilMs: number): void {
+    this.dueAt.set(host, untilMs);
+  }
+
+  /**
+   * Просьба остановиться: пауза удваивается с каждым отказом. Проверку Cloudflare «вы не бот» не
+   * обходим и хост сразу не трогаем шесть часов. Возвращает длину паузы.
+   */
+  refused(host: string, nowMs: number, baseMs: number, challenged: boolean): number {
+    const count = Math.min(REFUSALS_MAX, (this.refusals.get(host) ?? 0) + 1);
+    this.refusals.set(host, count);
+    const pause = challenged ? PAUSE_MAX_MS : Math.min(PAUSE_MAX_MS, baseMs * 2 ** (count - 1));
+    this.dueAt.set(host, nowMs + pause);
+    return pause;
+  }
+
+  /** Удачный ответ снимает один отказ. */
+  answered(host: string): void {
+    const count = (this.refusals.get(host) ?? 0) - 1;
+    if (count > 0) this.refusals.set(host, count);
+    else this.refusals.delete(host);
+  }
+}
+
+/** Места в работе для журнала: сколько занято до такта и кому достались свободные. */
+export interface LaneReport {
+  readonly max: number;
+  readonly busy: Readonly<Record<string, number>>;
+  readonly given: Readonly<Record<string, number>>;
+}
+
+export function countLanes(
+  sources: Iterable<string>,
+  paceOf: (sourceId: string) => BoardPace | undefined,
+): Record<string, number> {
+  const total: Record<string, number> = {};
+  for (const sourceId of sources) {
+    const id = paceOf(sourceId)?.id;
+    if (id) total[id] = (total[id] ?? 0) + 1;
+  }
+  return total;
+}
+
 /**
  * Хост доски семейства: узел площадки по адресу доски (`wd1` у Workday), общий хост площадки или
  * хост из id: `ats-oracle-<хост>/<сайт>` → `<хост>`.
@@ -20,7 +79,6 @@ export function hostKey(sourceId: string, pace: BoardPace, boardUrl?: string): s
 }
 
 export interface LaneRules {
-  readonly nowMs: number;
   /** Доски с карточкой, которую открыл человек. */
   readonly priority: ReadonlySet<string>;
   /** Доски, чей запрос ещё идёт. */
@@ -28,7 +86,7 @@ export interface LaneRules {
   readonly maxInFlight: number;
   readonly paceOf: (sourceId: string) => BoardPace | undefined;
   readonly hostOf: (sourceId: string, pace: BoardPace) => string;
-  readonly hostDueAt: ReadonlyMap<string, number>;
+  readonly isWaiting: (host: string) => boolean;
   /** Меньше — раньше: те, кого дольше не спрашивали, идут первыми. */
   readonly rankOf: (sourceId: string) => number;
   readonly perTick: (pace: BoardPace) => number;
@@ -55,11 +113,7 @@ function lanesOf(boards: readonly string[], rules: LaneRules): Lane[] {
     if (list) list.push(sourceId);
     else byFamily.set(id, [sourceId]);
   }
-  const busy = new Map<string, number>();
-  for (const sourceId of rules.inFlight) {
-    const id = rules.paceOf(sourceId)?.id;
-    if (id) busy.set(id, (busy.get(id) ?? 0) + 1);
-  }
+  const busy = countLanes(rules.inFlight, rules.paceOf);
   return [...byFamily].map(([id, list]) => ({
     id,
     weight: rules.isBulk(list[0]!) ? BULK_WEIGHT : 1,
@@ -67,7 +121,7 @@ function lanesOf(boards: readonly string[], rules: LaneRules): Lane[] {
     boards: list.sort((a, b) => rules.rankOf(a) - rules.rankOf(b)),
     next: 0,
     taken: 0,
-    busy: busy.get(id) ?? 0,
+    busy: busy[id] ?? 0,
   }));
 }
 
@@ -92,7 +146,7 @@ export function pickLanes(eligible: readonly string[], rules: LaneRules): Readon
   }
   const take = (sourceId: string): boolean => {
     const host = rules.hostOf(sourceId, rules.paceOf(sourceId)!);
-    if (hosts.has(host) || (rules.hostDueAt.get(host) ?? 0) > rules.nowMs) return false;
+    if (hosts.has(host) || rules.isWaiting(host)) return false;
     hosts.add(host);
     chosen.add(sourceId);
     return true;
@@ -111,8 +165,12 @@ export function pickLanes(eligible: readonly string[], rules: LaneRules): Readon
     eligible.filter((sourceId) => !rules.priority.has(sourceId)),
     rules,
   );
+  const share = Math.ceil(rules.maxInFlight * FAMILY_SHARE);
   while (running + chosen.size < rules.maxInFlight) {
-    const free = lanes.filter((lane) => lane.taken < lane.limit && lane.next < lane.boards.length);
+    const free = lanes.filter(
+      (lane) =>
+        lane.taken < lane.limit && lane.busy + lane.taken < share && lane.next < lane.boards.length,
+    );
     if (free.length === 0) break;
     const lane = free.reduce((best, other) => (goesBefore(other, best, rules) ? other : best));
     while (lane.next < lane.boards.length) {
