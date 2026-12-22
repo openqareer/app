@@ -30,13 +30,31 @@ export interface LandingFeedRow {
   readonly href: string;
 }
 
+/**
+ * B926: строка ленты переведённой главной. Подпись к названию собирается на языке страницы,
+ * поэтому место и работодатель хранятся по отдельности.
+ */
+export interface LandingIntlRow {
+  readonly title: string;
+  /** Зарплата работодателя, как в каталоге; пересчитывается при отдаче страницы. */
+  readonly salary: string;
+  readonly company: string;
+  readonly remote: boolean;
+  /** Код страны, `europe` | `emea` | `latam` | `apac` | `anywhere`, город или пусто. */
+  readonly area: string;
+  readonly href: string;
+}
+
+/** B926: место ленты в переведённой главной; сервер подставляет на него карточку. */
+export const LOCALIZED_FEED_SLOT = '<div data-oq-feed=""></div>';
+
 /** B648: the reach the feed's head shows instead of the aggregators. */
 export interface LandingReach {
   /** Distinct employers of the active catalog. */
   readonly companies: number;
   /** Feeds we collect vacancies by company from, with an open vacancy (B890). */
   readonly sources: number;
-  /** Catalog cards first seen in the last 24 hours (B890: not the board backlog). */
+  /** Catalog cards published in the last 24 hours (B927). */
   readonly newToday: number;
 }
 
@@ -49,6 +67,8 @@ export interface LandingStats {
   readonly vacancies: readonly LandingVacancy[];
   /** Newest salaried cards of the open catalog; absent until the next reading. */
   readonly feed?: readonly LandingFeedRow[];
+  /** B926: лента переведённых главных; до первого чтения её нет. */
+  readonly feedIntl?: readonly LandingIntlRow[];
   /** Absent until the next reading; the snapshot's reach is shown meanwhile. */
   readonly reach?: LandingReach;
 }
@@ -258,24 +278,48 @@ function shortensSafely(values: readonly number[], text: string): boolean {
   return new Set(text.split('–')).size === distinctInput;
 }
 
+export interface SalaryParts {
+  /** «от », «до » или пусто. */
+  readonly bound: string;
+  readonly values: readonly number[];
+  readonly sign: string;
+  readonly period: string;
+  /** Подпись без периода. */
+  readonly body: string;
+}
+
+/** Разбор подписи каталога: «от 4 500 $ в месяц», «68 481,25 — 115 489 CAD в год». */
+export function readSalaryLabel(label: string): SalaryParts | null {
+  const trimmed = label.trim();
+  const tail = PERIOD_TAIL.exec(trimmed);
+  const body = tail ? trimmed.slice(0, tail.index) : trimmed;
+  const found = SALARY_BODY.exec(body);
+  if (!found) return null;
+  const [, bound, first, second, sign] = found;
+  const values = [readNumber(first ?? ''), ...(second ? [readNumber(second)] : [])];
+  if (values.some((value) => !Number.isFinite(value))) return null;
+  return { bound: bound ?? '', values, sign: sign ?? '', period: tail?.[1] ?? '', body };
+}
+
+/** Знак пересчитанной суммы: такая сумма не выдаётся за указанную работодателем. */
+export const CONVERTED_MARK = '≈ ';
+
 /**
  * «103 800 — 218 100 $ в год» → «104–218 тыс. $» и «в год». Подпись, которую не удалось прочесть,
  * остаётся как есть, без периода: лучше длинная строка, чем неверная сумма.
  */
 export function shortSalary(label: string): ShortSalary {
-  const trimmed = label.trim();
-  const tail = PERIOD_TAIL.exec(trimmed);
-  const found = SALARY_BODY.exec(tail ? trimmed.slice(0, tail.index) : trimmed);
-  if (!found) return { amount: label, period: '' };
-  const [, bound, first, second, sign] = found;
-  const values = [readNumber(first ?? ''), ...(second ? [readNumber(second)] : [])];
-  if (values.some((value) => !Number.isFinite(value))) return { amount: label, period: '' };
-  const { text, unit } = shorten(values);
-  const body = tail ? trimmed.slice(0, tail.index) : trimmed;
-  if (!shortensSafely(values, text))
-    return { amount: fullSalary(body), period: periodText(tail?.[1]) };
-  const amount = [`${bound ?? ''}${text}`, unit, sign].filter(Boolean).join(' ');
-  return { amount, period: periodText(tail?.[1]) };
+  if (label.startsWith(CONVERTED_MARK)) {
+    const short = shortSalary(label.slice(CONVERTED_MARK.length));
+    return { ...short, amount: `${CONVERTED_MARK}${short.amount}` };
+  }
+  const parts = readSalaryLabel(label);
+  if (!parts) return { amount: label, period: '' };
+  const { text, unit } = shorten(parts.values);
+  const period = periodText(parts.period);
+  if (!shortensSafely(parts.values, text)) return { amount: fullSalary(parts.body), period };
+  const amount = [`${parts.bound}${text}`, unit, parts.sign].filter(Boolean).join(' ');
+  return { amount, period };
 }
 
 /** Полная сумма для окна входа: «103 800–218 100 $ в год», цифры не рвутся переносом. */
@@ -325,7 +369,9 @@ function escapeHtml(value: string): string {
 
 /** JSON safe inside a `<script type="application/json">` element. */
 export function landingStatsJson(stats: LandingStats): string {
-  return JSON.stringify(stats).replace(/</gu, '\\u003c');
+  // B926: лента других языков русской странице не нужна.
+  const { feedIntl: _other, ...own } = stats;
+  return JSON.stringify(own).replace(/</gu, '\\u003c');
 }
 
 /** Replaces every landing token in the prerendered document. */
