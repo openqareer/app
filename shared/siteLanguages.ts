@@ -29,6 +29,10 @@ export interface SiteLanguage {
   readonly open: boolean;
   /** Русские адреса страниц, у которых есть перевод; у русского — все локализуемые. */
   readonly translatedPaths: readonly string[];
+  /** Блоки главной (якоря `/#how`), которые уже есть на этом языке: по ним строится меню. */
+  readonly homeBlocks: readonly string[];
+  /** Разделы статей на этом языке. */
+  readonly articleSections: readonly string[];
   readonly suggestion?: SiteLanguageSuggestion;
 }
 
@@ -60,6 +64,8 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     switcherLabel: 'Язык',
     open: true,
     translatedPaths: LOCALIZABLE_PATHS,
+    homeBlocks: ['how', 'vacancies', 'tools', 'tariffs', 'faq', 'download'],
+    articleSections: ['/blog', '/guides'],
   },
   {
     code: 'en',
@@ -78,6 +84,8 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
       '/legal/consent',
       '/legal/disclaimer',
     ],
+    homeBlocks: ['how'],
+    articleSections: ['/blog'],
     suggestion: {
       text: 'This site is also available in English.',
       action: 'View in English',
@@ -91,6 +99,8 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     switcherLabel: 'Sprache',
     open: true,
     translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
+    homeBlocks: ['how'],
+    articleSections: ['/blog'],
     suggestion: {
       text: 'Diese Website gibt es auch auf Deutsch.',
       action: 'Auf Deutsch ansehen',
@@ -104,6 +114,8 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     switcherLabel: 'Idioma',
     open: true,
     translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
+    homeBlocks: ['how'],
+    articleSections: ['/blog'],
     suggestion: {
       text: 'Este sitio también está disponible en español.',
       action: 'Ver en español',
@@ -117,6 +129,8 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     switcherLabel: 'Idioma',
     open: true,
     translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
+    homeBlocks: ['how'],
+    articleSections: ['/blog'],
     suggestion: {
       text: 'Este site também está disponível em português.',
       action: 'Ver em português',
@@ -130,6 +144,8 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     switcherLabel: 'Langue',
     open: true,
     translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
+    homeBlocks: ['how'],
+    articleSections: ['/blog'],
     suggestion: {
       text: 'Ce site est aussi disponible en français.',
       action: 'Voir en français',
@@ -161,6 +177,20 @@ export function splitSitePath(pathname: string): { code: SiteLanguageCode; path:
   );
   if (!language) return { code: SOURCE_SITE_LANGUAGE, path: clean };
   return { code: language.code, path: `/${rest.join('/')}` };
+}
+
+/** Префикс адреса по `html lang` (`pt-BR` → `pt-br`); чужой язык считается русским. */
+export function siteCodeForHtmlLang(htmlLang: string): SiteLanguageCode {
+  return SITE_LANGUAGES.find((language) => language.htmlLang === htmlLang)?.code ?? 'ru';
+}
+
+/**
+ * Страница приложения под префиксом языка: маршрутизатор работает с русским адресом, язык держит
+ * префикс. Без префикса адрес остаётся таким, каким пришёл.
+ */
+export function splitAppPath(pathname: string): { code: SiteLanguageCode; path: string } {
+  const split = splitSitePath(pathname);
+  return split.code === SOURCE_SITE_LANGUAGE ? { code: split.code, path: pathname } : split;
 }
 
 /** `path` — русский адрес страницы. */
