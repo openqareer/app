@@ -100,12 +100,13 @@ export function pickCompanyLaneWithRetries<T>(
   perHost: number | ((host: string) => number),
   hostOf: (item: T) => string,
   isFailing: (item: T) => boolean,
+  retriesPerHost: number | ((host: string) => number) = perHost,
 ): T[] {
   const failing = sorted.filter(isFailing);
   const healthy = sorted.filter((item) => !isFailing(item));
   const reserve = Math.min(failing.length, FAILING_LANE_RESERVE, limit);
   const live = pickCompanyLane(healthy, limit - reserve, perHost, hostOf);
-  const retries = pickCompanyLane(failing, limit - live.length, perHost, hostOf);
+  const retries = pickCompanyLane(failing, limit - live.length, retriesPerHost, hostOf);
   return [...live, ...retries];
 }
 

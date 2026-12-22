@@ -1,4 +1,7 @@
 import { silenceCaseTwin } from './caseTwinBoards';
+import { LaneSeats } from './laneSeats';
+import { closesOldList, OldListTwins, splitOldList } from './oldListTwins';
+import type { ReadingCounts, ReadingDayLog } from './readingDay';
 import { detachRecordByOwnKeys, replacePrimaryUrl } from './restoredAddress';
 import { logGoneEvidence } from './goneEvidence';
 import { confirmsAlive, OPEN_PAGE_SAVE_EVERY_MS, type PageEvidence } from './pageGoneTrust';
@@ -70,7 +73,8 @@ import {
   censusOfReading,
   describeSourceHealth,
   emptySourceObservations,
-  isDeadSource,
+  BOARD_CLOSED_AFTER_NOT_FOUND,
+  isPausedSource,
   recordLinkCheck,
   recordReading,
   type SourceAddressRight,
@@ -134,6 +138,7 @@ import {
   restsUnresolvable,
   pickCompanyLaneWithRetries,
   pickWave,
+  type ChannelTier,
 } from './syncWave';
 import {
   WorkdayDescriptionBackfill,
@@ -334,6 +339,8 @@ function logStaleIntake(
 }
 
 const COMPANY_SITE_PREFIX = 'src-company-site-';
+/** B886: строк старого списка за одну транзакцию: каждая — три точечных обновления. */
+const CONFIRM_WRITE_CHUNK = 100;
 
 /**
  * B642: полное чтение доски работодателя подтверждает, что вакансия открыта, —
@@ -512,7 +519,6 @@ function statusFromMessage(message: unknown): number | undefined {
 }
 
 /** Polls in a row that must answer 404 before an ATS board counts as closed. */
-const BOARD_CLOSED_AFTER_NOT_FOUND = 3;
 
 function extractErrorHttpDetails(err: unknown): { statusCode?: number; retryAfterHeader?: string } {
   if (!err || typeof err !== 'object') return {};
@@ -572,6 +578,10 @@ export class MultiSourceVacancyEngine {
   private readonly companyLaneSourceTimeoutMs: number;
   private readonly laneStartBudgetMs: number;
   private readonly rereadSinceMs?: number;
+  private readonly sourceQueue: boolean;
+  private readonly laneSeats: LaneSeats;
+  private readonly oldListTwins: OldListTwins;
+  private readonly readingDay?: ReadingDayLog;
   /** B903: хост, ответивший 429, отдыхает до этого момента. */
   private readonly hostPausedUntil = new Map<string, number>();
   private lastTickStats: SyncTickStats = {
@@ -662,6 +672,10 @@ export class MultiSourceVacancyEngine {
     laneStartBudgetMs?: number;
     /** B886: момент, после которого чтению можно верить: прочитанное раньше перечитывается раз. */
     rereadSinceMs?: number;
+    /** B886: общая очередь по давности; выключено — прежний порядок опроса. */
+    sourceQueue?: boolean;
+    readingDay?: ReadingDayLog;
+    laneSeats?: LaneSeats;
     /** B759: после отмены площадки не опрашиваются, начатые чтения получают короткий срок. */
     signal?: AbortSignal;
     laneAbortMs?: number;
@@ -674,6 +688,9 @@ export class MultiSourceVacancyEngine {
     this.loadRequestedSource = options?.loadRequestedSource;
     this.laneStartBudgetMs = options?.laneStartBudgetMs ?? COMPANY_LANE_START_BUDGET_MS;
     this.rereadSinceMs = options?.rereadSinceMs;
+    this.sourceQueue = options?.sourceQueue ?? false;
+    this.readingDay = options?.readingDay;
+    this.laneSeats = options?.laneSeats ?? new LaneSeats();
     this.companyLaneSourceTimeoutMs =
       options?.companyLaneSourceTimeoutMs ?? COMPANY_LANE_SOURCE_TIMEOUT_MS;
     this.reclusterMode = options?.recluster ?? { mode: 'sync' };
@@ -684,6 +701,7 @@ export class MultiSourceVacancyEngine {
       this.configureSourcePoliteness(src);
     }
     for (const id of this.sources.keys()) silenceCaseTwin(this.sources, id);
+    this.oldListTwins = new OldListTwins(this.sources.keys());
     this.fetcher = options?.fetcher;
     this.pool = options?.pool ?? new MemoryVacancyPoolStore();
     this.robots = options?.robots;
@@ -1052,6 +1070,7 @@ export class MultiSourceVacancyEngine {
   public addOrUpdateSource(source: VacancySourceConfig): void {
     this.sources.set(source.id, { ...source });
     silenceCaseTwin(this.sources, source.id);
+    this.oldListTwins.add(source.id);
     this.rememberRight(source);
     this.configureSourcePoliteness(source);
   }
@@ -1102,6 +1121,7 @@ export class MultiSourceVacancyEngine {
       { ...rawObs, authenticity },
       { addressStatus: this.rights.get(sourceId) ?? 'not_established' },
       nowMs,
+      this.sourceQueue ? 'known_dates' : 'any_date',
     );
   }
 
@@ -2362,6 +2382,11 @@ export class MultiSourceVacancyEngine {
       this.pool.replaceSourceSlice(source.id, []);
     }
     this.requiresFullRecluster = true;
+    if (source.itemsActiveTotal > 0) {
+      const closed = source.itemsActiveTotal;
+      const counts = { confirmed: 0, added: 0, returned: 0, closed, shownClosed: 0 };
+      this.recordReading(source, Date.now(), counts);
+    }
     source.itemsActiveTotal = 0;
     source.itemsFoundTotal = 0;
     source.lastErrorMessage = `board_closed: ${count} consecutive 404`;
@@ -2383,7 +2408,8 @@ export class MultiSourceVacancyEngine {
   ): Promise<{ kept: number; replaceRefused?: ReplaceRefusal }> {
     // Название площадки едет вместе с записью: на экране кандидат читает
     // источник, а не тип адаптера (PRB-017).
-    const { listed, freshFetched } = this.intakeOf(source, fetched, readingPartial);
+    const { listed, freshFetched, refusedClosed } = this.intakeOf(source, fetched, readingPartial);
+    const known = this.pool.countListed?.(listed.map(({ id }) => id));
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
     const replaceRefused = await this.replaceRefusal(source.id, listed, readingPartial);
     const partial = readingPartial || replaceRefused !== undefined;
@@ -2398,8 +2424,9 @@ export class MultiSourceVacancyEngine {
     // выдачи и про остальное ничего не сказал, поэтому «нет в улове» здесь не
     // значит «снято». Срез дополняется, а устаревшее убирает тридцатидневная
     // уборка и проверка живости ссылок (B214).
+    let closed = 0;
     if (this.reclusterMode.mode === 'keyed') {
-      await this.acceptReadingKeyed(source, freshFetched, partial, dropObservedBefore);
+      closed = await this.acceptReadingKeyed(source, freshFetched, partial, dropObservedBefore);
     } else if (partial) {
       if (this.pool.mergeSourceSliceAsync) {
         await this.pool.mergeSourceSliceAsync(source.id, freshFetched, dropObservedBefore);
@@ -2430,6 +2457,17 @@ export class MultiSourceVacancyEngine {
     source.itemsFoundTotal = slice.total;
     source.itemsActiveTotal = slice.active;
     this.persistSourceState(source, !partial);
+    if (known) {
+      const { open, buried, returned } = known;
+      this.recordReading(source, nowMs, {
+        confirmed: open,
+        added: Math.max(0, freshFetched.length - open - buried - returned),
+        returned,
+        closed,
+        shownClosed: buried + refusedClosed,
+      });
+    }
+    await this.confirmOldLists(source, fetched, partial, nowMs);
 
     // В режимах `off` и `keyed` очередь на сведение не копится: `off` её не
     // разберёт, `keyed` уже свёл партию, а на проде за сутки волн она
@@ -2441,6 +2479,65 @@ export class MultiSourceVacancyEngine {
     return { kept: freshFetched.length, ...(replaceRefused ? { replaceRefused } : {}) };
   }
 
+  private recordReading(source: VacancySourceConfig, nowMs: number, counts: ReadingCounts): void {
+    this.readingDay?.record(providerOfSource(source.id, source.type), counts, nowMs);
+  }
+
+  /**
+   * B886: чтение доски подтверждает и закрывает записи старого списка той же компании. Сверяется
+   * всё, что доска показала, до отбора по дате. Пустое, частичное и вдвое похудевшее чтение
+   * никого не закрывает.
+   */
+  private async confirmOldLists(
+    board: VacancySourceConfig,
+    fetched: readonly UnifiedVacancy[],
+    partial: boolean,
+    nowMs: number,
+  ): Promise<void> {
+    if (!this.sourceQueue || fetched.length === 0) return;
+    for (const oldId of this.oldListTwins.oldListsOf(board.id)) {
+      const old = this.sources.get(oldId);
+      const links = old?.enabled ? this.pool.loadSourceLinks(oldId) : [];
+      if (!old || links.length === 0) continue;
+      const listedIds = fetched.map(({ id }) => id);
+      const { seen, gone } = splitOldList(oldId, links, board.id, listedIds);
+      const closes = !partial && closesOldList(board.id, seen.length, gone.length);
+      const markSeen = (chunk: readonly VacancyLink[]) =>
+        this.pool.markSeen?.(
+          chunk.map(({ id }) => id),
+          nowMs,
+        );
+      await this.inWriteChunks(seen, markSeen);
+      await this.inWriteChunks(closes ? gone : [], (chunk) => this.retireVacancies(chunk));
+      const slice = await this.sourceSlice(oldId);
+      old.lastSyncAt = new Date(nowMs).toISOString();
+      old.lastStatus = 'healthy';
+      old.lastErrorMessage = undefined;
+      old.itemsFoundTotal = slice.total;
+      old.itemsActiveTotal = slice.active;
+      this.persistSourceState(old, closes);
+      this.recordReading(old, nowMs, {
+        confirmed: seen.length,
+        added: 0,
+        returned: 0,
+        closed: closes ? gone.length : 0,
+        shownClosed: 0,
+      });
+    }
+  }
+
+  /** Короткими транзакциями с уступкой циклу событий; остановка службы обрывает между порциями. */
+  private async inWriteChunks(
+    links: readonly VacancyLink[],
+    write: (chunk: readonly VacancyLink[]) => unknown,
+  ): Promise<void> {
+    for (let offset = 0; offset < links.length; offset += CONFIRM_WRITE_CHUNK) {
+      if (this.signal?.aborted) throw new ReadingStopped();
+      write(links.slice(offset, offset + CONFIRM_WRITE_CHUNK));
+      await new Promise<void>((resolve) => setImmediate(resolve));
+    }
+  }
+
   /**
    * `listed` — что площадка показывает: по нему решается, заменять ли срез.
    * `freshFetched` — что пишется. B878: вычищенная снятая не возвращается; на
@@ -2450,7 +2547,7 @@ export class MultiSourceVacancyEngine {
     source: VacancySourceConfig,
     fetched: readonly UnifiedVacancy[],
     readingPartial: boolean,
-  ): { listed: UnifiedVacancy[]; freshFetched: UnifiedVacancy[] } {
+  ): { listed: UnifiedVacancy[]; freshFetched: UnifiedVacancy[]; refusedClosed: number } {
     const kept = fetched
       .filter((v) => keptOnIntake(v, source.id, readingPartial))
       .map((v) =>
@@ -2461,7 +2558,7 @@ export class MultiSourceVacancyEngine {
     const freshFetched = refused?.noRoom.size
       ? listed.filter((v) => !refused.noRoom.has(v.id))
       : listed;
-    return { listed, freshFetched };
+    return { listed, freshFetched, refusedClosed: refused?.closed.size ?? 0 };
   }
 
   /** B761: срез площадки считается в потоке чтения, если хранилище это умеет. */
@@ -2495,7 +2592,7 @@ export class MultiSourceVacancyEngine {
     freshFetched: readonly UnifiedVacancy[],
     partial: boolean,
     dropObservedBefore?: string,
-  ): Promise<void> {
+  ): Promise<number> {
     const store = this.keyedStore();
     // B763: каждая записанная порция сводится сразу. Раньше сведение шло после
     // записи всего среза, и остановка посреди записи (выкат) оставляла уже
@@ -2536,6 +2633,7 @@ export class MultiSourceVacancyEngine {
       freshFetched.filter((vacancy) => !clustered.has(vacancy.id)),
     );
     this.keyedClusterings += 1;
+    return gone.length;
   }
 
   /** Партиями `batchSize`, с уступкой циклу событий между партиями (B230). */
@@ -2852,6 +2950,7 @@ export class MultiSourceVacancyEngine {
       ...(rereadsLeft === undefined ? {} : { rereadsLeft }),
     };
     this.tickTime = emptyTickTime();
+    this.readingDay?.flush(Date.now());
     this.reclusterIfChanged();
     return outcomes;
   }
@@ -2868,14 +2967,19 @@ export class MultiSourceVacancyEngine {
     const rereadIds = new Set(rereads.map(({ id }) => id));
     const order = (source: VacancySourceConfig): number =>
       laneOrderMs(lastSyncMs(source), source.itemsActiveTotal, nowMs);
+    // B886: второй канал компании (45 тыс. досок, 1,45 млн вакансий) ждал трёх мест волны и за
+    // сутки получал 270 повторных чтений. Теперь он стоит в общей полосе по давности.
+    const laneTier = (source: VacancySourceConfig): ChannelTier =>
+      this.sourceQueue && tierOf(source) === 2 ? 1 : tierOf(source);
+    if (this.sourceQueue) this.laneSeats.learn(this.sources.values(), sourceHost);
     const due = Array.from(this.sources.values())
       .filter((source) => source.enabled && !source.requiresQuery && this.isDue(source, nowMs))
-      .filter(({ id }) => !rereadIds.has(id))
-      .sort((left, right) => tierOf(left) - tierOf(right) || order(left) - order(right));
+      .filter(({ id }) => !rereadIds.has(id) && !this.isReadByBoard(id))
+      .sort((left, right) => laneTier(left) - laneTier(right) || order(left) - order(right));
     // Мёртвую площадку плановый опрос не выбирает: вежливость к чужому серверу
     // этим и измеряется (B200). Вердикт снимается только новым замером, поэтому
     // раз в неделю одна такая площадка за такт получает повторный опрос.
-    const dead = due.filter((source) => isDeadSource(this.healthOf(source.id, nowMs)));
+    const dead = due.filter((source) => isPausedSource(this.healthOf(source.id, nowMs)));
     const deadIds = new Set(dead.map((source) => source.id));
     const rechecks = dead
       .filter((source) => nowMs - lastSyncMs(source) >= DEAD_SOURCE_RECHECK_MS)
@@ -2888,14 +2992,15 @@ export class MultiSourceVacancyEngine {
       (source) => source.targetUrl,
     );
     const companyLane = pickCompanyLaneWithRetries(
-      ready.filter((source) => tierOf(source) === 1),
+      ready.filter((source) => laneTier(source) === 1),
       COMPANY_LANE_LIMIT - rereads.length,
-      companyLanePerHost,
+      this.sourceQueue ? (host) => this.laneSeats.perHost(host, nowMs) : companyLanePerHost,
       sourceHost,
       (source) => this.scheduler.failureStreak(source.id) > 0,
+      this.sourceQueue ? (host) => this.laneSeats.retriesPerHost(host, nowMs) : companyLanePerHost,
     );
     const live = pickWave(
-      ready.filter((source) => tierOf(source) !== 1),
+      ready.filter((source) => laneTier(source) !== 1),
       SYNC_BATCH_LIMIT - rechecks.length,
       tierOf,
     );
@@ -2912,8 +3017,14 @@ export class MultiSourceVacancyEngine {
       !this.holdSource(source) &&
       !this.restsUnresolved(source, nowMs) &&
       !this.running.has(source.id) &&
-      (this.hostPausedUntil.get(sourceHost(source)) ?? 0) <= nowMs
+      (this.hostPausedUntil.get(sourceHost(source)) ?? 0) <= nowMs &&
+      !(this.sourceQueue && this.laneSeats.isResting(sourceHost(source), nowMs))
     );
+  }
+
+  /** B886: старый список, вакансии которого подтверждает новая доска, отдельно не читается. */
+  private isReadByBoard(sourceId: string): boolean {
+    return this.sourceQueue && this.oldListTwins.isReadByBoard(sourceId, this.sources);
   }
 
   /**

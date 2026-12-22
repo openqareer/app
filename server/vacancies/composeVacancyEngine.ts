@@ -26,6 +26,9 @@ import { buildHhPageFetcher, type HhFetchEvent } from './hhSearchTransport';
 import type { HhSearchTransport } from './hhSearchFetcher';
 import { HhTextRateController } from './hhTextRate';
 import { parseRereadSince } from './onceReread';
+import type { LaneSeats } from './laneSeats';
+import type { ReadingDayLog } from './readingDay';
+import { sourceQueueOn } from './sourceQueueFlag';
 import { createLinkedinLivenessProbe } from './linkedinGuestLiveness';
 import { HhVacancyDescriptionLoader } from './hhVacancyDescription';
 import { createHttpLinkProbe } from './linkLivenessProbe';
@@ -77,6 +80,9 @@ export interface ComposeVacancyEngineOptions {
   readonly recluster?: ReclusterMode;
   /** Свидетель транзакций записи пула — журнал обслуживателя (PRB-043 срез 2). */
   readonly onPoolWrite?: (event: PoolWriteEvent) => void;
+  /** B886: суточный журнал чтения; только у процесса обслуживания. */
+  readonly readingDay?: ReadingDayLog;
+  readonly laneSeats?: LaneSeats;
   /** Каждая прямая выборка hh.ru: время до заголовков, тело, задержка цикла (B756). */
   readonly onHhFetch?: (event: HhFetchEvent) => void;
   /** Прямая выборка hh.ru в своём потоке (B756): строка и замеры приходят сообщением. */
@@ -323,6 +329,9 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
     // Во время паузы бюджета LinkedIn-источники не занимают места в волне (B622).
     holdSource: holdForWorker(options),
     ...rereadOption(process.env.OPENQAREER_REREAD_SINCE),
+    sourceQueue: sourceQueueOn(),
+    ...(options.readingDay ? { readingDay: options.readingDay } : {}),
+    ...(options.laneSeats ? { laneSeats: options.laneSeats } : {}),
     fetcher:
       options.fetcher ??
       buildFetcher(options, hhCrawlCoordinator, poolJobs.read, (id) => pool.getVacancy(id)),
