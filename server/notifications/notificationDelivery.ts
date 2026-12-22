@@ -3,6 +3,10 @@ import type {
   NotificationDeliveryChannel,
   SqliteNotificationRepository,
 } from '../data/sqliteNotificationRepository';
+import { t } from '../../shared/i18n/t';
+import type { CabinetLanguage } from '../../shared/i18n/language';
+import { presentNotification } from '../data/notificationPolicy';
+import { inLanguage } from '../i18n/requestLanguage';
 import {
   DEFAULT_DELIVERY_TIME_ZONE,
   digestSlotAfter,
@@ -41,6 +45,8 @@ export interface NotificationDeliveryProcessorOptions {
   ) => Promise<string | null> | string | null;
   /** n02: пояс из «Приложения» — по нему 09:00 сводки; без него московский. */
   readonly resolveTimeZone?: (candidateId: string) => Promise<string | null> | string | null;
+  /** B845: язык аккаунта; без него — русский. */
+  readonly resolveLanguage?: (candidateId: string) => Promise<CabinetLanguage> | CabinetLanguage;
 }
 
 export interface NotificationDeliveryRun {
@@ -54,10 +60,14 @@ export interface NotificationDeliveryRun {
 
 type RunCounts = { -readonly [key in keyof NotificationDeliveryRun]: number };
 
-const DIGEST_SUBJECT: Record<Exclude<DeliveryFrequency, 'immediate'>, string> = {
-  daily: 'Уведомления OpenQareer за день',
-  weekly: 'Уведомления OpenQareer за неделю',
-};
+const digestSubject = (frequency: Exclude<DeliveryFrequency, 'immediate'>): string =>
+  frequency === 'daily'
+    ? t('Уведомления OpenQareer за день')
+    : t('Уведомления OpenQareer за неделю');
+
+/** Очередь читается вне языка получателя, поэтому заголовок собирается заново при отправке. */
+const titleOf = ({ notification, source }: ClaimedNotificationDelivery): string =>
+  presentNotification({ ...notification, sourceId: source.id, sourceType: source.type }).title;
 
 export class NotificationDeliveryProcessor {
   constructor(private readonly options: NotificationDeliveryProcessorOptions) {}
@@ -129,7 +139,8 @@ export class NotificationDeliveryProcessor {
     result: RunCounts,
   ): Promise<void> {
     try {
-      const providerId = await this.send(group);
+      const language = await this.options.resolveLanguage?.(group[0]!.candidateId);
+      const providerId = await inLanguage(language ?? 'ru', () => this.send(group));
       for (const delivery of group) {
         this.options.repository.completeDelivery(
           delivery.candidateId,
@@ -178,7 +189,7 @@ export class NotificationDeliveryProcessor {
     const lines = await Promise.all(
       group.map(async (delivery) =>
         notificationLine(
-          delivery.notification.title,
+          titleOf(delivery),
           (await this.options.resolveCompany?.(delivery.candidateId, delivery.source)) ?? null,
           settings.hideCompany,
         ),
@@ -190,8 +201,8 @@ export class NotificationDeliveryProcessor {
     const body = single ? lines[0]! : lines.map((line) => `• ${line}`).join('\n');
     const subject =
       single || settings.frequency === 'immediate'
-        ? 'Уведомление в OpenQareer'
-        : DIGEST_SUBJECT[settings.frequency];
+        ? t('Уведомление в OpenQareer')
+        : digestSubject(settings.frequency);
     return first.channel === 'email'
       ? this.sendEmail(first, { subject, body, url, single })
       : this.sendTelegram(first, `${body}\n${url}`);
@@ -210,11 +221,11 @@ export class NotificationDeliveryProcessor {
     const to = await this.options.resolveEmail(first.candidateId);
     if (!to) throw new NotificationDeliverySkippedError();
     const unsubscribeUrl = await this.options.createUnsubscribeUrl(first.candidateId);
-    const open = message.single ? 'Откройте уведомление в аккаунте' : 'Все уведомления';
+    const open = message.single ? t('Откройте уведомление в аккаунте') : t('Все уведомления');
     const response = await this.options.sendEmail({
       to,
       subject: message.subject,
-      text: `${message.body}\n${open}: ${message.url}\n\nОтписаться от необязательных писем: ${unsubscribeUrl}`,
+      text: `${message.body}\n${open}: ${message.url}\n\n${t('Отписаться от необязательных писем')}: ${unsubscribeUrl}`,
       idempotencyKey: `${message.single ? 'notification-email' : 'notification-email-digest'}/${first.notificationId}`,
       unsubscribeUrl,
     });
