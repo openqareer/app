@@ -220,6 +220,19 @@ describe('B901: обход года продолжается после пере
     return { reads, restore: () => void (database.prepare = prepare as typeof database.prepare) };
   }
 
+  it('обрыв обхода не трогает записанный отчёт', async () => {
+    const database = db();
+    seed(database, rows);
+    await refreshMarketReports(database, at);
+    const before = readMarketReports(database);
+    const broken = failing(database, 0);
+    await expect(refreshMarketReports(database, new Date('2026-11-02T03:00:00Z'))).rejects.toThrow(
+      'restart',
+    );
+    broken.restore();
+    expect(readMarketReports(database)).toEqual(before);
+  });
+
   it('второй запуск начинает с сохранённой позиции и даёт тот же отчёт', async () => {
     const whole = db();
     seed(whole, rows);
@@ -243,7 +256,7 @@ describe('B901: обход года продолжается после пере
     expect(resumed.reads[0]).toBe('');
   });
 
-  it('позиция старше двух суток не продолжается', async () => {
+  it('в другой день обход начинается заново, а прежний отчёт виден до готовности', async () => {
     const database = db();
     seed(database, rows);
     const broken = failing(database, 3);
@@ -252,7 +265,7 @@ describe('B901: обход года продолжается после пере
     ).rejects.toThrow();
     broken.restore();
     const later = failing(database, 100);
-    await computeMarketReport(database, '2026', new Date('2026-11-05T03:00:00Z'));
+    await computeMarketReport(database, '2026', new Date('2026-11-02T00:00:00Z'));
     expect(later.reads[0]).toBe('');
   });
 });

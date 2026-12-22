@@ -26,8 +26,11 @@ export function emptyAccumulator(): Accumulator {
   };
 }
 
-/** Начатый обход старее этого не продолжается: карточки успели смениться. */
-const RESUME_MAX_AGE_MS = 2 * 86_400_000;
+/** Поменялось правило подсчёта — поднять: начатый обход не продолжается. */
+const CALCULATION_VERSION = '1';
+
+/** Отчёт датирован днём расчёта: обход другого дня не продолжается. */
+const utcDay = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 
 interface Saved {
   readonly startedMs: number;
@@ -61,11 +64,11 @@ export interface YearWalk {
 export function openYearWalk(database: DatabaseSync, year: string, now: Date): YearWalk {
   const store: PassCursor<Saved | null> = createPassCursor(database, {
     name: `market-report-${year}`,
-    version: '1',
+    version: CALCULATION_VERSION,
     accepts: isSaved,
   });
   const saved = store.load();
-  const resume = saved && now.getTime() - saved.startedMs < RESUME_MAX_AGE_MS ? saved : undefined;
+  const resume = saved && utcDay(saved.startedMs) === utcDay(now.getTime()) ? saved : undefined;
   const acc: Accumulator = resume
     ? { ...resume.totals, roles: new Map(resume.roles), ranges: new Map(resume.ranges) }
     : emptyAccumulator();
