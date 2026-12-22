@@ -56,6 +56,7 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'catalog_entry_facets.cluster_id':
     'формат работы и зарплата в рублях для фильтров каталога; строка уходит вместе с карточкой',
   'catalog_ru_summaries.cluster_id': POOL,
+  'catalog_text_record_dirty.cluster_id': POOL,
   'catalog_text_hidden.cluster_id':
     'служебная таблица скрытия карточки без текста; строку уносит триггер вместе с карточкой',
   'catalog_text_short.cluster_id':

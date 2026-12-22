@@ -2,9 +2,10 @@
  * B874: языки публичного сайта. Русские адреса стоят без префикса и не меняются,
  * остальные языки живут под `/<prefix>`.
  *
- * Открыть язык — одна настройка: `open`. Открывается он, только когда переведены
- * сайт, вход и кабинет. Пока `open: false`, переведённые страницы отдаются с
- * `noindex` и не попадают в переключатель, hreflang и карту сайта.
+ * Открыть язык — одна настройка: `open`. Он открывается, когда переведены сайт и
+ * вход; кабинет выпускается отдельно (решение владельца 22.12). Пока `open: false`,
+ * переведённые страницы отдаются с `noindex` и не попадают в переключатель,
+ * hreflang и карту сайта.
  */
 export type SiteLanguageCode = 'ru' | 'en' | 'de' | 'es' | 'pt-br' | 'fr';
 
@@ -63,7 +64,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     htmlLang: 'en',
     name: 'English',
     switcherLabel: 'Language',
-    open: false,
+    open: true,
     translatedPaths: [
       '/',
       '/tariffs',
@@ -86,7 +87,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     htmlLang: 'de',
     name: 'Deutsch',
     switcherLabel: 'Sprache',
-    open: false,
+    open: true,
     translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
     suggestion: {
       text: 'Diese Website gibt es auch auf Deutsch.',
@@ -99,7 +100,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     htmlLang: 'es',
     name: 'Español',
     switcherLabel: 'Idioma',
-    open: false,
+    open: true,
     translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
     suggestion: {
       text: 'Este sitio también está disponible en español.',
@@ -112,7 +113,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     htmlLang: 'pt-BR',
     name: 'Português (Brasil)',
     switcherLabel: 'Idioma',
-    open: false,
+    open: true,
     translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
     suggestion: {
       text: 'Este site também está disponível em português.',
@@ -125,7 +126,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     htmlLang: 'fr',
     name: 'Français',
     switcherLabel: 'Langue',
-    open: false,
+    open: true,
     translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
     suggestion: {
       text: 'Ce site est aussi disponible en français.',

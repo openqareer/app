@@ -5,6 +5,7 @@ import {
   type HhResumeSnapshot,
 } from '../../shared/hhCandidateSession';
 import { reviewHhResumes, type HhTitleRank } from '../domain/hhResumeReview';
+import { hhSpoiledCopyIds, hhWithoutSpoiled, withReplaced } from '../domain/hhSpoiledCopies';
 import { candidateRoleFunctionCodes } from '../vacancies/titleParse/candidateRoleFunctions';
 import { resolvePoolVacancyCluster } from '../vacancies/poolVacancyCluster';
 import { evaluateTitleRole } from '../vacancies/vacancyMatcher';
@@ -93,11 +94,13 @@ export function reusableCopy(
 ): HhResumeCopy | null {
   const sourceId = snapshot.selected?.id;
   if (!sourceId || snapshot.copies?.[vacancyId]) return null;
+  const spoiled = hhSpoiledCopyIds(snapshot);
   const found = Object.entries(snapshot.copies ?? {}).find(
     ([id, copy]) =>
       id !== vacancyId &&
       copy.sourceId === sourceId &&
       copy.copyId !== undefined &&
+      !spoiled.has(copy.copyId) &&
       !sentResumeIds.has(copy.copyId),
   );
   return found?.[1] ?? null;
@@ -133,7 +136,7 @@ export function saveHhCopy(snapshot: HhResumeSnapshot, vacancyId: string, copy: 
     ([id, chosen]) => id === vacancyId || chosen !== moved,
   );
   return {
-    ...snapshot,
+    ...withReplaced(snapshot, copy?.replaces),
     copies: copy ? { ...kept, [vacancyId]: copy } : kept,
     ...(snapshot.choices ? { choices: Object.fromEntries(choices) } : {}),
   };
@@ -153,9 +156,10 @@ function contentOf(snapshot: HhResumeSnapshot, resumeId: string): HhResumeConten
 /** Снимок, где `selected` — резюме этой вакансии. */
 export function resumesForVacancy(
   deps: Pick<RouteDeps, 'multiSourceEngine'>,
-  snapshot: HhResumeSnapshot,
+  read: HhResumeSnapshot,
   vacancyId: string,
 ): HhResumeSnapshot {
+  const snapshot = hhWithoutSpoiled(read);
   const chosen = snapshot.choices?.[vacancyId];
   const listed = chosen && snapshot.resumes.some((item) => item.id === chosen) ? chosen : null;
   const cluster = listed ? undefined : resolvePoolVacancyCluster(deps.multiSourceEngine, vacancyId);
@@ -168,5 +172,6 @@ export function resumesForVacancy(
     ([other, copy]) => other !== vacancyId && copy.copyId === common,
   )?.[1].sourceId;
   const id = listed ?? fitting ?? elsewhere ?? common;
-  return { ...snapshot, selected: id ? contentOf(snapshot, id) : null };
+  // Список — как на hh.ru: копии с двумя версиями в нём остаются, выбрать их нельзя.
+  return { ...read, selected: id ? contentOf(snapshot, id) : null };
 }

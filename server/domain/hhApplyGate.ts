@@ -1,9 +1,11 @@
 import { DEFAULT_CANDIDATE_ACTION_LIMITS } from '../../shared/candidateActionPolicy';
 import {
   hhPlacesSingle,
+  hhPlacesUnchecked,
   type HhResumeCopy,
   type HhResumeSnapshot,
 } from '../../shared/hhCandidateSession';
+import { hhSectionsAsRead, hhSpoiledCopyIds } from './hhSpoiledCopies';
 import { HH_ATTEMPT_STALE_MS, type HhAttemptRow } from '../candidate/sqliteHhSessionRepository';
 
 /**
@@ -51,29 +53,25 @@ function inProgress(attempt: HhAttemptRow, now: Date): boolean {
   );
 }
 
-function sectionsRead(snapshot: HhResumeSnapshot, resumeId: string) {
-  return [...(snapshot.selected ? [snapshot.selected] : []), ...(snapshot.contents ?? [])].find(
-    (content) => content.id === resumeId && content.sections?.places.length,
-  )?.sections;
-}
-
 /**
- * B868: копия, в которой прочитанное с hh.ru показывает две версии места, видны не все места
- * или их не столько, сколько в исходном, не готова, какой бы ни была сохранённая стадия.
+ * B868: копия готова, только когда сервер читал всю её страницу, у каждого места там одна
+ * версия, а мест столько же, сколько в исходном. Иначе она не готова, какой бы ни была
+ * сохранённая стадия.
  */
 export function hhCopyAsRead(snapshot: HhResumeSnapshot, copy: HhResumeCopy): HhResumeCopy {
   if (copy.stage !== 'ready') return copy;
-  const read = copy.copyId ? sectionsRead(snapshot, copy.copyId) : undefined;
-  if (!read) return copy;
-  const source = sectionsRead(snapshot, copy.sourceId);
-  // Число сверяется только с исходным, про которое известно, что в нём видны все места.
+  const read = copy.copyId ? hhSectionsAsRead(snapshot, copy.copyId) : undefined;
+  // Без отметки о всех местах прочитано до проверки: не всё могло быть видно.
+  if (read?.placesComplete !== true) return { ...copy, stage: 'hidden' };
+  const source = hhSectionsAsRead(snapshot, copy.sourceId);
+  // Исходное, прочитанное без проверки, могло показать не все места: сверять пока не с чем.
+  if (hhPlacesUnchecked(source)) return { ...copy, stage: 'hidden' };
+  // С неполным чтением исходного число мест не сверяется.
   const short =
-    read.placesComplete === true &&
-    source?.placesComplete === true &&
+    source !== undefined &&
+    source.placesComplete !== false &&
     source.places.length !== read.places.length;
-  // Не все места видны — одну версию каждого не доказать.
-  const proven = read.placesComplete !== false && hhPlacesSingle(read.places) && !short;
-  return proven ? copy : { ...copy, stage: 'hidden' };
+  return hhPlacesSingle(read.places) && !short ? copy : { ...copy, stage: 'hidden' };
 }
 
 export function hhApplyGate(input: HhApplyGateInput): HhApplyGateResult {
@@ -85,6 +83,7 @@ export function hhApplyGate(input: HhApplyGateInput): HhApplyGateResult {
   const { snapshot, resumeId } = input;
   const copies = Object.values(snapshot.copies ?? {});
   if (
+    hhSpoiledCopyIds(snapshot).has(resumeId) ||
     copies.some(
       (copy) => copy.copyId === resumeId && hhCopyAsRead(snapshot, copy).stage !== 'ready',
     )

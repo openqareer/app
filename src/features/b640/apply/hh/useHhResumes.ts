@@ -23,6 +23,8 @@ export type HhPicker =
   | {
       readonly kind: 'choose';
       readonly resumes: readonly HhResumeItem[];
+      /** Весь прочитанный список, если в листе показана лишь часть: им сохраняется выбор. */
+      readonly listed?: readonly HhResumeItem[] | undefined;
       /** B678: сверка с вакансией; `null` — не получилась, выбор всё равно возможен. */
       readonly review: HhResumeVacancyReview | null;
     }
@@ -128,11 +130,11 @@ function useSectionsRefresh(vacancyId: string, snapshot: HhResumeSnapshot | null
 
 async function saveChoice(
   vacancyId: string,
-  listed: HhResumeSnapshot['resumes'],
+  listed: readonly HhResumeItem[],
   item: HhResumeItem,
   known: HhResumeContent | undefined,
 ): Promise<HhResumeSnapshot> {
-  await saveHhResumes(listed, known ?? (await readHhResumeContent(item)), undefined, vacancyId);
+  await saveHhResumes(listed.map(summaryOf), known ?? (await readHhResumeContent(item)), undefined, vacancyId);
   return chooseHhResumeFor(vacancyId, item.id);
 }
 
@@ -150,7 +152,11 @@ async function pickerList(previous: HhResumeSnapshot | null, vacancyId: string, 
   const resumes = list.kind === 'ready' ? publishedResumes(list.resumes) : [];
   if (resumes.length === 0) return { kind: list.kind === 'signed_out' ? ('signin' as const) : ('empty' as const) };
   const outcome = await reviewList(resumes, previous, vacancyId, pace);
-  return { kind: 'choose' as const, resumes, ...outcome };
+  // B868: копию с двумя версиями одного места не предлагаем; сервер узнаёт о ней из этого чтения.
+  const spoiled = new Set(outcome.saved?.spoiled ?? previous?.spoiled ?? []);
+  const offered = resumes.filter((item) => !spoiled.has(item.id));
+  const listed = offered.length < resumes.length ? resumes : undefined;
+  return { kind: 'choose' as const, resumes: offered, listed, ...outcome };
 }
 
 const signInHh = () => void openHhSignIn();
@@ -215,7 +221,7 @@ export function useHhResumes(vacancyId: string, options: HhResumesOptions = {}):
         if (outcome.kind !== 'choose') return setPicker(outcome);
         read.current = outcome.read;
         if (outcome.saved) replaceData(outcome.saved);
-        return setPicker({ kind: 'choose', resumes: outcome.resumes, review: outcome.review });
+        return setPicker({ kind: 'choose', resumes: outcome.resumes, listed: outcome.listed, review: outcome.review });
       })
       .catch((reason: unknown) => setPicker(listFailure(reason)));
   };
@@ -224,7 +230,7 @@ export function useHhResumes(vacancyId: string, options: HhResumesOptions = {}):
     if (picker.kind !== 'choose') return;
     setSaving(true);
     // Прочитанное для сверки сервер хранит сам: выбор шлёт только выбранное резюме.
-    saveChoice(vacancyId, picker.resumes.map(summaryOf), item, read.current.get(item.id))
+    saveChoice(vacancyId, picker.listed ?? picker.resumes, item, read.current.get(item.id))
       .then((saved) => {
         share(saved);
         setPicker({ kind: 'closed' });

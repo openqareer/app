@@ -16495,6 +16495,11 @@ msgid "Остановятся автоотклики на hh.ru и публик�
 msgstr "Isso interrompe a candidatura automática no hh.ru e as publicações no LinkedIn."
 
 #. js-lingui-explicit-id
+#: src/features/b640/account/DataScreen.tsx:201
+msgid "Остановятся публикации в LinkedIn."
+msgstr "Isso interrompe as publicações no LinkedIn."
+
+#. js-lingui-explicit-id
 #: server/domain/systemDesignTaskSpecs.ts:157
 msgid "Остаток при заказе без продажи лишнего"
 msgstr "Verificação de estoque na hora do pedido, sem vender além do disponível"

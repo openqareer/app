@@ -354,9 +354,9 @@ describe('B209: публичный каталог вакансий', () => {
     const role = await app.inject({ method: 'GET', url: '/vacancies/berlin/frontend-developer' });
 
     expect(place.statusCode).toBe(200);
-    expect(place.body).toContain('<h1>Вакансии — Berlin</h1>');
+    expect(place.body).toContain('<h1>Вакансии — Берлин</h1>');
     expect(role.statusCode).toBe(200);
-    expect(role.body).toContain('<h1>Frontend Developer — вакансии, Berlin</h1>');
+    expect(role.body).toContain('<h1>Frontend Developer — вакансии, Берлин</h1>');
     expect(role.body).toContain('"@type":"ItemList"');
   });
 

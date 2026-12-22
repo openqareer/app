@@ -44,7 +44,7 @@ export const FR_CONTENT: SiteContent = {
     lead: 'Vous ne savez pas à quoi postuler ? Importez votre CV ou racontez votre travail. Vous voyez les postes que votre expérience permet de viser, des offres ouvertes avec leur compatibilité et, pour celles que vous retenez, un CV et une lettre adaptés que vous relisez avant envoi.',
     primary: 'Trouver mes postes',
     howKicker: 'Comment ça marche',
-    howHeading: 'Cinq étapes du CV à la proposition',
+    howHeading: 'Cinq étapes du CV à la proposition d’embauche',
     howLead:
       'Vous importez le CV et choisissez les offres, nous préparons les documents. C’est vous qui envoyez les candidatures et parlez aux entreprises.',
     steps: [
@@ -77,7 +77,7 @@ export const FR_CONTENT: SiteContent = {
       {
         question: 'Que comprend la formule gratuite ?',
         answer:
-          'Free n’a pas de durée limite et ne demande pas de carte. Recommandations de postes, compatibilité pour un poste et 2 candidatures par mois avec CV et lettre adaptés.',
+          'Free n’a pas de durée limite et ne demande pas de carte. Vous avez des recommandations de postes, la compatibilité pour un poste et 2 candidatures par mois avec CV et lettre adaptés.',
       },
       {
         question: 'Qui envoie les candidatures ?',
@@ -104,10 +104,10 @@ export const FR_CONTENT: SiteContent = {
     description:
       'Free sans durée limite, puis les formules Standard, Pro et Max : compatibilité avec les offres, CV et lettre adaptés, coach de carrière IA et entraînement aux entretiens.',
     kicker: 'Tarifs',
-    heading: 'Du choix du poste à la proposition',
+    heading: 'Du choix du poste à la proposition d’embauche',
     lead: 'Commencez gratuitement : voyez les postes que votre expérience permet de viser et ouvrez les offres qui correspondent. Passez à une formule payante quand il vous faut plus de candidatures, de postes et d’entraînement.',
     recommended: 'Recommandé',
-    stepsHeading: 'Une candidature dans toutes les formules',
+    stepsHeading: 'Comment se passe une candidature, quelle que soit la formule',
     steps: [
       {
         title: 'Choisissez une offre',
@@ -171,14 +171,14 @@ export const FR_CONTENT: SiteContent = {
       action: 'Choisir Standard',
     },
     pro: {
-      who: 'Préparer les entretiens et tous les postes',
+      who: 'Préparation aux entretiens et tous les postes',
       term: 'par mois',
       lead: 'Tout Standard, plus :',
       points: [
         'Compatibilité avec les offres : tous les postes',
         'CV et lettre adaptés : 150 par mois',
         'Entraînement aux entretiens : 15 par mois',
-        'Questions probables et tests de compétences',
+        'Questions d’entretien et tests de compétences',
         'Coach de carrière IA : 40 conversations par mois',
       ],
       action: 'Choisir Pro',

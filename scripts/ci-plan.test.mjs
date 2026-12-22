@@ -154,3 +154,22 @@ describe('no machine time spent twice (B901)', () => {
     expect(read('mockup-parity.yml')).toMatch(/concurrency:[\s\S]*cancel-in-progress: true/);
   });
 });
+
+// 22.12: на диске раннера тест с SQLite растягивался с 1 с до 20 с и ронял очередь по тайм-ауту.
+describe('unit tests keep their temporary databases in memory', () => {
+  const workflow = readFileSync('.github/workflows/verify-and-deploy.yml', 'utf8');
+  const steps = workflow.split(/\n {6}- /u);
+
+  it('gives every step that runs tests the memory folder', () => {
+    const running = steps.filter((step) => /npx vitest run(?! --merge-reports)/u.test(step));
+    expect(running).toHaveLength(4);
+    for (const step of running) expect(step).toContain('TMPDIR: /mnt/oq-tmp');
+  });
+
+  // Пороги сторожей диска — до 15 ГБ: маленький tmpfs выглядел бы для них полным диском.
+  it('mounts it larger than the disk guards ask for, once per job', () => {
+    const mounts = steps.filter((step) => step.includes('mount -t tmpfs'));
+    expect(mounts).toHaveLength(3);
+    for (const step of mounts) expect(step).toContain('size=40g');
+  });
+});

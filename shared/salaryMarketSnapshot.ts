@@ -53,6 +53,8 @@ export interface SalarySkillEvidence {
 export interface SalaryMarketSnapshot {
   readonly role: string;
   readonly roleLabel: string;
+  /** B912: set while a page is held outside the role limit (`salaryMarketRetention`). */
+  readonly openedSampleSize?: number;
   readonly updatedAt: string;
   readonly windowDays: 90;
   readonly sampleSize: number;

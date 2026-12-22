@@ -17,9 +17,22 @@ const ALL: readonly SiteLanguage[] = SITE_LANGUAGES.map((language) => ({
   translatedPaths: ['/', '/tariffs', '/faq'],
 }));
 
+/** Только русский открыт: состояние до открытия других языков. */
+const CLOSED: readonly SiteLanguage[] = SITE_LANGUAGES.map((language) => ({
+  ...language,
+  open: language.code === 'ru',
+}));
+
 describe('siteLanguages', () => {
-  it('держит закрытым всё, кроме русского', () => {
-    expect(openSiteLanguages().map((language) => language.code)).toEqual(['ru']);
+  it('открыты все шесть языков сайта', () => {
+    expect(openSiteLanguages().map((language) => language.code)).toEqual([
+      'ru',
+      'en',
+      'de',
+      'es',
+      'pt-br',
+      'fr',
+    ]);
   });
 
   it('разбирает и собирает адреса с префиксом', () => {
@@ -52,8 +65,9 @@ describe('siteLanguages', () => {
   });
 
   it('не даёт hreflang, пока у страницы нет открытой пары', () => {
-    expect(alternateLinks('/tariffs')).toEqual([]);
+    expect(alternateLinks('/tariffs', CLOSED)).toEqual([]);
     expect(alternateLinks('/vacancies', ALL)).toEqual([]);
+    expect(alternateLinks('/vacancies')).toEqual([]);
   });
 
   it('предлагает только открытый язык браузера, отличный от языка страницы', () => {
@@ -61,6 +75,8 @@ describe('siteLanguages', () => {
     expect(suggestedLanguage(['pt-PT'], 'ru', ALL)?.code).toBe('pt-br');
     expect(suggestedLanguage(['ru-RU', 'en'], 'ru', ALL)).toBeNull();
     expect(suggestedLanguage(['ja'], 'ru', ALL)).toBeNull();
-    expect(suggestedLanguage(['en-US'], 'ru')).toBeNull();
+    expect(suggestedLanguage(['en-US'], 'ru', CLOSED)).toBeNull();
+    expect(suggestedLanguage(['en-US'], 'ru')?.code).toBe('en');
+    expect(suggestedLanguage(['de-AT'], 'ru')?.code).toBe('de');
   });
 });

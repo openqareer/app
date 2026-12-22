@@ -277,11 +277,12 @@ describe('HhCatalogTextBackfill role position (04.11)', () => {
     });
     await backfill.step();
     await backfill.step();
-    expect(generalSaved).toEqual([]);
     await backfill.step();
-    expect(loaded).toEqual(['r1', 'r2', 'pool']);
+    // B901: роли идут первыми на каждом такте, свободные места добирает общий обход.
+    expect(loaded.filter((id) => id !== 'pool')).toEqual(['r1', 'r2']);
+    expect(loaded[0]).toBe('r1');
+    expect(loaded).toContain('pool');
     expect(saved).toEqual(['p1', 'p2', 'p3']);
-    expect(generalSaved).toHaveLength(1);
   });
 
   it('a candidate selection still goes before the role position', async () => {
@@ -299,7 +300,7 @@ describe('HhCatalogTextBackfill role position (04.11)', () => {
       }),
     });
     await backfill.step();
-    expect(loaded).toEqual(['selected']);
+    expect(loaded).toEqual(['selected', 'role', 'pool']);
   });
 
   it('a refused tick keeps the role position, so the rows are read again', async () => {

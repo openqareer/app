@@ -7,7 +7,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
 import { composeVacancyEngine } from '../vacancies/composeVacancyEngine';
 import { MultiSourceVacancyEngine } from '../vacancies/multiSourceVacancyEngine';
-import { SqliteVacancyPoolStore } from '../vacancies/sqliteVacancyPoolStore';
+import {
+  DEFAULT_POOL_WRITE_CHUNK,
+  SqliteVacancyPoolStore,
+} from '../vacancies/sqliteVacancyPoolStore';
 import { clusterVacancies } from '../vacancies/vacancyDeduplicator';
 import { DESCRIPTION_SKILLS_STEP_CHUNK, MaintenanceWorker, type MaintenanceLog } from './maintenanceWorker';
 import { timeBudget } from '../../shared/testing/timeBudget';
@@ -15,8 +18,9 @@ import { timeBudget } from '../../shared/testing/timeBudget';
 /**
  * B230, срез 1: одна волна обслуживателя пишет срез площадки в файловую базу,
  * пока «HTTP-процесс» (другой поток) пишет в ту же базу каждые 20 мс. Ни одной
- * `SQLITE_BUSY`, и ни одна чужая запись не ждала дольше секунды — значит,
- * транзакции волны короче секунды.
+ * `SQLITE_BUSY`, и ни одна транзакция волны не несёт больше порции строк —
+ * значит, замок записи не держится весь срез. Часы тут не меряются: на занятом
+ * раннере соседний писатель ждал дольше любого порога без ошибки в коде.
  */
 function source(id: string): VacancySourceConfig {
   return {
@@ -59,9 +63,9 @@ function silentLog(): MaintenanceLog & { entries: Array<{ level: string; msg: st
   return { entries, info: push('info'), warn: push('warn'), error: push('error') };
 }
 
-/** Соперник за write-lock: пишет строку каждые 20 мс и меряет ожидание. */
+/** Соперник за write-lock: пишет строку каждые 20 мс и считает отказы. */
 function startConcurrentWriter(databasePath: string): {
-  stop(): Promise<{ writes: number; errors: number; maxWaitMs: number }>;
+  stop(): Promise<{ writes: number; errors: number }>;
 } {
   const worker = new Worker(
     `
@@ -70,15 +74,13 @@ function startConcurrentWriter(databasePath: string): {
     const db = new DatabaseSync(workerData.databasePath);
     db.exec('PRAGMA busy_timeout = 5000;');
     db.exec('CREATE TABLE IF NOT EXISTS http_probe (at INTEGER)');
-    const stats = { writes: 0, errors: 0, maxWaitMs: 0 };
+    const stats = { writes: 0, errors: 0 };
     let running = true;
     parentPort.on('message', () => { running = false; });
     const tick = () => {
       if (!running) { db.close(); parentPort.postMessage(stats); return; }
-      const started = Date.now();
-      try { db.prepare('INSERT INTO http_probe (at) VALUES (?)').run(started); stats.writes += 1; }
+      try { db.prepare('INSERT INTO http_probe (at) VALUES (?)').run(Date.now()); stats.writes += 1; }
       catch { stats.errors += 1; }
-      stats.maxWaitMs = Math.max(stats.maxWaitMs, Date.now() - started);
       setTimeout(tick, 20);
     };
     tick();
@@ -151,11 +153,15 @@ describe('MaintenanceWorker (B230)', () => {
     const directory = mkdtempSync(join(tmpdir(), 'maintenance-worker-'));
     directories.push(directory);
     const databasePath = join(directory, 'db.sqlite');
+    const writes: number[] = [];
     const composed = composeVacancyEngine({
       databasePath,
       fetchRobots: offline,
       fetcher: async (source) => Array.from({ length: 300 }, (_, i) => vacancy(source, i)),
       recluster: { mode: 'keyed', batchSize: 100 },
+      onPoolWrite: (event) => {
+        if (event.kind === 'transaction' && event.operation === 'upsert') writes.push(event.rows);
+      },
     });
     const log = silentLog();
     const worker = new MaintenanceWorker({ engine: composed.engine, log });
@@ -175,11 +181,11 @@ describe('MaintenanceWorker (B230)', () => {
     expect(composed.engine.poolSize).toBeGreaterThan(0);
     expect(stats.errors).toBe(0);
     expect(stats.writes).toBeGreaterThan(0);
-    // Контракт — «≤ 1 с на транзакцию волны»; на раннере CI при 300 записях
-    // × источник соседний писатель ждал 1 036 мс (run 35537971412), поэтому
-    // порог с запасом на медленную машину. Настоящий замер — на проде, по
-    // журналу HTTP: `request-waited-out-db-lock` (PRB-043).
-    expect(stats.maxWaitMs).toBeLessThan(timeBudget(2000));
+    // Контракт «волна не держит замок записи»: каждая транзакция — не больше порции, и срез
+    // в 300 строк идёт минимум тремя. Настоящие миллисекунды меряются на проде по журналу
+    // HTTP: `request-waited-out-db-lock` (PRB-043).
+    expect(Math.max(...writes)).toBeLessThanOrEqual(DEFAULT_POOL_WRITE_CHUNK);
+    expect(writes.length).toBeGreaterThanOrEqual(wave.synced * (300 / DEFAULT_POOL_WRITE_CHUNK));
     expect(log.entries.some((e) => e.msg === 'multi-source-sync-completed')).toBe(true);
     // Волна свела улов по ключам, а не отложила его.
     expect(composed.pool.countClusters()).toBeGreaterThan(0);

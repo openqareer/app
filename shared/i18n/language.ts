@@ -11,6 +11,12 @@ export const CABINET_LANGUAGES = ['ru', 'en', 'de', 'es', 'pt-BR', 'fr'] as cons
 export type CabinetLanguage = (typeof CABINET_LANGUAGES)[number];
 export type TranslatedLanguage = Exclude<CabinetLanguage, typeof SOURCE_LANGUAGE>;
 
+/**
+ * Кабинет, выпущенный для всех. Сайт открывается по языкам раньше кабинета (B874): новый
+ * аккаунт с ещё не выпущенным языком получает английский.
+ */
+export const RELEASED_CABINET_LANGUAGES: readonly CabinetLanguage[] = ['ru', 'en'];
+
 /** Русский текст стоит в коде и служит ключом словаря, поэтому он же и запасной язык. */
 export const SOURCE_LANGUAGE = 'ru';
 

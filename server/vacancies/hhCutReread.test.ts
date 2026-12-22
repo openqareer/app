@@ -135,7 +135,11 @@ describe('B872: перечитка обрезанного текста hh', () =
     expect(store.peekHhTextPriority(10)).toEqual([`${HH}:2`]);
     const { engine, transport } = engineFor(store, 200, FULL_PAGE);
     await engine.runHhCatalogTextStep();
-    expect(transport.mock.calls.map((call) => call[0])).toEqual(['https://hh.ru/vacancy/2']);
+    // B901: подборка первой, свободное место такта достаётся перечитке.
+    expect(transport.mock.calls.map((call) => call[0])).toEqual([
+      'https://hh.ru/vacancy/2',
+      'https://hh.ru/vacancy/1',
+    ]);
   });
 
   it('отметка «прочитано» переживает перезапуск и повторный поиск', async () => {
