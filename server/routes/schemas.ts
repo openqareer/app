@@ -595,6 +595,8 @@ export const resumeImportSchema = z
      * the profile's own only connects unless the candidate asks to replace.
      */
     importMode: z.enum(['profile', 'connect_only', 'replace_profile']).optional(),
+    /** B868: страница площадки прочитана не вся — часть разделов в тексте может отсутствовать. */
+    partialRead: z.boolean().optional(),
   })
   .strict()
   .superRefine((value, context) => {

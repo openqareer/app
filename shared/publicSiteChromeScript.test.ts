@@ -4,13 +4,13 @@ import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { catalogChromeHeader } from '../server/vacancies/catalogChrome';
 
-const SCRIPT = readFileSync(join(process.cwd(), 'public/assets/oq-chrome-3.js'), 'utf8');
+const SCRIPT = readFileSync(join(process.cwd(), 'public/assets/oq-chrome-4.js'), 'utf8');
 
 function press(key: string): void {
   document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
 }
 
-describe('B574, B888: oq-chrome-3.js on server-rendered pages', () => {
+describe('B574, B888: oq-chrome-4.js on server-rendered pages', () => {
   beforeEach(() => {
     document.body.innerHTML = catalogChromeHeader();
     new Function(SCRIPT)();

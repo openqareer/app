@@ -209,6 +209,15 @@ describe('страница hh.ru/resume/<id>, разметка 25.11.2026', () =
   });
 });
 
+describe('B868: страница, не долистанная приложением', () => {
+  it('отметка приложения читается; без неё страница считается прочитанной', () => {
+    const read = (body: string) => parseHhResumeHtml(body, 'https://hh.ru/resume/a').readCutShort;
+
+    expect(read('<main></main><pre data-qa="oq-resume-cut-short"></pre>')).toBe(true);
+    expect(read('<main></main>')).toBeUndefined();
+  });
+});
+
 describe('the hh.ru profile surface as it is served today', () => {
   const PROFILE_PAGE = `
     <div data-qa="resume-position-card" class="magritte-card___bhGKz">

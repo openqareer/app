@@ -9,6 +9,7 @@ const RULE_TEXT: Readonly<Record<string, string>> = {
   place: 'Не называй городов и не пиши о готовности к переезду: мест вакансии в профиле кандидата нет.',
   recipient: 'В приветствии — только имя и отчество, которые названы в вакансии или у получателя; если их нет, поздоровайся без имени.',
   cyrillic: 'Письмо на английском: не оставляй в нём кириллицы.',
+  english: 'Пиши по-русски: обычные английские слова переведи («tenders» — «тендеры»); латиницей оставляй только названия и сокращения вроде SLA, ITIL, P&L.',
   distorted: 'Пиши слова из профиля и вакансии без опечаток: проверь заглавные буквы и окончания.',
   grammar: 'Пиши полными предложениями: при должности нужен глагол («я работал руководителем», а не «я руководителем»).',
   /** B753: проверка сообщения знакомому и рекрутёру (`modelMessageRejection`). */
@@ -31,6 +32,14 @@ const RESUME_TEXT = {
 } as const;
 
 const GATE_PREFIX = 'letter_gate:';
+
+/** B868: замечания о стиле, а не о правде. Модель правит текст, но письмо из-за них не пропадает. */
+const STYLE_RULES: ReadonlySet<string> = new Set(['english']);
+
+/** Есть ли среди замечаний такое, с которым письмо кандидату не отдают. */
+export function blocksLetter(rules: readonly string[]): boolean {
+  return rules.some((rule) => !STYLE_RULES.has(rule));
+}
 
 /** Правила из `letter_gate:name,number`; пусто, если отказ не от проверки. */
 export function gateRules(detail: string | undefined): string[] {
