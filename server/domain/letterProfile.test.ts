@@ -343,6 +343,9 @@ describe('B922: адреса сайтов в письме', () => {
     ['evil.com-…', 'evil.com'],
     ['हिन्दी.कॉम', 'हिन्दी.कॉम'],
     ['почта hr@203.0.113.7', '203.0.113.7'],
+    ['Node.js:evil.com', 'evil.com'],
+    ['Node.js\\evil.com', 'evil.com'],
+    ['ASP.NET/Node.js/evil.com/x.js', 'evil.com/x.js'],
   ])('«%s» — адрес %s', (text, site) => {
     expect(letterSites(text)).toEqual([site]);
   });
@@ -368,7 +371,7 @@ describe('B922: адреса сайтов в письме', () => {
   });
 
   it('технологии, сокращения и числа адресами не считает', () => {
-    expect(letterSites('Node.js/TypeScript, ASP.NET, .NET, CI/CD, т.е. рост 1.5 раза, Ph.D., 10.2021, к.т.н.')).toEqual([]);
+    expect(letterSites('Node.js/TypeScript, React.js/Node.js, ASP.NET/C#, .NET, CI/CD, т.е. рост 1.5 раза, Ph.D., 10.2021, к.т.н.')).toEqual([]);
   });
 
   it('чужим считается адрес, которого кандидат не называл, и другой путь на знакомом сайте', () => {

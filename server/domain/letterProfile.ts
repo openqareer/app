@@ -54,12 +54,17 @@ const TECHNOLOGY = /\.js$|^(?:asp|ado|vb|ml)\.net$/u;
 
 const hostOf = (site: string): string => site.split(/[:/?#]/u)[0]!;
 
-/** B922: адреса сайтов вместе с путём, с «https://» и без, строчными буквами. */
-export function letterSites(text: string): readonly string[] {
-  return [...plainText(text).matchAll(SITE)]
-    .map(([site]) => site.toLowerCase().replace(/^-+|[.,;:!?/]+$/gu, ''))
-    .filter((site) => !TECHNOLOGY.test(hostOf(site)));
+function sitesIn(plain: string): readonly string[] {
+  return [...plain.matchAll(SITE)].flatMap(([match]) => {
+    const site = match.toLowerCase().replace(/^-+|[.,;:!?/]+$/gu, '');
+    const host = hostOf(site);
+    // За названием технологии может стоять адрес: «Node.js/example.com».
+    return TECHNOLOGY.test(host) ? sitesIn(site.slice(host.length)) : [site];
+  });
 }
+
+/** B922: адреса сайтов вместе с путём, с «https://» и без, строчными буквами. */
+export const letterSites = (text: string): readonly string[] => sitesIn(plainText(text));
 
 /**
  * Адреса письма, которых нет в `known`. Имя сайта без пути достаточно назвать; путь сверяется целиком:
