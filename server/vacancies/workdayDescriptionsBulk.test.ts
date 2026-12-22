@@ -7,6 +7,7 @@ import {
   type WorkdayDescriptionPool,
   type WorkdayDetailResponse,
 } from './workdayDescriptions';
+import { textBulkSize } from './multiSourceVacancyEngine';
 
 const ORACLE = 'ats-oracle-acme.fa.ocs.oraclecloud.com/CX_1';
 
@@ -80,6 +81,7 @@ function answer(
 function harness(
   count: number,
   respond: (ids: number[], call: number) => WorkdayDetailResponse | Error,
+  bulkSize: number | undefined = 50,
 ) {
   let clock = 0;
   const pool = new Pool(rows(count));
@@ -89,6 +91,7 @@ function harness(
   const backfill = new WorkdayDescriptionBackfill({
     pool,
     sourceIds: () => [ORACLE],
+    bulkSize,
     now: () => clock,
     random: () => 0,
     sleep: (ms) => {
@@ -124,6 +127,19 @@ describe('B891: Oracle списком', () => {
     expect(report).toMatchObject({ requested: 50, loaded: 50, failed: 0 });
     expect(pool.mergeSizes).toEqual([10, 10, 10, 10, 10]);
     expect(pauses).toHaveLength(4);
+  });
+
+  it('размер пачки задаётся снаружи; без него — по одной карточке', async () => {
+    const small = harness(30, (ids) => answer(ids), 10);
+    await small.step();
+    expect(small.calls).toEqual([range(1, 10)]);
+    const off = harness(30, (ids) => answer(ids), 0);
+    await off.step();
+    expect(off.calls).toEqual([[1]]);
+    expect(textBulkSize(undefined)).toEqual({});
+    expect(textBulkSize('1')).toEqual({});
+    expect(textBulkSize('51')).toEqual({});
+    expect(textBulkSize('10')).toEqual({ bulkSize: 10 });
   });
 
   it('пропавший из ответа номер не закрывается; закрывает только одиночный пустой ответ', async () => {

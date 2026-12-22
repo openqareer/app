@@ -257,6 +257,7 @@ export class WorkdayDescriptionBackfill {
   private readonly hasRoom: () => boolean;
   private readonly massFill: () => boolean;
   private readonly familyPerTick: number | undefined;
+  private readonly bulkSize: number;
   private readonly loopStallMs: () => number;
   /** B891: текст карточки по адресу: одна карточка — один запрос, даже если она лежит на двух досках. */
   private readonly textByUrl = new Map<string, string>();
@@ -296,6 +297,8 @@ export class WorkdayDescriptionBackfill {
     massFill?: () => boolean;
     /** B891: сколько досок семейства за такт; без него — число из читалки (`family.perTick`). */
     familyPerTick?: number;
+    /** B891: сколько номеров в списочном запросе; без числа — по одной карточке на запрос. */
+    bulkSize?: number;
     /** B891: самая долгая стоянка цикла событий за последние секунды (уже снятое значение монитора). */
     loopStallMs?: () => number;
   }) {
@@ -313,6 +316,7 @@ export class WorkdayDescriptionBackfill {
     this.hasRoom = options.hasRoom ?? (() => true);
     this.massFill = options.massFill ?? (() => true);
     this.familyPerTick = options.familyPerTick;
+    this.bulkSize = options.bulkSize ?? 0;
     this.loopStallMs = options.loopStallMs ?? (() => 0);
   }
 
@@ -531,7 +535,11 @@ export class WorkdayDescriptionBackfill {
     if (pending) return pending;
     const loaded = await this.pool.loadVacanciesWithoutFullText(
       sourceId,
-      source?.bulk?.size ?? (paced ? 1 : this.perSource),
+      source?.bulk && this.bulkSize > 1
+        ? Math.min(this.bulkSize, source.bulk.size)
+        : paced
+          ? 1
+          : this.perSource,
       [...this.exhaustedIds(), ...this.bulkQueue.awaiting(sourceId)],
     );
     if (loaded.length > 0) return loaded;

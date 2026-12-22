@@ -1533,6 +1533,8 @@ export class MultiSourceVacancyEngine {
       // B891: массовый проход ats-oracle включает владелец (`OPENQAREER_TEXT_FILL=on`); темп — число досок за такт.
       massFill: () => process.env.OPENQAREER_TEXT_FILL === 'on',
       ...textFillPerTick(process.env.OPENQAREER_TEXT_FILL_PER_TICK),
+      // B891: списочные запросы Oracle включаются отдельно: сначала малая пачка, потом до 50.
+      ...textBulkSize(process.env.OPENQAREER_TEXT_BULK),
       ...(this.workdayDetailFetch ? { fetchDetail: this.workdayDetailFetch } : {}),
     });
   }
@@ -3062,4 +3064,10 @@ function yieldTurn(): Promise<void> {
 export function textFillPerTick(raw: string | undefined): { familyPerTick?: number } {
   const value = /^\d{1,2}$/u.test(raw ?? '') ? Number(raw) : NaN;
   return value >= 1 && value <= 16 ? { familyPerTick: value } : {};
+}
+
+/** B891: размер пачки списочного запроса (2–50); иное значение — по одной карточке. */
+export function textBulkSize(raw: string | undefined): { bulkSize?: number } {
+  const value = /^\d{1,2}$/u.test(raw ?? '') ? Number(raw) : NaN;
+  return value >= 2 && value <= 50 ? { bulkSize: value } : {};
 }
