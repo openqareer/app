@@ -8,11 +8,12 @@
  *
  * На большом пуле индексы строятся заранее отдельным процессом (8 и 4 с на
  * проде); `IF NOT EXISTS` при старте тогда ничего не стоит.
+ *
+ * Без предпочтения удалёнки обход идёт по `vacancy_pool_index_fresh`: отдельный
+ * `vacancy_pool_match_recent` повторял его ради `is_active = 1` и порядка `id` внутри
+ * одной даты (B878). Неактивных живых записей на проде 22.12 — 0 из 8 686 в выборке.
  */
 export const MATCH_ORDER_SCHEMA = `
-CREATE INDEX IF NOT EXISTS vacancy_pool_match_recent
-  ON vacancy_pool_index(published_ms DESC, id ASC)
-  WHERE expired = 0 AND is_active = 1;
 CREATE INDEX IF NOT EXISTS vacancy_pool_match_remote
   ON vacancy_pool_index((CASE WHEN is_remote = 1 THEN 1 ELSE 0 END) DESC,
                         published_ms DESC, id ASC)
