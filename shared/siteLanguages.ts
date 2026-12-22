@@ -115,7 +115,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Español',
     switcherLabel: 'Idioma',
     open: true,
-    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
+    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about', '/tools/salary-calculator'],
     homeBlocks: ['how'],
     articleSections: ['/blog'],
     suggestion: {
@@ -130,7 +130,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Português (Brasil)',
     switcherLabel: 'Idioma',
     open: true,
-    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
+    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about', '/tools/salary-calculator'],
     homeBlocks: ['how'],
     articleSections: ['/blog'],
     suggestion: {
@@ -145,7 +145,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Français',
     switcherLabel: 'Langue',
     open: true,
-    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
+    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about', '/tools/salary-calculator'],
     homeBlocks: ['how'],
     articleSections: ['/blog'],
     suggestion: {

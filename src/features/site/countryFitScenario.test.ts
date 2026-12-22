@@ -36,7 +36,7 @@ describe('public Country Fit scenario', () => {
       'costsError',
     );
     expect(
-      parseCountryFitScenario({ countryCode: 'US', grossAnnualIncome: 50000, currency: 'USD' }),
+      parseCountryFitScenario({ countryCode: 'JP', grossAnnualIncome: 50000, currency: 'JPY' }),
     ).toBeUndefined();
     expect(
       parseCountryFitScenario({ countryCode: 'DE', grossAnnualIncome: 50000, currency: 'USD' }),
@@ -60,6 +60,22 @@ describe('public Country Fit scenario', () => {
     );
     expect(readCountryFitScenario()?.countryCode).toBe('DE');
   });
+  it.each([
+    ['US', 'USD', 'США'],
+    ['ES', 'EUR', 'Испания'],
+    ['BR', 'BRL', 'Бразилия'],
+    ['FR', 'EUR', 'Франция'],
+  ] as const)(
+    'страна калькулятора %s сохраняется и доходит до первого входа',
+    (countryCode, currency, name) => {
+      expect(saveCountryFitScenario({ countryCode, grossAnnualIncome: 60000, currency })).toBe(
+        true,
+      );
+      expect(firstRunDataToWorkspaceInput(initialFirstRunData()).constraints).toContain(
+        `Сценарий Country Fit: ${name}, годовая зарплата до налогов 60000 ${currency}`,
+      );
+    },
+  );
   it('keeps pending input while retrying and clears it at explicit persistence or logout boundary', () => {
     saveCountryFitScenario({ countryCode: 'DE', grossAnnualIncome: 60000, currency: 'EUR' });
     initialFirstRunData();

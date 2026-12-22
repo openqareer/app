@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { PaperPlaneTilt } from '@phosphor-icons/react';
 import {
-  CALC_COUNTRIES,
   CALC_PATH,
   RU_HIGH_RATE_FROM,
   calcCatalogHref,
+  calcCountries,
   calcCountry,
+  isShownCountry,
   calcQueryString,
   calculateMonthlyBudget,
   calculateSalary,
@@ -22,7 +23,7 @@ import { SiteLink } from './SiteLink';
 import { PublicFooter, PublicHeader } from './PublicSiteChrome';
 import { ToolCrumbs } from './ToolCrumbs';
 import {
-  CALC_COUNTRY_COUNT,
+  calcCountryCount,
   CALC_FAQ,
   CALC_SCALE,
   calcDescription,
@@ -179,10 +180,11 @@ function useCalcQuerySync(
   setShowAllCountries: (b: boolean) => void,
 ) {
   useEffect(() => {
-    const query = parseCalcQuery(window.location.search);
+    const query = parseCalcQuery(window.location.search, calcCountries(home));
     if (query.country) {
       setCountry(query.country);
-      if (!calcCountry(query.country)?.primary) setShowAllCountries(true);
+      const picked = calcCountry(query.country);
+      if (picked && !isShownCountry(picked, home)) setShowAllCountries(true);
     }
     if (query.mode) setMode(query.mode);
     setAmount(query.amount ?? calcCountry(query.country ?? home)!.defaultGross);
@@ -249,6 +251,8 @@ function useCalculator() {
   const side = useBudgetAndCompare(result.netMonthly, home);
   return {
     ...side,
+    home,
+    countries: calcCountries(home),
     country,
     mode,
     amount,
@@ -278,7 +282,8 @@ function useCalculator() {
 
 function CountryPickerField({ calc }: { readonly calc: ReturnType<typeof useCalculator> }) {
   const { country, showAllCountries, setShowAllCountries, pickCountry } = calc;
-  const countries = showAllCountries ? CALC_COUNTRIES : CALC_COUNTRIES.filter((c) => c.primary);
+  const primary = calc.countries.filter((c) => isShownCountry(c, calc.home));
+  const countries = showAllCountries ? calc.countries : primary;
   return (
     <div className="sc-field">
       <div className="sc-field-head">
@@ -292,10 +297,10 @@ function CountryPickerField({ calc }: { readonly calc: ReturnType<typeof useCalc
           onClick={() => setShowAllCountries(!showAllCountries)}
         >
           {showAllCountries
-            ? t('Основные {count}', { count: CALC_COUNTRIES.filter((c) => c.primary).length })
+            ? t('Основные {count}', { count: primary.length })
             : t(
                 'Все {count, plural, one {# страна} few {# страны} many {# стран} other {# страны}}',
-                { count: CALC_COUNTRIES.length },
+                { count: calc.countries.length },
               )}
         </button>
       </div>
@@ -432,7 +437,7 @@ function CountryCompareDetails({ calc }: { readonly calc: ReturnType<typeof useC
           </span>
           <Segmented
             labelId="sc-cc2"
-            items={CALC_COUNTRIES.map((c) => ({ id: c.code, label: c.label }))}
+            items={calc.countries.map((c) => ({ id: c.code, label: c.label }))}
             value={compareCountry}
             onPick={calc.pickCompareCountry}
           />
@@ -678,12 +683,12 @@ function heroLead(): string {
   if (calcHome() === 'RU') {
     return t(
       'Расчёт зарплаты на руки в {count, plural, one {# стране} other {# странах}}. НДФЛ России по месяцам и ещё {rest, plural, one {# страна} few {# страны} many {# стран} other {# страны}} по ставкам 2026 года. Выбираете страну для работы?',
-      { count: CALC_COUNTRY_COUNT, rest: CALC_COUNTRY_COUNT - 1 },
+      { count: calcCountryCount(), rest: calcCountryCount() - 1 },
     );
   }
   return t(
     'Расчёт зарплаты на руки в {count, plural, one {# стране} other {# странах}} по ставкам 2026 года. Выбираете страну для работы?',
-    { count: CALC_COUNTRY_COUNT },
+    { count: calcCountryCount() },
   );
 }
 
