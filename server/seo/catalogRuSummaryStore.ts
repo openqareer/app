@@ -6,6 +6,7 @@
  * reads one row per card page. Candidates are the cards that can be indexed
  * (a known salary, employer, role, seen within 14 days), newest first.
  */
+import { nextTurn } from '../data/chunkedRows';
 import { poolPayload, registerPoolText } from '../vacancies/poolText';
 import type { DatabaseSync } from 'node:sqlite';
 import { CARD_SEEN_WITHIN_DAYS } from './catalogIndexing';
@@ -40,8 +41,12 @@ const SUMMARY_RETRY_MS = 6 * 3_600_000;
 const DAY_MS = 86_400_000;
 /** Строк каталога в одном окне чтения кандидатов. */
 const SCAN_WINDOW = 500;
-/** B901: вызов кончается по времени (на проде доходил до 12 с), дальше с того же места. */
-const SCAN_BUDGET_MS = 150;
+/**
+ * B901: вызов кончается по времени (на проде доходил до 12 с), дальше с того же места. Между
+ * окнами цикл отпускается, поэтому поток стоит не дольше одного окна (p95 55 мс), а 280 тыс.
+ * свежих карточек без работы проходятся за 2–3 минуты, а не за 30 (обслуживание живёт ~25 мин).
+ */
+const SCAN_BUDGET_MS = 2_500;
 
 export type CatalogRuSummaryStatus = 'ready' | 'thin' | 'failed';
 
@@ -138,6 +143,9 @@ export class CatalogRuSummaryStore {
   /** The cards of the last read: `resumeAt` steps back to one the tick did not reach. */
   private lastRead: readonly FoundCard[] = [];
 
+  /** The current lap has given a card: its end continues from the top without a rest. */
+  private lapHadCards = false;
+
   /** The current lap of the catalog is not finished: an empty read does not mean nothing is due. */
   get scanning(): boolean {
     return this.cursor !== undefined;
@@ -147,26 +155,29 @@ export class CatalogRuSummaryStore {
    * Cards to write, re-check or retry, newest postings first, continuing the last read.
    * Reads the catalog by windows until `limit` cards are found or the time is out.
    */
-  candidates(
+  async candidates(
     now: number,
     version: number,
     limit: number,
     clock: () => number = () => performance.now(),
-  ): CatalogRuSummaryCandidate[] {
+  ): Promise<CatalogRuSummaryCandidate[]> {
     const startedAt = clock();
     const found: FoundCard[] = [];
-    let fromTop = this.cursor === undefined;
     while (found.length < limit) {
       const rows = this.readWindow(now, version, this.cursor);
-      found.push(...this.consume(rows, limit - found.length));
+      const taken = this.consume(rows, limit - found.length);
+      found.push(...taken);
+      this.lapHadCards ||= taken.length > 0;
       if (found.length >= limit) break;
       if (rows.length < SCAN_WINDOW) {
         this.cursor = undefined;
-        // The end of the lap: once more from the top, unless this call started there.
-        if (fromTop || found.length > 0) break;
-        fromTop = true;
+        const emptyLap = !this.lapHadCards;
+        this.lapHadCards = false;
+        // A lap that gave nothing ends here (the job rests); else read on from the top.
+        if (emptyLap || found.length > 0) break;
       }
       if (clock() - startedAt >= SCAN_BUDGET_MS) break;
+      await nextTurn();
     }
     this.lastRead = found;
     return found.map((card) => candidateOf(card.record));

@@ -347,7 +347,7 @@ describe('catalog Russian summary job', () => {
         get scanning() {
           return scanning;
         },
-        candidates: () => {
+        candidates: async () => {
           reads += 1;
           return [];
         },
@@ -363,5 +363,28 @@ describe('catalog Russian summary job', () => {
     await step.step();
     await step.step();
     expect(reads).toBe(3);
+  });
+
+  it('B901: пока читаются кандидаты, второй такт тем же курсором не читает', async () => {
+    let reads = 0;
+    let release: (cards: never[]) => void = () => undefined;
+    const step = new CatalogRuSummaryJob({
+      store: {
+        scanning: true,
+        candidates: () => {
+          reads += 1;
+          return new Promise<never[]>((resolve) => (release = resolve));
+        },
+      } as unknown as CatalogRuSummaryStore,
+      client: fakeClient(),
+      spend: noSpend,
+      limits,
+      now: () => NOW,
+    });
+    const first = step.step();
+    await expect(step.step()).resolves.toMatchObject({ skipped: 'idle' });
+    release([]);
+    await first;
+    expect(reads).toBe(1);
   });
 });

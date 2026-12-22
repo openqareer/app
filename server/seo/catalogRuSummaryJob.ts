@@ -132,6 +132,8 @@ export class CatalogRuSummaryJob {
   /** Cards whose model call is running: steps overlap and fill free slots, not wait for a whole pack. */
   private readonly inFlight = new Set<string>();
 
+  private reading = false;
+
   constructor(
     private readonly options: {
       readonly store: CatalogRuSummaryStore;
@@ -169,8 +171,18 @@ export class CatalogRuSummaryJob {
   async step(): Promise<CatalogRuSummaryReport> {
     const empty = { written: 0, thin: 0, failed: 0, unchanged: 0 };
     const calls = this.options.callsPerTick ?? catalogRuSummaryCallsPerTick(this.now());
-    if (this.inFlight.size >= calls) return { ...empty, skipped: 'idle' };
+    // B901: чтение кандидатов отпускает цикл; второй такт не должен читать тем же курсором.
+    if (this.reading || this.inFlight.size >= calls) return { ...empty, skipped: 'idle' };
     return this.run(empty, calls - this.inFlight.size);
+  }
+
+  private async readCandidates(now: number, limit: number) {
+    this.reading = true;
+    try {
+      return await this.options.store.candidates(now, CATALOG_RU_SUMMARY_VERSION, limit);
+    } finally {
+      this.reading = false;
+    }
   }
 
   private async run(
@@ -187,7 +199,7 @@ export class CatalogRuSummaryJob {
     if (blocked) return { ...tally, skipped: blocked };
     const { store } = this.options;
     const limit = CANDIDATES_PER_TICK + this.inFlight.size;
-    const candidates = store.candidates(now, CATALOG_RU_SUMMARY_VERSION, limit);
+    const candidates = await this.readCandidates(now, limit);
     if (candidates.length === 0) {
       // Nothing to do: the candidate query walks the catalog, so it is not repeated every tick.
       // B901: вызов читает окно каталога; пока круг не пройден, следующий такт читает дальше.
