@@ -1,7 +1,7 @@
 /**
  * B912: Yandex dropped 3 803 pages as «low quality». Two switches, both off until the
  * owner decides, close pages to Yandex alone: cards without Russian text, and city
- * lists the sitemap does not name. `<meta name="yandex">` is not read by Google.
+ * lists the sitemap does not name and Yandex has not shown in the last 28 days. `<meta name="yandex">` is not read by Google.
  * `count` changes nothing and writes to the journal how many pages it would touch.
  * A card has Russian text when it comes from hh.ru, has our Russian summary, or at
  * least half of the letters of its title and the employer's short text are Cyrillic.
@@ -10,6 +10,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import { LISTINGS_SITEMAP } from './sitemapXml';
+import { YANDEX_SHOWN_LISTS } from './yandexShownLists';
 
 export type YandexMode = 'off' | 'count' | 'on';
 
@@ -44,12 +45,16 @@ export type YandexEvent =
   /** Lists the catalog publishes against lists the sitemap names. */
   | { readonly kind: 'list-total'; readonly published: number; readonly named: number }
   /** The sitemap is missing or older than 48 hours: no list is closed. */
-  | { readonly kind: 'list-sitemap-stale'; readonly updatedAt: string | null };
+  | { readonly kind: 'list-sitemap-stale'; readonly updatedAt: string | null }
+  /** The list of shown pages was not refreshed for 14 days: no list is closed. */
+  | { readonly kind: 'list-shown-stale'; readonly collectedAt: string };
 
 export interface YandexIndexingOptions {
   readonly databasePath: string;
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly log: (event: YandexEvent) => void;
+  /** Tests pass their own; the server uses the committed `yandexShownLists`. */
+  readonly shown?: typeof YANDEX_SHOWN_LISTS;
 }
 
 export interface YandexIndexing {
@@ -62,6 +67,25 @@ const LOG_EVERY = 1000;
 const SITEMAP_TTL_MS = 5 * 60 * 1000;
 /** A sitemap this old no longer says which lists are worth keeping. */
 const SITEMAP_MAX_AGE_MS = 48 * 60 * 60 * 1000;
+
+const SHOWN_WITHIN_MS = 28 * 24 * 60 * 60 * 1000;
+/** Refreshed weekly; after two weeks without it we no longer know what Yandex shows. */
+const SHOWN_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+
+/** `true` when the list must stay open whatever the sitemap says. */
+function shownKeeper(options: YandexIndexingOptions) {
+  const shown = options.shown ?? YANDEX_SHOWN_LISTS;
+  let reported = false;
+  return (path: string): boolean => {
+    if (!(Date.now() - Date.parse(shown.collectedAt) <= SHOWN_MAX_AGE_MS)) {
+      if (!reported) options.log({ kind: 'list-shown-stale', collectedAt: shown.collectedAt });
+      reported = true;
+      return true;
+    }
+    const last = shown.lastShown[path];
+    return last !== undefined && Date.now() - Date.parse(last) <= SHOWN_WITHIN_MS;
+  };
+}
 
 function withMeta(html: string, content: string): string {
   return html.replace('</head>', () => `<meta name="yandex" content="${content}"></head>`);
@@ -135,6 +159,7 @@ export function createYandexIndexing(options: YandexIndexingOptions): YandexInde
   const countCard = counter('card', options.log);
   const countList = counter('list', options.log);
   const sitemapLists = sitemapReader(options);
+  const keptByShows = shownKeeper(options);
   return {
     card(html, card) {
       if (cards === 'off') return html;
@@ -146,7 +171,7 @@ export function createYandexIndexing(options: YandexIndexingOptions): YandexInde
       if (lists === 'off') return html;
       const named = sitemapLists(published);
       if (!named) return html;
-      const touched = !named.has(path);
+      const touched = !named.has(path) && !keptByShows(path);
       if (lists === 'count') countList(touched);
       return lists === 'on' && touched ? withMeta(html, 'noindex, follow') : html;
     },

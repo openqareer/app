@@ -95,6 +95,29 @@ describe('Yandex-only noindex (B912)', () => {
     expect(log).toHaveBeenCalledTimes(1);
   });
 
+  const shownLists = (collectedAt: string, lastShown: Record<string, string>) =>
+    createYandexIndexing({
+      databasePath,
+      env: { OPENQAREER_YANDEX_LISTS: 'on' },
+      log: () => undefined,
+      shown: { collectedAt, lastShown },
+    });
+  const daysAgo = (days: number) =>
+    new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+  it('keeps a list Yandex showed within 28 days, and closes one it showed earlier', () => {
+    const yandex = shownLists(daysAgo(1), {
+      '/vacancies/exton': daysAgo(5),
+      '/vacancies/lancaster': daysAgo(40),
+    });
+    expect(yandex.list(HTML, '/vacancies/exton')).toBe(HTML);
+    expect(yandex.list(HTML, '/vacancies/lancaster')).toContain('noindex, follow');
+  });
+
+  it('closes no list when the shown pages were not refreshed for two weeks', () => {
+    expect(shownLists(daysAgo(20), {}).list(HTML, '/vacancies/keyport')).toBe(HTML);
+  });
+
   it('writes the list totals to compare with the plan', () => {
     const log = vi.fn();
     indexing({ OPENQAREER_YANDEX_LISTS: 'count' }, log).list(HTML, '/vacancies/moscow', 55_715);
