@@ -30,6 +30,11 @@ function withoutContacts(text: string): string {
   return cleared.replace(PHONE, (match) => (match.replace(/\D/gu, '').length >= MIN_PHONE_DIGITS ? ' ' : match));
 }
 
+/** B922: ссылка, почта, телефон или имя в мессенджере в готовом письме. */
+export function hasLetterContacts(text: string): boolean {
+  return withoutContacts(text) !== text || /https?:\/\/|www\./iu.test(text);
+}
+
 function visibleItems<T extends { readonly evidenceMemoryId?: string }>(
   items: readonly T[] | undefined,
   withheld: ReadonlySet<string>,
