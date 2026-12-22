@@ -9,31 +9,63 @@ export interface BoardFetchThread {
 }
 
 /**
- * Площадки, чей темп заведён прямо в адаптере, а не в общей очереди ATS: их очередь в потоке
- * стала бы второй копией, поэтому они читаются в главном потоке.
+ * Площадки, чьи паузы, отказы и курсоры заведены прямо в адаптере, а не в общей очереди ATS
+ * (в том числе всё, что читает клиент лент freehire): в потоке это была бы вторая копия,
+ * поэтому они читаются в главном потоке.
  */
 const OWN_PACER_PROVIDERS: ReadonlySet<string> = new Set([
+  'apploi',
   'bizneo',
   'clinch',
+  'compleo',
   'coveto',
   'cvwarehouse',
+  'deel',
   'digitalrecruiters',
   'eightfold',
+  'epam',
   'friendwork',
   'harri',
   'higherme',
+  'hirebridge',
+  'hireclick',
+  'hrsmart',
+  'huntflow',
+  'humanbit',
+  'icims',
   'idealtraits',
+  'inploi',
+  'intervieweb',
+  'ismartrecruit',
+  'itechart',
+  'jobvite',
   'loxo',
   'njoyn',
+  'northstone',
   'onlyfy',
+  'oorwin',
+  'oracle',
   'paradox',
+  'peoplesoft',
+  'prospective',
+  'radancy',
+  'rapyd',
   'recruiterflow',
   'recruitify',
+  'recruitingsolutions',
+  'scalis',
+  'selfrecruit',
+  'successfactors',
+  'talentadore',
   'talentclue',
+  'talentglade',
+  'talentlyft',
   'talentsoft',
   'tenstreet',
   'velorahr',
+  'vouch',
   'workstream',
+  'wpyoast',
 ]);
 
 export function readsInThread(source: VacancySourceConfig): boolean {

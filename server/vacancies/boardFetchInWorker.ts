@@ -46,10 +46,13 @@ function createReadTable() {
   };
   return {
     take,
-    open(onStuck: () => void, send: (id: number) => void): { id: number; answer: Promise<Answer> } {
+    open(
+      onStuck: (id: number) => void,
+      send: (id: number) => void,
+    ): { id: number; answer: Promise<Answer> } {
       const id = next++;
       const answer = new Promise<Answer>((resolve, reject) => {
-        entries.set(id, { resolve, reject, timer: setTimeout(onStuck, STUCK_MS) });
+        entries.set(id, { resolve, reject, timer: setTimeout(() => onStuck(id), STUCK_MS) });
         try {
           send(id);
         } catch (error) {
@@ -79,6 +82,14 @@ export function createBoardChannel(host: BoardChannelHost) {
   const gates = createBoardGateHost((message) => host.post(message));
   let losses = 0;
   let closed = false;
+  let heardAt = Date.now();
+
+  /** Долгая очередь площадки — не зависание: поток снимается, только если он всё время молчал. */
+  const onSilence = (id: number): void => {
+    if (Date.now() - heardAt >= STUCK_MS) return host.discard();
+    host.post({ kind: 'board-abort', id });
+    reads.take(id)?.reject(new Error('vacancy_source_lane_aborted'));
+  };
 
   const failAll = (error: () => Error): void => {
     reads.failAll(error);
@@ -88,12 +99,12 @@ export function createBoardChannel(host: BoardChannelHost) {
   const ask = async (source: VacancySourceConfig, query?: string, signal?: AbortSignal) => {
     if (closed) throw new ReadingStopped();
     if (losses >= MAX_LOSSES) throw new BoardThreadLost('given_up');
-    const { id, answer } = reads.open(
-      () => host.discard(),
-      (next) => host.post({ kind: 'board', id: next, source, ...(query ? { query } : {}) }),
+    const { id, answer } = reads.open(onSilence, (next) =>
+      host.post({ kind: 'board', id: next, source, ...(query ? { query } : {}) }),
     );
     const onAbort = (): void => host.post({ kind: 'board-abort', id });
-    signal?.addEventListener('abort', onAbort, { once: true });
+    if (signal?.aborted) onAbort();
+    else signal?.addEventListener('abort', onAbort, { once: true });
     try {
       return await answer;
     } finally {
@@ -105,6 +116,7 @@ export function createBoardChannel(host: BoardChannelHost) {
     fetch: (source: VacancySourceConfig, query?: string): Promise<BoardReading> =>
       runRemote((signal) => ask(source, query, signal)),
     onMessage(reply: BoardReply): void {
+      heardAt = Date.now();
       if (reply.kind === 'board-done' || reply.kind === 'board-failed') reads.answer(reply);
       else gates.handle(reply);
     },

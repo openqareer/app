@@ -209,7 +209,9 @@ export function createTextFetchInWorker(options: TextFetchInWorkerOptions): Text
     },
   );
   const board = createBoardChannel({
-    post: (message) => holder.ensure().postMessage(message),
+    // Поднимает поток только новое чтение; ответы и отмены без живого потока некому слать.
+    post: (message) =>
+      (message.kind === 'board' ? holder.ensure() : holder.running())?.postMessage(message),
     discard: () => {
       const current = holder.running();
       if (current) holder.abandon(current, 'board-fetch-thread-stuck', {});

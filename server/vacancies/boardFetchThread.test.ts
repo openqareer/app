@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 import { withAtsRequest } from './atsRequestPacing';
 import { BoardThreadLost } from './boardFetchInWorker';
+import { createBoardGateHost } from './boardGateHost';
 import type { BoardReply, BoardRequest } from './boardFetchProtocol';
 import { readsInThread, withBoardThread } from './boardFetchThread';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
@@ -57,6 +58,7 @@ describe('B903 — опрос досок в потоке', () => {
   it('поток берёт доски ATS, кроме площадок со своим темпом в адаптере', () => {
     expect(readsInThread(board('ats-greenhouse-acme'))).toBe(true);
     expect(readsInThread(board('ats-tenstreet-acme'))).toBe(false);
+    expect(readsInThread(board('ats-oracle-acme'))).toBe(false);
     expect(readsInThread({ ...board('src-linkedin'), type: 'career_site' })).toBe(false);
   });
 
@@ -119,6 +121,59 @@ describe('B903 — опрос досок в потоке', () => {
       statusCode: 429,
     });
   });
+
+  it('после остановки запоздалые сообщения поток не поднимают', async () => {
+    let spawned = 0;
+    const handle: TextFetchWorkerHandle = {
+      postMessage: () => undefined,
+      on: () => undefined,
+      unref: () => undefined,
+      terminate: async () => 0,
+    };
+    const thread = createTextFetchInWorker({
+      spawn: () => ((spawned += 1), handle),
+      log: () => undefined,
+    });
+    const abort = new AbortController();
+    const record = { ...newSyncRecord('ats_greenhouse'), abort };
+    const reading = runTracked(record, () => thread.board.fetch(board('ats-greenhouse-acme')));
+    await thread.close();
+    abort.abort();
+
+    await expect(reading).rejects.toBeInstanceOf(ReadingStopped);
+    expect(spawned).toBe(1);
+  });
+
+  it('уже прерванный опрос сразу отменяется в потоке', async () => {
+    const { thread, sent, reply } = fakeThread();
+    const record = newSyncRecord('ats_greenhouse');
+    record.abort.abort();
+    const reading = runTracked(record, () => thread.board.fetch(board('ats-greenhouse-acme')));
+    await expect.poll(() => sent.map((message) => message.kind)).toEqual(['board', 'board-abort']);
+    reply({ kind: 'board-done', id: 1, reading: [], time: zero });
+    await reading;
+  });
+
+  it('новый поток с теми же номерами очереди не теряет свой замок площадки', async () => {
+    const posted: BoardRequest[] = [];
+    const host = createBoardGateHost((message) => void posted.push(message));
+    const acquire = {
+      kind: 'gate-acquire',
+      gate: 1,
+      provider: 'breezy',
+      robotsDelayMs: 0,
+    } as const;
+    const granted = (): number => posted.filter((message) => message.kind === 'gate-go').length;
+
+    host.handle(acquire);
+    await expect.poll(granted).toBe(1);
+    host.releaseAll();
+    host.handle(acquire);
+    await expect.poll(granted).toBe(2);
+    host.handle({ kind: 'gate-release', gate: 1 });
+
+    await expect(withAtsRequest('breezy', async () => 'free')).resolves.toBe('free');
+  }, 15_000);
 
   it('части времени берутся из потока, ожидание приёма идёт отдельно', async () => {
     const { thread, reply } = fakeThread();
