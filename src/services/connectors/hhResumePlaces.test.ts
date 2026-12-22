@@ -80,19 +80,39 @@ describe('все места резюме hh.ru (B868)', () => {
     expect(parsed.experience[1]?.endDate).toBeUndefined();
   });
 
-  it('три показанных места без данных страницы — чтение неполное', () => {
-    const parsed = read(page(SHOWN));
+  it.each([1, 2, 3])('без данных страницы чтение неполное: показано мест %i', (count) => {
+    const parsed = read(page(SHOWN.slice(0, count)));
+    expect(parsed.experience).toHaveLength(count);
+    expect(parsed.experienceComplete).toBe(false);
+  });
+
+  it('число не сходится: в данных мест меньше показанных', () => {
+    const parsed = read(page(SHOWN, ALL.slice(0, 2)));
     expect(parsed.experience).toHaveLength(3);
     expect(parsed.experienceComplete).toBe(false);
   });
 
-  it('меньше трёх мест свернуться не могут', () => {
-    expect(read(page(SHOWN.slice(0, 2))).experienceComplete).toBe(true);
+  it('показанные сверяются с первыми в данных, а не с любыми', () => {
+    const shifted = [ALL[3]!, ...ALL.slice(0, 3)];
+    const parsed = read(page(SHOWN, shifted));
+    expect(parsed.experience).toHaveLength(3);
+    expect(parsed.experienceComplete).toBe(false);
   });
 
-  it('данные, где нет показанного места, не берутся: чтение неполное', () => {
-    const parsed = read(page(SHOWN, ALL.slice(1)));
+  it('другой текст показанного места — чтение неполное, скрытое не добавляется', () => {
+    const other = [{ ...ALL[0]!, description: 'Другой текст.' }, ...ALL.slice(1)];
+    const parsed = read(page(SHOWN, other));
     expect(parsed.experience).toHaveLength(3);
+    expect(parsed.experienceComplete).toBe(false);
+  });
+
+  it('резюме без мест: в данных пусто и на странице пусто', () => {
+    expect(read(page([], [])).experienceComplete).toBe(true);
+  });
+
+  it('в данных места есть, а на странице ни одного — чтение неполное', () => {
+    const parsed = read(page([], ALL));
+    expect(parsed.experience).toHaveLength(0);
     expect(parsed.experienceComplete).toBe(false);
   });
 

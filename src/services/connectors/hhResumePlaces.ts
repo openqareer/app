@@ -1,5 +1,4 @@
 import type { ParsedResumeExperience } from '../../features/workspace/resumeParser';
-import { HH_PLACES_SHOWN } from '../../../shared/hhCandidateSession';
 import { hhQaBlocks, hhResumeExperienceCards } from './hhResumeCards';
 import { decodeHtmlText } from './hhMarkup';
 import { HH_MONTH_NAMES } from './hhMonths';
@@ -51,15 +50,21 @@ const samePlace = (shown: ParsedResumeExperience, stated: StatedPlace) =>
   letters(shown.title ?? '') === letters(stated.position) &&
   letters(shown.responsibilities.join('\n')) === letters(stated.description);
 
-/** Данные без показанных мест; `undefined` — показанного места в данных нет, им верить нельзя. */
-function hiddenPlaces(
-  shown: readonly ParsedResumeExperience[],
-  stated: readonly StatedPlace[],
-): readonly StatedPlace[] | undefined {
-  return shown.reduce<readonly StatedPlace[] | undefined>((rest, place) => {
-    const at = rest?.findIndex((candidate) => samePlace(place, candidate)) ?? -1;
-    return at < 0 ? undefined : rest?.filter((_candidate, index) => index !== at);
-  }, stated);
+/**
+ * Показанные на странице — это первые места в данных (внутри карточки компании порядок свой).
+ * Не сошлось хоть одно — данным верить нельзя.
+ */
+function showsHead(shown: readonly ParsedResumeExperience[], stated: readonly StatedPlace[]) {
+  if (shown.length === 0) return stated.length === 0;
+  if (stated.length < shown.length) return false;
+  const left = shown.reduce<readonly StatedPlace[] | undefined>(
+    (rest, place) => {
+      const at = rest?.findIndex((candidate) => samePlace(place, candidate)) ?? -1;
+      return at < 0 ? undefined : rest?.filter((_candidate, index) => index !== at);
+    },
+    stated.slice(0, shown.length),
+  );
+  return left !== undefined;
 }
 
 /** «Июль 2016», как пишет сама страница: на русском или на английском. */
@@ -86,15 +91,10 @@ function toExperience(place: StatedPlace, russian: boolean): ParsedResumeExperie
 
 export function hhResumeExperience(html: string): HhResumeExperience {
   const shown = hhResumeExperienceCards(html);
-  // Свернуть меньше трёх мест странице нечего.
-  const cards = hhQaBlocks(html, 'profile-experience-company-card').length;
-  const unfolded = { experience: shown, complete: cards < HH_PLACES_SHOWN };
-  const stated = shown.length > 0 ? statedPlaces(html) : undefined;
-  const hidden = stated && hiddenPlaces(shown, stated);
-  if (!hidden) return unfolded;
+  const stated = statedPlaces(html);
+  // Нет данных или они не о том, что на странице: молча считать показанное всем нельзя.
+  if (!stated || !showsHead(shown, stated)) return { experience: shown, complete: false };
   const russian = shown.some((place) => /[а-яё]/iu.test(place.startDate ?? ''));
-  return {
-    experience: [...shown, ...hidden.map((place) => toExperience(place, russian))],
-    complete: true,
-  };
+  const hidden = stated.slice(shown.length).map((place) => toExperience(place, russian));
+  return { experience: [...shown, ...hidden], complete: true };
 }

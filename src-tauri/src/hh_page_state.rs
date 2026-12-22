@@ -6,23 +6,27 @@
 /// The negotiations page needs the whole state: the response list and the chat
 /// ids live only there (B795). A resume page shows three places at most and has
 /// no control that unfolds the rest, so every place of this resume is carried
-/// over from the state, and nothing else from it (B868). Encoded, so the text
+/// over from the state, and nothing else from it (B868). A state of another
+/// shape carries none, and the read is then incomplete. Encoded, so the text
 /// of a place cannot be mistaken for a part of the page.
 pub(crate) const HH_PAGE_STATE: &str = r#"
 if(location.hostname==='hh.ru'&&location.pathname.indexOf('/applicant/negotiations')===0){
 const state=document.getElementById('HH-Lux-InitialState');
 if(state){root.appendChild(state.cloneNode(true));}}
 if(/(^|\.)hh\.ru$/.test(location.hostname)&&/^\/resume\/[A-Za-z0-9_-]+\/?$/.test(location.pathname)){
+root.querySelectorAll('template').forEach(function(node){node.remove();});
 try{
 const box=document.getElementById('HH-Lux-InitialState');
 const data=box?JSON.parse((box.content||box).textContent):null;
 const list=data&&data.applicantResume&&data.applicantResume.experience;
-if(Array.isArray(list)){
-const text=function(value){return typeof value==='string'?value:'';};
+const text=function(value){return typeof value==='string';};
+const optional=function(value){return value===null||value===undefined||text(value);};
+if(Array.isArray(list)&&list.every(function(place){
+return place&&text(place.companyName)&&text(place.position)&&text(place.startDate)&&optional(place.endDate)&&optional(place.description);})){
 const holder=document.createElement('pre');
 holder.setAttribute('data-qa','oq-resume-places');
 holder.textContent=encodeURIComponent(JSON.stringify(list.map(function(place){
-return {companyName:text(place.companyName),position:text(place.position),startDate:text(place.startDate),endDate:text(place.endDate),description:text(place.description)};})));
+return {companyName:place.companyName,position:place.position,startDate:place.startDate,endDate:place.endDate||'',description:place.description||''};})));
 root.appendChild(holder);}
 }catch(e){}}
 "#;
@@ -53,13 +57,17 @@ document.getElementById('page').id='HH-Lux-InitialState';";
 
     /// The body the app would get, and the places it carries.
     fn read(path: &str) -> Option<(String, serde_json::Value)> {
+        read_with(path, &folded_page(), SETUP)
+    }
+
+    fn read_with(path: &str, page: &str, setup: &str) -> Option<(String, serde_json::Value)> {
         let script = format!(
             "(function(){{const body={};const holder=new DOMParser().parseFromString(body,'text/html')\
 .querySelector('[data-qa=oq-resume-places]');return {{body:body,places:holder?\
 JSON.parse(decodeURIComponent(holder.textContent)):null}};}})()",
             page_sanitize_script("hh")
         );
-        let out = run(&folded_page(), path, SETUP, &[script])?;
+        let out = run(page, path, setup, &[script])?;
         assert!(out["clicks"].as_array().is_some_and(Vec::is_empty));
         let result = &out["results"][0];
         let body = result["body"].as_str().unwrap_or_default().to_string();
@@ -92,6 +100,30 @@ JSON.parse(decodeURIComponent(holder.textContent)):null}};}})()",
             assert!(places.is_null(), "{path}");
             assert!(!body.contains("oq-resume-places"), "{path}");
         }
+    }
+
+    #[test]
+    fn a_state_of_another_shape_carries_no_places() {
+        let another = "const state=document.getElementById('HH-Lux-InitialState');\
+const data=JSON.parse(state.content.textContent);\
+data.applicantResume.experience[2].position=[{string:'Директор'}];\
+state.content.textContent=JSON.stringify(data);";
+        let setup = format!("{SETUP}{another}");
+        let Some((body, places)) = read_with("/resume/0a1b2c", &folded_page(), &setup) else {
+            return;
+        };
+        assert!(places.is_null());
+        assert!(!body.contains("oq-resume-places"));
+    }
+
+    #[test]
+    fn a_resume_page_without_main_still_keeps_the_state_out() {
+        let page = folded_page().replace("main>", "div>");
+        let Some((body, places)) = read_with("/resume/0a1b2c", &page, SETUP) else {
+            return;
+        };
+        assert_eq!(places.as_array().map(Vec::len), Some(4));
+        assert!(!body.contains("+7 000"));
     }
 
     #[test]
