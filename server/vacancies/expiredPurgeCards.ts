@@ -4,9 +4,10 @@
  */
 import type { DatabaseSync } from 'node:sqlite';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
+import { UNKNOWN_PUBLISHED_AT } from './jsonVacancyRecord';
 
 const DAY_MS = 24 * 60 * 60_000;
-/** Без даты от площадки читатели подставляют время чтения: такая дата не в счёт. */
+/** Дата ближе этого к времени чтения — подставленная. */
 const SYNTHETIC_DATE_MS = 60_000;
 /** Отметку «всё ещё отдают» переписываем не чаще: лишняя запись на каждом обходе не нужна. */
 const LISTED_REFRESH_MS = 30 * DAY_MS;
@@ -36,12 +37,17 @@ export function cardRecord(payload: string): string {
   });
 }
 
-/** Работодатель открыл заново: у площадки своя дата позже закрытия. */
-export function reopenedAfter(vacancy: UnifiedVacancy, expiredAt: string): boolean {
+/** Площадка даты не дала: читатель подставил время чтения или нулевую дату. */
+export function publishedDateUnknown(vacancy: UnifiedVacancy): boolean {
+  if (vacancy.publishedAt === UNKNOWN_PUBLISHED_AT) return true;
   const published = Date.parse(vacancy.publishedAt);
   const observed = Date.parse(vacancy.provenance?.observedAt ?? '');
-  if (!(published > Date.parse(expiredAt))) return false;
-  return !(Math.abs(published - observed) <= SYNTHETIC_DATE_MS);
+  return Math.abs(published - observed) <= SYNTHETIC_DATE_MS;
+}
+
+/** Работодатель открыл заново: у площадки своя дата позже закрытия. */
+export function reopenedAfter(vacancy: UnifiedVacancy, expiredAt: string): boolean {
+  return Date.parse(vacancy.publishedAt) > Date.parse(expiredAt) && !publishedDateUnknown(vacancy);
 }
 
 export interface IntakeRefusal {

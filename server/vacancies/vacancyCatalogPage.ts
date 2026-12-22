@@ -13,6 +13,7 @@
  */
 import { catalogSummarySourceText, type CatalogRuSummary } from '../seo/catalogRuSummary';
 import type { CatalogRuSummaryRead } from '../seo/catalogRuSummaryReader';
+import { publishedDateUnknown } from './expiredPurgeCards';
 import { RELOCATION_PLACE } from './catalogChips';
 import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import { PRIVATE_EMPLOYER, publicEmployerName } from '../../shared/privateEmployer';
@@ -111,6 +112,8 @@ export interface VacancyDetail {
   readonly description: string;
   readonly jsonLd: StructuredGraph;
   readonly vacancy?: UnifiedVacancy;
+  /** B891: площадка даты не дала, и страница не называет время чтения «Опубликована». */
+  readonly publishedUnknown?: boolean;
   /** Whether the card may enter the sitemap; `JobPosting` does not depend on it (B904). */
   readonly indexable: boolean;
   /** Language of the employer's own text when its letters are clear; the page chrome stays ru. */
@@ -570,7 +573,7 @@ export function buildVacancyDetail(
       '@context': 'https://schema.org',
       '@graph': [posting, crumbs].filter((node): node is StructuredNode => node !== undefined),
     },
-    ...(vacancy ? { vacancy } : {}),
+    ...(vacancy ? { vacancy, publishedUnknown: publishedDateUnknown(vacancy) } : {}),
     indexable,
     ...(language ? { language } : {}),
     ...(ru?.summary ? { ruSummary: ru.summary } : {}),

@@ -331,13 +331,15 @@ export function renderCatalogDocument(
   );
 }
 
-function aboutBox(entry: CatalogEntry, employer: string): string {
+function aboutBox({ entry, publishedUnknown }: VacancyDetail, employer: string): string {
   return (
     '<div class="cat-box"><h2>О вакансии</h2><dl class="cat-facts">' +
     (entry.salaryLabel ? `<dt>Зарплата</dt><dd>${escapeHtml(entry.salaryLabel)}</dd>` : '') +
     `<dt>Работодатель</dt><dd>${escapeHtml(employer)}</dd>` +
     `<dt>Где</dt><dd>${escapeHtml(placeLabel(entry))}</dd>` +
-    `<dt>Опубликована</dt><dd>${escapeHtml(formatDate(entry.publishedAt))}</dd>` +
+    (publishedUnknown
+      ? ''
+      : `<dt>Опубликована</dt><dd>${escapeHtml(formatDate(entry.publishedAt))}</dd>`) +
     `<dt>Проверена</dt><dd>${escapeHtml(formatDate(entry.lastSeenAt))}</dd>` +
     (entry.sourceName
       ? `<dt>Источник</dt><dd>${escapeHtml(vacancySourceDisplayName(entry.sourceName))}</dd>`
@@ -389,8 +391,9 @@ const VACANCY_PREP_LINKS =
   '<a href="/tools/interview-questions">вопросы интервью</a>, ' +
   '<a href="/salaries">зарплаты</a>.</p>';
 
-function vacancySide(entry: CatalogEntry, employer: string): string {
-  return `<aside class="cat-side">${matchBlock(entry)}${CTA_BOX}${aboutBox(entry, employer)}</aside>`;
+function vacancySide(detail: VacancyDetail, employer: string): string {
+  const about = aboutBox(detail, employer);
+  return `<aside class="cat-side">${matchBlock(detail.entry)}${CTA_BOX}${about}</aside>`;
 }
 
 export function renderVacancyDocument(detail: VacancyDetail): string {
@@ -427,7 +430,7 @@ export function renderVacancyDocument(detail: VacancyDetail): string {
     vacancyText(detail, Boolean(posting)) +
     VACANCY_PREP_LINKS +
     // B574: the cabinet offer leads the column; «О вакансии» keeps one button.
-    `</article>${vacancySide(entry, employer)}</div></main>` +
+    `</article>${vacancySide(detail, employer)}</div></main>` +
     siteFooter();
 
   return shell(
