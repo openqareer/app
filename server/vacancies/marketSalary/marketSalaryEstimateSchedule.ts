@@ -14,7 +14,7 @@ interface EstimateLog {
   error(details: Record<string, unknown>, message: string): void;
 }
 
-const FIRST_RUN_MS = 3 * 60_000;
+const FIRST_RUN_MS = 90_000;
 const INTERVAL_MS = 24 * 60 * 60_000;
 /**
  * B761 23.11: проход читает 2,7 млн строк с диска (~590 с блокировок, 27–45 мин) и шёл
@@ -51,6 +51,7 @@ export function scheduleMarketSalaryEstimateJob(
   };
   return schedulePersistedJob(database, log, {
     job: 'market-salary-estimates',
+    heavy: 'long',
     firstRunMs: FIRST_RUN_MS,
     intervalMs: INTERVAL_MS,
     dailyAtUtcMinute: DAILY_AT_UTC_MINUTE,

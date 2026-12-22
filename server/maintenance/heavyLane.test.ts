@@ -1,0 +1,161 @@
+import { DatabaseSync } from 'node:sqlite';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { openHeavyLane, resetHeavyLaneForTest, type HeavyKind } from './heavyLane';
+import { schedulePersistedJob } from './persistedJobSchedule';
+
+// B916: тяжёлые задания читают диск по очереди; вместе они растягивались дольше окна между выкатками.
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const stops: Array<() => void> = [];
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-22T10:00:00Z'));
+});
+afterEach(() => {
+  for (const stop of stops.splice(0)) stop();
+  resetHeavyLaneForTest();
+  vi.useRealTimers();
+});
+
+function world() {
+  const database = new DatabaseSync(':memory:');
+  database.exec(
+    'CREATE TABLE maintenance_job_runs (job TEXT PRIMARY KEY, finished_ms INTEGER NOT NULL)',
+  );
+  const started: string[] = [];
+  const release = new Map<string, (ok: boolean) => void>();
+  const log = { info: vi.fn(), error: vi.fn() };
+  const job = (name: string, heavy: HeavyKind | undefined, finishedHoursAgo?: number) => {
+    if (finishedHoursAgo !== undefined) {
+      database
+        .prepare('INSERT OR REPLACE INTO maintenance_job_runs VALUES (?, ?)')
+        .run(name, Date.now() - finishedHoursAgo * HOUR);
+    }
+    stops.push(
+      schedulePersistedJob(database, log, {
+        job: name,
+        heavy,
+        firstRunMs: MINUTE,
+        intervalMs: 6 * HOUR,
+        run: () => {
+          started.push(name);
+          return new Promise<boolean>((done) => release.set(name, done));
+        },
+      }),
+    );
+  };
+  const finish = async (name: string, ok = true) => {
+    release.get(name)?.(ok);
+    await vi.advanceTimersByTimeAsync(0);
+  };
+  const finishedAt = (name: string) =>
+    (
+      database.prepare('SELECT finished_ms FROM maintenance_job_runs WHERE job = ?').get(name) as
+        { finished_ms: number } | undefined
+    )?.finished_ms;
+  return { database, started, log, job, finish, finishedAt };
+}
+
+describe('очередь тяжёлых заданий', () => {
+  it('идут по очереди: сначала короткие по давности, потом длинные по давности', async () => {
+    openHeavyLane(2 * MINUTE);
+    const w = world();
+    w.job('long-old', 'long', 90);
+    w.job('short-new', 'short', 8);
+    w.job('long-new', 'long', 60);
+    w.job('short-old', 'short', 37);
+
+    await vi.advanceTimersByTimeAsync(2 * MINUTE - 1);
+    expect(w.started).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(w.started).toEqual(['short-old']);
+
+    await w.finish('short-old');
+    expect(w.started).toEqual(['short-old', 'short-new']);
+    await w.finish('short-new');
+    await w.finish('long-old');
+    expect(w.started).toEqual(['short-old', 'short-new', 'long-old', 'long-new']);
+  });
+
+  it('короткое, ставшее в очередь во время длинного, его не ждёт; следующее длинное ждёт', async () => {
+    openHeavyLane(2 * MINUTE);
+    const w = world();
+    w.job('long-running', 'long', 90);
+    await vi.advanceTimersByTimeAsync(2 * MINUTE);
+    w.job('short-later', 'short', 8);
+    w.job('long-later', 'long', 60);
+
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    expect(w.started).toEqual(['long-running', 'short-later']);
+
+    await w.finish('long-running');
+    expect(w.started).toEqual(['long-running', 'short-later']);
+    await w.finish('short-later');
+    expect(w.started).toEqual(['long-running', 'short-later', 'long-later']);
+  });
+
+  it('отметка о завершении ставится после прохода, отказ очередь не держит', async () => {
+    openHeavyLane(2 * MINUTE);
+    const w = world();
+    w.job('first', 'short', 12);
+    w.job('second', 'short', 8);
+    await vi.advanceTimersByTimeAsync(2 * MINUTE);
+    const before = w.finishedAt('first');
+
+    await vi.advanceTimersByTimeAsync(10 * MINUTE);
+    expect(w.finishedAt('first')).toBe(before);
+    await w.finish('first', false);
+
+    expect(w.finishedAt('first')).toBe(before);
+    expect(w.started).toEqual(['first', 'second']);
+    await w.finish('second');
+    expect(w.finishedAt('second')).toBe(Date.now());
+  });
+
+  it('пока задание ждёт или идёт, второй раз в очередь оно не встаёт', async () => {
+    openHeavyLane(2 * MINUTE);
+    const w = world();
+    w.job('slow', 'short');
+    await vi.advanceTimersByTimeAsync(14 * HOUR);
+
+    await w.finish('slow');
+
+    expect(w.started).toEqual(['slow']);
+  });
+
+  it('лёгкие задания очередь не ждут', async () => {
+    openHeavyLane(2 * MINUTE);
+    const w = world();
+    w.job('heavy', 'short');
+    w.job('light', undefined);
+
+    await vi.advanceTimersByTimeAsync(MINUTE);
+
+    expect(w.started).toEqual(['light']);
+  });
+
+  it('пишет в журнал, что задание пошло и сколько ждало', async () => {
+    openHeavyLane(2 * MINUTE);
+    const w = world();
+    w.job('catalog', 'short', 37);
+    await vi.advanceTimersByTimeAsync(2 * MINUTE);
+
+    expect(w.log.info).toHaveBeenCalledWith(
+      { job: 'catalog', waitedMs: MINUTE },
+      'heavy-job-started',
+    );
+  });
+
+  it('после остановки ждущее задание не запускается', async () => {
+    openHeavyLane(2 * MINUTE);
+    const w = world();
+    w.job('stopped', 'short');
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    for (const stop of stops.splice(0)) stop();
+
+    await vi.advanceTimersByTimeAsync(HOUR);
+
+    expect(w.started).toEqual([]);
+  });
+});

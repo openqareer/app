@@ -7,7 +7,14 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { pauseClusterWrite } from '../vacancies/clusterWritePause';
 import { snapshotDue, snapshotSitemapCards } from './catalogArchive';
-import { computeCatalogSitemaps, writeCatalogSitemaps } from './catalogSitemapJob';
+import {
+  computeListingPages,
+  computeSitemapFiles,
+  computeSitemapListings,
+  prepareSitemapTables,
+  writeCatalogSitemaps,
+} from './catalogSitemapJob';
+import { clearListings, saveListings, savedListings } from './catalogSitemapSteps';
 import { nextTurn } from '../data/chunkedRows';
 import { safeMessage } from './safeMessage';
 import type { SitemapUrl } from './sitemapXml';
@@ -22,7 +29,11 @@ export interface SitemapBuildSummary {
   /** Null: the day's copy is already made. */
   readonly archive: ArchiveReport | null;
   /** Прод 10.12: где уходит время и чтение запуска (мс по фазам). */
-  readonly phasesMs: { readonly compute: number; readonly write: number; readonly archive: number };
+  readonly phasesMs: {
+    readonly listings: number;
+    readonly cards: number;
+    readonly archive: number;
+  };
 }
 
 /** 11.11: today's sitemap cards are copied for their archive pages; never stops the files. */
@@ -42,6 +53,18 @@ function archiveCards(
   }
 }
 
+/** Шаг 1: списки посчитаны, опубликованы и отмечены; после перезапуска берутся из отметки. */
+function publishListings(reader: DatabaseSync, writer: DatabaseSync, now: Date): SitemapUrl[] {
+  const saved = savedListings(writer, now.getTime());
+  if (saved) return saved;
+  const listings = computeSitemapListings(reader, now, writer, pauseClusterWrite);
+  const pages = computeListingPages(reader, listings);
+  // В /sitemap.xml уходит только приоритетный набор.
+  writeCatalogSitemaps(writer, priorityPublishedFiles(pages), now, pauseClusterWrite);
+  saveListings(writer, listings, now.getTime());
+  return listings;
+}
+
 export function computeAndWriteSitemaps(
   reader: DatabaseSync,
   writer: DatabaseSync,
@@ -49,19 +72,21 @@ export function computeAndWriteSitemaps(
   closeReader: () => void = () => undefined,
 ): SitemapBuildSummary {
   const t0 = Date.now();
-  const files = computeCatalogSitemaps(reader, now, writer, pauseClusterWrite);
-  closeReader();
+  prepareSitemapTables(writer);
+  const listings = publishListings(reader, writer, now);
   const t1 = Date.now();
-  // Полный набор нужен Indexing API и архиву; в /sitemap.xml уходит только приоритетный.
-  writeCatalogSitemaps(writer, priorityPublishedFiles(files), now, pauseClusterWrite);
+  // Полный набор нужен Indexing API, архиву и IndexNow.
+  const files = computeSitemapFiles(reader, now, listings);
+  closeReader();
   const t2 = Date.now();
   const urls = files.flatMap((file) => file.urls ?? []);
   const archive = archiveCards(writer, urls, now);
+  clearListings(writer);
   return {
     files: files.map(({ name, urlCount }) => ({ name, urlCount })),
     urlsJson: files.map((file) => JSON.stringify(file.urls ?? [])),
     archive,
-    phasesMs: { compute: t1 - t0, write: t2 - t1, archive: Date.now() - t2 },
+    phasesMs: { listings: t1 - t0, cards: t2 - t1, archive: Date.now() - t2 },
   };
 }
 
