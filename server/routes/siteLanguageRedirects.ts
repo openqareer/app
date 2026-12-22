@@ -1,15 +1,26 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { chosenHomePath, russianAliasTarget, SITE_CHOICE_COOKIE } from '../../shared/siteLanguages';
+import {
+  homeRedirectPath,
+  russianAliasTarget,
+  SITE_CHOICE_COOKIE,
+} from '../../shared/siteLanguages';
 
 /** Метка нашей же пробы: из неё вторую пробу не запускаем, как бы ни был собран адрес. */
 const PROBE_HEADER = 'x-openqareer-language-probe';
 const PROBE_MARK = randomUUID();
 
 /**
- * B874: два перехода по языку. `/` открывает главную на языке, который человек сам выбрал
- * переключателем; `/ru/...` ведёт на тот же русский адрес без префикса, если такая страница есть.
- * Роботы и новые посетители куку не присылают и видят русскую главную.
+ * Поисковики, предпросмотры ссылок и замеры: им `/` всегда русская. Имя «yandex» целиком не берём —
+ * так называет себя и приложение Яндекса у обычных людей; его роботы ссылаются на `yandex.com/bots`.
+ */
+const ROBOT_AGENT =
+  /(?<!cu)bot\b|crawl|spider|slurp|yandex\.com\/bots|mediapartners|google-inspectiontool|googleother|apis-google|feedfetcher|bingpreview|facebookexternalhit|embedly|whatsapp|vkshare|skypeuripreview|chrome-lighthouse/iu;
+
+/**
+ * B874: два перехода по языку. `/` открывает главную на языке человека: выбранном в шапке, а без
+ * выбора — на языке браузера. `/ru/...` ведёт на тот же русский адрес без префикса, если такая
+ * страница есть. Внутренние страницы не переадресуются никогда.
  *
  * Отдаёт `true`, когда ответ уже отправлен. Не сам `reply`: он «thenable», и `await` дождался бы
  * конца отправки и вернул пустоту.
@@ -21,7 +32,13 @@ export async function redirectByLanguage(
 ): Promise<boolean> {
   const [path = ''] = request.url.split('?');
   if (path === '/') {
-    const home = chosenHomePath(request.cookies?.[SITE_CHOICE_COOKIE]);
+    // Ответ по этому адресу зависит от обоих: общий кэш не должен отдать чужой язык.
+    void reply.header('Vary', 'Accept-Language, Cookie');
+    if (ROBOT_AGENT.test(request.headers['user-agent'] ?? '')) return false;
+    const home = homeRedirectPath(
+      request.cookies?.[SITE_CHOICE_COOKIE],
+      request.headers['accept-language'],
+    );
     if (!home) return false;
     void reply
       .header('Cache-Control', 'private, no-store')

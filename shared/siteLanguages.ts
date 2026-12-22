@@ -7,6 +7,8 @@
  * переведённые страницы отдаются с `noindex` и не попадают в переключатель,
  * hreflang и карту сайта.
  */
+import { acceptedInterfaceLanguage, type InterfaceLanguage } from './i18n/language';
+
 export type SiteLanguageCode = 'ru' | 'en' | 'de' | 'es' | 'pt-br' | 'fr';
 
 export interface SiteLanguageSuggestion {
@@ -184,19 +186,43 @@ export function switchTarget(
 }
 
 /**
- * Кука явного выбора переключателем: по ней `/` открывает главную этого языка. Кука `oq_lang`
- * для этого не годится — её ставит и простое посещение страницы входа на другом языке.
+ * Кука явного выбора переключателем: она на `/` сильнее языка браузера. Кука `oq_lang` для этого
+ * не годится — её ставит и простое посещение страницы входа на другом языке.
  */
 export const SITE_CHOICE_COOKIE = 'oq_site_lang';
 
-/** Главная выбранного языка; `null`, когда выбора нет, он русский или язык закрыт. */
-export function chosenHomePath(
-  htmlLang: string | undefined,
+/** Кому из чужих языков достаётся посетитель, чьих языков у сайта нет (решение владельца 22.12). */
+const FALLBACK_HOME: SiteLanguageCode = 'en';
+
+/**
+ * Куда уйти с `/`: выбор человека, затем первый из наших языков в `Accept-Language`, затем
+ * английский. `null` — остаться на русской: так выходит по выбору и по списку, а ещё когда
+ * заголовка нет (так ходят поисковые роботы). Страна и IP не участвуют.
+ */
+export function homeRedirectPath(
+  chosen: string | undefined,
+  acceptLanguage: string | undefined,
   languages: readonly SiteLanguage[] = SITE_LANGUAGES,
 ): string | null {
-  const language = openSiteLanguages(languages).find((item) => item.htmlLang === htmlLang);
-  if (!language || language.code === SOURCE_SITE_LANGUAGE) return null;
-  return localizedPath('/', language.code);
+  const open = openSiteLanguages(languages);
+  const picked =
+    open.find((language) => language.htmlLang === chosen) ??
+    preferredLanguage(acceptLanguage, open);
+  if (!picked || picked.code === SOURCE_SITE_LANGUAGE) return null;
+  return localizedPath('/', picked.code);
+}
+
+function preferredLanguage(
+  acceptLanguage: string | undefined,
+  open: readonly SiteLanguage[],
+): SiteLanguage | undefined {
+  // `*` — не язык: заголовок из одной звёздочки ничего о человеке не говорит.
+  if (!acceptLanguage || !/[a-z]/iu.test(acceptLanguage)) return undefined;
+  const match = acceptedInterfaceLanguage(
+    acceptLanguage,
+    open.map((language) => language.htmlLang as InterfaceLanguage),
+  );
+  return open.find((language) => language.htmlLang === (match ?? FALLBACK_HOME));
 }
 
 /** `/ru/...` → тот же адрес без префикса; `null`, когда префикса `/ru` нет. */
