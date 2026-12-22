@@ -1,4 +1,5 @@
 import type { ParsedResumeExperience } from '../../features/workspace/resumeParser';
+import { HH_PLACES_SHOWN } from '../../../shared/hhCandidateSession';
 import { hhQaBlocks, hhResumeExperienceCards } from './hhResumeCards';
 import { decodeHtmlText } from './hhMarkup';
 import { HH_MONTH_NAMES } from './hhMonths';
@@ -51,12 +52,13 @@ const samePlace = (shown: ParsedResumeExperience, stated: StatedPlace) =>
   letters(shown.responsibilities.join('\n')) === letters(stated.description);
 
 /**
- * Показанные на странице — это первые места в данных (внутри карточки компании порядок свой).
- * Не сошлось хоть одно — данным верить нельзя.
+ * Показанные на странице — это первые места в данных (внутри карточки компании порядок свой),
+ * а меньше трёх свернуться не могли. Не сошлось хоть одно — данным верить нельзя.
  */
 function showsHead(shown: readonly ParsedResumeExperience[], stated: readonly StatedPlace[]) {
-  if (shown.length === 0) return stated.length === 0;
-  if (stated.length < shown.length) return false;
+  const counted =
+    shown.length < HH_PLACES_SHOWN ? stated.length === shown.length : stated.length >= shown.length;
+  if (!counted) return false;
   const left = shown.reduce<readonly StatedPlace[] | undefined>(
     (rest, place) => {
       const at = rest?.findIndex((candidate) => samePlace(place, candidate)) ?? -1;

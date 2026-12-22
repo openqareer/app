@@ -35,7 +35,11 @@ export interface HiddenCopyDeps {
   readonly edit: (input: HhResumeEditInput) => Promise<HhResumeEditReport>;
   readonly saveCopy: (copy: HhResumeCopy | null) => Promise<unknown>;
   /** Сохраняет прочитанное и выбирает копию для вакансии. */
-  readonly choose: (list: readonly HhResumeItem[], content: HhResumeContent) => Promise<unknown>;
+  readonly choose: (
+    list: readonly HhResumeItem[],
+    content: HhResumeContent,
+    others?: readonly HhResumeContent[],
+  ) => Promise<unknown>;
   readonly edits: () => Promise<readonly HhResumeEdit[]>;
   readonly pause: () => Promise<void>;
 }
@@ -141,6 +145,17 @@ async function ownCopy(
 
 type Owned = HhResumeCopy & { readonly copyId: string };
 
+/** Резюме, из которого копия сделана: выбранным сейчас может быть другое. */
+async function originOf(
+  deps: HiddenCopyDeps,
+  copy: Owned,
+  chosen: HhResumeSummary,
+): Promise<HhResumeSummary> {
+  if (copy.sourceId === chosen.id) return chosen;
+  const listed = (await listOf(deps)).find((entry) => entry.id === copy.sourceId);
+  return { id: copy.sourceId, title: listed?.title ?? '' };
+}
+
 /** Не скрылась с двух попыток — копия удаляется; удалённой считается та, которой нет в списке. */
 async function hidden(deps: HiddenCopyDeps, copy: Owned): Promise<void> {
   let code = '';
@@ -164,7 +179,11 @@ async function hidden(deps: HiddenCopyDeps, copy: Owned): Promise<void> {
  * Копия читается по своему адресу, даже если её нет в прочитанном списке: свёрнутый профиль
  * hh.ru показывает не все резюме, а id копии уже подтвердило её скрытие на hh.ru.
  */
-async function readCopy(deps: HiddenCopyDeps, copyId: string): Promise<HhResumeContent> {
+async function readCopy(
+  deps: HiddenCopyDeps,
+  copyId: string,
+  others: readonly HhResumeContent[] = [],
+): Promise<HhResumeContent> {
   const list = await listOf(deps);
   const listed = list.find((entry) => entry.id === copyId);
   const item = listed ?? { id: copyId, title: UNTITLED, url: `https://hh.ru/resume/${copyId}` };
@@ -175,7 +194,7 @@ async function readCopy(deps: HiddenCopyDeps, copyId: string): Promise<HhResumeC
   });
   if (!hhSectionsRead(content.sections)) stop(listed ? 'copy_not_read' : 'copy_not_listed');
   const title = content.title.trim() || UNTITLED;
-  await deps.choose(listed ? list : [...list, { ...item, title }], content);
+  await deps.choose(listed ? list : [...list, { ...item, title }], content, others);
   return content;
 }
 
@@ -271,25 +290,29 @@ async function fill(
   }
   onStep({ kind: 'filling', done: queue.length, total: queue.length });
   await hidden(deps, copy);
-  const after = await readCopy(deps, copy.copyId);
-  await proven(deps, input.source, after.sections);
+  // Исходное читается здесь же и сохраняется с копией: сервер сверяет число мест с ним.
+  const original = await readSource(deps, input.source);
+  const after = await readCopy(deps, copy.copyId, [original]);
+  proven(after.sections, original.sections);
 }
 
-/** B868: готова, только когда hh.ru показывает все места, по одной версии и с прежним сроком. */
-async function proven(
-  deps: HiddenCopyDeps,
-  source: HhResumeSummary,
-  copy: HhResumeSections | undefined,
-): Promise<void> {
+async function readSource(deps: HiddenCopyDeps, source: HhResumeSummary): Promise<HhResumeContent> {
+  const listed = (await listOf(deps)).find((entry) => entry.id === source.id);
+  const url = `https://hh.ru/resume/${source.id}`;
+  return deps.readContent(listed ?? { ...source, url });
+}
+
+/**
+ * B868: готова, только когда hh.ru показывает все места обоих резюме, в копии по одной
+ * версии каждого, столько же, сколько в исходном, и с прежним сроком.
+ */
+function proven(copy: HhResumeSections | undefined, source: HhResumeSections | undefined): void {
   const places = copy?.places ?? [];
   if (!hhPlacesSingle(places)) stop('versions_ambiguous');
   if (copy?.placesComplete === false) stop('copy_not_read');
-  const listed = (await listOf(deps)).find((entry) => entry.id === source.id);
-  const url = `https://hh.ru/resume/${source.id}`;
-  const original = await deps.readContent(listed ?? { ...source, url });
-  const unread = !hhSectionsRead(original.sections) || original.sections.placesComplete === false;
-  if (unread) stop('source_not_read');
-  else if (!hhPeriodsKept(places, original.sections.places)) stop('end_date_lost');
+  if (!hhSectionsRead(source) || source.placesComplete === false) stop('source_not_read');
+  else if (places.length !== source.places.length) stop('copy_not_read');
+  else if (!hhPeriodsKept(places, source.places)) stop('end_date_lost');
 }
 
 async function run(
@@ -309,7 +332,8 @@ async function run(
   await hidden(deps, copy);
   if (saved.status === 'rejected') throw saved.reason;
   await deps.saveCopy({ ...copy, stage: 'hidden' });
-  await fill(deps, copy, input, onStep);
+  const source = await originOf(deps, copy, input.source);
+  await fill(deps, copy, { ...input, source }, onStep);
   await deps.saveCopy({ ...copy, stage: 'ready' });
   return copyId;
 }

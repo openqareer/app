@@ -46,22 +46,33 @@ export type HhApplyGateResult =
   | { readonly ok: false; readonly refusal: HhApplyRefusal };
 
 function inProgress(attempt: HhAttemptRow, now: Date): boolean {
-  return attempt.outcome === null && now.getTime() - Date.parse(attempt.startedAt) < HH_ATTEMPT_STALE_MS;
+  return (
+    attempt.outcome === null && now.getTime() - Date.parse(attempt.startedAt) < HH_ATTEMPT_STALE_MS
+  );
+}
+
+function sectionsRead(snapshot: HhResumeSnapshot, resumeId: string) {
+  return [...(snapshot.selected ? [snapshot.selected] : []), ...(snapshot.contents ?? [])].find(
+    (content) => content.id === resumeId && content.sections?.places.length,
+  )?.sections;
 }
 
 /**
- * B868: копия, в которой прочитанное с hh.ru показывает две версии места, не готова,
- * какой бы ни была сохранённая стадия.
+ * B868: копия, в которой прочитанное с hh.ru показывает две версии места, видны не все места
+ * или их не столько, сколько в исходном, не готова, какой бы ни была сохранённая стадия.
  */
 export function hhCopyAsRead(snapshot: HhResumeSnapshot, copy: HhResumeCopy): HhResumeCopy {
   if (copy.stage !== 'ready') return copy;
-  const read = [
-    ...(snapshot.selected ? [snapshot.selected] : []),
-    ...(snapshot.contents ?? []),
-  ].find((content) => content.id === copy.copyId && content.sections?.places.length);
-  if (!read?.sections) return copy;
+  const read = copy.copyId ? sectionsRead(snapshot, copy.copyId) : undefined;
+  if (!read) return copy;
+  const source = sectionsRead(snapshot, copy.sourceId);
+  // Число сверяется только с исходным, про которое известно, что в нём видны все места.
+  const short =
+    read.placesComplete === true &&
+    source?.placesComplete === true &&
+    source.places.length !== read.places.length;
   // Не все места видны — одну версию каждого не доказать.
-  const proven = read.sections.placesComplete !== false && hhPlacesSingle(read.sections.places);
+  const proven = read.placesComplete !== false && hhPlacesSingle(read.places) && !short;
   return proven ? copy : { ...copy, stage: 'hidden' };
 }
 
@@ -73,7 +84,11 @@ export function hhApplyGate(input: HhApplyGateInput): HhApplyGateResult {
   // B787: копия под вакансию без правок или с видимостью «всем» работодателю не уходит.
   const { snapshot, resumeId } = input;
   const copies = Object.values(snapshot.copies ?? {});
-  if (copies.some((copy) => copy.copyId === resumeId && hhCopyAsRead(snapshot, copy).stage !== 'ready')) {
+  if (
+    copies.some(
+      (copy) => copy.copyId === resumeId && hhCopyAsRead(snapshot, copy).stage !== 'ready',
+    )
+  ) {
     return { ok: false, refusal: 'hh_copy_not_ready' };
   }
   if (input.forVacancy.some((attempt) => inProgress(attempt, input.now))) {
@@ -84,7 +99,11 @@ export function hhApplyGate(input: HhApplyGateInput): HhApplyGateResult {
     return { ok: false, refusal: 'hh_already_applied' };
   }
   // Анкета после отклика тоже значит, что отклик на hh.ru ушёл.
-  if (input.forVacancy.some((attempt) => attempt.outcome === 'sent' || attempt.outcome === 'questionnaire')) {
+  if (
+    input.forVacancy.some(
+      (attempt) => attempt.outcome === 'sent' || attempt.outcome === 'questionnaire',
+    )
+  ) {
     return { ok: false, refusal: 'hh_already_applied' };
   }
   if (coolingDown(input.recent, input.now)) return { ok: false, refusal: 'hh_cooldown' };

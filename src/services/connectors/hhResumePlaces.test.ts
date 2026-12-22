@@ -69,21 +69,29 @@ describe('все места резюме hh.ru (B868)', () => {
   });
 
   it('пишет срок скрытого места на языке страницы и без конца у текущего', () => {
-    const english = [card('Acme', 'Lead', 'April 2023 — present', 'Built it.')];
+    const jobs = ['Acme', 'Bank', 'Depot'];
+    const english = jobs.map((name) => card(name, 'Lead', 'April 2023 — present', 'Built it.'));
     const parsed = read(
       page(english, [
-        stated('Acme', 'Lead', '2023-04-01', '', 'Built it.'),
+        ...jobs.map((name) => stated(name, 'Lead', '2023-04-01', '', 'Built it.')),
         stated('Shop', 'Owner', '2016-07-01', '', 'Ran it.'),
       ]),
     );
-    expect(parsed.experience[1]).toMatchObject({ startDate: 'July 2016', current: true });
-    expect(parsed.experience[1]?.endDate).toBeUndefined();
+    expect(parsed.experience[3]).toMatchObject({ startDate: 'July 2016', current: true });
+    expect(parsed.experience[3]?.endDate).toBeUndefined();
   });
 
   it.each([1, 2, 3])('без данных страницы чтение неполное: показано мест %i', (count) => {
     const parsed = read(page(SHOWN.slice(0, count)));
     expect(parsed.experience).toHaveLength(count);
     expect(parsed.experienceComplete).toBe(false);
+  });
+
+  it('видно меньше трёх: в данных должно быть ровно столько же', () => {
+    const parsed = read(page(SHOWN.slice(0, 2), ALL.slice(0, 3)));
+    expect(parsed.experience).toHaveLength(2);
+    expect(parsed.experienceComplete).toBe(false);
+    expect(read(page(SHOWN.slice(0, 2), ALL.slice(0, 2))).experienceComplete).toBe(true);
   });
 
   it('число не сходится: в данных мест меньше показанных', () => {

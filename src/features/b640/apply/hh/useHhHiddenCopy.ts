@@ -97,9 +97,9 @@ function depsFor(vacancyId: string, replace: (saved: HhResumeSnapshot) => void):
     remove: deleteHhCopy,
     edit: applyHhResumeEditInSession,
     saveCopy: async (copy) => replace(await saveHhCopyFor(vacancyId, copy)),
-    choose: async (list, content) => {
+    choose: async (list, content, others) => {
       forgetReadResumes();
-      await saveHhResumes(list.map(summaryOf), content, undefined, vacancyId);
+      await saveHhResumes(list.map(summaryOf), content, others, vacancyId);
       replace(await chooseHhResumeFor(vacancyId, content.id));
     },
     edits: async () => (await getSettledHhResumeEdits(vacancyId)).edits,
