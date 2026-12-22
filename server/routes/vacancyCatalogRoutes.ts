@@ -727,16 +727,16 @@ function sendClosedVacancy(
   }
   const listingPath = publishedListingPath(deps, card);
   const similar = similarOpen(deps, card);
-  return sendDocument(
-    reply,
-    renderArchivedVacancyDocument({
-      entry: archiveEntry(card),
-      closedAt: card.lastSeenAt,
-      similar: similar.items,
-      similarSameRole: similar.sameRole,
-      ...(listingPath ? { listingPath } : {}),
-    }),
-  );
+  const html = renderArchivedVacancyDocument({
+    entry: archiveEntry(card),
+    closedAt: card.lastSeenAt,
+    similar: similar.items,
+    similarSameRole: similar.sameRole,
+    ...(listingPath ? { listingPath } : {}),
+  });
+  // B912: the same rule as for an open card, on the text the archive page shows.
+  const yandex = yandexOf(deps, reply.request);
+  return sendDocument(reply, yandex.card(html, { title: card.title, summary: card.summary }));
 }
 
 function sitemapFiles(): readonly SitemapFile[] {
