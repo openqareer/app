@@ -3,7 +3,8 @@
  * её сняли или удалили, а другая вакансия склейки жива, на странице оставался обрывок снятой
  * (около 61 тысячи открытых карточек). Здесь карточка переезжает на живую вакансию с самым полным
  * текстом; адрес и место в списках не меняются. Когда сняты все вакансии склейки, карточка
- * закрывается.
+ * закрывается, если включён `OPENQAREER_CLOSE_DEAD_CARDS=on` (по умолчанию выключено: у записей,
+ * вычищенных до защиты чистки, снятие бывало ложным).
  *
  * Новые снятия называют триггеры пула, уже случившиеся находит круг по каталогу.
  */
@@ -16,6 +17,7 @@ import { entryHasFullText, unhideCatalogText } from './catalogTextHidden';
 import { expireClusterSources } from './clusterExpiry';
 import { readDiskCapacity } from './diskCapacity';
 import { createLoopGate } from './loopGate';
+import { confirmsLiveness } from './poolLiveness';
 import { poolPayload, registerPoolText } from './poolText';
 import { createWalGate } from './textFillGuard';
 import { sourceMemberKey } from './vacancyDeduplicator';
@@ -113,10 +115,11 @@ function prepare(database: DatabaseSync) {
       'INSERT OR IGNORE INTO catalog_text_record_dirty (cluster_id) VALUES (?)',
     ),
     goneOf: database.prepare(
-      `SELECT k.value AS id FROM json_each(?) k
-        WHERE EXISTS (SELECT 1 FROM vacancy_pool_index i
-                       WHERE i.id = k.value AND (i.expired = 1 OR i.is_active = 0))
-           OR EXISTS (SELECT 1 FROM vacancy_pool_gone g WHERE g.id = k.value)`,
+      `SELECT k.value AS id, i.source_id AS source, i.observed_ms AS seen, p.expired_at AS at
+         FROM json_each(?) k
+         LEFT JOIN vacancy_pool_index i ON i.id = k.value
+         LEFT JOIN vacancy_pool p ON p.id = i.id
+        WHERE i.expired = 1 OR EXISTS (SELECT 1 FROM vacancy_pool_gone g WHERE g.id = k.value)`,
     ),
     window: database.prepare(
       `SELECT e.rowid AS rowid, e.cluster_id AS id, i.id IS NOT NULL AS live
@@ -143,11 +146,27 @@ function liveMembers(sql: Statements, cluster: VacancyCluster, current: string):
   });
 }
 
+interface GoneMember {
+  readonly id: string;
+  readonly source: string | null;
+  readonly seen: number | null;
+  readonly at: string | null;
+}
+
+/** Официальная лента показывала запись после снятия: такое снятие не подтверждено. */
+const listedAfterExpiry = ({ source, seen, at }: GoneMember): boolean =>
+  source !== null &&
+  seen !== null &&
+  at !== null &&
+  confirmsLiveness(source) &&
+  seen > Date.parse(at);
+
 /** Все участники сняты или вычищены. Участник без записи в пуле — не доказательство снятия. */
 function everyMemberGone(sql: Statements, cluster: VacancyCluster): boolean {
   const ids = [cluster.id.slice(CLUSTER_PREFIX.length), ...cluster.sources.map(sourceMemberKey)];
-  const gone = sql.goneOf.all(JSON.stringify(ids.filter(Boolean))) as { id: string }[];
-  return expireClusterSources(cluster, new Set(gone.map((row) => row.id))).status === 'archived';
+  const rows = sql.goneOf.all(JSON.stringify(ids.filter(Boolean))) as unknown as GoneMember[];
+  const gone = rows.filter((row) => !listedAfterExpiry(row)).map((row) => row.id);
+  return expireClusterSources(cluster, new Set(gone)).status === 'archived';
 }
 
 export interface TextRecordTally {
@@ -174,6 +193,8 @@ export interface TextRecordOptions {
   readonly windowRows?: number;
   readonly budgetMs?: number;
   readonly now?: () => number;
+  /** Закрывать склейки, где сняты все вакансии. */
+  readonly closeDead?: boolean;
 }
 
 /** Пул: запись карточки без смены адреса и удаление склейки вместе с карточкой. */
@@ -186,12 +207,13 @@ interface Replacer {
   readonly database: DatabaseSync;
   readonly sql: Statements;
   readonly writer: CardWriter;
+  readonly closeDead: boolean;
 }
 
 type Outcome = 'replaced' | 'closed' | 'kept';
 
 /** Переносит карточку склейки на живую вакансию с самым полным текстом или закрывает её. */
-function retarget({ database, sql, writer }: Replacer, clusterId: string): Outcome {
+function retarget({ database, sql, writer, closeDead }: Replacer, clusterId: string): Outcome {
   const row = sql.cluster.get(clusterId) as { json: string } | undefined;
   const cluster = row ? parsed<VacancyCluster>(row.json) : undefined;
   if (!cluster || cluster.status !== 'active') return 'kept';
@@ -203,7 +225,7 @@ function retarget({ database, sql, writer }: Replacer, clusterId: string): Outco
     undefined,
   );
   if (!best) {
-    if (!everyMemberGone(sql, cluster)) return 'kept';
+    if (!closeDead || !everyMemberGone(sql, cluster)) return 'kept';
     writer.deleteCluster(cluster.id);
     return 'closed';
   }
@@ -292,7 +314,8 @@ export function createCatalogTextRecords(
     version: '2',
     accepts: isPassState,
   });
-  const replacer: Replacer = { database, sql: prepare(database), writer };
+  const closeDead = options.closeDead ?? false;
+  const replacer: Replacer = { database, sql: prepare(database), writer, closeDead };
 
   return {
     step(): TextRecordTally {
@@ -325,7 +348,8 @@ export function scheduleCatalogTextRecords(
     error(context: Record<string, unknown>, message: string): void;
   },
 ): void {
-  const records = createCatalogTextRecords(database, writer);
+  const closeDead = process.env.OPENQAREER_CLOSE_DEAD_CARDS === 'on';
+  const records = createCatalogTextRecords(database, writer, { closeDead });
   const walOpen = createWalGate();
   const loopFree = createLoopGate();
   const total = { replaced: 0, closed: 0 };
