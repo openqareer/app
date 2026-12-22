@@ -6550,7 +6550,7 @@ msgstr "Dirham"
 #. js-lingui-explicit-id
 #: shared/publicSiteChrome.ts:203
 msgid "Дисклеймер"
-msgstr "Haftungsausschluss"
+msgstr "Haftungsausschluss (auf Englisch)"
 
 #. js-lingui-explicit-id
 #: server/routes/careerCommandRoutes.ts:367
@@ -19600,7 +19600,7 @@ msgstr "Zeitraum des Studiums"
 #. js-lingui-explicit-id
 #: shared/publicSiteChrome.ts:201
 msgid "Персональные данные"
-msgstr "Datenschutzerklärung"
+msgstr "Datenschutzerklärung (auf Englisch)"
 
 #. js-lingui-explicit-id
 #: src/features/b640/platforms/contacts/contactsFilters.ts:105
@@ -27057,7 +27057,7 @@ msgstr "Ich bin damit einverstanden, dass der Arbeitgeber meine personenbezogene
 #. js-lingui-explicit-id
 #: shared/publicSiteChrome.ts:202
 msgid "Согласие"
-msgstr "Einwilligung"
+msgstr "Einwilligung (auf Englisch)"
 
 #. js-lingui-explicit-id
 #: server/routes/candidateFootprintRoutes.ts:309
@@ -27130,7 +27130,7 @@ msgstr "Die Erfolgskriterien der Probezeit mit der einstellenden Führungskraft 
 #. js-lingui-explicit-id
 #: shared/publicSiteChrome.ts:200
 msgid "Соглашение"
-msgstr "Nutzungsbedingungen"
+msgstr "Nutzungsbedingungen (auf Englisch)"
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/hh/useHhHiddenCopy.ts:85
