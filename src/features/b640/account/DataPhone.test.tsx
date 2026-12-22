@@ -15,6 +15,8 @@ const api = vi.hoisted(() => ({
   getDeletion: vi.fn(),
 }));
 
+const hh = vi.hoisted(() => ({ offered: true }));
+vi.mock('../profile/hhOffer', () => ({ useHhOffered: () => hh.offered }));
 vi.mock('../kit', async (original) => ({
   ...(await original<typeof import('../kit')>()),
   useIsMobile: () => true,
@@ -82,6 +84,7 @@ beforeEach(() => {
 afterEach(() => {
   view?.unmount();
   view = null;
+  hh.offered = true;
 });
 
 describe('g37: согласия и данные на телефоне', () => {
@@ -107,6 +110,15 @@ describe('g37: согласия и данные на телефоне', () => {
     expect(button(sheet()!, 'Отмена')).not.toBeNull();
     expect(sheet()!.querySelector('.acc-sheet-acts .ico')).toBeNull();
     expect(api.pauseAutomation).not.toHaveBeenCalled();
+    expect(sheet()!.textContent).toContain('Остановятся автоотклики на hh.ru');
+  });
+
+  it('B845: кому hh.ru не предлагают, о его автооткликах не пишем', async () => {
+    hh.offered = false;
+    const root = await open();
+    act(() => click(button(root, 'Остановить всё')));
+    expect(sheet()!.textContent).not.toContain('hh.ru');
+    expect(button(sheet()!, 'Отмена')).not.toBeNull();
   });
 
   it('g37d: после запроса — только срок, способ вернуть и «Выйти» над навигацией', async () => {
