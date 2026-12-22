@@ -1,5 +1,6 @@
 import { gunzipSync } from 'node:zlib';
 import type { UnifiedVacancy } from '../../domain/unifiedVacancy';
+import { htmlToFeedText } from '../../connectors/feedText';
 import { buildJsonVacancy, fromIso, type JsonAdapterContext } from '../jsonVacancyRecord';
 import type { FeedClient } from './feedClient';
 import type { FeedListing, FreehireFeed } from './feedKit';
@@ -163,6 +164,11 @@ function shuffled<T>(items: readonly T[], random: () => number): T[] {
   return out;
 }
 
+/** Разбор подставляет название, когда текста на странице нет: такое описание полным не считается. */
+function hasBody(posting: JsonLdPosting): boolean {
+  return htmlToFeedText(posting.description).trim() !== posting.title.trim();
+}
+
 async function hydrate(
   client: FeedClient,
   board: SitemapBoard,
@@ -183,6 +189,7 @@ async function hydrate(
     location: posting.location || undefined,
     isRemote: posting.remote || /удал|remote/i.test(posting.location),
     description: posting.description,
+    fullDescription: hasBody(posting) ? posting.description : undefined,
     skills: [],
     url: hit.url,
     // Страница без даты висит на сайте сейчас — дата момента чтения (см. russianCompanyFeeds).

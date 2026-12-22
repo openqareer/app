@@ -4,7 +4,9 @@
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { readDiskCapacity } from './diskCapacity';
-import { createTextNeedFill } from './textNeedQueue';
+import { LATE_TEXT_FAMILIES } from './detailTextSources';
+import { createTextNeedFamilyFill } from './textNeedFamilyFill';
+import { createTextNeedFill, type TextNeedSlice } from './textNeedQueue';
 import { createWalGate } from './textFillGuard';
 
 /** Доля времени цикла, которую занимает заполнение: пауза после шага = работа × (1 / доля − 1). */
@@ -32,14 +34,28 @@ function immediate(database: DatabaseSync): (operation: () => void) => void {
   };
 }
 
-export function scheduleTextNeedFill(
+interface FillLog {
+  info(context: Record<string, unknown>, message: string): void;
+  error(context: Record<string, unknown>, message: string): void;
+}
+
+/** B886: сначала площадки с новым чтецом, затем общий проход со своего места. */
+export function createPasses(
   database: DatabaseSync,
-  log: {
-    info(context: Record<string, unknown>, message: string): void;
-    error(context: Record<string, unknown>, message: string): void;
-  },
-): void {
-  const fill = createTextNeedFill(database, immediate(database));
+): () => TextNeedSlice & { readonly pass: 'families' | 'all' } {
+  const families = createTextNeedFamilyFill(database, immediate(database), LATE_TEXT_FAMILIES);
+  const all = createTextNeedFill(database, immediate(database));
+  let familiesDone = false;
+  return () => {
+    if (familiesDone) return { ...all(), pass: 'all' };
+    const slice = families();
+    familiesDone = slice.done;
+    return { ...slice, done: false, pass: 'families' };
+  };
+}
+
+export function scheduleTextNeedFill(database: DatabaseSync, log: FillLog): void {
+  const fill = createPasses(database);
   const walOpen = createWalGate();
   let waiting = false;
   let steps = 0;
@@ -63,7 +79,14 @@ export function scheduleTextNeedFill(
         queued += slice.queued;
         if (slice.done || steps % REPORT_EVERY_STEPS === 0)
           log.info(
-            { steps, checked, queued, done: slice.done, workMs: Math.round(workMs) },
+            {
+              pass: slice.pass,
+              steps,
+              checked,
+              queued,
+              done: slice.done,
+              workMs: Math.round(workMs),
+            },
             'text-need-fill-progress',
           );
         if (slice.done) return;

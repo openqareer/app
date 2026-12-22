@@ -57,7 +57,7 @@ function shortAmount(value: number, currency: string): string {
     : NUMBER.format(value);
 }
 
-const SIGNS: Readonly<Record<string, string>> = { USD: '$', EUR: '€' };
+const SIGNS: Readonly<Record<string, string>> = { USD: '$', EUR: '€', GBP: '£' };
 
 /** «310 тыс. ₽», «5 000 €»: место знака и слова задаёт язык. */
 function withUnit(amount: string, currency: string, thousands = false): string {

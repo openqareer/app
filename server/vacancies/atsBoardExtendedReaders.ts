@@ -76,6 +76,7 @@ function readGemPosting(
     location: location.location,
     isRemote: location.remote,
     description: gemDescription(job) || text(job.title),
+    fullDescription: gemDescription(job) || undefined,
     skills: [text(record(detailJob.department).name), text(detailJob.teamDisplayName)].filter(
       Boolean,
     ),
@@ -117,6 +118,7 @@ export function readRipplingBoard(
       location: text(workLocation.label) || text(job.location) || undefined,
       isRemote: /remote/i.test(text(workLocation.label) || text(job.location)),
       description: description || text(job.name) || text(job.title),
+      fullDescription: description || undefined,
       skills: [text(record(job.department).label)].filter(Boolean),
       employmentType: text(job.employmentType) || text(job.type) || undefined,
       url: text(job.url),

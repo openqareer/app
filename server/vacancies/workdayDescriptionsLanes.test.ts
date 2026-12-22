@@ -71,10 +71,11 @@ describe('B891: медленное семейство не держит такт
     let clock = 0;
     let release: (value: WorkdayDetailResponse) => void = () => undefined;
     const asked: string[] = [];
+    const oracle = [oracleRow(1)];
     const backfill = new WorkdayDescriptionBackfill({
       pool: new Pool(
         new Map([
-          [ORACLE, [oracleRow(1), oracleRow(2)]],
+          [ORACLE, oracle],
           [X5, [x5Row(1), x5Row(2)]],
         ]),
       ),
@@ -92,6 +93,7 @@ describe('B891: медленное семейство не держит такт
 
     const slow = backfill.step();
     await new Promise((resolve) => setTimeout(resolve, 20));
+    oracle.push(oracleRow(2));
     clock = 60_000;
     const fast = await backfill.step();
     expect(fast).toMatchObject({ requested: 1, loaded: 1 });
@@ -103,10 +105,11 @@ describe('B891: медленное семейство не держит такт
   it('отказы такта не смешиваются с отказами соседнего, идущего одновременно', async () => {
     let clock = 0;
     let release: (value: WorkdayDetailResponse) => void = () => undefined;
+    const oracle = [oracleRow(1)];
     const backfill = new WorkdayDescriptionBackfill({
       pool: new Pool(
         new Map([
-          [ORACLE, [oracleRow(1), oracleRow(2)]],
+          [ORACLE, oracle],
           [X5, [x5Row(1)]],
         ]),
       ),
@@ -122,6 +125,7 @@ describe('B891: медленное семейство не держит такт
     });
     const slow = backfill.step();
     await new Promise((resolve) => setTimeout(resolve, 20));
+    oracle.push(oracleRow(2));
     clock = 60_000;
     const fast = await backfill.step();
     release({ status: 500 });
@@ -134,14 +138,14 @@ describe('B891: ответ без текста не переспрашивает
   it('одна карточка без текста — один запрос, площадка с пятью подряд уходит на часы', async () => {
     let clock = 0;
     const asked: string[] = [];
-    const rows = [1, 2, 3, 4, 5, 6, 7].map(oracleRow);
+    const rows = [1, 2, 3, 4, 5, 6, 7].map(x5Row);
     const backfill = new WorkdayDescriptionBackfill({
-      pool: new Pool(new Map([[ORACLE, rows]])),
-      sourceIds: () => [ORACLE],
+      pool: new Pool(new Map([[X5, rows]])),
+      sourceIds: () => [X5],
       now: () => clock,
       random: () => 0,
       fetchDetail: (url) => {
-        asked.push(url.match(/Id=%22(\d+)/)?.[1] ?? '');
+        asked.push(url.slice(-1));
         return Promise.resolve(empty);
       },
     });

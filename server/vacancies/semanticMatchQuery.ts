@@ -5,6 +5,7 @@ import type { MatchGeography } from './matchGeography';
 import type { GradeRange } from './titleParse/gradeRange';
 import { SEMANTIC_COVER_INDEX } from '../data/titleParseSchema';
 import { MATCH_FACTS_TABLE } from './matchFactsTable';
+import { matchField, matchPayload, matchSource, matchUrl } from './matchRowTable';
 
 /**
  * Смысловой подбор (B267 S3, план §5): равенство по индексу
@@ -46,8 +47,13 @@ const PLACE_ROW_FIELDS = [
   'salary',
   'url',
 ];
+function placeField(field: string): string {
+  if (field === 'url') return matchUrl('sel.projection', 'sel.id');
+  const value = matchField('sel.projection', field);
+  return field === 'salary' ? `json(${value})` : value;
+}
 const PLACE_ROW_COLUMN = `json_object('id', sel.id, ${PLACE_ROW_FIELDS.map(
-  (field) => `'${field}', json_extract(c.cluster_json, '$.${field}')`,
+  (field) => `'${field}', ${placeField(field)}`,
 ).join(', ')})`;
 
 /**
@@ -110,8 +116,8 @@ function buildGeographyFilter(
   if (!geography || geography.cityNames.length === 0) return { sql: '', params: [] };
   const placeSource = facts
     ? `SELECT ${placeParts('i.location')} AS parts WHERE i.has_input = 1`
-    : `SELECT ${placeParts("json_extract(c.cluster_json, '$.location')")} AS parts
-          FROM vacancy_cluster_input c WHERE c.id = s.id LIMIT 1`;
+    : `SELECT ${placeParts(matchField('p.projection', 'location'))} AS parts
+          FROM (SELECT ${matchSource('s.id')} AS projection) p WHERE p.projection IS NOT NULL`;
   const places = `EXISTS (SELECT 1 FROM (
           ${placeSource}
         ) place, json_each(CASE WHEN json_valid(place.parts) THEN place.parts ELSE '[]' END) part
@@ -169,8 +175,8 @@ function remoteCondition(areas: readonly string[], facts: boolean): string {
   if (areas.length === 0) return 'i.is_remote = 1';
   const scopeSource = facts
     ? 'SELECT i.remote_scope AS scope WHERE i.has_input = 1'
-    : `SELECT json_extract(c.cluster_json, '$.remoteScope') AS scope
-          FROM vacancy_cluster_input c WHERE c.id = s.id LIMIT 1`;
+    : `SELECT ${matchField('p.projection', 'remoteScope')} AS scope
+          FROM (SELECT ${matchSource('s.id')} AS projection) p WHERE p.projection IS NOT NULL`;
   return `(i.is_remote = 1 AND EXISTS (SELECT 1 FROM (
           ${scopeSource}
         ) remote WHERE remote.scope IS NULL OR remote.scope = 'global'
@@ -243,6 +249,14 @@ function levelParamsOf(input: SemanticMatchQueryInput, code: FunctionCode): SQLI
   return titles.length ? [...range, floor, ...titles] : range;
 }
 
+/** Проекция читается один раз на строку (`LIMIT -1` не даёт SQLite подставить её дважды). */
+function projectionOf(wanted: SemanticMatchQueryInput['projection']): string {
+  const [source, column] =
+    wanted === 'places' ? [matchSource, PLACE_ROW_COLUMN] : [matchPayload, 'sel.projection'];
+  return `${column} AS payload
+      FROM (SELECT s.*, ${source('s.id')} AS projection FROM selected s LIMIT -1)`;
+}
+
 export function buildSemanticMatchQuery(input: SemanticMatchQueryInput): {
   sql: string;
   params: SQLInputValue[];
@@ -277,8 +291,8 @@ export function buildSemanticMatchQuery(input: SemanticMatchQueryInput): {
       GROUP BY id
       ORDER BY t DESC, place ASC, p DESC
       LIMIT ?
-    ) SELECT ${input.projection === 'places' ? PLACE_ROW_COLUMN : 'c.cluster_json'} AS payload FROM selected sel
-      JOIN vacancy_cluster_input c ON c.id = sel.id
+    ) SELECT ${projectionOf(input.projection)} sel
+      WHERE sel.projection IS NOT NULL
       ORDER BY sel.t DESC, ${input.preferRemote ? 'sel.r DESC, ' : ''}sel.p DESC, sel.id ASC`;
   const params: SQLInputValue[] = [];
   for (const code of queryFunctionCodes) {

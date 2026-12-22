@@ -68,6 +68,7 @@ import { playwrightModuleSpecifier } from './linkedinPool/playwrightModule';
 import { createScriptPageRenderer, launchSiteRenderBrowser } from './vacancies/scriptPageRenderer';
 import { createRenderInWorker } from './vacancies/siteRenderInWorker';
 import { createHhTransportInWorker } from './vacancies/hhFetchInWorker';
+import { createTextFetchInWorker } from './vacancies/textFetchInWorker';
 import { existsSync } from 'node:fs';
 import { Worker } from 'node:worker_threads';
 import type { LinkedinPoolExecutorConfig } from './linkedinPool/companyPageExecutorPolicy';
@@ -113,6 +114,7 @@ import { scheduleCatalogPlaceBackfill } from './vacancies/catalogPlaceBackfillSc
 import { scheduleCatalogFuturePublished } from './vacancies/catalogFuturePublishedSchedule';
 import { scheduleSalaryLabelBackfill } from './vacancies/salaryLabelBackfillSchedule';
 import { scheduleRemoteScopeBackfill } from './vacancies/remoteScopeBackfillSchedule';
+import { scheduleDuplicateIndexDrop } from './vacancies/duplicateIndexDrop';
 import { scheduleCityPlaces } from './vacancies/cityPlacesSchedule';
 import { scheduleMatchFacts } from './vacancies/matchFactsSchedule';
 import { schedulePoolCounts } from './vacancies/poolCountsSchedule';
@@ -244,6 +246,20 @@ const hhFetchInWorker = existsSync(hhFetchWorkerFile)
       log: (fields, message) => log.warn(fields, message),
     })
   : undefined;
+// B886: запрос и разбор текста вакансий в своём потоке. Включает `OPENQAREER_TEXT_FETCH_THREAD=on`;
+// без него дочитка идёт прежним путём, в этом процессе.
+const textFetchWorkerFile = new URL('./text-fetch-worker.mjs', import.meta.url);
+const TEXT_FETCH_HEAP_MB = 192;
+const textFetchInWorker =
+  process.env.OPENQAREER_TEXT_FETCH_THREAD === 'on' && existsSync(textFetchWorkerFile)
+    ? createTextFetchInWorker({
+        spawn: () =>
+          new Worker(textFetchWorkerFile, {
+            resourceLimits: { maxOldGenerationSizeMb: TEXT_FETCH_HEAP_MB },
+          }),
+        log: (fields, message) => log.warn(fields, message),
+      })
+    : undefined;
 // B759: SIGTERM отменяет обход — курсор сохраняется по прочитанному, а не через минуту ожидания.
 const collection = new AbortController();
 const composed = composeVacancyEngine({
@@ -263,6 +279,7 @@ const composed = composeVacancyEngine({
   // B756: где стоит выборка hh.ru — соединение, тело или цикл событий процесса.
   onHhFetch: (event) => hhFetchSummary.record(event),
   ...(hhFetchInWorker ? { hhDirect: hhFetchInWorker.transport } : {}),
+  ...(textFetchInWorker ? { textFetchThread: textFetchInWorker.fetchDetail } : {}),
   // HTTP ждёт запись на главном потоке: между транзакциями кластеров ему нужен зазор.
   clusterWritePause: pauseClusterWrite,
 });
@@ -499,6 +516,7 @@ function shutdown(signal: string): Promise<void> {
       collection.abort();
       // Выборки в потоке получают отказ сразу: обход сохраняет курсор по прочитанному.
       void hhFetchInWorker?.close();
+      void textFetchInWorker?.close();
     },
     stopWorker: () => worker.stop(),
     startup: restoreInFlight,
@@ -652,6 +670,8 @@ try {
   stopJobs.push(scheduleCatalogFuturePublished(semanticDatabase, log));
   // B803: открытая статистика заработков, раз в неделю.
   stopJobs.push(scheduleOpenStatisticsJob(semanticDatabase, log));
+  // B878: два индекса, повторяющие соседние, — один раз, с прогревом.
+  stopJobs.push(scheduleDuplicateIndexDrop(semanticDatabase, log));
   // B702: узкая таблица фактов подбора — переносится порциями, один раз.
   stopJobs.push(scheduleMatchFacts(semanticDatabase, log));
   // B879: города склеек — изменившиеся и один раз старые.
