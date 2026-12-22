@@ -128,6 +128,41 @@ describe('очередь тяжёлых заданий', () => {
     expect(w.started).toEqual(['long-running', 'short-later', 'long-later']);
   });
 
+  it('зависшее задание по сроку отдаёт место: строка в журнале, следующее начинается', async () => {
+    openHeavyLane(2 * MINUTE);
+    const w = world();
+    w.job('short-hung', 'short', 37);
+    w.job('short-next', 'short', 8);
+
+    await vi.advanceTimersByTimeAsync(2 * MINUTE + 45 * MINUTE - 1);
+    expect(w.started).toEqual(['short-hung']);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(w.started).toEqual(['short-hung', 'short-next']);
+    expect(w.log.error).toHaveBeenCalledWith(
+      { job: 'short-hung', limitMs: 45 * MINUTE },
+      'heavy-job-timeout',
+    );
+  });
+
+  it('поздний конец зависшего записывается, но чужое место не освобождает', async () => {
+    openHeavyLane(2 * MINUTE);
+    const w = world();
+    w.job('long-hung', 'long', 90);
+    w.job('long-next', 'long', 60);
+    w.job('long-third', 'long', 30);
+    await vi.advanceTimersByTimeAsync(2 * MINUTE + 3 * HOUR);
+    expect(w.started).toEqual(['long-hung', 'long-next']);
+    const before = w.finishedAt('long-hung');
+
+    await w.finish('long-hung');
+
+    expect(w.finishedAt('long-hung')).toBeGreaterThan(before ?? 0);
+    expect(w.started).toEqual(['long-hung', 'long-next']);
+    await w.finish('long-next');
+    expect(w.started).toEqual(['long-hung', 'long-next', 'long-third']);
+  });
+
   it('отметка о завершении ставится после прохода, отказ очередь не держит', async () => {
     openHeavyLane(2 * MINUTE);
     const w = world();

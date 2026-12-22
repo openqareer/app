@@ -109,6 +109,37 @@ describe('listSitemapBoard', () => {
     expect(second.vacancies[0]).toMatchObject({ company: 'Acme', location: 'Москва, RU' });
   });
 
+  it('B886: срок чтения вышел: прочитанное отдаётся, остаток ждёт следующего опроса', async () => {
+    let clock = 0;
+    const calls: string[] = [];
+    const client = { ...site(files, calls), pause: async () => void (clock += 60_000) };
+    const timed = { ...board, maxNewPerSync: 10, maxReadMs: 60_000 };
+    const read = () =>
+      listSitemapBoard(
+        client,
+        timed,
+        ctx,
+        'src-fh-acme',
+        () => 0.5,
+        () => clock,
+      );
+    const first = await read();
+    expect(first.vacancies).toHaveLength(2);
+    expect(first.partial).toBe(true);
+    const rest = await read();
+    expect(rest.vacancies).toHaveLength(3);
+    expect(rest.partial).toBe(false);
+    expect(calls.filter((url) => url.includes('/vacancy/'))).toHaveLength(3);
+  });
+
+  it('B886: ни одна страница не открылась: это отказ, а не пустая доска', async () => {
+    const pages = Object.entries(files).filter(([url]) => !url.includes('/vacancy/'));
+    const client = site(Object.fromEntries(pages));
+    await expect(listSitemapBoard(client, board, ctx, 'src-fh-acme')).rejects.toThrow(
+      'vacancy_source_unreachable',
+    );
+  });
+
   it('drops a vacancy that left the sitemap and does not re-read cached pages', async () => {
     const calls: string[] = [];
     await listSitemapBoard(site(files), { ...board, maxNewPerSync: 10 }, ctx, 'src-fh-acme');
