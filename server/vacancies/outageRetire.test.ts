@@ -1,27 +1,31 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import { emptySourceObservations } from './sourceHealthVerdict';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
 /**
- * B878: после сбоя площадки (iCIMS, декабрь 2026) её «снята» не доказательство: страницы
- * отвечают 404 и уводят на общий адрес, пока источник не прочитан удачно.
+ * B878: «снята» по странице принимается, только если источник недавно подтвердил, что жив.
+ * Сбой площадки (iCIMS, декабрь 2026) отвечает 404 и про открытые вакансии.
  */
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-const BASE = Date.now() - 3 * DAY;
+const BASE = Date.now() - 20 * HOUR;
 
 const cleanup: Array<() => void> = [];
 afterEach(() => cleanup.splice(0).forEach((run) => run()));
 
 function openStore(): SqliteVacancyPoolStore {
   const directory = mkdtempSync(join(tmpdir(), 'outage-'));
-  const pool = new SqliteVacancyPoolStore({ databasePath: join(directory, 'pool.db') });
+  // Свободное место на машине с тестом к правилу отношения не имеет.
+  const pool = new SqliteVacancyPoolStore({
+    databasePath: join(directory, 'pool.db'),
+    diskCritical: () => false,
+  });
   cleanup.push(() => {
     pool.close();
     rmSync(directory, { recursive: true, force: true });
@@ -29,13 +33,15 @@ function openStore(): SqliteVacancyPoolStore {
   return pool;
 }
 
-const jobUrl = 'https://careers-acme.icims.com/jobs/101/cfo/job';
+const icimsUrl = (n: number) => `https://careers-acme.icims.com/jobs/${n}/role/job`;
+const workdayUrl = (n: number) =>
+  `https://acme.wd1.myworkdayjobs.com/en-US/External/job/Remote/CFO_R${n}`;
 
-function vacancy(sourceId: string, url = jobUrl, seenAt = new Date()): UnifiedVacancy {
+function vacancy(sourceId: string, n: number, url: string): UnifiedVacancy {
   return {
-    id: 'v-1',
-    fingerprint: 'fp-1',
-    title: 'Chief Financial Officer',
+    id: `v-${n}`,
+    fingerprint: `fp-${n}`,
+    title: `Chief Financial Officer ${n}`,
     company: 'Acme',
     isRemote: true,
     description: 'Executive search.',
@@ -45,7 +51,7 @@ function vacancy(sourceId: string, url = jobUrl, seenAt = new Date()): UnifiedVa
       sourceId,
       sourceType: 'json_api',
       sourceUrl: url,
-      observedAt: seenAt.toISOString(),
+      observedAt: new Date().toISOString(),
     },
     publishedAt: new Date(Date.now() - 10 * DAY).toISOString(),
     status: 'active',
@@ -66,117 +72,197 @@ function source(id: string): VacancySourceConfig {
   } as VacancySourceConfig;
 }
 
-type Answer = 'ok' | 'network' | 404 | 503;
+type Answer = 'ok' | 'network' | 'timeout' | 404 | 503;
 
 interface Setup {
   readonly id?: string;
-  readonly url?: string;
+  readonly count?: number;
+  readonly url?: (n: number) => string;
   readonly pool?: SqliteVacancyPoolStore;
 }
 
-function setup({ id = 'ats-icims-acme', url = jobUrl, pool = openStore() }: Setup = {}) {
-  const state: { answer: Answer; page: number; reads: number } = {
-    answer: 'ok',
-    page: 404,
-    reads: 0,
-  };
+const FAILURES = {
+  network: 'fetch failed (ENOTFOUND)',
+  timeout: 'The operation was aborted due to timeout',
+} as const;
+
+function setup({ id = 'ats-icims-acme', count = 2, url = icimsUrl, ...rest }: Setup = {}) {
+  const pool = rest.pool ?? openStore();
+  const state = { answer: 'ok' as Answer, open: new Set<number>() };
+  const listed = Array.from({ length: count }, (_, index) => index + 1);
+  const isOpen = (link: string) => [...state.open].some((n) => link === url(n));
   const engine = new MultiSourceVacancyEngine({
     sources: [source(id)],
     pool,
     fetcher: async () => {
-      if (state.answer === 'network') throw new Error('fetch failed (ENOTFOUND)');
-      if (state.answer !== 'ok') throw new Error(`vacancy_source_unreachable: ${state.answer}`);
-      return [vacancy(id, url)];
+      if (state.answer === 'ok') return listed.map((n) => vacancy(id, n, url(n)));
+      if (state.answer === 'network' || state.answer === 'timeout') {
+        throw new Error(FAILURES[state.answer]);
+      }
+      throw new Error(`vacancy_source_unreachable: ${state.answer}`);
     },
-    linkProbe: async () => ({ status: state.page }),
-    workdayDetailFetch: async () => ({ status: state.page }),
+    linkProbe: async (link) => ({ status: isOpen(link) ? 200 : 404 }),
+    workdayDetailFetch: async () => ({ status: 404 }),
   });
-  const read = async (answer: Answer) => {
+  const read = async (answer: Answer, atMs: number) => {
     state.answer = answer;
-    state.reads += 1;
-    await engine.syncSource(id, undefined, BASE + state.reads * HOUR);
+    await engine.syncSource(id, undefined, atMs);
   };
-  const alive = () => pool.getVacancy('v-1') !== undefined;
-  return { engine, pool, state, read, alive, id };
+  const check = async (n: number) => {
+    engine.requestSelectionLiveness([`v-${n}`]);
+    return engine.runSelectionLivenessStep(() => false);
+  };
+  const alive = (n: number) => pool.getVacancy(`v-${n}`) !== undefined;
+  return { engine, pool, state, read, check, alive, id };
 }
 
-describe('B878 · «снята» по странице после сбоя источника', () => {
-  it('обход ссылок: не снимает, пока источник не прочитан удачно', async () => {
-    const { engine, read, alive, id } = setup();
-    await read('ok');
-    await read('network');
+/** Удачное чтение, после него неудачное. */
+async function readThenFail(world: ReturnType<typeof setup>, failure: Answer = 'network') {
+  await world.read('ok', BASE);
+  await world.read(failure, BASE + HOUR);
+}
 
-    const during = await engine.probeSourceLinks(id);
-    expect(during).toMatchObject({ gone: 0, unknown: 1 });
-    expect(alive()).toBe(true);
+describe('B878 · «снята» по странице: нужно свежее подтверждение, что источник жив', () => {
+  it('сбой всей площадки: не открывается ни одна страница — не снимается ничего', async () => {
+    const world = setup();
+    await readThenFail(world);
 
-    await read('ok');
-    expect(await engine.probeSourceLinks(id)).toMatchObject({ gone: 1 });
-    expect(alive()).toBe(false);
+    expect(await world.engine.probeSourceLinks(world.id)).toMatchObject({ gone: 0, unknown: 2 });
+    expect(await world.check(1)).toMatchObject({ gone: 0, unknown: 1 });
+    expect([world.alive(1), world.alive(2)]).toEqual([true, true]);
   });
 
-  it('проверка невиденных ссылок отвечает «неизвестно»', async () => {
-    const { engine, pool, read, alive, id } = setup();
-    pool.mergeSourceSlice(id, [vacancy(id, jobUrl, new Date(Date.now() - 2 * DAY))]);
-    await read('network');
+  it('таймаут чтения при живых страницах: открытая из той же пачки подтверждает', async () => {
+    const world = setup();
+    await readThenFail(world, 'timeout');
+    world.state.open.add(1);
 
-    expect(await engine.probeUnseenEmployerLinks()).toEqual({
-      checked: 1,
-      gone: 0,
-      open: 0,
-      unknown: 1,
-    });
-    expect(alive()).toBe(true);
+    expect(await world.engine.probeSourceLinks(world.id)).toMatchObject({ gone: 1, open: 1 });
+    expect([world.alive(1), world.alive(2)]).toEqual([true, false]);
   });
 
-  it('сверка открытой карточки отвечает «неизвестно»', async () => {
-    const { engine, read, alive } = setup();
-    await read('ok');
-    await read(503);
+  it('проверка невиденных: то же правило для ссылок одной пачки', async () => {
+    const world = setup();
+    const old = new Date(Date.now() - 2 * DAY).toISOString();
+    world.pool.mergeSourceSlice(
+      world.id,
+      [1, 2].map((n) => {
+        const row = vacancy(world.id, n, icimsUrl(n));
+        return { ...row, provenance: { ...row.provenance, observedAt: old } };
+      }),
+    );
+    await world.read('network', BASE);
+    expect(await world.engine.probeUnseenEmployerLinks()).toMatchObject({ gone: 0, unknown: 2 });
 
-    engine.requestSelectionLiveness(['v-1']);
-    expect(await engine.runSelectionLivenessStep(() => false)).toMatchObject({
-      gone: 0,
-      unknown: 1,
-    });
-    expect(alive()).toBe(true);
+    world.state.open.add(1);
+    const later = Date.now() + 7 * HOUR;
+    expect(await world.engine.probeUnseenEmployerLinks(later)).toMatchObject({ gone: 1 });
+    expect(world.alive(2)).toBe(false);
   });
 
-  it('дозагрузка текста не снимает карточку по 404', async () => {
-    const url = 'https://acme.wd1.myworkdayjobs.com/en-US/External/job/Remote/CFO_R1';
-    const { engine, read, alive } = setup({ id: 'ats-workday-acme', url });
-    await read('ok');
-    await read('network');
+  it('давно не читанный «здоровый» источник без открытых страниц — «неизвестно»', async () => {
+    const world = setup();
+    await world.read('ok', Date.now() - 5 * DAY);
 
-    const report = await engine.runWorkdayDescriptionStep();
+    expect(await world.engine.probeSourceLinks(world.id)).toMatchObject({ gone: 0, unknown: 2 });
 
-    expect(report).toMatchObject({ requested: 1, gone: 0, failed: 1 });
-    expect(alive()).toBe(true);
+    world.state.open.add(1);
+    expect(await world.engine.probeSourceLinks(world.id)).toMatchObject({ gone: 1 });
+    expect(world.alive(2)).toBe(false);
+  });
+
+  it('источник с одной мёртвой вакансией после неудачного чтения — «неизвестно»', async () => {
+    const world = setup({ count: 1 });
+    await readThenFail(world);
+    world.state.open.add(1);
+    await world.engine.probeSourceLinks(world.id);
+    world.state.open.clear();
+
+    // Прежде открытая страница той же вакансии её снятие не подтверждает.
+    expect(await world.engine.probeSourceLinks(world.id)).toMatchObject({ gone: 0, unknown: 1 });
+    expect(world.alive(1)).toBe(true);
+  });
+
+  it('открытая страница, увиденная до неудачного чтения, не в счёт', async () => {
+    const world = setup();
+    await world.read('ok', Date.now() - 5 * DAY);
+    world.state.open.add(2);
+    await world.check(2);
+    await world.read('network', Date.now() + HOUR);
+
+    expect(await world.check(1)).toMatchObject({ gone: 0, unknown: 1 });
+    expect(world.alive(1)).toBe(true);
+  });
+
+  it('перезапуск: открытая страница читается из базы; пишется не чаще раза в час', async () => {
+    const pool = openStore();
+    const before = setup({ pool, count: 3 });
+    await readThenFail(before);
+    before.state.open.add(2).add(3);
+    const saved = vi.spyOn(pool, 'saveSourceState');
+    await before.check(2);
+    await before.check(3);
+    expect(saved).toHaveBeenCalledTimes(1);
+
+    const after = setup({ pool, count: 3 });
+    expect(await after.check(1)).toMatchObject({ gone: 1 });
+    expect(after.alive(1)).toBe(false);
+  });
+
+  it('дозагрузка текста: 404 без подтверждения не снимает, с ним — снимает', async () => {
+    const world = setup({ id: 'ats-workday-acme', url: workdayUrl });
+    await readThenFail(world);
+    const report = await world.engine.runWorkdayDescriptionStep();
+    expect(report).toMatchObject({ gone: 0 });
+    expect(world.alive(1)).toBe(true);
+
+    const fresh = setup({ id: 'ats-workday-acme', url: workdayUrl });
+    await readThenFail(fresh);
+    fresh.state.open.add(2);
+    await fresh.check(2);
+    expect(await fresh.engine.runWorkdayDescriptionStep()).toMatchObject({ gone: 1 });
+    expect([fresh.alive(1), fresh.alive(2)]).toEqual([false, true]);
   });
 });
 
 describe('B878 · закрытие доски по 404 после сбоя площадки', () => {
   it.each(['network', 503] as const)(
-    'сбой (%s) перед 404: счёт начинается заново после первого удачного чтения',
+    'после сбоя (%s) 404 считаются снова, когда семь суток были только они',
     async (outage) => {
-      const { read, alive } = setup();
-      await read('ok');
-      await read(outage);
-      for (let i = 0; i < 4; i += 1) await read(404);
-      expect(alive()).toBe(true);
+      const world = setup({ count: 1 });
+      await world.read('ok', BASE);
+      await world.read(outage, BASE + HOUR);
+      for (let day = 1; day <= 6; day += 1) await world.read(404, BASE + day * DAY);
+      expect(world.alive(1)).toBe(true);
 
-      await read('ok');
-      for (let i = 0; i < 2; i += 1) await read(404);
-      expect(alive()).toBe(true);
-      await read(404);
-      expect(alive()).toBe(false);
+      await world.read(404, BASE + 8 * DAY);
+      await world.read(404, BASE + 9 * DAY);
+      expect(world.alive(1)).toBe(true);
+      await world.read(404, BASE + 10 * DAY);
+      expect(world.alive(1)).toBe(false);
     },
   );
 
-  it('доска, уже падавшая до правки (без пометки в базе), тоже ждёт удачного чтения', async () => {
+  it('новый сбой начинает семь суток заново, удачное чтение возвращает обычный счёт', async () => {
+    const world = setup({ count: 1 });
+    await world.read('ok', BASE);
+    await world.read('network', BASE + HOUR);
+    await world.read(404, BASE + 6 * DAY);
+    await world.read('timeout', BASE + 7 * DAY);
+    for (let day = 8; day <= 12; day += 1) await world.read(404, BASE + day * DAY);
+    expect(world.alive(1)).toBe(true);
+
+    await world.read('ok', BASE + 13 * DAY);
+    for (let day = 14; day <= 15; day += 1) await world.read(404, BASE + day * DAY);
+    expect(world.alive(1)).toBe(true);
+    await world.read(404, BASE + 16 * DAY);
+    expect(world.alive(1)).toBe(false);
+  });
+
+  it('доска, падавшая до правки (без пометки в базе), ждёт семь суток от последнего провала', async () => {
     const pool = openStore();
     const id = 'ats-icims-acme';
-    pool.mergeSourceSlice(id, [vacancy(id)]);
+    pool.mergeSourceSlice(id, [vacancy(id, 1, icimsUrl(1))]);
     pool.saveSourceState({
       sourceId: id,
       lastStatus: 'error',
@@ -184,14 +270,16 @@ describe('B878 · закрытие доски по 404 после сбоя пл�
       itemsActiveTotal: 1,
       observations: {
         ...emptySourceObservations(),
+        lastReadingAt: new Date(BASE).toISOString(),
         lastReadingSucceeded: false,
         consecutiveNotFound: 0,
       },
     });
-    const { read, alive } = setup({ pool });
+    const world = setup({ pool, count: 1 });
 
-    for (let i = 0; i < 4; i += 1) await read(404);
-
-    expect(alive()).toBe(true);
+    for (let day = 1; day <= 6; day += 1) await world.read(404, BASE + day * DAY);
+    expect(world.alive(1)).toBe(true);
+    for (let day = 8; day <= 10; day += 1) await world.read(404, BASE + day * DAY);
+    expect(world.alive(1)).toBe(false);
   });
 });

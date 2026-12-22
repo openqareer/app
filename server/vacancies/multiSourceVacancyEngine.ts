@@ -1,6 +1,7 @@
 import { silenceCaseTwin } from './caseTwinBoards';
 import { detachRecordByOwnKeys, replacePrimaryUrl } from './restoredAddress';
 import { logGoneEvidence } from './goneEvidence';
+import { confirmsAlive, OPEN_PAGE_SAVE_EVERY_MS, type PageEvidence } from './pageGoneTrust';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
 import { PLACE_ROW_LIMIT, type PlaceCountRow } from './conditionPlaceCounts';
 import { SliceRecounts } from './sliceRecounts';
@@ -1553,7 +1554,7 @@ export class MultiSourceVacancyEngine {
       ...textFetchOptions(this.textFetchThread),
       // B891: массовый проход ats-oracle включает владелец (`OPENQAREER_TEXT_FILL=on`); темп — число досок за такт.
       massFill: () => process.env.OPENQAREER_TEXT_FILL === 'on',
-      mayRetire: (sourceId) => this.mayRetireByPage(sourceId),
+      evidence: this.pageEvidence,
       ...textFillPerTick(process.env.OPENQAREER_TEXT_FILL_PER_TICK),
       // B891: списочные запросы Oracle включаются отдельно: сначала малая пачка, потом до 50.
       ...textBulkSize(process.env.OPENQAREER_TEXT_BULK),
@@ -1776,23 +1777,62 @@ export class MultiSourceVacancyEngine {
     if (kind === 'hh') return this.checkHhLiveness(vacancy);
     if (kind === 'linkedin') {
       const verdict = (await this.linkedinProbe?.(vacancy.url)) ?? 'unknown';
-      return verdict === 'gone' && !this.mayRetireByPage(sourceId) ? 'unknown' : verdict;
+      return this.weighPageVerdict(sourceId, id, verdict);
     }
     if (!this.linkProbe || !isPublicHttpUrl(vacancy.url)) return 'unknown';
     const outcome = await this.linkProbe(vacancy.url);
     const judgement = judgeLinkOutcome(outcome, vacancy.url);
-    if (judgement.verdict !== 'gone') return judgement.verdict;
-    if (!this.mayRetireByPage(sourceId)) return 'unknown';
-    logGoneEvidence('opened_check', { id, url: vacancy.url, status: outcome.status, ...judgement });
-    return 'gone';
+    const verdict = this.weighPageVerdict(sourceId, id, judgement.verdict);
+    if (verdict === 'gone') {
+      logGoneEvidence('opened_check', { id, url: vacancy.url, status: outcome.status, ...judgement });
+    }
+    return verdict;
   }
 
-  /**
-   * B878: после сбоя площадки страницы отвечают 404 и уводят на общий адрес и об открытых
-   * вакансиях. «Снята» по странице принимается, когда последнее чтение источника удалось.
-   */
-  private mayRetireByPage(sourceId: string): boolean {
-    return this.observations.get(sourceId)?.lastReadingSucceeded !== false;
+  /** Открытая страница запоминается; «снята» без свежего подтверждения — «неизвестно» (B878). */
+  private weighPageVerdict(
+    sourceId: string,
+    id: string,
+    verdict: LivenessVerdict,
+  ): LivenessVerdict {
+    if (verdict === 'open') this.pageEvidence.opened(sourceId, id, Date.now());
+    if (verdict !== 'gone') return verdict;
+    return this.pageEvidence.mayRetire(sourceId, id, Date.now()) ? 'gone' : 'unknown';
+  }
+
+  private readonly pageEvidence: PageEvidence = {
+    opened: (sourceId, vacancyId, nowMs) => this.notePageOpened(sourceId, vacancyId, nowMs),
+    mayRetire: (sourceId, vacancyId, nowMs) =>
+      confirmsAlive(this.observations.get(sourceId), vacancyId, nowMs),
+  };
+
+  private readonly openPageSavedAt = new Map<string, number>();
+
+  private sourceEvidence(sourceId: string, nowMs: number) {
+    return {
+      opened: (ids: readonly string[]) =>
+        ids.forEach((id) => this.pageEvidence.opened(sourceId, id, nowMs)),
+      mayRetire: (id: string) => this.pageEvidence.mayRetire(sourceId, id, nowMs),
+    };
+  }
+
+  /** Время открытой страницы лежит с наблюдениями источника: выкатка его не сбрасывает. */
+  private notePageOpened(sourceId: string, vacancyId: string, nowMs: number): void {
+    const source = this.sources.get(sourceId);
+    if (!source) return;
+    const openPage = { at: new Date(nowMs).toISOString(), vacancyId };
+    const observed = this.observations.get(sourceId) ?? emptySourceObservations();
+    this.observations.set(sourceId, { ...observed, openPage });
+    const savedAt = this.openPageSavedAt.get(sourceId);
+    if (savedAt !== undefined && nowMs - savedAt < OPEN_PAGE_SAVE_EVERY_MS) return;
+    try {
+      this.persistSourceState(source);
+      this.openPageSavedAt.set(sourceId, nowMs);
+    } catch (error: unknown) {
+      // База занята: время останется в памяти и запишется со следующей открытой страницей.
+      const reason = error instanceof Error ? error.message : 'unknown';
+      console.warn(JSON.stringify({ event: 'open_page_save_failed', sourceId, reason }));
+    }
   }
 
   private async checkHhLiveness(vacancy: UnifiedVacancy): Promise<LivenessVerdict> {
@@ -2528,7 +2568,7 @@ export class MultiSourceVacancyEngine {
       probeVacancyLinks(links, this.linkProbe, {
         sample,
         nowMs,
-        mayRetire: () => this.mayRetireByPage(sourceId),
+        ...this.sourceEvidence(sourceId, nowMs),
       }),
     );
     if (!probed) return undefined;
@@ -2568,8 +2608,13 @@ export class MultiSourceVacancyEngine {
       .filter((source) => source.enabled && confirmsLiveness(source.id))
       .map((source) => source.id);
     const checked = await this.unlessStopped(
-      checkUnseenLinks(this.pool, this.linkProbe, sourceIds, this.unseenWalk, nowMs, (id) =>
-        this.mayRetireByPage(id),
+      checkUnseenLinks(
+        this.pool,
+        this.linkProbe,
+        sourceIds,
+        this.unseenWalk,
+        nowMs,
+        this.pageEvidence,
       ),
     );
     if (!checked) return empty;
