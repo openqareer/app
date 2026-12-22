@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
+import { MemoryVacancyPoolStore } from './memoryVacancyPoolStore';
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 
 /**
@@ -225,26 +226,44 @@ describe('B903 — переживший потолок опрос прерыва
   });
 });
 
-describe('B903 — площадка с неразрешимым адресом не занимает мест в такте', () => {
-  it('после двух ENOTFOUND подряд доска проверяется не чаще раза в неделю', async () => {
+describe('B903 — доска, которую читать незачем, отдыхает неделю', () => {
+  const day = 24 * 60 * 60 * 1_000;
+
+  async function readsAfterRestart(message: string, itemsActiveTotal = 0): Promise<number[]> {
+    const pool = new MemoryVacancyPoolStore();
+    const board = source('gone', 'gone.example', 1);
     let calls = 0;
-    const engine = new MultiSourceVacancyEngine({
-      sources: [source('gone', 'gone.example', 1)],
-      fetcher: async () => {
-        calls += 1;
-        throw new Error('fetch failed (ENOTFOUND)');
-      },
+    const fetcher = async () => {
+      calls += 1;
+      throw new Error(message);
+    };
+    const now = Date.now();
+    pool.saveSourceState({
+      sourceId: 'gone',
+      lastStatus: 'error',
+      lastErrorMessage: message,
+      lastSyncAt: new Date(now - 2 * day).toISOString(),
+      itemsFoundTotal: itemsActiveTotal,
+      itemsActiveTotal,
     });
-    const day = 24 * 60 * 60 * 1_000;
-    let now = Date.now();
-    for (let i = 0; i < 2; i += 1) {
-      await engine.syncDue(now);
-      now += 2 * day;
-    }
-    expect(calls).toBe(2);
-    await engine.syncDue(now);
-    expect(calls).toBe(2);
-    await engine.syncDue(now + 6 * day);
-    expect(calls).toBe(3);
+    const restarted = () =>
+      new MultiSourceVacancyEngine({ sources: [{ ...board }], pool, fetcher });
+
+    await restarted().syncDue(now);
+    const early = calls;
+    await restarted().syncDue(now + 6 * day);
+    return [early, calls];
+  }
+
+  it('после перезапуска не трогает доску с неразрешимым адресом до конца недели', async () => {
+    expect(await readsAfterRestart('fetch failed (ENOTFOUND)')).toEqual([0, 1]);
+  });
+
+  it('доска с 404 без карточек читается раз в неделю', async () => {
+    expect(await readsAfterRestart('vacancy_source_unreachable: 404')).toEqual([0, 1]);
+  });
+
+  it('прочие ошибки неделю не ждут', async () => {
+    expect((await readsAfterRestart('fetch failed (ECONNRESET)'))[0]).toBe(1);
   });
 });

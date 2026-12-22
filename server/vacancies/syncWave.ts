@@ -57,7 +57,8 @@ const ATS_API_HOST =
  */
 export const ATS_SINGLE_HOST_PER_HOST = 8;
 export const HOST_RATE_LIMIT_PAUSE_MS = 15 * 60_000;
-const ATS_SINGLE_HOST = /(?:^|\.)(?:paylocity\.com|join\.com|recruitingbypaycor\.com|adp\.com|hireology\.com|ultipro\.com|ukg\.com|zohorecruit\.[a-z.]+|recruit\.zoho\.[a-z.]+)$/;
+const ATS_SINGLE_HOST =
+  /(?:^|\.)(?:paylocity\.com|join\.com|recruitingbypaycor\.com|adp\.com|hireology\.com|ultipro\.com|ukg\.com|zohorecruit\.[a-z.]+|recruit\.zoho\.[a-z.]+)$/;
 
 export function companyLanePerHost(host: string): number {
   if (ATS_API_HOST.test(host)) return ATS_SERVICE_PER_HOST;
@@ -150,25 +151,26 @@ export function laneOrderMs(lastSyncedMs: number, itemsActive: number, nowMs: nu
   return nowMs - (nowMs - lastSyncedMs) / EMPTY_BOARD_AGE_DIVISOR;
 }
 
-const UNRESOLVABLE_AFTER_FAILURES = 2;
-const UNRESOLVABLE_SILENT_MS = 3 * 24 * 60 * 60_000;
-const UNRESOLVABLE_RECHECK_MS = 7 * 24 * 60 * 60_000;
+const UNRESOLVABLE_SILENT_MS = 6 * 24 * 60 * 60_000;
+const FRUITLESS_RECHECK_MS = 7 * 24 * 60 * 60_000;
+const NOT_FOUND_ERROR = /^(vacancy_source_unreachable: 404\b|board_closed: .*\b404\b)/;
 
+/** Всё берётся из сохранённого состояния: обслуживание перезапускается чаще, чем читается доска. */
 export interface FailingRecord {
   readonly lastError: string | undefined;
-  readonly failures: number;
   readonly lastSuccessMs: number;
   readonly lastSyncedMs: number;
+  readonly itemsActive: number;
 }
 
 /**
- * B903: адрес площадки не находится в DNS два чтения подряд и три дня без удачного
- * (iCIMS с 17.12 — сотни досок в сутки). Такая доска не занимает мест в такте и
- * проверяется раз в неделю. Порог низкий: очередь растянута, чтения одной доски редки.
+ * B903: такая доска занимает место в такте впустую и проверяется раз в неделю. Адрес не
+ * находится в DNS и шесть дней не было удачного чтения (iCIMS с 17.12) — или доска отвечает
+ * 404, а карточек у неё нет. С карточками 404 читается как раньше, раз в сутки.
  */
-export function restsUnresolvable(record: FailingRecord, nowMs: number): boolean {
-  if (record.failures < UNRESOLVABLE_AFTER_FAILURES) return false;
-  if (!record.lastError?.includes('(ENOTFOUND)')) return false;
-  if (nowMs - record.lastSuccessMs < UNRESOLVABLE_SILENT_MS) return false;
-  return nowMs - record.lastSyncedMs < UNRESOLVABLE_RECHECK_MS;
+export function restsFruitless(record: FailingRecord, nowMs: number): boolean {
+  if (nowMs - record.lastSyncedMs >= FRUITLESS_RECHECK_MS) return false;
+  const error = record.lastError ?? '';
+  if (error.includes('(ENOTFOUND)')) return nowMs - record.lastSuccessMs >= UNRESOLVABLE_SILENT_MS;
+  return record.itemsActive === 0 && NOT_FOUND_ERROR.test(error);
 }

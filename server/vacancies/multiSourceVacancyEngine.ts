@@ -129,7 +129,7 @@ import {
   HOST_RATE_LIMIT_PAUSE_MS,
   laneOrderMs,
   mapUntilDeadline,
-  restsUnresolvable,
+  restsFruitless,
   pickCompanyLaneWithRetries,
   pickWave,
 } from './syncWave';
@@ -2850,7 +2850,7 @@ export class MultiSourceVacancyEngine {
         (source) =>
           !deadIds.has(source.id) &&
           !this.holdSource(source) &&
-          !this.restsUnresolved(source, nowMs) &&
+          !this.restsIdle(source, nowMs) &&
           !this.running.has(source.id) &&
           (this.hostPausedUntil.get(sourceHost(source)) ?? 0) <= nowMs,
       ),
@@ -2872,14 +2872,14 @@ export class MultiSourceVacancyEngine {
     return { companyLane, live, rechecks };
   }
 
-  private restsUnresolved(source: VacancySourceConfig, nowMs: number): boolean {
+  private restsIdle(source: VacancySourceConfig, nowMs: number): boolean {
     const record = {
       lastError: source.lastErrorMessage,
-      failures: this.scheduler.failureStreak(source.id),
       lastSuccessMs: this.scheduler.lastSuccessMs(source.id),
       lastSyncedMs: lastSyncMs(source),
+      itemsActive: source.itemsActiveTotal,
     };
-    return restsUnresolvable(record, nowMs);
+    return restsFruitless(record, nowMs);
   }
 
   private pauseRateLimitedHosts(outcomes: readonly SourceSyncOutcome[]): void {

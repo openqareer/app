@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { companyLanePerHost, pickCompanyLane, pickWave, type ChannelTier,
+import {
+  companyLanePerHost,
+  pickCompanyLane,
+  pickWave,
+  type ChannelTier,
   laneOrderMs,
+  restsFruitless,
 } from './syncWave';
 
 const items = (tier: ChannelTier, n: number) =>
@@ -48,7 +53,10 @@ describe('companyLanePerHost (B628 throughput)', () => {
     expect(companyLanePerHost('www.example.com')).toBe(3);
   });
   it('pickCompanyLane accepts a per-host limit function', () => {
-    const sorted = Array.from({ length: 20 }, (_, i) => ({ id: `g${i}`, host: 'boards-api.greenhouse.io' }));
+    const sorted = Array.from({ length: 20 }, (_, i) => ({
+      id: `g${i}`,
+      host: 'boards-api.greenhouse.io',
+    }));
     expect(pickCompanyLane(sorted, 96, companyLanePerHost, (s) => s.host)).toHaveLength(16);
   });
 });
@@ -75,8 +83,16 @@ describe('B903 — lane throughput', () => {
 
   it('failing channels yield seats to healthy ones but keep a reserved share', async () => {
     const { pickCompanyLaneWithRetries, FAILING_LANE_RESERVE } = await import('./syncWave');
-    const healthy = Array.from({ length: 400 }, (_, i) => ({ id: `h${i}`, host: `h${i}.io`, bad: false }));
-    const failing = Array.from({ length: 100 }, (_, i) => ({ id: `f${i}`, host: `f${i}.io`, bad: true }));
+    const healthy = Array.from({ length: 400 }, (_, i) => ({
+      id: `h${i}`,
+      host: `h${i}.io`,
+      bad: false,
+    }));
+    const failing = Array.from({ length: 100 }, (_, i) => ({
+      id: `f${i}`,
+      host: `f${i}.io`,
+      bad: true,
+    }));
     const picked = pickCompanyLaneWithRetries(
       [...failing, ...healthy],
       288,
@@ -91,8 +107,16 @@ describe('B903 — lane throughput', () => {
 
   it('failing channels take every free seat when healthy ones run out', async () => {
     const { pickCompanyLaneWithRetries } = await import('./syncWave');
-    const healthy = Array.from({ length: 10 }, (_, i) => ({ id: `h${i}`, host: `h${i}.io`, bad: false }));
-    const failing = Array.from({ length: 500 }, (_, i) => ({ id: `f${i}`, host: `f${i}.io`, bad: true }));
+    const healthy = Array.from({ length: 10 }, (_, i) => ({
+      id: `h${i}`,
+      host: `h${i}.io`,
+      bad: false,
+    }));
+    const failing = Array.from({ length: 500 }, (_, i) => ({
+      id: `f${i}`,
+      host: `f${i}.io`,
+      bad: true,
+    }));
     const picked = pickCompanyLaneWithRetries(
       [...healthy, ...failing],
       288,
@@ -127,7 +151,12 @@ describe('B903 — предел времени на старт опросов', 
 
   it('runs everything when the deadline never comes', async () => {
     const { mapUntilDeadline } = await import('./syncWave');
-    const result = await mapUntilDeadline([1, 2, 3], 2, async (n) => n * 2, () => false);
+    const result = await mapUntilDeadline(
+      [1, 2, 3],
+      2,
+      async (n) => n * 2,
+      () => false,
+    );
     expect(result).toEqual({ done: [2, 4, 6], deferred: 0 });
   });
 
@@ -153,5 +182,26 @@ describe('laneOrderMs (B903: доски с открытыми вакансиям
 
   it('a never-read board stays first even without vacancies', () => {
     expect(laneOrderMs(0, 0, now)).toBe(0);
+  });
+});
+
+describe('B903 — restsFruitless', () => {
+  const day = 24 * 60 * 60 * 1_000;
+  const now = Date.parse('2026-12-22T12:00:00Z');
+  const record = { lastSuccessMs: now - 7 * day, lastSyncedMs: now - day, itemsActive: 0 };
+
+  it('404: без карточек отдыхает неделю, с карточками читается раз в сутки', () => {
+    const lastError = 'vacancy_source_unreachable: 404';
+    expect(restsFruitless({ ...record, lastError }, now)).toBe(true);
+    expect(restsFruitless({ ...record, lastError, itemsActive: 3 }, now)).toBe(false);
+    expect(restsFruitless({ ...record, lastError: 'board_closed: 16 consecutive 404' }, now)).toBe(
+      true,
+    );
+  });
+
+  it('ENOTFOUND: отдых только после шести дней без удачного чтения', () => {
+    const lastError = 'fetch failed (ENOTFOUND)';
+    expect(restsFruitless({ ...record, lastError, itemsActive: 3 }, now)).toBe(true);
+    expect(restsFruitless({ ...record, lastError, lastSuccessMs: now - 5 * day }, now)).toBe(false);
   });
 });
