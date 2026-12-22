@@ -64,7 +64,7 @@ export const DE_CONTENT: SiteContent = {
         text: 'Ein Lebenslauf für diese Stelle und ein Anschreiben aus Ihren eigenen Fakten. Sie prüfen, bearbeiten und senden beides selbst.',
       },
       {
-        title: 'Vorstellungsgespräch und Angebot',
+        title: 'Vorstellungsgespräch und Jobangebot',
         text: 'Interviewtraining gibt es in den kostenpflichtigen Tarifen. Max bietet zusätzlich Nachbesprechungen und Hilfe bei der Gehaltsverhandlung.',
       },
     ],
@@ -190,7 +190,7 @@ export const DE_CONTENT: SiteContent = {
         'Angepasster Lebenslauf und Anschreiben: unbegrenzt',
         'Interviewtraining: unbegrenzt',
         'Nachbesprechung von Vorstellungsgesprächen',
-        'Hilfe bei der Verhandlung des Angebots',
+        'Hilfe bei der Verhandlung des Jobangebots',
         'Unterstützung beim LinkedIn-Konto und Profiloptimierung',
         'KI-Karrierecoach: unbegrenzt',
         'Automatisches Bewerben (kommt später)',
@@ -201,7 +201,7 @@ export const DE_CONTENT: SiteContent = {
   faq: {
     title: 'Fragen und Antworten zur Jobsuche · OpenQareer',
     description:
-      'Wie Sie eine Rolle wählen, einen Lebenslauf für Bewerbermanagementsysteme schreiben, sich bewerben, ins Gespräch gehen und ein Angebot besprechen, und wie OpenQareer funktioniert.',
+      'Wie Sie eine Rolle wählen, einen Lebenslauf für Bewerbermanagementsysteme schreiben, sich bewerben, ins Gespräch gehen und ein Jobangebot besprechen, und wie OpenQareer funktioniert.',
     heading: 'Fragen und Antworten',
     lead: 'Kurze Antworten zur Jobsuche und zum Dienst.',
     topics: DE_FAQ_TOPICS,
