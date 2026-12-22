@@ -45,6 +45,37 @@ describe('account connector import persistence', () => {
     expect(result.connections).toEqual([connection]);
   });
 
+  it.each([
+    ['not every work place was read', { experienceComplete: false }, true],
+    ['the page was not scrolled to its end', { readCutShort: true }, true],
+    ['the page was read in full', { experienceComplete: true }, undefined],
+  ] as const)('tells the server when %s (B868)', async (_case, read, partialRead) => {
+    const connection = {
+      platform: 'hh' as const,
+      available: true,
+      status: 'connected' as const,
+      accessMode: 'native_session_snapshot' as const,
+      capabilities: ['resume_read'] as ['resume_read'],
+      importsCareerHistory: true,
+      connectedAt: '2026-12-22T08:00:00.000Z',
+      lastImportedAt: '2026-12-22T08:00:00.000Z',
+      factCount: 7,
+    };
+    const importResume = vi.fn().mockResolvedValue({ connection });
+    const loadConnections = vi.fn().mockResolvedValue([connection]);
+
+    await persistHhSessionImport(
+      {
+        parsed: { rawText: 'Product Director', ...read } as ParsedResume,
+        sourceUrl: 'https://hh.ru/resume/resume-selected',
+        capturedAt: '2026-12-22T07:59:59.000Z',
+      },
+      { importResume, loadConnections },
+    );
+
+    expect(importResume.mock.calls[0]?.[0].partialRead).toBe(partialRead);
+  });
+
   it('imports a structured LinkedIn profile without going through the text importer', async () => {
     const connection = {
       platform: 'linkedin' as const,

@@ -42,7 +42,7 @@ function robotCurrency(url: string): PriceCurrency {
   return splitSitePath(url.split(/[?#]/u)[0] ?? '/').code === SOURCE_SITE_LANGUAGE ? 'RUB' : 'USD';
 }
 
-function isRobot(userAgent: string | undefined): boolean {
+export function isRobot(userAgent: string | undefined): boolean {
   return !userAgent || reportedBot(userAgent) !== null || ANY_ROBOT.test(userAgent);
 }
 

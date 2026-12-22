@@ -5,6 +5,7 @@ import {
   DISCLOSURE_LABELS,
   PUBLIC_DOWNLOADS,
   PUBLIC_TOOLS,
+  visibleLinks,
   type ChromeLink,
   type PublicDisclosure,
 } from '../../../shared/publicSiteChrome';
@@ -20,7 +21,7 @@ import {
 const SHELL_OPEN = 'data-ps-open';
 
 /**
- * B574: a prerendered page runs its header with oq-chrome-3.js until the
+ * B574: a prerendered page runs its header with oq-chrome-4.js until the
  * bundle mounts, and that script notes the lists it opened on <html>. The
  * header React draws opens the same lists, then forgets the note so a later
  * page does not reopen them.
@@ -66,7 +67,7 @@ function ListLinks({ list }: { readonly list: PublicDisclosure }) {
   if (list === 'tools') {
     return (
       <>
-        {PUBLIC_TOOLS.map((link: ChromeLink) => (
+        {visibleLinks(PUBLIC_TOOLS).map((link: ChromeLink) => (
           <a key={link.href} href={link.href}>
             {link.label}
           </a>

@@ -126,6 +126,16 @@ describe('B910 verified site and candidate boards', () => {
     expect(PLACEMENT_READ_FINGERPRINT).toContain(JSON.stringify(SITE_BOARD_FINGERPRINT).slice(1, -1));
   });
 
+  it.each([
+    'breezy:agileone', // the vacancies are a staffing agency's, not the Gates Foundation's
+    'ashby:jellyfish', // a namesake: jellyfish.co, the directory company is jellyfish.com
+    'pinpoint:fiveguys', // a trial board with the platform's sample postings
+    'smartrecruiters:SR-Tests', // a test account
+    'smartrecruiters:hopeservices', // offers money for writing reviews
+  ])('does not connect %s', (board) => {
+    expect(verdicts.confirmed.map(([, , provider, slug]) => `${provider}:${slug}`)).not.toContain(board);
+  });
+
   it('records each board once, either confirmed or refused with a reason', () => {
     const confirmed = verdicts.confirmed.map(([placement]) => placement);
     const refused = verdicts.refused.map(([placement]) => placement);

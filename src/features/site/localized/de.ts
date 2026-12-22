@@ -19,7 +19,8 @@ export const DE_CONTENT: SiteContent = {
     support: 'Support',
     about: 'Über uns',
     signIn: 'Anmelden',
-    openWorkspace: 'Arbeitsbereich öffnen',
+    openWorkspace: 'Mein Bereich',
+    admin: 'Verwaltung',
     footerAbout:
       'Stellen von den Karriereseiten der Unternehmen in einer Liste, ein Lebenslauf für jede Stelle aus Ihren Fakten, Bewerbungen und Interviewtraining.',
     product: 'Produkt',

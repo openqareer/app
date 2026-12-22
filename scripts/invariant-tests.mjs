@@ -51,4 +51,14 @@ export const NOT_INVARIANT = [
   'server/observability/cpuProfileOnSignal.test.ts',
 ];
 
+const TEST_FILE = /^(src|server|shared|scripts)\/.*\.test\.(ts|tsx|mjs)$/;
+const WALKS = /readdir(Sync)?\(|globSync\(|import\.meta\.glob/;
+
+/** A test that walks a directory and is in neither list: CI and pre-commit both stop on it. */
+export function isUnlistedWalker(file, read) {
+  if (!TEST_FILE.test(file)) return false;
+  if (INVARIANT_TESTS.includes(file) || NOT_INVARIANT.includes(file)) return false;
+  return WALKS.test(read(file));
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) console.log(INVARIANT_TESTS.join('\n'));

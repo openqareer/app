@@ -2,6 +2,7 @@ import type { PageEvidence } from './pageGoneTrust';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import type { SeriesFetch } from './cardSeries';
 import type { WorkdayDetailFetch } from './detailFetch';
+import type { HostChallengePauses } from './hostChallengePause';
 
 /** Ровно то, что шагу нужно от хранилища пула. */
 export interface WorkdayDescriptionPool {
@@ -12,8 +13,13 @@ export interface WorkdayDescriptionPool {
   ): UnifiedVacancy[] | Promise<UnifiedVacancy[]>;
   mergeSourceSlice(sourceId: string, vacancies: readonly UnifiedVacancy[]): unknown;
   markExpired(vacancyIds: readonly string[], atIso: string): number;
-  /** B891: площадки с карточкой, которую открыл человек; её читают всегда. Один запрос на такт. */
-  sourcesWithPriority?(): readonly string[];
+  /**
+   * B891: площадки с карточкой из подборки или открытой человеком; их читают всегда. `sinceMs` —
+   * только запрошенные не раньше этого времени.
+   */
+  sourcesWithPriority?(sinceMs?: number): readonly string[];
+  /** B886: площадка ответила на эти карточки окончательно; первыми они больше не идут. */
+  prioritySettled?(vacancyIds: readonly string[]): void;
   /** B886: площадки, у которых есть записи в очереди на текст; без метода обходятся все подряд. */
   sourcesNeedingText?(): ReadonlySet<string>;
   /** B891: ворота дозаполнения для журнала; без них журнал молчит о причине простоя. */
@@ -62,6 +68,8 @@ export interface TextBackfillOptions {
   maxInFlight?: number;
   /** B878: кому сообщать об открытой странице и можно ли принять «снята». */
   evidence?: PageEvidence;
+  /** B886: паузы хостов после проверки Cloudflare; без них пауза живёт до перезапуска. */
+  hostPauses?: HostChallengePauses;
   /** B886: адрес доски: по нему узнаётся узел площадки, общий для многих досок. */
   boardUrl?: (sourceId: string) => string | undefined;
 }

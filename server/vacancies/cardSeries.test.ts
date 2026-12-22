@@ -108,6 +108,7 @@ describe('B886: серия занимает одно место', () => {
     const writes: string[][] = [];
     const absent: string[] = [];
     const opened = new Set<string>();
+    let openedAt = clock;
     const backfill = new WorkdayDescriptionBackfill({
       pool: {
         loadVacanciesWithoutFullText: async (_source, limit, exclude) => {
@@ -126,7 +127,7 @@ describe('B886: серия занимает одно место', () => {
           absent.push(...vacancies.map((vacancy) => vacancy.id));
           drop(vacancies.map((vacancy) => vacancy.id));
         },
-        sourcesWithPriority: () => [...opened],
+        sourcesWithPriority: (sinceMs = 0) => (openedAt >= sinceMs ? [...opened] : []),
       },
       sourceIds: () => [BOARD],
       now: () => clock,
@@ -146,7 +147,11 @@ describe('B886: серия занимает одно место', () => {
       clock += afterMs;
       return backfill.step();
     };
-    return { step, series, single, writes, absent, opened, left: () => left.map(({ id }) => id) };
+    const open = (agoMs = 0) => {
+      openedAt = clock - agoMs;
+      opened.add(BOARD);
+    };
+    return { step, series, single, writes, absent, open, left: () => left.map(({ id }) => id) };
   }
   const text = (value: string): SeriesAnswer => ({
     response: { status: 200 },
@@ -221,10 +226,18 @@ describe('B886: серия занимает одно место', () => {
 
   it('карточка, которую открыл человек, идёт одна и не ждёт серию', async () => {
     const lane = harness(20, () => []);
-    lane.opened.add(BOARD);
+    lane.open();
     expect(await lane.step()).toMatchObject({ requested: 1, loaded: 1 });
     expect(lane.single).toEqual([url(1)]);
     expect(lane.series).toEqual([]);
+  });
+
+  it('карточка из подборки, запрошенная раньше, идёт первой в серии', async () => {
+    const lane = harness(20, ({ urls }) => urls.map(() => text('Text')));
+    lane.open(2 * 60_000);
+    expect(await lane.step()).toMatchObject({ requested: 10, loaded: 10 });
+    expect(lane.series[0]!.urls[0]).toBe(url(1));
+    expect(lane.single).toEqual([]);
   });
 
   it('карточку открыли, пока читалась очередь: порция всё равно идёт серией с паузой хоста', async () => {
@@ -232,7 +245,7 @@ describe('B886: серия занимает одно место', () => {
       20,
       ({ urls }) => urls.map(() => text('Text')),
       async () => {
-        lane.opened.add(BOARD);
+        lane.open();
         await lane.step();
       },
     );

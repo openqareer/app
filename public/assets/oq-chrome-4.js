@@ -127,6 +127,20 @@
       if (!pair.trigger.parentNode.contains(event.target)) setOpen(pair.trigger, pair.panel, false);
     });
   });
+  // B925: on a home page of any language the logo scrolls to the top instead of
+  // reloading the page; elsewhere it stays a plain link home. Same rule as brandHome.ts.
+  function withoutSlash(path) {
+    return path.replace(/\/+$/, '') || '/';
+  }
+  document.addEventListener('click', function (event) {
+    var brand = event.target.closest && event.target.closest('a.ps-brand');
+    if (!brand || event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (withoutSlash(brand.pathname) !== withoutSlash(window.location.pathname)) return;
+    event.preventDefault();
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: still ? 'instant' : 'smooth' });
+  });
   // A link to a block of this page leaves the phone menu open over the block.
   if (menu) {
     menu.addEventListener('click', function (event) {

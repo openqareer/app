@@ -19,7 +19,8 @@ export const FR_CONTENT: SiteContent = {
     support: 'Assistance',
     about: 'À propos',
     signIn: 'Se connecter',
-    openWorkspace: 'Ouvrir mon espace',
+    openWorkspace: 'Mon espace',
+    admin: 'Administration',
     footerAbout:
       'Les offres des pages carrière des entreprises réunies en une liste, un CV pour chaque offre à partir de vos données, les candidatures et l’entraînement aux entretiens.',
     product: 'Produit',
