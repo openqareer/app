@@ -12,8 +12,11 @@ export interface WorkdayDescriptionPool {
   ): UnifiedVacancy[] | Promise<UnifiedVacancy[]>;
   mergeSourceSlice(sourceId: string, vacancies: readonly UnifiedVacancy[]): unknown;
   markExpired(vacancyIds: readonly string[], atIso: string): number;
-  /** B891: площадки с карточкой, которую открыл человек; её читают всегда. Один запрос на такт. */
-  sourcesWithPriority?(): readonly string[];
+  /**
+   * B891: площадки с карточкой из подборки или открытой человеком; их читают всегда. `sinceMs` —
+   * только запрошенные не раньше этого времени.
+   */
+  sourcesWithPriority?(sinceMs?: number): readonly string[];
   /** B886: площадки, у которых есть записи в очереди на текст; без метода обходятся все подряд. */
   sourcesNeedingText?(): ReadonlySet<string>;
   /** B891: ворота дозаполнения для журнала; без них журнал молчит о причине простоя. */

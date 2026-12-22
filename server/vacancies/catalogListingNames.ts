@@ -1,4 +1,5 @@
 /** B569: names and figures shared by the parts of a catalog list page. */
+import { isRussianInterface } from '../../shared/i18n/dates';
 import { cityGenitive, cityPrepositional, roleDative, roleGenitive } from './catalogListingForms';
 import { RELOCATION_PLACE } from './catalogChips';
 import { escapeHtml } from './catalogHtml';
@@ -30,6 +31,13 @@ export interface Names {
 export function namesOf(page: CatalogPage): Names {
   const listing = page.listing;
   if (!listing || listing.place === RELOCATION_PLACE) return {};
+  // Склонения есть только в русском: на других языках названия стоят как есть.
+  if (!isRussianInterface()) {
+    return {
+      placeName: listing.placeLabel,
+      ...(listing.role ? { roleName: listing.roleLabel ?? listing.role } : {}),
+    };
+  }
   return {
     placeName: listing.placeLabel,
     ...(cityGenitive(listing.place) ? { placeGen: cityGenitive(listing.place) } : {}),
