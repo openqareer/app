@@ -16,6 +16,7 @@ import {
   HH_REVIEW_RESUMES_MAX,
   HH_REVIEW_TEXT_MAX_LENGTH,
   HH_VACANCY_ID,
+  hhSectionsRead,
   type HhResumeContent,
   type HhResumeEdit,
   type HhResumeSnapshot,
@@ -24,6 +25,7 @@ import { APPLY_MANDATE_REQUIRED, APPLY_MANDATE_VERSION, hasApplyMandate } from '
 import type { SqliteApplyConsentJournal } from '../candidate/sqliteApplyConsentJournal';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
 import { hhApplyGate, hhCopyAsRead, type HhApplyRefusal } from '../domain/hhApplyGate';
+import { hhSpoiledCopyIds, hhWithoutSpoiled } from '../domain/hhSpoiledCopies';
 import { draftHhResumeEdits, hhResumeLanguage } from '../domain/hhResumeEdits';
 import { localizeHhResumeEditsDetailed, type LocalizedHhEdits } from '../domain/hhResumeEditTranslation';
 import { hasVariants, hhResumeVariantSubject } from '../domain/hhResumeVariant';
@@ -126,6 +128,9 @@ const copySchema = z
         knownIds: z.array(resumeId).min(1).max(HH_COPY_KNOWN_MAX),
         stage: z.enum(HH_COPY_STAGES),
         copyId: resumeId.optional(),
+        replaces: resumeId.optional(),
+        afterDamage: z.literal(true).optional(),
+        sourcePlaces: z.number().int().min(0).max(HH_SECTION_PLACES_MAX).optional(),
       })
       .strict()
       .refine((copy) => copy.knownIds.includes(copy.sourceId), { message: 'source_not_listed' })
@@ -203,8 +208,12 @@ function visibleResumes(
   snapshot: HhResumeSnapshot,
   vacancyId: string | undefined,
 ) {
-  const shown = vacancyId ? resumesForVacancy(deps, snapshot, vacancyId) : snapshot;
-  const { contents: _contents, choices: _choices, copies, ...visible } = shown;
+  const spoiled = [...hhSpoiledCopyIds(snapshot)];
+  const shown = vacancyId
+    ? resumesForVacancy(deps, snapshot, vacancyId)
+    : { ...snapshot, selected: hhWithoutSpoiled(snapshot).selected };
+  const { contents: _contents, choices: _choices, replaced: _replaced, copies, ...rest } = shown;
+  const visible = spoiled.length > 0 ? { ...rest, spoiled } : rest;
   if (!vacancyId) return visible;
   // B868: выбрана неготовая копия другой вакансии — здесь она тоже начата, а не готова.
   const held = Object.values(copies ?? {}).find(
@@ -291,6 +300,15 @@ function commonSelected(
   return !kept || kept.id === read?.id ? read : kept;
 }
 
+/** B868: чтение общего выбранного из этого же запроса заменяет прежнее: по нему сверяются копии. */
+function reread(
+  common: HhResumeSnapshot['selected'],
+  reads: readonly HhResumeContent[],
+): HhResumeSnapshot['selected'] {
+  const fresh = reads.find((content) => content.id === common?.id);
+  return common && fresh && hhSectionsRead(fresh.sections) ? fullerContent(fresh, common) : common;
+}
+
 /** B868: неполное чтение выбранного не заменяет прежнее полное. */
 function keptWhole(previous: HhResumeSnapshot | null, sent: HhResumeContent): HhResumeContent {
   return [previous?.selected, ...(previous?.contents ?? [])]
@@ -313,10 +331,11 @@ const putResumes: Handler = async (deps, request, reply) => {
   const selected = rest.selected ? keptWhole(previous, rest.selected) : rest.selected;
   const snapshot: HhResumeSnapshot = {
     ...rest,
-    selected: vacancyId ? commonSelected(previous, selected, listed) : selected,
+    selected: vacancyId ? reread(commonSelected(previous, selected, listed), contents) : selected,
     ...mergedContents(previous, listed, vacancyId && rest.selected ? [rest.selected, ...contents.filter(({ id }) => id !== rest.selected?.id)] : contents),
     ...(previous?.choices ? { choices: previous.choices } : {}),
     ...(previous?.copies ? { copies: previous.copies } : {}),
+    ...(previous?.replaced ? { replaced: previous.replaced } : {}),
     readAt: (read ? null : previous?.readAt) ?? new Date().toISOString(),
   };
   deps.hh.saveSnapshot(candidateId, snapshot);
@@ -341,7 +360,7 @@ const getReview: Handler = async (deps, request, reply) => {
   const { vacancyId, edits } = query.data;
   const cluster = resolvePoolVacancyCluster(deps.multiSourceEngine, vacancyId);
   if (!cluster) return sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена.'), false);
-  const review = reviewHhResumes(withoutOtherCopies(snapshot, vacancyId), cluster.skills, titleRank(cluster.canonicalTitle));
+  const review = reviewHhResumes(withoutOtherCopies(hhWithoutSpoiled(snapshot), vacancyId), cluster.skills, titleRank(cluster.canonicalTitle));
   if (!edits) return { data: { vacancyId, ...review }, meta: { requestId: request.id } };
   const counts = await editCounts(deps, candidateId, snapshot, cluster, vacancyId);
   const resumes = review.resumes.map((fit) => {
