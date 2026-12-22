@@ -2638,6 +2638,8 @@ export function atsBoardFeed(entry: AtsBoardEntry): FreehireFeed {
   throw new Error(`ats_board_feed_missing: ${entry.provider}`);
 }
 
+const ORACLE_FAMILY = { id: 'ats-oracle', perTick: 5 };
+
 /** Карточка Oracle: текст по публичной ссылке `/sites/<site>/job/<id>`. */
 export const ORACLE_DETAIL: DetailTextSource = {
   format: 'json',
@@ -2651,6 +2653,9 @@ export const ORACLE_DETAIL: DetailTextSource = {
   intervalMs: 3_000,
   intervalJitterMs: 2_000,
   throttlePauseMs: 600_000,
+  // B886: три четверти этих досок есть и среди `ats-oracle-*`, поэтому счёт мест и хост у них общие. Без
+  // счёта 212 досок спрашивались каждые 3–5 с, и такт дочитки на проде 22.12 длился 309 с.
+  threadPace: { ...ORACLE_FAMILY, nodeOf: (boardUrl) => new URL(boardUrl).hostname },
 };
 
 /**
@@ -2661,6 +2666,6 @@ export const ATS_ORACLE_DETAIL: DetailTextSource = {
   ...ORACLE_DETAIL,
   intervalMs: 20_000,
   intervalJitterMs: 10_000,
-  family: { id: 'ats-oracle', perTick: 5 },
+  family: ORACLE_FAMILY,
   backoffOn403: true,
 };

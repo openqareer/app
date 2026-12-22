@@ -6,6 +6,7 @@ import { WorkdayDescriptionBackfill } from './workdayDescriptions';
 
 const HOUR = 60 * 60_000;
 const oracle = (n: number) => `ats-oracle-h${n}.fa.ocs.oraclecloud.com/CX_1`;
+const freehireOracle = (n: number) => `src-fh-oracle-h${n}-fa-ocs-oraclecloud-com-cx-1`;
 const bamboo = (n: number) => `ats-bamboohr-b${n}`;
 const workday = (n: number) => `ats-workday-t${n}`;
 const range = (count: number, make: (n: number) => string) =>
@@ -15,6 +16,8 @@ function urlOf(sourceId: string, node: string): string {
   const name = sourceId.split('-').slice(2).join('-');
   if (sourceId.startsWith('ats-oracle-'))
     return `https://${name.split('/')[0]}/hcmUI/CandidateExperience/en/sites/CX_1/job/1`;
+  if (sourceId.startsWith('src-fh-oracle-'))
+    return `https://${/h\d+/.exec(sourceId)![0]}.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/1`;
   if (sourceId.startsWith('ats-bamboohr-')) return `https://${name}.bamboohr.com/careers/1`;
   return `https://${name}.${node}.myworkdayjobs.com/ext/job/Oslo/Clerk_R1`;
 }
@@ -110,6 +113,25 @@ describe('B886: медленная площадка', () => {
       { max: 8, busy: { 'ats-oracle': 5 }, given: { 'ats-oracle': 1 } },
       { max: 8, busy: { 'ats-oracle': 6 }, given: { 'ats-bamboohr': 2 } },
     ]);
+  });
+});
+
+describe('B886: доски Oracle из двух списков', () => {
+  it('сотни досок src-fh-oracle стоят в общем счёте Oracle и оставляют места остальным', async () => {
+    const boards = range(200, freehireOracle);
+    const lanes = harness(boards);
+    for (let tick = 0; tick < 4; tick += 1) await lanes.step(10_000);
+    expect(lanes.count('oraclecloud')).toBe(6);
+    boards.push(bamboo(1), bamboo(2));
+    await lanes.step(10_000);
+    expect(lanes.count('bamboohr')).toBe(2);
+  });
+
+  it('одна площадка в двух списках получает один запрос за раз', async () => {
+    const lanes = harness([oracle(1), freehireOracle(1), freehireOracle(2)]);
+    for (let tick = 0; tick < 3; tick += 1) await lanes.step(60_000);
+    expect(lanes.count('//h1.')).toBe(1);
+    expect(lanes.count('//h2.')).toBe(1);
   });
 });
 
