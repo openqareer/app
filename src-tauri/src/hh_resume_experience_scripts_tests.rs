@@ -113,6 +113,7 @@ fn place() -> PlaceKey {
         employer: "Ромашка".into(),
         position: "Руководитель отдела продаж".into(),
         was: WAS.into(),
+        exact: false,
     }
 }
 
@@ -771,4 +772,96 @@ fn form_state_codes_stay_inside_the_log_alphabet() {
         form_state_notes(&json!({"code": "form_gone"})),
         vec![("form_state", "form_gone".to_string())]
     );
+}
+
+/// A hidden copy reused for one more vacancy (live walk 21.12.2026): the original
+/// is no longer ticked here, the earlier reworded version of it is.
+const PREVIOUS: &str = "Вырастил отдел продаж с 5 до 12 человек и переписал воронку заново";
+
+fn reused_copy() -> String {
+    let previous = card("c3", "Руководитель отдела продаж", PREVIOUS, true)
+        .replace("3 года", "Март 2019 — Май 2023");
+    list(&group("ООО «Ромашка»", &previous)).replacen(
+        r#"data-qa="resume-profile-experience-checkable-item-checkbox" checked"#,
+        r#"data-qa="resume-profile-experience-checkable-item-checkbox""#,
+        1,
+    )
+}
+
+#[test]
+fn replaces_the_earlier_reworded_version_in_a_reused_copy() {
+    let setup = format!("{PAGE}window.__previous = 1;");
+    let found = run(
+        &reused_copy(),
+        PATH,
+        &setup,
+        &[previous_version_script(&fields(), NOW)],
+    );
+    let Some(found) = found else {
+        return;
+    };
+    assert_eq!(found["results"][0]["code"], "previous", "{found}");
+    let previous = PlaceKey {
+        was: found["results"][0]["text"].as_str().unwrap().to_string(),
+        exact: true,
+        ..place()
+    };
+
+    let out = run(&reused_copy(), PATH, &setup, &[untick_script(&previous)]).unwrap();
+    assert_eq!(
+        clicks(&out),
+        ["resume-profile-experience-checkable-item-checkbox"]
+    );
+}
+
+#[test]
+fn takes_no_earlier_version_it_cannot_tell_apart() {
+    let second = card("c4", "Руководитель отдела продаж", "Ещё одна версия", true)
+        .replace("3 года", "Март 2019 — Май 2023");
+    let other_dates = card("c5", "Руководитель отдела продаж", PREVIOUS, true);
+    for html in [
+        reused_copy().replacen(
+            "<div id=\"form\">",
+            &format!("{}<div id=\"form\">", group("ООО «Ромашка»", &second)),
+            1,
+        ),
+        list(&group("ООО «Ромашка»", &other_dates)),
+        list(""),
+    ] {
+        let Some(out) = run(
+            &html,
+            PATH,
+            PAGE,
+            &[previous_version_script(&fields(), NOW)],
+        ) else {
+            return;
+        };
+        assert_eq!(codes(&out), ["absent"], "{html}");
+    }
+}
+
+#[test]
+fn tells_the_new_place_from_an_earlier_version_that_starts_alike() {
+    let alike = format!("{NOW} по-старому");
+    let new = card("c4", "Руководитель отдела продаж", NOW, true);
+    let old = card("c3", "Руководитель отдела продаж", &alike, false);
+    let html = list(&group("ООО «Ромашка»", &format!("{old}{new}")));
+    let previous = PlaceKey {
+        was: alike,
+        exact: true,
+        ..place()
+    };
+    let Some(out) = run(
+        &html,
+        PATH,
+        PAGE,
+        &[
+            read_back_script(&previous, NOW, None),
+            new_place_ticks_script(&previous, NOW, HASH),
+        ],
+    ) else {
+        return;
+    };
+    assert_eq!(out["results"][0]["originalTicked"], false, "{out}");
+    assert_eq!(clicks(&out), ["resume-profile-experience-checkable-item-edit"]);
 }

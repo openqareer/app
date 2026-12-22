@@ -1,47 +1,61 @@
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
+import { isRussianInterface } from '../../../../shared/i18n/dates';
+import { contributionName } from './relocationTaxNames';
+import { placeLabel } from '../../i18n/placeLabel';
 import type { CountryFitEvaluation, MobilityScenarioId } from '../../../../shared/countryFit/types';
 import { russianCityName } from '../../../../shared/salaryCountryCities';
 import { calculateAnnualPayroll } from '../../../../shared/taxCalculators';
 
 const MONTHS = 12;
 
-function plural(count: number, [one, few, many]: readonly [string, string, string]): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return one;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
-  return many;
-}
-
 export const vacanciesLabel = (count: number): string =>
-  `${count} ${plural(count, ['вакансия', 'вакансии', 'вакансий'])}`;
+  t('{total} {count, plural, one {вакансия} few {вакансии} many {вакансий} other {вакансии}}', {
+    // По-русски число здесь без пробела между разрядами, как в принятом экране.
+    total: isRussianInterface()
+      ? String(count)
+      : new Intl.NumberFormat(interfaceLocale()).format(count),
+    count,
+  });
 
 const countries = (count: number): string =>
-  `${count} ${plural(count, ['страна', 'страны', 'стран'])}`;
+  t('{count, plural, one {# страна} few {# страны} many {# стран} other {# страны}}', { count });
 const cities = (count: number): string =>
-  `${count} ${plural(count, ['город', 'города', 'городов'])} России`;
+  t(
+    '{count, plural, one {# город России} few {# города России} many {# городов России} other {# города России}}',
+    { count },
+  );
+const placesCount = (count: number): string =>
+  t('{count, plural, one {# место} few {# места} many {# мест} other {# места}}', { count });
 
 /** Заголовок C06: страны, города России или оба вместе. */
 export function placesTitle(countryCount: number, cityCount = 0): string {
-  if (cityCount === 0) return `${countries(countryCount)}, куда можно уехать`;
-  if (countryCount === 0) return `${cities(cityCount)}, куда можно уехать`;
-  const total = countryCount + cityCount;
-  return `${total} ${plural(total, ['место', 'места', 'мест'])}, куда можно уехать: ${countries(countryCount)} и ${cities(cityCount)}`;
+  if (cityCount === 0)
+    return t('{countries}, куда можно уехать', { countries: countries(countryCount) });
+  if (countryCount === 0) return t('{cities}, куда можно уехать', { cities: cities(cityCount) });
+  return t('{places}, куда можно уехать: {countries} и {cities}', {
+    places: placesCount(countryCount + cityCount),
+    countries: countries(countryCount),
+    cities: cities(cityCount),
+  });
 }
 
 const thousands = (amount: number): number => Math.round(amount / 1000);
 
 /** Вилка города России в тысячах рублей. */
 export const cityRange = (low: number, high: number): string =>
-  `Вилка в городе: ${thousands(low)}–${thousands(high)} тыс. ₽`;
+  t('Вилка в городе: {low}–{high} тыс. ₽', { low: thousands(low), high: thousands(high) });
 
 export const cityName = (slug: string): string => russianCityName(slug, slug);
 
+/** Название города для показа: на языке кабинета; `cityName` остаётся русским ключом данных. */
+export const cityLabel = (slug: string): string => placeLabel(cityName(slug));
+
 const MODE: Readonly<Record<MobilityScenarioId, string>> = {
-  domestic_market: 'работа по найму на месте',
-  employer_sponsorship: 'релокация от работодателя',
-  job_seeker_visa: 'виза для поиска работы',
-  digital_nomad: 'удалённая работа из страны',
-  simple_mobility: 'въезд без визы',
+  domestic_market: t('работа по найму на месте'),
+  employer_sponsorship: t('релокация от работодателя'),
+  job_seeker_visa: t('виза для поиска работы'),
+  digital_nomad: t('удалённая работа из страны'),
+  simple_mobility: t('въезд без визы'),
 };
 
 const FALLBACK: MobilityScenarioId = 'employer_sponsorship';
@@ -61,22 +75,27 @@ export function workRight(fit: CountryFitEvaluation): WorkRight {
   const conditional = fit.scenarios.find((scenario) => scenario.status === 'barriers');
   if (open) {
     const mode = MODE[open.id];
-    return { tag: 'ok', text: `Право работать: есть · ${mode}`, mode, scenarioId: open.id };
+    return {
+      tag: 'ok',
+      text: t('Право работать: есть · {mode}', { mode }),
+      mode,
+      scenarioId: open.id,
+    };
   }
   if (fit.status === 'legally_unavailable')
-    return { tag: 'miss', text: 'Права работать нет', mode: null, scenarioId: FALLBACK };
+    return { tag: 'miss', text: t('Права работать нет'), mode: null, scenarioId: FALLBACK };
   if (conditional) {
     const mode = MODE[conditional.id];
     return {
       tag: 'part',
-      text: `Право работать: с условиями · ${mode}`,
+      text: t('Право работать: с условиями · {mode}', { mode }),
       mode,
       scenarioId: conditional.id,
     };
   }
   return {
     tag: 'part',
-    text: 'Право работать: неизвестно · виза не проверена',
+    text: t('Право работать: неизвестно · виза не проверена'),
     mode: null,
     scenarioId: FALLBACK,
   };
@@ -85,8 +104,8 @@ export function workRight(fit: CountryFitEvaluation): WorkRight {
 /** Город России: работа по найму на месте, визы нет. */
 export const cityRight = (): WorkRight => ({
   tag: 'ok',
-  text: 'Право работать: есть · без визы',
-  mode: 'без визы',
+  text: t('Право работать: есть · без визы'),
+  mode: t('без визы'),
   scenarioId: 'domestic_market',
 });
 
@@ -111,10 +130,10 @@ export function placeTaxes(countryCode: string, grossMonthly: number): PlaceTaxe
     return {
       currency: payroll.currency,
       lines: [
-        { label: 'Доход до налогов', amount: grossMonthly, minus: false },
-        { label: 'Налог на доход', amount: month(tax), minus: true },
+        { label: t('Доход до налогов'), amount: grossMonthly, minus: false },
+        { label: t('Налог на доход'), amount: month(tax), minus: true },
         ...payroll.employeeContributions.items.map((item) => ({
-          label: item.name,
+          label: contributionName(item.name),
           amount: month(item.amount),
           minus: true,
         })),
@@ -127,9 +146,10 @@ export function placeTaxes(countryCode: string, grossMonthly: number): PlaceTaxe
 }
 
 export function formatMoney(amount: number, currency: string): string {
-  return new Intl.NumberFormat('ru-RU', {
+  return new Intl.NumberFormat(interfaceLocale(), {
     style: 'currency',
     currency,
+    ...(isRussianInterface() ? {} : { currencyDisplay: 'narrowSymbol' }),
     maximumFractionDigits: 0,
   }).format(amount);
 }

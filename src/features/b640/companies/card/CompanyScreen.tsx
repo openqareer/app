@@ -1,3 +1,5 @@
+import { placeLabel } from '../../../i18n/placeLabel';
+import { t } from '../../../../../shared/i18n/t';
 import type { B640CompanyPerson } from '../../../../../shared/b640Companies';
 import { ActionDock, Icon, InfoTip, Link, StatusLine } from '../../kit';
 import { buildNodePath } from '../../routes';
@@ -17,19 +19,19 @@ import { usePeople } from './usePeople';
 import './card-m.css';
 
 function Notice({ card }: { readonly card: CompanyCard }) {
-  if (card.load === 'loading') return <StatusLine state="wait" text="Загружаем компанию" />;
+  if (card.load === 'loading') return <StatusLine state="wait" text={t('Загружаем компанию')} />;
   if (card.load === 'missing') {
     return (
       <div className="vl-empty" role="status">
-        <p className="vl-empty-t">Подходящих вакансий в этой компании нет</p>
-        <p className="row-sub">У неё нет вакансий по вашим ролям и условиям.</p>
+        <p className="vl-empty-t">{t('Подходящих вакансий в этой компании нет')}</p>
+        <p className="row-sub">{t('У неё нет вакансий по вашим ролям и условиям.')}</p>
         <Link className="btn" to={buildNodePath('v10')}>
-          К списку компаний
+          {t('К списку компаний')}
         </Link>
       </div>
     );
   }
-  return <RetryLine text="Компания не загрузилась." onRetry={card.retry} line />;
+  return <RetryLine text={t('Компания не загрузилась.')} onRetry={card.retry} line />;
 }
 
 type LoadedCard = CompanyCard & { readonly details: NonNullable<CompanyCard['details']> };
@@ -39,9 +41,9 @@ function WantLine({ busy, onCancel }: { readonly busy: boolean; readonly onCance
     <div className="co-want">
       <p className="co-wantline" role="status">
         <Icon name="check" />
-        <span>В списке «Хочу»</span> ·{' '}
+        <span>{t('В списке «Хочу»')}</span> ·{' '}
         <button className="row-act" type="button" disabled={busy} onClick={onCancel}>
-          Отменить
+          {t('Отменить')}
         </button>
       </p>
     </div>
@@ -84,14 +86,16 @@ function HeadActions({ card, want, known, onWrite }: HeadProps) {
  *  Рендерятся оба блока, ширину переключает CSS: так шапка не зависит от того, успел ли сработать медиазапрос в JS. */
 function Head(props: HeadProps) {
   const { company } = props.card.details;
-  const facts = [company.location, company.industry].filter(Boolean).join(' · ');
+  const facts = [company.location ? placeLabel(company.location) : null, company.industry]
+    .filter(Boolean)
+    .join(' · ');
   const about = companyAbout(company);
   const hasActions = Boolean(props.known) || !company.want;
   return (
     <section className="lead co-head" aria-labelledby="co-name">
       <h2 className="lead-title is-long" id="co-name">
         {company.name}
-        {about ? <InfoTip label="О компании" text={about} /> : null}
+        {about ? <InfoTip label={t('О компании')} text={about} /> : null}
       </h2>
       {facts ? <p className="lead-text">{facts}</p> : null}
       {hasActions ? (
@@ -101,7 +105,7 @@ function Head(props: HeadProps) {
       ) : null}
       {hasActions ? <ActionDock primary={<HeadActions {...props} />} /> : null}
       {props.want.failed ? (
-        <RetryLine text="Не удалось сохранить отметку" onRetry={props.want.retry} />
+        <RetryLine text={t('Не удалось сохранить отметку')} onRetry={props.want.retry} />
       ) : null}
     </section>
   );
@@ -114,14 +118,15 @@ function peopleNext(card: LoadedCard): PeopleNext {
   return { kind: 'recruiter', company: card.details.company.name };
 }
 
-
 function Loaded({ card, companyId }: { readonly card: LoadedCard; readonly companyId: string }) {
   const { company } = card.details;
   const want = useCompanyWant(card.markWant);
   const people = usePeople(companyId, true);
   const wide = useMockupLayout();
   const { draft, onWrite } = usePeopleDraft();
-  const known = people.people.find((person) => person.circle === 1 && person.name && person.message);
+  const known = people.people.find(
+    (person) => person.circle === 1 && person.name && person.message,
+  );
   if (wide) {
     return (
       <WideCompanyCard
@@ -155,11 +160,7 @@ function Loaded({ card, companyId }: { readonly card: LoadedCard; readonly compa
           moreFailed={card.moreFailed}
           onMore={() => void card.loadMore()}
         />
-        <CompanyPeople
-          state={people}
-          next={peopleNext(card)}
-          draft={draft}
-        />
+        <CompanyPeople state={people} next={peopleNext(card)} draft={draft} />
       </div>
     </>
   );
@@ -171,9 +172,13 @@ export function CompanyScreen({ companyId }: { readonly companyId: string }) {
   const name = card.details?.company.name;
   const wide = useMockupLayout();
   // g19: на широком экране и телефоне в верхней полосе раздел, а название — в шапке карточки.
-  useScreenChrome({ title: wide ? 'Вакансии' : name, crumb: name });
+  useScreenChrome({ title: wide ? t('Вакансии') : name, crumb: name });
   return (
-    <div className={wide ? 'page cow cow-card' : 'page'} data-b640-node="v10b" data-b640-section="companies">
+    <div
+      className={wide ? 'page cow cow-card' : 'page'}
+      data-b640-node="v10b"
+      data-b640-section="companies"
+    >
       {card.load === 'ready' && card.details ? (
         <Loaded card={{ ...card, details: card.details }} companyId={companyId} />
       ) : (

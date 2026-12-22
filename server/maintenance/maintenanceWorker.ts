@@ -561,6 +561,9 @@ export class MaintenanceWorker {
       const stepMs = Date.now() - startedAt;
       this.lastTitleParseStepAt = Date.now();
       this.lastTitleParseStepMs = stepMs;
+      // B901: глубокий догон идёт раз в минуту; сколько строк он нашёл, видно в журнале.
+      if (report.deepWindow) this.log.info({ ...report.deepWindow }, 'title-parse-deep-window');
+      if (report.rewrite) this.log.info({ ...report.rewrite }, 'title-parse-index-rewrite');
       const pass = {
         ...this.titleParsePass,
         steps: this.titleParsePass.steps + 1,

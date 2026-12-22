@@ -244,7 +244,8 @@ export function describeBillingStoreContract(name: string, setup: () => Promise<
       const [reminder] = await store.claimDueRenewalReminders({
         now: '2026-12-09T10:00:00.000Z', dueBefore: MONTH_LATER, limit: 10, emailVerificationRequired: false,
       });
-      expect(reminder).toMatchObject({ currency: 'USD', priceMinor: 3_900 });
+      expect(reminder).toMatchObject({ currency: 'USD', priceMinor: 3_900, interfaceLanguage: null });
+      expect(reminder?.username).toBeTruthy();
     });
 
     /** Standard с автопродлением, списание за декабрь уже отправлено, а человек доплачивает на странице банка. */

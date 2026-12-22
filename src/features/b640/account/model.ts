@@ -1,3 +1,4 @@
+import { deviceLabelText } from '../../../../shared/deviceLabelText';
 import { clockTime, dayMonth } from '../../../../shared/i18n/dates';
 import { t } from '../../../../shared/i18n/t';
 import type { AccountSnapshot } from '../../coach/cabinetTypes';
@@ -91,14 +92,6 @@ export function withIp(session: AccountSession, line: string): string {
 export function deviceLine(session: AccountSession, now: Date = new Date()): string {
   const when = session.current ? t('сейчас · эта сессия') : (whenLabel(session.lastSeenAt, now) ?? t('давно'));
   return withIp(session, when);
-}
-
-/** Сервер хранит подпись устройства по-русски; названия программ остаются своими. */
-export function deviceLabelText(label: string): string {
-  return label
-    .replace('Приложение OpenQareer', t('Приложение OpenQareer'))
-    .replace('приложение OpenQareer', t('приложение OpenQareer'))
-    .replace('Яндекс Браузер', t('Яндекс Браузер'));
 }
 
 export function deviceName(session: AccountSession): string {

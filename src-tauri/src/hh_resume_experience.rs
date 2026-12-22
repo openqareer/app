@@ -17,8 +17,9 @@ use crate::hh_resume_edit::{
 };
 use crate::hh_resume_experience_scripts::{
     add_script, existing_place_script, fill_script, form_state_notes, form_state_script,
-    item_save_script, locate_script, new_place_ticks_script, page_save_script, read_back_script,
-    read_original_script, reload_script, untick_script, PlaceFields, PlaceKey,
+    item_save_script, locate_script, new_place_ticks_script, page_save_script,
+    previous_version_script, read_back_script, read_original_script, reload_script, untick_script,
+    PlaceFields, PlaceKey,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -126,6 +127,7 @@ fn place_of(request: &HhExperienceEditRequest) -> PlaceKey {
         employer: request.employer.trim().to_string(),
         position: request.position.trim().to_string(),
         was: request.was.trim().to_string(),
+        exact: false,
     }
 }
 
@@ -242,11 +244,11 @@ async fn add_place(
     window: &tauri::Webview,
     url: &str,
     request: &HhExperienceEditRequest,
-    place: &PlaceKey,
-) -> Result<(PlaceFields, Added), String> {
+    original: &PlaceKey,
+) -> Result<(PlaceFields, Added, PlaceKey), String> {
     let found = step(
         window,
-        &locate_script(place),
+        &locate_script(original),
         STEP_WAIT,
         "located",
         "editor_missing",
@@ -262,7 +264,7 @@ async fn add_place(
     };
     let read = step(
         window,
-        &read_original_script(place),
+        &read_original_script(original),
         STEP_WAIT,
         "read",
         "form_missing",
@@ -278,6 +280,21 @@ async fn add_place(
         .and_then(|w| w.ok_or_else(|| "target_redirect_rejected".to_string()));
     let window = traced(app, "reopen", back).await?;
     let text = field_text(&request.text);
+    // In a reused copy the tick to move is on the earlier reworded version.
+    let previous = if unticked_here {
+        previous_version(app, &window, &fields, &text).await?
+    } else {
+        None
+    };
+    let missing = unticked_here && previous.is_none();
+    let place = previous.map_or_else(
+        || original.clone(),
+        |was| PlaceKey {
+            was,
+            exact: true,
+            ..original.clone()
+        },
+    );
     // A place with these fields and this text already on hh.ru (an earlier run
     // saved it) is reused: ticked here later, never added a second time.
     let existing = step(
@@ -291,12 +308,12 @@ async fn add_place(
     match existing {
         Ok(_) => {
             note(app, "existing", "present");
-            return Ok((fields, Added::Existing));
+            return Ok((fields, Added::Existing, place));
         }
         Err(code) if code == "absent" => note(app, "existing", "absent"),
         Err(code) => return traced(app, "existing", Err(code)).await,
     }
-    if unticked_here {
+    if missing {
         return traced(app, "locate_state", Err("place_not_in_resume".to_string())).await;
     }
     let added = step(
@@ -321,7 +338,7 @@ async fn add_place(
     .await;
     if saved.is_ok() {
         traced(app, "item_save", saved).await?;
-        return Ok((fields, Added::New));
+        return Ok((fields, Added::New, place));
     }
     // No confirmation: hh.ru may still have saved the place. The list is read
     // afresh before the run counts it as a failure.
@@ -345,7 +362,32 @@ async fn add_place(
         return Err("no_confirmation".into());
     }
     note(app, "recheck", "ok");
-    Ok((fields, Added::Existing))
+    Ok((fields, Added::Existing, place))
+}
+
+/// The earlier reworded version of the original ticked in this resume, if exactly one.
+async fn previous_version(
+    app: &AppHandle,
+    window: &tauri::Webview,
+    fields: &PlaceFields,
+    text: &str,
+) -> Result<Option<String>, String> {
+    let found = step(
+        window,
+        &previous_version_script(fields, text),
+        STEP_WAIT,
+        "previous",
+        "existing_unknown",
+    )
+    .await;
+    match found {
+        Ok(value) => {
+            note(app, "previous", "present");
+            Ok(value["text"].as_str().map(str::to_string))
+        }
+        Err(code) if code == "absent" => Ok(None),
+        Err(code) => traced(app, "previous", Err(code)).await.map(|_: ()| None),
+    }
 }
 
 /// Whether this run saved the new place or found it already on hh.ru.
@@ -371,7 +413,7 @@ pub async fn run_hh_experience_edit(
         note(app, "open", "target_redirect_rejected");
         return Ok(HhResumeEditReport::failed("target_redirect_rejected"));
     };
-    let (fields, added) = match add_place(app, &window, &url, &request, &place).await {
+    let (fields, added, place) = match add_place(app, &window, &url, &request, &place).await {
         Ok(found) => found,
         Err(code) => return Ok(HhResumeEditReport::failed(&code)),
     };

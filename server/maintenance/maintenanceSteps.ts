@@ -14,6 +14,9 @@ export interface TitleParseStep {
     newKeys: number;
     pruned: number;
     passFinished: boolean;
+    /** B901: окно глубокого догона этого шага, если оно шло. */
+    deepWindow?: { found: number; publishedMs: number | null } | null;
+    rewrite?: { rows: number; biggestPiece: number } | null;
   };
   countKeys(): number;
 }

@@ -7,6 +7,7 @@
 // authentication_when_custom_timestamp_newer_than = 86400). Старше — только через oqtrack.php на ru-1.
 // Режимы: (без флагов) отправка; --dry-run печатает план и не пишет; --retry-day=ГГГГ-ММ-ДД повторяет день
 // с оборванной отправкой (только после проверки в Matomo, что события дня не появились);
+// --init-coverage [--googlebot-log=путь] один раз собирает начальное состояние обхода (Google из журнала Caddy);
 // --emit-backfill=файл [--googlebot-log=путь] [--before=ГГГГ-ММ-ДД] пишет файл запросов для oqtrack.php.
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -263,7 +264,7 @@ export async function sendBulk({ baseUrl, requests, fetchImpl = fetch }) {
 export async function readJournal(sinceIso) {
   const { stdout } = await run(
     'journalctl',
-    ['-u', 'openqareer-static@*.service', '--since', sinceIso, '-o', 'cat', '--no-pager', `--grep=${REPORT_EVENT}`],
+    ['-u', 'openqareer-static@*.service', '--since', sinceIso, '-o', 'cat', '--no-pager', `--grep=seo_(reported_bot_responses|crawl_coverage_full)|site_hits_summary`],
     { maxBuffer: 256 * 1024 * 1024, timeout: 5 * 60_000 },
   );
   return stdout;
@@ -370,6 +371,28 @@ async function emitBackfill(idSite) {
   console.log(`bots-matomo: файл ${out}: дней ${days.length}, событий ${total}, до ${before} (не включая)`);
 }
 
+const dirOf = () => process.env.STATE_DIRECTORY ?? '/var/lib/openqareer-bots-matomo';
+
+/** Журнал за период: суммы по дням для отправки и пары обхода для накопительного состояния. */
+async function updateCoverage({ now, sinceEpoch, dryRun, googlebotLog }) {
+  const cov = await import('./botsCoverage.mjs');
+  const path = process.env.BOTS_COVERAGE_FILE ?? `${dirOf()}/coverage.json`;
+  const today = mskDay(now.getTime());
+  let coverage = cov.loadCoverage(path, today);
+  // Не позже курсора прошлого запуска (с запасом 10 минут): пропущенные запуски не теряют новые пары.
+  const fromCursor = coverage.cursor ? Math.floor(Date.parse(coverage.cursor) / 1000) - 600 : sinceEpoch;
+  const text = await readJournal(`@${Math.min(sinceEpoch, fromCursor)}`);
+  coverage = cov.mergeCoverage(coverage, cov.parseCoverageLines(text), today);
+  if (googlebotLog) {
+    const seed = cov.googleFromCaddyLines(await readLines(googlebotLog), coverage.mainPages);
+    coverage = cov.seedGoogle(coverage, seed);
+    console.log(`bots-matomo: Google из журнала Caddy: с ${seed.since}, страниц с ответом 200: ${Object.keys(seed.pages).length}`);
+  }
+  coverage = { ...coverage, cursor: now.toISOString() };
+  if (!dryRun) cov.saveCoverage(path, coverage);
+  return { cov, coverage, text };
+}
+
 async function main() {
   const idSite = Number(process.env.MATOMO_ROBOTS_SITE_ID ?? '');
   if (!Number.isInteger(idSite) || idSite <= 0) throw new Error('не задан MATOMO_ROBOTS_SITE_ID');
@@ -377,8 +400,17 @@ async function main() {
 
   const now = new Date();
   const dryRun = flag('--dry-run');
-  const statePath = process.env.BOTS_STATE_FILE ?? `${process.env.STATE_DIRECTORY ?? '/var/lib/openqareer-bots-matomo'}/state.json`;
+  const statePath = process.env.BOTS_STATE_FILE ?? `${dirOf()}/state.json`;
   const baseUrl = process.env.MATOMO_URL ?? 'https://stats.openqareer.com';
+
+  if (flag('--init-coverage')) {
+    const { coverage } = await updateCoverage({ now, sinceEpoch: Math.floor(now.getTime() / 1000) - 4 * 86_400, dryRun, googlebotLog: arg('--googlebot-log') });
+    for (const [key, entry] of Object.entries(coverage.robots)) {
+      console.log(`bots-matomo: ${key}: с ${entry.since}, обойдено ${Object.keys(entry.pages).length} из ${coverage.mainPages.length}`);
+    }
+    return;
+  }
+
   const state = loadState(statePath, now, arg('--first-day'));
   const retry = arg('--retry-day');
   if (retry) {
@@ -389,15 +421,20 @@ async function main() {
   for (const day of plan.missed) state.days[day] = { status: 'missed', at: now.toISOString() };
   for (const warning of plan.warnings) console.error(`bots-matomo: ВНИМАНИЕ ${warning}`);
   let failed = plan.warnings.length > 0;
+
+  // Один проход по журналу: обход накапливается каждый запуск, дни читаются, только если есть что отправлять.
+  const sinceEpoch = plan.send[0] ? mskDayStart(plan.send[0]) : Math.floor(now.getTime() / 1000) - 7 * 3600;
+  const { cov, coverage, text } = await updateCoverage({ now, sinceEpoch, dryRun });
   if (plan.send.length > 0) {
-    const sinceIso = `${plan.send[0]} 00:00:00 +0300`;
-    const days = aggregateReports(parseJournal(await readJournal(sinceIso)));
+    const days = aggregateReports(parseJournal(text));
+    const people = await import('./botsPeople.mjs');
+    const peopleDays = people.aggregateHits(people.parseHitLines(text));
     for (const day of plan.send) {
       const entry = days.get(day);
       if (!entry) console.error(`bots-matomo: ВНИМАНИЕ день ${day}: в журнале нет сводок роботов (журнал мог ротироваться)`);
-      const events = entry ? dayEvents(entry) : [];
+      const events = [...(entry ? dayEvents(entry) : []), ...cov.coverageEvents(coverage, day), ...people.hitEvents(peopleDays.get(day))];
       if (dryRun) {
-        console.log(`bots-matomo: [dry-run] день ${day}: событий ${events.length}, запросов роботов ${events.reduce((s, e) => s + (e.category === OVERFLOW_CATEGORY ? 0 : e.value), 0)}`);
+        console.log(`bots-matomo: [dry-run] день ${day}: событий ${events.length}, запросов роботов ${events.filter((e) => !e.category.startsWith('Обход') && !e.category.startsWith('Не обойдено') && e.category !== OVERFLOW_CATEGORY && !e.category.startsWith('Люди')).reduce((s, e) => s + e.value, 0)}`);
         continue;
       }
       if (events.length === 0) {
