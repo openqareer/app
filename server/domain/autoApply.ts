@@ -73,7 +73,9 @@ export type SettledOutcome =
   | { readonly kind: 'released' }
   /** Не отправлено, нужен шаг кандидата: отклик ждёт его в очереди. */
   | { readonly kind: 'blocked'; readonly code: string }
-  | { readonly kind: 'dropped' | 'failed' | 'attempted'; readonly code: string };
+  | { readonly kind: 'dropped'; readonly code: string }
+  | { readonly kind: 'failed'; readonly code: string }
+  | { readonly kind: 'attempted'; readonly code: string };
 
 /** Отклик не нужен: очередь идёт дальше. */
 const DROPPED: ReadonlySet<string> = new Set(['already_applied', 'vacancy_closed', 'external_apply']);

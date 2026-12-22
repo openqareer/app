@@ -74,7 +74,14 @@ describe('письмо автоотклика', () => {
   const ports = (write: () => Promise<{ text: string; pitch: unknown } | null>) =>
     createAutoApplyFillPorts(
       { log } as never,
-      { candidateStore: { listApplications: () => [], findSentApplication: () => null } } as never,
+      {
+        candidateStore: {
+          listApplications: () => [],
+          findSentApplication: () => null,
+          getSnapshot: () => ({ memory: [{ statement: 'Запустил https://moy-produkt.com' }], resume: null }),
+        },
+        multiSourceEngine: { getActiveCluster: () => ({ canonicalCompany: 'Booking.com' }) },
+      } as never,
       { repository: {}, hh: { attemptsFor: () => [] } } as never,
       write,
     );
@@ -101,9 +108,16 @@ describe('письмо автоотклика', () => {
     'Пишите на ivan@example.com',
     'Мой телефон +7 999 123-45-67',
     'Телеграм t.me/ivan_ivanov',
+    'Подробности на chuzhoy-sayt.com',
   ])('письмо со ссылкой или контактом само не уходит: %s', async (text) => {
     const written = ports(async () => ({ text, pitch: { bodySource: 'model' } }));
     expect(await written.writeLetter('alice', 'c1')).toBeNull();
+  });
+
+  it('адрес, который назвал сам кандидат, и название компании письму не мешают', async () => {
+    const text = 'Запустил moy-produkt.com на Node.js, хочу так же в Booking.com';
+    const written = ports(async () => ({ text, pitch: { bodySource: 'model' } }));
+    expect(await written.writeLetter('alice', 'c1')).toBe(text);
   });
 
   it('в журнал сервера идёт имя ошибки, а не её текст', async () => {

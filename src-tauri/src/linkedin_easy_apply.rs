@@ -357,6 +357,14 @@ fn candidate_took_window(app: &AppHandle, request: &EasyApplyRequest) -> bool {
     request.background && is_session_window_on_screen(app, "linkedin")
 }
 
+/// A lost answer of the sending run may be the answer of the press itself.
+fn may_have_pressed(answer: &Result<String, String>, submit: bool) -> bool {
+    match answer {
+        Ok(raw) => is_press(raw),
+        Err(error) => submit && is_transient_eval_error(error),
+    }
+}
+
 /// Nobody watches an automatic application. Once its «Submit application» was pressed, only an
 /// explicit confirmation says how it ended: a form drawn anew is not proof that nothing was sent.
 fn after_press(report: EasyApplyReport, pressed: bool) -> EasyApplyReport {
@@ -377,7 +385,7 @@ async fn drive(
     after_press(report, pressed && request.background)
 }
 
-/// `pressed` becomes true with the first press of «Submit application».
+/// `pressed` becomes true once «Submit application» was pressed or could have been.
 async fn fill_and_send(
     app: &AppHandle,
     window: &tauri::Webview,
@@ -396,10 +404,11 @@ async fn fill_and_send(
         if !is_job_page(&at, &request.job_id) {
             return EasyApplyReport::failed(left_job_code(&at));
         }
-        let step = match eval_json(window, script).await {
+        let answer = eval_json(window, script).await;
+        *pressed |= may_have_pressed(&answer, request.submit);
+        let step = match answer {
             Ok(raw) => {
                 resume.note(&raw);
-                *pressed |= is_press(&raw);
                 step_of(&raw, request.submit)
             }
             Err(error) if is_transient_eval_error(&error) => Step::Again,
@@ -573,6 +582,19 @@ mod tests {
         };
         assert!(!from("").background);
         assert!(from(r#","background":true"#).background);
+    }
+
+    #[test]
+    fn a_lost_answer_of_the_sending_run_counts_as_a_possible_press() {
+        let answer = |raw: &str| Ok(raw.to_string());
+        let lost = |error: &str| Err(error.to_string());
+        assert!(may_have_pressed(&lost("eval_timeout"), true));
+        assert!(may_have_pressed(&lost("eval_cancelled"), true));
+        assert!(may_have_pressed(&answer(r#"{"code":"submitting"}"#), true));
+        // Filling never presses «Submit application», whatever the page answers.
+        assert!(!may_have_pressed(&lost("eval_timeout"), false));
+        assert!(!may_have_pressed(&lost("session_window_missing"), true));
+        assert!(!may_have_pressed(&answer(r#"{"code":"ready"}"#), true));
     }
 
     #[test]

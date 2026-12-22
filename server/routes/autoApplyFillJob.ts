@@ -9,15 +9,12 @@ import { autoApplyEnabled } from '../auth/autoApplyAccess';
 import { userDirectoryFor } from '../auth/userDirectory';
 import { hasApplyMandate } from '../candidate/applyMandate';
 import { fillAutoApplyQueue, type AutoApplyFillPorts, type AutoApplyVacancy } from '../candidate/autoApplyFill';
-import {
-  SqliteCandidateAutomationRepository,
-  type CandidateAutomationRules,
-} from '../candidate/sqliteCandidateAutomationRepository';
 import { linkedinStepOf } from '../candidate/autoApplyLanes';
+import { SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
 import { SqliteQuestionnaireRepository } from '../candidate/sqliteQuestionnaireRepository';
 import { mayHaveSent } from '../domain/autoApply';
-import { hasLetterContacts } from '../domain/letterProfile';
+import { foreignSites, hasLetterContacts, letterSites } from '../domain/letterProfile';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { candidateRoleFunctionCodes } from '../vacancies/titleParse/candidateRoleFunctions';
 import { evaluateTitleRole } from '../vacancies/vacancyMatcher';
@@ -107,6 +104,21 @@ function letterOf(written: Awaited<ReturnType<QueuedLetterWriter>>): string | nu
   return written && source === 'model' && !hasLetterContacts(written.text) ? written.text : null;
 }
 
+/** Все строки черновика резюме, в каком бы поле они ни стояли. */
+function stringsOf(value: unknown): readonly string[] {
+  if (typeof value === 'string') return [value];
+  return value && typeof value === 'object' ? Object.values(value).flatMap(stringsOf) : [];
+}
+
+/** Адрес в письме, которого нет ни у кандидата, ни в названии компании: он пришёл из текста вакансии. */
+function hasForeignSite(deps: RouteDeps, candidateId: string, clusterId: string, text: string): boolean {
+  if (letterSites(text).length === 0) return false;
+  const { memory, resume } = deps.candidateStore.getSnapshot(candidateId);
+  const company = deps.multiSourceEngine.getActiveCluster(clusterId)?.canonicalCompany ?? '';
+  const known = [...memory.map(({ statement }) => statement), ...stringsOf(resume), company];
+  return foreignSites(text, known.join('\n')).length > 0;
+}
+
 /** LinkedIn не ждёт шага кандидата, и резюме, которое приложится к отклику, у него есть. */
 function isLinkedinReady(deps: RouteDeps, candidateId: string): boolean {
   const actions = deps.candidateActionRepository;
@@ -133,6 +145,23 @@ interface FillStores {
 
 /** Пишет письмо и оставляет его на экране письма: кандидат одобряет ровно тот текст, что уйдёт. */
 export type AutoApplyLetterWriter = QueuedLetterWriter;
+
+/** Письмо, которое можно отправить без кандидата; `null` — не написалось или в нём чужой адрес. */
+async function safeLetter(
+  app: Pick<FastifyInstance, 'log'>,
+  deps: ResumeEditDeps,
+  writeLetter: AutoApplyLetterWriter,
+  candidateId: string,
+  clusterId: string,
+): Promise<string | null> {
+  const letter = letterOf(
+    await writeLetter(deps, app, candidateId, clusterId).catch((error: unknown) => {
+      app.log.warn({ errorName: errorName(error), clusterId }, 'auto-apply-letter-failed');
+      return null;
+    }),
+  );
+  return letter && !hasForeignSite(deps, candidateId, clusterId, letter) ? letter : null;
+}
 
 export function createAutoApplyFillPorts(
   app: Pick<FastifyInstance, 'log'>,
@@ -167,12 +196,7 @@ export function createAutoApplyFillPorts(
     },
     saveCard: (candidateId, vacancy) => saveCard(app, deps, candidateId, vacancy),
     writeLetter: async (candidateId, clusterId) => {
-      const letter = letterOf(
-        await writeLetter(deps, app, candidateId, clusterId).catch((error: unknown) => {
-          app.log.warn({ errorName: errorName(error), clusterId }, 'auto-apply-letter-failed');
-          return null;
-        }),
-      );
+      const letter = await safeLetter(app, deps, writeLetter, candidateId, clusterId);
       if (!letter) retries.postpone(candidateId, clusterId);
       return letter;
     },
