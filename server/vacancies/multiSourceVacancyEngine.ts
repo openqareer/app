@@ -121,6 +121,7 @@ import {
   COMPANY_LANE_SOURCE_TIMEOUT_MS,
   COMPANY_LANE_START_BUDGET_MS,
   HOST_RATE_LIMIT_PAUSE_MS,
+  laneOrderMs,
   mapUntilDeadline,
   pickCompanyLaneWithRetries,
   pickWave,
@@ -374,6 +375,7 @@ export interface SyncTickStats {
   readonly selected: number;
   readonly synced: number;
   readonly errors: number;
+  readonly timedOut: number;
   readonly deferred: number;
   readonly durationMs: number;
 }
@@ -536,6 +538,7 @@ export class MultiSourceVacancyEngine {
     selected: 0,
     synced: 0,
     errors: 0,
+    timedOut: 0,
     deferred: 0,
     durationMs: 0,
   };
@@ -1516,17 +1519,13 @@ export class MultiSourceVacancyEngine {
       : undefined;
     return async (sourceId, limit, excludeIds) => {
       const ids = pool.peekDetailTextPriority?.(sourceId, limit, excludeIds) ?? [];
-      const head = ids.length
-        ? (pool.reloadVacanciesWithoutFullText?.(sourceId, ids) ?? [])
-        : [];
+      const head = ids.length ? (pool.reloadVacanciesWithoutFullText?.(sourceId, ids) ?? []) : [];
       if (head.length >= limit) return head;
       const exclude = [...excludeIds, ...head.map((vacancy) => vacancy.id)];
       const rest = limit - head.length;
       return [
         ...head,
-        ...(await (queue
-          ? queue.take(sourceId, rest, exclude)
-          : load(sourceId, rest, exclude))),
+        ...(await (queue ? queue.take(sourceId, rest, exclude) : load(sourceId, rest, exclude))),
       ];
     };
   }
@@ -1781,7 +1780,12 @@ export class MultiSourceVacancyEngine {
     const outcome = await this.linkProbe(vacancy.url);
     const judgement = judgeLinkOutcome(outcome, vacancy.url);
     if (judgement.verdict === 'gone') {
-      logGoneEvidence('opened_check', { id, url: vacancy.url, status: outcome.status, ...judgement });
+      logGoneEvidence('opened_check', {
+        id,
+        url: vacancy.url,
+        status: outcome.status,
+        ...judgement,
+      });
     }
     return judgement.verdict;
   }
@@ -2684,6 +2688,7 @@ export class MultiSourceVacancyEngine {
       selected: companyLane.length + live.length + rechecks.length,
       synced: outcomes.filter((outcome) => outcome.status === 'healthy').length,
       errors: outcomes.filter((outcome) => outcome.status === 'error').length,
+      timedOut: outcomes.filter((outcome) => outcome.status === 'lane_timeout').length,
       deferred: lane.deferred,
       durationMs: Date.now() - tickStartedAt,
     };
@@ -2698,9 +2703,11 @@ export class MultiSourceVacancyEngine {
     rechecks: VacancySourceConfig[];
   } {
     this.admitRolloutDay(nowMs);
+    const order = (source: VacancySourceConfig): number =>
+      laneOrderMs(lastSyncMs(source), source.itemsActiveTotal, nowMs);
     const due = Array.from(this.sources.values())
       .filter((source) => source.enabled && !source.requiresQuery && this.isDue(source, nowMs))
-      .sort((left, right) => tierOf(left) - tierOf(right) || lastSyncMs(left) - lastSyncMs(right));
+      .sort((left, right) => tierOf(left) - tierOf(right) || order(left) - order(right));
     // Мёртвую площадку плановый опрос не выбирает: вежливость к чужому серверу
     // этим и измеряется (B200). Вердикт снимается только новым замером, поэтому
     // раз в неделю одна такая площадка за такт получает повторный опрос.

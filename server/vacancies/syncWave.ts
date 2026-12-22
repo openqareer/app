@@ -129,3 +129,18 @@ export async function mapUntilDeadline<TItem, TResult>(
   await Promise.all(Array.from({ length: Math.min(width, items.length) }, () => worker()));
   return { done, deferred: items.length - next };
 }
+
+/** Пауза перед следующим тактом, пока полоса не исчерпана: дать пройти другим шагам. */
+export const SYNC_WAVE_CHAIN_DELAY_MS = 1_000;
+
+/** B903: пустая доска встаёт в очередь так же, как доска с вакансиями втрое моложе. */
+const EMPTY_BOARD_AGE_DIVISOR = 3;
+
+/**
+ * Ключ очереди: чем меньше, тем раньше. У доски без открытых вакансий возраст
+ * чтения делится на три, ни разу не читанная доска остаётся первой.
+ */
+export function laneOrderMs(lastSyncedMs: number, itemsActive: number, nowMs: number): number {
+  if (itemsActive > 0 || lastSyncedMs === 0) return lastSyncedMs;
+  return nowMs - (nowMs - lastSyncedMs) / EMPTY_BOARD_AGE_DIVISOR;
+}
