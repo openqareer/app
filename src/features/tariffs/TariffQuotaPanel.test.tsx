@@ -72,7 +72,7 @@ describe('остаток квот тарифа (B579)', () => {
     expect(html).not.toContain('Тренировки интервью');
   });
 
-  it('автоотклики видны только на Max и помечены «скоро»', () => {
+  it('автооткликов в остатке нет ни на одном тарифе, пока они не запущены', () => {
     const quotas = freeSummary.quotas.map((quota) =>
       quota.key === 'auto_applications' ? { ...quota, limit: null, remaining: null } : quota,
     );
@@ -83,7 +83,7 @@ describe('остаток квот тарифа (B579)', () => {
     const max = renderToStaticMarkup(
       <TariffQuotaList summary={{ ...freeSummary, plan: 'max', quotas }} />,
     );
-    expect(max).toContain('Автоотклики</span><span class="career-quota-value">скоро');
+    expect(max).not.toContain('Автоотклики');
   });
 
   it('строка у места траты называет остаток или тариф, где квоты больше', () => {

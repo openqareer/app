@@ -1,10 +1,20 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { isHeavyLaneOn, runInHeavyLane, type HeavyKind } from './heavyLane';
+import { HEAVY_LIMIT_MS, isHeavyLaneOn, runInHeavyLane, type HeavyKind } from './heavyLane';
 
 const TABLE_SQL = `CREATE TABLE IF NOT EXISTS maintenance_job_runs (
   job TEXT PRIMARY KEY,
   finished_ms INTEGER NOT NULL
 )`;
+
+/**
+ * B916: сколько тяжёлое задание занимало место и не закончилось. Выкатки чаще срока, поэтому
+ * таймер в процессе зависшее не ловит: время копится в базе отметками и обнуляется удачей.
+ */
+const HELD_TABLE_SQL = `CREATE TABLE IF NOT EXISTS maintenance_job_held (
+  job TEXT PRIMARY KEY,
+  held_ms INTEGER NOT NULL
+)`;
+const HELD_BEAT_MS = 60_000;
 
 export interface PersistedJobLog {
   info?(details: Record<string, unknown>, message: string): void;
@@ -83,6 +93,48 @@ function reportFailure(log: PersistedJobLog, job: string, error: unknown): void 
   );
 }
 
+function heldMs(database: DatabaseSync, job: string): number {
+  database.exec(HELD_TABLE_SQL);
+  const row = database
+    .prepare('SELECT held_ms FROM maintenance_job_held WHERE job = ?')
+    .get(job) as { held_ms: number } | undefined;
+  return row?.held_ms ?? 0;
+}
+
+/** Проход под отметками: раз в минуту прибавляет время, удачный конец его стирает. */
+async function countingHeld(
+  database: DatabaseSync,
+  log: PersistedJobLog,
+  { job, run }: PersistedJobOptions,
+): Promise<boolean> {
+  // Счёт времени — подсказка очереди: занятая база не должна отменить сам проход.
+  const write = (sql: string, ...values: (string | number)[]) => {
+    try {
+      database.prepare(sql).run(...values);
+    } catch (error: unknown) {
+      reportFailure(log, job, error);
+    }
+  };
+  const beat = setInterval(
+    () =>
+      write(
+        `INSERT INTO maintenance_job_held (job, held_ms) VALUES (?, ?)
+         ON CONFLICT(job) DO UPDATE SET held_ms = held_ms + excluded.held_ms`,
+        job,
+        HELD_BEAT_MS,
+      ),
+    HELD_BEAT_MS,
+  );
+  beat.unref();
+  try {
+    const succeeded = await run();
+    if (succeeded) write('DELETE FROM maintenance_job_held WHERE job = ?', job);
+    return succeeded;
+  } finally {
+    clearInterval(beat);
+  }
+}
+
 /** Запуск через общую очередь; пока задание ждёт или идёт, второй раз оно не встаёт. */
 function inTurn(
   database: DatabaseSync,
@@ -100,15 +152,18 @@ function inTurn(
     if (!heavy || !isHeavyLaneOn()) return run();
     if (pending) return false;
     const turns = overdue();
+    const held = heldMs(database, job);
+    const limitMs = HEAVY_LIMIT_MS[heavy];
+    if (held >= limitMs) log.error({ job, heldMs: held, limitMs }, 'heavy-job-over-limit');
     pending = true;
     const queuedAt = Date.now();
     const task = async () => {
       if (cancelled) return false;
       log.info?.({ job, waitedMs: Date.now() - queuedAt }, 'heavy-job-started');
-      return run();
+      return countingHeld(database, log, options);
     };
-    const timedOut = (limitMs: number) => log.error({ job, limitMs }, 'heavy-job-timeout');
-    return runInHeavyLane(heavy, turns, task, timedOut).finally(() => {
+    const timedOut = (ms: number) => log.error({ job, limitMs: ms }, 'heavy-job-timeout');
+    return runInHeavyLane(heavy, turns, task, timedOut, held).finally(() => {
       pending = false;
     });
   };
