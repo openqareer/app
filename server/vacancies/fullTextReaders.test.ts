@@ -161,6 +161,16 @@ describe('B886: полный текст из ответа площадки', () 
     expect(body).not.toMatch(MARKUP);
   });
 
+  it('Breezy без разметки вакансии: описание берётся со страницы, меню и отклик нет', () => {
+    const page =
+      '<title>Manager</title><div class="container" id="description"><ul><li>Job Openings</li></ul>' +
+      '<div class="description"><p>Lead the program.</p><div><ul><li>Plan events</li></ul></div></div>' +
+      '<div class="apply-container">Apply To Position</div></div>';
+    const body = detailTextSourceFor('ats-breezy-uclawsf')!.readText(page);
+    expect(body).toMatch(/^Lead the program\.\s+\S*\s*Plan events$/);
+    expect(detailTextSourceFor('ats-coveto-k1')!.readText(page)).toBe('');
+  });
+
   it('семейства на одном хосте называют его, чтобы темп был общим', () => {
     const hostOf = (sourceId: string) => detailTextSourceFor(sourceId)?.family?.host;
     expect(hostOf('ats-paylocity-1')).toBe('recruiting.paylocity.com');
