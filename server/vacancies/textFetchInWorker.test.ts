@@ -108,6 +108,42 @@ describe('B886: дочитка текста в потоке', () => {
     }
   });
 
+  it('серия уходит в поток целиком, причина отказа карточки переживает границу', async () => {
+    const { client, workers } = setup();
+    const series = {
+      sourceId: 'ats-breezy-acme',
+      urls: [URL_A, 'https://a.example/2'],
+      format: 'html' as const,
+      intervalMs: 3_000,
+      jitterMs: 0,
+    };
+    const asked = client.fetchSeries(series);
+    expect(workers[0]!.sent).toEqual([{ id: 1, series }]);
+    const first = { response: { status: 200 }, text: 'First', gone: false };
+    workers[0]!.reply({
+      id: 1,
+      series: [first, { error: { name: 'TypeError', code: 'ENOTFOUND' } }],
+    });
+    const [text, refused] = await asked;
+    expect(text).toEqual(first);
+    expect(reasonForError((refused as { error: unknown }).error)).toBe('dns');
+  });
+
+  it('серия идёт дольше одного запроса: поток снимается только после её срока', async () => {
+    vi.useFakeTimers();
+    try {
+      const { client, workers } = setup({ timeoutMs: 1_000, graceMs: 100 });
+      const series = { sourceId: 'x', format: 'html' as const, intervalMs: 0, jitterMs: 0 };
+      const stuck = reasonOf(client.fetchSeries({ ...series, urls: [URL_A] }));
+      await vi.advanceTimersByTimeAsync(45_900);
+      expect(workers[0]!.terminated).toBe(false);
+      await vi.advanceTimersByTimeAsync(300);
+      expect(await stuck).toBe('timeout');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('остановка процесса: ждущие получают отказ, новых запросов нет', async () => {
     const { client, workers } = setup();
     const waiting = reasonOf(client.fetchDetail(URL_A, 'json'));
@@ -123,6 +159,11 @@ const BOARD = `
 const { createServer } = require('node:http');
 const { parentPort } = require('node:worker_threads');
 const server = createServer((request, response) => {
+  if (request.url.startsWith('/p/')) {
+    if (request.url === '/p/3') return response.writeHead(429).end();
+    const job = JSON.stringify({ '@type': 'JobPosting', description: '<p>Text ' + request.url + '</p>' });
+    return response.end('<script type="application/ld+json">' + job + '</script>');
+  }
   const ids = /Id=%22(.+?)%22/.exec(request.url)[1].split('%2C');
   const items = ids.map((id) => ({ Id: id, ExternalDescriptionStr: '<p>Text ' + id + '</p>' }));
   setTimeout(() => response.end(JSON.stringify({ items, hasMore: false })), 300);
@@ -164,6 +205,10 @@ describe('B886: основной цикл стоит', () => {
       format: 'esm',
       outfile: file,
       logLevel: 'error',
+      // Как в scripts/build-server.mjs: без неё `undici` в потоке не загружается.
+      banner: {
+        js: "import { createRequire as c } from 'node:module'; const require = c(import.meta.url);",
+      },
     });
     board = new Worker(BOARD, { eval: true });
     port = await new Promise<number>((resolve) => board.once('message', resolve));
@@ -207,4 +252,21 @@ describe('B886: основной цикл стоит', () => {
     expect(report).toMatchObject({ requested: 20, loaded: 20, failed: 0 });
     expect(written).toEqual(rows.map((_, index) => `Text ${index + 1}`));
   }, 20_000);
+
+  it('серия в настоящем потоке: тексты разобраны там, 429 обрывает остальные карточки', async () => {
+    const client = createTextFetchInWorker({ spawn: () => new Worker(file), log: () => undefined });
+    const answers = await client.fetchSeries({
+      sourceId: 'ats-breezy-acme',
+      urls: [1, 2, 3, 4].map((n) => `http://127.0.0.1:${port}/p/${n}`),
+      format: 'html',
+      intervalMs: 10,
+      jitterMs: 0,
+    });
+    await client.close();
+    expect(answers).toEqual([
+      { response: { status: 200 }, text: 'Text /p/1', gone: false },
+      { response: { status: 200 }, text: 'Text /p/2', gone: false },
+      { response: { status: 429 }, text: '', gone: false },
+    ]);
+  });
 });

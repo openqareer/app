@@ -52,7 +52,10 @@ function harness(boards: readonly string[], nodeOf: (sourceId: string) => string
     maxInFlight: 8,
     fetchDetail: (url) => new Promise((answer) => asked.push({ url, answer })),
   });
-  const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
+  // Обороты цикла, а не миллисекунды: на занятой машине такт иначе не успевает.
+  const settle = async () => {
+    for (let turn = 0; turn < 50; turn += 1) await new Promise((resolve) => setImmediate(resolve));
+  };
   const step = async (afterMs = 0) => {
     // Ответы, данные тестом, доходят раньше следующего такта.
     await settle();
@@ -82,6 +85,31 @@ describe('B886: места в работе делятся между площа�
     await lanes.step(10_000);
     expect(lanes.asked).toHaveLength(10);
     expect(lanes.count('oraclecloud')).toBe(8);
+  });
+});
+
+describe('B886: доли мест', () => {
+  it('Oracle с тремя свободными хостами берёт три места, пока ждут десять одиночных площадок', async () => {
+    const single = [
+      bamboo(1),
+      'ats-paylocity-p1',
+      'ats-paycom-p1',
+      'ats-breezy-b1',
+      'ats-coveto-c1',
+      'ats-taleo-t1.taleo.net/2',
+      'ats-hireclick-h1',
+      workday(1),
+      'ats-join-j1',
+      'ats-smartrecruiters-s1',
+    ];
+    const lanes = harness([...single, ...range(3, oracle)]);
+    await lanes.step();
+    for (const { answer } of lanes.asked) answer({ status: 500 });
+    await lanes.settle();
+    const { given } = lanes.reports[0]!.lanes!;
+    expect(given['ats-oracle']).toBe(3);
+    // Мест восемь: остальные пять достались пяти разным площадкам.
+    expect(Object.values(given).sort()).toEqual([1, 1, 1, 1, 1, 3]);
   });
 });
 
