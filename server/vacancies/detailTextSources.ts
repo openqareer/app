@@ -32,8 +32,29 @@ import { TALEO_DETAIL, TALEO_SOURCE_PREFIX } from './taleoDetailText';
  */
 export type DetailFormat = 'json' | 'html';
 
+/** B891: площадка отдаёт тексты списком — один запрос на пачку номеров вместо запроса на карточку. */
+export interface BulkDetail {
+  readonly size: number;
+  /** `base` — общая часть адреса: в одну пачку идут только карточки с одинаковым. */
+  key(vacancy: Pick<UnifiedVacancy, 'url'>): { base: string; id: string } | undefined;
+  url(base: string, ids: readonly string[]): string;
+  /** `undefined` — ответ не того вида. Номера, которого нет в `texts`, площадка не назвала. */
+  read(
+    payload: unknown,
+  ): { texts: ReadonlyMap<string, () => string>; truncated: boolean } | undefined;
+}
+
+/** Общий темп досок одной площадки: досок за такт, одна доска хоста за раз. */
+export interface BoardPace {
+  readonly id: string;
+  readonly perTick: number;
+  /** B886: карточки всех досок лежат на одном хосте; без поля хост берётся из id доски. */
+  readonly host?: string;
+}
+
 export interface DetailTextSource {
   readonly format: DetailFormat;
+  readonly bulk?: BulkDetail;
   detailUrl(sourceId: string, vacancy: Pick<UnifiedVacancy, 'url'>): string | undefined;
   readText(payload: unknown): string;
   /** 200 с пустым списком: площадка забыла объявление, оно снято (Oracle не отвечает 404). */
@@ -48,7 +69,12 @@ export interface DetailTextSource {
    * B891: сотни досок одного семейства (Oracle ATS — 2 700) делят общий темп: за один такт
    * воркера спрашивается не больше `perTick` досок семейства, иначе все доски разом.
    */
-  readonly family?: { readonly id: string; readonly perTick: number };
+  readonly family?: BoardPace;
+  /**
+   * B886: тот же темп для площадок, которые до потока загрузки обходились без него. Действует только
+   * вместе с потоком: прежний путь у них не меняется.
+   */
+  readonly threadPace?: BoardPace;
   /** B891: 403 площадки — просьба отступить, как 429. */
   readonly backoffOn403?: boolean;
 }
@@ -70,6 +96,7 @@ function htmlText(html: string): string {
 
 const workday: DetailTextSource = {
   format: 'json',
+  threadPace: { id: 'ats-workday', perTick: 3 },
   detailUrl: (sourceId, vacancy) => {
     const tenant = sourceId.slice(WORKDAY_SOURCE_PREFIX.length);
     let url: URL;
@@ -88,6 +115,7 @@ const workday: DetailTextSource = {
 
 const smartRecruiters: DetailTextSource = {
   format: 'json',
+  threadPace: { id: 'ats-smartrecruiters', perTick: 1, host: 'api.smartrecruiters.com' },
   detailUrl: (sourceId, vacancy) => {
     const board = sourceId.slice(SMARTRECRUITERS_PREFIX.length);
     const url = httpsUrl(vacancy.url, 'jobs.smartrecruiters.com');

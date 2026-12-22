@@ -68,6 +68,7 @@ import { playwrightModuleSpecifier } from './linkedinPool/playwrightModule';
 import { createScriptPageRenderer, launchSiteRenderBrowser } from './vacancies/scriptPageRenderer';
 import { createRenderInWorker } from './vacancies/siteRenderInWorker';
 import { createHhTransportInWorker } from './vacancies/hhFetchInWorker';
+import { createTextFetchInWorker } from './vacancies/textFetchInWorker';
 import { existsSync } from 'node:fs';
 import { Worker } from 'node:worker_threads';
 import type { LinkedinPoolExecutorConfig } from './linkedinPool/companyPageExecutorPolicy';
@@ -79,6 +80,7 @@ import { startStallProfile } from './maintenance/stallProfile';
 import { startHeapProfile } from './maintenance/heapProfile';
 import { recordEventLoopStall } from './vacancies/freehire/atsFuse';
 import { RoleLinkStep } from './vacancies/titleParse/roleLinkStep';
+import { rulesRevision } from './vacancies/titleParse/rulesRevision';
 import { SemanticBackfill } from './vacancies/titleParse/semanticBackfill';
 import { describeFailure, unfreezeLiveTitles } from './vacancies/titleParse/titleFreeze';
 import {
@@ -244,6 +246,20 @@ const hhFetchInWorker = existsSync(hhFetchWorkerFile)
       log: (fields, message) => log.warn(fields, message),
     })
   : undefined;
+// B886: запрос и разбор текста вакансий в своём потоке. Включает `OPENQAREER_TEXT_FETCH_THREAD=on`;
+// без него дочитка идёт прежним путём, в этом процессе.
+const textFetchWorkerFile = new URL('./text-fetch-worker.mjs', import.meta.url);
+const TEXT_FETCH_HEAP_MB = 192;
+const textFetchInWorker =
+  process.env.OPENQAREER_TEXT_FETCH_THREAD === 'on' && existsSync(textFetchWorkerFile)
+    ? createTextFetchInWorker({
+        spawn: () =>
+          new Worker(textFetchWorkerFile, {
+            resourceLimits: { maxOldGenerationSizeMb: TEXT_FETCH_HEAP_MB },
+          }),
+        log: (fields, message) => log.warn(fields, message),
+      })
+    : undefined;
 // B759: SIGTERM отменяет обход — курсор сохраняется по прочитанному, а не через минуту ожидания.
 const collection = new AbortController();
 const composed = composeVacancyEngine({
@@ -263,6 +279,7 @@ const composed = composeVacancyEngine({
   // B756: где стоит выборка hh.ru — соединение, тело или цикл событий процесса.
   onHhFetch: (event) => hhFetchSummary.record(event),
   ...(hhFetchInWorker ? { hhDirect: hhFetchInWorker.transport } : {}),
+  ...(textFetchInWorker ? { textFetchThread: textFetchInWorker.fetchDetail } : {}),
   // HTTP ждёт запись на главном потоке: между транзакциями кластеров ему нужен зазор.
   clusterWritePause: pauseClusterWrite,
 });
@@ -391,7 +408,7 @@ const worker = new MaintenanceWorker({
     semanticDatabase,
     (reason) => log.error({ reason }, 'title-grade-step-failed'),
     (stages) => log.info({ ...stages }, 'title-parse-slow-step'),
-    config.release,
+    rulesRevision(),
   ),
   ...(titleModelParser
     ? {
@@ -499,6 +516,7 @@ function shutdown(signal: string): Promise<void> {
       collection.abort();
       // Выборки в потоке получают отказ сразу: обход сохраняет курсор по прочитанному.
       void hhFetchInWorker?.close();
+      void textFetchInWorker?.close();
     },
     stopWorker: () => worker.stop(),
     startup: restoreInFlight,

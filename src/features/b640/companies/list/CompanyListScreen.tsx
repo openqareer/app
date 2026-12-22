@@ -1,5 +1,10 @@
+import { t } from '../../../../../shared/i18n/t';
+import { rich } from '../../../i18n/rich';
 import { CompanySeg } from '../CompanySeg';
-import type { CandidateCompanyFilter, CandidateCompanySort } from '../../../../../shared/candidateCompany';
+import type {
+  CandidateCompanyFilter,
+  CandidateCompanySort,
+} from '../../../../../shared/candidateCompany';
 import { Button, Icon, Link, StatusLine } from '../../kit';
 import { buildNodePath } from '../../routes';
 import { useMockupLayout } from '../useMockupLayout';
@@ -8,7 +13,7 @@ import { RetryLine } from '../RetryLine';
 import { WideCompanyList } from '../wide/WideCompanyList';
 import { useCompanyWant } from '../useCompanyWant';
 import { CompanyRow } from './CompanyRow';
-import { filterChips, SORT_OPTIONS } from './listModel';
+import { filterChips, sortOptions } from './listModel';
 import { FiltersButton, PlaceChips } from './PlaceFilters';
 import { useCompanyList, type CompanyList } from './useCompanyList';
 
@@ -23,16 +28,18 @@ const isEmptyPlace = (list: CompanyList): boolean =>
   list.load === 'ready' && list.items.length === 0 && onlyByPlace(list.query);
 
 function SortField({ list }: { readonly list: CompanyList }) {
-  const current = SORT_OPTIONS.find((option) => option.id === list.query.sort);
+  const current = sortOptions().find((option) => option.id === list.query.sort);
   const pick = (label: string) => {
-    const option = SORT_OPTIONS.find((item) => item.label === label);
+    const option = sortOptions().find((item) => item.label === label);
     if (option) list.setSort(option.id as CandidateCompanySort);
   };
   return (
     <div className="field co-sort ls-f">
-      <label className="vh" htmlFor="co-sort">Сортировка</label>
+      <label className="vh" htmlFor="co-sort">
+        {t('Сортировка')}
+      </label>
       <select id="co-sort" value={current?.label} onChange={(event) => pick(event.target.value)}>
-        {SORT_OPTIONS.map((option) => (
+        {sortOptions().map((option) => (
           <option key={option.id}>{option.label}</option>
         ))}
       </select>
@@ -46,12 +53,16 @@ function Tools({ list }: { readonly list: CompanyList }) {
   return (
     <div className="co-tools">
       <div className="field co-q">
-        <label className="vh" htmlFor="co-q">{bare ? 'Поиск среди компаний' : `Поиск среди ${formatCount(all)} компаний`}</label>
+        <label className="vh" htmlFor="co-q">
+          {bare
+            ? t('Поиск среди компаний')
+            : t('Поиск среди {all} компаний', { all: formatCount(all) })}
+        </label>
         <input
           id="co-q"
           type="text"
           inputMode="search"
-          placeholder={`Поиск среди ${formatCount(all)}`}
+          placeholder={t('Поиск среди {all}', { all: formatCount(all) })}
           value={list.query.search}
           onChange={(event) => list.setSearch(event.target.value)}
         />
@@ -65,9 +76,10 @@ function Tools({ list }: { readonly list: CompanyList }) {
 function Chips({ list }: { readonly list: CompanyList }) {
   const chips = filterChips(list.counts);
   if (!chips.length || isEmptyPlace(list)) return null;
-  const pick = (id: CandidateCompanyFilter) => list.setFilter(list.query.filter === id ? 'all' : id);
+  const pick = (id: CandidateCompanyFilter) =>
+    list.setFilter(list.query.filter === id ? 'all' : id);
   return (
-    <div className="chips" role="group" aria-label="Быстрые фильтры">
+    <div className="chips" role="group" aria-label={t('Быстрые фильтры')}>
       {chips.map((chip) => (
         <button
           key={chip.id}
@@ -84,10 +96,12 @@ function Chips({ list }: { readonly list: CompanyList }) {
           className="chip"
           type="button"
           aria-pressed={list.query.relocation}
-          onClick={() => list.setPlace({ relocation: !list.query.relocation, city: list.query.city })}
+          onClick={() =>
+            list.setPlace({ relocation: !list.query.relocation, city: list.query.city })
+          }
         >
           <Icon name="plane" />
-          Релокация · <span className="num">{formatCount(list.counts.relocation)}</span>
+          {t('Релокация')} · <span className="num">{formatCount(list.counts.relocation)}</span>
         </button>
       ) : null}
     </div>
@@ -100,17 +114,26 @@ function Foot({ list }: { readonly list: CompanyList }) {
   return (
     <>
       <p className="vl-cut">
-        <span>{`ещё ${formatCount(list.items.length % PAGE || PAGE)} в этой порции`}</span>
+        <span>
+          {t('ещё {count} в этой порции', { count: formatCount(list.items.length % PAGE || PAGE) })}
+        </span>
       </p>
       <div className="vl-foot">
         <Button icon="down" busy={list.moreBusy} onClick={() => void list.loadMore()}>
           <span>
-            {`Показать ещё ${Math.min(PAGE, left)} · осталось `}
-            <span className="num">{formatCount(left)}</span>
+            {rich(
+              t('Показать ещё {step} · осталось <n>{left}</n>', {
+                step: Math.min(PAGE, left),
+                left: formatCount(left),
+              }),
+              { n: (text) => <span className="num">{text}</span> },
+            )}
           </span>
         </Button>
       </div>
-      {list.moreFailed ? <StatusLine state="err" text="Не удалось загрузить. Нажмите ещё раз." /> : null}
+      {list.moreFailed ? (
+        <StatusLine state="err" text={t('Не удалось загрузить. Нажмите ещё раз.')} />
+      ) : null}
     </>
   );
 }
@@ -120,14 +143,14 @@ function CompanyTable({ list }: { readonly list: CompanyList }) {
   return (
     <>
       <table className="co-table">
-        <caption className="vh">Компании подборки</caption>
+        <caption className="vh">{t('Компании подборки')}</caption>
         <thead>
           <tr>
-            <th scope="col">Компания</th>
-            <th scope="col">Вакансий по вашим ролям</th>
-            <th scope="col">Знакомые</th>
+            <th scope="col">{t('Компания')}</th>
+            <th scope="col">{t('Вакансий по вашим ролям')}</th>
+            <th scope="col">{t('Знакомые')}</th>
             <th scope="col">
-              <span className="vh">Хочу в компанию</span>
+              <span className="vh">{t('Хочу в компанию')}</span>
             </th>
           </tr>
         </thead>
@@ -142,7 +165,12 @@ function CompanyTable({ list }: { readonly list: CompanyList }) {
           ))}
         </tbody>
       </table>
-      {want.failed ? <RetryLine text={`Не удалось сохранить отметку: ${want.failed.name}`} onRetry={want.retry} /> : null}
+      {want.failed ? (
+        <RetryLine
+          text={t('Не удалось сохранить отметку: {name}', { name: want.failed.name })}
+          onRetry={want.retry}
+        />
+      ) : null}
       <Foot list={list} />
     </>
   );
@@ -153,11 +181,13 @@ function RelocationEmpty({ city }: { readonly city: string | null }) {
   return (
     <div className="vl-empty" role="status">
       <p className="vl-empty-t">
-        {city ? 'В этом городе компаний с релокацией не нашли' : 'Компаний с релокацией в подборке не нашли'}
+        {city
+          ? t('В этом городе компаний с релокацией не нашли')
+          : t('Компаний с релокацией в подборке не нашли')}
       </p>
       <Link className="btn is-primary" to={buildNodePath('s07', {})}>
         <Icon name="desktop" />
-        Посмотреть удалённую работу
+        {t('Посмотреть удалённую работу')}
       </Link>
     </div>
   );
@@ -165,15 +195,20 @@ function RelocationEmpty({ city }: { readonly city: string | null }) {
 
 function Body({ list }: { readonly list: CompanyList }) {
   if (list.load === 'loading' && !list.items.length) {
-    return <StatusLine state="wait" text="Загружаем компании…" />;
+    return <StatusLine state="wait" text={t('Загружаем компании…')} />;
   }
-  if (list.load === 'error') return <RetryLine text="Не удалось загрузить компании" onRetry={list.retry} />;
-  if (!list.items.length && onlyByPlace(list.query)) return <RelocationEmpty city={list.query.city} />;
+  if (list.load === 'error')
+    return <RetryLine text={t('Не удалось загрузить компании')} onRetry={list.retry} />;
+  if (!list.items.length && onlyByPlace(list.query))
+    return <RelocationEmpty city={list.query.city} />;
   if (!list.items.length) {
-    const narrowed = list.query.search || list.query.filter !== 'all' || list.query.city || list.query.relocation;
+    const narrowed =
+      list.query.search || list.query.filter !== 'all' || list.query.city || list.query.relocation;
     return (
       <div className="vl-empty" role="status">
-        <p className="vl-empty-t">{narrowed ? 'Таких компаний в подборке нет' : 'В подборке пока нет компаний'}</p>
+        <p className="vl-empty-t">
+          {narrowed ? t('Таких компаний в подборке нет') : t('В подборке пока нет компаний')}
+        </p>
       </div>
     );
   }
@@ -192,9 +227,9 @@ export function CompanyListScreen() {
       <section className="col col-wide co-list" aria-labelledby="co-title">
         <h2 className="co-h" id="co-title">
           {list.query.relocation ? (
-            'Компании с релокацией'
+            t('Компании с релокацией')
           ) : all === undefined ? (
-            'Компании в подборке'
+            t('Компании в подборке')
           ) : (
             <>
               <span className="num">{formatCount(all)}</span>&nbsp;{companiesTitle(all)}
@@ -209,4 +244,3 @@ export function CompanyListScreen() {
     </div>
   );
 }
-

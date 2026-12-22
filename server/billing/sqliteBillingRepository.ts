@@ -1,3 +1,4 @@
+import type { InterfaceLanguage } from '../../shared/i18n/language';
 import { DatabaseSync } from 'node:sqlite';
 import { hasActiveProTrial, readProTrial, type ProTrialState } from './proTrial';
 import { randomUUID } from 'node:crypto';
@@ -68,6 +69,8 @@ export interface BillingRenewalReminder {
   userId: string;
   email: string;
   timezone: string | null;
+  username: string;
+  interfaceLanguage: InterfaceLanguage | null;
   planId: PaidPlanId;
   periodEnd: string;
   currency: PriceCurrency;
@@ -109,6 +112,8 @@ interface ReminderRow {
   user_id: string;
   email: string;
   timezone: string | null;
+  username: string;
+  interface_language: InterfaceLanguage | null;
   plan_id: PaidPlanId;
   period_end: string;
   price_currency: PriceCurrency;
@@ -509,6 +514,8 @@ export class SqliteBillingRepository {
           userId: row.user_id,
           email: row.email,
           timezone: row.timezone,
+          username: row.username,
+          interfaceLanguage: row.interface_language,
           planId: row.plan_id,
           periodEnd: row.period_end,
           currency: row.price_currency,
@@ -713,7 +720,7 @@ function dueReminderRows(
     : '';
   const verificationFilter = input.emailVerificationRequired ? 'AND v.verified_at IS NOT NULL' : '';
   return database.prepare(
-    `SELECT s.user_id, users.email, users.timezone, s.plan_id,
+    `SELECT s.user_id, users.email, users.timezone, users.username, users.interface_language, s.plan_id,
             s.current_period_ends_at AS period_end, last.price_currency
      FROM billing_subscriptions AS s
      JOIN users ON users.id = s.user_id

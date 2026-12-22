@@ -1,3 +1,6 @@
+import { t } from '../../../../shared/i18n/t';
+import { rich } from '../../i18n/rich';
+import { placeLabel } from '../../i18n/placeLabel';
 import { Fragment, useState } from 'react';
 import type { SavedRelocationScenario } from '../../../../shared/relocationScenario';
 import type { RelocationQuestionnaireResponse } from '../../relocation/relocationApi';
@@ -80,14 +83,16 @@ function Summary({
   const summary = costsSummary(values, net, skipped);
   if (summary.remaining === null) return null;
   return (
-    <dl className="rl-calc" aria-label="Итог трат">
+    <dl className="rl-calc" aria-label={t('Итог трат')}>
       <div className="rl-line is-sum">
-        <dt>Остаётся на жизнь</dt>
-        <dd className="rl-amt num">{formatMoney(summary.remaining, currency)} в месяц</dd>
+        <dt>{t('Остаётся на жизнь')}</dt>
+        <dd className="rl-amt num">
+          {t('{amount} в месяц', { amount: formatMoney(summary.remaining, currency) })}
+        </dd>
       </div>
       {summary.startCash !== null ? (
         <div className="rl-line is-sum">
-          <dt>Нужно на старте</dt>
+          <dt>{t('Нужно на старте')}</dt>
           <dd className="rl-amt num">{formatMoney(summary.startCash, currency)}</dd>
         </div>
       ) : null}
@@ -104,7 +109,7 @@ function CostRow(props: {
   readonly currency: string;
   readonly onEdit: () => void;
 }) {
-  const once = props.section.once ? '' : ' в месяц';
+  const amount = props.amount === null ? null : formatMoney(props.amount, props.currency);
   return (
     <li className="rl-cost">
       <span className="rl-cost-t">{props.section.label}</span>
@@ -114,9 +119,11 @@ function CostRow(props: {
           type="button"
           onClick={props.onEdit}
         >
-          {props.amount === null
-            ? 'Не про меня'
-            : `${formatMoney(props.amount, props.currency)}${once}`}
+          {amount === null
+            ? t('Не про меня')
+            : props.section.once
+              ? amount
+              : t('{amount} в месяц', { amount })}
         </button>
       </span>
     </li>
@@ -126,11 +133,13 @@ function CostRow(props: {
 function AddRow({ missing, onAdd }: { readonly missing: number; readonly onAdd: () => void }) {
   return (
     <li className="rl-cost">
-      <span className="rl-cost-t">Расходы</span>
+      <span className="rl-cost-t">{t('Расходы')}</span>
       <span className="rl-cost-a">
         <button className="row-act" type="button" onClick={onAdd}>
           <Icon name="plus" />
-          Добавить расходы · <span className="num">{missing}</span>
+          {rich(t('Добавить расходы · <n>{missing}</n>', { missing }), {
+            n: (text) => <span className="num">{text}</span>,
+          })}
         </button>
       </span>
     </li>
@@ -157,7 +166,10 @@ function CostList({ costs, target }: { readonly costs: Costs; readonly target: C
   );
   const adding = costs.editing?.kind === 'add';
   return (
-    <ul className="rl-costs" aria-label={`Траты: ${target.countryName}`}>
+    <ul
+      className="rl-costs"
+      aria-label={t('Траты: {countryName}', { countryName: placeLabel(target.countryName) })}
+    >
       {COST_SECTIONS.map((section) => {
         const skipped = isSkipped(section.key);
         const amount = skipped ? null : costs.values[section.key];
@@ -190,9 +202,9 @@ export function RelocationCosts(props: CostsProps) {
   return (
     <>
       <p className="rl-who">
-        <span>Кто едет: {whoLabel(target.family)}</span>
+        <span>{t('Кто едет: {who}', { who: whoLabel(target.family) })}</span>
         <button className="row-act" type="button" onClick={props.onWho}>
-          Изменить
+          {t('Изменить')}
         </button>
       </p>
       <CostList costs={costs} target={target} />

@@ -1,3 +1,5 @@
+import { t } from '../../../../../shared/i18n/t';
+import { rich } from '../../../i18n/rich';
 import { pressApply } from '../../apply/applyIntent';
 import { useEffect, type ReactNode } from 'react';
 import type { ApplicationStage } from '../../../../../shared/applicationStage';
@@ -24,7 +26,6 @@ export interface CompanyVacanciesProps {
 
 const PAGE = 20;
 const ENV = { currency: 'RUB', noRole: false } as const;
-const FIT_TIP = 'Совпадение требований вакансии с подтверждённым опытом профиля.';
 
 /** Деньги, формат и дата строки вакансии; пустая часть выпадает. */
 function vacancyParts(item: MatchedVacancyItem, rates: CurrencyRates | undefined) {
@@ -53,19 +54,38 @@ function RoleSub({ item, rates }: RowProps) {
   const parts: ReactNode[] = [
     money.text ? <Money money={money} key="money" /> : null,
     format || null,
-    date ? <span className="num" key="date">{date}</span> : null,
+    date ? (
+      <span className="num" key="date">
+        {date}
+      </span>
+    ) : null,
   ].filter(Boolean);
-  return <div className="row-sub">{parts.flatMap((part, index) => (index ? [' · ', part] : [part]))}</div>;
+  return (
+    <div className="row-sub">
+      {parts.flatMap((part, index) => (index ? [' · ', part] : [part]))}
+    </div>
+  );
 }
 
 /** «320–380 тыс. ₽ · 09.11» — другие вакансии: деньги и дата. */
 function OthersSub({ item, rates }: RowProps) {
   const { money, date } = vacancyParts(item, rates);
-  const parts: ReactNode[] = [money.text ? <Money money={money} key="money" /> : null, date || null].filter(Boolean);
-  return <div className="row-sub num">{parts.flatMap((part, index) => (index ? [' · ', part] : [part]))}</div>;
+  const parts: ReactNode[] = [
+    money.text ? <Money money={money} key="money" /> : null,
+    date || null,
+  ].filter(Boolean);
+  return (
+    <div className="row-sub num">
+      {parts.flatMap((part, index) => (index ? [' · ', part] : [part]))}
+    </div>
+  );
 }
 
-function RoleRow({ item, stage, rates }: RowProps & { readonly stage: ApplicationStage | undefined }) {
+function RoleRow({
+  item,
+  stage,
+  rates,
+}: RowProps & { readonly stage: ApplicationStage | undefined }) {
   const tag = applicationTag(stage);
   return (
     <li className="row co-vrow">
@@ -75,27 +95,42 @@ function RoleRow({ item, stage, rates }: RowProps & { readonly stage: Applicatio
       </div>
       <span className="co-vfit">
         <FitCell item={item} env={ENV} />
-        <InfoTip label="Как посчитано" text={FIT_TIP} />
+        <InfoTip
+          label={t('Как посчитано')}
+          text={t('Совпадение требований вакансии с подтверждённым опытом профиля.')}
+        />
       </span>
       {tag ? (
         <span className="tag ok">{tag}</span>
       ) : (
-        <Link className="btn" to={buildNodePath('o02', { responseId: item.cluster.id })} onClick={() => pressApply(item.cluster.id)}>
+        <Link
+          className="btn"
+          to={buildNodePath('o02', { responseId: item.cluster.id })}
+          onClick={() => pressApply(item.cluster.id)}
+        >
           <Icon name="responses" />
-          Откликнуться
+          {t('Откликнуться')}
         </Link>
       )}
     </li>
   );
 }
 
-export function OtherVacancies({ others, total, rates }: { readonly others: readonly MatchedVacancyItem[]; readonly total: number; readonly rates: CurrencyRates | undefined }) {
+export function OtherVacancies({
+  others,
+  total,
+  rates,
+}: {
+  readonly others: readonly MatchedVacancyItem[];
+  readonly total: number;
+  readonly rates: CurrencyRates | undefined;
+}) {
   if (total === 0) return null;
   return (
     <details className="more-n">
       <summary>
         <Icon name="down" />
-        {`Другие вакансии компании · ${formatCount(total)}`}
+        {t('Другие вакансии компании · {total}', { total: formatCount(total) })}
       </summary>
       <ul className="rows">
         {others.map((item) => (
@@ -122,25 +157,36 @@ export function CompanyVacancies(props: CompanyVacanciesProps) {
     <section className="mod" aria-labelledby="co-vac">
       {/* tabIndex: сюда переводит фокус «Откликнуться на вакансию» из пустых «Людей компании». */}
       <h3 className="mod-title" id="co-vac" tabIndex={-1}>
-        Вакансии по вашим ролям · <span className="num">{formatCount(total)}</span>
+        {rich(t('Вакансии по вашим ролям · <n>{total}</n>', { total: formatCount(total) }), {
+          n: (text) => <span className="num">{text}</span>,
+        })}
       </h3>
       {vacancies.length === 0 ? (
-        <p className="row-sub" role="status">Подходящих вакансий сейчас нет</p>
+        <p className="row-sub" role="status">
+          {t('Подходящих вакансий сейчас нет')}
+        </p>
       ) : (
         <ul className="rows co-vlist">
           {vacancies.map((item) => (
-            <RoleRow key={item.cluster.id} item={item} stage={applications[item.cluster.id]} rates={rates} />
+            <RoleRow
+              key={item.cluster.id}
+              item={item}
+              stage={applications[item.cluster.id]}
+              rates={rates}
+            />
           ))}
         </ul>
       )}
       {left > 0 ? (
         <div className="vl-foot">
           <Button icon="down" busy={moreBusy} onClick={onMore}>
-            <span>{`Показать ещё ${Math.min(PAGE, left)}`}</span>
+            <span>{t('Показать ещё {step}', { step: Math.min(PAGE, left) })}</span>
           </Button>
         </div>
       ) : null}
-      {moreFailed ? <StatusLine state="err" text="Не удалось загрузить. Нажмите ещё раз." /> : null}
+      {moreFailed ? (
+        <StatusLine state="err" text={t('Не удалось загрузить. Нажмите ещё раз.')} />
+      ) : null}
       <OtherVacancies others={props.others} total={props.othersTotal} rates={rates} />
     </section>
   );

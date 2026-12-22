@@ -1,13 +1,17 @@
+import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { SERVER_MINIFY } from './serverMinify.mjs';
 import { writePositions } from './bundlePositions.mjs';
 import { writeFingerprints } from './maintenanceFingerprint.mjs';
 import { assertReleaseFits } from './releaseSize.mjs';
+import { computeRulesFingerprint } from './rulesFingerprintBuild.mjs';
 import { REACT_PRODUCTION } from './reactProduction.mjs';
 import { permanentPagesAliasPlugin, writePermanentPages } from './permanentPagesBuild.mjs';
 import { assertBundlesCarry, computeRegistryFingerprint } from './registryFingerprintBuild.mjs';
 
 const release = process.env.VITE_OPENQAREER_RELEASE || 'local';
+// B901: отпечаток исходников правил разметки; разовые правки повторяются только при его смене.
+const rulesFingerprint = await computeRulesFingerprint();
 // B901: один отпечаток чтения реестра на оба файла.
 const registryFingerprint = await computeRegistryFingerprint();
 
@@ -21,6 +25,7 @@ const shared = {
   legalComments: 'none',
   define: {
     __OPENQAREER_RELEASE__: JSON.stringify(release),
+    __OPENQAREER_RULES_FP__: JSON.stringify(rulesFingerprint),
     __OPENQAREER_REGISTRY_FP__: JSON.stringify(registryFingerprint),
   },
   banner: {
@@ -53,6 +58,9 @@ await build({
   sourcesContent: false,
 });
 writePositions('dist/maintenance.mjs');
+if (!readFileSync('dist/maintenance.mjs', 'utf8').includes(JSON.stringify(rulesFingerprint))) {
+  throw new Error(`Отпечаток правил ${rulesFingerprint} не вшит в dist/maintenance.mjs`);
+}
 assertBundlesCarry(registryFingerprint, ['dist/server.mjs', 'dist/maintenance.mjs']);
 // B901: постоянные страницы для обслуживания: файл релиза, не код.
 await writePermanentPages('dist');
@@ -73,6 +81,12 @@ await build({
   ...shared,
   entryPoints: ['server/vacancies/hhFetchWorker.ts'],
   outfile: 'dist/hh-fetch-worker.mjs',
+});
+// B886: vacancy text fetch (request, body, JSON) on its own event loop; maintenance.mjs spawns it.
+await build({
+  ...shared,
+  entryPoints: ['server/vacancies/textFetchWorker.ts'],
+  outfile: 'dist/text-fetch-worker.mjs',
 });
 // B645: freehire pages pass, as a thread of the maintenance process and as its own unit
 // (deploy/bootstrap-freehire-pages.sh). Their shared chunks are part of the fingerprint.

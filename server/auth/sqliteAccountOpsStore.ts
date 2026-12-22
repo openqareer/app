@@ -6,6 +6,7 @@ import type {
   AccountOpsStore,
   AuditWrite,
   CandidateContact,
+  CandidateLanguageChoice,
   ConsentWrite,
   ProfileWrite,
   RevokeSessionResult,
@@ -121,6 +122,16 @@ export class SqliteAccountOpsStore implements AccountOpsStore {
       )
       .get(candidateId) as { timezone: string | null } | undefined;
     return row?.timezone ?? null;
+  }
+
+  async candidateLanguage(candidateId: string): Promise<CandidateLanguageChoice | null> {
+    const row = this.database
+      .prepare(
+        `SELECT username, interface_language AS "interfaceLanguage" FROM users
+         WHERE candidate_id = ? AND role = 'candidate' ORDER BY created_at DESC LIMIT 1`,
+      )
+      .get(candidateId) as unknown as CandidateLanguageChoice | undefined;
+    return row ? { ...row } : null;
   }
 
   async candidateContact(candidateId: string): Promise<CandidateContact | null> {
