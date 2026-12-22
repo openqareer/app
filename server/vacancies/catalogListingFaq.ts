@@ -6,6 +6,7 @@ import { interviewProfession, interviewProfessionPath } from '../../shared/inter
 import { salaryRolePath } from '../../shared/salaryMarketPublic';
 import { isRussianInterface } from '../../shared/i18n/dates';
 import { t } from '../../shared/i18n/t';
+import { catalogLanguage, siteHref } from './catalogSiteLinks';
 import { catalogNumber } from './catalogCopy';
 import { escapeHtml } from './catalogHtml';
 import { type Names } from './catalogListingNames';
@@ -19,9 +20,11 @@ interface Item {
   readonly answerHtml: string;
 }
 
-/** «Подробнее по городам» под ответом о зарплате. */
-const moreByCity = (path: string): string =>
-  `<a href="${escapeHtml(path)}">${escapeHtml(t('Подробнее по городам'))}</a>.`;
+/** «Подробнее по городам» под ответом о зарплате; без страницы на этом языке — без ссылки. */
+const moreByCity = (path: string): string => {
+  const href = siteHref(path);
+  return href ? ` <a href="${escapeHtml(href)}">${escapeHtml(t('Подробнее по городам'))}</a>.` : '';
+};
 
 function salaryItem(
   names: Names,
@@ -39,14 +42,14 @@ function salaryItem(
       median: catalogNumber(figures.median.rubPerMonth),
       sample: catalogNumber(figures.median.sample),
     });
-    return { question, answerHtml: `${escapeHtml(answer)} ${moreByCity(salaryPath)}` };
+    return { question, answerHtml: `${escapeHtml(answer)}${moreByCity(salaryPath)}` };
   }
   if (stats && stats.withSalary > 0) {
     // Меньше 30 вилок: медианы нет, говорим только, сколько вакансий называют зарплату.
     const answer = t('Зарплата указана в {count} вакансиях.', {
       count: catalogNumber(stats.withSalary),
     });
-    return { question, answerHtml: `${escapeHtml(answer)} ${moreByCity(salaryPath)}` };
+    return { question, answerHtml: `${escapeHtml(answer)}${moreByCity(salaryPath)}` };
   }
   return undefined;
 }
@@ -59,10 +62,18 @@ function countItem(page: CatalogPage, names: Names): Item {
           place: names.placePrep,
         })
       : t('Сколько вакансий сейчас в этом разделе?');
-  const answer = t(
-    '{count, plural, one {{shown} вакансия с открытых площадок и сайтов работодателей.} few {{shown} вакансии с открытых площадок и сайтов работодателей.} many {{shown} вакансий с открытых площадок и сайтов работодателей.} other {{shown} вакансии с открытых площадок и сайтов работодателей.}}',
-    { count: page.total, shown: catalogNumber(page.total) },
-  );
+  const values = { count: page.total, shown: catalogNumber(page.total) };
+  // B918: в корне другого языка это сумма по городам этого языка.
+  const answer =
+    catalogLanguage() && !page.listing
+      ? t(
+          '{count, plural, one {{shown} вакансия в городах из списка: с открытых площадок и сайтов работодателей.} few {{shown} вакансии в городах из списка: с открытых площадок и сайтов работодателей.} many {{shown} вакансий в городах из списка: с открытых площадок и сайтов работодателей.} other {{shown} вакансии в городах из списка: с открытых площадок и сайтов работодателей.}}',
+          values,
+        )
+      : t(
+          '{count, plural, one {{shown} вакансия с открытых площадок и сайтов работодателей.} few {{shown} вакансии с открытых площадок и сайтов работодателей.} many {{shown} вакансий с открытых площадок и сайтов работодателей.} other {{shown} вакансии с открытых площадок и сайтов работодателей.}}',
+          values,
+        );
   return { question, answerHtml: escapeHtml(answer) };
 }
 

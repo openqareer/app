@@ -1,6 +1,6 @@
 // B918: каталог и карточка на пяти языках — та же разметка, что на русском, без русских букв.
 import Fastify from 'fastify';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { inLanguage, registerRequestLanguage } from '../i18n/requestLanguage';
 import { CABINET_LANGUAGES, type CabinetLanguage } from '../../shared/i18n/language';
 import {
@@ -14,6 +14,13 @@ import {
   renderGoneDocument,
 } from './vacancyCatalogDocument';
 import { catalogFilterGroupsFromListings } from './vacancyCatalogFilters';
+
+// Все цели ссылок считаются переведёнными: сравнивается только перевод. Ссылки на непереведённые
+// страницы прячутся (правило B874), это проверяет vacancyCatalogLanguageRoute.test.ts.
+vi.mock('./catalogSiteLinks', async (original) => ({
+  ...(await original<typeof import('./catalogSiteLinks')>()),
+  siteHref: (path: string) => path,
+}));
 
 const FOREIGN = CABINET_LANGUAGES.filter((language) => language !== 'ru');
 const CYRILLIC = /[А-Яа-яЁё]/u;

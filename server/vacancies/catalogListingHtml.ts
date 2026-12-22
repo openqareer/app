@@ -11,6 +11,7 @@ import { salaryRolePath } from '../../shared/salaryMarketPublic';
 import { salaryCountryPathForPlace } from '../../shared/salaryPublicPages';
 import { t } from '../../shared/i18n/t';
 import { catalogNumber, countLabel, vacancyWord } from './catalogCopy';
+import { catalogLanguage, siteHref } from './catalogSiteLinks';
 import { isRussianInterface } from '../../shared/i18n/dates';
 import { escapeHtml } from './catalogHtml';
 import { ARROW, jobsTable } from './catalogListingJobs';
@@ -71,7 +72,7 @@ function crumbs(page: CatalogPage, names: Names): string {
     `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
   const sep = '<span aria-hidden="true">/</span>';
   const listing = page.listing;
-  const trail = [link('/', t('Главная'))];
+  const trail = [link(siteHref('/') ?? '/', t('Главная'))];
   if (!listing) {
     trail.push(`<span>${escapeHtml(t('Вакансии'))}</span>`);
   } else {
@@ -89,7 +90,15 @@ function crumbs(page: CatalogPage, names: Names): string {
 
 /** Под заголовком: число вакансий, с зарплатой и с вилкой, медиана. Чего нет в данных — не пишем. */
 function factsLine(page: CatalogPage, stats?: SalaryStats, figures?: SectionFacts): string {
-  const count = `<span><b>${catalogNumber(page.total)}</b> ${escapeHtml(vacancyWord(page.total))}</span>`;
+  // B918: в корне другого языка это сумма по городам этого языка, а не весь каталог.
+  const unit =
+    catalogLanguage() && !page.listing
+      ? t(
+          '{count, plural, one {вакансия в городах из списка} few {вакансии в городах из списка} many {вакансий в городах из списка} other {вакансии в городах из списка}}',
+          { count: page.total },
+        )
+      : vacancyWord(page.total);
+  const count = `<span><b>${catalogNumber(page.total)}</b> ${escapeHtml(unit)}</span>`;
   const salaried =
     page.listing && stats && stats.withSalary > 0
       ? `<span><b>${catalogNumber(stats.withSalary)}</b> ${escapeHtml(t('с зарплатой'))}` +
@@ -115,7 +124,7 @@ function alertStrip(page: CatalogPage, names: Names): string {
     : t('OpenQareer соберёт свежие вакансии и подготовит резюме под каждую.');
   return (
     `<aside class="al" aria-label="${escapeHtml(t('Подписка на вакансии'))}"><div><b>${escapeHtml(t('Новые вакансии каждый день'))}</b>` +
-    `<p>${escapeHtml(lead)}</p></div><a class="ps-btn" href="/signup?from=catalog&amp;alert=${role ? encodeURIComponent(role) : '1'}">${escapeHtml(t('Получать новые вакансии'))}</a></aside>`
+    `<p>${escapeHtml(lead)}</p></div><a class="ps-btn" href="${siteHref(`/signup?from=catalog&amp;alert=${role ? encodeURIComponent(role) : '1'}`)}">${escapeHtml(t('Получать новые вакансии'))}</a></aside>`
   );
 }
 
@@ -157,34 +166,39 @@ function prepCard(page: CatalogPage, names: Names, stats?: SalaryStats): string 
   const profession = role ? interviewProfession(role) : undefined;
   const genitive = names.roleGen;
   const country = salaryCountryPathForPlace(page.listing?.place);
-  const links = [
-    link(
+  const targets: [string, string][] = [
+    [
       '/tools/resume',
       genitive ? t('Резюме {role} по шаблону', { role: genitive }) : t('Резюме по шаблону'),
-    ),
-    link(
+    ],
+    [
       profession ? interviewProfessionPath(profession.slug) : '/tools/interview-questions',
       genitive
         ? t('Вопросы на собеседовании {role}', { role: genitive })
         : t('Вопросы на собеседовании'),
-    ),
-    link(
+    ],
+    [
       (role && stats?.salaryPage ? salaryRolePath(role) : undefined) ?? '/salaries',
       genitive && stats?.salaryPage
         ? t('Зарплаты {role} по городам', { role: genitive })
         : t('Зарплаты по профессиям'),
-    ),
-    ...(country ? [link(country.path, country.name)] : []),
+    ],
+    ...(country ? [[country.path, country.name] as [string, string]] : []),
   ];
+  const links = targets.flatMap(([path, text]) => {
+    const href = siteHref(path);
+    return href ? [link(href, text)] : [];
+  });
+  if (links.length === 0) return '';
   return `<div class="lv-card lv-side-like lv-hm"><h2>${escapeHtml(t('Подготовьтесь к отклику'))}</h2><div class="lv-prep">${links.join('')}</div></div>`;
 }
 
 /** Ссылка блока «в цифрах» на зарплаты: роль — её страница, иначе страна или общий раздел. */
-function salaryHref(page: CatalogPage, stats?: SalaryStats): string {
+function salaryHref(page: CatalogPage, stats?: SalaryStats): string | null {
   const role = page.listing?.role;
   const country = role ? undefined : salaryCountryPathForPlace(page.listing?.place);
-  return (
-    (role && stats?.salaryPage ? salaryRolePath(role) : undefined) ?? country?.path ?? '/salaries'
+  return siteHref(
+    (role && stats?.salaryPage ? salaryRolePath(role) : undefined) ?? country?.path ?? '/salaries',
   );
 }
 
@@ -213,7 +227,7 @@ function heroBlock(
   return (
     '<section class="lv-phero"><div class="ps-wrap"><div class="cat-vh"><div>' +
     `<h1>${escapeHtml(heading(page, names))}</h1>${factsLine(page, extras.stats, extras.figures)}</div>` +
-    `<a class="ps-btn is-primary is-lg" href="/signup?from=catalog${role ? `&amp;role=${encodeURIComponent(role)}` : ''}">${escapeHtml(t('Загрузить резюме'))}</a></div>` +
+    `<a class="ps-btn is-primary is-lg" href="${siteHref(`/signup?from=catalog${role ? `&amp;role=${encodeURIComponent(role)}` : ''}`)}">${escapeHtml(t('Загрузить резюме'))}</a></div>` +
     `${searchForm(page, names, extras.search)}</div></section>`
   );
 }

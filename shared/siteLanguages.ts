@@ -47,6 +47,12 @@ export const LOCALIZABLE_PATHS: readonly string[] = [
   '/legal/disclaimer',
 ];
 
+/**
+ * B918: корень каталога вакансий. Страница серверная (пререндера нет), русский адрес прежний,
+ * поэтому в `LOCALIZABLE_PATHS` его нет: hreflang связывает только языковые корни.
+ */
+export const CATALOG_ROOT_PATH = '/vacancies';
+
 /** Вход и регистрация переводятся, но в поиске не участвуют ни на одном языке. */
 export const NOINDEX_PATHS: readonly string[] = ['/login', '/signup'];
 
@@ -77,6 +83,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
       '/legal/privacy',
       '/legal/consent',
       '/legal/disclaimer',
+      CATALOG_ROOT_PATH,
     ],
     suggestion: {
       text: 'This site is also available in English.',
@@ -90,7 +97,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Deutsch',
     switcherLabel: 'Sprache',
     open: true,
-    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
+    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about', CATALOG_ROOT_PATH],
     suggestion: {
       text: 'Diese Website gibt es auch auf Deutsch.',
       action: 'Auf Deutsch ansehen',
@@ -103,7 +110,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Español',
     switcherLabel: 'Idioma',
     open: true,
-    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
+    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about', CATALOG_ROOT_PATH],
     suggestion: {
       text: 'Este sitio también está disponible en español.',
       action: 'Ver en español',
@@ -116,7 +123,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Português (Brasil)',
     switcherLabel: 'Idioma',
     open: true,
-    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
+    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about', CATALOG_ROOT_PATH],
     suggestion: {
       text: 'Este site também está disponível em português.',
       action: 'Ver em português',
@@ -129,7 +136,7 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     name: 'Français',
     switcherLabel: 'Langue',
     open: true,
-    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
+    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about', CATALOG_ROOT_PATH],
     suggestion: {
       text: 'Ce site est aussi disponible en français.',
       action: 'Voir en français',
@@ -181,7 +188,10 @@ export function switchTarget(
   const current = splitSitePath(pathname);
   if (current.code === code) return localizedPath(current.path, code);
   const { path } = current;
-  const has = siteLanguage(code, languages).translatedPaths.includes(path);
+  // B918: русский корень вакансий есть, хотя в `translatedPaths` русского его нет.
+  const has =
+    (code === SOURCE_SITE_LANGUAGE && path === CATALOG_ROOT_PATH) ||
+    siteLanguage(code, languages).translatedPaths.includes(path);
   return localizedPath(has ? path : '/', code);
 }
 

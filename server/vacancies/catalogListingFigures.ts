@@ -43,7 +43,7 @@ function half(median: SectionMedian): string {
   return `<p class="half">${escapeHtml(t('У половины вакансий'))} <span class="nb">${range}</span></p>`;
 }
 
-function medianColumn(facts: SectionFacts, salaryHref: string): string {
+function medianColumn(facts: SectionFacts, salaryHref: string | null): string {
   const median = facts.median;
   if (!median) return '';
   const value = `${grouped(median.rubPerMonth)}${NBSP}₽`;
@@ -51,7 +51,9 @@ function medianColumn(facts: SectionFacts, salaryHref: string): string {
     `<div><h3>${escapeHtml(t('Медиана зарплат'))}</h3>` +
     `<p class="big">${value} <small>${escapeHtml(t('в месяц'))}</small></p>` +
     half(median) +
-    `<a class="lv-link" href="${escapeHtml(salaryHref)}">${escapeHtml(t('Зарплаты по городам'))}</a>` +
+    (salaryHref
+      ? `<a class="lv-link" href="${escapeHtml(salaryHref)}">${escapeHtml(t('Зарплаты по городам'))}</a>`
+      : '') +
     `${sample(median.sample, facts.computedOn)}</div>`
   );
 }
@@ -104,7 +106,7 @@ export function figuresBlock(
   facts: SectionFacts | undefined,
   names: Names,
   sectionPath: string,
-  salaryHref: string,
+  salaryHref: string | null,
 ): string {
   if (!facts) return '';
   const columns = [
