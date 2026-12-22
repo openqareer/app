@@ -1,7 +1,7 @@
 /**
  * B912: a sitemap for Yandex alone. Its few clicks came from role lists and small towns
  * that the Google sitemap (150 busiest cities, 07.12) leaves out. The file is served at
- * /sitemaps/yandex-lists.xml and named nowhere: not in robots.txt, not in the index;
+ * /sitemaps/yandex-1.xml and named nowhere: not in robots.txt, not in the index;
  * it is added by hand in Yandex Webmaster.
  */
 import { placeSlugWithoutPostalCode } from '../../shared/postalPlace';

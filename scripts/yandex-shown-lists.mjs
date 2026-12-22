@@ -1,6 +1,6 @@
 /**
  * B912: writes server/seo/yandexShownLists.ts, the dated snapshot of catalog lists Yandex
- * showed (they go into yandex-lists.xml). It holds the last
+ * showed (they go into yandex-1.xml). It holds the last
  * 28 days. The server has no Yandex key, so the file is refreshed from here and
  * committed; the API gives 14 days, the file keeps the older dates.
  *
