@@ -6,6 +6,9 @@ import {
   type SeriesFetch,
 } from './cardSeries';
 import type { WorkdayDetailFetch, WorkdayDetailResponse } from './detailFetch';
+import { createBoardChannel } from './boardFetchInWorker';
+import type { BoardReply, BoardRequest } from './boardFetchProtocol';
+import type { BoardFetchThread } from './boardFetchThread';
 import type { DetailFormat } from './detailTextSources';
 
 /**
@@ -31,8 +34,8 @@ export type TextFetchReply =
   | { readonly id: number; readonly error: TextFetchErrorNote };
 
 export interface TextFetchWorkerHandle {
-  postMessage(message: TextFetchRequest): void;
-  on(event: 'message', listener: (message: TextFetchReply) => void): unknown;
+  postMessage(message: TextFetchRequest | BoardRequest): void;
+  on(event: 'message', listener: (message: TextFetchReply | BoardReply) => void): unknown;
   on(event: 'error', listener: (error: Error) => void): unknown;
   on(event: 'exit', listener: (code: number) => void): unknown;
   unref(): void;
@@ -49,6 +52,8 @@ export interface TextFetchInWorkerOptions {
 }
 
 export interface TextFetchInWorker {
+  /** B903: опрос досок ATS тем же потоком. */
+  readonly board: BoardFetchThread;
   readonly fetchDetail: WorkdayDetailFetch;
   readonly fetchSeries: SeriesFetch;
   /** Остановка процесса: поток снимается, ожидающие получают отказ сети. */
@@ -114,7 +119,7 @@ function createPendingTable() {
 function listen(
   current: TextFetchWorkerHandle,
   log: TextFetchInWorkerOptions['log'],
-  answer: (reply: TextFetchReply) => void,
+  answer: (reply: TextFetchReply | BoardReply) => void,
   drop: (name: string) => void,
 ): void {
   current.on('message', answer);
@@ -150,38 +155,73 @@ function fetchesOver(ask: AskThread, timeoutMs: number): TextFetchThread {
   };
 }
 
+/** Один живой поток на тексты и доски: поднимает, снимает и раздаёт его ответы. */
+function threadHolder(
+  options: TextFetchInWorkerOptions,
+  onReply: (reply: TextFetchReply | BoardReply) => void,
+  onDropped: (name: string) => void,
+) {
+  let worker: TextFetchWorkerHandle | undefined;
+
+  const drop = (current: TextFetchWorkerHandle, name: string): void => {
+    if (worker !== current) return;
+    worker = undefined;
+    onDropped(name);
+  };
+
+  return {
+    running: (): TextFetchWorkerHandle | undefined => worker,
+    drop,
+    ensure(): TextFetchWorkerHandle {
+      if (worker) return worker;
+      const current = options.spawn();
+      listen(current, options.log, onReply, (name) => drop(current, name));
+      worker = current;
+      return current;
+    },
+    /** Поток молчит: снять его, ждущие получат отказ. */
+    abandon(
+      current: TextFetchWorkerHandle,
+      message: string,
+      fields: Record<string, unknown>,
+    ): void {
+      options.log(fields, message);
+      drop(current, 'TimeoutError');
+      void current.terminate().catch(() => undefined);
+    },
+  };
+}
+
 export function createTextFetchInWorker(options: TextFetchInWorkerOptions): TextFetchInWorker {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const graceMs = options.graceMs ?? DEFAULT_GRACE_MS;
   const pending = createPendingTable();
-  let worker: TextFetchWorkerHandle | undefined;
   let closed = false;
   let nextId = 1;
 
-  /** Поток потерян: ждущие получают отказ сети, следующий запрос поднимет новый. */
-  const drop = (current: TextFetchWorkerHandle, name: string): void => {
-    if (worker !== current) return;
-    worker = undefined;
-    pending.rejectAll(name);
-  };
+  const holder = threadHolder(
+    options,
+    (reply) => ('kind' in reply ? board.onMessage(reply) : pending.answer(reply)),
+    /** Поток потерян: ждущие получают отказ сети, следующий запрос поднимет новый. */
+    (name) => {
+      pending.rejectAll(name);
+      if (!closed) board.onLost(name);
+    },
+  );
+  const board = createBoardChannel({
+    post: (message) => holder.ensure().postMessage(message),
+    discard: () => {
+      const current = holder.running();
+      if (current) holder.abandon(current, 'board-fetch-thread-stuck', {});
+    },
+  });
 
-  const ensureWorker = (): TextFetchWorkerHandle => {
-    if (worker) return worker;
-    const current = options.spawn();
-    listen(current, options.log, pending.answer, (name) => drop(current, name));
-    worker = current;
-    return current;
-  };
-
-  const onStuck = (url: string, current: TextFetchWorkerHandle): void => {
-    options.log({ host: new URL(url).host }, 'text-fetch-worker-timeout');
-    drop(current, 'TimeoutError');
-    void current.terminate().catch(() => undefined);
-  };
+  const onStuck = (url: string, current: TextFetchWorkerHandle): void =>
+    holder.abandon(current, 'text-fetch-worker-timeout', { host: new URL(url).host });
 
   const ask: AskThread = (url, waitMs, request) => {
     if (closed) return Promise.reject(errorFrom({ name: 'WorkerClosed' }));
-    const current = ensureWorker();
+    const current = holder.ensure();
     const id = nextId++;
     return new Promise((resolve, reject) => {
       const entry: Pending = {
@@ -198,11 +238,12 @@ export function createTextFetchInWorker(options: TextFetchInWorkerOptions): Text
 
   const close = async (): Promise<void> => {
     closed = true;
-    const current = worker;
+    board.close();
+    const current = holder.running();
     if (!current) return;
-    drop(current, 'WorkerClosed');
+    holder.drop(current, 'WorkerClosed');
     await current.terminate().catch(() => undefined);
   };
 
-  return { ...fetchesOver(ask, timeoutMs), close };
+  return { ...fetchesOver(ask, timeoutMs), board, close };
 }

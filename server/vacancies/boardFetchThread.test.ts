@@ -1,0 +1,169 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Worker } from 'node:worker_threads';
+import { build } from 'esbuild';
+import { describe, expect, it } from 'vitest';
+import type { VacancySourceConfig } from '../domain/unifiedVacancy';
+import { withAtsRequest } from './atsRequestPacing';
+import { BoardThreadLost } from './boardFetchInWorker';
+import type { BoardReply, BoardRequest } from './boardFetchProtocol';
+import { readsInThread, withBoardThread } from './boardFetchThread';
+import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
+import { ReadingStopped } from './stopReading';
+import { newSyncRecord, runTracked, settleChannelTime } from './syncStages';
+import { createTextFetchInWorker, type TextFetchWorkerHandle } from './textFetchInWorker';
+
+function board(id: string): VacancySourceConfig {
+  return {
+    id,
+    name: id,
+    type: 'json_api',
+    enabled: true,
+    targetUrl: 'https://boards-api.greenhouse.io/x',
+    refreshIntervalMinutes: 720,
+    itemsFoundTotal: 0,
+    itemsActiveTotal: 0,
+  };
+}
+
+function fakeThread() {
+  const sent: BoardRequest[] = [];
+  const listeners: Record<string, (value: never) => void> = {};
+  const handle: TextFetchWorkerHandle = {
+    postMessage: (message) => void sent.push(message as BoardRequest),
+    on: (event: string, listener: (value: never) => void) => (listeners[event] = listener),
+    unref: () => undefined,
+    terminate: async () => 0,
+  };
+  const thread = createTextFetchInWorker({ spawn: () => handle, log: () => undefined });
+  const reply = (message: BoardReply): void => listeners['message']!(message as never);
+  const crash = (): void => listeners['error']!(new RangeError('heap') as never);
+  return { thread, sent, reply, crash };
+}
+
+const zero = {
+  networkMs: 0,
+  pauseMs: 0,
+  queueMs: 0,
+  writeMs: 0,
+  writeBusyMs: 0,
+  handoffMs: 0,
+  otherMs: 0,
+  stalledMs: 0,
+};
+
+describe('B903 — опрос досок в потоке', () => {
+  it('поток берёт доски ATS, кроме площадок со своим темпом в адаптере', () => {
+    expect(readsInThread(board('ats-greenhouse-acme'))).toBe(true);
+    expect(readsInThread(board('ats-tenstreet-acme'))).toBe(false);
+    expect(readsInThread({ ...board('src-linkedin'), type: 'career_site' })).toBe(false);
+  });
+
+  it('упавший поток возвращает чтение в главный и пишет в журнал', async () => {
+    const { thread, crash } = fakeThread();
+    const log: string[] = [];
+    const fetcher = withBoardThread(
+      async () => [],
+      thread.board,
+      (_fields, message) => log.push(message),
+    );
+    const reading = fetcher(board('ats-greenhouse-acme'));
+    crash();
+
+    await expect(reading).resolves.toEqual([]);
+    expect(log).toEqual(['board-fetch-thread-fallback']);
+  });
+
+  it('после трёх падений потока чтения идут прямо в главный', async () => {
+    const { thread, crash } = fakeThread();
+    for (let i = 0; i < 3; i += 1) {
+      const reading = thread.board.fetch(board('ats-greenhouse-acme'));
+      crash();
+      await expect(reading).rejects.toBeInstanceOf(BoardThreadLost);
+    }
+    await expect(thread.board.fetch(board('ats-greenhouse-acme'))).rejects.toMatchObject({
+      reason: 'given_up',
+    });
+  });
+
+  it('остановка службы даёт «не дочитано», а не ошибку площадки и не пустой список', async () => {
+    const { thread } = fakeThread();
+    const reading = thread.board.fetch(board('ats-greenhouse-acme'));
+    void thread.close();
+    await expect(reading).rejects.toBeInstanceOf(ReadingStopped);
+    await expect(thread.board.fetch(board('ats-greenhouse-acme'))).rejects.toBeInstanceOf(
+      ReadingStopped,
+    );
+  });
+
+  it('429, увиденный потоком, закрывает площадку и для главного потока', async () => {
+    const { thread, sent, reply } = fakeThread();
+    const reading = thread.board.fetch(board('ats-recruitee-acme'));
+    reply({ kind: 'gate-acquire', gate: 1, provider: 'recruitee', robotsDelayMs: 0 });
+    await expect.poll(() => sent.some((message) => message.kind === 'gate-go')).toBe(true);
+    reply({
+      kind: 'gate-release',
+      gate: 1,
+      error: { name: 'Error', message: 'limited', statusCode: 429, retryAfter: '3600' },
+    });
+    reply({
+      kind: 'board-done',
+      id: 1,
+      reading: [],
+      time: zero,
+    });
+    await reading;
+
+    await expect(withAtsRequest('recruitee', async () => 'sent')).rejects.toMatchObject({
+      statusCode: 429,
+    });
+  });
+
+  it('части времени берутся из потока, ожидание приёма идёт отдельно', async () => {
+    const { thread, reply } = fakeThread();
+    const record = newSyncRecord('ats_greenhouse');
+    const reading = runTracked(record, async () => {
+      const fetched = thread.board.fetch(board('ats-greenhouse-acme'));
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      reply({ kind: 'board-done', id: 1, reading: [], time: { ...zero, networkMs: 20 } });
+      return fetched;
+    });
+    await reading;
+
+    const time = settleChannelTime(record);
+    expect(time.networkMs).toBe(20);
+    expect(time.handoffMs).toBeGreaterThanOrEqual(5);
+  });
+
+  it('настоящий поток поднимается, читает доску и возвращает ошибку сети', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'oq-board-fetch-'));
+    const file = join(directory, 'text-fetch-worker.mjs');
+    const databasePath = join(directory, 'pool.db');
+    new SqliteVacancyPoolStore({ databasePath }).close();
+    await build({
+      entryPoints: [join(import.meta.dirname, 'textFetchWorker.ts')],
+      bundle: true,
+      platform: 'node',
+      format: 'esm',
+      outfile: file,
+      logLevel: 'error',
+      banner: {
+        js: "import { createRequire as c } from 'node:module'; const require = c(import.meta.url);",
+      },
+    });
+    const thread = createTextFetchInWorker({
+      spawn: () => new Worker(file, { workerData: { databasePath } }),
+      log: () => undefined,
+    });
+    try {
+      // Имя из зоны .local наружу не уходит: ошибка доказывает, что чтение прошло через поток.
+      await expect(thread.board.fetch(board('ats-icims-printer.local'))).rejects.toThrow(
+        /fetch failed|vacancy_source_host_not_public/,
+      );
+    } finally {
+      await thread.close();
+      rmSync(directory, { recursive: true, force: true });
+    }
+  }, 120_000);
+});

@@ -7,6 +7,12 @@ import {
   type TextFetchReply,
   type TextFetchRequest,
 } from './textFetchInWorker';
+import { createBoardWorkerSide } from './boardFetchWorkerSide';
+import type { BoardRequest } from './boardFetchProtocol';
+import { buildMultiSourceFetcher } from './multiSourceFetcher';
+import { openKnownVacancyReader } from './knownVacancyReader';
+import { searchHhVacancies } from '../connectors/hhVacancySearch';
+import { searchRemotiveVacancies } from '../connectors/remotiveVacancySearch';
 
 /**
  * B886: поток дочитки текста (dist/text-fetch-worker.mjs). Соединение, срок запроса, чтение тела
@@ -19,7 +25,17 @@ function startWorker(): void {
   const fetchDetail = createDetailFetch(
     (workerData as { timeoutMs?: number } | undefined)?.timeoutMs,
   );
-  port.on('message', (request: TextFetchRequest) => {
+  const databasePath = (workerData as { databasePath?: string } | undefined)?.databasePath;
+  const board = databasePath
+    ? createBoardWorkerSide(
+        (reply) => port.postMessage(reply),
+        buildMultiSourceFetcher(searchHhVacancies, searchRemotiveVacancies, undefined, {
+          getKnownVacancy: openKnownVacancyReader(databasePath),
+        }),
+      )
+    : undefined;
+  port.on('message', (request: TextFetchRequest | BoardRequest) => {
+    if ('kind' in request) return board?.(request);
     const { id } = request;
     if ('series' in request) {
       void readSeries(request.series, fetchDetail).then(

@@ -52,6 +52,7 @@ import { RobotsPolicyLoader, type RobotsFetcher } from './robotsPolicyLoader';
 import { SqliteVacancyPoolStore, type PoolWriteEvent } from './sqliteVacancyPoolStore';
 import type { RenderScriptPage } from './scriptPageRenderer';
 import type { TextFetchThread } from './textFetchInWorker';
+import { withBoardThread, type BoardFetchThread } from './boardFetchThread';
 
 export interface ComposedVacancyEngine {
   readonly engine: MultiSourceVacancyEngine;
@@ -83,6 +84,8 @@ export interface ComposeVacancyEngineOptions {
   readonly hhDirect?: HhSearchTransport;
   /** B886: запрос и разбор текста вакансий в своём потоке; без него — прежний путь. */
   readonly textFetchThread?: TextFetchThread;
+  /** B903: доски ATS читает поток. */
+  readonly boardFetchThread?: BoardFetchThread;
   /** Остановка процесса (B759): обход hh сохраняет курсор по прочитанному и выходит. */
   readonly signal?: AbortSignal;
   /** Ожидание между транзакциями записи кластеров: только у фонового процесса. */
@@ -168,7 +171,11 @@ export function buildRegistry(
   inputs: RegistryInputs,
   defaults: readonly RegisteredVacancySource[] = DEFAULT_VACANCY_SOURCES,
 ): RegisteredVacancySource[] {
-  const planned = planCompanyChannels(defaults, inputs.companies, verifiedCompanySourceEnvironment()).sources;
+  const planned = planCompanyChannels(
+    defaults,
+    inputs.companies,
+    verifiedCompanySourceEnvironment(),
+  ).sources;
   const known = new Set(planned.map((source) => source.id));
   return [...planned, ...inputs.adminSources.filter((source) => !known.has(source.id))];
 }
@@ -195,6 +202,13 @@ function registryFingerprintForEnvironment(): string {
  * второй процесс неизбежно разошёлся бы с первым по набору площадок или
  * настройкам обхода — а расходятся они молча.
  */
+/** B903: с потоком опроса доски ATS читает он, остальное — этот процесс. */
+function engineFetcher(options: ComposeVacancyEngineOptions, build: () => SourceFetcher) {
+  return withBoardThread(options.fetcher ?? build(), options.boardFetchThread, (fields, event) =>
+    console.warn(JSON.stringify({ event, ...fields })),
+  );
+}
+
 function buildFetcher(
   options: ComposeVacancyEngineOptions,
   hhCrawlCoordinator: HhCrawlCoordinator,
@@ -270,7 +284,12 @@ function registryFor(options: ComposeVacancyEngineOptions): RegisteredVacancySou
         adminSources: readAdminInputs(options.databasePath, snapshot.inputs.adminSources),
       });
       log?.info(
-        { source: 'снимок', ageMs: snapshot.ageMs, companies: snapshot.inputs.companies.length, sources: sources.length },
+        {
+          source: 'снимок',
+          ageMs: snapshot.ageMs,
+          companies: snapshot.inputs.companies.length,
+          sources: sources.length,
+        },
         'registry-loaded',
       );
       return sources;
@@ -326,9 +345,9 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
       : {}),
     // Во время паузы бюджета LinkedIn-источники не занимают места в волне (B622).
     holdSource: holdForWorker(options),
-    fetcher:
-      options.fetcher ??
+    fetcher: engineFetcher(options, () =>
       buildFetcher(options, hhCrawlCoordinator, poolJobs.read, (id) => pool.getVacancy(id)),
+    ),
     pool,
     // Право обхода спрашивается у самой площадки, а не берётся из записи,
     // сделанной когда-то руками; `Crawl-delay` тоже приходит оттуда (B204).
