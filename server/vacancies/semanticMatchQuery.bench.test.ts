@@ -14,7 +14,7 @@ import { timeBudget } from '../../shared/testing/timeBudget';
  * До правки (`IN (...)` + `GROUP BY` по всем функциям сразу, один общий
  * `ORDER BY ... LIMIT`, см. git history этого файла): 957-1542 мс. После
  * правки (ветка UNION ALL на функцию, каждая со своим `ORDER BY published_ms
- * DESC LIMIT` по индексу `vacancy_semantic_match`): 3-9 мс на этом же наборе.
+ * DESC LIMIT` по индексу `vacancy_semantic_match_cover`): 3-9 мс на этом же наборе.
  */
 describe.skipIf(!process.env.BENCH)('buildSemanticMatchQuery bench (B267 S3)', () => {
   const ROW_COUNT = 750_000;

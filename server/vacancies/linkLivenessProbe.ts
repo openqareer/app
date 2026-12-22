@@ -77,6 +77,16 @@ export const DEFAULT_LINK_SAMPLE = 20;
  */
 const DEFAULT_LINK_CONCURRENCY = 2;
 
+/** `…myworkdayjobs.com/job/…` без имени доски отвечает 404 на открытую вакансию. */
+function isSitelessWorkdayUrl(raw: string): boolean {
+  try {
+    const url = new URL(raw);
+    return url.hostname.endsWith('.myworkdayjobs.com') && url.pathname.startsWith('/job/');
+  } catch {
+    return false;
+  }
+}
+
 export function judgeLinkOutcome(outcome: LinkProbeOutcome, url?: string): LinkJudgement {
   const { status } = outcome;
   if (outcome.pageSignal === 'challenge') {
@@ -99,6 +109,9 @@ export function judgeLinkOutcome(outcome: LinkProbeOutcome, url?: string): LinkJ
     redirectsToList(url, outcome.location)
   ) {
     return { verdict: 'gone', reason: `Объявление снято: переход ${status} на список` };
+  }
+  if ((status === 404 || status === 410) && url && isSitelessWorkdayUrl(url)) {
+    return { verdict: 'unknown', reason: 'Адрес Workday без имени доски: ответ 404 ничего не значит' };
   }
   if (status === 404 || status === 410) {
     return { verdict: 'gone', reason: `Объявление снято: ответ ${status}` };

@@ -1,5 +1,6 @@
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
 import { buildJsonVacancy, fromIso, fromLooseDate } from './jsonVacancyRecord';
+import { workdayPublicUrl } from './jsonSourceAdapters';
 import { parseDouCompanyVacanciesHtml } from './douVacanciesAdapter';
 import { withRequestTimeout } from './requestTimeout';
 // SSRF: адреса досок берутся со страницы сайта, поэтому каждый fetch модуля проверяемый.
@@ -338,12 +339,15 @@ async function fetchWorkdayAts(
   if (!json) return [];
   const postings = json.jobPostings || [];
   if (!Array.isArray(postings) || postings.length === 0) return [];
-  return postings.map((job: Record<string, unknown>) => {
+  // Берётся только первая страница из 20; `total` называет, сколько вакансий на доске.
+  const truncated = Number(json.total) > postings.length;
+  const vacancies = postings.map((job: Record<string, unknown>) => {
     const bullets = Array.isArray(job.bulletFields) ? job.bulletFields : [];
     const extId = String(bullets[0] || job.title || '');
     const title = String(job.title || 'Specialist');
     const relPath = String(job.externalPath || '');
-    const jobUrl = ats.endpointUrl.split('/wday/')[0] + relPath;
+    // B878: без имени доски адрес Workday всегда отвечает 404 (darktrace, accenture).
+    const jobUrl = workdayPublicUrl(ats.endpointUrl, relPath);
     const location = Array.isArray(job.locationsText)
       ? job.locationsText.join(', ')
       : String(job.locationsText || '');
@@ -362,6 +366,8 @@ async function fetchWorkdayAts(
       publishedAt: observedAt,
     });
   });
+  if (truncated) markPartialReading(vacancies);
+  return vacancies;
 }
 
 async function fetchGreenhouseAts(

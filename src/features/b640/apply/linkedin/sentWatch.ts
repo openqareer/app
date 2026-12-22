@@ -26,18 +26,50 @@ export async function watchUntilSent(watch: SentWatch): Promise<void> {
   }
 }
 
-/** Пока готовая форма открыта, следит за окном; `jobId = null` — следить не за чем. */
-export function useSentWatch(jobId: string | null, onSent: (appliedAt?: string) => void): void {
+interface CurrentWatch {
+  readonly jobId: string;
+  readonly stop: AbortController;
+  /** Кому сообщить: экран, открытый последним для этой вакансии. */
+  readonly listener: { onSent: (appliedAt?: string) => void };
+}
+
+/** Окно LinkedIn одно, поэтому и наблюдение одно; живёт вне экрана: форму досылают и уйдя с него. */
+let current: CurrentWatch | null = null;
+
+/** Окно уходит на новое заполнение или отправку: прежняя форма в нём кончилась. */
+export function stopSentWatch(): void {
+  current?.stop.abort();
+  current = null;
+}
+
+function startSentWatch(jobId: string, listener: CurrentWatch['listener']): void {
+  stopSentWatch();
+  const watch: CurrentWatch = { jobId, listener, stop: new AbortController() };
+  current = watch;
+  void watchUntilSent({
+    check: () => checkEasyApplySent(jobId),
+    onSent: (appliedAt) => watch.listener.onSent(appliedAt),
+    signal: watch.stop.signal,
+  }).finally(() => {
+    if (current === watch) current = null;
+  });
+}
+
+/**
+ * Пока готовая форма открыта (`active`), следит за окном. Уход с экрана наблюдение не прекращает;
+ * вернувшийся на ту же вакансию экран получает отметку вместо прежнего.
+ */
+export function useSentWatch(
+  jobId: string | null,
+  active: boolean,
+  onSent: (appliedAt?: string) => void,
+): void {
   const latest = useRef(onSent);
   latest.current = onSent;
   useEffect(() => {
-    if (!jobId) return undefined;
-    const left = new AbortController();
-    void watchUntilSent({
-      check: () => checkEasyApplySent(jobId),
-      onSent: (appliedAt) => latest.current(appliedAt),
-      signal: left.signal,
-    });
-    return () => left.abort();
-  }, [jobId]);
+    if (!jobId) return;
+    const listener = { onSent: (appliedAt?: string) => latest.current(appliedAt) };
+    if (active) startSentWatch(jobId, listener);
+    else if (current?.jobId === jobId) current.listener.onSent = listener.onSent;
+  }, [jobId, active]);
 }
