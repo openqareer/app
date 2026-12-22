@@ -5,10 +5,12 @@
  * page script appends its rows in place, so a reader without scripts (and a crawler) walks the
  * same list page by page.
  */
-import { FORMAT_LABEL, workFormatOf } from '../../shared/workFormat';
+import { workFormatOf } from '../../shared/workFormat';
 import { employerLabel, EMPLOYER_NOT_NAMED } from '../../shared/employerLabel';
 import { publicEmployerName } from '../../shared/privateEmployer';
 import { t } from '../../shared/i18n/t';
+import { isRussianInterface } from '../../shared/i18n/dates';
+import { shownEmployer, shownWorkFormat } from './catalogLabels';
 import { escapeHtml } from './catalogHtml';
 import { catalogPlaceOf } from './vacancyCatalogFacets';
 import { placeDisplayName } from './catalogPlaceName';
@@ -40,11 +42,13 @@ export function regionCell(entry: CatalogEntry): string {
     .filter(Boolean);
   const names: string[] = [];
   for (const part of parts) {
-    const place = catalogPlaceOf({ ...entry, location: part, isRemote: false });
+    // Справочные названия русские: на других языках город стоит так, как написал источник.
+    const place = isRussianInterface()
+      ? catalogPlaceOf({ ...entry, location: part, isRemote: false })
+      : null;
     // B912: a place we know is named as in the list's heading; anything else as the source wrote it.
-    const name = place
-      ? placeDisplayName(place.slug, place.label)
-      : ((parts.length > 1 ? part.split(',')[0]?.trim() : part.trim()) ?? '');
+    const published = parts.length > 1 || !isRussianInterface() ? part.split(',')[0] : part;
+    const name = place ? placeDisplayName(place.slug, place.label) : (published?.trim() ?? '');
     const shown = name ? name.charAt(0).toUpperCase() + name.slice(1) : '';
     if (shown && !names.includes(shown)) names.push(shown);
   }
@@ -81,14 +85,13 @@ export function formatCell(entry: CatalogEntry): string {
   });
   return format === 'unknown'
     ? notStated(t('Не указан'))
-    : `<span>${escapeHtml(FORMAT_LABEL[format])}</span>`;
+    : `<span>${escapeHtml(shownWorkFormat(format))}</span>`;
 }
 
 function companyCell(entry: CatalogEntry): string {
-  const name = employerLabel(publicEmployerName(entry.company));
-  return name === EMPLOYER_NOT_NAMED
+  return employerLabel(publicEmployerName(entry.company)) === EMPLOYER_NOT_NAMED
     ? notStated(t('Не указана'))
-    : `<span>${escapeHtml(name)}</span>`;
+    : `<span>${escapeHtml(shownEmployer(entry.company))}</span>`;
 }
 
 /** Ссылка на окно «Узнать совпадение»; без скриптов ведёт на регистрацию. */
@@ -101,7 +104,7 @@ function matchButton(entry: CatalogEntry): string {
 }
 
 function jobData(entry: CatalogEntry): string {
-  const meta = [employerLabel(publicEmployerName(entry.company)), entry.location?.split(',')[0]]
+  const meta = [shownEmployer(entry.company), entry.location?.split(',')[0]]
     .filter(Boolean)
     .join(' · ');
   return escapeHtml(
