@@ -1630,10 +1630,24 @@ export class MultiSourceVacancyEngine {
   }
 
   /**
+   * B891: из какой записи читать текст: из самой вакансии, а когда основную вакансию склейки сняли —
+   * из заменившей её.
+   */
+  public textRecordIdFor(recordId: string): string {
+    if (this.pool.getVacancy(recordId)) return recordId;
+    const clusterId = `cluster-${recordId}`;
+    const cluster =
+      this.clusters.find((item) => item.id === clusterId) ??
+      this.getPublicCatalogCluster(clusterId);
+    return cluster?.textRecordId ?? recordId;
+  }
+
+  /**
    * Дочитывает одну hh-карточку по явному действию кандидата и кладёт текст в
    * ту же запись пула. Никакого фонового обхода: один id — один запрос.
    */
-  public loadVacancyDescription(id: string): Promise<VacancyDescriptionLoadResult> {
+  public loadVacancyDescription(requested: string): Promise<VacancyDescriptionLoadResult> {
+    const id = this.textRecordIdFor(requested);
     const existing = this.pool.getVacancy(id);
     if (!existing || existing.provenance.sourceId !== 'src-hh-search' || !this.descriptionLoader) {
       return Promise.resolve({

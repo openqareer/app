@@ -43,7 +43,7 @@ export const DE_CONTENT: SiteContent = {
     lead: 'Sie wissen nicht, worauf Sie sich bewerben sollen? Laden Sie Ihren Lebenslauf hoch oder erzählen Sie von Ihrer Arbeit. Sie sehen die Rollen, die Ihre Erfahrung trägt, offene Stellen mit Match-Wert und für die, die Sie wählen, einen angepassten Lebenslauf und ein Anschreiben, die Sie vor dem Senden prüfen.',
     primary: 'Passende Rollen finden',
     howKicker: 'So funktioniert es',
-    howHeading: 'Fünf Schritte vom Lebenslauf zum Angebot',
+    howHeading: 'Fünf Schritte vom Lebenslauf zum Jobangebot',
     howLead:
       'Sie laden einen Lebenslauf hoch und wählen Stellen, wir bereiten die Unterlagen vor. Die Bewerbungen schicken Sie ab und mit den Arbeitgebern sprechen Sie selbst.',
     steps: [
@@ -103,7 +103,7 @@ export const DE_CONTENT: SiteContent = {
     description:
       'Free ohne Zeitbegrenzung sowie Standard, Pro und Max: Abgleich mit Stellen, angepasster Lebenslauf und Anschreiben, KI-Karrierecoach und Interviewtraining.',
     kicker: 'Preise',
-    heading: 'Von der Rollenwahl bis zum Angebot',
+    heading: 'Von der Rollenwahl bis zum Jobangebot',
     lead: 'Starten Sie kostenlos: Sehen Sie, welche Rollen Ihre Erfahrung trägt, und öffnen Sie passende Stellen. Einen kostenpflichtigen Tarif wählen Sie, wenn Sie mehr Bewerbungen, Rollen und Interviewtraining brauchen.',
     recommended: 'Empfohlen',
     stepsHeading: 'So läuft eine Bewerbung in jedem Tarif ab',
@@ -177,7 +177,7 @@ export const DE_CONTENT: SiteContent = {
         'Match-Wert für Stellen: alle Rollen',
         'Angepasster Lebenslauf und Anschreiben: 150 im Monat',
         'Interviewtraining: 15 im Monat',
-        'Wahrscheinliche Interviewfragen und Fähigkeitenchecks',
+        'Interviewfragen und Fähigkeitenchecks',
         'KI-Karrierecoach: 40 Gespräche im Monat',
       ],
       action: 'Pro wählen',
