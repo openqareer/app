@@ -33,6 +33,7 @@ function readTaleoText(payload: unknown): string {
 
 export const TALEO_DETAIL: DetailTextSource = {
   format: 'html',
+  threadPace: { id: 'ats-taleo', perTick: 3 },
   detailUrl: (_sourceId, vacancy) => {
     try {
       const url = new URL(vacancy.url);

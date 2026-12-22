@@ -20,6 +20,7 @@ import {
   localizedDocumentFile,
   SOURCE_SITE_LANGUAGE,
   splitSitePath,
+  siteLanguage,
 } from '../../shared/siteLanguages';
 import { applyLandingStats, deferEntryScript, stripPageHints } from '../../shared/landingStats';
 import { getLandingStats } from '../landing/landingStatsCache';
@@ -99,6 +100,27 @@ interface AuthHead {
   readonly description: string;
 }
 
+type HeadText = readonly [title: string, description: string];
+
+/** Головы четырёх страниц входа по их заголовкам и описаниям. */
+function authHeads(
+  login: HeadText,
+  signup: HeadText,
+  verify: HeadText,
+  reset: HeadText,
+): Readonly<Record<string, AuthHead>> {
+  const head = ([title, description]: HeadText): AuthHead => ({
+    title: `${title} · OpenQareer`,
+    description,
+  });
+  return {
+    '/login': head(login),
+    '/signup': head(signup),
+    '/verify-email': head(verify),
+    '/reset-password': head(reset),
+  };
+}
+
 const AUTH_HEADS: Readonly<Record<TranslatedAuthLanguage, Readonly<Record<string, AuthHead>>>> = {
   en: {
     '/login': {
@@ -118,6 +140,27 @@ const AUTH_HEADS: Readonly<Record<TranslatedAuthLanguage, Readonly<Record<string
       description: 'Set a new password for your OpenQareer account.',
     },
   },
+  es: authHeads(
+    ['Iniciar sesión', 'Entra en tu cuenta de OpenQareer.'],
+    ['Crear una cuenta', 'Crea tu cuenta de OpenQareer y sube tu currículum.'],
+    ['Confirmar el correo', 'Introduce el código del correo para confirmar tu dirección.'],
+    ['Restablecer la contraseña', 'Define una contraseña nueva para tu cuenta de OpenQareer.'],
+  ),
+  'pt-br': authHeads(
+    ['Entrar', 'Acesse sua conta no OpenQareer.'],
+    ['Criar conta', 'Crie sua conta no OpenQareer e envie seu currículo.'],
+    ['Confirmar o e-mail', 'Digite o código do e-mail para confirmar seu endereço.'],
+    ['Redefinir a senha', 'Defina uma nova senha para sua conta no OpenQareer.'],
+  ),
+  fr: authHeads(
+    ['Connexion', 'Connectez-vous à votre compte OpenQareer.'],
+    ['Créer un compte', 'Créez votre compte OpenQareer et déposez votre CV.'],
+    ['Confirmer votre e-mail', 'Saisissez le code reçu par e-mail pour confirmer votre adresse.'],
+    [
+      'Réinitialiser le mot de passe',
+      'Définissez un nouveau mot de passe pour votre compte OpenQareer.',
+    ],
+  ),
   de: {
     '/login': {
       title: 'Anmelden · OpenQareer',
@@ -150,7 +193,7 @@ function translatedAuthDocument(html: string, { language, path }: SplitAuthPath)
   const head = AUTH_HEADS[language][path];
   if (!head) return html;
   return stripPageHints(html)
-    .replace(/<html lang="[^"]*"/u, `<html lang="${language}"`)
+    .replace(/<html lang="[^"]*"/u, `<html lang="${siteLanguage(language).htmlLang}"`)
     .replace(/<title>[^<]*<\/title>/u, () => `<title>${head.title}</title>`)
     .replace(
       /(<meta name="description" content=")[^"]*/u,

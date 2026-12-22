@@ -1,6 +1,6 @@
 /**
  * B874: статические страницы на других языках (`dist/<язык>/…html`). Без бандла
- * приложения и без счётчика с русским уведомлением: страница — это разметка,
+ * приложения; уведомление о cookie говорит на языке страницы: страница — это разметка,
  * стили, меню телефона и переключатель языка.
  */
 import { createHash } from 'node:crypto';
@@ -26,8 +26,14 @@ import { GuideTextContext, type GuideText } from '../src/features/site/guideText
 import { EnglishLegalDocument } from '../src/features/legal/EnglishLegalDocument';
 import { LEGAL_META_EN, legalDocumentTitleEn } from '../src/features/legal/legalContentEn';
 import { LEGAL_DOCS, legalPath } from '../shared/legalRegistry';
+import { PT_CONTENT } from '../src/features/site/localized/pt';
+import { PT_GUIDE_TEXT } from '../src/features/site/localized/ptGuideText';
 import { DE_CONTENT } from '../src/features/site/localized/de';
 import { DE_GUIDE_TEXT } from '../src/features/site/localized/deGuideText';
+import { FR_CONTENT } from '../src/features/site/localized/fr';
+import { FR_GUIDE_TEXT } from '../src/features/site/localized/frGuideText';
+import { ES_CONTENT } from '../src/features/site/localized/es';
+import { ES_GUIDE_TEXT } from '../src/features/site/localized/esGuideText';
 import { EN_CONTENT } from '../src/features/site/localized/en';
 import { EN_GUIDE_TEXT } from '../src/features/site/localized/enGuideText';
 import { NOT_FOUND_TEXT } from '../src/features/site/localized/notFound';
@@ -51,6 +57,13 @@ interface Translation {
 
 /** Язык с готовыми текстами. es, pt-br и fr добавляются своими PR. */
 const TRANSLATIONS: Partial<Record<TranslatedLanguageCode, Translation>> = {
+  'pt-br': {
+    content: PT_CONTENT,
+    guideText: PT_GUIDE_TEXT,
+    hubTitle: 'Artigos sobre busca de emprego',
+    hubDescription:
+      'Por que as candidaturas ficam sem resposta, como passar pelos sistemas de rastreamento de candidatos e o que conferir no currículo.',
+  },
   en: {
     content: EN_CONTENT,
     guideText: EN_GUIDE_TEXT,
@@ -58,12 +71,26 @@ const TRANSLATIONS: Partial<Record<TranslatedLanguageCode, Translation>> = {
     hubDescription:
       'Why applications get no reply, how to pass applicant tracking systems and what to check in your resume.',
   },
+  fr: {
+    content: FR_CONTENT,
+    guideText: FR_GUIDE_TEXT,
+    hubTitle: 'Articles sur la recherche d’emploi',
+    hubDescription:
+      'Pourquoi les candidatures restent sans réponse, comment passer les logiciels de suivi et quoi vérifier dans son CV.',
+  },
   de: {
     content: DE_CONTENT,
     guideText: DE_GUIDE_TEXT,
     hubTitle: 'Artikel zur Jobsuche',
     hubDescription:
       'Warum Bewerbungen unbeantwortet bleiben, wie Sie Bewerbermanagementsysteme überwinden und was Sie im Lebenslauf prüfen sollten.',
+  },
+  es: {
+    content: ES_CONTENT,
+    guideText: ES_GUIDE_TEXT,
+    hubTitle: 'Artículos sobre búsqueda de empleo',
+    hubDescription:
+      'Por qué no contestan tus candidaturas, cómo superar los sistemas de seguimiento de candidatos y qué revisar en tu currículum.',
   },
 };
 
@@ -85,12 +112,9 @@ async function writeSwitcherStyles(distDirectory: string): Promise<string> {
 }
 
 /** Из шаблона убирается всё русское и всё, что грузит приложение. */
-function staticTemplate(html: string, styles: string, keepAnalytics = false): string {
+function staticTemplate(html: string, styles: string): string {
   return html
     .replace(/<script type="module"[^>]*><\/script>/gu, '')
-    .replace(/<script src="\/assets\/oq-analytics[^>]*><\/script>/gu, (tag) =>
-      keepAnalytics ? tag : '',
-    )
     .replace(/<meta (?:property|name)="(?:og|twitter):image[^>]*>/gu, '')
     .replace('</head>', () => `${styles}</head>`)
     .replace('</body>', '<script src="/assets/oq-chrome-3.js" defer></script></body>');
@@ -266,10 +290,8 @@ export async function writeLocalizedPages(
   for (const language of SITE_LANGUAGES) {
     if (language.code === 'ru') continue;
     const code = language.code;
-    // B874: баннер cookie говорит на языке страницы (en, de), поэтому на таких страницах счётчик остаётся.
-    const keepAnalytics = code === 'en' || code === 'de';
-    const pageTemplate = staticTemplate(html, pageStyles, keepAnalytics);
-    const articleTemplate = staticTemplate(html, assets.articleStyles, keepAnalytics);
+    const pageTemplate = staticTemplate(html, pageStyles);
+    const articleTemplate = staticTemplate(html, assets.articleStyles);
     await mkdir(`${distDirectory}/${code}`, { recursive: true });
     await writeFile(
       `${distDirectory}/${localizedDocumentFile(code, '/not-found')}`,

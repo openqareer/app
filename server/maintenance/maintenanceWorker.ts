@@ -14,7 +14,7 @@ import type {
   TitleModelStep,
   TitleParseStep,
 } from './maintenanceSteps';
-import type { WorkdayDescriptionReport } from '../vacancies/workdayDescriptions';
+import { logTextFillTick, TextFillSummary, type WorkdayDescriptionReport } from './textFillSummary';
 import { startSelectionLiveness, type SelectionLivenessEngine } from './selectionLivenessStep';
 import type { HhCatalogTextReport } from '../vacancies/hhCatalogText';
 import {
@@ -210,6 +210,7 @@ export class MaintenanceWorker {
   private readonly timers: NodeJS.Timeout[] = [];
   /** Идущая работа и её имя: остановка называет в журнале, чего не дождалась (B759). */
   private readonly inFlight = new Map<Promise<unknown>, string>();
+  private readonly textFill = new TextFillSummary();
   private readonly manualInFlight = new Set<string>();
   private readonly titleParse?: TitleParseStep;
   private readonly titleModel?: TitleModelStep;
@@ -507,9 +508,9 @@ export class MaintenanceWorker {
     try {
       const report = await this.engine.runWorkdayDescriptionStep();
       if (report.requested > 0 || report.gateChanged) {
-        const level = report.writeErrors?.length ? 'warn' : 'info';
-        this.log[level]({ ...report }, 'vacancy-workday-description-tick');
+        logTextFillTick(report, this.log);
       }
+      this.textFill.log(report, this.log);
       return report;
     } catch (error: unknown) {
       this.log.error({ errorName: errorName(error) }, 'vacancy-workday-description-failed');

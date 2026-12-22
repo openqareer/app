@@ -1,11 +1,13 @@
 import { publicFetch } from '../connectors/publicFetch';
 import { mapWithConcurrency } from './boundedConcurrency';
+import { record, text } from './jsonVacancyRecord';
 import { withRequestTimeout } from './requestTimeout';
 
 /**
  * B628: список BambooHR (`/careers/list`) не несёт даты публикации, а без неё
  * фильтр свежести отбрасывает все вакансии доски (прод 10.11: 2 доски, 0 в
- * пуле при 5 и 13 в ленте). Дата берётся из карточки `/careers/<id>/detail`.
+ * пуле при 5 и 13 в ленте). Дата берётся из карточки `/careers/<id>/detail`; там же
+ * лежит полный текст вакансии, которого в списке тоже нет (B886).
  */
 const BAMBOOHR_TIMEOUT_MS = 45_000;
 const DETAIL_CONCURRENCY = 4;
@@ -20,13 +22,20 @@ async function getJson(fetchImpl: Fetch, url: string): Promise<unknown> {
   });
 }
 
-function datePostedOf(detail: unknown): string | undefined {
-  const opening = (detail as { result?: { jobOpening?: { datePosted?: unknown } } })?.result
-    ?.jobOpening;
-  return typeof opening?.datePosted === 'string' ? opening.datePosted : undefined;
+interface BamboohrDetail {
+  readonly datePosted?: string;
+  readonly fullDescription?: string;
 }
 
-/** Лента доски с датой публикации в каждой записи; карточка без ответа даты не даёт. */
+function detailOf(payload: unknown): BamboohrDetail {
+  const opening = record(record(record(payload).result).jobOpening);
+  return {
+    datePosted: text(opening.datePosted) || undefined,
+    fullDescription: text(opening.description).trim() || undefined,
+  };
+}
+
+/** Лента доски с датой и текстом в каждой записи; карточка без ответа их не даёт. */
 export async function fetchBamboohrBoard(
   board: string,
   fetchImpl: Fetch = publicFetch,
@@ -40,7 +49,7 @@ export async function fetchBamboohrBoard(
     if (!id) return item;
     try {
       const detail = await getJson(fetchImpl, `https://${board}.bamboohr.com/careers/${id}/detail`);
-      return { ...item, datePosted: datePostedOf(detail) };
+      return { ...item, ...detailOf(detail) };
     } catch {
       return item;
     }
