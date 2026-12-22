@@ -153,7 +153,7 @@ import {
   prepareTextNeedSync,
   TEXT_NEED_TABLE,
 } from './textNeedQueue';
-import { ensureTextCheckMarks, poolSigSql, prepareMarkWriter } from './textCheckMarks';
+import { ensureTextCheckMarks, markSigSql, prepareMarkWriter } from './textCheckMarks';
 import { MATCH_ORDER_SCHEMA } from './vacancyMatchIndex';
 import { VacancyMatchReader, type MatchRowReader } from './vacancyMatchReader';
 import { matchPayload, matchRowMissing, matchRowWriter, parseMatchPayload } from './matchRowTable';
@@ -2532,15 +2532,23 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   ): HhRoleTextPage {
     const targets = this.hhTextRoleTargets(nowMs);
     if (targets.length === 0) return { ids: [], position: position ?? '' };
-    return loadRoleTextPage({
+    // B901: отметки страницы пишутся одной транзакцией: COMMIT на проде стоит миллисекунды.
+    const seen: HhTextMarkRow[] = [];
+    const page = loadRoleTextPage({
       database: this.database,
       sourceId: HH_SEARCH_SOURCE_ID,
       targets,
       position,
       limit: Math.max(1, Math.min(Math.trunc(limit), 100)),
       nowMs,
-      needsText: (id) => this.hhNeedsText(id),
+      needsText: (id) => {
+        const row = this.hhTextMarkRow(id);
+        if (row) seen.push(row);
+        return row?.need === 1;
+      },
     });
+    this.markHhTextSeen(seen);
+    return page;
   }
 
   loadHhRoleTextPosition(): string | undefined {
@@ -2641,30 +2649,27 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   /** B901: текст берётся один раз на строку, проверенная по отметке не открывается вовсе. */
-  private hhNeedsText(id: string): boolean {
+  private hhTextMarkRow(id: string): HhTextMarkRow | undefined {
     ensureTextCheckMarks(this.database);
     const needsText = hhNeedsTextOn('txt', 'pexp', 'pshort', 'phidden');
     const unseen = 'p.expired_at IS NULL AND m.id IS NULL';
-    const row = this.database
+    return this.database
       .prepare(
         // MATERIALIZED: иначе SQLite разворачивает подзапрос и берёт текст 13 раз на строку.
-        `WITH one AS MATERIALIZED (SELECT p.id AS id, ${poolSigSql('p')} AS sig, ${unseen} AS unseen,
+        `WITH one AS MATERIALIZED (SELECT p.id AS id, ${markSigSql('hh', 'p')} AS sig, ${unseen} AS unseen,
                         p.expired_at AS pexp,
                         CASE WHEN ${unseen} THEN json_extract(p.payload, '$.descriptionShort') END AS pshort,
                         CASE WHEN ${unseen} THEN json_extract(p.payload, '$.descriptionHidden') END AS phidden,
                         CASE WHEN ${unseen} THEN ${HH_TEXT_SQL} END AS txt
                    FROM vacancy_pool p
                    LEFT JOIN vacancy_text_check_mark m
-                     ON m.scope = 'hh' AND m.id = p.id AND m.sig = ${poolSigSql('p')}
+                     ON m.scope = 'hh' AND m.id = p.id AND m.sig = ${markSigSql('hh', 'p')}
                   WHERE p.id = ?)
          SELECT id, sig, unseen AS checked,
                 CASE WHEN unseen AND ${needsText} THEN 1 ELSE 0 END AS need
            FROM one`,
       )
       .get(id) as HhTextMarkRow | undefined;
-    if (!row) return false;
-    this.markHhTextSeen([row]);
-    return row.need === 1;
   }
 
   private hhTextPage(at: HhTextPosition, size: number): HhTextRow[] {
@@ -2689,7 +2694,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         `SELECT id, ms, key, sig, unseen AS checked,
                 CASE WHEN unseen AND ${needsText} THEN 1 ELSE 0 END AS need
              FROM (SELECT substr(c.cluster_id, 9) AS id, c.published_ms AS ms, c.entry_key AS key,
-                          ${poolSigSql('p')} AS sig, ${unseen} AS unseen, p.expired_at AS pexp,
+                          ${markSigSql('hh', 'p')} AS sig, ${unseen} AS unseen, p.expired_at AS pexp,
                           CASE WHEN ${unseen} THEN json_extract(p.payload, '$.descriptionShort') END AS pshort,
                           CASE WHEN ${unseen} THEN json_extract(p.payload, '$.descriptionHidden') END AS phidden,
                           CASE WHEN ${unseen} THEN ${HH_TEXT_SQL} END AS txt
@@ -2697,7 +2702,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
                      LEFT JOIN vacancy_pool p
                        ON p.id = substr(c.cluster_id, 9) AND p.source_id = '${HH_SEARCH_SOURCE_ID}'
                      LEFT JOIN vacancy_text_check_mark m
-                       ON m.scope = 'hh' AND m.id = p.id AND m.sig = ${poolSigSql('p')}
+                       ON m.scope = 'hh' AND m.id = p.id AND m.sig = ${markSigSql('hh', 'p')}
                     WHERE c.status = 'active'
                       AND c.cluster_id >= 'cluster-${HH_SEARCH_SOURCE_ID}:'
                       AND c.cluster_id < 'cluster-${HH_SEARCH_SOURCE_ID};'
@@ -2716,7 +2721,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         `SELECT id, ms, key, sig, unseen AS checked,
                 CASE WHEN unseen AND ${needsText} THEN 1 ELSE 0 END AS need
            FROM (SELECT i.id AS id, i.published_ms AS ms, i.id AS key, p.expired_at AS pexp,
-                        ${poolSigSql('p')} AS sig, ${unseen} AS unseen,
+                        ${markSigSql('hh', 'p')} AS sig, ${unseen} AS unseen,
                         CASE WHEN ${unseen} THEN json_extract(p.payload, '$.descriptionShort') END AS pshort,
                         CASE WHEN ${unseen} THEN json_extract(p.payload, '$.descriptionHidden') END AS phidden,
                         CASE WHEN ${unseen} THEN ${HH_TEXT_SQL} END AS txt
@@ -2724,7 +2729,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
                    JOIN vacancy_pool p ON p.id = i.id
                    LEFT JOIN catalog_entries c ON c.cluster_id = 'cluster-' || i.id
                    LEFT JOIN vacancy_text_check_mark m
-                     ON m.scope = 'hh' AND m.id = p.id AND m.sig = ${poolSigSql('p')}
+                     ON m.scope = 'hh' AND m.id = p.id AND m.sig = ${markSigSql('hh', 'p')}
                   WHERE i.source_id = '${HH_SEARCH_SOURCE_ID}' AND i.expired = 0
                     AND i.published_ms <= ? AND (i.published_ms < ? OR i.id > ?)
                   ORDER BY i.published_ms DESC, i.id ASC

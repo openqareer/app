@@ -239,3 +239,24 @@ describe('B901: окно обхода скрытия', () => {
     expect(plan).not.toContain('TEMP B-TREE');
   });
 });
+
+describe('B901: шаг обхода берёт окна подряд, пока не вышло время', () => {
+  const cards = [1, 2, 3, 4, 5].map((n) => ({ id: String(n), summary: TEXT }));
+
+  it('за один вызов проходит все окна, если время есть', () => {
+    const scan = createCatalogTextScan(database(cards), 2, { budgetMs: 100, now: () => 0 });
+    expect(scan.run()).toMatchObject({ passFinished: true });
+  });
+
+  it('время вышло — останавливается после начатого окна', () => {
+    let clock = 0;
+    const scan = createCatalogTextScan(database(cards), 2, {
+      budgetMs: 10,
+      now: () => (clock += 4),
+    });
+    const tally = scan.run();
+    expect(tally.passFinished).toBe(false);
+    expect(tally.scanned).toBeGreaterThan(0);
+    expect(tally.scanned).toBeLessThan(5);
+  });
+});

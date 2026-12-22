@@ -35,7 +35,7 @@ export function scheduleCatalogTextScan(
         log.info({ mode, walSizeMb: wal }, 'catalog-text-scan-waiting');
         delay = WAITING_MS;
       } else if (loopFree()) {
-        const tally = scan.step();
+        const tally = scan.run();
         steps += 1;
         if (tally.passFinished || steps % REPORT_EVERY_STEPS === 0)
           log.info({ mode, ...tally }, 'catalog-text-scan-progress');

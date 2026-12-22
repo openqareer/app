@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { unpackPayload } from './poolText';
+import { MARK_RULE_VERSION } from './textCheckMarks';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
 const HH = 'src-hh-search';
@@ -76,6 +77,12 @@ describe('обход hh-записей без текста (B901)', () => {
       .get() as { n: number };
     database.close();
     expect(marks.n).toBe(3);
+    const reader = new DatabaseSync(databasePath, { readOnly: true });
+    const sigs = reader.prepare('SELECT sig FROM vacancy_text_check_mark').all() as Array<{
+      sig: string;
+    }>;
+    reader.close();
+    expect(sigs.every((row) => row.sig.startsWith(`${MARK_RULE_VERSION.hh}:`))).toBe(true);
 
     // Повторное чтение выдачи дочитанный текст не стирает: запись меняем напрямую.
     const writer = new DatabaseSync(databasePath);
@@ -120,20 +127,33 @@ describe('обход hh-записей без текста (B901)', () => {
     expect(calls).toBe(20);
   });
 
-  it('проверка строки роли берёт текст не больше раза, а проверенную не открывает', () => {
+  it('страница роли берёт текст раз на строку и пишет отметки одной транзакцией', () => {
     const { store } = open(3, () => long);
     const { database } = store as unknown as { database: DatabaseSync };
+    const role = database.prepare(
+      `INSERT OR REPLACE INTO vacancy_semantic (id, function_code, level_rank, title_key, published_ms)
+       VALUES (?, 'eng', 3, 'k', 1)`,
+    );
+    for (let n = 0; n < 3; n += 1) role.run(`${HH}:${n}`);
+    store.recordHhTextRoleTarget('candidate', ['eng'], null);
     let calls = 0;
     database.function('oq_pool_payload', { varargs: false }, (payload, pack) => {
       calls += 1;
       return unpackPayload(payload as string, pack as Uint8Array);
     });
-    const checker = store as unknown as { hhNeedsText(id: string): boolean };
+    let transactions = 0;
+    const exec = database.exec.bind(database);
+    database.exec = (sql: string) => {
+      if (/^BEGIN/u.test(sql)) transactions += 1;
+      exec(sql);
+    };
 
-    expect(checker.hhNeedsText(`${HH}:1`)).toBe(false);
-    expect(calls).toBe(1);
-    expect(checker.hhNeedsText(`${HH}:1`)).toBe(false);
-    expect(calls).toBe(1);
+    expect(store.loadHhRoleTextCandidates(undefined, 5).ids).toEqual([]);
+    expect([calls, transactions]).toEqual([3, 1]);
+
+    // Второй круг по тем же строкам: тексты не открываются, писать нечего.
+    expect(store.loadHhRoleTextCandidates(undefined, 5).ids).toEqual([]);
+    expect([calls, transactions]).toEqual([3, 1]);
   });
 
   it('в фазе каталога тоже берёт текст один раз на строку', () => {

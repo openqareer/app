@@ -206,6 +206,21 @@ function sortWithinBudget(
   return out;
 }
 
+const textScanCursor = (database: DatabaseSync) =>
+  createPassCursor(database, { name: 'catalog-text-hidden', version: '1', accepts: isState });
+
+/** Окна подряд, пока не вышло время или круг: окно по rowid стоит 10–50 мс (B901). */
+function runWindows<T extends { readonly passFinished: boolean }>(
+  step: () => T,
+  budgetMs: number,
+  now: () => number,
+): T {
+  const startedAt = now();
+  let tally = step();
+  while (!tally.passFinished && now() - startedAt < budgetMs) tally = step();
+  return tally;
+}
+
 export function createCatalogTextScan(
   database: DatabaseSync,
   windowRows: number = WINDOW_ROWS,
@@ -215,11 +230,7 @@ export function createCatalogTextScan(
   const now = options.now ?? (() => performance.now());
   registerPoolText(database);
   database.exec(CATALOG_TEXT_HIDDEN_TABLE_SQL);
-  const saved = createPassCursor(database, {
-    name: 'catalog-text-hidden',
-    version: '1',
-    accepts: isState,
-  });
+  const saved = textScanCursor(database);
   const { window, pool, hide, show } = prepareScan(database);
 
   const hasText = (row: ScanRow): boolean => {
@@ -230,7 +241,7 @@ export function createCatalogTextScan(
     return entryHasText({ ...row, full: texts?.full ?? null, short: texts?.short ?? null });
   };
 
-  return {
+  const stepper = {
     /** Одно окно или его начало, пока не вышло время; курсор встаёт после последней разобранной строки. */
     step(): TextScanState & { readonly passFinished: boolean } {
       const state = saved.load() ?? START;
@@ -258,6 +269,7 @@ export function createCatalogTextScan(
       }
     },
   };
+  return { ...stepper, run: () => runWindows(stepper.step, budgetMs, now) };
 }
 
 /** Текст пришёл в пул: карточка возвращается в каталог без ожидания круга обхода. */
