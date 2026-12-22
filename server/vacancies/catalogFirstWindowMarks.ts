@@ -11,6 +11,7 @@ import { createPassCursor } from '../maintenance/passCursor';
 import { requestDetailTextPriority } from './detailTextPriority';
 import {
   CATALOG_TEXT_HIDDEN_TABLE_SQL,
+  CATALOG_TEXT_MARKED_SQL,
   entryHasFullText,
   entryHasText,
   POOL_ID_FROM,
@@ -91,10 +92,7 @@ function prepareStatements(database: DatabaseSync) {
               json_extract(${poolPayload('p')}, '$.description') AS short
          FROM vacancy_pool p WHERE p.id = ?`,
     ),
-    marked: database.prepare(
-      `SELECT 1 FROM catalog_text_hidden WHERE cluster_id = ?1
-       UNION ALL SELECT 1 FROM catalog_text_short WHERE cluster_id = ?1`,
-    ),
+    marked: database.prepare(CATALOG_TEXT_MARKED_SQL),
     hide: database.prepare('INSERT OR IGNORE INTO catalog_text_hidden (cluster_id) VALUES (?)'),
     short: database.prepare('INSERT OR IGNORE INTO catalog_text_short (cluster_id) VALUES (?)'),
   };

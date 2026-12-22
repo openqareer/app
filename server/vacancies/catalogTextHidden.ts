@@ -269,6 +269,32 @@ function hasTable(database: DatabaseSync, name: string): boolean {
   );
 }
 
+/** Есть ли у карточки любая из двух отметок (`?1` — id кластера). */
+export const CATALOG_TEXT_MARKED_SQL = `SELECT 1 FROM catalog_text_hidden WHERE cluster_id = ?1
+  UNION ALL SELECT 1 FROM catalog_text_short WHERE cluster_id = ?1`;
+
+/**
+ * Запись пула: если у отмеченной карточки появился полный текст, отметки снимаются сразу. Обычное
+ * чтение источника выжимку карточки не меняет (`descriptionSummary` пишется при создании кластера),
+ * поэтому по изменению карточки это не заметить.
+ */
+export function prepareTextArrival(database: DatabaseSync) {
+  const marked = database.prepare(CATALOG_TEXT_MARKED_SQL);
+  return (record: {
+    readonly id: string;
+    readonly title: string;
+    readonly description?: string;
+    readonly fullDescription?: string;
+  }): void => {
+    // Сначала поиск по ключу: текст разбирается только у отмеченных.
+    if (!marked.get(`cluster-${record.id}`)) return;
+    const texts = { full: record.fullDescription ?? null, short: record.description ?? null };
+    if (entryHasFullText({ title: record.title, summary: '', ...texts })) {
+      unhideCatalogText(database, record.id);
+    }
+  };
+}
+
 /**
  * B891: кого ставить в конец списка: «текста нет» или только выдержка. Только каталог: запрос страницы
  * пула не читает. Отметки ведут обход каталога и шаг первых окон; нет отметки — карточка остаётся на
