@@ -129,6 +129,18 @@ describe('B901: чтение кандидатов окнами с уступко
     expect(await read(8, slow())).toHaveLength(8);
   });
 
+  it('время чужой работы между окнами не съедает предел такта', async () => {
+    let now = 0;
+    let running = true;
+    const busy = () => {
+      now += 10_000;
+      if (running) setImmediate(busy);
+    };
+    setImmediate(busy);
+    expect(await read(8, () => now)).toHaveLength(8);
+    running = false;
+  });
+
   it('между окнами цикл событий отпускается', async () => {
     let turns = 0;
     let running = true;
