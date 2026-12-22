@@ -162,6 +162,40 @@ function needsPool(sql: Statements, row: ScanRow): boolean {
   return !entryHasFullText(row) && !sql.marked.get(row.cluster_id);
 }
 
+/** Разбирает окна с сохранённого места, пока не вышло время. */
+function walkWindows(
+  sql: Statements,
+  from: Position,
+  { budgetMs, clock }: { readonly budgetMs: number; readonly clock: () => number },
+) {
+  const startedAt = clock();
+  const missing: Missing = { bare: [], short: [] };
+  let position = from;
+  let checked = 0;
+  for (let windows = 0; windows < WINDOWS_PER_STEP; windows += 1) {
+    const window = windowAt(sql, position);
+    if (!window) {
+      return { position: newPass(sql, position), missing, checked, passFinished: true };
+    }
+    let offset = position.offset;
+    for (; offset < window.rows.length; offset += 1) {
+      const row = window.rows[offset]!;
+      const seen = missing.bare.includes(row.cluster_id) || missing.short.includes(row.cluster_id);
+      if (seen || !needsPool(sql, row)) continue;
+      if (checked > 0 && clock() - startedAt >= budgetMs) {
+        return { position: { ...position, offset }, missing, checked, passFinished: false };
+      }
+      checked += 1;
+      const texts = sql.pool.get(row.cluster_id.slice(POOL_ID_FROM - 1)) as PoolTexts | undefined;
+      const found = { ...row, full: texts?.full ?? null, short: texts?.short ?? null };
+      if (!entryHasText(found)) missing.bare.push(row.cluster_id);
+      else if (!entryHasFullText(found)) missing.short.push(row.cluster_id);
+    }
+    position = { stage: position.stage + 1, offset: 0, after: window.walked ?? position.after };
+  }
+  return { position, missing, checked, passFinished: false };
+}
+
 export function createFirstWindowMarks(
   database: DatabaseSync,
   options: { readonly budgetMs?: number; readonly now?: () => number } = {},
@@ -177,41 +211,13 @@ export function createFirstWindowMarks(
   });
   const sql = prepareStatements(database);
 
-  /** Разбирает окна с сохранённого места, пока не вышло время. */
-  const walk = () => {
-    const startedAt = clock();
-    const missing: Missing = { bare: [], short: [] };
-    let position = saved.load() ?? START;
-    let checked = 0;
-    for (let windows = 0; windows < WINDOWS_PER_STEP; windows += 1) {
-      const window = windowAt(sql, position);
-      if (!window) {
-        return { position: newPass(sql, position), missing, checked, passFinished: true };
-      }
-      let offset = position.offset;
-      for (; offset < window.rows.length; offset += 1) {
-        const row = window.rows[offset]!;
-        const seen =
-          missing.bare.includes(row.cluster_id) || missing.short.includes(row.cluster_id);
-        if (seen || !needsPool(sql, row)) continue;
-        if (checked > 0 && clock() - startedAt >= budgetMs) {
-          return { position: { ...position, offset }, missing, checked, passFinished: false };
-        }
-        checked += 1;
-        const texts = sql.pool.get(row.cluster_id.slice(POOL_ID_FROM - 1)) as PoolTexts | undefined;
-        const found = { ...row, full: texts?.full ?? null, short: texts?.short ?? null };
-        if (!entryHasText(found)) missing.bare.push(row.cluster_id);
-        else if (!entryHasFullText(found)) missing.short.push(row.cluster_id);
-      }
-      position = { stage: position.stage + 1, offset: 0, after: window.walked ?? position.after };
-    }
-    return { position, missing, checked, passFinished: false };
-  };
-
   return {
     /** Один шаг: карточки без выжимки читаются из пула, пока не вышло время; отметки и место пишутся вместе. */
     step(at: number = Date.now()): FirstWindowTally {
-      const { position, missing, checked, passFinished } = walk();
+      const { position, missing, checked, passFinished } = walkWindows(sql, saved.load() ?? START, {
+        budgetMs,
+        clock,
+      });
       writeMarks(database, sql, missing, at, () => saved.save(position));
       const marked = missing.bare.length + missing.short.length;
       return { checked, marked, requested: marked, passFinished };
