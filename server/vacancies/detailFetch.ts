@@ -20,7 +20,7 @@ export interface WorkdayDetailResponse {
   readonly crawlDelayMs?: number;
 }
 
-/** `payload` — разобранный JSON для `json` и строка страницы для `html` и `page`. */
+/** `payload` — разобранный JSON для `json` и строка страницы для `html`, текст вакансии для `page`. */
 export type WorkdayDetailFetch = (
   url: string,
   format: DetailFormat,

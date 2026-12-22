@@ -1,5 +1,6 @@
 import { readBoundedBytes } from './boundedBody';
 import type { WorkdayDetailResponse } from './detailFetch';
+import { readJobPageTextInTime } from './jobPageText';
 import { fetchPublicHops, siteRobots } from './publicSiteFetch';
 
 /** Кодировка из заголовка или `<meta>`: часть российских сайтов отдаёт windows-1251. */
@@ -17,7 +18,8 @@ export function decodePage(body: Uint8Array, contentType: string | null): string
 
 /**
  * B886: страница вакансии на сайте компании. Адрес пришёл с чужого сайта: хост проверяется на
- * каждом переходе, а запрет в robots.txt останавливает чтение до запроса.
+ * каждом переходе, а запрет в robots.txt останавливает чтение до запроса. Разбор идёт здесь же, в
+ * потоке загрузки: `payload` — готовый текст вакансии, пустой — на странице его нет.
  */
 export async function fetchJobPage(
   url: string,
@@ -32,6 +34,7 @@ export async function fetchJobPage(
     await res.body?.cancel().catch(() => undefined);
     return { status: res.status, ...pace };
   }
-  const payload = decodePage(await readBoundedBytes(res), res.headers.get('content-type'));
+  const html = decodePage(await readBoundedBytes(res), res.headers.get('content-type'));
+  const payload = readJobPageTextInTime(html);
   return { status: res.status, payload, ...pace };
 }

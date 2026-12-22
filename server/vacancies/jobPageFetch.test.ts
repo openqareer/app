@@ -18,6 +18,8 @@ vi.mock('../connectors/publicFetch', () => {
   return { publicFetch: answer, publicWebFetch: answer };
 });
 
+const LONG = 'Вы будете вести проекты и отвечать за сроки. '.repeat(8);
+
 const { createDetailFetch } = await import('./detailFetch');
 const { decodePage } = await import('./jobPageFetch');
 
@@ -35,10 +37,10 @@ const read = (path = '/job/1') => createDetailFetch()(`${site}${path}`, 'page');
 const moved = (to: string) => () => new Response(null, { status: 302, headers: { location: to } });
 
 describe('B886: чтение страницы вакансии на чужом сайте', () => {
-  it('отдаёт страницу и паузу, о которой просит robots.txt', async () => {
+  it('отдаёт текст вакансии и паузу, о которой просит robots.txt', async () => {
     net.pages[`${site}/robots.txt`] = () => new Response('User-agent: *\nCrawl-delay: 10');
-    net.pages[`${site}/job/1`] = () => new Response('<p>Текст</p>');
-    expect(await read()).toEqual({ status: 200, payload: '<p>Текст</p>', crawlDelayMs: 10_000 });
+    net.pages[`${site}/job/1`] = () => new Response(`<p itemprop="description">${LONG}</p>`);
+    expect(await read()).toEqual({ status: 200, payload: LONG.trim(), crawlDelayMs: 10_000 });
   });
 
   it('страница, закрытая в robots.txt, не запрашивается', async () => {

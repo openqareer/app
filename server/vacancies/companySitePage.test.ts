@@ -15,7 +15,8 @@ afterEach(() => cleanups.splice(0).forEach((cleanup) => cleanup()));
 
 const OBSERVED = '2026-12-20T00:00:00.000Z';
 const LONG = 'Полное описание вакансии со всеми разделами. '.repeat(8);
-const PAGE = `<div itemprop="description">${LONG}</div>`;
+/** Разбор идёт в потоке загрузки: ответ несёт готовый текст. */
+const PAGE = LONG.trim();
 const site = (name: string) => `src-company-site-${name}`;
 
 function vacancy(name: string, n: number, url: string, description = 'Инженер'): UnifiedVacancy {
@@ -139,7 +140,7 @@ describe('B886: страницы сайтов компаний', () => {
       a: { status: 410 },
       b: { status: 404 },
       c: { status: 0, disallowed: true },
-      d: { status: 200, payload: '<p>Пусто</p>' },
+      d: { status: 200, payload: '' },
       e: { status: 503 },
     };
     const names = Object.keys(answers);

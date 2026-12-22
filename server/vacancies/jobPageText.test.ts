@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readJobPageText } from './jobPageText';
+import { readJobPageText, readJobPageTextInTime } from './jobPageText';
 
 const LONG = 'Вы будете вести проекты и отвечать за сроки. '.repeat(8);
 const ld = (description: string) =>
@@ -33,5 +33,23 @@ describe('B886: текст вакансии со страницы сайта к�
     const field = (text: string) => `<div itemprop="description">${text}</div>`;
     expect(readJobPageText(field(LONG) + field(`Другая вакансия. ${LONG}`))).toBe('');
     expect(readJobPageText(`<main>${LONG}</main>`)).toBe('');
+  });
+
+  it('незакрытые теги и сотни полей не замедляют разбор', () => {
+    const field = `<div itemprop="description">${LONG}</div>`;
+    expect(readJobPageText('<a-a '.repeat(400_000) + field)).toBe(LONG.trim());
+    expect(readJobPageText(field.repeat(500))).toBe('');
+  });
+
+  it('разбор обрывается по времени, следующая страница читается', () => {
+    const slow = (): string => {
+      for (;;) /^(a+)+$/.test(`${'a'.repeat(40)}!`);
+    };
+    expect(readJobPageTextInTime('', slow, 50)).toBe('');
+    expect(readJobPageTextInTime(ld(LONG))).toBe(LONG.trim());
+    const broken = () => {
+      throw new TypeError('сбой разбора');
+    };
+    expect(() => readJobPageTextInTime('', broken)).toThrow('сбой разбора');
   });
 });

@@ -1,6 +1,6 @@
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import type { DetailTextSource } from './detailTextSources';
-import { MIN_JOB_TEXT_CHARS, readJobPageText } from './jobPageText';
+import { MIN_JOB_TEXT_CHARS } from './jobPageText';
 
 export const COMPANY_SITE_PREFIX = 'src-company-site-';
 
@@ -41,7 +41,7 @@ function pageUrl(raw: string): string | undefined {
 export const COMPANY_SITE_PAGE: DetailTextSource = {
   format: 'page',
   detailUrl: (_sourceId, vacancy) => pageUrl(vacancy.url),
-  readText: (payload) => (typeof payload === 'string' ? readJobPageText(payload) : ''),
+  readText: (payload) => (typeof payload === 'string' ? payload : ''),
   family: { id: 'src-company-site', perTick: 3 },
   intervalMs: 3_000,
   intervalJitterMs: 2_000,

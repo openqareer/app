@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import { decodeFeedEntities, htmlToFeedText } from '../connectors/feedText';
 import { readJsonLdPostings } from './freehire/jsonLdPosting';
 import { elementInnerHtml } from './htmlElement';
@@ -8,13 +9,23 @@ export const MIN_JOB_TEXT_CHARS = 200;
 /** Теги внутри строки: редакторы сайтов режут ими слова (`<span>Cate</span><span>gory</span>`). */
 const INLINE_TAGS = /<\/?(?:span|font|b|strong|em|i|u)\b[^>]*>/gi;
 
-const DESCRIPTION = /<([a-z][a-z0-9:-]*)\b(?=[^>]*\bitemprop\s*=\s*["']description["'])[^>]*>/gi;
+/** `<` внутри тега не допускается: незакрытые теги чужой страницы не дают перебора. */
+const OPENING_TAG = /<([a-z][a-z0-9:-]*)(?=[\s/>])[^<>]*>/gi;
+const DESCRIPTION = /\sitemprop\s*=\s*["']description["']/i;
+/** Больше полей описания бывает только у списка вакансий. */
+const MAX_FIELDS = 8;
 
 /** HTML каждого поля описания; `meta` с подписью для поиска и незакрытые теги не в счёт. */
 function descriptionFields(html: string): string[] {
-  return [...html.matchAll(DESCRIPTION)]
-    .filter((opening) => !/^(?:meta|link)$/i.test(opening[1] ?? ''))
-    .map((opening) => elementInnerHtml(html, opening[1] ?? '', opening)?.content ?? '');
+  const openings: RegExpExecArray[] = [];
+  for (const opening of html.matchAll(OPENING_TAG)) {
+    if (!DESCRIPTION.test(opening[0]) || /^(?:meta|link)$/i.test(opening[1] ?? '')) continue;
+    openings.push(opening);
+    if (openings.length > MAX_FIELDS) return [];
+  }
+  return openings.map(
+    (opening) => elementInnerHtml(html, opening[1] ?? '', opening)?.content ?? '',
+  );
 }
 
 function plain(html: string): string {
@@ -35,4 +46,23 @@ export function readJobPageText(html: string): string {
   // SuccessFactors повторяет описание для узкого и широкого экрана: одинаковые поля — одно.
   const fields = new Set(descriptionFields(html).map(plain).filter(Boolean));
   return fields.size === 1 ? [...fields][0]! : '';
+}
+
+const PARSE_MS = 3_000;
+
+/**
+ * Страница чужая, и её разметка может быть подобрана под медленный разбор. Предел по времени
+ * обрывает любой: такая страница считается страницей без текста, поток читает следующую.
+ */
+export function readJobPageTextInTime(
+  html: string,
+  read: (html: string) => string = readJobPageText,
+  timeoutMs = PARSE_MS,
+): string {
+  try {
+    return String(runInNewContext('read()', { read: () => read(html) }, { timeout: timeoutMs }));
+  } catch (error: unknown) {
+    if ((error as { code?: unknown }).code === 'ERR_SCRIPT_EXECUTION_TIMEOUT') return '';
+    throw error;
+  }
 }
