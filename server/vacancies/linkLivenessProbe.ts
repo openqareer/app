@@ -197,6 +197,8 @@ export interface LinkProbeOptions {
   readonly sample?: number;
   readonly concurrency?: number;
   readonly nowMs?: number;
+  /** B878: `false` — «снята» по этой ссылке сейчас не принимается, ответ «неизвестно». */
+  readonly mayRetire?: (id: string) => boolean;
 }
 
 export interface LinkProbeReport {
@@ -205,6 +207,25 @@ export interface LinkProbeReport {
   readonly goneVacancyIds: readonly string[];
   /** Записи, чья ссылка открылась (B642: виденные вновь). */
   readonly openVacancyIds: readonly string[];
+}
+
+async function judgeLink(
+  vacancy: ProbeableVacancy,
+  probe: LinkProbe,
+  options: LinkProbeOptions,
+): Promise<ReturnType<typeof judgeLinkOutcome>> {
+  const url = vacancy.url!.trim();
+  // Исключение самой пробы — это тоже «ответа нет», а не приговор объявлению: обход обязан
+  // дойти до конца и назвать причину.
+  let outcome: LinkProbeOutcome;
+  try {
+    outcome = await probe(url);
+  } catch (error) {
+    outcome = { error: error instanceof Error ? error.message : String(error) };
+  }
+  const judgement = judgeLinkOutcome(outcome, url);
+  if (judgement.verdict !== 'gone' || options.mayRetire?.(vacancy.id) !== false) return judgement;
+  return { ...judgement, verdict: 'unknown' };
 }
 
 /** Обходит выборку ссылок площадки и считает, сколько из них ещё открывается. */
@@ -219,17 +240,7 @@ export async function probeVacancyLinks(
   const judged = await mapWithConcurrency(
     sample,
     options.concurrency ?? DEFAULT_LINK_CONCURRENCY,
-    async (vacancy) => {
-      // Исключение самой пробы — это тоже «ответа нет», а не приговор
-      // объявлению: обход обязан дойти до конца и назвать причину.
-      let outcome: LinkProbeOutcome;
-      try {
-        outcome = await probe(vacancy.url!.trim());
-      } catch (error) {
-        outcome = { error: error instanceof Error ? error.message : String(error) };
-      }
-      return { vacancy, judgement: judgeLinkOutcome(outcome, vacancy.url!.trim()) };
-    },
+    async (vacancy) => ({ vacancy, judgement: await judgeLink(vacancy, probe, options) }),
   );
 
   let open = 0;

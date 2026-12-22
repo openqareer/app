@@ -262,6 +262,7 @@ export class WorkdayDescriptionBackfill {
   private readonly noTextStreak = new Map<string, number>();
   /** С какого места списка площадок продолжается обход без известной работы. */
   private probeCursor = 0;
+  private readonly mayRetire: (sourceId: string) => boolean;
 
   constructor(options: {
     pool: WorkdayDescriptionPool;
@@ -284,8 +285,11 @@ export class WorkdayDescriptionBackfill {
     familyPerTick?: number;
     /** B891: самая долгая стоянка цикла событий за последние секунды (уже снятое значение монитора). */
     loopStallMs?: () => number;
+    /** B878: `false` — «снята» по странице площадки сейчас не принимается. */
+    mayRetire?: (sourceId: string) => boolean;
   }) {
     this.pool = options.pool;
+    this.mayRetire = options.mayRetire ?? (() => true);
     this.sourceIds = options.sourceIds;
     this.fetchDetail = options.fetchDetail ?? fetchWorkdayDetail;
     this.sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
@@ -561,6 +565,9 @@ export class WorkdayDescriptionBackfill {
     status: number,
     url: string,
   ): Outcome {
+    if (!this.mayRetire(sourceId)) {
+      return this.fail(failures, id, sourceId, reasonForStatus(status));
+    }
     if (!this.write(failures, () => this.pool.markExpired([id], new Date().toISOString()))) {
       failures.add(sourceId, 'write_failed');
       return 'failed';

@@ -83,6 +83,8 @@ export interface SourceObservations {
   readonly census: ReadingCensus | null;
   /** Consecutive 404 answers; an employer board that keeps answering 404 is closed. */
   readonly consecutiveNotFound?: number;
+  /** B878: после последнего удачного чтения был сбой сети или 5xx — 404 не считаются. */
+  readonly outageSinceSuccess?: boolean;
   /** Подлинность: доля неперепечатанных объявлений из дедупликатора B205. */
   readonly authenticity?: {
     readonly originalShare: CountedShare;
@@ -179,6 +181,8 @@ export interface ReadingRecord {
   readonly atMs: number;
   /** The transport answered 404: the address itself is gone, not the catch empty. */
   readonly notFound?: boolean;
+  /** Сбой сети или 5xx: площадка не ответила о доске ничего. */
+  readonly outage?: boolean;
 }
 
 /**
@@ -197,6 +201,8 @@ export function recordReading(
     Number.isNaN(windowStarted) || reading.atMs - windowStarted > CONSISTENCY_WINDOW_DAYS * DAY_MS;
 
   const caught = reading.succeeded && (reading.census?.total ?? 0) > 0;
+  // Запись без пометки, падавшая до правки, считается пережившей сбой: удалить доску нельзя.
+  const outageBefore = previous.outageSinceSuccess ?? previous.lastReadingSucceeded === false;
 
   return {
     firstReadingAt: previous.firstReadingAt ?? at,
@@ -214,13 +220,12 @@ export function recordReading(
     windowReadings: (windowExpired ? 0 : previous.windowReadings) + 1,
     windowSuccessful: (windowExpired ? 0 : previous.windowSuccessful) + (reading.succeeded ? 1 : 0),
     census: caught && reading.census ? reading.census : previous.census,
-    // Only a 404 extends the run; any other failure says nothing about the
-    // address, and a good reading proves it is alive.
-    consecutiveNotFound: reading.notFound
-      ? (previous.consecutiveNotFound ?? 0) + 1
-      : reading.succeeded
-        ? 0
-        : (previous.consecutiveNotFound ?? 0),
+    // Only a 404 extends the run, and only while the platform had no outage since the last
+    // good reading (B878): a platform coming back answers 404 for boards that are alive.
+    consecutiveNotFound: reading.succeeded
+      ? 0
+      : (previous.consecutiveNotFound ?? 0) + (reading.notFound && !outageBefore ? 1 : 0),
+    outageSinceSuccess: !reading.succeeded && (outageBefore || reading.outage === true),
   };
 }
 

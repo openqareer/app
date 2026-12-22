@@ -1042,6 +1042,16 @@ export class MultiSourceVacancyEngine {
     );
   }
 
+  /** Провал чтения: сбой сети и 5xx отличаются от 404 самой доски (B878). */
+  private observeFailure(sourceId: string, atMs: number, statusCode: number | undefined): void {
+    this.observe(sourceId, {
+      succeeded: false,
+      atMs,
+      notFound: statusCode === 404,
+      outage: statusCode === undefined || statusCode >= 500,
+    });
+  }
+
   private observe(sourceId: string, reading: Parameters<typeof recordReading>[1]): void {
     this.observations.set(
       sourceId,
@@ -1534,6 +1544,7 @@ export class MultiSourceVacancyEngine {
       loopStallMs: () => recentEventLoopStallMs(30_000),
       // B891: массовый проход ats-oracle включает владелец (`OPENQAREER_TEXT_FILL=on`); темп — число досок за такт.
       massFill: () => process.env.OPENQAREER_TEXT_FILL === 'on',
+      mayRetire: (sourceId) => this.mayRetireByPage(sourceId),
       ...textFillPerTick(process.env.OPENQAREER_TEXT_FILL_PER_TICK),
       ...(this.workdayDetailFetch ? { fetchDetail: this.workdayDetailFetch } : {}),
     });
@@ -1753,15 +1764,27 @@ export class MultiSourceVacancyEngine {
     const source = this.sources.get(sourceId);
     const { kind } = sourceKind(sourceId);
     if (!source?.enabled) return 'unknown';
-    if (kind === 'linkedin') return (await this.linkedinProbe?.(vacancy.url)) ?? 'unknown';
+    // hh отвечает явным признаком архива, а не страницей: сбой чтения ему не помеха.
     if (kind === 'hh') return this.checkHhLiveness(vacancy);
+    if (kind === 'linkedin') {
+      const verdict = (await this.linkedinProbe?.(vacancy.url)) ?? 'unknown';
+      return verdict === 'gone' && !this.mayRetireByPage(sourceId) ? 'unknown' : verdict;
+    }
     if (!this.linkProbe || !isPublicHttpUrl(vacancy.url)) return 'unknown';
     const outcome = await this.linkProbe(vacancy.url);
     const judgement = judgeLinkOutcome(outcome, vacancy.url);
-    if (judgement.verdict === 'gone') {
-      logGoneEvidence('opened_check', { id, url: vacancy.url, status: outcome.status, ...judgement });
-    }
-    return judgement.verdict;
+    if (judgement.verdict !== 'gone') return judgement.verdict;
+    if (!this.mayRetireByPage(sourceId)) return 'unknown';
+    logGoneEvidence('opened_check', { id, url: vacancy.url, status: outcome.status, ...judgement });
+    return 'gone';
+  }
+
+  /**
+   * B878: после сбоя площадки страницы отвечают 404 и уводят на общий адрес и об открытых
+   * вакансиях. «Снята» по странице принимается, когда последнее чтение источника удалось.
+   */
+  private mayRetireByPage(sourceId: string): boolean {
+    return this.observations.get(sourceId)?.lastReadingSucceeded !== false;
   }
 
   private async checkHhLiveness(vacancy: UnifiedVacancy): Promise<LivenessVerdict> {
@@ -2156,7 +2179,7 @@ export class MultiSourceVacancyEngine {
       // Провал транспорта — не пустой улов: про содержимое площадки он не
       // говорит ничего, поэтому серию пустых уловов он не удлиняет (B200).
       const { statusCode, retryAfterHeader } = extractErrorHttpDetails(err);
-      this.observe(source.id, { succeeded: false, atMs: nowMs, notFound: statusCode === 404 });
+      this.observeFailure(source.id, nowMs, statusCode);
       source.lastSyncAt = new Date(nowMs).toISOString();
       source.lastStatus = 'error';
       source.lastErrorMessage = message;
@@ -2497,7 +2520,11 @@ export class MultiSourceVacancyEngine {
     if (links.length === 0) return undefined;
 
     const probed = await this.unlessStopped(
-      probeVacancyLinks(links, this.linkProbe, { sample, nowMs }),
+      probeVacancyLinks(links, this.linkProbe, {
+        sample,
+        nowMs,
+        mayRetire: () => this.mayRetireByPage(sourceId),
+      }),
     );
     if (!probed) return undefined;
     const { census, goneVacancyIds } = probed;
@@ -2536,7 +2563,9 @@ export class MultiSourceVacancyEngine {
       .filter((source) => source.enabled && confirmsLiveness(source.id))
       .map((source) => source.id);
     const checked = await this.unlessStopped(
-      checkUnseenLinks(this.pool, this.linkProbe, sourceIds, this.unseenWalk, nowMs),
+      checkUnseenLinks(this.pool, this.linkProbe, sourceIds, this.unseenWalk, nowMs, (id) =>
+        this.mayRetireByPage(id),
+      ),
     );
     if (!checked) return empty;
     const { goneLinks, ...report } = checked;
