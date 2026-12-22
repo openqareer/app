@@ -22,9 +22,13 @@ const render = (path: string, where: 'bar' | 'menu', languages = OPEN) =>
 
 describe('переключатель языка', () => {
   it('не рисуется, пока открыт один русский', () => {
-    expect(render('/tariffs', 'bar', SITE_LANGUAGES)).toBe('');
-    expect(render('/tariffs', 'menu', SITE_LANGUAGES)).toBe('');
-    expect(renderLanguageSwitcherHtml()).toBe('');
+    const onlyRussian = SITE_LANGUAGES.map((language) => ({
+      ...language,
+      open: language.code === 'ru',
+    }));
+    expect(render('/tariffs', 'bar', onlyRussian)).toBe('');
+    expect(render('/tariffs', 'menu', onlyRussian)).toBe('');
+    expect(renderLanguageSwitcherHtml(onlyRussian)).toBe('');
   });
 
   it('в меню ведёт на ту же страницу', () => {

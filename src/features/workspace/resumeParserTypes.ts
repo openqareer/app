@@ -148,6 +148,8 @@ export interface ParsedResume {
   about?: string;
   contact: ParsedResumeContact;
   experience: ParsedResumeExperience[];
+  /** B868: hh.ru сворачивает места; `false` — раскрыть не вышло. Нет — не проверяли. */
+  experienceComplete?: boolean;
   skills: string[];
   /** v2: names from `skills` that LinkedIn marks «Passed LinkedIn Skill Assessment» (C13). */
   skillAssessments?: string[];

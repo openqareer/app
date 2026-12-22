@@ -4,10 +4,10 @@ import {
 } from './salaryMarketSkillHistory';
 import {
   prepareClassifiedSalaryCatalog,
-  selectClassifiedSalaryRoles,
   classifiedSalaryPage,
   type ClassifiedSalaryRow,
 } from './salaryMarketClassifiedCatalog';
+import { publishedSalaryRoles, selectSalaryRolesToPublish } from './salaryMarketRetention';
 import {
   salaryGeography,
   salaryLocationCohortKey,
@@ -272,14 +272,25 @@ function assembleRoleSnapshot(
 /** Classification is disk-backed before the bounded role publication decision, never on HTTP. */
 function buildSalaryMarketSnapshots(database: DatabaseSync, now: Date): SalaryMarketSnapshot[] {
   prepareClassifiedSalaryCatalog(database, now);
-  const roles = selectClassifiedSalaryRoles(database);
+  const { roles, openedSampleSizes } = selectSalaryRolesToPublish(
+    database,
+    publishedSalaryRoles(database),
+  );
   if (roles.length === 0) return [];
   const skills = prepareSalarySkillCounts(database);
   prepareSalaryRangeScratch(database);
   const cities = prepareSalaryCityScratch(database);
   const countries = prepareSalaryCountries(database);
-  return [...accumulateClassifiedRoles(database, skills, cities, countries, roles)].map(
-    ([role, state]) => assembleRoleSnapshot(database, skills, role, state, now, cities, countries),
+  const snapshots = [...accumulateClassifiedRoles(database, skills, cities, countries, roles)].map(
+    ([role, state]) => {
+      const snapshot = assembleRoleSnapshot(database, skills, role, state, now, cities, countries);
+      const openedSampleSize = openedSampleSizes.get(role);
+      return openedSampleSize === undefined ? snapshot : { ...snapshot, openedSampleSize };
+    },
+  );
+  // Skill history keeps the first `SALARY_MARKET_ROLE_LIMIT` roles: held pages go last.
+  return snapshots.sort(
+    (a, b) => Number(a.openedSampleSize !== undefined) - Number(b.openedSampleSize !== undefined),
   );
 }
 

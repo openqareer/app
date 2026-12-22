@@ -16,6 +16,7 @@ import {
   HH_REVIEW_RESUMES_MAX,
   HH_REVIEW_TEXT_MAX_LENGTH,
   HH_VACANCY_ID,
+  type HhResumeContent,
   type HhResumeEdit,
   type HhResumeSnapshot,
 } from '../../shared/hhCandidateSession';
@@ -29,6 +30,7 @@ import { hasVariants, hhResumeVariantSubject } from '../domain/hhResumeVariant';
 import { reviewHhResumes } from '../domain/hhResumeReview';
 import {
   chooseHhResume,
+  fullerContent,
   mergedContents,
   resumesForVacancy,
   reusableCopy,
@@ -64,6 +66,7 @@ const sectionsSchema = z
     title: z.string().trim().max(HH_RESUME_TITLE_MAX_LENGTH),
     about: sectionText,
     aboutRead: z.boolean().optional(),
+    placesComplete: z.boolean().optional(),
     skills: z.array(z.string().trim().min(1).max(200)).max(HH_SECTION_SKILLS_MAX),
     places: z
       .array(
@@ -288,6 +291,13 @@ function commonSelected(
   return !kept || kept.id === read?.id ? read : kept;
 }
 
+/** B868: неполное чтение выбранного не заменяет прежнее полное. */
+function keptWhole(previous: HhResumeSnapshot | null, sent: HhResumeContent): HhResumeContent {
+  return [previous?.selected, ...(previous?.contents ?? [])]
+    .filter((content) => content?.id === sent.id)
+    .reduce<HhResumeContent>((kept, content) => fullerContent(kept, content ?? undefined), sent);
+}
+
 const putResumes: Handler = async (deps, request, reply) => {
   const candidateId = await hhCandidateOf(deps, request, reply);
   if (!candidateId) return reply;
@@ -300,9 +310,10 @@ const putResumes: Handler = async (deps, request, reply) => {
   // B704: дата чтения меняется, только когда прочитано содержимое, а не выбор и не список.
   const read = contentRead !== false && parsed.data.contents?.length !== 0;
   const listed = new Set(rest.resumes.map((item) => item.id));
+  const selected = rest.selected ? keptWhole(previous, rest.selected) : rest.selected;
   const snapshot: HhResumeSnapshot = {
     ...rest,
-    ...(vacancyId ? { selected: commonSelected(previous, rest.selected, listed) } : {}),
+    selected: vacancyId ? commonSelected(previous, selected, listed) : selected,
     ...mergedContents(previous, listed, vacancyId && rest.selected ? [rest.selected, ...contents.filter(({ id }) => id !== rest.selected?.id)] : contents),
     ...(previous?.choices ? { choices: previous.choices } : {}),
     ...(previous?.copies ? { copies: previous.copies } : {}),

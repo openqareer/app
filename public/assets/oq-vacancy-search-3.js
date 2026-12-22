@@ -34,12 +34,21 @@
       slug: input.getAttribute('data-slug') || '',
     };
   }
+  /* The label is Russian («Лондон»); the slug keeps the Latin spelling findable. */
+  function cityNames(c) {
+    return [c[1].toLowerCase(), c[0].replace(/-/g, ' ')];
+  }
   function build(kind, q) {
     var all = kind === 'city' ? data.cities : data.roles;
     var low = q.toLowerCase();
     if (kind === 'city') {
       var hit = all.filter(function (c) {
-        return !low || c[1].toLowerCase().indexOf(low) === 0;
+        return (
+          !low ||
+          cityNames(c).some(function (name) {
+            return name.indexOf(low) === 0;
+          })
+        );
       });
       var top = TOP.map(function (s) {
         return hit.filter(function (c) {
@@ -258,7 +267,7 @@
         if (!typed) return '';
         if (f.input.getAttribute('data-slug')) return f.input.getAttribute('data-slug');
         var exact = all.filter(function (x) {
-          return x[1].toLowerCase() === typed;
+          return (f === city ? cityNames(x) : [x[1].toLowerCase()]).indexOf(typed) >= 0;
         })[0];
         return exact ? exact[0] : '';
       }

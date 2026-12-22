@@ -151,6 +151,7 @@ describe('computeCatalogSitemaps', () => {
     const files = computeCatalogSitemaps(database(berlinRows('a')), NOW);
     expect(files.map((file) => file.name)).toEqual([
       'static-1.xml',
+      'languages-1.xml',
       'listings-1.xml',
       'jobs-1.xml',
     ]);
@@ -505,10 +506,14 @@ describe('catalog_sitemaps storage', () => {
     writeCatalogSitemaps(db, computeCatalogSitemaps(db, NOW), NOW);
     expect(readCatalogSitemaps(db)?.map((file) => file.name)).toEqual([
       'static-1.xml',
+      'languages-1.xml',
       'listings-1.xml',
       'jobs-1.xml',
     ]);
     writeCatalogSitemaps(db, buildSitemapFiles({ listings: [], jobs: [] }), NOW);
-    expect(readCatalogSitemaps(db)?.map((file) => file.name)).toEqual(['static-1.xml']);
+    expect(readCatalogSitemaps(db)?.map((file) => file.name)).toEqual([
+      'static-1.xml',
+      'languages-1.xml',
+    ]);
   });
 });
