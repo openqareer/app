@@ -1606,7 +1606,7 @@ export class MultiSourceVacancyEngine {
         loadVacanciesWithoutFullText: this.textCardReader(pool),
         mergeSourceSlice: (sourceId, vacancies) => pool.mergeSourceSlice(sourceId, vacancies),
         markExpired: (ids, atIso) => pool.markExpired(ids, atIso),
-        sourcesWithPriority: () => pool.sourcesWithDetailTextPriority?.() ?? [],
+        sourcesWithPriority: (sinceMs) => pool.sourcesWithDetailTextPriority?.(sinceMs) ?? [],
         textArrived: (id) => pool.unhideCatalogText?.(id),
         textAbsent: pool.markTextAbsent?.bind(pool),
         ...(this.textFetchThread && pool.sourcesNeedingText
