@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { ATS_PROVIDERS } from './atsBoardAdapters';
 import { readsInThread } from './boardFetchThread';
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 
@@ -80,10 +79,14 @@ function moduleAt(file: string): Module {
   return module;
 }
 
-function identifiersIn(node: ts.Node): string[] {
+/** Ветки `provider === '…'` проверяются каждая отдельно, в общий путь они не входят. */
+const isProviderBranch = (node: ts.Node): boolean =>
+  ts.isIfStatement(node) && providersIn(node.expression).length > 0;
+
+function identifiersIn(node: ts.Node, skip?: (node: ts.Node) => boolean): string[] {
   const names: string[] = [];
   const visit = (child: ts.Node): void => {
-    if (ts.isTypeNode(child)) return;
+    if (ts.isTypeNode(child) || skip?.(child)) return;
     if (ts.isIdentifier(child)) names.push(child.text);
     ts.forEachChild(child, visit);
   };
@@ -92,9 +95,14 @@ function identifiersIn(node: ts.Node): string[] {
 }
 
 /** Первая причина, по которой кусок кода держит темп у себя; `undefined` — не держит. */
-function ownPace(file: string, node: ts.Node, seen = new Set<ts.Node>()): string | undefined {
+function ownPace(
+  file: string,
+  node: ts.Node,
+  skip?: (node: ts.Node) => boolean,
+  seen = new Set<ts.Node>(),
+): string | undefined {
   const module = moduleAt(file);
-  for (const name of identifiersIn(node)) {
+  for (const name of identifiersIn(node, skip)) {
     if (PACER_FACTORIES.has(name)) return name;
     const target = module.imported.get(name);
     const declaration = target ? moduleAt(target.file).own.get(target.name) : module.own.get(name);
@@ -102,10 +110,30 @@ function ownPace(file: string, node: ts.Node, seen = new Set<ts.Node>()): string
     if (SHARED_WITH_MAIN.some((shared) => declaration.file.endsWith(`/${shared}.ts`))) continue;
     if (declaration.holdsState) return name;
     seen.add(declaration.node);
-    const inner = ownPace(declaration.file, declaration.node, seen);
+    const inner = ownPace(declaration.file, declaration.node, skip, seen);
     if (inner) return `${name} → ${inner}`;
   }
   return undefined;
+}
+
+/** `isXxxProvider(…)`: площадки — строки из объявления функции и того, на что она ссылается. */
+function guardProviders(file: string, name: string): string[] {
+  const target = moduleAt(file).imported.get(name);
+  const home = target?.file ?? file;
+  const own = moduleAt(home).own;
+  const declaration = own.get(target?.name ?? name);
+  if (!declaration) return [];
+  const found: string[] = [];
+  const collect = (node: ts.Node, deeper: boolean): void => {
+    if (ts.isStringLiteral(node)) found.push(node.text);
+    if (deeper && ts.isIdentifier(node)) {
+      const referenced = own.get(node.text);
+      if (referenced && referenced !== declaration) collect(referenced.node, false);
+    }
+    ts.forEachChild(node, (child) => collect(child, deeper));
+  };
+  collect(declaration.node, true);
+  return found;
 }
 
 function providersIn(condition: ts.Node): string[] {
@@ -118,6 +146,8 @@ function providersIn(condition: ts.Node): string[] {
       ts.isStringLiteral(node.right)
     )
       found.push(node.right.text);
+    if (ts.isCallExpression(node) && /^is\w+Provider$/u.test(node.expression.getText()))
+      found.push(...guardProviders(node.getSourceFile().fileName, node.expression.getText()));
     ts.forEachChild(node, visit);
   };
   visit(condition);
@@ -148,15 +178,13 @@ describe('B903: площадки со своим темпом не читают�
   it('разбор кода видит все три вида своего темпа', () => {
     const found = paced.map((item) => item.provider);
     // очередь в модуле, клиент лент freehire, общий помощник площадок
-    expect(found).toEqual(expect.arrayContaining(['tenstreet', 'oracle', 'workstream']));
+    expect(found).toEqual(expect.arrayContaining(['tenstreet', 'oracle', 'workstream', 'applicantpro']));
   });
 
-  it('в поток не попадает площадка, ветку которой разбор не видит', () => {
-    const seen = new Set(branches(fetcher).map((item) => item.provider));
-    const unseen = ATS_PROVIDERS.map((contract) => contract.provider).filter(
-      (provider) => !seen.has(provider) && readsInThread(atsBoard(provider)),
-    );
-    expect(unseen).toEqual([]);
+  it('общий путь, по которому идут площадки без своей ветки, темп у себя не держит', () => {
+    const general = moduleAt(fetcher).own.get('fetchJsonApi');
+    expect(general).toBeDefined();
+    expect(ownPace(fetcher, general!.node, isProviderBranch)).toBeUndefined();
   });
 
   it('каждая такая площадка остаётся в главном потоке', () => {
