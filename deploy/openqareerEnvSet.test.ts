@@ -286,7 +286,11 @@ describe('openqareer-env-set: пережатие и перепроверка (B8
   it('принимают off, count и on', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
     writeFileSync(file, '');
-    for (const key of ['OPENQAREER_POOL_REPACK', 'OPENQAREER_HEAD_RECHECK']) {
+    for (const key of [
+      'OPENQAREER_POOL_REPACK',
+      'OPENQAREER_HEAD_RECHECK',
+      'OPENQAREER_CATALOG_ADDRESS_FILL',
+    ]) {
       for (const value of ['off', 'count', 'on']) {
         expect(run(`${key}=${value}\n`, file)).toContain('set');
       }
