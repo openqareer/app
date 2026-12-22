@@ -78,6 +78,7 @@ import {
   unhideCatalogText,
 } from './catalogTextHidden';
 import { freeSpaceCritical, hasRoomMb } from './diskGuard';
+import { matchMoveHoldsFill } from './matchMoveGate';
 import { createWalGate } from './textFillGuard';
 import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
 import {
@@ -232,6 +233,7 @@ import { CLOSED_SELECTION_TTL_MS, memoizeClosedSelection } from './closedSelecti
 const CATALOG_TOTALS_SLICE_ROWS = 20_000;
 const CATALOG_ACTIVE_CLUSTERS_SQL = `SELECT coalesce(sum(json_extract(cluster_json, '$.status') = 'active'), 0) AS active FROM vacancy_clusters`;
 const TEXT_BACKFILL_MIN_ROOM_MB = 10 * 1024;
+const TEXT_NEED_SOURCES_TTL_MS = 60_000;
 /** Открытый каталог; при `OPENQAREER_HIDE_NO_TEXT=on` без скрытых «без текста» (B891). Читается при каждом запросе. */
 const publicCatalogEntry = (): string => publicCatalogEntrySql();
 const CATALOG_ENTRIES_TOTAL_SQL = () => catalogEntriesTotalSql();
@@ -2809,6 +2811,30 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     ).map((row) => row.source_id);
   }
 
+  private textNeedSources: { readonly at: number; readonly ids: ReadonlySet<string> } | undefined;
+
+  /**
+   * B886: площадки с записями в очереди на текст. Список держится минуту: такту хватает, а новая
+   * площадка ждёт не дольше неё. Читается прыжками по индексу, а не проходом по всей очереди.
+   */
+  sourcesNeedingText(now: number = Date.now()): ReadonlySet<string> {
+    if (this.textNeedSources && now - this.textNeedSources.at < TEXT_NEED_SOURCES_TTL_MS)
+      return this.textNeedSources.ids;
+    const rows = this.database
+      .prepare(
+        `WITH RECURSIVE s(id) AS (
+           SELECT min(source_id) FROM vacancy_text_need
+           UNION ALL
+           SELECT (SELECT min(source_id) FROM vacancy_text_need WHERE source_id > s.id)
+             FROM s WHERE s.id IS NOT NULL)
+         SELECT id FROM s WHERE id IS NOT NULL`,
+      )
+      .all() as unknown as Array<{ id: string }>;
+    const ids = new Set(rows.map((row) => row.id));
+    this.textNeedSources = { at: now, ids };
+    return ids;
+  }
+
   /**
    * B891: дозаполнение сотен тысяч текстов растит базу. Запас (диск + свободные страницы) ниже
    * `TEXT_BACKFILL_MIN_ROOM_MB` останавливает его: приём новых вакансий встаёт на 8 ГБ, до этого запас
@@ -2818,12 +2844,19 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return this.textFillGateState().open;
   }
 
-  /** B891: почему дозаполнение стоит: WAL выше порога или нет места. Для журнала. */
-  textFillGateState(): { open: boolean; wal: boolean; room: boolean; walMb: number } {
+  /** B891: почему дозаполнение стоит: WAL выше порога, нет места или идёт перенос строк. Для журнала. */
+  textFillGateState(): {
+    open: boolean;
+    wal: boolean;
+    room: boolean;
+    walMb: number;
+    moving?: boolean;
+  } {
     const walMb = readDiskCapacity(this.database.location() ?? undefined)?.walSizeMb ?? 0;
     const wal = this.fillWalGate(walMb);
     const room = hasRoomMb(this.database, TEXT_BACKFILL_MIN_ROOM_MB);
-    return { open: wal && room, wal, room, walMb: Math.round(walMb) };
+    const moving = matchMoveHoldsFill(this.database);
+    return { open: wal && room && !moving, wal, room, walMb: Math.round(walMb), moving };
   }
 
   /** Те из `ids` площадки, что живы и всё ещё без текста; порядок — как у `ids` (B761). */
