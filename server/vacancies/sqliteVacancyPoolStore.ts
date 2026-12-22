@@ -106,7 +106,11 @@ import {
   SELECTION_LIVENESS_TABLE,
 } from './selectionLiveness';
 import { markTextAbsent } from './textAbsent';
-import { HH_TEXT_PRIORITY_MAX_IDS, HH_TEXT_PRIORITY_TABLE } from './hhTextPriorityTable';
+import {
+  HH_TEXT_PRIORITY_MAX_IDS,
+  HH_TEXT_PRIORITY_TABLE,
+  prepareFreshHhText,
+} from './hhTextPriorityTable';
 import { loadRoleTextPage, type HhRoleTextPage, type HhTextRoleTarget } from './hhTextRolePosition';
 import { normalizeSalaryLabel } from './catalogCopy';
 import { readUnclusteredPoolPage, type UnclusteredPoolPage } from './unclusteredPoolPage';
@@ -1744,6 +1748,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       textPending: this.prepareClusterTextPending(),
       reopened: this.database.prepare('DELETE FROM vacancy_pool_gone WHERE id = ?'),
       textArrival: prepareTextArrival(this.database),
+      freshHhText: prepareFreshHhText(this.database),
     };
   }
 
@@ -1756,10 +1761,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   ): number {
     const startedAt = performance.now();
     let written = 0;
-    for (const { previous, stored, payload, textPack, projection } of this.refreshChangedRows(
-      sourceId,
-      prepared,
-    )) {
+    for (const row of this.refreshChangedRows(sourceId, prepared)) {
+      const { previous, stored, payload, textPack, projection } = row;
       statements.insert.run(stored.id, sourceId, stored.publishedAt, storedAt, payload);
       statements.text(stored.id, textPack);
       statements.index.run(...indexColumns(stored, sourceId), 0);
@@ -1770,6 +1773,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       statements.semanticDates.run(...semanticDateColumns(stored));
       statements.projection(stored.id, projection);
       if (gainedFullText(previous, stored)) statements.textPending.run(stored.id, Date.now());
+      if (isFreshHhWithoutText(sourceId, row)) statements.freshHhText.run(stored.id, Date.now());
       written += 1;
       if (performance.now() - startedAt >= this.writeBudgetMs) break;
     }
@@ -4410,6 +4414,15 @@ export function parseVacancy(payload: string): UnifiedVacancy | undefined {
 /** Текст дочитан этой записью впервые: сведение должно поискать двойника (01.11). */
 function gainedFullText(previous: UnifiedVacancy | undefined, stored: UnifiedVacancy): boolean {
   return Boolean(previous && !previous.fullDescription?.trim() && stored.fullDescription?.trim());
+}
+
+/** B886: карточка hh появилась в пуле этой записью, а поиск hh отдаёт её без текста. */
+function isFreshHhWithoutText(sourceId: string, row: PreparedUpsertRow): boolean {
+  return (
+    sourceId === HH_SEARCH_SOURCE_ID &&
+    row.bytes === undefined &&
+    !row.stored.fullDescription?.trim()
+  );
 }
 
 function sum(values: readonly number[]): number {

@@ -151,7 +151,9 @@ export class HhCatalogTextBackfill {
     const roleIds = (role?.ids ?? []).filter((id) => !skip(id) && !priority.includes(id));
     const free = perTick - priority.length - roleIds.length;
     const filled = free > 0 && this.reserve.size === 0 && this.reserve.refill();
-    const reserved = this.reserve.take(Math.max(0, free), skip);
+    // Карточка из головы очереди стоит и в общем обходе: второе место в такте она не занимает.
+    const taken = new Set([...priority, ...roleIds]);
+    const reserved = this.reserve.take(Math.max(0, free), (id) => skip(id) || taken.has(id));
     const { report, untried } = await this.loadIds(
       [...priority, ...roleIds, ...reserved.map((row) => row.id)],
       new Set(priority),
