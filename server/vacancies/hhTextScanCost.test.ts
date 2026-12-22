@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
+import { unpackPayload } from './poolText';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
 const HH = 'src-hh-search';
@@ -103,5 +104,56 @@ describe('обход hh-записей без текста (B901)', () => {
       found.push(...page.ids);
     }
     expect(found).toEqual([`${HH}:110`]);
+  });
+
+  it('распаковывает текст строки один раз за проход', () => {
+    const { store } = open(20, () => long);
+    const { database } = store as unknown as { database: DatabaseSync };
+    let calls = 0;
+    database.function('oq_pool_payload', { varargs: false }, (payload, pack) => {
+      calls += 1;
+      return unpackPayload(payload as string, pack as Uint8Array);
+    });
+
+    store.loadHhTextCandidates(undefined, 5, still);
+
+    expect(calls).toBe(20);
+  });
+
+  it('проверка строки роли берёт текст не больше раза, а проверенную не открывает', () => {
+    const { store } = open(3, () => long);
+    const { database } = store as unknown as { database: DatabaseSync };
+    let calls = 0;
+    database.function('oq_pool_payload', { varargs: false }, (payload, pack) => {
+      calls += 1;
+      return unpackPayload(payload as string, pack as Uint8Array);
+    });
+    const checker = store as unknown as { hhNeedsText(id: string): boolean };
+
+    expect(checker.hhNeedsText(`${HH}:1`)).toBe(false);
+    expect(calls).toBe(1);
+    expect(checker.hhNeedsText(`${HH}:1`)).toBe(false);
+    expect(calls).toBe(1);
+  });
+
+  it('в фазе каталога тоже берёт текст один раз на строку', () => {
+    const { store } = open(20, () => long);
+    const { database } = store as unknown as { database: DatabaseSync };
+    const insert = database.prepare(
+      `INSERT INTO catalog_entries (cluster_id, entry_key, path, title, company, is_remote, summary, skills_json, source_url,
+         published_at, last_seen_at, source_count, status, published_ms, last_seen_ms)
+       VALUES (?, ?, ?, 'T', 'Co', 0, 's', '[]', 'u', 'x', 'x', 1, 'active', ?, 1)`,
+    );
+    for (let n = 0; n < 20; n += 1)
+      insert.run(`cluster-${HH}:${n}`, `k${n}`, `/vacancies/job/${n}`, 1_000 - n);
+    let calls = 0;
+    database.function('oq_pool_payload', { varargs: false }, (payload, pack) => {
+      calls += 1;
+      return unpackPayload(payload as string, pack as Uint8Array);
+    });
+
+    store.loadHhTextCandidates(undefined, 5, still);
+
+    expect(calls).toBe(20);
   });
 });

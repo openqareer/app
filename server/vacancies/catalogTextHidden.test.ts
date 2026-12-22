@@ -8,6 +8,7 @@ import {
   entryHasText,
   hideNoTextMode,
   publicCatalogEntrySql,
+  textScanWindowSql,
   unhideCatalogText,
 } from './catalogTextHidden';
 
@@ -221,5 +222,20 @@ describe('B891: одно правило «есть текст» для стра�
     db.prepare('DELETE FROM catalog_entries WHERE cluster_id = ?').run('cluster-a');
     const left = db.prepare('SELECT cluster_id FROM catalog_text_hidden').all();
     expect(left).toEqual([{ cluster_id: 'cluster-b' }]);
+  });
+});
+
+describe('B901: окно обхода скрытия', () => {
+  it('идёт по rowid, а не сортирует все открытые карточки по индексу статуса', () => {
+    const db = database([]);
+    const plan = (
+      db.prepare(`EXPLAIN QUERY PLAN ${textScanWindowSql('0')}`).all(0, 500) as Array<{
+        detail: string;
+      }>
+    )
+      .map((row) => row.detail)
+      .join('\n');
+    expect(plan).toContain('INTEGER PRIMARY KEY (rowid>?)');
+    expect(plan).not.toContain('TEMP B-TREE');
   });
 });

@@ -2640,11 +2640,31 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     });
   }
 
+  /** B901: текст берётся один раз на строку, проверенная по отметке не открывается вовсе. */
   private hhNeedsText(id: string): boolean {
+    ensureTextCheckMarks(this.database);
+    const needsText = hhNeedsTextOn('txt', 'pexp', 'pshort', 'phidden');
+    const unseen = 'p.expired_at IS NULL AND m.id IS NULL';
     const row = this.database
-      .prepare(`SELECT 1 AS need FROM vacancy_pool p WHERE p.id = ? AND ${HH_NEEDS_TEXT}`)
-      .get(id);
-    return row !== undefined;
+      .prepare(
+        // MATERIALIZED: иначе SQLite разворачивает подзапрос и берёт текст 13 раз на строку.
+        `WITH one AS MATERIALIZED (SELECT p.id AS id, ${poolSigSql('p')} AS sig, ${unseen} AS unseen,
+                        p.expired_at AS pexp,
+                        CASE WHEN ${unseen} THEN json_extract(p.payload, '$.descriptionShort') END AS pshort,
+                        CASE WHEN ${unseen} THEN json_extract(p.payload, '$.descriptionHidden') END AS phidden,
+                        CASE WHEN ${unseen} THEN ${HH_TEXT_SQL} END AS txt
+                   FROM vacancy_pool p
+                   LEFT JOIN vacancy_text_check_mark m
+                     ON m.scope = 'hh' AND m.id = p.id AND m.sig = ${poolSigSql('p')}
+                  WHERE p.id = ?)
+         SELECT id, sig, unseen AS checked,
+                CASE WHEN unseen AND ${needsText} THEN 1 ELSE 0 END AS need
+           FROM one`,
+      )
+      .get(id) as HhTextMarkRow | undefined;
+    if (!row) return false;
+    this.markHhTextSeen([row]);
+    return row.need === 1;
   }
 
   private hhTextPage(at: HhTextPosition, size: number): HhTextRow[] {
@@ -2653,7 +2673,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   /** B901: строки, которым текст не нужен, в следующий раз не распаковываются. */
-  private markHhTextSeen(rows: readonly HhTextRow[]): void {
+  private markHhTextSeen(rows: readonly HhTextMarkRow[]): void {
     const seen = rows.filter((row) => row.checked === 1 && row.need !== 1);
     if (seen.length === 0) return;
     const mark = prepareMarkWriter(this.database, 'hh');
@@ -4141,13 +4161,16 @@ const HH_TEXT_SCAN_LIMIT = 2_000;
 /** Цели кампаний, чей подбор считался за последние 14 дней: активные кампании. */
 const HH_TEXT_TARGET_TTL_MS = 14 * 24 * 60 * 60 * 1_000;
 /** `checked` — строку в этот раз распаковывали; `sig` нужна, чтобы это запомнить. */
-interface HhTextRow {
+interface HhTextMarkRow {
   readonly id: string;
-  readonly ms: number;
-  readonly key: string;
   readonly sig: string | null;
   readonly checked: number;
   readonly need: number;
+}
+
+interface HhTextRow extends HhTextMarkRow {
+  readonly ms: number;
+  readonly key: string;
 }
 
 const HH_TEXT_MAX_TARGETS = 50;
@@ -4157,16 +4180,8 @@ const HH_TEXT_SQL = `coalesce(json_extract(${poolPayload('p')}, '$.fullDescripti
 const HH_TEXT_UNREAD = `coalesce(json_extract(p.payload, '$.descriptionShort'), 0) = 0`;
 /**
  * Живая hh-запись, которой нужен текст: не снята, работодатель его не скрыл, текста нет
- * или он обрезан старым разбором и с тех пор не перечитан (B872).
- */
-const HH_NEEDS_TEXT = hhNeedsTextOn(
-  HH_TEXT_SQL,
-  'p.expired_at',
-  "json_extract(p.payload, '$.descriptionShort')",
-  "json_extract(p.payload, '$.descriptionHidden')",
-);
-/**
- * То же условие над уже вычисленными столбцами подзапроса. B901 21.12: текст строки распаковывался
+ * или он обрезан старым разбором и с тех пор не перечитан (B872). Условие над уже
+ * вычисленными столбцами подзапроса. B901 21.12: текст строки распаковывался
  * заново в каждом из ~10 его вхождений (`HH_CUT_TEXT` повторяет его по числу заголовков), 7 мс на
  * строку и 97 с за 10 минут обхода. Здесь текст вычисляется один раз на строку страницы.
  */
