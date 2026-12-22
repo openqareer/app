@@ -5,12 +5,16 @@
  * whose link changed; after the end it pauses 6 h and starts over, which also
  * covers rows taken in since the last pass. Rollback: OPENQAREER_AGGREGATOR_COMPANY_OFF=1.
  */
+import { matchField, matchRowMissing, matchSource } from '../../vacancies/matchRowTable';
 import type { DatabaseSync } from 'node:sqlite';
 import { LinkageStore } from './linkageStore';
 import { linkAggregatorRow } from './aggregatorLinkage';
 import { PLACEMENT_TABLES } from './placementSchema';
 import { recordCompanyPlacements } from './placementWriter';
-import { resolveCompanyFromAggregator, updateCompanySiteFromAggregator } from './aggregatorCompanyResolve';
+import {
+  resolveCompanyFromAggregator,
+  updateCompanySiteFromAggregator,
+} from './aggregatorCompanyResolve';
 import { createPassCursor, type PassCursor } from '../../maintenance/passCursor';
 
 export interface AggregatorBackfillReport {
@@ -57,7 +61,14 @@ function isPassState(value: unknown): value is PassState {
   );
 }
 
-interface PoolRow { id: string; source_id: string; company: string | null; person: number | null; employer: string | number | null; site: string | null }
+interface PoolRow {
+  id: string;
+  source_id: string;
+  company: string | null;
+  person: number | null;
+  employer: string | number | null;
+  site: string | null;
+}
 
 export interface AggregatorBackfillOptions {
   chunk?: number;
@@ -77,13 +88,21 @@ export class AggregatorCompanyBackfill {
   private readonly now: () => number;
   private readonly autoResolve: boolean;
 
-  constructor(private readonly db: DatabaseSync, options: AggregatorBackfillOptions = {}) {
+  constructor(
+    private readonly db: DatabaseSync,
+    options: AggregatorBackfillOptions = {},
+  ) {
     this.chunk = options.chunk ?? DEFAULT_CHUNK;
     this.now = options.now ?? Date.now;
-    this.autoResolve = options.autoResolve ?? (process.env.OPENQAREER_AGGREGATOR_AUTO_RESOLVE === '1');
+    this.autoResolve =
+      options.autoResolve ?? process.env.OPENQAREER_AGGREGATOR_AUTO_RESOLVE === '1';
     db.exec(PLACEMENT_TABLES);
     this.linkage = new LinkageStore(db);
-    this.state = createPassCursor(db, { name: 'aggregator-company', version: '1', accepts: isPassState });
+    this.state = createPassCursor(db, {
+      name: 'aggregator-company',
+      version: '1',
+      accepts: isPassState,
+    });
     const saved = this.state.load();
     if (!saved) return;
     this.cursor = saved.cursor;
@@ -104,29 +123,51 @@ export class AggregatorCompanyBackfill {
     if (!this.linkage.built) return this.buildIndexPage(startedAt);
     const rows = this.db
       .prepare(
-        `SELECT i.id, i.source_id, json_extract(c.cluster_json,'$.company') AS company,
-                json_extract(c.cluster_json,'$.employerIsPerson') AS person,
-                json_extract(c.cluster_json,'$.employerId') AS employer,
-                json_extract(c.cluster_json,'$.employerSite') AS site
-           FROM vacancy_pool_index i JOIN vacancy_cluster_input c ON c.id = i.id
-          WHERE i.id > ? AND i.expired = 0 ORDER BY i.id LIMIT ?`,
+        `SELECT c.id, c.source_id, ${matchField('c.projection', 'company')} AS company,
+                ${matchField('c.projection', 'employerIsPerson')} AS person,
+                ${matchField('c.projection', 'employerId')} AS employer,
+                ${matchField('c.projection', 'employerSite')} AS site
+           FROM (SELECT i.id, i.source_id, ${matchSource('i.id')} AS projection
+                   FROM vacancy_pool_index i
+                  WHERE i.id > ? AND i.expired = 0 AND NOT ${matchRowMissing('i.id')}
+                  ORDER BY i.id LIMIT ?) c ORDER BY c.id`,
       )
       .all(this.cursor, this.chunk) as unknown as PoolRow[];
     const { linked, unlinked, processed, done } = this.write(rows, rows.length < this.chunk);
-    const report = { done, processed, linked, unlinked, linkedTotal: this.linkedTotal, changedTotal: this.changedTotal, scannedTotal: this.scannedTotal, ms: this.now() - startedAt };
+    const report = {
+      done,
+      processed,
+      linked,
+      unlinked,
+      linkedTotal: this.linkedTotal,
+      changedTotal: this.changedTotal,
+      scannedTotal: this.scannedTotal,
+      ms: this.now() - startedAt,
+    };
     if (done) this.reset();
     return report;
   }
 
   private buildIndexPage(startedAt: number): AggregatorBackfillReport {
     this.linkage.buildPage(DIRECTORY_PAGE);
-    return { done: false, processed: 0, linked: 0, unlinked: 0, linkedTotal: this.linkedTotal, changedTotal: this.changedTotal, scannedTotal: this.scannedTotal, ms: this.now() - startedAt };
+    return {
+      done: false,
+      processed: 0,
+      linked: 0,
+      unlinked: 0,
+      linkedTotal: this.linkedTotal,
+      changedTotal: this.changedTotal,
+      scannedTotal: this.scannedTotal,
+      ms: this.now() - startedAt,
+    };
   }
 
   /** B643: hh employer id → company, from links on company sites (`hh:<id>` placements). */
   private hhEmployerCompany(employerId: string): string | undefined {
     const row = this.db
-      .prepare('SELECT company_key AS companyKey FROM company_placement WHERE placement_id = ? AND company_key IS NOT NULL')
+      .prepare(
+        'SELECT company_key AS companyKey FROM company_placement WHERE placement_id = ? AND company_key IS NOT NULL',
+      )
       .get(`hh:${employerId}`) as { companyKey: string } | undefined;
     return row?.companyKey;
   }
@@ -140,15 +181,25 @@ export class AggregatorCompanyBackfill {
       if (this.autoResolve) {
         updateCompanySiteFromAggregator(this.db, link.companyKey, row.site, nowMs);
       } else {
-        recordCompanyPlacements(this.db, link.companyKey, { boards: [], siteUrl: row.site, discoveredBy: 'aggregator_site' }, nowMs);
+        recordCompanyPlacements(
+          this.db,
+          link.companyKey,
+          { boards: [], siteUrl: row.site, discoveredBy: 'aggregator_site' },
+          nowMs,
+        );
       }
     }
     if (row.employer !== null && row.employer !== undefined && this.autoResolve) {
-      recordCompanyPlacements(this.db, link.companyKey, {
-        boards: [],
-        hhEmployerIds: [String(row.employer)],
-        discoveredBy: 'aggregator_site',
-      }, nowMs);
+      recordCompanyPlacements(
+        this.db,
+        link.companyKey,
+        {
+          boards: [],
+          hhEmployerIds: [String(row.employer)],
+          discoveredBy: 'aggregator_site',
+        },
+        nowMs,
+      );
     }
   }
 
@@ -175,7 +226,10 @@ export class AggregatorCompanyBackfill {
   }
 
   /** Порция и курсор за ней пишутся одной транзакцией. */
-  private write(rows: readonly PoolRow[], lastPage: boolean): { linked: number; unlinked: number; processed: number; done: boolean } {
+  private write(
+    rows: readonly PoolRow[],
+    lastPage: boolean,
+  ): { linked: number; unlinked: number; processed: number; done: boolean } {
     const writeRow = this.rowWriter();
     const nowMs = this.now();
     let linked = 0;
@@ -194,7 +248,13 @@ export class AggregatorCompanyBackfill {
       this.state.save(
         done
           ? { cursor: '', linked: 0, changed: 0, scanned: 0, finishedAtMs: nowMs }
-          : { cursor, linked: this.linkedTotal + linked, changed: this.changedTotal, scanned: this.scannedTotal + processed, finishedAtMs: null },
+          : {
+              cursor,
+              linked: this.linkedTotal + linked,
+              changed: this.changedTotal,
+              scanned: this.scannedTotal + processed,
+              finishedAtMs: null,
+            },
       );
       this.db.exec('COMMIT');
     } catch (error) {
@@ -216,9 +276,15 @@ export class AggregatorCompanyBackfill {
     );
     const drop = this.db.prepare(`DELETE FROM vacancy_company WHERE vacancy_id = ?`);
     return (row, nowMs) => {
-      const employerCompanyKey = row.employer === null ? undefined : this.hhEmployerCompany(String(row.employer));
+      const employerCompanyKey =
+        row.employer === null ? undefined : this.hhEmployerCompany(String(row.employer));
       const link = linkAggregatorRow(
-        { sourceId: row.source_id, company: row.company, employerIsPerson: row.person === 1, employerCompanyKey },
+        {
+          sourceId: row.source_id,
+          company: row.company,
+          employerIsPerson: row.person === 1,
+          employerCompanyKey,
+        },
         this.linkage.index,
         (key) => this.linkage.directoryName(key),
       );
@@ -250,7 +316,9 @@ export class AggregatorCompanyTicker {
   private reportedAt: number;
 
   constructor(
-    private readonly backfill: Pick<AggregatorCompanyBackfill, 'step'> & { readonly resumeAtMs?: number },
+    private readonly backfill: Pick<AggregatorCompanyBackfill, 'step'> & {
+      readonly resumeAtMs?: number;
+    },
     private readonly now: () => number = Date.now,
   ) {
     this.nextPassAt = backfill.resumeAtMs ?? 0;

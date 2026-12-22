@@ -129,6 +129,7 @@ function statements(database: DatabaseSync) {
       'DELETE FROM vacancy_semantic WHERE id = ?',
       'DELETE FROM vacancy_company WHERE vacancy_id = ?',
       'DELETE FROM vacancy_cluster_input WHERE id = ?',
+      'DELETE FROM vacancy_match_row WHERE id = ?',
       'DELETE FROM vacancy_pool_index WHERE id = ?',
       'DELETE FROM vacancy_pool WHERE id = ?',
     ].map((sql) => database.prepare(sql)),

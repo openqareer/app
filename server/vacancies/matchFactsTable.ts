@@ -33,6 +33,18 @@ const COPY_NEW_ROW = `DELETE FROM ${MATCH_FACTS_TABLE} WHERE id = NEW.id;
   ${rowsFrom('i')} FROM vacancy_pool_index i
   LEFT JOIN vacancy_cluster_input c ON c.id = i.id WHERE i.id = NEW.id;`;
 
+/**
+ * B878: смена даты или живости не трогает место и область — у вакансии, чья проекция уже переехала
+ * в `vacancy_match_row`, прежней строки нет, и копия стёрла бы их. Недостающая строка заводится.
+ */
+const CHANGE_ROW = `UPDATE ${MATCH_FACTS_TABLE} SET published_ms = NEW.published_ms,
+    is_active = NEW.is_active, is_remote = NEW.is_remote, expired = NEW.expired
+   WHERE id = NEW.id;
+  INSERT INTO ${MATCH_FACTS_TABLE} (${COLUMNS})
+  ${rowsFrom('i')} FROM vacancy_pool_index i
+  LEFT JOIN vacancy_cluster_input c ON c.id = i.id
+  WHERE i.id = NEW.id AND NOT EXISTS (SELECT 1 FROM ${MATCH_FACTS_TABLE} WHERE id = NEW.id);`;
+
 const setProjection = (row: 'NEW', present: 0 | 1): string =>
   `UPDATE ${MATCH_FACTS_TABLE} SET has_input = ${present},
      location = ${field(`${row}.cluster_json`, '$.location')},
@@ -58,11 +70,12 @@ CREATE TABLE IF NOT EXISTS ${STATE_TABLE} (
 INSERT OR IGNORE INTO ${STATE_TABLE} (one, last_rowid, completed) VALUES (1, 0, 0);
 CREATE TRIGGER IF NOT EXISTS vacancy_match_facts_index_insert
 AFTER INSERT ON vacancy_pool_index BEGIN ${COPY_NEW_ROW} END;
-CREATE TRIGGER IF NOT EXISTS vacancy_match_facts_index_update
+DROP TRIGGER IF EXISTS vacancy_match_facts_index_update;
+CREATE TRIGGER IF NOT EXISTS vacancy_match_facts_index_change
 AFTER UPDATE OF published_ms, is_active, is_remote, expired ON vacancy_pool_index
 WHEN OLD.published_ms IS NOT NEW.published_ms OR OLD.is_active IS NOT NEW.is_active
   OR OLD.is_remote IS NOT NEW.is_remote OR OLD.expired IS NOT NEW.expired
-BEGIN ${COPY_NEW_ROW} END;
+BEGIN ${CHANGE_ROW} END;
 CREATE TRIGGER IF NOT EXISTS vacancy_match_facts_index_delete
 AFTER DELETE ON vacancy_pool_index
 BEGIN DELETE FROM ${MATCH_FACTS_TABLE} WHERE id = OLD.id; END;

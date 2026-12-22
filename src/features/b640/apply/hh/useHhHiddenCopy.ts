@@ -66,6 +66,8 @@ const SHARED: ReadonlySet<string> = new Set([
   'hh_window_not_loaded',
   'hh_busy',
   'other_resumes_ticked',
+  'versions_ambiguous',
+  'version_not_ours',
   'new_place_left',
 ]);
 const IN_WINDOW: ReadonlySet<string> = new Set([

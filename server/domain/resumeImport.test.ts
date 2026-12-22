@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { carriesProfileSubstance, planResumeImport } from './resumeImport';
+import { carriesProfileSubstance, planResumeImport, resumeImportFactKey } from './resumeImport';
 import { resumeDraftSchema } from './resumeDraft';
 import { buildResumeStudioProjection } from './resumeStudio';
 import type { ParsedResume } from '../../src/features/workspace/resumeParser';
@@ -293,5 +293,30 @@ describe('planResumeImport', () => {
 
     expect(plan.draft.experience[0].current).toBe(true);
     expect(plan.draft.experience[0].endDate).toBeUndefined();
+  });
+
+  it('writes an ongoing period in Russian only when the resume has Russian text (B845)', () => {
+    const role = {
+      title: 'Consultant',
+      employer: 'OptiLab AI',
+      startDate: '2025-11',
+      current: true,
+      responsibilities: [],
+      achievements: [],
+    };
+    const statementOf = (about: string) =>
+      planResumeImport(resume({ about, experience: [role] }), { idPrefix: 'imp1' }).evidence[0]
+        .statement;
+
+    expect(statementOf('Consulting.')).toBe('Consultant — OptiLab AI (2025-11 — present)');
+    expect(statementOf('Консалтинг.')).toBe('Consultant — OptiLab AI (2025-11 — наст. время)');
+  });
+
+  it('matches a role written with either ongoing word on a repeat import (B845)', () => {
+    const key = (statement: string) => resumeImportFactKey('role-evidence', statement);
+
+    expect(key('Consultant — OptiLab AI (2025-11 — present)')).toBe(
+      key('Consultant — OptiLab AI (2025-11 — наст. время)'),
+    );
   });
 });
