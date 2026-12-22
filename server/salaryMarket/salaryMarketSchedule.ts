@@ -32,7 +32,8 @@ export function scheduleSalaryMarketSnapshots(
   };
   return schedulePersistedJob(database, log, {
     job: 'salary-market-snapshots',
-    firstRunMs: 4 * 60_000,
+    heavy: 'long',
+    firstRunMs: 90_000,
     intervalMs: 24 * 60 * 60_000,
     // Прод 10.12: расчёт читает базу 79 минут; идёт ночью, в 03:30 МСК (00:30 UTC), а не после каждого старта.
     dailyAtUtcMinute: SALARY_SNAPSHOT_UTC_MINUTE,

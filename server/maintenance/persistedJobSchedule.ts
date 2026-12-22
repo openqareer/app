@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { isHeavyLaneOn, runInHeavyLane, type HeavyKind } from './heavyLane';
 
 const TABLE_SQL = `CREATE TABLE IF NOT EXISTS maintenance_job_runs (
   job TEXT PRIMARY KEY,
@@ -6,6 +7,7 @@ const TABLE_SQL = `CREATE TABLE IF NOT EXISTS maintenance_job_runs (
 )`;
 
 export interface PersistedJobLog {
+  info?(details: Record<string, unknown>, message: string): void;
   error(details: Record<string, unknown>, message: string): void;
 }
 
@@ -22,6 +24,8 @@ export interface PersistedJobOptions {
   readonly dailyAtUtcMinute?: number;
   /** B803: сколько после слота догонять прерванный проход; по умолчанию час. */
   readonly dailyCatchUpMs?: number;
+  /** B916: тяжёлое задание ждёт своей очереди (`heavyLane`). */
+  readonly heavy?: HeavyKind;
   /** Истина: шаг удался, срок считается от этого запуска. */
   readonly run: () => boolean | Promise<boolean>;
 }
@@ -72,6 +76,36 @@ function reportFailure(log: PersistedJobLog, job: string, error: unknown): void 
   );
 }
 
+/** Запуск через общую очередь; пока задание ждёт или идёт, второй раз оно не встаёт. */
+function inTurn(
+  database: DatabaseSync,
+  log: PersistedJobLog,
+  options: PersistedJobOptions,
+): { start: () => boolean | Promise<boolean>; cancel: () => void } {
+  const { job, intervalMs, heavy, run } = options;
+  let pending = false;
+  let cancelled = false;
+  const overdue = (): number => {
+    const finished = lastFinishedMs(database, job);
+    return finished === undefined ? Number.MAX_SAFE_INTEGER : (Date.now() - finished) / intervalMs;
+  };
+  const start = (): boolean | Promise<boolean> => {
+    if (!heavy || !isHeavyLaneOn()) return run();
+    if (pending) return false;
+    const turns = overdue();
+    pending = true;
+    const queuedAt = Date.now();
+    return runInHeavyLane(heavy, turns, async () => {
+      if (cancelled) return false;
+      log.info?.({ job, waitedMs: Date.now() - queuedAt }, 'heavy-job-started');
+      return run();
+    }).finally(() => {
+      pending = false;
+    });
+  };
+  return { start, cancel: () => void (cancelled = true) };
+}
+
 /**
  * Тяжёлый шаг обслуживания со сроком в базе, а не в таймере процесса. Прод
  * 05.11: зарплатные шаги держат очередь событий 300 с одним куском, а шли через
@@ -82,7 +116,8 @@ export function schedulePersistedJob(
   log: PersistedJobLog,
   options: PersistedJobOptions,
 ): () => void {
-  const { job, firstRunMs, intervalMs, dailyAtUtcMinute, run } = options;
+  const { job, firstRunMs, intervalMs, dailyAtUtcMinute } = options;
+  const turn = inTurn(database, log, options);
   const { dailyCatchUpMs: catchUpMs = DAILY_CATCH_UP_MS } = options;
   const reportStateFailure = (error: unknown) => reportFailure(log, job, error);
 
@@ -116,7 +151,7 @@ export function schedulePersistedJob(
   const tick = () => {
     plan(nextDelayMs());
     try {
-      const outcome = run();
+      const outcome = turn.start();
       if (typeof outcome === 'boolean') finish(outcome);
       else void outcome.then(finish).catch(reportStateFailure);
     } catch (error: unknown) {
@@ -125,5 +160,8 @@ export function schedulePersistedJob(
   };
 
   plan(firstDelayMs());
-  return () => clearTimeout(timer);
+  return () => {
+    clearTimeout(timer);
+    turn.cancel();
+  };
 }
