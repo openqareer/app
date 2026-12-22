@@ -171,6 +171,35 @@ const NOT_SEEN_UNREAD_PRUNE_DAYS = 30;
 const FULL_READ_AFTER_SEEN = `EXISTS (SELECT 1 FROM company_placement p
   WHERE p.source_id = i.source_id AND p.last_full_read_at > i.observed_ms)`;
 
+/** Источников в одном поиске невиденных: весь список (248 тыс.) держал цикл 7 с одним запросом. */
+const NOT_SEEN_SOURCE_WINDOW = 1_000;
+
+function* findNotSeen(
+  pass: PrunePass,
+  confirming: readonly string[],
+  cutoffMs: number,
+  unreadCutoffMs: number,
+): PruneSteps<RowKey[]> {
+  let stale: RowKey[] = [];
+  for (let start = 0; start < confirming.length; start += NOT_SEEN_SOURCE_WINDOW) {
+    const rows = pass.find(
+      `SELECT i.id AS key
+         FROM vacancy_pool_index i INDEXED BY vacancy_pool_index_source
+        WHERE i.expired = 0 AND i.source_id IN ${SOURCE_SET} AND i.observed_ms < ?
+          AND (i.observed_ms < ? OR ${FULL_READ_AFTER_SEEN})
+        LIMIT ?`,
+      JSON.stringify(confirming.slice(start, start + NOT_SEEN_SOURCE_WINDOW)),
+      cutoffMs,
+      unreadCutoffMs,
+      PRUNE_PORTION_ROWS - stale.length,
+    );
+    stale = [...stale, ...rows];
+    yield;
+    if (stale.length >= PRUNE_PORTION_ROWS) break;
+  }
+  return stale;
+}
+
 /**
  * B642: запись доски работодателя живёт, пока её видно; невиденная
  * `NOT_SEEN_PRUNE_DAYS` дней (источник перестал читаться) снимается.
@@ -181,17 +210,7 @@ function* pruneNotSeenVacancies(pass: PrunePass, knownSourceIds: readonly string
   if (confirming.length === 0) return;
   const cutoffMs = Date.now() - NOT_SEEN_PRUNE_DAYS * 24 * 60 * 60 * 1000;
   const unreadCutoffMs = Date.now() - NOT_SEEN_UNREAD_PRUNE_DAYS * 24 * 60 * 60 * 1000;
-  const stale = pass.find(
-    `SELECT i.id AS key
-       FROM vacancy_pool_index i INDEXED BY vacancy_pool_index_source
-      WHERE i.expired = 0 AND i.source_id IN ${SOURCE_SET} AND i.observed_ms < ?
-        AND (i.observed_ms < ? OR ${FULL_READ_AFTER_SEEN})
-      LIMIT ${PRUNE_PORTION_ROWS}`,
-    JSON.stringify(confirming),
-    cutoffMs,
-    unreadCutoffMs,
-  );
-  yield;
+  const stale = yield* findNotSeen(pass, confirming, cutoffMs, unreadCutoffMs);
   yield* pass.remove(
     `DELETE FROM vacancy_pool WHERE id = ?
        AND EXISTS (

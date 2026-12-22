@@ -104,6 +104,11 @@ const IDLE_PAUSE_JITTER = 0.2;
  */
 const PROBE_BUDGET_MS = 2_000;
 const NO_TEXT_PAUSE_MS = 6 * 60 * 60_000;
+/**
+ * Столько человек ждёт текст открытой карточки. Запрошенные раньше, как и вся подборка, идут первыми
+ * в серии: на общем хосте Paylocity и Paycom такая доска есть всегда, и за место приходил один текст.
+ */
+const JUST_OPENED_MS = 60_000;
 /** Стоянка цикла от этого порога обрывает запросы по таймауту: массовый такт пропускается. */
 const LOOP_STALL_SKIP_MS = 3_000;
 
@@ -137,6 +142,8 @@ export class WorkdayDescriptionBackfill {
   private readonly servedAt = new Map<string, number>();
   /** Когда источник снова можно спрашивать (темп и пауза после 429). */
   private readonly nextDueAt = new Map<string, number>();
+  /** Место неспрошенной доски в первом круге процесса. */
+  private readonly startRanks = new Map<string, number>();
   /** Площадки, где дочитывать было нечего. */
   private readonly idle = new Set<string>();
   private readonly attempts: AttemptLog;
@@ -146,7 +153,7 @@ export class WorkdayDescriptionBackfill {
   private readonly inFlight = new Set<string>();
   /** B891: половины упавших пачек и номера на одиночную проверку. */
   private readonly bulkQueue = new BulkQueue();
-  /** Доски с карточкой, которую открыл человек: она идёт одна, серию не ждёт. */
+  /** Доски с карточкой, которую только что открыл человек: она идёт одна, серию не ждёт. */
   private opened: ReadonlySet<string> = new Set();
   private readonly noTextStreak = new NoTextStreak();
   /** С какого места списка площадок продолжается обход без известной работы. */
@@ -269,7 +276,10 @@ export class WorkdayDescriptionBackfill {
     const room = this.hasRoom();
     const mass = this.massFill() && this.loopCalm();
     const priority = new Set(this.pool.sourcesWithPriority?.() ?? []);
-    this.opened = priority;
+    this.opened =
+      priority.size === 0
+        ? priority
+        : new Set(this.pool.sourcesWithPriority?.(nowMs - JUST_OPENED_MS));
     const needing = this.pool.sourcesNeedingText?.();
     const eligible = this.sourceIds()
       .map((sourceId, position) => ({ sourceId, position }))
@@ -346,7 +356,23 @@ export class WorkdayDescriptionBackfill {
    * держала бы общий хост, пока не кончится.
    */
   private dueRank(sourceId: string): number {
-    return this.nextDueAt.get(sourceId) ?? (this.threaded ? -1 : Number.MAX_SAFE_INTEGER);
+    return (
+      this.nextDueAt.get(sourceId) ??
+      (this.threaded ? this.startRank(sourceId) : Number.MAX_SAFE_INTEGER)
+    );
+  }
+
+  /**
+   * Неспрошенные доски идут в случайном порядке, своём у каждого процесса. По порядку списка круг
+   * после перезапуска начинался с одних и тех же: 22.12 места Oracle забирали старые списки с уже
+   * закрытыми вакансиями, 17 тыс. номеров за час без единого текста, а 2 604 новые доски ждали.
+   */
+  private startRank(sourceId: string): number {
+    const known = this.startRanks.get(sourceId);
+    if (known !== undefined) return known;
+    const rank = -1 - this.random();
+    this.startRanks.set(sourceId, rank);
+    return rank;
   }
 
   private idlePauseMs(): number {
@@ -619,11 +645,11 @@ export class WorkdayDescriptionBackfill {
       if (this.elapsed() - startedAt >= BULK_PARSE_MS) {
         rest.push(vacancy);
       } else if (read) {
+        // Карточка в ответе есть — площадка жива, даже если описания работодатель не дал.
+        this.evidence.opened(sourceId, vacancy.id, this.now());
         const text = read();
-        if (text) {
-          this.evidence.opened(sourceId, vacancy.id, this.now());
-          found.push({ vacancy, text });
-        } else textless.push(vacancy);
+        if (text) found.push({ vacancy, text });
+        else textless.push(vacancy);
       } else if (answer.truncated) {
         rest.push(vacancy);
       } else {

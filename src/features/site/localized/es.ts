@@ -20,6 +20,7 @@ export const ES_CONTENT: SiteContent = {
     about: 'Quiénes somos',
     signIn: 'Iniciar sesión',
     openWorkspace: 'Abrir mi espacio',
+    admin: 'Administración',
     footerAbout:
       'Ofertas de las páginas de empleo de las empresas en una sola lista, un currículum para cada oferta hecho con tus datos, candidaturas y práctica de entrevistas.',
     product: 'Producto',

@@ -32,6 +32,7 @@ export interface ChromeText {
   readonly about: string;
   readonly signIn: string;
   readonly openWorkspace: string;
+  readonly admin: string;
   readonly footerAbout: string;
   readonly product: string;
   readonly legal: string;

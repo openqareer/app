@@ -1,9 +1,10 @@
 /**
  * B874: шапка и подвал переведённых страниц. Та же разметка `ps-*`, что у
  * русских; ссылки только на то, что есть на этом языке. Страницы статические:
- * меню телефона раскрывает `oq-chrome-3.js`, переключатель — `oq-lang-1.js`.
+ * меню телефона раскрывает `oq-chrome-3.js`, переключатель — `oq-lang-2.js`.
  */
 import React from 'react';
+import { List } from '@phosphor-icons/react';
 import { BrandMark } from '../../brand/BrandMark';
 import { MENU_ID } from '../../../../shared/publicSiteChrome';
 import { authHrefFor } from '../../../../shared/authLanguagePath';
@@ -61,8 +62,11 @@ function Header(props: ShellProps) {
           <a href={authHrefFor('/login', props.code)} className="ps-btn is-cta ps-guest">
             {chrome.signIn}
           </a>
-          <a href="/app" className="ps-btn is-cta ps-member ps-admin">
+          <a href="/app" className="ps-btn is-cta ps-member">
             {chrome.openWorkspace}
+          </a>
+          <a href="/admin" className="ps-btn is-cta ps-admin">
+            {chrome.admin}
           </a>
           <button
             type="button"
@@ -72,7 +76,7 @@ function Header(props: ShellProps) {
             aria-controls={MENU_ID}
             data-ps-menu=""
           >
-            <span aria-hidden="true">☰</span>
+            <List size={22} aria-hidden="true" />
           </button>
         </div>
       </div>

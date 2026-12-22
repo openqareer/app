@@ -3,7 +3,7 @@ import { X } from '@phosphor-icons/react';
 import { splitSitePath, suggestedLanguage, switchTarget } from '../../../shared/siteLanguages';
 import { useSiteLanguageList, useSitePath } from './siteLanguageContext';
 import { useLanguageStyles } from './useLanguageStyles';
-import { hasSiteLanguageChoice, rememberSiteLanguage } from './siteLanguageCookie';
+import { hasSiteLanguageChoice, rememberChosenLanguage } from './siteLanguageCookie';
 
 export const SUGGESTION_DISMISSED_KEY = 'oq_language_suggestion_closed';
 
@@ -45,7 +45,7 @@ export function SiteLanguageSuggestion() {
         <span>{language.suggestion.text}</span>
         <a
           href={switchTarget(path, language.code, languages)}
-          onClick={() => rememberSiteLanguage(language.htmlLang)}
+          onClick={() => rememberChosenLanguage(language.htmlLang)}
         >
           {language.suggestion.action}
         </a>
