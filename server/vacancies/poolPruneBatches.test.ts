@@ -478,6 +478,7 @@ describe('B901: невиденные записи ищутся окнами по
     }) as DatabaseSync['prepare'];
     store.prune(known, '2026-01-01T00:00:00.000Z');
     expect(countOf(seed, 'vacancy_pool')).toBe(0);
-    expect(lists).toEqual([1_000, 1_000, 500]);
+    // Одно чтение — не больше 100 источников: на холодной памяти 1000 держали цикл 12 с.
+    expect(lists).toEqual(Array.from({ length: 25 }, () => 100));
   });
 });

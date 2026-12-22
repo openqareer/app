@@ -171,8 +171,12 @@ const NOT_SEEN_UNREAD_PRUNE_DAYS = 30;
 const FULL_READ_AFTER_SEEN = `EXISTS (SELECT 1 FROM company_placement p
   WHERE p.source_id = i.source_id AND p.last_full_read_at > i.observed_ms)`;
 
-/** Источников в одном поиске невиденных: весь список (248 тыс.) держал цикл 7 с одним запросом. */
-const NOT_SEEN_SOURCE_WINDOW = 1_000;
+/**
+ * Источников в одном поиске невиденных: весь список (248 тыс.) держал цикл 7 с одним запросом.
+ * B903: первый проход после перезапуска идёт по холодной памяти, и окно в 1000 держало цикл
+ * 8–12 с; окно в 100 читает за раз в десять раз меньше.
+ */
+const NOT_SEEN_SOURCE_WINDOW = 100;
 
 function* findNotSeen(
   pass: PrunePass,
