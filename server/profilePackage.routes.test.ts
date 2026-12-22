@@ -55,8 +55,8 @@ afterEach(async () => {
   for (const cleanup of cleanups.splice(0)) await cleanup();
 });
 
-async function setup(composer: ProfilePackageComposer | undefined) {
-  const config = { ...baseConfig, databasePath: ':memory:', cabinetB640Usernames: ['a.test'] };
+async function setup(composer: ProfilePackageComposer | undefined, flagged = ['a.test']) {
+  const config = { ...baseConfig, databasePath: ':memory:', cabinetB640Usernames: flagged };
   const store = new SqliteCandidateStore({
     databasePath: ':memory:',
     encryptionKey: config.dataEncryptionKey,
@@ -268,6 +268,67 @@ describe('пакет правок профиля', () => {
     await asking.tell(STORY, false);
     expect(composer.requests).toHaveLength(0);
     expect(await asking.shown()).toEqual([]);
+  });
+
+  it('отмена снимает и размер команды, который профиль прочитал из внесённой строки', async () => {
+    const lines = [{ text: 'Нанял 5 инженеров за год', from: ['s1'] }];
+    const { tell, act, shown, store, candidateId } = await setup(
+      composerAnswering({ places: [{ place: 'e1', lines }] }),
+    );
+    const before = store.getSnapshot(candidateId).resume!.draft;
+    await tell('За год я нанял 5 инженеров в свою команду на складе.');
+    const [pack] = await shown();
+    expect((await act(pack!.id, 'apply')).statusCode).toBe(200);
+    expect((await act(pack!.id, 'revert')).json().data.status).toBe('reverted');
+    expect(store.getSnapshot(candidateId).resume!.draft).toEqual(before);
+  });
+
+  it('длинное «О себе» и повтор исключения переживают внесение, отмену и возврат', async () => {
+    const long = `${'Веду склад. '.repeat(500)}`.trim();
+    const { tell, act, shown, store, candidateId, place1 } = await setup(
+      composerAnswering({
+        ...ANSWER,
+        about: {
+          mode: 'all',
+          text: 'Старший кладовщик, перевёл склад на адресное хранение.',
+          from: ['s1'],
+        },
+      }),
+    );
+    const { draft } = store.getSnapshot(candidateId).resume!;
+    store.saveResumeDraft(
+      candidateId,
+      { ...draft, candidate: { ...draft.candidate, about: long } },
+      [],
+    );
+    await tell(STORY);
+    const [pack] = await shown();
+    const about = pack!.lines.find((item) => item.kind === 'about')!;
+    expect(about.previous).toBe(long);
+    const excluded = [pack!.lines.find((item) => item.kind === 'result')!.id];
+    expect((await act(pack!.id, 'apply', { excluded })).statusCode).toBe(200);
+    await act(pack!.id, 'revert');
+    await act(pack!.id, 'restore');
+    expect((await act(pack!.id, 'apply')).statusCode).toBe(200);
+    expect(place1().lines).toContain('ну склад на адреса перевели мы');
+  });
+
+  it('повтор не забирает пакеты другого разговора', async () => {
+    const { tell, act, shown, store, candidateId } = await setup(composerAnswering(null));
+    const first = await tell(STORY);
+    store.closeConsultantConversation(candidateId);
+    await tell('Ещё я обучил 4 новых кладовщиков за год и принял склад.');
+    const [pack] = await shown();
+    expect((await act(pack!.id, 'retry')).statusCode).toBe(202);
+    expect(store.profilePackages.list(candidateId).map((item) => item.messageId)).toContain(first);
+    expect(store.profilePackages.list(candidateId)).toHaveLength(2);
+  });
+
+  it('без нового кабинета отметка запроса ничего не меняет', async () => {
+    const composer = composerAnswering(ANSWER);
+    const { tell } = await setup(composer, []);
+    await tell(STORY);
+    expect(composer.requests).toHaveLength(0);
   });
 
   it('чужой пакет недоступен', async () => {

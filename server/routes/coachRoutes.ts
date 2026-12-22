@@ -1,6 +1,7 @@
 import { t } from '../../shared/i18n/t';
 import { refreshDialogSummary } from './coachDialogSummaryRefresh';
 import { isRequirementPrompt } from '../../shared/vacancyRequirementPrompt';
+import { cabinetB640Enabled } from './cabinetB640Flag';
 import { guardRoleRejection } from './campaignRoleGuard';
 import { withoutWriteClaims } from '../domain/factCorrection';
 import { withoutWishRequest } from '../domain/resumeEditReply';
@@ -31,6 +32,7 @@ import type { HhVacancySample } from '../connectors/hhVacancySearch';
 import type { RouteDeps } from './deps';
 import {
   authenticateCandidate,
+  authenticateCandidateSession,
   csrfError,
   hasSafeMutationOrigin,
   candidatePlan,
@@ -481,7 +483,8 @@ function continueStartedTurn(
 const handleCoachTurn: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
+  const session = await authenticateCandidateSession(request, reply, candidateStore, authService, config);
+  const candidate = session?.candidate;
   if (!candidate) return undefined;
 
   const parsedKey = z.string().uuid().safeParse(request.headers['idempotency-key']);
@@ -525,7 +528,7 @@ const handleCoachTurn: Handler = async (deps, request, reply) => {
   if (body.stage === 'diary' && started.state === 'ready') started.input.knowledgeContext = scopeAdaptationKnowledge(started.input.knowledgeContext, stageContext ?? '');
   if (started.state === 'ready' && !body.isService && body.stage !== 'diary') attachStarStories(deps, request, candidate.id, body.content, started);
   if (started.state === 'ready' && (await candidatePlan(deps, candidate.id)) === 'free') started.input.modelTier = 'free';
-  if (started.state === 'ready' && wantsProfilePackage(deps, candidate.id, { ...body, profilePackage })) started.input = { ...started.input, profileEditsCard: true };
+  if (started.state === 'ready' && wantsProfilePackage(deps, candidate.id, { ...body, profilePackage: profilePackage && cabinetB640Enabled(config, session?.principal?.username ?? '') })) started.input = { ...started.input, profileEditsCard: true };
   if (started.state === 'ready' && !body.subject) await attachCareerContext(deps, request, candidate.id, started);
   // A chosen vacancy is the topic itself: its turn needs no live market sample (block C R5).
   const marketQuery = body.subject?.kind === 'vacancy' ? undefined : body.marketQuery;

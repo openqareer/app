@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { ProfilePackageDecision } from '../../shared/profilePackage';
 import {
-  acceptedLines,
+  acceptedContent,
   applyPackage,
   packageUndo,
   undoPackage,
@@ -147,10 +147,11 @@ function applyStored(
     packages.update(candidateId, id, 'proposed', {
       status: 'applied',
       // «Вернуть» после отмены повторит то же решение; исключённых строк пакет больше не хранит.
-      content: { ...stored.content, lines: acceptedLines(stored.content, decision) },
+      content: acceptedContent(stored.content, decision),
       applied: {
         changeId,
-        undo: packageUndo(before, applied.draft),
+        // Снимок дополняет размер команды из текста строк: сравнивать можно только снимок со снимком.
+        undo: packageUndo(before, deps.getSnapshot(candidateId).resume?.draft ?? applied.draft),
         created,
         removedFacts,
         count: applied.texts.length,
@@ -210,6 +211,7 @@ export function createProfilePackageMethods(deps: MemoryMethodDeps) {
       list: packages.list.bind(packages),
       update: packages.update.bind(packages),
       remove: packages.remove.bind(packages),
+      conversationMessageIds: packages.conversationMessageIds.bind(packages),
       apply: (candidateId: string, id: string, decision: ProfilePackageDecision) =>
         applyStored(deps, packages, candidateId, id, decision),
       revert: (candidateId: string, id: string) => revertStored(deps, packages, candidateId, id),

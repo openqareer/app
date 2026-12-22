@@ -135,6 +135,22 @@ describe('checkPackageOutput', () => {
     ]);
   });
 
+  it('чувствительную запись беседы модели не показывает', () => {
+    const secret = {
+      ...memory[1]!,
+      id: 'secret',
+      statement: 'после операции берегу спину',
+      sensitive: true,
+    };
+    const built = buildPackageRequest({
+      draft,
+      memory: [...memory, secret],
+      story,
+      today: '2026-12-23',
+    });
+    expect(JSON.stringify(built)).not.toContain('берегу спину');
+  });
+
   it('замечает число, пропавшее при замене строки', () => {
     const { problems } = checkPackageOutput(
       request,

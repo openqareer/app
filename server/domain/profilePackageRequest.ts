@@ -129,7 +129,9 @@ export function buildPackageRequest(input: {
   readonly question?: string;
   readonly today: string;
 }): PackageRequest {
-  const { draft, memory, story } = input;
+  // Чувствительное (здоровье, семья) в профиль не идёт и модели не показывается.
+  const memory = input.memory.filter((item) => item.sensitive !== true);
+  const { draft, story } = input;
   const byId = new Map(memory.map((item) => [item.id, item]));
   const statements = new Map(memory.map((item) => [item.id, item.statement]));
   const languages = placeLanguages(draft, statements);

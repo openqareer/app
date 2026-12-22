@@ -144,7 +144,7 @@ export class SqliteProfilePackageRepository {
       )
       .run(
         next.status,
-        this.seal(candidateId, id, 'content', next.content ?? current.content),
+        this.seal(candidateId, id, 'content', packageContentSchema.parse(next.content ?? current.content)),
         applied ? this.seal(candidateId, id, 'applied', applied) : null,
         new Date().toISOString(),
         candidateId,
@@ -152,6 +152,19 @@ export class SqliteProfilePackageRepository {
         from,
       );
     return Number(result.changes) > 0;
+  }
+
+  /** Реплики того разговора, где стоит эта: пакет другого разговора к нему не относится. */
+  conversationMessageIds(candidateId: string, messageId: string): string[] {
+    const rows = this.database
+      .prepare(
+        `SELECT other.message_id AS id FROM consultant_conversation_messages AS own
+         JOIN consultant_conversation_messages AS other
+           ON other.candidate_id = own.candidate_id AND other.conversation_id = own.conversation_id
+         WHERE own.candidate_id = ? AND own.message_id = ?`,
+      )
+      .all(candidateId, messageId) as { id: string }[];
+    return rows.map((row) => row.id);
   }
 
   remove(candidateId: string, id: string): void {

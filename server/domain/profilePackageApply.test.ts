@@ -180,6 +180,45 @@ describe('пока пакет ждал, профиль изменился', () =
     expect(applied.draft.experience[0]!.teamSize).toBe(15);
   });
 
+  it('строку, которую кандидат переписал, не убирает и не снимает', () => {
+    const remove = line({
+      id: 'd',
+      kind: 'remove',
+      text: '',
+      previous: 'прежние слова',
+      experienceId: 'exp-1',
+      replacesMemoryIds: ['raw'],
+    });
+    const applied = apply(draft, [remove]);
+    expect(applied.draft.experience[0]!.bulletMemoryIds).toContain('raw');
+    expect(applied.supersededFactIds).toEqual([]);
+  });
+
+  it('«О себе» не повторяет текст, который внёс соседний пакет', () => {
+    const own = 'Руковожу складом и командой из девяти кладовщиков.';
+    const changed = { ...draft, candidate: { ...draft.candidate, about: own } };
+    const about = line({
+      id: 'a',
+      kind: 'about',
+      text: 'Руковожу складом, командой девяти кладовщиков.',
+      aboutMode: 'all',
+      previous: 'Прежний.',
+    });
+    expect(apply(changed, [about]).draft.candidate.about).toBe(own);
+  });
+
+  it('«О себе» с пустыми строками между абзацами заменяет, а не дописывает', () => {
+    const changed = { ...draft, candidate: { ...draft.candidate, about: 'Первый.\n\nВторой.' } };
+    const about = line({
+      id: 'a',
+      kind: 'about',
+      text: 'Новый.',
+      aboutMode: 'all',
+      previous: 'Первый.\nВторой.',
+    });
+    expect(apply(changed, [about]).draft.candidate.about).toBe('Новый.');
+  });
+
   it('место, которое уже завели, не дублирует и дописывает в него строки', () => {
     const yard = {
       id: 'yard',

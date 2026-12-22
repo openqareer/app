@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  PROFILE_ABOUT_MAX,
   PROFILE_PACKAGE_LINE_KINDS,
   PROFILE_PACKAGE_MAX_LINES,
   PROFILE_PACKAGE_TEXT_MAX,
@@ -12,6 +13,8 @@ import {
  * Пакет их не хранит, поэтому удалённая беседа не оставляет копии.
  */
 const text = z.string().max(PROFILE_PACKAGE_TEXT_MAX);
+/** «О себе» бывает длиннее правки: прежний текст хранится целиком. */
+const previousText = z.string().max(PROFILE_ABOUT_MAX);
 const fieldsSchema = z
   .object({
     title: text.optional(),
@@ -30,7 +33,7 @@ export const packageLineSchema = z
     kind: z.enum(PROFILE_PACKAGE_LINE_KINDS),
     group: text,
     text,
-    previous: text.optional(),
+    previous: previousText.optional(),
     dependsOn: z.string().max(40).optional(),
     /** Место профиля; у нового места — id строки `place` этого же пакета. */
     experienceId: z.string().max(120).optional(),
@@ -55,7 +58,9 @@ export const packageContentSchema = z
     /** Сырые записи беседы без ценности для профиля: слабые места, обрывки. */
     droppedFactIds: z.array(z.string().max(120)).max(300),
     /** Реплики кандидата, из которых собран пакет: источник новых записей профиля. */
-    messageIds: z.array(z.string().max(120)).max(20).default([]),
+    messageIds: z.array(z.string().max(120)).max(500).default([]),
+    /** Факты исключённых строк: повторное внесение их тоже не снимает. */
+    keptFactIds: z.array(z.string().max(120)).optional(),
   })
   .strict();
 

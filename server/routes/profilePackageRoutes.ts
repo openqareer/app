@@ -131,7 +131,12 @@ const retryPackage = (call: PackageCall): unknown => {
   const { deps, request, reply, candidateId, item } = call;
   const composer = deps.profilePackageComposer;
   if (!composer || !canRetry(item)) return conflict(call);
-  const messages = deps.candidateStore.getMessages(candidateId);
+  const own = new Set(
+    deps.candidateStore.profilePackages.conversationMessageIds(candidateId, item.messageId),
+  );
+  const messages = deps.candidateStore
+    .getMessages(candidateId)
+    .filter((message) => own.has(message.id));
   const at = messages.findIndex((message) => message.id === item.messageId);
   if (at < 0) return conflict(call);
   deps.candidateStore.profilePackages.update(candidateId, item.id, 'preparing', {

@@ -1,4 +1,4 @@
-import type { ProfilePackageDecision } from '../../shared/profilePackage';
+import { PROFILE_ABOUT_MAX, type ProfilePackageDecision } from '../../shared/profilePackage';
 import type { PackageContent, PackageLine } from './profilePackage';
 import { saysTheSame } from './profilePackageCheck';
 import {
@@ -119,6 +119,7 @@ class PackageWriter {
     for (const line of content.lines) {
       if (!accepted.has(line.id)) factsOf(line).forEach((id) => this.kept.add(id));
     }
+    content.keptFactIds?.forEach((id) => this.kept.add(id));
     for (const line of lines) {
       const outcome = this.write(line);
       if (outcome === 'written') {
@@ -160,12 +161,7 @@ class PackageWriter {
         this.remember(line, line.text, 'preference', line.wishKind ?? 'preference');
         return 'written';
       case 'remove':
-        return this.changePlace(line, (entry) => ({
-          ...entry,
-          bulletMemoryIds: entry.bulletMemoryIds.filter(
-            (id) => !line.replacesMemoryIds?.includes(id),
-          ),
-        }));
+        return this.removeLines(line);
     }
   }
 
@@ -191,6 +187,7 @@ class PackageWriter {
     const current = this.draft.candidate.about ?? '';
     const about = nextAbout(current, line);
     if (about === current) return 'present';
+    if (about.length > PROFILE_ABOUT_MAX) return 'skipped';
     const { aboutMemoryId: _imported, ...candidate } = this.draft.candidate;
     this.draft = {
       ...this.draft,
@@ -232,14 +229,27 @@ class PackageWriter {
     return 'written';
   }
 
+  /** Записи, вместо которых встаёт строка. Ту, что кандидат успел поправить, пакет не трогает. */
+  private untouched(line: PackageLine): Set<string> {
+    const before = (line.previous ?? '').split('\n');
+    return new Set(
+      (line.replacesMemoryIds ?? []).filter((id) => before.includes(this.statements.get(id) ?? '')),
+    );
+  }
+
+  private removeLines(line: PackageLine): Outcome {
+    const removed = this.untouched(line);
+    if (removed.size === 0) return 'skipped';
+    return this.changePlace(line, (entry) => ({
+      ...entry,
+      bulletMemoryIds: entry.bulletMemoryIds.filter((id) => !removed.has(id)),
+    }));
+  }
+
   private result(line: PackageLine): Outcome {
     const entry = this.placeOf(line);
     if (!entry) return 'skipped';
-    // Строка, которую кандидат успел поправить, остаётся: новая встаёт рядом.
-    const before = (line.previous ?? '').split('\n');
-    const replaced = new Set(
-      (line.replacesMemoryIds ?? []).filter((id) => before.includes(this.statements.get(id) ?? '')),
-    );
+    const replaced = this.untouched(line);
     const stays = entry.bulletMemoryIds.filter((id) => !replaced.has(id));
     const twin = stays.some((id) => saysTheSame(this.statements.get(id) ?? '', line.text));
     if (twin) return 'present';
@@ -332,13 +342,38 @@ function withNames(have: readonly string[], added: readonly string[]): string[] 
   return [...have, ...added.filter((name) => !keys.has(nameKey(name)))];
 }
 
+/** Пустые строки между абзацами в пакет не попадают, правкой кандидата они не считаются. */
+const asParagraphs = (text: string): string =>
+  text
+    .split('\n')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join('\n');
+
+const RETOLD_SHARE = 0.6;
+
+/** Абзац уже говорит то же: соседний пакет успел внести почти такой же текст. */
+function retells(own: string, text: string): boolean {
+  const words = (value: string) => new Set(value.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? []);
+  const [have, said] = [words(own), words(text)];
+  return (
+    said.size > 0 && [...said].filter((word) => have.has(word)).length >= said.size * RETOLD_SHARE
+  );
+}
+
 function nextAbout(current: string, line: PackageLine): string {
-  if (line.aboutMode === 'all' && (!current || current === line.previous)) return line.text;
+  if (
+    line.aboutMode === 'all' &&
+    (!current || asParagraphs(current) === asParagraphs(line.previous ?? ''))
+  )
+    return line.text;
   const paragraphs = current.split('\n');
   const at =
     line.aboutMode === 'paragraph'
       ? paragraphs.findIndex((paragraph) => paragraph.trim() === line.previous)
       : -1;
+  if (at < 0 && line.aboutMode !== 'add' && paragraphs.some((own) => retells(own, line.text)))
+    return current;
   // Текст успел измениться: чужую правку не затираем, новый текст встаёт рядом.
   return at < 0
     ? [current.trimEnd(), line.text].filter(Boolean).join('\n')
@@ -356,6 +391,18 @@ function placedByDate(
         (place) => !place.current && (place.startDate ?? '') < (entry.startDate ?? ''),
       );
   return insertedAt(experience, at < 0 ? experience.length : at, entry);
+}
+
+/** Что остаётся в пакете после внесения: принятые строки и факты, которые снимать нельзя. */
+export function acceptedContent(
+  content: PackageContent,
+  decision: ProfilePackageDecision,
+): PackageContent {
+  const lines = acceptedLines(content, decision);
+  const accepted = new Set(lines.map((line) => line.id));
+  const excluded = content.lines.filter((line) => !accepted.has(line.id));
+  const kept = new Set([...(content.keptFactIds ?? []), ...excluded.flatMap(factsOf)]);
+  return { ...content, lines, keptFactIds: [...kept] };
 }
 
 export function applyPackage(input: {
