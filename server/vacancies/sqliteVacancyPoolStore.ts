@@ -78,7 +78,7 @@ import {
   publicCatalogEntrySql,
   unhideCatalogText,
 } from './catalogTextHidden';
-import { freeSpaceCritical, hasRoomMb } from './diskGuard';
+import { freeSpaceCritical, hasWriteRoomMb } from './diskGuard';
 import { matchMoveHoldsFill } from './matchMoveGate';
 import { createWalGate } from './textFillGuard';
 import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
@@ -236,7 +236,7 @@ import { CLOSED_SELECTION_TTL_MS, memoizeClosedSelection } from './closedSelecti
 
 const CATALOG_TOTALS_SLICE_ROWS = 20_000;
 const CATALOG_ACTIVE_CLUSTERS_SQL = `SELECT coalesce(sum(json_extract(cluster_json, '$.status') = 'active'), 0) AS active FROM vacancy_clusters`;
-export const TEXT_BACKFILL_MIN_ROOM_MB = 6 * 1024;
+export const TEXT_BACKFILL_MIN_ROOM_MB = 7 * 1024;
 const TEXT_NEED_SOURCES_TTL_MS = 60_000;
 /** Открытый каталог; при `OPENQAREER_HIDE_NO_TEXT=on` без скрытых «без текста» (B891). Читается при каждом запросе. */
 const publicCatalogEntry = (): string => publicCatalogEntrySql();
@@ -2847,7 +2847,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
 
   /**
    * B891: дозаполнение сотен тысяч текстов растит базу. Запас (диск + свободные страницы) ниже
-   * `TEXT_BACKFILL_MIN_ROOM_MB` останавливает его: приём новых вакансий встаёт на 5 ГБ, до этого запас
+   * `TEXT_BACKFILL_MIN_ROOM_MB` останавливает его: приём новых вакансий встаёт на 6 ГБ, до этого запас
    * остаётся сбору. Сжатие `vacancy_pool_text` возвращает место, и дозаполнение идёт дальше.
    */
   hasRoomForTextBackfill(): boolean {
@@ -2864,7 +2864,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   } {
     const walMb = readDiskCapacity(this.database.location() ?? undefined)?.walSizeMb ?? 0;
     const wal = this.fillWalGate(walMb);
-    const room = hasRoomMb(this.database, TEXT_BACKFILL_MIN_ROOM_MB);
+    const room = hasWriteRoomMb(this.database, TEXT_BACKFILL_MIN_ROOM_MB);
     const moving = matchMoveHoldsFill(this.database);
     return { open: wal && room && !moving, wal, room, walMb: Math.round(walMb), moving };
   }

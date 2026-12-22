@@ -3,8 +3,8 @@ import { CRITICAL_FREE_MB } from './diskGuard';
 import { ADDRESS_FILL_MIN_ROOM_MB, addressFillMode, fillWait } from './catalogAddressFillSchedule';
 
 describe('B897: ворота дозаполнения адресов', () => {
-  it('запас диска 5 ГБ, как у приёма пула', () => {
-    expect(ADDRESS_FILL_MIN_ROOM_MB).toBe(5 * 1024);
+  it('запас диска 6 ГБ, как у приёма пула', () => {
+    expect(ADDRESS_FILL_MIN_ROOM_MB).toBe(6 * 1024);
     expect(ADDRESS_FILL_MIN_ROOM_MB).toBe(CRITICAL_FREE_MB);
   });
 

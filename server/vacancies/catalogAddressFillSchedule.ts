@@ -5,7 +5,7 @@
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { readDiskCapacity } from './diskCapacity';
-import { CRITICAL_FREE_MB, hasRoomMb } from './diskGuard';
+import { CRITICAL_FREE_MB, hasWriteRoomMb } from './diskGuard';
 import { createWalGate } from './textFillGuard';
 import {
   ADDRESS_FILL_REST_MS,
@@ -31,7 +31,7 @@ type Log = {
   error(context: Record<string, unknown>, message: string): void;
 };
 
-/** Запас диска (диск + freelist), с которого проход ждёт: как порог приёма пула, 5 ГБ. */
+/** Запас диска (диск + freelist), с которого проход ждёт: как порог приёма пула, 6 ГБ. */
 export const ADDRESS_FILL_MIN_ROOM_MB = CRITICAL_FREE_MB;
 
 export type FillWait = 'wal' | 'disk' | null;
@@ -59,7 +59,7 @@ export function scheduleCatalogAddressFill(
     let delay = BETWEEN_STEPS_MS;
     try {
       const wal = readDiskCapacity(database.location() ?? undefined)?.walSizeMb ?? 0;
-      const wait = fillWait(walOpen(wal), hasRoomMb(database, ADDRESS_FILL_MIN_ROOM_MB));
+      const wait = fillWait(walOpen(wal), hasWriteRoomMb(database, ADDRESS_FILL_MIN_ROOM_MB));
       // Журнал только при смене состояния ворот, а не каждые десять минут ожидания.
       if (wait !== waiting) {
         log.info(
