@@ -273,6 +273,7 @@ const collection = new AbortController();
 const composed = composeVacancyEngine({
   databasePath: config.databasePath,
   signal: collection.signal,
+  deferSourceStates: true,
   registerRequestedAts: true,
   registry: 'write',
   registryLog: log,
