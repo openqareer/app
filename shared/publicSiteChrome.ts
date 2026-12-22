@@ -121,7 +121,8 @@ export const PUBLIC_NAV: readonly PublicNavItem[] = [
     list: 'tools' as const,
   }),
   labelled(pricingLabel, { id: 'tariffs' as const, href: '/#tariffs' }),
-  labelled(() => t('Вопросы'), { id: 'faq' as const, href: '/#faq' }),
+  // Свой ключ: на страницах вакансий «Вопросы» — подпись раздела и переводится иначе.
+  labelled(() => t({ id: 'site.faq', message: 'Вопросы' }), { id: 'faq' as const, href: '/#faq' }),
   labelled(() => t('Скачать'), { href: '/#download', list: 'download' as const }),
 ];
 
@@ -145,7 +146,7 @@ export const headerActionLabels = {
 
 /**
  * B574, B888: the arrow beside «Инструменты» opens this list; without JS the
- * word stays a link to /#tools. The list is drawn on opening (React) or by `oq-chrome-3.js`, which
+ * word stays a link to /#tools. The list is drawn on opening (React) or by `oq-chrome-4.js`, which
  * repeats it — `publicSiteChrome.test.ts` keeps the two equal.
  */
 export const PUBLIC_TOOLS: readonly ChromeLink[] = [
@@ -302,10 +303,6 @@ function attrs(link: ChromeLink, current: boolean): string {
   return `href="${link.href}"${link.external ? ' rel="noopener"' : ''}${current ? ' aria-current="page"' : ''}`;
 }
 
-/**
- * The arrow and the list are built by oq-chrome-3.js (it also copies the nav into the
- * phone menu): the page prints only the word, a link to its block. Keeps the HTML light.
- */
 const escapeHtml = (text: string): string =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
 
@@ -326,7 +323,7 @@ function listLinksHtml(list: PublicDisclosure): string {
 }
 
 /**
- * Стрелка и список на других языках печатаются сервером: `oq-chrome-3.js` собирает их сам только
+ * Стрелка и список на других языках печатаются сервером: `oq-chrome-4.js` собирает их сам только
  * с русскими подписями и готовые не трогает.
  */
 function printedSplitHtml(item: PublicNavItem, current: boolean, where: 'nav' | 'menu'): string {
@@ -348,7 +345,8 @@ function navLinksHtml(current: PublicSection | undefined, where: 'nav' | 'menu')
     .map((item) => {
       const isCurrent = item.id !== undefined && item.id === current;
       if (!item.list) return plainLink(item, isCurrent);
-      // Русская страница печатает только слово: стрелку добавляет скрипт (бюджет веса HTML).
+      // The arrow and the list are built by oq-chrome-4.js (it also copies the nav into the
+      // phone menu): a Russian page prints only the word, a link to its block, to keep HTML light.
       return russian
         ? `<div class="ps-sl">${plainLink(item, isCurrent)}</div>`
         : printedSplitHtml(item, isCurrent, where);
@@ -445,7 +443,7 @@ export function renderChromeHeaderHtml(
     `<nav class="ps-nav is-sections" aria-label="${sections}">${navLinksHtml(current, 'nav')}</nav>` +
     `<div class="ps-top-actions">${renderLanguageSwitcherHtml(SITE_LANGUAGES, page.path, page.pairs)}${headerActionsHtml()}` +
     `<button class="ps-menu-btn" type="button" aria-label="${escapeHtml(menuLabel())}" aria-expanded="false" aria-controls="${MENU_ID}" data-ps-menu>${MENU_ICON}</button></div></div>` +
-    // The phone menu opens only with oq-chrome-3.js, which copies the nav into
+    // The phone menu opens only with oq-chrome-4.js, which copies the nav into
     // it: the links are printed once (vacancy pages keep to a 20 KB budget).
     `<nav class="ps-menu" id="${MENU_ID}" aria-label="${sections}" hidden>` +
     printedMenu +

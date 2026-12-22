@@ -1,5 +1,7 @@
 import { noteStall } from './vacancies/syncStages';
 import { poolRepackMode } from './vacancies/poolRepack';
+import { createLaneSeatsCursor, LaneSeats } from './vacancies/laneSeats';
+import { createReadingDayCursor, ReadingDayLog } from './vacancies/readingDay';
 import { schedulePoolRepack } from './vacancies/poolRepackSchedule';
 import { headRecheckMode } from './vacancies/headRecheck';
 import { scheduleHeadRecheck } from './vacancies/headRecheckSchedule';
@@ -77,6 +79,7 @@ import { existsSync } from 'node:fs';
 import { Worker } from 'node:worker_threads';
 import type { LinkedinPoolExecutorConfig } from './linkedinPool/companyPageExecutorPolicy';
 import { notifyOwner } from './notifications/ownerTelegram';
+import { scheduleOverdueAlert } from './maintenance/overdueAlert';
 import { startEventLoopDelayLog } from './maintenance/eventLoopDelayLog';
 import { recordStepStall, startStepTimingLog } from './maintenance/stepTiming';
 import { startCpuProfileLog } from './maintenance/cpuProfileTop';
@@ -272,9 +275,17 @@ const textFetchInWorker =
     : undefined;
 // B759: SIGTERM отменяет обход — курсор сохраняется по прочитанному, а не через минуту ожидания.
 const collection = new AbortController();
+// Своё соединение для разметки смыслового индекса (B267 S2): короткие
+// транзакции порциями, WAL и busy_timeout как у остальных писателей пула.
+const semanticDatabase = new DatabaseSync(config.databasePath);
+semanticDatabase.exec('PRAGMA journal_mode = WAL;');
+// B649-3: a checkpoint that resets the WAL truncates the file back to 256 MB (872 MB on 12.11).
+semanticDatabase.exec('PRAGMA journal_size_limit = 268435456;');
+applySqliteBusyTimeout(semanticDatabase);
 const composed = composeVacancyEngine({
   databasePath: config.databasePath,
   signal: collection.signal,
+  deferSourceStates: true,
   registerRequestedAts: true,
   registry: 'write',
   registryLog: log,
@@ -286,6 +297,10 @@ const composed = composeVacancyEngine({
   // Итог каждой замены среза и любая транзакция дольше секунды — в журнал:
   // контракт B230 проверяется по `journalctl`, а не по 500 на входе (PRB-043).
   onPoolWrite: logPoolWrites(log),
+  readingDay: new ReadingDayLog(createReadingDayCursor(semanticDatabase), (line) =>
+    log.info({ ...line }, 'source-reading-day'),
+  ),
+  laneSeats: new LaneSeats(createLaneSeatsCursor(semanticDatabase)),
   // B756: где стоит выборка hh.ru — соединение, тело или цикл событий процесса.
   onHhFetch: (event) => hhFetchSummary.record(event),
   ...(hhFetchInWorker ? { hhDirect: hhFetchInWorker.transport } : {}),
@@ -293,13 +308,6 @@ const composed = composeVacancyEngine({
   // HTTP ждёт запись на главном потоке: между транзакциями кластеров ему нужен зазор.
   clusterWritePause: pauseClusterWrite,
 });
-// Своё соединение для разметки смыслового индекса (B267 S2): короткие
-// транзакции порциями, WAL и busy_timeout как у остальных писателей пула.
-const semanticDatabase = new DatabaseSync(config.databasePath);
-semanticDatabase.exec('PRAGMA journal_mode = WAL;');
-// B649-3: a checkpoint that resets the WAL truncates the file back to 256 MB (872 MB on 12.11).
-semanticDatabase.exec('PRAGMA journal_size_limit = 268435456;');
-applySqliteBusyTimeout(semanticDatabase);
 // B817: новое название и показ/скрытие вакансий по правкам админа; откат — OPENQAREER_COMPANY_CURATION_OFF=1.
 const curationJobs =
   process.env.OPENQAREER_COMPANY_CURATION_OFF === '1'
@@ -653,6 +661,14 @@ try {
     ),
   );
   // B535: landing numbers are counted here, never on the web server's event loop.
+  // B916: задание, не завершавшееся дольше двух сроков, — в журнал и владельцу, раз в сутки.
+  stopJobs.push(
+    scheduleOverdueAlert({
+      database: semanticDatabase,
+      log,
+      notify: (text) => notifyOwner(config, text),
+    }),
+  );
   // B916: тяжёлые задания ниже читают диск по одному, начиная через 2 минуты после старта.
   openHeavyLane();
   stopJobs.push(scheduleLandingStatsJob(semanticDatabase, log));

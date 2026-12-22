@@ -14,7 +14,7 @@ import {
 import type { SiteLanguageCode } from '../../../shared/siteLanguages';
 import { getCountryTaxData } from '../../../shared/taxData';
 import { calculateAnnualPayroll } from '../../../shared/taxCalculators';
-import { currentSiteCode } from './siteHref';
+import { pageSiteCode } from '../../../shared/publicSiteChrome';
 
 /** Страны, для которых есть свои блоки под калькулятором на других языках. */
 export type CalcHomeCountry = 'DE' | 'GB';
@@ -23,7 +23,7 @@ export type CalcHomeCountry = 'DE' | 'GB';
  * Английская страница пока считает по Великобритании. У остальных языков без своей страницы
  * (кабинет на этом языке открывает русский адрес) — Германия.
  */
-export function calcHome(code: SiteLanguageCode = currentSiteCode()): 'RU' | CalcHomeCountry {
+export function calcHome(code: SiteLanguageCode = pageSiteCode()): 'RU' | CalcHomeCountry {
   if (code === 'ru') return 'RU';
   return code === 'en' ? 'GB' : 'DE';
 }

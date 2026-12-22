@@ -1,14 +1,15 @@
 import { calcCountry, CALC_COUNTRIES } from '../../../shared/salaryCalculator';
 import { interfaceLocale, t } from '../../../shared/i18n/t';
 import { calcHome, calcHomeFaq } from './salaryCalculatorHome';
-import { currentSiteCode, hasTranslation, siteHref } from './siteHref';
+import { pageSiteCode } from '../../../shared/publicSiteChrome';
+import { hasTranslation, siteHref } from './siteHref';
 
 /** The number of countries comes from the calculator data, never typed by hand. */
 export const CALC_COUNTRY_COUNT = CALC_COUNTRIES.length;
 export const calcH1 = (): string => t('Калькулятор зарплаты на руки после вычета налогов');
 export const calcTitle = (): string => t('Калькулятор зарплаты на руки и НДФЛ 2026 | OpenQareer');
 export const calcDescription = (): string =>
-  currentSiteCode() === 'ru'
+  pageSiteCode() === 'ru'
     ? t(
         'Расчёт зарплаты на руки после вычета налогов. НДФЛ 2026 по месяцам и ещё {count, plural, one {# страна} few {# страны} many {# стран} other {# страны}}. Личный бюджет расходов и сравнение двух стран.',
         { count: CALC_COUNTRY_COUNT - 1 },

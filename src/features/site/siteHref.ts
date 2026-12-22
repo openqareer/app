@@ -1,31 +1,27 @@
 import { AUTH_PATHS, authHrefFor } from '../../../shared/authLanguagePath';
-import { interfaceLanguage } from '../../../shared/i18n/t';
-import {
-  localizedPath,
-  siteCodeForHtmlLang,
-  siteLanguage,
-  SOURCE_SITE_LANGUAGE,
-  type SiteLanguageCode,
-} from '../../../shared/siteLanguages';
+import { chromeHref, pageSiteCode } from '../../../shared/publicSiteChrome';
 
-/** Язык сайта, на котором сейчас рисуется страница. */
-export function currentSiteCode(): SiteLanguageCode {
-  return siteCodeForHtmlLang(interfaceLanguage());
+/**
+ * Адрес на языке страницы для ссылок внутри самой страницы; `null` — перевода ещё нет.
+ * Правило то же, что у шапки и подвала (`chromeHref`); здесь добавлены только хвост адреса
+ * (`?from=`, `#…`) и остальные страницы входа.
+ */
+function pageHref(path: string): string | null {
+  const code = pageSiteCode();
+  if (code === 'ru' || path.startsWith('/#')) return chromeHref(path, code);
+  const cut = path.search(/[?#]/u);
+  const bare = cut < 0 ? path : path.slice(0, cut);
+  if (AUTH_PATHS.includes(bare)) return authHrefFor(path, code);
+  const href = chromeHref(bare, code);
+  return href === null ? null : `${href}${path.slice(bare.length)}`;
 }
 
 /** Адрес на языке страницы; пока перевода нет, остаётся русский. */
 export function siteHref(path: string): string {
-  const code = currentSiteCode();
-  if (code === SOURCE_SITE_LANGUAGE) return path;
-  const cut = path.search(/[?#]/u);
-  const bare = cut < 0 ? path : path.slice(0, cut);
-  // Вход и регистрация переведены, но в списке страниц сайта их нет: они не для поиска.
-  if (AUTH_PATHS.includes(bare)) return authHrefFor(path, code);
-  if (!siteLanguage(code).translatedPaths.includes(bare)) return path;
-  return `${localizedPath(bare, code)}${path.slice(bare.length)}`;
+  return pageHref(path) ?? path;
 }
 
 /** Есть ли адрес на языке страницы: пункт без перевода на языковой странице не рисуется. */
 export function hasTranslation(path: string): boolean {
-  return currentSiteCode() === SOURCE_SITE_LANGUAGE || siteHref(path) !== path;
+  return pageHref(path) !== null;
 }

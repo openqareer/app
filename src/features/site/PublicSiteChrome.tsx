@@ -22,7 +22,9 @@ import {
   type ChromeLink,
   type PublicSection,
 } from '../../../shared/publicSiteChrome';
+import { openHome, scrollHomeIfThere } from './brandHome';
 import { SiteLink } from './SiteLink';
+import { shouldHandleInApp } from './siteLinkClick';
 import { preloadAuthPages } from './authPagesLoader';
 import { PublicSplitNav, openInShell } from './PublicSplitNav';
 import { SiteLanguageSwitcher } from './SiteLanguageSwitcher';
@@ -101,14 +103,23 @@ function HeaderLink({
 function BrandLink({ onNavigate }: Pick<PublicChromeProps, 'onNavigate'>) {
   const mark = <BrandMark variant="lockup" size={26} />;
   if (pageSiteCode() !== 'ru') {
+    const home = chromeHomeHref();
+    const toTop = (event: React.MouseEvent<HTMLAnchorElement>) => {
+      if (shouldHandleInApp(event) && scrollHomeIfThere(home)) event.preventDefault();
+    };
     return (
-      <a href={chromeHomeHref()} className="ps-brand" aria-label={brandLabel()}>
+      <a href={home} className="ps-brand" aria-label={brandLabel()} onClick={toTop}>
         {mark}
       </a>
     );
   }
   return (
-    <SiteLink to="/" className="ps-brand" onNavigate={onNavigate} aria-label={brandLabel()}>
+    <SiteLink
+      to="/"
+      className="ps-brand"
+      onNavigate={(path) => openHome(path, onNavigate)}
+      aria-label={brandLabel()}
+    >
       {mark}
     </SiteLink>
   );
@@ -252,7 +263,7 @@ export function PublicHeader({ onNavigate, current }: PublicChromeProps) {
           hidden={!open}
         >
           {/* Drawn when opened: server-rendered pages copy the nav in with
-            oq-chrome-3.js, and /salaries keeps to a 20 KB budget. */}
+            oq-chrome-4.js, and /salaries keeps to a 20 KB budget. */}
           {open ? <NavLinks where="menu" onNavigate={onNavigate} current={current} /> : null}
           {open ? <SiteLanguageSwitcher where="menu" /> : null}
           <MenuLogin onNavigate={onNavigate} />

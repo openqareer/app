@@ -347,7 +347,10 @@ export default function App() {
       // B574: the public header learns the answer now, not after the workspace read.
       rememberSignedIn(Boolean(session), session?.role, session?.features?.cabinetB640);
       if (!session) forgetInterfaceLanguage();
-      else if (syncSessionLanguage(authLanguage, session)) return;
+      else if (
+        syncSessionLanguage(authLanguage, session, splitAppPath(window.location.pathname).path)
+      )
+        return;
       if (session?.emailVerified === false) {
         setState({
           session,
@@ -613,7 +616,7 @@ export default function App() {
   function handleSessionChange(session: AuthUser | null) {
     if (session === null) clearCountryFitScenario();
     if (session === null) forgetInterfaceLanguage();
-    else if (syncSessionLanguage(authLanguage, session)) return;
+    else if (syncSessionLanguage(authLanguage, session, currentPath)) return;
     // A delayed restore must never replace a login/logout completed after it.
     const revision = ++sessionRevision.current;
     const emailVerificationPending = session?.emailVerified === false;

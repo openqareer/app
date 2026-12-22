@@ -23,6 +23,9 @@ on:
       - 'scripts/build-update-manifest.mjs'
       - 'scripts/build-desktop-dist.ts'
       - 'scripts/download-sing-box-sidecars.sh'
+      # `npm run build` на Windows идёт через эти два файла.
+      - 'scripts/queued.mjs'
+      - 'scripts/lib/machine-queue.mjs'
       - 'deploy/openqareer-desktop-publish'
   schedule:
     # Off the hour: GitHub delays and drops runs scheduled at :00.

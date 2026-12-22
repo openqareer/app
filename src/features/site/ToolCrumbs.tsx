@@ -1,6 +1,6 @@
 import React from 'react';
 import { t } from '../../../shared/i18n/t';
-import { siteHref } from './siteHref';
+import { hasTranslation, siteHref } from './siteHref';
 
 export interface ToolCrumb {
   readonly label: string;
@@ -27,7 +27,8 @@ export function ToolCrumbs({
 }) {
   const steps: readonly ToolCrumb[] = [
     { label: t('Главная'), href: siteHref('/') },
-    toolsCrumb(),
+    // Раздел инструментов на главной языка ещё не переведён — крошки нет.
+    ...(hasTranslation('/#tools') ? [toolsCrumb()] : []),
     ...trail,
   ];
   return (

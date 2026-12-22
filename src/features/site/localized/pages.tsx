@@ -165,19 +165,32 @@ function HomeEnd({ code, content }: PageProps) {
   );
 }
 
-export function HomeBody(props: PageProps) {
-  const home = props.content.home;
+/** Тот же первый экран, что у русской главной: текст и справа лента (B926). */
+function HomeHero({ code, content }: PageProps) {
+  const home = content.home;
   return (
-    <>
-      <div className="pg">
-        <Hero kicker={home.kicker} heading={home.heading} lead={home.lead}>
-          <p>
-            <a className="pg-btn is-primary" href={authHrefFor('/signup', props.code)}>
+    <section className="scr hero" aria-labelledby="hero-heading">
+      <div className="wrap">
+        <div>
+          <span className="label">{home.kicker}</span>
+          <h1 id="hero-heading">{home.heading}</h1>
+          <p className="lead">{home.lead}</p>
+          <div className="cta">
+            <a className="btn primary lg" href={authHrefFor('/signup', code)}>
               {home.primary}
             </a>
-          </p>
-        </Hero>
+          </div>
+        </div>
+        <div data-oq-feed="" />
       </div>
+    </section>
+  );
+}
+
+export function HomeBody(props: PageProps) {
+  return (
+    <>
+      <HomeHero {...props} />
       <HomeHow {...props} />
       <HomeOffer {...props} />
       <HomeEnd {...props} />

@@ -60,6 +60,24 @@ describe('B845: язык, пока почта не подтверждена', ()
   });
 });
 
+describe('B874: вошедший на публичной странице другого языка', () => {
+  const replace = vi.fn();
+  beforeEach(() => vi.stubGlobal('location', { reload, replace }));
+
+  it('остаётся на странице: язык держит её адрес, а не аккаунт', () => {
+    module.markLoadedLanguage('de');
+    expect(module.syncSessionLanguage('de', { emailVerified: true }, '/tariffs')).toBe(false);
+    expect(replace).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('со страницы входа по-прежнему уходит в кабинет', () => {
+    module.markLoadedLanguage('de');
+    expect(module.syncSessionLanguage('de', { emailVerified: true }, '/login')).toBe(true);
+    expect(replace).toHaveBeenCalledWith('/app');
+  });
+});
+
 describe('B845: язык страницы', () => {
   it('русский не ждёт и не грузит словарь', () => {
     expect(module.prepareInterfaceLanguage()).toBeNull();
