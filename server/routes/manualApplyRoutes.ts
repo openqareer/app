@@ -493,6 +493,24 @@ const skip: Handler = async (deps, request, reply) => {
   return { data: { applicationId: item.applicationId }, meta: { requestId: request.id } };
 };
 
+/**
+ * B868: окно LinkedIn в приложении показало, что вакансия не принимает отклики. Сервер сам
+ * эту страницу не читает, поэтому верит приложению только про отклик самого кандидата.
+ */
+const markClosed: Handler = async (deps, request, reply) => {
+  const who = await signed(deps, request, reply);
+  if (!who) return reply;
+  const item = openItem(deps, request, who.candidateId);
+  if (!item || !isLinkedinPosting(item.url)) return notFound(request, reply);
+  deps.candidateStore.archiveClosedVacancy(who.candidateId, item.applicationId);
+  deps.queue.close(who.candidateId, item.vacancyId, 'skipped', new Date().toISOString());
+  return { data: { applicationId: item.applicationId }, meta: { requestId: request.id } };
+};
+
+function isLinkedinPosting(url: string): boolean {
+  return /^https:\/\/([a-z0-9-]+\.)?linkedin\.com\/jobs\//iu.test(url);
+}
+
 export function registerManualApplyRoutes(
   app: FastifyInstance,
   deps: ResumeEditDeps,
@@ -519,6 +537,7 @@ export function registerManualApplyRoutes(
   app.get(`${BASE}/:id`, withDeps(bound, readItem));
   app.post(`${BASE}/:id/sent`, write, withDeps(bound, markSent));
   app.post(`${BASE}/:id/skip`, write, withDeps(bound, skip));
+  app.post(`${BASE}/:id/closed`, write, withDeps(bound, markClosed));
   app.addHook('onClose', async () => {
     await Promise.allSettled(bound.inFlight.values());
     bound.hh.close();
