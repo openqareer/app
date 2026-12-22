@@ -185,7 +185,13 @@ describe('HhCatalogTextBackfill', () => {
       { stuck: [{ status: 'failed' }, { status: 'failed' }] },
     );
     const backfill = new HhCatalogTextBackfill({ engine, perTick: 5, now: () => now });
-    expect(await backfill.step()).toEqual({ requested: 2, loaded: 1, retired: 0, failed: 1 });
+    expect(await backfill.step()).toEqual({
+      requested: 2,
+      loaded: 1,
+      retired: 0,
+      failed: 1,
+      failures: [{ id: 'stuck', reason: 'unknown' }],
+    });
     expect(await backfill.step()).toMatchObject({ requested: 1, loaded: 1 });
     // Следующий проход: запись в отступе — её не запрашивают.
     expect(await backfill.step()).toMatchObject({ requested: 0 });

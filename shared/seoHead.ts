@@ -19,7 +19,7 @@ export type LocalizedOgImageName =
   `${Exclude<SiteLanguageCode, 'ru'>}-${'home' | 'tariffs' | 'faq'}`;
 
 /** Raised with every redraw (`OG_VERSION` in scripts/og/content.mjs): messengers cache by address. */
-const OG_IMAGE_VERSION = 'v2';
+const OG_IMAGE_VERSION = 'v3';
 
 export function ogImageUrl(name: OgImageName | LocalizedOgImageName): string {
   return `${SITE_ORIGIN}/og/${name}-${OG_IMAGE_VERSION}.png`;
