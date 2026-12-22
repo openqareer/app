@@ -117,7 +117,7 @@ function indexableJobs(database: DatabaseSync, now: Date, portion: number): Site
   }));
 }
 
-interface ListingRow extends ListingCount {
+export interface ListingRow extends ListingCount {
   readonly freshest: string | null;
 }
 
@@ -168,8 +168,10 @@ function listings(
   now: Date,
   writer: DatabaseSync,
   pause: () => void,
+  onCounts: (counts: readonly ListingRow[]) => void,
 ): SitemapUrl[] {
   const counts = listingCounts(database, now);
+  onCounts(counts);
   recordListingHistory(writer, counts, now, pause);
   // 11.11: only listings at their threshold; a thin list is not offered to search.
   return counts.flatMap((row) => {
@@ -209,9 +211,11 @@ export function computeSitemapListings(
   now: Date,
   writer: DatabaseSync,
   pause: () => void = () => undefined,
+  /** B912: every list with its vacancy count, for the Yandex file; no second catalog walk. */
+  onCounts: (counts: readonly ListingRow[]) => void = () => undefined,
 ): SitemapUrl[] {
   return [
-    ...listings(database, now, writer, pause),
+    ...listings(database, now, writer, pause, onCounts),
     ...salaryMarketSitemapUrls(database, (code) => countryCatalogFrom(database, code)),
   ];
 }

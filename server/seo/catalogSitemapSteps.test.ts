@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -7,6 +7,7 @@ import { VACANCY_CATALOG_ENTRIES_TABLE } from '../data/sqliteSchema';
 import { runHeavyReadJob } from '../maintenance/heavyReads/heavyReadJobs';
 import { SqliteVacancyPoolStore } from '../vacancies/sqliteVacancyPoolStore';
 import { readCatalogSitemaps } from './catalogSitemapJob';
+import { renderSitemapIndex } from './sitemapXml';
 
 // B916: сборка карт идёт двумя шагами с отметкой. Списки, которые видит поиск, публикуются первым;
 // перезапуск во время второго (карточки вакансий) первый не повторяет.
@@ -97,5 +98,17 @@ describe('карты сайта по шагам', () => {
     const summary = build(database, NOW + HOUR);
 
     expect(allPaths(summary)).not.toContain(`"${BERLIN}"`);
+  });
+});
+
+describe('B912: the Yandex lists file', () => {
+  it('is written with the lists step, apart from the index and the card files', () => {
+    const database = catalog();
+    build(database, NOW);
+    const files = readCatalogSitemaps(database) ?? [];
+    const yandex = files.find((file) => file.name === 'yandex-lists.xml');
+    expect(yandex).toBeDefined();
+    expect(renderSitemapIndex(files)).not.toContain('yandex-lists.xml');
+    expect(readFileSync('public/robots.txt', 'utf8')).not.toContain('yandex-lists');
   });
 });

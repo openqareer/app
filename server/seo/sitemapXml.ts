@@ -21,6 +21,8 @@ export const STATIC_SITEMAP = 'static-1.xml';
 /** B874: страницы на других языках; файла нет, пока ни один язык не открыт. */
 export const LANGUAGES_SITEMAP = 'languages-1.xml';
 export const LISTINGS_SITEMAP = 'listings-1.xml';
+/** B912: added by hand in Yandex Webmaster; the sitemap index never names it. */
+export const YANDEX_LISTS_SITEMAP = 'yandex-lists.xml';
 
 export function jobsSitemapName(index: number): string {
   return `jobs-${index}.xml`;
@@ -77,6 +79,7 @@ export function renderSitemapIndex(
   files: readonly Pick<SitemapFile, 'name' | 'lastmod'>[],
 ): string {
   const body = files
+    .filter((file) => file.name !== YANDEX_LISTS_SITEMAP)
     .map(
       (file) =>
         `  <sitemap><loc>${escapeXml(`${SITE_ORIGIN}/sitemaps/${file.name}`)}</loc>${lastmodTag(file.lastmod)}</sitemap>`,
