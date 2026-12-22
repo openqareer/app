@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // B851: перед коммитом — prettier --write и eslint --fix на файлы из индекса (секунды).
-// CI падал на неотформатированных файлах и мелких правилах eslint, которые чинятся автоматически.
+// CI падал на неотформатированных файлах, мелких правилах eslint и тесте, не записанном в
+// invariant-tests.mjs. Что не чинится само, останавливает коммит.
 // Форматируются только те пути, что проверяет `npm run format:check` (остальное в репозитории
 // не под prettier); eslint — по тем же расширениям, что и check-changed. Файл с изменениями вне
 // индекса не трогаем: правка добавила бы в коммит то, что автор не выбирал.
@@ -9,6 +10,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isUnlistedWalker } from './invariant-tests.mjs';
 
 const LINTABLE = /\.(ts|tsx|js|mjs|cjs|jsx)$/u;
 
@@ -50,6 +52,7 @@ export function eslintFixRun(files) {
       // Без `directive`: иначе вырежет eslint-disable выключенных здесь правил по типам.
       '--fix-type',
       'problem,suggestion,layout',
+      '--max-warnings=0',
       '--report-unused-disable-directives-severity=off',
       '--no-warn-ignored',
       ...files,
@@ -68,15 +71,33 @@ function main() {
   const plan = planFixes(staged, unstaged, targets);
   for (const file of plan.skipped)
     console.error(`pre-commit: ${file} имеет правки вне индекса — пропущен, поправьте вручную`);
-  if (plan.format.length > 0) run(root, 'prettier', ['--write', ...plan.format]);
-  // eslint --fix чинит, что умеет; остаток увидит pre-push и CI, коммит не блокируем.
+  const failed = [];
+  if (plan.format.length > 0 && !run(root, 'prettier', ['--write', ...plan.format]))
+    failed.push('prettier');
   if (plan.lint.length > 0) {
     const { args, env } = eslintFixRun(plan.lint);
-    run(root, 'eslint', args, env);
+    if (!run(root, 'eslint', args, env)) failed.push('eslint');
   }
   const fixed = [...new Set([...plan.format, ...plan.lint])];
   if (fixed.length > 0) execFileSync('git', ['add', '--', ...fixed], { cwd: root });
-  return 0;
+  if (hasUnlistedWalker(root, staged)) failed.push('ci-plan');
+  if (failed.length === 0) return 0;
+  console.error(
+    `pre-commit: коммит остановлен (${failed.join(', ')}). Один раз без проверки: SKIP_PRE_COMMIT=1 git commit`,
+  );
+  return 1;
+}
+
+/** Читается версия из индекса: проверяется то, что попадёт в коммит. */
+function hasUnlistedWalker(root, staged) {
+  const read = (file) => execFileSync('git', ['show', `:${file}`], { cwd: root, encoding: 'utf8' });
+  const found = staged.filter((file) => isUnlistedWalker(file, read));
+  for (const file of found)
+    console.error(
+      `pre-commit: ${file} обходит папку — запишите его в scripts/invariant-tests.mjs ` +
+        '(INVARIANT_TESTS или NOT_INVARIANT)',
+    );
+  return found.length > 0;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))
