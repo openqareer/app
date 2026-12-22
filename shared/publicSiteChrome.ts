@@ -121,7 +121,8 @@ export const PUBLIC_NAV: readonly PublicNavItem[] = [
     list: 'tools' as const,
   }),
   labelled(pricingLabel, { id: 'tariffs' as const, href: '/#tariffs' }),
-  labelled(() => t('Вопросы'), { id: 'faq' as const, href: '/#faq' }),
+  // Свой ключ: на страницах вакансий «Вопросы» — подпись раздела и переводится иначе.
+  labelled(() => t({ id: 'site.faq', message: 'Вопросы' }), { id: 'faq' as const, href: '/#faq' }),
   labelled(() => t('Скачать'), { href: '/#download', list: 'download' as const }),
 ];
 

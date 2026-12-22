@@ -4,8 +4,9 @@
  * list of the chosen city and role with `?salary=` and `?format=`; without it the form still
  * works as a plain GET to /vacancies.
  */
-import { FORMAT_FILTER_VALUES, FORMAT_LABEL, type WorkFormat } from '../../shared/workFormat';
-import { t } from '../../shared/i18n/t';
+import { FORMAT_FILTER_VALUES, type WorkFormat } from '../../shared/workFormat';
+import { interfaceLocale, t } from '../../shared/i18n/t';
+import { shownWorkFormat } from './catalogLabels';
 import { escapeHtml } from './catalogHtml';
 import type { Names } from './catalogListingNames';
 import type { CatalogPage } from './vacancyCatalogPage';
@@ -20,7 +21,8 @@ const CHEVRON =
 const CHECK =
   '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5l3.5 3.5 7.5-8"></path></svg>';
 
-const grouped = (value: number): string => value.toLocaleString('ru-RU').replace(/\s/gu, '\u00a0');
+const grouped = (value: number): string =>
+  value.toLocaleString(interfaceLocale()).replace(/\s/gu, '\u00a0');
 
 function textBox(kind: 'role' | 'city', page: CatalogPage, names: Names): string {
   const label = kind === 'role' ? t('Должность') : t('Город');
@@ -49,10 +51,10 @@ function salaryBox(id: string, state: SearchState, cls = ''): string {
 }
 
 function formatBox(state: SearchState): string {
-  const current = state.format ? FORMAT_LABEL[state.format] : t('Любой');
+  const current = state.format ? shownWorkFormat(state.format) : t('Любой');
   const options: [string, string][] = [
     ['', t('Любой')],
-    ...FORMAT_FILTER_VALUES.map((value): [string, string] => [value, FORMAT_LABEL[value]]),
+    ...FORMAT_FILTER_VALUES.map((value): [string, string] => [value, shownWorkFormat(value)]),
   ];
   const items = options
     .map(
@@ -72,7 +74,7 @@ function formatBox(state: SearchState): string {
 function filtersSummary(state: SearchState): string {
   const parts = [
     ...(state.salary !== undefined ? [`${t('от')} ${grouped(state.salary)}\u00a0₽`] : []),
-    ...(state.format ? [FORMAT_LABEL[state.format].toLowerCase()] : []),
+    ...(state.format ? [shownWorkFormat(state.format).toLocaleLowerCase(interfaceLocale())] : []),
   ];
   return parts.join(', ');
 }
@@ -80,7 +82,7 @@ function filtersSummary(state: SearchState): string {
 function phoneFilters(state: SearchState): string {
   const radios = (['', ...FORMAT_FILTER_VALUES] as const)
     .map((value) => {
-      const label = value ? FORMAT_LABEL[value] : t('Любой');
+      const label = value ? shownWorkFormat(value) : t('Любой');
       const checked = (state.format ?? '') === value ? ' checked' : '';
       return `<label><input type="radio" name="fmt-m" value="${value}"${checked}>${escapeHtml(label)}</label>`;
     })

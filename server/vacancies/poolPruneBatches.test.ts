@@ -445,3 +445,39 @@ describe('cluster prune reads stale clusters by the freshness index (B759: 919 0
     expect(countOf(seed, 'vacancy_clusters')).toBe(30);
   });
 });
+
+describe('B901: невиденные записи ищутся окнами по источникам', () => {
+  const known = Array.from({ length: 2_500 }, (_, index) => `src-company-site-c${index}`);
+
+  function seedUnseen(seed: DatabaseSync, sourceId: string, id: string): void {
+    seedPool(seed, sourceId, 1, id);
+    seed
+      .prepare(
+        `INSERT INTO vacancy_pool_index (id, source_id, published_ms, observed_ms, is_active, url, search_text, expired)
+         VALUES (?, ?, ?, ?, 1, '', '', 0)`,
+      )
+      .run(`${id}0`, sourceId, Date.now(), Date.now() - 40 * 86_400_000);
+  }
+
+  it('снимает записи из первого и последнего окна, не разбирая весь список одним запросом', () => {
+    const { store, seed } = openStore();
+    seedUnseen(seed, known[0]!, 'first');
+    seedUnseen(seed, known.at(-1)!, 'last');
+    const lists: number[] = [];
+    const database = (store as unknown as { database: DatabaseSync }).database;
+    const prepare = database.prepare.bind(database);
+    database.prepare = ((sql: string) => {
+      const statement = prepare(sql);
+      const all = statement.all.bind(statement);
+      statement.all = ((...params: Parameters<StatementSync['all']>) => {
+        if (sql.includes('vacancy_pool_index_source'))
+          lists.push((JSON.parse(String(params[0])) as string[]).length);
+        return all(...params);
+      }) as StatementSync['all'];
+      return statement;
+    }) as DatabaseSync['prepare'];
+    store.prune(known, '2026-01-01T00:00:00.000Z');
+    expect(countOf(seed, 'vacancy_pool')).toBe(0);
+    expect(lists).toEqual([1_000, 1_000, 500]);
+  });
+});

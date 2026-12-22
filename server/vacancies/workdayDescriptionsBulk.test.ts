@@ -8,6 +8,7 @@ import {
   type WorkdayDetailResponse,
 } from './workdayDescriptions';
 import { textBulkSize } from './multiSourceVacancyEngine';
+import type { PageEvidence } from './pageGoneTrust';
 
 const ORACLE = 'ats-oracle-acme.fa.ocs.oraclecloud.com/CX_1';
 
@@ -82,6 +83,7 @@ function harness(
   count: number,
   respond: (ids: number[], call: number) => WorkdayDetailResponse | Error,
   bulkSize: number | undefined = 50,
+  evidence?: PageEvidence,
 ) {
   let clock = 0;
   const pool = new Pool(rows(count));
@@ -92,6 +94,7 @@ function harness(
     pool,
     sourceIds: () => [ORACLE],
     bulkSize,
+    ...(evidence ? { evidence } : {}),
     now: () => clock,
     random: () => 0,
     sleep: (ms) => {
@@ -154,6 +157,23 @@ describe('B891: Oracle списком', () => {
     await step();
     expect(calls.slice(1)).toEqual([[2], [3]]);
     expect(pool.expired).toEqual(idsOf([2, 3]));
+  });
+
+  it('карточка без описания подтверждает, что площадка жива: пропавшая соседняя снимается', async () => {
+    const opened: string[] = [];
+    const evidence: PageEvidence = {
+      opened: (_source, id) => void opened.push(id),
+      mayRetire: (_source, id) => opened.some((other) => other !== id),
+    };
+    const empty = harness(2, (ids) => answer(ids, { textless: [1], missing: [2] }), 50, evidence);
+    await empty.step();
+    expect(await empty.step()).toMatchObject({ requested: 1, gone: 1 });
+    expect(empty.pool.expired).toEqual(idsOf([2]));
+
+    opened.length = 0;
+    const silent = harness(2, (ids) => answer(ids, { missing: [1, 2] }), 50, evidence);
+    for (let turn = 0; turn < 6; turn += 1) await silent.step();
+    expect(silent.pool.expired).toEqual([]);
   });
 
   it('упавшая пачка делится пополам и никому не тратит попытку', async () => {
