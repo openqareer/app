@@ -10,6 +10,7 @@ import { boardJobs, PROVIDER_NAMES, type DiscoveredProvider } from '../siteDisco
 import { isPublicHost } from '../siteDiscovery/siteDiscovery';
 import type { FreehireCompanyCard } from './freehireClient';
 import { PRIVATE_EMPLOYER, publicEmployerName } from '../../../shared/privateEmployer';
+import { isUkgProHost } from '../../vacancies/ukgProBoards';
 import { recordCompanyPlacements } from '../placement/placementWriter';
 
 export interface FoundBoard {
@@ -279,11 +280,7 @@ export function boardFromJobUrl(rawUrl: string, source?: string, companySlug?: s
       const ccId = url.searchParams.get('ccId');
       if (cid && ccId) return { provider: 'adp', slug: `${cid}:${ccId}`.toLowerCase() };
     }
-    const ukgProHost =
-      host.endsWith('.ultipro.com') ||
-      host.endsWith('.ultipro.ca') ||
-      host.endsWith('.ultipro.net');
-    if (ukgProHost && path[1]?.toLowerCase() === 'jobboard' && path[0] && path[2]) {
+    if (isUkgProHost(host) && path[1]?.toLowerCase() === 'jobboard' && path[0] && path[2]) {
       return { provider: 'ukg', slug: `${host}/${path[0]}/${path[2]}` };
     }
     const readyTenant = /^([a-z0-9._-]+)\.careers$/i.exec(path[1] ?? '')?.[1];
