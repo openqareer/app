@@ -24,3 +24,8 @@ export function siteHref(path: string): string {
   if (!siteLanguage(code).translatedPaths.includes(bare)) return path;
   return `${localizedPath(bare, code)}${path.slice(bare.length)}`;
 }
+
+/** Есть ли адрес на языке страницы: пункт без перевода на языковой странице не рисуется. */
+export function hasTranslation(path: string): boolean {
+  return currentSiteCode() === SOURCE_SITE_LANGUAGE || siteHref(path) !== path;
+}

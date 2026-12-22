@@ -1,7 +1,7 @@
 import { calcCountry, CALC_COUNTRIES } from '../../../shared/salaryCalculator';
 import { interfaceLocale, t } from '../../../shared/i18n/t';
 import { calcHome, calcHomeFaq } from './salaryCalculatorHome';
-import { currentSiteCode, siteHref } from './siteHref';
+import { currentSiteCode, hasTranslation, siteHref } from './siteHref';
 
 /** The number of countries comes from the calculator data, never typed by hand. */
 export const CALC_COUNTRY_COUNT = CALC_COUNTRIES.length;
@@ -26,36 +26,46 @@ export const CALC_SCALE: readonly { readonly rate: string; readonly range: strin
   { rate: '22 %', range: 'свыше 50 млн ₽' },
 ];
 
-export const calcNext = (): readonly {
-  readonly href: string;
+interface NextCard {
+  readonly path: string;
   readonly title: string;
   readonly text: string;
-}[] =>
-  // Разделы зарплат есть только по-русски (B921): на других языках ссылок на них нет.
-  calcNextAll().filter((item) => currentSiteCode() === 'ru' || !item.href.startsWith('/salaries'));
+}
 
-const calcNextAll = (): readonly {
-  readonly href: string;
-  readonly title: string;
-  readonly text: string;
-}[] => [
+/** Пустого ряда не оставляем: на языковой странице переведённых карточек меньше, чем по-русски. */
+const MIN_NEXT_CARDS = 2;
+
+const tariffsCard = (): NextCard => ({
+  path: '/tariffs',
+  title: t('Тарифы'),
+  text: t('Что входит бесплатно и что добавляют платные тарифы.'),
+});
+
+export function calcNext(): readonly (NextCard & { readonly href: string })[] {
+  const translated = calcNextAll().filter((item) => hasTranslation(item.path));
+  const cards =
+    translated.length < MIN_NEXT_CARDS ? [...translated, tariffsCard()] : [...translated];
+  return cards.map((item) => ({ ...item, href: siteHref(item.path) }));
+}
+
+const calcNextAll = (): readonly NextCard[] => [
   {
-    href: '/salaries/accountant',
+    path: '/salaries/accountant',
     title: t('Зарплаты по профессиям'),
     text: t('Вилки из вакансий по городам, с выборкой и датой.'),
   },
   {
-    href: '/salaries/germany',
+    path: '/salaries/germany',
     title: t('Германия: сколько остаётся на руки'),
     text: t('Таблица от 2 000 до 10 000 € в месяц и порог Blue Card.'),
   },
   {
-    href: siteHref('/tools/relocation'),
+    path: '/tools/relocation',
     title: t('Куда переехать работать'),
     text: t('Пути переезда, которые открыты вам, с требованиями и зарплатой после налогов.'),
   },
   {
-    href: siteHref('/signup?from=calc'),
+    path: '/signup?from=calc',
     title: t('Вакансии от нужной суммы'),
     text: t('Задайте зарплату на руки, и OpenQareer покажет вакансии, где столько платят.'),
   },

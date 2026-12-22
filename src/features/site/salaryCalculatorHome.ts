@@ -13,6 +13,7 @@ import {
 } from '../../../shared/salaryCalculator';
 import type { SiteLanguageCode } from '../../../shared/siteLanguages';
 import { getCountryTaxData } from '../../../shared/taxData';
+import { calculateAnnualPayroll } from '../../../shared/taxCalculators';
 import { currentSiteCode } from './siteHref';
 
 /** Страны, для которых есть свои блоки под калькулятором на других языках. */
@@ -41,16 +42,36 @@ export interface CalcScale {
   readonly title: string;
   readonly lead: string;
   readonly bands: readonly CalcBand[];
+  /** Номер ступени расчёта по умолчанию. */
+  readonly current: number;
   readonly source: { readonly title: string; readonly url: string };
 }
 
+interface Scale {
+  readonly rates: readonly (readonly number[])[];
+  readonly edges: readonly number[];
+  /** С чем сравнивают пороги: с налогооблагаемым доходом или с зарплатой до налогов. */
+  readonly of: 'taxable' | 'gross';
+}
+
 /** Пороги годового дохода: § 32a EStG 2026 и GOV.UK 2026–27. */
-const SCALES: Readonly<
-  Record<CalcHomeCountry, { rates: readonly (readonly number[])[]; edges: readonly number[] }>
-> = {
-  DE: { rates: [[0], [14, 24], [24, 42], [42], [45]], edges: [12_348, 17_799, 69_878, 277_825] },
-  GB: { rates: [[0], [20], [40], [45]], edges: [12_570, 50_270, 125_140] },
+const SCALES: Readonly<Record<CalcHomeCountry, Scale>> = {
+  DE: {
+    rates: [[0], [14, 24], [24, 42], [42], [45]],
+    edges: [12_348, 17_799, 69_878, 277_825],
+    of: 'taxable',
+  },
+  GB: { rates: [[0], [20], [40], [45]], edges: [12_570, 50_270, 125_140], of: 'gross' },
 };
+
+/** Ступень, в которую попадает расчёт по умолчанию: её подсвечиваем в шкале. */
+function currentBand(country: CalcHomeCountry): number {
+  const { edges, of } = SCALES[country];
+  const gross = calcCountry(country)!.defaultGross * 12;
+  const income =
+    of === 'gross' ? gross : calculateAnnualPayroll(country, gross).incomeTax.taxableIncome;
+  return edges.filter((edge) => income > edge).length;
+}
 
 function rateLabel(rates: readonly number[]): string {
   const [first = 0, last] = rates;
@@ -81,6 +102,7 @@ export function calcHomeScale(country: CalcHomeCountry): CalcScale {
           'Ставка применяется к годовому налогооблагаемому доходу после вычетов, а не к зарплате до налогов.',
         ),
         bands,
+        current: currentBand(country),
         source,
       }
     : {
@@ -89,6 +111,7 @@ export function calcHomeScale(country: CalcHomeCountry): CalcScale {
           'Пороги для Англии, Уэльса и Северной Ирландии. С дохода выше £100 000 необлагаемый минимум уменьшается.',
         ),
         bands,
+        current: currentBand(country),
         source,
       };
 }

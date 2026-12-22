@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { PaperPlaneTilt } from '@phosphor-icons/react';
 import {
-  CALC_COUNTRIES,
   CALC_PATH,
   RU_HIGH_RATE_FROM,
   calcCatalogHref,
+  calcCountries,
+  primaryCountries,
   calcCountry,
   calcQueryString,
   calculateMonthlyBudget,
@@ -39,7 +40,7 @@ import {
   compareCountryFor,
   type CalcHomeCountry,
 } from './salaryCalculatorHome';
-import { siteHref } from './siteHref';
+import { hasTranslation, siteHref } from './siteHref';
 import { MonthsTable, QuickTable } from './salaryCalculatorTables';
 
 export { calcDescription, calcTitle };
@@ -122,6 +123,13 @@ function outputLabel(mode: CalcMode, ru: boolean): string {
   return ru ? t('На руки в месяц, в среднем за год') : t('На руки в месяц');
 }
 
+/** Каталог на языке страницы, а пока его нет — регистрация: на русский с языковой не ведём. */
+function jobsAction(): { readonly href: string; readonly label: string } {
+  return hasTranslation(calcCatalogHref())
+    ? { href: siteHref(calcCatalogHref()), label: t('Смотреть вакансии') }
+    : { href: siteHref('/signup?from=calc'), label: t('Найти подходящие вакансии') };
+}
+
 function Output({
   result,
   mode,
@@ -143,14 +151,15 @@ function Output({
       ? formatCalcMoney(result.gross, country)
       : formatCalcMoney(result.netMonthly, country);
   const bigLabel = outputLabel(mode, ru);
+  const jobs = jobsAction();
   return (
     <div className="sc-out" aria-live="polite">
       <span className="sc-label">{bigLabel}</span>
       <span className="sc-big">{big}</span>
       <OutputRows result={result} />
       <div className="sc-act">
-        <SiteLink to={calcCatalogHref()} onNavigate={onNavigate} className="sc-btn is-primary">
-          {t('Смотреть вакансии')}
+        <SiteLink to={jobs.href} onNavigate={onNavigate} className="sc-btn is-primary">
+          {jobs.label}
         </SiteLink>
         <button
           type="button"
@@ -182,7 +191,7 @@ function useCalcQuerySync(
     const query = parseCalcQuery(window.location.search);
     if (query.country) {
       setCountry(query.country);
-      if (!calcCountry(query.country)?.primary) setShowAllCountries(true);
+      if (!primaryCountries(home).some((c) => c.code === query.country)) setShowAllCountries(true);
     }
     if (query.mode) setMode(query.mode);
     setAmount(query.amount ?? calcCountry(query.country ?? home)!.defaultGross);
@@ -249,6 +258,7 @@ function useCalculator() {
   const side = useBudgetAndCompare(result.netMonthly, home);
   return {
     ...side,
+    home,
     country,
     mode,
     amount,
@@ -277,8 +287,10 @@ function useCalculator() {
 }
 
 function CountryPickerField({ calc }: { readonly calc: ReturnType<typeof useCalculator> }) {
-  const { country, showAllCountries, setShowAllCountries, pickCountry } = calc;
-  const countries = showAllCountries ? CALC_COUNTRIES : CALC_COUNTRIES.filter((c) => c.primary);
+  const { home, country, showAllCountries, setShowAllCountries, pickCountry } = calc;
+  const all = calcCountries(home);
+  const primary = primaryCountries(home);
+  const countries = showAllCountries ? all : primary;
   return (
     <div className="sc-field">
       <div className="sc-field-head">
@@ -292,10 +304,10 @@ function CountryPickerField({ calc }: { readonly calc: ReturnType<typeof useCalc
           onClick={() => setShowAllCountries(!showAllCountries)}
         >
           {showAllCountries
-            ? t('Основные {count}', { count: CALC_COUNTRIES.filter((c) => c.primary).length })
+            ? t('Основные {count}', { count: primary.length })
             : t(
                 'Все {count, plural, one {# страна} few {# страны} many {# стран} other {# страны}}',
-                { count: CALC_COUNTRIES.length },
+                { count: all.length },
               )}
         </button>
       </div>
@@ -421,7 +433,7 @@ function CountrySourcesList({ result }: { readonly result: CalcResult }) {
 }
 
 function CountryCompareDetails({ calc }: { readonly calc: ReturnType<typeof useCalculator> }) {
-  const { result, compareCountry, compareAmount, compareResult } = calc;
+  const { home, result, compareCountry, compareAmount, compareResult } = calc;
   return (
     <details className="sc-card sc-extra-details">
       <summary>{t('Сравнение и источники ставок')}</summary>
@@ -432,7 +444,7 @@ function CountryCompareDetails({ calc }: { readonly calc: ReturnType<typeof useC
           </span>
           <Segmented
             labelId="sc-cc2"
-            items={CALC_COUNTRIES.map((c) => ({ id: c.code, label: c.label }))}
+            items={calcCountries(home).map((c) => ({ id: c.code, label: c.label }))}
             value={compareCountry}
             onPick={calc.pickCompareCountry}
           />
@@ -479,7 +491,7 @@ function BudgetAndCompareSection({
       grossAnnualIncome: calc.result.gross * 12,
       currency: calc.result.country.currency,
     });
-    onNavigate(signedIn ? '/app' : '/signup?from=calc');
+    onNavigate(signedIn ? '/app' : siteHref('/signup?from=calc'));
   };
   return (
     <section className="sc-s" aria-labelledby="sc-budget-title">
@@ -562,7 +574,7 @@ function HomeScaleSection({ country }: { readonly country: CalcHomeCountry }) {
         <Sh title={scale.title} text={scale.lead} />
         <div className="sc-scale">
           {scale.bands.map((band, index) => (
-            <div key={band.rate} className={index === 0 ? 'me' : undefined}>
+            <div key={band.rate} className={index === scale.current ? 'me' : undefined}>
               <b>{band.rate}</b>
               <span>{band.range}</span>
             </div>
@@ -682,7 +694,7 @@ function heroLead(): string {
     );
   }
   return t(
-    'Расчёт зарплаты на руки в {count, plural, one {# стране} other {# странах}} по ставкам 2026 года. Выбираете страну для работы?',
+    'Расчёт зарплаты на руки в {count, plural, one {# стране} other {# странах}} по ставкам 2026 года.',
     { count: CALC_COUNTRY_COUNT },
   );
 }
@@ -693,11 +705,16 @@ function Hero({ onNavigate }: { readonly onNavigate: (path: string) => void }) {
       <div className="sc-wrap">
         <h1>{calcH1()}</h1>
         <p className="sc-lead">
-          {heroLead()}{' '}
-          <SiteLink to={siteHref('/tools/relocation')} onNavigate={onNavigate}>
-            {t('Оцените пути переезда')}
-          </SiteLink>
-          .
+          {heroLead()}
+          {hasTranslation('/tools/relocation') ? (
+            <>
+              {calcHome() === 'RU' ? ' ' : ` ${t('Выбираете страну для работы?')} `}
+              <SiteLink to={siteHref('/tools/relocation')} onNavigate={onNavigate}>
+                {t('Оцените пути переезда')}
+              </SiteLink>
+              .
+            </>
+          ) : null}
         </p>
       </div>
     </section>

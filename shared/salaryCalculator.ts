@@ -197,6 +197,25 @@ export const CALC_COUNTRIES: readonly CalcCountryInfo[] = [
 
 const NBSP = '\u00a0';
 export const CALC_PATH = '/tools/salary-calculator';
+
+/** На языковой странице первой идёт своя страна; Россия и Беларусь — только в полном списке. */
+const ABROAD_PRIMARY: readonly CalcCountry[] = ['DE', 'GB', 'CY', 'AE', 'ME', 'RS'];
+const ABROAD_PRIMARY_COUNT = 6;
+
+/** Страны в полосе выбора: на русской странице прежние, на других начиная со своей. */
+export function primaryCountries(home: CalcCountry): readonly CalcCountryInfo[] {
+  if (home === 'RU') return CALC_COUNTRIES.filter((country) => country.primary);
+  return [...new Set([home, ...ABROAD_PRIMARY])]
+    .slice(0, ABROAD_PRIMARY_COUNT)
+    .map((code) => calcCountry(code)!);
+}
+
+/** Полный список в порядке страницы: сначала те, что в полосе. */
+export function calcCountries(home: CalcCountry): readonly CalcCountryInfo[] {
+  if (home === 'RU') return CALC_COUNTRIES;
+  const first = primaryCountries(home);
+  return [...first, ...CALC_COUNTRIES.filter((country) => !first.includes(country))];
+}
 export const RU_HIGH_RATE_FROM = 2_400_000;
 function monthNames(): readonly string[] {
   return [
