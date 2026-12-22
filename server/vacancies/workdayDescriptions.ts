@@ -66,6 +66,8 @@ export interface WorkdayDescriptionPool {
   textFillGateState?(): { open: boolean; wal: boolean; room: boolean; walMb: number };
   /** B891: текст записан; скрытая «без текста» карточка возвращается в каталог. */
   textArrived?(vacancyId: string): void;
+  /** B886: описания нет на самой площадке; карточка уходит из очереди и после перезапуска. */
+  textAbsent?(vacancies: readonly UnifiedVacancy[]): void;
 }
 
 export interface FamilyCounts {
@@ -191,7 +193,9 @@ const IDLE_PAUSE_JITTER = 0.2;
  */
 const PROBE_BUDGET_MS = 2_000;
 /** B891: столько ответов без текста подряд — и площадка ждёт часы: у неё текста нет, спрашивать незачем. */
-const NO_TEXT_STREAK = 5;
+/** B886: столько пачек подряд без единого текста; на одиночном пути пачкой считаются пять карточек. */
+const NO_TEXT_BATCHES = 5;
+const NO_TEXT_SINGLE_BATCH = 5;
 const NO_TEXT_PAUSE_MS = 6 * 60 * 60_000;
 /** Стоянка цикла от этого порога обрывает запросы по таймауту: массовый такт пропускается. */
 const LOOP_STALL_SKIP_MS = 3_000;
@@ -522,12 +526,17 @@ export class WorkdayDescriptionBackfill {
       // Просьба остановиться — от хоста: остальные его доски тоже ждут.
       if (pace) this.hostDueAt.set(hostKey(sourceId, pace), this.now() + pause);
     }
-    // Площадка молчит о тексте: пауза на часы; после неё одна проба.
-    if ((this.noTextStreak.get(sourceId) ?? 0) >= NO_TEXT_STREAK) {
+    // Площадка молчит о тексте: пауза на часы; после неё счёт с начала, спрошенные не повторяются.
+    if ((this.noTextStreak.get(sourceId) ?? 0) >= this.noTextLimit(source)) {
       this.nextDueAt.set(sourceId, this.now() + NO_TEXT_PAUSE_MS);
-      this.noTextStreak.set(sourceId, NO_TEXT_STREAK - 1);
+      this.noTextStreak.delete(sourceId);
     }
     return outcomes;
+  }
+
+  private noTextLimit(source: DetailTextSource | undefined): number {
+    const batch = source?.bulk ? Math.min(this.bulkSize, source.bulk.size) : 1;
+    return NO_TEXT_BATCHES * Math.max(NO_TEXT_SINGLE_BATCH, batch);
   }
 
   private async nextBatch(
@@ -619,7 +628,7 @@ export class WorkdayDescriptionBackfill {
     const outcomes: Outcome[] = [];
     const found: { vacancy: UnifiedVacancy; text: string }[] = [];
     const rest: UnifiedVacancy[] = [];
-    let textless = 0;
+    const textless: UnifiedVacancy[] = [];
     const startedAt = this.elapsed();
     for (let index = 0; index < cards.length; index += 1) {
       if (index > 0 && index % BULK_WRITE_CHUNK === 0) {
@@ -633,10 +642,7 @@ export class WorkdayDescriptionBackfill {
       } else if (read) {
         const text = read();
         if (text) found.push({ vacancy, text });
-        else {
-          textless += 1;
-          outcomes.push(this.fail(failures, vacancy.id, sourceId, 'no_text', this.maxAttempts));
-        }
+        else textless.push(vacancy);
       } else if (answer.truncated) {
         rest.push(vacancy);
       } else {
@@ -650,11 +656,29 @@ export class WorkdayDescriptionBackfill {
       this.bulkQueue.split(sourceId, rest);
       failures.add(sourceId, 'bad_body');
     }
+    outcomes.push(...this.noteTextless(sourceId, textless, failures));
     if (outcomes.includes('loaded')) this.noTextStreak.delete(sourceId);
-    else if (textless > 0) {
-      this.noTextStreak.set(sourceId, (this.noTextStreak.get(sourceId) ?? 0) + textless);
-    }
     return outcomes;
+  }
+
+  /**
+   * Ответ есть, текста в нём нет: повтор через минуты ничего не даст. Отметка живёт в базе, и
+   * перезапуск не возвращает эти карточки в голову очереди; не записалась — помнит процесс.
+   */
+  private noteTextless(
+    sourceId: string,
+    vacancies: readonly UnifiedVacancy[],
+    failures: FailureLog,
+  ): Outcome[] {
+    if (vacancies.length === 0) return [];
+    this.noTextStreak.set(sourceId, (this.noTextStreak.get(sourceId) ?? 0) + vacancies.length);
+    const { textAbsent } = this.pool;
+    const kept = textAbsent !== undefined && this.write(failures, () => textAbsent(vacancies));
+    return vacancies.map(({ id }): Outcome => {
+      if (!kept) return this.fail(failures, id, sourceId, 'no_text', this.maxAttempts);
+      failures.add(sourceId, 'no_text');
+      return 'failed';
+    });
   }
 
   private storeChunk(
@@ -706,9 +730,7 @@ export class WorkdayDescriptionBackfill {
       return this.expire(failures, vacancy.id, sourceId);
     }
     if (!fullText && response.status === 200) {
-      // Ответ есть, текста в нём нет: повтор через минуты ничего не даст.
-      this.noTextStreak.set(sourceId, (this.noTextStreak.get(sourceId) ?? 0) + 1);
-      return this.fail(failures, vacancy.id, sourceId, 'no_text', this.maxAttempts);
+      return this.noteTextless(sourceId, [vacancy], failures)[0]!;
     }
     if (!fullText) {
       return this.fail(failures, vacancy.id, sourceId, reasonForStatus(response.status));

@@ -362,6 +362,8 @@ export interface VacancyPoolStore {
   reloadVacanciesWithoutFullText?(sourceId: string, ids: readonly string[]): UnifiedVacancy[];
   /** B891: хватает ли места на диске, чтобы дозаполнять тексты; неизвестно — хватает. */
   hasRoomForTextBackfill?(): boolean;
+  /** B886: описания нет на самой площадке: из очереди до изменения записи или на 14 дней. */
+  markTextAbsent?(vacancies: readonly UnifiedVacancy[]): void;
   /** B886: площадки, у которых есть записи в очереди на текст. */
   sourcesNeedingText?(): ReadonlySet<string>;
   textFillGateState?(): { open: boolean; wal: boolean; room: boolean; walMb: number };

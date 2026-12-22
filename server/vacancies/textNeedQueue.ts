@@ -3,6 +3,7 @@ import { createPassCursor } from '../maintenance/passCursor';
 import { isDetailTextSource } from './detailTextSources';
 import { freshnessAnchorMs } from './poolLiveness';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
+import { prepareTextAbsentCheck, TEXT_ABSENT_MS, TEXT_ABSENT_TABLE } from './textAbsent';
 import { poolPayload } from './poolText';
 
 /**
@@ -18,7 +19,7 @@ CREATE TABLE IF NOT EXISTS vacancy_text_need (
   published_ms INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS vacancy_text_need_source ON vacancy_text_need(source_id, published_ms);
-`;
+${TEXT_ABSENT_TABLE}`;
 
 /** Правило одно и то же в записи, в обходе и в заполнении старых строк. */
 export function needsFullText(vacancy: Pick<UnifiedVacancy, 'fullDescription'>): boolean {
@@ -43,8 +44,9 @@ export function prepareTextNeedSync(
      ON CONFLICT(id) DO UPDATE SET published_ms = excluded.published_ms`,
   );
   const remove = database.prepare('DELETE FROM vacancy_text_need WHERE id = ?');
+  const absent = prepareTextAbsentCheck(database);
   return (vacancy, sourceId) => {
-    if (needsFullText(vacancy) && isDetailTextSource(sourceId))
+    if (needsFullText(vacancy) && isDetailTextSource(sourceId) && !absent(vacancy))
       add.run(vacancy.id, sourceId, freshnessAnchorMs(vacancy) ?? 0);
     else remove.run(vacancy.id);
   };
@@ -124,6 +126,7 @@ export function prepareNeedRows(database: DatabaseSync) {
     `INSERT INTO vacancy_text_need (id, source_id, published_ms)
        SELECT ?1, ?2, ?3 WHERE EXISTS (
          SELECT 1 FROM vacancy_pool WHERE id = ?1 AND stored_at = ?4 AND expired_at IS NULL)
+         AND NOT EXISTS (SELECT 1 FROM vacancy_text_absent WHERE id = ?1 AND checked_ms > ?5)
      ON CONFLICT(id) DO NOTHING`,
   );
   return {
@@ -137,7 +140,11 @@ export function prepareNeedRows(database: DatabaseSync) {
     queue: (needing: readonly Checked[]): number =>
       needing.reduce(
         (sum, { row, storedAt }) =>
-          sum + Number(add.run(row.id, row.sourceId, row.ms ?? 0, storedAt).changes),
+          sum +
+          Number(
+            add.run(row.id, row.sourceId, row.ms ?? 0, storedAt, Date.now() - TEXT_ABSENT_MS)
+              .changes,
+          ),
         0,
       ),
   };
