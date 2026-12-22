@@ -336,7 +336,6 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
       : {}),
     // Во время паузы бюджета LinkedIn-источники не занимают места в волне (B622).
     holdSource: holdForWorker(options),
-    ...rereadOption(process.env.OPENQAREER_REREAD_SINCE),
     ...sourceQueueOptions(options),
     fetcher:
       options.fetcher ??
@@ -385,6 +384,7 @@ function applyPersistedSwitches(engine: MultiSourceVacancyEngine, databasePath: 
 
 function sourceQueueOptions({ readingDay, laneSeats }: ComposeVacancyEngineOptions) {
   return {
+    ...rereadOption(process.env.OPENQAREER_REREAD_SINCE),
     sourceQueue: sourceQueueOn(),
     ...(readingDay ? { readingDay } : {}),
     ...(laneSeats ? { laneSeats } : {}),
