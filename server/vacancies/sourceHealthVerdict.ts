@@ -83,6 +83,10 @@ export interface SourceObservations {
   readonly census: ReadingCensus | null;
   /** Consecutive 404 answers; an employer board that keeps answering 404 is closed. */
   readonly consecutiveNotFound?: number;
+  /** B878: последний провал не 404 после сбоя сети или 5xx; `null` — такого сбоя не было. */
+  readonly outageAt?: string | null;
+  /** B878: последняя открытая страница вакансии этого источника. */
+  readonly openPage?: { readonly at: string; readonly vacancyId: string };
   /** Подлинность: доля неперепечатанных объявлений из дедупликатора B205. */
   readonly authenticity?: {
     readonly originalShare: CountedShare;
@@ -179,6 +183,27 @@ export interface ReadingRecord {
   readonly atMs: number;
   /** The transport answered 404: the address itself is gone, not the catch empty. */
   readonly notFound?: boolean;
+  /** Сбой сети или 5xx: площадка не ответила о доске ничего. */
+  readonly outage?: boolean;
+}
+
+/** Столько после сбоя площадки должны идти только 404, чтобы им снова верить. */
+const OUTAGE_404_QUIET_MS = 7 * 86_400_000;
+
+/** Запись без пометки, падавшая до правки, считается пережившей сбой в последний провал. */
+function outageBeforeReading(previous: SourceObservations): string | null {
+  if (previous.outageAt !== undefined) return previous.outageAt;
+  return previous.lastReadingSucceeded === false ? previous.lastReadingAt : null;
+}
+
+function outageAfterReading(
+  before: string | null,
+  reading: ReadingRecord,
+  at: string,
+): string | null {
+  if (reading.succeeded) return null;
+  if (reading.notFound) return before;
+  return reading.outage || before ? at : null;
 }
 
 /**
@@ -197,6 +222,8 @@ export function recordReading(
     Number.isNaN(windowStarted) || reading.atMs - windowStarted > CONSISTENCY_WINDOW_DAYS * DAY_MS;
 
   const caught = reading.succeeded && (reading.census?.total ?? 0) > 0;
+  const outageBefore = outageBeforeReading(previous);
+  const quiet = !outageBefore || reading.atMs - Date.parse(outageBefore) >= OUTAGE_404_QUIET_MS;
 
   return {
     firstReadingAt: previous.firstReadingAt ?? at,
@@ -214,13 +241,14 @@ export function recordReading(
     windowReadings: (windowExpired ? 0 : previous.windowReadings) + 1,
     windowSuccessful: (windowExpired ? 0 : previous.windowSuccessful) + (reading.succeeded ? 1 : 0),
     census: caught && reading.census ? reading.census : previous.census,
-    // Only a 404 extends the run; any other failure says nothing about the
-    // address, and a good reading proves it is alive.
-    consecutiveNotFound: reading.notFound
-      ? (previous.consecutiveNotFound ?? 0) + 1
-      : reading.succeeded
+    // Only a 404 extends the run. An outage resets it (B878): a platform coming back answers
+    // 404 for boards that are alive, so 404s count again after seven days of nothing else.
+    consecutiveNotFound:
+      reading.succeeded || reading.outage
         ? 0
-        : (previous.consecutiveNotFound ?? 0),
+        : (previous.consecutiveNotFound ?? 0) + (reading.notFound && quiet ? 1 : 0),
+    outageAt: outageAfterReading(outageBefore, reading, at),
+    ...(previous.openPage ? { openPage: previous.openPage } : {}),
   };
 }
 
