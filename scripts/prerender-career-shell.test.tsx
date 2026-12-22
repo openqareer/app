@@ -379,7 +379,7 @@ describe('production career shell prerender', () => {
 
     const template = readFileSync(join(directory, 'salary-market.html'), 'utf8');
     expect(template).toMatch(/<a href="\/en" lang="en">English<\/a>/u);
-    expect(template).toContain('<script src="/assets/oq-lang-2.js" defer></script>');
+    expect(template).toContain('<script src="/assets/oq-lang-3.js" defer></script>');
   });
 
   it('points the language menu of a translated article at its Russian pair', async () => {

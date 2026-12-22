@@ -490,7 +490,7 @@ async function writeSalaryTemplate(html: string, distDirectory: string): Promise
       .replace(
         '</body>',
         '<script src="/assets/oq-chrome-3.js" defer></script>' +
-          '<script src="/assets/oq-lang-2.js" defer></script></body>',
+          '<script src="/assets/oq-lang-3.js" defer></script></body>',
       )
       .replace(
         EMPTY_ROOT,

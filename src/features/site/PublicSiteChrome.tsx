@@ -228,7 +228,7 @@ export function PublicHeader({ onNavigate, current }: PublicChromeProps) {
             <NavLinks where="nav" onNavigate={onNavigate} current={current} />
           </nav>
           <div className="ps-top-actions">
-            <SiteLanguageSwitcher where="bar" />
+            <SiteLanguageSwitcher />
             <HeaderActions onNavigate={onNavigate} />
             <button
               ref={button}
@@ -254,7 +254,6 @@ export function PublicHeader({ onNavigate, current }: PublicChromeProps) {
           {/* Drawn when opened: server-rendered pages copy the nav in with
             oq-chrome-3.js, and /salaries keeps to a 20 KB budget. */}
           {open ? <NavLinks where="menu" onNavigate={onNavigate} current={current} /> : null}
-          {open ? <SiteLanguageSwitcher where="menu" /> : null}
           <MenuLogin onNavigate={onNavigate} />
         </nav>
       </header>
