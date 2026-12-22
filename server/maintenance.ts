@@ -104,6 +104,7 @@ import { useFanDemand } from './vacancies/jobspyFan';
 import { SqliteVacancyDemandStore } from './vacancies/vacancyDemandStore';
 import { scheduleSalaryMarketSnapshots } from './salaryMarket/salaryMarketSchedule';
 import { scheduleLandingStatsJob } from './landing/landingStatsSchedule';
+import { openHeavyLane } from './maintenance/heavyLane';
 import { scheduleCurrencyRatesJob } from './currency/cbrRatesSchedule';
 import { scheduleCatalogSearchEvidence } from './seo/catalogSearchEvidence';
 import { scheduleCatalogSitemapJob } from './seo/catalogSitemapSchedule';
@@ -647,6 +648,8 @@ try {
     ),
   );
   // B535: landing numbers are counted here, never on the web server's event loop.
+  // B916: тяжёлые задания ниже читают диск по одному, начиная через 2 минуты после старта.
+  openHeavyLane();
   stopJobs.push(scheduleLandingStatsJob(semanticDatabase, log));
   // CPO 27.10: курсы ЦБ для фильтра «Зарплата», раз в сутки, наружу ходит только этот процесс.
   stopJobs.push(scheduleCurrencyRatesJob(semanticDatabase, log));

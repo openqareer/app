@@ -1,0 +1,101 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { afterEach, describe, expect, it } from 'vitest';
+import { VACANCY_CATALOG_ENTRIES_TABLE } from '../data/sqliteSchema';
+import { runHeavyReadJob } from '../maintenance/heavyReads/heavyReadJobs';
+import { SqliteVacancyPoolStore } from '../vacancies/sqliteVacancyPoolStore';
+import { readCatalogSitemaps } from './catalogSitemapJob';
+
+// B916: сборка карт идёт двумя шагами с отметкой. Списки, которые видит поиск, публикуются первым;
+// перезапуск во время второго (карточки вакансий) первый не повторяет.
+const NOW = +new Date('2026-12-22T12:00:00.000Z');
+const HOUR = 60 * 60_000;
+const BERLIN = '/vacancies/berlin';
+const dirs: string[] = [];
+
+afterEach(() => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+function catalog(): DatabaseSync {
+  const dir = mkdtempSync(join(tmpdir(), 'oq-b916-'));
+  dirs.push(dir);
+  const path = join(dir, 'db.sqlite');
+  new SqliteVacancyPoolStore({ databasePath: path });
+  const database = new DatabaseSync(path);
+  database.exec('PRAGMA journal_mode = WAL;');
+  database.exec(VACANCY_CATALOG_ENTRIES_TABLE);
+  const insert = database.prepare(
+    `INSERT INTO catalog_entries (
+       cluster_id, entry_key, path, title, company, location, is_remote, salary_label, summary,
+       skills_json, source_url, source_name, published_at, last_seen_at, source_count, status,
+       place_slug, place_label, role_slug, role_label, published_ms, last_seen_ms
+     ) VALUES (?, ?, ?, 'Frontend Developer', 'Acme', NULL, 0, NULL, ?, '[]', 'https://x', NULL,
+       ?, ?, 1, 'active', 'berlin', 'Berlin', 'frontend-developer', 'Frontend Developer', ?, ?)`,
+  );
+  const at = new Date(NOW).toISOString();
+  for (let i = 0; i < 60; i += 1) {
+    const path = `/vacancies/job/frontend-developer-at-acme-a${i}`;
+    insert.run(`c-${i}`, `a${i}`, path, 'Build the product. '.repeat(10), at, at, NOW, NOW);
+  }
+  return database;
+}
+
+/** Второй шаг читает `catalog_card_rollout`; без нужной колонки он падает, как при убитом процессе. */
+function breakCardsStep(database: DatabaseSync): () => void {
+  database.exec('CREATE TABLE catalog_card_rollout (other TEXT)');
+  return () => database.exec('DROP TABLE catalog_card_rollout');
+}
+
+const build = (database: DatabaseSync, nowMs: number) =>
+  runHeavyReadJob(database.location() ?? '', 'sitemapsWrite', { nowMs });
+const publishedPaths = (database: DatabaseSync) =>
+  (readCatalogSitemaps(database) ?? []).map((file) => file.xml).join('');
+const allPaths = (summary: ReturnType<typeof build>) =>
+  (summary as unknown as { urlsJson: string[] }).urlsJson.join('');
+
+describe('карты сайта по шагам', () => {
+  it('списки опубликованы, даже если расчёт карточек вакансий не дошёл до конца', () => {
+    const database = catalog();
+    breakCardsStep(database);
+
+    expect(() => build(database, NOW)).toThrow(/column/u);
+
+    expect(publishedPaths(database)).toContain(`${BERLIN}</loc>`);
+  });
+
+  it('после перезапуска списки не считаются заново, а их адреса входят в полный набор', () => {
+    const database = catalog();
+    const repair = breakCardsStep(database);
+    expect(() => build(database, NOW)).toThrow();
+    repair();
+    database.exec('DELETE FROM catalog_entries');
+
+    const summary = build(database, NOW + HOUR);
+
+    expect(allPaths(summary)).toContain(`"${BERLIN}"`);
+  });
+
+  it('отметка старше срока сборки не действует: списки считаются заново', () => {
+    const database = catalog();
+    build(database, NOW);
+    database.exec('DELETE FROM catalog_entries');
+
+    const summary = build(database, NOW + 7 * HOUR);
+
+    expect(allPaths(summary)).not.toContain(`"${BERLIN}"`);
+    expect(publishedPaths(database)).not.toContain(`${BERLIN}</loc>`);
+  });
+
+  it('удачная сборка отметку снимает: следующая считает всё', () => {
+    const database = catalog();
+    build(database, NOW);
+    database.exec('DELETE FROM catalog_entries');
+
+    const summary = build(database, NOW + HOUR);
+
+    expect(allPaths(summary)).not.toContain(`"${BERLIN}"`);
+  });
+});
