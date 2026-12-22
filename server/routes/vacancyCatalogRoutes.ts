@@ -105,9 +105,9 @@ function yandexOf(deps: RouteDeps, request: FastifyRequest): YandexIndexing {
 function vacancyPageHtml(deps: RouteDeps, request: FastifyRequest, detail: VacancyDetail): string {
   return yandexOf(deps, request).card(renderVacancyDocument(detail), {
     title: detail.entry.title,
-    description: detail.description,
     summary: detail.entry.summary,
     ruSummary: detail.ruSummary,
+    ...(detail.entry.sourceName ? { sourceName: detail.entry.sourceName } : {}),
   });
 }
 
@@ -456,7 +456,10 @@ function handleProjectedListing(
       ...(total < MIN_LISTING_SIZE ? { nearby: nearbyListings(projectedListings, listing) } : {}),
     },
   );
-  return sendDocument(reply, yandexOf(deps, request).list(html, summary.path));
+  return sendDocument(
+    reply,
+    yandexOf(deps, request).list(html, summary.path, projectedListings.length),
+  );
 }
 
 /**
@@ -571,7 +574,8 @@ async function handleListing(deps: RouteDeps, request: FastifyRequest, reply: Fa
       ...(listing.role ? { role: listing.role } : {}),
     }),
   );
-  return sendDocument(reply, yandexOf(deps, request).list(html, summary.path));
+  const published = deps.multiSourceEngine.getPublicCatalogListings()?.length;
+  return sendDocument(reply, yandexOf(deps, request).list(html, summary.path, published));
 }
 
 /**
