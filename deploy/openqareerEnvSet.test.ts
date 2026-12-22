@@ -257,6 +257,15 @@ describe('openqareer-env-set: дозаполнение текстов (B891)', (
       expect(() => run(`OPENQAREER_TEXT_FILL=${value}\n`, file)).toThrow(/unexpected shape/u);
     }
   });
+  it('размер пачки Oracle — 2–50, выключается 0 или off', () => {
+    const file = fresh();
+    for (const value of ['2', '10', '50', '0', 'off']) {
+      expect(run(`OPENQAREER_TEXT_BULK=${value}\n`, file)).toContain('set');
+    }
+    for (const value of ['1', '51', '100', '05', 'on', '-2', '']) {
+      expect(() => run(`OPENQAREER_TEXT_BULK=${value}\n`, file)).toThrow(/unexpected shape/u);
+    }
+  });
   it('число досок за такт — целое от 1 до 16', () => {
     const file = fresh();
     for (const value of ['1', '5', '9', '10', '16']) {
