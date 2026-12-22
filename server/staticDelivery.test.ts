@@ -519,6 +519,29 @@ describe('B874: страницы на других языках', () => {
     await app.close();
   });
 
+  it.each([
+    ['es', 'es', 'Iniciar sesión'],
+    ['pt-br', 'pt-BR', 'Entrar'],
+    ['fr', 'fr', 'Connexion'],
+  ])('отдаёт вход под /%s с головой на языке', async (prefix, htmlLang, title) => {
+    const app = await createStaticApp({
+      files,
+      indexHtml:
+        '<!doctype html><html lang="ru"><head><title>ru</title><meta name="description" content="ru">' +
+        '<link rel="canonical" href="https://openqareer.com/"></head><body></body></html>',
+    });
+    const response = await app.inject({
+      method: 'GET',
+      url: `/${prefix}/login`,
+      headers: { accept: 'text/html' },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toContain(`<html lang="${htmlLang}"`);
+    expect(response.body).toContain(`<title>${title} · OpenQareer</title>`);
+    expect(response.body).toContain('name="robots" content="noindex, follow"');
+    await app.close();
+  });
+
   it('отвечает 404, пока перевода страницы нет', async () => {
     const app = await createStaticApp({ files });
     for (const url of ['/fr', '/de/faq', '/de/vacancies', '/en/..%2Findex']) {

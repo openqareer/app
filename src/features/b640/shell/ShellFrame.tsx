@@ -189,10 +189,16 @@ function KeptLists() {
     return (
       <KeptScreen key={entry.id} active={entry.keepKey === kept.active}>
         <ChunkBoundary chunk={section} resetKey={entry.path} frame={pageFrame}>
-          <ChunkView
-            chunk={section}
-            props={{ node: entry.match.node, params: entry.match.params }}
-          />
+          {/* Закрытый по тарифу список не читает API: вместо ошибки 402 — замок. */}
+          <FeatureGate
+            node={entry.match.node}
+            loading={<ScreenLoading code={entry.match.node.code} />}
+          >
+            <ChunkView
+              chunk={section}
+              props={{ node: entry.match.node, params: entry.match.params }}
+            />
+          </FeatureGate>
         </ChunkBoundary>
       </KeptScreen>
     );
