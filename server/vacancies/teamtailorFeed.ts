@@ -82,7 +82,9 @@ export async function readTeamtailorFeed(
     }
     if (!/<\/rss>\s*$/i.test(xml)) return done(true);
     const items = xml.match(/<item\b/gi)?.length ?? 0;
-    if (items < PAGE_SIZE || found.size === before) return done(false);
+    if (items < PAGE_SIZE) return done(false);
+    // Полная страница без новых вакансий: сайт не понял `offset`, остальное осталось непрочитанным.
+    if (found.size === before) return done(true);
   }
   return done(true);
 }

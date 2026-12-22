@@ -112,6 +112,23 @@ describe('B886: лента Teamtailor на сайте компании', () => {
     expect(page).toBe(20);
   });
 
+  it('сайт не понимает offset и повторяет ту же сотню: чтение неполное', async () => {
+    const same = rss(range(0, 100).map((n) => item(n)));
+    const net = io({ [FEED]: same, [`${FEED}?offset=100`]: same });
+    const feed = await read(net.value);
+    expect(feed).toMatchObject({ partial: true });
+    expect(feed?.vacancies).toHaveLength(100);
+    expect(net.asked).toHaveLength(2);
+  });
+
+  it('ровно сто вакансий и пустая вторая страница: чтение полное', async () => {
+    const net = io({
+      [FEED]: rss(range(0, 100).map((n) => item(n))),
+      [`${FEED}?offset=100`]: rss([]),
+    });
+    expect(await read(net.value)).toMatchObject({ partial: false });
+  });
+
   it('robots.txt закрывает ленту: она не запрашивается; долгая пауза обрывает чтение', async () => {
     const closed = io(
       { [FEED]: rss([item(1)]) },
