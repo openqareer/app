@@ -364,6 +364,23 @@ describe('production career shell prerender', () => {
   });
 
   /**
+   * B874: статьи, зарплаты и отчёты сервер собирает из этого шаблона, приложение на
+   * них не запускается. Меню языков должно работать без него.
+   */
+  it('ships working language links in the server page template', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'openqareer-prerender-'));
+    temporaryDirectories.push(directory);
+    const indexPath = join(directory, 'index.html');
+    writeFileSync(indexPath, '<!doctype html><html><body><div id="root"></div></body></html>');
+
+    await prerenderShells(indexPath, join(directory, 'admin.html'));
+
+    const template = readFileSync(join(directory, 'salary-market.html'), 'utf8');
+    expect(template).toMatch(/<a href="\/en" lang="en">English<\/a>/u);
+    expect(template).toContain('<script src="/assets/oq-lang-1.js" defer></script>');
+  });
+
+  /**
    * B209 — правило владельца про адреса без транслита проверяет сборка, а не
    * память агента: страница с транслитом в пути не доедет до продакшена.
    */
