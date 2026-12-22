@@ -32,3 +32,45 @@ const UNIT_TEST = /\.test\.tsx?$/;
 export function needsB640Specs(files) {
   return files.some((file) => CABINET.test(file) && !UNIT_TEST.test(file));
 }
+
+// B901: a queue group that only changes article texts or interface dictionaries
+// skips the full browser and unit suites. The list is narrow on purpose: any
+// other path means a full run.
+const ARTICLE = /^shared\/blog\/(de|en|es|fr|pt-br|posts)\/[^/]+(?<!\.test)\.ts$/;
+const CATALOG = /^shared\/i18n\/catalogs\/(de|en|es|fr|pt-BR)\.(po|ts)$/;
+/** The compare API lists at most this many files; a full list may be a cut one. */
+const COMPARE_FILE_LIMIT = 300;
+
+export function contentChange(files) {
+  const content =
+    files.length > 0 &&
+    files.length < COMPARE_FILE_LIMIT &&
+    files.every((file) => ARTICLE.test(file) || CATALOG.test(file));
+  return { content, catalogs: content && files.some((file) => CATALOG.test(file)) };
+}
+
+/** Articles, dictionaries, sitemap and the wording rules. */
+export const CONTENT_TESTS = [
+  'scripts/i18n/catalogs.test.ts',
+  'scripts/seo-sitemap-urls.test.mjs',
+  'scripts/seo/sitemapRules.test.mjs',
+  'server/routes/blogRoutes.test.ts',
+  'server/seo/sitemapCurrentPages.test.ts',
+  'server/seo/sitemapHealth.test.ts',
+  'server/seo/sitemapPriority.test.ts',
+  'shared/blog/localizedArticles.test.ts',
+  'shared/guides/guides.test.ts',
+  'shared/guides/localized.test.ts',
+  'shared/i18n/t.test.ts',
+  'src/features/b640/noSourceMark.test.ts',
+  'src/features/shell/copyBoundaries.test.ts',
+  'src/features/shell/productVocabulary.test.ts',
+];
+
+const OTHER_LANGUAGE = /['"](en|de|es|fr|pt-BR)['"]|lang=(en|de|es|fr|pt)/;
+
+/** A dictionary change also runs every test that renders another language. */
+export function contentTests(testFiles, catalogs, read) {
+  const extra = catalogs ? testFiles.filter((file) => OTHER_LANGUAGE.test(read(file))) : [];
+  return [...new Set([...CONTENT_TESTS, ...extra])];
+}

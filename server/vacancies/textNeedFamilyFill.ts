@@ -6,7 +6,7 @@
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { createPassCursor } from '../maintenance/passCursor';
-import { prepareNeedRows, type IndexRow, type TextNeedSlice } from './textNeedQueue';
+import { prepareNeedRows, type Checked, type IndexRow, type TextNeedSlice } from './textNeedQueue';
 
 /** Готовые площадки и место в текущей: доска и последняя вакансия в ней. */
 interface FamilyCursor {
@@ -48,6 +48,9 @@ function prepareReads(database: DatabaseSync) {
   };
 }
 
+const nextPrefix = (prefixes: readonly string[], at: FamilyCursor): string | undefined =>
+  prefixes.find((prefix) => !at.done.includes(prefix));
+
 export function createTextNeedFamilyFill(
   database: DatabaseSync,
   inTransaction: (operation: () => void) => void,
@@ -61,40 +64,41 @@ export function createTextNeedFamilyFill(
   const reads = prepareReads(database);
   const rowsOf = prepareNeedRows(database);
 
+  /** Чтение одной порции доски и место после неё; запись — в конце вызова. */
   const step = (at: FamilyCursor, prefix: string, size: number) => {
     const inside = at.sourceId.startsWith(prefix);
     const rows = inside ? reads.window(at.sourceId, at.id, size) : [];
-    const needing = rowsOf.pick(rows);
     const last = rows.at(-1);
-    let next: FamilyCursor;
-    if (last && rows.length >= size) next = { ...at, id: last.id };
-    else {
-      const board = reads.nextBoard(inside ? at.sourceId : '', prefix);
-      next = board
-        ? { ...at, sourceId: board, id: '' }
-        : { done: [...at.done, prefix], sourceId: '', id: '' };
+    if (last && rows.length >= size) return { rows, next: { ...at, id: last.id } };
+    const board = reads.nextBoard(inside ? at.sourceId : '', prefix);
+    const next = board
+      ? { ...at, sourceId: board, id: '' }
+      : { done: [...at.done, prefix], sourceId: '', id: '' };
+    return { rows, next };
+  };
+
+  /** Досок десятки тысяч, и почти все малы: их строки и место пишутся одной короткой записью. */
+  return (budgetMs: number = SLICE_BUDGET_MS, windowRows: number = WINDOW_ROWS): TextNeedSlice => {
+    const startedAt = performance.now();
+    const loaded = cursor.load() ?? START;
+    let at = loaded;
+    let checked = 0;
+    let needing: readonly Checked[] = [];
+    let prefix = nextPrefix(prefixes, at);
+    while (prefix) {
+      const read = step(at, prefix, windowRows);
+      at = read.next;
+      checked += read.rows.length;
+      needing = [...needing, ...rowsOf.pick(read.rows)];
+      prefix = nextPrefix(prefixes, at);
+      if (performance.now() - startedAt >= budgetMs || needing.length >= windowRows) break;
     }
+    if (at === loaded) return { checked: 0, queued: 0, done: true };
     let queued = 0;
     inTransaction(() => {
       queued = rowsOf.queue(needing);
-      cursor.save(next);
+      cursor.save(at);
     });
-    return { next, checked: rows.length, queued };
-  };
-
-  return (budgetMs: number = SLICE_BUDGET_MS, windowRows: number = WINDOW_ROWS): TextNeedSlice => {
-    const startedAt = performance.now();
-    let at = cursor.load() ?? START;
-    let checked = 0;
-    let queued = 0;
-    for (;;) {
-      const prefix = prefixes.find((candidate) => !at.done.includes(candidate));
-      if (!prefix) return { checked, queued, done: true };
-      const result = step(at, prefix, windowRows);
-      at = result.next;
-      checked += result.checked;
-      queued += result.queued;
-      if (performance.now() - startedAt >= budgetMs) return { checked, queued, done: false };
-    }
+    return { checked, queued, done: !prefix };
   };
 }

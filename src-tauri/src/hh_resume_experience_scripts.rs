@@ -54,6 +54,9 @@ pub struct PlaceKey {
     pub employer: String,
     pub position: String,
     pub was: String,
+    /// The whole description must be equal, not only its start: versions of one
+    /// place reworded for different vacancies often begin alike.
+    pub exact: bool,
 }
 
 /// The original place's form, copied into the new place. Months are as shown («Апрель»).
@@ -123,12 +126,14 @@ return mine?null:'resume_not_ticked';}};",
 /// resume had text — a description that starts like it.
 fn matcher(place: &PlaceKey) -> String {
     format!(
-        "var P={place};var emp=norm(P.employer),pos=norm(P.position),was=norm(P.was).slice(0,KEY);\
+        "var P={place};var emp=norm(P.employer),pos=norm(P.position),was=norm(P.was);if(!P.exact)was=was.slice(0,KEY);\
 var same=function(c,text){{var e=companyOf(c),p=inCard(c,'position-title');\
 if(!e||!(e.indexOf(emp)>=0||emp.indexOf(e)>=0))return false;if(p!==pos)return false;\
 if(!text)return true;var d=inCard(c,'position-description');\
-return !!d&&(d.indexOf(text)>=0||text.indexOf(d.slice(0,KEY))>=0);}};\
-var matches=function(text){{return cards().filter(function(c){{return same(c,text);}});}};",
+if(P.exact&&text===was)return d===text;return !!d&&(d.indexOf(text)>=0||text.indexOf(d.slice(0,KEY))>=0);}};\
+var matches=function(text){{return cards().filter(function(c){{return same(c,text);}});}};\
+var saved=function(t){{if(!P.exact)return matches(norm(t).slice(0,KEY));\
+return cards().filter(function(c){{return same(c,'')&&inCard(c,'position-description')===norm(t);}});}};",
         place = object(place),
     )
 }
@@ -301,6 +306,29 @@ st.ticked=1;b.click();return {{code:'waiting'}};",
     ))
 }
 
+/// Polled on this resume's freshly loaded list, when the original is no longer
+/// ticked here (a copy reused for one more vacancy): the one place ticked here
+/// with the same company, position and dates and other words than the new text.
+/// Answers `previous` with its description, or `absent` when there is none or
+/// more than one.
+pub fn previous_version_script(fields: &PlaceFields, text: &str) -> String {
+    wrap(&format!(
+        "{helpers}var V={fields},T=norm({text});\
+if(!onList())return {{code:'editor_missing'}};if(cards().length===0)return {{code:'waiting'}};\
+var emp=norm(V.company),pos=norm(V.position);var from=norm(V.startMonth+' '+V.startYear);\
+var to=V.now?'настоящ':norm(V.endMonth+' '+V.endYear);\
+var mine=cards().filter(function(c){{var e=companyOf(c),b=cardBox(c),d=inCard(c,'position-description');\
+if(!b||!b.checked||!d||d===T||inCard(c,'position-title')!==pos)return false;\
+if(!e||!(e.indexOf(emp)>=0||emp.indexOf(e)>=0))return false;\
+var p=inCard(c,'position-period-subtitle');return p.indexOf(from)>=0&&p.indexOf(to)>0;}});\
+if(mine.length!==1)return {{code:'absent'}};\
+return {{code:'previous',text:inCard(mine[0],'position-description')}};",
+        helpers = helpers(),
+        fields = object(fields),
+        text = literal(text),
+    ))
+}
+
 /// Polled on this resume's freshly loaded list: unticks the original once. The
 /// box's `checked` does not follow the click, so the read back decides.
 pub fn untick_script(place: &PlaceKey) -> String {
@@ -336,7 +364,7 @@ pub fn reload_script() -> String {
 pub fn new_place_ticks_script(place: &PlaceKey, text: &str, resume_id: &str) -> String {
     wrap(&format!(
         "{helpers}{matcher}{ticks}if(onList()){{if(cards().length===0)return {{code:'waiting'}};if(st.opened)return {{code:'waiting'}};\
-var m=matches(norm({text}).slice(0,KEY));if(m.length!==1)return {{code:'new_place_not_found'}};\
+var m=saved({text});if(m.length!==1)return {{code:'new_place_not_found'}};\
 var pen=m[0].querySelector('[data-qa=\"'+{card}+'-edit\"]');if(!pen)return {{code:'new_place_not_found'}};\
 st.opened=1;pen.click();return {{code:'waiting'}};}}\
 if(!/^\\/profile\\/edit\\/experience\\/\\d+\\/?$/.test(location.pathname))return {{code:'form_missing'}};\
@@ -356,7 +384,7 @@ pub fn read_back_script(place: &PlaceKey, text: &str, end_year: Option<&str>) ->
     wrap(&format!(
         "{helpers}{matcher}if(!onList())return {{code:'editor_missing'}};if(cards().length===0)return {{code:'waiting'}};\
 var ticked=function(list){{return list.some(function(c){{var b=cardBox(c);return !!(b&&b.checked);}});}};\
-var mine=matches(norm({text}).slice(0,KEY));var Y={year};\
+var mine=saved({text});var Y={year};\
 var ends=Y===null||mine.some(function(c){{var p=inCard(c,'position-period-subtitle');\
 return p.indexOf(Y)>=0&&p.indexOf('настоящ')<0;}});\
 return {{code:'read',added:ticked(mine),originalTicked:was?ticked(matches(was)):true,endKept:ends}};",
