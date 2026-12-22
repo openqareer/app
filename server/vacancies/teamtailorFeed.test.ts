@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 import { extractSemanticHtmlJobs, mapRawJobsToUnified } from './genericCorporateSiteAdapter';
-import { fromLooseDate } from './jsonVacancyRecord';
+import { fromLooseDate, UNREADABLE } from './jsonVacancyRecord';
 import { isPartialReading, markPartialReading } from './partialReading';
 import {
   coveredByFeed,
+  readTeamtailorBoard,
   readTeamtailorFeed,
   teamtailorFeedUrl,
   type TeamtailorFeedIo,
@@ -185,5 +186,59 @@ describe('B886: лента Teamtailor на сайте компании', () => {
     expect(fromLooseDate('Tue, 01 Dec 2026 10:00:00 GMT')).toBe('2026-12-01T10:00:00.000Z');
     expect(fromLooseDate('2026-07-31 22:26:40 UTC')).toBe('2026-07-31T22:26:40.000Z');
     expect(fromLooseDate('вчера')).toBe('1970-01-01T00:00:00.000Z');
+  });
+});
+
+describe('B886: отдельная доска Teamtailor', () => {
+  const board = { id: 'ats-teamtailor-acme', name: 'Acme' };
+  const url = 'https://acme.teamtailor.com/jobs.rss';
+  const boardItem = (n: number) => item(n, `https://acme.teamtailor.com/jobs/${8_000_000 + n}-e`);
+  const pages: Record<string, string> = {
+    [url]: rss(range(0, 100).map(boardItem)),
+    [`${url}?offset=100`]: rss(range(100, 140).map(boardItem)),
+  };
+
+  it('читается дальше первой сотни, номера вакансий прежние', async () => {
+    const net = io(pages);
+    const reading = await readTeamtailorBoard(url, board, net.value);
+    expect(Array.isArray(reading)).toBe(true);
+    const vacancies = reading as Exclude<typeof reading, { partial: true }>;
+    expect(vacancies).toHaveLength(140);
+    expect(vacancies[139]).toMatchObject({
+      id: 'ats-teamtailor-acme:g-139',
+      company: 'Acme',
+      publishedAt: '2026-12-21T17:08:48.000Z',
+    });
+    expect(net.waits).toEqual([1_000]);
+  });
+
+  it('отказ второй страницы — неполное чтение, отказ первой уходит планировщику', async () => {
+    const failing =
+      (bad: string): TeamtailorFeedIo['get'] =>
+      (asked) =>
+        asked === bad ? Promise.reject(new Error('429')) : Promise.resolve(pages[asked] ?? '');
+    const second = io({}, { get: failing(`${url}?offset=100`) });
+    expect(await readTeamtailorBoard(url, board, second.value)).toMatchObject({ partial: true });
+    const first = io({}, { get: failing(url) });
+    await expect(readTeamtailorBoard(url, board, first.value)).rejects.toThrow('429');
+  });
+
+  it('доска агентства на шесть тысяч вакансий читается целиком', async () => {
+    const big = io(
+      {},
+      {
+        get: (asked) => {
+          const from = Number(new URL(asked).searchParams.get('offset') ?? 0);
+          return Promise.resolve(rss(range(from, Math.min(from + 100, 6_050)).map(boardItem)));
+        },
+      },
+    );
+    expect(await readTeamtailorBoard(url, board, big.value)).toHaveLength(6_050);
+  });
+
+  it('пустая лента — ноль вакансий, чужой ответ — ошибка чтения', async () => {
+    expect(await readTeamtailorBoard(url, board, io({ [url]: rss([]) }).value)).toEqual([]);
+    const page = io({ [url]: '<html></html>' });
+    await expect(readTeamtailorBoard(url, board, page.value)).rejects.toThrow(UNREADABLE);
   });
 });

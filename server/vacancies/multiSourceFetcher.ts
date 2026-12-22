@@ -49,6 +49,7 @@ import {
 } from './linkedinGuestBudget';
 import { fetchGenericCorporateVacancies } from './genericCorporateSiteAdapter';
 import { isPartialReading } from './partialReading';
+import { readTeamtailorBoard } from './teamtailorFeed';
 import type { RenderScriptPage } from './scriptPageRenderer';
 import { fetchBamboohrBoard } from './bamboohrBoardFetch';
 import { fetchPaycomBoard } from './paycomBoardFetch';
@@ -13573,7 +13574,13 @@ async function fetchJsonApi(
   }
   if (board?.provider === 'trakstar') return fetchTextAtsBoard(source, url, 'application/rss+xml, application/xml, text/xml');
   const textProvider = board?.provider;
-  if (textProvider === 'personio' || textProvider === 'teamtailor') {
+  if (textProvider === 'teamtailor') {
+    return readTeamtailorBoard(url, source, {
+      get: (pageUrl) => fetchBoardText(pageUrl, 'application/xml, text/xml'),
+      sleep: deps.sleep ?? defaultSleep,
+    });
+  }
+  if (textProvider === 'personio') {
     return fetchTextAtsBoard(source, url, 'application/xml, text/xml');
   }
   if (textProvider === 'paylocity') return fetchTextAtsBoard(source, url, 'text/html');
@@ -13961,12 +13968,8 @@ async function fetchRecruiterCoKrBoard(
   return detailFailed ? { vacancies, partial: true } : vacancies;
 }
 
-async function fetchTextAtsBoard(
-  source: VacancySourceConfig,
-  url: string,
-  accept: string,
-): Promise<UnifiedVacancy[]> {
-  const body = await withRequestTimeout(JSON_SOURCE_TIMEOUT_MS, async (signal) => {
+function fetchBoardText(url: string, accept: string): Promise<string> {
+  return withRequestTimeout(JSON_SOURCE_TIMEOUT_MS, async (signal) => {
     const res = await fetch(url, {
       headers: { ...FETCH_HEADERS, Accept: accept },
       signal,
@@ -13974,6 +13977,14 @@ async function fetchTextAtsBoard(
     if (!res.ok) throw unreachableError(res);
     return res.text();
   });
+}
+
+async function fetchTextAtsBoard(
+  source: VacancySourceConfig,
+  url: string,
+  accept: string,
+): Promise<UnifiedVacancy[]> {
+  const body = await fetchBoardText(url, accept);
   const observedAt = new Date().toISOString();
   return normalizeJsonSource(source.id, body, {
     observedAt,
