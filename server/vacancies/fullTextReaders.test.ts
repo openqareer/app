@@ -125,6 +125,18 @@ describe('B886: полный текст из ответа площадки', () 
       ],
     },
     {
+      sourceId: 'ats-join-31674',
+      url: 'https://join.com/companies/31674/16991588-aushilfen-m-w-d-fuer-freizeit-erlebniswelt',
+      file: 'join-card.html',
+      parts: ['Willkommen im 7th Space', 'Teamevents', 'Dich kennenzulernen!'],
+    },
+    {
+      sourceId: 'ats-paycom-dca055f4210b7923b2d4a5e0e90a34ed',
+      url: 'https://www.paycomonline.net/v4/ats/web.php/portal/dca055f4210b7923b2d4a5e0e90a34ed/jobs/299362',
+      file: 'paycom-card.html',
+      parts: ['Job Details:', 'POSITION QUALIFICATIONS', 'Ability to maintain confidentiality.'],
+    },
+    {
       sourceId: 'ats-breezy-kelsus-inc',
       url: 'https://kelsus-inc.breezy.hr/p/fd2af5364749-data-engineer',
       file: 'breezy-card.html',
@@ -147,5 +159,13 @@ describe('B886: полный текст из ответа площадки', () 
     expect([...places].sort((a, b) => a - b)).toEqual(places);
     expect(body.endsWith(card.parts.at(-1)!)).toBe(true);
     expect(body).not.toMatch(MARKUP);
+  });
+
+  it('семейства на одном хосте называют его, чтобы темп был общим', () => {
+    const hostOf = (sourceId: string) => detailTextSourceFor(sourceId)?.family?.host;
+    expect(hostOf('ats-paylocity-1')).toBe('recruiting.paylocity.com');
+    expect(hostOf('ats-join-1')).toBe('join.com');
+    expect(hostOf('ats-paycom-1')).toBe('www.paycomonline.net');
+    expect(hostOf('ats-breezy-1')).toBeUndefined();
   });
 });

@@ -236,13 +236,13 @@ function jsonLdPage(host: string, path: RegExp): DetailTextSource {
 /**
  * B886: доска отдаёт список без текста, а публичная карточка несёт `JobPosting` со всем текстом.
  * robots.txt проверены 22.12: площадки карточки разрешают, HireClick просит 10 с между запросами;
- * у Paylocity файла robots.txt нет (404).
+ * у Paylocity файла robots.txt нет (404), Paycom разрешает только `/v4/ats/web.php/portal/`.
  */
 function publicCard(
   prefix: string,
   options: {
     readonly host: (board: string) => string;
-    readonly path: RegExp;
+    readonly path: (board: string) => RegExp;
     readonly family: NonNullable<DetailTextSource['family']>;
     readonly intervalMs: number;
   },
@@ -253,7 +253,9 @@ function publicCard(
       const board = sourceId.slice(prefix.length);
       if (!/^[a-z0-9][a-z0-9-]*$/i.test(board)) return undefined;
       const url = httpsUrl(vacancy.url, options.host(board.toLowerCase()));
-      return url && options.path.test(url.pathname) ? `${url.origin}${url.pathname}` : undefined;
+      return url && options.path(board).test(url.pathname)
+        ? `${url.origin}${url.pathname}`
+        : undefined;
     },
     readText: (payload) => (typeof payload === 'string' ? readJsonLdJobPosting(payload) : ''),
     family: options.family,
@@ -268,26 +270,38 @@ const PAYLOCITY_HOST = 'recruiting.paylocity.com';
 const PUBLIC_CARDS: Readonly<Record<string, DetailTextSource>> = {
   'ats-coveto-': publicCard('ats-coveto-', {
     host: (board) => `${board}.coveto.de`,
-    path: /^\/job-[^/]+-\d+\.html$/,
+    path: () => /^\/job-[^/]+-\d+\.html$/,
     family: { id: 'ats-coveto', perTick: 2 },
     intervalMs: 3_000,
   }),
   'ats-hireclick-': publicCard('ats-hireclick-', {
     host: (board) => `${board}.hireclick.com`,
-    path: /^\/jb\/[^/]+\/view\/\d+$/,
+    path: () => /^\/jb\/[^/]+\/view\/\d+$/,
     family: { id: 'ats-hireclick', perTick: 2 },
     intervalMs: 10_000,
   }),
-  // Все доски Paylocity стоят на одном хосте: за такт читается одна карточка.
+  // Доски Paylocity, Join и Paycom стоят на одном хосте площадки: за такт читается одна карточка.
   'ats-paylocity-': publicCard('ats-paylocity-', {
     host: () => PAYLOCITY_HOST,
-    path: /^\/Recruiting\/Jobs\/Details\/\d+$/i,
+    path: () => /^\/Recruiting\/Jobs\/Details\/\d+$/i,
     family: { id: 'ats-paylocity', perTick: 1, host: PAYLOCITY_HOST },
+    intervalMs: 3_000,
+  }),
+  'ats-join-': publicCard('ats-join-', {
+    host: () => 'join.com',
+    path: (board) => new RegExp(`^/companies/${board}/\\d+-[^/]+$`),
+    family: { id: 'ats-join', perTick: 1, host: 'join.com' },
+    intervalMs: 3_000,
+  }),
+  'ats-paycom-': publicCard('ats-paycom-', {
+    host: () => 'www.paycomonline.net',
+    path: (board) => new RegExp(`^/v4/ats/web\\.php/portal/${board}/jobs/\\d+$`),
+    family: { id: 'ats-paycom', perTick: 1, host: 'www.paycomonline.net' },
     intervalMs: 3_000,
   }),
   'ats-breezy-': publicCard('ats-breezy-', {
     host: (board) => `${board}.breezy.hr`,
-    path: /^\/p\/[a-z0-9-]+$/i,
+    path: () => /^\/p\/[a-z0-9-]+$/i,
     family: { id: 'ats-breezy', perTick: 2 },
     intervalMs: 3_000,
   }),
