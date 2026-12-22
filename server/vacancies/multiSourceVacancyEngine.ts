@@ -2400,7 +2400,7 @@ export class MultiSourceVacancyEngine {
     const fetched = kept.length;
     // B886: сайт компании, который не открылся, читается как пустой (22.12: 1 683 сайта обнулились
     // при открытых вакансиях). Снятые закроет проверка ссылок.
-    const emptySite = fetched === 0 && existing > 0 && sourceId.startsWith(COMPANY_SITE_PREFIX);
+    const emptySite = fetched === 0 && existing > 0 && isCompanySite(sourceId);
     return emptySite || refusesSliceReplace(existing, fetched) ? { existing, fetched } : undefined;
   }
 
