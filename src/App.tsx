@@ -52,7 +52,11 @@ import type { ResumeImportSource } from './features/resume/resumeApi';
 import { clearCareerCabinetCache } from './features/cabinet/careerCabinetCache';
 import { sessionExpiredText } from './features/onboarding/firstRunSpecialState';
 import { readRememberedCabinetB640, rememberSignedIn } from './features/site/signedInFlag';
-import { forgetInterfaceLanguage, syncSessionLanguage } from './features/i18n/interfaceLanguage';
+import {
+  forgetInterfaceLanguage,
+  rememberedLanguage,
+  syncSessionLanguage,
+} from './features/i18n/interfaceLanguage';
 import { APP_SIGN_IN_PATH } from './features/site/appSignIn';
 
 const AdminConsole = lazy(() => loadAdminConsole());
@@ -142,6 +146,11 @@ export function preloadPublicPage(path: string): Promise<void> {
   return PUBLIC_PAGE_PRELOADS[page]?.() ?? Promise.resolve();
 }
 const LoginPage = lazy(() => loadAuthPages().then((module) => ({ default: module.LoginPage })));
+const DesktopSessionError = lazy(() =>
+  import('./features/b640/DesktopSessionError').then((module) => ({
+    default: module.DesktopSessionError,
+  })),
+);
 const SignupPage = lazy(() => loadAuthPages().then((module) => ({ default: module.SignupPage })));
 const EmailVerificationPage = lazy(() =>
   import('./features/site/EmailVerificationPage').then((module) => ({
@@ -742,6 +751,22 @@ export default function App() {
       />
     </Suspense>
   );
+  // B874: прежний кабинет не переведён. Приложение на другом языке не показывает его там,
+  // где аккаунт ещё неизвестен или сессия не прочиталась.
+  const legacyHidden =
+    isDesktop &&
+    rememberedLanguage() !== 'ru' &&
+    (!state.session || state.session.emailVerified === false || Boolean(sessionError));
+  const renderWithoutLegacy = () =>
+    sessionError ? (
+      <Suspense fallback={<CabinetB640Bootstrap />}>
+        <DesktopSessionError onRetry={() => void resolveSession()} />
+      </Suspense>
+    ) : (
+      <CabinetB640Bootstrap />
+    );
+  // Фон под окном входа в приложении.
+  const renderBackdrop = () => (legacyHidden ? null : renderWorkspace(true));
   const renderWorkspace = (pending = sessionPending) =>
     b640Session ? (
       <Suspense fallback={<CabinetB640Bootstrap />}>
@@ -754,6 +779,8 @@ export default function App() {
       </Suspense>
     ) : b640Expected ? (
       <CabinetB640Bootstrap />
+    ) : legacyHidden ? (
+      renderWithoutLegacy()
     ) : (
       renderLegacyWorkspace(pending)
     );
@@ -781,7 +808,7 @@ export default function App() {
       return (
         <AppErrorBoundary>
           <div className="desktop-app-container">
-            {renderWorkspace(true)}
+            {renderBackdrop()}
             <div className="desktop-auth-overlay">
               <Suspense fallback={<AuthLoadingFallback />}>{renderAuthContent()}</Suspense>
             </div>
@@ -903,7 +930,7 @@ export default function App() {
     return (
       <AppErrorBoundary>
         <div className="desktop-app-container">
-          {renderWorkspace(true)}
+          {renderBackdrop()}
           <div className="desktop-auth-overlay">
             <Suspense fallback={<AuthLoadingFallback />}>
               <LoginPage

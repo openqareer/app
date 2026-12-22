@@ -1,4 +1,5 @@
 import type { CandidateNotification } from '../notifications/notificationsApi';
+import { t } from '../../../shared/i18n/t';
 
 export type DesktopNotificationTarget = 'opportunities' | 'responses' | 'notifications';
 
@@ -56,14 +57,14 @@ function toNotice(item: CandidateNotification): DesktopNotificationNotice {
   return item.kind === 'employer_reply'
     ? {
         ids: [item.id],
-        title: 'Ответ работодателя',
-        body: 'В отклике появился новый ответ работодателя.',
+        title: t('Ответ работодателя'),
+        body: t('В отклике появился новый ответ работодателя.'),
         target: 'responses',
       }
     : {
         ids: [item.id],
-        title: 'Новые подходящие вакансии',
-        body: 'В подборке появились вакансии по выбранной роли.',
+        title: t('Новые подходящие вакансии'),
+        body: t('В подборке появились вакансии по выбранной роли.'),
         target: 'opportunities',
       };
 }
@@ -72,7 +73,10 @@ function summaryNotice(ids: readonly string[]): DesktopNotificationNotice {
   return {
     ids,
     title: 'OpenQareer',
-    body: `Ещё ${ids.length} новых событий.`,
+    body: t(
+      'Ещё {count, plural, one {# новое событие} few {# новых события} many {# новых событий} other {# новых событий}}.',
+      { count: ids.length },
+    ),
     target: 'notifications',
   };
 }

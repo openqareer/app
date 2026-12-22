@@ -9,7 +9,8 @@ import { t } from '../../../shared/i18n/t';
 /** B874: читается при показе: словарь к этому времени уже выбран. */
 export const sessionExpiredText = (): string =>
   t('Вход устарел. Войдите снова, один раз для всего приложения.');
-export const SESSION_ERROR_TEXT = 'Не удалось войти: сервер не ответил. Данные не потеряны.';
+export const sessionErrorText = (): string =>
+  t('Не удалось войти: сервер не ответил. Данные не потеряны.');
 export const SESSION_STALE_LABEL = 'Проверяем вход…';
 export const EMPTY_SOURCES_TEXT =
   'Источник не выбран. Можно рассказать консультанту, профиль соберётся из ответов.';

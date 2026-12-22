@@ -49,7 +49,7 @@ describe('planDesktopNotificationBatch', () => {
     expect(batch.notices.slice(0, 3).every((notice) => notice.ids.length === 1)).toBe(true);
     expect(batch.notices[3]).toMatchObject({
       ids: ['event-1', 'event-0'],
-      body: 'Ещё 2 новых событий.',
+      body: 'Ещё 2 новых события.',
       target: 'notifications',
     });
   });

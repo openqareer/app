@@ -7,7 +7,7 @@ import {
   WarningCircle,
 } from '@phosphor-icons/react';
 
-import { EMPTY_SOURCES_TEXT, SESSION_ERROR_TEXT } from './firstRunSpecialState';
+import { EMPTY_SOURCES_TEXT, sessionErrorText } from './firstRunSpecialState';
 
 /** Спиннер и подпись, называющая субъект и шаг. */
 export function FirstRunStaleLoading({ label }: { readonly label: string }): ReactElement {
@@ -24,7 +24,7 @@ export function FirstRunErrorState({ onRetry }: { readonly onRetry: () => void }
     <div className="first-run-state-block" data-testid="first-run-error-state">
       <div className="first-run-state-message is-error" role="alert">
         <WarningCircle size={20} aria-hidden="true" />
-        <span>{SESSION_ERROR_TEXT}</span>
+        <span>{sessionErrorText()}</span>
       </div>
       <button
         type="button"

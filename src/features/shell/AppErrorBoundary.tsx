@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { WarningCircle, ArrowClockwise } from '@phosphor-icons/react';
+import { t } from '../../../shared/i18n/t';
 
 interface Props {
   children: ReactNode;
@@ -43,21 +44,23 @@ export class AppErrorBoundary extends Component<Props, State> {
             <div className="career-error-boundary-icon">
               <WarningCircle size={40} weight="duotone" />
             </div>
-            <h2>{this.props.fallbackTitle ?? 'Что-то пошло не так'}</h2>
+            <h2>{this.props.fallbackTitle ?? t('Что-то пошло не так')}</h2>
             <p>
               {this.props.fallbackMessage ??
-                'Произошла непредвиденная ошибка при отображении раздела. Ваши сохранённые данные в безопасности.'}
+                t(
+                  'Произошла непредвиденная ошибка при отображении раздела. Ваши сохранённые данные в безопасности.',
+                )}
             </p>
             {this.state.error?.message ? (
               <details className="career-error-boundary-details">
-                <summary>Технические подробности</summary>
+                <summary>{t('Технические подробности')}</summary>
                 <code>{this.state.error.message}</code>
               </details>
             ) : null}
             <div className="career-error-boundary-actions">
               <button type="button" className="career-button is-primary" onClick={this.handleReset}>
                 <ArrowClockwise size={16} />
-                Попробовать снова
+                {t('Попробовать снова')}
               </button>
             </div>
           </div>

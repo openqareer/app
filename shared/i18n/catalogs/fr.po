@@ -2193,7 +2193,7 @@ msgid "Аккаунт"
 msgstr "Compte"
 
 #. js-lingui-explicit-id
-#: src/features/site/AppSignInPage.tsx:100
+#: src/features/site/AppSignInPage.tsx:102
 msgid "Аккаунт {name}"
 msgstr "Compte {name}"
 
@@ -2922,6 +2922,11 @@ msgid "В описании вакансии — «{quote}». Что в этом 
 msgstr "La description du poste dit « {quote} ». Qu’est-ce qui compte le plus pour l’équipe en ce moment ?"
 
 #. js-lingui-explicit-id
+#: src/features/desktopNotify/desktopNotificationPolicy.ts:61
+msgid "В отклике появился новый ответ работодателя."
+msgstr "Un employeur a répondu à l’une de vos candidatures."
+
+#. js-lingui-explicit-id
 #: server/domain/footprintRisk.ts:88
 msgid "в открытом коде виден ключ доступа"
 msgstr "une clé d’accès est visible dans du code public"
@@ -2997,6 +3002,11 @@ msgstr "Vous ne verrez que les offres que vous accepteriez vraiment."
 #: src/features/b640/companies/wide/WideCompanyList.tsx:210
 msgid "В подборке пока нет компаний"
 msgstr "Pas encore d’entreprises dans vos offres recommandées"
+
+#. js-lingui-explicit-id
+#: src/features/desktopNotify/desktopNotificationPolicy.ts:67
+msgid "В подборке появились вакансии по выбранной роли."
+msgstr "De nouvelles offres pour votre poste figurent dans les offres recommandées."
 
 #. js-lingui-explicit-id
 #: src/features/b640/footprint/FindingRow.tsx:287
@@ -4375,7 +4385,7 @@ msgstr "Connectez-vous pour voir votre compatibilité"
 
 #. js-lingui-explicit-id
 #: src/features/b640/platforms/hh/HhRaiseStatus.tsx:136
-#: src/features/site/AppSignInPage.tsx:114
+#: src/features/site/AppSignInPage.tsx:116
 #: src/features/site/AuthPages.tsx:571
 #: src/features/site/EmailVerificationPage.tsx:368
 #: src/features/site/MatchDialog.tsx:185
@@ -4399,7 +4409,7 @@ msgid "Войти в кабинет"
 msgstr "Se connecter"
 
 #. js-lingui-explicit-id
-#: src/features/site/AppSignInPage.tsx:144
+#: src/features/site/AppSignInPage.tsx:146
 msgid "Войти в приложение OpenQareer на этом Mac"
 msgstr "Se connecter à l’app OpenQareer sur ce Mac"
 
@@ -7458,6 +7468,11 @@ msgstr "{count, plural, one {# autre entrée} other {# autres entrées}}"
 #: src/features/b640/profile/ReviewScreen.tsx:108
 msgid "Ещё {count, plural, one {# место работы} few {# места работы} many {# мест работы} other {# места работы}}"
 msgstr "{count, plural, one {# autre poste} other {# autres postes}}"
+
+#. js-lingui-explicit-id
+#: src/features/desktopNotify/desktopNotificationPolicy.ts:76
+msgid "Ещё {count, plural, one {# новое событие} few {# новых события} many {# новых событий} other {# новых событий}}."
+msgstr "{count, plural, one {# autre nouveauté} other {# autres nouveautés}}."
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/ResponseDetail.tsx:114
@@ -12021,7 +12036,7 @@ msgid "млн"
 msgstr "M"
 
 #. js-lingui-explicit-id
-#: src/features/site/AppSignInPage.tsx:49
+#: src/features/site/AppSignInPage.tsx:51
 msgid "Можно вернуться в приложение."
 msgstr "Vous pouvez revenir à l’app."
 
@@ -13259,7 +13274,7 @@ msgstr "Commençons par ce dont vous avez besoin maintenant. Vous pourrez le cha
 
 #. js-lingui-explicit-id
 #: server/routes/appCodeRoutes.ts:88
-#: src/features/site/AppSignInPage.tsx:44
+#: src/features/site/AppSignInPage.tsx:45
 msgid "Начните вход в приложении заново."
 msgstr "Relancez la connexion depuis l’application."
 
@@ -13968,12 +13983,17 @@ msgid "Не удалось взять фото из LinkedIn."
 msgstr "Impossible de récupérer la photo depuis LinkedIn."
 
 #. js-lingui-explicit-id
+#: src/features/onboarding/firstRunSpecialState.ts:13
+msgid "Не удалось войти: сервер не ответил. Данные не потеряны."
+msgstr "Connexion impossible : le serveur n’a pas répondu. Vos données ne sont pas perdues."
+
+#. js-lingui-explicit-id
 #: server/routes/passkeyLoginRoutes.ts:19
 msgid "Не удалось войти. Войдите по паролю."
 msgstr "Connexion impossible. Connectez-vous avec votre mot de passe."
 
 #. js-lingui-explicit-id
-#: src/features/site/AppSignInPage.tsx:105
+#: src/features/site/AppSignInPage.tsx:107
 msgid "Не удалось войти. Начните вход в приложении заново."
 msgstr "Connexion impossible. Recommencez depuis l’app."
 
@@ -15477,6 +15497,11 @@ msgid "Новые коды"
 msgstr "Nouveaux codes"
 
 #. js-lingui-explicit-id
+#: src/features/desktopNotify/desktopNotificationPolicy.ts:66
+msgid "Новые подходящие вакансии"
+msgstr "Nouvelles offres pour vous"
+
+#. js-lingui-explicit-id
 #: src/features/b640/platforms/linkedin/desk/CommentsDesk.tsx:207
 msgid "Новые посты"
 msgstr "Nouveaux posts"
@@ -16742,6 +16767,7 @@ msgstr "Votre réponse a été envoyée pour relecture. Le résultat apparaîtra
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseList.ts:245
+#: src/features/desktopNotify/desktopNotificationPolicy.ts:60
 msgid "Ответ работодателя"
 msgstr "L’employeur a répondu"
 
@@ -17788,7 +17814,7 @@ msgid "Открыть пост в Telegram"
 msgstr "Ouvrir le post Telegram"
 
 #. js-lingui-explicit-id
-#: src/features/site/AppSignInPage.tsx:56
+#: src/features/site/AppSignInPage.tsx:58
 msgid "Открыть приложение"
 msgstr "Ouvrir l’app"
 
@@ -18009,7 +18035,7 @@ msgstr "Plus tard"
 #: src/features/connections/ConnectorSessionToolbar.tsx:58
 #: src/features/connections/HhConnectModal.tsx:575
 #: src/features/connections/LinkedInConnectModal.tsx:415
-#: src/features/site/AppSignInPage.tsx:122
+#: src/features/site/AppSignInPage.tsx:124
 msgid "Отмена"
 msgstr "Annuler"
 
@@ -19876,6 +19902,7 @@ msgstr "Répétez le mot de passe"
 #: src/features/b640/companies/RetryLine.tsx:21
 #: src/features/b640/consultant/parts.tsx:13
 #: src/features/b640/consultant/ResumeEditVariant.tsx:47
+#: src/features/b640/DesktopSessionError.tsx:18
 #: src/features/b640/diary/GoalTasks.tsx:130
 #: src/features/b640/diary/KpiUploadScreen.tsx:127
 #: src/features/b640/diary/parts.tsx:17
@@ -21112,6 +21139,7 @@ msgstr "Réessayer"
 
 #. js-lingui-explicit-id
 #: src/features/b640/shell/ChunkBoundary.tsx:41
+#: src/features/shell/AppErrorBoundary.tsx:63
 msgid "Попробовать снова"
 msgstr "Réessayer"
 
@@ -22981,6 +23009,11 @@ msgstr "Projets"
 #: src/features/b640/interview/model/practiceModel.ts:218
 msgid "прозвучало"
 msgstr "mentionné"
+
+#. js-lingui-explicit-id
+#: src/features/shell/AppErrorBoundary.tsx:50
+msgid "Произошла непредвиденная ошибка при отображении раздела. Ваши сохранённые данные в безопасности."
+msgstr "Une erreur inattendue s’est produite à l’affichage de cette section. Vos données enregistrées sont en sécurité."
 
 #. js-lingui-explicit-id
 #: src/features/b640/career/rolesModel.ts:209
@@ -27999,6 +28032,11 @@ msgid "Тест уже собирается. Подождите нескольк
 msgstr "Le test est déjà en cours de préparation. Patientez quelques secondes."
 
 #. js-lingui-explicit-id
+#: src/features/shell/AppErrorBoundary.tsx:56
+msgid "Технические подробности"
+msgstr "Détails techniques"
+
+#. js-lingui-explicit-id
 #: src/features/b640/apply/LetterStep.tsx:24
 msgid "Технический"
 msgstr "Technique"
@@ -30365,6 +30403,7 @@ msgstr "Type"
 
 #. js-lingui-explicit-id
 #: src/features/b640/shell/ChunkBoundary.tsx:39
+#: src/features/shell/AppErrorBoundary.tsx:47
 msgid "Что-то пошло не так"
 msgstr "Une erreur s’est produite"
 
