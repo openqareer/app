@@ -1,4 +1,6 @@
 import { silenceCaseTwin } from './caseTwinBoards';
+import { detachRecordByOwnKeys, replacePrimaryUrl } from './restoredAddress';
+import { logGoneEvidence } from './goneEvidence';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
 import { PLACE_ROW_LIMIT, type PlaceCountRow } from './conditionPlaceCounts';
 import { SliceRecounts } from './sliceRecounts';
@@ -320,12 +322,16 @@ function logStaleIntake(
   );
 }
 
+const COMPANY_SITE_PREFIX = 'src-company-site-';
+
 /**
  * B642: полное чтение доски работодателя подтверждает, что вакансия открыта, —
  * её дата публикации не важна. Остальным — 30 дней от публикации.
  */
 function keptOnIntake(vacancy: UnifiedVacancy, sourceId: string, partial: boolean): boolean {
-  return isVacancyFresh(vacancy.publishedAt) || (!partial && confirmsLiveness(sourceId));
+  if (isVacancyFresh(vacancy.publishedAt)) return true;
+  // B886: вакансия видна в списке самого работодателя — открыта, даже если список прочитан не весь.
+  return confirmsLiveness(sourceId) && (!partial || sourceId.startsWith(COMPANY_SITE_PREFIX));
 }
 
 function vacancyMembershipFields(vacancy: UnifiedVacancy): string {
@@ -1763,7 +1769,11 @@ export class MultiSourceVacancyEngine {
     if (kind === 'hh') return this.checkHhLiveness(vacancy);
     if (!this.linkProbe || !isPublicHttpUrl(vacancy.url)) return 'unknown';
     const outcome = await this.linkProbe(vacancy.url);
-    return judgeLinkOutcome(outcome, vacancy.url).verdict;
+    const judgement = judgeLinkOutcome(outcome, vacancy.url);
+    if (judgement.verdict === 'gone') {
+      logGoneEvidence('opened_check', { id, url: vacancy.url, status: outcome.status, ...judgement });
+    }
+    return judgement.verdict;
   }
 
   private async checkHhLiveness(vacancy: UnifiedVacancy): Promise<LivenessVerdict> {
@@ -1833,6 +1843,22 @@ export class MultiSourceVacancyEngine {
   public reopenFalselyGone(ids: readonly string[]): void {
     this.reinstateVacancies(ids);
     this.pool.markSeen?.(ids, Date.now());
+  }
+
+  /**
+   * B878: снятая по адресу без доски возвращается уже с адресом, который открывается.
+   * Порядок важен: сначала прежняя группа отпускает запись (она держит старый адрес и
+   * сама на новый его не меняет), потом пишется адрес, и только затем возврат и сведение.
+   */
+  public restoreWithUrl(id: string, url: string): void {
+    const buried = this.pool.getVacancyIncludingExpired?.(id);
+    if (!buried) return;
+    const keyed = this.reclusterMode.mode === 'keyed';
+    if (keyed) detachRecordByOwnKeys(this.keyedStore(), buried);
+    const provenance = { ...buried.provenance, sourceUrl: url };
+    this.pool.mergeSourceSlice(buried.provenance.sourceId, [{ ...buried, url, provenance }]);
+    this.reopenFalselyGone([id]);
+    if (keyed) replacePrimaryUrl(this.keyedStore(), id, buried.url, url);
   }
 
   private retireGone(id: string): void {

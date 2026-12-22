@@ -184,4 +184,32 @@ describe('частичное чтение источника', () => {
 
     expect(engine.getVacancies().total).toBe(2);
   });
+
+  it.each([
+    ['сайт компании', 'src-company-site-acme', ['fresh', 'old']],
+    ['доска ATS', 'ats-teamtailor-acme', ['fresh']],
+    ['агрегатор', 'src-himalayas-api', ['fresh']],
+  ])('%s: старая дата в неполном чтении (B886)', async (_name, sourceId, expected) => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const of = (id: string, publishedAgo: number): UnifiedVacancy => ({
+      ...vacancy(1),
+      id: `${sourceId}:${id}`,
+      fingerprint: `${sourceId}:${id}`,
+      title: `Вакансия ${id}`,
+      url: `https://acme.example/jobs/${id}`,
+      provenance: { ...vacancy(1).provenance, sourceId },
+      publishedAt: new Date(Date.now() - publishedAgo * DAY).toISOString(),
+    });
+    let reading = { vacancies: [of('fresh', 1)], partial: false };
+    const engine = new MultiSourceVacancyEngine({
+      sources: [{ ...SOURCE, id: sourceId, name: 'Acme', type: 'career_site' }],
+      fetcher: (async () => reading) as never,
+    });
+    await engine.syncSource(sourceId);
+    reading = { vacancies: [of('old', 90)], partial: true };
+    await engine.syncSource(sourceId);
+
+    const ids = engine.getVacancies().items.map((item) => item.id.slice(sourceId.length + 1));
+    expect(ids.sort()).toEqual(expected);
+  });
 });

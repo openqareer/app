@@ -8,7 +8,8 @@ const HOUR_MS = 60 * 60_000;
 const EVERY_MS = 10 * 60_000;
 
 /** Что мешало тактам: закрытые ворота, пустая очередь или ничего (`worked`). */
-type TickState = 'flag_off' | 'no_room' | 'wal' | 'loop_stall' | 'no_requests' | 'worked';
+type TickState =
+  'flag_off' | 'no_room' | 'wal' | 'moving' | 'loop_stall' | 'no_requests' | 'worked';
 
 export interface TextFillHour {
   /** Текстов за последний час по семействам источников. */
@@ -31,6 +32,7 @@ function stateOf({ gate, requested }: WorkdayDescriptionReport): TickState {
   if (gate && !gate.flag) return 'flag_off';
   if (gate && !gate.room) return 'no_room';
   if (gate && !gate.wal) return 'wal';
+  if (gate?.moving) return 'moving';
   if (gate && !gate.calm) return 'loop_stall';
   return requested > 0 ? 'worked' : 'no_requests';
 }

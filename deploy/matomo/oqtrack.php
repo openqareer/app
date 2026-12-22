@@ -51,8 +51,15 @@ foreach ($days as $entry) {
         continue;
     }
     $idSite = (int) $requests[0]['idsite'];
-    $from = gmdate('Y-m-d H:i:s', (int) $requests[0]['cdt'] - 86400);
-    $to = gmdate('Y-m-d H:i:s', (int) $requests[count($requests) - 1]['cdt'] + 86400);
+    // Окно защиты — сам день по Москве (часовой пояс сайта). Шире нельзя: события соседнего дня лежат в 23:00,
+    // и при окне ±сутки загрузка подряд пропускала бы каждый следующий день.
+    $start = strtotime($day . ' 00:00:00 +0300');
+    if ($start === false) {
+        fwrite(STDERR, "oqtrack: непонятный день $day\n");
+        exit(1);
+    }
+    $from = gmdate('Y-m-d H:i:s', $start);
+    $to = gmdate('Y-m-d H:i:s', $start + 86399);
     $existing = (int) Db::fetchOne(
         'SELECT COUNT(*) FROM ' . Common::prefixTable('log_link_visit_action') . ' WHERE idsite = ? AND server_time >= ? AND server_time <= ?',
         [$idSite, $from, $to]

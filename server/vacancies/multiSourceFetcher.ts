@@ -47,7 +47,8 @@ import {
   createLinkedinGuestBudget,
   type LinkedinGuestBudget,
 } from './linkedinGuestBudget';
-import { fetchGenericCorporateVacancies, hasTruncatedBoard } from './genericCorporateSiteAdapter';
+import { fetchGenericCorporateVacancies } from './genericCorporateSiteAdapter';
+import { isPartialReading } from './partialReading';
 import type { RenderScriptPage } from './scriptPageRenderer';
 import { fetchBamboohrBoard } from './bamboohrBoardFetch';
 import { fetchPaycomBoard } from './paycomBoardFetch';
@@ -14458,7 +14459,7 @@ async function fetchJsonOrCareerSite(
     const generic = () =>
       fetchGenericCorporateVacancies(source, deps.fetchWithStealth, deps.renderScriptPage);
     const read = await (deps.readingRules ? deps.readingRules.read(source, generic) : generic());
-    return hasTruncatedBoard(read) ? { vacancies: read, partial: true } : read;
+    return isPartialReading(read) ? { vacancies: read, partial: true } : read;
   }
   if (source.type === 'json_api') {
     if (freehireFeedFor(source.id)) return fetchFreehireFeed(source.id, source.name);

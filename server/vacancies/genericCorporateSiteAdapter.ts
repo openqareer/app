@@ -4,9 +4,8 @@ import { workdayPublicUrl } from './jsonSourceAdapters';
 import { workdaySiteExternalId } from './workdayExternalId';
 import { parseDouCompanyVacanciesHtml } from './douVacanciesAdapter';
 import { withRequestTimeout } from './requestTimeout';
-import { isPublicHost, resolvesPublic } from '../connectors/publicHost';
 // SSRF: адреса досок берутся со страницы сайта, поэтому каждый fetch модуля проверяемый.
-import { publicFetch as fetch, publicWebFetch } from '../connectors/publicFetch';
+import { publicFetch as fetch } from '../connectors/publicFetch';
 import { readBoundedText } from '../connectors/readBoundedJson';
 import { fetchWithStealthFallback } from './jobspyAdapters';
 import {
@@ -26,6 +25,14 @@ import {
 import { readTeamtailorCard } from './teamtailorCards';
 import { hasScriptPageSigns } from './scriptPageSigns';
 import type { RenderScriptPage } from './scriptPageRenderer';
+import { fetchPublicHops, isPublicTarget, siteRobots } from './publicSiteFetch';
+import { markPartialReading } from './partialReading';
+import {
+  coveredByFeed,
+  readTeamtailorFeed,
+  teamtailorFeedUrl,
+  type TeamtailorFeed,
+} from './teamtailorFeed';
 
 const CORPORATE_FETCH_TIMEOUT_MS = 15_000;
 /** B761: срок на запрос вместе с телом; крупная доска или страница читается дольше заголовков. */
@@ -206,6 +213,12 @@ export function extractNextDataJobs(html: string, baseUrl: string): ExtractedRaw
   }
 }
 
+/** Кнопка «Показать ещё»: ведёт на продолжение списка, а не на вакансию. */
+const MORE_BUTTON = /\/(?:show|load)[_-]more\/?(?:[?#]|$)/i;
+const MORE_BUTTON_LINK = /href=['"][^"']*\/(?:show|load)[_-]more\/?(?:[?#][^"']*)?['"]/i;
+
+const linkExternalId = (url: string): string => url.replace(/[^a-zA-Z0-9_-]/g, '_').slice(-40);
+
 /**
  * Стратегия 3: Семантический разбор ссылок на вакансии в HTML
  */
@@ -225,6 +238,7 @@ export function extractSemanticHtmlJobs(html: string, baseUrl: string): Extracte
     const fullUrl = resolveUrl(href, baseUrl);
     if (seenUrls.has(fullUrl)) continue;
 
+    if (MORE_BUTTON.test(fullUrl)) continue;
     if (/glassdoor\.com|indeed\.com|linkedin\.com|hh\.ru|superjob\.ru|habr\.com/i.test(fullUrl)) {
       continue;
     }
@@ -241,7 +255,7 @@ export function extractSemanticHtmlJobs(html: string, baseUrl: string): Extracte
     }
 
     seenUrls.add(fullUrl);
-    const extId = fullUrl.replace(/[^a-zA-Z0-9_-]/g, '_').slice(-40);
+    const extId = linkExternalId(fullUrl);
 
     jobs.push({
       externalId: extId,
@@ -313,16 +327,6 @@ import { detectEmbeddedAts, type DetectedAts } from './embeddedAtsDetector';
 import { fetchPageText } from '../companyDirectory/curation/adminUrl';
 import { fetchEmbeddedAtsBoard } from './embeddedAtsBoardFetch';
 
-/** Вакансии из чтения, где список доски длиннее прочитанного. */
-const fromTruncatedList = new WeakSet<UnifiedVacancy>();
-
-/**
- * B878: чтение неполное — «нет в улове» не значит «снята», такой улов только
- * дополняет срез и не удаляет остальное.
- */
-export const hasTruncatedBoard = (vacancies: readonly UnifiedVacancy[]): boolean =>
-  vacancies.some((vacancy) => fromTruncatedList.has(vacancy));
-
 async function fetchWorkdayAts(
   ats: DetectedAts,
   source: VacancySourceConfig,
@@ -362,7 +366,7 @@ async function fetchWorkdayAts(
       publishedAt: observedAt,
     });
   });
-  if (truncated) for (const vacancy of vacancies) fromTruncatedList.add(vacancy);
+  if (truncated) markPartialReading(vacancies);
   return vacancies;
 }
 
@@ -673,36 +677,6 @@ async function fetchAdminAddress(targetUrl: string): Promise<string> {
 }
 
 const MAX_CORPORATE_HTML_BYTES = 8 * 1024 * 1024;
-const MAX_CORPORATE_REDIRECTS = 3;
-const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]);
-
-/** Directory-sourced URL: the host must be public and resolve to public addresses. */
-async function isPublicTarget(raw: string | URL): Promise<boolean> {
-  try {
-    const url = new URL(raw);
-    return isPublicHost(url) && (await resolvesPublic(url.hostname));
-  } catch {
-    return false;
-  }
-}
-
-/** fetch() with redirects followed by hand, each hop re-checked as public; no https→http downgrade. */
-async function fetchPublicHops(url: string, init: RequestInit): Promise<Response> {
-  let current = new URL(url);
-  for (let hop = 0; ; hop += 1) {
-    if (!(await isPublicTarget(current))) throw new Error('company_site_host_not_public');
-    // Сайт компании может быть на http: проверки те же, кроме требования https.
-    const send = current.protocol === 'https:' ? fetch : publicWebFetch;
-    const response = await send(current, { ...init, redirect: 'manual' });
-    if (!REDIRECT_STATUSES.has(response.status)) return response;
-    const location = response.headers.get('location');
-    await response.body?.cancel();
-    if (!location || hop >= MAX_CORPORATE_REDIRECTS) throw new Error('company_site_redirect_rejected');
-    const next = new URL(location, current);
-    if (current.protocol === 'https:' && next.protocol !== 'https:') throw new Error('company_site_redirect_rejected');
-    current = next;
-  }
-}
 
 /** At most this many same-site career subpages are read per company site pass. */
 const MAX_CAREER_SUBPAGES = 5;
@@ -714,14 +688,15 @@ async function readCareerSubpage(
   fetchHtml: ((url: string) => Promise<string>) | undefined,
   fetchStealth: typeof fetchWithStealthFallback | undefined,
   renderPage: RenderScriptPage | undefined,
-): Promise<UnifiedVacancy[]> {
+  feeds: FeedReads,
+): Promise<readonly UnifiedVacancy[]> {
   const pageHtml = fetchHtml ? await fetchHtml(careerUrl) : await fetchCorporateHtml(careerUrl, fetchStealth);
   if (!pageHtml) return [];
   const careerSource = { ...source, targetUrl: careerUrl };
-  const jobs = await readVacanciesFromHtml(pageHtml, careerSource, observedAt);
+  const jobs = await readVacanciesFromHtml(pageHtml, careerSource, observedAt, feeds);
   if (jobs.length > 0 || !renderPage || !hasScriptPageSigns(pageHtml)) return jobs;
   const rendered = await renderPage(careerUrl);
-  return rendered ? readVacanciesFromHtml(rendered, careerSource, observedAt) : [];
+  return rendered ? readVacanciesFromHtml(rendered, careerSource, observedAt, feeds) : [];
 }
 
 async function fetchCorporateHtml(
@@ -841,8 +816,9 @@ async function readGenericCorporateVacancies(
   if (!html) return [];
 
   let discoveredHtml = html;
+  const feeds: FeedReads = new Map();
   const discovered = new Map<string, UnifiedVacancy>();
-  for (const job of await readVacanciesFromHtml(html, source, observedAt)) {
+  for (const job of await readVacanciesFromHtml(html, source, observedAt, feeds)) {
     discovered.set(job.id, job);
   }
   if (discovered.size === 0 && renderPage && hasScriptPageSigns(html)) {
@@ -850,7 +826,7 @@ async function readGenericCorporateVacancies(
     const rendered = await renderPage(targetUrl);
     if (rendered) {
       discoveredHtml = rendered;
-      for (const job of await readVacanciesFromHtml(rendered, source, observedAt)) {
+      for (const job of await readVacanciesFromHtml(rendered, source, observedAt, feeds)) {
         discovered.set(job.id, job);
       }
     }
@@ -858,8 +834,10 @@ async function readGenericCorporateVacancies(
 
   const careerPages = extractCareerPageLinks(discoveredHtml, targetUrl).slice(0, MAX_CAREER_SUBPAGES);
   for (const careerUrl of careerPages) {
+    const read = [...feeds].filter(([, feed]) => feed).map(([url]) => url);
+    if (coveredByFeed(careerUrl, read)) continue;
     // A failed subpage is skipped: it never discards vacancies already found.
-    const jobs = await readCareerSubpage(careerUrl, source, observedAt, fetchHtml, fetchStealth, renderPage).catch(
+    const jobs = await readCareerSubpage(careerUrl, source, observedAt, fetchHtml, fetchStealth, renderPage, feeds).catch(
       () => [] as UnifiedVacancy[],
     );
     for (const job of jobs) discovered.set(job.id, job);
@@ -871,7 +849,8 @@ async function readVacanciesFromHtml(
   html: string,
   source: VacancySourceConfig,
   observedAt: string,
-): Promise<UnifiedVacancy[]> {
+  feeds: FeedReads,
+): Promise<readonly UnifiedVacancy[]> {
   const targetUrl = source.targetUrl;
   const embeddedAts = detectEmbeddedAts(targetUrl + '\n' + html);
   if (embeddedAts) {
@@ -890,7 +869,32 @@ async function readVacanciesFromHtml(
   if (nextDataJobs.length > 0) return mapRawJobsToUnified(nextDataJobs, source, observedAt);
 
   const semanticJobs = extractSemanticHtmlJobs(html, targetUrl);
-  if (semanticJobs.length > 0) return mapRawJobsToUnified(semanticJobs, source, observedAt);
+  if (semanticJobs.length === 0) return [];
+  const feed = await teamtailorFeedOf(html, semanticJobs, source, observedAt, feeds);
+  if (feed) return feed.partial ? markPartialReading(feed.vacancies) : feed.vacancies;
+  const listed = mapRawJobsToUnified(semanticJobs, source, observedAt);
+  return MORE_BUTTON_LINK.test(html) ? markPartialReading(listed) : listed;
+}
 
-  return [];
+/** Ленты, прочитанные за один обход сайта: одна лента не запрашивается дважды. */
+type FeedReads = Map<string, TeamtailorFeed | null>;
+
+async function teamtailorFeedOf(
+  html: string,
+  jobs: readonly ExtractedRawJob[],
+  source: VacancySourceConfig,
+  observedAt: string,
+  feeds: FeedReads,
+): Promise<TeamtailorFeed | null> {
+  const feedUrl = teamtailorFeedUrl(html, jobs);
+  if (!feedUrl) return null;
+  const known = feeds.get(feedUrl);
+  if (known !== undefined) return known;
+  const feed = await readTeamtailorFeed(feedUrl, source, observedAt, linkExternalId, {
+    get: (url) => fetchCorporateHtml(url),
+    robots: (url) => siteRobots.policyFor(url, Date.now(), 'openqareer'),
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  }).catch(() => null);
+  feeds.set(feedUrl, feed);
+  return feed;
 }

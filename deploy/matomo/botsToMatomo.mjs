@@ -432,9 +432,11 @@ async function main() {
     for (const day of plan.send) {
       const entry = days.get(day);
       if (!entry) console.error(`bots-matomo: ВНИМАНИЕ день ${day}: в журнале нет сводок роботов (журнал мог ротироваться)`);
-      const events = [...(entry ? dayEvents(entry) : []), ...cov.coverageEvents(coverage, day), ...people.hitEvents(peopleDays.get(day))];
+      const robotEvents = entry ? dayEvents(entry) : [];
+      const events = [...robotEvents, ...cov.coverageEvents(coverage, day), ...people.hitEvents(peopleDays.get(day))];
       if (dryRun) {
-        console.log(`bots-matomo: [dry-run] день ${day}: событий ${events.length}, запросов роботов ${events.filter((e) => !e.category.startsWith('Обход') && !e.category.startsWith('Не обойдено') && e.category !== OVERFLOW_CATEGORY && !e.category.startsWith('Люди')).reduce((s, e) => s + e.value, 0)}`);
+        const robotRequests = robotEvents.filter((e) => e.category !== OVERFLOW_CATEGORY).reduce((s, e) => s + e.value, 0);
+        console.log(`bots-matomo: [dry-run] день ${day}: событий ${events.length}, запросов роботов ${robotRequests}`);
         continue;
       }
       if (events.length === 0) {
