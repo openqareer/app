@@ -137,6 +137,12 @@ export interface HhResumeCopy {
   readonly knownIds: readonly string[];
   readonly stage: (typeof HH_COPY_STAGES)[number];
   readonly copyId?: string;
+  /** B868: копия, вместо которой сделана эта: с двумя версиями места или отставшая от исходного. */
+  readonly replaces?: string;
+  /** B868: чистая копия вместо испорченной; вторую такую подряд не делаем. */
+  readonly afterDamage?: true;
+  /** B868: сколько мест было в исходном, когда копию делали. */
+  readonly sourcePlaces?: number;
 }
 
 export interface HhResumeSnapshot {
@@ -151,6 +157,10 @@ export interface HhResumeSnapshot {
   readonly copies?: Readonly<Record<string, HhResumeCopy>>;
   /** Копия этой вакансии. */
   readonly copy?: HhResumeCopy;
+  /** B868: копии, вместо которых сделаны новые (хранится на сервере). */
+  readonly replaced?: readonly string[];
+  /** B868: заменённые и копии с двумя версиями места, только в ответе: их не предлагают. */
+  readonly spoiled?: readonly string[];
   readonly readAt: string;
 }
 
