@@ -43,3 +43,8 @@ export function workdayExternalId(job: JsonRecord): string {
     return value;
   return withoutRepeatMark(ending);
 }
+
+/** Сайт компании на Workday: без первого поля номером служит название, если в адресе нет номера. */
+export function workdaySiteExternalId(job: JsonRecord): string {
+  return workdayExternalId({ ...job, bulletFields: [firstOf(job.bulletFields) ?? job.title] });
+}

@@ -1,7 +1,7 @@
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
-import { buildJsonVacancy, firstOf, fromIso, fromLooseDate } from './jsonVacancyRecord';
+import { buildJsonVacancy, fromIso, fromLooseDate } from './jsonVacancyRecord';
 import { workdayPublicUrl } from './jsonSourceAdapters';
-import { workdayExternalId } from './workdayExternalId';
+import { workdaySiteExternalId } from './workdayExternalId';
 import { parseDouCompanyVacanciesHtml } from './douVacanciesAdapter';
 import { withRequestTimeout } from './requestTimeout';
 import { isPublicHost, resolvesPublic } from '../connectors/publicHost';
@@ -339,10 +339,7 @@ async function fetchWorkdayAts(
   // Берётся только первая страница из 20; `total` называет, сколько вакансий на доске.
   const truncated = Number(json.total) > postings.length;
   const vacancies = postings.map((job: Record<string, unknown>) => {
-    const extId = workdayExternalId({
-      ...job,
-      bulletFields: [firstOf(job.bulletFields) ?? job.title],
-    });
+    const extId = workdaySiteExternalId(job);
     const title = String(job.title || 'Specialist');
     const relPath = String(job.externalPath || '');
     // B878: без имени доски адрес Workday всегда отвечает 404 (darktrace, accenture).
