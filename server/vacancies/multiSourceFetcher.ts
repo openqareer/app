@@ -1,6 +1,7 @@
 import { taleoColumnHeaders, taleoPostedAt } from './taleoColumns';
 import type { ReadingRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
 import { createPlatformPacer } from './pacedPlatforms';
+import { fetchIsolvedBoard, isIsolvedProvider } from './isolvedBoardSources';
 import { parseRssJobFeed } from '../connectors/rssFeedParser';
 import { readBoundedText } from '../connectors/readBoundedJson';
 import { isPublicHost, resolvesPublic } from '../connectors/publicHost';
@@ -13392,6 +13393,7 @@ async function fetchJsonApi(
     throw new Error('vacancy_source_host_not_public');
   if (board?.provider === 'gem') return fetchGemBoard(source, board.board, deps.getKnownVacancy);
   if (board?.provider === 'rippling') return fetchRipplingBoard(source, board.board, deps.getKnownVacancy);
+  if (isIsolvedProvider(board?.provider)) return fetchIsolvedBoard(source, board.provider, board.board, deps);
   if (board?.provider === 'mokahr') return fetchMokaHRBoard(source, board.board);
   if (board?.provider === 'avature') return fetchAvatureBoard(source, board.board);
   if (board?.provider === 'cornerstone') return fetchCornerstoneBoard(source, board.board, deps);

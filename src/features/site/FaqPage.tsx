@@ -16,7 +16,7 @@ import { LANDING_STATS_SCRIPT_ID } from '../../../shared/landingStatsScriptId';
 import { capturedLandingStats } from './embeddedLandingStats';
 
 export const FAQ_TITLE = 'Какую работу выбрать: ответы на вопросы | OpenQareer';
-export const FAQ_DESCRIPTION = `Ответы на ${pluralRu(FAQ_COUNT, ['вопрос', 'вопроса', 'вопросов'])} о поиске работы: какую работу выбрать, кем можно работать, что писать в отклике, как найти работу и пройти собеседование.`;
+export const FAQ_DESCRIPTION = `${pluralRu(FAQ_COUNT, ['ответ', 'ответа', 'ответов'])}: какую работу выбрать, как найти работу, составить резюме под вакансию и сопроводительное письмо, что писать в отклике на вакансию.`;
 const SIGNUP = '/signup?from=faq';
 const PHONE_QUERY = '(max-width: 760px)';
 

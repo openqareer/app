@@ -58,6 +58,20 @@ export const NETWORK_REASONS: ReadonlySet<FailureReason> = new Set([
   'tls',
 ]);
 
+/**
+ * B886: повтор ответа не изменит: вакансии на площадке нет, читать её нельзя или описания нет.
+ * Просьба остановиться и сбой сети сюда не входят: карточка тут ни при чём.
+ */
+export const FINAL_REASONS: ReadonlySet<FailureReason> = new Set([
+  'no_url',
+  'not_listed',
+  'http_4xx',
+  'http_other',
+  'no_text',
+  'robots',
+  'too_large',
+]);
+
 /** Причина исключения запроса по имени и коду ошибки; текст ошибки и адрес не читаются. */
 export function reasonForError(error: unknown): FailureReason {
   const name = error instanceof Error ? error.name : '';
@@ -130,9 +144,12 @@ export class AttemptLog {
 
   constructor(private readonly max: number) {}
 
-  add(sourceId: string, id: string, by: number): void {
+  /** Возвращает, кончились ли попытки. */
+  add(sourceId: string, id: string, by: number): boolean {
     const tried = this.bySource.get(sourceId) ?? new Map<string, number>();
-    this.bySource.set(sourceId, tried.set(id, (tried.get(id) ?? 0) + by));
+    const count = (tried.get(id) ?? 0) + by;
+    this.bySource.set(sourceId, tried.set(id, count));
+    return count >= this.max;
   }
 
   forget(sourceId: string, id: string): void {
