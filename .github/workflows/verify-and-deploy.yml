@@ -349,13 +349,25 @@ jobs:
           sha="$(node scripts/ci-diff-base.mjs "$BASE_REF")"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
+      # Temporary test files live in memory: on the runner disk the SQLite fsyncs stretched
+      # a 1 s test to 20 s and failed the queue by timeout (22.12). The size stays above
+      # the disk-guard thresholds the code reads.
+      - name: Keep temporary test files in memory
+        run: |
+          sudo mkdir -p /mnt/oq-tmp
+          sudo mount -t tmpfs -o size=40g,mode=1777 tmpfs /mnt/oq-tmp
+
       - name: Unit tests reachable from the diff
+        env:
+          TMPDIR: /mnt/oq-tmp
         run: >-
           npx vitest run --changed "${{ steps.base.outputs.sha }}" --passWithNoTests
           --shard=${{ matrix.shard }}/${{ needs.plan.outputs.affected_shard_count }}
 
       - name: Tree-wide invariant tests
         if: matrix.shard == 1
+        env:
+          TMPDIR: /mnt/oq-tmp
         run: npx vitest run $(node scripts/invariant-tests.mjs)
 
       - name: Build production artifact
@@ -429,8 +441,17 @@ jobs:
         timeout-minutes: 6
         run: npx playwright install chromium
 
+      # Temporary test files live in memory: on the runner disk the SQLite fsyncs stretched
+      # a 1 s test to 20 s and failed the queue by timeout (22.12). The size stays above
+      # the disk-guard thresholds the code reads.
+      - name: Keep temporary test files in memory
+        run: |
+          sudo mkdir -p /mnt/oq-tmp
+          sudo mount -t tmpfs -o size=40g,mode=1777 tmpfs /mnt/oq-tmp
+
       - name: Unit tests of articles, dictionaries and the sitemap
         env:
+          TMPDIR: /mnt/oq-tmp
           CATALOGS: ${{ needs.plan.outputs.catalogs }}
         run: |
           set -euo pipefail
@@ -477,8 +498,17 @@ jobs:
         timeout-minutes: 6
         run: npx playwright install chromium
 
+      # Temporary test files live in memory: on the runner disk the SQLite fsyncs stretched
+      # a 1 s test to 20 s and failed the queue by timeout (22.12). The size stays above
+      # the disk-guard thresholds the code reads.
+      - name: Keep temporary test files in memory
+        run: |
+          sudo mkdir -p /mnt/oq-tmp
+          sudo mount -t tmpfs -o size=40g,mode=1777 tmpfs /mnt/oq-tmp
+
       - name: Run unit test shard with coverage
         env:
+          TMPDIR: /mnt/oq-tmp
           COVERAGE_SHARD: '1'
         run: npx vitest run --shard=${{ matrix.shard }}/4 --coverage --reporter=blob --reporter=default --reporter=json --outputFile.json=reports/vitest.json
 

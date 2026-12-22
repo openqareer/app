@@ -17,6 +17,8 @@ export interface LetterResumePreview {
   readonly document?: ResumeDocument;
   /** Показанная версия под вакансию. */
   readonly versionId?: string;
+  /** `none`, но места работы есть и ждут проверки фактов (B845). */
+  readonly awaitsReview?: boolean;
 }
 
 type ApprovedResume = NonNullable<ApprovedVacancyLetterResult['resume']>;
@@ -59,6 +61,6 @@ export async function loadLetterResumePreview(
     return approved.versionId ? targetedPreview(approved.versionId, signal) : masterPreview();
   }
   const prepared = await prepareVacancyLetterResume(vacancyId);
-  if (!prepared.ready) return NONE;
+  if (!prepared.ready) return prepared.awaitsReview ? { ...NONE, awaitsReview: true } : NONE;
   return prepared.versionId ? targetedPreview(prepared.versionId, signal) : masterPreview();
 }
