@@ -12,7 +12,9 @@ const API =
   'https://api.webmaster.yandex.net/v4/user/253574184/hosts/https:openqareer.com:443/query-analytics/list';
 const KEEP_DAYS = 28;
 const PAGE = 500;
-const LIST = /^\/vacancies\/(?!job\/)[^/?]+(\/[^/?]+)?$/u;
+// The paths and dates go into generated source: nothing that could close a string.
+const LIST = /^\/vacancies\/(?!job\/)[a-z0-9-]+(\/[a-z0-9-]+)?$/u;
+const DATE = /^\d{4}-\d\d-\d\d$/u;
 
 /** Merges the API rows into the previous dates and drops what is older than 28 days. */
 export function mergeShown(previous, rows, today) {
@@ -22,7 +24,7 @@ export function mergeShown(previous, rows, today) {
     const path = row.text_indicator.value;
     if (!LIST.test(path)) continue;
     for (const point of row.statistics) {
-      if (point.field !== 'IMPRESSIONS' || !point.value) continue;
+      if (point.field !== 'IMPRESSIONS' || !point.value || !DATE.test(point.date)) continue;
       if (!seen[path] || point.date > seen[path]) seen[path] = point.date;
     }
   }

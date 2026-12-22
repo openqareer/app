@@ -20,6 +20,18 @@ describe('yandex-shown-lists', () => {
     expect(merged).toEqual({ '/vacancies/exton': '2026-12-12', '/vacancies/kept': '2026-12-01' });
   });
 
+  it('takes only plain slugs and dates, so nothing can escape into the generated file', () => {
+    const merged = mergeShown(
+      {},
+      [
+        row("/vacancies/x', evil: process.exit(1), '", ['2026-12-20', 1]),
+        row('/vacancies/exton', ["2026-12-20' + evil + '", 1]),
+      ],
+      '2026-12-22',
+    );
+    expect(merged).toEqual({});
+  });
+
   it('writes a file the next run can read back', () => {
     expect(renderFile('2026-12-22', { '/vacancies/exton': '2026-12-12' })).toContain(
       "'/vacancies/exton': '2026-12-12',",
