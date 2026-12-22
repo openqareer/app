@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { openHeavyLane, resetHeavyLaneForTest, type HeavyKind } from './heavyLane';
+import { LONG_YIELDS_MS, openHeavyLane, resetHeavyLaneForTest, type HeavyKind } from './heavyLane';
 import { schedulePersistedJob } from './persistedJobSchedule';
 
 // B916: тяжёлые задания читают диск по очереди; вместе они растягивались дольше окна между выкатками.
@@ -58,6 +58,39 @@ function world() {
 }
 
 describe('очередь тяжёлых заданий', () => {
+  it('короткое обрывается перезапуском три раза подряд — длинное всё равно стартует', async () => {
+    for (let restart = 0; restart < 3; restart += 1) {
+      openHeavyLane(2 * MINUTE);
+      const w = world();
+      w.job('endless-short', 'short', 37);
+      w.job('report', 'long', 90);
+
+      await vi.advanceTimersByTimeAsync(2 * MINUTE);
+      expect(w.started).toEqual(['endless-short']);
+      await vi.advanceTimersByTimeAsync(LONG_YIELDS_MS - 1);
+      expect(w.started).toEqual(['endless-short']);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(w.started).toEqual(['endless-short', 'report']);
+
+      for (const stop of stops.splice(0)) stop();
+      resetHeavyLaneForTest();
+    }
+  });
+
+  it('уступив раз, следующее длинное снова даёт коротким их срок', async () => {
+    openHeavyLane(2 * MINUTE);
+    const w = world();
+    w.job('endless-short', 'short', 37);
+    w.job('first-long', 'long', 90);
+    w.job('second-long', 'long', 60);
+    await vi.advanceTimersByTimeAsync(2 * MINUTE + LONG_YIELDS_MS);
+    await w.finish('first-long');
+    expect(w.started).toEqual(['endless-short', 'first-long']);
+
+    await vi.advanceTimersByTimeAsync(LONG_YIELDS_MS);
+    expect(w.started).toEqual(['endless-short', 'first-long', 'second-long']);
+  });
+
   it('идут по очереди: сначала короткие по давности, потом длинные по давности', async () => {
     openHeavyLane(2 * MINUTE);
     const w = world();

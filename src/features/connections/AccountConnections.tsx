@@ -501,6 +501,9 @@ async function persistNativeSessionImport(
       capturedAt: input.capturedAt,
     },
     ...(input.importMode ? { importMode: input.importMode } : {}),
+    ...(input.parsed.experienceComplete === false || input.parsed.readCutShort
+      ? { partialRead: true }
+      : {}),
   });
   return confirmNativeConnection(input.platform, imported, dependencies.loadConnections);
 }
