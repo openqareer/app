@@ -11,13 +11,17 @@ import {
   computeListingPages,
   computeSitemapFiles,
   computeSitemapListings,
+  readCatalogSitemaps,
+  type ListingRow,
   prepareSitemapTables,
   writeCatalogSitemaps,
 } from './catalogSitemapJob';
 import { clearListings, saveListings, savedListings } from './catalogSitemapSteps';
 import { nextTurn } from '../data/chunkedRows';
 import { safeMessage } from './safeMessage';
-import type { SitemapUrl } from './sitemapXml';
+import { file as sitemapFile, type SitemapFile, type SitemapUrl } from './sitemapXml';
+import { keepUnlessShrunk, yandexListUrls, YANDEX_LISTS_SITEMAP } from './yandexListsSitemap';
+import { YANDEX_SHOWN_LISTS } from './yandexShownLists';
 import { priorityPublishedFiles } from './sitemapPriority';
 
 export type ArchiveReport =
@@ -53,14 +57,31 @@ function archiveCards(
   }
 }
 
+/** B912: the Yandex file, or the previous one when this build came out empty or halved. */
+function yandexListsFile(
+  writer: DatabaseSync,
+  counts: readonly ListingRow[],
+  published: readonly SitemapFile[],
+): SitemapFile {
+  const main = new Set(published.flatMap((item) => item.urls ?? []).map((url) => url.path));
+  const urls = yandexListUrls(counts, YANDEX_SHOWN_LISTS.lastShown, main);
+  const previous = readCatalogSitemaps(writer)?.find((item) => item.name === YANDEX_LISTS_SITEMAP);
+  return keepUnlessShrunk(sitemapFile(YANDEX_LISTS_SITEMAP, urls), previous);
+}
+
 /** Шаг 1: списки посчитаны, опубликованы и отмечены; после перезапуска берутся из отметки. */
 function publishListings(reader: DatabaseSync, writer: DatabaseSync, now: Date): SitemapUrl[] {
   const saved = savedListings(writer, now.getTime());
   if (saved) return saved;
-  const listings = computeSitemapListings(reader, now, writer, pauseClusterWrite);
+  let counts: readonly ListingRow[] = [];
+  const listings = computeSitemapListings(reader, now, writer, pauseClusterWrite, (rows) => {
+    counts = rows;
+  });
   const pages = computeListingPages(reader, listings);
   // В /sitemap.xml уходит только приоритетный набор.
-  writeCatalogSitemaps(writer, priorityPublishedFiles(pages), now, pauseClusterWrite);
+  const published = priorityPublishedFiles(pages);
+  const files = [...published, yandexListsFile(writer, counts, published)];
+  writeCatalogSitemaps(writer, files, now, pauseClusterWrite);
   saveListings(writer, listings, now.getTime());
   return listings;
 }
