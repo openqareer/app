@@ -52,6 +52,11 @@ describe('siteLanguages', () => {
     expect(switchTarget('/vacancies/remote', 'de', ALL)).toBe('/de');
   });
 
+  it('пункт языка самой страницы оставляет на ней, даже без пары', () => {
+    expect(switchTarget('/salaries/product-manager', 'ru', ALL)).toBe('/salaries/product-manager');
+    expect(switchTarget('/de/blog/ohne-paar', 'de', ALL)).toBe('/de/blog/ohne-paar');
+  });
+
   it('даёт взаимные hreflang и x-default на английский', () => {
     expect(alternateLinks('/tariffs', ALL)).toEqual([
       { hreflang: 'ru', path: '/tariffs' },

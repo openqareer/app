@@ -588,3 +588,77 @@ describe('B874: страницы на других языках', () => {
     }
   });
 });
+
+describe('B874: /ru и выбор языка переключателем', () => {
+  const files = [
+    'en/index.html',
+    'de/index.html',
+    'pt-br/index.html',
+    'en/tariffs.html',
+    'en/not-found.html',
+  ];
+
+  it.each([
+    ['/ru', '/'],
+    ['/ru/', '/'],
+    ['/ru/support', '/support'],
+    ['/ru/faq?utm_source=x', '/faq?utm_source=x'],
+    ['/ru/ru/support', '/support'],
+  ])('%s ведёт 301 на %s', async (url, location) => {
+    const app = await createStaticApp({ files });
+    const response = await app.inject({ url });
+    expect(response.statusCode).toBe(301);
+    expect(response.headers.location).toBe(location);
+  });
+
+  it('под /ru нет того, чего нет без него, и чужой адрес не получается', async () => {
+    const app = await createStaticApp({ files });
+    for (const url of ['/ru/nope', '/ru//evil.example', '/ru/api/v1/auth/session', '/rubric']) {
+      const response = await app.inject({ url });
+      expect(response.statusCode, url).toBe(404);
+      expect(response.headers.location, url).toBeUndefined();
+    }
+  });
+
+  it.each([
+    ['en', '/en'],
+    ['de', '/de'],
+    ['pt-BR', '/pt-br'],
+  ])('выбранный %s: / отвечает 302 на %s без кэша', async (choice, location) => {
+    const app = await createStaticApp({ files });
+    for (const method of ['GET', 'HEAD'] as const) {
+      const response = await app.inject({
+        method,
+        url: '/',
+        headers: { cookie: `oq_site_lang=${choice}` },
+      });
+      expect(response.statusCode).toBe(302);
+      expect(response.headers.location).toBe(location);
+      expect(response.headers['cache-control']).toContain('no-store');
+    }
+  });
+
+  it('метки адреса при переходе сохраняются', async () => {
+    const app = await createStaticApp({ files });
+    const response = await app.inject({
+      url: '/?utm_source=x',
+      headers: { cookie: 'oq_site_lang=en' },
+    });
+    expect(response.headers.location).toBe('/en?utm_source=x');
+  });
+
+  it('без выбора, с «Русский», с чужим значением и после страницы входа остаётся русская', async () => {
+    const app = await createStaticApp({ files });
+    for (const cookie of ['', 'oq_site_lang=ru', 'oq_site_lang=xx', 'oq_lang=en']) {
+      const response = await app.inject({ url: '/', headers: { cookie } });
+      expect(response.statusCode, cookie).toBe(200);
+      expect(response.body, cookie).toContain('current release');
+    }
+  });
+
+  it('выбор действует только на главную', async () => {
+    const app = await createStaticApp({ files });
+    const response = await app.inject({ url: '/support', headers: { cookie: 'oq_site_lang=en' } });
+    expect(response.statusCode).toBe(200);
+  });
+});

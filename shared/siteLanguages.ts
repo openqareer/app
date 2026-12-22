@@ -167,15 +167,46 @@ export function localizedPath(path: string, code: SiteLanguageCode): string {
   return path === '/' ? `/${code}` : `/${code}${path}`;
 }
 
-/** Та же страница на другом языке, а если перевода нет — главная этого языка. */
+/**
+ * Та же страница на другом языке, а если перевода нет — главная этого языка. Пункт языка самой
+ * страницы всегда оставляет на ней: пара ему не нужна.
+ */
 export function switchTarget(
   pathname: string,
   code: SiteLanguageCode,
   languages: readonly SiteLanguage[] = SITE_LANGUAGES,
 ): string {
-  const { path } = splitSitePath(pathname);
+  const current = splitSitePath(pathname);
+  if (current.code === code) return localizedPath(current.path, code);
+  const { path } = current;
   const has = siteLanguage(code, languages).translatedPaths.includes(path);
   return localizedPath(has ? path : '/', code);
+}
+
+/**
+ * Кука явного выбора переключателем: по ней `/` открывает главную этого языка. Кука `oq_lang`
+ * для этого не годится — её ставит и простое посещение страницы входа на другом языке.
+ */
+export const SITE_CHOICE_COOKIE = 'oq_site_lang';
+
+/** Главная выбранного языка; `null`, когда выбора нет, он русский или язык закрыт. */
+export function chosenHomePath(
+  htmlLang: string | undefined,
+  languages: readonly SiteLanguage[] = SITE_LANGUAGES,
+): string | null {
+  const language = openSiteLanguages(languages).find((item) => item.htmlLang === htmlLang);
+  if (!language || language.code === SOURCE_SITE_LANGUAGE) return null;
+  return localizedPath('/', language.code);
+}
+
+/** `/ru/...` → тот же адрес без префикса; `null`, когда префикса `/ru` нет. */
+export function russianAliasTarget(url: string): string | null {
+  const [path = '', ...query] = url.split('?');
+  const rest = /^(?:\/ru)+(?=\/|$)(.*)$/u.exec(path)?.[1];
+  if (rest === undefined) return null;
+  // Один ведущий слэш: `//host` браузер прочтёт как адрес чужого сайта.
+  const target = `/${rest.replace(/^[/\\]+/u, '')}`;
+  return query.length > 0 ? `${target}?${query.join('?')}` : target;
 }
 
 export interface AlternateLink {

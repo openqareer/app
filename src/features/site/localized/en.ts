@@ -20,6 +20,7 @@ export const EN_CONTENT: SiteContent = {
     about: 'About',
     signIn: 'Sign in',
     openWorkspace: 'Open workspace',
+    admin: 'Administration',
     footerAbout:
       'Vacancies from company career boards in one list, a resume for each job built from your facts, applications and interview practice.',
     product: 'Product',
