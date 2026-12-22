@@ -75,13 +75,10 @@ export function useSavedReads(bookmarks: readonly Bookmark[]) {
   }, [key, attempt]);
 
   const retry = useCallback(() => {
-    setReads((known) => {
-      const kept = [...known].filter(([, read]) => read.state !== 'failed');
-      for (const [id, read] of known) if (read.state === 'failed') asked.current.delete(id);
-      return new Map(kept);
-    });
+    for (const [id, read] of reads) if (read.state === 'failed') asked.current.delete(id);
+    setReads((known) => new Map([...known].filter(([, read]) => read.state !== 'failed')));
     setAttempt((value) => value + 1);
-  }, []);
+  }, [reads]);
 
   const saved: readonly SavedVacancy[] = useMemo(
     () =>
