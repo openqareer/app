@@ -63,6 +63,8 @@ describe('B845: язык интерфейса аккаунта', () => {
     const app = await appWith({ english: ['*'] });
     const { cookie } = await login(app, 'candidate.test', PASSWORD);
     expect((await save(app, cookie, { language: 'kk' })).statusCode).toBe(400);
+    // B874: кабинет на этом языке ещё не выпущен.
+    expect((await save(app, cookie, { language: 'de' })).statusCode).toBe(400);
     expect((await save(app, cookie, { language: 'en' }, 'https://evil.example')).statusCode).toBe(
       403,
     );
