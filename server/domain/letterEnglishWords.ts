@@ -16,13 +16,21 @@ const LOWERCASE_NAMES = new Set(
   'nginx npm git kubectl etcd systemd cron bash grep curl ssh sudo pandas numpy'.split(' '),
 );
 
-/** Есть ли в русской фразе обычное английское слово; `names` — названия, взятые из источников. */
-export function hasEnglishWord(sentence: string, names: readonly string[]): boolean {
+/**
+ * Есть ли в русской фразе обычное английское слово; `names` — названия, взятые из источников.
+ * Слова самой вакансии письмо пишет так же, как она («e-commerce», «frontend»).
+ */
+export function hasEnglishWord(
+  sentence: string,
+  names: readonly string[],
+  vacancy: readonly string[],
+): boolean {
+  const quoted = new Set(vacancy.join(' ').toLowerCase().match(LATIN_TOKEN) ?? []);
   const text = names
     .reduce((rest, name) => (name ? rest.split(name).join(' ') : rest), sentence)
     .replace(ADDRESS, ' ')
     .replace(NAME_JOINER, ' ');
   return (text.match(LATIN_TOKEN) ?? []).some(
-    (word) => ALL_LOWERCASE.test(word) && !LOWERCASE_NAMES.has(word),
+    (word) => ALL_LOWERCASE.test(word) && !LOWERCASE_NAMES.has(word) && !quoted.has(word),
   );
 }

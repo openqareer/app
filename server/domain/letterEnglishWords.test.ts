@@ -46,6 +46,17 @@ describe('reviewLetterBody: в русском письме нет обычных
     expect(rules(body)).not.toContain('english');
   });
 
+  it('слово из самой вакансии не ошибка', () => {
+    const sources = {
+      ...SOURCES,
+      vacancy: [...SOURCES.vacancy, 'Frontend и backend для e-commerce, self-service, full-time.'],
+    };
+    const body =
+      'Развивал направление e-commerce: следил, чтобы frontend и backend работали вместе, и запускал для покупателей self-service. Работал full-time и отвечал за результат всей команды.';
+
+    expect(rules(body, sources)).not.toContain('english');
+  });
+
   it('английское письмо правило не трогает', () => {
     const body = 'I ran tenders and the full contract lifecycle.';
 

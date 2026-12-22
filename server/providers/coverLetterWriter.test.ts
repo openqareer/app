@@ -332,6 +332,55 @@ describe('QueuedCoverLetterWriter: пустых писем нет (B640, реш�
     expect(outcome.failure).toMatchObject({ stage: 'g', detail: 'letter_gate:name' });
   });
 
+  /** 22.12, оркестратор: английское слово — стиль, а не правда; из-за него письма не лишают. */
+  const style = (body: string) => [
+    ...(body.includes('tenders') ? ['english'] : []),
+    ...(body.includes('900') ? ['number'] : []),
+  ];
+  const drafts = (...bodies: string[]) => bodies.map((body) => ({ body, stage: 'g' }));
+  const written = (bodies: string[], seen: CoverLetterWriteInput[] = []) =>
+    new QueuedCoverLetterWriter(
+      [recorded('g', drafts(...bodies), seen)],
+      ['g'],
+      () => undefined,
+    ).writeCoverLetter({ ...input, review: style });
+
+  it('осталось только английское слово: модель правит, письмо отдаётся, другие ступени не спрошены', async () => {
+    const seen: CoverLetterWriteInput[] = [];
+    const next: CoverLetterWriteInput[] = [];
+    const queue = new QueuedCoverLetterWriter(
+      [recorded('g', drafts('Вел tenders.', 'Снова tenders.'), seen), recorded('v', [], next)],
+      ['g', 'v'],
+      () => undefined,
+    );
+    await expect(queue.writeCoverLetter({ ...input, review: style })).resolves.toMatchObject({
+      body: 'Снова tenders.',
+      stage: 'g',
+    });
+    expect(seen[1]?.correction).toContain('Пиши по-русски');
+    expect(next).toHaveLength(0);
+  });
+
+  it('повтор не ответил — отдаётся первое письмо с английским словом', async () => {
+    await expect(written(['Вел tenders.'])).resolves.toMatchObject({ body: 'Вел tenders.' });
+  });
+
+  it('повтор выдумал число — отдаётся письмо с английским словом, а не с числом', async () => {
+    const outcome = await written(['Вел tenders.', 'Бюджет 900.', 'Бюджет 900.']);
+    expect(outcome.body).toBe('Вел tenders.');
+  });
+
+  it('письмо с английским словом из повтора не теряется на следующем повторе', async () => {
+    const outcome = await written(['Бюджет 900.', 'Вел tenders.', 'Бюджет 900.']);
+    expect(outcome.body).toBe('Вел tenders.');
+  });
+
+  it('английское слово вместе с чужим числом — отказ', async () => {
+    const outcome = await written(['Вел tenders на 900.', 'Вел tenders на 900.']);
+    expect(outcome.body).toBeUndefined();
+    expect(outcome.failure).toMatchObject({ detail: 'letter_gate:english,number' });
+  });
+
   it('таймауты без отказа проверки второго вызова не дают', async () => {
     const seen: CoverLetterWriteInput[] = [];
     const queue = new QueuedCoverLetterWriter([recorded('g', [], seen)], ['g'], () => undefined);

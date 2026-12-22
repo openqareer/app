@@ -423,7 +423,7 @@ export function reviewLetterBody(body: string, sources: LetterGateSources): Lett
       ['number', hasForeignNumber(own, known, profile) || gluesGrowthToAmount(sentence, profileSentences) || movesAmount(own, profileLines)],
       ['name', hasForeignName(sentence, names, language)],
       ['place', hasForeignPlace(sentence)],
-      ['english', russian && hasEnglishWord(own, companies)],
+      ['english', russian && hasEnglishWord(own, companies, sources.vacancy)],
     ];
     return checks.filter(([, failed]) => failed).map(([rule]) => ({ rule, sentence }));
   });

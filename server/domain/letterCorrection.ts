@@ -33,6 +33,14 @@ const RESUME_TEXT = {
 
 const GATE_PREFIX = 'letter_gate:';
 
+/** B868: замечания о стиле, а не о правде. Модель правит текст, но письмо из-за них не пропадает. */
+const STYLE_RULES: ReadonlySet<string> = new Set(['english']);
+
+/** Есть ли среди замечаний такое, с которым письмо кандидату не отдают. */
+export function blocksLetter(rules: readonly string[]): boolean {
+  return rules.some((rule) => !STYLE_RULES.has(rule));
+}
+
 /** Правила из `letter_gate:name,number`; пусто, если отказ не от проверки. */
 export function gateRules(detail: string | undefined): string[] {
   if (!detail?.startsWith(GATE_PREFIX)) return [];
