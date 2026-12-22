@@ -12,6 +12,7 @@ import {
   type BoardPace,
   type DetailTextSource,
 } from './detailTextSources';
+import { logGoneEvidence } from './goneEvidence';
 import { WORKDAY_SOURCE_PREFIX } from './workdayBoardSources';
 import {
   FailureLog,
@@ -700,10 +701,10 @@ export class WorkdayDescriptionBackfill {
       return 'throttled';
     }
     if (response.status === 404 || response.status === 410)
-      return this.expire(failures, vacancy.id, sourceId);
+      return this.expire(failures, vacancy.id, sourceId, response.status, url);
     const fullText = response.status === 200 ? source.readText(response.payload) : '';
     if (!fullText && response.status === 200 && source.isGone?.(response.payload)) {
-      return this.expire(failures, vacancy.id, sourceId);
+      return this.expire(failures, vacancy.id, sourceId, response.status, url);
     }
     if (!fullText && response.status === 200) {
       // Ответ есть, текста в нём нет: повтор через минуты ничего не даст.
@@ -717,13 +718,20 @@ export class WorkdayDescriptionBackfill {
     return this.store(failures, sourceId, vacancy, fullText);
   }
 
-  private expire(failures: FailureLog, id: string, sourceId: string): Outcome {
+  private expire(
+    failures: FailureLog,
+    id: string,
+    sourceId: string,
+    status: number,
+    url: string,
+  ): Outcome {
     if (!this.write(failures, () => this.pool.markExpired([id], new Date().toISOString()))) {
       failures.add(sourceId, 'write_failed');
       return 'failed';
     }
     this.attempts.delete(id);
     this.noTextStreak.delete(sourceId);
+    logGoneEvidence('detail_text', { id, url, status });
     return 'gone';
   }
 

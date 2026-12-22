@@ -2,6 +2,8 @@ import { poolRepackMode } from './vacancies/poolRepack';
 import { schedulePoolRepack } from './vacancies/poolRepackSchedule';
 import { headRecheckMode } from './vacancies/headRecheck';
 import { scheduleHeadRecheck } from './vacancies/headRecheckSchedule';
+import { scheduleWorkdayRestore } from './vacancies/workdayRestore';
+import { WORKDAY_RESTORE } from './vacancies/workdayRestoreList';
 import { createHttpLinkProbe } from './vacancies/linkLivenessProbe';
 import { ReviewTicker } from './companyDirectory/readingRules/reviewTicker';
 import { ReviewAgent } from './companyDirectory/readingRules/reviewAgent';
@@ -592,6 +594,12 @@ try {
     },
     log,
   );
+  // B878: разовый возврат вакансий Workday, подтверждённых открытыми.
+  scheduleWorkdayRestore(semanticDatabase, {
+    entries: WORKDAY_RESTORE,
+    restore: (id, url) => composed.engine.restoreWithUrl(id, url),
+    log: (event) => console.info(JSON.stringify(event)),
+  });
   // B878: порог 15 и 8 ГБ свободных — сообщение владельцу, раз в сутки.
   startDiskTelemetry(
     config.databasePath,
