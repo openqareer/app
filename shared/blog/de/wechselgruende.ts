@@ -45,7 +45,7 @@ export const DE_WECHSELGRUENDE: LocalizedGuide = {
   updatedAt: '2026-12-21',
   primaryAction: {
     label: 'Tarife mit Interviewtraining ansehen',
-    href: '/tariffs',
+    href: '/de/tariffs',
     note: 'Die Frage nach dem Wechsel können Sie vorher üben. Interviewtraining gibt es in den kostenpflichtigen Tarifen.',
     signedIn: true,
   },

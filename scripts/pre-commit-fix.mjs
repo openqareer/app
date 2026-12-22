@@ -33,12 +33,29 @@ function lines(root, ...args) {
   return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
 }
 
-function run(root, tool, args) {
+function run(root, tool, args, env = {}) {
   const result = spawnSync(path.join(root, 'node_modules', '.bin', tool), args, {
     cwd: root,
     stdio: 'inherit',
+    env: { ...process.env, ...env },
   });
   return result.status === 0;
+}
+
+/** Правила по типам при коммите не нужны: программа TypeScript по server/ грузится минутами. */
+export function eslintFixRun(files) {
+  return {
+    args: [
+      '--fix',
+      // Без `directive`: иначе вырежет eslint-disable выключенных здесь правил по типам.
+      '--fix-type',
+      'problem,suggestion,layout',
+      '--report-unused-disable-directives-severity=off',
+      '--no-warn-ignored',
+      ...files,
+    ],
+    env: { OQ_LINT_TYPES: '0' },
+  };
 }
 
 function main() {
@@ -53,7 +70,10 @@ function main() {
     console.error(`pre-commit: ${file} имеет правки вне индекса — пропущен, поправьте вручную`);
   if (plan.format.length > 0) run(root, 'prettier', ['--write', ...plan.format]);
   // eslint --fix чинит, что умеет; остаток увидит pre-push и CI, коммит не блокируем.
-  if (plan.lint.length > 0) run(root, 'eslint', ['--fix', '--no-warn-ignored', ...plan.lint]);
+  if (plan.lint.length > 0) {
+    const { args, env } = eslintFixRun(plan.lint);
+    run(root, 'eslint', args, env);
+  }
   const fixed = [...new Set([...plan.format, ...plan.lint])];
   if (fixed.length > 0) execFileSync('git', ['add', '--', ...fixed], { cwd: root });
   return 0;

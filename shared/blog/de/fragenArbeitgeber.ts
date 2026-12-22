@@ -101,7 +101,7 @@ export const DE_FRAGEN_ARBEITGEBER: LocalizedGuide = {
       ],
       action: {
         label: 'Rückfragen im Interviewtraining einbauen',
-        href: '/tariffs',
+        href: '/de/tariffs',
         note: 'Auch der Schluss des Gesprächs lässt sich üben. Umfang und Preise der Trainings stehen in der Übersicht.',
         signedIn: true,
       },
