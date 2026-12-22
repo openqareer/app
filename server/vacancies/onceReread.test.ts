@@ -28,7 +28,6 @@ describe('B886 — кого перечитать один раз', () => {
     const site = source('src-company-site-acme');
     expect(needsReread(site, true, SINCE_MS)).toBe(true);
     expect(needsReread(site, false, SINCE_MS)).toBe(false);
-    expect(needsReread({ ...site, itemsFoundTotal: 3 }, true, SINCE_MS)).toBe(false);
   });
 
   it('перечитанный после назначенного момента второй раз не берётся', () => {
@@ -37,16 +36,21 @@ describe('B886 — кого перечитать один раз', () => {
     );
   });
 
-  it.each(['ats-personio-acme', 'ats-successfactors-jobs.acme.com', 'ats-peopleforce-acme'])(
-    '%s — пока лента не прочитана сборщиком, который берёт полный текст',
-    (id) => {
-      const before = { ...source(id, 7), lastSyncAt: '2026-12-21T10:00:00.000Z' };
-      expect(needsReread(before, true, SINCE_MS)).toBe(true);
-      expect(needsReread({ ...before, itemsFoundTotal: 0 }, true, SINCE_MS)).toBe(false);
-      const after = { ...before, lastSyncAt: '2026-12-22T05:00:00.000Z' };
-      expect(needsReread(after, true, SINCE_MS)).toBe(false);
-    },
-  );
+  it.each([
+    'src-company-site-acme',
+    'ats-personio-acme',
+    'ats-successfactors-jobs.acme.com',
+    'ats-peopleforce-acme',
+  ])('%s с вакансиями — пока не прочитан сборщиком, который берёт полный текст', (id) => {
+    const before = { ...source(id, 7), lastSyncAt: '2026-12-21T10:00:00.000Z' };
+    expect(needsReread(before, true, SINCE_MS)).toBe(true);
+    const after = { ...before, lastSyncAt: '2026-12-22T05:00:00.000Z' };
+    expect(needsReread(after, true, SINCE_MS)).toBe(false);
+  });
+
+  it('пустая доска площадки ждёт обычного опроса', () => {
+    expect(needsReread(source('ats-personio-acme', 0, 90 * HOUR_MS), true, SINCE_MS)).toBe(false);
+  });
 
   it('другие площадки не трогает', () => {
     expect(needsReread(source('ats-greenhouse-acme', 5, 90 * HOUR_MS), true, SINCE_MS)).toBe(false);
@@ -131,13 +135,11 @@ describe('B886 — разовое перечитывание в волне', () 
     const lost = Array.from({ length: REREAD_SEATS + 10 }, (_, i) =>
       source(`src-company-site-l${i}`),
     );
-    const regular = Array.from({ length: 5 }, (_, i) =>
-      source(`src-company-site-r${i}`, 4, 90 * HOUR_MS),
-    );
+    const regular = Array.from({ length: 5 }, (_, i) => source(`ats-lever-r${i}`, 4, 90 * HOUR_MS));
     const { engine, read } = engineOf([...regular, ...lost], SINCE_MS);
     await engine.syncDue(NOW);
-    expect(read.filter((id) => id.includes('-l'))).toHaveLength(REREAD_SEATS);
-    expect(read.filter((id) => id.includes('-r'))).toHaveLength(5);
+    expect(read.filter((id) => id.includes('-site-l'))).toHaveLength(REREAD_SEATS);
+    expect(read.filter((id) => id.includes('-lever-r'))).toHaveLength(5);
     expect(engine.getLastTickStats().rereadsLeft).toBe(10);
   });
 
