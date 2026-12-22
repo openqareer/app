@@ -373,8 +373,8 @@ export interface VacancyPoolStore {
     walMb: number;
     moving?: boolean;
   };
-  /** B891: площадки с открытой человеком карточкой без текста. */
-  sourcesWithDetailTextPriority?(): string[];
+  /** B891: площадки с открытой человеком карточкой без текста, запрошенной не раньше `sinceMs`. */
+  sourcesWithDetailTextPriority?(sinceMs?: number): string[];
   /** B891: текст пришёл в пул — карточка возвращается в каталог. */
   unhideCatalogText?(poolId: string): void;
   /** Bounded maintenance tick: enriches stored vacancies that have descriptions with management skills (B307). */

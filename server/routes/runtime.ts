@@ -46,6 +46,7 @@ import { CareerCommandPolicyError } from '../orchestration/careerCommandPlanner'
 import type { ServerConfig } from '../config';
 import { sendError } from './helpers';
 import { rateLimitMessage, retryAfterSeconds } from './rateLimitMessage';
+import { redirectByLanguage } from './siteLanguageRedirects';
 import { VacancyMatchUnavailable } from '../vacancies/vacancyMatchReader';
 
 const ADMIN_DOCUMENT = 'admin.html';
@@ -644,6 +645,7 @@ function registerEntryFallback(
     // HEAD answers like GET (Node drops the body): crawlers and link checkers
     // probe pages with HEAD, and the landing left the static plugin in B535.
     if (request.method === 'GET' || request.method === 'HEAD') {
+      if (await redirectByLanguage(app, request, reply)) return reply;
       // Each surface has its own prerendered first paint. Serving the
       // workspace document on `/admin` left administrators looking at the
       // candidate cabinet for seconds while the bundle arrived (B089).

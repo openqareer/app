@@ -26,6 +26,7 @@ import { buildHhPageFetcher, type HhFetchEvent } from './hhSearchTransport';
 import type { HhSearchTransport } from './hhSearchFetcher';
 import { createHhTextPauseStore } from './hhTextPause';
 import { HhTextRateController } from './hhTextRate';
+import { parseRereadSince } from './onceReread';
 import { createLinkedinLivenessProbe } from './linkedinGuestLiveness';
 import { HhVacancyDescriptionLoader } from './hhVacancyDescription';
 import { createHttpLinkProbe } from './linkLivenessProbe';
@@ -83,6 +84,8 @@ export interface ComposeVacancyEngineOptions {
   readonly hhDirect?: HhSearchTransport;
   /** B886: запрос и разбор текста вакансий в своём потоке; без него — прежний путь. */
   readonly textFetchThread?: TextFetchThread;
+  /** B901: процесс сразу зовёт `restoreAsync` — конструктору состояния не нужны. */
+  readonly deferSourceStates?: boolean;
   /** Остановка процесса (B759): обход hh сохраняет курсор по прочитанному и выходит. */
   readonly signal?: AbortSignal;
   /** Ожидание между транзакциями записи кластеров: только у фонового процесса. */
@@ -317,6 +320,7 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
   const poolJobs = createPoolJobsReader(options.databasePath, (id) => engine.hasVacancy(id));
   const engine: MultiSourceVacancyEngine = new MultiSourceVacancyEngine({
     sources: registryFor(options),
+    ...(options.deferSourceStates ? { deferSourceStates: true } : {}),
     ...(options.registerRequestedAts
       ? {
           loadRequestedSource: (sourceId) =>
@@ -326,6 +330,7 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
       : {}),
     // Во время паузы бюджета LinkedIn-источники не занимают места в волне (B622).
     holdSource: holdForWorker(options),
+    ...rereadOption(process.env.OPENQAREER_REREAD_SINCE),
     fetcher:
       options.fetcher ??
       buildFetcher(options, hhCrawlCoordinator, poolJobs.read, (id) => pool.getVacancy(id)),
@@ -369,6 +374,11 @@ function applyPersistedSwitches(engine: MultiSourceVacancyEngine, databasePath: 
   } catch {
     // The list shows the source as on until the next start; the worker's hold does not depend on it.
   }
+}
+
+function rereadOption(raw: string | undefined): { rereadSinceMs?: number } {
+  const rereadSinceMs = parseRereadSince(raw);
+  return rereadSinceMs === undefined ? {} : { rereadSinceMs };
 }
 
 function holdForWorker(options: ComposeVacancyEngineOptions) {
