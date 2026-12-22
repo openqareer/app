@@ -190,7 +190,8 @@ export class CatalogRuSummaryJob {
     const candidates = store.candidates(now, CATALOG_RU_SUMMARY_VERSION, limit);
     if (candidates.length === 0) {
       // Nothing to do: the candidate query walks the catalog, so it is not repeated every tick.
-      this.pausedUntil = now + IDLE_PAUSE_MS;
+      // B901: вызов читает окно каталога; пока круг не пройден, следующий такт читает дальше.
+      if (!store.scanning) this.pausedUntil = now + IDLE_PAUSE_MS;
       return { ...tally, skipped: 'idle' };
     }
     const due: { candidate: CatalogRuSummaryCandidate; description: string; hash: string }[] = [];

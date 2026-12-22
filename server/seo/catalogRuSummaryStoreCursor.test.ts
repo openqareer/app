@@ -102,3 +102,38 @@ describe('CatalogRuSummaryStore.candidates keyset cursor (B761)', () => {
     expect(plan.join(' | ')).toMatch(/catalog_entries_order \(status=\? AND published_ms<=?\?\)/u);
   });
 });
+
+describe('B901: чтение кандидатов окнами по времени', () => {
+  /** Каждое обращение к часам — плюс секунда: вызову хватает ровно одного окна. */
+  const slow = () => {
+    let ms = 0;
+    return () => (ms += 1_000);
+  };
+
+  const readSlow = () =>
+    store.candidates(NOW, CATALOG_RU_SUMMARY_VERSION, 8, slow()).map((card) => card.clusterId);
+
+  beforeEach(() => {
+    database.exec('BEGIN');
+    for (let index = 0; index < 1_200; index += 1) {
+      addCard(`done${index}`, NOW + 1_000 + index);
+      store.saveThin(`cluster-done${index}`, 'hash', CATALOG_RU_SUMMARY_VERSION, NOW);
+    }
+    database.exec('COMMIT');
+  });
+
+  it('вызов кончается по времени и продолжает с того же места', () => {
+    expect(readSlow()).toEqual([]);
+    expect(store.scanning).toBe(true);
+    expect(readSlow()).toEqual([]);
+    expect(readSlow()).toHaveLength(8);
+  });
+
+  it('полный круг без нужных карточек — обход не идёт', () => {
+    database.exec(
+      "UPDATE catalog_entries SET salary_label = NULL WHERE cluster_id LIKE 'cluster-c%'",
+    );
+    expect(read(8)).toEqual([]);
+    expect(store.scanning).toBe(false);
+  });
+});
