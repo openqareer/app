@@ -136,6 +136,8 @@ import { scheduleSiteDiscovery } from './companyDirectory/siteDiscovery/siteDisc
 import { scheduleFreehireRepo } from './companyDirectory/freehire/freehireRepoSchedule';
 import { scheduleFreehirePages } from './companyDirectory/freehire/freehirePagesSchedule';
 import { shutdownMaintenance } from './maintenance/maintenanceShutdown';
+import { leaveProcess } from './maintenance/leaveProcess';
+import { busyHeavyReads } from './maintenance/heavyReads/runHeavyRead';
 import { readDiskCapacity } from './vacancies/diskCapacity';
 import { checkpointInWorker, createWalCheckpointer } from './maintenance/walCheckpointer';
 import { createStorePassMark } from './maintenance/storePassMark';
@@ -530,8 +532,9 @@ function shutdown(signal: string): Promise<void> {
       linkedinPoolRepository?.close();
       composed.close();
     },
+    busyReads: busyHeavyReads,
     log,
-    exit: (code) => process.exit(code),
+    exit: (code) => leaveProcess(code, process),
   });
 }
 process.once('SIGINT', () => void shutdown('SIGINT'));
