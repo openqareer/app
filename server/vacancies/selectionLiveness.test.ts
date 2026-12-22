@@ -10,6 +10,7 @@ import {
   LIVENESS_RETRY_MS,
   runSelectionLiveness,
 } from './selectionLiveness';
+import { emptySourceObservations } from './sourceHealthVerdict';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 import { DEFAULT_VACANCY_SOURCES } from './defaultVacancySources';
 import { UNKNOWN_PUBLISHED_AT } from './jsonVacancyRecord';
@@ -50,6 +51,21 @@ function vacancy(id: string, sourceId: string, url: string): UnifiedVacancy {
 }
 const hh = (n: number) => vacancy(`${HH}:${n}`, HH, `https://hh.ru/vacancy/${n}`);
 
+/** B878: «снята» по странице принимается только от источника, прочитанного недавно. */
+function readRecently(pool: SqliteVacancyPoolStore, sourceId: string): void {
+  pool.saveSourceState({
+    sourceId,
+    lastStatus: 'healthy',
+    itemsFoundTotal: 1,
+    itemsActiveTotal: 1,
+    observations: {
+      ...emptySourceObservations(),
+      lastReadingAt: new Date().toISOString(),
+      lastReadingSucceeded: true,
+    },
+  });
+}
+
 function engineOf(
   pool: SqliteVacancyPoolStore,
   answer: (url: string) => { status: number; body: string },
@@ -57,6 +73,7 @@ function engineOf(
   const hhSource = DEFAULT_VACANCY_SOURCES.find((source) => source.id === HH)!;
   const other = { ...hhSource, id: 'src-other', type: 'rss' } as VacancySourceConfig;
   const asked: string[] = [];
+  readRecently(pool, other.id);
   const engine = new MultiSourceVacancyEngine({
     sources: [hhSource, other],
     pool,
@@ -158,6 +175,7 @@ describe('B797: сверка живости верха подборок', () => 
     const url = 'https://www.linkedin.com/jobs/view/1';
     pool.mergeSourceSlice('src-linkedin-guest', [vacancy(id, 'src-linkedin-guest', url)]);
     const asked: string[] = [];
+    readRecently(pool, 'src-linkedin-guest');
     const engine = new MultiSourceVacancyEngine({
       sources: DEFAULT_VACANCY_SOURCES.filter((source) => source.id === 'src-linkedin-guest'),
       pool,

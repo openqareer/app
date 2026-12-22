@@ -94,6 +94,30 @@ describe('удаление индексов-повторов (B878)', () => {
     expect(log.info).not.toHaveBeenCalled();
   });
 
+  it('за один ход проходит столько окон, сколько умещается в срок', () => {
+    vi.useFakeTimers();
+    const stop = scheduleDuplicateIndexDrop(database, log);
+    vi.advanceTimersByTime(10 * 60_000);
+    expect(indexes()).not.toContain('vacancy_semantic_match');
+    expect(indexes()).not.toContain('vacancy_pool_match_recent');
+    expect(vi.getTimerCount()).toBe(0);
+    stop();
+  });
+
+  it('после срока отдаёт ход циклу событий и продолжает', () => {
+    vi.useFakeTimers();
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => (now += 600));
+    const stop = scheduleDuplicateIndexDrop(database, log);
+    vi.advanceTimersByTime(10 * 60_000);
+    expect(indexes()).toContain('vacancy_pool_match_recent');
+    expect(vi.getTimerCount()).toBe(1);
+    vi.advanceTimersByTime(1_000);
+    expect(indexes()).not.toContain('vacancy_pool_match_recent');
+    clock.mockRestore();
+    stop();
+  });
+
   it('прерванный прогрев индекс не теряет, сбой удаления повторяется позже', () => {
     vi.useFakeTimers();
     const exec = vi.spyOn(database, 'exec').mockImplementationOnce(() => {

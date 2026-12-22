@@ -8,6 +8,7 @@ import {
   entryHasText,
   hideNoTextMode,
   publicCatalogEntrySql,
+  textScanWindowSql,
   unhideCatalogText,
 } from './catalogTextHidden';
 
@@ -221,5 +222,41 @@ describe('B891: одно правило «есть текст» для стра�
     db.prepare('DELETE FROM catalog_entries WHERE cluster_id = ?').run('cluster-a');
     const left = db.prepare('SELECT cluster_id FROM catalog_text_hidden').all();
     expect(left).toEqual([{ cluster_id: 'cluster-b' }]);
+  });
+});
+
+describe('B901: окно обхода скрытия', () => {
+  it('идёт по rowid, а не сортирует все открытые карточки по индексу статуса', () => {
+    const db = database([]);
+    const plan = (
+      db.prepare(`EXPLAIN QUERY PLAN ${textScanWindowSql('0')}`).all(0, 500) as Array<{
+        detail: string;
+      }>
+    )
+      .map((row) => row.detail)
+      .join('\n');
+    expect(plan).toContain('INTEGER PRIMARY KEY (rowid>?)');
+    expect(plan).not.toContain('TEMP B-TREE');
+  });
+});
+
+describe('B901: шаг обхода берёт окна подряд, пока не вышло время', () => {
+  const cards = [1, 2, 3, 4, 5].map((n) => ({ id: String(n), summary: TEXT }));
+
+  it('за один вызов проходит все окна, если время есть', () => {
+    const scan = createCatalogTextScan(database(cards), 2, { budgetMs: 100, now: () => 0 });
+    expect(scan.run()).toMatchObject({ passFinished: true });
+  });
+
+  it('время вышло — останавливается после начатого окна', () => {
+    let clock = 0;
+    const scan = createCatalogTextScan(database(cards), 2, {
+      budgetMs: 10,
+      now: () => (clock += 4),
+    });
+    const tally = scan.run();
+    expect(tally.passFinished).toBe(false);
+    expect(tally.scanned).toBeGreaterThan(0);
+    expect(tally.scanned).toBeLessThan(5);
   });
 });

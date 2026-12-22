@@ -8,6 +8,12 @@ const PAGE =
   '<link rel="canonical" href="https://openqareer.com/tariffs">' +
   '<meta property="og:locale" content="ru_RU"></head><body></body></html>';
 
+/** Только русский открыт. */
+const CLOSED: readonly SiteLanguage[] = SITE_LANGUAGES.map((language) => ({
+  ...language,
+  open: language.code === 'ru',
+}));
+
 const withOpen = (...codes: string[]): readonly SiteLanguage[] =>
   SITE_LANGUAGES.map((language) =>
     codes.includes(language.code)
@@ -17,7 +23,7 @@ const withOpen = (...codes: string[]): readonly SiteLanguage[] =>
 
 describe('applyLanguageHead', () => {
   it('не меняет русскую страницу, пока другие языки закрыты', () => {
-    expect(applyLanguageHead(PAGE, { path: '/tariffs', code: 'ru' })).toBe(PAGE);
+    expect(applyLanguageHead(PAGE, { path: '/tariffs', code: 'ru', languages: CLOSED })).toBe(PAGE);
   });
 
   it('закрытому языку ставит lang, canonical на себя и noindex без hreflang', () => {
@@ -53,7 +59,7 @@ describe('карта сайта по языкам', () => {
     buildSitemapFiles({ listings: [], jobs: [], ...(languages ? { languages } : {}) });
 
   it('не выпускает файл, пока языки закрыты', () => {
-    expect(files().map((item) => item.name)).not.toContain('languages-1.xml');
+    expect(files(CLOSED).map((item) => item.name)).not.toContain('languages-1.xml');
   });
 
   it('берёт открытые языки без входа и регистрации', () => {

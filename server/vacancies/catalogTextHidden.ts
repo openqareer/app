@@ -74,7 +74,8 @@ const MIN_EXCERPT_CHARS = 150;
 
 export const POOL_ID_FROM = 'cluster-'.length + 1;
 const WINDOW_ROWS = 500;
-const STEP_BUDGET_MS = 400;
+// B901 22.12: шаг 150 мс раз в 10 с — не больше 10 с за 10 минут (было 39–79 с).
+const STEP_BUDGET_MS = 150;
 
 export interface ScanRow {
   readonly rowid: number;
@@ -151,16 +152,22 @@ export function readyRuSummarySql(database: DatabaseSync): string {
     : '0';
 }
 
+/**
+ * `NOT INDEXED`: иначе план идёт по `catalog_entries_path (status)` и на каждом шаге сортирует все
+ * открытые карточки (прод 22.12: 530–600 мс на 200 строк против 11–19 мс на 500 по rowid).
+ */
+export function textScanWindowSql(ru: string): string {
+  return `SELECT e.rowid AS rowid, e.cluster_id, e.title, e.summary, ${ru} AS ru
+       FROM catalog_entries e NOT INDEXED
+      WHERE e.rowid > ? AND e.status = 'active' AND e.path <> ''
+      ORDER BY e.rowid LIMIT ?`;
+}
+
 function prepareScan(database: DatabaseSync) {
   const ru = readyRuSummarySql(database);
   return {
     // Только каталог: пул (87 ГБ, случайные чтения) открывают лишь для карточек без текста в выжимке.
-    window: database.prepare(
-      `SELECT e.rowid AS rowid, e.cluster_id, e.title, e.summary, ${ru} AS ru
-       FROM catalog_entries e
-      WHERE e.rowid > ? AND e.status = 'active' AND e.path <> ''
-      ORDER BY e.rowid LIMIT ?`,
-    ),
+    window: database.prepare(textScanWindowSql(ru)),
     pool: database.prepare(
       `SELECT json_extract(${poolPayload('p')}, '$.fullDescription') AS full,
             json_extract(${poolPayload('p')}, '$.description') AS short
@@ -199,6 +206,21 @@ function sortWithinBudget(
   return out;
 }
 
+const textScanCursor = (database: DatabaseSync) =>
+  createPassCursor(database, { name: 'catalog-text-hidden', version: '1', accepts: isState });
+
+/** Окна подряд, пока не вышло время или круг: окно по rowid стоит 10–50 мс (B901). */
+function runWindows<T extends { readonly passFinished: boolean }>(
+  step: () => T,
+  budgetMs: number,
+  now: () => number,
+): T {
+  const startedAt = now();
+  let tally = step();
+  while (!tally.passFinished && now() - startedAt < budgetMs) tally = step();
+  return tally;
+}
+
 export function createCatalogTextScan(
   database: DatabaseSync,
   windowRows: number = WINDOW_ROWS,
@@ -208,11 +230,7 @@ export function createCatalogTextScan(
   const now = options.now ?? (() => performance.now());
   registerPoolText(database);
   database.exec(CATALOG_TEXT_HIDDEN_TABLE_SQL);
-  const saved = createPassCursor(database, {
-    name: 'catalog-text-hidden',
-    version: '1',
-    accepts: isState,
-  });
+  const saved = textScanCursor(database);
   const { window, pool, hide, show } = prepareScan(database);
 
   const hasText = (row: ScanRow): boolean => {
@@ -223,7 +241,7 @@ export function createCatalogTextScan(
     return entryHasText({ ...row, full: texts?.full ?? null, short: texts?.short ?? null });
   };
 
-  return {
+  const stepper = {
     /** Одно окно или его начало, пока не вышло время; курсор встаёт после последней разобранной строки. */
     step(): TextScanState & { readonly passFinished: boolean } {
       const state = saved.load() ?? START;
@@ -251,6 +269,7 @@ export function createCatalogTextScan(
       }
     },
   };
+  return { ...stepper, run: () => runWindows(stepper.step, budgetMs, now) };
 }
 
 /** Текст пришёл в пул: карточка возвращается в каталог без ожидания круга обхода. */

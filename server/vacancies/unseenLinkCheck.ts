@@ -1,4 +1,5 @@
 import { probeVacancyLinks, type LinkProbe } from './linkLivenessProbe';
+import { TRUST_EVERY_PAGE, type PageEvidence } from './pageGoneTrust';
 import type { VacancyLink, VacancyPoolStore } from './vacancyPoolStore';
 
 /**
@@ -44,6 +45,12 @@ function pickFromSource(
   return Array.from({ length: UNSEEN_PER_SOURCE }, (_, step) => due[(start + step) % due.length]!);
 }
 
+interface DueLinks {
+  readonly links: readonly VacancyLink[];
+  /** Чья ссылка: пачка идёт по многим источникам, а подтверждение живости — своё у каждого. */
+  readonly sourceOf: ReadonlyMap<string, string>;
+}
+
 /**
  * Ссылки такта — по кругу источников. Раньше каждый такт читал одни и те же самые давние записи
  * пула: площадка без ответа («неизвестно») держала очередь, до остальных она не доходила.
@@ -53,17 +60,20 @@ function nextDue(
   sourceIds: readonly string[],
   walk: UnseenLinkWalk,
   nowMs: number,
-): readonly VacancyLink[] {
+): DueLinks {
   const due: VacancyLink[] = [];
+  const sourceOf = new Map<string, string>();
   const turns = Math.min(sourceIds.length, UNSEEN_SOURCES_PER_TICK);
   for (let turn = 0; turn < turns && due.length < UNSEEN_PROBE_LIMIT; turn += 1) {
     const sourceId = sourceIds[walk.position % sourceIds.length]!;
     walk.position = (walk.position + 1) % sourceIds.length;
     const links =
       pool.loadUnseenLinks?.([sourceId], nowMs - UNSEEN_PROBE_AFTER_MS, UNSEEN_SOURCE_ROWS) ?? [];
-    due.push(...pickFromSource(links, walk, nowMs));
+    const picked = pickFromSource(links, walk, nowMs);
+    picked.forEach((link) => sourceOf.set(link.id, sourceId));
+    due.push(...picked);
   }
-  return due.slice(0, UNSEEN_PROBE_LIMIT);
+  return { links: due.slice(0, UNSEEN_PROBE_LIMIT), sourceOf };
 }
 
 export interface UnseenLinkReport {
@@ -85,9 +95,10 @@ export async function checkUnseenLinks(
   sourceIds: readonly string[],
   walk: UnseenLinkWalk,
   nowMs: number,
+  evidence: PageEvidence = TRUST_EVERY_PAGE,
 ): Promise<UnseenLinkResult> {
   if (!pool.loadUnseenLinks || !pool.markSeen) return EMPTY;
-  const due = nextDue(pool, sourceIds, walk, nowMs);
+  const { links: due, sourceOf } = nextDue(pool, sourceIds, walk, nowMs);
   if (due.length === 0) return EMPTY;
   // Забытые отметки не копятся: дольше срока повтора они ни на что не влияют.
   for (const [id, at] of walk.askedAt) if (nowMs - at >= UNSEEN_REPROBE_MS) walk.askedAt.delete(id);
@@ -96,6 +107,8 @@ export async function checkUnseenLinks(
     sample: due.length,
     concurrency: UNSEEN_CONCURRENCY,
     nowMs,
+    opened: (ids) => ids.forEach((id) => evidence.opened(sourceOf.get(id)!, id, nowMs)),
+    mayRetire: (id) => evidence.mayRetire(sourceOf.get(id)!, id, nowMs),
   });
   if (goneVacancyIds.length > 0) pool.markExpired(goneVacancyIds, census.checkedAt);
   pool.markSeen(openVacancyIds, nowMs);

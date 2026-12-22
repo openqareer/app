@@ -15,6 +15,7 @@ import {
   peopleReferencedIds,
 } from './expiredPurgeReferences';
 import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
+import { dropTextCheckMarks } from './textCheckMarks';
 
 export const EXPIRED_PURGE_AGE_DAYS = 7;
 /** Примеры пробного прогона: по одному на окно, чтобы были из разных мест пула. */
@@ -132,7 +133,10 @@ function statements(database: DatabaseSync) {
       'DELETE FROM vacancy_match_row WHERE id = ?',
       'DELETE FROM vacancy_pool_index WHERE id = ?',
       'DELETE FROM vacancy_pool WHERE id = ?',
-    ].map((sql) => database.prepare(sql)),
+    ]
+      .map((sql) => database.prepare(sql))
+      // B901: отметки «уже проверено» без вакансии не нужны.
+      .concat(dropTextCheckMarks(database)),
   };
 }
 

@@ -14,6 +14,7 @@ import {
 import { retryOnSqliteBusy } from '../data/sqliteBusyRetry';
 import { writeCoverLetterBody, type WrittenLetterBody } from './vacancyLetterBody';
 import { translateLetterFacts } from '../domain/letterFactTranslation';
+import { placesAwaitReview } from '../domain/resumeImportReview';
 import { letterFactsToTranslate, withTranslatedStatements } from '../domain/letterResults';
 import type { RouteDeps } from './deps';
 import { snapshotWithDescription } from './applicationVacancyText';
@@ -709,7 +710,9 @@ const handlePrepareLetterResume = async (deps: ResumeEditDeps, request: FastifyR
       return { data: { resumeAvailable: state.available, resumeKind: state.kind, ready: false, versionId: null }, meta: { requestId: request.id } };
     }
     const state = await prepareLetterResume(deps, candidate.id, cluster, await prepareVacancyLang(deps, candidate.id, cluster));
-    return { data: { resumeAvailable: state.available, resumeKind: state.kind, ready: state.available, versionId: state.versionId, replaceable: replaceableApplication(deps, candidate.id, vacancyId) !== null }, meta: { requestId: request.id } };
+    const snapshot = candidateStore.getSnapshot(candidate.id);
+    const awaitsReview = !state.available && placesAwaitReview(snapshot.resume, snapshot.memory);
+    return { data: { resumeAvailable: state.available, resumeKind: state.kind, ready: state.available, awaitsReview, versionId: state.versionId, replaceable: replaceableApplication(deps, candidate.id, vacancyId) !== null }, meta: { requestId: request.id } };
   } catch (error) {
     if (error instanceof ResumeSnapshotError) return resumeSnapshotFailed(deps, reply, request, candidate.id, error);
     throw error;
