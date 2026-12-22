@@ -248,15 +248,18 @@ describe('openqareer-env-set: дозаполнение текстов (B891)', (
     writeFileSync(file, '');
     return file;
   };
-  it('флаг принимает только on и off', () => {
-    const file = fresh();
-    for (const value of ['on', 'off']) {
-      expect(run(`OPENQAREER_TEXT_FILL=${value}\n`, file)).toContain('set');
-    }
-    for (const value of ['1', 'true', 'ON', '']) {
-      expect(() => run(`OPENQAREER_TEXT_FILL=${value}\n`, file)).toThrow(/unexpected shape/u);
-    }
-  });
+  it.each(['OPENQAREER_TEXT_FILL', 'OPENQAREER_TEXT_FETCH_THREAD'])(
+    'флаг %s принимает только on и off',
+    (key) => {
+      const file = fresh();
+      for (const value of ['on', 'off']) {
+        expect(run(`${key}=${value}\n`, file)).toContain('set');
+      }
+      for (const value of ['1', 'true', 'ON', '']) {
+        expect(() => run(`${key}=${value}\n`, file)).toThrow(/unexpected shape/u);
+      }
+    },
+  );
   it('размер пачки Oracle — 2–50, выключается 0 или off', () => {
     const file = fresh();
     for (const value of ['2', '10', '50', '0', 'off']) {

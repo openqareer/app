@@ -1,11 +1,15 @@
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { extractSkillsFromText } from '../connectors/telegramChannelParser';
-import { readBounded } from './boundedBody';
 import { askBulk, BulkQueue, type BulkAnswer, type BulkCard } from './bulkText';
+import {
+  fetchWorkdayDetail,
+  type WorkdayDetailFetch,
+  type WorkdayDetailResponse,
+} from './detailFetch';
 import {
   detailTextSourceFor,
   isDetailTextSource,
-  type DetailFormat,
+  type BoardPace,
   type DetailTextSource,
 } from './detailTextSources';
 import { WORKDAY_SOURCE_PREFIX } from './workdayBoardSources';
@@ -37,28 +41,13 @@ const DESCRIPTION_SNIPPET_CHARS = 500;
 const DEFAULT_PER_SOURCE = 2;
 const DEFAULT_MAX_ATTEMPTS = 3;
 const DEFAULT_DELAY_MS = 1_500;
-const DETAIL_TIMEOUT_MS = 20_000;
 /** B891: тексты списка пишутся порциями с паузой: 50 одной транзакцией дают стоянку. */
 const BULK_WRITE_CHUNK = 10;
 const BULK_WRITE_PAUSE_MS = 250;
 /** B891: предел разбора одного списка; что не успело, спрашивается снова без попытки. */
 const BULK_PARSE_MS = 5_000;
-const USER_AGENT = 'Mozilla/5.0 (compatible; openqareer/1.0; +https://openqareer.com)';
-const ACCEPT: Readonly<Record<DetailFormat, string>> = {
-  json: 'application/json',
-  html: 'text/html,application/xhtml+xml',
-};
 
-export interface WorkdayDetailResponse {
-  readonly status: number;
-  readonly payload?: unknown;
-}
-
-/** `payload` — разобранный JSON для `json` и строка страницы для `html`. */
-export type WorkdayDetailFetch = (
-  url: string,
-  format: DetailFormat,
-) => Promise<WorkdayDetailResponse>;
+export { fetchWorkdayDetail, type WorkdayDetailFetch, type WorkdayDetailResponse };
 
 /** Ровно то, что шагу нужно от хранилища пула. */
 export interface WorkdayDescriptionPool {
@@ -71,6 +60,8 @@ export interface WorkdayDescriptionPool {
   markExpired(vacancyIds: readonly string[], atIso: string): number;
   /** B891: площадки с карточкой, которую открыл человек; её читают всегда. Один запрос на такт. */
   sourcesWithPriority?(): readonly string[];
+  /** B886: площадки, у которых есть записи в очереди на текст; без метода обходятся все подряд. */
+  sourcesNeedingText?(): ReadonlySet<string>;
   /** B891: ворота дозаполнения для журнала; без них журнал молчит о причине простоя. */
   textFillGateState?(): { open: boolean; wal: boolean; room: boolean; walMb: number };
   /** B891: текст записан; скрытая «без текста» карточка возвращается в каталог. */
@@ -166,19 +157,6 @@ export function withWorkdayText(vacancy: UnifiedVacancy, fullText: string): Unif
   };
 }
 
-export const fetchWorkdayDetail: WorkdayDetailFetch = async (url, format) => {
-  const res = await fetch(url, {
-    headers: { 'User-Agent': USER_AGENT, Accept: ACCEPT[format] },
-    signal: AbortSignal.timeout(DETAIL_TIMEOUT_MS),
-  });
-  if (!res.ok) {
-    await res.body?.cancel().catch(() => undefined);
-    return { status: res.status };
-  }
-  const body = await readBounded(res);
-  return { status: res.status, payload: format === 'json' ? (JSON.parse(body) as unknown) : body };
-};
-
 interface SourceAt {
   readonly sourceId: string;
   readonly position: number;
@@ -190,9 +168,9 @@ type Outcome = 'loaded' | 'gone' | 'failed' | 'throttled' | 'offline';
 /** Тексты досок-близнецов (один хост, два сайта) держатся в памяти недолго: хватает на соседний такт. */
 const TEXT_BY_URL_MAX = 500;
 
-/** Хост доски семейства: `ats-oracle-<хост>/<сайт>` → `<хост>`. */
-function hostOf(sourceId: string, familyId: string): string {
-  return sourceId.slice(familyId.length + 1).split('/')[0] ?? sourceId;
+/** Хост доски семейства: общий для площадки или из id: `ats-oracle-<хост>/<сайт>` → `<хост>`. */
+function hostKey(sourceId: string, pace: BoardPace): string {
+  return pace.host ?? `${pace.id}|${sourceId.slice(pace.id.length + 1).split('/')[0]}`;
 }
 
 /** Досок с открытой человеком карточкой за такт, сверх счёта семейства. */
@@ -259,6 +237,9 @@ export class WorkdayDescriptionBackfill {
   private readonly familyPerTick: number | undefined;
   private readonly bulkSize: number;
   private readonly loopStallMs: () => number;
+  private readonly maxInFlight: number;
+  /** B886: запросы идут в потоке — общий темп действует и для `threadPace`. */
+  private readonly threaded: boolean;
   /** B891: текст карточки по адресу: одна карточка — один запрос, даже если она лежит на двух досках. */
   private readonly textByUrl = new Map<string, string>();
   /** B891: когда хост семейства можно спрашивать снова. */
@@ -301,6 +282,11 @@ export class WorkdayDescriptionBackfill {
     bulkSize?: number;
     /** B891: самая долгая стоянка цикла событий за последние секунды (уже снятое значение монитора). */
     loopStallMs?: () => number;
+    /**
+     * B886: сколько досок семейств может быть в работе сразу — от запроса до записи. Пока основной
+     * процесс стоит, готовые ответы копятся в пределах этого числа, новых запросов нет.
+     */
+    maxInFlight?: number;
   }) {
     this.pool = options.pool;
     this.sourceIds = options.sourceIds;
@@ -318,6 +304,8 @@ export class WorkdayDescriptionBackfill {
     this.familyPerTick = options.familyPerTick;
     this.bulkSize = options.bulkSize ?? 0;
     this.loopStallMs = options.loopStallMs ?? (() => 0);
+    this.maxInFlight = options.maxInFlight ?? Number.POSITIVE_INFINITY;
+    this.threaded = options.maxInFlight !== undefined;
   }
 
   /**
@@ -380,6 +368,11 @@ export class WorkdayDescriptionBackfill {
     return { gate, gateChanged };
   }
 
+  private paceOf(sourceId: string): BoardPace | undefined {
+    const source = detailTextSourceFor(sourceId);
+    return source?.family ?? (this.threaded ? source?.threadPace : undefined);
+  }
+
   private loopCalm(): boolean {
     return this.loopStallMs() < LOOP_STALL_SKIP_MS;
   }
@@ -400,10 +393,13 @@ export class WorkdayDescriptionBackfill {
     const room = this.hasRoom();
     const mass = this.massFill() && this.loopCalm();
     const priority = new Set(this.pool.sourcesWithPriority?.() ?? []);
+    const needing = this.pool.sourcesNeedingText?.();
     const eligible = this.sourceIds()
       .map((sourceId, position) => ({ sourceId, position }))
       .filter(({ sourceId }) => isDetailTextSource(sourceId) && !this.inFlight.has(sourceId))
       .filter(({ sourceId }) => (this.nextDueAt.get(sourceId) ?? 0) <= nowMs)
+      // Без записей в очереди спрашивать нечего; место обхода не зависит от перезапуска.
+      .filter(({ sourceId }) => !needing || needing.has(sourceId) || priority.has(sourceId))
       .filter(({ sourceId }) => {
         // B891: сторож и флаг — только для семейств досок; прежние источники работают как до него.
         // Открытую человеком карточку семейства читают всегда.
@@ -416,7 +412,7 @@ export class WorkdayDescriptionBackfill {
     const due = this.withinFamilyPace(eligible, nowMs, priority);
     // Доска семейства, выбранная счётом `perTick`, — работа, а не проба: бюджет проб на неё не действует.
     const isProbe = ({ sourceId }: SourceAt) =>
-      detailTextSourceFor(sourceId)?.family === undefined &&
+      this.paceOf(sourceId) === undefined &&
       (this.idle.has(sourceId) || !this.nextDueAt.has(sourceId));
     const probes = due.filter(isProbe);
     return {
@@ -443,17 +439,22 @@ export class WorkdayDescriptionBackfill {
     // Хост, чей запрос ещё идёт, в этот тик не берётся.
     const hosts = new Set<string>();
     for (const sourceId of this.inFlight) {
-      const kind = detailTextSourceFor(sourceId)?.family;
-      if (kind) hosts.add(`${kind.id}|${hostOf(sourceId, kind.id)}`);
+      const kind = this.paceOf(sourceId);
+      if (kind) hosts.add(hostKey(sourceId, kind));
     }
+    const busy = hosts.size;
     let urgent = 0;
-    const family = (item: SourceAt) => detailTextSourceFor(item.sourceId)?.family;
+    const family = (item: SourceAt) => this.paceOf(item.sourceId);
     const ordered = eligible
       .filter((item) => family(item) !== undefined)
-      .sort((a, b) => this.dueRank(a.sourceId) - this.dueRank(b.sourceId));
+      .sort(
+        (a, b) =>
+          Number(priority.has(b.sourceId)) - Number(priority.has(a.sourceId)) ||
+          this.dueRank(a.sourceId) - this.dueRank(b.sourceId),
+      );
     for (const item of ordered) {
       const kind = family(item)!;
-      const host = `${kind.id}|${hostOf(item.sourceId, kind.id)}`;
+      const host = hostKey(item.sourceId, kind);
       if (hosts.has(host) || (this.hostDueAt.get(host) ?? 0) > nowMs) continue;
       if (priority.has(item.sourceId)) {
         // Открытая человеком карточка обходит флаг и счёт семейства, но не паузу хоста и не предел.
@@ -463,6 +464,7 @@ export class WorkdayDescriptionBackfill {
         chosen.add(item.sourceId);
         continue;
       }
+      if (busy + chosen.size >= this.maxInFlight) continue;
       const count = taken.get(kind.id) ?? 0;
       if (count >= (this.familyPerTick ?? kind.perTick)) continue;
       hosts.add(host);
@@ -472,9 +474,13 @@ export class WorkdayDescriptionBackfill {
     return eligible.filter((item) => family(item) === undefined || chosen.has(item.sourceId));
   }
 
-  /** Спрошенные доски идут по сроку (давно подошедший — первым), ни разу не спрошенные — после них. */
+  /**
+   * Спрошенные доски идут по сроку (давно подошедший — первым), ни разу не спрошенные — после них.
+   * B886: в потоке берутся только доски с работой, и неспрошенная идёт первой: иначе одна доска
+   * держала бы общий хост, пока не кончится.
+   */
   private dueRank(sourceId: string): number {
-    return this.nextDueAt.get(sourceId) ?? Number.MAX_SAFE_INTEGER;
+    return this.nextDueAt.get(sourceId) ?? (this.threaded ? -1 : Number.MAX_SAFE_INTEGER);
   }
 
   private idlePauseMs(): number {
@@ -497,12 +503,8 @@ export class WorkdayDescriptionBackfill {
       ? source.intervalMs! + Math.round(this.random() * (source.intervalJitterMs ?? 0))
       : this.defaultIntervalMs;
     this.nextDueAt.set(sourceId, this.now() + interval);
-    if (source?.family) {
-      this.hostDueAt.set(
-        `${source.family.id}|${hostOf(sourceId, source.family.id)}`,
-        this.now() + interval,
-      );
-    }
+    const pace = this.paceOf(sourceId);
+    if (pace) this.hostDueAt.set(hostKey(sourceId, pace), this.now() + interval);
     const batch = await this.nextBatch(sourceId, source, paced);
     if (batch.length === 0) {
       this.idle.add(sourceId);
@@ -517,6 +519,8 @@ export class WorkdayDescriptionBackfill {
     if (outcomes.includes('throttled')) {
       const pause = source?.throttlePauseMs ?? DEFAULT_THROTTLE_PAUSE_MS;
       this.nextDueAt.set(sourceId, this.now() + pause);
+      // Просьба остановиться — от хоста: остальные его доски тоже ждут.
+      if (pace) this.hostDueAt.set(hostKey(sourceId, pace), this.now() + pause);
     }
     // Площадка молчит о тексте: пауза на часы; после неё одна проба.
     if ((this.noTextStreak.get(sourceId) ?? 0) >= NO_TEXT_STREAK) {

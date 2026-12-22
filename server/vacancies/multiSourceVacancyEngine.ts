@@ -525,7 +525,13 @@ export class MultiSourceVacancyEngine {
   private readonly laneStartBudgetMs: number;
   /** B903: хост, ответивший 429, отдыхает до этого момента. */
   private readonly hostPausedUntil = new Map<string, number>();
-  private lastTickStats: SyncTickStats = { selected: 0, synced: 0, errors: 0, deferred: 0, durationMs: 0 };
+  private lastTickStats: SyncTickStats = {
+    selected: 0,
+    synced: 0,
+    errors: 0,
+    deferred: 0,
+    durationMs: 0,
+  };
   private readonly signal?: AbortSignal;
   private readonly stopReadingGraceMs: number;
   /**
@@ -573,6 +579,7 @@ export class MultiSourceVacancyEngine {
   private readonly descriptionLoader?: VacancyDescriptionLoader;
   private readonly descriptionLoads = new Map<string, Promise<VacancyDescriptionLoadResult>>();
   private readonly workdayDetailFetch?: WorkdayDetailFetch;
+  private readonly textFetchThread?: WorkdayDetailFetch;
   private workdayDescriptions?: WorkdayDescriptionBackfill;
   private hhCatalogText?: HhCatalogTextBackfill;
   private lastHhSideStepAt = 0;
@@ -591,6 +598,8 @@ export class MultiSourceVacancyEngine {
     recluster?: ReclusterMode;
     /** Роли кандидатов для очереди текста hh (02.11); без них очередь — каталог и пул. */
     workdayDetailFetch?: WorkdayDetailFetch;
+    /** B886: запрос и разбор текста в отдельном потоке; без него — прежний путь. */
+    textFetchThread?: WorkdayDetailFetch;
     /** Источник сейчас нельзя опрашивать (пауза бюджета LinkedIn): место в волне не занимает. */
     holdSource?: (source: VacancySourceConfig) => boolean;
     loadRequestedSource?: (sourceId: string) => VacancySourceConfig | undefined;
@@ -624,6 +633,7 @@ export class MultiSourceVacancyEngine {
     this.linkedinProbe = options?.linkedinProbe;
     this.descriptionLoader = options?.descriptionLoader;
     this.workdayDetailFetch = options?.workdayDetailFetch;
+    this.textFetchThread = options?.textFetchThread;
     // Source state is a small bounded registry, unlike the vacancy/cluster
     // pool. Load it immediately so the HTTP admin surface can show a durable
     // manual-sync request without hydrating any pool rows (B231).
@@ -796,10 +806,7 @@ export class MultiSourceVacancyEngine {
       this.clusterBuilder = new IncrementalClusterBuilder([]);
       return;
     }
-    if (
-      this.clusters.length === 0 &&
-      this.poolHasClusters()
-    ) {
+    if (this.clusters.length === 0 && this.poolHasClusters()) {
       this.clusters = typeof this.pool.loadClusters === 'function' ? this.pool.loadClusters() : [];
     }
     const initialLen = this.clusters.length;
@@ -1518,6 +1525,9 @@ export class MultiSourceVacancyEngine {
         markExpired: (ids, atIso) => pool.markExpired(ids, atIso),
         sourcesWithPriority: () => pool.sourcesWithDetailTextPriority?.() ?? [],
         textArrived: (id) => pool.unhideCatalogText?.(id),
+        ...(this.textFetchThread && pool.sourcesNeedingText
+          ? { sourcesNeedingText: () => pool.sourcesNeedingText!() }
+          : {}),
         textFillGateState: () =>
           pool.textFillGateState?.() ?? { open: true, wal: true, room: true, walMb: 0 },
       },
@@ -1528,8 +1538,7 @@ export class MultiSourceVacancyEngine {
       // Такт воркера — 10 с; источник без своего темпа спрашивается раз в 20 с.
       defaultIntervalMs: 20_000,
       hasRoom: () => pool.hasRoomForTextBackfill?.() ?? true,
-      // B891: стоянка цикла в последние 30 с обрывает запросы по таймауту; значение снимает монитор процесса.
-      loopStallMs: () => recentEventLoopStallMs(30_000),
+      ...textFetchOptions(this.textFetchThread),
       // B891: массовый проход ats-oracle включает владелец (`OPENQAREER_TEXT_FILL=on`); темп — число досок за такт.
       massFill: () => process.env.OPENQAREER_TEXT_FILL === 'on',
       ...textFillPerTick(process.env.OPENQAREER_TEXT_FILL_PER_TICK),
@@ -1556,10 +1565,7 @@ export class MultiSourceVacancyEngine {
     ) {
       return;
     }
-    if (
-      this.clusters.length === 0 &&
-      this.poolHasClusters()
-    ) {
+    if (this.clusters.length === 0 && this.poolHasClusters()) {
       if (options.hydrateDisk === false && typeof this.pool.loadClustersPage === 'function') {
         return;
       }
@@ -2399,10 +2405,7 @@ export class MultiSourceVacancyEngine {
   }
 
   private ensureLoadedClusters(): void {
-    if (
-      this.clusters.length === 0 &&
-      this.poolHasClusters()
-    ) {
+    if (this.clusters.length === 0 && this.poolHasClusters()) {
       this.clusters = typeof this.pool.loadClusters === 'function' ? this.pool.loadClusters() : [];
       this.clusterBuilder = new IncrementalClusterBuilder(this.clusters);
     }
@@ -2702,7 +2705,8 @@ export class MultiSourceVacancyEngine {
     for (const outcome of outcomes) {
       if (outcome.status !== 'error' || !/\b429\b/.test(outcome.message ?? '')) continue;
       const source = this.sources.get(outcome.sourceId);
-      if (source) this.hostPausedUntil.set(sourceHost(source), Date.now() + HOST_RATE_LIMIT_PAUSE_MS);
+      if (source)
+        this.hostPausedUntil.set(sourceHost(source), Date.now() + HOST_RATE_LIMIT_PAUSE_MS);
     }
   }
 
@@ -3065,10 +3069,28 @@ function yieldTurn(): Promise<void> {
   return new Promise<void>((resolve) => setImmediate(resolve));
 }
 
+/** B886: досок в работе сразу. Замер 22.12: 16 списков по 1,7 МБ разом добавили процессу 160–190 МБ. */
+const TEXT_FETCH_MAX_IN_FLIGHT = 8;
+
 /** B891: досок за такт из env; пусто, не число или вне 1–16 — без значения (берётся число читалки). */
 export function textFillPerTick(raw: string | undefined): { familyPerTick?: number } {
   const value = /^\d{1,2}$/u.test(raw ?? '') ? Number(raw) : NaN;
   return value >= 1 && value <= 16 ? { familyPerTick: value } : {};
+}
+
+/**
+ * B891: стоянка цикла в последние 30 с обрывает запросы по таймауту; значение снимает монитор процесса.
+ * B886: в своём потоке запросы от стоянки не зависят, и такт её не ждёт.
+ */
+function textFetchOptions(
+  thread: WorkdayDetailFetch | undefined,
+): Pick<
+  ConstructorParameters<typeof WorkdayDescriptionBackfill>[0],
+  'fetchDetail' | 'maxInFlight' | 'loopStallMs'
+> {
+  return thread
+    ? { fetchDetail: thread, maxInFlight: TEXT_FETCH_MAX_IN_FLIGHT }
+    : { loopStallMs: () => recentEventLoopStallMs(30_000) };
 }
 
 /** B891: размер пачки списочного запроса (2–50); иное значение — по одной карточке. */
