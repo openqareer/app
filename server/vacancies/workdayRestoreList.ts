@@ -1,6 +1,8 @@
 /**
- * B878 22.12: вакансии сайтов компаний, снятые по адресу Workday без имени доски, которые
- * сама доска 22.12 подтвердила открытыми (тот же номер и название). Пара: id и адрес с доской.
+ * B878 22.12: вакансии, снятые по адресу Workday без имени доски, которые сама доска
+ * 22.12 подтвердила открытыми (тот же номер и название). Пара: id и адрес с доской.
+ * Не возвращаются: чужой работодатель на доске (Bci, Puma, Greystone, Tapestry) и записи,
+ * у которых id не номер вакансии (University of Sydney, F5).
  */
 export const WORKDAY_RESTORE: ReadonlyArray<readonly [id: string, url: string]> = [
   [
@@ -9,7 +11,7 @@ export const WORKDAY_RESTORE: ReadonlyArray<readonly [id: string, url: string]> 
   ],
   [
     'src-accenture:R00279776',
-    'https://accenture.wd103.myworkdayjobs.com/AvanadeLeadershipCareers/job/Milano/Stage-in-area-Consulting_R00279776',
+    'https://accenture.wd103.myworkdayjobs.com/AccentureCareers/job/Milano/Stage-in-area-Consulting_R00279776',
   ],
   [
     'src-accenture:R00337569',
@@ -17,7 +19,7 @@ export const WORKDAY_RESTORE: ReadonlyArray<readonly [id: string, url: string]> 
   ],
   [
     'src-accenture:R00351665',
-    'https://accenture.wd103.myworkdayjobs.com/AvanadeCareers/job/Sao-Paulo-Torre-Paineira/Analista-Pleno-de-Engenharia-de-Dados_R00351665',
+    'https://accenture.wd103.myworkdayjobs.com/AccentureCareers/job/Sao-Paulo-Torre-Paineira/Analista-Pleno-de-Engenharia-de-Dados_R00351665',
   ],
   [
     'src-accenture:R00367776',
@@ -36,80 +38,12 @@ export const WORKDAY_RESTORE: ReadonlyArray<readonly [id: string, url: string]> 
     'https://risepoint.wd503.myworkdayjobs.com/Risepoint/job/US---Remote/VP--Marketing---Ops-Strategy_JR101414',
   ],
   [
-    'src-company-site-bci-seguros-careers-careers:JR101453',
-    'https://bci.wd10.myworkdayjobs.com/BCI_Careers/job/Victoria-BC/Security-Engineer-II-III_JR101453',
-  ],
-  [
-    'src-company-site-bci-seguros-careers-careers:JR101625',
-    'https://bci.wd10.myworkdayjobs.com/BCI_Careers/job/Vancouver-BC/Vice-President--Technology-Operations_JR101625-1',
-  ],
-  [
-    'src-company-site-bci-seguros-careers-careers:JR101654',
-    'https://bci.wd10.myworkdayjobs.com/BCI_Careers/job/Victoria-BC/Manager--DevSecOps_JR101654',
-  ],
-  [
-    'src-company-site-bci-seguros-careers-careers:JR101660',
-    'https://bci.wd10.myworkdayjobs.com/BCI_Careers/job/Victoria-BC/Director--Talent-Development--Culture---Change-Management_JR101660-1',
-  ],
-  [
-    'src-company-site-bci-seguros-careers-careers:JR101661',
-    'https://bci.wd10.myworkdayjobs.com/BCI_Careers/job/Victoria-BC/Senior-Recruiter_JR101661-1',
-  ],
-  [
-    'src-company-site-bci-seguros-careers-careers:JR101662',
-    'https://bci.wd10.myworkdayjobs.com/BCI_Careers/job/Victoria-BC/Senior-Analyst-Associate--Investment-Accounting---Reporting_JR101662',
-  ],
-  [
-    'src-company-site-bci-seguros-careers-careers:JR101681',
-    'https://bci.wd10.myworkdayjobs.com/BCI_Careers/job/Victoria-BC/Analyst---Senior-Analyst--Liquidity---Counterparty-Risk-Management_JR101681',
-  ],
-  [
-    'src-company-site-bci-seguros-careers:JR101453',
-    'https://bci.wd10.myworkdayjobs.com/BCI_Careers/job/Victoria-BC/Security-Engineer-II-III_JR101453',
-  ],
-  [
-    'src-company-site-bci-seguros-careers:JR101625',
-    'https://bci.wd10.myworkdayjobs.com/BCI_Careers/job/Vancouver-BC/Vice-President--Technology-Operations_JR101625-1',
-  ],
-  [
-    'src-company-site-bci-seguros-careers:JR101654',
-    'https://bci.wd10.myworkdayjobs.com/BCI_Careers/job/Victoria-BC/Manager--DevSecOps_JR101654',
-  ],
-  [
-    'src-company-site-bci-seguros-careers:JR101660',
-    'https://bci.wd10.myworkdayjobs.com/BCI_Careers/job/Victoria-BC/Director--Talent-Development--Culture---Change-Management_JR101660-1',
-  ],
-  [
-    'src-company-site-bci-seguros-careers:JR101661',
-    'https://bci.wd10.myworkdayjobs.com/BCI_Careers/job/Victoria-BC/Senior-Recruiter_JR101661-1',
-  ],
-  [
-    'src-company-site-bci-seguros-careers:JR101662',
-    'https://bci.wd10.myworkdayjobs.com/BCI_Careers/job/Victoria-BC/Senior-Analyst-Associate--Investment-Accounting---Reporting_JR101662',
-  ],
-  [
-    'src-company-site-bci-seguros-careers:JR101681',
-    'https://bci.wd10.myworkdayjobs.com/BCI_Careers/job/Victoria-BC/Analyst---Senior-Analyst--Liquidity---Counterparty-Risk-Management_JR101681',
-  ],
-  [
-    'src-company-site-bci-seguros:JR101625',
-    'https://bci.wd10.myworkdayjobs.com/BCI_Careers/job/Vancouver-BC/Vice-President--Technology-Operations_JR101625-1',
-  ],
-  [
     'src-company-site-caat-pension-plan:JR100204',
     'https://caatpension.wd10.myworkdayjobs.com/Careers/job/Toronto-ON/HRIS-Analyst_JR100204',
   ],
   [
     'src-company-site-crystal:R0004955',
-    'https://employeeownedbrands.wd501.myworkdayjobs.com/Apache_Stainless/job/Hiawatha-IA/Test-Engineer_R0004955',
-  ],
-  [
-    'src-company-site-greystone-technology:JR0000165',
-    'https://greyco.wd108.myworkdayjobs.com/HHAD/job/Atlanta-GA/Senior-FHA-Healthcare-Underwriter_JR0000165',
-  ],
-  [
-    'src-company-site-greystone-technology:JR0000167',
-    'https://greyco.wd108.myworkdayjobs.com/HHAD/job/Massachusetts----Remote/Senior-Capital-Officer_JR0000167',
+    'https://employeeownedbrands.wd501.myworkdayjobs.com/Crystal/job/Hiawatha-IA/Test-Engineer_R0004955',
   ],
   [
     'src-company-site-infios-careers-careers-careers:JR102769',
@@ -208,44 +142,28 @@ export const WORKDAY_RESTORE: ReadonlyArray<readonly [id: string, url: string]> 
     'https://infios.wd502.myworkdayjobs.com/Infios/job/Bad-Nauheim-Germany/Linux-Engineer--m-w-d-_JR103096',
   ],
   [
-    'src-company-site-puma-biotechnology:R44793',
-    'https://puma.wd502.myworkdayjobs.com/Jobs_at_Puma/job/PUMA-Way-Headquarters/Lead-Commerce-Platform_R44793',
-  ],
-  [
-    'src-company-site-puma-biotechnology:R44797',
-    'https://puma.wd502.myworkdayjobs.com/Jobs_at_Puma/job/PUMA-Way-Headquarters/Head-of-Product-Entry-Points---Product_R44797',
-  ],
-  [
-    'src-company-site-puma-biotechnology:R44825',
-    'https://puma.wd502.myworkdayjobs.com/Jobs_at_Puma/job/PUMA-Way-Central-Europe/Director-Marketing-Cluster-Central_R44825',
-  ],
-  [
-    'src-company-site-puma-s:R44713',
-    'https://puma.wd502.myworkdayjobs.com/Jobs_at_Puma/job/PUMA-Boston-International-Office/Senior-Global-Go-To-Market-Manager-Running-Footwear_R44713-1',
-  ],
-  [
     'src-company-site-swbc:R0015714',
-    'https://swbc.wd1.myworkdayjobs.com/SWBCMortgageGroup/job/San-Antonio-TX/Manager-Revenue-Accounting_R0015714',
-  ],
-  [
-    'src-company-site-tapestry-360-health:JR24790',
-    'https://tapestry.wd108.myworkdayjobs.com/Tapestry_Careers/job/San-Marcos-Texas-USA-San-Marcos---Coach/Assistant-Store-Manager-I_JR24790',
-  ],
-  [
-    'src-company-site-university-of-sydney:Continuing',
-    'https://usyd.wd105.myworkdayjobs.com/USYD_EXTERNAL_CAREER_SITE/job/Brownlow-Hill/Senior-Lecturer--Education-Focused----Veterinary-Clinical-Skills_0158794-1',
-  ],
-  [
-    'src-company-site-university-of-sydney:Fixed Term (Fixed Term)',
-    'https://usyd.wd105.myworkdayjobs.com/USYD_EXTERNAL_CAREER_SITE/job/Camperdown-Campus/Associate-Director--Prospect-Development_0161016-2',
+    'https://swbc.wd1.myworkdayjobs.com/swbccareers/job/San-Antonio-TX/Manager-Revenue-Accounting_R0015714',
   ],
   [
     'src-company-site-vantiva-careers:JR100561',
     'https://vantiva.wd103.myworkdayjobs.com/vantiva/job/Lisbon/Demand-Planning-Analyst_JR100561-1',
   ],
   [
+    'src-company-site-vantiva-careers:JR100562',
+    'https://vantiva.wd103.myworkdayjobs.com/vantiva/job/Lisbon/Sales-Support-Orders-Administrator_JR100562',
+  ],
+  [
     'src-company-site-vantiva-careers:JR100563',
     'https://vantiva.wd103.myworkdayjobs.com/vantiva/job/Germany/Sales-Director--Europe_JR100563',
+  ],
+  [
+    'src-company-site-vantiva-careers:JR100575',
+    'https://vantiva.wd103.myworkdayjobs.com/vantiva/job/Lisbon/Senior-Databricks-Engineer---AI---Data-Platform_JR100575',
+  ],
+  [
+    'src-company-site-vantiva-careers:JR100604',
+    'https://vantiva.wd103.myworkdayjobs.com/vantiva/job/Lisbon/SAP-SD---MM-Project-Manager_JR100604',
   ],
   [
     'src-company-site-vantiva:JR100561',
@@ -338,13 +256,5 @@ export const WORKDAY_RESTORE: ReadonlyArray<readonly [id: string, url: string]> 
   [
     'src-darktrace-ai:JR102639',
     'https://darktrace.wd3.myworkdayjobs.com/DarktaceExternal/job/London-Office-United-Kingdom/Solutions-Engineer_JR102639',
-  ],
-  [
-    'src-nginx-f5-web-infra-open-source:0',
-    'https://ffive.wd5.myworkdayjobs.com/f5jobs/job/San-Jose/NVIDIA-AI-Infrastructure-Global-Architect_RP1038393',
-  ],
-  [
-    'src-nginx-f5-web-infra-open-source:1',
-    'https://ffive.wd5.myworkdayjobs.com/f5jobs/job/Shanghai/Sr-Channel-Account-Manager-Shanghai-_RP1039474',
   ],
 ];

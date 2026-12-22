@@ -1,4 +1,5 @@
 import { silenceCaseTwin } from './caseTwinBoards';
+import { detachRecordByOwnKeys, replacePrimaryUrl } from './restoredAddress';
 import { logGoneEvidence } from './goneEvidence';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
 import { PLACE_ROW_LIMIT, type PlaceCountRow } from './conditionPlaceCounts';
@@ -1832,13 +1833,20 @@ export class MultiSourceVacancyEngine {
     this.pool.markSeen?.(ids, Date.now());
   }
 
-  /** B878: снятая по адресу без доски возвращается уже с адресом, который открывается. */
+  /**
+   * B878: снятая по адресу без доски возвращается уже с адресом, который открывается.
+   * Порядок важен: сначала прежняя группа отпускает запись (она держит старый адрес и
+   * сама на новый его не меняет), потом пишется адрес, и только затем возврат и сведение.
+   */
   public restoreWithUrl(id: string, url: string): void {
+    const buried = this.pool.getVacancyIncludingExpired?.(id);
+    if (!buried) return;
+    const keyed = this.reclusterMode.mode === 'keyed';
+    if (keyed) detachRecordByOwnKeys(this.keyedStore(), buried);
+    const provenance = { ...buried.provenance, sourceUrl: url };
+    this.pool.mergeSourceSlice(buried.provenance.sourceId, [{ ...buried, url, provenance }]);
     this.reopenFalselyGone([id]);
-    const vacancy = this.pool.getVacancy(id);
-    if (!vacancy) return;
-    const provenance = { ...vacancy.provenance, sourceUrl: url };
-    this.pool.mergeSourceSlice(vacancy.provenance.sourceId, [{ ...vacancy, url, provenance }]);
+    if (keyed) replacePrimaryUrl(this.keyedStore(), id, buried.url, url);
   }
 
   private retireGone(id: string): void {
