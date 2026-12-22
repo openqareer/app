@@ -1,10 +1,10 @@
 import { t } from '../../../../../shared/i18n/t';
 import { Link } from '../../kit';
 import { buildNodePath } from '../../routes';
-import type { SavedBeyondPool } from './savedBeyondPool';
+import type { SavedVacancy } from './savedReads';
 
 /** Снятые с площадки сохранённые: название, работодатель и слова «Вакансия закрыта». */
-export function SavedClosed({ rows }: { readonly rows: readonly SavedBeyondPool[] }) {
+export function SavedClosed({ rows }: { readonly rows: readonly SavedVacancy[] }) {
   if (rows.length === 0) return null;
   return (
     <ul className="rows sv-closed" aria-label={t('Закрытые сохранённые вакансии')}>

@@ -11,6 +11,8 @@ import {
 } from './salaryMarketRoutes';
 import { VACANCY_CATALOG_ENTRIES_TABLE } from '../data/sqliteSchema';
 import { writeSalaryMarketSnapshots } from '../salaryMarket/salaryMarketSnapshot';
+import { renderLanguageSwitcherHtml } from '../../shared/publicSiteChrome';
+import { SITE_LANGUAGES } from '../../shared/siteLanguages';
 import type { SalaryMarketSnapshot } from '../../shared/salaryMarketSnapshot';
 const snapshot: SalaryMarketSnapshot = {
   role: 'analyst',
@@ -100,6 +102,15 @@ describe('bounded salary SSR', () => {
       await app.close();
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+  it('B874: со страницы зарплат меню ведёт на главную языка: пары у неё нет', () => {
+    const menu = renderLanguageSwitcherHtml(SITE_LANGUAGES, '/');
+    const html = renderSalaryMarketDocument(
+      template.replace('%%SALARY_CONTENT%%', `${menu}%%SALARY_CONTENT%%`),
+      snapshot,
+      'analyst',
+    );
+    expect(html).toContain('<a href="/en" lang="en"');
   });
   it('keeps replacement metacharacters literal in untrusted labels', () => {
     const label = "Analyst $' $& $$";

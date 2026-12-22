@@ -4,6 +4,7 @@ import { isStructuredRecordStatement } from '../../../../shared/profileRecord';
 import { apiErrorMessage } from '../../coach/apiClient';
 import { getCandidate } from '../../coach/candidateSnapshotApi';
 import { changeMemory, type CandidateMemory } from '../../coach/coachApi';
+import { PROFILE_CHANGED } from '../profile/profileChanged';
 import { useAsync } from '../responses/data/useAsync';
 import { Button, Icon } from '../kit';
 
@@ -119,6 +120,8 @@ function useFactChange(reload: () => void) {
       );
       if (statement !== null) setCorrected(true);
       reload();
+      // Резюме на этом же экране и плашка разбора зависят от принятых фактов (B845).
+      window.dispatchEvent(new Event(PROFILE_CHANGED));
       return true;
     } catch (reason) {
       setError(apiErrorMessage(reason, t('Не получилось сохранить. Повторите.')));
