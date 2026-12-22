@@ -457,7 +457,14 @@ pub async fn run_hh_experience_edit(
     };
     let (fields, added, place) = match add_place(app, &window, &url, &request, &place).await {
         Ok(found) => found,
-        Err(code) => return Ok(HhResumeEditReport::failed(&code)),
+        Err(code) => {
+            // hh.ru may have saved the place without confirming it.
+            if code == "no_confirmation" {
+                let text = field_text(&request.text);
+                crate::hh_written_places::record(app, &request.resume_id, &text);
+            }
+            return Ok(HhResumeEditReport::failed(&code));
+        }
     };
     let text = field_text(&request.text);
     let (report, read) = settle(app, &url, &request.resume_id, &fields, added, &place, &text).await;
@@ -468,11 +475,11 @@ pub async fn run_hh_experience_edit(
     Ok(report)
 }
 
-/// Our text is on hh.ru for sure: a place `add_place` saved or found there, or a
-/// rewritten version the read back shows ticked. What became of the ticks does
-/// not matter.
+/// Our text is or may be on hh.ru, whatever became of the ticks: only a rewrite
+/// that the read back shows was not kept is left out. Remembering a text that did
+/// not land costs nothing; forgetting one that did refuses it for good.
 fn text_on_hh(added: Added, read: &Result<Value, String>) -> bool {
-    added != Added::Rewritten || matches!(read, Ok(value) if value["added"] == true)
+    added != Added::Rewritten || !matches!(read, Ok(value) if value["added"] == false)
 }
 
 /// Everything after the text reached hh.ru: the ticks, then the read back,
@@ -594,7 +601,8 @@ mod tests {
         assert!(text_on_hh(Added::Rewritten, &left));
         let unsaved = Ok(serde_json::json!({"code": "read", "added": false}));
         assert!(!text_on_hh(Added::Rewritten, &unsaved));
-        assert!(!text_on_hh(Added::Rewritten, &stopped));
+        // Saved, but not confirmed: kept as ours, or it would be refused for good.
+        assert!(text_on_hh(Added::Rewritten, &Err("timeout".to_string())));
     }
     use crate::connector_session::is_allowed_session_url;
     use serde_json::json;
