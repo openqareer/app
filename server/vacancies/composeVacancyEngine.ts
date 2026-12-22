@@ -24,6 +24,7 @@ import { HhCrawlCoordinator } from './hhCrawlCoordinator';
 import { createHhCrawlSettings, type SqliteHhCrawlSettings } from './hhCrawlSettings';
 import { buildHhPageFetcher, type HhFetchEvent } from './hhSearchTransport';
 import type { HhSearchTransport } from './hhSearchFetcher';
+import { createHhTextPauseStore } from './hhTextPause';
 import { HhTextRateController } from './hhTextRate';
 import { createLinkedinLivenessProbe } from './linkedinGuestLiveness';
 import { HhVacancyDescriptionLoader } from './hhVacancyDescription';
@@ -219,9 +220,13 @@ function linkedinLiveness({ linkedinBudget, linkedinFetch }: ComposeVacancyEngin
     : {};
 }
 
-function createDescriptionLoader(transport: ReturnType<typeof buildHhPageFetcher>) {
+function createDescriptionLoader(
+  transport: ReturnType<typeof buildHhPageFetcher>,
+  databasePath: string,
+) {
   return new HhVacancyDescriptionLoader({
     transport,
+    pause: createHhTextPauseStore(databasePath),
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     // 03.11: адаптивный темп (старт 2/с, потолок 10/с); первый отказ делит его пополам.
     rate: new HhTextRateController(),
@@ -333,7 +338,7 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
     // срез 2).
     linkProbe: options.linkProbe ?? createHttpLinkProbe(),
     ...linkedinLiveness(options),
-    descriptionLoader: createDescriptionLoader(hhPageFetcher),
+    descriptionLoader: createDescriptionLoader(hhPageFetcher, options.databasePath),
     ...(options.recluster ? { recluster: options.recluster } : {}),
     ...(options.textFetchThread ? { textFetchThread: options.textFetchThread } : {}),
     ...(options.signal ? { signal: options.signal } : {}),
