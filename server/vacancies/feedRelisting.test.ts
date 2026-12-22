@@ -68,13 +68,20 @@ function world(sourceId = BOARD, ageDays = 2) {
     rmSync(directory, { recursive: true, force: true });
   });
   let listed: UnifiedVacancy[] = [];
-  const page = { status: 200, asked: 0 };
+  const page = { status: 200, asked: 0, onAsk: () => undefined as void };
+  const stop = new AbortController();
+  const reading = { partial: false, onRead: () => undefined as void };
   const engine = new MultiSourceVacancyEngine({
     sources: [source(sourceId)],
     pool,
-    fetcher: async () => listed,
+    signal: stop.signal,
+    fetcher: async () => {
+      reading.onRead();
+      return reading.partial ? { vacancies: listed, partial: true } : listed;
+    },
     linkProbe: async () => {
       page.asked += 1;
+      page.onAsk();
       return { status: page.status };
     },
     recluster: { mode: 'keyed', batchSize: 10 },
@@ -84,14 +91,20 @@ function world(sourceId = BOARD, ageDays = 2) {
     await engine.syncSource(sourceId);
   };
   /** Так снимает проверка ссылок: дата снятия и выход из склейки. */
-  const retire = () => engine.retireVacancies([{ id: `${sourceId}:1`, url: listed[0]!.url }]);
+  const retire = (...keys: string[]) =>
+    engine.retireVacancies(
+      (keys.length ? keys : ['1']).map((key) => ({
+        id: `${sourceId}:${key}`,
+        url: vacancy(sourceId, key, ageDays).url,
+      })),
+    );
   const path = () =>
     (
       database
         .prepare(`SELECT path FROM catalog_entries WHERE cluster_id = ? AND status = 'active'`)
         .get(`cluster-${sourceId}:1`) as { path: string } | undefined
     )?.path;
-  return { pool, database, engine, read, retire, path, page };
+  return { pool, database, engine, read, retire, path, page, stop, reading };
 }
 
 describe('B891: официальная лента показывает снятую вакансию', () => {
@@ -151,6 +164,36 @@ describe('B891: официальная лента показывает снят�
     await read('1');
 
     expect(pool.expiredAtOf(ID)).toBeDefined();
+  });
+
+  it('после остановки обслуживания страницы не спрашивает', async () => {
+    const { pool, read, retire, page, stop, reading } = world();
+    await read('1');
+    retire();
+    // Оборванное чтение всё равно принимается.
+    reading.partial = true;
+    reading.onRead = () => stop.abort();
+
+    await read('1');
+
+    expect(page.asked).toBe(0);
+    expect(pool.expiredAtOf(ID)).toBeDefined();
+  });
+
+  it('остановка посреди проверки: следующие ссылки не берутся и не считаются закрытыми', async () => {
+    const { database, read, retire, page, stop, reading } = world();
+    const keys = ['1', '2', '3', '4'];
+    await read(...keys);
+    retire(...keys);
+    reading.partial = true;
+    page.onAsk = () => stop.abort();
+
+    await read(...keys);
+
+    expect(page.asked).toBe(1);
+    expect(database.prepare('SELECT count(*) AS n FROM vacancy_pool_relist_closed').get()).toEqual({
+      n: 0,
+    });
   });
 
   it('вакансия из агрегатора остаётся снятой', async () => {
