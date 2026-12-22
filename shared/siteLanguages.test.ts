@@ -4,6 +4,7 @@ import {
   localizedPath,
   openSiteLanguages,
   SITE_LANGUAGES,
+  russianAliasTarget,
   splitSitePath,
   suggestedLanguage,
   switchTarget,
@@ -52,6 +53,11 @@ describe('siteLanguages', () => {
     expect(switchTarget('/vacancies/remote', 'de', ALL)).toBe('/de');
   });
 
+  it('пункт языка самой страницы оставляет на ней, даже без пары', () => {
+    expect(switchTarget('/salaries/product-manager', 'ru', ALL)).toBe('/salaries/product-manager');
+    expect(switchTarget('/de/blog/ohne-paar', 'de', ALL)).toBe('/de/blog/ohne-paar');
+  });
+
   it('даёт взаимные hreflang и x-default на английский', () => {
     expect(alternateLinks('/tariffs', ALL)).toEqual([
       { hreflang: 'ru', path: '/tariffs' },
@@ -78,5 +84,16 @@ describe('siteLanguages', () => {
     expect(suggestedLanguage(['en-US'], 'ru', CLOSED)).toBeNull();
     expect(suggestedLanguage(['en-US'], 'ru')?.code).toBe('en');
     expect(suggestedLanguage(['de-AT'], 'ru')?.code).toBe('de');
+  });
+});
+
+describe('B874: адрес под /ru', () => {
+  it('снимает все повторы префикса сразу, с любыми косыми чертами', () => {
+    expect(russianAliasTarget('/ru//ru///ru/support?a=1')).toBe('/support?a=1');
+    expect(russianAliasTarget('/ru\\ru/support')).toBe('/support');
+    expect(russianAliasTarget('/ru//evil.example')).toBe('/evil.example');
+    expect(russianAliasTarget('/ru/\t/evil.example')).toBeNull();
+    expect(russianAliasTarget('/rubric')).toBeNull();
+    expect(russianAliasTarget('/support')).toBeNull();
   });
 });
