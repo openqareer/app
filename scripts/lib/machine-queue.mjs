@@ -35,6 +35,16 @@ export function queueDisabled(env = process.env, platform = process.platform) {
   return platform !== 'darwin' || Boolean(env.CI && env.CI !== 'false');
 }
 
+/**
+ * Как запустить команду из очереди. На Windows инструменты из node_modules/.bin — это .cmd-файлы,
+ * без оболочки spawn их не находит (`spawn tsc ENOENT` в сборке приложения, 22.12).
+ */
+export function childSpawn(command, args, platform = process.platform) {
+  if (platform !== 'win32') return [command, args, { stdio: 'inherit' }];
+  const quoted = args.map((arg) => (/\s/u.test(arg) ? `"${arg}"` : arg));
+  return [[command, ...quoted].join(' '), [], { stdio: 'inherit', shell: true }];
+}
+
 /** Запущен ли сам инструмент, а не редактор или тест, читающий его конфиг. */
 export function isCli(name) {
   return path.basename(process.argv[1] ?? '').replace(/\.m?js$/u, '') === name;
