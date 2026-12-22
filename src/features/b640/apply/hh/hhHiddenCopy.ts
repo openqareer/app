@@ -1,9 +1,12 @@
 import {
   HH_RESUMES_MAX,
+  hhPeriodsKept,
+  hhPlacesSingle,
   hhSectionsRead,
   type HhResumeContent,
   type HhResumeCopy,
   type HhResumeEdit,
+  type HhResumePlace,
   type HhResumeSummary,
 } from '../../../../../shared/hhCandidateSession';
 import type { HhResumeItem } from '../../../connections/hhSessionPoll';
@@ -268,7 +271,22 @@ async function fill(
   }
   onStep({ kind: 'filling', done: queue.length, total: queue.length });
   await hidden(deps, copy);
-  await readCopy(deps, copy.copyId);
+  const after = await readCopy(deps, copy.copyId);
+  await proven(deps, input.source, after.sections?.places ?? []);
+}
+
+/** B868: готова, только когда hh.ru показывает по одной версии каждого места с прежним сроком. */
+async function proven(
+  deps: HiddenCopyDeps,
+  source: HhResumeSummary,
+  places: readonly HhResumePlace[],
+): Promise<void> {
+  if (!hhPlacesSingle(places)) stop('versions_ambiguous');
+  const listed = (await listOf(deps)).find((entry) => entry.id === source.id);
+  const url = `https://hh.ru/resume/${source.id}`;
+  const original = await deps.readContent(listed ?? { ...source, url });
+  if (!hhSectionsRead(original.sections)) stop('source_not_read');
+  else if (!hhPeriodsKept(places, original.sections.places)) stop('end_date_lost');
 }
 
 async function run(
