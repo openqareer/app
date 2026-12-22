@@ -78,6 +78,7 @@ import {
   unhideCatalogText,
 } from './catalogTextHidden';
 import { freeSpaceCritical, hasRoomMb } from './diskGuard';
+import { matchMoveHoldsFill } from './matchMoveGate';
 import { createWalGate } from './textFillGuard';
 import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
 import {
@@ -153,6 +154,7 @@ import {
 } from './textNeedQueue';
 import { MATCH_ORDER_SCHEMA } from './vacancyMatchIndex';
 import { VacancyMatchReader, type MatchRowReader } from './vacancyMatchReader';
+import { matchPayload, matchRowMissing, matchRowWriter, parseMatchPayload } from './matchRowTable';
 import { buildSemanticMatchQuery } from './semanticMatchQuery';
 import { isMatchFactsReady } from './matchFactsTable';
 import {
@@ -232,6 +234,7 @@ import { CLOSED_SELECTION_TTL_MS, memoizeClosedSelection } from './closedSelecti
 const CATALOG_TOTALS_SLICE_ROWS = 20_000;
 const CATALOG_ACTIVE_CLUSTERS_SQL = `SELECT coalesce(sum(json_extract(cluster_json, '$.status') = 'active'), 0) AS active FROM vacancy_clusters`;
 const TEXT_BACKFILL_MIN_ROOM_MB = 10 * 1024;
+const TEXT_NEED_SOURCES_TTL_MS = 60_000;
 /** Открытый каталог; при `OPENQAREER_HIDE_NO_TEXT=on` без скрытых «без текста» (B891). Читается при каждом запросе. */
 const publicCatalogEntry = (): string => publicCatalogEntrySql();
 const CATALOG_ENTRIES_TOTAL_SQL = () => catalogEntriesTotalSql();
@@ -687,7 +690,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       .prepare(
         `SELECT count(*) AS n FROM vacancy_pool p
           WHERE (NOT EXISTS (SELECT 1 FROM vacancy_pool_index i WHERE i.id = p.id)
-               OR NOT EXISTS (SELECT 1 FROM vacancy_cluster_input c WHERE c.id = p.id))`,
+               OR ${matchRowMissing('p.id')})`,
       )
       .get() as { n: number };
     return row.n;
@@ -709,7 +712,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
            FROM vacancy_pool p
           WHERE p.rowid > ?
             AND (NOT EXISTS (SELECT 1 FROM vacancy_pool_index i WHERE i.id = p.id)
-               OR NOT EXISTS (SELECT 1 FROM vacancy_cluster_input c WHERE c.id = p.id))
+               OR ${matchRowMissing('p.id')})
           ORDER BY p.rowid LIMIT ?`,
       )
       .all(this.backfillCursor, chunk) as unknown as BackfillRow[];
@@ -725,7 +728,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private backfillRows(rows: readonly BackfillRow[]): void {
     const insert = this.prepareIndexUpsert();
     const textNeed = prepareTextNeedSync(this.database);
-    const projection = this.prepareProjectionUpsert();
+    const projection = matchRowWriter(this.database);
     const hasIndexRow = this.database.prepare('SELECT 1 FROM vacancy_pool_index WHERE id = ?');
     const remove = this.database.prepare('DELETE FROM vacancy_pool WHERE id = ?');
     this.inTransaction(() => {
@@ -741,7 +744,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
           continue;
         }
         const projected = { ...vacancy, id: row.id };
-        projection.run(row.id, JSON.stringify(clusterProjectionOf(projected)));
+        projection(row.id, clusterProjectionOf(projected));
         // Строка индекса с выката 1 уже есть: переписывать её целиком (и все
         // её индексы) впятеро дороже, чем добавить одну проекцию.
         if (hasIndexRow.get(row.id) !== undefined) continue;
@@ -770,7 +773,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
            FROM vacancy_pool p
           WHERE p.rowid > ? AND p.rowid <= ?
             AND (NOT EXISTS (SELECT 1 FROM vacancy_pool_index i WHERE i.id = p.id)
-               OR NOT EXISTS (SELECT 1 FROM vacancy_cluster_input c WHERE c.id = p.id))
+               OR ${matchRowMissing('p.id')})
           ORDER BY p.rowid`,
       )
       .all(from, upper) as unknown as BackfillRow[];
@@ -811,8 +814,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
    */
   *iterateClusterInput(window: FreshnessWindow): IterableIterator<UnifiedVacancy> {
     const statement = this.database.prepare(
-      `SELECT c.cluster_json AS payload
-         FROM vacancy_pool_index i JOIN vacancy_cluster_input c ON c.id = i.id
+      `SELECT ${matchPayload('i.id')} AS payload FROM vacancy_pool_index i
         WHERE ${FRESH}`,
     );
     for (const row of statement.iterate(
@@ -1015,8 +1017,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         WHERE ${ALIVE} AND i.is_active = 1 AND i.published_ms BETWEEN ? AND ?
           ${termFilter} ${exclusion}
         ORDER BY ${order} LIMIT ?
-      ) SELECT c.cluster_json AS payload FROM selected s
-        JOIN vacancy_cluster_input c ON c.id = s.id
+      ) SELECT ${matchPayload('s.id')} AS payload FROM selected s
         ORDER BY ${preferRemote ? 's.remote_order DESC, ' : ''}s.published_ms DESC, s.id ASC`,
       params: [
         window.fromMs,
@@ -1551,13 +1552,6 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return found;
   }
 
-  private prepareProjectionUpsert() {
-    return this.database.prepare(
-      `INSERT INTO vacancy_cluster_input (id, cluster_json) VALUES (?, ?)
-       ON CONFLICT(id) DO UPDATE SET cluster_json = excluded.cluster_json`,
-    );
-  }
-
   /** Loads only the HH and Workday records in one write chunk so collection
    * snapshots can preserve loaded descriptions without hydrating the
    * 500k-record slice (detail-text sources since B535). */
@@ -1711,7 +1705,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       index: this.prepareIndexUpsert(),
       textNeed: prepareTextNeedSync(this.database),
       semanticDates: this.prepareSemanticDateSync(),
-      projection: this.prepareProjectionUpsert(),
+      projection: matchRowWriter(this.database),
       textPending: this.prepareClusterTextPending(),
       reopened: this.database.prepare('DELETE FROM vacancy_pool_gone WHERE id = ?'),
     };
@@ -1737,7 +1731,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       // Открытая заново вакансия снова в пуле: карточка закрытой больше не нужна.
       statements.reopened.run(stored.id);
       statements.semanticDates.run(...semanticDateColumns(stored));
-      statements.projection.run(stored.id, projection);
+      statements.projection(stored.id, projection);
       if (gainedFullText(previous, stored)) statements.textPending.run(stored.id, Date.now());
       written += 1;
       if (performance.now() - startedAt >= this.writeBudgetMs) break;
@@ -1773,6 +1767,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const removeProjection = this.database.prepare(
       'DELETE FROM vacancy_cluster_input WHERE id = ?',
     );
+    const removeMatchRow = this.database.prepare('DELETE FROM vacancy_match_row WHERE id = ?');
     const removeIndex = this.database.prepare('DELETE FROM vacancy_pool_index WHERE id = ?');
     const remove = this.database.prepare('DELETE FROM vacancy_pool WHERE id = ?');
     let removed = 0;
@@ -1781,6 +1776,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       this.writeTransaction('remove', sourceId, tally, () => {
         for (const id of chunk) {
           removeProjection.run(id);
+          removeMatchRow.run(id);
           removeIndex.run(id);
           removed += Number(remove.run(id).changes);
         }
@@ -1798,6 +1794,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const removeProjection = this.database.prepare(
       'DELETE FROM vacancy_cluster_input WHERE id = ?',
     );
+    const removeMatchRow = this.database.prepare('DELETE FROM vacancy_match_row WHERE id = ?');
     const removeIndex = this.database.prepare('DELETE FROM vacancy_pool_index WHERE id = ?');
     const remove = this.database.prepare('DELETE FROM vacancy_pool WHERE id = ?');
     let removed = 0;
@@ -1806,6 +1803,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       this.writeTransaction('remove', sourceId, tally, () => {
         for (const id of chunk) {
           removeProjection.run(id);
+          removeMatchRow.run(id);
           removeIndex.run(id);
           removed += Number(remove.run(id).changes);
         }
@@ -2809,6 +2807,30 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     ).map((row) => row.source_id);
   }
 
+  private textNeedSources: { readonly at: number; readonly ids: ReadonlySet<string> } | undefined;
+
+  /**
+   * B886: площадки с записями в очереди на текст. Список держится минуту: такту хватает, а новая
+   * площадка ждёт не дольше неё. Читается прыжками по индексу, а не проходом по всей очереди.
+   */
+  sourcesNeedingText(now: number = Date.now()): ReadonlySet<string> {
+    if (this.textNeedSources && now - this.textNeedSources.at < TEXT_NEED_SOURCES_TTL_MS)
+      return this.textNeedSources.ids;
+    const rows = this.database
+      .prepare(
+        `WITH RECURSIVE s(id) AS (
+           SELECT min(source_id) FROM vacancy_text_need
+           UNION ALL
+           SELECT (SELECT min(source_id) FROM vacancy_text_need WHERE source_id > s.id)
+             FROM s WHERE s.id IS NOT NULL)
+         SELECT id FROM s WHERE id IS NOT NULL`,
+      )
+      .all() as unknown as Array<{ id: string }>;
+    const ids = new Set(rows.map((row) => row.id));
+    this.textNeedSources = { at: now, ids };
+    return ids;
+  }
+
   /**
    * B891: дозаполнение сотен тысяч текстов растит базу. Запас (диск + свободные страницы) ниже
    * `TEXT_BACKFILL_MIN_ROOM_MB` останавливает его: приём новых вакансий встаёт на 8 ГБ, до этого запас
@@ -2818,12 +2840,19 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return this.textFillGateState().open;
   }
 
-  /** B891: почему дозаполнение стоит: WAL выше порога или нет места. Для журнала. */
-  textFillGateState(): { open: boolean; wal: boolean; room: boolean; walMb: number } {
+  /** B891: почему дозаполнение стоит: WAL выше порога, нет места или идёт перенос строк. Для журнала. */
+  textFillGateState(): {
+    open: boolean;
+    wal: boolean;
+    room: boolean;
+    walMb: number;
+    moving?: boolean;
+  } {
     const walMb = readDiskCapacity(this.database.location() ?? undefined)?.walSizeMb ?? 0;
     const wal = this.fillWalGate(walMb);
     const room = hasRoomMb(this.database, TEXT_BACKFILL_MIN_ROOM_MB);
-    return { open: wal && room, wal, room, walMb: Math.round(walMb) };
+    const moving = matchMoveHoldsFill(this.database);
+    return { open: wal && room && !moving, wal, room, walMb: Math.round(walMb), moving };
   }
 
   /** Те из `ids` площадки, что живы и всё ещё без текста; порядок — как у `ids` (B761). */
@@ -2916,7 +2945,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const writeText = poolTextWriter(this.database);
     const index = this.prepareIndexUpsert();
     const textNeed = prepareTextNeedSync(this.database);
-    const projection = this.prepareProjectionUpsert();
+    const projection = matchRowWriter(this.database);
 
     this.inTransaction(() => {
       for (const item of toUpdate) {
@@ -2925,7 +2954,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         writeText(item.vacancy.id, packed.textPack);
         index.run(...indexColumns(item.vacancy, item.sourceId), item.isExpired ? 1 : 0);
         textNeed(item.vacancy, item.sourceId);
-        projection.run(item.vacancy.id, JSON.stringify(clusterProjectionOf(item.vacancy)));
+        projection(item.vacancy.id, clusterProjectionOf(item.vacancy));
       }
     });
   }
@@ -4161,7 +4190,7 @@ interface PreparedUpsertRow {
   readonly stored: UnifiedVacancy;
   readonly payload: string;
   readonly textPack: Uint8Array | null;
-  readonly projection: string;
+  readonly projection: UnifiedVacancy;
   /** Stored payload length when the snapshot was read; undefined for a new row. */
   readonly bytes: number | undefined;
 }
@@ -4189,7 +4218,7 @@ function mergeUpsertRows(
       previous,
       stored,
       ...packPayload(JSON.stringify(stored)),
-      projection: JSON.stringify(clusterProjectionOf(stored)),
+      projection: clusterProjectionOf(stored),
       bytes: bytes.get(vacancy.id),
     };
   });
@@ -4208,7 +4237,7 @@ function mergeStoredSnapshot(
 
 export function parseVacancy(payload: string): UnifiedVacancy | undefined {
   try {
-    const parsed: unknown = JSON.parse(payload);
+    const parsed: unknown = parseMatchPayload(payload);
     if (!parsed || typeof parsed !== 'object') return undefined;
     const candidate = parsed as Partial<UnifiedVacancy>;
     if (

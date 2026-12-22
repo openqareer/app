@@ -4709,7 +4709,8 @@ const READERS: Readonly<Record<AtsProvider, BoardReader>> = {
       const offices = [xmlTag(position, 'office'), ...xmlTags(position, 'office')]
         .map((office) => office.trim())
         .filter((office, index, all) => office.length > 0 && all.indexOf(office) === index);
-      const description = [
+      const fullDescription = personioText(position);
+      const facts = [
         xmlTag(position, 'department'),
         xmlTag(position, 'recruitingCategory'),
         xmlTag(position, 'seniority'),
@@ -4725,7 +4726,8 @@ const READERS: Readonly<Record<AtsProvider, BoardReader>> = {
         company,
         location: offices.join(', ') || undefined,
         isRemote: offices.some((office) => /remote|remotely|удалён/i.test(office)),
-        description: description || title,
+        description: fullDescription || facts || title,
+        fullDescription: fullDescription || undefined,
         skills: [],
         employmentType:
           [xmlTag(position, 'employmentType'), xmlTag(position, 'schedule')]
@@ -4841,6 +4843,18 @@ function xmlTags(xml: string, tag: string): string[] {
     .filter(Boolean);
 }
 
+/** Разделы вакансии Personio: заголовок и разметка каждого `<jobDescription>`, по порядку. */
+function personioText(position: string): string {
+  return [...position.matchAll(/<jobDescription>([\s\S]*?)<\/jobDescription>/gi)]
+    .map((match) => {
+      const body = xmlTag(match[1] ?? '', 'value');
+      const heading = xmlTag(match[1] ?? '', 'name');
+      return body && heading ? `<p>${heading}</p>${body}` : body;
+    })
+    .filter(Boolean)
+    .join('');
+}
+
 function readBamboohr(
   payload: unknown,
   context: JsonAdapterContext,
@@ -4866,7 +4880,8 @@ function readBamboohr(
       company: employer('', context, board),
       location: place,
       isRemote: job.isRemote === true || job.locationType === '1' || /remote/i.test(status),
-      description: text(job.jobDescription) || title,
+      description: text(job.fullDescription) || text(job.jobDescription) || title,
+      fullDescription: text(job.fullDescription) || undefined,
       skills: text(job.departmentLabel) ? [text(job.departmentLabel)] : [],
       employmentType: status || undefined,
       url: `https://${board}.bamboohr.com/careers/${id}`,

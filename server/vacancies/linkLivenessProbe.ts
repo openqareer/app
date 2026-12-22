@@ -1,4 +1,5 @@
 import { guardWebFetch } from '../connectors/publicFetch';
+import { logGoneEvidence } from './goneEvidence';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { mapWithConcurrency } from './boundedConcurrency';
 
@@ -243,6 +244,7 @@ export async function probeVacancyLinks(
     } else if (judgement.verdict === 'gone') {
       gone += 1;
       goneVacancyIds.push(vacancy.id);
+      logGoneEvidence('link_probe', { id: vacancy.id, url: vacancy.url, ...judgement });
     } else unknown += 1;
   }
 

@@ -295,3 +295,18 @@ describe('B878 purge trusts an expiry only from a living, freshly read source', 
     expect(await attempt('healthy', RECENT, false)).toBe(0);
   });
 });
+
+describe('B878 purge holds Workday boards read only partly', () => {
+  it.each([
+    ['src-company-site-valmet', 0],
+    ['ats-workday-valmet', 1],
+  ])('%s: removed %i', async (source, removed) => {
+    const { store, purge } = setup(0);
+    const url = 'https://valmet.wd103.myworkdayjobs.com/job/Oslo/Engineer_R1';
+    store.replaceSourceSlice(source, [{ ...vacancy(1), id: `${source}:1`, url }, keeper(source)]);
+    alive(store, source);
+    store.markExpired([`${source}:1`], OLD);
+    expect((await purge().step()).removed).toBe(removed);
+  });
+});
+
