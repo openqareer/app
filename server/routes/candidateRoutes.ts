@@ -47,6 +47,7 @@ import { registerCandidateDocumentRoutes } from './candidateDocumentRoutes';
 import { registerCandidateResumeVersionRoutes } from './candidateResumeVersionRoutes';
 import { rebuildCampaignRoles } from '../vacancies/rebuildCampaignRoles';
 import { resumeStructurerForRequest } from './resumeLlmAccess';
+import { partialReadRefusal } from './partialResumeRead';
 import { readForImport, readResume } from './resumeImportReading';
 import { parseResumeContent } from '../../src/features/workspace/resumeParser';
 import { containsPdn, redactPdn } from '../../shared/pdnRedaction';
@@ -482,6 +483,8 @@ async function importResumeIntoDossier(
     : 'profile';
   const early = nativeImportShortcut(candidateStore, candidate.id, body, mode);
   if (early) return { data: early.data, meta: { requestId: request.id, ...early.meta } };
+  const partial = partialReadRefusal(candidateStore, candidate.id, body.partialRead);
+  if (partial) return sendError(reply, request, 422, partial.code, partial.message, false);
   const { read, refineWith, lateAnswer } = await readForImport(deps, body, request.log);
   const plan = planResumeImport(read.resume, { idPrefix: newImportMemoryIdPrefix(randomUUID()) });
   const refusal = importRefusal(body, plan.evidence.length, read.resume);

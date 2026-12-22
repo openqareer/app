@@ -1,6 +1,7 @@
 import { isCaseTwin } from './caseTwinBoards';
 import { confirmsLiveness, NOT_SEEN_PRUNE_DAYS } from './poolLiveness';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import { createPassCursor } from '../maintenance/passCursor';
 
 /** Одна порция за проход: остальное снимет следующий запуск, как и до разбивки. */
 const PRUNE_PORTION_ROWS = 1000;
@@ -12,6 +13,8 @@ export interface PruneLimits {
   readonly budgetMs: number;
   /** Кластеров ключей на одно чтение при поиске сирот (B759); по умолчанию KEY_WINDOW_ROWS. */
   readonly keyWindowRows?: number;
+  /** Строк по rowid на одно чтение при поиске сирот (B901); по умолчанию ORPHAN_WINDOW_ROWS. */
+  readonly orphanWindowRows?: number;
 }
 
 /**
@@ -224,53 +227,93 @@ function* pruneNotSeenVacancies(pass: PrunePass, knownSourceIds: readonly string
   );
 }
 
-function* pruneOrphanIndexes(pass: PrunePass): PruneSteps {
+/**
+ * B901: сироты искались одним LEFT JOIN по всей таблице — 17–21 с одним запросом (прод 22.12).
+ * Теперь окна по rowid; где остановились, помнится в базе.
+ */
+const ORPHAN_WINDOW_ROWS = 20_000;
+/** Позиция пишется раз в столько окон: запись ждёт чужую блокировку и держит цикл. */
+const ORPHAN_SAVE_EVERY = 10;
+
+interface OrphanTable {
+  readonly table: string;
+  /** Параметры: rowid от, rowid до, предел строк. */
+  readonly find: string;
+  readonly remove: string;
+}
+
+const orphanFind = (table: string, parent: string, on: string): string =>
+  `SELECT c.rowid AS key FROM ${table} c LEFT JOIN ${parent} ON ${on}
+    WHERE c.rowid > ? AND c.rowid <= ? AND p.id IS NULL LIMIT ?`;
+
+const orphanRemove = (table: string, parent: string, link: string): string =>
+  `DELETE FROM ${table} WHERE rowid = ?
+     AND NOT EXISTS (SELECT 1 FROM ${parent} p WHERE p.id = ${table}.${link})`;
+
+/** Индекс первым: остальные таблицы следуют уже за ним. */
+const ORPHAN_TABLES: readonly OrphanTable[] = [
   // Индекс следует за таблицей: строка без записи — это не запись.
-  const orphanIndex = pass.find(
-    `SELECT i.rowid AS key FROM vacancy_pool_index i
-       LEFT JOIN vacancy_pool p ON p.id = i.id
-      WHERE p.id IS NULL LIMIT ${PRUNE_PORTION_ROWS}`,
-  );
-  yield;
-  yield* pass.remove(
-    `DELETE FROM vacancy_pool_index WHERE rowid = ?
-       AND NOT EXISTS (SELECT 1 FROM vacancy_pool p WHERE p.id = vacancy_pool_index.id)`,
-    orphanIndex,
-  );
-  const orphanInput = pass.find(
-    `SELECT c.rowid AS key FROM vacancy_cluster_input c
-       LEFT JOIN vacancy_pool_index i ON i.id = c.id
-      WHERE i.id IS NULL LIMIT ${PRUNE_PORTION_ROWS}`,
-  );
-  yield;
-  yield* pass.remove(
-    `DELETE FROM vacancy_cluster_input WHERE rowid = ?
-       AND NOT EXISTS (SELECT 1 FROM vacancy_pool_index i WHERE i.id = vacancy_cluster_input.id)`,
-    orphanInput,
-  );
-  const orphanMatchRow = pass.find(
-    `SELECT r.rowid AS key FROM vacancy_match_row r
-       LEFT JOIN vacancy_pool_index i ON i.id = r.id
-      WHERE i.id IS NULL LIMIT ${PRUNE_PORTION_ROWS}`,
-  );
-  yield;
-  yield* pass.remove(
-    `DELETE FROM vacancy_match_row WHERE rowid = ?
-       AND NOT EXISTS (SELECT 1 FROM vacancy_pool_index i WHERE i.id = vacancy_match_row.id)`,
-    orphanMatchRow,
-  );
+  {
+    table: 'vacancy_pool_index',
+    find: orphanFind('vacancy_pool_index', 'vacancy_pool p', 'p.id = c.id'),
+    remove: orphanRemove('vacancy_pool_index', 'vacancy_pool', 'id'),
+  },
+  {
+    table: 'vacancy_cluster_input',
+    find: orphanFind('vacancy_cluster_input', 'vacancy_pool_index p', 'p.id = c.id'),
+    remove: orphanRemove('vacancy_cluster_input', 'vacancy_pool_index', 'id'),
+  },
+  {
+    table: 'vacancy_match_row',
+    find: orphanFind('vacancy_match_row', 'vacancy_pool_index p', 'p.id = c.id'),
+    remove: orphanRemove('vacancy_match_row', 'vacancy_pool_index', 'id'),
+  },
   // B643: связь записи агрегатора с компанией живёт, пока жива запись.
-  const orphanCompany = pass.find(
-    `SELECT c.rowid AS key FROM vacancy_company c
-       LEFT JOIN vacancy_pool_index i ON i.id = c.vacancy_id
-      WHERE i.id IS NULL LIMIT ${PRUNE_PORTION_ROWS}`,
-  );
-  yield;
-  yield* pass.remove(
-    `DELETE FROM vacancy_company WHERE rowid = ?
-       AND NOT EXISTS (SELECT 1 FROM vacancy_pool_index i WHERE i.id = vacancy_company.vacancy_id)`,
-    orphanCompany,
-  );
+  {
+    table: 'vacancy_company',
+    find: orphanFind('vacancy_company', 'vacancy_pool_index p', 'p.id = c.vacancy_id'),
+    remove: orphanRemove('vacancy_company', 'vacancy_pool_index', 'vacancy_id'),
+  },
+];
+
+const isRowid = (value: unknown): value is number => typeof value === 'number';
+
+function* pruneOrphanTable(
+  database: DatabaseSync,
+  pass: PrunePass,
+  orphans: OrphanTable,
+  window: number,
+): PruneSteps {
+  const cursor = createPassCursor(database, {
+    name: `prune-orphans:${orphans.table}`,
+    version: '1',
+    accepts: isRowid,
+  });
+  const { last } = database
+    .prepare(`SELECT coalesce(max(rowid), 0) AS last FROM ${orphans.table}`)
+    .get() as { last: number };
+  const saved = cursor.load() ?? 0;
+  let left = PRUNE_PORTION_ROWS;
+  for (let from = saved < last ? saved : 0, done = 1; from < last; from += window, done += 1) {
+    const rows = pass.find(orphans.find, from, from + window, left);
+    yield;
+    if (rows.length > 0) yield* pass.remove(orphans.remove, rows);
+    left -= rows.length;
+    // Порция набрана: в этом окне могли остаться ещё, следующий проход начнёт с него.
+    if (left <= 0) return cursor.save(from);
+    if (done % ORPHAN_SAVE_EVERY === 0) cursor.save(from + window);
+  }
+  cursor.save(0);
+}
+
+function* pruneOrphanIndexes(
+  database: DatabaseSync,
+  pass: PrunePass,
+  window = ORPHAN_WINDOW_ROWS,
+): PruneSteps {
+  for (const orphans of ORPHAN_TABLES) {
+    yield* pruneOrphanTable(database, pass, orphans, Math.max(1, window));
+  }
 }
 
 /** Доля источников, которой реестру позволено не хватать до полного. */
@@ -355,7 +398,7 @@ function* poolPruneSteps(
   const incomplete = registryLooksComplete(database, knownSourceIds.length);
   if (incomplete === null) yield* pruneUnknownSources(pass, knownSourceIds);
   else pass.skipUnknown(knownSourceIds.length, incomplete);
-  yield* pruneOrphanIndexes(pass);
+  yield* pruneOrphanIndexes(database, pass, limits.orphanWindowRows);
   return pass.report();
 }
 

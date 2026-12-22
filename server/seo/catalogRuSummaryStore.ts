@@ -16,6 +16,7 @@ import {
   type CatalogRuSummary,
 } from './catalogRuSummary';
 import { notExcludedSourceUrlSql } from '../vacancies/freehire/paidProcessingGate';
+import { createPassCursor, type PassCursor } from '../maintenance/passCursor';
 
 export const CATALOG_RU_SUMMARIES_TABLE_SQL = `CREATE TABLE IF NOT EXISTS catalog_ru_summaries (
   cluster_id TEXT PRIMARY KEY,
@@ -93,6 +94,13 @@ interface CandidateRecord {
   due: number;
 }
 
+/** `null` — круг закончен, читать с начала. */
+function isPosition(value: unknown): value is CardPosition | null {
+  if (value === null) return true;
+  const position = value as Partial<CardPosition> | undefined;
+  return typeof position?.publishedMs === 'number' && typeof position.entryKey === 'string';
+}
+
 /** A due card and the place just before it: reading from there returns it first. */
 interface FoundCard {
   readonly record: CandidateRecord;
@@ -140,6 +148,8 @@ export class CatalogRuSummaryStore {
    * 20 s tick re-read ~18.8k finished cards from the top to find eight due ones.
    */
   private cursor: CardPosition | undefined;
+  /** B901: место круга в базе: после перезапуска чтение шло с начала, минуты без сводок. */
+  private position: PassCursor<CardPosition | null> | undefined;
   /** The cards of the last read: `resumeAt` steps back to one the tick did not reach. */
   private lastRead: readonly FoundCard[] = [];
 
@@ -161,6 +171,7 @@ export class CatalogRuSummaryStore {
     limit: number,
     clock: () => number = () => performance.now(),
   ): Promise<CatalogRuSummaryCandidate[]> {
+    this.restorePosition(version);
     // Только время своего чтения: чужая работа между окнами предел не расходует.
     let readingMs = 0;
     const found: FoundCard[] = [];
@@ -183,6 +194,7 @@ export class CatalogRuSummaryStore {
       await nextTurn();
     }
     this.lastRead = found;
+    this.savePosition();
     return found.map((card) => candidateOf(card.record));
   }
 
@@ -202,7 +214,23 @@ export class CatalogRuSummaryStore {
   /** The tick stopped at this card of the last read: the next read starts with it. */
   resumeAt(clusterId: string): void {
     const card = this.lastRead.find((item) => item.record.cluster_id === clusterId);
-    if (card) this.cursor = card.before;
+    if (!card) return;
+    this.cursor = card.before;
+    this.savePosition();
+  }
+
+  private restorePosition(version: number): void {
+    if (this.position) return;
+    this.position = createPassCursor(this.database, {
+      name: 'catalog-ru-summary',
+      version: String(version),
+      accepts: isPosition,
+    });
+    this.cursor = this.position.load() ?? undefined;
+  }
+
+  private savePosition(): void {
+    this.position?.save(this.cursor ?? null);
   }
 
   /**

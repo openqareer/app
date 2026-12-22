@@ -51,7 +51,10 @@ export interface HhCatalogTextEngine {
   loadVacancyDescription(
     id: string,
   ): Promise<
-    Pick<VacancyDescriptionLoadResult, 'status' | 'unavailable' | 'blocked' | 'restricted'>
+    Pick<
+      VacancyDescriptionLoadResult,
+      'status' | 'unavailable' | 'blocked' | 'restricted' | 'reason'
+    >
   >;
 }
 
@@ -61,6 +64,8 @@ export interface HhCatalogTextReport {
   /** Работодатель снял вакансию — запись ушла в архив. */
   readonly retired: number;
   readonly failed: number;
+  /** B929: неудачные карточки такта и причина каждой. */
+  readonly failures?: readonly { readonly id: string; readonly reason: string }[];
   /** Работодатель скрыл текст: строка ушла из очередей (02.11). */
   readonly hidden?: number;
   /** Тик оборван признаком блокировки площадки. */
@@ -74,6 +79,9 @@ export interface HhTextAttempts {
   readonly lastAt: number;
   readonly nextAt: number;
 }
+
+/** B929: больше в одну строку журнала не кладём. */
+const MAX_LOGGED_FAILURES = 20;
 
 const EMPTY: HhCatalogTextReport = { requested: 0, loaded: 0, retired: 0, failed: 0 };
 
@@ -151,7 +159,9 @@ export class HhCatalogTextBackfill {
     const roleIds = (role?.ids ?? []).filter((id) => !skip(id) && !priority.includes(id));
     const free = perTick - priority.length - roleIds.length;
     const filled = free > 0 && this.reserve.size === 0 && this.reserve.refill();
-    const reserved = this.reserve.take(Math.max(0, free), skip);
+    // Карточка из головы очереди стоит и в общем обходе: второе место в такте она не занимает.
+    const taken = new Set([...priority, ...roleIds]);
+    const reserved = this.reserve.take(Math.max(0, free), (id) => skip(id) || taken.has(id));
     const { report, untried } = await this.loadIds(
       [...priority, ...roleIds, ...reserved.map((row) => row.id)],
       new Set(priority),
@@ -176,6 +186,7 @@ export class HhCatalogTextBackfill {
   ): Promise<{ report: HhCatalogTextReport; untried: ReadonlySet<string> }> {
     const tally = { requested: 0, loaded: 0, retired: 0, failed: 0 };
     let hidden = 0;
+    let failures: readonly { id: string; reason: string }[] = [];
     let stop = false;
     let blocked = false;
     let next = 0;
@@ -195,6 +206,7 @@ export class HhCatalogTextBackfill {
         tally.requested += 1;
         if (result.status === 'failed') {
           tally.failed += 1;
+          failures = [...failures, { id, reason: result.reason ?? 'unknown' }];
           this.markFailed(id);
           // Неудачная строка подборки уходит в общий обход с отступом и не держит голову очереди.
           if (priority.has(id)) this.engine.dropPriority?.([id]);
@@ -214,6 +226,7 @@ export class HhCatalogTextBackfill {
     await Promise.all(Array.from({ length: Math.min(this.concurrencyOf(), ids.length) }, worker));
     const report: HhCatalogTextReport = {
       ...tally,
+      ...(failures.length > 0 ? { failures: failures.slice(0, MAX_LOGGED_FAILURES) } : {}),
       ...(hidden > 0 ? { hidden } : {}),
       ...(blocked ? { blocked: true } : {}),
     };
