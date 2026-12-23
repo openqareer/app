@@ -346,6 +346,11 @@ function registerLocalizedInterviewRoutes(
   });
 }
 
+/** Язык публичной страницы задаёт адрес, а не кабинет вошедшего. */
+function inSource<T>(render: () => T): T {
+  return withTranslator(languageTranslator('ru'), render);
+}
+
 export function registerInterviewQuestionRoutes(
   app: FastifyInstance,
   options: InterviewRouteOptions,
@@ -364,7 +369,7 @@ export function registerInterviewQuestionRoutes(
     return reply
       .type('text/html; charset=utf-8')
       .header('Cache-Control', 'no-cache')
-      .send(renderInterviewHub(template, hubEntries(readIndex)));
+      .send(inSource(() => renderInterviewHub(template, hubEntries(readIndex))));
   });
   app.get<{ Params: { profession: string } }>(
     `${INTERVIEW_HUB_PATH}/:profession`,
@@ -377,7 +382,11 @@ export function registerInterviewQuestionRoutes(
       return reply
         .type('text/html; charset=utf-8')
         .header('Cache-Control', unlocked ? 'private, no-cache' : 'no-cache')
-        .send(renderInterviewProfession(template, profession, hubEntries(readIndex), unlocked));
+        .send(
+          inSource(() =>
+            renderInterviewProfession(template, profession, hubEntries(readIndex), unlocked),
+          ),
+        );
     },
   );
 }
