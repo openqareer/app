@@ -27,6 +27,7 @@ import { applyLandingStats, deferEntryScript, stripPageHints } from '../../share
 import { getLandingStats } from '../landing/landingStatsCache';
 import { applyLocalizedLandingStats, feedMoney, localizeFeed } from '../landing/localizedFeed';
 import { registerAeoRoutes } from '../seo/aeoRoutes';
+import { registerPublicCurrencyRateRoutes } from './publicCurrencyRateRoutes';
 import { registerSalaryMarketRoutes } from './salaryMarketRoutes';
 import { registerInterviewQuestionRoutes } from './interviewQuestionRoutes';
 import { registerGuideRoutes } from './guideRoutes';
@@ -738,6 +739,7 @@ function registerPublicRoutes(
   registerLegacyRedirects(app);
   registerAeoRoutes(app);
   registerSalaryMarketRoutes(app, config);
+  registerPublicCurrencyRateRoutes(app);
   registerInterviewQuestionRoutes(app, { ...config, signedIn });
   registerGuideRoutes(app, config);
   registerBlogRoutes(app, config);

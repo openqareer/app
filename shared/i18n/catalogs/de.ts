@@ -1480,6 +1480,217 @@
 "Работаю":["Berufstätig"],\
 "Работаю, смотрю предложения без спешки":["Berufstätig, schaue mir ohne Eile Angebote an"],\
 "Хочу перейти в другую профессию":["Ich möchte in ein anderes Fach wechseln"],\
+"Chancenkarte: балльная система":["Chancenkarte: Punktesystem"],\
+"Chancenkarte: признанная квалификация":["Chancenkarte: anerkannte Qualifikation"],\
+"EU Blue Card для IT-специалиста без диплома":["Blaue Karte EU für IT-Spezialisten ohne Abschluss"],\
+"EU Blue Card: общий порог":["Blaue Karte EU: allgemeine Gehaltsschwelle"],\
+"EU Blue Card: сниженный порог по предусмотренному основанию":["Blaue Karte EU: abgesenkte Schwelle aus vorgesehenem Grund"],\
+"Skilled Worker: общий маршрут":["Skilled Worker: allgemeiner Weg"],\
+"Армения":["Armenien"],\
+"Безвизовый въезд не равен общему праву на работу":["Visumfreie Einreise ist kein allgemeines Recht auf Arbeit"],\
+"Беларусь":["Belarus"],\
+"Великобритания":["Vereinigtes Königreich"],\
+"Виза для поиска работы: квалифицированный специалист":["Visum zur Arbeitssuche: qualifizierte Fachkraft"],\
+"Виза для поиска работы: недавний выпускник рейтингового университета":["Visum zur Arbeitssuche: neuer Abschluss einer Top-Universität"],\
+"Выпуск не более двух лет назад из университета из утверждённого списка 500 лучших.":["Abschluss vor höchstens zwei Jahren an einer Universität aus der anerkannten Liste der 500 besten."],\
+"Германия":["Deutschland"],\
+"Годовая виртуальная резиденция для удалённой работы":["Einjährige virtuelle Residenz für Remote-Arbeit"],\
+"Грузия":["Georgien"],\
+"Для балльного маршрута нужен немецкий A1 или английский B2.":["Für das Punktesystem ist Deutsch A1 oder Englisch B2 nötig."],\
+"Для местной работы иностранцу требуется оформленный единый ВНЖ и разрешение на работу.":["Für eine Arbeit vor Ort braucht man als ausländische Person eine kombinierte Aufenthalts- und Arbeitserlaubnis."],\
+"Единый ВНЖ и разрешение на работу":["Kombinierte Aufenthalts- und Arbeitserlaubnis"],\
+"Зарплата должна также достигать going rate по коду профессии.":["Das Gehalt muss außerdem die „going rate“ des Berufscodes erreichen."],\
+"Испания":["Spanien"],\
+"Казахстан":["Kasachstan"],\
+"Канада":["Kanada"],\
+"Кипр":["Zypern"],\
+"Код профессии должен подходить для Skilled Worker.":["Der Berufscode muss für Skilled Worker zugelassen sein."],\
+"Кыргызстан":["Kirgisistan"],\
+"Маршрут действует для IT-профессии, требующей навыков уровня высшего образования.":["Der Weg gilt für IT-Berufe, die Kenntnisse auf Hochschulniveau erfordern."],\
+"Минимум средств на проживание за месяц в 2026 году.":["Mindestbetrag für den Lebensunterhalt pro Monat im Jahr 2026."],\
+"Минимум шесть баллов по официальной системе.":["Mindestens sechs Punkte im offiziellen System."],\
+"Нужна полностью признанная профессиональная или академическая квалификация.":["Nötig ist eine voll anerkannte berufliche oder akademische Qualifikation."],\
+"Нужна сопоставимая квалификация; работа должна соответствовать квалификации.":["Nötig ist eine vergleichbare Qualifikation; die Tätigkeit muss dazu passen."],\
+"Нужно выполнить установленное требование к финансовой гарантии.":["Die festgelegte Anforderung an die finanzielle Sicherheit muss erfüllt sein."],\
+"Нужно завершённое профессиональное или академическое обучение.":["Nötig ist eine abgeschlossene Berufs- oder Hochschulausbildung."],\
+"Нужно не менее трёх лет релевантного IT-опыта за последние семь лет.":["Nötig sind mindestens drei Jahre einschlägige IT-Erfahrung in den letzten sieben Jahren."],\
+"Нужно подтвердить доход не ниже $3 500 в месяц.":["Nachzuweisen ist ein Einkommen von mindestens 3.500 $ pro Monat."],\
+"Нужно предложение квалифицированной работы не менее чем на шесть месяцев.":["Nötig ist ein Angebot für qualifizierte Arbeit über mindestens sechs Monate."],\
+"Нужно предложение работы в IT не менее чем на шесть месяцев.":["Nötig ist ein IT-Jobangebot über mindestens sechs Monate."],\
+"Нужно предложение работы от одобренного работодателя.":["Nötig ist ein Jobangebot eines zugelassenen Arbeitgebers."],\
+"Нужно соответствовать профессиональному уровню 1–3 по классификации MOHRE.":["Erforderlich ist die Berufsstufe 1–3 nach der MOHRE-Klassifikation."],\
+"ОАЭ":["VAE"],\
+"Общий порог валовой годовой зарплаты на 2026 год.":["Allgemeine Brutto-Jahresgehaltsschwelle für 2026."],\
+"Обычно нужна зарплата не ниже £41 700 и ставки для конкретной профессии — применяется большая из них.":["Meist sind mindestens 41.700 £ Gehalt und der Satz für den Beruf nötig – es gilt der höhere Wert."],\
+"Португалия":["Portugal"],\
+"После подписания договора работодатель оформляет разрешение на работу, затем рабочую визу.":["Nach Vertragsunterzeichnung beantragt der Arbeitgeber die Arbeitserlaubnis, dann das Arbeitsvisum."],\
+"Работа для граждан государств ЕАЭС":["Arbeit für Staatsangehörige der EAWU-Staaten"],\
+"Работа должна выполняться для компании за пределами ОАЭ.":["Die Arbeit muss für ein Unternehmen außerhalb der VAE erfolgen."],\
+"Работодатель должен иметь разрешение Home Office на спонсорство.":["Der Arbeitgeber braucht eine Sponsorlizenz des Home Office."],\
+"Работодатель подаёт заявление на разрешение на работу после оформленного предложения.":["Der Arbeitgeber beantragt die Arbeitserlaubnis nach einem förmlichen Angebot."],\
+"Рабочее разрешение по предложению работодателя":["Arbeitserlaubnis auf Basis eines Arbeitgeberangebots"],\
+"Россия":["Russland"],\
+"Свободное передвижение граждан ЕС":["Freizügigkeit für EU-Bürger"],\
+"Сербия":["Serbien"],\
+"Сербия не входит в ЕАЭС. Для местной работы нужно подтвердить единый ВНЖ/разрешение или конкретное краткосрочное исключение по виду работы и сроку пребывания.":["Serbien gehört nicht zur EAWU. Für die Arbeit vor Ort ist eine kombinierte Aufenthalts- und Arbeitserlaubnis oder eine konkrete kurzfristige Ausnahme nach Art der Arbeit und Aufenthaltsdauer nachzuweisen."],\
+"Сингапур":["Singapur"],\
+"Сниженный валовой годовой порог Blue Card на 2026 год.":["Abgesenkte Brutto-Jahresschwelle der Blauen Karte EU für 2026."],\
+"Сниженный порог применяется только к предусмотренным категориям.":["Die abgesenkte Schwelle gilt nur für die vorgesehenen Gruppen."],\
+"США":["USA"],\
+"Требуется медицинская страховка.":["Eine Krankenversicherung ist vorgeschrieben."],\
+"Требуется степень бакалавра или эквивалент.":["Erforderlich ist ein Bachelor oder ein gleichwertiger Abschluss."],\
+"Турция":["Türkei"],\
+"Узбекистан":["Usbekistan"],\
+"Черногория":["Montenegro"],\
+"Global Talent: лидер в науке, искусстве или цифровых технологиях":["Global Talent: führend in Wissenschaft, Kunst oder Digitaltechnik"],\
+"Graduate visa: после учёбы в Великобритании":["Graduate Visa: nach dem Studium in Großbritannien"],\
+"High Potential Individual: выпускник университета из списка":["High Potential Individual: Abschluss einer gelisteten Universität"],\
+"Английский не ниже B2.":["Englisch mindestens B2."],\
+"Безвизовое пребывание и удалённая работа на зарубежную компанию":["Visumfreier Aufenthalt und Remote-Arbeit für ein ausländisches Unternehmen"],\
+"Безвизовый въезд не даёт права работать в Грузии":["Visumfreie Einreise berechtigt nicht zum Arbeiten in Georgien"],\
+"Безвизовый въезд не даёт права работать в ОАЭ":["Visumfreie Einreise berechtigt nicht zum Arbeiten in den VAE"],\
+"Безвизовый въезд позволяет жить в Грузии, но с 1 марта 2026 года для работы на грузинского работодателя или своего дела там нужно право на работу.":["Die visumfreie Einreise erlaubt es, in Georgien zu leben, doch seit dem 1. März 2026 braucht man dort für die Arbeit bei einem georgischen Arbeitgeber oder für ein eigenes Geschäft ein Arbeitsrecht."],\
+"Вместо диплома подходит опыт на похожей должности не меньше 2 лет.":["Statt eines Abschlusses reichen mindestens 2 Jahre Erfahrung in einer ähnlichen Position."],\
+"Высококвалифицированный специалист в аккредитованной ИТ-компании":["Hochqualifizierte Fachkraft in einem akkreditierten IT-Unternehmen"],\
+"Высококвалифицированный специалист: общий порог":["Hochqualifizierte Fachkraft: allgemeine Schwelle"],\
+"Граждане России въезжают без визы и могут находиться в Грузии 1 год.":["Russische Staatsangehörige reisen visumfrei ein und dürfen 1 Jahr in Georgien bleiben."],\
+"Граждане России въезжают в ОАЭ без визы, но работать по гостевой или туристической визе запрещено — нужны разрешение на работу и рабочая виза.":["Russische Staatsangehörige reisen visumfrei in die VAE ein, doch Arbeiten mit Besuchs- oder Touristenvisum ist verboten: nötig sind Arbeitserlaubnis und Arbeitsvisum."],\
+"Диплом университета из официального списка, полученный не более 5 лет назад; британские вузы не подходят.":["Universitätsabschluss von der offiziellen Liste, höchstens 5 Jahre alt; britische Hochschulen zählen nicht."],\
+"Диплом уровня британского бакалавра, магистра или доктора.":["Abschluss auf dem Niveau eines britischen Bachelor, Master oder Doktorats."],\
+"Для удалённых сотрудников зарубежных компаний отдельного разрешения нет. Фрилансеру свободной профессии выдают ВНЖ до 3 лет; если для профессии нужен допуск, он должен быть получен; после 45 лет нужна достаточная пенсионная обеспеченность.":["Für Remote-Beschäftigte ausländischer Unternehmen gibt es keine eigene Erlaubnis. Freiberufler erhalten einen Aufenthaltstitel für bis zu 3 Jahre; ist für den Beruf eine Zulassung nötig, muss sie vorliegen; ab 45 Jahren ist eine ausreichende Altersvorsorge erforderlich."],\
+"Закон о трудовой миграции не применяется к услугам для нерезидента, связанным с его деятельностью за пределами Грузии; работа на грузинские компании требует права на работу.":["Das Arbeitsmigrationsgesetz gilt nicht für Dienstleistungen an Gebietsfremde, die deren Tätigkeit außerhalb Georgiens betreffen; für die Arbeit bei georgischen Unternehmen ist ein Arbeitsrecht nötig."],\
+"Зарплата не ниже €2 500 в месяц до налогов.":["Gehalt mindestens 2.500 € brutto pro Monat."],\
+"Зарплата не ниже 750 000 ₽ за квартал.":["Gehalt mindestens 750.000 ₽ pro Quartal."],\
+"Зарплата не ниже 83 500 ₽ в месяц.":["Gehalt mindestens 83.500 ₽ pro Monat."],\
+"Компания должна быть внесена в реестр компаний иностранного капитала.":["Das Unternehmen muss im Register der Unternehmen mit ausländischem Kapital stehen."],\
+"Компания должна иметь государственную аккредитацию в области информационных технологий.":["Das Unternehmen muss eine staatliche Akkreditierung im IT-Bereich haben."],\
+"Компания иностранного капитала: опыт от 2 лет":["Unternehmen mit ausländischem Kapital: Erfahrung ab 2 Jahren"],\
+"Компания иностранного капитала: профильное образование":["Unternehmen mit ausländischem Kapital: Fachstudium"],\
+"Минимум €3 500 чистого дохода в месяц; +20% для партнёра и +15% на каждого ребёнка.":["Mindestens 3.500 € Nettoeinkommen pro Monat; +20 % für Partner und +15 % je Kind."],\
+"Не меньше £1 270 на счёте 28 дней подряд перед подачей.":["Mindestens 1.270 £ auf dem Konto an 28 Tagen in Folge vor dem Antrag."],\
+"Нужен оффер от ИТ-компании.":["Ein Jobangebot eines IT-Unternehmens ist erforderlich."],\
+"Нужен работодатель в России, который приглашает специалиста.":["Nötig ist ein Arbeitgeber in Russland, der die Fachkraft einlädt."],\
+"Нужен трудовой договор с компанией иностранного капитала не менее чем на 2 года.":["Nötig ist ein Arbeitsvertrag mit einem Unternehmen mit ausländischem Kapital über mindestens 2 Jahre."],\
+"Нужна медицинская страховка с амбулаторным и стационарным лечением.":["Nötig ist eine Krankenversicherung für ambulante und stationäre Behandlung."],\
+"Нужна рекомендация уполномоченной организации или признанная премия.":["Nötig ist die Empfehlung einer befugten Organisation oder ein anerkannter Preis."],\
+"Нужно высшее образование, подходящее к должности.":["Nötig ist ein Hochschulabschluss, der zur Position passt."],\
+"Нужно разрешение на работу или патент; граждан ЕАЭС это не касается.":["Arbeitserlaubnis oder Patent erforderlich; für Staatsangehörige der EAWU gilt das nicht."],\
+"Общая зона передвижения для граждан Ирландии":["Common Travel Area für irische Staatsangehörige"],\
+"Подать можно, находясь в Великобритании по студенческой визе и окончив британскую программу; виза на 2 года при подаче до 31.12.2026, на 18 месяцев — с 01.01.2027.":["Antrag möglich, wenn Sie mit Studentenvisum in Großbritannien sind und einen britischen Studiengang abgeschlossen haben; Visum für 2 Jahre bei Antrag bis 31.12.2026, für 18 Monate ab 01.01.2027."],\
+"Право на работу через грузинского работодателя":["Arbeitsrecht über einen georgischen Arbeitgeber"],\
+"Работа на компанию, зарегистрированную за рубежом, или на зарубежных клиентов.":["Arbeit für ein im Ausland registriertes Unternehmen oder für ausländische Kunden."],\
+"Работать можно у работодателя, получившего разрешение на привлечение иностранных работников.":["Arbeiten darf man bei einem Arbeitgeber mit Erlaubnis zur Beschäftigung ausländischer Arbeitskräfte."],\
+"Работать по гостевой или туристической визе запрещено — нужны разрешение на работу и рабочая виза.":["Arbeiten mit Besuchs- oder Touristenvisum ist verboten: Nötig sind Arbeitserlaubnis und Arbeitsvisum."],\
+"Разрешение для свободной профессии (фриланс)":["Erlaubnis für freie Berufe (Freelance)"],\
+"Разрешение на работу или патент":["Arbeitserlaubnis oder Patent"],\
+"С 1 марта 2026 года иностранцу для работы в Грузии нужно право на работу. Его оформляет местный работодатель, затем выдаётся рабочая виза D1 или рабочий ВНЖ.":["Seit dem 1. März 2026 braucht man als ausländische Person für die Arbeit in Georgien ein Arbeitsrecht. Der örtliche Arbeitgeber beantragt es, danach wird das Arbeitsvisum D1 oder ein Aufenthaltstitel zur Arbeit erteilt."],\
+"IT-виза для специалистов в сфере ИТ":["IT-Visum für IT-Fachkräfte"],\
+"IT-виза до трёх лет выдаётся специалистам в сфере ИТ, инвесторам и учредителям резидентов IT-парка.":["Das IT-Visum für bis zu drei Jahre erhalten IT-Fachkräfte, Investoren und Gründer von Unternehmen, die im IT-Park ansässig sind."],\
+"Без визы можно находиться не более 180 дней в году. Отдельной визы или ВНЖ для удалённой работы нет: для более долгого пребывания нужен ВНЖ по другому основанию.":["Ohne Visum ist ein Aufenthalt von höchstens 180 Tagen pro Jahr möglich. Ein eigenes Visum oder einen Aufenthaltstitel für Remote-Arbeit gibt es nicht: Für längere Aufenthalte braucht man einen Aufenthaltstitel aus anderem Grund."],\
+"Безвизовый въезд не даёт права работать":["Visumfreie Einreise berechtigt nicht zum Arbeiten"],\
+"Безвизовый въезд не даёт права работать: работать в Турции можно только по разрешению на работу.":["Visumfreie Einreise berechtigt nicht zum Arbeiten: In der Türkei darf man nur mit Arbeitserlaubnis arbeiten."],\
+"Безвизовый въезд не даёт права работать: работать в Черногории можно только на должности, на которую выдано разрешение.":["Visumfreie Einreise berechtigt nicht zum Arbeiten: In Montenegro darf man nur in der Position arbeiten, für die die Erlaubnis erteilt wurde."],\
+"Виза Neo Nomad для удалённой работы":["Neo-Nomad-Visum für Remote-Arbeit"],\
+"Виза для удалённой работы; работать по найму в Казахстане по ней нельзя.":["Visum für Remote-Arbeit; eine Anstellung in Kasachstan ist damit nicht erlaubt."],\
+"Виза и временное проживание выдаются на срок разрешения, полученного работодателем.":["Visum und befristeter Aufenthalt gelten für die Dauer der Genehmigung, die der Arbeitgeber erhalten hat."],\
+"Виза цифрового кочевника":["Visum für digitale Nomaden"],\
+"ВНЖ на 9 месяцев для поиска работы после учёбы или исследований в Черногории":["Aufenthaltstitel für 9 Monate zur Arbeitssuche nach Studium oder Forschung in Montenegro"],\
+"ВНЖ по работе через армянского работодателя":["Aufenthaltstitel zur Arbeit über einen armenischen Arbeitgeber"],\
+"ВНЖ цифрового кочевника на срок до двух лет":["Aufenthaltstitel für digitale Nomaden für bis zu zwei Jahre"],\
+"Граждане России въезжают в Армению без визы.":["Russische Staatsangehörige reisen visumfrei nach Armenien ein."],\
+"Запрос на ВНЖ по работе подаёт работодатель через систему workpermit.am.":["Den Antrag auf den Aufenthaltstitel zur Arbeit stellt der Arbeitgeber über das System workpermit.am."],\
+"Заявление оценивается по государственной политике в отношении иностранной рабочей силы.":["Der Antrag wird nach der staatlichen Politik zu ausländischen Arbeitskräften beurteilt."],\
+"Иностранец может работать по найму только при подтверждении права на трудовую деятельность, полученном работодателем.":["Eine Anstellung als ausländische Person ist nur möglich, wenn der Arbeitgeber eine Bestätigung des Rechts auf Erwerbstätigkeit erhalten hat."],\
+"Медицинская страховка на весь срок с покрытием не меньше 30 000 €.":["Krankenversicherung für die gesamte Dauer mit mindestens 30.000 € Deckung."],\
+"Найм иностранца на вакансию подтверждает Министерство труда и социальных дел.":["Die Einstellung einer ausländischen Person auf die Stelle bestätigt das Ministerium für Arbeit und Soziales."],\
+"Нужен диплом о высшем образовании.":["Ein Hochschulabschluss ist erforderlich."],\
+"Нужен договор или документ о работе в электронном виде на зарубежную компанию или свою компанию, зарегистрированную в другой стране.":["Nötig ist ein Vertrag oder elektronischer Arbeitsnachweis mit einem ausländischen Unternehmen oder mit Ihrem eigenen, in einem anderen Land registrierten Unternehmen."],\
+"Нужен договор с компанией или письмо о проекте, если вы работаете на себя.":["Als selbstständige Person brauchen Sie einen Vertrag mit einem Unternehmen oder ein Projektschreiben."],\
+"Нужна медицинская страховка.":["Eine Krankenversicherung ist erforderlich."],\
+"Нужна рекомендация дирекции IT-парка. Отдельной визы для удалённой работы нет; граждане России въезжают без визы без ограничения срока.":["Nötig ist eine Empfehlung der IT-Park-Direktion. Ein eigenes Visum für Remote-Arbeit gibt es nicht; russische Staatsangehörige reisen visumfrei und ohne zeitliche Begrenzung ein."],\
+"Нужна рекомендация дирекции IT-парка. Отдельной визы для удалённой работы нет.":["Nötig ist eine Empfehlung der IT-Park-Direktion. Ein eigenes Visum für Remote-Arbeit gibt es nicht."],\
+"Нужно письменное предложение работодателя на конкретную должность.":["Nötig ist ein schriftliches Angebot des Arbeitgebers für eine konkrete Position."],\
+"Нужны документы об образовании и квалификации.":["Nachweise über Ausbildung und Qualifikation sind erforderlich."],\
+"Нужны образование, квалификация и опыт для предстоящей работы, справка о несудимости и медстраховка.":["Nötig sind Ausbildung, Qualifikation und Erfahrung für die künftige Tätigkeit, Führungszeugnis und Krankenversicherung."],\
+"Общего ВНЖ для поиска работы нет. После окончания учёбы или исследований в Черногории можно получить ВНЖ на 9 месяцев для поиска работы.":["Einen allgemeinen Aufenthaltstitel zur Arbeitssuche gibt es nicht. Nach Studium oder Forschung in Montenegro ist ein Aufenthaltstitel für 9 Monate zur Arbeitssuche möglich."],\
+"Подтверждение для иностранного работника получает работодатель в Агентстве миграции.":["Die Bestätigung für ausländische Arbeitskräfte holt der Arbeitgeber bei der Migrationsagentur ein."],\
+"Подтверждение права на трудовую деятельность через работодателя":["Bestätigung des Arbeitsrechts über den Arbeitgeber"],\
+"Постоянный доход из зарубежных источников не меньше $3 000 в месяц.":["Regelmäßiges Einkommen aus ausländischen Quellen von mindestens 3.000 $ pro Monat."],\
+"Работать без разрешения нельзя; заявление подают в министерство или через консульство.":["Ohne Erlaubnis darf nicht gearbeitet werden; der Antrag wird beim Ministerium oder über das Konsulat gestellt."],\
+"Работать можно только по трудовому договору и специальному разрешению, которое получает наниматель.":["Arbeiten darf man nur mit Arbeitsvertrag und einer Sondergenehmigung, die der Arbeitgeber einholt."],\
+"Разрешение выдают с учётом заключения областного комитета по труду, если вакансию не могут занять граждане и постоянно проживающие.":["Die Erlaubnis wird unter Berücksichtigung der Stellungnahme des regionalen Arbeitsausschusses erteilt, wenn die Stelle nicht mit Staatsangehörigen oder dauerhaft Ansässigen besetzt werden kann."],\
+"Разрешение на временное проживание и работу":["Befristete Aufenthalts- und Arbeitserlaubnis"],\
+"Разрешение на работу по предложению работодателя":["Arbeitserlaubnis auf Basis eines Jobangebots"],\
+"Разрешение работодателю на привлечение иностранного работника":["Erlaubnis für Arbeitgeber zur Beschäftigung ausländischer Arbeitskräfte"],\
+"Сначала нужен сертификат Министерства культуры и туризма на digitalnomads.goturkiye.com; виза доступна гражданам из списка, Россия в нём есть.":["Zuerst braucht man eine Bescheinigung des Ministeriums für Kultur und Tourismus auf digitalnomads.goturkiye.com; das Visum gibt es für gelistete Staatsangehörigkeiten, Russland steht auf der Liste."],\
+"Сначала нужен сертификат Министерства культуры и туризма на digitalnomads.goturkiye.com; виза доступна гражданам из списка.":["Zuerst brauchen Sie eine Bescheinigung des Ministeriums für Kultur und Tourismus auf digitalnomads.goturkiye.com; das Visum gibt es für gelistete Staatsangehörigkeiten."],\
+"Специальное разрешение нанимателю":["Sondergenehmigung für den Arbeitgeber"],\
+"Справка выдаётся по профессиям из перечня востребованных в приоритетных отраслях; с ней можно искать работу самому.":["Die Bescheinigung wird für gefragte Berufe aus der Liste für vorrangige Branchen ausgestellt; damit kann man selbst Arbeit suchen."],\
+"Справка для самостоятельного трудоустройства":["Bescheinigung für die eigenständige Arbeitssuche"],\
+"Также проверяются средства на проживание и жильё; размер средств закон не называет. ВНЖ выдаётся до двух лет и продлевается ещё на два.":["Außerdem werden Mittel für den Lebensunterhalt und Wohnraum geprüft; die Höhe nennt das Gesetz nicht. Der Aufenthaltstitel gilt bis zu zwei Jahre und ist um weitere zwei verlängerbar."],\
+"Также проверяются средства на проживание и жильё.":["Außerdem werden Mittel für den Lebensunterhalt und Wohnraum geprüft."],\
+"Безвизовый въезд и региональные права на работу":["Visumfreie Einreise und regionale Arbeitsrechte"],\
+"Гражданство или право на работу в стране":["Staatsangehörigkeit oder Arbeitsrecht im Land"],\
+"Домашний рынок":["Heimatmarkt"],\
+"Международная удалёнка":["Internationale Remote-Arbeit"],\
+"Переезд под оффер компании":["Umzug mit Jobangebot"],\
+"Право на работу проверяется по гражданству и стране назначения.":["Das Arbeitsrecht wird nach Staatsangehörigkeit und Zielland geprüft."],\
+"Самостоятельный поиск работы":["Eigenständige Jobsuche"],\
+"GDRFA Dubai: виртуальная рабочая резиденция — работа на компанию вне ОАЭ, доход от $3 500 в месяц":["GDRFA Dubai: Virtual Work Residence – Arbeit für ein Unternehmen außerhalb der VAE, Einkommen ab 3.500 $ pro Monat"],\
+"GOV.UK: Common Travel Area — граждане Ирландии живут и работают без разрешения (ред. 01.01.2026)":["GOV.UK: Common Travel Area – irische Staatsangehörige leben und arbeiten ohne Erlaubnis (Stand 01.01.2026)"],\
+"GOV.UK: Global Talent — лидеры науки, искусства и цифровых технологий":["GOV.UK: Global Talent – Führungspersönlichkeiten aus Wissenschaft, Kunst und Digitaltechnik"],\
+"GOV.UK: Graduate visa — после британской программы по студенческой визе":["GOV.UK: Graduate Visa – nach einem britischen Studiengang mit Studentenvisum"],\
+"GOV.UK: High Potential Individual — £1 270 на счёте 28 дней подряд":["GOV.UK: High Potential Individual – 1.270 £ auf dem Konto an 28 Tagen in Folge"],\
+"GOV.UK: High Potential Individual — английский не ниже B2":["GOV.UK: High Potential Individual – Englisch mindestens B2"],\
+"GOV.UK: High Potential Individual — диплом университета из списка за последние 5 лет":["GOV.UK: High Potential Individual – Abschluss einer gelisteten Universität aus den letzten 5 Jahren"],\
+"GOV.UK: гостевая виза — разрешённые деловые действия, для другой работы нужна рабочая виза":["GOV.UK: Besuchervisum – erlaubte geschäftliche Tätigkeiten; für andere Arbeit ist ein Arbeitsvisum nötig"],\
+"GOV.UK: требования Skilled Worker, минимальная зарплата и ставка профессии":["GOV.UK: Anforderungen für Skilled Worker, Mindestgehalt und berufsbezogener Satz"],\
+"Migration Department of Cyprus: Digital Nomad Visa — кто может подать":["Migration Department of Cyprus: Digital Nomad Visa – wer es beantragen kann"],\
+"Migration Department of Cyprus: документы Digital Nomad — доход, надбавки за семью, страховка (v.19.03.2025)":["Migration Department of Cyprus: Unterlagen Digital Nomad – Einkommen, Familienzuschläge, Versicherung (v. 19.03.2025)"],\
+"Migration Department of Cyprus: компании иностранного капитала — от €2 500 в месяц, контракт от 2 лет":["Migration Department of Cyprus: Unternehmen mit ausländischem Kapital – ab 2.500 € pro Monat, Vertrag ab 2 Jahren"],\
+"Migration Department of Cyprus: основания для работы иностранцев":["Migration Department of Cyprus: Grundlagen für die Beschäftigung von Ausländern"],\
+"Визовые правила Беларуси (постановление Совмина № 464 от 14.09.2026), п. 12: категории въездных виз":["Visaregeln von Belarus (Verordnung des Ministerrats Nr. 464 vom 14.09.2026), Nr. 12: Kategorien der Einreisevisa"],\
+"Генконсульство Турции в Нью-Йорке: виза цифрового кочевника, диплом вуза (2026)":["Generalkonsulat der Türkei in New York: Visum für digitale Nomaden, Hochschulabschluss (2026)"],\
+"Генконсульство Турции в Хьюстоне: виза цифрового кочевника, список гражданств и документы (2026)":["Generalkonsulat der Türkei in Houston: Visum für digitale Nomaden, Liste der Staatsangehörigkeiten und Unterlagen (2026)"],\
+"Договор о Евразийском экономическом союзе, статья 97":["Vertrag über die Eurasische Wirtschaftsunion, Artikel 97"],\
+"Европейский союз: право граждан ЕС работать в другой стране ЕС":["Europäische Union: Recht von EU-Bürgern, in einem anderen EU-Land zu arbeiten"],\
+"Единая контактная точка Черногории: разрешение на временное проживание и работу":["Einheitliche Kontaktstelle Montenegro: befristete Aufenthalts- und Arbeitserlaubnis"],\
+"Закон Беларуси «О внешней трудовой миграции» в редакции Закона № 233-З, ст. 25 и 28: специальное разрешение нанимателю":["Gesetz von Belarus „Über die externe Arbeitsmigration“ in der Fassung des Gesetzes Nr. 233-Z, Art. 25 und 28: Sondergenehmigung für den Arbeitgeber"],\
+"Закон Германии о пребывании (AufenthG), § 21: разрешение для свободных профессий":["Deutsches Aufenthaltsgesetz (AufenthG), § 21: Aufenthaltserlaubnis für freie Berufe"],\
+"Закон Грузии «О правовом статусе иностранцев и лиц без гражданства» (ред. от 25.06.2026): виды виз и ВНЖ":["Gesetz Georgiens „Über die Rechtsstellung von Ausländern und Staatenlosen“ (Fassung vom 25.06.2026): Arten von Visa und Aufenthaltstiteln"],\
+"Закон Грузии «О трудовой миграции» (ред. от 25.06.2026): право на работу с 1 марта 2026 года":["Gesetz Georgiens „Über die Arbeitsmigration“ (Fassung vom 25.06.2026): Arbeitsrecht seit dem 1. März 2026"],\
+"Закон РК «О миграции населения», ст. 1, 35–37: разрешение работодателю и справка для самостоятельного трудоустройства":["Gesetz der Republik Kasachstan „Über die Migration der Bevölkerung“, Art. 1, 35–37: Erlaubnis für Arbeitgeber und Bescheinigung für die eigenständige Arbeitssuche"],\
+"Закон Турции № 6458 об иностранцах, ст. 30–31: виды вида на жительство":["Türkisches Ausländergesetz Nr. 6458, Art. 30–31: Arten der Aufenthaltserlaubnis"],\
+"Закон Турции № 6735 о международной рабочей силе, ст. 6–7: работа только по разрешению":["Türkisches Gesetz Nr. 6735 über internationale Arbeitskräfte, Art. 6–7: Arbeit nur mit Erlaubnis"],\
+"Закон Узбекистана «О занятости населения», ст. 107 и 111: подтверждение права на трудовую деятельность":["Gesetz Usbekistans „Über die Beschäftigung der Bevölkerung“, Art. 107 und 111: Bestätigung des Rechts auf Erwerbstätigkeit"],\
+"Закон Черногории об иностранцах (Sl. list CG 12/2018), ст. 38: цели временного проживания и ВНЖ на 9 месяцев для поиска работы после учёбы или исследований":["Ausländergesetz Montenegros (Sl. list CG 12/2018), Art. 38: Zwecke des befristeten Aufenthalts und Aufenthaltstitel für 9 Monate zur Arbeitssuche nach Studium oder Forschung"],\
+"Изменения Закона Черногории об иностранцах (Sl. list CG 3/2026), ст. 18 и 60a: виза D и ВНЖ цифрового кочевника":["Änderungen des Ausländergesetzes Montenegros (Sl. list CG 3/2026), Art. 18 und 60a: Visum D und Aufenthaltstitel für digitale Nomaden"],\
+"МИД Армении: граждане России въезжают без визы по всем видам паспортов":["Außenministerium Armeniens: russische Staatsangehörige reisen mit allen Passarten visumfrei ein"],\
+"МИД Армении: при безвизовом режиме — не более 180 дней в году":["Außenministerium Armeniens: visumfrei höchstens 180 Tage pro Jahr"],\
+"МИД Грузии: граждане России въезжают без визы и пребывают 1 год (постановление № 255)":["Außenministerium Georgiens: russische Staatsangehörige reisen visumfrei ein und bleiben 1 Jahr (Verordnung Nr. 255)"],\
+"МИД Казахстана: виза Neo Nomad (B12-1) для удалённой работы, доход от $3 000 в месяц":["Außenministerium Kasachstans: Neo-Nomad-Visum (B12-1) für Remote-Arbeit, Einkommen ab 3.000 $ pro Monat"],\
+"МИД ОАЭ: перечень стран с безвизовым въездом":["Außenministerium der VAE: Liste der Länder mit visumfreier Einreise"],\
+"Официальный портал ОАЭ: виза для поиска работы и критерии образования/квалификации":["Offizielles Portal der VAE: Visum zur Arbeitssuche und Kriterien für Bildung/Qualifikation"],\
+"Официальный портал ОАЭ: оффер, договор, разрешение на работу и рабочая виза":["Offizielles Portal der VAE: Jobangebot, Vertrag, Arbeitserlaubnis und Arbeitsvisum"],\
+"Официальный портал ОАЭ: работа по гостевой или туристической визе запрещена":["Offizielles Portal der VAE: Arbeiten mit Besucher- oder Touristenvisum ist verboten"],\
+"Постановление Кабмина Узбекистана № 408, приложения 4 и 5: категории виз, IT-виза и безвизовый режим":["Verordnung des Ministerkabinetts Usbekistans Nr. 408, Anlagen 4 und 5: Visakategorien, IT-Visum und visumfreie Regelung"],\
+"Правительство Германии: Chancenkarte, баллы и средства на 2026 год":["Bundesregierung: Chancenkarte, Punkte und Finanzmittel für 2026"],\
+"Правительство Германии: требования EU Blue Card и пороги зарплаты на 2026 год":["Bundesregierung: Anforderungen und Gehaltsschwellen der Blauen Karte EU für 2026"],\
+"Правительство Сербии: виза D выдаётся под найденную работу":["Regierung Serbiens: Visum D wird für eine gefundene Arbeit erteilt"],\
+"Правительство Сербии: единый ВНЖ и разрешение на работу для иностранцев":["Regierung Serbiens: kombinierte Aufenthalts- und Arbeitserlaubnis für Ausländer"],\
+"Правительство Сербии: цифровые кочевники — налоговые льготы без отдельного ВНЖ":["Regierung Serbiens: digitale Nomaden – Steuervorteile ohne eigenen Aufenthaltstitel"],\
+"Служба миграции и гражданства Армении, workpermit.am: ВНЖ по работе оформляет работодатель, граждане ЕАЭС освобождены":["Migrations- und Staatsbürgerschaftsdienst Armeniens, workpermit.am: Den Aufenthaltstitel zur Arbeit beantragt der Arbeitgeber, Staatsangehörige der EAWU sind befreit"],\
+"Служба миграции и гражданства Армении: основания временного вида на жительство":["Migrations- und Staatsbürgerschaftsdienst Armeniens: Gründe für den befristeten Aufenthaltstitel"],\
+"Федеральный закон № 114-ФЗ (ред. от 26.06.2026), статья 25.6: виды обыкновенных виз":["Föderales Gesetz Nr. 114-FZ (Fassung vom 26.06.2026), Art. 25.6: Arten gewöhnlicher Visa"],\
+"Федеральный закон № 115-ФЗ (ред. от 26.07.2026), статьи 13 и 13.2: разрешение на работу, патент, ВКС":["Föderales Gesetz Nr. 115-FZ (Fassung vom 26.07.2026), Art. 13 und 13.2: Arbeitserlaubnis, Patent, hochqualifizierte Fachkräfte"],\
+"Безвизовый въезд для вашего гражданства не проверен: уточните на официальном сайте страны.":["Die visumfreie Einreise für Ihre Staatsangehörigkeit ist nicht geprüft: Sehen Sie auf der offiziellen Website des Landes nach."],\
+"Вы гражданин страны: разрешение на работу не нужно.":["Sie sind Staatsangehörige(r) des Landes: Eine Arbeitserlaubnis ist nicht nötig."],\
+"Для вашего гражданства проверенного пути на работу нет: правила по остальным путям мы ещё не сверили с официальными источниками.":["Für Ihre Staatsangehörigkeit gibt es keinen geprüften Weg zur Arbeit: Die Regeln der übrigen Wege haben wir noch nicht mit offiziellen Quellen abgeglichen."],\
+"Официальные правила не дают иностранцу пути на работу в этой стране по вашим ответам.":["Nach Ihren Antworten sehen die offiziellen Regeln für Sie keinen Weg zur Arbeit in diesem Land vor."],\
+"По вашим ответам есть препятствие.":["Nach Ihren Antworten gibt es eine Hürde."],\
+"Порог: {amount} в год.":["Schwelle: ",["amount"]," pro Jahr."],\
+"Порог: {amount} в месяц.":["Schwelle: ",["amount"]," pro Monat."],\
+"Порог: {amount} на счёте.":["Schwelle: ",["amount"]," auf dem Konto."],\
 "приложение OpenQareer":["OpenQareer-App"],\
 "Приложение OpenQareer":["OpenQareer-App"],\
 "Яндекс Браузер":["Yandex Browser"],\
@@ -1609,23 +1820,15 @@
 "Август":["August"],\
 "Англия, Уэльс и Северная Ирландия (2026–27), National Insurance категории A.":["England, Wales und Nordirland (2026–27), National Insurance Kategorie A."],\
 "Апрель":["April"],\
-"Армения":["Armenien"],\
 "Без вычетов на детей, ФСЗН 1 % в пределах лимита по Белстату.":["Ohne Kinderfreibeträge, 1 % an den Sozialschutzfonds im Rahmen der Belstat-Grenze."],\
 "Без накопительной пенсии.":["Ohne kapitalgedeckte Rente."],\
 "Без статуса cadre и дополнительной медстраховки, один налоговый пай. Налог на высокие доходы (CEHR) не учтён.":["Ohne Cadre-Status und ohne Zusatzkrankenversicherung, ein Steueranteil. Die Sondersteuer auf hohe Einkommen (CEHR) ist nicht berücksichtigt."],\
-"Беларусь":["Belarus"],\
 "Бразилия":["Brasilien"],\
-"Великобритания":["Vereinigtes Königreich"],\
 "ВНЖ по работе: подоходный налог, накопительная пенсия и военный взнос.":["Aufenthaltstitel zur Arbeit: Einkommensteuer, kapitalgedeckte Rente und Militärabgabe."],\
-"Германия":["Deutschland"],\
-"Грузия":["Georgien"],\
 "Декабрь":["Dezember"],\
 "Иностранный работник: подоходного налога и обязательных взносов нет.":["Ausländische Beschäftigte: keine Einkommensteuer und keine Pflichtbeiträge."],\
-"Испания":["Spanien"],\
 "Июль":["Juli"],\
 "Июнь":["Juni"],\
-"Казахстан":["Kasachstan"],\
-"Кипр":["Zypern"],\
 "Май":["Mai"],\
 "Март":["März"],\
 "Наёмный работник: SGK, страхование от безработицы и гербовый сбор.":["Angestellte: SGK, Arbeitslosenversicherung und Stempelsteuer."],\
@@ -1633,22 +1836,15 @@
 "Налоговый резидент: ОПВ, ОСМС и базовый вычет 30 МРП в месяц.":["Steuerlich ansässig: Renten- und Krankenversicherungsbeiträge und Grundfreibetrag von 30 Berechnungsindizes pro Monat."],\
 "Налоговый резидент: ставка 12 %, пенсионный взнос включён в налог.":["Steuerlich ansässig: Satz 12 %, Rentenbeitrag in der Steuer enthalten."],\
 "Ноябрь":["November"],\
-"ОАЭ":["VAE"],\
 "Октябрь":["Oktober"],\
 "Подгорица, надбавка к налогу 15 %, предел пенсионного взноса за 2025 г.":["Podgorica, Steuerzuschlag 15 %, Höchstgrenze der Rentenbeiträge 2025"],\
 "Постоянный договор, без детей, 12 выплат в год; региональная часть налога взята по одной условной шкале.":["Unbefristeter Vertrag, keine Kinder, 12 Zahlungen im Jahr; für den regionalen Steueranteil gilt ein angenommener Tarif."],\
-"Россия":["Russland"],\
 "Сентябрь":["September"],\
-"Сербия":["Serbien"],\
 "Соцстрахование вычтено из базы, GeSY не вычитается, без индивидуальных вычетов.":["Die Sozialversicherung wird von der Bemessungsgrundlage abgezogen, GeSY nicht; keine individuellen Freibeträge."],\
-"США":["USA"],\
 "Только федеральный налог и FICA, налог штата не учтён. Одинокий работник, стандартный вычет.":["Nur Bundessteuer und FICA, ohne Steuer des Bundesstaats. Alleinstehend, Standardabzug."],\
 "Трудовой договор (CLT), без иждивенцев и тринадцатой зарплаты.":["Arbeitsvertrag (CLT), ohne Unterhaltsberechtigte und ohne 13. Gehalt."],\
-"Турция":["Türkei"],\
-"Узбекистан":["Usbekistan"],\
 "Февраль":["Februar"],\
 "Франция":["Frankreich"],\
-"Черногория":["Montenegro"],\
 "Штатный работник, без годового налога на высокий доход.":["Angestellte in Vollzeit, ohne jährliche Zusatzsteuer auf hohe Einkommen."],\
 "Январь":["Januar"],\
 "Чтобы найти, кто ведёт вакансию, включите режим «Вы в поиске»: мы будем искать контакты нанимающих по вашим вакансиям.":["Um herauszufinden, wer eine Stelle betreut, aktivieren Sie „Offen für Angebote“: Wir suchen dann nach Kontakten der Einstellenden zu Ihren Stellen."],\
@@ -1727,7 +1923,6 @@
 "Новосибирск":["Nowosibirsk"],\
 "Нью-Йорк":["New York"],\
 "Самара":["Samara"],\
-"Сингапур":["Singapur"],\
 "Стамбул":["Istanbul"],\
 "Ташкент":["Taschkent"],\
 "Тбилиси":["Tiflis"],\
@@ -6007,6 +6202,107 @@
 "Уведомления об откликах и интервью приходят в Telegram. Вопросы поддержки пишите на почту.":["Benachrichtigungen zu Bewerbungen und Interviews kommen per Telegram. Fragen an den Support senden Sie per E-Mail."],\
 "Укажите email аккаунта.":["Geben Sie die E-Mail-Adresse Ihres Kontos an."],\
 "Чтобы ответ пришёл быстрее":["Damit die Antwort schneller kommt"],\
+"{countries}. Если для страны нет проверенного правила, карточка так и говорит и даёт официальный источник.":[["countries"],". Gibt es für ein Land keine geprüfte Regel, steht das auf der Karte, zusammen mit der offiziellen Quelle."],\
+"Вакансии в стране":["Stellen im Land"],\
+"Вопросы о релокации":["Fragen zur Relocation"],\
+"Документы и вакансии в стране":["Unterlagen und Stellen im Land"],\
+"Зарплата на руки и сравнение двух-трёх стран рядом.":["Nettogehalt und Vergleich von zwei bis drei Ländern nebeneinander."],\
+"Как найти работу за границей?":["Wie finde ich Arbeit im Ausland?"],\
+"Какие страны вы оцениваете?":["Welche Länder bewerten Sie?"],\
+"Нет. Мы сверяем ваши ответы с официальными правилами и показываем, какие пути открыты. Решение принимает консульство или миграционная служба страны.":["Nein. Wir gleichen Ihre Antworten mit den offiziellen Regeln ab und zeigen, welche Wege offen sind. Die Entscheidung trifft das Konsulat oder die Migrationsbehörde des Landes."],\
+"Ограничения профиля":["Hürden im Profil"],\
+"Ответы из шести вопросов уже будут в анкете, начинать заново не придётся.":["Ihre Antworten auf die sechs Fragen stehen schon im Fragebogen, Sie müssen nicht neu anfangen."],\
+"После регистрации":["Nach der Registrierung"],\
+"С релокацией и спонсорством визы, с процентом совпадения с вашим резюме.":["Mit Relocation und Visa-Sponsoring, mit Übereinstimmung zu Ihrem Lebenslauf in Prozent."],\
+"Что в вашем опыте и дипломе мешает и как это обойти.":["Was in Erfahrung und Abschluss im Weg steht und wie Sie das lösen."],\
+"Что нужно для вашего пути и для семьи, по официальным источникам.":["Was Ihr Weg und Ihre Familie erfordern, nach offiziellen Quellen."],\
+"Экономика переезда":["Umzugsrechnung"],\
+"Это гарантия, что мне дадут визу?":["Garantiert mir das ein Visum?"],\
+"Как найти работу за границей":["So finden Sie Arbeit im Ausland"],\
+"Как уезжают работать":["So klappt der Job im Ausland"],\
+"Коротко:":["Kurz gesagt:"],\
+"Не рейтинг «лучших стран», а пути релокации, которые открыты именно вам, с вашим гражданством, профессией, языком и семьёй. По официальным правилам 2026 года, у каждой цифры есть источник.":["Kein Ranking der „besten Länder“, sondern Relocation-Wege, die genau Ihnen offenstehen – mit Ihrer Staatsangehörigkeit, Ihrem Beruf, Ihren Sprachkenntnissen und Ihrer Familie. Nach den offiziellen Regeln 2026, jede Zahl mit Quelle."],\
+"Оценка переезда · 6 вопросов · без регистрации":["Umzugscheck · 6 Fragen · ohne Anmeldung"],\
+"Работа за границей и релокация, пути по странам | OpenQareer":["Arbeiten im Ausland und Relocation: Wege je Land | OpenQareer"],\
+"Работа за границей: в какую страну вы можете переехать":["Arbeiten im Ausland: In welches Land können Sie umziehen?"],\
+"Хотите сравнить зарплаты после налогов?":["Gehälter nach Steuern vergleichen?"],\
+"Шесть вопросов о работе за границей. По каждой стране лучший путь релокации, требования с официальным источником и зарплата до налогов.":["Sechs Fragen zur Arbeit im Ausland. Je Land der beste Relocation-Weg, Anforderungen mit offizieller Quelle und Bruttogehalt."],\
+" · лучше всего подходит":[" · passt am besten"],\
+", проверено {date}":[", geprüft am ",["date"]],\
+"{years, plural, one {# лет опыта} few {# лет опыта} many {# лет опыта} other {# лет опыта}}":[["years","plural",{"one":["#"," Jahr Erfahrung"],"other":["#"," Jahre Erfahrung"]}]],\
+"+ Добавить страну":["+ Land hinzufügen"],\
+"= до налогов":["= brutto"],\
+"10+ лет опыта":["10+ Jahre Erfahrung"],\
+"английский {level}":["Englisch ",["level"]],\
+"без английского":["ohne Englisch"],\
+"без диплома":["ohne Abschluss"],\
+"Ваш результат":["Ihr Ergebnis"],\
+"Два пути, которые вам открыты":["Zwei Wege, die Ihnen offenstehen"],\
+"Добавить страну":["Land hinzufügen"],\
+"Зарплата здесь считается в {needed}.":["Das Gehalt wird hier in ",["needed"]," berechnet."],\
+"Источник:":["Quelle:"],\
+"Курс на {date}.":["Wechselkurs vom ",["date"],"."],\
+"Можно сравнить до трёх стран":["Bis zu drei Länder vergleichbar"],\
+"Налога на доход нет: на руки":["Keine Einkommensteuer: netto"],\
+"Нужно проверить":["Zu prüfen"],\
+"Ответы: {summary}.":["Antworten: ",["summary"],"."],\
+"Полная оценка в Pro":["Volle Analyse in Pro"],\
+"Полная оценка переезда с документами и ограничениями профиля доступна в Pro.":["Die vollständige Umzugsanalyse mit Unterlagen und Hürden im Profil gibt es in Pro."],\
+"Посчитать в {needed}":["In ",["needed"]," berechnen"],\
+"Предварительная оценка по 6 ответам":["Erste Einschätzung aus 6 Antworten"],\
+"Препятствие":["Hürde"],\
+"признание диплома, документы для партнёра, вакансии в стране под вашу профессию и сколько стоит жизнь. Это следующий шаг — ваши 6 ответов перенесутся в полную анкету.":["Diplomanerkennung, Unterlagen für Partner, Stellen im Land für Ihren Beruf und Lebenshaltungskosten. Das ist der nächste Schritt – Ihre 6 Antworten werden in den vollständigen Fragebogen übernommen."],\
+"Пример результата":["Beispielergebnis"],\
+"Проверенного пути нет":["Kein geprüfter Weg"],\
+"Путь, который вам открыт":["Ein Weg, der Ihnen offensteht"],\
+"с дипломом":["mit Abschluss"],\
+"Скопируйте адрес страницы":["Kopieren Sie die Seitenadresse"],\
+"Сравнить страны:":["Länder vergleichen:"],\
+"Страны для сравнения":["Länder zum Vergleich"],\
+"Сумма указана в {entered}, зарплата здесь в {needed}: курс без источника не берём.":["Betrag in ",["entered"],", Gehalt hier in ",["needed"],": Ohne Quelle nutzen wir keinen Wechselkurs."],\
+"Три пути, которые вам открыты":["Drei Wege, die Ihnen offenstehen"],\
+"Убрать {country}":[["country"]," entfernen"],\
+"хочу {amount} на руки":["Wunsch: ",["amount"]," netto"],\
+"Что ещё не учтено.":["Noch nicht berücksichtigt:"],\
+"Чтобы {net} на руки, нужно до налогов в месяц (ставки {year})":["Nötiges Monatsbrutto für ",["net"]," netto (Sätze ",["year"],")"],\
+"10 лет и больше":["10 Jahre und mehr"],\
+"2–4 года":["2–4 Jahre"],\
+"5–9 лет":["5–9 Jahre"],\
+"A2 — базовый":["A2 – Grundkenntnisse"],\
+"B1 — средний":["B1 – Mittelstufe"],\
+"B2 — рабочий":["B2 – gute Kenntnisse"],\
+"C1 и выше":["C1 und höher"],\
+"IT и разработка":["IT und Softwareentwicklung"],\
+"Английский: {value}":["Englisch: ",["value"]],\
+"Ваши ответы":["Ihre Antworten"],\
+"Вопрос {step} из {total}":["Frage ",["step"]," von ",["total"]],\
+"Вы переезжаете один или с семьёй?":["Ziehen Sie allein oder mit Familie um?"],\
+"Гражданство: {value}":["Staatsangehörigkeit: ",["value"]],\
+"До {max} стран — по карточке на каждую.":["Bis zu ",["max"]," Länder – je eine Karte."],\
+"До 2 лет":["Bis zu 2 Jahre"],\
+"Другая профессия":["Anderer Beruf"],\
+"Есть диплом":["Mit Abschluss"],\
+"Инженерия и производство":["Ingenieurwesen und Produktion"],\
+"Какие страны рассматриваете?":["Welche Länder kommen infrage?"],\
+"Какое у вас гражданство?":["Welche Staatsangehörigkeit haben Sie?"],\
+"Какой у вас английский?":["Wie gut ist Ihr Englisch?"],\
+"Кем вы работаете?":["Was machen Sie beruflich?"],\
+"Медицина":["Medizin"],\
+"Назад":["Zurück"],\
+"Не знаю английский":["Kein Englisch"],\
+"Нет диплома":["Ohne Abschluss"],\
+"Один":["Allein"],\
+"около минуты":["etwa 1 Minute"],\
+"Опыт в профессии":["Berufserfahrung"],\
+"Пока не знаю":["Weiß ich noch nicht"],\
+"Показать пути":["Wege anzeigen"],\
+"Продажи и маркетинг":["Vertrieb und Marketing"],\
+"Профессия: {value}":["Beruf: ",["value"]],\
+"С партнёром":["Mit Partner/in"],\
+"С партнёром и детьми":["Mit Partner/in und Kindern"],\
+"Сколько вы хотите получать на руки?":["Wie viel möchten Sie netto verdienen?"],\
+"Сумма на руки в месяц":["Nettobetrag pro Monat"],\
+"Финансы и бухгалтерия":["Finanzen und Buchhaltung"],\
 "{year}, проверено {date}":[["year"],", geprüft am ",["date"]],\
 "Аренда":["Miete"],\
 "Вопросы о расчёте зарплаты":["Fragen zur Gehaltsberechnung"],\
@@ -6018,7 +6314,6 @@
 "Зарплата до налогов в месяц":["Bruttogehalt pro Monat"],\
 "Зарплата до налогов, {symbol}/мес":["Bruttogehalt, ",["symbol"],"/Monat"],\
 "Из них социальные взносы":["Davon Sozialabgaben"],\
-"Источник:":["Quelle:"],\
 "Источник: {source}. Расчёт для найма, без ИП и digital nomad.":["Quelle: ",["source"],". Berechnung für Angestellte, nicht für Selbstständige oder digitale Nomaden."],\
 "Источники для страны «{country}»":["Quellen für „",["country"],"“"],\
 "Личные расходы и остаток":["Ausgaben und was übrig bleibt"],\
@@ -6043,7 +6338,6 @@
 "Ставка 15 % с месяца":["15 % ab Monat"],\
 "Страховка":["Versicherung"],\
 "Сумма на руки":["Nettobetrag"],\
-"Сумма на руки в месяц":["Nettobetrag pro Monat"],\
 "Считать от":["Berechnen ab"],\
 ": оценка профиля и ролей, подбор вакансий и 2 отклика в месяц без срока.":[": Profil- und Rollenbewertung, Stellenauswahl und 2 Bewerbungen im Monat, zeitlich unbegrenzt."],\
 "Входит":["Enthalten"],\
@@ -6195,7 +6489,6 @@
 "Как выбрать из двух офферов?":["Wie wähle ich zwischen zwei Angeboten?"],\
 "Как выгрузить или удалить данные?":["Wie exportiere oder lösche ich meine Daten?"],\
 "Как найти работу без опыта?":["Wie finde ich Arbeit ohne Berufserfahrung?"],\
-"Как найти работу за границей?":["Wie finde ich Arbeit im Ausland?"],\
 "Как найти работу?":["Wie finde ich Arbeit?"],\
 "Как найти удалённую работу?":["Wie finde ich einen Remote-Job?"],\
 "Как написать резюме без опыта?":["Wie schreibe ich einen Lebenslauf ohne Berufserfahrung?"],\
@@ -6367,6 +6660,39 @@
 "Хочу в компанию и адаптация на новом месте":["Wunschfirmen und Start im neuen Job"],\
 "Что входит в бесплатный и платные тарифы.":["Was Free und die kostenpflichtigen Tarife enthalten."],\
 "Что с моим резюме и данными?":["Was passiert mit Lebenslauf und Daten?"],\
+"relocation.lead.abroad":["Arbeiten im Ausland – passend zu Ihrem Profil."],\
+"Вакансии с релокацией в открытом каталоге":["Stellen mit Relocation im offenen Katalog"],\
+"Все вопросы о переезде":["Alle Fragen zum Umzug"],\
+"Зарплаты в Германии на руки":["Nettogehälter in Deutschland"],\
+"Калькулятор зарплаты на руки по странам":["Brutto-Netto-Rechner nach Ländern"],\
+"Работа за границей для россиян и не только.":["Arbeiten im Ausland – für Ihre Staatsangehörigkeit und mehr."],\
+"Резюме для работодателя за рубежом":["Lebenslauf für Arbeitgeber im Ausland"],\
+"Тарифы и что в них входит":["Tarife und Leistungen"],\
+"{blueCard} в год до налогов по общему правилу и {reduced} для IT-специалистов без диплома и отдельных категорий, которые называют правила.":[["blueCard"]," brutto pro Jahr nach der allgemeinen Regel und ",["reduced"]," für IT-Spezialisten ohne Hochschulabschluss sowie für bestimmte Gruppen, die die Vorschriften nennen."],\
+"Blue Card в Германии от {blueCard} в год до налогов ({reduced} для IT-специалистов без диплома и отдельных категорий); Chancenkarte от {funds} в месяц на счёте; удалёнка из ОАЭ — от {remote} дохода в месяц. Пороги из официальных правил 2026 года, проверены {date}.":["Blaue Karte EU in Deutschland ab ",["blueCard"]," brutto pro Jahr (",["reduced"]," für IT-Spezialisten ohne Hochschulabschluss und bestimmte Gruppen); Chancenkarte ab ",["funds"]," pro Monat auf dem Konto; Remote-Arbeit aus den VAE ab ",["remote"]," Einkommen pro Monat. Schwellenwerte aus den offiziellen Regeln 2026, geprüft am ",["date"],"."],\
+"Виза для поиска работы":["Visum zur Arbeitssuche"],\
+"Внутри ЕС разрешение на работу не нужно; Skilled Worker в Великобритании — от {skilled} в год до налогов; удалёнка из ОАЭ — от {remote} дохода в месяц. Официальные правила (europa.eu, gov.uk, u.ae), проверены {date}.":["Innerhalb der EU ist keine Arbeitserlaubnis nötig; Skilled Worker in Großbritannien ab ",["skilled"]," brutto im Jahr; Remote-Arbeit aus den VAE ab ",["remote"]," Monatseinkommen. Offizielle Regeln (europa.eu, gov.uk, u.ae), geprüft am ",["date"],"."],\
+"Выберите путь переезда под ваш профиль. Внутри ЕС разрешение на работу не нужно, за пределами это оффер компании с разрешением или удалённая работа из другой страны. Оценка показывает, какие пути открыты вам.":["Wählen Sie den Weg, der zu Ihrem Profil passt. Innerhalb der EU ist keine Arbeitserlaubnis nötig; außerhalb gibt es das Jobangebot mit Erlaubnis oder Remote-Arbeit aus einem anderen Land. Die Einschätzung zeigt, welche Wege Ihnen offenstehen."],\
+"Выберите путь переезда под ваш профиль. Это оффер компании с разрешением на работу, виза для поиска работы или удалённая работа из другой страны. Оценка показывает, какие пути открыты вам.":["Wählen Sie den Weg, der zu Ihrem Profil passt: ein Jobangebot mit Arbeitserlaubnis, ein Visum zur Arbeitssuche oder Remote-Arbeit aus einem anderen Land. Die Einschätzung zeigt, welche Wege Ihnen offenstehen."],\
+"Да. Внутри ЕС можно приехать и искать работу на месте, а за пределами есть удалённая работа по визе цифрового кочевника.":["Ja. Innerhalb der EU können Sie zuerst hinziehen und vor Ort suchen, außerhalb gibt es Remote-Arbeit mit einem Visum für digitale Nomaden."],\
+"Да. Есть визы для поиска работы, например Chancenkarte в Германии, и удалённая работа за границей по визе цифрового кочевника.":["Ja. Es gibt Visa zur Arbeitssuche, etwa die Chancenkarte in Deutschland, und Remote-Arbeit im Ausland mit einem Visum für digitale Nomaden."],\
+"Какая зарплата нужна для Blue Card в Германии?":["Welches Gehalt braucht man für die Blaue Karte EU in Deutschland?"],\
+"Можно ли переехать без оффера?":["Ist ein Umzug ohne Jobangebot möglich?"],\
+"Например, с {gross} до налогов в Германии остаётся {net} на руки в месяц (ставки 2026 года). Чтобы получать {target} на руки, нужно около {needed} до налогов.":["Beispiel: Von ",["gross"]," brutto bleiben in Deutschland ",["net"]," netto pro Monat (Sätze 2026). Für ",["target"]," netto braucht man etwa ",["needed"]," brutto."],\
+"Нет. Гражданин ЕС может искать работу и работать в любой стране союза без визы и разрешения на работу. Источник: europa.eu, проверено {date}.":["Nein. EU-Bürger können in jedem EU-Land ohne Visum und Arbeitserlaubnis Arbeit suchen und arbeiten. Quelle: europa.eu, geprüft am ",["date"],"."],\
+"Нужна ли виза для работы в другой стране ЕС?":["Brauche ich ein Visum, um in einem anderen EU-Land zu arbeiten?"],\
+"Откуда пороги зарплаты?":["Woher stammen die Gehaltsschwellen?"],\
+"Оффер в стране вне ЕС":["Jobangebot außerhalb der EU"],\
+"Переезд внутри ЕС":["Umzug innerhalb der EU"],\
+"Приезжаете и ищете на месте. Например, Chancenkarte в Германии — от {amount} в месяц на счёте.":["Sie reisen ein und suchen vor Ort. Beispiel: Chancenkarte in Deutschland – ab ",["amount"]," pro Monat auf dem Konto."],\
+"Работаете на прежнего работодателя. Например, ОАЭ — от {amount} дохода в месяц.":["Sie arbeiten weiter für Ihren bisherigen Arbeitgeber. Beispiel: VAE – ab ",["amount"]," Einkommen pro Monat."],\
+"Работодатель оформляет разрешение. Например, Blue Card в Германии — от {amount} в год.":["Der Arbeitgeber holt die Erlaubnis ein. Beispiel: Blaue Karte EU in Deutschland – ab ",["amount"]," pro Jahr."],\
+"Работодатель оформляет разрешение. Например, Skilled Worker в Великобритании — от {amount} в год.":["Der Arbeitgeber beantragt die Erlaubnis. Zum Beispiel Skilled Worker in Großbritannien — ab ",["amount"]," im Jahr."],\
+"Разрешение не нужно: гражданин ЕС ищет работу и работает в любой стране союза.":["Keine Erlaubnis nötig: EU-Bürger suchen und arbeiten in jedem EU-Land."],\
+"С официальных сайтов стран: gov.uk, u.ae и других. Под каждой карточкой — ссылка и дата проверки.":["Von offiziellen Länderseiten: gov.uk, u.ae und anderen. Unter jeder Karte stehen der Link und das Prüfdatum."],\
+"С официальных сайтов стран: make-it-in-germany.com, gov.uk, u.ae и других. Под каждой карточкой — ссылка и дата проверки.":["Von offiziellen Länderseiten: make-it-in-germany.com, gov.uk, u.ae und weiteren. Unter jeder Karte stehen Link und Prüfdatum."],\
+"Сколько я буду получать на руки?":["Wie viel bleibt mir netto?"],\
+"Удалёнка из другой страны":["Remote aus dem Ausland"],\
 "{label}, пункт {number}":[["label"],", Punkt ",["number"]],\
 "Удалить пункт {number}":["Punkt ",["number"]," löschen"],\
 "3–5 пунктов: глагол, что сделали, цифра.":["3–5 Punkte: Verb, was Sie getan haben, Zahl."],\

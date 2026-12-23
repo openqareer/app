@@ -4,12 +4,14 @@
  * gross salary needed for the net amount the candidate wants. A country without a verified path
  * gets an honest answer with the sources behind it, never an empty card.
  */
+import { convertAmount, sameCurrency, type CurrencyRates } from '../currencyRates';
+import { interfaceLanguage, interfaceLocale, t } from '../i18n/t';
 import { calculateAnnualPayroll } from '../taxCalculators';
 import { getCountryTaxData } from '../taxData';
 import type { TaxDataSource } from '../taxData/types';
 import type { GermanOpportunityCardLanguage } from './germanyOpportunityCard';
 import { evaluateRequirement, evaluateCountryFit } from './index';
-import { getCountryMobilityData, isVerifiableSource } from './mobilityData';
+import { getCountryMobilityData, isEuMember, isVerifiableSource } from './mobilityData';
 import type {
   MobilityCandidateProfile,
   MobilityPath,
@@ -59,9 +61,14 @@ export type RelocationMoney =
       readonly netMonthly: number;
       readonly currency: string;
       readonly taxYear: number;
+      /** Дата курса, если сумма читателя пересчитана из другой валюты. */
+      readonly rateDate?: string;
     }
   | { readonly kind: 'no_income_tax'; readonly currency: string; readonly taxYear: number }
-  | { readonly kind: 'other_currency'; readonly currency: string };
+  | { readonly kind: 'other_currency'; readonly currency: string; readonly pending?: true };
+
+/** Курсы для пересчёта; 'loading' — ещё не пришли, `undefined` — пересчёта нет. */
+export type RelocationRates = CurrencyRates | 'loading' | undefined;
 
 export interface RelocationCard {
   readonly countryCode: string;
@@ -135,7 +142,10 @@ export function relocationProfile(answers: RelocationAnswers): MobilityCandidate
 }
 
 function firstSentence(text: string): string {
-  const match = /^(.+?[.!?])(\s|$)/u.exec(text);
+  // В переводах точка стоит и внутри предложения: «1. März», «z. B.».
+  const stop =
+    interfaceLanguage() === 'ru' ? '' : '(?<!(?<![\\p{L}\\p{N}])(?:\\p{L}|\\p{N}{1,2})\\.)';
+  const match = new RegExp(`^(.+?[.!?]${stop})(\\s|$)`, 'u').exec(text);
   return (match?.[1] ?? text).trim();
 }
 
@@ -145,29 +155,61 @@ function requirementSource(requirement: MobilityRequirement): TaxDataSource | un
     : undefined;
 }
 
-const PERIOD_SUFFIX: Partial<Record<MobilityRequirement['kind'], string>> = {
-  minimum_annual_salary: 'в год',
-  minimum_monthly_funds: 'в месяц',
-  minimum_remote_income: 'в месяц',
-  minimum_savings: 'на счёте',
+const THRESHOLD_TEXT: Partial<
+  Record<MobilityRequirement['kind'], (values: { amount: string }) => string>
+> = {
+  minimum_annual_salary: (values) => t('Порог: {amount} в год.', values),
+  minimum_monthly_funds: (values) => t('Порог: {amount} в месяц.', values),
+  minimum_remote_income: (values) => t('Порог: {amount} в месяц.', values),
+  minimum_savings: (values) => t('Порог: {amount} на счёте.', values),
 };
 
 /** The official amount, so the card never shows a threshold without its number. */
 function amountSuffix(requirement: MobilityRequirement): string {
-  const suffix = PERIOD_SUFFIX[requirement.kind];
-  if (!suffix || !('amount' in requirement) || !('currency' in requirement)) return '';
-  const amount = new Intl.NumberFormat('ru-RU', {
+  const text = THRESHOLD_TEXT[requirement.kind];
+  if (!text || !('amount' in requirement) || !('currency' in requirement)) return '';
+  const amount = new Intl.NumberFormat(interfaceLocale(), {
     style: 'currency',
     currency: requirement.currency,
     maximumFractionDigits: 0,
   }).format(requirement.amount);
-  return ` Порог: ${amount} ${suffix}.`;
+  return ` ${text({ amount })}`;
 }
 
-function requirementText(requirement: MobilityRequirement): string {
+/**
+ * Данные проверены для граждан России. Читателю языковой страницы с другим гражданством
+ * ничего о россиянах не говорим.
+ */
+function isOtherReader(profile: MobilityCandidateProfile): boolean {
+  return interfaceLanguage() !== 'ru' && !profile.citizenshipCountryCodes?.includes('RU');
+}
+
+/** Безвизовый режим, проверенный не для гражданства этого читателя. */
+function isUncheckedEntry(
+  requirement: MobilityRequirement,
+  profile: MobilityCandidateProfile,
+): boolean {
+  if (requirement.kind !== 'visa_free_stay' || !isOtherReader(profile)) return false;
+  return !profile.citizenshipCountryCodes?.some((code) =>
+    requirement.eligibleCitizenshipCountryCodes.includes(code),
+  );
+}
+
+export function requirementText(
+  requirement: MobilityRequirement,
+  profile: MobilityCandidateProfile,
+): string {
   if (requirement.kind === 'domestic_right')
-    return 'Вы гражданин страны: разрешение на работу не нужно.';
-  const sentence = firstSentence(requirement.explanation);
+    return t('Вы гражданин страны: разрешение на работу не нужно.');
+  if (isUncheckedEntry(requirement, profile)) {
+    return t(
+      'Безвизовый въезд для вашего гражданства не проверен: уточните на официальном сайте страны.',
+    );
+  }
+  const forAll = isOtherReader(profile) && 'explanationForAll' in requirement;
+  const sentence = firstSentence(
+    (forAll ? requirement.explanationForAll : undefined) ?? requirement.explanation,
+  );
   return /\d/u.test(sentence) ? sentence : `${sentence}${amountSuffix(requirement)}`;
 }
 
@@ -197,7 +239,7 @@ function rankPath(
     const { status } = evaluateRequirement(requirement, countryCode, profile);
     const mark: RequirementMark =
       status === 'satisfied' ? 'ok' : status === 'barrier' ? 'barrier' : 'check';
-    return { mark, text: requirementText(requirement) };
+    return { mark, text: requirementText(requirement, profile) };
   });
   const barriers = lines.filter(({ mark }) => mark === 'barrier').length;
   const checks = lines.filter(({ mark }) => mark === 'check').length;
@@ -228,12 +270,19 @@ function bestPath(countryCode: string, profile: MobilityCandidateProfile): Ranke
       ({ scenario, lines }) =>
         scenario.id !== 'simple_mobility' || lines.every(({ mark }) => mark === 'ok'),
     );
-  return [...ranked].sort((a, b) => b.score - a.score)[0];
+  // Гражданину ЕС в стране ЕС виза не нужна, сколько бы условий визового пути ни совпало.
+  const euCitizenAtHome =
+    isEuMember(data.countryCode) && (profile.citizenshipCountryCodes ?? []).some(isEuMember);
+  const free = euCitizenAtHome
+    ? ranked.find(({ scenario }) => scenario.id === 'simple_mobility')
+    : undefined;
+  return free ?? [...ranked].sort((a, b) => b.score - a.score)[0];
 }
 
-function pathSources(path: MobilityPath): TaxDataSource[] {
+export function pathSources(path: MobilityPath, profile: MobilityCandidateProfile): TaxDataSource[] {
   const seen = new Set<string>();
   return path.requirements.flatMap((requirement) => {
+    if (isUncheckedEntry(requirement, profile)) return [];
     const source = requirementSource(requirement);
     if (!source || seen.has(source.url)) return [];
     seen.add(source.url);
@@ -263,20 +312,26 @@ export function relocationMoney(
   countryCode: string,
   netMonthly: number,
   netCurrency: string,
+  rates?: RelocationRates,
 ): RelocationMoney {
   const data = getCountryTaxData(countryCode);
   const noTax = calculateAnnualPayroll(countryCode, 120_000).netAnnualIncome === 120_000;
   if (noTax) return { kind: 'no_income_tax', currency: data.currency, taxYear: data.taxYear };
-  if (netCurrency.toUpperCase() !== data.currency)
-    return { kind: 'other_currency', currency: data.currency };
-  const grossMonthly = grossForNetMonthly(countryCode, netMonthly);
-  if (grossMonthly === null) return { kind: 'other_currency', currency: data.currency };
+  const missing = { kind: 'other_currency', currency: data.currency } as const;
+  const same = sameCurrency(netCurrency, data.currency);
+  if (!same && rates === 'loading') return { ...missing, pending: true };
+  const local = same
+    ? netMonthly
+    : convertAmount(netMonthly, netCurrency, data.currency, rates === 'loading' ? undefined : rates);
+  const grossMonthly = local === undefined ? null : grossForNetMonthly(countryCode, local);
+  if (grossMonthly === null) return missing;
   return {
     kind: 'gross',
     grossMonthly,
     netMonthly,
     currency: data.currency,
     taxYear: data.taxYear,
+    ...(!same && typeof rates === 'object' ? { rateDate: rates.date } : {}),
   };
 }
 
@@ -297,8 +352,10 @@ function noPathCard(
     );
   const reason =
     evaluation.status === 'legally_unavailable'
-      ? 'Официальные правила не дают иностранцу пути на работу в этой стране по вашим ответам.'
-      : 'Для вашего гражданства проверенного пути на работу нет: правила по остальным путям мы ещё не сверили с официальными источниками.';
+      ? t('Официальные правила не дают иностранцу пути на работу в этой стране по вашим ответам.')
+      : t(
+          'Для вашего гражданства проверенного пути на работу нет: правила по остальным путям мы ещё не сверили с официальными источниками.',
+        );
   return {
     countryCode: data.countryCode,
     countryName: data.name,
@@ -313,9 +370,10 @@ function noPathCard(
 export function estimateRelocationCountry(
   countryCode: string,
   answers: RelocationAnswers,
+  rates?: RelocationRates,
 ): RelocationCard {
   const profile = relocationProfile(answers);
-  const money = relocationMoney(countryCode, answers.netMonthly, answers.netCurrency);
+  const money = relocationMoney(countryCode, answers.netMonthly, answers.netCurrency, rates);
   const best = bestPath(countryCode, profile);
   if (!best) return noPathCard(countryCode, profile, money);
   const data = getCountryMobilityData(countryCode);
@@ -327,10 +385,10 @@ export function estimateRelocationCountry(
     scenarioLabel: best.scenario.label,
     pathLabel: best.path.label,
     requirements: best.lines,
-    sources: pathSources(best.path),
+    sources: pathSources(best.path, profile),
     money,
     ...(best.lines.some(({ mark }) => mark === 'barrier')
-      ? { reason: 'По вашим ответам есть препятствие.' }
+      ? { reason: t('По вашим ответам есть препятствие.') }
       : {}),
   };
 }
@@ -342,13 +400,16 @@ function cardRank(card: RelocationCard): number {
 }
 
 /** One card per picked country, the most open path first; ties keep the candidate's order. */
-export function estimateRelocation(answers: RelocationAnswers): RelocationCard[] {
+export function estimateRelocation(
+  answers: RelocationAnswers,
+  rates?: RelocationRates,
+): RelocationCard[] {
   const unique = [...new Set(answers.countries.map((code) => code.toUpperCase()))].slice(
     0,
     RELOCATION_MAX_COUNTRIES,
   );
   return unique
-    .map((code, index) => ({ card: estimateRelocationCountry(code, answers), index }))
+    .map((code, index) => ({ card: estimateRelocationCountry(code, answers, rates), index }))
     .sort((a, b) => cardRank(a.card) - cardRank(b.card) || a.index - b.index)
     .map(({ card }) => card);
 }

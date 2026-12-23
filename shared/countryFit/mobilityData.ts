@@ -1,3 +1,4 @@
+import { t } from '../i18n/t';
 import type { TaxDataSource } from '../taxData/types';
 import { isVerifiableSource, sources } from './mobilitySources';
 import {
@@ -19,80 +20,164 @@ import {
 
 const eaeuMembers = ['AM', 'BY', 'KG', 'KZ', 'RU'] as const;
 const euMembers = [
-  'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT',
-  'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE',
+  'AT',
+  'BE',
+  'BG',
+  'HR',
+  'CY',
+  'CZ',
+  'DK',
+  'EE',
+  'FI',
+  'FR',
+  'DE',
+  'GR',
+  'HU',
+  'IE',
+  'IT',
+  'LV',
+  'LT',
+  'LU',
+  'MT',
+  'NL',
+  'PL',
+  'PT',
+  'RO',
+  'SK',
+  'SI',
+  'ES',
+  'SE',
 ] as const;
 
+export const isEuMember = (countryCode: string): boolean =>
+  (euMembers as readonly string[]).includes(countryCode);
+
 const countryNames: Readonly<Record<string, string>> = {
-  AE: 'ОАЭ',
-  AM: 'Армения',
-  BY: 'Беларусь',
-  CA: 'Канада',
-  CY: 'Кипр',
-  DE: 'Германия',
-  ES: 'Испания',
-  GB: 'Великобритания',
-  GE: 'Грузия',
-  KG: 'Кыргызстан',
-  KZ: 'Казахстан',
-  ME: 'Черногория',
-  PT: 'Португалия',
-  RS: 'Сербия',
-  RU: 'Россия',
-  SG: 'Сингапур',
-  TR: 'Турция',
-  US: 'США',
-  UZ: 'Узбекистан',
+  get AE() {
+    return t('ОАЭ');
+  },
+  get AM() {
+    return t('Армения');
+  },
+  get BY() {
+    return t('Беларусь');
+  },
+  get CA() {
+    return t('Канада');
+  },
+  get CY() {
+    return t('Кипр');
+  },
+  get DE() {
+    return t('Германия');
+  },
+  get ES() {
+    return t('Испания');
+  },
+  get GB() {
+    return t('Великобритания');
+  },
+  get GE() {
+    return t('Грузия');
+  },
+  get KG() {
+    return t('Кыргызстан');
+  },
+  get KZ() {
+    return t('Казахстан');
+  },
+  get ME() {
+    return t('Черногория');
+  },
+  get PT() {
+    return t('Португалия');
+  },
+  get RS() {
+    return t('Сербия');
+  },
+  get RU() {
+    return t('Россия');
+  },
+  get SG() {
+    return t('Сингапур');
+  },
+  get TR() {
+    return t('Турция');
+  },
+  get US() {
+    return t('США');
+  },
+  get UZ() {
+    return t('Узбекистан');
+  },
 };
 
 const countries: Readonly<Record<string, CountryMobilityData>> = {
   RU: {
     countryCode: 'RU',
-    name: 'Россия',
+    get name() {
+      return t('Россия');
+    },
     scenarios: [
       domesticScenario('RU'),
       routes.russiaEmployer,
       routes.russiaJobSeeker,
       routes.russiaRemote,
-      regionalScenario('RU', eaeuMembers, sources.eaeu, 'Работа для граждан государств ЕАЭС'),
+      regionalScenario('RU', eaeuMembers, sources.eaeu, () =>
+        t('Работа для граждан государств ЕАЭС'),
+      ),
     ],
   },
   KZ: {
     countryCode: 'KZ',
-    name: 'Казахстан',
+    get name() {
+      return t('Казахстан');
+    },
     scenarios: [
       domesticScenario('KZ'),
       waveOne.kazakhstanEmployer,
       waveOne.kazakhstanJobSeeker,
       waveOne.kazakhstanRemote,
-      regionalScenario('KZ', eaeuMembers, sources.eaeu, 'Работа для граждан государств ЕАЭС'),
+      regionalScenario('KZ', eaeuMembers, sources.eaeu, () =>
+        t('Работа для граждан государств ЕАЭС'),
+      ),
     ],
   },
   AM: {
     countryCode: 'AM',
-    name: 'Армения',
+    get name() {
+      return t('Армения');
+    },
     scenarios: [
       domesticScenario('AM'),
       waveOne.armeniaEmployer,
       waveOne.armeniaJobSeeker,
       waveOne.armeniaRemote,
-      regionalScenario('AM', eaeuMembers, sources.eaeu, 'Работа для граждан государств ЕАЭС'),
+      regionalScenario('AM', eaeuMembers, sources.eaeu, () =>
+        t('Работа для граждан государств ЕАЭС'),
+      ),
     ],
   },
   BY: {
     countryCode: 'BY',
-    name: 'Беларусь',
+    get name() {
+      return t('Беларусь');
+    },
     scenarios: [
       domesticScenario('BY'),
       waveOne.belarusEmployer,
       waveOne.belarusJobSeeker,
       waveOne.belarusRemote,
-      regionalScenario('BY', eaeuMembers, sources.eaeu, 'Работа для граждан государств ЕАЭС'),
+      regionalScenario('BY', eaeuMembers, sources.eaeu, () =>
+        t('Работа для граждан государств ЕАЭС'),
+      ),
     ],
   },
   TR: {
     countryCode: 'TR',
-    name: 'Турция',
+    get name() {
+      return t('Турция');
+    },
     scenarios: [
       domesticScenario('TR'),
       waveOne.turkeyEmployer,
@@ -103,7 +188,9 @@ const countries: Readonly<Record<string, CountryMobilityData>> = {
   },
   UZ: {
     countryCode: 'UZ',
-    name: 'Узбекистан',
+    get name() {
+      return t('Узбекистан');
+    },
     scenarios: [
       domesticScenario('UZ'),
       waveOne.uzbekistanEmployer,
@@ -114,7 +201,9 @@ const countries: Readonly<Record<string, CountryMobilityData>> = {
   },
   ME: {
     countryCode: 'ME',
-    name: 'Черногория',
+    get name() {
+      return t('Черногория');
+    },
     scenarios: [
       domesticScenario('ME'),
       waveOne.montenegroEmployer,
@@ -125,271 +214,333 @@ const countries: Readonly<Record<string, CountryMobilityData>> = {
   },
   RS: {
     countryCode: 'RS',
-    name: 'Сербия',
+    get name() {
+      return t('Сербия');
+    },
     scenarios: [
       domesticScenario('RS'),
       scenario('employer_sponsorship', [
-        path('single-residence-and-work-permit', 'Единый ВНЖ и разрешение на работу', [
+        path('single-residence-and-work-permit', () => t('Единый ВНЖ и разрешение на работу'), [
           {
             kind: 'job_offer',
             source: sources.serbiaWork,
-            explanation: 'Для местной работы иностранцу требуется оформленный единый ВНЖ и разрешение на работу.',
+            explanation: () =>
+              t(
+                'Для местной работы иностранцу требуется оформленный единый ВНЖ и разрешение на работу.',
+              ),
           },
         ]),
       ]),
       routes.serbiaJobSeeker,
       routes.serbiaRemote,
-      scenario(
-        'simple_mobility',
-        [
-          path('visa-free-entry-needs-work-check', 'Безвизовый въезд не равен общему праву на работу', [
+      scenario('simple_mobility', [
+        path(
+          'visa-free-entry-needs-work-check',
+          () => t('Безвизовый въезд не равен общему праву на работу'),
+          [
             {
               kind: 'work_authorization',
               shortTermExceptionMaximumDays: 90,
               source: sources.serbiaWork,
-              explanation:
-                'Сербия не входит в ЕАЭС. Для местной работы нужно подтвердить единый ВНЖ/разрешение или конкретное краткосрочное исключение по виду работы и сроку пребывания.',
+              explanation: () =>
+                t(
+                  'Сербия не входит в ЕАЭС. Для местной работы нужно подтвердить единый ВНЖ/разрешение или конкретное краткосрочное исключение по виду работы и сроку пребывания.',
+                ),
             },
-          ]),
-        ],
-      ),
+          ],
+        ),
+      ]),
     ],
   },
   AE: {
     countryCode: 'AE',
-    name: 'ОАЭ',
+    get name() {
+      return t('ОАЭ');
+    },
     scenarios: [
       domesticScenario('AE'),
       scenario('employer_sponsorship', [
-        path('employer-work-permit', 'Рабочее разрешение по предложению работодателя', [
+        path('employer-work-permit', () => t('Рабочее разрешение по предложению работодателя'), [
           {
             kind: 'job_offer',
             source: sources.uaeEmployment,
-            explanation: 'Работодатель подаёт заявление на разрешение на работу после оформленного предложения.',
+            explanation: () =>
+              t(
+                'Работодатель подаёт заявление на разрешение на работу после оформленного предложения.',
+              ),
           },
           {
             kind: 'manual_check',
             source: sources.uaeEmployment,
-            explanation: 'После подписания договора работодатель оформляет разрешение на работу, затем рабочую визу.',
+            explanation: () =>
+              t(
+                'После подписания договора работодатель оформляет разрешение на работу, затем рабочую визу.',
+              ),
           },
         ]),
       ]),
       scenario('job_seeker_visa', [
-        path('skilled-worker-search-visa', 'Виза для поиска работы: квалифицированный специалист', [
-          {
-            kind: 'job_seeker_category',
-            source: sources.uaeJobSeeker,
-            explanation: 'Нужно соответствовать профессиональному уровню 1–3 по классификации MOHRE.',
-          },
-          {
-            kind: 'bachelor_degree',
-            source: sources.uaeJobSeeker,
-            explanation: 'Требуется степень бакалавра или эквивалент.',
-          },
-          {
-            kind: 'financial_guarantee',
-            source: sources.uaeJobSeeker,
-            explanation: 'Нужно выполнить установленное требование к финансовой гарантии.',
-          },
-        ]),
-        path('recent-top-university-graduate', 'Виза для поиска работы: недавний выпускник рейтингового университета', [
-          {
-            kind: 'recent_top_university_graduate',
-            amount: 2,
-            source: sources.uaeJobSeeker,
-            explanation: 'Выпуск не более двух лет назад из университета из утверждённого списка 500 лучших.',
-          },
-          {
-            kind: 'bachelor_degree',
-            source: sources.uaeJobSeeker,
-            explanation: 'Требуется степень бакалавра или эквивалент.',
-          },
-          {
-            kind: 'financial_guarantee',
-            source: sources.uaeJobSeeker,
-            explanation: 'Нужно выполнить установленное требование к финансовой гарантии.',
-          },
-        ]),
+        path(
+          'skilled-worker-search-visa',
+          () => t('Виза для поиска работы: квалифицированный специалист'),
+          [
+            {
+              kind: 'job_seeker_category',
+              source: sources.uaeJobSeeker,
+              explanation: () =>
+                t('Нужно соответствовать профессиональному уровню 1–3 по классификации MOHRE.'),
+            },
+            {
+              kind: 'bachelor_degree',
+              source: sources.uaeJobSeeker,
+              explanation: () => t('Требуется степень бакалавра или эквивалент.'),
+            },
+            {
+              kind: 'financial_guarantee',
+              source: sources.uaeJobSeeker,
+              explanation: () =>
+                t('Нужно выполнить установленное требование к финансовой гарантии.'),
+            },
+          ],
+        ),
+        path(
+          'recent-top-university-graduate',
+          () => t('Виза для поиска работы: недавний выпускник рейтингового университета'),
+          [
+            {
+              kind: 'recent_top_university_graduate',
+              amount: 2,
+              source: sources.uaeJobSeeker,
+              explanation: () =>
+                t(
+                  'Выпуск не более двух лет назад из университета из утверждённого списка 500 лучших.',
+                ),
+            },
+            {
+              kind: 'bachelor_degree',
+              source: sources.uaeJobSeeker,
+              explanation: () => t('Требуется степень бакалавра или эквивалент.'),
+            },
+            {
+              kind: 'financial_guarantee',
+              source: sources.uaeJobSeeker,
+              explanation: () =>
+                t('Нужно выполнить установленное требование к финансовой гарантии.'),
+            },
+          ],
+        ),
       ]),
       scenario('digital_nomad', [
-        path('virtual-work-residence', 'Годовая виртуальная резиденция для удалённой работы', [
-          {
-            kind: 'foreign_remote_employment',
-            source: sources.uaeRemoteWork,
-            explanation: 'Работа должна выполняться для компании за пределами ОАЭ.',
-          },
-          {
-            kind: 'minimum_remote_income',
-            amount: 3_500,
-            currency: 'USD',
-            incomeBasis: 'unspecified',
-            source: sources.uaeRemoteWork,
-            explanation: 'Нужно подтвердить доход не ниже $3 500 в месяц.',
-          },
-          {
-            kind: 'private_health_insurance',
-            source: sources.uaeRemoteWork,
-            explanation: 'Требуется медицинская страховка.',
-          },
-        ]),
+        path(
+          'virtual-work-residence',
+          () => t('Годовая виртуальная резиденция для удалённой работы'),
+          [
+            {
+              kind: 'foreign_remote_employment',
+              source: sources.uaeRemoteWork,
+              explanation: () => t('Работа должна выполняться для компании за пределами ОАЭ.'),
+            },
+            {
+              kind: 'minimum_remote_income',
+              amount: 3_500,
+              currency: 'USD',
+              incomeBasis: 'unspecified',
+              source: sources.uaeRemoteWork,
+              explanation: () => t('Нужно подтвердить доход не ниже $3 500 в месяц.'),
+            },
+            {
+              kind: 'private_health_insurance',
+              source: sources.uaeRemoteWork,
+              explanation: () => t('Требуется медицинская страховка.'),
+            },
+          ],
+        ),
       ]),
       routes.uaeLocalWork,
     ],
   },
   DE: {
     countryCode: 'DE',
-    name: 'Германия',
+    get name() {
+      return t('Германия');
+    },
     scenarios: [
       domesticScenario('DE'),
       scenario('employer_sponsorship', [
-        path('eu-blue-card-standard', 'EU Blue Card: общий порог', [
+        path('eu-blue-card-standard', () => t('EU Blue Card: общий порог'), [
           {
             kind: 'job_offer',
             source: sources.germanBlueCard,
-            explanation: 'Нужно предложение квалифицированной работы не менее чем на шесть месяцев.',
+            explanation: () =>
+              t('Нужно предложение квалифицированной работы не менее чем на шесть месяцев.'),
           },
           {
             kind: 'recognized_degree',
             source: sources.germanBlueCard,
-            explanation: 'Нужна сопоставимая квалификация; работа должна соответствовать квалификации.',
+            explanation: () =>
+              t('Нужна сопоставимая квалификация; работа должна соответствовать квалификации.'),
           },
           {
             kind: 'minimum_annual_salary',
             amount: 50_700,
             currency: 'EUR',
             source: sources.germanBlueCard,
-            explanation: 'Общий порог валовой годовой зарплаты на 2026 год.',
+            explanation: () => t('Общий порог валовой годовой зарплаты на 2026 год.'),
           },
         ]),
-        path('eu-blue-card-reduced-threshold', 'EU Blue Card: сниженный порог по предусмотренному основанию', [
+        path(
+          'eu-blue-card-reduced-threshold',
+          () => t('EU Blue Card: сниженный порог по предусмотренному основанию'),
+          [
+            {
+              kind: 'job_offer',
+              source: sources.germanBlueCard,
+              explanation: () =>
+                t('Нужно предложение квалифицированной работы не менее чем на шесть месяцев.'),
+            },
+            {
+              kind: 'recognized_degree',
+              source: sources.germanBlueCard,
+              explanation: () =>
+                t('Нужна сопоставимая квалификация; работа должна соответствовать квалификации.'),
+            },
+            {
+              kind: 'blue_card_exception_eligible',
+              source: sources.germanBlueCard,
+              explanation: () =>
+                t('Сниженный порог применяется только к предусмотренным категориям.'),
+            },
+            {
+              kind: 'minimum_annual_salary',
+              amount: 45_934.2,
+              currency: 'EUR',
+              source: sources.germanBlueCard,
+              explanation: () => t('Сниженный валовой годовой порог Blue Card на 2026 год.'),
+            },
+          ],
+        ),
+        path('eu-blue-card-it-experience', () => t('EU Blue Card для IT-специалиста без диплома'), [
           {
             kind: 'job_offer',
             source: sources.germanBlueCard,
-            explanation: 'Нужно предложение квалифицированной работы не менее чем на шесть месяцев.',
-          },
-          {
-            kind: 'recognized_degree',
-            source: sources.germanBlueCard,
-            explanation: 'Нужна сопоставимая квалификация; работа должна соответствовать квалификации.',
-          },
-          {
-            kind: 'blue_card_exception_eligible',
-            source: sources.germanBlueCard,
-            explanation: 'Сниженный порог применяется только к предусмотренным категориям.',
-          },
-          {
-            kind: 'minimum_annual_salary',
-            amount: 45_934.2,
-            currency: 'EUR',
-            source: sources.germanBlueCard,
-            explanation: 'Сниженный валовой годовой порог Blue Card на 2026 год.',
-          },
-        ]),
-        path('eu-blue-card-it-experience', 'EU Blue Card для IT-специалиста без диплома', [
-          {
-            kind: 'job_offer',
-            source: sources.germanBlueCard,
-            explanation: 'Нужно предложение работы в IT не менее чем на шесть месяцев.',
+            explanation: () => t('Нужно предложение работы в IT не менее чем на шесть месяцев.'),
           },
           {
             kind: 'it_professional',
             source: sources.germanBlueCard,
-            explanation: 'Маршрут действует для IT-профессии, требующей навыков уровня высшего образования.',
+            explanation: () =>
+              t(
+                'Маршрут действует для IT-профессии, требующей навыков уровня высшего образования.',
+              ),
           },
           {
             kind: 'minimum_experience_years',
             amount: 3,
             withinYears: 7,
             source: sources.germanBlueCard,
-            explanation: 'Нужно не менее трёх лет релевантного IT-опыта за последние семь лет.',
+            explanation: () =>
+              t('Нужно не менее трёх лет релевантного IT-опыта за последние семь лет.'),
           },
           {
             kind: 'minimum_annual_salary',
             amount: 45_934.2,
             currency: 'EUR',
             source: sources.germanBlueCard,
-            explanation: 'Сниженный валовой годовой порог Blue Card на 2026 год.',
+            explanation: () => t('Сниженный валовой годовой порог Blue Card на 2026 год.'),
           },
         ]),
       ]),
       scenario('job_seeker_visa', [
-        path('opportunity-card-recognized-qualification', 'Chancenkarte: признанная квалификация', [
-          {
-            kind: 'recognized_degree',
-            source: sources.germanOpportunityCard,
-            explanation: 'Нужна полностью признанная профессиональная или академическая квалификация.',
-          },
-          {
-            kind: 'minimum_monthly_funds',
-            amount: 1_091,
-            currency: 'EUR',
-            source: sources.germanOpportunityCard,
-            explanation: 'Минимум средств на проживание за месяц в 2026 году.',
-          },
-        ]),
-        path('opportunity-card-points', 'Chancenkarte: балльная система', [
+        path(
+          'opportunity-card-recognized-qualification',
+          () => t('Chancenkarte: признанная квалификация'),
+          [
+            {
+              kind: 'recognized_degree',
+              source: sources.germanOpportunityCard,
+              explanation: () =>
+                t('Нужна полностью признанная профессиональная или академическая квалификация.'),
+            },
+            {
+              kind: 'minimum_monthly_funds',
+              amount: 1_091,
+              currency: 'EUR',
+              source: sources.germanOpportunityCard,
+              explanation: () => t('Минимум средств на проживание за месяц в 2026 году.'),
+            },
+          ],
+        ),
+        path('opportunity-card-points', () => t('Chancenkarte: балльная система'), [
           {
             kind: 'completed_qualification',
             source: sources.germanOpportunityCard,
-            explanation: 'Нужно завершённое профессиональное или академическое обучение.',
+            explanation: () => t('Нужно завершённое профессиональное или академическое обучение.'),
           },
           {
             kind: 'meets_language_requirements',
             source: sources.germanOpportunityCard,
-            explanation: 'Для балльного маршрута нужен немецкий A1 или английский B2.',
+            explanation: () => t('Для балльного маршрута нужен немецкий A1 или английский B2.'),
           },
           {
             kind: 'minimum_job_seeker_points',
             amount: 6,
             source: sources.germanOpportunityCard,
-            explanation: 'Минимум шесть баллов по официальной системе.',
+            explanation: () => t('Минимум шесть баллов по официальной системе.'),
           },
           {
             kind: 'minimum_monthly_funds',
             amount: 1_091,
             currency: 'EUR',
             source: sources.germanOpportunityCard,
-            explanation: 'Минимум средств на проживание за месяц в 2026 году.',
+            explanation: () => t('Минимум средств на проживание за месяц в 2026 году.'),
           },
         ]),
       ]),
       routes.germanyRemote,
-      regionalScenario('DE', euMembers, sources.euFreeMovement, 'Свободное передвижение граждан ЕС'),
+      regionalScenario('DE', euMembers, sources.euFreeMovement, () =>
+        t('Свободное передвижение граждан ЕС'),
+      ),
     ],
   },
   GB: {
     countryCode: 'GB',
-    name: 'Великобритания',
+    get name() {
+      return t('Великобритания');
+    },
     scenarios: [
       domesticScenario('GB'),
       scenario('employer_sponsorship', [
-        path('skilled-worker-standard', 'Skilled Worker: общий маршрут', [
+        path('skilled-worker-standard', () => t('Skilled Worker: общий маршрут'), [
           {
             kind: 'job_offer',
             source: sources.ukSkilledWorker,
-            explanation: 'Нужно предложение работы от одобренного работодателя.',
+            explanation: () => t('Нужно предложение работы от одобренного работодателя.'),
           },
           {
             kind: 'approved_sponsor',
             source: sources.ukSkilledWorker,
-            explanation: 'Работодатель должен иметь разрешение Home Office на спонсорство.',
+            explanation: () =>
+              t('Работодатель должен иметь разрешение Home Office на спонсорство.'),
           },
           {
             kind: 'occupation_eligible',
             source: sources.ukSkilledWorker,
-            explanation: 'Код профессии должен подходить для Skilled Worker.',
+            explanation: () => t('Код профессии должен подходить для Skilled Worker.'),
           },
           {
             kind: 'minimum_annual_salary',
             amount: 41_700,
             currency: 'GBP',
             source: sources.ukSkilledWorker,
-            explanation: 'Обычно нужна зарплата не ниже £41 700 и ставки для конкретной профессии — применяется большая из них.',
+            explanation: () =>
+              t(
+                'Обычно нужна зарплата не ниже £41 700 и ставки для конкретной профессии — применяется большая из них.',
+              ),
           },
           {
             kind: 'going_rate_met',
             source: sources.ukSkilledWorker,
-            explanation: 'Зарплата должна также достигать going rate по коду профессии.',
+            explanation: () => t('Зарплата должна также достигать going rate по коду профессии.'),
           },
         ]),
       ]),
@@ -400,7 +551,9 @@ const countries: Readonly<Record<string, CountryMobilityData>> = {
   },
   US: {
     countryCode: 'US',
-    name: 'США',
+    get name() {
+      return t('США');
+    },
     scenarios: [
       domesticScenario('US'),
       noDataScenario('employer_sponsorship'),
@@ -411,18 +564,24 @@ const countries: Readonly<Record<string, CountryMobilityData>> = {
   },
   CY: {
     countryCode: 'CY',
-    name: 'Кипр',
+    get name() {
+      return t('Кипр');
+    },
     scenarios: [
       domesticScenario('CY'),
       routes.cyprusEmployer,
       routes.cyprusJobSeeker,
       routes.cyprusRemote,
-      regionalScenario('CY', euMembers, sources.euFreeMovement, 'Свободное передвижение граждан ЕС'),
+      regionalScenario('CY', euMembers, sources.euFreeMovement, () =>
+        t('Свободное передвижение граждан ЕС'),
+      ),
     ],
   },
   GE: {
     countryCode: 'GE',
-    name: 'Грузия',
+    get name() {
+      return t('Грузия');
+    },
     scenarios: [
       domesticScenario('GE'),
       routes.georgiaEmployer,
@@ -440,21 +599,26 @@ export function getCountryMobilityData(countryCode: string): CountryMobilityData
 
   const name = countryNames[code] ?? code;
   const eaeu = (eaeuMembers as readonly string[]).includes(code);
-  const eu = (euMembers as readonly string[]).includes(code);
+  const eu = isEuMember(code);
   const scenarios = noDataScenarios();
   scenarios[0] = domesticScenario(code);
-  if (eaeu) scenarios[4] = regionalScenario(code, eaeuMembers, sources.eaeu, 'Работа для граждан государств ЕАЭС');
-  if (eu) scenarios[4] = regionalScenario(code, euMembers, sources.euFreeMovement, 'Свободное передвижение граждан ЕС');
+  if (eaeu)
+    scenarios[4] = regionalScenario(code, eaeuMembers, sources.eaeu, () =>
+      t('Работа для граждан государств ЕАЭС'),
+    );
+  if (eu)
+    scenarios[4] = regionalScenario(code, euMembers, sources.euFreeMovement, () =>
+      t('Свободное передвижение граждан ЕС'),
+    );
   return { countryCode: code, name, scenarios };
 }
 
 export const COUNTRY_FIT_DISCLAIMER =
   'Справочная информация по открытым источникам, не юридическая консультация. Пороги и правила меняются: перед решением проверьте на официальном портале страны.';
 
-export function isNumberRequirement(requirement: MobilityRequirement): requirement is Extract<
-  MobilityRequirement,
-  { readonly amount: number }
-> {
+export function isNumberRequirement(
+  requirement: MobilityRequirement,
+): requirement is Extract<MobilityRequirement, { readonly amount: number }> {
   return 'amount' in requirement;
 }
 

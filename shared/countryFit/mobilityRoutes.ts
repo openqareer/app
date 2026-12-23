@@ -2,6 +2,7 @@
  * Routes checked against official pages on 2026-10-26 (see the PR table «страна × путь»).
  * A pair is either a verified set of paths or an `unavailable` answer with its source.
  */
+import { t } from '../i18n/t';
 import { sources } from './mobilitySources';
 import { path, regionalScenario, scenario, unavailableScenario } from './mobilityScenarioBuilders';
 import type { MobilityScenarioDefinition } from './types';
@@ -9,14 +10,20 @@ import type { MobilityScenarioDefinition } from './types';
 // Georgia: the right to work is required from 1 March 2026; Russians stay visa-free for a year.
 
 export const georgiaEmployer: MobilityScenarioDefinition = scenario('employer_sponsorship', [
-  path('georgia-right-to-work-via-employer', 'Право на работу через грузинского работодателя', [
-    {
-      kind: 'job_offer',
-      source: sources.georgiaLabourMigration,
-      explanation:
-        'С 1 марта 2026 года иностранцу для работы в Грузии нужно право на работу. Его оформляет местный работодатель, затем выдаётся рабочая виза D1 или рабочий ВНЖ.',
-    },
-  ]),
+  path(
+    'georgia-right-to-work-via-employer',
+    () => t('Право на работу через грузинского работодателя'),
+    [
+      {
+        kind: 'job_offer',
+        source: sources.georgiaLabourMigration,
+        explanation: () =>
+          t(
+            'С 1 марта 2026 года иностранцу для работы в Грузии нужно право на работу. Его оформляет местный работодатель, затем выдаётся рабочая виза D1 или рабочий ВНЖ.',
+          ),
+      },
+    ],
+  ),
 ]);
 
 export const georgiaJobSeeker: MobilityScenarioDefinition = unavailableScenario(
@@ -28,20 +35,23 @@ export const georgiaJobSeeker: MobilityScenarioDefinition = unavailableScenario(
 export const georgiaRemote: MobilityScenarioDefinition = scenario('digital_nomad', [
   path(
     'georgia-visa-free-remote-work',
-    'Безвизовое пребывание и удалённая работа на зарубежную компанию',
+    () => t('Безвизовое пребывание и удалённая работа на зарубежную компанию'),
     [
       {
         kind: 'visa_free_stay',
         eligibleCitizenshipCountryCodes: ['RU'],
         maximumStayDays: 365,
         source: sources.georgiaVisaFree,
-        explanation: 'Граждане России въезжают без визы и могут находиться в Грузии 1 год.',
+        explanation: () =>
+          t('Граждане России въезжают без визы и могут находиться в Грузии 1 год.'),
       },
       {
         kind: 'foreign_remote_employment',
         source: sources.georgiaLabourMigration,
-        explanation:
-          'Закон о трудовой миграции не применяется к услугам для нерезидента, связанным с его деятельностью за пределами Грузии; работа на грузинские компании требует права на работу.',
+        explanation: () =>
+          t(
+            'Закон о трудовой миграции не применяется к услугам для нерезидента, связанным с его деятельностью за пределами Грузии; работа на грузинские компании требует права на работу.',
+          ),
       },
     ],
   ),
@@ -50,13 +60,15 @@ export const georgiaRemote: MobilityScenarioDefinition = scenario('digital_nomad
 export const georgiaLocalWork: MobilityScenarioDefinition = scenario('simple_mobility', [
   path(
     'georgia-visa-free-entry-needs-right-to-work',
-    'Безвизовый въезд не даёт права работать в Грузии',
+    () => t('Безвизовый въезд не даёт права работать в Грузии'),
     [
       {
         kind: 'work_authorization',
         source: sources.georgiaLabourMigration,
-        explanation:
-          'Безвизовый въезд позволяет жить в Грузии, но с 1 марта 2026 года для работы на грузинского работодателя или своего дела там нужно право на работу.',
+        explanation: () =>
+          t(
+            'Безвизовый въезд позволяет жить в Грузии, но с 1 марта 2026 года для работы на грузинского работодателя или своего дела там нужно право на работу.',
+          ),
       },
     ],
   ),
@@ -67,13 +79,14 @@ export const georgiaLocalWork: MobilityScenarioDefinition = scenario('simple_mob
 const cyprusContract = {
   kind: 'job_offer',
   source: sources.cyprusForeignInterest,
-  explanation: 'Нужен трудовой договор с компанией иностранного капитала не менее чем на 2 года.',
+  explanation: () =>
+    t('Нужен трудовой договор с компанией иностранного капитала не менее чем на 2 года.'),
 } as const;
 
 const cyprusRegisteredCompany = {
   kind: 'approved_sponsor',
   source: sources.cyprusForeignInterest,
-  explanation: 'Компания должна быть внесена в реестр компаний иностранного капитала.',
+  explanation: () => t('Компания должна быть внесена в реестр компаний иностранного капитала.'),
 } as const;
 
 const cyprusMonthlySalary = {
@@ -82,31 +95,39 @@ const cyprusMonthlySalary = {
   currency: 'EUR',
   per: 'month',
   source: sources.cyprusForeignInterest,
-  explanation: 'Зарплата не ниже €2 500 в месяц до налогов.',
+  explanation: () => t('Зарплата не ниже €2 500 в месяц до налогов.'),
 } as const;
 
 export const cyprusEmployer: MobilityScenarioDefinition = scenario('employer_sponsorship', [
-  path('cyprus-foreign-interest-degree', 'Компания иностранного капитала: профильное образование', [
-    cyprusContract,
-    cyprusRegisteredCompany,
-    {
-      kind: 'bachelor_degree',
-      source: sources.cyprusForeignInterest,
-      explanation: 'Нужно высшее образование, подходящее к должности.',
-    },
-    cyprusMonthlySalary,
-  ]),
-  path('cyprus-foreign-interest-experience', 'Компания иностранного капитала: опыт от 2 лет', [
-    cyprusContract,
-    cyprusRegisteredCompany,
-    {
-      kind: 'minimum_experience_years',
-      amount: 2,
-      source: sources.cyprusForeignInterest,
-      explanation: 'Вместо диплома подходит опыт на похожей должности не меньше 2 лет.',
-    },
-    cyprusMonthlySalary,
-  ]),
+  path(
+    'cyprus-foreign-interest-degree',
+    () => t('Компания иностранного капитала: профильное образование'),
+    [
+      cyprusContract,
+      cyprusRegisteredCompany,
+      {
+        kind: 'bachelor_degree',
+        source: sources.cyprusForeignInterest,
+        explanation: () => t('Нужно высшее образование, подходящее к должности.'),
+      },
+      cyprusMonthlySalary,
+    ],
+  ),
+  path(
+    'cyprus-foreign-interest-experience',
+    () => t('Компания иностранного капитала: опыт от 2 лет'),
+    [
+      cyprusContract,
+      cyprusRegisteredCompany,
+      {
+        kind: 'minimum_experience_years',
+        amount: 2,
+        source: sources.cyprusForeignInterest,
+        explanation: () => t('Вместо диплома подходит опыт на похожей должности не меньше 2 лет.'),
+      },
+      cyprusMonthlySalary,
+    ],
+  ),
 ]);
 
 export const cyprusJobSeeker: MobilityScenarioDefinition = unavailableScenario(
@@ -120,7 +141,8 @@ export const cyprusRemote: MobilityScenarioDefinition = scenario('digital_nomad'
     {
       kind: 'foreign_remote_employment',
       source: sources.cyprusDigitalNomad,
-      explanation: 'Работа на компанию, зарегистрированную за рубежом, или на зарубежных клиентов.',
+      explanation: () =>
+        t('Работа на компанию, зарегистрированную за рубежом, или на зарубежных клиентов.'),
     },
     {
       kind: 'minimum_remote_income',
@@ -130,13 +152,13 @@ export const cyprusRemote: MobilityScenarioDefinition = scenario('digital_nomad'
       partnerUplift: 0.2,
       childUplift: 0.15,
       source: sources.cyprusDigitalNomadDocuments,
-      explanation:
-        'Минимум €3 500 чистого дохода в месяц; +20% для партнёра и +15% на каждого ребёнка.',
+      explanation: () =>
+        t('Минимум €3 500 чистого дохода в месяц; +20% для партнёра и +15% на каждого ребёнка.'),
     },
     {
       kind: 'private_health_insurance',
       source: sources.cyprusDigitalNomadDocuments,
-      explanation: 'Нужна медицинская страховка с амбулаторным и стационарным лечением.',
+      explanation: () => t('Нужна медицинская страховка с амбулаторным и стационарным лечением.'),
     },
   ]),
 ]);
@@ -158,25 +180,37 @@ export const serbiaRemote: MobilityScenarioDefinition = unavailableScenario(
 // United Arab Emirates: visa-free entry for Russians, but no work on a visit.
 
 export const uaeLocalWork: MobilityScenarioDefinition = scenario('simple_mobility', [
-  path('uae-visa-free-entry-needs-work-permit', 'Безвизовый въезд не даёт права работать в ОАЭ', [
-    {
-      kind: 'work_authorization',
-      source: sources.uaeWorkOnVisit,
-      explanation:
-        'Граждане России въезжают в ОАЭ без визы, но работать по гостевой или туристической визе запрещено — нужны разрешение на работу и рабочая виза.',
-    },
-  ]),
+  path(
+    'uae-visa-free-entry-needs-work-permit',
+    () => t('Безвизовый въезд не даёт права работать в ОАЭ'),
+    [
+      {
+        kind: 'work_authorization',
+        source: sources.uaeWorkOnVisit,
+        explanationForAll: () =>
+          t(
+            'Работать по гостевой или туристической визе запрещено — нужны разрешение на работу и рабочая виза.',
+          ),
+        explanation: () =>
+          t(
+            'Граждане России въезжают в ОАЭ без визы, но работать по гостевой или туристической визе запрещено — нужны разрешение на работу и рабочая виза.',
+          ),
+      },
+    ],
+  ),
 ]);
 
 // Germany: no residence permit for remote employees; freelancers have § 21(5) AufenthG.
 
 export const germanyRemote: MobilityScenarioDefinition = scenario('digital_nomad', [
-  path('germany-freelance-permit', 'Разрешение для свободной профессии (фриланс)', [
+  path('germany-freelance-permit', () => t('Разрешение для свободной профессии (фриланс)'), [
     {
       kind: 'manual_check',
       source: sources.germanFreelance,
-      explanation:
-        'Для удалённых сотрудников зарубежных компаний отдельного разрешения нет. Фрилансеру свободной профессии выдают ВНЖ до 3 лет; если для профессии нужен допуск, он должен быть получен; после 45 лет нужна достаточная пенсионная обеспеченность.',
+      explanation: () =>
+        t(
+          'Для удалённых сотрудников зарубежных компаний отдельного разрешения нет. Фрилансеру свободной профессии выдают ВНЖ до 3 лет; если для профессии нужен допуск, он должен быть получен; после 45 лет нужна достаточная пенсионная обеспеченность.',
+        ),
     },
   ]),
 ]);
@@ -184,47 +218,60 @@ export const germanyRemote: MobilityScenarioDefinition = scenario('digital_nomad
 // United Kingdom: three routes without an employer; no remote-work visa.
 
 export const ukJobSeeker: MobilityScenarioDefinition = scenario('job_seeker_visa', [
-  path('high-potential-individual', 'High Potential Individual: выпускник университета из списка', [
-    {
-      kind: 'recent_top_university_graduate',
-      amount: 5,
-      source: sources.ukHighPotential,
-      explanation:
-        'Диплом университета из официального списка, полученный не более 5 лет назад; британские вузы не подходят.',
-    },
-    {
-      kind: 'bachelor_degree',
-      source: sources.ukHighPotential,
-      explanation: 'Диплом уровня британского бакалавра, магистра или доктора.',
-    },
-    {
-      kind: 'meets_language_requirements',
-      source: sources.ukHighPotentialEnglish,
-      explanation: 'Английский не ниже B2.',
-    },
-    {
-      kind: 'minimum_savings',
-      amount: 1_270,
-      currency: 'GBP',
-      source: sources.ukHighPotentialFunds,
-      explanation: 'Не меньше £1 270 на счёте 28 дней подряд перед подачей.',
-    },
-  ]),
-  path('graduate-visa', 'Graduate visa: после учёбы в Великобритании', [
+  path(
+    'high-potential-individual',
+    () => t('High Potential Individual: выпускник университета из списка'),
+    [
+      {
+        kind: 'recent_top_university_graduate',
+        amount: 5,
+        source: sources.ukHighPotential,
+        explanation: () =>
+          t(
+            'Диплом университета из официального списка, полученный не более 5 лет назад; британские вузы не подходят.',
+          ),
+      },
+      {
+        kind: 'bachelor_degree',
+        source: sources.ukHighPotential,
+        explanation: () => t('Диплом уровня британского бакалавра, магистра или доктора.'),
+      },
+      {
+        kind: 'meets_language_requirements',
+        source: sources.ukHighPotentialEnglish,
+        explanation: () => t('Английский не ниже B2.'),
+      },
+      {
+        kind: 'minimum_savings',
+        amount: 1_270,
+        currency: 'GBP',
+        source: sources.ukHighPotentialFunds,
+        explanation: () => t('Не меньше £1 270 на счёте 28 дней подряд перед подачей.'),
+      },
+    ],
+  ),
+  path('graduate-visa', () => t('Graduate visa: после учёбы в Великобритании'), [
     {
       kind: 'manual_check',
       source: sources.ukGraduate,
-      explanation:
-        'Подать можно, находясь в Великобритании по студенческой визе и окончив британскую программу; виза на 2 года при подаче до 31.12.2026, на 18 месяцев — с 01.01.2027.',
+      explanation: () =>
+        t(
+          'Подать можно, находясь в Великобритании по студенческой визе и окончив британскую программу; виза на 2 года при подаче до 31.12.2026, на 18 месяцев — с 01.01.2027.',
+        ),
     },
   ]),
-  path('global-talent', 'Global Talent: лидер в науке, искусстве или цифровых технологиях', [
-    {
-      kind: 'manual_check',
-      source: sources.ukGlobalTalent,
-      explanation: 'Нужна рекомендация уполномоченной организации или признанная премия.',
-    },
-  ]),
+  path(
+    'global-talent',
+    () => t('Global Talent: лидер в науке, искусстве или цифровых технологиях'),
+    [
+      {
+        kind: 'manual_check',
+        source: sources.ukGlobalTalent,
+        explanation: () =>
+          t('Нужна рекомендация уполномоченной организации или признанная премия.'),
+      },
+    ],
+  ),
 ]);
 
 export const ukRemote: MobilityScenarioDefinition = unavailableScenario(
@@ -237,41 +284,47 @@ export const ukLocalWork: MobilityScenarioDefinition = regionalScenario(
   'GB',
   ['IE'],
   sources.ukCommonTravelArea,
-  'Общая зона передвижения для граждан Ирландии',
+  () => t('Общая зона передвижения для граждан Ирландии'),
 );
 
 // Russia: work permit or patent, or the highly qualified specialist route.
 
 export const russiaEmployer: MobilityScenarioDefinition = scenario('employer_sponsorship', [
-  path('russia-highly-qualified-specialist', 'Высококвалифицированный специалист: общий порог', [
-    {
-      kind: 'job_offer',
-      source: sources.russiaForeignWork,
-      explanation: 'Нужен работодатель в России, который приглашает специалиста.',
-    },
-    {
-      kind: 'minimum_offer_salary',
-      amount: 750_000,
-      currency: 'RUB',
-      per: 'quarter',
-      source: sources.russiaForeignWork,
-      explanation: 'Зарплата не ниже 750 000 ₽ за квартал.',
-    },
-  ]),
   path(
-    'russia-highly-qualified-specialist-it',
-    'Высококвалифицированный специалист в аккредитованной ИТ-компании',
+    'russia-highly-qualified-specialist',
+    () => t('Высококвалифицированный специалист: общий порог'),
     [
       {
         kind: 'job_offer',
         source: sources.russiaForeignWork,
-        explanation: 'Нужен оффер от ИТ-компании.',
+        explanation: () => t('Нужен работодатель в России, который приглашает специалиста.'),
+      },
+      {
+        kind: 'minimum_offer_salary',
+        amount: 750_000,
+        currency: 'RUB',
+        per: 'quarter',
+        source: sources.russiaForeignWork,
+        explanation: () => t('Зарплата не ниже 750 000 ₽ за квартал.'),
+      },
+    ],
+  ),
+  path(
+    'russia-highly-qualified-specialist-it',
+    () => t('Высококвалифицированный специалист в аккредитованной ИТ-компании'),
+    [
+      {
+        kind: 'job_offer',
+        source: sources.russiaForeignWork,
+        explanation: () => t('Нужен оффер от ИТ-компании.'),
       },
       {
         kind: 'manual_check',
         source: sources.russiaForeignWork,
-        explanation:
-          'Компания должна иметь государственную аккредитацию в области информационных технологий.',
+        explanation: () =>
+          t(
+            'Компания должна иметь государственную аккредитацию в области информационных технологий.',
+          ),
       },
       {
         kind: 'minimum_offer_salary',
@@ -279,21 +332,23 @@ export const russiaEmployer: MobilityScenarioDefinition = scenario('employer_spo
         currency: 'RUB',
         per: 'month',
         source: sources.russiaForeignWork,
-        explanation: 'Зарплата не ниже 83 500 ₽ в месяц.',
+        explanation: () => t('Зарплата не ниже 83 500 ₽ в месяц.'),
       },
     ],
   ),
-  path('russia-work-permit-or-patent', 'Разрешение на работу или патент', [
+  path('russia-work-permit-or-patent', () => t('Разрешение на работу или патент'), [
     {
       kind: 'job_offer',
       source: sources.russiaForeignWork,
-      explanation:
-        'Работать можно у работодателя, получившего разрешение на привлечение иностранных работников.',
+      explanation: () =>
+        t(
+          'Работать можно у работодателя, получившего разрешение на привлечение иностранных работников.',
+        ),
     },
     {
       kind: 'manual_check',
       source: sources.russiaForeignWork,
-      explanation: 'Нужно разрешение на работу или патент; граждан ЕАЭС это не касается.',
+      explanation: () => t('Нужно разрешение на работу или патент; граждан ЕАЭС это не касается.'),
     },
   ]),
 ]);

@@ -5932,6 +5932,850 @@ msgid "Хочу перейти в другую профессию"
 msgstr "Je veux passer dans un autre domaine"
 
 #. js-lingui-explicit-id
+msgid "Chancenkarte: балльная система"
+msgstr "Chancenkarte : système à points"
+
+#. js-lingui-explicit-id
+msgid "Chancenkarte: признанная квалификация"
+msgstr "Chancenkarte : qualification reconnue"
+
+#. js-lingui-explicit-id
+msgid "EU Blue Card для IT-специалиста без диплома"
+msgstr "Carte bleue européenne pour informaticien sans diplôme"
+
+#. js-lingui-explicit-id
+msgid "EU Blue Card: общий порог"
+msgstr "Carte bleue européenne : seuil général"
+
+#. js-lingui-explicit-id
+msgid "EU Blue Card: сниженный порог по предусмотренному основанию"
+msgstr "Carte bleue européenne : seuil réduit pour motif prévu"
+
+#. js-lingui-explicit-id
+msgid "Skilled Worker: общий маршрут"
+msgstr "Skilled Worker : voie générale"
+
+#. js-lingui-explicit-id
+msgid "Армения"
+msgstr "Arménie"
+
+#. js-lingui-explicit-id
+msgid "Безвизовый въезд не равен общему праву на работу"
+msgstr "L’entrée sans visa n’équivaut pas à un droit général au travail"
+
+#. js-lingui-explicit-id
+msgid "Беларусь"
+msgstr "Biélorussie"
+
+#. js-lingui-explicit-id
+msgid "Великобритания"
+msgstr "Royaume-Uni"
+
+#. js-lingui-explicit-id
+msgid "Виза для поиска работы: квалифицированный специалист"
+msgstr "Visa de recherche d’emploi : professionnel qualifié"
+
+#. js-lingui-explicit-id
+msgid "Виза для поиска работы: недавний выпускник рейтингового университета"
+msgstr "Visa de recherche d’emploi : jeune diplômé d’une université classée"
+
+#. js-lingui-explicit-id
+msgid "Выпуск не более двух лет назад из университета из утверждённого списка 500 лучших."
+msgstr "Diplômé depuis deux ans au plus d’une université de la liste approuvée des 500 meilleures."
+
+#. js-lingui-explicit-id
+msgid "Германия"
+msgstr "Allemagne"
+
+#. js-lingui-explicit-id
+msgid "Годовая виртуальная резиденция для удалённой работы"
+msgstr "Résidence d’un an pour le télétravail"
+
+#. js-lingui-explicit-id
+msgid "Грузия"
+msgstr "Géorgie"
+
+#. js-lingui-explicit-id
+msgid "Для балльного маршрута нужен немецкий A1 или английский B2."
+msgstr "La voie à points exige l’allemand A1 ou l’anglais B2."
+
+#. js-lingui-explicit-id
+msgid "Для местной работы иностранцу требуется оформленный единый ВНЖ и разрешение на работу."
+msgstr "Pour un emploi local, un étranger doit détenir un permis unique de séjour et de travail."
+
+#. js-lingui-explicit-id
+msgid "Единый ВНЖ и разрешение на работу"
+msgstr "Permis unique de séjour et de travail"
+
+#. js-lingui-explicit-id
+msgid "Зарплата должна также достигать going rate по коду профессии."
+msgstr "Le salaire doit aussi atteindre le going rate du code métier."
+
+#. js-lingui-explicit-id
+msgid "Испания"
+msgstr "Espagne"
+
+#. js-lingui-explicit-id
+msgid "Казахстан"
+msgstr "Kazakhstan"
+
+#. js-lingui-explicit-id
+msgid "Канада"
+msgstr "Canada"
+
+#. js-lingui-explicit-id
+msgid "Кипр"
+msgstr "Chypre"
+
+#. js-lingui-explicit-id
+msgid "Код профессии должен подходить для Skilled Worker."
+msgstr "Le code métier doit être éligible au visa Skilled Worker."
+
+#. js-lingui-explicit-id
+msgid "Кыргызстан"
+msgstr "Kirghizistan"
+
+#. js-lingui-explicit-id
+msgid "Маршрут действует для IT-профессии, требующей навыков уровня высшего образования."
+msgstr "La voie vise les métiers IT exigeant des compétences de niveau supérieur."
+
+#. js-lingui-explicit-id
+msgid "Минимум средств на проживание за месяц в 2026 году."
+msgstr "Minimum de ressources mensuelles en 2026."
+
+#. js-lingui-explicit-id
+msgid "Минимум шесть баллов по официальной системе."
+msgstr "Au moins six points au barème officiel."
+
+#. js-lingui-explicit-id
+msgid "Нужна полностью признанная профессиональная или академическая квалификация."
+msgstr "Une qualification professionnelle ou universitaire pleinement reconnue est requise."
+
+#. js-lingui-explicit-id
+msgid "Нужна сопоставимая квалификация; работа должна соответствовать квалификации."
+msgstr "Une qualification comparable est requise ; l’emploi doit y correspondre."
+
+#. js-lingui-explicit-id
+msgid "Нужно выполнить установленное требование к финансовой гарантии."
+msgstr "L’exigence de garantie financière fixée doit être remplie."
+
+#. js-lingui-explicit-id
+msgid "Нужно завершённое профессиональное или академическое обучение."
+msgstr "Une formation professionnelle ou universitaire achevée est requise."
+
+#. js-lingui-explicit-id
+msgid "Нужно не менее трёх лет релевантного IT-опыта за последние семь лет."
+msgstr "Au moins trois ans d’expérience IT pertinente sur les sept dernières années."
+
+#. js-lingui-explicit-id
+msgid "Нужно подтвердить доход не ниже $3 500 в месяц."
+msgstr "Il faut justifier d’au moins 3 500 $ de revenus par mois."
+
+#. js-lingui-explicit-id
+msgid "Нужно предложение квалифицированной работы не менее чем на шесть месяцев."
+msgstr "Il faut une offre d’emploi qualifié d’au moins six mois."
+
+#. js-lingui-explicit-id
+msgid "Нужно предложение работы в IT не менее чем на шесть месяцев."
+msgstr "Il faut une offre d’emploi IT d’au moins six mois."
+
+#. js-lingui-explicit-id
+msgid "Нужно предложение работы от одобренного работодателя."
+msgstr "Il faut une offre d’un employeur agréé."
+
+#. js-lingui-explicit-id
+msgid "Нужно соответствовать профессиональному уровню 1–3 по классификации MOHRE."
+msgstr "Niveau professionnel 1 à 3 de la classification MOHRE requis."
+
+#. js-lingui-explicit-id
+msgid "ОАЭ"
+msgstr "EAU"
+
+#. js-lingui-explicit-id
+msgid "Общий порог валовой годовой зарплаты на 2026 год."
+msgstr "Seuil général de salaire annuel brut pour 2026."
+
+#. js-lingui-explicit-id
+msgid "Обычно нужна зарплата не ниже £41 700 и ставки для конкретной профессии — применяется большая из них."
+msgstr "En général, au moins 41 700 £ et le taux du métier visé : le plus élevé des deux s’applique."
+
+#. js-lingui-explicit-id
+msgid "Португалия"
+msgstr "Portugal"
+
+#. js-lingui-explicit-id
+msgid "После подписания договора работодатель оформляет разрешение на работу, затем рабочую визу."
+msgstr "Une fois le contrat signé, l’employeur demande le permis de travail, puis le visa de travail."
+
+#. js-lingui-explicit-id
+msgid "Работа для граждан государств ЕАЭС"
+msgstr "Emploi des ressortissants des États de l’UEEA"
+
+#. js-lingui-explicit-id
+msgid "Работа должна выполняться для компании за пределами ОАЭ."
+msgstr "Le travail doit être effectué pour une société établie hors des EAU."
+
+#. js-lingui-explicit-id
+msgid "Работодатель должен иметь разрешение Home Office на спонсорство."
+msgstr "L’employeur doit détenir une licence de parrainage du Home Office."
+
+#. js-lingui-explicit-id
+msgid "Работодатель подаёт заявление на разрешение на работу после оформленного предложения."
+msgstr "L’employeur demande le permis de travail après une offre formalisée."
+
+#. js-lingui-explicit-id
+msgid "Рабочее разрешение по предложению работодателя"
+msgstr "Permis de travail sur offre d’un employeur"
+
+#. js-lingui-explicit-id
+msgid "Россия"
+msgstr "Russie"
+
+#. js-lingui-explicit-id
+msgid "Свободное передвижение граждан ЕС"
+msgstr "Libre circulation des citoyens de l’UE"
+
+#. js-lingui-explicit-id
+msgid "Сербия"
+msgstr "Serbie"
+
+#. js-lingui-explicit-id
+msgid "Сербия не входит в ЕАЭС. Для местной работы нужно подтвердить единый ВНЖ/разрешение или конкретное краткосрочное исключение по виду работы и сроку пребывания."
+msgstr "La Serbie n’est pas membre de l’UEEA. Un emploi local exige un permis unique de séjour et de travail, ou une exemption de courte durée précise selon l’activité et le séjour."
+
+#. js-lingui-explicit-id
+msgid "Сингапур"
+msgstr "Singapour"
+
+#. js-lingui-explicit-id
+msgid "Сниженный валовой годовой порог Blue Card на 2026 год."
+msgstr "Seuil annuel brut réduit de la carte bleue européenne pour 2026."
+
+#. js-lingui-explicit-id
+msgid "Сниженный порог применяется только к предусмотренным категориям."
+msgstr "Le seuil réduit ne vaut que pour les catégories prévues."
+
+#. js-lingui-explicit-id
+msgid "США"
+msgstr "États-Unis"
+
+#. js-lingui-explicit-id
+msgid "Требуется медицинская страховка."
+msgstr "Une assurance santé est exigée."
+
+#. js-lingui-explicit-id
+msgid "Требуется степень бакалавра или эквивалент."
+msgstr "Une licence ou un diplôme équivalent est exigé."
+
+#. js-lingui-explicit-id
+msgid "Турция"
+msgstr "Turquie"
+
+#. js-lingui-explicit-id
+msgid "Узбекистан"
+msgstr "Ouzbékistan"
+
+#. js-lingui-explicit-id
+msgid "Черногория"
+msgstr "Monténégro"
+
+#. js-lingui-explicit-id
+msgid "Global Talent: лидер в науке, искусстве или цифровых технологиях"
+msgstr "Global Talent : leader en sciences, arts ou technologies numériques"
+
+#. js-lingui-explicit-id
+msgid "Graduate visa: после учёбы в Великобритании"
+msgstr "Graduate visa : après des études au Royaume-Uni"
+
+#. js-lingui-explicit-id
+msgid "High Potential Individual: выпускник университета из списка"
+msgstr "High Potential Individual : diplômé d’une université de la liste"
+
+#. js-lingui-explicit-id
+msgid "Английский не ниже B2."
+msgstr "Anglais B2 au minimum."
+
+#. js-lingui-explicit-id
+msgid "Безвизовое пребывание и удалённая работа на зарубежную компанию"
+msgstr "Séjour sans visa et télétravail pour une société étrangère"
+
+#. js-lingui-explicit-id
+msgid "Безвизовый въезд не даёт права работать в Грузии"
+msgstr "L’entrée sans visa ne permet pas de travailler en Géorgie"
+
+#. js-lingui-explicit-id
+msgid "Безвизовый въезд не даёт права работать в ОАЭ"
+msgstr "L’entrée sans visa ne permet pas de travailler aux EAU"
+
+#. js-lingui-explicit-id
+msgid "Безвизовый въезд позволяет жить в Грузии, но с 1 марта 2026 года для работы на грузинского работодателя или своего дела там нужно право на работу."
+msgstr "L’entrée sans visa permet de vivre en Géorgie, mais depuis le 1er mars 2026, travailler pour un employeur géorgien ou à son compte sur place exige un droit au travail."
+
+#. js-lingui-explicit-id
+msgid "Вместо диплома подходит опыт на похожей должности не меньше 2 лет."
+msgstr "Au lieu du diplôme, au moins 2 ans d’expérience à un poste similaire conviennent."
+
+#. js-lingui-explicit-id
+msgid "Высококвалифицированный специалист в аккредитованной ИТ-компании"
+msgstr "Spécialiste hautement qualifié dans une société IT accréditée"
+
+#. js-lingui-explicit-id
+msgid "Высококвалифицированный специалист: общий порог"
+msgstr "Spécialiste hautement qualifié : seuil général"
+
+#. js-lingui-explicit-id
+msgid "Граждане России въезжают без визы и могут находиться в Грузии 1 год."
+msgstr "Les citoyens russes entrent sans visa et peuvent rester 1 an en Géorgie."
+
+#. js-lingui-explicit-id
+msgid "Граждане России въезжают в ОАЭ без визы, но работать по гостевой или туристической визе запрещено — нужны разрешение на работу и рабочая виза."
+msgstr "Les citoyens russes entrent aux Émirats arabes unis sans visa, mais il est interdit d’y travailler avec un visa de visite ou de tourisme : il faut un permis et un visa de travail."
+
+#. js-lingui-explicit-id
+msgid "Диплом университета из официального списка, полученный не более 5 лет назад; британские вузы не подходят."
+msgstr "Diplôme d’une université de la liste officielle, obtenu depuis 5 ans au plus ; les universités britanniques sont exclues."
+
+#. js-lingui-explicit-id
+msgid "Диплом уровня британского бакалавра, магистра или доктора."
+msgstr "Diplôme de niveau licence, master ou doctorat britannique."
+
+#. js-lingui-explicit-id
+msgid "Для удалённых сотрудников зарубежных компаний отдельного разрешения нет. Фрилансеру свободной профессии выдают ВНЖ до 3 лет; если для профессии нужен допуск, он должен быть получен; после 45 лет нужна достаточная пенсионная обеспеченность."
+msgstr "Aucune autorisation dédiée pour les salariés à distance d’entreprises étrangères. Les professions libérales en freelance obtiennent un titre de séjour jusqu’à 3 ans ; l’agrément requis par le métier doit être acquis ; après 45 ans, une prévoyance retraite suffisante est exigée."
+
+#. js-lingui-explicit-id
+msgid "Закон о трудовой миграции не применяется к услугам для нерезидента, связанным с его деятельностью за пределами Грузии; работа на грузинские компании требует права на работу."
+msgstr "La loi sur la migration de travail ne vise pas les services rendus à un non-résident pour ses activités hors de Géorgie ; travailler pour des sociétés géorgiennes exige un droit au travail."
+
+#. js-lingui-explicit-id
+msgid "Зарплата не ниже €2 500 в месяц до налогов."
+msgstr "Salaire d’au moins 2 500 € brut par mois."
+
+#. js-lingui-explicit-id
+msgid "Зарплата не ниже 750 000 ₽ за квартал."
+msgstr "Salaire d’au moins 750 000 ₽ par trimestre."
+
+#. js-lingui-explicit-id
+msgid "Зарплата не ниже 83 500 ₽ в месяц."
+msgstr "Salaire d’au moins 83 500 ₽ par mois."
+
+#. js-lingui-explicit-id
+msgid "Компания должна быть внесена в реестр компаний иностранного капитала."
+msgstr "La société doit figurer au registre des sociétés à capitaux étrangers."
+
+#. js-lingui-explicit-id
+msgid "Компания должна иметь государственную аккредитацию в области информационных технологий."
+msgstr "La société doit avoir une accréditation d’État en technologies de l’information."
+
+#. js-lingui-explicit-id
+msgid "Компания иностранного капитала: опыт от 2 лет"
+msgstr "Société à capitaux étrangers : 2 ans d’expérience"
+
+#. js-lingui-explicit-id
+msgid "Компания иностранного капитала: профильное образование"
+msgstr "Société à capitaux étrangers : formation liée"
+
+#. js-lingui-explicit-id
+msgid "Минимум €3 500 чистого дохода в месяц; +20% для партнёра и +15% на каждого ребёнка."
+msgstr "Au moins 3 500 € net par mois ; +20 % pour le partenaire et +15 % par enfant."
+
+#. js-lingui-explicit-id
+msgid "Не меньше £1 270 на счёте 28 дней подряд перед подачей."
+msgstr "Au moins 1 270 £ sur un compte pendant 28 jours consécutifs avant la demande."
+
+#. js-lingui-explicit-id
+msgid "Нужен оффер от ИТ-компании."
+msgstr "Une offre d’une société IT est requise."
+
+#. js-lingui-explicit-id
+msgid "Нужен работодатель в России, который приглашает специалиста."
+msgstr "Il faut un employeur en Russie qui invite le spécialiste."
+
+#. js-lingui-explicit-id
+msgid "Нужен трудовой договор с компанией иностранного капитала не менее чем на 2 года."
+msgstr "Il faut un contrat de travail d’au moins 2 ans avec une société à capitaux étrangers."
+
+#. js-lingui-explicit-id
+msgid "Нужна медицинская страховка с амбулаторным и стационарным лечением."
+msgstr "Assurance santé couvrant les soins ambulatoires et hospitaliers requise."
+
+#. js-lingui-explicit-id
+msgid "Нужна рекомендация уполномоченной организации или признанная премия."
+msgstr "Recommandation d’un organisme habilité ou prix reconnu requis."
+
+#. js-lingui-explicit-id
+msgid "Нужно высшее образование, подходящее к должности."
+msgstr "Un diplôme supérieur en rapport avec le poste est requis."
+
+#. js-lingui-explicit-id
+msgid "Нужно разрешение на работу или патент; граждан ЕАЭС это не касается."
+msgstr "Permis de travail ou patente requis ; les citoyens de l’UEEA en sont dispensés."
+
+#. js-lingui-explicit-id
+msgid "Общая зона передвижения для граждан Ирландии"
+msgstr "Zone de voyage commune pour les citoyens irlandais"
+
+#. js-lingui-explicit-id
+msgid "Подать можно, находясь в Великобритании по студенческой визе и окончив британскую программу; виза на 2 года при подаче до 31.12.2026, на 18 месяцев — с 01.01.2027."
+msgstr "Demande possible depuis le Royaume-Uni, sous visa étudiant et après un cursus britannique ; visa de 2 ans pour une demande jusqu’au 31.12.2026, de 18 mois dès le 01.01.2027."
+
+#. js-lingui-explicit-id
+msgid "Право на работу через грузинского работодателя"
+msgstr "Droit au travail via un employeur géorgien"
+
+#. js-lingui-explicit-id
+msgid "Работа на компанию, зарегистрированную за рубежом, или на зарубежных клиентов."
+msgstr "Emploi pour une société immatriculée à l’étranger ou pour des clients étrangers."
+
+#. js-lingui-explicit-id
+msgid "Работать можно у работодателя, получившего разрешение на привлечение иностранных работников."
+msgstr "Travail possible chez un employeur autorisé à recruter des étrangers."
+
+#. js-lingui-explicit-id
+msgid "Работать по гостевой или туристической визе запрещено — нужны разрешение на работу и рабочая виза."
+msgstr "Il est interdit de travailler avec un visa de visite ou de tourisme : il faut un permis et un visa de travail."
+
+#. js-lingui-explicit-id
+msgid "Разрешение для свободной профессии (фриланс)"
+msgstr "Titre pour profession libérale (freelance)"
+
+#. js-lingui-explicit-id
+msgid "Разрешение на работу или патент"
+msgstr "Permis de travail ou patente"
+
+#. js-lingui-explicit-id
+msgid "С 1 марта 2026 года иностранцу для работы в Грузии нужно право на работу. Его оформляет местный работодатель, затем выдаётся рабочая виза D1 или рабочий ВНЖ."
+msgstr "Depuis le 1er mars 2026, un étranger doit avoir un droit au travail en Géorgie. L’employeur local l’obtient, puis un visa de travail D1 ou un titre de séjour salarié est délivré."
+
+#. js-lingui-explicit-id
+msgid "IT-виза для специалистов в сфере ИТ"
+msgstr "Visa IT pour les spécialistes de l’informatique"
+
+#. js-lingui-explicit-id
+msgid "IT-виза до трёх лет выдаётся специалистам в сфере ИТ, инвесторам и учредителям резидентов IT-парка."
+msgstr "Le visa IT, jusqu’à trois ans, est délivré aux spécialistes de l’informatique, aux investisseurs et aux fondateurs de sociétés résidentes d’IT Park."
+
+#. js-lingui-explicit-id
+msgid "Без визы можно находиться не более 180 дней в году. Отдельной визы или ВНЖ для удалённой работы нет: для более долгого пребывания нужен ВНЖ по другому основанию."
+msgstr "Le séjour sans visa est limité à 180 jours par an. Il n’existe ni visa ni titre de séjour dédié au télétravail : un séjour plus long exige un titre de séjour pour un autre motif."
+
+#. js-lingui-explicit-id
+msgid "Безвизовый въезд не даёт права работать"
+msgstr "L’entrée sans visa ne donne pas le droit de travailler"
+
+#. js-lingui-explicit-id
+msgid "Безвизовый въезд не даёт права работать: работать в Турции можно только по разрешению на работу."
+msgstr "L’entrée sans visa ne donne pas le droit de travailler : en Turquie, il faut un permis de travail."
+
+#. js-lingui-explicit-id
+msgid "Безвизовый въезд не даёт права работать: работать в Черногории можно только на должности, на которую выдано разрешение."
+msgstr "L’entrée sans visa ne donne pas le droit de travailler : au Monténégro, seul le poste visé par l’autorisation est permis."
+
+#. js-lingui-explicit-id
+msgid "Виза Neo Nomad для удалённой работы"
+msgstr "Visa Neo Nomad pour le télétravail"
+
+#. js-lingui-explicit-id
+msgid "Виза для удалённой работы; работать по найму в Казахстане по ней нельзя."
+msgstr "Visa de travail à distance ; il n’autorise pas un emploi salarié au Kazakhstan."
+
+#. js-lingui-explicit-id
+msgid "Виза и временное проживание выдаются на срок разрешения, полученного работодателем."
+msgstr "Le visa et le séjour temporaire sont accordés pour la durée de l’autorisation obtenue par l’employeur."
+
+#. js-lingui-explicit-id
+msgid "Виза цифрового кочевника"
+msgstr "Visa de nomade numérique"
+
+#. js-lingui-explicit-id
+msgid "ВНЖ на 9 месяцев для поиска работы после учёбы или исследований в Черногории"
+msgstr "Titre de séjour de 9 mois pour chercher un emploi après des études ou des recherches au Monténégro"
+
+#. js-lingui-explicit-id
+msgid "ВНЖ по работе через армянского работодателя"
+msgstr "Titre de séjour salarié via un employeur arménien"
+
+#. js-lingui-explicit-id
+msgid "ВНЖ цифрового кочевника на срок до двух лет"
+msgstr "Titre de séjour de nomade numérique, jusqu’à deux ans"
+
+#. js-lingui-explicit-id
+msgid "Граждане России въезжают в Армению без визы."
+msgstr "Les citoyens russes entrent en Arménie sans visa."
+
+#. js-lingui-explicit-id
+msgid "Запрос на ВНЖ по работе подаёт работодатель через систему workpermit.am."
+msgstr "L’employeur demande le titre de séjour salarié via le système workpermit.am."
+
+#. js-lingui-explicit-id
+msgid "Заявление оценивается по государственной политике в отношении иностранной рабочей силы."
+msgstr "La demande est examinée au regard de la politique nationale sur la main-d’œuvre étrangère."
+
+#. js-lingui-explicit-id
+msgid "Иностранец может работать по найму только при подтверждении права на трудовую деятельность, полученном работодателем."
+msgstr "Un étranger ne peut être salarié qu’avec une confirmation de son droit au travail obtenue par l’employeur."
+
+#. js-lingui-explicit-id
+msgid "Медицинская страховка на весь срок с покрытием не меньше 30 000 €."
+msgstr "Assurance santé couvrant toute la durée, à hauteur de 30 000 € au minimum."
+
+#. js-lingui-explicit-id
+msgid "Найм иностранца на вакансию подтверждает Министерство труда и социальных дел."
+msgstr "Le recrutement d’un étranger est validé par le ministère du Travail et des Affaires sociales."
+
+#. js-lingui-explicit-id
+msgid "Нужен диплом о высшем образовании."
+msgstr "Un diplôme de l’enseignement supérieur est requis."
+
+#. js-lingui-explicit-id
+msgid "Нужен договор или документ о работе в электронном виде на зарубежную компанию или свою компанию, зарегистрированную в другой стране."
+msgstr "Il faut un contrat ou justificatif de travail électronique avec une société étrangère, ou votre société immatriculée dans un autre pays."
+
+#. js-lingui-explicit-id
+msgid "Нужен договор с компанией или письмо о проекте, если вы работаете на себя."
+msgstr "Il faut un contrat avec une entreprise ou une lettre de projet si vous travaillez à votre compte."
+
+#. js-lingui-explicit-id
+msgid "Нужна медицинская страховка."
+msgstr "Une assurance santé est requise."
+
+#. js-lingui-explicit-id
+msgid "Нужна рекомендация дирекции IT-парка. Отдельной визы для удалённой работы нет; граждане России въезжают без визы без ограничения срока."
+msgstr "Il faut une recommandation de la direction de l’IT Park. Il n’existe pas de visa propre au télétravail ; les citoyens russes entrent sans visa et sans limite de durée."
+
+#. js-lingui-explicit-id
+msgid "Нужна рекомендация дирекции IT-парка. Отдельной визы для удалённой работы нет."
+msgstr "Il faut une recommandation de la direction de l’IT Park. Il n’existe pas de visa propre au télétravail."
+
+#. js-lingui-explicit-id
+msgid "Нужно письменное предложение работодателя на конкретную должность."
+msgstr "Une offre écrite de l’employeur pour un poste précis est requise."
+
+#. js-lingui-explicit-id
+msgid "Нужны документы об образовании и квалификации."
+msgstr "Des justificatifs de formation et de qualification sont requis."
+
+#. js-lingui-explicit-id
+msgid "Нужны образование, квалификация и опыт для предстоящей работы, справка о несудимости и медстраховка."
+msgstr "Formation, qualification et expérience adaptées au poste, extrait de casier judiciaire et assurance santé requis."
+
+#. js-lingui-explicit-id
+msgid "Общего ВНЖ для поиска работы нет. После окончания учёбы или исследований в Черногории можно получить ВНЖ на 9 месяцев для поиска работы."
+msgstr "Pas de titre de séjour général pour chercher un emploi. Après des études ou des recherches au Monténégro, un titre de 9 mois est possible à cette fin."
+
+#. js-lingui-explicit-id
+msgid "Подтверждение для иностранного работника получает работодатель в Агентстве миграции."
+msgstr "L’employeur obtient la confirmation pour le salarié étranger auprès de l’Agence des migrations."
+
+#. js-lingui-explicit-id
+msgid "Подтверждение права на трудовую деятельность через работодателя"
+msgstr "Confirmation du droit au travail via l’employeur"
+
+#. js-lingui-explicit-id
+msgid "Постоянный доход из зарубежных источников не меньше $3 000 в месяц."
+msgstr "Revenu régulier de source étrangère d’au moins 3 000 $ par mois."
+
+#. js-lingui-explicit-id
+msgid "Работать без разрешения нельзя; заявление подают в министерство или через консульство."
+msgstr "Travailler sans permis est interdit ; la demande se dépose au ministère ou via un consulat."
+
+#. js-lingui-explicit-id
+msgid "Работать можно только по трудовому договору и специальному разрешению, которое получает наниматель."
+msgstr "Travail possible uniquement avec un contrat et un permis spécial obtenu par l’employeur."
+
+#. js-lingui-explicit-id
+msgid "Разрешение выдают с учётом заключения областного комитета по труду, если вакансию не могут занять граждане и постоянно проживающие."
+msgstr "Permis accordé après avis du comité régional du travail, si ni citoyens ni résidents permanents ne peuvent pourvoir le poste."
+
+#. js-lingui-explicit-id
+msgid "Разрешение на временное проживание и работу"
+msgstr "Permis de séjour temporaire et de travail"
+
+#. js-lingui-explicit-id
+msgid "Разрешение на работу по предложению работодателя"
+msgstr "Permis de travail sur offre de l’employeur"
+
+#. js-lingui-explicit-id
+msgid "Разрешение работодателю на привлечение иностранного работника"
+msgstr "Autorisation de l’employeur à recruter un salarié étranger"
+
+#. js-lingui-explicit-id
+msgid "Сначала нужен сертификат Министерства культуры и туризма на digitalnomads.goturkiye.com; виза доступна гражданам из списка, Россия в нём есть."
+msgstr "Il faut d’abord un certificat du ministère de la Culture et du Tourisme sur digitalnomads.goturkiye.com ; le visa est ouvert aux nationalités d’une liste, où figure la Russie."
+
+#. js-lingui-explicit-id
+msgid "Сначала нужен сертификат Министерства культуры и туризма на digitalnomads.goturkiye.com; виза доступна гражданам из списка."
+msgstr "Il faut d’abord un certificat du ministère de la Culture et du Tourisme sur digitalnomads.goturkiye.com ; le visa est ouvert aux nationalités d’une liste."
+
+#. js-lingui-explicit-id
+msgid "Специальное разрешение нанимателю"
+msgstr "Permis spécial de l’employeur"
+
+#. js-lingui-explicit-id
+msgid "Справка выдаётся по профессиям из перечня востребованных в приоритетных отраслях; с ней можно искать работу самому."
+msgstr "L’attestation vise les métiers recherchés dans les secteurs prioritaires ; elle permet de chercher un emploi soi-même."
+
+#. js-lingui-explicit-id
+msgid "Справка для самостоятельного трудоустройства"
+msgstr "Attestation d’emploi autonome"
+
+#. js-lingui-explicit-id
+msgid "Также проверяются средства на проживание и жильё; размер средств закон не называет. ВНЖ выдаётся до двух лет и продлевается ещё на два."
+msgstr "Les ressources et le logement sont aussi vérifiés ; la loi ne fixe pas de montant. Titre de séjour jusqu’à deux ans, renouvelable deux ans."
+
+#. js-lingui-explicit-id
+msgid "Также проверяются средства на проживание и жильё."
+msgstr "Les ressources et le logement sont aussi vérifiés."
+
+#. js-lingui-explicit-id
+msgid "Безвизовый въезд и региональные права на работу"
+msgstr "Entrée sans visa et droits régionaux au travail"
+
+#. js-lingui-explicit-id
+msgid "Гражданство или право на работу в стране"
+msgstr "Nationalité ou droit au travail dans le pays"
+
+#. js-lingui-explicit-id
+msgid "Домашний рынок"
+msgstr "Marché national"
+
+#. js-lingui-explicit-id
+msgid "Международная удалёнка"
+msgstr "Télétravail international"
+
+#. js-lingui-explicit-id
+msgid "Переезд под оффер компании"
+msgstr "Partir avec une offre d’entreprise"
+
+#. js-lingui-explicit-id
+msgid "Право на работу проверяется по гражданству и стране назначения."
+msgstr "Le droit au travail dépend de la nationalité et du pays de destination."
+
+#. js-lingui-explicit-id
+msgid "Самостоятельный поиск работы"
+msgstr "Recherche d’emploi en autonomie"
+
+#. js-lingui-explicit-id
+msgid "GDRFA Dubai: виртуальная рабочая резиденция — работа на компанию вне ОАЭ, доход от $3 500 в месяц"
+msgstr "GDRFA Dubai : résidence de travail à distance — emploi pour une société hors des EAU, revenus dès 3 500 $ par mois"
+
+#. js-lingui-explicit-id
+msgid "GOV.UK: Common Travel Area — граждане Ирландии живут и работают без разрешения (ред. 01.01.2026)"
+msgstr "GOV.UK : Common Travel Area — les citoyens irlandais vivent et travaillent sans autorisation (version du 01.01.2026)"
+
+#. js-lingui-explicit-id
+msgid "GOV.UK: Global Talent — лидеры науки, искусства и цифровых технологий"
+msgstr "GOV.UK : Global Talent — leaders des sciences, des arts et du numérique"
+
+#. js-lingui-explicit-id
+msgid "GOV.UK: Graduate visa — после британской программы по студенческой визе"
+msgstr "GOV.UK : Graduate visa — après un cursus britannique sous visa étudiant"
+
+#. js-lingui-explicit-id
+msgid "GOV.UK: High Potential Individual — £1 270 на счёте 28 дней подряд"
+msgstr "GOV.UK : High Potential Individual — 1 270 £ sur un compte pendant 28 jours consécutifs"
+
+#. js-lingui-explicit-id
+msgid "GOV.UK: High Potential Individual — английский не ниже B2"
+msgstr "GOV.UK : High Potential Individual — anglais B2 au minimum"
+
+#. js-lingui-explicit-id
+msgid "GOV.UK: High Potential Individual — диплом университета из списка за последние 5 лет"
+msgstr "GOV.UK : High Potential Individual — diplôme d’une université de la liste obtenu depuis moins de 5 ans"
+
+#. js-lingui-explicit-id
+msgid "GOV.UK: гостевая виза — разрешённые деловые действия, для другой работы нужна рабочая виза"
+msgstr "GOV.UK : visa visiteur — activités professionnelles autorisées ; tout autre travail exige un visa de travail"
+
+#. js-lingui-explicit-id
+msgid "GOV.UK: требования Skilled Worker, минимальная зарплата и ставка профессии"
+msgstr "GOV.UK : conditions Skilled Worker, salaire minimum et taux du métier"
+
+#. js-lingui-explicit-id
+msgid "Migration Department of Cyprus: Digital Nomad Visa — кто может подать"
+msgstr "Migration Department of Cyprus : Digital Nomad Visa — qui peut demander"
+
+#. js-lingui-explicit-id
+msgid "Migration Department of Cyprus: документы Digital Nomad — доход, надбавки за семью, страховка (v.19.03.2025)"
+msgstr "Migration Department of Cyprus : dossier Digital Nomad — revenus, majorations familiales, assurance (v.19.03.2025)"
+
+#. js-lingui-explicit-id
+msgid "Migration Department of Cyprus: компании иностранного капитала — от €2 500 в месяц, контракт от 2 лет"
+msgstr "Migration Department of Cyprus : sociétés à capitaux étrangers — dès 2 500 € par mois, contrat de 2 ans minimum"
+
+#. js-lingui-explicit-id
+msgid "Migration Department of Cyprus: основания для работы иностранцев"
+msgstr "Migration Department of Cyprus : motifs d’emploi des étrangers"
+
+#. js-lingui-explicit-id
+msgid "Визовые правила Беларуси (постановление Совмина № 464 от 14.09.2026), п. 12: категории въездных виз"
+msgstr "Règles des visas de Biélorussie (arrêté du Conseil des ministres n° 464 du 14.09.2026), point 12 : catégories de visas d’entrée"
+
+#. js-lingui-explicit-id
+msgid "Генконсульство Турции в Нью-Йорке: виза цифрового кочевника, диплом вуза (2026)"
+msgstr "Consulat général de Turquie à New York : visa de nomade numérique, diplôme universitaire (2026)"
+
+#. js-lingui-explicit-id
+msgid "Генконсульство Турции в Хьюстоне: виза цифрового кочевника, список гражданств и документы (2026)"
+msgstr "Consulat général de Turquie à Houston : visa de nomade numérique, nationalités admises et documents (2026)"
+
+#. js-lingui-explicit-id
+msgid "Договор о Евразийском экономическом союзе, статья 97"
+msgstr "Traité sur l’Union économique eurasiatique, article 97"
+
+#. js-lingui-explicit-id
+msgid "Европейский союз: право граждан ЕС работать в другой стране ЕС"
+msgstr "Union européenne : droit des citoyens de l’UE de travailler dans un autre pays de l’UE"
+
+#. js-lingui-explicit-id
+msgid "Единая контактная точка Черногории: разрешение на временное проживание и работу"
+msgstr "Point de contact unique du Monténégro : permis de séjour temporaire et de travail"
+
+#. js-lingui-explicit-id
+msgid "Закон Беларуси «О внешней трудовой миграции» в редакции Закона № 233-З, ст. 25 и 28: специальное разрешение нанимателю"
+msgstr "Loi biélorusse « sur la migration de travail externe », version de la loi n° 233-Z, art. 25 et 28 : permis spécial de l’employeur"
+
+#. js-lingui-explicit-id
+msgid "Закон Германии о пребывании (AufenthG), § 21: разрешение для свободных профессий"
+msgstr "Loi allemande sur le séjour (AufenthG), § 21 : titre pour les professions indépendantes"
+
+#. js-lingui-explicit-id
+msgid "Закон Грузии «О правовом статусе иностранцев и лиц без гражданства» (ред. от 25.06.2026): виды виз и ВНЖ"
+msgstr "Loi géorgienne « sur le statut juridique des étrangers et apatrides » (version du 25.06.2026) : types de visas et titres de séjour"
+
+#. js-lingui-explicit-id
+msgid "Закон Грузии «О трудовой миграции» (ред. от 25.06.2026): право на работу с 1 марта 2026 года"
+msgstr "Loi géorgienne « sur la migration de travail » (version du 25.06.2026) : droit au travail depuis le 1er mars 2026"
+
+#. js-lingui-explicit-id
+msgid "Закон РК «О миграции населения», ст. 1, 35–37: разрешение работодателю и справка для самостоятельного трудоустройства"
+msgstr "Loi du Kazakhstan « sur la migration de la population », art. 1, 35–37 : permis de l’employeur et attestation d’emploi autonome"
+
+#. js-lingui-explicit-id
+msgid "Закон Турции № 6458 об иностранцах, ст. 30–31: виды вида на жительство"
+msgstr "Loi turque n° 6458 sur les étrangers, art. 30–31 : types de titres de séjour"
+
+#. js-lingui-explicit-id
+msgid "Закон Турции № 6735 о международной рабочей силе, ст. 6–7: работа только по разрешению"
+msgstr "Loi turque n° 6735 sur la main-d’œuvre internationale, art. 6–7 : travail uniquement avec permis"
+
+#. js-lingui-explicit-id
+msgid "Закон Узбекистана «О занятости населения», ст. 107 и 111: подтверждение права на трудовую деятельность"
+msgstr "Loi ouzbèke « sur l’emploi de la population », art. 107 et 111 : confirmation du droit d’exercer une activité salariée"
+
+#. js-lingui-explicit-id
+msgid "Закон Черногории об иностранцах (Sl. list CG 12/2018), ст. 38: цели временного проживания и ВНЖ на 9 месяцев для поиска работы после учёбы или исследований"
+msgstr "Loi monténégrine sur les étrangers (Sl. list CG 12/2018), art. 38 : motifs de séjour temporaire et titre de 9 mois pour chercher un emploi après études ou recherches"
+
+#. js-lingui-explicit-id
+msgid "Изменения Закона Черногории об иностранцах (Sl. list CG 3/2026), ст. 18 и 60a: виза D и ВНЖ цифрового кочевника"
+msgstr "Modification de la loi monténégrine sur les étrangers (Sl. list CG 3/2026), art. 18 et 60a : visa D et titre de séjour de nomade numérique"
+
+#. js-lingui-explicit-id
+msgid "МИД Армении: граждане России въезжают без визы по всем видам паспортов"
+msgstr "Ministère des Affaires étrangères d’Arménie : les citoyens russes entrent sans visa avec tout type de passeport"
+
+#. js-lingui-explicit-id
+msgid "МИД Армении: при безвизовом режиме — не более 180 дней в году"
+msgstr "MAE d’Arménie : sans visa, 180 jours par an au maximum"
+
+#. js-lingui-explicit-id
+msgid "МИД Грузии: граждане России въезжают без визы и пребывают 1 год (постановление № 255)"
+msgstr "Ministère des Affaires étrangères de Géorgie : les citoyens russes entrent sans visa et séjournent 1 an (décret n° 255)"
+
+#. js-lingui-explicit-id
+msgid "МИД Казахстана: виза Neo Nomad (B12-1) для удалённой работы, доход от $3 000 в месяц"
+msgstr "MAE du Kazakhstan : visa Neo Nomad (B12-1) pour le télétravail, revenus dès 3 000 $ par mois"
+
+#. js-lingui-explicit-id
+msgid "МИД ОАЭ: перечень стран с безвизовым въездом"
+msgstr "MAE des EAU : liste des pays dispensés de visa"
+
+#. js-lingui-explicit-id
+msgid "Официальный портал ОАЭ: виза для поиска работы и критерии образования/квалификации"
+msgstr "Portail officiel des EAU : visa de recherche d’emploi et critères de diplôme et de qualification"
+
+#. js-lingui-explicit-id
+msgid "Официальный портал ОАЭ: оффер, договор, разрешение на работу и рабочая виза"
+msgstr "Portail officiel des EAU : offre, contrat, permis et visa de travail"
+
+#. js-lingui-explicit-id
+msgid "Официальный портал ОАЭ: работа по гостевой или туристической визе запрещена"
+msgstr "Portail officiel des EAU : travail interdit avec un visa visiteur ou touristique"
+
+#. js-lingui-explicit-id
+msgid "Постановление Кабмина Узбекистана № 408, приложения 4 и 5: категории виз, IT-виза и безвизовый режим"
+msgstr "Arrêté du Cabinet des ministres d’Ouzbékistan n° 408, annexes 4 et 5 : catégories de visas, visa IT et dispense de visa"
+
+#. js-lingui-explicit-id
+msgid "Правительство Германии: Chancenkarte, баллы и средства на 2026 год"
+msgstr "Gouvernement allemand : Chancenkarte, points et ressources pour 2026"
+
+#. js-lingui-explicit-id
+msgid "Правительство Германии: требования EU Blue Card и пороги зарплаты на 2026 год"
+msgstr "Gouvernement allemand : conditions de la carte bleue européenne et seuils de salaire 2026"
+
+#. js-lingui-explicit-id
+msgid "Правительство Сербии: виза D выдаётся под найденную работу"
+msgstr "Gouvernement serbe : le visa D est délivré pour un emploi trouvé"
+
+#. js-lingui-explicit-id
+msgid "Правительство Сербии: единый ВНЖ и разрешение на работу для иностранцев"
+msgstr "Gouvernement serbe : permis unique de séjour et de travail pour les étrangers"
+
+#. js-lingui-explicit-id
+msgid "Правительство Сербии: цифровые кочевники — налоговые льготы без отдельного ВНЖ"
+msgstr "Gouvernement serbe : nomades numériques — avantages fiscaux sans titre de séjour dédié"
+
+#. js-lingui-explicit-id
+msgid "Служба миграции и гражданства Армении, workpermit.am: ВНЖ по работе оформляет работодатель, граждане ЕАЭС освобождены"
+msgstr "Service des migrations et de la citoyenneté d’Arménie, workpermit.am : titre de séjour salarié demandé par l’employeur, citoyens de l’UEEA dispensés"
+
+#. js-lingui-explicit-id
+msgid "Служба миграции и гражданства Армении: основания временного вида на жительство"
+msgstr "Service des migrations et de la citoyenneté d’Arménie : motifs de titre de séjour temporaire"
+
+#. js-lingui-explicit-id
+msgid "Федеральный закон № 114-ФЗ (ред. от 26.06.2026), статья 25.6: виды обыкновенных виз"
+msgstr "Loi fédérale n° 114-FZ (version du 26.06.2026), article 25.6 : types de visas ordinaires"
+
+#. js-lingui-explicit-id
+msgid "Федеральный закон № 115-ФЗ (ред. от 26.07.2026), статьи 13 и 13.2: разрешение на работу, патент, ВКС"
+msgstr "Loi fédérale n° 115-FZ (version du 26.07.2026), articles 13 et 13.2 : permis de travail, patente, spécialistes hautement qualifiés"
+
+#. js-lingui-explicit-id
+msgid "Безвизовый въезд для вашего гражданства не проверен: уточните на официальном сайте страны."
+msgstr "L’entrée sans visa pour votre nationalité n’a pas été vérifiée : consultez le site officiel du pays."
+
+#. js-lingui-explicit-id
+msgid "Вы гражданин страны: разрешение на работу не нужно."
+msgstr "Vous avez la nationalité du pays : aucun permis de travail n’est nécessaire."
+
+#. js-lingui-explicit-id
+msgid "Для вашего гражданства проверенного пути на работу нет: правила по остальным путям мы ещё не сверили с официальными источниками."
+msgstr "Aucune voie vérifiée vers l’emploi pour votre nationalité : les règles des autres voies n’ont pas encore été recoupées avec les sources officielles."
+
+#. js-lingui-explicit-id
+msgid "Официальные правила не дают иностранцу пути на работу в этой стране по вашим ответам."
+msgstr "D’après vos réponses, les règles officielles n’ouvrent aucune voie d’emploi à un étranger dans ce pays."
+
+#. js-lingui-explicit-id
+msgid "По вашим ответам есть препятствие."
+msgstr "D’après vos réponses, il y a un obstacle."
+
+#. js-lingui-explicit-id
+msgid "Порог: {amount} в год."
+msgstr "Seuil : {amount} par an."
+
+#. js-lingui-explicit-id
+msgid "Порог: {amount} в месяц."
+msgstr "Seuil : {amount} par mois."
+
+#. js-lingui-explicit-id
+msgid "Порог: {amount} на счёте."
+msgstr "Seuil : {amount} sur un compte."
+
+#. js-lingui-explicit-id
 msgid "приложение OpenQareer"
 msgstr "Application OpenQareer"
 
@@ -6448,10 +7292,6 @@ msgid "Апрель"
 msgstr "avril"
 
 #. js-lingui-explicit-id
-msgid "Армения"
-msgstr "Arménie"
-
-#. js-lingui-explicit-id
 msgid "Без вычетов на детей, ФСЗН 1 % в пределах лимита по Белстату."
 msgstr "Sans déduction pour enfants, 1 % au fonds de protection sociale dans la limite fixée par Belstat."
 
@@ -6464,28 +7304,12 @@ msgid "Без статуса cadre и дополнительной медстр�
 msgstr "Salarié non cadre, sans mutuelle, une part fiscale. La contribution sur les hauts revenus (CEHR) n’est pas prise en compte."
 
 #. js-lingui-explicit-id
-msgid "Беларусь"
-msgstr "Biélorussie"
-
-#. js-lingui-explicit-id
 msgid "Бразилия"
 msgstr "Brésil"
 
 #. js-lingui-explicit-id
-msgid "Великобритания"
-msgstr "Royaume-Uni"
-
-#. js-lingui-explicit-id
 msgid "ВНЖ по работе: подоходный налог, накопительная пенсия и военный взнос."
 msgstr "Titre de séjour de travail : impôt sur le revenu, retraite par capitalisation et contribution militaire."
-
-#. js-lingui-explicit-id
-msgid "Германия"
-msgstr "Allemagne"
-
-#. js-lingui-explicit-id
-msgid "Грузия"
-msgstr "Géorgie"
 
 #. js-lingui-explicit-id
 msgid "Декабрь"
@@ -6496,24 +7320,12 @@ msgid "Иностранный работник: подоходного нало�
 msgstr "Salarié étranger : ni impôt sur le revenu ni cotisations obligatoires."
 
 #. js-lingui-explicit-id
-msgid "Испания"
-msgstr "Espagne"
-
-#. js-lingui-explicit-id
 msgid "Июль"
 msgstr "juillet"
 
 #. js-lingui-explicit-id
 msgid "Июнь"
 msgstr "juin"
-
-#. js-lingui-explicit-id
-msgid "Казахстан"
-msgstr "Kazakhstan"
-
-#. js-lingui-explicit-id
-msgid "Кипр"
-msgstr "Chypre"
 
 #. js-lingui-explicit-id
 msgid "Май"
@@ -6544,10 +7356,6 @@ msgid "Ноябрь"
 msgstr "novembre"
 
 #. js-lingui-explicit-id
-msgid "ОАЭ"
-msgstr "EAU"
-
-#. js-lingui-explicit-id
 msgid "Октябрь"
 msgstr "octobre"
 
@@ -6560,24 +7368,12 @@ msgid "Постоянный договор, без детей, 12 выплат �
 msgstr "Contrat à durée indéterminée, sans enfants, 12 versements par an ; la part régionale de l’impôt suit un barème supposé."
 
 #. js-lingui-explicit-id
-msgid "Россия"
-msgstr "Russie"
-
-#. js-lingui-explicit-id
 msgid "Сентябрь"
 msgstr "septembre"
 
 #. js-lingui-explicit-id
-msgid "Сербия"
-msgstr "Serbie"
-
-#. js-lingui-explicit-id
 msgid "Соцстрахование вычтено из базы, GeSY не вычитается, без индивидуальных вычетов."
 msgstr "L’assurance sociale est déduite de l’assiette, pas GeSY ; sans abattements individuels."
-
-#. js-lingui-explicit-id
-msgid "США"
-msgstr "États-Unis"
 
 #. js-lingui-explicit-id
 msgid "Только федеральный налог и FICA, налог штата не учтён. Одинокий работник, стандартный вычет."
@@ -6588,24 +7384,12 @@ msgid "Трудовой договор (CLT), без иждивенцев и т�
 msgstr "Contrat de travail (CLT), sans personne à charge ni 13e mois."
 
 #. js-lingui-explicit-id
-msgid "Турция"
-msgstr "Turquie"
-
-#. js-lingui-explicit-id
-msgid "Узбекистан"
-msgstr "Ouzbékistan"
-
-#. js-lingui-explicit-id
 msgid "Февраль"
 msgstr "février"
 
 #. js-lingui-explicit-id
 msgid "Франция"
 msgstr "France"
-
-#. js-lingui-explicit-id
-msgid "Черногория"
-msgstr "Monténégro"
 
 #. js-lingui-explicit-id
 msgid "Штатный работник, без годового налога на высокий доход."
@@ -6918,10 +7702,6 @@ msgstr "New York"
 #. js-lingui-explicit-id
 msgid "Самара"
 msgstr "Samara"
-
-#. js-lingui-explicit-id
-msgid "Сингапур"
-msgstr "Singapour"
 
 #. js-lingui-explicit-id
 msgid "Стамбул"
@@ -24040,6 +24820,410 @@ msgid "Чтобы ответ пришёл быстрее"
 msgstr "Pour obtenir une réponse plus vite"
 
 #. js-lingui-explicit-id
+msgid "{countries}. Если для страны нет проверенного правила, карточка так и говорит и даёт официальный источник."
+msgstr "{countries}. Si un pays n’a pas de règle vérifiée, la fiche le dit et renvoie à la source officielle."
+
+#. js-lingui-explicit-id
+msgid "Вакансии в стране"
+msgstr "Offres d’emploi dans le pays"
+
+#. js-lingui-explicit-id
+msgid "Вопросы о релокации"
+msgstr "Questions sur l’expatriation"
+
+#. js-lingui-explicit-id
+msgid "Документы и вакансии в стране"
+msgstr "Documents et offres dans le pays"
+
+#. js-lingui-explicit-id
+msgid "Зарплата на руки и сравнение двух-трёх стран рядом."
+msgstr "Salaire net et comparaison de deux ou trois pays côte à côte."
+
+#. js-lingui-explicit-id
+msgid "Как найти работу за границей?"
+msgstr "Comment trouver un emploi à l’étranger ?"
+
+#. js-lingui-explicit-id
+msgid "Какие страны вы оцениваете?"
+msgstr "Quels pays évaluez-vous ?"
+
+#. js-lingui-explicit-id
+msgid "Нет. Мы сверяем ваши ответы с официальными правилами и показываем, какие пути открыты. Решение принимает консульство или миграционная служба страны."
+msgstr "Non. Nous comparons vos réponses aux règles officielles et montrons les voies ouvertes. La décision revient au consulat ou aux services d’immigration du pays."
+
+#. js-lingui-explicit-id
+msgid "Ограничения профиля"
+msgstr "Freins de votre profil"
+
+#. js-lingui-explicit-id
+msgid "Ответы из шести вопросов уже будут в анкете, начинать заново не придётся."
+msgstr "Vos six réponses seront déjà dans le questionnaire : inutile de recommencer."
+
+#. js-lingui-explicit-id
+msgid "После регистрации"
+msgstr "Après l’inscription"
+
+#. js-lingui-explicit-id
+msgid "С релокацией и спонсорством визы, с процентом совпадения с вашим резюме."
+msgstr "Avec relocalisation et parrainage de visa, et le taux de correspondance avec votre CV."
+
+#. js-lingui-explicit-id
+msgid "Что в вашем опыте и дипломе мешает и как это обойти."
+msgstr "Ce qui freine dans votre parcours et votre diplôme, et comment le contourner."
+
+#. js-lingui-explicit-id
+msgid "Что нужно для вашего пути и для семьи, по официальным источникам."
+msgstr "Ce qu’exigent votre voie et votre famille, selon les sources officielles."
+
+#. js-lingui-explicit-id
+msgid "Экономика переезда"
+msgstr "Le budget de l’expatriation"
+
+#. js-lingui-explicit-id
+msgid "Это гарантия, что мне дадут визу?"
+msgstr "Est-ce la garantie d’obtenir un visa ?"
+
+#. js-lingui-explicit-id
+msgid "Как найти работу за границей"
+msgstr "Trouver un emploi à l’étranger"
+
+#. js-lingui-explicit-id
+msgid "Как уезжают работать"
+msgstr "Comment partir travailler"
+
+#. js-lingui-explicit-id
+msgid "Коротко:"
+msgstr "En bref :"
+
+#. js-lingui-explicit-id
+msgid "Не рейтинг «лучших стран», а пути релокации, которые открыты именно вам, с вашим гражданством, профессией, языком и семьёй. По официальным правилам 2026 года, у каждой цифры есть источник."
+msgstr "Pas un classement des « meilleurs pays », mais les voies ouvertes à vous, selon votre nationalité, métier, langue et famille. Règles officielles 2026 : chaque chiffre a sa source."
+
+#. js-lingui-explicit-id
+msgid "Оценка переезда · 6 вопросов · без регистрации"
+msgstr "Évaluation expatriation · 6 questions · sans inscription"
+
+#. js-lingui-explicit-id
+msgid "Работа за границей и релокация, пути по странам | OpenQareer"
+msgstr "Travail à l’étranger et expatriation, les voies par pays | OpenQareer"
+
+#. js-lingui-explicit-id
+msgid "Работа за границей: в какую страну вы можете переехать"
+msgstr "Travailler à l’étranger : dans quel pays pouvez-vous partir ?"
+
+#. js-lingui-explicit-id
+msgid "Хотите сравнить зарплаты после налогов?"
+msgstr "Comparer les salaires après impôts ?"
+
+#. js-lingui-explicit-id
+msgid "Шесть вопросов о работе за границей. По каждой стране лучший путь релокации, требования с официальным источником и зарплата до налогов."
+msgstr "Six questions sur le travail à l’étranger. Pour chaque pays : la meilleure voie, les conditions avec source officielle et le salaire brut."
+
+#. js-lingui-explicit-id
+msgid " · лучше всего подходит"
+msgstr " · le plus adapté"
+
+#. js-lingui-explicit-id
+msgid ", проверено {date}"
+msgstr ", vérifié le {date}"
+
+#. js-lingui-explicit-id
+msgid "{years, plural, one {# лет опыта} few {# лет опыта} many {# лет опыта} other {# лет опыта}}"
+msgstr "{years, plural, one {# an d’expérience} many {# ans d’expérience} other {# ans d’expérience}}"
+
+#. js-lingui-explicit-id
+msgid "+ Добавить страну"
+msgstr "+ Ajouter un pays"
+
+#. js-lingui-explicit-id
+msgid "= до налогов"
+msgstr "= brut"
+
+#. js-lingui-explicit-id
+msgid "10+ лет опыта"
+msgstr "10+ ans d’expérience"
+
+#. js-lingui-explicit-id
+msgid "английский {level}"
+msgstr "anglais {level}"
+
+#. js-lingui-explicit-id
+msgid "без английского"
+msgstr "sans anglais"
+
+#. js-lingui-explicit-id
+msgid "без диплома"
+msgstr "sans diplôme"
+
+#. js-lingui-explicit-id
+msgid "Ваш результат"
+msgstr "Votre résultat"
+
+#. js-lingui-explicit-id
+msgid "Два пути, которые вам открыты"
+msgstr "Deux voies qui vous sont ouvertes"
+
+#. js-lingui-explicit-id
+msgid "Добавить страну"
+msgstr "Ajouter un pays"
+
+#. js-lingui-explicit-id
+msgid "Зарплата здесь считается в {needed}."
+msgstr "Ici, le salaire se calcule en {needed}."
+
+#. js-lingui-explicit-id
+msgid "Источник:"
+msgstr "Source :"
+
+#. js-lingui-explicit-id
+msgid "Курс на {date}."
+msgstr "Taux de change au {date}."
+
+#. js-lingui-explicit-id
+msgid "Можно сравнить до трёх стран"
+msgstr "Comparez jusqu’à trois pays"
+
+#. js-lingui-explicit-id
+msgid "Налога на доход нет: на руки"
+msgstr "Pas d’impôt sur le revenu : net"
+
+#. js-lingui-explicit-id
+msgid "Нужно проверить"
+msgstr "À vérifier"
+
+#. js-lingui-explicit-id
+msgid "Ответы: {summary}."
+msgstr "Vos réponses : {summary}."
+
+#. js-lingui-explicit-id
+msgid "Полная оценка в Pro"
+msgstr "Bilan complet en Pro"
+
+#. js-lingui-explicit-id
+msgid "Полная оценка переезда с документами и ограничениями профиля доступна в Pro."
+msgstr "Le bilan d’expatriation complet, avec documents et freins du profil, est disponible en Pro."
+
+#. js-lingui-explicit-id
+msgid "Посчитать в {needed}"
+msgstr "Calculer en {needed}"
+
+#. js-lingui-explicit-id
+msgid "Предварительная оценка по 6 ответам"
+msgstr "Estimation préliminaire sur 6 réponses"
+
+#. js-lingui-explicit-id
+msgid "Препятствие"
+msgstr "Obstacle"
+
+#. js-lingui-explicit-id
+msgid "признание диплома, документы для партнёра, вакансии в стране под вашу профессию и сколько стоит жизнь. Это следующий шаг — ваши 6 ответов перенесутся в полную анкету."
+msgstr "reconnaissance du diplôme, documents du partenaire, offres du pays pour votre métier et coût de la vie. C’est l’étape suivante : vos 6 réponses seront reprises dans le questionnaire complet."
+
+#. js-lingui-explicit-id
+msgid "Пример результата"
+msgstr "Exemple de résultat"
+
+#. js-lingui-explicit-id
+msgid "Проверенного пути нет"
+msgstr "Aucune voie vérifiée"
+
+#. js-lingui-explicit-id
+msgid "Путь, который вам открыт"
+msgstr "La voie qui vous est ouverte"
+
+#. js-lingui-explicit-id
+msgid "с дипломом"
+msgstr "avec diplôme"
+
+#. js-lingui-explicit-id
+msgid "Скопируйте адрес страницы"
+msgstr "Copiez l’adresse de la page"
+
+#. js-lingui-explicit-id
+msgid "Сравнить страны:"
+msgstr "Comparer les pays :"
+
+#. js-lingui-explicit-id
+msgid "Страны для сравнения"
+msgstr "Pays à comparer"
+
+#. js-lingui-explicit-id
+msgid "Сумма указана в {entered}, зарплата здесь в {needed}: курс без источника не берём."
+msgstr "Montant saisi en {entered}, salaire ici en {needed} : pas de taux de change sans source."
+
+#. js-lingui-explicit-id
+msgid "Три пути, которые вам открыты"
+msgstr "Trois voies qui vous sont ouvertes"
+
+#. js-lingui-explicit-id
+msgid "Убрать {country}"
+msgstr "Retirer : {country}"
+
+#. js-lingui-explicit-id
+msgid "хочу {amount} на руки"
+msgstr "je vise {amount} net"
+
+#. js-lingui-explicit-id
+msgid "Что ещё не учтено."
+msgstr "Pas encore pris en compte."
+
+#. js-lingui-explicit-id
+msgid "Чтобы {net} на руки, нужно до налогов в месяц (ставки {year})"
+msgstr "Brut mensuel requis pour {net} net (barème {year})"
+
+#. js-lingui-explicit-id
+msgid "10 лет и больше"
+msgstr "10 ans et plus"
+
+#. js-lingui-explicit-id
+msgid "2–4 года"
+msgstr "2 à 4 ans"
+
+#. js-lingui-explicit-id
+msgid "5–9 лет"
+msgstr "5 à 9 ans"
+
+#. js-lingui-explicit-id
+msgid "A2 — базовый"
+msgstr "A2 — élémentaire"
+
+#. js-lingui-explicit-id
+msgid "B1 — средний"
+msgstr "B1 — intermédiaire"
+
+#. js-lingui-explicit-id
+msgid "B2 — рабочий"
+msgstr "B2 — professionnel"
+
+#. js-lingui-explicit-id
+msgid "C1 и выше"
+msgstr "C1 et plus"
+
+#. js-lingui-explicit-id
+msgid "IT и разработка"
+msgstr "IT et développement"
+
+#. js-lingui-explicit-id
+msgid "Английский: {value}"
+msgstr "Anglais : {value}"
+
+#. js-lingui-explicit-id
+msgid "Ваши ответы"
+msgstr "Vos réponses"
+
+#. js-lingui-explicit-id
+msgid "Вопрос {step} из {total}"
+msgstr "Question {step} sur {total}"
+
+#. js-lingui-explicit-id
+msgid "Вы переезжаете один или с семьёй?"
+msgstr "Partez-vous en solo ou en famille ?"
+
+#. js-lingui-explicit-id
+msgid "Гражданство: {value}"
+msgstr "Nationalité : {value}"
+
+#. js-lingui-explicit-id
+msgid "До {max} стран — по карточке на каждую."
+msgstr "Jusqu’à {max} pays — une fiche pour chacun."
+
+#. js-lingui-explicit-id
+msgid "До 2 лет"
+msgstr "Moins de 2 ans"
+
+#. js-lingui-explicit-id
+msgid "Другая профессия"
+msgstr "Autre métier"
+
+#. js-lingui-explicit-id
+msgid "Есть диплом"
+msgstr "J’ai un diplôme"
+
+#. js-lingui-explicit-id
+msgid "Инженерия и производство"
+msgstr "Ingénierie et industrie"
+
+#. js-lingui-explicit-id
+msgid "Какие страны рассматриваете?"
+msgstr "Quels pays envisagez-vous ?"
+
+#. js-lingui-explicit-id
+msgid "Какое у вас гражданство?"
+msgstr "Quelle est votre nationalité ?"
+
+#. js-lingui-explicit-id
+msgid "Какой у вас английский?"
+msgstr "Quel est votre niveau d’anglais ?"
+
+#. js-lingui-explicit-id
+msgid "Кем вы работаете?"
+msgstr "Quel est votre métier ?"
+
+#. js-lingui-explicit-id
+msgid "Медицина"
+msgstr "Santé"
+
+#. js-lingui-explicit-id
+msgid "Назад"
+msgstr "Retour"
+
+#. js-lingui-explicit-id
+msgid "Не знаю английский"
+msgstr "Je ne parle pas anglais"
+
+#. js-lingui-explicit-id
+msgid "Нет диплома"
+msgstr "Pas de diplôme"
+
+#. js-lingui-explicit-id
+msgid "Один"
+msgstr "En solo"
+
+#. js-lingui-explicit-id
+msgid "около минуты"
+msgstr "environ une minute"
+
+#. js-lingui-explicit-id
+msgid "Опыт в профессии"
+msgstr "Expérience dans le métier"
+
+#. js-lingui-explicit-id
+msgid "Пока не знаю"
+msgstr "Je ne sais pas encore"
+
+#. js-lingui-explicit-id
+msgid "Показать пути"
+msgstr "Voir les voies"
+
+#. js-lingui-explicit-id
+msgid "Продажи и маркетинг"
+msgstr "Vente et marketing"
+
+#. js-lingui-explicit-id
+msgid "Профессия: {value}"
+msgstr "Métier : {value}"
+
+#. js-lingui-explicit-id
+msgid "С партнёром"
+msgstr "Avec partenaire"
+
+#. js-lingui-explicit-id
+msgid "С партнёром и детьми"
+msgstr "Avec partenaire et enfants"
+
+#. js-lingui-explicit-id
+msgid "Сколько вы хотите получать на руки?"
+msgstr "Quel salaire net visez-vous ?"
+
+#. js-lingui-explicit-id
+msgid "Сумма на руки в месяц"
+msgstr "Montant net mensuel"
+
+#. js-lingui-explicit-id
+msgid "Финансы и бухгалтерия"
+msgstr "Finance et comptabilité"
+
+#. js-lingui-explicit-id
 msgid "{year}, проверено {date}"
 msgstr "{year}, vérifié le {date}"
 
@@ -24082,10 +25266,6 @@ msgstr "Salaire brut, {symbol}/mois"
 #. js-lingui-explicit-id
 msgid "Из них социальные взносы"
 msgstr "Dont cotisations sociales"
-
-#. js-lingui-explicit-id
-msgid "Источник:"
-msgstr "Source :"
 
 #. js-lingui-explicit-id
 msgid "Источник: {source}. Расчёт для найма, без ИП и digital nomad."
@@ -24182,10 +25362,6 @@ msgstr "Assurance"
 #. js-lingui-explicit-id
 msgid "Сумма на руки"
 msgstr "Montant net"
-
-#. js-lingui-explicit-id
-msgid "Сумма на руки в месяц"
-msgstr "Montant net mensuel"
 
 #. js-lingui-explicit-id
 msgid "Считать от"
@@ -24790,10 +25966,6 @@ msgstr "Comment exporter ou supprimer mes données ?"
 #. js-lingui-explicit-id
 msgid "Как найти работу без опыта?"
 msgstr "Comment trouver un emploi sans expérience ?"
-
-#. js-lingui-explicit-id
-msgid "Как найти работу за границей?"
-msgstr "Comment trouver un emploi à l’étranger ?"
 
 #. js-lingui-explicit-id
 msgid "Как найти работу?"
@@ -25478,6 +26650,138 @@ msgstr "Ce que comprennent la formule gratuite et les formules payantes."
 #. js-lingui-explicit-id
 msgid "Что с моим резюме и данными?"
 msgstr "Que deviennent mon CV et mes données ?"
+
+#. js-lingui-explicit-id
+msgid "relocation.lead.abroad"
+msgstr "Travail à l’étranger adapté à votre profil."
+
+#. js-lingui-explicit-id
+msgid "Вакансии с релокацией в открытом каталоге"
+msgstr "Offres avec relocalisation dans le catalogue ouvert"
+
+#. js-lingui-explicit-id
+msgid "Все вопросы о переезде"
+msgstr "Toutes les questions sur l’expatriation"
+
+#. js-lingui-explicit-id
+msgid "Зарплаты в Германии на руки"
+msgstr "Salaires nets en Allemagne"
+
+#. js-lingui-explicit-id
+msgid "Калькулятор зарплаты на руки по странам"
+msgstr "Calculateur de salaire net par pays"
+
+#. js-lingui-explicit-id
+msgid "Работа за границей для россиян и не только."
+msgstr "Travailler à l’étranger, selon votre nationalité."
+
+#. js-lingui-explicit-id
+msgid "Резюме для работодателя за рубежом"
+msgstr "CV pour un employeur à l’étranger"
+
+#. js-lingui-explicit-id
+msgid "Тарифы и что в них входит"
+msgstr "Les formules et leur contenu"
+
+#. js-lingui-explicit-id
+msgid "{blueCard} в год до налогов по общему правилу и {reduced} для IT-специалистов без диплома и отдельных категорий, которые называют правила."
+msgstr "{blueCard} brut par an en règle générale et {reduced} pour les informaticiens sans diplôme et les autres catégories prévues par les règles."
+
+#. js-lingui-explicit-id
+msgid "Blue Card в Германии от {blueCard} в год до налогов ({reduced} для IT-специалистов без диплома и отдельных категорий); Chancenkarte от {funds} в месяц на счёте; удалёнка из ОАЭ — от {remote} дохода в месяц. Пороги из официальных правил 2026 года, проверены {date}."
+msgstr "Carte bleue européenne en Allemagne dès {blueCard} brut par an ({reduced} pour les informaticiens sans diplôme et certaines catégories) ; Chancenkarte dès {funds} par mois sur un compte ; télétravail depuis les EAU dès {remote} de revenus par mois. Seuils des règles officielles 2026, vérifiés le {date}."
+
+#. js-lingui-explicit-id
+msgid "Виза для поиска работы"
+msgstr "Visa de recherche d’emploi"
+
+#. js-lingui-explicit-id
+msgid "Внутри ЕС разрешение на работу не нужно; Skilled Worker в Великобритании — от {skilled} в год до налогов; удалёнка из ОАЭ — от {remote} дохода в месяц. Официальные правила (europa.eu, gov.uk, u.ae), проверены {date}."
+msgstr "Au sein de l’UE, aucun permis de travail n’est nécessaire ; Skilled Worker au Royaume-Uni à partir de {skilled} brut par an ; télétravail depuis les EAU à partir de {remote} de revenus par mois. Règles officielles (europa.eu, gov.uk, u.ae), vérifiées le {date}."
+
+#. js-lingui-explicit-id
+msgid "Выберите путь переезда под ваш профиль. Внутри ЕС разрешение на работу не нужно, за пределами это оффер компании с разрешением или удалённая работа из другой страны. Оценка показывает, какие пути открыты вам."
+msgstr "Choisissez la voie adaptée à votre profil. Au sein de l’UE, aucun permis de travail n’est nécessaire ; en dehors, il y a l’offre d’entreprise avec permis ou le télétravail depuis un autre pays. L’évaluation montre les voies qui vous sont ouvertes."
+
+#. js-lingui-explicit-id
+msgid "Выберите путь переезда под ваш профиль. Это оффер компании с разрешением на работу, виза для поиска работы или удалённая работа из другой страны. Оценка показывает, какие пути открыты вам."
+msgstr "Choisissez la voie adaptée à votre profil : offre d’une entreprise avec permis de travail, visa de recherche d’emploi ou télétravail depuis un autre pays. L’évaluation montre les voies qui vous sont ouvertes."
+
+#. js-lingui-explicit-id
+msgid "Да. Внутри ЕС можно приехать и искать работу на месте, а за пределами есть удалённая работа по визе цифрового кочевника."
+msgstr "Oui. Au sein de l’UE, vous pouvez partir puis chercher sur place, et en dehors il existe le télétravail avec un visa de nomade numérique."
+
+#. js-lingui-explicit-id
+msgid "Да. Есть визы для поиска работы, например Chancenkarte в Германии, и удалённая работа за границей по визе цифрового кочевника."
+msgstr "Oui. Il existe des visas de recherche d’emploi, comme la Chancenkarte en Allemagne, et le télétravail à l’étranger avec un visa de nomade numérique."
+
+#. js-lingui-explicit-id
+msgid "Какая зарплата нужна для Blue Card в Германии?"
+msgstr "Quel salaire pour la carte bleue européenne en Allemagne ?"
+
+#. js-lingui-explicit-id
+msgid "Можно ли переехать без оффера?"
+msgstr "Peut-on partir sans offre d’emploi ?"
+
+#. js-lingui-explicit-id
+msgid "Например, с {gross} до налогов в Германии остаётся {net} на руки в месяц (ставки 2026 года). Чтобы получать {target} на руки, нужно около {needed} до налогов."
+msgstr "Par exemple, sur {gross} brut en Allemagne, il reste {net} net par mois (barème 2026). Pour toucher {target} net, il faut environ {needed} brut."
+
+#. js-lingui-explicit-id
+msgid "Нет. Гражданин ЕС может искать работу и работать в любой стране союза без визы и разрешения на работу. Источник: europa.eu, проверено {date}."
+msgstr "Non. Les citoyens de l’UE peuvent chercher un emploi et travailler dans tout pays de l’Union sans visa ni permis de travail. Source : europa.eu, vérifié le {date}."
+
+#. js-lingui-explicit-id
+msgid "Нужна ли виза для работы в другой стране ЕС?"
+msgstr "Faut-il un visa pour travailler dans un autre pays de l’UE ?"
+
+#. js-lingui-explicit-id
+msgid "Откуда пороги зарплаты?"
+msgstr "D’où viennent les seuils de salaire ?"
+
+#. js-lingui-explicit-id
+msgid "Оффер в стране вне ЕС"
+msgstr "Une offre hors de l’UE"
+
+#. js-lingui-explicit-id
+msgid "Переезд внутри ЕС"
+msgstr "Partir au sein de l’UE"
+
+#. js-lingui-explicit-id
+msgid "Приезжаете и ищете на месте. Например, Chancenkarte в Германии — от {amount} в месяц на счёте."
+msgstr "Vous arrivez et cherchez sur place. Ex. : Chancenkarte en Allemagne, dès {amount} par mois sur un compte."
+
+#. js-lingui-explicit-id
+msgid "Работаете на прежнего работодателя. Например, ОАЭ — от {amount} дохода в месяц."
+msgstr "Vous gardez votre employeur actuel. Ex. : EAU, dès {amount} de revenus par mois."
+
+#. js-lingui-explicit-id
+msgid "Работодатель оформляет разрешение. Например, Blue Card в Германии — от {amount} в год."
+msgstr "L’employeur obtient le permis. Ex. : carte bleue européenne en Allemagne, dès {amount} par an."
+
+#. js-lingui-explicit-id
+msgid "Работодатель оформляет разрешение. Например, Skilled Worker в Великобритании — от {amount} в год."
+msgstr "L’employeur obtient le permis. Par exemple, Skilled Worker au Royaume-Uni : à partir de {amount} par an."
+
+#. js-lingui-explicit-id
+msgid "Разрешение не нужно: гражданин ЕС ищет работу и работает в любой стране союза."
+msgstr "Aucun permis : un citoyen de l’UE cherche et travaille dans tout pays de l’Union."
+
+#. js-lingui-explicit-id
+msgid "С официальных сайтов стран: gov.uk, u.ae и других. Под каждой карточкой — ссылка и дата проверки."
+msgstr "Des sites officiels des pays : gov.uk, u.ae et d’autres. Sous chaque fiche figurent le lien et la date de vérification."
+
+#. js-lingui-explicit-id
+msgid "С официальных сайтов стран: make-it-in-germany.com, gov.uk, u.ae и других. Под каждой карточкой — ссылка и дата проверки."
+msgstr "Des sites officiels des pays : make-it-in-germany.com, gov.uk, u.ae et d’autres. Chaque fiche indique le lien et la date de vérification."
+
+#. js-lingui-explicit-id
+msgid "Сколько я буду получать на руки?"
+msgstr "Combien vais-je toucher en net ?"
+
+#. js-lingui-explicit-id
+msgid "Удалёнка из другой страны"
+msgstr "Télétravail depuis un autre pays"
 
 #. js-lingui-explicit-id
 msgid "{label}, пункт {number}"
