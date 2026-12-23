@@ -171,6 +171,18 @@ function localizedStats(
   };
 }
 
+/** Карточка ленты целиком: блок `<div class="feed">` со всем вложенным. */
+function dropFeed(html: string): string {
+  const start = html.indexOf('<div class="feed">');
+  if (start < 0) return html;
+  let depth = 0;
+  for (const tag of html.slice(start).matchAll(/<div\b|<\/div>/gu)) {
+    depth += tag[0] === '</div>' ? -1 : 1;
+    if (depth === 0) return html.slice(0, start) + html.slice(start + tag.index + tag[0].length);
+  }
+  return html;
+}
+
 /** В готовой разметке пять строк; тех, что не из чего заполнить, не остаётся. */
 function dropEmptyRows(html: string, rows: number): string {
   let out = html;
@@ -191,6 +203,9 @@ export function applyLocalizedLandingStats(
   const own = localizedStats(stats, code, money);
   const language = siteLanguage(code).htmlLang as TranslatedLanguage;
   return inLanguage(language, () =>
-    applyLandingStats(dropEmptyRows(html, own.feed?.length ?? 0), own),
+    applyLandingStats(
+      own.feed?.length ? dropEmptyRows(html, own.feed.length) : dropFeed(html),
+      own,
+    ),
   );
 }

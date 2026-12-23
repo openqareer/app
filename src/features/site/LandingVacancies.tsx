@@ -10,7 +10,7 @@ import {
   homePairKey,
   type HomeVacancyCounts,
 } from '../../../shared/landingVacancyLinks';
-import { pageHref } from './pageHref';
+import { isSourcePage, openPage, pageHref } from './pageHref';
 
 type SearchEntry = readonly [string, string, number, string?];
 
@@ -114,8 +114,7 @@ function SearchForm({
     void loadIndex(root).then((index) => {
       const path = vacancySearchPath(index, role, city, root);
       // Каталог на другом языке — серверная страница, маршрутизатор приложения её не знает.
-      if (pageSiteCode() === 'ru') onNavigate(path);
-      else window.location.assign(path);
+      openPage(path, onNavigate);
     });
   };
   return (
@@ -167,14 +166,13 @@ function LinkColumn({
 
 /** Колонки ссылок: у русской города и профессии Москвы, у других языков два столбца городов. */
 function linkColumns(root: string, counts: HomeVacancyCounts) {
-  const code = pageSiteCode();
   const cityRow = ([slug, label]: readonly [string, string]): LinkRow => ({
     href: `${root}/${slug}`,
     label,
     count: counts.cities[slug],
   });
-  if (code !== 'ru') {
-    const cities = LANGUAGE_HOME_CITIES[code];
+  if (!isSourcePage()) {
+    const cities = LANGUAGE_HOME_CITIES[pageSiteCode() as keyof typeof LANGUAGE_HOME_CITIES];
     return [
       { title: t('По городам'), rows: cities.slice(0, 5).map(cityRow) },
       { title: t('Ещё города'), rows: cities.slice(5).map(cityRow) },

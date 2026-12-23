@@ -146,7 +146,9 @@ function FeedHead({
           aria-pressed={paused}
           onClick={() => setPaused(!paused)}
         >
-          {paused ? t('Дальше') : t('Пауза')}
+          {paused
+            ? t({ id: 'site.feed.resume', message: 'Дальше' })
+            : t({ id: 'site.feed.pause', message: 'Пауза' })}
         </button>
       )}
     </div>
@@ -168,6 +170,8 @@ export function LandingFeed({
 }) {
   const { rows, paused, reduced, setPaused, setHeld } = useFeed(pool, frozen);
   const catalog = pageHref('/vacancies');
+  // Строк на языке страницы ещё нет: пустую карточку с шапкой не показываем.
+  if (pool.length === 0) return null;
   return (
     <div className="feed">
       <div className="card raised">

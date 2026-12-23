@@ -44,7 +44,9 @@ const rows = Array.from({ length: LANDING_FEED_SHOWN }, (_, index) => {
     `${LANDING_TOKENS.feedAmount(index)}<small>${LANDING_TOKENS.feedPeriod(index)}</small></span></li>`
   );
 }).join('');
-const slot = `<main><p>${LANDING_TOKENS.active} ${LANDING_TOKENS.activeWord}</p><ul>${rows}</ul></main>`;
+const slot =
+  `<main><p>${LANDING_TOKENS.active} ${LANDING_TOKENS.activeWord}</p>` +
+  `<div class="feed"><div class="card"><ul>${rows}</ul></div></div></main>`;
 
 /** Как на сервере: `t()` отвечает на языке, заданном вокруг подстановки. */
 beforeAll(() => registerRequestLanguage(Fastify()));
@@ -74,6 +76,7 @@ describe('B926: feed of the translated home page', () => {
       rates,
     });
     expect(html).not.toContain('<li');
+    expect(html).toBe(`<main><p>Offres sur les sites des employeurs</p></main>`);
     expect(html).not.toMatch(/%%OQ|[а-яё]/iu);
   });
 

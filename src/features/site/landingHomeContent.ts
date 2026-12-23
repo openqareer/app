@@ -5,6 +5,7 @@
  * B874: every text is a `t()` string read at render time, so one page serves all languages.
  */
 import { t } from '../../../shared/i18n/t';
+import { pageHref } from './pageHref';
 import { CALC_COUNTRIES } from '../../../shared/salaryCalculator';
 import { TARIFF_LEVELS, TARIFF_NAMES, type TariffTierId } from '../tariffs/tariffsData';
 
@@ -251,13 +252,7 @@ function productQuestions(): readonly HomeFaq[] {
         'Загрузите резюме или расскажите о себе. Покажем должности, на которые вы проходите уже сейчас, чего не хватает для соседних и сколько там платят. Знать свою профессию заранее не нужно.',
       ),
     },
-    {
-      question: t('Как составить резюме, если не умею?'),
-      answer: t(
-        'Подключите LinkedIn или hh.ru, загрузите резюме или просто расскажите о себе. ИИ задаст вопросы о ваших результатах и соберёт резюме сам. Можно начать и с нуля в конструкторе резюме.',
-      ),
-      links: [{ text: t('конструкторе резюме'), href: '/tools/resume' }],
-    },
+    resumeQuestion(),
   ];
 }
 
@@ -281,16 +276,52 @@ function trustQuestions(): readonly HomeFaq[] {
         'Да, напишите на support@openqareer.com. Если отмените платный тариф, профиль и история останутся на Free.',
       ),
     },
-    {
-      question: t('Подходит ли, если я хочу переехать или работать удалённо?'),
-      answer: t(
-        'Да: удалённые и зарубежные вакансии, расчёт зарплаты на руки в {count} странах и оценка путей переезда.',
-        { count: CALC_COUNTRIES.length },
-      ),
-      links: [
-        { text: t('расчёт зарплаты на руки'), href: '/tools/salary-calculator' },
-        { text: t('оценка путей переезда'), href: '/tools/relocation' },
-      ],
-    },
+    relocationQuestion(),
   ];
+}
+
+/** Ответ называет только те инструменты, что есть на языке страницы, и сам станет полным. */
+function resumeQuestion(): HomeFaq {
+  const own = t(
+    'Подключите LinkedIn или hh.ru, загрузите резюме или просто расскажите о себе. ИИ задаст вопросы о ваших результатах и соберёт резюме сам.',
+  );
+  const builder = pageHref('/tools/resume')
+    ? ` ${t('Можно начать и с нуля в конструкторе резюме.')}`
+    : '';
+  return {
+    question: t('Как составить резюме, если не умею?'),
+    answer: own + builder,
+    links: [{ text: t('конструкторе резюме'), href: '/tools/resume' }],
+  };
+}
+
+function relocationAnswer(): string {
+  const values = { count: CALC_COUNTRIES.length };
+  const calculator = pageHref('/tools/salary-calculator') !== null;
+  const relocation = pageHref('/tools/relocation') !== null;
+  if (calculator && relocation) {
+    return t(
+      'Да: удалённые и зарубежные вакансии, расчёт зарплаты на руки в {count} странах и оценка путей переезда.',
+      values,
+    );
+  }
+  if (calculator) {
+    return t(
+      'Да: удалённые и зарубежные вакансии и расчёт зарплаты на руки в {count} странах.',
+      values,
+    );
+  }
+  if (relocation) return t('Да: удалённые и зарубежные вакансии и оценка путей переезда.');
+  return t('Да: удалённые и зарубежные вакансии.');
+}
+
+function relocationQuestion(): HomeFaq {
+  return {
+    question: t('Подходит ли, если я хочу переехать или работать удалённо?'),
+    answer: relocationAnswer(),
+    links: [
+      { text: t('расчёт зарплаты на руки'), href: '/tools/salary-calculator' },
+      { text: t('оценка путей переезда'), href: '/tools/relocation' },
+    ],
+  };
 }
