@@ -222,7 +222,17 @@ function listingsOf(
   code: CatalogLanguage,
 ): readonly CatalogListingSummary[] | undefined {
   const all = deps.multiSourceEngine.getPublicCatalogListings();
-  return all ? languageListings(code, all) : undefined;
+  if (!all) return undefined;
+  const listings = languageListings(code, all);
+  // «Удалённо» в базе почти всё русское: число этого списка — только то, что он показывает.
+  const remote = listOf(deps, { code, places: [REMOTE_SLUG], perPlace: REMOTE_WINDOW }, {})?.keys
+    .length;
+  return listings
+    .flatMap((listing) => {
+      if (listing.place !== REMOTE_SLUG || listing.role || remote === undefined) return [listing];
+      return remote > 0 ? [{ ...listing, count: remote }] : [];
+    })
+    .sort((a, b) => b.count - a.count);
 }
 
 function rootDescription(listings: readonly CatalogListingSummary[]): string {
@@ -329,9 +339,8 @@ function listingTarget(
   const city = languagePlace(code, place);
   if (!city) return { moved: root };
   const cityPath = `${root}/${city.slug}`;
-  const path = listingPath(place, role);
   const summary = role
-    ? listings.find((listing) => listing.role === role && listing.path === path)
+    ? listings.find((listing) => listing.role === role && listing.place === city.slug)
     : listings.find((listing) => !listing.role && listing.place === city.slug);
   if (!summary) return { moved: role ? cityPath : root };
   if (!role && place !== city.slug) return { moved: cityPath };
@@ -348,14 +357,19 @@ interface ListingRequest {
 /** Вакансии списка: у роли — её адрес, у города — вместе с другими написаниями. */
 function targetList(
   deps: RouteDeps,
-  { code, place, facets, position }: ListingRequest,
+  { code, facets, position }: ListingRequest,
   { city, summary }: ListingTarget,
 ) {
-  const places = summary.role ? [place] : slugsOf(city);
+  const places = slugsOf(city);
   const perPlace = city.slug === REMOTE_SLUG ? REMOTE_WINDOW : CITY_WINDOW;
   const role = summary.role ? { role: summary.role } : {};
   const from = position.from ? { from: position.from } : {};
-  return { places, list: listOf(deps, { code, places, perPlace, ...role, ...from }, facets) };
+  // Под этим написанием города список роли и лежит в базе: по нему берутся цифры раздела.
+  const stored = summary.role ? parseListingPath(summary.path)?.place : undefined;
+  return {
+    stored: stored ?? city.slug,
+    list: listOf(deps, { code, places, perPlace, ...role, ...from }, facets),
+  };
 }
 
 function listingDocument(
@@ -367,27 +381,36 @@ function listingDocument(
   const { code, facets, position } = asked;
   const { offset, from } = position;
   const { city, summary } = target;
-  const { places, list } = targetList(deps, asked, target);
+  const { stored, list } = targetList(deps, asked, target);
   if (!list) return undefined;
   if (list.keys.length === 0 && !isFiltered(facets) && !from && !list.next) {
     return { moved: summary.role ? `/${code}/vacancies/${city.slug}` : `/${code}/vacancies` };
   }
   const entries = entriesAt(deps, list, offset);
-  const total =
-    isFiltered(facets) || (!list.next && !from) ? list.keys.length : summary.count;
+  // Свои числа списка точны, когда он прочитан весь; у «удалённо» число — только то, что показано.
+  const whole = !list.next && !from;
+  const partial = isFiltered(facets) && !whole;
+  const exact = whole || (!isFiltered(facets) && city.slug === REMOTE_SLUG);
+  const total = exact || partial ? list.keys.length : summary.count;
+  const key = { place: city.slug, ...(summary.role ? { role: summary.role } : {}) };
+  const section = sectionData(deps, { ...key, place: stored }, city.slug);
+  const stats =
+    section.stats && exact
+      ? { ...section.stats, withSalary: list.withSalary, withRange: list.withRange }
+      : section.stats;
   const built = buildListingPageFromEntries(
     entries,
     summary,
     Math.floor(offset / CATALOG_PAGE_SIZE) + 1,
     total,
   );
-  const key = { place: city.slug, ...(summary.role ? { role: summary.role } : {}) };
   const page = paged(built, summary.path, list, facets, position);
   const document = renderCatalogDocument(
     page,
     catalogFilterGroupsFromListings(listings, key),
     {
-      ...sectionData(deps, { ...key, place: places[0]! }, city.slug),
+      ...section,
+      ...(stats ? { stats } : {}),
       search: searchState(facets),
       ...(entries.length === 0 && !page.nextPath ? { fresh: freshEntries(deps, code) } : {}),
     },

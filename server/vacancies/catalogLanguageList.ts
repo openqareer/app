@@ -2,12 +2,16 @@
  * B918: вакансии списка для языка. Из свежей части каждого города остаются вакансии на языке
  * страницы и английские (без hh.ru и без кириллицы): сначала на языке страницы, потом английские,
  * потом без распознанного языка. Один работодатель не занимает первую страницу. Порядок считается
- * раз в пять минут; хранятся только ключи карточек.
+ * раз в пять минут; хранятся только ключи и то, по чему отбирают фильтры. Фильтры страницы
+ * отбирают из этого списка в памяти: значение в адресе не заставляет читать базу заново.
  *
  * Список не кончается на просмотренном куске: место остановки каждого города уходит в адрес
- * «Показать ещё» (`from`), и следующий кусок читается оттуда.
+ * «Показать ещё» (`from`), и следующий кусок читается оттуда. Поэтому фильтр без совпадений в
+ * свежем куске не значит «вакансий нет».
  */
-import type { WorkFormat } from '../../shared/workFormat';
+import { workFormatOf, type StoredWorkFormat, type WorkFormat } from '../../shared/workFormat';
+import { getCurrencyRates } from '../currency/cbrRates';
+import { salaryMonthRub } from '../data/catalogEntryFacets';
 import type { CatalogLanguage } from './catalogLanguageRegions';
 import type {
   CatalogCursor,
@@ -40,33 +44,46 @@ export interface LanguageList {
   readonly keys: readonly string[];
   /** Нет — список дочитан до конца. */
   readonly next?: PlaceCursors;
+  /** Сколько из `keys` называют зарплату и сколько — вилку «от — до». */
+  readonly withSalary: number;
+  readonly withRange: number;
+}
+
+interface Listed {
+  readonly key: string;
+  /** Название работодателя в нижнем регистре. */
+  readonly company: string;
+  readonly format: StoredWorkFormat;
+  readonly salaryRub: number | null;
+  readonly salary: 'none' | 'one' | 'range';
+}
+
+interface Cached {
+  readonly at: number;
+  readonly items: readonly Listed[];
+  readonly next?: PlaceCursors;
 }
 
 const TTL_MS = 5 * 60_000;
 const MAX_LISTS = 300;
 const MAX_REMEMBERED = 100_000;
-/**
- * Фильтр читает базу синхронно. Без общего предела корень языка просматривал по 4 000 строк на
- * каждый из 19 городов: на базе прода до 6,7 с. При 6 000 строк на холодной базе 1,3 с, при
- * 4 000 — около 0,85 с (замеры 23.12).
- */
-export const FILTER_SCAN_BUDGET = 4000;
-/** Предел одного города — тот же, что у русского списка (`FACET_SCAN_CAP`). */
-const FILTER_SCAN_PER_PLACE = 4000;
 /** Столько вакансий одного работодателя стоят подряд с самыми свежими. */
 const PER_EMPLOYER = 2;
 
 const HH_URL = /^https?:\/\/(?:[^/]*\.)?(?:hh\.(?:ru|kz|uz)|rabota\.by)(?:\/|$)/iu;
+const RANGE = /\d\s*—\s*\d/u;
 const CYRILLIC = /[\u0400-\u04FF]/u;
 
 const languageByKey = new Map<string, VacancyTextLanguage>();
 
 export function entryLanguage(row: Pick<Row, 'key' | 'title' | 'summary'>): VacancyTextLanguage {
-  const known = languageByKey.get(row.key);
+  // Длина текста в ключе: дочитанный позже текст определяется заново.
+  const id = `${row.key}:${row.summary.length}`;
+  const known = languageByKey.get(id);
   if (known) return known;
   const found = vacancyTextLanguage(row.title, row.summary);
   if (languageByKey.size >= MAX_REMEMBERED) languageByKey.clear();
-  languageByKey.set(row.key, found);
+  languageByKey.set(id, found);
   return found;
 }
 
@@ -88,7 +105,7 @@ interface Ranked {
   readonly turn: number;
 }
 
-function ordered(code: CatalogLanguage, rows: readonly Row[]): string[] {
+function ordered(code: CatalogLanguage, rows: readonly Row[]): Row[] {
   const newest = [...rows].sort(
     (a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt) || a.key.localeCompare(b.key),
   );
@@ -103,35 +120,39 @@ function ordered(code: CatalogLanguage, rows: readonly Row[]): string[] {
     ranked.push({ row, rank, turn: Math.floor(count / PER_EMPLOYER) });
   }
   // Сортировка устойчивая: внутри круга остаётся порядок по дате.
-  return ranked.sort((a, b) => a.rank - b.rank || a.turn - b.turn).map((item) => item.row.key);
+  return ranked.sort((a, b) => a.rank - b.rank || a.turn - b.turn).map((item) => item.row);
 }
 
-function read(reader: EntriesReader, request: LanguageListRequest): LanguageList | undefined {
+function listed(row: Row): Listed {
+  const label = row.salaryLabel;
+  return {
+    key: row.key,
+    company: row.company.toLowerCase(),
+    format: workFormatOf(row),
+    salaryRub: salaryMonthRub(label, getCurrencyRates()),
+    salary: !label ? 'none' : RANGE.test(label) ? 'range' : 'one',
+  };
+}
+
+function read(reader: EntriesReader, request: LanguageListRequest): Omit<Cached, 'at'> | undefined {
   const rows = new Map<string, Row>();
   const next: Record<string, CatalogCursor> = {};
   const { from } = request;
   const places = from ? request.places.filter((place) => from[place]) : request.places;
-  const filtered =
-    request.format !== undefined || request.salaryFrom !== undefined || Boolean(request.company);
-  const scanCap = Math.min(FILTER_SCAN_PER_PLACE, Math.floor(FILTER_SCAN_BUDGET / places.length));
   for (const place of places) {
     const page = reader({
       limit: request.perPlace,
       place,
       knownTotal: 0,
-      ...(filtered ? { scanCap } : {}),
-      ...(from ? { after: from[place]! } : {}),
       ...(request.role ? { role: request.role } : {}),
-      ...(request.format ? { format: request.format } : {}),
-      ...(request.salaryFrom !== undefined ? { salaryFrom: request.salaryFrom } : {}),
-      ...(request.company ? { company: request.company } : {}),
+      ...(from ? { after: from[place]! } : {}),
     });
     if (!page) return undefined;
     if (page.nextCursor) next[place] = page.nextCursor;
     for (const row of page.items) rows.set(row.key, row);
   }
   return {
-    keys: ordered(request.code, [...rows.values()]),
+    items: ordered(request.code, [...rows.values()]).map(listed),
     ...(Object.keys(next).length > 0 ? { next } : {}),
   };
 }
@@ -170,7 +191,24 @@ export function decodeFrom(raw: unknown): PlaceCursors | undefined {
   return Object.fromEntries(entries as [string, CatalogCursor][]);
 }
 
-const lists = new WeakMap<object, Map<string, { at: number; list: LanguageList }>>();
+function filtered(cached: Cached, request: LanguageListRequest): LanguageList {
+  const { format, salaryFrom } = request;
+  const company = request.company?.trim().toLowerCase();
+  const items = cached.items.filter(
+    (item) =>
+      (!format || item.format === format) &&
+      (salaryFrom === undefined || (item.salaryRub ?? -1) >= salaryFrom) &&
+      (!company || item.company === company),
+  );
+  return {
+    keys: items.map((item) => item.key),
+    ...(cached.next ? { next: cached.next } : {}),
+    withSalary: items.filter((item) => item.salary !== 'none').length,
+    withRange: items.filter((item) => item.salary === 'range').length,
+  };
+}
+
+const lists = new WeakMap<object, Map<string, Cached>>();
 
 export function languageList(
   owner: object,
@@ -178,14 +216,16 @@ export function languageList(
   request: LanguageListRequest,
   now = Date.now(),
 ): LanguageList | undefined {
-  const cache = lists.get(owner) ?? new Map<string, { at: number; list: LanguageList }>();
+  const cache = lists.get(owner) ?? new Map<string, Cached>();
   lists.set(owner, cache);
-  const id = JSON.stringify(request);
+  const { code, places, role, perPlace, from } = request;
+  const id = JSON.stringify([code, places, role ?? '', perPlace, from ?? null]);
   const known = cache.get(id);
-  if (known && now - known.at < TTL_MS) return known.list;
-  const list = read(reader, request);
-  if (!list) return undefined;
+  if (known && now - known.at < TTL_MS) return filtered(known, request);
+  const found = read(reader, request);
+  if (!found) return undefined;
   if (cache.size >= MAX_LISTS) cache.delete(cache.keys().next().value!);
-  cache.set(id, { at: now, list });
-  return list;
+  const fresh = { at: now, ...found };
+  cache.set(id, fresh);
+  return filtered(fresh, request);
 }

@@ -95,6 +95,8 @@ function pool(): UnifiedVacancy[] {
       { ...LOCAL.de, title: 'Vertriebsleiter (m/w/d)' },
       { url: 'https://hh.ru/vacancy/101', company: 'Headhunter Only' },
     ),
+    // Город записан другим своим именем: в списках Бенгалуру это «Bangalore».
+    ...many(3, { ...LOCAL.en, location: 'Bangalore' }),
   ];
 }
 
@@ -189,6 +191,12 @@ describe('B918: каталог на других языках', () => {
     const response = await get(`/de${path}`);
     expect(response.statusCode).toBe(302);
     expect(response.headers.location).toBe(path);
+  });
+
+  it('профессия города под другим написанием открывается по адресу города', async () => {
+    const response = await get('/en/vacancies/bengaluru/backend-engineer');
+    expect(response.statusCode).toBe(200);
+    expect(main(response.body)).toContain('Bangalore');
   });
 
   it('города другого языка нет: ведёт в корень этого языка', async () => {

@@ -1,75 +1,123 @@
-// B918: фильтр читает базу синхронно, поэтому просмотр строк ограничен на весь запрос, а не на
-// город. Недочитанный список продолжается с места остановки каждого города и не выглядит пустым.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   decodeFrom,
   encodeFrom,
-  FILTER_SCAN_BUDGET,
+  entryLanguage,
   languageList,
-  type PlaceCursors,
+  type EntriesReader,
 } from './catalogLanguageList';
-import type { CatalogEntriesPage, CatalogEntriesQuery } from './vacancyCatalogProjection';
+import type { CatalogEntriesPage } from './vacancyCatalogProjection';
 
-interface Asked {
-  readonly places: readonly string[];
-  readonly salaryFrom?: number;
-  readonly from?: PlaceCursors;
-}
+type Row = CatalogEntriesPage['items'][number];
 
-function read(request: Asked, page: (place: string) => Partial<CatalogEntriesPage> = () => ({})) {
-  const asked: CatalogEntriesQuery[] = [];
-  const list = languageList(
-    {},
-    (query) => {
-      asked.push(query);
-      return { items: [], total: 0, ...page(query.place!) };
-    },
-    { code: 'de', perPlace: 150, ...request },
-  );
-  return { asked, list: list! };
-}
-
-const CITIES = Array.from({ length: 20 }, (_, index) => `city-${index}`);
-const cursor = (publishedMs: number, key: string) => ({ publishedMs, key });
-
-describe('B918: списки языка читают базу с пределом', () => {
-  it('с фильтром все города вместе просматривают не больше общего предела', () => {
-    const { asked } = read({ places: CITIES, salaryFrom: 300_000 });
-
-    expect(asked).toHaveLength(CITIES.length);
-    const scanned = asked.reduce((sum, query) => sum + (query.scanCap ?? Infinity), 0);
-    expect(scanned).toBeLessThanOrEqual(FILTER_SCAN_BUDGET);
-  });
-
-  it('у одного города предел не выше, чем у русского списка', () => {
-    expect(read({ places: ['berlin'], salaryFrom: 300_000 }).asked[0]!.scanCap).toBe(4000);
-  });
-
-  it('без фильтра предел не задаётся: читаются свежие строки по индексу', () => {
-    expect(read({ places: CITIES }).asked[0]!.scanCap).toBeUndefined();
-  });
+const row = (key: string, over: Partial<Row> = {}): Row => ({
+  clusterId: key,
+  status: 'active',
+  key,
+  path: `/vacancies/job/${key}`,
+  title: 'Software Engineer',
+  company: `Company ${key}`,
+  location: 'Berlin',
+  isRemote: false,
+  summary: 'We are looking for a developer to join the team and build the product with us.',
+  skills: [],
+  sourceUrl: 'https://example.test/v',
+  publishedAt: `2026-12-${key.padStart(2, '0')}T08:00:00Z`,
+  lastSeenAt: '2026-12-22T09:00:00Z',
+  sourceCount: 1,
+  ...over,
 });
 
+const rows = [
+  row('1', { isRemote: true, salaryLabel: '300 000 — 400 000 ₽ в месяц' }),
+  row('2', { company: 'Acme', salaryLabel: 'от 100 000 ₽ в месяц' }),
+  row('3', { company: 'ACME' }),
+];
+
+const request = { code: 'en', places: ['berlin'], perPlace: 100 } as const;
+
+function reader() {
+  return vi.fn<EntriesReader>(() => ({ items: rows, total: rows.length }));
+}
+
+describe('B918: список вакансий языка', () => {
+  it('фильтры отбирают из прочитанного списка и не читают базу заново', () => {
+    const read = reader();
+    const owner = {};
+    const keys = (filter: object) => languageList(owner, read, { ...request, ...filter })?.keys;
+
+    expect(keys({})).toEqual(['3', '2', '1']);
+    expect(keys({ format: 'remote' })).toEqual(['1']);
+    expect(keys({ salaryFrom: 200_000 })).toEqual(['1']);
+    expect(keys({ company: ' acme ' })).toEqual(['3', '2']);
+    for (let i = 0; i < 20; i += 1) expect(keys({ company: `nobody ${i}` })).toEqual([]);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(read.mock.calls[0]![0]).toEqual({ limit: 100, place: 'berlin', knownTotal: 0 });
+  });
+
+  it('считает вакансии с зарплатой и с вилкой по самому списку', () => {
+    const owner = {};
+    const read = reader();
+    expect(languageList(owner, read, request)).toMatchObject({ withSalary: 2, withRange: 1 });
+    expect(languageList(owner, read, { ...request, company: 'Acme' })).toMatchObject({
+      withSalary: 1,
+      withRange: 0,
+    });
+  });
+
+  it('не берёт hh.ru, русские и чужой язык; неизвестный язык — в конце', () => {
+    const mixed = [
+      row('11', { sourceUrl: 'https://hh.ru/vacancy/1' }),
+      row('12', { title: 'Разработчик', summary: 'Ищем разработчика в команду продукта.' }),
+      row('13', {
+        title: 'Développeur',
+        summary: 'Nous recherchons un développeur pour rejoindre notre équipe et le produit.',
+      }),
+      row('14', { title: 'SRE', summary: '' }),
+      row('15'),
+    ];
+    const read = vi.fn<EntriesReader>(() => ({ items: mixed, total: mixed.length }));
+    expect(languageList({}, read, request)?.keys).toEqual(['15', '14']);
+  });
+
+  it('определяет язык заново, когда у вакансии появился текст', () => {
+    const empty = row('21', { title: 'SRE', summary: '' });
+    expect(entryLanguage(empty)).toBe('unknown');
+    const summary = 'Nous recherchons un développeur pour rejoindre notre équipe et le produit.';
+    expect(entryLanguage({ ...empty, summary })).toBe('fr');
+  });
+
+});
+
+const cursor = (publishedMs: number, key: string) => ({ publishedMs, key });
+
 describe('B918: список продолжается', () => {
-  const unfinished = (place: string) =>
-    place === 'munich' ? { nextCursor: cursor(5, 'abc') } : {};
+  const unfinished: EntriesReader = (query) => ({
+    items: [],
+    total: 0,
+    ...(query.place === 'munich' ? { nextCursor: cursor(5, 'abc') } : {}),
+  });
+  const two = { code: 'de', places: ['berlin', 'munich'], perPlace: 100 } as const;
 
-  it('помнит, где остановился каждый недочитанный город', () => {
-    const { list } = read({ places: ['berlin', 'munich'], salaryFrom: 1 }, unfinished);
+  it('помнит, где остановился каждый недочитанный город, и под фильтром', () => {
+    const list = languageList({}, unfinished, { ...two, salaryFrom: 1 });
 
-    expect(list.keys).toEqual([]);
-    expect(list.next).toEqual({ munich: cursor(5, 'abc') });
+    expect(list?.keys).toEqual([]);
+    expect(list?.next).toEqual({ munich: cursor(5, 'abc') });
   });
 
   it('дочитанный список продолжения не предлагает', () => {
-    expect(read({ places: ['berlin'] }).list.next).toBeUndefined();
+    expect(languageList({}, unfinished, { ...two, places: ['berlin'] })?.next).toBeUndefined();
   });
 
   it('продолжение читает только недочитанные города, каждый со своего места', () => {
+    const read = vi.fn<EntriesReader>(unfinished);
     const from = { munich: cursor(5, 'abc'), london: cursor(9, 'zzz') };
-    const { asked } = read({ places: ['berlin', 'munich'], from });
+    languageList({}, read, { ...two, from });
 
-    expect(asked.map((query) => [query.place, query.after])).toEqual([['munich', from.munich]]);
+    expect(read.mock.calls.map(([query]) => [query.place, query.after])).toEqual([
+      ['munich', from.munich],
+    ]);
   });
 
   it('место остановки переживает адрес страницы', () => {
