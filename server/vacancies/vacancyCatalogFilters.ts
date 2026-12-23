@@ -18,6 +18,7 @@
  */
 import { t } from '../../shared/i18n/t';
 import type { CatalogListing } from '../../shared/vacancyCatalogRoutes';
+import { shownListing } from './catalogRoleNamesRu';
 import { catalogListings, type CatalogListingSummary } from './vacancyCatalogFacets';
 import type { CatalogEntry } from './vacancyCatalogPage';
 
@@ -48,7 +49,7 @@ export function catalogFilterGroupsFromListings(
   current?: Pick<CatalogListing, 'place' | 'role'>,
 ): CatalogFilterGroup[] {
   const places = listings.filter((listing) => !listing.role);
-  const roles = listings.filter((listing) => listing.role);
+  const roles = listings.filter((listing) => listing.role).map(shownListing);
   const placeLabel = current?.place
     ? places.find((listing) => listing.place === current.place)?.placeLabel
     : undefined;

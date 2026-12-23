@@ -3,7 +3,7 @@ import { isRussianInterface } from '../../shared/i18n/dates';
 import { cityGenitive, cityPrepositional, roleDative, roleGenitive } from './catalogListingForms';
 import { RELOCATION_PLACE } from './catalogChips';
 import { escapeHtml } from './catalogHtml';
-import { russianRoleLabel } from './vacancyCatalogSearch';
+import { russianRoleLabel } from './catalogRoleNamesRu';
 import type { CatalogPage } from './vacancyCatalogPage';
 
 /** HTML-safe: the sign comes from a source label. */

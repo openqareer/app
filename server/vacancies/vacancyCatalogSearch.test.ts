@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildSearchIndex, russianRoleLabel } from './vacancyCatalogSearch';
+import { russianRoleLabel } from './catalogRoleNamesRu';
+import { buildSearchIndex } from './vacancyCatalogSearch';
 
 const listing = (
   place: string,
