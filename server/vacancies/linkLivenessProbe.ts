@@ -337,7 +337,8 @@ function redirectsToAnotherPosting(url: string, location: string): boolean {
   }
 }
 
-async function pagePrefix(response: Response): Promise<string> {
+/** Первые 64 КБ ответа: дальше признаков снятия не бывает. */
+export async function pagePrefix(response: Response): Promise<string> {
   const reader = response.body?.getReader();
   if (!reader) return '';
   const decoder = new TextDecoder();
