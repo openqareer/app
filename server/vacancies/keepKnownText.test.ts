@@ -50,7 +50,8 @@ vi.mock('../connectors/publicFetch', () => ({
 }));
 
 vi.mock('./atsRequestPacing', () => ({
-  withAtsRequest: (_provider: string, request: () => Promise<unknown>) => request(),
+  withAtsRequest: (_provider: string, request: (startedAt: () => void) => Promise<unknown>) =>
+    request(() => undefined),
 }));
 
 import { fetchGemBoard, fetchRipplingBoard } from './atsBoardSourceFetchers';
