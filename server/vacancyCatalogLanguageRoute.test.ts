@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { config, noSessions, successProvider } from './appTestHarness';
 import { buildApp } from './app';
+import { TITLE_SEARCH_MAX } from './routes/vacancyCatalogRoutes';
 import { SqliteCandidateStore } from './data/sqliteCandidateStore';
 import { MultiSourceVacancyEngine } from './vacancies/multiSourceVacancyEngine';
 import type { UnifiedVacancy } from './domain/unifiedVacancy';
@@ -262,6 +263,102 @@ describe('B918: каталог на других языках', () => {
       cities: Record<string, number>;
     }>();
     expect(counts.cities.paris).toBeGreaterThan(0);
+  });
+
+  it('«куда ведёт Найти» отвечает сервер: город сохраняется, чужой не переспрашивается', async () => {
+    const answer = async (url: string) => {
+      const response = await get(url);
+      expect(response.statusCode).toBe(200);
+      expect(response.headers['cache-control']).toBe('public, max-age=300');
+      return response.json<unknown>();
+    };
+    expect(await answer('/de/vacancies/resolve.json?city=berlin')).toEqual({ place: 'berlin' });
+    expect(await answer('/de/vacancies/resolve.json?role=Glasbläser&city=Berlin')).toEqual({
+      place: 'berlin',
+      title: 'Glasbläser',
+    });
+    expect(await answer('/de/vacancies/resolve.json?role=Glasbläser&city=Atlantis')).toEqual({
+      ask: 'city',
+    });
+    expect(await answer('/vacancies/resolve.json?role=стеклодув')).toEqual({ title: 'стеклодув' });
+  });
+
+  it('«Найти» без города: поиск названия, раздел профессии — только когда по названию пусто', async () => {
+    const answer = async (url: string) => (await get(url)).json<Record<string, string>>();
+    expect(await answer('/de/vacancies/resolve.json?role=Softwareentwickler')).toEqual({
+      title: 'Softwareentwickler',
+    });
+    // Подсказка, которой нет ни в одном названии: открывается раздел «удалённо».
+    const suggested = `?role=${encodeURIComponent('Фронтенд')}&roleSlug=frontend-developer`;
+    expect(await answer(`/vacancies/resolve.json${suggested}`)).toEqual({
+      place: 'remote',
+      role: 'frontend-developer',
+    });
+  });
+
+  it('раздел открывается, только когда поиск названия дочитан и пуст: «не успели» — не «нет»', async () => {
+    const other = await build();
+    const real = other.engine.getPublicCatalogEntriesPage.bind(other.engine);
+    vi.spyOn(other.engine, 'getPublicCatalogEntriesPage').mockImplementation((query) =>
+      query.title ? { items: [], total: 0 } : real(query),
+    );
+    const answer = async (url: string) =>
+      (await other.app.inject({ method: 'GET', url })).json<Record<string, string>>();
+    const label = 'Фронтенд';
+    const ru = `/vacancies/resolve.json?role=${encodeURIComponent(label)}&roleSlug=frontend-developer`;
+    const de = '/de/vacancies/resolve.json?role=Softwareentwickler';
+    expect(await answer(ru)).toEqual({ place: 'remote', role: 'frontend-developer' });
+    expect(await answer(de)).toHaveProperty('role');
+    // Списки другого языка кешируются: берётся приложение без прежнего ответа.
+    const cold = await build();
+    vi.spyOn(cold.engine, 'getPublicCatalogEntriesPage').mockImplementation((query) =>
+      query.title ? { items: [], total: 0, nextCursor: { publishedMs: 1, key: 'k' } } : real(query),
+    );
+    const late = async (url: string) =>
+      (await cold.app.inject({ method: 'GET', url })).json<Record<string, string>>();
+    expect(await late(ru)).toEqual({ title: label });
+    expect(await late(de)).toEqual({ title: 'Softwareentwickler' });
+    await other.app.close();
+    await cold.app.close();
+  });
+
+  it('«Найти» ничего не пересчитывает по базе: каждое чтение идёт без COUNT', async () => {
+    const other = await build();
+    const read = vi.spyOn(other.engine, 'getPublicCatalogEntriesPage');
+    await other.app.inject({
+      method: 'GET',
+      url: `/vacancies/resolve.json?role=${encodeURIComponent('Фронтенд')}&roleSlug=frontend-developer&city=Berlin`,
+    });
+    expect(read.mock.calls.length).toBeGreaterThan(0);
+    expect(read.mock.calls.filter(([query]) => query.knownTotal === undefined)).toEqual([]);
+    await other.app.close();
+  });
+
+  it('счётчики «Найти» и страницы поиска раздельные: на 429 «Найти» страница ещё открывается', async () => {
+    const other = await build();
+    const call = (url: string) => other.app.inject({ method: 'GET', url });
+    for (const root of ['/vacancies', '/de/vacancies']) {
+      for (let turn = 0; turn < TITLE_SEARCH_MAX; turn += 1) {
+        await call(`${root}/resolve.json?role=Glas${turn}`);
+      }
+      expect((await call(`${root}/resolve.json?role=Glas`)).statusCode).toBe(429);
+      expect((await call(`${root}?title=Glas`)).statusCode).toBe(200);
+    }
+    await other.app.close();
+  });
+
+  it('без входа поиск по названию из «Найти» ограничен по частоте, выбор с городом — нет', async () => {
+    const other = await build();
+    const call = (url: string) => other.app.inject({ method: 'GET', url });
+    for (const root of ['/vacancies', '/de/vacancies']) {
+      let last = 200;
+      for (let turn = 0; turn <= TITLE_SEARCH_MAX; turn += 1) {
+        last = (await call(`${root}/resolve.json?role=Glas${turn}`)).statusCode;
+      }
+      expect(last).toBe(429);
+      expect((await call(`${root}/resolve.json?role=Glas&city=Berlin`)).statusCode).toBe(200);
+    }
+    await other.app.close();
   });
 
   it('пустой первый кусок «удалённо» остаётся списком: без «0» и без зова роботов дальше', async () => {

@@ -178,6 +178,66 @@ describe('поиск списка каталога по названию вак�
     expect(page(query)?.nextCursor).toBeUndefined();
   });
 
+  it('нет таких вакансий — пусто без продолжения; не успели прочитать — с продолжением', () => {
+    const { page } = open();
+    expect(page({ limit: 1, title: 'glasbläser' })?.nextCursor).toBeUndefined();
+    let clock = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => (clock += TITLE_REQUEST_MS));
+    const unfinished = page({ limit: 1, title: 'vitrier' });
+    expect(ids(unfinished)).toEqual([]);
+    expect(unfinished?.nextCursor).toBeDefined();
+  });
+
+  /** Часы, по которым ни один подсчёт не укладывается в срок. */
+  const coldDisk = () => {
+    let clock = 0;
+    return vi.spyOn(performance, 'now').mockImplementation(() => (clock += TITLE_REQUEST_MS));
+  };
+
+  it('целое слово на странице есть, а подсчёт не успел: курсор не закрепляет режим', () => {
+    const { page } = open([['Monteu Vitrier'], ['Product Manager']]);
+    coldDisk();
+    const first = page({ limit: 1, title: 'monteu' });
+    const second = page({ limit: 1, title: 'monteu', after: first?.nextCursor });
+    expect([...ids(first), ...ids(second)]).toContain('cluster-0');
+    const cursor = ids(first).length > 0 ? first?.nextCursor : second?.nextCursor;
+    expect(cursor ?? {}).not.toHaveProperty('lastWord');
+  });
+
+  it('пусто при непосчитанном слове: берётся начало слова и карточка отдаётся сразу', () => {
+    const { page } = open([['Vitrier Monteur']]);
+    expect(ids(page({ limit: 5, title: 'vitrier' }))).toEqual(['cluster-0']);
+    coldDisk();
+    expect(ids(page({ limit: 5, title: 'vitrier monteu' }))).toEqual(['cluster-0']);
+  });
+
+  it('подсчёт не успевает ни на одной странице: листание доходит до конца без повторов и пропусков', () => {
+    const { page } = open([
+      ['Monteu Vitrier'],
+      ['Product Manager'],
+      ['Vitrier Monteur'],
+      ['Product Owner'],
+      ['Monteuse'],
+      ['Monteu'],
+      ['Data Analyst'],
+      ['Monteur'],
+    ]);
+    coldDisk();
+    const query = { limit: 2, title: 'monteu' };
+    const seen: string[] = [];
+    let after: CatalogEntriesQuery['after'];
+    for (let pages = 0; pages < 30; pages += 1) {
+      const found = page({ ...query, ...(after ? { after } : {}) });
+      seen.push(...ids(found));
+      if (!found?.nextCursor) break;
+      // Курсор, равный входному, оставил бы «Показать ещё» на месте.
+      expect(found.nextCursor).not.toEqual(after);
+      after = found.nextCursor;
+    }
+    const all = ['cluster-0', 'cluster-2', 'cluster-4', 'cluster-5', 'cluster-7'];
+    expect([...seen].sort()).toEqual(all);
+  });
+
   const SPECIAL: Titles = [
     ['C++ Developer'],
     ['C# Developer'],

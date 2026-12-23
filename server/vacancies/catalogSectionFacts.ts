@@ -158,7 +158,7 @@ function medianOf(mids: readonly number[]): SectionMedian | null {
 let russianPlaces: ReadonlySet<string> | undefined;
 
 /** Раздел — российский город: по справочнику российских городов. */
-function isRussianPlace(slug: string): boolean {
+export function isRussianPlace(slug: string): boolean {
   if (!russianPlaces) {
     russianPlaces = new Set(
       Object.keys(RUSSIAN_CITY_DISTRICT).flatMap((city) => latinCityName(city) ?? []),
