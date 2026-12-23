@@ -1,4 +1,5 @@
 import type { CoachPhase } from '../domain/coach';
+import { expectsAnswer, isPastedVacancy } from '../domain/profilePackageTrigger';
 
 const PHASE_SIGNALS: ReadonlyArray<{
   phase: CoachPhase;
@@ -31,7 +32,10 @@ const PHASE_SIGNALS: ReadonlyArray<{
   },
 ];
 
-/** Рассказ о своей работе длиннее вопроса: слово «отклик» в нём — о продукте, а не просьба о письме. */
+/** Просьба о письме без слова «отклик»: «напиши письмо для этой вакансии». */
+const LETTER_REQUEST =
+  /(?:напиши|составь|подготовь|сделай|перепиши|сократи|write|draft|prepare|shorten)\p{L}*(?:\s+[\p{L}-]+){0,3}\s+(?:письм|(?:a |the )?letter)/iu;
+/** Рассказ о себе без просьбы: слово «отклик» в нём — о самой работе, а не о письме. */
 const STORY_CHARS = 400;
 
 const matches = (phase: CoachPhase, content: string): boolean =>
@@ -41,7 +45,10 @@ export function selectCoachPhase(input: {
   content: string;
   previousPhase: CoachPhase | null;
 }): CoachPhase {
-  if (input.content.length >= STORY_CHARS && matches('resume', input.content)) return 'resume';
+  const { content } = input;
+  if (isPastedVacancy(content) || LETTER_REQUEST.test(content)) return 'targeting';
+  if (content.length >= STORY_CHARS && matches('resume', content) && !expectsAnswer(content))
+    return 'resume';
   return (
     PHASE_SIGNALS.find(({ pattern }) => pattern.test(input.content))?.phase ??
     input.previousPhase ??

@@ -1,4 +1,4 @@
-import { t } from '../../shared/i18n/t';
+import { withoutWriteClaims } from './factCorrection';
 import { saysTheSame } from './profilePackageCheck';
 
 /**
@@ -29,8 +29,9 @@ export function profileReplyDraft(text: string): string {
   return shortReply(text.slice(0, end + 1));
 }
 
+/** Чистка не оставила ничего — показываем сам ответ, только без ложного «я обновил профиль». */
 export function withoutProfileRecital(message: string): string {
-  return shortReply(message) || t('Собираю правки профиля из вашего рассказа.');
+  return shortReply(message) || withoutWriteClaims(message, false);
 }
 
 function shortReply(message: string): string {

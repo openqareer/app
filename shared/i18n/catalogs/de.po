@@ -27104,11 +27104,6 @@ msgid "Собираем шаги к цели"
 msgstr "Schritte zu Ihrem Ziel werden gesammelt"
 
 #. js-lingui-explicit-id
-#: server/domain/profileRecital.ts:33
-msgid "Собираю правки профиля из вашего рассказа."
-msgstr "Ich stelle aus Ihrem Bericht die Profiländerungen zusammen."
-
-#. js-lingui-explicit-id
 #: server/orchestration/candidateActions.ts:97
 msgid "собрал резюме под вакансию {name}"
 msgstr "hat Ihren Lebenslauf für die Stelle {name} angepasst"
