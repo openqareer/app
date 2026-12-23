@@ -1,4 +1,4 @@
-import { withAtsRequest } from './atsRequestPacing';
+import { noteAtsRefusal, withAtsRequest } from './atsRequestPacing';
 import { atsRobotsPolicy } from './atsBoardSourceFetchers';
 import {
   errorFromWire,
@@ -10,8 +10,13 @@ import {
 
 type GateMessage = Extract<BoardReply, { kind: 'gate-acquire' | 'gate-release' | 'robots' }>;
 
+interface Outcome {
+  readonly startedAt?: number;
+  readonly error?: WireError;
+}
+
 interface Gate {
-  finish(error?: WireError): void;
+  finish(outcome: Outcome): void;
 }
 
 /** Один поток: его номера очередей и ответы не должны достаться следующему. */
@@ -24,22 +29,26 @@ function createGeneration(post: (message: BoardRequest) => void) {
 
   const acquire = (message: Extract<GateMessage, { kind: 'gate-acquire' }>): void => {
     const { gate, provider, robotsDelayMs } = message;
-    let released: { error?: WireError } | undefined;
-    let settle: ((error?: WireError) => void) | undefined;
+    let released = false;
+    let settle: ((outcome: Outcome) => void) | undefined;
     let granted = false;
     gates.set(gate, {
-      finish: (error) => {
-        released = { ...(error ? { error } : {}) };
-        settle?.(error);
+      finish: (outcome) => {
+        released = true;
+        settle?.(outcome);
       },
     });
-    const turn = (): Promise<void> => {
+    const turn = (startedAt: (atMs: number) => void): Promise<void> => {
       // Поток передумал, пока ждал очереди: площадку не трогаем.
       if (released) return Promise.resolve();
       granted = true;
       send({ kind: 'gate-go', gate });
       return new Promise<void>((resolve, reject) => {
-        settle = (error) => (error ? reject(errorFromWire(error)) : resolve());
+        settle = (outcome) => {
+          // Поток мог начать запрос позже выдачи очереди: пауза считается от его старта.
+          if (outcome.startedAt !== undefined) startedAt(outcome.startedAt);
+          return outcome.error ? reject(errorFromWire(outcome.error)) : resolve();
+        };
       });
     };
     void withAtsRequest(provider, turn, undefined, undefined, robotsDelayMs)
@@ -52,17 +61,17 @@ function createGeneration(post: (message: BoardRequest) => void) {
   return {
     handle(message: GateMessage): void {
       if (message.kind === 'gate-acquire') return acquire(message);
-      if (message.kind === 'gate-release') return gates.get(message.gate)?.finish(message.error);
+      if (message.kind === 'gate-release') return gates.get(message.gate)?.finish(message);
       const { ask } = message;
       void atsRobotsPolicy(message.url).then(
         (policy) => send({ kind: 'robots-answer', ask, policy }),
         (error: unknown) => send({ kind: 'robots-failed', ask, error: wireError(error) }),
       );
     },
-    /** Поток потерян: очереди площадок освобождаются, ему больше ничего не шлём. */
+    /** Поток потерян: очереди освобождаются, а пауза идёт от потери — запрос мог уйти и сейчас. */
     end(): void {
       lost = true;
-      for (const gate of gates.values()) gate.finish();
+      for (const gate of gates.values()) gate.finish({ startedAt: Date.now() });
     },
   };
 }
@@ -75,6 +84,11 @@ export function createBoardGateHost(post: (message: BoardRequest) => void) {
   let current = createGeneration(post);
   return {
     handle: (message: GateMessage): void => current.handle(message),
+    /** Дошло от уже снятого потока: его номера очередей чужие, но 429 площадки в силе. */
+    handleLate(message: BoardReply): void {
+      if (message.kind !== 'gate-release' || !message.error) return;
+      noteAtsRefusal(message.provider, errorFromWire(message.error));
+    },
     releaseAll(): void {
       current.end();
       current = createGeneration(post);

@@ -3104,6 +3104,18 @@ msgid "Неверный запрос."
 msgstr "Solicitud no válida."
 
 #. js-lingui-explicit-id
+msgid "Отклик на эту вакансию уже отправляется."
+msgstr "Ya se está enviando una candidatura a esta oferta."
+
+#. js-lingui-explicit-id
+msgid "Отклик не подтверждён"
+msgstr "Candidatura sin confirmar"
+
+#. js-lingui-explicit-id
+msgid "Отклик отправлен"
+msgstr "Candidatura enviada"
+
+#. js-lingui-explicit-id
 msgid "Настройка не сохранилась."
 msgstr "No se guardó el ajuste."
 
@@ -3630,6 +3642,10 @@ msgstr "Revisa los límites, las pausas y las horas de envío."
 #. js-lingui-explicit-id
 msgid "Проверьте фильтры журнала."
 msgstr "Revisa los filtros del registro."
+
+#. js-lingui-explicit-id
+msgid "Сайт работодателя"
+msgstr "Sitio de la empresa"
 
 #. js-lingui-explicit-id
 msgid "Снято вами"
@@ -4406,10 +4422,6 @@ msgstr "Has usado las candidaturas de hoy a través de hh.ru. Puedes continuar m
 #. js-lingui-explicit-id
 msgid "Не указана вакансия."
 msgstr "No se indicó la oferta."
-
-#. js-lingui-explicit-id
-msgid "Отклик на эту вакансию уже отправляется."
-msgstr "Ya se está enviando una candidatura a esta oferta."
 
 #. js-lingui-explicit-id
 msgid "Отправить отклик"
@@ -9588,10 +9600,6 @@ msgid "Ответы анкеты"
 msgstr "Respuestas del formulario"
 
 #. js-lingui-explicit-id
-msgid "Отклик отправлен"
-msgstr "Candidatura enviada"
-
-#. js-lingui-explicit-id
 msgid "Открыть вакансию на сайте"
 msgstr "Abrir la oferta en el sitio"
 
@@ -9790,10 +9798,6 @@ msgstr "No se envió tu candidatura: el botón de envío de {host} no funcionó.
 #. js-lingui-explicit-id
 msgid "Отклик не отправлен. Повторите."
 msgstr "No se envió tu candidatura. Inténtalo de nuevo."
-
-#. js-lingui-explicit-id
-msgid "Отклик не подтверждён"
-msgstr "Candidatura sin confirmar"
 
 #. js-lingui-explicit-id
 msgid "Открыть форму"
@@ -18952,6 +18956,10 @@ msgid "{company}: вакансия в другом городе, отклик н
 msgstr "{company}: la oferta es en otra ciudad, candidatura no enviada"
 
 #. js-lingui-explicit-id
+msgid "{company}: на сайте нужен вход, отклик не отправлен"
+msgstr "{company}: el sitio pide iniciar sesión, candidatura no enviada"
+
+#. js-lingui-explicit-id
 msgid "{company}: отклик не отправлен"
 msgstr "{company}: candidatura no enviada"
 
@@ -18978,6 +18986,14 @@ msgstr "{company}: la empresa hace preguntas, candidatura no enviada"
 #. js-lingui-explicit-id
 msgid "{company}: резюме скрыто на hh.ru, отклик не отправлен"
 msgstr "{company}: tu currículum está oculto en hh.ru, candidatura no enviada"
+
+#. js-lingui-explicit-id
+msgid "{company}: сайт просит пройти проверку, отклик не отправлен"
+msgstr "{company}: el sitio pide pasar una verificación, candidatura no enviada"
+
+#. js-lingui-explicit-id
+msgid "{company}: сайт работодателя не подтвердил отклик, проверьте его"
+msgstr "{company}: el sitio de la empresa no confirmó tu candidatura, compruébala"
 
 #. js-lingui-explicit-id
 msgid "{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} отправки: откройте приложение на компьютере"
@@ -19022,6 +19038,10 @@ msgstr "Elige un currículum de hh.ru para las candidaturas automáticas"
 #. js-lingui-explicit-id
 msgid "Обновите приложение OpenQareer, чтобы автоотклики продолжились"
 msgstr "Actualiza la aplicación OpenQareer para continuar las candidaturas automáticas"
+
+#. js-lingui-explicit-id
+msgid "Сайты работодателей"
+msgstr "Sitios de las empresas"
 
 #. js-lingui-explicit-id
 msgid "Запись из приложения есть, {duration}."

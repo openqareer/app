@@ -150,7 +150,7 @@ describe('наполнение очереди автооткликов', () => {
   it('«Сначала мне на одобрение»: каждое письмо ждёт кандидата, не больше дневного лимита', async () => {
     const harness = setup(['1', '2', '3', '4', '5'].map((id) => vacancy(id)), 'approval_required');
     const { schedulerRepository } = harness.repository;
-    schedulerRepository.saveSchedule('alice', { ...schedulerRepository.getSchedule('alice'), dailyLimits: { hh: 4, linkedin: 1 } });
+    schedulerRepository.saveSchedule('alice', { ...schedulerRepository.getSchedule('alice'), dailyLimits: { hh: 4, linkedin: 1, site: 10 } });
 
     await harness.fill();
     expect(harness.written).toHaveLength(AUTO_APPLY_LETTERS_PER_PASS);
@@ -263,7 +263,7 @@ describe('две площадки в одной очереди', () => {
     const { schedulerRepository } = harness.repository;
     schedulerRepository.saveSchedule('alice', {
       ...schedulerRepository.getSchedule('alice'),
-      dailyLimits: { hh: 10, linkedin: 1 },
+      dailyLimits: { hh: 10, linkedin: 1, site: 10 },
     });
     await harness.fill();
     harness.repository.approveLetter('alice', '501', 'Моё письмо', later(5).toISOString());
@@ -304,5 +304,14 @@ describe('две площадки в одной очереди', () => {
     both(harness);
     await harness.fill();
     expect(prepared).toEqual(['502']);
+  });
+
+  it('работодатель спрашивает кандидата: письмо не пишется, очередь берёт следующую', async () => {
+    const harness = setup([vacancy('1'), vacancy('2')], 'approval_required', {
+      asksCandidate: async (_candidateId, { clusterId }) => clusterId === '1',
+    });
+    await harness.fill();
+    expect(harness.written).toEqual(['2']);
+    expect(harness.statuses()).toEqual(['2:pending_approval']);
   });
 });

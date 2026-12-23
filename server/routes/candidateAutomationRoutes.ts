@@ -9,6 +9,7 @@ import {
 import { DEFAULT_ACCOUNT_TIMEZONE, formatLocalDate, isValidTimezone } from '../../shared/timezoneUtils';
 import { matchCandidateWithVacancy } from '../vacancies/vacancyMatcher';
 import {
+  CANDIDATE_AUTOMATION_PLATFORMS,
   companyStopKey,
   matchesCandidateAutomationRules,
   transitionCandidateAutomationQueue,
@@ -71,7 +72,7 @@ const consentKeySchema = z.enum(['drafts', 'send_after_approval', 'notifications
 const rulesShape = z.object({
   roles: z.array(z.string().trim().min(1).max(120)).max(20),
   minimumMatchPercent: z.number().int().min(0).max(100),
-  platforms: z.array(z.enum(['hh', 'linkedin'])).min(1).max(2),
+  platforms: z.array(z.enum(CANDIDATE_AUTOMATION_PLATFORMS)).min(1).max(CANDIDATE_AUTOMATION_PLATFORMS.length),
   excludeStopCompanies: z.boolean(),
 }).strict();
 const hasUniqueRoles = ({ roles }: { readonly roles: readonly string[] }) => new Set(roles.map((role) => role.toLowerCase())).size === roles.length;
@@ -99,7 +100,7 @@ const queueRefreshSchema = z.object({
 }).strict().refine((body) => new Set(body.opportunities.map((item) => item.clusterId)).size === body.opportunities.length, 'duplicate_cluster_ids');
 const queueListSchema = z.object({
   status: z.enum(['letter_not_ready', 'pending_approval', 'approved', 'removed', 'consultant', 'sent', 'attempted', 'failed']).optional(),
-  platform: z.enum(['hh', 'linkedin']).optional(),
+  platform: z.enum(CANDIDATE_AUTOMATION_PLATFORMS).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   offset: z.coerce.number().int().min(0).default(0),
 }).strict();
@@ -108,7 +109,7 @@ const actionSchema = z.object({ action: z.enum(['approve_and_send', 'remove', 's
 const bulkSchema = z.object({
   filter: z.object({
     status: z.enum(['letter_not_ready', 'pending_approval', 'approved', 'removed', 'consultant', 'sent', 'attempted', 'failed']),
-    platform: z.enum(['hh', 'linkedin']).optional(),
+    platform: z.enum(CANDIDATE_AUTOMATION_PLATFORMS).optional(),
   }).strict(),
   action: z.enum(['approve_and_send', 'remove', 'stop_company', 'consultant']),
 }).strict();
@@ -585,10 +586,12 @@ async function createScheduleState(
 ): Promise<ScheduleState> {
   const timezone = await accountTimezone(deps, request, candidateId);
   const now = new Date();
-  const usage = deps.candidateActionRepository?.getDailyUsage(candidateId, formatLocalDate(now, timezone));
+  const today = formatLocalDate(now, timezone);
+  const usage = deps.candidateActionRepository?.getDailyUsage(candidateId, today);
   const settings = deps.automationRepository.getSettings(candidateId);
   const existing = deps.automationRepository.listQueue(candidateId, { limit: 500 });
   const reserved = existing.filter((item) => item.sendTiming === 'today' && ['pending_approval', 'approved'].includes(item.status));
+  const reservedOn = (platform: CandidateAutomationPlatform) => reserved.filter((item) => item.payload.platform === platform).length;
   return {
     timezone,
     now,
@@ -596,11 +599,9 @@ async function createScheduleState(
     usedToday: {
       hh: usage?.hhAppliesCount ?? 0,
       linkedin: usage?.linkedinEasyAppliesCount ?? 0,
+      site: deps.automationRepository.schedulerRepository.countDailyAttempts(candidateId, today, 'site'),
     },
-    reservedToday: {
-      hh: reserved.filter((item) => item.payload.platform === 'hh').length,
-      linkedin: reserved.filter((item) => item.payload.platform === 'linkedin').length,
-    },
+    reservedToday: { hh: reservedOn('hh'), linkedin: reservedOn('linkedin'), site: reservedOn('site') },
   };
 }
 

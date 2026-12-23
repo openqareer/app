@@ -31,7 +31,7 @@ it('видно всё, что встанет в форму: контакты, о
     options: options.slice(0, 1),
     required: false,
   });
-  const gdpr = field('id:gdpr', 'I agree to the privacy policy', { kind: 'checkbox' });
+  const gdpr = field('id:gdpr', 'I consent to the processing of my personal data', { kind: 'checkbox' });
   const resume = field('id:cv', 'Resume', { kind: 'file' });
   const letter = field('id:cl', 'Cover letter', { kind: 'textarea' });
   const draft = { [questionIdOf(email)]: 'm@example.com', [questionIdOf(visa)]: 'No' };
@@ -44,7 +44,7 @@ it('видно всё, что встанет в форму: контакты, о
     ['Email', 'm@example.com'],
     ['Visa?', 'No'],
     ['Gender', 'Prefer not to say'],
-    ['I agree to the privacy policy', 'Да'],
+    ['I consent to the processing of my personal data', 'Да'],
   ]);
 });
 

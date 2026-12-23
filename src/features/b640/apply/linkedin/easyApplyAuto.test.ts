@@ -25,7 +25,7 @@ describe('B922: автоотклик Easy Apply', () => {
   it('заполняет форму и отправляет её же, окно на экран не выводит', async () => {
     const { result, run, maySend } = await send([READY, report('sent')]);
     expect(result).toEqual({ outcome: 'sent' });
-    expect(maySend).toHaveBeenCalledTimes(1);
+    expect(maySend).toHaveBeenCalledTimes(2);
     expect(run.mock.calls).toEqual([
       ['42', { ...payload, background: true, resume, submit: false }],
       ['42', { ...payload, background: true, resume, submit: true }],
@@ -49,16 +49,24 @@ describe('B922: автоотклик Easy Apply', () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
-  it('форма взяла чужой файл резюме: не отправляет и сервер не спрашивает', async () => {
+  it('форма взяла чужой файл резюме: не отправляет', async () => {
     const other = await send([report('ready', null, { resumeOurs: false })]);
     expect(other.result).toEqual({ outcome: 'failed', failureCode: 'resume_lost', submitted: false });
     expect(other.run).toHaveBeenCalledTimes(1);
-    expect(other.maySend).not.toHaveBeenCalled();
   });
 
   it.each([
-    ['сервер отправку больше не разрешает', vi.fn(async () => false)],
-    ['сервер не ответил', vi.fn(async () => Promise.reject(new Error('сеть')))],
+    ['сервер отправку не разрешает', async () => false],
+    ['сервер не ответил', async () => Promise.reject(new Error('сеть'))],
+  ])('%s: форма не открыта, резюме не загружено', async (_name, maySend) => {
+    const { result, run } = await send([READY], maySend);
+    expect(result).toEqual({ outcome: 'failed', failureCode: 'not_started', submitted: false });
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['сервер отправку больше не разрешает', vi.fn(async () => false).mockResolvedValueOnce(true)],
+    ['сервер не ответил', vi.fn(async () => true).mockResolvedValueOnce(true).mockRejectedValueOnce(new Error('сеть'))],
   ])('%s: форма заполнена, но не отправлена', async (_name, maySend) => {
     const { result, run } = await send([READY], maySend);
     expect(result).toEqual({ outcome: 'failed', failureCode: 'not_started', submitted: false });

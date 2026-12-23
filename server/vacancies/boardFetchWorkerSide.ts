@@ -56,25 +56,28 @@ function waitTable<T>() {
 function useMainThreadRules(post: (reply: BoardReply) => void) {
   const gates = waitTable<void>();
   const robots = waitTable<RobotsPolicy>();
-  const release = (gate: number, error?: WireError): void =>
-    post({ kind: 'gate-release', gate, ...(error ? { error } : {}) });
 
   useRemoteAtsRobots((url) =>
     robots.wait((ask) => post({ kind: 'robots', ask, url }), syncAbortSignal()),
   );
   useRemoteAtsGate(async (provider, request, robotsDelayMs) => {
     let gate = 0;
+    const release = (sent: { startedAt?: number; error?: WireError } = {}): void =>
+      post({ kind: 'gate-release', gate, provider, ...sent });
     const send = (key: number): void => {
       gate = key;
       post({ kind: 'gate-acquire', gate, provider, robotsDelayMs });
     };
-    await inStage('queue_ats', () => gates.wait(send, syncAbortSignal(), release));
+    await inStage('queue_ats', () => gates.wait(send, syncAbortSignal(), () => release()));
+    let startedAt = Date.now();
     try {
-      const result = await request();
-      release(gate);
+      const result = await request((atMs) => {
+        startedAt = atMs;
+      });
+      release({ startedAt });
       return result;
     } catch (error) {
-      release(gate, wireError(error));
+      release({ startedAt, error: wireError(error) });
       throw error;
     }
   });

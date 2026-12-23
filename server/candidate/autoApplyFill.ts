@@ -50,7 +50,9 @@ export interface AutoApplyFillPorts {
   readonly isTaken: (candidateId: string, vacancy: AutoApplyVacancy) => boolean;
   readonly saveCard: (candidateId: string, vacancy: AutoApplyVacancy) => string | null;
   readonly writeLetter: (candidateId: string, clusterId: string) => Promise<string | null>;
-  /** Ответы формы собираются заранее, как у ручного отклика. */
+  /** Работодатель спрашивает то, на что ответит только кандидат: письмо для такой вакансии не пишется. */
+  readonly asksCandidate?: (candidateId: string, vacancy: AutoApplyVacancy) => Promise<boolean>;
+  /** Ответы и резюме собираются заранее, как у ручного отклика. */
   readonly prepareForm?: (candidateId: string, vacancy: AutoApplyVacancy) => Promise<void>;
 }
 
@@ -206,6 +208,7 @@ async function addVacancies(ports: AutoApplyFillPorts, rule: Rule, room: Room, n
     if (ports.repository.getQueueItemByCluster(candidateId, vacancy.clusterId)) continue;
     if (ports.isTaken(candidateId, vacancy)) continue;
     written += 1;
+    if (await ports.asksCandidate?.(candidateId, vacancy)) continue;
     const letter = await ports.writeLetter(candidateId, vacancy.clusterId);
     if (letter?.trim()) await ports.prepareForm?.(candidateId, vacancy);
     if (!isSameRule(ports, rule, now)) return added.length;

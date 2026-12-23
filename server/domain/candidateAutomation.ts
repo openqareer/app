@@ -1,6 +1,8 @@
 import type { VacancyRoleMatch } from '../../shared/vacancyMatchOrder';
 
-export type CandidateAutomationPlatform = 'hh' | 'linkedin';
+/** `site` — форма работодателя, которую приложение заполняет само (B922). */
+export type CandidateAutomationPlatform = 'hh' | 'linkedin' | 'site';
+export const CANDIDATE_AUTOMATION_PLATFORMS = ['hh', 'linkedin', 'site'] as const satisfies readonly CandidateAutomationPlatform[];
 export type CandidateAutomationQueueStatus =
   | 'letter_not_ready'
   | 'pending_approval'

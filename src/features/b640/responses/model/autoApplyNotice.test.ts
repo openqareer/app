@@ -101,6 +101,18 @@ describe('B922: строка под «Автооткликами»', () => {
     expect(at('questionnaire_required')?.text).toContain('просит ответить на вопросы, отклик не отправлен');
   });
 
+  it.each([
+    ['no_confirmation', 'Ромашка: сайт работодателя не подтвердил отклик, проверьте его'],
+    ['questionnaire_required', 'Ромашка: работодатель просит ответить на вопросы, отклик не отправлен'],
+    ['consent_required', 'Ромашка: в форме нужно ваше согласие, отклик не отправлен'],
+    ['form_captcha', 'Ромашка: сайт просит пройти проверку, отклик не отправлен'],
+    ['form_account_required', 'Ромашка: на сайте нужен вход, отклик не отправлен'],
+    ['form_unknown', 'Ромашка: отклик не отправлен'],
+  ])('форма работодателя, %s: причина и карточка отклика', (code, text) => {
+    const state = { ...CALM, stop: { code, platform: 'site' as const, company: 'Ромашка', applicationId: 'card-1' } };
+    expect(autoApplyNotice(state, true)).toEqual({ kind: 'stop', action: 'continue', applicationId: 'card-1', platform: 'site', text });
+  });
+
   it('остановка важнее письма, письмо важнее предложения паузы', () => {
     const waiting = { count: 2, company: 'Василёк', applicationId: 'card-2' };
     const all = { ...stop('captcha'), waiting, unanswered: 40 };
