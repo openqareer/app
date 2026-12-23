@@ -4,7 +4,7 @@ import {
   type ProfilePackageWrittenLine,
 } from '../../shared/profilePackage';
 import type { PackageContent, PackageLine } from './profilePackage';
-import { saysTheSame } from './profilePackageCheck';
+import { saysTheSame } from './textStems';
 import {
   MAX_BULLETS_PER_PLACE,
   type ResumeCandidateInput,
@@ -83,7 +83,7 @@ export function acceptedLines(
       if (line.kind === 'teamSize' && !/[1-9]/u.test(text)) {
         throw new InvalidPackageEditError('team_size');
       }
-      return { ...line, text };
+      return text === line.text ? line : { ...line, text, original: line.original ?? line.text };
     });
 }
 
@@ -398,7 +398,8 @@ function retells(own: string, text: string): boolean {
   );
 }
 
-function nextAbout(current: string, line: PackageLine): string {
+/** «О себе» после внесения строки. */
+export function nextAbout(current: string, line: PackageLine): string {
   if (
     line.aboutMode === 'all' &&
     (!current || asParagraphs(current) === asParagraphs(line.previous ?? ''))
@@ -430,6 +431,12 @@ function placedByDate(
   return insertedAt(experience, at < 0 ? experience.length : at, entry);
 }
 
+/** Решение принято здесь: прежние больше не действуют и после «Вернуть» не возвращаются. */
+function settled(line: PackageLine): PackageLine {
+  const { continues: _continues, kept: _kept, ...own } = line;
+  return own;
+}
+
 /** Что остаётся в пакете после внесения: принятые строки и факты, которые снимать нельзя. */
 export function acceptedContent(
   content: PackageContent,
@@ -439,7 +446,22 @@ export function acceptedContent(
   const accepted = new Set(lines.map((line) => line.id));
   const excluded = content.lines.filter((line) => !accepted.has(line.id));
   const kept = new Set([...(content.keptFactIds ?? []), ...excluded.flatMap(factsOf)]);
-  return { ...content, lines, keptFactIds: [...kept] };
+  const excludedLines = excluded.map((line) => ({ ...settled(line), kept: { off: true } }));
+  return { ...content, lines: lines.map(settled), keptFactIds: [...kept], excludedLines };
+}
+
+/** «Вернуть»: тот же список, что был до внесения, исключённые строки в нём выключены. */
+export function restoredContent(content: PackageContent): PackageContent {
+  const { excludedLines = [], ...rest } = content;
+  if (excludedLines.length === 0) return content;
+  const place = (line: PackageLine) => Number(line.id.slice(1));
+  const back = new Set(excludedLines.flatMap(factsOf));
+  return {
+    ...rest,
+    lines: [...content.lines, ...excludedLines].sort((a, b) => place(a) - place(b)),
+    // Включат строку снова — её сырые записи уйдут вместе с ней.
+    keptFactIds: (content.keptFactIds ?? []).filter((id) => !back.has(id)),
+  };
 }
 
 export function applyPackage(input: {

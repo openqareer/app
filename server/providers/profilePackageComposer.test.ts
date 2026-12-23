@@ -79,10 +79,19 @@ describe('QueuedProfilePackageComposer', () => {
     };
     const skills = ['Выпечка', 'Обучение персонала', 'Складской учёт', 'Запуск линии'];
     const full = { places: [bakery], skills: skills.map((name) => ({ name, from: ['s2'] })) };
-    const one = stage('one', [{ places: [bakery] }, {}, {}, full]);
+    const one = stage('one', [{ places: [bakery] }, {}, full]);
     const result = await new QueuedProfilePackageComposer([one.stage]).compose(told);
-    expect(result?.calls).toBe(4);
+    expect(result?.calls).toBe(3);
     expect(result?.content.lines.filter(({ kind }) => kind === 'skill')).toHaveLength(4);
+
+    // В профиле навыков много: о новых спрашиваем, но один раз — их может и не быть.
+    const rich = { ...told, skills: ['Кассовые операции', 'Закупки', 'Мерчандайзинг', '1С'] };
+    const added = stage('one', [{ places: [bakery] }, { skills: full.skills }]);
+    const asked = await new QueuedProfilePackageComposer([added.stage]).compose(rich);
+    expect(asked?.content.lines.filter(({ kind }) => kind === 'skill')).toHaveLength(4);
+    expect(JSON.stringify(added.create.mock.calls[1]![0].messages)).toContain('новых навыков 0');
+    const none = stage('one', [{ places: [bakery] }, {}]);
+    expect((await new QueuedProfilePackageComposer([none.stage]).compose(rich))?.calls).toBe(2);
   });
 
   it('длинный рассказ с парой правок читает заново и берёт полный ответ', async () => {

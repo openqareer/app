@@ -79,6 +79,19 @@ describe('чтение пакетов другого выпуска', () => {
     expect(packages.get('c1', 'p1')!.status).toBe('dismissed');
   });
 
+  it('незнакомое поле решения и строк, отложенных из прежних пакетов, тоже отбрасывается', () => {
+    add('p1', 'm1');
+    const line = { ...PLAIN.lines[0]!, kept: { off: true } };
+    const next = { ...line, later: 1, kept: { off: true, later: 1 } };
+    const lists = { lines: [next], excludedLines: [next], pastLines: [next] };
+    put('p1', 'content', JSON.stringify({ ...PLAIN, ...lists }));
+    expect(packages.get('c1', 'p1')!.content).toEqual({
+      ...PLAIN,
+      ...{ lines: [line], excludedLines: [line], pastLines: [line] },
+    });
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('запись остаётся строгой', () => {
     add('p1', 'm1');
     const content = { ...PLAIN, later: 1 } as PackageContent;

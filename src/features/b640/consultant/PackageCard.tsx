@@ -9,7 +9,6 @@ import type { PackageAction } from './consultantApi';
 import {
   canApply,
   decisionOf,
-  EMPTY_DRAFT,
   isOff,
   packageSections,
   toggled,
@@ -29,6 +28,8 @@ export type ActOnPackage = (
 export interface PackageCardProps {
   readonly item: ProfilePackageView;
   readonly onAct: ActOnPackage;
+  readonly draft: PackageDraft;
+  readonly onDraft: (draft: PackageDraft) => void;
 }
 
 interface Failure {
@@ -46,7 +47,7 @@ interface Act {
 }
 
 /** Действие с пакетом: ожидание на кнопках, отказ — строкой с «Повторить» на месте. */
-function useAct({ item, onAct }: PackageCardProps): Act {
+function useAct({ item, onAct }: Pick<PackageCardProps, 'item' | 'onAct'>): Act {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
   const place = useRef<HTMLElement>(null);
@@ -150,10 +151,13 @@ function Section({ section, draft, busy, onDraft }: SectionProps) {
   );
 }
 
+interface ProposedProps extends Omit<PackageCardProps, 'onAct'> {
+  readonly act: Act;
+}
+
 /** Пакет ждёт решения: всё вносится одним нажатием, любую строку можно поправить или исключить. */
-function Proposed({ item, act }: { readonly item: ProfilePackageView; readonly act: Act }) {
+function Proposed({ item, act, draft, onDraft }: ProposedProps) {
   const titleId = useId();
-  const [draft, setDraft] = useState(EMPTY_DRAFT);
   const { busy, failure, run, place } = act;
   const apply = () => run('apply', decisionOf(item.lines, draft));
   const count = item.lines.filter((line) => !isOff(line, draft)).length;
@@ -167,12 +171,10 @@ function Proposed({ item, act }: { readonly item: ProfilePackageView; readonly a
       ref={place}
     >
       <h3 className="ec-title pk-head" id={titleId}>
-        {item.lines.length > 1
-          ? t('Правки профиля · {count}', { count })
-          : t('Правка профиля')}
+        {item.lines.length > 1 ? t('Правки профиля · {count}', { count }) : t('Правка профиля')}
       </h3>
       {packageSections(item.lines).map((section) => (
-        <Section key={section.key} section={section} draft={draft} busy={busy} onDraft={setDraft} />
+        <Section key={section.key} section={section} draft={draft} busy={busy} onDraft={onDraft} />
       ))}
       {failure ? (
         <ErrorRow
@@ -226,12 +228,7 @@ function Settled({ item, act }: { readonly item: ProfilePackageView; readonly ac
             {t({ id: 'consultant.package.toProfile', message: 'В профиль' })}
           </Link>
         ) : null}
-        <button
-          className="res-act"
-          type="button"
-          disabled={busy}
-          onClick={back}
-        >
+        <button className="res-act" type="button" disabled={busy} onClick={back}>
           {applied ? t('Отменить') : t('Вернуть')}
         </button>
       </p>
@@ -241,7 +238,7 @@ function Settled({ item, act }: { readonly item: ProfilePackageView; readonly ac
 }
 
 /** B930: правки профиля из рассказа одним пакетом (макеты k11a–k11h). */
-export function PackageCard({ item, onAct }: PackageCardProps) {
+export function PackageCard({ item, onAct, draft, onDraft }: PackageCardProps) {
   const act = useAct({ item, onAct });
   switch (item.status) {
     case 'preparing':
@@ -255,7 +252,9 @@ export function PackageCard({ item, onAct }: PackageCardProps) {
       );
     case 'proposed':
       // Один вопрос без строк: он уже стоит в ответе, вносить нечего.
-      return item.lines.length > 0 ? <Proposed item={item} act={act} /> : null;
+      return item.lines.length > 0 ? (
+        <Proposed item={item} act={act} draft={draft} onDraft={onDraft} />
+      ) : null;
     default:
       return <Settled item={item} act={act} />;
   }
