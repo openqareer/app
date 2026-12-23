@@ -2256,7 +2256,7 @@ msgid "Абзац этого поля уже есть в вопросе"
 msgstr "This question already has a paragraph for this field"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:229
+#: shared/salaryCalculator.ts:232
 msgid "Август"
 msgstr "August"
 
@@ -2515,7 +2515,7 @@ msgid "Анкета отправлена в чат hh.ru"
 msgstr "Answers sent to the hh.ru chat"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:225
+#: shared/salaryCalculator.ts:228
 msgid "Апрель"
 msgstr "April"
 
@@ -2641,7 +2641,7 @@ msgid "Без встречи — {count, plural, one {# человек} few {# �
 msgstr "{count, plural, one {# person} other {# people}} not met yet"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:180
+#: shared/salaryCalculator.ts:183
 msgid "Без вычетов на детей, ФСЗН 1 % в пределах лимита по Белстату."
 msgstr "No child deductions, 1% to the Social Protection Fund within the Belstat limit."
 
@@ -2732,7 +2732,7 @@ msgid "Без цели"
 msgstr "No goal"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:173
+#: shared/salaryCalculator.ts:176
 msgid "Беларусь"
 msgstr "Belarus"
 
@@ -3687,7 +3687,7 @@ msgid "Вакансии с релокацией"
 msgstr "Jobs with relocation"
 
 #. js-lingui-explicit-id
-#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:284
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:290
 msgid "Вакансии, где подойдёт это резюме"
 msgstr "Jobs that fit this resume"
 
@@ -4849,7 +4849,7 @@ msgstr "FAQ"
 
 #. js-lingui-explicit-id
 #: server/vacancies/catalogListingFaq.ts:135
-#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:241
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:256
 msgid "Вопросы"
 msgstr "Questions"
 
@@ -4909,17 +4909,17 @@ msgid "Вопросы на собеседовании {role}"
 msgstr "Interview questions for {role}"
 
 #. js-lingui-explicit-id
-#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:361
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:367
 msgid "Вопросы на собеседовании по вашей профессии"
 msgstr "Interview questions for your profession"
 
 #. js-lingui-explicit-id
-#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:247
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:232
 msgid "Вопросы на собеседовании по профессиям"
 msgstr "Interview questions by profession"
 
 #. js-lingui-explicit-id
-#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:242
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:257
 msgid "Вопросы о конструкторе резюме"
 msgstr "Questions about the resume builder"
 
@@ -5066,8 +5066,8 @@ msgid "Все вакансии открыты бесплатно. После р�
 msgstr "All jobs are open for free. Once you sign up, OpenQareer shows how well each one matches your resume, checks your resume for ATS and prepares an application for you to approve."
 
 #. js-lingui-explicit-id
-#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:251
-#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:366
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:236
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:372
 msgid "Все вопросы о резюме"
 msgstr "All resume questions"
 
@@ -6518,7 +6518,7 @@ msgstr "next quarter"
 #: src/features/b640/profile/ReviewScreen.tsx:196
 #: src/features/b640/profile/SourcesScreen.tsx:305
 #: src/features/site/LandingFeed.tsx:146
-#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:356
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:362
 msgid "Дальше"
 msgstr "Next"
 
@@ -6776,7 +6776,7 @@ msgid "Действует до {until}."
 msgstr "Active until {until}."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:233
+#: shared/salaryCalculator.ts:236
 msgid "Декабрь"
 msgstr "December"
 
@@ -8942,7 +8942,7 @@ msgstr "Upload a recording"
 #: src/features/b640/profile/ProfileMobileEmpty.tsx:82
 #: src/features/b640/profile/SourcesScreen.tsx:122
 #: src/features/b640/today/StartScreen.tsx:129
-#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:310
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:316
 msgid "Загрузить резюме"
 msgstr "Upload resume"
 
@@ -10061,7 +10061,7 @@ msgid "и ещё {count}"
 msgstr "and {count} more"
 
 #. js-lingui-explicit-id
-#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:303
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:309
 msgid "И сразу список вакансий, на которые с ним можно откликнуться."
 msgstr "And right away, the jobs you can apply to with it."
 
@@ -11161,12 +11161,12 @@ msgid "Ищу, кем работать"
 msgstr "Figuring out what to do"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:228
+#: shared/salaryCalculator.ts:231
 msgid "Июль"
 msgstr "July"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:227
+#: shared/salaryCalculator.ts:230
 msgid "Июнь"
 msgstr "June"
 
@@ -11287,7 +11287,7 @@ msgstr "Skip to content"
 
 #. js-lingui-explicit-id
 #: server/vacancies/vacancyCatalogDocument.ts:158
-#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:334
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:340
 #: src/features/site/SalaryCalculatorPage.tsx:731
 msgid "К содержимому"
 msgstr "Skip to content"
@@ -11710,7 +11710,7 @@ msgstr "Kaliningrad"
 #. js-lingui-explicit-id
 #: shared/publicSiteChrome.ts:154
 #: shared/publicSiteChrome.ts:231
-#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:291
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:297
 #: src/features/site/salaryCalculatorData.ts:125
 #: src/features/site/SalaryCalculatorPage.tsx:747
 msgid "Калькулятор зарплаты на руки"
@@ -12341,7 +12341,7 @@ msgstr "source connectors, a raw layer, transformations, data marts and a data c
 #: shared/publicSiteChrome.ts:156
 #: shared/publicSiteChrome.ts:229
 #: src/features/b640/account/tariffGrid.ts:41
-#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:344
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:350
 #: src/features/site/resumeBuilder/ResumeEditor.tsx:126
 msgid "Конструктор резюме"
 msgstr "Resume builder"
@@ -12768,7 +12768,7 @@ msgid "Люди не загрузились."
 msgstr "People did not load."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:226
+#: shared/salaryCalculator.ts:229
 msgid "Май"
 msgstr "May"
 
@@ -12828,7 +12828,7 @@ msgid "Мало требований для расчёта"
 msgstr "Too few requirements for a score"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:224
+#: shared/salaryCalculator.ts:227
 msgid "Март"
 msgstr "March"
 
@@ -13811,7 +13811,7 @@ msgid "Налоговый резидент: ОПВ, ОСМС и базовый �
 msgstr "Tax resident: pension and health contributions and the basic deduction of 30 monthly calculation indices."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:167
+#: shared/salaryCalculator.ts:170
 msgid "Налоговый резидент: ставка 12 %, пенсионный взнос включён в налог."
 msgstr "Tax resident: 12% rate, pension contribution included in the tax."
 
@@ -16762,7 +16762,7 @@ msgid "Новых уведомлений нет"
 msgstr "No new notifications"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:232
+#: shared/salaryCalculator.ts:235
 msgid "Ноябрь"
 msgstr "November"
 
@@ -17072,7 +17072,7 @@ msgid "Обновите приложение, чтобы сохранить ре
 msgstr "Update the app to save your resume."
 
 #. js-lingui-explicit-id
-#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:302
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:308
 msgid "Обновите резюме за один сеанс"
 msgstr "Update your resume in one sitting"
 
@@ -17550,7 +17550,7 @@ msgid "Окончание, ММ.ГГГГ"
 msgstr "End, MM/YYYY"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:231
+#: shared/salaryCalculator.ts:234
 msgid "Октябрь"
 msgstr "October"
 
@@ -21425,7 +21425,7 @@ msgid "Подвожу итоги первого месяца: {facts}."
 msgstr "Here is where I am after my first month: {facts}."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:193
+#: shared/salaryCalculator.ts:196
 msgid "Подгорица, надбавка к налогу 15 %, предел пенсионного взноса за 2025 г."
 msgstr "Podgorica, 15% tax surcharge, 2025 pension contribution cap"
 
@@ -27096,7 +27096,7 @@ msgid "секретный ключ API (sk-*)"
 msgstr "secret API key (sk-*)"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:230
+#: shared/salaryCalculator.ts:233
 msgid "Сентябрь"
 msgstr "September"
 
@@ -29734,7 +29734,7 @@ msgstr "Pricing"
 #: src/features/b640/vacancies/card/desktop/Quota.tsx:38
 #: src/features/b640/vacancies/card/quotaModel.ts:25
 #: src/features/site/AuthSiteFrame.tsx:83
-#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:291
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:297
 #: src/features/site/salaryCalculatorData.ts:41
 msgid "Тарифы"
 msgstr "Plans"
@@ -31284,7 +31284,7 @@ msgid "Факты профиля изменились. Письмо подгот
 msgstr "The facts in your profile have changed. We rewrote the letter. Check it and approve it."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:223
+#: shared/salaryCalculator.ts:226
 msgid "Февраль"
 msgstr "February"
 
@@ -32040,7 +32040,7 @@ msgid "Черновики LinkedIn доступны на тарифе Max."
 msgstr "LinkedIn drafts are available on the Max plan."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:186
+#: shared/salaryCalculator.ts:189
 msgid "Черногория"
 msgstr "Montenegro"
 
@@ -32906,7 +32906,7 @@ msgid "Языки не сохранились. Повторите."
 msgstr "The languages weren’t saved. Try again."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:222
+#: shared/salaryCalculator.ts:225
 msgid "Январь"
 msgstr "January"
 

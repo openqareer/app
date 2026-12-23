@@ -61,6 +61,14 @@ const TOOLS: readonly LocalizedTool[] = [
   },
 ];
 
+/** Имя файла русского документа; у двух инструментов оно не повторяет адрес. */
+export function russianDocumentFile(path: string): string {
+  if (path === '/') return 'index.html';
+  if (path === '/tools/salary-calculator') return 'salary-calculator.html';
+  if (path === RESUME_BUILDER_PATH) return 'resume-builder.html';
+  return `${path.slice(1).replace('/', '-')}.html`;
+}
+
 /**
  * Из шаблона убираются русские комментарии и картинки ссылок: свою картинку языка
  * ставит `applyLocalizedOgImages`.

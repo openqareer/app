@@ -28,7 +28,7 @@ import { localizedArticleSitemapPaths } from '../shared/guides/localizedRoutes';
 import { writeLocalizedPages } from './prerender-localized';
 import { applyLocalizedOgImages } from './prerender-og-images';
 import { writeAuthShells } from './prerender-auth-shells';
-import { writeLocalizedTools } from './prerender-localized-tools';
+import { russianDocumentFile, writeLocalizedTools } from './prerender-localized-tools';
 import { LoginPage, SignupPage } from '../src/features/site/AuthPages';
 import { LandingPage } from '../src/features/site/LandingPage';
 import { PublicHeader, PublicFooter } from '../src/features/site/PublicSiteChrome';
@@ -66,6 +66,7 @@ import {
   SitePathContext,
 } from '../src/features/site/siteLanguageContext';
 import { applyLanguageHead } from '../shared/siteLanguageHead';
+import { linkSwitcherStyles } from './prerender-switcher-styles';
 import { publicPathViolation } from '../shared/seoSlugPolicy';
 import { interviewSitemapUrls } from '../server/seo/interviewSitemapUrls';
 import {
@@ -491,7 +492,7 @@ async function writeSalaryTemplate(html: string, distDirectory: string): Promise
       .replace(
         '</body>',
         '<script src="/assets/oq-chrome-4.js" defer></script>' +
-          '<script src="/assets/oq-lang-2.js" defer></script></body>',
+          '<script src="/assets/oq-lang-3.js" defer></script></body>',
       )
       .replace(
         EMPTY_ROOT,
@@ -796,14 +797,6 @@ async function applyRussianAlternates(indexPath: string, distDirectory: string):
   }
 }
 
-function russianDocumentFile(path: string): string {
-  if (path === '/') return 'index.html';
-  // Русские файлы этих инструментов названы не по адресу.
-  if (path === '/tools/salary-calculator') return 'salary-calculator.html';
-  if (path === RESUME_BUILDER_PATH) return 'resume-builder.html';
-  return `${path.slice(1).replace('/', '-')}.html`;
-}
-
 /** SEO-03/04: font preload and the page's own share image, applied to the written documents. */
 async function applySeoHead(indexPath: string, distDirectory: string): Promise<void> {
   const files = await onestFiles(distDirectory);
@@ -904,6 +897,7 @@ export async function prerenderShells(
   await writeLocalizedTools(html, distDirectory, manifest);
   await writeAuthPages(html, distDirectory, manifest ? authResourceHints(manifest) : '');
   await applyLocalizedOgImages(distDirectory);
+  if (manifest) await linkSwitcherStyles(distDirectory, manifest);
 
   // Карту сайта отдаёт сервер из живого пула (B209, срез 2), поэтому файла в
   // сборке больше нет. Постоянные адреса всё равно проверяются здесь: сборка

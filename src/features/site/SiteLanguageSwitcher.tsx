@@ -1,4 +1,5 @@
 import React from 'react';
+import { GLOBE_ICON_HREF, languageButtonCode } from '../../../shared/publicSiteChrome';
 import {
   openSiteLanguages,
   splitSitePath,
@@ -57,12 +58,12 @@ function useCloseOutside(details: React.RefObject<HTMLDetailsElement | null>) {
 }
 
 /**
- * B874: выпадающий список в шапке и тот же список внутри меню телефона. Ссылки
- * рисуются при раскрытии: у страниц-инструментов бюджет на размер документа, а
- * поисковику пары языков называет `hreflang`. На странице без приложения ссылки
- * стоят в документе сразу, а выбор и Escape берёт на себя `oq-lang-2.js`.
+ * B874: кнопка языка в шапке на любой ширине: с названием языка, на телефоне — с кодом. Ссылки
+ * рисуются при раскрытии: у страниц-инструментов бюджет на размер документа, а поисковику пары
+ * языков называет `hreflang`. На странице без приложения ссылки стоят в документе сразу, а выбор и
+ * Escape берёт на себя `oq-lang-3.js`.
  */
-export function SiteLanguageSwitcher({ where }: { readonly where: 'bar' | 'menu' }) {
+export function SiteLanguageSwitcher() {
   const path = useSitePath();
   const languages = useSiteLanguageList();
   const details = React.useRef<HTMLDetailsElement>(null);
@@ -72,22 +73,21 @@ export function SiteLanguageSwitcher({ where }: { readonly where: 'bar' | 'menu'
   useLanguageStyles(openSiteLanguages(languages).length > 1);
   if (openSiteLanguages(languages).length < 2) return null;
   const current = languages.find((language) => language.code === splitSitePath(path).code)!;
-  if (where === 'menu') {
-    return (
-      <div className="ps-lang is-menu" role="group" aria-label={current.switcherLabel}>
-        <span className="ps-lang-label">{current.switcherLabel}</span>
-        <LanguageLinks path={path} languages={languages} />
-      </div>
-    );
-  }
   return (
     <details
       className="ps-lang is-bar"
-      data-label={isStatic ? current.switcherLabel : undefined}
       ref={details}
       onToggle={(event) => setExpanded(event.currentTarget.open)}
     >
-      <summary aria-label={`${current.switcherLabel}: ${current.name}`}>{current.name}</summary>
+      <summary aria-label={`${current.switcherLabel}: ${current.name}`}>
+        <svg width="18" height="18" aria-hidden="true">
+          <use href={GLOBE_ICON_HREF} />
+        </svg>
+        <span className="ps-lang-name">{current.name}</span>
+        <span className="ps-lang-code" hidden>
+          {languageButtonCode(current)}
+        </span>
+      </summary>
       {expanded || isStatic ? (
         <div className="ps-lang-list">
           <LanguageLinks path={path} languages={languages} />
