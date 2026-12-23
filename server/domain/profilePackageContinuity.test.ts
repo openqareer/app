@@ -200,9 +200,81 @@ describe('решения по строкам переходят в новый п
           source: ['s-l1'],
         }),
       ],
-      [earlier([plain], { status: 'applied', appliedMeanwhile: true })],
+      [earlier([plain], { status: 'applied', decidedMeanwhile: true })],
     );
     expect(next!.kept).toEqual({ off: true });
+  });
+
+  it('правка, внесённая, отменённая и возвращённая, остаётся правкой и после нового рассказа', () => {
+    const own = line('l1', 'Участвовал в переходе на адреса.', { original: ERRORS });
+    const [next] = continueDecisions([line('l1', ERRORS)], [earlier([own])]);
+    expect(next).toMatchObject({ continues: ['p1:l1'], kept: { text: own.text } });
+    const off = { ...own, kept: { off: true } };
+    expect(continueDecisions([line('l1', ERRORS)], [earlier([off])])[0]!.kept).toEqual({
+      off: true,
+    });
+  });
+
+  it('отклонённый, пока собирался новый: прежнее выключено, новое включено', () => {
+    const next = continueDecisions(
+      [line('l1', ERRORS), line('l2', 'Обучил 4 кладовщиков.', { source: ['s-new'] })],
+      [earlier([line('l1', ERRORS)], { status: 'dismissed', decidedMeanwhile: true })],
+    );
+    expect(next.map((item) => item.kept)).toEqual([{ off: true }, undefined]);
+    expect(next[0]!.continues).toBeUndefined();
+  });
+
+  describe('внесённый, пока собирался новый: «О себе» и место', () => {
+    const about = (text: string, source: string[], over: Partial<PackageLine> = {}) =>
+      line('l1', text, { kind: 'about', group: '', source, aboutMode: 'all', ...over });
+    const applied = (lines: PackageLine[], pastLines: PackageLine[] = []) => [
+      earlier(lines, { status: 'applied', decidedMeanwhile: true, pastLines }),
+    ];
+    const OLD = 'Старший кладовщик, смена 9 человек.';
+    const NEW = 'Старший кладовщик, смена 9 человек, обучил 4 новичков.';
+
+    it('раздел с новой фразой включён и встаёт вместо внесённого', () => {
+      const told = about(NEW, ['s-1', 's-2'], { previous: 'Кладовщик.' });
+      const old = about(OLD, ['s-1'], { previous: 'Кладовщик.' });
+      const [next] = continueDecisions([told], applied([old]));
+      expect(next).toMatchObject({ aboutMode: 'all', previous: OLD });
+      expect(next!.kept).toBeUndefined();
+      const added = continueDecisions(
+        [about(NEW, ['s-1', 's-2'], { aboutMode: 'add' })],
+        applied([about(OLD, ['s-1'], { aboutMode: 'add' })]),
+      );
+      expect(added[0]).toMatchObject({ aboutMode: 'paragraph', previous: OLD });
+    });
+
+    it('пересказ без новой фразы и выключенный кандидатом раздел остаются выключенными', () => {
+      const same = continueDecisions([about(NEW, ['s-1'])], applied([about(OLD, ['s-1'])]));
+      expect(same[0]!.kept).toEqual({ off: true });
+      const refused = about(OLD, ['s-1'], { kept: { off: true } });
+      const off = continueDecisions([about(NEW, ['s-1', 's-2'])], applied([], [refused]));
+      expect(off[0]!.kept).toEqual({ off: true });
+    });
+
+    it('новое дело внесённого места не прячется, а само место второй раз не заводится', () => {
+      const place = (title: string, source: string[]) =>
+        line('l1', `${title} · Мастерская`, {
+          ...{ kind: 'place', group: 'Мастерская', source },
+          fields: { title, employer: 'Мастерская' },
+        });
+      const old = place('Основатель', ['s-1']);
+      const under = { group: 'Мастерская', dependsOn: 'l1' };
+      const fresh = line('l2', 'Обучил 4 мастеров.', { ...under, source: ['s-2'] });
+      const known = line('l3', ERRORS, { ...under, source: ['s-3'] });
+      const [head, job] = continueDecisions([old, fresh], applied([old]));
+      expect([head!.kept, job!.kept]).toEqual([undefined, undefined]);
+      const renamed = continueDecisions(
+        [place('Основатель и мастер', ['s-1', 's-2'])],
+        applied([old]),
+      );
+      expect(renamed[0]).toMatchObject({ text: old.text, fields: old.fields });
+      expect(renamed[0]!.kept).toBeUndefined();
+      const repeated = continueDecisions([old, known], applied([old, known]));
+      expect(repeated.map((item) => item.kept)).toEqual([{ off: true }, { off: true }]);
+    });
   });
 
   it('строка, которую второй пакет не повторил, узнаётся в третьем', () => {

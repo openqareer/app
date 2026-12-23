@@ -398,7 +398,8 @@ function retells(own: string, text: string): boolean {
   );
 }
 
-function nextAbout(current: string, line: PackageLine): string {
+/** «О себе» после внесения строки. */
+export function nextAbout(current: string, line: PackageLine): string {
   if (
     line.aboutMode === 'all' &&
     (!current || asParagraphs(current) === asParagraphs(line.previous ?? ''))

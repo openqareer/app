@@ -14,7 +14,7 @@ import type {
 import type { ConsultantConversationExportWithSummary } from '../consultantHistoryContract';
 import { SealedText } from '../sealedText';
 import { ConsultantDialogSummaryStore } from './consultantDialogSummaryStore';
-import { packageCards } from './consultantPackageCards';
+import { forgetPackages, packageCards } from './consultantPackageCards';
 import { messageAssociatedData } from './shared';
 import {
   CONSULTANT_FTS_RESULT_LIMIT,
@@ -540,9 +540,7 @@ export class ConsultantHistoryStore {
       .run(candidateId, candidateId, conversationId);
     this.database.prepare('DELETE FROM turns WHERE candidate_id = ? AND idempotency_key IN (SELECT idempotency_key FROM consultant_conversation_turns WHERE candidate_id = ? AND conversation_id = ?)')
       .run(candidateId, candidateId, conversationId);
-    // B930: невнесённые правки из этой беседы уходят с ней; внесённое уже стоит в профиле.
-    this.database.prepare("DELETE FROM profile_packages WHERE candidate_id = ? AND status <> 'applied' AND message_id IN (SELECT message_id FROM consultant_conversation_messages WHERE candidate_id = ? AND conversation_id = ?)")
-      .run(candidateId, candidateId, conversationId);
+    forgetPackages(this.database, this.sealedText, candidateId, conversationId);
     this.database.prepare('DELETE FROM messages WHERE candidate_id = ? AND id IN (SELECT message_id FROM consultant_conversation_messages WHERE candidate_id = ? AND conversation_id = ?)')
       .run(candidateId, candidateId, conversationId);
     this.database.prepare('DELETE FROM consultant_conversations WHERE candidate_id = ? AND id = ?')

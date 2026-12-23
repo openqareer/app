@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { PROFILE_PACKAGE_MAX_LINES, type ProfilePackageStatus } from '../../shared/profilePackage';
 import type { PackageLine } from './profilePackage';
+import { nextAbout } from './profilePackageApply';
 import { quantityFacts } from './quantityFacts';
 import { stems } from './textStems';
 
@@ -14,8 +15,8 @@ export interface EarlierPackage {
   readonly lines: readonly PackageLine[];
   /** Строки, которых в пакете уже нет: исключены при внесении или не повторились в нём. */
   readonly pastLines: readonly PackageLine[];
-  /** Внесён, пока собирался новый: модель ещё не видела этих строк в профиле. */
-  readonly appliedMeanwhile?: boolean;
+  /** Внесён или отклонён, пока собирался новый: модель об этом ещё не знала. */
+  readonly decidedMeanwhile?: boolean;
 }
 
 export interface ContinuedLines {
@@ -46,6 +47,8 @@ type Link = Pick<PackageLine, 'continues' | 'kept'>;
 interface Earlier {
   readonly line: PackageLine;
   readonly link: Link;
+  /** Внесена, пока собирался новый пакет: основания всех строк её пакета. */
+  readonly appliedWith?: ReadonlySet<string>;
 }
 
 const consultantText = (line: PackageLine): string =>
@@ -125,18 +128,28 @@ const linkOf = ({ continues, kept }: PackageLine): Link => ({
 function earlierLines(item: EarlierPackage): Earlier[] {
   const { id, status, lines } = item;
   const past = item.pastLines.map((line) => ({ line, link: linkOf(line) }));
+  if (item.decidedMeanwhile) {
+    const told = new Set([...lines, ...item.pastLines].flatMap(marksOf));
+    const appliedWith = status === 'applied' ? { appliedWith: told } : {};
+    const decided = lines.map((line) => ({ line, link: { kept: { off: true } }, ...appliedWith }));
+    return [...decided, ...past];
+  }
   if (status !== 'applied' && status !== 'reverted') {
-    const open = lines.map((line) => ({
-      line,
-      link: {
-        continues: [`${id}:${line.id}`, ...(line.continues ?? [])].slice(0, MAX_CONTINUED),
-        ...(line.kept ? { kept: line.kept } : {}),
-      },
-    }));
+    const open = lines.map((line) => {
+      // Возвращённая после отмены строка уже стоит словами кандидата.
+      const own = line.original === undefined ? undefined : { text: line.text };
+      const kept = line.kept ?? own;
+      return {
+        line,
+        link: {
+          continues: [`${id}:${line.id}`, ...(line.continues ?? [])].slice(0, MAX_CONTINUED),
+          ...(kept ? { kept } : {}),
+        },
+      };
+    });
     return [...open, ...past];
   }
   const settled = lines.map((line) => {
-    if (item.appliedMeanwhile) return { line, link: { kept: { off: true } } };
     if (line.original === undefined) return { line, link: {} };
     // Внесённое своими словами уже стоит в профиле: вариант консультанта лёг бы рядом вторым.
     return { line, link: { kept: status === 'applied' ? { off: true } : { text: line.text } } };
@@ -170,6 +183,37 @@ function samePlaceNames(
   );
 }
 
+/** «О себе» с новым фактом встаёт вместо внесённого только что, а не вторым текстом рядом с ним. */
+function afterApplied(next: PackageLine, applied: PackageLine): PackageLine {
+  if (next.aboutMode === 'all')
+    return { ...next, previous: nextAbout(next.previous ?? '', applied) };
+  const instead = next.aboutMode === applied.aboutMode && next.previous === applied.previous;
+  return instead ? { ...next, aboutMode: 'paragraph', previous: applied.text } : next;
+}
+
+/**
+ * Раздел и место узнаются по одной общей фразе. Если к ним добавилось новое, внесённое минуту назад
+ * его не прячет: строка остаётся включённой.
+ */
+function continuedLine(
+  next: PackageLine,
+  matches: ReadonlyMap<string, Earlier>,
+  all: readonly PackageLine[],
+): PackageLine {
+  const old = matches.get(next.id);
+  if (!old) return next;
+  const { line, link, appliedWith } = old;
+  const toldMore = appliedWith && marksOf(next).some((mark) => !appliedWith.has(mark));
+  if (next.kind === 'about' && toldMore) return afterApplied(next, line);
+  if (next.kind === 'place' && appliedWith) {
+    const fresh = ({ id, dependsOn }: PackageLine) =>
+      dependsOn === next.id && !matches.get(id)?.link.kept?.off;
+    // Место уже в профиле: под прежним именем оно не заведётся второй раз, а новые строки встанут в него.
+    if (toldMore || all.some(fresh)) return { ...next, text: line.text, fields: line.fields };
+  }
+  return { ...next, ...link };
+}
+
 export function continueDecisions(
   lines: readonly PackageLine[],
   packages: readonly EarlierPackage[],
@@ -186,15 +230,15 @@ export function continueDecisions(
     .flatMap((next) => earlier.map((old) => ({ next, old, like: likeness(next, old.line, past) })))
     .filter(({ like }) => like > 0)
     .sort((left, right) => right.like - left.like);
-  const links = new Map<string, Link>();
+  const matches = new Map<string, Earlier>();
   const taken = new Set<Earlier>();
   for (const { next, old } of pairs) {
-    if (links.has(next.id) || taken.has(old)) continue;
-    links.set(next.id, old.link);
+    if (matches.has(next.id) || taken.has(old)) continue;
+    matches.set(next.id, old);
     taken.add(old);
   }
   return {
-    lines: lines.map((line) => ({ ...line, ...links.get(line.id) })),
+    lines: lines.map((line) => continuedLine(line, matches, lines)),
     pastLines: earlier
       .filter((old) => !taken.has(old) && (old.link.continues ?? old.link.kept))
       .map(({ line, link }) => ({ ...line, ...link }))

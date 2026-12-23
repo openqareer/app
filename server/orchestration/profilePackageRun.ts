@@ -223,6 +223,9 @@ function decided(
   return { ...content, lines, ...(pastLines.length > 0 ? { pastLines } : {}) };
 }
 
+/** Кандидат внёс пакет или нажал «Не нужно». */
+const DECIDED: ReadonlySet<string> = new Set(['applied', 'dismissed']);
+
 /** Прежние пакеты, какими они стали, пока собирался новый: кандидат мог успеть решить. */
 const currentOf = (
   store: Store,
@@ -233,10 +236,10 @@ const currentOf = (
     const item = store.profilePackages.get(candidateId, id);
     if (!item) return [];
     const { status, content } = item;
-    const appliedMeanwhile = status === 'applied' && before !== 'applied';
+    const decidedMeanwhile = status !== before && DECIDED.has(status);
     return [
       {
-        ...{ id, status, lines: content.lines, appliedMeanwhile },
+        ...{ id, status, lines: content.lines, decidedMeanwhile },
         pastLines: [...(content.excludedLines ?? []), ...(content.pastLines ?? [])],
       },
     ];
@@ -271,10 +274,10 @@ export function resumeAbandonedPackages(deps: PackageRunDeps): Promise<void>[] {
   });
 }
 
-/** Прежний пакет вошёл в новый, отменённый тоже: вернуть его рядом с новым нельзя. Внесённый остаётся. */
+/** Прежний пакет вошёл в новый, отменённый и отклонённый тоже: вернуть его рядом с новым нельзя. */
 function dropMerged(store: Store, candidateId: string, id: string): void {
   const status = store.profilePackages.get(candidateId, id)?.status;
-  if (status && (OPEN.has(status) || status === 'reverted')) {
+  if (status && status !== 'applied') {
     store.profilePackages.remove(candidateId, id);
   }
 }
