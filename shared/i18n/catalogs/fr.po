@@ -2143,7 +2143,6 @@ msgstr "retour arrière automatique sur alerte, un cluster de secours, consommat
 
 #. js-lingui-explicit-id
 #: server/billing/tariffQuotas.ts:68
-#: src/features/b640/account/tariffGrid.ts:65
 #: src/features/b640/platforms/AppWorks.tsx:8
 #: src/features/b640/responses/AutomationBar.tsx:73
 #: src/features/b640/responses/AutomationBar.tsx:89
@@ -2496,9 +2495,9 @@ msgid "без лимита"
 msgstr "illimité"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:140
-msgid "Без лимитов и автоотклики (скоро)"
-msgstr "Sans limites, plus candidatures automatiques (bientôt)"
+#: src/features/b640/account/tariffGrid.ts:139
+msgid "Без лимитов на отклики и тренировки"
+msgstr "Candidatures et entraînements aux entretiens sans limite"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:475
@@ -6394,7 +6393,7 @@ msgid "Действия: {title}"
 msgstr "Actions : {title}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:169
+#: src/features/b640/account/tariffGrid.ts:168
 msgid "Действует до {until}."
 msgstr "Actif jusqu’au {until}."
 
@@ -6519,7 +6518,7 @@ msgid "диагностика, приоритеты, роли и зоны отв
 msgstr "un état des lieux, des priorités, les rôles et responsabilités, un plan par étapes"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:148
+#: src/features/b640/account/tariffGrid.ts:147
 msgid "Диалог — один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса."
 msgstr "Un échange est une conversation avec le coach IA. Il dure jusqu’à ce que vous en commenciez un nouveau, changiez de rubrique ou n’écriviez rien pendant une demi-heure."
 
@@ -7564,7 +7563,7 @@ msgid "есть"
 msgstr "couvert"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:81
+#: src/features/b640/account/tariffGrid.ts:80
 msgid "plan.included"
 msgstr "inclus"
 
@@ -11691,7 +11690,7 @@ msgid "Конструктор резюме"
 msgstr "Créateur de CV"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:66
+#: src/features/b640/account/tariffGrid.ts:65
 msgid "Консультант"
 msgstr "Coach IA"
 
@@ -13473,7 +13472,7 @@ msgid "Настройки уведомлений"
 msgstr "Réglages des notifications"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:119
+#: src/features/b640/account/tariffGrid.ts:118
 msgid "Находит вакансии по одной роли"
 msgstr "Trouve des offres pour un poste"
 
@@ -15423,7 +15422,7 @@ msgid "answer.no"
 msgstr "non"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:82
+#: src/features/b640/account/tariffGrid.ts:81
 msgid "plan.notIncluded"
 msgstr "non"
 
@@ -16351,7 +16350,7 @@ msgid "общих знакомых нет"
 msgstr "aucune connaissance commune"
 
 #. js-lingui-explicit-id
-#: server/routes/coachRoutes.ts:510
+#: server/routes/coachRoutes.ts:517
 msgid "Объект не найден."
 msgstr "Élément introuvable."
 
@@ -17435,6 +17434,11 @@ msgid "Отклик в архиве"
 msgstr "Candidature archivée"
 
 #. js-lingui-explicit-id
+#: src/features/b640/account/tariffGrid.ts:52
+msgid "Отклик в одно нажатие в приложении для Mac и Windows"
+msgstr "Candidature en un clic dans l’application Mac et Windows"
+
+#. js-lingui-explicit-id
 #: src/features/b640/responses/useResponseActions.ts:142
 msgid "Отклик возвращён из архива"
 msgstr "Candidature restaurée depuis l’archive"
@@ -17859,7 +17863,7 @@ msgid "Откройте новую вакансию"
 msgstr "Ouvrez une nouvelle offre"
 
 #. js-lingui-explicit-id
-#: server/routes/coachRoutes.ts:560
+#: server/routes/coachRoutes.ts:567
 msgid "Откройте обсуждение из карьерного дневника."
 msgstr "Ouvrez l’échange depuis votre journal de carrière."
 
@@ -19349,7 +19353,7 @@ msgstr "Envoyez jusqu’à 100 de vos candidatures refusées."
 
 #. js-lingui-explicit-id
 #: server/billing/billingRoutes.ts:341
-#: server/routes/coachRoutes.ts:494
+#: server/routes/coachRoutes.ts:501
 msgid "Передайте корректный Idempotency-Key."
 msgstr "Indiquez une clé Idempotency-Key valide."
 
@@ -20403,7 +20407,7 @@ msgid "Подбираем роли по вашему опыту"
 msgstr "Recherche de postes correspondant à votre expérience"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:126
+#: src/features/b640/account/tariffGrid.ts:125
 msgid "Подбирает по трём ролям, готовит отклики, тренирует интервью"
 msgstr "Sélectionne des offres pour trois postes, prépare les candidatures et organise l’entraînement aux entretiens"
 
@@ -23369,7 +23373,7 @@ msgid "продвинутый"
 msgstr "avancé"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:167
+#: src/features/b640/account/tariffGrid.ts:166
 msgid "Продлится {next}, {price}."
 msgstr "Renouvellement le {next}, {price}."
 
@@ -23865,7 +23869,7 @@ msgstr "Disponible dans l’application"
 
 #. js-lingui-explicit-id
 #: src/features/b640/account/billingModel.ts:28
-#: src/features/b640/account/tariffGrid.ts:133
+#: src/features/b640/account/tariffGrid.ts:132
 msgid "Работает по всем ролям, больше откликов и тренировок"
 msgstr "Couvre tous les postes, avec plus de candidatures et d’entraînement"
 
@@ -26174,7 +26178,7 @@ msgid "Сколько лет опыта: {skill}?"
 msgstr "Combien d’années d’expérience avez-vous avec {skill} ?"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:145
+#: src/features/b640/account/tariffGrid.ts:144
 msgid "Сколько откликов на подходящие роли OpenQareer берёт на себя"
 msgstr "Combien de candidatures à des postes correspondants OpenQareer prend en charge"
 
@@ -26296,11 +26300,6 @@ msgstr "Copier : {label}"
 #: src/features/b640/vacancies/card/desktop/fitModel.ts:76
 msgid "Скорее не стоит"
 msgstr "Il n’est probablement pas utile de postuler"
-
-#. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:52
-msgid "скоро"
-msgstr "bientôt"
 
 #. js-lingui-explicit-id
 #: server/data/notificationPolicy.ts:80
@@ -27209,7 +27208,7 @@ msgid "Создать резюме под вакансию"
 msgstr "Créer un CV pour cette offre"
 
 #. js-lingui-explicit-id
-#: server/routes/coachRoutes.ts:556
+#: server/routes/coachRoutes.ts:563
 msgid "Сократите вопрос до 7000 символов."
 msgstr "Raccourcissez votre question à 7000 caractères."
 
@@ -28812,7 +28811,7 @@ msgid "Тренировка уже изменилась. Обновите экр
 msgstr "La séance d’entraînement a changé. Actualisez l’écran."
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:67
+#: src/features/b640/account/tariffGrid.ts:66
 msgid "Тренировки"
 msgstr "Entraînement"
 

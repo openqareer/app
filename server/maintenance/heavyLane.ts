@@ -16,6 +16,8 @@ interface Waiting {
   readonly kind: HeavyKind;
   /** Сколько сроков прошло с последнего завершения. */
   readonly overdue: number;
+  /** Сколько раз задание уже истратило свой срок и не закончилось (с перезапусками). */
+  readonly spent: number;
   readonly start: () => Promise<void>;
   readonly timedOut: (limitMs: number) => void;
 }
@@ -34,8 +36,11 @@ export const LONG_YIELDS_MS = 5 * 60_000;
 let yielding: ReturnType<typeof setTimeout> | undefined;
 let yielded = false;
 
+/** Истратившие срок идут после остальных; среди равных — самое просроченное. */
 const mostOverdue = (kind: HeavyKind): Waiting | undefined =>
-  waiting.filter((job) => job.kind === kind).sort((a, b) => b.overdue - a.overdue)[0];
+  waiting
+    .filter((job) => job.kind === kind)
+    .sort((a, b) => a.spent - b.spent || b.overdue - a.overdue)[0];
 
 function stopYielding(): void {
   clearTimeout(yielding);
@@ -113,6 +118,7 @@ export function runInHeavyLane(
   overdue: number,
   task: () => boolean | Promise<boolean>,
   timedOut: (limitMs: number) => void = () => undefined,
+  heldMs = 0,
 ): Promise<boolean> {
   return new Promise((resolve, reject) => {
     const start = async () => {
@@ -122,7 +128,8 @@ export function runInHeavyLane(
         reject(error instanceof Error ? error : new Error(String(error)));
       }
     };
-    waiting = [...waiting, { kind, overdue, start, timedOut }];
+    const spent = Math.floor(heldMs / HEAVY_LIMIT_MS[kind]);
+    waiting = [...waiting, { kind, overdue, spent, start, timedOut }];
     startNext();
   });
 }

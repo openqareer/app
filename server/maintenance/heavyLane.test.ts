@@ -18,11 +18,16 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function world() {
+function freshDatabase(): DatabaseSync {
   const database = new DatabaseSync(':memory:');
   database.exec(
     'CREATE TABLE maintenance_job_runs (job TEXT PRIMARY KEY, finished_ms INTEGER NOT NULL)',
   );
+  return database;
+}
+
+/** Одна жизнь процесса; та же база в следующем вызове — это перезапуск. */
+function world(database = freshDatabase()) {
   const started: string[] = [];
   const release = new Map<string, (ok: boolean) => void>();
   const log = { info: vi.fn(), error: vi.fn() };
@@ -225,5 +230,49 @@ describe('очередь тяжёлых заданий', () => {
     await vi.advanceTimersByTimeAsync(HOUR);
 
     expect(w.started).toEqual([]);
+  });
+
+  const restart = () => {
+    for (const stop of stops.splice(0)) stop();
+    resetHeavyLaneForTest();
+    vi.clearAllTimers(); // процесс умер: его сроки и отметки вместе с ним
+    openHeavyLane(2 * MINUTE);
+  };
+
+  it('срок копится через перезапуски: незавершающееся короткое уступает остальным', async () => {
+    const database = freshDatabase();
+    // Три жизни процесса по 17 минут работы: всего 51 минута при сроке 45.
+    for (let life = 0; life < 3; life += 1) {
+      restart();
+      const w = world(database);
+      w.job('endless', 'short');
+      w.job('sitemaps', 'short', 37);
+      await vi.advanceTimersByTimeAsync((2 + 17) * MINUTE);
+      expect(w.started).toEqual(['endless']);
+    }
+
+    restart();
+    const w = world(database);
+    w.job('endless', 'short');
+    w.job('sitemaps', 'short', 37);
+    await vi.advanceTimersByTimeAsync(2 * MINUTE);
+    expect(w.started).toEqual(['sitemaps']);
+    expect(w.log.error).toHaveBeenCalledWith(
+      { job: 'endless', heldMs: 51 * MINUTE, limitMs: 45 * MINUTE },
+      'heavy-job-over-limit',
+    );
+    await w.finish('sitemaps');
+    expect(w.started).toEqual(['sitemaps', 'endless']);
+  });
+
+  it('удачный проход обнуляет накопленное время', async () => {
+    openHeavyLane(2 * MINUTE);
+    const w = world();
+    w.job('slow', 'short');
+    await vi.advanceTimersByTimeAsync((2 + 50) * MINUTE);
+    await w.finish('slow');
+    await vi.advanceTimersByTimeAsync(6 * HOUR);
+    expect(w.started).toEqual(['slow', 'slow']);
+    expect(w.log.error).not.toHaveBeenCalledWith(expect.anything(), 'heavy-job-over-limit');
   });
 });

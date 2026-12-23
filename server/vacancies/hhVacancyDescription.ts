@@ -128,6 +128,14 @@ const TRANSIENT_STREAK_TO_PAUSE = 3;
 interface CachedHhVacancyDetails {
   readonly details?: HhVacancyDetails;
   readonly retryAt?: number;
+  readonly failure?: string;
+}
+
+/** B929: почему из ответа не вышло текста — одним словом для журнала. */
+function failureReason(response: HhSearchTransportResult | undefined, refused: boolean): string {
+  if (!response) return 'network';
+  if (refused) return 'refused';
+  return response.status === 200 ? 'page_without_text' : `http_${response.status}`;
 }
 
 /** 403/429/451 без пометки «работодатель ограничил доступ» — отказ нам, а не карточке. */
@@ -256,6 +264,11 @@ export class HhVacancyDescriptionLoader {
   recheck(url: string): Promise<HhVacancyDetails | undefined> {
     this.cached.delete(url);
     return this.load(url);
+  }
+
+  /** B929: чем кончилась последняя попытка, не давшая текста. */
+  failureOf(url: string): string | undefined {
+    return this.cached.get(url)?.failure;
   }
 
   load(url: string): Promise<HhVacancyDetails | undefined> {
@@ -395,8 +408,9 @@ export class HhVacancyDescriptionLoader {
     let captcha = false;
     let transient = false;
     let serverWaitMs = 0;
+    let answer: HhSearchTransportResult | undefined;
     try {
-      const response = await this.options.transport(url);
+      const response = (answer = await this.options.transport(url));
       transient = response.status === 429 || response.status >= 500;
       refused = isBareRefusal(response);
       restricted = response.status === 403 && FORBIDDEN_VACANCY_MARKER.test(response.body);
@@ -423,7 +437,7 @@ export class HhVacancyDescriptionLoader {
     const failedCacheTtlMs = Math.max(0, this.options.failedCacheTtlMs ?? 60_000);
     if (failedCacheTtlMs > 0) {
       const retryAt = now() + failedCacheTtlMs + this.jitterMs();
-      this.cached.set(url, { retryAt });
+      this.cached.set(url, { retryAt, failure: failureReason(answer, refused) });
       // Общая пауза — только когда hh отказывает нам; сбой одной карточки
       // (404, страница без описания, сеть) остальных не держит (прод 21.10).
       this.extendPause(
