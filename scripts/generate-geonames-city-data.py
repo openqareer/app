@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import base64
 import gzip
 import hashlib
 import json
@@ -13,7 +12,6 @@ import zipfile
 from datetime import date
 from pathlib import Path
 
-CHUNK_SIZE = 1024
 
 
 def has_latin_or_cyrillic_name(name: str) -> bool:
@@ -74,26 +72,22 @@ def write_data(
         ensure_ascii=False,
         separators=(',', ':'),
     ).encode('utf-8')
-    encoded = base64.b64encode(gzip.compress(payload, compresslevel=9, mtime=0)).decode('ascii')
-    chunks = [encoded[index : index + CHUNK_SIZE] for index in range(0, len(encoded), CHUNK_SIZE)]
     output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_bytes(gzip.compress(payload, compresslevel=9, mtime=0))
+    (output.parent / 'SOURCE.md').write_text(
+        '# GeoNames\n\n'
+        'Записи cities15000 с населением от 100000 жителей: координаты, код страны и названия\n'
+        'Latin/Cyrillic; СПб добавлен как частый вариант.\n'
+        'Источник: https://download.geonames.org/export/dump/cities15000.zip и countryInfo.txt.\n'
+        'Лицензия: Creative Commons Attribution 4.0 (CC BY 4.0), атрибуция GeoNames.\n'
+        f'Выгрузка: {snapshot_date}.\n'
+        f'SHA-256 cities15000.zip: {sha256(cities_path)}\n'
+        f'SHA-256 countryInfo.txt: {sha256(countries_path)}\n'
+        'Файл `cities.json.gz` пишет `scripts/generate-geonames-city-data.py`.\n',
+        encoding='utf-8',
+    )
 
-    with output.open('w', encoding='utf-8') as target:
-        target.write('/**\n')
-        target.write(' * Городской справочник GeoNames: записи cities15000 с населением от 100000 жителей.\n')
-        target.write(' * Сохранены координаты, код страны и варианты названий Latin/Cyrillic; СПб добавлен как частый вариант.\n')
-        target.write(' * Источник: https://download.geonames.org/export/dump/cities15000.zip и countryInfo.txt.\n')
-        target.write(' * Лицензия: Creative Commons Attribution 4.0 (CC BY 4.0), атрибуция GeoNames.\n')
-        target.write(f' * Выгрузка: {snapshot_date}; данные сжаты gzip и не загружаются из сети во время работы.\n')
-        target.write(f' * SHA-256 cities15000.zip: {sha256(cities_path)}\n')
-        target.write(f' * SHA-256 countryInfo.txt: {sha256(countries_path)}\n')
-        target.write(' */\n')
-        target.write('export const GEONAMES_CITY_DATA_GZIP_BASE64: readonly string[] = [\n')
-        for chunk in chunks:
-            target.write(f"  '{chunk}',\n")
-        target.write('];\n')
-
-    print(f'cities={len(cities)} countries={len(countries)} output={output} lines={len(chunks) + 11}')
+    print(f'cities={len(cities)} countries={len(countries)} output={output}')
     print(f'cities15000.sha256={sha256(cities_path)}')
     print(f'countryInfo.sha256={sha256(countries_path)}')
 
@@ -102,7 +96,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cities', type=Path, required=True, help='Путь к официальному cities15000.zip')
     parser.add_argument('--countries', type=Path, required=True, help='Путь к официальному countryInfo.txt')
-    parser.add_argument('--output', type=Path, default=Path('server/domain/geonamesCityData.ts'))
+    parser.add_argument('--output', type=Path, default=Path('server/domain/data/geonames/cities.json.gz'))
     parser.add_argument('--snapshot-date', default=date.today().isoformat())
     args = parser.parse_args()
     write_data(args.output, args.cities, args.countries, args.snapshot_date)

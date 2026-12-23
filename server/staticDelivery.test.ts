@@ -131,6 +131,8 @@ describe('static release delivery', () => {
     'permanent-pages.json',
     'chunks/chunk-AAAA.mjs',
     'data/careerOps/employer-boards.ndjson',
+    'data/geonames/cities.json.gz',
+    'shared/interviewQuestions/locales/en/accountant.json',
     'fonts/resume/DejaVuSans.ttf',
     'no-warm-reserve',
   ];

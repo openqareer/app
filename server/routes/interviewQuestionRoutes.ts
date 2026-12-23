@@ -7,9 +7,10 @@ import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import { isCabinetLanguage } from '../../shared/i18n/language';
 import { t, withTranslator } from '../../shared/i18n/t';
 import {
+  assertInterviewBankPresent,
   localizedInterviewProfessions,
   type InterviewLanguage,
-} from '../../shared/interviewQuestions/localized';
+} from '../interviewBank/localized';
 import { pointSwitcherAtPairs } from '../../shared/publicSiteChrome';
 import { applyLanguageHead } from '../../shared/siteLanguageHead';
 import {
@@ -360,6 +361,7 @@ export function registerInterviewQuestionRoutes(
   const template = existsSync(templatePath) ? readFileSync(templatePath, 'utf8') : undefined;
   const readIndex = options.readIndex ?? (() => loadPublicSalaryIndex(options.databasePath));
   const unavailable = 'Страница временно недоступна';
+  assertInterviewBankPresent();
   for (const { code, translatedPaths } of SITE_LANGUAGES) {
     if (code !== 'ru' && translatedPaths.includes(INTERVIEW_HUB_PATH))
       registerLocalizedInterviewRoutes(app, options, readIndex, code);

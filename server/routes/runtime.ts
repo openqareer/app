@@ -714,6 +714,7 @@ const SERVER_ONLY_FILES = [
   'chunks/**',
   'data/**',
   'fonts/**',
+  'shared/**',
   'no-warm-reserve',
   'match-bundle.json',
   'permanent-pages.json',
