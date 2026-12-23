@@ -388,3 +388,53 @@ describe('catalog Russian summary job', () => {
     expect(reads).toBe(1);
   });
 });
+
+describe('B901: такт называет причину пропуска и срок паузы', () => {
+  it('нет карточек — пауза пять минут', async () => {
+    const report = await job(fakeClient()).step();
+    expect(report).toMatchObject({
+      reason: 'no_cards',
+      until: new Date(NOW + 5 * 60_000).toISOString(),
+    });
+    expect(await job(fakeClient()).step()).toMatchObject({ reason: 'no_cards' });
+  });
+
+  it('отказ модели и отказ по бюджету различимы и в паузе', async () => {
+    addCard('m1', { publishedMs: NOW });
+    const failing = (message: string) => ({
+      calls: [] as BulkLlmInput[],
+      complete: vi.fn(async () => {
+        throw new Error(message);
+      }),
+    });
+    const outage = job(failing('socket hang up') as never);
+    expect(await outage.step()).toMatchObject({ reason: 'model' });
+    expect(await outage.step()).toMatchObject({
+      reason: 'model',
+      until: new Date(NOW + catalogRuSummaryOutagePauseMs(NOW)).toISOString(),
+    });
+    addCard('m2', { publishedMs: NOW - 1 });
+    const budget = job(failing(BULK_BUDGET_EXCEEDED) as never);
+    expect(await budget.step()).toMatchObject({ reason: 'day_budget' });
+  });
+
+  it('выдуманное число уходит в отчёт такта вместе с фразой модели', async () => {
+    addCard('n1', { publishedMs: NOW });
+    const content = JSON.stringify({
+      summary: 'Компания ищет бухгалтера в офис. Команда из 4200 человек ждёт кандидата.',
+    });
+    const report = await job({
+      calls: [],
+      complete: vi.fn(async (input: BulkLlmInput) => {
+        input.accept?.(content);
+        throw new Error('Bulk answer rejected');
+      }),
+    } as never).step();
+
+    expect(report).toMatchObject({
+      issue: 'invented_number',
+      invented: { clusterId: 'cluster-n1', number: '4200' },
+    });
+    expect(report.invented?.phrase).toContain('из 4200 человек');
+  });
+});
