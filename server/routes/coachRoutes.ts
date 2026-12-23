@@ -20,8 +20,8 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { STAGE_TO_PHASE, type CoachTurnInput, type MarketObservation } from '../domain/coach';
 import { checkGeneratedTextFacts } from '../domain/generatedTextFactGate';
-import { awaitsAnswer, runProfilePackage } from '../orchestration/profilePackageRun';
-import { tellsAboutWork } from '../domain/profilePackageTrigger';
+import { awaitedPackage, runProfilePackage } from '../orchestration/profilePackageRun';
+import { profileTurn } from '../domain/profilePackageTrigger';
 import { profileReplyDraft, withoutProfileRecital } from '../domain/profileRecital';
 import { selectCoachPhase } from '../orchestration/coachPhaseRouter';
 import { CoachProviderError, type CoachProvider } from '../providers/coachProvider';
@@ -205,7 +205,7 @@ async function completeTurnWithProvider(
   deadlineAt?: number,
 ) {
   const factsPending = listCandidateFacts(deps, candidateId, key, input);
-  if (input.profileEditsCard) startProfilePackage(deps, candidateId, input.messages);
+  if (input.collectsProfile) startProfilePackage(deps, candidateId, input.messages);
   // 28.10: in a three-role section the consultant answers first; the analysis follows.
   const split = Boolean(deps.candidateStore.updateCoachTurnResult) && turnHasAnalysis(input);
   try {
@@ -238,7 +238,7 @@ async function completeTurnWithProvider(
           checkGeneratedTextFacts(answer, facts).status === 'checked'),
       },
     } : generated;
-    const output = input.profileEditsCard ? withoutFactCards(answeredTurn) : answeredTurn;
+    const output = input.collectsProfile ? withoutFactCards(answeredTurn) : answeredTurn;
     deps.candidateStore.completeTurn(candidateId, key, output);
     // The reader gets the saved reply now, not after the fact extractor below.
     stream.end(streamId);
@@ -267,7 +267,7 @@ function listCandidateFacts(
   const bulk = deps.bulkLlmRuntime?.client;
   const latest = input.messages.at(-1);
   // B930: карточка правок заменяет отдельные записи: решение по реплике одно.
-  if (input.profileEditsCard) return null;
+  if (input.collectsProfile) return null;
   if (!bulk || input.internalPurpose || latest?.role !== 'user') return null;
   const known = deps.candidateStore.getSnapshot(candidateId).memory.map((item) => item.statement);
   return extractCandidateFacts({ bulk, messageId: latest.id, answer: latest.content, runId: `candidate-facts:${key}`, known });
@@ -296,19 +296,21 @@ function startProfilePackage(
   );
 }
 
-/** Карточка правок встанет, если экран её умеет, реплика — рассказ, а не вопрос или исправление факта. */
-function wantsProfilePackage(
+/** Правки собираются, если экран их умеет и в реплике есть рассказ; короткий ответ — только на рассказ без просьбы. */
+function profileFlags(
   deps: RouteDeps,
   candidateId: string,
   body: { readonly profilePackage?: boolean; readonly isService?: boolean; readonly content: string; readonly stage?: string },
-): boolean {
-  if (!body.profilePackage || body.isService || body.stage === 'diary') return false;
-  if (!deps.profilePackageComposer) return false;
-  const answers =
-    !body.content.trim().endsWith('?') &&
-    awaitsAnswer(deps.candidateStore.profilePackages.list(candidateId)[0]);
-  if (!answers && !tellsAboutWork(body.content)) return false;
-  return correctionCards(deps.candidateStore.getSnapshot(candidateId), body.content).length === 0;
+  messages: Parameters<typeof awaitedPackage>[2],
+): Pick<CoachTurnInput, 'collectsProfile' | 'profileEditsCard'> {
+  if (!body.profilePackage || body.isService || body.stage === 'diary') return {};
+  if (!deps.profilePackageComposer) return {};
+  const awaited = awaitedPackage(deps.candidateStore, candidateId, messages) !== undefined;
+  const { collects, brief } = profileTurn(body.content, awaited);
+  if (!collects) return {};
+  const corrected = correctionCards(deps.candidateStore.getSnapshot(candidateId), body.content);
+  if (corrected.length > 0) return {};
+  return { collectsProfile: true, ...(brief ? { profileEditsCard: true } : {}) };
 }
 
 async function proposeListedFacts(
@@ -532,7 +534,7 @@ const handleCoachTurn: Handler = async (deps, request, reply) => {
   if (body.stage === 'diary' && started.state === 'ready') started.input.knowledgeContext = scopeAdaptationKnowledge(started.input.knowledgeContext, stageContext ?? '');
   if (started.state === 'ready' && !body.isService && body.stage !== 'diary') attachStarStories(deps, request, candidate.id, body.content, started);
   if (started.state === 'ready' && (await candidatePlan(deps, candidate.id)) === 'free') started.input.modelTier = 'free';
-  if (started.state === 'ready' && wantsProfilePackage(deps, candidate.id, { ...body, profilePackage: profilePackage && cabinetB640Enabled(config, session?.principal?.username ?? '') })) started.input = { ...started.input, profileEditsCard: true };
+  if (started.state === 'ready') started.input = { ...started.input, ...profileFlags(deps, candidate.id, { ...body, profilePackage: profilePackage && cabinetB640Enabled(config, session?.principal?.username ?? '') }, started.input.messages) };
   if (started.state === 'ready' && !body.subject) await attachCareerContext(deps, request, candidate.id, started);
   // A chosen vacancy is the topic itself: its turn needs no live market sample (block C R5).
   const marketQuery = body.subject?.kind === 'vacancy' ? undefined : body.marketQuery;

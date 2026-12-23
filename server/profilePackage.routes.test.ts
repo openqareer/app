@@ -10,6 +10,7 @@ import { checkPackageOutput } from './domain/profilePackageCheck';
 import type { PackageRequest } from './domain/profilePackageRequest';
 import { EMPTY_RESUME_DRAFT, type ResumeDraft } from './domain/resumeDraft';
 import { sessionCookieName } from './routes/helpers';
+import type { CoachProvider } from './providers/coachProvider';
 import type { ProfilePackageComposer } from './providers/profilePackageComposer';
 
 const ORIGIN = 'http://localhost:3000';
@@ -55,7 +56,11 @@ afterEach(async () => {
   for (const cleanup of cleanups.splice(0)) await cleanup();
 });
 
-async function setup(composer: ProfilePackageComposer | undefined, flagged = ['a.test']) {
+async function setup(
+  composer: ProfilePackageComposer | undefined,
+  flagged = ['a.test'],
+  coachProvider: CoachProvider = successProvider,
+) {
   const config = { ...baseConfig, databasePath: ':memory:', cabinetB640Usernames: flagged };
   const store = new SqliteCandidateStore({
     databasePath: ':memory:',
@@ -80,7 +85,7 @@ async function setup(composer: ProfilePackageComposer | undefined, flagged = ['a
     config,
     candidateStore: store,
     authService,
-    coachProvider: successProvider,
+    coachProvider,
     serveStatic: false,
     profilePackageComposer: composer,
   });
@@ -341,6 +346,57 @@ describe('пакет правок профиля', () => {
     expect(answered.sentences.map(({ text }) => text).join(' ')).toContain('адресное хранение');
   });
 
+  const QUESTION = 'За какой срок ошибок стало меньше?';
+  const DISPUTED = {
+    places: [{ place: 'e1', lines: [], team: { size: 9, from: ['s1'] } }],
+    clarify: QUESTION,
+  };
+  const storyIn = (request: PackageRequest) => request.sentences.map(({ text }) => text).join(' ');
+
+  it('ответ слышен и после отмены, и после встречного вопроса, а «спасибо» ответом не считается', async () => {
+    const composer = composerAnswering(DISPUTED);
+    const { tell, act, shown } = await setup(composer);
+    await tell(STORY);
+    const [pack] = await shown();
+    await act(pack!.id, 'apply');
+    await act(pack!.id, 'revert');
+    await tell('спасибо');
+    await tell('а зачем?');
+    expect(composer.requests).toHaveLength(1);
+    await tell('за четыре месяца');
+    expect(composer.requests[1]).toMatchObject({ question: QUESTION, clarified: true });
+    expect(storyIn(composer.requests[1]!)).toContain('адресное хранение');
+    // Отменённый пакет вошёл в новый: вернуть его рядом нельзя.
+    expect((await shown()).map((item) => item.status)).toEqual(['proposed']);
+  });
+
+  it('вопрос не повторяется, когда к ответу добавили ещё один рассказ', async () => {
+    const composer = composerAnswering(DISPUTED);
+    const { tell, shown } = await setup(composer);
+    await tell(STORY);
+    await tell('за четыре месяца');
+    await tell('Ещё я обучил 4 новых кладовщиков за год.');
+    expect(composer.requests[2]!.clarified).toBe(true);
+    const packages = await shown();
+    expect(packages).toHaveLength(1);
+    expect(packages[0]!.clarify).toBeUndefined();
+  });
+
+  it('несобранный ответ не теряет ни рассказа, ни вопроса', async () => {
+    const composer = composerAnswering(DISPUTED);
+    const { tell, act, shown } = await setup(composer);
+    await tell(STORY);
+    await act((await shown())[0]!.id, 'apply');
+    vi.mocked(composer.compose).mockResolvedValueOnce(null);
+    await tell('за четыре месяца');
+    await tell('Ещё я обучил 4 новых кладовщиков за год.');
+    const last = composer.requests.at(-1)!;
+    expect(last.clarified).toBe(true);
+    expect(last.question).toContain(QUESTION);
+    expect(storyIn(last)).toContain('адресное хранение');
+    expect(storyIn(last)).toContain('за четыре месяца');
+  });
+
   it('пакет из одного вопроса внести нельзя', async () => {
     const { tell, act, shown } = await setup(
       composerAnswering({ clarify: 'За какой срок ошибок стало меньше?' }),
@@ -360,6 +416,35 @@ describe('пакет правок профиля', () => {
     expect(words()).not.toContain('ну склад на адреса перевели мы');
     await act(pack!.id, 'revert');
     expect(words()).toContain('ну склад на адреса перевели мы');
+  });
+
+  it('просьбу консультант выполняет целиком, факт рядом с ней собирается пакетом', async () => {
+    const plan =
+      'План на неделю:\n1. Обновите резюме.\n2. Отберите 10 вакансий.\n3. Напишите трём знакомым.\n\nПервый шаг — резюме. Второй — отбор. Третий — знакомые. Четвёртый — созвон. С чего начнём?';
+    const inputs: Parameters<CoachProvider['createTurn']>[0][] = [];
+    const provider: CoachProvider = {
+      createTurn: async (input, key) => {
+        inputs.push(input);
+        const answered = await successProvider.createTurn(input, key);
+        return { ...answered, result: { ...answered.result, message: plan } };
+      },
+    };
+    const composer = composerAnswering(ANSWER);
+    const { store, candidateId, tell, shown } = await setup(composer, ['a.test'], provider);
+    const said = () => store.getSnapshot(candidateId).messages.at(-1)!.content;
+
+    await tell('Составь мне план поиска на неделю');
+    expect(said()).toContain(plan);
+    expect(composer.requests).toHaveLength(0);
+
+    await tell('Составь мне план поиска. У меня смена 9 человек, перевёл склад на адреса.');
+    expect(said()).toContain(plan);
+    expect(inputs.every((input) => !input.profileEditsCard)).toBe(true);
+    await vi.waitFor(async () => expect((await shown())[0]?.status).toBe('proposed'));
+
+    await tell(STORY);
+    expect(inputs.at(-1)!.profileEditsCard).toBe(true);
+    expect(said()).not.toContain('1. Обновите');
   });
 
   it('без нового кабинета отметка запроса ничего не меняет', async () => {

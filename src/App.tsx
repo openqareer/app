@@ -54,7 +54,11 @@ import { clearCareerCabinetCache } from './features/cabinet/careerCabinetCache';
 import { SESSION_EXPIRED_TEXT } from './features/onboarding/firstRunSpecialState';
 import { readRememberedCabinetB640, rememberSignedIn } from './features/site/signedInFlag';
 import { dictionaryDiffersFromAddress } from './features/i18n/addressLanguage';
-import { forgetInterfaceLanguage, syncSessionLanguage } from './features/i18n/interfaceLanguage';
+import {
+  forgetInterfaceLanguage,
+  rememberedLanguage,
+  syncSessionLanguage,
+} from './features/i18n/interfaceLanguage';
 import { APP_SIGN_IN_PATH } from './features/site/appSignIn';
 
 const EXPIRED_SESSION_NOTICE = SESSION_EXPIRED_TEXT;
@@ -72,7 +76,14 @@ const CabinetB640 = lazy(async () => {
 });
 // B760: устройство, где новый кабинет уже открывался, грузит его код рядом с /auth/me,
 // а не после ответа сессии. Сбой загрузки здесь молчит: lazy выше повторит и покажет ошибку.
-if (readRememberedCabinetB640()) void loadCabinetB640().catch(() => undefined);
+// B874: вместе с кодом встаёт словарь аккаунта, а на публичной странице язык задаёт только
+// адрес. Поэтому вне кабинета (и .app) предзагрузка идёт, когда и аккаунт, и адрес русские.
+const canPreloadCabinet = (pathname: string): boolean =>
+  isTauriEnvironment() ||
+  isAppPath(pathname) ||
+  (rememberedLanguage() === 'ru' && splitAppPath(pathname).code === 'ru');
+if (readRememberedCabinetB640() && canPreloadCabinet(window.location.pathname))
+  void loadCabinetB640().catch(() => undefined);
 const landingPage = preloadablePage(loadLandingPage);
 const LandingPage = landingPage.Page;
 const AuthSiteFrame = lazy(() =>

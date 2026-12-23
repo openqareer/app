@@ -36,8 +36,8 @@ export const MARKET_REPORTS_TABLE_SQL = `CREATE TABLE IF NOT EXISTS market_repor
 
 const TOP_ROLES = 10;
 const BATCH = 200;
-/** B901: позиция пишется раз в столько порций — на проде около двух минут обхода. */
-const SAVE_EVERY_BATCHES = 50;
+/** B901: позиция и приращения ролей пишутся раз в столько порций (до 2 000 ролей за запись). */
+const SAVE_EVERY_BATCHES = 10;
 
 function yearBounds(year: string): { from: number; to: number } {
   const y = Number(year);
@@ -140,22 +140,21 @@ export async function computeMarketReport(
   const walk = openYearWalk(database, year, now);
   const { acc } = walk;
   const saveEvery = options.saveEveryBatches ?? SAVE_EVERY_BATCHES;
+  if (!walk.resumed) await walk.roles.clear();
   let { cursor } = walk;
   for (let batch = 1; ; batch += 1) {
     const rows = read.all(cursor, from, to) as unknown as Row[];
     for (const row of rows) add(acc, row);
+    cursor = rows.at(-1)?.cluster_id ?? cursor;
     if (rows.length < BATCH) break;
-    cursor = rows.at(-1)!.cluster_id;
     if (batch % saveEvery === 0) walk.save(cursor);
     await nextTurn();
   }
+  walk.save(cursor);
+  const topRoles = await walk.roles.top(MIN_REPORT_SAMPLE, TOP_ROLES);
   walk.finish();
+  await walk.roles.clear();
   const { groups, hidden } = salaryGroups(acc);
-  const topRoles = [...acc.roles.entries()]
-    .map(([slug, role]) => ({ slug, label: role.label, count: role.count }))
-    .filter((role) => role.count >= MIN_REPORT_SAMPLE)
-    .sort((a, b) => b.count - a.count || a.slug.localeCompare(b.slug))
-    .slice(0, TOP_ROLES);
   return {
     year,
     generatedAt: now.toISOString().slice(0, 10),

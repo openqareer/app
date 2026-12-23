@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { tellsAboutWork } from './profilePackageTrigger';
 import { withoutProfileRecital } from './profileRecital';
 
 describe('withoutProfileRecital', () => {
@@ -18,20 +17,10 @@ describe('withoutProfileRecital', () => {
     );
   });
 
-  it('обычный ответ не трогает, пустой заменяет одной фразой', () => {
+  it('обычный ответ не трогает, от ответа всегда что-то остаётся', () => {
     const fine = 'Для роли начальника склада важнее всего рост точности. Какой был оборот?';
     expect(withoutProfileRecital(fine)).toBe(fine);
-    expect(withoutProfileRecital('Добавьте это в профиль.')).toBe(
-      'Собираю правки профиля из вашего рассказа.',
-    );
-  });
-});
-
-describe('tellsAboutWork', () => {
-  it('отличает рассказ и короткий факт от вопроса', () => {
-    expect(tellsAboutWork('в команде было 38 человек')).toBe(true);
-    expect(tellsAboutWork('Я руководил складом.')).toBe(true);
-    expect(tellsAboutWork('Какие вакансии посмотреть?')).toBe(false);
-    expect(tellsAboutWork('Спасибо')).toBe(false);
+    const list = '1. Расскажите о команде.\n2. Какой был оборот?';
+    expect(withoutProfileRecital(list)).toBe(list);
   });
 });

@@ -72,7 +72,12 @@ export class SqliteProfilePackageRepository {
   }
 
   /** Пакет одной реплики один: повтор хода начинает его заново, решённый не трогает. */
-  start(candidateId: string, id: string, messageId: string, messageIds: readonly string[]): boolean {
+  start(
+    candidateId: string,
+    id: string,
+    messageId: string,
+    origin: Pick<PackageContent, 'messageIds' | 'asked'>,
+  ): boolean {
     const now = new Date().toISOString();
     const known = this.byMessage(candidateId, messageId);
     if (known && known.status !== 'failed') return false;
@@ -90,7 +95,7 @@ export class SqliteProfilePackageRepository {
         this.seal(candidateId, id, 'content', {
           lines: [],
           droppedFactIds: [],
-          messageIds: [...messageIds],
+          ...origin,
         } satisfies PackageContent),
         now,
         now,

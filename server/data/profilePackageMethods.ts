@@ -8,6 +8,7 @@ import {
   undoPackage,
   type PackageMemory,
 } from '../domain/profilePackageApply';
+import type { PackageContent } from '../domain/profilePackage';
 import { EMPTY_RESUME_DRAFT, resumeDraftSchema, type ResumeDraft } from '../domain/resumeDraft';
 import { buildResumeStudioProjection } from '../domain/resumeStudio';
 import type { MemoryMethodDeps } from './sqliteCandidateStoreMemoryMethods';
@@ -212,9 +213,9 @@ export function createProfilePackageMethods(deps: MemoryMethodDeps) {
   const packages = new SqliteProfilePackageRepository(deps.database, deps.sealedText);
   return {
     profilePackages: {
-      start: (candidateId: string, messageId: string, messageIds: readonly string[]) => {
+      start: (candidateId: string, messageId: string, origin: Pick<PackageContent, 'messageIds' | 'asked'>) => {
         const id = randomUUID();
-        return packages.start(candidateId, id, messageId, messageIds) ? id : null;
+        return packages.start(candidateId, id, messageId, origin) ? id : null;
       },
       get: packages.get.bind(packages),
       list: packages.list.bind(packages),

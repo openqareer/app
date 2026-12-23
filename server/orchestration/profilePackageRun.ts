@@ -11,6 +11,8 @@ const PREPARING_TTL_MS = 5 * 60_000;
 /** Рассказ в нескольких репликах собирается в один пакет, пока он помещается во вход модели. */
 const MAX_STORY_CHARS = 14_000;
 const QUESTION_CHARS = 600;
+/** Между внесением и ответом на вопрос кандидат может переспросить: «а зачем?». */
+const ANSWER_WITHIN = 3;
 
 type Store = Pick<CandidateStore, 'getSnapshot' | 'profilePackages'>;
 
@@ -82,26 +84,32 @@ function questionBefore(messages: readonly PackageMessage[], latest: PackageMess
   return asked?.content.slice(-QUESTION_CHARS) ?? '';
 }
 
-/** Консультант спросил о сроке, ответа ещё нет: следующая реплика — ответ, даже из двух слов. */
-export function awaitsAnswer(item: StoredProfilePackage | undefined): boolean {
-  if (item?.status !== 'proposed' && item?.status !== 'applied') return false;
-  return Boolean(item.content.clarify);
-}
+const ANSWERABLE: ReadonlySet<string> = new Set(['proposed', 'applied', 'reverted']);
 
-/** Остальные строки кандидат уже внёс, а вопрос остался: ответ читается вместе с тем рассказом. */
-function answeredPackage(
-  store: Store,
+/**
+ * Пакет, чей вопрос ждёт ответа: последний в этой беседе. Ждёт пару реплик, дальше
+ * кандидат говорит уже о другом.
+ */
+export function awaitedPackage(
+  store: Pick<CandidateStore, 'profilePackages'>,
   candidateId: string,
   messages: readonly PackageMessage[],
-  latest: PackageMessage,
-): StoredProfilePackage[] {
-  const before = messages.slice(0, messages.indexOf(latest));
-  const said = before.filter((message) => message.role === 'user').at(-1);
-  return store.profilePackages
+): StoredProfilePackage | undefined {
+  const said = messages.filter((message) => message.role === 'user').map(({ id }) => id);
+  const latest = said.at(-1);
+  const item = store.profilePackages
     .list(candidateId)
-    .filter(
-      (item) => item.status === 'applied' && item.messageId === said?.id && awaitsAnswer(item),
-    );
+    .find(({ messageId }) => messageId !== latest && said.includes(messageId));
+  if (!item?.content.clarify) return undefined;
+  if (!ANSWERABLE.has(item.status)) return undefined;
+  return said.length - 1 - said.indexOf(item.messageId) <= ANSWER_WITHIN ? item : undefined;
+}
+
+/** Вопрос рассказа и ждёт ли он ответа; несобранный ответ и продолжение помнят его через `asked`. */
+function questionOf(open: readonly StoredProfilePackage[]): { asked?: string; pending: boolean } {
+  const item = open.filter(({ content }) => content.clarify ?? content.asked).at(-1);
+  const asked = item?.content.clarify ?? item?.content.asked;
+  return { ...(asked ? { asked } : {}), pending: Boolean(item?.content.clarify) };
 }
 
 function requestOf(
@@ -134,15 +142,18 @@ export async function runProfilePackage(
   if (!latest) return;
   const { store } = deps;
   const waiting = openPackages(store, candidateId, messages, latest.id);
-  const open = waiting.length > 0 ? waiting : answeredPackage(store, candidateId, messages, latest);
+  const awaited = awaitedPackage(store, candidateId, messages);
+  const open = waiting.length > 0 || !awaited ? waiting : [awaited];
   const { story, messageIds, merged } = storyOf(messages, latest, open);
-  const id = store.profilePackages.start(candidateId, latest.id, messageIds);
+  const { asked, pending } = questionOf(merged ? open : []);
+  const origin = { messageIds, ...(asked ? { asked } : {}) };
+  const id = store.profilePackages.start(candidateId, latest.id, origin);
   if (!id) return;
   try {
     // Ответ на вопрос из прежнего пакета без самого вопроса непонятен.
-    const asked = merged ? open.at(-1)?.content.clarify : undefined;
+    const before = pending ? undefined : questionBefore(messages, latest);
     const question = {
-      question: asked ?? questionBefore(messages, latest),
+      question: [asked, before].filter(Boolean).join('\n'),
       clarified: asked !== undefined,
     };
     const composed = await deps.composer.compose(requestOf(store, candidateId, story, question));
@@ -162,9 +173,9 @@ export async function runProfilePackage(
     }
     const ready = store.profilePackages.update(candidateId, id, 'preparing', {
       status: 'proposed',
-      content: { ...content, messageIds },
+      content: { ...content, ...origin },
     });
-    if (ready && merged) open.forEach((item) => dropOpen(store, candidateId, item.id));
+    if (ready && merged) open.forEach((item) => dropMerged(store, candidateId, item.id));
   } catch (error) {
     store.profilePackages.update(candidateId, id, 'preparing', { status: 'failed' });
     deps.log({
@@ -174,9 +185,10 @@ export async function runProfilePackage(
   }
 }
 
-/** Прежний пакет вошёл в новый; внесённый за время сборки остаётся. */
-function dropOpen(store: Store, candidateId: string, id: string): void {
-  if (OPEN.has(store.profilePackages.get(candidateId, id)?.status ?? '')) {
+/** Прежний пакет вошёл в новый, отменённый тоже: вернуть его рядом с новым нельзя. Внесённый остаётся. */
+function dropMerged(store: Store, candidateId: string, id: string): void {
+  const status = store.profilePackages.get(candidateId, id)?.status;
+  if (status && (OPEN.has(status) || status === 'reverted')) {
     store.profilePackages.remove(candidateId, id);
   }
 }

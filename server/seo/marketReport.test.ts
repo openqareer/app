@@ -309,3 +309,73 @@ describe('B901: обход года продолжается после пере
     expect(later.reads[0]).toBe('');
   });
 });
+
+describe('B901: роли отчёта копятся в своей таблице', () => {
+  const at = new Date('2026-11-01T03:00:00Z');
+  const rows = Array.from({ length: 1_000 }, (_, index) => ({
+    remote: index % 3 === 0,
+    role: index % 2 === 0 ? 'cto' : 'cfo',
+    salary: yearly(100_000 + index, 150_000 + index),
+  }));
+  const rolesLeft = (database: DatabaseSync) =>
+    (database.prepare('SELECT count(*) AS n FROM market_report_roles').get() as { n: number }).n;
+
+  /** Обрывает обход на k-м чтении порции или k-й записи позиции. */
+  function interrupted(database: DatabaseSync, match: string, method: 'all' | 'run', at: number) {
+    let calls = 0;
+    const prepare = database.prepare.bind(database);
+    database.prepare = ((sql: string) => {
+      const statement = prepare(sql);
+      if (!sql.includes(match)) return statement;
+      const real = (statement[method] as (...params: unknown[]) => unknown).bind(statement);
+      Object.assign(statement, {
+        [method]: (...params: unknown[]) => {
+          calls += 1;
+          if (calls === at) throw new Error('restart');
+          return real(...params);
+        },
+      });
+      return statement;
+    }) as typeof database.prepare;
+    return () => void (database.prepare = prepare as typeof database.prepare);
+  }
+
+  it.each([
+    ['чтении порции', 'e.role_label, e.source_count', 'all'],
+    ['записи позиции', 'INSERT INTO maintenance_cursors', 'run'],
+  ] as const)('обрыв на любом %s даёт тот же отчёт', async (_, match, method) => {
+    const whole = db();
+    seed(whole, rows);
+    const expected = await computeMarketReport(whole, '2026', at);
+    expect(expected.topRoles.map((role) => role.count)).toEqual([500, 500]);
+
+    for (let step = 1; step <= 6; step += 1) {
+      const database = db();
+      seed(database, rows);
+      const restore = interrupted(database, match, method, step);
+      await expect(
+        computeMarketReport(database, '2026', at, { saveEveryBatches: 1 }),
+      ).rejects.toThrow('restart');
+      restore();
+      const report = await computeMarketReport(database, '2026', at, { saveEveryBatches: 1 });
+      expect(report).toEqual(expected);
+      expect(rolesLeft(database)).toBe(0);
+    }
+  });
+
+  it('остатки брошенного обхода не попадают в новый', async () => {
+    const database = db();
+    seed(database, rows);
+    const restore = interrupted(database, 'e.role_label, e.source_count', 'all', 4);
+    await expect(
+      computeMarketReport(database, '2026', at, { saveEveryBatches: 1 }),
+    ).rejects.toThrow('restart');
+    restore();
+    expect(rolesLeft(database)).toBeGreaterThan(0);
+
+    const later = new Date(at.getTime() + 49 * 3_600_000);
+    const report = await computeMarketReport(database, '2026', later);
+
+    expect(report.topRoles.map((role) => role.count)).toEqual([500, 500]);
+  });
+});

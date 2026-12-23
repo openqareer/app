@@ -532,7 +532,9 @@ export type CoachTurnInput = z.infer<typeof coachTurnInputSchema> & {
   readonly dialogSummary?: DialogSummary;
   /** B786: готовая правка резюме K6, которая встанет под репликой; `place` пусто — место выберет правка. */
   readonly resumeEditCard?: { readonly place: string };
-  /** B930: под репликой встанет карточка правок профиля, собранных из этого сообщения. */
+  /** B930: рядом с ответом из этого сообщения собираются правки профиля. */
+  readonly collectsProfile?: boolean;
+  /** B930: сообщение — рассказ без просьбы, ответ на него короткий: сказанное разбирает карточка. */
   readonly profileEditsCard?: boolean;
 };
 export type ResumeRevisionProposal = z.infer<typeof resumeRevisionProposalSchema>;

@@ -120,7 +120,7 @@ function emptyResponse(request: FastifyRequest, query: Query, context: B640ListC
 
 async function readList(
   deps: RouteDeps,
-  request: FastifyRequest,
+  request: Pick<FastifyRequest, 'log'>,
   candidateId: string,
   context: B640ListContext,
   query: Query,
@@ -246,7 +246,7 @@ const inPageOrder = createListPages();
 /** Порядок «Совпадение» или «Деньги» поверх готового списка. */
 async function reordered(
   deps: RouteDeps,
-  request: FastifyRequest,
+  request: Pick<FastifyRequest, 'log'>,
   candidateId: string,
   context: B640ListContext,
   rows: Rows,
@@ -481,7 +481,7 @@ const getMatchedVacancies = async (
  */
 export async function readB640PoolRows(
   deps: RouteDeps,
-  request: FastifyRequest,
+  request: Pick<FastifyRequest, 'log'>,
   candidateId: string,
   context: B640ListContext,
   filters: Readonly<ParsedUrlQuery>,

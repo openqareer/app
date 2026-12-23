@@ -62,6 +62,8 @@ export const packageContentSchema = z
     messageIds: z.array(z.string().max(120)).max(500).default([]),
     /** Что уточнить у кандидата: срок из рассказа не сходится с датами. */
     clarify: z.string().max(PROFILE_PACKAGE_CLARIFY_MAX).optional(),
+    /** Вопрос этого рассказа, на который кандидат уже ответил: второй раз его не задаём. */
+    asked: z.string().max(PROFILE_PACKAGE_CLARIFY_MAX).optional(),
     /** Факты исключённых строк: повторное внесение их тоже не снимает. */
     keptFactIds: z.array(z.string().max(120)).optional(),
   })
@@ -69,7 +71,7 @@ export const packageContentSchema = z
 
 export type PackageContent = z.infer<typeof packageContentSchema>;
 /** Проверенный ответ модели: какие это реплики, она не знает. */
-export type CheckedContent = Omit<PackageContent, 'messageIds'>;
+export type CheckedContent = Omit<PackageContent, 'messageIds' | 'asked'>;
 
 export function packageLineView(line: PackageLine): ProfilePackageLineView {
   return {
