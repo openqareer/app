@@ -151,6 +151,8 @@ const attemptSchema = z
     vacancyTitle: z.string().trim().min(1).max(500).optional(),
     /** Карточка платформы: пока отклик уходит, её цель не меняется (B787). */
     cardId: z.string().trim().min(1).max(200).optional(),
+    /** B922: кандидат ответил, что неподтверждённый автоотклик не ушёл. */
+    repeat: z.boolean().optional(),
   })
   .strict();
 
@@ -487,26 +489,30 @@ const getEdits: Handler = async (deps, request, reply) => {
   return { data: { resumeId: selected.id, vacancyId, edits, ...(pending ? { pending } : {}) }, meta: { requestId: request.id } };
 };
 
-/** B922: дальше автоотклик эту вакансию не берёт ни под какой карточкой. `false` — он её уже отправляет. */
+/**
+ * B922: дальше автоотклик эту вакансию не берёт ни под какой карточкой. `running` — он её уже
+ * отправляет, `unknown` — мог отправить: повтор только по слову кандидата.
+ */
 function holdForHand(
   deps: BoundDeps,
   candidateId: string,
-  { vacancyId, vacancyTitle, cardId }: z.infer<typeof attemptSchema>,
+  { vacancyId, vacancyTitle, cardId, repeat }: z.infer<typeof attemptSchema>,
   record: { readonly title: string; readonly company?: string } | null | undefined,
   now: Date,
-): boolean {
+): 'taken' | 'running' | 'unknown' {
   const actions = deps.candidateActionRepository;
-  if (!actions) return true;
+  if (!actions) return 'taken';
   const card = cardId ? deps.candidateStore.getApplication(candidateId, cardId) : null;
   const keys = vacancyKeys({
     title: record?.title ?? vacancyTitle ?? card?.vacancy?.title,
     company: record?.company ?? card?.vacancy?.company,
-    clusterId: card?.clusterId,
+    clusterId: card?.clusterId ?? cardId,
     urls: [`https://hh.ru/vacancy/${vacancyId}`, card?.vacancy?.url],
   });
-  if (actions.isVacancyBeingSent(candidateId, keys, new Date(now.getTime() - AUTO_APPLY_STALE_MS))) return false;
+  if (actions.isVacancyBeingSent(candidateId, keys, new Date(now.getTime() - AUTO_APPLY_STALE_MS))) return 'running';
+  if (!repeat && actions.mayHaveGone(candidateId, keys)) return 'unknown';
   actions.takeVacancyByHand(candidateId, keys, now.toISOString());
-  return true;
+  return 'taken';
 }
 
 const postAttempt: Handler = async (deps, request, reply) => {
@@ -536,7 +542,12 @@ const postAttempt: Handler = async (deps, request, reply) => {
   if (!hasApplyMandate(deps.capabilityConsentStore, candidateId)) {
     return sendError(reply, request, 403, APPLY_MANDATE_REQUIRED, t('Для отклика от вашего имени нужно ваше согласие.'), false);
   }
-  if (!holdForHand(deps, candidateId, parsed.data, record, now)) {
+  const held = holdForHand(deps, candidateId, parsed.data, record, now);
+  if (held === 'unknown') {
+    // Код знает и прежнее приложение: спросить оно не умеет, но причину покажет.
+    return sendError(reply, request, 409, 'no_confirmation', t('hh.ru не подтвердил отклик. Проверьте его на hh.ru.'), false);
+  }
+  if (held === 'running') {
     const [status, message] = refusalReplies().hh_apply_in_progress;
     return sendError(reply, request, status, 'hh_apply_in_progress', message, false);
   }

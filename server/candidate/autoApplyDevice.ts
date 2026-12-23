@@ -515,7 +515,12 @@ function takeByHand({ ports, closing }: ServiceContext, input: ByHandInput): ByH
   if (earlier === 'sent' || item?.status === 'sent') return 'sent';
   // «Не отправлен» проверка могла увидеть и под другим аккаунтом: о прежнем отклике всё равно спрашиваем.
   const isChecked = item !== null && isCheckedNotSent(ports.actions.getReceipt(candidateId, item.id));
-  if (!isRepeat && (earlier || item?.status === 'attempted' || isChecked)) return 'unknown';
+  const mayHaveGone =
+    byHand.isAsked(candidateId, clusterId, platform) ||
+    item?.status === 'attempted' ||
+    isChecked ||
+    ports.actions.mayHaveGone(candidateId, keys);
+  if (!isRepeat && mayHaveGone) return 'unknown';
   if (item && OPEN_ITEM.has(item.status)) {
     ports.repository.transitionQueueItem(candidateId, item.id, 'remove', now.toISOString());
   }

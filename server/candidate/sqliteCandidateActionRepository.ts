@@ -503,6 +503,24 @@ export class SqliteCandidateActionRepository {
     );
   }
 
+  /**
+   * B922: автоотклик на эту вакансию мог уйти: исход неизвестен или проверка его не нашла, а смотреть
+   * могла и под другим аккаунтом. Рукой — только по слову кандидата; после него вакансия уже за ним.
+   */
+  mayHaveGone(candidateId: string, keys: readonly string[]): boolean {
+    const unclear = this.database.prepare(
+      `SELECT 1 FROM candidate_vacancy_sends AS sends
+       JOIN candidate_action_receipts AS receipts
+         ON receipts.id = sends.owner_id AND receipts.candidate_id = sends.candidate_id
+       WHERE sends.candidate_id = ? AND sends.vacancy_key = ?
+         AND (receipts.status = 'attempted' OR (receipts.status = 'failed' AND receipts.failure_code = ?))`,
+    );
+    return keys.some(
+      (key) =>
+        unclear.get(candidateId, vacancyKeyHash(candidateId, key), AUTO_APPLY_CHECKED_NOT_SENT) !== undefined,
+    );
+  }
+
   /** B922: незакрытые квитанции кандидата — действие начато, и его исход ещё не известен. */
   openReceipts(candidateId: string): readonly StoredActionReceipt[] {
     const rows = this.database

@@ -28,6 +28,12 @@ export class ByHandRecords {
     return receipt.status === 'delivered' ? 'sent' : 'unknown';
   }
 
+  /** Форму LinkedIn кандидат заполняет и отправляет двумя нажатиями: второе — не повтор. */
+  isAsked(candidateId: string, clusterId: string, platform?: 'linkedin' | 'site'): boolean {
+    const receipt = this.actions.getReceipt(candidateId, this.idOf(candidateId, clusterId));
+    return receipt !== null && !(platform === 'linkedin' && receipt.platform === 'linkedin');
+  }
+
   start(
     candidateId: string,
     clusterId: string,

@@ -107,14 +107,20 @@ export async function takeFromAutoApply(
   return 'taken';
 }
 
-/** `false` — приложение само отправляет эту вакансию прямо сейчас. */
-export async function takeLinkedinByHand(vacancyId: string): Promise<boolean> {
+/**
+ * `running` — приложение само отправляет эту вакансию прямо сейчас, `unknown` — автоотклик мог уйти:
+ * повтор — только с `isRepeat`, по слову кандидата.
+ */
+export async function takeLinkedinByHand(
+  vacancyId: string,
+  isRepeat: boolean,
+): Promise<'taken' | 'running' | 'unknown'> {
   try {
-    // Прежний отклик LinkedIn покажет сам и второй не примет: спрашивать кандидата не о чем.
-    await takeFromAutoApply(vacancyId, true, 'linkedin');
-    return true;
+    const taken = await takeFromAutoApply(vacancyId, isRepeat, 'linkedin');
+    // Прежний отклик LinkedIn покажет сам и второй не примет.
+    return taken === 'unknown' ? 'unknown' : 'taken';
   } catch (error: unknown) {
-    if (isCode(error, 'auto_apply_running')) return false;
+    if (isCode(error, 'auto_apply_running')) return 'running';
     throw error;
   }
 }
