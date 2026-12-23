@@ -52,6 +52,7 @@ import { readForImport, readResume } from './resumeImportReading';
 import { parseResumeContent } from '../../src/features/workspace/resumeParser';
 import { builderResumeText } from '../../shared/resumeBuilder/text';
 import { containsPdn, redactPdn } from '../../shared/pdnRedaction';
+import { scrubBuilderPdn } from '../domain/builderResumeImport';
 import { looksLikeResume, NOT_A_RESUME_MESSAGE } from '../../shared/resumeLikeness';
 import type { CandidateStore, CommittedResumeImport, ResumeReaderProvenance } from '../data/candidateStore';
 import { modelReaderProvenance, rulesReaderProvenance } from '../domain/resumeReaderProvenance';
@@ -473,12 +474,16 @@ function importRefusal(
   };
 }
 
-/** B919: у конструктора текст собирает сервер из полей — проверки видят то же, что попадёт в профиль. */
+/**
+ * B919: у конструктора текст собирает сервер из полей — проверки видят то же, что попадёт в профиль.
+ * B809: паспорт и реквизиты вычищаются из каждого поля до разбора, записи и ответа.
+ */
 function withFormText(
   body: z.infer<typeof resumeImportSchema>,
 ): z.infer<typeof resumeImportSchema> {
   if (body.source !== 'builder' || !body.builder) return body;
-  return { ...body, text: builderResumeText(body.builder) };
+  const builder = scrubBuilderPdn(body.builder);
+  return { ...body, builder, text: builderResumeText(builder) };
 }
 
 async function importResumeIntoDossier(

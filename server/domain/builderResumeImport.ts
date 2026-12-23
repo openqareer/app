@@ -8,6 +8,7 @@ import {
   tailSections,
   type BuilderResume,
 } from '../../shared/resumeBuilder/model';
+import { redactPdnList, scrubPdnDeep } from '../../shared/pdnRedaction';
 
 /**
  * B919: the builder's document is already in fields, so the profile takes them
@@ -50,6 +51,19 @@ export function parsedFromBuilder(input: BuilderResume, rawText: string): Parsed
     recommendations: [],
     rawText,
   };
+}
+
+/** B809: passport and bank details leave every field before the profile, the answer or the journal. */
+export function scrubBuilderPdn(input: BuilderResume): BuilderResume {
+  return scrubPdnDeep({
+    ...input,
+    results: redactPdnList(input.results),
+    jobs: input.jobs.map((job) => ({ ...job, bullets: redactPdnList(job.bullets) })),
+    extra: input.extra?.map((section) => {
+      const [title = '', ...lines] = redactPdnList([section.title, ...section.lines]);
+      return { title, lines };
+    }),
+  });
 }
 
 /** «03.2021» and «03/2021» → «2021-03»; a bare year stays a year. */

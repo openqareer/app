@@ -256,6 +256,19 @@ export function redactPdn(text: string): PdnRedaction {
   return { text: result.kept.join('\n'), counts: result.counts };
 }
 
+/**
+ * Пункты списка читаются подряд, как строки одного текста: подпись в одном пункте снимает номер
+ * в следующем. Число и порядок пунктов сохраняются, вычищенный пункт становится пустым.
+ */
+export function redactPdnList(items: readonly string[]): string[] {
+  let pending: Pending | undefined;
+  return items.map((item) => {
+    const state = item.split('\n').reduce<ScanState>(scanLine, { kept: [], counts: {}, pending });
+    pending = state.pending;
+    return state.kept.join('\n');
+  });
+}
+
 export function pdnTotal(counts: PdnCounts): number {
   return Object.values(counts).reduce((total, count) => total + count, 0);
 }

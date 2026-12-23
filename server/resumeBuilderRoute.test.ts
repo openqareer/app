@@ -9,6 +9,7 @@ import {
   compactBuilderResume,
   RESUME_LANGUAGES,
   SAMPLE_BUILDER_RESUME,
+  type BuilderResume,
 } from '../shared/resumeBuilder/model';
 import { sampleBuilderResume } from '../shared/resumeBuilder/samples';
 import { builderResumeText } from '../shared/resumeBuilder/text';
@@ -330,5 +331,90 @@ describe('B919: конструктор на языках сайта → проф
     expect(
       draft.education.map((entry: Record<string, unknown>) => [entry.institution, entry.endDate]),
     ).toEqual(resume.education.map((entry) => [entry.school, entry.year]));
+  });
+});
+
+/** Каждое текстовое поле конструктора с одним и тем же реквизитом внутри. */
+function everyFieldWith(secret: string): BuilderResume {
+  const at = (label: string) => `${label} ${secret}`.slice(-40).trim();
+  const long = (label: string) => `${label}\n${secret}`;
+  return {
+    fullName: secret,
+    title: at('Бухгалтер'),
+    city: at('Москва'),
+    phone: secret,
+    email: secret,
+    link: secret,
+    about: long('Веду учёт'),
+    results: ['Закрытие месяца за 6 дней', long('Итог')],
+    jobs: [
+      {
+        company: 'ООО «Север»',
+        city: 'Москва',
+        role: 'Главный бухгалтер',
+        start: '03.2021',
+        end: '',
+        current: true,
+        bullets: ['Учёт по РСБУ и МСФО', long('Команда')],
+      },
+      {
+        company: secret,
+        city: secret,
+        role: secret,
+        start: '09.2017',
+        end: '02.2021',
+        current: false,
+        bullets: [secret],
+      },
+    ],
+    education: [
+      { school: 'Финансовый университет', degree: at('Бакалавр'), year: '2017' },
+      { school: secret, degree: secret, year: '2015' },
+    ],
+    skills: `МСФО, РСБУ\n${secret}`,
+    languages: `Английский — B2\n${secret}`,
+    extra: [{ title: secret, lines: ['Курс МСФО', secret] }],
+  };
+}
+
+describe('B919: паспорт и СНИЛС из полей конструктора в профиль не попадают', () => {
+  it.each([
+    ['паспорт', 'Паспорт 4512 123456', '4512 123456'],
+    ['СНИЛС', 'СНИЛС 112-233-445 95', '112-233-445'],
+  ])('%s: ни в ответе, ни в сохранённом профиле', async (_kind, secret, digits) => {
+    const { app, store, candidateId, authorization } = await createApp();
+    const resume = everyFieldWith(secret);
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/candidate/resume/import',
+      headers: { authorization },
+      payload: { text: builderResumeText(resume), source: 'builder', builder: resume },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.body).not.toContain(digits);
+    expect(JSON.stringify(store.getSnapshot(candidateId))).not.toContain(digits);
+    expect(response.json().data.resume.draft.experience[0].employer).toBe('ООО «Север»');
+  });
+});
+
+describe('B919: подпись и номер в соседних пунктах списка', () => {
+  it('номер паспорта уходит вместе с подписью', async () => {
+    const { app, store, candidateId, authorization } = await createApp();
+    const split = ['Паспорт:', '4512123456'];
+    const resume: BuilderResume = {
+      ...SAMPLE_BUILDER_RESUME,
+      results: split,
+      jobs: [{ ...SAMPLE_BUILDER_RESUME.jobs[0], bullets: split }],
+      extra: [{ title: 'Паспорт:', lines: ['4512123456'] }],
+    };
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/candidate/resume/import',
+      headers: { authorization },
+      payload: { text: builderResumeText(resume), source: 'builder', builder: resume },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.body).not.toContain('4512123456');
+    expect(JSON.stringify(store.getSnapshot(candidateId))).not.toContain('4512123456');
   });
 });
