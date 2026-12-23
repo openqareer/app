@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   EMPTY_BUILDER_RESUME,
   isBlankBuilderResume,
@@ -14,6 +14,7 @@ import { downloadResumeFile, fetchVacancyKeywords, type VacancyKeywords } from '
 import { readBuilderState, writeBuilderState, type ExportFormat } from './resumeBuilderStorage';
 import type { BuilderStepId } from './BuilderSteps';
 import { usePendingProfileSave } from './usePendingProfileSave';
+import { fillEmptyFields, hasOwnJobs } from './fillEmptyFields';
 import { t } from '../../../../shared/i18n/t';
 
 function keywordMessage(outcome: VacancyKeywords['outcome']): string | undefined {
@@ -61,6 +62,10 @@ export function useResumeBuilder(signedIn: boolean, onNavigate: (path: string) =
   const [notice, setNotice] = useState<string>();
   const [busy, setBusy] = useState<ExportFormat | 'upload'>();
 
+  // Файл читается долго: сравниваем с тем, что набрано к концу чтения, а не к его началу.
+  const latest = useRef({ resume, editing });
+  latest.current = { resume, editing };
+
   useEffect(() => {
     if (editing) writeBuilderState({ resume, template });
   }, [editing, resume, template]);
@@ -80,6 +85,24 @@ export function useResumeBuilder(signedIn: boolean, onNavigate: (path: string) =
         // The PDF reader is heavy; it loads only when a visitor brings a file.
         const { readResumeFile } = await import('./resumeFromFile');
         const read = await readResumeFile(file);
+        if (!read.usable && read.partial) {
+          // Набранное не затирается: из файла берётся то, чего в черновике ещё нет.
+          const { resume: typed, editing: started } = latest.current;
+          const own = started && hasOwnJobs(typed);
+          setResume(
+            started
+              ? { ...fillEmptyFields(typed, read.resume), ...format }
+              : { ...read.resume, ...format },
+          );
+          setEditing(true);
+          setStep(own ? 'contacts' : 'jobs');
+          setNotice(
+            own
+              ? t('Места работы в файле разобрать не получилось, ваши оставили. Пустые поля заполнили из файла.')
+              : t('Места работы прочитаны не полностью. Поправьте их на этом шаге, строки из файла на месте.'),
+          );
+          return;
+        }
         if (!read.usable) {
           setNotice(
             t(

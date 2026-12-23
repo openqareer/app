@@ -27168,6 +27168,14 @@ msgid "В тексте не нашлось требований. Вставьт�
 msgstr "No requirements found in the text. Paste the whole job posting, including the requirements section."
 
 #. js-lingui-explicit-id
+msgid "Места работы в файле разобрать не получилось, ваши оставили. Пустые поля заполнили из файла."
+msgstr "We couldn't sort out the jobs in the file, so yours are unchanged. Empty fields were filled from the file."
+
+#. js-lingui-explicit-id
+msgid "Места работы прочитаны не полностью. Поправьте их на этом шаге, строки из файла на месте."
+msgstr "The jobs were read only in part. Fix them in this step: the lines from your file are all there."
+
+#. js-lingui-explicit-id
 msgid "Опыт и учёбу в файле не нашли, ваш черновик на месте. Заполните шаги или загрузите другой файл."
 msgstr "We found no experience or education in this file, so your draft is unchanged. Fill in the steps or upload another file."
 

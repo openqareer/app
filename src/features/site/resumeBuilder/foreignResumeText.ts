@@ -5,7 +5,13 @@
  * these layouts are read here. The words the person wrote are left as they are.
  */
 import type { BuilderEducation, BuilderJob } from '../../../../shared/resumeBuilder/model';
-import { readContacts, readEducation, readJobs } from './foreignSections';
+import {
+  readContacts,
+  readEducation,
+  readJobs,
+  readsSurely,
+  readsWithCompanies,
+} from './foreignSections';
 import { monthYear } from './monthYear';
 import { markOwnLayout } from './ownFileLayout';
 
@@ -246,6 +252,10 @@ export interface ForeignResume {
   /** What the shared parser reads: without the sections read here. */
   readonly text: string;
   readonly hasExperience: boolean;
+  /** The experience section as the file words it, for places that were not told apart. */
+  readonly experienceLines?: readonly string[];
+  /** The places read may be merged or have their names swapped. */
+  readonly unsure?: boolean;
   readonly jobs?: BuilderJob[];
   readonly education?: BuilderEducation[];
   readonly results?: string[];
@@ -294,6 +304,7 @@ function readSections(lines: readonly string[], toMonthYear: typeof monthYear): 
   return {
     text: rest.join('\n'),
     hasExperience: of('Work Experience') !== undefined,
+    unsure: Boolean(jobs && !readsSurely(of('Work Experience') ?? [], jobs)),
     ...readContacts(sections[0].lines),
     jobs,
     education,
@@ -302,6 +313,24 @@ function readSections(lines: readonly string[], toMonthYear: typeof monthYear): 
     about: joined(of('Summary'), '\n', 4_000),
     languages: joined(of('Languages'), ', ', 500),
   };
+}
+
+/** The lines under the experience heading, up to the next one. */
+function experienceLines(lines: readonly string[], source: readonly string[]) {
+  const start = lines.indexOf('Work Experience');
+  if (start < 0) return undefined;
+  const next = lines.findIndex((line, index) => index > start && SECTION_NAMES.has(line));
+  return filled(source.slice(start + 1, next < 0 ? source.length : next));
+}
+
+/**
+ * A CV in English from elsewhere stays with the shared parser, unless every place is read
+ * here and its company is certain: the parser swapped «title over company».
+ */
+function isReadHere(lines: readonly string[], toMonthYear: typeof monthYear): boolean {
+  const section = sectionsOf(lines).find((item) => item.name === 'Work Experience');
+  const jobs = readJobs(section?.lines ?? [], toMonthYear);
+  return Boolean(section && jobs && readsWithCompanies(section.lines, jobs));
 }
 
 export function readForeignResume(text: string): ForeignResume {
@@ -316,6 +345,10 @@ export function readForeignResume(text: string): ForeignResume {
   const slash = /(?<!\d)(?:0[1-9]|1[0-2])\/(?:19|20)\d{2}/u.test(text);
   const toMonthYear: typeof monthYear = (value) =>
     slash ? monthYear(value).replace('.', '/') : monthYear(value);
-  if (ownLayout || source.some(isForeignHeading)) return readSections(lines, toMonthYear);
-  return { text: lines.join('\n'), hasExperience: lines.includes('Work Experience') };
+  const found = experienceLines(lines, source);
+  const read =
+    ownLayout || source.some(isForeignHeading) || isReadHere(lines, toMonthYear)
+      ? readSections(lines, toMonthYear)
+      : { text: lines.join('\n'), hasExperience: found !== undefined };
+  return { ...read, experienceLines: found };
 }
