@@ -2864,8 +2864,16 @@ msgid "Профиль изменился после подготовки. Обн
 msgstr "Ihr Profil hat sich seit der Vorbereitung geändert. Aktualisieren Sie den Vorschlag, bevor Sie es erneut versuchen."
 
 #. js-lingui-explicit-id
+msgid "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}}"
+msgstr "{count, plural, one {# Änderung} other {# Änderungen}}"
+
+#. js-lingui-explicit-id
 msgid "Изменение не найдено."
 msgstr "Änderung nicht gefunden."
+
+#. js-lingui-explicit-id
+msgid "Рассказ об опыте"
+msgstr "Bericht über Ihre Erfahrung"
 
 #. js-lingui-explicit-id
 msgid "С тех пор это место изменилось. Вернуть прежнее значение нельзя."
@@ -4710,6 +4718,18 @@ msgstr "Zu viele Foto-Uploads. Versuchen Sie es in einer Stunde erneut."
 #. js-lingui-explicit-id
 msgid "Укажите сумму в рублях целым числом."
 msgstr "Geben Sie den Betrag in Rubel als ganze Zahl ein."
+
+#. js-lingui-explicit-id
+msgid "Правки не найдены."
+msgstr "Änderungen nicht gefunden."
+
+#. js-lingui-explicit-id
+msgid "Проверьте текст правок."
+msgstr "Prüfen Sie den Text der Änderungen."
+
+#. js-lingui-explicit-id
+msgid "Эти правки уже изменились. Обновите беседу."
+msgstr "Diese Änderungen sind nicht mehr aktuell. Aktualisieren Sie das Gespräch."
 
 #. js-lingui-explicit-id
 msgid "Слишком много запросов. Повторите действие позже."
@@ -9874,10 +9894,6 @@ msgstr "Ich bin damit einverstanden, dass der Arbeitgeber meine personenbezogene
 #. js-lingui-explicit-id
 msgid "Чтобы отправить отклик, войдите в hh.ru в окне приложения"
 msgstr "Um Ihre Bewerbung zu senden, melden Sie sich bei hh.ru im App-Fenster an"
-
-#. js-lingui-explicit-id
-msgid "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}}"
-msgstr "{count, plural, one {# Änderung} other {# Änderungen}}"
 
 #. js-lingui-explicit-id
 msgid "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию"

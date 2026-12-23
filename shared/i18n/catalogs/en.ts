@@ -713,7 +713,9 @@
 "Для этой команды нет правки профиля.":["There’s no profile change for this command."],\
 "Правка уже откатана.":["This change has already been undone."],\
 "Профиль изменился после подготовки. Обновите предложение перед повтором.":["Your profile changed after this suggestion was prepared. Refresh the suggestion before trying again."],\
+"{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}}":[["count","plural",{"one":["#"," edit"],"other":["#"," edits"]}]],\
 "Изменение не найдено.":["Change not found."],\
+"Рассказ об опыте":["Your experience story"],\
 "С тех пор это место изменилось. Вернуть прежнее значение нельзя.":["This entry has changed since then, so the earlier value can’t be restored."],\
 "Эта правка сейчас действует: возвращать нечего.":["This edit is already in effect. There’s nothing to restore."],\
 "Это изменение уже возвращено.":["This change has already been undone."],\
@@ -1175,6 +1177,9 @@
 "С тех пор это место изменилось. Вернуть правку нельзя.":["This entry has changed since then, so the edit can’t be restored."],\
 "Слишком много загрузок фото. Попробуйте через час.":["Too many photo uploads. Try again in an hour."],\
 "Укажите сумму в рублях целым числом.":["Enter the amount in rubles as a whole number."],\
+"Правки не найдены.":["Edits not found."],\
+"Проверьте текст правок.":["Check the text of the edits."],\
+"Эти правки уже изменились. Обновите беседу.":["These edits have already changed. Refresh the conversation."],\
 "Слишком много запросов. Повторите действие позже.":["Too many requests. Try again later."],\
 "Слишком много запросов. Повторите действие через {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минут}}.":["Too many requests. Try again in ",["minutes","plural",{"one":["#"," minute"],"other":["#"," minutes"]}],"."],\
 "Вакансия не найдена в серверном пуле.":["Job not found in the server pool."],\
@@ -2466,7 +2471,6 @@
 "Показать резюме работодателям из другой страны":["Show my resume to employers in another country"],\
 "Согласен на обработку персональных данных работодателем":["I agree to the employer processing my personal data"],\
 "Чтобы отправить отклик, войдите в hh.ru в окне приложения":["To send your application, sign in to hh.ru in the app window"],\
-"{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}}":[["count","plural",{"one":["#"," edit"],"other":["#"," edits"]}]],\
 "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию":[["count","plural",{"one":["#"," edit"],"other":["#"," edits"]}]," for this job"],\
 "Без правок":["No edits"],\
 "Изменено на hh.ru":["Updated on hh.ru"],\

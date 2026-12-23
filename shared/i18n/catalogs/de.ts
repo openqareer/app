@@ -713,7 +713,9 @@
 "Для этой команды нет правки профиля.":["Zu diesem Befehl gibt es keine Profiländerung."],\
 "Правка уже откатана.":["Diese Änderung wurde bereits rückgängig gemacht."],\
 "Профиль изменился после подготовки. Обновите предложение перед повтором.":["Ihr Profil hat sich seit der Vorbereitung geändert. Aktualisieren Sie den Vorschlag, bevor Sie es erneut versuchen."],\
+"{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}}":[["count","plural",{"one":["#"," Änderung"],"other":["#"," Änderungen"]}]],\
 "Изменение не найдено.":["Änderung nicht gefunden."],\
+"Рассказ об опыте":["Bericht über Ihre Erfahrung"],\
 "С тех пор это место изменилось. Вернуть прежнее значение нельзя.":["Dieser Eintrag hat sich seitdem geändert, daher lässt sich der frühere Wert nicht wiederherstellen."],\
 "Эта правка сейчас действует: возвращать нечего.":["Diese Änderung gilt bereits. Es gibt nichts wiederherzustellen."],\
 "Это изменение уже возвращено.":["Diese Änderung wurde bereits rückgängig gemacht."],\
@@ -1175,6 +1177,9 @@
 "С тех пор это место изменилось. Вернуть правку нельзя.":["Dieser Eintrag hat sich seitdem geändert, daher lässt sich die Änderung nicht wiederherstellen."],\
 "Слишком много загрузок фото. Попробуйте через час.":["Zu viele Foto-Uploads. Versuchen Sie es in einer Stunde erneut."],\
 "Укажите сумму в рублях целым числом.":["Geben Sie den Betrag in Rubel als ganze Zahl ein."],\
+"Правки не найдены.":["Änderungen nicht gefunden."],\
+"Проверьте текст правок.":["Prüfen Sie den Text der Änderungen."],\
+"Эти правки уже изменились. Обновите беседу.":["Diese Änderungen sind nicht mehr aktuell. Aktualisieren Sie das Gespräch."],\
 "Слишком много запросов. Повторите действие позже.":["Zu viele Anfragen. Versuchen Sie es später erneut."],\
 "Слишком много запросов. Повторите действие через {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минут}}.":["Zu viele Anfragen. Versuchen Sie es in ",["minutes","plural",{"one":["#"," Minute"],"other":["#"," Minuten"]}]," erneut."],\
 "Вакансия не найдена в серверном пуле.":["Die Stelle wurde im Server-Pool nicht gefunden."],\
@@ -2466,7 +2471,6 @@
 "Показать резюме работодателям из другой страны":["Meinen Lebenslauf Arbeitgebern in einem anderen Land zeigen"],\
 "Согласен на обработку персональных данных работодателем":["Ich bin damit einverstanden, dass der Arbeitgeber meine personenbezogenen Daten verarbeitet"],\
 "Чтобы отправить отклик, войдите в hh.ru в окне приложения":["Um Ihre Bewerbung zu senden, melden Sie sich bei hh.ru im App-Fenster an"],\
-"{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}}":[["count","plural",{"one":["#"," Änderung"],"other":["#"," Änderungen"]}]],\
 "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию":[["count","plural",{"one":["#"," Änderung"],"other":["#"," Änderungen"]}]," für diese Stelle"],\
 "Без правок":["Keine Änderungen"],\
 "Изменено на hh.ru":["Auf hh.ru geändert"],\

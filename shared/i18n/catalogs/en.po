@@ -2864,8 +2864,16 @@ msgid "Профиль изменился после подготовки. Обн
 msgstr "Your profile changed after this suggestion was prepared. Refresh the suggestion before trying again."
 
 #. js-lingui-explicit-id
+msgid "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}}"
+msgstr "{count, plural, one {# edit} other {# edits}}"
+
+#. js-lingui-explicit-id
 msgid "Изменение не найдено."
 msgstr "Change not found."
+
+#. js-lingui-explicit-id
+msgid "Рассказ об опыте"
+msgstr "Your experience story"
 
 #. js-lingui-explicit-id
 msgid "С тех пор это место изменилось. Вернуть прежнее значение нельзя."
@@ -4710,6 +4718,18 @@ msgstr "Too many photo uploads. Try again in an hour."
 #. js-lingui-explicit-id
 msgid "Укажите сумму в рублях целым числом."
 msgstr "Enter the amount in rubles as a whole number."
+
+#. js-lingui-explicit-id
+msgid "Правки не найдены."
+msgstr "Edits not found."
+
+#. js-lingui-explicit-id
+msgid "Проверьте текст правок."
+msgstr "Check the text of the edits."
+
+#. js-lingui-explicit-id
+msgid "Эти правки уже изменились. Обновите беседу."
+msgstr "These edits have already changed. Refresh the conversation."
 
 #. js-lingui-explicit-id
 msgid "Слишком много запросов. Повторите действие позже."
@@ -9874,10 +9894,6 @@ msgstr "I agree to the employer processing my personal data"
 #. js-lingui-explicit-id
 msgid "Чтобы отправить отклик, войдите в hh.ru в окне приложения"
 msgstr "To send your application, sign in to hh.ru in the app window"
-
-#. js-lingui-explicit-id
-msgid "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}}"
-msgstr "{count, plural, one {# edit} other {# edits}}"
 
 #. js-lingui-explicit-id
 msgid "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию"
