@@ -159,14 +159,14 @@ function fetchesOver(ask: AskThread, timeoutMs: number): TextFetchThread {
 function threadHolder(
   options: TextFetchInWorkerOptions,
   onReply: (reply: TextFetchReply | BoardReply) => void,
-  onDropped: (name: string) => void,
+  onDropped: (name: string, slowText: boolean) => void,
 ) {
   let worker: TextFetchWorkerHandle | undefined;
 
-  const drop = (current: TextFetchWorkerHandle, name: string): void => {
+  const drop = (current: TextFetchWorkerHandle, name: string, slowText = false): void => {
     if (worker !== current) return;
     worker = undefined;
-    onDropped(name);
+    onDropped(name, slowText);
   };
 
   return {
@@ -184,9 +184,10 @@ function threadHolder(
       current: TextFetchWorkerHandle,
       message: string,
       fields: Record<string, unknown>,
+      slowText = false,
     ): void {
       options.log(fields, message);
-      drop(current, 'TimeoutError');
+      drop(current, 'TimeoutError', slowText);
       void current.terminate().catch(() => undefined);
     },
   };
@@ -203,9 +204,9 @@ export function createTextFetchInWorker(options: TextFetchInWorkerOptions): Text
     options,
     (reply) => ('kind' in reply ? board.onMessage(reply) : pending.answer(reply)),
     /** Поток потерян: ждущие получают отказ сети, следующий запрос поднимет новый. */
-    (name) => {
+    (name, slowText) => {
       pending.rejectAll(name);
-      if (!closed) board.onLost(name);
+      if (!closed) board.onLost(name, !slowText);
     },
   );
   const board = createBoardChannel({
@@ -219,7 +220,7 @@ export function createTextFetchInWorker(options: TextFetchInWorkerOptions): Text
   });
 
   const onStuck = (url: string, current: TextFetchWorkerHandle): void =>
-    holder.abandon(current, 'text-fetch-worker-timeout', { host: new URL(url).host });
+    holder.abandon(current, 'text-fetch-worker-timeout', { host: new URL(url).host }, true);
 
   const ask: AskThread = (url, waitMs, request) => {
     if (closed) return Promise.reject(errorFrom({ name: 'WorkerClosed' }));

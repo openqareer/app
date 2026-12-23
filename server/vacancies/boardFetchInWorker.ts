@@ -120,8 +120,9 @@ export function createBoardChannel(host: BoardChannelHost) {
       if (reply.kind === 'board-done' || reply.kind === 'board-failed') reads.answer(reply);
       else gates.handle(reply);
     },
-    onLost(reason: string): void {
-      losses += 1;
+    /** `countLoss: false` — поток снят из-за медленного текста: доски перечитываются, но это не их потеря. */
+    onLost(reason: string, countLoss: boolean): void {
+      if (countLoss) losses += 1;
       failAll(() => new BoardThreadLost(reason));
     },
     /** Остановка службы: недочитанное — не ошибка площадки и не пустой список. */

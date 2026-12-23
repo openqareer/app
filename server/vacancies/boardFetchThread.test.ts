@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { build } from 'esbuild';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 import { withAtsRequest } from './atsRequestPacing';
 import { BoardThreadLost } from './boardFetchInWorker';
@@ -87,6 +87,48 @@ describe('B903 — опрос досок в потоке', () => {
     await expect(thread.board.fetch(board('ats-greenhouse-acme'))).rejects.toMatchObject({
       reason: 'given_up',
     });
+  });
+
+  it('три медленных текста подряд не отключают поток, начатая доска перечитывается один раз', async () => {
+    vi.useFakeTimers();
+    try {
+      let spawned = 0;
+      const thread = createTextFetchInWorker({
+        spawn: () => {
+          spawned += 1;
+          return {
+            postMessage: () => undefined,
+            on: () => undefined,
+            unref: () => undefined,
+            terminate: async () => 0,
+          };
+        },
+        log: () => undefined,
+        timeoutMs: 1_000,
+        graceMs: 100,
+      });
+      const inMain = vi.fn(async () => []);
+      const reasons: unknown[] = [];
+      const fetcher = withBoardThread(inMain, thread.board, ({ reason }) => reasons.push(reason));
+
+      for (let round = 1; round <= 3; round += 1) {
+        const reading = fetcher(board('ats-greenhouse-acme'));
+        const text = thread.fetchDetail('https://slow.example/1', 'json').catch(() => 'refused');
+        await vi.advanceTimersByTimeAsync(1_200);
+        expect(await text).toBe('refused');
+        await expect(reading).resolves.toEqual([]);
+        expect(inMain).toHaveBeenCalledTimes(round);
+      }
+
+      void fetcher(board('ats-greenhouse-acme')).catch(() => undefined);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(spawned).toBe(4);
+      expect(inMain).toHaveBeenCalledTimes(3);
+      expect(reasons).toEqual(['TimeoutError', 'TimeoutError', 'TimeoutError']);
+      await thread.close();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('остановка службы даёт «не дочитано», а не ошибку площадки и не пустой список', async () => {
