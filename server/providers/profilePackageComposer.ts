@@ -47,6 +47,15 @@ export interface PackageStage {
   readonly openRouter: boolean;
 }
 
+interface CheckedOutput {
+  readonly output: PackageOutput;
+  readonly check: PackageCheck;
+}
+
+/** Сколько правок пакет добавляет: удаления полнотой не считаются. */
+const size = ({ content }: PackageCheck): number =>
+  content.lines.filter(({ kind }) => kind !== 'remove').length;
+
 interface StageAnswer {
   readonly output: PackageOutput | null;
   /** Почему модель остановилась: обрезанный ответ видно в журнале. */
@@ -111,6 +120,8 @@ async function ask(
 }
 
 const MAX_CORRECTIONS = 2;
+/** Столько раз длинный рассказ спрашивается заново, если правок в ответе единицы. */
+const MAX_RETELLINGS = 2;
 
 /** Ступени по очереди; ответ, где не прошли проверку несколько строк, та же ступень исправляет. */
 export class QueuedProfilePackageComposer implements ProfilePackageComposer {
@@ -128,8 +139,10 @@ export class QueuedProfilePackageComposer implements ProfilePackageComposer {
         costUsd += answer.costUsd;
         calls += 1;
         if (!answer.output) throw new Error(`invalid_answer:${answer.finish}`);
-        const first = checkPackageOutput(request, answer.output);
-        const best = await this.corrected(stage, request, answer.output, first);
+        const full = await this.fullest(stage, request, answer.output);
+        costUsd += full.costUsd;
+        calls += full.calls;
+        const best = await this.corrected(stage, request, full.output, full.check);
         return {
           content: best.content,
           model: stage.model,
@@ -142,6 +155,20 @@ export class QueuedProfilePackageComposer implements ProfilePackageComposer {
       }
     }
     return null;
+  }
+
+  /** Из бедного ответа недостающее не выспросить: рассказ читается заново, остаётся самый полный ответ. */
+  private async fullest(stage: PackageStage, request: PackageRequest, output: PackageOutput) {
+    let best = { output, check: checkPackageOutput(request, output) };
+    let costUsd = 0;
+    let calls = 0;
+    while (best.check.sparse && calls < MAX_RETELLINGS) {
+      const again = await this.askedAgain(stage, request);
+      costUsd += again.costUsd;
+      calls += 1;
+      if (again.answer && size(again.answer.check) > size(best.check)) best = again.answer;
+    }
+    return { ...best, costUsd, calls };
   }
 
   /** Недостающее спрашивается ещё раз, но не больше двух; прошедшие проверку строки первого ответа остаются. */
@@ -175,8 +202,8 @@ export class QueuedProfilePackageComposer implements ProfilePackageComposer {
       const again = await this.askedAgain(stage, request);
       costUsd += again.costUsd;
       calls += 1;
-      if (again.check && again.check.content.lines.length > best.check.content.lines.length) {
-        return { ...again.check, costUsd, calls };
+      if (again.answer && size(again.answer.check) > size(best.check)) {
+        return { ...again.answer.check, costUsd, calls };
       }
     }
     return { ...best.check, costUsd, calls };
@@ -186,13 +213,13 @@ export class QueuedProfilePackageComposer implements ProfilePackageComposer {
   private async askedAgain(
     stage: PackageStage,
     request: PackageRequest,
-  ): Promise<{ readonly check: PackageCheck | null; readonly costUsd: number }> {
+  ): Promise<{ readonly answer: CheckedOutput | null; readonly costUsd: number }> {
     try {
       const { output, costUsd } = await ask(stage, request);
-      return { check: output ? checkPackageOutput(request, output) : null, costUsd };
+      return { answer: output && { output, check: checkPackageOutput(request, output) }, costUsd };
     } catch (error) {
       this.onStageFailure(stage.model, error);
-      return { check: null, costUsd: 0 };
+      return { answer: null, costUsd: 0 };
     }
   }
 }

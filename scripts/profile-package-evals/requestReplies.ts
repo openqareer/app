@@ -1,9 +1,9 @@
 import { coachTurnInputSchema, type CoachTurnInput } from '../../server/domain/coach';
-import { profileTurn } from '../../server/domain/profilePackageTrigger';
+import { tellsAboutSelf } from '../../server/domain/profilePackageTrigger';
 import { withoutProfileRecital } from '../../server/domain/profileRecital';
 import { selectCoachPhase } from '../../server/orchestration/coachPhaseRouter';
 import { buildLiveProvider } from '../coach-evals/liveClients';
-import { REQUESTS } from './requests';
+import { LOOKALIKE_STORIES, REQUESTS } from './requests';
 import { STORIES } from './stories';
 
 /**
@@ -24,13 +24,15 @@ const words = (text: string): number => text.split(/\s+/u).filter(Boolean).lengt
 const items = (text: string): number =>
   text.split('\n').filter((line) => LIST_ITEM.test(line)).length;
 
+const only = process.argv.find((arg) => arg.startsWith('--id='))?.slice(5);
 const cases = [
   ...REQUESTS.map(({ id, text, minItems = 0 }) => ({ id, text, minItems, story: false })),
+  ...LOOKALIKE_STORIES.map(({ id, text }) => ({ id, text, minItems: 0, story: true })),
   ...STORIES.map(({ id, story }) => ({ id, text: story, minItems: 0, story: true })),
-];
+].filter(({ id }) => !only || id === only);
 
 async function answer({ id, text, minItems, story }: (typeof cases)[number]) {
-  const { collects, brief } = profileTurn(text);
+  const collects = tellsAboutSelf(text);
   const phase = selectCoachPhase({ content: text, previousPhase: null });
   const parsed = coachTurnInputSchema.parse({
     candidateReference: 'eval-profile-package',
@@ -39,21 +41,35 @@ async function answer({ id, text, minItems, story }: (typeof cases)[number]) {
     phase,
     activeRole: 'career_consultant',
     messages: [{ id: 'm1', role: 'user', content: text }],
-    knowledgeContext: { confirmedFacts: story ? [] : FACTS.map((statement, index) => ({ ref: `memory:f${index + 1}`, kind: 'fact' as const, domain: 'outcome' as const, statement, sourceRefs: [], sensitive: false })), documents: [], openQuestions: [] },
+    knowledgeContext: {
+      confirmedFacts: story
+        ? []
+        : FACTS.map((statement, index) => ({
+            ref: `memory:f${index + 1}`,
+            kind: 'fact' as const,
+            domain: 'outcome' as const,
+            statement,
+            sourceRefs: [],
+            sensitive: false,
+          })),
+      documents: [],
+      openQuestions: [],
+    },
   });
-  const input: CoachTurnInput = brief ? { ...parsed, profileEditsCard: true } : parsed;
+  const input: CoachTurnInput = collects ? { ...parsed, profileEditsCard: true } : parsed;
   const { result } = await provider.createTurn(input, crypto.randomUUID(), { split: 'reply' });
-  const shown = brief ? withoutProfileRecital(result.message) : result.message;
+  const shown = collects ? withoutProfileRecital(result.message) : result.message;
   const row = [
     shown === result.message ? 'цел' : 'урезан',
     id,
     collects ? 'пакет' : '—',
-    brief ? 'короткий' : 'полный',
+    story ? 'рассказ' : 'просьба',
     phase,
     `слов ${words(result.message)}→${words(shown)}`,
     `пунктов ${items(result.message)}→${items(shown)}${minItems > 0 ? ` (ждём ${minItems})` : ''}`,
   ].join(' | ');
-  return process.argv.includes('--text') ? `${row}\n${shown}\n` : row;
+  const cut = shown === result.message ? '' : `\nбыло: ${result.message}`;
+  return process.argv.includes('--text') ? `${row}\n${shown}${cut}\n` : `${row}${cut}`;
 }
 
 for (const outcome of await Promise.allSettled(cases.map(answer))) {
