@@ -2,6 +2,7 @@ import { extractTextDocument } from '../../workspace/documentText';
 import { extractPdfResume } from '../../workspace/pdfResume';
 import { parseResumeContent } from '../../workspace/resumeParser';
 import type { ParsedResume } from '../../workspace/resumeParserTypes';
+import { readableResumeText } from './foreignResumeText';
 import {
   EMPTY_BUILDER_RESUME,
   EMPTY_EDUCATION,
@@ -86,9 +87,19 @@ export function builderFromParsed(parsed: ParsedResume): BuilderResume {
   };
 }
 
+/** Первая строка вида «Lucía García»: общий разбор имён с диакритикой не узнаёт. */
+const NAME_LINE = /^\p{Lu}[\p{L}'’-]+(?: \p{Lu}[\p{L}'’.-]*){1,3}$/u;
+
+/** Text of a CV in any of the site's languages, laid into the builder's fields. */
+export function builderFromText(text: string): BuilderResume {
+  const resume = builderFromParsed(parseResumeContent(readableResumeText(text)));
+  const first = text.trimStart().split('\n', 1)[0].trim();
+  return resume.fullName || !NAME_LINE.test(first) ? resume : { ...resume, fullName: first };
+}
+
 /** PDF or DOCX, read entirely in the browser: the file never leaves the device. */
 export async function readResumeFile(file: File): Promise<BuilderResume> {
   const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
   const text = isPdf ? (await extractPdfResume(file)).text : await extractTextDocument(file);
-  return builderFromParsed(parseResumeContent(text));
+  return builderFromText(text);
 }

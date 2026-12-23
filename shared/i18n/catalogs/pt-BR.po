@@ -2926,7 +2926,7 @@ msgid "Браузер заблокировал окно входа {name}. Ра�
 msgstr "O navegador bloqueou a janela de login do {name}. Permita pop-ups neste site ou use o app do OpenQareer para computador."
 
 #. js-lingui-explicit-id
-#: src/features/site/resumeBuilder/useResumeBuilder.ts:122
+#: src/features/site/resumeBuilder/useResumeBuilder.ts:138
 msgid "Браузер не дал сохранить резюме перед регистрацией. Разрешите хранение данных сайта."
 msgstr "Seu navegador não deixou salvar o currículo antes do cadastro. Permita que o site armazene dados."
 
@@ -3176,7 +3176,7 @@ msgid "В документе найдены комментарии реценз�
 msgstr "O documento tem comentários do revisor {name}. Eles revelam quem participou de uma revisão interna. Risco: médio."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateRoutes.ts:469
+#: server/routes/candidateRoutes.ts:471
 msgid "В документе не нашлось ни одного факта для профиля. Проверьте файл или добавьте опыт вручную."
 msgstr "Não encontramos nenhum fato para o seu perfil no documento. Confira o arquivo ou adicione sua experiência manualmente."
 
@@ -4237,7 +4237,7 @@ msgid "Ваши роли"
 msgstr "Seus cargos"
 
 #. js-lingui-explicit-id
-#: server/routes/schemas.ts:109
+#: server/routes/schemas.ts:110
 #: src/features/site/EmailVerificationPage.tsx:84
 msgid "Введите 6 цифр из письма."
 msgstr "Digite os 6 dígitos do e-mail."
@@ -7671,7 +7671,7 @@ msgid "документы и банк"
 msgstr "papelada e banco"
 
 #. js-lingui-explicit-id
-#: server/routes/schemas.ts:43
+#: server/routes/schemas.ts:44
 msgid "Документы обновились, пока была открыта страница. Обновите страницу и примите действующую редакцию."
 msgstr "Os documentos foram atualizados enquanto a página estava aberta. Recarregue a página e aceite a versão atual."
 
@@ -15881,9 +15881,9 @@ msgstr "Não foi possível criar o currículo. Tente de novo."
 #: server/routes/resumeBuilderRoutes.ts:166
 #: src/features/b640/apply/ResumeBar.tsx:24
 #: src/features/b640/profile/roleResumeApi.ts:6
-#: src/features/site/resumeBuilder/resumeBuilderApi.ts:31
-#: src/features/site/resumeBuilder/resumeBuilderApi.ts:33
-#: src/features/site/resumeBuilder/useResumeBuilder.ts:136
+#: src/features/site/resumeBuilder/resumeBuilderApi.ts:35
+#: src/features/site/resumeBuilder/resumeBuilderApi.ts:37
+#: src/features/site/resumeBuilder/useResumeBuilder.ts:152
 msgid "Не удалось собрать файл. Попробуйте ещё раз."
 msgstr "Não foi possível criar o arquivo. Tente de novo."
 
@@ -16255,7 +16255,7 @@ msgid "Неверный статус контакта."
 msgstr "O status do contato não é válido."
 
 #. js-lingui-explicit-id
-#: server/routes/schemas.ts:73
+#: server/routes/schemas.ts:74
 msgid "Неверный часовой пояс IANA"
 msgstr "Fuso horário IANA inválido"
 
@@ -16333,7 +16333,7 @@ msgstr "Há algo errado com esta solicitação."
 
 #. js-lingui-explicit-id
 #: server/routes/authRoutes.ts:525
-#: server/routes/schemas.ts:83
+#: server/routes/schemas.ts:84
 msgid "Некорректный идентификатор сессии."
 msgstr "ID de sessão inválido."
 
@@ -16911,7 +16911,7 @@ msgid "Нужен контакт."
 msgstr "Escolha um contato."
 
 #. js-lingui-explicit-id
-#: server/routes/schemas.ts:177
+#: server/routes/schemas.ts:178
 msgid "Нужен либо файл целиком, либо идентификатор собранной загрузки."
 msgstr "Envie o arquivo inteiro ou o ID de um upload já montado."
 
@@ -17174,7 +17174,7 @@ msgid "Обновите анкету перед сохранением."
 msgstr "Atualize o questionário antes de salvar."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateRoutes.ts:746
+#: server/routes/candidateRoutes.ts:748
 msgid "Обновите приложение, чтобы сохранить резюме."
 msgstr "Atualize o aplicativo para salvar o currículo."
 
@@ -17792,6 +17792,11 @@ msgstr "Experiência no cargo"
 #: src/features/b640/hints/hintSteps.ts:99
 msgid "Опыт добавится оттуда, и вы увидите, что в профиле LinkedIn поправить."
 msgstr "Vamos adicionar sua experiência de lá e mostrar o que corrigir no seu perfil do LinkedIn."
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/useResumeBuilder.ts:93
+msgid "Опыт и учёбу в файле не нашли, ваш черновик на месте. Заполните шаги или загрузите другой файл."
+msgstr "Não encontramos experiência nem formação no arquivo: seu rascunho continua como estava. Preencha as etapas ou envie outro arquivo."
 
 #. js-lingui-explicit-id
 #: server/domain/vacancyRequirementLabel.ts:26
@@ -23512,7 +23517,7 @@ msgid "примерно, например 9"
 msgstr "aproximadamente, por exemplo 9"
 
 #. js-lingui-explicit-id
-#: server/routes/schemas.ts:36
+#: server/routes/schemas.ts:37
 msgid "Примите пользовательское соглашение, политику обработки персональных данных и согласие — без этого регистрация невозможна."
 msgstr "Aceite os termos de uso, a política de privacidade e o consentimento. Sem eles não é possível se cadastrar."
 
@@ -24004,7 +24009,7 @@ msgid "Проверка не началась. Попробуйте ещё ра�
 msgstr "A verificação não começou. Tente de novo."
 
 #. js-lingui-explicit-id
-#: src/features/site/resumeBuilder/useResumeBuilder.ts:109
+#: src/features/site/resumeBuilder/useResumeBuilder.ts:125
 msgid "Проверка не удалась. Вставьте текст вакансии."
 msgstr "A verificação falhou. Cole o texto da vaga."
 
@@ -26167,7 +26172,7 @@ msgid "Резюме прочитано, но сохранить не удало�
 msgstr "O currículo foi lido, mas não foi possível salvá-lo. Conecte de novo; o status da plataforma não mudou."
 
 #. js-lingui-explicit-id
-#: src/features/site/resumeBuilder/useResumeBuilder.ts:87
+#: src/features/site/resumeBuilder/useResumeBuilder.ts:103
 msgid "Резюме прочитано. Проверьте поля: где не хватает месяца и года, проверка на ATS подскажет."
 msgstr "Currículo lido. Confira os campos: a verificação ATS mostra onde faltam mês e ano."
 
@@ -31342,7 +31347,7 @@ msgid "Файл не открылся. Подойдёт запись в m4a, mp3
 msgstr "Não foi possível abrir o arquivo. Use uma gravação em m4a, mp3, wav ou ogg."
 
 #. js-lingui-explicit-id
-#: src/features/site/resumeBuilder/useResumeBuilder.ts:93
+#: src/features/site/resumeBuilder/useResumeBuilder.ts:109
 msgid "Файл не прочитался. Загрузите PDF или DOCX либо заполните шаги."
 msgstr "Não foi possível ler o arquivo. Envie um PDF ou DOCX ou preencha as etapas."
 

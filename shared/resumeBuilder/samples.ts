@@ -226,7 +226,7 @@ const SAMPLES: Readonly<Record<ResumeLanguage, BuilderResume>> = {
 /** Язык и лист файла для страны языка: для США Letter; русское резюме полей не получает. */
 export function resumeFormatFor(lang: ResumeLanguage): Pick<BuilderResume, 'lang' | 'paper'> {
   if (lang === 'ru') return { lang: undefined, paper: undefined };
-  return lang === 'en' ? { lang, paper: 'letter' } : { lang };
+  return { lang, paper: lang === 'en' ? 'letter' : 'a4' };
 }
 
 /** Образец на языке страницы. */

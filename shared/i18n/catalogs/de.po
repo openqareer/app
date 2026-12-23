@@ -2926,7 +2926,7 @@ msgid "Браузер заблокировал окно входа {name}. Ра�
 msgstr "Der Browser hat das {name}-Anmeldefenster blockiert. Erlauben Sie Pop-ups für diese Website oder nutzen Sie die OpenQareer-Desktop-App."
 
 #. js-lingui-explicit-id
-#: src/features/site/resumeBuilder/useResumeBuilder.ts:122
+#: src/features/site/resumeBuilder/useResumeBuilder.ts:138
 msgid "Браузер не дал сохранить резюме перед регистрацией. Разрешите хранение данных сайта."
 msgstr "Ihr Browser hat den Lebenslauf vor der Registrierung nicht gespeichert. Erlauben Sie die Datenspeicherung für diese Website."
 
@@ -3176,7 +3176,7 @@ msgid "В документе найдены комментарии реценз�
 msgstr "Das Dokument enthält Kommentare des Prüfers {name}. Sie verraten, wer an einer internen Prüfung beteiligt war. Risiko: mittel."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateRoutes.ts:469
+#: server/routes/candidateRoutes.ts:471
 msgid "В документе не нашлось ни одного факта для профиля. Проверьте файл или добавьте опыт вручную."
 msgstr "Im Dokument wurden keine Fakten für Ihr Profil gefunden. Prüfen Sie die Datei oder tragen Sie Ihre Erfahrung manuell ein."
 
@@ -4237,7 +4237,7 @@ msgid "Ваши роли"
 msgstr "Ihre Rollen"
 
 #. js-lingui-explicit-id
-#: server/routes/schemas.ts:109
+#: server/routes/schemas.ts:110
 #: src/features/site/EmailVerificationPage.tsx:84
 msgid "Введите 6 цифр из письма."
 msgstr "Geben Sie die 6 Ziffern aus der E-Mail ein."
@@ -7671,7 +7671,7 @@ msgid "документы и банк"
 msgstr "Unterlagen und Bank"
 
 #. js-lingui-explicit-id
-#: server/routes/schemas.ts:43
+#: server/routes/schemas.ts:44
 msgid "Документы обновились, пока была открыта страница. Обновите страницу и примите действующую редакцию."
 msgstr "Die Dokumente wurden aktualisiert, während die Seite geöffnet war. Laden Sie die Seite neu und akzeptieren Sie die aktuelle Fassung."
 
@@ -15881,9 +15881,9 @@ msgstr "Der Lebenslauf konnte nicht erstellt werden. Versuchen Sie es erneut."
 #: server/routes/resumeBuilderRoutes.ts:166
 #: src/features/b640/apply/ResumeBar.tsx:24
 #: src/features/b640/profile/roleResumeApi.ts:6
-#: src/features/site/resumeBuilder/resumeBuilderApi.ts:31
-#: src/features/site/resumeBuilder/resumeBuilderApi.ts:33
-#: src/features/site/resumeBuilder/useResumeBuilder.ts:136
+#: src/features/site/resumeBuilder/resumeBuilderApi.ts:35
+#: src/features/site/resumeBuilder/resumeBuilderApi.ts:37
+#: src/features/site/resumeBuilder/useResumeBuilder.ts:152
 msgid "Не удалось собрать файл. Попробуйте ещё раз."
 msgstr "Die Datei konnte nicht erstellt werden. Versuchen Sie es erneut."
 
@@ -16255,7 +16255,7 @@ msgid "Неверный статус контакта."
 msgstr "Dieser Kontaktstatus ist ungültig."
 
 #. js-lingui-explicit-id
-#: server/routes/schemas.ts:73
+#: server/routes/schemas.ts:74
 msgid "Неверный часовой пояс IANA"
 msgstr "Ungültige IANA-Zeitzone"
 
@@ -16333,7 +16333,7 @@ msgstr "Mit dieser Anfrage stimmt etwas nicht."
 
 #. js-lingui-explicit-id
 #: server/routes/authRoutes.ts:525
-#: server/routes/schemas.ts:83
+#: server/routes/schemas.ts:84
 msgid "Некорректный идентификатор сессии."
 msgstr "Ungültige Sitzungs-ID."
 
@@ -16911,7 +16911,7 @@ msgid "Нужен контакт."
 msgstr "Wählen Sie einen Kontakt."
 
 #. js-lingui-explicit-id
-#: server/routes/schemas.ts:177
+#: server/routes/schemas.ts:178
 msgid "Нужен либо файл целиком, либо идентификатор собранной загрузки."
 msgstr "Senden Sie entweder die ganze Datei oder die ID eines zusammengesetzten Uploads."
 
@@ -17174,7 +17174,7 @@ msgid "Обновите анкету перед сохранением."
 msgstr "Aktualisieren Sie den Fragebogen vor dem Speichern."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateRoutes.ts:746
+#: server/routes/candidateRoutes.ts:748
 msgid "Обновите приложение, чтобы сохранить резюме."
 msgstr "Aktualisieren Sie die App, um den Lebenslauf zu speichern."
 
@@ -17792,6 +17792,11 @@ msgstr "Erfahrung in der Rolle"
 #: src/features/b640/hints/hintSteps.ts:99
 msgid "Опыт добавится оттуда, и вы увидите, что в профиле LinkedIn поправить."
 msgstr "Wir übernehmen Ihre Erfahrung von dort und zeigen, was Sie in Ihrem LinkedIn-Profil korrigieren sollten."
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/useResumeBuilder.ts:93
+msgid "Опыт и учёбу в файле не нашли, ваш черновик на месте. Заполните шаги или загрузите другой файл."
+msgstr "In der Datei haben wir weder Berufserfahrung noch Ausbildung gefunden, Ihr Entwurf bleibt erhalten. Füllen Sie die Schritte aus oder laden Sie eine andere Datei hoch."
 
 #. js-lingui-explicit-id
 #: server/domain/vacancyRequirementLabel.ts:26
@@ -23512,7 +23517,7 @@ msgid "примерно, например 9"
 msgstr "ungefähr, zum Beispiel 9"
 
 #. js-lingui-explicit-id
-#: server/routes/schemas.ts:36
+#: server/routes/schemas.ts:37
 msgid "Примите пользовательское соглашение, политику обработки персональных данных и согласие — без этого регистрация невозможна."
 msgstr "Akzeptieren Sie die Nutzungsbedingungen, die Datenschutzerklärung und die Einwilligung. Ohne sie ist keine Registrierung möglich."
 
@@ -24004,7 +24009,7 @@ msgid "Проверка не началась. Попробуйте ещё ра�
 msgstr "Die Prüfung wurde nicht gestartet. Versuchen Sie es erneut."
 
 #. js-lingui-explicit-id
-#: src/features/site/resumeBuilder/useResumeBuilder.ts:109
+#: src/features/site/resumeBuilder/useResumeBuilder.ts:125
 msgid "Проверка не удалась. Вставьте текст вакансии."
 msgstr "Die Prüfung ist fehlgeschlagen. Fügen Sie den Stellentext ein."
 
@@ -26167,7 +26172,7 @@ msgid "Резюме прочитано, но сохранить не удало�
 msgstr "Der Lebenslauf wurde gelesen, konnte aber nicht gespeichert werden. Verbinden Sie erneut; der Status des Jobportals hat sich nicht geändert."
 
 #. js-lingui-explicit-id
-#: src/features/site/resumeBuilder/useResumeBuilder.ts:87
+#: src/features/site/resumeBuilder/useResumeBuilder.ts:103
 msgid "Резюме прочитано. Проверьте поля: где не хватает месяца и года, проверка на ATS подскажет."
 msgstr "Lebenslauf gelesen. Prüfen Sie die Felder: Die ATS-Prüfung zeigt, wo Monat und Jahr fehlen."
 
@@ -31342,7 +31347,7 @@ msgid "Файл не открылся. Подойдёт запись в m4a, mp3
 msgstr "Die Datei konnte nicht geöffnet werden. Verwenden Sie eine Aufnahme als m4a, mp3, wav oder ogg."
 
 #. js-lingui-explicit-id
-#: src/features/site/resumeBuilder/useResumeBuilder.ts:93
+#: src/features/site/resumeBuilder/useResumeBuilder.ts:109
 msgid "Файл не прочитался. Загрузите PDF или DOCX либо заполните шаги."
 msgstr "Die Datei ließ sich nicht lesen. Laden Sie ein PDF oder DOCX hoch oder füllen Sie die Schritte aus."
 

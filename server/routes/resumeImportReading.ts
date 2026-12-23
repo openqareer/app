@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import type { FastifyBaseLogger } from 'fastify';
 import { carriesProfileSubstance } from '../domain/resumeImport';
 import { preferStructuredResume } from '../domain/resumeStructuring';
+import { parsedFromBuilder } from '../domain/builderResumeImport';
 import { modelReaderProvenance, rulesReaderProvenance } from '../domain/resumeReaderProvenance';
 import type { ResumeReaderProvenance } from '../data/candidateStore';
 import {
@@ -57,6 +58,14 @@ export async function readForImport(
   body: z.infer<typeof resumeImportSchema>,
   log?: ImportLog,
 ): Promise<ImportReading> {
+  // B919: конструктор прислал поля — разбирать их обратно из текста незачем.
+  if (body.source === 'builder' && body.builder) {
+    const resume = parsedFromBuilder(body.builder, body.text);
+    return {
+      read: { resume, structuredBy: 'rules', reader: rulesReaderProvenance() },
+      refineWith: undefined,
+    };
+  }
   const structurer = resumeStructurerForCandidate(deps);
   if (!structurer || body.sourceReceipt) {
     return { read: await readResume(body.text, structurer), refineWith: undefined };

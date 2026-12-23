@@ -35,6 +35,14 @@ function message(reason: unknown, fallback: string): string {
   return reason instanceof Error && reason.message ? reason.message : fallback;
 }
 
+/** Есть ли в прочитанном хоть одно место работы или учёбы. */
+function hasWorkOrStudy(resume: BuilderResume): boolean {
+  return (
+    resume.jobs.some((job) => job.company.trim() || job.role.trim()) ||
+    resume.education.some((entry) => entry.school.trim())
+  );
+}
+
 /** Язык файла задаёт страница: немецкая страница отдаёт немецкий файл. */
 function pageResumeLanguage(): ResumeLanguage {
   const code = pageSiteCode();
@@ -49,11 +57,10 @@ export function useResumeBuilder(signedIn: boolean, onNavigate: (path: string) =
   const [sample] = useState(() => sampleBuilderResume(pageResumeLanguage()));
   const startsFilled = Boolean(stored && !isBlankBuilderResume(stored.resume));
   const [editing, setEditing] = useState(startsFilled);
-  // Файл, заказанный до регистрации, остаётся на языке, на котором его собирали.
-  const [resume, setResume] = useState<BuilderResume>(() => {
-    if (!startsFilled || !stored) return sample;
-    return stored.pendingExport ? stored.resume : { ...stored.resume, ...format };
-  });
+  // Заголовки и бумага — по языку страницы, набранный человеком текст остаётся как есть.
+  const [resume, setResume] = useState<BuilderResume>(() =>
+    startsFilled && stored ? { ...stored.resume, ...format } : sample,
+  );
   const [template, setTemplate] = useState<ResumeTemplate>(stored?.template ?? 'strict');
   const [step, setStep] = useState<BuilderStepId>('contacts');
   const [vacancyInput, setVacancyInput] = useState('');
@@ -80,7 +87,16 @@ export function useResumeBuilder(signedIn: boolean, onNavigate: (path: string) =
       try {
         // The PDF reader is heavy; it loads only when a visitor brings a file.
         const { readResumeFile } = await import('./resumeFromFile');
-        setResume({ ...(await readResumeFile(file)), ...format });
+        const read = await readResumeFile(file);
+        if (!hasWorkOrStudy(read)) {
+          setNotice(
+            t(
+              'Опыт и учёбу в файле не нашли, ваш черновик на месте. Заполните шаги или загрузите другой файл.',
+            ),
+          );
+          return;
+        }
+        setResume({ ...read, ...format });
         setEditing(true);
         setStep('contacts');
         setNotice(

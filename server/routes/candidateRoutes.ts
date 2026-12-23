@@ -458,7 +458,9 @@ function importRefusal(
 ) {
   const pdn = containsPdn(body.text);
   // Чек площадки присылает клиент: с паспортом или реквизитами он проверку не снимает.
-  const foreign = (!body.sourceReceipt || pdn) && !looksLikeResume(body.text);
+  // Поля конструктора — наша форма, чужим файлом они не бывают; ПДн вычищает план импорта.
+  const fromForm = body.source === 'builder' && Boolean(body.builder);
+  const foreign = !fromForm && (!body.sourceReceipt || pdn) && !looksLikeResume(body.text);
   if (foreign && (factCount > 0 || pdn)) {
     return { code: 'resume_not_recognized', message: NOT_A_RESUME_MESSAGE };
   }
