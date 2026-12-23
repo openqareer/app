@@ -480,6 +480,8 @@ describe('B891: замены — сначала видимые карточки,
     const report = createTextRecordReport({ info: (fields) => lines.push(fields) }, () => at);
     const tally = {
       checked: 5,
+      swept: 4,
+      more: true,
       replaced: 2,
       dead: 1,
       replaceMs: 30,
@@ -495,7 +497,16 @@ describe('B891: замены — сначала видимые карточки,
     at = 30 * 60_000;
     report.add(tally);
     expect(lines).toEqual([
-      { replaced: 6, dead: 3, msPerReplaced: 15, maxReplaceMs: 20, passFinished: false },
+      {
+        checked: 15,
+        swept: 12,
+        slices: 3,
+        replaced: 6,
+        dead: 3,
+        msPerReplaced: 15,
+        maxReplaceMs: 20,
+        passFinished: false,
+      },
     ]);
 
     report.flush();
@@ -544,9 +555,11 @@ describe('B891: шаг делит время между очередью зам�
     const step = () => {
       const from = clock;
       written.length = 0;
-      const { passFinished } = steps.step();
+      const { passFinished, more, swept: passed } = steps.step();
       return {
         passFinished,
+        more,
+        passed,
         written: [...written],
         elapsed: clock - from,
         swept: written.filter((id) => id.startsWith('cluster-ats-oracle')).length,
@@ -589,6 +602,17 @@ describe('B891: шаг делит время между очередью зам�
     expect(written).toHaveLength(6);
     expect(new Set(written).size).toBe(6);
     expect([first.passFinished, second.passFinished]).toEqual([false, true]);
+  });
+
+  it('доля говорит, осталась ли работа: круг не окончен или очередь не пуста', () => {
+    const founders = indices(6).map(seedReplaceable);
+    const step = timedRecords(1);
+    // Круг идёт по окну в одну строку, пока не кончится каталог.
+    expect(step()).toMatchObject({ more: false, passFinished: true, passed: 6 });
+    store.markExpired(founders, GONE_AT);
+
+    expect(step()).toMatchObject({ more: true, passed: 0 });
+    expect(step()).toMatchObject({ more: false });
   });
 
   it('круг на суточной паузе отдаёт всё время очереди', () => {
