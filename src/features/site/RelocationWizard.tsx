@@ -11,7 +11,12 @@ import {
 } from '../../../shared/countryFit/relocationEstimate';
 import { getCountryMobilityData } from '../../../shared/countryFit';
 import { t } from '../../../shared/i18n/t';
-import { citizenshipLabel, citizenshipOptions, destinationCountries } from './relocationLanguage';
+import {
+  citizenshipLabel,
+  citizenshipOptions,
+  destinationCountries,
+  relocationLocale,
+} from './relocationLanguage';
 import { relocationCurrencies } from './relocationQuery';
 
 export type RelocationDraft = Partial<Omit<RelocationAnswers, 'countries'>> & {
@@ -167,7 +172,7 @@ function MoneyStep({ draft, update }: StepProps) {
       <label className="rl-field">
         <span>{t('Валюта')}</span>
         <select
-          value={draft.netCurrency ?? 'EUR'}
+          value={draft.netCurrency ?? relocationLocale().currency}
           onChange={(event) => update({ netCurrency: event.target.value })}
         >
           {relocationCurrencies().map((currency) => (
@@ -308,7 +313,7 @@ function completeAnswers(draft: RelocationDraft): RelocationAnswers | undefined 
     english,
     family,
     netMonthly,
-    netCurrency: draft.netCurrency ?? 'EUR',
+    netCurrency: draft.netCurrency ?? relocationLocale().currency,
     countries: draft.countries,
   };
 }
@@ -336,7 +341,7 @@ interface RelocationWizardProps {
 
 export function RelocationWizard({ initial, onComplete }: RelocationWizardProps) {
   const [draft, setDraft] = useState<RelocationDraft>(
-    initial ?? { countries: [], netCurrency: 'EUR' },
+    initial ?? { countries: [], netCurrency: relocationLocale().currency },
   );
   const [step, setStep] = useState(initial ? RELOCATION_STEPS - 1 : 0);
   // Выбранная страна пропадает, если человек вернулся и назвал её своим гражданством.

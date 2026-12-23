@@ -14,7 +14,7 @@ import {
   destinationCountries,
   formatDate,
   formatMoney,
-  isRussianPage,
+  relocationLocale,
 } from './relocationLanguage';
 import { FAMILY_LABELS, PROFESSION_LABELS, countryName } from './RelocationWizard';
 import { hasTranslation, siteHref } from './siteHref';
@@ -33,7 +33,22 @@ const MARK_ICON: Readonly<Record<RequirementMark, () => React.ReactNode>> = {
   barrier: () => <XCircle size={16} weight="bold" aria-label={t('Препятствие')} />,
 };
 
-function OtherCurrency({ entered, needed }: { readonly entered: string; readonly needed: string }) {
+function OtherCurrency({
+  entered,
+  needed,
+  pending = false,
+}: {
+  readonly entered: string;
+  readonly needed: string;
+  readonly pending?: boolean;
+}) {
+  if (pending) {
+    return (
+      <div className="rl-money">
+        <span>{t('Пересчитываем в {needed}…', { needed })}</span>
+      </div>
+    );
+  }
   return (
     <div className="rl-money">
       <span>
@@ -70,7 +85,13 @@ function MoneyRow({
     );
   }
   if (money.kind === 'other_currency') {
-    return <OtherCurrency entered={answers.netCurrency} needed={money.currency} />;
+    return (
+      <OtherCurrency
+        entered={answers.netCurrency}
+        needed={money.currency}
+        pending={money.pending}
+      />
+    );
   }
   return (
     <div className="rl-money">
@@ -79,6 +100,9 @@ function MoneyRow({
           net: formatMoney(answers.netMonthly, answers.netCurrency),
           year: String(money.taxYear),
         })}
+        {money.rateDate
+          ? ` ${t('Курс Банка России на {date}.', { date: formatDate(money.rateDate) })}`
+          : null}
       </span>
       <b>≈ {formatMoney(money.grossMonthly, money.currency)}</b>
     </div>
@@ -162,7 +186,7 @@ export function answersSummary(answers: RelocationAnswers): string {
       ? t('без английского')
       : t('английский {level}', { level: answers.english }),
     // В других языках строчная буква ломает существительные (немецкий).
-    isRussianPage() ? family.toLowerCase() : family,
+    relocationLocale().lowercaseInSummary ? family.toLowerCase() : family,
     t('хочу {amount} на руки', {
       amount: formatMoney(answers.netMonthly, answers.netCurrency),
     }),

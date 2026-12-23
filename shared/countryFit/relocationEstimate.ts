@@ -4,6 +4,7 @@
  * gross salary needed for the net amount the candidate wants. A country without a verified path
  * gets an honest answer with the sources behind it, never an empty card.
  */
+import { convertAmount, sameCurrency, type CurrencyRates } from '../currencyRates';
 import { interfaceLanguage, interfaceLocale, t } from '../i18n/t';
 import { calculateAnnualPayroll } from '../taxCalculators';
 import { getCountryTaxData } from '../taxData';
@@ -60,9 +61,14 @@ export type RelocationMoney =
       readonly netMonthly: number;
       readonly currency: string;
       readonly taxYear: number;
+      /** Дата курса, если сумма читателя пересчитана из другой валюты. */
+      readonly rateDate?: string;
     }
   | { readonly kind: 'no_income_tax'; readonly currency: string; readonly taxYear: number }
-  | { readonly kind: 'other_currency'; readonly currency: string };
+  | { readonly kind: 'other_currency'; readonly currency: string; readonly pending?: true };
+
+/** Курсы для пересчёта; 'loading' — ещё не пришли, `undefined` — пересчёта нет. */
+export type RelocationRates = CurrencyRates | 'loading' | undefined;
 
 export interface RelocationCard {
   readonly countryCode: string;
@@ -306,20 +312,26 @@ export function relocationMoney(
   countryCode: string,
   netMonthly: number,
   netCurrency: string,
+  rates?: RelocationRates,
 ): RelocationMoney {
   const data = getCountryTaxData(countryCode);
   const noTax = calculateAnnualPayroll(countryCode, 120_000).netAnnualIncome === 120_000;
   if (noTax) return { kind: 'no_income_tax', currency: data.currency, taxYear: data.taxYear };
-  if (netCurrency.toUpperCase() !== data.currency)
-    return { kind: 'other_currency', currency: data.currency };
-  const grossMonthly = grossForNetMonthly(countryCode, netMonthly);
-  if (grossMonthly === null) return { kind: 'other_currency', currency: data.currency };
+  const missing = { kind: 'other_currency', currency: data.currency } as const;
+  const same = sameCurrency(netCurrency, data.currency);
+  if (!same && rates === 'loading') return { ...missing, pending: true };
+  const local = same
+    ? netMonthly
+    : convertAmount(netMonthly, netCurrency, data.currency, rates === 'loading' ? undefined : rates);
+  const grossMonthly = local === undefined ? null : grossForNetMonthly(countryCode, local);
+  if (grossMonthly === null) return missing;
   return {
     kind: 'gross',
     grossMonthly,
     netMonthly,
     currency: data.currency,
     taxYear: data.taxYear,
+    ...(!same && typeof rates === 'object' ? { rateDate: rates.date } : {}),
   };
 }
 
@@ -358,9 +370,10 @@ function noPathCard(
 export function estimateRelocationCountry(
   countryCode: string,
   answers: RelocationAnswers,
+  rates?: RelocationRates,
 ): RelocationCard {
   const profile = relocationProfile(answers);
-  const money = relocationMoney(countryCode, answers.netMonthly, answers.netCurrency);
+  const money = relocationMoney(countryCode, answers.netMonthly, answers.netCurrency, rates);
   const best = bestPath(countryCode, profile);
   if (!best) return noPathCard(countryCode, profile, money);
   const data = getCountryMobilityData(countryCode);
@@ -387,13 +400,16 @@ function cardRank(card: RelocationCard): number {
 }
 
 /** One card per picked country, the most open path first; ties keep the candidate's order. */
-export function estimateRelocation(answers: RelocationAnswers): RelocationCard[] {
+export function estimateRelocation(
+  answers: RelocationAnswers,
+  rates?: RelocationRates,
+): RelocationCard[] {
   const unique = [...new Set(answers.countries.map((code) => code.toUpperCase()))].slice(
     0,
     RELOCATION_MAX_COUNTRIES,
   );
   return unique
-    .map((code, index) => ({ card: estimateRelocationCountry(code, answers), index }))
+    .map((code, index) => ({ card: estimateRelocationCountry(code, answers, rates), index }))
     .sort((a, b) => cardRank(a.card) - cardRank(b.card) || a.index - b.index)
     .map(({ card }) => card);
 }

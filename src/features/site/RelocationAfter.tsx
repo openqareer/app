@@ -1,10 +1,9 @@
 /** Блоки под результатом: что после регистрации, куда дальше и вопросы. */
 import React from 'react';
 import { ArrowRight, Calculator, FileText, ListBullets, ShieldCheck } from '@phosphor-icons/react';
-import { grossForNetMonthly } from '../../../shared/countryFit/relocationEstimate';
 import { t } from '../../../shared/i18n/t';
-import { amountOf, relocationFacts } from './relocationFacts';
-import { destinationCountries, formatMoney, isRussianPage } from './relocationLanguage';
+import { destinationCountries, relocationLocale } from './relocationLanguage';
+import { relocationPaths, type RelocationQuestion } from './relocationPaths';
 import { countryName } from './RelocationWizard';
 import { hasTranslation, siteHref } from './siteHref';
 
@@ -64,80 +63,13 @@ export function AfterSignup() {
   );
 }
 
-// «Вакансии с релокацией» returns with a live /vacancies/relocation (410 for now).
-function nextLinks(): readonly (readonly [string, string])[] {
-  const calculator = [
-    '/tools/salary-calculator',
-    t('Калькулятор зарплаты на руки по странам'),
-  ] as const;
-  if (!isRussianPage()) {
-    const links = [
-      calculator,
-      ['/faq', t('Вопросы и ответы')],
-      ['/tariffs', t('Тарифы и что в них входит')],
-    ] as const;
-    return links.filter(([href]) => hasTranslation(href));
-  }
+export function relocationFaq(
+  citizenship: string = relocationLocale().citizenship,
+): readonly RelocationQuestion[] {
+  const { howToFind, questions } = relocationPaths(citizenship);
+  const countries = destinationCountries(citizenship).map(countryName).join(', ');
   return [
-    ['/vacancies/relocation', t('Вакансии с релокацией в открытом каталоге')],
-    calculator,
-    ['/salaries/germany', t('Зарплаты в Германии на руки')],
-    ['/tools/resume', t('Резюме для работодателя за рубежом')],
-    ['/tools/interview-questions', t('Вопросы на собеседовании')],
-    ['/faq#abroad', t('Все вопросы о переезде')],
-  ];
-}
-
-function salaryAnswer(): string {
-  const facts = relocationFacts();
-  return t(
-    'Например, с {gross} до налогов в Германии остаётся {net} на руки в месяц (ставки 2026 года). Чтобы получать {target} на руки, нужно около {needed} до налогов.',
-    {
-      gross: formatMoney(facts.germanGross, 'EUR'),
-      net: formatMoney(facts.germanNet, 'EUR'),
-      target: formatMoney(3_000, 'EUR'),
-      needed: formatMoney(grossForNetMonthly('DE', 3_000) ?? 0, 'EUR'),
-    },
-  );
-}
-
-type Question = readonly [string, string];
-
-function salaryQuestions(): readonly Question[] {
-  const facts = relocationFacts();
-  return [
-    [
-      t('Какая зарплата нужна для Blue Card в Германии?'),
-      t(
-        '{blueCard} в год до налогов по общему правилу и {reduced} для IT-специалистов без диплома и отдельных категорий, которые называют правила.',
-        { blueCard: amountOf(facts.blueCard), reduced: amountOf(facts.blueCardReduced) },
-      ),
-    ],
-    [
-      t('Можно ли переехать без оффера?'),
-      t(
-        'Да. Есть визы для поиска работы, например Chancenkarte в Германии, и удалённая работа за границей по визе цифрового кочевника.',
-      ),
-    ],
-    [
-      t('Откуда пороги зарплаты?'),
-      t(
-        'С официальных сайтов стран: make-it-in-germany.com, gov.uk, u.ae и других. Под каждой карточкой — ссылка и дата проверки.',
-      ),
-    ],
-    [t('Сколько я буду получать на руки?'), salaryAnswer()],
-  ];
-}
-
-export function relocationFaq(): readonly Question[] {
-  const countries = destinationCountries().map(countryName).join(', ');
-  return [
-    [
-      t('Как найти работу за границей?'),
-      t(
-        'Выберите путь переезда под ваш профиль. Это оффер компании с разрешением на работу, виза для поиска работы или удалённая работа из другой страны. Оценка показывает, какие пути открыты вам.',
-      ),
-    ],
+    [t('Как найти работу за границей?'), howToFind],
     [
       t('Это гарантия, что мне дадут визу?'),
       t(
@@ -151,19 +83,22 @@ export function relocationFaq(): readonly Question[] {
         { countries },
       ),
     ],
-    ...salaryQuestions(),
+    ...questions,
   ];
 }
 
-export function NextAndFaq() {
-  const faq = relocationFaq();
+export function NextAndFaq({ citizenship }: { readonly citizenship: string }) {
+  const faq = relocationFaq(citizenship);
   return (
     <section className="rl-s" aria-labelledby="rl-faq">
       <div className="ps-wrap">
         <nav className="rl-next" aria-label={t('Что дальше')}>
           <b>{t('Что дальше')}</b>
           <div>
-            {nextLinks().map(([href, text]) => (
+            {relocationLocale()
+              .nextLinks()
+              .filter(([href]) => hasTranslation(href))
+              .map(([href, text]) => (
               <a key={href} href={siteHref(href)}>
                 {text} <ArrowRight size={14} aria-hidden="true" />
               </a>

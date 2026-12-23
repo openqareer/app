@@ -24820,10 +24820,6 @@ msgid "Чтобы ответ пришёл быстрее"
 msgstr "Damit die Antwort schneller kommt"
 
 #. js-lingui-explicit-id
-msgid "{blueCard} в год до налогов по общему правилу и {reduced} для IT-специалистов без диплома и отдельных категорий, которые называют правила."
-msgstr "{blueCard} brutto pro Jahr nach der allgemeinen Regel und {reduced} für IT-Spezialisten ohne Hochschulabschluss sowie für bestimmte Gruppen, die die Vorschriften nennen."
-
-#. js-lingui-explicit-id
 msgid "{countries}. Если для страны нет проверенного правила, карточка так и говорит и даёт официальный источник."
 msgstr "{countries}. Gibt es für ein Land keine geprüfte Regel, steht das auf der Karte, zusammen mit der offiziellen Quelle."
 
@@ -24832,24 +24828,8 @@ msgid "Вакансии в стране"
 msgstr "Stellen im Land"
 
 #. js-lingui-explicit-id
-msgid "Вакансии с релокацией в открытом каталоге"
-msgstr "Stellen mit Relocation im offenen Katalog"
-
-#. js-lingui-explicit-id
 msgid "Вопросы о релокации"
 msgstr "Fragen zur Relocation"
-
-#. js-lingui-explicit-id
-msgid "Все вопросы о переезде"
-msgstr "Alle Fragen zum Umzug"
-
-#. js-lingui-explicit-id
-msgid "Выберите путь переезда под ваш профиль. Это оффер компании с разрешением на работу, виза для поиска работы или удалённая работа из другой страны. Оценка показывает, какие пути открыты вам."
-msgstr "Wählen Sie den Weg, der zu Ihrem Profil passt: ein Jobangebot mit Arbeitserlaubnis, ein Visum zur Arbeitssuche oder Remote-Arbeit aus einem anderen Land. Die Einschätzung zeigt, welche Wege Ihnen offenstehen."
-
-#. js-lingui-explicit-id
-msgid "Да. Есть визы для поиска работы, например Chancenkarte в Германии, и удалённая работа за границей по визе цифрового кочевника."
-msgstr "Ja. Es gibt Visa zur Arbeitssuche, etwa die Chancenkarte in Deutschland, und Remote-Arbeit im Ausland mit einem Visum für digitale Nomaden."
 
 #. js-lingui-explicit-id
 msgid "Документы и вакансии в стране"
@@ -24860,32 +24840,12 @@ msgid "Зарплата на руки и сравнение двух-трёх с
 msgstr "Nettogehalt und Vergleich von zwei bis drei Ländern nebeneinander."
 
 #. js-lingui-explicit-id
-msgid "Зарплаты в Германии на руки"
-msgstr "Nettogehälter in Deutschland"
-
-#. js-lingui-explicit-id
 msgid "Как найти работу за границей?"
 msgstr "Wie finde ich Arbeit im Ausland?"
 
 #. js-lingui-explicit-id
-msgid "Какая зарплата нужна для Blue Card в Германии?"
-msgstr "Welches Gehalt braucht man für die Blaue Karte EU in Deutschland?"
-
-#. js-lingui-explicit-id
 msgid "Какие страны вы оцениваете?"
 msgstr "Welche Länder bewerten Sie?"
-
-#. js-lingui-explicit-id
-msgid "Калькулятор зарплаты на руки по странам"
-msgstr "Brutto-Netto-Rechner nach Ländern"
-
-#. js-lingui-explicit-id
-msgid "Можно ли переехать без оффера?"
-msgstr "Ist ein Umzug ohne Jobangebot möglich?"
-
-#. js-lingui-explicit-id
-msgid "Например, с {gross} до налогов в Германии остаётся {net} на руки в месяц (ставки 2026 года). Чтобы получать {target} на руки, нужно около {needed} до налогов."
-msgstr "Beispiel: Von {gross} brutto bleiben in Deutschland {net} netto pro Monat (Sätze 2026). Für {target} netto braucht man etwa {needed} brutto."
 
 #. js-lingui-explicit-id
 msgid "Нет. Мы сверяем ваши ответы с официальными правилами и показываем, какие пути открыты. Решение принимает консульство или миграционная служба страны."
@@ -24900,32 +24860,12 @@ msgid "Ответы из шести вопросов уже будут в анк
 msgstr "Ihre Antworten auf die sechs Fragen stehen schon im Fragebogen, Sie müssen nicht neu anfangen."
 
 #. js-lingui-explicit-id
-msgid "Откуда пороги зарплаты?"
-msgstr "Woher stammen die Gehaltsschwellen?"
-
-#. js-lingui-explicit-id
 msgid "После регистрации"
 msgstr "Nach der Registrierung"
 
 #. js-lingui-explicit-id
-msgid "Резюме для работодателя за рубежом"
-msgstr "Lebenslauf für Arbeitgeber im Ausland"
-
-#. js-lingui-explicit-id
-msgid "С официальных сайтов стран: make-it-in-germany.com, gov.uk, u.ae и других. Под каждой карточкой — ссылка и дата проверки."
-msgstr "Von offiziellen Länderseiten: make-it-in-germany.com, gov.uk, u.ae und weiteren. Unter jeder Karte stehen Link und Prüfdatum."
-
-#. js-lingui-explicit-id
 msgid "С релокацией и спонсорством визы, с процентом совпадения с вашим резюме."
 msgstr "Mit Relocation und Visa-Sponsoring, mit Übereinstimmung zu Ihrem Lebenslauf in Prozent."
-
-#. js-lingui-explicit-id
-msgid "Сколько я буду получать на руки?"
-msgstr "Wie viel bleibt mir netto?"
-
-#. js-lingui-explicit-id
-msgid "Тарифы и что в них входит"
-msgstr "Tarife und Leistungen"
 
 #. js-lingui-explicit-id
 msgid "Что в вашем опыте и дипломе мешает и как это обойти."
@@ -24942,18 +24882,6 @@ msgstr "Umzugsrechnung"
 #. js-lingui-explicit-id
 msgid "Это гарантия, что мне дадут визу?"
 msgstr "Garantiert mir das ein Visum?"
-
-#. js-lingui-explicit-id
-msgid "Blue Card в Германии от {blueCard} в год до налогов ({reduced} для IT-специалистов без диплома и отдельных категорий); Chancenkarte от {funds} в месяц на счёте; удалёнка из ОАЭ — от {remote} дохода в месяц. Пороги из официальных правил 2026 года, проверены {date}."
-msgstr "Blaue Karte EU in Deutschland ab {blueCard} brutto pro Jahr ({reduced} für IT-Spezialisten ohne Hochschulabschluss und bestimmte Gruppen); Chancenkarte ab {funds} pro Monat auf dem Konto; Remote-Arbeit aus den VAE ab {remote} Einkommen pro Monat. Schwellenwerte aus den offiziellen Regeln 2026, geprüft am {date}."
-
-#. js-lingui-explicit-id
-msgid "relocation.lead.abroad"
-msgstr "Arbeiten im Ausland – passend zu Ihrem Profil."
-
-#. js-lingui-explicit-id
-msgid "Виза для поиска работы"
-msgstr "Visum zur Arbeitssuche"
 
 #. js-lingui-explicit-id
 msgid "Как найти работу за границей"
@@ -24976,32 +24904,12 @@ msgid "Оценка переезда · 6 вопросов · без регис�
 msgstr "Umzugscheck · 6 Fragen · ohne Anmeldung"
 
 #. js-lingui-explicit-id
-msgid "Приезжаете и ищете на месте. Например, Chancenkarte в Германии — от {amount} в месяц на счёте."
-msgstr "Sie reisen ein und suchen vor Ort. Beispiel: Chancenkarte in Deutschland – ab {amount} pro Monat auf dem Konto."
-
-#. js-lingui-explicit-id
-msgid "Работа за границей для россиян и не только."
-msgstr "Arbeiten im Ausland – für Ihre Staatsangehörigkeit und mehr."
-
-#. js-lingui-explicit-id
 msgid "Работа за границей и релокация, пути по странам | OpenQareer"
 msgstr "Arbeiten im Ausland und Relocation: Wege je Land | OpenQareer"
 
 #. js-lingui-explicit-id
 msgid "Работа за границей: в какую страну вы можете переехать"
 msgstr "Arbeiten im Ausland: In welches Land können Sie umziehen?"
-
-#. js-lingui-explicit-id
-msgid "Работаете на прежнего работодателя. Например, ОАЭ — от {amount} дохода в месяц."
-msgstr "Sie arbeiten weiter für Ihren bisherigen Arbeitgeber. Beispiel: VAE – ab {amount} Einkommen pro Monat."
-
-#. js-lingui-explicit-id
-msgid "Работодатель оформляет разрешение. Например, Blue Card в Германии — от {amount} в год."
-msgstr "Der Arbeitgeber holt die Erlaubnis ein. Beispiel: Blaue Karte EU in Deutschland – ab {amount} pro Jahr."
-
-#. js-lingui-explicit-id
-msgid "Удалёнка из другой страны"
-msgstr "Remote aus dem Ausland"
 
 #. js-lingui-explicit-id
 msgid "Хотите сравнить зарплаты после налогов?"
@@ -25064,6 +24972,10 @@ msgid "Источник:"
 msgstr "Quelle:"
 
 #. js-lingui-explicit-id
+msgid "Курс Банка России на {date}."
+msgstr "Wechselkurs der Bank Russlands vom {date}."
+
+#. js-lingui-explicit-id
 msgid "Можно сравнить до трёх стран"
 msgstr "Bis zu drei Länder vergleichbar"
 
@@ -25078,6 +24990,10 @@ msgstr "Zu prüfen"
 #. js-lingui-explicit-id
 msgid "Ответы: {summary}."
 msgstr "Antworten: {summary}."
+
+#. js-lingui-explicit-id
+msgid "Пересчитываем в {needed}…"
+msgstr "Umrechnung in {needed}…"
 
 #. js-lingui-explicit-id
 msgid "Полная оценка в Pro"
@@ -26734,6 +26650,138 @@ msgstr "Was Free und die kostenpflichtigen Tarife enthalten."
 #. js-lingui-explicit-id
 msgid "Что с моим резюме и данными?"
 msgstr "Was passiert mit Lebenslauf und Daten?"
+
+#. js-lingui-explicit-id
+msgid "relocation.lead.abroad"
+msgstr "Arbeiten im Ausland – passend zu Ihrem Profil."
+
+#. js-lingui-explicit-id
+msgid "Вакансии с релокацией в открытом каталоге"
+msgstr "Stellen mit Relocation im offenen Katalog"
+
+#. js-lingui-explicit-id
+msgid "Все вопросы о переезде"
+msgstr "Alle Fragen zum Umzug"
+
+#. js-lingui-explicit-id
+msgid "Зарплаты в Германии на руки"
+msgstr "Nettogehälter in Deutschland"
+
+#. js-lingui-explicit-id
+msgid "Калькулятор зарплаты на руки по странам"
+msgstr "Brutto-Netto-Rechner nach Ländern"
+
+#. js-lingui-explicit-id
+msgid "Работа за границей для россиян и не только."
+msgstr "Arbeiten im Ausland – für Ihre Staatsangehörigkeit und mehr."
+
+#. js-lingui-explicit-id
+msgid "Резюме для работодателя за рубежом"
+msgstr "Lebenslauf für Arbeitgeber im Ausland"
+
+#. js-lingui-explicit-id
+msgid "Тарифы и что в них входит"
+msgstr "Tarife und Leistungen"
+
+#. js-lingui-explicit-id
+msgid "{blueCard} в год до налогов по общему правилу и {reduced} для IT-специалистов без диплома и отдельных категорий, которые называют правила."
+msgstr "{blueCard} brutto pro Jahr nach der allgemeinen Regel und {reduced} für IT-Spezialisten ohne Hochschulabschluss sowie für bestimmte Gruppen, die die Vorschriften nennen."
+
+#. js-lingui-explicit-id
+msgid "Blue Card в Германии от {blueCard} в год до налогов ({reduced} для IT-специалистов без диплома и отдельных категорий); Chancenkarte от {funds} в месяц на счёте; удалёнка из ОАЭ — от {remote} дохода в месяц. Пороги из официальных правил 2026 года, проверены {date}."
+msgstr "Blaue Karte EU in Deutschland ab {blueCard} brutto pro Jahr ({reduced} für IT-Spezialisten ohne Hochschulabschluss und bestimmte Gruppen); Chancenkarte ab {funds} pro Monat auf dem Konto; Remote-Arbeit aus den VAE ab {remote} Einkommen pro Monat. Schwellenwerte aus den offiziellen Regeln 2026, geprüft am {date}."
+
+#. js-lingui-explicit-id
+msgid "Виза для поиска работы"
+msgstr "Visum zur Arbeitssuche"
+
+#. js-lingui-explicit-id
+msgid "Внутри ЕС разрешение на работу не нужно; Skilled Worker в Великобритании — от {skilled} в год до налогов; удалёнка из ОАЭ — от {remote} дохода в месяц. Официальные правила (europa.eu, gov.uk, u.ae), проверены {date}."
+msgstr "Innerhalb der EU ist keine Arbeitserlaubnis nötig; Skilled Worker in Großbritannien ab {skilled} brutto im Jahr; Remote-Arbeit aus den VAE ab {remote} Monatseinkommen. Offizielle Regeln (europa.eu, gov.uk, u.ae), geprüft am {date}."
+
+#. js-lingui-explicit-id
+msgid "Выберите путь переезда под ваш профиль. Внутри ЕС разрешение на работу не нужно, за пределами это оффер компании с разрешением или удалённая работа из другой страны. Оценка показывает, какие пути открыты вам."
+msgstr "Wählen Sie den Weg, der zu Ihrem Profil passt. Innerhalb der EU ist keine Arbeitserlaubnis nötig; außerhalb gibt es das Jobangebot mit Erlaubnis oder Remote-Arbeit aus einem anderen Land. Die Einschätzung zeigt, welche Wege Ihnen offenstehen."
+
+#. js-lingui-explicit-id
+msgid "Выберите путь переезда под ваш профиль. Это оффер компании с разрешением на работу, виза для поиска работы или удалённая работа из другой страны. Оценка показывает, какие пути открыты вам."
+msgstr "Wählen Sie den Weg, der zu Ihrem Profil passt: ein Jobangebot mit Arbeitserlaubnis, ein Visum zur Arbeitssuche oder Remote-Arbeit aus einem anderen Land. Die Einschätzung zeigt, welche Wege Ihnen offenstehen."
+
+#. js-lingui-explicit-id
+msgid "Да. Внутри ЕС можно приехать и искать работу на месте, а за пределами есть удалённая работа по визе цифрового кочевника."
+msgstr "Ja. Innerhalb der EU können Sie zuerst hinziehen und vor Ort suchen, außerhalb gibt es Remote-Arbeit mit einem Visum für digitale Nomaden."
+
+#. js-lingui-explicit-id
+msgid "Да. Есть визы для поиска работы, например Chancenkarte в Германии, и удалённая работа за границей по визе цифрового кочевника."
+msgstr "Ja. Es gibt Visa zur Arbeitssuche, etwa die Chancenkarte in Deutschland, und Remote-Arbeit im Ausland mit einem Visum für digitale Nomaden."
+
+#. js-lingui-explicit-id
+msgid "Какая зарплата нужна для Blue Card в Германии?"
+msgstr "Welches Gehalt braucht man für die Blaue Karte EU in Deutschland?"
+
+#. js-lingui-explicit-id
+msgid "Можно ли переехать без оффера?"
+msgstr "Ist ein Umzug ohne Jobangebot möglich?"
+
+#. js-lingui-explicit-id
+msgid "Например, с {gross} до налогов в Германии остаётся {net} на руки в месяц (ставки 2026 года). Чтобы получать {target} на руки, нужно около {needed} до налогов."
+msgstr "Beispiel: Von {gross} brutto bleiben in Deutschland {net} netto pro Monat (Sätze 2026). Für {target} netto braucht man etwa {needed} brutto."
+
+#. js-lingui-explicit-id
+msgid "Нет. Гражданин ЕС может искать работу и работать в любой стране союза без визы и разрешения на работу. Источник: europa.eu, проверено {date}."
+msgstr "Nein. EU-Bürger können in jedem EU-Land ohne Visum und Arbeitserlaubnis Arbeit suchen und arbeiten. Quelle: europa.eu, geprüft am {date}."
+
+#. js-lingui-explicit-id
+msgid "Нужна ли виза для работы в другой стране ЕС?"
+msgstr "Brauche ich ein Visum, um in einem anderen EU-Land zu arbeiten?"
+
+#. js-lingui-explicit-id
+msgid "Откуда пороги зарплаты?"
+msgstr "Woher stammen die Gehaltsschwellen?"
+
+#. js-lingui-explicit-id
+msgid "Оффер в стране вне ЕС"
+msgstr "Jobangebot außerhalb der EU"
+
+#. js-lingui-explicit-id
+msgid "Переезд внутри ЕС"
+msgstr "Umzug innerhalb der EU"
+
+#. js-lingui-explicit-id
+msgid "Приезжаете и ищете на месте. Например, Chancenkarte в Германии — от {amount} в месяц на счёте."
+msgstr "Sie reisen ein und suchen vor Ort. Beispiel: Chancenkarte in Deutschland – ab {amount} pro Monat auf dem Konto."
+
+#. js-lingui-explicit-id
+msgid "Работаете на прежнего работодателя. Например, ОАЭ — от {amount} дохода в месяц."
+msgstr "Sie arbeiten weiter für Ihren bisherigen Arbeitgeber. Beispiel: VAE – ab {amount} Einkommen pro Monat."
+
+#. js-lingui-explicit-id
+msgid "Работодатель оформляет разрешение. Например, Blue Card в Германии — от {amount} в год."
+msgstr "Der Arbeitgeber holt die Erlaubnis ein. Beispiel: Blaue Karte EU in Deutschland – ab {amount} pro Jahr."
+
+#. js-lingui-explicit-id
+msgid "Работодатель оформляет разрешение. Например, Skilled Worker в Великобритании — от {amount} в год."
+msgstr "Der Arbeitgeber beantragt die Erlaubnis. Zum Beispiel Skilled Worker in Großbritannien — ab {amount} im Jahr."
+
+#. js-lingui-explicit-id
+msgid "Разрешение не нужно: гражданин ЕС ищет работу и работает в любой стране союза."
+msgstr "Keine Erlaubnis nötig: EU-Bürger suchen und arbeiten in jedem EU-Land."
+
+#. js-lingui-explicit-id
+msgid "С официальных сайтов стран: gov.uk, u.ae и других. Под каждой карточкой — ссылка и дата проверки."
+msgstr "Von offiziellen Länderseiten: gov.uk, u.ae und anderen. Unter jeder Karte stehen der Link und das Prüfdatum."
+
+#. js-lingui-explicit-id
+msgid "С официальных сайтов стран: make-it-in-germany.com, gov.uk, u.ae и других. Под каждой карточкой — ссылка и дата проверки."
+msgstr "Von offiziellen Länderseiten: make-it-in-germany.com, gov.uk, u.ae und weiteren. Unter jeder Karte stehen Link und Prüfdatum."
+
+#. js-lingui-explicit-id
+msgid "Сколько я буду получать на руки?"
+msgstr "Wie viel bleibt mir netto?"
+
+#. js-lingui-explicit-id
+msgid "Удалёнка из другой страны"
+msgstr "Remote aus dem Ausland"
 
 #. js-lingui-explicit-id
 msgid "{label}, пункт {number}"

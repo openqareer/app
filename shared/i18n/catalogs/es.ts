@@ -6202,52 +6202,29 @@
 "Уведомления об откликах и интервью приходят в Telegram. Вопросы поддержки пишите на почту.":["Las notificaciones de candidaturas y entrevistas llegan por Telegram. Las preguntas a soporte, por correo."],\
 "Укажите email аккаунта.":["Indica el email de tu cuenta."],\
 "Чтобы ответ пришёл быстрее":["Para recibir respuesta antes"],\
-"{blueCard} в год до налогов по общему правилу и {reduced} для IT-специалистов без диплома и отдельных категорий, которые называют правила.":[["blueCard"]," brutos al año según la regla general y ",["reduced"]," para especialistas en IT sin título y las categorías específicas que indica la normativa."],\
 "{countries}. Если для страны нет проверенного правила, карточка так и говорит и даёт официальный источник.":[["countries"],". Si no hay una norma verificada para un país, la tarjeta lo dice y enlaza a la fuente oficial."],\
 "Вакансии в стране":["Ofertas en el país"],\
-"Вакансии с релокацией в открытом каталоге":["Ofertas con reubicación en el catálogo abierto"],\
 "Вопросы о релокации":["Preguntas sobre reubicación"],\
-"Все вопросы о переезде":["Todas las preguntas sobre mudanza"],\
-"Выберите путь переезда под ваш профиль. Это оффер компании с разрешением на работу, виза для поиска работы или удалённая работа из другой страны. Оценка показывает, какие пути открыты вам.":["Elige la vía de mudanza que se ajusta a tu perfil: una oferta de una empresa con permiso de trabajo, un visado para buscar empleo o teletrabajo desde otro país. La estimación muestra qué vías tienes abiertas."],\
-"Да. Есть визы для поиска работы, например Chancenkarte в Германии, и удалённая работа за границей по визе цифрового кочевника.":["Sí. Hay visados para buscar empleo, como la Chancenkarte en Alemania, y puedes teletrabajar en el extranjero con un visado de nómada digital."],\
 "Документы и вакансии в стране":["Documentos y ofertas en el país"],\
 "Зарплата на руки и сравнение двух-трёх стран рядом.":["Salario neto y comparación de dos o tres países."],\
-"Зарплаты в Германии на руки":["Salarios netos en Alemania"],\
 "Как найти работу за границей?":["¿Cómo encontrar trabajo en el extranjero?"],\
-"Какая зарплата нужна для Blue Card в Германии?":["¿Qué salario exige la Blue Card en Alemania?"],\
 "Какие страны вы оцениваете?":["¿Qué países evaluáis?"],\
-"Калькулятор зарплаты на руки по странам":["Calculadora de salario neto por país"],\
-"Можно ли переехать без оффера?":["¿Puedo mudarme sin una oferta de trabajo?"],\
-"Например, с {gross} до налогов в Германии остаётся {net} на руки в месяц (ставки 2026 года). Чтобы получать {target} на руки, нужно около {needed} до налогов.":["Por ejemplo, de ",["gross"]," brutos en Alemania quedan ",["net"]," netos al mes (tipos de 2026). Para cobrar ",["target"]," netos necesitas unos ",["needed"]," brutos."],\
 "Нет. Мы сверяем ваши ответы с официальными правилами и показываем, какие пути открыты. Решение принимает консульство или миграционная служба страны.":["No. Contrastamos tus respuestas con la normativa oficial y mostramos qué vías tienes abiertas. La decisión la toma el consulado o el servicio de migración del país."],\
 "Ограничения профиля":["Limitaciones del perfil"],\
 "Ответы из шести вопросов уже будут в анкете, начинать заново не придётся.":["Tus respuestas a las seis preguntas ya estarán en el formulario: no tendrás que empezar de cero."],\
-"Откуда пороги зарплаты?":["¿De dónde salen los umbrales salariales?"],\
 "После регистрации":["Tras registrarte"],\
-"Резюме для работодателя за рубежом":["Currículum para un empleador extranjero"],\
-"С официальных сайтов стран: make-it-in-germany.com, gov.uk, u.ae и других. Под каждой карточкой — ссылка и дата проверки.":["De webs oficiales de cada país: make-it-in-germany.com, gov.uk, u.ae y otras. Bajo cada tarjeta están el enlace y la fecha de comprobación."],\
 "С релокацией и спонсорством визы, с процентом совпадения с вашим резюме.":["Con reubicación y patrocinio de visado, y el porcentaje de coincidencia con tu currículum."],\
-"Сколько я буду получать на руки?":["¿Cuánto cobraré neto?"],\
-"Тарифы и что в них входит":["Planes y qué incluyen"],\
 "Что в вашем опыте и дипломе мешает и как это обойти.":["Qué frena en tu experiencia y tu título, y cómo resolverlo."],\
 "Что нужно для вашего пути и для семьи, по официальным источникам.":["Qué exigen tu vía y tu familia, según fuentes oficiales."],\
 "Экономика переезда":["Las cuentas de la mudanza"],\
 "Это гарантия, что мне дадут визу?":["¿Me garantiza esto que me darán el visado?"],\
-"Blue Card в Германии от {blueCard} в год до налогов ({reduced} для IT-специалистов без диплома и отдельных категорий); Chancenkarte от {funds} в месяц на счёте; удалёнка из ОАЭ — от {remote} дохода в месяц. Пороги из официальных правил 2026 года, проверены {date}.":["La Blue Card en Alemania parte de ",["blueCard"]," brutos al año (",["reduced"]," para especialistas en IT sin título y categorías específicas); la Chancenkarte, de ",["funds"]," al mes en cuenta; teletrabajo desde los EAU, de ",["remote"]," de ingresos al mes. Umbrales de la normativa oficial de 2026, comprobados el ",["date"],"."],\
-"relocation.lead.abroad":["Trabajo en el extranjero según tu perfil."],\
-"Виза для поиска работы":["Visado para buscar empleo"],\
 "Как найти работу за границей":["Cómo encontrar trabajo en el extranjero"],\
 "Как уезжают работать":["Cómo se va la gente a trabajar fuera"],\
 "Коротко:":["En resumen:"],\
 "Не рейтинг «лучших стран», а пути релокации, которые открыты именно вам, с вашим гражданством, профессией, языком и семьёй. По официальным правилам 2026 года, у каждой цифры есть источник.":["No es un ranking de «los mejores países», sino las vías de reubicación abiertas para ti, con tu nacionalidad, profesión, idioma y familia. Según la normativa oficial de 2026, y cada cifra tiene su fuente."],\
 "Оценка переезда · 6 вопросов · без регистрации":["Estimación de mudanza · 6 preguntas · sin registro"],\
-"Приезжаете и ищете на месте. Например, Chancenkarte в Германии — от {amount} в месяц на счёте.":["Llegas y buscas allí. Por ejemplo, la Chancenkarte en Alemania: desde ",["amount"]," al mes en cuenta."],\
-"Работа за границей для россиян и не только.":["Trabajar en el extranjero según tu nacionalidad."],\
 "Работа за границей и релокация, пути по странам | OpenQareer":["Trabajar en el extranjero y reubicación: vías por país | OpenQareer"],\
 "Работа за границей: в какую страну вы можете переехать":["Trabajar en el extranjero: a qué país puedes mudarte"],\
-"Работаете на прежнего работодателя. Например, ОАЭ — от {amount} дохода в месяц.":["Sigues con tu empleador actual. Por ejemplo, en los EAU: desde ",["amount"]," de ingresos al mes."],\
-"Работодатель оформляет разрешение. Например, Blue Card в Германии — от {amount} в год.":["El empleador tramita el permiso. Por ejemplo, la Blue Card en Alemania: desde ",["amount"]," al año."],\
-"Удалёнка из другой страны":["Teletrabajo desde otro país"],\
 "Хотите сравнить зарплаты после налогов?":["¿Quieres comparar sueldos después de impuestos?"],\
 "Шесть вопросов о работе за границей. По каждой стране лучший путь релокации, требования с официальным источником и зарплата до налогов.":["Seis preguntas sobre trabajar en el extranjero. Para cada país, la mejor vía de reubicación, requisitos con fuente oficial y salario bruto."],\
 " · лучше всего подходит":[" · la mejor opción"],\
@@ -6263,10 +6240,12 @@
 "Два пути, которые вам открыты":["Dos vías abiertas para ti"],\
 "Добавить страну":["Añadir país"],\
 "Источник:":["Fuente:"],\
+"Курс Банка России на {date}.":["Tipo de cambio del Banco de Rusia a ",["date"],"."],\
 "Можно сравнить до трёх стран":["Puedes comparar hasta tres países"],\
 "Налога на доход нет: на руки":["Sin impuesto sobre la renta: neto"],\
 "Нужно проверить":["Por comprobar"],\
 "Ответы: {summary}.":["Respuestas: ",["summary"],"."],\
+"Пересчитываем в {needed}…":["Convirtiendo a ",["needed"],"…"],\
 "Полная оценка в Pro":["Estimación completa en Pro"],\
 "Полная оценка переезда с документами и ограничениями профиля доступна в Pro.":["La estimación completa de tu mudanza, con documentos y limitaciones del perfil, está disponible en Pro."],\
 "Посчитать в {needed}":["Calcular en ",["needed"]],\
@@ -6681,6 +6660,39 @@
 "Хочу в компанию и адаптация на новом месте":["Empresas objetivo y adaptación al nuevo puesto"],\
 "Что входит в бесплатный и платные тарифы.":["Qué incluyen el plan gratuito y los de pago."],\
 "Что с моим резюме и данными?":["¿Qué pasa con mi currículum y mis datos?"],\
+"relocation.lead.abroad":["Trabajo en el extranjero según tu perfil."],\
+"Вакансии с релокацией в открытом каталоге":["Ofertas con reubicación en el catálogo abierto"],\
+"Все вопросы о переезде":["Todas las preguntas sobre mudanza"],\
+"Зарплаты в Германии на руки":["Salarios netos en Alemania"],\
+"Калькулятор зарплаты на руки по странам":["Calculadora de salario neto por país"],\
+"Работа за границей для россиян и не только.":["Trabajar en el extranjero según tu nacionalidad."],\
+"Резюме для работодателя за рубежом":["Currículum para un empleador extranjero"],\
+"Тарифы и что в них входит":["Planes y qué incluyen"],\
+"{blueCard} в год до налогов по общему правилу и {reduced} для IT-специалистов без диплома и отдельных категорий, которые называют правила.":[["blueCard"]," brutos al año según la regla general y ",["reduced"]," para especialistas en IT sin título y las categorías específicas que indica la normativa."],\
+"Blue Card в Германии от {blueCard} в год до налогов ({reduced} для IT-специалистов без диплома и отдельных категорий); Chancenkarte от {funds} в месяц на счёте; удалёнка из ОАЭ — от {remote} дохода в месяц. Пороги из официальных правил 2026 года, проверены {date}.":["La Blue Card en Alemania parte de ",["blueCard"]," brutos al año (",["reduced"]," para especialistas en IT sin título y categorías específicas); la Chancenkarte, de ",["funds"]," al mes en cuenta; teletrabajo desde los EAU, de ",["remote"]," de ingresos al mes. Umbrales de la normativa oficial de 2026, comprobados el ",["date"],"."],\
+"Виза для поиска работы":["Visado para buscar empleo"],\
+"Внутри ЕС разрешение на работу не нужно; Skilled Worker в Великобритании — от {skilled} в год до налогов; удалёнка из ОАЭ — от {remote} дохода в месяц. Официальные правила (europa.eu, gov.uk, u.ae), проверены {date}.":["Dentro de la UE no hace falta permiso de trabajo; Skilled Worker en el Reino Unido desde ",["skilled"]," brutos al año; teletrabajo desde los EAU desde ",["remote"]," de ingresos al mes. Normas oficiales (europa.eu, gov.uk, u.ae), revisadas el ",["date"],"."],\
+"Выберите путь переезда под ваш профиль. Внутри ЕС разрешение на работу не нужно, за пределами это оффер компании с разрешением или удалённая работа из другой страны. Оценка показывает, какие пути открыты вам.":["Elige la vía que encaja con tu perfil. Dentro de la UE no hace falta permiso de trabajo; fuera, está la oferta de empresa con permiso o el teletrabajo desde otro país. La evaluación muestra qué vías tienes abiertas."],\
+"Выберите путь переезда под ваш профиль. Это оффер компании с разрешением на работу, виза для поиска работы или удалённая работа из другой страны. Оценка показывает, какие пути открыты вам.":["Elige la vía de mudanza que se ajusta a tu perfil: una oferta de una empresa con permiso de trabajo, un visado para buscar empleo o teletrabajo desde otro país. La estimación muestra qué vías tienes abiertas."],\
+"Да. Внутри ЕС можно приехать и искать работу на месте, а за пределами есть удалённая работа по визе цифрового кочевника.":["Sí. Dentro de la UE puedes ir y buscar trabajo allí, y fuera existe el teletrabajo con visado de nómada digital."],\
+"Да. Есть визы для поиска работы, например Chancenkarte в Германии, и удалённая работа за границей по визе цифрового кочевника.":["Sí. Hay visados para buscar empleo, como la Chancenkarte en Alemania, y puedes teletrabajar en el extranjero con un visado de nómada digital."],\
+"Какая зарплата нужна для Blue Card в Германии?":["¿Qué salario exige la Blue Card en Alemania?"],\
+"Можно ли переехать без оффера?":["¿Puedo mudarme sin una oferta de trabajo?"],\
+"Например, с {gross} до налогов в Германии остаётся {net} на руки в месяц (ставки 2026 года). Чтобы получать {target} на руки, нужно около {needed} до налогов.":["Por ejemplo, de ",["gross"]," brutos en Alemania quedan ",["net"]," netos al mes (tipos de 2026). Para cobrar ",["target"]," netos necesitas unos ",["needed"]," brutos."],\
+"Нет. Гражданин ЕС может искать работу и работать в любой стране союза без визы и разрешения на работу. Источник: europa.eu, проверено {date}.":["No. Los ciudadanos de la UE pueden buscar empleo y trabajar en cualquier país de la Unión sin visado ni permiso de trabajo. Fuente: europa.eu, revisado el ",["date"],"."],\
+"Нужна ли виза для работы в другой стране ЕС?":["¿Necesito visado para trabajar en otro país de la UE?"],\
+"Откуда пороги зарплаты?":["¿De dónde salen los umbrales salariales?"],\
+"Оффер в стране вне ЕС":["Oferta en un país fuera de la UE"],\
+"Переезд внутри ЕС":["Mudanza dentro de la UE"],\
+"Приезжаете и ищете на месте. Например, Chancenkarte в Германии — от {amount} в месяц на счёте.":["Llegas y buscas allí. Por ejemplo, la Chancenkarte en Alemania: desde ",["amount"]," al mes en cuenta."],\
+"Работаете на прежнего работодателя. Например, ОАЭ — от {amount} дохода в месяц.":["Sigues con tu empleador actual. Por ejemplo, en los EAU: desde ",["amount"]," de ingresos al mes."],\
+"Работодатель оформляет разрешение. Например, Blue Card в Германии — от {amount} в год.":["El empleador tramita el permiso. Por ejemplo, la Blue Card en Alemania: desde ",["amount"]," al año."],\
+"Работодатель оформляет разрешение. Например, Skilled Worker в Великобритании — от {amount} в год.":["La empresa tramita el permiso. Por ejemplo, Skilled Worker en el Reino Unido: desde ",["amount"]," al año."],\
+"Разрешение не нужно: гражданин ЕС ищет работу и работает в любой стране союза.":["No hace falta permiso: un ciudadano de la UE busca y trabaja en cualquier país de la Unión."],\
+"С официальных сайтов стран: gov.uk, u.ae и других. Под каждой карточкой — ссылка и дата проверки.":["De las webs oficiales de cada país: gov.uk, u.ae y otras. Bajo cada tarjeta están el enlace y la fecha de revisión."],\
+"С официальных сайтов стран: make-it-in-germany.com, gov.uk, u.ae и других. Под каждой карточкой — ссылка и дата проверки.":["De webs oficiales de cada país: make-it-in-germany.com, gov.uk, u.ae y otras. Bajo cada tarjeta están el enlace y la fecha de comprobación."],\
+"Сколько я буду получать на руки?":["¿Cuánto cobraré neto?"],\
+"Удалёнка из другой страны":["Teletrabajo desde otro país"],\
 "{label}, пункт {number}":[["label"],", punto ",["number"]],\
 "Удалить пункт {number}":["Eliminar punto ",["number"]],\
 "3–5 пунктов: глагол, что сделали, цифра.":["3–5 puntos: verbo, qué hiciste, cifra."],\

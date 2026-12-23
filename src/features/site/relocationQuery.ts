@@ -10,13 +10,12 @@ import {
   type RelocationAnswers,
 } from '../../../shared/countryFit/relocationEstimate';
 import { getCountryTaxData } from '../../../shared/taxData';
-import { citizenshipOptions, destinationCountries } from './relocationLanguage';
+import { citizenshipOptions, destinationCountries, relocationLocale } from './relocationLanguage';
 
 export const RELOCATION_PATH = '/tools/relocation';
 export function relocationCurrencies(): readonly string[] {
-  return [
-    ...new Set(['EUR', ...destinationCountries().map((code) => getCountryTaxData(code).currency)]),
-  ];
+  const taxed = destinationCountries().map((code) => getCountryTaxData(code).currency);
+  return [...new Set([relocationLocale().currency, 'EUR', ...taxed])];
 }
 const MAX_NET_MONTHLY = 100_000_000;
 

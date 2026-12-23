@@ -7,11 +7,13 @@ import {
 import { PublicFooter, PublicHeader } from './PublicSiteChrome';
 import { t } from '../../../shared/i18n/t';
 import { AfterSignup, NextAndFaq } from './RelocationAfter';
-import { amountOf, relocationFacts } from './relocationFacts';
+import { relocationFacts } from './relocationFacts';
 import { RelocationResults } from './RelocationResults';
 import { RelocationWizard } from './RelocationWizard';
-import { formatDate, isRussianPage, relocationExample } from './relocationLanguage';
+import { relocationExample, relocationLocale } from './relocationLanguage';
+import { relocationPaths } from './relocationPaths';
 import { hasTranslation, siteHref } from './siteHref';
+import { useRelocationRates } from './useRelocationRates';
 import { RELOCATION_PATH, parseRelocationQuery, relocationQuery } from './relocationQuery';
 import { ToolCrumbs } from './ToolCrumbs';
 
@@ -27,15 +29,11 @@ function readAnswersFromLocation(): RelocationAnswers | undefined {
   return parseRelocationQuery(window.location.search);
 }
 
-/** Слоган про россиян — только для русской страницы. */
 function heroLead(): string {
-  const opening = isRussianPage()
-    ? t('Работа за границей для россиян и не только.')
-    : t({ id: 'relocation.lead.abroad', message: 'Работа за границей под ваш профиль.' });
   const body = t(
     'Не рейтинг «лучших стран», а пути релокации, которые открыты именно вам, с вашим гражданством, профессией, языком и семьёй. По официальным правилам 2026 года, у каждой цифры есть источник.',
   );
-  return `${opening} ${body}`;
+  return `${relocationLocale().opening()} ${body}`;
 }
 
 function Hero({
@@ -93,54 +91,22 @@ function Way({
   );
 }
 
-function waysSummary(facts: ReturnType<typeof relocationFacts>): string {
-  return t(
-    'Blue Card в Германии от {blueCard} в год до налогов ({reduced} для IT-специалистов без диплома и отдельных категорий); Chancenkarte от {funds} в месяц на счёте; удалёнка из ОАЭ — от {remote} дохода в месяц. Пороги из официальных правил 2026 года, проверены {date}.',
-    {
-      blueCard: amountOf(facts.blueCard),
-      reduced: amountOf(facts.blueCardReduced),
-      funds: amountOf(facts.opportunity),
-      remote: amountOf(facts.uaeRemote),
-      date: formatDate(facts.checkedAt),
-    },
-  );
-}
+const WAY_ICONS = { offer: FileText, search: Target, remote: Globe } as const;
 
-function ThreeWays() {
-  const facts = relocationFacts();
+function ThreeWays({ citizenship }: { readonly citizenship: string }) {
+  const { ways, summary } = relocationPaths(citizenship);
   return (
     <section className="rl-s" aria-labelledby="rl-ways">
       <div className="ps-wrap">
         <span className="ps-label">{t('Как уезжают работать')}</span>
         <h2 id="rl-ways">{t('Как найти работу за границей')}</h2>
         <div className="rl-paths">
-          <Way
-            icon={FileText}
-            title={t('Переезд под оффер компании')}
-            text={t(
-              'Работодатель оформляет разрешение. Например, Blue Card в Германии — от {amount} в год.',
-              { amount: amountOf(facts.blueCard) },
-            )}
-          />
-          <Way
-            icon={Target}
-            title={t('Виза для поиска работы')}
-            text={t(
-              'Приезжаете и ищете на месте. Например, Chancenkarte в Германии — от {amount} в месяц на счёте.',
-              { amount: amountOf(facts.opportunity) },
-            )}
-          />
-          <Way
-            icon={Globe}
-            title={t('Удалёнка из другой страны')}
-            text={t(
-              'Работаете на прежнего работодателя. Например, ОАЭ — от {amount} дохода в месяц.',
-              { amount: amountOf(facts.uaeRemote) },
-            )}
-          />
+          {ways.map(({ kind, title, text }) => (
+            <Way key={kind} icon={WAY_ICONS[kind]} title={title} text={text} />
+          ))}
         </div>
         <p className="rl-answer">
-          <b>{t('Коротко:')}</b> {waysSummary(facts)}
+          <b>{t('Коротко:')}</b> {summary}
         </p>
       </div>
     </section>
@@ -155,7 +121,8 @@ function Crumbs() {
 function useRelocationAnswers() {
   const [answers, setAnswers] = useState<RelocationAnswers | undefined>(readAnswersFromLocation);
   const shown = useMemo(() => answers ?? relocationExample(), [answers]);
-  const cards = useMemo(() => estimateRelocation(shown), [shown]);
+  const rates = useRelocationRates(relocationLocale().converts);
+  const cards = useMemo(() => estimateRelocation(shown, rates), [shown, rates]);
   useEffect(() => {
     document.title = relocationTitle();
   }, []);
@@ -211,7 +178,7 @@ export function RelocationPage({
       <main id="main" className="ym-hide-content">
         <Crumbs />
         <Hero answers={answers} onComplete={complete} />
-        <ThreeWays />
+        <ThreeWays citizenship={shown.citizenship} />
         <RelocationResults
           answers={shown}
           cards={cards}
@@ -220,7 +187,7 @@ export function RelocationPage({
           onCountriesChange={(countries) => remember({ ...shown, countries })}
         />
         <AfterSignup />
-        <NextAndFaq />
+        <NextAndFaq citizenship={shown.citizenship} />
       </main>
       <PublicFooter onNavigate={onNavigate} onLanding={false} signedIn={signedIn} planBar />
     </div>
