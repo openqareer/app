@@ -6,7 +6,7 @@ const REASONS = {
   'словарь, а не текст в коде': ['shared/i18n/catalogs/{de,en,es,fr,pt-BR}.ts'],
   'название языка на нём самом': [
     'shared/i18n/language.ts#INTERFACE_LANGUAGE_NAMES',
-    'shared/siteLanguages.ts#SITE_LANGUAGES',
+    'shared/siteLanguages.ts#LANGUAGE_PAGES',
   ],
   'на каждом языке своя запись, словарь ещё не загружен': [
     'src/features/b640/CabinetB640Bootstrap.tsx#OPENING',
