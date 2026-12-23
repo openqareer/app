@@ -5,11 +5,12 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { loadMixedCatalogPage } from './catalogEmployerMix';
-import { languageList } from './catalogLanguageList';
-import { TITLE_KEY_CAP, TITLE_SCAN_MS } from './catalogTitleSearch';
+import { languageList, type PlaceCursors } from './catalogLanguageList';
+import { TITLE_KEY_CAP, TITLE_REQUEST_MS } from './catalogTitleSearch';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 import type { CatalogEntriesQuery } from './vacancyCatalogProjection';
+import { CATALOG_PAGE_SIZE } from './vacancyCatalogPage';
 
 const directories: string[] = [];
 const stores: SqliteVacancyPoolStore[] = [];
@@ -22,13 +23,16 @@ afterEach(() => {
 });
 
 /** Новее — больший индекс: список идёт от новых к старым. */
-const cluster = (index: number, title: string, city = 'Paris'): VacancyCluster => ({
+const cluster = (
+  index: number,
+  [title, city = 'Paris', company = `Acme ${index}`]: Titles[number],
+): VacancyCluster => ({
   id: `cluster-${index}`,
   canonicalTitle: title,
-  canonicalCompany: `Acme ${index}`,
+  canonicalCompany: company,
   canonicalLocation: city,
   isRemote: false,
-  descriptionSummary: 'Описание',
+  descriptionSummary: 'We build products that our customers use every day with the whole team.',
   skills: [],
   primaryUrl: `https://example.test/${index}`,
   sources: [
@@ -39,13 +43,13 @@ const cluster = (index: number, title: string, city = 'Paris'): VacancyCluster =
       observedAt: '2026-09-01T10:00:00.000Z',
     },
   ],
-  firstObservedAt: `2026-09-${String(10 + index).padStart(2, '0')}T10:00:00.000Z`,
+  firstObservedAt: new Date(Date.UTC(2026, 8, 10) + index * 3_600_000).toISOString(),
   lastSeenAt: '2026-09-28T10:00:00.000Z',
   status: 'active',
   vacanciesCount: 1,
 });
 
-type Titles = readonly (readonly [string, string?])[];
+type Titles = readonly (readonly [string, string?, string?])[];
 
 const TITLES: Titles = [
   ['Comptable (H/F)'],
@@ -62,7 +66,7 @@ function open(titles: Titles = TITLES) {
   const databasePath = join(directory, 'pool.db');
   const store = new SqliteVacancyPoolStore({ databasePath });
   stores.push(store);
-  store.saveClusters(titles.map(([title, city], index) => cluster(index, title, city)));
+  store.saveClusters(titles.map((title, index) => cluster(index, title)));
   const engine = new MultiSourceVacancyEngine({ sources: [], pool: store });
   const page = (query: CatalogEntriesQuery) => engine.getPublicCatalogEntriesPage(query);
   /** Слово становится частым: его ищут просмотром свежих вакансий, а не по ключам. */
@@ -142,10 +146,28 @@ describe('поиск списка каталога по названию вак�
     const { page, frequent } = open();
     frequent('manager');
     let clock = 0;
-    vi.spyOn(performance, 'now').mockImplementation(() => (clock += TITLE_SCAN_MS / 2));
+    vi.spyOn(performance, 'now').mockImplementation(() => (clock += TITLE_REQUEST_MS / 2));
     const first = page({ limit: 50, title: 'manager' });
     expect(ids(first).length).toBeLessThan(MANAGERS.length);
     expect(walk(page, { limit: 50, title: 'manager' }).seen).toEqual(MANAGERS);
+  });
+
+  it.each([
+    ['по ключам слова', { title: 'comptable' }],
+    ['по ключам компании', { title: 'comptable', company: 'Acme 0' }],
+  ])('чтение %s не укладывается в общий срок: дальше просмотр и «Показать ещё»', (_name, asked) => {
+    const { page } = open();
+    let clock = 0;
+    const slow = vi.spyOn(performance, 'now').mockImplementation(() => (clock += TITLE_REQUEST_MS));
+    const query = { limit: 5, ...asked };
+    const first = page(query);
+    expect(ids(first)).toEqual([]);
+    expect(first?.nextCursor).toBeDefined();
+    expect(walk(page, query).seen).toEqual(['cluster-0']);
+    // Недочитанное не запоминается: в срок тот же запрос снова идёт по ключам.
+    slow.mockRestore();
+    expect(ids(page(query))).toEqual(['cluster-0']);
+    expect(page(query)?.nextCursor).toBeUndefined();
   });
 
   const SPECIAL: Titles = [
@@ -183,6 +205,28 @@ describe('поиск списка каталога по названию вак�
     const scanned = open(ACCENTS);
     scanned.frequent(title);
     expect(ids(scanned.page({ limit: 10, title }))).toEqual(expected);
+  });
+
+  const CENTRAL: Titles = [
+    ['Specjalista ds. sprzedaży'],
+    ['Příprava výroby'],
+    ['Satış Danışmanı'],
+    ['Ǵreen Keeper'],
+  ];
+
+  it.each([
+    ['sprzedaży', 'cluster-0'],
+    ['sprzedazy', 'cluster-0'],
+    ['příprava', 'cluster-1'],
+    ['priprava', 'cluster-1'],
+    ['satış', 'cluster-2'],
+    ['satis', 'cluster-2'],
+    ['ǵreen', 'cluster-3'],
+  ])('«%s»: название находится и по ключам, и просмотром', (title, expected) => {
+    expect(ids(open(CENTRAL).page({ limit: 10, title }))).toEqual([expected]);
+    const scanned = open(CENTRAL);
+    scanned.frequent(title);
+    expect(ids(scanned.page({ limit: 10, title }))).toEqual([expected]);
   });
 
   it('вместе с компанией отбирает оба поля и не падает', () => {
@@ -235,6 +279,43 @@ describe('список языка с поиском по названию', () =
     expect(reader.mock.calls[0]![0].place).toBeUndefined();
     languageList(owner, reader, { ...request, title: 'java', from: first?.next });
     expect(reader.mock.calls[1]![0].after).toEqual({ publishedMs: 7, key: 'k' });
+  });
+
+  it('порядок карточек не зависит от скорости чтения, страницы идут без повторов и пропусков', () => {
+    // По десять вакансий подряд у одного работодателя: перемешивание меняет порядок.
+    const titles: Titles = Array.from(
+      { length: 90 },
+      (_, index) => ['Product Manager', 'Paris', `Acme ${Math.floor(index / 10)}`] as const,
+    );
+    const { page, frequent } = open(titles);
+    frequent('manager');
+    let step = 0;
+    let clock = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => (clock += step));
+    const lists = (rowsPerRead: number): string[][] => {
+      step = TITLE_REQUEST_MS / rowsPerRead;
+      const owner = {};
+      const read: string[][] = [];
+      let from: PlaceCursors | undefined;
+      do {
+        const list = languageList(owner, page, {
+          ...request,
+          title: 'manager',
+          ...(from ? { from } : {}),
+        })!;
+        read.push([...list.keys]);
+        from = list.next;
+      } while (from && read.length < 30);
+      return read;
+    };
+    const fast = lists(70);
+    const slow = lists(40);
+    expect(slow[0]).toEqual(fast[0]);
+    for (const read of [fast, slow]) {
+      expect(read.every((keys) => keys.length <= CATALOG_PAGE_SIZE)).toBe(true);
+      expect(read.flat()).toHaveLength(titles.length);
+      expect(new Set(read.flat()).size).toBe(titles.length);
+    }
   });
 
   it('компанию, формат и зарплату передаёт базе вместе с названием', () => {

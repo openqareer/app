@@ -19,6 +19,7 @@ import type {
   CatalogEntriesPage,
   CatalogEntriesQuery,
 } from './vacancyCatalogProjection';
+import { CATALOG_PAGE_SIZE } from './vacancyCatalogPage';
 import { vacancyTextLanguage, type VacancyTextLanguage } from './vacancyLanguage';
 
 export type EntriesReader = (query: CatalogEntriesQuery) => CatalogEntriesPage | undefined;
@@ -184,8 +185,6 @@ function read(reader: EntriesReader, request: LanguageListRequest): Omit<Cached,
   };
 }
 
-/** Столько найденных по названию берётся за раз. */
-const TITLE_LIST_LIMIT = 200;
 /** Поиск по названию идёт по всем городам по дате, поэтому место остановки у него одно. */
 const TITLE_CURSOR = '*';
 
@@ -202,8 +201,10 @@ function readByTitle(
 ): Omit<Cached, 'at'> | undefined {
   const { code, places, role, title, from } = request;
   const after = from?.[TITLE_CURSOR];
+  // Найденных берётся ровно на страницу: работодатели перемешиваются внутри неё, а следующая
+  // читается с места в списке по дате. Поэтому скорость чтения порядок карточек не меняет.
   const page = reader({
-    limit: TITLE_LIST_LIMIT,
+    limit: CATALOG_PAGE_SIZE,
     places,
     knownTotal: 0,
     title: title!,

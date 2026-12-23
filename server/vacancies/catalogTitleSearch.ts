@@ -1,39 +1,50 @@
 /**
  * Поиск списка каталога по названию вакансии (`?title=`): один проход на запрос.
  * Редкое слово (карточек не больше `TITLE_KEY_CAP`) читается по ключам `title_token`. Частое —
- * свежие вакансии по дате сразу по всем городам запроса, не больше `TITLE_SCAN_ROWS` строк и
- * `TITLE_SCAN_MS`: чтение синхронное и держит весь сайт. Остальное — по «Показать ещё».
+ * свежие вакансии по дате сразу по всем городам запроса, не больше `TITLE_SCAN_ROWS` строк.
+ * Чтение синхронное и держит весь сайт, поэтому срок у запроса один — `TITLE_REQUEST_MS` на все
+ * шаги: не успели ключи — дальше просмотр, а он продолжается по «Показать ещё».
  */
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
-import { readCompanyCatalogRows } from './catalogCompanySearch';
+import { readCompanyCatalogRows, type Expired } from './catalogCompanySearch';
 import { publicCatalogEntrySql } from './catalogTextHidden';
 import type { CatalogCursor, CatalogEntriesQuery } from './vacancyCatalogProjection';
 import { titleSearchTokens } from './vacancyDeduplicator';
 
 export const TITLE_KEY_CAP = 1_500;
 export const TITLE_SCAN_ROWS = 40_000;
-export const TITLE_SCAN_MS = 250;
+export const TITLE_REQUEST_MS = 300;
+/** Столько из срока остаётся просмотру свежих, сколько бы ни заняли ключи. */
+const TITLE_SCAN_MIN_MS = 100;
+
+/** Буквы, которые не раскладываются на основу и знак. */
+const PLAIN: Readonly<Record<string, string>> = { ё: 'е', ı: 'i', ł: 'l', ø: 'o', đ: 'd' };
 
 /** Сравнение не различает регистр, знаки над латинскими буквами и «ё»; «й» остаётся. */
 const fold = (text: string): string =>
   text
     .toLowerCase()
-    .replace(/ё/g, 'е')
     .normalize('NFD')
     .replace(/([a-z])[\u0300-\u036f]+/g, '$1')
     .normalize('NFC')
+    .replace(/[ёıłøđ]/g, (letter) => PLAIN[letter]!)
     .replace(/front[- ]end/g, 'frontend')
     .replace(/back[- ]end/g, 'backend')
     .replace(/\bgolang\b/g, 'go');
 
-/** Слова названия как написаны: «c++», «c#», «r» и «node.js» не превращаются в другие. */
-export function searchWords(text: string): string[] {
-  return fold(text)
-    .split(/[^\p{L}\p{N}+#.]+/u)
+/** «c++», «c#», «r» и «node.js» не превращаются в другие слова. */
+function splitWords(text: string): string[] {
+  return text
+    .split(/[^\p{L}\p{M}\p{N}+#.]+/u)
     .map((word) => word.replace(/\.+$/, ''))
     .map((word) => (/^\p{L}[+#]+$/u.test(word) ? word : word.replace(/[+#]+$/, '')))
     .filter((word) => /[\p{L}\p{N}]/u.test(word));
 }
+
+export const searchWords = (text: string): string[] => splitWords(fold(text));
+
+/** Слова со знаками, как набраны: под таким написанием они и лежат в ключах. */
+const typedWords = (text: string): string[] => splitWords(text.toLowerCase().normalize('NFC'));
 
 /** Один и тот же поиск, в каком бы порядке и регистре его ни написали. */
 export const titleSearchKey = (title: string): string =>
@@ -46,14 +57,24 @@ export function titleMatches(title: string, words: readonly string[]): boolean {
   return words.every((word) => own.has(word));
 }
 
+/** Буквы со знаками из ключей каталога (замер прода 23.12), частые первыми. */
 const MARKED: Readonly<Record<string, string>> = {
-  a: 'áàâãä',
-  c: 'ç',
-  e: 'éèêë',
-  i: 'íîï',
-  n: 'ñ',
-  o: 'óôõö',
-  u: 'úùûü',
+  a: 'äåáãâāąăà',
+  c: 'çčć',
+  d: 'đ',
+  e: 'éèêęėëěē',
+  g: 'ğ',
+  i: 'íıīîïįì',
+  k: 'ķ',
+  l: 'łļľ',
+  n: 'ñńňņ',
+  o: 'öøóôőõòōơ',
+  r: 'ř',
+  s: 'šśşș',
+  t: 'țť',
+  u: 'üúűůųûūưù',
+  y: 'ý',
+  z: 'žżź',
   е: 'ё',
 };
 const MAX_SPELLED = 20;
@@ -104,29 +125,38 @@ function remember<Value extends { readonly at: number }>(
   database: DatabaseSync,
   id: string,
   limits: { ttl: number; max: number },
-  read: () => Value,
-): Value {
+  read: () => Value | null,
+): Value | null {
   const known = memory.get(database) ?? new Map<string, Value>();
   memory.set(database, known);
   const found = known.get(id);
   if (found && Date.now() - found.at < limits.ttl) return found;
   const value = read();
+  if (!value) return null;
   if (known.size >= limits.max) known.delete(known.keys().next().value!);
   known.set(id, value);
   return value;
 }
 
-/** Сколько карточек у слова и под какими ключами; считается раз в десять минут. */
-function wordKeys(database: DatabaseSync, word: string): Word {
+/** Сколько карточек у слова и под какими ключами; `null` — не досчитано в срок. */
+function wordKeys(
+  database: DatabaseSync,
+  word: string,
+  typed: readonly string[],
+  expired: Expired,
+): Word | null {
   const limits = { ttl: WORD_TTL_MS, max: MAX_WORDS };
-  return remember(words, database, word, limits, () => {
+  return remember(words, database, [word, ...typed].join(' '), limits, () => {
     const count = database.prepare(
       `SELECT count(*) AS n FROM (SELECT 1 FROM vacancy_cluster_keys
         WHERE kind = 'title_token' AND key = ? LIMIT ?)`,
     );
     const keys: string[] = [];
     let rows = 0;
-    for (const key of new Set(spellings(word).flatMap((s) => titleSearchTokens(s)))) {
+    // Набранное проверяется первым: его буквы может не быть среди известных знаков.
+    const written = [...typed, ...spellings(word)];
+    for (const key of new Set(written.flatMap((s) => titleSearchTokens(s)))) {
+      if (expired()) return null;
       const { n } = count.get(key, TITLE_KEY_CAP + 1) as { n: number };
       if (n > 0) keys.push(key);
       rows += n;
@@ -156,7 +186,11 @@ const FACETS = 'LEFT JOIN catalog_entry_facets f ON f.cluster_id = catalog_entri
 const newer = (a: TitleRow, b: TitleRow): boolean =>
   a.publishedMs > b.publishedMs || (a.publishedMs === b.publishedMs && a.entryKey < b.entryKey);
 
-function readByKeys(database: DatabaseSync, keys: readonly string[]): TitleRow[] {
+function readByKeys(
+  database: DatabaseSync,
+  keys: readonly string[],
+  expired: Expired,
+): TitleRow[] | null {
   const found = database
     .prepare(
       // CROSS JOIN держит порядок чтения от редкого слова, как у поиска по компании.
@@ -165,9 +199,13 @@ function readByKeys(database: DatabaseSync, keys: readonly string[]): TitleRow[]
         WHERE k.kind = 'title_token' AND k.key IN (${keys.map(() => '?').join(',')})
           AND ${publicCatalogEntrySql()}`,
     )
-    .all(...keys) as unknown as TitleRow[];
-  const unique = [...new Map(found.map((row) => [row.entryKey, row])).values()];
-  return unique.sort((a, b) => (newer(a, b) ? -1 : 1));
+    .iterate(...keys) as unknown as IterableIterator<TitleRow>;
+  const unique = new Map<string, TitleRow>();
+  for (const row of found) {
+    if (expired()) return null;
+    unique.set(row.entryKey, row);
+  }
+  return [...unique.values()].sort((a, b) => (newer(a, b) ? -1 : 1));
 }
 
 const inScope = (row: TitleRow, { place, places, role, after }: CatalogEntriesQuery): boolean =>
@@ -178,20 +216,30 @@ const inScope = (row: TitleRow, { place, places, role, after }: CatalogEntriesQu
     row.publishedMs < after.publishedMs ||
     (row.publishedMs === after.publishedMs && row.entryKey > after.key));
 
-/** Карточки самого редкого слова; `null` — все слова частые или без ключей («R», «C#»). */
-function rareRows(database: DatabaseSync, wanted: readonly string[]): TitleRow[] | null {
-  const rarest = wanted
+/** Карточки самого редкого слова; `null` — слова частые, без ключей («R») или не успели. */
+function rareRows(database: DatabaseSync, title: string, expired: Expired): TitleRow[] | null {
+  const typed = typedWords(title);
+  const [rarest] = searchWords(title)
     .filter((word) => titleSearchTokens(word).length > 0)
     .slice(0, MAX_KEY_WORDS)
-    .map((word) => wordKeys(database, word))
-    .sort((a, b) => a.rows - b.rows)[0];
+    .map((word) =>
+      wordKeys(
+        database,
+        word,
+        typed.filter((as) => searchWords(as)[0] === word),
+        expired,
+      ),
+    )
+    .filter((counted) => counted !== null)
+    .sort((a, b) => a.rows - b.rows);
   if (!rarest || rarest.rows > TITLE_KEY_CAP) return null;
   if (rarest.keys.length === 0) return [];
   const limits = { ttl: ROWS_TTL_MS, max: MAX_ROW_LISTS };
-  return remember(rowLists, database, rarest.keys.join(' '), limits, () => ({
-    at: Date.now(),
-    rows: readByKeys(database, rarest.keys),
-  })).rows;
+  const list = remember(rowLists, database, rarest.keys.join(' '), limits, () => {
+    const rows = readByKeys(database, rarest.keys, expired);
+    return rows ? { at: Date.now(), rows } : null;
+  });
+  return list?.rows ?? null;
 }
 
 /** Условия одного источника просмотра: место, роль и «дальше курсора». */
@@ -245,13 +293,18 @@ function* newestFirst(database: DatabaseSync, query: CatalogEntriesQuery): Gener
 }
 
 /** По компании — карточки по ключам названия работодателя; `null` — по ним не ищется. */
-function companyRows(database: DatabaseSync, query: CatalogEntriesQuery): TitleRow[] | null {
+function companyRows(
+  database: DatabaseSync,
+  query: CatalogEntriesQuery,
+  expired: Expired,
+): TitleRow[] | null {
   const company = query.company?.trim().toLowerCase();
   if (!company) return null;
   const places = query.places ?? (query.place ? [query.place] : []);
   const { where, params } = scanSource(query, undefined);
   const inPlaces = places.length > 0 ? [`place_slug IN (${places.map(() => '?').join(',')})`] : [];
-  return readCompanyCatalogRows(database, company, [where, ...inPlaces], [...params, ...places]);
+  const conditions = [where, ...inPlaces];
+  return readCompanyCatalogRows(database, company, conditions, [...params, ...places], expired);
 }
 
 export interface TitleRows {
@@ -268,18 +321,20 @@ export function readTitleRows(
 ): TitleRows {
   const wanted = searchWords(query.title ?? '');
   if (wanted.length === 0) return { rows: [] };
-  const indexed = companyRows(database, query);
-  const byWords = query.company ? null : rareRows(database, wanted);
+  const deadline = performance.now() + TITLE_REQUEST_MS;
+  const expired = () => performance.now() >= deadline - TITLE_SCAN_MIN_MS;
+  const indexed = companyRows(database, query, expired);
+  const byWords = query.company ? null : rareRows(database, query.title!, expired);
   const keyed = indexed?.length ? indexed : byWords?.filter((row) => inScope(row, query));
   const source = keyed ?? newestFirst(database, query);
   const ceiling = query.scanCap ?? TITLE_SCAN_ROWS;
-  const deadline = performance.now() + TITLE_SCAN_MS;
+  const scanUntil = keyed ? 0 : Math.max(deadline, performance.now() + TITLE_SCAN_MIN_MS);
   const matched: TitleRow[] = [];
   let examined = 0;
   let last: TitleRow | undefined;
   let cut = false;
   for (const row of source) {
-    cut = !keyed && examined > 0 && (examined >= ceiling || performance.now() >= deadline);
+    cut = !keyed && examined > 0 && (examined >= ceiling || performance.now() >= scanUntil);
     if (cut) break;
     examined += 1;
     last = row;

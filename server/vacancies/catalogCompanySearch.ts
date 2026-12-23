@@ -20,6 +20,10 @@ export interface CompanyCatalogRow {
 
 const KEY = "kind = 'company_token' AND key = ?";
 
+/** Общий срок запроса вышел: чтение обрывается, ничего не возвращая. */
+export type Expired = () => boolean;
+const never: Expired = () => false;
+
 function keyRows(database: DatabaseSync, key: string): number {
   const row = database
     .prepare(`SELECT count(*) AS n FROM (SELECT 1 FROM vacancy_cluster_keys WHERE ${KEY} LIMIT ?)`)
@@ -33,7 +37,8 @@ function rowsByKeys(
   keys: readonly string[],
   where: readonly string[],
   params: readonly SQLInputValue[],
-): CompanyCatalogRow[] {
+  expired: Expired,
+): CompanyCatalogRow[] | null {
   const [driver = '', ...rest] = keys;
   const also = rest.map(
     () =>
@@ -41,7 +46,7 @@ function rowsByKeys(
          AND w.cluster_id = k.cluster_id)`,
   );
   // CROSS JOIN держит порядок чтения: без него SQLite шёл по всему каталогу (прод: 14–23 с).
-  return database
+  const found = database
     .prepare(
       `SELECT catalog_entries.entry_key AS entryKey, catalog_entries.published_ms AS publishedMs,
               catalog_entries.company AS company, catalog_entries.title AS title,
@@ -52,7 +57,13 @@ function rowsByKeys(
          LEFT JOIN catalog_entry_facets f ON f.cluster_id = catalog_entries.cluster_id
         WHERE k.kind = 'company_token' AND k.key = ? AND ${[...also, ...where].join(' AND ')}`,
     )
-    .all(driver, ...rest, ...params) as unknown as CompanyCatalogRow[];
+    .iterate(driver, ...rest, ...params) as unknown as IterableIterator<CompanyCatalogRow>;
+  const rows: CompanyCatalogRow[] = [];
+  for (const row of found) {
+    if (expired()) return null;
+    rows.push(row);
+  }
+  return rows;
 }
 
 const newestFirst = (a: CompanyCatalogRow, b: CompanyCatalogRow): number =>
@@ -60,13 +71,14 @@ const newestFirst = (a: CompanyCatalogRow, b: CompanyCatalogRow): number =>
 
 /**
  * Карточки компании с этим названием (`wanted` — в нижнем регистре), новые первыми.
- * `null` — по ключам не ищется: в названии нет слов или все слишком частые.
+ * `null` — по ключам не ищется: в названии нет слов, все слишком частые или не успели.
  */
 export function readCompanyCatalogRows(
   database: DatabaseSync,
   wanted: string,
   where: readonly string[],
   params: readonly SQLInputValue[],
+  expired: Expired = never,
 ): CompanyCatalogRow[] | null {
   const words = companyNameTokens(wanted)
     .map((word) => ({ word, rows: keyRows(database, word) }))
@@ -78,11 +90,15 @@ export function readCompanyCatalogRows(
     words.map(({ word }) => word),
     where,
     params,
+    expired,
   );
+  if (!found) return null;
   // После переименования ключи хранят прежнее, часто слитное написание.
   const joined = companyNameTokens(wanted).join('');
   if (words.length > 1 && keyRows(database, joined) <= COMPANY_KEY_CAP) {
-    found.push(...rowsByKeys(database, [joined], where, params));
+    const renamed = rowsByKeys(database, [joined], where, params, expired);
+    if (!renamed) return null;
+    found.push(...renamed);
   }
   const unique = new Map(found.map((row) => [row.entryKey, row]));
   return [...unique.values()]
