@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { renderLanguageSwitcherHtml } from '../../../shared/publicSiteChrome';
 import { SITE_LANGUAGES, type SiteLanguage } from '../../../shared/siteLanguages';
 import { SiteLanguageSwitcher } from './SiteLanguageSwitcher';
-import { SiteLanguageListContext, SitePathContext } from './siteLanguageContext';
+import {
+  SiteLanguageListContext,
+  SiteLanguageStaticContext,
+  SitePathContext,
+} from './siteLanguageContext';
 
 const OPEN: readonly SiteLanguage[] = SITE_LANGUAGES.map((language) => ({
   ...language,
@@ -48,6 +52,20 @@ describe('переключатель языка', () => {
   it('с серверных страниц ведёт на главную языка', () => {
     const html = renderLanguageSwitcherHtml(OPEN);
     expect(html).toContain('href="/de"');
-    expect(html).toContain('oq-lang-1.js');
+    expect(html).toContain('oq-lang-2.js');
+  });
+
+  // Статьи и зарплаты приложение не оживляет: раскрыть список там некому.
+  it('на странице без приложения ссылки стоят в документе сразу', () => {
+    const html = renderToStaticMarkup(
+      <SiteLanguageListContext.Provider value={OPEN}>
+        <SiteLanguageStaticContext.Provider value={true}>
+          <SiteLanguageSwitcher where="bar" />
+        </SiteLanguageStaticContext.Provider>
+      </SiteLanguageListContext.Provider>,
+    );
+    expect(html).toContain('<details class="ps-lang is-bar" data-label="Язык">');
+    expect(html).toMatch(/<a href="\/de" lang="de">Deutsch<\/a>/u);
+    expect(html).toMatch(/href="\/"[^>]*aria-current="true"/u);
   });
 });

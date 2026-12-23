@@ -17,6 +17,11 @@ import {
   type MarketSalaryPeriod,
 } from '../../../shared/marketSalaryEstimate';
 import { marketSalaryCityPlace, marketSalaryCountry } from './marketSalaryCountry';
+import {
+  dropEstimateDraft,
+  openEstimateDraft,
+  type SalarySample,
+} from './marketSalaryEstimateDraft';
 
 export const MARKET_SALARY_TABLE_SQL = `CREATE TABLE IF NOT EXISTS market_salary_estimates (
   key TEXT PRIMARY KEY,
@@ -97,28 +102,37 @@ function unitOf(row: SalariedRow): string | undefined {
   return period === 'month' || period === 'year' ? `${currency}|${period}` : undefined;
 }
 
-function addRow(groups: Groups, row: SalariedRow): void {
+function samplesOf(row: SalariedRow): SalarySample[] {
   const midpoint = salaryMidpoint({ from: row.salary_from, to: row.salary_to });
-  if (midpoint === undefined) return;
+  if (midpoint === undefined) return [];
   const unit = unitOf(row);
   const country = marketSalaryCountry(row.location);
-  if (!unit || !country) return;
+  if (!unit || !country) return [];
   const city = marketSalaryCity(row.location);
-  const add = (basis: 'city' | 'country', place: string) =>
-    addSample(
-      groups,
-      marketSalaryKey(row.function_code, row.level_rank, basis, place),
-      unit,
-      midpoint,
-    );
-  if (city) add('city', marketSalaryCityPlace(country, city));
-  add('country', country);
+  const sample = (basis: 'city' | 'country', place: string): SalarySample => ({
+    key: marketSalaryKey(row.function_code, row.level_rank, basis, place),
+    unit,
+    midpoint,
+  });
+  const inCountry = sample('country', country);
+  return city ? [sample('city', marketSalaryCityPlace(country, city)), inCountry] : [inCountry];
+}
+
+function estimatesOf(groups: Groups): Map<string, MarketSalaryEstimate> {
+  const estimates = new Map<string, MarketSalaryEstimate>();
+  for (const [key, byUnit] of groups) {
+    const [unit, midpoints] = dominant(byUnit);
+    const [currency = '', period] = unit.split('|');
+    estimates.set(key, estimateFromMidpoints(midpoints, currency, period as MarketSalaryPeriod));
+  }
+  return estimates;
 }
 
 /**
  * Порции по ключу вместо одного прохода: прод 06.11, цельный проход держал
  * очередь обслуживания 158-189 с раз в 6 часов. Строка, изменившаяся между
  * порциями, попадёт в оценку в своём новом виде: для квартилей это не важно.
+ * B916: каждая порция сохраняется в черновик, перезапуск продолжает со следующей.
  */
 export async function computeMarketSalaryEstimates(
   database: DatabaseSync,
@@ -127,25 +141,28 @@ export async function computeMarketSalaryEstimates(
   const sliceRows = options.sliceRows ?? DEFAULT_SLICE_ROWS;
   const pause =
     options.pause ?? (() => new Promise<void>((done) => setTimeout(done, SLICE_PAUSE_MS)));
-  const groups: Groups = new Map();
-  for (const { table, rows } of MATCH_ROW_SCANS) {
-    const statement = database.prepare(sliceSql(rows));
-    const { last } = database
-      .prepare(`SELECT coalesce(max(rowid), 0) AS last FROM ${table}`)
-      .get() as { last: number };
-    for (let from = 0; from < last; from += sliceRows) {
-      if (from > 0) await pause();
-      const slice = statement.all(from, from + sliceRows) as unknown as SalariedRow[];
-      for (const row of slice) addRow(groups, row);
+  const draft = openEstimateDraft(database, new Date());
+  try {
+    const groups: Groups = new Map();
+    const add = ({ key, unit, midpoint }: SalarySample) => addSample(groups, key, unit, midpoint);
+    for (const sample of draft.samples()) add(sample);
+    for (const { table, rows } of MATCH_ROW_SCANS) {
+      const statement = database.prepare(sliceSql(rows));
+      const { last } = database
+        .prepare(`SELECT coalesce(max(rowid), 0) AS last FROM ${table}`)
+        .get() as { last: number };
+      for (let from = draft.nextRow(table); from < last; from += sliceRows) {
+        if (from > 0) await pause();
+        const slice = statement.all(from, from + sliceRows) as unknown as SalariedRow[];
+        const samples = slice.flatMap(samplesOf);
+        draft.save(table, from + sliceRows, samples);
+        for (const sample of samples) add(sample);
+      }
     }
+    return estimatesOf(groups);
+  } finally {
+    draft.close();
   }
-  const estimates = new Map<string, MarketSalaryEstimate>();
-  for (const [key, byUnit] of groups) {
-    const [unit, midpoints] = dominant(byUnit);
-    const [currency = '', period] = unit.split('|');
-    estimates.set(key, estimateFromMidpoints(midpoints, currency, period as MarketSalaryPeriod));
-  }
-  return estimates;
 }
 
 function addPeriodColumn(database: DatabaseSync): void {
@@ -185,4 +202,5 @@ export function writeMarketSalaryEstimates(
     database.exec('ROLLBACK');
     throw error;
   }
+  dropEstimateDraft(database);
 }

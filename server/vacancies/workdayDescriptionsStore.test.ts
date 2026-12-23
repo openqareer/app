@@ -150,3 +150,22 @@ it('B761: текст читается только у отданных запи�
   expect(ids).toEqual([workday(2).id]);
   expect(payloadReads).toBe(1);
 });
+
+it('B886: чтение очереди двухсот досок не ждёт по обороту цикла на каждую', async () => {
+  const store = openSqlite();
+  store.mergeSourceSlice(SOURCE, [workday(1)]);
+  let turns = 0;
+  let counting = true;
+  const count = () => {
+    turns += 1;
+    if (counting) setImmediate(count);
+  };
+  setImmediate(count);
+  const boards = Array.from({ length: 200 }, (_, n) => (n === 199 ? SOURCE : `ats-workday-b${n}`));
+  const found = await Promise.all(
+    boards.map((board) => store.loadVacanciesWithoutFullText(board, 1, [])),
+  );
+  counting = false;
+  expect(found.at(-1)!.map((vacancy) => vacancy.id)).toEqual([workday(1).id]);
+  expect(turns).toBeLessThan(50);
+});

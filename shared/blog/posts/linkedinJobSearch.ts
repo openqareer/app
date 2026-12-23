@@ -26,7 +26,7 @@ export const LINKEDIN_JOB_SEARCH: Guide = {
     },
   },
   publishedAt: '2026-12-06',
-  updatedAt: '2026-12-06',
+  updatedAt: '2026-12-22',
   primaryAction: {
     label: 'Собрать резюме для откликов',
     href: '/tools/resume',
@@ -152,7 +152,7 @@ export const LINKEDIN_JOB_SEARCH: Guide = {
     {
       id: 'applications',
       kicker: 'Шаг 4',
-      title: 'Отклики на вакансии: как не потеряться',
+      title: 'LinkedIn вакансии: как откликаться и не потеряться',
       symptom: 'Вы нажимаете «Подать заявку», и ответа нет.',
       blocks: [
         {
@@ -227,7 +227,7 @@ export const LINKEDIN_JOB_SEARCH: Guide = {
     {
       question: 'Отправляет ли сервис отклики за меня?',
       answer:
-        'Сейчас нет: резюме и письмо готовятся, вы проверяете и отправляете их сами. Автоотклики появятся на тарифе Max.',
+        'Отклик уходит по вашему нажатию: ИИ готовит резюме и письмо, а в LinkedIn последнюю кнопку отправки в окне приложения нажимаете вы. Без нажатия ничего не уходит.',
     },
   ],
   sources: [],

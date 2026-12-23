@@ -20,7 +20,7 @@ import {
   siteLanguage,
 } from '../shared/siteLanguages';
 import { applyLanguageHead } from '../shared/siteLanguageHead';
-import { renderLanguageSwitcherHtml } from '../shared/publicSiteChrome';
+import { pointSwitcherAtPairs, renderLanguageSwitcherHtml } from '../shared/publicSiteChrome';
 import { GuidePage, GuidesHubPage } from '../src/features/site/GuidePage';
 import { GuideTextContext, type GuideText } from '../src/features/site/guideText';
 import { EnglishLegalDocument } from '../src/features/legal/EnglishLegalDocument';
@@ -117,7 +117,7 @@ function staticTemplate(html: string, styles: string): string {
     .replace(/<script type="module"[^>]*><\/script>/gu, '')
     .replace(/<meta (?:property|name)="(?:og|twitter):image[^>]*>/gu, '')
     .replace('</head>', () => `${styles}</head>`)
-    .replace('</body>', '<script src="/assets/oq-chrome-3.js" defer></script></body>');
+    .replace('</body>', '<script src="/assets/oq-chrome-4.js" defer></script></body>');
 }
 
 interface Document {
@@ -144,9 +144,11 @@ async function writeDocument(
   const markup = renderToStaticMarkup(page.body).replace(SWITCHER_SLOT, () => switcher);
   await writeFile(
     `${distDirectory}/${localizedDocumentFile(page.code, page.path)}`,
-    head
-      .replace('</head>', () => `${page.head ?? ''}</head>`)
-      .replace('<div id="root"></div>', () => markup),
+    pointSwitcherAtPairs(
+      head
+        .replace('</head>', () => `${page.head ?? ''}</head>`)
+        .replace('<div id="root"></div>', () => markup),
+    ),
   );
 }
 

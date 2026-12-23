@@ -8,6 +8,7 @@ import { schedulePersistedJob } from '../../maintenance/persistedJobSchedule';
 import { marketSalaryCountry } from '../marketSalary/marketSalaryCountry';
 import { writeCityTable } from './bundledCities';
 import { EMPLOYER_TABLE_SQL } from './sqliteCities';
+import { openEmployerWalk } from './employerCountryWalk';
 import { dominantEmployerCountry, employerKey } from './vacancyCountryHint';
 
 interface Log {
@@ -18,12 +19,16 @@ export interface EmployerPassOptions {
   readonly sliceRows?: number;
   readonly every?: number;
   readonly pause?: () => Promise<void>;
+  readonly saveEveryMs?: number;
 }
 
 const SLICE_ROWS = 200;
 const EVERY = 5;
 const PAUSE_MS = 50;
-const FIRST_RUN_MS = 20 * 60_000;
+/** B901: позиция пишется по времени: порция на занятом диске идёт и секунды. */
+const SAVE_EVERY_MS = 30_000;
+/** B916: было 20 мин — при перезапусках раз в 22 мин проход не успевал. */
+const FIRST_RUN_MS = 90_000;
 const INTERVAL_MS = 24 * 60 * 60_000;
 
 const sliceSql = (
@@ -38,19 +43,24 @@ export async function computeEmployerCountries(
 ): Promise<Map<string, string>> {
   const { sliceRows = SLICE_ROWS, every = EVERY } = options;
   const pause = options.pause ?? (() => new Promise<void>((done) => setTimeout(done, PAUSE_MS)));
-  const counts = new Map<string, Map<string, number>>();
+  const saveEveryMs = options.saveEveryMs ?? SAVE_EVERY_MS;
+  const walk = openEmployerWalk(database);
+  const { counts } = walk;
+  let savedAt = Date.now();
   const count = (company: string, country: string) => {
     const key = employerKey(company);
     const known = counts.get(key) ?? new Map<string, number>();
     known.set(country, (known.get(country) ?? 0) + 1);
     counts.set(key, known);
   };
-  for (const { table, rows } of MATCH_ROW_SCANS) {
+  for (const [scan, { table, rows }] of MATCH_ROW_SCANS.entries()) {
+    if (scan < walk.scan) continue;
     const { last } = database
       .prepare(`SELECT coalesce(max(rowid), 0) AS last FROM ${table}`)
       .get() as { last: number };
     const slice = database.prepare(sliceSql(rows));
-    for (let from = 0; from < last; from += sliceRows * every) {
+    const first = scan === walk.scan ? walk.from : 0;
+    for (let from = first; from < last; from += sliceRows * every) {
       if (from > 0) await pause();
       const found = slice.all(from, from + sliceRows) as {
         company: string | null;
@@ -60,8 +70,13 @@ export async function computeEmployerCountries(
         const country = company ? marketSalaryCountry(location) : undefined;
         if (company && country) count(company, country);
       }
+      if (Date.now() - savedAt >= saveEveryMs) {
+        walk.save(scan, from + sliceRows * every);
+        savedAt = Date.now();
+      }
     }
   }
+  walk.finish();
   return new Map(
     [...counts].flatMap(([key, known]) => {
       const country = dominantEmployerCountry(known);
@@ -112,6 +127,7 @@ export function scheduleEmployerCountryJob(database: DatabaseSync, log: Log): ()
   };
   return schedulePersistedJob(database, log, {
     job: 'employer-countries',
+    heavy: 'short',
     firstRunMs: FIRST_RUN_MS,
     intervalMs: INTERVAL_MS,
     run,

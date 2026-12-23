@@ -16,6 +16,7 @@
  * Порог публикации и счёт берутся из `catalogListings`: страница списка и
  * ссылка на неё обязаны появляться и исчезать вместе.
  */
+import { t } from '../../shared/i18n/t';
 import type { CatalogListing } from '../../shared/vacancyCatalogRoutes';
 import { catalogListings, type CatalogListingSummary } from './vacancyCatalogFacets';
 import type { CatalogEntry } from './vacancyCatalogPage';
@@ -61,16 +62,19 @@ export function catalogFilterGroupsFromListings(
   return [
     ...group(
       'places',
-      'Места',
+      t('Места'),
       places.map((listing) => link(listing, listing.placeLabel)),
     ),
     ...group(
       'roles',
-      'Роли',
+      rolesTitle(),
       roles.map((listing) => link(listing, `${listing.roleLabel} — ${listing.placeLabel}`)),
     ),
   ];
 }
+
+/** «Роли» в кабинете значит «цели поиска», здесь это просто должности списка. */
+const rolesTitle = (): string => t({ id: 'catalog.filters.roles', message: 'Роли' });
 
 function link(listing: CatalogListingSummary, label: string): CatalogFilterLink {
   return { path: listing.path, label, count: listing.count };
@@ -102,12 +106,12 @@ function roleGroups(split: Split, current: { place: string; role: string }): Cat
   return [
     ...group(
       'same-role',
-      'Та же роль в других местах',
+      t('Та же роль в других местах'),
       sameRole.map((listing) => link(listing, listing.placeLabel)),
     ),
     ...group(
       'roles',
-      split.placeLabel ? `Другие роли — ${split.placeLabel}` : 'Другие роли',
+      split.placeLabel ? t('Другие роли — {place}', { place: split.placeLabel }) : t('Другие роли'),
       otherRoles.map((listing) => link(listing, listing.roleLabel ?? listing.place)),
     ),
   ];
@@ -118,14 +122,14 @@ function placeGroups(split: Split, place: string): CatalogFilterGroup[] {
   return [
     ...group(
       'roles',
-      split.placeLabel ? `Роли — ${split.placeLabel}` : 'Роли',
+      split.placeLabel ? t('Роли — {place}', { place: split.placeLabel }) : rolesTitle(),
       split.roles
         .filter((listing) => listing.place === place)
         .map((listing) => link(listing, listing.roleLabel ?? listing.place)),
     ),
     ...group(
       'places',
-      'Другие места',
+      t('Другие места'),
       split.places
         .filter((listing) => listing.place !== place)
         .map((listing) => link(listing, listing.placeLabel)),

@@ -35,7 +35,7 @@ export const DE_GEHALTSVERHANDLUNG: LocalizedGuide = {
   updatedAt: '2026-12-21',
   primaryAction: {
     label: 'Tarife mit Gehaltscoaching ansehen',
-    href: '/tariffs',
+    href: '/de/tariffs',
     note: 'Hilfe bei der Gehaltsverhandlung gehört zum Tarif Max. Verhandeln müssen Sie selbst.',
     signedIn: true,
   },

@@ -2,10 +2,13 @@
  * B874: языки публичного сайта. Русские адреса стоят без префикса и не меняются,
  * остальные языки живут под `/<prefix>`.
  *
- * Открыть язык — одна настройка: `open`. Открывается он, только когда переведены
- * сайт, вход и кабинет. Пока `open: false`, переведённые страницы отдаются с
- * `noindex` и не попадают в переключатель, hreflang и карту сайта.
+ * Открыть язык — одна настройка: `open`. Он открывается, когда переведены сайт и
+ * вход; кабинет выпускается отдельно (решение владельца 22.12). Пока `open: false`,
+ * переведённые страницы отдаются с `noindex` и не попадают в переключатель,
+ * hreflang и карту сайта.
  */
+import { acceptedInterfaceLanguage, type InterfaceLanguage } from './i18n/language';
+
 export type SiteLanguageCode = 'ru' | 'en' | 'de' | 'es' | 'pt-br' | 'fr';
 
 export interface SiteLanguageSuggestion {
@@ -26,6 +29,10 @@ export interface SiteLanguage {
   readonly open: boolean;
   /** Русские адреса страниц, у которых есть перевод; у русского — все локализуемые. */
   readonly translatedPaths: readonly string[];
+  /** Блоки главной (якоря `/#how`), которые уже есть на этом языке: по ним строится меню. */
+  readonly homeBlocks: readonly string[];
+  /** Разделы статей на этом языке. */
+  readonly articleSections: readonly string[];
   readonly suggestion?: SiteLanguageSuggestion;
 }
 
@@ -57,6 +64,8 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     switcherLabel: 'Язык',
     open: true,
     translatedPaths: LOCALIZABLE_PATHS,
+    homeBlocks: ['how', 'vacancies', 'tools', 'tariffs', 'faq', 'download'],
+    articleSections: ['/blog', '/guides'],
   },
   {
     code: 'en',
@@ -75,6 +84,8 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
       '/legal/consent',
       '/legal/disclaimer',
     ],
+    homeBlocks: ['how'],
+    articleSections: ['/blog'],
     suggestion: {
       text: 'This site is also available in English.',
       action: 'View in English',
@@ -86,8 +97,10 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     htmlLang: 'de',
     name: 'Deutsch',
     switcherLabel: 'Sprache',
-    open: false,
+    open: true,
     translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
+    homeBlocks: ['how'],
+    articleSections: ['/blog'],
     suggestion: {
       text: 'Diese Website gibt es auch auf Deutsch.',
       action: 'Auf Deutsch ansehen',
@@ -99,8 +112,10 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     htmlLang: 'es',
     name: 'Español',
     switcherLabel: 'Idioma',
-    open: false,
+    open: true,
     translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
+    homeBlocks: ['how'],
+    articleSections: ['/blog'],
     suggestion: {
       text: 'Este sitio también está disponible en español.',
       action: 'Ver en español',
@@ -112,8 +127,10 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     htmlLang: 'pt-BR',
     name: 'Português (Brasil)',
     switcherLabel: 'Idioma',
-    open: false,
+    open: true,
     translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
+    homeBlocks: ['how'],
+    articleSections: ['/blog'],
     suggestion: {
       text: 'Este site também está disponível em português.',
       action: 'Ver em português',
@@ -125,8 +142,10 @@ export const SITE_LANGUAGES: readonly SiteLanguage[] = [
     htmlLang: 'fr',
     name: 'Français',
     switcherLabel: 'Langue',
-    open: false,
+    open: true,
     translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about'],
+    homeBlocks: ['how'],
+    articleSections: ['/blog'],
     suggestion: {
       text: 'Ce site est aussi disponible en français.',
       action: 'Voir en français',
@@ -160,21 +179,93 @@ export function splitSitePath(pathname: string): { code: SiteLanguageCode; path:
   return { code: language.code, path: `/${rest.join('/')}` };
 }
 
+/** Префикс адреса по `html lang` (`pt-BR` → `pt-br`); чужой язык считается русским. */
+export function siteCodeForHtmlLang(htmlLang: string): SiteLanguageCode {
+  return SITE_LANGUAGES.find((language) => language.htmlLang === htmlLang)?.code ?? 'ru';
+}
+
+/**
+ * Страница приложения под префиксом языка: маршрутизатор работает с русским адресом, язык держит
+ * префикс. Без префикса адрес остаётся таким, каким пришёл.
+ */
+export function splitAppPath(pathname: string): { code: SiteLanguageCode; path: string } {
+  const split = splitSitePath(pathname);
+  return split.code === SOURCE_SITE_LANGUAGE ? { code: split.code, path: pathname } : split;
+}
+
 /** `path` — русский адрес страницы. */
 export function localizedPath(path: string, code: SiteLanguageCode): string {
   if (code === SOURCE_SITE_LANGUAGE) return path;
   return path === '/' ? `/${code}` : `/${code}${path}`;
 }
 
-/** Та же страница на другом языке, а если перевода нет — главная этого языка. */
+/**
+ * Та же страница на другом языке, а если перевода нет — главная этого языка. Пункт языка самой
+ * страницы всегда оставляет на ней: пара ему не нужна.
+ */
 export function switchTarget(
   pathname: string,
   code: SiteLanguageCode,
   languages: readonly SiteLanguage[] = SITE_LANGUAGES,
 ): string {
-  const { path } = splitSitePath(pathname);
+  const current = splitSitePath(pathname);
+  if (current.code === code) return localizedPath(current.path, code);
+  const { path } = current;
   const has = siteLanguage(code, languages).translatedPaths.includes(path);
   return localizedPath(has ? path : '/', code);
+}
+
+/**
+ * Кука явного выбора переключателем: она на `/` сильнее языка браузера. Кука `oq_lang` для этого
+ * не годится — её ставит и простое посещение страницы входа на другом языке.
+ */
+export const SITE_CHOICE_COOKIE = 'oq_site_lang';
+
+/** Кому из чужих языков достаётся посетитель, чьих языков у сайта нет (решение владельца 22.12). */
+const FALLBACK_HOME: SiteLanguageCode = 'en';
+
+/**
+ * Куда уйти с `/`: выбор человека; без него — никуда, если в `Accept-Language` есть русский, иначе
+ * первый из наших языков там, затем английский. `null` — остаться на русской: так выходит по выбору
+ * и по списку, а ещё когда заголовка нет (так ходят поисковые роботы). Страна и IP не участвуют.
+ */
+export function homeRedirectPath(
+  chosen: string | undefined,
+  acceptLanguage: string | undefined,
+  languages: readonly SiteLanguage[] = SITE_LANGUAGES,
+): string | null {
+  const open = openSiteLanguages(languages);
+  const byChoice = open.find((language) => language.htmlLang === chosen);
+  // Русский в любом месте списка: система на английском, а читает человек по-русски (22.12).
+  if (!byChoice && acceptedInterfaceLanguage(acceptLanguage, ['ru'])) return null;
+  const picked = byChoice ?? preferredLanguage(acceptLanguage, open);
+  if (!picked || picked.code === SOURCE_SITE_LANGUAGE) return null;
+  return localizedPath('/', picked.code);
+}
+
+function preferredLanguage(
+  acceptLanguage: string | undefined,
+  open: readonly SiteLanguage[],
+): SiteLanguage | undefined {
+  // `*` — не язык: заголовок из одной звёздочки ничего о человеке не говорит.
+  if (!acceptLanguage || !/[a-z]/iu.test(acceptLanguage)) return undefined;
+  const match = acceptedInterfaceLanguage(
+    acceptLanguage,
+    open.map((language) => language.htmlLang as InterfaceLanguage),
+  );
+  return open.find((language) => language.htmlLang === (match ?? FALLBACK_HOME));
+}
+
+/** `/ru/...` → тот же адрес без префикса; `null`, когда префикса `/ru` нет. */
+export function russianAliasTarget(url: string): string | null {
+  const [path = '', ...query] = url.split('?');
+  // Все повторы разом и с любыми косыми чертами: иначе проба снимала бы их по одному за заход.
+  const rest = /^(?:[/\\]+ru)+(?=[/\\]|$)(.*)$/u.exec(path)?.[1];
+  // Наши адреса — печатный ASCII. Таб и перевод строки браузер выбрасывает, и «/\t/x» стал бы чужим узлом.
+  if (rest === undefined || !/^[\x21-\x7e]*$/u.test(rest)) return null;
+  // Один ведущий слэш: `//host` браузер прочтёт как адрес чужого сайта.
+  const target = `/${rest.replace(/^[/\\]+/u, '')}`;
+  return query.length > 0 ? `${target}?${query.join('?')}` : target;
 }
 
 export interface AlternateLink {

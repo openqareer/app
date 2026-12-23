@@ -21,6 +21,7 @@ import {
   CATALOG_RU_SUMMARY_VERSION,
   catalogRuSummaryInput,
   catalogSummarySourceHash,
+  inventedNumberIn,
   parseCatalogRuSummary,
   type CatalogRuSummarySource,
 } from './catalogRuSummary';
@@ -54,16 +55,44 @@ export interface CatalogRuSummarySpend {
   channelMonth(monthStart: string): number;
 }
 
+export type SummarySkipReason =
+  'model' | 'day_budget' | 'own_cap' | 'channel_headroom' | 'no_cards' | 'scanning' | 'busy';
+
+export interface InventedNumber {
+  readonly clusterId: string;
+  readonly number: string;
+  readonly phrase: string;
+}
+
+interface Pause {
+  readonly until: number;
+  readonly reason: SummarySkipReason;
+}
+
 export interface CatalogRuSummaryReport {
   readonly written: number;
   readonly thin: number;
   readonly failed: number;
   readonly unchanged: number;
   readonly skipped?: 'paused' | 'own_cap' | 'channel_headroom' | 'idle';
+  /** B901: почему такт без вызова и до какого времени стоит пауза. */
+  readonly reason?: SummarySkipReason;
+  readonly until?: string;
+  readonly invented?: InventedNumber;
   readonly issue?: string;
   readonly model?: string;
   readonly costUsd?: number;
 }
+
+interface Rejected {
+  readonly rejected: string;
+  readonly invented?: { readonly number: string; readonly phrase: string };
+}
+
+type FailureDetails = Pick<CatalogRuSummaryReport, 'model' | 'invented'>;
+
+const detailsOf = (candidate: CatalogRuSummaryCandidate, { invented }: Rejected): FailureDetails =>
+  invented ? { invented: { clusterId: candidate.clusterId, ...invented } } : {};
 
 type Completion = { complete(input: BulkLlmInput): Promise<BulkLlmResult> };
 
@@ -104,6 +133,8 @@ function mergeReports(
   const sum = (key: keyof Tally) => reports.reduce((total, r) => total + r[key], base[key]);
   const skipped = reports.find((r) => r.skipped)?.skipped;
   const issue = reports.find((r) => r.issue)?.issue;
+  const paused = reports.find((r) => r.reason);
+  const invented = reports.find((r) => r.invented)?.invented;
   const model = reports.find((r) => r.model)?.model;
   const costs = reports.flatMap((r) => (r.costUsd === undefined ? [] : [r.costUsd]));
   return {
@@ -113,6 +144,8 @@ function mergeReports(
     unchanged: sum('unchanged'),
     ...(skipped ? { skipped } : {}),
     ...(issue ? { issue } : {}),
+    ...(paused ? { reason: paused.reason, until: paused.until } : {}),
+    ...(invented ? { invented } : {}),
     ...(model ? { model } : {}),
     ...(costs.length > 0 ? { costUsd: costs.reduce((a, b) => a + b, 0) } : {}),
   };
@@ -128,9 +161,11 @@ export function catalogRuSummaryRunId(now: number): string {
 }
 
 export class CatalogRuSummaryJob {
-  private pausedUntil = 0;
+  private pause: Pause = { until: 0, reason: 'no_cards' };
   /** Cards whose model call is running: steps overlap and fill free slots, not wait for a whole pack. */
   private readonly inFlight = new Set<string>();
+
+  private reading = false;
 
   constructor(
     private readonly options: {
@@ -148,29 +183,47 @@ export class CatalogRuSummaryJob {
     return (this.options.now ?? Date.now)();
   }
 
+  private paused(): Pick<CatalogRuSummaryReport, 'reason' | 'until'> {
+    return { reason: this.pause.reason, until: new Date(this.pause.until).toISOString() };
+  }
+
   /** Why the step may not spend now, or undefined when it may. */
-  private spendBlock(now: number): CatalogRuSummaryReport['skipped'] {
-    if (now < this.pausedUntil) return 'paused';
+  private spendBlock(
+    now: number,
+  ): Pick<CatalogRuSummaryReport, 'skipped' | 'reason' | 'until'> | undefined {
+    if (now < this.pause.until) return { skipped: 'paused', ...this.paused() };
     const { limits, spend } = this.options;
     const day = utcDay(now);
     const own = spend.task(day);
     // Until the Vertex credit ends the call count does not stop the step (08.11: 3 000 Gemini calls
     // closed it by 17 UTC); Vertex money has its own day cap in the Vertex gate.
     const callsCapped = own.calls >= limits.dayCalls && now >= CATALOG_RU_SUMMARY_BOOST_UNTIL_MS;
-    if (own.usd >= limits.dayUsd || callsCapped) return 'own_cap';
+    if (own.usd >= limits.dayUsd || callsCapped) return { skipped: 'own_cap', reason: 'own_cap' };
     if (
       spend.channelDay(day) >= limits.channelDayUsd * limits.channelShare ||
       spend.channelMonth(`${day.slice(0, 7)}-01`) >= limits.channelMonthUsd * limits.channelShare
     )
-      return 'channel_headroom';
+      return { skipped: 'channel_headroom', reason: 'channel_headroom' };
     return undefined;
   }
 
   async step(): Promise<CatalogRuSummaryReport> {
     const empty = { written: 0, thin: 0, failed: 0, unchanged: 0 };
     const calls = this.options.callsPerTick ?? catalogRuSummaryCallsPerTick(this.now());
-    if (this.inFlight.size >= calls) return { ...empty, skipped: 'idle' };
+    // B901: чтение кандидатов отпускает цикл; второй такт не должен читать тем же курсором.
+    if (this.reading || this.inFlight.size >= calls) {
+      return { ...empty, skipped: 'idle', reason: 'busy' };
+    }
     return this.run(empty, calls - this.inFlight.size);
+  }
+
+  private async readCandidates(now: number, limit: number) {
+    this.reading = true;
+    try {
+      return await this.options.store.candidates(now, CATALOG_RU_SUMMARY_VERSION, limit);
+    } finally {
+      this.reading = false;
+    }
   }
 
   private async run(
@@ -184,14 +237,16 @@ export class CatalogRuSummaryJob {
   ): Promise<CatalogRuSummaryReport> {
     const now = this.now();
     const blocked = this.spendBlock(now);
-    if (blocked) return { ...tally, skipped: blocked };
+    if (blocked) return { ...tally, ...blocked };
     const { store } = this.options;
     const limit = CANDIDATES_PER_TICK + this.inFlight.size;
-    const candidates = store.candidates(now, CATALOG_RU_SUMMARY_VERSION, limit);
+    const candidates = await this.readCandidates(now, limit);
     if (candidates.length === 0) {
       // Nothing to do: the candidate query walks the catalog, so it is not repeated every tick.
-      this.pausedUntil = now + IDLE_PAUSE_MS;
-      return { ...tally, skipped: 'idle' };
+      // B901: вызов читает окно каталога; пока круг не пройден, следующий такт читает дальше.
+      if (store.scanning) return { ...tally, skipped: 'idle', reason: 'scanning' };
+      this.pause = { until: now + IDLE_PAUSE_MS, reason: 'no_cards' };
+      return { ...tally, skipped: 'idle', ...this.paused() };
     }
     const due: { candidate: CatalogRuSummaryCandidate; description: string; hash: string }[] = [];
     for (const candidate of candidates) {
@@ -261,26 +316,21 @@ export class CatalogRuSummaryJob {
       isRemote: candidate.isRemote,
       description,
     };
-    const fail = (issue: string, model?: string): CatalogRuSummaryReport => {
-      store.saveFailed(
-        candidate.clusterId,
-        hash,
-        CATALOG_RU_SUMMARY_VERSION,
-        candidate.stored,
-        now,
-      );
-      return { ...tally, failed: tally.failed + 1, issue, ...(model ? { model } : {}) };
+    const fail = (issue: string, extra: FailureDetails = {}): CatalogRuSummaryReport => {
+      const version = CATALOG_RU_SUMMARY_VERSION;
+      store.saveFailed(candidate.clusterId, hash, version, candidate.stored, now);
+      return { ...tally, failed: tally.failed + 1, issue, ...extra };
     };
     const result = await this.complete(source, now);
-    if (result === 'paused') return { ...tally, skipped: 'paused' };
+    if (result === 'paused') return { ...tally, skipped: 'paused', ...this.paused() };
     if (result === 'unavailable') {
       // An outage is not the card's fault: no attempt is spent, the step waits instead.
-      this.pausedUntil = now + catalogRuSummaryOutagePauseMs(now);
-      return { ...tally, issue: 'model_unavailable', skipped: 'paused' };
+      this.pause = { until: now + catalogRuSummaryOutagePauseMs(now), reason: 'model' };
+      return { ...tally, issue: 'model_unavailable', skipped: 'paused', ...this.paused() };
     }
-    if ('rejected' in result) return fail(result.rejected);
+    if ('rejected' in result) return fail(result.rejected, detailsOf(candidate, result));
     const parsed = parseCatalogRuSummary(result.content, source);
-    if ('issue' in parsed) return fail(parsed.issue, result.model);
+    if ('issue' in parsed) return fail(parsed.issue, { model: result.model });
     store.saveReady(
       candidate.clusterId,
       hash,
@@ -301,8 +351,9 @@ export class CatalogRuSummaryJob {
   private async complete(
     source: CatalogRuSummarySource,
     now: number,
-  ): Promise<BulkLlmResult | 'paused' | 'unavailable' | { readonly rejected: string }> {
+  ): Promise<BulkLlmResult | 'paused' | 'unavailable' | Rejected> {
     let lastIssue = 'answer_rejected';
+    let invented: Rejected['invented'];
     try {
       return await this.options.client.complete({
         runId: catalogRuSummaryRunId(now),
@@ -315,17 +366,19 @@ export class CatalogRuSummaryJob {
         accept: (content) => {
           const parsed = parseCatalogRuSummary(content, source);
           if ('issue' in parsed) lastIssue = parsed.issue;
+          if (lastIssue === 'invented_number') invented = inventedNumberIn(content, source);
           return 'summary' in parsed;
         },
       });
     } catch (error: unknown) {
       // Every stage answered and no answer passed the checks: the card's attempt, not an outage.
       if (error instanceof Error && error.message.startsWith(BULK_ANSWER_REJECTED)) {
-        return { rejected: lastIssue };
+        return { rejected: lastIssue, ...(invented ? { invented } : {}) };
       }
       if (!(error instanceof Error) || error.message !== BULK_BUDGET_EXCEEDED) return 'unavailable';
       const date = new Date(now);
-      this.pausedUntil = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1);
+      const until = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1);
+      this.pause = { until, reason: 'day_budget' };
       return 'paused';
     }
   }

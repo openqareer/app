@@ -74,8 +74,8 @@ jobs:
       b640: ${{ steps.plan.outputs.b640 || 'false' }}
       content: ${{ steps.plan.outputs.content || 'false' }}
       catalogs: ${{ steps.plan.outputs.catalogs || 'false' }}
-      affected_shards: ${{ steps.affected.outputs.shards || '[1]' }}
-      affected_shard_count: ${{ steps.affected.outputs.count || '1' }}
+      affected_parts: ${{ steps.affected.outputs.parts || '[{"part":1,"unit":"1/1","browser":"1/1"}]' }}
+      affected_part_count: ${{ steps.affected.outputs.count || '1' }}
     steps:
       - name: Check out the plan scripts
         if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
@@ -168,10 +168,10 @@ jobs:
           printf 'b640=%s\n' "$b640" | tee -a "$GITHUB_OUTPUT"
           printf 'mode=%s\n' "$mode" | tee -a "$GITHUB_OUTPUT"
 
-      # Light mode shards the affected job when the diff reaches many browser
-      # tests: a shared e2e fixture pulls in almost the whole suite, and on two
-      # workers 1260 tests did not fit 20 minutes (#780, 22.11). Ordinary PRs
-      # reach 2-90 tests, 1.6 min at most, and stay one job.
+      # Light mode splits the affected job when the diff reaches many browser
+      # tests or the whole unit suite (scripts/ci-plan-lib.mjs, affectedParts).
+      # On two workers 1260 browser tests did not fit 20 minutes (#780, 22.11).
+      # Ordinary PRs reach 2-90 tests, 1.6 min at most, and stay one job.
       - name: Check out exact commit with history
         if: steps.plan.outputs.mode == 'light'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -195,27 +195,14 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
           E2E_WEBKIT: skip
-          # Above this many tests the light job runs as the full run's 8 shards.
-          SHARD_THRESHOLD: 250
         run: |
           set -euo pipefail
           base="$(node scripts/ci-diff-base.mjs "$BASE_REF")"
           listing="$(npx playwright test --list --only-changed="$base" --pass-with-no-tests)"
           total="$(printf '%s\n' "$listing" | sed -nE 's/^Total: ([0-9]+) tests?.*/\1/p' | tail -1)"
-          total="${total:-0}"
-          # Almost every module imports the interface dictionary: such a diff reaches
-          # 1036 unit files, 25 of the 30 minutes on one machine (#1999, 20.12).
-          dictionary="$(git diff --name-only "$base" HEAD -- shared/i18n/catalogs | wc -l)"
-          if [ "$total" -gt "$SHARD_THRESHOLD" ] || [ "$dictionary" -gt 0 ]; then
-            count=8
-            shards='[1,2,3,4,5,6,7,8]'
-          else
-            count=1
-            shards='[1]'
-          fi
-          printf 'browser tests=%s threshold=%s dictionary files=%s shards=%s\n' \
-            "$total" "$SHARD_THRESHOLD" "$dictionary" "$count"
-          printf 'count=%s\nshards=%s\n' "$count" "$shards" >> "$GITHUB_OUTPUT"
+          printf 'browser tests=%s\n' "${total:-0}"
+          git diff --name-only "$base" HEAD |
+            node scripts/ci-plan.mjs affected "${total:-0}" | tee -a "$GITHUB_OUTPUT"
 
   # The queue does not cancel the run of a group it rebuilt; do it here.
   supersede:
@@ -309,7 +296,7 @@ jobs:
   # Light mode: only the unit and browser specs that the diff against main can
   # reach. The full sharded suite runs once, when the PR is labelled merge-ready.
   affected:
-    name: Affected tests (shard ${{ matrix.shard }}/${{ needs.plan.outputs.affected_shard_count }})
+    name: Affected tests (shard ${{ matrix.part }}/${{ needs.plan.outputs.affected_part_count }})
     needs: plan
     if: needs.plan.outputs.mode == 'light'
     runs-on: ubuntu-latest
@@ -318,7 +305,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        shard: ${{ fromJSON(needs.plan.outputs.affected_shards) }}
+        include: ${{ fromJSON(needs.plan.outputs.affected_parts) }}
     steps:
       - name: Check out exact commit with history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -349,24 +336,39 @@ jobs:
           sha="$(node scripts/ci-diff-base.mjs "$BASE_REF")"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
+      # Temporary test files live in memory: on the runner disk the SQLite fsyncs stretched
+      # a 1 s test to 20 s and failed the queue by timeout (22.12). The size stays above
+      # the disk-guard thresholds the code reads.
+      - name: Keep temporary test files in memory
+        run: |
+          sudo mkdir -p /mnt/oq-tmp
+          sudo mount -t tmpfs -o size=40g,mode=1777 tmpfs /mnt/oq-tmp
+
       - name: Unit tests reachable from the diff
+        if: matrix.unit != ''
+        env:
+          TMPDIR: /mnt/oq-tmp
         run: >-
           npx vitest run --changed "${{ steps.base.outputs.sha }}" --passWithNoTests
-          --shard=${{ matrix.shard }}/${{ needs.plan.outputs.affected_shard_count }}
+          --shard=${{ matrix.unit }}
 
       - name: Tree-wide invariant tests
-        if: matrix.shard == 1
+        if: matrix.part == 1
+        env:
+          TMPDIR: /mnt/oq-tmp
         run: npx vitest run $(node scripts/invariant-tests.mjs)
 
       - name: Build production artifact
+        if: matrix.browser != ''
         run: npm run build
 
       - name: Browser specs reachable from the diff
+        if: matrix.browser != ''
         env:
           E2E_WEBKIT: skip
         run: >-
           npx playwright test --only-changed="${{ steps.base.outputs.sha }}" --pass-with-no-tests
-          --shard=${{ matrix.shard }}/${{ needs.plan.outputs.affected_shard_count }}
+          --shard=${{ matrix.browser }}
 
   cabinet:
     name: Cabinet specs (shard ${{ matrix.shard }}/4)
@@ -429,8 +431,17 @@ jobs:
         timeout-minutes: 6
         run: npx playwright install chromium
 
+      # Temporary test files live in memory: on the runner disk the SQLite fsyncs stretched
+      # a 1 s test to 20 s and failed the queue by timeout (22.12). The size stays above
+      # the disk-guard thresholds the code reads.
+      - name: Keep temporary test files in memory
+        run: |
+          sudo mkdir -p /mnt/oq-tmp
+          sudo mount -t tmpfs -o size=40g,mode=1777 tmpfs /mnt/oq-tmp
+
       - name: Unit tests of articles, dictionaries and the sitemap
         env:
+          TMPDIR: /mnt/oq-tmp
           CATALOGS: ${{ needs.plan.outputs.catalogs }}
         run: |
           set -euo pipefail
@@ -477,8 +488,17 @@ jobs:
         timeout-minutes: 6
         run: npx playwright install chromium
 
+      # Temporary test files live in memory: on the runner disk the SQLite fsyncs stretched
+      # a 1 s test to 20 s and failed the queue by timeout (22.12). The size stays above
+      # the disk-guard thresholds the code reads.
+      - name: Keep temporary test files in memory
+        run: |
+          sudo mkdir -p /mnt/oq-tmp
+          sudo mount -t tmpfs -o size=40g,mode=1777 tmpfs /mnt/oq-tmp
+
       - name: Run unit test shard with coverage
         env:
+          TMPDIR: /mnt/oq-tmp
           COVERAGE_SHARD: '1'
         run: npx vitest run --shard=${{ matrix.shard }}/4 --coverage --reporter=blob --reporter=default --reporter=json --outputFile.json=reports/vitest.json
 
@@ -789,11 +809,16 @@ jobs:
     environment: production
     permissions:
       contents: read
+      # B901: starts «Desktop release» when one is due.
+      actions: write
     steps:
       - name: Fetch the deploy script
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sparse-checkout: scripts
+          # B901: the release check reads APP_PATHS from the release workflow.
+          sparse-checkout: |
+            scripts
+            .github/workflows
           path: deploy-src
           persist-credentials: false
 
@@ -897,9 +922,9 @@ jobs:
           /favicon.svg|image/svg+xml
           /apple-touch-icon.png|image/png
           /og-cover.jpg|image/jpeg
-          /og/home.png|image/png
-          /og/salaries.png|image/png
-          /og/vacancies.png|image/png
+          /og/home-v3.png|image/png
+          /og/salaries-v3.png|image/png
+          /og/vacancies-v3.png|image/png
           /robots.txt|text/plain
           /llms.txt|text/markdown
           /llms-full.txt|text/markdown
@@ -1010,3 +1035,28 @@ jobs:
       - name: Remove runner SSH material
         if: always()
         run: rm -f "$HOME/.ssh/openqareer_deploy" "$HOME/.ssh/known_hosts"
+
+      # B901: the schedule of «Desktop release» did not fire once on 22.12, so a
+      # deploy starts it too — at most once in two hours and only for app changes.
+      # A dispatch is the one event GITHUB_TOKEN can create (B771); the release
+      # takes the commit production serves and decides again on its own.
+      - name: Start the desktop release when one is due
+        if: github.ref == 'refs/heads/main'
+        # The site is already live; a failed start must not mark the deploy failed.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          published="$(curl -fsS --max-time 15 -H 'Cache-Control: no-cache' https://openqareer.com/desktop/latest.json | jq -r '.pub_date // ""')"
+          commit="$(curl -fsS --max-time 15 https://openqareer.com/api/v1/desktop/release | jq -r '.data.commit // ""')"
+          changed="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${commit}...${GITHUB_SHA}" \
+            --jq '[.files[] | .filename, (.previous_filename // empty)]')" || changed=null
+          runs="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/desktop-release.yml/runs?branch=main&per_page=30" \
+            --jq '[.workflow_runs[] | select(.event != "pull_request") | {createdAt: .created_at, status}]')"
+          verdict="$(jq -n --arg published "$published" --argjson changed "$changed" --argjson runs "$runs" \
+            '{publishedAt: $published, changedFiles: $changed, runs: $runs}' | node deploy-src/scripts/desktop-release-due.mjs)"
+          echo "$verdict"
+          case "$verdict" in
+            start*) gh workflow run desktop-release.yml --repo "$GITHUB_REPOSITORY" --ref main ;;
+          esac

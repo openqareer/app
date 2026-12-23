@@ -15,7 +15,7 @@ const CLOSED: readonly SiteLanguage[] = SITE_LANGUAGES.map((language) => ({
 }));
 
 const withOpen = (...codes: string[]): readonly SiteLanguage[] =>
-  SITE_LANGUAGES.map((language) =>
+  CLOSED.map((language) =>
     codes.includes(language.code)
       ? { ...language, open: true, translatedPaths: ['/', '/tariffs', '/login'] }
       : language,
@@ -27,7 +27,7 @@ describe('applyLanguageHead', () => {
   });
 
   it('закрытому языку ставит lang, canonical на себя и noindex без hreflang', () => {
-    const html = applyLanguageHead(PAGE, { path: '/tariffs', code: 'de' });
+    const html = applyLanguageHead(PAGE, { path: '/tariffs', code: 'de', languages: CLOSED });
     expect(html).toContain('<html lang="de"');
     expect(html).toContain('rel="canonical" href="https://openqareer.com/de/tariffs"');
     expect(html).toContain('content="de"');

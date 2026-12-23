@@ -57,7 +57,7 @@ const ATS_API_HOST =
  */
 export const ATS_SINGLE_HOST_PER_HOST = 8;
 export const HOST_RATE_LIMIT_PAUSE_MS = 15 * 60_000;
-const ATS_SINGLE_HOST = /(?:^|\.)(?:paylocity\.com|join\.com|recruitingbypaycor\.com|adp\.com|hireology\.com|ultipro\.com|ukg\.com|zohorecruit\.[a-z.]+|recruit\.zoho\.[a-z.]+)$/;
+const ATS_SINGLE_HOST = /(?:^|\.)(?:paylocity\.com|join\.com|recruitingbypaycor\.com|adp\.com|hireology\.com|ultipro\.com|ukg\.com|ukg\.net|zohorecruit\.[a-z.]+|recruit\.zoho\.[a-z.]+)$/;
 
 export function companyLanePerHost(host: string): number {
   if (ATS_API_HOST.test(host)) return ATS_SERVICE_PER_HOST;
@@ -100,12 +100,13 @@ export function pickCompanyLaneWithRetries<T>(
   perHost: number | ((host: string) => number),
   hostOf: (item: T) => string,
   isFailing: (item: T) => boolean,
+  retriesPerHost: number | ((host: string) => number) = perHost,
 ): T[] {
   const failing = sorted.filter(isFailing);
   const healthy = sorted.filter((item) => !isFailing(item));
   const reserve = Math.min(failing.length, FAILING_LANE_RESERVE, limit);
   const live = pickCompanyLane(healthy, limit - reserve, perHost, hostOf);
-  const retries = pickCompanyLane(failing, limit - live.length, perHost, hostOf);
+  const retries = pickCompanyLane(failing, limit - live.length, retriesPerHost, hostOf);
   return [...live, ...retries];
 }
 
@@ -128,4 +129,47 @@ export async function mapUntilDeadline<TItem, TResult>(
   const width = Math.max(1, Math.floor(limit));
   await Promise.all(Array.from({ length: Math.min(width, items.length) }, () => worker()));
   return { done, deferred: items.length - next };
+}
+
+/** Пауза перед следующим тактом, пока полоса не исчерпана: дать пройти другим шагам. */
+export const SYNC_WAVE_CHAIN_DELAY_MS = 7_000;
+/**
+ * B903: опрос канала, не начавший запись за этот срок, прерывается. Срок больше потолка
+ * полосы (120 с) намеренно: треть чтений живёт дольше него и всё же дочитывается.
+ */
+export const COMPANY_LANE_ABORT_MS = 10 * 60_000;
+
+/** B903: пустая доска встаёт в очередь так же, как доска с вакансиями втрое моложе. */
+const EMPTY_BOARD_AGE_DIVISOR = 3;
+
+/**
+ * Ключ очереди: чем меньше, тем раньше. У доски без открытых вакансий возраст
+ * чтения делится на три, ни разу не читанная доска остаётся первой.
+ */
+export function laneOrderMs(lastSyncedMs: number, itemsActive: number, nowMs: number): number {
+  if (itemsActive > 0 || lastSyncedMs === 0) return lastSyncedMs;
+  return nowMs - (nowMs - lastSyncedMs) / EMPTY_BOARD_AGE_DIVISOR;
+}
+
+const UNRESOLVABLE_AFTER_FAILURES = 2;
+const UNRESOLVABLE_SILENT_MS = 3 * 24 * 60 * 60_000;
+const UNRESOLVABLE_RECHECK_MS = 7 * 24 * 60 * 60_000;
+
+export interface FailingRecord {
+  readonly lastError: string | undefined;
+  readonly failures: number;
+  readonly lastSuccessMs: number;
+  readonly lastSyncedMs: number;
+}
+
+/**
+ * B903: адрес площадки не находится в DNS два чтения подряд и три дня без удачного
+ * (iCIMS с 17.12 — сотни досок в сутки). Такая доска не занимает мест в такте и
+ * проверяется раз в неделю. Порог низкий: очередь растянута, чтения одной доски редки.
+ */
+export function restsUnresolvable(record: FailingRecord, nowMs: number): boolean {
+  if (record.failures < UNRESOLVABLE_AFTER_FAILURES) return false;
+  if (!record.lastError?.includes('(ENOTFOUND)')) return false;
+  if (nowMs - record.lastSuccessMs < UNRESOLVABLE_SILENT_MS) return false;
+  return nowMs - record.lastSyncedMs < UNRESOLVABLE_RECHECK_MS;
 }

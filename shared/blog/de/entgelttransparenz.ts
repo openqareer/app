@@ -139,7 +139,7 @@ export const DE_ENTGELTTRANSPARENZ: LocalizedGuide = {
       ],
       action: {
         label: 'Gehaltsgespräch mit Unterstützung vorbereiten',
-        href: '/tariffs',
+        href: '/de/tariffs',
         note: 'Hilfe bei der Gehaltsverhandlung ist im Tarif Max enthalten. Vergleichen Sie, was Sie wirklich brauchen.',
         signedIn: true,
       },

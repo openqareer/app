@@ -44,7 +44,7 @@ interface LandingPageProps {
   readonly stats?: LandingStats;
 }
 
-export const LANDING_HERO_TITLE = 'Выберите роль. Остальное подготовим мы';
+export const LANDING_HERO_TITLE = 'Выберите вакансию. Отклик уйдёт в одно нажатие';
 
 /** Snapshot embedded by the server; the last approved reading otherwise. */
 export function readEmbeddedLandingStats(): LandingStats {
@@ -195,16 +195,17 @@ function Hero({ stats, onNavigate, onSessionChange }: HeroProps) {
         <div>
           <span className="label">Не ищите работу. Выбирайте</span>
           <h1 id="hero-heading">
-            Выберите роль. <span>Остальное подготовим&nbsp;мы</span>
+            Выберите вакансию. <br />
+            <span>Отклик уйдёт в&nbsp;одно&nbsp;нажатие</span>
           </h1>
           <p className="lead">
-            Не знаете, кем работать или какую работу выбрать? Загрузите резюме или расскажите о
-            себе: покажем должности, на которые вы проходите, зарплаты по ним и{' '}
-            <a href="/vacancies">свежие вакансии</a> с процентом совпадения. Мы подготовим резюме
-            под вакансию и ATS, сопроводительное письмо и поможем подготовиться к собеседованию.
+            Загрузите резюме: ИИ покажет, кем вам работать и сколько там платят, найдёт{' '}
+            <a href="/vacancies">свежие вакансии</a> с процентом совпадения, сделает резюме, письмо
+            и ответы на анкету. Вы нажимаете один раз, и приложение для Mac или Windows отправляет
+            отклик.
           </p>
           <div className="cta">
-            <SessionCta onNavigate={onNavigate} label="Найти роль" />
+            <SessionCta onNavigate={onNavigate} label="Загрузить резюме бесплатно" />
           </div>
           <Count active={c.active} word={c.word} />
         </div>
@@ -233,8 +234,8 @@ function How({ onNavigate }: { onNavigate: Navigate }) {
             <span className="label">Как это работает</span>
             <h2 id="how-heading">Пять шагов от резюме до оффера</h2>
             <p className="lead hide-m">
-              Вы загружаете резюме и выбираете вакансии, мы готовим материалы. Отправляете и
-              общаетесь с работодателем вы.
+              Вы выбираете вакансии, ИИ готовит резюме, письма и ответы на анкеты. Отклик уходит из
+              приложения в одно нажатие.
             </p>
           </div>
         </div>
@@ -379,9 +380,7 @@ function End({ onNavigate, appVersion }: { onNavigate: Navigate; appVersion: str
           </div>
           <div className="getapp" id="download">
             <AppBadges />
-            <p>
-              В приложении: подключение hh.ru и LinkedIn, отклики, посты и комментарии в LinkedIn
-            </p>
+            <p>В приложении: отклик в одно нажатие, подключение LinkedIn, посты и комментарии</p>
             <AppVersionNote version={appVersion} />
           </div>
         </div>

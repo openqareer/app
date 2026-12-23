@@ -338,4 +338,103 @@ describe('catalog Russian summary job', () => {
     expect(spend.channelDay('2026-11-03')).toBeCloseTo(0.0105);
     expect(spend.channelMonth('2026-11-01')).toBeCloseTo(2.0105);
   });
+
+  it('B901: пока обход кандидатов идёт, пустой такт не ставит паузу', async () => {
+    let scanning = true;
+    let reads = 0;
+    const step = new CatalogRuSummaryJob({
+      store: {
+        get scanning() {
+          return scanning;
+        },
+        candidates: async () => {
+          reads += 1;
+          return [];
+        },
+      } as unknown as CatalogRuSummaryStore,
+      client: fakeClient(),
+      spend: noSpend,
+      limits,
+      now: () => NOW,
+    });
+    await step.step();
+    await step.step();
+    scanning = false;
+    await step.step();
+    await step.step();
+    expect(reads).toBe(3);
+  });
+
+  it('B901: пока читаются кандидаты, второй такт тем же курсором не читает', async () => {
+    let reads = 0;
+    let release: (cards: never[]) => void = () => undefined;
+    const step = new CatalogRuSummaryJob({
+      store: {
+        scanning: true,
+        candidates: () => {
+          reads += 1;
+          return new Promise<never[]>((resolve) => (release = resolve));
+        },
+      } as unknown as CatalogRuSummaryStore,
+      client: fakeClient(),
+      spend: noSpend,
+      limits,
+      now: () => NOW,
+    });
+    const first = step.step();
+    await expect(step.step()).resolves.toMatchObject({ skipped: 'idle' });
+    release([]);
+    await first;
+    expect(reads).toBe(1);
+  });
+});
+
+describe('B901: такт называет причину пропуска и срок паузы', () => {
+  it('нет карточек — пауза пять минут', async () => {
+    const report = await job(fakeClient()).step();
+    expect(report).toMatchObject({
+      reason: 'no_cards',
+      until: new Date(NOW + 5 * 60_000).toISOString(),
+    });
+    expect(await job(fakeClient()).step()).toMatchObject({ reason: 'no_cards' });
+  });
+
+  it('отказ модели и отказ по бюджету различимы и в паузе', async () => {
+    addCard('m1', { publishedMs: NOW });
+    const failing = (message: string) => ({
+      calls: [] as BulkLlmInput[],
+      complete: vi.fn(async () => {
+        throw new Error(message);
+      }),
+    });
+    const outage = job(failing('socket hang up') as never);
+    expect(await outage.step()).toMatchObject({ reason: 'model' });
+    expect(await outage.step()).toMatchObject({
+      reason: 'model',
+      until: new Date(NOW + catalogRuSummaryOutagePauseMs(NOW)).toISOString(),
+    });
+    addCard('m2', { publishedMs: NOW - 1 });
+    const budget = job(failing(BULK_BUDGET_EXCEEDED) as never);
+    expect(await budget.step()).toMatchObject({ reason: 'day_budget' });
+  });
+
+  it('выдуманное число уходит в отчёт такта вместе с фразой модели', async () => {
+    addCard('n1', { publishedMs: NOW });
+    const content = JSON.stringify({
+      summary: 'Компания ищет бухгалтера в офис. Команда из 4200 человек ждёт кандидата.',
+    });
+    const report = await job({
+      calls: [],
+      complete: vi.fn(async (input: BulkLlmInput) => {
+        input.accept?.(content);
+        throw new Error('Bulk answer rejected');
+      }),
+    } as never).step();
+
+    expect(report).toMatchObject({
+      issue: 'invented_number',
+      invented: { clusterId: 'cluster-n1', number: '4200' },
+    });
+    expect(report.invented?.phrase).toContain('из 4200 человек');
+  });
 });

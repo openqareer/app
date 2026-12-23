@@ -4,8 +4,10 @@ import {
   localizedPath,
   openSiteLanguages,
   SITE_LANGUAGES,
+  russianAliasTarget,
   splitSitePath,
   suggestedLanguage,
+  homeRedirectPath,
   switchTarget,
   type SiteLanguage,
 } from './siteLanguages';
@@ -24,8 +26,15 @@ const CLOSED: readonly SiteLanguage[] = SITE_LANGUAGES.map((language) => ({
 }));
 
 describe('siteLanguages', () => {
-  it('открыты русский и английский, остальные языки закрыты', () => {
-    expect(openSiteLanguages().map((language) => language.code)).toEqual(['ru', 'en']);
+  it('открыты все шесть языков сайта', () => {
+    expect(openSiteLanguages().map((language) => language.code)).toEqual([
+      'ru',
+      'en',
+      'de',
+      'es',
+      'pt-br',
+      'fr',
+    ]);
   });
 
   it('разбирает и собирает адреса с префиксом', () => {
@@ -43,6 +52,11 @@ describe('siteLanguages', () => {
     expect(switchTarget('/de/tariffs', 'fr', ALL)).toBe('/fr/tariffs');
     expect(switchTarget('/de/tariffs', 'ru', ALL)).toBe('/tariffs');
     expect(switchTarget('/vacancies/remote', 'de', ALL)).toBe('/de');
+  });
+
+  it('пункт языка самой страницы оставляет на ней, даже без пары', () => {
+    expect(switchTarget('/salaries/product-manager', 'ru', ALL)).toBe('/salaries/product-manager');
+    expect(switchTarget('/de/blog/ohne-paar', 'de', ALL)).toBe('/de/blog/ohne-paar');
   });
 
   it('даёт взаимные hreflang и x-default на английский', () => {
@@ -70,6 +84,37 @@ describe('siteLanguages', () => {
     expect(suggestedLanguage(['ja'], 'ru', ALL)).toBeNull();
     expect(suggestedLanguage(['en-US'], 'ru', CLOSED)).toBeNull();
     expect(suggestedLanguage(['en-US'], 'ru')?.code).toBe('en');
-    expect(suggestedLanguage(['de'], 'ru')).toBeNull();
+    expect(suggestedLanguage(['de-AT'], 'ru')?.code).toBe('de');
+  });
+});
+
+describe('B874: адрес под /ru', () => {
+  it('снимает все повторы префикса сразу, с любыми косыми чертами', () => {
+    expect(russianAliasTarget('/ru//ru///ru/support?a=1')).toBe('/support?a=1');
+    expect(russianAliasTarget('/ru\\ru/support')).toBe('/support');
+    expect(russianAliasTarget('/ru//evil.example')).toBe('/evil.example');
+    expect(russianAliasTarget('/ru/\t/evil.example')).toBeNull();
+    expect(russianAliasTarget('/rubric')).toBeNull();
+    expect(russianAliasTarget('/support')).toBeNull();
+  });
+});
+
+describe('B874: «/» остаётся русской, если русский есть в языках браузера', () => {
+  it.each([
+    ['en-US,en;q=0.9,ru;q=0.8', null],
+    ['en, ru', null],
+    ['de,ru;q=0.3', null],
+    ['en-US,en', '/en'],
+    ['de', '/de'],
+    ['zh', '/en'],
+    ['de,*;q=0.5', '/de'],
+    ['en,ru;q=0', '/en'],
+  ])('%s', (header, expected) => {
+    expect(homeRedirectPath(undefined, header)).toBe(expected);
+  });
+
+  it('выбор в шапке сильнее', () => {
+    expect(homeRedirectPath('de', 'en,ru')).toBe('/de');
+    expect(homeRedirectPath('en', 'ru')).toBe('/en');
   });
 });

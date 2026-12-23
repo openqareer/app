@@ -21,6 +21,95 @@ export interface SyncRecord {
   readonly provider: string;
   readonly startedAtMs: number;
   stage: SyncStage;
+  /** B903: прерывает все запросы этого опроса. */
+  readonly abort: AbortController;
+  /** Началась запись: прерывать опрос больше нельзя. */
+  writing: boolean;
+  readonly time: ChannelTime;
+  readonly active: Map<SyncStage, number>;
+  sinceMs: number;
+  stalledAtMs: number;
+}
+
+/** B903: время канала по частям; сумма частей равна времени опроса. */
+export interface ChannelTime {
+  networkMs: number;
+  pauseMs: number;
+  queueMs: number;
+  writeMs: number;
+  /** Разбор ответа и всё прочее. */
+  otherMs: number;
+  /** Сколько поток стоял, пока канал был в работе (стояния от секунды). */
+  stalledMs: number;
+}
+
+export function emptyChannelTime(): ChannelTime {
+  return { networkMs: 0, pauseMs: 0, queueMs: 0, writeMs: 0, otherMs: 0, stalledMs: 0 };
+}
+
+let stalledTotalMs = 0;
+
+/** Зовётся наблюдателем очереди событий на каждое стояние (`event-loop-stall`). */
+export function noteStall(ms: number): void {
+  stalledTotalMs += ms;
+}
+
+export function newSyncRecord(provider: string): SyncRecord {
+  const now = Date.now();
+  return {
+    provider,
+    startedAtMs: now,
+    stage: 'other',
+    abort: new AbortController(),
+    writing: false,
+    time: emptyChannelTime(),
+    active: new Map(),
+    sinceMs: now,
+    stalledAtMs: stalledTotalMs,
+  };
+}
+
+/** Сигнал прерывания текущего опроса; вне опроса — нет. */
+export function syncAbortSignal(): AbortSignal | undefined {
+  return current.getStore()?.abort.signal;
+}
+
+function partOf(stage: SyncStage): keyof ChannelTime {
+  if (stage === 'network') return 'networkMs';
+  if (stage === 'pause') return 'pauseMs';
+  if (stage === 'write') return 'writeMs';
+  return stage === 'other' ? 'otherMs' : 'queueMs';
+}
+
+/** Дописывает отрезок с прошлой смены стадии и возвращает накопленное. */
+export function settleChannelTime(record: SyncRecord): ChannelTime {
+  const now = Date.now();
+  const spent = now - record.sinceMs;
+  const stalled = Math.min(spent, stalledTotalMs - record.stalledAtMs);
+  record.time[partOf(record.stage)] += spent - stalled;
+  record.time.stalledMs += stalled;
+  record.sinceMs = now;
+  record.stalledAtMs = stalledTotalMs;
+  return record.time;
+}
+
+/** Несколько запросов идут разом: стадией считается самая «тяжёлая» из открытых. */
+const STAGE_PRIORITY: readonly SyncStage[] = [
+  'write',
+  'network',
+  'pause',
+  'queue_ats',
+  'queue_linkedin',
+  'queue_freehire',
+  'queue_site',
+  'queue_telegram',
+  'queue_paced',
+];
+
+function switchStage(record: SyncRecord, stage: SyncStage, delta: 1 | -1): void {
+  settleChannelTime(record);
+  record.active.set(stage, (record.active.get(stage) ?? 0) + delta);
+  record.stage = STAGE_PRIORITY.find((s) => (record.active.get(s) ?? 0) > 0) ?? 'other';
 }
 
 const current = new AsyncLocalStorage<SyncRecord>();
@@ -33,12 +122,11 @@ export function runTracked<T>(record: SyncRecord, run: () => Promise<T>): Promis
 export async function inStage<T>(stage: SyncStage, run: () => PromiseLike<T>): Promise<T> {
   const record = current.getStore();
   if (!record) return await run();
-  const previous = record.stage;
-  record.stage = stage;
+  switchStage(record, stage, 1);
   try {
     return await run();
   } finally {
-    record.stage = previous;
+    switchStage(record, stage, -1);
   }
 }
 

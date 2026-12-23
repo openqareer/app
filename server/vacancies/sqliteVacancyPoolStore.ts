@@ -90,10 +90,13 @@ import {
 import { expireClusterSources } from './clusterExpiry';
 import { CLUSTER_TEXT_PENDING_TABLE } from './clusterTextPendingTable';
 import { HH_STUB_TEXT_CHARS, hhCutTextSql } from './hhStubText';
+import { createHostChallengePauses, type HostChallengePauses } from './hostChallengePause';
 import {
   DETAIL_TEXT_PRIORITY_TABLE,
   peekDetailTextPriority,
   requestDetailTextPriority,
+  settleDetailTextPriority,
+  sourcesWithDetailTextPriority,
 } from './detailTextPriority';
 import {
   dueSelectionLiveness,
@@ -106,7 +109,11 @@ import {
   SELECTION_LIVENESS_TABLE,
 } from './selectionLiveness';
 import { markTextAbsent } from './textAbsent';
-import { HH_TEXT_PRIORITY_MAX_IDS, HH_TEXT_PRIORITY_TABLE } from './hhTextPriorityTable';
+import {
+  HH_TEXT_PRIORITY_MAX_IDS,
+  HH_TEXT_PRIORITY_TABLE,
+  prepareFreshHhText,
+} from './hhTextPriorityTable';
 import { loadRoleTextPage, type HhRoleTextPage, type HhTextRoleTarget } from './hhTextRolePosition';
 import { normalizeSalaryLabel } from './catalogCopy';
 import { readUnclusteredPoolPage, type UnclusteredPoolPage } from './unclusteredPoolPage';
@@ -116,7 +123,7 @@ import {
 } from './unclusteredCatchUpCursor';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
 import {
   forgetCatalogFirstSeen,
   prepareCatalogProjectionStatements,
@@ -154,10 +161,17 @@ import {
   prepareTextNeedSync,
   TEXT_NEED_TABLE,
 } from './textNeedQueue';
-import { ensureTextCheckMarks, markSigSql, prepareMarkWriter } from './textCheckMarks';
+import {
+  ensureTextCheckMarks,
+  MARK_RULE_VERSION,
+  markSigSql,
+  prepareMarkWriter,
+} from './textCheckMarks';
 import { MATCH_ORDER_SCHEMA } from './vacancyMatchIndex';
+import { OverCapTokens } from './overCapTokens';
 import { VacancyMatchReader, type MatchRowReader } from './vacancyMatchReader';
-import { matchPayload, matchRowMissing, matchRowWriter, parseMatchPayload } from './matchRowTable';
+import { matchPayload, matchRowMissing, parseMatchPayload } from './matchRowTable';
+import { matchRowWriter } from './matchRowWriter';
 import { buildSemanticMatchQuery } from './semanticMatchQuery';
 import { isMatchFactsReady } from './matchFactsTable';
 import {
@@ -198,11 +212,13 @@ import type {
   MergeSliceResult,
   SliceWriteOptions,
   StoredSourceState,
+  ListedCounts,
   VacancyLink,
   VacancyPoolStore,
   ClusterMerge,
 } from './vacancyPoolStore';
 import {
+  catalogEntryRowOfCluster,
   type CatalogEntriesPage,
   type CatalogEntriesQuery,
   type CatalogEntryRow,
@@ -239,6 +255,7 @@ const CATALOG_TOTALS_SLICE_ROWS = 20_000;
 const CATALOG_ACTIVE_CLUSTERS_SQL = `SELECT coalesce(sum(json_extract(cluster_json, '$.status') = 'active'), 0) AS active FROM vacancy_clusters`;
 export const TEXT_BACKFILL_MIN_ROOM_MB = 7 * 1024;
 const TEXT_NEED_SOURCES_TTL_MS = 60_000;
+const TEXT_SCANS_TURN_MS = 25;
 /** Открытый каталог; при `OPENQAREER_HIDE_NO_TEXT=on` без скрытых «без текста» (B891). Читается при каждом запросе. */
 const publicCatalogEntry = (): string => publicCatalogEntrySql();
 const CATALOG_ENTRIES_TOTAL_SQL = () => catalogEntriesTotalSql();
@@ -580,7 +597,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     phase: 'clusters',
     rowid: 0,
   };
-  private readonly overCapTokens = new OverCapTokens();
+  private overCapTokensCache?: OverCapTokens;
+
+  private get overCapTokens(): OverCapTokens {
+    this.overCapTokensCache ??= new OverCapTokens(this.database);
+    return this.overCapTokensCache;
+  }
   /** B702: снятые записи подборки читаются вне веб-потока, ответ живёт минуту. */
   private readonly closedSelectionMemo = memoizeClosedSelection(
     () => closedSelectionOffLoop(this.database),
@@ -748,14 +770,16 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
           continue;
         }
         const projected = { ...vacancy, id: row.id };
-        projection(row.id, clusterProjectionOf(projected));
         // Строка индекса с выката 1 уже есть: переписывать её целиком (и все
         // её индексы) впятеро дороже, чем добавить одну проекцию.
-        if (hasIndexRow.get(row.id) !== undefined) continue;
-        // Любая другая ошибка — не повод тихо удалять строку: она всплывает
-        // в лог старта, а проход повторится на следующем запуске.
-        insert.run(...indexColumns(projected, row.source_id), row.expired_at === null ? 0 : 1);
-        textNeed(projected, row.source_id);
+        if (hasIndexRow.get(row.id) === undefined) {
+          // Любая другая ошибка — не повод тихо удалять строку: она всплывает
+          // в лог старта, а проход повторится на следующем запуске.
+          insert.run(...indexColumns(projected, row.source_id), row.expired_at === null ? 0 : 1);
+          textNeed(projected, row.source_id);
+        }
+        // После индекса: его триггер заводит строку фактов, проекция дописывает в неё место.
+        projection(row.id, clusterProjectionOf(projected));
       }
     });
   }
@@ -1326,6 +1350,20 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       .all(JSON.stringify(sourceIds), beforeMs, limit) as unknown as VacancyLink[];
   }
 
+  countListed(vacancyIds: readonly string[]): ListedCounts {
+    const row = this.database
+      .prepare(
+        `SELECT count(CASE WHEN i.expired = 0 THEN 1 END) AS open,
+                count(CASE WHEN i.expired = 1 THEN 1 END) AS buried,
+                count(CASE WHEN i.id IS NULL THEN g.id END) AS returned
+           FROM json_each(?) j
+           LEFT JOIN vacancy_pool_index i ON i.id = j.value
+           LEFT JOIN vacancy_pool_gone g ON g.id = j.value`,
+      )
+      .get(JSON.stringify(vacancyIds)) as unknown as ListedCounts;
+    return { open: row.open, buried: row.buried, returned: row.returned };
+  }
+
   markSeen(vacancyIds: readonly string[], nowMs: number): void {
     if (vacancyIds.length === 0) return;
     const index = this.database.prepare(
@@ -1713,6 +1751,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       textPending: this.prepareClusterTextPending(),
       reopened: this.database.prepare('DELETE FROM vacancy_pool_gone WHERE id = ?'),
       textArrival: prepareTextArrival(this.database),
+      freshHhText: prepareFreshHhText(this.database),
     };
   }
 
@@ -1725,10 +1764,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   ): number {
     const startedAt = performance.now();
     let written = 0;
-    for (const { previous, stored, payload, textPack, projection } of this.refreshChangedRows(
-      sourceId,
-      prepared,
-    )) {
+    for (const row of this.refreshChangedRows(sourceId, prepared)) {
+      const { previous, stored, payload, textPack, projection } = row;
       statements.insert.run(stored.id, sourceId, stored.publishedAt, storedAt, payload);
       statements.text(stored.id, textPack);
       statements.index.run(...indexColumns(stored, sourceId), 0);
@@ -1739,6 +1776,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       statements.semanticDates.run(...semanticDateColumns(stored));
       statements.projection(stored.id, projection);
       if (gainedFullText(previous, stored)) statements.textPending.run(stored.id, Date.now());
+      if (isFreshHhWithoutText(sourceId, row)) statements.freshHhText.run(stored.id, Date.now());
       written += 1;
       if (performance.now() - startedAt >= this.writeBudgetMs) break;
     }
@@ -2503,13 +2541,16 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     clock: () => number = () => performance.now(),
   ): HhTextCandidates {
     const startedAt = clock();
+    const budgetMs = this.hhFirstPass().load()
+      ? HH_TEXT_SCAN_BUDGET_MS
+      : HH_TEXT_FIRST_PASS_BUDGET_MS;
     const want = Math.max(1, Math.min(Math.trunc(limit), 100));
     const ids: string[] = [];
     let scanned = 0;
     let at: HhTextPosition | undefined = parseHhTextCursor(cursor);
     while (at && ids.length < want) {
       if (scanned >= HH_TEXT_SCAN_LIMIT) break;
-      if (scanned > 0 && clock() - startedAt >= HH_TEXT_SCAN_BUDGET_MS) break;
+      if (scanned > 0 && clock() - startedAt >= budgetMs) break;
       const rows = this.hhTextPage(at, HH_TEXT_PAGE);
       if (rows.length === 0) {
         at = nextHhTextPhase(at);
@@ -2523,7 +2564,21 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         if (ids.length >= want) break;
       }
     }
+    if (!at) this.hhFirstPass().save({ done: true });
     return { ids, ...(at ? { cursor: formatHhTextCursor(at) } : {}) };
+  }
+
+  private hhFirstPassCursor?: PassCursor<{ done: boolean }>;
+
+  /** Сменилось правило «нужен текст» — отметки недействительны, и проход снова первый. */
+  private hhFirstPass(): PassCursor<{ done: boolean }> {
+    this.hhFirstPassCursor ??= createPassCursor(this.database, {
+      name: 'hh-text-first-pass',
+      version: String(MARK_RULE_VERSION.hh),
+      accepts: (value): value is { done: boolean } =>
+        typeof (value as { done?: unknown } | null)?.done === 'boolean',
+    });
+    return this.hhFirstPassCursor;
   }
 
   /** Строки ролей активных кампаний: своя позиция, воркер берёт её первой (04.11). */
@@ -2650,13 +2705,27 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     });
   }
 
+  private readonly hhStatements = new Map<string, StatementSync>();
+
+  /** B901: `prepare` на каждую строку стоил на проде около 14 с за 10 минут. */
+  private hhStatement(key: string, sql: () => string): StatementSync {
+    const known = this.hhStatements.get(key);
+    if (known) return known;
+    ensureTextCheckMarks(this.database);
+    const statement = this.database.prepare(sql());
+    this.hhStatements.set(key, statement);
+    return statement;
+  }
+
+  private hhMarkWriter?: (id: string, sig: string) => void;
+
   /** B901: текст берётся один раз на строку, проверенная по отметке не открывается вовсе. */
   private hhTextMarkRow(id: string): HhTextMarkRow | undefined {
-    ensureTextCheckMarks(this.database);
     const needsText = hhNeedsTextOn('txt', 'pexp', 'pshort', 'phidden');
     const unseen = 'p.expired_at IS NULL AND m.id IS NULL';
-    return this.database
-      .prepare(
+    return this.hhStatement(
+      'row',
+      () =>
         // MATERIALIZED: иначе SQLite разворачивает подзапрос и берёт текст 13 раз на строку.
         `WITH one AS MATERIALIZED (SELECT p.id AS id, ${markSigSql('hh', 'p')} AS sig, ${unseen} AS unseen,
                         p.expired_at AS pexp,
@@ -2670,12 +2739,10 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
          SELECT id, sig, unseen AS checked,
                 CASE WHEN unseen AND ${needsText} THEN 1 ELSE 0 END AS need
            FROM one`,
-      )
-      .get(id) as HhTextMarkRow | undefined;
+    ).get(id) as HhTextMarkRow | undefined;
   }
 
   private hhTextPage(at: HhTextPosition, size: number): HhTextRow[] {
-    ensureTextCheckMarks(this.database);
     return at.phase === 'catalog' ? this.hhCatalogPage(at, size) : this.hhPoolPage(at, size);
   }
 
@@ -2683,7 +2750,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private markHhTextSeen(rows: readonly HhTextMarkRow[]): void {
     const seen = rows.filter((row) => row.checked === 1 && row.need !== 1);
     if (seen.length === 0) return;
-    const mark = prepareMarkWriter(this.database, 'hh');
+    this.hhMarkWriter ??= prepareMarkWriter(this.database, 'hh');
+    const mark = this.hhMarkWriter;
     this.inTransaction(() => seen.forEach((row) => mark(row.id, row.sig as string)));
   }
 
@@ -2691,8 +2759,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private hhCatalogPage(at: HhTextPosition, size: number): HhTextRow[] {
     const needsText = hhNeedsTextOn('txt', 'pexp', 'pshort', 'phidden');
     const unseen = 'p.id IS NOT NULL AND p.expired_at IS NULL AND m.id IS NULL';
-    return this.database
-      .prepare(
+    return this.hhStatement(
+      'catalog',
+      () =>
         `SELECT id, ms, key, sig, unseen AS checked,
                 CASE WHEN unseen AND ${needsText} THEN 1 ELSE 0 END AS need
              FROM (SELECT substr(c.cluster_id, 9) AS id, c.published_ms AS ms, c.entry_key AS key,
@@ -2711,15 +2780,15 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
                       AND c.published_ms <= ? AND (c.published_ms < ? OR c.entry_key > ?)
                     ORDER BY c.published_ms DESC, c.entry_key ASC
                     LIMIT ?)`,
-      )
-      .all(at.ms, at.ms, at.key, size) as unknown as HhTextRow[];
+    ).all(at.ms, at.ms, at.key, size) as unknown as HhTextRow[];
   }
 
   private hhPoolPage(at: HhTextPosition, size: number): HhTextRow[] {
     const needsText = hhNeedsTextOn('txt', 'pexp', 'pshort', 'phidden');
     const unseen = 'c.cluster_id IS NULL AND p.expired_at IS NULL AND m.id IS NULL';
-    return this.database
-      .prepare(
+    return this.hhStatement(
+      'pool',
+      () =>
         `SELECT id, ms, key, sig, unseen AS checked,
                 CASE WHEN unseen AND ${needsText} THEN 1 ELSE 0 END AS need
            FROM (SELECT i.id AS id, i.published_ms AS ms, i.id AS key, p.expired_at AS pexp,
@@ -2736,12 +2805,15 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
                     AND i.published_ms <= ? AND (i.published_ms < ? OR i.id > ?)
                   ORDER BY i.published_ms DESC, i.id ASC
                   LIMIT ?)`,
-      )
-      .all(at.ms, at.ms, at.key, size) as unknown as HhTextRow[];
+    ).all(at.ms, at.ms, at.key, size) as unknown as HhTextRow[];
   }
 
-  /** Обходы за текстом идут по одному: иначе их чтения K площадок встают в один оборот цикла. */
+  /**
+   * Обходы за текстом идут по одному, и оборот цикла занимают не дольше `TEXT_SCANS_TURN_MS`. По обходу
+   * на оборот было мало: оборот на проде длится 1,5 с, и двести площадок ждали пять минут (B886, 22.12).
+   */
   private textScans: Promise<unknown> = Promise.resolve();
+  private textScansTurnMs = 0;
 
   private textNeedFill?: ReturnType<typeof createTextNeedFill>;
 
@@ -2767,9 +2839,18 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     limit: number,
     excludeIds: readonly string[],
   ): Promise<UnifiedVacancy[]> {
-    const scan = this.textScans
-      .then(nextTurn)
-      .then(() => this.scanWithoutFullText(sourceId, limit, excludeIds));
+    const scan = this.textScans.then(async () => {
+      if (this.textScansTurnMs >= TEXT_SCANS_TURN_MS) {
+        await nextTurn();
+        this.textScansTurnMs = 0;
+      }
+      const startedAt = performance.now();
+      try {
+        return await this.scanWithoutFullText(sourceId, limit, excludeIds);
+      } finally {
+        this.textScansTurnMs += performance.now() - startedAt;
+      }
+    });
     // Отказ получает вызвавший; очередь следующих обходов он не обрывает.
     this.textScans = scan.catch(() => undefined);
     return scan;
@@ -2816,7 +2897,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         const vacancy = stored ? parseVacancy(stored.payload) : undefined;
         if (!vacancy) continue;
         // Текст у записи уже есть: очередь отстала от строки, её чинит сам обход.
-        if (needsFullText(vacancy)) found.push(vacancy);
+        if (needsFullText(vacancy, sourceId)) found.push(vacancy);
         else stale.run(row.id);
       }
       if (found.length < want) await nextTurn();
@@ -2834,13 +2915,17 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     unhideCatalogText(this.database, poolId);
   }
 
-  /** B891: площадки, где есть открытая человеком карточка без текста; одним запросом на такт. */
-  sourcesWithDetailTextPriority(): string[] {
-    return (
-      this.database.prepare('SELECT DISTINCT source_id FROM detail_text_priority').all() as Array<{
-        source_id: string;
-      }>
-    ).map((row) => row.source_id);
+  /** B891: площадки, где есть карточка без текста, открытая человеком или из подборки. */
+  sourcesWithDetailTextPriority(sinceMs = 0): string[] {
+    return sourcesWithDetailTextPriority(this.database, sinceMs);
+  }
+
+  hostChallengePauses(): HostChallengePauses {
+    return createHostChallengePauses(this.database);
+  }
+
+  settleDetailTextPriority(vacancyIds: readonly string[], nowMs: number = Date.now()): void {
+    settleDetailTextPriority(this.database, vacancyIds, nowMs);
   }
 
   markTextAbsent(vacancies: readonly UnifiedVacancy[]): void {
@@ -3699,6 +3784,35 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     });
   }
 
+  /**
+   * B891: текст и ссылка карточки переехали на другую запись склейки. Адрес страницы остаётся тем,
+   * что стоит в списках и sitemap; карточки без строки каталога он не создаёт.
+   */
+  retargetClusterText(cluster: VacancyCluster): void {
+    this.inTransaction(() => {
+      this.prepareClusterUpsert().run(
+        cluster.id,
+        cluster.id,
+        cluster.canonicalTitle,
+        cluster.canonicalCompany,
+        JSON.stringify(cluster),
+        cluster.vacanciesCount,
+        Date.now(),
+        serializeRepresentative(cluster),
+      );
+      this.writeClusterKeys(cluster);
+      const stored = this.database
+        .prepare('SELECT path FROM catalog_entries WHERE cluster_id = ?')
+        .get(cluster.id) as { path: string } | undefined;
+      const entry = catalogEntryRowOfCluster(cluster);
+      if (!stored || !entry) return;
+      writeCatalogEntry(cluster, prepareCatalogProjectionStatements(this.database), {
+        ...entry,
+        path: stored.path,
+      });
+    });
+  }
+
   deleteCluster(clusterId: string): void {
     this.inTransaction(() => this.deleteClusterRows(clusterId));
   }
@@ -4168,6 +4282,8 @@ interface HhTextPosition {
 const HH_TEXT_PAGE = 50;
 /** B901: вызов кончается по времени, даже если нужных строк не набрано; дальше с той же позиции. */
 const HH_TEXT_SCAN_BUDGET_MS = 100;
+/** Пока первый проход не расставил отметки, вызову нужно вдвое больше, иначе очередь пустеет. */
+const HH_TEXT_FIRST_PASS_BUDGET_MS = 200;
 const HH_TEXT_SCAN_LIMIT = 2_000;
 /** Цели кампаний, чей подбор считался за последние 14 дней: активные кампании. */
 const HH_TEXT_TARGET_TTL_MS = 14 * 24 * 60 * 60 * 1_000;
@@ -4307,46 +4423,15 @@ function gainedFullText(previous: UnifiedVacancy | undefined, stored: UnifiedVac
   return Boolean(previous && !previous.fullDescription?.trim() && stored.fullDescription?.trim());
 }
 
-function sum(values: readonly number[]): number {
-  return values.reduce((total, value) => total + value, 0);
+/** B886: карточка hh появилась в пуле этой записью, а поиск hh отдаёт её без текста. */
+function isFreshHhWithoutText(sourceId: string, row: PreparedUpsertRow): boolean {
+  return (
+    sourceId === HH_SEARCH_SOURCE_ID &&
+    row.bytes === undefined &&
+    !row.stored.fullDescription?.trim()
+  );
 }
 
-/** Сколько живёт память о токенах за потолком: корзина «group» за час не станет редкой. */
-export const OVER_CAP_TOKENS_TTL_MS = 60 * 60_000;
-
-/**
- * B761: токены, чья корзина достигла потолка. Без памяти каждый такой токен в каждой
- * партии заново читал 2 000 строк индекса (12,5 % профиля после стоп-листа). Раз в
- * `OVER_CAP_TOKENS_TTL_MS` память сбрасывается — токен, ставший редким, вернётся.
- * Там же точные размеры таких корзин: их считает сторона, где все токены за потолком.
- */
-class OverCapTokens {
-  private keys = new Set<string>();
-  private exact = new Map<string, number>();
-  private since: number | undefined;
-
-  has(key: string, nowMs: number): boolean {
-    this.expire(nowMs);
-    return this.keys.has(key);
-  }
-
-  add(key: string): void {
-    this.keys.add(key);
-  }
-
-  exactSize(key: string, nowMs: number): number | undefined {
-    this.expire(nowMs);
-    return this.exact.get(key);
-  }
-
-  rememberExact(key: string, size: number): void {
-    this.exact.set(key, size);
-  }
-
-  private expire(nowMs: number): void {
-    if (this.since !== undefined && nowMs - this.since < OVER_CAP_TOKENS_TTL_MS) return;
-    this.keys = new Set();
-    this.exact = new Map();
-    this.since = nowMs;
-  }
+function sum(values: readonly number[]): number {
+  return values.reduce((total, value) => total + value, 0);
 }
