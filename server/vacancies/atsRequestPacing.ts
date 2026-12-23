@@ -42,15 +42,30 @@ export function useRemoteAtsGate(gate: AtsGate | undefined): void {
   remoteGate = gate;
 }
 
+/** Отдых площадки после 429; другие ошибки темпа не меняют. */
+export function noteAtsRefusal(provider: AtsProvider, error: unknown, nowMs = Date.now()): void {
+  const { statusCode, headers } = error as {
+    statusCode?: number;
+    headers?: { get(name: string): string | null };
+  };
+  if (statusCode !== 429) return;
+  const state = stateFor(provider);
+  const restMs = retryAfterMs(headers?.get('retry-after') ?? null, nowMs);
+  state.pausedUntil = Math.max(state.pausedUntil, nowMs + restMs);
+}
+
+/** Запрос, ушедший не отсюда, сообщает, когда он начался на самом деле. */
+type StartedAt = (atMs: number) => void;
+
 /** Serializes provider requests, enforces the declared gap, and honors 429 cooldowns. */
 export async function withAtsRequest<T>(
   provider: AtsProvider,
-  request: () => Promise<T>,
+  request: (startedAt: StartedAt) => Promise<T>,
   sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   now: () => number = Date.now,
   robotsDelayMs = 0,
 ): Promise<T> {
-  if (remoteGate) return remoteGate(provider, request, robotsDelayMs);
+  if (remoteGate) return remoteGate(provider, () => request(() => undefined), robotsDelayMs);
   const state = stateFor(provider);
   const prior = state.queue;
   let release!: () => void;
@@ -72,18 +87,11 @@ export async function withAtsRequest<T>(
     if (waitMs > 0 || jitterMs > 0) await inStage('pause', () => sleep(waitMs + jitterMs));
     state.lastStartedAt = now();
     try {
-      return await request();
+      return await request((atMs) => {
+        state.lastStartedAt = Math.max(state.lastStartedAt, atMs);
+      });
     } catch (error) {
-      const sourceError = error as Error & {
-        statusCode?: number;
-        headers?: { get(name: string): string | null };
-      };
-      if (sourceError.statusCode === 429) {
-        state.pausedUntil = Math.max(
-          state.pausedUntil,
-          now() + retryAfterMs(sourceError.headers?.get('retry-after') ?? null, now()),
-        );
-      }
+      noteAtsRefusal(provider, error, now());
       throw error;
     }
   } finally {

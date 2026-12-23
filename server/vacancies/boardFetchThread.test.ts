@@ -10,6 +10,7 @@ import { BoardThreadLost } from './boardFetchInWorker';
 import { createBoardGateHost } from './boardGateHost';
 import type { BoardReply, BoardRequest } from './boardFetchProtocol';
 import { readsInThread, withBoardThread } from './boardFetchThread';
+import { createFetchThreads } from './fetchThreads';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 import { ReadingStopped } from './stopReading';
 import { newSyncRecord, runTracked, settleChannelTime } from './syncStages';
@@ -89,18 +90,28 @@ describe('B903 — опрос досок в потоке', () => {
     });
   });
 
-  it('три медленных текста подряд не отключают поток, начатая доска перечитывается один раз', async () => {
+  it('медленные тексты снимают только свой поток, доска дочитывается один раз', async () => {
     vi.useFakeTimers();
     try {
-      let spawned = 0;
-      const thread = createTextFetchInWorker({
-        spawn: () => {
-          spawned += 1;
+      const spawned: { boards: boolean; terminated: boolean; reply?: (m: BoardReply) => void }[] =
+        [];
+      const threads = createFetchThreads({
+        texts: true,
+        boards: true,
+        databasePath: '/pool.db',
+        spawn: ({ workerData }) => {
+          const entry: (typeof spawned)[number] = {
+            boards: Boolean(workerData),
+            terminated: false,
+          };
+          spawned.push(entry);
           return {
             postMessage: () => undefined,
-            on: () => undefined,
+            on: (event: string, listener: (value: never) => void) => {
+              if (event === 'message') entry.reply = listener as (m: BoardReply) => void;
+            },
             unref: () => undefined,
-            terminate: async () => 0,
+            terminate: async () => ((entry.terminated = true), 0),
           };
         },
         log: () => undefined,
@@ -108,24 +119,26 @@ describe('B903 — опрос досок в потоке', () => {
         graceMs: 100,
       });
       const inMain = vi.fn(async () => []);
-      const reasons: unknown[] = [];
-      const fetcher = withBoardThread(inMain, thread.board, ({ reason }) => reasons.push(reason));
-
-      for (let round = 1; round <= 3; round += 1) {
-        const reading = fetcher(board('ats-greenhouse-acme'));
-        const text = thread.fetchDetail('https://slow.example/1', 'json').catch(() => 'refused');
+      const reading = withBoardThread(
+        inMain,
+        threads.boards,
+        () => undefined,
+      )(board('ats-greenhouse-acme'));
+      for (let round = 0; round < 3; round += 1) {
+        const text = threads.texts!.fetchDetail('https://slow.example/1', 'json');
+        const refused = expect(text).rejects.toMatchObject({ name: 'TimeoutError' });
         await vi.advanceTimersByTimeAsync(1_200);
-        expect(await text).toBe('refused');
-        await expect(reading).resolves.toEqual([]);
-        expect(inMain).toHaveBeenCalledTimes(round);
+        await refused;
       }
+      const boardThreads = spawned.filter((entry) => entry.boards);
+      expect(boardThreads).toHaveLength(1);
+      expect(boardThreads[0]!.terminated).toBe(false);
+      expect(spawned.filter((entry) => !entry.boards && entry.terminated)).toHaveLength(3);
 
-      void fetcher(board('ats-greenhouse-acme')).catch(() => undefined);
-      await vi.advanceTimersByTimeAsync(0);
-      expect(spawned).toBe(4);
-      expect(inMain).toHaveBeenCalledTimes(3);
-      expect(reasons).toEqual(['TimeoutError', 'TimeoutError', 'TimeoutError']);
-      await thread.close();
+      boardThreads[0]!.reply!({ kind: 'board-done', id: 1, reading: [], time: zero });
+      await expect(reading).resolves.toEqual([]);
+      expect(inMain).not.toHaveBeenCalled();
+      await threads.close();
     } finally {
       vi.useRealTimers();
     }
@@ -149,6 +162,7 @@ describe('B903 — опрос досок в потоке', () => {
     reply({
       kind: 'gate-release',
       gate: 1,
+      provider: 'recruitee',
       error: { name: 'Error', message: 'limited', statusCode: 429, retryAfter: '3600' },
     });
     reply({
@@ -162,6 +176,59 @@ describe('B903 — опрос досок в потоке', () => {
     await expect(withAtsRequest('recruitee', async () => 'sent')).rejects.toMatchObject({
       statusCode: 429,
     });
+  });
+
+  it('429 от уже снятого потока закрывает площадку, но чужую очередь не освобождает', async () => {
+    const { thread, reply, crash } = fakeThread();
+    const lost = thread.board.fetch(board('ats-pinpoint-acme'));
+    reply({ kind: 'gate-acquire', gate: 1, provider: 'pinpoint', robotsDelayMs: 0 });
+    crash();
+    await expect(lost).rejects.toBeInstanceOf(BoardThreadLost);
+    reply({
+      kind: 'gate-release',
+      gate: 1,
+      provider: 'pinpoint',
+      error: { name: 'Error', message: 'limited', statusCode: 429, retryAfter: '3600' },
+    });
+
+    await expect(withAtsRequest('pinpoint', async () => 'sent')).rejects.toMatchObject({
+      statusCode: 429,
+    });
+  });
+
+  it('пауза площадки идёт от старта запроса в потоке, а не от выдачи очереди', async () => {
+    vi.useFakeTimers();
+    try {
+      const posted: BoardRequest[] = [];
+      const host = createBoardGateHost((message) => void posted.push(message));
+      const granted = (): number => posted.filter((message) => message.kind === 'gate-go').length;
+      const acquire = (gate: number): void =>
+        host.handle({ kind: 'gate-acquire', gate, provider: 'teamtailor', robotsDelayMs: 10_000 });
+
+      acquire(1);
+      await vi.advanceTimersByTimeAsync(400);
+      expect(granted()).toBe(1);
+      // Поток был занят разбором: запрос ушёл через 8 с после выдачи очереди.
+      await vi.advanceTimersByTimeAsync(8_000);
+      const startedAt = Date.now();
+      acquire(2);
+      host.handle({ kind: 'gate-release', gate: 1, provider: 'teamtailor', startedAt });
+      await vi.advanceTimersByTimeAsync(9_900);
+      expect(granted()).toBe(1);
+      await vi.advanceTimersByTimeAsync(500);
+      expect(granted()).toBe(2);
+
+      // Поток потерян посреди запроса: когда тот ушёл, неизвестно, пауза идёт от потери.
+      await vi.advanceTimersByTimeAsync(8_000);
+      host.releaseAll();
+      acquire(3);
+      await vi.advanceTimersByTimeAsync(9_900);
+      expect(granted()).toBe(2);
+      await vi.advanceTimersByTimeAsync(500);
+      expect(granted()).toBe(3);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('после остановки запоздалые сообщения поток не поднимают', async () => {
@@ -212,7 +279,7 @@ describe('B903 — опрос досок в потоке', () => {
     host.releaseAll();
     host.handle(acquire);
     await expect.poll(granted).toBe(2);
-    host.handle({ kind: 'gate-release', gate: 1 });
+    host.handle({ kind: 'gate-release', gate: 1, provider: 'breezy' });
 
     await expect(withAtsRequest('breezy', async () => 'free')).resolves.toBe('free');
   }, 15_000);

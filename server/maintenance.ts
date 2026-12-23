@@ -74,7 +74,7 @@ import { playwrightModuleSpecifier } from './linkedinPool/playwrightModule';
 import { createScriptPageRenderer, launchSiteRenderBrowser } from './vacancies/scriptPageRenderer';
 import { createRenderInWorker } from './vacancies/siteRenderInWorker';
 import { createHhTransportInWorker } from './vacancies/hhFetchInWorker';
-import { createTextFetchInWorker } from './vacancies/textFetchInWorker';
+import { createFetchThreads } from './vacancies/fetchThreads';
 import { existsSync } from 'node:fs';
 import { Worker } from 'node:worker_threads';
 import type { LinkedinPoolExecutorConfig } from './linkedinPool/companyPageExecutorPolicy';
@@ -260,22 +260,17 @@ const hhFetchInWorker = existsSync(hhFetchWorkerFile)
     })
   : undefined;
 // B886 и B903: тексты вакансий (`OPENQAREER_TEXT_FETCH_THREAD=on`) и доски ATS
-// (`OPENQAREER_BOARD_FETCH_THREAD=on`) читает один общий поток; без флага — этот процесс.
-const textThreadOn = process.env.OPENQAREER_TEXT_FETCH_THREAD === 'on';
-const boardThreadOn = process.env.OPENQAREER_BOARD_FETCH_THREAD === 'on';
+// (`OPENQAREER_BOARD_FETCH_THREAD=on`) читают свои потоки; без флага — этот процесс.
 const textFetchWorkerFile = new URL('./text-fetch-worker.mjs', import.meta.url);
-const FETCH_THREAD_HEAP_MB = boardThreadOn ? 384 : 192;
-const textFetchInWorker =
-  (textThreadOn || boardThreadOn) && existsSync(textFetchWorkerFile)
-    ? createTextFetchInWorker({
-        spawn: () =>
-          new Worker(textFetchWorkerFile, {
-            resourceLimits: { maxOldGenerationSizeMb: FETCH_THREAD_HEAP_MB },
-            ...(boardThreadOn ? { workerData: { databasePath: config.databasePath } } : {}),
-          }),
-        log: (fields, message) => log.warn(fields, message),
-      })
-    : undefined;
+const fetchThreads = existsSync(textFetchWorkerFile)
+  ? createFetchThreads({
+      texts: process.env.OPENQAREER_TEXT_FETCH_THREAD === 'on',
+      boards: process.env.OPENQAREER_BOARD_FETCH_THREAD === 'on',
+      databasePath: config.databasePath,
+      spawn: (options) => new Worker(textFetchWorkerFile, options),
+      log: (fields, message) => log.warn(fields, message),
+    })
+  : undefined;
 // B759: SIGTERM отменяет обход — курсор сохраняется по прочитанному, а не через минуту ожидания.
 const collection = new AbortController();
 // Своё соединение для разметки смыслового индекса (B267 S2): короткие
@@ -307,8 +302,8 @@ const composed = composeVacancyEngine({
   // B756: где стоит выборка hh.ru — соединение, тело или цикл событий процесса.
   onHhFetch: (event) => hhFetchSummary.record(event),
   ...(hhFetchInWorker ? { hhDirect: hhFetchInWorker.transport } : {}),
-  ...(textFetchInWorker && textThreadOn ? { textFetchThread: textFetchInWorker } : {}),
-  ...(textFetchInWorker && boardThreadOn ? { boardFetchThread: textFetchInWorker.board } : {}),
+  ...(fetchThreads?.texts ? { textFetchThread: fetchThreads.texts } : {}),
+  ...(fetchThreads?.boards ? { boardFetchThread: fetchThreads.boards } : {}),
   // HTTP ждёт запись на главном потоке: между транзакциями кластеров ему нужен зазор.
   clusterWritePause: pauseClusterWrite,
 });
@@ -538,7 +533,7 @@ function shutdown(signal: string): Promise<void> {
       collection.abort();
       // Выборки в потоке получают отказ сразу: обход сохраняет курсор по прочитанному.
       void hhFetchInWorker?.close();
-      void textFetchInWorker?.close();
+      void fetchThreads?.close();
     },
     stopWorker: () => worker.stop(),
     startup: restoreInFlight,
