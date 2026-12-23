@@ -3,7 +3,7 @@
  * figure comes from `calculateSalaryPayroll`; the page owns only the choice
  * of countries, defaults, month-by-month Russian withholding and formatting.
  */
-import { interfaceLocale, t } from './i18n/t';
+import { interfaceLanguage, interfaceLocale, t } from './i18n/t';
 import { calculateSalaryPayroll } from './taxCalculators';
 import { getPayrollTaxData, payrollSources } from './taxData';
 import type { CountryCode, TaxDataSource } from './taxData/types';
@@ -160,7 +160,10 @@ export const CALC_COUNTRIES: readonly CalcCountryInfo[] = [
       return t('Узбекистан');
     },
     currency: 'UZS',
-    symbol: 'сум',
+    // На языковой странице — код валюты, как в `formatCalcMoney`.
+    get symbol() {
+      return interfaceLanguage() === 'ru' ? 'сум' : 'UZS';
+    },
     defaultGross: 12000000,
     primary: false,
     get note() {

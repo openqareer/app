@@ -172,6 +172,7 @@ function revertExperienceFactRewrite(
     const reverted = draft ? revertFactRewrite(draft, rewriteId) : null;
     if (!reverted) return false;
     restoreRewrittenPlaces(deps.profileChangeLog, candidateId, rewriteId);
+    deps.profileChangeLog.detachedFacts.forget(candidateId, reverted.bulletMemoryIds);
     const present = new Set(snapshot.memory.map((item) => item.id));
     for (const memoryId of reverted.bulletMemoryIds) {
       if (present.has(memoryId)) {

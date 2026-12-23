@@ -3,21 +3,6 @@
  * компонент. */
 (function () {
   var list = document.querySelector('details.ps-lang');
-  var menu = document.getElementById('ps-menu');
-  if (list && menu && !menu.querySelector('.ps-lang')) {
-    var group = document.createElement('div');
-    group.className = 'ps-lang is-menu';
-    group.setAttribute('role', 'group');
-    var label = document.createElement('span');
-    label.className = 'ps-lang-label';
-    label.textContent = list.getAttribute('data-label');
-    group.setAttribute('aria-label', label.textContent);
-    group.appendChild(label);
-    list.querySelectorAll('a').forEach(function (link) {
-      group.appendChild(link.cloneNode(true));
-    });
-    menu.insertBefore(group, menu.querySelector('.ps-menu-login'));
-  }
   // oq_lang читает регистрация, oq_site_lang — переход с `/` на главную выбранного языка.
   function remember(name, value) {
     var secure = location.protocol === 'https:' ? '; Secure' : '';

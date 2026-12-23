@@ -66,6 +66,7 @@ import {
   SitePathContext,
 } from '../src/features/site/siteLanguageContext';
 import { applyLanguageHead } from '../shared/siteLanguageHead';
+import { linkSwitcherStyles } from './prerender-switcher-styles';
 import { publicPathViolation } from '../shared/seoSlugPolicy';
 import { interviewSitemapUrls } from '../server/seo/interviewSitemapUrls';
 import {
@@ -491,7 +492,7 @@ async function writeSalaryTemplate(html: string, distDirectory: string): Promise
       .replace(
         '</body>',
         '<script src="/assets/oq-chrome-4.js" defer></script>' +
-          '<script src="/assets/oq-lang-2.js" defer></script></body>',
+          '<script src="/assets/oq-lang-3.js" defer></script></body>',
       )
       .replace(
         EMPTY_ROOT,
@@ -903,6 +904,7 @@ export async function prerenderShells(
   await writeLocalizedTools(html, distDirectory, manifest);
   await writeAuthPages(html, distDirectory, manifest ? authResourceHints(manifest) : '');
   await applyLocalizedOgImages(distDirectory);
+  if (manifest) await linkSwitcherStyles(distDirectory, manifest);
 
   // Карту сайта отдаёт сервер из живого пула (B209, срез 2), поэтому файла в
   // сборке больше нет. Постоянные адреса всё равно проверяются здесь: сборка

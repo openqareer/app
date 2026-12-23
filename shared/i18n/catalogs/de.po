@@ -2281,7 +2281,7 @@ msgid "Абзац этого поля уже есть в вопросе"
 msgstr "Für dieses Feld gibt es in der Frage bereits einen Absatz"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:290
+#: shared/salaryCalculator.ts:293
 msgid "Август"
 msgstr "August"
 
@@ -2540,7 +2540,7 @@ msgid "Анкета отправлена в чат hh.ru"
 msgstr "Antworten an den hh.ru-Chat gesendet"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:286
+#: shared/salaryCalculator.ts:289
 msgid "Апрель"
 msgstr "April"
 
@@ -2666,7 +2666,7 @@ msgid "Без встречи — {count, plural, one {# человек} few {# �
 msgstr "{count, plural, one {# Person} other {# Personen}} noch nicht getroffen"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:180
+#: shared/salaryCalculator.ts:183
 msgid "Без вычетов на детей, ФСЗН 1 % в пределах лимита по Белстату."
 msgstr "Ohne Kinderfreibeträge, 1 % an den Sozialschutzfonds im Rahmen der Belstat-Grenze."
 
@@ -2747,7 +2747,7 @@ msgid "без срока"
 msgstr "unbefristet"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:253
+#: shared/salaryCalculator.ts:256
 msgid "Без статуса cadre и дополнительной медстраховки, один налоговый пай."
 msgstr "Ohne Cadre-Status und ohne Zusatzkrankenversicherung, ein Steueranteil."
 
@@ -2762,7 +2762,7 @@ msgid "Без цели"
 msgstr "Ohne Ziel"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:173
+#: shared/salaryCalculator.ts:176
 msgid "Беларусь"
 msgstr "Belarus"
 
@@ -2884,7 +2884,7 @@ msgid "Бонус"
 msgstr "Bonus"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:233
+#: shared/salaryCalculator.ts:236
 msgid "Бразилия"
 msgstr "Brasilien"
 
@@ -6720,7 +6720,7 @@ msgid "Действует до {until}."
 msgstr "Aktiv bis {until}."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:294
+#: shared/salaryCalculator.ts:297
 msgid "Декабрь"
 msgstr "Dezember"
 
@@ -6882,7 +6882,7 @@ msgstr "Dirham"
 #. js-lingui-explicit-id
 #: shared/publicSiteChrome.ts:203
 msgid "Дисклеймер"
-msgstr "Haftungsausschluss"
+msgstr "Haftungsausschluss (auf Englisch)"
 
 #. js-lingui-explicit-id
 #: server/routes/careerCommandRoutes.ts:367
@@ -10705,7 +10705,7 @@ msgid "Искать эту роль"
 msgstr "Diese Rolle suchen"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:218
+#: shared/salaryCalculator.ts:221
 msgid "Испания"
 msgstr "Spanien"
 
@@ -11040,12 +11040,12 @@ msgid "Ищу, кем работать"
 msgstr "Orientierung gesucht"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:289
+#: shared/salaryCalculator.ts:292
 msgid "Июль"
 msgstr "Juli"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:288
+#: shared/salaryCalculator.ts:291
 msgid "Июнь"
 msgstr "Juni"
 
@@ -12605,7 +12605,7 @@ msgid "Люди не загрузились."
 msgstr "Personen wurden nicht geladen."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:287
+#: shared/salaryCalculator.ts:290
 msgid "Май"
 msgstr "Mai"
 
@@ -12665,7 +12665,7 @@ msgid "Мало требований для расчёта"
 msgstr "Zu wenige Anforderungen für eine Berechnung"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:285
+#: shared/salaryCalculator.ts:288
 msgid "Март"
 msgstr "März"
 
@@ -13621,7 +13621,7 @@ msgid "Налоговый резидент: ОПВ, ОСМС и базовый �
 msgstr "Steuerlich ansässig: Renten- und Krankenversicherungsbeiträge und Grundfreibetrag von 30 Berechnungsindizes pro Monat."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:167
+#: shared/salaryCalculator.ts:170
 msgid "Налоговый резидент: ставка 12 %, пенсионный взнос включён в налог."
 msgstr "Steuerlich ansässig: Satz 12 %, Rentenbeitrag in der Steuer enthalten."
 
@@ -16556,7 +16556,7 @@ msgid "Новых уведомлений нет"
 msgstr "Keine neuen Benachrichtigungen"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:293
+#: shared/salaryCalculator.ts:296
 msgid "Ноябрь"
 msgstr "November"
 
@@ -17297,7 +17297,7 @@ msgid "Окончание раньше начала"
 msgstr "Das Ende liegt vor dem Beginn"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:292
+#: shared/salaryCalculator.ts:295
 msgid "Октябрь"
 msgstr "Oktober"
 
@@ -20300,7 +20300,7 @@ msgstr "Zeitraum des Studiums"
 #. js-lingui-explicit-id
 #: shared/publicSiteChrome.ts:201
 msgid "Персональные данные"
-msgstr "Datenschutzerklärung"
+msgstr "Datenschutzerklärung (auf Englisch)"
 
 #. js-lingui-explicit-id
 #: src/features/b640/platforms/contacts/contactsFilters.ts:105
@@ -21146,7 +21146,7 @@ msgid "Подвожу итоги первого месяца: {facts}."
 msgstr "So stehe ich nach meinem ersten Monat da: {facts}."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:193
+#: shared/salaryCalculator.ts:196
 msgid "Подгорица, надбавка к налогу 15 %, предел пенсионного взноса за 2025 г."
 msgstr "Podgorica, Steuerzuschlag 15 %, Höchstgrenze der Rentenbeiträge 2025"
 
@@ -22471,7 +22471,7 @@ msgid "Постов пока нет"
 msgstr "Noch keine Beiträge"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:225
+#: shared/salaryCalculator.ts:228
 msgid "Постоянный договор, без детей, 12 выплат в год; региональная часть налога взята по одной условной шкале."
 msgstr "Unbefristeter Vertrag, keine Kinder, 12 Zahlungen im Jahr; für den regionalen Steueranteil gilt ein angenommener Tarif."
 
@@ -26736,7 +26736,7 @@ msgid "секретный ключ API (sk-*)"
 msgstr "geheimer API-Schlüssel (sk-*)"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:291
+#: shared/salaryCalculator.ts:294
 msgid "Сентябрь"
 msgstr "September"
 
@@ -27904,7 +27904,7 @@ msgstr "Ich bin damit einverstanden, dass der Arbeitgeber meine personenbezogene
 #. js-lingui-explicit-id
 #: shared/publicSiteChrome.ts:202
 msgid "Согласие"
-msgstr "Einwilligung"
+msgstr "Einwilligung (auf Englisch)"
 
 #. js-lingui-explicit-id
 #: server/routes/candidateFootprintRoutes.ts:309
@@ -27977,7 +27977,7 @@ msgstr "Die Erfolgskriterien der Probezeit mit der einstellenden Führungskraft 
 #. js-lingui-explicit-id
 #: shared/publicSiteChrome.ts:200
 msgid "Соглашение"
-msgstr "Nutzungsbedingungen"
+msgstr "Nutzungsbedingungen (auf Englisch)"
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/hh/useHhHiddenCopy.ts:85
@@ -29141,7 +29141,7 @@ msgid "Считать от"
 msgstr "Berechnen ab"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:203
+#: shared/salaryCalculator.ts:206
 msgid "США"
 msgstr "USA"
 
@@ -29582,7 +29582,7 @@ msgid "Только стандартный вычет {amount} для одино
 msgstr "Nur der Standardabzug von {amount} für Alleinstehende. Andere Abzüge und Steuergutschriften werden nicht berücksichtigt."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:210
+#: shared/salaryCalculator.ts:213
 msgid "Только федеральный налог и FICA, налог штата не учтён. Одинокий работник, стандартный вычет."
 msgstr "Nur Bundessteuer und FICA, ohne Steuer des Bundesstaats. Alleinstehend, Standardabzug."
 
@@ -29781,7 +29781,7 @@ msgid "ТрудВсем"
 msgstr "TrudVsem"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:240
+#: shared/salaryCalculator.ts:243
 msgid "Трудовой договор (CLT), без иждивенцев и тринадцатой зарплаты."
 msgstr "Arbeitsvertrag (CLT), ohne Unterhaltsberechtigte und ohne 13. Gehalt."
 
@@ -30839,7 +30839,7 @@ msgid "Факты профиля изменились. Письмо подгот
 msgstr "Die Fakten in Ihrem Profil haben sich geändert. Wir haben das Anschreiben neu verfasst. Prüfen Sie es und geben Sie es frei."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:284
+#: shared/salaryCalculator.ts:287
 msgid "Февраль"
 msgstr "Februar"
 
@@ -31056,7 +31056,7 @@ msgid "Фраза скопирована"
 msgstr "Satz kopiert"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:246
+#: shared/salaryCalculator.ts:249
 msgid "Франция"
 msgstr "Frankreich"
 
@@ -31599,7 +31599,7 @@ msgid "Черновики LinkedIn доступны на тарифе Max."
 msgstr "LinkedIn-Entwürfe gibt es im Tarif Max."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:186
+#: shared/salaryCalculator.ts:189
 msgid "Черногория"
 msgstr "Montenegro"
 
@@ -32429,7 +32429,7 @@ msgid "Языки не сохранились. Повторите."
 msgstr "Die Sprachen wurden nicht gespeichert. Versuchen Sie es erneut."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:283
+#: shared/salaryCalculator.ts:286
 msgid "Январь"
 msgstr "Januar"
 
