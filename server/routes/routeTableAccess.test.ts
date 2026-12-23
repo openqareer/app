@@ -58,6 +58,20 @@ const PUBLIC_PATHS: readonly string[] = [
   'GET /vacancies/x/page/x',
   'GET /vacancies/x/x',
   'GET /vacancies/x/x/page/x',
+  // B918: тот же публичный каталог на пяти языках.
+  ...['en', 'de', 'es', 'pt-br', 'fr'].flatMap((code) =>
+    [
+      '',
+      '/search-index.json',
+      '/home-counts.json',
+      '/page/x',
+      '/job/x',
+      '/x',
+      '/x/page/x',
+      '/x/x',
+      '/x/x/page/x',
+    ].map((path) => `GET /${code}/vacancies${path}`),
+  ),
   'GET /sitemap.xml',
   'GET /desktop/x',
   'GET /sitemaps/x',
