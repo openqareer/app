@@ -881,6 +881,11 @@ msgid "{label}, {currency} разово"
 msgstr "{label}, {currency} one-time"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/BuilderFields.tsx:95
+msgid "{label}, пункт {number}"
+msgstr "{label}, item {number}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/responses/ResponsesTable.tsx:29
 msgid "{label}, сортировать"
 msgstr "{label}, sort"
@@ -1700,6 +1705,16 @@ msgid "3 диалога в месяц"
 msgstr "3 chats a month"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:76
+msgid "3–5 главных результатов наверху"
+msgstr "3–5 key results at the top"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:79
+msgid "3–5 пунктов: глагол, что сделали, цифра."
+msgstr "3–5 bullets: verb, what you did, number."
+
+#. js-lingui-explicit-id
 #: src/features/b640/account/tariffGrid.ts:48
 msgid "30 в месяц"
 msgstr "30 a month"
@@ -1743,6 +1758,16 @@ msgstr "a payment API, a transaction log in the database, an event queue for the
 #: server/domain/systemDesignTaskSpecs.ts:119
 msgid "API приёма, очередь по каналам, воркеры отправки, таблица статусов доставки"
 msgstr "an intake API, a queue per channel, sending workers, a delivery status table"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeEditor.tsx:82
+msgid "ATS: есть что поправить"
+msgstr "ATS: something to fix"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeEditor.tsx:82
+msgid "ATS: структура, даты и формат в порядке"
+msgstr "ATS: structure, dates and format are fine"
 
 #. js-lingui-explicit-id
 #: shared/taxData/index.ts:55
@@ -1982,6 +2007,11 @@ msgid "hh.ru, страница резюме «{title}», прочитана {rea
 msgstr "hh.ru, resume page “{title}”, read {read}."
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/VacancyBox.tsx:23
+msgid "https://hh.ru/vacancy/… или текст вакансии"
+msgstr "https://www.linkedin.com/jobs/view/… or the job text"
+
+#. js-lingui-explicit-id
 #: shared/salaryCalculator.ts:48
 msgid "I налоговый класс, без церковного налога, медстраховка со средней надбавкой 2,9 %, без детей."
 msgstr "Tax class I, no church tax, health insurance with the average 2.9% surcharge, no children."
@@ -2106,6 +2136,16 @@ msgstr "OpenQareer, Today"
 #: src/features/workspace/pdfResume.ts:98
 msgid "PDF больше {limit} МБ. Сохраните более компактную копию."
 msgstr "This PDF is over {limit} MB. Save a smaller copy."
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:206
+msgid "PDF и DOCX"
+msgstr "PDF and DOCX"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:89
+msgid "PDF и DOCX."
+msgstr "PDF and DOCX."
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/ManualSendStep.tsx:75
@@ -2814,6 +2854,11 @@ msgid "Браузер заблокировал окно входа {name}. Ра�
 msgstr "Your browser blocked the {name} sign-in window. Allow pop-ups for this site or use the OpenQareer desktop app."
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/useResumeBuilder.ts:122
+msgid "Браузер не дал сохранить резюме перед регистрацией. Разрешите хранение данных сайта."
+msgstr "Your browser did not let us save the resume before sign-up. Allow this site to store data."
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/card/desktop/FitCard.tsx:168
 #: src/features/b640/vacancies/card/desktop/TextCard.tsx:70
 #: src/features/b640/vacancies/card/ReqsBox.tsx:38
@@ -3094,6 +3139,11 @@ msgid "В истории «{title}» опишите ситуацию, задач
 msgstr "For your story “{title}”, describe the situation, the task, what you did yourself and a result that can be checked."
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:198
+msgid "В кабинете помощник задаст вопросы о ваших результатах, соберёт резюме и покажет вакансии, где оно подходит."
+msgstr "In your account the assistant asks about your results, builds the resume and shows jobs that fit it."
+
+#. js-lingui-explicit-id
 #: shared/publicSiteChrome.ts:158
 #: shared/publicSiteChrome.ts:233
 msgid "В какую страну переехать"
@@ -3226,6 +3276,11 @@ msgid "в пользу вас"
 msgstr "works in your favor"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:101
+msgid "в порядке"
+msgstr "fine"
+
+#. js-lingui-explicit-id
 #: server/domain/footprintNetworks.ts:31
 msgid "В последнюю проверку не входил"
 msgstr "Wasn’t part of the last check"
@@ -3353,6 +3408,11 @@ msgstr "{amount} a month on average"
 #: server/routes/b640InterviewTrainingRoutes.ts:250
 msgid "В схеме слишком много связей."
 msgstr "The diagram has too many connections."
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/useResumeBuilder.ts:27
+msgid "В тексте не нашлось требований. Вставьте текст вакансии целиком, с разделом «Требования»."
+msgstr "No requirements found in the text. Paste the whole job posting, including the requirements section."
 
 #. js-lingui-explicit-id
 #: server/routes/candidateCompanyRoutes.ts:798
@@ -3627,6 +3687,16 @@ msgid "Вакансии с релокацией"
 msgstr "Jobs with relocation"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:284
+msgid "Вакансии, где подойдёт это резюме"
+msgstr "Jobs that fit this resume"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeEditor.tsx:147
+msgid "Вакансии, где подойдёт это резюме, — показать процент совпадения →"
+msgstr "Jobs that fit this resume — see the match percentage →"
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/VacancyTable.tsx:176
 msgid "Вакансии: таблица с сортировкой по столбцам"
 msgstr "Jobs: table with sortable columns"
@@ -3709,6 +3779,11 @@ msgstr "This job is closed"
 #: src/features/b640/apply/hh/HhResumeStep.tsx:144
 msgid "Вакансия закрыта на hh.ru"
 msgstr "This job is closed on hh.ru"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/VacancyBox.tsx:36
+msgid "Вакансия из каталога: {title}"
+msgstr "Job from the catalog: {title}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/model/platform.ts:91
@@ -4185,6 +4260,11 @@ msgid "Ведение аккаунта и оптимизация профиля 
 msgstr "LinkedIn profile and account management"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:79
+msgid "Вела бухгалтерский учёт организации"
+msgstr "Was responsible for the company’s accounting"
+
+#. js-lingui-explicit-id
 #: shared/salaryCalculator.ts:108
 msgid "Великобритания"
 msgstr "United Kingdom"
@@ -4343,6 +4423,11 @@ msgstr "The questionnaire version has an invalid format."
 #: server/routes/candidateResumeVersionRoutes.ts:397
 msgid "Версия изменилась. Обновите её и повторите действие."
 msgstr "This version has changed. Refresh it and try again."
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:205
+msgid "Версия под каждую вакансию на Standard и выше"
+msgstr "A version for each job on Standard and above"
 
 #. js-lingui-explicit-id
 #: server/routes/candidateResumeVersionRoutes.ts:315
@@ -4764,6 +4849,7 @@ msgstr "FAQ"
 
 #. js-lingui-explicit-id
 #: server/vacancies/catalogListingFaq.ts:135
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:241
 msgid "Вопросы"
 msgstr "Questions"
 
@@ -4821,6 +4907,21 @@ msgstr "Interview questions"
 #: server/vacancies/catalogListingHtml.ts:170
 msgid "Вопросы на собеседовании {role}"
 msgstr "Interview questions for {role}"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:361
+msgid "Вопросы на собеседовании по вашей профессии"
+msgstr "Interview questions for your profession"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:247
+msgid "Вопросы на собеседовании по профессиям"
+msgstr "Interview questions by profession"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:242
+msgid "Вопросы о конструкторе резюме"
+msgstr "Questions about the resume builder"
 
 #. js-lingui-explicit-id
 #: src/features/site/SalaryCalculatorPage.tsx:647
@@ -4934,6 +5035,11 @@ msgid "Все {count} выше вашей планки"
 msgstr "All {count} are above your minimum"
 
 #. js-lingui-explicit-id
+#: shared/resumeBuilder/ats.ts:106
+msgid "Все {count} слов из требований есть в резюме."
+msgstr "All {count} words from the requirements are in your resume."
+
+#. js-lingui-explicit-id
 #: src/features/site/salaryCalculatorTables.tsx:63
 msgid "Все 12 месяцев"
 msgstr "All 12 months"
@@ -4958,6 +5064,12 @@ msgstr "All jobs"
 #: server/vacancies/vacancyCatalogDocument.ts:170
 msgid "Все вакансии открыты бесплатно. После регистрации OpenQareer покажет процент совпадения с вашим резюме, проверит резюме на ATS и подготовит отклик, который вы одобрите."
 msgstr "All jobs are open for free. Once you sign up, OpenQareer shows how well each one matches your resume, checks your resume for ATS and prepares an application for you to approve."
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:251
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:366
+msgid "Все вопросы о резюме"
+msgstr "All resume questions"
 
 #. js-lingui-explicit-id
 #: src/features/b640/consultant/ReviewView.tsx:97
@@ -5051,6 +5163,11 @@ msgstr "Paste the text"
 #: src/features/b640/offers/OfferLetterPaste.tsx:40
 msgid "Вставить текст письма с оффером"
 msgstr "Paste the offer email"
+
+#. js-lingui-explicit-id
+#: shared/resumeBuilder/ats.ts:94
+msgid "Вставьте ссылку или текст вакансии — покажем, каких слов из требований нет в резюме."
+msgstr "Paste a job link or its text and we will show which words from the requirements your resume lacks."
 
 #. js-lingui-explicit-id
 #: server/routes/b640OwnVacancyRoutes.ts:54
@@ -5863,6 +5980,11 @@ msgid "выше среднего"
 msgstr "upper intermediate"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:158
+msgid "Гайд"
+msgstr "Guide"
+
+#. js-lingui-explicit-id
 #: server/vacancies/vacancyCatalogDocument.ts:348
 #: server/vacancies/vacancyCatalogDocument.ts:479
 #: src/features/b640/footprint/FindingScreen.tsx:38
@@ -6009,6 +6131,11 @@ msgid "Главная задача роли: план на первый меся
 msgstr "The role’s main task: a plan for the first month"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:74
+msgid "Главные результаты"
+msgstr "Key results"
+
+#. js-lingui-explicit-id
 #: shared/taxData/waveOneTaxData.ts:105
 msgid "Главный город Подгорица: решение о надбавке к подоходному налогу, ставка 15% (Sl. list CG — opštinski propisi 31/2019)"
 msgstr "Capital city Podgorica: decision on the income tax surcharge, 15% rate (Sl. list CG — opštinski propisi 31/2019)"
@@ -6029,6 +6156,11 @@ msgstr "Year"
 #: src/features/b640/offers/OfferCalc.tsx:9
 msgid "Год = оклад за год + бонус. Месяц = год ÷ 12. Если на испытательном другой оклад, он учтён за его месяцы. Пересчитывается, пока вы вносите числа."
 msgstr "Year = annual salary + bonus. Month = year ÷ 12. If your salary is different during probation, those months use that amount. The total updates as you type."
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:220
+msgid "Год окончания"
+msgstr "Graduation year"
 
 #. js-lingui-explicit-id
 #: src/features/b640/offers/OfferFields.tsx:261
@@ -6123,6 +6255,8 @@ msgstr "city"
 #: src/features/b640/profile/historyModel.ts:51
 #: src/features/b640/vacancies/list/WideParts.tsx:127
 #: src/features/b640/vacancies/list/WideSheetBody.tsx:94
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:51
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:111
 msgid "Город"
 msgstr "City"
 
@@ -6349,6 +6483,16 @@ msgid "Да, это я"
 msgstr "Yes, that’s me"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:46
+msgid "Да: заполните шаги конструктора, у каждого поля есть подсказка и пример сильной формулировки."
+msgstr "Yes: fill in the builder steps; every field has a hint and an example of strong wording."
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:22
+msgid "Да. Составлять резюме, менять шаблон и проверять его на ATS можно без регистрации. Регистрация нужна, чтобы скачать готовое резюме в PDF или DOCX."
+msgstr "Yes. You can write a resume, change the template and check it for ATS without signing up. Sign-up is needed to download the finished resume as PDF or DOCX."
+
+#. js-lingui-explicit-id
 #: src/features/b640/account/model.ts:97
 msgid "давно"
 msgstr "a while ago"
@@ -6374,6 +6518,7 @@ msgstr "next quarter"
 #: src/features/b640/profile/ReviewScreen.tsx:196
 #: src/features/b640/profile/SourcesScreen.tsx:305
 #: src/features/site/LandingFeed.tsx:146
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:356
 msgid "Дальше"
 msgstr "Next"
 
@@ -6520,6 +6665,7 @@ msgid "дату"
 msgstr "date"
 
 #. js-lingui-explicit-id
+#: shared/resumeBuilder/ats.ts:55
 #: src/features/b640/profile/ReviewScreen.tsx:34
 msgid "Даты"
 msgstr "Dates"
@@ -6873,6 +7019,11 @@ msgid "Для отклика от вашего имени нужно ваше с
 msgstr "We need your consent to apply on your behalf."
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:58
+msgid "Для отклика через сайты и ATS — «Строгий» (классический формат Стэнфорда: одна колонка, опыт и образование с датами) или «Современный». «Компактный» — чтобы уместиться на одну страницу."
+msgstr "For applications through websites and ATS, use “Strict” (the classic Stanford format: one column, experience and education with dates) or “Modern”. “Compact” helps fit everything on one page."
+
+#. js-lingui-explicit-id
 #: server/routes/candidateAutomationRoutes.ts:334
 msgid "Для отправки нужно действующее согласие."
 msgstr "Sending needs your current consent."
@@ -7165,6 +7316,7 @@ msgstr "Add company"
 #: src/features/b640/profile/DesktopExperience.tsx:127
 #: src/features/b640/profile/PlaceAside.tsx:77
 #: src/features/b640/profile/ProfileMobileExperience.tsx:88
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:186
 msgid "Добавить место работы"
 msgstr "Add a job"
 
@@ -7224,9 +7376,19 @@ msgid "Добавить пояснение о перерыве в работе (
 msgstr "Explain the career break (study, sabbatical, personal projects)"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:147
+msgid "Добавить пункт"
+msgstr "Add item"
+
+#. js-lingui-explicit-id
 #: src/features/b640/career/RelocationCosts.tsx:140
 msgid "Добавить расходы · <n>{missing}</n>"
 msgstr "Add expenses · <n>{missing}</n>"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:77
+msgid "Добавить результат"
+msgstr "Add result"
 
 #. js-lingui-explicit-id
 #: src/features/b640/career/OwnRole.tsx:114
@@ -7261,6 +7423,11 @@ msgstr "Add a topic"
 #: src/features/b640/account/PasskeySection.tsx:108
 msgid "Добавить устройство"
 msgstr "Add a device"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:235
+msgid "Добавить учёбу"
+msgstr "Add education"
 
 #. js-lingui-explicit-id
 #: src/features/b640/diary/GoalsHeadActions.tsx:29
@@ -7340,6 +7507,11 @@ msgstr "Add your experience"
 #: src/features/b640/hints/hintSteps.ts:41
 msgid "Добавьте опыт в профиль"
 msgstr "Add your work experience"
+
+#. js-lingui-explicit-id
+#: shared/resumeBuilder/ats.ts:60
+msgid "Добавьте опыт с месяцем и годом начала и окончания."
+msgstr "Add experience with the start and end month and year."
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/WideParts.tsx:117
@@ -7433,6 +7605,9 @@ msgstr "Roles"
 #: src/features/b640/profile/ExperienceEditScreen.tsx:206
 #: src/features/b640/profile/ExperienceNewScreen.tsx:100
 #: src/features/b640/responses/ResponsesTable.tsx:16
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:16
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:44
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:112
 msgid "Должность"
 msgstr "Job title"
 
@@ -7447,6 +7622,11 @@ msgstr "Job title and level: {company}"
 #: src/features/b640/profile/roleFork.ts:3
 msgid "Должность не указана"
 msgstr "No job title"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:72
+msgid "Должность, результаты, опыт, образование, навыки — с примерами сильных формулировок."
+msgstr "Job title, results, experience, education, skills — with examples of strong wording."
 
 #. js-lingui-explicit-id
 #: src/features/b640/offers/CurrencySwitch.tsx:14
@@ -7781,6 +7961,11 @@ msgid "Если аккаунт существует, письмо со ссыл�
 msgstr "If an account exists, we sent a reset link to that email."
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:89
+msgid "Если в требованиях «1С:ERP», не пишите «программы учёта» — система не поймёт, что это одно и то же."
+msgstr "If the requirements say “NetSuite”, don’t write “accounting software”: the system won’t know they are the same."
+
+#. js-lingui-explicit-id
 #: server/auth/passwordResetEmail.ts:76
 msgid "Если вы не запрашивали сброс, ничего делать не нужно."
 msgstr "If you did not request a reset, you can ignore this email."
@@ -7825,6 +8010,11 @@ msgstr "included"
 #: src/features/b640/vacancies/card/desktop/fitModel.ts:26
 msgid "Есть"
 msgstr "You have"
+
+#. js-lingui-explicit-id
+#: shared/resumeBuilder/ats.ts:107
+msgid "Есть {present} из {total}. Нет: {list}."
+msgstr "{present} of {total} present. Missing: {list}."
 
 #. js-lingui-explicit-id
 #: src/features/b640/career/ProfessionDesk.tsx:108
@@ -7935,6 +8125,11 @@ msgstr "{count, plural, one {# more event} other {# more events}}"
 #: src/features/b640/adaptation/PeopleDialogs.tsx:123
 msgid "Ещё {count, plural, one {# человек} few {# человека} many {# человек} other {# человека}}"
 msgstr "{count, plural, one {# more person} other {# more people}}"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:190
+msgid "Ещё {count, plural, one {# шаг} few {# шага} many {# шагов} other {# шага}}"
+msgstr "{count, plural, one {# more step} other {# more steps}}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/adaptation/StepScreen.tsx:31
@@ -8320,6 +8515,11 @@ msgid "Завтра, {time}"
 msgstr "Tomorrow, {time}"
 
 #. js-lingui-explicit-id
+#: shared/resumeBuilder/ats.ts:32
+msgid "заголовок"
+msgstr "job title"
+
+#. js-lingui-explicit-id
 #: src/features/b640/platforms/linkedin/profileSectionModel.ts:9
 msgid "Заголовок"
 msgstr "Headline"
@@ -8703,6 +8903,11 @@ msgid "Загрузить KPI"
 msgstr "Upload KPIs"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:53
+msgid "Загрузить готовое"
+msgstr "Upload yours"
+
+#. js-lingui-explicit-id
 #: src/features/b640/profile/PhotoScreen.tsx:199
 msgid "Загрузить другое"
 msgstr "Upload another"
@@ -8737,6 +8942,7 @@ msgstr "Upload a recording"
 #: src/features/b640/profile/ProfileMobileEmpty.tsx:82
 #: src/features/b640/profile/SourcesScreen.tsx:122
 #: src/features/b640/today/StartScreen.tsx:129
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:310
 msgid "Загрузить резюме"
 msgstr "Upload resume"
 
@@ -9469,6 +9675,11 @@ msgid "Запишем результат в профиль"
 msgstr "Let’s save a result to your profile"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:16
+msgid "Заполните шаги конструктора. Он, шаблоны и проверка на ATS бесплатны. Скачать PDF и DOCX можно после регистрации на бесплатном тарифе."
+msgstr "Fill in the builder steps. The builder, templates and ATS check are free. PDF and DOCX can be downloaded after sign-up on the free plan."
+
+#. js-lingui-explicit-id
 #: src/features/b640/profile/SourcesScreen.tsx:267
 #: src/features/b640/responses/model/responseRow.ts:339
 #: src/features/b640/responses/model/responseRow.ts:340
@@ -9631,6 +9842,11 @@ msgstr "Pay: not enough data"
 #: server/domain/adaptationText.ts:68
 msgid "Зафиксировать критические уязвимости и узкие места в инфраструктуре или продукте."
 msgstr "List critical vulnerabilities and bottlenecks in the infrastructure or product."
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:33
+msgid "Зачем регистрироваться, чтобы скачать резюме?"
+msgstr "Why sign up to download a resume?"
 
 #. js-lingui-explicit-id
 #: server/domain/adaptationText.ts:59
@@ -9843,6 +10059,11 @@ msgstr "and the"
 #: server/vacancies/catalogListingJobs.ts:60
 msgid "и ещё {count}"
 msgstr "and {count} more"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:303
+msgid "И сразу список вакансий, на которые с ним можно откликнуться."
+msgstr "And right away, the jobs you can apply to with it."
 
 #. js-lingui-explicit-id
 #: src/features/b640/adaptation/adaptationModel.ts:83
@@ -10337,6 +10558,11 @@ msgid "Имя"
 msgstr "Name"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:38
+msgid "Имя и фамилия"
+msgstr "Full name"
+
+#. js-lingui-explicit-id
 #: src/features/b640/profile/ConnectionsScreen.tsx:52
 msgid "Имя или компания"
 msgstr "Name or company"
@@ -10387,6 +10613,11 @@ msgstr "Interviewer’s name"
 #: src/features/b640/account/SecurityScreen.tsx:125
 msgid "Имя сохранено"
 msgstr "Name saved"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeSheet.tsx:34
+msgid "Имя Фамилия"
+msgstr "Your Name"
 
 #. js-lingui-explicit-id
 #: src/features/b640/platforms/contacts/ContactsControls.tsx:32
@@ -11056,6 +11287,7 @@ msgstr "Skip to content"
 
 #. js-lingui-explicit-id
 #: server/vacancies/vacancyCatalogDocument.ts:158
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:334
 #: src/features/site/SalaryCalculatorPage.tsx:731
 msgid "К содержимому"
 msgstr "Skip to content"
@@ -11136,6 +11368,11 @@ msgstr "How do you think my start is going?"
 #: src/features/interview/interviewPrepEngine.ts:207
 msgid "Как вы принимаете решения, когда данных недостаточно?"
 msgstr "How do you make decisions when you don’t have enough data?"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:27
+msgid "Как выглядит образец резюме на работу?"
+msgstr "What does a job resume example look like?"
 
 #. js-lingui-explicit-id
 #: src/features/interview/interviewPrepEngine.ts:210
@@ -11285,6 +11522,16 @@ msgid "Как сейчас идёт основной процесс: по шаг
 msgstr "How the main process works today, step by step"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:159
+msgid "Как составить резюме на работу"
+msgstr "How to write a resume for a job"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:15
+msgid "Как составить резюме онлайн бесплатно?"
+msgstr "How can I write a resume online for free?"
+
+#. js-lingui-explicit-id
 #: src/features/b640/diary/GoalCardScreen.tsx:92
 msgid "Как считается"
 msgstr "How this is calculated"
@@ -11431,6 +11678,11 @@ msgid "Какой файл резюме уйдёт, проверьте в окн
 msgstr "Check in the LinkedIn window which resume file will be sent"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:57
+msgid "Какой шаблон выбрать?"
+msgstr "Which template should I choose?"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/wide/PromptCards.tsx:243
 msgid "Какую должность хотите через год?"
 msgstr "What position do you want in a year?"
@@ -11458,6 +11710,7 @@ msgstr "Kaliningrad"
 #. js-lingui-explicit-id
 #: shared/publicSiteChrome.ts:154
 #: shared/publicSiteChrome.ts:231
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:291
 #: src/features/site/salaryCalculatorData.ts:125
 #: src/features/site/SalaryCalculatorPage.tsx:747
 msgid "Калькулятор зарплаты на руки"
@@ -11709,6 +11962,17 @@ msgid "Ключ не найден."
 msgstr "Key not found."
 
 #. js-lingui-explicit-id
+#: shared/resumeBuilder/ats.ts:92
+#: shared/resumeBuilder/ats.ts:102
+msgid "Ключевые слова"
+msgstr "Keywords"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeEditor.tsx:87
+msgid "Ключевые слова —"
+msgstr "Keywords —"
+
+#. js-lingui-explicit-id
 #: src/features/b640/account/PasskeySection.tsx:72
 msgid "ключей: {count}"
 msgstr "keys: {count}"
@@ -11897,6 +12161,7 @@ msgid "Коммунальные"
 msgstr "Utilities"
 
 #. js-lingui-explicit-id
+#: shared/resumeBuilder/model.ts:20
 #: src/features/b640/apply/ResumeBar.tsx:22
 msgid "Компактный"
 msgstr "Compact"
@@ -11946,6 +12211,11 @@ msgid "Компании появятся вместе с вакансиями п
 msgstr "Companies will appear along with jobs for your roles"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:113
+msgid "Компании принимают отклики через ATS: система разбирает резюме и ищет слова из вакансии. Структуру, даты и формат проверяем сразу, ключевые слова — по вакансии: вставьте ссылку или текст."
+msgstr "Companies take applications through ATS: the system parses the resume and looks for words from the job posting. Structure, dates and format are checked right away; keywords need a job — paste its link or text."
+
+#. js-lingui-explicit-id
 #: src/features/b640/companies/list/CompanyListScreen.tsx:230
 msgid "Компании с релокацией"
 msgstr "Companies with relocation help"
@@ -11986,6 +12256,7 @@ msgstr "No companies that help with moving found"
 #: src/features/b640/responses/ResponsesTable.tsx:17
 #: src/features/b640/routes/vacancies.ts:62
 #: src/features/b640/vacancies/list/sortModel.ts:22
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:107
 msgid "Компания"
 msgstr "Company"
 
@@ -12070,8 +12341,25 @@ msgstr "source connectors, a raw layer, transformations, data marts and a data c
 #: shared/publicSiteChrome.ts:156
 #: shared/publicSiteChrome.ts:229
 #: src/features/b640/account/tariffGrid.ts:41
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:344
+#: src/features/site/resumeBuilder/ResumeEditor.tsx:126
 msgid "Конструктор резюме"
 msgstr "Resume builder"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:28
+msgid "Конструктор резюме · 3 шаблона"
+msgstr "Resume builder · 3 templates"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:7
+msgid "Конструктор резюме онлайн и образец резюме · OpenQareer"
+msgstr "Online resume builder with resume example · OpenQareer"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:29
+msgid "Конструктор резюме онлайн с образцом и проверкой на ATS"
+msgstr "Online resume builder with an example and ATS check"
 
 #. js-lingui-explicit-id
 #: src/features/b640/account/tariffGrid.ts:65
@@ -12638,6 +12926,11 @@ msgid "Место не указано"
 msgstr "Location not listed"
 
 #. js-lingui-explicit-id
+#: shared/resumeBuilder/ats.ts:52
+msgid "место работы"
+msgstr "job"
+
+#. js-lingui-explicit-id
 #: src/features/b640/diary/transferModel.ts:23
 #: src/features/b640/diary/TransferPlaces.tsx:57
 #: src/features/b640/profile/ExperienceNewScreen.tsx:87
@@ -12645,6 +12938,11 @@ msgstr "Location not listed"
 #: src/features/b640/routes/profile.ts:54
 msgid "Место работы"
 msgstr "Work experience"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:103
+msgid "Место работы {number}"
+msgstr "Job {number}"
 
 #. js-lingui-explicit-id
 #: server/routes/careerDiaryGoalTransferRoutes.ts:116
@@ -12771,6 +13069,16 @@ msgstr "Minsk"
 #: shared/landingStats.ts:267
 msgid "млн"
 msgstr "M"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:45
+msgid "Можно ли начать с нуля, без старого резюме?"
+msgstr "Can I start from scratch, without an old resume?"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:21
+msgid "Можно ли составить резюме онлайн без регистрации?"
+msgstr "Can I write a resume online without signing up?"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/card/coachVerdict.ts:15
@@ -13086,6 +13394,7 @@ msgid "Навык уже подтверждён, неудачная попытк
 msgstr "This skill is already confirmed, and a failed attempt doesn’t change that."
 
 #. js-lingui-explicit-id
+#: shared/resumeBuilder/ats.ts:35
 #: src/features/connections/linkedinImportProgress.ts:11
 msgid "навыки"
 msgstr "skills"
@@ -13097,6 +13406,7 @@ msgstr "skills"
 #: src/features/b640/profile/DesktopRest.tsx:151
 #: src/features/b640/profile/ProfileLists.tsx:111
 #: src/features/b640/profile/ProfileMobileExperience.tsx:101
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:20
 msgid "Навыки"
 msgstr "Skills"
 
@@ -13117,6 +13427,16 @@ msgstr "Skills and education"
 #: src/features/b640/career/SkillDesk.tsx:272
 msgid "Навыки роли · {count}"
 msgstr "Skills for this role · {count}"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:88
+msgid "Навыки словами из вакансии"
+msgstr "Skills in the words of job postings"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:246
+msgid "Навыки через запятую"
+msgstr "Skills separated by commas"
 
 #. js-lingui-explicit-id
 #: server/candidate/draftFacts.ts:81
@@ -14047,6 +14367,11 @@ msgstr "Start"
 #: src/features/b640/account/billingModel.ts:26
 msgid "Начало поиска без оплаты"
 msgstr "Start your search for free"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:115
+msgid "Начало, ММ.ГГГГ"
+msgstr "Start, MM/YYYY"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/desktopModel.ts:43
@@ -15456,6 +15781,7 @@ msgstr "Couldn’t create the resume. Try again."
 #: src/features/b640/profile/roleResumeApi.ts:6
 #: src/features/site/resumeBuilder/resumeBuilderApi.ts:31
 #: src/features/site/resumeBuilder/resumeBuilderApi.ts:33
+#: src/features/site/resumeBuilder/useResumeBuilder.ts:136
 msgid "Не удалось собрать файл. Попробуйте ещё раз."
 msgstr "Couldn’t create the file. Try again."
 
@@ -15699,6 +16025,11 @@ msgstr "Missing"
 #: src/features/b640/career/professionPathModel.ts:130
 msgid "Не хватает одной истории."
 msgstr "You’re missing one story."
+
+#. js-lingui-explicit-id
+#: shared/resumeBuilder/ats.ts:42
+msgid "Не хватает разделов: {list}."
+msgstr "Missing sections: {list}."
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/hh/HhResumeSheet.tsx:25
@@ -16053,6 +16384,11 @@ msgstr "no measurement"
 #: src/features/b640/companies/list/CompanyRow.tsx:17
 msgid "нет знакомых"
 msgstr "no contacts"
+
+#. js-lingui-explicit-id
+#: shared/resumeBuilder/ats.ts:61
+msgid "Нет месяца и года (ММ.ГГГГ): {list}."
+msgstr "Month and year missing (MM/YYYY): {list}."
 
 #. js-lingui-explicit-id
 #: src/features/b640/footprint/wide/SideCards.tsx:29
@@ -16495,6 +16831,11 @@ msgid "нужна анкета"
 msgstr "form needed"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:101
+msgid "нужна вакансия"
+msgstr "job needed"
+
+#. js-lingui-explicit-id
 #: server/routes/b640ContactMessageRoutes.ts:336
 msgid "Нужна вакансия."
 msgstr "Choose a job."
@@ -16731,6 +17072,11 @@ msgid "Обновите приложение, чтобы сохранить ре
 msgstr "Update the app to save your resume."
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:302
+msgid "Обновите резюме за один сеанс"
+msgstr "Update your resume in one sitting"
+
+#. js-lingui-explicit-id
 #: server/routes/interviewSimulatorRoutes.ts:264
 msgid "Обновите состояние тренировки и повторите действие."
 msgstr "Refresh the practice session and try again."
@@ -16819,6 +17165,12 @@ msgid "обо мне"
 msgstr "about"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:28
+msgid "Образец открыт на этой странице. Это заполненное резюме главного бухгалтера в строгом шаблоне. Выберите шаблон и замените данные своими."
+msgstr "The example is open on this page. It is a finished resume of an accounting manager in the strict template. Pick a template and replace the data with your own."
+
+#. js-lingui-explicit-id
+#: shared/resumeBuilder/ats.ts:34
 #: src/features/connections/linkedinImportProgress.ts:10
 msgid "образование"
 msgstr "education"
@@ -16828,6 +17180,7 @@ msgstr "education"
 #: src/features/b640/profile/DesktopRest.tsx:192
 #: src/features/b640/profile/ProfileLists.tsx:106
 #: src/features/b640/routes/profile.ts:64
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:19
 msgid "Образование"
 msgstr "Education"
 
@@ -16935,10 +17288,35 @@ msgid "Один из фактов не найден — обновите стр�
 msgstr "One of the facts wasn’t found. Refresh the page and try again."
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:70
+msgid "Одна должность в заголовке"
+msgstr "One job title in the header"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:47
+msgid "Одна должность, словами из вакансий: «Главный бухгалтер», а не «Специалист по финансам и учёту»."
+msgstr "One job title, in the words of job postings: “Accounting Manager”, not “Finance and accounting specialist”."
+
+#. js-lingui-explicit-id
 #: src/features/b640/career/ProfessionDesk.tsx:73
 #: src/features/b640/career/ProfessionMobile.tsx:28
 msgid "Одна история для письма и интервью"
 msgstr "One story for your cover letter and interview"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:127
+msgid "одна колонка"
+msgstr "one column"
+
+#. js-lingui-explicit-id
+#: shared/resumeBuilder/ats.ts:70
+msgid "Одна колонка, без таблиц и картинок с текстом."
+msgstr "One column, no tables or images with text."
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:95
+msgid "Одна колонка, без таблиц и картинок с текстом. PDF для отклика, DOCX — если просят редактируемый файл."
+msgstr "One column, no tables or images with text. PDF for applications, DOCX if an editable file is requested."
 
 #. js-lingui-explicit-id
 #: server/domain/systemDesignTaskSpecs.ts:177
@@ -17167,6 +17545,11 @@ msgid "Окончание раньше начала"
 msgstr "The end date is before the start date"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:125
+msgid "Окончание, ММ.ГГГГ"
+msgstr "End, MM/YYYY"
+
+#. js-lingui-explicit-id
 #: shared/salaryCalculator.ts:231
 msgid "Октябрь"
 msgstr "October"
@@ -17267,6 +17650,11 @@ msgid "Опубликованный черновик нельзя изменит
 msgstr "A published draft can’t be edited."
 
 #. js-lingui-explicit-id
+#: shared/resumeBuilder/ats.ts:33
+msgid "опыт"
+msgstr "experience"
+
+#. js-lingui-explicit-id
 #: shared/rejectionReview.ts:12
 #: src/features/b640/platforms/linkedin/profileSectionModel.ts:11
 #: src/features/b640/profile/DesktopExperience.tsx:112
@@ -17274,8 +17662,19 @@ msgstr "A published draft can’t be edited."
 #: src/features/b640/profile/ExperienceEditScreen.tsx:321
 #: src/features/b640/profile/ProfileDesktop.tsx:38
 #: src/features/b640/profile/ProfileMobileExperience.tsx:73
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:18
 msgid "Опыт"
 msgstr "Experience"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:84
+msgid "Опыт в обратном порядке"
+msgstr "Experience in reverse order"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:165
+msgid "Опыт в обратном порядке: последнее место — первым. Месяц и год у каждой даты."
+msgstr "Experience in reverse order: the latest job first. Month and year on every date."
 
 #. js-lingui-explicit-id
 #: src/features/skills/roleSkillLabels.ts:14
@@ -20723,6 +21122,11 @@ msgid "По сроку действия"
 msgstr "By due date"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeEditor.tsx:89
+msgid "по ссылке на вакансию"
+msgstr "from the job link"
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/PhoneSortRow.tsx:27
 msgid "по столбцу «{column}»"
 msgstr "by “{column}”"
@@ -20752,6 +21156,11 @@ msgstr "A decision has already been made on this entry."
 #: src/features/b640/career/ProfessionScreen.tsx:51
 msgid "По этой роли мало данных"
 msgstr "Not enough data for this role"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/useResumeBuilder.ts:21
+msgid "По этой ссылке вакансию не открыть. Вставьте текст вакансии."
+msgstr "This link can’t be opened. Paste the job text."
 
 #. js-lingui-explicit-id
 #: server/routes/relocationPayRoutes.ts:108
@@ -22077,6 +22486,11 @@ msgid "Помощь в торге по офферу"
 msgstr "Offer negotiation help"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:101
+msgid "поправить"
+msgstr "fix"
+
+#. js-lingui-explicit-id
 #: src/features/b640/interview/DebriefAside.tsx:80
 msgid "Поправить"
 msgstr "Edit"
@@ -22212,6 +22626,11 @@ msgstr "After LinkedIn’s check, wait until tomorrow or paste the text yourself
 #: src/features/b640/platforms/hh/hhModel.ts:65
 msgid "Последнее поднятие"
 msgstr "Last boost"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:85
+msgid "Последние 10–15 лет подробно, более раннее — строкой. Месяц и год у каждой даты."
+msgstr "The last 10–15 years in detail, earlier jobs in one line. Month and year on every date."
 
 #. js-lingui-explicit-id
 #: src/features/b640/diary/goalsModel.ts:240
@@ -22468,6 +22887,7 @@ msgstr "Why did the previous person leave?"
 #: src/features/b640/account/ConnectionsPhone.tsx:84
 #: src/features/b640/account/ConnectionsScreen.tsx:449
 #: src/features/b640/account/model.ts:122
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:61
 msgid "Почта"
 msgstr "Email"
 
@@ -22700,6 +23120,11 @@ msgid "Правок пока нет"
 msgstr "No edits yet"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeSheet.tsx:30
+msgid "Превью резюме"
+msgstr "Resume preview"
+
+#. js-lingui-explicit-id
 #: server/routes/careerCommandRoutes.ts:188
 msgid "Предложение было отклонено."
 msgstr "The suggestion was declined."
@@ -22915,6 +23340,7 @@ msgstr "Apply: {label}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/diary/GoalsScreen.tsx:170
+#: src/features/site/resumeBuilder/ResumeEditor.tsx:129
 msgid "Пример"
 msgstr "Example"
 
@@ -23199,6 +23625,11 @@ msgid "Проверить и откликнуться"
 msgstr "Review and apply"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/VacancyBox.tsx:31
+msgid "Проверить ключевые слова"
+msgstr "Check keywords"
+
+#. js-lingui-explicit-id
 #: src/features/connections/connectorSession.ts:495
 msgid "Проверить маршрут до {name} не удалось. Окно входа всё равно откроется — если оно останется пустым, загрузите PDF-резюме."
 msgstr "Couldn’t check the route to {name}. The sign-in window will still open; if it stays blank, upload a PDF resume."
@@ -23384,6 +23815,11 @@ msgid "Проверка на 30‑й день: один сигнал"
 msgstr "Day 30 check: one warning sign"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:80
+msgid "Проверка на ATS сразу."
+msgstr "ATS check right away."
+
+#. js-lingui-explicit-id
 #: shared/manualApply.ts:49
 msgid "Проверка на сайте"
 msgstr "Verification on the site"
@@ -23442,6 +23878,16 @@ msgid "Проверка не началась. Попробуйте ещё ра�
 msgstr "The check didn’t start. Try again."
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/useResumeBuilder.ts:109
+msgid "Проверка не удалась. Вставьте текст вакансии."
+msgstr "The check failed. Paste the job text."
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/VacancyBox.tsx:11
+msgid "Проверка по вакансии"
+msgstr "Check against a job"
+
+#. js-lingui-explicit-id
 #: src/features/b640/career/SkillDesk.tsx:117
 msgid "Проверка по желанию. Вакансии и отклики открыты и без неё."
 msgstr "The check is optional. You can see jobs and apply without it."
@@ -23455,6 +23901,11 @@ msgstr "metric checks at each stage, risks and a backup plan"
 #: src/features/skills/roleSkillLabels.ts:22
 msgid "Проверка результата"
 msgstr "Checking the result"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:110
+msgid "Проверка резюме на ATS"
+msgstr "ATS resume check"
 
 #. js-lingui-explicit-id
 #: src/features/b640/career/SkillDesk.tsx:255
@@ -23481,6 +23932,11 @@ msgstr "Checks and results will be deleted."
 #: server/domain/systemDesignTaskSpecs.ts:261
 msgid "проверки качества на каждом шаге, повтор загрузки партиций, резерв хранилища"
 msgstr "quality checks at each step, partition reloads, a storage backup"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:120
+msgid "Проверки, листаются вбок"
+msgstr "Checks, swipe sideways"
 
 #. js-lingui-explicit-id
 #: server/domain/profileChangeDiff.ts:174
@@ -23928,6 +24384,7 @@ msgstr "We check whether your email has appeared in known data breaches, so you 
 
 #. js-lingui-explicit-id
 #: src/features/site/EmailVerificationPage.tsx:314
+#: src/features/site/resumeBuilder/VacancyBox.tsx:31
 msgid "Проверяем…"
 msgstr "Checking…"
 
@@ -24086,6 +24543,11 @@ msgstr "You skipped {count, plural, one {# job} other {# jobs}} as “wrong role
 #: src/features/b640/today/wide/PromptCards.tsx:44
 msgid "Пропустить"
 msgstr "Skip"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:94
+msgid "Простой формат и проверка"
+msgstr "Simple format and check"
 
 #. js-lingui-explicit-id
 #: server/domain/b640Notifications.ts:102
@@ -24458,6 +24920,11 @@ msgid "Работает в приложении"
 msgstr "Works in the app"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:51
+msgid "Работает ли проверка на ATS без вакансии?"
+msgstr "Does the ATS check work without a job?"
+
+#. js-lingui-explicit-id
 #: src/features/b640/account/billingModel.ts:28
 #: src/features/b640/account/tariffGrid.ts:132
 msgid "Работает по всем ролям, больше откликов и тренировок"
@@ -24477,6 +24944,11 @@ msgstr "worked together at “{company}”, {when}"
 #: shared/candidateStatus.ts:48
 msgid "Работаю"
 msgstr "Working"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:139
+msgid "Работаю сейчас"
+msgstr "I currently work here"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/startModel.ts:10
@@ -24803,6 +25275,11 @@ msgstr "Profile sections"
 #: src/features/site/AuthSiteFrame.tsx:82
 msgid "Разделы сайта"
 msgstr "Sections"
+
+#. js-lingui-explicit-id
+#: shared/resumeBuilder/ats.ts:43
+msgid "Разделы читаются системой: заголовок, опыт, образование, навыки."
+msgstr "The sections are readable by the system: header, experience, education, skills."
 
 #. js-lingui-explicit-id
 #: src/features/b640/footprint/FindingRow.tsx:290
@@ -25183,6 +25660,11 @@ msgid "Результат по критериям"
 msgstr "Results by criterion"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:149
+msgid "Результат цифрой: «Перевела учёт 4 юрлиц на 1С:ERP за 7 месяцев»."
+msgstr "A result with a number: “Moved the books of 4 entities to NetSuite in 7 months”."
+
+#. js-lingui-explicit-id
 #: server/routes/skillConfirmationRoutes.ts:181
 msgid "Результат этой попытки уже записан или ещё не получен."
 msgstr "The result of this attempt is already recorded or not ready yet."
@@ -25190,6 +25672,7 @@ msgstr "The result of this attempt is already recorded or not ready yet."
 #. js-lingui-explicit-id
 #: src/features/b640/profile/ExperienceTexts.tsx:62
 #: src/features/b640/profile/PlaceAside.tsx:28
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:17
 msgid "Результаты"
 msgstr "Results"
 
@@ -25348,6 +25831,11 @@ msgid "Резюме и письмо вставьте в форму на сайт
 msgstr "Add your resume and letter to the form on the site"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:204
+msgid "Резюме из всех ваших фактов"
+msgstr "A resume from all your facts"
+
+#. js-lingui-explicit-id
 #: server/routes/resumeEditRoutes.ts:40
 msgid "Резюме изменилось. Откройте его снова."
 msgstr "Your resume has changed. Open it again."
@@ -25477,6 +25965,11 @@ msgid "Резюме под вакансию, PDF"
 msgstr "Tailored resume, PDF"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeEditor.tsx:149
+msgid "Резюме под каждую вакансию — в Standard"
+msgstr "A resume for each job — in Standard"
+
+#. js-lingui-explicit-id
 #: src/features/b640/apply/hh/HhResumeStep.tsx:200
 #: src/features/b640/apply/MobileApply.tsx:17
 #: src/features/b640/apply/MobileApply.tsx:139
@@ -25503,6 +25996,11 @@ msgstr "Resume boosted · {time}"
 #: src/features/b640/platforms/hh/hhRaiseText.ts:37
 msgid "Резюме поднято · {time}, следующее ≈ {next}"
 msgstr "Resume boosted · {time}, next ≈ {next}"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/usePendingProfileSave.ts:45
+msgid "Резюме пока не сохранилось в профиле. Попробуйте скачать ещё раз."
+msgstr "The resume is not saved to your profile yet. Try downloading again."
 
 #. js-lingui-explicit-id
 #: server/routes/partialResumeRead.ts:16
@@ -25532,6 +26030,11 @@ msgid "Резюме прочитано, но сохранить не удало�
 msgstr "The resume was read, but it couldn’t be saved. Try connecting again; the job site’s status hasn’t changed."
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/useResumeBuilder.ts:87
+msgid "Резюме прочитано. Проверьте поля: где не хватает месяца и года, проверка на ATS подскажет."
+msgstr "Resume read. Check the fields: the ATS check will show where month and year are missing."
+
+#. js-lingui-explicit-id
 #: src/features/b640/platforms/hh/hhModel.ts:41
 msgid "Резюме прочитаны"
 msgstr "Resumes read"
@@ -25540,6 +26043,16 @@ msgstr "Resumes read"
 #: src/features/b640/apply/ResumeStep.tsx:102
 msgid "Резюме собирается"
 msgstr "Building the resume"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/usePendingProfileSave.ts:39
+msgid "Резюме сохранено в профиле, источник — «конструктор резюме»."
+msgstr "The resume is saved to your profile, source: resume builder."
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:34
+msgid "Резюме хранится в вашем профиле: его можно править, собирать версии под вакансии и откликаться, не загружая файл заново."
+msgstr "The resume is kept in your profile: you can edit it, build versions for jobs and apply without uploading the file again."
 
 #. js-lingui-explicit-id
 #: shared/publicSiteChrome.ts:266
@@ -25586,6 +26099,11 @@ msgstr "Recruiter for “{title}”"
 #: src/features/b640/companies/wide/WideFiltersSheet.tsx:72
 msgid "Рекрутер известен"
 msgstr "Recruiter known"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:77
+msgid "Рекрутер смотрит первый экран секунды. Глагол, что сделали, цифра."
+msgstr "A recruiter looks at the first screen for seconds. Verb, what you did, number."
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/card/desktop/CompanyCard.tsx:70
@@ -26317,6 +26835,7 @@ msgstr "Checked against the requirements of {vacancies}."
 #: src/features/b640/shell/panels.tsx:59
 #: src/features/b640/vacancies/list/OwnRows.tsx:192
 #: src/features/b640/vacancies/list/WideRowCells.tsx:162
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:189
 #: src/features/site/salaryCalculatorTables.tsx:51
 msgid "Свернуть"
 msgstr "Close"
@@ -26730,6 +27249,11 @@ msgid "Сессия площадки не совпадает с аккаунто
 msgstr "The job site session doesn’t match your account."
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:174
+msgid "Сильно"
+msgstr "Strong"
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/format.ts:43
 msgid "сильное"
 msgstr "strong"
@@ -26743,6 +27267,11 @@ msgstr "Singapore"
 #: server/domain/footprintText.ts:152
 msgid "Синхронизировать дату окончания работы в {platform} с основным резюме"
 msgstr "Match the end date on {platform} to your main resume"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:40
+msgid "Система разбирает резюме на поля — должность, опыт, даты, навыки — и ищет слова из вакансии. Таблицы, колонки и текст на картинках она часто не читает."
+msgstr "The system splits a resume into fields — job title, experience, dates, skills — and looks for words from the job posting. Tables, columns and text in images are often not read."
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/ExperienceFields.tsx:256
@@ -26764,6 +27293,11 @@ msgid "Скачать"
 msgstr "Download"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeEditor.tsx:110
+msgid "Скачать PDF"
+msgstr "Download PDF"
+
+#. js-lingui-explicit-id
 #: src/features/b640/apply/ResumeBar.tsx:137
 msgid "Скачать PDF или DOCX"
 msgstr "Download PDF or DOCX"
@@ -26782,6 +27316,11 @@ msgstr "Download for Windows"
 #: src/features/b640/account/DataScreen.tsx:322
 msgid "Скачать ещё раз"
 msgstr "Download again"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:90
+msgid "Скачать можно после регистрации: резюме сохранится в профиле, и его не придётся заполнять заново."
+msgstr "Download is available after sign-up: the resume is saved to your profile, so you won’t need to fill it in again."
 
 #. js-lingui-explicit-id
 #: src/features/b640/account/DataScreen.tsx:322
@@ -27112,6 +27651,11 @@ msgid "Скрыть: {name}"
 msgstr "Hide: {name}"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:170
+msgid "Слабо"
+msgstr "Weak"
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/format.ts:46
 msgid "слабое"
 msgstr "weak"
@@ -27240,6 +27784,11 @@ msgstr "Too many sign-ups from your network. Try again in {seconds} s."
 #: src/features/b640/interview/DebriefQuestions.tsx:36
 msgid "слов в минуту"
 msgstr "words per minute"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:250
+msgid "Словами из вакансии: если в требованиях «1С:ERP», не пишите «программы учёта»."
+msgstr "In the words of the job posting: if the requirements say “NetSuite”, don’t write “accounting software”."
 
 #. js-lingui-explicit-id
 #: shared/taxData/waveOneTaxData.ts:87
@@ -27592,6 +28141,11 @@ msgid "со {date}"
 msgstr "since {date}"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:196
+msgid "Соберём резюме по вашим фактам"
+msgstr "We will build a resume from your facts"
+
+#. js-lingui-explicit-id
 #: src/features/b640/interview/UploadScreen.tsx:56
 msgid "Собеседник"
 msgstr "Interviewer"
@@ -27639,6 +28193,12 @@ msgid "Собираем шаги к цели"
 msgstr "Collecting steps to your goal"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeEditor.tsx:110
+#: src/features/site/resumeBuilder/ResumeEditor.tsx:118
+msgid "Собираем…"
+msgstr "Building…"
+
+#. js-lingui-explicit-id
 #: server/orchestration/candidateActions.ts:97
 msgid "собрал резюме под вакансию {name}"
 msgstr "tailored your resume for {name}"
@@ -27647,6 +28207,16 @@ msgstr "tailored your resume for {name}"
 #: src/features/b640/adaptation/StartPlan.tsx:145
 msgid "Собрать план"
 msgstr "Build the plan"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:195
+msgid "Собрать резюме"
+msgstr "Build resume"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:219
+msgid "Собрать резюме в кабинете"
+msgstr "Build a resume in your account"
 
 #. js-lingui-explicit-id
 #: src/features/b640/platforms/journal/JournalScreen.tsx:87
@@ -27728,6 +28298,7 @@ msgid "совпадение, {tier}"
 msgstr "match, {tier}"
 
 #. js-lingui-explicit-id
+#: shared/resumeBuilder/model.ts:17
 #: src/features/b640/apply/ResumeBar.tsx:21
 msgid "Современный"
 msgstr "Modern"
@@ -27869,10 +28440,21 @@ msgid "Создать аккаунт"
 msgstr "Create account"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:44
+msgid "Создать резюме"
+msgstr "Create resume"
+
+#. js-lingui-explicit-id
 #: src/features/b640/apply/hh/HhResumeSheet.tsx:170
 #: src/features/b640/apply/hh/HhResumeStep.tsx:275
 msgid "Создать резюме под вакансию"
 msgstr "Create a resume for this job"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:80
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:80
+msgid "Сократила закрытие месяца с 10 до 6 рабочих дней"
+msgstr "Cut month-end close from 10 to 6 business days"
 
 #. js-lingui-explicit-id
 #: server/routes/coachRoutes.ts:508
@@ -27954,6 +28536,16 @@ msgstr "Other teams"
 #: server/domain/adaptationText.ts:64
 msgid "Составить предварительный список руководителей и стейкхолдеров для вводных встреч."
 msgstr "List the managers and stakeholders to meet first."
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:9
+msgid "Составьте резюме онлайн бесплатно по образцу. Три шаблона, подсказки к полям, проверка на ATS. Составлять без регистрации, PDF и DOCX после неё."
+msgstr "Build a resume online for free from an example. Three templates, field hints, ATS check. Write it without signing up, download PDF and DOCX after it."
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:31
+msgid "Составьте резюме онлайн по образцу прямо на этой странице. К каждому полю есть подсказка, как записать результат цифрой. Готовое резюме скачайте в PDF или DOCX."
+msgstr "Build a resume online from the example right on this page. Every field has a hint on how to state a result with a number. Download the finished resume as PDF or DOCX."
 
 #. js-lingui-explicit-id
 #: server/billing/billingRoutes.ts:306
@@ -28485,6 +29077,11 @@ msgid "Ссылка или текст вакансии"
 msgstr "Job link or description"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/VacancyBox.tsx:17
+msgid "Ссылка на вакансию или её текст"
+msgstr "Job link or job text"
+
+#. js-lingui-explicit-id
 #: src/features/b640/platforms/linkedin/BringPost.tsx:32
 msgid "Ссылка на пост, если есть"
 msgstr "Link to the post, if any"
@@ -28545,6 +29142,11 @@ msgstr "The link has expired"
 #: shared/publicSiteChrome.ts:170
 msgid "Ссылки для скачивания"
 msgstr "Download links"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/VacancyBox.tsx:41
+msgid "Ссылки с hh.ru и LinkedIn ищем в каталоге OpenQareer. Если вакансии там нет — вставьте её текст."
+msgstr "We look up LinkedIn links in the OpenQareer catalog. If the job isn’t there, paste its text."
 
 #. js-lingui-explicit-id
 #: src/features/site/salaryCalculatorTables.tsx:68
@@ -28684,6 +29286,11 @@ msgid "Стек: {stack}"
 msgstr "Stack: {stack}"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:214
+msgid "Степень и специальность"
+msgstr "Degree and field"
+
+#. js-lingui-explicit-id
 #: server/domain/systemDesignTaskSpecs.ts:202
 msgid "Стоимость хранения и срок хранения"
 msgstr "Storage cost and retention period"
@@ -28789,6 +29396,7 @@ msgid "строгая согласованность журнала важнее
 msgstr "strict log consistency matters more than speed; customer notifications go out asynchronously"
 
 #. js-lingui-explicit-id
+#: shared/resumeBuilder/model.ts:14
 #: src/features/b640/apply/ResumeBar.tsx:20
 msgid "Строгий"
 msgstr "Classic"
@@ -28812,6 +29420,16 @@ msgstr "The line wasn’t added. Try again."
 #: src/features/b640/diary/KpiSourceDelete.tsx:55
 msgid "Строки на проверке и принятые цели останутся."
 msgstr "Rows under review and accepted goals will stay."
+
+#. js-lingui-explicit-id
+#: shared/resumeBuilder/ats.ts:39
+msgid "Структура"
+msgstr "Structure"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:81
+msgid "Структура, даты и формат проверяются по ходу; вставьте ссылку или текст вакансии — проверим и ключевые слова."
+msgstr "Structure, dates and format are checked as you go; paste a job link or text and we will check keywords too."
 
 #. js-lingui-explicit-id
 #: src/features/workspace/pdfResume.ts:295
@@ -28967,6 +29585,11 @@ msgid "Та же роль в других местах"
 msgstr "Same role elsewhere"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:71
+msgid "Та, которую ищете, и словами из вакансий: «Главный бухгалтер», а не «Специалист по финансам и учёту»."
+msgstr "The one you are looking for, in the words of job postings: “Accounting Manager”, not “Finance and accounting specialist”."
+
+#. js-lingui-explicit-id
 #: src/features/site/salaryCalculatorData.ts:61
 msgid "Таблица от 2 000 до 10 000 € в месяц и порог Blue Card."
 msgstr "A table from €2,000 to €10,000 a month and the Blue Card threshold."
@@ -29111,6 +29734,7 @@ msgstr "Pricing"
 #: src/features/b640/vacancies/card/desktop/Quota.tsx:38
 #: src/features/b640/vacancies/card/quotaModel.ts:25
 #: src/features/site/AuthSiteFrame.tsx:83
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:291
 #: src/features/site/salaryCalculatorData.ts:41
 msgid "Тарифы"
 msgstr "Plans"
@@ -29265,6 +29889,7 @@ msgstr "The current password is incorrect."
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/model/standardQuestion.ts:27
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:54
 msgid "Телефон"
 msgstr "Phone"
 
@@ -29622,6 +30247,11 @@ msgstr "This job has no link"
 #: src/features/b640/account/AppVersionRow.tsx:83
 msgid "У вас последняя версия"
 msgstr "You have the latest version"
+
+#. js-lingui-explicit-id
+#: shared/resumeBuilder/ats.ts:58
+msgid "У каждого места работы есть месяц и год начала и окончания."
+msgstr "Every job has the start and end month and year."
 
 #. js-lingui-explicit-id
 #: server/vacancies/vacancyCatalogPage.ts:615
@@ -30034,6 +30664,7 @@ msgstr "Delete the uploaded {what}?"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/ExperienceDelete.tsx:67
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:153
 msgid "Удалить место работы"
 msgstr "Delete job"
 
@@ -30041,6 +30672,11 @@ msgstr "Delete job"
 #: src/features/b640/responses/ResponseNotes.tsx:120
 msgid "Удалить навсегда"
 msgstr "Delete for good"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/BuilderFields.tsx:107
+msgid "Удалить пункт {number}"
+msgstr "Delete item {number}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/adaptation/PeopleDialogs.tsx:116
@@ -30505,8 +31141,14 @@ msgid "Участник сети"
 msgstr "Network member"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:204
+msgid "Учёба {number}"
+msgstr "Education {number}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/profile/DesktopEducationForm.tsx:24
 #: src/features/b640/profile/EducationEditScreen.tsx:146
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:208
 msgid "Учебное заведение"
 msgstr "School or university"
 
@@ -30561,6 +31203,11 @@ msgstr "This file couldn’t be opened as a photo."
 #: src/features/b640/interview/data/fileUpload.ts:119
 msgid "Файл не открылся. Подойдёт запись в m4a, mp3, wav или ogg."
 msgstr "We couldn’t open the file. Use an m4a, mp3, wav, or ogg recording."
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/useResumeBuilder.ts:93
+msgid "Файл не прочитался. Загрузите PDF или DOCX либо заполните шаги."
+msgstr "The file could not be read. Upload a PDF or DOCX, or fill in the steps."
 
 #. js-lingui-explicit-id
 #: server/routes/candidateDocumentRoutes.ts:92
@@ -30729,6 +31376,7 @@ msgstr "work format"
 
 #. js-lingui-explicit-id
 #: server/vacancies/catalogListingJobs.ts:122
+#: shared/resumeBuilder/ats.ts:68
 #: src/features/b640/career/ConditionsForm.tsx:70
 #: src/features/b640/career/conditionsModel.ts:39
 #: src/features/b640/interview/WhenForm.tsx:49
@@ -31172,6 +31820,11 @@ msgid "Частично: {fact}"
 msgstr "Partly: {fact}"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:52
+msgid "Частично: структуру, даты и формат проверяем сразу. Ключевые слова сравниваются с требованиями, поэтому для них нужна вакансия — вставьте ссылку на неё или её текст."
+msgstr "Partly: structure, dates and format are checked right away. Keywords are compared with requirements, so they need a job — paste its link or text."
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/format.ts:45
 msgid "частичное"
 msgstr "partial"
@@ -31466,6 +32119,11 @@ msgid "Читаем текст вакансии"
 msgstr "Reading the job description"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:53
+msgid "Читаем файл…"
+msgstr "Reading the file…"
+
+#. js-lingui-explicit-id
 #: src/features/b640/platforms/linkedin/rhythmModel.ts:27
 msgid "Чт"
 msgstr "Thu"
@@ -31521,6 +32179,16 @@ msgstr "What matters in this task"
 #: src/features/b640/platforms/AppWorks.tsx:30
 msgid "Что вас ждёт в приложении"
 msgstr "What you’ll get in the app"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/resumeBuilderContent.ts:39
+msgid "Что видит ATS в моём резюме?"
+msgstr "What does an ATS see in my resume?"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:109
+msgid "Что видит система"
+msgstr "What the system sees"
 
 #. js-lingui-explicit-id
 #: src/features/b640/footprint/FindingScreen.tsx:44
@@ -31724,6 +32392,11 @@ msgid "Что сделал OpenQareer"
 msgstr "By OpenQareer"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/BuilderSteps.tsx:144
+msgid "Что сделали"
+msgstr "What you did"
+
+#. js-lingui-explicit-id
 #: src/features/b640/interview/model/mockModel.ts:17
 msgid "Что сделали вы"
 msgstr "What you did"
@@ -31793,6 +32466,7 @@ msgstr "To build the plan, tell us where you’re starting"
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/ResumeBar.tsx:161
+#: src/features/site/resumeBuilder/ResumeEditor.tsx:14
 msgid "Шаблон"
 msgstr "Template"
 
@@ -31818,6 +32492,11 @@ msgid "шаг {value}"
 msgstr "step {value}"
 
 #. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeBuilderPage.tsx:71
+msgid "Шаг за шагом."
+msgstr "Step by step."
+
+#. js-lingui-explicit-id
 #: src/features/b640/interview/PrepSteps.tsx:48
 #: src/features/b640/interview/RecordSteps.tsx:22
 #: src/features/b640/offers/OfferTermsScreen.tsx:213
@@ -31834,6 +32513,11 @@ msgstr "Steps to your goal"
 #: src/features/b640/interview/DebriefSteps.tsx:40
 msgid "Шаги разбора записи"
 msgstr "Recording review steps"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/ResumeEditor.tsx:34
+msgid "Шаги резюме"
+msgstr "Resume steps"
 
 #. js-lingui-explicit-id
 #: src/features/b640/interview/PracticeScreen.tsx:45
@@ -32089,6 +32773,11 @@ msgstr "This number isn’t in your profile."
 #: server/vacancies/vacancyCatalogDocument.ts:244
 msgid "Этой вакансии больше нет"
 msgstr "This job is no longer available"
+
+#. js-lingui-explicit-id
+#: src/features/site/resumeBuilder/useResumeBuilder.ts:24
+msgid "Этой вакансии нет в нашей базе. Вставьте текст вакансии."
+msgstr "This job is not in our catalog. Paste the job text."
 
 #. js-lingui-explicit-id
 #: src/features/interview/interviewPrepEngine.ts:307

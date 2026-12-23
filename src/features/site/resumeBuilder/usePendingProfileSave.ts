@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { replaceableProfile } from '../../resume/replaceableProfile';
+import { t } from '../../../../shared/i18n/t';
 import { saveBuilderResumeToProfile } from './resumeBuilderApi';
-import { writeBuilderState, type StoredBuilderState, type ExportFormat } from './resumeBuilderStorage';
+import {
+  writeBuilderState,
+  type StoredBuilderState,
+  type ExportFormat,
+} from './resumeBuilderStorage';
 
 export interface PendingReplace {
   /** Мест работы в профиле, который заменится. */
@@ -31,13 +36,13 @@ export function usePendingProfileSave(
       try {
         if (write) await saveBuilderResumeToProfile(stored.resume);
         writeBuilderState({ resume: stored.resume, template: stored.template });
-        if (write) setNotice('Резюме сохранено в профиле, источник — «конструктор резюме».');
+        if (write) setNotice(t('Резюме сохранено в профиле, источник — «конструктор резюме».'));
         await download(stored.pendingExport);
       } catch (reason) {
         setNotice(
           reason instanceof Error && reason.message
             ? reason.message
-            : 'Резюме пока не сохранилось в профиле. Попробуйте скачать ещё раз.',
+            : t('Резюме пока не сохранилось в профиле. Попробуйте скачать ещё раз.'),
         );
       }
     },

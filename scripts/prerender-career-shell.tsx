@@ -798,8 +798,9 @@ async function applyRussianAlternates(indexPath: string, distDirectory: string):
 
 function russianDocumentFile(path: string): string {
   if (path === '/') return 'index.html';
-  // Русский файл калькулятора назван не по адресу.
+  // Русские файлы этих инструментов названы не по адресу.
   if (path === '/tools/salary-calculator') return 'salary-calculator.html';
+  if (path === RESUME_BUILDER_PATH) return 'resume-builder.html';
   return `${path.slice(1).replace('/', '-')}.html`;
 }
 
