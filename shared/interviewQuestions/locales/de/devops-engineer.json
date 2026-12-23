@@ -1,0 +1,208 @@
+{
+  "slug": "devops-engineer",
+  "label": "DevOps Engineer",
+  "questions": [
+    {
+      "id": "ci-cd-pipeline",
+      "kind": "professional",
+      "question": "Beschreiben Sie eine Delivery-Pipeline, die Sie gebaut oder betreut haben: vom Commit bis in die Produktion",
+      "checks": "Ob Sie den Prozess als Ganzes sehen, inklusive Prüfungen, Rollback und schnellem Feedback.",
+      "strong": "„Ein Commit startet Linter und Unit-Tests, dann den Image-Build und den Schwachstellenscan. Dasselbe Image geht erst auf Staging, dann per Canary-Rollout mit 10 % Traffic und automatischem Rollback anhand der Fehlerquote in die Produktion. Die gesamte Pipeline braucht 12 Minuten: Ich habe die Tests in parallele Jobs geteilt und die Abhängigkeiten gecacht. Vorher waren es 35 Minuten, jetzt deployt das Team häufiger.“",
+      "weak": "„Jenkins baut und spielt es auf den Server.“",
+      "topic": "CI/CD"
+    },
+    {
+      "id": "kubernetes",
+      "kind": "professional",
+      "question": "Was tun Sie, wenn ein Pod in Kubernetes ständig neu startet?",
+      "checks": "Ob Sie einen Cluster diagnostizieren können und nicht nur Manifeste anwenden.",
+      "strong": "„Ich schaue mir kubectl describe und die Events an: CrashLoopBackOff, OOMKilled oder eine fehlgeschlagene Readiness-Probe. Die Logs des vorigen Laufs hole ich mit --previous. Bei OOMKilled vergleiche ich das Limit mit dem realen Verbrauch in den Metriken; tötet die Liveness-Probe den Pod beim Start, ergänze ich eine startupProbe. Liegt es an einer Abhängigkeit, etwa der Datenbank, prüfe ich Netzwerk und Policies. Das Ergebnis halte ich im Runbook fest, damit die Rufbereitschaft nicht neu suchen muss.“",
+      "weak": "„Ich lösche den Pod, er wird neu erstellt.“",
+      "topic": "Kubernetes"
+    },
+    {
+      "id": "iac",
+      "kind": "professional",
+      "question": "Wie verwalten Sie Infrastructure as Code und wie gehen Sie mit manuellen Änderungen um?",
+      "checks": "Disziplin: Gibt es eine einzige Quelle der Wahrheit und Schutz vor Drift?",
+      "strong": "„Die gesamte Infrastruktur liegt als Terraform in einem eigenen Repository, Änderungen laufen über Merge Requests mit dem Plan-Output direkt in der Diskussion. Der State liegt in einem Remote-Backend mit Locking, Secrets stehen nicht im Code. Drift erkennen wir durch einen nächtlichen Planlauf: Ist der Plan nicht leer, kommt ein Alarm. Manuelle Änderungen in der Konsole sind verboten, außer im Störfall, und danach muss ich sie in den Code übernehmen.“",
+      "weak": "„Das Wichtigste ist in Terraform, den Rest mache ich per Hand in der Konsole, das geht schneller.“",
+      "topic": "Infrastructure as Code"
+    },
+    {
+      "id": "monitoring-slo",
+      "kind": "professional",
+      "question": "Wie bauen Sie Monitoring und Alerting auf, damit die Rufbereitschaft nur bei echten Problemen geweckt wird?",
+      "checks": "Ob Sie Symptome von Ursachen und SLOs von Auslastung unterscheiden.",
+      "strong": "„Ich alarmiere auf Symptome, die Nutzer spüren: Fehler und Antwortzeit gemessen am SLO, nicht die CPU-Last. Grundlage sind das Fehlerbudget, Alarme für schnellen und langsamen Verbrauch und verschiedene Kanäle je Dringlichkeit. Jeder Alarm verlinkt Runbook und Dashboard. Einmal im Monat werte ich das Rauschen aus: In einem Quartal sind die nächtlichen Alarmierungen nach dem Entfernen überflüssiger Regeln von 20 auf 4 gesunken.“",
+      "weak": "„Der Alarm löst aus, wenn die CPU über 80 % liegt.“",
+      "topic": "Monitoring und Observability"
+    },
+    {
+      "id": "incident",
+      "kind": "experience",
+      "question": "Erzählen Sie von einem Vorfall, bei dem Sie die Leitung hatten: Wie sind Sie vorgegangen und was haben Sie danach geändert?",
+      "checks": "Verhalten unter Druck, Kommunikation und die Gewohnheit, Ursachen systematisch zu klären.",
+      "strong": "„Nachts war der Plattenplatz der Datenbank voll, der Service lieferte Fehler. Zuerst habe ich Logs bereinigt und den Betrieb nach 25 Minuten wiederhergestellt, parallel alle 10 Minuten den Status in den Incident-Kanal geschrieben. Danach ein Blameless Postmortem: Es gab keine Vorwarnung zum Füllstand, und die Archivlogs wurden nicht rotiert. Wir haben einen Alarm mit 48-Stunden-Prognose und automatische Rotation ergänzt. Es ist nicht wieder passiert.“",
+      "weak": "„Alles war down, ich habe es schnell repariert. Schuld war ein Entwickler.“"
+    },
+    {
+      "id": "containers-security",
+      "kind": "professional",
+      "question": "Wie sichern Sie Images, Secrets und Zugriffe in der Pipeline ab?",
+      "checks": "Ob Sicherheit in die Auslieferung eingebaut oder erst am Ende angefügt ist.",
+      "strong": "„Die Base Images sind minimal und per Digest festgelegt, der Image-Scanner blockiert Builds mit kritischen Schwachstellen. Secrets kommen ausschließlich aus einem Secret Store wie Vault und werden zur Laufzeit injiziert. Rechte nach dem Least-Privilege-Prinzip: Die Pipeline hat eine eigene Rolle nur für die nötigen Ressourcen, Tokens sind kurzlebig. Zugriff auf die Produktion gibt es auf Antrag und wird protokolliert.“",
+      "weak": "„Die Passwörter stehen in Pipeline-Variablen, die sieht keiner.“",
+      "topic": "Sicherheit und Secrets"
+    },
+    {
+      "id": "cloud",
+      "kind": "professional",
+      "question": "Mit welchen Clouds und On-Premises-Umgebungen haben Sie gearbeitet und wie steuern Sie die Kosten?",
+      "checks": "Ob Sie mit Geld rechnen und zwischen Cloud und eigener Hardware abwägen können.",
+      "strong": "„Ich habe mit AWS und Azure gearbeitet, an meiner letzten Stelle lief ein Teil der Last im eigenen Rechenzentrum, weil diese Daten das Haus nicht verlassen durften. Die Kosten sehe ich über Tags je Team und Service, einmal im Monat gehe ich die fünf größten Posten durch. Ich habe ungenutzte Volumes und Snapshots entfernt und Testumgebungen nachts abgeschaltet, das sparte etwa 30 % des Budgets für diese Umgebungen. Für planbare Last nutze ich Reservierungen.“",
+      "topic": "Cloud-Plattformen"
+    },
+    {
+      "id": "linux-network",
+      "kind": "professional",
+      "question": "Ein Service ist über das Netzwerk nicht erreichbar. Wie suchen Sie die Ursache auf Linux- und Netzwerkebene?",
+      "checks": "Grundlagentiefe: Ohne sie werden die Werkzeuge darüber zur Magie.",
+      "strong": "„Ich gehe Schicht für Schicht vor. DNS mit dig, Erreichbarkeit des Ports mit curl und nc, Route und Paketverlust mit traceroute und mtr. Auf dem Host prüfe ich mit ss, ob der Prozess auf dem Port lauscht, dazu Firewall-Regeln, Last und ob die File Descriptors erschöpft sind. Bei Verdacht aufs Netz nutze ich tcpdump auf beiden Seiten, um zu sehen, wo das Paket verloren geht. Im Cluster prüfe ich zusätzlich Network Policies und die Ingress-Konfiguration.“",
+      "weak": "„Ich starte den Server neu.“",
+      "topic": "Linux und Netzwerke"
+    },
+    {
+      "id": "database-ops",
+      "kind": "professional",
+      "question": "Wie stellen Sie Backup und Wiederherstellung sicher und wie prüfen Sie, dass die Wiederherstellung funktioniert?",
+      "checks": "Ein ungeprüftes Backup ist kein Backup.",
+      "strong": "„Nachts eine Vollsicherung und fortlaufende Archivierung der Transaktionslogs, damit lässt sich jede Minute wiederherstellen. Die Ziele sind mit dem Fachbereich abgestimmt: RPO 5 Minuten, RTO 1 Stunde. Einmal im Monat wird die Sicherung automatisch in einer isolierten Umgebung eingespielt und mit Prüfdaten verglichen, einmal im Quartal üben wir den Ernstfall. Die Kopien liegen in einer anderen Region und lassen sich mit Produktionskonten nicht löschen.“",
+      "weak": "„Das Backup ist eingerichtet, in den Logs gibt es keine Fehler.“",
+      "topic": "Backup und Ausfallsicherheit"
+    },
+    {
+      "id": "release-strategy",
+      "kind": "professional",
+      "question": "Welche Rollout-Strategien setzen Sie ein und wie wählen Sie zwischen ihnen?",
+      "checks": "Ob Sie den Preis jedes Ansatzes und die Risiken für die Daten kennen.",
+      "strong": "„Standard ist das Rolling Update. Canary für riskante Änderungen: 5, 25, 100 % mit automatischem Rollback bei Fehlern. Blue-Green, wenn ein sofortiger Rollback nötig ist, das verlangt aber doppelte Infrastruktur. Am Ende hängt alles an der Datenbank: Migrationen gestalte ich abwärtskompatibel, damit ein Code-Rollback keinen Schema-Rollback braucht. Riskante Funktionen bekommen ein Feature-Flag, um sie ohne Deployment abschalten zu können.“",
+      "topic": "Deployment-Strategien"
+    },
+    {
+      "id": "dev-collab",
+      "kind": "experience",
+      "question": "Wie überzeugen Sie Entwicklungsteams, Gewohnheiten zu ändern, etwa Metriken oder automatisierte Tests zu ergänzen?",
+      "checks": "DevOps heißt auch, ohne Weisungsbefugnis Einfluss zu nehmen.",
+      "strong": "„Ich verbiete nichts, sondern zeige den Preis. Ich habe Daten mitgebracht: 30 % der Deployment-Zeit gingen in manuelle Prüfungen. Ich habe ein Pilotprojekt mit einem Team vorgeschlagen, ihnen eine Pipeline-Vorlage gebaut und sie begleitet. Nach einem Monat hatte sich die Deployment-Zeit halbiert, und die anderen Teams haben von selbst nach der Vorlage gefragt.“",
+      "weak": "„Ich führe Regeln ein, die für alle gelten, wer nicht einverstanden ist, hat Pech.“"
+    },
+    {
+      "id": "automation-scripts",
+      "kind": "professional",
+      "question": "Was haben Sie selbst automatisiert und mit welchem Effekt?",
+      "checks": "Konkretes: Skripte, Werkzeuge, gesparte Stunden.",
+      "strong": "„Ich habe ein Self-Service für Testumgebungen gebaut: Die Entwicklerin schreibt einen Befehl in den Chat, hat nach 6 Minuten eine Umgebung aus der Vorlage, und nach einem Tag wird sie automatisch gelöscht. Vorher lief der Antrag über mich und dauerte einen Tag. Umgesetzt mit Python, Bash und einem Terraform-Modul. Das Infrastrukturteam hat dadurch rund fünf Stunden weniger Anfragen pro Woche.“",
+      "topic": "Scripting und Automatisierung"
+    },
+    {
+      "id": "scaling",
+      "kind": "professional",
+      "question": "Wie skalieren Sie einen Service bei wachsender Last und woran erkennen Sie, dass es Zeit ist?",
+      "checks": "Ob Sie sich auf Lasttests und Metriken stützen statt auf Gefühl.",
+      "strong": "„Zuerst ein Lasttest mit realistischem Profil, um den Engpass zu finden: Oft ist es die Datenbank oder eine externe Abhängigkeit, nicht die Zahl der Pods. Autoscaling nach Anfragen pro Sekunde oder Queue-Länge, nicht nach CPU. Gegen den Engpass in der Datenbank helfen Read Replicas und Connection Pooling. Die Reserve halte ich so, dass der Ausfall einer Availability Zone verkraftet wird.“",
+      "weak": "„Ich stelle noch mehr Server hin.“",
+      "topic": "Skalierung und Last"
+    },
+    {
+      "id": "toil",
+      "kind": "experience",
+      "question": "Erzählen Sie, wie Sie Routine und Handarbeit im Betrieb reduziert haben",
+      "checks": "Ob Sie die Ursache der Routine finden und beseitigen, statt sie zu erdulden.",
+      "strong": "„Ich habe eine Woche gemessen: 40 % der Zeit der Rufbereitschaft gingen für Neustarts eines Services wegen eines Memory Leaks drauf. Mit dem Serviceteam habe ich vereinbart, das Leck zu beheben, und bis dahin einen automatischen Neustart anhand einer Metrik eingerichtet. Nächtliche Alarmierungen aus diesem Grund gibt es nicht mehr, wir haben rund sechs Stunden pro Woche gewonnen.“"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Warum suchen Sie eine neue Stelle?",
+      "checks": "Was Sie antreibt und ob sich der Wechselgrund wiederholen wird.",
+      "strong": "„Die Infrastruktur ist in Ordnung gebracht: alles als Code, Deployment in 12 Minuten, Monitoring nach SLOs. Das Unternehmen plant keinen weiteren Ausbau der Plattform, und ich möchte Platform Engineering in größerem Maßstab machen. Bei Ihnen gibt es mehrere Dutzend Teams und eine interne Plattform, das ist für mich der nächste Schritt. Ohne Vorwürfe an mein bisheriges Team.“"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Wohin entwickeln Sie sich: SRE, Platform Engineering, Security oder Architektur?",
+      "checks": "Ob Ihre Richtung zu den Aufgaben des Unternehmens passt.",
+      "strong": "„In den nächsten zwei Jahren Platform Engineering: interne Werkzeuge, Vorlagen, Self-Service für die Entwicklung. Parallel vertiefe ich mich in Zuverlässigkeit und Kapazitätsplanung. Security möchte ich nicht zu meiner Hauptspezialisierung machen, arbeite aber gern eng mit dem Security-Team zusammen.“"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welche Gehaltsvorstellung haben Sie?",
+      "checks": "Ob Sie den Markt und Ihren Wert kennen.",
+      "strong": "Eine marktgerechte Spanne für Ihr Niveau plus ein Ergebnis: „Ich orientiere mich an den Marktspannen für mein Niveau. Mein Beitrag an der letzten Stelle: Deployments von 35 auf 12 Minuten verkürzt, nächtliche Alarmierungen auf ein Fünftel reduziert.“ Gehaltsspannen zum Beruf finden Sie auf der Gehaltsseite. Bei internationalen Angeboten klären Sie Währung und anwendbares Vertragsrecht sowie die Regelung und Vergütung der Rufbereitschaft.",
+      "weak": "„Wie viel verdient Ihr Engineer?“"
+    },
+    {
+      "id": "on-call",
+      "kind": "experience",
+      "question": "Wie stehen Sie zur Rufbereitschaft und wie machen Sie sie für das Team dauerhaft tragbar?",
+      "checks": "Realismus: Rufbereitschaft ist unvermeidlich, und Burnout kommt vor.",
+      "strong": "„Wochenweise Rufbereitschaft in einer Gruppe von sechs Personen, mit Freizeitausgleich und Vergütung. Zu jedem Alarm gibt es ein Runbook, und Services ohne Runbook werden nicht in die Rufbereitschaft aufgenommen. Nach der Woche werte ich aus: Was hat geweckt, was kann weg? Ziel sind höchstens zwei nächtliche Alarmierungen pro Woche, sonst ist es ein Problem des Systems und nicht der diensthabenden Person.“",
+      "weak": "„Mir egal, ich bin immer erreichbar.“"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Wonach richtet man Alarme am besten aus?",
+      "options": [
+        "CPU-Auslastung über 80 %",
+        "Symptome für Nutzer: Fehler und Antwortzeit gemäß SLO",
+        "Jedes Ereignis in den Logs"
+      ],
+      "correct": 1,
+      "explain": "Ein Alarm sollte ein Problem für Nutzer bedeuten. CPU-Last ist oft harmlos und erzeugt Rauschen, in dem echte Störungen untergehen."
+    },
+    {
+      "question": "Wie prüfen Sie, ob ein Datenbank-Backup brauchbar ist?",
+      "options": [
+        "Sicherstellen, dass der Sicherungsjob fehlerfrei durchgelaufen ist",
+        "Die Sicherung regelmäßig in einer isolierten Umgebung einspielen und die Daten abgleichen",
+        "Die Kopien an zwei Orten speichern"
+      ],
+      "correct": 1,
+      "explain": "Eine nie wiederhergestellte Sicherung kann unbrauchbar sein. Nur der Wiederherstellungstest bestätigt RPO und RTO."
+    },
+    {
+      "question": "Ein Pod in Kubernetes endet mit OOMKilled. Was bedeutet das?",
+      "options": [
+        "Kein Zugriff auf das Image",
+        "Der Prozess hat das Speicherlimit überschritten und wurde beendet",
+        "Die Readiness-Probe ist fehlgeschlagen",
+        "Auf dem Node fehlt Plattenplatz"
+      ],
+      "correct": 1,
+      "explain": "OOMKilled bedeutet, dass das Speicherlimit des Containers überschritten wurde. Vergleichen Sie das Limit mit dem realen Verbrauch in den Metriken."
+    },
+    {
+      "question": "Was tun Sie mit manuellen Änderungen in der Cloud-Konsole, die während eines Vorfalls entstanden sind?",
+      "options": [
+        "So lassen, es läuft ja",
+        "Nach dem Vorfall in den Code übernehmen, damit kein Drift entsteht",
+        "Alle Änderungen sofort zurücknehmen"
+      ],
+      "correct": 1,
+      "explain": "Im Vorfall ist eine manuelle Änderung vertretbar. Kommt sie nicht in den Code, überschreibt der nächste Automatisierungslauf sie oder es entsteht eine Abweichung."
+    },
+    {
+      "question": "„Welche Gehaltsvorstellung haben Sie?“",
+      "options": [
+        "Eine marktgerechte Spanne für mein Niveau, gestützt auf ein messbares Ergebnis",
+        "So viel, wie das Nachbarunternehmen zahlt",
+        "Alles, Hauptsache, ich werde genommen"
+      ],
+      "correct": 0,
+      "explain": "Eine Spanne, die sich auf Markt und Ergebnis stützt, zeigt Sicherheit und Marktkenntnis."
+    }
+  ]
+}

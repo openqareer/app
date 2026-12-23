@@ -1,0 +1,208 @@
+{
+  "slug": "devops-engineer",
+  "label": "DevOps Engineer",
+  "questions": [
+    {
+      "id": "ci-cd-pipeline",
+      "kind": "professional",
+      "question": "Describe a delivery pipeline you built or maintained, from commit to production",
+      "checks": "Whether you see the whole process, including checks, rollback and feedback speed.",
+      "strong": "“A commit triggers linting and unit tests, then an image build and vulnerability scan. The same image goes to staging and then to production through a canary on 10% of traffic with automatic rollback on error rate. The whole pipeline takes 12 minutes: I split tests into parallel jobs and cached dependencies. It used to take 35, and the team now deploys more often.”",
+      "weak": "“Jenkins builds it and copies it to the server.”",
+      "topic": "CI/CD"
+    },
+    {
+      "id": "kubernetes",
+      "kind": "professional",
+      "question": "What do you do when a Kubernetes pod keeps restarting?",
+      "checks": "Whether you can diagnose a cluster, not just apply manifests.",
+      "strong": "“I check kubectl describe and events: CrashLoopBackOff, OOMKilled or a failing readiness probe. I read the previous container's logs with --previous. For OOMKilled I compare the limit with actual usage in metrics; if the liveness probe kills the pod during startup, I add a startupProbe. If a dependency such as the database is the cause, I check networking and policies. I record the outcome in a runbook so the on-call engineer doesn't start from scratch.”",
+      "weak": "“I delete the pod and it gets recreated.”",
+      "topic": "Kubernetes"
+    },
+    {
+      "id": "iac",
+      "kind": "professional",
+      "question": "How do you manage infrastructure as code, and what do you do about manual changes?",
+      "checks": "Discipline: whether you have one source of truth and protection against drift.",
+      "strong": "“All infrastructure is Terraform in its own repository, changed through pull requests with the plan output posted in the thread. State lives in a remote backend with locking, and there are no secrets in code. A nightly scheduled plan catches drift and alerts if it isn't empty. Console edits are banned except during incidents, and afterwards I have to codify them.”",
+      "weak": "“The main stuff is in Terraform; the rest I do by hand in the console, it's faster.”",
+      "topic": "infrastructure as code"
+    },
+    {
+      "id": "monitoring-slo",
+      "kind": "professional",
+      "question": "How do you build monitoring and alerting so on-call only gets woken for real problems?",
+      "checks": "Whether you distinguish symptoms from causes and SLOs from utilization.",
+      "strong": "“I alert on user-facing symptoms, errors and latency against SLOs, not CPU load. The scheme is error budget windows with fast and slow burn and different channels by urgency. Every alert links to a runbook and dashboard. Monthly I review the noise: in one quarter, night pages fell from 20 to 4 after we removed redundant rules.”",
+      "weak": "“An alert fires when CPU goes over 80%.”",
+      "topic": "monitoring and observability"
+    },
+    {
+      "id": "incident",
+      "kind": "experience",
+      "question": "Tell me about an incident you led: how you acted and what you changed afterwards",
+      "checks": "Behavior under pressure, communication and a habit of finding systemic causes.",
+      "strong": "“The database disk filled up at night and the service returned errors. First I cleared logs and restored service in 25 minutes, posting a status update in the incident channel every 10 minutes. Then a blameless review: there was no disk forecast alert and log archives weren't rotating. We added a 48-hour forecast alert and automatic rotation. It didn't recur.”",
+      "weak": "“Everything went down and I fixed it fast. The developer was to blame.”"
+    },
+    {
+      "id": "containers-security",
+      "kind": "professional",
+      "question": "How do you secure images, secrets and access in the pipeline?",
+      "checks": "Whether security is built into delivery or bolted on at the end.",
+      "strong": "“Base images are minimal and pinned by digest, and the scanner blocks builds with critical vulnerabilities. Secrets come only from a vault and are injected at runtime. Least privilege: the pipeline has its own role limited to the resources it needs, with short-lived tokens. Production access is on request and audited.”",
+      "weak": "“Passwords are in pipeline variables, nobody can see them.”",
+      "topic": "security and secrets"
+    },
+    {
+      "id": "cloud",
+      "kind": "professional",
+      "question": "Which clouds and on-premises environments have you worked with, and how do you manage cost?",
+      "checks": "Whether you can do the math and choose between cloud and your own hardware.",
+      "strong": "“I've worked with AWS and Azure, and in my last job part of the load ran in our own data center for data that couldn't leave it. I track spend through team and service tags and review the top five costs monthly. I removed unused disks and snapshots and shut test environments down overnight, saving about 30% of the environment budget. For predictable load I use reserved capacity.”",
+      "topic": "cloud platforms"
+    },
+    {
+      "id": "linux-network",
+      "kind": "professional",
+      "question": "A service is unreachable over the network. How do you find the cause at the Linux and network level?",
+      "checks": "Basic depth: without it, higher-level tools turn into magic.",
+      "strong": "“I go layer by layer. DNS with dig. Port reachability with curl and nc. Route and loss with traceroute and mtr. On the host: whether the process is listening (ss), firewall rules, load and exhausted file descriptors. If I suspect the network, I run tcpdump at both ends to see where packets disappear. In a cluster I also check network policies and ingress configuration.”",
+      "weak": "“I'd reboot the server.”",
+      "topic": "Linux and networking"
+    },
+    {
+      "id": "database-ops",
+      "kind": "professional",
+      "question": "How do you handle backup and recovery, and how do you verify recovery works?",
+      "checks": "A backup you haven't tested isn't a backup.",
+      "strong": "“A full backup nightly plus continuous log archiving, which gives point-in-time recovery. Targets are agreed with the business: RPO 5 minutes, RTO 1 hour. Monthly an automated job restores into an isolated environment and checks control data, and quarterly we run a drill. Backups sit in another region and can't be deleted from production accounts.”",
+      "weak": "“Backups are set up and there are no errors in the logs.”",
+      "topic": "backup and disaster recovery"
+    },
+    {
+      "id": "release-strategy",
+      "kind": "professional",
+      "question": "Which rollout strategies do you use, and how do you choose between them?",
+      "checks": "Whether you know the cost of each approach and the risks to data.",
+      "strong": "“Rolling updates by default. Canary for risky changes: 5, 25, 100% with automatic rollback on errors. Blue-green when we need instant rollback, though it requires double infrastructure. It all comes down to the database: I make migrations backward compatible so rolling back code doesn't require rolling back the schema. Risky features go behind a feature flag so they can be turned off without a deploy.”",
+      "topic": "deployment strategies"
+    },
+    {
+      "id": "dev-collab",
+      "kind": "experience",
+      "question": "How do you persuade development teams to change habits, such as adding metrics or automated tests?",
+      "checks": "DevOps is also about influence without authority.",
+      "strong": "“I don't ban things, I show the cost. I brought data: 30% of release time went on manual checks. I proposed a pilot with one team, built the pipeline template for them and stayed on to support it. A month later their release time had halved, and other teams asked for the template themselves.”",
+      "weak": "“I introduce mandatory rules; if someone disagrees, that's their problem.”"
+    },
+    {
+      "id": "automation-scripts",
+      "kind": "professional",
+      "question": "What have you automated yourself, and what was the effect?",
+      "checks": "Specifics: scripts, tools, hours saved.",
+      "strong": "“I built self-service test environments: a developer types a chat command, gets a templated environment in 6 minutes and it deletes itself after a day. Before, requests went through me and took a day. I used Python, Bash and a Terraform module. It took about five hours a week of requests off the infrastructure team.”",
+      "topic": "scripting and automation"
+    },
+    {
+      "id": "scaling",
+      "kind": "professional",
+      "question": "How do you scale a service as load grows, and how do you know it's time?",
+      "checks": "Whether you rely on load tests and metrics rather than gut feel.",
+      "strong": "“First a load test with a realistic profile to find the bottleneck, which is often the database or an external dependency rather than pod count. Autoscaling on requests per second or queue length, not CPU. For a database bottleneck, read replicas and connection pooling. I keep enough headroom to survive losing an availability zone.”",
+      "weak": "“I'd add more servers.”",
+      "topic": "scaling and load"
+    },
+    {
+      "id": "toil",
+      "kind": "experience",
+      "question": "Tell me how you've reduced toil and manual work in operations",
+      "checks": "Whether you find and remove the cause of toil rather than put up with it.",
+      "strong": "“I measured a week: 40% of on-call time went on restarting one service because of a memory leak. I agreed with that team they'd fix the leak, and meanwhile set up automatic restarts triggered by a metric. There are no more night pages for it, and we got back about six hours a week.”"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Why are you looking for a new role?",
+      "checks": "What drives you and whether the reason will recur.",
+      "strong": "“We got the infrastructure in order: everything in code, 12-minute deploys, SLO-based monitoring. The company doesn't plan to develop the platform further, and I want to do platform engineering at a larger scale. You have dozens of teams and an internal platform, which is my next step. No complaints about my old team.”"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Which direction are you developing in: SRE, platform engineering, security or architecture?",
+      "checks": "Whether your direction matches the company's needs.",
+      "strong": "“For the next two years, platform engineering: internal tools, templates, developer self-service. Alongside that I'm going deeper into reliability and capacity management. I don't want security as my main specialty, but I'm happy to work closely with the security team.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you expecting?",
+      "checks": "Whether you know the market and your value.",
+      "strong": "A market range for your level plus results: “I'm going by market ranges for my level. My contribution in my last role: deploys went from 35 to 12 minutes and night pages fell to a fifth.” See the salary page for ranges for this role. For international offers, confirm the currency, the country the contract falls under, and on-call terms and pay.",
+      "weak": "“What do your engineers make?”"
+    },
+    {
+      "id": "on-call",
+      "kind": "experience",
+      "question": "How do you feel about on-call, and how do you make it sustainable for a team?",
+      "checks": "Realism: on-call is unavoidable and burnout happens.",
+      "strong": "“Weekly rotations in a group of six, compensated with pay and time off. Every alert has a runbook, and services without one aren't accepted into on-call. After each week I review what woke us and what to remove. For night pages the target is no more than two a week; beyond that it's a system problem, not the engineer's.”",
+      "weak": "“I don't mind, I can be reachable all the time.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "What is the better basis for alerts?",
+      "options": [
+        "CPU usage above 80%",
+        "User-facing symptoms: errors and latency against SLOs",
+        "Any event in the logs"
+      ],
+      "correct": 1,
+      "explain": "An alert should mean a problem for users. CPU load is often harmless and creates noise that hides real outages."
+    },
+    {
+      "question": "How do you verify that a database backup is usable?",
+      "options": [
+        "Check the backup job finished without errors",
+        "Regularly restore it into an isolated environment and check the data",
+        "Keep copies in two places"
+      ],
+      "correct": 1,
+      "explain": "A backup that has never been restored may not work. Only a restore test confirms RPO and RTO."
+    },
+    {
+      "question": "A Kubernetes pod terminates with OOMKilled. What does that mean?",
+      "options": [
+        "No access to the image",
+        "The process exceeded its memory limit and was killed",
+        "The readiness probe failed",
+        "The node is out of disk space"
+      ],
+      "correct": 1,
+      "explain": "OOMKilled means the container went over its memory limit. Compare the limit with actual usage in metrics."
+    },
+    {
+      "question": "What should happen to manual cloud console changes made during an incident?",
+      "options": [
+        "Leave them, since things work",
+        "Codify them after the incident so there's no drift",
+        "Revert everything immediately"
+      ],
+      "correct": 1,
+      "explain": "A manual fix is acceptable in an incident. But if it isn't put back into code, the next automation run will overwrite it or create a mismatch."
+    },
+    {
+      "question": "“What salary are you expecting?”",
+      "options": [
+        "A market range for my level, backed by measurable results",
+        "Whatever the company next door pays",
+        "Anything, as long as you hire me"
+      ],
+      "correct": 0,
+      "explain": "A range backed by the market and results shows confidence and market knowledge."
+    }
+  ]
+}

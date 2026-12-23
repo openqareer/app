@@ -1,0 +1,204 @@
+{
+  "slug": "full-stack-engineer",
+  "label": "Desenvolvedor Full Stack",
+  "questions": [
+    {
+      "id": "feature-end-to-end",
+      "kind": "experience",
+      "question": "Conte sobre uma funcionalidade que você levou da ideia à produção por conta própria: o que fez em cada camada?",
+      "checks": "Se você realmente conduz a entrega inteira ou só sabe abrir os dois repositórios.",
+      "strong": "“Fiz uma assinatura com período de teste. Combinei o escopo com produto, projetei tabelas e API, escrevi a lógica no servidor com os webhooks do provedor de pagamento, a tela de contratação e a de gestão da assinatura. Configurei a feature flag, liberei para 10% das pessoas e acompanhei conversão e erros de pagamento. Achamos uma divergência no tratamento de webhooks repetidos e corrigimos antes de liberar para todos.”",
+      "weak": "“Faço front e back, o que precisar.”"
+    },
+    {
+      "id": "stack-balance",
+      "kind": "professional",
+      "question": "Onde sua stack é mais forte, onde é mais fraca e como você compensa?",
+      "checks": "Autoavaliação honesta: full stack quase sempre pende para um lado, e isso é normal.",
+      "strong": "“Sou mais forte no servidor: modelagem de banco, APIs, filas. Faço interfaces com segurança em React e TypeScript, mas não me aprofundo em animação complexa e responsividade fina: para isso, peço review de quem é de front ou uso uma biblioteca de componentes pronta. Me avalio assim: no front, um pleno sólido; no back, sênior.”",
+      "weak": "“Sei tudo igualmente bem.”",
+      "topic": "front-end e back-end"
+    },
+    {
+      "id": "api-contract",
+      "kind": "professional",
+      "question": "Como você define o contrato entre cliente e servidor quando escreve os dois lados?",
+      "checks": "Se a flexibilidade não vira bagunça: contrato único, tipos, versões.",
+      "strong": "“Descrevo o contrato em OpenAPI ou num schema compartilhado antes de implementar e gero os tipos do cliente. Assim, a divergência aparece no build, não no navegador. Se uso tRPC, os tipos são compartilhados automaticamente. Mudanças são só aditivas; as que quebram vão em nova versão, porque o app móvel ou uma aba antiga vivem mais que a release.”",
+      "weak": "“Combino comigo, então não tem problema.”",
+      "topic": "REST, GraphQL e contratos de API"
+    },
+    {
+      "id": "db-schema",
+      "kind": "professional",
+      "question": "Como você projeta o schema do banco e o altera sem parar o serviço?",
+      "checks": "Se você sabe migrar dados com segurança com o tráfego no ar.",
+      "strong": "“Começo pelas entidades e relações, e constraints e chaves estrangeiras ficam no banco, não só no código. Faço a migração em duas ou três releases: adiciono a coluna aceitando NULL, gravo nas duas, migro os dados em lotes, troco a leitura e depois removo a antiga. Ensaio a migração numa cópia do banco de produção para ver duração e locks. Não dá para contar com rollback de coluna removida, então faço backup antes.”",
+      "topic": "banco de dados e SQL"
+    },
+    {
+      "id": "frontend-state",
+      "kind": "professional",
+      "question": "Como você organiza o cliente para ele não virar um emaranhado de estado e requisições?",
+      "checks": "Disciplina no front de quem costuma pensar mais no servidor.",
+      "strong": "“Dados do servidor vêm de uma camada de cache de requisições, o estado local fica nos componentes e no store global só sessão e tema. As requisições ficam numa camada própria, tipada, e os componentes não as montam. Valido os formulários com um único schema no cliente e no servidor, para as regras não divergirem.”",
+      "topic": "React e client-side"
+    },
+    {
+      "id": "auth",
+      "kind": "professional",
+      "question": "Como você implementa login e permissões numa aplicação web?",
+      "checks": "Se você conhece a responsabilidade dos dois lados: o servidor decide, o cliente só exibe.",
+      "strong": "“Não escrevo criptografia própria: uso um provedor ou biblioteca consolidada. Sessão em cookie httpOnly, proteção contra CSRF e senhas com hash em argon2 ou bcrypt. Verifico a permissão no servidor para cada objeto; no cliente, só escondo botões por comodidade. Para login com Google e SSO corporativo, uso OAuth e OIDC. Tentativas de login têm rate limit.”",
+      "weak": "“Guardo o token no localStorage e checo o papel no cliente.”",
+      "topic": "autenticação e autorização"
+    },
+    {
+      "id": "deploy",
+      "kind": "professional",
+      "question": "Como seu código chega à produção e o que você faz se o deploy derrubar o serviço?",
+      "checks": "Se você domina entrega e rollback ou se isso é problema de outro time.",
+      "strong": "“O PR passa por testes, lint e build no CI; depois vai automaticamente para staging e, após conferência manual, para produção. A imagem é Docker, o deploy é gradual e o banco muda com migrações compatíveis, para o rollback do código não exigir rollback do schema. Se der problema, reverto a release em poucos minutos e investigo depois. Alertas de erro e latência chegam no meu chat.”",
+      "topic": "CI/CD, Docker e nuvem"
+    },
+    {
+      "id": "performance",
+      "kind": "professional",
+      "question": "Uma página abre devagar. Como você descobre se o culpado é o servidor, o banco ou o navegador?",
+      "checks": "Se você procura o gargalo na cadeia inteira, e não só no lado em que se sente em casa.",
+      "strong": "“Abro a aba Network e olho o tempo até o primeiro byte: se for alto, é servidor ou banco; se a resposta é rápida e a página pesa, é o cliente. No servidor, olho o trace da requisição e o plano da consulta; no cliente, o tamanho do bundle e scripts bloqueantes. Há pouco, uma página estava lenta por N+1 no servidor e renderização a mais no cliente, e precisei corrigir os dois.”",
+      "weak": "“Deve ser o banco, sempre é.”",
+      "topic": "performance"
+    },
+    {
+      "id": "testing",
+      "kind": "professional",
+      "question": "Que testes você escreve para mudar o sistema rápido sem quebrá-lo?",
+      "checks": "Se você sabe escolher onde o teste dá mais confiança.",
+      "strong": "“Regras de negócio, testes unitários. API com banco de verdade, testes de integração em container. Interface, Testing Library nos componentes e Playwright para 10 a 15 fluxos principais atravessando toda a stack, inclusive pagamento no ambiente de teste do provedor. Teste que falha aleatoriamente eu conserto em uma semana, senão a gente para de confiar.”",
+      "topic": "testes automatizados"
+    },
+    {
+      "id": "tradeoffs",
+      "kind": "experience",
+      "question": "Quando você fez de propósito algo rápido e imperfeito, e quando abriu mão da velocidade pela qualidade?",
+      "checks": "Se você sabe gerir dívida técnica e explicar a escolha.",
+      "strong": "“Para testar uma hipótese de disparo de mensagens, montei a solução em dois dias com um serviço de filas pronto, sabendo que reescreveríamos se crescesse. Em uma semana vimos que a função não era necessária e não gastamos um mês numa fila própria. Já o módulo de pagamento eu fiz mais devagar: idempotência, retries e auditoria. Ali, um erro custaria dinheiro e confiança.”",
+      "weak": "“Sempre faço perfeito” ou “Sempre faço rápido”."
+    },
+    {
+      "id": "queues-jobs",
+      "kind": "professional",
+      "question": "Como você tira operações longas da requisição do usuário: e-mails, relatórios, importações?",
+      "checks": "Se você enxerga a diferença entre resposta imediata e processamento em segundo plano.",
+      "strong": "“A requisição enfileira a tarefa e responde na hora com um identificador. O worker é idempotente: se cair no meio e repetir, não gera duplicata. A interface consulta o status ou recebe aviso por WebSocket, e a pessoa sempre vê um estado: na fila, processando, concluído, erro. Na importação de arquivo grande, mostro o progresso e permito cancelar.”",
+      "topic": "filas e tarefas em segundo plano"
+    },
+    {
+      "id": "learning-new",
+      "kind": "experience",
+      "question": "Conte como você aprendeu uma tecnologia desconhecida dentro de um projeto real",
+      "checks": "Para full stack é o dia a dia: com que rapidez e método você entra em algo novo.",
+      "strong": "“Precisei integrar um motor de busca com o qual nunca tinha trabalhado. Gastei um dia na documentação e nos exemplos e depois fiz um protótipo com dados reais: 5 mil registros e 20 consultas típicas. O protótipo mostrou um problema com acentos e flexões do português, e escolhi outro analisador antes de avançar. Em uma semana foi para o ar, com resposta em 80 ms.”",
+      "weak": "“Leio artigos e assisto vídeos.”"
+    },
+    {
+      "id": "product-thinking",
+      "kind": "experience",
+      "question": "Como você participa da decisão sobre o que construir: já convenceu o time a não fazer uma funcionalidade?",
+      "checks": "Visão de produto: quem é full stack costuma trabalhar em time pequeno, perto do negócio.",
+      "strong": "“Pediram um relatório com 30 filtros. Vi no analytics que 90% das pessoas usavam dois e propus fazer primeiro esses, com visões salvas. Mostrei a estimativa: 3 dias contra 3 semanas. Lançamos a versão simples e, um mês depois, ninguém tinha pedido os outros filtros.”"
+    },
+    {
+      "id": "security",
+      "kind": "professional",
+      "question": "Que vulnerabilidades você verifica no seu código dos dois lados?",
+      "checks": "Se você conhece os riscos básicos do servidor e do navegador.",
+      "strong": "“Contra SQL injection, consultas parametrizadas; contra XSS, escape e Content Security Policy; contra CSRF, SameSite e token. Em upload de arquivos, valido tipo e tamanho no servidor e guardo fora da raiz do site. Segredos só via ambiente. A varredura de dependências roda no CI e aplico atualizações críticas em até uma semana.”",
+      "weak": "“Segurança é com outro time.”",
+      "topic": "segurança"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Por que você está procurando uma nova oportunidade e por que justamente full stack?",
+      "checks": "Se você escolhe um papel amplo de forma consciente e não está fugindo de profundidade.",
+      "strong": "“Gosto de conduzir o produto inteiro, da ideia à métrica depois do deploy, e cuidar de uma fatia estreita num time grande não permite isso. No último emprego, a empresa cresceu, o trabalho foi dividido entre times e fiquei só com o painel administrativo. Vocês têm um time de 8 pessoas e entregas de ponta a ponta, o que combina comigo.”"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Como você vê seu caminho: aprofundar um lado ou continuar generalista?",
+      "checks": "Se você tem um plano e se ele combina com o que o time precisa.",
+      "strong": "“Quero continuar generalista, mas com uma especialidade forte: hoje me aprofundo em back-end e modelagem de dados. Em um ano ou um ano e meio, quero liderar tecnicamente um produto pequeno: tomar decisões de arquitetura e desenvolver duas pessoas do time.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Qual é a sua pretensão salarial?",
+      "checks": "Se você conhece o mercado e como avalia a amplitude do seu papel.",
+      "strong": "Faixa de mercado para o seu nível e a explicação do valor da amplitude: “entrego a funcionalidade inteira sem passagens entre times, o que poupa uma ou duas pessoas numa entrega de ponta a ponta.” Apoie-se na página de salários da profissão. Com empresa do exterior, confirme moeda e tipo de contrato.",
+      "weak": "“Ah, o que todo mundo ganha.”"
+    },
+    {
+      "id": "ownership-incident",
+      "kind": "professional",
+      "question": "O número de erros em produção subiu. Como você descobre de que lado está o problema?",
+      "checks": "Se você procura a causa na cadeia inteira: navegador, servidor, banco, serviço externo.",
+      "strong": "“Vejo quando subiu e cruzo com os deploys. O Sentry no cliente mostra qual endpoint responde com erro, e os logs do servidor, pelo ID da requisição, onde falha: validação, banco ou provedor externo. Se foi depois de um deploy, reverto; se não, olho as dependências. Publico um resumo curto no chat: o que houve, o que fizemos e o que vamos mudar.”",
+      "topic": "monitoramento e logs"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Qual é a melhor forma de manter o contrato entre cliente e servidor consistente?",
+      "options": [
+        "Combinar verbalmente, já que a mesma pessoa escreve os dois lados",
+        "Descrever o contrato num schema e gerar os tipos do cliente",
+        "Duplicar os tipos à mão nos dois projetos"
+      ],
+      "correct": 1,
+      "explain": "Um schema único pega divergências no build. A duplicação manual desanda na primeira alteração."
+    },
+    {
+      "question": "Onde verificar as permissões de acesso aos dados?",
+      "options": [
+        "Só no cliente, escondendo botões",
+        "No servidor, para cada objeto; no cliente, apenas para a comodidade da interface",
+        "Onde for mais fácil no código"
+      ],
+      "correct": 1,
+      "explain": "O cliente está nas mãos do usuário: qualquer requisição pode ser forjada. Quem decide é o servidor."
+    },
+    {
+      "question": "A página está lenta. Por onde você começa?",
+      "options": [
+        "Otimizando consultas ao banco, porque o problema é sempre lá",
+        "Medindo: tempo até o primeiro byte, tamanho do bundle, trace da requisição",
+        "Reescrevendo a interface em outro framework"
+      ],
+      "correct": 1,
+      "explain": "O diferencial de quem é full stack é procurar o gargalo na cadeia toda. Suposição sem medição costuma errar o alvo."
+    },
+    {
+      "question": "“Onde sua stack é mais fraca?” Qual resposta é a mais forte?",
+      "options": [
+        "Em lugar nenhum, sou forte em tudo",
+        "Sou mais fraco em responsividade complexa; para isso, peço review ou uso uma biblioteca pronta",
+        "Não sei, nunca pensei nisso"
+      ],
+      "correct": 1,
+      "explain": "Todo generalista pende para um lado. Uma resposta honesta, com um jeito claro de cobrir a lacuna, gera mais confiança que “sei tudo”."
+    },
+    {
+      "question": "“Qual é a sua pretensão salarial?”",
+      "options": [
+        "Uma faixa de mercado para o meu nível e a explicação da parte do trabalho que cubro com autonomia",
+        "O que vocês pagam aos outros",
+        "Não menos do que um amigo ganha em outra empresa"
+      ],
+      "correct": 0,
+      "explain": "Uma faixa apoiada no mercado e no valor da amplitude mostra que você entende pelo que é pago."
+    }
+  ]
+}

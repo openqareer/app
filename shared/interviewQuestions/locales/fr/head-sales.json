@@ -1,0 +1,195 @@
+{
+  "slug": "head-sales",
+  "label": "Directeur commercial",
+  "questions": [
+    {
+      "id": "plan",
+      "kind": "professional",
+      "question": "Comment construisez-vous le plan de vente et le répartissez-vous sur l’équipe ?",
+      "checks": "Le plan repose-t-il sur le tunnel et la capacité de l’équipe, ou sur un vœu ?",
+      "strong": "« Je remonte le tunnel à partir de l’objectif de chiffre d’affaires : panier moyen, conversion par étape, nombre de ventes et de rendez-vous nécessaires. Je répartis selon la charge et l’ancienneté de chacun, avec une montée progressive vers l’objectif complet pour un nouveau. Chaque semaine, je confronte la prévision au réel. »",
+      "weak": "« Je prends l’objectif de la direction et je le divise à parts égales. »",
+      "topic": "plan et prévision des ventes"
+    },
+    {
+      "id": "funnel",
+      "kind": "professional",
+      "question": "Quels indicateurs du tunnel regardez-vous chaque semaine ?",
+      "checks": "Pilotez-vous la vente par les chiffres ?",
+      "strong": "« Le nombre de nouvelles opportunités, la conversion par étape, le panier moyen, la durée du cycle et la couverture de l’objectif par le pipeline. Si la couverture est inférieure à trois fois l’objectif trimestriel, je renforce la prospection au lieu de mettre la pression sur la conclusion. »",
+      "topic": "pipeline et CRM"
+    },
+    {
+      "id": "underperformer",
+      "kind": "professional",
+      "question": "Un commercial rate son objectif depuis deux mois. Que faites-vous ?",
+      "checks": "Cherchez-vous la cause et savez-vous prendre une décision ?",
+      "strong": "« Je regarde à quelle étape il décroche, j’écoute ses appels et je l’accompagne en rendez-vous. Nous construisons un plan d’un mois avec des objectifs précis d’activité et de compétences. Sans amélioration, nous parlons franchement d’un changement de poste ou d’une séparation, dans le respect du cadre légal. »",
+      "topic": "management d’équipe"
+    },
+    {
+      "id": "hiring",
+      "kind": "professional",
+      "question": "Comment recrutez-vous des commerciaux ?",
+      "checks": "Savez-vous sélectionner des profils adaptés à votre processus de vente ?",
+      "strong": "« Je cherche une expérience sur un cycle de vente comparable. En entretien, une mise en situation avec une vraie objection et l’analyse de ventes passées avec des chiffres. L’intégration : deux semaines de formation, puis des affaires menées avec moi. »",
+      "topic": "recrutement et intégration"
+    },
+    {
+      "id": "turnaround",
+      "kind": "experience",
+      "question": "Racontez comment vous avez redressé une équipe en échec.",
+      "checks": "Avez-vous une vraie expérience de transformation avec résultat ?",
+      "strong": "« L’équipe était à 70 % de l’objectif depuis trois trimestres. Nous avons rendu obligatoire le suivi des affaires dans le CRM, séparé la prospection de la gestion des clients et instauré une revue hebdomadaire des affaires. Deux trimestres plus tard : 104 % de l’objectif et un turnover divisé par deux. »"
+    },
+    {
+      "id": "motivation-scheme",
+      "kind": "professional",
+      "question": "Comment construisez-vous la rémunération variable de l’équipe commerciale ?",
+      "checks": "Comprenez-vous quel comportement votre système encourage ?",
+      "strong": "« Un fixe et une prime sur l’atteinte de l’objectif, avec accélération au-delà de 100 %. Un indicateur à part sur la marge ou sur les nouveaux clients si c’est la priorité de l’année. Je revois le système une fois par an, pas en cours de trimestre. »",
+      "topic": "rémunération variable et KPI"
+    },
+    {
+      "id": "big-deal",
+      "kind": "experience",
+      "question": "Parlez-moi de la plus grosse affaire à laquelle vous avez participé.",
+      "checks": "Savez-vous mener vous-même une vente complexe ?",
+      "strong": "« Un contrat de 400 000 € avec un réseau de cliniques, un cycle de 7 mois et cinq personnes influençant la décision. Nous avons cartographié la décision, associé nos experts techniques à un pilote et convenu d’un paiement par étapes. Le client a renouvelé pour une deuxième année. »"
+    },
+    {
+      "id": "key-accounts",
+      "kind": "professional",
+      "question": "Comment travaillez-vous avec les comptes clés ?",
+      "checks": "Faites-vous croître le chiffre d’affaires sur les clients existants ?",
+      "strong": "« Pour chaque compte clé, un plan de développement annuel : quels produits ajouter, qui décide, quels risques de départ. Je rencontre moi-même la direction du client chaque trimestre. »",
+      "topic": "comptes clés"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Pourquoi ce poste vous intéresse-t-il ?",
+      "checks": "Votre expérience correspond-elle à la mission de l’entreprise ?",
+      "strong": "« Vous entrez sur un nouveau segment et vous montez une équipe de zéro. J’ai lancé deux équipes commerciales sur un nouveau segment, et toutes deux ont atteint leur objectif en six mois. »"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Quelle rémunération attendez-vous ?",
+      "checks": "Connaissez-vous le marché et la structure de rémunération d’un directeur commercial ?",
+      "strong": "Discutez du fixe et du variable : « Un fixe de X et une prime sur l’atteinte de l’objectif de l’équipe ; objectif atteint, le revenu annuel est de Y. » Les fourchettes publiées pour le métier figurent sur la page des salaires."
+    },
+    {
+      "id": "pricing",
+      "kind": "professional",
+      "question": "Comment décidez-vous d’accorder ou non une remise ?",
+      "checks": "Défendez-vous la marge ?",
+      "strong": "« Une remise n’est accordée qu’en échange de quelque chose : volume, durée du contrat, paiement d’avance. Les plafonds dépendent du niveau de chaque commercial ; au-delà, cela passe par moi avec un calcul de marge. »",
+      "topic": "négociation et prix"
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "Que présentez-vous à la direction sur l’activité de l’équipe ?",
+      "checks": "Parlez-vous le langage de l’entreprise ?",
+      "strong": "« L’atteinte de l’objectif, la prévision trimestrielle avec son niveau de confiance, le pipeline, les principaux risques et le coût d’acquisition. Et ce dont j’ai besoin de la part de l’entreprise pour tenir l’objectif. »",
+      "topic": "reporting"
+    },
+    {
+      "id": "marketing",
+      "kind": "professional",
+      "question": "Comment travaillez-vous avec le marketing ?",
+      "checks": "Savez-vous vous accorder sur la qualité des leads ?",
+      "strong": "« Nous définissons ensemble ce qu’est un bon lead et nous analysons chaque semaine combien de demandes par canal ont abouti à une vente. Le budget se déplace vers les canaux qui apportent du chiffre d’affaires, pas du volume. »",
+      "topic": "travail avec le marketing"
+    },
+    {
+      "id": "process",
+      "kind": "professional",
+      "question": "Quelles règles de vente avez-vous mises en place ?",
+      "checks": "Savez-vous rendre le résultat reproductible ?",
+      "strong": "« Des étapes d’affaire avec des critères de passage, une trame de qualification, un standard de proposition commerciale. Le cycle de vente moyen est passé de 60 à 45 jours. »",
+      "topic": "processus de vente"
+    },
+    {
+      "id": "crm-discipline",
+      "kind": "professional",
+      "question": "Comment obtenez-vous que les commerciaux renseignent le CRM ?",
+      "checks": "Savez-vous installer de la discipline sans bureaucratie ?",
+      "strong": "« Je ne garde dans le CRM que les champs utiles à la prévision et à l’analyse des affaires. Les revues et les primes s’appuient uniquement sur ses données : ce qui n’est pas dans l’outil n’existe pas. »"
+    },
+    {
+      "id": "lost-deal",
+      "kind": "experience",
+      "question": "Parlez-moi d’une grosse affaire que vous avez perdue.",
+      "checks": "Tirez-vous des leçons de vos échecs ?",
+      "strong": "« Nous avons perdu un appel d’offres de 250 000 € face à un concurrent moins cher. L’analyse a montré que nous avions approché trop tard le directeur technique. Désormais, la cartographie des influences est obligatoire sur les grosses affaires, et nous avons remporté l’appel d’offres comparable suivant. »"
+    },
+    {
+      "id": "new-market",
+      "kind": "professional",
+      "question": "Comment abordez-vous un nouveau segment ou une nouvelle région ?",
+      "checks": "Testez-vous l’hypothèse avant de recruter une équipe ?",
+      "strong": "« D’abord un pilote : deux commerciaux, une liste de clients cibles, trois mois. Nous mesurons la conversion et le cycle de vente, et seulement ensuite nous élargissons l’équipe et l’objectif. »"
+    },
+    {
+      "id": "management-style",
+      "kind": "motivation",
+      "question": "Comment vos collaborateurs vous décriraient-ils ?",
+      "checks": "Connaissez-vous vos forces et vos faiblesses de manager ?",
+      "strong": "« Exigeant mais lisible : les objectifs et les règles sont connus à l’avance. Mon point faible : j’ai longtemps gardé des commerciaux en difficulté ; désormais, je décide au bout de deux mois de plan de progression. »"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "L’équipe rate son objectif. Par quoi commencez-vous ?",
+      "options": [
+        "J’augmente le nombre d’appels pour tout le monde",
+        "Je repère l’étape du tunnel où l’on perd et j’analyse la cause affaire par affaire",
+        "Je remplace la moitié de l’équipe"
+      ],
+      "correct": 1,
+      "explain": "La solution commence par un diagnostic du tunnel, pas par une pression générale."
+    },
+    {
+      "question": "Un client demande 20 % de remise. Votre réponse ?",
+      "options": [
+        "Je l’accorde pour ne pas perdre l’affaire",
+        "Je refuse",
+        "Je propose une remise en échange d’un volume, d’une durée de contrat ou d’un paiement d’avance"
+      ],
+      "correct": 2,
+      "explain": "Une remise contre une contrepartie protège la marge."
+    },
+    {
+      "question": "« Parlez-moi de votre principal résultat. »",
+      "options": [
+        "L’équipe est passée de 70 % à 104 % de l’objectif en deux trimestres après la refonte du tunnel",
+        "J’atteins toujours mes objectifs",
+        "Mon équipe me respecte"
+      ],
+      "correct": 0,
+      "explain": "Un résultat chiffré et daté convainc mieux que des généralités."
+    },
+    {
+      "question": "Comment fixer l’objectif d’un nouveau commercial ?",
+      "options": [
+        "L’objectif complet d’emblée",
+        "Une montée progressive vers l’objectif complet, avec un apprentissage sur de vraies affaires",
+        "Aucun objectif les six premiers mois"
+      ],
+      "correct": 1,
+      "explain": "Une montée progressive réduit le turnover et donne une prévision réaliste."
+    },
+    {
+      "question": "« Pourquoi partez-vous ? »",
+      "options": [
+        "Le dirigeant se mêle de mon travail",
+        "L’équipe atteint ses objectifs et elle est stable ; je veux construire la vente sur un nouveau segment",
+        "On ne m’a pas donné de promotion"
+      ],
+      "correct": 1,
+      "explain": "Une mission accomplie et une étape suivante : la motivation est solide."
+    }
+  ]
+}

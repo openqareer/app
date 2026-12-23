@@ -1,0 +1,203 @@
+{
+  "slug": "engineering-manager",
+  "label": "Engineering Manager",
+  "questions": [
+    {
+      "id": "team-building",
+      "kind": "professional",
+      "question": "How do you build and develop an engineering team?",
+      "checks": "Whether you can hire and grow people, not just hand out tasks.",
+      "strong": "“I work out which roles and skills the year's goals need and close gaps through hiring or development. Every engineer has a six-month growth plan: the next level and concrete work to get there. Over two years, two people in a team of six grew into senior roles, one became a tech lead and only one left, by choice.”",
+      "weak": "“I hire the strongest people and stay out of their way.”",
+      "topic": "team building and development"
+    },
+    {
+      "id": "hiring",
+      "kind": "professional",
+      "question": "How do you hire engineers, and what do you assess in interviews?",
+      "checks": "Whether you select with a structure rather than by impression.",
+      "strong": "“A four-stage process: a short motivation conversation, a technical interview on a real problem, a discussion of a past project and a team meeting. Each level has criteria, and every interviewer submits a score before we discuss. Take-home tasks are capped at two hours, or strong candidates drop out.”",
+      "topic": "engineering hiring"
+    },
+    {
+      "id": "delivery",
+      "kind": "professional",
+      "question": "How do you make sure the team delivers on time?",
+      "checks": "Whether you can manage delivery: planning, priorities, risks.",
+      "strong": "“I agree quarterly goals with product and break them into short iterations. I track progress on the board and the team's throughput over the last six sprints, so I commit to date ranges. Risks are logged at planning, not in the final week. Last quarter we shipped 11 of 12 planned items, deliberately moved one and told the stakeholder three weeks ahead.”",
+      "weak": "“I set hard deadlines and the team makes them.”",
+      "topic": "planning and delivery"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Which metrics do you use to assess the team's work, and how do you use them?",
+      "checks": "Whether you can measure results without turning metrics into pressure on individuals.",
+      "strong": "“I look at DORA metrics: deployment frequency, lead time for changes, change failure rate and time to restore. I add review time and the share of work spent on bugs. I show the metrics to the team and we discuss them together; I don't pin them on individuals or use them in performance reviews. After we limited work in progress, cycle time fell from nine days to four.”",
+      "weak": "“I count closed tickets and lines of code per person.”",
+      "topic": "engineering metrics"
+    },
+    {
+      "id": "tech-quality",
+      "kind": "professional",
+      "question": "How do you keep an eye on technical quality and technical debt?",
+      "checks": "Whether you can negotiate time for quality and protect it.",
+      "strong": "“I agreed with product that 20% of each sprint goes to technical debt and reliability, and I show the effect in numbers: build time, incident count, time spent on bugs. I introduced mandatory code review and automated tests on critical paths. Critical incidents then dropped from six a quarter to two.”",
+      "topic": "code quality and technical debt"
+    },
+    {
+      "id": "product-collab",
+      "kind": "professional",
+      "question": "How do you work with product and the business, and what do you do when priorities clash?",
+      "checks": "Whether you can negotiate with product rather than just execute.",
+      "strong": "“I help shape priorities instead of receiving a finished list. When product asks for an urgent feature mid-quarter, I show what would have to come out of the plan and ask the product owner to decide. We hold a joint priority meeting every two weeks. As a result, unplanned requests average under 15% of capacity.”",
+      "weak": "“The business sets the tasks and we do them.”",
+      "topic": "working with product and stakeholders"
+    },
+    {
+      "id": "performance",
+      "kind": "professional",
+      "question": "How do you give feedback, and how do you handle an underperforming engineer?",
+      "checks": "Whether you can address poor performance directly and respectfully.",
+      "strong": "“I raise it early with facts: what was expected, what happened, the impact on the team. Together we write a 4–6 week plan with clear criteria and weekly check-ins. If the cause is workload or unclear tasks, I fix my part. If nothing improves, I handle the exit with HR and within the law, with no surprises for the person.”",
+      "weak": "“I wait until they realize it's time to leave.”",
+      "topic": "feedback and performance management"
+    },
+    {
+      "id": "architecture-role",
+      "kind": "professional",
+      "question": "How involved are you in technical decisions, and how do you share them with the team?",
+      "checks": "Whether you keep technical depth without getting in the way of the team's decisions.",
+      "strong": "“I know the architecture and can work through a design doc, but the engineers who will own it make the choice. I ask about risk and cost and have decisions written down. I rarely write code, only small tasks off the critical path. I read reviews of key changes so I don't lose touch with reality.”",
+      "topic": "technical expertise"
+    },
+    {
+      "id": "incidents",
+      "kind": "professional",
+      "question": "How do you organize incident response and the review afterwards?",
+      "checks": "Whether you can lead a team in a crisis without hunting for someone to blame.",
+      "strong": "“We have an on-call rota and clear severity levels. During an incident one person coordinates, another keeps the timeline and the rest fix. Two or three days later we hold a blameless review: cause, what helped, what got in the way, three actions with owners and dates. We close review actions within a month.”",
+      "topic": "incidents and operations"
+    },
+    {
+      "id": "processes",
+      "kind": "professional",
+      "question": "Which engineering processes have you introduced, and how did you check they helped?",
+      "checks": "Whether you adopt a process for its value or because it's fashionable.",
+      "strong": "“I introduced work-in-progress limits, 24-hour review turnaround and a weekly demo. After two months I compared cycle time and the number of items sent back for rework: cycle time dropped from nine days to five and rework fell by a third. Practices that didn't help, like a long daily standup, we scrapped.”",
+      "weak": "“I brought in Scrum because everyone does it.”",
+      "topic": "processes and methodologies"
+    },
+    {
+      "id": "remote-team",
+      "kind": "professional",
+      "question": "How do you manage a distributed team across time zones?",
+      "checks": "Whether you can keep people connected and work transparent without constant calls.",
+      "strong": "“We agree a 3–4 hour overlap window and write decisions down so we don't depend on calls. The fixed meetings are a weekly one-on-one and a team call every two weeks. We use clear task descriptions and short recorded demos. With a team spread over four countries, our cycle time is no worse than that of office-based teams.”",
+      "topic": "distributed teams"
+    },
+    {
+      "id": "hard-people",
+      "kind": "experience",
+      "question": "Tell me about the hardest decision you've had to make with your team",
+      "checks": "Maturity and honesty on people matters.",
+      "strong": "“A strong senior developer repeatedly broke commitments and spoke rudely to junior colleagues. I gave them feedback with examples twice, then warned them they wouldn't stay without change. Nothing improved and we parted ways. Both junior developers stayed, and a quarter later review time had dropped because people were no longer afraid to submit code.”"
+    },
+    {
+      "id": "turnaround",
+      "kind": "experience",
+      "question": "Tell me about a struggling team you took over and what you changed",
+      "checks": "Whether you can diagnose causes and show results.",
+      "strong": "“I joined a team of seven that had missed three releases and lost two developers in a year. In the first month I held one-on-ones and studied the process: there were no priorities and reviews took a week. We limited work in progress, set review deadlines and rebuilt the plan. Two quarters later releases shipped on time, and only one person left, because they moved away.”"
+    },
+    {
+      "id": "big-delivery",
+      "kind": "experience",
+      "question": "Tell me about the most significant project your team took to launch",
+      "checks": "Scale, your role and business result.",
+      "strong": "“A team of nine launched a customer mobile app in seven months, with 300,000 sign-ups in the first quarter. My role was agreeing scope with product, cutting what wasn't needed and putting together the release and testing schedule. The launch had no critical failures, and we came within two weeks of the date.”"
+    },
+    {
+      "id": "why-manager",
+      "kind": "motivation",
+      "question": "Why did you choose management over the individual contributor track?",
+      "checks": "A deliberate choice rather than being pushed up.",
+      "strong": "“I saw I could achieve more with a team than alone. I enjoy growing people and clearing obstacles more than writing code myself. I keep time for technical reading and reviews so I stay close to the product. If I only wanted to code, I'd have stayed an architect.”",
+      "weak": "“I was offered it and it felt awkward to say no.”"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "Why do you want to lead our team in particular?",
+      "checks": "Whether you understand the company's challenges and can see your contribution.",
+      "strong": "“You have a growing team and several products, and you need someone to build processes and hiring. In my last role I grew a group from six to fifteen and introduced processes without losing speed. Your engineers' talks suggest a stack and review culture close to mine.”"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Why are you looking for a new role?",
+      "checks": "Whether you're moving toward a challenge rather than away from a conflict.",
+      "strong": "“My current team runs steadily without me and the product is mature. I need bigger problems, and you have several teams and a shared platform. I'll leave cleanly, with a successor prepared and processes handed over.”",
+      "weak": "“Leadership is weak and the team doesn't listen.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you expecting?",
+      "checks": "Whether you know the market and tie the figure to scope of responsibility.",
+      "strong": "Name a range based on team size, number of teams and budget you've managed. Ask whether the offer includes bonus and equity and what they depend on. See the salary page for ranges for this role."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "An engineer keeps missing deadlines. What's the manager's first step?",
+      "options": [
+        "Reprimand them in front of the team",
+        "Talk one-on-one with facts, find the cause and agree a 4–6 week plan",
+        "Reassign their work without talking to them"
+      ],
+      "correct": 1,
+      "explain": "The cause may be workload, unclear tasks or skills. Diagnose and plan first, then decide."
+    },
+    {
+      "question": "Product asks for an urgent feature mid-quarter. What does a strong manager do?",
+      "options": [
+        "Agrees and asks the team to work evenings",
+        "Shows what would drop out of the plan and asks the product owner to choose",
+        "Refuses because the plan is approved"
+      ],
+      "correct": 1,
+      "explain": "Capacity is finite, and the product owner should make the choice with the cost in view."
+    },
+    {
+      "question": "Which metrics best assess a team's delivery?",
+      "options": [
+        "Lines of code per developer",
+        "Deployment frequency, lead time, change failure rate and time to restore",
+        "Hours spent in the team chat"
+      ],
+      "correct": 1,
+      "explain": "DORA metrics show team outcomes rather than how busy individuals are, and are harder to game."
+    },
+    {
+      "question": "How should you negotiate technical debt with the business?",
+      "options": [
+        "Ask for time “for refactoring” without explanation",
+        "Reserve a share of each sprint and show the effect in numbers: incidents, build time",
+        "Put it off until the system breaks"
+      ],
+      "correct": 1,
+      "explain": "The business accepts debt work when it sees cost and effect in clear numbers."
+    },
+    {
+      "question": "How would you answer “How do you judge your team's success?”",
+      "options": [
+        "The team closes all its tickets",
+        "Quarterly goals met, stable releases, people growing and staying, satisfied stakeholders",
+        "Leadership doesn't ask for anything"
+      ],
+      "correct": 1,
+      "explain": "A strong answer combines business results, delivery stability and the health of the people."
+    }
+  ]
+}

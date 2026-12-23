@@ -1,0 +1,212 @@
+{
+  "slug": "backend-engineer",
+  "label": "Backend-Entwickler",
+  "questions": [
+    {
+      "id": "api-design",
+      "kind": "professional",
+      "question": "Wie entwerfen Sie eine API, die andere Teams nutzen werden?",
+      "checks": "Ob Sie an die Nutzer und an Kompatibilität denken oder nur die Tabellenstruktur nach außen reichen.",
+      "strong": "„Zuerst beschreibe ich den Vertrag in OpenAPI und stimme ihn mit den Nutzern ab, bevor Code entsteht. Fehler kommen in einem einheitlichen Format mit Code und verständlicher Meldung zurück, Listen mit Cursor-Paginierung. Felder einer bestehenden Version ändere ich nicht: Ich füge neue hinzu, markiere alte als deprecated und entferne sie zwei Releases später, wenn die Logs zeigen, dass niemand sie mehr nutzt.“",
+      "weak": "„Ich baue die Endpunkte so, wie das Frontend sie haben will, die Doku schreiben wir später.“",
+      "topic": "API-Design"
+    },
+    {
+      "id": "slow-query",
+      "kind": "professional",
+      "question": "Eine Datenbankabfrage braucht plötzlich 5 Sekunden statt 200 Millisekunden. Was tun Sie?",
+      "checks": "Ob Sie die Ursache anhand des Ausführungsplans suchen, statt zu raten und auf gut Glück Indizes anzulegen.",
+      "strong": "„Zuerst schaue ich, was sich geändert hat: Datenmenge, Release, Statistiken. Dann EXPLAIN (ANALYZE, BUFFERS) mit echten Parametern. Meist ist es ein vollständiger Scan oder veraltete Statistik, seltener eine ungünstige Spaltenreihenfolge im zusammengesetzten Index. Den Index lege ich mit CREATE INDEX CONCURRENTLY an, um Schreibzugriffe nicht zu blockieren, und prüfe, dass andere Abfragen auf der Tabelle nicht langsamer geworden sind.“",
+      "weak": "„Ich lege Indizes auf alle Spalten aus der WHERE-Klausel an.“",
+      "topic": "SQL und Abfrageoptimierung"
+    },
+    {
+      "id": "transactions",
+      "kind": "professional",
+      "question": "Wie sichern Sie die Datenintegrität, wenn ein Vorgang mehrere Tabellen oder Services betrifft?",
+      "checks": "Ob Sie Transaktionen und Isolationsstufen verstehen und wissen, was zu tun ist, wenn eine Transaktion nicht alles abdecken kann.",
+      "strong": "„Innerhalb einer Datenbank läuft alles in einer Transaktion, die Isolationsstufe wähle ich bewusst: standardmäßig Read Committed, Serializable mit Wiederholung nur für Geldvorgänge. Zwischen Services nutze ich keine verteilten Transaktionen: Ich schreibe das Ereignis in derselben Transaktion in eine Outbox-Tabelle, ein eigener Prozess sendet es an den Broker. Der Konsument ist idempotent: Eine erneute Zustellung erzeugt keine zweite Bestellung.“",
+      "weak": "„Ich nutze Transaktionen, dann ist alles konsistent.“",
+      "topic": "Transaktionen und Datenintegrität"
+    },
+    {
+      "id": "queues",
+      "kind": "professional",
+      "question": "Wann lagern Sie Arbeit in eine Queue aus und wie gehen Sie mit Wiederholungen und Nachrichtenverlust um?",
+      "checks": "Ob Sie die tatsächlichen Eigenschaften von Brokern kennen und nicht nur von Kafka gehört haben.",
+      "strong": "„In die Queue kommt alles, worauf der Nutzer nicht wartet: E-Mails, Berichte, Anbindungen an langsame externe Systeme. Ich gehe von At-least-once-Zustellung aus, deshalb ist der Handler idempotent und der Deduplizierungsschlüssel liegt in der Datenbank. Für fehlgeschlagene Nachrichten gibt es Wiederholungen mit wachsender Pause und eine Dead Letter Queue mit Alarm auf ihre Größe. Reihenfolge braucht man nicht überall; wo doch, partitioniere ich nach der Bestell-ID.“",
+      "weak": "„Ich habe Kafka aufgesetzt, das ist zuverlässig.“",
+      "topic": "Queues und Message Broker"
+    },
+    {
+      "id": "caching",
+      "kind": "professional",
+      "question": "Wie entscheiden Sie, was gecacht wird, und wie gehen Sie mit veralteten Cache-Daten um?",
+      "checks": "Ob Sie den Preis eines Caches sehen oder ihn für kostenlose Beschleunigung halten.",
+      "strong": "„Ich cache erst nach einer Messung: Es muss belegt sein, dass die Abfrage häufig ist und die Daten sich selten ändern. Die TTL richtet sich nach dem Fachlichen: Stammdaten eine Stunde, Produktdetails eine Minute mit Invalidierung per Ereignis. Gegen den Ansturm beim Ablauf eines Schlüssels sichere ich mit einer Sperre für die Neuberechnung und zufällig gestreuter TTL. Bei Redis plane ich Speicherbedarf und Verdrängungsstrategie immer vorab.“",
+      "topic": "Caching"
+    },
+    {
+      "id": "architecture",
+      "kind": "professional",
+      "question": "Monolith oder Microservices: Wie treffen Sie diese Entscheidung?",
+      "checks": "Ob Sie den Preis eines verteilten Systems abwägen, statt der Mode zu folgen.",
+      "strong": "„Ich beginne mit einem modularen Monolithen, wenn das Team kleiner als 15 Personen ist und die Domänengrenzen noch nicht feststehen. Einen Service trenne ich ab, wenn es einen konkreten Grund gibt: eigener Release-Zyklus, anderes Lastprofil oder ein eigenes verantwortliches Team. Den Preis kenne ich: Netzwerkfehler, Tracing, Versionierung der Verträge, Fehlersuche. An der letzten Stelle haben wir die Zahlungen ausgegliedert, weil sie ein eigenes Audit und eine eigene Datenbank brauchten, der Rest blieb zusammen.“",
+      "weak": "„Microservices skalieren besser, deshalb baue ich sie.“",
+      "topic": "Architektur und Microservices"
+    },
+    {
+      "id": "incident",
+      "kind": "experience",
+      "question": "Erzählen Sie von einem Produktionsvorfall, den Sie analysiert haben",
+      "checks": "Wie Sie unter Druck handeln und was Sie danach am System ändern, statt nur das Symptom zu beheben.",
+      "strong": "„Nach einem Release stieg die Antwortzeit der Bestellungen von 300 ms auf 4 Sekunden. Zuerst habe ich das Release zurückgerollt, weil die Wiederherstellung wichtiger ist als die Ursachensuche. Dann habe ich gefunden, dass eine neue Abfrage bei großen Bestellungen ein N+1-Problem in der Datenbank erzeugte. Wir haben ein Blameless Postmortem geschrieben, einen Test auf die Anzahl der Abfragen und einen p95-Alarm auf den Endpunkt ergänzt. Es ist nicht wieder passiert.“",
+      "weak": "„Alles war down, wir haben es schnell repariert. Schuld war ein Kollege, der nicht geprüft hatte.“"
+    },
+    {
+      "id": "observability",
+      "kind": "professional",
+      "question": "Wie erfahren Sie vor den Nutzern, dass ein Service schlecht läuft?",
+      "checks": "Ob Sie Monitoring und Alerting praktizieren und nicht erst nach einer Beschwerde in die Logs schauen.",
+      "strong": "„Für jeden Endpunkt gibt es RED-Metriken: Rate, Errors, Duration nach Perzentilen. Die Alarme hängen an SLOs, nicht an der CPU-Last: Werden in einer Stunde mehr als 5 % des Fehlerbudgets verbraucht, werde ich geweckt. Die Logs sind strukturiert mit Request-ID, Tracing über OpenTelemetry zeigt, welcher Aufruf bremst. Für die Rufbereitschaft gibt es genau ein Dashboard, das in 10 Sekunden offen ist.“",
+      "weak": "„Ich schaue in die Logs, wenn etwas passiert ist.“",
+      "topic": "Monitoring und Observability"
+    },
+    {
+      "id": "testing",
+      "kind": "professional",
+      "question": "Wie testen Sie Backend-Code und welche Tests geben Ihnen echte Sicherheit?",
+      "checks": "Ob Sie Tests, die Fehler finden, von Tests für die Abdeckungsquote unterscheiden.",
+      "strong": "„Die Geschäftslogik decke ich mit schnellen Unit-Tests ab, Datenbank und Queue prüfe ich mit Integrationstests in Containern über Testcontainers: Datenbank-Mocks finden keine Probleme mit Migrationen und Abfragen. An den Servicegrenzen nutze ich Contract-Tests. Ende-zu-Ende bleiben 5 bis 10 Hauptszenarien. Einen instabilen Test repariere oder lösche ich innerhalb einer Woche.“",
+      "weak": "„Wir haben 90 % Abdeckung, das reicht.“",
+      "topic": "Testen"
+    },
+    {
+      "id": "security",
+      "kind": "professional",
+      "question": "Wie sichern Sie ein Backend ab: Authentifizierung, Autorisierung, Secrets, typische Schwachstellen?",
+      "checks": "Ob Sie die Grundregeln der Sicherheit kennen und im Code anwenden.",
+      "strong": "„Datenbankabfragen sind ausschließlich parametrisiert. Berechtigungen prüfe ich serverseitig für jedes Objekt und nicht nur für den Endpunkt, damit niemand eine fremde ID einsetzen kann. Tokens sind kurzlebig, Refresh-Tokens werden rotiert. Secrets liegen in einem Secret Store und nicht im Repository, Abhängigkeiten werden in der CI gescannt. Öffentliche Endpunkte haben ein Rate Limit.“",
+      "weak": "„Ich nutze JWT, also ist alles sicher.“",
+      "topic": "Sicherheit und Autorisierung"
+    },
+    {
+      "id": "stack-depth",
+      "kind": "professional",
+      "question": "Erzählen Sie von Ihrer Hauptsprache und Ihrem Framework: Was wissen Sie darüber, das über die Einsteigerdokumentation hinausgeht?",
+      "checks": "Wie tief Sie Ihr Werkzeug beherrschen: Nebenläufigkeit, Speicher, Eigenheiten der Laufzeitumgebung.",
+      "strong": "„Meine Hauptsprache ist Go. Ich weiß, wie Goroutinen und der Scheduler funktionieren, wie man Goroutine-Leaks ohne Kontextabbruch vermeidet und wann sync.Pool sinnvoll ist und wann nicht. Ich profiliere mit pprof: Im letzten Service habe ich unnötige Allokationen bei der Serialisierung gefunden, danach hat sich p99 halbiert. In Java und Python kann ich schreiben, halte mich dort aber nicht für stark.“",
+      "weak": "„Ich kenne die Sprache gut, ich schreibe schon lange darin.“",
+      "topic": "Programmiersprachen und Frameworks"
+    },
+    {
+      "id": "legacy",
+      "kind": "experience",
+      "question": "Wie haben Sie mit Legacy-Code gearbeitet, den niemand anfassen wollte?",
+      "checks": "Ob Sie ein System schrittweise und sicher verbessern können, statt eine Neuentwicklung zu fordern.",
+      "strong": "„Das Modul zur Rabattberechnung hatte zwei Jahre lang niemand angefasst. Zuerst habe ich Charakterisierungstests für das bestehende Verhalten geschrieben, auch für die seltsamen Fälle. Dann habe ich eine Schnittstelle herausgelöst, die Logik stückweise hinter einem Feature-Flag umgezogen und die Ergebnisse von altem und neuem Code auf gespiegeltem Traffic verglichen. Nach drei Monaten war es ersetzt, ohne Abweichungen in Produktion.“",
+      "weak": "„Ich habe vorgeschlagen, alles von Grund auf neu zu schreiben.“"
+    },
+    {
+      "id": "containers",
+      "kind": "professional",
+      "question": "Was wissen Sie darüber, wie Ihr Service in Produktion läuft: Docker, Kubernetes, CI/CD?",
+      "checks": "Ob Sie einen Service bis in die Produktion bringen und verstehen, warum er sich im Cluster seltsam verhält.",
+      "strong": "„Ich schreibe Dockerfiles mit Multi-Stage-Build, das Image ist rund 80 MB groß und läuft nicht als root. In Kubernetes konfiguriere ich Readiness und Liveness getrennt, Speicherlimits nach Messung und Graceful Shutdown bei SIGTERM, damit beim Ausrollen keine Anfragen verloren gehen. Die Pipeline: Tests, Linter, Image-Scan, Canary-Rollout. Mit Helm und Argo CD habe ich gearbeitet, den Cluster selbst nicht administriert.“",
+      "topic": "Docker, Kubernetes und CI/CD"
+    },
+    {
+      "id": "code-review",
+      "kind": "experience",
+      "question": "Wie stehen Sie zu Code-Reviews und was tun Sie, wenn Sie anderer Meinung sind?",
+      "checks": "Teamfähigkeit, die Fähigkeit zu argumentieren und Kritik anzunehmen.",
+      "strong": "„Im Review schaue ich zuerst auf Verhalten und Risiken: Transaktionen, Fehlerbehandlung, Migrationen, danach auf den Stil, den ich dem Linter überlasse. Kommentare formuliere ich als Frage oder mit Beispiel. Geht eine Diskussion über mehr als zwei Runden, schlage ich einen 10-minütigen Call vor und halte die Entscheidung in der Beschreibung des Pull Requests fest. Neulich hat mir ein Kollege gezeigt, dass mein Index überflüssig war, und ich habe ihn entfernt.“",
+      "weak": "„Meistens habe ich recht, deshalb streite ich nicht, sondern schreibe, wie es gemacht werden muss.“"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Warum suchen Sie eine neue Stelle?",
+      "checks": "Was Sie antreibt: Entwicklung, Aufgaben, Geld oder die Flucht vor einem Problem.",
+      "strong": "„Unser System ist in den Wartungsbetrieb übergegangen: Die Arbeit besteht jetzt vor allem aus Korrekturen und Abhängigkeits-Updates. Ich möchte wieder Services unter hoher Last bauen, und Sie haben genau so ein Projekt mit Zehntausenden Ereignissen pro Sekunde. Keine Vorwürfe ans Team, wir trennen uns im Guten.“"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Wohin möchten Sie sich entwickeln: fachlich in die Tiefe oder in Richtung Führung?",
+      "checks": "Ob Ihr Weg zu dem passt, was das Unternehmen auf dieser Stelle bieten kann.",
+      "strong": "„In den nächsten zwei Jahren möchte ich mich in den Entwurf verteilter Systeme vertiefen und die Architekturentscheidungen für meine Domäne verantworten. Juniors zu betreuen macht mir Freude, aber Personalführung als Hauptaufgabe möchte ich noch nicht. Wenn es bei Ihnen eine Senior- oder Staff-Laufbahn ohne verpflichtende Führungsrolle gibt, passt das für mich.“"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welche Gehaltsvorstellung haben Sie?",
+      "checks": "Ob Sie den Markt kennen und die Zahl mit Erfahrung statt mit Wünschen begründen können.",
+      "strong": "Nennen Sie eine Spanne, gestützt auf den Markt und Ihr Niveau: „Ich habe mir die veröffentlichten Spannen für Ihr Level angesehen und orientiere mich am oberen Bereich: Ich verantworte einen Service eigenständig vom Entwurf bis zur Rufbereitschaft.“ Vergleichen Sie mit den Daten auf der Gehaltsseite zum Beruf. Remote-Arbeit für einen ausländischen Arbeitgeber ist gesondert zu betrachten: Klären Sie Währung und anwendbares Vertragsrecht.",
+      "weak": "„Wie viel zahlen Sie denn?“"
+    },
+    {
+      "id": "concurrency",
+      "kind": "professional",
+      "question": "Zwei parallele Vorgänge buchen Geld vom selben Konto ab. Wie verhindern Sie, dass es ins Minus rutscht?",
+      "checks": "Ob Sie Race Conditions verstehen und wissen, wie man sie vermeidet.",
+      "strong": "„Dafür gibt es drei Wege. Pessimistisches Sperren der Zeile mit SELECT FOR UPDATE: einfach und zuverlässig bei wenig Konkurrenz. Eine optimistische Versionsprüfung mit Wiederholung bei Konflikt: besser, wenn Konflikte selten sind. Oder ein bedingtes UPDATE, das den Kontostand in der Abfrage selbst prüft, wobei ein CHECK-Constraint in der Datenbank gegen Fehler im Code absichert. Bei Geld nehme ich Letzteres plus einen Idempotenzschlüssel für den Vorgang.“",
+      "weak": "„Ich prüfe den Kontostand im Code, bevor ich abbuche.“",
+      "topic": "Nebenläufigkeit und Sperren"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Eine Abfrage ist langsam geworden. Was tun Sie zuerst?",
+      "options": [
+        "Indizes auf alle Spalten der Bedingung anlegen",
+        "Den Plan mit EXPLAIN ANALYZE mit echten Parametern ansehen und prüfen, was sich geändert hat",
+        "Den Datenbankserver leistungsfähiger machen",
+        "Die Daten in eine andere Datenbank verschieben"
+      ],
+      "correct": 1,
+      "explain": "Ohne den Plan behandeln Sie nur eine Vermutung. Überflüssige Indizes bremsen das Schreiben, und mehr Serverleistung verdeckt das Problem nur vorübergehend."
+    },
+    {
+      "question": "Wie senden Sie nach dem Schreiben in die Datenbank zuverlässig ein Ereignis an den Broker?",
+      "options": [
+        "In die Datenbank schreiben und im selben Handler direkt an den Broker senden",
+        "Zuerst an den Broker senden, dann in die Datenbank schreiben",
+        "Das Ereignis in derselben Transaktion in eine Outbox-Tabelle schreiben und mit einem eigenen Prozess versenden"
+      ],
+      "correct": 2,
+      "explain": "Doppeltes Schreiben ohne gemeinsame Transaktion verliert Ereignisse, wenn zwischen den Schritten etwas ausfällt. Die Outbox macht Datensatz und Ereignis atomar, ein idempotenter Konsument verkraftet Wiederholungen."
+    },
+    {
+      "question": "„Erzählen Sie von einem Produktionsvorfall.“ Welche Antwort ist stärker?",
+      "options": [
+        "Alles war down, wir haben es schnell repariert, schuld war der Tester",
+        "Ich habe das Release zurückgerollt, dann eine N+1-Abfrage gefunden und einen Test auf die Anzahl der Abfragen sowie einen p95-Alarm ergänzt",
+        "Bei mir ist nie etwas Ernstes passiert"
+      ],
+      "correct": 1,
+      "explain": "Eine starke Antwort zeigt die Reihenfolge: erst wiederherstellen, dann verstehen und das System ändern. Schuldzuweisungen und „nie etwas passiert“ machen skeptisch."
+    },
+    {
+      "question": "Wann ist es gerechtfertigt, einen Microservice abzutrennen?",
+      "options": [
+        "Immer, wenn im Code ein neues Modul entsteht",
+        "Wenn es einen konkreten Grund gibt: eigene Releases, andere Last oder ein eigenes verantwortliches Team",
+        "Wenn ein großes Unternehmen es auch so macht",
+        "Wenn dem Team der Monolith nicht mehr gefällt"
+      ],
+      "correct": 1,
+      "explain": "Microservices bringen Netzwerkfehler, Tracing-Aufwand und Versionierung der Verträge mit sich. Diesen Preis zu zahlen lohnt sich nur bei einem konkreten Nutzen."
+    },
+    {
+      "question": "„Welche Gehaltsvorstellung haben Sie?“",
+      "options": [
+        "Eine marktgerechte Spanne für mein Niveau, gestützt auf mein Ergebnis",
+        "So viel, wie Sie anbieten",
+        "So viel, wie ein Freund bei Ihnen verdient"
+      ],
+      "correct": 0,
+      "explain": "Eine Spanne, die sich auf Markt und Beitrag stützt, zeigt, dass Sie Ihren Wert kennen. „So viel, wie Sie anbieten“ überlässt die Verhandlung dem Arbeitgeber."
+    }
+  ]
+}

@@ -1,0 +1,212 @@
+{
+  "slug": "backend-engineer",
+  "label": "Desarrollador Backend",
+  "questions": [
+    {
+      "id": "api-design",
+      "kind": "professional",
+      "question": "¿Cómo diseñas una API que van a usar otros equipos?",
+      "checks": "Si piensas en quien la consume y en la compatibilidad, o si expones tal cual la estructura de las tablas.",
+      "strong": "«Primero describo el contrato en OpenAPI y lo acuerdo con los consumidores antes de programar. Devuelvo los errores en un formato único con código y mensaje claro, y las listas con paginación por cursor. No permito cambiar campos en una versión existente: añado campos nuevos, marco los antiguos como deprecated y los elimino dos versiones después, cuando los logs muestran que no queda ningún cliente».",
+      "weak": "«Hago los endpoints que pide el front y la documentación ya vendrá».",
+      "topic": "diseño de APIs"
+    },
+    {
+      "id": "slow-query",
+      "kind": "professional",
+      "question": "Una consulta a la base de datos pasó de responder en 200 milisegundos a tardar 5 segundos. ¿Qué haces?",
+      "checks": "Si buscas la causa en el plan de ejecución en lugar de adivinar y añadir índices al azar.",
+      "strong": "«Primero miro qué ha cambiado: volumen de datos, despliegue, estadísticas. Luego ejecuto EXPLAIN (ANALYZE, BUFFERS) con parámetros reales. Casi siempre es un recorrido completo o estadísticas desfasadas; otras veces, un mal orden de columnas en un índice compuesto. Creo el índice con CREATE INDEX CONCURRENTLY para no bloquear las escrituras y compruebo que las demás consultas sobre la tabla no se hayan vuelto más lentas».",
+      "weak": "«Añado un índice en todas las columnas del WHERE».",
+      "topic": "SQL y optimización de consultas"
+    },
+    {
+      "id": "transactions",
+      "kind": "professional",
+      "question": "¿Cómo garantizas la integridad de los datos cuando una operación afecta a varias tablas o servicios?",
+      "checks": "Si entiendes las transacciones, los niveles de aislamiento y qué hacer cuando una transacción no puede abarcarlo todo.",
+      "strong": "«Dentro de una misma base, todo va en una transacción y elijo el aislamiento a conciencia: Read Committed por defecto y Serializable con reintento solo para operaciones con dinero. Entre servicios no uso transacciones distribuidas: escribo el evento en una tabla outbox en la misma transacción y un proceso aparte lo envía al broker. El consumidor es idempotente: una entrega repetida no crea un segundo pedido».",
+      "weak": "«Uso transacciones y todo queda consistente».",
+      "topic": "transacciones e integridad de datos"
+    },
+    {
+      "id": "queues",
+      "kind": "professional",
+      "question": "¿Cuándo mandas trabajo a una cola y cómo gestionas los reintentos y la pérdida de mensajes?",
+      "checks": "Si conoces las propiedades reales de los brokers y no solo has oído hablar de Kafka.",
+      "strong": "«A la cola va lo que el usuario no necesita esperar: correos, informes, integraciones con sistemas externos lentos. Asumo entrega al menos una vez, así que el consumidor es idempotente y guardo la clave de deduplicación en la base. Los mensajes fallidos tienen reintentos con espera creciente y una dead letter queue con alerta sobre su tamaño. El orden no hace falta en todas partes: donde sí, particiono por la clave del pedido».",
+      "weak": "«Puse Kafka, que es fiable».",
+      "topic": "colas y brokers de mensajes"
+    },
+    {
+      "id": "caching",
+      "kind": "professional",
+      "question": "¿Cómo decides qué cachear y cómo manejas los datos obsoletos en la caché?",
+      "checks": "Si ves el coste de la caché o la consideras una aceleración gratis.",
+      "strong": "«Solo cacheo después de medir: tiene que haber una métrica de que la consulta es frecuente y los datos cambian poco. El TTL lo fija el negocio: un catálogo de referencia, una hora; la ficha de producto, un minuto con invalidación por evento. Para evitar la avalancha al expirar una clave, bloqueo el recálculo y añado variación aleatoria al TTL. En Redis calculo de antemano la memoria y la política de expulsión».",
+      "topic": "caché"
+    },
+    {
+      "id": "architecture",
+      "kind": "professional",
+      "question": "¿Monolito o microservicios? ¿Cómo tomas esa decisión?",
+      "checks": "Si sabes sopesar el coste de un sistema distribuido en vez de seguir la moda.",
+      "strong": "«Empiezo con un monolito modular si el equipo tiene menos de 15 personas y los límites del dominio aún no están claros. Separo un servicio cuando hay una razón concreta: ciclo de despliegue independiente, un perfil de carga distinto o un equipo propietario propio. Conozco el precio: fallos de red, trazabilidad, versionado de contratos, depuración. En mi empleo anterior separamos los pagos porque necesitaban auditoría y base de datos propias, y dejamos el resto junto».",
+      "weak": "«Los microservicios escalan mejor, por eso los uso».",
+      "topic": "arquitectura y microservicios"
+    },
+    {
+      "id": "incident",
+      "kind": "experience",
+      "question": "Cuéntame un incidente en producción que hayas investigado",
+      "checks": "Cómo actúas bajo presión y qué cambias después en el sistema, no solo si arreglas el síntoma.",
+      "strong": "«Tras un despliegue, la respuesta de pedidos pasó de 300 ms a 4 segundos. Primero hice rollback, porque recuperar el servicio importa más que encontrar la causa. Después vi que la nueva consulta hacía un N+1 con pedidos grandes. Escribimos un postmortem sin culpables: añadimos un test sobre el número de consultas y una alerta sobre el p95 del endpoint. No se repitió».",
+      "weak": "«Se cayó todo y lo arreglamos rápido. La culpa fue de un compañero que no lo revisó»."
+    },
+    {
+      "id": "observability",
+      "kind": "professional",
+      "question": "¿Cómo te enteras de que un servicio va mal antes que los usuarios?",
+      "checks": "Si tienes práctica con monitorización y alertas, no solo logs tras una queja.",
+      "strong": "«Cada endpoint tiene métricas RED: peticiones, errores y duración por percentiles. Las alertas se basan en SLO, no en el uso de CPU: si en una hora se consume más del 5 % del presupuesto de errores, me avisan aunque sea de noche. Los logs son estructurados con identificador de petición y las trazas con OpenTelemetry muestran qué llamada frena. Hay un único panel para la guardia y se abre en 10 segundos».",
+      "weak": "«Miro los logs si ha pasado algo».",
+      "topic": "monitorización y observabilidad"
+    },
+    {
+      "id": "testing",
+      "kind": "professional",
+      "question": "¿Cómo pruebas el código backend y qué tests te dan confianza de verdad?",
+      "checks": "Si distingues los tests que cazan errores de los que solo suben la cobertura.",
+      "strong": "«La lógica de negocio la cubro con tests unitarios rápidos; la base de datos y las colas, con tests de integración en contenedores con Testcontainers, porque simular la base no detecta problemas de migraciones ni de consultas. En los límites entre servicios uso tests de contrato. Los e2e los reservo para 5 o 10 flujos principales. Un test inestable lo arreglo o lo borro en una semana».",
+      "weak": "«Tenemos un 90 % de cobertura, con eso basta».",
+      "topic": "testing"
+    },
+    {
+      "id": "security",
+      "kind": "professional",
+      "question": "¿Cómo proteges el backend: autenticación, autorización, secretos y vulnerabilidades típicas?",
+      "checks": "Si conoces la higiene básica de seguridad y la aplicas en el código.",
+      "strong": "«Solo consultas parametrizadas. Compruebo los permisos en el servidor para cada objeto, no solo para el endpoint, para que no se pueda meter un identificador ajeno. Tokens de corta duración y refresh con rotación. Los secretos están en un gestor, no en el repositorio, y las dependencias se escanean en CI. Los endpoints públicos tienen límite de peticiones».",
+      "weak": "«Uso JWT, así que todo está seguro».",
+      "topic": "seguridad y autorización"
+    },
+    {
+      "id": "stack-depth",
+      "kind": "professional",
+      "question": "Háblame de tu lenguaje y framework principales: ¿qué sabes más allá de la documentación para principiantes?",
+      "checks": "Profundidad en la herramienta: concurrencia, memoria, particularidades del runtime.",
+      "strong": "«Mi lenguaje principal es Go. Sé cómo funcionan las goroutines y el planificador, cómo evitar fugas cuando no se cancela el contexto y cuándo conviene sync.Pool y cuándo no. Perfilo con pprof: en mi último servicio encontré asignaciones innecesarias en la serialización y el p99 bajó a la mitad. En Java y Python puedo escribir, pero no me considero fuerte».",
+      "weak": "«Conozco bien el lenguaje, llevo mucho tiempo con él».",
+      "topic": "lenguajes y frameworks"
+    },
+    {
+      "id": "legacy",
+      "kind": "experience",
+      "question": "¿Cómo has trabajado con código heredado que nadie se atreve a tocar?",
+      "checks": "Si sabes mejorar un sistema de forma gradual y segura sin exigir reescribirlo todo.",
+      "strong": "«Nadie había tocado el módulo de cálculo de descuentos en dos años. Primero escribí tests de caracterización sobre el comportamiento actual, casos raros incluidos. Luego extraje una interfaz y fui migrando la lógica por partes tras un feature flag, comparando los resultados del código viejo y el nuevo con una copia del tráfico. En tres meses lo sustituimos sin diferencias en producción».",
+      "weak": "«Propuse reescribirlo todo desde cero»."
+    },
+    {
+      "id": "containers",
+      "kind": "professional",
+      "question": "¿Qué sabes de cómo vive tu servicio en producción: Docker, Kubernetes, CI/CD?",
+      "checks": "Si puedes llevar un servicio a producción y entender por qué se comporta raro en el clúster.",
+      "strong": "«Escribo Dockerfiles con compilación por etapas, con imágenes de unos 80 MB y sin ejecutar como root. En Kubernetes configuro por separado readiness y liveness, límites de memoria según mediciones y apagado ordenado con SIGTERM para no perder peticiones al desplegar. El pipeline: tests, linter, escaneo de la imagen y despliegue canario. He trabajado con Helm y ArgoCD; no he administrado el clúster».",
+      "topic": "Docker, Kubernetes y CI/CD"
+    },
+    {
+      "id": "code-review",
+      "kind": "experience",
+      "question": "¿Qué opinas de las revisiones de código y qué haces cuando no estás de acuerdo con un compañero?",
+      "checks": "Trabajo en equipo, capacidad de argumentar y de aceptar críticas.",
+      "strong": "«En la revisión miro primero el comportamiento y los riesgos: transacciones, gestión de errores, migraciones; el estilo se lo dejo al linter. Formulo los comentarios como pregunta o con un ejemplo. Si la discusión pasa de dos idas y vueltas, propongo una llamada de 10 minutos y anoto la decisión en la descripción del PR. Hace poco un compañero demostró que mi índice sobraba y lo quité».",
+      "weak": "«Suelo tener razón, así que no discuto: escribo cómo hay que hacerlo»."
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "¿Por qué buscas un cambio?",
+      "checks": "Qué te mueve: crecer, los retos, el dinero o huir de un problema.",
+      "strong": "«Nuestro sistema pasó a modo mantenimiento: ahora el trabajo son sobre todo correcciones y actualizar dependencias. Quiero volver a construir servicios de alta carga, y ustedes tienen un proyecto con decenas de miles de eventos por segundo. No tengo nada contra el equipo: nos despedimos bien»."
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "¿Hacia dónde quieres crecer: profundizar como ingeniero o hacia el liderazgo?",
+      "checks": "Si tu camino coincide con lo que la empresa puede ofrecer en este puesto.",
+      "strong": "«En los próximos dos años quiero profundizar en el diseño de sistemas distribuidos y liderar las decisiones de arquitectura de mi dominio. Me gusta mentorizar a juniors, pero de momento no quiero que gestionar personas sea mi trabajo principal. Si tienen una carrera técnica de senior o lead sin obligación de gestionar, me encaja»."
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "¿Qué salario esperas?",
+      "checks": "Si conoces el mercado y puedes justificar la cifra con experiencia, no con deseos.",
+      "strong": "Da un rango apoyado en el mercado y en tu nivel: «He mirado los rangos publicados para este nivel y me sitúo en la parte alta: llevo un servicio de principio a fin, desde el diseño hasta las guardias». Compáralo con los datos de la página de salarios de la profesión. El trabajo remoto para una empresa de otro país se valora aparte: aclara la moneda y el país del contrato.",
+      "weak": "«¿Cuánto pagan ustedes?»"
+    },
+    {
+      "id": "concurrency",
+      "kind": "professional",
+      "question": "Dos operaciones paralelas descuentan dinero de la misma cuenta. ¿Cómo evitas que quede en negativo?",
+      "checks": "Si entiendes las condiciones de carrera y cómo eliminarlas.",
+      "strong": "«Hay tres formas. Bloqueo pesimista de la fila con SELECT FOR UPDATE: sencillo y fiable si hay poca concurrencia. Versionado optimista con reintento ante conflicto: mejor cuando los conflictos son raros. O un UPDATE condicional que comprueba el saldo en la propia consulta, con una restricción CHECK en la base como red de seguridad ante errores del código. Con dinero uso esta última, más una clave de idempotencia por operación».",
+      "weak": "«Compruebo el saldo en el código antes de descontar».",
+      "topic": "concurrencia y bloqueos"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Una consulta se ha vuelto lenta. ¿Qué haces primero?",
+      "options": [
+        "Añadir índices en todas las columnas de la condición",
+        "Sacar el plan con EXPLAIN ANALYZE y parámetros reales y ver qué ha cambiado",
+        "Ampliar el servidor de base de datos",
+        "Migrar los datos a otra base"
+      ],
+      "correct": 1,
+      "explain": "Sin el plan estás tratando una hipótesis. Los índices sobrantes frenan las escrituras y más potencia solo oculta el problema un tiempo."
+    },
+    {
+      "question": "¿Cómo enviar de forma fiable un evento al broker después de guardar en la base?",
+      "options": [
+        "Guardar en la base y enviar al broker enseguida en el mismo manejador",
+        "Enviar primero al broker y después guardar en la base",
+        "Guardar el evento en una tabla outbox en la misma transacción y enviarlo con un proceso aparte"
+      ],
+      "correct": 2,
+      "explain": "La doble escritura sin transacción común pierde eventos si falla algo entre ambos pasos. El outbox hace atómicos el registro y el evento, y un consumidor idempotente tolera los reenvíos."
+    },
+    {
+      "question": "«Cuéntame un incidente en producción». ¿Qué respuesta es más sólida?",
+      "options": [
+        "Se cayó todo, lo arreglamos rápido y la culpa fue de QA",
+        "Hice rollback, después encontré una consulta N+1, añadí un test sobre el número de consultas y una alerta sobre el p95",
+        "Nunca me ha pasado nada grave"
+      ],
+      "correct": 1,
+      "explain": "Una respuesta sólida muestra el orden: primero recuperar, luego investigar y cambiar el sistema. Buscar culpables o decir que nunca pasó nada genera dudas."
+    },
+    {
+      "question": "¿Cuándo se justifica separar un microservicio?",
+      "options": [
+        "Siempre que aparece un módulo nuevo en el código",
+        "Cuando hay una razón concreta: despliegue independiente, carga distinta o un equipo propietario propio",
+        "Cuando una gran empresa lo hace así",
+        "Cuando el equipo se cansa del monolito"
+      ],
+      "correct": 1,
+      "explain": "Los microservicios traen fallos de red, trazabilidad y versionado de contratos. Solo compensa pagarlo si hay un beneficio concreto."
+    },
+    {
+      "question": "«¿Qué salario esperas?»",
+      "options": [
+        "Un rango de mercado para mi nivel, apoyado en mis resultados",
+        "Lo que me ofrezcan",
+        "Lo mismo que gana un amigo en su empresa"
+      ],
+      "correct": 0,
+      "explain": "Un rango apoyado en el mercado y en tu aportación muestra que sabes lo que vales. «Lo que me ofrezcan» deja la negociación en manos de la empresa."
+    }
+  ]
+}

@@ -1,0 +1,203 @@
+{
+  "slug": "engineering-manager",
+  "label": "Engineering Manager",
+  "questions": [
+    {
+      "id": "team-building",
+      "kind": "professional",
+      "question": "Wie bauen Sie ein Entwicklungsteam auf und entwickeln es weiter?",
+      "checks": "Ob Sie Menschen auswählen und fördern können und nicht nur Aufgaben verteilen.",
+      "strong": "„Ich leite aus den Jahreszielen ab, welche Rollen und Kompetenzen wir brauchen, und schließe die Lücken durch Einstellungen oder Weiterbildung. Jede Person in der Entwicklung hat einen Entwicklungsplan für ein halbes Jahr: das nächste Level und konkrete Aufgaben dafür. In zwei Jahren sind aus einem Sechserteam zwei zu Senior-Entwicklern geworden, einer zum Tech Lead, und nur eine Person ist gegangen, auf eigenen Wunsch.“",
+      "weak": "„Ich stelle die Stärksten ein und störe sie nicht bei der Arbeit.“",
+      "topic": "Teamaufbau und Teamentwicklung"
+    },
+    {
+      "id": "hiring",
+      "kind": "professional",
+      "question": "Wie stellen Sie Entwickler ein und was prüfen Sie im Gespräch?",
+      "checks": "Ob Sie strukturiert auswählen statt nach Bauchgefühl.",
+      "strong": "„Der Prozess hat vier Stufen: ein kurzes Gespräch zur Motivation, ein Fachinterview mit einer realen Aufgabe, die Besprechung eines früheren Projekts und ein Treffen mit dem Team. Für jedes Level gibt es Kriterien, und jede Interviewperson hält ihre Bewertung vor der Besprechung schriftlich fest. Probeaufgaben dauern bei mir höchstens zwei Stunden, sonst springen starke Kandidaten ab.“",
+      "topic": "Recruiting von Entwicklern"
+    },
+    {
+      "id": "delivery",
+      "kind": "professional",
+      "question": "Wie stellen Sie sicher, dass das Team Ergebnisse termingerecht liefert?",
+      "checks": "Ob Sie die Lieferung steuern können: Planung, Prioritäten, Risiken.",
+      "strong": "„Ich stimme die Quartalsziele mit dem Produktmanagement ab und zerlege sie in wöchentliche Iterationen. Den Fortschritt sehe ich am Board und an der Velocity der letzten sechs Sprints, deshalb nenne ich Termine als Spanne. Risiken halte ich schon bei der Planung fest, nicht erst in der letzten Woche. Im letzten Quartal haben wir 11 von 12 geplanten Vorhaben ausgeliefert, eines haben wir bewusst verschoben und den Auftraggeber drei Wochen vorher informiert.“",
+      "weak": "„Ich setze harte Deadlines, und das Team schafft es.“",
+      "topic": "Planung und Delivery"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "An welchen Kennzahlen messen Sie die Arbeit des Teams und wie nutzen Sie sie?",
+      "checks": "Ob Sie Ergebnisse messen können, ohne Kennzahlen zum Druckmittel zu machen.",
+      "strong": "„Ich schaue auf die DORA-Metriken: Deployment-Häufigkeit, Zeit vom Commit bis in die Produktion, Anteil fehlgeschlagener Deployments und Wiederherstellungszeit. Dazu die Review-Dauer und den Anteil der Bug-Arbeit. Die Zahlen zeige ich dem Team und bespreche sie gemeinsam, ich hänge sie niemandem an und nutze sie nicht zur Einzelbewertung. Die Durchlaufzeit ist von neun auf vier Tage gesunken, seit wir die Work in Progress begrenzen.“",
+      "weak": "„Ich zähle geschlossene Tickets und Codezeilen pro Kopf.“",
+      "topic": "Entwicklungskennzahlen"
+    },
+    {
+      "id": "tech-quality",
+      "kind": "professional",
+      "question": "Wie behalten Sie technische Qualität und technische Schulden im Blick?",
+      "checks": "Ob Sie Zeit für Qualität aushandeln und verteidigen können.",
+      "strong": "„Mit dem Produktmanagement habe ich vereinbart, dass 20 % der Kapazität jedes Sprints in technische Schulden und Zuverlässigkeit gehen, und zeige die Wirkung in Zahlen: Build-Zeit, Zahl der Störungen, Zeit für Fehleranalyse. Ich habe verpflichtende Code-Reviews und automatisierte Tests für kritische Pfade eingeführt. Danach sind die kritischen Störungen je Quartal von sechs auf zwei gesunken.“",
+      "topic": "Codequalität und technische Schulden"
+    },
+    {
+      "id": "product-collab",
+      "kind": "professional",
+      "question": "Wie gestalten Sie die Zusammenarbeit mit Produktmanagement und Fachbereich und was tun Sie, wenn Prioritäten kollidieren?",
+      "checks": "Ob Sie mit dem Produkt verhandeln können und nicht nur ausführen.",
+      "strong": "„Ich wirke an den Prioritäten mit, statt eine fertige Aufgabenliste zu bekommen. Verlangt das Produkt mitten im Quartal ein dringendes Feature, zeige ich, was dafür aus dem Plan fallen muss, und lasse die Product Ownerin entscheiden. Alle zwei Wochen haben wir einen gemeinsamen Prioritätentermin. So beanspruchen ungeplante Wünsche im Schnitt weniger als 15 % der Kapazität.“",
+      "weak": "„Der Fachbereich gibt die Aufgaben vor, wir machen.“",
+      "topic": "Zusammenarbeit mit Produkt und Fachbereich"
+    },
+    {
+      "id": "performance",
+      "kind": "professional",
+      "question": "Wie geben Sie Feedback und wie gehen Sie mit jemandem um, der die Anforderungen nicht erfüllt?",
+      "checks": "Ob Sie schwache Leistung offen und respektvoll ansprechen können.",
+      "strong": "„Ich spreche es sofort und mit Fakten an: was erwartet war, was passiert ist, welche Wirkung das auf das Team hat. Gemeinsam formulieren wir einen Plan für vier bis sechs Wochen mit klaren Kriterien und wöchentlichen Gesprächen. Liegt es an der Auslastung oder an unklaren Aufgaben, korrigiere ich meinen Anteil. Gibt es keine Besserung, regle ich die Trennung rechtssicher mit HR und, wo vorhanden, mit dem Betriebsrat, ohne Überraschungen für die betroffene Person.“",
+      "weak": "„Ich warte, bis die Person selbst merkt, dass sie gehen sollte.“",
+      "topic": "Feedback und Leistungsbeurteilung"
+    },
+    {
+      "id": "architecture-role",
+      "kind": "professional",
+      "question": "Wie stark sind Sie in technische Entscheidungen eingebunden und wie teilen Sie diese mit dem Team?",
+      "checks": "Ob Sie technische Tiefe behalten und das Team trotzdem entscheiden lassen.",
+      "strong": "„Ich kenne die Architektur und kann ein Designdokument durchgehen, aber entschieden wird von den Engineers, die es verantworten werden. Ich frage nach Risiken und Kosten und bitte darum, Entscheidungen schriftlich festzuhalten. Code schreibe ich selten, nur kleine Aufgaben abseits des kritischen Pfads. Reviews zu wichtigen Änderungen lese ich mit, um den Bezug zur Praxis nicht zu verlieren.“",
+      "topic": "technische Expertise"
+    },
+    {
+      "id": "incidents",
+      "kind": "professional",
+      "question": "Wie organisieren Sie die Reaktion auf Störungen und die Aufarbeitung danach?",
+      "checks": "Ob Sie ein Team durch eine Krise führen, ohne Schuldige zu suchen.",
+      "strong": "„Es gibt einen Rufbereitschaftsplan und klare Schweregrade. Während einer Störung koordiniert eine Person, eine zweite führt die Timeline, die übrigen beheben. Zwei bis drei Tage später machen wir ein Blameless Postmortem: Ursache, was geholfen und was behindert hat, drei konkrete Maßnahmen mit Verantwortlichen und Terminen. Die Maßnahmen schließen wir innerhalb eines Monats ab.“",
+      "topic": "Störungen und Betrieb"
+    },
+    {
+      "id": "processes",
+      "kind": "professional",
+      "question": "Welche Entwicklungsprozesse haben Sie eingeführt und wie haben Sie geprüft, dass sie helfen?",
+      "checks": "Ob Sie Prozesse wegen ihres Nutzens einführen oder wegen der Mode.",
+      "strong": "„Ich habe ein Limit für Work in Progress, Reviews innerhalb von 24 Stunden und eine wöchentliche Ergebnisdemo eingeführt. Nach zwei Monaten habe ich die Durchlaufzeit und die Zahl der Rückläufer verglichen: Die Zeit sank von neun auf fünf Tage, Rückläufer gab es ein Drittel weniger. Eine Praxis ohne Wirkung, etwa das lange tägliche Stand-up, haben wir wieder abgeschafft.“",
+      "weak": "„Ich habe Scrum eingeführt, weil das alle so machen.“",
+      "topic": "Prozesse und Methoden"
+    },
+    {
+      "id": "remote-team",
+      "kind": "professional",
+      "question": "Wie führen Sie ein verteiltes Team über mehrere Zeitzonen?",
+      "checks": "Ob Sie Zusammenhalt und Transparenz ohne ständige Calls sichern.",
+      "strong": "„Wir vereinbaren ein Überschneidungsfenster von drei bis vier Stunden und halten Entscheidungen schriftlich fest, um nicht von Calls abzuhängen. Verpflichtend sind ein wöchentliches Eins-zu-eins und ein Teamcall alle zwei Wochen. Aufgaben beschreibe ich verständlich und ergänze kurze Aufzeichnungen mit Demo. Unser Team aus vier Ländern hat keine schlechtere Durchlaufzeit als die Teams vor Ort.“",
+      "topic": "verteilte Teams"
+    },
+    {
+      "id": "hard-people",
+      "kind": "experience",
+      "question": "Erzählen Sie von der schwierigsten Entscheidung, die Sie im Umgang mit Ihrem Team treffen mussten",
+      "checks": "Reife in Personalfragen und Ehrlichkeit.",
+      "strong": "„Ein starker Senior-Entwickler brach regelmäßig Absprachen und sprach grob mit den Juniors. Ich habe ihm zweimal Feedback mit Beispielen gegeben und dann deutlich gemacht, dass er ohne Änderung nicht bleiben kann. Es wurde nicht besser, und wir haben uns getrennt. Die beiden Juniors blieben im Team, und nach einem Quartal sank die Review-Dauer, weil niemand mehr Angst hatte, Code einzureichen.“"
+    },
+    {
+      "id": "turnaround",
+      "kind": "experience",
+      "question": "Erzählen Sie von einem Fall, in dem Sie ein Team mit Problemen übernommen haben: Was haben Sie geändert?",
+      "checks": "Ob Sie Ursachen erkennen und Ergebnisse vorweisen können.",
+      "strong": "„Ich habe ein Team aus sieben Personen übernommen, in dem in einem Jahr drei Releases geplatzt und zwei Entwickler gegangen waren. Im ersten Monat habe ich Einzelgespräche geführt und den Prozess untersucht: keine Prioritäten, Reviews dauerten eine Woche. Wir haben die Work in Progress begrenzt, Review-Fristen vereinbart und den Plan neu aufgesetzt. Nach zwei Quartalen kamen die Releases pünktlich, gegangen ist nur eine Person, wegen eines Umzugs.“"
+    },
+    {
+      "id": "big-delivery",
+      "kind": "experience",
+      "question": "Erzählen Sie vom bedeutendsten Projekt, das Ihr Team bis zum Launch gebracht hat",
+      "checks": "Größenordnung, Ihre Rolle, Ergebnis fürs Geschäft.",
+      "strong": "„Ein Team aus neun Personen hat in sieben Monaten eine mobile App für Kunden gelauncht: 300.000 Registrierungen im ersten Quartal. Meine Rolle war, mit dem Produktmanagement den Umfang auszuhandeln, Überflüssiges zu streichen und den Release- und Testplan aufzustellen. Der Launch lief ohne kritische Ausfälle, den Termin haben wir mit zwei Wochen Abweichung gehalten.“"
+    },
+    {
+      "id": "why-manager",
+      "kind": "motivation",
+      "question": "Warum haben Sie sich für Führung und nicht für die Fachlaufbahn entschieden?",
+      "checks": "Ob es eine bewusste Wahl war und kein erzwungener Aufstieg.",
+      "strong": "„Ich habe gemerkt, dass ich mit einem Team mehr bewirken kann als allein. Mir macht es Freude, Menschen zu entwickeln und Hindernisse zu beseitigen, statt selbst zu schreiben. Zeit für Fachlektüre und Reviews halte ich mir frei, um den Bezug zum Produkt nicht zu verlieren. Wollte ich nur programmieren, wäre ich in der Architektenrolle geblieben.“",
+      "weak": "„Man hat es mir angeboten, und ablehnen wäre unangenehm gewesen.“"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "Warum möchten Sie gerade unser Team führen?",
+      "checks": "Ob Sie die Aufgaben des Unternehmens verstehen und Ihren Beitrag sehen.",
+      "strong": "„Sie haben ein wachsendes Team und mehrere Produkte und brauchen jemanden, der Prozesse und Recruiting aufbaut. An meiner letzten Stelle habe ich eine Gruppe von sechs auf fünfzehn Personen ausgebaut und Prozesse eingeführt, ohne an Tempo zu verlieren. Ihr Stack und Ihre Review-Kultur liegen mir, das sieht man an den Vorträgen Ihrer Engineers.“"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Warum suchen Sie eine neue Stelle?",
+      "checks": "Ob Sie zu einer Aufgabe hin wechseln und nicht vor einem Konflikt weg.",
+      "strong": "„Mein jetziges Team arbeitet stabil und kommt auch ohne mich zurecht, das Produkt ist reif. Ich brauche Aufgaben in größerem Maßstab: Bei Ihnen gibt es mehrere Teams und eine gemeinsame Plattform. Ich gehe geordnet, baue eine Nachfolge auf und übergebe die Prozesse.“",
+      "weak": "„Die Führung ist schwach, und das Team hört nicht.“"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welche Gehaltsvorstellung haben Sie?",
+      "checks": "Ob Sie den Markt kennen und die Summe mit dem Umfang Ihrer Verantwortung verbinden.",
+      "strong": "Nennen Sie eine Spanne, gestützt auf Teamgröße, Zahl der Teams und das Budget, das Sie verantwortet haben. Klären Sie, ob Boni und Beteiligungen zum Angebot gehören und wovon sie abhängen. Gehaltsspannen zum Beruf finden Sie auf der Gehaltsseite."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Eine Person im Team verpasst dauerhaft Termine. Was tut die Führungskraft zuerst?",
+      "options": [
+        "Sie vor dem ganzen Team rügen",
+        "Unter vier Augen mit Fakten sprechen, die Ursache klären und einen Plan für vier bis sechs Wochen vereinbaren",
+        "Ihre Aufgaben ohne Gespräch an andere verteilen"
+      ],
+      "correct": 1,
+      "explain": "Die Ursache kann in Auslastung, unklaren Aufgaben oder Fähigkeiten liegen. Erst klären und planen, dann entscheiden."
+    },
+    {
+      "question": "Das Produktmanagement verlangt mitten im Quartal ein dringendes Feature. Was tut eine starke Führungskraft?",
+      "options": [
+        "Zusagen und das Team bitten, abends zu arbeiten",
+        "Zeigen, was dafür aus dem Plan fällt, und die Product Ownerin über die Priorität entscheiden lassen",
+        "Ablehnen, weil der Plan beschlossen ist"
+      ],
+      "correct": 1,
+      "explain": "Die Kapazität ist begrenzt, und die Wahl sollte treffen, wer das Produkt verantwortet und den Preis der Entscheidung sieht."
+    },
+    {
+      "question": "Welche Kennzahlen eignen sich am besten, um die Delivery eines Teams zu bewerten?",
+      "options": [
+        "Codezeilen je Entwickler",
+        "Deployment-Häufigkeit, Zeit vom Commit bis in die Produktion, Fehlerquote bei Deployments, Wiederherstellungszeit",
+        "Stunden im Teamchat"
+      ],
+      "correct": 1,
+      "explain": "DORA-Metriken zeigen das Ergebnis des Teams statt der Beschäftigung Einzelner und lassen sich schwerer verfälschen."
+    },
+    {
+      "question": "Wie verhandelt man technische Schulden am besten mit dem Fachbereich?",
+      "options": [
+        "Ohne Erklärung Zeit „fürs Refactoring“ verlangen",
+        "Einen festen Anteil der Sprintkapazität vereinbaren und die Wirkung in Zahlen zeigen: Störungen, Build-Zeit",
+        "Aufschieben, bis das System ausfällt"
+      ],
+      "correct": 1,
+      "explain": "Der Fachbereich akzeptiert Aufwand für technische Schulden, wenn Kosten und Wirkung in verständlichen Zahlen sichtbar sind."
+    },
+    {
+      "question": "Was antworten Sie auf die Frage „Wie bewerten Sie den Erfolg Ihres Teams?“",
+      "options": [
+        "Das Team schließt alle Tickets",
+        "Erreichte Quartalsziele, stabile Releases, Entwicklung und Bindung der Menschen, zufriedene Auftraggeber",
+        "Die Geschäftsleitung fragt nach nichts"
+      ],
+      "correct": 1,
+      "explain": "Eine starke Antwort verbindet das Ergebnis fürs Geschäft, stabile Lieferung und den Zustand des Teams."
+    }
+  ]
+}

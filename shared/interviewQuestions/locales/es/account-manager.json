@@ -1,0 +1,201 @@
+{
+  "slug": "account-manager",
+  "label": "Gestor de cuentas (Account Manager)",
+  "questions": [
+    {
+      "id": "portfolio",
+      "kind": "professional",
+      "question": "¿Cómo gestionas tu cartera de clientes: cómo los clasificas y a qué dedicas el tiempo?",
+      "checks": "Si tienes un método o si reaccionas ante quien más insiste.",
+      "strong": "«Tengo 38 clientes. Los divido en tres grupos según ingresos y potencial: 6 estratégicos, 14 en desarrollo y el resto en mantenimiento. Con los estratégicos hablo cada 2 semanas y revisamos un plan de crecimiento cada trimestre. A los de desarrollo les propongo una ampliación al mes y al resto los atiendo con comunicaciones automáticas y una llamada trimestral. Así los ingresos del grupo en desarrollo crecieron un 35 % en un año».",
+      "weak": "«Llamo a todos por turnos y respondo a lo que me piden».",
+      "topic": "gestión de cartera y cuentas clave"
+    },
+    {
+      "id": "upsell",
+      "kind": "professional",
+      "question": "¿Cómo aumentas los ingresos con los clientes actuales?",
+      "checks": "Si sabes detectar una necesidad y no solo ofrecer «algo más».",
+      "strong": "«Cada trimestre reviso qué módulos y servicios no usa cada cliente y lo comparo con clientes similares. No propongo un producto, sino la solución a un problema; por ejemplo: “el 40 % de sus pedidos se registra a mano, son 2 horas al día, y la integración lo elimina”. El año pasado las ventas adicionales supusieron el 28 % de mis ingresos y el importe medio pasó de 1200 a 1650 USD».",
+      "topic": "venta cruzada y ampliaciones"
+    },
+    {
+      "id": "retention",
+      "kind": "professional",
+      "question": "¿Cómo retienes a los clientes y detectas a tiempo el riesgo de baja?",
+      "checks": "Si ves las señales de salida o te enteras cuando llega la cancelación.",
+      "strong": "«Vigilo las señales: caída del volumen de pedidos del 30 % en dos meses, cambio de interlocutor, retrasos en los pagos, quejas a soporte. Cuando aparece una, llamo al cliente esa misma semana, averiguo la causa y propongo una solución. Con los clientes que renuevan este trimestre me reúno 60 días antes. La tasa de bajas de mi cartera fue del 6 % en el año, frente a una media de la empresa de alrededor del 10 %».",
+      "weak": "«Si un cliente está descontento, normalmente lo dice».",
+      "topic": "retención y fidelización"
+    },
+    {
+      "id": "difficult-client",
+      "kind": "experience",
+      "question": "Háblame de tu cliente más difícil y de cómo resolviste el problema",
+      "checks": "Si sabes manejar un conflicto y conservar al cliente sin sacrificar los intereses de la empresa.",
+      "strong": "«Un cliente dejó de pagar en plazo y exigía un 20 % de descuento en el siguiente pedido por un retraso en la entrega. Lo investigué: el retraso venía de un subcontratista y no habíamos avisado al cliente. Lo reconocí, ofrecí un 7 % de descuento si pagaba según el calendario y lo dejamos por escrito en un anexo al contrato. El cliente se quedó, saldó la deuda en 3 semanas y al año siguiente aumentó el volumen un 15 %».",
+      "weak": "«El cliente era imposible, así que se lo pasé a mi jefe»."
+    },
+    {
+      "id": "crm",
+      "kind": "professional",
+      "question": "¿Con qué CRM has trabajado y cómo llevas el seguimiento de los clientes en él?",
+      "checks": "Si registras tu trabajo de modo que cualquier colega pueda sustituirte.",
+      "strong": "«HubSpot y Pipedrive, y en mi empleo anterior, Salesforce. Anoto cada contacto y cada acuerdo el mismo día, y cada cliente tiene un siguiente paso con fecha. Configuré avisos de renovación con 90 días de antelación y un informe de clientes sin contacto en más de 30 días. Mi jefe ve mi trabajo sin tener que preguntar “¿cómo va el cliente N?”».",
+      "topic": "CRM"
+    },
+    {
+      "id": "qbr",
+      "kind": "professional",
+      "question": "¿Cómo planteas las reuniones periódicas y los informes para los clientes clave?",
+      "checks": "Si aportas valor al cliente en la reunión o solo enumeras lo hecho.",
+      "strong": "«Cada trimestre me reúno con la dirección del cliente: resultados del periodo en sus propios indicadores (plazos, errores, ahorro), plan del trimestre, riesgos y propuestas. Una semana antes acuerdo la agenda con mi contacto. Después envío por correo los compromisos. Dos clientes aumentaron su presupuesto tras estas reuniones sin que yo se lo propusiera».",
+      "topic": "QBR e informes para clientes"
+    },
+    {
+      "id": "negotiation",
+      "kind": "professional",
+      "question": "¿Cómo negocias el precio cuando un cliente pide un descuento?",
+      "checks": "Si sabes proteger el margen y proponer un intercambio en lugar de ceder.",
+      "strong": "«No doy una cifra de entrada; primero averiguo el motivo: presupuesto, un competidor o costumbre de regatear. Propongo un intercambio: un 5 % de descuento con pago por adelantado o contrato de 12 meses en vez de 6, o menos servicios por el mismo precio. El descuento máximo lo acuerdo antes con mi jefe. El descuento medio de mi cartera es del 4 %, con un tope permitido del 10 %».",
+      "weak": "«Si el cliente presiona, acepto para no perderlo».",
+      "topic": "negociación"
+    },
+    {
+      "id": "receivables",
+      "kind": "professional",
+      "question": "¿Qué haces si un cliente se retrasa en el pago?",
+      "checks": "Si sabes gestionar los cobros pendientes sin dañar la relación.",
+      "strong": "«Al tercer día del vencimiento envío un recordatorio con la factura y al séptimo llamo para saber la causa: contabilidad, aprobación interna o una disconformidad con el servicio. Si hay disconformidad, implico a mi jefe y busco una solución. Al día 14 suspendo los pedidos nuevos según el contrato y, pasados 30 días, lo derivo al área legal. Los impagos en mi cartera son menos del 3 % de la facturación».",
+      "topic": "cobros y pagos pendientes"
+    },
+    {
+      "id": "onboarding",
+      "kind": "professional",
+      "question": "¿Cómo incorporas a un cliente nuevo después de la venta?",
+      "checks": "Si sabes que los primeros 90 días deciden si el cliente se queda.",
+      "strong": "«Hago una reunión de traspaso con la persona de ventas para saber qué se le prometió al cliente. Preparo un plan a 30, 60 y 90 días: puesta en marcha, formación y primer resultado. En la primera reunión acordamos los interlocutores y el criterio de éxito. El día 30 llamo y pregunto qué no está funcionando. De 12 clientes que entraron el año pasado se fue uno; antes se iban 4».",
+      "topic": "onboarding de clientes"
+    },
+    {
+      "id": "escalation",
+      "kind": "experience",
+      "question": "Cuéntame cómo resolviste una situación en la que el error fue nuestro",
+      "checks": "Si estás dispuesto a reconocer los errores de la empresa y responder por el resultado ante el cliente.",
+      "strong": "«Enviamos una configuración equivocada y al cliente se le paró la línea un día. Llamé en la misma hora, reconocí el error, ofrecí el reemplazo en 24 horas a nuestro cargo y le llamé cada 4 horas. Internamente hice el análisis de la causa y añadí una comprobación antes del envío. El cliente se quedó y un mes después hizo un pedido un 50 % mayor».",
+      "weak": "«Le dije al cliente que la culpa era del almacén»."
+    },
+    {
+      "id": "kpi-plan",
+      "kind": "professional",
+      "question": "¿Con qué indicadores te evaluaban y cómo los cumplías?",
+      "checks": "Si conoces tus cifras y entiendes de qué dependen.",
+      "strong": "«Me medían por los ingresos de la cartera, el crecimiento por cliente, la retención y los impagos. En el año: un 22 % más de ingresos de cartera frente a un objetivo del 15 %, un 6 % de bajas y menos del 3 % de impagos. El resultado vino de tres cosas: ampliaciones con clientes clave, reacción temprana a las señales de baja y un calendario de pagos estricto».",
+      "topic": "KPI y cumplimiento de objetivos"
+    },
+    {
+      "id": "handoff",
+      "kind": "experience",
+      "question": "¿Cómo te coordinas con los equipos internos para que el cliente reciba lo prometido?",
+      "checks": "Si sabes liderar sin autoridad formal: ventas, operaciones, soporte, finanzas.",
+      "strong": "«Para cada cliente clave formo un grupo con soporte, operaciones y finanzas, con una reunión semanal de 15 minutos. Si un plazo peligra, aviso al cliente con antelación y le llevo una opción: entrega parcial o alternativa. Gracias a eso los incumplimientos de plazo con mis clientes fueron de alrededor del 2 %, frente a una media de la empresa cercana al 6 %»."
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "¿Qué salario esperas y qué opinas de la parte variable?",
+      "checks": "Si conoces el mercado y estás dispuesto a trabajar con KPI.",
+      "strong": "Una cifra o un rango estrecho apoyado en el mercado y en tus resultados: «un fijo a partir de X más un variable por ingresos y retención; el año pasado el variable fue cerca del 30 % de mi retribución y la cartera creció un 22 %». Pregunta cómo se calcula la parte variable y cuándo se paga. Los rangos de la profesión están en la página de salarios."
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "¿Cómo preparas la previsión por cliente y planificas las renovaciones?",
+      "checks": "Si sabes anticipar los ingresos y gestionar los riesgos.",
+      "strong": "«Actualizo cada mes la previsión de la cartera: renovaciones confirmadas, ampliaciones probables y riesgo de baja. Inicio la renovación 90 días antes del fin del contrato, me reúno a los 60 y firmamos a los 30. La previsión trimestral se desvió alrededor de un 8 % de lo real, y mi jefe la usa para planificar las compras».",
+      "topic": "previsiones e informes"
+    },
+    {
+      "id": "b2b-b2c",
+      "kind": "professional",
+      "question": "¿Con qué tipo de clientes y con qué ciclo de venta has trabajado?",
+      "checks": "Si tu experiencia encaja con nuestro tipo de cliente y la duración de la venta.",
+      "strong": "«B2B, desde pymes hasta grandes corporaciones, con contratos medios de 15.000 a 60.000 USD y ciclos de aprobación de 1 a 3 meses en los que intervienen de 3 a 5 personas: usuario, responsable, compras y legal. Sé trabajar con licitaciones y comités de compras, y llevo en paralelo a dos o tres personas con poder de decisión».",
+      "topic": "B2B y clientes corporativos"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "¿Por qué dejas tu empleo actual?",
+      "checks": "Si huyes de problemas que también tendrás aquí.",
+      "strong": "«La cartera creció un 22 % y los procesos están en marcha; a partir de ahora el crecimiento depende de un producto que no vamos a ampliar. Quiero trabajar con clientes más complejos y contratos mayores, y su estrategia apunta justo al segmento corporativo». Sin criticar a tus jefes anteriores.",
+      "weak": "«Pagan poco y no me suben el sueldo»."
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "¿Por qué quieres trabajar con nosotros?",
+      "checks": "Si has estudiado la empresa y entiendes a sus clientes.",
+      "strong": "«Sus clientes compran con ciclos largos y esperan acompañamiento: esa es mi experiencia. He leído sus casos de éxito y he visto que las ventas repetidas llegan sobre todo a través de un solo socio. Quiero construir una gestión sistemática de la cartera: segmentación, plan de crecimiento para las cuentas clave y alertas tempranas de baja»."
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "¿Dónde te ves dentro de tres años?",
+      "checks": "Si tu trayectoria encaja con las posibilidades del puesto.",
+      "strong": "«Liderando un equipo de gestores de cuentas o como director de cuentas clave. Hoy tienen cuatro gestores para 150 clientes y me interesa crear su sistema de trabajo: segmentación, estándares de reuniones e indicadores. Ya he formado a dos colegas nuevos, que alcanzaron el objetivo en 4 meses»."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "«El cliente pide un 15 % de descuento». ¿Qué respuesta es más sólida?",
+      "options": [
+        "Acepto para no perder al cliente",
+        "Digo que no, nuestros precios son fijos",
+        "Averiguo el motivo y propongo un intercambio: un descuento pequeño a cambio de pago por adelantado o un contrato más largo, con el máximo acordado antes con mi jefe"
+      ],
+      "correct": 2,
+      "explain": "Un descuento sin contrapartida reduce el margen y enseña al cliente a regatear. El motivo y la condición de intercambio abren espacio para un acuerdo."
+    },
+    {
+      "question": "«¿Cómo detectas que un cliente puede irse?»",
+      "options": [
+        "Espero a que el cliente lo diga",
+        "Vigilo las señales: caída de pedidos, cambio de contacto, retraso en pagos, quejas; llamo esa semana y averiguo la causa",
+        "Hago una encuesta de satisfacción una vez al año"
+      ],
+      "correct": 1,
+      "explain": "Las señales tempranas dan tiempo para corregir. Una encuesta anual o esperar la queja llegan demasiado tarde."
+    },
+    {
+      "question": "«El cliente se retrasa en el pago». ¿Qué haces?",
+      "options": [
+        "Lo derivo enseguida al área legal",
+        "Sigo trabajando como siempre; tarde o temprano pagará",
+        "Envío un recordatorio al tercer día, llamo al séptimo, averiguo la causa y, si hace falta, suspendo los pedidos nuevos según el contrato"
+      ],
+      "correct": 2,
+      "explain": "Unos pasos con plazos demuestran que trabajas con método y no dañas la relación sin necesidad."
+    },
+    {
+      "question": "«Cuéntame una situación en la que el error fue nuestro»",
+      "options": [
+        "Le digo al cliente que la culpa es del subcontratista",
+        "Llamo al cliente en la misma hora, reconozco el error, ofrezco el reemplazo en plazo, lo mantengo al tanto y añado un control interno para que no se repita",
+        "Espero a que mi jefe decida cómo reaccionar"
+      ],
+      "correct": 1,
+      "explain": "El cliente recuerda cómo reaccionas ante un problema. Reconocerlo rápido, resolverlo y cambiar el proceso mantiene la confianza."
+    },
+    {
+      "question": "«¿Cómo organizas una cartera de 40 clientes?»",
+      "options": [
+        "Llamo a cada uno por turnos",
+        "Atiendo las peticiones según van llegando",
+        "Agrupo a los clientes por ingresos y potencial: plan y reuniones periódicas para los clave, comunicaciones automáticas y llamada trimestral para el resto"
+      ],
+      "correct": 2,
+      "explain": "Segmentar permite dedicar el tiempo donde genera más ingresos y retención. Trabajar de forma reactiva deja el crecimiento al azar."
+    }
+  ]
+}

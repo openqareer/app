@@ -1,0 +1,195 @@
+{
+  "slug": "head-sales",
+  "label": "Vertriebsleiter",
+  "questions": [
+    {
+      "id": "plan",
+      "kind": "professional",
+      "question": "Wie erstellen Sie den Vertriebsplan und brechen ihn auf das Team herunter?",
+      "checks": "Ob der Plan auf Pipeline und Teamkapazität beruht und nicht auf Wunschdenken.",
+      "strong": "„Vom Umsatzziel rechne ich den Funnel rückwärts: durchschnittlicher Auftragswert, Conversion je Stufe, nötige Zahl von Abschlüssen und Terminen. Verteilt wird nach Auslastung und Erfahrung, Neue erhalten einen Plan mit schrittweisem Anlauf bis zur vollen Quote. Jede Woche gleiche ich Forecast und Ist ab.“",
+      "weak": "„Ich nehme die Vorgabe der Geschäftsleitung und verteile sie gleichmäßig.“",
+      "topic": "Vertriebsplanung und Forecast"
+    },
+    {
+      "id": "funnel",
+      "kind": "professional",
+      "question": "Welche Kennzahlen des Funnels schauen Sie sich jede Woche an?",
+      "checks": "Ob Sie den Vertrieb über Zahlen steuern.",
+      "strong": "„Neue Opportunities, Conversion je Stufe, durchschnittlichen Auftragswert, Länge des Verkaufszyklus und die Pipeline-Abdeckung zum Plan. Liegt die Abdeckung für das Quartal unter dem Dreifachen, verstärke ich die Akquise, statt Druck auf den Abschluss zu machen.“",
+      "topic": "Pipeline und CRM"
+    },
+    {
+      "id": "underperformer",
+      "kind": "professional",
+      "question": "Jemand aus dem Vertrieb erreicht seit zwei Monaten den Plan nicht. Was tun Sie?",
+      "checks": "Ob Sie der Ursache nachgehen und Entscheidungen treffen können.",
+      "strong": "„Ich schaue, auf welcher Stufe des Funnels es hakt, höre Telefonate mit und begleite Kundentermine. Wir vereinbaren einen Monatsplan mit konkreten Zielen für Aktivität und Fähigkeiten. Bessert sich nichts, spreche ich offen über einen Wechsel in eine andere Rolle oder eine einvernehmliche Trennung per Aufhebungsvertrag.“",
+      "topic": "Mitarbeiterführung"
+    },
+    {
+      "id": "hiring",
+      "kind": "professional",
+      "question": "Wie stellen Sie Vertriebsmitarbeiter ein?",
+      "checks": "Ob Sie Menschen passend zu Ihrem Vertriebsprozess auswählen.",
+      "strong": "„Ich suche Erfahrung mit einem ähnlichen Verkaufszyklus. Im Interview gibt es ein Rollenspiel mit einem echten Einwand und die Besprechung früherer Abschlüsse mit Zahlen. Das Onboarding besteht aus zwei Wochen Schulung und danach gemeinsamen Deals mit mir.“",
+      "topic": "Recruiting und Onboarding"
+    },
+    {
+      "id": "turnaround",
+      "kind": "experience",
+      "question": "Erzählen Sie, wie Sie eine Abteilung aus einer Krise geführt haben",
+      "checks": "Ob Sie echte Erfahrung mit Veränderungen haben, die Ergebnisse brachten.",
+      "strong": "„Die Abteilung hatte drei Quartale in Folge nur 70 % erreicht. Wir haben die Pflege aller Deals im CRM verbindlich gemacht, Neukundenakquise und Kundenbetreuung getrennt und ein wöchentliches Deal-Review eingeführt. Nach zwei Quartalen lagen wir bei 104 %, und die Fluktuation hatte sich halbiert.“"
+    },
+    {
+      "id": "motivation-scheme",
+      "kind": "professional",
+      "question": "Wie gestalten Sie das Vergütungsmodell im Vertrieb?",
+      "checks": "Ob Sie verstehen, welches Verhalten das Modell belohnt.",
+      "strong": "„Fixgehalt plus Bonus nach Zielerreichung mit Beschleuniger ab 100 %. Ein eigener Faktor für Marge oder Neukunden, wenn das das Jahresziel ist. Das Modell überarbeite ich einmal im Jahr, nicht mitten im Quartal.“",
+      "topic": "Vergütungsmodell und KPIs"
+    },
+    {
+      "id": "big-deal",
+      "kind": "experience",
+      "question": "Erzählen Sie vom größten Abschluss, an dem Sie beteiligt waren",
+      "checks": "Ob Sie komplexe Verkäufe selbst führen können.",
+      "strong": "„Ein Vertrag über 400.000 € mit einer Klinikgruppe, sieben Monate Zyklus, fünf Beteiligte mit Einfluss auf die Entscheidung. Wir haben eine Entscheiderlandkarte aufgebaut, unsere Fachleute in den Pilotbetrieb eingebunden und eine Zahlung in Etappen vereinbart. Der Kunde hat den Vertrag für das zweite Jahr verlängert.“"
+    },
+    {
+      "id": "key-accounts",
+      "kind": "professional",
+      "question": "Wie arbeiten Sie mit Schlüsselkunden?",
+      "checks": "Ob Sie den Umsatz mit Bestandskunden ausbauen.",
+      "strong": "„Für jeden Schlüsselkunden gibt es einen Jahresentwicklungsplan: welche Produkte dazukommen können, wer entscheidet, welche Abwanderungsrisiken bestehen. Einmal im Quartal treffe ich die Geschäftsleitung des Kunden persönlich.“",
+      "topic": "Key Account Management"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Warum interessiert Sie diese Position?",
+      "checks": "Ob Ihre Erfahrung zur Aufgabe des Unternehmens passt.",
+      "strong": "„Sie gehen in ein neues Segment und bauen das Team von Grund auf auf. Ich habe zweimal einen Vertrieb in einem neuen Segment gestartet, beide Male war der Plan nach einem halben Jahr erreicht.“"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welches Einkommen erwarten Sie?",
+      "checks": "Ob Sie den Markt kennen und wissen, wie Vertriebsleitungen vergütet werden.",
+      "strong": "Besprechen Sie Fixgehalt und variablen Anteil: „Fixgehalt X und ein Bonus nach Zielerreichung der Abteilung; bei voller Erreichung ergibt das ein Jahreseinkommen von Y.“ Veröffentlichte Gehaltsspannen zum Beruf finden Sie auf der Gehaltsseite."
+    },
+    {
+      "id": "pricing",
+      "kind": "professional",
+      "question": "Wie entscheiden Sie, ob ein Kunde Rabatt bekommt?",
+      "checks": "Ob Sie die Marge schützen.",
+      "strong": "„Rabatt gibt es nur gegen eine Gegenleistung: Menge, Laufzeit oder Vorauszahlung. Die Rabattgrenzen im Team hängen vom Level ab, alles darüber läuft mit Margenrechnung über mich.“",
+      "topic": "Verhandlung und Preisgestaltung"
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "Was berichten Sie der Geschäftsführung über die Arbeit der Abteilung?",
+      "checks": "Ob Sie die Sprache des Geschäfts sprechen.",
+      "strong": "„Zielerreichung, Quartalsforecast mit Wahrscheinlichkeit, Pipeline und größte Risiken, Kundenakquisekosten. Und was ich vom Unternehmen brauche, um den Plan zu erreichen.“",
+      "topic": "Reporting"
+    },
+    {
+      "id": "marketing",
+      "kind": "professional",
+      "question": "Wie arbeiten Sie mit dem Marketing zusammen?",
+      "checks": "Ob Sie sich über die Qualität der Leads einigen können.",
+      "strong": "„Wir legen gemeinsam fest, was ein qualifizierter Lead ist, und prüfen wöchentlich je Kanal, wie viele zu einem Abschluss führen. Budget verschieben wir in Kanäle, die Umsatz bringen, nicht Menge.“",
+      "topic": "Zusammenarbeit mit dem Marketing"
+    },
+    {
+      "id": "process",
+      "kind": "professional",
+      "question": "Welche Vertriebsstandards haben Sie eingeführt?",
+      "checks": "Ob Sie Ergebnisse wiederholbar machen können.",
+      "strong": "„Verkaufsphasen mit Kriterien für den Übergang, einen Leitfaden zur Qualifizierung und einen Standard für Angebote. Danach ist der durchschnittliche Verkaufszyklus von 60 auf 45 Tage gesunken.“",
+      "topic": "Vertriebsprozesse"
+    },
+    {
+      "id": "crm-discipline",
+      "kind": "professional",
+      "question": "Wie erreichen Sie, dass das CRM im Team gepflegt wird?",
+      "checks": "Ob Sie Disziplin ohne Bürokratie einführen können.",
+      "strong": "„Im CRM bleiben nur die Felder, die für Forecast und Deal-Review nötig sind. Reviews und Boni stützen sich ausschließlich auf CRM-Daten: Was nicht im System steht, zählt nicht.“"
+    },
+    {
+      "id": "lost-deal",
+      "kind": "experience",
+      "question": "Erzählen Sie von einem großen Deal, den Sie verloren haben",
+      "checks": "Ob Sie aus Niederlagen Schlüsse ziehen.",
+      "strong": "„Wir haben eine Ausschreibung über 250.000 € an einen günstigeren Wettbewerber verloren. Die Analyse ergab: Wir hatten die technische Leitung zu spät erreicht. Seitdem ist bei großen Deals eine Entscheiderlandkarte Pflicht, und die nächste vergleichbare Ausschreibung haben wir gewonnen.“"
+    },
+    {
+      "id": "new-market",
+      "kind": "professional",
+      "question": "Wie erschließen Sie ein neues Segment oder eine neue Region?",
+      "checks": "Ob Sie die Annahme prüfen, bevor Sie ein Team einstellen.",
+      "strong": "„Zuerst ein Pilot: zwei Personen, eine Liste von Zielkunden, drei Monate. Wir sehen uns Conversion und Verkaufszyklus an und skalieren erst dann Team und Plan.“"
+    },
+    {
+      "id": "management-style",
+      "kind": "motivation",
+      "question": "Wie würden Ihre Mitarbeiter Sie beschreiben?",
+      "checks": "Ob Sie Ihre Stärken und Schwächen als Führungskraft kennen.",
+      "strong": "„Fordernd, aber klar: Ziele und Regeln stehen vorab fest. Meine Schwäche war, zu lange an schwachen Leuten festzuhalten; heute entscheide ich nach zwei Monaten Entwicklungsplan.“"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Die Abteilung erreicht den Plan nicht. Womit beginnen Sie?",
+      "options": [
+        "Die Anrufzahl für alle erhöhen",
+        "Die Funnel-Stufe finden, auf der wir verlieren, und die Ursache anhand der Deals analysieren",
+        "Die Hälfte des Teams austauschen"
+      ],
+      "correct": 1,
+      "explain": "Die Lösung beginnt mit der Diagnose des Funnels, nicht mit allgemeinem Druck."
+    },
+    {
+      "question": "Ein Kunde verlangt 20 % Rabatt. Was antworten Sie?",
+      "options": [
+        "Ich gewähre ihn, um den Deal nicht zu verlieren",
+        "Ich lehne ab",
+        "Ich biete Rabatt gegen Menge, Laufzeit oder Vorauszahlung"
+      ],
+      "correct": 2,
+      "explain": "Rabatt gegen eine Gegenleistung schützt die Marge."
+    },
+    {
+      "question": "„Erzählen Sie von Ihrem wichtigsten Ergebnis“",
+      "options": [
+        "Nach dem Umbau des Funnels ist die Abteilung in zwei Quartalen von 70 % auf 104 % Zielerreichung gestiegen",
+        "Ich erreiche immer den Plan",
+        "Mein Team respektiert mich"
+      ],
+      "correct": 0,
+      "explain": "Ein Ergebnis mit Zahlen und Zeitraum überzeugt mehr als allgemeine Worte."
+    },
+    {
+      "question": "Wie plant man die Ziele für neue Mitarbeiter?",
+      "options": [
+        "Sofort die volle Quote",
+        "Mit schrittweisem Anlauf zur vollen Quote und Training an echten Deals",
+        "Im ersten halben Jahr ohne Ziele"
+      ],
+      "correct": 1,
+      "explain": "Ein schrittweiser Anlauf senkt die Fluktuation und ergibt einen realistischen Forecast."
+    },
+    {
+      "question": "„Warum wechseln Sie?“",
+      "options": [
+        "Der Eigentümer mischt sich in die Arbeit ein",
+        "Die Abteilung erreicht den Plan und ist stabil, ich möchte den Vertrieb in einem neuen Segment aufbauen",
+        "Ich bin nicht befördert worden"
+      ],
+      "correct": 1,
+      "explain": "Eine abgeschlossene Aufgabe und der nächste Schritt sind eine starke Motivation."
+    }
+  ]
+}

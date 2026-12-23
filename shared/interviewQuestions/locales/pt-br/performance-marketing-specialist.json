@@ -1,0 +1,204 @@
+{
+  "slug": "performance-marketing-specialist",
+  "label": "Analista de Marketing de Performance",
+  "questions": [
+    {
+      "id": "channels",
+      "kind": "professional",
+      "question": "Com quais canais de mídia você já trabalhou e como escolhe onde investir a verba?",
+      "checks": "Experiência com canais e capacidade de escolher pelos dados, e não por hábito.",
+      "strong": "“Google Ads, Meta Ads, TikTok Ads, LinkedIn Ads para B2B e mídia em marketplaces. Escolho pelo público e pelo custo por ação: um canal novo entra em teste com 10% a 15% da verba mensal e critério de sucesso definido, custo por lead no máximo 20% acima do planejado. Só escalo o que fica na meta por duas semanas seguidas.”",
+      "weak": "“Anuncio em todo lugar e vejo onde o clique sai mais barato.”",
+      "topic": "canais e plataformas de mídia"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Quais métricas você considera principais e como distingue um resultado bom de um ruim?",
+      "checks": "Se você conta o dinheiro do negócio, e não só a taxa de clique.",
+      "strong": "“Em e-commerce, o custo de mídia sobre a receita e o ROAS; em serviços, custo por lead qualificado e por venda. Em assinatura, CAC contra LTV e payback. CTR e CPC eu uso como diagnóstico, não como objetivo. Por exemplo, se o custo sobre receita está em 18% com meta de 15%, abro as campanhas por grupo e desligo os que dão prejuízo.”",
+      "weak": "“O principal é CPC baixo e CTR alto.”",
+      "topic": "métricas: CPA, ROAS, CAC"
+    },
+    {
+      "id": "analytics",
+      "kind": "professional",
+      "question": "Como você configura o tracking para enxergar o retorno real dos anúncios?",
+      "checks": "Se você leva os dados até a venda e confere se o rastreamento está correto.",
+      "strong": "“Coloco UTM em todos os anúncios, configuro os eventos no GA4 via Google Tag Manager e envio os leads com identificador para o CRM. Para ligações, call tracking. Para atribuição de ponta a ponta, cruzo tudo em um dashboard e confiro com o CRM toda semana: se a diferença passa de 10%, procuro erro de tag ou duplicidade.”",
+      "weak": "“Olho os números nas plataformas de anúncio.”",
+      "topic": "tracking, UTMs e atribuição"
+    },
+    {
+      "id": "optimization",
+      "kind": "professional",
+      "question": "Como você otimiza uma campanha que está abaixo da meta?",
+      "checks": "Método: do diagnóstico à ação.",
+      "strong": "“Sigo o funil: impressões, cliques, leads, vendas. CTR baixo, reviso criativo e público; cliques bons sem lead, página e formulário; muito lead sem venda, qualidade e motivos de perda. Faço uma mudança por grupo, espero de 5 a 7 dias ou de 30 a 50 conversões e comparo. Negativo termos e reviso lances e estratégias.”",
+      "topic": "otimização de campanhas e lances automáticos"
+    },
+    {
+      "id": "ab-tests",
+      "kind": "professional",
+      "question": "Como você testa criativos, públicos e landing pages?",
+      "checks": "Se você sabe montar testes sem tirar conclusões do acaso.",
+      "strong": "“Formulo antes a hipótese e a métrica e testo um fator por vez. Criativos ficam no mesmo conjunto, com verba igual, até cada um juntar de 30 a 50 conversões ou gastar 2 a 3 vezes o custo-alvo. Para páginas, teste A/B com amostra suficiente. Registro os resultados num backlog de hipóteses, para não repetir o que falhou.”",
+      "topic": "testes A/B e conversão"
+    },
+    {
+      "id": "budget",
+      "kind": "professional",
+      "question": "Como você planeja e distribui a verba de mídia?",
+      "checks": "Se você entende de plano de mídia e sabe controlar o gasto ao longo do mês.",
+      "strong": "“Parto da meta de leads ou vendas e do custo-alvo: a verba é a meta vezes o custo. Divido entre os canais pelo histórico e deixo de 10% a 15% para testes. Toda semana cruzo gasto e resultado e, se houver desvio, realoco entre campanhas. Mando para a liderança, na segunda, a projeção de gasto do fim do mês.”",
+      "topic": "verba e planejamento de mídia"
+    },
+    {
+      "id": "creatives",
+      "kind": "professional",
+      "question": "Como você trabalha os criativos e o que torna um anúncio eficaz?",
+      "checks": "Se você entende a relação entre mensagem, público e etapa do funil.",
+      "strong": "“Começo pelas dúvidas e objeções que chegam por vendas e avaliações. Escrevo de 3 a 5 variações de mensagem: benefício, prova, prazo limitado. Para vídeo e banner, passo ao design um briefing com hipótese e métrica. Escalo os melhores e renovo a cada 3 ou 4 semanas, antes que a fadiga apareça, com frequência acima de 3 ou 4.”",
+      "topic": "criativos e peças publicitárias"
+    },
+    {
+      "id": "retargeting",
+      "kind": "professional",
+      "question": "Como você usa remarketing e a base de clientes?",
+      "checks": "Se você enxerga não só a aquisição, mas também a recompra.",
+      "strong": "“Monto segmentos por comportamento: viu o produto, pôs no carrinho, comprou há um mês. Cada um tem sua mensagem e frequência. Subo a base nas plataformas, respeitando o consentimento, e crio públicos semelhantes aos melhores clientes. Excluo quem acabou de pagar para não gastar à toa. O remarketing leva de 15% a 20% da verba, com retorno 2 a 3 vezes maior que o das campanhas frias.”",
+      "topic": "remarketing e CRM"
+    },
+    {
+      "id": "lead-quality",
+      "kind": "professional",
+      "question": "Há muitos leads, mas vendas reclama da qualidade. O que você faz?",
+      "checks": "Se você responde pelo que acontece depois do lead, e não só até ele.",
+      "strong": "“Peço a extração do CRM com motivo de perda e origem e analiso por campanha e público. Acrescento uma pergunta de qualificação no formulário, excluo posicionamentos e termos que trazem lead lixo e envio conversões offline para as plataformas, para o algoritmo otimizar por venda. Toda semana reviso com vendas de 20 a 30 leads.”",
+      "weak": "“Explico que meu KPI é volume de leads.”",
+      "topic": "qualidade de leads e alinhamento com vendas"
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "Que relatórios você prepara para a liderança ou o cliente?",
+      "checks": "Se você mostra conclusões e decisões, e não tabelas.",
+      "strong": "“Um relatório semanal de uma página: gasto, leads, custo, vendas, desvio da meta e três ações da semana. No mensal, análise por canal, hipóteses e resultados dos testes. O dashboard no Looker Studio atualiza sozinho, e para a liderança mando só as conclusões.”",
+      "topic": "relatórios e dashboards"
+    },
+    {
+      "id": "ad-marking",
+      "kind": "professional",
+      "question": "O que você sabe sobre as regras da publicidade online e como garante a conformidade?",
+      "checks": "Se você conhece as regras de publicidade, de privacidade e das plataformas e os riscos de descumpri-las.",
+      "strong": "“Antes de publicar, confiro se o anúncio é identificado como publicidade, inclusive em conteúdo com creators, se as promessas podem ser comprovadas e se as condições da oferta estão claras, seguindo o CDC e o código do CONAR. Verifico as políticas de cada plataforma para o setor, o consentimento para cookies e listas, conforme a LGPD, e os direitos de imagem e música. Essa conferência faz parte do checklist de lançamento.”",
+      "topic": "conformidade publicitária e LGPD"
+    },
+    {
+      "id": "sudden-drop",
+      "kind": "professional",
+      "question": "O resultado das campanhas despencou numa quarta-feira. O que você faz nas duas primeiras horas?",
+      "checks": "Sangue-frio e ordem de verificação.",
+      "strong": "“Verifico em sequência: se há campanhas pausadas e saldo, se algum anúncio foi reprovado, se o site e o formulário funcionam, se tags e eventos sumiram do analytics. Depois olho causas externas: feriados, concorrentes, mudanças no leilão. Se o problema for da plataforma, abro chamado. Em até uma hora, informo à liderança o que já sei e o que estou verificando.”",
+      "topic": "diagnóstico de queda de resultado"
+    },
+    {
+      "id": "scaling",
+      "kind": "experience",
+      "question": "Conte como você escalou uma campanha mantendo a eficiência",
+      "checks": "Se você sabe crescer sem perder o retorno.",
+      "strong": "“Para uma loja virtual com verba de R$ 30 mil por mês e custo sobre receita de 14%, chegamos em quatro meses a R$ 90 mil com 17%. Aumentava a verba 20% por semana, acrescentava públicos e formatos e calculava à parte o custo marginal. Quando o índice passou de 18%, paramos e voltamos ao nível em que o retorno se mantinha.”"
+    },
+    {
+      "id": "wasted-budget",
+      "kind": "experience",
+      "question": "Conte sobre uma vez em que a verba foi desperdiçada. O que você aprendeu?",
+      "checks": "Maturidade para lidar com erros.",
+      "strong": "“Coloquei no ar uma campanha com público amplo e sem exclusões: em uma semana gastamos R$ 12 mil e vieram leads de baixa qualidade. Parei no terceiro dia depois de conferir com vendas. Hoje começo com limite diário, reviso os primeiros 50 leads com um vendedor e só então sigo.”",
+      "weak": "“Isso nunca aconteceu” ou “A culpa foi do site do cliente”."
+    },
+    {
+      "id": "best-result",
+      "kind": "experience",
+      "question": "Qual você considera seu melhor resultado e o que nele foi feito por você?",
+      "checks": "Impacto financeiro e contribuição pessoal.",
+      "strong": "“Reduzi o custo por lead de um serviço B2B de R$ 210 para R$ 125 em seis meses, com volume 35% maior. Reestruturei as campanhas por termos e segmentos, excluí posicionamentos que traziam leads vazios e implantei o envio de conversões offline. O resultado foi confirmado pelos pagamentos no CRM.”"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "Por que você quer trabalhar com performance justamente aqui?",
+      "checks": "Entendimento do produto, do mercado e das razões do interesse.",
+      "strong": "“Vocês precisam aumentar o fluxo de leads e têm dados e CRM que permitem otimizar por venda. Já trabalhei com um produto parecido e sei quais canais trazem leads qualificados nesse nicho. Quero atuar onde o resultado é medido em vendas, e vejo essas métricas aqui.”"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Por que você quer sair do emprego atual?",
+      "checks": "Se você está indo em direção a algo, e não fugindo de algo.",
+      "strong": "“Levei a mídia até o ponto em que o crescimento é limitado pelo mercado. Quero trabalhar com verbas maiores, vários canais e mensuração de ponta a ponta. Vejo aqui desafios para crescer em escala e em especialidade.”",
+      "weak": "“Pagam pouco e não liberam verba.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Qual é a sua pretensão salarial?",
+      "checks": "Se você conhece o mercado e como avalia o próprio valor.",
+      "strong": "Apoie-se nas faixas publicadas para sua cidade e nível, considerando o tamanho das verbas que você gere e o formato de contratação. Dê uma faixa e explique: “considero as verbas que administro e o resultado em custo por lead.” Se parte do pagamento depender de resultado, confirme as condições. As faixas por profissão estão na página de salários.",
+      "weak": "“Quanto vocês pagam?” ou um número sem explicação."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Qual métrica mostra melhor a eficiência dos anúncios de uma loja virtual?",
+      "options": [
+        "CTR e número de cliques",
+        "Custo de mídia sobre a receita ou ROAS em relação à meta",
+        "Número de impressões"
+      ],
+      "correct": 1,
+      "explain": "Essas métricas ligam gasto a receita; cliques e impressões só descrevem atividade."
+    },
+    {
+      "question": "Há muitos leads, mas vendas reclama da qualidade. O que você faz?",
+      "options": [
+        "Aumento a verba para gerar ainda mais leads",
+        "Cruzo no CRM os motivos de perda por origem, desligo as fracas e envio conversões offline às plataformas",
+        "Digo que meu trabalho é só gerar leads"
+      ],
+      "correct": 1,
+      "explain": "É preciso responder por vendas, não por leads: a qualidade só aparece no CRM."
+    },
+    {
+      "question": "Qual é a forma certa de testar duas versões de um anúncio?",
+      "options": [
+        "Rodar uma versão por uma semana e depois a outra",
+        "Ao mesmo tempo, em condições iguais, mudando um fator e com conversões suficientes",
+        "Mudar de uma vez texto, imagem e público",
+        "Escolher a que o time gostar mais"
+      ],
+      "correct": 1,
+      "explain": "Condições iguais e um único fator dão um resultado comparável em vez de uma diferença aleatória."
+    },
+    {
+      "question": "O que é indispensável na publicidade online?",
+      "options": [
+        "Apenas aprovar o texto com o cliente",
+        "Identificar o anúncio como publicidade, fazer promessas comprováveis e respeitar as regras das plataformas e a proteção de dados",
+        "Ter um site separado para cada campanha"
+      ],
+      "correct": 1,
+      "explain": "Publicidade disfarçada ou enganosa e uso indevido de dados podem gerar reprovação de anúncios, sanções e dano à marca."
+    },
+    {
+      "question": "O gasto da campanha subiu 40% na semana e os leads ficaram iguais. Por onde você começa?",
+      "options": [
+        "Não mudo nada e espero mais uma semana",
+        "Verifico mudanças nas campanhas, no leilão, nas tags e no site e depois limito a verba dos grupos ineficientes",
+        "Aumento os lances para recuperar posição"
+      ],
+      "correct": 1,
+      "explain": "Primeiro descobrir a causa, depois conter a perda, em vez de gastar mais."
+    }
+  ]
+}

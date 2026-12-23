@@ -1,0 +1,204 @@
+{
+  "slug": "sales-representative-account-executive",
+  "label": "Ejecutivo Comercial",
+  "questions": [
+    {
+      "id": "sales-cycle",
+      "kind": "professional",
+      "question": "Describe tu venta desde el primer contacto hasta el cobro: fases y plazos",
+      "checks": "Si llevas la oportunidad según un proceso y no según el humor del cliente.",
+      "strong": "«Primer contacto, detección de necesidades, cálculo y propuesta comercial, validación con quien decide, contrato, cobro y traspaso a implantación. Mi ciclo va de tres a seis semanas en una venta de 6000 USD. En cada fase sé qué debe pasar para avanzar: por ejemplo, solo preparo el cálculo cuando conozco presupuesto y plazo. Si una oportunidad lleva más de dos semanas en la misma fase, busco la causa o la aparco».",
+      "weak": "«Encuentro un cliente, le cuento el producto y espero su decisión».",
+      "topic": "ciclo de venta completo y embudo"
+    },
+    {
+      "id": "discovery",
+      "kind": "professional",
+      "question": "¿Cómo detectas la necesidad del cliente en la primera reunión?",
+      "checks": "Si sabes escuchar y preguntar en vez de presentar desde el primer minuto.",
+      "strong": "«Empiezo preguntando por la situación: cómo lo resuelven hoy, qué no les convence, qué quieren lograr y qué han probado. Luego profundizo en las consecuencias: cuánto les cuesta el problema en dinero o tiempo. Solo entonces hablo de nuestra solución, y solo de lo que toca su problema. Al final dejo fijados los pasos: qué haré yo, qué hará el cliente y para cuándo».",
+      "weak": "«Cuento quiénes somos, enseño la presentación y el cliente hace preguntas».",
+      "topic": "detección de necesidades"
+    },
+    {
+      "id": "objections",
+      "kind": "professional",
+      "question": "El cliente dice «es caro». ¿Cómo respondes?",
+      "checks": "Si sabes tratar la objeción de precio y defender el valor.",
+      "strong": "«Aclaro: caro comparado con qué, con su presupuesto o con otra oferta. Si es con otra, reviso qué incluye: plazos, garantías y servicio. Si es con el presupuesto, muestro lo que obtienen en dinero o tiempo. No ofrezco descuento de entrada: puedo cambiar el alcance o las condiciones de pago. En mis ventas el descuento medio no pasa del 5 %».",
+      "weak": "«Digo que nuestra calidad es mejor y por eso cuesta más».",
+      "topic": "tratamiento de objeciones"
+    },
+    {
+      "id": "prospecting",
+      "kind": "professional",
+      "question": "¿Dónde encuentras clientes nuevos cuando no llegan suficientes solicitudes?",
+      "checks": "Si buscas clientes por tu cuenta y con método.",
+      "strong": "«Escribo y llamo a empresas objetivo de una lista que preparo yo. Uso LinkedIn, directorios de empresas, eventos del sector y referencias de clientes actuales. Cada día hago 15 contactos nuevos y a la semana salen dos o tres reuniones. Cerca de una cuarta parte de los clientes nuevos llega por recomendación, y la pido a cada cliente satisfecho».",
+      "weak": "«Espero los leads de marketing y los gestiono».",
+      "topic": "prospección y venta activa"
+    },
+    {
+      "id": "negotiation",
+      "kind": "professional",
+      "question": "¿Cómo llevas la venta hasta la firma cuando el cliente alarga la decisión?",
+      "checks": "Si sabes controlar los plazos de la oportunidad y cerrarla.",
+      "strong": "«Averiguo qué frena: presupuesto, aprobaciones o dudas sobre el producto. Pregunto directamente qué hace falta para decidir antes de fin de mes. Acuerdo el siguiente paso con fecha, por ejemplo una llamada con la dirección financiera el martes. Si el cliente lleva dos semanas en silencio, propongo cerrar la oportunidad con la puerta abierta, y alrededor de 20 de esos clientes han vuelto».",
+      "weak": "«Llamo y pregunto si ya han decidido».",
+      "topic": "negociación y cierre"
+    },
+    {
+      "id": "plan",
+      "kind": "professional",
+      "question": "¿Cómo cumples la cuota de ventas y qué haces si a mitad de mes vas por detrás?",
+      "checks": "Si gestionas tu resultado con cifras.",
+      "strong": "«Traduzco la cuota a embudo: cuántas reuniones, propuestas y cierres necesito para la facturación. Cada semana reviso lo que hay en curso. Si a mitad de mes voy un 40 % por debajo, miro qué falta: reuniones o conversión. Si faltan reuniones, aumento la prospección; si la conversión es baja, analizo las últimas ventas perdidas. Llevo seis trimestres cumpliendo al menos el 100 %».",
+      "topic": "cumplimiento de la cuota"
+    },
+    {
+      "id": "lost-deal",
+      "kind": "experience",
+      "question": "Háblame de una venta grande que perdiste. ¿Qué aprendiste?",
+      "checks": "Honestidad y capacidad de sacar conclusiones.",
+      "strong": "«Una venta de 25.000 USD: llegamos a la final y perdimos por precio. Después llamé al cliente y supe que lo decisivo no fue el precio, sino que la competencia tenía una implantación lista en dos semanas. Añadimos a la propuesta un piloto de un mes. Desde entonces el piloto ayuda a ganar en casos parecidos»."
+    },
+    {
+      "id": "crm",
+      "kind": "professional",
+      "question": "¿En qué CRM has trabajado y qué registras sin falta?",
+      "checks": "Disciplina de registro: la dirección y tú veis las oportunidades.",
+      "strong": "«He trabajado con Salesforce, Pipedrive y HubSpot. Registro cada reunión y llamada el mismo día, y cada oportunidad tiene importe, fecha del siguiente paso y probabilidad. Los viernes limpio mi cartera: cuáles se han parado y a quién hay que llamar. Mi responsable ve la previsión en el embudo y puede fiarse de ella».",
+      "topic": "CRM"
+    },
+    {
+      "id": "proposal",
+      "kind": "professional",
+      "question": "¿Cómo preparas la propuesta comercial y la presentación del producto?",
+      "checks": "Si hablas de beneficios para el cliente y no de una lista de características.",
+      "strong": "«Redacto la propuesta después de la reunión y a medida: primero su problema con sus palabras, luego solución, precio, plazo y pasos. Una o dos páginas, sin frases genéricas. No la envío sin más: la repasamos en una llamada para oír las dudas en el momento. Después fijo una fecha de respuesta».",
+      "weak": "«Envío la lista de precios estándar y la presentación corporativa».",
+      "topic": "propuestas comerciales y presentaciones"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "¿Qué ingresos esperas y qué opinas de un esquema con comisiones?",
+      "checks": "Si tus expectativas son realistas y estás dispuesto a cobrar según resultados.",
+      "strong": "«Acepto un esquema de fijo más comisión porque confío en mis resultados. Doy un rango apoyado en los rangos publicados para mi nivel y en mis cifras: facturación de los últimos años y cumplimiento de cuota. Pido que me expliquen cómo se calcula la comisión, de qué depende la cuota y cuánto gana una persona media del equipo a los seis meses. Los rangos de la profesión están en la página de salarios».",
+      "weak": "«Lo máximo posible» o «Dígame usted cuánto pagan»."
+    },
+    {
+      "id": "why-sales",
+      "kind": "motivation",
+      "question": "¿Por qué te dedicas a las ventas y qué te gusta de ellas?",
+      "checks": "Si la profesión encaja contigo y tienes motivación propia.",
+      "strong": "«Me gusta que el resultado se vea en cifras: muchas reuniones se convierten en ventas. Me gusta entender el negocio del cliente y descubrir qué le importa. Disfruto las ventas complejas en las que hay que convencer a varias personas. Quiero crecer en venta de producto, por eso me interesan ustedes».",
+      "weak": "«En ventas se gana mucho»."
+    },
+    {
+      "id": "decision-maker",
+      "kind": "professional",
+      "question": "¿Cómo llegas a la persona que decide la compra?",
+      "checks": "Si sabes trabajar con varios participantes en la decisión.",
+      "strong": "«En la primera reunión pregunto quién más participa en la decisión y cómo suelen aprobar compras así. Si interviene alguien de dirección, pido que me lo presenten o que asista a la siguiente llamada. Preparo para mi contacto un resumen breve que pueda enseñar. Con varios participantes hago un mapa: qué interesa y qué duda tiene cada uno».",
+      "topic": "acceso a quien decide"
+    },
+    {
+      "id": "repeat-sales",
+      "kind": "professional",
+      "question": "¿Cómo trabajas con los clientes después de la primera venta?",
+      "checks": "Si haces crecer al cliente o te olvidas tras el cobro.",
+      "strong": "«Tras el cobro traspaso el cliente a implantación y sigo yo el arranque. Al mes llamo para saber cómo va y a los tres propongo hablar de nuevas necesidades. Cerca de un tercio de mi facturación es venta recurrente. Para cada cliente tengo en el CRM la fecha del siguiente contacto y el motivo».",
+      "topic": "venta recurrente y cartera de clientes"
+    },
+    {
+      "id": "forecast",
+      "kind": "professional",
+      "question": "¿Cómo prevés qué oportunidades se cerrarán este mes?",
+      "checks": "Si tu previsión es honesta y fiable.",
+      "strong": "«Las evalúo con criterios, no con sensaciones: hay presupuesto, el cliente conoce el precio, hay fecha de decisión y el contrato está revisado. Una oportunidad sin fecha del siguiente paso no entra. En los últimos tres meses mi previsión se desvió del real como mucho un 10 %».",
+      "topic": "previsión de ventas"
+    },
+    {
+      "id": "biggest-deal",
+      "kind": "experience",
+      "question": "Háblame de la venta más grande que has cerrado",
+      "checks": "Tamaño, tu papel y capacidad de explicar cómo se logró.",
+      "strong": "«Un contrato de 60.000 USD con una empresa industrial. Ciclo de 11 semanas, con dirección técnica, compras y dirección financiera en la decisión. Hice tres reuniones con distintas personas, organicé un piloto en una planta y después acordé el contrato. Se firmó en plazo y el cliente lo renovó un segundo año»."
+    },
+    {
+      "id": "missed-plan",
+      "kind": "experience",
+      "question": "Háblame de una etapa en la que no llegaste a la cuota. ¿Qué cambiaste?",
+      "checks": "Capacidad de analizar tu propio resultado.",
+      "strong": "«Un trimestre me quedé en el 68 %: el mercado cayó y yo seguía con la lista antigua. Revisé el embudo y vi que había reuniones de sobra, pero demasiadas en un sector que frenaba compras. Pasé a otros dos sectores y el trimestre siguiente volví al 105 %»."
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "¿Por qué quieres vender precisamente nuestro producto?",
+      "checks": "Si has estudiado la empresa y sus clientes y crees en el producto.",
+      "strong": "«Venden una solución para la contabilidad de pequeñas empresas, y he trabajado tres años con ese público y conozco sus problemas. Me gusta que tengan precio claro y periodo de prueba, eso facilita la primera venta. He visto tres de sus casos de éxito y entiendo con qué clientes ganan»."
+    },
+    {
+      "id": "documents",
+      "kind": "professional",
+      "question": "¿Cómo llevas la venta tras el sí del cliente: contrato, cobro y documentos?",
+      "checks": "Si llevas la venta hasta el dinero.",
+      "strong": "«Envío el contrato el mismo día del sí, sigo la firma y acuerdo los cambios con el equipo legal en dos días como mucho. Si hay anticipo, controlo el pago y en qué punto está. Solo doy por cerradas las ventas cobradas. Los contratos atascados los reviso con mi responsable para que no se queden parados».",
+      "topic": "contratos y cobro"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "En la primera reunión el cliente pide «cuénteme su producto». ¿Qué haces?",
+      "options": [
+        "Hacer unas preguntas sobre sus retos y hablar de lo que les afecta",
+        "Mostrar la presentación completa con todas las funciones",
+        "Enviar la propuesta comercial y marcharme"
+      ],
+      "correct": 0,
+      "explain": "Enseñar todo antes de entender el problema cansa al cliente. Las preguntas dan material para una presentación certera."
+    },
+    {
+      "question": "«Es caro». ¿La mejor primera reacción?",
+      "options": [
+        "Ofrecer un 10 % de descuento",
+        "Aclarar con qué lo compara el cliente y mostrar lo que obtiene",
+        "Explicar que lo barato siempre es malo"
+      ],
+      "correct": 1,
+      "explain": "Primero hay que saber de qué habla: presupuesto, otra oferta o valor no entendido. Descontar sin eso reduce margen sin asegurar la venta."
+    },
+    {
+      "question": "¿Qué indica una oportunidad bien cualificada en la previsión?",
+      "options": [
+        "El cliente es amable y ha prometido pensarlo",
+        "Se conoce el presupuesto, hay fecha de decisión y se sabe quién decide",
+        "Hemos enviado tres correos"
+      ],
+      "correct": 1,
+      "explain": "La previsión se basa en señales comprobables. La amabilidad y el «lo pensaré» no dicen nada de la probabilidad de cierre."
+    },
+    {
+      "question": "¿Qué conviene responder a «Háblame de tus resultados»?",
+      "options": [
+        "Soy de los mejores comerciales",
+        "En los últimos cuatro trimestres cumplí el 108 % de la cuota, con un ciclo medio de cinco semanas y un tercio de venta recurrente",
+        "Los clientes me valoran"
+      ],
+      "correct": 1,
+      "explain": "Cuota, ciclo y composición de la facturación se pueden comprobar. Las afirmaciones generales no aportan nada a quien contrata."
+    },
+    {
+      "question": "A mitad de mes vas un 40 % por debajo de la cuota. ¿Qué haces primero?",
+      "options": [
+        "Bajar el precio en todas las propuestas",
+        "Esperar a fin de mes",
+        "Revisar el embudo: si faltan reuniones o conversión, y actuar sobre la causa"
+      ],
+      "correct": 2,
+      "explain": "La causa del retraso decide la acción: pocas reuniones exigen prospección; poca conversión, analizar ventas perdidas."
+    }
+  ]
+}

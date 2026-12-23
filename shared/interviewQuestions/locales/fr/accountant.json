@@ -1,0 +1,195 @@
+{
+  "slug": "accountant",
+  "label": "Comptable",
+  "questions": [
+    {
+      "id": "month-close",
+      "kind": "professional",
+      "question": "Expliquez-moi comment vous réalisez la clôture mensuelle.",
+      "checks": "Avez-vous une méthode et des échéances, ou chaque clôture se fait-elle comme elle peut ?",
+      "strong": "« Je réunis les pièces avant le 3 du mois et je fais le 4 les rapprochements avec les principaux tiers. Viennent ensuite les amortissements, la paie, les écritures de régularisation et le contrôle de la balance. Nous clôturions en 10 jours ; avec une check-list et des règles de remise des pièces, nous sommes passés à 6. »",
+      "weak": "« Comme d’habitude : on saisit toutes les pièces et on clôture la période dans le logiciel. »",
+      "topic": "clôture mensuelle"
+    },
+    {
+      "id": "tax-audit",
+      "kind": "professional",
+      "question": "Comment vous préparez-vous à un contrôle fiscal ?",
+      "checks": "Savez-vous quels documents seront demandés et tenez-vous la comptabilité prête à l’avance ?",
+      "strong": "« Chaque trimestre, je rapproche les comptes fiscaux des déclarations et je passe en revue les achats pour repérer les fournisseurs à risque. Je vérifie que le fichier des écritures comptables peut être produit sans anomalie et que les pièces justificatives sont classées. Lors d’une demande, je constitue un dossier avec bordereau et je le transmets dans les délais. Le dernier contrôle s’est terminé sans redressement. »",
+      "topic": "fiscalité et contrôles"
+    },
+    {
+      "id": "erp-1c",
+      "kind": "professional",
+      "question": "Sur quels logiciels comptables avez-vous travaillé et qu’y faisiez-vous vous-même ?",
+      "checks": "Êtes-vous autonome sur l’outil ou vous contentez-vous de saisir des pièces ?",
+      "strong": "« Sage et Cegid, puis SAP à mon dernier poste. Je tiens seul le cycle complet : saisie, clôture mensuelle, déclarations. J’ai paramétré des comptes et des modèles d’écritures, et analysé avec l’informatique les anomalies apparues après des mises à jour. »",
+      "topic": "logiciels comptables"
+    },
+    {
+      "id": "vat-request",
+      "kind": "professional",
+      "question": "Comment répondez-vous à une demande de justification de l’administration sur la TVA ?",
+      "checks": "Respectez-vous les délais et savez-vous trouver vite la cause d’un écart ?",
+      "strong": "« Je réponds dans le délai indiqué. Je commence par rapprocher la TVA déclarée des comptes et des factures concernées pour trouver la cause : facture mal saisie, décalage entre périodes, mauvaise application du régime. Si l’erreur vient de nous, je la régularise ; sinon, j’envoie une explication avec les justificatifs. »",
+      "topic": "TVA"
+    },
+    {
+      "id": "worst-error",
+      "kind": "experience",
+      "question": "Parlez-moi de l’erreur comptable la plus sérieuse que vous ayez trouvée ou commise.",
+      "checks": "Reconnaissez-vous les erreurs et que changez-vous ensuite ?",
+      "strong": "« Nous avons constaté que, pendant six mois, l’amortissement d’un groupe d’immobilisations avait été calculé sur une mauvaise durée. Nous avons recalculé, passé la correction et rectifié les déclarations concernées. Depuis, un rapprochement mensuel compare le registre des immobilisations aux comptes d’amortissement. »"
+    },
+    {
+      "id": "primary-docs",
+      "kind": "professional",
+      "question": "Comment contrôlez-vous les pièces reçues d’un fournisseur ?",
+      "checks": "Voyez-vous les risques fiscaux dans un document, et pas seulement ses mentions ?",
+      "strong": "« Je vérifie les mentions obligatoires, les dates et la cohérence des montants et de la TVA avec la commande ou le contrat. Pour un nouveau fournisseur, je vérifie son immatriculation et son numéro de TVA. Toute facture incomplète ou incohérente repart au demandeur avant comptabilisation, pas après la clôture. »",
+      "topic": "pièces justificatives"
+    },
+    {
+      "id": "deadlines-clash",
+      "kind": "experience",
+      "question": "Comment vous organisez-vous quand plusieurs échéances déclaratives tombent en même temps ?",
+      "checks": "Savez-vous planifier et alerter sur les risques à l’avance ?",
+      "strong": "« Je tiens un calendrier des échéances sur le trimestre et je commence par les déclarations dont les pénalités sont les plus lourdes. Je confie à l’avance les tâches courantes à un collègue et je les contrôle. Si nous risquons de ne pas tenir, je préviens le chef comptable une semaine avant et je propose ce qui peut être décalé en interne. »"
+    },
+    {
+      "id": "ifrs",
+      "kind": "professional",
+      "question": "Dans votre pratique, qu’est-ce qui distingue les normes françaises des IFRS ?",
+      "checks": "Comprenez-vous d’où viennent les retraitements, au-delà du nom des normes ?",
+      "strong": "« Je réalisais le passage aux IFRS chaque trimestre. Les principaux retraitements : les pertes de crédit attendues, les dépréciations d’actifs, le chiffre d’affaires selon IFRS 15, les contrats de location selon IFRS 16 et les impôts différés. Je tiens un tableau de passage pour que l’auditeur suive le chemin des comptes sociaux aux comptes IFRS. »",
+      "topic": "IFRS et normes"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Pourquoi quittez-vous votre poste actuel ?",
+      "checks": "Fuyez-vous des problèmes que vous retrouverez ici ?",
+      "strong": "« La mission pour laquelle on m’avait recruté est accomplie : la comptabilité a migré sur le nouveau logiciel et la clôture est passée de 10 à 6 jours. Je veux maintenant travailler sur les IFRS et la consolidation, et mon entreprise actuelle n’en a pas. » Sans reproches envers l’ancien responsable."
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Quelles sont vos prétentions salariales ?",
+      "checks": "Connaissez-vous le marché et entrez-vous dans le budget ?",
+      "strong": "Un chiffre ou une fourchette resserrée, en brut annuel, appuyés sur le marché et vos résultats : « À partir de X, dans les fourchettes publiées pour mon niveau, et la clôture en 6 jours fait partie de mes résultats. » Les fourchettes par métier figurent sur la page des salaires."
+    },
+    {
+      "id": "banks",
+      "kind": "professional",
+      "question": "Comment organisez-vous le travail avec les banques et la trésorerie ?",
+      "checks": "Comprenez-vous le prévisionnel de trésorerie et le contrôle des flux, et pas seulement les écritures ?",
+      "strong": "« Je tiens un échéancier de trésorerie à deux semaines, je rapproche les relevés chaque jour et les plafonds de paiement sont fixés avec le directeur financier. Je vérifie tout changement de coordonnées bancaires d’un fournisseur avant de payer et je prépare les documents demandés par la banque sans attendre l’échéance. »",
+      "topic": "banque et paiements"
+    },
+    {
+      "id": "payroll",
+      "kind": "professional",
+      "question": "Comment contrôlez-vous la paie et les cotisations avant le versement ?",
+      "checks": "Voyez-vous les risques d’erreur sur les salaires et les cotisations ?",
+      "strong": "« Je rapproche les temps de travail et les variables avec les bulletins, je compare le total au mois précédent et j’analyse chaque écart de plus de 10 %. Je contrôle les taux et les plafonds de cotisations, puis la cohérence de la DSN avant son envoi. »",
+      "topic": "paie et cotisations"
+    },
+    {
+      "id": "audit",
+      "kind": "professional",
+      "question": "Comment travaillez-vous avec les commissaires aux comptes ?",
+      "checks": "Savez-vous préparer les éléments et défendre un choix comptable ?",
+      "strong": "« Je prépare à l’avance le dossier demandé : justifications de comptes, rapprochements, principes comptables. Je discute les points sensibles avec le chef comptable avant la réunion, pour arriver avec des documents et pas avec une opinion. »",
+      "topic": "audit"
+    },
+    {
+      "id": "automation",
+      "kind": "professional",
+      "question": "Qu’avez-vous automatisé vous-même en comptabilité ?",
+      "checks": "Cherchez-vous à réduire le travail manuel ?",
+      "strong": "« Nous avons mis en place l’import des relevés bancaires et le lettrage automatique des règlements. La saisie manuelle a été divisée par trois et les erreurs sur les comptes clients ont presque disparu. »",
+      "topic": "Excel et automatisation"
+    },
+    {
+      "id": "fixed-assets",
+      "kind": "professional",
+      "question": "Comment suivez-vous les immobilisations ?",
+      "checks": "Connaissez-vous tout le cycle, de l’entrée à la sortie ?",
+      "strong": "« J’enregistre l’immobilisation sur la base de la facture et de la validation interne, je fixe la durée d’amortissement selon l’usage prévu et je rapproche chaque mois le registre avec les comptes. Une fois par an, je fais un inventaire avec procès-verbal, et je comptabilise les sorties avec leur résultat. »"
+    },
+    {
+      "id": "inventory",
+      "kind": "experience",
+      "question": "Racontez un inventaire que vous avez mené.",
+      "checks": "Allez-vous jusqu’aux écritures, et pas seulement jusqu’au procès-verbal ?",
+      "strong": "« Avant la clôture annuelle, j’ai mené l’inventaire du stock et des comptes de tiers : nous avons trouvé un manquant de 2 000 € et deux créances oubliées. Le manquant a été comptabilisé en perte après décision de la direction, les créances ont été recouvrées et les écarts enregistrés avant l’arrêté des comptes. »"
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "Quelles déclarations et quels états avez-vous établis vous-même ?",
+      "checks": "Prenez-vous en charge un domaine en entier ou préparez-vous seulement les données ?",
+      "strong": "« J’ai établi les déclarations de TVA, les acomptes et le solde d’impôt sur les sociétés, la DSN et la liasse fiscale. Avant envoi, je vérifie les contrôles de cohérence ; sur la dernière année, aucune erreur n’a donné lieu à une demande de l’administration. »"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Où vous voyez-vous dans trois ans ?",
+      "checks": "Votre projet correspond-il à ce que l’entreprise peut offrir ?",
+      "strong": "« Je veux prendre en charge les IFRS et évoluer vers un poste d’adjoint au chef comptable. Vous publiez des comptes en IFRS et votre groupe grandit : c’est précisément l’expérience qui me manque. »"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "« Pourquoi quittez-vous votre poste actuel ? » Quelle réponse est la plus solide ?",
+      "options": [
+        "Mon chef ne me reconnaît pas et mon salaire n’a pas bougé depuis trois ans",
+        "La mission pour laquelle on m’avait recruté est accomplie : la comptabilité a migré sur un nouveau logiciel. Je veux travailler au sein d’un groupe",
+        "J’ai envie d’essayer autre chose"
+      ],
+      "correct": 1,
+      "explain": "Elle montre un résultat et parle de l’avenir, pas de rancœurs. Des plaintes sur un responsable alertent tout employeur."
+    },
+    {
+      "question": "« Quelles sont vos prétentions salariales ? »",
+      "options": [
+        "Une fourchette conforme au marché pour mon niveau, appuyée sur un résultat : la clôture mensuelle en 6 jours",
+        "Ce que vous proposerez",
+        "Le plus possible"
+      ],
+      "correct": 0,
+      "explain": "La fourchette s’appuie sur le marché et sur votre résultat. « Ce que vous proposerez » laisse toute la négociation à l’employeur."
+    },
+    {
+      "question": "« Parlez-moi d’un contrôle fiscal difficile. »",
+      "options": [
+        "Chez nous, les contrôles se passaient normalement",
+        "Le fisc cherche toujours la petite bête",
+        "On nous a demandé les justificatifs de TVA d’un trimestre. J’ai constitué le dossier en 5 jours et expliqué 14 écarts : aucun redressement"
+      ],
+      "correct": 2,
+      "explain": "Une réponse selon la méthode STAR : situation, tâche, action et résultat chiffré."
+    },
+    {
+      "question": "« Comment organisez-vous la clôture mensuelle ? »",
+      "options": [
+        "Je fais ce que dit le chef comptable",
+        "Selon un planning : pièces avant le 3, rapprochements le 4, puis régularisations et contrôle de la balance. Le délai est passé de 10 à 6 jours",
+        "Je clôture quand toutes les pièces sont arrivées"
+      ],
+      "correct": 1,
+      "explain": "Un processus et un résultat mesurable montrent que vous pilotez les délais au lieu de les subir."
+    },
+    {
+      "question": "« Pourquoi voulez-vous travailler chez nous ? »",
+      "options": [
+        "Vous êtes un groupe qui change de logiciel comptable, et j’ai déjà mené une migration de ce type",
+        "Vos horaires me conviennent",
+        "J’ai besoin d’un emploi stable"
+      ],
+      "correct": 0,
+      "explain": "Vous reliez votre expérience à un enjeu de l’entreprise. La réponse sur les horaires ne parle que de vous."
+    }
+  ]
+}

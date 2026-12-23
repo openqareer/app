@@ -1,0 +1,200 @@
+{
+  "slug": "ux-ui-designer",
+  "label": "UX/UI Designer",
+  "questions": [
+    {
+      "id": "portfolio-case",
+      "kind": "experience",
+      "question": "Erzählen Sie von einem Projekt aus Ihrem Portfolio: Aufgabe, Ihre Rolle, Entscheidungen und Ergebnis",
+      "checks": "Ob Sie Design als Problemlösung sehen und nicht als Reihe von Screens und den eigenen Beitrag vom Teamergebnis trennen.",
+      "strong": "„Aufgabe war, die Abbrüche beim Bestellen in einer Liefer-App zu senken: Von 100, die den Warenkorb erreichten, bestellten 54. Ich habe fünf Interviews geführt und Session-Aufzeichnungen angesehen: Die Nutzer scheiterten beim Adressschritt. Wir haben das Formular vereinfacht, Hinweise und Autovervollständigung ergänzt. Die Conversion stieg in einem Monat auf 63 %, geprüft an der Hälfte des Traffics. Ich war für Research und Design verantwortlich, die Entwicklung leitete der Android-Lead.“",
+      "weak": "„Ich habe eine schöne Oberfläche gezeichnet, dem Auftraggeber hat sie gefallen.“"
+    },
+    {
+      "id": "research",
+      "kind": "professional",
+      "question": "Wie untersuchen Sie Nutzer und welche Research-Methoden setzen Sie ein?",
+      "checks": "Ob Sie sich auf Daten über Nutzer stützen und nicht auf den eigenen Geschmack.",
+      "strong": "„Die Methode richtet sich nach der Frage: Interviews, um Motive zu verstehen, Usability-Tests am Prototyp, um eine Lösung zu prüfen, Analytics und Session-Aufzeichnungen, um Stolperstellen zu finden. Für Interviews reichen fünf bis acht Personen aus der Zielgruppe, und ich bereite vorab einen Leitfaden vor. Die Ergebnisse fasse ich in einem kurzen Bericht mit Zitaten und Prioritäten zusammen.“",
+      "weak": "„Research ist teuer, ich verlasse mich auf Erfahrung und Trends.“",
+      "topic": "User Research"
+    },
+    {
+      "id": "figma",
+      "kind": "professional",
+      "question": "Wie arbeiten Sie in Figma und wie organisieren Sie Dateien, Komponenten und die Übergabe an die Entwicklung?",
+      "checks": "Ob Sie das Werkzeug auf dem Niveau beherrschen, das ein Team braucht, und nicht nur Screens zeichnen.",
+      "strong": "„Ich nutze Auto Layout, Komponenten mit Varianten und Variablen für Farben, Abstände und Themes. Die Dateien sind nach Produkten und Zuständen gegliedert: Zu jedem Screen gibt es Leerzustand, Laden und Fehler. Übergabereife Designs markiere ich, lege eine Beschreibung des Verhaltens bei und hinterlasse Kommentare. Seit die Entwicklung den Dev Mode nutzt, gibt es im Chat etwa halb so viele Rückfragen.“",
+      "topic": "Figma und Werkzeuge"
+    },
+    {
+      "id": "design-system",
+      "kind": "professional",
+      "question": "Wie haben Sie ein Designsystem aufgebaut oder weiterentwickelt?",
+      "checks": "Ob Sie wiederverwendbare Lösungen bauen und sich mit der Entwicklung abstimmen.",
+      "strong": "„Ich habe mit einem Audit begonnen und 23 Button-Varianten und 14 Grautöne gefunden. Ich habe Tokens, Basiskomponenten und Regeln angelegt und mit dem Frontend-Lead eine einzige Quelle der Wahrheit im Code vereinbart. Nach einem halben Jahr entstanden 80 % der Screens aus Komponenten, und die Zeit für einen neuen Screen sank um etwa ein Drittel. Alle zwei Wochen reviewen wir neue Komponenten.“",
+      "weak": "„Ein Designsystem ist eine Sammlung schöner Buttons in Figma.“",
+      "topic": "Designsysteme"
+    },
+    {
+      "id": "ux-process",
+      "kind": "professional",
+      "question": "Beschreiben Sie Ihren Prozess von der Aufgabe bis zur fertigen Lösung",
+      "checks": "Ob Sie einen bewussten Prozess haben, den Sie an Termine und Aufgabe anpassen können.",
+      "strong": "„Ich kläre Ziel und Erfolgsmetrik, sehe mir Kontext und Daten an, formuliere Hypothesen, erstelle Flows und Low-Fidelity-Varianten, teste mit Nutzern und arbeite erst danach die visuelle Seite aus. Bei kleinen Aufgaben verkürze ich auf den Test einer Hypothese am Prototyp in zwei bis drei Tagen. Gibt es gar keine Zeit, halte ich die Risiken fest: was wir nicht prüfen konnten.“",
+      "topic": "UX-Prozess und Prototyping"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Wie messen Sie den Erfolg einer Designentscheidung?",
+      "checks": "Ob Sie Design mit Produktkennzahlen verbinden.",
+      "strong": "„Vor Beginn vereinbare ich mit dem Product Management die Metrik: Conversion eines Schritts, Zeit für die Aufgabe, Fehlerquote, Zufriedenheit. Nach dem Start vergleiche ich vorher und nachher per A/B-Test, wenn der Traffic reicht, sonst über Kohorten. Nach dem neuen Onboarding stieg der Anteil derer, die die erste Aktion erreichten, von 41 auf 58 %, und das habe ich in die Projektauswertung aufgenommen.“",
+      "weak": "„Wenn es den Nutzern gefällt, ist alles gut.“",
+      "topic": "Kennzahlen und A/B-Tests"
+    },
+    {
+      "id": "accessibility",
+      "kind": "professional",
+      "question": "Wie berücksichtigen Sie Barrierefreiheit und Responsivität?",
+      "checks": "Ob Sie an alle Nutzer und Geräte denken.",
+      "strong": "„Ich prüfe den Kontrast nach WCAG: mindestens 4,5 zu 1 für Fließtext. Touch-Ziele auf Mobilgeräten sind mindestens 44 Pixel groß, die Oberfläche lässt sich per Tastatur bedienen und bleibt bei vergrößerter Schrift lesbar. Designs erstelle ich für mehrere Breiten und prüfe sie auf echten Geräten. Fehlerzustände beschreibe ich in Worten, nicht nur durch Farbe.“",
+      "topic": "Barrierefreiheit und Responsivität"
+    },
+    {
+      "id": "developer-handoff",
+      "kind": "professional",
+      "question": "Wie arbeiten Sie mit der Entwicklung und was tun Sie, wenn die Umsetzung vom Design abweicht?",
+      "checks": "Ob Sie eine Lösung bis in die Produktion bringen und Kompromisse aushandeln.",
+      "strong": "„Ich zeige der Entwicklung die Entwürfe, bevor sie final sind: Dort erfährt man, was teuer oder unmöglich ist. Die Umsetzung nehme ich mit einer Liste im Tracker ab und trenne Kritisches von Kleinigkeiten. Beeinflusst eine Abweichung die Aufgabe des Nutzers nicht, stimme ich zu und halte die Schuld fest. Zerstört sie den Ablauf, erkläre ich, was der Nutzer erlebt, und vereinbare die Korrektur im nächsten Sprint.“",
+      "weak": "„Die Entwicklung soll es wie im Design bauen, sonst ist es ihr Fehler.“",
+      "topic": "Zusammenarbeit mit der Entwicklung"
+    },
+    {
+      "id": "feedback-stakeholders",
+      "kind": "professional",
+      "question": "Wie vertreten Sie eine Designentscheidung, wenn Auftraggeber oder Führungskraft auf etwas anderem bestehen?",
+      "checks": "Ob Sie mit Daten argumentieren und aus dem Streit keinen Konflikt machen.",
+      "strong": "„Ich frage, welches Problem die Person lösen will, und führe das Gespräch zurück zu Ziel und Metrik. Bleibt sie dabei, schlage ich vor, beide Varianten schnell mit Nutzern oder im A/B-Test zu prüfen. Geht das nicht und schadet die Lösung der Aufgabe nicht, gebe ich nach und halte die Risiken fest. Einmal haben wir so verglichen, und mein Vorschlag schnitt schlechter ab, also wurde er geändert.“",
+      "weak": "„Ich bin vom Fach, also ist meine Lösung besser.“"
+    },
+    {
+      "id": "ui-craft",
+      "kind": "professional",
+      "question": "Wie treffen Sie visuelle Entscheidungen: Typografie, Raster, Farbe, Hierarchie?",
+      "checks": "Ob hinter dem Geschmack eine Grundlage steht: System und Gründe statt persönlicher Vorlieben.",
+      "strong": "„Ich baue die Hierarchie so, dass die wichtigste Aktion in einer Sekunde ohne Hinweise gefunden wird. Ich nutze ein modulares Raster und eine Größenskala und eine begrenzte Palette mit Kontrastprüfung. Für ein Finanzprodukt habe ich zurückhaltende Farben und dichtere Tabellen gewählt, weil die Nutzer stundenlang mit Zahlen arbeiten. Jede Abweichung vom System kann ich mit der Aufgabe des Nutzers begründen.“",
+      "topic": "Visual Design"
+    },
+    {
+      "id": "ai-tools",
+      "kind": "professional",
+      "question": "Wie nutzen Sie KI und neue Werkzeuge in der Designarbeit?",
+      "checks": "Ob Sie die Praxis verfolgen und kritisch bleiben.",
+      "strong": "„KI nutze ich für Entwürfe von UI-Texten, Ideen zum Start und die Auswertung von Interviews, entscheide aber selbst und prüfe die Fakten. Generierte Designs sind für mich Rohmaterial: Ohne Nutzertest und Designsystem taugen sie nicht. Bei Varianten bin ich schneller geworden, an der Prüfung spare ich nicht.“",
+      "weak": "„KI ersetzt Designer, deshalb nutze ich sie nicht“ oder „Ich mache alles mit KI“.",
+      "topic": "KI und neue Werkzeuge"
+    },
+    {
+      "id": "content-ux-writing",
+      "kind": "professional",
+      "question": "Welche Rolle spielen für Sie Texte in der Oberfläche und wie arbeiten Sie damit?",
+      "checks": "Ob Ihnen klar ist, dass eine Oberfläche auch aus Worten besteht.",
+      "strong": "„Ich schreibe die Texte zusammen mit dem Entwurf und setze sie nicht am Ende ein. Ein Button benennt die Handlung statt ‚OK‘, eine Fehlermeldung erklärt, was passiert ist und was zu tun ist. Ton und Begriffe stimme ich mit der Redaktion ab. Als wir ‚Fehler 403‘ durch eine verständliche Erklärung mit erneutem Versuch ersetzt haben, halbierten sich die Supportanfragen zu diesem Screen.“",
+      "topic": "UX Writing"
+    },
+    {
+      "id": "failed-project",
+      "kind": "experience",
+      "question": "Erzählen Sie von einem Projekt oder einer Lösung, die nicht funktioniert hat",
+      "checks": "Ehrlichkeit, Lernfähigkeit und Verantwortung.",
+      "strong": "„Ich habe die Navigation einer App umgebaut und die untere Leiste zugunsten der Einfachheit entfernt. Der Test mit fünf Nutzern lief gut, nach dem Start sanken aber die Aufrufe des wichtigsten Bereichs um 20 %. Wir haben die Leiste zurückgeholt, und seitdem prüfe ich Navigation mit größerer Stichprobe und echten Szenarien statt einzelner Aufgaben.“",
+      "weak": "„Bei mir gab es keine misslungenen Projekte.“"
+    },
+    {
+      "id": "tight-deadline",
+      "kind": "experience",
+      "question": "Erzählen Sie, wie Sie mit engen Terminen und knappen Ressourcen gearbeitet haben",
+      "checks": "Ob Sie priorisieren und die Qualität halten.",
+      "strong": "„Drei Wochen bis zum Start, und Research und alle Screens passten nicht hinein. Ich habe ein Hauptszenario ausgewählt und gründlich gemacht: Prototyp, fünf kurze Tests, Korrekturen. Der Rest entstand aus vorhandenen Komponenten ohne Änderungen. Wir sind pünktlich gestartet und haben die übrigen Screens im nächsten Sprint fertiggestellt.“"
+    },
+    {
+      "id": "why-design",
+      "kind": "motivation",
+      "question": "Warum arbeiten Sie im UX/UI-Design und was interessiert Sie daran am meisten?",
+      "checks": "Echtes Interesse daran, Probleme der Nutzer zu lösen.",
+      "strong": "„Ich mache gern aus einem verworrenen Ablauf einen verständlichen: Wenn Nutzer ohne Hinweise tun, was sie wollten, und man es in den Zahlen sieht. Am meisten schätze ich die Momente im Research, in denen man etwas Unerwartetes über Menschen erfährt. Das Visuelle ist für mich Werkzeug, nicht Selbstzweck.“"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "Warum möchten Sie an unserem Produkt arbeiten?",
+      "checks": "Ob Sie das Produkt kennen und darin echte Aufgaben sehen.",
+      "strong": "„Ich habe Ihre App zwei Wochen genutzt und gesehen, dass die erste Zahlung sechs Schritte braucht, obwohl drei reichen. Mich reizt ein Produkt mit echter Nutzerschaft und Kennzahlen, an denen man Entscheidungen prüfen kann. Meine Erfahrung mit Finanzdienstleistungen hilft mir, schnell loszulegen.“",
+      "weak": "„Mir gefällt Ihre Marke.“"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Warum suchen Sie eine neue Stelle?",
+      "checks": "Ob Sie zu einer Aufgabe hin wechseln und nicht vor einem Konflikt weg.",
+      "strong": "„An meiner jetzigen Stelle habe ich das Designsystem aufgebaut und die Kernszenarien auf die Zielwerte gebracht. Ich möchte an einem komplexeren Produkt mit größerer Nutzerschaft arbeiten, in einem Team mit starkem Design Lead, von dem man lernen kann.“",
+      "weak": "„Meine Lösungen werden nicht geschätzt, die Führungskraft entscheidet alles.“"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welche Gehaltsvorstellung haben Sie?",
+      "checks": "Ob Sie den Markt kennen und das Einkommen mit Ergebnis und Umfang der Arbeit verbinden.",
+      "strong": "Nennen Sie eine Spanne, gestützt auf Ihr Verantwortungsniveau: Führen Sie ein Produkt eigenständig oder erledigen Sie Aufgaben, haben Sie Erfahrung mit Research und Designsystemen? Führen Sie messbare Ergebnisse an. Gehaltsspannen zum Beruf finden Sie auf der Gehaltsseite."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Womit beginnen Sie, wenn ein Auftraggeber bittet: „Machen Sie es schöner“?",
+      "options": [
+        "Sofort ein neues visuelles Konzept vorschlagen",
+        "Klären, welche Aufgabe des Nutzers oder des Geschäfts gelöst werden soll, und eine Metrik vereinbaren",
+        "Ablehnen, bis es einen klaren Auftrag gibt"
+      ],
+      "correct": 1,
+      "explain": "Ohne Ziel und Metrik lässt sich weder eine Lösung wählen noch ein Ergebnis bewerten."
+    },
+    {
+      "question": "Wie viele Testpersonen braucht man meist für einen qualitativen Usability-Test eines Prototyps?",
+      "options": [
+        "Mindestens 500",
+        "Fünf bis acht Personen aus der Zielgruppe",
+        "Kolleginnen und Kollegen aus dem Team genügen"
+      ],
+      "correct": 1,
+      "explain": "Für die wichtigsten Probleme reicht eine kleine Gruppe. Das Team kennt das Produkt und ersetzt die Zielgruppe nicht."
+    },
+    {
+      "question": "Wie zeigt man im Vorstellungsgespräch am besten das Ergebnis der Designarbeit?",
+      "options": [
+        "Die finalen Screens ohne Erläuterung zeigen",
+        "Aufgabe, Metrik vorher und nachher, eigene Entscheidungen und Einschränkungen schildern",
+        "Möglichst viele Projekte zeigen"
+      ],
+      "correct": 1,
+      "explain": "Arbeitgeber stellen Denkweise und Beitrag zum Ergebnis ein, nicht Bilder."
+    },
+    {
+      "question": "Die Umsetzung weicht vom Design ab. Was zeigt Professionalität am stärksten?",
+      "options": [
+        "Pixelgenaue Übereinstimmung verlangen",
+        "Kritisches von Kleinigkeiten trennen und die Korrektur des Kritischen im nächsten Sprint vereinbaren",
+        "Alles ohne Anmerkungen akzeptieren"
+      ],
+      "correct": 1,
+      "explain": "Gute Designer kennen den Preis von Korrekturen und verteidigen, was die Aufgabe des Nutzers betrifft."
+    },
+    {
+      "question": "Welchen Kontrast empfiehlt die WCAG für Fließtext auf Stufe AA?",
+      "options": ["Mindestens 4,5 zu 1", "Mindestens 1,5 zu 1", "Der Kontrast ist nicht geregelt"],
+      "correct": 0,
+      "explain": "Normaler Text braucht auf Stufe AA mindestens 4,5 zu 1, großer Text 3 zu 1."
+    }
+  ]
+}

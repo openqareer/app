@@ -1,0 +1,195 @@
+{
+  "slug": "customer-support-agent",
+  "label": "Customer Support Representative",
+  "questions": [
+    {
+      "id": "angry-customer",
+      "kind": "professional",
+      "question": "A customer writes rudely and demands a refund. How do you reply?",
+      "checks": "Whether you stay calm and solve the problem instead of arguing.",
+      "strong": "“I acknowledge the problem and apologize for the trouble, confirm the order details and say what I'll do and by when. If policy allows a refund, I process it right away. If it doesn't, I explain why and offer what I can do instead.”",
+      "weak": "“I'd say refunds aren't possible under our policy.”",
+      "topic": "complaint handling"
+    },
+    {
+      "id": "unknown-answer",
+      "kind": "professional",
+      "question": "What do you do when you don't know the answer to a customer's question?",
+      "checks": "Whether you avoid making up answers and can use a knowledge base.",
+      "strong": "“I search the knowledge base and ask colleagues. If another team has to answer, I tell the customer when I'll get back to them, and I do, even if I don't have the answer yet. Once I find it, I suggest adding it to the knowledge base.”",
+      "topic": "knowledge base"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Which metrics was your work measured on?",
+      "checks": "Whether you know support metrics and your own results.",
+      "strong": "“First response time, first contact resolution and the customer's rating after the conversation. I had 92% positive ratings against a target of 85%, and my average first response in chat was two minutes.”",
+      "topic": "support metrics"
+    },
+    {
+      "id": "channels",
+      "kind": "professional",
+      "question": "Which channels and systems have you worked with?",
+      "checks": "Whether you're ready for volume across several channels.",
+      "strong": "“Chat, email and phone, up to five chats at once. Zendesk and Intercom for tickets, plus a CRM for customer history. I use templates but always adapt them to the person.”",
+      "topic": "channels and help desk tools"
+    },
+    {
+      "id": "best-case",
+      "kind": "experience",
+      "question": "Tell me about a time you helped a customer more than they expected",
+      "checks": "Whether you care about the customer's outcome rather than closing the ticket.",
+      "strong": "“A customer couldn't pay for an order just before a holiday. It turned out their bank was declining the card because of a limit. I suggested another way to place the order and gave the warehouse a heads-up. The order arrived on time, the customer left a review and came back twice more.”"
+    },
+    {
+      "id": "escalation",
+      "kind": "professional",
+      "question": "When do you escalate a ticket to second-line support or a manager?",
+      "checks": "Whether you know the limits of your authority.",
+      "strong": "“When the resolution is beyond my authority: a technical bug, compensation above my limit, a threat to complain to a regulator. I pass it on with a full description so the customer doesn't have to repeat themselves, and tell them when to expect a reply.”",
+      "topic": "escalation"
+    },
+    {
+      "id": "repeated-issue",
+      "kind": "experience",
+      "question": "You notice many customers writing about the same problem. What do you do?",
+      "checks": "Whether you feed information back to the company.",
+      "strong": "“We got 40 tickets in a week about a delivery error in one region, and I took them to my manager with examples. The problem was fixed and tickets about it halved.”"
+    },
+    {
+      "id": "stress",
+      "kind": "professional",
+      "question": "How do you cope with a heavy workload and unpleasant conversations?",
+      "checks": "Whether you can keep the pace without losing quality.",
+      "strong": "“I work tickets by priority and deadline, not order of arrival. After a tough conversation I take a short break. It helps that I separate a complaint about the company from a judgment of me personally.”",
+      "topic": "resilience under pressure"
+    },
+    {
+      "id": "why-support",
+      "kind": "motivation",
+      "question": "Why do you want to work in support here?",
+      "checks": "Whether you understand the company's product and customers.",
+      "strong": "“I use your service and know the questions customers run into. I like solving people's problems, and here support shapes the product, which is what I want to do next.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you expecting?",
+      "checks": "Whether you know the market and fit the budget.",
+      "strong": "Name a range based on published figures and your schedule: shift work, nights and extra languages usually pay more. See the salary page for ranges for this role."
+    },
+    {
+      "id": "languages",
+      "kind": "professional",
+      "question": "Can you handle customer correspondence in a second language?",
+      "checks": "Whether your language level is good enough for customer work.",
+      "strong": "“Yes, I've spent six months answering European customers in Spanish by chat and email as well as English. For tricky legal wording I check against company templates.”",
+      "topic": "foreign languages"
+    },
+    {
+      "id": "tone",
+      "kind": "professional",
+      "question": "How do you write a reply the customer understands the first time?",
+      "checks": "Whether you can write plainly and to the point.",
+      "strong": "“Short paragraphs, steps in order, no internal jargon. At the end, what happens next and by when.”",
+      "topic": "clear written communication"
+    },
+    {
+      "id": "tech",
+      "kind": "professional",
+      "question": "How do you troubleshoot a customer's technical problem?",
+      "checks": "Whether you can gather the information developers need.",
+      "strong": "“I confirm the device, browser, steps and time and ask for a screenshot. I try to reproduce the issue, and only then pass it on with a full description.”",
+      "topic": "technical support"
+    },
+    {
+      "id": "sales",
+      "kind": "professional",
+      "question": "Do you offer customers additional services?",
+      "checks": "Whether you see chances to help both the company and the customer.",
+      "strong": "“Only if it solves the customer's problem. For example, I suggest the free-delivery subscription to someone who often pays for shipping: it saves them money, and nobody complains about being pushed.”",
+      "topic": "upselling in support"
+    },
+    {
+      "id": "knowledge-base",
+      "kind": "professional",
+      "question": "How do you work with the knowledge base?",
+      "checks": "Whether you help the team, not just yourself.",
+      "strong": "“I answer from the knowledge base, and if an article is missing or outdated, I write or update it myself and send it for review. In one quarter I added 20 articles, and repeat questions on those topics dropped.”"
+    },
+    {
+      "id": "refund",
+      "kind": "professional",
+      "question": "A customer asks for a refund that policy doesn't allow. What do you do?",
+      "checks": "Whether you follow the rules and still look for a solution.",
+      "strong": "“I explain what can be done under the policy and offer what I can: a replacement, a discount or a referral to my manager with my notes. I give a response date and stick to it.”"
+    },
+    {
+      "id": "feedback",
+      "kind": "experience",
+      "question": "Tell me about a time your manager criticized your work",
+      "checks": "Whether you can take feedback and change.",
+      "strong": "“My manager pointed out that my replies were too long. I rewrote my templates to be shorter, and a month later my customer rating went from 4.5 to 4.8.”"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Where do you see yourself in two years?",
+      "checks": "Whether your plan matches what the company can offer.",
+      "strong": "“I want to become a senior representative and train new starters. Your team is growing and has a mentor role, which suits me.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "A customer writes rudely. What's your first step?",
+      "options": [
+        "Ask them to be polite",
+        "Acknowledge the problem, confirm the details and give a time frame for a fix",
+        "Pass them to your manager"
+      ],
+      "correct": 1,
+      "explain": "Customers want to know they've been heard and the problem is being handled."
+    },
+    {
+      "question": "You don't know the answer. What do you tell the customer?",
+      "options": [
+        "That's most likely how it is",
+        "I'll check with my colleagues and get back to you by 3 p.m.",
+        "That's not my area"
+      ],
+      "correct": 1,
+      "explain": "An honest time frame beats a made-up answer."
+    },
+    {
+      "question": "“Tell me about your results”",
+      "options": [
+        "92% positive ratings against an 85% target, first response in chat two minutes",
+        "I always reply politely",
+        "I've never had a complaint"
+      ],
+      "correct": 0,
+      "explain": "Support metrics show quality more precisely than general statements."
+    },
+    {
+      "question": "Lots of customers are reporting the same error. What do you do?",
+      "options": [
+        "Answer each with a template",
+        "Collect examples and take them to your manager so the problem gets fixed",
+        "Nothing; it's not support's job"
+      ],
+      "correct": 1,
+      "explain": "Support is a source of feedback for the whole company."
+    },
+    {
+      "question": "“Why do you want to work in support?”",
+      "options": [
+        "It's easy work",
+        "I like solving people's problems, and here support shapes the product",
+        "I had no other offers"
+      ],
+      "correct": 1,
+      "explain": "Motivation built on the customer's outcome and interest in the product."
+    }
+  ]
+}

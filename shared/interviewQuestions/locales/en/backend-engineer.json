@@ -1,0 +1,212 @@
+{
+  "slug": "backend-engineer",
+  "label": "Backend Engineer",
+  "questions": [
+    {
+      "id": "api-design",
+      "kind": "professional",
+      "question": "How do you design an API that other teams will use?",
+      "checks": "Whether you think about consumers and compatibility or just expose your table structure.",
+      "strong": "“I write the contract in OpenAPI first and agree it with consumers before any code. Errors come in one format with a code and a clear message, and lists use cursor pagination. I don't allow fields to change within an existing version: I add new ones, mark the old ones deprecated and remove them two releases later, once logs show no clients still use them.”",
+      "weak": "“I build the endpoints the frontend asks for, and we write docs later.”",
+      "topic": "API design"
+    },
+    {
+      "id": "slow-query",
+      "kind": "professional",
+      "question": "A database query that took 200 milliseconds now takes 5 seconds. What do you do?",
+      "checks": "Whether you find the cause from the query plan instead of guessing and adding indexes at random.",
+      "strong": "“First I look at what changed: data volume, a release, statistics. Then I run EXPLAIN (ANALYZE, BUFFERS) with real parameters. Usually it's a sequential scan or stale statistics, less often the wrong column order in a composite index. I add the index with CREATE INDEX CONCURRENTLY so writes aren't blocked, and check that other queries on the table haven't slowed down.”",
+      "weak": "“I'd index every column in the WHERE clause.”",
+      "topic": "SQL and query optimization"
+    },
+    {
+      "id": "transactions",
+      "kind": "professional",
+      "question": "How do you keep data consistent when an operation touches several tables or services?",
+      "checks": "Whether you understand transactions, isolation levels and what to do when one transaction can't cover everything.",
+      "strong": "“Within one database everything goes in a single transaction, and I choose the isolation level deliberately: Read Committed by default, Serializable with retries only for money operations. Across services I don't use distributed transactions: I write an event to an outbox table in the same transaction, and a separate process publishes it to the broker. The consumer is idempotent, so redelivery doesn't create a second order.”",
+      "weak": "“I use transactions, so everything stays consistent.”",
+      "topic": "transactions and data integrity"
+    },
+    {
+      "id": "queues",
+      "kind": "professional",
+      "question": "When do you move work to a queue, and how do you handle retries and lost messages?",
+      "checks": "Whether you know how brokers actually behave, not just that Kafka exists.",
+      "strong": "“I queue anything the user doesn't wait for: emails, reports, integrations with slow external systems. I assume at-least-once delivery, so the handler is idempotent and keeps a deduplication key in the database. Failed messages get retries with backoff and a dead letter queue with an alert on its size. Ordering isn't needed everywhere; where it is, I partition by order ID.”",
+      "weak": "“I set up Kafka; it's reliable.”",
+      "topic": "queues and message brokers"
+    },
+    {
+      "id": "caching",
+      "kind": "professional",
+      "question": "How do you decide what to cache, and how do you deal with stale data?",
+      "checks": "Whether you see the cost of a cache or treat it as free speed.",
+      "strong": "“I cache only after measuring: a metric shows the query is hot and the data rarely changes. TTL follows the business: an hour for reference data, a minute for a product page with event-driven invalidation. To avoid a stampede when a key expires, I lock the recompute and add random jitter to TTLs. With Redis I always plan memory and the eviction policy up front.”",
+      "topic": "caching"
+    },
+    {
+      "id": "architecture",
+      "kind": "professional",
+      "question": "Monolith or microservices: how do you make that call?",
+      "checks": "Whether you can weigh the cost of a distributed system rather than follow fashion.",
+      "strong": "“I start with a modular monolith if the team is under 15 people and domain boundaries aren't settled. I split out a service when there's a concrete reason: an independent release cycle, a different load profile or a separate owning team. I know the price: network failures, tracing, contract versioning, harder debugging. At my last company we split out payments because they needed their own audit trail and database, and kept the rest together.”",
+      "weak": "“Microservices scale better, so I use them.”",
+      "topic": "architecture and microservices"
+    },
+    {
+      "id": "incident",
+      "kind": "experience",
+      "question": "Tell me about a production incident you investigated",
+      "checks": "How you act under pressure, and what you change in the system afterwards rather than just patching the symptom.",
+      "strong": "“After a release, order response time went from 300 ms to 4 seconds. I rolled back first, because recovery matters more than finding the cause. Then I found a new query doing N+1 calls to the database on large orders. We wrote a blameless postmortem, added a test on query count and a p95 alert on the endpoint. It didn't happen again.”",
+      "weak": "“Everything went down and we fixed it fast. A colleague who didn't check was to blame.”"
+    },
+    {
+      "id": "observability",
+      "kind": "professional",
+      "question": "How do you find out a service is unhealthy before users do?",
+      "checks": "Whether you practice monitoring and alerting, not just reading logs after a complaint.",
+      "strong": "“Every endpoint has RED metrics: rate, errors, duration percentiles. Alerts are based on SLOs rather than CPU: if more than 5% of the error budget burns in an hour, I get paged. Logs are structured with a request ID, and OpenTelemetry tracing shows which call is slow. There's one on-call dashboard and it loads in ten seconds.”",
+      "weak": "“I check the logs if something happens.”",
+      "topic": "monitoring and observability"
+    },
+    {
+      "id": "testing",
+      "kind": "professional",
+      "question": "How do you test backend code, and which tests give you real confidence?",
+      "checks": "Whether you distinguish tests that catch bugs from tests written for coverage.",
+      "strong": "“I cover business logic with fast unit tests and check database and queue interactions with integration tests in containers using Testcontainers, because database mocks don't catch migration or query problems. I use contract tests at service boundaries and keep end-to-end tests to 5 to 10 core flows. A flaky test gets fixed or deleted within a week.”",
+      "weak": "“We have 90% coverage, that's enough.”",
+      "topic": "testing"
+    },
+    {
+      "id": "security",
+      "kind": "professional",
+      "question": "How do you secure a backend: authentication, authorization, secrets, common vulnerabilities?",
+      "checks": "Whether you know basic security hygiene and apply it in code.",
+      "strong": "“Database queries are always parameterized. I check permissions on the server for each object, not just the endpoint, so nobody can swap in someone else's ID. Access tokens are short-lived and refresh tokens are rotated. Secrets live in a secrets manager, not the repository, dependencies are scanned in CI and public endpoints are rate limited.”",
+      "weak": "“I use JWT, so it's all secure.”",
+      "topic": "security and authorization"
+    },
+    {
+      "id": "stack-depth",
+      "kind": "professional",
+      "question": "Tell me about your main language and framework: what do you know beyond the beginner docs?",
+      "checks": "Depth of tool knowledge: concurrency, memory, runtime behavior.",
+      "strong": "“My main language is Go. I know how goroutines and the scheduler work, how to stop goroutines leaking when a context isn't canceled, and when sync.Pool is worth it and when it isn't. I profile with pprof: on my last service I found unnecessary allocations in serialization and cut p99 in half. I can write Java and Python but don't consider myself strong there.”",
+      "weak": "“I know the language well, I've used it for a long time.”",
+      "topic": "languages and frameworks"
+    },
+    {
+      "id": "legacy",
+      "kind": "experience",
+      "question": "How have you worked with legacy code nobody wanted to touch?",
+      "checks": "Whether you can improve a system gradually and safely instead of demanding a rewrite.",
+      "strong": "“Nobody had touched the discount calculation module in two years. First I wrote characterization tests for its current behavior, odd cases included. Then I extracted an interface and moved the logic piece by piece behind a feature flag, comparing old and new results on mirrored traffic. We replaced it in three months with no discrepancies in production.”",
+      "weak": "“I proposed rewriting everything from scratch.”"
+    },
+    {
+      "id": "containers",
+      "kind": "professional",
+      "question": "What do you know about how your service runs in production: Docker, Kubernetes, CI/CD?",
+      "checks": "Whether you can take a service to production and work out why it behaves oddly in the cluster.",
+      "strong": "“I write multi-stage Dockerfiles with images around 80 MB that don't run as root. In Kubernetes I configure readiness and liveness separately, set memory limits from measurements and handle SIGTERM for graceful shutdown so we don't drop requests during rollouts. The pipeline runs tests, linting and image scanning, then a canary release. I've used Helm and Argo CD but haven't administered the cluster itself.”",
+      "topic": "Docker, Kubernetes and CI/CD"
+    },
+    {
+      "id": "code-review",
+      "kind": "experience",
+      "question": "How do you approach code review, and what do you do when you disagree with a colleague?",
+      "checks": "Teamwork, the ability to argue a point and to take criticism.",
+      "strong": "“In review I look at behavior and risk first: transactions, error handling, migrations. Style I leave to the linter. I phrase comments as questions or with an example. If a disagreement goes past two exchanges, I suggest a 10-minute call and record the decision in the pull request. Recently a colleague showed me an index of mine was redundant, and I removed it.”",
+      "weak": "“I'm usually right, so I don't argue, I just write how it should be done.”"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Why are you looking for a new role?",
+      "checks": "What drives you: growth, the work, money or escaping a problem.",
+      "strong": "“Our system moved into maintenance mode: the work is now mostly patches and dependency updates. I want to build high-load services again, and your project handles tens of thousands of events per second. No complaints about the team; we parted on good terms.”"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Where do you want to grow: deeper as an engineer or toward leadership?",
+      "checks": "Whether your path matches what the company can offer in this role.",
+      "strong": "“For the next two years I want to go deeper into distributed system design and own architecture decisions in my domain. I enjoy mentoring junior engineers, but I don't want people management as my main job yet. If you have a senior or staff track without mandatory management, that suits me.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you expecting?",
+      "checks": "Whether you know the market and can justify the number with experience, not wishes.",
+      "strong": "Name a range anchored in the market and your level: “I've looked at published ranges at your level and I'm aiming for the upper part, since I run a service myself from design to on-call.” Compare with the data on the salary page for this role. Remote work for an employer in another country is a separate case: confirm the currency and the country the contract falls under.",
+      "weak": "“What do you pay?”"
+    },
+    {
+      "id": "concurrency",
+      "kind": "professional",
+      "question": "Two concurrent operations debit the same account. How do you stop the balance going negative?",
+      "checks": "Whether you understand race conditions and how to eliminate them.",
+      "strong": "“There are three options. A pessimistic row lock with SELECT FOR UPDATE: simple and reliable under low contention. Optimistic versioning with a retry on conflict: better when conflicts are rare. Or a conditional UPDATE that checks the balance in the query itself, with a CHECK constraint in the database as a safety net against code bugs. For money I use the last one plus an idempotency key.”",
+      "weak": "“I'd check the balance in code before debiting.”",
+      "topic": "concurrency and locking"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "A query has become slow. What do you do first?",
+      "options": [
+        "Add indexes on every column in the condition",
+        "Run EXPLAIN ANALYZE with real parameters and check what has changed",
+        "Give the database server more power",
+        "Move the data to another database"
+      ],
+      "correct": 1,
+      "explain": "Without the plan you're treating a guess. Extra indexes slow writes, and more hardware only hides the problem for a while."
+    },
+    {
+      "question": "How do you reliably publish an event to a broker after writing to the database?",
+      "options": [
+        "Write to the database, then publish immediately in the same handler",
+        "Publish first, then write to the database",
+        "Write the event to an outbox table in the same transaction and publish it from a separate process"
+      ],
+      "correct": 2,
+      "explain": "A dual write without a shared transaction loses events if something fails between the steps. An outbox makes the write and the event atomic, and an idempotent consumer copes with redelivery."
+    },
+    {
+      "question": "“Tell me about a production incident.” Which answer is stronger?",
+      "options": [
+        "Everything went down, we fixed it fast, the tester was to blame",
+        "I rolled back the release, found an N+1 query, then added a query-count test and a p95 alert",
+        "Nothing serious has ever happened to me"
+      ],
+      "correct": 1,
+      "explain": "A strong answer shows the order of action: restore first, then investigate and change the system. Blaming someone or saying nothing ever happened raises concerns."
+    },
+    {
+      "question": "When is it justified to split out a microservice?",
+      "options": [
+        "Whenever a new module appears in the code",
+        "When there's a concrete reason: independent releases, a different load or a separate owning team",
+        "When a big company did it",
+        "When the team gets tired of the monolith"
+      ],
+      "correct": 1,
+      "explain": "Microservices bring network failures, tracing and contract versioning. That price is worth paying only for a concrete gain."
+    },
+    {
+      "question": "“What salary are you expecting?”",
+      "options": [
+        "A market range for my level, backed by my results",
+        "Whatever you offer",
+        "Whatever my friend at your company gets"
+      ],
+      "correct": 0,
+      "explain": "A range backed by the market and your contribution shows you know your worth. “Whatever you offer” hands the negotiation to the employer."
+    }
+  ]
+}

@@ -1,0 +1,203 @@
+{
+  "slug": "solutions-architect",
+  "label": "Solutions Architect",
+  "questions": [
+    {
+      "id": "requirements",
+      "kind": "professional",
+      "question": "How do you gather requirements and turn them into an architecture?",
+      "checks": "Whether you separate business need from preferred technology and can capture constraints.",
+      "strong": "“I start from the business goal and measurable requirements: load, availability, timeline, budget, regulation. I list non-functional requirements separately, such as 99.9% availability and responses under 300 ms for 95% of requests. Then I offer two or three options with trade-offs and recommend one, so the client chooses knowingly.”",
+      "weak": "“I take the client's wishes and pick the most modern technologies.”",
+      "topic": "requirements analysis"
+    },
+    {
+      "id": "architecture-design",
+      "kind": "professional",
+      "question": "Walk me through how you design the architecture of a new system",
+      "checks": "Whether you take a whole view: components, data, integrations, deployment.",
+      "strong": "“First the context and system boundaries, then key components and data flows, then deployment and operations. For every significant decision I write an ADR: options considered, why this one, and what would make us revisit it. I draw C4 diagrams at three levels so both the business and engineers can follow them.”",
+      "topic": "system architecture design"
+    },
+    {
+      "id": "monolith-vs-micro",
+      "kind": "professional",
+      "question": "Monolith or microservices: how do you decide?",
+      "checks": "Whether you rely on context rather than fashion.",
+      "strong": "“I look at team size, release frequency, how load differs across parts and operational maturity. For 10 developers and one product I'd pick a modular monolith with clear boundaries and extract services as needed. Microservices make sense when teams block each other's releases or parts need different scaling.”",
+      "weak": "“Microservices are always better; it's the modern approach.”",
+      "topic": "microservices and distributed systems"
+    },
+    {
+      "id": "integration",
+      "kind": "professional",
+      "question": "How do you design integration between systems, especially external and legacy ones?",
+      "checks": "Whether you know integration patterns and coupling risks.",
+      "strong": "“I choose by latency and reliability requirements: synchronous REST or gRPC where an immediate answer is needed, a queue such as Kafka or RabbitMQ where delivery and decoupling matter. For a legacy system I add an adapter layer so its quirks don't spread across the landscape. I always build in idempotency and bounded retries.”",
+      "topic": "integrations and APIs"
+    },
+    {
+      "id": "cloud",
+      "kind": "professional",
+      "question": "What experience do you have building in the cloud, and how do you choose between cloud and on-premises?",
+      "checks": "Whether you can weigh cost, vendor dependence and data requirements.",
+      "strong": "“I've worked with AWS and Azure, designing on Kubernetes and managed databases. I decide on three-year total cost of ownership, data residency requirements and lock-in risk. Where data has to stay in a particular region, I choose providers and regions that allow it. Infrastructure is code in Terraform, so environments are reproducible.”",
+      "topic": "cloud platforms"
+    },
+    {
+      "id": "nfr",
+      "kind": "professional",
+      "question": "How do you build scalability, resilience and performance into an architecture?",
+      "checks": "Whether you understand quality attributes and can verify them, not just declare them.",
+      "strong": "“For each quality I set a measurable target and a way to test it. Scalability: load testing at triple the traffic. Resilience: redundancy, quarterly recovery tests and drills where we kill a node. Performance: caching and indexes where profiling shows bottlenecks, not in advance.”",
+      "weak": "“We add more servers and a cache.”",
+      "topic": "scalability and resilience"
+    },
+    {
+      "id": "security",
+      "kind": "professional",
+      "question": "How do you account for security when designing a solution?",
+      "checks": "Whether you design security in from the start rather than after launch.",
+      "strong": "“I start with a threat model: what data there is and who wants it. I design least-privilege access, encryption at rest and in transit, secrets in a vault and audit logs. For personal data I account for applicable data protection requirements and where it's stored. Security checks run in the build pipeline rather than at the end.”",
+      "topic": "security and data protection"
+    },
+    {
+      "id": "data-storage",
+      "kind": "professional",
+      "question": "How do you choose a data store for a task?",
+      "checks": "Whether you know the difference between relational, document, columnar stores and caches.",
+      "strong": "“By access pattern and consistency needs. Transactional data with strict integrity: PostgreSQL. Full-text search: Elasticsearch. Hot cache and sessions: Redis. Analytical queries: ClickHouse or a columnar warehouse. I don't add a database if one we already run can do the job, because every new technology is also operations.”",
+      "topic": "databases and storage"
+    },
+    {
+      "id": "devops",
+      "kind": "professional",
+      "question": "How do you work with development and operations teams so the architecture actually gets built?",
+      "checks": "Whether you can influence without line authority and support a design after sign-off.",
+      "strong": "“I discuss decisions with team leads before they're approved instead of handing them a finished answer. We agree principles and a minimum set of standards and leave the rest to the teams. After launch I join reviews of key changes and compare the real system with the design quarterly. If a team works around a decision, I find where it hurts and change it if needed.”",
+      "weak": "“I approve the architecture and teams implement it.”",
+      "topic": "CI/CD and DevOps"
+    },
+    {
+      "id": "tradeoffs",
+      "kind": "professional",
+      "question": "Tell me about an architecture decision you later reversed or revised",
+      "checks": "Maturity: whether you admit mistakes and learn from them.",
+      "strong": "“We split out a notification service expecting growth that never came. It needed its own deployment, monitoring and on-call despite minimal load. Six months later we folded it back into the core module. Now I tie extracting a service to a specific load threshold or team need, not a guess.”",
+      "weak": "“My decisions were always right; problems came from the implementers.”"
+    },
+    {
+      "id": "stakeholders",
+      "kind": "professional",
+      "question": "How do you explain an architecture decision to the business and leadership?",
+      "checks": "Whether you can translate a technical choice into cost, risk and time.",
+      "strong": "“I talk about consequences, not technology: option A costs 20% more to build but handles five times growth without rework; option B is two months faster but needs part rewritten in a year. I show one diagram on a page and a risk table and ask for a decision by a clear date.”",
+      "topic": "stakeholder communication"
+    },
+    {
+      "id": "presales",
+      "kind": "professional",
+      "question": "How do you contribute to client proposals and estimate time and cost?",
+      "checks": "Whether you estimate honestly and account for risk.",
+      "strong": "“I break the solution into major blocks, estimate each as a range rather than one number and write down risks and assumptions. I add 15–25% contingency depending on uncertainty. If requirements are unclear, I propose a paid discovery phase rather than a fixed price on guesswork.”",
+      "topic": "presales and estimation"
+    },
+    {
+      "id": "tech-debt",
+      "kind": "professional",
+      "question": "How do you decide whether to rewrite, upgrade or keep a legacy system?",
+      "checks": "Whether you can weigh technical debt through cost and risk.",
+      "strong": "“I price keeping it: how much team time goes into support, incidents per quarter, what it blocks. I compare that with incremental migration. I almost never choose a full rewrite; I use the strangler pattern, moving functions behind an interface one at a time and switching off the old part once the new one works. First results show within a quarter.”",
+      "weak": "“Old code should be rewritten from scratch.”",
+      "topic": "migration and modernization"
+    },
+    {
+      "id": "hard-project",
+      "kind": "experience",
+      "question": "Tell me about the most complex project whose architecture you owned",
+      "checks": "Scale, your role and the result.",
+      "strong": "“An order processing platform for three business lines with combined peak load of about 800 requests per second. I designed the split into six services, the event model and a nine-month migration off the monolith without stopping sales. After launch response time halved and releases went from monthly to several a week.”"
+    },
+    {
+      "id": "disagreement",
+      "kind": "experience",
+      "question": "Tell me about a time you disagreed with a team or leadership on architecture",
+      "checks": "Whether you can argue with evidence and accept someone else's decision.",
+      "strong": "“My manager wanted an off-the-shelf platform; I thought it wouldn't handle our scenarios. I built a one-week prototype on real data and showed measurements. The platform failed at twice the planned load, and we chose another approach. Another time my arguments didn't persuade, so I accepted the decision, logged the risks and watched them.”",
+      "weak": "“I'm always right, so things went my way.”"
+    },
+    {
+      "id": "why-architect",
+      "kind": "motivation",
+      "question": "Why did you become an architect rather than stay in development or move into management?",
+      "checks": "A deliberate choice of role.",
+      "strong": "“I like making decisions that affect several teams and the product for years, and owning their consequences. Managing people through hiring and reviews interests me less. It matters to me to stay technical while working with the business.”"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "Why do our company and this challenge appeal to you?",
+      "checks": "Whether you understand the company's technical context and your value.",
+      "strong": "“You're moving from one monolith to several product teams, the same problem I solved at my last company. I want to do it at a different scale. I read your engineering blog, and your stack is close to what I work with.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you expecting?",
+      "checks": "Whether you know the market and tie pay to the scale of decisions.",
+      "strong": "Name a range based on the scale of systems you've owned, the number of teams you've worked with and your experience with the stack. If you're offered a choice between title and pay, clarify the scope: one title can cover very different work. See the salary page for ranges for this role."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Eight developers, one product, a monthly release. Which architecture?",
+      "options": [
+        "Microservices, because they're modern",
+        "A modular monolith with clear boundaries, extracting services when a real need appears",
+        "A backend with no module separation"
+      ],
+      "correct": 1,
+      "explain": "Microservices add operational complexity. For a small team a monolith with boundaries is simpler and cheaper."
+    },
+    {
+      "question": "What's the best way to record a significant architecture decision?",
+      "options": [
+        "Agree verbally in a meeting",
+        "Write an ADR: options, choice, reasons and conditions for revisiting",
+        "Leave a comment in the code"
+      ],
+      "correct": 1,
+      "explain": "An ADR keeps the context. A year later nobody remembers why it was done that way."
+    },
+    {
+      "question": "The client says, “We need high availability.” What do you do?",
+      "options": [
+        "Add a standby server",
+        "Pin down a measurable target: 99.9% or 99.99%, acceptable downtime and the cost of each option",
+        "Promise 100%"
+      ],
+      "correct": 1,
+      "explain": "Without a number you can't design or verify it. Each extra nine makes the solution noticeably more expensive."
+    },
+    {
+      "question": "A large legacy system needs replacing. Which approach is wiser?",
+      "options": [
+        "Stop development and rewrite everything from scratch",
+        "Move functions behind an interface piece by piece and retire old code once the new works",
+        "Leave it as is forever"
+      ],
+      "correct": 1,
+      "explain": "Gradual replacement lowers risk and delivers early. Full rewrites often drag on and lose business knowledge."
+    },
+    {
+      "question": "How should you explain a choice between two solution options to a manager?",
+      "options": [
+        "Describe each option's technology in detail",
+        "Show cost, timeline and risk for both, with your recommendation",
+        "Let the manager pick without explanation"
+      ],
+      "correct": 1,
+      "explain": "A manager needs the consequences: money, time and risk. A list of technologies doesn't help them decide."
+    }
+  ]
+}

@@ -1,0 +1,203 @@
+{
+  "slug": "head-marketing",
+  "label": "Head of Marketing",
+  "questions": [
+    {
+      "id": "strategy",
+      "kind": "professional",
+      "question": "How do you build an annual marketing strategy for a business that's new to you?",
+      "checks": "Whether you start from business goals, customers and positioning rather than a set of channels.",
+      "strong": "“The first month is conversations with sales, customers and the founder, plus a review of revenue and funnel data. Then I set target segments, positioning and 2–3 priorities for the year with numbers, such as raising repeat purchase share and lowering acquisition cost. I choose channels to serve those goals, not the other way around. Each quarter I revisit the plan against actuals.”",
+      "weak": "“I put together a content calendar and switch on social, ads and email.”",
+      "topic": "marketing strategy and positioning"
+    },
+    {
+      "id": "budget",
+      "kind": "professional",
+      "question": "How do you allocate the marketing budget across channels and defend it to finance?",
+      "checks": "Whether you can link spend to results and speak the CFO's language.",
+      "strong": "“I split it three ways: about 70% to core channels with predictable returns, about 20% to experiments and the rest to brand and longer-term bets. For every channel I know cost per lead and per deal, payback and revenue contribution. I show finance budget versus actual monthly and say in advance what I'll cut if a channel doesn't reach target payback within two quarters.”",
+      "topic": "marketing budget and ROI"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Which metrics do you judge marketing by, and what do you show leadership?",
+      "checks": "Whether you measure results in business money rather than reach and likes.",
+      "strong": "“Leadership sees marketing-sourced revenue, qualified leads, customer acquisition cost (CAC), lifetime value (LTV) and payback period. The team watches operational metrics like CTR, CPL and stage conversion. If CAC rises two months running, I break the channel down by segment instead of just cutting budget.”",
+      "weak": "“I track reach, followers and engagement.”",
+      "topic": "marketing metrics (CAC, LTV, CPL)"
+    },
+    {
+      "id": "sales-alignment",
+      "kind": "professional",
+      "question": "How do you set up marketing and sales so leads don't get lost?",
+      "checks": "Whether you own lead quality and share the result with sales.",
+      "strong": "“With the head of sales we define a qualified lead and response times, no more than 15 minutes for a hot inquiry. Weekly we review rejections: reasons, sources, quality. Marketing gets feedback by channel and adjusts targeting. The shared goal is revenue, not lead volume.”",
+      "topic": "sales alignment and lead generation"
+    },
+    {
+      "id": "channels",
+      "kind": "professional",
+      "question": "How do you choose acquisition channels and decide where to grow and what to stop?",
+      "checks": "Whether you decide with data and tests.",
+      "strong": "“For each channel I work out cost per deal and the ceiling for scale. A new channel gets a capped budget for 4–6 weeks with a success criterion set in advance. If it meets it, I double the budget in steps and watch cost. If not, I stop and record the learning so we don't go back to the same idea.”",
+      "topic": "channels: performance, SEO, digital"
+    },
+    {
+      "id": "analytics",
+      "kind": "professional",
+      "question": "How is your analytics set up, and how do you know which channel actually drives sales?",
+      "checks": "Whether you know full-funnel attribution and its limits.",
+      "strong": "“I connect ad platforms, website and CRM with UTMs and IDs to see the path to payment. I use several attribution models and check them against experiments: switch a channel off for part of the audience and see what happens to sales. A dashboard in Looker Studio or Power BI refreshes automatically; manual exports are only for one-off questions.”",
+      "weak": "“I look at the ad platform and web analytics reports.”",
+      "topic": "full-funnel analytics and attribution"
+    },
+    {
+      "id": "brand",
+      "kind": "professional",
+      "question": "How do you build a brand and measure that it helps sales?",
+      "checks": "Whether you can prove the value of brand rather than hide behind “image”.",
+      "strong": "“Quarterly I measure awareness and the share of inquiries that mention us by name: an audience survey plus direct and branded traffic trends. I check how conversion differs for people who knew us before getting in touch. If brand work doesn't show in branded search and inbound after two or three quarters, I rethink messages and channels.”",
+      "topic": "brand and communications"
+    },
+    {
+      "id": "team",
+      "kind": "professional",
+      "question": "How would you structure a marketing team, and whom would you hire first?",
+      "checks": "Whether you understand how roles fit and can hire and develop people.",
+      "strong": "“I look at the funnel bottleneck. If data is missing, I hire an analyst first; if there's no inbound, a performance marketer. For each role I define a three-month outcome and the measures we'll check it against. I hold short one-on-ones every two weeks and a growth review each quarter.”",
+      "topic": "marketing team management"
+    },
+    {
+      "id": "agencies",
+      "kind": "professional",
+      "question": "What do you give to agencies and contractors, and what do you keep in house?",
+      "checks": "Whether you can manage vendors and cost your own team's time.",
+      "strong": "“Strategy, analytics and product work stay in house. One-off and rare tasks, such as video production, complex integrations and peaks, go to vendors. I give an agency KPIs, not just a scope, and each quarter compare it with in-house: if the agency's cost per deal is 30% higher than ours, we change the setup.”",
+      "topic": "agency and vendor management"
+    },
+    {
+      "id": "martech",
+      "kind": "professional",
+      "question": "Which marketing automation tools have you implemented, and why?",
+      "checks": "Whether you use tools for results rather than for their own sake.",
+      "strong": "“I implemented a CRM with automated email sequences and rep notifications and connected call tracking to analytics. I chose by need: first described the scenarios, then compared three services on price and integrations. As a result, inquiries handled within 15 minutes rose from 60% to 90%, and each rep saved a day a week of manual work.”",
+      "topic": "CRM and marketing automation"
+    },
+    {
+      "id": "market-research",
+      "kind": "professional",
+      "question": "How do you study the market and customers before launching a new product or campaign?",
+      "checks": "Whether you rely on facts about the customer rather than your own assumptions.",
+      "strong": "“Three sources: sales and support data, 8–10 in-depth customer interviews plus 3–5 with people who went to competitors, and an analysis of competitor offers. From the interviews I pull reasons for choosing and objections, then validate them with a survey. The output is segments and messages, which I test on a small audience.”",
+      "topic": "market and customer research"
+    },
+    {
+      "id": "content",
+      "kind": "professional",
+      "question": "How do you decide what content you need and measure its return?",
+      "checks": "Whether you tie content to funnel stages and results.",
+      "strong": "“I start with the questions customers ask sales and support and with search queries. Each topic gets a purpose: attract, nurture or help close. I measure not views but the share of inquiries where the person read the piece first, and its contribution to deals. Anything with no return after six months gets rewritten or stops being promoted.”",
+      "topic": "content and social media marketing"
+    },
+    {
+      "id": "launch",
+      "kind": "experience",
+      "question": "Tell me about your most significant product launch or market entry",
+      "checks": "What you personally did and the result in numbers.",
+      "strong": "“We launched a new plan for small businesses. I interviewed 12 customers, proposed positioning around saving their accountant's time and built the funnel: site, demo, trial. In three months we got 420 inquiries and 90 paying customers with acquisition cost on plan. Six months in, I rewrote the messaging after analyzing lost leads.”"
+    },
+    {
+      "id": "failed-campaign",
+      "kind": "experience",
+      "question": "Tell me about a campaign that didn't work. What did you do?",
+      "checks": "Whether you admit mistakes and learn instead of looking for someone to blame.",
+      "strong": "“We put about 20% of the quarterly budget into a display campaign with no measurable goal. Conversion to inquiry came in at a third of what we expected. I stopped it in week three and found the causes: too broad an audience and no link to sales. Now I write down the success criterion and stop threshold before launch.”",
+      "weak": "“That's never happened to me” or “The agency let us down.”"
+    },
+    {
+      "id": "sales-conflict",
+      "kind": "experience",
+      "question": "Sales says the leads are bad and marketing is sure they aren't. How have you resolved disputes like that?",
+      "checks": "Whether you can replace argument with data and reach agreement.",
+      "strong": "“I pulled the last 100 leads by source and tagged them with the head of sales: fit or not, and why. One campaign turned out to deliver leads 30% cheaper but with almost no deals. We retargeted it and left the rest. We agreed a monthly review.”"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "Why do you want to lead marketing here?",
+      "checks": "Whether you've studied the product and market and understand the job.",
+      "strong": "“You're entering new markets, and the team needs a system instead of one-off campaigns. I've built that before and can show how the first year went. I want to lead marketing that's accountable for revenue, and I see that chance here.”"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Why are you leaving your current job?",
+      "checks": "Whether you're moving toward something rather than away.",
+      "strong": "“We did what I was hired for: acquisition cost fell by a third, the processes work and the team runs without me. I want a bigger problem: entering new markets and owning revenue end to end.”",
+      "weak": "“My manager doesn't understand marketing and won't give me budget.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you expecting?",
+      "checks": "Whether you know the market and your expectation fits the scope and budget.",
+      "strong": "Base it on published ranges for your location and team size, taking into account the variable share and the budget you manage. Name a range and explain it: “I'm looking for a base in this range and a bonus tied to revenue or acquisition cost.” See the salary page for ranges for this role.",
+      "weak": "“What do you pay?” or a number with no explanation."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "You're asked to “grow sales through marketing”. Where do you start?",
+      "options": [
+        "Run ads in every channel and see what works",
+        "Analyze the funnel and sales data, find the bottleneck and agree goals with sales",
+        "Refresh the website and visual identity"
+      ],
+      "correct": 1,
+      "explain": "Without knowing where customers drop off, spend grows faster than results."
+    },
+    {
+      "question": "Which metric best shows company leadership what marketing is worth?",
+      "options": [
+        "Social media follower count",
+        "Campaign reach",
+        "Revenue and customer acquisition cost relative to lifetime value (CAC and LTV)",
+        "Number of pieces published"
+      ],
+      "correct": 2,
+      "explain": "Leadership judges money and payback; reach isn't directly tied to revenue."
+    },
+    {
+      "question": "Sales complains about lead quality. What do you do?",
+      "options": [
+        "Show that lead volume has gone up",
+        "Review a sample of leads together with rejection reasons and retune the sources",
+        "Ask sales to work the leads harder"
+      ],
+      "correct": 1,
+      "explain": "Joint tagging replaces argument with data and shows which channels produce deals."
+    },
+    {
+      "question": "What's the right way to launch a new acquisition channel?",
+      "options": [
+        "Put a large budget in at once to get data faster",
+        "Run a capped test with a success criterion and time limit set in advance",
+        "Wait until competitors have worked it out"
+      ],
+      "correct": 1,
+      "explain": "A criterion set before launch stops you justifying a failed channel after the fact."
+    },
+    {
+      "question": "“Tell me about your biggest result”",
+      "options": [
+        "We grew brand awareness",
+        "The team worked very well together",
+        "In a year I took inbound from 30% to 45% of revenue while cutting CAC by 20%"
+      ],
+      "correct": 2,
+      "explain": "Results in business money and your own contribution are what a hiring manager assesses."
+    }
+  ]
+}

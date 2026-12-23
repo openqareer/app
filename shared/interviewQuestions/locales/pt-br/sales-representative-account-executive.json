@@ -1,0 +1,204 @@
+{
+  "slug": "sales-representative-account-executive",
+  "label": "Executivo de Vendas",
+  "questions": [
+    {
+      "id": "sales-cycle",
+      "kind": "professional",
+      "question": "Descreva sua venda do primeiro contato ao pagamento: etapas e prazos",
+      "checks": "Se você conduz o negócio por um processo, e não pelo humor do cliente.",
+      "strong": "“Primeiro contato, diagnóstico, cálculo e proposta comercial, aprovação de quem decide, contrato, pagamento e passagem para a implantação. Meu ciclo vai de três a seis semanas num negócio de R$ 40 mil. Em cada etapa sei o que precisa acontecer para avançar: só monto a proposta depois de saber orçamento e prazo. Se o negócio fica mais de duas semanas na mesma etapa, procuro o motivo ou passo para os adiados.”",
+      "weak": "“Acho o cliente, falo do produto e espero a decisão.”",
+      "topic": "ciclo completo de vendas e funil"
+    },
+    {
+      "id": "discovery",
+      "kind": "professional",
+      "question": "Como você levanta a necessidade do cliente na primeira reunião?",
+      "checks": "Se você sabe ouvir e perguntar em vez de apresentar logo de cara.",
+      "strong": "“Começo com perguntas sobre a situação: como resolvem hoje, o que incomoda, o que querem alcançar, o que já tentaram. Depois investigo o impacto: quanto o problema custa em dinheiro ou tempo. Só então falo da nossa solução, e apenas do que tem a ver com o problema deles. No fim, registro os próximos passos: o que eu faço, o que o cliente faz e até quando.”",
+      "weak": "“Falo da empresa, mostro a apresentação e o cliente faz perguntas.”",
+      "topic": "diagnóstico de necessidades"
+    },
+    {
+      "id": "objections",
+      "kind": "professional",
+      "question": "O cliente diz “está caro”. Como você responde?",
+      "checks": "Se você sabe tratar a objeção de preço e defender o valor.",
+      "strong": "“Pergunto: caro comparado a quê, ao orçamento ou a outra proposta? Se é outra proposta, comparo o que está incluído: prazos, garantias, suporte. Se é o orçamento, mostro o que ganham em dinheiro ou tempo. Não ofereço desconto de cara: posso mudar o escopo ou a condição de pagamento. Nos meus negócios, o desconto médio não passa de 5%.”",
+      "weak": "“Digo que nossa qualidade é melhor e por isso o preço é maior.”",
+      "topic": "contorno de objeções"
+    },
+    {
+      "id": "prospecting",
+      "kind": "professional",
+      "question": "Onde você encontra clientes quando os leads de entrada não bastam?",
+      "checks": "Se você tem autonomia para prospectar e faz isso com método.",
+      "strong": "“Ligo e escrevo para empresas-alvo de uma lista que eu mesmo monto. Uso LinkedIn, bases de CNPJ, eventos do setor e indicações de clientes atuais. São 15 contatos novos por dia e duas ou três reuniões por semana. Cerca de um quarto dos clientes novos vem por indicação, que peço a todo cliente satisfeito.”",
+      "weak": "“Espero os leads do marketing e atendo.”",
+      "topic": "prospecção ativa"
+    },
+    {
+      "id": "negotiation",
+      "kind": "professional",
+      "question": "Como você leva o negócio até a assinatura quando o cliente adia a decisão?",
+      "checks": "Se você controla o prazo do negócio e sabe fechar.",
+      "strong": "“Descubro o que trava: orçamento, aprovação, dúvida sobre o produto. Pergunto direto: o que falta para decidirem até o fim do mês? Combino o próximo passo com data, por exemplo, uma call com a diretoria financeira na terça. Se o cliente some por duas semanas, proponho encerrar e retomar depois, e cerca de 20% desses voltam.”",
+      "weak": "“Ligo e pergunto se já decidiram.”",
+      "topic": "negociação e fechamento"
+    },
+    {
+      "id": "plan",
+      "kind": "professional",
+      "question": "Como você bate a meta e o que faz se no meio do mês está atrás?",
+      "checks": "Se você gerencia o resultado por números.",
+      "strong": "“Desdobro a meta no funil: quantas reuniões, propostas e negócios preciso para chegar ao valor. Toda semana confiro o que está em andamento. Se no meio do mês estou 40% abaixo, vejo o que falta: reuniões ou conversão. Se faltam reuniões, aumento a prospecção; se a conversão está baixa, reviso os últimos negócios perdidos. Nos últimos seis trimestres, fiz pelo menos 100% da meta.”",
+      "topic": "atingimento de metas"
+    },
+    {
+      "id": "lost-deal",
+      "kind": "experience",
+      "question": "Conte sobre um grande negócio que você perdeu. O que você entendeu?",
+      "checks": "Honestidade e capacidade de tirar conclusões.",
+      "strong": "“Um negócio de R$ 160 mil: chegamos à final e perdemos. O cliente tinha citado o preço, mas liguei depois e descobri que o decisivo foi o concorrente entregar a implantação em duas semanas. Colocamos na proposta um piloto de um mês. Desde então, em casos parecidos, o piloto ajuda a ganhar.”"
+    },
+    {
+      "id": "crm",
+      "kind": "professional",
+      "question": "Em qual CRM você trabalhou e o que registra sem falta?",
+      "checks": "Disciplina de registro: os negócios ficam visíveis para a gestão e para você.",
+      "strong": "“Trabalhei com RD Station CRM, Pipedrive e HubSpot. Registro cada reunião e ligação no mesmo dia, e todo negócio tem valor, data do próximo passo e probabilidade. Às sextas, limpo o funil: o que travou e para quem ligar. A gestão vê meu forecast no funil e pode confiar nele.”",
+      "topic": "CRM"
+    },
+    {
+      "id": "proposal",
+      "kind": "professional",
+      "question": "Como você prepara a proposta comercial e a apresentação do produto?",
+      "checks": "Se você fala em benefício para o cliente, e não em lista de recursos.",
+      "strong": "“Escrevo a proposta depois da reunião e para aquele cliente: primeiro o problema com as palavras dele, depois a solução, o preço, o prazo e os passos. Uma ou duas páginas, sem generalidades. Não mando só por e-mail: apresento numa call, para passarmos juntos e ouvir as dúvidas na hora. Depois marco a data do retorno.”",
+      "weak": "“Mando a tabela de preços padrão e a apresentação institucional.”",
+      "topic": "propostas e apresentações comerciais"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Que remuneração você espera e o que acha de um modelo com comissão?",
+      "checks": "Se a expectativa é realista e se você topa ganhar por resultado.",
+      "strong": "“Topo um modelo de fixo mais comissão, porque confio no meu resultado. A faixa que indico se apoia nas faixas publicadas para o meu nível e nos meus números: volume vendido nos últimos anos e atingimento de meta. Peço para explicarem como a variável é calculada, do que depende a meta e quanto ganha, em média, quem está no time há seis meses. As faixas por profissão estão na página de salários.”",
+      "weak": "“Quero o máximo possível” ou “Digam vocês quanto pagam”."
+    },
+    {
+      "id": "why-sales",
+      "kind": "motivation",
+      "question": "Por que você trabalha com vendas e o que gosta nessa área?",
+      "checks": "Se a profissão combina com você e se há motivação própria.",
+      "strong": "“Gosto de ver o resultado em números: mais reuniões, mais negócios. Gosto de entender o negócio do cliente e achar o que é importante para ele. Curto vendas complexas, em que é preciso convencer várias pessoas. Quero crescer em venda de produto, por isso vocês me interessam.”",
+      "weak": "“Vendas dá muito dinheiro.”"
+    },
+    {
+      "id": "decision-maker",
+      "kind": "professional",
+      "question": "Como você chega a quem decide a compra?",
+      "checks": "Se você sabe trabalhar com várias pessoas envolvidas no negócio.",
+      "strong": "“Na primeira reunião, pergunto quem mais participa da decisão e como costumam comprar algo assim. Se a diretoria entra, peço uma apresentação ou a participação na próxima call. Preparo para meu contato um resumo curto que ele possa mostrar à chefia. Quando há vários envolvidos, faço um mapa: o interesse e as dúvidas de cada um.”",
+      "topic": "decisores e venda consultiva"
+    },
+    {
+      "id": "repeat-sales",
+      "kind": "professional",
+      "question": "Como você trabalha a carteira de clientes depois da primeira venda?",
+      "checks": "Se você desenvolve o cliente ou esquece depois do pagamento.",
+      "strong": "“Depois do pagamento, passo o cliente para a implantação e acompanho o início. Em um mês ligo para saber como está indo e, em três, proponho conversar sobre os próximos desafios. Cerca de um terço do meu volume vem de recompra. Cada cliente tem no CRM a data do próximo contato e o motivo.”",
+      "topic": "recompra e gestão de carteira"
+    },
+    {
+      "id": "forecast",
+      "kind": "professional",
+      "question": "Como você prevê quais negócios vão fechar neste mês?",
+      "checks": "Se o seu forecast é honesto e confiável.",
+      "strong": "“Avalio os negócios por critérios, não por intuição: há orçamento, o cliente sabe o preço, há data de decisão, o contrato está alinhado? Negócio sem data do próximo passo não entra no forecast. Nos últimos três meses, minha previsão não se afastou mais de 10% do realizado.”",
+      "topic": "forecast de vendas"
+    },
+    {
+      "id": "biggest-deal",
+      "kind": "experience",
+      "question": "Conte sobre o maior negócio que você fechou",
+      "checks": "Porte, seu papel e a capacidade de explicar como foi feito.",
+      "strong": "“Um contrato de R$ 350 mil com uma indústria. Ciclo de 11 semanas, com direção técnica, compras e direção financeira na decisão. Fiz três reuniões com pessoas diferentes, organizei um piloto em uma unidade e, depois dele, fechei o contrato. Saiu no prazo, e o cliente renovou para o segundo ano.”"
+    },
+    {
+      "id": "missed-plan",
+      "kind": "experience",
+      "question": "Conte sobre um período em que você não bateu a meta. O que você mudou?",
+      "checks": "Capacidade de analisar o próprio resultado.",
+      "strong": "“Num trimestre fiz 68% da meta: o mercado retraiu e eu continuei com a lista antiga. Analisei o funil e vi que havia reuniões suficientes, mas concentradas num segmento que estava segurando compras. Migrei para outros dois segmentos e no trimestre seguinte voltei a 105%.”"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Por que você quer vender justamente o nosso produto?",
+      "checks": "Se você estudou a empresa e os clientes e acredita no produto.",
+      "strong": "“Vocês vendem uma solução para escritórios de contabilidade de pequenas empresas, e trabalhei três anos com esse público e conheço as dores dele. Gostei do preço claro e do período de teste, que facilitam a primeira venda. Vi três cases de vocês e entendo com quais clientes vocês ganham.”"
+    },
+    {
+      "id": "documents",
+      "kind": "professional",
+      "question": "Como você conduz o negócio depois do “sim”: contrato, pagamento, documentos?",
+      "checks": "Se você leva a venda até o dinheiro entrar.",
+      "strong": "“Envio o contrato no dia do aceite, acompanho a assinatura e alinho ajustes com o jurídico em até dois dias. Se há pagamento antecipado, controlo e descubro em que etapa está. Só considero fechado o que foi pago. Contrato que emperra eu levo à minha liderança para não ficar parado.”",
+      "topic": "contratos e pagamento"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Na primeira reunião, o cliente pede: “fale do seu produto”. O que fazer?",
+      "options": [
+        "Fazer algumas perguntas sobre os desafios dele e falar do que tem a ver com eles",
+        "Mostrar a apresentação completa com todos os recursos",
+        "Mandar a proposta comercial e encerrar"
+      ],
+      "correct": 0,
+      "explain": "Mostrar tudo antes de entender o problema cansa o cliente. As perguntas dão material para uma apresentação certeira."
+    },
+    {
+      "question": "“Está caro.” Qual é a melhor primeira reação?",
+      "options": [
+        "Oferecer 10% de desconto",
+        "Entender com o que o cliente compara e mostrar o que ele vai receber",
+        "Explicar que o barato sempre é ruim"
+      ],
+      "correct": 1,
+      "explain": "Primeiro é preciso saber se a questão é orçamento, outra proposta ou valor não percebido. Desconto antes disso corta margem sem garantir a venda."
+    },
+    {
+      "question": "O que indica um negócio bem qualificado no forecast?",
+      "options": [
+        "O cliente é educado e disse que vai pensar",
+        "O orçamento é conhecido, há data de decisão e se sabe quem decide",
+        "Mandamos três e-mails"
+      ],
+      "correct": 1,
+      "explain": "Forecast se faz com sinais verificáveis. Educação e promessa de pensar não dizem nada sobre a chance de fechar."
+    },
+    {
+      "question": "O que é melhor responder a “Fale sobre os seus resultados”?",
+      "options": [
+        "Sou uma das melhores pessoas em vendas",
+        "Nos últimos quatro trimestres fiz 108% da meta, ciclo médio de cinco semanas e um terço do volume em recompra",
+        "Os clientes me valorizam"
+      ],
+      "correct": 1,
+      "explain": "Meta, ciclo e composição do volume podem ser verificados. Afirmações genéricas não ajudam quem contrata."
+    },
+    {
+      "question": "No meio do mês você está 40% atrás da meta. O que fazer primeiro?",
+      "options": [
+        "Baixar o preço em todas as propostas",
+        "Esperar o fim do mês",
+        "Olhar o funil, ver se faltam reuniões ou conversão e agir na causa"
+      ],
+      "correct": 2,
+      "explain": "A causa define a ação: poucas reuniões pedem prospecção; conversão baixa pede análise dos negócios perdidos."
+    }
+  ]
+}

@@ -1,0 +1,195 @@
+{
+  "slug": "accountant",
+  "label": "Accountant",
+  "questions": [
+    {
+      "id": "month-close",
+      "kind": "professional",
+      "question": "Walk me through your month-end close",
+      "checks": "Whether you have a sequence and deadlines, or the close goes differently every time.",
+      "strong": "“I collect invoices and supporting documents by the 3rd and reconcile the main vendor and customer accounts by the 4th. Then depreciation, payroll, accruals, closing entries and a trial balance review. We used to close in 10 days; after introducing a checklist and submission deadlines for documents, we close in 6.”",
+      "weak": "“The usual: we post everything and close the period in the system.”",
+      "topic": "month-end close"
+    },
+    {
+      "id": "tax-audit",
+      "kind": "professional",
+      "question": "How do you prepare for a tax audit?",
+      "checks": "Whether you know which records will be requested and keep the books audit-ready in advance.",
+      "strong": "“Once a quarter I reconcile tax liabilities with what's been filed and paid and review purchases for high-risk vendors. When a request comes in, I assemble the documents against the list, check approvals and details and submit on time. Our last audit ended with no additional assessments.”",
+      "topic": "tax and tax audits"
+    },
+    {
+      "id": "erp-1c",
+      "kind": "professional",
+      "question": "Which accounting systems have you worked in, and what did you do in them yourself?",
+      "checks": "Whether you work in the system independently or only enter documents.",
+      "strong": "“QuickBooks and NetSuite, and SAP in my last role. I handle the full cycle myself: source documents, month-end close, reporting. I've set up GL accounts and journal entry templates and worked through post-update errors with our developer.”",
+      "topic": "accounting systems"
+    },
+    {
+      "id": "vat-request",
+      "kind": "professional",
+      "question": "How do you respond to a tax authority query about a VAT or sales tax discrepancy?",
+      "checks": "Whether you mind the deadlines and can find the cause of a mismatch quickly.",
+      "strong": "“I respond within the stated deadline. First I reconcile our records against the return and the counterparty's details to find the cause: a wrong invoice number, a transaction recorded in a different period or a missing document. If the error is ours, I file an amended return; if not, I send an explanation with supporting documents.”",
+      "topic": "VAT and sales tax"
+    },
+    {
+      "id": "worst-error",
+      "kind": "experience",
+      "question": "Tell me about the most serious accounting error you found or made",
+      "checks": "Whether you admit mistakes and what you change afterwards.",
+      "strong": "“We found that one class of fixed assets had been depreciated over the wrong useful life for six months. We recalculated, booked the correction and amended the tax filing. After that we introduced a monthly reconciliation of the asset register to the depreciation account.”"
+    },
+    {
+      "id": "primary-docs",
+      "kind": "professional",
+      "question": "How do you check invoices and source documents from a vendor?",
+      "checks": "Whether you see the tax and fraud risks in documents, not just the header details.",
+      "strong": "“I check the vendor details, approvals, dates, and that amounts and tax match the contract or purchase order. New vendors are verified against the official business register and their bank details confirmed independently. Anything unapproved or inconsistent goes back to the requester before posting, not after the close.”",
+      "topic": "source documents"
+    },
+    {
+      "id": "deadlines-clash",
+      "kind": "experience",
+      "question": "How do you organize your work when reporting deadlines collide?",
+      "checks": "Whether you can plan and flag risks early.",
+      "strong": "“I keep a quarterly reporting calendar and start with the filings that carry the heaviest penalties. I hand routine work to a colleague ahead of time and review it. If we won't make it, I tell the chief accountant a week in advance and suggest which internal deliverables could move.”"
+    },
+    {
+      "id": "ifrs",
+      "kind": "professional",
+      "question": "In your experience, how do local GAAP and IFRS accounting differ?",
+      "checks": "Whether you understand where adjustments come from, not just the names of the standards.",
+      "strong": "“I prepared the IFRS conversion quarterly. The main adjustments were expected credit loss allowances, impairment, revenue under IFRS 15, leases under IFRS 16 and deferred taxes, depending on how local rules treated each. I keep an adjustment schedule so the auditor can trace the path from the local books to IFRS.”",
+      "topic": "IFRS and accounting standards"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Why are you leaving your current job?",
+      "checks": "Whether you're running from problems that will follow you here.",
+      "strong": "“What I was hired to do is done: we moved to a new accounting system and cut the close from 10 days to 6. Next I want to work on IFRS and consolidation, and my current company has no such need.” No complaints about your former manager."
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you expecting?",
+      "checks": "Whether you know the market and fit the budget.",
+      "strong": "Give one number or a narrow range backed by the market and your results: “From X, which is within published ranges for my level, and I got the close down to 6 days.” See the salary page for ranges for this role."
+    },
+    {
+      "id": "banks",
+      "kind": "professional",
+      "question": "How do you work with banks and treasury?",
+      "checks": "Whether you understand payment schedules and cash control, not just journal entries.",
+      "strong": "“I maintain a payment calendar two weeks ahead, reconcile bank statements daily, and payment limits are agreed with the CFO. I prepare bank compliance documents and foreign-currency paperwork before they're due.”",
+      "topic": "banking and payments"
+    },
+    {
+      "id": "payroll",
+      "kind": "professional",
+      "question": "How do you check payroll and payroll taxes before payment?",
+      "checks": "Whether you see where payroll errors come from.",
+      "strong": "“I match timesheets and HR changes to the pay run, compare totals with last month and investigate every variance over 10%. I check tax and contribution rates and thresholds against current official guidance, then reconcile the filings to the general ledger.”",
+      "topic": "payroll and payroll taxes"
+    },
+    {
+      "id": "audit",
+      "kind": "professional",
+      "question": "How do you work with external auditors?",
+      "checks": "Whether you can prepare supporting material and defend an accounting position.",
+      "strong": "“I prepare the request list in advance: account breakdowns, reconciliations, accounting policies. I discuss judgmental items with the chief accountant before the meeting, so we arrive with documents rather than opinions.”",
+      "topic": "audit"
+    },
+    {
+      "id": "automation",
+      "kind": "professional",
+      "question": "What have you automated in accounting yourself?",
+      "checks": "Whether you look for ways to cut manual work.",
+      "strong": "“We set up bank feed imports and automatic matching of payments to invoices. Manual posting fell to a third of what it was, and errors in customer balances almost disappeared.”",
+      "topic": "Excel and automation"
+    },
+    {
+      "id": "fixed-assets",
+      "kind": "professional",
+      "question": "How do you account for fixed assets?",
+      "checks": "Whether you know the whole cycle, from capitalization to disposal.",
+      "strong": "“I capitalize from the invoice and approval, set useful life according to policy and reconcile depreciation to the asset register every month. Once a year we do a physical verification with a signed report, and disposals are booked with the gain or loss.”"
+    },
+    {
+      "id": "inventory",
+      "kind": "experience",
+      "question": "Tell me about a stock count or balance verification you carried out",
+      "checks": "Whether you carry a reconciliation through to journal entries, not just a count sheet.",
+      "strong": "“Before the annual accounts I ran a warehouse count and a review of receivables and payables: we found a $2,500 shortfall and two forgotten receivables. Management decided how to treat the shortfall, we collected the receivables, and the differences were booked before the accounts were filed.”"
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "Which reports and filings have you submitted yourself?",
+      "checks": "Whether you own an area end to end or only prepare data.",
+      "strong": "“I filed VAT and corporate income tax returns, payroll tax reports and the annual financial statements. Before submitting, I run tie-out checks; in the past year none of my filings drew a query for errors.”"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Where do you see yourself in three years?",
+      "checks": "Whether your plan matches what the company can offer.",
+      "strong": "“I want to own IFRS reporting and grow into a deputy chief accountant role. You report under IFRS and your group is expanding, which is exactly the experience I'm missing.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "“Why are you leaving your current job?” Which answer is strongest?",
+      "options": [
+        "My boss doesn't appreciate me and I haven't had a raise in three years",
+        "What I was hired to do is done: we moved to a new accounting system. Now I want to work with a group of companies",
+        "I want to try something new"
+      ],
+      "correct": 1,
+      "explain": "It shows a result and looks ahead rather than at old grievances. Complaints about a manager put any employer on guard."
+    },
+    {
+      "question": "“What salary are you expecting?”",
+      "options": [
+        "A market range for my level, backed by results such as closing the month in 6 days",
+        "Whatever you offer",
+        "The more the better"
+      ],
+      "correct": 0,
+      "explain": "A range grounded in the market and your results works. “Whatever you offer” hands the negotiation to the employer."
+    },
+    {
+      "question": "“Tell me about a difficult tax audit.”",
+      "options": [
+        "Our audits generally went fine",
+        "Tax inspectors always find something to pick on",
+        "They requested a quarter's VAT records. I compiled the file in 5 days and explained 14 discrepancies, with no additional assessment"
+      ],
+      "correct": 2,
+      "explain": "A STAR answer: situation, task, action and a result with numbers."
+    },
+    {
+      "question": "“How do you organize the month-end close?”",
+      "options": [
+        "I do whatever the chief accountant says",
+        "To a timetable: documents by the 3rd, reconciliations by the 4th, then closing entries and a trial balance review. The close went from 10 days to 6",
+        "I close once all the documents have arrived"
+      ],
+      "correct": 1,
+      "explain": "A process and a measurable result show you manage deadlines instead of waiting for them."
+    },
+    {
+      "question": "“Why do you want to work here?”",
+      "options": [
+        "You're a group of companies moving to a new accounting system. I've been through that kind of migration",
+        "The working hours suit me",
+        "I need a stable job"
+      ],
+      "correct": 0,
+      "explain": "It links your experience to the company's needs. An answer about hours is only about you."
+    }
+  ]
+}

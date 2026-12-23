@@ -1,0 +1,204 @@
+{
+  "slug": "sales-representative-account-executive",
+  "label": "Account Executive",
+  "questions": [
+    {
+      "id": "sales-cycle",
+      "kind": "professional",
+      "question": "Describe your sale from first contact to payment: stages and timing",
+      "checks": "Whether you run deals on a process rather than the customer's mood.",
+      "strong": "“First contact, discovery, pricing and proposal, sign-off with the decision-maker, contract, payment and handoff to delivery. My cycle is three to six weeks for a $15,000 deal. At each stage I know what has to happen to move on: I don't price until I know budget and timing. If a deal sits in one stage for more than two weeks, I find out why or move it to nurture.”",
+      "weak": "“I find a customer, tell them about the product and wait for a decision.”",
+      "topic": "full sales cycle and pipeline"
+    },
+    {
+      "id": "discovery",
+      "kind": "professional",
+      "question": "How do you uncover needs in a first meeting?",
+      "checks": "Whether you can listen and ask questions instead of pitching from the start.",
+      "strong": "“I start with their situation: how they handle it now, what doesn't work, what they want to achieve, what they've tried. Then the consequences: what the problem costs in money or time. Only then do I talk about our solution, and only the parts that touch their problem. I close by agreeing next steps: what I'll do, what they'll do and by when.”",
+      "weak": "“I tell them about the company, show the deck and the customer asks questions.”",
+      "topic": "discovery"
+    },
+    {
+      "id": "objections",
+      "kind": "professional",
+      "question": "The customer says it's too expensive. How do you answer?",
+      "checks": "Whether you can handle a price objection and defend value.",
+      "strong": "“I ask: expensive compared with what, their budget or another offer? If another offer, I check what's in it: timelines, warranty, service. If budget, I show what they'll gain in money or time. I don't offer a discount straight away: I can change the scope or payment terms. My average discount is under 5%.”",
+      "weak": "“I say our quality is better, so the price is higher.”",
+      "topic": "objection handling"
+    },
+    {
+      "id": "prospecting",
+      "kind": "professional",
+      "question": "Where do you find new customers when inbound leads aren't enough?",
+      "checks": "Whether you prospect on your own and do it systematically.",
+      "strong": "“I email and call target companies from a list I build. I use LinkedIn, company databases, industry events and referrals from existing customers. I make 15 new touches a day and get two or three meetings a week. About a quarter of new customers come from referrals, and I ask every happy customer for one.”",
+      "weak": "“I wait for leads from marketing and work them.”",
+      "topic": "outbound selling and prospecting"
+    },
+    {
+      "id": "negotiation",
+      "kind": "professional",
+      "question": "How do you get a deal signed when the customer keeps delaying?",
+      "checks": "Whether you can manage deal timing and close.",
+      "strong": "“I find out what's in the way: budget, approvals, doubts about the product. I ask directly what they'd need to decide by month end. I always agree a dated next step, such as a call with the CFO on Tuesday. If they're silent for two weeks, I suggest closing the deal with the door open, and a good number of those come back.”",
+      "weak": "“I call and ask whether they've decided.”",
+      "topic": "negotiation and closing"
+    },
+    {
+      "id": "plan",
+      "kind": "professional",
+      "question": "How do you hit quota, and what do you do if you're behind mid-month?",
+      "checks": "Whether you manage your results by the numbers.",
+      "strong": "“I turn quota into pipeline: how many meetings, proposals and deals it takes. Weekly I check what's in play. If I'm 40% short mid-month, I look at what's missing, meetings or conversion. Too few meetings means more prospecting; low conversion means reviewing recent lost deals. I've hit at least 100% for the past six quarters.”",
+      "topic": "quota attainment"
+    },
+    {
+      "id": "lost-deal",
+      "kind": "experience",
+      "question": "Tell me about a large deal you lost. What did you learn?",
+      "checks": "Honesty and the ability to draw conclusions.",
+      "strong": "“A $60,000 deal where we reached the final and lost on price. I called the customer afterwards and learned the deciding factor wasn't price but that the competitor could implement in two weeks. We added a one-month pilot to our offer. Since then the pilot has helped win similar deals.”"
+    },
+    {
+      "id": "crm",
+      "kind": "professional",
+      "question": "Which CRM have you used, and what do you always record in it?",
+      "checks": "Record discipline: deals visible to your manager and to you.",
+      "strong": "“Salesforce, HubSpot and Pipedrive. I log every meeting and call the same day, and every deal has an amount, a next-step date and a probability. On Fridays I clean my pipeline: what's stalled, who needs a call. My manager can see my forecast and rely on it.”",
+      "topic": "CRM"
+    },
+    {
+      "id": "proposal",
+      "kind": "professional",
+      "question": "How do you prepare a proposal and product presentation?",
+      "checks": "Whether you speak in customer benefits rather than a feature list.",
+      "strong": "“I write the proposal after the meeting, for that customer: their problem in their words first, then solution, price, timeline and steps. One or two pages, no filler. I don't just email it; I walk through it on a call and hear questions right away. After sending, I set a date for feedback.”",
+      "weak": "“I send the standard price list and company deck.”",
+      "topic": "proposals and presentations"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What earnings are you expecting, and how do you feel about commission?",
+      "checks": "Whether your expectations are realistic and you're willing to work for results.",
+      "strong": "“I'm happy with base plus commission because I'm confident of my results. I base my range on published figures for my level and on my own numbers: revenue over recent years and attainment. I'd ask how commission is calculated, how quota is set and what a typical rep on the team earns after six months. See the salary page for ranges for this role.”",
+      "weak": "“As much as possible” or “You tell me what you pay.”"
+    },
+    {
+      "id": "why-sales",
+      "kind": "motivation",
+      "question": "Why do you work in sales, and what do you enjoy about it?",
+      "checks": "Whether the profession suits you and your motivation is internal.",
+      "strong": "“I like that results show in numbers: more good meetings mean more deals. I like getting to know a customer's business and finding what matters to them. I enjoy complex deals where several people have to be convinced. I want to grow in product sales, which is why you interest me.”",
+      "weak": "“There's good money in sales.”"
+    },
+    {
+      "id": "decision-maker",
+      "kind": "professional",
+      "question": "How do you reach the person who makes the buying decision?",
+      "checks": "Whether you can work with several stakeholders in a deal.",
+      "strong": "“In the first meeting I ask who else is involved and how they make purchases like this. If a manager is involved, I ask for an introduction or to have them on the next call. I prepare a short summary my contact can show them. With several stakeholders I map each one's interests and concerns.”",
+      "topic": "reaching decision-makers"
+    },
+    {
+      "id": "repeat-sales",
+      "kind": "professional",
+      "question": "How do you work with customers after the first deal?",
+      "checks": "Whether you grow accounts or forget them after payment.",
+      "strong": "“After payment I hand the customer to delivery and keep an eye on the launch myself. A month later I call to ask how it's going, and at three months I suggest talking about next needs. About a third of my revenue is repeat business. Every customer has a next contact date and a reason for it in the CRM.”",
+      "topic": "repeat business and account base"
+    },
+    {
+      "id": "forecast",
+      "kind": "professional",
+      "question": "How do you forecast which deals will close this month?",
+      "checks": "Whether your forecast is honest and reliable.",
+      "strong": "“I judge deals on criteria, not feel: is there budget, does the customer understand the price, is there a decision date, is the contract agreed. A deal with no dated next step stays out of the forecast. Over the past three months my forecast was within 10% of actuals.”",
+      "topic": "sales forecasting"
+    },
+    {
+      "id": "biggest-deal",
+      "kind": "experience",
+      "question": "Tell me about the largest deal you've closed",
+      "checks": "Scale, your role and the ability to explain how it was done.",
+      "strong": "“A $150,000 contract with a manufacturer. An 11-week cycle involving the technical director, procurement and CFO. I held three meetings with different people, set up a pilot at one site and agreed the contract after it. The deal closed on time, and the customer renewed for a second year.”"
+    },
+    {
+      "id": "missed-plan",
+      "kind": "experience",
+      "question": "Tell me about a time you missed quota. What did you change?",
+      "checks": "Whether you can analyze your own results.",
+      "strong": "“One quarter I hit 68%: the market dipped and I kept working the old list. I analyzed the pipeline and saw I had enough meetings, but too many in a segment that had frozen purchasing. I moved to two other segments and was back to 105% the next quarter.”"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Why do you want to sell our product?",
+      "checks": "Whether you've studied the company and customers and believe in the product.",
+      "strong": "“You sell to small business finance teams, and I've spent three years with that audience and know their problems. I like your clear pricing and free trial, which makes the first deal easier. I read three of your case studies and understand where you win.”"
+    },
+    {
+      "id": "documents",
+      "kind": "professional",
+      "question": "How do you handle a deal after the customer says yes: contract, payment, paperwork?",
+      "checks": "Whether you take a deal all the way to money.",
+      "strong": "“I send the contract the day they agree, chase the signature myself and turn around redlines with legal within two days. If there's an upfront payment, I track it and find out where it is. I only count paid deals as closed. If contract terms get stuck, I take it to my manager so the deal doesn't stall.”",
+      "topic": "contracts and payment"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "In a first meeting the customer asks you to “tell me about your product”. What do you do?",
+      "options": [
+        "Ask a few questions about their needs and cover what's relevant to them",
+        "Show the full presentation with every feature",
+        "Send a proposal and leave"
+      ],
+      "correct": 0,
+      "explain": "Showing everything before understanding the need tires the customer. Questions give you material for a precise pitch."
+    },
+    {
+      "question": "“That's expensive.” Best first response?",
+      "options": [
+        "Offer 10% off",
+        "Ask what they're comparing it with and show what they'll get",
+        "Explain that cheap is always bad"
+      ],
+      "correct": 1,
+      "explain": "First find out whether it's budget, another offer or unclear value. A discount without that cuts profit with no guarantee of a deal."
+    },
+    {
+      "question": "What shows a well-qualified deal in a forecast?",
+      "options": [
+        "The customer is polite and promised to think about it",
+        "The budget is known, a decision date is set and the decision-maker is identified",
+        "We've sent three emails"
+      ],
+      "correct": 1,
+      "explain": "Forecasts rest on verifiable signs. Politeness and a promise to think say nothing about the odds of closing."
+    },
+    {
+      "question": "What's the best answer to “Tell me about your results”?",
+      "options": [
+        "I'm one of the best reps",
+        "108% of quota over the past four quarters, a five-week average cycle and a third of revenue from repeat business",
+        "Customers value me"
+      ],
+      "correct": 1,
+      "explain": "Numbers on attainment, cycle and revenue mix can be checked. General claims tell a hiring manager nothing."
+    },
+    {
+      "question": "Mid-month you're 40% behind quota. What do you do first?",
+      "options": [
+        "Cut prices on every proposal",
+        "Wait for month end",
+        "Check the pipeline for too few meetings or weak conversion and act on the cause"
+      ],
+      "correct": 2,
+      "explain": "The cause sets the action: too few meetings calls for prospecting, low conversion for a lost-deal review."
+    }
+  ]
+}

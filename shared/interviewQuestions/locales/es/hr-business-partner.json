@@ -1,0 +1,202 @@
+{
+  "slug": "hr-business-partner",
+  "label": "HR Business Partner",
+  "questions": [
+    {
+      "id": "first-90-days",
+      "kind": "professional",
+      "question": "¿Cómo entrarías en el rol de HR Business Partner en un área que no conoces?",
+      "checks": "Si empiezas por el negocio y las personas y no por los procesos de RR. HH.",
+      "strong": "«Las dos primeras semanas me reúno con quien dirige el área y con su equipo y analizo objetivos, estructura, rotación y coste de personal. Después defino 2 o 3 prioridades: por ejemplo, cubrir las vacantes críticas y reducir la salida de buenos perfiles. Las acuerdo con la dirección del área y cada mes muestro el avance en cifras».",
+      "weak": "«Conozco los procesos y lanzo una encuesta de compromiso».",
+      "topic": "rol de HR Business Partner"
+    },
+    {
+      "id": "org-diagnostics",
+      "kind": "professional",
+      "question": "¿Cómo diagnosticas una organización o un equipo y qué haces con los resultados?",
+      "checks": "Si sabes encontrar las causas de los problemas y convertirlas en un plan.",
+      "strong": "«Primero miro hechos: estructura, amplitud de control, rotación, tiempo de cobertura de vacantes y evaluaciones. Luego hago 10 a 12 entrevistas con responsables y personas del equipo y una encuesta breve. El resultado son 3 o 4 hipótesis con datos y un plan de cambios a un trimestre. Por ejemplo, si un responsable tiene 14 reportes directos, propongo un nivel intermedio».",
+      "topic": "diagnóstico organizativo y estructura"
+    },
+    {
+      "id": "talent-review",
+      "kind": "professional",
+      "question": "¿Cómo organizas la revisión de talento y los planes de sucesión?",
+      "checks": "Si sabes convertir la evaluación en decisiones de desarrollo y carrera.",
+      "strong": "«Una vez al año hacemos una calibración con los responsables: valoramos desempeño y potencial, montamos la matriz 9-box y decidimos a quién preparamos para un puesto superior. Cada persona identificada tiene un plan de desarrollo anual y alguien que la relevará. Al año compruebo cuántas han avanzado de verdad».",
+      "topic": "revisión de talento y sucesión"
+    },
+    {
+      "id": "performance",
+      "kind": "professional",
+      "question": "¿Cómo construyes un sistema de objetivos y evaluación del desempeño?",
+      "checks": "Si unes la evaluación con los resultados del negocio y con conversaciones honestas.",
+      "strong": "«Los objetivos bajan desde los de la empresa mediante OKR o KPI: de 3 a 5 objetivos medibles por persona. Los responsables tienen una conversación de resultados cada trimestre con un formato común. En la calibración igualamos las notas entre equipos para que la exigencia no dependa de quién dirige. Controlo que las conversaciones se celebren: el año pasado las hizo el 96 % de los responsables».",
+      "topic": "objetivos y evaluación del desempeño"
+    },
+    {
+      "id": "attrition",
+      "kind": "professional",
+      "question": "Ha subido la rotación en un área. ¿Cómo investigas las causas?",
+      "checks": "Si te apoyas en datos y conversaciones y no en suposiciones.",
+      "strong": "«Miro quién se va: antigüedad, evaluación, responsable y salario frente al mercado. Hago entrevistas de salida y 6 a 8 conversaciones con quienes se quedan. En el último caso, el 70 % de las salidas venía de dos equipos con el mismo responsable, así que trabajamos su estilo de gestión y la carga. En seis meses la rotación del área bajó del 22 al 14 %».",
+      "weak": "«Hago una encuesta de compromiso y un team building».",
+      "topic": "rotación y retención"
+    },
+    {
+      "id": "labor-law",
+      "kind": "professional",
+      "question": "¿Qué cuestiones de legislación laboral has resuelto de forma autónoma?",
+      "checks": "Si aplicas la normativa laboral en la práctica y sabes cuándo pedir ayuda legal.",
+      "strong": "«Por mi cuenta: cambios de puesto y condiciones, medidas disciplinarias, salidas de mutuo acuerdo, reorganizaciones de plantilla y teletrabajo. Los casos complejos, como despidos disciplinarios y litigios, los trabajo con el equipo legal. En los dos últimos años ninguno de mis casos acabó en inspección de trabajo ni en juicio».",
+      "topic": "legislación laboral"
+    },
+    {
+      "id": "employee-relations",
+      "kind": "professional",
+      "question": "Una persona viene a quejarse de su responsable. ¿Qué haces?",
+      "checks": "Si sabes investigar, guardar confidencialidad y equilibrar intereses.",
+      "strong": "«Escucho, explico que puedo garantizar la confidencialidad dentro de lo que permite la ley y registro los hechos. Luego compruebo de forma independiente: hablo con el responsable y con testigos y reviso documentos. La decisión depende del resultado: una conversación, formación para el responsable o medidas disciplinarias. Informo del resultado a quien se quejó y vigilo que no sufra presiones».",
+      "topic": "relaciones laborales y conflictos"
+    },
+    {
+      "id": "compensation",
+      "kind": "professional",
+      "question": "¿Cómo gestionas los salarios y los niveles profesionales en un área?",
+      "checks": "Si conoces los principios de compensación y equidad.",
+      "strong": "«Uso un sistema de niveles y estudios salariales: comparo las bandas de cada puesto con el mercado al menos una vez al año. Justifico cada subida por resultados, posición en la banda y precio de mercado. Si a alguien muy bueno le hacen una propuesta externa, compruebo cuánto está por debajo del mercado y lo hablo con su responsable antes de plantear una contraoferta».",
+      "topic": "compensación y bandas salariales"
+    },
+    {
+      "id": "change-management",
+      "kind": "professional",
+      "question": "¿Cómo acompañas una reorganización u otro cambio importante?",
+      "checks": "Si gestionas el cambio y a las personas, no solo los documentos.",
+      "strong": "«Antes del anuncio acuerdo con la dirección el motivo del cambio y las preguntas que hará la gente. Preparo la comunicación: qué cambia, a quién afecta y qué se mantiene. Los responsables reciben una guía para hablar con sus equipos. Después sigo salidas y ánimo: reuniones semanales con personas clave y respuesta a las dudas en menos de 24 horas».",
+      "topic": "gestión del cambio"
+    },
+    {
+      "id": "hr-analytics",
+      "kind": "professional",
+      "question": "¿Qué métricas de RR. HH. calculas y cómo influyen en las decisiones?",
+      "checks": "Si te apoyas en datos al hablar con los responsables.",
+      "strong": "«Rotación por área y antigüedad, tiempo de cobertura, porcentaje de promociones internas, coste de personal y grado de cobertura de la plantilla. Cada mes preparo una página para la dirección del área con conclusiones. Por ejemplo, mostré que dos tercios de las salidas eran en el primer año y añadimos un plan de acogida y una reunión a los 30 días».",
+      "topic": "analítica y métricas de RR. HH."
+    },
+    {
+      "id": "workforce-planning",
+      "kind": "professional",
+      "question": "¿Cómo participas en la planificación de plantilla y la contratación de un área?",
+      "checks": "Si relacionas la plantilla con los planes y el presupuesto.",
+      "strong": "«Una vez al año, con la dirección del área y finanzas, cruzamos el plan de ingresos y proyectos con la plantilla y su coste. Para cada vacante fijamos las tareas de los primeros seis meses y los criterios de selección. Asisto a las entrevistas finales y sigo el tiempo de cobertura: no más de 45 días en puestos base. Tras la incorporación me reúno a los 30 y 90 días».",
+      "topic": "planificación de plantilla y selección"
+    },
+    {
+      "id": "manager-coaching",
+      "kind": "professional",
+      "question": "¿Cómo ayudas a los responsables a dirigir mejor?",
+      "checks": "Si sabes influir en los responsables y desarrollarlos.",
+      "strong": "«Uso datos: encuestas de equipo, rotación y feedback 360. Propongo pasos concretos, como un 1:1 semanal y feedback basado en hechos. Hago sesiones breves para analizar situaciones difíciles. Al trimestre vuelvo a mirar los datos del equipo y le enseño la evolución».",
+      "topic": "coaching y desarrollo de responsables"
+    },
+    {
+      "id": "hard-reorg",
+      "kind": "experience",
+      "question": "Háblame de tu proyecto más duro, por ejemplo una reducción de plantilla o una reorganización",
+      "checks": "Si sabes llevar conversaciones difíciles, cumplir la ley y conservar la confianza.",
+      "strong": "«Redujimos un 18 % la plantilla en un área de 120 personas. Con el equipo legal preparé los criterios, los plazos de comunicación y las indemnizaciones. Cada responsable tenía un guion y yo acompañé las conversaciones más difíciles. No hubo juicios, en seis meses solo se fueron dos de quienes se quedaron y ayudamos a recolocarse a 15 personas a través de socios»."
+    },
+    {
+      "id": "pushback",
+      "kind": "experience",
+      "question": "Un responsable pide despedir a alguien «sin tanto papeleo». ¿Cómo actuaste?",
+      "checks": "Si proteges a la empresa y a las personas sin dejar de ser un socio.",
+      "strong": "«Le expliqué el riesgo: sin causa justificada era muy probable un juicio, y perderlo saldría más caro. Propuse dos vías: si había incumplimientos reales, documentarlos; si era un problema de resultados, un plan de mejora de dos meses o una salida de mutuo acuerdo. Eligió lo segundo y la persona se fue con una indemnización y sin conflicto».",
+      "weak": "«Hice lo que me pidió» o «me negué y cité la ley»."
+    },
+    {
+      "id": "result",
+      "kind": "experience",
+      "question": "¿Cuál consideras el resultado principal de un HR Business Partner y qué parte de él es tuya?",
+      "checks": "Impacto en métricas de negocio y honestidad al valorar tu aportación.",
+      "strong": "«En dos años bajé la salida de buenos perfiles en ventas del 25 al 12 %. Mi parte: analizar las causas, revisar los incentivos y formar a los responsables. Los ingresos por persona subieron un 9 %, aunque parte se debe al mercado y la valoramos aparte»."
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "¿Por qué quieres ser HR Business Partner precisamente en nuestra empresa?",
+      "checks": "Si has estudiado el negocio y entiendes los retos que te esperan.",
+      "strong": "«Crecen rápido y están reorganizando la estructura: necesitan a alguien que ayude a los responsables con las personas y la organización. He acompañado el crecimiento de un área de 60 a 180 personas. Veo que su dirección de RR. HH. espera un socio y no alguien que tramite expedientes»."
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "¿Por qué dejas tu empleo actual?",
+      "checks": "Si vas hacia algo y no solo huyes de algo.",
+      "strong": "«Dejé montados los procesos del área, los traspasé a quien me sucede y la rotación bajó. Ahora quiero trabajar con una organización más compleja e influir en las decisiones de la dirección. Aquí existe esa posibilidad y puedo aportar desde el primer mes».",
+      "weak": "«La dirección no escucha a RR. HH»."
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "¿Qué salario esperas?",
+      "checks": "Si conoces el mercado y tu expectativa encaja con la responsabilidad.",
+      "strong": "Apóyate en los rangos publicados para tu ciudad y nivel, y ten en cuenta a cuántas personas das soporte y el peso del bonus. Da un rango y explícalo: «Me baso en el tamaño del área y en mi experiencia con la dirección». Los rangos de la profesión están en la página de salarios.",
+      "weak": "«¿Cuánto están dispuestos a pagar?» o una cifra sin explicación."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Un responsable dice: «Necesito tres personas más en el equipo». ¿Por dónde empiezas?",
+      "options": [
+        "Abro las vacantes enseguida",
+        "Averiguo tareas y carga, lo cruzo con el plan y el coste de personal y después acordamos los criterios",
+        "Pido a finanzas que apruebe el presupuesto"
+      ],
+      "correct": 1,
+      "explain": "Un socio comprueba primero qué le falta al negocio y después empieza a seleccionar."
+    },
+    {
+      "question": "La rotación de un área crece. ¿Qué es lo más útil?",
+      "options": [
+        "Organizar un team building",
+        "Analizar con datos y conversaciones quién se va y por qué, y pactar medidas con el responsable",
+        "Subir el sueldo a todo el mundo",
+        "No intervenir hasta que las cifras suban más"
+      ],
+      "correct": 1,
+      "explain": "Las medidas deben responder a la causa de las salidas, que primero hay que encontrar."
+    },
+    {
+      "question": "Un responsable quiere despedir a alguien sin causa. ¿Qué haces?",
+      "options": [
+        "Tramito el despido como pide",
+        "Explico los riesgos y propongo vías conformes a la ley: plan de mejora o mutuo acuerdo",
+        "Me niego a hablar del tema"
+      ],
+      "correct": 1,
+      "explain": "Proteger a la empresa y buscar una solución que funcione es lo que distingue a un socio de un ejecutor."
+    },
+    {
+      "question": "¿Cómo conviene presentar a la dirección del área los resultados de RR. HH.?",
+      "options": [
+        "Número de formaciones impartidas",
+        "Impacto en métricas de negocio: rotación de buenos perfiles, tiempo de cobertura y productividad",
+        "Resultados de la encuesta de compromiso sin conclusiones"
+      ],
+      "correct": 1,
+      "explain": "La dirección valora el resultado para el negocio, no el volumen de actividad de RR. HH."
+    },
+    {
+      "question": "¿Qué respuesta explica mejor por qué quieres cambiar de empleo?",
+      "options": [
+        "En la otra empresa me aburría",
+        "Quiero influir en las decisiones de la dirección y trabajar con una organización más compleja",
+        "Aquí pagan más"
+      ],
+      "correct": 1,
+      "explain": "Una motivación sólida se asocia a más responsabilidad, no a criticar el empleo anterior."
+    }
+  ]
+}

@@ -1,0 +1,195 @@
+{
+  "slug": "project-manager",
+  "label": "Gerente de Projetos",
+  "questions": [
+    {
+      "id": "plan",
+      "kind": "professional",
+      "question": "Como você monta o plano de um projeto e estima os prazos?",
+      "checks": "Se você se apoia na decomposição e nas estimativas do time, e não na data desejada.",
+      "strong": "“Quebro o resultado em fases e tarefas, pego as estimativas com quem vai executar e acrescento uma reserva de risco em cada fase. Acompanho o caminho crítico no cronograma e só dou a data depois da estimativa, não antes. No último projeto, o desvio do plano ficou abaixo de 10%.”",
+      "weak": "“Vejo para quando o cliente precisa e distribuo as tarefas em cima disso.”",
+      "topic": "planejamento e prazos"
+    },
+    {
+      "id": "scope-change",
+      "kind": "professional",
+      "question": "No meio do projeto, o cliente pede uma funcionalidade nova. O que você faz?",
+      "checks": "Se você gerencia mudanças sem estourar prazo e orçamento.",
+      "strong": "“Registro o pedido, avalio com o time o impacto em prazo, orçamento e riscos e apresento opções ao cliente: mover a data, tirar outra coisa ou levar para uma segunda fase. A decisão fica no registro de mudanças.”",
+      "topic": "gestão de mudanças e escopo"
+    },
+    {
+      "id": "risks",
+      "kind": "professional",
+      "question": "Como você gerencia os riscos do projeto?",
+      "checks": "Se você enxerga os riscos antes e se cada um tem responsável.",
+      "strong": "“Mantenho um registro de riscos com probabilidade, impacto e responsável e reviso toda semana. Para os três principais, há plano de resposta. Assim, um fornecedor que falhou na entrega não derrubou o lançamento: o reserva já estava acordado.”",
+      "topic": "gestão de riscos"
+    },
+    {
+      "id": "stakeholders",
+      "kind": "professional",
+      "question": "Como você trabalha com partes interessadas que têm objetivos diferentes?",
+      "checks": "Se você negocia e mantém todos informados.",
+      "strong": "“Faço o mapa de stakeholders: quem influencia e o que importa para cada um. Com os principais, combino os critérios de sucesso no início e depois envio status curtos e regulares. Decisões polêmicas vão ao comitê com opções, não só com o problema.”",
+      "topic": "stakeholders"
+    },
+    {
+      "id": "failed-project",
+      "kind": "experience",
+      "question": "Conte sobre um projeto que saiu do planejado",
+      "checks": "Se você assume a responsabilidade e o que aprende com os erros.",
+      "strong": "“O lançamento ia atrasar um mês por causa de uma integração subestimada. Replanejamos, combinamos a entrada em fases e um status semanal com o cliente. Lançamos com duas semanas de atraso em vez de um mês, e nos projetos seguintes passamos a estimar integrações como fase separada.”"
+    },
+    {
+      "id": "methodology",
+      "kind": "professional",
+      "question": "Que metodologias você já aplicou e como escolhe a abordagem?",
+      "checks": "Se você adapta o método ao projeto, e não o contrário.",
+      "strong": "“Para uma fase de obra com escopo fechado, cascata; para desenvolvimento de produto, Scrum com sprints de duas semanas. Uso o híbrido quando o escopo muda, mas a data de entrega é fixa.”",
+      "topic": "metodologias preditivas e ágeis"
+    },
+    {
+      "id": "conflict",
+      "kind": "experience",
+      "question": "Como você resolveu um conflito no time?",
+      "checks": "Se você intervém na hora certa e mantém o trabalho andando.",
+      "strong": "“Duas pessoas de referência discordavam sobre a arquitetura e as tarefas ficaram paradas uma semana. Conversei com cada uma e juntei as duas numa reunião com critérios de decisão e prazo. Escolhemos em uma hora, e quem teve a proposta descartada passou a cuidar dos riscos da solução escolhida.”"
+    },
+    {
+      "id": "budget",
+      "kind": "professional",
+      "question": "Como você controla o orçamento do projeto?",
+      "checks": "Se você acompanha o dinheiro com o mesmo rigor do prazo.",
+      "strong": "“Comparo custo planejado e realizado todo mês e projeto o custo final. Com desvio acima de 5%, aviso o sponsor com a causa e as opções.”",
+      "topic": "orçamento de projetos"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Por que você quer trabalhar aqui?",
+      "checks": "Se você conhece a empresa e vê onde sua experiência é necessária.",
+      "strong": "“Vocês tocam vários projetos ao mesmo tempo e estão aumentando o time. Já cuidei de um portfólio de quatro projetos e estruturei um processo único de reporte, e é isso que vocês vão precisar no próximo ano.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Qual é a sua pretensão salarial?",
+      "checks": "Se você conhece o mercado e se cabe no orçamento.",
+      "strong": "Faixa apoiada no mercado e no porte dos seus projetos: “a partir de X, dentro das faixas publicadas para gerência de projetos com um portfólio desse tamanho.” As faixas por profissão estão na página de salários."
+    },
+    {
+      "id": "status",
+      "kind": "professional",
+      "question": "Como é o seu status report semanal?",
+      "checks": "Se você fala de decisões e riscos, e não de tarefas feitas.",
+      "strong": "“Uma página: farol de prazo, orçamento e escopo, os três maiores riscos, as decisões que preciso da diretoria e o que faremos na semana seguinte.”",
+      "topic": "status report"
+    },
+    {
+      "id": "vendors",
+      "kind": "professional",
+      "question": "Como você gerencia fornecedores?",
+      "checks": "Se você controla a entrega do fornecedor, e não só o pagamento.",
+      "strong": "“O contrato tem etapas com resultado mensurável e aceite. Há reuniões regulares de acompanhamento e o pagamento vem depois do aceite de cada etapa. Para atividades críticas, mantenho um fornecedor reserva.”",
+      "topic": "gestão de fornecedores"
+    },
+    {
+      "id": "tools",
+      "kind": "professional",
+      "question": "Em quais ferramentas você conduz os projetos?",
+      "checks": "Se você sabe organizar o trabalho, e não apenas citar nomes de programas.",
+      "strong": "“Jira ou similar para as tarefas do time, gráfico de Gantt no MS Project ou equivalente para o cronograma e um quadro compartilhado de riscos. Configuro para o status sair automaticamente das tarefas, sem montagem manual.”",
+      "topic": "ferramentas de gestão de projetos"
+    },
+    {
+      "id": "certification",
+      "kind": "professional",
+      "question": "O que a certificação ou o curso em gestão de projetos acrescentou a você?",
+      "checks": "Se você aplica o conhecimento na prática.",
+      "strong": "“Depois de um curso de gestão de riscos, o time passou a ter um registro de riscos com responsáveis. Em um ano, as etapas estouradas caíram pela metade.”",
+      "topic": "certificação em projetos"
+    },
+    {
+      "id": "priorities",
+      "kind": "professional",
+      "question": "Como você define prioridades quando não há recurso para tudo?",
+      "checks": "Se você decide pelo valor, e não por quem pede mais alto.",
+      "strong": "“Cruzo as tarefas com o objetivo do projeto, avalio valor e esforço e levo o que é polêmico ao sponsor com opções. O que não cabe na fase eu adio abertamente e registro no plano.”"
+    },
+    {
+      "id": "remote-team",
+      "kind": "experience",
+      "question": "Conte como você liderou um time distribuído",
+      "checks": "Se você mantém ritmo e transparência sem escritório.",
+      "strong": "“Time em três fusos: uma call diária de 15 minutos, status direto nas tarefas e decisões por escrito. Cumprimos a data de lançamento, e dúvidas que antes ficavam dias paradas passaram a ser resolvidas em um dia.”"
+    },
+    {
+      "id": "quality",
+      "kind": "professional",
+      "question": "Como você controla a qualidade da entrega?",
+      "checks": "Se há critérios de aceite antes de o trabalho começar.",
+      "strong": "“Acordo os critérios de aceite com o cliente antes de cada fase e faço demonstrações parciais a cada duas semanas. Defeitos achados depois da entrega vão para a retrospectiva e mudamos o processo.”"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Por que você quer sair do emprego atual?",
+      "checks": "Se você está indo em direção a algo, e não fugindo de algo.",
+      "strong": "“Levei um grande projeto até o lançamento, e o próximo passo é conduzir vários projetos e pessoas. Na empresa atual, não haverá essa função no próximo ano.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "“O projeto está duas semanas atrasado. O que você faz?”",
+      "options": [
+        "Peço para o time trabalhar no fim de semana",
+        "Acho a causa, apresento ao sponsor as opções de prazo, escopo ou recursos e alinho a decisão",
+        "Espero, talvez dê para recuperar"
+      ],
+      "correct": 1,
+      "explain": "A boa resposta é transparência e opções de solução, não hora extra escondida."
+    },
+    {
+      "question": "“O cliente pede uma funcionalidade nova no mesmo prazo”",
+      "options": [
+        "Aceito para não desgastar a relação",
+        "Recuso",
+        "Avalio o impacto e proponho opções: mover a data, trocar por outra funcionalidade ou fazer uma segunda fase"
+      ],
+      "correct": 2,
+      "explain": "Gestão de mudanças: decide-se com base em avaliação, não em concessão."
+    },
+    {
+      "question": "“Conte sobre sua principal conquista”",
+      "options": [
+        "Implantei um sistema em 12 filiais três semanas antes do prazo e dentro do orçamento",
+        "Sempre entrego os projetos no prazo",
+        "O time me valoriza"
+      ],
+      "correct": 0,
+      "explain": "Um resultado concreto com números convence mais que frases genéricas."
+    },
+    {
+      "question": "O que é melhor mostrar no status semanal à diretoria?",
+      "options": [
+        "A lista de todas as tarefas feitas",
+        "Prazo, orçamento, principais riscos e as decisões necessárias da diretoria",
+        "Nada, se está tudo dentro do plano"
+      ],
+      "correct": 1,
+      "explain": "A diretoria precisa de situação e decisões, não de um diário de atividades."
+    },
+    {
+      "question": "“Por que você está saindo?”",
+      "options": [
+        "Os projetos ficaram repetitivos e quero conduzir um portfólio e pessoas",
+        "A diretoria não entende nada de projetos",
+        "Simplesmente cansei"
+      ],
+      "correct": 0,
+      "explain": "Crescimento e próximo passo em vez de reclamação."
+    }
+  ]
+}

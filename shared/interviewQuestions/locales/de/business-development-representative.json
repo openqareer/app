@@ -1,0 +1,201 @@
+{
+  "slug": "business-development-representative",
+  "label": "Sales Development Representative",
+  "questions": [
+    {
+      "id": "cold-outreach",
+      "kind": "professional",
+      "question": "Wie bauen Sie Ihren Cold Outreach auf: Kanäle, Sequenz, Texte?",
+      "checks": "Ob Sie ein System von Kontaktpunkten haben oder nur vereinzelt und nach Laune schreiben und anrufen.",
+      "strong": "„Ich nehme ein Segment von 150 bis 200 Unternehmen und plane eine zweiwöchige Sequenz: LinkedIn-Kontakt, Anruf, E-Mail, wo eine Ansprache per E-Mail zulässig ist, zweite Nachricht mit einer Fallstudie und eine kurze Abschlussnachricht. Die Texte haben drei bis vier Sätze: Anlass, Nutzen für den Kunden, eine Frage. Von der ersten Nachricht teste ich zwei Varianten parallel und behalte nach hundert Sendungen die mit mehr Antworten.“",
+      "weak": "„Ich schicke allen dieselbe Vorlage und warte auf Antworten.“",
+      "topic": "Outbound-Akquise"
+    },
+    {
+      "id": "cold-call",
+      "kind": "professional",
+      "question": "Wie kommen Sie am Vorzimmer vorbei und wie führen Sie den ersten Kaltanruf?",
+      "checks": "Ob Sie die richtige Person erreichen und in den ersten 30 Sekunden die Aufmerksamkeit halten.",
+      "strong": "„Dem Vorzimmer verkaufe ich nichts, sondern bitte um Verbindung zu einer konkreten Frage, die die Führungskraft betrifft, oder frage, wer für den Bereich zuständig ist. Meinem Gegenüber nenne ich in einer halben Minute den Anlass und den Nutzen in Zahlen und stelle dann eine Frage zur aktuellen Situation. Ziel des Anrufs ist ein 20-Minuten-Termin, nicht der Abschluss. An einem guten Tag erreiche ich 40 bis 50 Personen und vereinbare ein bis zwei Termine.“",
+      "weak": "„Ich lese das Skript komplett vor und erzähle sofort alle Funktionen des Produkts.“",
+      "topic": "Kaltakquise am Telefon"
+    },
+    {
+      "id": "icp",
+      "kind": "professional",
+      "question": "Wie legen Sie fest, welche Unternehmen und Personen Sie zuerst ansprechen?",
+      "checks": "Ob Sie Ihre Zeit in die investieren, die kaufen können, statt in alle.",
+      "strong": "„Ich nehme die drei bis fünf besten Bestandskunden und suche Gemeinsamkeiten: Branche, Größe, Kaufanlass, Position der Person, die entschieden hat. Daraus entstehen das Ideal Customer Profile und eine Liste mit 200 Unternehmen. Nach einem Monat prüfe ich, welches Segment mehr Antworten und Termine bringt, und verteile meine Zeit neu.“",
+      "topic": "Zielsegment und Ideal Customer Profile"
+    },
+    {
+      "id": "qualification",
+      "kind": "professional",
+      "question": "Woran entscheiden Sie, dass ein Lead an den Account Executive übergeben werden sollte?",
+      "checks": "Ob Sie den Unterschied zwischen Interesse und einer echten Verkaufschance verstehen.",
+      "strong": "„Ich nutze einen einfachen Rahmen: Gibt es ein Budget oder einen Weg dorthin, wer entscheidet, welches Problem drückt und bis wann. Sind drei von vier Punkten bestätigt, übergebe ich. Die übrigen kommen zurück ins Nurturing, und ich melde mich in zwei bis drei Monaten wieder. Zur Übergabe gehört eine kurze Notiz: was der Kunde gesagt hat, welche Personen er genannt hat, welche Zahl gefallen ist.“",
+      "weak": "„Ich übergebe jeden, der auf eine Nachricht geantwortet hat, soll der Vertrieb das klären.“",
+      "topic": "Lead-Qualifizierung"
+    },
+    {
+      "id": "objections",
+      "kind": "professional",
+      "question": "Der Kunde sagt „Brauchen wir nicht“ oder „Schicken Sie uns eine Präsentation“. Was tun Sie?",
+      "checks": "Ob Sie mit dem Einwand arbeiten, statt das Gespräch zu beenden.",
+      "strong": "„Auf eine Absage stelle ich eine Nachfrage: Wie lösen Sie die Aufgabe heute und was passt Ihnen daran? Ist wirklich kein Bedarf da, notiere ich den Grund und vereinbare, mich in einem Quartal wieder zu melden. Auf die Bitte um eine Präsentation antworte ich: Gern, sie hat allerdings 15 Folien, lassen Sie uns fünf Minuten über Ihre Situation sprechen, damit ich das Passende schicke. Etwa ein Drittel dieser Gespräche führt zu einem Termin.“",
+      "topic": "Einwandbehandlung"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Welche Kennzahlen verfolgen Sie und welches Terminziel halten Sie für realistisch?",
+      "checks": "Ob Sie Ihre Pipeline über Zahlen steuern und wissen, wo Ergebnisse verloren gehen.",
+      "strong": "„Ich zähle wöchentlich: Kontaktpunkte, Antworten, vereinbarte Termine, stattgefundene Termine und vom Vertrieb akzeptierte Leads. Aus 300 Kontaktpunkten werden zum Beispiel 25 Antworten, 10 Termine und 6 akzeptierte Leads. Viele Termine, aber wenige akzeptierte heißt: Problem in der Qualifizierung. Wenige Antworten heißt: Problem in Text oder Liste. Entscheidend ist für mich nicht die Zahl der Termine, sondern die Zahl der akzeptierten Leads und der Abschlüsse daraus.“",
+      "weak": "„Ich telefoniere so viel wie möglich, das Ziel erreiche ich.“",
+      "topic": "Kennzahlen und Sales-Funnel"
+    },
+    {
+      "id": "missed-plan",
+      "kind": "experience",
+      "question": "Erzählen Sie von einer Phase, in der Sie Ihr Terminziel nicht erreicht haben. Was haben Sie getan?",
+      "checks": "Wie Sie auf Misserfolg reagieren und ob Sie die Ursache in den Daten suchen.",
+      "strong": "„Zwei Monate in Folge habe ich nur 60 % erreicht. Ich habe meinen Funnel analysiert: Antworten gab es genug, aber die Termine platzten. Es zeigte sich, dass ich sie ohne abgestimmte Agenda vereinbart hatte. Seitdem schicke ich eine Agenda und am Vortag eine Erinnerung, und die Ausfälle haben sich halbiert. Im dritten Monat habe ich das Ziel erreicht.“"
+    },
+    {
+      "id": "tools",
+      "kind": "professional",
+      "question": "Mit welchen Tools für Recherche und Kontaktpflege arbeiten Sie?",
+      "checks": "Ob Sie einen modernen Tool-Stack beherrschen und nicht nur Telefon und Tabelle.",
+      "strong": "„Für Unternehmen und Kontakte den LinkedIn Sales Navigator und Datenbanken wie Apollo oder Dealfront, für Sequenzen Lemlist oder Outreach, zur Dokumentation HubSpot oder Salesforce. Jeden Kontakt und jeden Kontaktpunkt trage ich noch am selben Tag ins CRM ein, damit der Account Executive die Historie vor dem Termin sieht. Adressen prüfe ich vor dem Versand, damit nichts im Spam landet.“",
+      "topic": "CRM und Sales-Tools"
+    },
+    {
+      "id": "decision-maker",
+      "kind": "professional",
+      "question": "Wie kommen Sie an die Entscheidungsperson, wenn Ihr Kontakt auf Sachbearbeiterebene ist?",
+      "checks": "Ob Sie sich einen Weg durch das Unternehmen erschließen, statt beim ersten Kontakt stehen zu bleiben.",
+      "strong": "„Ich frage, wer sonst noch an der Entscheidung beteiligt ist und wie dort eingekauft wird. Parallel suche ich die Bereichsleitung auf LinkedIn und schreibe eine kurze Nachricht zu dem Thema, das ich mit der Kollegin oder dem Kollegen besprochen habe. Ist mein Kontakt interessiert, bitte ich darum, mich im Termin vorzustellen. Das ist einfacher, als die Geschäftsführung aus dem Nichts anzuschreiben.“",
+      "topic": "Zugang zu Entscheidern"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welches Einkommen erwarten Sie und wie stehen Sie zu einem Modell aus Fixgehalt und Bonus?",
+      "checks": "Ob Ihre Erwartungen realistisch sind und Sie bereit sind, erfolgsabhängig zu arbeiten.",
+      "strong": "„Mir ist ein klares Fixgehalt plus Bonus für akzeptierte Leads und Abschlüsse wichtig. Die Spanne nenne ich anhand veröffentlichter Werte für mein Niveau und meiner eigenen Zahlen: wie viele Termine pro Monat ich verlässlich bringe. Ich bitte darum, die Bonusberechnung am Beispiel des letzten Quartals im Team zu zeigen. Gehaltsspannen zum Beruf finden Sie auf der Gehaltsseite.“",
+      "weak": "„Was Sie geben, ist schon okay“ oder „So viel wie möglich, der Rest ist egal“."
+    },
+    {
+      "id": "why-bdr",
+      "kind": "motivation",
+      "question": "Warum haben Sie sich für Sales Development entschieden und nicht für die Betreuung bestehender Kunden?",
+      "checks": "Ob Sie die Besonderheiten der Rolle verstehen und Absagen aushalten.",
+      "strong": "„Ich beginne gern ein Gespräch bei null und sehe, wie aus einem kalten Kontakt ein Termin wird. Absagen sind für mich Daten: Damit verbessere ich Text und Liste. Diese Rolle ist der schnellste Weg, Markt und Produkt kennenzulernen, und ich will mich zum Account Executive entwickeln.“",
+      "weak": "„Das ist der einfachste Weg in den Vertrieb.“"
+    },
+    {
+      "id": "personalization",
+      "kind": "professional",
+      "question": "Wie bereiten Sie den ersten Kontakt vor, damit die Nachricht nicht nach Vorlage klingt?",
+      "checks": "Ob Sie einen echten Anlass finden, statt nur den Namen in eine Vorlage zu setzen.",
+      "strong": "„Pro Unternehmen investiere ich fünf bis sieben Minuten: aktuelle Meldungen, Stellenanzeigen, Führungswechsel, Eintritt in einen neuen Markt. Daraus nehme ich einen Anlass und verbinde ihn mit einer Aufgabe des Kunden, offene Vertriebsstellen sind zum Beispiel ein Anlass, über Schulung zu sprechen. Bei den 20 wertvollsten Unternehmen gehe ich tiefer und lese Interviews der Geschäftsleitung und Berichte.“",
+      "topic": "Kundenrecherche und Personalisierung"
+    },
+    {
+      "id": "handoff",
+      "kind": "professional",
+      "question": "Wie übergeben Sie einen Lead an den Account Executive und was tun Sie, wenn er ihn nicht bearbeitet?",
+      "checks": "Ob Sie an der Schnittstelle zum Vertrieb arbeiten, statt den Lead nach dem Termin liegen zu lassen.",
+      "strong": "„Ich übergebe im CRM mit allen Angaben: Rolle des Kontakts, Aufgabe, Budget und Zeitrahmen, Ergebnis des Telefonats, vereinbarter nächster Schritt. Wir haben vorab eine Reaktionszeit von einem Werktag festgelegt. Wird ein Lead abgelehnt, frage ich nach dem Grund und notiere ihn, und einmal im Quartal passen wir daran Segment und Qualifizierung an. Beim ersten Termin bin ich mit dabei, damit der Kunde nicht alles neu erzählen muss.“",
+      "topic": "Lead-Übergabe an den Vertrieb"
+    },
+    {
+      "id": "email",
+      "kind": "professional",
+      "question": "Wie schreiben Sie eine geschäftliche Nachricht an eine unbekannte Person und wie prüfen Sie, ob sie funktioniert?",
+      "checks": "Ob Sie kurz und auf den Punkt schreiben und Texte anhand von Daten verbessern.",
+      "strong": "„Der Betreff ist kurz und konkret, die Nachricht hat drei bis vier Sätze und eine leicht zu beantwortende Frage. In der ersten Nachricht hänge ich nichts an. Ich beobachte Öffnungs- und Antwortquote und ändere immer nur ein Element: Betreff, ersten Satz oder Handlungsaufforderung. Nach 100 Sendungen vergleiche ich die Varianten.“",
+      "topic": "E-Mail- und Kontaktsequenzen"
+    },
+    {
+      "id": "best-meeting",
+      "kind": "experience",
+      "question": "Erzählen Sie von dem schwierigsten Termin, den Sie aus dem Nichts vereinbart haben",
+      "checks": "Wie Sie vorgehen, wenn die üblichen Methoden nicht greifen.",
+      "strong": "„Ich brauchte einen Termin mit dem Logistikleiter einer großen Handelskette, der telefonisch nicht erreichbar war. Nach zwei Monaten und sieben Kontaktpunkten kam ich über einen Kollegen aus einer Nachbarabteilung durch, dem ich zu einem gemeinsamen Problem geschrieben hatte. Der Termin fand statt, der Account Executive setzte danach ein Pilotprojekt auf, und ein halbes Jahr später kam der Abschluss.“"
+    },
+    {
+      "id": "new-market",
+      "kind": "experience",
+      "question": "Mussten Sie schon einmal in ein Segment oder eine Branche einsteigen, von der Sie nichts wussten?",
+      "checks": "Wie schnell Sie lernen und sich in ein fremdes Thema einarbeiten.",
+      "strong": "„Das Unternehmen wollte in die Baubranche, ich hatte bis dahin mit dem Handel gearbeitet. In einer Woche habe ich Branchenmaterial gelesen, fünf Gespräche mit Bestandskunden geführt und sie gefragt, wie sie Entscheidungen treffen. Nach einem Monat hatte ich eine Liste mit 120 Unternehmen und drei Nachrichtenvarianten, von denen eine funktionierte.“"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Warum möchten Sie gerade bei uns den Vertrieb aufbauen?",
+      "checks": "Ob Sie sich mit Produkt und Kunden des Unternehmens befasst haben.",
+      "strong": "„Sie verkaufen eine Lösung mit klarem Nutzen für kaufmännische Leitungen, und mit dieser Zielgruppe habe ich schon gesprochen. In Ihren Referenzen habe ich gesehen, dass Ihre Kunden Unternehmen mit 200 bis 500 Beschäftigten sind. Genau mit solchen habe ich gearbeitet und kann ab der ersten Woche etwas beitragen.“"
+    },
+    {
+      "id": "rejection",
+      "kind": "experience",
+      "question": "Wie gehen Sie mit einer Serie von Absagen um und halten das Tempo?",
+      "checks": "Belastbarkeit und die Fähigkeit, in einer eintönigen und emotional fordernden Rolle zu arbeiten.",
+      "strong": "„Absagen sind in diesem Job die Mehrheit, deshalb schaue ich auf die Woche und nicht auf den einzelnen Anruf. Ich zähle nicht nur Ergebnisse, sondern auch Kontaktpunkte, so sehe ich, dass mein Prozess funktioniert. Läuft eine Woche schlecht, analysiere ich mit meinem Mentor Anrufaufzeichnungen. Das bringt die Sicherheit schneller zurück als eine Pause.“"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Was ist das Ziel des ersten Kaltanrufs?",
+      "options": [
+        "Das Produkt vorstellen und einen Auftrag erhalten",
+        "Einen kurzen Termin oder einen nächsten Schritt vereinbaren",
+        "Den Namen der Geschäftsführung erfragen und auflegen"
+      ],
+      "correct": 1,
+      "explain": "Nach einem einzigen Kaltanruf kauft fast niemand. Ziel ist der nächste Schritt, in dem man die Situation des Kunden klären kann."
+    },
+    {
+      "question": "Sie haben viele Termine, aber der Vertrieb bearbeitet kaum einen Lead. Woran liegt es am wahrscheinlichsten?",
+      "options": [
+        "An der Qualifizierung: Sie übergeben Kontakte ohne Budget, Entscheidungsweg oder Zeitrahmen",
+        "Am Vertrieb: Er ist bequem",
+        "Am Text der ersten Nachricht"
+      ],
+      "correct": 0,
+      "explain": "Gibt es Termine, aber wenig akzeptierte Leads, liegt das Problem hinter der Antwort des Kunden: Budget, Entscheidung und Zeitrahmen werden zu weich geprüft."
+    },
+    {
+      "question": "Der Kunde sagt „Schicken Sie eine Präsentation“. Was ist am besten?",
+      "options": [
+        "Sofort schicken und auf Antwort warten",
+        "Ablehnen, bis er einem Termin zustimmt",
+        "Ein paar Fragen zu seiner Aufgabe stellen, um das Passende zu schicken, und ein kurzes Gespräch vorschlagen"
+      ],
+      "correct": 2,
+      "explain": "Eine Präsentation ohne Gespräch bleibt meist ungelesen. Fragen zeigen, ob Interesse besteht, und liefern einen Anlass, sich wieder zu melden."
+    },
+    {
+      "question": "Wie bewerten Sie zwei Varianten der ersten Nachricht am besten?",
+      "options": [
+        "Die nehmen, die dem Team besser gefällt",
+        "Beide an gleich große Stichproben senden und die Antworten vergleichen",
+        "Jeden Tag andere Varianten senden und auf den Gesamteindruck achten"
+      ],
+      "correct": 1,
+      "explain": "Vergleichen muss man auf gleichartigen Gruppen mit genügend Sendungen und nur ein Element ändern, sonst weiß man nicht, was gewirkt hat."
+    },
+    {
+      "question": "Auf die Frage „Warum möchten Sie diese Rolle?“ wirkt welche Antwort am stärksten?",
+      "options": [
+        "Das ist der schnelle Weg zu viel Geld",
+        "Ich beginne gern Gespräche bei null und lerne aus Absagen; ich möchte mich zum Account Executive entwickeln",
+        "Andere Rollen kommen für mich noch nicht infrage"
+      ],
+      "correct": 1,
+      "explain": "Gesucht wird jemand, der viele Absagen aushält und daraus lernt. Die Antwort mit Bezug auf Prozess und Entwicklung zeigt genau das."
+    }
+  ]
+}

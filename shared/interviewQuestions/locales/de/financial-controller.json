@@ -1,0 +1,202 @@
+{
+  "slug": "financial-controller",
+  "label": "Financial Controller",
+  "questions": [
+    {
+      "id": "month-close",
+      "kind": "professional",
+      "question": "Wie ist Ihr Monatsabschluss organisiert und in wie vielen Tagen schließen Sie ihn ab?",
+      "checks": "Ob Sie den Abschlussprozess steuern und nicht nur Buchungen.",
+      "strong": "„Es gibt einen Abschlusskalender mit Verantwortlichen und Terminen nach Tagen: bis zum dritten Arbeitstag Belege und Saldenabstimmungen, bis zum fünften Rückstellungen und Kostenverteilung, bis zum siebten das Management-Reporting. Offene Punkte halte ich in einer Liste fest und kläre sie nach dem Abschluss. Durch Vorabbuchungen im laufenden Monat konnten wir die Dauer von zehn auf sechs Arbeitstage senken.“",
+      "weak": "„Wir schließen ab, wenn alle ihre Unterlagen geschickt haben.“",
+      "topic": "Periodenabschluss"
+    },
+    {
+      "id": "ifrs",
+      "kind": "professional",
+      "question": "Mit welchen Rechnungslegungsstandards haben Sie gearbeitet und welche IFRS-Themen waren für Sie am schwierigsten?",
+      "checks": "Ob Sie echte Erfahrung mit IFRS und Konsolidierung haben und nicht nur Überschriften kennen.",
+      "strong": "„Ich habe die Überleitung von HGB auf IFRS für eine Gruppe aus sechs Gesellschaften verantwortet. Am schwierigsten waren Leasing nach IFRS 16, Umsatzrealisierung nach IFRS 15 und die Eliminierung konzerninterner Umsätze. Für Leasing habe ich ein Vertragsverzeichnis mit Abzinsungsrechnung aufgebaut, für die Umsätze eine Matrix der Leistungsverpflichtungen. Das Konsolidierungspaket liegt fünf Tage nach dem HGB-Abschluss vor.“",
+      "topic": "IFRS und Konsolidierung"
+    },
+    {
+      "id": "internal-control",
+      "kind": "professional",
+      "question": "Wie bauen Sie die internen Kontrollen in den Finanzprozessen auf?",
+      "checks": "Ob Sie Funktionstrennung, Risikomatrizen und Kontrollhandlungen kennen.",
+      "strong": "„Ich beginne mit einer Prozesslandkarte und einer Risiko-Kontroll-Matrix für Zahlungen, Einkauf, Umsatz und Abschluss. Für jedes wesentliche Risiko lege ich Kontrolle, verantwortliche Person und Häufigkeit fest, etwa das Vier-Augen-Prinzip für Zahlungen über dem Limit und monatliche Abstimmungen. Ich prüfe regelmäßig stichprobenweise, ob die Kontrolle wirkt und nicht nur beschrieben ist. Verstöße dokumentiere ich und berichte sie der Leitung mit Empfehlung.“",
+      "topic": "internes Kontrollsystem"
+    },
+    {
+      "id": "budgeting",
+      "kind": "professional",
+      "question": "Wie wirken Sie an der Budgetierung mit und überwachen die Budgeteinhaltung?",
+      "checks": "Ob Ihre Arbeit bis zu Managemententscheidungen führt und nicht bei einer Abweichungstabelle endet.",
+      "strong": "„Ich sammle die Budgets bei den Verantwortlichen und prüfe, ob sie zum Gesamtplan und zu den Prämissen passen. Monatlich mache ich den Soll-Ist-Vergleich: Abweichungen über 5 % und 10.000 € erklärt die budgetverantwortliche Person schriftlich, und ich prüfe die Ursache an den Daten. Jedes Quartal aktualisieren wir den Forecast bis Jahresende und zeigen, welche Entscheidungen er verlangt.“",
+      "weak": "„Ich trage die Zahlen der Abteilungen in Excel zusammen.“",
+      "topic": "Budgetierung und Soll-Ist-Analyse"
+    },
+    {
+      "id": "management-reporting",
+      "kind": "professional",
+      "question": "Wie ist Ihr Management-Reporting aufgebaut und wer arbeitet damit?",
+      "checks": "Ob Sie Berichte erstellen, auf deren Basis Führungskräfte handeln.",
+      "strong": "„Das Basispaket: GuV nach Geschäftsbereichen, Cashflow-Rechnung, Bilanz und Margenkennzahlen. Jeder Bericht passt auf eine Seite mit Kommentar zu den wichtigsten Abweichungen und einer Frage an die Führungskraft. Vor der Freigabe stimme ich internen und externen Umsatz ab, mehr als 0,5 % Differenz lasse ich nicht zu.“",
+      "topic": "Management-Reporting"
+    },
+    {
+      "id": "cost-control",
+      "kind": "professional",
+      "question": "Wie kalkulieren Sie Herstellkosten und kontrollieren die Kosten?",
+      "checks": "Ob Sie die Ursache von Kostensteigerungen finden und Änderungen vorschlagen.",
+      "strong": "„Einzelkosten ordne ich dem Produkt nach Standards und Ist zu, Gemeinkosten verteile ich nach einem nachvollziehbaren Schlüssel, etwa Stunden oder Umsatz. Jeden Monat vergleiche ich Plan- und Ist-Herstellkosten und suche die Ursachen der Abweichung: Preis, Verbrauch, Sortimentsmix. Im letzten Jahr habe ich festgestellt, dass ein Kostenanstieg von 4 % mit Stillständen einer Linie zusammenhing, und eine Änderung des Wartungsplans angestoßen.“",
+      "topic": "Kostenrechnung und Kostenkontrolle"
+    },
+    {
+      "id": "tax",
+      "kind": "professional",
+      "question": "Welche Steuerfragen haben Sie bearbeitet und wie gehen Sie mit steuerlichen Risiken um?",
+      "checks": "Ob Sie die steuerlichen Folgen von Geschäftsentscheidungen verstehen.",
+      "strong": "„Vor größeren Transaktionen beurteile ich die Folgen für Ertragsteuern und Umsatzsteuer und erstelle mit der Steuerberatung eine Einschätzung für die Leitung. Ich führe ein Verzeichnis strittiger Positionen mit Risikobewertung und Rückstellung. Eine Betriebsprüfung habe ich begleitet: Die Unterlagen zu den Fragen des Finanzamts lagen nach zehn Arbeitstagen vor, Nachzahlungen gab es keine. Die Verrechnungspreisdokumentation für konzerninterne Geschäfte habe ich betreut.“",
+      "topic": "Steuern und Steuerrisiken"
+    },
+    {
+      "id": "audit",
+      "kind": "professional",
+      "question": "Wie arbeiten Sie mit den Wirtschaftsprüfern und was tun Sie, damit die Prüfung ohne Überraschungen verläuft?",
+      "checks": "Ob Sie Daten frühzeitig vorbereiten und eine Position vertreten können.",
+      "strong": "„Zwei Monate vor der Prüfung stimme ich Prüfungsplan und Unterlagenliste ab, bereite Arbeitspapiere zu den wesentlichen Posten und Erläuterungen zu ungewöhnlichen Vorgängen vor. Korrekturvorschläge prüfe ich inhaltlich: Einige übernehme ich, bei strittigen argumentiere ich mit Bezug auf den Standard. Der Termin für den Bestätigungsvermerk hat sich in den letzten Jahren nicht verschoben.“",
+      "topic": "Zusammenarbeit mit Wirtschaftsprüfern"
+    },
+    {
+      "id": "erp-tools",
+      "kind": "professional",
+      "question": "In welchen Buchhaltungs- und Analysesystemen arbeiten Sie und was haben Sie darin automatisiert?",
+      "checks": "Wie sicher Sie die Systeme beherrschen und ob Sie Automatisierung selbst vorantreiben.",
+      "strong": "„SAP und DATEV als Key User, Berichte in Excel mit Power Query und Power BI. Ich habe die Datensammlung aus den Niederlassungen automatisiert: statt Dateien zu verschicken ein einheitliches Formular mit Prüfregeln. Der konsolidierte Bericht entsteht jetzt in einem Tag statt in drei. SQL nutze ich für Abstimmungen und Auswertungen.“",
+      "topic": "ERP-Systeme und Analytik"
+    },
+    {
+      "id": "cashflow",
+      "kind": "professional",
+      "question": "Wie steuern Sie Cashflow und Zahlungsplanung?",
+      "checks": "Ob Sie Liquiditätslücken früh sehen und Working Capital verstehen.",
+      "strong": "„Ich führe eine 13-Wochen-Liquiditätsplanung mit wöchentlicher Aktualisierung: Zahlungseingänge nach Fälligkeit, Pflichtzahlungen, Lieferantenpläne. Die Zahlungsprioritäten stimme ich mit dem CFO ab. Sehe ich eine Lücke, vereinbare ich Zahlungsziele oder beschleunige den Forderungseinzug: So haben wir die überfälligen Forderungen von 18 auf 9 % des Umsatzes gesenkt.“",
+      "topic": "Cashflow und Liquidität"
+    },
+    {
+      "id": "team-lead",
+      "kind": "professional",
+      "question": "Wie organisieren Sie die Arbeit des Teams aus Buchhaltung und Controlling?",
+      "checks": "Ob Sie delegieren, anleiten und Qualität halten können.",
+      "strong": "„Jedes Arbeitsgebiet hat eine verantwortliche Person und eine Vertretung, dazu ein gemeinsamer Kalender und eine Liste offener Fragen. Neue bekommen ein Gebiet, und ich prüfe die Ergebnisse bei den ersten drei Abschlüssen. Fehler besprechen wir ohne Schuldzuweisung und ergänzen die Checkliste. Das Team zählt acht Personen, in den letzten zwei Jahren wurde nur eine Stelle neu besetzt.“",
+      "topic": "Teamführung"
+    },
+    {
+      "id": "business-partner",
+      "kind": "professional",
+      "question": "Wie arbeiten Sie mit Führungskräften, wenn deren Entscheidung der finanziellen Logik widerspricht?",
+      "checks": "Ob Sie Partner sein können und nicht nur Kontrolleur.",
+      "strong": "„Ich komme mit einer Rechnung und Optionen: was die Entscheidung kostet, was mit Marge und Cashflow passiert und welche Alternative es gibt. Ist das Risiko wesentlich, halte ich es schriftlich fest und eskaliere an den CFO. Mein Grundsatz: nicht Nein sagen, sondern den Preis der Entscheidung zeigen und die Bedingungen, unter denen sie sich lohnt.“",
+      "topic": "Business Partnering und Zusammenarbeit mit der Leitung"
+    },
+    {
+      "id": "misstatement",
+      "kind": "experience",
+      "question": "Erzählen Sie von einem Fall, in dem Sie einen wesentlichen Fehler im Reporting entdeckt haben",
+      "checks": "Ihre Reaktion auf einen Fehler: wie Sie ihn fanden, wen Sie informierten, was Sie im Prozess änderten.",
+      "strong": "„Bei einer Abstimmung habe ich festgestellt, dass der Umsatz zweier Monate um 3 % zu hoch war, weil eine Schnittstelle Lieferungen doppelt übertrug. Ich habe noch am selben Tag den CFO informiert, die Buchungen korrigiert, die Berichte neu erstellt und die Betroffenen informiert. In den Abschluss habe ich eine tägliche automatische Dublettenprüfung aufgenommen. Seitdem werden solche Abweichungen innerhalb des Monats geklärt.“",
+      "weak": "„Mir passieren keine Fehler“ oder „Den Fehler hat jemand aus dem Team gemacht“."
+    },
+    {
+      "id": "saying-no",
+      "kind": "experience",
+      "question": "Erzählen Sie, wann Sie einen Vorgang oder eine Zahlung nicht freigegeben haben. Wie ging es aus?",
+      "checks": "Standfestigkeit und die Fähigkeit, sich zu einigen, ohne Beziehungen zu beschädigen.",
+      "strong": "„Eine Bereichsleitung bat, einen Dienstleister ohne Leistungsnachweis zu bezahlen, um noch ins Quartal zu kommen. Ich habe das Risiko für den Vorsteuerabzug und die Abgrenzung erklärt und zwei Wege vorgeschlagen: den Nachweis beschleunigen oder eine vertraglich vereinbarte Anzahlung. Gewählt wurde die Anzahlung, der Vertrag war in zwei Tagen unterschrieben, und die Prüfer hatten keine Beanstandungen.“"
+    },
+    {
+      "id": "process-improvement",
+      "kind": "experience",
+      "question": "Welchen Prozess haben Sie verbessert und was hat sich in Zahlen geändert?",
+      "checks": "Eigeninitiative und die Fähigkeit, Ergebnisse zu messen.",
+      "strong": "„Ich habe die Saldenabstimmungen von E-Mails auf einen automatischen Abgleich aus ERP und Belegaustausch umgestellt. Abweichungen sieht man jetzt täglich, der Abschluss ist zwei Tage kürzer, und die Fachkraft braucht für Abstimmungen einen statt fünf Tage im Monat. Die Einführung inklusive Schulung dauerte sechs Wochen.“"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "Warum möchten Sie gerade bei uns als Financial Controller arbeiten?",
+      "checks": "Ob Sie das Geschäft und die Aufgabe verstehen, die man Ihnen überträgt.",
+      "strong": "„Sie wachsen über mehrere Gesellschaften und stellen auf IFRS um. Diesen Prozess habe ich schon aufgebaut: Abschlusskalender, Konsolidierung, interne Kontrollen. Ich möchte, dass meine Berichte für Entscheidungen genutzt werden, und sehe, dass Ihr CFO genau das erwartet.“"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Warum verlassen Sie Ihre jetzige Stelle?",
+      "checks": "Ob Sie zu etwas hin wechseln und nicht von etwas weg.",
+      "strong": "„Die Prozesse stehen: Abschluss in sechs Tagen, Prüfung ohne wesentliche Feststellungen, das Team arbeitet selbstständig. Weiteres Wachstum braucht einen anderen Maßstab: Ich möchte eine Unternehmensgruppe betreuen und an der Planung mitwirken, und eine solche Position gibt es in der jetzigen Struktur nicht.“",
+      "weak": "„Mein Chef schätzt mich nicht und zahlt wenig.“"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welche Gehaltsvorstellung haben Sie?",
+      "checks": "Ob Sie den Markt kennen und den Wert Ihres Verantwortungsniveaus einschätzen.",
+      "strong": "Stützen Sie sich auf veröffentlichte Spannen für Ihren Standort, die Unternehmensgröße und die IFRS-Berichterstattung. Nennen Sie eine Spanne und begründen Sie sie: „Ich gehe von der Teamgröße, den Rechnungslegungsstandards und dem Umfang der Verantwortung für Abschluss und interne Kontrollen aus.“ Gehaltsspannen zum Beruf finden Sie auf der Gehaltsseite.",
+      "weak": "„Was bei Ihnen üblich ist“ oder eine Zahl ohne Begründung."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Der Monatsabschluss zieht sich ständig hin. Womit beginnen Sie?",
+      "options": [
+        "Ich bitte um Überstunden",
+        "Ich erstelle einen Abschlusskalender, finde die verzögerten Schritte und verlege Arbeiten in den laufenden Monat",
+        "Ich schließe mit unvollständigen Daten ab und korrigiere später"
+      ],
+      "correct": 1,
+      "explain": "Kürzer wird der Abschluss durch einen gesteuerten Prozess mit Verantwortlichen und Terminen, nicht durch Überstunden."
+    },
+    {
+      "question": "Eine Führungskraft bittet um eine Zahlung ohne die nötigen Belege. Was tun Sie?",
+      "options": [
+        "Ich zahle, damit das Geschäft nicht platzt",
+        "Ich lehne ab und diskutiere nicht",
+        "Ich erkläre das Risiko, schlage einen zulässigen Weg vor und eskaliere bei Bedarf"
+      ],
+      "correct": 2,
+      "explain": "Das Controlling schützt das Unternehmen und bietet eine praktikable Alternative, statt nur zu blockieren."
+    },
+    {
+      "question": "Was zeigt die Soll-Ist-Analyse in der Arbeit eines Controllers?",
+      "options": [
+        "Nur die Höhe der Abweichungen",
+        "Die Ursache der Abweichung und die Entscheidung, die die Leitung treffen muss",
+        "Die Arbeit der Buchhaltung",
+        "Die Erreichung des Vertriebsplans"
+      ],
+      "correct": 1,
+      "explain": "Der Wert des Controllers liegt in der Erklärung der Ursache und im Handlungsvorschlag, nicht in der Abweichungstabelle."
+    },
+    {
+      "question": "Sie finden einen Fehler in einem bereits veröffentlichten Bericht. Was ist richtig?",
+      "options": [
+        "In der nächsten Periode ohne Erklärung korrigieren",
+        "Den CFO informieren, korrigieren, die Berichte neu erstellen und die Ursache beseitigen",
+        "Auf die Prüfung warten"
+      ],
+      "correct": 1,
+      "explain": "Ein verschwiegener Fehler ist teurer als ein offener: Wichtig ist, schnell zu informieren und die Ursache im Prozess zu beheben."
+    },
+    {
+      "question": "Welche Beschreibung der Arbeit mit Wirtschaftsprüfern klingt stärker?",
+      "options": [
+        "Wir geben den Prüfern alles, was sie verlangen",
+        "Wir stimmen Plan und Unterlagenliste vorab ab, bereiten Arbeitspapiere vor und begründen strittige Positionen",
+        "Wir versuchen, mit den Prüfern möglichst wenig zu sprechen"
+      ],
+      "correct": 1,
+      "explain": "Vorbereitung und eine begründete Position verkürzen die Prüfung und senken die Zahl der Korrekturen."
+    }
+  ]
+}

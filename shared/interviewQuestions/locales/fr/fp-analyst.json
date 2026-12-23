@@ -1,0 +1,203 @@
+{
+  "slug": "fp-analyst",
+  "label": "Analyste financier FP&A",
+  "questions": [
+    {
+      "id": "budget-process",
+      "kind": "professional",
+      "question": "Comment organisez-vous le processus budgétaire, du lancement à la validation ?",
+      "checks": "Comprenez-vous tout le cycle, au-delà de l’assemblage des chiffres ?",
+      "strong": "« Je démarre par les hypothèses : croissance du marché, prix, taux de change, effectifs. J’envoie des modèles aux responsables avec des échéances et je vérifie la cohérence entre services. La première version est consolidée en deux semaines, puis viennent deux itérations avec les managers et la validation par le directeur financier. Chaque hypothèse est écrite pour pouvoir expliquer les écarts ensuite. »",
+      "weak": "« Je récupère les tableaux des services et je les fusionne dans un fichier. »",
+      "topic": "budget et planification"
+    },
+    {
+      "id": "forecast",
+      "kind": "professional",
+      "question": "Qu’est-ce qui distingue une prévision glissante d’un budget, et comment la tenez-vous ?",
+      "checks": "Comprenez-vous à quoi sert la prévision et comment elle aide à décider ?",
+      "strong": "« Le budget fixe l’objectif annuel, la prévision montre ce que nous obtiendrons d’après les données actuelles. Je l’actualise chaque mois sur les 12 mois suivants : le réel plus des hypothèses révisées sur les ventes et les coûts. Je garde une précision à un trimestre dans les 5 % du chiffre d’affaires et j’analyse les écarts avec le responsable pour améliorer les hypothèses. »",
+      "topic": "prévisions"
+    },
+    {
+      "id": "variance",
+      "kind": "professional",
+      "question": "Comment menez-vous l’analyse des écarts entre réel et budget, et qu’en faites-vous ?",
+      "checks": "Trouvez-vous la cause de l’écart et proposez-vous une action ?",
+      "strong": "« Je décompose l’écart de chiffre d’affaires en volume, prix et mix, et celui des charges en taux, consommation et volume. Si le chiffre d’affaires est inférieur de 6 % au budget, je regarde s’il s’agit d’un recul chez des clients, d’un effet prix ou d’un décalage dans le temps. J’ajoute au rapport une conclusion et une proposition : ce qu’il faut changer dans la prévision et la décision attendue du manager. »",
+      "weak": "« Je montre un tableau avec le budget, le réel et l’écart. »",
+      "topic": "analyse des écarts"
+    },
+    {
+      "id": "financial-model",
+      "kind": "professional",
+      "question": "Comment construisez-vous un modèle financier et vérifiez-vous qu’il fonctionne ?",
+      "checks": "Structure du modèle, scénarios et autocontrôle.",
+      "strong": "« Je sépare les onglets d’hypothèses, de calculs et de résultats, sans mêler formules et saisie. J’ajoute des contrôles : le bilan s’équilibre, le flux de trésorerie égale la variation du solde. Scénarios central, optimiste et pessimiste, avec une analyse de sensibilité sur les hypothèses clés. Avant transmission, un collègue relit le modèle avec une check-list. »",
+      "topic": "modélisation financière"
+    },
+    {
+      "id": "excel-bi",
+      "kind": "professional",
+      "question": "Quels outils d’analyse et de visualisation maîtrisez-vous et qu’avez-vous automatisé ?",
+      "checks": "Niveau réel en Excel, SQL et BI, et non une énumération.",
+      "strong": "« Excel avec Power Query et le modèle de données, SQL pour les extractions de l’entrepôt, Power BI pour les tableaux de bord. J’ai automatisé le rapport mensuel des charges : les données viennent du logiciel comptable et du CRM, il ne reste à la main que les commentaires. La préparation est passée de deux jours à trois heures. J’utilise Python pour des travaux ponctuels sur de gros volumes. »",
+      "topic": "Excel, SQL et BI"
+    },
+    {
+      "id": "planning-systems",
+      "kind": "professional",
+      "question": "Sur quels outils de planification et de comptabilité avez-vous travaillé ?",
+      "checks": "Expérience des outils d’entreprise et compréhension de leur utilité.",
+      "strong": "« J’ai fait la planification sur Anaplan, auparavant sur Excel et SAP. Nous avons mené la migration avec la DSI : j’ai décrit la logique de calcul et testé sur le budget de l’année précédente, avec un écart de 0,1 % au plus. Depuis, l’élaboration du budget prend trois semaines au lieu de six. »",
+      "topic": "outils de planification (Anaplan, Hyperion, SAP)"
+    },
+    {
+      "id": "unit-economics",
+      "kind": "professional",
+      "question": "Comment calculez-vous les unit economics d’un produit ou d’un client ?",
+      "checks": "Savez-vous calculer une marge et décider où investir pour croître ?",
+      "strong": "« Le revenu par client moins les coûts variables donne la contribution par client. Je la compare au coût d’acquisition et à la durée de vie du client. Sur un projet, un segment rentabilisait son acquisition en 14 mois contre 5 pour un autre, et j’ai proposé de réallouer le budget d’acquisition. Je revois le calcul chaque trimestre. »",
+      "topic": "unit economics et rentabilité"
+    },
+    {
+      "id": "business-case",
+      "kind": "professional",
+      "question": "Comment évaluez-vous un projet d’investissement ou un business case ?",
+      "checks": "Connaissez-vous les méthodes d’évaluation et leurs limites ?",
+      "strong": "« Je construis les flux du projet sur un horizon correspondant à la durée de vie de l’actif et je calcule VAN, TRI et délai de récupération. Le taux d’actualisation est fixé avec le directeur financier. Je présente trois scénarios et les hypothèses les plus sensibles. La décision précise les conditions d’arrêt du projet, par exemple un dépassement de coûts de 15 %. »",
+      "topic": "évaluation d’investissements et business cases"
+    },
+    {
+      "id": "reporting-dashboards",
+      "kind": "professional",
+      "question": "Quels rapports et tableaux de bord produisez-vous pour la direction, et comment savez-vous qu’ils servent ?",
+      "checks": "Créez-vous des rapports pour décider et non pour archiver ?",
+      "strong": "« Pour un responsable, une page avec 6 à 8 indicateurs, leur tendance et un commentaire ; pour le directeur financier, un rapport détaillé. Je demande quelles décisions ils prennent et je retire les indicateurs qui ne les éclairent pas. Je consulte les statistiques d’ouverture : l’an dernier, j’ai supprimé quatre rapports que personne n’ouvrait. »",
+      "topic": "reporting et tableaux de bord"
+    },
+    {
+      "id": "business-partnering",
+      "kind": "professional",
+      "question": "Comment travaillez-vous avec des responsables de service qui n’aiment pas les financiers ?",
+      "checks": "Savez-vous être utile au métier et instaurer la confiance ?",
+      "strong": "« Je viens avec leurs chiffres et non avec des exigences : ce que l’on voit sur les coûts et la marge de leur activité. Je les aide à justifier leur budget. Nous faisons un point court toutes les deux semaines. Au bout de six mois, le responsable vient de lui-même demander un calcul avant de décider. »",
+      "topic": "business partnering et relation avec la direction"
+    },
+    {
+      "id": "pnl-structure",
+      "kind": "professional",
+      "question": "Comment expliquez-vous la différence entre EBITDA, résultat net et flux de trésorerie ?",
+      "checks": "Maîtrise des indicateurs financiers et du lien entre les états.",
+      "strong": "« L’EBITDA mesure la performance opérationnelle avant amortissements, intérêts et impôts. Le résultat net prend en compte toutes les charges, dont les impôts et les intérêts. Le flux de trésorerie, c’est l’argent réel : il dépend aussi du besoin en fonds de roulement et des investissements. Une entreprise peut afficher un EBITDA positif et perdre de l’argent si les créances clients gonflent ou si elle achète massivement. »",
+      "topic": "compte de résultat, EBITDA et trésorerie"
+    },
+    {
+      "id": "communication",
+      "kind": "professional",
+      "question": "Comment présentez-vous une analyse à des personnes sans formation financière ?",
+      "checks": "Savez-vous traduire les chiffres en une conclusion claire ?",
+      "strong": "« Je commence par la conclusion et l’action : « Si rien ne change, la marge perdra 3 points d’ici le quatrième trimestre. » Puis deux ou trois chiffres qui l’expliquent et une option. Les tableaux vont en annexe. Avant la réunion, je teste mes formulations auprès d’un collègue hors finance. »",
+      "weak": "« Je montre une présentation de 30 diapositives pleines de tableaux. »",
+      "topic": "restitution des résultats et communication"
+    },
+    {
+      "id": "insight",
+      "kind": "experience",
+      "question": "Racontez une analyse qui a changé une décision de la direction.",
+      "checks": "Influence sur l’activité et pas seulement qualité du calcul.",
+      "strong": "« Un directeur voulait ouvrir un deuxième entrepôt. J’ai calculé le taux d’occupation et montré que le site actuel tournait à 55 % : le problème venait des tournées, pas de la surface. J’ai proposé de revoir les itinéraires et le planning d’expédition. L’entrepôt n’a pas été ouvert, soit environ 120 000 € économisés par an, et les délais de livraison ont baissé d’un jour. »"
+    },
+    {
+      "id": "model-error",
+      "kind": "experience",
+      "question": "Parlez-moi d’une erreur dans un modèle ou un rapport et de la façon dont vous l’avez corrigée.",
+      "checks": "Honnêteté, rapidité de réaction et changement apporté au processus.",
+      "strong": "« Dans un modèle budgétaire, une référence de taux pointait sur l’année précédente : les frais de personnel étaient sous-estimés de 2 %. Je l’ai trouvé avant validation en rapprochant avec les données RH, j’ai prévenu mon responsable le jour même et recalculé. Toutes les hypothèses sont désormais sur un seul onglet et le rapprochement RH est une étape obligatoire de la check-list. »",
+      "weak": "« Il n’y a jamais eu d’erreur dans mes modèles. »"
+    },
+    {
+      "id": "deadline-conflict",
+      "kind": "experience",
+      "question": "Racontez un cas où le responsable d’un budget contestait vos chiffres.",
+      "checks": "Savez-vous défendre vos conclusions et trouver un accord sans conflit ?",
+      "strong": "« Le directeur commercial jugeait ma prévision de chiffre d’affaires trop basse de 10 %. J’ai montré les taux de conversion des six derniers mois et les délais des affaires dans le pipeline. Nous avons convenu d’une prévision centrale fondée sur les conversions réelles et d’un scénario cible distinct. En fin de trimestre, le réel s’écartait de moins de 2 % de la prévision centrale. »"
+    },
+    {
+      "id": "why-fpa",
+      "kind": "motivation",
+      "question": "Pourquoi le FP&A en particulier ?",
+      "checks": "Intérêt réfléchi pour l’influence sur les décisions et la progression en finance.",
+      "strong": "« J’aime travailler à la croisée des chiffres et des décisions : comprendre pourquoi l’activité s’écarte du plan et ce que l’on peut changer. En comptabilité, je voyais le résultat après coup ; en FP&A, je peux agir avant. J’ai déjà construit la prévision et le modèle d’une activité, et je veux le faire à l’échelle de l’entreprise. »"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Pourquoi quittez-vous votre poste actuel et qu’est-ce qui vous attire chez nous ?",
+      "checks": "Allez-vous vers quelque chose et savez-vous où vous allez ?",
+      "strong": "« Nous sommes une petite équipe : j’ai automatisé le reporting et construit la prévision. Je n’ai plus de marge de progression, faute de modèles par projet et d’évaluation d’investissements. Vous avez des lignes de produits et une équipe finance solide auprès de laquelle je pourrai apprendre. »",
+      "weak": "« On est mal payé et il y a trop de travail. »"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Quelles sont vos prétentions salariales ?",
+      "checks": "Connaissez-vous le marché et savez-vous pourquoi on vous paie ?",
+      "strong": "Appuyez-vous sur les fourchettes publiées pour votre ville et votre niveau. Donnez une fourchette et son fondement : « Je tiens compte de mon expérience du budget, de ma maîtrise d’Excel et de la BI et de mon autonomie. » Demandez la part variable et ses conditions de versement. Les fourchettes par métier figurent sur la page des salaires.",
+      "weak": "« Ce que vous donnerez » ou un chiffre sans justification."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Le chiffre d’affaires réel est inférieur de 6 % au budget. Que faites-vous en premier ?",
+      "options": [
+        "Je montre au responsable le tableau des écarts",
+        "Je décompose l’écart en volume, prix et mix, je trouve la cause et je propose une solution",
+        "Je réajuste le budget sur le réel"
+      ],
+      "correct": 1,
+      "explain": "La valeur de l’analyste est dans la cause et la solution, pas dans le montant de l’écart."
+    },
+    {
+      "question": "Comment bien construire un modèle financier ?",
+      "options": [
+        "Tout sur un seul onglet pour plus de commodité",
+        "Hypothèses, calculs et résultats séparés, avec des contrôles",
+        "Uniquement un tableau final sans formules",
+        "Recopier le modèle de l’an dernier"
+      ],
+      "correct": 1,
+      "explain": "La séparation des onglets et les contrôles permettent de trouver une erreur et d’expliquer le résultat."
+    },
+    {
+      "question": "Un responsable dit : « Votre prévision n’est pas réaliste. » La meilleure réponse ?",
+      "options": [
+        "Maintenir que les chiffres sont justes",
+        "Acquiescer aussitôt et modifier la prévision",
+        "Montrer les données sur lesquelles elle repose et proposer un scénario central et un scénario cible"
+      ],
+      "correct": 2,
+      "explain": "Des données et deux scénarios permettent de s’entendre et de confronter les hypothèses au réel."
+    },
+    {
+      "question": "Que doit absolument contenir un rapport destiné à un dirigeant ?",
+      "options": [
+        "Toutes les données du système",
+        "Une conclusion, 2 ou 3 chiffres clés et la décision à prendre",
+        "Uniquement des graphiques"
+      ],
+      "correct": 1,
+      "explain": "Le dirigeant a besoin d’une conclusion et d’une action ; le détail reste en annexe."
+    },
+    {
+      "question": "L’EBITDA d’une entreprise progresse mais sa trésorerie diminue. Que vérifiez-vous ?",
+      "options": [
+        "Une erreur dans le calcul de l’EBITDA",
+        "La variation du besoin en fonds de roulement, les investissements et le service de la dette",
+        "Le volume des ventes"
+      ],
+      "correct": 1,
+      "explain": "Les créances, les stocks et les investissements consomment de la trésorerie alors que le résultat progresse."
+    }
+  ]
+}

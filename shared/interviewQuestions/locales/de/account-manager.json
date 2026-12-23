@@ -1,0 +1,201 @@
+{
+  "slug": "account-manager",
+  "label": "Account Manager",
+  "questions": [
+    {
+      "id": "portfolio",
+      "kind": "professional",
+      "question": "Wie steuern Sie Ihr Kundenportfolio: Wie segmentieren Sie und wofür setzen Sie Ihre Zeit ein?",
+      "checks": "Ob Sie ein System haben oder nur auf diejenigen reagieren, die am lautesten sind.",
+      "strong": "„Ich betreue 38 Kunden und teile sie nach Umsatz und Potenzial in drei Gruppen: 6 Schlüsselkunden, 14 Entwicklungskunden, der Rest läuft im Betreuungsmodus. Mit den Schlüsselkunden spreche ich alle zwei Wochen persönlich und führe einen Entwicklungsplan pro Quartal. Entwicklungskunden mache ich einmal im Monat ein Erweiterungsangebot, die übrigen erhalten automatisierte Kontaktpunkte und einen Anruf pro Quartal. So ist der Umsatz mit den Entwicklungskunden in einem Jahr um 35 % gewachsen.“",
+      "weak": "„Ich rufe alle der Reihe nach an und beantworte Anfragen.“",
+      "topic": "Portfolio- und Key-Account-Betreuung"
+    },
+    {
+      "id": "upsell",
+      "kind": "professional",
+      "question": "Wie steigern Sie den Umsatz mit Bestandskunden?",
+      "checks": "Ob Sie einen Bedarf erkennen können, statt nur „noch etwas“ anzubieten.",
+      "strong": "„Einmal im Quartal prüfe ich, welche Module und Leistungen ein Kunde nicht nutzt, und vergleiche ihn mit ähnlichen Kunden. Ich biete kein Produkt an, sondern eine Lösung, zum Beispiel: ‚Bei Ihnen werden 40 % der Bestellungen manuell erfasst, das sind zwei Stunden am Tag, die Schnittstelle nimmt Ihnen das ab.‘ Im letzten Jahr kamen 28 % meines Umsatzes aus Zusatzverkäufen, der durchschnittliche Auftragswert stieg von 12.000 auf 16.500 €.“",
+      "topic": "Upselling und Cross-Selling"
+    },
+    {
+      "id": "retention",
+      "kind": "professional",
+      "question": "Wie binden Sie Kunden und erkennen eine drohende Abwanderung frühzeitig?",
+      "checks": "Ob Sie Warnzeichen sehen oder erst durch die Kündigung davon erfahren.",
+      "strong": "„Ich achte auf Signale: 30 % weniger Bestellvolumen in zwei Monaten, ein Wechsel der Ansprechperson, verspätete Zahlungen, Beschwerden beim Support. Tritt ein Signal auf, rufe ich innerhalb einer Woche an, kläre die Ursache und schlage eine Lösung vor. Mit Kunden, deren Vertrag in diesem Quartal zur Verlängerung ansteht, treffe ich mich 60 Tage vorher. Die Abwanderung in meinem Portfolio lag im Jahr bei 6 %, im Unternehmensschnitt bei rund 10 %.“",
+      "weak": "„Wenn ein Kunde unzufrieden ist, sagt er das in der Regel selbst.“",
+      "topic": "Kundenbindung und Loyalität"
+    },
+    {
+      "id": "difficult-client",
+      "kind": "experience",
+      "question": "Erzählen Sie von Ihrem schwierigsten Kunden und davon, wie Sie das Problem gelöst haben",
+      "checks": "Ob Sie mit Konflikten umgehen und Kunden halten können, ohne die Interessen des Unternehmens zu opfern.",
+      "strong": "„Ein Kunde hielt Zahlungen zurück und verlangte wegen einer Lieferverzögerung 20 % Rabatt auf die nächste Bestellung. Ich habe nachgeforscht: Die Verzögerung lag bei einem Zulieferer, und wir hatten den Kunden nicht vorgewarnt. Das habe ich offen eingeräumt, 7 % Rabatt bei Zahlung nach Plan angeboten und das in einem Vertragsnachtrag festgehalten. Der Kunde blieb, beglich den Rückstand innerhalb von drei Wochen und erhöhte im Folgejahr sein Volumen um 15 %.“",
+      "weak": "„Der Kunde war unmöglich, ich habe ihn an meine Führungskraft weitergegeben.“"
+    },
+    {
+      "id": "crm",
+      "kind": "professional",
+      "question": "Mit welchem CRM haben Sie gearbeitet und wie pflegen Sie Ihre Kunden darin?",
+      "checks": "Ob Sie so dokumentieren, dass jede Kollegin und jeder Kollege Sie vertreten könnte.",
+      "strong": "„Mit HubSpot und Pipedrive, zuletzt mit Salesforce. Jeden Kontakt und jede Absprache erfasse ich noch am selben Tag, zu jedem Kunden steht der nächste Schritt mit Datum drin. Ich habe mir Erinnerungen 90 Tage vor Vertragsverlängerungen eingerichtet und einen Bericht über Kunden ohne Kontakt seit mehr als 30 Tagen. Meine Führungskraft sieht den Stand, ohne fragen zu müssen, wie es bei Kunde X läuft.“",
+      "topic": "CRM"
+    },
+    {
+      "id": "qbr",
+      "kind": "professional",
+      "question": "Wie gestalten Sie regelmäßige Termine und Berichte für Schlüsselkunden?",
+      "checks": "Ob der Termin dem Kunden etwas bringt oder Sie nur Erledigtes aufzählen.",
+      "strong": "„Einmal im Quartal spreche ich mit der Leitung beim Kunden: Ergebnisse des Zeitraums in seinen Kennzahlen (Termine, Fehler, Einsparungen), Pläne fürs nächste Quartal, Risiken und Vorschläge. Eine Woche vorher stimme ich die Agenda mit der Ansprechperson ab, nach dem Termin schicke ich die Vereinbarungen schriftlich. Zwei Kunden haben nach solchen Gesprächen ihr Budget erhöht, ohne dass ich etwas angeboten hatte.“",
+      "topic": "QBR und Kundenberichte"
+    },
+    {
+      "id": "negotiation",
+      "kind": "professional",
+      "question": "Wie verhandeln Sie über den Preis, wenn ein Kunde Rabatt verlangt?",
+      "checks": "Ob Sie die Marge verteidigen und Gegenleistungen aushandeln, statt nur nachzugeben.",
+      "strong": "„Ich nenne nicht sofort einen Rabatt, sondern kläre den Grund: Budget, Wettbewerber oder die Gewohnheit zu feilschen. Dann biete ich einen Tausch an: 5 % Rabatt bei Vorauszahlung oder bei zwölf statt sechs Monaten Laufzeit, oder weniger Leistungsumfang zum gleichen Preis. Den maximalen Rabatt stimme ich vorab mit meiner Führungskraft ab. Der durchschnittliche Rabatt in meinem Portfolio lag bei 4 %, erlaubt waren 10 %.“",
+      "weak": "„Wenn der Kunde Druck macht, gehe ich darauf ein, um ihn nicht zu verlieren.“",
+      "topic": "Verhandlungsführung"
+    },
+    {
+      "id": "receivables",
+      "kind": "professional",
+      "question": "Was tun Sie, wenn ein Kunde nicht pünktlich zahlt?",
+      "checks": "Ob Sie mit offenen Forderungen umgehen können, ohne die Beziehung zu beschädigen.",
+      "strong": "„Am dritten Tag nach Fälligkeit schicke ich eine Zahlungserinnerung mit Rechnung und Leistungsnachweis, am siebten rufe ich an und kläre die Ursache: Buchhaltung, interne Freigabe oder eine Reklamation. Bei einer Reklamation hole ich meine Führungskraft dazu und suche eine Lösung. Am 14. Tag setze ich neue Bestellungen gemäß Vertrag aus, nach 30 Tagen geht der Fall an die Rechtsabteilung. Die überfälligen Forderungen in meinem Portfolio lagen unter 3 % des Umsatzes.“",
+      "topic": "Zahlungen und Forderungsmanagement"
+    },
+    {
+      "id": "onboarding",
+      "kind": "professional",
+      "question": "Wie führen Sie einen Neukunden nach dem Vertragsabschluss ein?",
+      "checks": "Ob Ihnen bewusst ist, dass die ersten 90 Tage darüber entscheiden, ob der Kunde bleibt.",
+      "strong": "„Ich mache ein Übergabegespräch mit dem Vertrieb, um zu wissen, was dem Kunden zugesagt wurde. Dann folgt ein 30-60-90-Tage-Plan: Einrichtung, Schulung, erste erfolgreich gelöste Aufgabe. Im Kick-off legen wir Ansprechpersonen und das Erfolgskriterium fest. Am 30. Tag rufe ich an und frage, was nicht läuft. Von 12 Kunden, die im letzten Jahr dazukamen, ist einer gegangen, früher waren es vier.“",
+      "topic": "Kunden-Onboarding"
+    },
+    {
+      "id": "escalation",
+      "kind": "experience",
+      "question": "Erzählen Sie, wie Sie eine Situation gelöst haben, in der der Fehler auf unserer Seite lag",
+      "checks": "Ob Sie zu Fehlern des Unternehmens stehen und gegenüber dem Kunden Verantwortung für das Ergebnis übernehmen.",
+      "strong": "„Wir hatten die falsche Ausstattung geliefert, beim Kunden stand einen Tag lang die Linie. Ich habe noch in derselben Stunde angerufen, den Fehler eingeräumt, Ersatz innerhalb von 24 Stunden auf unsere Kosten zugesagt und mich alle vier Stunden gemeldet. Intern habe ich die Ursachenanalyse angestoßen und eine Kontrolle der Stückliste vor dem Versand eingeführt. Der Kunde blieb und bestellte einen Monat später das Anderthalbfache.“",
+      "weak": "„Ich habe dem Kunden gesagt, dass das Lager schuld war.“"
+    },
+    {
+      "id": "kpi-plan",
+      "kind": "professional",
+      "question": "An welchen Kennzahlen wurden Sie gemessen und wie haben Sie sie erreicht?",
+      "checks": "Ob Sie Ihre Zahlen kennen und wissen, wie sie zustande kommen.",
+      "strong": "„Gemessen wurde ich am Portfolioumsatz, am Umsatzwachstum je Kunde, an der Bindungsquote und an den Zahlungsrückständen. Im Jahr ist der Portfolioumsatz um 22 % gewachsen, geplant waren 15 %, die Abwanderung lag bei 6 %, die Rückstände unter 3 %. Drei Dinge haben das getragen: Zusatzverkäufe bei Schlüsselkunden, frühes Reagieren auf Abwanderungssignale und ein konsequenter Zahlungsplan.“",
+      "topic": "KPIs und Zielerreichung"
+    },
+    {
+      "id": "handoff",
+      "kind": "experience",
+      "question": "Wie arbeiten Sie mit internen Abteilungen zusammen, damit der Kunde bekommt, was zugesagt wurde?",
+      "checks": "Ob Sie ohne Weisungsbefugnis führen können: Vertrieb, Produktion, Support, Finanzen.",
+      "strong": "„Für jeden Schlüsselkunden bilde ich ein kleines Team aus Support, Produktion und Finanzen, einmal pro Woche treffen wir uns 15 Minuten. Ist ein Termin in Gefahr, warne ich den Kunden frühzeitig und bringe eine Option mit: Teillieferung oder Alternative. Dadurch lag der Anteil gerissener Termine bei meinen Kunden bei rund 2 %, im Unternehmensschnitt bei etwa 6 %.“"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welche Gehaltsvorstellung haben Sie und wie stehen Sie zu variablen Anteilen?",
+      "checks": "Ob Sie den Markt kennen und bereit sind, mit Zielvorgaben zu arbeiten.",
+      "strong": "Eine Zahl oder eine enge Spanne, gestützt auf Markt und Ergebnisse: „Ein Fixgehalt ab X plus Bonus auf Umsatz und Kundenbindung. Im letzten Jahr machte mein Bonus etwa 30 % meines Einkommens aus, das Portfolio ist um 22 % gewachsen.“ Fragen Sie nach, wie der variable Anteil berechnet und wann er ausgezahlt wird. Gehaltsspannen zum Beruf finden Sie auf der Gehaltsseite."
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "Wie erstellen Sie Prognosen zu Ihren Kunden und planen Vertragsverlängerungen?",
+      "checks": "Ob Sie den Umsatz vorausschauend im Blick haben und mit Risiken umgehen.",
+      "strong": "„Einmal im Monat aktualisiere ich die Portfolioprognose: bestätigte Verlängerungen, wahrscheinliche Zusatzverkäufe, Abwanderungsrisiken. 90 Tage vor Vertragsende starte ich die Verlängerung, 60 Tage vorher folgt das Gespräch, 30 Tage vorher die Unterschrift. Die Quartalsprognose wich nur um etwa 8 % vom Ist ab, und meine Führungskraft nutzt sie für die Einkaufsplanung.“",
+      "topic": "Forecast und Reporting"
+    },
+    {
+      "id": "b2b-b2c",
+      "kind": "professional",
+      "question": "Mit welchen Kunden und in welchen Verkaufszyklen haben Sie gearbeitet?",
+      "checks": "Ob Ihre Erfahrung zu unserem Kundentyp und zur Länge unserer Abschlüsse passt.",
+      "strong": "„B2B, vom Kleinbetrieb bis zum Konzern, der durchschnittliche Vertrag lag zwischen 20.000 und 100.000 €, die Abstimmung dauerte ein bis drei Monate mit drei bis fünf Beteiligten: Anwender, Führungskraft, Einkauf, Rechtsabteilung. Ich kenne Ausschreibungen und Einkaufsgremien und habe gelernt, zwei bis drei Entscheider parallel zu betreuen.“",
+      "topic": "B2B- und Großkunden"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Warum möchten Sie Ihre jetzige Stelle verlassen?",
+      "checks": "Ob Sie vor Problemen davonlaufen, die es auch hier geben wird.",
+      "strong": "„Das Portfolio ist um 22 % gewachsen, die Prozesse stehen. Weiteres Wachstum stößt jetzt an das Produkt, das wir nicht ausbauen. Ich möchte mit anspruchsvolleren Kunden und größeren Verträgen arbeiten, und Ihre Strategie zielt genau auf das Großkundensegment.“ Ohne Kritik an früheren Vorgesetzten.",
+      "weak": "„Die zahlen wenig und erhöhen nicht.“"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Warum möchten Sie bei uns arbeiten?",
+      "checks": "Ob Sie sich mit dem Unternehmen befasst haben und seine Kunden verstehen.",
+      "strong": "„Ihre Kunden kaufen in langen Zyklen und erwarten Begleitung, genau darin habe ich Erfahrung. In Ihren Referenzberichten ist mir aufgefallen, dass Folgegeschäft vor allem über einen einzigen Partner läuft. Ich möchte eine systematische Portfolioarbeit aufbauen: Segmentierung, Entwicklungspläne für Schlüsselkunden und Frühwarnsignale für Abwanderung.“"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Wo sehen Sie sich in drei Jahren?",
+      "checks": "Ob Ihr Weg zu den Möglichkeiten dieser Rolle passt.",
+      "strong": "„In der Teamleitung Account Management oder in der Leitung Key Account Management. Bei Ihnen betreuen derzeit vier Personen 150 Kunden, und mich reizt es, dafür ein System aufzubauen: Segmentierung, Standards für Kundentermine, Kennzahlen. Ich habe bereits zwei neue Kolleginnen und Kollegen eingearbeitet, beide haben nach vier Monaten ihre Ziele erreicht.“"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "„Der Kunde verlangt 15 % Rabatt.“ Welche Antwort ist stärker?",
+      "options": [
+        "Ich stimme zu, um den Kunden nicht zu verlieren",
+        "Ich lehne ab, unsere Preise sind fest",
+        "Ich kläre den Grund und biete einen Tausch an: einen kleinen Rabatt gegen Vorauszahlung oder längere Laufzeit, die Obergrenze stimme ich vorab mit meiner Führungskraft ab"
+      ],
+      "correct": 2,
+      "explain": "Ein Rabatt ohne Gegenleistung senkt die Marge und erzieht den Kunden zum Feilschen. Wer den Grund kennt und eine Bedingung stellt, schafft Spielraum für eine Einigung."
+    },
+    {
+      "question": "„Woran merken Sie, dass ein Kunde abspringen könnte?“",
+      "options": [
+        "Ich warte, bis der Kunde es selbst sagt",
+        "Ich beobachte Signale wie weniger Bestellungen, neue Ansprechperson, verspätete Zahlungen oder Beschwerden, rufe innerhalb einer Woche an und kläre die Ursache",
+        "Ich führe einmal im Jahr eine Zufriedenheitsbefragung durch"
+      ],
+      "correct": 1,
+      "explain": "Frühe Signale geben Zeit zum Gegensteuern. Eine jährliche Befragung oder das Warten auf eine Meldung kommen zu spät."
+    },
+    {
+      "question": "„Ein Kunde zahlt verspätet.“ Was tun Sie?",
+      "options": [
+        "Ich gebe den Fall sofort an die Rechtsabteilung",
+        "Ich arbeite wie gewohnt weiter, das Geld kommt früher oder später",
+        "Ich erinnere am dritten Tag, rufe am siebten an, kläre die Ursache und setze bei Bedarf neue Bestellungen gemäß Vertrag aus"
+      ],
+      "correct": 2,
+      "explain": "Ein Vorgehen mit festen Zeitpunkten zeigt, dass Sie systematisch arbeiten und die Beziehung nicht unnötig belasten."
+    },
+    {
+      "question": "„Erzählen Sie von einer Situation, in der der Fehler auf unserer Seite lag“",
+      "options": [
+        "Ich sage dem Kunden, dass der Zulieferer schuld ist",
+        "Ich rufe noch in derselben Stunde an, räume den Fehler ein, sage Ersatz mit Termin zu, halte den Kunden auf dem Laufenden und führe intern eine Kontrolle ein",
+        "Ich warte, bis meine Führungskraft entscheidet, wie wir reagieren"
+      ],
+      "correct": 1,
+      "explain": "Der Kunde erinnert sich daran, wie Sie auf ein Problem reagieren. Ein schnelles Eingeständnis, eine Lösung und ein angepasster Prozess erhalten das Vertrauen."
+    },
+    {
+      "question": "„Wie organisieren Sie die Arbeit mit einem Portfolio von 40 Kunden?“",
+      "options": [
+        "Ich rufe alle der Reihe nach an",
+        "Ich beantworte Anfragen, wie sie eingehen",
+        "Ich segmentiere nach Umsatz und Potenzial: Entwicklungspläne und regelmäßige Termine für Schlüsselkunden, automatisierte Kontaktpunkte und ein Anruf pro Quartal für die übrigen"
+      ],
+      "correct": 2,
+      "explain": "Durch Segmentierung fließt die Zeit dorthin, wo sie mehr Umsatz und Bindung bringt. Rein reaktives Arbeiten überlässt das Wachstum dem Zufall."
+    }
+  ]
+}

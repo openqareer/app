@@ -1,0 +1,200 @@
+{
+  "slug": "marketing-specialist",
+  "label": "Chargé de marketing",
+  "questions": [
+    {
+      "id": "marketing-plan",
+      "kind": "professional",
+      "question": "Comment établissez-vous le plan et le budget marketing pour un trimestre ou une année ?",
+      "checks": "Partez-vous de l’objectif de l’entreprise et des données, ou énumérez-vous des canaux ?",
+      "strong": "« Je pars de l’objectif commercial : par exemple 600 nouveaux clients par an avec un panier moyen de 1 000 €. Je calcule à partir des conversions du tunnel le nombre de leads nécessaire et par quel canal. Je répartis le budget : 70 % sur les canaux éprouvés, 20 % sur la croissance, 10 % sur les tests. Chaque mois, je compare réel et plan et je déplace le budget des canaux où le client coûte plus cher que prévu. L’an dernier, cet ajustement a économisé environ 15 % du budget sans perte de leads. »",
+      "weak": "« Je dresse la liste des actions : publicité, réseaux sociaux, événements. »",
+      "topic": "plan marketing et budget"
+    },
+    {
+      "id": "channels",
+      "kind": "professional",
+      "question": "Quels canaux d’acquisition avez-vous gérés vous-même et lequel a donné le meilleur résultat ?",
+      "checks": "Une pratique réelle, pas la connaissance du nom des canaux.",
+      "strong": "« Google Ads et la recherche payante, le SEO, l’e-mailing, le sponsoring de newsletters, les programmes partenaires. J’ai géré moi-même le search avec un budget allant jusqu’à 8 000 € par mois. Le meilleur coût par client est venu du SEO : au bout de 8 mois, 30 % des demandes venaient de la recherche naturelle pour un coût inférieur de 40 % à celui du search payant, qui restait utile pour les lancements rapides. »",
+      "topic": "canaux d’acquisition"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Quels indicateurs suivez-vous et comment décidez-vous à partir d’eux ?",
+      "checks": "Savez-vous relier le marketing au chiffre d’affaires et non à l’activité ?",
+      "strong": "« Sur le tunnel : portée, trafic, taux de conversion par étape, coût par lead, CAC. Sur l’économie : ROMI, LTV, délai de retour. Si le CAC monte de 25 % en un mois, je cherche où la conversion a chuté, sur le site, sur les leads ou dans la vente, sans couper tout le budget. Pour mon responsable, je construis un tableau de bord unique qui montre le chemin de la dépense au chiffre d’affaires. »",
+      "topic": "indicateurs marketing"
+    },
+    {
+      "id": "analytics",
+      "kind": "professional",
+      "question": "Quels outils d’analytics utilisez-vous et comment mettez-vous en place la mesure de bout en bout ?",
+      "checks": "Savez-vous collecter les données vous-même ou dépendez-vous entièrement d’un analyste ?",
+      "strong": "« Google Analytics 4, Matomo, Looker Studio pour les tableaux de bord, le call tracking et le CRM. J’ai paramétré moi-même les objectifs et les événements, le marquage UTM et la remontée vers le CRM. J’ai découvert que 18 % des leads publicitaires se perdaient à cause d’un formulaire cassé sur mobile : après correction, la conversion du site est passée de 2,1 à 2,9 %. »",
+      "topic": "web analytics"
+    },
+    {
+      "id": "seo",
+      "kind": "professional",
+      "question": "Comment travaillez-vous le SEO et les contenus pour le trafic de recherche ?",
+      "checks": "Comprenez-vous comment la recherche produit des clients et pas seulement des vues ?",
+      "strong": "« Je commence par l’étude de mots-clés : volume, intention, concurrence. Je classe aussitôt les requêtes par étape du tunnel et je traite d’abord les requêtes commerciales. Je fais un audit technique chaque trimestre : vitesse, indexation, doublons. En 10 mois, le trafic de recherche est passé de 4 000 à 11 000 visites par mois et les demandes qui en viennent de 40 à 105. »",
+      "topic": "SEO et contenu"
+    },
+    {
+      "id": "launch",
+      "kind": "professional",
+      "question": "Racontez le lancement d’un produit ou d’une campagne, de l’idée au résultat.",
+      "checks": "Menez-vous un lancement jusqu’aux ventes et pas seulement jusqu’à la publication ?",
+      "strong": "« Nous lancions un nouveau service pour les petites entreprises. Étude : 12 entretiens et 6 concurrents analysés, positionnement sur un seul irritant. Nous avons préparé une landing page, trois créations, un e-mailing sur une base de 8 000 adresses et un script d’appel pour les commerciaux. Objectif : 80 demandes en 6 semaines ; nous en avons eu 97. L’analyse a montré que 30 % se perdaient au formulaire, nous l’avons simplifié. »",
+      "weak": "« Nous avons lancé une campagne qui a eu beaucoup de portée. »",
+      "topic": "lancement de produit et de campagnes"
+    },
+    {
+      "id": "positioning",
+      "kind": "professional",
+      "question": "Comment définissez-vous le positionnement et la cible ?",
+      "checks": "Vous appuyez-vous sur une étude des clients ou sur des intuitions ?",
+      "strong": "« Des entretiens avec 10 à 15 clients, l’analyse des demandes, des avis et des motifs de refus, une segmentation par besoin et non par âge. Je retiens 2 ou 3 segments, je formule une proposition de valeur pour chacun et je la teste avec des annonces. Pour un produit, l’acheteur réel s’est révélé être l’office manager et non le dirigeant : nous avons changé les messages et la conversion en demande est passée de 3 à 5 %. »",
+      "topic": "positionnement et cible"
+    },
+    {
+      "id": "sales-alignment",
+      "kind": "professional",
+      "question": "Comment travaillez-vous avec l’équipe commerciale ?",
+      "checks": "Répondez-vous de la qualité des leads ou votre tâche s’arrête-t-elle à leur transmission ?",
+      "strong": "« Nous avons défini ensemble un lead qualifié : budget, échéance, rôle. Chaque semaine, nous regardons avec les commerciaux quels canaux concluent. Il est apparu que le canal partenaires donnait 3 % de ventes contre 12 % pour la recherche, et nous avons revu les conditions des partenaires. Les commerciaux voient la source de chaque lead dans le CRM, et je vois le statut et le motif de refus. »",
+      "topic": "travail avec les ventes"
+    },
+    {
+      "id": "automation",
+      "kind": "professional",
+      "question": "Quels processus marketing avez-vous automatisés ?",
+      "checks": "Construisez-vous des systèmes qui tournent chaque jour sans vous ?",
+      "strong": "« J’ai paramétré des séquences dans HubSpot et Brevo : un parcours de bienvenue de 5 e-mails et une relance après 14 jours d’inactivité. Les leads des formulaires entrent automatiquement dans le CRM avec leur source, et le commercial reçoit une notification. Le délai de réaction est passé de 3 heures à 15 minutes et le taux de réponse à l’e-mailing de 2 à 5 %. »",
+      "topic": "automatisation marketing"
+    },
+    {
+      "id": "ab-testing",
+      "kind": "professional",
+      "question": "Comment vérifiez-vous vos hypothèses et menez-vous des tests A/B ?",
+      "checks": "Décidez-vous sur des données et comprenez-vous les limites des tests ?",
+      "strong": "« Je formule l’hypothèse, la métrique et l’effet minimal, puis je calcule la taille d’échantillon pour ne pas arrêter trop tôt. Exemple : un objet d’e-mail « jusqu’à 30 % de remise » contre « une offre adaptée à votre activité ». La seconde version a gagné 4 points d’ouverture et 22 % de clics. Avec peu de trafic, je teste de grandes différences et je compare par segment plutôt que des détails. »",
+      "topic": "tests et hypothèses"
+    },
+    {
+      "id": "wasted-budget",
+      "kind": "experience",
+      "question": "Parlez-moi d’une campagne qui n’a pas été rentable. Qu’avez-vous fait ?",
+      "checks": "Savez-vous reconnaître un échec et stopper la dépense à temps ?",
+      "strong": "« Nous avons dépensé 3 000 € en bannières et en campagne de notoriété pour un lancement, avec 9 demandes au lieu de 40. Au bout de deux semaines, j’ai arrêté la campagne et examiné l’audience et les créations : le message parlait de la marque et non du besoin du client. J’ai reporté le reste du budget sur le search et l’e-mailing et ajouté un contenu à télécharger. Le lancement suivant a produit 55 demandes avec le même budget. »"
+    },
+    {
+      "id": "agency",
+      "kind": "professional",
+      "question": "Comment travaillez-vous avec les agences et les prestataires ?",
+      "checks": "Savez-vous formuler une demande et réceptionner le résultat sans vous décharger de la responsabilité ?",
+      "strong": "« Chaque mission a son brief avec objectif, indicateur et contraintes, et nous convenons dès le départ du reporting et des seuils : si le coût par lead dépasse le plan de 20 % deux semaines de suite, nous cherchons la cause. Chaque mois, je contrôle les accès aux comptes publicitaires et je rapproche les dépenses des factures. Sur trois prestataires, nous en avons gardé deux et renégocié avec le troisième, et le coût du lead est passé de 45 à 30 € en un trimestre. »",
+      "topic": "agences et prestataires"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Quelles sont vos prétentions salariales ?",
+      "checks": "Connaissez-vous le marché et rattachez-vous votre prix à un résultat ?",
+      "strong": "Un chiffre ou une fourchette resserrée, appuyés sur le marché et vos résultats : « À partir de X, dans les fourchettes publiées pour mon niveau ; en un an, le canal que je gérais est passé de 40 à 105 demandes par mois avec un coût par lead en baisse de 25 %. » Demandez s’il existe une prime sur résultats. Les fourchettes par métier figurent sur la page des salaires."
+    },
+    {
+      "id": "brand-pr",
+      "kind": "professional",
+      "question": "Qu’avez-vous fait en matière de marque, de relations presse et d’événements ?",
+      "checks": "Savez-vous travailler la notoriété et pas seulement la performance ?",
+      "strong": "« J’ai organisé trois événements sectoriels de 120 à 200 participants, dont 11 % sont devenus des demandes. En relations presse, nous avons publié des tribunes d’experts dans deux médias spécialisés : plus de mentions de la marque dans les recherches et 90 visites par mois sur le site. Je limite le budget marque à 15 % du total, le reste va aux canaux mesurables. »",
+      "topic": "marque, relations presse et événements"
+    },
+    {
+      "id": "content",
+      "kind": "professional",
+      "question": "Comment organisez-vous le contenu : site, réseaux sociaux, e-mails, cas clients ?",
+      "checks": "Savez-vous distinguer le contenu qui amène des clients du contenu pour le contenu ?",
+      "strong": "« Je classe le contenu par étape du tunnel : de l’utile pour attirer, des cas et des comparatifs pour choisir, des guides pour fidéliser. Je collecte les cas clients auprès des commerciaux : le meilleur de l’an dernier a fait signer un contrat de 12 000 €. Chaque publication a une action visée que je vérifie un mois plus tard. Le contenu sans résultat est réécrit ou retiré. »",
+      "topic": "contenu et réseaux sociaux"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Pourquoi quittez-vous votre poste actuel ?",
+      "checks": "Fuyez-vous des problèmes que vous retrouverez ici ?",
+      "strong": "« Le tunnel est en place, les demandes sont passées de 40 à 105 par mois et le coût par client a baissé de 25 %. L’entreprise n’a ensuite ni budget ni objectifs de croissance, et je veux travailler avec un budget et une équipe plus importants. » Sans critiquer votre ancien responsable.",
+      "weak": "« Je suis mal payé et il n’y a pas d’évolution. »"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Pourquoi voulez-vous travailler au marketing chez nous ?",
+      "checks": "Avez-vous étudié l’activité et voyez-vous des relais de croissance ?",
+      "strong": "« J’ai étudié votre site et vos publicités. Votre trafic vient surtout du payant, il y a très peu de recherche naturelle et vous n’apparaissez pas sur les requêtes clés de vos concurrents. Je commencerais par un audit des canaux et des mots-clés, puis 2 ou 3 tests dans les trois premiers mois. J’ai traité un sujet semblable dans ma précédente entreprise : la part de la recherche dans les demandes est passée de 8 à 30 %. »"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Où vous voyez-vous dans trois ans ?",
+      "checks": "Votre trajectoire correspond-elle aux perspectives du poste ?",
+      "strong": "« Responsable marketing ou responsable growth avec une équipe de 4 ou 5 personnes. Vous n’avez aujourd’hui qu’une personne au marketing alors que les budgets augmentent, et j’aimerais structurer l’analytics, le contenu et le travail avec les ventes. J’apprends en ce moment à gérer un budget et à travailler avec le produit. »"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "« Comment évaluez-vous l’efficacité du marketing ? » Quelle réponse est la plus solide ?",
+      "options": [
+        "Par la portée et le nombre de clics",
+        "Par le tunnel et l’économie : coût du lead et du client, ROMI, délai de retour ; si le CAC monte, je cherche où la conversion a chuté",
+        "Par le nombre d’actions menées"
+      ],
+      "correct": 1,
+      "explain": "Portée et clics ne disent pas si l’entreprise gagne de l’argent. Le tunnel et l’économie montrent la contribution au revenu et ce qu’il faut réparer."
+    },
+    {
+      "question": "Une campagne a coûté 3 000 € et donné 9 demandes au lieu de 40. Que faites-vous ?",
+      "options": [
+        "J’attends la fin de la campagne, l’effet viendra peut-être plus tard",
+        "Je l’arrête sous deux semaines, je cherche la cause dans l’audience et le message, je réaffecte le solde aux canaux éprouvés et je teste une version corrigée",
+        "J’augmente le budget pour avoir plus de données"
+      ],
+      "correct": 1,
+      "explain": "Arrêter et analyser vite limite les pertes. Augmenter le budget sans connaître la cause multiplie la perte."
+    },
+    {
+      "question": "« Comment travaillez-vous avec les ventes ? »",
+      "options": [
+        "Je transmets les leads et j’attends le rapport des ventes conclues",
+        "Je travaille de mon côté, nos missions diffèrent",
+        "Nous définissons le lead qualifié, suivons chaque semaine les ventes par canal, les commerciaux voient la source dans le CRM et je vois le motif de refus"
+      ],
+      "correct": 2,
+      "explain": "Le marketing répond de la qualité des leads et non de leur nombre. Un indicateur commun et des retours orientent le budget vers les canaux qui vendent."
+    },
+    {
+      "question": "« Comment vérifiez-vous une hypothèse ? »",
+      "options": [
+        "Je lance le changement et je regarde si c’est mieux",
+        "Je formule l’hypothèse et la métrique, je calcule l’échantillon, je n’arrête pas le test trop tôt et je compare par segment",
+        "Je demande l’avis des collègues"
+      ],
+      "correct": 1,
+      "explain": "Sans métrique ni taille d’échantillon, des fluctuations aléatoires passent pour des résultats. Les fixer à l’avance évite les fausses conclusions."
+    },
+    {
+      "question": "« Pourquoi voulez-vous travailler chez nous ? »",
+      "options": [
+        "J’aime votre produit",
+        "Je veux rejoindre une grande entreprise",
+        "J’ai étudié votre site : le trafic vient du payant et presque pas de la recherche naturelle. Je commencerais par un audit et les mots-clés ; j’ai ainsi fait passer la part de la recherche de 8 à 30 % des demandes dans ma précédente entreprise"
+      ],
+      "correct": 2,
+      "explain": "Vous montrez que vous avez étudié l’entreprise, repéré un levier et l’appuyez par l’expérience. Les généralités ne vous distinguent pas."
+    }
+  ]
+}

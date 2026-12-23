@@ -1,0 +1,211 @@
+{
+  "slug": "frontend-engineer",
+  "label": "Développeur Frontend",
+  "questions": [
+    {
+      "id": "react-rendering",
+      "kind": "professional",
+      "question": "Comment fonctionne le rendu dans React et pourquoi un composant peut-il se rendre inutilement ?",
+      "checks": "Comprenez-vous ce qui se passe sous le capot, au-delà d’écrire des composants sur un modèle ?",
+      "strong": "« Un composant se rend à nouveau quand son état, ses props ou son parent changent. Un nouvel objet ou une nouvelle fonction en prop fausse la comparaison : un enfant enveloppé dans memo est quand même mis à jour. Je mesure d’abord avec le React Profiler et je n’ajoute memo et useMemo qu’ensuite : souvent, il suffit de descendre l’état ou de découper le composant. Sur mon dernier projet, cette correction a supprimé 300 rendus superflus d’une liste à la saisie dans la recherche. »",
+      "weak": "« Je mets useMemo et useCallback partout pour que ce soit rapide. »",
+      "topic": "React et approche par composants"
+    },
+    {
+      "id": "web-performance",
+      "kind": "professional",
+      "question": "Une page se charge lentement. Comment trouvez-vous la cause et qu’améliorez-vous ?",
+      "checks": "Savez-vous mesurer la performance et vous fier aux métriques plutôt qu’aux impressions ?",
+      "strong": "« Je commence par Lighthouse et l’onglet Performance sur un appareil lent avec un réseau bridé, et je regarde LCP, INP et CLS. Causes habituelles : bundle lourd, images sans dimensions ni format moderne, scripts bloquants. Je découpe le bundle par route, je diffère les scripts tiers, je sers les images en AVIF ou WebP avec lazy loading. Sur mon dernier projet, le LCP est passé de 4,1 à 2,3 secondes, et je le vérifie sur les données de terrain, pas en laboratoire. »",
+      "weak": "« Je compresse les images et j’ajoute un cache. »",
+      "topic": "performance et Web Vitals"
+    },
+    {
+      "id": "state-management",
+      "kind": "professional",
+      "question": "Comment décidez-vous où stocker l’état : en local, dans un store global ou côté serveur ?",
+      "checks": "Distinguez-vous l’état de l’interface des données serveur sans tout mettre dans un seul store ?",
+      "strong": "« Je distingue quatre types d’état. Les données serveur vont dans React Query : cache, rechargements et invalidation sont déjà réglés. L’état d’un formulaire ou d’un menu ouvert reste local. Dans l’URL, je mets ce que l’utilisateur voudra partager : filtres et page. Le store global est réservé à ce qui est réellement commun : session, thème. En passant d’un Redux global à cette répartition, le code des reducers a diminué d’environ un tiers. »",
+      "weak": "« Je mets tout dans Redux, c’est plus simple. »",
+      "topic": "gestion de l’état"
+    },
+    {
+      "id": "typescript",
+      "kind": "professional",
+      "question": "Comment utilisez-vous TypeScript, et dans quels cas ne vous protège-t-il pas ?",
+      "checks": "Les types sont-ils pour vous un outil, ou une formalité remplie de any ?",
+      "strong": "« Le mode strict est activé, any est interdit par le linter, et les données externes sont décrites par un schéma et validées à la frontière, avec Zod par exemple, car les types disparaissent à l’exécution. J’utilise des unions discriminées pour les états de chargement, pour qu’on ne puisse pas lire les données sans vérifier le statut. TypeScript ne protège ni des mauvaises réponses d’API ni des erreurs de logique : les types ne remplacent pas les tests. »",
+      "weak": "« J’écris en TypeScript, et quand ça coince, je mets any. »",
+      "topic": "TypeScript"
+    },
+    {
+      "id": "browser-basics",
+      "kind": "professional",
+      "question": "Que se passe-t-il entre la saisie d’une adresse et l’affichage de la page, et où peut-on perdre du temps ?",
+      "checks": "Connaissez-vous la plateforme et pas seulement le framework ?",
+      "strong": "« DNS, TCP et TLS, requête du document, analyse du HTML, chargement en parallèle des CSS et des scripts. Le CSS bloque le rendu, un script synchrone bloque l’analyse. Viennent ensuite la construction de l’arbre, la mise en page, le dessin et la composition. Le temps se perd dans les chaînes de requêtes, les polices qui retardent le texte et le layout thrashing, quand un script alterne lectures et écritures de dimensions. Pour les ressources critiques, j’utilise preload et preconnect. »",
+      "topic": "HTML, CSS et fondamentaux du navigateur"
+    },
+    {
+      "id": "testing-front",
+      "kind": "professional",
+      "question": "Comment testez-vous une interface et quels tests se sont révélés les plus utiles ?",
+      "checks": "Savez-vous choisir le niveau de test sans écrire de tests fragiles liés à l’implémentation ?",
+      "strong": "« La logique et les hooks sont couverts par des tests unitaires avec Vitest ; les composants, avec Testing Library, à la manière d’un utilisateur : par rôle et par texte, pas par classe. Les parcours critiques, commande et connexion, sont couverts par Playwright, une douzaine de scénarios exécutés en CI à chaque pull request. Les régressions visuelles de la bibliothèque sont détectées par captures d’écran. J’ai supprimé les tests de snapshot du balisage : ils cassaient à chaque modification sans rien vérifier. »",
+      "weak": "« Je vérifie à la main dans le navigateur, les tests plus tard s’il reste du temps. »",
+      "topic": "tests d’interface"
+    },
+    {
+      "id": "accessibility",
+      "kind": "professional",
+      "question": "Comment rendez-vous une interface accessible ?",
+      "checks": "Connaissez-vous les bases de l’accessibilité et les appliquez-vous au quotidien ?",
+      "strong": "« J’utilise des balises sémantiques : un bouton est un button, pas un div avec un gestionnaire. Toutes les actions sont accessibles au clavier, le focus est visible et se place dans la fenêtre modale à son ouverture. Les champs ont un label, les images un alt, et le contraste est vérifié selon WCAG AA. J’exécute axe en CI et, à chaque version, je parcours les scénarios clés avec un lecteur d’écran. »",
+      "weak": "« C’est le travail du designer, j’intègre la maquette. »",
+      "topic": "accessibilité"
+    },
+    {
+      "id": "build-tooling",
+      "kind": "professional",
+      "question": "Comment est organisé le build de votre projet et qu’avez-vous fait pour l’accélérer ou l’alléger ?",
+      "checks": "Comprenez-vous les outils de build ou les utilisez-vous comme une boîte noire ?",
+      "strong": "« Le projet est construit avec Vite ; en production, Rollup découpe le code par route. L’analyseur de bundle a montré qu’une bibliothèque de dates pesait 70 Ko à cause de toutes les locales. Je l’ai remplacée par une plus légère en n’incluant que la locale utile. Le build à froid en CI est passé de 6 à 2 minutes grâce à la mise en cache des dépendances et à la transpilation avec esbuild. »",
+      "topic": "build et outillage"
+    },
+    {
+      "id": "api-integration",
+      "kind": "professional",
+      "question": "Comment travaillez-vous avec une API souvent en panne ou lente ?",
+      "checks": "Considérez-vous les états d’erreur et de chargement comme une partie de l’interface ?",
+      "strong": "« Pour chaque requête, je conçois quatre états : chargement, vide, erreur, succès. Les erreurs réseau sont retentées avec un délai croissant, mais jamais les requêtes qui modifient des données sans clé d’idempotence. Pour les réponses lentes, j’affiche un squelette, et une mise à jour optimiste là où le retour arrière est sûr. L’annulation des requêtes périmées avec AbortController évite les courses lors d’une saisie rapide dans la recherche. »",
+      "weak": "« Si l’API tombe, c’est le problème du backend. »",
+      "topic": "travail avec REST et GraphQL"
+    },
+    {
+      "id": "design-collab",
+      "kind": "experience",
+      "question": "Comment travaillez-vous avec un designer, et que faites-vous quand une maquette est impossible ou coûteuse à réaliser ?",
+      "checks": "Savez-vous négocier plutôt que de faire à votre idée en silence ou de refuser ?",
+      "strong": "« Avant de commencer, je passe la maquette en revue avec le designer et je signale les zones à risque : animations, champs non standards, états d’erreur absents. Récemment, un bloc en glisser-déposer demandait une semaine pour un gain faible. J’ai montré au designer un prototype fait de composants existants et deux options de délai ; nous avons retenu la version simplifiée et livré une semaine plus tôt. »",
+      "weak": "« Je fais comme la maquette, et si ça ne marche pas, je dis que c’est impossible. »"
+    },
+    {
+      "id": "component-library",
+      "kind": "professional",
+      "question": "Comment construisez-vous un design system ou une bibliothèque de composants utilisés par d’autres équipes ?",
+      "checks": "Savez-vous concevoir des composants réutilisables et les maintenir ?",
+      "strong": "« Les composants de base prennent le minimum de props et reposent sur des tokens : couleurs, espacements, tailles. Je préfère la composition aux options : des composants composés plutôt que 15 props booléennes. La documentation et les exemples vivent dans Storybook, les changements sont publiés avec une version et un changelog. Avant publication, je vérifie sur plusieurs applications réelles que je n’ai rien cassé. »",
+      "topic": "design system et composants"
+    },
+    {
+      "id": "security-front",
+      "kind": "professional",
+      "question": "Quelles failles existent côté frontend et comment vous en protégez-vous ?",
+      "checks": "Connaissez-vous les risques de base : XSS, CSRF, stockage des jetons ?",
+      "strong": "« Le risque principal est le XSS : je n’injecte pas de texte utilisateur en HTML, et s’il le faut, je le nettoie avec DOMPurify. Je configure une Content Security Policy. Je ne mets pas le jeton d’accès dans localStorage, où un script peut le lire ; j’utilise un cookie httpOnly avec SameSite et une protection CSRF. Les dépendances sont auditées en CI : l’essentiel du risque arrive par les paquets. »",
+      "weak": "« La sécurité, c’est le backend. »",
+      "topic": "sécurité côté client"
+    },
+    {
+      "id": "tough-bug",
+      "kind": "experience",
+      "question": "Parlez-moi du bug frontend le plus difficile que vous ayez trouvé.",
+      "checks": "Comment déboguez-vous et comment empêchez-vous le retour de l’erreur ?",
+      "strong": "« Une fois par semaine, le formulaire de paiement se figeait chez certains utilisateurs de Safari. Impossible à reproduire en local. Dans Sentry, j’ai trouvé un point commun : une ancienne version du navigateur et un polyfill. Un exemple minimal a montré que le gestionnaire était attaché deux fois après un nouveau rendu. J’ai corrigé, ajouté un test de non-régression et une vérification sur appareils réels dans le pipeline. Les plaintes ont cessé. »",
+      "weak": "« Il y a eu toutes sortes de bugs, je ne les ai pas tous en tête. »"
+    },
+    {
+      "id": "framework-choice",
+      "kind": "professional",
+      "question": "Comment choisiriez-vous entre SPA, rendu côté serveur et génération statique pour un nouveau projet ?",
+      "checks": "Comprenez-vous les conséquences du choix sur le SEO, la rapidité et la complexité ?",
+      "strong": "« Je pars des besoins. Un catalogue public avec du trafic de recherche : rendu serveur ou statique avec revalidation, sinon l’indexation et le premier affichage en pâtissent. Un espace privé après connexion : une SPA suffit, le SEO n’y compte pas et l’infrastructure est plus simple. Je prends Next.js avec les Server Components quand l’équipe peut absorber la complexité ; pour une landing page statique, Astro suffit. »",
+      "weak": "« Je fais toujours du Next.js parce que c’est populaire. »",
+      "topic": "SSR, SPA et méta-frameworks"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Pourquoi cherchez-vous un nouveau poste ?",
+      "checks": "Qu’est-ce qui vous anime, et la raison risque-t-elle de se reproduire chez nous ?",
+      "strong": "« J’ai mené en production l’espace client et la bibliothèque de composants ; désormais, l’équipe fait de la maintenance. Je veux travailler sur un produit où l’interface est la valeur principale et où la réactivité compte, et vous avez une application cliente avec un mode hors ligne. Je n’ai rien à reprocher à mon équipe actuelle. »"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Quelles compétences voulez-vous développer dans l’année à venir ?",
+      "checks": "Cherchez-vous à progresser, et cela correspond-il aux besoins de l’entreprise ?",
+      "strong": "« Je veux maîtriser les Server Components et le streaming du rendu, car je pense que c’est l’avenir de notre stack, et travailler l’observabilité côté client : nous n’avons pas encore de mesures de l’expérience réelle des utilisateurs. Votre équipe est justement en train de reconstruire l’application avec Next.js, j’apprendrai donc sur un vrai sujet. »"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Quelles sont vos prétentions salariales ?",
+      "checks": "Connaissez-vous le marché et pouvez-vous justifier un chiffre ?",
+      "strong": "Donnez une fourchette de marché pour votre niveau et reliez-la à un résultat : « Je me situe dans les fourchettes du marché pour mon niveau, sachant que je porte seul la partie client et que j’ai accéléré le chargement sur le projet. » Les fourchettes par métier figurent sur la page des salaires. Pour une offre internationale, précisez d’emblée la devise, le régime fiscal et la forme du contrat.",
+      "weak": "« Il me faut plus que maintenant. »"
+    },
+    {
+      "id": "live-coding-approach",
+      "kind": "professional",
+      "question": "Comment aborderiez-vous la tâche « ajouter une recherche avec suggestions » dans une application en production ?",
+      "checks": "Anticipez-vous les cas limites : délai de saisie, courses entre requêtes, réponses vides ?",
+      "strong": "« Un délai de 250 ms après la saisie, pour ne pas envoyer une requête à chaque lettre. J’annule la requête précédente, sinon une ancienne réponse lente écrase la nouvelle. Requête vide, erreur réseau et absence de résultats sont des états distincts. Au clavier : flèches, Entrée, Échap, rôle combobox et attributs ARIA. Les résultats sont mis en cache pour la session. La correspondance est surlignée sans injecter de HTML venu du serveur. »",
+      "weak": "« Je mets un écouteur sur le champ et j’envoie la requête. »",
+      "topic": "asynchronisme et JavaScript"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Une page se charge lentement. Que faites-vous en premier ?",
+      "options": [
+        "J’ajoute useMemo dans tous les composants",
+        "Je mesure avec Lighthouse et Performance pour trouver la principale source de lenteur",
+        "Je migre le projet vers un autre framework",
+        "Je divise par deux la taille de toutes les images"
+      ],
+      "correct": 1,
+      "explain": "On mesure d’abord, sinon on optimise la mauvaise chose. Les mémoïsations superflues et le changement de framework ajoutent de la complexité sans gain garanti."
+    },
+    {
+      "question": "Où vaut-il mieux stocker les données venant du serveur ?",
+      "options": [
+        "Dans un store global avec l’état de l’interface",
+        "Dans une couche de cache de requêtes, par exemple React Query, avec invalidation",
+        "Dans localStorage pour que la page s’ouvre plus vite"
+      ],
+      "correct": 1,
+      "explain": "Les données serveur ont leur propre cycle de vie : péremption, rechargement, annulation. Une couche de cache existante gère cela mieux qu’un store maison."
+    },
+    {
+      "question": "Où est-il le plus sûr de stocker un jeton d’accès dans le navigateur ?",
+      "options": [
+        "Dans localStorage",
+        "Dans un cookie httpOnly avec SameSite et une protection CSRF",
+        "Dans une variable globale de la page"
+      ],
+      "correct": 1,
+      "explain": "En cas de XSS, un script lit localStorage et les variables globales, alors qu’un cookie httpOnly lui est inaccessible."
+    },
+    {
+      "question": "« Parlez-moi d’un bug difficile. » Quelle réponse est la plus solide ?",
+      "options": [
+        "Il y en a eu beaucoup, tous compliqués",
+        "J’ai trouvé la cause avec Sentry et un exemple minimal, corrigé, puis ajouté un test de non-régression",
+        "J’ai recréé le composant et l’erreur a disparu"
+      ],
+      "correct": 1,
+      "explain": "Une bonne réponse montre une méthode de débogage et des mesures pour éviter le retour du bug. Un bug « disparu tout seul » laisse la cause inconnue."
+    },
+    {
+      "question": "« Quelles sont vos prétentions salariales ? »",
+      "options": [
+        "Une fourchette de marché pour mon niveau, appuyée sur un résultat",
+        "Ce que vous voudrez bien donner",
+        "Au moins 50 % de plus qu’aujourd’hui, sans explication"
+      ],
+      "correct": 0,
+      "explain": "Une fourchette appuyée sur le marché et votre apport montre que vous connaissez votre valeur. Un chiffre sans justification ressemble à du marchandage gratuit."
+    }
+  ]
+}

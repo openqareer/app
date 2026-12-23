@@ -8,6 +8,11 @@ msgstr ""
 "Language: de\n"
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:246
+msgid " — тренажёр с ИИ в Standard."
+msgstr " – KI-Training in Standard."
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/card/LetterBlock.tsx:24
 msgid " · есть пропуски"
 msgstr " · mit Lücken"
@@ -131,6 +136,11 @@ msgid "«Вы в поиске»"
 msgstr "Offen für Angebote"
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:197
+msgid "«Расскажите о случае, когда…» — ответ по методу STAR"
+msgstr "„Erzählen Sie von einer Situation, in der …“ – Antwort mit der STAR-Methode"
+
+#. js-lingui-explicit-id
 #: src/features/b640/platforms/linkedin/rhythmModel.ts:112
 msgid "«С» должно быть раньше «до»"
 msgstr "„von“ muss vor „bis“ liegen"
@@ -141,6 +151,11 @@ msgstr "„von“ muss vor „bis“ liegen"
 #: src/features/b640/today/wide/WideToday.tsx:109
 msgid "«Сегодня» не загрузилось."
 msgstr "„Heute“ wurde nicht geladen."
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:474
+msgid "[i] из [n]"
+msgstr "[i] von [n]"
 
 #. js-lingui-explicit-id
 #: src/features/b640/account/model.ts:49
@@ -240,6 +255,11 @@ msgstr "{answers, plural, one {# Formularantwort} other {# Formularantworten}}"
 #: src/features/b640/account/billingModel.ts:86
 msgid "{applicationsLine} · подключён без оплаты"
 msgstr "{applicationsLine} · ohne Zahlung aktiv"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:85
+msgid "{base} с ответами"
+msgstr "{base} und Antworten"
 
 #. js-lingui-explicit-id
 #: src/features/b640/career/relocationCostsModel.ts:52
@@ -395,6 +415,11 @@ msgid "{count, plural, one {{shown} вакансия} few {{shown} ваканс�
 msgstr "{count, plural, one {{shown} Stelle} other {{shown} Stellen}}"
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:41
+msgid "{count, plural, one {# вакансии} few {# вакансий} many {# вакансий} other {# вакансий}}"
+msgstr "{count, plural, one {# Stellenanzeige} other {# Stellenanzeigen}}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/closestRoleModel.ts:26
 msgid "{count, plural, one {# вакансии} few {# вакансиям} many {# вакансиям} other {# вакансиям}}"
 msgstr "{count, plural, one {# Stelle} other {# Stellen}}"
@@ -424,6 +449,7 @@ msgstr "{count, plural, one {# Stelle mit angegebenem Gehalt.} other {# Stellen 
 #: src/features/b640/responses/CompanyWantsScreen.tsx:51
 #: src/features/b640/vacancies/card/moneyLines.ts:60
 #: src/features/career-map/careerWageFork.ts:68
+#: src/features/site/InterviewQuestionsPage.tsx:36
 msgid "{count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}}"
 msgstr "{count, plural, one {# Stelle} other {# Stellen}}"
 
@@ -441,6 +467,11 @@ msgstr "{count, plural, one {# Interviewfrage für {role}} other {# Interviewfra
 #: src/features/b640/career/rolesModel.ts:197
 msgid "{count, plural, one {# вопрос по роли.} few {# вопроса по роли.} many {# вопросов по роли.} other {# вопроса по роли.}}"
 msgstr "{count, plural, one {# Frage zur Rolle.} other {# Fragen zur Rolle.}}"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:45
+msgid "{count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}}"
+msgstr "{count, plural, one {# Frage} other {# Fragen}}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:106
@@ -607,7 +638,7 @@ msgid "{count, plural, one {вакансия} few {вакансии} many {ва�
 msgstr "{count, plural, one {Stelle} other {Stellen}}"
 
 #. js-lingui-explicit-id
-#: shared/landingStats.ts:174
+#: shared/landingStats.ts:194
 msgid "{count, plural, one {вакансия} few {вакансии} many {вакансий} other {вакансии}} в каталоге"
 msgstr "{count, plural, one {Stelle} other {Stellen}} im Katalog"
 
@@ -627,7 +658,7 @@ msgid "{count, plural, one {Ещё # роль} few {Ещё # роли} many {Е�
 msgstr "{count, plural, one {# weitere Rolle} other {# weitere Rollen}}"
 
 #. js-lingui-explicit-id
-#: shared/landingStats.ts:191
+#: shared/landingStats.ts:211
 msgid "{count, plural, one {источник} few {источника} many {источников} other {источника}}"
 msgstr "{count, plural, one {Quelle} other {Quellen}}"
 
@@ -642,7 +673,7 @@ msgid "{count, plural, one {компания} few {компании} many {ко�
 msgstr "{count, plural, one {Firma} other {Firmen}} in Ihren Treffern"
 
 #. js-lingui-explicit-id
-#: shared/landingStats.ts:184
+#: shared/landingStats.ts:204
 msgid "{count, plural, one {новая вакансия за сутки} few {новые вакансии за сутки} many {новых вакансий за сутки} other {новой вакансии за сутки}}"
 msgstr "{count, plural, one {neue Stelle in den letzten 24 Stunden} other {neue Stellen in den letzten 24 Stunden}}"
 
@@ -796,7 +827,7 @@ msgid "{head} и {last}"
 msgstr "{head} und {last}"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:629
+#: server/vacancies/vacancyCatalogPage.ts:632
 msgid "{heading} — страница {page} · OpenQareer"
 msgstr "{heading} — Seite {page} · OpenQareer"
 
@@ -1104,6 +1135,31 @@ msgid "{one} «{value}»"
 msgstr "{one} „{value}“"
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:549
+msgid "{open} вопросов с разбором ответа открыты сразу, ещё {locked} после бесплатной регистрации."
+msgstr "{open} Fragen mit Antworterklärung sind sofort offen, {locked} weitere nach kostenloser Registrierung."
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:553
+msgid "{open} вопросов с разбором ответа открыты сразу."
+msgstr "{open} Fragen mit Antworterklärung sind sofort offen."
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:547
+msgid "{open} вопросов с разбором ответа."
+msgstr "{open} Fragen mit Antworterklärung."
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:240
+msgid "{open} вопросов с разбором открыты сразу, ещё {locked} — после бесплатной регистрации."
+msgstr "{open} Fragen mit Erklärung sind sofort offen, {locked} weitere nach kostenloser Registrierung."
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:244
+msgid "{open} вопросов с разбором открыты сразу."
+msgstr "{open} Fragen mit Erklärung sind sofort offen."
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/card/coachVerdict.ts:86
 msgid "{opening}: {count}, включая «{text}»."
 msgstr "{opening}: {count}, darunter „{text}“."
@@ -1211,12 +1267,12 @@ msgid "{result} · проверено {checked}"
 msgstr "{result} · geprüft {checked}"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:600
+#: server/vacancies/vacancyCatalogPage.ts:603
 msgid "{role} — вакансии, {place}"
 msgstr "{role}: Stellen in {place}"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:599
+#: server/vacancies/vacancyCatalogPage.ts:602
 msgid "{role} — удалённые вакансии"
 msgstr "{role}: Remote-Stellen"
 
@@ -1347,7 +1403,7 @@ msgid "{time} по Москве"
 msgstr "{time} Moskauer Zeit"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:560
+#: server/vacancies/vacancyCatalogDocument.ts:561
 msgid "{title} — {employer}, вакансия в архиве · OpenQareer"
 msgstr "{title} — {employer}, archivierte Stelle · OpenQareer"
 
@@ -2041,6 +2097,11 @@ msgstr "OpenQareer, Startseite"
 #: src/features/b640/shell/Rail.tsx:35
 msgid "OpenQareer, Сегодня"
 msgstr "OpenQareer, Heute"
+
+#. js-lingui-explicit-id
+#: server/routes/interviewQuestionRoutes.ts:190
+msgid "OpenQareer: вопросы на собеседовании с разбором ответов"
+msgstr "OpenQareer: Fragen im Vorstellungsgespräch mit erklärten Antworten"
 
 #. js-lingui-explicit-id
 #: src/features/workspace/pdfResume.ts:98
@@ -2804,7 +2865,7 @@ msgid "в архиве"
 msgstr "archiviert"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:537
+#: server/vacancies/vacancyCatalogDocument.ts:538
 #: src/features/b640/companies/format.ts:58
 #: src/features/b640/responses/model/responseList.ts:249
 msgid "В архиве"
@@ -2816,7 +2877,7 @@ msgid "В архиве найден снимок от {date}."
 msgstr "Das Archiv enthält eine Kopie vom {date}."
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:480
+#: server/vacancies/vacancyCatalogDocument.ts:481
 msgid "В архиве с"
 msgstr "Archiviert seit"
 
@@ -2867,7 +2928,7 @@ msgstr "Ihrem OpenQareer-Konto wurde die Anmeldung mit Touch ID / Face ID hinzug
 
 #. js-lingui-explicit-id
 #: server/domain/salaryMarketAnswer.ts:74
-#: shared/landingStats.ts:238
+#: shared/landingStats.ts:258
 #: src/features/b640/vacancies/card/desktop/moneyModel.ts:166
 #: src/features/vacancies/vacancyCompensation.ts:70
 msgid "в год"
@@ -2978,7 +3039,7 @@ msgstr "Im Stammverzeichnis des Repositorys {repo} liegt eine Umgebungsdatei: {f
 #: server/domain/salaryMarketAnswer.ts:74
 #: server/vacancies/catalogListingFigures.ts:52
 #: server/vacancies/catalogListingHtml.ts:103
-#: shared/landingStats.ts:237
+#: shared/landingStats.ts:257
 #: src/features/b640/account/TariffsScreen.tsx:91
 #: src/features/b640/vacancies/card/desktop/moneyModel.ts:165
 #: src/features/tariffs/tariffsData.ts:66
@@ -3271,7 +3332,7 @@ msgstr "Die Datei nennt das Programm, mit dem sie erstellt wurde: {app}. Risiko:
 
 #. js-lingui-explicit-id
 #: server/domain/salaryMarketAnswer.ts:74
-#: shared/landingStats.ts:236
+#: shared/landingStats.ts:256
 #: src/features/b640/account/LiveConsultant.tsx:70
 #: src/features/b640/vacancies/card/desktop/moneyModel.ts:167
 #: src/features/vacancies/vacancyCompensation.ts:68
@@ -3343,9 +3404,9 @@ msgstr "Gewicht, %: {name}"
 #. js-lingui-explicit-id
 #: server/vacancies/catalogListingHtml.ts:76
 #: server/vacancies/catalogListingHtml.ts:78
-#: server/vacancies/vacancyCatalogDocument.ts:429
-#: server/vacancies/vacancyCatalogDocument.ts:535
-#: server/vacancies/vacancyCatalogPage.ts:251
+#: server/vacancies/vacancyCatalogDocument.ts:430
+#: server/vacancies/vacancyCatalogDocument.ts:536
+#: server/vacancies/vacancyCatalogPage.ts:254
 #: shared/publicSiteChrome.ts:117
 #: shared/publicSiteChrome.ts:218
 #: src/features/b640/account/billingModel.ts:34
@@ -3368,12 +3429,12 @@ msgid "Вакансии"
 msgstr "Stellen"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:604
+#: server/vacancies/vacancyCatalogPage.ts:607
 msgid "Вакансии — {place}"
 msgstr "Stellen in {place}"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:296
+#: server/vacancies/vacancyCatalogPage.ts:299
 msgid "Вакансии — страница {page} · OpenQareer"
 msgstr "Stellen — Seite {page} · OpenQareer"
 
@@ -3388,7 +3449,7 @@ msgid "Вакансии {role} в {place}"
 msgstr "{role}: Stellen in {place}"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:317
+#: server/vacancies/vacancyCatalogPage.ts:320
 msgid "Вакансии в OpenQareer"
 msgstr "Stellen bei OpenQareer"
 
@@ -3471,7 +3532,7 @@ msgid "Вакансии с прямых досок компаний без ду�
 msgstr "Stellen von den Karriereseiten der Unternehmen in einer Liste, ein Lebenslauf für jede Stelle aus Ihren Fakten, Bewerbungen und Interviewtraining."
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:595
+#: server/vacancies/vacancyCatalogPage.ts:598
 #: shared/publicSiteChrome.ts:222
 msgid "Вакансии с релокацией"
 msgstr "Stellen mit Umzugshilfe"
@@ -3528,7 +3589,7 @@ msgid "Вакансия в LinkedIn закрыта и больше не прин
 msgstr "Diese Stelle auf LinkedIn ist geschlossen und nimmt keine Bewerbungen mehr an"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:553
+#: server/vacancies/vacancyCatalogDocument.ts:554
 msgid "Вакансия в архиве: {title}, {employer}, {place}."
 msgstr "Archivierte Stelle: {title}, {employer}, {place}."
 
@@ -4061,6 +4122,11 @@ msgid "Верно — в отклик"
 msgstr "Stimmt, zur Bewerbung hinzufügen"
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:477
+msgid "Верно [score] из [n]"
+msgstr "[score] von [n] richtig"
+
+#. js-lingui-explicit-id
 #: src/features/b640/interview/DebriefAside.tsx:75
 msgid "Верно, в отклик"
 msgstr "Stimmt, zur Bewerbung hinzufügen"
@@ -4070,6 +4136,11 @@ msgstr "Stimmt, zur Bewerbung hinzufügen"
 #: src/features/b640/profile/ReviewScreen.tsx:73
 msgid "Верно: {name}"
 msgstr "Stimmt: {name}"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:478
+msgid "Верно."
+msgstr "Richtig."
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/FormStep.tsx:394
@@ -4223,7 +4294,7 @@ msgid "Вес в сумме — {sum} %, нужно 100 %."
 msgstr "Die Gewichte ergeben zusammen {sum} %. Es müssen 100 % sein."
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:504
+#: server/vacancies/vacancyCatalogDocument.ts:505
 msgid "весь каталог"
 msgstr "alle Stellen"
 
@@ -4594,6 +4665,7 @@ msgstr "Fragen"
 
 #. js-lingui-explicit-id
 #: server/vacancies/catalogListingFaq.ts:135
+#: src/features/site/InterviewQuestionsPage.tsx:318
 msgid "Вопросы"
 msgstr "Fragen"
 
@@ -4613,6 +4685,11 @@ msgstr "Die Fragen des Formulars konnten nicht gelesen werden."
 #: shared/publicSiteChrome.ts:242
 msgid "Вопросы и ответы"
 msgstr "Fragen und Antworten"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:319
+msgid "Вопросы и ответы о собеседовании"
+msgstr "Fragen und Antworten zum Vorstellungsgespräch"
 
 #. js-lingui-explicit-id
 #: src/features/b640/interview/model/prepModel.ts:183
@@ -4641,11 +4718,24 @@ msgid "Вопросы к собеседованиям"
 msgstr "Fragen für Vorstellungsgespräche"
 
 #. js-lingui-explicit-id
+#: server/routes/interviewQuestionRoutes.ts:102
 #: server/vacancies/catalogListingHtml.ts:169
 #: shared/publicSiteChrome.ts:157
 #: shared/publicSiteChrome.ts:230
+#: src/features/site/InterviewQuestionsPage.tsx:115
+#: src/features/site/InterviewQuestionsPage.tsx:118
 msgid "Вопросы на собеседовании"
 msgstr "Fragen im Vorstellungsgespräch"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:83
+msgid "Вопросы на собеседовании {genitive}"
+msgstr "{genitive}: Fragen im Vorstellungsgespräch"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:560
+msgid "Вопросы на собеседовании {genitive} и ответы на них"
+msgstr "{genitive}: Fragen im Vorstellungsgespräch und Antworten"
 
 #. js-lingui-explicit-id
 #: server/vacancies/catalogListingHtml.ts:168
@@ -4653,9 +4743,29 @@ msgid "Вопросы на собеседовании {role}"
 msgstr "Interviewfragen für {role}"
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:205
+msgid "Вопросы на собеседовании и ответы по профессиям"
+msgstr "Fragen im Vorstellungsgespräch und Antworten nach Beruf"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:24
+msgid "Вопросы на собеседовании и ответы по профессиям · OpenQareer"
+msgstr "Vorstellungsgespräch: Fragen und Antworten nach Beruf · OpenQareer"
+
+#. js-lingui-explicit-id
+#: server/routes/interviewQuestionRoutes.ts:157
+msgid "Вопросы на собеседовании по профессиям"
+msgstr "Fragen im Vorstellungsgespräch nach Beruf"
+
+#. js-lingui-explicit-id
 #: src/features/b640/interview/PrepScreen.tsx:48
 msgid "Вопросы общие, по должности."
 msgstr "Das sind allgemeine Fragen zu dieser Berufsbezeichnung."
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:628
+msgid "Вопросы по другим профессиям"
+msgstr "Fragen für andere Berufe"
 
 #. js-lingui-explicit-id
 #: src/features/b640/career/rolesModel.ts:196
@@ -4663,11 +4773,26 @@ msgid "Вопросы по роли."
 msgstr "Fragen zur Rolle."
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:443
+msgid "Вопросы после регистрации"
+msgstr "Fragen nach der Registrierung"
+
+#. js-lingui-explicit-id
 #: src/features/b640/apply/InlineQuestions.tsx:115
 #: src/features/b640/apply/MobileApply.tsx:19
 #: src/features/b640/apply/MobileApply.tsx:162
 msgid "Вопросы работодателя"
 msgstr "Fragen des Arbeitgebers"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:169
+msgid "Вопросы составила редакция OpenQareer по темам из требований вакансий: что работодатели просят, то и проверяют на собеседовании."
+msgstr "Die Redaktion von OpenQareer hat die Fragen zu den Themen aus den Stellenanforderungen formuliert: Was Arbeitgeber verlangen, prüfen sie auch im Gespräch."
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:165
+msgid "Вопросы составила редакция OpenQareer по темам, которые чаще всего встречаются в требованиях вакансий каталога за {days} дней: что работодатели просят, то и проверяют на собеседовании. У каждого вопроса указано, в скольких вакансиях встречается тема, у страницы — выборка и дата замера."
+msgstr "Die Redaktion von OpenQareer hat die Fragen zu den Themen formuliert, die in den Anforderungen der Stellen im Katalog der letzten {days} Tage am häufigsten vorkommen: Was Arbeitgeber verlangen, prüfen sie auch im Gespräch. Bei jeder Frage steht, in wie vielen Stellen das Thema vorkommt, und auf jeder Seite Stichprobe und Messdatum."
 
 #. js-lingui-explicit-id
 #: server/domain/systemDesignSchema.ts:76
@@ -4729,6 +4854,7 @@ msgstr "So"
 #: src/features/b640/diary/EntriesScreen.tsx:39
 #: src/features/b640/responses/CompanyWantsScreen.tsx:34
 #: src/features/b640/today/feedModel.ts:17
+#: src/features/site/InterviewQuestionsPage.tsx:417
 msgid "Все"
 msgstr "Alle"
 
@@ -4791,7 +4917,12 @@ msgid "Все отклики"
 msgstr "Alle Bewerbungen"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:495
+#: src/features/site/InterviewQuestionsPage.tsx:417
+msgid "Все открытые"
+msgstr "Alle offenen"
+
+#. js-lingui-explicit-id
+#: server/vacancies/vacancyCatalogDocument.ts:496
 msgid "Все открытые вакансии этой роли и города"
 msgstr "Alle offenen Stellen dieser Rolle und Stadt"
 
@@ -4800,6 +4931,12 @@ msgstr "Alle offenen Stellen dieser Rolle und Stadt"
 #: src/features/b640/platforms/linkedin/profileSectionModel.ts:40
 msgid "Все предложения выполнены"
 msgstr "Alle Vorschläge erledigt"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:622
+#: src/features/site/InterviewQuestionsPage.tsx:638
+msgid "Все профессии"
+msgstr "Alle Berufe"
 
 #. js-lingui-explicit-id
 #: src/features/b640/consultant/ConsultantPanel.tsx:76
@@ -5292,6 +5429,11 @@ msgid "Выберите причину из списка."
 msgstr "Wählen Sie einen Grund aus der Liste."
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:158
+msgid "Выберите профессию, прочитайте разборы вопросов и пройдите тест самопроверки из 5 вопросов. Для подготовки под конкретную вакансию есть тренажёр, он доступен в Standard и выше."
+msgstr "Wählen Sie einen Beruf, lesen Sie die Erklärungen zu den Fragen und machen Sie den Selbsttest mit 5 Fragen. Für die Vorbereitung auf eine bestimmte Stelle gibt es das Training, verfügbar ab Standard."
+
+#. js-lingui-explicit-id
 #: server/routes/candidateAutomationRoutes.ts:339
 msgid "Выберите режим с одобрением перед отправкой."
 msgstr "Wählen Sie den Modus, der vor dem Senden Ihre Freigabe verlangt."
@@ -5334,6 +5476,11 @@ msgstr "Wählen Sie eine Rolle zum Üben."
 #: src/features/b640/vacancies/list/ListParts.tsx:132
 msgid "Выберите роль, и посчитаем совпадение"
 msgstr "Wählen Sie eine Rolle, dann berechnen wir die Übereinstimmung"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:237
+msgid "Выберите свою профессию"
+msgstr "Wählen Sie Ihren Beruf"
 
 #. js-lingui-explicit-id
 #: server/routes/planRequestRoutes.ts:32
@@ -5654,7 +5801,7 @@ msgstr "gehoben"
 
 #. js-lingui-explicit-id
 #: server/vacancies/vacancyCatalogDocument.ts:348
-#: server/vacancies/vacancyCatalogDocument.ts:478
+#: server/vacancies/vacancyCatalogDocument.ts:479
 #: src/features/b640/footprint/FindingScreen.tsx:38
 #: src/features/b640/profile/profileAsideModel.ts:35
 #: src/features/b640/vacancies/list/WideFiltersBar.tsx:78
@@ -5776,7 +5923,9 @@ msgid "Гипотеза по рынку: {vacancies} с этим названи�
 msgstr "Vorschlag vom Markt: {vacancies} mit diesem Titel in den Funktionen Ihrer Erfahrung{basis}. Ob sie zu Ihnen passt, ist noch nicht geprüft."
 
 #. js-lingui-explicit-id
+#: server/routes/interviewQuestionRoutes.ts:101
 #: server/vacancies/catalogListingHtml.ts:74
+#: src/features/site/ToolCrumbs.tsx:29
 msgid "Главная"
 msgstr "Startseite"
 
@@ -6140,6 +6289,8 @@ msgstr "nächstes Quartal"
 #. js-lingui-explicit-id
 #: src/features/b640/profile/ReviewScreen.tsx:196
 #: src/features/b640/profile/SourcesScreen.tsx:305
+#: src/features/site/InterviewQuestionsPage.tsx:475
+#: src/features/site/InterviewQuestionsPage.tsx:521
 #: src/features/site/LandingFeed.tsx:146
 msgid "Дальше"
 msgstr "Weiter"
@@ -6450,6 +6601,7 @@ msgstr "Messdatum"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/filterModel.ts:30
+#: src/features/site/InterviewQuestionsPage.tsx:54
 msgid "деньги"
 msgstr "Gehalt"
 
@@ -6463,6 +6615,7 @@ msgstr "Gehalt"
 #: src/features/b640/vacancies/list/FilterSheet.tsx:87
 #: src/features/b640/vacancies/list/sortModel.ts:23
 #: src/features/b640/vacancies/list/WideParts.tsx:127
+#: src/features/site/InterviewQuestionsPage.tsx:199
 msgid "Деньги"
 msgstr "Gehalt"
 
@@ -6614,6 +6767,11 @@ msgid "Для запуска цифрового следа требуется у
 msgstr "Für die Prüfung Ihrer Online-Präsenz brauchen wir Ihre Einwilligung."
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:183
+msgid "Для каких профессий есть вопросы?"
+msgstr "Für welche Berufe gibt es Fragen?"
+
+#. js-lingui-explicit-id
 #: src/features/b640/platforms/linkedin/StrategyView.tsx:369
 msgid "Для кого пишете"
 msgstr "Für wen Sie schreiben"
@@ -6633,6 +6791,11 @@ msgstr "Wir brauchen Ihre Einwilligung, um uns in Ihrem Namen zu bewerben."
 #: server/routes/candidateAutomationRoutes.ts:334
 msgid "Для отправки нужно действующее согласие."
 msgstr "Zum Senden brauchen wir Ihre aktuelle Einwilligung."
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:184
+msgid "Для профессий, по которым в каталоге достаточно вакансий с полным текстом требований — от {min} описаний. Список растёт по мере вычитки новых профессий."
+msgstr "Für Berufe, zu denen der Katalog genügend Stellen mit vollständigem Anforderungstext enthält – ab {min} Beschreibungen. Die Liste wächst, sobald weitere Berufe geprüft sind."
 
 #. js-lingui-explicit-id
 #: src/features/b640/adaptation/ResultsScreen.tsx:84
@@ -7651,6 +7814,11 @@ msgid "Ещё"
 msgstr "Mehr"
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:480
+msgid "Ещё [questions] с разбором — после бесплатной регистрации. Тренажёр с ИИ под конкретную вакансию — в Standard."
+msgstr "Noch [questions] mit Erklärung – nach kostenloser Registrierung. KI-Training für eine bestimmte Stelle gibt es in Standard."
+
+#. js-lingui-explicit-id
 #: src/features/b640/adaptation/StepScreen.tsx:32
 msgid "Ещё {count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}} к HR о роли и испытательном сроке"
 msgstr "{count, plural, one {# weitere Frage} other {# weitere Fragen}} an HR zu Rolle und Probezeit"
@@ -7702,6 +7870,11 @@ msgstr "{left} weitere"
 #: src/features/b640/profile/DesktopAside.tsx:52
 msgid "Ещё {more}"
 msgstr "{more} weitere"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:458
+msgid "Ещё {questions} с разбором ответа"
+msgstr "Noch {questions} mit Antworterklärung"
 
 #. js-lingui-explicit-id
 #: server/linkedinProfile/profileCurrent.ts:30
@@ -9247,7 +9420,7 @@ msgstr "Registrieren"
 #: server/vacancies/catalogListingJobs.ts:123
 #: server/vacancies/catalogListingJobs.ts:134
 #: server/vacancies/vacancyCatalogDocument.ts:346
-#: server/vacancies/vacancyCatalogDocument.ts:476
+#: server/vacancies/vacancyCatalogDocument.ts:477
 msgid "Зарплата"
 msgstr "Gehalt"
 
@@ -9501,6 +9674,11 @@ msgstr "Keine Kontakte in der Firma gefunden"
 #: src/features/b640/responses/CompanyWantsScreen.tsx:64
 msgid "знакомых нет"
 msgstr "keine Kontakte"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:196
+msgid "Знания и инструменты из требований вакансий"
+msgstr "Wissen und Werkzeuge aus den Stellenanforderungen"
 
 #. js-lingui-explicit-id
 #: src/features/b640/diary/GoalHistory.tsx:93
@@ -9849,6 +10027,11 @@ msgid "Изучить открытые архитектурные решения
 msgstr "Öffentliche Architekturentscheidungen, Release-Zyklen und Produkte des Unternehmens durchgehen."
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:399
+msgid "ИИ разберёт ваш ответ по тем же критериям, что и работодатель. Тренажёр — в Standard."
+msgstr "Die KI prüft Ihre Antwort nach denselben Kriterien wie ein Arbeitgeber. Das Training ist in Standard enthalten."
+
+#. js-lingui-explicit-id
 #: src/features/b640/consultant/index.tsx:10
 #: src/features/b640/consultant/model.ts:48
 #: src/features/b640/routes/consultant.ts:12
@@ -10085,6 +10268,7 @@ msgstr "ein Indexer, der aus einer Änderungswarteschlange gespeist wird, ein Su
 #. js-lingui-explicit-id
 #: shared/publicSiteChrome.ts:118
 #: shared/publicSiteChrome.ts:227
+#: src/features/site/ToolCrumbs.tsx:11
 msgid "Инструменты"
 msgstr "Werkzeuge"
 
@@ -10443,6 +10627,11 @@ msgid "Исходный файл не был принят как полное р
 msgstr "Die Originaldatei wurde nicht als vollständiger Lebenslauf akzeptiert."
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:476
+msgid "Итог"
+msgstr "Ergebnis"
+
+#. js-lingui-explicit-id
 #: src/features/b640/diary/WeekScreen.tsx:140
 msgid "Итог не сохранился"
 msgstr "Das Fazit wurde nicht gespeichert"
@@ -10596,6 +10785,11 @@ msgstr "Bis Tag 60"
 #: src/features/b640/adaptation/adaptationModel.ts:73
 msgid "К 90-му дню"
 msgstr "Bis Tag 90"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:568
+msgid "К каждому вопросу показано, что проверяет работодатель и как звучит сильный ответ."
+msgstr "Bei jeder Frage steht, was der Arbeitgeber prüft und wie eine starke Antwort klingt."
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/ApplyScreen.tsx:849
@@ -10812,6 +11006,11 @@ msgid "Как отвечать"
 msgstr "So antworten Sie"
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:151
+msgid "Как отвечать на вопросы на собеседовании?"
+msgstr "Wie beantwortet man Fragen im Vorstellungsgespräch?"
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/card/desktop/HeadCard.tsx:69
 #: src/features/b640/vacancies/card/WaysBlock.tsx:113
 #: src/features/b640/vacancies/card/WaysBlock.tsx:116
@@ -10827,6 +11026,11 @@ msgstr "Wie bewerbe ich mich?"
 #: src/features/b640/vacancies/list/VacancyTable.tsx:113
 msgid "Как пересчитаны деньги"
 msgstr "So werden Gehälter umgerechnet"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:157
+msgid "Как подготовиться к собеседованию?"
+msgstr "Wie bereitet man sich auf ein Vorstellungsgespräch vor?"
 
 #. js-lingui-explicit-id
 #: src/features/b640/career/CompareView.tsx:75
@@ -10946,6 +11150,26 @@ msgstr "So funktioniert es"
 #: server/vacancies/catalogListingFaq.ts:79
 msgid "Какие вопросы зададут на собеседовании?"
 msgstr "Welche Fragen kommen im Vorstellungsgespräch?"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:94
+msgid "Какие вопросы задают на собеседовании {genitive} и как отвечать. {open} из {total} вопросов с разбором ответа открыты."
+msgstr "{genitive}: welche Fragen im Vorstellungsgespräch kommen und wie Sie antworten. {open} von {total} Fragen mit Antworterklärung sind offen."
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:207
+msgid "Какие вопросы задают на собеседовании и как на них отвечать. Вопросы сверены с требованиями реальных вакансий. У каждого показано, что им проверяют и как звучит сильный ответ, а в конце есть тест на 5 вопросов. Выберите профессию, и вопросы откроются сразу, без регистрации."
+msgstr "Welche Fragen im Vorstellungsgespräch kommen und wie Sie darauf antworten. Die Fragen sind mit den Anforderungen echter Stellenanzeigen abgeglichen. Bei jeder steht, was geprüft wird und wie eine starke Antwort klingt, und am Ende gibt es einen Test mit 5 Fragen. Wählen Sie einen Beruf, und die Fragen öffnen sich sofort, ohne Registrierung."
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:26
+msgid "Какие вопросы задают на собеседовании по вашей профессии и как на них отвечать. Разбор сильного ответа, тест без регистрации. Темы сверены с вакансиями."
+msgstr "Welche Fragen im Vorstellungsgespräch für Ihren Beruf kommen und wie Sie antworten. Erklärte starke Antworten und Test ohne Registrierung."
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:145
+msgid "Какие вопросы задают на собеседовании?"
+msgstr "Welche Fragen werden im Vorstellungsgespräch gestellt?"
 
 #. js-lingui-explicit-id
 #: src/features/interview/interviewPrepEngine.ts:356
@@ -11185,7 +11409,7 @@ msgid "Каталог вакансий"
 msgstr "Stellenbörse"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:300
+#: server/vacancies/vacancyCatalogPage.ts:303
 msgid "Каталог вакансий OpenQareer: сейчас в нём нет ни одной записи с публичным адресом."
 msgstr "OpenQareer Stellenkatalog: Zurzeit sind keine Stellen verfügbar."
 
@@ -12352,7 +12576,7 @@ msgid "Минск"
 msgstr "Minsk"
 
 #. js-lingui-explicit-id
-#: shared/landingStats.ts:245
+#: shared/landingStats.ts:265
 msgid "млн"
 msgstr "Mio."
 
@@ -12432,6 +12656,21 @@ msgstr "Monitoring"
 #: shared/timezoneUtils.ts:26
 msgid "Москва"
 msgstr "Moskau"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:53
+msgid "мотивация"
+msgstr "Motivation"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:198
+msgid "Мотивация"
+msgstr "Motivation"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:420
+msgid "Мотивация и деньги"
+msgstr "Motivation und Gehalt"
 
 #. js-lingui-explicit-id
 #: src/features/site/EmailVerificationPage.tsx:332
@@ -12922,6 +13161,16 @@ msgstr "Stadt finden"
 #: src/features/b640/platforms/contacts/ContactPanes.tsx:55
 msgid "Найти компанию"
 msgstr "Unternehmen suchen"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:250
+msgid "Найти профессию"
+msgstr "Beruf finden"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:256
+msgid "Найти профессию, например «бухгалтер»"
+msgstr "Beruf suchen, zum Beispiel „Buchhaltung“"
 
 #. js-lingui-explicit-id
 #: src/features/b640/companies/card/CompanyPeople.tsx:149
@@ -15586,6 +15835,11 @@ msgid "Нет такой даты"
 msgstr "Dieses Datum gibt es nicht"
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:175
+msgid "Нет: первые {open} вопросов с разбором и тест самопроверки открыты. Регистрация нужна для остальных вопросов профессии; тренажёр под конкретную вакансию — в Standard и выше."
+msgstr "Nein: Die ersten {open} Fragen mit Erklärung und der Selbsttest sind offen. Die Registrierung braucht man für die übrigen Fragen eines Berufs; das Training für eine bestimmte Stelle gibt es ab Standard."
+
+#. js-lingui-explicit-id
 #: src/features/legal/capabilityConsents.ts:114
 msgid "Ни один отклик не направляется работодателю автоматически без вашего предварительного выбора вакансии и одобрения текста."
 msgstr "Keine Bewerbung wird automatisch an einen Arbeitgeber gesendet, ohne dass Sie zuvor die Stelle gewählt und den Text freigegeben haben."
@@ -15596,12 +15850,12 @@ msgid "Ниже"
 msgstr "Nach unten"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:531
+#: server/vacancies/vacancyCatalogDocument.ts:532
 msgid "Ниже открытые вакансии в том же городе."
 msgstr "Unten finden Sie offene Stellen in derselben Stadt."
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:531
+#: server/vacancies/vacancyCatalogDocument.ts:532
 msgid "Ниже открытые вакансии той же роли в том же городе."
 msgstr "Unten finden Sie offene Stellen für dieselbe Rolle in derselben Stadt."
 
@@ -15748,7 +16002,7 @@ msgid "новые вакансии"
 msgstr "neue Stellen"
 
 #. js-lingui-explicit-id
-#: shared/landingStats.ts:207
+#: shared/landingStats.ts:227
 #: src/features/b640/responses/CompanyWantsScreen.tsx:35
 msgid "Новые вакансии"
 msgstr "Neue Stellen"
@@ -16045,6 +16299,11 @@ msgid "Нужна действующая сессия."
 msgstr "Melden Sie sich an, um fortzufahren."
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:174
+msgid "Нужна ли регистрация?"
+msgstr "Muss ich mich registrieren?"
+
+#. js-lingui-explicit-id
 #: src/features/b640/apply/model/standardQuestion.ts:33
 msgid "Нужна рабочая виза в стране вакансии?"
 msgstr "Benötigen Sie ein Arbeitsvisum für das Land der Stelle?"
@@ -16102,7 +16361,7 @@ msgstr "New York"
 
 #. js-lingui-explicit-id
 #: server/vacancies/vacancyCatalogDocument.ts:345
-#: server/vacancies/vacancyCatalogDocument.ts:475
+#: server/vacancies/vacancyCatalogDocument.ts:476
 msgid "О вакансии"
 msgstr "Über die Stelle"
 
@@ -16515,6 +16774,11 @@ msgid "Ожидания по зарплате"
 msgstr "Gehaltsvorstellung"
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:199
+msgid "Ожидания по зарплате с опорой на рынок"
+msgstr "Gehaltsvorstellung mit Blick auf den Markt"
+
+#. js-lingui-explicit-id
 #: src/features/b640/offers/MobileOffersLead.tsx:34
 #: src/features/b640/offers/OfferFields.tsx:236
 msgid "Оклад"
@@ -16636,7 +16900,7 @@ msgid "Она встанет в резюме после «Применить»."
 msgstr "Sie wird nach „Anwenden“ in den Lebenslauf übernommen."
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:542
+#: server/vacancies/vacancyCatalogDocument.ts:543
 msgid "Описание вакансии"
 msgstr "Stellenbeschreibung"
 
@@ -16710,7 +16974,7 @@ msgstr "veröffentlicht"
 
 #. js-lingui-explicit-id
 #: server/vacancies/vacancyCatalogDocument.ts:349
-#: server/vacancies/vacancyCatalogDocument.ts:479
+#: server/vacancies/vacancyCatalogDocument.ts:480
 #: src/features/b640/vacancies/list/WideSheetBody.tsx:327
 msgid "Опубликована"
 msgstr "Veröffentlicht"
@@ -17258,6 +17522,11 @@ msgid "Ответы не сохранились. Повторите."
 msgstr "Ihre Antworten wurden nicht gespeichert. Versuchen Sie es erneut."
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:519
+msgid "Ответы проверяются сразу"
+msgstr "Antworten werden sofort geprüft"
+
+#. js-lingui-explicit-id
 #: src/features/b640/apply/FormStep.tsx:318
 #: src/features/b640/apply/hh/HhSendStep.tsx:104
 msgid "Ответы скопированы"
@@ -17447,7 +17716,7 @@ msgid "Отклик ещё не отправлен."
 msgstr "Die Bewerbung wurde noch nicht gesendet."
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:482
+#: server/vacancies/vacancyCatalogDocument.ts:483
 msgid "Отклик закрыт"
 msgstr "Bewerbung geschlossen"
 
@@ -17774,7 +18043,7 @@ msgid "Откликнуться напрямую"
 msgstr "Direkt bewerben"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:557
+#: server/vacancies/vacancyCatalogDocument.ts:558
 msgid "Откликнуться уже нельзя, рядом открытые вакансии той же роли."
 msgstr "Eine Bewerbung ist nicht mehr möglich; daneben finden Sie offene Stellen derselben Rolle."
 
@@ -17891,12 +18160,17 @@ msgid "Открываем…"
 msgstr "Wird geöffnet…"
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:459
+msgid "открываются после бесплатной регистрации. Первые {open} — на этой странице целиком."
+msgstr "öffnen sich nach kostenloser Registrierung. Die ersten {open} stehen vollständig auf dieser Seite."
+
+#. js-lingui-explicit-id
 #: server/domain/footprintText.ts:139
 msgid "Открытая страница найдена по нику."
 msgstr "Öffentliche Seite über den Nutzernamen gefunden."
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:500
+#: server/vacancies/vacancyCatalogDocument.ts:501
 msgid "Открытые вакансии в этом городе"
 msgstr "Offene Stellen in dieser Stadt"
 
@@ -18001,11 +18275,21 @@ msgid "Открыть вилки"
 msgstr "Spannen öffnen"
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:281
+msgid "Открыть все вопросы с разбором — бесплатно"
+msgstr "Alle Fragen mit Erklärung öffnen – kostenlos"
+
+#. js-lingui-explicit-id
 #: src/features/b640/career/GrowthScreen.tsx:32
 #: src/features/b640/career/GrowthScreen.tsx:321
 #: src/features/b640/career/GrowthScreen.tsx:337
 msgid "Открыть дневник"
 msgstr "Tagebuch öffnen"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:464
+msgid "Открыть ещё {count} бесплатно"
+msgstr "Noch {count} kostenlos öffnen"
 
 #. js-lingui-explicit-id
 #: src/features/b640/career/GrowthScreen.tsx:312
@@ -18080,6 +18364,11 @@ msgstr "Anmeldefenster von hh.ru öffnen"
 #: src/features/connections/LinkedInConnectModal.tsx:381
 msgid "Открыть окно входа в LinkedIn"
 msgstr "LinkedIn-Anmeldefenster öffnen"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:482
+msgid "Открыть остальные вопросы"
+msgstr "Übrige Fragen öffnen"
 
 #. js-lingui-explicit-id
 #: server/data/notificationPolicy.ts:82
@@ -18314,6 +18603,11 @@ msgstr "Woher die Kennzahlen kommen"
 #: src/features/b640/diary/GoalsScreen.tsx:259
 msgid "Откуда цифры"
 msgstr "Woher die Zahlen kommen"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:163
+msgid "Откуда эти вопросы?"
+msgstr "Woher stammen diese Fragen?"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/card/desktop/MoneyCard.tsx:100
@@ -18946,6 +19240,21 @@ msgid "Отрасль: {industry}"
 msgstr "Branche: {industry}"
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:136
+msgid "Отрепетировать ответ"
+msgstr "Antwort üben"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:395
+msgid "Отрепетировать ответ в тренажёре"
+msgstr "Antwort im Training üben"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:245
+msgid "Отрепетировать ответы под вашу профессию"
+msgstr "Antworten für Ihren Beruf üben"
+
+#. js-lingui-explicit-id
 #: src/features/b640/adaptation/ResultRows.tsx:73
 #: src/features/b640/diary/goalsModel.ts:45
 msgid "отстаёт"
@@ -19425,6 +19734,11 @@ msgstr "Weiter zur Zahlung"
 #: src/features/b640/account/CheckoutScreen.tsx:206
 msgid "Перейти к оплате {name}"
 msgstr "Weiter zur Zahlung für {name}"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:483
+msgid "Перейти к тренажёру"
+msgstr "Zum Training"
 
 #. js-lingui-explicit-id
 #: src/features/b640/account/TariffsPhone.tsx:89
@@ -20178,6 +20492,11 @@ msgid "По этой записи уже есть решение."
 msgstr "Zu diesem Eintrag gibt es bereits eine Entscheidung."
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:604
+msgid "По этой профессии"
+msgstr "Zu diesem Beruf"
+
+#. js-lingui-explicit-id
 #: src/features/b640/career/ProfessionScreen.tsx:51
 msgid "По этой роли мало данных"
 msgstr "Zu dieser Rolle gibt es zu wenig Daten"
@@ -20535,6 +20854,12 @@ msgstr "Vorbereitung ist fertig"
 #: src/features/b640/routes/responses.ts:84
 msgid "Подготовка к интервью"
 msgstr "Interviewvorbereitung"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:329
+#: src/features/site/InterviewQuestionsPage.tsx:697
+msgid "Подготовка к собеседованию под вакансию"
+msgstr "Vorbereitung auf das Gespräch für eine bestimmte Stelle"
 
 #. js-lingui-explicit-id
 #: src/features/b640/interview/PrepScreen.tsx:402
@@ -21220,6 +21545,11 @@ msgid "Показать все отклики"
 msgstr "Alle Bewerbungen anzeigen"
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:304
+msgid "Показать все профессии"
+msgstr "Alle Berufe anzeigen"
+
+#. js-lingui-explicit-id
 #: server/vacancies/catalogListingJobs.ts:141
 #: server/vacancies/catalogListingJobs.ts:150
 #: src/features/b640/account/BillingScreen.tsx:269
@@ -21628,6 +21958,11 @@ msgid "После проверки LinkedIn подождите до завтра
 msgstr "Warten Sie nach der LinkedIn-Überprüfung bis morgen oder fügen Sie den Text selbst ein"
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:452
+msgid "после регистрации"
+msgstr "nach der Registrierung"
+
+#. js-lingui-explicit-id
 #: src/features/b640/platforms/hh/hhModel.ts:65
 msgid "Последнее поднятие"
 msgstr "Zuletzt hochgeschoben"
@@ -21800,12 +22135,12 @@ msgid "Похожие есть в подборке."
 msgstr "Ähnliche finden Sie in Ihren Treffern."
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:499
+#: server/vacancies/vacancyCatalogDocument.ts:500
 msgid "Похожие открытые вакансии"
 msgstr "Ähnliche offene Stellen"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:503
+#: server/vacancies/vacancyCatalogDocument.ts:504
 msgid "Похожих открытых вакансий сейчас нет. Откройте {link}."
 msgstr "Zurzeit gibt es keine ähnlichen offenen Stellen. Sehen Sie sich {link} an."
 
@@ -21867,6 +22202,11 @@ msgstr "Warum verborgen: {canonicalTitle}"
 #: src/features/b640/vacancies/list/HiddenRows.tsx:82
 msgid "Почему скрыто: {name}"
 msgstr "Warum verborgen: {name}"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:198
+msgid "Почему уходите и почему к нам"
+msgstr "Warum Sie wechseln und warum zu uns"
 
 #. js-lingui-explicit-id
 #: server/domain/adaptationText.ts:20
@@ -22439,6 +22779,17 @@ msgstr "Einen Grund können Sie nur bei einer Absage angeben."
 #: server/domain/b640Notifications.ts:101
 msgid "Пришёл оффер"
 msgstr "Angebot erhalten"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:52
+msgid "про опыт"
+msgstr "Erfahrung"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:197
+#: src/features/site/InterviewQuestionsPage.tsx:419
+msgid "Про опыт"
+msgstr "Erfahrung"
 
 #. js-lingui-explicit-id
 #: src/features/skills/roleSkillLabels.ts:13
@@ -23200,6 +23551,11 @@ msgid "Проверьте сами"
 msgstr "Prüfen Sie selbst"
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:500
+msgid "Проверьте себя · без регистрации"
+msgstr "Testen Sie sich · ohne Registrierung"
+
+#. js-lingui-explicit-id
 #: server/routes/candidateAutomationRoutes.ts:413
 msgid "Проверьте список вакансий и материалы."
 msgstr "Prüfen Sie die Stellenliste und die Unterlagen."
@@ -23495,6 +23851,17 @@ msgstr "Überspringen"
 #: server/domain/b640Notifications.ts:102
 msgid "Просят заполнить анкету"
 msgstr "Sie sollen ein Formular ausfüllen"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:196
+#: src/features/site/InterviewQuestionsPage.tsx:418
+msgid "Профессиональные"
+msgstr "Fachfragen"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:51
+msgid "профессиональный"
+msgstr "fachlich"
 
 #. js-lingui-explicit-id
 #: server/domain/profileHistoryText.ts:41
@@ -23831,7 +24198,7 @@ msgid "Работа приложения"
 msgstr "Verhalten der App"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:613
+#: server/vacancies/vacancyCatalogPage.ts:616
 msgid "Работа с релокацией. {count}, где работодатель пишет о помощи с переездом."
 msgstr "Stellen mit Umzugshilfe. {count}, bei denen der Arbeitgeber Unterstützung beim Umzug nennt."
 
@@ -23888,12 +24255,12 @@ msgstr "Berufstätig, schaue mir ohne Eile Angebote an"
 
 #. js-lingui-explicit-id
 #: server/vacancies/vacancyCatalogDocument.ts:347
-#: server/vacancies/vacancyCatalogDocument.ts:477
+#: server/vacancies/vacancyCatalogDocument.ts:478
 msgid "Работодатель"
 msgstr "Arbeitgeber"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:525
+#: server/vacancies/vacancyCatalogDocument.ts:526
 msgid "Работодатель закрыл вакансию {date}, откликнуться на неё уже нельзя."
 msgstr "Der Arbeitgeber hat die Stelle am {date} geschlossen; eine Bewerbung ist nicht mehr möglich."
 
@@ -25473,7 +25840,7 @@ msgid "с разбором сильного ответа и тем, что пр�
 msgstr "mit einer starken Musterantwort und dem, worauf der Arbeitgeber achtet."
 
 #. js-lingui-explicit-id
-#: shared/landingStats.ts:151
+#: shared/landingStats.ts:171
 msgid "с сайтов работодателей"
 msgstr "von Websites der Arbeitgeber"
 
@@ -25617,17 +25984,17 @@ msgstr "Aktualität der Data Marts für das Geschäft"
 
 #. js-lingui-explicit-id
 #: server/vacancies/catalogListingHtml.ts:199
-#: server/vacancies/vacancyCatalogPage.ts:293
+#: server/vacancies/vacancyCatalogPage.ts:296
 msgid "Свежие вакансии"
 msgstr "Aktuelle Stellen"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:297
+#: server/vacancies/vacancyCatalogPage.ts:300
 msgid "Свежие вакансии и удалённая работа · OpenQareer"
 msgstr "Aktuelle Stellen und Remote-Arbeit · OpenQareer"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:301
+#: server/vacancies/vacancyCatalogPage.ts:304
 msgid "Свежие вакансии и удалённая работа. {count} с сайтов работодателей и открытых площадок, у каждой источник, дата и ссылка на отклик."
 msgstr "Aktuelle Stellen und Remote-Arbeit. {count} von Arbeitgeber-Websites und öffentlichen Jobportalen, jeweils mit Quelle, Datum und Link zur Bewerbung."
 
@@ -25665,6 +26032,7 @@ msgstr "Abgeglichen mit den Anforderungen von {vacancies}."
 #: src/features/b640/shell/panels.tsx:59
 #: src/features/b640/vacancies/list/OwnRows.tsx:192
 #: src/features/b640/vacancies/list/WideRowCells.tsx:162
+#: src/features/site/InterviewQuestionsPage.tsx:302
 msgid "Свернуть"
 msgstr "Zuklappen"
 
@@ -26062,9 +26430,19 @@ msgid "Сессия площадки не совпадает с аккаунто
 msgstr "Die Sitzung beim Jobportal gehört nicht zu Ihrem Konto."
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:479
+msgid "Сильнее вариант [k]."
+msgstr "Variante [k] ist stärker."
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/format.ts:43
 msgid "сильное"
 msgstr "stark"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:383
+msgid "Сильный ответ"
+msgstr "Starke Antwort"
 
 #. js-lingui-explicit-id
 #: shared/timezoneUtils.ts:164
@@ -26437,6 +26815,11 @@ msgstr "Verbergen: {name}"
 #: src/features/b640/vacancies/format.ts:46
 msgid "слабое"
 msgstr "schwach"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:389
+msgid "Слабый ответ"
+msgstr "Schwache Antwort"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/card/fitRows.ts:48
@@ -26918,6 +27301,16 @@ msgid "собеседник: {name}"
 msgstr "mit {name}"
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:557
+msgid "Собеседование · {profession}"
+msgstr "Vorstellungsgespräch · {profession}"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:204
+msgid "Собеседование · вопросы по профессиям"
+msgstr "Vorstellungsgespräch · Fragen nach Beruf"
+
+#. js-lingui-explicit-id
 #: src/features/b640/adaptation/ResultsScreen.tsx:106
 msgid "Собираем итоги"
 msgstr "Ihre Ergebnisse werden zusammengestellt"
@@ -27265,6 +27658,11 @@ msgstr "Andere Teams"
 #: server/domain/adaptationText.ts:64
 msgid "Составить предварительный список руководителей и стейкхолдеров для вводных встреч."
 msgstr "Führungskräfte und Stakeholder für die ersten Gespräche auflisten."
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:617
+msgid "Составить резюме онлайн с проверкой на ATS"
+msgstr "Lebenslauf online erstellen mit ATS-Prüfung"
 
 #. js-lingui-explicit-id
 #: server/billing/billingRoutes.ts:306
@@ -28544,6 +28942,11 @@ msgid "Темы для постов"
 msgstr "Themen für Beiträge"
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:103
+msgid "Темы сверены с требованиями {vacancies}."
+msgstr "Die Themen sind mit den Anforderungen von {vacancies} abgeglichen."
+
+#. js-lingui-explicit-id
 #: shared/textVariants.ts:32
 msgid "Теплее"
 msgstr "Herzlicher"
@@ -28577,6 +28980,11 @@ msgstr "Kurzanalyse von Technik und Produkt"
 #: src/features/b640/diary/EntryEditor.tsx:77
 msgid "Тип"
 msgstr "Typ"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:423
+msgid "Тип вопросов"
+msgstr "Art der Frage"
 
 #. js-lingui-explicit-id
 #: src/features/b640/diary/EntryEditor.tsx:80
@@ -28754,6 +29162,26 @@ msgid "Требуется согласие на действия от вашег
 msgstr "Einwilligung zum Handeln in Ihrem Namen erforderlich"
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:130
+msgid "Тренажёр задаёт вопросы из требований выбранной вакансии, разбирает ваш ответ и собирает истории по методу STAR из вашего опыта. Тренажёр — в Standard и выше."
+msgstr "Das Training stellt Fragen aus den Anforderungen der gewählten Stelle, prüft Ihre Antwort und sammelt STAR-Geschichten aus Ihrer Erfahrung. Das Training gibt es ab Standard."
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:276
+msgid "Тренажёр задаст вопросы по требованиям любой вакансии."
+msgstr "Das Training stellt Fragen nach den Anforderungen jeder Stelle."
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:481
+msgid "Тренажёр с ИИ разберёт ваши ответы под конкретную вакансию — в Standard."
+msgstr "Das KI-Training prüft Ihre Antworten für eine bestimmte Stelle – in Standard."
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:126
+msgid "Тренажёр собеседования"
+msgstr "Interviewtraining"
+
+#. js-lingui-explicit-id
 #: src/features/b640/interview/PrepScreen.tsx:125
 #: src/features/b640/routes/responses.ts:102
 msgid "Тренировка"
@@ -28815,7 +29243,7 @@ msgid "Трудовой договор и испытательный срок"
 msgstr "Arbeitsvertrag und Probezeit"
 
 #. js-lingui-explicit-id
-#: shared/landingStats.ts:245
+#: shared/landingStats.ts:265
 #: src/features/b640/vacancies/list/FilterPanes.tsx:193
 msgid "тыс."
 msgstr "Tsd."
@@ -28842,7 +29270,12 @@ msgid "У вас последняя версия"
 msgstr "Sie haben die neueste Version"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:608
+#: src/features/site/InterviewQuestionsPage.tsx:152
+msgid "У каждого вопроса показано, что им проверяют, и как звучит сильный ответ; у части есть слабый ответ для сравнения. На вопросы про опыт отвечайте по методу STAR, то есть ситуация, задача, действие, результат."
+msgstr "Bei jeder Frage steht, was geprüft wird und wie eine starke Antwort klingt; bei einigen gibt es zum Vergleich eine schwache Antwort. Fragen zur Erfahrung beantworten Sie mit der STAR-Methode: Situation, Aufgabe, Handlung, Ergebnis."
+
+#. js-lingui-explicit-id
+#: server/vacancies/vacancyCatalogPage.ts:611
 msgid "У каждой вакансии работодатель, источник и дата публикации. Отклик подаётся на сайте работодателя."
 msgstr "Jede Stelle nennt Arbeitgeber, Quelle und Veröffentlichungsdatum. Die Bewerbung erfolgt auf der Website des Arbeitgebers."
 
@@ -29092,7 +29525,7 @@ msgid "Удалённая работа"
 msgstr "Remote-Arbeit"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:603
+#: server/vacancies/vacancyCatalogPage.ts:606
 msgid "Удалённая работа и вакансии"
 msgstr "Remote-Arbeit und Stellen"
 
@@ -29102,7 +29535,7 @@ msgid "удалённая работа из страны"
 msgstr "Remote-Arbeit aus dem Land"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:619
+#: server/vacancies/vacancyCatalogPage.ts:622
 msgid "Удалённая работа: {count} на удалёнку. Отбор по должности и зарплате, отдельно вакансии без опыта. У каждой источник, дата и ссылка на отклик."
 msgstr "Remote-Arbeit: {count} zum Arbeiten von überall. Filtern Sie nach Position und Gehalt, jeweils mit Quelle, Datum und Link zur Bewerbung."
 
@@ -30058,6 +30491,7 @@ msgstr "Habr Career"
 
 #. js-lingui-explicit-id
 #: server/vacancies/catalogListingHtml.ts:87
+#: src/features/site/ToolCrumbs.tsx:37
 msgid "Хлебные крошки"
 msgstr "Navigationspfad"
 
@@ -30399,6 +30833,11 @@ msgid "Частые вопросы"
 msgstr "Häufige Fragen"
 
 #. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:306
+msgid "Частые профессии из разных сфер"
+msgstr "Häufige Berufe aus verschiedenen Bereichen"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/todayModel.ts:153
 msgid "Частые требования — из {sample} по роли «{roleTitle}»."
 msgstr "Häufige Anforderungen aus {sample} für die Rolle {roleTitle}."
@@ -30581,6 +31020,11 @@ msgstr "LinkedIn-Entwürfe"
 #: server/routes/candidateDraftRoutes.ts:458
 msgid "Черновики LinkedIn доступны на тарифе Max."
 msgstr "LinkedIn-Entwürfe gibt es im Tarif Max."
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:146
+msgid "Четыре типа. Профессиональные проверяют знания и инструменты из требований вакансий. Вопросы про опыт звучат как «Расскажите о случае, когда…». Вопросы о мотивации выясняют, почему вы уходите и почему идёте к этому работодателю. Вопросы про деньги касаются зарплатных ожиданий."
+msgstr "Vier Typen. Fachfragen prüfen Wissen und Werkzeuge aus den Stellenanforderungen. Fragen zur Erfahrung klingen wie „Erzählen Sie von einer Situation, in der …“. Fragen zur Motivation klären, warum Sie wechseln und warum Sie zu diesem Arbeitgeber möchten. Fragen zum Gehalt betreffen Ihre Gehaltsvorstellung."
 
 #. js-lingui-explicit-id
 #: server/routes/starStoryRoutes.ts:215
@@ -30892,6 +31336,11 @@ msgstr "Änderungen anfordern"
 #: src/features/b640/interview/DebriefQuestions.tsx:101
 msgid "Что поправить: {fix}"
 msgstr "Was zu verbessern ist: {fix}"
+
+#. js-lingui-explicit-id
+#: src/features/site/InterviewQuestionsPage.tsx:380
+msgid "Что проверяют:"
+msgstr "Was geprüft wird:"
 
 #. js-lingui-explicit-id
 #: src/features/b640/diary/QuickEntry.tsx:96

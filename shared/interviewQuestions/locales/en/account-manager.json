@@ -1,0 +1,201 @@
+{
+  "slug": "account-manager",
+  "label": "Account Manager",
+  "questions": [
+    {
+      "id": "portfolio",
+      "kind": "professional",
+      "question": "How do you manage your book of business: how do you segment accounts, and where does your time go?",
+      "checks": "Whether you have a system or just react to whoever shouts loudest.",
+      "strong": "“I have 38 accounts, split into three tiers by revenue and potential: 6 key accounts, 14 growth accounts and the rest on a maintenance track. Key accounts get direct contact every two weeks and a quarterly account plan. Growth accounts get an expansion conversation once a month, and the others get automated touchpoints plus a call each quarter. That's how revenue from the growth tier rose 35% in a year.”",
+      "weak": "“I call everyone in turn and answer requests.”",
+      "topic": "portfolio and key account management"
+    },
+    {
+      "id": "upsell",
+      "kind": "professional",
+      "question": "How do you grow revenue from existing clients?",
+      "checks": "Whether you can uncover a real need instead of just offering “something else”.",
+      "strong": "“Once a quarter I check which modules and services a client isn't using and compare them with similar clients. I pitch a solution to a problem, not a product. For example: 40% of your orders are entered by hand, that's two hours a day, and an integration removes it. Last year upsells made up 28% of my revenue, and average deal size went from $12,000 to $16,500.”",
+      "topic": "upselling"
+    },
+    {
+      "id": "retention",
+      "kind": "professional",
+      "question": "How do you retain clients and spot churn risk early?",
+      "checks": "Whether you see the warning signs rather than finding out from a cancellation notice.",
+      "strong": "“I watch for signals: order volume down 30% over two months, a new point of contact, late payment, support complaints. When one appears, I call the client within a week, find the cause and propose a fix. For renewals due this quarter, I meet 60 days ahead. Churn in my book last year was 6%, against a company average of about 10%.”",
+      "weak": "“If a client is unhappy, they usually say so.”",
+      "topic": "retention and loyalty"
+    },
+    {
+      "id": "difficult-client",
+      "kind": "experience",
+      "question": "Tell me about your most difficult client and how you resolved the problem",
+      "checks": "Whether you can handle conflict and keep the client without giving up the company's interests.",
+      "strong": "“A client was missing payments and demanding 20% off the next order because a delivery had been late. I looked into it: the delay was our subcontractor's, and we hadn't warned the client. I owned that, offered 7% off on condition of payment on schedule, and wrote it into a contract addendum. The client stayed, cleared the balance in three weeks and increased volume by 15% the following year.”",
+      "weak": "“The client was unreasonable, so I passed them to my manager.”"
+    },
+    {
+      "id": "crm",
+      "kind": "professional",
+      "question": "Which CRMs have you used, and how do you keep client records in them?",
+      "checks": "Whether you document your work so that any colleague could cover for you.",
+      "strong": "“HubSpot and Pipedrive, and Salesforce in my last role. I log every contact and commitment the same day, and every account has a next step and a date. I set up renewal reminders 90 days out and a report of accounts with no touchpoint for more than 30 days. My manager can see my work without having to ask ‘what's happening with client X?’”",
+      "topic": "CRM"
+    },
+    {
+      "id": "qbr",
+      "kind": "professional",
+      "question": "How do you run regular reviews and reporting for key accounts?",
+      "checks": "Whether your meetings give the client value or just list what you've done.",
+      "strong": "“Once a quarter I meet with the client's leadership: results for the period in their metrics (turnaround times, errors, savings), plans for the next quarter, risks and recommendations. A week before, I agree the agenda with my main contact. Afterwards I send the action items by email. Two clients increased their budget after these reviews without my pitching anything.”",
+      "topic": "QBRs and client reporting"
+    },
+    {
+      "id": "negotiation",
+      "kind": "professional",
+      "question": "How do you handle price negotiations when a client asks for a discount?",
+      "checks": "Whether you can protect margin and trade rather than concede.",
+      "strong": "“I don't name a discount right away. I find out why they're asking: budget, a competitor or just habit. Then I offer a trade: 5% off for payment upfront or a 12-month contract instead of 6, or a smaller scope at the same price. I agree the maximum discount with my manager beforehand. The average discount in my book is 4%, against an allowed 10%.”",
+      "weak": "“If the client pushes, I agree so we don't lose them.”",
+      "topic": "negotiation"
+    },
+    {
+      "id": "receivables",
+      "kind": "professional",
+      "question": "What do you do when a client is late paying?",
+      "checks": "Whether you can chase receivables without damaging the relationship.",
+      "strong": "“Three days past due, I send a reminder with the invoice and proof of delivery. On day seven I call and find out why: their accounts payable, an approval or a quality dispute. If it's a dispute, I bring in my manager and work on a solution. On day 14 I put new orders on hold as the contract allows, and after 30 days it goes to legal. Overdue balances in my book are under 3% of turnover.”",
+      "topic": "payments and accounts receivable"
+    },
+    {
+      "id": "onboarding",
+      "kind": "professional",
+      "question": "How do you onboard a new client after the sale?",
+      "checks": "Whether you know the first 90 days decide if the client stays.",
+      "strong": "“I hold a handoff meeting with the salesperson so I know what the client was promised. Then a 30-60-90-day plan: setup, training, first successful outcome. At the kickoff we agree contacts and success criteria. On day 30 I call and ask what isn't working. Of the 12 clients who joined last year, one left; before that we were losing 4.”",
+      "topic": "client onboarding"
+    },
+    {
+      "id": "escalation",
+      "kind": "experience",
+      "question": "Tell me how you handled a situation where the mistake was on your company's side",
+      "checks": "Whether you're ready to own the company's mistakes and answer to the client for the outcome.",
+      "strong": "“We shipped the wrong configuration and the client's line stopped for a day. I called within the hour, admitted the mistake, offered a replacement within 24 hours at our expense and updated them every four hours. Internally I ran a root cause review and added a configuration check before dispatch. The client stayed, and a month later placed an order one and a half times larger.”",
+      "weak": "“I told the client it was the warehouse's fault.”"
+    },
+    {
+      "id": "kpi-plan",
+      "kind": "professional",
+      "question": "What metrics were you measured on, and how did you hit them?",
+      "checks": "Whether you know your numbers and understand what drives them.",
+      "strong": "“I was measured on portfolio revenue, growth from existing clients, retention and overdue payments. Over the year, portfolio revenue grew 22% against a 15% target, churn was 6% and overdue was under 3%. It came from three things: upselling key accounts, acting early on churn signals and a firm payment schedule.”",
+      "topic": "KPIs and hitting targets"
+    },
+    {
+      "id": "handoff",
+      "kind": "experience",
+      "question": "How do you work with internal teams so the client gets what was promised?",
+      "checks": "Whether you can lead without formal authority across sales, operations, support and finance.",
+      "strong": "“For each key account I set up a working group from support, operations and finance, with a 15-minute check-in every week. If a deadline is at risk, I warn the client early and bring an option: a partial delivery or an alternative. As a result, only about 2% of deadlines were missed for my clients, against a company average of around 6%.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you looking for, and how do you feel about variable pay?",
+      "checks": "Whether you know the market and are comfortable working to KPIs.",
+      "strong": "Give one number or a narrow range backed by the market and your results: “A base from X plus a bonus tied to revenue and retention; last year my bonus was about 30% of my pay, and my portfolio grew 22%.” Ask how the variable part is calculated and when it's paid. See the salary page for ranges for this role."
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "How do you forecast your accounts and plan renewals?",
+      "checks": "Whether you can see revenue ahead of time and manage risk.",
+      "strong": "“I update my portfolio forecast monthly: confirmed renewals, likely upsells, churn risk. I start a renewal 90 days before the contract ends, meet at 60 and aim to sign at 30. My quarterly forecast came within about 8% of actuals, and my manager uses it to plan purchasing.”",
+      "topic": "forecasting and reporting"
+    },
+    {
+      "id": "b2b-b2c",
+      "kind": "professional",
+      "question": "What kinds of clients and sales cycles have you worked with?",
+      "checks": "Whether your experience fits our client type and deal length.",
+      "strong": "“B2B, from small businesses to enterprises, with average contracts of $20,000 to $100,000 and approval cycles of one to three months involving three to five people: the user, their manager, procurement and legal. I'm comfortable with tenders and procurement committees, and I've learned to work two or three decision-makers in parallel.”",
+      "topic": "B2B and enterprise clients"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Why are you leaving your current job?",
+      "checks": "Whether you're running from problems that will follow you here.",
+      "strong": "“My portfolio grew 22% and the processes are in place; further growth is limited by a product we aren't expanding. I want to work with more complex clients and larger contracts, and your strategy is focused on the enterprise segment.” No criticism of former managers.",
+      "weak": "“The pay is low and there are no raises.”"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Why do you want to work here?",
+      "checks": "Whether you've researched the company and understand its clients.",
+      "strong": "“Your clients buy on long cycles and expect ongoing support, which is my background. I read your case studies and noticed that repeat sales mostly come through one partner. I'd like to build a systematic approach to the portfolio: segmentation, account plans for key clients and early churn signals.”"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Where do you see yourself in three years?",
+      "checks": "Whether your path matches what the role can offer.",
+      "strong": "“Leading an account management team or working as a director of key accounts. You currently have four managers for 150 clients, and I'd like to build a system for them: segmentation, meeting standards, metrics. I've already trained two new colleagues, and both reached target within four months.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "“The client asks for a 15% discount.” Which answer is strongest?",
+      "options": [
+        "I'll agree so we don't lose the client",
+        "I'll refuse; our prices are fixed",
+        "I'll find out why they're asking and propose a trade: a smaller discount for upfront payment or a longer contract, with the maximum agreed with my manager in advance"
+      ],
+      "correct": 2,
+      "explain": "A discount with nothing in return cuts margin and teaches the client to haggle. The reason behind the request and a condition for the trade leave room for a deal."
+    },
+    {
+      "question": "“How do you spot that a client might leave?”",
+      "options": [
+        "I wait for the client to tell me",
+        "I watch for signals such as falling orders, a new contact, late payment or complaints, then call within a week to find the cause",
+        "I run a loyalty survey once a year"
+      ],
+      "correct": 1,
+      "explain": "Early signals give you time to fix things. An annual survey or waiting to be told comes too late."
+    },
+    {
+      "question": "“The client is late paying.” What do you do?",
+      "options": [
+        "Send it to legal straight away",
+        "Carry on as usual; the money will arrive sooner or later",
+        "Remind them on day 3, call on day 7, find out why and, if needed, pause new orders as the contract allows"
+      ],
+      "correct": 2,
+      "explain": "A sequence with clear timing shows you work systematically without harming the relationship unnecessarily."
+    },
+    {
+      "question": "“Tell me about a time the mistake was on your side.”",
+      "options": [
+        "I'd tell the client a subcontractor was to blame",
+        "I'd call the client within the hour, admit the mistake, offer a timely replacement, keep them updated and add an internal check so it doesn't happen again",
+        "I'd wait for my manager to decide how to respond"
+      ],
+      "correct": 1,
+      "explain": "Clients remember how you respond to a problem. A quick admission, a fix and a process change preserve trust."
+    },
+    {
+      "question": "“How do you organize a portfolio of 40 clients?”",
+      "options": [
+        "I call each one in turn",
+        "I answer requests as they come in",
+        "I segment by revenue and potential: account plans and regular meetings for key clients, automated touchpoints and a quarterly call for the rest"
+      ],
+      "correct": 2,
+      "explain": "Segmentation puts your time where it drives the most revenue and retention. Reactive work leaves growth to chance."
+    }
+  ]
+}

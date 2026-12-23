@@ -1,0 +1,200 @@
+{
+  "slug": "key-account-manager",
+  "label": "Key Account Manager",
+  "questions": [
+    {
+      "id": "account-plan",
+      "kind": "professional",
+      "question": "Wie erstellen Sie einen Account-Plan für einen Schlüsselkunden?",
+      "checks": "Ob Sie den Kunden strategisch führen und nicht nur auf Bestellungen reagieren.",
+      "strong": "„Ich beginne mit dem Bild des Kunden: seine Jahresziele, die Einkaufsstruktur, wer entscheidet, unser Anteil an seinem Einkauf und die Wettbewerber. Dann setze ich Jahresziele: Lieferanteil von 22 auf 35 %, zwei neue Bereiche, ein Vertrag über 24 Monate. Zu jedem Ziel gibt es Schritte, Termine und interne Verantwortliche. Einmal im Quartal prüfe und aktualisiere ich den Plan.“",
+      "weak": "„Ich nehme Aufträge an, wickle sie ab und halte den Kunden bei Laune.“",
+      "topic": "Account-Planung"
+    },
+    {
+      "id": "segmentation",
+      "kind": "professional",
+      "question": "Wie entscheiden Sie, welche Kunden in Ihrem Portfolio wirklich Schlüsselkunden sind?",
+      "checks": "Ob Sie nach Ergebnisbeitrag priorisieren und nicht nach Lautstärke.",
+      "strong": "„Ich schaue auf drei Größen: Einkaufsvolumen, Marge und Wachstumspotenzial. Die Kunden mit 80 % des Umsatzes sind Schlüsselkunden, dazu wähle ich einige wachsende, die man jetzt entwickeln sollte. Halbjährlich prüfe ich die Liste: Manche gehen in die Standardbetreuung, andere steigen auf. Entsprechend verteile ich die Zeit: Schlüsselkunden bekommen Besuche und einen Plan, die übrigen die Standardbetreuung.“",
+      "topic": "Kundensegmentierung und Priorisierung"
+    },
+    {
+      "id": "negotiations",
+      "kind": "professional",
+      "question": "Wie bereiten Sie sich auf die Jahresgespräche mit einem großen Kunden vor?",
+      "checks": "Ob Sie verhandeln können und nicht nur nachgeben.",
+      "strong": "„Vorab lege ich drei Dinge fest: was ich will, was ich geben kann und wo meine Grenze liegt. Ich sammle Daten zum Kunden: Volumen, Entwicklung, Wettbewerber, aktuelle Konditionen. Intern stimme ich die Grenzen bei Rabatt und Zahlungsziel ab. Im Termin kläre ich zuerst seine Prioritäten und biete dann ein Paket statt einzelner Zugeständnisse: Volumen gegen Preis, Vorauszahlung gegen Konditionen.“",
+      "weak": "„Ich schaue, was der Kunde verlangt, und versuche, ihn nicht zu verlieren.“",
+      "topic": "Verhandlungen und Verträge"
+    },
+    {
+      "id": "growth",
+      "kind": "professional",
+      "question": "Wie steigern Sie den Umsatz mit einem Schlüsselkunden, der das Wichtigste schon bei Ihnen kauft?",
+      "checks": "Ob Sie neue Wachstumsfelder beim Bestandskunden finden.",
+      "strong": "„Ich suche, was der Kunde bei anderen kauft und warum. Ich kartiere seine Bereiche: wo wir arbeiten und wo nicht. Im Gespräch mit der Leitung eines neuen Bereichs zeige ich ein Beispiel aus dem benachbarten. Im letzten Jahr habe ich bei einem Kunden zwei zusätzliche Bereiche erschlossen, der Umsatz stieg um 27 %, ohne dass die Marge gesunken ist.“",
+      "topic": "Umsatzwachstum beim Kunden"
+    },
+    {
+      "id": "discount",
+      "kind": "professional",
+      "question": "Ein Kunde verlangt 15 % Rabatt, sonst geht er zum Wettbewerb. Was tun Sie?",
+      "checks": "Ob Sie die Marge schützen und Bluff von echter Gefahr unterscheiden.",
+      "strong": "„Zuerst prüfe ich, ob es wirklich ein Wettbewerbsangebot gibt, und vergleiche die Bedingungen: Lieferzeit, Service, Gewährleistung. Ich rechne durch, was wir beim Rabatt und was beim Verlust des Kunden verlieren. Rabatt gibt es nicht einfach so: Ich biete einen Tausch gegen Volumen, Laufzeit oder Zahlungsbedingungen an. Will er tatsächlich gehen und ist er profitabel, hole ich meine Führungskraft dazu und suche eine Lösung, die noch Gewinn bringt.“",
+      "weak": "„Ich gebe Rabatt, weil der Kunde wichtig ist.“",
+      "topic": "Marge und Preisgestaltung"
+    },
+    {
+      "id": "stakeholders",
+      "kind": "professional",
+      "question": "Zu wem bauen Sie beim Kunden Beziehungen auf und wozu?",
+      "checks": "Ob Sie auf mehreren Ebenen vernetzt sind, um nicht von einer Person abzuhängen.",
+      "strong": "„Ich arbeite auf drei Ebenen: Einkauf, Anwender des Produkts und die Führungskraft, die strategisch entscheidet. Jede hat eigene Interessen: Dem Einkauf geht es um Preis und Konditionen, den Anwendern um Qualität und Lieferung, der Leitung um das Geschäftsergebnis. Ich pflege eine Kontaktlandkarte und prüfe quartalsweise auf weiße Flecken. Geht ein Kontakt, haben wir jemanden, den wir anrufen können.“",
+      "topic": "Multi-Level-Kundenbeziehungen"
+    },
+    {
+      "id": "lost-key-client",
+      "kind": "experience",
+      "question": "Erzählen Sie von einem Schlüsselkunden, den Sie verloren oder beinahe verloren haben",
+      "checks": "Ehrlichkeit und die Fähigkeit, Ursachen zu analysieren und Schlüsse zu ziehen.",
+      "strong": "„Eine Handelskette mit 12 % meines Umsatzes begann, Teile des Einkaufs zu einem Wettbewerber zu verlagern. Ich habe erkannt, dass wir in Spitzenwochen mit den Lieferungen nicht nachkamen und nicht vorwarnten. Mit der Logistik habe ich einen Plan und eine feste Ansprechperson vereinbart und dem Kunden wöchentlich den Status geschickt. Innerhalb eines Quartals war das Volumen wieder da, und die Lehre ist: Ich erkenne Probleme, bevor der Kunde sich beschwert.“"
+    },
+    {
+      "id": "cross-functional",
+      "kind": "professional",
+      "question": "Wie sorgen Sie dafür, dass Logistik, Produktion und Finanzen die Zusagen an den Kunden einhalten?",
+      "checks": "Ob Sie intern ohne Weisungsbefugnis führen können.",
+      "strong": "„Bevor ich dem Kunden etwas zusage, kläre ich Termine und Mengen mit Produktion und Logistik, statt nach Gefühl zu versprechen. Zahlungsziele und Kreditlimits bespreche ich vorab mit den Finanzen. Einmal pro Woche treffe ich die internen Teams kurz zu den großen Aufträgen. Braucht es eine schnelle Entscheidung, zeige ich, was auf dem Spiel steht: Vertragssumme und Laufzeit.“",
+      "topic": "Zusammenarbeit mit internen Abteilungen"
+    },
+    {
+      "id": "receivables",
+      "kind": "professional",
+      "question": "Wie steuern Sie offene Forderungen bei Ihren Kunden?",
+      "checks": "Ob Ihnen klar ist, dass ein Verkauf erst mit dem Geldeingang abgeschlossen ist.",
+      "strong": "„Einmal pro Woche sehe ich mir die Fälligkeitsliste an und markiere Kunden, deren Zahlung mehr als fünf Tage überfällig ist. Ich rufe an, bevor die Sache an die Finanzabteilung geht, und kläre den Grund: Unterlagen, Budget oder eine Reklamation. Bei Problemfällen vereinbare ich einen Zahlungsplan und begrenze Lieferungen. Der Anteil überfälliger Forderungen in meinem Portfolio lag unter 3 % des Umsatzes.“",
+      "topic": "Forderungsmanagement"
+    },
+    {
+      "id": "tenders",
+      "kind": "professional",
+      "question": "Wie beteiligen Sie sich an Ausschreibungen und Angebotsanfragen großer Kunden?",
+      "checks": "Ob Sie formalisierte Vergaben gewinnen können und nicht nur einen Preis schicken.",
+      "strong": "„Weiß ich früh von einer Ausschreibung, versuche ich, auf die Anforderungen Einfluss zu nehmen: Ich treffe den Auftraggeber und kläre die Kriterien, soweit das Verfahren es zulässt. Das Angebot richte ich an den Bewertungskriterien aus, nicht an unserem Standardpaket. Jedes enthält Preis, Termin, Gewährleistung und Referenzen. Von den letzten zehn Ausschreibungen habe ich vier gewonnen, bei den übrigen habe ich Feedback erbeten und den Ansatz angepasst.“",
+      "topic": "Ausschreibungen und Angebotsanfragen"
+    },
+    {
+      "id": "forecast",
+      "kind": "professional",
+      "question": "Wie prognostizieren Sie den Quartalsumsatz in Ihrem Portfolio?",
+      "checks": "Ob Ihr Ergebnis für Führung und Finanzen planbar ist.",
+      "strong": "„Für jeden Kunden nehme ich die Bestellhistorie eines Jahres, die Saisonalität, bekannte Projekte und Risiken. Die Prognose gliedere ich in drei Szenarien: Basis, optimistisch, vorsichtig. Monatlich gleiche ich Plan und Ist ab, erkläre Abweichungen und passe die Schritte an. Im letzten Jahr wich meine Quartalsprognose höchstens um 7 % ab.“",
+      "topic": "Forecast und Vertriebsplanung"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welches Einkommen erwarten Sie und wie stehen Sie zu einem Bonus, der am Kundenumsatz hängt?",
+      "checks": "Ob Ihre Erwartungen realistisch sind und Sie das Vergütungsmodell verstehen.",
+      "strong": "„In dieser Rolle sind mir ein Fixgehalt und ein Bonus wichtig, der am Ergebnis hängt und nicht nur am Volumen. Die Spanne nenne ich anhand veröffentlichter Werte für mein Niveau und meiner Ergebnisse: Portfolioumsatz und Wachstum der letzten zwei Jahre. Ich bitte darum, die Entwicklung des Portfolios unter der Vorgängerin oder dem Vorgänger zu sehen, um das Ziel realistisch einzuschätzen. Gehaltsspannen zum Beruf finden Sie auf der Gehaltsseite.“",
+      "weak": "„So viel wie bisher und dazu, was Sie drauflegen.“"
+    },
+    {
+      "id": "why-kam",
+      "kind": "motivation",
+      "question": "Warum möchten Sie Schlüsselkunden betreuen und nicht Neugeschäft machen?",
+      "checks": "Ob Sie die Besonderheiten der Rolle verstehen und eine langfristige Betreuung zu Ihnen passt.",
+      "strong": "„Mich reizt es, ein großes Portfolio über Jahre zu verantworten und zu sehen, wie Beziehungen wachsen. Neugeschäft habe ich drei Jahre gemacht und weiß, wie teuer ein Kunde erworben wird, deshalb schätze ich Bindung. Bei Schlüsselkunden liegen mir Strategie und anspruchsvolle Verhandlungen mit mehreren Beteiligten mehr als die Menge neuer Abschlüsse.“",
+      "weak": "„Ich möchte ruhige Arbeit mit fertigen Kunden.“"
+    },
+    {
+      "id": "biggest-deal",
+      "kind": "experience",
+      "question": "Erzählen Sie vom größten Vertrag, den Sie abgeschlossen oder verlängert haben",
+      "checks": "Umfang der Verantwortung und Ihre tatsächliche Rolle.",
+      "strong": "„Ein Jahresvertrag über 2 Millionen € mit einer bundesweiten Handelskette. Die Verhandlungen dauerten vier Monate, beteiligt waren Einkauf, Rechtsabteilung und Vertriebsgeschäftsführung des Kunden. Ich habe den Preis gehalten und dafür ein längeres Zahlungsziel mit Limit und eine Laufzeit von zwei Jahren zugestimmt. Mein Teil: Kalkulationen, interne Abstimmung und Führung der Kundentermine.“"
+    },
+    {
+      "id": "conflict-client",
+      "kind": "experience",
+      "question": "Erzählen Sie von einem Konflikt mit einem Kunden und wie Sie ihn gelöst haben",
+      "checks": "Die Fähigkeit, Beziehungen unter Druck zu erhalten.",
+      "strong": "„Ein Kunde erhielt eine fehlerhafte Charge und verlangte Entschädigung und Vertragsauflösung. Ich bin noch am selben Tag ins Lager gefahren, habe die Ware mit seinem Fachmann geprüft und Ersatz in drei Tagen und einen Nachlass auf die nächste Lieferung vereinbart. Die Kündigung konnten wir vermeiden, und danach haben wir unsere Endkontrolle geändert, damit Fehlware den Kunden nicht mehr erreicht.“"
+    },
+    {
+      "id": "crm",
+      "kind": "professional",
+      "question": "In welchen Systemen führen Sie Ihre Kunden und wie berichten Sie an Ihre Führungskraft?",
+      "checks": "Disziplin in der Dokumentation und die Fähigkeit, Daten zu zeigen.",
+      "strong": "„Ich habe mit HubSpot, SAP und Salesforce gearbeitet. Jeder Termin und jede Absprache steht noch am selben Tag im CRM. Montags schicke ich meiner Führungskraft einen kurzen Bericht: Umsatz zum Plan, Veränderungen bei jedem Schlüsselkunden, Risiken und was ich von der Leitung brauche. Jede Kollegin und jeder Kollege kann den Datensatz öffnen und versteht, was läuft.“",
+      "topic": "CRM und Kundendokumentation"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Warum möchten Sie mit unseren Schlüsselkunden arbeiten?",
+      "checks": "Ob Sie Markt und Kunden des Unternehmens verstehen.",
+      "strong": "„Sie beliefern große Handelsketten mit Ausstattung, und ich habe sieben Jahre Erfahrung mit Filialkunden in einer verwandten Kategorie. Ich kenne deren Einkauf und Fristen und kann schnell zu den Sachthemen kommen. Mich interessiert, dass Sie eine neue Produktlinie einführen wollen, und ich möchte die Einführung bei den Kunden mitgestalten.“"
+    },
+    {
+      "id": "new-contact",
+      "kind": "experience",
+      "question": "Wie haben Sie ein Portfolio von Schlüsselkunden von Ihrer Vorgängerin oder Ihrem Vorgänger übernommen?",
+      "checks": "Ob Sie schnell in bestehende Beziehungen hineinfinden, ohne Vertrauen zu verlieren.",
+      "strong": "„In den ersten zwei Wochen habe ich die Historie jedes Kunden studiert: Verträge, offene Streitpunkte, Lieferungen. Vorgänger und Führungskraft haben mich den Kunden vorgestellt. In den Terminen habe ich keine Änderungen versprochen, sondern gefragt, was funktioniert und was nicht. Nach 30 Tagen habe ich meiner Führungskraft einen Plan je Kunde und drei gefundene Risiken vorgelegt. Im ersten Jahr ist kein Kunde gegangen.“"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Was bestimmt in erster Linie, dass ein Kunde ein Schlüsselkunde ist?",
+      "options": [
+        "Sein Beitrag zu Umsatz und Gewinn sowie sein Wachstumspotenzial",
+        "Er verlangt am lautesten Aufmerksamkeit",
+        "Er arbeitet schon lange mit uns"
+      ],
+      "correct": 0,
+      "explain": "Ein Schlüsselkunde liefert einen wesentlichen Teil von Umsatz oder Gewinn oder hat Wachstumspotenzial. Dauer und Lautstärke sagen darüber nichts."
+    },
+    {
+      "question": "Ein Kunde verlangt Rabatt und droht zu gehen. Was ist die beste erste Reaktion?",
+      "options": [
+        "Sofort zustimmen, um den Umsatz zu halten",
+        "Prüfen, ob es wirklich ein Wettbewerbsangebot gibt, und einen Tausch gegen Volumen oder Laufzeit vorschlagen",
+        "Ablehnen und auf Loyalität setzen"
+      ],
+      "correct": 1,
+      "explain": "Erst muss klar sein, ob die Drohung echt ist, und dann wird über den Tausch von Bedingungen verhandelt statt über einseitige Zugeständnisse."
+    },
+    {
+      "question": "Warum sind Kontakte auf mehreren Ebenen beim Kunden wichtig?",
+      "options": [
+        "Um mehr Einladungen zu Veranstaltungen zu bekommen",
+        "Damit der Wechsel oder Weggang einer Person die Beziehung nicht abreißen lässt",
+        "Um den Einkauf zu umgehen"
+      ],
+      "correct": 1,
+      "explain": "Kennen Sie nur eine Person beim Kunden, kann ihr Weggang oder ein Prioritätenwechsel die Zusammenarbeit stoppen."
+    },
+    {
+      "question": "Was tut ein starker Manager bei einer überfälligen Forderung eines Schlüsselkunden?",
+      "options": [
+        "Warten, bis der Kunde von selbst zahlt",
+        "Alle Lieferungen ohne Gespräch einstellen",
+        "Den Grund des Verzugs klären, einen Zahlungsplan vereinbaren und die Lieferungen steuern"
+      ],
+      "correct": 2,
+      "explain": "Der Verzug kann an Unterlagen, Budget oder einem Streit liegen. Gespräch und Zahlungsplan erhalten Beziehung und Geld."
+    },
+    {
+      "question": "Wie beantworten Sie die Frage nach Ihrem Ergebnis am besten?",
+      "options": [
+        "Ich habe immer den Plan erfüllt",
+        "Ein Portfolio von 12 Kunden ist in einem Jahr um 22 % gewachsen, die Rückstände lagen unter 3 %, kein Schlüsselkunde ist gegangen",
+        "Ich habe zu allen Kunden ein gutes Verhältnis"
+      ],
+      "correct": 1,
+      "explain": "Zahlen zu Wachstum, Rückständen und Bindung zeigen, wie Sie ein Portfolio führen. Allgemeine Aussagen lassen sich nicht prüfen."
+    }
+  ]
+}

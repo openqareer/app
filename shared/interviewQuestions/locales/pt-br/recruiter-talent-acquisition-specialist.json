@@ -1,0 +1,195 @@
+{
+  "slug": "recruiter-talent-acquisition-specialist",
+  "label": "Analista de Recrutamento e Seleção",
+  "questions": [
+    {
+      "id": "intake",
+      "kind": "professional",
+      "question": "Como você conduz o alinhamento com quem está abrindo a vaga?",
+      "checks": "Se você transforma “preciso de alguém bom” em critérios de seleção.",
+      "strong": "“Levanto as entregas dos primeiros seis meses, requisitos obrigatórios e desejáveis, faixa salarial e etapas de entrevista. Combinamos prazo de retorno sobre currículos de no máximo dois dias. Mando o resumo por escrito, para não haver discussão sobre critérios depois.”",
+      "weak": "“Pego a descrição da vaga e começo a buscar.”",
+      "topic": "alinhamento de perfil com gestores"
+    },
+    {
+      "id": "sourcing",
+      "kind": "professional",
+      "question": "Onde e como você busca candidatos quando há poucas candidaturas?",
+      "checks": "Se você domina a busca ativa, e não só a triagem de quem se inscreve.",
+      "strong": "“Busca booleana em bancos de currículos, LinkedIn e comunidades da área, indicações internas e candidatos de processos anteriores. Escrevo mensagens personalizadas citando a experiência da pessoa, que recebem bem mais resposta que um modelo pronto.”",
+      "topic": "hunting e sourcing"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Que métricas de recrutamento você acompanha?",
+      "checks": "Se você gerencia o funil por números.",
+      "strong": "“Tempo de fechamento, conversão por etapa do funil, taxa de aceite de propostas, origem das contratações e quantas pessoas passam do período de experiência. Se a conversão depois da entrevista com a gestão fica abaixo de 30%, reviso os critérios com quem abriu a vaga.”",
+      "topic": "indicadores de recrutamento"
+    },
+    {
+      "id": "ats",
+      "kind": "professional",
+      "question": "Em quais sistemas de recrutamento você já trabalhou?",
+      "checks": "Se você mantém o funil num sistema, e não na cabeça e em planilhas.",
+      "strong": "“Gupy e Greenhouse: acompanho todos os candidatos por etapa, com modelos de e-mail e relatórios para os gestores. Configuro etapas e motivos de reprovação de forma a enxergar onde perdemos gente.”",
+      "topic": "sistemas de recrutamento (ATS)"
+    },
+    {
+      "id": "hard-vacancy",
+      "kind": "experience",
+      "question": "Conte sobre a vaga mais difícil que você fechou",
+      "checks": "Como você age quando a busca padrão não funciona.",
+      "strong": "“Uma vaga sênior de engenharia no interior, seis meses sem resultado antes de mim. Revisei os requisitos com quem liderava a área, tiramos dois que não eram obrigatórios e liberamos trabalho remoto no início. Achei a pessoa por indicação em cinco semanas, e ela já está no segundo ano.”"
+    },
+    {
+      "id": "offer-decline",
+      "kind": "professional",
+      "question": "O candidato recusa a proposta na última hora. O que você faz?",
+      "checks": "Se você sabe prevenir e tratar recusas.",
+      "strong": "“Descubro o motivo real: dinheiro, contraproposta, dúvida sobre o trabalho. Se dá para resolver, alinho com a gestão. Para isso acontecer menos, confirmo a cada etapa a motivação e os outros processos da pessoa.”",
+      "topic": "propostas e negociação"
+    },
+    {
+      "id": "manager-conflict",
+      "kind": "experience",
+      "question": "Como você lidou com um gestor que reprovava todos os candidatos?",
+      "checks": "Se você influencia o cliente interno com argumentos.",
+      "strong": "“Reuni os motivos de reprovação de 15 candidatos: metade caiu por um requisito que não existia no início. Atualizamos os critérios, e a pessoa seguinte recebeu proposta.”"
+    },
+    {
+      "id": "candidate-experience",
+      "kind": "professional",
+      "question": "Como você cuida da experiência do candidato?",
+      "checks": "Se você entende que recrutamento também é reputação da empresa como empregadora.",
+      "strong": "“Respondo em até dois dias a todo mundo que chegou à entrevista, explico as etapas antes e dou o retorno de reprovação com o motivo. A cada trimestre faço uma pesquisa curta com os candidatos.”",
+      "topic": "marca empregadora"
+    },
+    {
+      "id": "why-recruiting",
+      "kind": "motivation",
+      "question": "Por que você quer trabalhar aqui?",
+      "checks": "Se você entende quem a empresa contrata e para quê.",
+      "strong": "“Vocês estão abrindo uma frente nova e vão contratar pessoas de engenharia em vários países. Tenho experiência em recrutamento tech em volume e em contratação no exterior, que é exatamente o desafio de vocês para o ano.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Qual é a sua pretensão salarial?",
+      "checks": "Se você conhece o mercado e se cabe no orçamento.",
+      "strong": "Quem recruta deve conhecer o mercado melhor que os outros: dê uma faixa apoiada nas faixas publicadas para o seu nível e no volume de contratações que você conduziu. As faixas por profissão estão na página de salários."
+    },
+    {
+      "id": "assessment",
+      "kind": "professional",
+      "question": "Como você avalia o candidato na primeira entrevista?",
+      "checks": "Se você separa fatos de impressões.",
+      "strong": "“Entrevista estruturada por competências definidas antes, com perguntas sobre situações concretas vividas. Pontuo numa escala e registro exemplos, para a gestão ver em que se baseia a avaliação.”",
+      "topic": "entrevista por competências"
+    },
+    {
+      "id": "volume",
+      "kind": "professional",
+      "question": "Quantas vagas você conduz ao mesmo tempo e como não perde candidatos?",
+      "checks": "Se você sabe organizar um volume grande de trabalho.",
+      "strong": "“Até 20 vagas. Todo dia faço a triagem das novas candidaturas, uma vez por semana limpo o funil e às sextas mando um resumo curto de cada vaga à gestão.”",
+      "topic": "gestão de múltiplas vagas"
+    },
+    {
+      "id": "law",
+      "kind": "professional",
+      "question": "Que regras você segue ao tratar dados pessoais de candidatos?",
+      "checks": "Se você conhece as exigências da LGPD.",
+      "strong": "“Uso o currículo recebido para o processo daquela vaga; para banco de talentos, peço consentimento à parte. Informo a finalidade, guardo os dados só no sistema de recrutamento, com acesso restrito, e elimino quando o prazo definido pela empresa termina ou quando a pessoa pede, respeitando o que a lei manda manter. Não repasso currículo em app de mensagem.”",
+      "topic": "LGPD e dados de candidatos"
+    },
+    {
+      "id": "onboarding",
+      "kind": "professional",
+      "question": "O que você faz depois que a pessoa contratada começa?",
+      "checks": "Se você responde pelo resultado da contratação, e não só pela vaga fechada.",
+      "strong": "“Converso com quem entrou e com a gestão no primeiro e no terceiro mês, para perceber a tempo o risco de saída. O turnover na experiência nas minhas vagas fica abaixo de 5%.”",
+      "topic": "onboarding"
+    },
+    {
+      "id": "employer-brand",
+      "kind": "professional",
+      "question": "Como você apresenta a empresa aos candidatos?",
+      "checks": "Se você sabe vender a vaga com honestidade.",
+      "strong": "“Levanto com a gestão três pontos fortes da posição e falo abertamente dos desafios. Na descrição, coloco entregas e resultados, não só uma lista de requisitos. Depois disso, as recusas na etapa final caíram.”"
+    },
+    {
+      "id": "analytics",
+      "kind": "professional",
+      "question": "Como você descobre onde os candidatos estão se perdendo no funil?",
+      "checks": "Se você conduz o recrutamento com base em dados.",
+      "strong": "“Olho a conversão e o tempo de cada etapa. Se as pessoas desistem depois do teste, encurto ou passo para mais tarde e confiro o resultado um mês depois.”"
+    },
+    {
+      "id": "mass-hiring",
+      "kind": "experience",
+      "question": "Conte sobre uma contratação em massa que você conduziu",
+      "checks": "Se você escala o processo sem perder qualidade.",
+      "strong": "“Em dois meses, contratamos 60 pessoas de atendimento para abrir uma nova central: dinâmicas em grupo, roteiro de triagem e chatbot para agendamento. Cumprimos a meta e, três meses depois, 85% continuavam na empresa.”"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Por que você quer sair do emprego atual?",
+      "checks": "Se você está indo em direção a algo, e não fugindo de algo.",
+      "strong": "“Cresci no recrutamento de posições operacionais e agora quero fechar vagas de especialistas e liderança. Vocês têm exatamente essas vagas e um time forte, com quem dá para aprender.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "A gestão pede “alguém bom, o quanto antes”. O que você faz?",
+      "options": [
+        "Começo a buscar na hora",
+        "Faço o alinhamento: entregas, requisitos obrigatórios, faixa salarial, etapas e prazos de retorno",
+        "Peço que a própria pessoa da gestão escreva a vaga"
+      ],
+      "correct": 1,
+      "explain": "Sem critérios acordados, a busca vira uma sequência sem fim de reprovações."
+    },
+    {
+      "question": "Qual é a melhor primeira mensagem para um candidato passivo?",
+      "options": [
+        "Um modelo com a descrição da empresa",
+        "Personalizada: o que na experiência da pessoa combina com o desafio e o que ela ganha",
+        "O link da vaga sem texto"
+      ],
+      "correct": 1,
+      "explain": "Mensagem personalizada recebe mais resposta que modelo pronto."
+    },
+    {
+      "question": "“Fale sobre um resultado seu”",
+      "options": [
+        "48 vagas fechadas no ano, tempo médio de 31 dias, turnover na experiência de 4%",
+        "Trabalho muito",
+        "Os candidatos gostam de mim"
+      ],
+      "correct": 0,
+      "explain": "Indicadores de recrutamento são a linguagem que a liderança entende."
+    },
+    {
+      "question": "O candidato recusou a proposta. O que é mais importante?",
+      "options": [
+        "Passar logo para o próximo",
+        "Descobrir o motivo real e considerá-lo nas próximas etapas",
+        "Oferecer mais dinheiro sem aprovação"
+      ],
+      "correct": 1,
+      "explain": "Saber o motivo da recusa ajuda a não perder os próximos candidatos."
+    },
+    {
+      "question": "“Por que você quer sair da consultoria para uma empresa?”",
+      "options": [
+        "Na consultoria é tudo ruim",
+        "Quero responder pela contratação inteira, do planejamento ao onboarding, e não só pelo fechamento da vaga",
+        "Aqui pagam mais"
+      ],
+      "correct": 1,
+      "explain": "Motivação pelo aumento de responsabilidade, sem criticar o lugar anterior."
+    }
+  ]
+}

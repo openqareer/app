@@ -1,0 +1,195 @@
+{
+  "slug": "head-sales",
+  "label": "Head of Sales",
+  "questions": [
+    {
+      "id": "plan",
+      "kind": "professional",
+      "question": "How do you build a sales plan and allocate it across the team?",
+      "checks": "Whether the plan rests on the funnel and team capacity rather than wishful thinking.",
+      "strong": "“I work backward from the revenue target through the funnel: average deal size, stage conversion, the number of deals and meetings needed. I allocate by each rep's capacity and tenure, with new hires ramping to full quota. Weekly I compare forecast with actuals.”",
+      "weak": "“I take the number from leadership and split it equally.”",
+      "topic": "sales planning and forecasting"
+    },
+    {
+      "id": "funnel",
+      "kind": "professional",
+      "question": "Which pipeline metrics do you look at every week?",
+      "checks": "Whether you run sales by the numbers.",
+      "strong": "“New opportunities, stage-by-stage conversion, average deal size, sales cycle length and pipeline coverage. If coverage is below three times the quarterly target, I push prospecting instead of pressuring people to close.”",
+      "topic": "pipeline and CRM"
+    },
+    {
+      "id": "underperformer",
+      "kind": "professional",
+      "question": "A rep has missed quota two months running. What do you do?",
+      "checks": "Whether you get to the cause and can make decisions.",
+      "strong": "“I see which funnel stage they're weak at, listen to calls and join meetings. We write a one-month plan with specific activity and skill goals. If there's no improvement, we talk honestly about a different role or parting ways.”",
+      "topic": "team management"
+    },
+    {
+      "id": "hiring",
+      "kind": "professional",
+      "question": "How do you hire sales reps?",
+      "checks": "Whether you can select people for your sales process.",
+      "strong": "“I look for experience with a similar sales cycle. The interview includes a role play with a real objection and a review of past deals with numbers. Onboarding is two weeks of training, then deals alongside me.”",
+      "topic": "hiring and onboarding"
+    },
+    {
+      "id": "turnaround",
+      "kind": "experience",
+      "question": "Tell me how you turned around an underperforming team",
+      "checks": "Whether you have real experience of change with results.",
+      "strong": "“The team had hit 70% of quota for three quarters running. We made CRM deal tracking mandatory, split new business from account management and introduced weekly deal reviews. Two quarters later we were at 104% and attrition had halved.”"
+    },
+    {
+      "id": "motivation-scheme",
+      "kind": "professional",
+      "question": "How do you design sales compensation?",
+      "checks": "Whether you understand what behavior a plan rewards.",
+      "strong": "“Base plus commission on quota attainment with accelerators above 100%. A separate measure for margin or new logos if that's the year's goal. I revisit the plan once a year, not mid-quarter.”",
+      "topic": "compensation and KPIs"
+    },
+    {
+      "id": "big-deal",
+      "kind": "experience",
+      "question": "Tell me about the largest deal you've been involved in",
+      "checks": "Whether you can run complex sales yourself.",
+      "strong": "“A $600,000 contract with a chain of clinics, a seven-month cycle and five people influencing the decision. We mapped the decision process, put our technical specialists on the pilot and agreed phased payment. The client renewed for a second year.”"
+    },
+    {
+      "id": "key-accounts",
+      "kind": "professional",
+      "question": "How do you work with key accounts?",
+      "checks": "Whether you grow revenue from existing customers.",
+      "strong": "“Each key account has an annual plan: which products to add, who decides, churn risks. Once a quarter I meet the client's leadership myself.”",
+      "topic": "key accounts"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Why are you interested in this role?",
+      "checks": "Whether your experience matches the company's challenge.",
+      "strong": "“You're entering a new segment and building a team from scratch. I've launched sales teams into new segments twice, and both hit plan within six months.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What compensation are you expecting?",
+      "checks": "Whether you know the market and how sales leaders are paid.",
+      "strong": "Discuss both base and variable: “A base of X and a bonus on team attainment; on target, total earnings of Y.” Published ranges for this role are on the salary page."
+    },
+    {
+      "id": "pricing",
+      "kind": "professional",
+      "question": "How do you decide whether to give a customer a discount?",
+      "checks": "Whether you protect margin.",
+      "strong": "“A discount only in exchange for something: volume, contract length, payment upfront. Reps have discount limits by level, and anything above comes to me with a margin calculation.”",
+      "topic": "negotiation and pricing"
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "What do you show company leadership about your team's performance?",
+      "checks": "Whether you speak the language of the business.",
+      "strong": "“Attainment, the quarterly forecast with a confidence level, pipeline and main risks, customer acquisition cost. And what I need from the company to hit the number.”",
+      "topic": "reporting"
+    },
+    {
+      "id": "marketing",
+      "kind": "professional",
+      "question": "How do you work with marketing?",
+      "checks": "Whether you can agree on lead quality.",
+      "strong": "“Together we define a quality lead, and weekly we review how many leads from each channel became deals. Budget shifts to channels that bring revenue, not volume.”",
+      "topic": "working with marketing"
+    },
+    {
+      "id": "process",
+      "kind": "professional",
+      "question": "Which sales processes have you introduced?",
+      "checks": "Whether you can make results repeatable.",
+      "strong": "“Deal stages with exit criteria, a qualification framework and a proposal standard. Afterwards the average sales cycle fell from 60 days to 45.”",
+      "topic": "sales process"
+    },
+    {
+      "id": "crm-discipline",
+      "kind": "professional",
+      "question": "How do you get reps to keep the CRM up to date?",
+      "checks": "Whether you can build discipline without bureaucracy.",
+      "strong": "“I keep only the fields needed for forecasting and deal review. Reviews and bonuses rely solely on CRM data: if it isn't in the system, it didn't happen.”"
+    },
+    {
+      "id": "lost-deal",
+      "kind": "experience",
+      "question": "Tell me about a large deal you lost",
+      "checks": "Whether you learn from defeats.",
+      "strong": "“We lost a $400,000 tender to a lower-priced competitor. Our review showed we reached the technical director too late. Now an influence map is mandatory on large deals, and we won the next similar tender.”"
+    },
+    {
+      "id": "new-market",
+      "kind": "professional",
+      "question": "How do you enter a new segment or region?",
+      "checks": "Whether you test the hypothesis before hiring a team.",
+      "strong": "“A pilot first: two reps, a target account list, three months. We look at conversion and cycle length, and only then scale the team and the plan.”"
+    },
+    {
+      "id": "management-style",
+      "kind": "motivation",
+      "question": "How would your team describe you?",
+      "checks": "Whether you know your strengths and weaknesses as a leader.",
+      "strong": "“Demanding but clear: goals and rules are known up front. My weak spot was holding on to weak performers too long; now I decide after two months of a development plan.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "The team is missing plan. Where do you start?",
+      "options": [
+        "Raise everyone's call targets",
+        "Find the funnel stage where we lose and examine the cause deal by deal",
+        "Replace half the team"
+      ],
+      "correct": 1,
+      "explain": "The fix starts with diagnosing the funnel, not general pressure."
+    },
+    {
+      "question": "A customer asks for a 20% discount. Your answer?",
+      "options": [
+        "Give it so we don't lose the deal",
+        "Refuse",
+        "Offer a discount in exchange for volume, contract length or payment upfront"
+      ],
+      "correct": 2,
+      "explain": "A discount traded for value protects margin."
+    },
+    {
+      "question": "“Tell me about your biggest result”",
+      "options": [
+        "The team went from 70% to 104% of plan in two quarters after we rebuilt the funnel",
+        "I always hit plan",
+        "My team respects me"
+      ],
+      "correct": 0,
+      "explain": "A result with numbers and a time frame persuades more than generalities."
+    },
+    {
+      "question": "How should you set a new hire's quota?",
+      "options": [
+        "Full quota from day one",
+        "A gradual ramp to full quota with training on real deals",
+        "No quota for the first six months"
+      ],
+      "correct": 1,
+      "explain": "A ramp reduces attrition and gives a realistic forecast."
+    },
+    {
+      "question": "“Why are you leaving?”",
+      "options": [
+        "The owner interferes with the work",
+        "The team is on plan and stable, and I want to build sales in a new segment",
+        "I didn't get a promotion"
+      ],
+      "correct": 1,
+      "explain": "A finished job and a next step make a strong motivation."
+    }
+  ]
+}

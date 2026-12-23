@@ -1,0 +1,195 @@
+{
+  "slug": "project-manager",
+  "label": "Project Manager",
+  "questions": [
+    {
+      "id": "plan",
+      "kind": "professional",
+      "question": "How do you build a project plan and estimate timelines?",
+      "checks": "Whether you rely on a breakdown and the team's estimates rather than a desired date.",
+      "strong": "“I break the outcome into phases and tasks, get estimates from the people doing the work and add a risk buffer to each phase. I track the critical path on a Gantt chart and name a date after estimating, not before. On my last project we were within 10% of plan.”",
+      "weak": "“I find out when the client needs it and fit the tasks to that.”",
+      "topic": "planning and scheduling"
+    },
+    {
+      "id": "scope-change",
+      "kind": "professional",
+      "question": "Halfway through, the client asks to add a feature. What do you do?",
+      "checks": "Whether you can manage change without blowing the schedule and budget.",
+      "strong": "“I log the request, assess with the team the effect on schedule, budget and risk, and show the client options: move the date, drop something else or put it in phase two. The decision goes in the change log.”",
+      "topic": "scope and change management"
+    },
+    {
+      "id": "risks",
+      "kind": "professional",
+      "question": "How do you manage project risk?",
+      "checks": "Whether you see risks early and they have owners.",
+      "strong": "“I keep a risk register with likelihood, impact and owner and review it weekly. The top three risks have response plans. So when a supplier missed a delivery, the launch still happened: the backup had been agreed in advance.”",
+      "topic": "risk management"
+    },
+    {
+      "id": "stakeholders",
+      "kind": "professional",
+      "question": "How do you work with stakeholders who have different goals?",
+      "checks": "Whether you can reach agreement and keep everyone informed.",
+      "strong": "“I map stakeholders: who has influence and what matters to each. I agree success criteria with key ones at the start, then send a short regular status. Contested decisions go to the steering committee with options, not just a problem.”",
+      "topic": "stakeholder management"
+    },
+    {
+      "id": "failed-project",
+      "kind": "experience",
+      "question": "Tell me about a project that didn't go to plan",
+      "checks": "Whether you take ownership and what you learn from mistakes.",
+      "strong": "“A launch was slipping by a month because of an underestimated integration. We replanned, agreed a phased launch and a weekly status with the client. We launched two weeks late instead of a month, and now I estimate integrations as a separate phase.”"
+    },
+    {
+      "id": "methodology",
+      "kind": "professional",
+      "question": "Which methodologies have you used, and how do you choose an approach?",
+      "checks": "Whether you fit the method to the project, not the reverse.",
+      "strong": "“For a construction phase with fixed scope, a waterfall plan; for product development, Scrum with two-week sprints. I use a hybrid when scope moves but the launch date is fixed.”",
+      "topic": "project methodologies"
+    },
+    {
+      "id": "conflict",
+      "kind": "experience",
+      "question": "How have you resolved a conflict in the team?",
+      "checks": "Whether you step in early and keep the work going.",
+      "strong": "“Two leads disagreed about architecture and tasks stalled for a week. I talked to each, then brought them together with decision criteria and a deadline. They chose an option within an hour, and the other lead took ownership of its risks.”"
+    },
+    {
+      "id": "budget",
+      "kind": "professional",
+      "question": "How do you control the project budget?",
+      "checks": "Whether you track money as closely as time.",
+      "strong": "“Monthly I compare planned and actual cost and forecast the estimate at completion. If the variance is over 5%, I warn the sponsor with the reason and options.”",
+      "topic": "budget control"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Why do you want to work here?",
+      "checks": "Whether you know the company and see where your experience is needed.",
+      "strong": "“You're running several projects at once and growing the team. I've managed a portfolio of four projects and built a common reporting process, which you'll need in the next year.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you expecting?",
+      "checks": "Whether you know the market and fit the budget.",
+      "strong": "A range backed by the market and the scale of your projects: “From X, which is within published ranges for a project manager with a portfolio of this size.” See the salary page for ranges for this role."
+    },
+    {
+      "id": "status",
+      "kind": "professional",
+      "question": "What does your weekly status report look like?",
+      "checks": "Whether you talk about decisions and risks rather than activity.",
+      "strong": "“One page: red-amber-green on schedule, budget and scope, the top three risks, decisions needed from leadership and next week's plan.”",
+      "topic": "status reporting"
+    },
+    {
+      "id": "vendors",
+      "kind": "professional",
+      "question": "How do you manage contractors?",
+      "checks": "Whether you control their deliverables, not just payments.",
+      "strong": "“The contract sets milestones with measurable deliverables and acceptance. Regular status meetings, payment after a milestone is accepted. For critical work I keep a backup supplier.”",
+      "topic": "vendor management"
+    },
+    {
+      "id": "tools",
+      "kind": "professional",
+      "question": "Which tools do you run projects in?",
+      "checks": "Whether you can organize work, not just name software.",
+      "strong": "“Jira or similar for the team's tasks, a Gantt chart in MS Project or another scheduling tool for the plan, a shared risk board. I set it up so status rolls up from tasks automatically rather than by hand.”",
+      "topic": "project management tools"
+    },
+    {
+      "id": "certification",
+      "kind": "professional",
+      "question": "What did project management certification or training give you?",
+      "checks": "Whether you apply what you learned.",
+      "strong": "“After a risk management course, our team got a risk register with owners. Within a year, missed milestones halved.”",
+      "topic": "project management certification"
+    },
+    {
+      "id": "priorities",
+      "kind": "professional",
+      "question": "How do you prioritize when there aren't enough resources for everything?",
+      "checks": "Whether you decide on value rather than how loud the request is.",
+      "strong": "“I check tasks against the project goal, weigh value and effort and take disputed ones to the sponsor with options. What doesn't fit this phase I move openly and record in the plan.”"
+    },
+    {
+      "id": "remote-team",
+      "kind": "experience",
+      "question": "Tell me how you've run a distributed team",
+      "checks": "Whether you can keep rhythm and transparency without an office.",
+      "strong": "“A team across three time zones: a 15-minute morning call, status in the tickets, decisions in writing. We made the launch date, and questions that used to hang for days got answered within one.”"
+    },
+    {
+      "id": "quality",
+      "kind": "professional",
+      "question": "How do you control the quality of deliverables?",
+      "checks": "Whether you have acceptance criteria before work starts.",
+      "strong": "“I agree acceptance criteria with the client before a phase starts and show progress every two weeks. Defects found after handover go to the retrospective, and we change the process.”"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Why are you leaving your current job?",
+      "checks": "Whether you're moving toward something rather than away.",
+      "strong": "“I took a large project through launch, and my next step is managing several projects and people. There won't be a role like that at my company in the next year.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "“The project is two weeks behind. What do you do?”",
+      "options": [
+        "Ask the team to work weekends",
+        "Find the cause, show the sponsor options on date, scope or resources and agree a decision",
+        "Wait; we might catch up"
+      ],
+      "correct": 1,
+      "explain": "A strong answer is transparency and options, not hidden overtime."
+    },
+    {
+      "question": "“The client wants a new feature by the same date”",
+      "options": [
+        "I'll agree to keep the relationship good",
+        "I'll refuse",
+        "I'll assess the impact and offer options: a later date, swapping out another feature or a second phase"
+      ],
+      "correct": 2,
+      "explain": "Change management: decide on an assessment, not a concession."
+    },
+    {
+      "question": "“Tell me about your main achievement”",
+      "options": [
+        "I launched a system across 12 branches 3 weeks early and within budget",
+        "I always deliver projects on time",
+        "My team values me"
+      ],
+      "correct": 0,
+      "explain": "A concrete result with numbers beats generalities."
+    },
+    {
+      "question": "What's best to show leadership in a weekly status?",
+      "options": [
+        "A list of every completed task",
+        "Schedule, budget, top risks and decisions needed from leadership",
+        "Nothing if everything is on track"
+      ],
+      "correct": 1,
+      "explain": "Leadership needs status and decisions, not a work log."
+    },
+    {
+      "question": "“Why are you leaving?”",
+      "options": [
+        "The projects have become repetitive and I want to run a portfolio and people",
+        "Management knows nothing about projects",
+        "I'm just fed up"
+      ],
+      "correct": 0,
+      "explain": "Growth and a next step instead of complaints."
+    }
+  ]
+}

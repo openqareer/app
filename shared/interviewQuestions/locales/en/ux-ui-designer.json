@@ -1,0 +1,200 @@
+{
+  "slug": "ux-ui-designer",
+  "label": "UX/UI Designer",
+  "questions": [
+    {
+      "id": "portfolio-case",
+      "kind": "experience",
+      "question": "Walk me through a portfolio project: the problem, your role, decisions and result",
+      "checks": "Whether you see design as solving a problem rather than a set of screens, and separate your contribution from the team's.",
+      "strong": "“The task was to cut checkout drop-off in a delivery app: of 100 people reaching the cart, 54 ordered. I ran five interviews and watched session recordings: users got lost at the address step. We simplified the form and added hints and autofill. Conversion rose to 63% in a month, tested on half the traffic. I owned research and design; the Android lead owned development.”",
+      "weak": "“I drew a beautiful interface and the client liked it.”"
+    },
+    {
+      "id": "research",
+      "kind": "professional",
+      "question": "How do you study users, and which research methods do you use?",
+      "checks": "Whether you rely on evidence about users rather than your own taste.",
+      "strong": "“I pick the method by the question: interviews to understand motives, usability tests on a prototype to check a solution, analytics and session recordings to find where people get lost. Five to eight participants from the target group are enough for interviews, and I prepare a guide. Results go into a short report with quotes and priorities.”",
+      "weak": "“Research is expensive; I rely on experience and trends.”",
+      "topic": "user research"
+    },
+    {
+      "id": "figma",
+      "kind": "professional",
+      "question": "How do you work in Figma and organize files, components and developer handoff?",
+      "checks": "Whether you use the tool at the level a team needs, not just for drawing screens.",
+      "strong": "“I use auto layout, component variants and variables for color, spacing and themes. Files are split by product and state: every screen has empty, loading and error states. I mark screens ready for dev, attach behavior specs and leave comments. Dev Mode access roughly halved clarification questions in chat.”",
+      "topic": "Figma and design tools"
+    },
+    {
+      "id": "design-system",
+      "kind": "professional",
+      "question": "How have you created or grown a design system?",
+      "checks": "Whether you can build reusable solutions and agree them with engineering.",
+      "strong": "“I started with an audit: 23 button variants and 14 shades of gray. I built tokens, base components and rules, and agreed a single source of truth in code with the front-end lead. Within six months 80% of screens were built from components and time for a new screen fell by about a third. Every two weeks we review new components.”",
+      "weak": "“A design system is a set of nice buttons in Figma.”",
+      "topic": "design systems"
+    },
+    {
+      "id": "ux-process",
+      "kind": "professional",
+      "question": "Describe your process from a problem to a finished solution",
+      "checks": "Whether you have a deliberate process you can adapt to time and problem.",
+      "strong": "“I clarify the goal and success metric, study context and data, form hypotheses, sketch flows and low-fidelity options, test with users and only then refine the visuals. For small tasks I cut it to testing a hypothesis on a prototype in two or three days. If there's no time at all, I record the risks: what we didn't test.”",
+      "topic": "UX process and prototyping"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "How do you measure whether a design decision worked?",
+      "checks": "Whether you connect design to product metrics.",
+      "strong": "“Before starting I agree a metric with the PM: step conversion, task time, error rate, satisfaction. After launch I compare before and after with an A/B test if traffic allows, or by cohort. When we redesigned onboarding, the share reaching first action rose from 41% to 58%, and I put that in the project write-up.”",
+      "weak": "“If users like it, it's fine.”",
+      "topic": "metrics and A/B testing"
+    },
+    {
+      "id": "accessibility",
+      "kind": "professional",
+      "question": "How do you handle accessibility and responsive design?",
+      "checks": "Whether you think about all users and devices.",
+      "strong": "“I check contrast against WCAG: at least 4.5 to 1 for body text. Touch targets on mobile are at least 44 pixels, the interface works from a keyboard and stays readable with larger text. I design for several screen widths and check on real devices. Error states are explained in words, not color alone.”",
+      "topic": "accessibility and responsive design"
+    },
+    {
+      "id": "developer-handoff",
+      "kind": "professional",
+      "question": "How do you work with developers, and what do you do when the build differs from the design?",
+      "checks": "Whether you can get a solution to production and negotiate trade-offs.",
+      "strong": "“I show designs to developers before finalizing: they tell me what's expensive or impossible. I review the build with a list of issues in the tracker, separating critical from minor. If a difference doesn't affect the user's task, I accept it and log the debt. If it breaks a flow, I explain what the user gets and agree a fix in the next sprint.”",
+      "weak": "“Developers should build it exactly as designed, or it's their mistake.”",
+      "topic": "collaboration with engineering"
+    },
+    {
+      "id": "feedback-stakeholders",
+      "kind": "professional",
+      "question": "How do you defend a design decision when a client or manager insists on something else?",
+      "checks": "Whether you argue with evidence without turning it into a fight.",
+      "strong": "“I ask what problem they're trying to solve and bring the talk back to the goal and metric. If they insist, I suggest quickly testing both options with users or in an A/B test. If we can't test and it doesn't hurt the task, I give way and note the risks. Once we compared options and mine lost, so I had to change it.”",
+      "weak": "“I'm the professional, so my solution is better.”"
+    },
+    {
+      "id": "ui-craft",
+      "kind": "professional",
+      "question": "How do you make visual decisions: typography, grid, color, hierarchy?",
+      "checks": "Whether there's a foundation behind your taste: a system and reasons rather than preference.",
+      "strong": "“I build hierarchy so the main action is found in a second without hints. I use a modular grid and type scale and a limited, contrast-checked palette. For a financial product I chose restrained colors and denser tables because users work with numbers for hours. I can explain any deviation from the system through the user's task.”",
+      "topic": "visual design"
+    },
+    {
+      "id": "ai-tools",
+      "kind": "professional",
+      "question": "How do you use AI and modern tools in your design work?",
+      "checks": "Whether you keep up with practice and stay critical.",
+      "strong": "“I use AI for drafts of interface copy, early ideas and interview analysis, but I make the decisions and check facts. I treat generated mockups as raw material: without user testing and the design system they're no good. I explore options faster, but I don't cut back on validation.”",
+      "weak": "“AI will replace designers, so I don't use it” or “I do everything with AI.”",
+      "topic": "AI and new tools"
+    },
+    {
+      "id": "content-ux-writing",
+      "kind": "professional",
+      "question": "How much do interface words matter to you, and how do you work with them?",
+      "checks": "Whether you understand an interface is also words.",
+      "strong": "“I write copy with the design instead of dropping it in at the end. A button names the action, not “OK”; an error says what happened and what to do. I agree tone and a glossary with a content designer. After we replaced “Error 403” with a plain explanation and a retry button, support contacts for that screen halved.”",
+      "topic": "UX writing"
+    },
+    {
+      "id": "failed-project",
+      "kind": "experience",
+      "question": "Tell me about a project or decision that didn't work",
+      "checks": "Honesty, ability to learn and ownership.",
+      "strong": "“I redesigned an app's navigation and removed the bottom bar for simplicity. A five-user test went well, but after launch visits to a key section fell 20%. We brought the bar back, and I now test navigation on a bigger sample and real scenarios rather than isolated tasks.”",
+      "weak": "“I haven't had any failed projects.”"
+    },
+    {
+      "id": "tight-deadline",
+      "kind": "experience",
+      "question": "Tell me how you've worked under tight deadlines and limited resources",
+      "checks": "Whether you can prioritize and keep quality.",
+      "strong": "“Launch in three weeks, with no room for research and the full screen set. I picked one core flow and did it properly: prototype, five short tests, fixes. The rest used existing components unchanged. We launched on time and finished the other screens next sprint.”"
+    },
+    {
+      "id": "why-design",
+      "kind": "motivation",
+      "question": "Why do you do UX/UI design, and what interests you most about it?",
+      "checks": "Genuine interest in solving user problems.",
+      "strong": "“I like turning a tangled process into a clear one, where users do what they came for without hints and it shows in the numbers. What I value most is research moments when you learn something unexpected about people. Visuals are a tool for me, not an end.”"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "Why do you want to work on our product?",
+      "checks": "Whether you know the product and see real problems in it.",
+      "strong": "“I used your app for two weeks and noticed the first payment flow takes six steps when three would do. I want to work on a product with a real audience and metrics where I can test my decisions. Fintech experience would help me start quickly.”",
+      "weak": "“I like your brand.”"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Why are you looking for a new role?",
+      "checks": "Whether you're moving toward a challenge rather than away from a conflict.",
+      "strong": "“Where I am I've built a design system and taken the main flows to target metrics. I want a more complex product with a bigger audience and a team with a strong design lead I can learn from.”",
+      "weak": "“My work isn't valued; the manager decides everything.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you expecting?",
+      "checks": "Whether you know the market and tie pay to results and scope.",
+      "strong": "Name a range based on your level of ownership: whether you run a product on your own or execute tasks, and whether you have research and design system experience. Give measurable results. See the salary page for ranges for this role."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "A client asks you to “make it prettier”. Where do you start?",
+      "options": [
+        "Propose a new visual concept right away",
+        "Find out which user or business problem to solve and agree a metric",
+        "Refuse until you get a clear brief"
+      ],
+      "correct": 1,
+      "explain": "Without a goal and metric you can neither choose a solution nor judge the result."
+    },
+    {
+      "question": "How many participants does a qualitative usability test of one prototype usually need?",
+      "options": [
+        "At least 500",
+        "Five to eight people from the target group",
+        "Teammates are enough"
+      ],
+      "correct": 1,
+      "explain": "A small group is enough to find the main problems. Colleagues know the product and can't stand in for target users."
+    },
+    {
+      "question": "What's the best way to show design results in an interview?",
+      "options": [
+        "Show final screens without commentary",
+        "Cover the problem, the metric before and after, your decisions and constraints",
+        "Show as many projects as possible"
+      ],
+      "correct": 1,
+      "explain": "Employers hire thinking and contribution to results, not pictures."
+    },
+    {
+      "question": "The build differs from the design. What shows the most professionalism?",
+      "options": [
+        "Demand a pixel-perfect match",
+        "Separate critical from minor and agree to fix critical issues in the next sprint",
+        "Accept everything without comment"
+      ],
+      "correct": 1,
+      "explain": "A strong designer understands the cost of changes and defends what affects the user's task."
+    },
+    {
+      "question": "What minimum contrast does WCAG set for body text at level AA?",
+      "options": ["At least 4.5 to 1", "At least 1.5 to 1", "Contrast isn't specified"],
+      "correct": 0,
+      "explain": "At level AA normal text needs at least 4.5 to 1, and large text 3 to 1."
+    }
+  ]
+}

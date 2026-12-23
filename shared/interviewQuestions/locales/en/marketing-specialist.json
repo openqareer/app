@@ -1,0 +1,200 @@
+{
+  "slug": "marketing-specialist",
+  "label": "Marketing Specialist",
+  "questions": [
+    {
+      "id": "marketing-plan",
+      "kind": "professional",
+      "question": "How do you put together a marketing plan and budget for a quarter or year?",
+      "checks": "Whether you build the plan from a business goal and data or just list channels.",
+      "strong": "“I start with the sales goal: say, 600 new customers a year at an average order of $1,000. From funnel conversion I work out how many leads we need and from which channels. I split the budget 70% to proven channels, 20% to growth and 10% to tests. Monthly I compare plan with actual and move money away from channels where customer cost is above plan. Last year that saved about 15% of budget without losing leads.”",
+      "weak": "“I make a list of activities: ads, social, events.”",
+      "topic": "marketing plan and budget"
+    },
+    {
+      "id": "channels",
+      "kind": "professional",
+      "question": "Which acquisition channels have you run yourself, and which performed best?",
+      "checks": "Hands-on experience, not knowing channel names.",
+      "strong": "“Paid search, SEO, email, creator placements and partner programs. I ran paid search myself with budgets up to $8,000 a month. SEO gave the best customer cost: after 8 months 30% of inquiries came from search at 40% less spend than paid. Paid search was still needed for quick launches.”",
+      "topic": "acquisition channels"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Which metrics do you track, and how do you make decisions from them?",
+      "checks": "Whether you can tie marketing to revenue rather than activity.",
+      "strong": "“By funnel: reach, traffic, conversion at each step, CPL, CAC. By economics: marketing ROI, LTV, payback period. If CAC rises 25% in a month, I check where conversion dropped, on site, lead quality or sales, rather than cutting the whole budget. For leadership I keep one dashboard showing the path from spend to revenue.”",
+      "topic": "marketing metrics"
+    },
+    {
+      "id": "analytics",
+      "kind": "professional",
+      "question": "Which analytics tools do you use, and how do you set up end-to-end tracking?",
+      "checks": "Whether you can pull data yourself or depend entirely on an analyst.",
+      "strong": "“Google Analytics 4, Looker Studio dashboards, call tracking and the CRM. I've set up goals and events, UTM tagging and data passing into the CRM myself. I found that 18% of ad leads were being lost to a broken form on mobile; after the fix, site conversion rose from 2.1% to 2.9%.”",
+      "topic": "web analytics"
+    },
+    {
+      "id": "seo",
+      "kind": "professional",
+      "question": "How do you approach SEO and content for search traffic?",
+      "checks": "Whether you understand how search turns into customers, not page views.",
+      "strong": "“I start with keyword research: volume, intent, competition. I tag queries by funnel stage and work on commercial ones first. A technical audit each quarter: speed, indexing, duplicates. In 10 months search traffic grew from 4,000 to 11,000 visits a month and inquiries from it from 40 to 105.”",
+      "topic": "SEO and content"
+    },
+    {
+      "id": "launch",
+      "kind": "professional",
+      "question": "Tell me about a product or campaign launch from idea to result",
+      "checks": "Whether you take a launch through to sales, not just publication.",
+      "strong": "“We launched a new service for small businesses. Research: 12 interviews and a review of 6 competitors, positioned around one pain point. We built a landing page, three creatives, an email to 8,000 contacts and a call script for sales. The target was 80 inquiries in 6 weeks and we got 97. Analysis showed we lost 30% on the form, so we simplified it.”",
+      "weak": "“We ran an ad campaign and got lots of reach.”",
+      "topic": "product and campaign launches"
+    },
+    {
+      "id": "positioning",
+      "kind": "professional",
+      "question": "How do you define positioning and target audience?",
+      "checks": "Whether you rely on customer research or guesses.",
+      "strong": "“Interviews with 10–15 customers, analysis of inquiries, reviews and reasons for not buying, and segmentation by job to be done rather than age. I pick 2–3 segments, write a value proposition for each and test it with ads. For one product the real buyer turned out to be the office manager, not the director: we changed the messaging and inquiry conversion rose from 3% to 5%.”",
+      "topic": "positioning and target audience"
+    },
+    {
+      "id": "sales-alignment",
+      "kind": "professional",
+      "question": "How do you work with the sales team?",
+      "checks": "Whether you own lead quality or consider the job done at handoff.",
+      "strong": "“We agreed together what a qualified lead is: budget, timing, role. Weekly we review with sales which channels' leads close. The partner channel closed 3% against 12% from search, so we renegotiated partner terms. Sales sees each lead's source in the CRM, and I see status and loss reason.”",
+      "topic": "working with sales"
+    },
+    {
+      "id": "automation",
+      "kind": "professional",
+      "question": "Which marketing processes have you automated?",
+      "checks": "Whether you build systems that work every day without you.",
+      "strong": "“I set up email sequences in HubSpot and Mailchimp: a 5-email welcome series and a touch after 14 days of inactivity. Form leads go straight into the CRM with source and tag, and the rep gets a chat notification. Response time fell from 3 hours to 15 minutes, and email reply rate rose from 2% to 5%.”",
+      "topic": "marketing automation"
+    },
+    {
+      "id": "ab-testing",
+      "kind": "professional",
+      "question": "How do you test hypotheses and run A/B tests?",
+      "checks": "Whether you decide with data and understand the limits of testing.",
+      "strong": "“I set the hypothesis, metric and minimum effect and calculate sample size so I don't stop early. For example, an email subject ‘up to 30% off’ against ‘a plan matched to your business’: the second got a 4-point higher open rate and 22% more clicks. With little traffic I test big differences and compare by segment, not small details.”",
+      "topic": "testing and experiments"
+    },
+    {
+      "id": "wasted-budget",
+      "kind": "experience",
+      "question": "Tell me about a campaign that didn't pay off. What did you do?",
+      "checks": "Whether you can admit failure and stop spending in time.",
+      "strong": "“We spent $3,500 on banners and reach ads for a launch and got 9 inquiries instead of 40. After two weeks I stopped the campaign and looked at audience and creative: the message was about the brand, not the customer's problem. I moved the remaining budget to paid search and email and added a lead magnet. The next launch brought 55 inquiries on the same budget.”"
+    },
+    {
+      "id": "agency",
+      "kind": "professional",
+      "question": "How do you work with agencies and contractors?",
+      "checks": "Whether you can brief and accept work rather than hand off responsibility.",
+      "strong": "“Every task gets a brief with goal, metric and constraints, and we agree reporting and thresholds up front: if CPL is 20% over plan two weeks running, we find out why. Monthly I check account access and reconcile spend with invoices. Of three vendors I kept two and renegotiated with the third, and cost per lead fell from $60 to $42 in a quarter.”",
+      "topic": "agencies and contractors"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you expecting?",
+      "checks": "Whether you know the market and tie your price to results.",
+      "strong": "One number or a narrow range backed by the market and your results: “From X, which is within published ranges for my level; in a year the channel I ran grew from 40 to 105 inquiries a month while cost per lead fell 25%.” Ask whether there's a performance bonus. See the salary page for ranges for this role."
+    },
+    {
+      "id": "brand-pr",
+      "kind": "professional",
+      "question": "What have you done in brand, PR and events?",
+      "checks": "Whether you can work on awareness as well as performance.",
+      "strong": "“I organized three industry events with 120–200 attendees, and 11% of attendees became inquiries. For PR we placed expert articles in two trade publications, which raised branded searches and brought 90 site visits a month. I cap brand spend at 15% of the total; the rest goes to measurable channels.”",
+      "topic": "brand, PR and events"
+    },
+    {
+      "id": "content",
+      "kind": "professional",
+      "question": "How do you organize content: website, social, email, case studies?",
+      "checks": "Whether you can tell content that brings customers from content for its own sake.",
+      "strong": "“I split content by funnel stage: useful material to attract, case studies and comparisons to help choose, guides to retain. I source case studies from sales: the strongest last year helped close a $15,000 deal. Each piece has a target action I check a month later. Content with no result gets rewritten or removed.”",
+      "topic": "content and social media"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Why are you leaving your current job?",
+      "checks": "Whether you're running from problems that will follow you here.",
+      "strong": "“The funnel is set up, inquiries grew from 40 to 105 a month and customer cost fell 25%. The company has no further budget or growth goals, and I want to work with a bigger budget and a team.” No criticism of your former manager.",
+      "weak": "“The pay is low and there's no growth.”"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Why do you want to work here in marketing?",
+      "checks": "Whether you've studied the business and can see where it can grow.",
+      "strong": "“I looked at your site and ads. Your traffic comes from paid search, there's almost no organic and you don't show up for your competitors' key queries. I'd start with a channel and keyword audit and run 2–3 tests in the first three months. I solved a similar problem at my last company, where search went from 8% to 30% of inquiries.”"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Where do you see yourself in three years?",
+      "checks": "Whether your path matches what the role can offer.",
+      "strong": "“As a marketing manager or head of growth with a team of 4–5. You have one marketer now and growing budgets, and I'd like to build the processes: analytics, content, working with sales. I'm currently learning budget management and product work.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "“How do you judge marketing effectiveness?” Which answer is stronger?",
+      "options": [
+        "By reach and number of clicks",
+        "By funnel and economics: cost per lead and customer, ROI, payback; if CAC rises, I find where conversion fell",
+        "By the number of activities run"
+      ],
+      "correct": 1,
+      "explain": "Reach and clicks don't say whether the company makes money. Funnel and economics show revenue contribution and where to fix things."
+    },
+    {
+      "question": "A campaign spent $3,500 and brought 9 inquiries instead of 40. What do you do?",
+      "options": [
+        "Wait until the campaign ends; the effect may come later",
+        "Stop it within two weeks, find the cause in audience and message, move the rest to proven channels and test a corrected version",
+        "Increase the budget to collect more data"
+      ],
+      "correct": 1,
+      "explain": "Stopping fast and analyzing limits the loss. More budget without knowing the cause multiplies it."
+    },
+    {
+      "question": "“How do you work with sales?”",
+      "options": [
+        "I pass leads over and wait for a report on closed deals",
+        "I work separately; we have different goals",
+        "We agree what a qualified lead is, review closes by channel weekly, sales sees the source in the CRM and I see the loss reason"
+      ],
+      "correct": 2,
+      "explain": "Marketing owns lead quality, not quantity. A shared measure and feedback steer budget to channels that produce deals."
+    },
+    {
+      "question": "“How do you test a hypothesis?”",
+      "options": [
+        "I make a change and see whether things got better",
+        "I set a hypothesis and metric, calculate sample size, don't stop early and compare by segment",
+        "I ask colleagues what they think"
+      ],
+      "correct": 1,
+      "explain": "Without a metric and sample size, random noise looks like a result. Setting them in advance guards against false conclusions."
+    },
+    {
+      "question": "“Why do you want to work here?”",
+      "options": [
+        "I like your product",
+        "I want to be at a large company",
+        "I looked at your site: traffic comes from paid search with almost no organic. I'd start with an audit and keyword research; that's how I grew search from 8% to 30% of inquiries at my last company"
+      ],
+      "correct": 2,
+      "explain": "You show you've studied the company, found an opportunity and can back it with experience. Generalities don't set you apart."
+    }
+  ]
+}

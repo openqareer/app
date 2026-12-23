@@ -1,0 +1,204 @@
+{
+  "slug": "full-stack-engineer",
+  "label": "Développeur Full-Stack",
+  "questions": [
+    {
+      "id": "feature-end-to-end",
+      "kind": "experience",
+      "question": "Parlez-moi d’une fonctionnalité que vous avez menée seul de l’idée à la production : qu’avez-vous fait à chaque couche ?",
+      "checks": "Portez-vous vraiment un sujet de bout en bout, ou savez-vous seulement ouvrir les deux dépôts ?",
+      "strong": "« J’ai construit un abonnement avec période d’essai. J’ai cadré le périmètre avec le produit, conçu les tables et l’API, écrit la logique serveur avec les webhooks du prestataire de paiement, puis l’interface de souscription et l’écran de gestion. J’ai posé moi-même un feature flag, déployé à 10 % des utilisateurs et suivi la conversion et les erreurs de paiement. Nous avons trouvé un écart dans le traitement des webhooks répétés et l’avons corrigé avant le déploiement complet. »",
+      "weak": "« Je fais le front et le back, tout ce qu’il faut. »"
+    },
+    {
+      "id": "stack-balance",
+      "kind": "professional",
+      "question": "Où votre stack est-elle la plus forte, où est-elle la plus faible, et comment compensez-vous ?",
+      "checks": "Auto-évaluation honnête : un full-stack penche presque toujours d’un côté, et c’est normal.",
+      "strong": "« Je suis plus solide côté serveur : modélisation de base, API, files. Je développe des interfaces avec aisance en React et TypeScript, mais je ne pousse pas les animations complexes ni le responsive fin : là, je demande une revue à un collègue front ou j’utilise une bibliothèque de composants. Je me situe confirmé côté front et senior côté back. »",
+      "weak": "« Je maîtrise tout aussi bien. »",
+      "topic": "frontend et backend ensemble"
+    },
+    {
+      "id": "api-contract",
+      "kind": "professional",
+      "question": "Comment fixez-vous le contrat entre client et serveur quand vous écrivez les deux ?",
+      "checks": "La souplesse ne tourne-t-elle pas au chaos : contrat partagé, types, versions ?",
+      "strong": "« Je décris le contrat en OpenAPI ou avec un schéma partagé avant de développer, et je génère les types pour le client. L’écart est alors détecté au build et non dans le navigateur. Avec tRPC, les types sont partagés automatiquement. Les changements sont additifs ; les changements cassants passent par une nouvelle version, car une application mobile ou un vieil onglet survivent à la livraison. »",
+      "weak": "« Je me mets d’accord avec moi-même, donc pas de problème. »",
+      "topic": "REST, GraphQL et contrats d’API"
+    },
+    {
+      "id": "db-schema",
+      "kind": "professional",
+      "question": "Comment concevez-vous un schéma de base et le faites-vous évoluer sans interrompre le service ?",
+      "checks": "Savez-vous migrer des données sans risque avec du trafic en cours ?",
+      "strong": "« Je pars des entités et des relations et je pose contraintes et clés étrangères dans la base, pas seulement dans le code. Les migrations se font en deux ou trois livraisons : ajout d’une colonne acceptant NULL, double écriture, reprise des données par lots, bascule de la lecture, puis suppression de l’ancienne. Je teste la migration sur une copie de la production pour mesurer durée et verrous. Je ne compte pas pouvoir annuler une suppression de colonne : je sauvegarde d’abord. »",
+      "topic": "bases de données et SQL"
+    },
+    {
+      "id": "frontend-state",
+      "kind": "professional",
+      "question": "Comment organisez-vous le client pour qu’il ne devienne pas un fouillis d’état et de requêtes ?",
+      "checks": "La discipline côté client d’une personne qui pense surtout serveur.",
+      "strong": "« Les données serveur passent par une couche de cache de requêtes, l’état local reste dans les composants et le store commun ne garde que la session et le thème. Les requêtes vivent dans une couche à part, typée ; les composants ne les construisent pas. Je valide les formulaires avec un même schéma côté client et serveur pour que les règles ne divergent pas. »",
+      "topic": "React et partie cliente"
+    },
+    {
+      "id": "auth",
+      "kind": "professional",
+      "question": "Comment mettez-vous en place la connexion et les droits d’accès dans une application web ?",
+      "checks": "Connaissez-vous les responsabilités de chaque côté : le serveur décide, le client ne fait qu’afficher ?",
+      "strong": "« Je n’écris pas ma propre cryptographie : je prends un fournisseur ou une bibliothèque éprouvés. Session en cookie httpOnly, protection CSRF, mots de passe hachés avec argon2 ou bcrypt. Les droits sont vérifiés côté serveur pour chaque objet ; côté client, on masque seulement les boutons pour le confort. Pour la connexion avec Google ou le SSO d’entreprise, OAuth et OIDC. Les tentatives de connexion sont limitées en fréquence. »",
+      "weak": "« Je stocke le jeton dans localStorage et je vérifie le rôle côté client. »",
+      "topic": "authentification et autorisation"
+    },
+    {
+      "id": "deploy",
+      "kind": "professional",
+      "question": "Comment votre code arrive-t-il en production, et que faites-vous si un déploiement casse le service ?",
+      "checks": "Maîtrisez-vous la livraison et le retour arrière, ou est-ce l’affaire d’une autre équipe ?",
+      "strong": "« La pull request passe les tests, le linter et le build en CI, puis part automatiquement en préproduction et, après vérification manuelle, en production. L’image est construite avec Docker, le déploiement est progressif et la base évolue par migrations compatibles, pour qu’un retour arrière du code n’exige pas celui du schéma. En cas de panne, je reviens à la version précédente en deux minutes et j’analyse ensuite. Les alertes sur les erreurs et les temps de réponse arrivent dans ma messagerie. »",
+      "topic": "CI/CD, Docker et cloud"
+    },
+    {
+      "id": "performance",
+      "kind": "professional",
+      "question": "Une page s’ouvre lentement. Comment savez-vous si le problème vient du serveur, de la base ou du navigateur ?",
+      "checks": "Savez-vous chercher le goulot sur toute la chaîne et pas seulement du côté familier ?",
+      "strong": "« J’ouvre l’onglet Network et je regarde le temps jusqu’au premier octet : s’il est long, c’est le serveur ou la base ; si la réponse est rapide mais la page lourde, c’est le client. Côté serveur, je regarde la trace de la requête et le plan d’exécution ; côté client, la taille du bundle et les scripts bloquants. Récemment, une page ralentissait à cause d’un N+1 côté serveur et d’un rendu superflu côté client : il a fallu corriger les deux. »",
+      "weak": "« Sûrement la base, c’est toujours elle. »",
+      "topic": "performance"
+    },
+    {
+      "id": "testing",
+      "kind": "professional",
+      "question": "Quels tests écrivez-vous pour faire évoluer vite le système sans le casser ?",
+      "checks": "Savez-vous choisir où un test apporte le plus de confiance ?",
+      "strong": "« Les règles métier ont des tests unitaires. L’API avec une vraie base a des tests d’intégration en conteneur. L’interface : Testing Library pour les composants et Playwright pour 10 à 15 parcours principaux sur toute la stack, paiement inclus avec un prestataire de test. Les tests instables sont corrigés dans la semaine, sinon on cesse de leur faire confiance. »",
+      "topic": "tests"
+    },
+    {
+      "id": "tradeoffs",
+      "kind": "experience",
+      "question": "Quand avez-vous volontairement fait vite et imparfait, et quand avez-vous renoncé à la vitesse au profit de la qualité ?",
+      "checks": "Savez-vous piloter la dette technique et expliquer votre choix ?",
+      "strong": "« Pour tester une hypothèse d’envoi d’e-mails, j’ai assemblé en deux jours une solution sur un service de files existant, en sachant qu’on la réécrirait en cas de succès. En une semaine, nous avons vu que la fonction était inutile et évité un mois passé sur notre propre file. Le module de paiement, je l’ai écrit plus lentement : idempotence, reprises, traçabilité. Là, une erreur aurait coûté de l’argent et de la confiance. »",
+      "weak": "« Je fais toujours parfait » ou « Je fais toujours vite »."
+    },
+    {
+      "id": "queues-jobs",
+      "kind": "professional",
+      "question": "Comment sortez-vous les traitements longs de la requête utilisateur : e-mails, rapports, imports ?",
+      "checks": "Voyez-vous la différence entre réponse immédiate et travail en arrière-plan ?",
+      "strong": "« La requête place une tâche dans une file et renvoie aussitôt un identifiant. Le worker est idempotent : s’il tombe à mi-chemin et recommence, aucun doublon n’apparaît. L’interface interroge le statut ou reçoit une notification par WebSocket, et l’utilisateur voit toujours un état : en attente, en cours, terminé, erreur. Pour l’import d’un gros fichier, j’affiche la progression et je permets d’annuler. »",
+      "topic": "files et tâches de fond"
+    },
+    {
+      "id": "learning-new",
+      "kind": "experience",
+      "question": "Racontez comment vous avez appris une technologie inconnue dans un projet en cours.",
+      "checks": "Pour un full-stack, c’est quotidien : à quelle vitesse et avec quelle méthode abordez-vous la nouveauté ?",
+      "strong": "« Il fallait intégrer un moteur de recherche que je ne connaissais pas. Une journée sur la documentation et les exemples, puis un prototype sur des données réelles : 5 000 enregistrements, 20 requêtes types. Le prototype a révélé un problème avec les accents et les formes fléchies, et j’ai choisi un autre analyseur à temps. Une semaine plus tard, c’était en ligne, avec une réponse sous 80 ms. »",
+      "weak": "« Je lis des articles et je regarde des vidéos. »"
+    },
+    {
+      "id": "product-thinking",
+      "kind": "experience",
+      "question": "Comment participez-vous au choix de ce qu’on construit : avez-vous déjà dissuadé l’équipe de faire une fonctionnalité ?",
+      "checks": "Sens du produit : un full-stack travaille souvent en petite équipe, près du métier.",
+      "strong": "« On nous demandait un rapport avec 30 filtres. J’ai vu dans les statistiques que 90 % des utilisateurs en utilisaient deux et j’ai proposé de commencer par ceux-là avec des vues enregistrées. J’ai présenté l’estimation : 3 jours contre 3 semaines. Nous avons livré la version simple et, un mois plus tard, personne n’avait réclamé les autres filtres. »"
+    },
+    {
+      "id": "security",
+      "kind": "professional",
+      "question": "Quelles failles vérifiez-vous dans votre code des deux côtés ?",
+      "checks": "Connaissez-vous les risques de base côté serveur et côté navigateur ?",
+      "strong": "« Contre l’injection SQL, des requêtes paramétrées ; contre le XSS, l’échappement et une Content Security Policy ; contre le CSRF, SameSite et un jeton. Envoi de fichiers : je vérifie le type et la taille côté serveur et je stocke hors de la racine du site. Les secrets viennent uniquement de l’environnement. L’analyse des dépendances tourne en CI et les mises à jour critiques sont appliquées dans la semaine. »",
+      "weak": "« La sécurité, c’est une autre équipe. »",
+      "topic": "sécurité"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Pourquoi cherchez-vous un nouveau poste, et pourquoi un rôle full-stack ?",
+      "checks": "Choisissez-vous ce rôle large en connaissance de cause, sans fuir la profondeur ?",
+      "strong": "« J’aime porter un produit en entier, de l’idée à la métrique après mise en ligne, ce que ne permet pas un périmètre étroit dans une grande équipe. À mon dernier poste, l’entreprise a grandi, les sujets ont été répartis entre équipes et je ne m’occupais plus que du back-office. Vous avez une équipe de 8 ingénieurs et des sujets transverses : c’est ce qui me convient. »"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Comment voyez-vous votre parcours : vous spécialiser ou rester généraliste ?",
+      "checks": "Avez-vous un plan et correspond-il aux besoins de l’équipe ?",
+      "strong": "« Je veux rester généraliste avec une spécialité forte : en ce moment, j’approfondis le serveur et la conception des données. D’ici un an à un an et demi, je voudrais être responsable technique d’un petit produit : prendre les décisions d’architecture et faire grandir deux développeurs. »"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Quelles sont vos prétentions salariales ?",
+      "checks": "Connaissez-vous le marché et comment valorisez-vous l’étendue de votre rôle ?",
+      "strong": "Une fourchette de marché pour votre niveau et l’explication de la valeur de la polyvalence : « Je mène un sujet en entier sans passage de relais entre équipes, ce qui vous économise un ou deux développeurs sur une fonctionnalité transverse. » Appuyez-vous sur la page des salaires du métier. Pour un employeur étranger, précisez la devise et la forme du contrat.",
+      "weak": "« Comme tout le monde, quoi. »"
+    },
+    {
+      "id": "ownership-incident",
+      "kind": "professional",
+      "question": "Le nombre d’erreurs augmente en production. Comment déterminez-vous de quel côté est le problème ?",
+      "checks": "Savez-vous chercher la cause sur toute la chaîne : navigateur, serveur, base, service externe ?",
+      "strong": "« Je regarde quand la hausse a commencé et je la compare aux déploiements. Sentry côté client montre quel endpoint renvoie l’erreur, les logs serveur avec l’identifiant de requête montrent où ça casse : validation, base ou fournisseur externe. Si c’est après un déploiement, je reviens en arrière, sinon je vérifie les dépendances. Je publie un court bilan : ce qui s’est passé, ce qu’on a fait, ce qu’on change. »",
+      "topic": "supervision et logs"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Comment garder au mieux la cohérence du contrat entre client et serveur ?",
+      "options": [
+        "S’accorder de tête, puisqu’une seule personne écrit les deux",
+        "Décrire le contrat avec un schéma et générer les types du client",
+        "Dupliquer les types à la main dans les deux projets"
+      ],
+      "correct": 1,
+      "explain": "Un schéma unique détecte les écarts au build. La duplication manuelle diverge à la première modification."
+    },
+    {
+      "question": "Où vérifier les droits d’accès aux données ?",
+      "options": [
+        "Seulement côté client, en masquant les boutons",
+        "Côté serveur pour chaque objet, et côté client uniquement pour le confort de l’interface",
+        "Là où c’est le plus simple dans le code"
+      ],
+      "correct": 1,
+      "explain": "Le client est contrôlé par l’utilisateur et toute requête peut être falsifiée. C’est le serveur qui décide."
+    },
+    {
+      "question": "Une page est lente. Par quoi commencez-vous ?",
+      "options": [
+        "Par l’optimisation des requêtes en base, car c’est toujours elle",
+        "Par la mesure : temps jusqu’au premier octet, taille du bundle, trace de la requête",
+        "Par la réécriture de l’interface avec un autre framework"
+      ],
+      "correct": 1,
+      "explain": "Un généraliste se distingue en cherchant le goulot sur toute la chaîne. Une supposition sans mesure tombe souvent à côté."
+    },
+    {
+      "question": "« Où votre stack est-elle plus faible ? » Quelle réponse est la plus solide ?",
+      "options": [
+        "Nulle part, je suis aussi fort partout",
+        "Sur le responsive complexe ; je demande une revue à un collègue ou j’utilise une bibliothèque existante",
+        "Je ne sais pas, je n’y ai pas réfléchi"
+      ],
+      "correct": 1,
+      "explain": "Un généraliste penche toujours d’un côté. Une réponse honnête avec un moyen de compenser inspire plus confiance que « je sais tout »."
+    },
+    {
+      "question": "« Quelles sont vos prétentions salariales ? »",
+      "options": [
+        "Une fourchette de marché pour mon niveau et la part du travail que je prends en charge seul",
+        "Ce que vous payez aux autres",
+        "Pas moins qu’un ami dans une autre entreprise"
+      ],
+      "correct": 0,
+      "explain": "Une fourchette fondée sur le marché et la valeur de la polyvalence montre que vous savez pour quoi on vous paie."
+    }
+  ]
+}

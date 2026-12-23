@@ -1,0 +1,202 @@
+{
+  "slug": "customer-success-manager",
+  "label": "Customer Success Manager",
+  "questions": [
+    {
+      "id": "onboarding",
+      "kind": "professional",
+      "question": "How do you onboard a new customer so they start getting value?",
+      "checks": "Whether you understand that customer success is decided in the first weeks, not at signature.",
+      "strong": "“At kickoff I find out what outcome they bought for: which number they want to move and by when. I put that in an onboarding plan with steps, owners on both sides and dates. The first real value has to land within 30 days, or the usage habit won't form. If key users aren't active by week three, I call them myself and find out why.”",
+      "weak": "“I run feature training and send the manual.”",
+      "topic": "customer onboarding"
+    },
+    {
+      "id": "churn",
+      "kind": "professional",
+      "question": "How do you retain customers, and what do you do when you see churn risk?",
+      "checks": "Whether you spot risk early and address the cause instead of reaching for a discount.",
+      "strong": "“I see risk in the signals: activity drops, our contact changes, complaints come in, the customer stops replying. Ninety days before the contract ends I meet with them and check which goal has been achieved. If they plan to leave, I ask for the real reason: price, product or a shift in priorities. A discount comes last; first I fix the problem. Last year I kept 9 of 12 at-risk accounts.”",
+      "weak": "“I call just before renewal and offer a discount.”",
+      "topic": "retention and churn"
+    },
+    {
+      "id": "health-score",
+      "kind": "professional",
+      "question": "How do you know whether a customer is healthy or at risk?",
+      "checks": "Whether you rely on data rather than a feeling from conversations.",
+      "strong": "“I build a health score from several signals: share of active users, use of key features, ticket frequency, on-time payments, satisfaction scores and meeting attendance. Each has a weight, and weekly I look at accounts whose score fell. I test the model against churned customers: were the signals visible three months earlier?”",
+      "topic": "health scores and NPS"
+    },
+    {
+      "id": "qbr",
+      "kind": "professional",
+      "question": "How do you run regular customer reviews, and what do you show in them?",
+      "checks": "Whether you can talk to customers in terms of their results.",
+      "strong": "“Once a quarter I meet the customer's leadership: what we planned, what we achieved in numbers, what's in the way, what's next. I don't recite product features; I show business results, for example request turnaround down from 3 days to 1. I close with three action items with dates and email the summary the same day.”",
+      "topic": "business reviews"
+    },
+    {
+      "id": "upsell",
+      "kind": "professional",
+      "question": "How do you find expansion or upsell opportunities without pressuring the customer?",
+      "checks": "Whether you can grow an account as a result of value, not as a separate sale.",
+      "strong": "“I see an opportunity when a customer hits a limit, asks for a feature from a higher tier or adds a team with a similar problem. I don't ask them to buy; I show with data what expanding would give them. I bring in the account executive for the deal, but I keep the customer conversation. Revenue across my accounts grew 18% in a year with no rise in churn.”",
+      "weak": "“I pitch new services every time I call.”",
+      "topic": "upsell and account expansion"
+    },
+    {
+      "id": "escalation",
+      "kind": "professional",
+      "question": "A customer writes that they're unhappy and threatening to leave. What do you do in the first hour and the first week?",
+      "checks": "Whether you can defuse conflict and pull in internal teams.",
+      "strong": "“In the first hour I reply that I understand the problem and say when I'll be back with a plan. I gather facts: what happened, the impact, who owns it internally. I call rather than write, and play their words back so they know they've been heard. Within the week I offer a fix with a date and update them at every step. Afterwards I review with the team what broke so it doesn't recur.”",
+      "topic": "escalations and unhappy customers"
+    },
+    {
+      "id": "lost-client",
+      "kind": "experience",
+      "question": "Tell me about a customer you lost. What did you learn?",
+      "checks": "Honesty and the ability to learn from losses.",
+      "strong": "“A large customer left after a change of director. I'd only dealt with the previous one and never got to the new one. Now we establish two or three contacts at different levels from the first month and check quarterly whether our sponsor has changed. The next time it happened, we noticed within a week and kept the contract.”"
+    },
+    {
+      "id": "saved-client",
+      "kind": "experience",
+      "question": "Tell me how you won back a customer who was about to leave",
+      "checks": "How you act when an account is at risk and what result you got.",
+      "strong": "“A customer was using 15% of their licenses and said they saw no point in renewing. I ran two working sessions with their team, reconfigured the workflow around their process and trained five key people. Two months later usage was 70%, and they renewed for a year with an expansion.”"
+    },
+    {
+      "id": "portfolio",
+      "kind": "professional",
+      "question": "You have 40 accounts, each with its own problems. How do you allocate your time?",
+      "checks": "Whether you can prioritize without burning out.",
+      "strong": "“I segment by contract value and risk. Large and at-risk accounts get regular one-to-one meetings; small ones get email, webinars and templated check-ins. Each week I review health scores and pick three to five that need attention now. I book 70% of my calendar and leave the rest for emergencies.”",
+      "weak": "“I try to answer everyone at once and work late.”",
+      "topic": "portfolio management and segmentation"
+    },
+    {
+      "id": "tools",
+      "kind": "professional",
+      "question": "Which systems have you used, and how do you keep a record of customer communication?",
+      "checks": "Whether the account lives in a system rather than in your head and private notes.",
+      "strong": "“I've used HubSpot and Salesforce, Gainsight plus product data in BI for usage signals, and Zendesk for tickets. I log every meeting on the account the same day: commitments, risks, contacts. If I'm on vacation, a colleague can understand the account within an hour.”",
+      "topic": "CRM and customer success tools"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What compensation are you expecting, and how do you feel about a bonus tied to retention and growth?",
+      "checks": "Whether your expectations are realistic and you understand how your work is measured.",
+      "strong": "“I'm looking at base plus a bonus for retention and growth in my book. I base my range on published figures for my level and on my results with my last portfolio. I'd ask how targets are set: if I inherit accounts in poor shape, I want that reflected. See the salary page for ranges for this role.”",
+      "weak": "“You name the range and I'll agree.”"
+    },
+    {
+      "id": "why-cs",
+      "kind": "motivation",
+      "question": "Why did you choose post-sale work over selling?",
+      "checks": "Whether you understand the difference between the roles and suit long-term customer work.",
+      "strong": "“I'm drawn to the long-term result: helping a customer get value and watching them grow with us. In sales you close and move on; in customer success you're accountable for what was promised. I can sell and use that when a contract needs expanding, but the customer's outcome comes first.”",
+      "weak": "“Sales is too much pressure; it's calmer here.”"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Which metrics matter most in your work, and what's your accountability for them?",
+      "checks": "Whether you understand the link between your work and company revenue.",
+      "strong": "“For my book I track gross and net revenue retention, logo retention, expansion, share of active users and time to first value. For example, I cut onboarding from 45 to 28 days, and customers who onboarded faster renewed more often. I show my manager these numbers monthly.”",
+      "topic": "retention and revenue metrics"
+    },
+    {
+      "id": "product-feedback",
+      "kind": "professional",
+      "question": "How do you bring the voice of the customer to the product team?",
+      "checks": "Whether you can turn complaints into clear product requirements.",
+      "strong": "“I keep a log of customer requests showing how many accounts and how much revenue are behind each. Once a month I go to product not with complaints but with three requests, the problem behind them and the numbers. One of them, an accounting system integration, made the roadmap, and after release we kept two contracts that were at risk.”",
+      "topic": "customer feedback to product"
+    },
+    {
+      "id": "stakeholders",
+      "kind": "professional",
+      "question": "How do you build relationships in a customer organization when you only have one contact?",
+      "checks": "Whether you can reduce dependence on a single person.",
+      "strong": "“I ask my main contact to introduce me to the budget owner and two day-to-day users. I talk to each separately and learn their goals. Now most of my accounts have at least three contacts at different levels, and one person leaving doesn't break the relationship.”",
+      "topic": "multi-threading across stakeholders"
+    },
+    {
+      "id": "difficult-stakeholder",
+      "kind": "experience",
+      "question": "Tell me about your most difficult customer and how you worked with them",
+      "checks": "Patience, boundaries and staying professional.",
+      "strong": "“A department head on the customer side sent urgent out-of-scope requests every day. I collected a month of them and showed that 40% fell outside the service. I proposed priorities and a paid package for extra work. They accepted, the load dropped and we renewed.”"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Why do you want to be a customer success manager here?",
+      "checks": "Whether you understand our customers and product.",
+      "strong": "“Your customers are manufacturers, and I have three years with that kind of customer on a similar product. I can see your mid-market share growing, so you need someone to build a standard onboarding. That's exactly what I did in my last role.”"
+    },
+    {
+      "id": "renewal-negotiation",
+      "kind": "money",
+      "question": "A customer asks for a lower price at renewal. How do you handle the conversation?",
+      "checks": "Whether you can defend price through value rather than concessions.",
+      "strong": "“First I ask what's behind it: budget, a competitor or a sense of low value. If it's perceived value, I show a year of results in numbers. If it's budget, I offer a different package instead of a straight discount, or a longer contract with a price lock. I only discount in exchange for something: term, a reference, expansion. I agree limits with my manager beforehand.”",
+      "weak": "“I give a discount straight away so we don't lose them.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "What best indicates churn risk three months before a contract ends?",
+      "options": [
+        "Product activity has dropped and our contact has changed",
+        "The customer has never complained",
+        "They signed their paperwork on time"
+      ],
+      "correct": 0,
+      "explain": "Falling usage and a change of sponsor are classic early signals. No complaints proves nothing: many customers leave quietly."
+    },
+    {
+      "question": "A customer asks for a discount at renewal. Where do you start?",
+      "options": [
+        "Offer 10% right away to be safe",
+        "Find out why they're asking and show the year's results",
+        "Refuse without explaining"
+      ],
+      "correct": 1,
+      "explain": "Discounting without knowing the reason devalues the product and solves nothing. If the issue is perceived value, numbers work better than concessions."
+    },
+    {
+      "question": "What matters most in the summary of a quarterly meeting with a customer executive?",
+      "options": [
+        "A detailed tour of all the new features",
+        "The customer's results and three commitments for next quarter",
+        "A request for a testimonial"
+      ],
+      "correct": 1,
+      "explain": "An executive cares about business results and clear next steps, not a list of product capabilities."
+    },
+    {
+      "question": "You have 40 accounts. How should you split your time?",
+      "options": [
+        "Equally across all of them",
+        "Only on those who write most often",
+        "More on large or at-risk accounts, standard touchpoints for the rest"
+      ],
+      "correct": 2,
+      "explain": "Time is limited, so prioritize by contract value and risk. The loudest customer isn't necessarily the most important."
+    },
+    {
+      "question": "What's the best answer to “How can you show you're effective?”",
+      "options": [
+        "My customers love me",
+        "Retention in my book is 92%, revenue grew 15% and onboarding went from 45 to 28 days",
+        "I work hard and reply quickly"
+      ],
+      "correct": 1,
+      "explain": "Numbers show your contribution to revenue and retention. Praise and effort without figures say nothing about results."
+    }
+  ]
+}

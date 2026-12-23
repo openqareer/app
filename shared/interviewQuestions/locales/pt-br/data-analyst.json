@@ -1,0 +1,195 @@
+{
+  "slug": "data-analyst",
+  "label": "Analista de Dados",
+  "questions": [
+    {
+      "id": "sql",
+      "kind": "professional",
+      "question": "Como encontrar o último pedido de cada cliente em SQL?",
+      "checks": "Se você domina window functions e pensa em duplicidades.",
+      "strong": "“Com uma window function: ROW_NUMBER() OVER (PARTITION BY client_id ORDER BY created_at DESC) e filtro pela linha 1. Se os pedidos puderem ter o mesmo horário, acrescento um segundo critério de ordenação, senão o resultado não é determinístico.”",
+      "weak": "“Agrupo por cliente e pego o MAX da data.”",
+      "topic": "SQL"
+    },
+    {
+      "id": "metric-drop",
+      "kind": "professional",
+      "question": "A conversão caiu 15% em uma semana. Como você procura a causa?",
+      "checks": "Se você tem um método de investigação e não só palpites.",
+      "strong": "“Primeiro verifico os dados: coleta de eventos, releases, mudanças no tracking. Depois quebro a queda por segmento: plataforma, origem do tráfego, região, usuário novo ou recorrente. Acho o segmento que mais caiu e cruzo as datas com releases e campanhas.”",
+      "topic": "análise de métricas"
+    },
+    {
+      "id": "ab-test",
+      "kind": "professional",
+      "question": "Como você conduz e interpreta um teste A/B?",
+      "checks": "Se você entende a estatística do experimento e as armadilhas.",
+      "strong": "“Antes de começar, fixo a métrica, o efeito mínimo e o tamanho da amostra. Não fico espiando nem encerro o teste antes da hora. Verifico se os grupos se dividiram de forma equilibrada e olho o intervalo de confiança, não só o p-valor.”",
+      "topic": "testes A/B e estatística"
+    },
+    {
+      "id": "dashboard",
+      "kind": "professional",
+      "question": "Como você constrói um dashboard para a liderança?",
+      "checks": "Se você pensa nas decisões de quem usa, e não na quantidade de gráficos.",
+      "strong": "“Começo pelas perguntas que a pessoa responde toda semana. Na primeira tela, de 3 a 5 métricas principais com evolução e meta; o detalhamento vem abaixo. Depois do lançamento, vejo quais seções são abertas e tiro o que sobra.”",
+      "topic": "BI e visualização"
+    },
+    {
+      "id": "insight",
+      "kind": "experience",
+      "question": "Conte sobre uma análise que levou o negócio a mudar algo",
+      "checks": "Se você leva a análise até a decisão e o resultado.",
+      "strong": "“A análise mostrou que 40% das desistências no checkout aconteciam na escolha da entrega, no celular. Mostrei ao time de produto gravações de sessões e o cálculo da perda. Eles simplificaram a etapa e a conversão no celular subiu 6%.”"
+    },
+    {
+      "id": "python",
+      "kind": "professional",
+      "question": "Para que você usa Python no trabalho?",
+      "checks": "Se você automatiza a rotina e sabe trabalhar com dados além do SQL.",
+      "strong": "“Pandas para limpar e juntar dados de várias fontes, relatórios automáticos agendados e testes estatísticos com scipy. Um relatório semanal que levava meio período para montar à mão passou a ser gerado sozinho.”",
+      "topic": "Python"
+    },
+    {
+      "id": "explain",
+      "kind": "experience",
+      "question": "Como você já explicou o resultado de uma análise a alguém sem formação técnica?",
+      "checks": "Se você sabe falar a linguagem das decisões.",
+      "strong": "“Começo pela conclusão e pela recomendação, depois uma ou duas evidências em gráfico, e os detalhes ficam no anexo. Para a diretoria comercial, não mostrei uma regressão, e sim quanto dinheiro perdíamos a cada dia de demora na resposta ao cliente.”"
+    },
+    {
+      "id": "data-quality",
+      "kind": "professional",
+      "question": "Como você verifica a qualidade dos dados antes da análise?",
+      "checks": "Se você não tira conclusões a partir de dados errados.",
+      "strong": "“Verifico valores ausentes, duplicados, outliers e a conciliação com uma fonte de referência, como a receita contábil. Diferenças acima de 1% eu investigo antes da análise e documento a origem.”",
+      "topic": "qualidade de dados"
+    },
+    {
+      "id": "why-analytics",
+      "kind": "motivation",
+      "question": "Por que você quer trabalhar aqui como analista?",
+      "checks": "Se o domínio de negócio da empresa interessa a você.",
+      "strong": "“Vocês têm muitos dados de comportamento de compra e decidem com base em experimentos. Quero que minha análise vire mudança no produto logo, e aqui isso é possível.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Qual é a sua pretensão salarial?",
+      "checks": "Se você conhece o mercado e cabe no orçamento.",
+      "strong": "Uma faixa apoiada no mercado e na sua stack: “a partir de X, dentro das faixas publicadas para analista com SQL, Python e experiência em experimentos.” As faixas por profissão estão na página de salários."
+    },
+    {
+      "id": "excel",
+      "kind": "professional",
+      "question": "Quando você escolhe Excel e quando escolhe SQL ou Python?",
+      "checks": "Se você adequa a ferramenta à tarefa.",
+      "strong": "“Excel para uma checagem rápida em amostra pequena e para arquivos que o próprio negócio vai alterar. SQL quando os dados estão no banco e são muitos. Python quando o cálculo se repete ou exige estatística.”",
+      "topic": "Excel"
+    },
+    {
+      "id": "cohorts",
+      "kind": "professional",
+      "question": "Como você calcula a retenção de clientes?",
+      "checks": "Se você conhece análise de coorte.",
+      "strong": "“Separo os usuários em coortes pelo mês da primeira compra e calculo quantos voltam em cada mês seguinte. Comparo coortes de antes e depois de mudanças no produto.”",
+      "topic": "product analytics"
+    },
+    {
+      "id": "priorities",
+      "kind": "professional",
+      "question": "Chegaram cinco pedidos ao mesmo tempo. Como você define a ordem?",
+      "checks": "Se você liga prioridade a valor para o negócio.",
+      "strong": "“Pergunto a cada solicitante qual decisão depende da resposta e para quando. Primeiro vai o que afeta receita ou trava um lançamento. Pedidos que se repetem viram dashboard.”",
+      "topic": "gestão de stakeholders"
+    },
+    {
+      "id": "model",
+      "kind": "professional",
+      "question": "Você já construiu uma previsão ou um modelo? Como validou a qualidade?",
+      "checks": "Se você entende validação em dados fora da amostra.",
+      "strong": "“Uma previsão semanal de demanda. O modelo foi treinado com o histórico até uma data de corte, testado nas oito semanas seguintes e comparado com a previsão ingênua de repetir a semana anterior. Reduziu o erro em 18%.”",
+      "topic": "previsão e modelagem"
+    },
+    {
+      "id": "unit-econ",
+      "kind": "professional",
+      "question": "Como você calcula a unit economics de um produto?",
+      "checks": "Se você entende de onde vem o dinheiro do negócio.",
+      "strong": "“Pego a receita e os custos variáveis por cliente, calculo o custo de aquisição por canal e o payback da coorte. Mostro a partir de que retenção cada canal se paga.”"
+    },
+    {
+      "id": "funnel",
+      "kind": "professional",
+      "question": "Como você analisa o funil de um produto?",
+      "checks": "Se você sabe achar a etapa em que as pessoas se perdem e explicar o motivo.",
+      "strong": "“Monto o funil por eventos e comparo a conversão por segmento e plataforma. Investigo a maior perda com gravações de sessão e pesquisa e, então, proponho um teste de hipótese.”"
+    },
+    {
+      "id": "mistake",
+      "kind": "experience",
+      "question": "Conte sobre um erro em uma análise sua",
+      "checks": "Se você reconhece erros e o que faz para não repeti-los.",
+      "strong": "“Um relatório de receita contou as devoluções em dobro, e quase se tomou uma decisão com números errados. Encontrei o erro por conta própria, corrigi, avisei meu gestor e incluí no relatório uma conciliação com a contabilidade.”"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "O que você quer aprender no próximo ano?",
+      "checks": "Se você tem um plano de desenvolvimento ligado à vaga.",
+      "strong": "“Quero me aprofundar em experimentação e inferência causal. Vocês têm um produto com muito tráfego e cultura de testes, então dá para fazer isso em problemas reais.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "“Uma métrica caiu. Por onde você começa?”",
+      "options": [
+        "Aviso logo a liderança que o produto piorou",
+        "Verifico a coleta de dados e as releases e depois quebro a queda por segmento",
+        "Espero uma semana, talvez se recupere sozinha"
+      ],
+      "correct": 1,
+      "explain": "Primeiro se descarta erro nos dados, depois se procura o segmento que caiu."
+    },
+    {
+      "question": "Um teste A/B mostrou alta significativa em três dias. O que você faz?",
+      "options": [
+        "Encerro e libero para todos",
+        "Espero atingir o tamanho de amostra calculado antes e só então concluo",
+        "Lanço mais um teste"
+      ],
+      "correct": 1,
+      "explain": "Espiar os resultados cedo aumenta a taxa de falsos positivos."
+    },
+    {
+      "question": "Qual é a melhor forma de começar a apresentação de uma análise para a diretoria?",
+      "options": [
+        "Descrevendo a metodologia e os dados",
+        "Pela conclusão e pela recomendação, com os detalhes no anexo",
+        "Pelo gráfico mais complexo"
+      ],
+      "correct": 1,
+      "explain": "A liderança precisa da conclusão e da decisão; a metodologia vem se perguntarem."
+    },
+    {
+      "question": "“Fale sobre sua melhor análise.”",
+      "options": [
+        "Achei uma etapa com 40% de desistência, ela foi simplificada e a conversão no celular subiu 6%",
+        "Fiz muitos dashboards",
+        "Conheço bem SQL"
+      ],
+      "correct": 0,
+      "explain": "A resposta forte mostra o caminho dos dados até a mudança e o resultado."
+    },
+    {
+      "question": "Há 3% de pedidos duplicados nos dados. O que você faz?",
+      "options": [
+        "Tudo bem, 3% é pouco",
+        "Apago todas as linhas com valores ausentes",
+        "Descubro a causa, removo as duplicatas pela chave e concilio o total com a fonte de referência"
+      ],
+      "correct": 2,
+      "explain": "A qualidade dos dados se verifica antes das conclusões, e a causa do erro fica documentada."
+    }
+  ]
+}

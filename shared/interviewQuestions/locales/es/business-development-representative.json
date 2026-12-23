@@ -1,0 +1,201 @@
+{
+  "slug": "business-development-representative",
+  "label": "Representante de desarrollo de negocio (BDR)",
+  "questions": [
+    {
+      "id": "cold-outreach",
+      "kind": "professional",
+      "question": "¿Cómo montas tu prospección en frío: canales, secuencia y mensajes?",
+      "checks": "Si tienes un sistema de contactos o envías correos y llamas según el día.",
+      "strong": "«Tomo un segmento de 150 a 200 empresas y armo una secuencia de dos semanas: correo, contacto en LinkedIn, llamada, segundo correo con un caso de éxito y un mensaje final corto. Los textos tienen tres o cuatro frases: por qué escribo, qué gana el cliente y una pregunta. Pruebo dos versiones del primer correo en paralelo y, tras cien envíos, me quedo con la que genera más respuestas».",
+      "weak": "«Mando una plantilla a todo el mundo y espero respuestas».",
+      "topic": "prospección en frío (outbound)"
+    },
+    {
+      "id": "cold-call",
+      "kind": "professional",
+      "question": "¿Cómo superas el filtro de recepción y llevas una primera llamada en frío?",
+      "checks": "Si sabes llegar a la persona adecuada y mantener su atención los primeros 30 segundos.",
+      "strong": "«A quien atiende no le vendo: pido hablar sobre un asunto concreto que afecta a su responsable o pregunto quién lleva esa área. A mi interlocutor le explico en medio minuto por qué llamo y el beneficio en cifras, y después pregunto por su situación actual. El objetivo es agendar 20 minutos, no cerrar la venta. En un buen día consigo hablar 40 o 50 veces y pacto 1 o 2 reuniones».",
+      "weak": "«Leo el guion entero y cuento de golpe todo lo que hace el producto».",
+      "topic": "llamadas en frío"
+    },
+    {
+      "id": "icp",
+      "kind": "professional",
+      "question": "¿Cómo decides a qué empresas y personas escribir primero?",
+      "checks": "Si dedicas el tiempo a quienes pueden comprar y no a cualquiera.",
+      "strong": "«Tomo de tres a cinco de los mejores clientes actuales y busco lo común: sector, tamaño, motivo de compra y cargo de quien decidió. Con eso defino el perfil de cliente ideal y una lista de 200 empresas. Al mes reviso qué segmento da más respuestas y reuniones y redistribuyo el tiempo».",
+      "topic": "segmento objetivo y perfil de cliente ideal"
+    },
+    {
+      "id": "qualification",
+      "kind": "professional",
+      "question": "¿Con qué criterios decides que un lead merece pasar a ventas?",
+      "checks": "Si distingues entre interés y una oportunidad real de venta.",
+      "strong": "«Uso un marco sencillo: si hay presupuesto o forma de conseguirlo, quién decide, qué problema duele y en qué plazo. Si se confirman tres de cuatro, lo paso. Al resto lo devuelvo a la secuencia de contactos y lo retomo en dos o tres meses. Lo entrego con un resumen: qué dijo el cliente, a quién mencionó y qué cifra dio».",
+      "weak": "«Paso a cualquiera que responda al correo, que ventas se arregle».",
+      "topic": "cualificación de leads"
+    },
+    {
+      "id": "objections",
+      "kind": "professional",
+      "question": "El cliente responde «no lo necesitamos» o «envíeme una presentación». ¿Qué haces?",
+      "checks": "Si sabes trabajar la objeción en lugar de cerrar la conversación.",
+      "strong": "«Ante un no, hago una pregunta: cómo resuelven hoy eso y qué les funciona. Si de verdad no lo necesitan, anoto el motivo y acordamos retomarlo en un trimestre. Si piden una presentación, respondo que la envío, pero que tiene 15 diapositivas, así que mejor cinco minutos sobre su situación para mandar lo que interesa. Cerca de un tercio de esas conversaciones acaban en reunión».",
+      "topic": "manejo de objeciones"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "¿Qué indicadores sigues y qué objetivo de reuniones te parece realista?",
+      "checks": "Si gestionas el embudo con cifras y sabes dónde se pierde el resultado.",
+      "strong": "«Cuento cada semana contactos, respuestas, reuniones agendadas, reuniones celebradas y las aceptadas por ventas. Por ejemplo, de 300 contactos salen 25 respuestas, 10 reuniones y 6 leads aceptados. Si hay muchas reuniones y pocos aceptados, falla la cualificación; si hay pocas respuestas, falla el texto o la lista. Mi métrica principal no son las reuniones, sino los leads aceptados y las ventas que salen de ellos».",
+      "weak": "«Llamo todo lo que puedo y cumplo el objetivo».",
+      "topic": "métricas y embudo"
+    },
+    {
+      "id": "missed-plan",
+      "kind": "experience",
+      "question": "Háblame de una etapa en la que no llegaste al objetivo de reuniones. ¿Qué hiciste?",
+      "checks": "Cómo reaccionas ante un fallo y si buscas la causa en los datos.",
+      "strong": "«Dos meses seguidos me quedé en el 60 % del objetivo. Analicé mi embudo: respuestas había, pero las reuniones se caían. Vi que las agendaba sin confirmar la agenda. Empecé a enviar el orden del día y un recordatorio la víspera, y las cancelaciones se redujeron a la mitad. El tercer mes cumplí»."
+    },
+    {
+      "id": "tools",
+      "kind": "professional",
+      "question": "¿Qué herramientas usas para prospectar y gestionar contactos?",
+      "checks": "Si manejas las herramientas actuales y no solo el teléfono y una hoja de cálculo.",
+      "strong": "«Para buscar empresas y contactos uso LinkedIn Sales Navigator y bases como Apollo; para las secuencias, Lemlist u Outreach; y para el registro, HubSpot o Salesforce. Anoto en el CRM cada contacto y cada interacción el mismo día, para que ventas vea el historial antes de la reunión. Verifico las direcciones antes de enviar para no acabar en spam».",
+      "topic": "CRM y herramientas de prospección"
+    },
+    {
+      "id": "decision-maker",
+      "kind": "professional",
+      "question": "¿Cómo llegas a quien toma la decisión si tu contacto es un perfil técnico u operativo?",
+      "checks": "Si sabes abrirte camino dentro de la empresa en vez de quedarte en el primer contacto.",
+      "strong": "«Pregunto a mi contacto quién más participa en la decisión y cómo compran. En paralelo localizo en LinkedIn al responsable del área y le escribo un mensaje breve sobre el problema que comenté con su compañero. Si mi contacto está interesado, le pido que me presente en una reunión: es más fácil que escribir en frío a la dirección».",
+      "topic": "acceso a quien decide"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "¿Qué ingresos esperas y qué opinas del esquema de fijo más variable?",
+      "checks": "Si tus expectativas son realistas y estás dispuesto a trabajar por resultados.",
+      "strong": "«Me interesa un fijo claro y un variable por leads aceptados y ventas. Doy un rango apoyado en los rangos publicados para mi nivel y en mis cifras: cuántas reuniones aporto al mes de forma estable. Pido ver cómo se calcula el variable con el ejemplo de un trimestre del equipo. Los rangos de la profesión están en la página de salarios».",
+      "weak": "«Lo que me den está bien» o «quiero lo máximo posible, lo demás da igual»."
+    },
+    {
+      "id": "why-bdr",
+      "kind": "motivation",
+      "question": "¿Por qué eliges el desarrollo de negocio en vez de gestionar clientes ya captados?",
+      "checks": "Si entiendes las particularidades del puesto y aguantarás los rechazos.",
+      "strong": "«Me gusta empezar la conversación desde cero y ver cómo un contacto en frío acaba en reunión. Los rechazos son datos: con ellos mejoro el texto y la lista. Este puesto es la vía más rápida para conocer el mercado y el producto, y quiero crecer hacia un puesto de ejecutivo de ventas».",
+      "weak": "«Es la forma más fácil de entrar en ventas»."
+    },
+    {
+      "id": "personalization",
+      "kind": "professional",
+      "question": "¿Cómo preparas el primer contacto para que el mensaje no parezca una plantilla?",
+      "checks": "Si sabes encontrar un motivo para escribir y no solo poner el nombre en una plantilla.",
+      "strong": "«Dedico de cinco a siete minutos por empresa: noticias recientes, ofertas de empleo, cambios en la dirección, entrada en un mercado nuevo. Elijo un motivo y lo relaciono con un problema del cliente; por ejemplo, si buscan vendedores, es un buen momento para hablar de formación. Con las 20 empresas más valiosas profundizo más: leo entrevistas a sus directivos e informes».",
+      "topic": "investigación de clientes y personalización"
+    },
+    {
+      "id": "handoff",
+      "kind": "professional",
+      "question": "¿Cómo traspasas un lead a ventas y qué haces si no lo trabajan?",
+      "checks": "Si sabes colaborar con ventas en lugar de soltar el lead tras la reunión.",
+      "strong": "«Lo paso en el CRM con su ficha: rol del contacto, problema, presupuesto y plazo, resumen de la llamada y siguiente paso acordado. Tenemos pactado un plazo de respuesta de un día laborable. Si rechazan el lead, pido el motivo y lo anoto: cada trimestre ajustamos segmento y cualificación según esos motivos. A la primera reunión voy con la persona de ventas para que el cliente no pierda el contexto».",
+      "topic": "traspaso de leads a ventas"
+    },
+    {
+      "id": "email",
+      "kind": "professional",
+      "question": "¿Cómo escribes un correo comercial a alguien que no te conoce y cómo compruebas que funciona?",
+      "checks": "Si escribes breve y al grano y mejoras los textos con datos.",
+      "strong": "«Asunto corto y concreto, tres o cuatro frases y una sola pregunta fácil de responder. No adjunto archivos en el primer correo. Miro la tasa de apertura y de respuesta y cambio un elemento cada vez: asunto, primera frase o llamada a la acción. Tras 100 envíos comparo las versiones».",
+      "topic": "correos en frío y secuencias de contacto"
+    },
+    {
+      "id": "best-meeting",
+      "kind": "experience",
+      "question": "Háblame de la reunión más difícil que hayas conseguido empezando de cero",
+      "checks": "Cómo actúas cuando las técnicas habituales no funcionan.",
+      "strong": "«Necesitaba reunirme con el director de logística de una gran cadena y era imposible localizarlo. Tras dos meses y siete intentos, llegué a través de un colega suyo de un área cercana, a quien escribí sobre un problema común. Hicimos la reunión, ventas propuso un piloto y la operación se cerró seis meses después»."
+    },
+    {
+      "id": "new-market",
+      "kind": "experience",
+      "question": "¿Has tenido que entrar en un segmento o sector del que no sabías nada?",
+      "checks": "Con qué rapidez aprendes y te adentras en un tema ajeno.",
+      "strong": "«La empresa decidió entrar en construcción y yo venía de trabajar con retail. En una semana leí material del sector, hablé con cinco clientes actuales y les pregunté cómo deciden una compra. Al mes tenía una lista de 120 empresas y tres guiones de correo, de los que funcionó uno»."
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "¿Por qué quieres desarrollar negocio precisamente con nosotros?",
+      "checks": "Si has estudiado el producto y los clientes de la empresa.",
+      "strong": "«Venden un servicio con un valor claro para las direcciones financieras, un segmento con el que ya he tratado. He visto sus casos de éxito y sus clientes son empresas de 200 a 500 personas. Justo con ese perfil he trabajado, así que puedo aportar desde la primera semana»."
+    },
+    {
+      "id": "rejection",
+      "kind": "experience",
+      "question": "¿Cómo gestionas una racha de rechazos y mantienes el ritmo?",
+      "checks": "Resistencia y capacidad de trabajar en un puesto repetitivo y emocionalmente exigente.",
+      "strong": "«En este trabajo la mayoría son noes, así que miro la semana, no cada llamada. Cuento los contactos, no solo los resultados, y así veo que mi proceso funciona. Si la semana va mal, reviso grabaciones de llamadas con mi mentor. Eso me devuelve la confianza antes que descansar»."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "¿Cuál es el objetivo de la primera llamada en frío?",
+      "options": [
+        "Explicar el producto y conseguir un pedido",
+        "Acordar una reunión breve o un siguiente paso",
+        "Averiguar el nombre del director y colgar"
+      ],
+      "correct": 1,
+      "explain": "Casi nadie compra en una llamada en frío. Se trata de conseguir un siguiente paso en el que ya se pueda analizar la situación del cliente."
+    },
+    {
+      "question": "Consigues muchas reuniones, pero ventas casi no trabaja tus leads. ¿Cuál es la causa más probable?",
+      "options": [
+        "La cualificación: pasas contactos sin presupuesto, decisión o plazo",
+        "Ventas: no quiere trabajar",
+        "El texto del primer correo"
+      ],
+      "correct": 0,
+      "explain": "Si hay reuniones y pocos leads aceptados, el problema está después de la respuesta del cliente: compruebas presupuesto, decisión y plazo con poco rigor."
+    },
+    {
+      "question": "El cliente dice «envíeme una presentación». ¿Qué es lo mejor?",
+      "options": [
+        "Enviarla enseguida y esperar respuesta",
+        "Negarte hasta que acepte reunirse",
+        "Hacer un par de preguntas sobre su problema para enviar lo que le interesa y proponer una llamada breve"
+      ],
+      "correct": 2,
+      "explain": "Una presentación sin conversación suele quedarse sin leer. Las preguntas muestran si hay interés y dan un motivo para volver."
+    },
+    {
+      "question": "¿Cuál es la mejor forma de evaluar dos versiones del primer correo?",
+      "options": [
+        "Elegir la que más guste al equipo",
+        "Enviar ambas a muestras iguales y comparar las respuestas",
+        "Enviar cada día una variante distinta y fijarse en la impresión general"
+      ],
+      "correct": 1,
+      "explain": "Hay que comparar grupos equivalentes con envíos suficientes y cambiar un elemento cada vez; si no, no sabrás qué ha funcionado."
+    },
+    {
+      "question": "A la pregunta «¿Por qué quieres este puesto?», la respuesta más sólida es",
+      "options": [
+        "Es la vía rápida para ganar mucho dinero",
+        "Me gusta iniciar conversaciones desde cero y aprender de los rechazos; quiero crecer hasta un puesto de ventas",
+        "De momento no encajo en otros puestos"
+      ],
+      "correct": 1,
+      "explain": "La empresa busca a alguien que aguante muchos rechazos y aprenda de ellos. Una respuesta sobre el proceso y el crecimiento lo demuestra."
+    }
+  ]
+}

@@ -1,0 +1,200 @@
+{
+  "slug": "key-account-manager",
+  "label": "Key Account Manager",
+  "questions": [
+    {
+      "id": "account-plan",
+      "kind": "professional",
+      "question": "Comment établissez-vous le plan d’action d’un compte clé ?",
+      "checks": "Pilotez-vous le client avec une stratégie, au lieu de réagir aux commandes ?",
+      "strong": "« Je pars d’une vue du client : ses objectifs annuels, son organisation des achats, les décideurs, notre part dans ses achats et les concurrents. Puis je fixe des objectifs sur l’année : faire passer notre part de 22 à 35 %, ouvrir deux nouvelles activités, signer un contrat de 24 mois. Chaque objectif a ses actions, ses échéances et ses responsables internes. Je revois le plan chaque trimestre. »",
+      "weak": "« Je prends les commandes, je les saisis et je veille à ce que le client soit content. »",
+      "topic": "plan de compte clé"
+    },
+    {
+      "id": "segmentation",
+      "kind": "professional",
+      "question": "Comment décidez-vous quels clients de votre portefeuille sont vraiment stratégiques ?",
+      "checks": "Priorisez-vous selon la contribution au résultat et non selon celui qui réclame le plus fort ?",
+      "strong": "« Je regarde trois critères : volume d’achats, marge et potentiel de croissance. Les clients qui font 80 % du chiffre d’affaires sont stratégiques, mais j’ajoute quelques comptes en croissance à développer maintenant. Je revois la liste tous les six mois : certains passent en gestion courante, d’autres montent. Mon temps suit : visites et plan pour les comptes clés, suivi standard pour les autres. »",
+      "topic": "segmentation et priorisation des clients"
+    },
+    {
+      "id": "negotiations",
+      "kind": "professional",
+      "question": "Comment préparez-vous la négociation annuelle avec un grand compte ?",
+      "checks": "Savez-vous négocier, au lieu de simplement céder ?",
+      "strong": "« Je fixe à l’avance trois choses : ce que je veux, ce que je peux concéder et ma limite. Je réunis les données sur le client : volumes, évolution, concurrents, conditions actuelles. Je valide en interne les plafonds de remise et les délais de paiement. En réunion, je cherche d’abord ses priorités, puis je propose un ensemble plutôt que des concessions isolées : du volume contre du prix, un paiement d’avance contre des conditions. »",
+      "weak": "« J’attends ce que le client demande et j’essaie de ne pas le perdre. »",
+      "topic": "négociation et contrats"
+    },
+    {
+      "id": "growth",
+      "kind": "professional",
+      "question": "Comment développez-vous le chiffre d’affaires d’un compte qui vous achète déjà l’essentiel ?",
+      "checks": "Trouvez-vous de nouveaux relais de croissance chez un client existant ?",
+      "strong": "« Je cherche ce qu’il achète ailleurs et pourquoi. Je cartographie ses entités : où nous sommes présents, où non. Au responsable d’une nouvelle entité, je montre un cas réussi chez la voisine. L’an dernier, j’ai ouvert deux activités supplémentaires chez un client : le chiffre d’affaires a progressé de 27 % sans perte de marge. »",
+      "topic": "croissance du compte"
+    },
+    {
+      "id": "discount",
+      "kind": "professional",
+      "question": "Un client exige 15 % de remise, faute de quoi il part chez un concurrent. Que faites-vous ?",
+      "checks": "Défendez-vous la marge et distinguez-vous le bluff d’une vraie menace ?",
+      "strong": "« Je vérifie d’abord que l’offre concurrente existe et je compare les conditions : délais, service, garanties. Je chiffre ce que nous perdons avec la remise et avec le départ. Je n’accorde pas de remise sans contrepartie : volume, durée du contrat ou conditions de paiement. S’il part réellement et que le compte est rentable, j’implique mon responsable et je cherche une solution qui préserve la rentabilité. »",
+      "weak": "« Je donne la remise, parce que le client est important. »",
+      "topic": "marge et prix"
+    },
+    {
+      "id": "stakeholders",
+      "kind": "professional",
+      "question": "Avec qui nouez-vous des relations chez le client, et pourquoi ?",
+      "checks": "Savez-vous tisser des liens à plusieurs niveaux pour ne pas dépendre d’une personne ?",
+      "strong": "« Je travaille à trois niveaux : les achats, les utilisateurs du produit et le dirigeant qui prend les décisions stratégiques. Chacun a son intérêt : le prix et les conditions pour les achats, la qualité et la livraison pour les utilisateurs, le résultat pour le dirigeant. Je tiens une cartographie des contacts et je vérifie chaque trimestre qu’il n’y a pas de zone blanche. Si quelqu’un part, nous savons qui appeler. »",
+      "topic": "relations à plusieurs niveaux"
+    },
+    {
+      "id": "lost-key-client",
+      "kind": "experience",
+      "question": "Parlez-moi d’un compte clé que vous avez perdu ou failli perdre.",
+      "checks": "Honnêteté, capacité à analyser les causes et à conclure.",
+      "strong": "« Une enseigne qui représentait 12 % de mon chiffre a commencé à transférer une partie de ses achats chez un concurrent. J’ai compris que nous ne suivions pas les expéditions lors des pics et que nous ne prévenions pas. J’ai obtenu de la logistique un planning et un référent dédié, et j’envoyais un point hebdomadaire au client. Le volume est revenu en un trimestre, et j’en ai gardé la leçon : repérer le problème avant que le client ne se plaigne. »"
+    },
+    {
+      "id": "cross-functional",
+      "kind": "professional",
+      "question": "Comment obtenez-vous de la logistique, de la production et de la finance qu’elles tiennent les promesses faites au client ?",
+      "checks": "Savez-vous piloter sans autorité hiérarchique dans l’entreprise ?",
+      "strong": "« Avant de promettre, je vérifie délais et volumes avec la production et la logistique au lieu de m’avancer au jugé. Je discute en amont des délais de paiement et des encours avec la finance. Je réunis chaque semaine les équipes internes sur les grosses commandes. Quand il faut une décision urgente, je montre l’enjeu : le montant et l’échéance du contrat. »",
+      "topic": "coordination avec les services internes"
+    },
+    {
+      "id": "receivables",
+      "kind": "professional",
+      "question": "Comment gérez-vous les créances de vos clients ?",
+      "checks": "Comprenez-vous qu’une vente s’achève à l’encaissement ?",
+      "strong": "« Chaque semaine, je consulte le rapport des impayés et je repère les clients avec plus de cinq jours de retard. J’appelle avant que le dossier ne parte à la finance pour comprendre la cause : pièces, budget, litige qualité. Pour les clients à problème, je négocie un échéancier et je limite les expéditions. Les retards de mon portefeuille restent sous 3 % du chiffre d’affaires. »",
+      "topic": "créances clients"
+    },
+    {
+      "id": "tenders",
+      "kind": "professional",
+      "question": "Comment répondez-vous aux appels d’offres et aux demandes de proposition de grands clients ?",
+      "checks": "Savez-vous remporter des achats formalisés au-delà d’envoyer un prix ?",
+      "strong": "« Si je sais à l’avance qu’un appel d’offres se prépare, j’essaie d’éclairer le cahier des charges : je rencontre le client et je clarifie ses critères, dans le respect des règles. La réponse est construite sur les critères de notation, pas sur notre offre standard, avec prix, délai, garanties et références. Sur mes dix derniers appels d’offres, j’en ai gagné quatre, et pour les autres j’ai demandé un retour et corrigé mon approche. »",
+      "topic": "appels d’offres et propositions"
+    },
+    {
+      "id": "forecast",
+      "kind": "professional",
+      "question": "Comment prévoyez-vous les ventes trimestrielles de votre portefeuille ?",
+      "checks": "Votre résultat est-il prévisible pour votre responsable et la finance ?",
+      "strong": "« Pour chaque client, je prends un an d’historique de commandes, la saisonnalité, les projets connus et les risques. Trois scénarios : central, optimiste et prudent. Chaque mois, je compare le réel au plan, j’explique les écarts et j’ajuste les actions. L’an dernier, ma prévision trimestrielle ne s’est pas écartée de plus de 7 % du réalisé. »",
+      "topic": "prévision et plan de vente"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Quelle rémunération visez-vous et que pensez-vous d’une prime liée au chiffre d’affaires des clients ?",
+      "checks": "Vos attentes sont-elles réalistes et comprenez-vous le système de variable ?",
+      "strong": "« Pour ce type de poste, je tiens à un fixe solide et à une prime liée à la rentabilité, pas seulement au volume. Je donne une fourchette appuyée sur les fourchettes publiées pour mon niveau et sur mes résultats : le chiffre d’affaires du portefeuille et sa croissance sur deux ans. Je demande à voir l’évolution du portefeuille chez la personne précédente pour juger du réalisme de l’objectif. Les fourchettes par métier figurent sur la page des salaires. »",
+      "weak": "« Autant qu’avant, plus ce que vous voudrez bien ajouter. »"
+    },
+    {
+      "id": "why-kam",
+      "kind": "motivation",
+      "question": "Pourquoi les comptes clés plutôt que la conquête ?",
+      "checks": "Comprenez-vous la spécificité du poste et la relation longue vous convient-elle ?",
+      "strong": "« J’aime être responsable d’un portefeuille important sur plusieurs années et voir la relation grandir. J’ai fait de la conquête pendant trois ans et je sais ce que coûte un client, d’où la valeur que j’accorde à la fidélisation. Dans les comptes clés, la stratégie et les négociations à plusieurs interlocuteurs me correspondent davantage que le volume de nouvelles signatures. »",
+      "weak": "« Je cherche un travail tranquille avec des clients déjà acquis. »"
+    },
+    {
+      "id": "biggest-deal",
+      "kind": "experience",
+      "question": "Parlez-moi du plus gros contrat que vous ayez signé ou renouvelé.",
+      "checks": "Ampleur des responsabilités et rôle réel.",
+      "strong": "« Un contrat annuel de 2 millions d’euros avec une enseigne nationale. La négociation a duré quatre mois, avec les achats, les juristes et le directeur commercial du client. J’ai préservé le prix en acceptant un délai de paiement plafonné et un contrat de deux ans. Ma part : les calculs, les validations internes et la conduite des réunions avec le client. »"
+    },
+    {
+      "id": "conflict-client",
+      "kind": "experience",
+      "question": "Racontez un conflit avec un client et la façon dont vous l’avez réglé.",
+      "checks": "Capacité à préserver la relation sous pression.",
+      "strong": "« Un client a reçu un lot défectueux et exigeait une indemnisation et la résiliation. J’ai rejoint son entrepôt le jour même, j’ai contrôlé le lot avec son spécialiste, convenu d’un remplacement sous trois jours et d’une remise sur le lot suivant. La résiliation a été évitée et nous avons ensuite renforcé notre contrôle pour que les défauts n’atteignent plus le client. »"
+    },
+    {
+      "id": "crm",
+      "kind": "professional",
+      "question": "Dans quels outils suivez-vous les clients et comment rendez-vous compte ?",
+      "checks": "Rigueur du suivi et capacité à montrer les données.",
+      "strong": "« J’ai travaillé avec Salesforce, HubSpot et SAP. Chaque rendez-vous et chaque engagement sont saisis dans le CRM le jour même. Le lundi, j’envoie à mon responsable un point court : chiffre d’affaires par rapport au plan, changements sur chaque compte clé, risques et ce que j’attends de la direction. N’importe quel collègue peut ouvrir une fiche et comprendre la situation. »",
+      "topic": "CRM et suivi client"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Pourquoi voulez-vous travailler avec nos comptes clés ?",
+      "checks": "Comprenez-vous le marché et les clients de l’entreprise ?",
+      "strong": "« Vous fournissez des équipements à de grandes enseignes et j’ai sept ans d’expérience avec la distribution dans une catégorie voisine. Je connais leurs achats et leurs calendriers et je peux passer vite aux sujets concrets. Vous comptez lancer une nouvelle gamme, et j’ai envie de participer à son déploiement chez les clients. »"
+    },
+    {
+      "id": "new-contact",
+      "kind": "experience",
+      "question": "Comment avez-vous repris un portefeuille de comptes clés à la suite d’un collègue ?",
+      "checks": "Savez-vous entrer vite dans des relations existantes sans perdre la confiance ?",
+      "strong": "« Les deux premières semaines, j’ai étudié l’historique de chaque client : contrats, litiges, livraisons. Mon prédécesseur et mon responsable m’ont présenté. En rendez-vous, je n’ai promis aucun changement, j’ai demandé ce qui marchait et ce qui ne marchait pas. Au bout de 30 jours, j’ai remis un plan par client et trois risques identifiés. Aucun client n’est parti la première année. »"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Qu’est-ce qui détermine en premier lieu qu’un client est stratégique ?",
+      "options": [
+        "Sa contribution au chiffre d’affaires et à la marge, ainsi que son potentiel",
+        "Il réclame de l’attention plus fort que les autres",
+        "Il travaille avec nous depuis longtemps"
+      ],
+      "correct": 0,
+      "explain": "Un compte clé apporte une part significative du revenu ou de la marge, ou a un potentiel de croissance. L’ancienneté et le bruit ne prouvent rien."
+    },
+    {
+      "question": "Un client exige une remise et menace de partir. La meilleure première réaction ?",
+      "options": [
+        "Accepter aussitôt pour conserver le chiffre",
+        "Vérifier qu’une offre concurrente existe et proposer un échange contre du volume ou de la durée",
+        "Refuser et compter sur sa fidélité"
+      ],
+      "correct": 1,
+      "explain": "Il faut d’abord savoir si la menace est réelle, puis négocier par échange et non par concessions unilatérales."
+    },
+    {
+      "question": "Pourquoi avoir des contacts à plusieurs niveaux chez le client ?",
+      "options": [
+        "Pour être invité à davantage d’événements",
+        "Pour que le départ d’une personne ne rompe pas la relation",
+        "Pour contourner les achats"
+      ],
+      "correct": 1,
+      "explain": "Si vous ne connaissez qu’une personne, son départ ou un changement de priorités peut arrêter la collaboration."
+    },
+    {
+      "question": "Que fait un bon Key Account Manager face à un retard de paiement d’un compte clé ?",
+      "options": [
+        "Il attend que le client paie de lui-même",
+        "Il arrête toutes les livraisons sans discussion",
+        "Il cherche la cause, convient d’un échéancier et contrôle les expéditions"
+      ],
+      "correct": 2,
+      "explain": "Le retard peut venir des pièces, du budget ou d’un litige. Le dialogue et un échéancier préservent la relation et l’argent."
+    },
+    {
+      "question": "Comment répondre au mieux à une question sur vos résultats ?",
+      "options": [
+        "J’ai toujours atteint mes objectifs",
+        "Un portefeuille de 12 clients en hausse de 22 % sur un an, moins de 3 % de retards et aucun compte clé perdu",
+        "J’ai de bonnes relations avec tous mes clients"
+      ],
+      "correct": 1,
+      "explain": "Croissance, retards et rétention chiffrés montrent comment vous pilotez un portefeuille. Les affirmations générales sont invérifiables."
+    }
+  ]
+}

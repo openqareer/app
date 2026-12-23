@@ -1,0 +1,203 @@
+{
+  "slug": "solutions-architect",
+  "label": "Solution Architect",
+  "questions": [
+    {
+      "id": "requirements",
+      "kind": "professional",
+      "question": "Wie erheben Sie Anforderungen und machen daraus eine Architekturentscheidung?",
+      "checks": "Ob Sie den Geschäftsbedarf von der gewünschten Technologie unterscheiden und Randbedingungen festhalten.",
+      "strong": "„Ich beginne beim Geschäftsziel und bei messbaren Anforderungen: Last, Verfügbarkeit, Termine, Budget, Regulatorik. Die nichtfunktionalen Anforderungen halte ich gesondert fest, etwa 99,9 % Verfügbarkeit und höchstens 300 ms Antwortzeit bei 95 % der Anfragen. Dann schlage ich zwei bis drei Varianten mit ihren Kompromissen vor und empfehle eine, damit bewusst entschieden werden kann.“",
+      "weak": "„Ich nehme die Wünsche des Auftraggebers und suche die modernsten Technologien aus.“",
+      "topic": "Anforderungsanalyse"
+    },
+    {
+      "id": "architecture-design",
+      "kind": "professional",
+      "question": "Erzählen Sie, wie Sie die Architektur eines neuen Systems entwerfen",
+      "checks": "Ob Sie ganzheitlich vorgehen: Komponenten, Daten, Integrationen, Deployment.",
+      "strong": "„Zuerst Kontext und Systemgrenzen, dann die zentralen Komponenten und Datenflüsse, dann Deployment und Betrieb. Zu jeder wichtigen Entscheidung schreibe ich ein ADR: welche Optionen es gab, warum diese gewählt wurde, unter welchen Bedingungen wir sie überprüfen. Die Diagramme erstelle ich nach dem C4-Modell auf drei Ebenen, damit Business und Entwicklung sie verstehen.“",
+      "topic": "Architekturentwurf"
+    },
+    {
+      "id": "monolith-vs-micro",
+      "kind": "professional",
+      "question": "Monolith oder Microservices: Wie treffen Sie diese Entscheidung?",
+      "checks": "Ob Sie sich auf den Kontext stützen und nicht auf die Mode.",
+      "strong": "„Ich schaue auf Teamgröße, Release-Häufigkeit, Lastunterschiede zwischen Systemteilen und die Reife des Betriebs. Bei zehn Entwicklern und einem Produkt würde ich einen modularen Monolithen mit klaren Grenzen wählen und Services nach Bedarf herauslösen. Microservices braucht man, wenn sich Teams beim Release behindern oder Teile unterschiedlich skalieren müssen.“",
+      "weak": "„Microservices sind immer besser, das ist der moderne Ansatz.“",
+      "topic": "Microservices und verteilte Systeme"
+    },
+    {
+      "id": "integration",
+      "kind": "professional",
+      "question": "Wie entwerfen Sie die Integration zwischen Systemen, besonders mit externen und Altsystemen?",
+      "checks": "Ob Sie Integrationsmuster und die Risiken enger Kopplung kennen.",
+      "strong": "„Den Weg wähle ich nach Anforderungen an Latenz und Zuverlässigkeit: synchrones REST oder gRPC, wo sofort eine Antwort nötig ist, eine Queue wie Kafka oder RabbitMQ, wo Zustellung und Entkopplung zählen. Vor ein Altsystem setze ich eine Adapterschicht, damit sich seine Eigenheiten nicht in der Landschaft ausbreiten. Idempotenz und begrenzte Wiederholversuche plane ich immer ein.“",
+      "topic": "Integrationen und APIs"
+    },
+    {
+      "id": "cloud",
+      "kind": "professional",
+      "question": "Welche Erfahrung haben Sie mit Cloud-Lösungen und wie wählen Sie zwischen Cloud und eigenen Servern?",
+      "checks": "Ob Sie Kosten, Anbieterabhängigkeit und Anforderungen an die Daten bewerten.",
+      "strong": "„Ich habe mit AWS und Azure gearbeitet und Lösungen auf Kubernetes und Managed Databases entworfen. Ich entscheide nach Total Cost of Ownership über drei Jahre, Anforderungen an die Datenhaltung und Lock-in-Risiko. Bei personenbezogenen Daten prüfe ich Speicherort und Auftragsverarbeitung nach DSGVO. Die Infrastruktur beschreibe ich als Code mit Terraform, damit Umgebungen reproduzierbar sind.“",
+      "topic": "Cloud-Plattformen"
+    },
+    {
+      "id": "nfr",
+      "kind": "professional",
+      "question": "Wie verankern Sie Skalierbarkeit, Ausfallsicherheit und Performance in der Architektur?",
+      "checks": "Ob Sie Qualitätsmerkmale verstehen und überprüfen können, statt sie nur zu behaupten.",
+      "strong": "„Für jedes Merkmal formuliere ich ein messbares Ziel und ein Prüfverfahren. Skalierbarkeit: Lasttest mit dreifachem Aufkommen. Ausfallsicherheit: Redundanz, vierteljährlicher Restore-Test und Übungen mit abgeschaltetem Knoten. Performance: Caching und Indizes dort, wo Profiling Engpässe zeigt, nicht vorsorglich.“",
+      "weak": "„Wir stellen mehr Server hin und ergänzen einen Cache.“",
+      "topic": "Last und Ausfallsicherheit"
+    },
+    {
+      "id": "security",
+      "kind": "professional",
+      "question": "Wie berücksichtigen Sie Informationssicherheit beim Lösungsentwurf?",
+      "checks": "Ob Sie Sicherheit von Beginn an einplanen und nicht nach dem Start.",
+      "strong": "„Ich beginne mit dem Bedrohungsmodell: welche Daten und wer an sie heranwill. Ich plane Zugriff nach dem Least-Privilege-Prinzip, Verschlüsselung bei Speicherung und Übertragung, Secrets in einem Tresor und Audit-Logs. Bei personenbezogenen Daten berücksichtige ich die DSGVO und den Speicherort. Sicherheitsprüfungen kommen in die Pipeline und nicht erst ans Ende.“",
+      "topic": "Sicherheit und Daten"
+    },
+    {
+      "id": "data-storage",
+      "kind": "professional",
+      "question": "Wie wählen Sie den Datenspeicher zur Aufgabe?",
+      "checks": "Ob Sie den Unterschied zwischen relationalen, dokumentenorientierten, spaltenorientierten Lösungen und Caches kennen.",
+      "strong": "„Ich wähle nach Zugriffsmuster und Konsistenzanforderungen. Transaktionale Daten mit strenger Integrität: PostgreSQL. Volltextsuche: Elasticsearch. Heißer Cache und Sessions: Redis. Analytische Abfragen: ClickHouse oder ein spaltenorientiertes Warehouse. Eine neue Datenbank führe ich nicht ein, wenn eine vorhandene die Aufgabe löst, denn jede neue Technologie bringt auch Betrieb mit.“",
+      "topic": "Datenbanken und Speicher"
+    },
+    {
+      "id": "devops",
+      "kind": "professional",
+      "question": "Wie arbeiten Sie mit Entwicklung und Betrieb, damit die Architektur wirklich umgesetzt wird?",
+      "checks": "Ob Sie ohne Weisungsbefugnis Einfluss nehmen und die Lösung nach der Freigabe begleiten.",
+      "strong": "„Ich bespreche Entscheidungen vor der Freigabe mit den Team Leads und präsentiere kein fertiges Ergebnis. Wir einigen uns auf Prinzipien und wenige Standards, den Rest überlasse ich den Teams. Nach dem Start bin ich bei Reviews wichtiger Änderungen dabei und gleiche quartalsweise das reale System mit dem Entwurf ab. Umgeht ein Team eine Entscheidung, kläre ich zuerst, wo sie stört, und ändere sie bei Bedarf.“",
+      "weak": "„Ich genehmige die Architektur, die Teams setzen sie um.“",
+      "topic": "CI/CD und DevOps"
+    },
+    {
+      "id": "tradeoffs",
+      "kind": "professional",
+      "question": "Erzählen Sie von einer Architekturentscheidung, die Sie später zurückgenommen oder geändert haben",
+      "checks": "Reife: ob Sie Fehler eingestehen und daraus lernen.",
+      "strong": "„Wir haben den Benachrichtigungsdienst ausgegliedert, weil wir Wachstum erwarteten, das nicht kam. Er brauchte eigenes Deployment, Monitoring und Rufbereitschaft bei minimaler Last. Nach einem halben Jahr haben wir ihn ins Hauptmodul zurückgeholt. Seitdem knüpfe ich das Herauslösen eines Service an eine konkrete Lastschwelle oder einen Bedarf des Teams, nicht an eine Vermutung.“",
+      "weak": "„Meine Entscheidungen waren immer richtig, die Probleme lagen an der Umsetzung.“"
+    },
+    {
+      "id": "stakeholders",
+      "kind": "professional",
+      "question": "Wie erklären Sie dem Business und der Geschäftsführung eine Architekturentscheidung?",
+      "checks": "Ob Sie eine technische Wahl in Kosten, Risiken und Termine übersetzen.",
+      "strong": "„Ich rede nicht über Technologien, sondern über Folgen: Variante A kostet in der Entwicklung 20 % mehr, trägt aber das fünffache Wachstum ohne Umbau. Variante B ist zwei Monate schneller, verlangt aber in einem Jahr eine teilweise Neuentwicklung. Ich zeige ein Schema auf einer Seite und eine Risikotabelle und bitte um eine Entscheidung bis zu einem klaren Termin.“",
+      "topic": "Stakeholder-Kommunikation"
+    },
+    {
+      "id": "presales",
+      "kind": "professional",
+      "question": "Wie wirken Sie an Angeboten für Kunden und an der Schätzung von Aufwand und Kosten mit?",
+      "checks": "Ob Sie ehrlich schätzen und Risiken berücksichtigen.",
+      "strong": "„Ich zerlege die Lösung in große Blöcke, schätze jeden mit Bandbreite statt mit einer Zahl und halte Risiken und Annahmen schriftlich fest. Auf die Summe kommt je nach Unsicherheit ein Puffer von 15 bis 25 %. Sind die Anforderungen unklar, schlage ich eine bezahlte Analysephase vor statt eines Festpreises ins Blaue.“",
+      "topic": "Presales und Schätzung"
+    },
+    {
+      "id": "tech-debt",
+      "kind": "professional",
+      "question": "Wie entscheiden Sie, was mit einem Altsystem geschieht: neu schreiben, modernisieren oder behalten?",
+      "checks": "Ob Sie technische Schulden über Kosten und Risiko bewerten.",
+      "strong": "„Ich berechne, was das Behalten kostet: wie viel Zeit das Team für Wartung braucht, wie viele Störungen es pro Quartal gibt, was die Weiterentwicklung blockiert. Das vergleiche ich mit den Kosten einer schrittweisen Migration. Eine komplette Neuentwicklung wähle ich fast nie, sondern nutze den Strangler-Ansatz: Funktionen einzeln hinter eine Schnittstelle legen und den alten Teil abschalten, wenn der neue läuft. Erste Ergebnisse sieht man innerhalb eines Quartals.“",
+      "weak": "„Alten Code muss man komplett neu schreiben.“",
+      "topic": "Migration und Modernisierung"
+    },
+    {
+      "id": "hard-project",
+      "kind": "experience",
+      "question": "Erzählen Sie vom komplexesten Projekt, in dem Sie die Architektur verantwortet haben",
+      "checks": "Umfang, Ihre Rolle und das Ergebnis.",
+      "strong": "„Eine Plattform für die Auftragsabwicklung dreier Vertriebsbereiche mit zusammen rund 800 Anfragen pro Sekunde in der Spitze. Ich habe den Schnitt in sechs Services, das Event-Schema und die Migration vom Monolithen in neun Monaten ohne Verkaufsstopp entworfen. Nach dem Start halbierte sich die Antwortzeit, und statt eines Releases im Monat gab es mehrere pro Woche.“"
+    },
+    {
+      "id": "disagreement",
+      "kind": "experience",
+      "question": "Erzählen Sie von einem Fall, in dem Sie mit Team oder Leitung bei der Architektur nicht einig waren",
+      "checks": "Ob Sie mit Argumenten für Ihre Position eintreten und fremde Entscheidungen annehmen können.",
+      "strong": "„Die Leitung wollte eine fertige Plattform einsetzen, ich hielt sie für unsere Szenarien für ungeeignet. Ich habe in einer Woche einen Prototyp mit echten Daten gebaut und Messwerte gezeigt. Die Plattform hielt bei doppelter Planlast nicht stand, und wir wählten einen anderen Weg. In einem anderen Fall haben meine Argumente nicht überzeugt: Ich habe die Entscheidung mitgetragen, die Risiken dokumentiert und verfolgt.“",
+      "weak": "„Ich habe immer recht, also wurde alles nach meiner Meinung entschieden.“"
+    },
+    {
+      "id": "why-architect",
+      "kind": "motivation",
+      "question": "Warum sind Sie in die Architektur gegangen, statt in der Entwicklung zu bleiben oder ins Management zu wechseln?",
+      "checks": "Eine bewusste Rollenwahl.",
+      "strong": "„Mich reizen Entscheidungen, die mehrere Teams und das Produkt über Jahre prägen, und die Verantwortung für ihre Folgen. Personalführung mit Einstellung und Beurteilung interessiert mich weniger. Mir ist wichtig, in der Technik zu bleiben und zugleich mit dem Business zu arbeiten.“"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "Was reizt Sie an unserem Unternehmen und an der Aufgabe?",
+      "checks": "Ob Sie den technischen Kontext des Unternehmens und Ihren Nutzen verstehen.",
+      "strong": "„Sie gehen von einem Monolithen zu mehreren Produktteams über, genau die Aufgabe, die ich an meiner letzten Stelle gelöst habe. Mich reizt, das in einem anderen Maßstab zu tun. Ich habe Ihren Technikblog gelesen und sehe, dass der Stack dem nahekommt, mit dem ich arbeite.“"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welche Gehaltsvorstellung haben Sie?",
+      "checks": "Ob Sie den Markt kennen und die Vergütung mit der Tragweite der Entscheidungen verbinden.",
+      "strong": "Nennen Sie eine Spanne, gestützt auf die Größe der Systeme, die Sie verantwortet haben, die Zahl der Teams und Ihre Erfahrung im Stack. Stellt man Sie vor die Wahl zwischen Rolle und Vergütung, klären Sie den Verantwortungsbereich: Hinter derselben Bezeichnung können verschiedene Aufgaben stehen. Gehaltsspannen zum Beruf finden Sie auf der Gehaltsseite."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Ein Team aus acht Entwicklern, ein Produkt, ein Release im Monat. Welche Architektur wählen Sie?",
+      "options": [
+        "Microservices, weil das modern ist",
+        "Einen modularen Monolithen mit klaren Grenzen und Services erst bei echtem Bedarf",
+        "Ein Backend ohne Aufteilung in Module"
+      ],
+      "correct": 1,
+      "explain": "Microservices erhöhen die Komplexität im Betrieb. Für ein kleines Team ist ein Monolith mit Grenzen einfacher und günstiger."
+    },
+    {
+      "question": "Wie hält man eine wichtige Architekturentscheidung am besten fest?",
+      "options": [
+        "Mündlich im Meeting vereinbaren",
+        "Als ADR: Optionen, Wahl, Gründe und Bedingungen für die Überprüfung",
+        "Als Kommentar im Code"
+      ],
+      "correct": 1,
+      "explain": "Ein ADR bewahrt den Kontext der Entscheidung. Nach einem Jahr weiß niemand mehr, warum so entschieden wurde."
+    },
+    {
+      "question": "Der Auftraggeber sagt: „Wir brauchen hohe Verfügbarkeit.“ Was tun Sie?",
+      "options": [
+        "Einen Reserveserver aufstellen",
+        "Das messbare Ziel klären: 99,9 % oder 99,99 %, zulässige Ausfallzeit, Kosten jeder Variante",
+        "100 % zusagen"
+      ],
+      "correct": 1,
+      "explain": "Ohne Zahl lässt sich weder entwerfen noch prüfen. Jede weitere Neun verteuert die Lösung deutlich."
+    },
+    {
+      "question": "Ein großes Altsystem muss ersetzt werden. Welcher Ansatz ist vernünftiger?",
+      "options": [
+        "Die Entwicklung stoppen und alles neu schreiben",
+        "Funktionen schrittweise hinter eine Schnittstelle legen und alten Code abschalten, wenn der neue läuft",
+        "Alles für immer so lassen"
+      ],
+      "correct": 1,
+      "explain": "Die schrittweise Ablösung senkt das Risiko und liefert schnell Ergebnisse. Eine Neuentwicklung zieht sich oft hin und verliert Fachwissen."
+    },
+    {
+      "question": "Wie erklären Sie der Leitung die Wahl zwischen zwei Lösungsvarianten?",
+      "options": [
+        "Die Technologien jeder Variante ausführlich beschreiben",
+        "Kosten, Termine und Risiken beider Varianten und Ihre Empfehlung zeigen",
+        "Die Leitung ohne Erläuterung wählen lassen"
+      ],
+      "correct": 1,
+      "explain": "Die Leitung braucht die Folgen: Geld, Termine und Risiken. Eine Liste von Technologien erleichtert die Entscheidung nicht."
+    }
+  ]
+}

@@ -1,0 +1,205 @@
+{
+  "slug": "operations-manager",
+  "label": "Operations Manager",
+  "questions": [
+    {
+      "id": "process-improvement",
+      "kind": "professional",
+      "question": "Erzählen Sie von einem Prozess, den Sie verbessert haben. Womit haben Sie begonnen und was hat sich geändert?",
+      "checks": "Ob Sie den Engpass anhand von Daten finden und eine Verbesserung bis zum Ergebnis bringen.",
+      "strong": "„Bestellungen durchliefen drei Freigaben, die Bearbeitung dauerte im Schnitt 26 Stunden. Ich habe gemessen, wo eine Bestellung liegt: 70 % der Zeit wartete sie auf eine Unterschrift. Wir haben eine Freigabe für Bestellungen bis zu einem Limit gestrichen und den Rest mit Verantwortlichen in einen gemeinsamen Kanal verlegt. Die Zeit sank auf 9 Stunden, die Kundenbeschwerden halbierten sich.“",
+      "weak": "„Ich habe alles optimiert und Ordnung geschaffen.“",
+      "topic": "Prozessoptimierung"
+    },
+    {
+      "id": "kpi",
+      "kind": "professional",
+      "question": "Mit welchen Kennzahlen steuern Sie den operativen Betrieb?",
+      "checks": "Ob Sie die Arbeit über Zahlen sehen und nicht über Gefühl.",
+      "strong": "„Durchlaufzeit, Termintreue, Fehler- und Wiederanfragenquote, Kosten je Vorgang. Jede Woche sehe ich mir mit dem Team das Dashboard an: Liegt die Termintreue unter 95 %, klären wir die Ursachen noch am selben Tag und nicht am Monatsende.“",
+      "weak": "„Hauptsache, die Kunden sind zufrieden.“",
+      "topic": "KPIs und Kennzahlen"
+    },
+    {
+      "id": "budget",
+      "kind": "professional",
+      "question": "Wie steuern Sie das Bereichsbudget und senken Kosten?",
+      "checks": "Ob Sie das Geld im Betrieb verstehen und ohne Qualitätsverlust sparen können.",
+      "strong": "„Ich führe das Budget nach Positionen: Personal, Miete, Dienstleister, Logistik. Monatlich vergleiche ich Soll und Ist und analysiere Abweichungen über 5 %. Ich habe den Vertrag mit dem Spediteur neu verhandelt und einen Teil der Sendungen auf einen anderen Tarif verlegt, die Logistikkosten sanken um 12 % bei gleichen Laufzeiten.“",
+      "topic": "Budget und Kosten"
+    },
+    {
+      "id": "team-management",
+      "kind": "professional",
+      "question": "Wie organisieren Sie die Arbeit des Teams und kontrollieren die Ergebnisse?",
+      "checks": "Ob Sie über Ziele und Regelmäßigkeit führen und nicht jeden Schritt kontrollieren.",
+      "strong": "„Jede Schichtleitung und Fachkraft hat Quartalsziele mit Zahlen. Einmal pro Woche gibt es eine kurze Ergebnisrunde, einmal im Monat ein Einzelgespräch. Fällt eine Kennzahl, kläre ich zuerst die Ursache, ob Auslastung, Werkzeug oder Schulung, und erst danach spreche ich über Konsequenzen.“",
+      "weak": "„Ich bin eine strenge Führungskraft und habe alles unter Kontrolle.“",
+      "topic": "Teamführung"
+    },
+    {
+      "id": "vendors",
+      "kind": "professional",
+      "question": "Wie wählen Sie Dienstleister und Lieferanten aus und was tun Sie, wenn sie Termine reißen?",
+      "checks": "Ob Sie externe Partner und Verträge steuern können.",
+      "strong": "„Ich vergleiche mindestens drei nach Preis, Lieferzeit und Referenzen und verlange immer eine Probelieferung. Im Vertrag halte ich SLAs und Vertragsstrafen fest. Für kritische Positionen habe ich einen Zweitlieferanten mit 20 % Anteil. Als ein Dienstleister zweimal in Folge nicht lieferte, habe ich einen Teil des Volumens auf den Zweiten verlegt und mit dem ersten die Ursachen geklärt.“",
+      "topic": "Lieferanten- und Dienstleistersteuerung"
+    },
+    {
+      "id": "incident",
+      "kind": "professional",
+      "question": "Ein Kernprozess steht: Lager, Linie oder Service. Was tun Sie in der ersten Stunde?",
+      "checks": "Wie Sie unter Druck handeln und Wiederholungen verhindern.",
+      "strong": "„Erstens das Ausmaß erfassen, wie viele Aufträge und Kunden betroffen sind, und eine Person für die Lösung benennen. Zweitens Kunden und angrenzende Abteilungen informieren, ohne auf Nachfragen zu warten. Drittens einen Workaround schaffen. Innerhalb von drei Tagen nach der Wiederherstellung analysiere ich die Ursachen ohne Schuldzuweisung und schließe sie mit terminierten Maßnahmen.“",
+      "weak": "„Ich stürze mich selbst auf das Problem, bis alles wieder läuft.“",
+      "topic": "Störungsmanagement und Betriebskontinuität"
+    },
+    {
+      "id": "automation",
+      "kind": "professional",
+      "question": "Welche Systeme und Werkzeuge nutzen Sie zur Steuerung des Betriebs?",
+      "checks": "Ob Sie auf Systeme und Automatisierung setzen oder alles in Tabellen führen.",
+      "strong": "„Ich arbeite mit SAP für Aufträge und Bestände und mit Jira für Aufgaben, Berichte baue ich in Excel und Power BI. Die manuelle Bestandsführung aus Tabellen habe ich ins ERP mit Anbindung ans Dashboard überführt: Verwechslungen im Lager sanken von 6 auf 1 %, und beim Monatsabschluss haben wir zwei Tage gewonnen.“",
+      "topic": "ERP-Systeme und Automatisierung"
+    },
+    {
+      "id": "regulations",
+      "kind": "professional",
+      "question": "Wie beschreiben und führen Sie Arbeitsanweisungen ein, die auch befolgt werden?",
+      "checks": "Ob Sie das Wissen einer Person in einen Prozess übersetzen, der ohne Sie läuft.",
+      "strong": "„Die Anweisung schreibe ich zusammen mit denen, die sie ausführen: eine Seite, Schritte und Zuständigkeiten, am Ende eine Checkliste. Ich schule die Schicht an echten Fällen und prüfe nach zwei Wochen an einer Stichprobe von zehn Vorgängen. Wird ein Schritt umgangen, ist er überflüssig oder unpraktisch, und ich ändere ihn. Wo nötig, ist der Betriebsrat eingebunden.“",
+      "weak": "„Ich habe eine Anleitung geschrieben und an alle verschickt.“",
+      "topic": "Standards und Arbeitsanweisungen"
+    },
+    {
+      "id": "cross-functional",
+      "kind": "professional",
+      "question": "Wie einigen Sie sich mit angrenzenden Abteilungen wie Vertrieb, Finanzen und Einkauf?",
+      "checks": "Ob Sie ohne direkte Weisungsbefugnis Ergebnisse erreichen.",
+      "strong": "„Der Vertrieb hatte Kunden Termine zugesagt, die das Lager nicht halten konnte. Ich habe mit Daten gezeigt, dass 30 % der Terminbrüche auf Bestellungen nach 16 Uhr entfallen. Wir haben einen Annahmeschluss und eine Vorrangspur für Eilaufträge vereinbart. Die Terminbrüche haben sich halbiert, und es gab weniger Konflikte.“",
+      "topic": "Zusammenarbeit mit anderen Abteilungen"
+    },
+    {
+      "id": "hiring",
+      "kind": "professional",
+      "question": "Wie gewinnen und schulen Sie operatives Personal und Schichtleitungen?",
+      "checks": "Ob Sie ein Team aufbauen und halten können.",
+      "strong": "„Für operative Stellen nutze ich eine kurze Praxisauswahl: eine 20-minütige Aufgabe statt eines langen Gesprächs. Neue bekommen für die ersten zwei Wochen einen Mentor, und ich prüfe die Ergebnisse wochenweise. Die Fluktuation in der Probezeit ist von 30 auf 15 % gesunken, seit wir Mentoren eingeführt und die Bedingungen in der Stellenanzeige ehrlich beschrieben haben.“",
+      "topic": "Recruiting und Schulung"
+    },
+    {
+      "id": "capacity",
+      "kind": "professional",
+      "question": "Wie planen Sie Auslastung und Personalbedarf bei saisonalen Spitzen?",
+      "checks": "Ob Sie Ressourcen vorausschauend planen.",
+      "strong": "„Ich nehme die Wochendaten der Vorjahre und die Absatzprognose, berechne den Personalbedarf in der Spitze und plane 10 % Puffer ein. Zwei Monate vorher vereinbare ich Kontingente mit einem Zeitarbeitsunternehmen und schule eine Reserve aus Nachbarabteilungen. Die letzte Spitze haben wir ohne Überstunden und ohne Einbruch der Termintreue geschafft.“",
+      "weak": "„In der Spitze kommen alle und arbeiten mehr.“",
+      "topic": "Kapazitätsplanung"
+    },
+    {
+      "id": "quality",
+      "kind": "professional",
+      "question": "Wie kontrollieren Sie die Qualität und was tun Sie, wenn die Fehlerquote steigt?",
+      "checks": "Ob Sie Fehlerursachen sehen und systematisch beseitigen.",
+      "strong": "„Ich ziehe jede Woche eine Stichprobe von Vorgängen und ermittle die Fehlerquote nach Arten. Als die Retouren von 2 auf 5 % stiegen, zeigte sich, dass 60 % der Fehler an einem Verpackungsschritt entstanden. Wir haben die Checkliste geändert und die Schicht geschult, nach einem Monat lagen die Retouren wieder bei 2 %.“",
+      "topic": "Qualitätsmanagement"
+    },
+    {
+      "id": "hard-case",
+      "kind": "experience",
+      "question": "Erzählen Sie von der schwierigsten Situation in Ihrer operativen Arbeit",
+      "checks": "Reife und Verantwortung: wie Sie handeln, wenn nichts nach Plan läuft.",
+      "strong": "„Kurz vor der Saison ließ ein Lieferant eine große Lieferung platzen, während der Vertrieb den Kunden bereits Termine zugesagt hatte. In einem Tag habe ich Ersatz bei zwei anderen Lieferanten gefunden, für einen Teil der Aufträge Teillieferungen mit den Kunden vereinbart und der Leitung täglich berichtet. 92 % der Aufträge gingen pünktlich raus, wir verloren einen kleinen statt mehrerer großer Kunden.“"
+    },
+    {
+      "id": "team-conflict",
+      "kind": "experience",
+      "question": "Erzählen Sie von einem Fall, in dem Sie sich von einer starken, aber problematischen Person trennen mussten",
+      "checks": "Ob Sie schwere Personalentscheidungen treffen und das Team halten.",
+      "strong": "„Eine erfahrene Schichtleitung erreichte den Plan, aber das Team lief ihr davon: In einem halben Jahr gingen vier. Ich habe zweimal mit Fakten gesprochen, einen Mentor und eine Frist für Veränderungen angeboten. Es besserte sich nichts, und wir haben uns einvernehmlich getrennt. Die Fluktuation in der Schicht halbierte sich im folgenden Quartal, der Plan wurde gehalten.“",
+      "weak": "„Ich kündige nie: Bei mir sind alle Mitarbeiter hervorragend.“"
+    },
+    {
+      "id": "why-ops",
+      "kind": "motivation",
+      "question": "Warum haben Sie sich für Operations entschieden?",
+      "checks": "Ob echtes Interesse an Prozessen und Ergebnissen besteht und die Position kein Zufall ist.",
+      "strong": "„Ich sehe gern, wie Ordnung im Prozess zu Geld und Ruhe im Team wird. Am spannendsten ist der Moment, in dem die Zahlen bestätigen, dass eine Änderung gewirkt hat. Ich möchte das in einem Unternehmen tun, in dem Operations der Kern des Produkts ist, so wie bei Ihnen.“"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Warum suchen Sie eine neue Stelle?",
+      "checks": "Ob Sie zu einer Aufgabe hin wechseln und nicht nur vom Jetzigen weg.",
+      "strong": "„Ich habe die Prozesse an meiner jetzigen Stelle aufgebaut: Die Kennzahlen sind stabil, das Team arbeitet ohne mein tägliches Zutun. Ich möchte einen größeren und komplexeren Maßstab: Sie haben mehrere Standorte und wachsende Umsätze, und eine solche Aufgabe hatte ich noch nicht.“",
+      "weak": "„Die Chefs schätzen mich nicht und zahlen wenig.“"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Was möchten Sie in den ersten drei Monaten an unserem operativen Betrieb ändern?",
+      "checks": "Ob Sie vorbereitet sind und mit Diagnose beginnen statt mit großen Reformen.",
+      "strong": "„Im ersten Monat untersuche ich Prozesse und Zahlen: wo Aufträge liegen, wo Fehler entstehen, was ein Vorgang kostet. Im zweiten wähle ich zwei bis drei Verbesserungen mit schneller Wirkung und stimme sie mit Team und Leitung ab. Bis Ende des dritten zeige ich das erste messbare Ergebnis, etwa kürzere Bearbeitungszeit oder weniger Fehler.“",
+      "weak": "„Ich ändere erst einmal alles, bei Ihnen herrscht sicher Chaos.“"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welche Gehaltsvorstellung haben Sie?",
+      "checks": "Ob Sie den Markt kennen und das Einkommen mit dem Verantwortungsbereich verbinden.",
+      "strong": "Nennen Sie eine Spanne, gestützt auf den Umfang: Zahl der Mitarbeitenden, Budgetvolumen und Umsatz, den Sie verantwortet haben. Klären Sie, welcher Teil variabel ist und wovon er abhängt. Gehaltsspannen zum Beruf finden Sie auf der Gehaltsseite."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Aufträge dauern zu lange. Womit beginnen Sie?",
+      "options": [
+        "Mehr Personal einstellen",
+        "Messen, an welcher Stufe der Auftrag am längsten wartet, und diesen Engpass beseitigen",
+        "Strafen für Verzögerungen einführen"
+      ],
+      "correct": 1,
+      "explain": "Ohne Messung verstärkt man leicht die falsche Stufe. Den Engpass zeigen Daten, nicht das Gefühl."
+    },
+    {
+      "question": "Wie führt man eine neue Arbeitsanweisung am besten ein?",
+      "options": [
+        "Das Dokument an alle verschicken",
+        "Sie mit den Ausführenden schreiben, an Fällen schulen und nach ein paar Wochen stichprobenartig prüfen",
+        "Strafen für Verstöße festlegen"
+      ],
+      "correct": 1,
+      "explain": "Eine Anweisung, an der die Ausführenden mitgewirkt haben und die geprüft wird, wird befolgt. Ein verschicktes Dokument meist nicht."
+    },
+    {
+      "question": "Wie zeigen Sie im Interview das Ergebnis einer Prozessverbesserung?",
+      "options": [
+        "Sagen, dass es viel besser geworden ist",
+        "Die Kennzahl vorher und nachher nennen: Die Bearbeitungszeit sank von 26 auf 9 Stunden",
+        "Erzählen, wie viele Überstunden Sie gemacht haben"
+      ],
+      "correct": 1,
+      "explain": "Zahlen vorher und nachher zeigen den Umfang der Veränderung und Ihre Rolle darin."
+    },
+    {
+      "question": "Der Vertrieb sagt Kunden Termine zu, die das Lager nicht halten kann. Was ist der beste Schritt?",
+      "options": [
+        "Sich bei der Vertriebsleitung beschweren",
+        "Daten zu den Terminbrüchen zeigen und Regeln für Annahmeschluss und Fristen vereinbaren",
+        "Vom Lager mehr Tempo verlangen"
+      ],
+      "correct": 1,
+      "explain": "Daten und gemeinsame Regeln wirken besser als Beschwerden. Weisungsbefugnis über die Nachbarabteilung haben Sie nicht."
+    },
+    {
+      "question": "Was antworten Sie auf die Frage „Was tun Sie in den ersten drei Monaten?“",
+      "options": [
+        "Ich baue alle Prozesse um",
+        "Zuerst analysiere ich Prozesse und Zahlen, wähle dann einige Verbesserungen mit schneller Wirkung und zeige das Ergebnis",
+        "Ich tausche einen Teil des Teams aus"
+      ],
+      "correct": 1,
+      "explain": "Eine starke Bewerbung beginnt mit der Diagnose und verspricht ein messbares Ergebnis statt einer Revolution."
+    }
+  ]
+}

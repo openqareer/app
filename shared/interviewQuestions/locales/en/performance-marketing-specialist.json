@@ -1,0 +1,204 @@
+{
+  "slug": "performance-marketing-specialist",
+  "label": "Performance Marketing Specialist",
+  "questions": [
+    {
+      "id": "channels",
+      "kind": "professional",
+      "question": "Which ad channels have you worked with, and how do you decide where to put budget?",
+      "checks": "Channel experience and choosing by data rather than habit.",
+      "strong": "“Google Ads, Meta, LinkedIn, TikTok and Reddit for some audiences. I choose by audience and cost per target action: a new channel gets a test at 10–15% of the monthly budget with a success criterion of cost per lead no more than 20% above plan. I scale only what stays on plan two weeks running.”",
+      "weak": "“I launch everywhere and see where clicks are cheapest.”",
+      "topic": "ad channels and platforms"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Which metrics matter most to you, and how do you tell a good result from a bad one?",
+      "checks": "Whether you measure business money, not just click-through.",
+      "strong": "“For e-commerce, ROAS and ad spend as a share of revenue; for services, cost per qualified lead and per deal. For subscriptions, CAC against LTV and payback. CTR and CPC are diagnostics, not goals. If ad spend is 18% of revenue against a 15% plan, I go through campaigns group by group and switch off the loss-makers.”",
+      "weak": "“The main thing is low cost per click and high CTR.”",
+      "topic": "metrics: CPA, ROAS, CAC"
+    },
+    {
+      "id": "analytics",
+      "kind": "professional",
+      "question": "How do you set up analytics to see the real return on advertising?",
+      "checks": "Whether you can follow data through to sales and verify tracking.",
+      "strong": "“I tag every ad with UTMs, set up conversions in GA4 through Google Tag Manager and pass leads with an ID into the CRM, plus call tracking for phone leads. I use a full-funnel attribution tool and reconcile with the CRM weekly: if the gap is over 10%, I look for tagging errors or duplicates.”",
+      "weak": "“I check the stats in the ad accounts.”",
+      "topic": "analytics, tagging and attribution"
+    },
+    {
+      "id": "optimization",
+      "kind": "professional",
+      "question": "How do you optimize a campaign that's underperforming?",
+      "checks": "A systematic approach from diagnosis to action.",
+      "strong": "“I walk the funnel: impressions, clicks, leads, sales. Low CTR means checking creative and audience; good clicks but no leads means the landing page and form; many leads but no sales means lead quality and loss reasons. I make one change per group, wait 5–7 days or 30–50 conversions and compare. I add negative keywords and revisit bids and bidding strategies.”",
+      "topic": "campaign optimization and bidding"
+    },
+    {
+      "id": "ab-tests",
+      "kind": "professional",
+      "question": "How do you test creatives, audiences and landing pages?",
+      "checks": "Whether you can design tests and avoid conclusions from chance.",
+      "strong": "“I set the hypothesis and metric in advance and test one factor at a time. Creatives run in one ad set with equal budget until each has 30–50 conversions or has spent 2–3 times the target cost. Pages get an A/B test with a sufficient sample. Results go in a hypothesis log so we don't repeat failures.”",
+      "topic": "A/B testing and conversion"
+    },
+    {
+      "id": "budget",
+      "kind": "professional",
+      "question": "How do you plan and allocate ad budget?",
+      "checks": "Whether you understand media planning and can manage spend through the month.",
+      "strong": "“I start from the lead or sales plan and target cost: budget equals plan times cost. I split across channels by past results and keep 10–15% for tests. Weekly I compare spend and results and reallocate between campaigns if needed. Every Monday my manager gets an end-of-month spend forecast.”",
+      "topic": "budgeting and media planning"
+    },
+    {
+      "id": "creatives",
+      "kind": "professional",
+      "question": "How do you work with creative, and what makes an ad effective?",
+      "checks": "Whether you understand how message, audience and funnel stage connect.",
+      "strong": "“I start with customers' questions and objections from sales and reviews. I write 3–5 message variants: benefit, proof, time limit. For video and banners I brief the designer with a hypothesis and metric. I scale the winners and refresh them after 3–4 weeks, before fatigue sets in, roughly when frequency passes 3–4.”",
+      "topic": "ad creative"
+    },
+    {
+      "id": "retargeting",
+      "kind": "professional",
+      "question": "How do you use retargeting and your customer data?",
+      "checks": "Whether you see retention as well as acquisition.",
+      "strong": "“I build segments by behavior: viewed a product, added to cart, bought a month ago. Each gets its own message and frequency. I upload consented customer lists to ad platforms and build lookalikes from the best customers. Recent buyers are excluded so we don't waste budget. Retargeting is 15–20% of budget and returns 2–3 times more than cold campaigns.”",
+      "topic": "retargeting and CRM marketing"
+    },
+    {
+      "id": "lead-quality",
+      "kind": "professional",
+      "question": "There are plenty of leads, but sales complains about quality. What do you do?",
+      "checks": "Whether you own what happens after the lead, not just before it.",
+      "strong": "“I ask for a CRM export with loss reasons and sources and look by campaign and audience. I add a qualifying question to the form, exclude placements and queries producing junk and send offline conversions back to the platforms so the algorithm optimizes for sales. Weekly I review 20–30 leads with the sales team.”",
+      "weak": "“I explain that my KPI is lead volume.”",
+      "topic": "lead quality and working with sales"
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "What reports do you prepare for a manager or client?",
+      "checks": "Whether you show conclusions and decisions rather than tables.",
+      "strong": "“A one-page weekly report: spend, leads, cost, sales, variance from plan and three actions for the week. Monthly, a channel breakdown with hypotheses and test results. A Looker Studio dashboard refreshes automatically, so my manager only gets conclusions from me.”",
+      "topic": "reporting and dashboards"
+    },
+    {
+      "id": "ad-marking",
+      "kind": "professional",
+      "question": "What do you know about ad policy and privacy rules, and how do you stay compliant?",
+      "checks": "Whether you know the compliance side of advertising and its risks.",
+      "strong": "“Before launch I check the platform's ad policies, especially for restricted categories, and that claims in the creative can be substantiated. Tracking and audience uploads have to respect user consent, so I confirm with legal or privacy colleagues what applies in each market. Paid partnerships are clearly disclosed. These checks are on my launch checklist, and I keep a record of approved creatives.”",
+      "topic": "advertising compliance and privacy"
+    },
+    {
+      "id": "sudden-drop",
+      "kind": "professional",
+      "question": "Campaign results collapse on a Wednesday. What do you do in the first two hours?",
+      "checks": "Composure and an order of checks.",
+      "strong": "“In order: whether campaigns are paused and budget is left, whether ads were disapproved, whether the site and form work, whether tags and conversions dropped out of analytics. Then external causes: holidays, competitor moves, auction changes. If the platform is at fault, I contact support. Within an hour I tell my manager what's known and what I'm checking.”",
+      "topic": "diagnosing performance drops"
+    },
+    {
+      "id": "scaling",
+      "kind": "experience",
+      "question": "Tell me how you scaled a campaign while keeping it efficient",
+      "checks": "Whether you can grow without losing payback.",
+      "strong": "“For an online store spending $10,000 a month with ad costs at 14% of revenue, we got to $30,000 at 17% in four months. I raised budget 20% a week, added audiences and formats and tracked marginal cost separately. When the ratio passed 18% we stopped and pulled budget back to where it still paid off.”"
+    },
+    {
+      "id": "wasted-budget",
+      "kind": "experience",
+      "question": "Tell me about a time budget was wasted. What did you take from it?",
+      "checks": "Maturity in handling mistakes.",
+      "strong": "“I launched a campaign to a broad audience with no exclusions: $2,000 went in a week and the leads were poor. I stopped it on day three after checking with sales. Now I launch with a daily cap, review the first 50 leads with a sales rep and only then continue.”",
+      "weak": "“That's never happened” or “The client's website was to blame.”"
+    },
+    {
+      "id": "best-result",
+      "kind": "experience",
+      "question": "What do you consider your best result, and what did you personally do?",
+      "checks": "Impact on money and your own contribution.",
+      "strong": "“I cut cost per lead for a B2B service from $80 to $48 in six months while volume grew 35%. I restructured campaigns by query and segment, excluded placements sending empty leads and set up offline conversion imports. CRM payment data confirms the result.”"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "Why do you want to do performance marketing here?",
+      "checks": "Understanding of the product, market and reasons for interest.",
+      "strong": "“You need to grow lead flow, and you have data and a CRM that make it possible to optimize for sales. I've worked on a similar product and know which channels bring quality leads in this niche. I want to work where results are measured in sales, and I see those metrics here.”"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Why are you leaving your current job?",
+      "checks": "Whether you're moving toward something rather than away.",
+      "strong": "“I've taken advertising to where growth is limited by the market. I want bigger budgets, several channels and full-funnel analytics, and your work offers growth in both scale and expertise.”",
+      "weak": "“Low pay and no budget.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you expecting?",
+      "checks": "Whether you know the market and how you value yourself.",
+      "strong": "Base it on published ranges for your location and level, considering the budgets you manage and the pay structure. Name a range and explain: “I'm going by the budgets I manage and my cost-per-lead results.” If part of pay depends on results, ask about the terms. See the salary page for ranges for this role.",
+      "weak": "“What do you pay?” or a number with no explanation."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Which metric best shows ad effectiveness for an online store?",
+      "options": [
+        "CTR and click count",
+        "ROAS or ad spend as a share of revenue against plan",
+        "Number of impressions"
+      ],
+      "correct": 1,
+      "explain": "ROAS links spend to revenue, while clicks and impressions only describe activity."
+    },
+    {
+      "question": "Lots of leads, but sales complains about quality. What do you do?",
+      "options": [
+        "Raise the budget to get even more leads",
+        "Check loss reasons by source in the CRM, switch off weak ones and send offline conversions to the ad platforms",
+        "Say my job is only leads"
+      ],
+      "correct": 1,
+      "explain": "You need to answer for sales, not leads: quality only shows in the CRM."
+    },
+    {
+      "question": "How should you test two ad variants?",
+      "options": [
+        "Run one for a week, then the other",
+        "Run both at once under equal conditions, changing one factor, with enough conversions",
+        "Change copy, image and audience together",
+        "Pick the one the team likes"
+      ],
+      "correct": 1,
+      "explain": "Equal conditions and one factor give a comparable result instead of random difference."
+    },
+    {
+      "question": "What should you do before launching an online ad campaign?",
+      "options": [
+        "Only get the client to approve the copy",
+        "Check platform ad policies, substantiate claims and confirm tracking respects user consent",
+        "Build a separate website for every campaign"
+      ],
+      "correct": 1,
+      "explain": "Skipping these checks risks disapproved ads, suspended accounts and legal exposure."
+    },
+    {
+      "question": "Campaign spend rose 40% in a week but leads stayed flat. Where do you start?",
+      "options": [
+        "Change nothing and wait another week",
+        "Check changes in campaigns, auction, tags and site, then cap budget on inefficient groups",
+        "Raise bids to win back positions"
+      ],
+      "correct": 1,
+      "explain": "Find the cause first, then limit the loss rather than increasing spend."
+    }
+  ]
+}

@@ -1,0 +1,201 @@
+{
+  "slug": "business-development-representative",
+  "label": "Business Developer",
+  "questions": [
+    {
+      "id": "cold-outreach",
+      "kind": "professional",
+      "question": "Comment construisez-vous votre prospection à froid : canaux, séquence, messages ?",
+      "checks": "Avez-vous une séquence de contacts organisée, ou des e-mails et appels au gré de l’humeur ?",
+      "strong": "« Je prends un segment de 150 à 200 entreprises et je construis une séquence sur deux semaines : e-mail, interaction sur LinkedIn, appel, deuxième e-mail avec un cas client, dernier message court. Les textes font trois ou quatre phrases : la raison du contact, le bénéfice pour le prospect, une question. Je teste deux versions du premier e-mail en parallèle et, après une centaine d’envois, je garde celle qui obtient le plus de réponses. »",
+      "weak": "« J’envoie un modèle à tout le monde et j’attends les réponses. »",
+      "topic": "prospection sortante (outbound)"
+    },
+    {
+      "id": "cold-call",
+      "kind": "professional",
+      "question": "Comment passez-vous le barrage du standard et menez-vous le premier appel à froid ?",
+      "checks": "Savez-vous atteindre la bonne personne et retenir son attention les 30 premières secondes ?",
+      "strong": "« Je ne vends rien à l’assistant : je demande à être mis en relation sur un sujet précis qui concerne son responsable, ou je cherche qui est chargé du domaine. À mon interlocuteur, je donne en trente secondes la raison de l’appel et un bénéfice chiffré, puis je pose une question sur sa situation actuelle. L’objectif est d’obtenir 20 minutes, pas de conclure. Un bon jour, je passe 40 à 50 appels et je décroche 1 ou 2 rendez-vous. »",
+      "weak": "« Je lis mon script en entier et je présente tout de suite toutes les fonctions du produit. »",
+      "topic": "appels à froid"
+    },
+    {
+      "id": "icp",
+      "kind": "professional",
+      "question": "Comment décidez-vous quelles entreprises et quelles personnes contacter en priorité ?",
+      "checks": "Consacrez-vous votre temps à ceux qui peuvent acheter, et non à tout le monde ?",
+      "strong": "« Je pars de trois à cinq des meilleurs clients actuels et je cherche leurs points communs : secteur, taille, déclencheur d’achat, fonction du décideur. J’en tire un profil de client idéal et une liste de 200 entreprises. Au bout d’un mois, je regarde quel segment donne le plus de réponses et de rendez-vous et je réaffecte mon temps. »",
+      "topic": "segment cible et profil client idéal"
+    },
+    {
+      "id": "qualification",
+      "kind": "professional",
+      "question": "Sur quels critères décidez-vous de transmettre un lead à un commercial ?",
+      "checks": "Comprenez-vous la différence entre un intérêt poli et une vraie opportunité ?",
+      "strong": "« J’utilise une grille simple : existe-t-il un budget ou un moyen de l’obtenir, qui décide, quel problème fait mal et à quelle échéance. Si trois points sur quatre sont confirmés, je transmets. Les autres retournent en nurturing et je les recontacte deux ou trois mois plus tard. Je transmets avec une note courte : ce que le prospect a dit, les personnes citées, les chiffres évoqués. »",
+      "weak": "« Je transmets toute personne qui répond à un e-mail, au commercial de se débrouiller. »",
+      "topic": "qualification des leads"
+    },
+    {
+      "id": "objections",
+      "kind": "professional",
+      "question": "Un prospect répond « nous n’en avons pas besoin » ou « envoyez-moi une présentation ». Que faites-vous ?",
+      "checks": "Savez-vous traiter l’objection au lieu de clore la conversation ?",
+      "strong": "« Face à un refus, je pose une seule question : comment gérez-vous ce sujet aujourd’hui et qu’est-ce qui vous convient ? S’il n’y a vraiment pas de besoin, je note la raison et je propose de revenir dans un trimestre. Pour la présentation, je réponds que je vais l’envoyer mais qu’elle est généraliste, et je demande cinq minutes sur sa situation pour envoyer ce qui lui sera utile. Environ un tiers de ces échanges aboutissent à un rendez-vous. »",
+      "topic": "traitement des objections"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Quels indicateurs suivez-vous et quel objectif de rendez-vous jugez-vous réaliste ?",
+      "checks": "Pilotez-vous votre tunnel par les chiffres et voyez-vous où le résultat se perd ?",
+      "strong": "« Je compte chaque semaine les contacts, les réponses, les rendez-vous fixés, les rendez-vous tenus et ceux acceptés par le commercial. Par exemple, 300 contacts donnent 25 réponses, 10 rendez-vous et 6 leads acceptés. Beaucoup de rendez-vous et peu d’acceptés : le problème vient de la qualification ; peu de réponses : du message ou de la liste. Ce qui compte pour moi, ce n’est pas le nombre de rendez-vous, mais le nombre de leads acceptés et les ventes qui en découlent. »",
+      "weak": "« J’appelle le plus possible et j’atteins mon objectif. »",
+      "topic": "indicateurs et tunnel de vente"
+    },
+    {
+      "id": "missed-plan",
+      "kind": "experience",
+      "question": "Parlez-moi d’une période où vous n’avez pas atteint votre objectif de rendez-vous. Qu’avez-vous fait ?",
+      "checks": "Comment réagissez-vous à un échec et savez-vous en chercher la cause dans les données ?",
+      "strong": "« Deux mois de suite, j’étais à 60 % de l’objectif. En analysant mon tunnel, j’ai vu que les réponses étaient suffisantes mais que les rendez-vous ne se tenaient pas. Je les fixais sans confirmer leur contenu. J’ai commencé à envoyer un ordre du jour et un rappel la veille, et les annulations ont été divisées par deux. Le troisième mois, l’objectif était atteint. »"
+    },
+    {
+      "id": "tools",
+      "kind": "professional",
+      "question": "Avec quels outils prospectez-vous et suivez-vous vos contacts ?",
+      "checks": "Maîtrisez-vous les outils actuels, au-delà du téléphone et d’un tableur ?",
+      "strong": "« Pour trouver entreprises et contacts : LinkedIn Sales Navigator et des bases comme Apollo ou Pappers ; pour les séquences : Lemlist ou Outreach ; pour le suivi : HubSpot ou Pipedrive. J’enregistre chaque contact et chaque interaction dans le CRM le jour même, pour que le commercial voie l’historique avant le rendez-vous. Je vérifie les adresses avant envoi afin d’éviter de finir en spam. »",
+      "topic": "CRM et outils de prospection"
+    },
+    {
+      "id": "decision-maker",
+      "kind": "professional",
+      "question": "Comment atteignez-vous le décideur quand votre contact est un opérationnel ?",
+      "checks": "Savez-vous tracer un chemin dans l’entreprise au lieu de vous arrêter au premier contact ?",
+      "strong": "« Je demande à mon contact qui d’autre participera à la décision et comment se font les achats chez eux. En parallèle, je repère le responsable du domaine sur LinkedIn et je lui écris un message court en citant le sujet abordé avec son collaborateur. Si mon contact est intéressé, je lui demande de me présenter lors d’un rendez-vous : c’est plus simple que d’écrire à froid à un directeur. »",
+      "topic": "accès au décideur"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Quelle rémunération attendez-vous et que pensez-vous d’un fixe plus variable ?",
+      "checks": "Vos attentes sont-elles réalistes et acceptez-vous d’être rémunéré au résultat ?",
+      "strong": "« Je cherche un fixe lisible et un variable sur les leads acceptés et les ventes. Je donne une fourchette appuyée sur les fourchettes publiées pour mon niveau et sur mes résultats : le nombre de rendez-vous que j’apporte chaque mois de façon régulière. Je demande à voir le calcul du variable sur l’exemple du trimestre précédent dans l’équipe. Les fourchettes par métier figurent sur la page des salaires. »",
+      "weak": "« Ce que vous donnerez me conviendra » ou « Le plus possible, le reste m’est égal »."
+    },
+    {
+      "id": "why-bdr",
+      "kind": "motivation",
+      "question": "Pourquoi le développement commercial plutôt que la gestion de clients existants ?",
+      "checks": "Comprenez-vous la réalité du poste et supporterez-vous les refus ?",
+      "strong": "« J’aime engager une conversation à partir de zéro et voir un contact froid devenir un rendez-vous. Je traite les refus comme des données : ils m’aident à améliorer le message et la liste. Ce poste est le moyen le plus rapide d’apprendre le marché et le produit, et je vise ensuite un poste de commercial. »",
+      "weak": "« C’est la façon la plus simple d’entrer dans la vente. »"
+    },
+    {
+      "id": "personalization",
+      "kind": "professional",
+      "question": "Comment préparez-vous un premier contact pour que le message ne ressemble pas à un modèle ?",
+      "checks": "Savez-vous trouver une vraie raison d’écrire, au-delà d’insérer un prénom ?",
+      "strong": "« Je consacre cinq à sept minutes par entreprise : actualités, offres d’emploi, changement de dirigeant, nouveau marché. J’en tire une raison et je la relie à un enjeu du prospect ; par exemple, des recrutements de commerciaux sont l’occasion de parler formation. Pour les 20 comptes les plus importants, je vais plus loin : interviews de dirigeants et rapports publics. »",
+      "topic": "recherche prospect et personnalisation"
+    },
+    {
+      "id": "handoff",
+      "kind": "professional",
+      "question": "Comment transmettez-vous un lead au commercial, et que faites-vous s’il ne le prend pas en charge ?",
+      "checks": "Savez-vous travailler à l’interface avec la vente au lieu d’abandonner le lead après le rendez-vous ?",
+      "strong": "« Je le transmets dans le CRM avec une fiche : rôle du contact, besoin, budget et échéance, résultat de l’appel, prochaine étape convenue. Nous avons fixé à l’avance un délai de réaction d’un jour ouvré. Si le lead est rejeté, je demande la raison et je la note : chaque trimestre, ces raisons servent à ajuster le segment et la qualification. J’assiste au premier rendez-vous avec le commercial pour que le prospect ne perde pas le fil. »",
+      "topic": "passation des leads aux commerciaux"
+    },
+    {
+      "id": "email",
+      "kind": "professional",
+      "question": "Comment écrivez-vous à un inconnu dans un cadre professionnel et comment vérifiez-vous que cela fonctionne ?",
+      "checks": "Savez-vous écrire court et utile, puis améliorer vos textes à partir des données ?",
+      "strong": "« Un objet court et précis, trois ou quatre phrases et une question à laquelle il est facile de répondre. Pas de pièce jointe au premier message. Je regarde le taux d’ouverture et le nombre de réponses, et je change un élément à la fois : l’objet, la première phrase ou l’appel à l’action. Après 100 envois, je compare les versions. »",
+      "topic": "e-mails et séquences de prospection"
+    },
+    {
+      "id": "best-meeting",
+      "kind": "experience",
+      "question": "Racontez le rendez-vous le plus difficile que vous ayez obtenu en partant de zéro.",
+      "checks": "Comment agissez-vous quand les méthodes classiques ne marchent pas ?",
+      "strong": "« Il me fallait un rendez-vous avec le directeur logistique d’une grande enseigne, injoignable au téléphone. Après deux mois et sept tentatives, j’ai contacté un responsable d’un service voisin à qui j’avais écrit au sujet d’un problème commun. Le rendez-vous a eu lieu, le commercial a proposé un pilote et la vente a été signée six mois plus tard. »"
+    },
+    {
+      "id": "new-market",
+      "kind": "experience",
+      "question": "Avez-vous déjà attaqué un segment ou un secteur que vous ne connaissiez pas du tout ?",
+      "checks": "À quelle vitesse apprenez-vous et maîtrisez-vous un sujet nouveau ?",
+      "strong": "« L’entreprise a décidé d’aborder le bâtiment alors que je travaillais avec la distribution. En une semaine, j’ai lu la documentation du secteur et mené cinq entretiens avec des clients existants pour comprendre comment ils décident. Un mois plus tard, j’avais une liste de 120 entreprises et trois scénarios d’e-mails, dont un fonctionnait. »"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Pourquoi voulez-vous développer les ventes chez nous en particulier ?",
+      "checks": "Vous êtes-vous renseigné sur le produit et les clients de l’entreprise ?",
+      "strong": "« Vous vendez un service dont la valeur est claire pour les directeurs financiers, une cible avec laquelle j’ai déjà échangé. J’ai lu vos cas clients : ce sont des entreprises de 200 à 500 salariés. C’est exactement avec elles que j’ai travaillé, et je peux apporter quelque chose dès la première semaine. »"
+    },
+    {
+      "id": "rejection",
+      "kind": "experience",
+      "question": "Comment encaissez-vous une série de refus sans perdre le rythme ?",
+      "checks": "Résistance et capacité à tenir un poste répétitif et éprouvant.",
+      "strong": "« Dans ce métier, les refus sont majoritaires, donc je raisonne à la semaine et non appel par appel. Je compte les contacts effectués, pas seulement les résultats : je vois ainsi que ma méthode fonctionne. Après une mauvaise semaine, je réécoute mes appels avec mon tuteur. Cela redonne confiance plus vite qu’une pause. »"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Quel est l’objectif d’un premier appel à froid ?",
+      "options": [
+        "Présenter le produit et obtenir une commande",
+        "Fixer un court rendez-vous ou une prochaine étape",
+        "Obtenir le nom du directeur et raccrocher"
+      ],
+      "correct": 1,
+      "explain": "Presque personne n’achète au premier appel. Le but est d’obtenir une étape suivante, où l’on pourra étudier la situation du prospect."
+    },
+    {
+      "question": "Vous fixez beaucoup de rendez-vous, mais le commercial prend peu de leads. Quelle est la cause la plus probable ?",
+      "options": [
+        "La qualification : vous transmettez des contacts sans budget, pouvoir de décision ou échéance",
+        "Le commercial : il ne veut pas travailler",
+        "Le texte du premier e-mail"
+      ],
+      "correct": 0,
+      "explain": "S’il y a des rendez-vous mais peu de leads acceptés, le problème se situe après la réponse du prospect : budget, décision et échéance sont vérifiés trop mollement."
+    },
+    {
+      "question": "Un prospect dit « envoyez-moi une présentation ». Quelle est la meilleure réaction ?",
+      "options": [
+        "L’envoyer aussitôt et attendre la réponse",
+        "Refuser tant qu’il n’accepte pas un rendez-vous",
+        "Poser une ou deux questions sur son besoin pour envoyer le bon contenu et proposer un court échange"
+      ],
+      "correct": 2,
+      "explain": "Une présentation envoyée sans échange reste souvent non lue. Les questions montrent si le prospect est intéressé et donnent une raison de revenir."
+    },
+    {
+      "question": "Comment comparer au mieux deux versions d’un premier e-mail ?",
+      "options": [
+        "Choisir celle qui plaît aux collègues",
+        "Les envoyer à des échantillons équivalents et comparer le nombre de réponses",
+        "Envoyer chaque jour une variante différente et juger à l’impression"
+      ],
+      "correct": 1,
+      "explain": "Il faut des groupes comparables, assez d’envois et un seul élément modifié à la fois, sinon on ne sait pas ce qui a fonctionné."
+    },
+    {
+      "question": "À la question « Pourquoi ce poste ? », la réponse la plus solide est :",
+      "options": [
+        "C’est un chemin rapide vers de gros revenus",
+        "J’aime engager la conversation à partir de zéro et apprendre des refus ; je veux devenir commercial",
+        "Les autres postes ne me conviennent pas pour l’instant"
+      ],
+      "correct": 1,
+      "explain": "L’employeur cherche quelqu’un qui tienne face aux refus et en tire des leçons. Une réponse centrée sur la méthode et la progression le montre."
+    }
+  ]
+}

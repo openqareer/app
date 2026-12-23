@@ -1,0 +1,195 @@
+{
+  "slug": "accountant",
+  "label": "Contador / Contable",
+  "questions": [
+    {
+      "id": "month-close",
+      "kind": "professional",
+      "question": "Cuéntame cómo cierras el mes",
+      "checks": "Si tienes un orden y unos plazos, o cada cierre sale como puede.",
+      "strong": "«Recojo los comprobantes hasta el día 3 y el día 4 concilio con los principales clientes y proveedores. Después, amortizaciones, nómina, cierre de las cuentas de gasto y revisión del balance de comprobación. Antes cerrábamos en 10 días; con una lista de control y unas reglas para entregar documentos, en 6».",
+      "weak": "«Como siempre: registramos todos los documentos y cerramos el periodo en el sistema».",
+      "topic": "cierre mensual"
+    },
+    {
+      "id": "tax-audit",
+      "kind": "professional",
+      "question": "¿Cómo te preparas para una inspección fiscal?",
+      "checks": "Si sabes qué documentos pedirán y mantienes la contabilidad lista de antemano.",
+      "strong": "«Cada trimestre concilio los saldos con la administración tributaria y reviso el libro de compras en busca de proveedores con indicios de riesgo. Ante un requerimiento, armo el expediente con su índice, compruebo firmas y datos y lo presento en plazo por vía electrónica. En la última inspección no hubo liquidaciones adicionales».",
+      "topic": "impuestos e inspecciones"
+    },
+    {
+      "id": "erp-1c",
+      "kind": "professional",
+      "question": "¿En qué sistemas contables has trabajado y qué hacías tú en ellos?",
+      "checks": "Si manejas el sistema con autonomía o solo introduces documentos.",
+      "strong": "«SAP y un ERP de gestión, además de Excel a nivel avanzado. Llevo sin ayuda el ciclo completo: documentos, cierre mensual e informes. He configurado cuentas contables y plantillas de asientos, y he resuelto errores tras las actualizaciones junto con el equipo de sistemas».",
+      "topic": "sistemas contables"
+    },
+    {
+      "id": "vat-request",
+      "kind": "professional",
+      "question": "¿Cómo respondes a un requerimiento de aclaración sobre el IVA?",
+      "checks": "Si entiendes los plazos y sabes encontrar rápido la causa de una diferencia.",
+      "strong": "«Respondo en el plazo establecido y por vía electrónica. Primero cruzo el libro de compras con los datos del proveedor y localizo la causa: un número de factura mal registrado, una venta que el proveedor no declaró o una diferencia en la cadena. Si el error es nuestro, presento una declaración rectificativa; si no, envío la explicación con los documentos».",
+      "topic": "IVA"
+    },
+    {
+      "id": "worst-error",
+      "kind": "experience",
+      "question": "Háblame del error contable más grave que hayas detectado o cometido",
+      "checks": "Si reconoces los errores y qué cambias después.",
+      "strong": "«Descubrimos que durante seis meses se había amortizado un grupo de activos fijos con una vida útil equivocada. Lo recalculamos, registramos la corrección y presentamos la declaración rectificativa. Desde entonces conciliamos cada mes las fichas de activos con los movimientos de la cuenta de amortización»."
+    },
+    {
+      "id": "primary-docs",
+      "kind": "professional",
+      "question": "¿Cómo revisas los documentos que llegan de un proveedor?",
+      "checks": "Si ves los riesgos fiscales de un documento y no solo sus datos formales.",
+      "strong": "«Compruebo los datos fiscales, las firmas, las fechas y que los importes y el IVA coincidan con el contrato. A un proveedor nuevo lo verifico en los registros oficiales. Los documentos incompletos o con diferencias los devuelvo al responsable antes de registrarlos, no después del cierre».",
+      "topic": "documentación contable"
+    },
+    {
+      "id": "deadlines-clash",
+      "kind": "experience",
+      "question": "¿Cómo organizas el trabajo cuando coinciden varios vencimientos de informes?",
+      "checks": "Si sabes planificar y avisar de los riesgos con antelación.",
+      "strong": "«Llevo un calendario trimestral de obligaciones y empiezo por las que tienen las sanciones más duras. Delego la rutina con tiempo en un compañero y la reviso. Si no vamos a llegar, aviso al jefe de contabilidad con una semana de margen y propongo qué aplazar dentro de la empresa»."
+    },
+    {
+      "id": "ifrs",
+      "kind": "professional",
+      "question": "En tu experiencia, ¿en qué se diferencia la contabilidad según las normas locales y según las NIIF?",
+      "checks": "Si entiendes de dónde salen los ajustes y no solo conoces los nombres de las normas.",
+      "strong": "«Convierto los estados financieros a NIIF cada trimestre. Los ajustes principales: pérdidas crediticias esperadas, deterioro de activos, ingresos según la NIIF 15 e impuestos diferidos; y arrendamientos cuando la norma local los trata de otra forma. Mantengo una hoja de ajustes para que el auditor vea el recorrido de una base a la otra».",
+      "topic": "NIIF y normativa contable"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "¿Por qué dejas tu empleo actual?",
+      "checks": "Si te vas por problemas que también tendrás aquí.",
+      "strong": "«El objetivo para el que me contrataron está cumplido: migramos la contabilidad al sistema nuevo y el cierre pasó de 10 a 6 días. Ahora quiero trabajar con NIIF y consolidación, y en mi empresa actual no existe esa función». Sin reproches al jefe anterior."
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "¿Qué salario esperas?",
+      "checks": "Si conoces el mercado y encajas en el presupuesto.",
+      "strong": "Una cifra o un rango estrecho apoyado en el mercado y en tu resultado: «a partir de X, dentro de los rangos publicados para mi nivel; el cierre en 6 días es un logro mío». Los rangos de la profesión están en la página de salarios."
+    },
+    {
+      "id": "banks",
+      "kind": "professional",
+      "question": "¿Cómo organizas el trabajo con los bancos y la tesorería?",
+      "checks": "Si entiendes el calendario de pagos y el control del dinero, no solo los asientos.",
+      "strong": "«Llevo un calendario de pagos a dos semanas vista, concilio los extractos a diario y los límites de pago están acordados con la dirección financiera. La documentación de las operaciones en divisas y lo que pide el banco lo preparo antes del vencimiento».",
+      "topic": "bancos y pagos"
+    },
+    {
+      "id": "payroll",
+      "kind": "professional",
+      "question": "¿Cómo revisas la nómina y las cotizaciones antes del pago?",
+      "checks": "Si detectas riesgos de error en salarios y cotizaciones.",
+      "strong": "«Cruzo el registro de jornada y los cambios de condiciones con lo calculado, comparo el total con el mes anterior y analizo cada desviación superior al 10 %. Reviso las cotizaciones según los tipos y bases vigentes y presento las declaraciones ante los organismos correspondientes en plazo».",
+      "topic": "nómina y cotizaciones"
+    },
+    {
+      "id": "audit",
+      "kind": "professional",
+      "question": "¿Cómo trabajas con los auditores?",
+      "checks": "Si sabes preparar la documentación y defender el criterio contable.",
+      "strong": "«Preparo con antelación lo que piden: desgloses de cuentas, conciliaciones y políticas contables. Los puntos discutibles los hablo antes con el jefe de contabilidad para llegar a la reunión con documentos, no con opiniones».",
+      "topic": "auditoría"
+    },
+    {
+      "id": "automation",
+      "kind": "professional",
+      "question": "¿Qué has automatizado tú en la contabilidad?",
+      "checks": "Si buscas formas de reducir el trabajo manual.",
+      "strong": "«Configuramos la carga de extractos bancarios y el cruce automático de los cobros con los contratos. El registro manual se redujo a la tercera parte y casi desaparecieron los errores en las cuentas de clientes».",
+      "topic": "Excel y automatización"
+    },
+    {
+      "id": "fixed-assets",
+      "kind": "professional",
+      "question": "¿Cómo llevas la contabilidad del activo fijo?",
+      "checks": "Si conoces todo el ciclo: desde el alta hasta la baja.",
+      "strong": "«Doy de alta con la factura y la autorización, asigno la vida útil según la política contable y concilio cada mes la amortización con las fichas. Una vez al año hago inventario con acta, y en las bajas registro el resultado»."
+    },
+    {
+      "id": "inventory",
+      "kind": "experience",
+      "question": "Cuéntame cómo hiciste un inventario",
+      "checks": "Si llevas la conciliación hasta los asientos y no solo hasta el acta.",
+      "strong": "«Antes del cierre anual revisé el almacén y los saldos pendientes: encontramos un faltante de 2500 USD y dos cuentas por cobrar olvidadas. El faltante se cargó al responsable por decisión de la dirección, se cobraron las deudas y las diferencias quedaron registradas antes de presentar las cuentas»."
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "¿Qué declaraciones e informes has presentado tú?",
+      "checks": "Si llevas un área completa o solo preparas datos.",
+      "strong": "«He presentado personalmente las declaraciones de IVA y del impuesto sobre sociedades, las de retenciones y cotizaciones, y las cuentas anuales. Antes de enviar compruebo que las cifras cuadren entre sí; en el último año no recibimos requerimientos por errores»."
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "¿Dónde te ves dentro de tres años?",
+      "checks": "Si tu plan coincide con lo que la empresa puede ofrecer.",
+      "strong": "«Quiero llevar el área de NIIF y llegar a la subjefatura de contabilidad. Ustedes reportan bajo NIIF y tienen un grupo de empresas en crecimiento: es justo la experiencia que me falta»."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "«¿Por qué dejas tu empleo actual?» ¿Qué respuesta es más sólida?",
+      "options": [
+        "Mi jefe no me valora y llevo tres años sin subida",
+        "El objetivo para el que me contrataron está cumplido: la contabilidad ya está en el sistema nuevo. Quiero trabajar con un grupo de empresas",
+        "Quiero probar algo nuevo"
+      ],
+      "correct": 1,
+      "explain": "Muestra un resultado y habla del futuro, no de agravios pasados. Las quejas sobre un jefe ponen en alerta a cualquier empresa."
+    },
+    {
+      "question": "«¿Qué salario esperas?»",
+      "options": [
+        "Un rango de mercado para mi nivel, apoyado en un resultado: el cierre mensual en 6 días es logro mío",
+        "Lo que me ofrezcan",
+        "Cuanto más, mejor"
+      ],
+      "correct": 0,
+      "explain": "Un rango apoyado en el mercado y en tu resultado. «Lo que me ofrezcan» deja la negociación en manos de la empresa."
+    },
+    {
+      "question": "«Háblame de una inspección fiscal complicada»",
+      "options": [
+        "Las inspecciones siempre fueron bien",
+        "Hacienda siempre busca algo",
+        "Pidieron la documentación del IVA de un trimestre. Armé el expediente en 5 días, aclaré 14 diferencias y no hubo liquidaciones adicionales"
+      ],
+      "correct": 2,
+      "explain": "Respuesta con el método STAR: situación, tarea, acción y resultado con cifras."
+    },
+    {
+      "question": "«¿Cómo organizas el cierre mensual?»",
+      "options": [
+        "Hago lo que diga el jefe de contabilidad",
+        "Con calendario: documentos hasta el día 3, conciliaciones el 4 y después cierre de cuentas y revisión del balance. El plazo bajó de 10 a 6 días",
+        "Cierro cuando llegan todos los documentos"
+      ],
+      "correct": 1,
+      "explain": "Un proceso y un resultado medible muestran que controlas los plazos en lugar de esperarlos."
+    },
+    {
+      "question": "«¿Por qué quieres trabajar con nosotros?»",
+      "options": [
+        "Tienen un grupo de empresas y están cambiando de sistema contable. Yo ya he pasado por una migración así",
+        "Me conviene el horario",
+        "Necesito un trabajo estable"
+      ],
+      "correct": 0,
+      "explain": "Une tu experiencia con una necesidad de la empresa. Hablar del horario solo habla de ti."
+    }
+  ]
+}

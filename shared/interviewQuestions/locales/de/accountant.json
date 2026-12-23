@@ -1,0 +1,195 @@
+{
+  "slug": "accountant",
+  "label": "Buchhalter",
+  "questions": [
+    {
+      "id": "month-close",
+      "kind": "professional",
+      "question": "Beschreiben Sie, wie Sie den Monatsabschluss erstellen",
+      "checks": "Ob Sie eine feste Reihenfolge und Termine haben oder der Abschluss jedes Mal anders läuft.",
+      "strong": "„Die Belege sammle ich bis zum 3. des Monats, bis zum 4. folgt die Saldenabstimmung mit den wichtigsten Geschäftspartnern. Danach Abschreibungen, Lohnbuchungen, Abgrenzungen und Rückstellungen und die Prüfung der Summen- und Saldenliste. Früher brauchten wir 10 Tage, seit Checkliste und festen Abgabeterminen für Belege sind es 6.“",
+      "weak": "„Wie üblich: alle Belege verbuchen und die Periode im System schließen.“",
+      "topic": "Monatsabschluss"
+    },
+    {
+      "id": "tax-audit",
+      "kind": "professional",
+      "question": "Wie bereiten Sie sich auf eine Betriebsprüfung vor?",
+      "checks": "Ob Sie wissen, welche Unterlagen angefordert werden, und die Buchhaltung laufend prüfungsbereit halten.",
+      "strong": "„Einmal im Quartal stimme ich die Steuerkonten ab und prüfe die Vorsteuerbelege auf auffällige Lieferanten. Kommt eine Prüfungsanordnung, stelle ich die Unterlagen nach Liste zusammen, prüfe die Vollständigkeit und liefere Daten und Belege fristgerecht digital. Bei der letzten Prüfung gab es keine Nachzahlungen.“",
+      "topic": "Steuern und Betriebsprüfungen"
+    },
+    {
+      "id": "erp-1c",
+      "kind": "professional",
+      "question": "Mit welchen Buchhaltungssystemen haben Sie gearbeitet und was haben Sie darin selbst gemacht?",
+      "checks": "Ob Sie im System eigenständig arbeiten oder nur Belege erfassen.",
+      "strong": "„Mit DATEV und zuletzt mit SAP. Den gesamten Zyklus bearbeite ich selbstständig: Belege, Monatsabschluss, Meldungen. Ich habe Sachkonten und Buchungsvorlagen eingerichtet und Fehler nach Updates zusammen mit der IT analysiert.“",
+      "topic": "Buchhaltungssysteme"
+    },
+    {
+      "id": "vat-request",
+      "kind": "professional",
+      "question": "Wie reagieren Sie auf eine Rückfrage des Finanzamts zur Umsatzsteuer?",
+      "checks": "Ob Sie Fristen im Blick haben und die Ursache einer Abweichung schnell finden.",
+      "strong": "„Ich antworte innerhalb der gesetzten Frist in elektronischer Form. Zuerst stimme ich die Vorsteuerkonten mit den Belegen ab und suche die Ursache: ein Erfassungsfehler, eine falsche Periode oder eine fehlerhafte Rechnung. Liegt der Fehler bei uns, reiche ich eine berichtigte Voranmeldung ein, sonst erläutere ich den Sachverhalt und füge die Belege bei.“",
+      "topic": "Umsatzsteuer"
+    },
+    {
+      "id": "worst-error",
+      "kind": "experience",
+      "question": "Erzählen Sie vom gravierendsten Buchungsfehler, den Sie gefunden oder selbst gemacht haben",
+      "checks": "Ob Sie zu Fehlern stehen und was Sie danach ändern.",
+      "strong": "„Es stellte sich heraus, dass eine Anlagengruppe ein halbes Jahr lang mit falscher Nutzungsdauer abgeschrieben worden war. Wir haben neu berechnet, die Korrektur gebucht und die steuerlichen Folgen berichtigt. Danach haben wir eine monatliche Abstimmung zwischen Anlagenbuchhaltung und Abschreibungskonto eingeführt.“"
+    },
+    {
+      "id": "primary-docs",
+      "kind": "professional",
+      "question": "Wie prüfen Sie Eingangsbelege von Geschäftspartnern?",
+      "checks": "Ob Sie steuerliche Risiken in den Belegen erkennen und nicht nur die Formalien.",
+      "strong": "„Ich prüfe die Pflichtangaben, ob Beträge und Umsatzsteuer zu Vertrag und Bestellung passen, und das Leistungsdatum. Bei neuen Lieferanten prüfe ich die USt-IdNr. und den Handelsregistereintrag. Fehlerhafte oder abweichende Rechnungen gehen vor der Buchung an den Fachbereich zurück und nicht erst nach dem Monatsabschluss.“",
+      "topic": "Belegprüfung"
+    },
+    {
+      "id": "deadlines-clash",
+      "kind": "experience",
+      "question": "Wie organisieren Sie Ihre Arbeit, wenn mehrere Abgabefristen zusammenfallen?",
+      "checks": "Ob Sie planen und frühzeitig auf Risiken hinweisen können.",
+      "strong": "„Ich führe einen Fristenkalender fürs Quartal und beginne mit den Meldungen, bei denen die Folgen einer Verspätung am härtesten sind. Routineaufgaben gebe ich frühzeitig an eine Kollegin oder einen Kollegen ab und kontrolliere sie. Wird es eng, informiere ich die Leitung der Buchhaltung eine Woche vorher und schlage vor, was sich intern verschieben lässt.“"
+    },
+    {
+      "id": "ifrs",
+      "kind": "professional",
+      "question": "Worin unterscheidet sich die Bilanzierung nach HGB und IFRS in Ihrer Praxis?",
+      "checks": "Ob Sie verstehen, woher die Anpassungen kommen, und nicht nur die Namen der Standards kennen.",
+      "strong": "„Die Überleitung auf IFRS mache ich einmal im Quartal. Die wichtigsten Anpassungen sind Wertberichtigungen für erwartete Kreditverluste, Wertminderungen, Umsatzrealisierung nach IFRS 15, Leasing nach IFRS 16 und latente Steuern. Ich führe eine Überleitungstabelle, damit die Wirtschaftsprüfer den Weg von HGB zu IFRS nachvollziehen können.“",
+      "topic": "IFRS und Rechnungslegungsstandards"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Warum möchten Sie Ihre jetzige Stelle verlassen?",
+      "checks": "Ob Sie vor Problemen davonlaufen, die es auch hier geben wird.",
+      "strong": "„Die Aufgabe, für die ich eingestellt wurde, ist erledigt: Die Buchhaltung läuft auf dem neuen System, der Monatsabschluss dauert 6 statt 10 Tage. Jetzt möchte ich mit IFRS und Konsolidierung arbeiten, und diese Aufgabe gibt es in meinem Unternehmen nicht.“ Ohne Vorwürfe an frühere Vorgesetzte."
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welche Gehaltsvorstellung haben Sie?",
+      "checks": "Ob Sie den Markt kennen und ins Budget passen.",
+      "strong": "Eine Zahl oder eine enge Spanne, gestützt auf den Markt und Ihre Ergebnisse: „Ab X. Das liegt im Rahmen der veröffentlichten Spannen für mein Erfahrungsniveau, und den Abschluss in 6 Tagen habe ich selbst erreicht.“ Gehaltsspannen zum Beruf finden Sie auf der Gehaltsseite."
+    },
+    {
+      "id": "banks",
+      "kind": "professional",
+      "question": "Wie organisieren Sie die Zusammenarbeit mit Banken und Treasury?",
+      "checks": "Ob Sie Liquiditätsplanung und Zahlungskontrolle verstehen und nicht nur Buchungssätze.",
+      "strong": "„Ich führe eine Liquiditätsvorschau für zwei Wochen, stimme die Kontoauszüge täglich ab, und die Zahlungslimits sind mit der Finanzleitung abgesprochen. Zahlungsläufe gebe ich nach dem Vier-Augen-Prinzip frei, Unterlagen für die Bank bereite ich vor dem Termin vor.“",
+      "topic": "Bank und Zahlungsverkehr"
+    },
+    {
+      "id": "payroll",
+      "kind": "professional",
+      "question": "Wie prüfen Sie die Lohnabrechnung und die Abgaben vor der Auszahlung?",
+      "checks": "Ob Sie Fehlerrisiken bei Löhnen und Abgaben erkennen.",
+      "strong": "„Ich gleiche Zeiterfassung und Vertragsänderungen mit der Abrechnung ab, vergleiche die Summe mit dem Vormonat und kläre jede Abweichung über 10 %. Die Sozialversicherungsbeiträge prüfe ich anhand der Beitragssätze und Beitragsbemessungsgrenzen, die Lohnsteuer-Anmeldung geht ans Finanzamt, die Beitragsnachweise an die Krankenkassen.“",
+      "topic": "Lohnabrechnung und Sozialabgaben"
+    },
+    {
+      "id": "audit",
+      "kind": "professional",
+      "question": "Wie arbeiten Sie mit Wirtschaftsprüfern zusammen?",
+      "checks": "Ob Sie Unterlagen aufbereiten und eine Bilanzierungsposition vertreten können.",
+      "strong": "„Die angeforderten Unterlagen bereite ich frühzeitig vor: Kontennachweise, Abstimmungen, Bilanzierungsrichtlinie. Strittige Punkte bespreche ich vor dem Termin mit der Leitung der Buchhaltung, damit wir mit Belegen und nicht nur mit einer Meinung ins Gespräch gehen.“",
+      "topic": "Jahresabschlussprüfung"
+    },
+    {
+      "id": "automation",
+      "kind": "professional",
+      "question": "Was haben Sie in der Buchhaltung selbst automatisiert?",
+      "checks": "Ob Sie nach Wegen suchen, Handarbeit zu reduzieren.",
+      "strong": "„Wir haben den Import der Kontoauszüge und die automatische Zuordnung der Zahlungen zu offenen Posten eingerichtet. Die manuelle Verbuchung ist auf ein Drittel gesunken, Fehler auf den Debitorenkonten kommen kaum noch vor.“",
+      "topic": "Excel und Automatisierung"
+    },
+    {
+      "id": "fixed-assets",
+      "kind": "professional",
+      "question": "Wie führen Sie die Anlagenbuchhaltung?",
+      "checks": "Ob Sie den gesamten Zyklus von der Aktivierung bis zum Abgang kennen.",
+      "strong": "„Ich aktiviere anhand von Rechnung und Freigabe, lege die Nutzungsdauer nach den AfA-Tabellen und der Bilanzierungsrichtlinie fest und stimme die Abschreibungen jeden Monat mit dem Anlagenspiegel ab. Einmal im Jahr gibt es eine Anlageninventur mit Protokoll, Abgänge buche ich mit dem Ergebnis aus.“"
+    },
+    {
+      "id": "inventory",
+      "kind": "experience",
+      "question": "Erzählen Sie, wie Sie eine Inventur durchgeführt haben",
+      "checks": "Ob Sie eine Abstimmung bis zur Buchung abschließen und nicht beim Protokoll stehen bleiben.",
+      "strong": "„Vor dem Jahresabschluss habe ich die Inventur von Lager und Forderungen durchgeführt. Wir fanden eine Fehlmenge von 1.800 € und zwei vergessene Forderungen. Die Fehlmenge haben wir nach Klärung der Ursache und mit Freigabe der Leitung ausgebucht, die Forderungen eingezogen, und alle Differenzen waren vor Aufstellung des Abschlusses gebucht.“"
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "Welche Meldungen und Abschlüsse haben Sie selbst erstellt?",
+      "checks": "Ob Sie ein Gebiet vollständig verantworten oder nur Daten zuliefern.",
+      "strong": "„Selbst erstellt habe ich die Umsatzsteuer-Voranmeldungen, die Zusammenfassende Meldung, die Lohnsteuer-Anmeldungen und den Jahresabschluss nach HGB, bei den Ertragsteuererklärungen habe ich mit der Steuerberatung zusammengearbeitet. Vor dem Versand prüfe ich die Plausibilitäten, im letzten Jahr gab es keine Rückfragen wegen Fehlern.“"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Wo sehen Sie sich in drei Jahren?",
+      "checks": "Ob Ihr Plan zu dem passt, was das Unternehmen bieten kann.",
+      "strong": "„Ich möchte den IFRS-Bereich verantworten und in die stellvertretende Leitung der Buchhaltung hineinwachsen. Sie berichten nach IFRS und haben eine wachsende Unternehmensgruppe. Genau diese Erfahrung fehlt mir noch.“"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "„Warum möchten Sie Ihre jetzige Stelle verlassen?“ Welche Antwort ist stärker?",
+      "options": [
+        "Mein Chef schätzt mich nicht, und das Gehalt ist seit drei Jahren nicht gestiegen",
+        "Die Aufgabe, für die ich eingestellt wurde, ist erledigt: Die Buchhaltung läuft auf dem neuen System. Jetzt möchte ich mit einer Unternehmensgruppe arbeiten",
+        "Ich möchte mal etwas Neues ausprobieren"
+      ],
+      "correct": 1,
+      "explain": "Die Antwort zeigt ein Ergebnis und spricht über die Zukunft statt über alte Kränkungen. Klagen über Vorgesetzte machen jeden Arbeitgeber skeptisch."
+    },
+    {
+      "question": "„Welche Gehaltsvorstellung haben Sie?“",
+      "options": [
+        "Eine marktgerechte Spanne für mein Niveau, gestützt auf ein Ergebnis: Den Monatsabschluss in 6 Tagen habe ich erreicht",
+        "So viel, wie Sie anbieten",
+        "Je mehr, desto besser"
+      ],
+      "correct": 0,
+      "explain": "Die Spanne stützt sich auf den Markt und auf Ihr Ergebnis. „So viel, wie Sie anbieten“ überlässt die Verhandlung dem Arbeitgeber."
+    },
+    {
+      "question": "„Erzählen Sie von einer schwierigen Betriebsprüfung“",
+      "options": [
+        "Unsere Prüfungen liefen immer normal",
+        "Das Finanzamt findet immer etwas",
+        "Angefordert waren die Vorsteuerunterlagen eines Quartals. Ich habe sie in 5 Tagen zusammengestellt und 14 Abweichungen erläutert, Nachzahlungen gab es keine"
+      ],
+      "correct": 2,
+      "explain": "Eine Antwort nach der STAR-Methode: Situation, Aufgabe, Handlung und ein Ergebnis mit Zahl."
+    },
+    {
+      "question": "„Wie organisieren Sie den Monatsabschluss?“",
+      "options": [
+        "So, wie es die Leitung der Buchhaltung vorgibt",
+        "Nach Zeitplan: Belege bis zum 3., Abstimmungen bis zum 4., dann Abschlussbuchungen und Prüfung der Salden. Die Dauer ist von 10 auf 6 Tage gesunken",
+        "Ich schließe ab, sobald alle Belege da sind"
+      ],
+      "correct": 1,
+      "explain": "Ein Ablauf und ein messbares Ergebnis zeigen, dass Sie die Termine steuern und nicht auf sie warten."
+    },
+    {
+      "question": "„Warum möchten Sie bei uns arbeiten?“",
+      "options": [
+        "Sie haben eine Unternehmensgruppe und stellen auf ein neues Buchhaltungssystem um. Eine solche Umstellung habe ich bereits mitgemacht",
+        "Die Arbeitszeiten passen mir",
+        "Ich suche eine sichere Stelle"
+      ],
+      "correct": 0,
+      "explain": "Die Antwort verbindet Ihre Erfahrung mit der Aufgabe des Unternehmens. Die Antwort zu den Arbeitszeiten handelt nur von Ihnen."
+    }
+  ]
+}

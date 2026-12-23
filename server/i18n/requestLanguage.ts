@@ -28,6 +28,11 @@ const translators: Readonly<Record<CabinetLanguage, I18n>> = {
 const current = new AsyncLocalStorage<LanguageContext>();
 const contexts = new WeakMap<FastifyRequest, LanguageContext>();
 
+/** Переводчик языка: для страниц, язык которых задаёт адрес, а не запрос. */
+export function languageTranslator(language: CabinetLanguage): I18n {
+  return translators[language];
+}
+
 /** Язык, на котором `t()` отвечает в этом запросе. */
 export function requestLanguage(): CabinetLanguage {
   return current.getStore()?.language ?? SOURCE_LANGUAGE;

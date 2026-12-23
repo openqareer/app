@@ -1,0 +1,195 @@
+{
+  "slug": "recruiter-talent-acquisition-specialist",
+  "label": "Chargé de recrutement",
+  "questions": [
+    {
+      "id": "intake",
+      "kind": "professional",
+      "question": "Comment menez-vous la réunion de cadrage avec le manager à l’ouverture d’un poste ?",
+      "checks": "Savez-vous transformer « il nous faut quelqu’un de bien » en critères de sélection ?",
+      "strong": "« Je clarifie les missions des six premiers mois, les exigences indispensables et souhaitables, la fourchette salariale et les étapes d’entretien. Nous convenons d’un délai de retour sur les CV, deux jours au maximum. J’envoie la synthèse par écrit pour éviter les débats sur les critères ensuite. »",
+      "weak": "« Je prends la fiche de poste et je commence à chercher. »",
+      "topic": "travail avec les managers recruteurs"
+    },
+    {
+      "id": "sourcing",
+      "kind": "professional",
+      "question": "Où et comment cherchez-vous des candidats quand les candidatures sont rares ?",
+      "checks": "Pratiquez-vous la chasse active et pas seulement le tri des candidatures ?",
+      "strong": "« Recherche booléenne dans les CVthèques, LinkedIn et communautés métier, cooptation, candidats de processus passés. J’écris des messages personnalisés qui renvoient à l’expérience de la personne : les réponses sont bien plus fréquentes qu’avec un modèle. »",
+      "topic": "sourcing"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Quels indicateurs de recrutement suivez-vous ?",
+      "checks": "Pilotez-vous le tunnel avec des chiffres ?",
+      "strong": "« Le délai de recrutement, la conversion à chaque étape, le taux d’acceptation des propositions, les sources d’embauche et le nombre de recrues qui passent la période d’essai. Si la conversion après l’entretien avec le manager passe sous 30 %, je reprends les critères avec lui. »",
+      "topic": "indicateurs de recrutement"
+    },
+    {
+      "id": "ats",
+      "kind": "professional",
+      "question": "Avec quels outils de suivi des candidatures avez-vous travaillé ?",
+      "checks": "Tenez-vous le tunnel dans un outil et non dans votre tête ou des tableurs ?",
+      "strong": "« Teamtailor et Workday Recruiting : tous les candidats suivis étape par étape, des modèles d’e-mails et des rapports pour les managers. Je paramètre les étapes et les motifs de refus pour voir où nous perdons des candidats. »",
+      "topic": "outils de suivi (ATS)"
+    },
+    {
+      "id": "hard-vacancy",
+      "kind": "experience",
+      "question": "Parlez-moi du recrutement le plus difficile que vous ayez bouclé.",
+      "checks": "Comment agissez-vous quand la recherche classique ne donne rien ?",
+      "strong": "« Un ingénieur principal en région, six mois sans résultat avant mon arrivée. Nous avons revu les exigences avec le manager, retiré deux critères non indispensables et ouvert le télétravail au démarrage. La personne a été trouvée en cinq semaines par cooptation et elle est toujours en poste un an plus tard. »"
+    },
+    {
+      "id": "offer-decline",
+      "kind": "professional",
+      "question": "Un candidat refuse la proposition d’embauche à la dernière minute. Que faites-vous ?",
+      "checks": "Savez-vous prévenir et traiter les refus ?",
+      "strong": "« Je cherche la vraie raison : salaire, contre-proposition, doutes sur les missions. Si le point est soluble, je le vois avec le manager. Pour que cela arrive moins, je vérifie à chaque étape la motivation et les autres propositions en cours. »",
+      "topic": "propositions et négociation"
+    },
+    {
+      "id": "manager-conflict",
+      "kind": "experience",
+      "question": "Comment avez-vous travaillé avec un manager qui refusait tous les candidats ?",
+      "checks": "Savez-vous influencer votre commanditaire par des arguments ?",
+      "strong": "« J’ai rassemblé les motifs de refus sur 15 candidats : la moitié étaient écartés sur une exigence absente au départ. Nous avons actualisé les critères et le candidat suivant a reçu une proposition. »"
+    },
+    {
+      "id": "candidate-experience",
+      "kind": "professional",
+      "question": "Comment prenez-vous soin de l’expérience candidat ?",
+      "checks": "Comprenez-vous que le recrutement, c’est aussi la réputation de l’employeur ?",
+      "strong": "« Je réponds sous deux jours à toute personne venue en entretien, j’explique les étapes à l’avance et je motive les refus. Chaque trimestre, je recueille les avis des candidats avec un court questionnaire. »",
+      "topic": "marque employeur"
+    },
+    {
+      "id": "why-recruiting",
+      "kind": "motivation",
+      "question": "Pourquoi voulez-vous travailler chez nous ?",
+      "checks": "Comprenez-vous qui l’entreprise recrute et pourquoi ?",
+      "strong": "« Vous ouvrez une nouvelle activité et allez recruter des ingénieurs dans plusieurs pays. J’ai l’expérience du recrutement technique en volume et à l’international : c’est exactement votre enjeu de l’année. »"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Quelles sont vos prétentions salariales ?",
+      "checks": "Connaissez-vous le marché et entrez-vous dans le budget ?",
+      "strong": "Un recruteur doit connaître le marché mieux que quiconque : donnez une fourchette appuyée sur les fourchettes publiées pour votre niveau et sur le volume de recrutements que vous avez mené. Les fourchettes par métier figurent sur la page des salaires."
+    },
+    {
+      "id": "assessment",
+      "kind": "professional",
+      "question": "Comment évaluez-vous un candidat au premier entretien ?",
+      "checks": "Distinguez-vous les faits de l’impression ?",
+      "strong": "« Un entretien structuré sur des compétences convenues à l’avance, avec des questions sur des situations vécues. Je note sur une échelle et je consigne des exemples pour que le manager voie sur quoi repose l’évaluation. »",
+      "topic": "évaluation des candidats"
+    },
+    {
+      "id": "volume",
+      "kind": "professional",
+      "question": "Combien de postes gérez-vous en parallèle et comment ne perdez-vous pas de candidats ?",
+      "checks": "Savez-vous organiser un gros volume de travail ?",
+      "strong": "« Jusqu’à 20 postes. Je traite chaque jour les nouvelles candidatures, je fais le ménage dans le tunnel chaque semaine et j’envoie le vendredi un court point par poste au manager. »",
+      "topic": "recrutement en volume"
+    },
+    {
+      "id": "law",
+      "kind": "professional",
+      "question": "Quelles règles appliquez-vous aux données personnelles des candidats ?",
+      "checks": "Connaissez-vous les exigences du RGPD ?",
+      "strong": "« Un CV reçu est traité pour le poste concerné ; pour le conserver en vivier, j’informe la personne et je recueille son accord. Je ne collecte que ce qui est utile au recrutement, les données restent dans l’outil de suivi avec des accès limités et elles sont supprimées au terme de la durée de conservation fixée avec le DPO ou sur demande. Je ne fais pas circuler de CV par messagerie instantanée. »",
+      "topic": "données personnelles"
+    },
+    {
+      "id": "onboarding",
+      "kind": "professional",
+      "question": "Que faites-vous après l’arrivée d’une nouvelle recrue ?",
+      "checks": "Répondez-vous du résultat de l’embauche et pas seulement du poste pourvu ?",
+      "strong": "« Je fais un point avec la recrue et le manager à un mois et à trois mois pour repérer à temps un risque de départ. Sur mes recrutements, les départs en période d’essai sont inférieurs à 5 %. »",
+      "topic": "intégration"
+    },
+    {
+      "id": "employer-brand",
+      "kind": "professional",
+      "question": "Comment présentez-vous l’entreprise aux candidats ?",
+      "checks": "Savez-vous vendre un poste honnêtement ?",
+      "strong": "« Je définis avec le manager trois atouts du poste et je parle franchement des difficultés. L’offre décrit des missions et des résultats, pas une liste d’exigences. Depuis, les refus en fin de processus ont diminué. »"
+    },
+    {
+      "id": "analytics",
+      "kind": "professional",
+      "question": "Comment repérez-vous à quelle étape les candidats décrochent ?",
+      "checks": "Pilotez-vous le recrutement par les données ?",
+      "strong": "« J’examine la conversion et le temps passé à chaque étape. Si les candidats abandonnent après l’exercice technique, nous le raccourcissons ou le plaçons plus tard, et je vérifie l’effet un mois après. »"
+    },
+    {
+      "id": "mass-hiring",
+      "kind": "experience",
+      "question": "Parlez-moi d’un recrutement de masse que vous avez mené.",
+      "checks": "Savez-vous changer d’échelle sans perdre en qualité ?",
+      "strong": "« En deux mois, nous avons recruté 60 conseillers pour l’ouverture d’un centre : entretiens collectifs, grille de sélection, assistant de prise de rendez-vous. L’objectif a été atteint et 85 % des recrues étaient toujours là après trois mois. »"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Pourquoi quittez-vous votre poste actuel ?",
+      "checks": "Allez-vous vers quelque chose plutôt que de fuir ?",
+      "strong": "« J’ai progressé sur le recrutement de postes opérationnels et je veux maintenant recruter des experts et des managers. Vous avez justement ces postes et une équipe solide auprès de laquelle apprendre. »"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Un manager demande « quelqu’un de bien, vite ». Que faites-vous ?",
+      "options": [
+        "Je commence aussitôt à chercher",
+        "Je le rencontre : missions, exigences indispensables, fourchette, étapes et délais de retour",
+        "Je lui demande de rédiger lui-même l’offre"
+      ],
+      "correct": 1,
+      "explain": "Sans critères convenus, la recherche tourne à une série de refus."
+    },
+    {
+      "question": "Comment bien rédiger un premier message à un candidat passif ?",
+      "options": [
+        "Un modèle qui décrit l’entreprise",
+        "Un message personnalisé : ce qui dans son parcours correspond au besoin et ce qu’il y gagne",
+        "Un lien vers l’offre sans texte"
+      ],
+      "correct": 1,
+      "explain": "Un message personnalisé obtient plus de réponses qu’un modèle."
+    },
+    {
+      "question": "« Parlez-moi de vos résultats. »",
+      "options": [
+        "48 postes pourvus en un an, délai moyen de 31 jours, 4 % de départs en période d’essai",
+        "Je travaille énormément",
+        "Les candidats m’apprécient"
+      ],
+      "correct": 0,
+      "explain": "Les indicateurs de recrutement sont un langage que comprend un responsable."
+    },
+    {
+      "question": "Un candidat a refusé la proposition. Qu’est-ce qui compte le plus ?",
+      "options": [
+        "Passer immédiatement au suivant",
+        "Connaître la vraie raison et en tenir compte aux étapes suivantes",
+        "Proposer plus d’argent sans validation"
+      ],
+      "correct": 1,
+      "explain": "La raison du refus aide à ne pas perdre les candidats suivants."
+    },
+    {
+      "question": "« Pourquoi quitter un cabinet pour une entreprise ? »",
+      "options": [
+        "Tout va mal au cabinet",
+        "Je veux répondre du recrutement de bout en bout, du plan à l’intégration, et pas seulement du poste pourvu",
+        "On paie mieux ici"
+      ],
+      "correct": 1,
+      "explain": "La motivation passe par plus de responsabilités et non par la critique de l’ancien employeur."
+    }
+  ]
+}

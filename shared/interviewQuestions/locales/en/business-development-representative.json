@@ -1,0 +1,201 @@
+{
+  "slug": "business-development-representative",
+  "label": "Business Development Representative",
+  "questions": [
+    {
+      "id": "cold-outreach",
+      "kind": "professional",
+      "question": "How do you build cold outreach: channels, cadence, messaging?",
+      "checks": "Whether you have a system of touches rather than the odd email or call when the mood strikes.",
+      "strong": "“I take a segment of 150 to 200 companies and build a two-week sequence: an email, a LinkedIn touch, a call, a second email with a case study and a short breakup email. Messages are three or four sentences: why I'm writing, what's in it for them, one question. I test two versions of the first email side by side, and after about a hundred sends I keep the one with more replies.”",
+      "weak": "“I blast a template to everyone and wait for replies.”",
+      "topic": "outbound prospecting"
+    },
+    {
+      "id": "cold-call",
+      "kind": "professional",
+      "question": "How do you get past gatekeepers and run a first cold call?",
+      "checks": "Whether you can reach the right person and hold their attention for the first 30 seconds.",
+      "strong": "“I don't pitch the gatekeeper. I ask to be connected about a specific question that concerns their manager, or find out who owns that area. With the prospect, in half a minute I give the reason for the call and the benefit in numbers, then ask about their current situation. The goal is to book 20 minutes, not to close. On a good day I have 40 to 50 connects and book 1 or 2 meetings.”",
+      "weak": "“I read the whole script and go straight into everything the product can do.”",
+      "topic": "cold calling"
+    },
+    {
+      "id": "icp",
+      "kind": "professional",
+      "question": "How do you decide which companies and people to contact first?",
+      "checks": "Whether you spend your time on those who can buy rather than on everyone.",
+      "strong": "“I look at what our three to five best customers have in common: industry, size, buying trigger, the decision-maker's title. From that I build an ideal customer profile and a list of 200 companies. After a month I check which segment gets more replies and meetings and shift my time accordingly.”",
+      "topic": "target segments and ideal customer profile"
+    },
+    {
+      "id": "qualification",
+      "kind": "professional",
+      "question": "What tells you a lead is ready to pass to an account executive?",
+      "checks": "Whether you understand the difference between interest and a real opportunity.",
+      "strong": "“I use a simple framework: is there a budget or a way to get one, who decides, what problem hurts and on what timeline. If three of the four are confirmed, I pass it over. The rest go back into nurture and I follow up in two or three months. I hand over with a short note: what the prospect said, who they named, what numbers they mentioned.”",
+      "weak": "“Anyone who replies to an email goes to the account executive; they can sort it out.”",
+      "topic": "lead qualification"
+    },
+    {
+      "id": "objections",
+      "kind": "professional",
+      "question": "A prospect says “we don't need this” or “send me a deck”. What do you do?",
+      "checks": "Whether you can work with an objection instead of ending the conversation.",
+      "strong": "“When they say no, I ask one follow-up: how do you handle this today, and what works well? If they truly don't need it, I note why and agree to check back in a quarter. When they ask for a deck, I say I'll send it, but it covers 15 topics, so give me five minutes on your situation and I'll send the relevant part. About a third of those conversations turn into meetings.”",
+      "topic": "objection handling"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Which metrics do you track, and what meeting quota do you consider realistic?",
+      "checks": "Whether you run your funnel by the numbers and know where results leak.",
+      "strong": "“I count weekly: touches, replies, meetings booked, meetings held and leads accepted by the account executive. For example, 300 touches give 25 replies, 10 meetings and 6 accepted leads. Lots of meetings but few accepted means a qualification problem; few replies means the messaging or the list. What matters most to me isn't the number of meetings but accepted leads and the deals from them.”",
+      "weak": "“I call as much as I can and hit my number.”",
+      "topic": "metrics and funnel"
+    },
+    {
+      "id": "missed-plan",
+      "kind": "experience",
+      "question": "Tell me about a time you were missing your meeting quota. What did you do?",
+      "checks": "How you respond to a miss and whether you look for the cause in data.",
+      "strong": "“Two months in a row I hit 60% of quota. I broke down my funnel: replies were fine, but meetings kept falling through. I realized I was booking them without confirming an agenda. I started sending one, plus a reminder the day before, and no-shows halved. I hit quota in month three.”"
+    },
+    {
+      "id": "tools",
+      "kind": "professional",
+      "question": "Which prospecting and contact management tools do you use?",
+      "checks": "Whether you can use a modern stack, not just a phone and a spreadsheet.",
+      "strong": "“For finding companies and contacts, LinkedIn Sales Navigator and databases like Apollo and ZoomInfo; for sequences, Lemlist or Outreach; for records, HubSpot or Salesforce. I log every contact and touch in the CRM the same day so the account executive sees the history before the meeting. I verify addresses before sending so emails don't land in spam.”",
+      "topic": "CRM and prospecting tools"
+    },
+    {
+      "id": "decision-maker",
+      "kind": "professional",
+      "question": "Your contact is at specialist level. How do you reach the decision-maker?",
+      "checks": "Whether you can map a route inside the company instead of stopping at the first contact.",
+      "strong": "“I ask the specialist who else will be involved and how they buy. In parallel I find the department head on LinkedIn and send a short message referencing the problem I discussed with their colleague. If the specialist is keen, I ask them to introduce me at a meeting, which is easier than writing to a director cold.”",
+      "topic": "reaching decision-makers"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What earnings are you expecting, and how do you feel about base plus bonus?",
+      "checks": "Whether your expectations are realistic and you're willing to work for results.",
+      "strong": "“I'm looking for a clear base with a bonus on accepted leads and deals. I base my range on published figures for my level and on my own numbers: how many meetings a month I deliver consistently. I'd ask to see how the bonus worked out for colleagues last quarter. See the salary page for ranges for this role.”",
+      "weak": "“Whatever you offer is fine” or “As much as possible, nothing else matters.”"
+    },
+    {
+      "id": "why-bdr",
+      "kind": "motivation",
+      "question": "Why did you choose business development over managing existing customers?",
+      "checks": "Whether you understand the role and can handle rejection.",
+      "strong": "“I like starting a conversation from zero and seeing a cold contact turn into a meeting. I treat rejections as data that improves my messaging and list. This role is the fastest way to learn the market and the product, and I plan to grow into an account executive.”",
+      "weak": "“It's the easiest way into sales.”"
+    },
+    {
+      "id": "personalization",
+      "kind": "professional",
+      "question": "How do you prepare for a first touch so your message doesn't read like a template?",
+      "checks": "Whether you can find a real reason to write rather than drop a name into a template.",
+      "strong": "“I spend five to seven minutes per company: recent news, open roles, leadership changes, a new market. I pick one trigger and tie it to the customer's problem; open sales roles, for instance, are a reason to talk about training. For the 20 most valuable accounts I go deeper and read leadership interviews and reports.”",
+      "topic": "account research and personalization"
+    },
+    {
+      "id": "handoff",
+      "kind": "professional",
+      "question": "How do you hand a lead to an account executive, and what if they don't pick it up?",
+      "checks": "Whether you can work at the seam with sales instead of dropping the lead after the meeting.",
+      "strong": "“I pass it in the CRM with a summary: the contact's role, the problem, budget and timing, the call outcome and agreed next step. We've agreed a response time of one business day. If a lead is rejected, I ask why and log it; each quarter we use those reasons to adjust the segment and qualification. I join the first meeting with the account executive so the prospect doesn't lose context.”",
+      "topic": "lead handoff to sales"
+    },
+    {
+      "id": "email",
+      "kind": "professional",
+      "question": "How do you write a business email to a stranger, and how do you check it works?",
+      "checks": "Whether you can write short and to the point and improve copy with data.",
+      "strong": "“A short, specific subject line, three or four sentences and one question that's easy to answer. No attachments in the first email. I track open and reply rates and change one element at a time: subject, first line or call to action. I compare versions after about 100 sends.”",
+      "topic": "email outreach and sequences"
+    },
+    {
+      "id": "best-meeting",
+      "kind": "experience",
+      "question": "Tell me about the hardest meeting you've booked from scratch",
+      "checks": "What you do when the standard moves don't work.",
+      "strong": "“I needed a meeting with the logistics director of a large retail chain who never picked up. After two months and seven touches I got in through a colleague in an adjacent team, after writing to them about a shared problem. We held the meeting, the account executive set up a pilot, and the deal closed six months later.”"
+    },
+    {
+      "id": "new-market",
+      "kind": "experience",
+      "question": "Have you ever had to break into a segment or industry you knew nothing about?",
+      "checks": "How quickly you learn and get up to speed in unfamiliar territory.",
+      "strong": "“The company decided to target construction, and I'd only worked with retail. In a week I read industry material, had five conversations with existing customers and asked how they make decisions. Within a month I had a list of 120 companies and three email angles, one of which worked.”"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Why do you want to do business development here?",
+      "checks": "Whether you've researched the company's product and customers.",
+      "strong": "“You sell a service with a clear value for CFOs, a group I've already been talking to. I read your case studies and saw your customers are companies with 200 to 500 employees. That's exactly who I've worked with, and I can contribute from week one.”"
+    },
+    {
+      "id": "rejection",
+      "kind": "experience",
+      "question": "How do you handle a run of rejections and keep up your pace?",
+      "checks": "Resilience and the ability to work in a repetitive, emotionally demanding role.",
+      "strong": "“Most of this job is rejection, so I look at the week, not the individual call. I track touches, not just outcomes, so I can see my process is working. After a bad week I review call recordings with my mentor. That rebuilds confidence faster than time off.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "What is the goal of a first cold call?",
+      "options": [
+        "Explain the product and get an order",
+        "Agree a short meeting or another next step",
+        "Find out the director's name and hang up"
+      ],
+      "correct": 1,
+      "explain": "Almost nobody buys on one cold call. The job is to earn a next step where you can dig into the prospect's situation."
+    },
+    {
+      "question": "You book plenty of meetings, but the account executive rarely accepts the leads. What's the most likely cause?",
+      "options": [
+        "Qualification: you're passing on people with no budget, authority or timeline",
+        "The account executive: they're lazy",
+        "The wording of the first email"
+      ],
+      "correct": 0,
+      "explain": "If meetings happen but few leads are accepted, the problem sits after the reply: you're testing budget, decision and timing too loosely."
+    },
+    {
+      "question": "A prospect says “send me a deck”. What's best?",
+      "options": [
+        "Send it immediately and wait",
+        "Refuse until they agree to a meeting",
+        "Ask a couple of questions about their problem so you send the right thing, and suggest a short call"
+      ],
+      "correct": 2,
+      "explain": "A deck with no conversation usually goes unread. Questions show whether they're interested and give you a reason to follow up."
+    },
+    {
+      "question": "What is the best way to compare two versions of a first email?",
+      "options": [
+        "Pick the one your colleagues liked",
+        "Send both to equal samples and compare reply numbers",
+        "Send different versions each day and go by overall impression"
+      ],
+      "correct": 1,
+      "explain": "Compare on similar groups with enough sends, changing one element at a time, or you won't know what worked."
+    },
+    {
+      "question": "Which answer to “Why do you want this role?” is strongest?",
+      "options": [
+        "It's a fast route to big money",
+        "I like starting conversations from scratch and learning from rejection; I want to grow into an account executive",
+        "Other roles aren't an option for me yet"
+      ],
+      "correct": 1,
+      "explain": "Employers want someone who can withstand a stream of rejections and learn from it. An answer about process and growth shows exactly that."
+    }
+  ]
+}

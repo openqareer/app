@@ -1,0 +1,201 @@
+{
+  "slug": "product-manager",
+  "label": "Product Manager",
+  "questions": [
+    {
+      "id": "prioritization",
+      "kind": "professional",
+      "question": "How do you prioritize when everyone wants everything at once?",
+      "checks": "Whether you have a way to make decisions instead of giving in to the loudest stakeholder.",
+      "strong": "“I start from the quarter's goal, say raising signup-to-first-order conversion from 22% to 28%. I score ideas with RICE: reach, impact, confidence, effort. Anything that doesn't move the goal goes to the backlog with a reason. I present the outcome in a shared meeting so sales and support can see why their request isn't this quarter.”",
+      "weak": "“I look at what matters more to the business and do it in order.”",
+      "topic": "prioritization"
+    },
+    {
+      "id": "discovery",
+      "kind": "professional",
+      "question": "How do you find out what users need before handing work to engineering?",
+      "checks": "Whether you build on data and conversations with users or on opinions.",
+      "strong": "“Every two weeks I run 4–5 interviews with active and churned users, looking for recurring problems rather than feature requests. In parallel I check the funnel and session recordings. Before development I test the hypothesis with a Figma prototype on 5 users. That's how we dropped a feature three customers had asked for: testing showed only they needed it.”",
+      "weak": "“I read feedback, gather requirements and write a spec.”",
+      "topic": "user research and discovery"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Which product metrics do you track, and how do you decide based on them?",
+      "checks": "Whether you distinguish goal metrics from supporting ones and tie them to actions.",
+      "strong": "“Our North Star is weekly active teams, along with week 4 and week 12 retention for them. Supporting metrics: activation rate, time to first value, NPS. If retention drops, I look at cohorts and segments, not the overall chart. After we changed onboarding, time to first value went from 3 days to 1 and week 4 retention rose 4 points in our cohorts.”",
+      "topic": "product metrics"
+    },
+    {
+      "id": "ab-tests",
+      "kind": "professional",
+      "question": "How do you run A/B tests, and when shouldn't you?",
+      "checks": "Whether you understand statistics and the limits of experiments.",
+      "strong": "“Before a test I fix the hypothesis, success metric, minimum effect and sample size from a calculator. I don't peek early or stop at the first significant result. I don't test with low traffic: at 2,000 users a month we used sequential releases and qualitative checks. Our last price test showed no significant difference, and we kept the old price at no loss.”",
+      "topic": "experimentation and A/B testing"
+    },
+    {
+      "id": "roadmap",
+      "kind": "professional",
+      "question": "How do you build and defend a roadmap?",
+      "checks": "Whether you can tie the plan to goals and change it without chaos.",
+      "strong": "“A quarterly roadmap built on goals and outcomes rather than feature dates: what we want to move and which experiments we'll run. Six months out, themes with hypotheses. I revisit it monthly with engineering and the business. When a key customer asked for an urgent integration, we showed what it would cost and agreed together to push one initiative back.”",
+      "topic": "roadmap"
+    },
+    {
+      "id": "dev-conflict",
+      "kind": "experience",
+      "question": "Tell me about a conflict with engineering over timelines or scope. How did it end?",
+      "checks": "Whether you can negotiate with the team without resorting to pressure.",
+      "strong": "“The team estimated a release at 8 weeks and the business expected 4. I split it: in 4 weeks we'd ship the core to the first 20 customers, and the rest after feedback. I explained to engineers what customers would get and asked what they could simplify. We shipped on time, and two of the ‘must-have’ features later proved unnecessary.”",
+      "weak": "“I set a hard deadline and the team had to work overtime.”"
+    },
+    {
+      "id": "stakeholders",
+      "kind": "professional",
+      "question": "How do you work with stakeholders who want different things?",
+      "checks": "Whether you can manage expectations and agree without pressure from above.",
+      "strong": "“Once a month I bring sales, support, marketing and engineering together for 45 minutes: goal, results, what we're taking on and what we aren't. For every request I come back with data: how many customers it affects, how much revenue. If disagreement remains, I take it to the head of product with options and consequences, not a complaint.”",
+      "topic": "stakeholder management"
+    },
+    {
+      "id": "analytics-tools",
+      "kind": "professional",
+      "question": "Which analytics tools do you use yourself, and what have you found with them?",
+      "checks": "Whether you can get an answer from data yourself or wait for an analyst.",
+      "strong": "“I write my own SQL: cohorts, funnels, revenue by segment. Amplitude for product analytics, Metabase dashboards. I found 40% of payment step drop-off came from one browser, and after the fix step conversion rose 6 points. I give complex models to analysts, but I answer simple questions myself within an hour.”",
+      "topic": "analytics and SQL"
+    },
+    {
+      "id": "unit-economics",
+      "kind": "professional",
+      "question": "How do you work out product economics and monetization?",
+      "checks": "Whether you understand how the product makes money, not just how it's used.",
+      "strong": "“I calculate unit economics per customer: CAC, average revenue, margin, lifetime. At a $90 CAC and $30 margin a month, payback is 3 months, which is fine if retention is above 70% at month 6. Before changing pricing we test on new customers and look at conversion and churn, not just average revenue.”",
+      "topic": "unit economics and monetization"
+    },
+    {
+      "id": "launch",
+      "kind": "professional",
+      "question": "Tell me about launching a product or major feature, from idea to metric",
+      "checks": "Whether you take a launch through to a result, not just a release.",
+      "strong": "“We launched a business plan tier. We tested the hypothesis in 10 interviews, built an MVP in 6 weeks and enabled it for 15 customers first. We agreed the sales motion and FAQ with sales and support and defined success: 8 paying companies in a quarter. We got 11, and based on feedback fixed onboarding, because 4 of the 15 got stuck setting up permissions.”",
+      "weak": "“The release went well and there weren't many bugs.”",
+      "topic": "product launches"
+    },
+    {
+      "id": "worst-failure",
+      "kind": "experience",
+      "question": "Tell me about a feature or launch that failed. What did you take from it?",
+      "checks": "Whether you admit product mistakes and learn from them.",
+      "strong": "“We built a complex admin report, three months of work, and 3% of customers used it. I'd skipped validation and relied on a request from two large customers. After that I set a rule: at least 5 interviews and a prototype before building any feature. We cut the report to three screens and usage rose to 18%.”"
+    },
+    {
+      "id": "agile-tools",
+      "kind": "professional",
+      "question": "How do you organize work with engineering: ceremonies, requirements, acceptance?",
+      "checks": "Whether you write work so the team doesn't have to guess.",
+      "strong": "“Two-week sprints with planning at the start and demos on Fridays. Each item has context, a user story, acceptance criteria and a success metric. I do acceptance myself in staging before release. Jira for tickets, Confluence for requirements, Figma for designs. After we introduced acceptance criteria, reopened tickets roughly halved.”",
+      "topic": "development processes and tools"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you expecting?",
+      "checks": "Whether you know the market and tie your price to results.",
+      "strong": "One number or a narrow range backed by the market and your results: “From X, which is within published ranges for my level, and I raised conversion from 22% to 28% over a year.” Raise bonus and equity questions after discussing the range. See the salary page for ranges for this role."
+    },
+    {
+      "id": "strategy",
+      "kind": "professional",
+      "question": "How do you formulate a one-year product strategy?",
+      "checks": "Whether you think in terms of the market and choose what not to do.",
+      "strong": "“I start with market and customers: who needs us most and where we lose to competitors. I pick one segment bet, two or three initiatives for it and a list of what we won't do. For small businesses we chose retention over new features and dropped an integration that brought 2% of revenue. We discuss the strategy with leadership and revisit it quarterly.”",
+      "topic": "product strategy"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Why are you leaving your current job?",
+      "checks": "Whether you're running from problems that will follow you here.",
+      "strong": "“The product I was hired for hit plan: revenue doubled in two years and the team works without my daily involvement. I want a product with a more complex audience and bigger scale, and our growth is capped by the market.” No criticism of your former team.",
+      "weak": "“Leadership doesn't listen to product decisions.”"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Why do you want to build our product in particular?",
+      "checks": "Whether you've studied the product and see how to strengthen it.",
+      "strong": "“I've used your service for three weeks. New users take more than 10 minutes to set up, while competitors take 3. I'd start with onboarding and measure the effect on activation. I did the same kind of work at my last company and raised activation from 31% to 45%.”"
+    },
+    {
+      "id": "team-growth",
+      "kind": "motivation",
+      "question": "Where do you want to grow: deeper into product, into people leadership or into strategy?",
+      "checks": "Whether your path matches what the role can offer.",
+      "strong": "“In three years I see myself leading a product area with two or three PMs. You have several product lines and no strong product team yet: I want to build it, and I've mentored before, taking two junior PMs to mid-level.”"
+    },
+    {
+      "id": "conflict-ceo",
+      "kind": "experience",
+      "question": "A leader insists on a feature you don't believe in. What do you do?",
+      "checks": "Whether you can argue your position and act if you're overruled.",
+      "strong": "“I ask for the goal and reasoning, then show data: how many users asked and what it would do to the metric. I propose a cheap test: a prototype or a 10% rollout. If the decision stands, I build it, with a success metric and review date. That's how we launched a feature that didn't move the metric, and we removed it two months later under the agreed condition.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "“How do you prioritize?” Which answer is stronger?",
+      "options": [
+        "I take what my manager thinks matters most to the business",
+        "I build what customers ask for most",
+        "I tie the backlog to the quarter's goal, score ideas on reach, impact, confidence and effort, and park what doesn't move the goal with an explanation"
+      ],
+      "correct": 2,
+      "explain": "A strong answer shows a method and a link to the goal. Customer requests and manager opinions are inputs, not a way to decide."
+    },
+    {
+      "question": "“How do you find out what users need?”",
+      "options": [
+        "I collect requirements from sales and support",
+        "I interview users every two weeks, check the funnel and session recordings, and test hypotheses with a prototype before building",
+        "I look at what competitors do"
+      ],
+      "correct": 1,
+      "explain": "Interviews, data and prototype tests protect the team from building things nobody needs. Competitors and colleagues are secondary sources."
+    },
+    {
+      "question": "“Tell me about a failed launch”",
+      "options": [
+        "All my launches have been successful",
+        "A complex report was used by 3% of customers. I relied on two large customers' request and skipped validation. Now it's at least 5 interviews and a prototype first; after simplifying, usage rose to 18%",
+        "The launch failed because engineering missed the deadline"
+      ],
+      "correct": 1,
+      "explain": "A strong answer names your own mistake, a number and a process change. Blaming engineering is a warning sign."
+    },
+    {
+      "question": "“A leader insists on a feature you don't believe in”",
+      "options": [
+        "I'll do as told",
+        "I'll refuse: it's against the product's interest",
+        "I'll show data and propose a cheap test on part of the audience, and if the decision stands, set a success metric and review date",
+        "I'll ask the team to decide for me"
+      ],
+      "correct": 2,
+      "explain": "You argue with data and propose a test without blocking the decision. A metric and review date turn a dispute into an experiment."
+    },
+    {
+      "question": "“Why do you want to work here?”",
+      "options": [
+        "I want to be at a product company",
+        "You have an interesting product and I like the idea",
+        "New users take over 10 minutes to set up your service, against about 3 for competitors. I'd start with onboarding; at my last company I raised activation from 31% to 45%"
+      ],
+      "correct": 2,
+      "explain": "You show you've studied the product, see a specific problem and can back it with experience. Generalities don't set you apart."
+    }
+  ]
+}

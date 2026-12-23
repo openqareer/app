@@ -1,0 +1,201 @@
+{
+  "slug": "product-manager",
+  "label": "Product Manager",
+  "questions": [
+    {
+      "id": "prioritization",
+      "kind": "professional",
+      "question": "Wie priorisieren Sie, wenn alle alles sofort wollen?",
+      "checks": "Ob Sie eine Methode für Entscheidungen haben und nicht dem lautesten Stakeholder nachgeben.",
+      "strong": "„Ich nehme das Quartalsziel, etwa die Conversion von der Registrierung zur ersten Bestellung von 22 auf 28 % zu heben. Ideen bewerte ich nach RICE: Reichweite, Wirkung, Zuversicht, Aufwand. Was das Ziel nicht bewegt, wandert mit Begründung ins Backlog. Das Ergebnis zeige ich im gemeinsamen Termin, damit Vertrieb und Support sehen, warum ihr Wunsch nicht in dieses Quartal fällt.“",
+      "weak": "„Ich schaue, was fürs Geschäft wichtiger ist, und wir arbeiten das der Reihe nach ab.“",
+      "topic": "Priorisierung"
+    },
+    {
+      "id": "discovery",
+      "kind": "professional",
+      "question": "Wie finden Sie heraus, was Nutzer brauchen, bevor Sie eine Aufgabe in die Entwicklung geben?",
+      "checks": "Ob Sie das Produkt auf Daten und Nutzergesprächen aufbauen oder auf Meinungen.",
+      "strong": "„Alle zwei Wochen führe ich vier bis fünf Discovery-Interviews mit aktiven und abgewanderten Nutzern und suche wiederkehrende Probleme statt Feature-Wünsche. Parallel sehe ich mir Funnel und Session-Aufzeichnungen an. Vor der Entwicklung prüfe ich die Hypothese mit einem Figma-Prototyp an fünf Nutzern. So haben wir auf eine Funktion verzichtet, die drei Kunden verlangt hatten: Der Test zeigte, dass nur sie sie brauchten.“",
+      "weak": "„Ich lese Feedback, sammle Anforderungen und schreibe das Lastenheft.“",
+      "topic": "Product Discovery und Nutzerforschung"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Welche Produktkennzahlen verfolgen Sie und wie entscheiden Sie damit?",
+      "checks": "Ob Sie Zielkennzahlen von Hilfskennzahlen unterscheiden und mit Handlungen verbinden.",
+      "strong": "„Die North-Star-Metrik ist die Zahl wöchentlich aktiver Teams, für die ich auch die Retention in Woche 4 und 12 verfolge. Unterstützend: Aktivierungsquote, Time to Value, NPS. Fällt die Retention, sehe ich mir Kohorten und Segmente an, nicht die Gesamtkurve. Nach dem neuen Onboarding sank die Time to Value von drei Tagen auf einen, und die Retention in Woche 4 stieg in unseren Kohorten um 4 Prozentpunkte.“",
+      "topic": "Produktkennzahlen"
+    },
+    {
+      "id": "ab-tests",
+      "kind": "professional",
+      "question": "Wie führen Sie A/B-Tests durch und wann sollte man keine machen?",
+      "checks": "Ob Sie Statistik und die Grenzen von Experimenten verstehen.",
+      "strong": "„Vor dem Test halte ich Hypothese, Erfolgsmetrik, Mindesteffekt und Stichprobe laut Rechner fest. Ich schaue nicht vorzeitig aufs Ergebnis und breche nicht bei der ersten Signifikanz ab. Bei wenig Traffic teste ich nicht: Bei 2.000 Nutzern im Monat haben wir schrittweise Releases und qualitative Prüfungen genutzt. Der letzte Preistest zeigte keine signifikanten Unterschiede, und wir haben den alten Preis ohne Verlust behalten.“",
+      "topic": "Experimente und A/B-Tests"
+    },
+    {
+      "id": "roadmap",
+      "kind": "professional",
+      "question": "Wie erstellen und vertreten Sie eine Roadmap?",
+      "checks": "Ob Sie den Plan mit Zielen verbinden und ohne Chaos ändern können.",
+      "strong": "„Die Quartals-Roadmap ist nach Zielen und Ergebnissen aufgebaut, nicht nach Feature-Terminen: welche Kennzahl wir verändern wollen und welche Experimente wir dafür starten. Für das Halbjahr gibt es Richtungen mit Hypothesen. Monatlich überarbeite ich sie mit Entwicklung und Business. Als ein Schlüsselkunde dringend eine Integration wollte, haben wir gezeigt, was sie uns kostet, und gemeinsam eine Initiative verschoben.“",
+      "topic": "Roadmap"
+    },
+    {
+      "id": "dev-conflict",
+      "kind": "experience",
+      "question": "Erzählen Sie von einem Konflikt mit der Entwicklung um Termine oder Umfang. Wie ging er aus?",
+      "checks": "Ob Sie sich mit dem Team einigen, ohne Druck auszuüben.",
+      "strong": "„Das Team schätzte das Release auf acht Wochen, das Business erwartete vier. Ich habe es geteilt: In vier Wochen liefern wir den Kern für die ersten 20 Kunden, den Rest nach Feedback. Ich habe der Entwicklung erklärt, was die Kunden davon haben, und gefragt, was sie vereinfachen würde. Wir haben pünktlich ausgeliefert, und zwei der ‚Pflicht‘-Funktionen erwiesen sich später als unnötig.“",
+      "weak": "„Ich habe eine harte Frist gesetzt, und das Team musste Überstunden machen.“"
+    },
+    {
+      "id": "stakeholders",
+      "kind": "professional",
+      "question": "Wie arbeiten Sie mit Stakeholdern, die Verschiedenes wollen?",
+      "checks": "Ob Sie Erwartungen steuern und sich ohne Druck von oben einigen.",
+      "strong": "„Einmal im Monat hole ich Vertrieb, Support, Marketing und Entwicklung für 45 Minuten zusammen und zeige Ziel, Ergebnisse, was wir angehen und was nicht. Auf jeden Wunsch komme ich mit Daten zurück: wie viele Kunden er betrifft, welcher Umsatz. Bleibt der Streit, lege ich ihn der Produktleitung mit Optionen und Folgen vor, nicht als Beschwerde.“",
+      "topic": "Stakeholder-Management"
+    },
+    {
+      "id": "analytics-tools",
+      "kind": "professional",
+      "question": "Welche Analysewerkzeuge nutzen Sie selbst und was haben Sie damit gefunden?",
+      "checks": "Ob Sie Antworten selbst aus den Daten holen oder auf Analysten warten.",
+      "strong": "„SQL schreibe ich selbst: Kohorten, Funnels, Umsatz je Segment. Für Product Analytics nutze ich Amplitude und Google Analytics, Dashboards in Metabase. Ich habe gefunden, dass 40 % der Abbrüche im Bezahlschritt auf einen Browser entfielen, und nach der Korrektur stieg die Conversion des Schritts um 6 Prozentpunkte. Komplexe Modelle gebe ich an die Analyse, einfache Fragen kläre ich in einer Stunde.“",
+      "topic": "Analytics und SQL"
+    },
+    {
+      "id": "unit-economics",
+      "kind": "professional",
+      "question": "Wie berechnen Sie die Wirtschaftlichkeit des Produkts und die Monetarisierung?",
+      "checks": "Ob Sie verstehen, womit das Produkt Geld verdient und nicht nur, wie es genutzt wird.",
+      "strong": "„Ich rechne die Unit Economics je Kunde: CAC, durchschnittlichen Umsatz, Marge, Kundenlebensdauer. Bei 300 € CAC und 100 € Marge im Monat amortisiert er sich in drei Monaten, was bei einer Retention über 70 % bis Monat sechs vertretbar ist. Vor einem Tarifwechsel testen wir an Neukunden und sehen uns die Wirkung auf Conversion und Churn an, nicht nur auf den Durchschnittsumsatz.“",
+      "topic": "Unit Economics und Monetarisierung"
+    },
+    {
+      "id": "launch",
+      "kind": "professional",
+      "question": "Erzählen Sie vom Launch eines Produkts oder einer großen Funktion: von der Idee bis zur Kennzahl",
+      "checks": "Ob Sie einen Launch bis zum Ergebnis bringen und nicht nur bis zum Release.",
+      "strong": "„Wir haben einen Unternehmenstarif eingeführt. Die Hypothese haben wir in zehn Interviews geprüft, in sechs Wochen ein MVP gebaut und zuerst für 15 Kunden freigeschaltet. Mit Vertrieb und Support haben wir Verkaufsablauf und FAQ abgestimmt und das Erfolgsziel vereinbart: acht zahlende Unternehmen im Quartal. Es wurden elf, und nach dem Feedback haben wir das Onboarding verbessert, weil 4 von 15 bei den Zugriffsrechten hängen blieben.“",
+      "weak": "„Das Release lief gut, es gab wenige Bugs.“",
+      "topic": "Produktlaunch"
+    },
+    {
+      "id": "worst-failure",
+      "kind": "experience",
+      "question": "Erzählen Sie von einer Funktion oder einem Launch, der misslungen ist. Was haben Sie daraus gelernt?",
+      "checks": "Ob Sie Produktfehler eingestehen und Schlüsse ziehen.",
+      "strong": "„Wir haben einen komplexen Bericht für Administratoren gebaut, drei Monate Entwicklung, genutzt haben ihn 3 % der Kunden. Ich hatte die Validierung übersprungen und mich auf den Wunsch zweier großer Kunden gestützt. Seitdem gilt bei mir: vor jeder Funktion mindestens fünf Interviews und ein Prototyp. Den Bericht haben wir auf drei Screens reduziert, die Nutzung stieg auf 18 %.“"
+    },
+    {
+      "id": "agile-tools",
+      "kind": "professional",
+      "question": "Wie organisieren Sie die Arbeit mit dem Entwicklungsteam: Events, Anforderungen, Abnahme?",
+      "checks": "Ob Sie Aufgaben so formulieren, dass das Team nicht raten muss.",
+      "strong": "„Zweiwöchige Sprints, Planung alle zwei Wochen, Review freitags. Zu jeder Aufgabe schreibe ich Kontext, User Story, Akzeptanzkriterien und Erfolgsmetrik. Die Abnahme mache ich selbst in der Testumgebung vor dem Release. Jira für Aufgaben, Confluence für Anforderungen, Figma für Designs. Seit wir Akzeptanzkriterien haben, kommen etwa halb so viele Aufgaben zurück.“",
+      "topic": "Entwicklungsprozesse und Werkzeuge"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welche Gehaltsvorstellung haben Sie?",
+      "checks": "Ob Sie den Markt kennen und Ihren Preis an Ergebnisse knüpfen.",
+      "strong": "Eine Zahl oder eine enge Spanne, gestützt auf den Markt und Ihr Ergebnis: „Ab X, im Rahmen der veröffentlichten Spannen für mein Niveau, und die Conversion von 22 auf 28 % ist mein Ergebnis des letzten Jahres.“ Fragen zu Bonus und Beteiligung klären Sie nach dem Gespräch über die Spanne. Gehaltsspannen zum Beruf finden Sie auf der Gehaltsseite."
+    },
+    {
+      "id": "strategy",
+      "kind": "professional",
+      "question": "Wie formulieren Sie die Produktstrategie für ein Jahr?",
+      "checks": "Ob Sie vom Markt her denken und entscheiden, was Sie nicht tun.",
+      "strong": "„Ich beginne bei Markt und Kunden: Wer braucht uns am dringendsten, und wo verlieren wir gegen den Wettbewerb. Ich wähle eine Segmentwette, zwei bis drei Initiativen dazu und eine Liste dessen, was wir nicht tun. Für kleine Unternehmen haben wir auf Bindung statt neue Funktionen gesetzt und eine Integration aufgegeben, die 2 % Umsatz brachte. Die Strategie bespreche ich mit der Leitung und prüfe sie quartalsweise.“",
+      "topic": "Produktstrategie"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Warum verlassen Sie Ihre jetzige Stelle?",
+      "checks": "Ob Sie vor Problemen davonlaufen, die es auch hier geben wird.",
+      "strong": "„Das Produkt, für das ich geholt wurde, liegt im Plan: Der Umsatz hat sich in zwei Jahren verdoppelt, das Team arbeitet ohne mein tägliches Zutun. Ich möchte ein Produkt mit anspruchsvollerer Zielgruppe und größerem Maßstab, bei uns begrenzt der Markt das Wachstum.“ Ohne Kritik am früheren Team.",
+      "weak": "„Die Leitung hört nicht auf Produktentscheidungen.“"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Warum möchten Sie gerade unser Produkt weiterentwickeln?",
+      "checks": "Ob Sie das Produkt kennen und sehen, wie man es stärken kann.",
+      "strong": "„Ich nutze Ihren Service seit drei Wochen. Mir ist aufgefallen, dass neue Nutzer für die Einrichtung über zehn Minuten brauchen, beim Wettbewerb sind es drei. Ich möchte beim Onboarding beginnen und die Wirkung auf die Aktivierung messen. In meinem letzten Unternehmen habe ich genau das gemacht und die Aktivierung von 31 auf 45 % gehoben.“"
+    },
+    {
+      "id": "team-growth",
+      "kind": "motivation",
+      "question": "Wohin möchten Sie sich entwickeln: in die Produkttiefe, in die Teamführung oder in die Strategie?",
+      "checks": "Ob Ihr Weg zu dem passt, was die Rolle bieten kann.",
+      "strong": "„In drei Jahren sehe ich mich in der Leitung eines Bereichs mit zwei bis drei Product Managern. Sie haben mehrere Produktlinien und noch kein starkes Produktteam: Das möchte ich aufbauen, und ich habe Mentoring-Erfahrung, zwei Berufseinsteiger habe ich auf das nächste Level gebracht.“"
+    },
+    {
+      "id": "conflict-ceo",
+      "kind": "experience",
+      "question": "Die Geschäftsführung verlangt eine Funktion, an deren Wert Sie nicht glauben. Was tun Sie?",
+      "checks": "Ob Sie Ihre Position vertreten und eine Entscheidung mittragen, wenn man Sie nicht erhört.",
+      "strong": "„Ich frage nach Ziel und Argumenten und zeige dann Daten: wie viele Nutzer das verlangt haben und was es an der Kennzahl bewirkt. Ich schlage eine günstige Prüfung vor: Prototyp oder Test an 10 % der Nutzer. Bleibt es bei der Entscheidung, setze ich um, aber mit Erfolgsmetrik und Überprüfungstermin. So wurde eine Funktion gestartet, die die Kennzahl nicht bewegt hat, und wir haben sie nach zwei Monaten wie vereinbart wieder entfernt.“"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "„Wie priorisieren Sie?“ Welche Antwort ist stärker?",
+      "options": [
+        "Ich nehme, was die Führungskraft für das Geschäft wichtiger findet",
+        "Ich mache, was Kunden am häufigsten verlangen",
+        "Ich verbinde das Backlog mit dem Quartalsziel und bewerte Ideen nach Reichweite, Wirkung, Zuversicht und Aufwand; was das Ziel nicht bewegt, bleibt mit Begründung im Backlog"
+      ],
+      "correct": 2,
+      "explain": "Die starke Antwort zeigt Methode und Zielbezug. Kundenwünsche und Meinungen der Leitung sind Input, aber keine Entscheidungsmethode."
+    },
+    {
+      "question": "„Wie erfahren Sie, was Nutzer brauchen?“",
+      "options": [
+        "Ich sammle Anforderungen aus Vertrieb und Support",
+        "Ich führe alle zwei Wochen Nutzerinterviews, sehe mir Funnel und Session-Aufzeichnungen an und prüfe die Hypothese vor der Entwicklung mit einem Prototyp",
+        "Ich schaue, was der Wettbewerb macht"
+      ],
+      "correct": 1,
+      "explain": "Interviews, Daten und Prototyptest schützen das Team davor, Unnötiges zu bauen. Wettbewerb und Meinungen aus dem Haus sind zweitrangige Quellen."
+    },
+    {
+      "question": "„Erzählen Sie von einem misslungenen Launch.“",
+      "options": [
+        "Bei mir waren alle Launches erfolgreich",
+        "Einen komplexen Bericht nutzten 3 % der Kunden. Ich hatte mich auf zwei große Kunden gestützt und nicht validiert. Seitdem mindestens fünf Interviews und ein Prototyp; nach der Vereinfachung stieg die Nutzung auf 18 %",
+        "Der Launch misslang, weil die Entwicklung den Termin nicht hielt"
+      ],
+      "correct": 1,
+      "explain": "Die starke Antwort benennt den eigenen Fehler, eine Zahl und die Änderung am Prozess. Die Schuld auf die Entwicklung zu schieben, macht misstrauisch."
+    },
+    {
+      "question": "„Die Geschäftsführung verlangt eine Funktion, an deren Wert Sie nicht glauben.“",
+      "options": [
+        "Ich mache, was verlangt wird",
+        "Ich lehne ab: Das schadet dem Produkt",
+        "Ich zeige Daten, schlage eine günstige Prüfung an einem Teil der Nutzer vor und halte bei bleibender Entscheidung Erfolgsmetrik und Überprüfungstermin fest",
+        "Ich bitte das Team, an meiner Stelle zu entscheiden"
+      ],
+      "correct": 2,
+      "explain": "Sie vertreten Ihre Position mit Daten und schlagen eine Prüfung vor, blockieren die Entscheidung aber nicht. Metrik und Termin machen aus dem Streit ein Experiment."
+    },
+    {
+      "question": "„Warum möchten Sie bei uns arbeiten?“",
+      "options": [
+        "Ich möchte in ein Produktunternehmen",
+        "Sie haben ein interessantes Produkt, mir gefällt die Idee",
+        "Neue Nutzer brauchen über zehn Minuten für die Einrichtung, beim Wettbewerb etwa drei. Ich würde beim Onboarding beginnen; zuletzt habe ich die Aktivierung von 31 auf 45 % gehoben"
+      ],
+      "correct": 2,
+      "explain": "Sie zeigen, dass Sie das Produkt untersucht und ein konkretes Problem gesehen haben, und belegen es mit Erfahrung. Allgemeine Worte unterscheiden Sie nicht von anderen."
+    }
+  ]
+}

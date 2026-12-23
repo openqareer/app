@@ -1,0 +1,203 @@
+{
+  "slug": "solutions-architect",
+  "label": "Arquitecto de Soluciones",
+  "questions": [
+    {
+      "id": "requirements",
+      "kind": "professional",
+      "question": "¿Cómo recoges los requisitos y los conviertes en una solución de arquitectura?",
+      "checks": "Si distingues la necesidad del negocio de la tecnología deseada y sabes fijar las restricciones.",
+      "strong": "«Empiezo por el objetivo de negocio y requisitos medibles: carga, disponibilidad, plazos, presupuesto y normativa. Anoto aparte los no funcionales, por ejemplo un 99,9 % de disponibilidad y respuesta en menos de 300 ms en el 95 % de las peticiones. Luego propongo dos o tres opciones con sus compromisos y recomiendo una, para que el cliente elija con conocimiento».",
+      "weak": "«Tomo lo que pide el cliente y elijo las tecnologías más modernas».",
+      "topic": "recogida y análisis de requisitos"
+    },
+    {
+      "id": "architecture-design",
+      "kind": "professional",
+      "question": "Explica cómo diseñas la arquitectura de un sistema nuevo",
+      "checks": "Si tienes un enfoque completo: componentes, datos, integraciones y despliegue.",
+      "strong": "«Primero el contexto y los límites del sistema, después los componentes clave y los flujos de datos, y luego el despliegue y la operación. Cada decisión relevante queda en un ADR: opciones estudiadas, por qué esta y en qué condiciones la revisaremos. Hago diagramas C4 en tres niveles para que los entiendan negocio y desarrollo».",
+      "topic": "diseño de arquitectura"
+    },
+    {
+      "id": "monolith-vs-micro",
+      "kind": "professional",
+      "question": "Monolito o microservicios: ¿cómo tomas esa decisión?",
+      "checks": "Si te basas en el contexto y no en la moda.",
+      "strong": "«Miro el tamaño de los equipos, la frecuencia de despliegue, las diferencias de carga entre partes y la madurez de operaciones. Para 10 desarrolladores y un solo producto elegiría un monolito modular con límites claros y separaría servicios cuando haga falta. Los microservicios convienen cuando los equipos se estorban al desplegar o hay partes que necesitan escalar de forma distinta».",
+      "weak": "«Los microservicios siempre son mejores, es lo moderno».",
+      "topic": "microservicios y sistemas distribuidos"
+    },
+    {
+      "id": "integration",
+      "kind": "professional",
+      "question": "¿Cómo diseñas la integración entre sistemas, sobre todo con externos y heredados?",
+      "checks": "Si conoces los patrones de integración y los riesgos del acoplamiento.",
+      "strong": "«Elijo según latencia y fiabilidad: REST o gRPC síncronos cuando se necesita respuesta inmediata y una cola, como Kafka o RabbitMQ, cuando importan la entrega y el desacoplamiento. Con un sistema heredado pongo una capa adaptadora para que sus peculiaridades no se extiendan. Siempre preveo idempotencia y reintentos con límite».",
+      "topic": "integraciones y APIs"
+    },
+    {
+      "id": "cloud",
+      "kind": "professional",
+      "question": "¿Qué experiencia tienes con soluciones en la nube y cómo eliges entre nube y servidores propios?",
+      "checks": "Si sabes valorar coste, dependencia del proveedor y requisitos sobre los datos.",
+      "strong": "«He trabajado con AWS y Google Cloud y diseñado soluciones con Kubernetes y bases de datos gestionadas. Decido por el coste total a tres años, los requisitos de residencia de datos y el riesgo de quedar atado a un proveedor. Si los datos deben permanecer en una región concreta, elijo proveedor y zona que lo garanticen. La infraestructura va como código en Terraform para que los entornos sean reproducibles».",
+      "topic": "plataformas cloud"
+    },
+    {
+      "id": "nfr",
+      "kind": "professional",
+      "question": "¿Cómo incorporas escalabilidad, tolerancia a fallos y rendimiento en la arquitectura?",
+      "checks": "Si entiendes los atributos no funcionales y sabes verificarlos y no solo declararlos.",
+      "strong": "«Para cada atributo defino un objetivo medible y cómo comprobarlo. Escalabilidad: pruebas de carga con el triple de tráfico. Tolerancia a fallos: redundancia, prueba de recuperación cada trimestre y simulacros apagando un nodo. Rendimiento: caché e índices donde el profiling muestre cuellos de botella, no de antemano».",
+      "weak": "«Ponemos más servidores y añadimos caché».",
+      "topic": "carga y tolerancia a fallos"
+    },
+    {
+      "id": "security",
+      "kind": "professional",
+      "question": "¿Cómo tienes en cuenta la seguridad de la información al diseñar una solución?",
+      "checks": "Si pones la seguridad desde el inicio y no tras el lanzamiento.",
+      "strong": "«Empiezo por un modelo de amenazas: qué datos hay y quién quiere acceder. Preveo accesos con el mínimo privilegio, cifrado en reposo y en tránsito, secretos en un gestor y auditoría de acciones. Con datos personales tengo en cuenta la normativa de protección de datos aplicable y dónde se almacenan. Las comprobaciones de seguridad van en el pipeline de build, no al final».",
+      "topic": "seguridad y datos"
+    },
+    {
+      "id": "data-storage",
+      "kind": "professional",
+      "question": "¿Cómo eliges el almacenamiento de datos para cada necesidad?",
+      "checks": "Si conoces las diferencias entre bases relacionales, documentales, columnares y cachés.",
+      "strong": "«Elijo según el patrón de acceso y la consistencia necesaria. Datos transaccionales con integridad estricta: PostgreSQL. Búsqueda de texto: Elasticsearch. Caché caliente y sesiones: Redis. Consultas analíticas: ClickHouse o un almacén columnar. No añado una base nueva si la que ya se usa resuelve el problema, porque cada tecnología nueva también hay que operarla».",
+      "topic": "bases de datos y almacenamiento"
+    },
+    {
+      "id": "devops",
+      "kind": "professional",
+      "question": "¿Cómo trabajas con desarrollo y operaciones para que la arquitectura se aplique de verdad?",
+      "checks": "Si sabes influir sin autoridad directa y acompañar la solución tras aprobarla.",
+      "strong": "«Comento las decisiones con los responsables de equipo antes de aprobarlas, no les entrego algo cerrado. Acordamos principios y un mínimo de estándares, y el resto lo deciden los equipos. Tras el lanzamiento participo en la revisión de cambios clave y cada trimestre comparo el sistema real con el diseño. Si un equipo esquiva una decisión, primero averiguo dónde estorba y, si hace falta, la cambio».",
+      "weak": "«Yo apruebo la arquitectura y los equipos la implementan».",
+      "topic": "CI/CD y DevOps"
+    },
+    {
+      "id": "tradeoffs",
+      "kind": "professional",
+      "question": "Háblame de una decisión de arquitectura que más tarde abandonaste o revisaste",
+      "checks": "Madurez: si reconoces errores y aprendes de ellos.",
+      "strong": "«Separamos el servicio de notificaciones esperando un crecimiento que no llegó. Exigía despliegue, monitorización y guardias propios con una carga mínima. A los seis meses lo devolvimos al módulo principal. Ahora separo un servicio solo ante un umbral concreto de carga o una necesidad del equipo, no por una suposición».",
+      "weak": "«Mis decisiones siempre fueron correctas, los problemas venían de quienes las implementaban»."
+    },
+    {
+      "id": "stakeholders",
+      "kind": "professional",
+      "question": "¿Cómo explicas una decisión de arquitectura a negocio y dirección?",
+      "checks": "Si sabes traducir la elección técnica a coste, riesgo y plazos.",
+      "strong": "«Hablo de consecuencias, no de tecnologías: la opción A cuesta un 20 % más de desarrollo, pero aguanta cinco veces más crecimiento sin rehacer. La B llega dos meses antes, pero en un año habrá que reescribir una parte. Muestro un esquema de una página y una tabla de riesgos y pido una decisión con fecha».",
+      "topic": "comunicación con negocio"
+    },
+    {
+      "id": "presales",
+      "kind": "professional",
+      "question": "¿Cómo participas en preparar la propuesta para un cliente y estimar plazos y coste?",
+      "checks": "Si estimas el trabajo con honestidad y tienes en cuenta los riesgos.",
+      "strong": "«Divido la solución en bloques grandes, estimo cada uno con un rango, no una sola cifra, y dejo por escrito riesgos y supuestos. Al total le añado una reserva del 15 al 25 % según la incertidumbre. Si los requisitos no están claros, propongo una fase de análisis pagada en lugar de un precio cerrado a ciegas».",
+      "topic": "preventa y estimación"
+    },
+    {
+      "id": "tech-debt",
+      "kind": "professional",
+      "question": "¿Cómo decides qué hacer con un sistema heredado: reescribirlo, actualizarlo o dejarlo?",
+      "checks": "Si sabes valorar la deuda técnica en coste y riesgo.",
+      "strong": "«Calculo lo que cuesta dejarlo: tiempo de mantenimiento, incidentes por trimestre y qué bloquea. Lo comparo con una migración por partes. Casi nunca elijo reescribir todo; uso el patrón strangler: saco las funciones una a una tras una interfaz y apago la parte antigua cuando la nueva funciona. Los primeros resultados se ven en un trimestre».",
+      "weak": "«El código viejo hay que reescribirlo desde cero».",
+      "topic": "migración y modernización"
+    },
+    {
+      "id": "hard-project",
+      "kind": "experience",
+      "question": "Háblame del proyecto más complejo en el que respondiste de la arquitectura",
+      "checks": "Escala, tu papel y resultado.",
+      "strong": "«Una plataforma de pedidos para tres líneas comerciales con unas 800 peticiones por segundo en el pico. Diseñé la separación en seis servicios, el esquema de eventos y la migración desde el monolito en nueve meses sin parar las ventas. Tras el lanzamiento el tiempo de respuesta se redujo a la mitad y pasamos de un despliegue al mes a varios por semana»."
+    },
+    {
+      "id": "disagreement",
+      "kind": "experience",
+      "question": "Cuéntame una vez que no estuviste de acuerdo con el equipo o la dirección sobre la arquitectura",
+      "checks": "Si sabes defender tu postura con argumentos y aceptar la decisión de otros.",
+      "strong": "«La dirección quería una plataforma comercial y yo creía que no soportaría nuestros casos. Hice un prototipo de una semana con datos reales y mostré las mediciones. La plataforma no aguantó el doble de la carga prevista y elegimos otro enfoque. En otra ocasión mis argumentos no convencieron: acepté la decisión, registré los riesgos y los seguí».",
+      "weak": "«Siempre tengo razón, así que todo se hizo como yo decía»."
+    },
+    {
+      "id": "why-architect",
+      "kind": "motivation",
+      "question": "¿Por qué elegiste arquitectura en lugar de seguir en desarrollo o pasar a gestión?",
+      "checks": "Si la elección del puesto es consciente.",
+      "strong": "«Me interesa tomar decisiones que afectan a varios equipos y al producto durante años y responder de sus consecuencias. Gestionar personas, con contratación y evaluaciones, me atrae menos. Quiero seguir en la técnica y a la vez trabajar con el negocio»."
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "¿Qué te atrae de nuestra empresa y del reto?",
+      "checks": "Si entiendes el contexto técnico de la empresa y lo que aportas.",
+      "strong": "«Están pasando de un monolito a varios equipos de producto, el mismo reto que resolví en mi puesto anterior. Me interesa hacerlo a otra escala. He visto su blog técnico y el stack es cercano al que uso»."
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "¿Qué salario esperas?",
+      "checks": "Si conoces el mercado y relacionas la retribución con el alcance de tus decisiones.",
+      "strong": "Da un rango apoyado en la escala de los sistemas que has llevado, el número de equipos con los que has trabajado y tu experiencia en su stack. Si te dan a elegir entre puesto y sueldo, aclara las responsabilidades: un mismo cargo puede esconder tareas distintas. Los rangos de la profesión están en la página de salarios."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Ocho desarrolladores, un producto y un despliegue al mes. ¿Qué arquitectura eliges?",
+      "options": [
+        "Microservicios, porque es lo moderno",
+        "Un monolito modular con límites claros, separando servicios cuando haya una necesidad real",
+        "Un backend sin división en módulos"
+      ],
+      "correct": 1,
+      "explain": "Los microservicios añaden complejidad operativa. Para un equipo pequeño, un monolito con límites es más simple y barato."
+    },
+    {
+      "question": "¿Cómo se deja mejor constancia de una decisión de arquitectura importante?",
+      "options": [
+        "Un acuerdo verbal en una reunión",
+        "Un ADR con opciones, elección, motivos y condiciones de revisión",
+        "Un comentario en el código"
+      ],
+      "correct": 1,
+      "explain": "El ADR conserva el contexto. Al cabo de un año nadie recuerda por qué se eligió así."
+    },
+    {
+      "question": "El cliente dice: «Necesitamos alta disponibilidad». ¿Qué haces?",
+      "options": [
+        "Poner un servidor de reserva",
+        "Concretar un objetivo medible: 99,9 % o 99,99 %, tiempo de caída admisible y coste de cada opción",
+        "Prometer el 100 %"
+      ],
+      "correct": 1,
+      "explain": "Sin una cifra no se puede diseñar ni verificar. Cada nueve adicional encarece bastante la solución."
+    },
+    {
+      "question": "Hay que sustituir un gran sistema heredado. ¿Qué enfoque es más sensato?",
+      "options": [
+        "Parar el desarrollo y reescribirlo todo desde cero",
+        "Sacar funciones por partes tras una interfaz y apagar el código antiguo cuando lo nuevo funcione",
+        "Dejarlo así para siempre"
+      ],
+      "correct": 1,
+      "explain": "La sustitución gradual reduce el riesgo y da resultados pronto. Reescribir todo suele alargarse y perder conocimiento del negocio."
+    },
+    {
+      "question": "¿Cómo explicas a dirección la elección entre dos opciones?",
+      "options": [
+        "Describiendo en detalle las tecnologías de cada una",
+        "Mostrando coste, plazos y riesgos de ambas y tu recomendación",
+        "Dejando que elija sin explicaciones"
+      ],
+      "correct": 1,
+      "explain": "Dirección necesita consecuencias: dinero, plazos y riesgos. Una lista de tecnologías no ayuda a decidir."
+    }
+  ]
+}
