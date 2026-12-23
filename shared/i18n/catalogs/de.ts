@@ -3201,6 +3201,15 @@
 "Разговоров пока нет":["Noch keine Chats"],\
 "Разговоры не загрузились":["Die Chats konnten nicht geladen werden"],\
 "Разговоры, последние сверху":["Chats, neueste zuerst"],\
+"Внесено: {count}":["Übernommen: ",["count"]],\
+"Внести в профиль":["Ins Profil übernehmen"],\
+"Готовлю правки профиля":["Profiländerungen werden vorbereitet"],\
+"Не внеслось":["Nicht übernommen"],\
+"Не удалось подготовить правки":["Änderungen konnten nicht vorbereitet werden"],\
+"Правка профиля":["Profiländerung"],\
+"Правки отменены":["Änderungen verworfen"],\
+"Правки профиля · {count}":["Profiländerungen · ",["count"]],\
+"Исправить: {text}":["Bearbeiten: ",["text"]],\
 "Не сейчас":["Jetzt nicht"],\
 "«{statement}» — из беседы {day}, запись вы подтвердили: «Верно».":["„",["statement"],"“ – aus dem Chat vom ",["day"],"; Sie haben den Eintrag bestätigt: „Stimmt“."],\
 "«{statement}» — из беседы {day}.":["„",["statement"],"“ – aus dem Chat vom ",["day"],"."],\
@@ -3226,6 +3235,13 @@
 "Разговор без темы":["Chat ohne Thema"],\
 "Сегодня":["Heute"],\
 "Сегодня, {time}":["Heute, ",["time"]],\
+"{group} · инструменты":[["group"]," · Tools"],\
+"{group} · команда":[["group"]," · Team"],\
+"{group} · новое место":[["group"]," · neue Stelle"],\
+"{group} · результаты":[["group"]," · Ergebnisse"],\
+"{group} · убрать":[["group"]," · entfernen"],\
+"Пожелания":["Wünsche"],\
+"Проекты":["Projekte"],\
 "ИИ-консультант печатает":["Der KI-Coach tippt"],\
 "Открыть «Карьеру»":["Karriere öffnen"],\
 "Открыть вакансии":["Stellen öffnen"],\
@@ -4389,7 +4405,6 @@
 "Новый навык":["Neue Fähigkeit"],\
 "Организации и волонтёрство":["Organisationen und Ehrenamt"],\
 "Остальное в резюме":["Alles Weitere in Ihrem Lebenslauf"],\
-"Проекты":["Projekte"],\
 "Рекомендации":["Empfehlungen"],\
 "Ещё учусь здесь":["Ich studiere hier noch"],\
 "Загружаем запись":["Eintrag wird geladen"],\
@@ -4547,6 +4562,12 @@
 "Укажите начало":["Geben Sie den Beginn ein"],\
 "{total, plural, one {# правка профиля} few {# правки профиля} many {# правок профиля} other {# правки профиля}}":[["total","plural",{"one":["#"," Profiländerung"],"other":["#"," Profiländerungen"]}]],\
 "Дата неизвестна":["Datum unbekannt"],\
+"{count, plural, one {# результат} few {# результата} many {# результатов} other {# результата}}":[["count","plural",{"one":["#"," Ergebnis"],"other":["#"," Ergebnisse"]}]],\
+"{count, plural, one {убрана # запись} few {убраны # записи} many {убрано # записей} other {убрано # записи}}":[["count","plural",{"one":["#"," Eintrag entfernt"],"other":["#"," Einträge entfernt"]}]],\
+"инструменты {text}":["Tools: ",["text"]],\
+"команда {team}":["Team: ",["team"]],\
+"новое место":["neue Stelle"],\
+"новый текст":["neuer Text"],\
 "Сколько человек было в команде в «{employer}»?":["Wie viele Personen waren in Ihrem Team bei ",["employer"],"?"],\
 "Сколько человек было в команде на месте «{title}»?":["Wie viele Personen waren in Ihrem Team als ",["title"],"?"],\
 "Сколько человек было в команде на месте «без названия»?":["Wie viele Personen waren in Ihrem Team in der Stelle ohne Titel?"],\

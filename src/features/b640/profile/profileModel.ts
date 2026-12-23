@@ -27,7 +27,11 @@ export function draftStatementsOf(view: ResumeStudioView): ReadonlyMap<string, s
   return own ? new Map(own.map((item) => [item.memoryId, item.statement])) : statementsOf(view);
 }
 
-function yearsRange(start: string | undefined, end: string | undefined, current: boolean): string {
+export function yearsRange(
+  start: string | undefined,
+  end: string | undefined,
+  current: boolean,
+): string {
   const from = displayYear(start);
   const to = current ? t('сейчас') : displayYear(end);
   if (from && to && from !== to) return `${from} — ${to}`;

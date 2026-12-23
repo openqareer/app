@@ -38,6 +38,7 @@ export function profilePackageView(item: StoredProfilePackage): ProfilePackageVi
   return {
     id: item.id,
     messageId: item.messageId,
+    messageIds: item.content.messageIds,
     status: isStale(item) ? 'failed' : item.status,
     lines: item.content.lines.map(packageLineView),
     ...(item.content.clarify ? { clarify: item.content.clarify } : {}),

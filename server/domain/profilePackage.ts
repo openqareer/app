@@ -81,5 +81,19 @@ export function packageLineView(line: PackageLine): ProfilePackageLineView {
     text: line.text,
     ...(line.previous ? { previous: line.previous } : {}),
     ...(line.dependsOn ? { dependsOn: line.dependsOn } : {}),
+    ...(line.kind === 'place' ? periodOf(line.fields) : {}),
+  };
+}
+
+/** Даты нового места кандидат видит до внесения: в тексте строки их нет. */
+function periodOf(fields: PackageLineFields = {}): Pick<ProfilePackageLineView, 'period'> {
+  const { startDate, endDate, current } = fields;
+  if (!startDate && !endDate) return {};
+  return {
+    period: {
+      ...(startDate ? { startDate } : {}),
+      ...(endDate ? { endDate } : {}),
+      ...(current ? { current } : {}),
+    },
   };
 }

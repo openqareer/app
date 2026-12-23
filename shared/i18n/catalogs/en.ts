@@ -3201,6 +3201,15 @@
 "Разговоров пока нет":["No chats yet"],\
 "Разговоры не загрузились":["The chats didn’t load"],\
 "Разговоры, последние сверху":["Chats, newest first"],\
+"Внесено: {count}":["Added: ",["count"]],\
+"Внести в профиль":["Add to profile"],\
+"Готовлю правки профиля":["Preparing profile edits"],\
+"Не внеслось":["Not added"],\
+"Не удалось подготовить правки":["Could not prepare the edits"],\
+"Правка профиля":["Profile edit"],\
+"Правки отменены":["Edits cancelled"],\
+"Правки профиля · {count}":["Profile edits · ",["count"]],\
+"Исправить: {text}":["Edit: ",["text"]],\
 "Не сейчас":["Not now"],\
 "«{statement}» — из беседы {day}, запись вы подтвердили: «Верно».":["“",["statement"],"” — from the chat on ",["day"],"; you confirmed the entry: “Yes”."],\
 "«{statement}» — из беседы {day}.":["“",["statement"],"” — from the chat on ",["day"],"."],\
@@ -3226,6 +3235,13 @@
 "Разговор без темы":["Chat without a topic"],\
 "Сегодня":["Today"],\
 "Сегодня, {time}":["Today, ",["time"]],\
+"{group} · инструменты":[["group"]," · tools"],\
+"{group} · команда":[["group"]," · team"],\
+"{group} · новое место":[["group"]," · new job"],\
+"{group} · результаты":[["group"]," · results"],\
+"{group} · убрать":[["group"]," · remove"],\
+"Пожелания":["Preferences"],\
+"Проекты":["Projects"],\
 "ИИ-консультант печатает":["The AI coach is typing"],\
 "Открыть «Карьеру»":["Open Career"],\
 "Открыть вакансии":["Open jobs"],\
@@ -4389,7 +4405,6 @@
 "Новый навык":["New skill"],\
 "Организации и волонтёрство":["Organizations and volunteering"],\
 "Остальное в резюме":["Everything else in your resume"],\
-"Проекты":["Projects"],\
 "Рекомендации":["Recommendations"],\
 "Ещё учусь здесь":["I’m still studying here"],\
 "Загружаем запись":["Loading entry"],\
@@ -4547,6 +4562,12 @@
 "Укажите начало":["Enter the start date"],\
 "{total, plural, one {# правка профиля} few {# правки профиля} many {# правок профиля} other {# правки профиля}}":[["total","plural",{"one":["#"," profile edit"],"other":["#"," profile edits"]}]],\
 "Дата неизвестна":["Date unknown"],\
+"{count, plural, one {# результат} few {# результата} many {# результатов} other {# результата}}":[["count","plural",{"one":["#"," result"],"other":["#"," results"]}]],\
+"{count, plural, one {убрана # запись} few {убраны # записи} many {убрано # записей} other {убрано # записи}}":[["count","plural",{"one":["#"," entry removed"],"other":["#"," entries removed"]}]],\
+"инструменты {text}":["tools: ",["text"]],\
+"команда {team}":["team of ",["team"]],\
+"новое место":["new job"],\
+"новый текст":["new text"],\
 "Сколько человек было в команде в «{employer}»?":["How many people were on your team at ",["employer"],"?"],\
 "Сколько человек было в команде на месте «{title}»?":["How many people were on your team as ",["title"],"?"],\
 "Сколько человек было в команде на месте «без названия»?":["How many people were on your team in the untitled job?"],\

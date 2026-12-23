@@ -1,4 +1,8 @@
-import { PROFILE_ABOUT_MAX, type ProfilePackageDecision } from '../../shared/profilePackage';
+import {
+  PROFILE_ABOUT_MAX,
+  type ProfilePackageDecision,
+  type ProfilePackageWrittenLine,
+} from '../../shared/profilePackage';
 import type { PackageContent, PackageLine } from './profilePackage';
 import { saysTheSame } from './profilePackageCheck';
 import {
@@ -27,8 +31,8 @@ export interface AppliedPackage {
   readonly supersededFactIds: readonly string[];
   /** Из них — строки мест, которые пакет заменил: они уходят, откуда бы ни пришли. */
   readonly replacedFactIds: readonly string[];
-  /** Тексты внесённых строк: их показывает «История». */
-  readonly texts: readonly string[];
+  /** Внесённые строки: их показывает «История». */
+  readonly written: readonly ProfilePackageWrittenLine[];
 }
 
 /** Правка текста не годится: пустая строка или команда без числа. */
@@ -107,7 +111,7 @@ class PackageWriter {
   private readonly replaced = new Set<string>();
   /** Факты строк, которые не внесены: они остаются в памяти, иначе сказанное пропало бы. */
   private readonly kept = new Set<string>();
-  private readonly texts: string[] = [];
+  private readonly written: ProfilePackageWrittenLine[] = [];
   /** Строка нового места → id места в профиле. */
   private readonly newPlaces = new Map<string, string>();
 
@@ -127,7 +131,9 @@ class PackageWriter {
     for (const line of lines) {
       const outcome = this.write(line);
       if (outcome === 'written') {
-        this.texts.push(line.kind === 'remove' ? (line.previous ?? '') : line.text);
+        const { kind, group } = line;
+        const text = kind === 'remove' ? (line.previous ?? '') : line.text;
+        this.written.push({ kind, group, text });
       }
       const facts = outcome === 'skipped' ? this.kept : this.superseded;
       factsOf(line).forEach((id) => facts.add(id));
@@ -142,7 +148,7 @@ class PackageWriter {
       replacedFactIds: [...this.replaced, ...this.wordsBehind(this.replaced, linked)].filter(
         leaves,
       ),
-      texts: this.texts,
+      written: this.written,
     };
   }
 

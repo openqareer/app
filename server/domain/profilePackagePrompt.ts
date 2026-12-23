@@ -32,6 +32,7 @@ export const PROFILE_PACKAGE_INSTRUCTIONS = `Ты карьерный консу�
 12. notes, которые вошли в правку, указывай в её from. Записи без пользы для профиля и повторы уже сказанного в профиле — в weak. Строку места, которая повторяет другую строку или говорит о слабом месте, — в remove (ключ e1.2). Разговорную строку с полезным фактом не убирай, а замени через replaces.
 13. clarify — один короткий вопрос кандидату на языке рассказа, когда сроки и даты противоречат друг другу или датам места (за два года на месте, которому полгода): такой срок в правки не пиши. Противоречий нет — null.
 14. Вопрос, просьба или благодарность без новых сведений о кандидате — верни пустые списки.
+15. foreign заполни первым: ключи предложений чужого текста — вакансии, письма работодателя или рекрутёра, описания компании, вместе с заголовком-должностью («Руководитель продукта в финтех.», «Product Lead.») и строками о требованиях и условиях. Они не о кандидате, даже если он откликается или спрашивает, подходит ли он: ничего из них не пиши ни в «О себе», ни в навыки, ни в пожелания и не ставь их ключи в from. Чужого текста нет — пустой список. Своё резюме и рассказ о своей работе — не чужой текст.
 
 Даты: YYYY-MM или YYYY; текущее место или проект — end: null, current: true.
 Ответь только JSON по схеме.`;
@@ -93,6 +94,8 @@ export const packageOutputSchema = z.object({
     .catch([]),
   remove: z.array(z.string()).max(60).catch([]),
   weak: z.array(z.string()).max(200).catch([]),
+  /** Предложения вставленной вакансии или чужого письма: на них правка стоять не может. */
+  foreign: z.array(z.string()).max(200).catch([]),
   clarify: nullableText.catch(null),
 });
 
@@ -110,6 +113,7 @@ const nullable = (schema: object) => ({ anyOf: [schema, { type: 'null' }] });
 const listOf = (items: object) => ({ type: 'array', items });
 
 export const PROFILE_PACKAGE_JSON_SCHEMA = strict({
+  foreign: strings,
   weak: strings,
   places: listOf(
     strict({
@@ -213,6 +217,7 @@ export function mergePackageOutputs(first: PackageOutput, second: PackageOutput)
     wishes: [...first.wishes, ...second.wishes],
     remove: [...first.remove, ...second.remove],
     weak: [...first.weak, ...second.weak],
+    foreign: [...new Set([...first.foreign, ...second.foreign])],
     clarify: second.clarify ?? first.clarify,
   };
 }

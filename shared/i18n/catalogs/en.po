@@ -12816,6 +12816,42 @@ msgid "Разговоры, последние сверху"
 msgstr "Chats, newest first"
 
 #. js-lingui-explicit-id
+msgid "Внесено: {count}"
+msgstr "Added: {count}"
+
+#. js-lingui-explicit-id
+msgid "Внести в профиль"
+msgstr "Add to profile"
+
+#. js-lingui-explicit-id
+msgid "Готовлю правки профиля"
+msgstr "Preparing profile edits"
+
+#. js-lingui-explicit-id
+msgid "Не внеслось"
+msgstr "Not added"
+
+#. js-lingui-explicit-id
+msgid "Не удалось подготовить правки"
+msgstr "Could not prepare the edits"
+
+#. js-lingui-explicit-id
+msgid "Правка профиля"
+msgstr "Profile edit"
+
+#. js-lingui-explicit-id
+msgid "Правки отменены"
+msgstr "Edits cancelled"
+
+#. js-lingui-explicit-id
+msgid "Правки профиля · {count}"
+msgstr "Profile edits · {count}"
+
+#. js-lingui-explicit-id
+msgid "Исправить: {text}"
+msgstr "Edit: {text}"
+
+#. js-lingui-explicit-id
 msgid "Не сейчас"
 msgstr "Not now"
 
@@ -12914,6 +12950,34 @@ msgstr "Today"
 #. js-lingui-explicit-id
 msgid "Сегодня, {time}"
 msgstr "Today, {time}"
+
+#. js-lingui-explicit-id
+msgid "{group} · инструменты"
+msgstr "{group} · tools"
+
+#. js-lingui-explicit-id
+msgid "{group} · команда"
+msgstr "{group} · team"
+
+#. js-lingui-explicit-id
+msgid "{group} · новое место"
+msgstr "{group} · new job"
+
+#. js-lingui-explicit-id
+msgid "{group} · результаты"
+msgstr "{group} · results"
+
+#. js-lingui-explicit-id
+msgid "{group} · убрать"
+msgstr "{group} · remove"
+
+#. js-lingui-explicit-id
+msgid "Пожелания"
+msgstr "Preferences"
+
+#. js-lingui-explicit-id
+msgid "Проекты"
+msgstr "Projects"
 
 #. js-lingui-explicit-id
 msgid "ИИ-консультант печатает"
@@ -17568,10 +17632,6 @@ msgid "Остальное в резюме"
 msgstr "Everything else in your resume"
 
 #. js-lingui-explicit-id
-msgid "Проекты"
-msgstr "Projects"
-
-#. js-lingui-explicit-id
 msgid "Рекомендации"
 msgstr "Recommendations"
 
@@ -18198,6 +18258,30 @@ msgstr "{total, plural, one {# profile edit} other {# profile edits}}"
 #. js-lingui-explicit-id
 msgid "Дата неизвестна"
 msgstr "Date unknown"
+
+#. js-lingui-explicit-id
+msgid "{count, plural, one {# результат} few {# результата} many {# результатов} other {# результата}}"
+msgstr "{count, plural, one {# result} other {# results}}"
+
+#. js-lingui-explicit-id
+msgid "{count, plural, one {убрана # запись} few {убраны # записи} many {убрано # записей} other {убрано # записи}}"
+msgstr "{count, plural, one {# entry removed} other {# entries removed}}"
+
+#. js-lingui-explicit-id
+msgid "инструменты {text}"
+msgstr "tools: {text}"
+
+#. js-lingui-explicit-id
+msgid "команда {team}"
+msgstr "team of {team}"
+
+#. js-lingui-explicit-id
+msgid "новое место"
+msgstr "new job"
+
+#. js-lingui-explicit-id
+msgid "новый текст"
+msgstr "new text"
 
 #. js-lingui-explicit-id
 msgid "Сколько человек было в команде в «{employer}»?"

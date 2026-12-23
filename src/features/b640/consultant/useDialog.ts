@@ -17,7 +17,14 @@ import {
   type CoachTurnSubject,
 } from '../../coach/coachApi';
 import { consultantTurns } from '../../journey/consultantHistory';
-import { confirmFact, fetchCurrentConversation } from './consultantApi';
+import type { ProfilePackageDecision, ProfilePackageView } from '../../../../shared/profilePackage';
+import { PROFILE_CHANGED } from '../profile/profileChanged';
+import {
+  actOnPackage,
+  confirmFact,
+  fetchCurrentConversation,
+  type PackageAction,
+} from './consultantApi';
 import { CONSULTATION_EXHAUSTED_CODE, CONSULTATION_FULL_CODE } from '../../tariffs/tariffQuotaApi';
 import { refusalOf, type ChatMessage, type TurnRefusal } from './model';
 import type { ConsultantReplyExtras } from './replyModel';
@@ -45,6 +52,13 @@ interface Feed {
   readonly loadFailed: boolean;
   readonly reload: () => void;
   readonly decideFact: (id: string, decision: FactDecision) => Promise<void>;
+  /** B930: правки профиля из рассказов, по пакету на рассказ. */
+  readonly packages: readonly ProfilePackageView[];
+  readonly decidePackage: (
+    id: string,
+    action: PackageAction,
+    decision?: ProfilePackageDecision,
+  ) => Promise<void>;
 }
 
 interface FeedInternals extends Feed {
@@ -105,6 +119,56 @@ function useAlive(): RefObject<boolean> {
   return alive;
 }
 
+type SetPackages = Dispatch<SetStateAction<readonly ProfilePackageView[]>>;
+
+/** Пакеты ленты: снимок, прочитанный до решения кандидата, решение не перекрывает. */
+function usePackages() {
+  const [packages, put] = useState<readonly ProfilePackageView[]>([]);
+  const version = useRef(0);
+  const setPackages = useCallback<SetPackages>((next) => {
+    version.current += 1;
+    put(next);
+  }, []);
+  const reading = useCallback(() => {
+    const at = version.current;
+    return (next: readonly ProfilePackageView[]) => {
+      if (at === version.current) put(next);
+    };
+  }, []);
+  return { packages, setPackages, reading };
+}
+
+const isPreparing = ({ status }: ProfilePackageView) => status === 'preparing';
+
+/** Решение по пакету правок: новое состояние встаёт на место прежнего, профиль перечитывается. */
+function useDecidePackage(
+  refresh: () => Promise<void>,
+  alive: RefObject<boolean>,
+  setPackages: SetPackages,
+): Feed['decidePackage'] {
+  return useCallback(
+    async (id: string, action: PackageAction, decision?: ProfilePackageDecision) => {
+      try {
+        const next = await actOnPackage(id, action, decision);
+        if (alive.current && next)
+          setPackages((current) => current.map((item) => (item.id === id ? next : item)));
+      } catch (error) {
+        // Пакет уже решён в другом месте или вошёл в новый: лента показывает, как есть на сервере.
+        const moved =
+          error instanceof CoachApiError &&
+          ['package_state_changed', 'package_not_found'].includes(error.code);
+        if (!moved) throw error;
+        await refresh();
+      }
+      if (action === 'apply' || action === 'revert')
+        window.dispatchEvent(new Event(PROFILE_CHANGED));
+      // Повтор заводит пакет заново, под новым номером.
+      if (action === 'retry') await refresh().catch(() => undefined);
+    },
+    [refresh, alive, setPackages],
+  );
+}
+
 /** Лента разговора и записи из него: первое чтение, повтор, решение по записи. */
 function useFeed(stage: CoachTurnStage, opening?: Promise<void>): FeedInternals {
   const [messages, setMessages] = useState<readonly ChatMessage[]>([]);
@@ -115,11 +179,13 @@ function useFeed(stage: CoachTurnStage, opening?: Promise<void>): FeedInternals 
   const [revision, setRevision] = useState(0);
   const [analysisPending, setAnalysisPending] = useState(false);
   const [turnStage, setTurnStage] = useState(stage);
+  const { packages, setPackages, reading } = usePackages();
   const alive = useAlive();
   const asking = useRef(false);
 
   const refresh = useCallback(async () => {
     if (opening) await settled(opening);
+    const putPackages = reading();
     const [snapshot, current] = await Promise.all([
       getCandidateWithMessages(stage),
       fetchCurrentConversation(stage),
@@ -129,10 +195,11 @@ function useFeed(stage: CoachTurnStage, opening?: Promise<void>): FeedInternals 
     setTurnStage(current?.stage ?? stage);
     setReplies(current?.replies ?? []);
     setAnalysisPending(current?.analysisPending ?? false);
+    putPackages(current?.packages ?? []);
     setMemory(snapshot.memory);
-  }, [stage, opening]);
+  }, [stage, opening, reading]);
 
-  useAnalysisPoll(analysisPending, refresh);
+  useAnalysisPoll(analysisPending || packages.some(isPreparing), refresh);
 
   useEffect(() => {
     let active = true;
@@ -140,9 +207,7 @@ function useFeed(stage: CoachTurnStage, opening?: Promise<void>): FeedInternals 
       .then(() => active && setLoadFailed(false))
       .catch(() => active && setLoadFailed(true))
       .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
+    return () => void (active = false);
   }, [refresh, revision]);
 
   const decideFact = useCallback(async (id: string, decision: FactDecision) => {
@@ -155,7 +220,8 @@ function useFeed(stage: CoachTurnStage, opening?: Promise<void>): FeedInternals 
   }, []);
 
   return {
-    ...{ messages, memory, replies, loading, loadFailed, reload, decideFact },
+    ...{ messages, memory, replies, loading, loadFailed, reload, decideFact, packages },
+    decidePackage: useDecidePackage(refresh, alive, setPackages),
     ...{ alive, asking, refresh, setMessages, turnStage, opening },
   };
 }
@@ -251,7 +317,8 @@ function useTurns(feed: FeedInternals, subject: CoachTurnSubject | undefined): T
       setReply('');
       try {
         const onMessageText = (text: string) => alive.current && setReply(text);
-        const result = await sendAfter(opening, { ...turn, stage, subject, onMessageText });
+        const input = { ...turn, stage, subject, onMessageText, profilePackage: true };
+        const result = await sendAfter(opening, input);
         if (!alive.current) return;
         pending.current = null;
         setMessages((current) => [...current, answerOf(turn, result.message)]);
@@ -297,5 +364,9 @@ export function useDialog(
   const feed = useFeed(stage, opening);
   const turns = useTurns(feed, subject);
   const { messages, memory, replies, loading, loadFailed, reload, decideFact } = feed;
-  return { messages, memory, replies, loading, loadFailed, reload, decideFact, ...turns };
+  const { packages, decidePackage } = feed;
+  return {
+    ...{ messages, memory, replies, loading, loadFailed, reload, decideFact },
+    ...{ packages, decidePackage, ...turns },
+  };
 }

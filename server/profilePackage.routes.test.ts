@@ -196,6 +196,7 @@ describe('пакет правок профиля', () => {
       appliedText: '3 правки',
     });
     expect(entry.details).toHaveLength(3);
+    expect(entry.packageLines[1]).toEqual({ kind: 'teamSize', group: 'Склад Север', text: '9' });
     const reverted = await app.inject({
       method: 'POST',
       url: `/api/v1/candidate/profile/history/${entry.id}/revert`,

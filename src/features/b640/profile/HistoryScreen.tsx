@@ -6,6 +6,7 @@ import { buildNodePath, type B640Node } from '../routes';
 import { BlockError, BlockSkeleton } from '../today/parts';
 import { useLoad } from '../today/useLoad';
 import { historyDays, historyHeading, type HistoryDay, type HistoryRow } from './historyModel';
+import { PackageHistoryList } from './PackageHistoryList';
 import { useHistoryFeed, type FeedState } from './useHistoryFeed';
 import { useRowAction } from './useRowAction';
 import { WideHistory } from './wide/WideHistory';
@@ -34,11 +35,15 @@ interface RowDiffProps {
 function RowDiff({ row, day, busy, onReapply }: RowDiffProps) {
   return (
     <>
-      <p className="hx-diff">
-        <s className="hx-was">{row.was}</s>
-        <Icon name="right" label={t('стало')} />
-        <span className="hx-now">{row.now}</span>
-      </p>
+      {row.packageLines ? (
+        <PackageHistoryList lines={row.packageLines} />
+      ) : (
+        <p className="hx-diff">
+          <s className="hx-was">{row.was}</s>
+          <Icon name="right" label={t('стало')} />
+          <span className="hx-now">{row.now}</span>
+        </p>
+      )}
       {row.reverted ? (
         <p className="res-row hx-res" role="status">
           <Icon name="check" />
@@ -67,7 +72,9 @@ function Row({ row, day, onReverted }: RowProps) {
     <li className="hx-row">
       <details className="hx-it" open>
         <summary className="hx-sum">
-          <span className="hx-what">{row.what}</span>
+          <span className="hx-what">
+            {row.packageLines ? `${row.what} · ${row.now}` : row.what}
+          </span>
           <Icon name="down" className="hx-chev" />
         </summary>
         <RowDiff row={row} day={day} busy={state === 'busy'} onReapply={reapply} />
