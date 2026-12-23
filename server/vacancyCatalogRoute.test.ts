@@ -13,6 +13,7 @@ import {
 } from './seo/catalogSitemapSchedule';
 import { buildSitemapFiles } from './seo/sitemapXml';
 import { timeBudget } from '../shared/testing/timeBudget';
+import { encodeCatalogCursor } from './vacancies/vacancyCatalogProjection';
 
 afterEach(() => resetCatalogSitemaps());
 
@@ -274,6 +275,18 @@ describe('B209: публичный каталог вакансий', () => {
     });
     expect(nonsense.statusCode).toBe(200);
     expect(nonsense.body.match(/<tr data-job=/gu)?.length).toBe(6);
+  });
+
+  it('B928: страница за курсором под фильтром не подставляет чужие вакансии', async () => {
+    const app = await appWithPool(
+      Array.from({ length: 6 }, (_, index) => ({ ...vacancy(index), location: 'Moscow, Russia' })),
+    );
+    const after = encodeCatalogCursor({ publishedMs: 1, key: 'zzz' });
+    const url = `/vacancies/moscow?format=office&after=${after}`;
+    const next = await app.inject({ method: 'GET', url });
+    expect(next.statusCode).toBe(200);
+    expect(next.body).not.toContain('<tr data-job=');
+    expect(next.body).not.toContain('Свежие вакансии');
   });
 
   /**

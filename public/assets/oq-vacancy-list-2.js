@@ -69,7 +69,23 @@
     box.parentNode.insertBefore(errorBox, box.nextSibling);
     retry.focus();
   }
-  function load(href) {
+  /* B928: under a filter a chunk may hold no match; it is skipped, up to this many in a row. */
+  var MAX_EMPTY_CHUNKS = 5;
+  function showMore(next) {
+    if (!more) return;
+    more.innerHTML = '';
+    more.hidden = !next;
+    if (!next) return;
+    var again = document.createElement('a');
+    again.className = 'ps-btn';
+    again.rel = 'next';
+    again.setAttribute('data-more', '');
+    again.href = next;
+    again.textContent = text('more');
+    more.appendChild(again);
+  }
+  function load(href, skipped, quiet) {
+    var empties = skipped || 0;
     clearState();
     var link = more && more.querySelector('[data-more]');
     var wasLink = link;
@@ -91,8 +107,14 @@
       })
       .then(function (html) {
         var doc = new DOMParser().parseFromString(html, 'text/html');
+        if (!doc.querySelector('[data-jobs]')) throw new Error('no list');
         var rows = doc.querySelectorAll('[data-jobs] tbody tr');
-        if (!rows.length) throw new Error('no rows');
+        var link = doc.querySelector('.more [data-more]');
+        var next = link && link.getAttribute('href');
+        if (!rows.length && next && empties + 1 < MAX_EMPTY_CHUNKS) {
+          load(next, empties + 1, quiet);
+          return;
+        }
         clearState();
         var firstNew = null;
         [].forEach.call(rows, function (row) {
@@ -100,22 +122,8 @@
           table.appendChild(node);
           firstNew = firstNew || node;
         });
-        var next = doc.querySelector('.more [data-more]');
-        if (more) {
-          more.innerHTML = '';
-          if (next) {
-            var again = document.createElement('a');
-            again.className = 'ps-btn';
-            again.rel = 'next';
-            again.setAttribute('data-more', '');
-            again.href = next.getAttribute('href');
-            again.textContent = text('more');
-            more.appendChild(again);
-          } else {
-            more.hidden = true;
-          }
-        }
-        if (firstNew && firstNew.querySelector('a'))
+        showMore(next);
+        if (!quiet && firstNew && firstNew.querySelector('a'))
           firstNew.querySelector('a').focus({ preventScroll: true });
       })
       .catch(function () {
@@ -132,6 +140,9 @@
     event.preventDefault();
     load(link.getAttribute('href'));
   });
+  /* B928: a filtered first page may open with no rows yet: the search goes on by itself. */
+  var opening = more && more.querySelector('[data-more]');
+  if (opening && table && !table.querySelector('tr')) load(opening.getAttribute('href'), 0, true);
 
   /* ---- match window ----
    * The window is the landing's sign-in window. Its code is fetched only now, by the name the

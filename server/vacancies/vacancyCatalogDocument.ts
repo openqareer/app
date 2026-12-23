@@ -92,7 +92,7 @@ function contentLanguageOf(detail: VacancyDetail): string | undefined {
 }
 
 const SEARCH_SCRIPT = '<script src="/assets/oq-vacancy-search-3.js" defer></script>';
-const LIST_SCRIPT = '<script src="/assets/oq-vacancy-list-1.js" defer></script>';
+const LIST_SCRIPT = '<script src="/assets/oq-vacancy-list-2.js" defer></script>';
 
 function pageScripts(): string {
   const base =
@@ -168,10 +168,10 @@ function siteFooter(): string {
 
 function ctaBox(): string {
   const lead = t(
-    'Здесь открыта часть пула. После регистрации — все вакансии OpenQareer, включая те, которых нет в открытом каталоге, с процентом совпадения с вашим резюме. OpenQareer проверит резюме на ATS и подготовит отклик, который вы одобрите.',
+    'Все вакансии открыты бесплатно. После регистрации OpenQareer покажет процент совпадения с вашим резюме, проверит резюме на ATS и подготовит отклик, который вы одобрите.',
   );
   return (
-    `<div class="cat-box"><h2>${escapeHtml(t('В кабинете вакансий больше'))}</h2>` +
+    `<div class="cat-box"><h2>${escapeHtml(t('Вакансии с процентом совпадения'))}</h2>` +
     `<p>${escapeHtml(lead)}</p>` +
     `<a class="ps-btn is-primary" href="/signup">${escapeHtml(t('Загрузить резюме бесплатно'))}</a></div>`
   );
