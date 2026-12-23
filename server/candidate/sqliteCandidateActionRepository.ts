@@ -9,6 +9,7 @@ import type {
   CandidateLinkedinSafetyStopReason,
 } from '../../shared/candidateActionPolicy';
 import { isCandidateLinkedinSafetyStopReason } from '../../shared/candidateActionPolicy';
+import { vacancyKeyHash } from '../domain/vacancyKeys';
 
 export type CandidateLinkedinSafetyStopPublicReason =
   CandidateLinkedinSafetyStopReason | 'manual_pause' | 'platform_pause';
@@ -75,6 +76,7 @@ interface DailyUsageRow {
 }
 
 const RECEIPTS = 'candidate_action_receipts';
+const BY_HAND_OWNER = 'by-hand';
 /** B922: отклик через форму работодателя. */
 const ACTION_KIND_CHECK_WITH_SITE = {
   from: "action_kind IN ('hh_apply', 'hh_resume_boost', 'linkedin_easy_apply')",
@@ -127,6 +129,14 @@ CREATE TABLE IF NOT EXISTS candidate_action_daily_usage (
   hh_boosts_count INTEGER NOT NULL DEFAULT 0,
   last_hh_boost_at TEXT,
   PRIMARY KEY (candidate_id, local_date)
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS candidate_vacancy_sends (
+  candidate_id TEXT NOT NULL,
+  vacancy_key TEXT NOT NULL,
+  owner_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (candidate_id, vacancy_key)
 ) STRICT;
 `;
 
@@ -415,6 +425,67 @@ export class SqliteCandidateActionRepository {
       .get(input.id, input.candidateId) as ActionReceiptRow | undefined;
     if (!row) throw new Error('candidate_action_pending_receipt_missing');
     return mapReceiptRow(row);
+  }
+
+  /**
+   * B922: вакансия закрепляется за одним откликом до отправки и навсегда. `false` — она уже за
+   * другим. Вторую запись не пускает первичный ключ, поэтому двум окнам и серверам её не взять.
+   */
+  reserveVacancy(
+    candidateId: string,
+    ownerId: string,
+    keys: readonly string[],
+    at: string,
+  ): boolean {
+    const insert = this.database.prepare(
+      `INSERT INTO candidate_vacancy_sends (candidate_id, vacancy_key, owner_id, created_at)
+       VALUES (?, ?, ?, ?) ON CONFLICT(candidate_id, vacancy_key) DO NOTHING`,
+    );
+    this.database.exec('BEGIN IMMEDIATE');
+    try {
+      for (const key of keys)
+        insert.run(candidateId, vacancyKeyHash(candidateId, key), ownerId, at);
+      const isOurs = !this.isVacancyTaken(candidateId, ownerId, keys);
+      this.database.exec(isOurs ? 'COMMIT' : 'ROLLBACK');
+      return isOurs;
+    } catch (error) {
+      this.database.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
+  /** B922: кандидат отправляет сам: вакансия переходит к нему, и автоотклик её больше не берёт. */
+  takeVacancyByHand(candidateId: string, keys: readonly string[], at: string): void {
+    const take = this.database.prepare(
+      `INSERT INTO candidate_vacancy_sends (candidate_id, vacancy_key, owner_id, created_at)
+       VALUES (?, ?, '${BY_HAND_OWNER}', ?)
+       ON CONFLICT(candidate_id, vacancy_key) DO UPDATE SET owner_id = excluded.owner_id`,
+    );
+    for (const key of keys) take.run(candidateId, vacancyKeyHash(candidateId, key), at);
+  }
+
+  /** B922: вакансию уже отправлял другой отклик или сам кандидат. */
+  isVacancyTaken(candidateId: string, ownerId: string, keys: readonly string[]): boolean {
+    const other = this.database.prepare(
+      'SELECT 1 FROM candidate_vacancy_sends WHERE candidate_id = ? AND vacancy_key = ? AND owner_id <> ?',
+    );
+    return keys.some(
+      (key) => other.get(candidateId, vacancyKeyHash(candidateId, key), ownerId) !== undefined,
+    );
+  }
+
+  /** B922: приложение прямо сейчас отправляет эту вакансию, хоть и под другой карточкой. */
+  isVacancyBeingSent(candidateId: string, keys: readonly string[], since: Date): boolean {
+    const open = this.database.prepare(
+      `SELECT 1 FROM candidate_vacancy_sends AS sends
+       JOIN candidate_action_receipts AS receipts
+         ON receipts.id = sends.owner_id AND receipts.candidate_id = sends.candidate_id
+       WHERE sends.candidate_id = ? AND sends.vacancy_key = ?
+         AND receipts.status = 'pending' AND receipts.executed_at > ?`,
+    );
+    return keys.some(
+      (key) => open.get(candidateId, vacancyKeyHash(candidateId, key), since.toISOString()) !== undefined,
+    );
   }
 
   /** B922: незакрытые квитанции кандидата — действие начато, и его исход ещё не известен. */
