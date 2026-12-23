@@ -6475,6 +6475,8 @@
 "Резюме сохранено в профиле, источник — «конструктор резюме».":["The resume is saved to your profile, source: resume builder."],\
 "Браузер не дал сохранить резюме перед регистрацией. Разрешите хранение данных сайта.":["Your browser did not let us save the resume before sign-up. Allow this site to store data."],\
 "В тексте не нашлось требований. Вставьте текст вакансии целиком, с разделом «Требования».":["No requirements found in the text. Paste the whole job posting, including the requirements section."],\
+"Места работы в файле разобрать не получилось, ваши оставили. Пустые поля заполнили из файла.":["We couldn\'t sort out the jobs in the file, so yours are unchanged. Empty fields were filled from the file."],\
+"Места работы прочитаны не полностью. Поправьте их на этом шаге, строки из файла на месте.":["The jobs were read only in part. Fix them in this step: the lines from your file are all there."],\
 "Опыт и учёбу в файле не нашли, ваш черновик на месте. Заполните шаги или загрузите другой файл.":["We found no experience or education in this file, so your draft is unchanged. Fill in the steps or upload another file."],\
 "По этой ссылке вакансию не открыть. Вставьте текст вакансии.":["This link can’t be opened. Paste the job text."],\
 "Проверка не удалась. Вставьте текст вакансии.":["The check failed. Paste the job text."],\

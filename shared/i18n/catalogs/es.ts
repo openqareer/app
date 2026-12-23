@@ -6475,6 +6475,8 @@
 "Резюме сохранено в профиле, источник — «конструктор резюме».":["Currículum guardado en tu perfil, origen: creador de currículum."],\
 "Браузер не дал сохранить резюме перед регистрацией. Разрешите хранение данных сайта.":["Tu navegador no permitió guardar el currículum antes del registro. Permite que el sitio guarde datos."],\
 "В тексте не нашлось требований. Вставьте текст вакансии целиком, с разделом «Требования».":["No encontramos requisitos en el texto. Pega la oferta completa, con la sección de requisitos."],\
+"Места работы в файле разобрать не получилось, ваши оставили. Пустые поля заполнили из файла.":["No pudimos separar los empleos del archivo, así que los tuyos siguen igual. Los campos vacíos se han rellenado con el archivo."],\
+"Места работы прочитаны не полностью. Поправьте их на этом шаге, строки из файла на месте.":["Los empleos se han leído solo en parte. Corrígelos en este paso: las líneas del archivo siguen ahí."],\
 "Опыт и учёбу в файле не нашли, ваш черновик на месте. Заполните шаги или загрузите другой файл.":["No encontramos experiencia ni formación en el archivo: tu borrador sigue igual. Rellena los pasos o sube otro archivo."],\
 "По этой ссылке вакансию не открыть. Вставьте текст вакансии.":["No se puede abrir la oferta con este enlace. Pega el texto."],\
 "Проверка не удалась. Вставьте текст вакансии.":["La revisión no funcionó. Pega el texto de la oferta."],\

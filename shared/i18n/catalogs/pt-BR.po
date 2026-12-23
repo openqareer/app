@@ -25912,6 +25912,14 @@ msgid "В тексте не нашлось требований. Вставьт�
 msgstr "Não encontramos requisitos no texto. Cole a vaga inteira, com a seção de requisitos."
 
 #. js-lingui-explicit-id
+msgid "Места работы в файле разобрать не получилось, ваши оставили. Пустые поля заполнили из файла."
+msgstr "Não foi possível separar os empregos do arquivo, então os seus foram mantidos. Os campos vazios foram preenchidos com o arquivo."
+
+#. js-lingui-explicit-id
+msgid "Места работы прочитаны не полностью. Поправьте их на этом шаге, строки из файла на месте."
+msgstr "Os empregos foram lidos só em parte. Corrija-os nesta etapa: as linhas do arquivo estão aí."
+
+#. js-lingui-explicit-id
 msgid "Опыт и учёбу в файле не нашли, ваш черновик на месте. Заполните шаги или загрузите другой файл."
 msgstr "Não encontramos experiência nem formação no arquivo: seu rascunho continua como estava. Preencha as etapas ou envie outro arquivo."
 

@@ -6475,6 +6475,8 @@
 "Резюме сохранено в профиле, источник — «конструктор резюме».":["Der Lebenslauf ist im Profil gespeichert, Quelle: Lebenslauf-Editor."],\
 "Браузер не дал сохранить резюме перед регистрацией. Разрешите хранение данных сайта.":["Ihr Browser hat den Lebenslauf vor der Registrierung nicht gespeichert. Erlauben Sie die Datenspeicherung für diese Website."],\
 "В тексте не нашлось требований. Вставьте текст вакансии целиком, с разделом «Требования».":["Im Text wurden keine Anforderungen gefunden. Fügen Sie die ganze Stellenanzeige samt Abschnitt „Anforderungen“ ein."],\
+"Места работы в файле разобрать не получилось, ваши оставили. Пустые поля заполнили из файла.":["Die Stationen aus der Datei ließen sich nicht zuordnen, Ihre sind geblieben. Leere Felder wurden aus der Datei ausgefüllt."],\
+"Места работы прочитаны не полностью. Поправьте их на этом шаге, строки из файла на месте.":["Die Stationen wurden nur teilweise erkannt. Korrigieren Sie sie in diesem Schritt, die Zeilen aus der Datei sind erhalten."],\
 "Опыт и учёбу в файле не нашли, ваш черновик на месте. Заполните шаги или загрузите другой файл.":["In der Datei haben wir weder Berufserfahrung noch Ausbildung gefunden, Ihr Entwurf bleibt erhalten. Füllen Sie die Schritte aus oder laden Sie eine andere Datei hoch."],\
 "По этой ссылке вакансию не открыть. Вставьте текст вакансии.":["Über diesen Link lässt sich die Stelle nicht öffnen. Fügen Sie den Stellentext ein."],\
 "Проверка не удалась. Вставьте текст вакансии.":["Die Prüfung ist fehlgeschlagen. Fügen Sie den Stellentext ein."],\
