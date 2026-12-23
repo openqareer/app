@@ -11,6 +11,8 @@ export type HhSendResult =
   | { readonly kind: 'signin' }
   /** B787: сервер ждёт поручение кандидата — отклик не начат. */
   | { readonly kind: 'mandate' }
+  /** B922: автоотклик на эту вакансию мог уйти: рукой — только по слову кандидата. */
+  | { readonly kind: 'unconfirmed' }
   /** hh.ru просит анкету до отклика: отклик не ушёл. */
   | { readonly kind: 'form' }
   /** hh.ru уже держит отклик на эту вакансию. */
@@ -96,6 +98,7 @@ const MANDATE_REFUSAL = 'apply_mandate_required';
 /** Отказ сервера до отклика; уже ушедший отклик — не сбой, а его состояние. */
 export function refusalOf(code: string | undefined): HhSendResult {
   if (code === MANDATE_REFUSAL) return { kind: 'mandate' };
+  if (code === 'no_confirmation') return { kind: 'unconfirmed' };
   return code === 'hh_already_applied' ? { kind: 'already' } : { kind: 'error', text: refusalText(code) };
 }
 

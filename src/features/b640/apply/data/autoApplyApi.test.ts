@@ -37,19 +37,25 @@ describe('B922: кандидат отправляет форму сам', () => 
 });
 
 describe('B922: кандидат отвечает в LinkedIn сам', () => {
-  it('автоотклик снимается до заполнения формы, прежний отклик LinkedIn покажет сам', async () => {
+  it('автоотклик снимается до заполнения формы; повтор — только по слову кандидата', async () => {
     answer(200, { data: { taken: true } });
-    await expect(takeLinkedinByHand('v1')).resolves.toBe(true);
+    await expect(takeLinkedinByHand('v1', false)).resolves.toBe('taken');
+    expect(fetchMock.mock.lastCall![1]).toMatchObject({ body: '{"vacancyId":"v1","platform":"linkedin"}' });
+    answer(200, { data: { taken: true } });
+    await expect(takeLinkedinByHand('v1', true)).resolves.toBe('taken');
     expect(fetchMock.mock.lastCall![1]).toMatchObject({ body: '{"vacancyId":"v1","repeat":true,"platform":"linkedin"}' });
+    answer(409, { error: { code: 'auto_apply_unconfirmed', message: 'Отклик не подтверждён' } });
+    await expect(takeLinkedinByHand('v1', false)).resolves.toBe('unknown');
     answer(409, { error: { code: 'auto_apply_sent', message: 'Отклик отправлен' } });
-    await expect(takeLinkedinByHand('v1')).resolves.toBe(true);
+    // Прежний отклик LinkedIn покажет сам и второй не примет.
+    await expect(takeLinkedinByHand('v1', false)).resolves.toBe('taken');
   });
 
   it('приложение само отправляет эту вакансию или сервер молчит: форма не открывается', async () => {
     answer(409, { error: { code: 'auto_apply_running', message: 'Отклик на эту вакансию уже отправляется.' } });
-    await expect(takeLinkedinByHand('v1')).resolves.toBe(false);
+    await expect(takeLinkedinByHand('v1', false)).resolves.toBe('running');
     answer(500, {});
-    await expect(takeLinkedinByHand('v1')).rejects.toThrow();
+    await expect(takeLinkedinByHand('v1', false)).rejects.toThrow();
   });
 });
 
