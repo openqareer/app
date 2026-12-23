@@ -5104,6 +5104,18 @@ msgid "Это может сделать только сам кандидат."
 msgstr "Só o próprio candidato pode fazer isso."
 
 #. js-lingui-explicit-id
+msgid "Вакансии в городах: {cities}. С сайтов работодателей и открытых площадок, у каждой источник, дата и ссылка на отклик."
+msgstr "Vagas nestes locais: {cities}. De sites de empresas e plataformas abertas, cada uma com fonte, data e link para se candidatar."
+
+#. js-lingui-explicit-id
+msgid "С релокацией"
+msgstr "Com mudança de cidade"
+
+#. js-lingui-explicit-id
+msgid "У каждой вакансии работодатель, источник и дата публикации. Отклик подаётся на сайте работодателя."
+msgstr "Cada vaga mostra a empresa, a fonte e a data de publicação. A candidatura é feita no site da empresa."
+
+#. js-lingui-explicit-id
 msgid "Расчёт пока недоступен."
 msgstr "A compatibilidade ainda não está disponível."
 
@@ -5200,6 +5212,10 @@ msgid "Частный работодатель"
 msgstr "Empregador particular"
 
 #. js-lingui-explicit-id
+msgid "{count, plural, one {{shown} вакансия в городах из списка: с открытых площадок и сайтов работодателей.} few {{shown} вакансии в городах из списка: с открытых площадок и сайтов работодателей.} many {{shown} вакансий в городах из списка: с открытых площадок и сайтов работодателей.} other {{shown} вакансии в городах из списка: с открытых площадок и сайтов работодателей.}}"
+msgstr "{count, plural, one {{shown} vaga nas cidades da lista, de plataformas abertas e sites de empresas.} many {{shown} vagas nas cidades da lista, de plataformas abertas e sites de empresas.} other {{shown} vagas nas cidades da lista, de plataformas abertas e sites de empresas.}}"
+
+#. js-lingui-explicit-id
 msgid "{count, plural, one {{shown} вакансия с открытых площадок и сайтов работодателей.} few {{shown} вакансии с открытых площадок и сайтов работодателей.} many {{shown} вакансий с открытых площадок и сайтов работодателей.} other {{shown} вакансии с открытых площадок и сайтов работодателей.}}"
 msgstr "{count, plural, one {{shown} vaga de plataformas abertas e sites de empresas.} many {{shown} vagas de plataformas abertas e sites de empresas.} other {{shown} vagas de plataformas abertas e sites de empresas.}}"
 
@@ -5224,6 +5240,10 @@ msgid "Какие вопросы зададут на собеседовании?
 msgstr "Que perguntas farão na entrevista?"
 
 #. js-lingui-explicit-id
+msgid "Медиана вилок — {median} {period}, по {sample} вакансиям."
+msgstr "A mediana das faixas salariais é de {median} {period}, com base em {sample} vagas."
+
+#. js-lingui-explicit-id
 msgid "Медиана вилок — {median} ₽ в месяц, по {sample} вакансиям."
 msgstr "Mediana das faixas: ₽ {median} por mês, com base em {sample} vagas."
 
@@ -5236,8 +5256,8 @@ msgid "О вакансиях этого раздела"
 msgstr "Sobre as vagas desta seção"
 
 #. js-lingui-explicit-id
-msgid "Отклик подаётся на сайте работодателя по ссылке из вакансии. В OpenQareer вы один раз задаёте правила — какие вакансии, от какой зарплаты, сколько откликов в день, — и на тарифе Pro сервис откликается сам, показывая каждый отправленный отклик."
-msgstr "A candidatura é feita no site da empresa pelo link da vaga. Na OpenQareer você define as regras uma vez — quais vagas, a partir de qual salário, quantas candidaturas por dia — e no plano Pro o serviço se candidata por você, mostrando cada candidatura enviada."
+msgid "Отклик подаётся на сайте работодателя по ссылке из вакансии. В OpenQareer ИИ собирает резюме, письмо и ответы на анкету под вакансию, а приложение для Mac и Windows отправляет отклик в одно нажатие."
+msgstr "A candidatura é feita no site da empresa pelo link da vaga. Na OpenQareer, a IA prepara o currículo, a carta e as respostas do formulário para a vaga, e o app para Mac e Windows envia a candidatura em um clique."
 
 #. js-lingui-explicit-id
 msgid "Подробнее по городам"
@@ -5290,6 +5310,10 @@ msgstr "Mediana salarial"
 #. js-lingui-explicit-id
 msgid "У половины вакансий"
 msgstr "Metade das vagas paga"
+
+#. js-lingui-explicit-id
+msgid "{count, plural, one {вакансия в городах из списка} few {вакансии в городах из списка} many {вакансий в городах из списка} other {вакансии в городах из списка}}"
+msgstr "{count, plural, one {vaga nas cidades da lista} many {vagas nas cidades da lista} other {vagas nas cidades da lista}}"
 
 #. js-lingui-explicit-id
 msgid "{role} в других городах"
@@ -5496,6 +5520,10 @@ msgid "Найти"
 msgstr "Buscar"
 
 #. js-lingui-explicit-id
+msgid "Например, {sum}"
+msgstr "Ex.: {sum}"
+
+#. js-lingui-explicit-id
 msgid "Например, 100 000"
 msgstr "Por exemplo, 100 000"
 
@@ -5508,12 +5536,36 @@ msgid "Например, Москва"
 msgstr "Por exemplo, São Paulo"
 
 #. js-lingui-explicit-id
+msgid "Нет такой должности в каталоге"
+msgstr "Esse cargo não está no catálogo"
+
+#. js-lingui-explicit-id
 msgid "от"
 msgstr "a partir de"
 
 #. js-lingui-explicit-id
+msgid "Показать все"
+msgstr "Ver tudo"
+
+#. js-lingui-explicit-id
+msgid "Свернуть"
+msgstr "Recolher"
+
+#. js-lingui-explicit-id
+msgid "Такого города нет в каталоге"
+msgstr "Essa cidade não está no catálogo"
+
+#. js-lingui-explicit-id
 msgid "Фильтры"
 msgstr "Filtros"
+
+#. js-lingui-explicit-id
+msgid "в день"
+msgstr "por dia"
+
+#. js-lingui-explicit-id
+msgid "в неделю"
+msgstr "por semana"
 
 #. js-lingui-explicit-id
 msgid "{title} — {employer}, вакансия в архиве · OpenQareer"
@@ -5750,10 +5802,6 @@ msgstr "Vagas recentes e trabalho remoto · OpenQareer"
 #. js-lingui-explicit-id
 msgid "Свежие вакансии и удалённая работа. {count} с сайтов работодателей и открытых площадок, у каждой источник, дата и ссылка на отклик."
 msgstr "Vagas recentes e trabalho remoto. {count} de sites de empresas e plataformas abertas, cada uma com fonte, data e link para se candidatar."
-
-#. js-lingui-explicit-id
-msgid "У каждой вакансии работодатель, источник и дата публикации. Отклик подаётся на сайте работодателя."
-msgstr "Cada vaga mostra a empresa, a fonte e a data de publicação. A candidatura é feita no site da empresa."
 
 #. js-lingui-explicit-id
 msgid "Удалённая работа и вакансии"
@@ -10986,10 +11034,6 @@ msgstr "Um exemplo da sua experiência"
 #. js-lingui-explicit-id
 msgid "Рассказать"
 msgstr "Contar"
-
-#. js-lingui-explicit-id
-msgid "Свернуть"
-msgstr "Recolher"
 
 #. js-lingui-explicit-id
 msgid "Сменить роль"

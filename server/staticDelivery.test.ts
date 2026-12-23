@@ -453,7 +453,7 @@ describe('B874: страницы на других языках', () => {
 
   it('неизвестный адрес под префиксом языка отдаёт 404 на этом языке', async () => {
     const app = await createStaticApp({ files });
-    for (const url of ['/en/nope', '/en/blog/nope', '/en/vacancies']) {
+    for (const url of ['/en/nope', '/en/blog/nope', '/en/reports']) {
       const response = await app.inject({ url, headers: { accept: 'text/html' } });
       expect(response.statusCode, url).toBe(404);
       expect(response.body, url).toContain('en/not-found.html');
@@ -582,7 +582,7 @@ describe('B874: страницы на других языках', () => {
 
   it('отвечает 404, пока перевода страницы нет', async () => {
     const app = await createStaticApp({ files });
-    for (const url of ['/fr', '/de/faq', '/de/vacancies', '/en/..%2Findex']) {
+    for (const url of ['/fr', '/de/faq', '/de/reports', '/en/..%2Findex']) {
       const response = await app.inject({ method: 'GET', url });
       expect(response.statusCode).toBe(404);
     }
