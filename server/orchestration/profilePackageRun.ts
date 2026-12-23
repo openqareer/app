@@ -14,7 +14,10 @@ const QUESTION_CHARS = 600;
 /** Между внесением и ответом на вопрос кандидат может переспросить: «а зачем?». */
 const ANSWER_WITHIN = 3;
 
-type Store = Pick<CandidateStore, 'getSnapshot' | 'profilePackages' | 'profileChangeLog'>;
+type Store = Pick<
+  CandidateStore,
+  'getMessages' | 'getSnapshot' | 'profilePackages' | 'profileChangeLog'
+>;
 
 export interface PackageMessage {
   readonly id: string;
@@ -129,6 +132,29 @@ function requestOf(
   });
 }
 
+/** Из чего собирать пакет последней реплики: рассказ, вопрос перед ним и прежние пакеты. */
+function planOf(store: Store, candidateId: string, messages: readonly PackageMessage[]) {
+  const latest = messages.filter((message) => message.role === 'user').at(-1);
+  if (!latest) return undefined;
+  const waiting = openPackages(store, candidateId, messages, latest.id);
+  const awaited = awaitedPackage(store, candidateId, messages);
+  const open = waiting.length > 0 || !awaited ? waiting : [awaited];
+  const { story, messageIds, merged } = storyOf(messages, latest, open);
+  const { asked, pending } = questionOf(merged ? open : []);
+  // Ответ на вопрос из прежнего пакета без самого вопроса непонятен.
+  const before = pending ? undefined : questionBefore(messages, latest);
+  return {
+    messageId: latest.id,
+    origin: { messageIds, ...(asked ? { asked } : {}) },
+    story,
+    question: {
+      question: [asked, before].filter(Boolean).join('\n'),
+      clarified: asked !== undefined,
+    },
+    replaces: merged ? open.map((item) => item.id) : [],
+  };
+}
+
 /**
  * Собирает пакет правок из последней реплики. Отказ модели оставляет пакет в состоянии `failed`,
  * реплика без новых сведений не оставляет ничего; ход консультанта от этого не зависит.
@@ -138,27 +164,27 @@ export async function runProfilePackage(
   candidateId: string,
   messages: readonly PackageMessage[],
 ): Promise<void> {
-  const latest = messages.filter((message) => message.role === 'user').at(-1);
-  if (!latest) return;
-  const { store } = deps;
-  const waiting = openPackages(store, candidateId, messages, latest.id);
-  const awaited = awaitedPackage(store, candidateId, messages);
-  const open = waiting.length > 0 || !awaited ? waiting : [awaited];
-  const { story, messageIds, merged } = storyOf(messages, latest, open);
-  const { asked, pending } = questionOf(merged ? open : []);
-  const origin = { messageIds, ...(asked ? { asked } : {}) };
-  const id = store.profilePackages.start(candidateId, latest.id, origin);
+  const plan = planOf(deps.store, candidateId, messages);
+  const id = plan && deps.store.profilePackages.start(candidateId, plan.messageId, plan.origin);
   if (!id) return;
   try {
-    // Ответ на вопрос из прежнего пакета без самого вопроса непонятен.
-    const before = pending ? undefined : questionBefore(messages, latest);
-    const question = {
-      question: [asked, before].filter(Boolean).join('\n'),
-      clarified: asked !== undefined,
-    };
+    await composePackage(deps, candidateId, id, plan);
+  } finally {
+    deps.store.profilePackages.leave(id);
+  }
+}
+
+async function composePackage(
+  deps: PackageRunDeps,
+  candidateId: string,
+  id: string,
+  { story, question, origin, replaces }: NonNullable<ReturnType<typeof planOf>>,
+): Promise<void> {
+  const { store } = deps;
+  try {
     const composed = await deps.composer.compose(requestOf(store, candidateId, story, question));
     if (!composed) {
-      store.profilePackages.update(candidateId, id, 'preparing', { status: 'failed' });
+      store.profilePackages.settle(candidateId, id, { status: 'failed' });
       deps.log({ event: 'profile-package-failed' });
       return;
     }
@@ -166,23 +192,51 @@ export async function runProfilePackage(
     deps.log({ event: 'profile-package-composed', lines: content.lines.length, ...usage });
     if (content.lines.length === 0 && !content.clarify) {
       // Все строки отброшены проверкой — сказанное не теряем: рассказ можно собрать ещё раз.
-      if (composed.refused > 0)
-        store.profilePackages.update(candidateId, id, 'preparing', { status: 'failed' });
-      else store.profilePackages.remove(candidateId, id);
+      if (composed.refused > 0) store.profilePackages.settle(candidateId, id, { status: 'failed' });
+      else store.profilePackages.discard(candidateId, id);
       return;
     }
-    const ready = store.profilePackages.update(candidateId, id, 'preparing', {
+    const ready = store.profilePackages.settle(candidateId, id, {
       status: 'proposed',
       content: { ...content, ...origin },
     });
-    if (ready && merged) open.forEach((item) => dropMerged(store, candidateId, item.id));
+    if (ready) replaces.forEach((replaced) => dropMerged(store, candidateId, replaced));
   } catch (error) {
-    store.profilePackages.update(candidateId, id, 'preparing', { status: 'failed' });
+    store.profilePackages.settle(candidateId, id, { status: 'failed' });
     deps.log({
       event: 'profile-package-failed',
       reason: error instanceof Error ? error.name : 'unknown',
     });
   }
+}
+
+/** Беседа до реплики пакета включительно; пусто — реплики в ней больше нет. */
+export function messagesOfPackage(
+  store: Pick<Store, 'getMessages' | 'profilePackages'>,
+  candidateId: string,
+  messageId: string,
+): PackageMessage[] {
+  const own = new Set(store.profilePackages.conversationMessageIds(candidateId, messageId));
+  const messages = store.getMessages(candidateId).filter((message) => own.has(message.id));
+  return messages.slice(0, messages.findIndex((message) => message.id === messageId) + 1);
+}
+
+/** Собирает заново то, что бросил остановившийся сервер: кандидат ничего не нажимает. */
+export function resumeAbandonedPackages(deps: PackageRunDeps): Promise<void>[] {
+  const { store } = deps;
+  store.profilePackages.keepAlive();
+  return store.profilePackages.claimAbandoned().map(async ({ candidateId, packageId }) => {
+    try {
+      const item = store.profilePackages.get(candidateId, packageId);
+      const messages = item ? messagesOfPackage(store, candidateId, item.messageId) : [];
+      const plan = planOf(store, candidateId, messages);
+      deps.log({ event: 'profile-package-resumed', packageId, found: plan !== undefined });
+      if (plan) await composePackage(deps, candidateId, packageId, plan);
+      else store.profilePackages.settle(candidateId, packageId, { status: 'failed' });
+    } finally {
+      store.profilePackages.leave(packageId);
+    }
+  });
 }
 
 /** Прежний пакет вошёл в новый, отменённый тоже: вернуть его рядом с новым нельзя. Внесённый остаётся. */
