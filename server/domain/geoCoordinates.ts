@@ -169,8 +169,11 @@ function normalizeGeoKey(text?: string): string {
  * первом запросе. Источник и лицензия — `data/geonames/SOURCE.md`.
  */
 export const GEONAMES_CITY_FILE = 'data/geonames/cities.json.gz';
+const GEONAMES_SOURCE_FILE = `server/domain/${GEONAMES_CITY_FILE}`;
 const GEO_NAMES_DATA = JSON.parse(
-  gunzipSync(readFileSync(releaseFile(GEONAMES_CITY_FILE, import.meta.url))).toString('utf8'),
+  gunzipSync(
+    readFileSync(releaseFile([GEONAMES_CITY_FILE, GEONAMES_SOURCE_FILE], import.meta.url)),
+  ).toString('utf8'),
 ) as GeoNamesSnapshot;
 
 function buildCityIndex(

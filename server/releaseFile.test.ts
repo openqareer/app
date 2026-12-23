@@ -25,4 +25,14 @@ describe('B920: файл данных рядом с кодом выпуска', 
       /release_file_missing: data\/geonames\/none\.gz/u,
     );
   });
+
+  it('сборка вне выпуска (проверка оболочки, тесты потоков) берёт файл из исходников', () => {
+    const outside = mkdtempSync(join(tmpdir(), 'oq-harness-'));
+    const from = pathToFileURL(join(outside, 'harness.mjs')).href;
+    const source = 'server/domain/data/geonames/cities.json.gz';
+    expect(releaseFile(['data/geonames/cities.json.gz', source], from)).toBe(
+      join(process.cwd(), source),
+    );
+    rmSync(outside, { recursive: true, force: true });
+  });
 });

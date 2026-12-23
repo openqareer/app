@@ -7,15 +7,23 @@ const MAX_LEVELS = 4;
 
 /**
  * B920: файл данных, который лежит в выпуске рядом с кодом, а не внутри каждого бандла.
- * Поиск вверх от модуля: путь один и тот же в выпуске и в исходниках.
+ * Ищется вверх от модуля, затем от рабочей папки: проверки и тесты собирают сервер во временную
+ * папку и запускают из репозитория.
+ * @param paths путь в выпуске; следом — путь в исходниках, если он другой.
  * @param from `import.meta.url` вызывающего модуля.
  */
-export function releaseFile(path: string, from: string): string {
+export function releaseFile(paths: string | readonly string[], from: string): string {
+  const wanted = typeof paths === 'string' ? [paths] : paths;
+  const roots: string[] = [];
   let dir = dirname(fileURLToPath(from));
   for (let level = 0; level < MAX_LEVELS; level += 1) {
-    const candidate = join(dir, path);
-    if (existsSync(candidate)) return candidate;
+    roots.push(dir);
     dir = dirname(dir);
   }
-  throw new Error(`release_file_missing: ${path} (искали от ${fileURLToPath(from)} вверх)`);
+  roots.push(process.cwd());
+  for (const root of roots) {
+    const found = wanted.map((path) => join(root, path)).find((path) => existsSync(path));
+    if (found) return found;
+  }
+  throw new Error(`release_file_missing: ${wanted[0]} (искали от ${fileURLToPath(from)} вверх)`);
 }
