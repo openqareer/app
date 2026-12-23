@@ -178,7 +178,9 @@ describe('B903: площадки со своим темпом не читают�
   it('разбор кода видит все три вида своего темпа', () => {
     const found = paced.map((item) => item.provider);
     // очередь в модуле, клиент лент freehire, общий помощник площадок
-    expect(found).toEqual(expect.arrayContaining(['tenstreet', 'oracle', 'workstream', 'applicantpro']));
+    expect(found).toEqual(
+      expect.arrayContaining(['tenstreet', 'oracle', 'workstream', 'applicantpro']),
+    );
   });
 
   it('общий путь, по которому идут площадки без своей ветки, темп у себя не держит', () => {
