@@ -21,6 +21,10 @@ const CATALOG_URL =
 const SWITCHER =
   /<details class="ps-lang is-bar"[\s\S]*?<\/details>(?:<script src="\/assets\/oq-lang-\d+\.js" defer><\/script>)?/u;
 
+/** Продолжение списка роботам не нужно: кнопка с `nofollow`, ссылки в `<head>` нет. */
+const HEAD_NEXT = /<link rel="next" href="[^"]*">/u;
+const MORE_LINK = 'rel="next" data-more';
+
 /** Шапка нарисована с адресом корня: переключатель ставится заново с парами этой страницы. */
 function switcher(options: LanguageDocumentOptions): string {
   return renderLanguageSwitcherHtml(
@@ -33,7 +37,9 @@ function switcher(options: LanguageDocumentOptions): string {
 export function languageDocument(html: string, options: LanguageDocumentOptions): string {
   const own = html
     .replace(CATALOG_URL, (_match, lead: string) => `${lead}/${options.code}/vacancies`)
-    .replace(SWITCHER, () => switcher(options));
+    .replace(SWITCHER, () => switcher(options))
+    .replace(HEAD_NEXT, '')
+    .replace(MORE_LINK, 'rel="next nofollow" data-more');
   if (options.indexed) {
     return applyLanguageHead(own, { path: CATALOG_ROOT_PATH, code: options.code });
   }

@@ -1,7 +1,7 @@
 import Fastify from 'fastify';
 import rateLimit from '@fastify/rate-limit';
 import { describe, expect, it } from 'vitest';
-import { governRateLimit, installRateLimitPolicy } from './rateLimitPolicy';
+import { governRateLimit, installRateLimitPolicy, signedOutLimit } from './rateLimitPolicy';
 
 const signedIn = () => true;
 
@@ -86,5 +86,28 @@ describe('installRateLimitPolicy', () => {
     const app = await build();
     expect((await call(app, 'POST', '/api/v1/auth/login', 'valid')).statusCode).toBe(200);
     expect((await call(app, 'POST', '/api/v1/auth/login', 'valid')).statusCode).toBe(429);
+  });
+});
+
+describe('signedOutLimit', () => {
+  it('counts only the matching requests of visitors without a session, on all routes at once', async () => {
+    const app = Fastify();
+    installRateLimitPolicy(app, {
+      isSignedIn: (request) => request.headers.authorization === 'valid',
+    });
+    await app.register(rateLimit, { global: false, keyGenerator: (request) => request.ip });
+    const onRequest = signedOutLimit(app, { max: 1, timeWindow: '1 hour' }, (request) =>
+      request.url.includes('more'),
+    );
+    app.get('/a', { onRequest }, async () => ({ ok: true }));
+    app.get('/b', { onRequest }, async () => ({ ok: true }));
+    await app.ready();
+    const call = async (url: string, authorization = '') =>
+      (await app.inject({ url, headers: { authorization } })).statusCode;
+
+    expect(await call('/a?more=1')).toBe(200);
+    expect(await call('/b?more=1')).toBe(429);
+    expect(await call('/a')).toBe(200);
+    expect(await call('/b?more=1', 'valid')).toBe(200);
   });
 });

@@ -28,6 +28,7 @@ import {
   type LanguagePlace,
 } from '../vacancies/catalogLanguageRegions';
 import {
+  archivedRank,
   decodeFrom,
   encodeFrom,
   entryLanguage,
@@ -38,7 +39,7 @@ import {
   type LanguageListRequest,
   type PlaceCursors,
 } from '../vacancies/catalogLanguageList';
-import { cityTotal, languageListings } from '../vacancies/catalogLanguageListings';
+import { cityTotal, languageListings, withRemoteCount } from '../vacancies/catalogLanguageListings';
 import { RELOCATION_LIST_KEY, RELOCATION_PLACE } from '../vacancies/catalogChips';
 import { localMedian } from '../vacancies/catalogLocalMedian';
 import { languageDocument } from '../vacancies/catalogLanguageDocument';
@@ -67,6 +68,7 @@ import { t } from '../../shared/i18n/t';
 import type { SectionFacts } from '../vacancies/catalogSectionFacts';
 import type { RouteDeps } from './deps';
 import { withDeps } from './helpers';
+import { signedOutLimit } from './rateLimitPolicy';
 import { archiveEntry, publishedListingPath, similarOpen } from './vacancyCatalogRoutes';
 
 /** Сколько свежих вакансий города просматривает список, «удалённо» и корень языка. */
@@ -76,6 +78,11 @@ const ROOT_WINDOW = 150;
 /** Свежая часть списка с релокацией: больше чтение списка за раз не отдаёт. */
 const RELOCATION_WINDOW = 500;
 const MAX_OFFSET = 10_000;
+/**
+ * Каждый новый кусок списка читает тысячи строк мимо кеша. Человеку с запасом: одно нажатие —
+ * не больше пяти кусков.
+ */
+const CONTINUATION_LIMIT = { max: 60, timeWindow: '1 minute' };
 
 const cabinetLanguage = (code: CatalogLanguage) => (code === 'pt-br' ? 'pt-BR' : code);
 
@@ -178,6 +185,10 @@ function positionOf(request: FastifyRequest): Position {
 
 const isFirst = ({ offset, from }: Position): boolean => offset === 0 && !from;
 
+/** Запрос продолжения списка: с `from` или `after`, даже испорченным. */
+const asksMore = (request: FastifyRequest): boolean =>
+  queryValue(request, 'from') !== undefined || queryValue(request, 'after') !== undefined;
+
 /** Ссылки «дальше» вместо номеров страниц: сначала по куску, потом со следующего куска. */
 function paged(
   built: CatalogPage,
@@ -193,12 +204,23 @@ function paged(
     shown < list.keys.length
       ? pageHref(path, facets, shown, from)
       : list.next && pageHref(path, facets, 0, list.next);
+  // Недочитанный список не знает своего числа: ни под фильтром, ни когда в куске пусто.
+  const unread = Boolean(from || list.next);
+  const blank = unread && list.keys.length === 0;
   return {
     ...page,
     canonicalPath: path,
     ...(more ? { nextPath: more } : {}),
-    // Под фильтром недочитанный список не знает своего числа и не говорит «вакансий нет».
-    ...(isFiltered(facets) && (from || list.next) ? { partial: true } : {}),
+    ...(unread && (isFiltered(facets) || blank) ? { partial: true } : {}),
+    // Заголовок вкладки и описание без «0 вакансий».
+    ...(blank
+      ? {
+          documentTitle: `${page.heading} · OpenQareer`,
+          description: t(
+            'У каждой вакансии работодатель, источник и дата публикации. Отклик подаётся на сайте работодателя.',
+          ),
+        }
+      : {}),
     ...(isFirst(position) ? {} : { continuation: true }),
   };
 }
@@ -223,16 +245,25 @@ function listingsOf(
 ): readonly CatalogListingSummary[] | undefined {
   const all = deps.multiSourceEngine.getPublicCatalogListings();
   if (!all) return undefined;
-  const listings = languageListings(code, all);
-  // «Удалённо» в базе почти всё русское: число этого списка — только то, что он показывает.
-  const remote = listOf(deps, { code, places: [REMOTE_SLUG], perPlace: REMOTE_WINDOW }, {})?.keys
-    .length;
-  return listings
-    .flatMap((listing) => {
-      if (listing.place !== REMOTE_SLUG || listing.role || remote === undefined) return [listing];
-      return remote > 0 ? [{ ...listing, count: remote }] : [];
-    })
-    .sort((a, b) => b.count - a.count);
+  const remote = listOf(deps, { code, places: [REMOTE_SLUG], perPlace: REMOTE_WINDOW }, {});
+  return withRemoteCount(languageListings(code, all), remote?.keys.length);
+}
+
+/**
+ * «Удалённо» без подходящих в первом куске в подсказки не идёт, но его адрес остаётся: дальше по
+ * куску вакансии могут быть.
+ */
+function withHiddenRemote(
+  deps: RouteDeps,
+  code: CatalogLanguage,
+  listings: readonly CatalogListingSummary[],
+): readonly CatalogListingSummary[] {
+  const isRemote = (listing: CatalogListingSummary) =>
+    listing.place === REMOTE_SLUG && !listing.role;
+  if (listings.some(isRemote)) return listings;
+  const all = deps.multiSourceEngine.getPublicCatalogListings() ?? [];
+  const hidden = languageListings(code, all).find(isRemote);
+  return hidden ? [...listings, hidden] : listings;
 }
 
 function rootDescription(listings: readonly CatalogListingSummary[]): string {
@@ -405,16 +436,12 @@ function listingDocument(
     total,
   );
   const page = paged(built, summary.path, list, facets, position);
-  const document = renderCatalogDocument(
-    page,
-    catalogFilterGroupsFromListings(listings, key),
-    {
-      ...section,
-      ...(stats ? { stats } : {}),
-      search: searchState(facets),
-      ...(entries.length === 0 && !page.nextPath ? { fresh: freshEntries(deps, code) } : {}),
-    },
-  );
+  const document = renderCatalogDocument(page, catalogFilterGroupsFromListings(listings, key), {
+    ...section,
+    ...(stats ? { stats } : {}),
+    search: searchState(facets),
+    ...(entries.length === 0 && !page.nextPath ? { fresh: freshEntries(deps, code) } : {}),
+  });
   const pairs = cityPairs(deps, city, summary.role);
   return { html: languageDocument(document, { code, indexed: false, pairs }) };
 }
@@ -479,7 +506,8 @@ async function handleListing(
     if (parsed.place === RELOCATION_PLACE && !parsed.role) {
       return relocationDocument(code, deps, listings, asked.position);
     }
-    const target = listingTarget(listings, code, parsed.place, parsed.role);
+    const known = withHiddenRemote(deps, code, listings);
+    const target = listingTarget(known, code, parsed.place, parsed.role);
     return 'moved' in target ? target : listingDocument(deps, listings, asked, target);
   });
   if (!result) return reply.callNotFound();
@@ -502,6 +530,7 @@ function sendClosed(code: CatalogLanguage, deps: RouteDeps, reply: FastifyReply,
       410,
     );
   }
+  if (archivedRank(code, card) === undefined) return reply.redirect(card.path, 302);
   const html = inLanguage(cabinetLanguage(code), () => {
     const similar = similarOpen(deps, card);
     const shown = similar.items.filter((entry) => languageRank(code, entry) !== undefined);
@@ -562,7 +591,7 @@ async function handleVacancy(
     : engine.getPublicCatalogClusters().find((item) => vacancyKey(item.id) === key);
   if (!cluster) return sendClosed(code, deps, reply, key);
   const full = engine.getVacancy(textRecordIdOf(cluster));
-  const html = inLanguage(cabinetLanguage(code), () => {
+  const page = inLanguage(cabinetLanguage(code), () => {
     const detail = buildVacancyDetail(
       cluster,
       full?.fullDescription ?? full?.description,
@@ -572,11 +601,15 @@ async function handleVacancy(
       () => false,
     );
     if (!detail) return undefined;
+    if (!projected && languageRank(code, detail.entry) === undefined) {
+      return { moved: detail.entry.path };
+    }
     const entry = localizedEntry({ ...detail.entry, path: projected?.path ?? detail.entry.path });
     const document = renderVacancyDocument(languageDetail(detail, entry, code));
-    return languageDocument(document, { code, indexed: false });
+    return { html: languageDocument(document, { code, indexed: false }) };
   });
-  return html ? sendDocument(reply, html) : sendClosed(code, deps, reply, key);
+  if (!page) return sendClosed(code, deps, reply, key);
+  return 'moved' in page ? reply.redirect(page.moved, 302) : sendDocument(reply, page.html);
 }
 
 const indexes = new WeakMap<readonly CatalogListingSummary[], CatalogSearchIndex>();
@@ -614,10 +647,11 @@ async function handleHomeCounts(
 }
 
 export function registerVacancyCatalogLanguageRoutes(app: FastifyInstance, deps: RouteDeps): void {
+  const onRequest = signedOutLimit(app, CONTINUATION_LIMIT, asksMore);
   for (const code of CATALOG_LANGUAGES) {
     const root = `/${code}/vacancies`;
     const route = (path: string, handler: typeof handleRoot) =>
-      app.get(path, withDeps(deps, handler.bind(null, code)));
+      app.get(path, { onRequest }, withDeps(deps, handler.bind(null, code)));
     route(`${root}/home-counts.json`, handleHomeCounts);
     route(`${root}/search-index.json`, handleSearchIndex);
     route(root, handleRoot);

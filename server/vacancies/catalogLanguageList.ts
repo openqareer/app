@@ -99,6 +99,30 @@ export function languageRank(
   return language === 'unknown' ? 2 : undefined;
 }
 
+/** Площадки hh по названию источника: у снятой вакансии в архиве нет адреса. */
+const HH_SOURCE_NAME = /^(?:hh\.|headhunter|rabota\.by)/iu;
+
+interface ArchivedText {
+  readonly entryKey: string;
+  readonly title: string;
+  readonly summary: string;
+  readonly location?: string;
+  readonly sourceName?: string;
+}
+
+/** То же правило, что у открытой вакансии, для снятой. */
+export function archivedRank(code: CatalogLanguage, card: ArchivedText): number | undefined {
+  if (HH_SOURCE_NAME.test(card.sourceName ?? '')) return undefined;
+  const { entryKey: key, title, summary, location } = card;
+  return languageRank(code, {
+    key,
+    title,
+    summary,
+    sourceUrl: '',
+    ...(location ? { location } : {}),
+  });
+}
+
 interface Ranked {
   readonly row: Row;
   readonly rank: number;

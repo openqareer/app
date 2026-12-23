@@ -54,6 +54,7 @@ import { LegalDocumentPage, legalDocumentTitle } from '../src/features/legal/Leg
 import { buildLlmsFullTxt, buildLlmsTxt } from '../shared/aeoSurface';
 import { CATALOG_STYLE, CATALOG_STYLESHEET_PATH } from '../server/vacancies/vacancyCatalogDocument';
 import { CATALOG_LANGUAGE_FILE } from '../server/vacancies/catalogLanguageStyle';
+import { joinPageAssets } from './prerender-page-assets';
 import { MATCH_BUNDLE_FILE, matchBundleFromManifest } from '../server/vacancies/catalogMatchBundle';
 import { publicPages } from '../shared/publicPages';
 import {
@@ -665,7 +666,7 @@ export function landingBlocksStylesheet(manifest: Manifest | undefined): string 
 
 /** A page chunk's stylesheet plus the preloads of its modules (B574). */
 function pageAssets(manifest: Manifest | undefined, name: string): string {
-  return pageStylesheets(manifest, name) + pageModuleHints(manifest, [name]);
+  return joinPageAssets(pageStylesheets(manifest, name), pageModuleHints(manifest, [name]));
 }
 
 function withPageStyles(html: string, styles: string): string {

@@ -7,6 +7,7 @@ import { listingPath } from '../../shared/vacancyCatalogRoutes';
 import {
   LANGUAGE_PLACES,
   languagePlace,
+  REMOTE_SLUG,
   slugsOf,
   type CatalogLanguage,
 } from './catalogLanguageRegions';
@@ -71,9 +72,35 @@ export function languageListings(
   return built;
 }
 
+const counted = new WeakMap<
+  readonly CatalogListingSummary[],
+  { readonly remote: number; readonly value: readonly CatalogListingSummary[] }
+>();
+
+/**
+ * «Удалённо» в базе почти всё русское: число этого списка — только то, что он показывает. Тот же
+ * вход даёт тот же массив: по нему кешируется индекс подсказок.
+ */
+export function withRemoteCount(
+  listings: readonly CatalogListingSummary[],
+  remote: number | undefined,
+): readonly CatalogListingSummary[] {
+  if (remote === undefined) return listings;
+  const known = counted.get(listings);
+  if (known?.remote === remote) return known.value;
+  const value = listings
+    .flatMap((listing) => {
+      if (listing.place !== REMOTE_SLUG || listing.role) return [listing];
+      return remote > 0 ? [{ ...listing, count: remote }] : [];
+    })
+    .sort((a, b) => b.count - a.count);
+  counted.set(listings, { remote, value });
+  return value;
+}
+
 /** Число в шапке корня: сумма городов языка без «удалённо», где есть и вакансии других языков. */
 export function cityTotal(listings: readonly CatalogListingSummary[]): number {
   return listings
-    .filter((listing) => !listing.role && listing.place !== 'remote')
+    .filter((listing) => !listing.role && listing.place !== REMOTE_SLUG)
     .reduce((sum, listing) => sum + listing.count, 0);
 }

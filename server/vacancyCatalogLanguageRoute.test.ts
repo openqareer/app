@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { config, noSessions, successProvider } from './appTestHarness';
 import { buildApp } from './app';
 import { SqliteCandidateStore } from './data/sqliteCandidateStore';
@@ -103,12 +103,12 @@ function pool(): UnifiedVacancy[] {
 type App = Awaited<ReturnType<typeof buildApp>>;
 let app: App;
 
-beforeAll(async () => {
+async function build() {
   const store = new MemoryVacancyPoolStore();
   store.replaceSourceSlice('src-remoteok', pool());
   const engine = new MultiSourceVacancyEngine({ pool: store });
   engine.restore();
-  app = await buildApp({
+  const built = await buildApp({
     config,
     coachProvider: successProvider,
     candidateStore: new SqliteCandidateStore({
@@ -119,6 +119,11 @@ beforeAll(async () => {
     serveStatic: false,
     multiSourceVacancyEngine: engine,
   });
+  return { app: built, engine };
+}
+
+beforeAll(async () => {
+  app = (await build()).app;
 });
 
 const get = (url: string) => app.inject({ method: 'GET', url });
@@ -257,5 +262,37 @@ describe('B918: каталог на других языках', () => {
       cities: Record<string, number>;
     }>();
     expect(counts.cities.paris).toBeGreaterThan(0);
+  });
+
+  it('пустой первый кусок «удалённо» остаётся списком: без «0» и без зова роботов дальше', async () => {
+    const other = await build();
+    const real = other.engine.getPublicCatalogEntriesPage.bind(other.engine);
+    vi.spyOn(other.engine, 'getPublicCatalogEntriesPage').mockImplementation((query) =>
+      query.place === 'remote'
+        ? { items: [], nextCursor: { publishedMs: 1, key: 'k' } }
+        : real(query),
+    );
+
+    const response = await other.app.inject({ method: 'GET', url: '/de/vacancies/remote' });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toContain('rel="next nofollow" data-more');
+    expect(response.body).not.toContain('<link rel="next"');
+    expect(main(response.body)).not.toContain('<b>0</b>');
+    expect(/<title>([^<]*)<\/title>/u.exec(response.body)?.[1]).not.toMatch(/\b0\b/u);
+    await other.app.close();
+  });
+
+  it('без входа продолжение списка ограничено по частоте на все языки, первая страница нет', async () => {
+    const from = (url: string) => app.inject({ method: 'GET', url, remoteAddress: '203.0.113.7' });
+    const codes: number[] = [];
+    for (let index = 0; index < 61; index += 1) {
+      codes.push((await from('/de/vacancies/berlin?after=20')).statusCode);
+    }
+
+    expect(codes.slice(0, 60)).toEqual(Array.from({ length: 60 }, () => 200));
+    expect(codes[60]).toBe(429);
+    expect((await from('/en/vacancies?from=zzz')).statusCode).toBe(429);
+    expect((await from('/de/vacancies/berlin')).statusCode).toBe(200);
   });
 });
