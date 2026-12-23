@@ -15,6 +15,7 @@ import {
 import { companyStopKey } from '../domain/candidateAutomation';
 import { formatLocalDate, getCandidateActionResetAt } from '../../shared/candidateActionPolicy';
 import type {
+  CandidateAutomationMode,
   CandidateAutomationQueueItem,
   SqliteCandidateAutomationRepository,
 } from './sqliteCandidateAutomationRepository';
@@ -29,7 +30,11 @@ export type CandidateAutomationDispatchStatus =
   | 'linkedin_not_connected'
   | 'prepared'
   | 'idle'
-  | 'leased';
+  | 'leased'
+  /** B922: отклик выдан приложению; квитанция открыта до его исхода. */
+  | 'claimed'
+  /** B922: прежнее задание ещё не закрыто. */
+  | 'running';
 
 export interface CandidateAutomationDispatchResult {
   readonly candidateId: string;
@@ -43,12 +48,33 @@ export interface CandidateAutomationDispatchResult {
 /** B801: отклик на эту вакансию уже отправлен, в том числе с карточки-дубля. */
 type AlreadySent = (candidateId: string, item: CandidateAutomationQueueItem) => boolean;
 
+export type AutoApplyNext =
+  | { readonly kind: 'item'; readonly item: CandidateAutomationQueueItem }
+  | { readonly kind: 'empty' }
+  /** Отправлять нельзя, пока кандидат не сделает шаг или не наступит `until`. */
+  | { readonly kind: 'hold'; readonly code: string; readonly until?: Date };
+
+/**
+ * B922: отправляет не сервер, а приложение кандидата. Выдача и исход — разные запросы, поэтому
+ * квитанция открывается до отправки; пока она открыта, второе задание не выдаётся. Всё синхронно:
+ * между проверкой и открытием квитанции другой запрос не вклинится.
+ */
+export interface AutoApplyDevice {
+  openReceipt(candidateId: string): StoredActionReceipt | null;
+  /** Приложение закрыли посреди отклика: исход неизвестен, `null` — ещё ждём. */
+  closeStale(candidateId: string, receipt: StoredActionReceipt, now: Date): StoredActionReceipt | null;
+  next(candidateId: string, now: Date): AutoApplyNext;
+  /** Код отказа; `null` — квитанция открыта. */
+  open(candidateId: string, item: CandidateAutomationQueueItem, now: Date): string | null;
+}
+
 type DispatchExecutor = Pick<CandidateActionExecutor, 'executeBatch'> &
   Partial<Pick<CandidateActionExecutor, 'findStoredReceipt'>>;
 
 export class CandidateAutomationDispatch {
   private readonly repository: SqliteCandidateAutomationRepository;
   private readonly executor?: DispatchExecutor;
+  private readonly device?: AutoApplyDevice;
   private readonly random: () => number;
   private readonly alreadySent: AlreadySent;
   private readonly automaticAllowed: (candidateId: string, now: Date) => boolean | Promise<boolean>;
@@ -56,6 +82,7 @@ export class CandidateAutomationDispatch {
   constructor(options: {
     readonly repository: SqliteCandidateAutomationRepository;
     readonly executor?: DispatchExecutor;
+    readonly device?: AutoApplyDevice;
     readonly random?: () => number;
     readonly alreadySent: AlreadySent;
     /** Автоотправка только на Max: пока тариф не Max, элементы с автоодобрением не уходят. */
@@ -63,6 +90,7 @@ export class CandidateAutomationDispatch {
   }) {
     this.repository = options.repository;
     this.executor = options.executor;
+    this.device = options.device;
     this.random = options.random ?? Math.random;
     this.alreadySent = options.alreadySent;
     this.automaticAllowed = options.automaticAllowed ?? (() => true);
@@ -96,14 +124,87 @@ export class CandidateAutomationDispatch {
     }
   }
 
+  /** B922: исход отклика, который отправило приложение. `null` — такой записи в очереди нет. */
+  settle(
+    candidateId: string,
+    receipt: StoredActionReceipt,
+    now: Date,
+  ): CandidateAutomationDispatchResult | null {
+    const item = this.repository.getQueueItem(candidateId, receipt.id);
+    if (!item) return null;
+    const schedule = this.repository.schedulerRepository.getSchedule(candidateId);
+    return this.handleReceipt(candidateId, item, receipt, now, schedule, formatLocalDate(now, schedule.timezone));
+  }
+
+  /**
+   * B922: неизвестный исход `code` оказался отправленным. Попытка уже в журнале дня; снимается только
+   * остановка из-за самой неизвестности.
+   */
+  settleLate(candidateId: string, item: CandidateAutomationQueueItem, receiptId: string, code: string, now: Date): void {
+    const { schedulerRepository } = this.repository;
+    const schedule = schedulerRepository.getSchedule(candidateId);
+    this.repository.completeScheduledQueueItem({
+      candidateId,
+      queueItemId: item.id,
+      action: 'sent',
+      localDate: formatLocalDate(now, schedule.timezone),
+      occurredAt: now.toISOString(),
+      receiptId,
+      failureCode: null,
+      receiptStatus: 'delivered',
+      attempted: false,
+    });
+    const { status, lastFailureCode, emergencyPaused } = schedulerRepository.getRuntime(candidateId);
+    if (status === 'error' && lastFailureCode === code && !emergencyPaused) {
+      this.recordDelivery(candidateId, item, now, schedule, receiptId);
+    }
+  }
+
+  /** B922: ничего не отправлено и не сломано — следующий отклик после обычной паузы. */
+  postpone(candidateId: string, item: CandidateAutomationQueueItem, now: Date): CandidateAutomationDispatchResult {
+    const schedule = this.repository.schedulerRepository.getSchedule(candidateId);
+    return this.wait(
+      candidateId,
+      nextCandidateAutomationSendAt(now, item.payload.platform, schedule, this.random),
+      item.id,
+      now,
+    );
+  }
+
+  /** Незакрытое задание приложения: ждём его исход или закрываем просроченное как неизвестное. */
+  private finishOpen(candidateId: string, now: Date): CandidateAutomationDispatchResult | null {
+    const open = this.device?.openReceipt(candidateId);
+    if (!open) return null;
+    const closed = this.device?.closeStale(candidateId, open, now);
+    if (closed) return this.settle(candidateId, closed, now);
+    return { candidateId, status: 'running', queueItemId: open.id, receiptId: open.id };
+  }
+
+  /** Закрывает только просроченное задание; нового не выдаёт. */
+  closeAbandoned(candidateId: string, now: Date): void {
+    this.finishOpen(candidateId, now);
+  }
+
+  /** «Отправлять сразу» работает только с отдельным согласием и только через приложение. */
+  private mayRunMode(candidateId: string, mode: CandidateAutomationMode): boolean {
+    if (mode === 'approval_required') return true;
+    return (
+      this.device !== undefined &&
+      mode === 'automatic' &&
+      this.repository.hasActiveConsent(candidateId, 'automatic_submission')
+    );
+  }
+
   private async runClaimedCandidate(
     candidateId: string,
     now: Date,
   ): Promise<CandidateAutomationDispatchResult> {
+    const running = this.finishOpen(candidateId, now);
+    if (running) return running;
     const settings = this.repository.getSettings(candidateId);
     const runtime = this.repository.schedulerRepository.getRuntime(candidateId);
     const schedule = this.repository.schedulerRepository.getSchedule(candidateId);
-    if (!settings.enabled || settings.mode !== 'approval_required')
+    if (!settings.enabled || !this.mayRunMode(candidateId, settings.mode))
       return this.prepared(candidateId, now);
     if (isPaused(settings.pausedUntil, now) || runtime.emergencyPaused)
       return this.pauseResult(candidateId, runtime.pauseUntil);
@@ -119,8 +220,10 @@ export class CandidateAutomationDispatch {
     now: Date,
     schedule: CandidateAutomationSchedule,
   ): Promise<CandidateAutomationDispatchResult> {
-    const item = this.repository.getNextApprovedQueueItem(candidateId);
-    if (!item) return { candidateId, status: 'idle' };
+    const next = this.nextItem(candidateId, now);
+    if (next.kind === 'hold') return this.hold(candidateId, next.code, next.until, now);
+    if (next.kind === 'empty') return { candidateId, status: 'idle' };
+    const { item } = next;
     if (!(await this.mayRunAutomatically(candidateId, item, now))) return this.prepared(candidateId, now, item.id);
     if (!matchesCurrentRules(this.repository, candidateId, item))
       return this.prepared(candidateId, now, item.id);
@@ -140,6 +243,48 @@ export class CandidateAutomationDispatch {
     return this.sendApprovedItem(candidateId, item, now, schedule);
   }
 
+  private nextItem(candidateId: string, now: Date): AutoApplyNext {
+    if (this.device) return this.device.next(candidateId, now);
+    const item = this.repository.getNextApprovedQueueItem(candidateId);
+    return item ? { kind: 'item', item } : { kind: 'empty' };
+  }
+
+  private hold(
+    candidateId: string,
+    code: string,
+    until: Date | undefined,
+    now: Date,
+  ): CandidateAutomationDispatchResult {
+    // Пауза между откликами остаётся: шаг кандидата не разрешает отправить раньше срока.
+    const scheduled = this.repository.schedulerRepository.getRuntime(candidateId).nextSendAt;
+    const nextSendAt = [scheduled, until?.toISOString()].flatMap((at) => at ?? []).sort().at(-1) ?? null;
+    this.repository.schedulerRepository.setRuntime(
+      candidateId,
+      { status: 'paused', nextSendAt, lastFailureCode: code },
+      now.toISOString(),
+    );
+    return { candidateId, status: 'paused', nextSendAt: until?.toISOString() ?? null, failureCode: code };
+  }
+
+  /** Последняя проверка и открытие квитанции — подряд, без ожиданий. */
+  private claimForDevice(
+    device: AutoApplyDevice,
+    candidateId: string,
+    item: CandidateAutomationQueueItem,
+    now: Date,
+  ): CandidateAutomationDispatchResult {
+    if (!this.isStillSendable(candidateId, item.id, now)) return { candidateId, status: 'idle' };
+    const refusal = device.open(candidateId, item, now);
+    if (refusal) return this.hold(candidateId, refusal, undefined, now);
+    // Прежнее препятствие снято: строка о нём на экране больше не нужна.
+    this.repository.schedulerRepository.setRuntime(
+      candidateId,
+      { status: 'waiting', lastFailureCode: null },
+      now.toISOString(),
+    );
+    return { candidateId, status: 'claimed', queueItemId: item.id, receiptId: item.id };
+  }
+
   private async sendApprovedItem(
     candidateId: string,
     item: CandidateAutomationQueueItem,
@@ -157,6 +302,7 @@ export class CandidateAutomationDispatch {
     ) {
       return this.pauseAtDailyLimit(candidateId, now, schedule, item.payload.platform, item.id);
     }
+    if (this.device) return this.claimForDevice(this.device, candidateId, item, now);
     if (!this.executor) return this.prepared(candidateId, now, item.id);
     const existing = this.executor.findStoredReceipt?.(candidateId, item.id);
     if (existing) return this.handleReceipt(candidateId, item, existing, now, schedule, localDate);
@@ -292,10 +438,14 @@ export class CandidateAutomationDispatch {
   private async canExecuteApprovedItem(candidateId: string, queueItemId: string, now: Date): Promise<boolean> {
     const queued = this.repository.getQueueItem(candidateId, queueItemId);
     if (queued && !(await this.mayRunAutomatically(candidateId, queued, now))) return false;
+    return this.isStillSendable(candidateId, queueItemId, now);
+  }
+
+  private isStillSendable(candidateId: string, queueItemId: string, now: Date): boolean {
     const settings = this.repository.getSettings(candidateId);
     const runtime = this.repository.schedulerRepository.getRuntime(candidateId);
     const item = this.repository.getQueueItem(candidateId, queueItemId);
-    return settings.enabled && settings.mode === 'approval_required' &&
+    return settings.enabled && this.mayRunMode(candidateId, settings.mode) &&
       hasAutomationConsent(this.repository, candidateId) && !isPaused(settings.pausedUntil, now) &&
       !runtime.emergencyPaused && item?.status === 'approved' && !this.alreadySent(candidateId, item);
   }
