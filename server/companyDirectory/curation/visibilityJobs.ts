@@ -92,6 +92,17 @@ function sourcesOfCompany(db: DatabaseSync, key: string): string[] {
   ];
 }
 
+/** Вычищенную за время скрытия приём вернёт, только если забыть её карточку (B891). */
+function forgetPurged(db: DatabaseSync, ids: readonly string[]): void {
+  const cards = db
+    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'vacancy_pool_gone'")
+    .get();
+  if (!cards) return;
+  db.prepare('DELETE FROM vacancy_pool_gone WHERE id IN (SELECT value FROM json_each(?))').run(
+    JSON.stringify(ids),
+  );
+}
+
 function hideSource(
   db: DatabaseSync,
   ops: VisibilityOps,
@@ -129,6 +140,15 @@ function hideLinked(db: DatabaseSync, ops: VisibilityOps, key: string, now: numb
   return rows.length;
 }
 
+/** Запись скрытия уходит последней: после сбоя работа повторит показ. */
+function reveal(db: DatabaseSync, ops: VisibilityOps, rows: readonly { vacancy_id: string }[]) {
+  const ids = rows.map((row) => row.vacancy_id);
+  ops.reinstate(ids);
+  forgetPurged(db, ids);
+  const drop = db.prepare('DELETE FROM vacancy_hidden WHERE vacancy_id = ?');
+  for (const id of ids) drop.run(id);
+}
+
 function showSource(db: DatabaseSync, ops: VisibilityOps, sourceId: string, key: string): number {
   const rows = db
     .prepare(
@@ -136,9 +156,7 @@ function showSource(db: DatabaseSync, ops: VisibilityOps, sourceId: string, key:
     )
     .all(sourceId, key, PORTION) as unknown as { vacancy_id: string }[];
   if (rows.length === 0) return 0;
-  ops.reinstate(rows.map((r) => r.vacancy_id));
-  const drop = db.prepare('DELETE FROM vacancy_hidden WHERE vacancy_id = ?');
-  for (const row of rows) drop.run(row.vacancy_id);
+  reveal(db, ops, rows);
   return rows.length;
 }
 
@@ -156,9 +174,7 @@ function showLinked(
     )
     .all(key, JSON.stringify(ownSources), PORTION) as unknown as { vacancy_id: string }[];
   if (rows.length === 0) return 0;
-  ops.reinstate(rows.map((r) => r.vacancy_id));
-  const drop = db.prepare('DELETE FROM vacancy_hidden WHERE vacancy_id = ?');
-  for (const row of rows) drop.run(row.vacancy_id);
+  reveal(db, ops, rows);
   return rows.length;
 }
 

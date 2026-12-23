@@ -200,12 +200,28 @@ describe('B817 vacancies of a removed link and a hidden company leave lists, and
     expect(db.prepare("SELECT expired FROM vacancy_pool_index WHERE id = 'hh2'").get()).toEqual({
       expired: 0,
     });
+    db.exec('CREATE TABLE vacancy_pool_gone (id TEXT PRIMARY KEY, expired_at TEXT)');
+    db.exec("INSERT INTO vacancy_pool_gone VALUES ('hh1', '2026-12-01')");
     curation.editFields('orion', { status: 'active' }, ACTOR);
     drain();
+    expect(db.prepare('SELECT id FROM vacancy_pool_gone').all()).toEqual([]);
     expect(live(db, 'ats-greenhouse-orion')).toBe(250);
     expect(db.prepare("SELECT expired FROM vacancy_pool_index WHERE id = 'hh1'").get()).toEqual({
       expired: 0,
     });
+  });
+
+  it('B891: показанная снова компания забывает карточки вычищенных, иначе приём их не вернёт', () => {
+    const { db, curation, drain } = setup();
+    db.exec('CREATE TABLE vacancy_pool_gone (id TEXT PRIMARY KEY, expired_at TEXT)');
+    curation.setLink('orion', 'ats:greenhouse:orion', { polled: false }, ACTOR);
+    drain();
+    db.exec("INSERT INTO vacancy_pool_gone VALUES ('v1', '2026-12-01'), ('other', '2026-12-01')");
+
+    curation.setLink('orion', 'ats:greenhouse:orion', { polled: true }, ACTOR);
+    drain();
+
+    expect(db.prepare('SELECT id FROM vacancy_pool_gone').all()).toEqual([{ id: 'other' }]);
   });
 
   it('a persisted source switch (the old «выключить» button) hides that source', () => {

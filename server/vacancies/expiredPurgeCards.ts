@@ -50,8 +50,16 @@ export function reopenedAfter(vacancy: UnifiedVacancy, expiredAt: string): boole
   return Date.parse(vacancy.publishedAt) > Date.parse(expiredAt) && !publishedDateUnknown(vacancy);
 }
 
+/** Таблицу скрытых заводит кураторство: в базе, где его не было, её нет. */
+export function hasHiddenTable(database: DatabaseSync): boolean {
+  const found = database
+    .prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'vacancy_hidden'`)
+    .get();
+  return found !== undefined;
+}
+
 export interface IntakeRefusal {
-  /** Вычищенные и не открытые заново: площадка их показывает, но их нет и не будет. */
+  /** Вычищенные и не открытые заново или скрытые: площадка их показывает, но их нет и не будет. */
   readonly closed: ReadonlySet<string>;
   /** Новые на полном диске: их не пишут, но в улове они считаются. */
   readonly noRoom: ReadonlySet<string>;
@@ -65,9 +73,14 @@ export function refusedIntake(
   now: number,
 ): IntakeRefusal {
   const byId = new Map(vacancies.map((vacancy) => [vacancy.id, vacancy]));
+  // B891: скрытую куратором не возвращает ни новая дата площадки, ни лента.
+  const hidden = hasHiddenTable(database)
+    ? 'EXISTS (SELECT 1 FROM vacancy_hidden h WHERE h.vacancy_id = j.value)'
+    : '0';
   const unknown = database
     .prepare(
-      `SELECT j.value AS id, g.expired_at AS expiredAt, r.id IS NOT NULL AS relisted
+      `SELECT j.value AS id, g.expired_at AS expiredAt, r.id IS NOT NULL AS relisted,
+              ${hidden} AS hidden
          FROM json_each(?) j
          LEFT JOIN vacancy_pool_gone g ON g.id = j.value
          LEFT JOIN vacancy_pool_relisted r ON r.id = j.value
@@ -77,11 +90,13 @@ export function refusedIntake(
     id: string;
     expiredAt: string | null;
     relisted: number;
+    hidden: number;
   }[];
   // B891: показанную официальной лентой (`markRelisted`) берём без даты открытия.
   const stillClosed = unknown.filter(
     (row) =>
-      row.expiredAt !== null && !row.relisted && !reopenedAfter(byId.get(row.id)!, row.expiredAt),
+      row.expiredAt !== null &&
+      (row.hidden === 1 || (!row.relisted && !reopenedAfter(byId.get(row.id)!, row.expiredAt))),
   );
   if (stillClosed.length > 0) {
     database
