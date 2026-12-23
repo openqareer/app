@@ -6,10 +6,11 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { isNamedEmployer } from '../../shared/employerLabel';
 import {
-  LANDING_FEED_ROWS,
+  LANDING_FEED_POOL,
   type LandingFeedRow,
   type LandingIntlRow,
 } from '../../shared/landingStats';
+import { namesCurrency } from '../../shared/landingFeedMoney';
 import { publicEmployerName } from '../../shared/privateEmployer';
 import { readCatalogTextMarks } from '../vacancies/catalogTextHidden';
 import { PUBLIC_CATALOG_ENTRY } from '../vacancies/publicCatalogEntry';
@@ -102,6 +103,8 @@ function candidates(
 
 function isShowable(row: CatalogFeedRow, title: string, audience: Audience): boolean {
   if (!isLandingTitle(title) || !row.path.startsWith('/vacancies/job/')) return false;
+  // Сумма без валюты на странице другого языка осталась бы пустым местом.
+  if (!namesCurrency(row.salary_label)) return false;
   // B648: the row names the employer.
   if (!row.company || !isNamedEmployer(row.company)) return false;
   return audience === 'ru' || !(CYRILLIC.test(title) || CYRILLIC.test(row.company));
@@ -113,7 +116,7 @@ function pickRows(database: DatabaseSync, audience: Audience, nowMs: number): Ca
   const picked: CatalogFeedRow[] = [];
   const take = (rows: readonly CatalogFeedRow[]) => {
     for (const row of rows) {
-      if (picked.length >= LANDING_FEED_ROWS) return;
+      if (picked.length >= LANDING_FEED_POOL) return;
       const title = cleanLandingTitle(row.title);
       if (titles.has(title.toLowerCase()) || !isShowable(row, title, audience)) continue;
       titles.add(title.toLowerCase());
@@ -122,7 +125,7 @@ function pickRows(database: DatabaseSync, audience: Audience, nowMs: number): Ca
   };
   const remote = candidates(database, audience, true, nowMs);
   take(remote.fresh);
-  if (picked.length >= LANDING_FEED_ROWS) return picked;
+  if (picked.length >= LANDING_FEED_POOL) return picked;
   const office = candidates(database, audience, false, nowMs);
   take(office.fresh);
   take(remote.older);

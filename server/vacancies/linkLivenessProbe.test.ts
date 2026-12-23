@@ -165,6 +165,19 @@ describe('B200 · обход ссылок площадки', () => {
   });
 });
 
+describe('B891 · переход, сохранивший id вакансии', () => {
+  const url = 'https://teachstone.com/careers/5274830007?gh_jid=5274830007';
+  const verdictOf = (location: string) => judgeLinkOutcome({ status: 301, location }, url).verdict;
+
+  it('id остался в параметре — это не переход на список', () => {
+    expect(verdictOf('https://teachstone.com/careers/?gh_jid=5274830007')).toBe('open');
+  });
+
+  it('id пропал — это список', () => {
+    expect(verdictOf('https://teachstone.com/careers/')).toBe('gone');
+  });
+});
+
 describe('B200 · проба по сети', () => {
   it('спрашивает только заголовки, а тело не тянет', async () => {
     const calls: Array<{ url: string; method?: string }> = [];

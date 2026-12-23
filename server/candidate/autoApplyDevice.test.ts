@@ -155,7 +155,7 @@ describe('срок одобрения письма', () => {
 });
 
 describe('остановка всей серии из прежней версии', () => {
-  const stopSeries = (harness: Harness, itemId: string | null) => {
+  const stopSeries = (harness: Harness, itemId: string) => {
     const { schedulerRepository } = harness.repository;
     schedulerRepository.appendJournalEntry({
       candidateId: 'alice', queueItemId: itemId, platform: 'hh', result: 'error', attempted: true,

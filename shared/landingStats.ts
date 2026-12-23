@@ -77,6 +77,8 @@ export const LANDING_VACANCY_ROWS = 7;
 /** Rows the feed paints in HTML; the ticker takes the rest from the JSON. */
 export const LANDING_FEED_SHOWN = 5;
 export const LANDING_FEED_ROWS = 12;
+/** B926: stored rows; a visitor's currency drops some, and the next ones take their place. */
+export const LANDING_FEED_POOL = 36;
 export { LANDING_STATS_SCRIPT_ID } from './landingStatsScriptId';
 
 /**
