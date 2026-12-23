@@ -53,6 +53,7 @@ const authManifest = {
     css: ['assets/landing-from-build.css'],
   },
   'src/features/site/landingBlocks.css': { file: 'assets/landingBlocks-from-build.css' },
+  'src/features/site/siteLanguage.css': { file: 'assets/siteLanguage-from-build.css' },
   'auth-key': {
     name: 'auth',
     file: 'assets/auth-from-build.js',
