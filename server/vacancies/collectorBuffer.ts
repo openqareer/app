@@ -45,12 +45,13 @@ const SCHEMA = `
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS result (
   seq INTEGER PRIMARY KEY AUTOINCREMENT, source_id TEXT NOT NULL, read_ms INTEGER NOT NULL,
-  kind TEXT NOT NULL, error TEXT, payload BLOB NOT NULL, bytes INTEGER NOT NULL,
-  attempts INTEGER NOT NULL DEFAULT 0
+  kind TEXT NOT NULL, error TEXT, bytes INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+  payload BLOB NOT NULL -- последней: колонки до неё читаются без страниц блоба
 );
+CREATE INDEX IF NOT EXISTS result_source ON result (source_id);
 CREATE TABLE IF NOT EXISTS result_failed (
   seq INTEGER PRIMARY KEY, source_id TEXT NOT NULL, read_ms INTEGER NOT NULL, kind TEXT NOT NULL,
-  error TEXT, payload BLOB NOT NULL, bytes INTEGER NOT NULL, reason TEXT NOT NULL
+  error TEXT, bytes INTEGER NOT NULL, reason TEXT NOT NULL, payload BLOB NOT NULL
 );`;
 
 interface ResultRow {

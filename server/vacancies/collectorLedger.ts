@@ -1,7 +1,8 @@
 /**
  * B934: отметки приёма в ОСНОВНОЙ базе. `collector_applied` — номер последнего
  * применённого результата своей эпохи буфера; `collector_source_read` — когда
- * источник читали, чтобы старое из буфера не перезаписало новое.
+ * данные источника читали, чтобы старое из буфера не перезаписало новое.
+ * Неудачный опрос данных не приносит и отметку не двигает.
  */
 import type { DatabaseSync } from 'node:sqlite';
 import type { ResultKind, StoredResult } from './collectorResult';
@@ -14,10 +15,8 @@ export interface CollectorLedger {
   markApplied(epoch: string, result: AppliedMark): void;
   /** Отметка чтения, записанного мимо буфера. */
   markRead(sourceId: string, readAtMs: number, kind: ResultKind): void;
-  /** Источник уже читали позже этого результата. */
+  /** Данные источника уже читали позже этого результата. */
   isStale(sourceId: string, readAtMs: number): boolean;
-  /** Позже принят полный список: отложенный результат повторять незачем. */
-  isSuperseded(sourceId: string, readAtMs: number): boolean;
 }
 
 export function collectorLedger(database: DatabaseSync): CollectorLedger {
@@ -26,7 +25,7 @@ export function collectorLedger(database: DatabaseSync): CollectorLedger {
       epoch TEXT PRIMARY KEY, seq INTEGER NOT NULL
     );
     CREATE TABLE IF NOT EXISTS collector_source_read (
-      source_id TEXT PRIMARY KEY, read_ms INTEGER NOT NULL, full_read_ms INTEGER NOT NULL DEFAULT 0
+      source_id TEXT PRIMARY KEY, read_ms INTEGER NOT NULL
     )`);
   const applied = database.prepare('SELECT seq FROM collector_applied WHERE epoch = ?');
   const advance = database.prepare(
@@ -34,18 +33,15 @@ export function collectorLedger(database: DatabaseSync): CollectorLedger {
      ON CONFLICT(epoch) DO UPDATE SET seq = max(seq, excluded.seq)`,
   );
   const note = database.prepare(
-    `INSERT INTO collector_source_read (source_id, read_ms, full_read_ms) VALUES (?, ?, ?)
-     ON CONFLICT(source_id) DO UPDATE SET
-       read_ms = max(read_ms, excluded.read_ms),
-       full_read_ms = max(full_read_ms, excluded.full_read_ms)`,
+    `INSERT INTO collector_source_read (source_id, read_ms) VALUES (?, ?)
+     ON CONFLICT(source_id) DO UPDATE SET read_ms = max(read_ms, excluded.read_ms)`,
   );
   const read = database.prepare(
-    'SELECT read_ms AS readMs, full_read_ms AS fullMs FROM collector_source_read WHERE source_id = ?',
+    'SELECT read_ms AS readMs FROM collector_source_read WHERE source_id = ?',
   );
-  const marks = (sourceId: string) =>
-    read.get(sourceId) as { readMs: number; fullMs: number } | undefined;
-  const markRead = (sourceId: string, readAtMs: number, kind: ResultKind): void =>
-    void note.run(sourceId, readAtMs, kind === 'full' ? readAtMs : 0);
+  const markRead = (sourceId: string, readAtMs: number, kind: ResultKind): void => {
+    if (kind !== 'error') note.run(sourceId, readAtMs);
+  };
 
   return {
     appliedSeq: (epoch) => (applied.get(epoch) as { seq: number } | undefined)?.seq ?? 0,
@@ -54,7 +50,7 @@ export function collectorLedger(database: DatabaseSync): CollectorLedger {
       markRead(result.sourceId, result.readAtMs, result.kind);
     },
     markRead,
-    isStale: (sourceId, readAtMs) => (marks(sourceId)?.readMs ?? 0) > readAtMs,
-    isSuperseded: (sourceId, readAtMs) => (marks(sourceId)?.fullMs ?? 0) > readAtMs,
+    isStale: (sourceId, readAtMs) =>
+      ((read.get(sourceId) as { readMs: number } | undefined)?.readMs ?? 0) > readAtMs,
   };
 }

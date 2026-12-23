@@ -122,6 +122,69 @@ describe('collector.db', () => {
     expect(again.seq).toBeGreaterThan(later);
   });
 
+  /** Отказ посреди переноса: триггер срывает второе действие пары. */
+  const breakOn = (path: string, trigger: string) => {
+    const raw = new DatabaseSync(path);
+    raw.exec(trigger);
+    raw.close();
+  };
+  const rows = (path: string) => {
+    const raw = new DatabaseSync(path);
+    const count = (table: string) =>
+      (raw.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }).n;
+    const counts = [count('result'), count('result_failed')];
+    raw.close();
+    return counts;
+  };
+
+  it('обрыв при переносе в result_failed не оставляет строку в обеих таблицах', () => {
+    const path = freshPath();
+    const buffer = open(path);
+    const seq = buffer.append(result('a', 1_000))!;
+    buffer.fail(seq, 'boom');
+    buffer.fail(seq, 'boom');
+    breakOn(
+      path,
+      "CREATE TRIGGER stop BEFORE DELETE ON result BEGIN SELECT RAISE(ABORT, 'обрыв'); END",
+    );
+
+    expect(() => buffer.fail(seq, 'boom')).toThrow(/обрыв/u);
+    expect(rows(path)).toEqual([1, 0]);
+
+    breakOn(path, 'DROP TRIGGER stop');
+    expect(buffer.fail(seq, 'boom')).toBe('parked');
+    expect(rows(path)).toEqual([0, 1]);
+  });
+
+  it('обрыв при повторе не даёт второй экземпляр', () => {
+    const path = freshPath();
+    const buffer = open(path);
+    const seq = buffer.append(result('a', 1_000))!;
+    for (let attempt = 0; attempt < 3; attempt += 1) buffer.fail(seq, 'boom');
+    breakOn(
+      path,
+      "CREATE TRIGGER stop BEFORE DELETE ON result_failed BEGIN SELECT RAISE(ABORT, 'обрыв'); END",
+    );
+
+    expect(() => buffer.requeue(() => false)).toThrow(/обрыв/u);
+    expect(rows(path)).toEqual([0, 1]);
+
+    breakOn(path, 'DROP TRIGGER stop');
+    expect(buffer.requeue(() => false)).toEqual({ requeued: 1, dropped: 0 });
+    expect(rows(path)).toEqual([1, 0]);
+  });
+
+  it('содержимое — последняя колонка: подсчёт объёма не ходит по блобам', () => {
+    const path = freshPath();
+    open(path);
+    const raw = new DatabaseSync(path);
+    for (const table of ['result', 'result_failed']) {
+      const columns = raw.prepare(`SELECT name FROM pragma_table_info(?)`).all(table);
+      expect(columns.at(-1)).toEqual({ name: 'payload' });
+    }
+    raw.close();
+  });
+
   it('нечитаемое содержимое строки уходит в result_failed и не стопорит очередь', () => {
     const path = freshPath();
     const buffer = open(path);

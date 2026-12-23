@@ -4,7 +4,7 @@
  * вредит, а счётчики и номер `applied` пишутся одной транзакцией.
  */
 import type { DatabaseSync } from 'node:sqlite';
-import type { CollectorBuffer } from './collectorBuffer';
+import type { CollectorBuffer, CollectorLog } from './collectorBuffer';
 import type { CollectorLedger } from './collectorLedger';
 import type { StoredResult } from './collectorResult';
 
@@ -19,6 +19,7 @@ export interface ApplyContext {
   readonly database: DatabaseSync;
   readonly buffer: CollectorBuffer;
   readonly ledger: CollectorLedger;
+  readonly log?: Pick<CollectorLog, 'warn'>;
 }
 
 export type ApplyOutcome = 'idle' | 'applied' | 'duplicate' | 'stale' | 'busy' | 'failed';
@@ -61,19 +62,29 @@ async function apply(
   return 'applied';
 }
 
+/**
+ * Отказ самого буфера (диск, блокировка) приём не роняет: `busy` — вызывающий
+ * ждёт и повторяет. Применённый, но не удалённый результат повтор увидит по номеру.
+ */
 export async function applyNext(
   context: ApplyContext,
   handlers: ApplyHandlers,
 ): Promise<ApplyOutcome> {
-  const result = context.buffer.next();
-  if (!result) return 'idle';
   try {
-    const outcome = await apply(context, result, handlers);
+    const result = context.buffer.next();
+    if (!result) return 'idle';
+    let outcome: ApplyOutcome;
+    try {
+      outcome = await apply(context, result, handlers);
+    } catch (error) {
+      if (isBusyError(error)) return 'busy';
+      context.buffer.fail(result.seq, (error as Error).message);
+      return 'failed';
+    }
     context.buffer.remove(result.seq);
     return outcome;
   } catch (error) {
-    if (isBusyError(error)) return 'busy';
-    context.buffer.fail(result.seq, (error as Error).message);
-    return 'failed';
+    context.log?.warn({ reason: (error as Error).message }, 'collector-buffer-failed');
+    return 'busy';
   }
 }

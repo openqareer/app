@@ -9,14 +9,27 @@ export interface ParkedStore {
   /** Неудача приёма; после третьей результат уходит в `result_failed`. */
   fail(seq: number, reason: string): 'retry' | 'parked';
   parked(): ParkedResult[];
-  /** Повтор после исправления. Перекрытое более новым полным списком отбрасывается. */
-  requeue(isSuperseded: (sourceId: string, readAtMs: number) => boolean): {
+  /** Повтор после исправления. Что приём счёл бы устаревшим, отбрасывается сразу. */
+  requeue(isStale: (sourceId: string, readAtMs: number) => boolean): {
     readonly requeued: number;
     readonly dropped: number;
   };
 }
 
-const COLUMNS = 'source_id, read_ms, kind, error, payload, bytes';
+const COLUMNS = 'source_id, read_ms, kind, error, bytes, payload';
+
+/** Пара «вставить и удалить» неделима: обрыв между ними не должен оставить обе строки. */
+function atomically<T>(database: DatabaseSync, work: () => T): T {
+  database.exec('BEGIN IMMEDIATE');
+  try {
+    const value = work();
+    database.exec('COMMIT');
+    return value;
+  } catch (error) {
+    database.exec('ROLLBACK');
+    throw error;
+  }
+}
 
 export function collectorParking(database: DatabaseSync, log: CollectorLog, limitBytes: number) {
   const attempt = database.prepare(
@@ -35,8 +48,11 @@ export function collectorParking(database: DatabaseSync, log: CollectorLog, limi
   const trim = trimmer(database, log, limitBytes);
 
   const park = (seq: number, reason: string): void => {
-    const moved = move.get(reason, seq) as { sourceId: string } | undefined;
-    remove.run(seq);
+    const moved = atomically(database, () => {
+      const row = move.get(reason, seq) as { sourceId: string } | undefined;
+      remove.run(seq);
+      return row;
+    });
     log.warn({ sourceId: moved?.sourceId, seq, reason }, 'collector-result-parked');
     trim();
   };
@@ -81,17 +97,18 @@ function requeuer(
     `INSERT INTO result (${COLUMNS}) SELECT ${COLUMNS} FROM result_failed WHERE seq = ?`,
   );
   const forget = database.prepare('DELETE FROM result_failed WHERE seq = ?');
-  return (isSuperseded) => {
+  return (isStale) => {
     let requeued = 0;
     let dropped = 0;
     for (const item of parked()) {
-      if (isSuperseded(item.sourceId, item.readAtMs)) dropped += 1;
-      else {
+      const stale = isStale(item.sourceId, item.readAtMs);
+      atomically(database, () => {
         // Новый номер: старый уже ниже отметки `applied`, и приём счёл бы его применённым.
-        back.run(item.seq);
-        requeued += 1;
-      }
-      forget.run(item.seq);
+        if (!stale) back.run(item.seq);
+        forget.run(item.seq);
+      });
+      if (stale) dropped += 1;
+      else requeued += 1;
     }
     log.info({ requeued, dropped }, 'collector-requeued');
     return { requeued, dropped };

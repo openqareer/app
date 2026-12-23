@@ -88,14 +88,46 @@ describe('перенос из буфера в основную базу', () => 
     },
   );
 
-  it('перекрыт новым полным списком — только если список полный', () => {
-    const { ledger } = setup();
-    ledger.markRead('a', 2_000, 'partial');
-    expect(ledger.isSuperseded('a', 1_000)).toBe(false);
-    ledger.markRead('a', 3_000, 'full');
-    expect(ledger.isSuperseded('a', 1_000)).toBe(true);
-    expect(ledger.isSuperseded('a', 4_000)).toBe(false);
+  it('неудачный опрос не делает устаревшим более ранний удачный результат', async () => {
+    const { database, buffer, ledger } = setup();
+    buffer.append(result('a', 1_000));
+    ledger.markRead('a', 2_000, 'error');
+    expect(ledger.isStale('a', 1_000)).toBe(false);
+    expect(await applyNext({ database, buffer, ledger }, handlers())).toBe('applied');
   });
+
+  it('повтор отложенного честно считает отброшенным то, что приём счёл бы устаревшим', () => {
+    const { buffer, ledger } = setup();
+    const seq = buffer.append(result('a', 1_000, { kind: 'partial' }))!;
+    for (let attempt = 0; attempt < 3; attempt += 1) buffer.fail(seq, 'boom');
+    ledger.markRead('a', 2_000, 'partial');
+
+    expect(buffer.requeue(ledger.isStale)).toEqual({ requeued: 0, dropped: 1 });
+    expect(buffer.next()).toBeUndefined();
+  });
+
+  it.each(['remove', 'fail', 'next'] as const)(
+    'отказ самого буфера (%s) не роняет приём и просит паузу',
+    async (method) => {
+      const { database, buffer, ledger } = setup();
+      buffer.append(result('a', 1_000));
+      const broken = {
+        ...buffer,
+        [method]: () => {
+          throw new Error('disk I/O error');
+        },
+      };
+      const calls = handlers();
+      if (method === 'fail')
+        calls.commit = () => {
+          throw new Error('boom');
+        };
+
+      expect(await applyNext({ database, buffer: broken, ledger }, calls)).toBe('busy');
+      // Применённый, но не удалённый результат неудачей не считается.
+      expect(buffer.next()).toMatchObject({ attempts: 0 });
+    },
+  );
 
   it('ошибка чтения меняет только счётчики', async () => {
     const { database, buffer, ledger } = setup();
