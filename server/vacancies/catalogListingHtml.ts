@@ -39,7 +39,7 @@ export interface ListingExtras {
 }
 
 function fewCard(page: CatalogPage, nearby?: readonly NearbyListing[]): string {
-  if (!nearby) return '';
+  if (!nearby || page.partial) return '';
   const items = nearby
     .map(
       (link) =>
@@ -89,7 +89,9 @@ function crumbs(page: CatalogPage, names: Names): string {
 
 /** Под заголовком: число вакансий, с зарплатой и с вилкой, медиана. Чего нет в данных — не пишем. */
 function factsLine(page: CatalogPage, stats?: SalaryStats, figures?: SectionFacts): string {
-  const count = `<span><b>${catalogNumber(page.total)}</b> ${escapeHtml(vacancyWord(page.total))}</span>`;
+  const count = page.partial
+    ? ''
+    : `<span><b>${catalogNumber(page.total)}</b> ${escapeHtml(vacancyWord(page.total))}</span>`;
   const salaried =
     page.listing && stats && stats.withSalary > 0
       ? `<span><b>${catalogNumber(stats.withSalary)}</b> ${escapeHtml(t('с зарплатой'))}` +
@@ -240,7 +242,8 @@ export function renderListingMain(
   const sectionPath = page.listing
     ? (listingPath(page.listing.place, page.listing.role) ?? CATALOG_ROOT)
     : CATALOG_ROOT;
-  const empty = page.entries.length === 0;
+  // B928: a filtered chunk without matches still continues; it is not the end of the section.
+  const empty = page.entries.length === 0 && !page.nextPath && !page.continuation;
   return (
     crumbs(page, names) +
     heroBlock(page, names, extras, role) +
