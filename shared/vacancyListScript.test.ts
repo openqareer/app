@@ -1,22 +1,26 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const SCRIPT = readFileSync(join(process.cwd(), 'public/assets/oq-vacancy-list-2.js'), 'utf8');
+const SCRIPT = readFileSync(join(process.cwd(), 'public/assets/oq-vacancy-list-3.js'), 'utf8');
 
 const row = (title: string): string => `<tr><td class="c1"><a href="#">${title}</a></td></tr>`;
 const more = (href: string): string =>
   `<div class="more"><a class="ps-btn" data-more href="${href}">Показать ещё</a></div>`;
 const page = (rows: string, next?: string): string =>
-  `<div class="jl" data-jobs data-t-more="Показать ещё" data-t-fail="Не удалось" data-t-retry="Повторить">` +
+  `<div class="jl" data-jobs data-t-loading="Загружаем…" data-t-more="Показать ещё" data-t-empty="Пусто" ` +
+  `data-t-fail="Не удалось" data-t-retry="Повторить">` +
   `<table class="jt"><tbody>${rows}</tbody></table></div>${next ? more(next) : ''}`;
 
 const answers = new Map<string, string>();
-const fetchMock = vi.fn(async (href: string) => ({
-  ok: true,
-  text: async () => answers.get(href) ?? '',
-}));
+/** Отказ или остаток поисков в минуту для отдельных адресов. */
+const limits = new Map<string, { status?: number; left?: string }>();
+const fetchMock = vi.fn(async (href: string) => {
+  const { status = 200, left = null } = limits.get(href) ?? {};
+  const text = async () => answers.get(href) ?? '';
+  return { ok: status === 200, status, headers: { get: () => left }, text };
+});
 
 const titles = (): (string | null)[] =>
   [...document.querySelectorAll('tbody tr a')].map((a) => a.textContent);
@@ -38,16 +42,17 @@ function open(html: string): void {
   new Function(SCRIPT)();
 }
 
-describe('B928: «Показать ещё» на списке вакансий', () => {
-  beforeAll(() => vi.stubGlobal('fetch', fetchMock));
-  afterEach(() => {
-    answers.clear();
-    fetchMock.mockClear();
-    for (const [type, listener] of listeners.splice(0))
-      document.removeEventListener(type, listener);
-    vi.restoreAllMocks();
-  });
+beforeAll(() => vi.stubGlobal('fetch', fetchMock));
+afterEach(() => {
+  answers.clear();
+  limits.clear();
+  fetchMock.mockClear();
+  for (const [type, listener] of listeners.splice(0)) document.removeEventListener(type, listener);
+  vi.restoreAllMocks();
+  window.history.replaceState({}, '', '/');
+});
 
+describe('B928: «Показать ещё» на списке вакансий', () => {
   it('страница с вакансиями сама ничего не догружает', async () => {
     open(page(row('Первая'), '/a'));
     await settle();
@@ -91,5 +96,86 @@ describe('B928: «Показать ещё» на списке вакансий',
     await settle();
     expect(titles()).toEqual(['Вторая']);
     expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe('B918: короткий первый экран при ?title=', () => {
+  const PAUSE = 300;
+  const rows = (count: number): string => row('job').repeat(count);
+  /** Куски `/1`, `/2`… по порядку; у каждого своё продолжение, пока список не кончился. */
+  const chunks = (count: number, each: number, last = false): void => {
+    for (let i = 1; i <= count; i += 1)
+      answers.set(`/${i}`, page(rows(each), last && i === count ? undefined : `/${i + 1}`));
+  };
+  const wait = (steps = 1) => vi.advanceTimersByTimeAsync(PAUSE * steps);
+  const titled = (html: string, search = '?title=a'): void => {
+    window.history.replaceState({}, '', search);
+    open(html);
+  };
+  const link = () => document.querySelector('[data-more]')?.getAttribute('href') ?? null;
+  const busy = () => document.querySelector('.more button[disabled]')?.textContent ?? null;
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('догружает куски по одному с паузой, пока не наберётся страница', async () => {
+    chunks(6, 8);
+    titled(page(rows(3), '/1'));
+    expect(busy()).toBe('Загружаем…');
+    expect(fetchMock).not.toHaveBeenCalled();
+    await wait();
+    expect(fetchMock.mock.calls.map(([href]) => href)).toEqual(['/1']);
+    await vi.advanceTimersByTimeAsync(PAUSE - 1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await wait(10);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(titles()).toHaveLength(27);
+    expect(link()).toBe('/4');
+    expect(document.querySelector('.skr')).toBeNull();
+  });
+
+  it('после шести пустых кусков остаётся «Показать ещё»', async () => {
+    chunks(8, 0);
+    titled(page('', '/1'));
+    await wait(20);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(link()).toBe('/7');
+    expect(document.querySelector('[role=status]')).toBeNull();
+  });
+
+  it('список кончился, а вакансий нет: говорит об этом вместо пустой таблицы', async () => {
+    chunks(2, 0, true);
+    titled(page('', '/1'));
+    await wait(20);
+    expect(link()).toBeNull();
+    expect(document.querySelector<HTMLElement>('[data-jobs]')!.hidden).toBe(true);
+    expect(document.querySelector('[role=status]')!.textContent).toBe('Пусто');
+  });
+
+  it('оставляет поиски про запас: дальше по нажатию', async () => {
+    chunks(2, 2);
+    limits.set('/1', { left: '6' });
+    titled(page('', '/1'));
+    await wait(20);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(link()).toBe('/2');
+  });
+
+  it('отказ по частоте не показывает ошибку: остаётся «Показать ещё»', async () => {
+    limits.set('/1', { status: 429 });
+    titled(page(rows(1), '/1'));
+    await wait(20);
+    expect(link()).toBe('/1');
+    expect(titles()).toHaveLength(1);
+    expect(document.querySelector('[role=alert]')).toBeNull();
+  });
+
+  it.each([
+    ['страница набрана', 24, '?title=a'],
+    ['названия в адресе нет', 3, '?format=remote'],
+  ])('не догружает, когда %s', async (_name, count, search) => {
+    titled(page(rows(count), '/1'), search);
+    await wait(20);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
