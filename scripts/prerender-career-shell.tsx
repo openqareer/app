@@ -20,14 +20,15 @@ import {
   RelocationPage,
 } from '../src/features/site/RelocationPage';
 import {
-  CALC_DESCRIPTION,
-  CALC_TITLE,
+  calcDescription,
+  calcTitle,
   SalaryCalculatorPage,
 } from '../src/features/site/SalaryCalculatorPage';
 import { localizedArticleSitemapPaths } from '../shared/guides/localizedRoutes';
 import { writeLocalizedPages } from './prerender-localized';
 import { applyLocalizedOgImages } from './prerender-og-images';
 import { writeAuthShells } from './prerender-auth-shells';
+import { writeLocalizedTools } from './prerender-localized-tools';
 import { LoginPage, SignupPage } from '../src/features/site/AuthPages';
 import { LandingPage } from '../src/features/site/LandingPage';
 import { PublicHeader, PublicFooter } from '../src/features/site/PublicSiteChrome';
@@ -52,8 +53,7 @@ import { TARIFFS_DESCRIPTION, TARIFFS_TITLE } from '../src/features/site/tariffs
 import { deferEntryScript, landingTokenStats } from '../shared/landingStats';
 import { LegalDocumentPage, legalDocumentTitle } from '../src/features/legal/LegalDocumentPage';
 import { buildLlmsFullTxt, buildLlmsTxt } from '../shared/aeoSurface';
-import { CATALOG_STYLE, CATALOG_STYLESHEET_PATH } from '../server/vacancies/vacancyCatalogDocument';
-import { CATALOG_LANGUAGE_FILE } from '../server/vacancies/catalogLanguageStyle';
+import { writeCatalogStylesheets } from './prerender-catalog-styles';
 import { joinPageAssets } from './prerender-page-assets';
 import { MATCH_BUNDLE_FILE, matchBundleFromManifest } from '../server/vacancies/catalogMatchBundle';
 import { publicPages } from '../shared/publicPages';
@@ -222,7 +222,7 @@ export function assertSitemapUrlPolicy(urls: readonly string[]): void {
   }
 }
 
-const EMPTY_ROOT = '<div id="root"></div>';
+export const EMPTY_ROOT = '<div id="root"></div>';
 
 /** Served with status 404 for addresses no surface owns (B535). */
 export const NOT_FOUND_DOCUMENT = 'not-found.html';
@@ -233,7 +233,7 @@ export const NOT_FOUND_DOCUMENT = 'not-found.html';
  * маршруте это 10–17 с, и владелец 2026-09-20 не мог нажать «Войти»). `inert`
  * остаётся только у консоли, где до гидратации нечего нажимать.
  */
-function bootstrapRoot(markup: string, options: { inert?: boolean } = {}): string {
+export function bootstrapRoot(markup: string, options: { inert?: boolean } = {}): string {
   const inert = options.inert ? ' inert' : '';
   return (
     `<div id="root" aria-busy="true">` +
@@ -299,8 +299,9 @@ function toolStructuredData(options: {
  * B567: the builder renders its sample resume and copy before the bundle loads.
  * 28_500: the shared footer gained the «О проекте» link (+~60 bytes on every page).
  * 29_000: B888, the shared header gained «Как это работает», «Скачать», «Блог» and two arrows (+~500 bytes).
+ * 31_000: B918, the language split preloads more shared chunks; the menu still has links to gain.
  */
-const RESUME_BUILDER_DOCUMENT_BUDGET = 29_000;
+const RESUME_BUILDER_DOCUMENT_BUDGET = 31_000;
 
 async function writeResumeBuilderPage(
   html: string,
@@ -384,8 +385,8 @@ async function writeSalaryCalculatorPage(
     withPageStyles(
       pageHead(html, {
         path: '/tools/salary-calculator',
-        title: CALC_TITLE,
-        description: CALC_DESCRIPTION,
+        title: calcTitle(),
+        description: calcDescription(),
       }),
       styles,
     ),
@@ -665,11 +666,11 @@ export function landingBlocksStylesheet(manifest: Manifest | undefined): string 
 }
 
 /** A page chunk's stylesheet plus the preloads of its modules (B574). */
-function pageAssets(manifest: Manifest | undefined, name: string): string {
+export function pageAssets(manifest: Manifest | undefined, name: string): string {
   return joinPageAssets(pageStylesheets(manifest, name), pageModuleHints(manifest, [name]));
 }
 
-function withPageStyles(html: string, styles: string): string {
+export function withPageStyles(html: string, styles: string): string {
   return styles ? html.replace('</head>', `${styles}</head>`) : html;
 }
 
@@ -779,7 +780,7 @@ const OG_BY_FILE: Readonly<Record<string, OgImageName>> = {
 };
 
 /** Пререндер страницы, которая знает свой адрес: по нему переключатель находит пару. */
-function renderAt(path: string, element: React.ReactElement): string {
+export function renderAt(path: string, element: React.ReactElement): string {
   return renderToStaticMarkup(
     <SitePathContext.Provider value={path}>{element}</SitePathContext.Provider>,
   );
@@ -800,6 +801,8 @@ async function applyRussianAlternates(indexPath: string, distDirectory: string):
 
 function russianDocumentFile(path: string): string {
   if (path === '/') return 'index.html';
+  // Русский файл калькулятора назван не по адресу.
+  if (path === '/tools/salary-calculator') return 'salary-calculator.html';
   return `${path.slice(1).replace('/', '-')}.html`;
 }
 
@@ -900,6 +903,7 @@ export async function prerenderShells(
     docStyles: pageAssets(manifest, 'publicDocsRoute'),
     articleStyles: `<link rel="stylesheet" href="${await writeServerPageStyles(distDirectory)}">`,
   });
+  await writeLocalizedTools(html, distDirectory, manifest);
   await writeAuthPages(html, distDirectory, manifest ? authResourceHints(manifest) : '');
   await applyLocalizedOgImages(distDirectory);
   if (manifest) await linkSwitcherStyles(distDirectory, manifest);
@@ -912,18 +916,7 @@ export async function prerenderShells(
   // поэтому расхождение с ним невозможно (B209).
   await writeFile(`${distDirectory}/llms.txt`, buildLlmsTxt());
   await writeFile(`${distDirectory}/llms-full.txt`, buildLlmsFullTxt());
-  await writeCatalogStylesheet(distDirectory);
-}
-
-/**
- * Стиль публичного каталога — настоящий файл, а не инлайн: боевая политика
- * `style-src 'self'` инлайновый стиль не применит (B209). Бандла у каталога нет,
- * поэтому шрифт Onest объявлен в самом файле (B569).
- */
-async function writeCatalogStylesheet(distDirectory: string): Promise<void> {
-  const faces = onestFontFaceCss(await onestFiles(distDirectory));
-  await writeFile(`${distDirectory}${CATALOG_STYLESHEET_PATH}`, `${faces}${CATALOG_STYLE}`);
-  await writeFile(`${distDirectory}${CATALOG_LANGUAGE_FILE.path}`, CATALOG_LANGUAGE_FILE.css);
+  await writeCatalogStylesheets(distDirectory, onestFontFaceCss(await onestFiles(distDirectory)));
 }
 
 const directPath = process.argv[1];
