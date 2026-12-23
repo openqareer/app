@@ -67,7 +67,7 @@ import { buildSearchIndex, type CatalogSearchIndex } from '../vacancies/vacancyC
 import { t } from '../../shared/i18n/t';
 import type { SectionFacts } from '../vacancies/catalogSectionFacts';
 import { languageSearchCatalog, resolveSearch } from '../vacancies/catalogSearchResolve';
-import { searchAsked, sendTarget } from './catalogResolveRoute';
+import { resolveLimit, searchAsked, sendTarget } from './catalogResolveRoute';
 import type { RouteDeps } from './deps';
 import { withDeps } from './helpers';
 import { signedOutLimit } from './rateLimitPolicy';
@@ -664,7 +664,12 @@ async function handleResolve(
   reply: FastifyReply,
 ) {
   const listings = listingsOf(deps, code) ?? [];
-  const catalog = languageSearchCatalog(code, listings, searchIndexOf(code, listings));
+  // Тот же первый кусок, что покажет страница поиска; недочитанный считается найденным.
+  const findsTitle = (title: string) => {
+    const list = listOf(deps, rootRequest(code), { title });
+    return !list || list.keys.length > 0 || list.next !== undefined;
+  };
+  const catalog = languageSearchCatalog(code, listings, searchIndexOf(code, listings), findsTitle);
   return sendTarget(reply, resolveSearch(searchAsked(request), catalog));
 }
 
@@ -683,13 +688,18 @@ async function handleHomeCounts(
 
 export function registerVacancyCatalogLanguageRoutes(app: FastifyInstance, deps: RouteDeps): void {
   const onRequest = signedOutLimit(app, CONTINUATION_LIMIT, asksMore);
+  const onResolve = resolveLimit(app);
   for (const code of CATALOG_LANGUAGES) {
     const root = `/${code}/vacancies`;
     const route = (path: string, handler: typeof handleRoot) =>
       app.get(path, { onRequest }, withDeps(deps, handler.bind(null, code)));
     route(`${root}/home-counts.json`, handleHomeCounts);
     route(`${root}/search-index.json`, handleSearchIndex);
-    route(`${root}/resolve.json`, handleResolve);
+    app.get(
+      `${root}/resolve.json`,
+      { onRequest: onResolve },
+      withDeps(deps, handleResolve.bind(null, code)),
+    );
     route(root, handleRoot);
     route(`${root}/job/:slug`, handleVacancy);
     route(`${root}/:place`, handleListing);

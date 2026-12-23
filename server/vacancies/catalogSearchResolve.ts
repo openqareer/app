@@ -1,6 +1,7 @@
 /**
  * B918: куда ведёт «Найти» в поиске каталога. Решает сервер: исход не зависит от того, успел ли
- * браузер скачать список подсказок, и профессия без города не уводит в чужой город.
+ * браузер скачать список подсказок. Город не выбран — поиск названия по всем городам, без чужого
+ * города; раздел профессии открывается, только когда по названию пусто.
  */
 import { REMOTE_SLUG, type CatalogLanguage } from './catalogLanguageRegions';
 import { isRussianPlace } from './catalogSectionFacts';
@@ -25,7 +26,9 @@ export interface SearchCatalog {
   readonly index: CatalogSearchIndex;
   readonly cityNames: (entry: SearchEntry) => readonly string[];
   readonly roleNames: (entry: SearchEntry) => readonly string[];
-  /** Где открыть профессию, когда город не выбран; `undefined` — своего списка нет. */
+  /** Находит ли поиск названия хоть что-то по всем городам. */
+  readonly findsTitle: (title: string) => boolean;
+  /** Раздел профессии, когда город не выбран и по названию пусто. */
   readonly homePlace: (role: string) => string | undefined;
   readonly hasList: (place: string, role: string) => boolean;
 }
@@ -90,7 +93,7 @@ export function resolveSearch(asked: SearchAsked, catalog: SearchCatalog): Searc
   const at = city ? { place: city } : {};
   const titled = typed ? { ...at, title: typed } : at;
   if (!typed) return at;
-  if (asked.keepTitle) return titled;
+  if (asked.keepTitle || (!city && catalog.findsTitle(typed))) return titled;
   const role =
     found(lookupOf(index.roles, catalog.roleNames), asked.roleSlug, typed) ??
     onlyFit(catalog, typed);
@@ -99,18 +102,21 @@ export function resolveSearch(asked: SearchAsked, catalog: SearchCatalog): Searc
   return place && catalog.hasList(place, role) ? { place, role } : titled;
 }
 
-/** Самый большой список профессии среди своих мест. */
-function largestPlace(
+/** «Удалённо», а если его нет — самый большой список профессии в своих городах. */
+function homePlaceIn(
   listings: readonly CatalogListingSummary[],
-  own: (place: string) => boolean,
+  isHome: (place: string) => boolean,
 ): (role: string) => string | undefined {
-  return (role) =>
-    listings
-      .filter((listing) => listing.role === role && own(listing.place))
+  return (role) => {
+    const own = listings.filter((listing) => listing.role === role);
+    if (own.some((listing) => listing.place === REMOTE_SLUG)) return REMOTE_SLUG;
+    return own
+      .filter((listing) => isHome(listing.place))
       .reduce<CatalogListingSummary | undefined>(
         (best, listing) => (!best || listing.count > best.count ? listing : best),
         undefined,
       )?.place;
+  };
 }
 
 const published = (listings: readonly CatalogListingSummary[], place: string, role: string) =>
@@ -119,19 +125,23 @@ const published = (listings: readonly CatalogListingSummary[], place: string, ro
 /** Название русское, а набирают и латиницей из адреса: «product manager», «moscow». */
 const bothSpellings = (entry: SearchEntry): readonly string[] => [entry[1], fromSlug(entry[0])];
 
-/** Русская страница: своё — это «удалённо» и города России. */
+/** Русская страница: свои — города России. */
 export function russianSearchCatalog(
   listings: readonly CatalogListingSummary[],
   index: CatalogSearchIndex,
-  /** Есть ли вакансии в списке, которого нет среди опубликованных. */
-  hasShortList: (place: string, role: string) => boolean,
+  reader: {
+    readonly findsTitle: (title: string) => boolean;
+    /** Есть ли вакансии в списке, которого нет среди опубликованных. */
+    readonly hasShortList: (place: string, role: string) => boolean;
+  },
 ): SearchCatalog {
   return {
     index,
     cityNames: bothSpellings,
     roleNames: bothSpellings,
-    homePlace: largestPlace(listings, (place) => place === REMOTE_SLUG || isRussianPlace(place)),
-    hasList: (place, role) => published(listings, place, role) || hasShortList(place, role),
+    findsTitle: reader.findsTitle,
+    homePlace: homePlaceIn(listings, isRussianPlace),
+    hasList: (place, role) => published(listings, place, role) || reader.hasShortList(place, role),
   };
 }
 
@@ -186,20 +196,20 @@ const HOME_CITIES: Readonly<Record<CatalogLanguage, readonly string[]>> = {
   ],
 };
 
-/** Другой язык: сначала города его страны, потом «удалённо». `listings` — списки этого языка. */
+/** Другой язык: свои — города его страны. `listings` — списки этого языка. */
 export function languageSearchCatalog(
   code: CatalogLanguage,
   listings: readonly CatalogListingSummary[],
   index: CatalogSearchIndex,
+  findsTitle: (title: string) => boolean,
 ): SearchCatalog {
   const home = new Set(HOME_CITIES[code]);
-  const inCountry = largestPlace(listings, (place) => home.has(place));
-  const remote = largestPlace(listings, (place) => place === REMOTE_SLUG);
   return {
     index,
     cityNames: bothSpellings,
     roleNames: (entry) => [entry[1]],
-    homePlace: (role) => inCountry(role) ?? remote(role),
+    findsTitle,
+    homePlace: homePlaceIn(listings, (place) => home.has(place)),
     hasList: (place, role) => published(listings, place, role),
   };
 }

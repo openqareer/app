@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { config, noSessions, successProvider } from './appTestHarness';
 import { buildApp } from './app';
+import { TITLE_SEARCH_MAX } from './routes/vacancyCatalogRoutes';
 import { SqliteCandidateStore } from './data/sqliteCandidateStore';
 import { MultiSourceVacancyEngine } from './vacancies/multiSourceVacancyEngine';
 import type { UnifiedVacancy } from './domain/unifiedVacancy';
@@ -280,6 +281,34 @@ describe('B918: каталог на других языках', () => {
       ask: 'city',
     });
     expect(await answer('/vacancies/resolve.json?role=стеклодув')).toEqual({ title: 'стеклодув' });
+  });
+
+  it('«Найти» без города: поиск названия, раздел профессии — только когда по названию пусто', async () => {
+    const answer = async (url: string) => (await get(url)).json<Record<string, string>>();
+    expect(await answer('/de/vacancies/resolve.json?role=Softwareentwickler')).toEqual({
+      title: 'Softwareentwickler',
+    });
+    // Русское название профессии в английских и немецких названиях не встречается.
+    const roles = (await get('/vacancies/search-index.json')).json<{
+      roles: [string, string][];
+    }>().roles;
+    const [slug, label] = roles.find(([, name]) => /^[А-ЯЁ]/u.test(name))!;
+    const target = await answer(`/vacancies/resolve.json?role=${encodeURIComponent(label)}`);
+    expect(target).toEqual({ place: expect.any(String), role: slug });
+  });
+
+  it('без входа поиск по названию из «Найти» ограничен по частоте, выбор с городом — нет', async () => {
+    const other = await build();
+    const call = (url: string) => other.app.inject({ method: 'GET', url });
+    for (const root of ['/vacancies', '/de/vacancies']) {
+      let last = 200;
+      for (let turn = 0; turn <= TITLE_SEARCH_MAX; turn += 1) {
+        last = (await call(`${root}/resolve.json?role=Glas${turn}`)).statusCode;
+      }
+      expect(last).toBe(429);
+      expect((await call(`${root}/resolve.json?role=Glas&city=Berlin`)).statusCode).toBe(200);
+    }
+    await other.app.close();
   });
 
   it('пустой первый кусок «удалённо» остаётся списком: без «0» и без зова роботов дальше', async () => {

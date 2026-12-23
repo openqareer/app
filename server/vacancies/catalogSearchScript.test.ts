@@ -59,6 +59,7 @@ async function mount(variant: Variant, state: SearchState = {}, network: Network
     cityNames: spoken,
     roleNames: variant.language === 'ru' ? spoken : (entry) => [entry[1]],
     homePlace: (role) => data.roles.find((entry) => entry[0] === role)?.[3],
+    findsTitle: () => false,
     hasList: (place, role) => !(network.moved ?? []).includes(`${variant.base}/${place}/${role}`),
   };
   const fetch = vi.fn(async (url: string) => {

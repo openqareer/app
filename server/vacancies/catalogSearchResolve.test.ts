@@ -49,44 +49,53 @@ const RUSSIAN = [
   summary('houston', 40, COOK),
   summary('moscow', 9, PROGRAMS),
   summary('moscow', 8, PRODUCTS),
-  summary('moscow', 2, SUPPORT),
+  summary('moscow', 40, SUPPORT),
   summary('remote', 30, SUPPORT),
 ];
 
 const asked = (fields: Partial<SearchAsked>): SearchAsked => ({ role: '', city: '', ...fields });
 
-const russian = (fields: Partial<SearchAsked>, extra: readonly string[] = []) =>
+/** `titles` — тексты, по которым поиск названия что-то находит. */
+const russian = (
+  fields: Partial<SearchAsked>,
+  { titles = [], short = [] }: { titles?: readonly string[]; short?: readonly string[] } = {},
+) =>
   resolveSearch(
     asked(fields),
-    russianSearchCatalog(RUSSIAN, buildSearchIndex(RUSSIAN), (place, role) =>
-      extra.includes(`${place}/${role}`),
-    ),
+    russianSearchCatalog(RUSSIAN, buildSearchIndex(RUSSIAN), {
+      findsTitle: (title) => titles.includes(title),
+      hasShortList: (place, role) => short.includes(`${place}/${role}`),
+    }),
   );
 
 describe('куда ведёт «Найти»: русский каталог', () => {
-  it('одна подходящая профессия без города: список города России, не чужой самый большой', () => {
+  it('город не выбран: поиск названия по всем городам, раздел не открывается', () => {
+    for (const role of ['водител', 'бэкенд', 'поддержки']) {
+      expect(russian({ role }, { titles: [role] })).toEqual({ title: role });
+    }
+  });
+
+  it('по названию пусто: раздел профессии, сначала «удалённо», даже если он меньше', () => {
+    expect(russian({ role: 'поддержки' })).toEqual({ place: 'remote', role: 'support' });
+  });
+
+  it('по названию пусто и удалённого нет: город России, а не чужой самый большой', () => {
     expect(russian({ role: 'водител' })).toEqual({ place: 'moscow', role: 'driver' });
     expect(russian({ role: 'бэкенд' })).toEqual({ place: 'moscow', role: 'backend-developer' });
   });
 
-  it('удалённый список считается своим, берётся больший', () => {
-    expect(russian({ role: 'поддержки' })).toEqual({ place: 'remote', role: 'support' });
-  });
-
-  it('списка нет ни в России, ни удалённо: поиск названия по всем городам', () => {
+  it('раздела нет ни удалённо, ни в России: поиск названия', () => {
     expect(russian({ role: 'повар' })).toEqual({ title: 'повар' });
   });
 
   it('профессия из подсказки без города ведёт себя так же', () => {
-    expect(russian({ role: 'Водитель', roleSlug: 'driver' })).toEqual({
-      place: 'moscow',
-      role: 'driver',
-    });
-    expect(russian({ role: 'Повар', roleSlug: 'cook' })).toEqual({ title: 'Повар' });
+    const picked = { role: 'Водитель', roleSlug: 'driver' };
+    expect(russian(picked, { titles: ['Водитель'] })).toEqual({ title: 'Водитель' });
+    expect(russian(picked)).toEqual({ place: 'moscow', role: 'driver' });
   });
 
-  it('выбранный город сохраняется, даже чужой', () => {
-    expect(russian({ role: 'водител', city: 'Columbus' })).toEqual({
+  it('выбранный город сохраняется, даже чужой: раздел, а не поиск названия', () => {
+    expect(russian({ role: 'водител', city: 'Columbus' }, { titles: ['водител'] })).toEqual({
       place: 'columbus',
       role: 'driver',
     });
@@ -101,7 +110,7 @@ describe('куда ведёт «Найти»: русский каталог', ()
   });
 
   it('короткий список, которого нет среди опубликованных, тоже открывается', () => {
-    expect(russian({ role: 'повар', city: 'Москва' }, ['moscow/cook'])).toEqual({
+    expect(russian({ role: 'повар', city: 'Москва' }, { short: ['moscow/cook'] })).toEqual({
       place: 'moscow',
       role: 'cook',
     });
@@ -150,36 +159,50 @@ describe('куда ведёт «Найти»: русский каталог', ()
 const NURSE = ['krankenpfleger', 'Krankenpfleger'] as const;
 const ACCOUNTANT = ['comptable', 'Comptable'] as const;
 
-const language = (code: 'de' | 'fr', listings: readonly CatalogListingSummary[], role: string) =>
+const language = (
+  code: 'de' | 'fr',
+  listings: readonly CatalogListingSummary[],
+  role: string,
+  titles: readonly string[] = [],
+) =>
   resolveSearch(
     asked({ role }),
-    languageSearchCatalog(code, listings, buildSearchIndex(listings, code)),
+    languageSearchCatalog(code, listings, buildSearchIndex(listings, code), (title) =>
+      titles.includes(title),
+    ),
   );
 
 describe('куда ведёт «Найти»: каталог на другом языке', () => {
   const cities = ['paris', 'montreal', 'berlin', 'vienna', 'remote'].map((p) => summary(p, 500));
+  const listings = [
+    ...cities,
+    summary('montreal', 100, ACCOUNTANT),
+    summary('paris', 20, ACCOUNTANT),
+    summary('vienna', 100, NURSE),
+    summary('berlin', 10, NURSE),
+  ];
 
-  it('без города: город страны языка, а не самый большой', () => {
-    const listings = [
-      ...cities,
-      summary('montreal', 100, ACCOUNTANT),
-      summary('paris', 20, ACCOUNTANT),
-      summary('vienna', 100, NURSE),
-      summary('berlin', 10, NURSE),
-    ];
+  it('без города: поиск названия по всем городам', () => {
+    expect(language('fr', listings, 'comptable', ['comptable'])).toEqual({ title: 'comptable' });
+    expect(language('de', listings, 'Krankenpfleger', ['Krankenpfleger'])).toEqual({
+      title: 'Krankenpfleger',
+    });
+  });
+
+  it('по названию пусто: «удалённо», затем город страны языка', () => {
     expect(language('fr', listings, 'comptab')).toEqual({ place: 'paris', role: 'comptable' });
     expect(language('de', listings, 'Krankenpfleger')).toEqual({
       place: 'berlin',
       role: 'krankenpfleger',
     });
-  });
-
-  it('в стране списка нет: удалённый, иначе поиск по всем городам', () => {
-    const abroad = [...cities, summary('montreal', 100, ACCOUNTANT)];
-    expect(language('fr', abroad, 'comptable')).toEqual({ title: 'comptable' });
-    expect(language('fr', [...abroad, summary('remote', 4, ACCOUNTANT)], 'comptable')).toEqual({
+    expect(language('fr', [...listings, summary('remote', 4, ACCOUNTANT)], 'comptable')).toEqual({
       place: 'remote',
       role: 'comptable',
     });
+  });
+
+  it('раздела нет ни удалённо, ни в стране: поиск названия', () => {
+    const abroad = [...cities, summary('montreal', 100, ACCOUNTANT)];
+    expect(language('fr', abroad, 'comptable')).toEqual({ title: 'comptable' });
   });
 });
