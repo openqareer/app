@@ -1,3 +1,5 @@
+import { formatter } from '@lingui/format-po';
+import { byFileThenKey } from './scripts/i18n/catalogForm.mjs';
 import { extractor } from './scripts/i18n/messages.mjs';
 
 /** B845: русский текст в коде — источник и ключ; словарь нужен только остальным языкам. */
@@ -10,4 +12,7 @@ export default {
   catalogs: [{ path: 'shared/i18n/catalogs/{locale}', include: ['src', 'server', 'shared'] }],
   extractors: [extractor],
   compileNamespace: 'ts',
+  // Номера строк в `.po` менялись у всех веток сразу; порядок — см. scripts/i18n/catalogForm.mjs.
+  format: formatter({ origins: false }),
+  orderBy: byFileThenKey,
 };
