@@ -3,6 +3,7 @@
  * figure comes from `calculateAnnualPayroll`; the page owns only the choice
  * of countries, defaults, month-by-month Russian withholding and formatting.
  */
+import { interfaceLanguage, interfaceLocale, t } from './i18n/t';
 import { calculateAnnualPayroll } from './taxCalculators';
 import { getCountryTaxData, payrollSources } from './taxData';
 import type { CountryCode, TaxDataSource } from './taxData/types';
@@ -23,147 +24,246 @@ export interface CalcCountryInfo {
 export const CALC_COUNTRIES: readonly CalcCountryInfo[] = [
   {
     code: 'RU',
-    label: 'Россия',
+    get label() {
+      return t('Россия');
+    },
     currency: 'RUB',
     symbol: '₽',
     defaultGross: 300000,
     primary: true,
-    note: 'Налоговый резидент РФ, без вычетов.',
+    get note() {
+      return t('Налоговый резидент РФ, без вычетов.');
+    },
   },
   {
     code: 'DE',
-    label: 'Германия',
+    get label() {
+      return t('Германия');
+    },
     currency: 'EUR',
     symbol: '€',
     defaultGross: 5000,
     primary: true,
-    note: 'I налоговый класс, без церковного налога, медстраховка со средней надбавкой 2,9 %, без детей.',
+    get note() {
+      return t(
+        'I налоговый класс, без церковного налога, медстраховка со средней надбавкой 2,9 %, без детей.',
+      );
+    },
   },
   {
     code: 'CY',
-    label: 'Кипр',
+    get label() {
+      return t('Кипр');
+    },
     currency: 'EUR',
     symbol: '€',
     defaultGross: 4000,
     primary: true,
-    note: 'Соцстрахование вычтено из базы, GeSY не вычитается, без индивидуальных вычетов.',
+    get note() {
+      return t('Соцстрахование вычтено из базы, GeSY не вычитается, без индивидуальных вычетов.');
+    },
   },
   {
     code: 'RS',
-    label: 'Сербия',
+    get label() {
+      return t('Сербия');
+    },
     currency: 'RSD',
     symbol: 'RSD',
     defaultGross: 300000,
     primary: true,
-    note: 'Штатный работник, без годового налога на высокий доход.',
+    get note() {
+      return t('Штатный работник, без годового налога на высокий доход.');
+    },
   },
   {
     code: 'AE',
-    label: 'ОАЭ',
+    get label() {
+      return t('ОАЭ');
+    },
     currency: 'AED',
     symbol: 'AED',
     defaultGross: 25000,
     primary: true,
-    note: 'Иностранный работник: подоходного налога и обязательных взносов нет.',
+    get note() {
+      return t('Иностранный работник: подоходного налога и обязательных взносов нет.');
+    },
   },
   {
     code: 'GE',
-    label: 'Грузия',
+    get label() {
+      return t('Грузия');
+    },
     currency: 'GEL',
     symbol: '₾',
     defaultGross: 5000,
     primary: true,
-    note: 'Без накопительной пенсии.',
+    get note() {
+      return t('Без накопительной пенсии.');
+    },
   },
   {
     code: 'GB',
-    label: 'Великобритания',
+    get label() {
+      return t('Великобритания');
+    },
     currency: 'GBP',
     symbol: '£',
     defaultGross: 4500,
     primary: false,
-    note: 'Англия, Уэльс и Северная Ирландия (2026–27), National Insurance категории A.',
+    get note() {
+      return t('Англия, Уэльс и Северная Ирландия (2026–27), National Insurance категории A.');
+    },
   },
   {
     code: 'AM',
-    label: 'Армения',
+    get label() {
+      return t('Армения');
+    },
     currency: 'AMD',
     symbol: '֏',
     defaultGross: 600000,
     primary: false,
-    note: 'ВНЖ по работе: подоходный налог, накопительная пенсия и военный взнос.',
+    get note() {
+      return t('ВНЖ по работе: подоходный налог, накопительная пенсия и военный взнос.');
+    },
   },
   {
     code: 'KZ',
-    label: 'Казахстан',
+    get label() {
+      return t('Казахстан');
+    },
     currency: 'KZT',
     symbol: '₸',
     defaultGross: 750000,
     primary: false,
-    note: 'Налоговый резидент: ОПВ, ОСМС и базовый вычет 30 МРП в месяц.',
+    get note() {
+      return t('Налоговый резидент: ОПВ, ОСМС и базовый вычет 30 МРП в месяц.');
+    },
   },
   {
     code: 'TR',
-    label: 'Турция',
+    get label() {
+      return t('Турция');
+    },
     currency: 'TRY',
     symbol: '₺',
     defaultGross: 85000,
     primary: false,
-    note: 'Наёмный работник: SGK, страхование от безработицы и гербовый сбор.',
+    get note() {
+      return t('Наёмный работник: SGK, страхование от безработицы и гербовый сбор.');
+    },
   },
   {
     code: 'UZ',
-    label: 'Узбекистан',
+    get label() {
+      return t('Узбекистан');
+    },
     currency: 'UZS',
-    symbol: 'сум',
+    // На языковой странице — код валюты, как в `formatCalcMoney`.
+    get symbol() {
+      return interfaceLanguage() === 'ru' ? 'сум' : 'UZS';
+    },
     defaultGross: 12000000,
     primary: false,
-    note: 'Налоговый резидент: ставка 12 %, пенсионный взнос включён в налог.',
+    get note() {
+      return t('Налоговый резидент: ставка 12 %, пенсионный взнос включён в налог.');
+    },
   },
   {
     code: 'BY',
-    label: 'Беларусь',
+    get label() {
+      return t('Беларусь');
+    },
     currency: 'BYN',
     symbol: 'Br',
     defaultGross: 4500,
     primary: false,
-    note: 'Без вычетов на детей, ФСЗН 1 % в пределах лимита по Белстату.',
+    get note() {
+      return t('Без вычетов на детей, ФСЗН 1 % в пределах лимита по Белстату.');
+    },
   },
   {
     code: 'ME',
-    label: 'Черногория',
+    get label() {
+      return t('Черногория');
+    },
     currency: 'EUR',
     symbol: '€',
     defaultGross: 2500,
     primary: false,
-    note: 'Подгорица, надбавка к налогу 15 %, предел пенсионного взноса за 2025 г.',
+    get note() {
+      return t('Подгорица, надбавка к налогу 15 %, предел пенсионного взноса за 2025 г.');
+    },
   },
 ];
 
 const NBSP = '\u00a0';
 export const CALC_PATH = '/tools/salary-calculator';
+
+/** На языковой странице первой идёт своя страна; Россия и Беларусь — только в полном списке. */
+const ABROAD_PRIMARY: readonly CalcCountry[] = ['DE', 'GB', 'CY', 'AE', 'ME', 'RS'];
+const ABROAD_PRIMARY_COUNT = 6;
+
+/** Страны в полосе выбора: на русской странице прежние, на других начиная со своей. */
+export function primaryCountries(home: CalcCountry): readonly CalcCountryInfo[] {
+  if (home === 'RU') return CALC_COUNTRIES.filter((country) => country.primary);
+  return [...new Set([home, ...ABROAD_PRIMARY])]
+    .slice(0, ABROAD_PRIMARY_COUNT)
+    .map((code) => calcCountry(code)!);
+}
+
+/** Полный список в порядке страницы: сначала те, что в полосе. */
+export function calcCountries(home: CalcCountry): readonly CalcCountryInfo[] {
+  if (home === 'RU') return CALC_COUNTRIES;
+  const first = primaryCountries(home);
+  return [...first, ...CALC_COUNTRIES.filter((country) => !first.includes(country))];
+}
 export const RU_HIGH_RATE_FROM = 2_400_000;
-const MONTH_NAMES = [
-  'Январь',
-  'Февраль',
-  'Март',
-  'Апрель',
-  'Май',
-  'Июнь',
-  'Июль',
-  'Август',
-  'Сентябрь',
-  'Октябрь',
-  'Ноябрь',
-  'Декабрь',
-] as const;
+function monthNames(): readonly string[] {
+  return [
+    t('Январь'),
+    t('Февраль'),
+    t('Март'),
+    t('Апрель'),
+    t('Май'),
+    t('Июнь'),
+    t('Июль'),
+    t('Август'),
+    t('Сентябрь'),
+    t('Октябрь'),
+    t('Ноябрь'),
+    t('Декабрь'),
+  ];
+}
 
 export function calcCountry(code: string): CalcCountryInfo | undefined {
   return CALC_COUNTRIES.find((country) => country.code === code);
 }
 
-export function formatCalcMoney(amount: number, symbol: string): string {
-  return `${Math.round(amount).toLocaleString('ru-RU')}${NBSP}${symbol}`;
+/** Русская запись — «300 000 ₽»; на других языках денежная запись языка страницы. */
+export function formatCalcMoney(
+  amount: number,
+  country: Pick<CalcCountryInfo, 'currency' | 'symbol'>,
+): string {
+  const locale = interfaceLocale();
+  if (locale === 'ru-RU') {
+    return `${Math.round(amount).toLocaleString('ru-RU')}${NBSP}${country.symbol}`;
+  }
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: country.currency,
+    maximumFractionDigits: 0,
+  }).format(Math.round(amount));
+}
+
+/** Ставка в процентах: по-русски «13 %», как на странице всегда было. */
+export function formatCalcPercent(percent: number, russianSpace: string = NBSP): string {
+  const locale = interfaceLocale();
+  if (locale === 'ru-RU') return `${percent}${russianSpace}%`;
+  return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(
+    percent / 100,
+  );
 }
 
 function payroll(code: CalcCountry, annualGross: number) {
@@ -216,7 +316,7 @@ export interface CalcResult {
 function russianMonths(gross: number): readonly MonthRow[] {
   const taxTo = (cumulative: number) =>
     cumulative <= 0 ? 0 : payroll('RU', cumulative).incomeTax.amount;
-  return MONTH_NAMES.map((month, index) => {
+  return monthNames().map((month, index) => {
     const cumulative = gross * (index + 1);
     const tax = taxTo(cumulative) - taxTo(cumulative - gross);
     const edge = taxTo(cumulative) - taxTo(cumulative - 1);
