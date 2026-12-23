@@ -55,4 +55,12 @@ describe('B919: «Загрузить готовое» читает резюме 
       expect(resume.education).toHaveLength(sample.education.length);
     },
   );
+
+  it('обычные слова в фразах не становятся месяцами', () => {
+    const text =
+      'Jane Roe\n\nWork Experience\nAcme — Manager\nMarch 2019 — present\n- Rolled out 2020 pricing plan\n- Set 2021 goals in mar 2.2020 build\n\nEducation\nMIT, BSc, 2015';
+    const bullets = builderFromText(text).jobs[0].bullets.join(' ');
+    expect(bullets).toContain('Rolled out 2020 pricing plan');
+    expect(bullets).toContain('Set 2021 goals in mar 2.2020 build');
+  });
 });

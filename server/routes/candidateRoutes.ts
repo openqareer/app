@@ -50,6 +50,7 @@ import { resumeStructurerForRequest } from './resumeLlmAccess';
 import { partialReadRefusal } from './partialResumeRead';
 import { readForImport, readResume } from './resumeImportReading';
 import { parseResumeContent } from '../../src/features/workspace/resumeParser';
+import { builderResumeText } from '../../shared/resumeBuilder/text';
 import { containsPdn, redactPdn } from '../../shared/pdnRedaction';
 import { looksLikeResume, NOT_A_RESUME_MESSAGE } from '../../shared/resumeLikeness';
 import type { CandidateStore, CommittedResumeImport, ResumeReaderProvenance } from '../data/candidateStore';
@@ -458,8 +459,8 @@ function importRefusal(
 ) {
   const pdn = containsPdn(body.text);
   // Чек площадки присылает клиент: с паспортом или реквизитами он проверку не снимает.
-  // Поля конструктора — наша форма, чужим файлом они не бывают; ПДн вычищает план импорта.
-  const fromForm = body.source === 'builder' && Boolean(body.builder);
+  // Поля конструктора — наша форма, чужим файлом они не бывают. С паспортом или реквизитами — общая проверка.
+  const fromForm = body.source === 'builder' && Boolean(body.builder) && !pdn;
   const foreign = !fromForm && (!body.sourceReceipt || pdn) && !looksLikeResume(body.text);
   if (foreign && (factCount > 0 || pdn)) {
     return { code: 'resume_not_recognized', message: NOT_A_RESUME_MESSAGE };
@@ -470,6 +471,14 @@ function importRefusal(
     message:
       t('В документе не нашлось ни одного факта для профиля. Проверьте файл или добавьте опыт вручную.'),
   };
+}
+
+/** B919: у конструктора текст собирает сервер из полей — проверки видят то же, что попадёт в профиль. */
+function withFormText(
+  body: z.infer<typeof resumeImportSchema>,
+): z.infer<typeof resumeImportSchema> {
+  if (body.source !== 'builder' || !body.builder) return body;
+  return { ...body, text: builderResumeText(body.builder) };
 }
 
 async function importResumeIntoDossier(
@@ -663,7 +672,7 @@ const handleImportResume: Handler = async (deps, request, reply) => {
     deps.config,
   );
   if (!candidate) return undefined;
-  const body = resumeImportSchema.parse(request.body);
+  const body = withFormText(resumeImportSchema.parse(request.body));
   if (body.structuredFallback) {
     request.log.warn({ reason: body.structuredFallback }, 'linkedin_structured_fallback');
   }

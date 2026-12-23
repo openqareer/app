@@ -103,6 +103,20 @@ const RANGE_WORD = new RegExp(
 );
 const SINCE = /^(?:seit|desde|depuis)\s+((?:\p{L}+\s+)?(?:19|20)\d{2})$/iu;
 
+/**
+ * Month names are renamed only on a line that states a period: «out», «set» or
+ * «mar» in ordinary prose are words, not October, September or March.
+ */
+const PERIOD_LINE = new RegExp(
+  [
+    // «2017 – actualidad», «09/2017 bis 02/2021», «sept. 2017 a febrero de 2021»
+    '(?:19|20)\\d{2}\\s*(?:—|–|-|bis|à|a|até)\\s*(?:(?:(?:\\p{L}+\\.?\\s+)?(?:(?:de|del)\\s+)?(?:\\d{1,2}[./])?(?:19|20)\\d{2})|(?:(?:à|a|la)\\s+)?(?:present|heute|jetzt|aktuell|actual|presente|présent|aujourd|ce jour|atual|o momento))',
+    // a line that is only a date, with or without «since»
+    '^\\s*(?:(?:seit|desde|depuis)\\s+)?(?:\\p{L}+\\.?\\s+(?:(?:de|del)\\s+)?|\\d{1,2}[./])(?:19|20)\\d{2}\\s*$',
+  ].join('|'),
+  'iu',
+);
+
 /** The builder's own place of work: «Role, Company» then «City · period». */
 const OWN_PLACE = /^(.+?), (.+)\n(.+?) · ((?:\p{L}+ )?(?:19|20)\d{2} — .+)$/gmu;
 
@@ -119,6 +133,7 @@ function heading(line: string): string {
 }
 
 function period(line: string): string {
+  if (!PERIOD_LINE.test(line)) return line;
   const months = line
     .replace(NAMED_MONTH, (_match, name: string) => `${englishMonth(name)} `)
     .replace(
