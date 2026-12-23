@@ -13226,7 +13226,7 @@ msgstr "Por exemplo, {example}"
 #. js-lingui-explicit-id
 #: server/vacancies/catalogListingSearch.ts:57
 msgid "Например, {sum}"
-msgstr "Por exemplo, {sum}"
+msgstr "Ex.: {sum}"
 
 #. js-lingui-explicit-id
 #: server/vacancies/catalogListingSearch.ts:55
