@@ -1,5 +1,5 @@
 import { MODEL_CHAINS, resolveChain } from './modelChains';
-import { gateRules, letterCorrection } from '../domain/letterCorrection';
+import { blocksLetter, gateRules, letterCorrection } from '../domain/letterCorrection';
 import { SlowStageBreaker } from './letterStageBreaker';
 import OpenAI, { APIConnectionTimeoutError, APIUserAbortError } from 'openai';
 import {
@@ -95,6 +95,8 @@ export interface CoverLetterOutcome {
   /** Имя для подписи, как его вернула модель; проверяет его вызывающий (B624). */
   readonly senderName?: string;
   readonly failure?: CoverLetterFailure;
+  /** Письмо с замечаниями только о стиле (B868): отдаётся, если чище не вышло. */
+  readonly spare?: CoverLetterOutcome;
 }
 
 export interface CoverLetterWriter {
@@ -355,7 +357,8 @@ function reviewed(outcome: CoverLetterOutcome, input: CoverLetterWriteInput): Co
   const rules = input.review?.(outcome.body) ?? [];
   if (rules.length === 0) return outcome;
   const detail = `letter_gate:${[...new Set(rules)].join(',')}`;
-  return { failure: { stage: outcome.stage ?? 'unknown', kind: 'unusable_response', detail } };
+  const failure = { stage: outcome.stage ?? 'unknown', kind: 'unusable_response' as const, detail };
+  return blocksLetter(rules) ? { failure } : { failure, spare: outcome };
 }
 
 /** Повторов с причиной отказа на одно письмо. */
@@ -382,15 +385,21 @@ export class QueuedCoverLetterWriter implements CoverLetterWriter {
   async writeCoverLetter(input: CoverLetterWriteInput): Promise<CoverLetterOutcome> {
     let lastFailure: CoverLetterFailure | undefined;
     let refused: RefusedByGate | undefined;
+    let spare: CoverLetterOutcome | undefined;
     for (const index of this.order()) {
       const outcome = await this.ask(index, input);
       if (outcome.body) return outcome;
       lastFailure = outcome.failure ?? lastFailure;
       const rules = gateRules(outcome.failure?.detail);
       if (rules.length > 0) refused = { stage: index, rules };
+      // Письмо уже есть, замечания только о стиле: та же ступень правит его, другие не нужны.
+      spare = outcome.spare;
+      if (spare) break;
     }
     const retried = refused ? await this.retry(refused, input) : undefined;
     if (retried?.body) return retried;
+    const fallback = retried?.spare ?? spare;
+    if (fallback) return fallback;
     const failure = retried?.failure ?? lastFailure;
     return failure ? { failure } : {};
   }
@@ -423,7 +432,7 @@ export class QueuedCoverLetterWriter implements CoverLetterWriter {
     const fresh = gateRules(outcome.failure?.detail).filter((rule) => !refused.rules.includes(rule));
     if (fresh.length === 0 || attempt >= MAX_GATE_RETRIES) return outcome;
     const next = await this.retry({ stage: refused.stage, rules: [...refused.rules, ...fresh] }, input, attempt + 1);
-    return next ?? outcome;
+    return next ? { ...next, spare: next.spare ?? outcome.spare } : outcome;
   }
 }
 

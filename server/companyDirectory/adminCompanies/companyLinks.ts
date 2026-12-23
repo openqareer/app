@@ -4,6 +4,7 @@ import {
   type SourceObservations,
   type SourcePauseReason,
 } from '../../vacancies/sourceHealthVerdict';
+import { sourceQueueOn } from '../../vacancies/sourceQueueFlag';
 import { linkState, type LinkState, type LinkStateInput } from './linkState';
 
 /**
@@ -117,8 +118,12 @@ function parseObservations(raw: string | null): SourceObservations | null {
 function pauseOf(observations: SourceObservations | null, now: number): SourcePauseReason | null {
   if (!observations) return null;
   try {
-    return describeSourceHealth(observations, { addressStatus: 'not_established' }, now).liveness
-      .pausedBecause;
+    return describeSourceHealth(
+      observations,
+      { addressStatus: 'not_established' },
+      now,
+      sourceQueueOn() ? 'known_dates' : 'any_date',
+    ).liveness.pausedBecause;
   } catch {
     return null;
   }

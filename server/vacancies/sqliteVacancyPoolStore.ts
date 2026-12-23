@@ -91,10 +91,13 @@ import {
 import { expireClusterSources } from './clusterExpiry';
 import { CLUSTER_TEXT_PENDING_TABLE } from './clusterTextPendingTable';
 import { HH_STUB_TEXT_CHARS, hhCutTextSql } from './hhStubText';
+import { createHostChallengePauses, type HostChallengePauses } from './hostChallengePause';
 import {
   DETAIL_TEXT_PRIORITY_TABLE,
   peekDetailTextPriority,
   requestDetailTextPriority,
+  settleDetailTextPriority,
+  sourcesWithDetailTextPriority,
 } from './detailTextPriority';
 import {
   dueSelectionLiveness,
@@ -107,7 +110,11 @@ import {
   SELECTION_LIVENESS_TABLE,
 } from './selectionLiveness';
 import { markTextAbsent } from './textAbsent';
-import { HH_TEXT_PRIORITY_MAX_IDS, HH_TEXT_PRIORITY_TABLE } from './hhTextPriorityTable';
+import {
+  HH_TEXT_PRIORITY_MAX_IDS,
+  HH_TEXT_PRIORITY_TABLE,
+  prepareFreshHhText,
+} from './hhTextPriorityTable';
 import { loadRoleTextPage, type HhRoleTextPage, type HhTextRoleTarget } from './hhTextRolePosition';
 import { normalizeSalaryLabel } from './catalogCopy';
 import { readUnclusteredPoolPage, type UnclusteredPoolPage } from './unclusteredPoolPage';
@@ -206,6 +213,7 @@ import type {
   MergeSliceResult,
   SliceWriteOptions,
   StoredSourceState,
+  ListedCounts,
   VacancyLink,
   VacancyPoolStore,
   ClusterMerge,
@@ -1365,6 +1373,20 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       .all(JSON.stringify(sourceIds), beforeMs, limit) as unknown as VacancyLink[];
   }
 
+  countListed(vacancyIds: readonly string[]): ListedCounts {
+    const row = this.database
+      .prepare(
+        `SELECT count(CASE WHEN i.expired = 0 THEN 1 END) AS open,
+                count(CASE WHEN i.expired = 1 THEN 1 END) AS buried,
+                count(CASE WHEN i.id IS NULL THEN g.id END) AS returned
+           FROM json_each(?) j
+           LEFT JOIN vacancy_pool_index i ON i.id = j.value
+           LEFT JOIN vacancy_pool_gone g ON g.id = j.value`,
+      )
+      .get(JSON.stringify(vacancyIds)) as unknown as ListedCounts;
+    return { open: row.open, buried: row.buried, returned: row.returned };
+  }
+
   markSeen(vacancyIds: readonly string[], nowMs: number): void {
     if (vacancyIds.length === 0) return;
     const index = this.database.prepare(
@@ -1752,6 +1774,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       textPending: this.prepareClusterTextPending(),
       reopened: this.database.prepare('DELETE FROM vacancy_pool_gone WHERE id = ?'),
       textArrival: prepareTextArrival(this.database),
+      freshHhText: prepareFreshHhText(this.database),
     };
   }
 
@@ -1764,10 +1787,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   ): number {
     const startedAt = performance.now();
     let written = 0;
-    for (const { previous, stored, payload, textPack, projection } of this.refreshChangedRows(
-      sourceId,
-      prepared,
-    )) {
+    for (const row of this.refreshChangedRows(sourceId, prepared)) {
+      const { previous, stored, payload, textPack, projection } = row;
       statements.insert.run(stored.id, sourceId, stored.publishedAt, storedAt, payload);
       statements.text(stored.id, textPack);
       statements.index.run(...indexColumns(stored, sourceId), 0);
@@ -1778,6 +1799,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       statements.semanticDates.run(...semanticDateColumns(stored));
       statements.projection(stored.id, projection);
       if (gainedFullText(previous, stored)) statements.textPending.run(stored.id, Date.now());
+      if (isFreshHhWithoutText(sourceId, row)) statements.freshHhText.run(stored.id, Date.now());
       written += 1;
       if (performance.now() - startedAt >= this.writeBudgetMs) break;
     }
@@ -2916,13 +2938,17 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     unhideCatalogText(this.database, poolId);
   }
 
-  /** B891: площадки, где есть открытая человеком карточка без текста; одним запросом на такт. */
-  sourcesWithDetailTextPriority(): string[] {
-    return (
-      this.database.prepare('SELECT DISTINCT source_id FROM detail_text_priority').all() as Array<{
-        source_id: string;
-      }>
-    ).map((row) => row.source_id);
+  /** B891: площадки, где есть карточка без текста, открытая человеком или из подборки. */
+  sourcesWithDetailTextPriority(sinceMs = 0): string[] {
+    return sourcesWithDetailTextPriority(this.database, sinceMs);
+  }
+
+  hostChallengePauses(): HostChallengePauses {
+    return createHostChallengePauses(this.database);
+  }
+
+  settleDetailTextPriority(vacancyIds: readonly string[], nowMs: number = Date.now()): void {
+    settleDetailTextPriority(this.database, vacancyIds, nowMs);
   }
 
   markTextAbsent(vacancies: readonly UnifiedVacancy[]): void {
@@ -4418,6 +4444,15 @@ export function parseVacancy(payload: string): UnifiedVacancy | undefined {
 /** Текст дочитан этой записью впервые: сведение должно поискать двойника (01.11). */
 function gainedFullText(previous: UnifiedVacancy | undefined, stored: UnifiedVacancy): boolean {
   return Boolean(previous && !previous.fullDescription?.trim() && stored.fullDescription?.trim());
+}
+
+/** B886: карточка hh появилась в пуле этой записью, а поиск hh отдаёт её без текста. */
+function isFreshHhWithoutText(sourceId: string, row: PreparedUpsertRow): boolean {
+  return (
+    sourceId === HH_SEARCH_SOURCE_ID &&
+    row.bytes === undefined &&
+    !row.stored.fullDescription?.trim()
+  );
 }
 
 function sum(values: readonly number[]): number {

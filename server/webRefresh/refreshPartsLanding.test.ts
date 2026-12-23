@@ -13,7 +13,7 @@ const dir = mkdtempSync(join(tmpdir(), 'oq-landing-'));
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('B891: лента главной не ждёт пересчёта снимка', () => {
-  it('отмеченная «без текста» карточка уступает место сразу', async () => {
+  it('отмеченная «без текста» карточка уходит из ленты сразу', async () => {
     const path = join(dir, 'db.sqlite');
     const db = new DatabaseSync(path);
     db.exec(VACANCY_CATALOG_ENTRIES_TABLE);
@@ -43,10 +43,8 @@ describe('B891: лента главной не ждёт пересчёта сн�
 
     for await (const part of readWebRefresh({ path, job: 'landing', sitemapSeen: null })) {
       if (part.kind !== 'landing') continue;
-      expect(part.stats?.feed?.map((row) => row.href)).toEqual([
-        '/vacancies/job/full',
-        '/vacancies/job/empty',
-      ]);
+      // B926: карточка без текста в ленту не попадает вовсе.
+      expect(part.stats?.feed?.map((row) => row.href)).toEqual(['/vacancies/job/full']);
       return;
     }
     throw new Error('landing part is missing');

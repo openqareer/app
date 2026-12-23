@@ -1,3 +1,4 @@
+import type { TranslatedLanguageCode } from '../../shared/guides/localized';
 import { applyPriceCurrency } from '../../shared/priceCurrencyHtml';
 import type { PageCurrency } from '../billing/pageCurrency';
 import { AuthAccountDeletionRequestedError } from '../auth/authErrors';
@@ -24,6 +25,7 @@ import {
 } from '../../shared/siteLanguages';
 import { applyLandingStats, deferEntryScript, stripPageHints } from '../../shared/landingStats';
 import { getLandingStats } from '../landing/landingStatsCache';
+import { feedVisitor, fillLocalizedFeed, localizeFeed } from '../landing/localizedFeed';
 import { registerAeoRoutes } from '../seo/aeoRoutes';
 import { registerSalaryMarketRoutes } from './salaryMarketRoutes';
 import { registerInterviewQuestionRoutes } from './interviewQuestionRoutes';
@@ -46,6 +48,7 @@ import { CareerCommandPolicyError } from '../orchestration/careerCommandPlanner'
 import type { ServerConfig } from '../config';
 import { sendError } from './helpers';
 import { rateLimitMessage, retryAfterSeconds } from './rateLimitMessage';
+import { redirectByLanguage } from './siteLanguageRedirects';
 import { VacancyMatchUnavailable } from '../vacancies/vacancyMatchReader';
 
 const ADMIN_DOCUMENT = 'admin.html';
@@ -221,15 +224,23 @@ let entryCache: { mtimeMs: number; raw: string } | null = null;
 /**
  * The workspace/landing document with the landing tokens replaced by the
  * cached pool reading (B535). The file is read once per release; the stats
- * come from memory, so serving it never touches the vacancy pool.
+ * come from memory, so serving it never touches the vacancy pool. B926: feed
+ * salaries are shown in the visitor's currency.
  */
-function entryDocumentHtml(staticRoot: string): string {
+function entryDocumentHtml(staticRoot: string, request: FastifyRequest): string {
   const file = join(staticRoot, ENTRY_DOCUMENT);
   const mtimeMs = statSync(file).mtimeMs;
   if (!entryCache || entryCache.mtimeMs !== mtimeMs) {
     entryCache = { mtimeMs, raw: readFileSync(file, 'utf8') };
   }
-  return applyLandingStats(entryCache.raw, getLandingStats());
+  const stats = localizeFeed(getLandingStats(), feedVisitor(request, SOURCE_SITE_LANGUAGE));
+  return applyLandingStats(entryCache.raw, stats);
+}
+
+/** B926: переведённая главная — статичный файл, ленту на её место ставит сервер. */
+function translatedHomeLanguage(url: string): TranslatedLanguageCode | undefined {
+  const { code, path } = splitSitePath(url);
+  return code !== 'ru' && path === '/' ? code : undefined;
 }
 
 async function sendEntryDocument(
@@ -242,25 +253,33 @@ async function sendEntryDocument(
   reply.header('Cache-Control', 'no-store, max-age=0');
   const currency = pageCurrency ? await pageCurrency(request, reply) : 'RUB';
   const asIs =
-    document !== FAQ_DOCUMENT && document !== ENTRY_DOCUMENT && !translatedAuthPath(request.url);
+    document !== FAQ_DOCUMENT &&
+    document !== ENTRY_DOCUMENT &&
+    !translatedAuthPath(request.url) &&
+    !translatedHomeLanguage(request.url);
   if (asIs && currency === 'RUB') return reply.sendFile(document);
   // Долларовая страница не должна осесть в общем кэше и уйти россиянину.
   if (currency !== 'RUB') reply.header('Cache-Control', 'private, no-store');
   return reply
     .type('text/html; charset=utf-8')
-    .send(applyPriceCurrency(entryHtml(document, staticRoot, request.url), currency));
+    .send(applyPriceCurrency(entryHtml(document, staticRoot, request), currency));
 }
 
-function entryHtml(document: string, staticRoot: string, url: string): string {
+function entryHtml(document: string, staticRoot: string, request: FastifyRequest): string {
+  const url = request.url;
   if (document === FAQ_DOCUMENT) {
     return applyLandingStats(readFileSync(join(staticRoot, document), 'utf8'), getLandingStats());
   }
   const translatedAuth = translatedAuthPath(url);
   const html =
     document === ENTRY_DOCUMENT
-      ? entryDocumentHtml(staticRoot)
+      ? entryDocumentHtml(staticRoot, request)
       : readFileSync(join(staticRoot, document), 'utf8');
   if (translatedAuth) return translatedAuthDocument(html, translatedAuth);
+  const home = translatedHomeLanguage(url);
+  if (home && document !== ENTRY_DOCUMENT) {
+    return fillLocalizedFeed(html, home, getLandingStats(), feedVisitor(request, home));
+  }
   if (document !== ENTRY_DOCUMENT) return html;
   // B535: only the landing defers the application bundle; deep links keep it.
   const path = url.split('?')[0] ?? '';
@@ -644,6 +663,7 @@ function registerEntryFallback(
     // HEAD answers like GET (Node drops the body): crawlers and link checkers
     // probe pages with HEAD, and the landing left the static plugin in B535.
     if (request.method === 'GET' || request.method === 'HEAD') {
+      if (await redirectByLanguage(app, request, reply)) return reply;
       // Each surface has its own prerendered first paint. Serving the
       // workspace document on `/admin` left administrators looking at the
       // candidate cabinet for seconds while the bundle arrived (B089).
