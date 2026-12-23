@@ -196,7 +196,7 @@ async function writeHomeDocument(
     html
       .replace(/<meta (?:property|name)="(?:og|twitter):image[^>]*>/gu, '')
       .replace('</head>', () => `${styles}</head>`),
-  ).replace('</body>', '<script src="/assets/oq-lang-2.js" defer></script></body>');
+  ).replace('</body>', '<script src="/assets/oq-lang-3.js" defer></script></body>');
   const head = applyLanguageHead(pageHead(template, { path: address, ...meta }), {
     path: '/',
     code,
