@@ -31,6 +31,7 @@ const REASONS = {
     'src/features/workspace/{resumeParserConstants,resumeParserSections,resumeResidence}.ts',
     'src/features/workspace/resumeSourceText.ts',
     'src/services/connectors/{hhMonths,hhProfileParser,hhResumeCards,hhResumeParser}.ts',
+    'src/services/connectors/hhResumePlaces.ts#hhPlaceText',
   ],
   'справочник мест: название на своём языке даёт placeLabel': [
     'shared/geo/{countryNames,geoDirectory,moscowArea}.ts',
