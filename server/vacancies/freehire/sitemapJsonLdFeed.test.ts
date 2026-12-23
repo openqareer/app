@@ -1,5 +1,6 @@
 import { gzipSync } from 'node:zlib';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { heapAfterGc } from '../../testHelpers/heapAfterGc';
 import { createFeedClient, resetFeedHostBackoff } from './feedClient';
 import { readJsonLdPostings } from './jsonLdPosting';
 import {
@@ -170,5 +171,33 @@ describe('listSitemapBoard', () => {
     await expect(listSitemapBoard(client, board, ctx, 'src-fh-acme')).rejects.toThrow(
       'no vacancies',
     );
+  });
+});
+
+describe('B916: кэш sitemap-доски', () => {
+  it('держит вакансии, а не прочитанные страницы целиком', async () => {
+    const pages = 60;
+    const navigation = '<div class="nav">menu item</div>\n'.repeat(16_000); // около 0,5 МБ: строки длиннее мегабайта Node держит вне кучи
+    const files: Record<string, Uint8Array> = {
+      'https://jobs.acme.ru/sitemap.xml': Buffer.from(
+        `<urlset>${Array.from({ length: pages }, (_, i) => `<url><loc>https://jobs.acme.ru/vacancy/${i}</loc></url>`).join('')}</urlset>`,
+      ),
+    };
+    for (let i = 0; i < pages; i += 1) {
+      files[`https://jobs.acme.ru/vacancy/${i}`] = Buffer.from(
+        `<html>${navigation}<div itemscope itemtype="http://schema.org/JobPosting">` +
+          `<h1 itemprop="title">Senior Maintenance Engineer ${i}</h1>` +
+          '<span itemprop="addressLocality">Johannesburg North</span>' +
+          '<span itemprop="description">Plan and run maintenance work.</span></div></html>',
+      );
+    }
+    const wide = { ...board, maxNewPerSync: pages, pageDelayMs: 0 };
+
+    const before = heapAfterGc();
+    const reading = await listSitemapBoard(site(files), wide, ctx, 'src-fh-acme');
+    const grownMb = (heapAfterGc() - before) / 1024 / 1024;
+
+    expect(reading.vacancies).toHaveLength(pages);
+    expect(grownMb).toBeLessThan(10);
   });
 });

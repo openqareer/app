@@ -25,6 +25,7 @@ import type {
   CatalogEntriesQuery,
   CatalogEntryRow,
 } from './vacancyCatalogProjection';
+import type { RelistAnswers } from './feedRelisting';
 
 export type { ClusterProjection, MatchCandidateQueryOptions };
 export type { CatalogCursor, CatalogEntriesPage, CatalogEntriesQuery, CatalogEntryRow };
@@ -305,7 +306,7 @@ export interface VacancyPoolStore {
   /** B891: снятые из улова официальной ленты, чью страницу пора спросить. */
   relistCandidates?(vacancies: readonly UnifiedVacancy[]): readonly UnifiedVacancy[];
   /** B891: вернуть открывшиеся, остальные спросить позже. */
-  settleRelisting?(openIds: readonly string[], closedIds: readonly string[]): number;
+  settleRelisting?(answers: RelistAnswers): number;
   /** B878: что из улова не пишут: вычищенные, а на полном диске и новые. */
   refusedIntake?(vacancies: readonly UnifiedVacancy[]): IntakeRefusal;
   /** Точечный поиск сохранённого кластера по ключу `member` (B247 S5). */
@@ -396,8 +397,8 @@ export interface VacancyPoolStore {
   hostChallengePauses?(): HostChallengePauses;
   /** B886: площадка ответила окончательно, карточки уходят с первого места. */
   settleDetailTextPriority?(vacancyIds: readonly string[], nowMs?: number): void;
-  /** B891: текст пришёл в пул — карточка возвращается в каталог. */
-  unhideCatalogText?(poolId: string): void;
+  /** B891: текст пришёл в пул — карточка возвращается в каталог и получает выжимку. */
+  textArrived?(poolId: string): void;
   /** Bounded maintenance tick: enriches stored vacancies that have descriptions with management skills (B307). */
   backfillDescriptionSkillsStep?(chunk?: number): {
     inspected: number;
