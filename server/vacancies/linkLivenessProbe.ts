@@ -1,5 +1,6 @@
 import { guardWebFetch } from '../connectors/publicFetch';
 import { logGoneEvidence } from './goneEvidence';
+import { officialFeedAsker } from './listedInFeed';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { mapWithConcurrency } from './boundedConcurrency';
 
@@ -21,7 +22,7 @@ import { mapWithConcurrency } from './boundedConcurrency';
 export interface LinkProbeOutcome {
   readonly status?: number;
   readonly error?: string;
-  readonly pageSignal?: 'closed' | 'challenge' | 'different_posting';
+  readonly pageSignal?: 'closed' | 'challenge' | 'different_posting' | 'feed_keeps';
   /** Куда отправляет ответ `3xx` (заголовок `Location`), если он есть. */
   readonly location?: string;
 }
@@ -107,6 +108,9 @@ export function judgeLinkOutcome(outcome: LinkProbeOutcome, url?: string): LinkJ
       (url && outcome.location && status && status >= 300 && status < 400 &&
         redirectsToAnotherPosting(url, outcome.location))) {
     return { verdict: 'unknown', reason: 'Площадка открыла другое объявление' };
+  }
+  if (outcome.pageSignal === 'feed_keeps') {
+    return { verdict: 'unknown', reason: 'Страница не открывается, а лента вакансию не сняла' };
   }
   if (outcome.pageSignal === 'closed') {
     return { verdict: 'gone', reason: 'Площадка явно указала, что вакансия закрыта' };
@@ -392,6 +396,17 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
     });
   }
 
+  const askFeed = officialFeedAsker((feedUrl) => ask(feedUrl, 'GET'));
+
+  /** 404 по ссылке снимает вакансию, только когда её нет и в официальной ленте (B891). */
+  async function againstFeed(url: string, outcome: LinkProbeOutcome): Promise<LinkProbeOutcome> {
+    if (outcome.status !== 404 && outcome.status !== 410) return outcome;
+    const answer = await askFeed(url);
+    return answer === 'listed' || answer === 'unread'
+      ? { ...outcome, pageSignal: 'feed_keeps' }
+      : outcome;
+  }
+
   return async (url: string): Promise<LinkProbeOutcome> => {
     try {
       let refused: Response | undefined;
@@ -402,8 +417,8 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
       }
       const page = await ask(url, 'GET');
       // Отказ HEAD отменяет только сама страница: переход (на «не найдено») его не отменяет.
-      if (refused && page.status >= 300 && page.status < 400) return outcomeOf(refused);
-      const outcome = outcomeOf(page);
+      if (refused && page.status >= 300 && page.status < 400) return againstFeed(url, outcomeOf(refused));
+      const outcome = await againstFeed(url, outcomeOf(page));
       try {
         const pageSignal = page.ok && page.headers.get('content-type')?.includes('text/html')
           ? htmlPageSignal(await pagePrefix(page), url) : undefined;
