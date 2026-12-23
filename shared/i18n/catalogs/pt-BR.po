@@ -330,12 +330,12 @@ msgid "{company}, с {day}"
 msgstr "{company}, desde {day}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/model/autoApplyNotice.ts:124
+#: src/features/b640/responses/model/autoApplyNotice.ts:143
 msgid "{company}: hh.ru не подтвердил отклик, проверьте его на hh.ru"
 msgstr "{company}: o hh.ru não confirmou sua candidatura, confira no hh.ru"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/model/autoApplyNotice.ts:110
+#: src/features/b640/responses/model/autoApplyNotice.ts:129
 msgid "{company}: hh.ru принял отклик без письма, проверьте его на hh.ru"
 msgstr "{company}: o hh.ru aceitou a candidatura sem carta, confira no hh.ru"
 
@@ -345,18 +345,25 @@ msgid "{company}: LinkedIn не подтвердил отклик, провер�
 msgstr "{company}: o LinkedIn não confirmou sua candidatura, confira no LinkedIn"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/model/autoApplyNotice.ts:116
+#: src/features/b640/responses/model/autoApplyNotice.ts:115
+#: src/features/b640/responses/model/autoApplyNotice.ts:135
 msgid "{company}: в форме нужно ваше согласие, отклик не отправлен"
 msgstr "{company}: o formulário pede seu consentimento, candidatura não enviada"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/model/autoApplyNotice.ts:118
+#: src/features/b640/responses/model/autoApplyNotice.ts:137
 msgid "{company}: вакансия в другом городе, отклик не отправлен"
 msgstr "{company}: a vaga é em outra cidade, candidatura não enviada"
 
 #. js-lingui-explicit-id
+#: src/features/b640/responses/model/autoApplyNotice.ts:119
+msgid "{company}: на сайте нужен вход, отклик не отправлен"
+msgstr "{company}: o site exige login, candidatura não enviada"
+
+#. js-lingui-explicit-id
 #: src/features/b640/responses/model/autoApplyNotice.ts:103
-#: src/features/b640/responses/model/autoApplyNotice.ts:123
+#: src/features/b640/responses/model/autoApplyNotice.ts:121
+#: src/features/b640/responses/model/autoApplyNotice.ts:142
 msgid "{company}: отклик не отправлен"
 msgstr "{company}: candidatura não enviada"
 
@@ -371,12 +378,12 @@ msgid "{company}: отклик не подтверждён, войдите в hh
 msgstr "{company}: candidatura não confirmada, entre no hh.ru"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/model/autoApplyNotice.ts:144
+#: src/features/b640/responses/model/autoApplyNotice.ts:168
 msgid "{company}: письмо ждёт вашего одобрения"
 msgstr "{company}: a carta aguarda sua aprovação"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/model/autoApplyNotice.ts:145
+#: src/features/b640/responses/model/autoApplyNotice.ts:169
 msgid "{company}: письмо ждёт вашего одобрения, всего писем: {count}"
 msgstr "{company}: a carta aguarda sua aprovação, {count} no total"
 
@@ -387,14 +394,25 @@ msgstr "{company}: a carta de apresentação aguarda sua aprovação"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/model/autoApplyNotice.ts:102
-#: src/features/b640/responses/model/autoApplyNotice.ts:114
+#: src/features/b640/responses/model/autoApplyNotice.ts:113
+#: src/features/b640/responses/model/autoApplyNotice.ts:133
 msgid "{company}: работодатель просит ответить на вопросы, отклик не отправлен"
 msgstr "{company}: o empregador faz perguntas, candidatura não enviada"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/model/autoApplyNotice.ts:120
+#: src/features/b640/responses/model/autoApplyNotice.ts:139
 msgid "{company}: резюме скрыто на hh.ru, отклик не отправлен"
 msgstr "{company}: seu currículo está oculto no hh.ru, candidatura não enviada"
+
+#. js-lingui-explicit-id
+#: src/features/b640/responses/model/autoApplyNotice.ts:117
+msgid "{company}: сайт просит пройти проверку, отклик не отправлен"
+msgstr "{company}: o site pede uma verificação, candidatura não enviada"
+
+#. js-lingui-explicit-id
+#: src/features/b640/responses/model/autoApplyNotice.ts:111
+msgid "{company}: сайт работодателя не подтвердил отклик, проверьте его"
+msgstr "{company}: o site da empresa não confirmou sua candidatura, confira"
 
 #. js-lingui-explicit-id
 #: src/features/connections/ProfileReplaceOffer.tsx:24
@@ -591,7 +609,7 @@ msgid "{count, plural, one {# отказ} few {# отказа} many {# отка�
 msgstr "{count, plural, one {# recusa} other {# recusas}}: o que corrigir"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/model/autoApplyNotice.ts:153
+#: src/features/b640/responses/model/autoApplyNotice.ts:177
 msgid "{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} отправки: откройте приложение на компьютере"
 msgstr "{count, plural, one {# candidatura aguarda} other {# candidaturas aguardam}} o envio: abra o aplicativo no seu computador"
 
@@ -709,7 +727,7 @@ msgid "{count, plural, one {компания} few {компании} many {ко�
 msgstr "{count, plural, one {empresa} other {empresas}} nas recomendadas"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/model/autoApplyNotice.ts:181
+#: src/features/b640/responses/model/autoApplyNotice.ts:205
 msgid "{count, plural, one {На # последний автоотклик} few {На # последних автоотклика} many {На # последних автооткликов} other {На # последних автоотклика}} пока нет ответа"
 msgstr "{count, plural, one {Ainda sem resposta para sua última # candidatura automática} other {Ainda sem resposta para suas últimas # candidaturas automáticas}}"
 
@@ -2080,7 +2098,7 @@ msgid "LinkedIn не открылся. Проверьте интернет и н
 msgstr "O LinkedIn não abriu. Verifique sua internet e clique em “Responder no LinkedIn” de novo"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:304
+#: server/routes/candidateAutomationScheduleRoutes.ts:306
 #: src/features/b640/platforms/linkedin/desk/ProfileDesk.tsx:309
 msgid "LinkedIn не подключён"
 msgstr "O LinkedIn não está conectado"
@@ -2309,12 +2327,12 @@ msgid "Авто"
 msgstr "Auto"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:223
+#: server/routes/candidateAutomationRoutes.ts:224
 msgid "Автоматическая отправка доступна только на тарифе Max."
 msgstr "O envio automático só está disponível no plano Max."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:463
+#: server/routes/candidateAutomationRoutes.ts:464
 msgid "Автоматическая отправка требует согласия и тарифа Max."
 msgstr "O envio automático precisa do seu consentimento e do plano Max."
 
@@ -2353,7 +2371,7 @@ msgid "Автоотклики и публикации по расписанию 
 msgstr "A candidatura automática e as publicações agendadas serão interrompidas imediatamente."
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/AutomationSheet.tsx:248
+#: src/features/b640/responses/AutomationSheet.tsx:246
 msgid "Автоотклики на Max (скоро)"
 msgstr "Candidatura automática no Max (em breve)"
 
@@ -4994,7 +5012,7 @@ msgid "Время — в виде 09:00"
 msgstr "Informe o horário no formato 09:00"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:263
+#: server/routes/candidateAutomationScheduleRoutes.ts:265
 msgid "Время,Компания,Канал,Результат,Квитанция,Код ошибки"
 msgstr "Hora,Empresa,Canal,Resultado,Comprovante,Código de erro"
 
@@ -5602,7 +5620,7 @@ msgid "Выберите причину из списка."
 msgstr "Escolha um motivo da lista."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:376
+#: server/routes/candidateAutomationRoutes.ts:377
 msgid "Выберите режим с одобрением перед отправкой."
 msgstr "Escolha o modo que pede sua aprovação antes do envio."
 
@@ -6721,7 +6739,7 @@ msgid "Действия от имени кандидата"
 msgstr "Ações em nome do candidato"
 
 #. js-lingui-explicit-id
-#: server/candidate/candidateActionExecutor.ts:57
+#: server/candidate/candidateActionExecutor.ts:58
 msgid "Действия требуют обязательного подтверждения кандидатом"
 msgstr "As ações exigem a sua confirmação expressa."
 
@@ -6934,8 +6952,8 @@ msgid "Для Windows"
 msgstr "Para Windows"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:242
-#: server/routes/candidateAutomationRoutes.ts:291
+#: server/routes/candidateAutomationRoutes.ts:243
+#: server/routes/candidateAutomationRoutes.ts:292
 msgid "Для автоматической отправки нужно отдельное согласие."
 msgstr "O envio automático precisa de um consentimento separado."
 
@@ -6955,7 +6973,7 @@ msgid "Для вакансии «{vacancy}» спроектируйте серв
 msgstr "Para a vaga “{vacancy}”, projete um serviço de notificações com novas tentativas de entrega e proteção contra duplicatas."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:239
+#: server/routes/candidateAutomationRoutes.ts:240
 msgid "Для включения нужны три согласия из окна."
 msgstr "Para ativar, dê os três consentimentos."
 
@@ -6991,7 +7009,7 @@ msgid "Для отклика от вашего имени нужно ваше с
 msgstr "Precisamos do seu consentimento para candidatar você em seu nome."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:371
+#: server/routes/candidateAutomationRoutes.ts:372
 msgid "Для отправки нужно действующее согласие."
 msgstr "O envio precisa do seu consentimento atual."
 
@@ -7045,7 +7063,7 @@ msgid "Для этого формата нет текстового извлеч
 msgstr "Não é possível extrair texto deste formato."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:744
+#: server/routes/candidateAutomationRoutes.ts:745
 msgid "Для этой записи действие недоступно."
 msgstr "Esta ação não está disponível para este item."
 
@@ -7614,7 +7632,7 @@ msgid "Доставлен"
 msgstr "Entregue"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:314
+#: server/routes/candidateAutomationScheduleRoutes.ts:317
 msgid "Доставлено"
 msgstr "Entregue"
 
@@ -9556,8 +9574,8 @@ msgstr "A gravação parou, {duration} salvos"
 
 #. js-lingui-explicit-id
 #: server/routes/b640LinkedinQueueRoutes.ts:78
-#: server/routes/candidateAutomationRoutes.ts:425
-#: server/routes/candidateAutomationRoutes.ts:710
+#: server/routes/candidateAutomationRoutes.ts:426
+#: server/routes/candidateAutomationRoutes.ts:711
 msgid "Запись очереди не найдена."
 msgstr "Item da fila não encontrado."
 
@@ -9567,7 +9585,7 @@ msgid "Запись очереди сейчас в другом состояни
 msgstr "Este item da fila está em outro estado agora."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:725
+#: server/routes/candidateAutomationRoutes.ts:726
 msgid "Запись очереди уже изменилась."
 msgstr "Este item da fila já mudou."
 
@@ -10723,13 +10741,13 @@ msgid "Искать эту роль"
 msgstr "Buscar este cargo"
 
 #. js-lingui-explicit-id
-#: server/candidate/candidateActionExecutor.ts:73
+#: server/candidate/candidateActionExecutor.ts:74
 #: server/routes/candidateActionRoutes.ts:96
 msgid "Исполнитель действий не подключён к сессии на этом устройстве. Действия не запускались."
 msgstr "O executor de ações não está conectado à sessão neste dispositivo. Nenhuma ação foi executada."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:183
+#: server/routes/candidateAutomationScheduleRoutes.ts:185
 msgid "Исполнитель доступен только на устройстве кандидата."
 msgstr "O envio automático só roda no seu próprio dispositivo."
 
@@ -10888,13 +10906,13 @@ msgid "Исход не записался."
 msgstr "O resultado não foi salvo."
 
 #. js-lingui-explicit-id
-#: server/routes/autoApplyRoutes.ts:118
+#: server/routes/autoApplyRoutes.ts:119
 #: server/routes/hhSessionRoutes.ts:562
 msgid "Исход отклика не записался."
 msgstr "O resultado da candidatura não foi registrado."
 
 #. js-lingui-explicit-id
-#: server/routes/autoApplyRoutes.ts:122
+#: server/routes/autoApplyRoutes.ts:123
 msgid "Исход отклика уже записан."
 msgstr "O resultado desta candidatura já foi salvo."
 
@@ -12488,7 +12506,7 @@ msgid "Лента"
 msgstr "Feed"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/AutomationSheet.tsx:162
+#: src/features/b640/responses/AutomationSheet.tsx:163
 msgid "Лимит в день"
 msgstr "Limite diário"
 
@@ -12503,7 +12521,7 @@ msgid "Лимит диалогов исчерпан"
 msgstr "Limite de conversas atingido"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:303
+#: server/routes/candidateAutomationScheduleRoutes.ts:305
 msgid "Лимит дня достигнут"
 msgstr "Limite diário atingido"
 
@@ -14742,7 +14760,7 @@ msgstr "Não foi possível salvar o rascunho. Tente novamente mais tarde."
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/LetterFacts.tsx:127
-#: src/features/b640/responses/AutomationSheet.tsx:336
+#: src/features/b640/responses/AutomationSheet.tsx:334
 #: src/features/b640/responses/RejectionReasonForm.tsx:130
 #: src/features/b640/responses/useResponseActions.ts:128
 msgid "Не получилось сохранить. Повторите."
@@ -15293,7 +15311,7 @@ msgid "Не удалось начать проверку."
 msgstr "Não foi possível iniciar a verificação."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:495
+#: server/routes/candidateAutomationRoutes.ts:496
 msgid "Не удалось обновить очередь. Попробуйте позже."
 msgstr "Não foi possível atualizar a fila. Tente de novo mais tarde."
 
@@ -15310,7 +15328,7 @@ msgid "Не удалось обновить черновик. Попробуйт
 msgstr "Não foi possível atualizar o rascunho. Tente novamente mais tarde."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:212
+#: server/routes/candidateAutomationScheduleRoutes.ts:214
 msgid "Не удалось обработать расписание."
 msgstr "Não foi possível processar o agendamento."
 
@@ -15926,9 +15944,10 @@ msgid "Неверные фильтры подборки для разбора."
 msgstr "Os filtros desta análise não são válidos."
 
 #. js-lingui-explicit-id
-#: server/routes/autoApplyRoutes.ts:90
-#: server/routes/autoApplyRoutes.ts:106
-#: server/routes/candidateAutomationRoutes.ts:333
+#: server/routes/autoApplyRoutes.ts:91
+#: server/routes/autoApplyRoutes.ts:107
+#: server/routes/autoApplyRoutes.ts:135
+#: server/routes/candidateAutomationRoutes.ts:334
 msgid "Неверный запрос."
 msgstr "Solicitação inválida."
 
@@ -16011,7 +16030,7 @@ msgid "Неизвестное значение фильтра вакансий"
 msgstr "Valor desconhecido do filtro de vagas"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:302
+#: server/routes/candidateAutomationRoutes.ts:303
 msgid "Неизвестное согласие."
 msgstr "Consentimento desconhecido."
 
@@ -16021,7 +16040,7 @@ msgid "Неизвестный исход."
 msgstr "Resultado desconhecido."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:423
+#: server/routes/candidateAutomationRoutes.ts:424
 msgid "Некорректная запись очереди."
 msgstr "Item da fila inválido."
 
@@ -16062,7 +16081,7 @@ msgid "Нельзя завершить сессию, с которой вы се
 msgstr "Você não pode encerrar a sessão que está usando agora."
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/AutomationSheet.tsx:215
+#: src/features/b640/responses/AutomationSheet.tsx:213
 #: src/features/b640/responses/RejectionReasonForm.tsx:63
 msgid "необязательно"
 msgstr "opcional"
@@ -17483,7 +17502,7 @@ msgid "Основные {count}"
 msgstr "Principais {count}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/AutoApplyNotice.tsx:133
+#: src/features/b640/responses/AutoApplyNotice.tsx:156
 msgid "autoApply.keepRunning"
 msgstr "Manter"
 
@@ -18170,6 +18189,7 @@ msgid "Отклик на «{title}» уйдёт от вашего имени и�
 msgstr "Sua candidatura para “{title}” será enviada em seu nome, a partir da sua conta do hh.ru."
 
 #. js-lingui-explicit-id
+#: server/routes/autoApplyRoutes.ts:138
 #: server/routes/hhSessionRoutes.ts:175
 #: src/features/b640/apply/hh/hhSendModel.ts:49
 msgid "Отклик на эту вакансию уже отправляется."
@@ -19093,8 +19113,8 @@ msgstr "Fazer depois"
 #: src/features/b640/profile/IncomeRows.tsx:90
 #: src/features/b640/profile/PhotoScreen.tsx:233
 #: src/features/b640/profile/ReplaceConfirm.tsx:33
-#: src/features/b640/responses/AutomationSheet.tsx:242
-#: src/features/b640/responses/AutomationSheet.tsx:267
+#: src/features/b640/responses/AutomationSheet.tsx:240
+#: src/features/b640/responses/AutomationSheet.tsx:265
 #: src/features/b640/responses/ResponseNotes.tsx:111
 #: src/features/b640/vacancies/card/desktop/GapQuestion.tsx:65
 #: src/features/b640/vacancies/list/TriageParts.tsx:99
@@ -19610,7 +19630,7 @@ msgid "Отправлять отклики от вашего имени"
 msgstr "Enviar candidaturas em seu nome"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/AutomationSheet.tsx:31
+#: src/features/b640/responses/AutomationSheet.tsx:32
 msgid "Отправлять сразу"
 msgstr "Enviar na hora"
 
@@ -19860,17 +19880,17 @@ msgid "Очередь изменилась. Обновите экран и по�
 msgstr "Sua lista mudou. Atualize a página e tente de novo."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:358
+#: server/routes/candidateAutomationRoutes.ts:359
 msgid "Очередь на паузе. Снимите паузу, чтобы продолжить."
 msgstr "A fila está pausada. Retome-a para continuar."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:316
+#: server/routes/candidateAutomationScheduleRoutes.ts:319
 msgid "Ошибка"
 msgstr "Erro"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:306
+#: server/routes/candidateAutomationScheduleRoutes.ts:308
 msgid "Ошибка отправки"
 msgstr "Erro de envio"
 
@@ -19981,14 +20001,14 @@ msgid "Пауз дольше 3 с"
 msgstr "Pausas acima de 3 s"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:166
-#: server/routes/candidateAutomationScheduleRoutes.ts:305
+#: server/routes/candidateAutomationScheduleRoutes.ts:168
+#: server/routes/candidateAutomationScheduleRoutes.ts:307
 #: src/features/site/LandingFeed.tsx:146
 msgid "Пауза"
 msgstr "Pausado"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/AutomationSheet.tsx:215
+#: src/features/b640/responses/AutomationSheet.tsx:213
 msgid "Пауза до"
 msgstr "Pausar até"
 
@@ -19998,7 +20018,7 @@ msgid "Пауза до {time}: hh.ru попросил капчу"
 msgstr "Pausado até {time}: o hh.ru pediu um captcha"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:312
+#: server/routes/candidateAutomationRoutes.ts:313
 msgid "Пауза должна быть от 1 до 365 дней."
 msgstr "A pausa deve ser de 1 a 365 dias."
 
@@ -20072,7 +20092,7 @@ msgid "Перед запуском проверьте план запросов 
 msgstr "Antes de iniciar, revise o plano de consultas da sua presença online."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:675
+#: server/routes/candidateAutomationRoutes.ts:676
 msgid "Передайте до 100 своих карточек с отказом."
 msgstr "Envie até 100 das suas candidaturas recusadas."
 
@@ -20171,7 +20191,7 @@ msgstr "Fazer upgrade para o {plan}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/platforms/linkedin/NewPostView.tsx:119
-#: src/features/b640/responses/AutomationSheet.tsx:239
+#: src/features/b640/responses/AutomationSheet.tsx:237
 msgid "Перейти на Max"
 msgstr "Mudar para o Max"
 
@@ -20364,8 +20384,8 @@ msgstr "carta"
 #: src/features/b640/apply/MobileApply.tsx:18
 #: src/features/b640/apply/MobileApply.tsx:128
 #: src/features/b640/apply/model/applyModel.ts:28
+#: src/features/b640/responses/AutomationSheet.tsx:201
 #: src/features/b640/responses/AutomationSheet.tsx:203
-#: src/features/b640/responses/AutomationSheet.tsx:205
 #: src/features/b640/routes/responses.ts:52
 msgid "Письмо"
 msgstr "Carta de apresentação"
@@ -20701,7 +20721,7 @@ msgid "Площадка сняла вакансию, а карточку без 
 msgstr "A plataforma retirou a vaga. Abra as vagas atuais abaixo ou envie seu currículo e encontraremos outras parecidas."
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/AutomationSheet.tsx:192
+#: src/features/b640/responses/AutomationSheet.tsx:193
 msgid "Площадки"
 msgstr "Plataformas de vagas"
 
@@ -20864,7 +20884,7 @@ msgid "По площадкам"
 msgstr "Por plataforma"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:307
+#: server/routes/candidateAutomationScheduleRoutes.ts:309
 msgid "По расписанию"
 msgstr "Agendado"
 
@@ -21290,7 +21310,7 @@ msgid "Подготовка отклика на сайтах работодат�
 msgstr "Preparação de candidaturas em sites de empregadores e ATS"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:307
+#: server/routes/candidateAutomationScheduleRoutes.ts:309
 msgid "Подготовлено"
 msgstr "Preparado"
 
@@ -21409,7 +21429,7 @@ msgid "Подключите профиль, и мы предложим, что �
 msgstr "Conecte seu perfil e vamos sugerir o que mudar em cada seção."
 
 #. js-lingui-explicit-id
-#: server/candidate/candidateActionExecutor.ts:310
+#: server/candidate/candidateActionExecutor.ts:311
 msgid "Подключите свою сессию {platform} в приложении для компьютера."
 msgstr "Conecte a sua sessão do {platform} no aplicativo para computador."
 
@@ -22320,7 +22340,7 @@ msgid "Поручаю OpenQareer направлять от моего имени
 msgstr "Autorizo o OpenQareer a enviar candidaturas em meu nome no hh, no LinkedIn e nos sites dos empregadores: por meu comando e, quando a candidatura automática estiver ativada, segundo as regras que eu definir, sem que eu clique em cada vaga."
 
 #. js-lingui-explicit-id
-#: src/features/legal/capabilityConsents.ts:89
+#: src/features/legal/capabilityConsents.ts:124
 msgid "Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне."
 msgstr "Autorizo o OpenQareer, por meu comando, a enviar uma candidatura ao empregador que eu escolher e a confirmar em meu nome o consentimento para o tratamento dos meus dados na análise dessa candidatura no hh, no LinkedIn e no site do empregador; o texto fica salvo e disponível para mim."
 
@@ -23713,7 +23733,7 @@ msgid "Проверьте дату."
 msgstr "Confira a data."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:708
+#: server/routes/candidateAutomationRoutes.ts:709
 msgid "Проверьте действие очереди."
 msgstr "Confira a ação da fila."
 
@@ -23784,7 +23804,7 @@ msgid "Проверьте количество тем."
 msgstr "Confira o número de temas."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:119
+#: server/routes/candidateAutomationScheduleRoutes.ts:125
 msgid "Проверьте лимиты, паузы и окна отправки."
 msgstr "Confira os limites, as pausas e os horários de envio."
 
@@ -23948,7 +23968,7 @@ msgid "Проверьте раздел."
 msgstr "Confira a seção."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:213
+#: server/routes/candidateAutomationRoutes.ts:214
 msgid "Проверьте режим и обязательные согласия."
 msgstr "Confira o modo e os consentimentos obrigatórios."
 
@@ -23963,7 +23983,7 @@ msgid "Проверьте роли и город"
 msgstr "Confira seus cargos-alvo e sua cidade"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:281
+#: server/routes/candidateAutomationRoutes.ts:282
 msgid "Проверьте роли, совпадение и площадки."
 msgstr "Confira os cargos, a compatibilidade e as plataformas de vagas."
 
@@ -23973,7 +23993,7 @@ msgid "Проверьте сами"
 msgstr "Verifique você mesmo"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:450
+#: server/routes/candidateAutomationRoutes.ts:451
 msgid "Проверьте список вакансий и материалы."
 msgstr "Confira a lista de vagas e os materiais."
 
@@ -24003,7 +24023,7 @@ msgid "Проверьте текст письма и повторите одоб
 msgstr "Confira a carta e aprove-a de novo."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:696
+#: server/routes/candidateAutomationRoutes.ts:697
 #: server/routes/letterDraftRoutes.ts:57
 msgid "Проверьте текст письма."
 msgstr "Confira o texto da carta."
@@ -24046,17 +24066,17 @@ msgid "Проверьте факты"
 msgstr "Confira os fatos"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:753
+#: server/routes/candidateAutomationRoutes.ts:754
 msgid "Проверьте фильтр и массовое действие."
 msgstr "Confira o filtro e a ação em massa."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:386
+#: server/routes/candidateAutomationRoutes.ts:387
 msgid "Проверьте фильтр очереди."
 msgstr "Confira o filtro da fila."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:232
+#: server/routes/candidateAutomationScheduleRoutes.ts:234
 msgid "Проверьте фильтры журнала."
 msgstr "Confira os filtros do log."
 
@@ -24512,7 +24532,7 @@ msgid "Публикации и выступления"
 msgstr "Publicações e palestras"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:204
+#: server/routes/candidateAutomationRoutes.ts:205
 msgid "Публикацию в LinkedIn подтверждает и запускает кандидат (PRB-003)."
 msgstr "Você mesmo confirma e inicia a publicação no LinkedIn."
 
@@ -25053,17 +25073,17 @@ msgid "Разрешает искать рекрутеров и тёплые пу
 msgstr "Nos permite procurar recrutadores e apresentações por contatos"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/AutomationSheet.tsx:276
+#: src/features/b640/responses/AutomationSheet.tsx:274
 msgid "Разрешаю готовить отклики, отправлять их после моего одобрения и присылать уведомления"
 msgstr "Permito que o openqareer prepare candidaturas, envie-as depois da minha aprovação e me notifique"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/AutomationSheet.tsx:280
+#: src/features/b640/responses/AutomationSheet.tsx:278
 msgid "Разрешаю готовить отклики, отправлять подходящие без отдельного одобрения каждого, в рамках выбранных правил и тарифных лимитов, и присылать уведомления"
 msgstr "Permito que o openqareer prepare candidaturas, envie as adequadas sem minha aprovação de cada uma, dentro das regras escolhidas e dos limites do plano, e me notifique"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/AutomationSheet.tsx:279
+#: src/features/b640/responses/AutomationSheet.tsx:277
 msgid "Разрешаю отправлять подходящие отклики без отдельного одобрения каждого, в рамках выбранных правил и тарифных лимитов"
 msgstr "Permito que o openqareer envie candidaturas adequadas sem minha aprovação de cada uma, dentro das regras escolhidas e dos limites do plano"
 
@@ -25914,7 +25934,7 @@ msgstr "Cargos"
 
 #. js-lingui-explicit-id
 #: src/features/b640/career/CompareMobile.tsx:215
-#: src/features/b640/responses/AutomationSheet.tsx:184
+#: src/features/b640/responses/AutomationSheet.tsx:185
 #: src/features/b640/routes/career.ts:39
 #: src/features/b640/vacancies/list/filterModel.ts:27
 #: src/features/b640/vacancies/list/filterModel.ts:316
@@ -26372,9 +26392,20 @@ msgid "Сайт отказал"
 msgstr "O site recusou"
 
 #. js-lingui-explicit-id
+#: server/routes/candidateAutomationScheduleRoutes.ts:313
+#: src/features/b640/responses/model/autoApplyNotice.ts:108
+msgid "Сайт работодателя"
+msgstr "Site da empresa"
+
+#. js-lingui-explicit-id
 #: src/features/career-map/roleHypothesisAdapter.ts:30
 msgid "сайты компаний"
 msgstr "sites de empresas"
+
+#. js-lingui-explicit-id
+#: src/features/b640/responses/model/automationView.ts:10
+msgid "Сайты работодателей"
+msgstr "Sites das empresas"
 
 #. js-lingui-explicit-id
 #: server/domain/todayDigest.ts:559
@@ -26805,9 +26836,9 @@ msgid "Сервис вернул ответ неожиданной формы."
 msgstr "O serviço retornou uma resposta inesperada."
 
 #. js-lingui-explicit-id
-#: src/features/applications/applicationsApi.ts:214
-#: src/features/applications/applicationsApi.ts:217
-#: src/features/applications/applicationsApi.ts:221
+#: src/features/applications/applicationsApi.ts:215
+#: src/features/applications/applicationsApi.ts:218
+#: src/features/applications/applicationsApi.ts:222
 #: src/features/i18n/activateDictionary.ts:12
 msgid "Сервис вернул ответ неожиданной формы. Повторите запрос."
 msgstr "Recebemos uma resposta inesperada. Tente de novo."
@@ -26913,7 +26944,7 @@ msgid "Сессия не найдена."
 msgstr "Sessão não encontrada."
 
 #. js-lingui-explicit-id
-#: server/candidate/candidateActionExecutor.ts:315
+#: server/candidate/candidateActionExecutor.ts:316
 msgid "Сессия площадки не совпадает с аккаунтом кандидата."
 msgstr "A sessão da plataforma não corresponde à sua conta."
 
@@ -27575,7 +27606,7 @@ msgid "Сначала"
 msgstr "Ordenar por"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:354
+#: server/routes/candidateAutomationRoutes.ts:355
 msgid "Сначала включите режим и сохраните согласия."
 msgstr "Ative o modo e salve seus consentimentos primeiro."
 
@@ -27645,7 +27676,7 @@ msgid "Сначала импортируйте профиль LinkedIn с язы
 msgstr "Primeiro importe um perfil do LinkedIn com idiomas."
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/AutomationSheet.tsx:32
+#: src/features/b640/responses/AutomationSheet.tsx:33
 msgid "Сначала мне на одобрение"
 msgstr "Perguntar antes"
 
@@ -27685,7 +27716,7 @@ msgid "Сначала отправьте отклики из очереди."
 msgstr "Envie primeiro as candidaturas da sua fila."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:743
+#: server/routes/candidateAutomationRoutes.ts:744
 msgid "Сначала подготовьте письмо."
 msgstr "Prepare a carta primeiro."
 
@@ -27746,7 +27777,7 @@ msgid "Снимок в этом статусе нельзя изменить."
 msgstr "Um snapshot com este status não pode ser alterado."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:315
+#: server/routes/candidateAutomationScheduleRoutes.ts:318
 msgid "Снято вами"
 msgstr "Removido por você"
 
@@ -28262,7 +28293,7 @@ msgstr "Marque uma vaga nas suas recomendadas e ela aparecerá aqui"
 #: src/features/b640/profile/IncomeRows.tsx:93
 #: src/features/b640/profile/PhotoScreen.tsx:230
 #: src/features/b640/profile/RoleLanguagesButton.tsx:56
-#: src/features/b640/responses/AutomationSheet.tsx:264
+#: src/features/b640/responses/AutomationSheet.tsx:262
 #: src/features/b640/responses/ResponseNotes.tsx:108
 #: src/features/b640/vacancies/card/SaveButton.tsx:18
 #: src/features/b640/vacancies/list/OwnRows.tsx:291
@@ -28663,7 +28694,7 @@ msgid "Ссылка {link} убрана"
 msgstr "Link {link} removido"
 
 #. js-lingui-explicit-id
-#: server/candidate/candidateActionExecutor.ts:84
+#: server/candidate/candidateActionExecutor.ts:85
 msgid "Ссылка действия должна вести на выбранную площадку по защищённому соединению."
 msgstr "O link da ação deve levar à plataforma escolhida por uma conexão segura."
 
@@ -29007,7 +29038,7 @@ msgid "Структуру PDF не удалось надёжно прочита�
 msgstr "Não foi possível ler com segurança a estrutura deste PDF. Use outro arquivo ou confira à mão."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:766
+#: server/routes/candidateAutomationRoutes.ts:767
 msgid "Сузьте фильтр очереди до 500 записей."
 msgstr "Reduza o filtro da fila para 500 itens."
 
@@ -29038,7 +29069,7 @@ msgid "Суммы аренды, страховки и прочих расход�
 msgstr "Aluguel, seguro e outras despesas você mesmo informa. O cálculo é para empregados, não para autônomos."
 
 #. js-lingui-explicit-id
-#: server/candidate/candidateActionExecutor.ts:93
+#: server/candidate/candidateActionExecutor.ts:94
 msgid "Суточный лимит действий исчерпан или сейчас действуют тихие часы."
 msgstr "O limite diário de ações foi atingido ou o horário de silêncio está em vigor."
 
@@ -29699,22 +29730,22 @@ msgid "Требования: {requirements}; нагрузка и SLO по зад
 msgstr "Requisitos: {requirements}; defino a carga e o SLO de latência antes de escolher a solução."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:302
+#: server/routes/candidateAutomationScheduleRoutes.ts:304
 msgid "Требуется новое одобрение"
 msgstr "Precisamos de uma nova aprovação"
 
 #. js-lingui-explicit-id
-#: server/candidate/candidateActionExecutor.ts:64
+#: server/candidate/candidateActionExecutor.ts:65
 msgid "Требуется согласие кандидата на действия от его имени (actions_on_behalf)"
 msgstr "É necessário o seu consentimento para ações em seu nome (actions_on_behalf)."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:301
+#: server/routes/candidateAutomationScheduleRoutes.ts:303
 msgid "Требуется согласие на автоотклики"
 msgstr "Precisamos do consentimento para a candidatura automática"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:299
+#: server/routes/candidateAutomationScheduleRoutes.ts:301
 msgid "Требуется согласие на действия от вашего имени"
 msgstr "Precisamos do consentimento para agir em seu nome"
 
@@ -30361,8 +30392,8 @@ msgid "Укажите корректный email"
 msgstr "Digite um e-mail válido"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:641
-#: server/routes/candidateAutomationRoutes.ts:665
+#: server/routes/candidateAutomationRoutes.ts:642
+#: server/routes/candidateAutomationRoutes.ts:666
 msgid "Укажите название компании."
 msgstr "Informe o nome da empresa."
 
@@ -30886,7 +30917,7 @@ msgid "ФНС России: ставки НДФЛ по основной нало
 msgstr "Serviço Federal de Impostos da Rússia: alíquotas do imposto de renda sobre a base principal em 2026"
 
 #. js-lingui-explicit-id
-#: src/features/legal/capabilityConsents.ts:64
+#: src/features/legal/capabilityConsents.ts:74
 msgid "Фоновая активность в подключённом профиле"
 msgstr "Atividade em segundo plano no seu perfil conectado"
 
@@ -32233,7 +32264,7 @@ msgid "Это не проблема"
 msgstr "Não é um problema"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationRoutes.ts:698
+#: server/routes/candidateAutomationRoutes.ts:699
 msgid "Это письмо уже нельзя изменить из очереди."
 msgstr "Esta carta não pode mais ser editada na fila."
 

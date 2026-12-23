@@ -5,7 +5,7 @@ import type { SqliteCandidateAutomationRepository } from '../candidate/sqliteCan
 import type { RouteDeps } from './deps';
 
 /** B922: «Продолжить» снимает остановку одной площадки. */
-export const resumeQuerySchema = z.object({ platform: z.enum(['hh', 'linkedin']).optional() });
+export const resumeQuerySchema = z.object({ platform: z.enum(['hh', 'linkedin', 'site']).optional() });
 
 type ResumeDeps = Pick<RouteDeps, 'candidateActionRepository'> & {
   readonly automationRepository: SqliteCandidateAutomationRepository;

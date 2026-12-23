@@ -75,6 +75,7 @@ const REASONS = {
     'shared/resumeBuilder/model.ts#{HEADINGS,jobPeriod}',
     'server/domain/resumeAtsText.ts',
     'src/features/applications/companyReminderDraft.ts',
+    'src/features/b640/apply/ats/atsRun.ts#AUTO_SEND_COMMAND',
     'src/features/b640/apply/ats/atsRun.ts#SEND_COMMAND',
     'src/features/b640/apply/hh/hhDesktop.ts#sectionsOf',
     'src/features/b640/apply/hh/hhHiddenCopy.ts#UNTITLED',

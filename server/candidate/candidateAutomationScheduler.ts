@@ -1,7 +1,12 @@
 import { AUTO_APPLY_PLATFORM_DAY_MAX } from '../../shared/autoApply';
 import { DEFAULT_ACCOUNT_TIMEZONE, isValidTimezone } from '../../shared/timezoneUtils';
 
-export type CandidateAutomationPlatform = 'hh' | 'linkedin';
+import {
+  CANDIDATE_AUTOMATION_PLATFORMS,
+  type CandidateAutomationPlatform,
+} from '../domain/candidateAutomation';
+
+export type { CandidateAutomationPlatform };
 
 export interface CandidateAutomationWindow {
   readonly start: string;
@@ -24,13 +29,14 @@ export interface CandidateAutomationSchedule {
 
 export const DEFAULT_CANDIDATE_AUTOMATION_SCHEDULE: CandidateAutomationSchedule = {
   timezone: DEFAULT_ACCOUNT_TIMEZONE,
-  // B452: 20 автооткликов в день, поровну между площадками.
-  dailyLimits: { hh: 10, linkedin: 10 },
+  // B452: 20 автооткликов в день на две площадки по умолчанию; формы работодателей кандидат добавляет сам.
+  dailyLimits: { hh: 10, linkedin: 10, site: 10 },
   minPauseMinutes: 2,
   maxPauseMinutes: 9,
   sendWindows: {
     hh: { start: '10:00', end: '18:00', days: [1, 2, 3, 4, 5] },
     linkedin: { start: '09:00', end: '17:00', days: [1, 2, 3, 4] },
+    site: { start: '10:00', end: '18:00', days: [1, 2, 3, 4, 5] },
   },
   quietWindows: [
     { start: '22:00', end: '08:00' },
@@ -42,6 +48,26 @@ export const DEFAULT_CANDIDATE_AUTOMATION_SCHEDULE: CandidateAutomationSchedule 
   stopAfterErrors: 1,
 };
 
+/** Расписание, где форм работодателей ещё нет: сохранённое раньше или присланное прежней версией приложения. */
+export type StoredCandidateAutomationSchedule = Omit<CandidateAutomationSchedule, 'dailyLimits' | 'sendWindows'> & {
+  readonly dailyLimits: Omit<CandidateAutomationSchedule['dailyLimits'], 'site'> & { readonly site?: number };
+  readonly sendWindows: Omit<CandidateAutomationSchedule['sendWindows'], 'site'> & {
+    readonly site?: CandidateAutomationWindow;
+  };
+};
+
+/** Недостающее о формах работодателей берётся из `base`: прежнего расписания или обычного. */
+export function completeCandidateAutomationSchedule(
+  value: StoredCandidateAutomationSchedule,
+  base: CandidateAutomationSchedule = DEFAULT_CANDIDATE_AUTOMATION_SCHEDULE,
+): CandidateAutomationSchedule {
+  return {
+    ...value,
+    dailyLimits: { ...value.dailyLimits, site: value.dailyLimits.site ?? base.dailyLimits.site },
+    sendWindows: { ...value.sendWindows, site: value.sendWindows.site ?? base.sendWindows.site },
+  };
+}
+
 export type CandidateAutomationScheduleValidation =
   { readonly valid: true } | { readonly valid: false; readonly reason: string };
 
@@ -49,12 +75,9 @@ export function validateCandidateAutomationSchedule(
   value: CandidateAutomationSchedule,
 ): CandidateAutomationScheduleValidation {
   if (!isValidTimezone(value.timezone)) return { valid: false, reason: 'invalid_timezone' };
-  if (
-    value.dailyLimits.hh < 1 ||
-    value.dailyLimits.hh > AUTO_APPLY_PLATFORM_DAY_MAX.hh ||
-    value.dailyLimits.linkedin < 1 ||
-    value.dailyLimits.linkedin > AUTO_APPLY_PLATFORM_DAY_MAX.linkedin
-  ) {
+  const outOfRange = (platform: CandidateAutomationPlatform) =>
+    !(value.dailyLimits[platform] >= 1 && value.dailyLimits[platform] <= AUTO_APPLY_PLATFORM_DAY_MAX[platform]);
+  if (CANDIDATE_AUTOMATION_PLATFORMS.some(outOfRange)) {
     return { valid: false, reason: 'daily_limit_exceeds_executor' };
   }
   if (
@@ -65,8 +88,7 @@ export function validateCandidateAutomationSchedule(
     return { valid: false, reason: 'pause_out_of_range' };
   }
   if (
-    !validWindow(value.sendWindows.hh) ||
-    !validWindow(value.sendWindows.linkedin) ||
+    CANDIDATE_AUTOMATION_PLATFORMS.some((platform) => !validWindow(value.sendWindows[platform])) ||
     value.quietWindows.length > 8 ||
     value.quietWindows.some((window) => !validWindow(window)) ||
     value.excludedDates.length > 100 ||

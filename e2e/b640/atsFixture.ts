@@ -217,6 +217,9 @@ async function mockSending(page: Page, calls: string[], scenario: Scenario): Pro
     }
     await route.fulfill(json({ consents: granted ? [consent] : [] }));
   });
+  await page.route('**/api/v1/candidate/b640/auto-apply/taken', (route) =>
+    route.fulfill(json({ taken: true })),
+  );
   await page.route('**/api/v1/candidate/apply-consents**', async (route) => {
     const path = new URL(route.request().url()).pathname;
     calls.push(path.endsWith('/result') ? 'consent result' : 'consent');

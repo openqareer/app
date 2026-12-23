@@ -4,8 +4,10 @@ import { SealedText } from '../data/sealedText';
 import { PLATFORM_CHECK_WITH_SITE, widenCheck } from '../data/widenCheck';
 import {
   DEFAULT_CANDIDATE_AUTOMATION_SCHEDULE,
+  completeCandidateAutomationSchedule,
   validateCandidateAutomationSchedule,
   type CandidateAutomationSchedule,
+  type StoredCandidateAutomationSchedule,
 } from './candidateAutomationScheduler';
 import type { CandidateAutomationPlatform } from '../domain/candidateAutomation';
 import type {
@@ -134,9 +136,9 @@ export class SqliteCandidateAutomationScheduleRepository {
       )
       .get(candidateId) as { schedule_cipher: string } | undefined;
     if (!row) return DEFAULT_CANDIDATE_AUTOMATION_SCHEDULE;
-    const value = JSON.parse(
-      this.sealedText.open(row.schedule_cipher, scheduleAad(candidateId)),
-    ) as CandidateAutomationSchedule;
+    const value = completeCandidateAutomationSchedule(
+      JSON.parse(this.sealedText.open(row.schedule_cipher, scheduleAad(candidateId))) as StoredCandidateAutomationSchedule,
+    );
     if (!validateCandidateAutomationSchedule(value).valid)
       throw new Error('automation_schedule_invalid_at_rest');
     return value;

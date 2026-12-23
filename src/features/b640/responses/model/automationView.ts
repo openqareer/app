@@ -1,13 +1,20 @@
 import { AUTO_APPLY_DAY_LIMIT_MAX, AUTO_APPLY_PLATFORM_DAY_MAX } from '../../../../../shared/autoApply';
+import { t } from '../../../../../shared/i18n/t';
+import type { CandidateAutomationPlatform } from '../../../../../server/domain/candidateAutomation';
 import type { CandidateAutomationSnapshot } from '../../../automation/automationApi';
 import type { TariffQuotaSummary } from '../../../tariffs/tariffQuotaApi';
 
-export type AutomationPlatform = 'hh' | 'linkedin';
+export type AutomationPlatform = CandidateAutomationPlatform;
 
-export const PLATFORM_LABELS: Readonly<Record<AutomationPlatform, string>> = {
-  hh: 'hh.ru',
-  linkedin: 'LinkedIn',
+export const platformLabel = (platform: AutomationPlatform): string => {
+  if (platform === 'site') return t('Сайты работодателей');
+  return platform === 'hh' ? 'hh.ru' : 'LinkedIn';
 };
+
+/** Формы работодателей заполняет приложение: выбор есть, только когда автоотклики уходят из него. */
+export function platformChoice(snapshot: CandidateAutomationSnapshot): readonly AutomationPlatform[] {
+  return snapshot.autoApply ? ['hh', 'linkedin', 'site'] : ['hh', 'linkedin'];
+}
 
 const REQUIRED_CONSENTS = ['drafts', 'send_after_approval', 'notifications'] as const;
 

@@ -1,7 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { sendAtsCode, showAtsForm } from './atsDesktop';
 import type { AtsReceipt } from './atsFormTypes';
-import { settleLater, windowOutcome, type AtsApplyState, type AtsCodeError } from './atsSession';
+import {
+  inCandidateWindow,
+  keepForCandidate,
+  settleLater,
+  windowOutcome,
+  type AtsApplyState,
+  type AtsCodeError,
+} from './atsSession';
 
 const POLL_MS = 3000;
 
@@ -90,7 +97,7 @@ function useCode({ vacancyId, setState, onConfirmed }: WindowInput): (code: stri
       now.kind === 'code' ? { kind: 'code', host: now.host, live: true, sending: true } : now,
     );
     try {
-      const seen = await sendAtsCode(vacancyId, code);
+      const seen = await inCandidateWindow(() => sendAtsCode(vacancyId, code));
       if (!seen) return setState(codeFailed('failed'));
       if (seen.outcome === 'confirmed') return await confirm(vacancyId, seen, onConfirmed);
       setState(afterCode(seen));
@@ -149,6 +156,7 @@ export function useAtsWindow(input: WindowInput): AtsWindow {
   }, [live, vacancyId]);
 
   const showForm = () => {
+    keepForCandidate();
     void showAtsForm(vacancyId)
       .catch(() => false)
       .then((shown) => {

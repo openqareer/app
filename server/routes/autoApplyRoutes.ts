@@ -31,7 +31,7 @@ type Bound = RouteDeps & {
   readonly automation: SqliteCandidateAutomationRepository;
 };
 
-const PLATFORMS = ['hh', 'linkedin'] as const satisfies readonly AutoApplyPlatform[];
+const PLATFORMS = ['hh', 'linkedin', 'site'] as const satisfies readonly AutoApplyPlatform[];
 /** Приложение называет площадки, на которые умеет отправлять, и версию обмена; без версии оно старое. */
 const claimSchema = z
   .object({
@@ -49,6 +49,7 @@ const resultSchema = z
     claimId: z.string().datetime().optional(),
   })
   .strict();
+const takenSchema = z.object({ vacancyId: z.string().min(1).max(200) }).strict();
 const checkSchema = z.object({ claimId: z.string().datetime() }).strict();
 
 interface Who {
@@ -125,6 +126,20 @@ const settleTask = async (deps: Bound, request: FastifyRequest, reply: FastifyRe
   return { data: { recorded: true }, meta: { requestId: request.id } };
 };
 
+/** Кандидат отправляет форму работодателя сам: из очереди этот отклик второй раз не уйдёт. */
+const takeByHand = async (deps: Bound, request: FastifyRequest, reply: FastifyReply) => {
+  const who = await candidateOf(deps, request, reply);
+  if (!who) return reply;
+  const body = takenSchema.safeParse(request.body);
+  if (!body.success) {
+    return sendError(reply, request, 400, 'invalid_auto_apply_taken', t('Неверный запрос.'), false);
+  }
+  if (!deps.autoApply.takeByHand(who.candidateId, body.data.vacancyId)) {
+    return sendError(reply, request, 409, 'auto_apply_running', t('Отклик на эту вакансию уже отправляется.'), true);
+  }
+  return { data: { taken: true }, meta: { requestId: request.id } };
+};
+
 /** Что показать в «Откликах»; `null` — автоотклики из приложения этому кандидату не включены. */
 export type AutoApplyStateReader = (candidateId: string, username: string | null | undefined) => AutoApplyState | null;
 
@@ -143,6 +158,7 @@ export function registerAutoApplyRoutes(
   // Приложение спрашивает раз в минуту; порог ловит только сбойный цикл.
   const limit = { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } };
   app.post(`${base}/claim`, limit, withDeps(bound, claimTask));
+  app.post(`${base}/taken`, limit, withDeps(bound, takeByHand));
   app.post(`${base}/:taskId/check`, limit, withDeps(bound, checkTask));
   app.post(`${base}/:taskId/result`, limit, withDeps(bound, settleTask));
   return (candidateId, username) =>

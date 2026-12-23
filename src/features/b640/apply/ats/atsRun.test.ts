@@ -1,7 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AtsEntry, AtsField, AtsFormReport, AtsReceipt } from './atsFormTypes';
 import { questionIdOf } from './atsQuestions';
-import { formOf, runAtsForm, type AtsDesktop, type AtsForm, type AtsRunInput } from './atsRun';
+import {
+  AUTO_SEND_COMMAND,
+  formOf,
+  runAtsForm,
+  type AtsDesktop,
+  type AtsForm,
+  type AtsRunInput,
+} from './atsRun';
 
 const HOST = 'jobs.lever.co';
 const field = (key: string, label: string, more: Partial<AtsField> = {}): AtsField => ({
@@ -275,4 +282,34 @@ describe('отклик формой работодателя', () => {
 it('форма помнит площадку по отчёту, а не по имени хоста', () => {
   const read = formOf({ ...report([name]), adapter: 'teamtailor' }, 'careers.acme.example');
   expect(read).toMatchObject({ adapter: 'teamtailor' });
+});
+
+describe('B922: форма уходит без нажатия кандидата', () => {
+  it('галочка записана в журнал как автоотклик до нажатия', async () => {
+    const result = await run(form(name, resume, gdpr), { automatic: true });
+    expect(result.kind).toBe('sent');
+    expect(journal.record).toHaveBeenCalledWith(
+      expect.objectContaining({ checkboxText: gdpr.label, command: AUTO_SEND_COMMAND }),
+    );
+    expect(journal.record.mock.invocationCallOrder[0]).toBeLessThan(
+      desktop.submitAtsForm.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it('согласие шире обработки: форма даже не заполняется', async () => {
+    const terms = { ...gdpr, label: 'I accept the terms and the privacy policy' };
+    expect(await run(form(name, resume, terms), { automatic: true })).toEqual({
+      kind: 'manual',
+      reason: 'other',
+      host: HOST,
+      consent: true,
+    });
+    expect(desktop.fillAtsForm).not.toHaveBeenCalled();
+    expect(journal.record).not.toHaveBeenCalled();
+  });
+
+  it('обязательная рассылка узнаётся уже при чтении формы', () => {
+    const news = { ...gdpr, label: 'Subscribe me to your newsletter' };
+    expect(form(name, news)).toMatchObject({ kind: 'manual', consent: true });
+  });
 });

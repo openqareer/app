@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planForm, type CandidateFacts, type PlanContext } from './atsFieldPlan';
+import { needsConsent, planForm, type CandidateFacts, type PlanContext } from './atsFieldPlan';
 import type { AtsField, AtsFormReport, AtsReceipt } from './atsFormTypes';
 import { manualCaseAfterSubmit, manualCaseBeforeSubmit } from './atsManualReason';
 import { hasApplyMandate } from './atsMandate';
@@ -329,5 +329,64 @@ describe('поручение и коды причин для очереди', ()
       code: 'rejected_form',
       fieldKeys: ['id:email'],
     });
+  });
+});
+
+describe('B922: форма уходит без нажатия кандидата', () => {
+  const auto = (fields: readonly AtsField[], answers: Record<string, string> = {}) =>
+    planForm(fields, { ...facts, answers }, { ...context(true), automatic: true });
+
+  it.each([
+    'I agree to the privacy policy',
+    'I consent to the processing of my personal data for this application',
+    'Даю согласие на обработку персональных данных',
+  ])('обязательная галочка об обработке данных ставится и попадает в журнал: %s', (label) => {
+    const result = auto([box('id:gdpr', label)]);
+    expect(result.entries).toEqual([{ key: 'id:gdpr', value: 'true' }]);
+    expect(result.consents).toMatchObject([{ key: 'id:gdpr', text: label }]);
+  });
+
+  it.each([
+    'I agree to the privacy policy and to receive marketing communications',
+    'I agree to the privacy policy and to sharing my personal data with third parties',
+    'I accept the Terms of Service and Privacy Policy',
+    'I do not consent to the processing of my personal data',
+    'I agree that my personal data is transferred to group companies',
+    'Согласие на обработку персональных данных и передачу третьим лицам',
+    'Согласие на обработку персональных данных и рассылку новостей',
+    'Не согласен на обработку персональных данных',
+    'Keep my personal data for future opportunities',
+    'I agree',
+  ])('любая другая обязательная галочка остаётся кандидату: %s', (label) => {
+    const result = auto([box('id:x', label)]);
+    expect(result.entries).toEqual([]);
+    expect(result.consents).toEqual([]);
+    expect(needsConsent(result)).toBe(true);
+  });
+
+  it('необязательная галочка не ставится и отклик не держит', () => {
+    const result = auto([
+      box('id:x', 'I agree to the privacy policy', false),
+      box('id:y', 'Send me job alerts', false),
+    ]);
+    expect(result).toEqual({ entries: [], questions: [], consents: [] });
+  });
+
+  it('согласие списком и ответом «Да» даёт только кандидат', () => {
+    const options = [
+      { value: '1', label: 'I agree' },
+      { value: '2', label: 'No' },
+    ];
+    const list = field('id:s', 'Do you accept our privacy policy?', { kind: 'select', options });
+    expect(needsConsent(auto([list]))).toBe(true);
+    expect(needsConsent(auto([list], { 'id:s': '1' }))).toBe(true);
+    expect(auto([list], { 'id:s': '1' }).consents).toEqual([]);
+  });
+
+  it('на вопросы о поле и национальности за кандидата не отвечаем и отказом', () => {
+    const options = [{ value: '1', label: 'Prefer not to say' }];
+    const gender = field('id:g', 'Gender', { kind: 'select', options });
+    expect(auto([{ ...gender, required: false }]).entries).toEqual([]);
+    expect(auto([gender]).questions).toMatchObject([{ reason: 'demographic' }]);
   });
 });

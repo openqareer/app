@@ -3,8 +3,10 @@ import type { AnswerDraft } from '../model/formModel';
 import type { AtsConsentJournal } from './atsConsentJournal';
 import type * as desktop from './atsDesktop';
 import {
+  categoryOf,
   isCoverLetter,
   isResumeFile,
+  needsConsent,
   planForm,
   type AtsConsentRecord,
   type CandidateFacts,
@@ -38,6 +40,8 @@ export interface AtsManual {
   readonly kind: 'manual';
   readonly reason: ManualApplyReason;
   readonly host: string;
+  /** Форма требует согласия, которое даёт только сам кандидат. */
+  readonly consent?: true;
 }
 
 /** Что форма не взяла; `button` — кнопка отправки не нашлась или не нажимается. */
@@ -95,7 +99,9 @@ export function formOf(
     step: report.form.step ?? 'submit',
     consents: before?.consents ?? [],
   };
-  return isBeyondForm(allFields(form)) ? manual('other', host) : form;
+  if (!isBeyondForm(allFields(form))) return form;
+  const asksConsent = page.some((field) => field.required && categoryOf(field) === 'marketing');
+  return { ...manual('other', host), ...(asksConsent ? { consent: true as const } : {}) };
 }
 
 const REFUSED_ADDRESS = /^ats_(?:unsupported|address_invalid|board_unknown)/u;
@@ -117,6 +123,8 @@ export interface AtsRunInput {
   readonly facts: IdentityFacts;
   readonly resume: AtsFile | null;
   readonly draft: AnswerDraft;
+  /** B922: отклик по правилам кандидата, без его нажатия. */
+  readonly automatic?: true;
   readonly now: () => Date;
 }
 
@@ -128,6 +136,8 @@ export interface AtsRunDeps {
 
 /** Команда кандидата, по которой уходит отклик. */
 export const SEND_COMMAND = 'Отправить отклик';
+/** Отклик без нажатия: так он записан и в журнале согласий. */
+export const AUTO_SEND_COMMAND = 'Автоотклик по правилам кандидата';
 const MAX_PAGES = 8;
 
 function candidateFacts(input: AtsRunInput, fields: readonly AtsField[]): CandidateFacts {
@@ -275,10 +285,19 @@ async function fillPage(
   refills = MAX_REFILLS,
 ): Promise<Page> {
   if (missingAnswers(form.page, input.draft) > 0) return { kind: 'ask', form };
-  const context = { host: form.host, mandateAccepted: true, now: input.now() };
+  const context = {
+    host: form.host,
+    mandateAccepted: true,
+    now: input.now(),
+    automatic: input.automatic,
+  };
   const facts = shownFacts(candidateFacts(input, form.page));
   const plan = planForm(form.page, facts, context);
-  if (plan.questions.some((question) => question.required)) return manual('other', form.host);
+  if (plan.questions.some((question) => question.required)) {
+    return needsConsent(plan)
+      ? { ...manual('other', form.host), consent: true }
+      : manual('other', form.host);
+  }
   if (plan.entries.length === 0) return manual('other', form.host);
   const filled = await fill(input, deps, form.page, plan.entries);
   if (!filled) return { kind: 'failed' };
@@ -352,7 +371,7 @@ async function press(
       vacancyId,
       applicationId,
       employer,
-      command: SEND_COMMAND,
+      command: input.automatic ? AUTO_SEND_COMMAND : SEND_COMMAND,
       values,
       consents: form.consents,
     },

@@ -4,6 +4,7 @@ import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import { PLATFORM_CHECK_WITH_SITE, widenCheck } from '../data/widenCheck';
 import type {
   CandidateActionKind,
+  CandidateActionPlatform,
   CandidateActionUsageSummary,
   CandidateLinkedinSafetyStopReason,
 } from '../../shared/candidateActionPolicy';
@@ -23,7 +24,7 @@ export interface StoredActionReceipt {
   readonly id: string;
   readonly batchId: string;
   readonly candidateId: string;
-  readonly platform: 'hh' | 'linkedin';
+  readonly platform: CandidateActionPlatform;
   readonly actionKind: CandidateActionKind;
   readonly status: 'pending' | 'delivered' | 'attempted' | 'failed';
   readonly applicationId?: string | null;
@@ -36,7 +37,7 @@ export interface RecordActionReceiptInput {
   readonly id?: string;
   readonly batchId: string;
   readonly candidateId: string;
-  readonly platform: 'hh' | 'linkedin';
+  readonly platform: CandidateActionPlatform;
   readonly actionKind: CandidateActionKind;
   readonly status: 'pending' | 'delivered' | 'attempted' | 'failed';
   readonly applicationId?: string | null;
@@ -48,7 +49,7 @@ interface ActionReceiptRow {
   id: string;
   batch_id: string;
   candidate_id: string;
-  platform: 'hh' | 'linkedin';
+  platform: CandidateActionPlatform;
   action_kind: CandidateActionKind;
   status: 'pending' | 'delivered' | 'attempted' | 'failed';
   application_id: string | null;
@@ -246,7 +247,7 @@ export class SqliteCandidateActionRepository {
     return row ? { active: row.active === 1, updatedAt: row.updated_at, reason: row.reason } : null;
   }
 
-  isKillSwitchActive(platform?: 'hh' | 'linkedin', candidateId?: string): boolean {
+  isKillSwitchActive(platform?: CandidateActionPlatform, candidateId?: string): boolean {
     const scopes = ['global'];
     if (platform && candidateId) scopes.push(`candidate:${candidateId}:${platform}`);
     if (platform) scopes.push(`platform:${platform}`);
@@ -366,7 +367,7 @@ export class SqliteCandidateActionRepository {
     candidateId: string,
     actions: readonly {
       id: string;
-      platform: 'hh' | 'linkedin';
+      platform: CandidateActionPlatform;
       actionKind: CandidateActionKind;
       applicationId?: string | null;
     }[],

@@ -59,6 +59,15 @@ describe('вакансия для автоотклика', () => {
     expect(autoApplyVacancyOf(at(SITE_URL), ROLES, both)).toBeNull();
   });
 
+  it('форму работодателя берёт на узнанной площадке; hh.ru ближе, незнакомый сайт остаётся кандидату', () => {
+    const FORM_URL = 'https://jobs.lever.co/acme/1';
+    const all = ['hh', 'linkedin', 'site'] as const;
+    expect(autoApplyVacancyOf(row({ url: FORM_URL }), ROLES, all)).toMatchObject({ platform: 'site', targetUrl: FORM_URL });
+    expect(autoApplyVacancyOf(row({ url: FORM_URL }), ROLES, ['hh', 'linkedin'])).toBeNull();
+    expect(autoApplyVacancyOf(row({ url: HH_URL }), ROLES, all)).toMatchObject({ platform: 'hh' });
+    expect(autoApplyVacancyOf(row({ url: 'https://example.test/jobs/1' }), ROLES, all)).toBeNull();
+  });
+
   it.each([
     ['отклик не через hh.ru', row({ url: 'https://example.test/jobs/1' })],
     ['смежная роль', row({ roleMatch: 'partial' })],
@@ -161,5 +170,46 @@ describe('готовность LinkedIn', () => {
     ['LinkedIn остановлен', { stopped: true }],
   ])('%s: письма заранее не пишутся', (_name, over) => {
     expect(ready(over)).toBe(false);
+  });
+});
+
+describe('вопросы формы работодателя', () => {
+  const FORM_URL = 'https://jobs.lever.co/acme/1';
+  const site = autoApplyVacancyOf(row({ url: FORM_URL }), ROLES, ['site'])!;
+  const question = (id: string, required = true) => ({ id, text: id, required, kind: 'text' });
+  const ports = (form: { questions: readonly unknown[]; answers: readonly unknown[] }, primaryUrl = FORM_URL) =>
+    createAutoApplyFillPorts(
+      { log: { warn: vi.fn(), info: vi.fn(), error: vi.fn() } } as never,
+      {
+        candidateStore: { listApplications: () => [], findSentApplication: () => null },
+        multiSourceEngine: { getActiveCluster: () => ({ ...row({ url: primaryUrl }).cluster }) },
+      } as never,
+      { repository: {}, hh: { attemptsFor: () => [] }, forms: { get: () => form } } as never,
+      async () => null,
+    );
+
+  it('обязательный вопрос без ответа ведёт к кандидату, вакансия сутки не пробуется снова', async () => {
+    const fill = ports({ questions: [question('question_1')], answers: [{ questionId: 'question_1', text: ' ' }] });
+    expect(await fill.asksCandidate!('alice', site)).toBe(true);
+    expect(fill.isTaken('alice', site)).toBe(true);
+  });
+
+  it('ответ есть, вопрос необязательный или типовой: спрашивать нечего', async () => {
+    const fill = ports({
+      questions: [question('question_1'), question('question_2', false), question('std-salary')],
+      answers: [{ questionId: 'question_1', text: 'Да' }],
+    });
+    expect(await fill.asksCandidate!('alice', site)).toBe(false);
+    expect(fill.isTaken('alice', site)).toBe(false);
+  });
+
+  it('форма больше не узнаётся: отклик остаётся кандидату', async () => {
+    const fill = ports({ questions: [], answers: [] }, 'https://example.test/jobs/1');
+    expect(await fill.asksCandidate!('alice', site)).toBe(true);
+  });
+
+  it('у hh.ru и LinkedIn вопросы здесь не проверяются', async () => {
+    const fill = ports({ questions: [question('question_1')], answers: [] });
+    expect(await fill.asksCandidate!('alice', { ...site, platform: 'linkedin' })).toBe(false);
   });
 });

@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ManualApplyReason } from '../../../../../shared/manualApply';
 import type { ApprovedVacancyLetterResult } from '../../../vacancies/vacancyLetterApi';
+import { takeFromAutoApply } from '../data/autoApplyApi';
 import type { QuestionnaireState } from '../FormStep';
 import { answerOf, type AnswerDraft } from '../model/formModel';
 import { closeAtsForm, readAtsOutcome, releaseAtsAttempt } from './atsDesktop';
 import { askedFields, atsFormInput, isOffList, missingAnswers, questionIdOf } from './atsQuestions';
 import { allFields, isOffTarget, type AtsRunResult } from './atsRun';
 import {
-  holdWindow,
+  closeCandidateWindow,
+  inCandidateWindow,
+  keepForCandidate,
   mandateAccepted,
   openForm,
   priorAttempt,
+  releaseCandidateWindow,
   sendSession,
   windowOutcome,
   type AtsApplyState,
@@ -75,9 +79,7 @@ export interface AtsApplyControls {
   readonly notSentFromCode: (leave: () => void) => Promise<void>;
 }
 
-const closeWindow = (): void => {
-  void closeAtsForm().catch(() => undefined);
-};
+const closeWindow = (): void => void closeCandidateWindow();
 
 interface Box<T> {
   current: T;
@@ -151,6 +153,7 @@ function useOpen({ latest, alive, show, takeForm, toManual }: Core): () => Promi
     try {
       const prior = await priorAttempt(vacancyId);
       if (prior) {
+        if (isLive(prior)) keepForCandidate();
         if (prior.kind === 'sent') await latest.current.onSent().catch(() => undefined);
         show(prior);
         return;
@@ -219,6 +222,7 @@ async function finish(core: Core, result: AtsRunResult, current: AtsSession): Pr
   }
   // Страница уже видела нажатие или потеряна: следующая попытка открывает её заново.
   core.dropSession();
+  releaseCandidateWindow();
   return show(result);
 }
 
@@ -233,8 +237,9 @@ async function sendNow(core: Core, open: () => Promise<void>): Promise<void> {
   let result: AtsRunResult = { kind: 'failed' };
   try {
     if (!(await mandateAccepted())) return show({ kind: 'mandate' });
+    await takeFromAutoApply(vacancyId);
     const { draft } = questionnaire;
-    result = await holdWindow(
+    result = await inCandidateWindow(() =>
       sendSession(current, { vacancyId, employer, approved, letterText, draft }),
     );
   } catch (reason) {
@@ -275,6 +280,7 @@ async function dropCodeAttempt(
     const seen = await readAtsOutcome(vacancyId);
     if (seen?.outcome === 'code') {
       await closeAtsForm();
+      releaseCandidateWindow();
       await releaseAtsAttempt(vacancyId);
       if (leave) return leave();
     }

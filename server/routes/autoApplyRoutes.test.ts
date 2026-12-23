@@ -67,7 +67,7 @@ async function setup(options: { readonly usernames?: readonly string[]; readonly
   const allDay = { start: '00:00', end: '23:59', days: [0, 1, 2, 3, 4, 5, 6] };
   scheduler.saveSchedule(candidateId, {
     ...scheduler.getSchedule(candidateId),
-    sendWindows: { hh: allDay, linkedin: allDay },
+    sendWindows: { hh: allDay, linkedin: allDay, site: allDay },
     quietWindows: [],
   });
   const card = harness.candidates.createApplication(candidateId, {
@@ -145,7 +145,7 @@ describe('автоотклики приложению', () => {
     h.repository.transitionQueueItem(h.candidateId, h.item.id, 'remove', past);
     h.repository.transitionQueueItem(h.candidateId, queued.id, 'approve', past);
     const user = 'flagged.test' as const;
-    expect((await h.post(CLAIM, { platforms: ['site'] }, user)).statusCode).toBe(400);
+    expect((await h.post(CLAIM, { platforms: ['other'] }, user)).statusCode).toBe(400);
     expect((await h.claim()).task).toBeNull();
 
     const both = async () => (await h.post(CLAIM, { platforms: ['hh', 'linkedin'], protocol: AUTO_APPLY_PROTOCOL }, user)).json().data;
@@ -319,6 +319,20 @@ describe('автоотклики приложению', () => {
     h.approve();
     expect((await h.post('/api/v1/candidate/automation/emergency-pause', {}, 'flagged.test')).statusCode).toBe(200);
     expect((await h.claim()).task).toBeNull();
+  });
+
+  it('кандидат отправляет сам: отклик выходит из очереди, а начатый приложением мешает нажать', async () => {
+    const h = await setup({ usernames: ['flagged.test', 'other.test'] });
+    const TAKEN = '/api/v1/candidate/b640/auto-apply/taken';
+    h.approve();
+    expect((await h.post(TAKEN, {}, 'flagged.test')).statusCode).toBe(400);
+    expect((await h.post(TAKEN, { vacancyId: 'c1' }, 'other.test')).json().data).toEqual({ taken: true });
+    const { task } = await h.claim();
+    const busy = await h.post(TAKEN, { vacancyId: 'c1' }, 'flagged.test');
+    expect([busy.statusCode, busy.json().error.code]).toEqual([409, 'auto_apply_running']);
+    await h.post(resultUrl(task.taskId), { outcome: 'failed', failureCode: 'apply_running' }, 'flagged.test');
+    expect((await h.post(TAKEN, { vacancyId: 'c1' }, 'flagged.test')).json().data).toEqual({ taken: true });
+    expect(h.repository.getQueueItem(h.candidateId, h.item.id)?.status).toBe('removed');
   });
 
   it('чужое задание и лишние поля не принимаются', async () => {

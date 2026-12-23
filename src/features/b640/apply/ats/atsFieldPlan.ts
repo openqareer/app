@@ -54,6 +54,11 @@ export interface PlanContext {
   readonly host: string;
   readonly mandateAccepted: boolean;
   readonly now: Date;
+  /**
+   * B922: форма уходит без нажатия кандидата. Из согласий ставится только обязательная галочка об
+   * обработке данных для этого отклика; за кандидата не отвечаем и отказом.
+   */
+  readonly automatic?: boolean;
 }
 
 export type Category =
@@ -72,6 +77,20 @@ const PROCESSING =
 /** Своё согласие на обработку, а не только слова о данных в просьбе о рассылке или хранении. */
 const OWN_PROCESSING =
   /privacy (policy|notice|statement)|data protection|gdpr|processing of (my|your)|обработк|политик\S* конфиденциальности/i;
+/**
+ * Согласие шире обработки данных для отклика: третьи лица, условия сайта, проверки, особые данные.
+ * И отказ от обработки: галочка под ним значила бы обратное.
+ */
+const BEYOND_PROCESSING =
+  /third[ -]part|partner|affiliate|group compan|subsidiar|\bshar(e|ed|ing)\b|transfer|disclos|terms|conditions|background check|biometric|health|automated decision|profiling|\bsell\b|\bnot\b|n['’]t\b|opt[ -]?out|withdraw|refus|третьи\S* лиц|партн[её]р|групп\S* компаний|переда(ч|ва|ть)|трансгранич|распростран|услови|оферт|пользовательск|биометр|здоров|профилирован|\bcookie|(?<!\p{L})не(?!\p{L})|отказ|отзыв|несоглас/iu;
+
+/** Обязательная галочка только об обработке данных для отклика: её поручено ставить и без нажатия. */
+const isOwnProcessing = (field: AtsField): boolean =>
+  field.kind === 'checkbox' &&
+  field.required &&
+  categoryOf(field) === 'processing' &&
+  !BEYOND_PROCESSING.test(field.label);
+
 /** Рассылку, резерв и хранение отмечают; поле, куда пишут текст, — обычный вопрос. */
 const CHOICES: ReadonlySet<AtsField['kind']> = new Set([
   'checkbox',
@@ -135,6 +154,7 @@ function checkboxStep(field: AtsField, category: Category, context: PlanContext)
   if (category === 'processing') {
     if (!field.required) return null;
     if (!context.mandateAccepted) return { ask: 'consent_needs_mandate' };
+    if (context.automatic && !isOwnProcessing(field)) return { ask: 'optional_consent_required' };
     return { entry: { key: field.key, value: 'true' }, consent: true };
   }
   if (category === 'fact') return { ask: 'fact_needed' };
@@ -164,6 +184,7 @@ function answerStep(field: AtsField, answer: string, context: PlanContext): Step
     if (!field.required && categoryOf(field) !== 'composite') return null;
   }
   if (!agrees) return { entry };
+  if (context.automatic) return { ask: 'optional_consent_required' };
   return context.mandateAccepted ? { entry, consent: true } : { ask: 'consent_needs_mandate' };
 }
 
@@ -179,8 +200,8 @@ export function consentOption(field: AtsField): string | null {
   return asked ? yes[0]!.label : null;
 }
 
-function demographicStep(field: AtsField): Step {
-  const decline = field.options.find((option) => DECLINE.test(option.label));
+function demographicStep(field: AtsField, context: PlanContext): Step {
+  const decline = !context.automatic && field.options.find((option) => DECLINE.test(option.label));
   if (decline) return { entry: { key: field.key, value: decline.label } };
   return field.required ? { ask: 'demographic' } : null;
 }
@@ -188,6 +209,7 @@ function demographicStep(field: AtsField): Step {
 /** Согласие списком: под поручением ставится без отдельного вопроса. */
 function processingStep(field: AtsField, context: PlanContext): Step {
   if (!context.mandateAccepted) return { ask: 'consent_needs_mandate' };
+  if (context.automatic) return field.required ? { ask: 'optional_consent_required' } : null;
   const value = consentOption(field);
   return value ? { entry: { key: field.key, value }, consent: true } : { ask: 'no_answer' };
 }
@@ -211,7 +233,7 @@ function stepFor(
     return field.required ? { ask: 'optional_consent_required' } : null;
   }
   if (category === 'fact') return { ask: 'fact_needed' };
-  if (category === 'demographic') return demographicStep(field);
+  if (category === 'demographic') return demographicStep(field, context);
   if (category === 'processing') return processingStep(field, context);
   const known = identityOf(field, fields, facts);
   if (known) return { entry: { key: field.key, value: known } };
@@ -247,3 +269,13 @@ export function planForm(
   );
   return { entries, questions, consents };
 }
+
+const CONSENT_REASONS: ReadonlySet<AtsQuestionReason> = new Set([
+  'optional_consent_required',
+  'consent_needs_mandate',
+  'unknown_checkbox',
+]);
+
+/** Форма требует согласия, которое даёт только сам кандидат. */
+export const needsConsent = ({ questions }: Pick<AtsPlan, 'questions'>): boolean =>
+  questions.some(({ required, reason }) => required && CONSENT_REASONS.has(reason));
