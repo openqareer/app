@@ -118,7 +118,8 @@ const UPSERT_ENTRY_SQL = `INSERT INTO catalog_entries (
      source_url = excluded.source_url,
      source_name = excluded.source_name,
      published_at = excluded.published_at,
-     last_seen_at = excluded.last_seen_at,
+     last_seen_at = CASE WHEN excluded.last_seen_ms >= catalog_entries.last_seen_ms
+       THEN excluded.last_seen_at ELSE catalog_entries.last_seen_at END,
      source_count = excluded.source_count,
      status = excluded.status,
      place_slug = excluded.place_slug,
@@ -126,7 +127,7 @@ const UPSERT_ENTRY_SQL = `INSERT INTO catalog_entries (
      role_slug = excluded.role_slug,
      role_label = excluded.role_label,
      published_ms = excluded.published_ms,
-     last_seen_ms = excluded.last_seen_ms`;
+     last_seen_ms = max(excluded.last_seen_ms, catalog_entries.last_seen_ms)`;
 
 /**
  * The 32-bit `vacancyKey` of two different clusters can collide (03.11 prod:

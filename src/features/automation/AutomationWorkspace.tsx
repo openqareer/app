@@ -10,6 +10,7 @@ import { AutomationPostsPanel } from './AutomationPostsPanel';
 import { AutomationQueuePanel } from './AutomationQueuePanel';
 import { AutomationRulesPanel } from './AutomationRulesPanel';
 import { AutomationSchedulePanel } from './AutomationSchedulePanel';
+import { platformChoice } from '../b640/responses/model/automationView';
 import { useEscapeLayer } from '../shell/escapeLayers';
 import type { useAutomationController } from './useAutomationController';
 import type { useAutomationData } from './useAutomationData';
@@ -292,6 +293,7 @@ function AutomationScheduleSection(
   return (
     <AutomationSchedulePanel
       schedule={props.snapshot.schedule}
+      platforms={platformChoice(props.snapshot)}
       runtime={props.snapshot.schedulerRuntime}
       busy={props.ui.scheduleBusy}
       message=""
@@ -307,6 +309,7 @@ function AutomationRulesSection(
   return (
     <AutomationRulesPanel
       rules={props.snapshot.settings.rules}
+      platforms={platformChoice(props.snapshot)}
       stopCompanies={props.snapshot.stopCompanies}
       busy={props.ui.rulesBusy}
       message=""

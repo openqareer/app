@@ -10,7 +10,7 @@
  * страниц списков встают в ту же срочную очередь раз в 10 минут: их видит человек.
  *
  * Выжимка пишется при сведении; если текст записи пришёл позже, карточка остаётся без неё. Такую
- * ставит в срочную очередь приход текста (`queueArrivedText`), а прежние у Oracle берёт круг.
+ * переписывает сразу приход текста (`clustersWithArrivedExcerpt`), а прежние у Oracle берёт круг.
  */
 import type { DatabaseSync } from 'node:sqlite';
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
@@ -42,16 +42,11 @@ const HEAD_EVERY_MS = 10 * 60_000;
 const BETWEEN_PASSES_MS = 24 * 60 * 60_000;
 
 /** Склейки записи: заведённая по ней и все, где она участник. */
-const clustersOf = (poolId: string): string[] => [
-  `INSERT OR IGNORE INTO catalog_text_record_dirty (cluster_id)
-    SELECT id FROM vacancy_clusters WHERE id = 'cluster-' || ${poolId}`,
-  `INSERT OR IGNORE INTO catalog_text_record_dirty (cluster_id)
-    SELECT cluster_id FROM vacancy_cluster_keys WHERE kind = 'member' AND key = ${poolId}`,
-];
-
-const markGone = clustersOf('OLD.id')
-  .map((sql) => `\n  ${sql};`)
-  .join('');
+const markGone = `
+  INSERT OR IGNORE INTO catalog_text_record_dirty (cluster_id)
+    SELECT id FROM vacancy_clusters WHERE id = 'cluster-' || OLD.id;
+  INSERT OR IGNORE INTO catalog_text_record_dirty (cluster_id)
+    SELECT cluster_id FROM vacancy_cluster_keys WHERE kind = 'member' AND key = OLD.id;`;
 
 /**
  * Где круг заполняет пустую выжимку у живой записи. Пустых по всем площадкам сотни тысяч
@@ -59,17 +54,6 @@ const markGone = clustersOf('OLD.id')
  */
 const EXCERPT_SWEEP = `e.summary = '' AND (e.cluster_id GLOB 'cluster-ats-oracle*'
   OR e.cluster_id GLOB 'cluster-src-fh-oracle*')`;
-
-/** Текст записи пришёл: её склейки — в срочную очередь. Очередь заводит обслуживание. */
-export function queueArrivedText(database: DatabaseSync, poolId: string): void {
-  const queue = database
-    .prepare(
-      `SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_text_record_dirty'`,
-    )
-    .get();
-  if (!queue) return;
-  for (const sql of clustersOf('?')) database.prepare(sql).run(poolId);
-}
 
 export const CATALOG_TEXT_RECORD_SCHEMA = `
 CREATE TABLE IF NOT EXISTS catalog_text_record_dirty (
@@ -311,6 +295,47 @@ interface Replacer {
 
 type Outcome = 'replaced' | 'dead' | 'kept';
 
+/** Склейка с выжимкой из строки пула; ничего, если в записи нет текста. */
+function withExcerpt(cluster: VacancyCluster, row: unknown): VacancyCluster | undefined {
+  const record = row ? parsed<UnifiedVacancy>((row as { payload: string }).payload) : undefined;
+  const excerpt = record ? excerptOf(record) : '';
+  return excerpt.trim() ? { ...cluster, descriptionSummary: excerpt } : undefined;
+}
+
+/**
+ * Карточки без выжимки, чей показанный текст только что пришёл, — уже с выжимкой. Пишутся сразу:
+ * приход текста чаще, чем разбирается срочная очередь (23.12: +70 склеек в минуту при разборе 25),
+ * и через неё замены снятых и круг по каталогу вставали.
+ */
+export function clustersWithArrivedExcerpt(
+  database: DatabaseSync,
+  poolId: string,
+): VacancyCluster[] {
+  registerPoolText(database);
+  const bare = database
+    .prepare(
+      `SELECT c.cluster_json AS json
+         FROM (SELECT 'cluster-' || ?1 AS id
+               UNION SELECT cluster_id FROM vacancy_cluster_keys WHERE kind = 'member' AND key = ?1) k
+        CROSS JOIN catalog_entries e ON e.cluster_id = k.id AND e.summary = ''
+        CROSS JOIN vacancy_clusters c ON c.id = k.id`,
+    )
+    .all(poolId) as { json: string }[];
+  return bare.flatMap(({ json }) => {
+    const cluster = parsed<VacancyCluster>(json);
+    if (cluster?.status !== 'active') return [];
+    const recordId = textRecordIdOf(cluster);
+    const row = database
+      .prepare(
+        `SELECT ${poolPayload()} AS payload FROM vacancy_pool
+          WHERE id = ?1 AND EXISTS (SELECT 1 FROM vacancy_pool_index
+                                     WHERE id = ?1 AND expired = 0 AND is_active = 1)`,
+      )
+      .get(recordId);
+    return withExcerpt(cluster, row) ?? [];
+  });
+}
+
 /** Карточка без выжимки берёт её из своей же записи; остальное в склейке не меняется. */
 function fillExcerpt(
   { sql, writer }: Replacer,
@@ -318,11 +343,9 @@ function fillExcerpt(
   recordId: string,
 ): Outcome {
   if (!sql.bare.get(cluster.id)) return 'kept';
-  const row = sql.payload.get(recordId) as { payload: string } | undefined;
-  const record = row ? parsed<UnifiedVacancy>(row.payload) : undefined;
-  const excerpt = record ? excerptOf(record) : '';
-  if (!excerpt.trim()) return 'kept';
-  writer.retargetClusterText({ ...cluster, descriptionSummary: excerpt });
+  const filled = withExcerpt(cluster, sql.payload.get(recordId));
+  if (!filled) return 'kept';
+  writer.retargetClusterText(filled);
   return 'replaced';
 }
 

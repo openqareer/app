@@ -3104,6 +3104,18 @@ msgid "Неверный запрос."
 msgstr "Invalid request."
 
 #. js-lingui-explicit-id
+msgid "Отклик на эту вакансию уже отправляется."
+msgstr "An application for this job is already being sent."
+
+#. js-lingui-explicit-id
+msgid "Отклик не подтверждён"
+msgstr "Application not confirmed"
+
+#. js-lingui-explicit-id
+msgid "Отклик отправлен"
+msgstr "Application sent"
+
+#. js-lingui-explicit-id
 msgid "Настройка не сохранилась."
 msgstr "The setting wasn’t saved."
 
@@ -3630,6 +3642,10 @@ msgstr "Check the limits, pauses and sending hours."
 #. js-lingui-explicit-id
 msgid "Проверьте фильтры журнала."
 msgstr "Check the log filters."
+
+#. js-lingui-explicit-id
+msgid "Сайт работодателя"
+msgstr "Employer site"
 
 #. js-lingui-explicit-id
 msgid "Снято вами"
@@ -4406,10 +4422,6 @@ msgstr "You’ve used today’s hh.ru applications. You can continue tomorrow."
 #. js-lingui-explicit-id
 msgid "Не указана вакансия."
 msgstr "No job specified."
-
-#. js-lingui-explicit-id
-msgid "Отклик на эту вакансию уже отправляется."
-msgstr "An application for this job is already being sent."
 
 #. js-lingui-explicit-id
 msgid "Отправить отклик"
@@ -7904,8 +7916,8 @@ msgid "Отозвать согласие на цифровой след?"
 msgstr "Withdraw consent for online presence?"
 
 #. js-lingui-explicit-id
-msgid "Отправлять одобренные вами отклики"
-msgstr "Send the applications you’ve approved"
+msgid "Отправлять отклики от вашего имени"
+msgstr "Send applications on your behalf"
 
 #. js-lingui-explicit-id
 msgid "Подключённый профиль"
@@ -9608,10 +9620,6 @@ msgid "Ответы анкеты"
 msgstr "Form answers"
 
 #. js-lingui-explicit-id
-msgid "Отклик отправлен"
-msgstr "Application sent"
-
-#. js-lingui-explicit-id
 msgid "Открыть вакансию на сайте"
 msgstr "Open the job on the site"
 
@@ -9810,10 +9818,6 @@ msgstr "Your application wasn’t sent: the submit button on {host} didn’t wor
 #. js-lingui-explicit-id
 msgid "Отклик не отправлен. Повторите."
 msgstr "Your application wasn’t sent. Try again."
-
-#. js-lingui-explicit-id
-msgid "Отклик не подтверждён"
-msgstr "Application not confirmed"
 
 #. js-lingui-explicit-id
 msgid "Открыть форму"
@@ -18968,6 +18972,10 @@ msgid "{company}: вакансия в другом городе, отклик н
 msgstr "{company}: the job is in another city, application not sent"
 
 #. js-lingui-explicit-id
+msgid "{company}: на сайте нужен вход, отклик не отправлен"
+msgstr "{company}: the site requires signing in, application not sent"
+
+#. js-lingui-explicit-id
 msgid "{company}: отклик не отправлен"
 msgstr "{company}: application not sent"
 
@@ -18994,6 +19002,14 @@ msgstr "{company}: the employer has questions for you, application not sent"
 #. js-lingui-explicit-id
 msgid "{company}: резюме скрыто на hh.ru, отклик не отправлен"
 msgstr "{company}: your resume is hidden on hh.ru, application not sent"
+
+#. js-lingui-explicit-id
+msgid "{company}: сайт просит пройти проверку, отклик не отправлен"
+msgstr "{company}: the site asks you to pass a check, application not sent"
+
+#. js-lingui-explicit-id
+msgid "{company}: сайт работодателя не подтвердил отклик, проверьте его"
+msgstr "{company}: the employer’s site didn’t confirm your application, please check it"
 
 #. js-lingui-explicit-id
 msgid "{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} отправки: откройте приложение на компьютере"
@@ -19034,6 +19050,14 @@ msgstr "Switch LinkedIn to English to continue auto-apply there"
 #. js-lingui-explicit-id
 msgid "Выберите резюме hh.ru для автооткликов"
 msgstr "Choose an hh.ru resume for auto-apply"
+
+#. js-lingui-explicit-id
+msgid "Обновите приложение OpenQareer, чтобы автоотклики продолжились"
+msgstr "Update the OpenQareer app to continue auto-apply"
+
+#. js-lingui-explicit-id
+msgid "Сайты работодателей"
+msgstr "Employer sites"
 
 #. js-lingui-explicit-id
 msgid "Запись из приложения есть, {duration}."
@@ -22760,8 +22784,16 @@ msgid "Платформа помогает направлять согласов
 msgstr "The platform helps you send approved applications to the jobs you choose and refresh the date of your resume on job sites."
 
 #. js-lingui-explicit-id
+msgid "Поручаю OpenQareer направлять от моего имени отклики на hh, LinkedIn и сайтах работодателей: по моей команде, а когда включены автоотклики — по заданным мной правилам, без моего нажатия на каждую вакансию."
+msgstr "I authorize OpenQareer to send applications on my behalf on hh, LinkedIn and employers’ sites: at my command and, when auto-apply is on, under the rules I set, without my pressing a button for each job."
+
+#. js-lingui-explicit-id
 msgid "Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне."
 msgstr "I authorize OpenQareer, at my command, to send an application to the employer I choose and to confirm on my behalf consent to the processing of my data for the review of that application on hh, LinkedIn and the employer’s site; the text is saved and available to me."
+
+#. js-lingui-explicit-id
+msgid "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне."
+msgstr "I authorize OpenQareer to confirm on my behalf consent to the processing of my data for the review of an application and to tick that required box in the employer’s form. Consent to mailings, advertising and the transfer of data to third parties is not given for me. The text of the consent is saved and available to me."
 
 #. js-lingui-explicit-id
 msgid "Проверяем, попадала ли ваша почта в известные утечки данных, чтобы вы успели сменить пароли. Полный адрес и пароль при этом никуда не передаются."

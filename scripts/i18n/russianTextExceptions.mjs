@@ -61,6 +61,7 @@ const REASONS = {
   'значение хранится или сравнивается, на экран идёт перевод': [
     'shared/deviceLabelText.ts#deviceLabelText',
     'src/features/b640/account/tariffGrid.ts#LIMIT_ROWS',
+    'src/features/b640/apply/ats/atsOwnConsent.ts',
     'src/features/b640/apply/ats/atsQuestions.ts#{NO,YES}',
     'src/features/b640/apply/model/choiceModel.ts#optionText',
     'src/features/b640/apply/model/referralModel.ts#NO_RELATION',
@@ -75,6 +76,7 @@ const REASONS = {
     'shared/resumeBuilder/model.ts#{HEADINGS,jobPeriod}',
     'server/domain/resumeAtsText.ts',
     'src/features/applications/companyReminderDraft.ts',
+    'src/features/b640/apply/ats/atsRun.ts#AUTO_SEND_COMMAND',
     'src/features/b640/apply/ats/atsRun.ts#SEND_COMMAND',
     'src/features/b640/apply/hh/hhDesktop.ts#sectionsOf',
     'src/features/b640/apply/hh/hhHiddenCopy.ts#UNTITLED',

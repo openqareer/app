@@ -45,7 +45,7 @@ export const CONSENT_ROWS: readonly ConsentRow[] = [
   {
     capability: 'actions_on_behalf',
     title: t('Отклики'),
-    line: t('Отправлять одобренные вами отклики'),
+    line: t('Отправлять отклики от вашего имени'),
   },
   {
     capability: 'connection_referrals',

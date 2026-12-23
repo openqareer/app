@@ -24,13 +24,15 @@ beforeEach(() => {
 describe('B922: отклик hh.ru в два шага', () => {
   it('форма заполнена, сервер подтвердил — отправка нажимается один раз', async () => {
     bridge.invokeDesktopCommand.mockResolvedValueOnce({ outcome: 'ready' }).mockResolvedValueOnce({ outcome: 'sent' });
+    const asked: unknown[] = [];
     const maySend = vi.fn(async () => {
-      expect(phases()).toEqual(['fill']);
+      asked.push(phases());
       return true;
     });
 
     expect(await sendHhTask(task, maySend)).toEqual({ outcome: 'sent' });
-    expect(maySend).toHaveBeenCalledOnce();
+    // Сервер спрошен перед «Откликнуться» и ещё раз перед отправкой заполненной формы.
+    expect(asked).toEqual([[], ['fill']]);
     expect(bridge.invokeDesktopCommand.mock.calls).toEqual([
       ['run_hh_apply', { request: { ...request, phase: 'fill' } }],
       ['run_hh_apply', { request: { ...request, phase: 'submit' } }],
@@ -42,8 +44,17 @@ describe('B922: отклик hh.ru в два шага', () => {
   it.each([
     ['кандидат отозвал согласие', async () => false],
     ['сервер не ответил', async () => Promise.reject(new Error('сеть'))],
-  ])('%s, пока форма заполнялась: отправка не нажимается', async (_name, maySend) => {
+  ])('%s до первого нажатия: вакансия не открывается', async (_name, maySend) => {
+    expect(await sendHhTask(task, maySend)).toEqual({ outcome: 'failed', failureCode: 'not_started' });
+    expect(bridge.invokeDesktopCommand).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['кандидат отозвал согласие', async () => false],
+    ['сервер не ответил', async () => Promise.reject(new Error('сеть'))],
+  ])('%s, пока форма заполнялась: отправка не нажимается', async (_name, second) => {
     bridge.invokeDesktopCommand.mockResolvedValue({ outcome: 'ready' });
+    const maySend = vi.fn<() => Promise<boolean>>(second).mockResolvedValueOnce(true);
     expect(await sendHhTask(task, maySend)).toEqual({ outcome: 'failed', failureCode: 'not_started' });
     expect(phases()).toEqual(['fill']);
   });
@@ -52,7 +63,7 @@ describe('B922: отклик hh.ru в два шага', () => {
     bridge.invokeDesktopCommand.mockResolvedValue({ outcome: 'sent' });
     const maySend = vi.fn(async () => true);
     expect(await sendHhTask(task, maySend)).toEqual({ outcome: 'sent', failureCode: 'sent_without_letter' });
-    expect(maySend).not.toHaveBeenCalled();
+    expect(maySend).toHaveBeenCalledOnce();
     expect(phases()).toEqual(['fill']);
   });
 
@@ -62,7 +73,7 @@ describe('B922: отклик hh.ru в два шага', () => {
       bridge.invokeDesktopCommand.mockResolvedValue(report);
       const maySend = vi.fn(async () => true);
       expect(await sendHhTask(task, maySend)).toEqual(report);
-      expect(maySend).not.toHaveBeenCalled();
+      expect(maySend).toHaveBeenCalledOnce();
       expect(phases()).toEqual(['fill']);
     },
   );

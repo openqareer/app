@@ -153,6 +153,25 @@ fn open_reports_an_existing_response_without_clicking() {
 }
 
 #[test]
+fn the_look_before_the_press_never_presses() {
+    let page = |rest: &str, user: &str| format!("{NARROW_HEADER}{}{rest}", state(user));
+    let archived = r#"<div data-qa="vacancy-title-archived-text">В архиве</div>"#;
+    for (html, setup, code) in [
+        (page(RESPONSE_BUTTON, "applicant"), LIVE_BUTTON, "can_open"),
+        (page(RESPONSE_BUTTON, "applicant"), "", "page_not_ready"),
+        (page(RESPONSE_BUTTON, "anonymous"), "", "not_signed_in"),
+        (page(archived, "applicant"), "", "vacancy_closed"),
+    ] {
+        let looks = [ready_script("77"), ready_script("77")];
+        let Some(result) = run(&html, setup, &looks) else {
+            return;
+        };
+        assert_eq!(codes(&result), [code, code], "{html}");
+        assert_eq!(result["clicks"], json!([]));
+    }
+}
+
+#[test]
 fn a_response_taken_at_the_first_press_is_ours() {
     let html = format!(
         r#"{NARROW_HEADER}{}<button data-qa="vacancy-response-link-top">Откликнуться</button>"#,

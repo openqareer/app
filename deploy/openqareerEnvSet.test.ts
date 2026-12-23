@@ -276,6 +276,7 @@ describe('openqareer-env-set: дозаполнение текстов (B891)', (
     'OPENQAREER_TEXT_FILL',
     'OPENQAREER_TEXT_FETCH_THREAD',
     'OPENQAREER_BOARD_FETCH_THREAD',
+    'OPENQAREER_POOL_REWRITE_UNCHANGED',
   ])('флаг %s принимает только on и off', (key) => {
     const file = fresh();
     for (const value of ['on', 'off']) {

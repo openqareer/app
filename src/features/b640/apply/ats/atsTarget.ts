@@ -1,19 +1,8 @@
 import type { ManualApplyReason } from '../../../../../shared/manualApply';
 import type { ApplyChannel, ApplyTarget } from '../../../../../shared/applyTarget';
+import { knownAtsForm, parseHttpsUrl, type AtsAddress } from '../../../../../shared/atsForm';
 
-/** B787: площадки, форму которых приложение заполняет само. Точный адрес проверяет приложение. */
-const HOSTS =
-  /^(?:(?:job-)?boards(?:\.eu)?\.greenhouse\.io|jobs\.ashbyhq\.com|jobs(?:\.eu)?\.lever\.co|apply\.workable\.com|jobs\.smartrecruiters\.com|[a-z0-9-]+\.(?:recruitee|teamtailor|pinpointhq|bamboohr)\.com|[a-z0-9-]+\.[a-z]{2}\.teamtailor\.com|[a-z0-9-]+\.breezy\.hr)$/u;
-
-const parse = (value: string | null | undefined): URL | null => {
-  const url = value && URL.canParse(value) ? new URL(value) : null;
-  return url?.protocol === 'https:' && !url.username && !url.password ? url : null;
-};
-
-export interface AtsAddress {
-  readonly url: string;
-  readonly host: string;
-}
+export type { AtsAddress };
 
 /** Площадки со своим путём отклика: hh.ru из приложения, LinkedIn — своя очередь. */
 const OWN_WAY: ReadonlySet<ApplyChannel> = new Set(['hh', 'linkedin']);
@@ -36,15 +25,9 @@ function isEmployerSite({ channel, needsRedirect }: ApplyTarget): boolean {
   return !needsRedirect && !NO_FORM.has(channel);
 }
 
-function knownAddress(value: string | null | undefined): AtsAddress | null {
-  const url = parse(value);
-  // Доску знает сервер: её форма уже в `formUrl`. Параметрам адреса вакансии веры нет.
-  return url && HOSTS.test(url.hostname) ? { url: url.href, host: url.hostname } : null;
-}
-
 function employerSiteAddress(target: ApplyTarget | null | undefined): AtsAddress | null {
   if (!target || !isEmployerSite(target)) return null;
-  const url = parse(target.formUrl);
+  const url = parseHttpsUrl(target.formUrl);
   return url ? { url: url.href, host: url.hostname } : null;
 }
 
@@ -53,8 +36,7 @@ export function atsAddressOf(
   target: ApplyTarget | null | undefined,
   url: string | null,
 ): AtsAddress | null {
-  const formUrl = target && !target.needsRedirect ? target.formUrl : null;
-  return knownAddress(formUrl) ?? knownAddress(url) ?? employerSiteAddress(target);
+  return knownAtsForm(target, url) ?? employerSiteAddress(target);
 }
 
 /**

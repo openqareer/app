@@ -773,6 +773,9 @@
 "Исход отклика не записался.":["The application result wasn’t recorded."],\
 "Исход отклика уже записан.":["The result of this application is already saved."],\
 "Неверный запрос.":["Invalid request."],\
+"Отклик на эту вакансию уже отправляется.":["An application for this job is already being sent."],\
+"Отклик не подтверждён":["Application not confirmed"],\
+"Отклик отправлен":["Application sent"],\
 "Настройка не сохранилась.":["The setting wasn’t saved."],\
 "реестр компаний":["company registry"],\
 "добавлено вами":["added by you"],\
@@ -905,6 +908,7 @@
 "Подготовлено":["Prepared"],\
 "Проверьте лимиты, паузы и окна отправки.":["Check the limits, pauses and sending hours."],\
 "Проверьте фильтры журнала.":["Check the log filters."],\
+"Сайт работодателя":["Employer site"],\
 "Снято вами":["Removed by you"],\
 "Требуется новое одобрение":["New approval needed"],\
 "Требуется согласие на автоотклики":["Auto-apply consent needed"],\
@@ -1099,7 +1103,6 @@
 "На hh.ru по этому адресу другая вакансия. Отклик не отправлен.":["This hh.ru link leads to a different job. Your application wasn’t sent."],\
 "На сегодня отклики через hh.ru закончились. Завтра можно продолжить.":["You’ve used today’s hh.ru applications. You can continue tomorrow."],\
 "Не указана вакансия.":["No job specified."],\
-"Отклик на эту вакансию уже отправляется.":["An application for this job is already being sent."],\
 "Отправить отклик":["Send application"],\
 "Подтвердите отклик и выберите резюме.":["Confirm the application and choose a resume."],\
 "Резюме hh.ru не прочитались. Повторите.":["Couldn’t read your hh.ru resumes. Try again."],\
@@ -1973,7 +1976,7 @@
 "остановлены":["stopped"],\
 "Отклики":["Applications"],\
 "Отозвать согласие на цифровой след?":["Withdraw consent for online presence?"],\
-"Отправлять одобренные вами отклики":["Send the applications you’ve approved"],\
+"Отправлять отклики от вашего имени":["Send applications on your behalf"],\
 "Подключённый профиль":["Connected profile"],\
 "Показывать знакомого у вакансии и в «Хочу в компанию»":["Show your contacts on jobs and in Target companies"],\
 "Посредник для других кандидатов":["Intros for other candidates"],\
@@ -2399,7 +2402,6 @@
 "одобрено":["approved"],\
 "одобрено {day}":["approved ",["day"]],\
 "Ответы анкеты":["Form answers"],\
-"Отклик отправлен":["Application sent"],\
 "Открыть вакансию на сайте":["Open the job on the site"],\
 "Отправлен {via}":["Sent ",["via"]],\
 "Отправлять из приложения":["Send from the app"],\
@@ -2450,7 +2452,6 @@
 "Ответы · {count}":["Answers · ",["count"]],\
 "Отклик не отправлен: кнопка отправки на {host} не сработала. Повторите.":["Your application wasn’t sent: the submit button on ",["host"]," didn’t work. Try again."],\
 "Отклик не отправлен. Повторите.":["Your application wasn’t sent. Try again."],\
-"Отклик не подтверждён":["Application not confirmed"],\
 "Открыть форму":["Open the form"],\
 "Отправлено · {host}":["Sent · ",["host"]],\
 "Отправлено {day}, {time} · {host}":["Sent ",["day"],", ",["time"]," · ",["host"]],\
@@ -4739,6 +4740,7 @@
 "{company}: LinkedIn не подтвердил отклик, проверьте его в LinkedIn":[["company"],": LinkedIn didn’t confirm your application, check it on LinkedIn"],\
 "{company}: в форме нужно ваше согласие, отклик не отправлен":[["company"],": the form needs your consent, application not sent"],\
 "{company}: вакансия в другом городе, отклик не отправлен":[["company"],": the job is in another city, application not sent"],\
+"{company}: на сайте нужен вход, отклик не отправлен":[["company"],": the site requires signing in, application not sent"],\
 "{company}: отклик не отправлен":[["company"],": application not sent"],\
 "{company}: отклик не подтверждён, hh.ru просит пройти проверку":[["company"],": application not confirmed, hh.ru asks you to pass a check"],\
 "{company}: отклик не подтверждён, войдите в hh.ru":[["company"],": application not confirmed, sign in to hh.ru"],\
@@ -4746,6 +4748,8 @@
 "{company}: письмо ждёт вашего одобрения, всего писем: {count}":[["company"],": cover letter is waiting for your approval, ",["count"]," in total"],\
 "{company}: работодатель просит ответить на вопросы, отклик не отправлен":[["company"],": the employer has questions for you, application not sent"],\
 "{company}: резюме скрыто на hh.ru, отклик не отправлен":[["company"],": your resume is hidden on hh.ru, application not sent"],\
+"{company}: сайт просит пройти проверку, отклик не отправлен":[["company"],": the site asks you to pass a check, application not sent"],\
+"{company}: сайт работодателя не подтвердил отклик, проверьте его":[["company"],": the employer’s site didn’t confirm your application, please check it"],\
 "{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} отправки: откройте приложение на компьютере":[["count","plural",{"one":["#"," application is"],"other":["#"," applications are"]}]," waiting to be sent: open the app on your computer"],\
 "{count, plural, one {На # последний автоотклик} few {На # последних автоотклика} many {На # последних автооткликов} other {На # последних автоотклика}} пока нет ответа":[["count","plural",{"one":["No reply yet to your last ","#"," automatic application"],"other":["No reply yet to your last ","#"," automatic applications"]}]],\
 "LinkedIn просит пройти проверку":["LinkedIn asks you to pass a check"],\
@@ -4756,6 +4760,8 @@
 "Войдите в LinkedIn, чтобы автоотклики там продолжились":["Sign in to LinkedIn to continue auto-apply there"],\
 "Выберите в LinkedIn английский язык, чтобы автоотклики там продолжились":["Switch LinkedIn to English to continue auto-apply there"],\
 "Выберите резюме hh.ru для автооткликов":["Choose an hh.ru resume for auto-apply"],\
+"Обновите приложение OpenQareer, чтобы автоотклики продолжились":["Update the OpenQareer app to continue auto-apply"],\
+"Сайты работодателей":["Employer sites"],\
 "Запись из приложения есть, {duration}.":["There’s a recording from the app, ",["duration"],"."],\
 "Запись из файла есть, {duration}.":["There’s an uploaded recording, ",["duration"],"."],\
 "Вакансия на {platform}":["View job on ",["platform"]],\
@@ -5687,7 +5693,9 @@
 "Платформа не публикует записи, не отправляет сообщения и не направляет заявки в контакты от вашего имени без вашего прямого подтверждения.":["The platform does not publish posts, send messages or send connection requests on your behalf without your explicit confirmation."],\
 "Платформа периодически проверяет актуальность данных вашего профиля в подключённой профессиональной сети по согласованному рабочему графику.":["The platform periodically checks that your profile data in the connected professional network is up to date, on an agreed working schedule."],\
 "Платформа помогает направлять согласованные отклики на выбранные вами вакансии и обновлять дату актуальности резюме на карьерных площадках.":["The platform helps you send approved applications to the jobs you choose and refresh the date of your resume on job sites."],\
+"Поручаю OpenQareer направлять от моего имени отклики на hh, LinkedIn и сайтах работодателей: по моей команде, а когда включены автоотклики — по заданным мной правилам, без моего нажатия на каждую вакансию.":["I authorize OpenQareer to send applications on my behalf on hh, LinkedIn and employers’ sites: at my command and, when auto-apply is on, under the rules I set, without my pressing a button for each job."],\
 "Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне.":["I authorize OpenQareer, at my command, to send an application to the employer I choose and to confirm on my behalf consent to the processing of my data for the review of that application on hh, LinkedIn and the employer’s site; the text is saved and available to me."],\
+"Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.":["I authorize OpenQareer to confirm on my behalf consent to the processing of my data for the review of an application and to tick that required box in the employer’s form. Consent to mailings, advertising and the transfer of data to third parties is not given for me. The text of the consent is saved and available to me."],\
 "Проверяем, попадала ли ваша почта в известные утечки данных, чтобы вы успели сменить пароли. Полный адрес и пароль при этом никуда не передаются.":["We check whether your email has appeared in known data breaches, so you can change your passwords in time. Your full address and password are never sent anywhere."],\
 "Смотрим старые сохранённые версии выбранных вами страниц: в них остаётся то, что вы уже удалили или исправили.":["We look at old saved versions of the pages you choose: they still hold what you have since deleted or corrected."],\
 "Учётные данные и сессионные параметры хранятся в зашифрованном виде и никогда не передаются третьим лицам.":["Credentials and session data are stored encrypted and are never shared with third parties."],\

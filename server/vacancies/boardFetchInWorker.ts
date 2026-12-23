@@ -115,14 +115,15 @@ export function createBoardChannel(host: BoardChannelHost) {
   return {
     fetch: (source: VacancySourceConfig, query?: string): Promise<BoardReading> =>
       runRemote((signal) => ask(source, query, signal)),
-    onMessage(reply: BoardReply): void {
+    /** `late` — от уже снятого потока: сообщения доходят и после снятия. */
+    onMessage(reply: BoardReply, late = false): void {
+      if (late) return gates.handleLate(reply);
       heardAt = Date.now();
       if (reply.kind === 'board-done' || reply.kind === 'board-failed') reads.answer(reply);
       else gates.handle(reply);
     },
-    /** `countLoss: false` — поток снят из-за медленного текста: доски перечитываются, но это не их потеря. */
-    onLost(reason: string, countLoss: boolean): void {
-      if (countLoss) losses += 1;
+    onLost(reason: string): void {
+      losses += 1;
       failAll(() => new BoardThreadLost(reason));
     },
     /** Остановка службы: недочитанное — не ошибка площадки и не пустой список. */

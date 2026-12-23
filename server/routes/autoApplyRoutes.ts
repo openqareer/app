@@ -1,6 +1,13 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import type { AutoApplyPlatform, AutoApplyState, AutoApplyStop, AutoApplyWaiting } from '../../shared/autoApply';
+import {
+  AUTO_APPLY_OUTDATED,
+  AUTO_APPLY_PROTOCOL,
+  type AutoApplyPlatform,
+  type AutoApplyState,
+  type AutoApplyStop,
+  type AutoApplyWaiting,
+} from '../../shared/autoApply';
 import { HH_APPLY_OUTCOMES } from '../../shared/hhCandidateSession';
 import { t } from '../../shared/i18n/t';
 import { isValidTimezone } from '../../shared/timezoneUtils';
@@ -24,9 +31,15 @@ type Bound = RouteDeps & {
   readonly automation: SqliteCandidateAutomationRepository;
 };
 
-const PLATFORMS = ['hh', 'linkedin'] as const satisfies readonly AutoApplyPlatform[];
-/** Приложение называет площадки, на которые умеет отправлять; без списка — только hh.ru. */
-const claimSchema = z.object({ platforms: z.array(z.enum(PLATFORMS)).min(1).max(PLATFORMS.length).optional() }).strict().nullish();
+const PLATFORMS = ['hh', 'linkedin', 'site'] as const satisfies readonly AutoApplyPlatform[];
+/** Приложение называет площадки, на которые умеет отправлять, и версию обмена; без версии оно старое. */
+const claimSchema = z
+  .object({
+    platforms: z.array(z.enum(PLATFORMS)).min(1).max(PLATFORMS.length).optional(),
+    protocol: z.number().int().min(1).max(1_000).optional(),
+  })
+  .strict()
+  .nullish();
 const taskParams = z.object({ taskId: z.string().uuid() });
 const resultSchema = z
   .object({
@@ -36,6 +49,10 @@ const resultSchema = z
     claimId: z.string().datetime().optional(),
   })
   .strict();
+const vacancyId = z.string().min(1).max(200);
+/** `repeat` — кандидат подтвердил, что прежний отклик не ушёл. */
+const takenSchema = z.object({ vacancyId, repeat: z.literal(true).optional() }).strict();
+const byHandSchema = z.object({ vacancyId, sent: z.boolean() }).strict();
 const checkSchema = z.object({ claimId: z.string().datetime() }).strict();
 
 interface Who {
@@ -77,7 +94,8 @@ const claimTask = async (deps: Bound, request: FastifyRequest, reply: FastifyRep
     return sendError(reply, request, 400, 'invalid_auto_apply_claim', t('Неверный запрос.'), false);
   }
   await followTimezone(deps, who);
-  const claim = await deps.autoApply.claim(who.candidateId, new Date(), body.data?.platforms);
+  const isOutdated = (body.data?.protocol ?? 1) < AUTO_APPLY_PROTOCOL;
+  const claim = await deps.autoApply.claim(who.candidateId, new Date(), body.data?.platforms, isOutdated);
   if (claim.task) request.log.info({ taskId: claim.task.taskId, platform: claim.task.platform }, 'auto-apply-claimed');
   return { data: claim, meta: { requestId: request.id } };
 };
@@ -111,6 +129,38 @@ const settleTask = async (deps: Bound, request: FastifyRequest, reply: FastifyRe
   return { data: { recorded: true }, meta: { requestId: request.id } };
 };
 
+/** Кандидат отправляет форму работодателя сам: из очереди этот отклик второй раз не уйдёт. */
+const takeByHand = async (deps: Bound, request: FastifyRequest, reply: FastifyReply) => {
+  const who = await candidateOf(deps, request, reply);
+  if (!who) return reply;
+  const body = takenSchema.safeParse(request.body);
+  if (!body.success) {
+    return sendError(reply, request, 400, 'invalid_auto_apply_taken', t('Неверный запрос.'), false);
+  }
+  const take = deps.autoApply.takeByHand(who.candidateId, body.data.vacancyId, body.data.repeat);
+  if (take === 'unknown') {
+    return sendError(reply, request, 409, 'auto_apply_unconfirmed', t('Отклик не подтверждён'), false);
+  }
+  if (take === 'sent') {
+    return sendError(reply, request, 409, 'auto_apply_sent', t('Отклик отправлен'), false);
+  }
+  if (take === 'running') {
+    return sendError(reply, request, 409, 'auto_apply_running', t('Отклик на эту вакансию уже отправляется.'), true);
+  }
+  return { data: { taken: true }, meta: { requestId: request.id } };
+};
+
+const settleByHand = async (deps: Bound, request: FastifyRequest, reply: FastifyReply) => {
+  const who = await candidateOf(deps, request, reply);
+  if (!who) return reply;
+  const body = byHandSchema.safeParse(request.body);
+  if (!body.success) {
+    return sendError(reply, request, 400, 'invalid_auto_apply_taken', t('Неверный запрос.'), false);
+  }
+  deps.autoApply.settleByHand(who.candidateId, body.data.vacancyId, body.data.sent);
+  return { data: { recorded: true }, meta: { requestId: request.id } };
+};
+
 /** Что показать в «Откликах»; `null` — автоотклики из приложения этому кандидату не включены. */
 export type AutoApplyStateReader = (candidateId: string, username: string | null | undefined) => AutoApplyState | null;
 
@@ -129,6 +179,8 @@ export function registerAutoApplyRoutes(
   // Приложение спрашивает раз в минуту; порог ловит только сбойный цикл.
   const limit = { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } };
   app.post(`${base}/claim`, limit, withDeps(bound, claimTask));
+  app.post(`${base}/taken`, limit, withDeps(bound, takeByHand));
+  app.post(`${base}/taken/result`, limit, withDeps(bound, settleByHand));
   app.post(`${base}/:taskId/check`, limit, withDeps(bound, checkTask));
   app.post(`${base}/:taskId/result`, limit, withDeps(bound, settleTask));
   return (candidateId, username) =>
@@ -141,6 +193,7 @@ const STEP_CODES: ReadonlySet<string> = new Set([
   'max_plan_required',
   'not_signed_in',
   'quota_exhausted',
+  AUTO_APPLY_OUTDATED,
 ]);
 
 const step = (code: string): AutoApplyStop => ({ code, company: null, applicationId: null });

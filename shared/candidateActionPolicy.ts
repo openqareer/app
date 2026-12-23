@@ -8,11 +8,13 @@ export const CANDIDATE_ACTION_PAUSE_MAX_MS = 30_000;
 const PLATFORM_ACTION_DOMAINS = {
   hh: ['hh.ru', 'www.hh.ru'],
   linkedin: ['linkedin.com', 'www.linkedin.com'],
-} as const;
+  // Форму работодателя открывает только приложение: сервер туда не ходит.
+  site: [],
+} as const satisfies Record<CandidateActionPlatform, readonly string[]>;
 
 /** Allow HTTPS targets only on the platform the candidate explicitly chose. */
 export function isAllowedCandidateActionTarget(
-  platform: 'hh' | 'linkedin',
+  platform: CandidateActionPlatform,
   targetUrl: string,
 ): boolean {
   try {
@@ -116,7 +118,9 @@ export interface CandidateActionUsageSummary {
   readonly lastHhBoostAt: string | null;
 }
 
-export type CandidateActionKind = 'hh_apply' | 'hh_resume_boost' | 'linkedin_easy_apply';
+export type CandidateActionKind = 'hh_apply' | 'hh_resume_boost' | 'linkedin_easy_apply' | 'site_apply';
+/** `site` — форма работодателя (B922). */
+export type CandidateActionPlatform = 'hh' | 'linkedin' | 'site';
 
 export type CandidateLinkedinSafetyStopReason =
   | 'challenge_required'
