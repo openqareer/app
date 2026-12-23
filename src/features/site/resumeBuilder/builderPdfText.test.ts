@@ -8,14 +8,22 @@ vi.mock('../../workspace/pdfResume', () => ({ extractPdfResume: vi.fn() }));
 
 const extract = vi.mocked(extractPdfResume);
 const read = (text: string) => ({ text }) as ExtractedPdfResume;
-const file = new File(['%PDF-1.7'], 'cv.pdf', { type: 'application/pdf' });
+const file = new File(['%PDF-1.7 /Creator (OpenQareer)'], 'cv.pdf', { type: 'application/pdf' });
+const foreign = new File(['%PDF-1.7 /Creator (Word)'], 'cv.pdf', { type: 'application/pdf' });
 
 afterEach(() => {
   extract.mockReset();
 });
 
 describe('B919: текст PDF для конструктора', () => {
-  it('нерусский файл перечитывается быстрым движком', async () => {
+  it('чужой файл читается как раньше, один раз', async () => {
+    extract.mockResolvedValue(read('Berufserfahrung'));
+
+    await expect(builderPdfText(foreign)).resolves.toBe('Berufserfahrung');
+    expect(extract).toHaveBeenCalledTimes(1);
+  });
+
+  it('свой нерусский файл перечитывается быстрым движком', async () => {
     extract
       .mockResolvedValueOnce(read('Berufserfahrung\nNordhafen GmbH\nHamburg'))
       .mockResolvedValueOnce(read('**Nordhafen GmbH** Hamburg'));
