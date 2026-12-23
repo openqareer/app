@@ -54,6 +54,7 @@ import { registerVacancyRoutes } from './routes/vacancyRoutes';
 import { registerCompanyRoutes } from './routes/companiesRoute';
 import { registerVacancyCatalogLanguageRoutes } from './routes/vacancyCatalogLanguageRoutes';
 import { registerVacancyCatalogRoutes } from './routes/vacancyCatalogRoutes';
+import { registerCatalogResolveRoute } from './routes/catalogResolveRoute';
 import { registerDesktopDownloadRoutes } from './routes/desktopDownloadRoutes';
 import { inLanguage, registerRequestLanguage } from './i18n/requestLanguage';
 import { registerErrorHandler, registerStaticDelivery } from './routes/runtime';
@@ -412,6 +413,7 @@ async function registerApiRoutes(
   await registerCompanyRoutes(app);
   // Публичный каталог вакансий: без сессии, HTML собирается на запросе (B209).
   registerVacancyCatalogRoutes(app, deps);
+  registerCatalogResolveRoute(app, deps);
   registerVacancyCatalogLanguageRoutes(app, deps);
   registerDesktopDownloadRoutes(app, deps);
   registerReputationAuditRoutes(app, deps);

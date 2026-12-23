@@ -118,7 +118,7 @@ function phoneFilters(state: SearchState): string {
   );
 }
 
-/** Тексты и адрес для `oq-vacancy-search-9.js`; у русского скрипта они свои. */
+/** Тексты и адрес для `oq-vacancy-search-11.js`; у русского скрипта они свои. */
 function languageData(): string {
   const code = catalogLanguage();
   if (!code) return '';

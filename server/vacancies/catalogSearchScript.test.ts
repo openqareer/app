@@ -5,13 +5,16 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setTranslatorSource } from '../../shared/i18n/t';
 import { inLanguage, languageTranslator, requestLanguage } from '../i18n/requestLanguage';
+import { searchAsked } from '../routes/catalogResolveRoute';
 import { searchForm, type SearchState } from './catalogListingSearch';
+import { resolveSearch, type SearchCatalog } from './catalogSearchResolve';
 import type { CatalogPage } from './vacancyCatalogPage';
+import type { CatalogSearchIndex, SearchEntry } from './vacancyCatalogSearch';
 
 setTranslatorSource(() => languageTranslator(requestLanguage()));
 afterEach(() => vi.useRealTimers());
 
-const INDEX = {
+const INDEX: CatalogSearchIndex = {
   cities: [
     ['paris', 'Paris', 9259],
     ['sao-paulo', 'São Paulo', 873],
@@ -24,17 +27,18 @@ const INDEX = {
 };
 
 const VARIANTS = [
-  { name: 'русская страница', language: 'ru', script: 8, base: '/vacancies' },
-  { name: 'другой язык', language: 'fr', script: 9, base: '/fr/vacancies' },
+  { name: 'русская страница', language: 'ru', script: 10, base: '/vacancies' },
+  { name: 'другой язык', language: 'fr', script: 11, base: '/fr/vacancies' },
 ] as const;
 
 type Variant = (typeof VARIANTS)[number];
 
 interface Network {
-  /** Адреса списков, которые уводят в другое место. */
+  /** Списки, которых на сервере нет. */
   readonly moved?: readonly string[];
-  /** Сервер не отвечает на HEAD или на список подсказок; `down` — список не получить вовсе. */
-  readonly head?: 'hang';
+  /** Ответ «куда вести» не приходит; `down` — сервер недоступен. */
+  readonly resolve?: 'hang' | 'down';
+  /** Список подсказок грузится бесконечно или не грузится вовсе. */
   readonly index?: 'hang' | 'down';
   /** Свой список подсказок вместо общего. */
   readonly data?: typeof INDEX;
@@ -47,14 +51,27 @@ async function mount(variant: Variant, state: SearchState = {}, network: Network
   document.body.innerHTML = form;
   const assign = vi.fn();
   const never = () => new Promise<never>(() => {});
-  const fetch = vi.fn(async (url: string, init?: { method?: string }) => {
-    if (init?.method === 'HEAD') {
-      if (network.head === 'hang') return never();
-      return { ok: true, redirected: (network.moved ?? []).includes(url) };
+  const data = network.data ?? INDEX;
+  const spoken = (entry: SearchEntry) => [entry[1], entry[0].replace(/-/g, ' ')];
+  /** Сервер с тем же правилом, что настоящий; свой город профессии — самый большой. */
+  const catalog: SearchCatalog = {
+    index: data,
+    cityNames: spoken,
+    roleNames: variant.language === 'ru' ? spoken : (entry) => [entry[1]],
+    homePlace: (role) => data.roles.find((entry) => entry[0] === role)?.[3],
+    hasList: (place, role) => !(network.moved ?? []).includes(`${variant.base}/${place}/${role}`),
+  };
+  const fetch = vi.fn(async (url: string) => {
+    if (url.startsWith(`${variant.base}/resolve.json?`)) {
+      if (network.resolve === 'hang') return never();
+      if (network.resolve === 'down') throw new Error('offline');
+      const query = Object.fromEntries(new URL(url, 'https://site.test').searchParams);
+      const target = resolveSearch(searchAsked({ query } as never), catalog);
+      return { ok: true, json: async () => target };
     }
     if (network.index === 'hang') return never();
     if (network.index === 'down') throw new Error('offline');
-    return { json: async () => network.data ?? INDEX };
+    return { json: async () => data };
   });
   const source = readFileSync(
     join(process.cwd(), `public/assets/oq-vacancy-search-${variant.script}.js`),
@@ -211,26 +228,36 @@ describe.each(VARIANTS)('поиск каталога: $name', (variant) => {
     expect(page.options('role').join()).toContain('Analista fiscal');
   });
 
-  it('сервер молчит на HEAD: через 2 секунды обычный переход', async () => {
-    const page = await mount(variant, {}, { head: 'hang' });
+  it('медленный ответ ждём: через 2 секунды ещё никуда не ушли, без ответа — поиск названия', async () => {
+    const page = await mount(variant, {}, { resolve: 'hang' });
     vi.useFakeTimers();
-    page.type('city', 'Paris');
     page.type('role', 'product manager');
     page.click();
     await vi.advanceTimersByTimeAsync(2100);
-    expect(page.assign).toHaveBeenCalledWith(at('/paris/product-manager'));
+    expect(page.assign).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(13_000);
+    expect(page.assign).toHaveBeenCalledWith(`${variant.base}?title=product%20manager`);
+  });
+
+  it('сервер недоступен: поиск названия, выбранный из списка город сохранён', async () => {
+    const page = await mount(variant, {}, { resolve: 'down' });
+    page.type('city', 'Paris');
+    page.input('city').setAttribute('data-slug', 'paris');
+    page.type('role', 'comptable');
+    page.click();
+    await page.settle();
+    expect(page.assign).toHaveBeenCalledWith(at('/paris?title=comptable'));
   });
 
   it.each(['hang', 'down'] as const)(
-    'без списка подсказок (%s) поиск всё равно уходит',
+    'список подсказок не скачался (%s): исход тот же, что с ним',
     async (index) => {
       const page = await mount(variant, {}, { index });
-      vi.useFakeTimers();
-      page.type('city', 'Paris');
-      page.type('role', 'comptable');
+      page.type('city', 'São Paulo');
+      page.type('role', 'analista fis');
       page.click();
-      await vi.advanceTimersByTimeAsync(2100);
-      expect(page.assign).toHaveBeenCalledWith(`${variant.base}?title=comptable`);
+      await page.settle();
+      expect(page.assign).toHaveBeenCalledWith(at('/sao-paulo/analista-fiscal'));
     },
   );
 });

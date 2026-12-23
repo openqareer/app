@@ -66,6 +66,8 @@ import {
 import { buildSearchIndex, type CatalogSearchIndex } from '../vacancies/vacancyCatalogSearch';
 import { t } from '../../shared/i18n/t';
 import type { SectionFacts } from '../vacancies/catalogSectionFacts';
+import { languageSearchCatalog, resolveSearch } from '../vacancies/catalogSearchResolve';
+import { searchAsked, sendTarget } from './catalogResolveRoute';
 import type { RouteDeps } from './deps';
 import { withDeps } from './helpers';
 import { signedOutLimit } from './rateLimitPolicy';
@@ -645,10 +647,25 @@ async function handleSearchIndex(
   _request: FastifyRequest,
   reply: FastifyReply,
 ) {
-  const listings = listingsOf(deps, code) ?? [];
+  return sendJson(reply, searchIndexOf(code, listingsOf(deps, code) ?? []));
+}
+
+function searchIndexOf(code: CatalogLanguage, listings: readonly CatalogListingSummary[]) {
   const index = indexes.get(listings) ?? buildSearchIndex(listings, cabinetLanguage(code));
   indexes.set(listings, index);
-  return sendJson(reply, index);
+  return index;
+}
+
+/** B918: куда ведёт «Найти» — решает сервер, а не справочник в браузере. */
+async function handleResolve(
+  code: CatalogLanguage,
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const listings = listingsOf(deps, code) ?? [];
+  const catalog = languageSearchCatalog(code, listings, searchIndexOf(code, listings));
+  return sendTarget(reply, resolveSearch(searchAsked(request), catalog));
 }
 
 async function handleHomeCounts(
@@ -672,6 +689,7 @@ export function registerVacancyCatalogLanguageRoutes(app: FastifyInstance, deps:
       app.get(path, { onRequest }, withDeps(deps, handler.bind(null, code)));
     route(`${root}/home-counts.json`, handleHomeCounts);
     route(`${root}/search-index.json`, handleSearchIndex);
+    route(`${root}/resolve.json`, handleResolve);
     route(root, handleRoot);
     route(`${root}/job/:slug`, handleVacancy);
     route(`${root}/:place`, handleListing);

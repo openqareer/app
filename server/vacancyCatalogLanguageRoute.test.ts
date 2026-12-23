@@ -264,6 +264,24 @@ describe('B918: каталог на других языках', () => {
     expect(counts.cities.paris).toBeGreaterThan(0);
   });
 
+  it('«куда ведёт Найти» отвечает сервер: город сохраняется, чужой не переспрашивается', async () => {
+    const answer = async (url: string) => {
+      const response = await get(url);
+      expect(response.statusCode).toBe(200);
+      expect(response.headers['cache-control']).toBe('public, max-age=300');
+      return response.json<unknown>();
+    };
+    expect(await answer('/de/vacancies/resolve.json?city=berlin')).toEqual({ place: 'berlin' });
+    expect(await answer('/de/vacancies/resolve.json?role=Glasbläser&city=Berlin')).toEqual({
+      place: 'berlin',
+      title: 'Glasbläser',
+    });
+    expect(await answer('/de/vacancies/resolve.json?role=Glasbläser&city=Atlantis')).toEqual({
+      ask: 'city',
+    });
+    expect(await answer('/vacancies/resolve.json?role=стеклодув')).toEqual({ title: 'стеклодув' });
+  });
+
   it('пустой первый кусок «удалённо» остаётся списком: без «0» и без зова роботов дальше', async () => {
     const other = await build();
     const real = other.engine.getPublicCatalogEntriesPage.bind(other.engine);
