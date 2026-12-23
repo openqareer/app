@@ -23,7 +23,7 @@ const FIELDS = [
   text('id:name', 'Full name'),
   { ...text('id:resume', 'Resume/CV'), kind: 'file', accept: '.pdf' },
   text('id:why', 'Why do you want to work here?'),
-  { ...text('id:gdpr', 'I agree to the privacy policy'), kind: 'checkbox' },
+  { ...text('id:gdpr', 'I consent to the processing of my personal data'), kind: 'checkbox' },
 ];
 
 export interface Scenario {
@@ -217,6 +217,12 @@ async function mockSending(page: Page, calls: string[], scenario: Scenario): Pro
     }
     await route.fulfill(json({ consents: granted ? [consent] : [] }));
   });
+  await page.route('**/api/v1/candidate/b640/auto-apply/taken', (route) =>
+    route.fulfill(json({ taken: true })),
+  );
+  await page.route('**/api/v1/candidate/b640/auto-apply/taken/result', (route) =>
+    route.fulfill(json({ recorded: true })),
+  );
   await page.route('**/api/v1/candidate/apply-consents**', async (route) => {
     const path = new URL(route.request().url()).pathname;
     calls.push(path.endsWith('/result') ? 'consent result' : 'consent');

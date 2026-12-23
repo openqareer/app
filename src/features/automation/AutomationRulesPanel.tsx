@@ -11,6 +11,8 @@ import './automation-rules.css';
 
 export interface AutomationRulesPanelProps {
   readonly rules: CandidateAutomationRules;
+  /** Площадки, на которые отклики могут уходить. */
+  readonly platforms: readonly CandidateAutomationPlatform[];
   readonly stopCompanies: readonly CandidateAutomationStopCompany[];
   readonly busy: boolean;
   readonly message: string;
@@ -24,6 +26,7 @@ type RuleRow = 'roles' | 'match' | 'platforms';
 const PLATFORM_LABEL: Record<CandidateAutomationPlatform, string> = {
   hh: 'hh.ru',
   linkedin: 'LinkedIn',
+  site: 'Сайты работодателей',
 };
 
 function parseRoles(text: string): string[] {
@@ -126,6 +129,7 @@ function RulesRows({
         onChange={draft.setMinimumMatch}
       />
       <PlatformsRow
+        choice={panel.platforms}
         platforms={draft.platforms}
         open={open === 'platforms'}
         onToggle={toggle('platforms')}
@@ -256,6 +260,7 @@ function MatchRow(props: {
 }
 
 function PlatformsRow(props: {
+  readonly choice: readonly CandidateAutomationPlatform[];
   readonly platforms: ReadonlySet<CandidateAutomationPlatform>;
   readonly open: boolean;
   readonly onToggle: () => void;
@@ -269,7 +274,7 @@ function PlatformsRow(props: {
       {props.open ? (
         <fieldset className="automation-rule-editor automation-rule-platforms">
           <legend className="career-sr-only">Площадки</legend>
-          {(['hh', 'linkedin'] as const).map((platform) => (
+          {props.choice.map((platform) => (
             <label key={platform} htmlFor={`automation-platform-${platform}`}>
               <input
                 id={`automation-platform-${platform}`}
@@ -283,7 +288,10 @@ function PlatformsRow(props: {
         </fieldset>
       ) : (
         <span className="automation-rule-value">
-          {[...props.platforms].map((p) => PLATFORM_LABEL[p]).join(', ')}
+          {props.choice
+            .filter((platform) => props.platforms.has(platform))
+            .map((platform) => PLATFORM_LABEL[platform])
+            .join(', ')}
         </span>
       )}
     </RowShell>

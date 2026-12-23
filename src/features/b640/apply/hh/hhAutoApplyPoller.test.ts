@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { HhAutoApplyTask, LinkedinAutoApplyTask } from '../../../../../shared/autoApply';
+import type { HhAutoApplyTask, LinkedinAutoApplyTask, SiteAutoApplyTask } from '../../../../../shared/autoApply';
 import { CoachApiError } from '../../../coach/apiClient';
 import type { HhAutoApplyDriver } from './hhAutoApplyPoller';
 
@@ -34,6 +34,7 @@ const driver = (report: unknown = { outcome: 'sent' }, free = true) => ({
     return report as never;
   }),
   sendLinkedin: vi.fn<HhAutoApplyDriver['sendLinkedin']>(async () => ({ outcome: 'sent' })),
+  sendSite: vi.fn<HhAutoApplyDriver['sendSite']>(async () => ({ outcome: 'sent' })),
 });
 
 beforeEach(() => {
@@ -125,7 +126,7 @@ describe('B922: автоотклик в окне hh.ru', () => {
     api.claimAutoApply.mockResolvedValue({ task: linkedin, claimId, nextCheckAt: null });
     const window = driver();
     await runHhAutoApplyOnce(window);
-    expect(api.claimAutoApply).toHaveBeenCalledWith(['hh', 'linkedin']);
+    expect(api.claimAutoApply).toHaveBeenCalledWith(['hh', 'linkedin', 'site']);
     expect(window.sendLinkedin).toHaveBeenCalledWith(linkedin, expect.any(Function));
     expect(window.send).not.toHaveBeenCalled();
     expect(api.sendAutoApplyResult).toHaveBeenCalledWith('t2', { outcome: 'sent', claimId });
@@ -136,6 +137,26 @@ describe('B922: автоотклик в окне hh.ru', () => {
     window.sendLinkedin.mockRejectedValueOnce(new Error('сбой'));
     await runHhAutoApplyOnce(window);
     expect(api.sendAutoApplyResult).toHaveBeenLastCalledWith('t2', { outcome: 'failed', failureCode: 'no_confirmation', claimId });
+  });
+
+  it('задание формы работодателя отправляет в окне форм; её сбой — неизвестный исход', async () => {
+    const site: SiteAutoApplyTask = {
+      taskId: 't3', platform: 'site', vacancyId: 'cluster-1', applicationId: 'card-1',
+      url: 'https://jobs.lever.co/acme/1/apply', company: 'Acme', letter: 'Письмо',
+      resume: { kind: 'targeted', versionId: 'v1', documentId: 'd1', snapshotAt: NOW.toISOString() },
+    };
+    const claimId = NOW.toISOString();
+    api.claimAutoApply.mockResolvedValue({ task: site, claimId, nextCheckAt: null });
+    const window = driver();
+    await runHhAutoApplyOnce(window);
+    expect(window.sendSite).toHaveBeenCalledWith(site, expect.any(Function));
+    expect(window.send).not.toHaveBeenCalled();
+    expect(window.sendLinkedin).not.toHaveBeenCalled();
+    expect(api.sendAutoApplyResult).toHaveBeenCalledWith('t3', { outcome: 'sent', claimId });
+
+    window.sendSite.mockRejectedValueOnce(new Error('сбой'));
+    await runHhAutoApplyOnce(window);
+    expect(api.sendAutoApplyResult).toHaveBeenLastCalledWith('t3', { outcome: 'failed', failureCode: 'no_confirmation', claimId });
   });
 
   it('сервер не ответил на исход: второй раз не отправляем, исход досылается до нового задания', async () => {

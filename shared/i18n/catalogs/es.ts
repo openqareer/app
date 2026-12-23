@@ -773,6 +773,9 @@
 "Исход отклика не записался.":["No se registró el resultado de la candidatura."],\
 "Исход отклика уже записан.":["El resultado de esta candidatura ya está guardado."],\
 "Неверный запрос.":["Solicitud no válida."],\
+"Отклик на эту вакансию уже отправляется.":["Ya se está enviando una candidatura a esta oferta."],\
+"Отклик не подтверждён":["Candidatura sin confirmar"],\
+"Отклик отправлен":["Candidatura enviada"],\
 "Настройка не сохранилась.":["No se guardó el ajuste."],\
 "реестр компаний":["registro de empresas"],\
 "добавлено вами":["añadido por ti"],\
@@ -905,6 +908,7 @@
 "Подготовлено":["Preparado"],\
 "Проверьте лимиты, паузы и окна отправки.":["Revisa los límites, las pausas y las horas de envío."],\
 "Проверьте фильтры журнала.":["Revisa los filtros del registro."],\
+"Сайт работодателя":["Sitio de la empresa"],\
 "Снято вами":["Retirado por ti"],\
 "Требуется новое одобрение":["Hace falta una nueva aprobación"],\
 "Требуется согласие на автоотклики":["Hace falta consentimiento para las candidaturas automáticas"],\
@@ -1099,7 +1103,6 @@
 "На hh.ru по этому адресу другая вакансия. Отклик не отправлен.":["Este enlace de hh.ru lleva a otra oferta. Tu candidatura no se envió."],\
 "На сегодня отклики через hh.ru закончились. Завтра можно продолжить.":["Has usado las candidaturas de hoy a través de hh.ru. Puedes continuar mañana."],\
 "Не указана вакансия.":["No se indicó la oferta."],\
-"Отклик на эту вакансию уже отправляется.":["Ya se está enviando una candidatura a esta oferta."],\
 "Отправить отклик":["Enviar candidatura"],\
 "Подтвердите отклик и выберите резюме.":["Confirma la candidatura y elige un currículum."],\
 "Резюме hh.ru не прочитались. Повторите.":["No pudimos leer tus currículums de hh.ru. Inténtalo de nuevo."],\
@@ -2396,7 +2399,6 @@
 "одобрено":["aprobada"],\
 "одобрено {day}":["aprobada el ",["day"]],\
 "Ответы анкеты":["Respuestas del formulario"],\
-"Отклик отправлен":["Candidatura enviada"],\
 "Открыть вакансию на сайте":["Abrir la oferta en el sitio"],\
 "Отправлен {via}":["Enviada ",["via"]],\
 "Отправлять из приложения":["Enviar desde la app"],\
@@ -2447,7 +2449,6 @@
 "Ответы · {count}":["Respuestas · ",["count"]],\
 "Отклик не отправлен: кнопка отправки на {host} не сработала. Повторите.":["No se envió tu candidatura: el botón de envío de ",["host"]," no funcionó. Inténtalo de nuevo."],\
 "Отклик не отправлен. Повторите.":["No se envió tu candidatura. Inténtalo de nuevo."],\
-"Отклик не подтверждён":["Candidatura sin confirmar"],\
 "Открыть форму":["Abrir el formulario"],\
 "Отправлено · {host}":["Enviada · ",["host"]],\
 "Отправлено {day}, {time} · {host}":["Enviada el ",["day"],", ",["time"]," · ",["host"]],\
@@ -4737,6 +4738,7 @@
 "{company}: LinkedIn не подтвердил отклик, проверьте его в LinkedIn":[["company"],": LinkedIn no confirmó tu candidatura, compruébala en LinkedIn"],\
 "{company}: в форме нужно ваше согласие, отклик не отправлен":[["company"],": el formulario requiere tu consentimiento, candidatura no enviada"],\
 "{company}: вакансия в другом городе, отклик не отправлен":[["company"],": la oferta es en otra ciudad, candidatura no enviada"],\
+"{company}: на сайте нужен вход, отклик не отправлен":[["company"],": el sitio pide iniciar sesión, candidatura no enviada"],\
 "{company}: отклик не отправлен":[["company"],": candidatura no enviada"],\
 "{company}: отклик не подтверждён, hh.ru просит пройти проверку":[["company"],": candidatura sin confirmar, hh.ru pide pasar una verificación"],\
 "{company}: отклик не подтверждён, войдите в hh.ru":[["company"],": candidatura sin confirmar, inicia sesión en hh.ru"],\
@@ -4744,6 +4746,8 @@
 "{company}: письмо ждёт вашего одобрения, всего писем: {count}":[["company"],": la carta espera tu aprobación, ",["count"]," en total"],\
 "{company}: работодатель просит ответить на вопросы, отклик не отправлен":[["company"],": la empresa hace preguntas, candidatura no enviada"],\
 "{company}: резюме скрыто на hh.ru, отклик не отправлен":[["company"],": tu currículum está oculto en hh.ru, candidatura no enviada"],\
+"{company}: сайт просит пройти проверку, отклик не отправлен":[["company"],": el sitio pide pasar una verificación, candidatura no enviada"],\
+"{company}: сайт работодателя не подтвердил отклик, проверьте его":[["company"],": el sitio de la empresa no confirmó tu candidatura, compruébala"],\
 "{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} отправки: откройте приложение на компьютере":[["count","plural",{"one":["#"," candidatura espera"],"other":["#"," candidaturas esperan"]}]," su envío: abre la aplicación en tu ordenador"],\
 "{count, plural, one {На # последний автоотклик} few {На # последних автоотклика} many {На # последних автооткликов} other {На # последних автоотклика}} пока нет ответа":[["count","plural",{"one":["Aún no hay respuesta a tu última ","#"," candidatura automática"],"other":["Aún no hay respuesta a tus últimas ","#"," candidaturas automáticas"]}]],\
 "LinkedIn просит пройти проверку":["LinkedIn pide pasar una verificación"],\
@@ -4755,6 +4759,7 @@
 "Выберите в LinkedIn английский язык, чтобы автоотклики там продолжились":["Cambia LinkedIn a inglés para continuar allí las candidaturas automáticas"],\
 "Выберите резюме hh.ru для автооткликов":["Elige un currículum de hh.ru para las candidaturas automáticas"],\
 "Обновите приложение OpenQareer, чтобы автоотклики продолжились":["Actualiza la aplicación OpenQareer para continuar las candidaturas automáticas"],\
+"Сайты работодателей":["Sitios de las empresas"],\
 "Запись из приложения есть, {duration}.":["Hay una grabación de la aplicación, ",["duration"],"."],\
 "Запись из файла есть, {duration}.":["Hay una grabación subida desde un archivo, ",["duration"],"."],\
 "Вакансия на {platform}":["Ver la oferta en ",["platform"]],\

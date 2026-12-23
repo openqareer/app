@@ -405,7 +405,7 @@ describe('выдача автоотклика приложению', () => {
   it('дневной лимит считает и неудачные попытки', async () => {
     const harness = setup();
     const { schedulerRepository } = harness.repository;
-    schedulerRepository.saveSchedule('alice', { ...schedulerRepository.getSchedule('alice'), dailyLimits: { hh: 1, linkedin: 1 } });
+    schedulerRepository.saveSchedule('alice', { ...schedulerRepository.getSchedule('alice'), dailyLimits: { hh: 1, linkedin: 1, site: 1 } });
     queue(harness, { clusterId: '1' });
     queue(harness, { clusterId: '2' });
     const first = await claimDue(harness);

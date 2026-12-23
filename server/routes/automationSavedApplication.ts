@@ -8,7 +8,7 @@ import { sentApplicationFor } from './sentApplicationGuard';
 export interface AutomationCardInput {
   readonly applicationId?: string;
   readonly cluster: VacancyCluster;
-  readonly source: 'hh.ru' | 'LinkedIn';
+  readonly source: string;
   /** Адрес вакансии на площадке отклика. */
   readonly url: string;
 }
