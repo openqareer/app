@@ -36,7 +36,11 @@ describe('B919: «Загрузить готовое» читает резюме 
   it.each(Object.entries(WRITTEN))('%s: места, даты и учёба', (_lang, cv) => {
     const resume = builderFromText(cv.text);
     expect(resume.fullName).toBe(cv.name);
-    expect(resume.jobs.map((job) => [job.company, job.start, job.end, job.current])).toEqual([
+    // Разделитель даты берётся из файла: «09/2017» остаётся с косой чертой.
+    const dotted = (value: string) => value.replace('/', '.');
+    expect(
+      resume.jobs.map((job) => [job.company, dotted(job.start), dotted(job.end), job.current]),
+    ).toEqual([
       [cv.companies[0], '03.2021', '', true],
       [cv.companies[1], '09.2017', '02.2021', false],
     ]);

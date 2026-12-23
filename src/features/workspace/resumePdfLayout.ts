@@ -87,12 +87,18 @@ export function joinCommaWraps(text: string): string {
 /**
  * pdf.js sometimes cuts the last letter of a long Latin word into a token of its own:
  * «Corporat e». Joined only for a lower-case single letter after a Latin word of six letters or
- * more, and never for «a» or «i», which are words.
+ * more, and never for «a» or «i», which are words. In Spanish, Portuguese and Italian
+ * text «e», «o», «u» and «y» are words too: «multas e juros» stays as written (B919).
  */
+const ROMANCE_TEXT =
+  /\p{L}(?:ção|ções|ción|ciones|zione)(?!\p{L})|(?<![\p{L}.@])(?:para|não|com|los|las|della)(?!\p{L})/u;
+
 export function joinCutLetters(text: string): string {
+  const conjunctions = ROMANCE_TEXT.test(text) ? 'eouy' : '';
   return text.replace(
     /(?<![\p{L}])([A-Za-z]{6,})[^\S\n]([bcdefghjklmnpqrstuvwxyz])(?![\p{L}\d'’-])/gu,
-    '$1$2',
+    (match, word: string, letter: string) =>
+      conjunctions.includes(letter) ? match : `${word}${letter}`,
   );
 }
 

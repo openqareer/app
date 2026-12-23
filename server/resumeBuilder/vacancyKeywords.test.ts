@@ -103,3 +103,15 @@ describe('vacancy keywords without a model (B567)', () => {
     }
   });
 });
+
+describe('B919: слова, которые навыком не бывают', () => {
+  it.each([
+    ['de', 'Anforderungen:\n- Sicherer Umgang mit DATEV\n- Obstkorb und SAP', ['Sicherer', 'Obstkorb']],
+    ['pt', 'Requisitos:\n- Ter experiência com TOTVS', ['Ter']],
+    ['fr', 'Profil recherché :\n- Rigueur et maîtrise de SAP', ['Rigueur']],
+  ])('%s', (_lang, text, noise) => {
+    const keywords = extractVacancyKeywords(text);
+    expect(keywords.length).toBeGreaterThan(0);
+    for (const word of noise) expect(keywords).not.toContain(word);
+  });
+});

@@ -36,7 +36,9 @@ async function mountGerman(): Promise<HTMLDivElement> {
 }
 
 async function upload(container: HTMLElement, resume: BuilderResume): Promise<void> {
-  vi.mocked(readResumeFile).mockResolvedValue(resume);
+  // Что прочитано и годится ли оно решает `resumeFromText`; здесь проверяется страница.
+  const usable = resume.jobs.some((job) => job.company) || resume.education.some((e) => e.school);
+  vi.mocked(readResumeFile).mockResolvedValue({ resume, usable });
   const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
   Object.defineProperty(input, 'files', {
     configurable: true,

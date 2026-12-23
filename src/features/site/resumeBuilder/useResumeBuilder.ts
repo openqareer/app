@@ -35,14 +35,6 @@ function message(reason: unknown, fallback: string): string {
   return reason instanceof Error && reason.message ? reason.message : fallback;
 }
 
-/** Есть ли в прочитанном хоть одно место работы или учёбы. */
-function hasWorkOrStudy(resume: BuilderResume): boolean {
-  return (
-    resume.jobs.some((job) => job.company.trim() || job.role.trim()) ||
-    resume.education.some((entry) => entry.school.trim())
-  );
-}
-
 /** Язык файла задаёт страница: немецкая страница отдаёт немецкий файл. */
 function pageResumeLanguage(): ResumeLanguage {
   const code = pageSiteCode();
@@ -88,7 +80,7 @@ export function useResumeBuilder(signedIn: boolean, onNavigate: (path: string) =
         // The PDF reader is heavy; it loads only when a visitor brings a file.
         const { readResumeFile } = await import('./resumeFromFile');
         const read = await readResumeFile(file);
-        if (!hasWorkOrStudy(read)) {
+        if (!read.usable) {
           setNotice(
             t(
               'Опыт и учёбу в файле не нашли, ваш черновик на месте. Заполните шаги или загрузите другой файл.',
@@ -96,7 +88,7 @@ export function useResumeBuilder(signedIn: boolean, onNavigate: (path: string) =
           );
           return;
         }
-        setResume({ ...read, ...format });
+        setResume({ ...read.resume, ...format });
         setEditing(true);
         setStep('contacts');
         setNotice(

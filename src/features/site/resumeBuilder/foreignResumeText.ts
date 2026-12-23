@@ -1,14 +1,22 @@
 /**
  * B919: the upload reads CVs written in German, Spanish, French and Portuguese.
  * The shared parser knows English and Russian headings and month names, so the
- * text of the file is brought to those words before it is parsed. The words the
- * person wrote about their work are left as they are.
+ * text of the file is brought to those words, and the sections it cannot read in
+ * these layouts are read here. The words the person wrote are left as they are.
  */
+import type { BuilderEducation, BuilderJob } from '../../../../shared/resumeBuilder/model';
+import { readContacts, readEducation, readJobs } from './foreignSections';
+import { monthYear } from './monthYear';
+import { markOwnLayout } from './ownFileLayout';
 
 const HEADINGS: ReadonlyArray<readonly [string, readonly string[]]> = [
   [
     'Work Experience',
     [
+      'work experience',
+      'experience',
+      'professional experience',
+      'experiência de trabalho',
       'berufserfahrung',
       'berufliche erfahrung',
       'beruflicher werdegang',
@@ -32,6 +40,7 @@ const HEADINGS: ReadonlyArray<readonly [string, readonly string[]]> = [
   [
     'Education',
     [
+      'education',
       'ausbildung',
       'studium',
       'bildungsweg',
@@ -55,6 +64,10 @@ const HEADINGS: ReadonlyArray<readonly [string, readonly string[]]> = [
   [
     'Skills',
     [
+      'skills',
+      'competencias técnicas',
+      'competências técnicas',
+      'compétences techniques',
       'kenntnisse',
       'fähigkeiten',
       'kompetenzen',
@@ -69,8 +82,53 @@ const HEADINGS: ReadonlyArray<readonly [string, readonly string[]]> = [
       'conhecimentos',
     ],
   ],
-  ['Summary', ['profil', 'kurzprofil', 'perfil', 'resumen', 'résumé', 'à propos', 'resumo']],
-  ['Languages', ['sprachen', 'sprachkenntnisse', 'idiomas', 'langues']],
+  [
+    'Summary',
+    ['summary', 'profil', 'kurzprofil', 'perfil', 'perfil profissional', 'perfil profesional',
+     'sobre mim', 'sobre mí', 'über mich', 'resumen', 'résumé', 'à propos', 'resumo'],
+  ],
+  ['Languages', ['languages', 'sprachen', 'sprachkenntnisse', 'idiomas', 'langues']],
+  [
+    'Other',
+    [
+      'certificates',
+      'certifications',
+      'courses',
+      'projects',
+      'references',
+      'interests',
+      'zertifikate',
+      'weiterbildung',
+      'projekte',
+      'referenzen',
+      'interessen',
+      'hobbys',
+      'certificaciones',
+      'certificados',
+      'cursos',
+      'proyectos',
+      'referencias',
+      'intereses',
+      'certificações',
+      'projetos',
+      'referências',
+      'interesses',
+      'projets',
+      'références',
+      'centres d’intérêt',
+      "centres d'intérêt",
+    ],
+  ],
+  [
+    'Key results',
+    [
+      'key results',
+      'wichtigste erfolge',
+      'logros principales',
+      'principales réalisations',
+      'principais resultados',
+    ],
+  ],
 ];
 
 const MONTH_NAMES: ReadonlyArray<readonly [string, string]> = [
@@ -96,9 +154,9 @@ const NAMED_MONTH = new RegExp(
 );
 const NUMBERED_MONTH = /(?<![\d./])(0?[1-9]|1[0-2])[./]((?:19|20)\d{2})(?!\d)/gu;
 const ONGOING =
-  /(?<=(?:19|20)\d{2}\s*(?:—|–|-|bis|à|a|até)\s*)(?:(?:à|a)\s+)?(?:heute|jetzt|aktuell|actualidad|la actualidad|actual|presente|présent|aujourd['’]hui|ce jour|atualmente|atual|o momento)(?=\s*(?:$|[·|,(]))/giu;
+  /(?<=(?:19|20)\d{2}\s*(?:—|–|-|bis|à|a|até|hasta)\s*)(?:(?:à|a)\s+)?(?:hasta la actualidad|actualmente|hoy|hoje|en cours|heute|jetzt|aktuell|actualidad|la actualidad|actual|presente|présent|aujourd['’]hui|ce jour|atualmente|atual|o momento)(?=\s*(?:$|[·|,(]))/giu;
 const RANGE_WORD = new RegExp(
-  `((?:19|20)\\d{2})\\s+(?:bis|à|a|até)\\s+(?=(?:${ENGLISH_MONTHS.join('|')})\\s|(?:19|20)\\d{2}|present)`,
+  `((?:19|20)\\d{2})\\s+(?:bis|à|a|até|hasta)\\s+(?=(?:${ENGLISH_MONTHS.join('|')})\\s|(?:19|20)\\d{2}|present)`,
   'gu',
 );
 const SINCE = /^(?:seit|desde|depuis)\s+((?:\p{L}+\s+)?(?:19|20)\d{2})$/iu;
@@ -110,15 +168,12 @@ const SINCE = /^(?:seit|desde|depuis)\s+((?:\p{L}+\s+)?(?:19|20)\d{2})$/iu;
 const PERIOD_LINE = new RegExp(
   [
     // «2017 – actualidad», «09/2017 bis 02/2021», «sept. 2017 a febrero de 2021»
-    '(?:19|20)\\d{2}\\s*(?:—|–|-|bis|à|a|até)\\s*(?:(?:(?:\\p{L}+\\.?\\s+)?(?:(?:de|del)\\s+)?(?:\\d{1,2}[./])?(?:19|20)\\d{2})|(?:(?:à|a|la)\\s+)?(?:present|heute|jetzt|aktuell|actual|presente|présent|aujourd|ce jour|atual|o momento))',
+    '(?:19|20)\\d{2}\\s*(?:—|–|-|bis|à|a|até|hasta)\\s*(?:(?:(?:\\p{L}+\\.?\\s+)?(?:(?:de|del)\\s+)?(?:\\d{1,2}[./])?(?:19|20)\\d{2})|(?:(?:à|a|la)\\s+)?(?:present|heute|jetzt|aktuell|actual|presente|présent|aujourd|ce jour|en cours|hasta la actualidad|la actualidad|hoy|hoje|atual|o momento))',
     // a line that is only a date, with or without «since»
     '^\\s*(?:(?:seit|desde|depuis)\\s+)?(?:\\p{L}+\\.?\\s+(?:(?:de|del)\\s+)?|\\d{1,2}[./])(?:19|20)\\d{2}\\s*$',
   ].join('|'),
   'iu',
 );
-
-/** The builder's own place of work: «Role, Company» then «City · period». */
-const OWN_PLACE = /^(.+?), (.+)\n(.+?) · ((?:\p{L}+ )?(?:19|20)\d{2} — .+)$/gmu;
 
 function englishMonth(name: string): string {
   const key = name.toLowerCase();
@@ -126,10 +181,46 @@ function englishMonth(name: string): string {
   return found?.[0] ?? name;
 }
 
+const ENGLISH_HEADINGS = new Set([
+  ...HEADINGS.map(([english]) => english.toLowerCase()),
+  'experience',
+  'professional experience',
+  'certificates',
+  'certifications',
+  'courses',
+  'projects',
+  'references',
+  'interests',
+]);
+const RUSSIAN_HEADING =
+  /^[#\s]*(?:опыт работы|образование|навыки|ключевые навыки|о себе)(?![\p{L}])/imu;
+const EXPERIENCE_HEADING = /^(?:Work Experience$|[#\s]*опыт работы(?![\p{L}]))/imu;
+
+const headingKey = (line: string): string =>
+  line
+    .replace(/^[#\s]+/u, '')
+    .replace(/[\s:]+$/u, '')
+    .toLowerCase();
+
 function heading(line: string): string {
-  const key = line.trim().replace(/\s*:$/u, '').toLowerCase();
+  const key = headingKey(line);
   const found = HEADINGS.find(([, names]) => names.includes(key));
   return found?.[0] ?? line;
+}
+
+/** A heading in German, Spanish, French or Portuguese. */
+function isForeignHeading(line: string): boolean {
+  const key = headingKey(line);
+  return !ENGLISH_HEADINGS.has(key) && heading(line) !== line;
+}
+
+/**
+ * The language is told by the section headings: one Russian word in a German CV
+ * («Sprachen: Deutsch, Русский») does not make it a Russian CV.
+ */
+export function isRussianResume(text: string): boolean {
+  if (RUSSIAN_HEADING.test(text)) return true;
+  return /\p{Script=Cyrillic}/u.test(text) && !text.split('\n').some(isForeignHeading);
 }
 
 function period(line: string): string {
@@ -145,12 +236,80 @@ function period(line: string): string {
   return open.replace(ONGOING, 'present').replace(RANGE_WORD, '$1 — ');
 }
 
-export function readableResumeText(text: string): string {
+export interface ForeignResume {
+  /** What the shared parser reads: without the sections read here. */
+  readonly text: string;
+  readonly hasExperience: boolean;
+  readonly jobs?: BuilderJob[];
+  readonly education?: BuilderEducation[];
+  readonly results?: string[];
+  readonly skills?: string;
+  readonly about?: string;
+  readonly languages?: string;
+  readonly city?: string;
+  readonly phone?: string;
+  readonly email?: string;
+  readonly link?: string;
+}
+
+interface Section {
+  readonly name: string;
+  readonly lines: readonly string[];
+}
+
+const SECTION_NAMES = new Set(HEADINGS.map(([english]) => english));
+
+/** The head of the file and then one section per heading. */
+function sectionsOf(lines: readonly string[]): Section[] {
+  const starts = lines.flatMap((line, index) => (SECTION_NAMES.has(line) ? [index] : []));
+  return [-1, ...starts].map((start, index) => ({
+    name: start < 0 ? '' : lines[start],
+    lines: lines.slice(start + 1, starts[index] ?? lines.length),
+  }));
+}
+
+const filled = (lines: readonly string[] = []) =>
+  lines.map((line) => line.replace(/^\s*[-•*]\s+/u, '').trim()).filter(Boolean);
+
+const joined = (lines: readonly string[] | undefined, by: string, max: number) =>
+  filled(lines).join(by).slice(0, max) || undefined;
+
+/** A file in one of these layouts has sections the shared parser would garble. */
+function readSections(lines: readonly string[], toMonthYear: typeof monthYear): ForeignResume {
+  const sections = sectionsOf(lines);
+  const of = (name: string) => sections.find((section) => section.name === name)?.lines;
+  const jobs = readJobs(of('Work Experience') ?? [], toMonthYear) ?? undefined;
+  const education = readEducation(of('Education') ?? []) ?? undefined;
+  const taken = new Set([jobs && 'Work Experience', education && 'Education']);
+  const rest = sections
+    .filter((section) => !taken.has(section.name))
+    .flatMap((section) => (section.name ? [section.name, ...section.lines] : section.lines));
+  const results = filled(of('Key results')).slice(0, 8);
+  return {
+    text: rest.join('\n'),
+    hasExperience: of('Work Experience') !== undefined,
+    ...readContacts(sections[0].lines),
+    jobs,
+    education,
+    results: results.length ? results : undefined,
+    skills: joined(of('Skills'), ', ', 1_000),
+    about: joined(of('Summary'), '\n', 4_000),
+    languages: joined(of('Languages'), ', ', 500),
+  };
+}
+
+export function readForeignResume(text: string): ForeignResume {
   // A Russian CV is read as it is: the parser already knows its words.
-  if (/\p{Script=Cyrillic}/u.test(text)) return text;
-  return text
-    .split('\n')
-    .map((line) => period(heading(line)))
-    .join('\n')
-    .replace(OWN_PLACE, '$2, $3 — $1\n$4');
+  if (isRussianResume(text)) return { text, hasExperience: EXPERIENCE_HEADING.test(text) };
+  const marked = markOwnLayout(text);
+  const source = marked.split('\n');
+  const lines = source.map((line) => period(heading(line)));
+  // An English CV from elsewhere stays with the shared parser; ours and the others are read here.
+  const ownLayout = marked !== text || source.some((line) => /\S · .*(?:19|20)\d{2} — /u.test(line));
+  // «03/2021» stays written with a slash.
+  const slash = /(?<!\d)(?:0[1-9]|1[0-2])\/(?:19|20)\d{2}/u.test(text);
+  const toMonthYear: typeof monthYear = (value) =>
+    slash ? monthYear(value).replace('.', '/') : monthYear(value);
+  if (ownLayout || source.some(isForeignHeading)) return readSections(lines, toMonthYear);
+  return { text: lines.join('\n'), hasExperience: lines.includes('Work Experience') };
 }
