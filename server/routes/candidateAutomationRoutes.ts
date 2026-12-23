@@ -1,5 +1,4 @@
 import { t } from '../../shared/i18n/t';
-import { publicEmployerName } from '../../shared/privateEmployer';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
@@ -9,7 +8,6 @@ import {
 } from '../../shared/candidateActionPolicy';
 import { DEFAULT_ACCOUNT_TIMEZONE, formatLocalDate, isValidTimezone } from '../../shared/timezoneUtils';
 import { matchCandidateWithVacancy } from '../vacancies/vacancyMatcher';
-import type { VacancyCluster } from '../domain/unifiedVacancy';
 import {
   companyStopKey,
   matchesCandidateAutomationRules,
@@ -29,9 +27,10 @@ import {
   type CandidateAutomationQueueItem,
 } from '../candidate/sqliteCandidateAutomationRepository';
 import type { CandidateIdentity, CandidateSnapshot } from '../data/candidateStore';
-import { sentApplicationFor } from './sentApplicationGuard';
+import { ensureSavedApplication } from './automationSavedApplication';
 import type { RouteDeps } from './deps';
-import { snapshotWithDescription } from './applicationVacancyText';
+import { registerAutoApplyRoutes, type AutoApplyStateReader } from './autoApplyRoutes';
+import { resumeOnePlatform, resumeQuerySchema } from './automationPlatformResume';
 import { createAutomationPausePort } from '../candidate/automationPausePort';
 import { postRemindersFor } from './linkedinPostReminders';
 import { registerCandidateStatusRoutes } from './candidateStatusRoutes';
@@ -63,17 +62,28 @@ const OPEN_QUEUE_STATUSES: readonly CandidateAutomationQueueStatus[] = [
 
 type AutomationDeps = RouteDeps & {
   readonly automationRepository: SqliteCandidateAutomationRepository;
+  readonly autoApplyState: AutoApplyStateReader;
 };
 type Handler = (deps: AutomationDeps, request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 
 const modeSchema = z.enum(['drafts_only', 'approval_required', 'automatic']);
 const consentKeySchema = z.enum(['drafts', 'send_after_approval', 'notifications', 'automatic_submission']);
-const rulesSchema = z.object({
+const rulesShape = z.object({
   roles: z.array(z.string().trim().min(1).max(120)).max(20),
   minimumMatchPercent: z.number().int().min(0).max(100),
   platforms: z.array(z.enum(['hh', 'linkedin'])).min(1).max(2),
   excludeStopCompanies: z.boolean(),
-}).strict().refine((rules) => new Set(rules.roles.map((role) => role.toLowerCase())).size === rules.roles.length, 'duplicate_roles');
+}).strict();
+const hasUniqueRoles = ({ roles }: { readonly roles: readonly string[] }) => new Set(roles.map((role) => role.toLowerCase())).size === roles.length;
+const rulesSchema = rulesShape.refine(hasUniqueRoles, 'duplicate_roles');
+/** B922: лист настроек меняет и режим письма, не включая выключенные автоотклики. */
+const rulesUpdateSchema = rulesShape
+  .extend({
+    mode: z.enum(['approval_required', 'automatic']).optional(),
+    /** Отметка кандидата у «Отправлять сразу»: выключенные автоотклики она не включает. */
+    acceptAutomatic: z.literal(true).optional(),
+  })
+  .refine(hasUniqueRoles, 'duplicate_roles');
 const enableSchema = z.object({
   mode: modeSchema,
   consentKeys: z.array(consentKeySchema).min(1).max(4),
@@ -166,7 +176,13 @@ async function accountTimezone(
 const getAutomationState: Handler = async (deps, request, reply) => {
   const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
-  return reply.send({ data: stateResponse(deps, candidate.id) });
+  const principal = await authenticateSession(request, deps.authService, deps.config);
+  return reply.send({
+    data: {
+      ...stateResponse(deps, candidate.id),
+      autoApply: deps.autoApplyState(candidate.id, principal?.username),
+    },
+  });
 };
 
 function deliveryStats(deps: AutomationDeps, candidateId: string) {
@@ -198,6 +214,19 @@ const enableAutomation: Handler = async (deps, request, reply) => {
   return enableWithConsents(deps, request, reply, candidate.id, parsed.data);
 };
 
+function maxPlanRequired(request: FastifyRequest, reply: FastifyReply) {
+  return sendError(
+    reply,
+    request,
+    402,
+    'max_plan_required',
+    t('Автоматическая отправка доступна только на тарифе Max.'),
+    false,
+    undefined,
+    { upgradePlan: 'max' },
+  );
+}
+
 async function enableWithConsents(
   deps: AutomationDeps,
   request: FastifyRequest,
@@ -216,16 +245,7 @@ async function enableWithConsents(
     consentKeys.has('automatic_submission') &&
     !(await hasAutomationPlan(deps, request, candidateId))
   ) {
-    return sendError(
-      reply,
-      request,
-      402,
-      'max_plan_required',
-      t('Автоматическая отправка доступна только на тарифе Max.'),
-      false,
-      undefined,
-      { upgradePlan: 'max' },
-    );
+    return maxPlanRequired(request, reply);
   }
   const now = new Date().toISOString();
   for (const key of consentKeys) deps.automationRepository.acceptConsent(candidateId, key, CONSENT_VERSION, CONSENT_TEXT[key], now);
@@ -257,10 +277,20 @@ const saveAutomationRules: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
   const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
-  const parsed = rulesSchema.safeParse(request.body);
+  const parsed = rulesUpdateSchema.safeParse(request.body);
   if (!parsed.success) return sendError(reply, request, 400, 'invalid_automation_rules', t('Проверьте роли, совпадение и площадки.'), false);
   const current = deps.automationRepository.getSettings(candidate.id);
-  const settings = deps.automationRepository.saveSettings(candidate.id, { ...current, rules: parsed.data });
+  const { mode, acceptAutomatic, ...rules } = parsed.data;
+  if (acceptAutomatic) {
+    if (!(await hasAutomationPlan(deps, request, candidate.id))) return maxPlanRequired(request, reply);
+    deps.automationRepository.acceptConsent(
+      candidate.id, 'automatic_submission', CONSENT_VERSION, CONSENT_TEXT.automatic_submission,
+    );
+  }
+  if (mode === 'automatic' && !deps.automationRepository.hasActiveConsent(candidate.id, 'automatic_submission')) {
+    return sendError(reply, request, 400, 'automatic_consent_required', t('Для автоматической отправки нужно отдельное согласие.'), false);
+  }
+  const settings = deps.automationRepository.saveSettings(candidate.id, { ...current, rules, ...(mode ? { mode } : {}) });
   return reply.send({ data: { settings } });
 };
 
@@ -281,7 +311,11 @@ const pauseAutomation: Handler = async (deps, request, reply) => {
   const parsed = pauseSchema.safeParse(request.body);
   if (!parsed.success) return sendError(reply, request, 400, 'invalid_pause_days', t('Пауза должна быть от 1 до 365 дней.'), false);
   const until = new Date(Date.now() + parsed.data.days * 86_400_000).toISOString();
-  deps.candidateActionRepository?.setKillSwitch(`candidate:${candidate.id}`, true, 'manual_pause');
+  // B922: выключатель, который кандидат нажал сам, остаётся его: срок паузы такой не снимает.
+  const scope = `candidate:${candidate.id}`;
+  if (!deps.candidateActionRepository?.getKillSwitch(scope)?.active) {
+    deps.candidateActionRepository?.setKillSwitch(scope, true, 'manual_pause');
+  }
   const settings = deps.automationRepository.setPause(candidate.id, until);
   const runtime = deps.automationRepository.schedulerRepository.setRuntime(candidate.id, {
     status: 'paused', pauseUntil: until, nextSendAt: until,
@@ -295,6 +329,9 @@ const resumeAutomation: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
   const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
+  const query = resumeQuerySchema.safeParse(request.query ?? {});
+  if (!query.success) return sendError(reply, request, 400, 'invalid_platform', t('Неверный запрос.'), false);
+  if (query.data.platform) return reply.send({ data: resumeOnePlatform(deps, candidate.id, query.data.platform) });
   const settings = deps.automationRepository.setPause(candidate.id, null);
   deps.candidateActionRepository?.setKillSwitch(`candidate:${candidate.id}`, false, 'manual_pause');
   const runtime = deps.automationRepository.schedulerRepository.setEmergencyPause(candidate.id, false);
@@ -491,14 +528,12 @@ async function buildQueueItem(
   const materials = resolveMaterials(snapshot, input.materialDocumentIds);
   if (!materials) return { item: null };
   if (!(await canCreateQueueItem(deps, request, candidateId, mode))) return { item: null };
-  const applicationId = ensureSavedApplication(
-    deps,
-    request,
-    candidateId,
-    input.applicationId,
+  const applicationId = ensureSavedApplication(deps, request.log, candidateId, {
+    applicationId: input.applicationId,
     cluster,
-    platform,
-  );
+    source: platform === 'hh' ? 'hh.ru' : 'LinkedIn',
+    url: cluster.primaryUrl,
+  });
   if (!applicationId) return { item: null };
   const timing = reserveSendTiming(schedule, platform);
   const payload = {
@@ -596,39 +631,6 @@ function resolveMaterials(snapshot: CandidateSnapshot, ids: readonly string[]) {
     fileName: document!.fileName,
     version: document!.version,
   }));
-}
-
-function ensureSavedApplication(
-  deps: AutomationDeps,
-  request: FastifyRequest,
-  candidateId: string,
-  applicationId: string | undefined,
-  cluster: VacancyCluster,
-  platform: CandidateAutomationPlatform,
-): string | null {
-  // B801: отклик на эту вакансию уже отправлен — второй в автоочередь не встаёт.
-  if (sentApplicationFor(deps, candidateId, cluster.id, cluster)) return null;
-  if (applicationId) {
-    const existing = deps.candidateStore.getApplication(candidateId, applicationId);
-    return existing?.clusterId === cluster.id && existing.stage === 'saved' ? existing.id : null;
-  }
-  try {
-    const application = deps.candidateStore.createApplication(candidateId, {
-      clusterId: cluster.id,
-      stage: 'saved',
-      draft: true,
-      manualVacancy: snapshotWithDescription(deps.multiSourceEngine, cluster.id, {
-        title: cluster.canonicalTitle,
-        company: publicEmployerName(cluster.canonicalCompany, cluster.employerIsPerson),
-        url: cluster.primaryUrl,
-        source: platform === 'hh' ? 'hh.ru' : 'LinkedIn',
-      }),
-    });
-    return application.stage === 'saved' ? application.id : null;
-  } catch (error) {
-    request.log.warn({ event: 'automation-application-create-failed', candidateId, failureType: failureType(error) }, 'candidate-automation-queue');
-    return null;
-  }
 }
 
 const createStopCompany: Handler = async (deps, request, reply) => {
@@ -810,7 +812,8 @@ export function registerCandidateAutomationRoutes(app: FastifyInstance, deps: Ro
     databasePath: deps.config.databasePath,
     encryptionKey: deps.config.dataEncryptionKey,
   });
-  const bound = { ...deps, automationRepository } as AutomationDeps;
+  const autoApplyState = registerAutoApplyRoutes(app, deps, automationRepository);
+  const bound = { ...deps, automationRepository, autoApplyState } as AutomationDeps;
   if (!provided) app.addHook('onClose', async () => automationRepository.close());
   app.get('/api/v1/candidate/automation', withDeps(bound, getAutomationState));
   app.post('/api/v1/candidate/automation/enable', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, withDeps(bound, enableAutomation));

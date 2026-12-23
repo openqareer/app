@@ -34,6 +34,7 @@ import { CabinetB640Bootstrap } from './features/b640/CabinetB640Bootstrap';
 import { legalSlugFromPath } from '../shared/legalRegistry';
 import { localizeAuthTarget, type AuthLanguage } from '../shared/authLanguagePath';
 import { splitAppPath } from '../shared/siteLanguages';
+import { siteHref } from './features/site/siteHref';
 import { getLoadedAuthPages, loadAuthPages } from './features/site/authPagesLoader';
 import {
   desktopSessionFailureRequiresSignOut,
@@ -283,7 +284,8 @@ export default function App() {
       if (typeof window !== 'undefined') {
         // B535: navigating to the page already open (the session check sends an
         // anonymous visitor to `/`) must not throw the reader back to the top.
-        const here = `${splitAppPath(window.location.pathname).path}${window.location.search}`;
+        const herePath = splitAppPath(window.location.pathname).path;
+        const here = `${herePath}${window.location.search}`;
         if (path === here) return;
         if (isDesktop && path === '/') {
           navigateDesktopHome(setCurrentPath);
@@ -292,6 +294,12 @@ export default function App() {
         if (authLanguage !== 'ru' && path === '/') {
           // Главная на языке страницы — готовая страница сервера, не маршрут приложения.
           window.location.assign(`/${authLanguage}/`);
+          return;
+        }
+        // B919: с инструмента на языке уходим новым документом, чтобы следующая страница не
+        // рисовалась со словарём этого языка на русском адресе.
+        if (authLanguage !== 'ru' && herePath.startsWith('/tools/')) {
+          window.location.assign(siteHref(path));
           return;
         }
         if (

@@ -1,3 +1,4 @@
+import { AUTO_APPLY_PLATFORM_DAY_MAX } from '../../shared/autoApply';
 import { DEFAULT_CANDIDATE_ACTION_LIMITS } from '../../shared/candidateActionPolicy';
 import { HH_VPN_CHECK } from '../../shared/hhVpnCheck';
 import {
@@ -8,6 +9,7 @@ import {
 } from '../../shared/hhCandidateSession';
 import { hhSectionsAsRead, hhSpoiledCopyIds } from './hhSpoiledCopies';
 import { HH_ATTEMPT_STALE_MS, type HhAttemptRow } from '../candidate/sqliteHhSessionRepository';
+import { isAutoAttempt } from './autoApply';
 
 /**
  * B704: можно ли начать отклик через hh.ru от имени кандидата. Предел — тот же, что у
@@ -42,6 +44,8 @@ export interface HhApplyGateInput {
   readonly recent: readonly HhAttemptRow[];
   readonly forVacancy: readonly HhAttemptRow[];
   readonly now: Date;
+  /** B922: автоотклик; его дневной лимит задаёт правило кандидата, здесь — только общий потолок. */
+  readonly automatic?: boolean;
 }
 
 export type HhApplyGateResult =
@@ -107,9 +111,17 @@ export function hhApplyGate(input: HhApplyGateInput): HhApplyGateResult {
     return { ok: false, refusal: 'hh_already_applied' };
   }
   if (coolingDown(input.recent, input.now)) return { ok: false, refusal: 'hh_cooldown' };
-  const limit = DEFAULT_CANDIDATE_ACTION_LIMITS.maxHhAppliesPerDay;
+  const left = remainingAttempts(input);
+  if (left <= 0) return { ok: false, refusal: 'hh_daily_limit_reached' };
+  return { ok: true, remainingToday: left - 1 };
+}
+
+/** Автоотклики не съедают 15 ручных, но вместе за сутки их не больше общего потолка. */
+function remainingAttempts({ recent, automatic }: HhApplyGateInput): number {
   // B868: проверку VPN hh.ru показывает вместо страницы — до вакансии попытка не дошла.
-  const made = input.recent.filter((attempt) => attempt.failureCode !== HH_VPN_CHECK).length;
-  if (made >= limit) return { ok: false, refusal: 'hh_daily_limit_reached' };
-  return { ok: true, remainingToday: limit - made - 1 };
+  const made = recent.filter((attempt) => attempt.failureCode !== HH_VPN_CHECK);
+  const total = AUTO_APPLY_PLATFORM_DAY_MAX.hh - made.length;
+  if (automatic) return total;
+  const manual = made.filter((attempt) => !isAutoAttempt(attempt.id)).length;
+  return Math.min(total, DEFAULT_CANDIDATE_ACTION_LIMITS.maxHhAppliesPerDay - manual);
 }
