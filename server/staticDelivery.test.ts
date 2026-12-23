@@ -131,6 +131,8 @@ describe('static release delivery', () => {
     'permanent-pages.json',
     'chunks/chunk-AAAA.mjs',
     'data/careerOps/employer-boards.ndjson',
+    'data/geonames/cities.json.gz',
+    'shared/interviewQuestions/locales/en/accountant.json',
     'fonts/resume/DejaVuSans.ttf',
     'no-warm-reserve',
   ];
@@ -241,6 +243,18 @@ describe('static release delivery', () => {
     expect(response.body).not.toMatch(/712[\s\u00a0\u202f]?000/u);
     expect(response.body).not.toContain('<b></b>');
     expect(response.body).toContain('<b>Вакансии</b> с сайтов работодателей');
+  });
+
+  it('B874: ставит числа на переведённые «Вопросы»', async () => {
+    resetLandingStats();
+    const app = await createStaticApp({
+      files: ['de/faq.html'],
+      contents: { 'de/faq.html': '<!doctype html><b>%%OQ_ACTIVE%%</b>%%OQ_COUNT_REST%%' },
+    });
+    const response = await app.inject({ method: 'GET', url: '/de/faq' });
+    expect(response.statusCode).toBe(200);
+    expect(response.body).not.toContain('%%OQ_');
+    await app.close();
   });
 
   it('takes the landing numbers from the live pool reading, not the snapshot', async () => {

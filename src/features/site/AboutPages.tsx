@@ -14,46 +14,46 @@ import {
   PaperPlaneTilt,
   Robot,
 } from '@phosphor-icons/react';
-import { DocCrumbs, PublicDocShell, type DocPageProps } from './PublicDocShell';
+import { DocCrumbs, PageLink, PublicDocShell, type DocPageProps } from './PublicDocShell';
 import { SiteLink } from './SiteLink';
 import {
-  ABOUT_ARTICLES,
-  ABOUT_BENEFITS,
-  ABOUT_CONTROL,
-  ABOUT_END,
-  ABOUT_FACTS,
-  ABOUT_FAQ_ITEMS,
-  ABOUT_FAQ_TITLE,
-  ABOUT_FOUNDER_TITLE,
-  ABOUT_LABEL,
-  ABOUT_LEAD,
   ABOUT_METHOD_HREF,
-  ABOUT_METHOD_LABEL,
-  ABOUT_TITLE,
-  ABOUT_TOOLS,
-  ABOUT_TRUST,
-  ABOUT_WHO,
+  ABOUT_TOOLS_ORDER,
   AUTHOR_MATERIALS_LABEL,
-  AUTHOR_PHOTO_ALT,
   AUTHOR_TITLE,
   LINKEDIN_LABEL,
+  aboutArticles,
+  aboutBenefits,
+  aboutControl,
+  aboutEnd,
+  aboutFacts,
+  aboutFaqItems,
+  aboutFaqTitle,
+  aboutFounderTitle,
+  aboutLabel,
+  aboutLead,
+  aboutMethodLabel,
+  aboutTitle,
+  aboutToolsHead,
+  aboutTrust,
+  aboutWho,
+  authorBio,
+  authorName,
+  authorPhotoAlt,
+  authorRole,
   type AboutLink,
   type AboutPoint,
 } from './aboutContent';
-import { homeTools } from './landingHomeContent';
+import { homeTools, shownTools, type HomeTool } from './landingHomeContent';
 import { TOOL_ICONS } from './homeToolIcons';
 import { aboutStructuredData, authorStructuredData } from './aboutStructuredData';
 import { SUPPORT_EMAIL, TELEGRAM_BOT_URL } from './publicSiteContent';
-import {
-  AUTHOR,
-  AUTHOR_BIO,
-  AUTHOR_CARD_PHOTO_PATH,
-  AUTHOR_PAGE_PATH,
-  AUTHOR_ROLE,
-} from '../../../shared/author';
+import { isAbroad, pageHref } from './pageHref';
+import { AUTHOR, AUTHOR_CARD_PHOTO_PATH, AUTHOR_PAGE_PATH } from '../../../shared/author';
 import { BLOG_POSTS, BLOG_ROOT, blogPath } from '../../../shared/blog';
 import { GUIDES, GUIDES_ROOT, guidePath } from '../../../shared/guides';
-import { LEGAL_DOCS, legalPath } from '../../../shared/legalRegistry';
+import { LEGAL_DOCS, legalPath, type LegalDocSlug } from '../../../shared/legalRegistry';
+import { t } from '../../../shared/i18n/t';
 
 const SIGNUP_ABOUT = '/signup?from=about';
 const SIGNUP_ABOUT_FREE = '/signup?from=about-free';
@@ -118,20 +118,22 @@ function SessionCta({
   const size = large ? ' is-lg' : '';
   return (
     <>
-      <SiteLink to={to} className={`pg-btn is-primary${size} ps-guest`} onNavigate={onNavigate}>
+      <PageLink to={to} className={`pg-btn is-primary${size} ps-guest`} onNavigate={onNavigate}>
         {label}
-      </SiteLink>
-      <SiteLink to="/app" className={`pg-btn is-primary${size} ps-member`} onNavigate={onNavigate}>
-        Открыть кабинет
-      </SiteLink>
+      </PageLink>
+      <PageLink to="/app" className={`pg-btn is-primary${size} ps-member`} onNavigate={onNavigate}>
+        {t('Открыть кабинет')}
+      </PageLink>
     </>
   );
 }
 
 function LinkChips({ links }: Readonly<{ links: readonly AboutLink[] }>) {
+  const own = ownLinks(links);
+  if (own.length === 0) return null;
   return (
     <p className="ab-chips">
-      {links.map((link) => (
+      {own.map((link) => (
         <a className="ab-chip" href={link.href} key={link.href}>
           {link.label}
           <ArrowRight size={16} className="pg-icon" aria-hidden="true" />
@@ -139,6 +141,14 @@ function LinkChips({ links }: Readonly<{ links: readonly AboutLink[] }>) {
       ))}
     </p>
   );
+}
+
+/** Ссылки, которые есть на языке страницы, с адресами этого языка. */
+function ownLinks(links: readonly AboutLink[]): readonly AboutLink[] {
+  return links.flatMap((link) => {
+    const href = pageHref(link.href);
+    return href ? [{ ...link, href }] : [];
+  });
 }
 
 /** Icon tile + title + text: the landing's tool-card layout for benefits and guarantees. */
@@ -181,21 +191,21 @@ function AuthorCard({
       <img
         className="pg-author-photo"
         src={AUTHOR_CARD_PHOTO_PATH}
-        alt={AUTHOR_PHOTO_ALT}
+        alt={authorPhotoAlt()}
         width={144}
         height={144}
         loading="lazy"
         decoding="async"
       />
       <div className="pg-author-body">
-        <h3>{AUTHOR.name}</h3>
-        <p className="pg-author-role">{AUTHOR_ROLE}</p>
-        <p>{AUTHOR_BIO}</p>
+        <h3>{authorName()}</h3>
+        <p className="pg-author-role">{authorRole()}</p>
+        <p>{authorBio()}</p>
         <p className="pg-author-links">
           <a className="pg-link" href={AUTHOR.linkedin} rel="author noopener">
             {LINKEDIN_LABEL}
           </a>
-          {linkToPage ? (
+          {linkToPage && pageHref(AUTHOR_PAGE_PATH) ? (
             <SiteLink className="pg-link" to={AUTHOR_PAGE_PATH} onNavigate={onNavigate}>
               {AUTHOR_MATERIALS_LABEL}
               <ArrowRight size={16} className="pg-icon" aria-hidden="true" />
@@ -208,11 +218,14 @@ function AuthorCard({
 }
 
 function Articles() {
+  const { lead, links } = aboutArticles();
+  const own = ownLinks(links);
+  if (own.length === 0) return null;
   return (
     <div className="ab-articles">
-      <p className="pg-small">{ABOUT_ARTICLES.lead}</p>
+      <p className="pg-small">{lead}</p>
       <ul>
-        {ABOUT_ARTICLES.links.map((link) => (
+        {own.map((link) => (
           <li key={link.href}>
             <a className="ab-article" href={link.href}>
               {link.label}
@@ -250,46 +263,72 @@ function RowGroup({ title, rows }: Readonly<{ title: string; rows: readonly Cont
   );
 }
 
+function legalTitle(slug: LegalDocSlug, russian: string): string {
+  if (!isAbroad()) return russian;
+  const titles: Readonly<Record<LegalDocSlug, () => string>> = {
+    terms: () => t('Пользовательское соглашение'),
+    privacy: () => t('Политика обработки персональных данных'),
+    consent: () => t('Согласие на обработку персональных данных'),
+    disclaimer: () => t('Дисклеймер'),
+  };
+  return titles[slug]();
+}
+
+/** Строки, которым есть куда вести на языке страницы. */
+function ownRows(rows: readonly ContactRow[]): readonly ContactRow[] {
+  return rows.flatMap((row) => {
+    // Почта, бот и профиль LinkedIn одни на всех языках; разделы — по языку, как в подвале.
+    if (row.href.startsWith('mailto:') || row.href.startsWith('https://')) return [row];
+    const href = pageHref(row.href);
+    return href ? [{ ...row, href }] : [];
+  });
+}
+
+function contactRows(): readonly ContactRow[] {
+  return ownRows([
+    { href: `mailto:${SUPPORT_EMAIL}`, label: t('Почта поддержки'), value: SUPPORT_EMAIL },
+    { href: TELEGRAM_BOT_URL, label: t('Telegram-бот'), value: '@openqareer_bot', rel: 'noopener' },
+    { href: AUTHOR.linkedin, label: t('Автор'), value: LINKEDIN_LABEL, rel: 'author noopener' },
+  ]);
+}
+
 function Contacts() {
   return (
     <div className="ab-contacts">
+      <RowGroup title={t('Связаться')} rows={contactRows()} />
       <RowGroup
-        title="Связаться"
-        rows={[
-          { href: `mailto:${SUPPORT_EMAIL}`, label: 'Почта поддержки', value: SUPPORT_EMAIL },
-          {
-            href: TELEGRAM_BOT_URL,
-            label: 'Telegram-бот',
-            value: '@openqareer_bot',
-            rel: 'noopener',
-          },
-          { href: AUTHOR.linkedin, label: 'Автор', value: LINKEDIN_LABEL, rel: 'author noopener' },
-        ]}
+        title={t('Помощь')}
+        rows={ownRows([
+          { href: '/support', value: t('Поддержка') },
+          { href: '/faq', value: t('Вопросы и ответы') },
+        ])}
       />
       <RowGroup
-        title="Помощь"
-        rows={[
-          { href: '/support', value: 'Поддержка' },
-          { href: '/faq', value: 'Вопросы и ответы' },
-        ]}
-      />
-      <RowGroup
-        title="Документы"
-        rows={LEGAL_DOCS.map((doc) => ({ href: legalPath(doc.slug), value: doc.title }))}
+        title={t({ id: 'site.legal', message: 'Документы' })}
+        rows={ownRows(
+          LEGAL_DOCS.map((doc) => ({
+            href: legalPath(doc.slug),
+            value: legalTitle(doc.slug, doc.title),
+          })),
+        )}
       />
     </div>
   );
 }
 
-function Tools() {
+/** На русской — инструменты в своём порядке; на других языках — тот же ряд, что на главной. */
+function aboutTools(): readonly HomeTool[] {
+  if (isAbroad()) return shownTools();
   const byHref = new Map(homeTools().map((tool) => [tool.href, tool]));
+  return ABOUT_TOOLS_ORDER.flatMap((href) => byHref.get(href) ?? []);
+}
+
+function Tools() {
   return (
     <div className="tools">
-      {ABOUT_TOOLS.order.flatMap((href) => {
-        const tool = byHref.get(href);
-        if (!tool) return [];
+      {aboutTools().map((tool) => {
         const Icon = TOOL_ICONS[tool.icon];
-        return [
+        return (
           <a className="tool" href={tool.href} key={tool.href}>
             <span className="ib">
               <Icon size={22} aria-hidden="true" />
@@ -299,17 +338,22 @@ function Tools() {
               <ArrowRight size={16} className="ic" aria-hidden="true" />
             </h3>
             <p>{tool.text}</p>
-          </a>,
-        ];
+          </a>
+        );
       })}
     </div>
   );
 }
 
+function AnswerLink({ part }: Readonly<{ part: AboutLink }>) {
+  const href = pageHref(part.href);
+  return href ? <a href={href}>{part.label}</a> : <>{part.label}</>;
+}
+
 function FaqList() {
   return (
     <div className="faq">
-      {ABOUT_FAQ_ITEMS.map((item) => (
+      {aboutFaqItems().map((item) => (
         <details className="q" key={item.question}>
           <summary>{item.question}</summary>
           <div className="a">
@@ -318,9 +362,7 @@ function FaqList() {
                 typeof part === 'string' ? (
                   <React.Fragment key={part}>{part}</React.Fragment>
                 ) : (
-                  <a href={part.href} key={part.label}>
-                    {part.label}
-                  </a>
+                  <AnswerLink part={part} key={part.label} />
                 ),
               )}
             </p>
@@ -334,7 +376,7 @@ function FaqList() {
 function Facts() {
   return (
     <ul className="ab-facts">
-      {ABOUT_FACTS.map((fact, index) => {
+      {aboutFacts().map((fact, index) => {
         const Icon = FACT_ICONS[index] ?? InfinityIcon;
         return (
           <li key={fact.title}>
@@ -350,19 +392,27 @@ function Facts() {
   );
 }
 
+function MethodLink() {
+  const href = pageHref(ABOUT_METHOD_HREF);
+  if (!href) return null;
+  return (
+    <a className="pg-link" href={href}>
+      {aboutMethodLabel()}
+    </a>
+  );
+}
+
 function Hero({ onNavigate }: Readonly<{ onNavigate: Navigate }>) {
   return (
     <section className="pg-hero is-short ab-hero">
       <div className="ps-wrap ab-hero-grid">
         <div>
-          <span className="pg-eyebrow">{ABOUT_LABEL}</span>
-          <h1>О проекте OpenQareer</h1>
-          <p className="pg-lead">{ABOUT_LEAD}</p>
+          <span className="pg-eyebrow">{aboutLabel()}</span>
+          <h1>{t('О проекте OpenQareer')}</h1>
+          <p className="pg-lead">{aboutLead()}</p>
           <div className="pg-actions">
-            <SessionCta onNavigate={onNavigate} to={SIGNUP_ABOUT} label="Найти роль" large />
-            <a className="pg-link" href={ABOUT_METHOD_HREF}>
-              {ABOUT_METHOD_LABEL}
-            </a>
+            <SessionCta onNavigate={onNavigate} to={SIGNUP_ABOUT} label={t('Найти роль')} large />
+            <MethodLink />
           </div>
         </div>
         <Facts />
@@ -395,11 +445,14 @@ function Section({
 }
 
 function ValueSections({ onNavigate }: Readonly<{ onNavigate: Navigate }>) {
+  const who = aboutWho();
+  const benefits = aboutBenefits();
+  const trust = aboutTrust();
   return (
     <>
-      <Section title={ABOUT_WHO.title} lead={ABOUT_WHO.lead} more={ABOUT_WHO.text} first>
-        <ol className="how" aria-label={ABOUT_WHO.stepsTitle.replace(/:$/u, '')}>
-          {ABOUT_WHO.steps.map((step, index) => (
+      <Section title={who.title} lead={who.lead} more={who.text} first>
+        <ol className="how" aria-label={who.stepsTitle.replace(/:$/u, '')}>
+          {who.steps.map((step, index) => (
             <li key={step.title}>
               <span className="n">{String(index + 1).padStart(2, '0')}</span>
               <h3>{cardTitle(step.title)}</h3>
@@ -408,44 +461,50 @@ function ValueSections({ onNavigate }: Readonly<{ onNavigate: Navigate }>) {
           ))}
         </ol>
       </Section>
-      <Section title={ABOUT_BENEFITS.title} lead={ABOUT_BENEFITS.lead}>
-        <Cards items={ABOUT_BENEFITS.items} icons={BENEFIT_ICONS} className="is-3" />
+      <Section title={benefits.title} lead={benefits.lead}>
+        <Cards items={benefits.items} icons={BENEFIT_ICONS} className="is-3" />
         <div className="pg-actions ab-after">
-          <p className="pg-small">{ABOUT_BENEFITS.proof}</p>
-          <SessionCta onNavigate={onNavigate} to={SIGNUP_ABOUT_FREE} label="Начать бесплатно" />
-          <SiteLink to="/tariffs" className="pg-btn" onNavigate={onNavigate}>
-            Тарифы
-          </SiteLink>
+          <p className="pg-small">{benefits.proof}</p>
+          <SessionCta
+            onNavigate={onNavigate}
+            to={SIGNUP_ABOUT_FREE}
+            label={t('Начать бесплатно')}
+          />
+          <PageLink to="/tariffs" className="pg-btn" onNavigate={onNavigate}>
+            {t({ id: 'site.pricing', message: 'Тарифы' })}
+          </PageLink>
         </div>
       </Section>
-      <Section title={ABOUT_TRUST.title} lead={ABOUT_TRUST.lead}>
-        <Cards items={ABOUT_TRUST.items} className="is-4 is-plain" />
-        <LinkChips links={ABOUT_TRUST.links} />
+      <Section title={trust.title} lead={trust.lead}>
+        <Cards items={trust.items} className="is-4 is-plain" />
+        <LinkChips links={trust.links} />
       </Section>
     </>
   );
 }
 
 function TrustSections({ onNavigate }: Readonly<{ onNavigate: Navigate }>) {
+  const control = aboutControl();
+  const tools = aboutToolsHead();
   return (
     <>
-      <Section title={ABOUT_FOUNDER_TITLE}>
+      <Section title={aboutFounderTitle()}>
         <div className="ab-founder">
           <AuthorCard onNavigate={onNavigate} linkToPage />
           <Articles />
         </div>
       </Section>
-      <Section title={ABOUT_CONTROL.title} lead={ABOUT_CONTROL.lead}>
-        <Cards items={ABOUT_CONTROL.items} icons={CONTROL_ICONS} className="is-4" />
-        <p className="pg-small">{ABOUT_CONTROL.note}</p>
+      <Section title={control.title} lead={control.lead}>
+        <Cards items={control.items} icons={CONTROL_ICONS} className="is-4" />
+        {control.note ? <p className="pg-small">{control.note}</p> : null}
       </Section>
-      <Section title={ABOUT_TOOLS.title} lead={ABOUT_TOOLS.lead}>
+      <Section title={tools.title} lead={tools.lead}>
         <Tools />
       </Section>
-      <Section title={ABOUT_FAQ_TITLE}>
+      <Section title={aboutFaqTitle()}>
         <FaqList />
       </Section>
-      <Section title="Контакты и документы">
+      <Section title={t('Контакты и документы')}>
         <Contacts />
       </Section>
     </>
@@ -453,25 +512,31 @@ function TrustSections({ onNavigate }: Readonly<{ onNavigate: Navigate }>) {
 }
 
 export function AboutPage({ onNavigate, signedIn, isAdmin }: DocPageProps) {
+  const end = aboutEnd();
   return (
     <PublicDocShell
       onNavigate={onNavigate}
       signedIn={signedIn}
       isAdmin={isAdmin}
-      title={ABOUT_TITLE}
+      title={aboutTitle()}
       structuredData={aboutStructuredData()}
     >
       <div className="ab">
-        <DocCrumbs current="О проекте" onNavigate={onNavigate} />
+        <DocCrumbs current={t('О проекте')} onNavigate={onNavigate} />
         <Hero onNavigate={onNavigate} />
         <ValueSections onNavigate={onNavigate} />
         <TrustSections onNavigate={onNavigate} />
         <section className="pg-sec ab-end">
           <div className="ps-wrap">
-            <h2>{ABOUT_END.title}</h2>
-            <p>{ABOUT_END.text}</p>
+            <h2>{end.title}</h2>
+            <p>{end.text}</p>
             <div className="pg-actions">
-              <SessionCta onNavigate={onNavigate} to={SIGNUP_ABOUT_END} label="Найти роль" large />
+              <SessionCta
+                onNavigate={onNavigate}
+                to={SIGNUP_ABOUT_END}
+                label={t('Найти роль')}
+                large
+              />
             </div>
           </div>
         </section>

@@ -1,9 +1,9 @@
 import React from 'react';
 import { ArrowRight, MagnifyingGlass } from '@phosphor-icons/react';
-import { DocCrumbs, PublicDocShell, type DocPageProps } from './PublicDocShell';
-import { SiteLink } from './SiteLink';
-import { FAQ_COUNT, FAQ_TOPICS, type FaqEntry, type FaqTopic } from './faqPageContent';
-import { pluralRu } from '../../../shared/pluralRu';
+import { DocCrumbs, PageLink, PublicDocShell, type DocPageProps } from './PublicDocShell';
+import { faqCount, faqTopics, type FaqEntry, type FaqTopic } from './faqPageContent';
+import { pageHref } from './pageHref';
+import { t } from '../../../shared/i18n/t';
 import { faqStructuredData } from './publicSiteStructuredData';
 import {
   LANDING_STATS_SNAPSHOT,
@@ -15,8 +15,16 @@ import {
 import { LANDING_STATS_SCRIPT_ID } from '../../../shared/landingStatsScriptId';
 import { capturedLandingStats } from './embeddedLandingStats';
 
-export const FAQ_TITLE = 'Какую работу выбрать: ответы на вопросы | OpenQareer';
-export const FAQ_DESCRIPTION = `${pluralRu(FAQ_COUNT, ['ответ', 'ответа', 'ответов'])}: какую работу выбрать, как найти работу, составить резюме под вакансию и сопроводительное письмо, что писать в отклике на вакансию.`;
+export function faqTitle(): string {
+  return `${t('Какую работу выбрать: ответы на вопросы')} | OpenQareer`;
+}
+
+export function faqDescription(): string {
+  return t(
+    '{count, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответов}}: какую работу выбрать, как найти работу, составить резюме под вакансию и сопроводительное письмо, что писать в отклике на вакансию.',
+    { count: faqCount() },
+  );
+}
 const SIGNUP = '/signup?from=faq';
 const PHONE_QUERY = '(max-width: 760px)';
 
@@ -25,8 +33,10 @@ function ArrowLink({
   className,
   children,
 }: Readonly<{ href: string; className: string; children: React.ReactNode }>) {
+  const own = pageHref(href);
+  if (!own) return null;
   return (
-    <a className={className} href={href}>
+    <a className={className} href={own}>
       {children}
       <ArrowRight size={16} className="pg-icon" aria-hidden="true" />
     </a>
@@ -130,7 +140,7 @@ function useOpenState() {
 
 /** The topic the reader is in, for the contents list. */
 function useCurrentTopic(): string {
-  const [current, setCurrent] = React.useState(FAQ_TOPICS[0]?.id ?? '');
+  const [current, setCurrent] = React.useState(() => faqTopics()[0]?.id ?? '');
   React.useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -148,20 +158,21 @@ function useCurrentTopic(): string {
 
 function Contents({ current }: Readonly<{ current: string }>) {
   return (
-    <nav className="pg-toc" aria-label="Темы">
-      {FAQ_TOPICS.map((topic) => (
+    <nav className="pg-toc" aria-label={t('Темы')}>
+      {faqTopics().map((topic) => (
         <a key={topic.id} href={`#${topic.id}`} aria-current={topic.id === current}>
           {topic.title} <span>{topic.items.length}</span>
         </a>
       ))}
       <div className="pg-toc-side">
-        <b>Не нашли свой вопрос?</b>
+        <b>{t('Не нашли свой вопрос?')}</b>
         <p>
-          Загрузите резюме — OpenQareer покажет, что мешает именно вам: резюме, отклик или ожидания
-          по зарплате.
+          {t(
+            'Загрузите резюме — OpenQareer покажет, что мешает именно вам: резюме, отклик или ожидания по зарплате.',
+          )}
         </p>
-        <a className="pg-btn is-primary" href={SIGNUP}>
-          Загрузить резюме
+        <a className="pg-btn is-primary" href={pageHref(SIGNUP) ?? SIGNUP}>
+          {t('Загрузить резюме')}
         </a>
       </div>
     </nav>
@@ -198,22 +209,25 @@ function FaqHero({
     <section className="pg-hero">
       <div className="ps-wrap">
         <span className="pg-eyebrow">
-          Ответы на {pluralRu(FAQ_COUNT, ['главный вопрос', 'главных вопроса', 'главных вопросов'])}{' '}
-          о поиске работы
+          {t(
+            'Ответы на {count, plural, one {# главный вопрос} few {# главных вопроса} many {# главных вопросов} other {# главных вопросов}} о поиске работы',
+            { count: faqCount() },
+          )}
         </span>
-        <h1>Какую работу выбрать и как её найти</h1>
+        <h1>{t('Какую работу выбрать и как её найти')}</h1>
         <p className="pg-lead">
-          Кем можно работать с вашим опытом, как найти работу, почему нет ответа на отклики, что
-          говорить на собеседовании и как не продешевить с оффером.
+          {t(
+            'Кем можно работать с вашим опытом, как найти работу, почему нет ответа на отклики, что говорить на собеседовании и как не продешевить с оффером.',
+          )}
         </p>
         <form className="pg-search" role="search" onSubmit={(event) => event.preventDefault()}>
           <MagnifyingGlass size={18} aria-hidden="true" />
           <label className="pg-sr" htmlFor="fq-s">
-            Найти вопрос
+            {t('Найти вопрос')}
           </label>
           <input
             id="fq-s"
-            placeholder="Например: что писать в отклике"
+            placeholder={t('Например: что писать в отклике')}
             value={query}
             onChange={(event) => onQuery(event.target.value)}
           />
@@ -228,12 +242,14 @@ function FaqCta({ onNavigate }: Readonly<{ onNavigate: DocPageProps['onNavigate'
   return (
     <div className="pg-strip pg-cta-mid">
       <div>
-        <h3>Узнайте, что мешает именно вам</h3>
-        <p>Загрузите резюме: покажем должности, на которые вы проходите, и вакансии под них.</p>
+        <h3>{t('Узнайте, что мешает именно вам')}</h3>
+        <p>
+          {t('Загрузите резюме: покажем должности, на которые вы проходите, и вакансии под них.')}
+        </p>
       </div>
-      <SiteLink to={SIGNUP} className="pg-btn is-primary is-lg" onNavigate={onNavigate}>
-        Загрузить резюме
-      </SiteLink>
+      <PageLink to={SIGNUP} className="pg-btn is-primary is-lg" onNavigate={onNavigate}>
+        {t('Загрузить резюме')}
+      </PageLink>
     </div>
   );
 }
@@ -249,21 +265,23 @@ export function FaqPage({
   const { isOpen, choiceOf, toggle } = useOpenState();
   const current = useCurrentTopic();
   const needle = query.trim().toLowerCase();
+  const topics = faqTopics();
   return (
     <PublicDocShell
       onNavigate={onNavigate}
       signedIn={signedIn}
       isAdmin={isAdmin}
-      title={FAQ_TITLE}
+      title={faqTitle()}
       current="faq"
       structuredData={faqStructuredData()}
+      structuredDataTranslated
     >
-      <DocCrumbs current="Вопросы и ответы" onNavigate={onNavigate} />
+      <DocCrumbs current={t('Вопросы и ответы')} onNavigate={onNavigate} />
       <FaqHero query={query} onQuery={setQuery} stats={live} />
       <div className="ps-wrap pg-fq">
         <Contents current={current} />
         <div>
-          {FAQ_TOPICS.map((topic, index) => (
+          {topics.map((topic, index) => (
             <Topic
               key={topic.id}
               topic={topic}
@@ -272,7 +290,7 @@ export function FaqPage({
               toggle={toggle}
               query={needle}
             >
-              {index === FAQ_TOPICS.length - 1 ? <FaqCta onNavigate={onNavigate} /> : null}
+              {index === topics.length - 1 ? <FaqCta onNavigate={onNavigate} /> : null}
             </Topic>
           ))}
         </div>

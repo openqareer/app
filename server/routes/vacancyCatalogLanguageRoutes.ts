@@ -69,7 +69,13 @@ import type { SectionFacts } from '../vacancies/catalogSectionFacts';
 import type { RouteDeps } from './deps';
 import { withDeps } from './helpers';
 import { signedOutLimit } from './rateLimitPolicy';
-import { archiveEntry, publishedListingPath, similarOpen } from './vacancyCatalogRoutes';
+import {
+  archiveEntry,
+  parseTextFilter,
+  publishedListingPath,
+  similarOpen,
+  TITLE_SEARCH_MAX,
+} from './vacancyCatalogRoutes';
 
 /** Сколько свежих вакансий города просматривает список, «удалённо» и корень языка. */
 const CITY_WINDOW = 1200;
@@ -82,7 +88,11 @@ const MAX_OFFSET = 10_000;
  * Каждый новый кусок списка читает тысячи строк мимо кеша. Человеку с запасом: одно нажатие —
  * не больше пяти кусков.
  */
-const CONTINUATION_LIMIT = { max: 60, timeWindow: '1 minute' };
+const CONTINUATION_LIMIT = {
+  max: (request: FastifyRequest) =>
+    queryValue(request, 'title') !== undefined ? TITLE_SEARCH_MAX : 60,
+  timeWindow: '1 minute',
+};
 
 const cabinetLanguage = (code: CatalogLanguage) => (code === 'pt-br' ? 'pt-BR' : code);
 
@@ -104,6 +114,7 @@ interface Facets {
   readonly salary?: number;
   readonly salaryRub?: number;
   readonly company?: string;
+  readonly title?: string;
 }
 
 function facetsOf(request: FastifyRequest, code: CatalogLanguage): Facets {
@@ -111,6 +122,7 @@ function facetsOf(request: FastifyRequest, code: CatalogLanguage): Facets {
   const salary = parseSalaryFilter(queryValue(request, 'salary'));
   const raw = queryValue(request, 'company');
   const company = typeof raw === 'string' ? raw.trim().replace(/\s+/g, ' ').slice(0, 120) : '';
+  const title = parseTextFilter(queryValue(request, 'title'));
   const rub =
     salary === undefined
       ? undefined
@@ -120,11 +132,11 @@ function facetsOf(request: FastifyRequest, code: CatalogLanguage): Facets {
     // Без курса порог сравнить не с чем: фильтр не применяется и не показывается.
     ...(rub !== undefined ? { salary: salary!, salaryRub: Math.round(rub) } : {}),
     ...(company ? { company } : {}),
+    ...(title ? { title } : {}),
   };
 }
 
-const isFiltered = (facets: Facets): boolean =>
-  facets.format !== undefined || facets.salaryRub !== undefined || facets.company !== undefined;
+const isFiltered = (facets: Facets): boolean => Object.keys(facets).length > 0;
 
 function offsetOf(request: FastifyRequest): number {
   const raw = Number(queryValue(request, 'after'));
@@ -137,6 +149,7 @@ function pageHref(path: string, facets: Facets, offset: number, from?: PlaceCurs
     ...(facets.format ? [`format=${facets.format}`] : []),
     ...(facets.salary !== undefined ? [`salary=${facets.salary}`] : []),
     ...(facets.company ? [`company=${encodeURIComponent(facets.company)}`] : []),
+    ...(facets.title ? [`title=${encodeURIComponent(facets.title)}`] : []),
     ...(from ? [`from=${encodeFrom(from)}`] : []),
     ...(offset > 0 ? [`after=${offset}`] : []),
   ];
@@ -145,7 +158,7 @@ function pageHref(path: string, facets: Facets, offset: number, from?: PlaceCurs
 
 function listOf(
   deps: RouteDeps,
-  request: Omit<LanguageListRequest, 'format' | 'salaryFrom' | 'company'>,
+  request: Omit<LanguageListRequest, 'format' | 'salaryFrom' | 'company' | 'title'>,
   facets: Facets,
 ): LanguageList | undefined {
   const engine = deps.multiSourceEngine;
@@ -155,6 +168,7 @@ function listOf(
     ...(facets.format ? { format: facets.format } : {}),
     ...(facets.salaryRub !== undefined ? { salaryFrom: facets.salaryRub } : {}),
     ...(facets.company ? { company: facets.company } : {}),
+    ...(facets.title ? { title: facets.title } : {}),
   });
 }
 
@@ -185,9 +199,9 @@ function positionOf(request: FastifyRequest): Position {
 
 const isFirst = ({ offset, from }: Position): boolean => offset === 0 && !from;
 
-/** Запрос продолжения списка: с `from` или `after`, даже испорченным. */
+/** Читает базу мимо кеша: продолжение списка (даже испорченное) или поиск по названию. */
 const asksMore = (request: FastifyRequest): boolean =>
-  queryValue(request, 'from') !== undefined || queryValue(request, 'after') !== undefined;
+  ['from', 'after', 'title'].some((name) => queryValue(request, name) !== undefined);
 
 /** Ссылки «дальше» вместо номеров страниц: сначала по куску, потом со следующего куска. */
 function paged(
@@ -228,6 +242,7 @@ function paged(
 const searchState = (facets: Facets) => ({
   ...(facets.salary !== undefined ? { salary: facets.salary } : {}),
   ...(facets.format ? { format: facets.format } : {}),
+  ...(facets.title ? { title: facets.title } : {}),
 });
 
 function freshEntries(deps: RouteDeps, code: CatalogLanguage): readonly CatalogEntry[] {

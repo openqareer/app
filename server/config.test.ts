@@ -453,10 +453,10 @@ describe('owner Telegram alerts config (B266)', () => {
 });
 
 describe.each([
-  ['OPENQAREER_CABINET_B640_USERNAMES', 'cabinetB640Usernames'],
-  ['OPENQAREER_ENGLISH_USERNAMES', 'englishUsernames'],
-  ['OPENQAREER_AUTO_APPLY_USERNAMES', 'autoApplyUsernames'],
-] as const)('%s configuration', (key, field) => {
+  ['OPENQAREER_CABINET_B640_USERNAMES', 'cabinetB640Usernames', []],
+  ['OPENQAREER_ENGLISH_USERNAMES', 'englishUsernames', []],
+  ['OPENQAREER_AUTO_APPLY_USERNAMES', 'autoApplyUsernames', ['*']],
+] as const)('%s configuration', (key, field, byDefault) => {
   const read = (value?: string) =>
     readServerConfig(
       value === undefined
@@ -465,8 +465,8 @@ describe.each([
       import.meta.url,
     )[field];
 
-  it('is empty by default and for a blank value', () => {
-    expect(read()).toEqual([]);
+  it('has its default without the key and is empty for a blank value', () => {
+    expect(read()).toEqual(byDefault);
     expect(read('')).toEqual([]);
     expect(read('  ')).toEqual([]);
   });

@@ -1,4 +1,5 @@
 import React from 'react';
+import { t } from '../../../../shared/i18n/t';
 
 interface FieldProps {
   readonly id: string;
@@ -91,7 +92,7 @@ export function ListEditor({
         <div className="rb-list-row" key={index}>
           <input
             id={`${idPrefix}-${index}`}
-            aria-label={`${label}, пункт ${index + 1}`}
+            aria-label={t('{label}, пункт {number}', { label, number: index + 1 })}
             aria-describedby={hintId}
             value={item}
             placeholder={index === 0 ? placeholder : undefined}
@@ -103,7 +104,7 @@ export function ListEditor({
             <button
               type="button"
               className="rb-remove"
-              aria-label={`Удалить пункт ${index + 1}`}
+              aria-label={t('Удалить пункт {number}', { number: index + 1 })}
               onClick={() => onChange(items.filter((_, at) => at !== index))}
             >
               ×

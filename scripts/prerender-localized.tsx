@@ -1,7 +1,7 @@
 /**
- * B874: статические страницы на других языках (`dist/<язык>/…html`). Без бандла
- * приложения; уведомление о cookie говорит на языке страницы: страница — это разметка,
- * стили, меню телефона и переключатель языка.
+ * B874: страницы на других языках (`dist/<язык>/…html`). Главная, тарифы, «Вопросы», поддержка и
+ * «О проекте» — те же компоненты с тем же приложением, что на русской. Статьи, правовые тексты и
+ * 404 — без бандла: разметка, стили, меню телефона и переключатель языка.
  */
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -37,7 +37,7 @@ import { ES_GUIDE_TEXT } from '../src/features/site/localized/esGuideText';
 import { EN_CONTENT } from '../src/features/site/localized/en';
 import { EN_GUIDE_TEXT } from '../src/features/site/localized/enGuideText';
 import { NOT_FOUND_TEXT } from '../src/features/site/localized/notFound';
-import { AboutBody, FaqBody, SupportBody, TariffsBody } from '../src/features/site/localized/pages';
+import { TRANSLATED_PAGES } from '../src/features/site/translatedPages';
 import { LocalizedShell, SWITCHER_SLOT } from '../src/features/site/localized/shell';
 import type { PageMeta, SiteContent } from '../src/features/site/localized/types';
 import { bootstrapRoot, pageHead } from './prerender-career-shell';
@@ -171,24 +171,34 @@ const CATALOGS = {
   fr: FR_MESSAGES,
 } as const;
 
+interface AppDocument {
+  readonly code: TranslatedLanguageCode;
+  /** Адрес без префикса языка. */
+  readonly path: string;
+  readonly styles: string;
+  /** Зовутся под словарём языка. */
+  readonly meta: () => PageMeta;
+  readonly body: () => React.ReactElement;
+}
+
 /**
- * B874: главная на языке — тот же `LandingPage` под словарём языка, с тем же приложением, что на
+ * B874: страница на языке — тот же компонент под словарём языка, с тем же приложением, что на
  * русской; числа и ленту сервер ставит на метки при отдаче.
  */
-async function writeHomeDocument(
+async function writeAppDocument(
   html: string,
   distDirectory: string,
-  code: TranslatedLanguageCode,
-  styles: string,
+  page: AppDocument,
 ): Promise<void> {
-  const address = localizedPath('/', code);
+  const { code, path } = page;
+  const address = localizedPath(path, code);
   const htmlLang = siteLanguage(code).htmlLang as TranslatedLanguage;
   const { meta, markup } = withTranslator(createTranslator(htmlLang, CATALOGS[code]), () => ({
-    meta: { title: landingTitle(), description: landingDescription() },
+    meta: page.meta(),
     markup: renderToStaticMarkup(
       <SitePathContext.Provider value={address}>
         <SiteLanguageStaticContext.Provider value={true}>
-          <LandingPage onNavigate={() => {}} stats={landingTokenStats()} />
+          {page.body()}
         </SiteLanguageStaticContext.Provider>
       </SitePathContext.Provider>,
     ),
@@ -196,56 +206,58 @@ async function writeHomeDocument(
   const template = deferEntryScript(
     html
       .replace(/<meta (?:property|name)="(?:og|twitter):image[^>]*>/gu, '')
-      .replace('</head>', () => `${styles}</head>`),
+      .replace('</head>', () => `${page.styles}</head>`),
   ).replace('</body>', '<script src="/assets/oq-lang-3.js" defer></script></body>');
-  const head = applyLanguageHead(pageHead(template, { path: address, ...meta }), {
-    path: '/',
-    code,
-  });
+  const head = applyLanguageHead(pageHead(template, { path: address, ...meta }), { path, code });
   // До запуска приложения слово меню остаётся ссылкой: списки `oq-chrome-4.js` знает только по-русски.
   const words = markup.replace(/<div class="ps-sl">(<a [^>]*>[^<]*<\/a>)<\/div>/gu, '$1');
   await writeFile(
-    `${distDirectory}/${localizedDocumentFile(code, '/')}`,
+    `${distDirectory}/${localizedDocumentFile(code, path)}`,
     pointSwitcherAtPairs(head.replace('<div id="root"></div>', () => bootstrapRoot(words))),
   );
 }
 
-function sitePages(code: TranslatedLanguageCode, translation: Translation): Document[] {
-  const { content } = translation;
-  const hasBlog = localizedArticleRoutes(code).includes('/blog');
-  const shell = (
-    mainClass: string,
-    body: React.ReactNode,
-    current?: 'pricing' | 'faq',
-  ): React.ReactElement => (
+interface AppStyles {
+  readonly home: string;
+  readonly doc: string;
+  /** Страница без стилей документов (поддержка): только переключатель языка. */
+  readonly plain: string;
+}
+
+function appDocuments(code: TranslatedLanguageCode, styles: AppStyles): AppDocument[] {
+  const home: AppDocument = {
+    code,
+    path: '/',
+    styles: styles.home,
+    meta: () => ({ title: landingTitle(), description: landingDescription() }),
+    body: () => <LandingPage onNavigate={() => {}} stats={landingTokenStats()} />,
+  };
+  const pages = Object.entries(TRANSLATED_PAGES)
+    .filter(([path]) => siteLanguage(code).translatedPaths.includes(path))
+    .map(([path, { Page, title, description, docStyles }]) => ({
+      code,
+      path,
+      styles: docStyles ? styles.doc : styles.plain,
+      meta: () => ({ title: title(), description: description() }),
+      body: () => <Page onNavigate={() => {}} stats={landingTokenStats()} />,
+    }));
+  return [home, ...pages];
+}
+
+/** `/en/legal/*`: пока без бандла, как статьи. */
+function legalPages(code: TranslatedLanguageCode, translation: Translation): Document[] {
+  if (code !== 'en') return [];
+  const shell = (mainClass: string, body: React.ReactNode): React.ReactElement => (
     <LocalizedShell
       code={code}
-      chrome={content.chrome}
-      hasBlog={hasBlog}
-      current={current}
+      chrome={translation.content.chrome}
+      hasBlog={localizedArticleRoutes(code).includes('/blog')}
       mainClass={mainClass}
     >
       {body}
     </LocalizedShell>
   );
-  const props = { code, content };
-  return [
-    {
-      code,
-      path: '/tariffs',
-      meta: content.tariffs,
-      body: shell('pg', <TariffsBody {...props} />, 'pricing'),
-    },
-    { code, path: '/faq', meta: content.faq, body: shell('pg', <FaqBody {...props} />, 'faq') },
-    {
-      code,
-      path: '/support',
-      meta: content.support,
-      body: shell('pg', <SupportBody {...props} />),
-    },
-    { code, path: '/about', meta: content.about, body: shell('pg', <AboutBody {...props} />) },
-    ...(code === 'en' ? englishLegalPages(shell) : []),
-  ];
+  return englishLegalPages(shell);
 }
 
 /** `/en/legal/*`: the English pack, same version and date as the Russian one. */
@@ -357,10 +369,17 @@ export async function writeLocalizedPages(
       `${distDirectory}/${localizedDocumentFile(code, '/not-found')}`,
       notFoundDocument(pageTemplate, code),
     );
-    await writeHomeDocument(html, distDirectory, code, `${assets.homeStyles}${switcherStyles}`);
+    const appStyles = {
+      home: `${assets.homeStyles}${switcherStyles}`,
+      doc: pageStyles,
+      plain: switcherStyles,
+    };
+    for (const page of appDocuments(code, appStyles)) {
+      await writeAppDocument(html, distDirectory, page);
+    }
     const translation = TRANSLATIONS[code];
     if (!translation) continue;
-    for (const page of sitePages(code, translation)) {
+    for (const page of legalPages(code, translation)) {
       await writeDocument(pageTemplate, distDirectory, page);
     }
     for (const page of articlePages(code, translation)) {

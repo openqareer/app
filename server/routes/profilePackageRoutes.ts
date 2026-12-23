@@ -5,8 +5,10 @@ import { t } from '../../shared/i18n/t';
 import type { StoredProfilePackage } from '../data/sqliteProfilePackageRepository';
 import { CandidateStoreConflictError } from '../data/store/errors';
 import { InvalidPackageEditError, restoredContent } from '../domain/profilePackageApply';
+import { registerPackageRecovery } from '../orchestration/profilePackageRecovery';
 import {
   canRetry,
+  messagesOfPackage,
   profilePackageView,
   runProfilePackage,
 } from '../orchestration/profilePackageRun';
@@ -132,21 +134,15 @@ const retryPackage = (call: PackageCall): unknown => {
   const { deps, request, reply, candidateId, item } = call;
   const composer = deps.profilePackageComposer;
   if (!composer || !canRetry(item)) return conflict(call);
-  const own = new Set(
-    deps.candidateStore.profilePackages.conversationMessageIds(candidateId, item.messageId),
-  );
-  const messages = deps.candidateStore
-    .getMessages(candidateId)
-    .filter((message) => own.has(message.id));
-  const at = messages.findIndex((message) => message.id === item.messageId);
-  if (at < 0) return conflict(call);
+  const messages = messagesOfPackage(deps.candidateStore, candidateId, item.messageId);
+  if (messages.length === 0) return conflict(call);
   deps.candidateStore.profilePackages.update(candidateId, item.id, 'preparing', {
     status: 'failed',
   });
   void runProfilePackage(
     { store: deps.candidateStore, composer, log: (event) => request.log.info(event) },
     candidateId,
-    messages.slice(0, at + 1),
+    messages,
   ).catch((error: unknown) => request.log.error(error));
   const started = deps.candidateStore.profilePackages
     .list(candidateId)
@@ -157,6 +153,7 @@ const retryPackage = (call: PackageCall): unknown => {
 };
 
 export function registerProfilePackageRoutes(app: FastifyInstance, deps: RouteDeps): void {
+  registerPackageRecovery(app, deps);
   app.get(BASE, withDeps(deps, packageHandler(current, false)));
   app.post(`${BASE}/apply`, withDeps(deps, packageHandler(applyPackage)));
   app.post(`${BASE}/dismiss`, withDeps(deps, packageHandler(dismissPackage)));

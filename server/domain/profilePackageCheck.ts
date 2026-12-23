@@ -6,8 +6,28 @@ import {
 import type { PackageOutput } from './profilePackagePrompt';
 import type { PackagePlace, PackagePlaceLine, PackageRequest } from './profilePackageRequest';
 import { arithmeticFails, speaksInFirstPerson } from './experienceFactRewrite';
-import { unsourcedNames } from './profilePackageNames';
 import { withEnglishThousands } from './englishNumbers';
+import { nameTokens, sameName, unsourcedNames } from './profilePackageNames';
+import {
+  asksForAbout,
+  knowledgeOf,
+  knownOnlyNames,
+  longestList,
+  namesOwner,
+  requestedAboutSentences,
+  sentenceCount,
+  sentencesOf,
+  tellsDoing,
+} from './profilePackageSources';
+import {
+  genders,
+  httpsUrl,
+  lostNumbers,
+  nameKey,
+  sameProject,
+  type Gender,
+} from './profilePackageText';
+import { sameSkill } from './skillIdentity';
 import { textLanguage, type ProfileLanguage } from './profileLanguage';
 import { longerThanPlace, type PlaceDates } from './periodConflict';
 import { sourceMark } from './profilePackageContinuity';
@@ -33,6 +53,9 @@ export interface PackageCheck {
 const LINE_MIN = 8;
 const LINE_MAX = 400;
 const ABOUT_MAX = 2_000;
+/** Перечень длиннее — это уже навыки, а не рассказ о человеке. */
+const ABOUT_LIST_MAX = 7;
+const ABOUT_SENTENCE_CHARS = 280;
 const SKILL_MAX = 60;
 const LABEL_MAX = 300;
 /** Метки рассказа и разговорные обороты, которых в резюме не бывает. */
@@ -53,18 +76,6 @@ const LONG_STORY_CHARS = 500;
 const CHARS_PER_LINE = 80;
 const LINES_ENOUGH = 20;
 
-type Gender = 'f' | 'm';
-
-/** Род глагола в начале предложения или после «я»: только там он точно о самом кандидате. */
-function genders(texts: readonly string[]): Gender[] {
-  return texts.flatMap((text) =>
-    [...text.matchAll(/(?:^|[.!?]\s+|(?:^|[^\p{L}])я\s+)(\p{L}{4,})/giu)].flatMap(([, word]) => {
-      if (/(?:[аияеу]ла|лась)$/iu.test(word!)) return ['f' as const];
-      return /(?:[аияеу]л|лся)$/iu.test(word!) ? ['m' as const] : [];
-    }),
-  );
-}
-
 const clean = (text: string): string =>
   text
     .replace(/[ \t\u00a0]+/gu, ' ')
@@ -74,12 +85,6 @@ const sentence = (text: string): string => {
   const flat = clean(text.replace(/\s+/gu, ' '));
   return flat && !/[.!?…]$/u.test(flat) ? `${flat}.` : flat;
 };
-const nameKey = (name: string): string =>
-  name
-    .toLocaleLowerCase('ru')
-    .replace(/ё/gu, 'е')
-    .replace(/\([^)]*\)/gu, ' ')
-    .replace(/[^\p{L}\p{N}+#]+/gu, '');
 
 const SAME_SHARE = 0.85;
 /** Уточнение модель часто пишет другими словами: в одном месте пакета хватает и меньшего сходства. */
@@ -128,6 +133,11 @@ class PackageChecker {
   private readonly foreign: ReadonlySet<string>;
   private readonly gender: Gender | undefined;
   private aboutRefused = false;
+  /** Сколько предложений кандидат просит в новом «О себе»; не просил — `undefined`. */
+  private readonly aboutAsked: number | undefined;
+  private readonly knowledge: ReadonlySet<string>;
+  /** Старые записи, где назван работодатель или проект: только они и говорят, куда их отнести. */
+  private readonly placed: ReadonlySet<string>;
   /** Просьба «оставь параллельно» попала в текст правки: ответ стоит исправить. */
   private layoutLeaked = false;
   /** Строки профиля, вместо которых уже встала новая. */
@@ -143,6 +153,18 @@ class PackageChecker {
     this.story = new Map(this.own.map(({ key, text }) => [key, text]));
     this.facts = new Map(request.facts.map((fact) => [fact.key, fact]));
     this.weak = new Set(output.weak);
+    this.knowledge = knowledgeOf([...this.story.values()]);
+    this.aboutAsked = requestedAboutSentences([...this.story.values()]);
+    const owners = [
+      ...request.places.map(({ employer }) => employer),
+      ...request.projects.map(({ name }) => name),
+      ...output.places.map((place) => place.new?.employer ?? ''),
+    ].filter(Boolean);
+    this.placed = new Set(
+      request.facts
+        .filter(({ text }) => owners.some((owner) => namesOwner(text, owner)))
+        .map(({ key }) => key),
+    );
     const own = genders(this.own.map(({ text }) => text));
     this.gender = new Set(own).size === 1 ? own[0] : undefined;
   }
@@ -154,6 +176,7 @@ class PackageChecker {
     this.skills();
     this.wishes();
     this.removals();
+    this.missedAbout();
     const used = new Set(this.lines.flatMap((line) => line.sourceFactIds));
     const droppedFactIds = [...this.weak].flatMap((key) => {
       const memoryId = this.facts.get(key)?.memoryId;
@@ -162,7 +185,7 @@ class PackageChecker {
     const results = this.lines.filter(({ kind }) => kind === 'result').length;
     const offered = this.output.skills.length + this.request.skills.length;
     const noSkills = results >= RESULTS_WITH_SKILLS && offered < SKILLS_EXPECTED;
-    const missed = [...this.missedNumbers(), ...this.erasedNumbers()];
+    const missed = [...this.missedNumbers(), ...this.erasedNumbers(), ...this.erasedNames()];
     const incomplete =
       this.aboutRefused ||
       this.layoutLeaked ||
@@ -231,6 +254,8 @@ class PackageChecker {
     const stands = quantityFacts(this.standing().join('\n'));
     const disputed = new Set(quantityFacts(this.conflict?.said ?? '').map(({ value }) => value));
     return this.own.flatMap(({ key, text }) => {
+      // «152-ФЗ» среди знаний и «на пять предложений» в просьбе — не потерянные результаты.
+      if (this.knowledge.has(text) || asksForAbout(text)) return [];
       if (this.weak.has(key) || CHAT_TALK.test(text.replace(CHAT_TALK, ' '))) return [];
       const lost = quantityFacts(text.replace(CHAT_TALK, ' ')).filter(
         ({ value }) =>
@@ -273,6 +298,7 @@ class PackageChecker {
     );
     return this.lines.flatMap((line) => {
       if (line.kind === 'remove' || line.kind === 'teamSize') return [];
+      if (line.aboutMode === 'all' && this.aboutAsked) return [];
       const lost = lostNumbers(line.previous ?? '', kept);
       return lost.length > 0
         ? [`«${line.text.slice(0, 80)}»: верни из прежнего текста ${lost.join(', ')}`]
@@ -280,11 +306,34 @@ class PackageChecker {
     });
   }
 
+  /** «n8n» из переписанного абзаца «О себе» не должно пропасть вместе с ним. */
+  private erasedNames(): string[] {
+    const kept = [...this.standing(), ...this.lines.map(({ text }) => text)].flatMap(nameTokens);
+    return this.lines.flatMap((line) => {
+      if (line.kind !== 'about' || line.aboutMode !== 'paragraph') return [];
+      const lost = nameTokens(line.previous ?? '').filter(
+        (name) => !kept.some((other) => sameName(other, name)),
+      );
+      return lost.length > 0 ? [`about: верни из прежнего абзаца ${lost.join(', ')}`] : [];
+    });
+  }
+
+  /** Кандидат прямо попросил новый раздел — без него ответ неполный. */
+  private missedAbout(): void {
+    if (!this.aboutAsked || this.lines.some(({ aboutMode }) => aboutMode === 'all')) return;
+    this.aboutRefused = true;
+    this.refuse(
+      `about: кандидат просит новый раздел целиком — mode "all", ${this.aboutAsked} предложений, до ${this.aboutAsked * ABOUT_SENTENCE_CHARS} знаков`,
+    );
+  }
+
   private evidence(from: readonly string[]): Evidence | null {
     const named = [...new Set(from.flatMap((key) => key.split(/[,\s]+/u)))];
     if (named.some((key) => this.foreign.has(key))) return null;
     const keys = named.filter((key) => this.story.has(key) || this.facts.has(key));
     if (keys.length === 0) return null;
+    // Одной старой записи мало: без работодателя неизвестно, о каком деле она.
+    if (!keys.some((key) => this.story.has(key) || this.placed.has(key))) return null;
     return {
       sentences: keys.flatMap((key) => this.story.get(key) ?? []),
       sourceFactIds: keys.flatMap((key) => this.facts.get(key)?.memoryId ?? []),
@@ -297,13 +346,43 @@ class PackageChecker {
     const ids = new Set(evidence.sourceFactIds);
     return [
       ...evidence.sentences,
-      ...this.request.facts.filter((fact) => ids.has(fact.memoryId)).map((fact) => fact.text),
+      ...this.placedFacts()
+        .filter((fact) => ids.has(fact.memoryId))
+        .map((fact) => fact.text),
     ];
   }
 
   /** Весь рассказ: названия кандидат часто даёт в одном предложении, а число — в соседнем. */
   private allWords(): string[] {
-    return [...this.story.values(), ...this.request.facts.map((fact) => fact.text)];
+    return [...this.story.values(), ...this.placedFacts().map((fact) => fact.text)];
+  }
+
+  private placedFacts() {
+    return this.request.facts.filter(({ key }) => this.placed.has(key));
+  }
+
+  /** Опирается ли строка на рассказ или старую запись, а не только на прежний текст профиля. */
+  private cites(from: readonly string[]): boolean {
+    return from
+      .flatMap((key) => key.split(/[,\s]+/u))
+      .some((key) => this.story.has(key) || this.facts.has(key));
+  }
+
+  /** Правка места или проекта держится на рассказе либо на записи, где это место названо. */
+  private belongs(evidence: Evidence, owner: string): boolean {
+    if (evidence.sentences.length > 0)
+      return !evidence.sentences.every((said) => this.knowledge.has(said));
+    return this.words(evidence).some((text) => namesOwner(text, owner));
+  }
+
+  /** Знание («GDPR») не становится сделанным на месте или в проекте. */
+  private claimsKnowledge(text: string, profile: readonly string[]): boolean {
+    const names = knownOnlyNames(text, [...this.story.values()], profile);
+    if (names.length === 0) return false;
+    this.refuse(
+      `«${text.slice(0, 160)}»: ${names.join(', ')} кандидат назвал знанием, а не делом; оставь это в skills`,
+    );
+    return true;
   }
 
   private passes(
@@ -312,8 +391,8 @@ class PackageChecker {
     language: ProfileLanguage,
     profileText: readonly string[],
   ): boolean {
-    if (evidence.weak || WEAKNESS.test(text) || CHAT_TALK.test(text)) return false;
     const quote = `«${text.slice(0, 160)}»`;
+    if (evidence.weak || WEAKNESS.test(text) || CHAT_TALK.test(text)) return false;
     if (speaksInFirstPerson(text) || FIRST_PERSON_VERB.test(text))
       return this.refuse(`${quote}: убери первое лицо`);
     if (this.gender && genders([text]).some((gender) => gender !== this.gender)) {
@@ -388,7 +467,10 @@ class PackageChecker {
       .join('\n');
     const current = about.map((paragraph) => paragraph.text).join('\n');
     if (!evidence || text.length < LINE_MIN || text.length > ABOUT_MAX || text === current) return;
+    if (this.aboutAsked && (WEAKNESS.test(text) || CHAT_TALK.test(text)))
+      this.refuse('about: убери слабые места и разговорные обороты');
     if (!this.passes(text, evidence, aboutLanguage, this.profileText())) return;
+    if (this.aboutMisfits(text)) return;
     if (whole) this.wholeAbout(text, current, evidence);
     else
       this.aboutParagraph(
@@ -398,10 +480,48 @@ class PackageChecker {
       );
   }
 
+  /** Не то, о чём просили: длиннее, со списком технологий или со знанием, приписанным делу. */
+  private aboutMisfits(text: string): boolean {
+    if (longestList(text) > ABOUT_LIST_MAX) {
+      this.aboutRefused = true;
+      return !this.refuse(
+        'about: перечень технологий оставь в skills, здесь назови две-три главные',
+      );
+    }
+    const limit = this.aboutAsked;
+    if (
+      limit &&
+      (sentenceCount(text) > limit + 1 || text.length > (limit + 1) * ABOUT_SENTENCE_CHARS)
+    ) {
+      this.aboutRefused = true;
+      return !this.refuse(`about: кандидат просит не больше ${limit} предложений`);
+    }
+    const owners = this.ownerNames();
+    return sentencesOf(text)
+      .filter((said) => tellsDoing(said) || owners.some((owner) => said.includes(owner)))
+      .some((said) => this.claimsKnowledge(said, this.profileText()));
+  }
+
+  private ownerNames(): string[] {
+    const { places, projects } = this.request;
+    return [
+      ...places.map(({ employer }) => employer),
+      ...projects.map(({ name }) => name),
+      ...this.output.places.map((place) => place.new?.employer ?? ''),
+      ...this.output.projects.map(({ name }) => name ?? ''),
+    ].filter((name) => name.length > 2);
+  }
+
   /** Новый текст целиком не стирает прежние достижения: тогда правится один абзац. */
   private wholeAbout(text: string, current: string, evidence: Evidence): void {
     const lost = lostNumbers(current, quantityFacts(text));
-    if (lost.length > 0) {
+    const best = lostNumbers(current, []);
+    if (this.aboutAsked && best.length > 0 && lost.length === best.length) {
+      this.aboutRefused = true;
+      // Просьбу исполняем и без старых чисел: «8 лет в рознице» — не достижение, раздел остаётся.
+      this.refuse(`about: сохрани два-три сильных достижения с числами: ${best.join(', ')}`);
+    }
+    if (lost.length > 0 && !this.aboutAsked) {
       this.aboutRefused = true;
       this.refuse(
         `about: пропали ${lost.join(', ')} из прежнего текста; дай mode "paragraph" и один абзац`,
@@ -515,7 +635,8 @@ class PackageChecker {
     for (const item of proposal.lines) {
       const replaced = this.replacedBy(item.replaces ?? [], [...own, ...movable]);
       // Перенесённая строка стоит на тексте профиля, слов рассказа у неё может не быть.
-      const evidence = this.evidence(item.from) ?? (replaced.length > 0 ? NO_EVIDENCE : null);
+      const moved = replaced.length > 0 && !this.cites(item.from);
+      const evidence = this.evidence(item.from) ?? (moved ? NO_EVIDENCE : null);
       const text = sentence(item.text);
       if (!evidence || text.length < LINE_MIN || text.length > LINE_MAX) continue;
       const others = own.filter((line) => !replaced.includes(line));
@@ -526,7 +647,9 @@ class PackageChecker {
       if (this.alreadyWritten(text, link.id)) continue;
       if (replaced.length === 0 && retellsLayout(text, evidence.sentences)) continue;
       const known = [...own, ...replaced].map((line) => line.text);
+      if (!moved && !this.belongs(evidence, place?.employer ?? link.group)) continue;
       if (!this.passes(text, evidence, language, known)) continue;
+      if (this.claimsKnowledge(text, known)) continue;
       if (this.contradicts(text, dates, link.group)) continue;
       this.noteDispute(evidence.sentences, dates, link.group);
       replaced.forEach((line) => this.taken.add(line.memoryId));
@@ -586,6 +709,7 @@ class PackageChecker {
     const size = proposal.team?.size ?? 0;
     if (!evidence || evidence.weak || !Number.isInteger(size) || size < 1 || size > 100_000) return;
     if (size === place?.teamSize || this.has('teamSize', link.id)) return;
+    if (!this.belongs(evidence, place?.employer ?? link.group)) return;
     if (unsourcedQuantities(String(size), this.words(evidence)).length > 0) return;
     this.add(
       {
@@ -607,6 +731,7 @@ class PackageChecker {
   ): void {
     const evidence = proposal.tools ? this.evidence(proposal.tools.from) : null;
     if (!evidence || evidence.weak || this.has('tools', link.id)) return;
+    if (!this.belongs(evidence, place?.employer ?? link.group)) return;
     const have = new Set((place?.tools ?? []).map(nameKey));
     const names = (proposal.tools?.names ?? []).map(clean).filter((name) => {
       const key = nameKey(name);
@@ -642,7 +767,9 @@ class PackageChecker {
       if (!evidence || !id || seen.has(id) || description.length < LINE_MIN) continue;
       if (known && known.description === description) continue;
       const profile = known ? [known.name, known.description, known.url] : [];
+      if (!this.belongs(evidence, known?.name ?? name)) continue;
       if (!this.passes(description, evidence, this.request.projectLanguage, profile)) continue;
+      if (this.claimsKnowledge(description, profile)) continue;
       if (!known && unsourcedNames(name, this.allWords()).length > 0) continue;
       seen.add(id);
       const employer = this.projectEmployer(proposal.employer);
@@ -687,17 +814,17 @@ class PackageChecker {
   }
 
   private skills(): void {
-    const have = new Set(this.request.skills.map(nameKey));
+    const have = [...this.request.skills];
     for (const skill of this.output.skills) {
       const evidence = this.evidence(skill.from);
       const name = clean(skill.name).replace(/\.$/u, '');
-      const key = nameKey(name);
-      if (!evidence || evidence.weak || !key || have.has(key) || name.length > SKILL_MAX) continue;
+      if (!evidence || evidence.weak || !nameKey(name) || name.length > SKILL_MAX) continue;
+      if (have.some((other) => sameSkill(other, name))) continue;
       if (WEAKNESS.test(name) || unsourcedNames(name, this.allWords()).length > 0) continue;
       const written = textLanguage(name);
       // Названия технологий латиницей стоят и в русском профиле; русский навык в английском — нет.
       if (written === 'ru' && this.request.skillLanguage === 'en') continue;
-      have.add(key);
+      have.push(name);
       this.add({ kind: 'skill', group: '', text: name }, evidence);
     }
   }
@@ -741,14 +868,6 @@ class PackageChecker {
   }
 }
 
-const lostNumbers = (text: string, kept: ReturnType<typeof quantityFacts>): number[] => [
-  ...new Set(
-    quantityFacts(text)
-      .map(({ value }) => value)
-      .filter((value) => value > 3 && !kept.some((fact) => fact.value === value)),
-  ),
-];
-
 interface PlaceLink {
   readonly id: string;
   readonly group: string;
@@ -761,31 +880,6 @@ interface NewPlaceLink extends PlaceLink {
 }
 
 const groupOf = (employer: string, title: string): string => employer || title;
-
-function httpsUrl(
-  value: string | null | undefined,
-  sources: readonly string[],
-): string | undefined {
-  const host = (value ?? '')
-    .trim()
-    .replace(/^https?:\/\//iu, '')
-    .replace(/\/+$/u, '');
-  if (!host || !/^[\p{L}\d-]+(?:\.[\p{L}\d-]+)+(?:\/\S*)?$/u.test(host)) return undefined;
-  if (!sources.some((source) => source.toLowerCase().includes(host.toLowerCase())))
-    return undefined;
-  return `https://${host}`;
-}
-
-function sameProject(
-  project: { readonly name: string; readonly url: string },
-  name: string,
-  url: string | undefined,
-): boolean {
-  const [known, key] = [nameKey(project.name), nameKey(name)];
-  if (url && project.url.toLowerCase().includes(url.slice('https://'.length).toLowerCase()))
-    return true;
-  return key.length >= 4 && (known.startsWith(key) || key.startsWith(known));
-}
 
 export function checkPackageOutput(request: PackageRequest, output: PackageOutput): PackageCheck {
   return new PackageChecker(request, output).run();

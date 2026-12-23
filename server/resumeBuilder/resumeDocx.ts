@@ -13,6 +13,7 @@ import {
   contactLine,
   jobPeriod,
   resumeHeadings,
+  resumePageSize,
   tailSections,
   type BuilderResume,
   type ResumeTemplate,
@@ -41,13 +42,11 @@ function photoRun(photo: ResumePhoto): ImageRun {
   });
 }
 
-/** DOCX sizes are half-points; page width A4 minus margins, in twips. */
+/** DOCX sizes are half-points; page width minus margins, in twips. */
 const half = (points: number) => Math.round(points * 2);
 const twips = (points: number) => Math.round(points * 20);
-const A4_WIDTH_PT = 595.28;
-
-function rightTab(style: TemplateStyle) {
-  return [{ type: TabStopType.RIGHT, position: twips(A4_WIDTH_PT - style.margin * 2) }];
+function rightTab(style: TemplateStyle, pageWidth: number) {
+  return [{ type: TabStopType.RIGHT, position: twips(pageWidth - style.margin * 2) }];
 }
 
 function headParagraphs(
@@ -122,10 +121,11 @@ function splitLine(
   right: string,
   kind: 'bold' | 'italic',
   style: TemplateStyle,
+  pageWidth: number,
 ): Paragraph {
   const children = [new TextRun({ text: left, bold: kind === 'bold', italics: kind === 'italic' })];
   if (right) children.push(new TextRun({ text: `\t${right}`, color: style.muted }));
-  return new Paragraph({ tabStops: rightTab(style), keepNext: true, children });
+  return new Paragraph({ tabStops: rightTab(style, pageWidth), keepNext: true, children });
 }
 
 function bullet(text: string, style: TemplateStyle): Paragraph {
@@ -142,6 +142,7 @@ function plain(lines: readonly string[]): Paragraph[] {
 
 function bodyParagraphs(resume: BuilderResume, style: TemplateStyle): Paragraph[] {
   const titles = resumeHeadings(resume);
+  const { width } = resumePageSize(resume);
   const rows: Paragraph[] = [];
   if (resume.about?.trim()) {
     rows.push(heading(titles.about, style), ...plain(resume.about.trim().split('\n')));
@@ -153,8 +154,8 @@ function bodyParagraphs(resume: BuilderResume, style: TemplateStyle): Paragraph[
     rows.push(heading(titles.jobs, style));
     for (const job of resume.jobs) {
       rows.push(
-        splitLine(job.company || job.role, job.city, 'bold', style),
-        splitLine(job.company ? job.role : '', jobPeriod(job, resume.lang), 'italic', style),
+        splitLine(job.company || job.role, job.city, 'bold', style, width),
+        splitLine(job.company ? job.role : '', jobPeriod(job, resume.lang), 'italic', style, width),
         ...job.bullets.map((item) => bullet(item, style)),
       );
     }
@@ -162,8 +163,8 @@ function bodyParagraphs(resume: BuilderResume, style: TemplateStyle): Paragraph[
   if (resume.education.length) {
     rows.push(heading(titles.education, style));
     for (const item of resume.education) {
-      rows.push(splitLine(item.school, item.year, 'bold', style));
-      if (item.degree) rows.push(splitLine(item.degree, '', 'italic', style));
+      rows.push(splitLine(item.school, item.year, 'bold', style, width));
+      if (item.degree) rows.push(splitLine(item.degree, '', 'italic', style, width));
     }
   }
   for (const item of tailSections(resume)) {
@@ -192,7 +193,10 @@ export function renderResumeDocx(
       {
         properties: {
           page: {
-            size: { width: twips(A4_WIDTH_PT), height: twips(841.89) },
+            size: {
+              width: twips(resumePageSize(resume).width),
+              height: twips(resumePageSize(resume).height),
+            },
             margin: {
               top: twips(style.margin),
               bottom: twips(style.margin),

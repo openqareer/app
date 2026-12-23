@@ -8,6 +8,7 @@ const RESUME_READ = 'resume';
 const RESUME_READ_KEEP_MS = 15_000;
 import type { ResumeDraft } from './resumeTypes';
 import type { LinkedInProfileV2 } from '../../../shared/linkedinProfileV2';
+import type { BuilderResume } from '../../../shared/resumeBuilder/model';
 
 /**
  * Reads the resume as it stands now. The server rebuilds both variants from the
@@ -92,6 +93,8 @@ type ResumeImportInput = {
   readonly structuredFallback?: 'extract_failed' | 'no_substance' | 'schema_rejected';
   /** Страница площадки прочитана не вся (B868). */
   readonly partialRead?: boolean;
+  /** B919: конструктор отдаёт поля: читать их обратно из текста не нужно. */
+  readonly builder?: BuilderResume;
 } & (
   | {
       readonly source: 'hh' | 'linkedin';
@@ -123,6 +126,7 @@ export async function importCandidateResume(input: ResumeImportInput): Promise<R
       ...(input.structuredFallback ? { structuredFallback: input.structuredFallback } : {}),
       ...(input.importMode ? { importMode: input.importMode } : {}),
       ...(input.partialRead ? { partialRead: true } : {}),
+      ...(input.builder ? { builder: input.builder } : {}),
     }),
   });
   return readData<ResumeImportResult>(response);

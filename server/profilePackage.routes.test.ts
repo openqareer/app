@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProfilePackageView } from '../shared/profilePackage';
 import { buildApp } from './app';
@@ -323,6 +324,36 @@ describe('пакет правок профиля', () => {
     await act(answered.id, 'revert');
     const restored = (await act(answered.id, 'restore')).json().data as ProfilePackageView;
     expect(restored.lines.some((line) => line.kept ?? line.continues)).toBe(false);
+  });
+
+  it('испорченный пакет не закрывает разговор и не мешает соседнему', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { app, headers, tell, act, shown, store } = await setup(composerAnswering(ANSWER));
+    await tell(STORY);
+    const [first] = await shown();
+    expect((await act(first!.id, 'dismiss')).statusCode).toBe(200);
+    await tell(STORY);
+    const { database } = store as unknown as { database: DatabaseSync };
+    database
+      .prepare("UPDATE profile_packages SET content_cipher = 'сломано' WHERE id = ?")
+      .run(first!.id);
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/v1/candidate/consultant/current?stage=today',
+      headers,
+    });
+    expect(response.statusCode).toBe(200);
+    const { messages, packages } = response.json().data;
+    expect(messages.length).toBeGreaterThanOrEqual(4);
+    expect(packages).toHaveLength(1);
+    expect(packages[0].id).not.toBe(first!.id);
+    expect((await act(first!.id, 'revert')).statusCode).toBe(404);
+    expect((await act(packages[0].id, 'apply')).statusCode).toBe(200);
+    const reported = warn.mock.calls.filter(([text]) =>
+      String(text).includes('profile-package-unreadable'),
+    );
+    expect(reported).toHaveLength(1);
+    warn.mockRestore();
   });
 
   it('отказ модели оставляет повтор, вопрос пакета не заводит', async () => {

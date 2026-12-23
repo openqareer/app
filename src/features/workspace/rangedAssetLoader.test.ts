@@ -22,6 +22,18 @@ function syntheticAsset(size: number): Uint8Array {
 }
 
 describe('ranged asset loader', () => {
+  it('зовёт fetch без объекта настроек вместо this', async () => {
+    // Браузер отвечает «Illegal invocation», когда fetch зовут как метод объекта.
+    function strictFetch(this: unknown) {
+      if (this !== undefined) throw new TypeError('Illegal invocation');
+      return Promise.resolve(new Response('ok'));
+    }
+
+    const loaded = await fetchAssetInRanges('/assets/engine.wasm', { fetchImpl: strictFetch });
+
+    expect(new TextDecoder().decode(loaded)).toBe('ok');
+  });
+
   it('reassembles an asset that no single response may carry', async () => {
     const asset = syntheticAsset(RANGE_CHUNK_BYTES * 3 + 17);
     const fetchImpl = vi.fn<typeof fetch>(async (_url, init) => {

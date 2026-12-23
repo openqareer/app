@@ -10,10 +10,10 @@ import { AdminConsole } from '../src/features/admin/AdminConsole';
 import { ResumeBuilderPage } from '../src/features/site/resumeBuilder/ResumeBuilderPage';
 import { sitemapUrls } from './sitemapUrls';
 import {
-  RESUME_BUILDER_DESCRIPTION,
+  resumeBuilderDescription,
   RESUME_BUILDER_PATH,
   RESUME_BUILDER_PUBLISHED_AT,
-  RESUME_BUILDER_TITLE,
+  resumeBuilderTitle,
 } from '../src/features/site/resumeBuilder/resumeBuilderContent';
 import {
   RELOCATION_DESCRIPTION,
@@ -29,28 +29,28 @@ import { localizedArticleSitemapPaths } from '../shared/guides/localizedRoutes';
 import { writeLocalizedPages } from './prerender-localized';
 import { applyLocalizedOgImages } from './prerender-og-images';
 import { writeAuthShells } from './prerender-auth-shells';
-import { writeLocalizedTools } from './prerender-localized-tools';
+import { russianDocumentFile, writeLocalizedTools } from './prerender-localized-tools';
 import { LoginPage, SignupPage } from '../src/features/site/AuthPages';
 import { LandingPage } from '../src/features/site/LandingPage';
 import { PublicHeader, PublicFooter } from '../src/features/site/PublicSiteChrome';
 import {
   NOT_FOUND_TITLE,
   NotFoundPage,
-  SUPPORT_DESCRIPTION,
-  SUPPORT_TITLE,
+  supportDescription,
+  supportTitle,
   SupportPage,
 } from '../src/features/site/PublicHelpPages';
-import { FAQ_DESCRIPTION, FAQ_TITLE, FaqPage } from '../src/features/site/FaqPage';
+import { faqDescription, faqTitle, FaqPage } from '../src/features/site/FaqPage';
 import { AboutPage, AuthorPage } from '../src/features/site/AboutPages';
 import {
-  ABOUT_DESCRIPTION,
-  ABOUT_TITLE,
+  aboutDescription,
+  aboutTitle,
   AUTHOR_DESCRIPTION,
   AUTHOR_TITLE,
 } from '../src/features/site/aboutContent';
 import { ABOUT_PATH, AUTHOR_PAGE_PATH } from '../shared/author';
 import { TariffsPage } from '../src/features/site/TariffsPage';
-import { TARIFFS_DESCRIPTION, TARIFFS_TITLE } from '../src/features/site/tariffsPageContent';
+import { tariffsDescription, tariffsTitle } from '../src/features/site/tariffsPageContent';
 import { deferEntryScript, landingTokenStats } from '../shared/landingStats';
 import { LegalDocumentPage, legalDocumentTitle } from '../src/features/legal/LegalDocumentPage';
 import { buildLlmsFullTxt, buildLlmsTxt } from '../shared/aeoSurface';
@@ -104,20 +104,20 @@ function legalHead(html: string, slug: LegalDocSlug, description: string): strin
 
 /** B535: /faq and /support carry their own title, description, canonical and og. */
 export const HELP_PAGES = [
-  { path: '/faq', file: 'faq.html', title: FAQ_TITLE, description: FAQ_DESCRIPTION },
+  { path: '/faq', file: 'faq.html', title: faqTitle(), description: faqDescription() },
   {
     path: '/tariffs',
     file: 'tariffs.html',
-    title: TARIFFS_TITLE,
-    description: TARIFFS_DESCRIPTION,
+    title: tariffsTitle(),
+    description: tariffsDescription(),
   },
   {
     path: '/support',
     file: 'support.html',
-    title: SUPPORT_TITLE,
-    description: SUPPORT_DESCRIPTION,
+    title: supportTitle(),
+    description: supportDescription(),
   },
-  { path: ABOUT_PATH, file: 'about.html', title: ABOUT_TITLE, description: ABOUT_DESCRIPTION },
+  { path: ABOUT_PATH, file: 'about.html', title: aboutTitle(), description: aboutDescription() },
   {
     path: AUTHOR_PAGE_PATH,
     file: 'author.html',
@@ -304,7 +304,7 @@ async function writeResumeBuilderPage(
   const structured = toolStructuredData({
     path: RESUME_BUILDER_PATH,
     name: 'Конструктор резюме онлайн с образцом и проверкой на ATS',
-    description: RESUME_BUILDER_DESCRIPTION,
+    description: resumeBuilderDescription(),
     applicationCategory: 'BusinessApplication',
   });
   const document = compactCountryFitDocument(
@@ -312,8 +312,8 @@ async function writeResumeBuilderPage(
       withPageStyles(
         pageHead(html, {
           path: RESUME_BUILDER_PATH,
-          title: RESUME_BUILDER_TITLE,
-          description: RESUME_BUILDER_DESCRIPTION,
+          title: resumeBuilderTitle(),
+          description: resumeBuilderDescription(),
           shareDescription:
             'Составьте резюме онлайн по образцу, с подсказками и проверкой на ATS. PDF и DOCX.',
         }),
@@ -790,13 +790,6 @@ async function applyRussianAlternates(indexPath: string, distDirectory: string):
     const withAlternates = applyLanguageHead(html, { path, code: SOURCE_SITE_LANGUAGE });
     if (withAlternates !== html) await writeFile(target, withAlternates);
   }
-}
-
-function russianDocumentFile(path: string): string {
-  if (path === '/') return 'index.html';
-  // Русский файл калькулятора назван не по адресу.
-  if (path === '/tools/salary-calculator') return 'salary-calculator.html';
-  return `${path.slice(1).replace('/', '-')}.html`;
 }
 
 /** SEO-03/04: font preload and the page's own share image, applied to the written documents. */

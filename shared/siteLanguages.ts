@@ -47,6 +47,7 @@ export const LOCALIZABLE_PATHS: readonly string[] = [
   '/about',
   '/tools/interview-questions',
   '/tools/salary-calculator',
+  '/tools/resume',
   '/legal/terms',
   '/legal/privacy',
   '/legal/consent',
@@ -66,6 +67,18 @@ export const CATALOG_LIST_PATHS: readonly string[] = ['/vacancies/remote', '/vac
 export const NOINDEX_PATHS: readonly string[] = ['/login', '/signup'];
 
 export const SOURCE_SITE_LANGUAGE: SiteLanguageCode = 'ru';
+
+/**
+ * B874: эти страницы на других языках рисует само приложение, как на русском; пререндер у них
+ * готов, и без словаря приложение его не перерисовывает.
+ */
+export const APP_RENDERED_PATHS: readonly string[] = [
+  '/',
+  '/tariffs',
+  '/faq',
+  '/support',
+  '/about',
+];
 
 /** B874: главная на всех языках — одна страница, блоки у неё одни. */
 const HOME_BLOCKS: readonly string[] = ['how', 'vacancies', 'tools', 'tariffs', 'faq', 'download'];
@@ -95,6 +108,7 @@ const LANGUAGE_PAGES: readonly SiteLanguage[] = [
       '/about',
       '/tools/interview-questions',
       '/tools/salary-calculator',
+      '/tools/resume',
       '/legal/terms',
       '/legal/privacy',
       '/legal/consent',
@@ -122,6 +136,7 @@ const LANGUAGE_PAGES: readonly SiteLanguage[] = [
       '/about',
       '/tools/interview-questions',
       '/tools/salary-calculator',
+      '/tools/resume',
     ],
     homeBlocks: HOME_BLOCKS,
     articleSections: ['/blog'],
@@ -137,7 +152,16 @@ const LANGUAGE_PAGES: readonly SiteLanguage[] = [
     name: 'Español',
     switcherLabel: 'Idioma',
     open: true,
-    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about', '/tools/interview-questions'],
+    translatedPaths: [
+      '/',
+      '/tariffs',
+      '/faq',
+      '/support',
+      '/about',
+      '/tools/interview-questions',
+      '/tools/salary-calculator',
+      '/tools/resume',
+    ],
     homeBlocks: HOME_BLOCKS,
     articleSections: ['/blog'],
     suggestion: {
@@ -152,7 +176,16 @@ const LANGUAGE_PAGES: readonly SiteLanguage[] = [
     name: 'Português (Brasil)',
     switcherLabel: 'Idioma',
     open: true,
-    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about', '/tools/interview-questions'],
+    translatedPaths: [
+      '/',
+      '/tariffs',
+      '/faq',
+      '/support',
+      '/about',
+      '/tools/interview-questions',
+      '/tools/salary-calculator',
+      '/tools/resume',
+    ],
     homeBlocks: HOME_BLOCKS,
     articleSections: ['/blog'],
     suggestion: {
@@ -167,7 +200,16 @@ const LANGUAGE_PAGES: readonly SiteLanguage[] = [
     name: 'Français',
     switcherLabel: 'Langue',
     open: true,
-    translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about', '/tools/interview-questions'],
+    translatedPaths: [
+      '/',
+      '/tariffs',
+      '/faq',
+      '/support',
+      '/about',
+      '/tools/interview-questions',
+      '/tools/salary-calculator',
+      '/tools/resume',
+    ],
     homeBlocks: HOME_BLOCKS,
     articleSections: ['/blog'],
     suggestion: {

@@ -5,6 +5,7 @@ import { buildProfilePackageComposer } from '../../server/providers/profilePacka
 import { readOpenRouterKey } from '../coach-evals/liveClients';
 import { scoreStory } from './score';
 import { MIXED_STORIES } from './mixedStories';
+import { REQUEST_STORIES } from './requestStories';
 import { STORIES, type StoryCase } from './stories';
 
 /**
@@ -23,7 +24,9 @@ const { values } = parseArgs({
 
 const cases: readonly StoryCase[] = values.file
   ? [JSON.parse(readFileSync(values.file, 'utf8')) as StoryCase]
-  : [...STORIES, ...MIXED_STORIES].filter(({ id }) => !values.id || id.startsWith(values.id));
+  : [...STORIES, ...MIXED_STORIES, ...REQUEST_STORIES].filter(
+      ({ id }) => !values.id || id.startsWith(values.id),
+    );
 const composer = buildProfilePackageComposer({
   providerCredentials: { openrouter: readOpenRouterKey() },
   ...(values.model ? { onlyModel: values.model } : {}),

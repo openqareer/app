@@ -5576,10 +5576,6 @@ msgid "Например, Москва"
 msgstr "Par exemple, Paris"
 
 #. js-lingui-explicit-id
-msgid "Нет такой должности в каталоге"
-msgstr "Ce poste n’est pas dans le catalogue"
-
-#. js-lingui-explicit-id
 msgid "от"
 msgstr "à partir de"
 
@@ -6016,8 +6012,20 @@ msgid "{count, plural, one {источник} few {источника} many {и�
 msgstr "{count, plural, one {source} other {sources}}"
 
 #. js-lingui-explicit-id
+msgid "{count, plural, one {компания} few {компании} many {компаний} other {компании}}"
+msgstr "{count, plural, one {entreprise} other {entreprises}}"
+
+#. js-lingui-explicit-id
 msgid "{count, plural, one {новая вакансия за сутки} few {новые вакансии за сутки} many {новых вакансий за сутки} other {новой вакансии за сутки}}"
 msgstr "{count, plural, one {nouvelle offre ces dernières 24 heures} other {nouvelles offres ces dernières 24 heures}}"
+
+#. js-lingui-explicit-id
+msgid "активных вакансий"
+msgstr "offres d’emploi actives"
+
+#. js-lingui-explicit-id
+msgid "за сутки"
+msgstr "en 24 heures"
 
 #. js-lingui-explicit-id
 msgid "млн"
@@ -6344,6 +6352,86 @@ msgid "Удалённо: {shown} и ещё {hidden}"
 msgstr "À distance : {shown} et {hidden} de plus"
 
 #. js-lingui-explicit-id
+msgid "Все {count} слов из требований есть в резюме."
+msgstr "Les {count} mots des exigences figurent dans le CV."
+
+#. js-lingui-explicit-id
+msgid "Вставьте ссылку или текст вакансии — покажем, каких слов из требований нет в резюме."
+msgstr "Collez le lien ou le texte de l’offre : nous indiquons les mots des exigences absents du CV."
+
+#. js-lingui-explicit-id
+msgid "Даты"
+msgstr "Dates"
+
+#. js-lingui-explicit-id
+msgid "Добавьте опыт с месяцем и годом начала и окончания."
+msgstr "Ajoutez une expérience avec le mois et l’année de début et de fin."
+
+#. js-lingui-explicit-id
+msgid "Есть {present} из {total}. Нет: {list}."
+msgstr "{present} sur {total} présents. Manquants : {list}."
+
+#. js-lingui-explicit-id
+msgid "заголовок"
+msgstr "titre"
+
+#. js-lingui-explicit-id
+msgid "Ключевые слова"
+msgstr "Mots-clés"
+
+#. js-lingui-explicit-id
+msgid "место работы"
+msgstr "poste"
+
+#. js-lingui-explicit-id
+msgid "навыки"
+msgstr "compétences"
+
+#. js-lingui-explicit-id
+msgid "Не хватает разделов: {list}."
+msgstr "Rubriques manquantes : {list}."
+
+#. js-lingui-explicit-id
+msgid "Нет месяца и года (ММ.ГГГГ): {list}."
+msgstr "Mois et année manquants (MM/AAAA) : {list}."
+
+#. js-lingui-explicit-id
+msgid "образование"
+msgstr "formation"
+
+#. js-lingui-explicit-id
+msgid "Одна колонка, без таблиц и картинок с текстом."
+msgstr "Une colonne, sans tableaux ni images contenant du texte."
+
+#. js-lingui-explicit-id
+msgid "опыт"
+msgstr "expérience"
+
+#. js-lingui-explicit-id
+msgid "Разделы читаются системой: заголовок, опыт, образование, навыки."
+msgstr "Le système lit les rubriques : titre, expérience, formation, compétences."
+
+#. js-lingui-explicit-id
+msgid "Структура"
+msgstr "Structure"
+
+#. js-lingui-explicit-id
+msgid "У каждого места работы есть месяц и год начала и окончания."
+msgstr "Chaque poste indique le mois et l’année de début et de fin."
+
+#. js-lingui-explicit-id
+msgid "Компактный"
+msgstr "Compact"
+
+#. js-lingui-explicit-id
+msgid "Современный"
+msgstr "Moderne"
+
+#. js-lingui-explicit-id
+msgid "Строгий"
+msgstr "Classique"
+
+#. js-lingui-explicit-id
 msgid "I налоговый класс, без церковного налога, медстраховка со средней надбавкой 2,9 %, без детей."
 msgstr "Classe d’imposition I, sans impôt d’Église, assurance maladie avec le complément moyen de 2,9 %, sans enfant."
 
@@ -6372,8 +6460,16 @@ msgid "Без накопительной пенсии."
 msgstr "Sans retraite par capitalisation."
 
 #. js-lingui-explicit-id
+msgid "Без статуса cadre и дополнительной медстраховки, один налоговый пай. Налог на высокие доходы (CEHR) не учтён."
+msgstr "Salarié non cadre, sans mutuelle, une part fiscale. La contribution sur les hauts revenus (CEHR) n’est pas prise en compte."
+
+#. js-lingui-explicit-id
 msgid "Беларусь"
 msgstr "Biélorussie"
+
+#. js-lingui-explicit-id
+msgid "Бразилия"
+msgstr "Brésil"
 
 #. js-lingui-explicit-id
 msgid "Великобритания"
@@ -6398,6 +6494,10 @@ msgstr "décembre"
 #. js-lingui-explicit-id
 msgid "Иностранный работник: подоходного налога и обязательных взносов нет."
 msgstr "Salarié étranger : ni impôt sur le revenu ni cotisations obligatoires."
+
+#. js-lingui-explicit-id
+msgid "Испания"
+msgstr "Espagne"
 
 #. js-lingui-explicit-id
 msgid "Июль"
@@ -6456,6 +6556,10 @@ msgid "Подгорица, надбавка к налогу 15 %, предел �
 msgstr "Podgorica, surtaxe d’impôt de 15 %, plafond de la cotisation retraite de 2025"
 
 #. js-lingui-explicit-id
+msgid "Постоянный договор, без детей, 12 выплат в год; региональная часть налога взята по одной условной шкале."
+msgstr "Contrat à durée indéterminée, sans enfants, 12 versements par an ; la part régionale de l’impôt suit un barème supposé."
+
+#. js-lingui-explicit-id
 msgid "Россия"
 msgstr "Russie"
 
@@ -6472,6 +6576,18 @@ msgid "Соцстрахование вычтено из базы, GeSY не вы
 msgstr "L’assurance sociale est déduite de l’assiette, pas GeSY ; sans abattements individuels."
 
 #. js-lingui-explicit-id
+msgid "США"
+msgstr "États-Unis"
+
+#. js-lingui-explicit-id
+msgid "Только федеральный налог и FICA, налог штата не учтён. Одинокий работник, стандартный вычет."
+msgstr "Impôt fédéral et FICA uniquement, sans l’impôt de l’État. Salarié célibataire, abattement forfaitaire."
+
+#. js-lingui-explicit-id
+msgid "Трудовой договор (CLT), без иждивенцев и тринадцатой зарплаты."
+msgstr "Contrat de travail (CLT), sans personne à charge ni 13e mois."
+
+#. js-lingui-explicit-id
 msgid "Турция"
 msgstr "Turquie"
 
@@ -6482,6 +6598,10 @@ msgstr "Ouzbékistan"
 #. js-lingui-explicit-id
 msgid "Февраль"
 msgstr "février"
+
+#. js-lingui-explicit-id
+msgid "Франция"
+msgstr "France"
 
 #. js-lingui-explicit-id
 msgid "Черногория"
@@ -6646,6 +6766,58 @@ msgstr "Journal officiel du Monténégro 94/2024 : cotisation retraite salariale
 #. js-lingui-explicit-id
 msgid "Социальный кодекс РК, ст. 249: ставка и предел обязательных пенсионных взносов"
 msgstr "Code social du Kazakhstan, art. 249 : taux et plafond des cotisations retraite obligatoires"
+
+#. js-lingui-explicit-id
+msgid "BOE, Ley 35/2006: налог на доходы физических лиц (IRPF)"
+msgstr "BOE, Ley 35/2006 : impôt sur le revenu des personnes physiques (IRPF)"
+
+#. js-lingui-explicit-id
+msgid "BOE, Orden PJC/297/2026: взносы в социальное страхование 2026 года"
+msgstr "BOE, Orden PJC/297/2026 : cotisations de sécurité sociale 2026"
+
+#. js-lingui-explicit-id
+msgid "BOE, Real Decreto-ley 5/2026: вычет при низкой зарплате в 2026 году"
+msgstr "BOE, Real Decreto-ley 5/2026 : crédit d’impôt pour les bas salaires en 2026"
+
+#. js-lingui-explicit-id
+msgid "INSS: таблица взносов работника 2026 года"
+msgstr "INSS : barème des cotisations salariales 2026"
+
+#. js-lingui-explicit-id
+msgid "IRS, Publication 505: ставки и стандартный вычет 2026 года"
+msgstr "IRS, Publication 505 : taux et abattement forfaitaire 2026"
+
+#. js-lingui-explicit-id
+msgid "IRS, Tax Topic 560: дополнительный взнос Medicare"
+msgstr "IRS, Tax Topic 560 : cotisation Medicare supplémentaire"
+
+#. js-lingui-explicit-id
+msgid "IRS, Tax Topic 751: взносы Social Security и Medicare"
+msgstr "IRS, Tax Topic 751 : cotisations Social Security et Medicare"
+
+#. js-lingui-explicit-id
+msgid "Planalto, Lei 15.270/2025: уменьшение налога на доходы"
+msgstr "Planalto, Lei 15.270/2025 : réduction de l’impôt sur le revenu"
+
+#. js-lingui-explicit-id
+msgid "Receita Federal: таблицы налога на доходы 2026 года"
+msgstr "Receita Federal : barèmes de l’impôt sur le revenu 2026"
+
+#. js-lingui-explicit-id
+msgid "Service-public.fr: décote и порог взимания налога"
+msgstr "Service-public.fr : décote et seuil de recouvrement de l’impôt"
+
+#. js-lingui-explicit-id
+msgid "Service-public.fr: взносы из зарплаты в частном секторе"
+msgstr "Service-public.fr : cotisations salariales dans le secteur privé"
+
+#. js-lingui-explicit-id
+msgid "Service-public.fr: вычет 10 % профессиональных расходов"
+msgstr "Service-public.fr : déduction forfaitaire de 10 % pour frais professionnels"
+
+#. js-lingui-explicit-id
+msgid "Service-public.fr: шкала налога на доходы 2026 года за 2025 год"
+msgstr "Service-public.fr : barème de l’impôt sur le revenu 2026 sur les revenus 2025"
 
 #. js-lingui-explicit-id
 msgid "Больше цифр"
@@ -9480,24 +9652,12 @@ msgid "Цепочка знакомств"
 msgstr "Chaîne de contacts"
 
 #. js-lingui-explicit-id
-msgid "Компактный"
-msgstr "Compact"
-
-#. js-lingui-explicit-id
 msgid "Параметры файла"
 msgstr "Options du fichier"
 
 #. js-lingui-explicit-id
 msgid "Скачать PDF или DOCX"
 msgstr "Télécharger en PDF ou DOCX"
-
-#. js-lingui-explicit-id
-msgid "Современный"
-msgstr "Moderne"
-
-#. js-lingui-explicit-id
-msgid "Строгий"
-msgstr "Classique"
 
 #. js-lingui-explicit-id
 msgid "Шаблон"
@@ -12324,10 +12484,6 @@ msgid "Отмечено: письмо отправлено"
 msgstr "Marqué : message envoyé"
 
 #. js-lingui-explicit-id
-msgid "{count, plural, one {компания} few {компании} many {компаний} other {компании}}"
-msgstr "{count, plural, one {entreprise} other {entreprises}}"
-
-#. js-lingui-explicit-id
 msgid "{count, plural, one {компания} few {компании} many {компаний} other {компании}} в подборке"
 msgstr "{count, plural, one {entreprise} other {entreprises}} dans vos offres recommandées"
 
@@ -12814,6 +12970,10 @@ msgstr "Les conversations n’ont pas pu être chargées"
 #. js-lingui-explicit-id
 msgid "Разговоры, последние сверху"
 msgstr "Conversations, les plus récentes en premier"
+
+#. js-lingui-explicit-id
+msgid "consultant.package.toProfile"
+msgstr "Voir le profil"
 
 #. js-lingui-explicit-id
 msgid "Внесено: {count}"
@@ -17952,10 +18112,6 @@ msgid "Дальше"
 msgstr "Suivant"
 
 #. js-lingui-explicit-id
-msgid "Даты"
-msgstr "Dates"
-
-#. js-lingui-explicit-id
 msgid "Исправить: {name}"
 msgstr "Corriger : {name}"
 
@@ -18456,8 +18612,8 @@ msgid "Не получилось переключить автоотклики."
 msgstr "Impossible de basculer les candidatures automatiques."
 
 #. js-lingui-explicit-id
-msgid "Автоотклики на Max (скоро)"
-msgstr "Candidatures automatiques avec Max (bientôt)"
+msgid "Автоотклики на Max"
+msgstr "Candidatures automatiques avec Max"
 
 #. js-lingui-explicit-id
 msgid "Выберите хотя бы одну площадку."
@@ -22592,16 +22748,8 @@ msgid "места работы"
 msgstr "expériences professionnelles"
 
 #. js-lingui-explicit-id
-msgid "навыки"
-msgstr "compétences"
-
-#. js-lingui-explicit-id
 msgid "обо мне"
 msgstr "à propos"
-
-#. js-lingui-explicit-id
-msgid "образование"
-msgstr "formation"
 
 #. js-lingui-explicit-id
 msgid "проекты"
@@ -22888,6 +23036,38 @@ msgid "Фоновая активность в подключённом проф�
 msgstr "Activité en arrière-plan dans votre profil connecté"
 
 #. js-lingui-explicit-id
+msgid "Автор"
+msgstr "Auteur"
+
+#. js-lingui-explicit-id
+msgid "Контакты и документы"
+msgstr "Contacts et documents"
+
+#. js-lingui-explicit-id
+msgid "Начать бесплатно"
+msgstr "Commencer gratuitement"
+
+#. js-lingui-explicit-id
+msgid "О проекте OpenQareer"
+msgstr "À propos du projet OpenQareer"
+
+#. js-lingui-explicit-id
+msgid "Пользовательское соглашение"
+msgstr "Conditions d’utilisation"
+
+#. js-lingui-explicit-id
+msgid "Почта поддержки"
+msgstr "E-mail de l’assistance"
+
+#. js-lingui-explicit-id
+msgid "Связаться"
+msgstr "Nous contacter"
+
+#. js-lingui-explicit-id
+msgid "Согласие на обработку персональных данных"
+msgstr "Consentement au traitement des données personnelles"
+
+#. js-lingui-explicit-id
 msgid "Показать пароль"
 msgstr "Afficher le mot de passe"
 
@@ -23158,6 +23338,54 @@ msgstr "Saisissez le nouvel e-mail et votre mot de passe actuel."
 #. js-lingui-explicit-id
 msgid "указанный адрес"
 msgstr "l’adresse que vous avez indiquée"
+
+#. js-lingui-explicit-id
+msgid "{count, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответов}}: какую работу выбрать, как найти работу, составить резюме под вакансию и сопроводительное письмо, что писать в отклике на вакансию."
+msgstr "{count, plural, one {# réponse} other {# réponses}} : quel métier choisir, comment trouver un emploi, rédiger un CV adapté à l’offre et une lettre de motivation, quoi écrire en répondant à une offre."
+
+#. js-lingui-explicit-id
+msgid "Загрузите резюме — OpenQareer покажет, что мешает именно вам: резюме, отклик или ожидания по зарплате."
+msgstr "Importez votre CV : OpenQareer montrera ce qui vous freine, vous précisément : le CV, la candidature ou vos prétentions salariales."
+
+#. js-lingui-explicit-id
+msgid "Загрузите резюме: покажем должности, на которые вы проходите, и вакансии под них."
+msgstr "Importez votre CV : nous montrerons les postes auxquels vous pouvez prétendre et les offres correspondantes."
+
+#. js-lingui-explicit-id
+msgid "Какую работу выбрать и как её найти"
+msgstr "Quel travail choisir et comment le trouver"
+
+#. js-lingui-explicit-id
+msgid "Какую работу выбрать: ответы на вопросы"
+msgstr "Quel métier choisir : les réponses"
+
+#. js-lingui-explicit-id
+msgid "Кем можно работать с вашим опытом, как найти работу, почему нет ответа на отклики, что говорить на собеседовании и как не продешевить с оффером."
+msgstr "Quel métier exercer avec votre expérience, comment trouver un emploi, pourquoi vos candidatures restent sans réponse, quoi dire en entretien et comment ne pas vous brader au moment de l’offre."
+
+#. js-lingui-explicit-id
+msgid "Найти вопрос"
+msgstr "Trouver une question"
+
+#. js-lingui-explicit-id
+msgid "Например: что писать в отклике"
+msgstr "Par exemple : quoi écrire en postulant"
+
+#. js-lingui-explicit-id
+msgid "Не нашли свой вопрос?"
+msgstr "Vous n’avez pas trouvé votre question ?"
+
+#. js-lingui-explicit-id
+msgid "Ответы на {count, plural, one {# главный вопрос} few {# главных вопроса} many {# главных вопросов} other {# главных вопросов}} о поиске работы"
+msgstr "Réponses aux {count, plural, one {# question essentielle} other {# questions essentielles}} sur la recherche d’emploi"
+
+#. js-lingui-explicit-id
+msgid "Темы"
+msgstr "Thèmes"
+
+#. js-lingui-explicit-id
+msgid "Узнайте, что мешает именно вам"
+msgstr "Découvrez ce qui vous freine, vous"
 
 #. js-lingui-explicit-id
 msgid " — тренажёр с ИИ в Standard."
@@ -23536,24 +23764,8 @@ msgid "Загрузите резюме: ИИ покажет, кем вам ра�
 msgstr "Importez votre CV : l’IA montre quel métier exercer et combien il paie, trouve des <a>offres récentes</a> avec leur compatibilité, prépare CV, lettre et réponses au questionnaire. Vous cliquez une fois, et l’application pour Mac ou Windows envoie la candidature."
 
 #. js-lingui-explicit-id
-msgid "Как составить резюме и почему отклики остаются без ответа."
-msgstr "Comment rédiger un CV et pourquoi des candidatures restent sans réponse."
-
-#. js-lingui-explicit-id
-msgid "Как устроены подбор вакансий, отклики и тарифы."
-msgstr "Comment fonctionnent la recherche d’offres, les candidatures et les tarifs."
-
-#. js-lingui-explicit-id
-msgid "Какую работу выбрать и как её найти"
-msgstr "Quel travail choisir et comment le trouver"
-
-#. js-lingui-explicit-id
 msgid "Какую работу выбрать? Начните с резюме"
 msgstr "Quel travail choisir ? Commencez par le CV"
-
-#. js-lingui-explicit-id
-msgid "Начать бесплатно"
-msgstr "Commencer gratuitement"
 
 #. js-lingui-explicit-id
 msgid "Не ищите работу. Выбирайте"
@@ -23590,14 +23802,6 @@ msgstr "Comparer les tarifs"
 #. js-lingui-explicit-id
 msgid "Сравнить тарифы подробно"
 msgstr "Comparer les tarifs en détail"
-
-#. js-lingui-explicit-id
-msgid "Статьи о поиске работы"
-msgstr "Articles sur la recherche d’emploi"
-
-#. js-lingui-explicit-id
-msgid "Что входит в бесплатный и платные тарифы."
-msgstr "Ce que comprennent la formule gratuite et les formules payantes."
 
 #. js-lingui-explicit-id
 msgid "Вакансии из разных источников собраны вместе, повторы убраны."
@@ -23722,6 +23926,114 @@ msgstr "Enregistrer le nouveau mot de passe"
 #. js-lingui-explicit-id
 msgid "Укажите email, привязанный к вашему аккаунту"
 msgstr "Saisissez l’e-mail lié à votre compte"
+
+#. js-lingui-explicit-id
+msgid "Вопрос по аккаунту, оплате или работе кабинета: выберите удобный канал. Поддержка отвечает в течение рабочего дня. Частые ответы собраны в разделе <a>«Вопросы и ответы»</a>."
+msgstr "Une question sur le compte, le paiement ou votre espace : choisissez le canal qui vous convient. L’assistance répond sous un jour ouvré. Les réponses les plus demandées sont réunies dans la rubrique <a>« Questions et réponses »</a>."
+
+#. js-lingui-explicit-id
+msgid "Вступить в группу"
+msgstr "Rejoindre le groupe"
+
+#. js-lingui-explicit-id
+msgid "Группа пользователей OpenQareer: новости продукта, идеи и обсуждения."
+msgstr "Le groupe des utilisateurs d’OpenQareer : nouveautés du produit, idées et échanges."
+
+#. js-lingui-explicit-id
+msgid "Для вопросов по оплате, данным и аккаунту. Возврат денег тоже по письму. Пишите с адреса, на который зарегистрирован аккаунт."
+msgstr "Pour les questions sur le paiement, les données et le compte. Les remboursements se demandent aussi par e-mail. Écrivez depuis l’adresse avec laquelle le compte a été créé."
+
+#. js-lingui-explicit-id
+msgid "Ещё не зарегистрированы?"
+msgstr "Pas encore inscrit ?"
+
+#. js-lingui-explicit-id
+msgid "Как выгрузить или удалить данные"
+msgstr "Comment exporter ou supprimer vos données"
+
+#. js-lingui-explicit-id
+msgid "Как найти удалённую работу"
+msgstr "Comment trouver un emploi à distance"
+
+#. js-lingui-explicit-id
+msgid "Как отменить подписку"
+msgstr "Comment résilier l’abonnement"
+
+#. js-lingui-explicit-id
+msgid "Как проверить резюме на ATS"
+msgstr "Comment vérifier son CV pour les ATS"
+
+#. js-lingui-explicit-id
+msgid "Как связаться с поддержкой"
+msgstr "Comment contacter l’assistance"
+
+#. js-lingui-explicit-id
+msgid "Как установить приложение на Mac"
+msgstr "Comment installer l’application sur Mac"
+
+#. js-lingui-explicit-id
+msgid "Не присылайте пароли и данные банковских карт: поддержка их не запрашивает."
+msgstr "N’envoyez ni mots de passe ni données de carte bancaire : l’assistance ne les demande jamais."
+
+#. js-lingui-explicit-id
+msgid "Опишите, что делали и что произошло, по шагам."
+msgstr "Décrivez étape par étape ce que vous avez fait et ce qui s’est passé."
+
+#. js-lingui-explicit-id
+msgid "Открыть @openqareer_bot"
+msgstr "Ouvrir @openqareer_bot"
+
+#. js-lingui-explicit-id
+msgid "персональные данные"
+msgstr "données personnelles"
+
+#. js-lingui-explicit-id
+msgid "Поддержка OpenQareer"
+msgstr "Assistance OpenQareer"
+
+#. js-lingui-explicit-id
+msgid "Поддержка OpenQareer: support@openqareer.com, Telegram-бот @openqareer_bot. Отвечаем в течение рабочего дня на вопросы о резюме, вакансиях и тарифах."
+msgstr "Assistance OpenQareer : support@openqareer.com, bot Telegram @openqareer_bot. Nous répondons sous un jour ouvré aux questions sur les CV, les offres et les tarifs."
+
+#. js-lingui-explicit-id
+msgid "Поддержка OpenQareer: support@openqareer.com. Отвечаем в течение рабочего дня на вопросы о резюме, вакансиях и тарифах."
+msgstr "Assistance OpenQareer : support@openqareer.com. Nous répondons sous un jour ouvré aux questions sur les CV, les offres et les tarifs."
+
+#. js-lingui-explicit-id
+msgid "Поддержка OpenQareer: почта и Telegram-бот"
+msgstr "Assistance OpenQareer : e-mail et bot Telegram"
+
+#. js-lingui-explicit-id
+msgid "Поддержка OpenQareer: почта, Telegram-бот и сообщество"
+msgstr "Assistance OpenQareer : e-mail, bot Telegram et communauté"
+
+#. js-lingui-explicit-id
+msgid "Приложите снимок экрана, если что-то выглядит не так."
+msgstr "Joignez une capture d’écran si quelque chose semble anormal."
+
+#. js-lingui-explicit-id
+msgid "Соберите профиль из резюме и посмотрите подходящие вакансии."
+msgstr "Créez votre profil à partir de votre CV et consultez les offres qui vous correspondent."
+
+#. js-lingui-explicit-id
+msgid "согласие"
+msgstr "consentement"
+
+#. js-lingui-explicit-id
+msgid "Сообщество"
+msgstr "Communauté"
+
+#. js-lingui-explicit-id
+msgid "Уведомления об откликах и интервью приходят в Telegram. Вопросы поддержки пишите на почту."
+msgstr "Les notifications de candidatures et d’entretiens arrivent sur Telegram. Pour l’assistance, écrivez par e-mail."
+
+#. js-lingui-explicit-id
+msgid "Укажите email аккаунта."
+msgstr "Indiquez l’e-mail du compte."
+
+#. js-lingui-explicit-id
+msgid "Чтобы ответ пришёл быстрее"
+msgstr "Pour obtenir une réponse plus vite"
 
 #. js-lingui-explicit-id
 msgid "{year}, проверено {date}"
@@ -23876,6 +24188,94 @@ msgid "Считать от"
 msgstr "Calculer à partir de"
 
 #. js-lingui-explicit-id
+msgid ": оценка профиля и ролей, подбор вакансий и 2 отклика в месяц без срока."
+msgstr " : évaluation du profil et des postes, sélection d’offres et 2 candidatures par mois, sans limite de durée."
+
+#. js-lingui-explicit-id
+msgid "Входит"
+msgstr "Inclus"
+
+#. js-lingui-explicit-id
+msgid "Начните с Free"
+msgstr "Commencer avec Free"
+
+#. js-lingui-explicit-id
+msgid "Не входит"
+msgstr "Non inclus"
+
+#. js-lingui-explicit-id
+msgid "Не уверены, что нужно платить?"
+msgstr "Vous ne savez pas s’il faut payer ?"
+
+#. js-lingui-explicit-id
+msgid "Роли, резюме и отклик в одно нажатие есть на всех тарифах. Standard добавляет тренировки и «Хочу в компанию», Pro все роли и подготовку к собеседованиям. Max снимает лимит на резюме, письма и тренировки, ведёт LinkedIn, разбирает интервью и помогает торговаться за оффер."
+msgstr "Postes, CV et candidature en un clic sont inclus dans toutes les formules. Standard ajoute les entraînements et « Entreprises cibles », Pro tous les postes et la préparation aux entretiens. Max supprime la limite sur les CV, les lettres et les entraînements, gère votre LinkedIn, analyse vos entretiens et vous aide à négocier l’offre."
+
+#. js-lingui-explicit-id
+msgid "Сравнение"
+msgstr "Comparaison"
+
+#. js-lingui-explicit-id
+msgid "Тариф для сравнения"
+msgstr "Formule à comparer"
+
+#. js-lingui-explicit-id
+msgid "Что входит в каждый тариф"
+msgstr "Ce que comprend chaque formule"
+
+#. js-lingui-explicit-id
+msgid "Что умеет OpenQareer"
+msgstr "Ce que fait OpenQareer"
+
+#. js-lingui-explicit-id
+msgid "Без регистрации уже доступны:"
+msgstr "Déjà disponibles sans inscription :"
+
+#. js-lingui-explicit-id
+msgid "вопросы на собеседовании"
+msgstr "questions d’entretien"
+
+#. js-lingui-explicit-id
+msgid "ИИ собирает отклик, вы нажимаете один раз, приложение отправляет. Без вашего нажатия ничего не уйдёт."
+msgstr "L’IA compose la candidature, vous cliquez une fois, l’application l’envoie. Sans votre clic, rien ne part."
+
+#. js-lingui-explicit-id
+msgid "Как работают отклики"
+msgstr "Comment fonctionnent les candidatures"
+
+#. js-lingui-explicit-id
+msgid "калькулятор зарплаты на руки"
+msgstr "calculateur de salaire net"
+
+#. js-lingui-explicit-id
+msgid "Начните бесплатно: должности под ваш опыт, вакансии и 2 отклика в месяц с резюме и письмом. Нужно больше откликов, ролей и тренировок? Выберите платный тариф."
+msgstr "Commencez gratuitement : des postes adaptés à votre expérience, des offres et 2 candidatures par mois avec CV et lettre. Besoin de plus de candidatures, de postes et d’entraînements ? Choisissez une formule payante."
+
+#. js-lingui-explicit-id
+msgid "Об оплате"
+msgstr "Le paiement"
+
+#. js-lingui-explicit-id
+msgid "От выбора роли до оффера: тарифы OpenQareer"
+msgstr "Du choix du poste à l’offre : les tarifs d’OpenQareer"
+
+#. js-lingui-explicit-id
+msgid "Отклик в одно нажатие"
+msgstr "Candidature en un clic"
+
+#. js-lingui-explicit-id
+msgid "оценка переезда"
+msgstr "évaluation d’une relocalisation"
+
+#. js-lingui-explicit-id
+msgid "Тарифы, листаются вбок"
+msgstr "Tarifs, faites défiler horizontalement"
+
+#. js-lingui-explicit-id
+msgid "Шаги, листаются вбок"
+msgstr "Étapes, faites défiler horizontalement"
+
+#. js-lingui-explicit-id
 msgid "Введите код"
 msgstr "Saisissez le code"
 
@@ -23888,12 +24288,944 @@ msgid "Не удалось войти. Повторите попытку."
 msgstr "Connexion impossible. Réessayez."
 
 #. js-lingui-explicit-id
-msgid "Free бесплатно и без срока, карта не нужна. Платные тарифы от {price} в месяц."
-msgstr "Free gratuit et sans durée limite, sans carte. Formules payantes à partir de {price} par mois."
+msgid "Free остаётся с вами навсегда, карта не нужна: оценка профиля, должности, подбор по одной роли, 2 отклика в месяц с резюме и письмом. Что дают платные тарифы, смотрите на странице <a>«Тарифы»</a>."
+msgstr "Free reste à vous pour toujours, sans carte : évaluation du profil, postes, sélection pour un poste visé, 2 candidatures par mois avec CV et lettre. Ce qu’apportent les formules payantes est détaillé sur la page <a>« Tarifs »</a>."
+
+#. js-lingui-explicit-id
+msgid "OpenQareer ищет работу с ИИ: роли по опыту, резюме под вакансию, сопроводительное письмо и отклик в одно нажатие. Кто делает сервис и откуда данные."
+msgstr "OpenQareer cherche un emploi avec l’IA : des postes selon votre expérience, un CV adapté à l’offre, une lettre de motivation et la candidature en un clic. Qui crée le service et d’où viennent les données."
+
+#. js-lingui-explicit-id
+msgid "OpenQareer основал Алексей Денисов, пятнадцать лет отвечавший за технологии и ИТ-операции."
+msgstr "OpenQareer a été fondé par Alexey Denisov, responsable pendant quinze ans des technologies et des opérations informatiques."
+
+#. js-lingui-explicit-id
+msgid "OpenQareer по резюме показывает, кем вам работать и сколько там платят, находит вакансии и готовит отклик: резюме, письмо и ответы на анкету. Вы нажимаете один раз, и приложение его отправляет."
+msgstr "À partir de votre CV, OpenQareer montre quel métier exercer et combien il paie, trouve des offres et prépare la candidature : CV, lettre et réponses au formulaire. Vous cliquez une fois, et l’application l’envoie."
+
+#. js-lingui-explicit-id
+msgid "Алексей Денисов"
+msgstr "Alexey Denisov"
+
+#. js-lingui-explicit-id
+msgid "Алексей Денисов, основатель OpenQareer"
+msgstr "Alexey Denisov, fondateur d’OpenQareer"
+
+#. js-lingui-explicit-id
+msgid "Вакансии без дублей."
+msgstr "Des offres sans doublons."
+
+#. js-lingui-explicit-id
+msgid "Вакансии."
+msgstr "Les offres."
+
+#. js-lingui-explicit-id
+msgid "Вопрос о смене профессии или следующем шаге, когда нужен разговор, а не список."
+msgstr "Une question sur un changement de métier ou la prochaine étape, quand il faut une conversation et non une liste."
+
+#. js-lingui-explicit-id
+msgid "Вопросы с разбором сильного ответа, тренировки по STAR и разговор о деньгах. Объём зависит от тарифа."
+msgstr "Des questions avec l’analyse d’une réponse solide, des entraînements selon la méthode STAR et la discussion sur le salaire. Le volume dépend de la formule."
+
+#. js-lingui-explicit-id
+msgid "Все статьи"
+msgstr "Tous les articles"
+
+#. js-lingui-explicit-id
+msgid "Всё, что обычно собираешь по пяти сайтам, в одном месте."
+msgstr "Tout ce qu’on rassemble d’habitude sur cinq sites, au même endroit."
+
+#. js-lingui-explicit-id
+msgid "Вы видите резюме и письмо до отправки и можете поправить любую строку."
+msgstr "Vous voyez le CV et la lettre avant l’envoi et pouvez modifier n’importe quelle ligne."
+
+#. js-lingui-explicit-id
+msgid "Вы принимаете решения. Мы готовим материалы."
+msgstr "Vous prenez les décisions. Nous préparons les documents."
+
+#. js-lingui-explicit-id
+msgid "Выгрузите их и удалите вместе с аккаунтом в настройках."
+msgstr "Exportez-les et supprimez-les avec votre compte dans les paramètres."
+
+#. js-lingui-explicit-id
+msgid "Годовой отчёт"
+msgstr "Rapport annuel"
+
+#. js-lingui-explicit-id
+msgid "Да, по вашему нажатию. ИИ готовит резюме, письмо и ответы на анкету, вы нажимаете один раз, и приложение для Mac или Windows отправляет отклик. Без нажатия ничего не уходит."
+msgstr "Oui, sur votre clic. L’IA prépare le CV, la lettre et les réponses au formulaire, vous cliquez une fois, et l’application pour Mac ou Windows envoie la candidature. Sans votre clic, rien ne part."
+
+#. js-lingui-explicit-id
+msgid "Данные ваши."
+msgstr "Vos données sont à vous."
+
+#. js-lingui-explicit-id
+msgid "Для тех, кто не знает, какую работу выбрать, меняет профессию или хочет новую роль, но не понимает, с чего начать."
+msgstr "Pour celles et ceux qui ne savent pas quel métier choisir, changent de voie ou veulent un nouveau rôle sans savoir par où commencer."
+
+#. js-lingui-explicit-id
+msgid "Доски компаний, открытые ленты и LinkedIn в одном списке. У каждой процент совпадения."
+msgstr "Sites carrières d’entreprises, flux ouverts et LinkedIn dans une seule liste. Chaque offre a son score de compatibilité."
+
+#. js-lingui-explicit-id
+msgid "Доски компаний, открытые ленты, hh.ru и LinkedIn в одном списке. У каждой процент совпадения."
+msgstr "Sites carrières d’entreprises, flux ouverts et LinkedIn dans une seule liste. Chaque offre a son score de compatibilité."
+
+#. js-lingui-explicit-id
+msgid "Живой каталог."
+msgstr "Un catalogue vivant."
+
+#. js-lingui-explicit-id
+msgid "Загрузите резюме или расскажите о себе. Первый результат бесплатно."
+msgstr "Importez votre CV ou parlez-nous de vous. Le premier résultat est gratuit."
+
+#. js-lingui-explicit-id
+msgid "Зарплаты"
+msgstr "Salaires"
+
+#. js-lingui-explicit-id
+msgid "Зарплаты — это вилки из вакансий."
+msgstr "Les salaires sont les fourchettes des offres."
+
+#. js-lingui-explicit-id
+msgid "Зарплаты по этим ролям."
+msgstr "Les salaires pour ces postes."
+
+#. js-lingui-explicit-id
+msgid "И размер выборки."
+msgstr "Et la taille de l’échantillon."
+
+#. js-lingui-explicit-id
+msgid "Из разных источников, в одном списке, у каждой процент совпадения с вашим опытом."
+msgstr "De sources variées, dans une seule liste, chacune avec son score de compatibilité avec votre expérience."
+
+#. js-lingui-explicit-id
+msgid "ИИ карьерный консультант."
+msgstr "Un conseiller carrière IA."
+
+#. js-lingui-explicit-id
+msgid "Источник и дата у каждой цифры"
+msgstr "Source et date pour chaque chiffre"
+
+#. js-lingui-explicit-id
+msgid "Каждая вакансия называет источник и дату наблюдения."
+msgstr "Chaque offre indique sa source et la date d’observation."
+
+#. js-lingui-explicit-id
+msgid "Каждая вакансия называет источник и дату наблюдения. Одна вакансия сравнивается как одна, это не анализ рынка."
+msgstr "Chaque offre indique sa source et la date d’observation. Une offre isolée compte pour une seule : ce n’est pas une analyse de marché."
+
+#. js-lingui-explicit-id
+msgid "Каждая цифра в отчётах названа с источником, датой и размером выборки, метод описан на странице <a>«Как мы считаем»</a>. Одна вакансия сравнивается как одна, это не анализ рынка."
+msgstr "Chaque chiffre des rapports est accompagné de sa source, de sa date et de la taille de l’échantillon ; la méthode est décrite sur la page <a>« Comment nous calculons »</a>. Une offre isolée compte pour une seule : ce n’est pas une analyse de marché."
+
+#. js-lingui-explicit-id
+msgid "Как мы считаем"
+msgstr "Comment nous calculons"
+
+#. js-lingui-explicit-id
+msgid "Как сменить профессию в 30–35 лет"
+msgstr "Comment changer de métier à 30–35 ans"
+
+#. js-lingui-explicit-id
+msgid "Как собираем, сводим дубли и пересчитываем, и что цифры не показывают. Это срез нашего каталога, а не весь рынок."
+msgstr "Comment nous collectons, dédoublonnons et recalculons, et ce que les chiffres ne montrent pas. C’est un aperçu de notre catalogue, pas de tout le marché."
+
+#. js-lingui-explicit-id
+msgid "Как это выглядит:"
+msgstr "Voici à quoi cela ressemble :"
+
+#. js-lingui-explicit-id
+msgid "Калькулятор «на руки» считает по ставкам 2026 года, для {count} стран, со ссылками на официальные источники."
+msgstr "Le calculateur de salaire net applique les taux de 2026 pour {count} pays, avec des liens vers les sources officielles."
+
+#. js-lingui-explicit-id
+msgid "Карта не нужна."
+msgstr "Sans carte."
+
+#. js-lingui-explicit-id
+msgid "Кем можно работать с вашим опытом"
+msgstr "Les métiers accessibles avec votre expérience"
+
+#. js-lingui-explicit-id
+msgid "Кем работать."
+msgstr "Quel métier exercer."
+
+#. js-lingui-explicit-id
+msgid "Кто делает OpenQareer?"
+msgstr "Qui crée OpenQareer ?"
+
+#. js-lingui-explicit-id
+msgid "Кто и для чего этот сервис?"
+msgstr "À qui et à quoi sert ce service ?"
+
+#. js-lingui-explicit-id
+msgid "Кто стоит за OpenQareer"
+msgstr "Qui est derrière OpenQareer"
+
+#. js-lingui-explicit-id
+msgid "Метод открыт."
+msgstr "La méthode est publique."
+
+#. js-lingui-explicit-id
+msgid "Можно ли доверять зарплатам и процентам совпадения?"
+msgstr "Peut-on se fier aux salaires et aux scores de compatibilité ?"
+
+#. js-lingui-explicit-id
+msgid "Мы собираем вакансии, сводим дубли и пересчитываем цифры. Это срез нашего каталога, а не весь рынок."
+msgstr "Nous collectons les offres, supprimons les doublons et recalculons les chiffres. C’est un aperçu de notre catalogue, pas de tout le marché."
+
+#. js-lingui-explicit-id
+msgid "Налоги зависят от страны."
+msgstr "Les impôts dépendent du pays."
+
+#. js-lingui-explicit-id
+msgid "Налоги по официальным ставкам."
+msgstr "Les impôts aux taux officiels."
+
+#. js-lingui-explicit-id
+msgid "Начните с роли, которую хотите получить"
+msgstr "Commencez par le poste que vous visez"
+
+#. js-lingui-explicit-id
+msgid "Нет источника, даты и размера выборки — нет цифры. Это правило, а не обещание на словах."
+msgstr "Sans source, date et taille d’échantillon, pas de chiffre. C’est une règle, pas une promesse en l’air."
+
+#. js-lingui-explicit-id
+msgid "Ничего не уйдёт без вашего нажатия."
+msgstr "Rien ne part sans votre clic."
+
+#. js-lingui-explicit-id
+msgid "О сервисе OpenQareer: поиск работы с ИИ и его автор"
+msgstr "À propos d’OpenQareer : la recherche d’emploi avec l’IA et son auteur"
+
+#. js-lingui-explicit-id
+msgid "Обычно поиск работы идёт наоборот. Сначала десятки вкладок с вакансиями, потом сомнения: подхожу ли, сколько там платят, что писать в письме. Мы разворачиваем порядок. Сначала вы выбираете роль, потом получаете всё, что нужно для отклика."
+msgstr "D’ordinaire, la recherche d’emploi se déroule à l’envers. D’abord des dizaines d’onglets d’offres, puis les doutes : est-ce que je corresponds, combien ça paie, quoi écrire dans la lettre. Nous inversons l’ordre. Vous choisissez d’abord le poste, puis vous obtenez tout ce qu’il faut pour postuler."
+
+#. js-lingui-explicit-id
+msgid "основатель"
+msgstr "fondateur"
+
+#. js-lingui-explicit-id
+msgid "Основатель Алексей Денисов, пятнадцать лет отвечавший за технологии и ИТ-операции. Его страница и все статьи открыты: <a>Алексей Денисов</a>."
+msgstr "Le fondateur, Alexey Denisov, a été responsable pendant quinze ans des technologies et des opérations informatiques. Sa page et tous ses articles sont en accès libre : <a>Alexey Denisov</a>."
+
+#. js-lingui-explicit-id
+msgid "Отклик."
+msgstr "La candidature."
+
+#. js-lingui-explicit-id
+msgid "Откуда у нас цифры и можно ли им верить?"
+msgstr "D’où viennent nos chiffres et peut-on s’y fier ?"
+
+#. js-lingui-explicit-id
+msgid "Отправляет ли OpenQareer отклики за меня?"
+msgstr "OpenQareer envoie-t-il des candidatures à ma place ?"
+
+#. js-lingui-explicit-id
+msgid "Подготовка к собеседованию."
+msgstr "Préparation à l’entretien."
+
+#. js-lingui-explicit-id
+msgid "Покажем должности, на которые вы проходите, даже если не знаете, куда идти, и зарплаты по ним."
+msgstr "Nous montrons les postes que vous pouvez viser, même si vous ne savez pas où aller, et leurs salaires."
+
+#. js-lingui-explicit-id
+msgid "Показываем медиану вилок, только когда данных хватает для сравнения. Размер выборки указан у каждой профессии."
+msgstr "Nous n’affichons la médiane des fourchettes que lorsque les données suffisent à la comparaison. La taille de l’échantillon est indiquée pour chaque métier."
+
+#. js-lingui-explicit-id
+msgid "Пополняется каждый день из прямых досок компаний, открытых лент и LinkedIn."
+msgstr "Alimenté chaque jour à partir des sites carrières d’entreprises, des flux ouverts et de LinkedIn."
+
+#. js-lingui-explicit-id
+msgid "Пополняется каждый день из прямых досок компаний, открытых лент, hh.ru и LinkedIn. Актуальное число вакансий, компаний и источников с датой обновления — в годовом отчёте."
+msgstr "Alimenté chaque jour à partir des sites carrières d’entreprises, des flux ouverts et de LinkedIn. Le nombre actuel d’offres, d’entreprises et de sources, avec la date de mise à jour, figure dans le rapport annuel."
+
+#. js-lingui-explicit-id
+msgid "Проверка на ATS и текст из ваших подтверждённых фактов, без выдуманного опыта."
+msgstr "Vérification ATS et un texte tiré de vos faits confirmés, sans expérience inventée."
+
+#. js-lingui-explicit-id
+msgid "Профиль видите только вы, работодатели его не видят. Данные можно выгрузить и удалить вместе с аккаунтом. Условия описаны в <a>документах</a>."
+msgstr "Vous êtes la seule personne à voir le profil, les employeurs ne le voient pas. Les données peuvent être exportées et supprimées avec le compte. Les conditions sont décrites dans les <a>documents</a>."
+
+#. js-lingui-explicit-id
+msgid "Профиль видите только вы."
+msgstr "Vous êtes la seule personne à voir le profil."
+
+#. js-lingui-explicit-id
+msgid "Пятнадцать лет отвечал за технологии и ИТ-операции в крупных компаниях: энергетика, облачные сервисы, корпоративное образование. Работал с компаниями Россети Цифра, VK Tech и Корпоративным университетом Сбербанка, а также в Kaspersky. Сооснователь Fishance Berhad (Малайзия). Привык к сложным сервисам, командам и поддержке клиентов, поэтому делает OpenQareer так, чтобы выбор роли опирался на данные, а не на догадки."
+msgstr "Quinze ans à la tête des technologies et des opérations informatiques dans de grandes entreprises : énergie, services cloud, formation d’entreprise. A travaillé avec Rosseti Digital, VK Tech et l’Université d’entreprise de Sberbank, ainsi que chez Kaspersky. Cofondateur de Fishance Berhad (Malaisie). Rompu aux services complexes, aux équipes et à l’assistance client, Alexey Denisov conçoit OpenQareer pour que le choix du poste repose sur des données et non sur des suppositions."
+
+#. js-lingui-explicit-id
+msgid "Работодатели его не видят, отклик получает только та компания, куда вы его отправили. Данные мы не продаём и не передаём."
+msgstr "Les employeurs ne le voient pas ; seule l’entreprise à qui vous envoyez une candidature la reçoit. Nous ne vendons ni ne transmettons les données."
+
+#. js-lingui-explicit-id
+msgid "Резюме и письмо готовит ИИ."
+msgstr "L’IA prépare le CV et la lettre."
+
+#. js-lingui-explicit-id
+msgid "Резюме и письмо под вакансию."
+msgstr "CV et lettre adaptés à l’offre."
+
+#. js-lingui-explicit-id
+msgid "Резюме или рассказ о себе."
+msgstr "Un CV ou un récit de votre parcours."
+
+#. js-lingui-explicit-id
+msgid "Резюме под вакансию, письмо и ответы на анкету готовит ИИ. Отправка в одно нажатие."
+msgstr "L’IA prépare le CV adapté à l’offre, la lettre et les réponses au formulaire. Envoi en un clic."
+
+#. js-lingui-explicit-id
+msgid "Решение о найме принимает компания. Мы не обещаем интервью, оффер или трудоустройство."
+msgstr "La décision d’embauche revient à l’entreprise. Nous ne promettons ni entretien, ni offre, ni emploi."
+
+#. js-lingui-explicit-id
+msgid "Роли под ваш опыт."
+msgstr "Des postes adaptés à votre expérience."
+
+#. js-lingui-explicit-id
+msgid "Сервис, который по резюме показывает, кем можно работать, сколько там платят и какие вакансии подходят, и готовит резюме и письмо под вакансию. Это не кадровое агентство и не работодатель: решение о найме принимает компания."
+msgstr "Un service qui, à partir du CV, montre quel métier exercer, combien il paie et quelles offres conviennent, et prépare un CV et une lettre adaptés à l’offre. Ce n’est ni une agence de recrutement ni un employeur : la décision d’embauche revient à l’entreprise."
+
+#. js-lingui-explicit-id
+msgid "Сколько платят на вашей должности и в вашем городе, с датой и размером выборки."
+msgstr "Combien paie votre poste dans votre ville, avec la date et la taille de l’échantillon."
+
+#. js-lingui-explicit-id
+msgid "Сколько стоит и что бесплатно?"
+msgstr "Combien ça coûte et qu’est-ce qui est gratuit ?"
+
+#. js-lingui-explicit-id
+msgid "Соберём резюме из вашего опыта и проверим его на ATS."
+msgstr "Nous rédigeons un CV à partir de votre expérience et le vérifions pour les ATS."
+
+#. js-lingui-explicit-id
+msgid "Собеседование."
+msgstr "L’entretien."
+
+#. js-lingui-explicit-id
+msgid "Статьи автора о том, кем работать и как сменить профессию:"
+msgstr "Articles de l’auteur sur le choix d’un métier et la reconversion :"
+
+#. js-lingui-explicit-id
+msgid "Статьи о поиске работы:"
+msgstr "Articles sur la recherche d’emploi :"
+
+#. js-lingui-explicit-id
+msgid "Сумму на руки проверяйте по официальным источникам своей страны."
+msgstr "Vérifiez le montant net auprès des sources officielles de votre pays."
+
+#. js-lingui-explicit-id
+msgid "Текст собирается только из подтверждённых вами фактов. Любую строку можно исправить или убрать."
+msgstr "Le texte est composé uniquement à partir des faits que vous avez confirmés. Chaque ligne peut être corrigée ou retirée."
+
+#. js-lingui-explicit-id
+msgid "Тренировки и подготовка к разговору о деньгах."
+msgstr "Entraînements et préparation à la discussion salariale."
+
+#. js-lingui-explicit-id
+msgid "Увидите должности, которые подтверждает ваш опыт уже сейчас, и чего не хватает до соседних."
+msgstr "Vous verrez les postes que votre expérience justifie dès maintenant et ce qui manque pour les postes voisins."
+
+#. js-lingui-explicit-id
+msgid "Факты резюме подтверждаете вы."
+msgstr "C’est vous qui confirmez les faits du CV."
+
+#. js-lingui-explicit-id
+msgid "Частые вопросы о сервисе"
+msgstr "Questions fréquentes sur le service"
+
+#. js-lingui-explicit-id
+msgid "Часть инструментов работает сразу, без аккаунта."
+msgstr "Certains outils fonctionnent immédiatement, sans compte."
+
+#. js-lingui-explicit-id
+msgid "Что вы контролируете сами"
+msgstr "Ce que vous contrôlez"
+
+#. js-lingui-explicit-id
+msgid "Что вы получите"
+msgstr "Ce que vous obtenez"
+
+#. js-lingui-explicit-id
+msgid "Что с моими данными?"
+msgstr "Que deviennent mes données ?"
+
+#. js-lingui-explicit-id
+msgid "Что такое OpenQareer?"
+msgstr "Qu’est-ce qu’OpenQareer ?"
+
+#. js-lingui-explicit-id
+msgid "Это можно посмотреть без аккаунта."
+msgstr "À consulter sans compte."
+
+#. js-lingui-explicit-id
+msgid "ATS — система, через которую компании принимают отклики. Она разбирает резюме на поля и ищет ключевые слова из вакансии. Простая вёрстка в одну колонку и слова из требований — главное."
+msgstr "L’ATS est le système par lequel les entreprises reçoivent les candidatures. Il découpe le CV en champs et cherche les mots-clés de l’offre. L’essentiel : une mise en page simple sur une colonne et les mots des exigences."
+
+#. js-lingui-explicit-id
+msgid "Free — бесплатно, без срока и без карты. Платные тарифы — от {price} в месяц."
+msgstr "Free : gratuit, sans limite de durée et sans carte. Les formules payantes démarrent à {price} par mois."
 
 #. js-lingui-explicit-id
 msgid "Free остаётся с вами навсегда, карта не нужна. В нём оценка профиля, должности, на которые вы проходите, подбор вакансий по одной роли с процентом совпадения и 2 отклика в месяц с резюме и письмом под вакансию."
 msgstr "Free reste à vous pour toujours, sans carte. Il comprend l’évaluation de votre profil, les postes que vous pouvez viser, des offres pour un poste avec leur compatibilité et 2 candidatures par mois avec CV et lettre adaptés."
+
+#. js-lingui-explicit-id
+msgid "site.faq.topic.apply"
+msgstr "Candidature"
+
+#. js-lingui-explicit-id
+msgid "В кабинете, в разделе «Согласия и данные»: там можно скачать свои данные файлом и удалить аккаунт."
+msgstr "Dans votre espace, sous « Consentement et données » : vous pouvez y télécharger vos données dans un fichier et supprimer votre compte."
+
+#. js-lingui-explicit-id
+msgid "В какую страну переехать работать?"
+msgstr "Dans quel pays partir travailler ?"
+
+#. js-lingui-explicit-id
+msgid "В России в 2026 году НДФЛ прогрессивный: 13 % с дохода до 2,4 млн ₽ за год, 15 % — с части от 2,4 до 5 млн ₽ и выше по шкале. Точнее — в калькуляторе."
+msgstr "En Russie, en 2026, l’impôt sur le revenu est progressif : 13 % sur les revenus jusqu’à 2,4 millions ₽ par an, 15 % sur la part entre 2,4 et 5 millions ₽, puis selon le barème. Pour plus de précision, utilisez le calculateur."
+
+#. js-lingui-explicit-id
+msgid "В России его часто ждут, в США и Великобритании фото лучше не ставить. Если ставите — нейтральное деловое, без обрезанных отпускных снимков."
+msgstr "En Russie, la photo est souvent attendue ; aux États-Unis et au Royaume-Uni, mieux vaut s’en passer. Si vous en mettez une, choisissez un portrait sobre et professionnel, pas une photo de vacances recadrée."
+
+#. js-lingui-explicit-id
+msgid "В тот же день — короткое письмо с благодарностью и одной мыслью из разговора. Запишите, какие вопросы застали врасплох: они повторятся."
+msgstr "Le jour même, un court message de remerciement avec une idée tirée de l’échange. Notez les questions qui vous ont pris au dépourvu : elles reviendront."
+
+#. js-lingui-explicit-id
+msgid "Вакансии по профессиям"
+msgstr "Offres par métier"
+
+#. js-lingui-explicit-id
+msgid "Вилки по профессиям"
+msgstr "Fourchettes par métier"
+
+#. js-lingui-explicit-id
+msgid "Возьмите образец как порядок блоков, а не как готовый текст: должность, результаты с цифрами, опыт, навыки. Свои факты поставьте на место примеров, иначе резюме ничем не отличается от сотни таких же."
+msgstr "Prenez l’exemple comme un ordre des rubriques, pas comme un texte tout fait : poste, résultats chiffrés, expérience, compétences. Remplacez les exemples par vos propres faits, sinon votre CV ne se distinguera en rien de cent autres."
+
+#. js-lingui-explicit-id
+msgid "Вопросы по профессиям"
+msgstr "Questions par métier"
+
+#. js-lingui-explicit-id
+msgid "Вопросы с разбором ответов"
+msgstr "Questions avec réponses commentées"
+
+#. js-lingui-explicit-id
+msgid "Выпишите не должности, а задачи и результаты за последние 3–5 лет. Те же задачи на рынке называются по-разному: руководитель отдела продаж, head of sales, коммерческий директор. Ищите вакансии по задачам, а не только по старому названию."
+msgstr "Listez non pas vos intitulés de poste, mais vos missions et résultats des 3 à 5 dernières années. Les mêmes missions portent des noms différents sur le marché : responsable des ventes, head of sales, directeur commercial. Cherchez les offres par missions, et pas seulement par votre ancien intitulé."
+
+#. js-lingui-explicit-id
+msgid "Где искать вакансии?"
+msgstr "Où chercher des offres ?"
+
+#. js-lingui-explicit-id
+msgid "Где искать работу, кроме hh.ru?"
+msgstr "Où chercher un emploi ?"
+
+#. js-lingui-explicit-id
+msgid "Где найти стажировку?"
+msgstr "Où trouver un stage ?"
+
+#. js-lingui-explicit-id
+msgid "Да, и это ожидаемо. Опирайтесь на рынок и на второй оффер, если он есть. Обсуждать можно не только деньги: премию, дату выхода, удалённые дни."
+msgstr "Oui, et c’est attendu. Appuyez-vous sur le marché et sur une seconde offre si vous en avez une. On peut négocier plus que le salaire : la prime, la date d’arrivée, les jours de télétravail."
+
+#. js-lingui-explicit-id
+msgid "Да, напишите на support@openqareer.com. Если отмените платный тариф, профиль и история останутся на Free."
+msgstr "Oui, écrivez à support@openqareer.com. Si vous résiliez une formule payante, votre profil et l’historique restent sur Free."
+
+#. js-lingui-explicit-id
+msgid "Да: частичная занятость, проектная работа и стажировки на 20 часов в неделю. Выбирайте работу, которая потом попадёт в резюме."
+msgstr "Oui : temps partiel, missions et stages de 20 heures par semaine. Choisissez un travail qui figurera ensuite sur votre CV."
+
+#. js-lingui-explicit-id
+msgid "Должность, которую ищете, 3–5 главных результатов с цифрами, опыт в обратном порядке и навыки словами из вакансий. Одна-две страницы, контакты и — если это принято в вашей стране — нейтральное фото."
+msgstr "Le poste recherché, 3 à 5 résultats majeurs chiffrés, l’expérience du plus récent au plus ancien et les compétences formulées avec les mots des offres. Une à deux pages, vos coordonnées et, si c’est l’usage dans votre pays, une photo sobre."
+
+#. js-lingui-explicit-id
+msgid "Если его просят — обязательно. Если нет — короткое письмо всё равно выделяет отклик среди сотен пустых."
+msgstr "Si elle est demandée, absolument. Sinon, une courte lettre distingue quand même votre candidature parmi des centaines sans un mot."
+
+#. js-lingui-explicit-id
+msgid "Зависит от рынка и уровня. Ориентир — не число откликов, а доля ответов: если отвечают реже чем на один из десяти, меняйте резюме или выбор вакансий, а не количество."
+msgstr "Cela dépend du marché et du niveau. Le repère n’est pas le nombre de candidatures, mais le taux de réponse : sous une réponse sur dix, changez le CV ou le choix des offres, pas la quantité."
+
+#. js-lingui-explicit-id
+msgid "Зависит от страны: где-то фото ждут, а в США и Великобритании его лучше не ставить. Если ставите — нейтральное деловое, без обрезанных отпускных снимков."
+msgstr "Cela dépend du pays : certains attendent une photo, alors qu’aux États-Unis et au Royaume-Uni mieux vaut s’en passer. Si vous en mettez une, choisissez un portrait sobre et professionnel, pas une photo de vacances recadrée."
+
+#. js-lingui-explicit-id
+msgid "Загрузите резюме или расскажите о себе: покажем должности, на которые вы проходите уже сейчас, чего не хватает для соседних и сколько там платят. Выбирать можно из них, а не из всего рынка."
+msgstr "Importez votre CV ou parlez-nous de vous : nous montrerons les postes auxquels vous pouvez déjà prétendre, ce qui manque pour les postes voisins et combien ils paient. Vous choisissez parmi eux, et non sur tout le marché."
+
+#. js-lingui-explicit-id
+msgid "Изучите вакансию и компанию, подготовьте 5–6 историй из опыта по схеме «ситуация — задача — действие — результат» и вопросы к работодателю."
+msgstr "Étudiez l’offre et l’entreprise, préparez 5 à 6 exemples tirés de votre expérience sur le modèle « situation, tâche, action, résultat » et des questions pour l’employeur."
+
+#. js-lingui-explicit-id
+msgid "Ищите вакансии с релокацией и спонсорством визы, переводите резюме под формат страны и откликайтесь на английском. Шансы выше в профессиях, где не хватает людей."
+msgstr "Cherchez des offres avec relocalisation et parrainage de visa, adaptez votre CV au format du pays et postulez en anglais. Les chances sont meilleures dans les métiers en pénurie."
+
+#. js-lingui-explicit-id
+msgid "Как выбрать из двух офферов?"
+msgstr "Comment choisir entre deux offres ?"
+
+#. js-lingui-explicit-id
+msgid "Как выгрузить или удалить данные?"
+msgstr "Comment exporter ou supprimer mes données ?"
+
+#. js-lingui-explicit-id
+msgid "Как найти работу без опыта?"
+msgstr "Comment trouver un emploi sans expérience ?"
+
+#. js-lingui-explicit-id
+msgid "Как найти работу за границей?"
+msgstr "Comment trouver un emploi à l’étranger ?"
+
+#. js-lingui-explicit-id
+msgid "Как найти работу?"
+msgstr "Comment trouver un emploi ?"
+
+#. js-lingui-explicit-id
+msgid "Как найти удалённую работу?"
+msgstr "Comment trouver un emploi à distance ?"
+
+#. js-lingui-explicit-id
+msgid "Как написать резюме без опыта?"
+msgstr "Comment rédiger un CV sans expérience ?"
+
+#. js-lingui-explicit-id
+msgid "Как написать сопроводительное письмо по образцу?"
+msgstr "Comment rédiger une lettre de motivation à partir d’un modèle ?"
+
+#. js-lingui-explicit-id
+msgid "Как отвечать про слабые стороны?"
+msgstr "Comment répondre sur ses points faibles ?"
+
+#. js-lingui-explicit-id
+msgid "Как откликнуться на вакансию?"
+msgstr "Comment répondre à une offre d’emploi ?"
+
+#. js-lingui-explicit-id
+msgid "Как отменить подписку?"
+msgstr "Comment résilier l’abonnement ?"
+
+#. js-lingui-explicit-id
+msgid "Как оформить резюме по образцу?"
+msgstr "Comment mettre en forme un CV à partir d’un modèle ?"
+
+#. js-lingui-explicit-id
+msgid "Как подготовиться к первому собеседованию?"
+msgstr "Comment préparer son premier entretien ?"
+
+#. js-lingui-explicit-id
+msgid "Как понять, на какой уровень должности я претендую?"
+msgstr "Comment savoir à quel niveau de poste je peux prétendre ?"
+
+#. js-lingui-explicit-id
+msgid "Как попросить повышение зарплаты?"
+msgstr "Comment demander une augmentation ?"
+
+#. js-lingui-explicit-id
+msgid "Как посчитать зарплату на руки?"
+msgstr "Comment calculer son salaire net ?"
+
+#. js-lingui-explicit-id
+msgid "Как пройти собеседование?"
+msgstr "Comment réussir un entretien ?"
+
+#. js-lingui-explicit-id
+msgid "Как сменить профессию?"
+msgstr "Comment changer de métier ?"
+
+#. js-lingui-explicit-id
+msgid "Как составить резюме?"
+msgstr "Comment rédiger un CV ?"
+
+#. js-lingui-explicit-id
+msgid "Как установить приложение на Mac?"
+msgstr "Comment installer l’application sur un Mac ?"
+
+#. js-lingui-explicit-id
+msgid "Какой длины должно быть резюме?"
+msgstr "Quelle longueur pour un CV ?"
+
+#. js-lingui-explicit-id
+msgid "Какую зарплату просить без опыта?"
+msgstr "Quel salaire demander sans expérience ?"
+
+#. js-lingui-explicit-id
+msgid "Какую зарплату просить?"
+msgstr "Quel salaire demander ?"
+
+#. js-lingui-explicit-id
+msgid "Какую работу выбрать, если не знаю, кем работать?"
+msgstr "Quel métier choisir quand on ne sait pas quoi faire ?"
+
+#. js-lingui-explicit-id
+msgid "Калькулятор на руки"
+msgstr "Calculateur de salaire net"
+
+#. js-lingui-explicit-id
+msgid "Кем можно работать без профильного образования?"
+msgstr "Quel métier exercer sans diplôme spécialisé ?"
+
+#. js-lingui-explicit-id
+msgid "Кем работать"
+msgstr "Quel métier exercer"
+
+#. js-lingui-explicit-id
+msgid "Кем я могу работать с моим опытом?"
+msgstr "Quel métier puis-je exercer avec mon expérience ?"
+
+#. js-lingui-explicit-id
+msgid "Когда написать рекрутеру повторно?"
+msgstr "Quand relancer un recruteur ?"
+
+#. js-lingui-explicit-id
+msgid "Кто отправляет отклики?"
+msgstr "Qui envoie les candidatures ?"
+
+#. js-lingui-explicit-id
+msgid "Куда пойти работать, если надоела текущая работа?"
+msgstr "Où aller travailler quand on en a assez de son emploi actuel ?"
+
+#. js-lingui-explicit-id
+msgid "Минута-полторы: кто вы сейчас, 2–3 результата, которые важны для этой вакансии, и почему вы здесь. Биографию с детского сада не нужно."
+msgstr "Une minute à une minute et demie : qui vous êtes aujourd’hui, 2 ou 3 résultats importants pour ce poste et pourquoi vous êtes là. Inutile de raconter votre vie depuis la maternelle."
+
+#. js-lingui-explicit-id
+msgid "Можно ли вернуть деньги?"
+msgstr "Puis-je être remboursé ?"
+
+#. js-lingui-explicit-id
+msgid "Можно ли одно резюме на все вакансии?"
+msgstr "Peut-on envoyer le même CV à toutes les offres ?"
+
+#. js-lingui-explicit-id
+msgid "Можно ли работать во время учёбы?"
+msgstr "Peut-on travailler pendant ses études ?"
+
+#. js-lingui-explicit-id
+msgid "Можно ли работать удалённо из другой страны?"
+msgstr "Peut-on travailler à distance depuis un autre pays ?"
+
+#. js-lingui-explicit-id
+msgid "Можно ли торговаться по офферу?"
+msgstr "Peut-on négocier une offre ?"
+
+#. js-lingui-explicit-id
+msgid "Можно, но отвечать будут реже. Под каждую вакансию стоит поднять наверх те результаты, которые закрывают её требования."
+msgstr "C’est possible, mais les réponses seront plus rares. Pour chaque offre, mieux vaut remonter en tête les résultats qui répondent à ses exigences."
+
+#. js-lingui-explicit-id
+msgid "На LinkedIn, сайтах компаний и в Telegram-каналах. OpenQareer собирает вакансии с сайтов компаний, hh.ru, LinkedIn и Telegram-каналов и показывает их одним списком без дублей."
+msgstr "Sur LinkedIn, les sites des entreprises et les canaux Telegram. OpenQareer collecte les offres des sites d’entreprises, de LinkedIn et des canaux Telegram et les réunit dans une seule liste sans doublons."
+
+#. js-lingui-explicit-id
+msgid "На LinkedIn, сайтах компаний и досках вакансий. OpenQareer собирает вакансии с досок компаний, открытых лент и LinkedIn и показывает их одним списком без дублей."
+msgstr "Sur LinkedIn, les sites des entreprises et les sites d’emploi. OpenQareer collecte les offres des sites carrières, des flux ouverts et de LinkedIn et les réunit dans une seule liste sans doublons."
+
+#. js-lingui-explicit-id
+msgid "На карьерных сайтах крупных компаний — у многих есть набор раз в год, — в вузе и в общих каталогах вакансий с фильтром «без опыта»."
+msgstr "Sur les sites carrières des grandes entreprises (beaucoup recrutent une fois par an), à votre université et dans les sites d’emploi généralistes avec le filtre « sans expérience »."
+
+#. js-lingui-explicit-id
+msgid "Назовите реальную, но не критичную для должности слабость и что вы с ней делаете. «Перфекционизм» вызывает только улыбку."
+msgstr "Citez une faiblesse réelle mais sans gravité pour le poste, et ce que vous faites pour la corriger. Le « perfectionnisme » ne fait que sourire."
+
+#. js-lingui-explicit-id
+msgid "Найдите пересечение старых навыков с новой профессией, закройте недостающее коротким курсом или проектом и ищите позиции, где нужны обе части опыта. Например, бухгалтер уходит в финансовую аналитику, а не в дизайн."
+msgstr "Repérez où vos anciennes compétences croisent le nouveau métier, comblez les manques avec une courte formation ou un projet et cherchez des postes qui demandent les deux. Par exemple, un comptable se tourne vers l’analyse financière, pas vers le design."
+
+#. js-lingui-explicit-id
+msgid "Налоги и взносы зависят от страны и вашего статуса. Возьмите ставки из официальных источников своей страны и считайте сумму за год, а не только за месяц."
+msgstr "Impôts et cotisations dépendent du pays et de votre statut. Prenez les taux dans les sources officielles de votre pays et calculez sur l’année, pas seulement sur le mois."
+
+#. js-lingui-explicit-id
+msgid "Начните с резюме под должность, на которую вы проходите, и список вакансий с процентом совпадения. Откликайтесь на свежие вакансии с письмом под каждую, а по ответам и собеседованиям проверяйте, что менять: резюме, выбор вакансий или подготовку."
+msgstr "Commencez par un CV pour le poste auquel vous pouvez prétendre et une liste d’offres avec score de compatibilité. Postulez aux offres récentes avec une lettre pour chacune, puis, selon les réponses et les entretiens, voyez quoi changer : le CV, le choix des offres ou la préparation."
+
+#. js-lingui-explicit-id
+msgid "Начните со смежных должностей, где ваш опыт уже засчитывается: так переход не стоит потери в деньгах. Резкая смена отрасли почти всегда означает шаг вниз по уровню на 1–2 года."
+msgstr "Commencez par des postes proches, où votre expérience compte déjà : la transition ne vous coûtera pas d’argent. Changer brutalement de secteur signifie presque toujours descendre d’un niveau pendant 1 à 2 ans."
+
+#. js-lingui-explicit-id
+msgid "Не выдумает ли ИИ мне опыт?"
+msgstr "L’IA ne va-t-elle pas m’inventer une expérience ?"
+
+#. js-lingui-explicit-id
+msgid "Не могу найти работу. Что делать?"
+msgstr "Je ne trouve pas d’emploi. Que faire ?"
+
+#. js-lingui-explicit-id
+msgid "Не обязанности, а результаты: «сократил закрытие месяца с 10 до 6 дней», а не «вёл учёт». Глагол, что сделали, цифра."
+msgstr "Pas des tâches, des résultats : « réduit la clôture mensuelle de 10 à 6 jours » plutôt que « tenu la comptabilité ». Un verbe, ce que vous avez fait, un chiffre."
+
+#. js-lingui-explicit-id
+msgid "Нужно ли сопроводительное письмо?"
+msgstr "Faut-il une lettre de motivation ?"
+
+#. js-lingui-explicit-id
+msgid "Нужно ли фото в резюме?"
+msgstr "Faut-il une photo sur le CV ?"
+
+#. js-lingui-explicit-id
+msgid "Об OpenQareer"
+msgstr "À propos d’OpenQareer"
+
+#. js-lingui-explicit-id
+msgid "Образец даёт форму: обращение, почему эта вакансия, один-два результата под требования, готовность созвониться. Текст пишите под конкретную вакансию, письмо из образца без правок читается как рассылка."
+msgstr "Un modèle donne la structure : formule d’appel, pourquoi cette offre, un ou deux résultats répondant aux exigences, disponibilité pour un appel. Rédigez le texte pour chaque offre : une lettre copiée sans retouches se lit comme un envoi en masse."
+
+#. js-lingui-explicit-id
+msgid "Одна страница до 5 лет опыта, две — для опытных специалистов и руководителей. Всё, что старше 10–15 лет, можно сократить до строки."
+msgstr "Une page jusqu’à 5 ans d’expérience, deux pour les spécialistes confirmés et les cadres. Tout ce qui date de plus de 10 à 15 ans peut tenir en une ligne."
+
+#. js-lingui-explicit-id
+msgid "Отключите автопродление в кабинете, в разделе «Подписка и оплата». Тариф работает до конца оплаченного месяца. Без автопродления следующий месяц не спишется."
+msgstr "Désactivez le renouvellement automatique dans votre espace, rubrique « Abonnement et paiement ». La formule reste active jusqu’à la fin du mois payé. Sans renouvellement automatique, le mois suivant n’est pas débité."
+
+#. js-lingui-explicit-id
+msgid "Оффер и зарплата"
+msgstr "Offre et salaire"
+
+#. js-lingui-explicit-id
+msgid "Первая работа"
+msgstr "Premier emploi"
+
+#. js-lingui-explicit-id
+msgid "Переезд и удалёнка"
+msgstr "Relocalisation et télétravail"
+
+#. js-lingui-explicit-id
+msgid "Письменное предложение о работе: должность, зарплата, премии, дата выхода и условия. Это ещё не трудовой договор — его можно обсуждать до подписания."
+msgstr "Une proposition d’embauche écrite : poste, salaire, primes, date d’arrivée et conditions. Ce n’est pas encore un contrat de travail : on peut en discuter avant de signer."
+
+#. js-lingui-explicit-id
+msgid "Посмотрите вилки для junior в вашем городе и называйте середину. Первая работа — про опыт, а торговаться проще через год."
+msgstr "Regardez les fourchettes pour les juniors dans votre ville et annoncez le milieu. Un premier emploi sert à acquérir de l’expérience, et négocier sera plus facile dans un an."
+
+#. js-lingui-explicit-id
+msgid "Посмотрите вилки по вашей должности и городу и назовите число у верхней границы своего уровня. Называйте одно число, а не диапазон: нижнюю границу диапазона и предложат."
+msgstr "Regardez les fourchettes pour votre poste et votre ville et annoncez un chiffre proche du haut de votre niveau. Donnez un seul chiffre, pas une plage : on vous proposerait le bas."
+
+#. js-lingui-explicit-id
+msgid "Поставьте вперёд учёбу, практику, курсовые и личные проекты, описанные так же, как работа: задача, что сделали, результат."
+msgstr "Mettez en avant les études, les stages, les travaux de cours et les projets personnels, décrits comme un emploi : la mission, ce que vous avez fait, le résultat."
+
+#. js-lingui-explicit-id
+msgid "Посчитайте воронку: сколько откликов, сколько ответов, сколько собеседований. Мало ответов — проблема в резюме и выборе вакансий, много собеседований без офферов — в подготовке к ним."
+msgstr "Analysez votre entonnoir : combien de candidatures, de réponses, d’entretiens. Peu de réponses : le problème vient du CV et du choix des offres ; beaucoup d’entretiens sans offre : de leur préparation."
+
+#. js-lingui-explicit-id
+msgid "Посчитать"
+msgstr "Calculer"
+
+#. js-lingui-explicit-id
+msgid "Почему меня не берут на работу?"
+msgstr "Pourquoi on ne m’embauche pas ?"
+
+#. js-lingui-explicit-id
+msgid "Почему нет ответа на отклики?"
+msgstr "Pourquoi mes candidatures restent-elles sans réponse ?"
+
+#. js-lingui-explicit-id
+msgid "При 5 000 € в месяц до налогов — около 3 130 € (I налоговый класс, без детей и церковного налога)."
+msgstr "Pour 5 000 € bruts par mois, environ 3 130 € net (classe fiscale I, sans enfants ni impôt d’église)."
+
+#. js-lingui-explicit-id
+msgid "При 5 000 € в месяц до налогов — около 3 130 € (I налоговый класс, без детей и церковного налога). Посчитайте свою сумму."
+msgstr "Pour 5 000 € bruts par mois, environ 3 130 € net (classe fiscale I, sans enfants ni impôt d’église). Calculez votre montant."
+
+#. js-lingui-explicit-id
+msgid "Приложение для Mac или Windows, по вашему нажатию. Резюме, письмо и ответы на анкету готовит ИИ из ваших фактов, вы их видите и можете поправить. Все отклики собраны одним списком, их число в месяц зависит от тарифа."
+msgstr "L’application pour Mac ou Windows, sur votre clic. L’IA prépare le CV, la lettre et les réponses au formulaire à partir de vos faits ; vous les voyez et pouvez les corriger. Toutes les candidatures sont réunies dans une liste, et leur nombre par mois dépend de la formule."
+
+#. js-lingui-explicit-id
+msgid "Принесите результаты за период и рыночную вилку по вашей должности. Лучшее время — после крупного успеха или перед пересмотром бюджета."
+msgstr "Apportez vos résultats sur la période et la fourchette du marché pour votre poste. Le meilleur moment : après un beau succès ou avant la révision du budget."
+
+#. js-lingui-explicit-id
+msgid "Про опыт и результаты, про конкретные ситуации («расскажите, когда…»), профессиональные вопросы и вопросы о мотивации и деньгах. Набор зависит от профессии."
+msgstr "Des questions sur l’expérience et les résultats, sur des situations concrètes (« racontez une fois où… »), des questions techniques et d’autres sur la motivation et le salaire. La liste dépend du métier."
+
+#. js-lingui-explicit-id
+msgid "Пройти оценку"
+msgstr "Faire l’évaluation"
+
+#. js-lingui-explicit-id
+msgid "Профиль в OpenQareer видите только вы. Работодателям уходят только отклики, которые вы отправили сами. Видимость резюме на hh.ru и LinkedIn настраивается там."
+msgstr "Vous êtes la seule personne à voir votre profil OpenQareer. Les employeurs ne reçoivent que les candidatures envoyées par vous. La visibilité de votre CV sur LinkedIn se règle sur LinkedIn."
+
+#. js-lingui-explicit-id
+msgid "Профиль в OpenQareer видите только вы. Работодателям уходят только отклики, которые вы отправили сами. Видимость резюме на LinkedIn настраивается там."
+msgstr "Vous êtes la seule personne à voir votre profil OpenQareer. Les employeurs ne reçoivent que les candidatures envoyées par vous. La visibilité de votre CV sur LinkedIn se règle sur LinkedIn."
+
+#. js-lingui-explicit-id
+msgid "Прочитайте требования, поднимите в резюме подходящие результаты, добавьте короткое письмо и отправьте в первые 1–2 дня после публикации — дальше вакансия тонет в откликах. В OpenQareer резюме и письмо готовит ИИ, а отклик уходит из приложения в одно нажатие."
+msgstr "Lisez les exigences, mettez en avant les résultats pertinents dans votre CV, ajoutez une courte lettre et envoyez dans les 1 à 2 jours suivant la publication : ensuite, l’offre croule sous les candidatures. Avec OpenQareer, l’IA prépare le CV et la lettre, et la candidature part de l’application en un clic."
+
+#. js-lingui-explicit-id
+msgid "Работает отклик в одно нажатие: ИИ готовит резюме, письмо и ответы на анкету, вы нажимаете, и приложение для Mac или Windows отправляет отклик. Одно резюме всем подряд мы не рассылаем: без вашего нажатия ничего не уходит."
+msgstr "La candidature en un clic fonctionne : l’IA prépare le CV, la lettre et les réponses au formulaire, vous cliquez, et l’application pour Mac ou Windows envoie la candidature. Nous n’envoyons pas le même CV à tout le monde : sans votre clic, rien ne part."
+
+#. js-lingui-explicit-id
+msgid "Работают ли автоотклики?"
+msgstr "Les candidatures automatiques fonctionnent-elles ?"
+
+#. js-lingui-explicit-id
+msgid "Работодатели смотрят на результаты и навыки, а не на диплом: задачи, которые вы уже решали, часто совпадают с требованиями смежных должностей. Начните со списка своих задач и найдите вакансии, где они названы по-другому."
+msgstr "Les employeurs regardent les résultats et les compétences plutôt que le diplôme : les problèmes que vous avez déjà résolus recoupent souvent les exigences de postes voisins. Commencez par lister vos missions et cherchez les offres qui les nomment autrement."
+
+#. js-lingui-explicit-id
+msgid "Разрешение на работу в ЕС для специалистов с дипломом и оффером от порога зарплаты. В Германии в 2026 году общий порог — 50 700 € в год, для дефицитных профессий — 45 934 €."
+msgstr "Un permis de travail dans l’UE pour les personnes diplômées disposant d’une offre atteignant un seuil de salaire. En Allemagne, en 2026, le seuil général est de 50 700 € par an, et de 45 934 € pour les métiers en pénurie."
+
+#. js-lingui-explicit-id
+msgid "Расскажите о проектах так же, как опытные рассказывают о работе: задача, что сделали, результат. Подготовьте вопросы о том, чему вы научитесь."
+msgstr "Parlez de vos projets comme on parle d’un emploi quand on a de l’expérience : la mission, ce que vous avez fait, le résultat. Préparez des questions sur ce que vous apprendrez."
+
+#. js-lingui-explicit-id
+msgid "Резюме и письма собираются только из фактов вашего профиля, и вы правите текст до отправки."
+msgstr "Les CV et les lettres sont composés uniquement à partir des faits de votre profil, et vous corrigez le texte avant l’envoi."
+
+#. js-lingui-explicit-id
+msgid "Рекрутер тратит на резюме секунды. Если в первом экране нет слов из вакансии и цифр — ответа не будет. Ещё одна причина — вакансия уже закрыта, но висит."
+msgstr "Un recruteur consacre quelques secondes à un CV. Si le premier écran ne contient ni les mots de l’offre ni des chiffres, il n’y aura pas de réponse. Autre cause possible : le poste est déjà pourvu, mais l’annonce reste en ligne."
+
+#. js-lingui-explicit-id
+msgid "Скачайте файл для Mac, откройте его и перетащите OpenQareer в «Программы». Если macOS остановит первый запуск, откройте «Системные настройки» → «Конфиденциальность и безопасность» и нажмите «Всё равно открыть»."
+msgstr "Téléchargez le fichier pour Mac, ouvrez-le et faites glisser OpenQareer dans Applications. Si macOS bloque le premier lancement, ouvrez Réglages Système → Confidentialité et sécurité et cliquez sur « Ouvrir quand même »."
+
+#. js-lingui-explicit-id
+msgid "Сколько остаётся на руки в Германии?"
+msgstr "Combien reste-t-il net en Allemagne ?"
+
+#. js-lingui-explicit-id
+msgid "Сколько откликов нужно, чтобы найти работу?"
+msgstr "Combien de candidatures faut-il pour trouver un emploi ?"
+
+#. js-lingui-explicit-id
+msgid "Сколько стоит?"
+msgstr "Combien ça coûte ?"
+
+#. js-lingui-explicit-id
+msgid "Соберите опыт из учёбы, практики, проектов и подработок, ищите стажировки и позиции уровня junior и откликайтесь первыми на свежие вакансии: на них меньше конкуренция."
+msgstr "Rassemblez l’expérience tirée des études, stages, projets et petits boulots, cherchez des stages et des postes juniors et postulez parmi les premiers aux offres récentes : la concurrence y est moindre."
+
+#. js-lingui-explicit-id
+msgid "Собеседование"
+msgstr "Entretien"
+
+#. js-lingui-explicit-id
+msgid "Собрать по шаблону"
+msgstr "Créer à partir d’un modèle"
+
+#. js-lingui-explicit-id
+msgid "Собрать резюме онлайн"
+msgstr "Créer un CV en ligne"
+
+#. js-lingui-explicit-id
+msgid "Сравните полную сумму за год на руки, а не оклад: премии, бонусы, ДМС, дорога. Потом — что эта работа даст через два года."
+msgstr "Comparez le net total sur l’année, pas le salaire de base : primes, bonus, mutuelle, trajets. Ensuite, demandez-vous ce que ce poste vous apportera dans deux ans."
+
+#. js-lingui-explicit-id
+msgid "Сравните свои результаты с требованиями вакансий разных уровней. Если закрываете 70–80 % требований — это ваш уровень; если 100 % — вы, скорее всего, ищете ниже своего."
+msgstr "Comparez vos résultats aux exigences d’offres de différents niveaux. Si vous en couvrez 70 à 80 %, c’est votre niveau ; à 100 %, vous visez probablement en dessous."
+
+#. js-lingui-explicit-id
+msgid "Схема ответа на поведенческие вопросы: ситуация, задача, ваши действия, результат с цифрой. Помогает не уходить в общие слова."
+msgstr "La structure de réponse aux questions comportementales : situation, tâche, vos actions, résultat chiffré. Elle évite les généralités."
+
+#. js-lingui-explicit-id
+msgid "Три-пять предложений: почему именно эта вакансия, один-два результата с цифрами под главные требования и готовность созвониться. Не пересказывайте резюме."
+msgstr "Trois à cinq phrases : pourquoi cette offre précisément, un ou deux résultats chiffrés répondant aux principales exigences et votre disponibilité pour un appel. Ne résumez pas votre CV."
+
+#. js-lingui-explicit-id
+msgid "Туда, где для вашей профессии и гражданства есть понятный путь: оффер компании, виза для поиска работы или удалённая работа. Ответьте на 6 вопросов — покажем три подходящих варианта."
+msgstr "Là où il existe une voie claire pour votre métier et votre nationalité : une offre d’entreprise, un visa de recherche d’emploi ou le télétravail. Répondez à 6 questions : nous vous montrerons trois options adaptées."
+
+#. js-lingui-explicit-id
+msgid "Туда, где для вашей профессии и гражданства есть понятный путь: оффер компании, виза для поиска работы или удалённая работа. Сравните требования к визе и порог зарплаты."
+msgstr "Là où il existe une voie claire pour votre métier et votre nationalité : une offre d’entreprise, un visa de recherche d’emploi ou le télétravail. Comparez les conditions de visa et le seuil de salaire."
+
+#. js-lingui-explicit-id
+msgid "Удалённые вакансии"
+msgstr "Offres en télétravail"
+
+#. js-lingui-explicit-id
+msgid "Узнает ли мой работодатель, что я ищу работу?"
+msgstr "Mon employeur saura-t-il que je cherche un emploi ?"
+
+#. js-lingui-explicit-id
+msgid "Узнать по своему резюме"
+msgstr "Le découvrir avec votre CV"
+
+#. js-lingui-explicit-id
+msgid "Фильтруйте по удалённому формату и смотрите, из каких стран разрешено работать: многие «удалённые» вакансии на деле только для резидентов одной страны."
+msgstr "Filtrez par télétravail et vérifiez depuis quels pays il est autorisé : beaucoup d’offres « à distance » sont en réalité réservées aux résidents d’un seul pays."
+
+#. js-lingui-explicit-id
+msgid "Часть стран выдаёт визы для удалённых работников при подтверждённом доходе. Например, ОАЭ — от 3 500 $ в месяц."
+msgstr "Certains pays délivrent des visas aux télétravailleurs justifiant d’un revenu. Aux Émirats arabes unis, par exemple, à partir de 3 500 $ par mois."
+
+#. js-lingui-explicit-id
+msgid "Чаще всего причина в одном из трёх мест: резюме не проходит фильтр ATS по ключевым словам, вы откликаетесь на должности не своего уровня или ожидания по зарплате выше вилки. Проверьте их по порядку."
+msgstr "La cause est le plus souvent à l’un de ces trois endroits : le CV ne passe pas le filtre ATS sur les mots-clés, vous postulez à des postes qui ne sont pas de votre niveau, ou vos prétentions dépassent la fourchette. Vérifiez-les dans l’ordre."
+
+#. js-lingui-explicit-id
+msgid "Через 5–7 рабочих дней после отклика, коротко и по делу. Ещё лучше — найти нанимающего руководителя и написать ему напрямую."
+msgstr "5 à 7 jours ouvrés après la candidature, avec un message court et précis. Mieux encore : trouvez le responsable du recrutement et écrivez-lui directement."
+
+#. js-lingui-explicit-id
+msgid "Что делать после собеседования?"
+msgstr "Que faire après un entretien ?"
+
+#. js-lingui-explicit-id
+msgid "Что ответить на «расскажите о себе»?"
+msgstr "Que répondre à « parlez-moi de vous » ?"
+
+#. js-lingui-explicit-id
+msgid "Что писать в опыте работы?"
+msgstr "Qu’écrire dans la partie expérience ?"
+
+#. js-lingui-explicit-id
+msgid "Что писать в отклике на вакансию?"
+msgstr "Qu’écrire en répondant à une offre d’emploi ?"
+
+#. js-lingui-explicit-id
+msgid "Что такое ATS и как пройти её фильтр?"
+msgstr "Qu’est-ce qu’un ATS et comment passer son filtre ?"
+
+#. js-lingui-explicit-id
+msgid "Что такое Blue Card?"
+msgstr "Qu’est-ce que la Blue Card ?"
+
+#. js-lingui-explicit-id
+msgid "Что такое метод STAR?"
+msgstr "Qu’est-ce que la méthode STAR ?"
+
+#. js-lingui-explicit-id
+msgid "Что такое оффер?"
+msgstr "Qu’est-ce qu’une offre d’embauche ?"
+
+#. js-lingui-explicit-id
+msgid "Что я получу бесплатно?"
+msgstr "Qu’est-ce que j’obtiens gratuitement ?"
+
+#. js-lingui-explicit-id
+msgid "Free бесплатно и без срока, карта не нужна. Платные тарифы от {price} в месяц."
+msgstr "Free gratuit et sans durée limite, sans carte. Formules payantes à partir de {price} par mois."
 
 #. js-lingui-explicit-id
 msgid "Больше ролей и откликов"
@@ -23926,10 +25258,6 @@ msgstr "Choisissez des offres"
 #. js-lingui-explicit-id
 msgid "Выбрать {name}"
 msgstr "Choisir {name}"
-
-#. js-lingui-explicit-id
-msgid "Да, напишите на support@openqareer.com. Если отмените платный тариф, профиль и история останутся на Free."
-msgstr "Oui, écrivez à support@openqareer.com. Si vous résiliez une formule payante, votre profil et l’historique restent sur Free."
 
 #. js-lingui-explicit-id
 msgid "Да: удалённые и зарубежные вакансии и оценка путей переезда."
@@ -23976,16 +25304,20 @@ msgid "ИИ карьерный консультант: без ограничен
 msgstr "Coach de carrière IA : illimité"
 
 #. js-lingui-explicit-id
+msgid "Как составить резюме и почему отклики остаются без ответа."
+msgstr "Comment rédiger un CV et pourquoi des candidatures restent sans réponse."
+
+#. js-lingui-explicit-id
 msgid "Как составить резюме, если не умею?"
 msgstr "Comment rédiger un CV si je ne sais pas faire ?"
 
 #. js-lingui-explicit-id
-msgid "Какие пути открыты с вашим паспортом и профессией."
-msgstr "Les voies ouvertes avec votre passeport et votre métier."
+msgid "Как устроены подбор вакансий, отклики и тарифы."
+msgstr "Comment fonctionnent la recherche d’offres, les candidatures et les tarifs."
 
 #. js-lingui-explicit-id
-msgid "Кем я могу работать с моим опытом?"
-msgstr "Quel métier puis-je exercer avec mon expérience ?"
+msgid "Какие пути открыты с вашим паспортом и профессией."
+msgstr "Les voies ouvertes avec votre passeport et votre métier."
 
 #. js-lingui-explicit-id
 msgid "Конструктор резюме, подключение LinkedIn и hh.ru, усиление резюме и проверка на ATS"
@@ -23994,14 +25326,6 @@ msgstr "Éditeur de CV, connexion LinkedIn, CV renforcé et vérification ATS"
 #. js-lingui-explicit-id
 msgid "конструкторе резюме"
 msgstr "éditeur de CV"
-
-#. js-lingui-explicit-id
-msgid "Кто отправляет отклики?"
-msgstr "Qui envoie les candidatures ?"
-
-#. js-lingui-explicit-id
-msgid "Можно ли вернуть деньги?"
-msgstr "Puis-je être remboursé ?"
 
 #. js-lingui-explicit-id
 msgid "Можно начать и с нуля в конструкторе резюме."
@@ -24060,10 +25384,6 @@ msgid "Подходит ли, если я хочу переехать или р�
 msgstr "Est-ce adapté si je veux déménager ou travailler à distance ?"
 
 #. js-lingui-explicit-id
-msgid "Покажем должности, на которые вы проходите, даже если не знаете, куда идти, и зарплаты по ним."
-msgstr "Nous montrons les postes que vous pouvez viser, même si vous ne savez pas où aller, et leurs salaires."
-
-#. js-lingui-explicit-id
 msgid "Приложение для Mac или Windows, по вашему нажатию. ИИ готовит резюме, письмо и ответы на анкету из ваших фактов, вы их видите и можете поправить. Без вашего нажатия ничего не уйдёт. Все отклики видны одним списком."
 msgstr "Application pour Mac ou Windows, sur votre clic. L’IA prépare CV, lettre et réponses au questionnaire à partir de vos données ; vous les voyez et pouvez les corriger. Rien ne part sans votre clic. Toutes les candidatures sont réunies dans une liste."
 
@@ -24100,14 +25420,6 @@ msgid "Сколько просить на вашей должности и в в
 msgstr "Combien demander à votre poste et dans votre ville."
 
 #. js-lingui-explicit-id
-msgid "Сколько стоит?"
-msgstr "Combien ça coûte ?"
-
-#. js-lingui-explicit-id
-msgid "Соберём резюме из вашего опыта и проверим его на ATS."
-msgstr "Nous rédigeons un CV à partir de votre expérience et le vérifions pour les ATS."
-
-#. js-lingui-explicit-id
 msgid "Собрать резюме"
 msgstr "Créer un CV"
 
@@ -24122,6 +25434,10 @@ msgstr "Lettre de motivation et CV adaptés : 2 par mois"
 #. js-lingui-explicit-id
 msgid "Сопроводительное письмо и резюме под вакансию: 30 в месяц"
 msgstr "Lettre de motivation et CV adaptés : 30 par mois"
+
+#. js-lingui-explicit-id
+msgid "Статьи о поиске работы"
+msgstr "Articles sur la recherche d’emploi"
 
 #. js-lingui-explicit-id
 msgid "Тренировки собеседований, разбор прохождения интервью и подготовка к разговору о деньгах: какую сумму назвать и как её обосновать."
@@ -24152,12 +25468,472 @@ msgid "Хочу в компанию и адаптация на новом мес
 msgstr "Entreprises cibles et intégration au nouveau poste"
 
 #. js-lingui-explicit-id
+msgid "Что входит в бесплатный и платные тарифы."
+msgstr "Ce que comprennent la formule gratuite et les formules payantes."
+
+#. js-lingui-explicit-id
 msgid "Что с моим резюме и данными?"
 msgstr "Que deviennent mon CV et mes données ?"
 
 #. js-lingui-explicit-id
-msgid "Что я получу бесплатно?"
-msgstr "Qu’est-ce que j’obtiens gratuitement ?"
+msgid "{label}, пункт {number}"
+msgstr "{label}, élément {number}"
+
+#. js-lingui-explicit-id
+msgid "Удалить пункт {number}"
+msgstr "Supprimer l’élément {number}"
+
+#. js-lingui-explicit-id
+msgid "3–5 пунктов: глагол, что сделали, цифра."
+msgstr "3 à 5 puces : verbe, action réalisée, chiffre."
+
+#. js-lingui-explicit-id
+msgid "Главные результаты"
+msgstr "Résultats clés"
+
+#. js-lingui-explicit-id
+msgid "Год окончания"
+msgstr "Année de fin"
+
+#. js-lingui-explicit-id
+msgid "Добавить пункт"
+msgstr "Ajouter un élément"
+
+#. js-lingui-explicit-id
+msgid "Добавить результат"
+msgstr "Ajouter un résultat"
+
+#. js-lingui-explicit-id
+msgid "Добавить учёбу"
+msgstr "Ajouter une formation"
+
+#. js-lingui-explicit-id
+msgid "Имя и фамилия"
+msgstr "Prénom et nom"
+
+#. js-lingui-explicit-id
+msgid "Место работы {number}"
+msgstr "Poste {number}"
+
+#. js-lingui-explicit-id
+msgid "Навыки через запятую"
+msgstr "Compétences séparées par des virgules"
+
+#. js-lingui-explicit-id
+msgid "Начало, ММ.ГГГГ"
+msgstr "Début, MM/AAAA"
+
+#. js-lingui-explicit-id
+msgid "Одна должность, словами из вакансий: «Главный бухгалтер», а не «Специалист по финансам и учёту»."
+msgstr "Un seul intitulé, avec les mots des offres : « Cheffe comptable », et non « Spécialiste finance et comptabilité »."
+
+#. js-lingui-explicit-id
+msgid "Окончание, ММ.ГГГГ"
+msgstr "Fin, MM/AAAA"
+
+#. js-lingui-explicit-id
+msgid "Опыт в обратном порядке: последнее место — первым. Месяц и год у каждой даты."
+msgstr "Expérience en ordre antéchronologique : le poste le plus récent d’abord. Mois et année pour chaque date."
+
+#. js-lingui-explicit-id
+msgid "Работаю сейчас"
+msgstr "J’y travaille actuellement"
+
+#. js-lingui-explicit-id
+msgid "Результат цифрой: «Перевела учёт 4 юрлиц на 1С:ERP за 7 месяцев»."
+msgstr "Un résultat chiffré : « Migration de la comptabilité de 4 sociétés vers SAP en 7 mois »."
+
+#. js-lingui-explicit-id
+msgid "Словами из вакансии: если в требованиях «1С:ERP», не пишите «программы учёта»."
+msgstr "Avec les mots de l’offre : si les exigences mentionnent « SAP », n’écrivez pas « logiciel comptable »."
+
+#. js-lingui-explicit-id
+msgid "Сократила закрытие месяца с 10 до 6 рабочих дней"
+msgstr "Clôture mensuelle ramenée de 10 à 6 jours ouvrés"
+
+#. js-lingui-explicit-id
+msgid "Степень и специальность"
+msgstr "Diplôme et spécialité"
+
+#. js-lingui-explicit-id
+msgid "Учёба {number}"
+msgstr "Formation {number}"
+
+#. js-lingui-explicit-id
+msgid "Что сделали"
+msgstr "Ce que vous avez fait"
+
+#. js-lingui-explicit-id
+msgid "PDF и DOCX"
+msgstr "PDF et DOCX"
+
+#. js-lingui-explicit-id
+msgid "PDF и DOCX."
+msgstr "PDF et DOCX."
+
+#. js-lingui-explicit-id
+msgid "В кабинете помощник задаст вопросы о ваших результатах, соберёт резюме и покажет вакансии, где оно подходит."
+msgstr "Dans votre compte, l’assistant vous interroge sur vos résultats, rédige le CV et affiche les offres qui lui correspondent."
+
+#. js-lingui-explicit-id
+msgid "в порядке"
+msgstr "correct"
+
+#. js-lingui-explicit-id
+msgid "Вакансии, где подойдёт это резюме"
+msgstr "Offres adaptées à ce CV"
+
+#. js-lingui-explicit-id
+msgid "Версия под каждую вакансию на Standard и выше"
+msgstr "Une version pour chaque offre à partir de Standard"
+
+#. js-lingui-explicit-id
+msgid "Вопросы на собеседовании по вашей профессии"
+msgstr "Questions d’entretien pour votre métier"
+
+#. js-lingui-explicit-id
+msgid "Вопросы о конструкторе резюме"
+msgstr "Questions sur le générateur de CV"
+
+#. js-lingui-explicit-id
+msgid "Все вопросы о резюме"
+msgstr "Toutes les questions sur le CV"
+
+#. js-lingui-explicit-id
+msgid "Гайд"
+msgstr "Guide"
+
+#. js-lingui-explicit-id
+msgid "Должность, результаты, опыт, образование, навыки — с примерами сильных формулировок."
+msgstr "Poste, résultats, expérience, formation, compétences, avec des exemples de formulations efficaces."
+
+#. js-lingui-explicit-id
+msgid "Ещё {count, plural, one {# шаг} few {# шага} many {# шагов} other {# шага}}"
+msgstr "Encore {count, plural, one {# étape} other {# étapes}}"
+
+#. js-lingui-explicit-id
+msgid "Загрузить готовое"
+msgstr "Importer le vôtre"
+
+#. js-lingui-explicit-id
+msgid "И сразу список вакансий, на которые с ним можно откликнуться."
+msgstr "Et aussitôt les offres auxquelles postuler avec ce CV."
+
+#. js-lingui-explicit-id
+msgid "Как составить резюме на работу"
+msgstr "Comment rédiger un CV pour un emploi"
+
+#. js-lingui-explicit-id
+msgid "Компании принимают отклики через ATS: система разбирает резюме и ищет слова из вакансии. Структуру, даты и формат проверяем сразу, ключевые слова — по вакансии: вставьте ссылку или текст."
+msgstr "Les entreprises reçoivent les candidatures via des ATS : le système analyse le CV et cherche les mots de l’offre. Structure, dates et format sont vérifiés aussitôt ; les mots-clés, avec l’offre : collez son lien ou son texte."
+
+#. js-lingui-explicit-id
+msgid "Конструктор резюме · 3 шаблона"
+msgstr "Générateur de CV · 3 modèles"
+
+#. js-lingui-explicit-id
+msgid "Конструктор резюме онлайн с образцом и проверкой на ATS"
+msgstr "Générateur de CV en ligne avec exemple et vérification ATS"
+
+#. js-lingui-explicit-id
+msgid "нужна вакансия"
+msgstr "offre requise"
+
+#. js-lingui-explicit-id
+msgid "Обновите резюме за один сеанс"
+msgstr "Mettez à jour votre CV en une séance"
+
+#. js-lingui-explicit-id
+msgid "одна колонка"
+msgstr "une colonne"
+
+#. js-lingui-explicit-id
+msgid "поправить"
+msgstr "à corriger"
+
+#. js-lingui-explicit-id
+msgid "Проверка на ATS сразу."
+msgstr "Vérification ATS immédiate."
+
+#. js-lingui-explicit-id
+msgid "Проверка резюме на ATS"
+msgstr "Vérification ATS du CV"
+
+#. js-lingui-explicit-id
+msgid "Проверки, листаются вбок"
+msgstr "Vérifications, faites défiler sur le côté"
+
+#. js-lingui-explicit-id
+msgid "Резюме из всех ваших фактов"
+msgstr "Un CV à partir de toutes vos informations"
+
+#. js-lingui-explicit-id
+msgid "Сильно"
+msgstr "Fort"
+
+#. js-lingui-explicit-id
+msgid "Скачать можно после регистрации: резюме сохранится в профиле, и его не придётся заполнять заново."
+msgstr "Le téléchargement est possible après inscription : le CV est enregistré dans le profil, inutile de le ressaisir."
+
+#. js-lingui-explicit-id
+msgid "Слабо"
+msgstr "Faible"
+
+#. js-lingui-explicit-id
+msgid "Соберём резюме по вашим фактам"
+msgstr "Nous rédigeons le CV à partir de vos informations"
+
+#. js-lingui-explicit-id
+msgid "Собрать резюме в кабинете"
+msgstr "Créer le CV dans votre compte"
+
+#. js-lingui-explicit-id
+msgid "Создать резюме"
+msgstr "Créer un CV"
+
+#. js-lingui-explicit-id
+msgid "Составьте резюме онлайн по образцу прямо на этой странице. К каждому полю есть подсказка, как записать результат цифрой. Готовое резюме скачайте в PDF или DOCX."
+msgstr "Créez votre CV en ligne à partir de l’exemple de cette page. Chaque champ indique comment chiffrer un résultat. Téléchargez le CV en PDF ou DOCX."
+
+#. js-lingui-explicit-id
+msgid "Структура, даты и формат проверяются по ходу; вставьте ссылку или текст вакансии — проверим и ключевые слова."
+msgstr "Structure, dates et format sont vérifiés au fur et à mesure ; collez le lien ou le texte de l’offre et nous vérifions aussi les mots-clés."
+
+#. js-lingui-explicit-id
+msgid "Читаем файл…"
+msgstr "Lecture du fichier…"
+
+#. js-lingui-explicit-id
+msgid "Что видит система"
+msgstr "Ce que voit le système"
+
+#. js-lingui-explicit-id
+msgid "Шаг за шагом."
+msgstr "Pas à pas."
+
+#. js-lingui-explicit-id
+msgid "ATS: есть что поправить"
+msgstr "ATS : quelque chose à corriger"
+
+#. js-lingui-explicit-id
+msgid "ATS: структура, даты и формат в порядке"
+msgstr "ATS : structure, dates et format corrects"
+
+#. js-lingui-explicit-id
+msgid "Вакансии, где подойдёт это резюме, — показать процент совпадения →"
+msgstr "Offres adaptées à ce CV : voir le pourcentage de correspondance →"
+
+#. js-lingui-explicit-id
+msgid "Ключевые слова —"
+msgstr "Mots-clés :"
+
+#. js-lingui-explicit-id
+msgid "по ссылке на вакансию"
+msgstr "à partir du lien de l’offre"
+
+#. js-lingui-explicit-id
+msgid "Резюме под каждую вакансию — в Standard"
+msgstr "Un CV pour chaque offre, avec Standard"
+
+#. js-lingui-explicit-id
+msgid "Скачать PDF"
+msgstr "Télécharger le PDF"
+
+#. js-lingui-explicit-id
+msgid "Собираем…"
+msgstr "Préparation…"
+
+#. js-lingui-explicit-id
+msgid "Шаги резюме"
+msgstr "Étapes du CV"
+
+#. js-lingui-explicit-id
+msgid "Имя Фамилия"
+msgstr "Prénom Nom"
+
+#. js-lingui-explicit-id
+msgid "Превью резюме"
+msgstr "Aperçu du CV"
+
+#. js-lingui-explicit-id
+msgid "https://hh.ru/vacancy/… или текст вакансии"
+msgstr "https://www.linkedin.com/jobs/view/… ou le texte de l’offre"
+
+#. js-lingui-explicit-id
+msgid "Вакансия из каталога: {title}"
+msgstr "Offre du catalogue : {title}"
+
+#. js-lingui-explicit-id
+msgid "Проверить ключевые слова"
+msgstr "Vérifier les mots-clés"
+
+#. js-lingui-explicit-id
+msgid "Проверка по вакансии"
+msgstr "Vérification avec une offre"
+
+#. js-lingui-explicit-id
+msgid "Ссылка на вакансию или её текст"
+msgstr "Lien ou texte de l’offre"
+
+#. js-lingui-explicit-id
+msgid "Ссылки с hh.ru и LinkedIn ищем в каталоге OpenQareer. Если вакансии там нет — вставьте её текст."
+msgstr "Nous cherchons les liens LinkedIn dans le catalogue OpenQareer. Si l’offre n’y est pas, collez son texte."
+
+#. js-lingui-explicit-id
+msgid "3–5 главных результатов наверху"
+msgstr "3 à 5 résultats clés en tête"
+
+#. js-lingui-explicit-id
+msgid "Вела бухгалтерский учёт организации"
+msgstr "Tenait la comptabilité de l’entreprise"
+
+#. js-lingui-explicit-id
+msgid "Да: заполните шаги конструктора, у каждого поля есть подсказка и пример сильной формулировки."
+msgstr "Oui : remplissez les étapes du générateur ; chaque champ a une aide et un exemple de formulation efficace."
+
+#. js-lingui-explicit-id
+msgid "Да. Составлять резюме, менять шаблон и проверять его на ATS можно без регистрации. Регистрация нужна, чтобы скачать готовое резюме в PDF или DOCX."
+msgstr "Oui. Vous pouvez rédiger le CV, changer de modèle et le vérifier pour les ATS sans inscription. L’inscription est nécessaire pour télécharger le CV en PDF ou DOCX."
+
+#. js-lingui-explicit-id
+msgid "Для отклика через сайты и ATS — «Строгий» (классический формат Стэнфорда: одна колонка, опыт и образование с датами) или «Современный». «Компактный» — чтобы уместиться на одну страницу."
+msgstr "Pour postuler sur les sites et ATS, choisissez « Classique » (le format classique de Stanford : une colonne, expérience et formation datées) ou « Moderne ». « Compact » permet de tenir sur une page."
+
+#. js-lingui-explicit-id
+msgid "Если в требованиях «1С:ERP», не пишите «программы учёта» — система не поймёт, что это одно и то же."
+msgstr "Si les exigences mentionnent « SAP », n’écrivez pas « logiciel comptable » : le système ne fera pas le lien."
+
+#. js-lingui-explicit-id
+msgid "Заполните шаги конструктора. Он, шаблоны и проверка на ATS бесплатны. Скачать PDF и DOCX можно после регистрации на бесплатном тарифе."
+msgstr "Remplissez les étapes. Le générateur, les modèles et la vérification ATS sont gratuits. Les PDF et DOCX se téléchargent après inscription à l’offre gratuite."
+
+#. js-lingui-explicit-id
+msgid "Зачем регистрироваться, чтобы скачать резюме?"
+msgstr "Pourquoi s’inscrire pour télécharger le CV ?"
+
+#. js-lingui-explicit-id
+msgid "Как выглядит образец резюме на работу?"
+msgstr "À quoi ressemble un exemple de CV pour un emploi ?"
+
+#. js-lingui-explicit-id
+msgid "Как составить резюме онлайн бесплатно?"
+msgstr "Comment créer un CV en ligne gratuitement ?"
+
+#. js-lingui-explicit-id
+msgid "Какой шаблон выбрать?"
+msgstr "Quel modèle choisir ?"
+
+#. js-lingui-explicit-id
+msgid "Конструктор резюме онлайн и образец резюме · OpenQareer"
+msgstr "Créer un CV en ligne avec exemple · OpenQareer"
+
+#. js-lingui-explicit-id
+msgid "Можно ли начать с нуля, без старого резюме?"
+msgstr "Puis-je partir de zéro, sans ancien CV ?"
+
+#. js-lingui-explicit-id
+msgid "Можно ли составить резюме онлайн без регистрации?"
+msgstr "Peut-on créer un CV en ligne sans inscription ?"
+
+#. js-lingui-explicit-id
+msgid "Навыки словами из вакансии"
+msgstr "Compétences avec les mots des offres"
+
+#. js-lingui-explicit-id
+msgid "Образец открыт на этой странице. Это заполненное резюме главного бухгалтера в строгом шаблоне. Выберите шаблон и замените данные своими."
+msgstr "L’exemple est ouvert sur cette page : le CV complet d’une cheffe comptable dans le modèle classique. Choisissez un modèle et remplacez les informations par les vôtres."
+
+#. js-lingui-explicit-id
+msgid "Одна должность в заголовке"
+msgstr "Un seul intitulé de poste en titre"
+
+#. js-lingui-explicit-id
+msgid "Одна колонка, без таблиц и картинок с текстом. PDF для отклика, DOCX — если просят редактируемый файл."
+msgstr "Une colonne, sans tableaux ni images contenant du texte. PDF pour postuler, DOCX si un fichier modifiable est demandé."
+
+#. js-lingui-explicit-id
+msgid "Опыт в обратном порядке"
+msgstr "Expérience en ordre antéchronologique"
+
+#. js-lingui-explicit-id
+msgid "Последние 10–15 лет подробно, более раннее — строкой. Месяц и год у каждой даты."
+msgstr "Les 10 à 15 dernières années en détail, le reste en une ligne. Mois et année pour chaque date."
+
+#. js-lingui-explicit-id
+msgid "Простой формат и проверка"
+msgstr "Format simple et vérification"
+
+#. js-lingui-explicit-id
+msgid "Работает ли проверка на ATS без вакансии?"
+msgstr "La vérification ATS fonctionne-t-elle sans offre ?"
+
+#. js-lingui-explicit-id
+msgid "Резюме хранится в вашем профиле: его можно править, собирать версии под вакансии и откликаться, не загружая файл заново."
+msgstr "Le CV reste dans votre profil : vous pouvez le modifier, créer des versions par offre et postuler sans réimporter le fichier."
+
+#. js-lingui-explicit-id
+msgid "Рекрутер смотрит первый экран секунды. Глагол, что сделали, цифра."
+msgstr "Un recruteur ne regarde le premier écran que quelques secondes. Verbe, action réalisée, chiffre."
+
+#. js-lingui-explicit-id
+msgid "Система разбирает резюме на поля — должность, опыт, даты, навыки — и ищет слова из вакансии. Таблицы, колонки и текст на картинках она часто не читает."
+msgstr "Le système découpe le CV en champs (poste, expérience, dates, compétences) et cherche les mots de l’offre. Il lit souvent mal les tableaux, les colonnes et le texte en image."
+
+#. js-lingui-explicit-id
+msgid "Составьте резюме онлайн бесплатно по образцу. Три шаблона, подсказки к полям, проверка на ATS. Составлять без регистрации, PDF и DOCX после неё."
+msgstr "Créez gratuitement un CV en ligne à partir d’un exemple. Trois modèles, aides par champ, vérification ATS. Rédigez sans inscription, PDF et DOCX après."
+
+#. js-lingui-explicit-id
+msgid "Та, которую ищете, и словами из вакансий: «Главный бухгалтер», а не «Специалист по финансам и учёту»."
+msgstr "Celui que vous visez, avec les mots des offres : « Cheffe comptable », et non « Spécialiste finance et comptabilité »."
+
+#. js-lingui-explicit-id
+msgid "Частично: структуру, даты и формат проверяем сразу. Ключевые слова сравниваются с требованиями, поэтому для них нужна вакансия — вставьте ссылку на неё или её текст."
+msgstr "En partie : structure, dates et format sont vérifiés aussitôt. Les mots-clés sont comparés aux exigences ; il faut donc une offre : collez son lien ou son texte."
+
+#. js-lingui-explicit-id
+msgid "Что видит ATS в моём резюме?"
+msgstr "Que voit un ATS dans mon CV ?"
+
+#. js-lingui-explicit-id
+msgid "Резюме пока не сохранилось в профиле. Попробуйте скачать ещё раз."
+msgstr "Le CV n’est pas encore enregistré dans le profil. Essayez à nouveau de le télécharger."
+
+#. js-lingui-explicit-id
+msgid "Резюме сохранено в профиле, источник — «конструктор резюме»."
+msgstr "CV enregistré dans le profil, origine : générateur de CV."
+
+#. js-lingui-explicit-id
+msgid "Браузер не дал сохранить резюме перед регистрацией. Разрешите хранение данных сайта."
+msgstr "Votre navigateur n’a pas permis d’enregistrer le CV avant l’inscription. Autorisez le stockage des données du site."
+
+#. js-lingui-explicit-id
+msgid "В тексте не нашлось требований. Вставьте текст вакансии целиком, с разделом «Требования»."
+msgstr "Aucune exigence trouvée dans le texte. Collez l’offre entière, avec la rubrique « Exigences »."
+
+#. js-lingui-explicit-id
+msgid "Опыт и учёбу в файле не нашли, ваш черновик на месте. Заполните шаги или загрузите другой файл."
+msgstr "Aucune expérience ni formation trouvée dans le fichier : votre brouillon reste tel quel. Remplissez les étapes ou importez un autre fichier."
+
+#. js-lingui-explicit-id
+msgid "По этой ссылке вакансию не открыть. Вставьте текст вакансии."
+msgstr "Impossible d’ouvrir l’offre avec ce lien. Collez son texte."
+
+#. js-lingui-explicit-id
+msgid "Проверка не удалась. Вставьте текст вакансии."
+msgstr "La vérification a échoué. Collez le texte de l’offre."
+
+#. js-lingui-explicit-id
+msgid "Резюме прочитано. Проверьте поля: где не хватает месяца и года, проверка на ATS подскажет."
+msgstr "CV lu. Vérifiez les champs : la vérification ATS indique où manquent le mois et l’année."
+
+#. js-lingui-explicit-id
+msgid "Файл не прочитался. Загрузите PDF или DOCX либо заполните шаги."
+msgstr "Impossible de lire le fichier. Importez un PDF ou un DOCX, ou remplissez les étapes."
+
+#. js-lingui-explicit-id
+msgid "Этой вакансии нет в нашей базе. Вставьте текст вакансии."
+msgstr "Cette offre n’est pas dans notre catalogue. Collez son texte."
 
 #. js-lingui-explicit-id
 msgid "Вакансии от нужной суммы"
@@ -24174,10 +25950,6 @@ msgstr "Allemagne : ce qu’il reste net"
 #. js-lingui-explicit-id
 msgid "Задайте зарплату на руки, и OpenQareer покажет вакансии, где столько платят."
 msgstr "Indiquez votre salaire net et OpenQareer affiche les offres qui paient autant."
-
-#. js-lingui-explicit-id
-msgid "Зарплаты"
-msgstr "Salaires"
 
 #. js-lingui-explicit-id
 msgid "Калькулятор зарплаты на руки и НДФЛ 2026 | OpenQareer"
@@ -24216,32 +25988,68 @@ msgid "{net} в месяц на руки, налоги и взносы — {tax}
 msgstr "{net} net par mois ; impôts et cotisations {tax}."
 
 #. js-lingui-explicit-id
-msgid "Великобритания: сколько остаётся на руки"
-msgstr "Royaume-Uni : ce qu’il reste net"
+msgid "Берётся взнос INSS или упрощённый вычет {amount} в месяц — что выгоднее. Иждивенцы и тринадцатая зарплата не учитываются."
+msgstr "On déduit la cotisation INSS ou la déduction simplifiée de {amount} par mois, selon le plus favorable. Les personnes à charge et le 13e mois ne sont pas pris en compte."
+
+#. js-lingui-explicit-id
+msgid "Бразилия: сколько остаётся на руки"
+msgstr "Brésil : ce qu’il reste net"
 
 #. js-lingui-explicit-id
 msgid "Выберите страну, укажите сумму до налогов или нужную на руки. Калькулятор покажет налоги и взносы по ставкам 2026 года и зарплату на руки в месяц."
 msgstr "Choisissez un pays et indiquez le brut ou le net voulu. Le calculateur affiche impôts et cotisations aux taux 2026 et le net mensuel."
 
 #. js-lingui-explicit-id
+msgid "Вычет 10 % расходов и décote для одного человека. Семья и другие вычеты не считаются."
+msgstr "La déduction de 10 % pour frais professionnels et la décote pour une personne seule. La famille et les autres déductions ne sont pas comptées."
+
+#. js-lingui-explicit-id
+msgid "Государственная часть вместе с условной региональной: у каждого сообщества свои ставки. Применяются к годовому доходу после вычетов."
+msgstr "Part nationale et part régionale supposée, chaque communauté autonome fixant ses propres taux. Ils s’appliquent au revenu annuel après déductions."
+
+#. js-lingui-explicit-id
+msgid "Для одинокого налогоплательщика, после стандартного вычета. Налог штата не учтён."
+msgstr "Pour un célibataire, après l’abattement forfaitaire. L’impôt de l’État n’est pas compris."
+
+#. js-lingui-explicit-id
+msgid "До {amount} в месяц налог не удерживают: его отменяет скидка по закону 15.270/2025."
+msgstr "Jusqu’à {amount} par mois, aucun impôt n’est retenu : la réduction de la loi 15.270/2025 l’annule."
+
+#. js-lingui-explicit-id
 msgid "Из зарплаты удерживаются ещё пенсионный взнос, медстраховка, страхование по безработице и уходу. Калькулятор считает их по ставкам 2026 года для I налогового класса."
 msgstr "Les cotisations retraite, maladie, chômage et dépendance sont aussi prélevées. Le calculateur applique les taux 2026 de la classe d’imposition I."
+
+#. js-lingui-explicit-id
+msgid "Испания: сколько остаётся на руки"
+msgstr "Espagne : ce qu’il reste net"
 
 #. js-lingui-explicit-id
 msgid "Как рассчитать зарплату на руки после вычета налогов?"
 msgstr "Comment calculer le salaire net après impôts ?"
 
 #. js-lingui-explicit-id
-msgid "Кроме налога на доходы удерживается National Insurance: 8 % с дохода от £12 570 до £50 270 в год и 2 % сверх этого."
-msgstr "Outre l’impôt sur le revenu, la National Insurance est prélevée : 8 % du revenu annuel de 12 570 £ à 50 270 £ et 2 % au-delà."
+msgid "Кроме IRPF из зарплаты удерживают взносы в социальное страхование: 6,5 % при постоянном договоре с суммы до {cap} в месяц, сверх неё — небольшой взнос солидарности."
+msgstr "Outre l’IRPF, des cotisations sociales sont prélevées sur le salaire : 6,5 % en contrat à durée indéterminée jusqu’à {cap} par mois, puis une petite cotisation de solidarité au-delà."
+
+#. js-lingui-explicit-id
+msgid "Кроме IRRF удерживают взнос INSS по ступеням от 7,5 % до 14 %, но не больше чем с {cap} в месяц."
+msgstr "En plus de l’IRRF, la cotisation INSS est retenue par tranches de 7,5 % à 14 %, sur au plus {cap} par mois."
+
+#. js-lingui-explicit-id
+msgid "Кроме налога из зарплаты удерживают пенсионные взносы, CSG и CRDS — в сумме около пятой части зарплаты."
+msgstr "En plus de l’impôt, les cotisations retraite, la CSG et la CRDS sont retenues, soit environ un cinquième du salaire."
+
+#. js-lingui-explicit-id
+msgid "Кроме федерального налога удерживаются Social Security — 6,2 % с дохода до {cap} в год — и Medicare 1,45 %. Налог штата не учтён."
+msgstr "En plus de l’impôt fédéral, Social Security (6,2 % jusqu’à {cap} par an) et Medicare (1,45 %) sont retenus. L’impôt de l’État n’est pas compris."
+
+#. js-lingui-explicit-id
+msgid "Месячная таблица IRRF. Применяется к зарплате после взноса INSS или упрощённого вычета."
+msgstr "Barème mensuel de l’IRRF. Il s’applique au salaire après la cotisation INSS ou la déduction simplifiée."
 
 #. js-lingui-explicit-id
 msgid "Откуда берутся расходы на жильё и жизнь?"
 msgstr "D’où viennent les dépenses de logement et de vie ?"
-
-#. js-lingui-explicit-id
-msgid "Пороги для Англии, Уэльса и Северной Ирландии. С дохода выше £100 000 необлагаемый минимум уменьшается."
-msgstr "Seuils pour l’Angleterre, le pays de Galles et l’Irlande du Nord. Au-delà de 100 000 £, l’abattement est réduit."
 
 #. js-lingui-explicit-id
 msgid "Почему в Германии на руки меньше, чем «минус налог»?"
@@ -24252,16 +26060,36 @@ msgid "Почему на руки меньше, чем «минус налог»
 msgstr "Pourquoi reste-t-il moins que « salaire moins impôt » ?"
 
 #. js-lingui-explicit-id
-msgid "С {amount} дохода в год."
-msgstr "À partir de {amount} de revenu par an."
+msgid "Расходы {expenses} в год, личный минимум {minimum} и вычеты для небольших зарплат. Семейные и региональные вычеты не считаются."
+msgstr "Des frais de {expenses} par an, le minimum personnel de {minimum} et les allègements pour les bas salaires. Les déductions familiales et régionales ne sont pas comptées."
+
+#. js-lingui-explicit-id
+msgid "С {amount} дохода после вычета в год."
+msgstr "À partir de {amount} de revenu annuel après abattement."
+
+#. js-lingui-explicit-id
+msgid "С {amount} налогооблагаемого дохода в год."
+msgstr "À partir de {amount} de revenu imposable par an."
 
 #. js-lingui-explicit-id
 msgid "С {amount} налогооблагаемого дохода в год. Он меньше зарплаты до налогов."
 msgstr "À partir de {amount} de revenu imposable par an. Il est inférieur au salaire brut."
 
 #. js-lingui-explicit-id
-msgid "С какой суммы ставка 40 %?"
-msgstr "À partir de quel montant le taux est-il de 40 % ?"
+msgid "С какой зарплаты начинается налог?"
+msgstr "À partir de quel salaire paie-t-on l’impôt ?"
+
+#. js-lingui-explicit-id
+msgid "С какой суммы ставка 22 %?"
+msgstr "À partir de quel montant le taux est-il de 22 % ?"
+
+#. js-lingui-explicit-id
+msgid "С какой суммы ставка 30 %?"
+msgstr "À partir de quel montant le taux est-il de 30 % ?"
+
+#. js-lingui-explicit-id
+msgid "С какой суммы ставка 37 %?"
+msgstr "À partir de quel montant le taux est-il de 37 % ?"
 
 #. js-lingui-explicit-id
 msgid "С какой суммы ставка 42 %?"
@@ -24280,28 +26108,52 @@ msgid "Ставка применяется к годовому налогооб�
 msgstr "Le taux s’applique au revenu imposable annuel après déductions, pas au salaire brut."
 
 #. js-lingui-explicit-id
-msgid "Ставки налога на доходы в Великобритании 2026–27"
-msgstr "Taux de l’impôt sur le revenu au Royaume-Uni 2026-27"
+msgid "Ставки для доходов 2025 года, по ним платят налог в 2026 году. Применяются после вычета 10 % расходов."
+msgstr "Taux applicables aux revenus 2025, imposés en 2026. Ils s’appliquent après la déduction de 10 % pour frais."
+
+#. js-lingui-explicit-id
+msgid "Ставки налога на доходы в Бразилии 2026"
+msgstr "Taux de l’impôt sur le revenu au Brésil 2026"
 
 #. js-lingui-explicit-id
 msgid "Ставки налога на доходы в Германии 2026"
 msgstr "Taux de l’impôt sur le revenu en Allemagne 2026"
 
 #. js-lingui-explicit-id
+msgid "Ставки налога на доходы в Испании 2026"
+msgstr "Taux de l’impôt sur le revenu en Espagne 2026"
+
+#. js-lingui-explicit-id
+msgid "Ставки налога на доходы во Франции 2026"
+msgstr "Taux de l’impôt sur le revenu en France 2026"
+
+#. js-lingui-explicit-id
+msgid "Ставки федерального налога на доходы в США 2026"
+msgstr "Taux de l’impôt fédéral sur le revenu aux États-Unis 2026"
+
+#. js-lingui-explicit-id
 msgid "Суммы аренды, страховки и прочих расходов вы задаёте сами. Расчёт подходит для зарплаты по найму, не для самозанятых."
 msgstr "Vous saisissez vous-même le loyer, l’assurance et les autres dépenses. Le calcul vise les salariés, pas les indépendants."
 
 #. js-lingui-explicit-id
-msgid "Только необлагаемый минимум £12 570; с дохода выше £100 000 он уменьшается. Личные льготы не считаются."
-msgstr "Seul l’abattement de 12 570 £ ; au-delà de 100 000 £ de revenu, il est réduit. Les allègements personnels ne sont pas comptés."
+msgid "США: сколько остаётся на руки"
+msgstr "États-Unis : ce qu’il reste net"
 
 #. js-lingui-explicit-id
 msgid "Только стандартные суммы I налогового класса. Личные вычеты не считаются: с ними на руки может быть больше."
 msgstr "Seuls les forfaits de la classe d’imposition I. Les déductions personnelles ne sont pas comptées : avec elles le net peut être plus élevé."
 
 #. js-lingui-explicit-id
+msgid "Только стандартный вычет {amount} для одинокого налогоплательщика. Другие вычеты и налоговые кредиты не считаются."
+msgstr "Seul l’abattement forfaitaire de {amount} pour un célibataire. Les autres déductions et crédits d’impôt ne sont pas comptés."
+
+#. js-lingui-explicit-id
 msgid "Учитываются ли вычеты?"
 msgstr "Les déductions sont-elles prises en compte ?"
+
+#. js-lingui-explicit-id
+msgid "Франция: сколько остаётся на руки"
+msgstr "France : ce qu’il reste net"
 
 #. js-lingui-explicit-id
 msgid "Все 12 месяцев"
@@ -24354,6 +26206,166 @@ msgstr "L’IA trouve des offres adaptées à votre expérience, prépare un CV 
 #. js-lingui-explicit-id
 msgid "Какую работу выбрать и кем работать по резюме"
 msgstr "Quel travail choisir et quel métier exercer selon votre CV"
+
+#. js-lingui-explicit-id
+msgid "1 роль"
+msgstr "1 poste visé"
+
+#. js-lingui-explicit-id
+msgid "3 роли"
+msgstr "3 postes visés"
+
+#. js-lingui-explicit-id
+msgid "Free навсегда, Standard {standard}, Pro {pro}, Max {max} в месяц. Резюме под вакансию, сопроводительное письмо и отклик в одно нажатие. Начните без карты."
+msgstr "Free à vie, Standard {standard}, Pro {pro}, Max {max} par mois. CV adapté à l’offre, lettre de motivation et candidature en un clic. Commencez sans carte."
+
+#. js-lingui-explicit-id
+msgid "Standard — когда на отклики нет ответа"
+msgstr "Standard : quand vos candidatures restent sans réponse"
+
+#. js-lingui-explicit-id
+msgid "В какой валюте указаны цены?"
+msgstr "Dans quelle devise les prix sont-ils indiqués ?"
+
+#. js-lingui-explicit-id
+msgid "В одно нажатие. ИИ готовит резюме, письмо и ответы на анкету, вы нажимаете, и приложение для Mac или Windows отправляет отклик. Если площадка попросит войти или пройти проверку, приложение покажет это, а материалы уже готовы."
+msgstr "En un clic. L’IA prépare le CV, la lettre et les réponses au formulaire, vous cliquez, et l’application pour Mac ou Windows envoie la candidature. Si la plateforme demande de se connecter ou de passer une vérification, l’application vous l’indique, et vos documents sont déjà prêts."
+
+#. js-lingui-explicit-id
+msgid "Вакансия из подборки"
+msgstr "Offre de votre sélection"
+
+#. js-lingui-explicit-id
+msgid "Ведение аккаунта LinkedIn"
+msgstr "Gestion de votre compte LinkedIn"
+
+#. js-lingui-explicit-id
+msgid "все роли"
+msgstr "tous les postes"
+
+#. js-lingui-explicit-id
+msgid "Вы видите резюме и письмо, правите, если нужно, и нажимаете. Приложение для Mac или Windows отправляет отклик."
+msgstr "Vous voyez le CV et la lettre, les corrigez si besoin et cliquez. L’application pour Mac ou Windows envoie la candidature."
+
+#. js-lingui-explicit-id
+msgid "Вы выбираете вакансию с процентом совпадения и видите, чего не хватает."
+msgstr "Vous choisissez une offre avec son score de compatibilité et voyez ce qui vous manque."
+
+#. js-lingui-explicit-id
+msgid "Выбрать Max"
+msgstr "Choisir Max"
+
+#. js-lingui-explicit-id
+msgid "Выбрать Pro"
+msgstr "Choisir Pro"
+
+#. js-lingui-explicit-id
+msgid "Выбрать Standard"
+msgstr "Choisir Standard"
+
+#. js-lingui-explicit-id
+msgid "Да, по письму на {email}."
+msgstr "Oui, sur demande par e-mail à {email}."
+
+#. js-lingui-explicit-id
+msgid "ИИ готовит резюме под вакансию, письмо и ответы на вопросы работодателя из ваших фактов."
+msgstr "L’IA prépare le CV adapté à l’offre, la lettre et les réponses aux questions de l’employeur à partir de vos faits."
+
+#. js-lingui-explicit-id
+msgid "ИИ карьерный консультант"
+msgstr "Conseiller carrière IA"
+
+#. js-lingui-explicit-id
+msgid "Как оплатить?"
+msgstr "Comment payer ?"
+
+#. js-lingui-explicit-id
+msgid "Как уходит отклик?"
+msgstr "Comment la candidature est-elle envoyée ?"
+
+#. js-lingui-explicit-id
+msgid "Картой, через СБП, SberPay или T-Pay. Оплата помесячная, договор не нужен."
+msgstr "Par carte, SBP, SberPay ou T-Pay. Paiement mensuel, sans contrat."
+
+#. js-lingui-explicit-id
+msgid "Карьерный рост"
+msgstr "Évolution de carrière"
+
+#. js-lingui-explicit-id
+msgid "Конструктор резюме, подключение LinkedIn, усиление резюме и проверка на ATS"
+msgstr "Créateur de CV, connexion LinkedIn, optimisation du CV et vérification ATS"
+
+#. js-lingui-explicit-id
+msgid "Консультант и LinkedIn"
+msgstr "Conseiller et LinkedIn"
+
+#. js-lingui-explicit-id
+msgid "Одно нажатие"
+msgstr "Un clic"
+
+#. js-lingui-explicit-id
+msgid "Оптимизация профиля LinkedIn"
+msgstr "Optimisation du profil LinkedIn"
+
+#. js-lingui-explicit-id
+msgid "Оценка соответствия вакансии"
+msgstr "Évaluation de l’adéquation à l’offre"
+
+#. js-lingui-explicit-id
+msgid "Оценку профиля и ролей, подбор вакансий по одной роли, консультанта и 2 отклика в месяц с резюме и письмом. Free остаётся без срока."
+msgstr "L’évaluation du profil et des postes, la sélection d’offres pour un poste visé, le conseiller et 2 candidatures par mois avec CV et lettre. Free reste sans limite de durée."
+
+#. js-lingui-explicit-id
+msgid "Подключение к LinkedIn"
+msgstr "Connexion à LinkedIn"
+
+#. js-lingui-explicit-id
+msgid "Подробнее"
+msgstr "En savoir plus"
+
+#. js-lingui-explicit-id
+msgid "Профиль, роли и история откликов остаются на Free."
+msgstr "Le profil, les postes et l’historique des candidatures restent disponibles avec Free."
+
+#. js-lingui-explicit-id
+msgid "Резюме, письмо и анкета"
+msgstr "CV, lettre et formulaire"
+
+#. js-lingui-explicit-id
+msgid "Роли и вакансии"
+msgstr "Postes et offres"
+
+#. js-lingui-explicit-id
+msgid "Сопроводительное письмо и резюме под вакансию"
+msgstr "Lettre de motivation et CV adaptés à l’offre"
+
+#. js-lingui-explicit-id
+msgid "Тарифы OpenQareer: резюме и отклик на вакансию, от {price}"
+msgstr "Tarifs OpenQareer : CV et candidature, à partir de {price}"
+
+#. js-lingui-explicit-id
+msgid "Тренировки собеседований"
+msgstr "Entraînements aux entretiens"
+
+#. js-lingui-explicit-id
+msgid "Увидеть свой рынок"
+msgstr "Voir votre marché"
+
+#. js-lingui-explicit-id
+msgid "Цены показаны в валюте вашего региона. Точную сумму вы видите до оплаты."
+msgstr "Les prix sont affichés dans la devise de votre région. Vous voyez le montant exact avant de payer."
+
+#. js-lingui-explicit-id
+msgid "Что будет после отмены?"
+msgstr "Que se passe-t-il après la résiliation ?"
+
+#. js-lingui-explicit-id
+msgid "Что можно бесплатно?"
+msgstr "Qu’est-ce qui est gratuit ?"
+
+#. js-lingui-explicit-id
+msgid "Шаг {step}"
+msgstr "Étape {step}"
 
 #. js-lingui-explicit-id
 msgid "Не удалось начать проверку."

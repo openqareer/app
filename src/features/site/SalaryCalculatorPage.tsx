@@ -23,7 +23,7 @@ import { SiteLink } from './SiteLink';
 import { PublicFooter, PublicHeader } from './PublicSiteChrome';
 import { ToolCrumbs } from './ToolCrumbs';
 import {
-  CALC_COUNTRY_COUNT,
+  calcCountryCount,
   CALC_FAQ,
   CALC_SCALE,
   calcDescription,
@@ -188,7 +188,7 @@ function useCalcQuerySync(
   setShowAllCountries: (b: boolean) => void,
 ) {
   useEffect(() => {
-    const query = parseCalcQuery(window.location.search);
+    const query = parseCalcQuery(window.location.search, calcCountries(home));
     if (query.country) {
       setCountry(query.country);
       if (!primaryCountries(home).some((c) => c.code === query.country)) setShowAllCountries(true);
@@ -470,6 +470,7 @@ function CountryCompareDetails({ calc }: { readonly calc: ReturnType<typeof useC
             </small>
           </div>
         </div>
+        {home === 'RU' ? null : <p className="sc-small">{compareResult.country.note}</p>}
         <CountrySourcesList result={result} />
       </div>
     </details>
@@ -690,12 +691,12 @@ function heroLead(): string {
   if (calcHome() === 'RU') {
     return t(
       'Расчёт зарплаты на руки в {count, plural, one {# стране} other {# странах}}. НДФЛ России по месяцам и ещё {rest, plural, one {# страна} few {# страны} many {# стран} other {# страны}} по ставкам 2026 года. Выбираете страну для работы?',
-      { count: CALC_COUNTRY_COUNT, rest: CALC_COUNTRY_COUNT - 1 },
+      { count: calcCountryCount(), rest: calcCountryCount() - 1 },
     );
   }
   return t(
     'Расчёт зарплаты на руки в {count, plural, one {# стране} other {# странах}} по ставкам 2026 года.',
-    { count: CALC_COUNTRY_COUNT },
+    { count: calcCountryCount() },
   );
 }
 

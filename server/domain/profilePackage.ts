@@ -28,6 +28,8 @@ const fieldsSchema = z
   })
   .strict();
 
+const keptSchema = z.object({ off: z.boolean().optional(), text: text.optional() }).strict();
+
 export const packageLineSchema = z
   .object({
     id: z.string().min(1).max(40),
@@ -54,7 +56,7 @@ export const packageLineSchema = z
     /** Строки прежних невнесённых пакетов, о том же: `пакет:строка`, ближайшая первой. */
     continues: z.array(z.string().max(120)).max(50).optional(),
     /** Что кандидат уже решил об этой строке в прежнем пакете. */
-    kept: z.object({ off: z.boolean().optional(), text: text.optional() }).strict().optional(),
+    kept: keptSchema.optional(),
   })
   .strict();
 
@@ -82,6 +84,22 @@ export const packageContentSchema = z
   .strict();
 
 export type PackageContent = z.infer<typeof packageContentSchema>;
+
+/**
+ * Чтение из базы: поля, которых эта версия не знает, отбрасываются. Пакет мог записать следующий
+ * выпуск, а потом его откатили. Запись остаётся строгой.
+ */
+const storedLineSchema = packageLineSchema
+  .extend({ fields: fieldsSchema.strip().optional(), kept: keptSchema.strip().optional() })
+  .strip();
+const storedLinesSchema = z.array(storedLineSchema).max(PROFILE_PACKAGE_MAX_LINES);
+export const storedPackageContentSchema = packageContentSchema
+  .extend({
+    lines: storedLinesSchema,
+    excludedLines: storedLinesSchema.optional(),
+    pastLines: storedLinesSchema.optional(),
+  })
+  .strip();
 /** Проверенный ответ модели: какие это реплики, она не знает. */
 export type CheckedContent = Omit<PackageContent, 'messageIds' | 'asked'>;
 
