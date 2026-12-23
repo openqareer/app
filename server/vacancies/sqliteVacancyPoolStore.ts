@@ -6,6 +6,7 @@ import {
 } from './clusterSiblingsQuery';
 import { CITY_PLACES_SCHEMA } from './cityPlacesTable';
 import { withTextSalary } from './textSalary';
+import { readCompanyCatalogRows } from './catalogCompanySearch';
 import { parsePlaceRow, type PlaceCountRow } from './conditionPlaceCounts';
 import { freshnessAnchorMs, VACANCY_POOL_INDEX_FIRST_SEEN_COLUMN } from './poolLiveness';
 /** B889: сколько строк списка просматривает страница с фильтром формата и зарплаты. */
@@ -4022,11 +4023,11 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   /**
-   * B889: страница с фильтром «Формат работы» и «Зарплата от». Идёт по индексу раздела в порядке
-   * списка, по одной строке и ищет фасеты по первичному ключу; останавливается, когда нашла
-   * `limit + 1` совпадений или просмотрела `FACET_SCAN_CAP` строк. Во втором случае страница
-   * может быть короче, а курсор ведёт дальше с последней просмотренной строки, поэтому редкое
-   * сочетание не держит запрос дольше обычного.
+   * B889: страница с фильтром «Формат работы», «Зарплата от» и компания. Компания ищется по ключам
+   * названия. Остальное идёт по индексу раздела в порядке списка, по одной строке и ищет фасеты по
+   * первичному ключу; останавливается, когда нашла `limit + 1` совпадений или просмотрела
+   * `FACET_SCAN_CAP` строк. Тогда страница может быть короче, а курсор ведёт дальше с последней
+   * просмотренной строки, поэтому редкое сочетание не держит запрос дольше обычного.
    */
   private loadCatalogFacetPage(query: CatalogEntriesQuery): CatalogEntriesPage {
     const limit = Math.max(1, Math.min(Math.trunc(query.limit), 500));
@@ -4044,12 +4045,17 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         WHERE ${where.join(' AND ')}
         ORDER BY catalog_entries.published_ms DESC, catalog_entries.entry_key ASC`,
     );
-    const cap = Math.max(1, query.scanCap ?? FACET_SCAN_CAP);
     const wantedCompany = query.company?.trim().toLowerCase() || undefined;
+    const indexed = wantedCompany
+      ? readCompanyCatalogRows(this.database, wantedCompany, where, params)
+      : null;
+    // Пусто по ключам — ещё смотрим свежие карточки: у части из них ключи прежнего названия.
+    const fromKeys = indexed?.length ? indexed : undefined;
+    const cap = fromKeys ? Infinity : Math.max(1, query.scanCap ?? FACET_SCAN_CAP);
     const matched: { entryKey: string; publishedMs: number }[] = [];
     let last: { entryKey: string; publishedMs: number } | undefined;
     let examined = 0;
-    for (const raw of statement.iterate(...params)) {
+    for (const raw of fromKeys ?? statement.iterate(...params)) {
       const row = raw as unknown as FacetRow & { entryKey: string; publishedMs: number };
       examined += 1;
       last = row;
@@ -4063,7 +4069,10 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       .filter((entry): entry is CatalogEntryRow => entry !== undefined);
     // Курсор: за последним показанным, если совпадений больше; за последней просмотренной
     // строкой, если просмотр упёрся в потолок и конец списка не достигнут.
-    const cursorFrom = hasMatchNext ? selected.at(-1) : examined >= cap ? last : undefined;
+    // Компанию искали по ключам и не нашли: пустой список без «Показать ещё».
+    const notFound = indexed !== null && selected.length === 0;
+    const unread = examined >= cap && !notFound ? last : undefined;
+    const cursorFrom = hasMatchNext ? selected.at(-1) : unread;
     return {
       items,
       total: selected.length,
