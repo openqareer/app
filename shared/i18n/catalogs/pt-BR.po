@@ -18456,8 +18456,8 @@ msgid "Не получилось переключить автоотклики."
 msgstr "Não foi possível alternar a candidatura automática."
 
 #. js-lingui-explicit-id
-msgid "Автоотклики на Max (скоро)"
-msgstr "Candidatura automática no Max (em breve)"
+msgid "Автоотклики на Max"
+msgstr "Candidatura automática no Max"
 
 #. js-lingui-explicit-id
 msgid "Выберите хотя бы одну площадку."

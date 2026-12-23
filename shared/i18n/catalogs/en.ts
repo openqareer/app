@@ -4611,7 +4611,7 @@
 "Автоотклики не загрузились.":["Auto-apply didn’t load."],\
 "Настройки автооткликов сохранены":["Auto-apply settings saved"],\
 "Не получилось переключить автоотклики.":["Couldn’t switch auto-apply."],\
-"Автоотклики на Max (скоро)":["Auto-apply on Max (coming soon)"],\
+"Автоотклики на Max":["Auto-apply on Max"],\
 "Выберите хотя бы одну площадку.":["Choose at least one job site."],\
 "Дата паузы — с завтрашнего дня и не дальше года.":["The pause can end tomorrow at the earliest and a year from now at the latest."],\
 "Лимит в день":["Daily limit"],\

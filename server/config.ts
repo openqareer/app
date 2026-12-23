@@ -120,7 +120,7 @@ const configSchema = z.object({
   OPENQAREER_AUTO_APPLY_USERNAMES: z
     .string()
     .max(8_192)
-    .default('')
+    .default('*')
     .transform(parseCabinetB640Usernames)
     .refine((names) => names.every(isCabinetB640Entry), {
       message: 'expected sign-in names separated by commas, or *',

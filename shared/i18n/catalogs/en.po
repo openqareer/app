@@ -18456,8 +18456,8 @@ msgid "Не получилось переключить автоотклики."
 msgstr "Couldn’t switch auto-apply."
 
 #. js-lingui-explicit-id
-msgid "Автоотклики на Max (скоро)"
-msgstr "Auto-apply on Max (coming soon)"
+msgid "Автоотклики на Max"
+msgstr "Auto-apply on Max"
 
 #. js-lingui-explicit-id
 msgid "Выберите хотя бы одну площадку."

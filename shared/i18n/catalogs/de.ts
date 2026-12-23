@@ -4611,7 +4611,7 @@
 "Автоотклики не загрузились.":["Auto-Bewerbungen wurden nicht geladen."],\
 "Настройки автооткликов сохранены":["Einstellungen der Auto-Bewerbungen gespeichert"],\
 "Не получилось переключить автоотклики.":["Die Auto-Bewerbungen konnten nicht umgeschaltet werden."],\
-"Автоотклики на Max (скоро)":["Auto-Bewerbungen mit Max (bald)"],\
+"Автоотклики на Max":["Auto-Bewerbungen mit Max"],\
 "Выберите хотя бы одну площадку.":["Wählen Sie mindestens ein Jobportal."],\
 "Дата паузы — с завтрашнего дня и не дальше года.":["Die Pause kann frühestens morgen und spätestens in einem Jahr enden."],\
 "Лимит в день":["Tageslimit"],\
