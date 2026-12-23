@@ -82,7 +82,12 @@ import { freeSpaceCritical, hasWriteRoomMb } from './diskGuard';
 import { matchMoveHoldsFill } from './matchMoveGate';
 import { createWalGate } from './textFillGuard';
 import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
-import { FEED_RELISTED_TABLE, noteRelistChecks, relistCandidates } from './feedRelisting';
+import {
+  FEED_RELISTED_TABLE,
+  noteRelistChecks,
+  relistCandidates,
+  type RelistAnswers,
+} from './feedRelisting';
 import {
   CATALOG_ENTRIES_TOTAL_TABLE,
   CATALOG_LISTINGS_TABLE,
@@ -875,9 +880,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   /** B891: вернуть открывшиеся, остальные спросить позже. */
-  settleRelisting(openIds: readonly string[], closedIds: readonly string[]): number {
-    noteRelistChecks(this.database, openIds, closedIds, this.clock());
-    return this.reinstateExpired(openIds);
+  settleRelisting(answers: RelistAnswers): number {
+    noteRelistChecks(this.database, answers, this.clock());
+    return this.reinstateExpired(answers.open);
   }
 
   /** B878: что из улова не писать (`refusedIntake`). */
