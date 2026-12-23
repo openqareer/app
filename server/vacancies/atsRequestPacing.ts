@@ -30,6 +30,18 @@ function retryAfterMs(value: string | null, nowMs: number): number {
   return Number.isFinite(at) && at > nowMs ? at - nowMs : 60_000;
 }
 
+type AtsGate = <T>(
+  provider: AtsProvider,
+  request: () => Promise<T>,
+  robotsDelayMs: number,
+) => Promise<T>;
+let remoteGate: AtsGate | undefined;
+
+/** B903: в потоке опроса своей очереди нет — очередь и отдых после 429 держит главный поток. */
+export function useRemoteAtsGate(gate: AtsGate | undefined): void {
+  remoteGate = gate;
+}
+
 /** Serializes provider requests, enforces the declared gap, and honors 429 cooldowns. */
 export async function withAtsRequest<T>(
   provider: AtsProvider,
@@ -38,6 +50,7 @@ export async function withAtsRequest<T>(
   now: () => number = Date.now,
   robotsDelayMs = 0,
 ): Promise<T> {
+  if (remoteGate) return remoteGate(provider, request, robotsDelayMs);
   const state = stateFor(provider);
   const prior = state.queue;
   let release!: () => void;

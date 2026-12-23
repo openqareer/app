@@ -1,6 +1,8 @@
 import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { authLanguageForHtmlLang } from '../../../shared/authLanguagePath';
 import type { LandingFeedRow } from '../../../shared/landingStats';
+import { prepareAuthLanguage } from './authLanguage';
 import MatchDialog from './MatchDialog';
 
 /**
@@ -18,7 +20,21 @@ function close(): void {
   host = null;
 }
 
-export default function openCatalogMatch(job: LandingFeedRow, opener: HTMLElement | null): void {
+export default async function openCatalogMatch(
+  job: LandingFeedRow,
+  opener: HTMLElement | null,
+): Promise<void> {
+  // B918: на странице другого языка окно говорит на нём же; словарь грузится до отрисовки.
+  const language = authLanguageForHtmlLang(document.documentElement.lang);
+  if (language) {
+    try {
+      await prepareAuthLanguage(language);
+    } catch {
+      // Словарь не загрузился: вместо русского окна ведём по самой ссылке.
+      const href = opener?.getAttribute('href');
+      if (href) return window.location.assign(href);
+    }
+  }
   close();
   host = document.createElement('div');
   document.body.appendChild(host);

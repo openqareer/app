@@ -65,7 +65,7 @@ describe('public discovery metadata', () => {
     expect(robots).toContain('Sitemap: https://openqareer.com/sitemap.xml');
     // B904: only ClaudeBot is kept off the catalog's `?after=` continuation links.
     const groups = robots.split(/\n\s*\n/u);
-    const closed = groups.filter((group) => group.includes('after='));
+    const closed = groups.filter((group) => group.includes('Disallow: /*?after='));
     expect(closed).toHaveLength(1);
     expect(closed[0]!.match(/^User-agent: .+$/gmu)).toEqual(['User-agent: ClaudeBot']);
     const shared = groups.find((group) => group.includes('User-agent: GPTBot'))!;
@@ -75,6 +75,18 @@ describe('public discovery metadata', () => {
       'Disallow: /*?after=',
       'Disallow: /*&after=',
     ]);
+    // B918: cards and continuation links of the other languages are closed for every robot.
+    for (const group of groups.filter((item) => item.includes('User-agent:'))) {
+      expect(rules(group)).toEqual(
+        expect.arrayContaining([
+          'Disallow: /*/vacancies/job/',
+          'Disallow: /*/vacancies*?from=',
+          'Disallow: /*/vacancies*&from=',
+          'Disallow: /*/vacancies*?after=',
+          'Disallow: /*/vacancies*&after=',
+        ]),
+      );
+    }
     expect(llms).toMatch(/^# OpenQareer\n/u);
     expect(llms).toContain('https://openqareer.com');
     expect(llms).not.toMatch(/гарантирует (работу|оффер|интервью)/iu);

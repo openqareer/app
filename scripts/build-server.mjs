@@ -85,8 +85,12 @@ await build({
 // B886: vacancy text fetch (request, body, JSON) on its own event loop; maintenance.mjs spawns it.
 await build({
   ...shared,
-  entryPoints: ['server/vacancies/textFetchWorker.ts'],
-  outfile: 'dist/text-fetch-worker.mjs',
+  entryPoints: { 'text-fetch-worker': 'server/vacancies/textFetchWorker.ts' },
+  // B903: адаптеры досок — отдельный кусок, поток текстов грузит его только при флаге досок.
+  splitting: true,
+  outdir: 'dist',
+  outExtension: { '.js': '.mjs' },
+  chunkNames: 'chunks/text-fetch/[name]-[hash]',
 });
 // B645: freehire pages pass, as a thread of the maintenance process and as its own unit
 // (deploy/bootstrap-freehire-pages.sh). Their shared chunks are part of the fingerprint.
