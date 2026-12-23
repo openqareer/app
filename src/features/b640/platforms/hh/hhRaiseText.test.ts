@@ -65,3 +65,17 @@ describe('B699: тихая строка автоподнятия', () => {
     expect(lineOf(view({ enabled: false }), NOW)).toEqual({ state: 'off' });
   });
 });
+
+describe('B868: строка поднятия при проверке VPN', () => {
+  it('говорит выключить VPN и даёт повторить', () => {
+    const line = lineOf(
+      view({ lastResult: { status: 'error', reason: 'vpn_check', at: '2026-11-22T11:00:00.000Z' } }),
+      NOW,
+    );
+    expect(line).toEqual({
+      state: 'err',
+      text: 'hh.ru не открывается через VPN. Выключите VPN для hh.ru и повторите.',
+      action: 'retry',
+    });
+  });
+});

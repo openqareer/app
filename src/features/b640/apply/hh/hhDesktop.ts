@@ -23,8 +23,10 @@ import {
   type HhResumeItem,
 } from '../../../connections/hhSessionPoll';
 import { invokeDesktopCommand } from '../../../../services/desktop/desktopBridge';
+import { noteHhFailure, noteHhRead } from '../../../connections/hhVpn';
 import { reportHhAlive } from './hhAlive';
 import { hideHhWindow } from './hhPersonWindow';
+import { noteVpnOnScreen } from './hhVpnScreen';
 import { ensureHhWindow, ensureSettledHhWindow } from './hhWindow';
 export { openHhSignIn, showHhCaptcha, showHhResponse, signInToHh } from './hhPersonWindow';
 import type { ParsedResume } from '../../../workspace/resumeParserTypes';
@@ -170,9 +172,21 @@ export async function runHhApplyInSession(input: {
   if ((await ensureHhWindow()) === 'signed_out')
     return { outcome: 'failed', failureCode: 'not_signed_in' };
   await hideHhWindow();
-  const report = await invokeDesktopCommand<HhDesktopReport>('run_hh_apply', { request: input });
+  const report = await invokeDesktopCommand<HhDesktopReport>('run_hh_apply', { request: input }).catch(
+    (reason: unknown) => {
+      noteHhFailure(reason);
+      throw reason;
+    },
+  );
   if (!report) throw new Error('desktop_unavailable');
+  if (report.outcome === 'failed') await noteVpnOnScreen();
   return report;
+}
+
+/** B868: «Повторить» после проверки VPN — одно чтение hh.ru по нажатию человека. */
+export async function retryHhRead(): Promise<void> {
+  if ((await ensureHhWindow()) === 'signed_out') return noteHhRead();
+  await readSessionPage('hh', 'https://hh.ru/applicant/resumes');
 }
 
 /** B708: виден ли в окне hh.ru отклик на эту вакансию. Только чтение открытой страницы. */

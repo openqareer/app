@@ -218,6 +218,17 @@ describe('B922: неясный отклик проверяется только 
     expect(check(harness, minute + 600)).toBeNull();
   });
 
+  it('проверка VPN у hh.ru: исход остаётся неясным, hh.ru стоит до шага кандидата', async () => {
+    const { harness, item, minute } = await unknown('hh');
+    const { checkId } = check(harness, minute + 6)!;
+    harness.service.settleCheck('alice', item.id, { checkId, seen: 'unclear', failureCode: 'hh_vpn_check' }, at(minute + 7));
+    expect(receipt(harness, item.id)?.status).toBe('attempted');
+    expect(platformStopOf(harness.actions, 'alice', 'hh')).toEqual({ code: 'hh_vpn_check', itemId: null });
+    queue(harness, 'hh', '202', minute);
+    expect(await claimNext(harness, minute + 8)).toBeNull();
+    expect(check(harness, minute + 900)).toBeNull();
+  });
+
   it('без согласия и на остановленной площадке не проверяем', async () => {
     let mandate = true;
     const { harness, item, minute } = await unknown('hh', '101', setup(ALL, { hasMandate: () => mandate }));
@@ -242,6 +253,7 @@ describe('B922: неясный исход одной вакансии не де�
 
   it.each([
     ['hh', 'captcha'],
+    ['hh', 'hh_vpn_check'],
     ['hh', 'not_signed_in'],
     ['linkedin', 'captcha'],
   ] as const)('%s, %s: площадка стоит до шага кандидата', async (platform, failureCode) => {

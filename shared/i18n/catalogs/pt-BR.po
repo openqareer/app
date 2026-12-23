@@ -7584,14 +7584,6 @@ msgid "Окно входа не найдено. Нажмите «Отмена» 
 msgstr "Não foi possível encontrar a janela de login. Selecione “Cancelar” e conecte de novo."
 
 #. js-lingui-explicit-id
-msgid "Открыть окно входа в hh.ru"
-msgstr "Abrir a janela de login do hh.ru"
-
-#. js-lingui-explicit-id
-msgid "Подключить снова"
-msgstr "Reconectar"
-
-#. js-lingui-explicit-id
 msgid "Показать окно"
 msgstr "Mostrar janela"
 
@@ -22540,6 +22532,10 @@ msgid "Подключение LinkedIn"
 msgstr "Conectar o LinkedIn"
 
 #. js-lingui-explicit-id
+msgid "Подключить снова"
+msgstr "Reconectar"
+
+#. js-lingui-explicit-id
 msgid "Сессия LinkedIn истекла. Войдите снова в открытом окне."
 msgstr "Sua sessão do LinkedIn expirou. Entre de novo na janela aberta."
 
@@ -22702,6 +22698,14 @@ msgstr "O currículo foi lido, mas o servidor não confirmou que ele foi salvo n
 #. js-lingui-explicit-id
 msgid "Страница выбранного резюме не прочиталась. Выберите другое резюме, повторите попытку или загрузите PDF-резюме."
 msgstr "Não foi possível ler a página do currículo selecionado. Escolha outro currículo, tente de novo ou envie um currículo em PDF."
+
+#. js-lingui-explicit-id
+msgid "hh.ru не открывается через VPN. Выключите VPN для hh.ru и повторите."
+msgstr "O hh.ru não abre com VPN. Desative a VPN para o hh.ru e tente de novo."
+
+#. js-lingui-explicit-id
+msgid "Открыть окно входа в hh.ru"
+msgstr "Abrir a janela de login do hh.ru"
 
 #. js-lingui-explicit-id
 msgid "LinkedIn сейчас занят другим чтением. Повторите импорт через несколько минут."
@@ -25910,6 +25914,14 @@ msgstr "Seu navegador não deixou salvar o currículo antes do cadastro. Permita
 #. js-lingui-explicit-id
 msgid "В тексте не нашлось требований. Вставьте текст вакансии целиком, с разделом «Требования»."
 msgstr "Não encontramos requisitos no texto. Cole a vaga inteira, com a seção de requisitos."
+
+#. js-lingui-explicit-id
+msgid "Места работы в файле разобрать не получилось, ваши оставили. Пустые поля заполнили из файла."
+msgstr "Não foi possível separar os empregos do arquivo, então os seus foram mantidos. Os campos vazios foram preenchidos com o arquivo."
+
+#. js-lingui-explicit-id
+msgid "Места работы прочитаны не полностью. Поправьте их на этом шаге, строки из файла на месте."
+msgstr "Os empregos foram lidos só em parte. Corrija-os nesta etapa: as linhas do arquivo estão aí."
 
 #. js-lingui-explicit-id
 msgid "Опыт и учёбу в файле не нашли, ваш черновик на месте. Заполните шаги или загрузите другой файл."

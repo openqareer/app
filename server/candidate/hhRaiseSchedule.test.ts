@@ -52,3 +52,16 @@ describe('canRaiseAt', () => {
     expect(canRaiseAt('2026-11-19T06:00:00.000Z', now)).toBe(true);
   });
 });
+
+describe('B868: проверка VPN у hh.ru', () => {
+  it('записывается своим кодом, без паузы и без повтора раньше расписания', () => {
+    const now = new Date('2026-12-22T18:00:00.000Z');
+    const patch = applyOutcome('vpn_check', now, () => 0);
+    expect(patch).toEqual({
+      lastResult: 'error',
+      lastReason: 'vpn_check',
+      lastResultAt: now.toISOString(),
+      nextRaiseAt: '2026-12-22T22:00:00.000Z',
+    });
+  });
+});

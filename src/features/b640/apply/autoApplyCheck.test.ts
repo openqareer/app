@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 const bridge = vi.hoisted(() => ({ invokeDesktopCommand: vi.fn() }));
 vi.mock('../../../services/desktop/desktopBridge', async (original) => ({ ...(await original<object>()), ...bridge }));
+const vpnLine = vi.hoisted(() => ({ noteHhFailure: vi.fn() }));
+vi.mock('../../connections/hhVpn', async (original) => ({ ...(await original<object>()), ...vpnLine }));
 
 const { checkAutoApply } = await import('./autoApplyCheck');
 type CheckSources = NonNullable<Parameters<typeof checkAutoApply>[1]>;
@@ -50,6 +52,20 @@ describe('B922: проверка отклика на hh.ru', () => {
     expect(await checkAutoApply(HH, sources('apply_running'))).toEqual({ seen: 'busy' });
     const broken = sources(null, null, { hhVacancy: async () => Promise.reject(new Error('page_load_timeout')) });
     expect(await checkAutoApply(HH, broken)).toEqual({ seen: 'unclear', failureCode: 'look_failed' });
+  });
+});
+
+describe('B922: hh.ru показывает проверку VPN', () => {
+  const vpn = async () => Promise.reject(new Error('hh_vpn_check'));
+  it.each<[string, Partial<CheckSources>]>([
+    ['окно', { hhWindow: vpn }],
+    ['страница вакансии', { hhVacancy: vpn }],
+    ['список откликов', { hhResponses: vpn }],
+  ])('%s: исход неясен, hh.ru ждёт кандидата', async (_name, over) => {
+    vpnLine.noteHhFailure.mockClear();
+    expect(await checkAutoApply(HH, sources('can_open', list(), over))).toEqual({ seen: 'unclear', failureCode: 'hh_vpn_check' });
+    // Строка про VPN видна и на остальных экранах hh.ru.
+    expect(vpnLine.noteHhFailure).toHaveBeenCalled();
   });
 });
 

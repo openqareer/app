@@ -9,6 +9,8 @@ import {
   type AutoApplyUnconfirmed,
   type AutoApplyWaiting,
 } from '../../../../../shared/autoApply';
+import { HH_VPN_CHECK } from '../../../../../shared/hhVpnCheck';
+import { hhVpnText } from '../../../connections/hhVpn';
 import { hhApplyStep } from '../../../../../shared/hhCandidateSession';
 import { t } from '../../../../../shared/i18n/t';
 
@@ -19,6 +21,7 @@ export type AutoApplyAction =
   | 'plan'
   | 'resumes'
   | 'update'
+  | 'hh_vpn'
   | 'sign_in'
   | 'captcha'
   | 'linkedin_sign_in'
@@ -81,6 +84,8 @@ function commonStep({ code, company }: AutoApplyStop): Step | null {
       return { text: t('Автоотклики этого месяца закончились'), action: 'plan' };
     case 'hh_resumes_not_read':
       return { text: t('Выберите резюме hh.ru для автооткликов'), action: 'resumes' };
+    case HH_VPN_CHECK:
+      return { text: hhVpnText(), action: 'hh_vpn' };
     case 'not_signed_in':
       return {
         text: company

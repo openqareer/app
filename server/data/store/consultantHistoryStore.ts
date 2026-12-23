@@ -14,6 +14,7 @@ import type {
 import type { ConsultantConversationExportWithSummary } from '../consultantHistoryContract';
 import { SealedText } from '../sealedText';
 import { ConsultantDialogSummaryStore } from './consultantDialogSummaryStore';
+import { packageCards } from './consultantPackageCards';
 import { messageAssociatedData } from './shared';
 import {
   CONSULTANT_FTS_RESULT_LIMIT,
@@ -467,19 +468,26 @@ export class ConsultantHistoryStore {
     ).get(candidateId, conversationId));
   }
 
+  /** Простоявший разговор закрывает следующая реплика, а в истории он виден сразу. */
+  private isPast(candidateId: string, row: ConversationRow): boolean {
+    return row.closed_at !== null || this.isIdle(candidateId, row, Date.now());
+  }
+
   list(candidateId: string, options: { cursor?: string; limit?: number } = {}): ConsultantConversationPage {
     this.ensureLegacyHistory(candidateId);
     const limit = Math.max(1, Math.min(50, Math.trunc(options.limit ?? 20)));
     const cursor = options.cursor ? this.decodeCursor(options.cursor) : null;
+    const active = this.activeConversation(candidateId);
+    const idleId = active && this.isPast(candidateId, active) ? active.id : null;
     const rows = this.database
       .prepare(
         `SELECT id, stage, opened_at, last_message_at, closed_at, message_count, first_user_message_id
          FROM consultant_conversations
-         WHERE candidate_id = ? AND closed_at IS NOT NULL
+         WHERE candidate_id = ? AND (closed_at IS NOT NULL OR id = ?)
            AND (? IS NULL OR opened_at < ? OR (opened_at = ? AND id < ?))
          ORDER BY opened_at DESC, id DESC LIMIT ?`,
       )
-      .all(candidateId, cursor?.openedAt ?? null, cursor?.openedAt ?? null, cursor?.openedAt ?? null, cursor?.id ?? null, limit + 1) as unknown as ConversationRow[];
+      .all(candidateId, idleId, cursor?.openedAt ?? null, cursor?.openedAt ?? null, cursor?.openedAt ?? null, cursor?.id ?? null, limit + 1) as unknown as ConversationRow[];
     const hasMore = rows.length > limit;
     const visible = rows.slice(0, limit);
     return {
@@ -491,7 +499,7 @@ export class ConsultantHistoryStore {
   get(candidateId: string, conversationId: string): ConsultantConversationDetail | null {
     this.ensureLegacyHistory(candidateId);
     const row = this.getConversation(candidateId, conversationId);
-    if (!row?.closed_at) return null;
+    if (!row || !this.isPast(candidateId, row)) return null;
     return { ...this.summaryView(candidateId, row), messages: this.readMessages(candidateId, conversationId) };
   }
 
@@ -523,7 +531,7 @@ export class ConsultantHistoryStore {
 
   delete(candidateId: string, conversationId: string): boolean {
     const conversation = this.getConversation(candidateId, conversationId);
-    if (!conversation?.closed_at) return false;
+    if (!conversation || !this.isPast(candidateId, conversation)) return false;
     this.database.prepare('DELETE FROM consultant_messages_fts WHERE candidate_id = ? AND conversation_id = ?')
       .run(candidateId, conversationId);
     this.database.prepare('DELETE FROM message_stages WHERE candidate_id = ? AND message_id IN (SELECT message_id FROM consultant_conversation_messages WHERE candidate_id = ? AND conversation_id = ?)')
@@ -645,9 +653,9 @@ export class ConsultantHistoryStore {
   } | null {
     this.ensureLegacyHistory(candidateId);
     const row = this.getConversation(candidateId, conversationId);
-    if (!row?.closed_at) return null;
+    if (!row || !this.isPast(candidateId, row)) return null;
     const active = this.activeConversation(candidateId);
-    const task = active ? this.close(active, null, at) : null;
+    const task = active && active.id !== conversationId ? this.close(active, null, at) : null;
     this.ensureResumeTable();
     this.database.prepare('UPDATE consultant_conversations SET closed_at = NULL, close_reason = NULL WHERE candidate_id = ? AND id = ?')
       .run(candidateId, conversationId);
@@ -662,6 +670,7 @@ export class ConsultantHistoryStore {
   /**
    * B688: открытый разговор для ленты панели. Разговор другого раздела и разговор,
    * молчащий дольше получаса, лентой не считаются: следующая реплика их закроет.
+   * B930: с нерешённой карточкой правок разговор остаётся текущим, сколько бы человек ни молчал.
    * Продолжённый из истории разговор показывается в любом разделе.
    */
   current(candidateId: string, stage: CoachTurnStage, now: number): ConsultantConversationDetail | null {
@@ -688,8 +697,10 @@ export class ConsultantHistoryStore {
   }
 
   private isIdle(candidateId: string, row: ConversationRow, now: number): boolean {
-    const resumed = this.resumedAt(candidateId, row.id);
-    const last = Math.max(Date.parse(row.last_message_at), resumed ? Date.parse(resumed) : 0);
+    const cards = packageCards(this.database, candidateId, row.id);
+    if (cards.waiting > 0) return false;
+    const marks = [row.last_message_at, this.resumedAt(candidateId, row.id), cards.changedAt];
+    const last = Math.max(...marks.map((at) => (at ? Date.parse(at) : 0)));
     return now - last > IDLE_CLOSE_MS;
   }
 

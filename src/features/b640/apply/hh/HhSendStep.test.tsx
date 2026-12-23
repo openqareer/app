@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { hhVpnText, noteHhFailure, noteHhRead } from '../../../connections/hhVpn';
 import { click, mount, type Mounted } from '../../kit/testDom';
 import type { ApplyHead } from '../model/applyModel';
 import type { HhSendForm } from './HhSendStep';
@@ -512,3 +513,22 @@ describe('B704: отклик через hh.ru в приложении', () => {
     expect(onSent).toHaveBeenCalledOnce();
   });
 });
+
+describe('B868: отправка при включённом VPN', () => {
+  afterEach(() => noteHhRead());
+
+  it('после удачного «Повторить» прежняя причина под активной кнопкой не остаётся', async () => {
+    desktop.runHhApplyInSession.mockImplementation(async () => {
+      noteHhFailure('hh_vpn_check');
+      throw 'hh_vpn_check';
+    });
+    await render();
+    await confirmSend();
+    expect(view!.container.textContent).toContain(hhVpnText());
+    expect(button('Отправить отклик').disabled).toBe(true);
+    await act(async () => noteHhRead());
+    expect(view!.container.textContent).not.toContain(hhVpnText());
+    expect(button('Отправить отклик').disabled).toBe(false);
+  });
+});
+

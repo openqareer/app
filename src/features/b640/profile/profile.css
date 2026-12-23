@@ -67,6 +67,12 @@
       grid-area: diff;
       font-size: var(--career-text-xs);
     }
+    .b640 .hx .hx-it > .hx-pack {
+      grid-area: diff;
+    }
+    .b640 .hx .hx-it > .hx-pack + .hx-res {
+      margin-block-start: var(--career-space-2);
+    }
     .b640 .hx .hx-it .hx-undo {
       grid-area: undo;
       justify-self: end;

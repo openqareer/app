@@ -1,5 +1,6 @@
 import { AUTO_APPLY_PLATFORM_DAY_MAX } from '../../shared/autoApply';
 import { DEFAULT_CANDIDATE_ACTION_LIMITS } from '../../shared/candidateActionPolicy';
+import { HH_VPN_CHECK } from '../../shared/hhVpnCheck';
 import {
   hhPlacesSingle,
   hhPlacesUnchecked,
@@ -13,7 +14,7 @@ import { AUTO_APPLY_STALE_MS, isAutoAttempt } from './autoApply';
 /**
  * B704: можно ли начать отклик через hh.ru от имени кандидата. Предел — тот же, что у
  * откликов в сессии кандидата (15 за сутки); в него входит каждая попытка, и неудачная тоже:
- * площадка видит каждое действие.
+ * площадка видит каждое действие. Не входят только остановленные проверкой VPN (B868).
  */
 export type HhApplyRefusal =
   | 'hh_resumes_not_read'
@@ -122,8 +123,10 @@ export function hhApplyGate(input: HhApplyGateInput): HhApplyGateResult {
 
 /** Автоотклики не съедают 15 ручных, но вместе за сутки их не больше общего потолка. */
 function remainingAttempts({ recent, automatic }: HhApplyGateInput): number {
-  const total = AUTO_APPLY_PLATFORM_DAY_MAX.hh - recent.length;
+  // B868: проверку VPN hh.ru показывает вместо страницы — до вакансии попытка не дошла.
+  const made = recent.filter((attempt) => attempt.failureCode !== HH_VPN_CHECK);
+  const total = AUTO_APPLY_PLATFORM_DAY_MAX.hh - made.length;
   if (automatic) return total;
-  const manual = recent.filter((attempt) => !isAutoAttempt(attempt.id)).length;
+  const manual = made.filter((attempt) => !isAutoAttempt(attempt.id)).length;
   return Math.min(total, DEFAULT_CANDIDATE_ACTION_LIMITS.maxHhAppliesPerDay - manual);
 }

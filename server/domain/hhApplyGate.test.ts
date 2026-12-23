@@ -30,6 +30,12 @@ describe('дневной предел hh.ru', () => {
     expect(gate([...automatic(48), ...manual(2)])).toEqual({ ok: false, refusal: 'hh_daily_limit_reached' });
   });
 
+  it('проверка VPN не занимает ни предел по нажатию, ни общий потолок', () => {
+    const checked = (id: string) => attempt(id, { outcome: 'failed', failureCode: 'hh_vpn_check' });
+    expect(gate([...manual(14), checked('v1')])).toEqual({ ok: true, remainingToday: 0 });
+    expect(gate([...automatic(49), checked(autoAttemptId('v2'))], true)).toEqual({ ok: true, remainingToday: 0 });
+  });
+
   it('после проверки hh.ru час не отправляет никто', () => {
     const captcha = attempt('x', { outcome: 'failed', failureCode: 'captcha', finishedAt: '2026-10-12T11:30:00.000Z' });
     expect(gate([captcha])).toEqual({ ok: false, refusal: 'hh_cooldown' });
