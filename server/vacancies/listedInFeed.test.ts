@@ -91,6 +91,13 @@ describe('404 на площадке при вакансии в официаль�
     expect(asked.filter((url) => url === feed)).toHaveLength(1);
   });
 
+  it('ленту сверх предела размера не читает и вакансию не снимает', async () => {
+    const huge = `<workzag-jobs>${' '.repeat(5_000_001)}</workzag-jobs>`;
+    const { probe } = probeWith({ 'https://acme.jobs.personio.de/xml': [200, huge] });
+
+    expect(await verdictOf(probe, PERSONIO)).toBe('unknown');
+  });
+
   it('номер вакансии Ashby сравнивает без учёта регистра', async () => {
     const feed = 'https://api.ashbyhq.com/posting-api/job-board/Acme';
     const { probe } = probeWith({ [feed]: [200, JSON.stringify({ jobs: [{ id: UUID }] })] });
