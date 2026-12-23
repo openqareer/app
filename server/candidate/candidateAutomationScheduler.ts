@@ -1,4 +1,4 @@
-import { DEFAULT_CANDIDATE_ACTION_LIMITS } from '../../shared/candidateActionPolicy';
+import { AUTO_APPLY_PLATFORM_DAY_MAX } from '../../shared/autoApply';
 import { DEFAULT_ACCOUNT_TIMEZONE, isValidTimezone } from '../../shared/timezoneUtils';
 
 export type CandidateAutomationPlatform = 'hh' | 'linkedin';
@@ -24,10 +24,8 @@ export interface CandidateAutomationSchedule {
 
 export const DEFAULT_CANDIDATE_AUTOMATION_SCHEDULE: CandidateAutomationSchedule = {
   timezone: DEFAULT_ACCOUNT_TIMEZONE,
-  dailyLimits: {
-    hh: DEFAULT_CANDIDATE_ACTION_LIMITS.maxHhAppliesPerDay,
-    linkedin: DEFAULT_CANDIDATE_ACTION_LIMITS.maxLinkedinEasyAppliesPerDay,
-  },
+  // B452: 20 автооткликов в день, поровну между площадками.
+  dailyLimits: { hh: 10, linkedin: 10 },
   minPauseMinutes: 2,
   maxPauseMinutes: 9,
   sendWindows: {
@@ -53,9 +51,9 @@ export function validateCandidateAutomationSchedule(
   if (!isValidTimezone(value.timezone)) return { valid: false, reason: 'invalid_timezone' };
   if (
     value.dailyLimits.hh < 1 ||
-    value.dailyLimits.hh > DEFAULT_CANDIDATE_ACTION_LIMITS.maxHhAppliesPerDay ||
+    value.dailyLimits.hh > AUTO_APPLY_PLATFORM_DAY_MAX.hh ||
     value.dailyLimits.linkedin < 1 ||
-    value.dailyLimits.linkedin > DEFAULT_CANDIDATE_ACTION_LIMITS.maxLinkedinEasyAppliesPerDay
+    value.dailyLimits.linkedin > AUTO_APPLY_PLATFORM_DAY_MAX.linkedin
   ) {
     return { valid: false, reason: 'daily_limit_exceeds_executor' };
   }

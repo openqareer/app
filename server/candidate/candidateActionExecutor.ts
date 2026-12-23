@@ -495,19 +495,7 @@ export class CandidateActionExecutor {
     outcome: RunnerOutcome,
   ): void {
     if (!this.applicationTracker || !applicationId) return;
-    try {
-      const application = this.applicationTracker.getApplication(candidateId, applicationId);
-      // B870: подтверждённая отправка поднимает и карточку, убранную в архив до неё.
-      if (!application || wasSent(application as SentFacts)) return;
-      this.applicationTracker.patchApplication(candidateId, applicationId, {
-        expectedVersion: application.version,
-        stage: 'applied',
-        occurredAt: nowIso,
-        deliveryReceipt: providerDeliveryReceipt(outcome),
-      });
-    } catch {
-      // The provider receipt remains truthful; never roll a newer card version back.
-    }
+    markApplicationApplied(this.applicationTracker, candidateId, applicationId, nowIso, providerDeliveryReceipt(outcome));
   }
 
   private recordApplicationAttemptNote(
@@ -576,15 +564,42 @@ function usageAfterAction(
   return { ...usage, hhBoostsCount: usage.hhBoostsCount + 1, lastHhBoostAt: at };
 }
 
+/** Площадка держит отклик: карточка переходит в «Отправлен» с квитанцией. */
+export function markApplicationApplied(
+  tracker: Pick<CandidateApplicationTracker, 'getApplication' | 'patchApplication'>,
+  candidateId: string,
+  applicationId: string,
+  occurredAt: string,
+  deliveryReceipt: DeliveryReceipt,
+): void {
+  try {
+    const application = tracker.getApplication(candidateId, applicationId);
+    // B870: подтверждённая отправка поднимает и карточку, убранную в архив до неё.
+    if (!application || wasSent(application as SentFacts)) return;
+    tracker.patchApplication(candidateId, applicationId, {
+      expectedVersion: application.version,
+      stage: 'applied',
+      occurredAt,
+      deliveryReceipt,
+    });
+  } catch {
+    // The provider receipt remains truthful; never roll a newer card version back.
+  }
+}
+
+export const HH_DELIVERY_RECEIPT: DeliveryReceipt = {
+  kind: 'auto_reply',
+  value: 'hh.ru подтвердил отправку отклика',
+};
+
 /** Квитанция доставки для карточки: площадка подтвердила отправку, а не «пробовали». */
 function providerDeliveryReceipt(outcome: RunnerOutcome): DeliveryReceipt {
   if (outcome.confirmationUrl) return { kind: 'confirmation_url', value: outcome.confirmationUrl };
   const status = outcome.providerStatus ?? '';
+  if (status.startsWith('hh')) return HH_DELIVERY_RECEIPT;
   const value = status.startsWith('linkedin')
     ? 'LinkedIn подтвердил отправку заявки'
-    : status.startsWith('hh')
-      ? 'hh.ru подтвердил отправку отклика'
-      : 'Площадка подтвердила отправку';
+    : 'Площадка подтвердила отправку';
   return { kind: 'auto_reply', value };
 }
 
