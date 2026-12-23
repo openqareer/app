@@ -101,11 +101,11 @@ export function scrubBuilderPdn(input: BuilderResume): BuilderResume {
   const clean = redactPdnList(values).values();
   const chained = mapText(input, () => clean.next().value ?? '');
   // The file states the title before the company, the other way round from the form.
-  const jobs = chained.jobs.map((job, index) => {
-    const before = input.jobs[index];
-    const company = redactPdnList([before.role, before.company])[1] ?? '';
-    return company === before.company ? job : { ...job, company };
-  });
+  // It only takes more away: the company already cleaned is read once again.
+  const jobs = chained.jobs.map((job, index) => ({
+    ...job,
+    company: redactPdnList([input.jobs[index].role, job.company])[1] ?? '',
+  }));
   return scrubPdnDeep({ ...chained, jobs });
 }
 

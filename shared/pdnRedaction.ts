@@ -45,7 +45,7 @@ const LINE_RULES: ReadonlyArray<readonly [PdnKind, RegExp]> = [
     'passport',
     labelled(
       PASSPORT_LABEL,
-      '[\\s:№-]{0,8}(?:серия[\\s:№-]{0,5})?\\d{2} ?\\d{2} ?[,_] ?(?:(?:номер|№) ?)?\\d{6}(?!\\d)',
+      '(?:[ :]{1,2}(?:рф|данные|сери[яи]|гражданина рф)){0,3}[\\s:№-]{0,8}\\d{2} ?\\d{2} ?[,_] ?(?:(?:номер|№) ?)?\\d{6}(?!\\d)',
     ),
   ],
   [
@@ -116,9 +116,12 @@ const BARE_LABELS: ReadonlyArray<readonly [PdnKind, RegExp]> = [
   ['address', new RegExp(`^(?:${ADDRESS_LABEL})(?: по адресу)? ?:?$`, 'iu')],
 ];
 
-/** Подпись в конце пункта, после другого текста: номер ждёт в начале следующего. */
+/**
+ * Подпись в конце строки, после другого текста: номер ждёт в начале следующей. Адресные подписи —
+ * только с двоеточием или тире: «прописан» и «зарегистрирована» бывают обычными словами.
+ */
 const TRAILING_LABEL = new RegExp(
-  `${NOT_LETTER_BEFORE}(?:паспорт(?: рф)?|паспортные данные|серия(?: и номер)?(?: паспорта)?|passport(?: (?:no\\.?|number))?|снилс|snils|инн|бик|кпп|огрн(?:ип)?|р ?/ ?с|номер (?:сч[её]та|карты)|${ADDRESS_LABEL}) ?[:№-]? ?$`,
+  `${NOT_LETTER_BEFORE}(?:(?:(?:${PASSPORT_LABEL})(?: рф| данные| серия| гражданина[^:]{0,40})?|серия и номер(?: паспорта)?|серия паспорта|серия ?:|passport (?:no\\.?|number)|снилс|snils|инн|бик|кпп|огрн(?:ип)?|р ?/ ?с|номер (?:сч[её]та|карты)) ?[:№-]? ?|(?:${ADDRESS_LABEL}) ?[:-] ?)$`,
   'iu',
 );
 
@@ -270,12 +273,13 @@ export function redactPdn(text: string): PdnRedaction {
   return { text: result.kept.join('\n'), counts: result.counts };
 }
 
-/** Без первой строки, если вместе с подписью из конца прошлого пункта она называет личные данные. */
-function afterLabel(previous: string, item: string): string {
-  const tail = probeOf(previous.split('\n').at(-1) ?? '').slice(-80);
-  if (!TRAILING_LABEL.test(tail)) return item;
-  const [first = '', ...rest] = item.split('\n');
-  return containsPdn(`${tail} ${first}`) ? rest.join('\n') : item;
+/** Называет ли строка личные данные вместе с подписью из конца прошлой. */
+function isLabelledValue(previous: string, line: string): boolean {
+  const tail = probeOf(previous).slice(-80);
+  if (!TRAILING_LABEL.test(tail)) return false;
+  // «Серия и номер» сама паспорт не называет.
+  const label = /серия и номер/iu.test(tail) ? `паспорт ${tail}` : tail;
+  return containsPdn(`${label} ${probeOf(line)}`);
 }
 
 /**
@@ -286,9 +290,12 @@ export function redactPdnList(items: readonly string[]): string[] {
   let pending: Pending | undefined;
   let previous = '';
   return items.map((item) => {
-    const source = afterLabel(previous, item);
-    previous = item.trim() ? item : previous;
-    const state = source.split('\n').reduce<ScanState>(scanLine, { kept: [], counts: {}, pending });
+    const lines = item.split('\n').filter((line) => {
+      const labelledValue = isLabelledValue(previous, line);
+      previous = line.trim() ? line : previous;
+      return !labelledValue;
+    });
+    const state = lines.reduce<ScanState>(scanLine, { kept: [], counts: {}, pending });
     pending = state.pending;
     return state.kept.join('\n');
   });
