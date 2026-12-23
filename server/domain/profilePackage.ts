@@ -70,6 +70,17 @@ export const packageContentSchema = z
   .strict();
 
 export type PackageContent = z.infer<typeof packageContentSchema>;
+
+/**
+ * Чтение из базы: поля, которых эта версия не знает, отбрасываются. Пакет мог записать следующий
+ * выпуск, а потом его откатили. Запись остаётся строгой.
+ */
+const storedLineSchema = packageLineSchema
+  .extend({ fields: fieldsSchema.strip().optional() })
+  .strip();
+export const storedPackageContentSchema = packageContentSchema
+  .extend({ lines: z.array(storedLineSchema).max(PROFILE_PACKAGE_MAX_LINES) })
+  .strip();
 /** Проверенный ответ модели: какие это реплики, она не знает. */
 export type CheckedContent = Omit<PackageContent, 'messageIds' | 'asked'>;
 
