@@ -77,7 +77,7 @@
       "kind": "money",
       "question": "¿Qué ingresos esperas?",
       "checks": "Si conoces el mercado y cómo se paga a una dirección comercial.",
-      "strong": "Habla del fijo y del variable: «un fijo de X y un bonus por cumplimiento del equipo; cumpliendo, el total anual es Y». Los rangos publicados de la profesión están en la página de salarios."
+      "strong": "Habla del fijo y del variable: «un fijo de X y un bonus por cumplimiento del equipo; cumpliendo, el total anual es Y»."
     },
     {
       "id": "pricing",

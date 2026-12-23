@@ -147,7 +147,7 @@
       "kind": "money",
       "question": "Welche Gehaltsvorstellung haben Sie?",
       "checks": "Ob Sie den Markt kennen und das Einkommen mit dem Verantwortungsbereich verbinden.",
-      "strong": "Nennen Sie eine Spanne, gestützt auf den Umfang: Zahl der Mitarbeitenden, Budgetvolumen und Umsatz, den Sie verantwortet haben. Klären Sie, welcher Teil variabel ist und wovon er abhängt. Gehaltsspannen zum Beruf finden Sie auf der Gehaltsseite."
+      "strong": "Nennen Sie eine Spanne, gestützt auf den Umfang: Zahl der Mitarbeitenden, Budgetvolumen und Umsatz, den Sie verantwortet haben. Klären Sie, welcher Teil variabel ist und wovon er abhängt."
     }
   ],
   "quiz": [

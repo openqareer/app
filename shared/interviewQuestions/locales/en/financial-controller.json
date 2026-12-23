@@ -142,7 +142,7 @@
       "kind": "money",
       "question": "What salary are you expecting?",
       "checks": "Whether you know the market and the value of your level of responsibility.",
-      "strong": "Base it on published ranges for your location, company size and IFRS reporting. Name a range and explain: “I'm going by team size, reporting standards and my accountability for the close and internal controls.” See the salary page for ranges for this role.",
+      "strong": "Base it on published ranges for your location, company size and IFRS reporting. Name a range and explain: “I'm going by team size, reporting standards and my accountability for the close and internal controls.”",
       "weak": "“Whatever is usual here” or a figure with no reasoning."
     }
   ],

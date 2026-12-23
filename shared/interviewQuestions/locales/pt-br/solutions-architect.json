@@ -145,7 +145,7 @@
       "kind": "money",
       "question": "Qual é a sua pretensão salarial?",
       "checks": "Se você conhece o mercado e liga a remuneração ao porte das decisões.",
-      "strong": "Dê uma faixa apoiada no porte dos sistemas pelos quais você respondeu, no número de times com que trabalhou e na experiência na sua stack. Se houver escolha entre cargo e remuneração, esclareça o escopo: o mesmo título pode esconder desafios diferentes. As faixas por profissão estão na página de salários."
+      "strong": "Dê uma faixa apoiada no porte dos sistemas pelos quais você respondeu, no número de times com que trabalhou e na experiência na sua stack. Se houver escolha entre cargo e remuneração, esclareça o escopo: o mesmo título pode esconder desafios diferentes."
     }
   ],
   "quiz": [

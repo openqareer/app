@@ -144,7 +144,7 @@
       "kind": "money",
       "question": "Quelles sont vos prétentions salariales ?",
       "checks": "Connaissez-vous le marché et comment évaluez-vous votre valeur ?",
-      "strong": "Appuyez-vous sur les fourchettes publiées pour votre ville et votre niveau, en tenant compte des budgets gérés et du mode de rémunération. Donnez une fourchette et expliquez-la : « Je tiens compte des budgets que je pilote et de mes résultats sur le coût par lead. » Si une part dépend des résultats, demandez les conditions. Les fourchettes par métier figurent sur la page des salaires.",
+      "strong": "Appuyez-vous sur les fourchettes publiées pour votre ville et votre niveau, en tenant compte des budgets gérés et du mode de rémunération. Donnez une fourchette et expliquez-la : « Je tiens compte des budgets que je pilote et de mes résultats sur le coût par lead. » Si une part dépend des résultats, demandez les conditions.",
       "weak": "« Vous payez combien ? » ou un chiffre sans explication."
     }
   ],

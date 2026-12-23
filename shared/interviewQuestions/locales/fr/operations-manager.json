@@ -147,7 +147,7 @@
       "kind": "money",
       "question": "Quelles sont vos prétentions salariales ?",
       "checks": "Connaissez-vous le marché et reliez-vous la rémunération à votre périmètre ?",
-      "strong": "Donnez une fourchette appuyée sur l’échelle : effectif encadré, budget et chiffre d’affaires dont vous répondiez. Demandez quelle part est variable et de quoi elle dépend. Les fourchettes par métier figurent sur la page des salaires."
+      "strong": "Donnez une fourchette appuyée sur l’échelle : effectif encadré, budget et chiffre d’affaires dont vous répondiez. Demandez quelle part est variable et de quoi elle dépend."
     }
   ],
   "quiz": [

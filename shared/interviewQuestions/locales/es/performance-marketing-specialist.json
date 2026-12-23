@@ -144,7 +144,7 @@
       "kind": "money",
       "question": "¿Qué salario esperas?",
       "checks": "Si conoces el mercado y cómo valoras tu aportación.",
-      "strong": "Apóyate en los rangos publicados para tu ciudad y nivel, y ten en cuenta los presupuestos que gestionas y la forma de retribución. Da un rango y explícalo: «Me baso en los presupuestos que gestiono y en mis resultados de coste por solicitud». Si parte del sueldo depende de resultados, aclara las condiciones. Los rangos de la profesión están en la página de salarios.",
+      "strong": "Apóyate en los rangos publicados para tu ciudad y nivel, y ten en cuenta los presupuestos que gestionas y la forma de retribución. Da un rango y explícalo: «Me baso en los presupuestos que gestiono y en mis resultados de coste por solicitud». Si parte del sueldo depende de resultados, aclara las condiciones.",
       "weak": "«¿Cuánto pagan?» o una cifra sin explicación."
     }
   ],

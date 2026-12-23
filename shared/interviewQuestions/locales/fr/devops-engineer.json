@@ -140,7 +140,7 @@
       "kind": "money",
       "question": "Quelles sont vos prétentions salariales ?",
       "checks": "Connaissez-vous le marché et votre valeur ?",
-      "strong": "Une fourchette de marché pour votre niveau, avec un résultat : « Je me situe dans les fourchettes du marché pour mon niveau. À mon dernier poste, le déploiement est passé de 35 à 12 minutes et les appels de nuit ont été divisés par cinq. » Les fourchettes par métier figurent sur la page des salaires. Pour une offre internationale, précisez la devise, le droit applicable au contrat, ainsi que les astreintes et leur rémunération.",
+      "strong": "Une fourchette de marché pour votre niveau, avec un résultat : « Je me situe dans les fourchettes du marché pour mon niveau. À mon dernier poste, le déploiement est passé de 35 à 12 minutes et les appels de nuit ont été divisés par cinq. » Pour une offre internationale, précisez la devise, le droit applicable au contrat, ainsi que les astreintes et leur rémunération.",
       "weak": "« Combien touche votre ingénieur ? »"
     },
     {

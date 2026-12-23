@@ -142,7 +142,7 @@
       "kind": "money",
       "question": "Quelles sont vos prétentions salariales ?",
       "checks": "Connaissez-vous le marché et pouvez-vous justifier un chiffre ?",
-      "strong": "Donnez une fourchette de marché pour votre niveau et reliez-la à un résultat : « Je me situe dans les fourchettes du marché pour mon niveau, sachant que je porte seul la partie client et que j’ai accéléré le chargement sur le projet. » Les fourchettes par métier figurent sur la page des salaires. Pour une offre internationale, précisez d’emblée la devise, le régime fiscal et la forme du contrat.",
+      "strong": "Donnez une fourchette de marché pour votre niveau et reliez-la à un résultat : « Je me situe dans les fourchettes du marché pour mon niveau, sachant que je porte seul la partie client et que j’ai accéléré le chargement sur le projet. » Pour une offre internationale, précisez d’emblée la devise, le régime fiscal et la forme du contrat.",
       "weak": "« Il me faut plus que maintenant. »"
     },
     {

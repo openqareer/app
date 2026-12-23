@@ -77,7 +77,7 @@
       "kind": "money",
       "question": "What compensation are you expecting?",
       "checks": "Whether you know the market and how sales leaders are paid.",
-      "strong": "Discuss both base and variable: “A base of X and a bonus on team attainment; on target, total earnings of Y.” Published ranges for this role are on the salary page."
+      "strong": "Discuss both base and variable: “A base of X and a bonus on team attainment; on target, total earnings of Y.”"
     },
     {
       "id": "pricing",

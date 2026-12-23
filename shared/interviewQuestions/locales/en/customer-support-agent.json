@@ -77,7 +77,7 @@
       "kind": "money",
       "question": "What salary are you expecting?",
       "checks": "Whether you know the market and fit the budget.",
-      "strong": "Name a range based on published figures and your schedule: shift work, nights and extra languages usually pay more. See the salary page for ranges for this role."
+      "strong": "Name a range based on published figures and your schedule: shift work, nights and extra languages usually pay more."
     },
     {
       "id": "languages",

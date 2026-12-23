@@ -143,7 +143,7 @@
       "kind": "money",
       "question": "What salary are you expecting?",
       "checks": "Whether you know the market and judge your level by the scale of data you've handled.",
-      "strong": "Name a range based on the scale of platforms you've built: data volume, number of sources, operational ownership. Your stack and streaming experience add value. See the salary page for ranges for this role."
+      "strong": "Name a range based on the scale of platforms you've built: data volume, number of sources, operational ownership. Your stack and streaming experience add value."
     }
   ],
   "quiz": [

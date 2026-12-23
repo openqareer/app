@@ -139,7 +139,7 @@
       "kind": "money",
       "question": "What salary are you expecting?",
       "checks": "Whether you know the market and can explain the figure.",
-      "strong": "A market range for your level backed by results: “I'm going by published ranges at my level, and my contribution was a higher app rating and fewer crashes.” See the salary page for ranges for this role. For international offers, confirm the currency and type of contract.",
+      "strong": "A market range for your level backed by results: “I'm going by published ranges at my level, and my contribution was a higher app rating and fewer crashes.” For international offers, confirm the currency and type of contract.",
       "weak": "“I don't know, you make an offer.”"
     },
     {

@@ -137,7 +137,7 @@
       "kind": "money",
       "question": "¿Qué salario esperas?",
       "checks": "Si conoces el mercado y cómo valoras la amplitud de tu rol.",
-      "strong": "Un rango de mercado para tu nivel y una explicación del valor de la amplitud: «Llevo la tarea entera sin traspasos entre equipos; en una funcionalidad transversal eso ahorra uno o dos desarrolladores». Apóyate en la página de salarios de la profesión. Si la empresa es de otro país, aclara la moneda y la forma de contrato.",
+      "strong": "Un rango de mercado para tu nivel y una explicación del valor de la amplitud: «Llevo la tarea entera sin traspasos entre equipos; en una funcionalidad transversal eso ahorra uno o dos desarrolladores». Si la empresa es de otro país, aclara la moneda y la forma de contrato.",
       "weak": "«Pues como todos»."
     },
     {

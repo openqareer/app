@@ -147,7 +147,7 @@
       "kind": "money",
       "question": "¿Qué salario esperas?",
       "checks": "Si conoces el mercado y relacionas la retribución con tu responsabilidad.",
-      "strong": "Da un rango apoyado en la escala: personas a cargo, presupuesto y facturación de la que respondías. Aclara qué parte es variable y de qué depende. Los rangos de la profesión están en la página de salarios."
+      "strong": "Da un rango apoyado en la escala: personas a cargo, presupuesto y facturación de la que respondías. Aclara qué parte es variable y de qué depende."
     }
   ],
   "quiz": [

@@ -77,7 +77,7 @@
       "kind": "money",
       "question": "¿Qué salario esperas?",
       "checks": "Si conoces el mercado y encajas en el presupuesto.",
-      "strong": "Da un rango apoyado en los rangos publicados y en tu horario: los turnos, las noches y los idiomas suelen pagarse más. Los rangos de la profesión están en la página de salarios."
+      "strong": "Da un rango apoyado en los rangos publicados y en tu horario: los turnos, las noches y los idiomas suelen pagarse más."
     },
     {
       "id": "languages",

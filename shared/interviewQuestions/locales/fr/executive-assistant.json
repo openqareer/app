@@ -90,7 +90,7 @@
       "kind": "money",
       "question": "Quelle rémunération attendez-vous ?",
       "checks": "Connaissez-vous le marché et entrez-vous dans le budget du poste ?",
-      "strong": "Le montant dépend du niveau du dirigeant, de l’entreprise et des missions. Donnez une fourchette appuyée sur les fourchettes publiées pour votre niveau et sur l’étendue de vos responsabilités : nombre de dirigeants assistés, degré d’autonomie, anglais, missions au-delà de l’agenda. Les fourchettes par métier figurent sur la page des salaires.",
+      "strong": "Le montant dépend du niveau du dirigeant, de l’entreprise et des missions. Donnez une fourchette appuyée sur les fourchettes publiées pour votre niveau et sur l’étendue de vos responsabilités : nombre de dirigeants assistés, degré d’autonomie, anglais, missions au-delà de l’agenda.",
       "weak": "« Ce que vous proposerez » ou « Le plus possible »."
     },
     {

@@ -142,7 +142,7 @@
       "kind": "money",
       "question": "Qual é a sua pretensão salarial?",
       "checks": "Se você conhece o mercado e consegue justificar o número.",
-      "strong": "Dê uma faixa de mercado para o seu nível e ligue-a a resultado: “considero as faixas do mercado para o meu nível, levando em conta que cuido do client-side com autonomia e acelerei o carregamento no projeto.” As faixas por profissão estão na página de salários. Se a proposta for do exterior, confirme logo moeda, tributação e formato de contratação.",
+      "strong": "Dê uma faixa de mercado para o seu nível e ligue-a a resultado: “considero as faixas do mercado para o meu nível, levando em conta que cuido do client-side com autonomia e acelerei o carregamento no projeto.” Se a proposta for do exterior, confirme logo moeda, tributação e formato de contratação.",
       "weak": "“Preciso de mais do que ganho hoje.”"
     },
     {

@@ -145,7 +145,7 @@
       "kind": "money",
       "question": "Quelles sont vos prétentions salariales ?",
       "checks": "Connaissez-vous le marché et reliez-vous la rémunération à la portée de vos décisions ?",
-      "strong": "Donnez une fourchette appuyée sur l’échelle des systèmes dont vous répondiez, le nombre d’équipes concernées et votre expérience de la stack. Si l’on vous propose d’arbitrer entre rôle et salaire, précisez le périmètre : un même intitulé peut recouvrir des missions différentes. Les fourchettes par métier figurent sur la page des salaires."
+      "strong": "Donnez une fourchette appuyée sur l’échelle des systèmes dont vous répondiez, le nombre d’équipes concernées et votre expérience de la stack. Si l’on vous propose d’arbitrer entre rôle et salaire, précisez le périmètre : un même intitulé peut recouvrir des missions différentes."
     }
   ],
   "quiz": [

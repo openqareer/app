@@ -143,7 +143,7 @@
       "kind": "money",
       "question": "Quelles sont vos prétentions salariales ?",
       "checks": "Connaissez-vous le marché et savez-vous pourquoi on vous paie ?",
-      "strong": "Appuyez-vous sur les fourchettes publiées pour votre ville et votre niveau. Donnez une fourchette et son fondement : « Je tiens compte de mon expérience du budget, de ma maîtrise d’Excel et de la BI et de mon autonomie. » Demandez la part variable et ses conditions de versement. Les fourchettes par métier figurent sur la page des salaires.",
+      "strong": "Appuyez-vous sur les fourchettes publiées pour votre ville et votre niveau. Donnez une fourchette et son fondement : « Je tiens compte de mon expérience du budget, de ma maîtrise d’Excel et de la BI et de mon autonomie. » Demandez la part variable et ses conditions de versement.",
       "weak": "« Ce que vous donnerez » ou un chiffre sans justification."
     }
   ],

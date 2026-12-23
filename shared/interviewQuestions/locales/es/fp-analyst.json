@@ -143,7 +143,7 @@
       "kind": "money",
       "question": "¿Qué salario esperas?",
       "checks": "Si conoces el mercado y sabes por qué se te paga.",
-      "strong": "Apóyate en los rangos publicados para tu ciudad y nivel. Da un rango y explica su base: «Me baso en mi experiencia en presupuestos, mi manejo de Excel y BI y el grado de autonomía». Aclara el porcentaje de bonus y sus condiciones. Los rangos de la profesión están en la página de salarios.",
+      "strong": "Apóyate en los rangos publicados para tu ciudad y nivel. Da un rango y explica su base: «Me baso en mi experiencia en presupuestos, mi manejo de Excel y BI y el grado de autonomía». Aclara el porcentaje de bonus y sus condiciones.",
       "weak": "«Lo que me den» o una cifra sin justificar."
     }
   ],

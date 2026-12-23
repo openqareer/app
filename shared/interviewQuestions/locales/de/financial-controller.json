@@ -142,7 +142,7 @@
       "kind": "money",
       "question": "Welche Gehaltsvorstellung haben Sie?",
       "checks": "Ob Sie den Markt kennen und den Wert Ihres Verantwortungsniveaus einschätzen.",
-      "strong": "Stützen Sie sich auf veröffentlichte Spannen für Ihren Standort, die Unternehmensgröße und die IFRS-Berichterstattung. Nennen Sie eine Spanne und begründen Sie sie: „Ich gehe von der Teamgröße, den Rechnungslegungsstandards und dem Umfang der Verantwortung für Abschluss und interne Kontrollen aus.“ Gehaltsspannen zum Beruf finden Sie auf der Gehaltsseite.",
+      "strong": "Stützen Sie sich auf veröffentlichte Spannen für Ihren Standort, die Unternehmensgröße und die IFRS-Berichterstattung. Nennen Sie eine Spanne und begründen Sie sie: „Ich gehe von der Teamgröße, den Rechnungslegungsstandards und dem Umfang der Verantwortung für Abschluss und interne Kontrollen aus.“",
       "weak": "„Was bei Ihnen üblich ist“ oder eine Zahl ohne Begründung."
     }
   ],

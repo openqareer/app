@@ -77,7 +77,7 @@
       "kind": "money",
       "question": "What salary are you expecting?",
       "checks": "Whether you know the market and fit the budget.",
-      "strong": "A range backed by the market and your stack: “From X, which is within published ranges for an analyst with SQL, Python and experimentation experience.” See the salary page for ranges for this role."
+      "strong": "A range backed by the market and your stack: “From X, which is within published ranges for an analyst with SQL, Python and experimentation experience.”"
     },
     {
       "id": "excel",

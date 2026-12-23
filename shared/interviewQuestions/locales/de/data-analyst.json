@@ -77,7 +77,7 @@
       "kind": "money",
       "question": "Welche Gehaltsvorstellung haben Sie?",
       "checks": "Ob Sie den Markt kennen und ins Budget passen.",
-      "strong": "Eine Spanne, gestützt auf den Markt und Ihren Tool-Stack: „Ab X. Das liegt im Rahmen der veröffentlichten Spannen für Data Analysts mit SQL, Python und Experimenterfahrung.“ Gehaltsspannen zum Beruf finden Sie auf der Gehaltsseite."
+      "strong": "Eine Spanne, gestützt auf den Markt und Ihren Tool-Stack: „Ab X. Das liegt im Rahmen der veröffentlichten Spannen für Data Analysts mit SQL, Python und Experimenterfahrung.“"
     },
     {
       "id": "excel",

@@ -137,7 +137,7 @@
       "kind": "money",
       "question": "What salary are you expecting?",
       "checks": "Whether you know the market and how you value the breadth of your role.",
-      "strong": "A market range for your level plus the value of breadth: “I deliver a task end to end without handoffs between teams, which saves you time on cross-stack features.” Use the salary page for this role. For an employer in another country, confirm the currency and type of contract.",
+      "strong": "A market range for your level plus the value of breadth: “I deliver a task end to end without handoffs between teams, which saves you time on cross-stack features.” For an employer in another country, confirm the currency and type of contract.",
       "weak": "“Well, the same as everyone.”"
     },
     {

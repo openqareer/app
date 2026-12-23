@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Fastify from 'fastify';
@@ -8,6 +8,8 @@ import { authHrefFor } from '../../shared/authLanguagePath';
 import { publishedInterviewProfessions } from '../../shared/interviewQuestions';
 import type { InterviewLanguage } from '../../shared/interviewQuestions/localized';
 import { siteLanguage } from '../../shared/siteLanguages';
+import { SALARY_MARKET_TEMPLATE } from '../../src/features/site/SalaryMarketPage';
+import { registerRequestLanguage, setRequestLanguage } from '../i18n/requestLanguage';
 import { registerInterviewQuestionRoutes } from './interviewQuestionRoutes';
 
 const LANGUAGES: readonly InterviewLanguage[] = ['en', 'de', 'es', 'fr', 'pt-br'];
@@ -46,7 +48,12 @@ describe('B920: interview questions in the site languages', () => {
   const get = async (url: string) => app.inject(url);
 
   beforeAll(async () => {
-    await writeInterviewTemplates(readFileSync('index.html', 'utf8'), dir, '');
+    const index = readFileSync('index.html', 'utf8');
+    await writeInterviewTemplates(index, dir, '');
+    writeFileSync(
+      join(dir, SALARY_MARKET_TEMPLATE),
+      index.replace('<div id="root"></div>', '%%SALARY_CONTENT%%'),
+    );
     registerInterviewQuestionRoutes(app, {
       staticRoot: dir,
       databasePath: join(dir, 'missing.sqlite'),
@@ -89,6 +96,29 @@ describe('B920: interview questions in the site languages', () => {
     expect(profession.body).not.toContain('rel="alternate"');
     expect((await get(`/${code}${HUB}/astronaut`)).statusCode).toBe(404);
   });
+
+  it.each([HUB, `${HUB}/accountant`])(
+    '%s: an English account gets the same Russian page as a guest',
+    async (url) => {
+      const signed = Fastify();
+      registerRequestLanguage(signed);
+      registerInterviewQuestionRoutes(signed, {
+        staticRoot: dir,
+        databasePath: join(dir, 'missing.sqlite'),
+        readIndex: () => [],
+        signedIn: async () => true,
+      });
+      // Язык аккаунта становится известен при разборе сессии, до отрисовки страницы.
+      signed.addHook('preHandler', async (request) => {
+        if (request.headers['x-test-english']) setRequestLanguage(request, 'en');
+      });
+      const guest = await signed.inject(url);
+      const english = await signed.inject({ url, headers: { 'x-test-english': '1' } });
+      expect(guest.statusCode).toBe(200);
+      expect(english.body).toBe(guest.body);
+      await signed.close();
+    },
+  );
 
   it('pairs the Russian hub with every language', async () => {
     const russian = readFileSync('index.html', 'utf8').replace(

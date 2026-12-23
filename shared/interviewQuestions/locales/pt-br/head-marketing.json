@@ -143,7 +143,7 @@
       "kind": "money",
       "question": "Qual é a sua pretensão salarial?",
       "checks": "Se você conhece o mercado e se a expectativa condiz com o escopo e o orçamento.",
-      "strong": "Apoie-se nas faixas publicadas para sua cidade e tamanho de time, considere o peso do variável e o orçamento que você gere. Dê uma faixa e explique a composição: “quero um fixo nessa faixa e um bônus atrelado a receita ou custo de aquisição.” As faixas por profissão estão na página de salários.",
+      "strong": "Apoie-se nas faixas publicadas para sua cidade e tamanho de time, considere o peso do variável e o orçamento que você gere. Dê uma faixa e explique a composição: “quero um fixo nessa faixa e um bônus atrelado a receita ou custo de aquisição.”",
       "weak": "“Quanto vocês pagam?” ou um número sem explicação."
     }
   ],

@@ -142,7 +142,7 @@
       "kind": "money",
       "question": "Welche Gehaltsvorstellung haben Sie?",
       "checks": "Ob Sie den Markt kennen und die Zahl begründen können.",
-      "strong": "Nennen Sie eine marktgerechte Spanne für Ihr Niveau und verbinden Sie sie mit einem Ergebnis: „Ich orientiere mich an den Marktspannen für mein Niveau, da ich die Client-Seite eigenständig verantworte und die Ladezeit im Projekt verkürzt habe.“ Gehaltsspannen zum Beruf finden Sie auf der Gehaltsseite. Bei internationalen Angeboten klären Sie gleich Währung, Besteuerung und Vertragsform.",
+      "strong": "Nennen Sie eine marktgerechte Spanne für Ihr Niveau und verbinden Sie sie mit einem Ergebnis: „Ich orientiere mich an den Marktspannen für mein Niveau, da ich die Client-Seite eigenständig verantworte und die Ladezeit im Projekt verkürzt habe.“ Bei internationalen Angeboten klären Sie gleich Währung, Besteuerung und Vertragsform.",
       "weak": "„Ich brauche mehr als jetzt.“"
     },
     {

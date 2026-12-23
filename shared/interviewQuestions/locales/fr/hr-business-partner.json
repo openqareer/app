@@ -142,7 +142,7 @@
       "kind": "money",
       "question": "Quelles sont vos prétentions salariales ?",
       "checks": "Connaissez-vous le marché et vos attentes correspondent-elles à l’étendue des responsabilités ?",
-      "strong": "Appuyez-vous sur les fourchettes publiées pour votre ville et votre niveau, en tenant compte du nombre de salariés accompagnés et de la part variable. Donnez une fourchette et expliquez-la : « Je tiens compte de la taille du périmètre et de mon expérience auprès des managers. » Les fourchettes par métier figurent sur la page des salaires.",
+      "strong": "Appuyez-vous sur les fourchettes publiées pour votre ville et votre niveau, en tenant compte du nombre de salariés accompagnés et de la part variable. Donnez une fourchette et expliquez-la : « Je tiens compte de la taille du périmètre et de mon expérience auprès des managers. »",
       "weak": "« Combien êtes-vous prêts à payer ? » ou un chiffre sans explication."
     }
   ],

@@ -143,7 +143,7 @@
       "kind": "money",
       "question": "What salary are you expecting?",
       "checks": "Whether you know the market and understand what you're paid for.",
-      "strong": "Base it on published ranges for your location and level. Name a range and explain the basis: “My experience in budgeting, my Excel and BI skills and how much I own independently.” Ask about the bonus share and its conditions. See the salary page for ranges for this role.",
+      "strong": "Base it on published ranges for your location and level. Name a range and explain the basis: “My experience in budgeting, my Excel and BI skills and how much I own independently.” Ask about the bonus share and its conditions.",
       "weak": "“Whatever you offer” or a figure with no reasoning."
     }
   ],

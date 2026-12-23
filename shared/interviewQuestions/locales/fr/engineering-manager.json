@@ -145,7 +145,7 @@
       "kind": "money",
       "question": "Quelles sont vos prétentions salariales ?",
       "checks": "Connaissez-vous le marché et reliez-vous le montant à l’étendue des responsabilités ?",
-      "strong": "Donnez une fourchette appuyée sur la taille de l’équipe, le nombre d’équipes et le budget que vous avez pilotés. Demandez si l’offre comprend des primes et des actions, et de quoi elles dépendent. Les fourchettes par métier figurent sur la page des salaires."
+      "strong": "Donnez une fourchette appuyée sur la taille de l’équipe, le nombre d’équipes et le budget que vous avez pilotés. Demandez si l’offre comprend des primes et des actions, et de quoi elles dépendent."
     }
   ],
   "quiz": [

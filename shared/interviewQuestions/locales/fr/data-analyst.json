@@ -77,7 +77,7 @@
       "kind": "money",
       "question": "Quelles sont vos prétentions salariales ?",
       "checks": "Connaissez-vous le marché et entrez-vous dans le budget ?",
-      "strong": "Une fourchette appuyée sur le marché et vos compétences : « À partir de X, dans les fourchettes publiées pour un analyste maîtrisant SQL, Python et l’expérimentation. » Les fourchettes par métier figurent sur la page des salaires."
+      "strong": "Une fourchette appuyée sur le marché et vos compétences : « À partir de X, dans les fourchettes publiées pour un analyste maîtrisant SQL, Python et l’expérimentation. »"
     },
     {
       "id": "excel",

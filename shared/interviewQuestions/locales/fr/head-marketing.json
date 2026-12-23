@@ -143,7 +143,7 @@
       "kind": "money",
       "question": "Quelles sont vos prétentions salariales ?",
       "checks": "Connaissez-vous le marché et vos attentes correspondent-elles au périmètre et au budget ?",
-      "strong": "Appuyez-vous sur les fourchettes publiées pour votre ville et la taille de l’équipe, en tenant compte de la part variable et du budget géré. Donnez une fourchette et expliquez sa composition : « Je souhaite un fixe dans cette fourchette et une prime liée au chiffre d’affaires ou au coût d’acquisition. » Les fourchettes par métier figurent sur la page des salaires.",
+      "strong": "Appuyez-vous sur les fourchettes publiées pour votre ville et la taille de l’équipe, en tenant compte de la part variable et du budget géré. Donnez une fourchette et expliquez sa composition : « Je souhaite un fixe dans cette fourchette et une prime liée au chiffre d’affaires ou au coût d’acquisition. »",
       "weak": "« Vous payez combien ? » ou un chiffre sans explication."
     }
   ],

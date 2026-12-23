@@ -77,7 +77,7 @@
       "kind": "money",
       "question": "Quelles sont vos prétentions salariales ?",
       "checks": "Connaissez-vous le marché et entrez-vous dans le budget ?",
-      "strong": "Une fourchette appuyée sur le marché et l’ampleur de vos projets : « À partir de X, dans les fourchettes publiées pour un chef de projet gérant un portefeuille de cette taille. » Les fourchettes par métier figurent sur la page des salaires."
+      "strong": "Une fourchette appuyée sur le marché et l’ampleur de vos projets : « À partir de X, dans les fourchettes publiées pour un chef de projet gérant un portefeuille de cette taille. »"
     },
     {
       "id": "status",

@@ -77,7 +77,7 @@
       "kind": "money",
       "question": "What salary are you expecting?",
       "checks": "Whether you know the market and fit the budget.",
-      "strong": "A recruiter should know the market better than anyone: name a range based on published figures for your level and the hiring volume you've handled. See the salary page for ranges for this role."
+      "strong": "A recruiter should know the market better than anyone: name a range based on published figures for your level and the hiring volume you've handled."
     },
     {
       "id": "assessment",

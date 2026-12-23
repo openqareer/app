@@ -77,7 +77,7 @@
       "kind": "money",
       "question": "¿Qué salario esperas?",
       "checks": "Si conoces el mercado y entras en el presupuesto.",
-      "strong": "Un rango apoyado en el mercado y en la escala de tus proyectos: «a partir de X, dentro de los rangos publicados para jefes de proyecto con una cartera de este tamaño». Los rangos de la profesión están en la página de salarios."
+      "strong": "Un rango apoyado en el mercado y en la escala de tus proyectos: «a partir de X, dentro de los rangos publicados para jefes de proyecto con una cartera de este tamaño»."
     },
     {
       "id": "status",

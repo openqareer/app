@@ -105,7 +105,7 @@
       "kind": "money",
       "question": "Welche Gehaltsvorstellung haben Sie?",
       "checks": "Ob Sie den Markt kennen und Ihren Preis an Ergebnisse knüpfen.",
-      "strong": "Eine Zahl oder eine enge Spanne, gestützt auf den Markt und Ihr Ergebnis: „Ab X, im Rahmen der veröffentlichten Spannen für mein Niveau, und die Conversion von 22 auf 28 % ist mein Ergebnis des letzten Jahres.“ Fragen zu Bonus und Beteiligung klären Sie nach dem Gespräch über die Spanne. Gehaltsspannen zum Beruf finden Sie auf der Gehaltsseite."
+      "strong": "Eine Zahl oder eine enge Spanne, gestützt auf den Markt und Ihr Ergebnis: „Ab X, im Rahmen der veröffentlichten Spannen für mein Niveau, und die Conversion von 22 auf 28 % ist mein Ergebnis des letzten Jahres.“ Fragen zu Bonus und Beteiligung klären Sie nach dem Gespräch über die Spanne."
     },
     {
       "id": "strategy",

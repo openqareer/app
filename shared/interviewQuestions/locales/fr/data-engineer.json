@@ -143,7 +143,7 @@
       "kind": "money",
       "question": "Quelles sont vos prétentions salariales ?",
       "checks": "Connaissez-vous le marché et évaluez-vous votre niveau à l’échelle des données traitées ?",
-      "strong": "Donnez une fourchette appuyée sur l’échelle des plateformes que vous avez construites : volume de données, nombre de sources, responsabilité de l’exploitation. Votre stack et votre expérience du flux ajoutent de la valeur. Les fourchettes par métier figurent sur la page des salaires."
+      "strong": "Donnez une fourchette appuyée sur l’échelle des plateformes que vous avez construites : volume de données, nombre de sources, responsabilité de l’exploitation. Votre stack et votre expérience du flux ajoutent de la valeur."
     }
   ],
   "quiz": [

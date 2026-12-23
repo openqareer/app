@@ -105,7 +105,7 @@
       "kind": "money",
       "question": "Qual é a sua pretensão salarial e o que você acha de remuneração variável?",
       "checks": "Se você conhece o mercado e aceita trabalhar com KPIs.",
-      "strong": "Um número ou uma faixa curta, apoiada no mercado e em resultados: “salário fixo a partir de X, mais bônus por receita e retenção; no ano passado, o bônus foi cerca de 30% da minha remuneração e a carteira cresceu 22%.” Confirme como a parte variável é calculada e quando é paga. As faixas por profissão estão na página de salários."
+      "strong": "Um número ou uma faixa curta, apoiada no mercado e em resultados: “salário fixo a partir de X, mais bônus por receita e retenção; no ano passado, o bônus foi cerca de 30% da minha remuneração e a carteira cresceu 22%.” Confirme como a parte variável é calculada e quando é paga."
     },
     {
       "id": "reporting",

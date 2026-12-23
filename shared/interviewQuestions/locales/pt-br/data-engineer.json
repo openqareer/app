@@ -143,7 +143,7 @@
       "kind": "money",
       "question": "Qual é a sua pretensão salarial?",
       "checks": "Se você conhece o mercado e avalia seu nível pela escala dos dados.",
-      "strong": "Dê uma faixa apoiada na escala das plataformas que você construiu: volume de dados, número de fontes, responsabilidade pela operação. Sua stack e a experiência com streaming aumentam o valor. As faixas por profissão estão na página de salários."
+      "strong": "Dê uma faixa apoiada na escala das plataformas que você construiu: volume de dados, número de fontes, responsabilidade pela operação. Sua stack e a experiência com streaming aumentam o valor."
     }
   ],
   "quiz": [

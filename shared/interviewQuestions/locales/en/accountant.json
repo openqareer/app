@@ -77,7 +77,7 @@
       "kind": "money",
       "question": "What salary are you expecting?",
       "checks": "Whether you know the market and fit the budget.",
-      "strong": "Give one number or a narrow range backed by the market and your results: “From X, which is within published ranges for my level, and I got the close down to 6 days.” See the salary page for ranges for this role."
+      "strong": "Give one number or a narrow range backed by the market and your results: “From X, which is within published ranges for my level, and I got the close down to 6 days.”"
     },
     {
       "id": "banks",

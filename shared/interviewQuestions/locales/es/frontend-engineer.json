@@ -142,7 +142,7 @@
       "kind": "money",
       "question": "¿Qué salario esperas?",
       "checks": "Si conoces el mercado y puedes justificar la cifra.",
-      "strong": "Da un rango de mercado para tu nivel y vincúlalo a un resultado: «Me guío por los rangos de mercado para mi nivel, teniendo en cuenta que llevo la parte de cliente de forma autónoma y aceleré la carga en mi proyecto». Los rangos de la profesión están en la página de salarios. Si la oferta es internacional, aclara desde el principio la moneda, el régimen fiscal y la forma de contratación.",
+      "strong": "Da un rango de mercado para tu nivel y vincúlalo a un resultado: «Me guío por los rangos de mercado para mi nivel, teniendo en cuenta que llevo la parte de cliente de forma autónoma y aceleré la carga en mi proyecto». Si la oferta es internacional, aclara desde el principio la moneda, el régimen fiscal y la forma de contratación.",
       "weak": "«Necesito más de lo que gano ahora»."
     },
     {

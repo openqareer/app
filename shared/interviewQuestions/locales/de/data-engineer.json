@@ -143,7 +143,7 @@
       "kind": "money",
       "question": "Welche Gehaltsvorstellung haben Sie?",
       "checks": "Ob Sie den Markt kennen und Ihr Niveau an der Größenordnung der Daten einschätzen.",
-      "strong": "Nennen Sie eine Spanne, gestützt auf die Größenordnung der Plattformen, die Sie gebaut haben: Datenvolumen, Zahl der Quellen, Verantwortung für den Betrieb. Ihr Stack und Erfahrung mit Stream-Verarbeitung erhöhen Ihren Wert. Gehaltsspannen zum Beruf finden Sie auf der Gehaltsseite."
+      "strong": "Nennen Sie eine Spanne, gestützt auf die Größenordnung der Plattformen, die Sie gebaut haben: Datenvolumen, Zahl der Quellen, Verantwortung für den Betrieb. Ihr Stack und Erfahrung mit Stream-Verarbeitung erhöhen Ihren Wert."
     }
   ],
   "quiz": [

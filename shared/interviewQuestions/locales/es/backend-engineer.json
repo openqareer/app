@@ -142,7 +142,7 @@
       "kind": "money",
       "question": "¿Qué salario esperas?",
       "checks": "Si conoces el mercado y puedes justificar la cifra con experiencia, no con deseos.",
-      "strong": "Da un rango apoyado en el mercado y en tu nivel: «He mirado los rangos publicados para este nivel y me sitúo en la parte alta: llevo un servicio de principio a fin, desde el diseño hasta las guardias». Compáralo con los datos de la página de salarios de la profesión. El trabajo remoto para una empresa de otro país se valora aparte: aclara la moneda y el país del contrato.",
+      "strong": "Da un rango apoyado en el mercado y en tu nivel: «He mirado los rangos publicados para este nivel y me sitúo en la parte alta: llevo un servicio de principio a fin, desde el diseño hasta las guardias». El trabajo remoto para una empresa de otro país se valora aparte: aclara la moneda y el país del contrato.",
       "weak": "«¿Cuánto pagan ustedes?»"
     },
     {

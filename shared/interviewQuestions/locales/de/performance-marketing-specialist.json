@@ -144,7 +144,7 @@
       "kind": "money",
       "question": "Welche Gehaltsvorstellung haben Sie?",
       "checks": "Ob Sie den Markt kennen und wie Sie Ihren Wert einschätzen.",
-      "strong": "Stützen Sie sich auf veröffentlichte Spannen für Standort und Niveau und berücksichtigen Sie die Höhe der Budgets, die Sie steuern, sowie das Vergütungsmodell. Nennen Sie eine Spanne und begründen Sie sie: „Ich gehe von den Budgets, die ich steuere, und dem Ergebnis bei den Kosten je Anfrage aus.“ Hängt ein Teil der Vergütung am Ergebnis, klären Sie die Bedingungen. Gehaltsspannen zum Beruf finden Sie auf der Gehaltsseite.",
+      "strong": "Stützen Sie sich auf veröffentlichte Spannen für Standort und Niveau und berücksichtigen Sie die Höhe der Budgets, die Sie steuern, sowie das Vergütungsmodell. Nennen Sie eine Spanne und begründen Sie sie: „Ich gehe von den Budgets, die ich steuere, und dem Ergebnis bei den Kosten je Anfrage aus.“ Hängt ein Teil der Vergütung am Ergebnis, klären Sie die Bedingungen.",
       "weak": "„Was zahlen Sie denn?“ oder eine Zahl ohne Erklärung."
     }
   ],

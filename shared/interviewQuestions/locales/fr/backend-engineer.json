@@ -142,7 +142,7 @@
       "kind": "money",
       "question": "Quelles sont vos prétentions salariales ?",
       "checks": "Connaissez-vous le marché et pouvez-vous justifier un chiffre par l’expérience et non par l’envie ?",
-      "strong": "Donnez une fourchette appuyée sur le marché et votre niveau : « J’ai consulté les fourchettes publiées pour ce niveau et je vise la partie haute : je porte seul un service, de la conception à l’astreinte. » Comparez avec les données de la page des salaires du métier. Le télétravail pour un employeur étranger se calcule à part : précisez la devise et le droit applicable au contrat.",
+      "strong": "Donnez une fourchette appuyée sur le marché et votre niveau : « J’ai consulté les fourchettes publiées pour ce niveau et je vise la partie haute : je porte seul un service, de la conception à l’astreinte. » Le télétravail pour un employeur étranger se calcule à part : précisez la devise et le droit applicable au contrat.",
       "weak": "« Vous payez combien ? »"
     },
     {

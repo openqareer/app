@@ -145,7 +145,7 @@
       "kind": "money",
       "question": "¿Qué salario esperas?",
       "checks": "Si conoces el mercado y relacionas la cifra con tu nivel de responsabilidad.",
-      "strong": "Da un rango apoyado en el tamaño del equipo, el número de equipos y el presupuesto que has gestionado. Aclara si la propuesta incluye bonus y opciones sobre acciones y de qué dependen. Los rangos de la profesión están en la página de salarios."
+      "strong": "Da un rango apoyado en el tamaño del equipo, el número de equipos y el presupuesto que has gestionado. Aclara si la propuesta incluye bonus y opciones sobre acciones y de qué dependen."
     }
   ],
   "quiz": [

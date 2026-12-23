@@ -139,7 +139,7 @@
       "kind": "money",
       "question": "¿Qué salario esperas?",
       "checks": "Si conoces el mercado y puedes explicar la cifra.",
-      "strong": "Un rango de mercado para tu nivel respaldado por un resultado: «Me guío por los rangos publicados para mi nivel; mi aportación: subida de la valoración y menos fallos en el proyecto». Los rangos de la profesión están en la página de salarios. En propuestas internacionales, aclara la moneda y la forma de contratación.",
+      "strong": "Un rango de mercado para tu nivel respaldado por un resultado: «Me guío por los rangos publicados para mi nivel; mi aportación: subida de la valoración y menos fallos en el proyecto». En propuestas internacionales, aclara la moneda y la forma de contratación.",
       "weak": "«No sé, propongan ustedes»."
     },
     {

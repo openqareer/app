@@ -139,7 +139,7 @@
       "kind": "money",
       "question": "Quelles sont vos prétentions salariales ?",
       "checks": "Connaissez-vous le marché et pouvez-vous expliquer votre chiffre ?",
-      "strong": "Une fourchette de marché pour votre niveau, étayée par un résultat : « Je me situe dans les fourchettes publiées pour mon niveau ; mon apport : une meilleure note et moins de crashs sur le projet. » Les fourchettes par métier figurent sur la page des salaires. Pour une offre internationale, précisez la devise et la forme du contrat.",
+      "strong": "Une fourchette de marché pour votre niveau, étayée par un résultat : « Je me situe dans les fourchettes publiées pour mon niveau ; mon apport : une meilleure note et moins de crashs sur le projet. » Pour une offre internationale, précisez la devise et la forme du contrat.",
       "weak": "« Je ne sais pas, à vous de proposer. »"
     },
     {

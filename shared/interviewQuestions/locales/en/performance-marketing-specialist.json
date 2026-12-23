@@ -144,7 +144,7 @@
       "kind": "money",
       "question": "What salary are you expecting?",
       "checks": "Whether you know the market and how you value yourself.",
-      "strong": "Base it on published ranges for your location and level, considering the budgets you manage and the pay structure. Name a range and explain: “I'm going by the budgets I manage and my cost-per-lead results.” If part of pay depends on results, ask about the terms. See the salary page for ranges for this role.",
+      "strong": "Base it on published ranges for your location and level, considering the budgets you manage and the pay structure. Name a range and explain: “I'm going by the budgets I manage and my cost-per-lead results.” If part of pay depends on results, ask about the terms.",
       "weak": "“What do you pay?” or a number with no explanation."
     }
   ],

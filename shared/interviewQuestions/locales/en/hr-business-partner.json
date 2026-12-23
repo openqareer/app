@@ -142,7 +142,7 @@
       "kind": "money",
       "question": "What salary are you expecting?",
       "checks": "Whether you know the market and your expectation fits the scope.",
-      "strong": "Base it on published ranges for your location and level, considering how many employees you support and the bonus share. Name a range and explain: “I'm going by the size of the unit and my experience with senior leaders.” See the salary page for ranges for this role.",
+      "strong": "Base it on published ranges for your location and level, considering how many employees you support and the bonus share. Name a range and explain: “I'm going by the size of the unit and my experience with senior leaders.”",
       "weak": "“What are you willing to pay?” or a number with no explanation."
     }
   ],

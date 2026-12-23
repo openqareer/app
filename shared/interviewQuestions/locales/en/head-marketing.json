@@ -143,7 +143,7 @@
       "kind": "money",
       "question": "What salary are you expecting?",
       "checks": "Whether you know the market and your expectation fits the scope and budget.",
-      "strong": "Base it on published ranges for your location and team size, taking into account the variable share and the budget you manage. Name a range and explain it: “I'm looking for a base in this range and a bonus tied to revenue or acquisition cost.” See the salary page for ranges for this role.",
+      "strong": "Base it on published ranges for your location and team size, taking into account the variable share and the budget you manage. Name a range and explain it: “I'm looking for a base in this range and a bonus tied to revenue or acquisition cost.”",
       "weak": "“What do you pay?” or a number with no explanation."
     }
   ],

@@ -77,7 +77,7 @@
       "kind": "money",
       "question": "Welche Gehaltsvorstellung haben Sie?",
       "checks": "Ob Sie den Markt kennen und ins Budget passen.",
-      "strong": "Nennen Sie eine Spanne, gestützt auf veröffentlichte Werte und Ihr Arbeitszeitmodell: Schichtarbeit, Nachtschichten und Sprachkenntnisse werden meist höher vergütet. Gehaltsspannen zum Beruf finden Sie auf der Gehaltsseite."
+      "strong": "Nennen Sie eine Spanne, gestützt auf veröffentlichte Werte und Ihr Arbeitszeitmodell: Schichtarbeit, Nachtschichten und Sprachkenntnisse werden meist höher vergütet."
     },
     {
       "id": "languages",

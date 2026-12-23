@@ -142,7 +142,7 @@
       "kind": "money",
       "question": "¿Qué salario esperas?",
       "checks": "Si conoces el mercado y el valor de tu nivel de responsabilidad.",
-      "strong": "Apóyate en los rangos publicados para tu ciudad, el tamaño de la empresa y el reporting en NIIF. Da un rango y explícalo: «Me baso en el tamaño del equipo, las normas contables y el alcance de la responsabilidad sobre el cierre y el control interno». Los rangos de la profesión están en la página de salarios.",
+      "strong": "Apóyate en los rangos publicados para tu ciudad, el tamaño de la empresa y el reporting en NIIF. Da un rango y explícalo: «Me baso en el tamaño del equipo, las normas contables y el alcance de la responsabilidad sobre el cierre y el control interno».",
       "weak": "«Lo habitual aquí» o una cifra sin justificar."
     }
   ],

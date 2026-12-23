@@ -145,7 +145,7 @@
       "kind": "money",
       "question": "¿Qué salario esperas?",
       "checks": "Si conoces el mercado y relacionas la retribución con el alcance de tus decisiones.",
-      "strong": "Da un rango apoyado en la escala de los sistemas que has llevado, el número de equipos con los que has trabajado y tu experiencia en su stack. Si te dan a elegir entre puesto y sueldo, aclara las responsabilidades: un mismo cargo puede esconder tareas distintas. Los rangos de la profesión están en la página de salarios."
+      "strong": "Da un rango apoyado en la escala de los sistemas que has llevado, el número de equipos con los que has trabajado y tu experiencia en su stack. Si te dan a elegir entre puesto y sueldo, aclara las responsabilidades: un mismo cargo puede esconder tareas distintas."
     }
   ],
   "quiz": [

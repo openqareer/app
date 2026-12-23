@@ -142,7 +142,7 @@
       "kind": "money",
       "question": "What salary are you expecting?",
       "checks": "Whether you know the market and can justify the number with experience, not wishes.",
-      "strong": "Name a range anchored in the market and your level: “I've looked at published ranges at your level and I'm aiming for the upper part, since I run a service myself from design to on-call.” Compare with the data on the salary page for this role. Remote work for an employer in another country is a separate case: confirm the currency and the country the contract falls under.",
+      "strong": "Name a range anchored in the market and your level: “I've looked at published ranges at your level and I'm aiming for the upper part, since I run a service myself from design to on-call.” Remote work for an employer in another country is a separate case: confirm the currency and the country the contract falls under.",
       "weak": "“What do you pay?”"
     },
     {

@@ -142,7 +142,7 @@
       "kind": "money",
       "question": "¿Qué salario esperas?",
       "checks": "Si conoces el mercado y tu expectativa encaja con la responsabilidad.",
-      "strong": "Apóyate en los rangos publicados para tu ciudad y nivel, y ten en cuenta a cuántas personas das soporte y el peso del bonus. Da un rango y explícalo: «Me baso en el tamaño del área y en mi experiencia con la dirección». Los rangos de la profesión están en la página de salarios.",
+      "strong": "Apóyate en los rangos publicados para tu ciudad y nivel, y ten en cuenta a cuántas personas das soporte y el peso del bonus. Da un rango y explícalo: «Me baso en el tamaño del área y en mi experiencia con la dirección».",
       "weak": "«¿Cuánto están dispuestos a pagar?» o una cifra sin explicación."
     }
   ],

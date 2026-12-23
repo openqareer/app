@@ -105,7 +105,7 @@
       "kind": "money",
       "question": "What salary are you looking for, and how do you feel about variable pay?",
       "checks": "Whether you know the market and are comfortable working to KPIs.",
-      "strong": "Give one number or a narrow range backed by the market and your results: “A base from X plus a bonus tied to revenue and retention; last year my bonus was about 30% of my pay, and my portfolio grew 22%.” Ask how the variable part is calculated and when it's paid. See the salary page for ranges for this role."
+      "strong": "Give one number or a narrow range backed by the market and your results: “A base from X plus a bonus tied to revenue and retention; last year my bonus was about 30% of my pay, and my portfolio grew 22%.” Ask how the variable part is calculated and when it's paid."
     },
     {
       "id": "reporting",

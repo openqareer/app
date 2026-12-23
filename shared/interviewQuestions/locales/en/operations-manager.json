@@ -147,7 +147,7 @@
       "kind": "money",
       "question": "What salary are you expecting?",
       "checks": "Whether you know the market and tie pay to scope of responsibility.",
-      "strong": "Name a range based on scale: number of people, budget size and volume you were accountable for. Ask how much of the package is bonus and what it depends on. See the salary page for ranges for this role."
+      "strong": "Name a range based on scale: number of people, budget size and volume you were accountable for. Ask how much of the package is bonus and what it depends on."
     }
   ],
   "quiz": [

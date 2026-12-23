@@ -77,7 +77,7 @@
       "kind": "money",
       "question": "¿Qué salario esperas?",
       "checks": "Si conoces el mercado y entras en el presupuesto.",
-      "strong": "Quien recluta debe conocer el mercado mejor que nadie: da un rango apoyado en los rangos publicados para tu nivel y en el volumen de contratación que has llevado. Los rangos de la profesión están en la página de salarios."
+      "strong": "Quien recluta debe conocer el mercado mejor que nadie: da un rango apoyado en los rangos publicados para tu nivel y en el volumen de contratación que has llevado."
     },
     {
       "id": "assessment",

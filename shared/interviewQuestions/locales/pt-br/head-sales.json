@@ -77,7 +77,7 @@
       "kind": "money",
       "question": "Que remuneração você espera?",
       "checks": "Se você conhece o mercado e como se remunera quem lidera vendas.",
-      "strong": "Negocie o fixo e o variável: “fixo de X e bônus pelo atingimento da meta da área; batendo a meta, a remuneração anual fica em Y.” As faixas publicadas por profissão estão na página de salários."
+      "strong": "Negocie o fixo e o variável: “fixo de X e bônus pelo atingimento da meta da área; batendo a meta, a remuneração anual fica em Y.”"
     },
     {
       "id": "pricing",

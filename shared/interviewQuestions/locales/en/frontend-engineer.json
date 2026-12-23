@@ -142,7 +142,7 @@
       "kind": "money",
       "question": "What salary are you expecting?",
       "checks": "Whether you know the market and can justify the figure.",
-      "strong": "Name a market range for your level and tie it to results: “I'm going by market ranges for my level, given that I own the client side independently and made our product load faster.” See the salary page for ranges for this role. If the offer is international, confirm the currency, tax treatment and type of contract early.",
+      "strong": "Name a market range for your level and tie it to results: “I'm going by market ranges for my level, given that I own the client side independently and made our product load faster.” If the offer is international, confirm the currency, tax treatment and type of contract early.",
       "weak": "“I need more than I get now.”"
     },
     {
