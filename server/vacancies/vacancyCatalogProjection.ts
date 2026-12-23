@@ -1,6 +1,7 @@
+import type { WorkFormat } from '../../shared/workFormat';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { catalogPlaceOf, catalogRoleOf } from './vacancyCatalogFacets';
-import { toCatalogEntry, type CatalogEntry } from './vacancyCatalogPage';
+import { toCatalogEntry, type CatalogEntry, type CatalogEntryOptions } from './vacancyCatalogPage';
 
 /**
  * A row that is safe to serve from the materialized public catalog.
@@ -19,8 +20,11 @@ export interface CatalogEntryRow extends CatalogEntry {
 }
 
 /** Convert a persisted cluster into the fields used by public catalog pages. */
-export function catalogEntryRowOfCluster(cluster: VacancyCluster): CatalogEntryRow | null {
-  const entry = toCatalogEntry(cluster);
+export function catalogEntryRowOfCluster(
+  cluster: VacancyCluster,
+  options: CatalogEntryOptions = {},
+): CatalogEntryRow | null {
+  const entry = toCatalogEntry(cluster, options);
   if (!entry) return null;
   const place = catalogPlaceOf(entry);
   const role = catalogRoleOf(entry);
@@ -37,6 +41,13 @@ export function catalogEntryRowOfCluster(cluster: VacancyCluster): CatalogEntryR
 export interface CatalogCursor {
   readonly publishedMs: number;
   readonly key: string;
+  /**
+   * B889: the first pages are mixed by employer inside a fixed window of the list;
+   * this names the window (where it starts) and the page of it that comes next.
+   */
+  readonly mix?: { readonly startMs: number; readonly page: number };
+  /** B889: страница начала списка (русские вакансии с зарплатой), которая идёт следующей. */
+  readonly head?: number;
 }
 
 export interface CatalogEntriesQuery {
@@ -44,6 +55,16 @@ export interface CatalogEntriesQuery {
   readonly after?: CatalogCursor;
   readonly place?: string;
   readonly role?: string;
+  /** B889: «Формат работы»; без него формат любой. */
+  readonly format?: WorkFormat;
+  /** B889: «Зарплата от», рублей в месяц; вакансии без зарплаты не показываются. */
+  readonly salaryFrom?: number;
+  /** B889: поле «Компания» в поиске: работодатель точно по названию, без учёта регистра. */
+  readonly company?: string;
+  /** B889: только русские вакансии с названной зарплатой — начало русского списка. */
+  readonly ruSalaried?: boolean;
+  /** B889: сколько строк просматривает страница с фильтром; без значения — `FACET_SCAN_CAP`. */
+  readonly scanCap?: number;
   /** A total the caller already holds (bounded-stale); the store skips its count scan. */
   readonly knownTotal?: number;
 }
@@ -59,8 +80,16 @@ export function encodeCatalogCursor(cursor: CatalogCursor): string {
   return Buffer.from(JSON.stringify(cursor), 'utf8').toString('base64url');
 }
 
+function mixOf(raw: unknown): CatalogCursor['mix'] {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const { startMs, page } = raw as Record<string, unknown>;
+  if (!Number.isSafeInteger(startMs) || !Number.isSafeInteger(page)) return undefined;
+  if ((startMs as number) < 0 || (page as number) < 1 || (page as number) > 16) return undefined;
+  return { startMs: startMs as number, page: page as number };
+}
+
 export function decodeCatalogCursor(raw: unknown): CatalogCursor | undefined {
-  if (typeof raw !== 'string' || raw.length === 0 || raw.length > 256) return undefined;
+  if (typeof raw !== 'string' || raw.length === 0 || raw.length > 512) return undefined;
   try {
     const parsed: unknown = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'));
     if (!parsed || typeof parsed !== 'object') return undefined;
@@ -75,7 +104,14 @@ export function decodeCatalogCursor(raw: unknown): CatalogCursor | undefined {
     ) {
       return undefined;
     }
-    return { publishedMs: candidate.publishedMs, key: candidate.key };
+    const mix = mixOf(candidate.mix);
+    const head = Number.isSafeInteger(candidate.head) ? (candidate.head as number) : undefined;
+    return {
+      publishedMs: candidate.publishedMs,
+      key: candidate.key,
+      ...(mix ? { mix } : {}),
+      ...(head !== undefined && head >= 0 && head <= 4 ? { head } : {}),
+    };
   } catch {
     return undefined;
   }

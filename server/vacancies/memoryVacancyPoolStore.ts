@@ -1,7 +1,10 @@
+import type { ClusterSibling } from './clusterSiblingsQuery';
 import { hhTextNeedsRead } from './hhStubText';
+import { HH_FRESH_TEXT_RANK } from './hhTextPriorityTable';
+import { isHhCutText } from './hhStubText';
 import { hasDetailText } from './detailTextPriority';
 import { confirmsLiveness, freshnessAnchorMs, NOT_SEEN_PRUNE_DAYS } from './poolLiveness';
-import { sourceMemberKey } from './vacancyDeduplicator';
+import { sourceMemberKey, sourceMemberKeys } from './vacancyDeduplicator';
 
 /** B642: запись доски работодателя, невиденная неделю, уборка снимает. */
 function notSeenTooLong(vacancy: UnifiedVacancy): boolean {
@@ -11,6 +14,9 @@ function notSeenTooLong(vacancy: UnifiedVacancy): boolean {
 }
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
 import type { CandidateMatchProfile } from './vacancyMatcher';
+import { getCurrencyRates } from '../currency/cbrRates';
+import { salaryMonthRub } from '../data/catalogEntryFacets';
+import { workFormatOf } from '../../shared/workFormat';
 import {
   clusterProjectionOf,
   DEFAULT_MATCH_CANDIDATE_LIMIT,
@@ -30,6 +36,7 @@ import type {
   CatalogTotalsRow,
   MergeSliceResult,
   StoredSourceState,
+  ListedCounts,
   VacancyLink,
   VacancyPoolStore,
   ClusterMerge,
@@ -119,6 +126,27 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
       }
     }
     return undefined;
+  }
+
+  clusterSiblings(seeds: readonly string[], own: readonly string[] = []): ClusterSibling[] {
+    const pairs = new Map<string, readonly [string, string]>();
+    const add = (seed: string, id: string) => pairs.set(`${seed}\n${id}`, [seed, id]);
+    for (const cluster of this.clusters.values()) {
+      const members = [...sourceMemberKeys(cluster.sources)].filter((key) => this.rows.has(key));
+      for (const seed of seeds.filter((id) => members.includes(id))) {
+        for (const id of members.filter((member) => member !== seed)) {
+          add(seed, id);
+          add(seed, seed);
+        }
+      }
+    }
+    for (const id of own) add(id, id);
+    return [...pairs.values()].flatMap(([seed, id]) => {
+      const row = this.rows.get(id);
+      if (!row || row.expiredAt !== undefined || row.vacancy.status !== 'active') return [];
+      const { title, company, location } = row.vacancy;
+      return [{ seeds: [seed], id, title, company, location }];
+    });
   }
 
   countVacancies(window: FreshnessWindow): number {
@@ -303,7 +331,15 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
     vacancies: readonly UnifiedVacancy[],
     dropObservedBefore?: string,
   ): MergeSliceResult {
+    const fresh = vacancies.filter(({ id, fullDescription }) => {
+      return !this.rows.has(id) && !fullDescription?.trim();
+    });
     for (const vacancy of vacancies) this.upsert(sourceId, vacancy);
+    // Как в базе: новая карточка hh без текста сразу в голове очереди (B886).
+    this.requestHhTextPriority(
+      fresh.map(({ id }) => id),
+      HH_FRESH_TEXT_RANK,
+    );
     const dropBeforeMs = parseMs(dropObservedBefore);
     const dropped: VacancyLink[] = [];
     if (dropBeforeMs === undefined) return { dropped };
@@ -316,6 +352,12 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
       }
     }
     return { dropped };
+  }
+
+  countListed(vacancyIds: readonly string[]): ListedCounts {
+    const rows = vacancyIds.flatMap((id) => this.rows.get(id) ?? []);
+    const buried = rows.filter((row) => row.expiredAt !== undefined).length;
+    return { open: rows.length - buried, buried, returned: 0 };
   }
 
   markExpired(vacancyIds: readonly string[], atIso: string): number {
@@ -390,7 +432,10 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
         if (source.externalId) ids.add(`${source.sourceId}:${source.externalId}`);
         if (source.sourceUrl) ids.add(`${source.sourceId}:${source.sourceUrl}`);
       }
-      return ![...ids].some((id) => this.rows.has(id));
+      const records = [...ids].flatMap((id) => this.rows.get(id) ?? []);
+      if (records.length === 0) return true;
+      // B752: у кластера без источников от основателя осталась только снятая запись.
+      return cluster.sources.length === 0 && records.every((row) => row.expiredAt !== undefined);
     });
     for (const cluster of orphans) this.clusters.delete(cluster.id);
     this.orphanCursor += page.length - orphans.length;
@@ -413,6 +458,10 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
 
   deleteCluster(clusterId: string): void {
     this.clusters.delete(clusterId);
+  }
+
+  hasClusters(): boolean {
+    return this.countClusters() > 0;
   }
 
   countClusters(): number {
@@ -439,10 +488,22 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
   loadCatalogEntriesPage(query: CatalogEntriesQuery): CatalogEntriesPage {
     const rows = Array.from(this.clusters.values())
       .filter((cluster) => cluster.status === 'active')
-      .map(catalogEntryRowOfCluster)
+      .map((cluster) => catalogEntryRowOfCluster(cluster))
       .filter((entry): entry is CatalogEntryRow => entry !== null)
       .filter((entry) => !query.place || entry.placeSlug === query.place)
       .filter((entry) => !query.role || entry.roleSlug === query.role)
+      .filter((entry) => !query.ruSalaried || isRussianSalaried(entry))
+      .filter((entry) => !query.format || workFormatOf(entry) === query.format)
+      .filter(
+        (entry) =>
+          !query.company?.trim() ||
+          entry.company.toLowerCase() === query.company.trim().toLowerCase(),
+      )
+      .filter(
+        (entry) =>
+          query.salaryFrom === undefined ||
+          (salaryMonthRub(entry.salaryLabel, getCurrencyRates()) ?? -1) >= query.salaryFrom,
+      )
       .sort(
         (a, b) =>
           (parseMs(b.publishedAt) ?? 0) - (parseMs(a.publishedAt) ?? 0) ||
@@ -535,7 +596,7 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
     return catalogListings(
       Array.from(this.clusters.values())
         .filter((cluster) => cluster.status === 'active')
-        .map(catalogEntryRowOfCluster)
+        .map((cluster) => catalogEntryRowOfCluster(cluster))
         .filter((entry): entry is CatalogEntryRow => entry !== null),
     );
   }
@@ -640,7 +701,8 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
         (row) =>
           row.sourceId === HH_SEARCH_SOURCE_ID &&
           row.expiredAt === undefined &&
-          !row.vacancy.fullDescription?.trim(),
+          (!row.vacancy.fullDescription?.trim() ||
+            (!row.vacancy.descriptionShort && isHhCutText(row.vacancy.fullDescription))),
       )
       .sort((a, b) => Date.parse(b.vacancy.publishedAt) - Date.parse(a.vacancy.publishedAt));
     const offset = Number(cursor ?? 0) || 0;
@@ -702,4 +764,9 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
     }
     return { inspected, updated, passFinished: true };
   }
+}
+
+/** B889: начало русского списка — зарплата названа, в названии кириллица. */
+function isRussianSalaried(entry: CatalogEntryRow): boolean {
+  return Boolean(entry.salaryLabel) && /[А-Яа-яЁё]/u.test(entry.title);
 }

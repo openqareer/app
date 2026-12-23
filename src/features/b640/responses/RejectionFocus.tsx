@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { Icon, Link, useIsMobile } from '../kit';
 import { buildNodePath } from '../routes';
 import type { ListedResponse } from './model/responseList';
@@ -19,10 +20,15 @@ export function RejectionFocus({ nodeCode, item }: RejectionFocusProps) {
       {mobile ? <ResponsesTabs /> : null}
       <section className={mobile ? 'ot-m-card' : 'rv-card rv-one'} aria-labelledby="ok-title">
         <Link className={mobile ? 'row-act' : 'btn is-quiet rv-back'} to={buildNodePath('o07')}>
-          <Icon name="left" />К разбору
+          <Icon name="left" />{t('К разбору')}
         </Link>
         <h2 id="ok-title">{row.role}</h2>
-        <p className="rv-sub">{`${row.company} · отказ ${longDate(application.stageChangedAt)}`}</p>
+        <p className="rv-sub">
+          {t('{company} · отказ {date}', {
+            company: row.company,
+            date: longDate(application.stageChangedAt) ?? '',
+          })}
+        </p>
         <RejectionReasonForm key={application.id} applicationId={application.id} focus />
       </section>
     </div>

@@ -32,7 +32,7 @@ export function openSideTablesForPurgeTest(
   void new SqliteTwoFactorPersistence(databasePath).close();
   void new SqlitePasskeyPersistence(databasePath).close();
   // B755: коды входа в приложение создаются при первом запросе кода.
-  new AppCodeStore({ databasePath }).close();
+  void new AppCodeStore({ databasePath }).close();
   new SqliteDiaryDetailsRepository(options).close();
   new SqliteDiaryCheckpointRepository(options).close();
   new SqliteDiaryPeopleRepository(options).close();

@@ -1,3 +1,5 @@
+import { t } from '../../../../shared/i18n/t';
+import { rich } from '../../i18n/rich';
 import { vacancyFitTier } from '../../../../shared/vacancyFitPercent';
 import { getMatchedVacancies } from '../../coach/matchedVacancyApi';
 import { getRoleHypotheses } from '../../coach/coachApi';
@@ -9,14 +11,13 @@ import { ActionLink, BlockError, BlockSkeleton, LeadActions, type ScreenAction }
 import { skillFit, vacancyRow, type VacancyRow } from './todayModel';
 import { useLoad } from './useLoad';
 import { closestRoleFork } from './closestRoleModel';
-import { pluralRu } from '../../../../shared/pluralRu';
 
 const VACANCIES: ScreenAction = {
-  label: 'Смотреть вакансии',
+  label: t('Смотреть вакансии'),
   icon: 'search',
   path: buildNodePath('s07'),
 };
-const FIT_SOURCE = 'Совпадение требований вакансии с подтверждённым опытом профиля.';
+const FIT_SOURCE = t('Совпадение требований вакансии с подтверждённым опытом профиля.');
 const ROWS_SHOWN = 3;
 
 async function loadVacancyRows(signal: AbortSignal): Promise<readonly VacancyRow[]> {
@@ -40,7 +41,7 @@ function VacancyRows({ rows }: { readonly rows: readonly VacancyRow[] }) {
             <span className={`fit is-${vacancyFitTier(row.fit)} num`}>
               {row.fit}
               <small>%</small>
-              <span className="vh"> совпадение</span>
+              <span className="vh"> {t('совпадение')}</span>
             </span>
           )}
         </li>
@@ -58,14 +59,14 @@ export interface VacanciesModuleProps {
 /** Подходящие вакансии: три первые строки подборки и переход ко всем. */
 export function VacanciesModule({ title, lead }: VacanciesModuleProps) {
   const rows = useLoad(loadVacancyRows);
-  const tip = <InfoTip label="Как посчитано" text={FIT_SOURCE} />;
+  const tip = <InfoTip label={t('Как посчитано')} text={FIT_SOURCE} />;
   const body =
     rows.state === 'loading' ? (
-      <BlockSkeleton label="Загружаем вакансии" rows={ROWS_SHOWN} />
+      <BlockSkeleton label={t('Загружаем вакансии')} rows={ROWS_SHOWN} />
     ) : rows.state === 'error' ? (
-      <BlockError text="Не удалось загрузить вакансии." onRetry={rows.retry} />
+      <BlockError text={t('Не удалось загрузить вакансии.')} onRetry={rows.retry} />
     ) : rows.data.length === 0 ? (
-      <p className="mod-text">Подходящих вакансий пока нет</p>
+      <p className="mod-text">{t('Подходящих вакансий пока нет')}</p>
     ) : (
       <VacancyRows rows={rows.data} />
     );
@@ -92,7 +93,7 @@ export function VacanciesModule({ title, lead }: VacanciesModuleProps) {
       {body}
       <div className="actions">
         <Link className="row-act" to={VACANCIES.path}>
-          Все вакансии
+          {t('Все вакансии')}
           <Icon name="right" />
         </Link>
       </div>
@@ -100,9 +101,13 @@ export function VacanciesModule({ title, lead }: VacanciesModuleProps) {
   );
 }
 
-const ROLES: ScreenAction = { label: 'Выбрать роль', icon: 'compass', path: buildNodePath('s10') };
+const ROLES: ScreenAction = {
+  label: t('Выбрать роль'),
+  icon: 'compass',
+  path: buildNodePath('s10'),
+};
 const SEARCH_ROLE: ScreenAction = {
-  label: 'Искать эту роль',
+  label: t('Искать эту роль'),
   icon: 'search',
   path: buildNodePath('s07'),
 };
@@ -116,9 +121,9 @@ export function RoleOptionsModule({
   readonly onSkip: () => void;
 }) {
   const roles = useLoad(getRoleHypotheses);
-  if (roles.state === 'loading') return <BlockSkeleton label="Подбираем роли" />;
+  if (roles.state === 'loading') return <BlockSkeleton label={t('Подбираем роли')} />;
   if (roles.state === 'error') {
-    return <BlockError text="Не удалось загрузить роли." onRetry={roles.retry} />;
+    return <BlockError text={t('Не удалось загрузить роли.')} onRetry={roles.retry} />;
   }
   const [closest] = roles.data;
   if (!closest) {
@@ -140,7 +145,7 @@ export function RoleOptionsModule({
 function SkipButton({ onSkip }: { readonly onSkip: () => void }) {
   return (
     <Button variant="quiet" onClick={onSkip}>
-      Пропустить
+      {t('Пропустить')}
     </Button>
   );
 }
@@ -159,14 +164,14 @@ function ClosestRole({
         <h2 className="lead-title" id="today-role">
           {fork.title}
         </h2>
-        {fork.tip ? <InfoTip label="Как посчитано" text={fork.tip} /> : null}
+        {fork.tip ? <InfoTip label={t('Как посчитано')} text={fork.tip} /> : null}
       </div>
       {fork.wage || fork.line ? (
         <p className="lead-sub">
           {fork.wage ? (
-            <>
-              Вилка <b className="num">{fork.wage}</b>
-            </>
+            rich(t('Вилка <b>{wage}</b>', { wage: fork.wage }), {
+ b: (text) => <b className="num">{text}</b>,
+})
           ) : null}
           {fork.wage && fork.line ? ' · ' : null}
           {fork.line}
@@ -176,13 +181,16 @@ function ClosestRole({
         {fork.factsLeft > 0 ? (
           <ActionLink
             action={{
-              label: `Подтвердить ещё ${pluralRu(fork.factsLeft, ['факт', 'факта', 'фактов'])}`,
+              label: t(
+                'Подтвердить ещё {factsLeft, plural, one {# факт} few {# факта} many {# фактов} other {# факта}}',
+                { factsLeft: fork.factsLeft },
+              ),
               icon: 'checkc',
               path: buildNodePath('c04'),
             }}
           />
         ) : (
-          <ActionLink action={{ ...ROLES, label: 'Другие роли' }} />
+          <ActionLink action={{ ...ROLES, label: t('Другие роли') }} />
         )}
         <SkipButton onSkip={onSkip} />
       </LeadActions>
@@ -191,7 +199,7 @@ function ClosestRole({
 }
 
 const CHECK_SKILLS: ScreenAction = {
-  label: 'Проверить навыки',
+  label: t('Проверить навыки'),
   icon: 'checkc',
   path: buildNodePath('c04'),
 };
@@ -227,9 +235,9 @@ function SkillList({
 /** «Меняю профессию»: частые требования новой роли — что есть и чего не хватает. */
 export function ProfessionFitModule({ title }: { readonly title: string }) {
   const demand = useLoad(loadSkillDemand);
-  if (demand.state === 'loading') return <BlockSkeleton label="Считаем требования" rows={3} />;
+  if (demand.state === 'loading') return <BlockSkeleton label={t('Считаем требования')} rows={3} />;
   if (demand.state === 'error') {
-    return <BlockError text="Не удалось загрузить требования." onRetry={demand.retry} />;
+    return <BlockError text={t('Не удалось загрузить требования.')} onRetry={demand.retry} />;
   }
   const fit = skillFit(demand.data.roles[0]);
   if (!fit) {
@@ -248,18 +256,18 @@ export function ProfessionFitModule({ title }: { readonly title: string }) {
         <h2 className="lead-title is-long" id="today-fit">
           {fit.title}
         </h2>
-        <InfoTip label="Как посчитано" text={fit.source} />
+        <InfoTip label={t('Как посчитано')} text={fit.source} />
       </div>
       <p className="lead-sub">{fit.role}</p>
       <div className="reqs">
         {fit.have.length > 0 ? (
           <div className="have">
-            <SkillList title="Есть" icon="checkc" names={fit.have} />
+            <SkillList title={t('Есть')} icon="checkc" names={fit.have} />
           </div>
         ) : null}
         {fit.lack.length > 0 ? (
           <div className="lack">
-            <SkillList title="Не хватает" icon="circle" names={fit.lack} />
+            <SkillList title={t('Не хватает')} icon="circle" names={fit.lack} />
           </div>
         ) : null}
       </div>

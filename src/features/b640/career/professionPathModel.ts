@@ -1,3 +1,5 @@
+import { t } from '../../../../shared/i18n/t';
+import { isRussianInterface } from '../../../../shared/i18n/dates';
 import type { RoleRow } from './rolesModel';
 
 export interface ProfessionRequirement {
@@ -25,33 +27,31 @@ export function professionTexts(
   target: string,
   forms: ProfessionForms | null | undefined,
 ): ProfessionTexts {
-  if (!forms)
+  // Падежные формы есть только у русского; остальные языки называют профессию как есть.
+  if (!forms || !isRussianInterface())
     return {
-      path: `Путь в профессию «${target}»`,
-      owned: 'Что уже есть для новой профессии',
-      check: 'Проверка навыков профессии',
-      responses: 'Отклики в новой роли',
+      path: t('Путь в профессию «{target}»', { target }),
+      owned: t('Что уже есть для новой профессии'),
+      check: t('Проверка навыков профессии'),
+      responses: t('Отклики в новой роли'),
     };
   return {
-    path: `Путь в ${forms.toBecome}`,
-    owned: `Что уже есть для ${forms.genitive}`,
-    check: `Проверка навыков ${forms.genitive}`,
-    responses: 'Отклики в новой роли',
+    path: t('Путь в {toBecome}', { toBecome: forms.toBecome }),
+    owned: t('Что уже есть для {genitive}', { genitive: forms.genitive }),
+    check: t('Проверка навыков {genitive}', { genitive: forms.genitive }),
+    responses: t('Отклики в новой роли'),
   };
 }
 
 const key = (value: string): string => value.trim().toLocaleLowerCase('ru');
 
-function requirementWord(total: number): string {
-  const mod10 = total % 10;
-  const mod100 = total % 100;
-  return mod10 === 1 && mod100 !== 11 ? 'требования' : 'требований';
-}
-
 /** «4 из 9 требований»: сколько частых требований профессии уже есть в профиле. */
 export function requirementsMeta(requirements: readonly ProfessionRequirement[]): string {
   const owned = requirements.filter((item) => item.inProfile).length;
-  return `${owned} из ${requirements.length} ${requirementWord(requirements.length)}`;
+  return t('{owned} из {total, plural, one {# требования} other {# требований}}', {
+    owned,
+    total: requirements.length,
+  });
 }
 
 /**
@@ -59,6 +59,7 @@ export function requirementsMeta(requirements: readonly ProfessionRequirement[])
  * COO оказывался «ближе всех» к продакт-менеджеру. В счёт общих требований
  * они не идут.
  */
+/* eslint-disable i18n/no-untranslated-text -- названия требований из вакансий, на экране их нет */
 const GENERAL_MANAGEMENT = new Set(
   [
     'Управление командой',
@@ -73,6 +74,7 @@ const GENERAL_MANAGEMENT = new Set(
     'Strategic planning',
   ].map(key),
 );
+/* eslint-enable i18n/no-untranslated-text */
 
 /**
  * Промежуточная роль: роль по профилю с вакансиями, у которой больше всего общих
@@ -100,7 +102,7 @@ export function bridgeRole(
 const thousands = (value: number): number => Math.round(value / 1000);
 
 export function formatFork(min: number, max: number): string {
-  return `${thousands(min)}–${thousands(max)} тыс. ₽`;
+  return t('{min}–{max} тыс. ₽', { min: thousands(min), max: thousands(max) });
 }
 
 export type IncomeShift =
@@ -115,42 +117,28 @@ export function incomeShift(min: number, max: number, current: number): IncomeSh
   return { kind: 'same' };
 }
 
-function plural(count: number, one: string, many: string): string {
-  return count % 10 === 1 && count % 100 !== 11 ? one : many;
-}
-
 /** «118 вакансий», «41 вакансия»: число и слово в одной строке. */
 export function vacanciesCount(count: number): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  const word =
-    mod10 === 1 && mod100 !== 11
-      ? 'вакансия'
-      : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
-        ? 'вакансии'
-        : 'вакансий';
-  return `${count} ${word}`;
+  return t(
+    '{count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}}',
+    { count },
+  );
 }
 
 /** «Не хватает 2 навыков и одной истории.» — навыки профессии плюс пример из опыта. */
 export function missingLine(missing: number): string {
-  if (missing <= 0) return 'Не хватает одной истории.';
-  return `Не хватает ${missing} ${plural(missing, 'навыка', 'навыков')} и одной истории.`;
-}
-
-/** Разбор «220–280 тыс. ₽» из строки роли; `null`, если вилки нет. */
-export function parseWage(
-  wage: string | null,
-): { readonly min: number; readonly max: number } | null {
-  const match = wage?.match(/(\d+)\s*[–-]\s*(\d+)\s*тыс/u);
-  return match ? { min: Number(match[1]) * 1000, max: Number(match[2]) * 1000 } : null;
+  if (missing <= 0) return t('Не хватает одной истории.');
+  return t(
+    '{missing, plural, one {Не хватает # навыка и одной истории.} other {Не хватает # навыков и одной истории.}}',
+    { missing },
+  );
 }
 
 /** «от 8 % меньше до 17 % больше, чем сейчас»: вилка относительно нынешнего дохода. */
 export function shiftPhrase(min: number, max: number, current: number): string {
   const low = Math.round(((min - current) / current) * 100);
   const high = Math.round(((max - current) / current) * 100);
-  if (low >= 0) return `от ${low} % до ${high} % больше, чем сейчас`;
-  if (high <= 0) return `от ${-high} % до ${-low} % меньше, чем сейчас`;
-  return `от ${-low} % меньше до ${high} % больше, чем сейчас`;
+  if (low >= 0) return t('от {low} % до {high} % больше, чем сейчас', { low, high });
+  if (high <= 0) return t('от {low} % до {high} % меньше, чем сейчас', { low: -high, high: -low });
+  return t('от {low} % меньше до {high} % больше, чем сейчас', { low: -low, high });
 }

@@ -235,3 +235,15 @@ describe('text hidden by the employer (02.11)', () => {
     expect(vacancyFitMark(view)).toMatchObject({ kind: 'none', caption: 'текст скрыт' });
   });
 });
+
+describe('B877: строка, которую фоном не считают', () => {
+  const onOpen = { state: 'not_requested', requirements: [], onOpen: true } as const;
+
+  it('не обещает процент через минуту, а просит открыть вакансию', () => {
+    expect(vacancyFitMark(onOpen)).toMatchObject({ kind: 'none', caption: 'откройте вакансию' });
+  });
+
+  it('открытая вакансия снова считается', () => {
+    expect(vacancyFitMark({ ...onOpen, state: 'processing' })).toMatchObject({ kind: 'pending' });
+  });
+});

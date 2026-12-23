@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ApplicationNote } from '../../../../shared/applicationNote';
 import { APPLICATION_NOTE_MAX } from '../../../../shared/applicationNote';
@@ -50,15 +51,15 @@ function NoteEditor({ applicationId, note, notes, onClose }: EditorProps) {
   const save = () =>
     run(
       () => (note ? notes.update(note.id, value) : notes.add(applicationId, value)),
-      'Заметка сохранена',
-      'Заметка не сохранилась.',
+      t('Заметка сохранена'),
+      t('Заметка не сохранилась.'),
     );
   const remove = () =>
-    run(() => notes.remove(note!.id), 'Заметка удалена', 'Заметка не удалилась.');
+    run(() => notes.remove(note!.id), t('Заметка удалена'), t('Заметка не удалилась.'));
   return (
     <div className="rw-nt-edit">
       <label className="vh" htmlFor={fieldId}>
-        Заметка
+        {t('Заметка')}
       </label>
       <textarea
         id={fieldId}
@@ -73,7 +74,7 @@ function NoteEditor({ applicationId, note, notes, onClose }: EditorProps) {
           text={failure.text}
           action={
             <Button size="sm" onClick={failure.retry}>
-              Повторить
+              {t('Повторить')}
             </Button>
           }
         />
@@ -104,10 +105,10 @@ function EditorActions({ disabled, busy, onSave, onClose, onRemove }: ActionsPro
   return (
     <div className="rw-nt-acts">
       <Button size="sm" disabled={disabled} onClick={onSave}>
-        Сохранить
+        {t('Сохранить')}
       </Button>
       <button className="row-act" type="button" onClick={onClose}>
-        Отмена
+        {t('Отмена')}
       </button>
       {onRemove ? (
         <button
@@ -116,7 +117,7 @@ function EditorActions({ disabled, busy, onSave, onClose, onRemove }: ActionsPro
           disabled={busy}
           onClick={confirming ? onRemove : () => setConfirming(true)}
         >
-          {confirming ? 'Удалить навсегда' : 'Удалить'}
+          {confirming ? t('Удалить навсегда') : t('Удалить')}
         </button>
       ) : null}
     </div>
@@ -133,12 +134,12 @@ function NoteCard({ note, onEdit }: NoteCardProps) {
     <>
       <div className="rw-rd">
         <b className="num">{shortDate(note.notedAt)}</b>
-        {note.afterInterview ? <span>после интервью</span> : null}
+        {note.afterInterview ? <span>{t('после интервью')}</span> : null}
       </div>
       <button
         className="rw-nt-text"
         type="button"
-        aria-label={`Изменить заметку: ${note.body}`}
+        aria-label={t('Изменить заметку: {body}', { body: note.body })}
         onClick={onEdit}
       >
         {note.body}
@@ -162,7 +163,7 @@ export function ResponseNotes({ applicationId, notes }: ResponseNotesProps) {
   return (
     <section className="rw-notes-block" aria-labelledby={headId}>
       <h3 className="od-head" id={headId}>
-        Заметки
+        {t('Заметки')}
       </h3>
       {notes.error ? (
         <StatusLine
@@ -170,7 +171,7 @@ export function ResponseNotes({ applicationId, notes }: ResponseNotesProps) {
           text={notes.error}
           action={
             <Button size="sm" onClick={notes.reload}>
-              Повторить
+              {t('Повторить')}
             </Button>
           }
         />
@@ -197,7 +198,7 @@ export function ResponseNotes({ applicationId, notes }: ResponseNotesProps) {
         <NoteEditor applicationId={applicationId} note={null} notes={notes} onClose={close} />
       ) : (
         <button className="row-act rw-nt-add" type="button" onClick={() => setEditing('new')}>
-          <Icon name="plus" /> Добавить заметку
+          <Icon name="plus" /> {t('Добавить заметку')}
         </button>
       )}
     </section>

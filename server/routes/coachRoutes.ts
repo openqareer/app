@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { refreshDialogSummary } from './coachDialogSummaryRefresh';
 import { isRequirementPrompt } from '../../shared/vacancyRequirementPrompt';
 import { guardRoleRejection } from './campaignRoleGuard';
@@ -443,7 +444,7 @@ const handleCoachTurn: Handler = async (deps, request, reply) => {
       request,
       400,
       'idempotency_key_required',
-      'Передайте корректный Idempotency-Key.',
+      t('Передайте корректный Idempotency-Key.'),
       false,
     );
   }
@@ -459,7 +460,7 @@ const handleCoachTurn: Handler = async (deps, request, reply) => {
   if (body.subject) {
     const context = await buildCoachSubjectContext(deps, candidate.id, body.subject);
     if (context === null) {
-      return sendError(reply, request, 404, 'subject_not_found', 'Объект не найден.', false);
+      return sendError(reply, request, 404, 'subject_not_found', t('Объект не найден.'), false);
     }
     stageContext = body.subject.kind === 'vacancy' ? withLetterDraft(context, screenDraft) : context;
   }
@@ -476,7 +477,7 @@ const handleCoachTurn: Handler = async (deps, request, reply) => {
   const started = candidateStore.startTurn(candidate.id, key, turnRequest);
   if (body.stage === 'diary' && started.state === 'ready') started.input.knowledgeContext = scopeAdaptationKnowledge(started.input.knowledgeContext, stageContext ?? '');
   if (started.state === 'ready' && !body.isService && body.stage !== 'diary') attachStarStories(deps, request, candidate.id, body.content, started);
-  if (started.state === 'ready' && candidatePlan(deps, candidate.id) === 'free') started.input.modelTier = 'free';
+  if (started.state === 'ready' && (await candidatePlan(deps, candidate.id)) === 'free') started.input.modelTier = 'free';
   if (started.state === 'ready' && !body.subject) await attachCareerContext(deps, request, candidate.id, started);
   // A chosen vacancy is the topic itself: its turn needs no live market sample (block C R5).
   const marketQuery = body.subject?.kind === 'vacancy' ? undefined : body.marketQuery;
@@ -504,11 +505,11 @@ function adaptationRefusal(body: {
 }): { readonly code: string; readonly message: string } | null {
   if (body.subject?.kind !== 'adaptation') return null;
   if (body.content.length > 7000) {
-    return { code: 'adaptation_message_too_long', message: 'Сократите вопрос до 7000 символов.' };
+    return { code: 'adaptation_message_too_long', message: t('Сократите вопрос до 7000 символов.') };
   }
   return body.stage === 'diary'
     ? null
-    : { code: 'adaptation_stage_required', message: 'Откройте обсуждение из карьерного дневника.' };
+    : { code: 'adaptation_stage_required', message: t('Откройте обсуждение из карьерного дневника.') };
 }
 
 function attachStarStories(

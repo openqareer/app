@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { createHash, randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -129,7 +130,7 @@ async function handleReword(deps: RouteDeps, request: FastifyRequest, reply: Fas
   if (!candidate) return undefined;
   const parsed = body.safeParse(request.body ?? {});
   if (!parsed.success) {
-    return sendError(reply, request, 400, 'invalid_place', 'Проверьте место работы.', false);
+    return sendError(reply, request, 400, 'invalid_place', t('Проверьте место работы.'), false);
   }
   const result = await prepareReword(deps, candidate.id, parsed.data.experienceId, request.log);
   if (result.state === 'failed') {
@@ -139,7 +140,7 @@ async function handleReword(deps: RouteDeps, request: FastifyRequest, reply: Fas
       request,
       502,
       'reword_failed',
-      'Не получилось подготовить правку. Попробуйте ещё раз.',
+      t('Не получилось подготовить правку. Попробуйте ещё раз.'),
       true,
     );
   }

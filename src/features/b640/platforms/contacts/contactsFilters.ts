@@ -1,3 +1,4 @@
+import { interfaceLocale, t } from '../../../../../shared/i18n/t';
 import type {
   B640ContactFacets,
   B640ContactLink,
@@ -24,23 +25,30 @@ export function filtersFromSearch(search: string): ContactFilters {
   return company ? { ...EMPTY_FILTERS, company: [company] } : EMPTY_FILTERS;
 }
 
-export const KIND_LABELS: Readonly<Record<ContactKind, string>> = { company: 'Компания', link: 'Связь', status: 'Статус' };
+export const kindLabels = (): Readonly<Record<ContactKind, string>> => ({
+  company: t('Компания'),
+  link: t('Связь'),
+  status: t('Статус'),
+});
 export const KINDS: readonly ContactKind[] = ['company', 'link', 'status'];
 
-export const LINK_LABELS: Readonly<Record<B640ContactLink, string>> = {
-  direct: 'Знакомы',
-  intro: 'Через знакомого',
-  none: 'Нет общих',
-};
-export const STATE_LABELS: Readonly<Record<B640ContactState, string>> = {
-  none: 'Не писали',
-  written: 'Писали',
-  replied: 'Ответили',
-};
-export const SORT_OPTIONS: ReadonlyArray<{ readonly id: B640ContactSort; readonly label: string }> = [
-  { id: 'selection', label: 'Сначала: компании из подборки' },
-  { id: 'recent', label: 'Сначала: по последнему контакту' },
-  { id: 'name', label: 'Сначала: по имени' },
+export const linkLabels = (): Readonly<Record<B640ContactLink, string>> => ({
+  direct: t('Знакомы'),
+  intro: t('Через знакомого'),
+  none: t('Нет общих'),
+});
+export const stateLabels = (): Readonly<Record<B640ContactState, string>> => ({
+  none: t('Не писали'),
+  written: t('Писали'),
+  replied: t('Ответили'),
+});
+export const sortOptions = (): ReadonlyArray<{
+  readonly id: B640ContactSort;
+  readonly label: string;
+}> => [
+  { id: 'selection', label: t('Сначала: компании из подборки') },
+  { id: 'recent', label: t('Сначала: по последнему контакту') },
+  { id: 'name', label: t('Сначала: по имени') },
 ];
 
 export interface ContactChip {
@@ -53,10 +61,12 @@ export const toggleValue = <T,>(list: readonly T[], value: T): readonly T[] =>
   list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
 
 export function chipsOf(filters: ContactFilters): readonly ContactChip[] {
+  const links = linkLabels();
+  const states = stateLabels();
   return [
     ...filters.company.map((id) => ({ kind: 'company' as const, id, label: id })),
-    ...filters.link.map((id) => ({ kind: 'link' as const, id, label: LINK_LABELS[id] })),
-    ...filters.status.map((id) => ({ kind: 'status' as const, id, label: STATE_LABELS[id] })),
+    ...filters.link.map((id) => ({ kind: 'link' as const, id, label: links[id] })),
+    ...filters.status.map((id) => ({ kind: 'status' as const, id, label: states[id] })),
   ];
 }
 
@@ -69,17 +79,31 @@ export const activeCount = (filters: ContactFilters): number => chipsOf(filters)
 /** Подпись кнопки фильтра: «Компания» или «Компания · 2». */
 export function kindLabel(kind: ContactKind, filters: ContactFilters): string {
   const count = filters[kind].length;
-  return count > 0 ? `${KIND_LABELS[kind]} · ${count}` : KIND_LABELS[kind];
+  const label = kindLabels()[kind];
+  return count > 0 ? t('{label} · {count}', { label, count }) : label;
 }
 
-const DAY = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: '2-digit', timeZone: 'Europe/Moscow' });
+const dayFormat = () =>
+  new Intl.DateTimeFormat(interfaceLocale(), {
+    day: 'numeric',
+    month: '2-digit',
+    timeZone: 'Europe/Moscow',
+  });
 
 /** Метка статуса в строке: «не писали», «писали 12.11», «ответил». */
-export function statusTag(status: B640ContactStatus): { readonly cls: string; readonly text: string } {
-  if (status.state === 'replied') return { cls: 'tag ok', text: 'ответил' };
-  if (status.state === 'none') return { cls: 'tag', text: 'не писали' };
+export function statusTag(status: B640ContactStatus): {
+  readonly cls: string;
+  readonly text: string;
+} {
+  if (status.state === 'replied') return { cls: 'tag ok', text: t('ответил') };
+  if (status.state === 'none') return { cls: 'tag', text: t('не писали') };
   const time = status.at ? Date.parse(status.at) : Number.NaN;
-  return { cls: 'tag part', text: Number.isFinite(time) ? `писали ${DAY.format(new Date(time))}` : 'писали' };
+  return {
+    cls: 'tag part',
+    text: Number.isFinite(time)
+      ? t('писали {value}', { value: dayFormat().format(new Date(time)) })
+      : t('писали'),
+  };
 }
 
 /** Счётчики статусов после смены у одного контакта. */

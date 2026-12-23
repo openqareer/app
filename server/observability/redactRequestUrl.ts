@@ -6,7 +6,8 @@ export function redactRequestUrlForLogs(value: unknown): string {
     for (const key of [...url.searchParams.keys()]) {
       const normalized = key.toLowerCase();
       if (
-        ['token', 'code', 'secret', 'password'].includes(normalized) ||
+        // signaturevalue и email приходят в адресе уведомления Робокассы.
+        ['token', 'code', 'secret', 'password', 'signaturevalue', 'email'].includes(normalized) ||
         normalized.endsWith('_token')
       ) {
         url.searchParams.set(key, '[REDACTED]');

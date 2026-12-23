@@ -1,4 +1,6 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { getVacancyCard } from '../b640Api';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { listCandidateCompanyWants } from '../../../vacancies/candidateCompaniesApi';
 import { companyLookupKey, toggleCompanyWantByName, wantedCompanyRecords } from '../../../vacancies/vacancyScreenCollections';
@@ -88,8 +90,11 @@ function buildActions(item: MatchedVacancyItem, deps: ActionDeps): RowMenuAction
       deps.closeMenu();
       deps.onHidden(item, reason);
     },
-    applied: async (occurredAt) => {
-      await deps.links.markApplied(cluster, occurredAt);
+    applied: async (occurredAt, vacancyId) => {
+      // Другой город — своя запись: отметке нужны её ссылка и название.
+      const target =
+        vacancyId && vacancyId !== cluster.id ? (await getVacancyCard(vacancyId)).cluster : cluster;
+      await deps.links.markApplied(target, occurredAt);
       deps.closeMenu();
     },
   };
@@ -123,9 +128,11 @@ function useHiding(refresh: () => void) {
       setHiddenRows((rows) => [row, ...rows.filter((entry) => entry.cluster.id !== id)]);
       refresh();
       const onUndo = () => {
-        unhide(id).catch((failure: unknown) => toast.show({ text: errorText(failure, 'Не удалось вернуть вакансию') }));
+        unhide(id).catch((failure: unknown) =>
+          toast.show({ text: errorText(failure, t('Не удалось вернуть вакансию')) }),
+        );
       };
-      toast.show({ text: 'Скрыто', undo: { label: 'Отменить', onUndo } });
+      toast.show({ text: t('Скрыто'), undo: { label: t('Отменить'), onUndo } });
     },
     [refresh, toast, unhide],
   );

@@ -351,3 +351,280 @@ describe('B787: скрытая копия резюме hh.ru', () => {
     expect(log.filter((line) => line.startsWith('edit'))).toEqual(['edit title new']);
   });
 });
+
+describe('B868: копия с двумя версиями одного места', () => {
+  const withPlaces = (places: typeof PLACES) =>
+    deps.readContent.mockImplementation(async (entry: { id: string; title: string }) => ({
+      id: entry.id,
+      title: entry.title,
+      text: 'x',
+      sections: { title: entry.title, about: '', skills: [], places },
+    }));
+
+  it('не становится готовой, и в неё ничего не пишется', async () => {
+    deps.readContent.mockImplementation(async (entry: { id: string; title: string }) => ({
+      id: entry.id,
+      title: entry.title,
+      text: 'x',
+      sections: {
+        title: entry.title,
+        about: '',
+        skills: [],
+        places:
+          entry.id === 'new' ? [...PLACES, { ...PLACES[0]!, text: 'Вырастил платформу' }] : PLACES,
+      },
+    }));
+    expect(await create()).toEqual({ ok: false, code: 'versions_ambiguous' });
+    expect(saved.at(-1)).toMatchObject({ stage: 'hidden' });
+    expect(deps.edit).not.toHaveBeenCalled();
+  });
+
+  it('две должности в одной компании — это два места, а не две версии', async () => {
+    withPlaces([...PLACES, { ...PLACES[0]!, period: '2018 — 2020' }]);
+    expect(await create()).toEqual({ ok: true, copyId: 'new' });
+  });
+});
+
+describe('B868: повтор после потерянной даты окончания', () => {
+  const read = (copyPeriod: string) =>
+    deps.readContent.mockImplementation(async (entry: { id: string; title: string }) => ({
+      id: entry.id,
+      title: entry.title,
+      text: 'x',
+      sections: {
+        title: entry.title,
+        about: '',
+        skills: [],
+        places: [{ ...PLACES[0]!, period: entry.id === 'src' ? '2018 — 2020' : copyPeriod }],
+      },
+    }));
+
+  it('копия, где срок не как в исходном, не становится готовой', async () => {
+    read('2018 — по настоящее время');
+    expect(await create()).toEqual({ ok: false, code: 'end_date_lost' });
+    expect(saved.at(-1)).toMatchObject({ stage: 'hidden' });
+  });
+
+  it('тот же срок — готова', async () => {
+    read('2018 — 2020');
+    expect(await create()).toEqual({ ok: true, copyId: 'new' });
+  });
+});
+
+describe('B868: страница отдала не все места', () => {
+  const read = (cut: 'new' | 'src') =>
+    deps.readContent.mockImplementation(async (entry: { id: string; title: string }) => ({
+      id: entry.id,
+      title: entry.title,
+      text: 'x',
+      sections: {
+        title: entry.title,
+        about: '',
+        skills: [],
+        places: PLACES,
+        placesComplete: entry.id !== cut,
+      },
+    }));
+
+  it('копия, прочитанная не целиком, не становится готовой, и в неё ничего не пишется', async () => {
+    read('new');
+    expect(await create()).toEqual({ ok: false, code: 'copy_not_read' });
+    expect(saved.at(-1)).toMatchObject({ stage: 'hidden' });
+    expect(deps.edit).not.toHaveBeenCalled();
+  });
+
+  it('исходное, прочитанное не целиком, готовности не даёт', async () => {
+    read('src');
+    expect(await create()).toEqual({ ok: false, code: 'source_not_read' });
+  });
+
+  const counted = (sizes: Record<string, number>) =>
+    deps.readContent.mockImplementation(async (entry: { id: string; title: string }) => ({
+      id: entry.id,
+      title: entry.title,
+      text: 'x',
+      sections: {
+        title: entry.title,
+        about: '',
+        skills: [],
+        places: Array.from({ length: sizes[entry.id] ?? 1 }, (_, index) => ({
+          ...PLACES[0]!,
+          employer: `Компания ${index}`,
+        })),
+        placesComplete: true,
+      },
+    }));
+
+  it('в копии мест не столько, сколько в исходном, — копия прочитана не целиком', async () => {
+    counted({ src: 4, new: 3 });
+    expect(await create()).toEqual({ ok: false, code: 'copy_not_read' });
+    expect(saved.at(-1)).toMatchObject({ stage: 'hidden' });
+  });
+
+  it('начатая копия сверяется с резюме, из которого сделана, а не с выбранным сейчас', async () => {
+    counted({ src: 1, other: 2, new: 2 });
+    listed = [...listed, item('new')];
+    const started: HhResumeCopy = {
+      sourceId: 'other',
+      knownIds: KNOWN,
+      stage: 'hidden',
+      copyId: 'new',
+    };
+    expect(await create(started)).toEqual({ ok: true, copyId: 'new' });
+    const [, , others] = deps.choose.mock.calls.at(-1) as [unknown, unknown, { id: string }[]];
+    expect(others.map((entry) => entry.id)).toEqual(['other']);
+  });
+
+  it('исходное, прочитанное в этот проход, сохраняется вместе с копией', async () => {
+    counted({ src: 2, new: 2 });
+    expect(await create()).toEqual({ ok: true, copyId: 'new' });
+    const [, content, others] = deps.choose.mock.calls.at(-1) as [
+      unknown,
+      { id: string },
+      { id: string }[],
+    ];
+    expect(content.id).toBe('new');
+    expect(others.map((entry) => entry.id)).toEqual(['src']);
+  });
+});
+
+describe('B868: копией с двумя версиями не откликаемся', () => {
+  const OLD: HhResumeCopy = { sourceId: 'src', knownIds: KNOWN, stage: 'ready', copyId: 'old' };
+  const TWICE = [...PLACES, { ...PLACES[0]!, text: 'Вырастил платформу' }];
+  const doubled = (...ids: string[]) =>
+    deps.readContent.mockImplementation(async (entry: { id: string; title: string }) => ({
+      id: entry.id,
+      title: entry.title,
+      text: 'x',
+      sections: {
+        title: entry.title,
+        about: '',
+        skills: [],
+        places: ids.includes(entry.id) ? TWICE : PLACES,
+      },
+    }));
+  const writtenInto = (id: string) =>
+    log.filter((line) => line.endsWith(` ${id}`) && !line.startsWith('save '));
+
+  beforeEach(() => {
+    listed = [...listed, item('old')];
+  });
+
+  it('вместо неё из исходного делается чистая, в испорченную ничего не пишется', async () => {
+    doubled('old');
+    expect(await create(OLD)).toEqual({ ok: true, copyId: 'new' });
+    expect(deps.copy).toHaveBeenCalledWith('src', [...KNOWN, 'old']);
+    expect(saved.at(-1)).toMatchObject({ copyId: 'new', replaces: 'old', stage: 'ready' });
+    expect(writtenInto('old')).toEqual([]);
+    expect(deps.remove).not.toHaveBeenCalled();
+  });
+
+  it('чистая тоже с двумя версиями — остановка до правок, третья не делается', async () => {
+    doubled('old', 'new');
+    expect(await create(OLD)).toEqual({ ok: false, code: 'versions_ambiguous' });
+    expect(deps.edit).not.toHaveBeenCalled();
+    const again = saved.at(-1)!;
+    expect(again).toMatchObject({ copyId: 'new', replaces: 'old', afterDamage: true });
+    expect(await create(again)).toEqual({ ok: false, code: 'versions_ambiguous' });
+    expect(deps.copy).toHaveBeenCalledTimes(1);
+  });
+
+  it('чистая не создалась с первого раза — повтор помнит, что она уже чистая', async () => {
+    doubled('old', 'new');
+    listed = listed.filter((entry) => entry.id !== 'new');
+    const started: HhResumeCopy = {
+      sourceId: 'src',
+      knownIds: [...KNOWN, 'old'],
+      stage: 'creating',
+      replaces: 'old',
+      afterDamage: true,
+    };
+    expect(await create(started)).toEqual({ ok: false, code: 'versions_ambiguous' });
+    expect(saved.at(-1)).toMatchObject({ copyId: 'new', replaces: 'old', afterDamage: true });
+    expect(deps.edit).not.toHaveBeenCalled();
+  });
+
+  it('копия, сделанная из-за числа мест, при двух версиях тоже получает одну чистую', async () => {
+    doubled('old');
+    expect(await create({ ...OLD, replaces: 'older' })).toEqual({ ok: true, copyId: 'new' });
+    expect(saved.at(-1)).toMatchObject({ copyId: 'new', replaces: 'old', afterDamage: true });
+  });
+
+  it('в исходном две версии — новую копию не заводим', async () => {
+    doubled('old', 'src');
+    expect(await create(OLD)).toEqual({ ok: false, code: 'versions_ambiguous' });
+    expect(deps.copy).not.toHaveBeenCalled();
+    expect(deps.saveCopy).not.toHaveBeenCalled();
+  });
+
+  it('на hh.ru уже 20 резюме — понятный отказ, испорченная не тронута', async () => {
+    doubled('old');
+    listed = [...listed, ...Array.from({ length: 17 }, (_, index) => item(`r${index}`))];
+    expect(await create(OLD)).toEqual({ ok: false, code: 'limit_reached' });
+    expect(deps.copy).not.toHaveBeenCalled();
+    expect(deps.saveCopy).not.toHaveBeenCalled();
+    expect(writtenInto('old')).toEqual([]);
+  });
+});
+
+describe('B868: в исходном поменялось число мест', () => {
+  const STARTED: HhResumeCopy = {
+    sourceId: 'src',
+    knownIds: KNOWN,
+    stage: 'hidden',
+    copyId: 'old',
+    sourcePlaces: 1,
+  };
+  const sized = (sizes: Record<string, number>) =>
+    deps.readContent.mockImplementation(async (entry: { id: string; title: string }) => ({
+      id: entry.id,
+      title: entry.title,
+      text: 'x',
+      sections: {
+        title: entry.title,
+        about: '',
+        skills: [],
+        places: Array.from({ length: sizes[entry.id] ?? 1 }, (_, index) => ({
+          ...PLACES[0]!,
+          employer: `Компания ${index}`,
+        })),
+        placesComplete: true,
+      },
+    }));
+  const writtenInto = (id: string) =>
+    log.filter((line) => line.endsWith(` ${id}`) && !line.startsWith('save '));
+
+  beforeEach(() => {
+    listed = [...listed, item('old')];
+  });
+
+  it.each([
+    ['число мест записано при создании', STARTED],
+    ['копия начата без такой записи', { ...STARTED, sourcePlaces: undefined }],
+    ['исходное меняли уже не в первый раз', { ...STARTED, replaces: 'older' }],
+  ])('копия делается заново, прежняя не тронута: %s', async (_name, started) => {
+    sized({ src: 2, old: 1, new: 2 });
+    expect(await create(started)).toEqual({ ok: true, copyId: 'new' });
+    const record = { copyId: 'new', replaces: 'old', sourcePlaces: 2, stage: 'ready' };
+    expect(saved.at(-1)).toMatchObject(record);
+    expect(writtenInto('old')).toEqual([]);
+    expect(deps.remove).not.toHaveBeenCalled();
+  });
+
+  it('исходное не менялось, а в копии мест другое число — новую не заводим', async () => {
+    sized({ src: 2, old: 1 });
+    expect(await create({ ...STARTED, sourcePlaces: 2 })).toEqual({
+      ok: false,
+      code: 'copy_not_read',
+    });
+    expect(deps.copy).not.toHaveBeenCalled();
+  });
+
+  it('на hh.ru уже 20 резюме — понятный отказ, прежняя копия остаётся', async () => {
+    sized({ src: 2, old: 1 });
+    listed = [...listed, ...Array.from({ length: 17 }, (_, index) => item(`r${index}`))];
+    expect(await create(STARTED)).toEqual({ ok: false, code: 'limit_reached' });
+    expect(deps.saveCopy).not.toHaveBeenCalled();
+    expect(writtenInto('old')).toEqual([]);
+  });
+});

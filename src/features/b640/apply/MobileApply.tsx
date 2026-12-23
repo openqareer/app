@@ -1,20 +1,23 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useShell } from '../shell/ShellContext';
 import { ActionDock, Button, Icon, PrimaryDemoted, type IconName } from '../kit';
 import { MobileSheet } from './MobileSheet';
 import { InlineApply } from './inlineApply';
+import { useOpened } from './useOpened';
 import type { QuestionnaireState } from './FormStep';
 import type { LetterScreenState } from '../../vacancies/vacancyLetterController';
 import type { LetterVariantsState } from './useLetterVariants';
 import type { ApplyStep } from './model/applyModel';
 import { answerOf } from './model/formModel';
 import { missingRequiredLine } from './model/phoneTexts';
+import { shownQuestionText } from './model/standardQuestion';
 
 const SHEET_TITLES: Readonly<Record<ApplyStep, string>> = {
-  resume: 'Резюме под эту вакансию',
-  letter: 'Письмо',
-  form: 'Вопросы работодателя',
-  send: 'Отправка',
+  resume: t('Резюме под эту вакансию'),
+  letter: t('Письмо'),
+  form: t('Вопросы работодателя'),
+  send: t('Отправка'),
 };
 
 export interface MobileApplyProps {
@@ -116,25 +119,25 @@ function Materials({
   const { letter, variants, resumeOk } = props;
   const text = letter.draft.text.trim();
   const approved = Boolean(letter.approval.saved);
-  const base = props.baseResume ? `На основе резюме: ${props.baseResume}` : undefined;
+  const base = props.baseResume ? t('На основе резюме: {baseResume}', { baseResume: props.baseResume }) : undefined;
   return (
-    <section className="ap-grp" aria-label="Письмо и резюме">
+    <section className="ap-grp" aria-label={t('Письмо и резюме')}>
       <ul className="ap-list">
         <Row
           icon="mail"
-          title={approved ? 'Письмо одобрено' : 'Письмо'}
-          text={text || (letter.draft.error ? 'Письмо не собралось' : 'Собираем письмо…')}
+          title={approved ? t('Письмо одобрено') : t('Письмо')}
+          text={text || (letter.draft.error ? t('Письмо не собралось') : t('Собираем письмо…'))}
           value={
             !approved && variants.total > 1
-              ? `${variants.index + 1} из ${variants.total}`
+              ? t('{number} из {total}', { number: variants.index + 1, total: variants.total })
               : undefined
           }
           onOpen={() => show('letter')}
         />
         <Row
           icon="file"
-          title="Резюме под эту вакансию"
-          text={resumeOk ? 'Одобрено' : base}
+          title={t('Резюме под эту вакансию')}
+          text={resumeOk ? t('Одобрено') : base}
           onOpen={() => show('resume')}
         />
       </ul>
@@ -156,15 +159,15 @@ function Questions({
   return (
     <section className="ap-grp" aria-labelledby="ap-questions">
       <h2 id="ap-questions" className="ap-gh">
-        Вопросы работодателя
-        {required ? <span>* обязательные</span> : null}
+        {t('Вопросы работодателя')}
+        {required ? <span>{t('* обязательные')}</span> : null}
       </h2>
       <ul className="ap-list">
         {questions.map((question) => (
           <li key={question.id}>
             <button type="button" className="ap-row is-q" onClick={() => show('form')}>
               <b>
-                {question.text}
+                {shownQuestionText(question)}
                 {question.required ? ' *' : ''}
               </b>
               <span className="ap-row-v">{answerOf(draft, question.id)}</span>
@@ -173,7 +176,7 @@ function Questions({
           </li>
         ))}
         {questions.length === 0 ? (
-          <Row icon="file" title="Анкета" onOpen={() => show('form')} />
+          <Row icon="file" title={t('Анкета')} onOpen={() => show('form')} />
         ) : null}
       </ul>
     </section>
@@ -184,7 +187,7 @@ function Questions({
 export function pending(props: MobileApplyProps): { text: string; warn?: boolean } | null {
   if (props.inline) return null;
   if (props.onSite) {
-    return props.byContact ? null : { text: 'Резюме и письмо вставьте в форму на сайте' };
+    return props.byContact ? null : { text: t('Резюме и письмо вставьте в форму на сайте') };
   }
   if (props.letter.approval.saved) {
     const { form, draft } = props.questionnaire;
@@ -192,10 +195,10 @@ export function pending(props: MobileApplyProps): { text: string; warn?: boolean
       (question) => question.required && !answerOf(draft, question.id).trim(),
     );
     if (!missing.length) return null;
-    return { text: missingRequiredLine(missing.map((question) => question.text)), warn: true };
+    return { text: missingRequiredLine(missing.map((question) => shownQuestionText(question))), warn: true };
   }
   return {
-    text: props.resumeOk ? 'Осталось одобрить письмо' : 'Осталось одобрить письмо и резюме',
+    text: props.resumeOk ? t('Осталось одобрить письмо') : t('Осталось одобрить письмо и резюме'),
   };
 }
 
@@ -248,7 +251,7 @@ function SendButton({
         onClick={onSend}
       >
         <Icon name="out" />
-        Откликнуться
+        {t('Откликнуться')}
       </a>
     );
   }
@@ -260,16 +263,9 @@ function SendButton({
       disabled={blocked}
       onClick={onSend}
     >
-      Откликнуться
+      {t('Откликнуться')}
     </Button>
   );
-}
-
-/** Лист отправки после первого открытия не снимается: он помнит, что отклик уже уходит. */
-export function useOpened(open: boolean): boolean {
-  const [opened, setOpened] = useState(open);
-  if (open && !opened) setOpened(true);
-  return open || opened;
 }
 
 /** Окно отклика на 390 (g06): одна страница, письмо, резюме, анкета и отправка — листами. */

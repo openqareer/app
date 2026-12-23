@@ -16,7 +16,10 @@ import './features/site/landingHome.css';
 import './features/site/countryFitPage.css';
 import './features/shell/session-gate.css';
 import './features/desktopNotify/desktopNotificationService';
+import { AUTH_PATHS } from '../shared/authLanguagePath';
+import { splitAppPath } from '../shared/siteLanguages';
 import { loadAuthPages } from './features/site/authPagesLoader';
+import { prepareAuthLanguage } from './features/site/authLanguage';
 import { captureEmbeddedLandingStats } from './features/site/embeddedLandingStats';
 import { isTauriEnvironment } from './services/desktop/desktopBridge';
 import { installExternalLinkInterceptor } from './services/desktop/externalLinkInterceptor';
@@ -43,7 +46,17 @@ function mountApp() {
   );
 }
 
-if (!isTauriEnvironment() && ['/login', '/signup'].includes(window.location.pathname)) {
+const page = splitAppPath(window.location.pathname);
+
+if (!isTauriEnvironment() && page.code !== 'ru') {
+  // B874: словарь языка страницы готов до первой отрисовки, иначе она мигнёт русским.
+  void prepareAuthLanguage(page.code)
+    .then((): Promise<unknown> =>
+      AUTH_PATHS.includes(page.path) ? loadAuthPages() : preloadPublicPage(page.path),
+    )
+    .catch(() => undefined)
+    .then(mountApp);
+} else if (!isTauriEnvironment() && ['/login', '/signup'].includes(window.location.pathname)) {
   // Keep the styled, disabled server form until its lazy module AND CSS are
   // ready. Otherwise createRoot commits an empty Suspense fallback in between.
   void loadAuthPages().then(mountApp);

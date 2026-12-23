@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { queueDueRaises, STALE_RUNNING_MS } from './hhRaiseQueue';
+import { queueDueRaises, queueDueRaisesFor, STALE_RUNNING_MS } from './hhRaiseQueue';
 import { SqliteHhRaiseRepository } from './sqliteHhRaiseRepository';
 
 const dirs: string[] = [];
@@ -30,5 +30,28 @@ describe('queueDueRaises', () => {
     const late = new Date(t0.getTime() + STALE_RUNNING_MS + 1_000);
     queueDueRaises(repo, late, () => true);
     expect(repo.hasOpenTask('c1', 'r1')).toBe(false);
+  });
+});
+
+describe('B859: проход очереди поднятий по пользователям', () => {
+  const t0 = new Date('2026-11-19T10:00:00.000Z');
+
+  it('сбой чтения пользователей роняет проход и ничего не ставит в очередь', async () => {
+    const repo = repository();
+    await expect(
+      queueDueRaisesFor(repo, t0, async () => {
+        throw new Error('users database down');
+      }),
+    ).rejects.toThrow('users database down');
+  });
+
+  it('читает флаги набором, один раз на проход', async () => {
+    const repo = repository();
+    const calls: number[] = [];
+    await queueDueRaisesFor(repo, t0, async (ids) => {
+      calls.push(ids.length);
+      return () => true;
+    });
+    expect(calls).toHaveLength(1);
   });
 });

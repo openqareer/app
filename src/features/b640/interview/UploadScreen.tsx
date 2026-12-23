@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useId, useState, type ReactNode } from 'react';
 import { Button, Icon, Link, StatusLine } from '../kit';
 import { useMockupLayout } from '../companies/useMockupLayout';
@@ -52,10 +53,10 @@ function Interviewer({ data }: { readonly data: DebriefData }) {
   return (
     <section className="mod" aria-labelledby="ic-v">
       <h3 className="mod-title" id="ic-v">
-        Собеседник
+        {t('Собеседник')}
       </h3>
       <div className="field">
-        <label htmlFor={id}>Имя собеседника</label>
+        <label htmlFor={id}>{t('Имя собеседника')}</label>
         <input
           id={id}
           type="text"
@@ -64,16 +65,16 @@ function Interviewer({ data }: { readonly data: DebriefData }) {
         />
       </div>
       {state === 'failed' ? (
-        <StatusLine state="err" text="Имя не сохранилось. Попробуйте ещё раз." />
+        <StatusLine state="err" text={t('Имя не сохранилось. Попробуйте ещё раз.')} />
       ) : null}
       <div className="actions">
         <Button disabled={state === 'saving' || !name.trim()} onClick={() => void save()}>
           <Icon name="check" />
-          Сохранить
+          {t('Сохранить')}
         </Button>
         {state === 'saved' ? (
           <Link className="btn" to={buildNodePath('i04', { responseId: data.response.id })}>
-            К разбору
+            {t('К разбору')}
           </Link>
         ) : null}
       </div>
@@ -95,10 +96,10 @@ function VoicesFailed(props: { readonly data: DebriefData; readonly onView: Repl
   return (
     <StatusLine
       state="err"
-      text="Голоса не разделились."
+      text={t('Голоса не разделились.')}
       action={
         <Button size="sm" disabled={busy} onClick={() => void retry()}>
-          Повторить
+          {t('Повторить')}
         </Button>
       }
     />
@@ -114,10 +115,10 @@ function leadTitle(
   hasFile: boolean,
   narrow: boolean,
 ): string {
-  if (phase.kind === 'sending') return 'Загружаем запись…';
-  if (phase.kind === 'failed') return 'Загрузите запись интервью';
-  if (picking) return narrow ? 'Отметьте, кто говорит' : 'Запись загружена — отметьте, кто говорит';
-  return hasFile ? 'Запись загружена' : 'Загрузите запись интервью';
+  if (phase.kind === 'sending') return t('Загружаем запись…');
+  if (phase.kind === 'failed') return t('Загрузите запись интервью');
+  if (picking) return narrow ? t('Отметьте, кто говорит') : t('Запись загружена. Отметьте, кто говорит');
+  return hasFile ? t('Запись загружена') : t('Загрузите запись интервью');
 }
 
 function UploadLead(props: {
@@ -153,14 +154,14 @@ function UploadLead(props: {
         />
       ) : (
         <div className="actions">
-          <FilePick label="Выбрать файл" onPick={(file) => void upload.send(file)} />
+          <FilePick label={t('Выбрать файл')} onPick={(file) => void upload.send(file)} />
         </div>
       )}
       {upload.phase.kind === 'failed' ? <StatusLine state="err" text={upload.phase.error} /> : null}
       {sent ? (
         <div className="actions">
           <Link className="btn" to={buildNodePath('i04', { responseId: props.data.response.id })}>
-            <Icon name="right" />К разбору
+            <Icon name="right" />{t('К разбору')}
           </Link>
         </div>
       ) : null}
@@ -178,7 +179,7 @@ function UploadBody(props: {
   const upload = useUpload(data, props.onSent);
   const narrow = useMockupLayout();
   if (!data.debrief) {
-    return <StatusLine state="wait" text="Интервью по этому отклику ещё не записано." />;
+    return <StatusLine state="wait" text={t('Интервью по этому отклику ещё не записано.')} />;
   }
   const voices = data.debrief.recording?.source === 'upload' ? data.debrief.voices : null;
   const picking = voices?.status === 'ready';
@@ -204,7 +205,7 @@ function UploadBody(props: {
 /** «Загрузка записи» (I4c): файл, «Чей голос» после расшифровки, имя собеседника. */
 export function UploadScreen({ responseId }: { readonly responseId: string }) {
   const load = useCallback((signal: AbortSignal) => loadDebrief(responseId, signal), [responseId]);
-  const { state, reload, replaceData } = useAsync(load, 'Загрузка не открылась.');
+  const { state, reload, replaceData } = useAsync(load, t('Загрузка не открылась.'));
   const data = state.data;
   useVoicesStep(data, reload, replaceData);
   // Макет: плотные мобильные отступы (`data-mtight`), как у I1, I2 и I3.

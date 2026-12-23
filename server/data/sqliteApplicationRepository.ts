@@ -14,6 +14,8 @@ import {
 } from './store/errors';
 import type { VacancyApplicationSnapshot } from '../../shared/vacancyApplication';
 import { DEFAULT_APPLICATION_ARCHIVE_STALE_DAYS, type ApplicationArchiveReason } from '../../shared/applicationArchive';
+import { wasSent } from '../../shared/applicationSent';
+import { recordedApplicationStages } from '../domain/applicationDerivedFields';
 
 export type ApplicationProcessProfile = 'standard' | 'executive';
 export type ApplicationEventProvenance = 'candidate' | 'migrated' | 'legacy_client' | 'system';
@@ -305,21 +307,37 @@ export class SqliteApplicationRepository {
       }, now);
       return;
     }
-    if (!canLegacyClientAdvanceToApplied(existing.stage)) return;
-    if (existing.stage === 'applied') return;
-    this.database
-      .prepare(
-        `UPDATE applications SET stage = 'applied', stage_changed_at = ?, version = version + 1, updated_at = ?
-         WHERE candidate_id = ? AND id = ?`,
-      )
-      .run(now, now, candidateId, existing.id);
-    this.insertEvent(candidateId, existing.id, {
-      kind: 'stage',
-      fromStage: existing.stage,
-      toStage: 'applied',
-      occurredAt: now,
-      provenance: 'legacy_client',
-    }, now);
+    this.liftBySending(candidateId, existing, now);
+  }
+
+  /**
+   * B870: отправка переводит в `applied` черновик и карточку, убранную в архив до неё. Ушедшую
+   * дальше `saved` или убранную после отправки не трогает.
+   */
+  private liftBySending(candidateId: string, card: StoredApplication, sentAt: string): void {
+    const archivedUnsent = () =>
+      card.stage === 'archived' &&
+      Date.parse(sentAt) > Date.parse(card.stageChangedAt) &&
+      !wasSent({ ...card, ...recordedApplicationStages(card, this.listEvents(candidateId, card.id)) });
+    if (card.stage === 'applied') return;
+    if (!canLegacyClientAdvanceToApplied(card.stage) && !archivedUnsent()) return;
+    const now = new Date().toISOString();
+    this.transaction(() => {
+      this.database
+        .prepare(
+          `UPDATE applications SET stage = 'applied', closed_reason = NULL, archive_reason = NULL,
+             archive_previous_stage = NULL, stage_changed_at = ?, version = version + 1, updated_at = ?
+           WHERE candidate_id = ? AND id = ?`,
+        )
+        .run(sentAt, now, candidateId, card.id);
+      this.insertEvent(candidateId, card.id, {
+        kind: 'stage',
+        fromStage: card.stage,
+        toStage: 'applied',
+        occurredAt: sentAt,
+        provenance: 'legacy_client',
+      }, now);
+    });
   }
 
   /**
@@ -337,7 +355,12 @@ export class SqliteApplicationRepository {
     now = new Date().toISOString(),
   ): void {
     for (const legacy of legacyApplied) {
-      if (this.findByCluster(candidateId, legacy.clusterId)) continue;
+      const existing = this.findByCluster(candidateId, legacy.clusterId);
+      if (existing) {
+        // B870: отправка, записанная при карточке в архиве, применяется один раз.
+        if (existing.stage === 'archived' && legacy.appliedAt) this.liftBySending(candidateId, existing, legacy.appliedAt);
+        continue;
+      }
       const id = randomUUID();
       const appliedAt = legacy.appliedAt ?? now;
       this.database
@@ -715,6 +738,7 @@ export class SqliteApplicationRepository {
            stage = ?, notes_cipher = ?, process_profile = ?, follow_up_due_at = ?,
            archive_reason = CASE WHEN ? THEN ? ELSE archive_reason END,
            archive_previous_stage = CASE WHEN ? THEN ? ELSE archive_previous_stage END,
+           closed_reason = CASE WHEN ? THEN NULL ELSE closed_reason END,
            stage_changed_at = ?, version = version + 1, updated_at = ?
          WHERE candidate_id = ? AND id = ? AND version = ?`,
       )
@@ -727,6 +751,8 @@ export class SqliteApplicationRepository {
         archiveReason ?? null,
         archivePreviousStage !== undefined ? 1 : 0,
         archivePreviousStage ?? null,
+        // B870: возврат из архива снимает причину, по которой отклик отложили.
+        stageChanged && current.stage === 'archived' && nextStage !== 'rejected' ? 1 : 0,
         stageChanged ? occurredAt : current.stageChangedAt,
         now,
         candidateId,

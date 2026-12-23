@@ -1,3 +1,7 @@
+import { HOME_COUNTRY } from '../../../../shared/locationGazetteer';
+import { dayMonth, isRussianInterface } from '../../../../shared/i18n/dates';
+import { t } from '../../../../shared/i18n/t';
+import { placeLabel } from '../../i18n/placeLabel';
 import { Icon, InfoTip } from '../kit';
 import type { SavedRelocationScenario } from '../../../../shared/relocationScenario';
 import type { RelocationQuestionnaireResponse } from '../../relocation/relocationApi';
@@ -7,6 +11,7 @@ import type { Family } from './relocationCostsModel';
 import { RelocationCosts } from './RelocationCosts';
 import type { CostKey } from './relocationCostsModel';
 import {
+  cityLabel,
   cityName,
   cityRange,
   cityRight,
@@ -18,13 +23,22 @@ import {
 
 type ReadyPay = Extract<CountryPay, { state: 'ready' }>;
 
-const dateLabel = (iso: string): string =>
-  new Date(iso).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
+const dateLabel = (iso: string): string => {
+  const date = new Date(iso);
+  return isRussianInterface()
+    ? date.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })
+    : dayMonth(date, 'short');
+};
 
 function payTip(place: RelocationPlace, pay: ReadyPay): string {
-  const rate = pay.rateDate ? ` Курс ЦБ на ${dateLabel(pay.rateDate)}.` : '';
-  const where = place.kind === 'city' ? 'города' : 'страны';
-  return `Доход до налогов — середина вилок ${pay.sampleSize} вакансий ${where}.${rate}`;
+  const rate = pay.rateDate ? ` ${t('Курс ЦБ на {date}.', { date: dateLabel(pay.rateDate) })}` : '';
+  const sample = {
+    sampleSize: pay.sampleSize,
+    rate,
+  };
+  return place.kind === 'city'
+    ? t('Доход до налогов — середина вилок {sampleSize} вакансий города.{rate}', sample)
+    : t('Доход до налогов — середина вилок {sampleSize} вакансий страны.{rate}', sample);
 }
 
 function Taxes({ place, pay }: { readonly place: RelocationPlace; readonly pay: ReadyPay }) {
@@ -32,13 +46,13 @@ function Taxes({ place, pay }: { readonly place: RelocationPlace; readonly pay: 
   if (!taxes) return null;
   return (
     <details className="rl-br">
-      <summary className="row-act">Налоги и взносы</summary>
-      <dl className="rl-calc" aria-label={`Расчёт: ${place.name}`}>
+      <summary className="row-act">{t('Налоги и взносы')}</summary>
+      <dl className="rl-calc" aria-label={t('Расчёт: {name}', { name: placeLabel(place.name) })}>
         {taxes.lines.map((line) => (
           <div className={line.minus ? 'rl-line is-minus' : 'rl-line'} key={line.label}>
             <dt>
               {line.label}
-              {line.minus ? null : <InfoTip label="Как посчитано" text={payTip(place, pay)} />}
+              {line.minus ? null : <InfoTip label={t('Как посчитано')} text={payTip(place, pay)} />}
             </dt>
             <dd className="rl-amt num">
               {line.minus ? '−' : ''}
@@ -47,7 +61,7 @@ function Taxes({ place, pay }: { readonly place: RelocationPlace; readonly pay: 
           </div>
         ))}
         <div className="rl-line is-sum">
-          <dt>На руки</dt>
+          <dt>{t('На руки')}</dt>
           <dd className="rl-amt num">{formatMoney(taxes.net, taxes.currency)}</dd>
         </div>
       </dl>
@@ -58,10 +72,12 @@ function Taxes({ place, pay }: { readonly place: RelocationPlace; readonly pay: 
 const rightOf = (place: RelocationPlace) => (place.fit ? workRight(place.fit) : cityRight());
 
 function netLine(place: RelocationPlace): string {
-  if (place.pay.state === 'error') return 'Зарплаты не прочитались';
-  if (place.pay.state === 'thin') return 'Зарплаты: мало данных';
+  if (place.pay.state === 'error') return t('Зарплаты не прочитались');
+  if (place.pay.state === 'thin') return t('Зарплаты: мало данных');
   const taxes = placeTaxes(place.code, place.pay.median);
-  return taxes ? `на руки ${formatMoney(taxes.net, taxes.currency)}` : 'Зарплаты: мало данных';
+  return taxes
+    ? t('на руки {net}', { net: formatMoney(taxes.net, taxes.currency) })
+    : t('Зарплаты: мало данных');
 }
 
 /** Строка страны C06: место, «на руки», право работать; раскрытие — налоги и взносы. */
@@ -91,7 +107,7 @@ function Costs({
     <RelocationCosts
       target={{
         countryCode: place.code as ScenarioCountry,
-        countryName: place.kind === 'city' ? 'Россия' : place.name,
+        countryName: place.kind === 'city' ? HOME_COUNTRY : place.name,
         city,
         currency: taxes.currency,
         grossMonthly: pay.median,
@@ -113,7 +129,7 @@ function subLine(place: RelocationPlace): string {
   if (place.kind === 'city')
     return place.pay.state === 'ready' ? cityRange(place.pay.low, place.pay.high) : '';
   const city = place.pay.state === 'error' ? null : place.pay.city;
-  return [city ? cityName(city) : null, rightOf(place).mode].filter(Boolean).join(' · ');
+  return [city ? cityLabel(city) : null, rightOf(place).mode].filter(Boolean).join(' · ');
 }
 
 export function RelocationRow({
@@ -130,7 +146,7 @@ export function RelocationRow({
   const vacancies = place.pay.state === 'error' ? null : place.pay.vacancies;
   const main = (
     <span className="rl-main">
-      <span className="row-title">{place.name}</span>
+      <span className="row-title">{placeLabel(place.name)}</span>
       {sub ? <span className="row-sub">{sub}</span> : null}
       <span className="row-sub num">{netLine(place)}</span>
       {place.kind === 'country' ? (

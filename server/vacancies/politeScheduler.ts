@@ -173,6 +173,11 @@ export class PoliteScheduler {
     return initial;
   }
 
+  /** B903: сколько опросов подряд кончились ошибкой; 0 — здорова или не опрашивалась. */
+  public failureStreak(sourceId: string): number {
+    return this.states.get(sourceId)?.consecutiveFailures ?? 0;
+  }
+
   public setRobotsPolicy(
     sourceId: string,
     policy: { verdict: RobotsVerdictStatus; crawlDelaySeconds?: number | null },
@@ -392,6 +397,11 @@ export class PoliteScheduler {
 
   public get stateCount(): number {
     return this.states.size;
+  }
+
+  /** Когда площадка последний раз читалась удачно; 0 — ни разу. */
+  public lastSuccessMs(sourceId: string): number {
+    return this.states.get(sourceId)?.lastSuccessAtMs ?? 0;
   }
 
   public exportState(): Record<string, SourceScheduleState> {

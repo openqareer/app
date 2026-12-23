@@ -1,3 +1,4 @@
+import { requestLanguage } from '../i18n/requestLanguage';
 import {
   GOAL_BASELINE_JSON_SCHEMA,
   GOAL_EXAMPLES_JSON_SCHEMA,
@@ -103,7 +104,7 @@ class ChainGoalHints implements GoalHints {
 
   examples(role: string) {
     const question = [
-      goalExamplesInstructions(),
+      goalExamplesInstructions(requestLanguage()),
       goalExamplesUserMessage(role),
       GOAL_EXAMPLES_JSON_SCHEMA,
     ] as const;

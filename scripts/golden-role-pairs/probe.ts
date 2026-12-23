@@ -30,14 +30,19 @@ db.exec('PRAGMA query_only=1; PRAGMA busy_timeout=2000');
 interface Profile {
   readonly id: string;
   readonly roles: readonly string[];
-  readonly geography?: { readonly places: string[]; readonly remote: boolean; readonly remoteRegions: string[] };
+  readonly geography?: {
+    readonly places: string[];
+    readonly remote: boolean;
+    readonly remoteRegions: string[];
+  };
   readonly must: readonly (readonly [string, string])[];
   readonly mustNot: readonly (readonly [string, string])[];
 }
 
 function selection(profile: Profile, geographic: boolean) {
   const targetLevel = deriveCandidateTargetLevel({ targetRoles: profile.roles, experience: [] });
-  const geography = geographic && profile.geography ? matchGeographyOf(profile.geography as never) : undefined;
+  const geography =
+    geographic && profile.geography ? matchGeographyOf(profile.geography as never) : undefined;
   const levelWindow = campaignLevelWindow(profile.roles, targetLevel);
   const { sql, params } = buildSemanticMatchQuery({
     functionCodes: candidateRoleFunctionCodes(profile.roles),
@@ -52,14 +57,18 @@ function selection(profile: Profile, geographic: boolean) {
   });
   const started = performance.now();
   const rows = db
-    .prepare(sql.replace('c.cluster_json AS payload', 'c.id AS id'))
+    .prepare(sql.replace('sel.projection AS payload', 'sel.id AS id'))
     .all(...(params as SQLInputValue[])) as { id: string }[];
-  return { ms: Math.round(performance.now() - started), ids: new Set(rows.map((row) => row.id)), targetLevel };
+  return {
+    ms: Math.round(performance.now() - started),
+    ids: new Set(rows.map((row) => row.id)),
+    targetLevel,
+  };
 }
 
-const inPool = db.prepare('SELECT 1 AS ok FROM vacancy_cluster_input WHERE id = ?');
+const inPool = db.prepare('SELECT 1 AS ok FROM vacancy_match_facts WHERE id = ? AND has_input = 1');
 const semantic = db.prepare(
-  'SELECT group_concat(function_code || \':\' || ifnull(level_rank, \'-\')) AS parsed FROM vacancy_semantic WHERE id = ?',
+  "SELECT group_concat(function_code || ':' || ifnull(level_rank, '-')) AS parsed FROM vacancy_semantic WHERE id = ?",
 );
 
 function score(profile: Profile, ids: ReadonlySet<string>) {
@@ -68,7 +77,8 @@ function score(profile: Profile, ids: ReadonlySet<string>) {
   const mustNot = live(profile.mustNot);
   const missed = must.filter(([id]) => !ids.has(id));
   const extra = mustNot.filter(([id]) => ids.has(id));
-  const line = ([id, title]: readonly [string, string]) => `${title} [${(semantic.get(id) as { parsed: string | null }).parsed}]`;
+  const line = ([id, title]: readonly [string, string]) =>
+    `${title} [${(semantic.get(id) as { parsed: string | null }).parsed}]`;
   return {
     found: `${must.length - missed.length}/${must.length}`,
     extra: `${extra.length}/${mustNot.length}`,

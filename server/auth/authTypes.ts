@@ -1,3 +1,5 @@
+import type { CandidateLanguageChoice } from './accountOpsStore';
+import type { InterfaceLanguage } from '../../shared/i18n/language';
 import type { LimitStore } from './limitStore';
 import type { CandidateIdentity, CandidateStore } from '../data/candidateStore';
 import type {
@@ -43,6 +45,8 @@ export interface AuthPrincipal {
   displayName: string | null;
   role: UserRole;
   isTest: boolean;
+  /** B845: язык интерфейса; `null` — человек ещё не выбирал. */
+  interfaceLanguage?: InterfaceLanguage | null;
   candidate: CandidateIdentity | null;
   emailVerified?: boolean;
   emailVerificationEmailSent?: boolean;
@@ -203,6 +207,10 @@ export interface AdminUserUpdateInput {
 }
 
 export interface SessionAuth {
+  /** B859: снимает дату конца договора у возвращённого аккаунта. */
+  restoreContract?(candidateId: string): Promise<void>;
+  /** B859: порядок удаления аккаунта кандидата — дата конца договора, данные, пользователь. */
+  eraseCandidateAccount(candidateId: string, purge: () => unknown): Promise<void>;
   /** Счётчики лимитов до входа; без него маршруты считают в памяти процесса. */
   readonly limitStore?: LimitStore;
   register(
@@ -268,6 +276,7 @@ export interface SessionAuth {
     sessionToken: string,
     code: string,
   ): Promise<{ principal: AuthPrincipal; sessionToken: string } | null>;
+  saveInterfaceLanguage?(userId: string, language: InterfaceLanguage): Promise<void>;
   getAccount?(sessionToken: string): Promise<AccountSnapshot | null>;
   labelSession?(sessionToken: string, label: string): Promise<void>;
   recordSessionIp?(sessionToken: string, ip: string): Promise<void>;
@@ -288,6 +297,8 @@ export interface SessionAuth {
   getCandidateEmail?(candidateId: string): Promise<string | null>;
   /** n02: пояс из «Приложения» для 09:00 сводки уведомлений; `null` — не выбран. */
   getCandidateTimezone?(candidateId: string): Promise<string | null>;
+  /** B845: выбор языка для писем и Telegram; кому выбор открыт, решает `candidateLetterLanguage`. */
+  getCandidateLanguage?(candidateId: string): Promise<CandidateLanguageChoice | null>;
   /** B173: proof of which published documents the account accepted, and when. */
   recordLegalConsent?(input: {
     userId: string;

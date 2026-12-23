@@ -32,6 +32,9 @@ const noSessions: SessionAuth = {
   async login() {
     return null;
   },
+  async eraseCandidateAccount(_candidateId: string, purge: () => unknown) {
+    purge();
+  },
   async isUsernameTaken() {
     return false;
   },
@@ -568,7 +571,11 @@ describe('candidate resume studio API', () => {
     expect(editedRead.statusCode).toBe(200);
     const editedDraft = editedRead.json().data.draft;
     expect(editedDraft.education[0].evidenceMemoryId).not.toBe(originalReferences.education);
-    expect(store.getSnapshot(candidateId).memory).toHaveLength(beforeEditCount + 1);
+    // Правка заменяет прежнюю запись, а не копит вторую рядом.
+    expect(store.getSnapshot(candidateId).memory).toHaveLength(beforeEditCount);
+    expect(store.getSnapshot(candidateId).memory.map((item) => item.id)).not.toContain(
+      originalReferences.education,
+    );
     const editedMemory = store
       .getSnapshot(candidateId)
       .memory.find((item) => item.id === editedDraft.education[0].evidenceMemoryId);
@@ -603,7 +610,7 @@ describe('candidate resume studio API', () => {
     });
 
     expect(replay.statusCode).toBe(200);
-    expect(store.getSnapshot(candidateId).memory).toHaveLength(beforeEditCount + 1);
+    expect(store.getSnapshot(candidateId).memory).toHaveLength(beforeEditCount);
     expect(replay.json().data.draft.experience[0].chronologyMemoryId).toBe(
       originalReferences.experience,
     );

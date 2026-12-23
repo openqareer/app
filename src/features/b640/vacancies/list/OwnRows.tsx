@@ -1,6 +1,9 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { OwnVacancy, OwnVacancyDetail } from '../../../../../shared/b640OwnVacancy';
 import { workFormatLabel } from '../../../../../shared/vacancyWorkFormat';
+import { placeLabel } from '../../../i18n/placeLabel';
+import { rich } from '../../../i18n/rich';
 import { Icon, Link, useIsMobile } from '../../kit';
 import { buildNodePath } from '../../routes';
 import { fitTierWord, isoRowDate, safeHttpUrl, salaryMoneyView, type MoneyOptions } from '../format';
@@ -15,13 +18,20 @@ import { useNarrowScreen } from '../../career/useNarrowScreen';
 import { fitTicks } from './wideModel';
 import { vacancyFitTier } from '../../../../../shared/vacancyFitPercent';
 
+const hiddenText = (text: string) => <span className="vh">{text}</span>;
+
 /** «3 из 5» в колонке совпадения: процента у своей вакансии нет. */
 function CoverageCell({ item }: { item: OwnVacancy }) {
   if (item.coverage) {
     return (
       <span className="num">
-        {item.coverage.matched} из {item.coverage.total}
-        <span className="vh"> требований есть в профиле</span>
+        {rich(
+          t('{matched} из {total}<h> требований есть в профиле</h>', {
+            matched: item.coverage.matched,
+            total: item.coverage.total,
+          }),
+          { h: hiddenText },
+        )}
       </span>
     );
   }
@@ -29,7 +39,7 @@ function CoverageCell({ item }: { item: OwnVacancy }) {
     return (
       <span className="vt-counting">
         <Icon name="hourglass" />
-        считаем
+        {t('считаем')}
       </span>
     );
   }
@@ -52,18 +62,28 @@ function OwnDetailBody({ detail }: { detail: OwnVacancyDetail }) {
   const url = safeHttpUrl(detail.url);
   return (
     <>
-      <p className="v4-one">Сравнение с одной вакансией — не оценка рынка</p>
+      <p className="v4-one">{t('Сравнение с одной вакансией — не оценка рынка')}</p>
       <OwnRequirements fit={detail.fit} />
       <OwnText text={detail.text} />
       {url ? (
-        <a className="row-act vs-open" href={url} target="_blank" rel="noopener noreferrer" aria-label="Открыть на сайте">
+        <a
+          className="row-act vs-open"
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={t('Открыть на сайте')}
+        >
           <Icon name="out" />
-          <span className="vs-open-t">Открыть на сайте</span>
+          <span className="vs-open-t">{t('Открыть на сайте')}</span>
         </a>
       ) : null}
-      <Link className="row-act vs-open" to={buildNodePath('v04', { vacancyId: detail.id })} aria-label="Открыть полностью">
+      <Link
+        className="row-act vs-open"
+        to={buildNodePath('v04', { vacancyId: detail.id })}
+        aria-label={t('Открыть полностью')}
+      >
         <Icon name="right" />
-        <span className="vs-open-t">Открыть полностью</span>
+        <span className="vs-open-t">{t('Открыть полностью')}</span>
       </Link>
     </>
   );
@@ -74,15 +94,19 @@ function OwnDetail({ item }: { item: OwnVacancy }) {
   return (
     <tr className="vt-detail-row">
       <td colSpan={8}>
-        <section className="vd vs" id={`vacancy-details-${item.id}`} aria-label={`Ваша вакансия: ${item.title}`}>
+        <section
+          className="vd vs"
+          id={`vacancy-details-${item.id}`}
+          aria-label={t('Ваша вакансия: {title}', { title: item.title })}
+        >
           {detail === null ? (
             <p className="va-add-st" role="status" aria-busy="true">
               <Icon name="hourglass" />
-              Загружаем…
+              {t('Загружаем…')}
             </p>
           ) : detail === 'failed' ? (
             <p className="va-add-st" role="alert">
-              Не удалось открыть вакансию
+              {t('Не удалось открыть вакансию')}
             </p>
           ) : (
             <OwnDetailBody detail={detail} />
@@ -133,7 +157,7 @@ function WideOwnRole({ item }: { item: OwnVacancy }) {
       </h3>
       {item.company ? <div className="vw-co">{item.company}</div> : null}
       <div className="vw-meta">
-        <span className="vw-pill is-off">Вы добавили</span>
+        <span className="vw-pill is-off">{t('Вы добавили')}</span>
       </div>
     </div>
   );
@@ -141,13 +165,19 @@ function WideOwnRole({ item }: { item: OwnVacancy }) {
 
 function WideOwnActions({ item, open, onToggle, onRemove, save, menuOpen, onMenu }: Omit<OwnRowProps, 'money'>) {
   return (
-    <div className={`va vw-acts${menuOpen ? ' has-m' : ''}`} role="group" aria-label={`Действия: ${item.title}`}>
-      {save ? <SaveButton saved={save.saved} name={ownName(item)} onToggle={save.onToggle} /> : null}
+    <div
+      className={`va vw-acts${menuOpen ? ' has-m' : ''}`}
+      role="group"
+      aria-label={t('Действия: {title}', { title: item.title })}
+    >
+      {save ? (
+        <SaveButton saved={save.saved} name={ownName(item)} onToggle={save.onToggle} />
+      ) : null}
       <button
         className="vw-ib va-more"
         type="button"
-        aria-label={`Ещё действия: ${ownName(item)}`}
-        title="Ещё действия"
+        aria-label={t('Ещё действия: {ownName}', { ownName: ownName(item) })}
+        title={t('Ещё действия')}
         aria-expanded={menuOpen}
         aria-controls={menuOpen ? `va-m-${item.id}` : undefined}
         onClick={() => onMenu(!menuOpen)}
@@ -159,7 +189,7 @@ function WideOwnActions({ item, open, onToggle, onRemove, save, menuOpen, onMenu
         type="button"
         aria-expanded={open}
         aria-controls={open ? `vacancy-details-${item.id}` : undefined}
-        aria-label={`${open ? 'Свернуть' : 'Раскрыть'}: ${ownName(item)}`}
+        aria-label={`${open ? t('Свернуть') : t('Раскрыть')}: ${ownName(item)}`}
         onClick={onToggle}
       >
         <Icon name="down" />
@@ -170,8 +200,17 @@ function WideOwnActions({ item, open, onToggle, onRemove, save, menuOpen, onMenu
 }
 
 /** Своя вакансия на широком экране (g14): метка «Вы добавили», действия в «…». */
-function WideOwnRow({ item, money, open, onToggle, onRemove, save, menuOpen, onMenu }: OwnRowProps) {
-  const place = item.location ?? (item.workFormat === 'remote' ? 'Удалённо' : 'Не указана');
+function WideOwnRow({
+  item,
+  money,
+  open,
+  onToggle,
+  onRemove,
+  save,
+  menuOpen,
+  onMenu,
+}: OwnRowProps) {
+  const place = ownPlace(item);
   const format = item.workFormat ? (workFormatLabel(item.workFormat) ?? '').toLowerCase() : '';
   return (
     <tr className={`vt-row${open ? ' is-open' : ''}${item.comparing ? ' is-counting' : ''}`}>
@@ -204,8 +243,14 @@ function OwnFit({ item }: { item: OwnVacancy }) {
   if (!coverage || coverage.total < OWN_FIT_MIN) {
     return (
       <span className="vw-fit is-none">
-        <b>{item.comparing ? 'считаем…' : 'мало требований'}</b>
-        <small>{item.comparing ? 'появится через минуту' : coverage ? `всего ${coverage.total} треб.` : ''}</small>
+        <b>{item.comparing ? t('считаем…') : t('мало требований')}</b>
+        <small>
+          {item.comparing
+            ? t('появится через минуту')
+            : coverage
+              ? t('всего {total} треб.', { total: coverage.total })
+              : ''}
+        </small>
       </span>
     );
   }
@@ -221,7 +266,7 @@ function OwnFit({ item }: { item: OwnVacancy }) {
           ))}
         </span>
       </b>
-      <small>по {coverage.total} треб.</small>
+      <small>{t('по {total} треб.', { total: coverage.total })}</small>
     </span>
   );
 }
@@ -233,13 +278,17 @@ const ownName = (item: OwnVacancy) => (item.company ? `${item.title}, ${item.com
 function NarrowOwnActions({ item, onRemove, save, menuOpen, onMenu }: Pick<OwnRowProps, 'item' | 'onRemove' | 'save' | 'menuOpen' | 'onMenu'>) {
   const mobile = useIsMobile();
   return (
-    <div className={`va${menuOpen ? ' has-m' : ''}`} role="group" aria-label={`Действия: ${item.title}`}>
+    <div
+      className={`va${menuOpen ? ' has-m' : ''}`}
+      role="group"
+      aria-label={t('Действия: {title}', { title: item.title })}
+    >
       {save ? (
         <button
           className={`va-b va-fav${save.saved ? ' is-on' : ''}`}
           type="button"
-          title={save.saved ? 'Убрать из сохранённых' : 'Сохранить вакансию'}
-          aria-label={`${save.saved ? 'Сохранено' : 'Сохранить'}: ${ownName(item)}`}
+          title={save.saved ? t('Убрать из сохранённых') : t('Сохранить вакансию')}
+          aria-label={`${save.saved ? t('Сохранено') : t('Сохранить')}: ${ownName(item)}`}
           aria-pressed={save.saved}
           onClick={save.onToggle}
         >
@@ -247,7 +296,13 @@ function NarrowOwnActions({ item, onRemove, save, menuOpen, onMenu }: Pick<OwnRo
         </button>
       ) : null}
       {mobile && save ? null : (
-        <button className="va-b va-no" type="button" title="Удалить" aria-label={`Удалить: ${item.title}`} onClick={onRemove}>
+        <button
+          className="va-b va-no"
+          type="button"
+          title={t('Удалить')}
+          aria-label={t('Удалить: {title}', { title: item.title })}
+          onClick={onRemove}
+        >
           <Icon name="trash" />
         </button>
       )}
@@ -255,8 +310,8 @@ function NarrowOwnActions({ item, onRemove, save, menuOpen, onMenu }: Pick<OwnRo
         <button
           className="va-b va-more"
           type="button"
-          title="Ещё действия"
-          aria-label={`Ещё действия: ${ownName(item)}`}
+          title={t('Ещё действия')}
+          aria-label={t('Ещё действия: {ownName}', { ownName: ownName(item) })}
           aria-expanded={menuOpen}
           aria-controls={menuOpen ? `va-m-${item.id}` : undefined}
           onClick={() => onMenu(!menuOpen)}
@@ -273,14 +328,18 @@ function NarrowOwnActions({ item, onRemove, save, menuOpen, onMenu }: Pick<OwnRo
 function PhoneOwnFit({ item }: { item: OwnVacancy }) {
   const percent = ownPercent(item);
   if (percent === null) {
-    return item.comparing || !item.coverage ? <CoverageCell item={item} /> : <span className="num">мало требований</span>;
+    return item.comparing || !item.coverage ? (
+      <CoverageCell item={item} />
+    ) : (
+      <span className="num">{t('мало требований')}</span>
+    );
   }
   const tier = vacancyFitTier(percent);
   return (
     <span className={`fit vt-fit is-${tier} num`}>
       {percent}
       <small>%</small>
-      <span className="vh"> совпадение, {fitTierWord(tier)}</span>
+      <span className="vh"> {t('совпадение, {tier}', { tier: fitTierWord(tier) })}</span>
     </span>
   );
 }
@@ -299,14 +358,20 @@ function OwnCompanyLine({ item, place }: { item: OwnVacancy; place: string }) {
   );
 }
 
+/** Место своей вакансии; без него — «Удалённо» или «Не указана». */
+function ownPlace(item: OwnVacancy): string {
+  if (item.location) return placeLabel(item.location);
+  return item.workFormat === 'remote' ? t('Удалённо') : t('Не указана');
+}
+
 function ownDate(item: OwnVacancy): string {
   const day = isoRowDate(item.createdAt);
-  return day === isoRowDate(new Date().toISOString()) ? 'сегодня' : day;
+  return day === isoRowDate(new Date().toISOString()) ? t('сегодня') : day;
 }
 
 function NarrowOwnRow({ item, money, open, onToggle, onRemove, save, menuOpen, onMenu }: OwnRowProps) {
   const phone = useNarrowScreen();
-  const place = item.location ?? (item.workFormat === 'remote' ? 'Удалённо' : 'Не указана');
+  const place = ownPlace(item);
   return (
     <tr className={`vt-row${open ? ' is-open' : ''}${item.comparing ? ' is-counting' : ''}`}>
       <td className="vt-c vt-role">
@@ -317,10 +382,10 @@ function NarrowOwnRow({ item, money, open, onToggle, onRemove, save, menuOpen, o
           </button>
           {phone ? (
             // Макет 390 (g14): строка выглядит как остальные; отметку слышит чтение с экрана.
-            <span className="vh va-mine">ваша вакансия, видна только вам</span>
+            <span className="vh va-mine">{t('ваша вакансия, видна только вам')}</span>
           ) : (
-            <span className="tag va-tag va-mine" title="Видна только вам">
-              ваша<span className="vh">, видна только вам</span>
+            <span className="tag va-tag va-mine" title={t('Видна только вам')}>
+              {rich(t('ваша<h>, видна только вам</h>'), { h: hiddenText })}
             </span>
           )}
         </div>

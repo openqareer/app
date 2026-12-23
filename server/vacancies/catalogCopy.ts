@@ -1,18 +1,27 @@
+import { isRussianInterface } from '../../shared/i18n/dates';
+import { interfaceLocale, t } from '../../shared/i18n/t';
 import { SALARY_PERIOD_TAIL, splitSalaryLabel } from './salaryLabel';
+
+/** Число на языке запроса; на русском тот же вид, что у `formatVacancyCount`. */
+export function catalogNumber(value: number): string {
+  return Math.trunc(value)
+    .toLocaleString(interfaceLocale())
+    .replace(/[\s\u202f]/gu, '\u00a0');
+}
+
+/** «вакансия», «вакансии», «вакансий» без числа. */
+export function vacancyWord(count: number): string {
+  return t('{count, plural, one {вакансия} few {вакансии} many {вакансий} other {вакансии}}', {
+    count,
+  });
+}
 
 /** «1 вакансия», «24 вакансии», «155 000 вакансий» — число с верным склонением. */
 export function countLabel(value: number): string {
-  const tens = value % 100;
-  const ones = value % 10;
-  const word =
-    tens >= 11 && tens <= 14
-      ? 'вакансий'
-      : ones === 1
-        ? 'вакансия'
-        : ones >= 2 && ones <= 4
-          ? 'вакансии'
-          : 'вакансий';
-  return `${value.toLocaleString('ru-RU').replace(/\u00a0/gu, '\u202f')} ${word}`;
+  return t(
+    '{count, plural, one {{shown} вакансия} few {{shown} вакансии} many {{shown} вакансий} other {{shown} вакансии}}',
+    { count: value, shown: catalogNumber(value) },
+  );
 }
 
 export interface FactsEntry {
@@ -37,6 +46,19 @@ const MONTHS = [
   'ноября',
   'декабря',
 ];
+
+/** Дата словами на языке запроса: «20 октября 2026», «October 20, 2026». */
+export function formatCatalogDate(iso: string): string {
+  if (isRussianInterface()) return formatRuDate(iso);
+  const date = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return iso.slice(0, 10);
+  return new Intl.DateTimeFormat(interfaceLocale(), {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
+}
 
 /** «20 октября 2026» from an ISO date; the raw value when it does not parse. */
 export function formatRuDate(iso: string): string {

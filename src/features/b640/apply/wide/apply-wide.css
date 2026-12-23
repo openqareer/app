@@ -516,6 +516,16 @@
       border-radius: var(--career-space-1);
       font-size: var(--career-text-xs);
     }
+    /* B868: длинная строка результата переносится и не растягивает колонку отправки. */
+    .b640 .ap-wide .ap-w-card.ap-w-send {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .b640 .ap-wide .ap-w-send .res-row {
+      max-block-size: none;
+    }
+    .b640 .ap-wide .ap-w-send .res-row .res-t {
+      white-space: normal;
+    }
     /* g06s: «Отметить отправленным» по центру под «Откликнуться». */
     .b640 .ap-wide .ap-w-send .ap-w-acts {
       justify-content: center;

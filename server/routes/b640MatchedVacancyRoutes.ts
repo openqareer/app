@@ -33,7 +33,8 @@ import { requireCabinetB640 } from './cabinetB640Flag';
 import type { RouteDeps } from './deps';
 import { withFilteredDates, type FacetsSource } from './matchedVacancyPart';
 import { withOrderedPercents, withShownPageFitViews, withWantedCompanyOrder } from './matchedVacancyFit';
-import { engineListReads, readMatchedList } from './matchedVacancyList';
+import { engineListReads, readMatchedList, withoutClosedFromOldList } from './matchedVacancyList';
+import { withCardPlaceItems } from '../vacancies/clusterPlaces';
 import { fitWorkIds, prepareMatchedRead, startFitWork, startShownPageFit, withMarketSalary } from './matchedVacancyRoutes';
 import { createListPages } from './b640ListPages';
 import { readB640Sealed } from './b640SealedAnswer';
@@ -119,7 +120,7 @@ function emptyResponse(request: FastifyRequest, query: Query, context: B640ListC
 
 async function readList(
   deps: RouteDeps,
-  request: FastifyRequest,
+  request: Pick<FastifyRequest, 'log'>,
   candidateId: string,
   context: B640ListContext,
   query: Query,
@@ -139,23 +140,22 @@ async function readList(
     context.geography,
     snapshotWaitMs === undefined ? {} : { waitMs: snapshotWaitMs },
   );
-  const { registry: sourceRegistry } = cachedMatchedSourceRegistry(deps.multiSourceEngine);
   const listAt = performance.now();
-  const { list, served } = await readMatchedList(
-    {
-      ...context,
-      candidateStore: deps.candidateStore,
-      titleParseStore: deps.titleParseStore,
-      candidateId,
-      snapshot,
-      filters,
-      sourceRegistry,
-      order: read.order,
-      seal: sealsMainView(filters),
-      ...engineListReads(deps.multiSourceEngine),
-    },
-    request.log,
-  );
+  const listReads = engineListReads(deps.multiSourceEngine);
+  const input = {
+    ...context,
+    candidateStore: deps.candidateStore,
+    titleParseStore: deps.titleParseStore,
+    candidateId,
+    snapshot,
+    filters,
+    sourceRegistry: cachedMatchedSourceRegistry(deps.multiSourceEngine).registry,
+    order: read.order,
+    seal: sealsMainView(filters),
+    ...listReads,
+  };
+  const { list: held, served } = await readMatchedList(input, request.log);
+  const list = served === 'built' ? held : withoutClosedFromOldList(held, listReads.closedNow, request.log);
   const timing: ListReadTiming = {
     served,
     setupMs: roundMs(snapshotAt - startedAt),
@@ -187,6 +187,12 @@ interface PageSpent {
   readonly liveMs: number;
 }
 
+/** B879: города строк страницы; снятые записи — те же, что отсеивает список. */
+function withPlaces<T extends MatchedVacancyItem>(deps: RouteDeps, rows: readonly T[]): T[] {
+  const closed = engineListReads(deps.multiSourceEngine).closedNow?.();
+  return withCardPlaceItems(deps.multiSourceEngine, rows, closed);
+}
+
 /** Строки страницы с уровнями, разбором и деньгами; `liveMs` — разбор показанных строк. */
 async function shownPage(
   deps: RouteDeps,
@@ -200,7 +206,9 @@ async function shownPage(
   const liveStartedAt = performance.now();
   const live = await withShownPageFitViews(deps, candidateId, levels);
   const liveMs = performance.now() - liveStartedAt;
-  const data = withMarketSalary(deps, withOrderedPercents(live, rows.slice(query.offset)));
+  const priced = withMarketSalary(deps, withOrderedPercents(live, rows.slice(query.offset)));
+  // B879: города — по всем участникам кластера, только для показанных строк.
+  const data = withPlaces(deps, priced);
   return { shown, live, data, liveMs };
 }
 
@@ -238,7 +246,7 @@ const inPageOrder = createListPages();
 /** Порядок «Совпадение» или «Деньги» поверх готового списка. */
 async function reordered(
   deps: RouteDeps,
-  request: FastifyRequest,
+  request: Pick<FastifyRequest, 'log'>,
   candidateId: string,
   context: B640ListContext,
   rows: Rows,
@@ -307,8 +315,9 @@ async function sealedAnswer(
   const shown = slice.rows.map(trim);
   const levels = addStoredVacancyLevels(shown, context.targetLevel, (key) => deps.titleParseStore.getByKey(key));
   const live = await withShownPageFitViews(deps, candidateId, levels);
-  const data = withMarketSalary(deps, withOrderedPercents(live, slice.rows));
-  const fitLimit = selectionFitLimit(candidatePlan(deps, candidateId));
+  const priced = withMarketSalary(deps, withOrderedPercents(live, slice.rows));
+  const data = withPlaces(deps, priced);
+  const fitLimit = selectionFitLimit(await candidatePlan(deps, candidateId));
   startShownPageFit(backgroundDeps, candidateId, live, query.offset, fitLimit, request);
   request.log.info({ rows: slice.total, offset: query.offset }, 'b640-matched-served-sealed');
   return {
@@ -400,6 +409,20 @@ function withCampaignRoles(parsed: Query, { campaign }: B640ListContext): ListQu
   return { query: roles.length > 0 ? { ...query, role: roles } : query, roles: { roles } };
 }
 
+/**
+ * B702 (prod 16.12): the first read of the screen is always the same: the campaign roles the server
+ * names and, when the profile asks for it, relocation help. The background pass builds exactly this
+ * list, from the same two steps the route takes (`withCampaignRoles`, `listFilters`), so the screen's
+ * request finds it ready after any restart. `undefined`: nothing to read for an empty profile.
+ */
+export function firstScreenFilters(deps: RouteDeps, candidateId: string): MatchedVacancyFilters | undefined {
+  const context = readB640ListContext(deps, candidateId);
+  if (profileIsEmpty(context)) return undefined;
+  const parsed = querySchema.parse({ roles: 'campaign', relocationHelp: '1' });
+  const { query } = withCampaignRoles(parsed, context);
+  return listFilters(deps, candidateId, query, savedOrder(deps, candidateId));
+}
+
 const getMatchedVacancies = async (
   backgroundDeps: RouteDeps,
   request: FastifyRequest,
@@ -458,7 +481,7 @@ const getMatchedVacancies = async (
  */
 export async function readB640PoolRows(
   deps: RouteDeps,
-  request: FastifyRequest,
+  request: Pick<FastifyRequest, 'log'>,
   candidateId: string,
   context: B640ListContext,
   filters: Readonly<ParsedUrlQuery>,

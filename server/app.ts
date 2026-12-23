@@ -2,11 +2,14 @@ import { profilePhotoReader } from './routes/authorRoutes';
 import { queuePrecomputedSelectionFit } from './routes/precomputedSelectionFit';
 import { warmRoleSnapshots } from './routes/roleSnapshotWarm';
 import { warmMatchedList } from './routes/matchedListWarm';
+import { firstScreenFilters } from './routes/b640MatchedVacancyRoutes';
 import { rebuildCampaignRoles } from './vacancies/rebuildCampaignRoles';
 import { backfillRoleTitlesRu } from './routes/careerRoleTitleRuBackfill';
 import { registerEventLoopWatch } from './observability/eventLoopWatch';
 import { redactRequestUrlForLogs } from './observability/redactRequestUrl';
 import { registerReportedSeoBotObservability } from './observability/reportedSeoBots';
+import { mainPagePaths } from './observability/seoMainPages';
+import { registerPublicHitCounter } from './observability/publicHits';
 import { SqliteSalaryEstimateReader } from './vacancies/openqareerSalary/salaryEstimateReader';
 import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
@@ -42,6 +45,7 @@ import { UploadStaging } from './data/uploadStaging';
 import { DOCUMENT_MAX_BYTES } from '../shared/fileLimits';
 import { registerAdminRoutes } from './routes/adminRoutes';
 import { registerAuthRoutes } from './routes/authRoutes';
+import { registerInterfaceLanguageRoutes } from './routes/interfaceLanguageRoutes';
 import { registerCandidateRoutes } from './routes/candidateRoutes';
 import { registerCareerCommandRoutes } from './routes/careerCommandRoutes';
 import { registerCoachRoutes } from './routes/coachRoutes';
@@ -50,6 +54,7 @@ import { registerVacancyRoutes } from './routes/vacancyRoutes';
 import { registerCompanyRoutes } from './routes/companiesRoute';
 import { registerVacancyCatalogRoutes } from './routes/vacancyCatalogRoutes';
 import { registerDesktopDownloadRoutes } from './routes/desktopDownloadRoutes';
+import { inLanguage, registerRequestLanguage } from './i18n/requestLanguage';
 import { registerErrorHandler, registerStaticDelivery } from './routes/runtime';
 import { SqliteRecruiterContactsRepository } from './data/sqliteRecruiterContactsRepository';
 import { SqliteCandidateReputationRepository } from './data/sqliteCandidateReputationRepository';
@@ -85,7 +90,15 @@ import { SqliteTitleParseStore } from './vacancies/titleParse/sqliteTitleParseSt
 import { SqliteCandidateCompanyWantsRepository } from './data/sqliteCandidateCompanyWantsRepository';
 import { registerCandidateCompanyRoutes } from './routes/candidateCompanyRoutes';
 import type { RobokassaGateway } from './billing/robokassaGateway';
+import { createPaymentJournal } from './billing/paymentJournal';
+import { RegionalPricing } from './billing/regionalPricing';
+import { currentIpCountryResolver } from './auth/userRegion/ipCountrySchedule';
+import { notifyOwner } from './notifications/ownerTelegram';
 import { SqliteBillingRepository } from './billing/sqliteBillingRepository';
+import { registerAccountContext } from './billing/accountContext';
+import { accountReaderFor, gateAccess } from './billing/gateBilling';
+import { billingStoreFor } from './billing/billingStoreFor';
+import { createPageCurrency } from './billing/pageCurrency';
 import { registerBillingRoutes } from './billing/billingRoutes';
 import { registerQuotaRoutes } from './billing/quotaRoutes';
 import { registerTariffFeatureGuard } from './routes/tariffFeatureGuard';
@@ -95,6 +108,7 @@ import { installRateLimitPolicy } from './routes/rateLimitPolicy';
 import { authenticateSession } from './routes/helpers';
 import { createRobokassaGateway } from './billing/robokassaProtocol';
 import { runDueBillingRenewals } from './billing/renewalRunner';
+import { accountInterfaceLanguage } from './i18n/interfaceLanguageAccess';
 import { sendBillingRenewalReminder } from './billing/billingReminderEmail';
 
 import { createBulkLlmRuntime } from './providers/bulkLlmRuntime';
@@ -116,6 +130,8 @@ interface BuildAppOptions {
   authService: SessionAuth;
   robokassaGateway?: RobokassaGateway;
   billingRepository?: SqliteBillingRepository;
+  /** B881: цена в валюте региона; по умолчанию выключена до появления её на экранах. */
+  regionPricing?: boolean;
   serveStatic?: boolean;
   searchVacancies?: (input: { text: string; perPage?: number }) => Promise<HhVacancySample>;
   /** Срез из собственного обхода hh; по умолчанию — пул движка вакансий (29.10). */
@@ -310,9 +326,11 @@ async function createFastifyBase(
   limits?: LimitStore,
 ): Promise<FastifyInstance> {
   const app = newFastify(config, logDestination);
-  registerReportedSeoBotObservability(app);
+  registerReportedSeoBotObservability(app, { mainPages: mainPagePaths() });
+  registerRequestLanguage(app);
   await app.register(cookie);
   await registerRateLimits(app, isSignedIn, limits);
+  registerPublicHitCounter(app);
   registerBillingFormParser(app);
 
   app.addHook('onRequest', async (request, reply) => {
@@ -323,7 +341,7 @@ async function createFastifyBase(
       reply.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, PATCH, OPTIONS');
       reply.header(
         'Access-Control-Allow-Headers',
-        'Content-Type, Authorization, Accept, X-Requested-With, X-OpenQareer-Device-Id, X-Recording-Token',
+        'Content-Type, Authorization, Accept, X-Requested-With, X-OpenQareer-Device-Id, X-OpenQareer-Languages, X-Recording-Token',
       );
     }
     if (request.method === 'OPTIONS') {
@@ -366,15 +384,24 @@ function registerBillingFormParser(app: FastifyInstance): void {
   );
 }
 
+/** Аккаунт для синхронных ворот тарифа при PostgreSQL: держатель создаётся в onRequest, наполняет его `authenticateCandidate`. */
+function registerRequestAccountContext(app: FastifyInstance, config: ServerConfig, deps: RouteDeps): void {
+  const reader = accountReaderFor(deps);
+  roleLimitLog.target = app.log;
+  registerAccountContext(app, () => reader);
+}
+
 async function registerApiRoutes(
   app: FastifyInstance,
   deps: CandidateDraftRouteDeps,
 ): Promise<void> {
+  registerRequestAccountContext(app, deps.config, deps);
   registerTariffFeatureGuard(app, deps);
   await registerAdminRoutes(app, deps);
   await registerBulkLlmSpendRoutes(app, deps);
   await registerVacancyFitRoutes(app, deps);
   await registerAuthRoutes(app, deps);
+  registerInterfaceLanguageRoutes(app, deps);
   await registerConnectorRoutes(app, deps);
   await registerCandidateRoutes(app, deps);
   await registerVacancyRoutes(app, deps);
@@ -538,11 +565,21 @@ function withPrecomputedFit<T extends RouteDeps>(deps: T): T {
   deps.matchedPoolPrecompute?.setListWarmer?.(async (candidateId, log) => {
     // List first (B702, prod 24.11): the roles took 97 s of the 2 min before the switch, and the first
     // list opened the stored results itself. «Карьера» has its own stored snapshots since 19.11.
-    await warmMatchedList(deps, candidateId, log);
+    // B702: the list the screen reads first, not the default one: one build per candidate.
+    await warmMatchedList(deps, candidateId, log, warmedListQuery(deps, candidateId));
     await warmRoleSnapshots(deps, candidateId, log);
   });
   return deps;
 }
+
+/** B702: with the new cabinet in use the screen reads the first-screen list; without it, the default one. */
+function warmedListQuery(deps: RouteDeps, candidateId: string): unknown {
+  if ((deps.config.cabinetB640Usernames ?? []).length === 0) return {};
+  return firstScreenFilters(deps, candidateId) ?? {};
+}
+
+/** Журнал для ворот роли: приложение создаётся позже зависимостей, журнал подключается в `registerRequestAccountContext`. */
+const roleLimitLog: { target?: { warn: (fields: object, message: string) => void } } = {};
 
 /** Лестница 03.12: подбор читает роли со срезом по тарифу кандидата (только при включённом биллинге). */
 function registerBillingRoleLimit(
@@ -551,35 +588,52 @@ function registerBillingRoleLimit(
   billing: SqliteBillingRepository | undefined,
 ): void {
   if (config.billingEnforcement !== true || !billing) return;
-  registerRoleLimit(candidateStore, (candidateId) =>
-    billing.ladder.roleLimit(candidateId, new Date().toISOString()),
-  );
+  // Только срез показа ролей по тарифу. Тариф не прочитан (PostgreSQL, аккаунта в контексте нет): без среза;
+  // смену набора ролей при этом закрывают ворота `checkCampaignRoles` (503).
+  registerRoleLimit(candidateStore, (candidateId) => {
+    const access = gateAccess({ config, billingRepository: billing }, candidateId, 'role_limit', {
+      warn: (fields, message) => roleLimitLog.target?.warn(fields, message),
+    });
+    return access.kind === 'ready' ? access.billing.ladder.roleLimit(candidateId, new Date().toISOString()) : null;
+  });
 }
 
 function createBillingRouteDependencies(
   options: BuildAppOptions,
   config: ServerConfig,
   candidateStore: RouteDeps['candidateStore'],
-): Pick<RouteDeps, 'robokassaGateway' | 'billingRepository'> {
+): Pick<RouteDeps, 'robokassaGateway' | 'billingRepository' | 'billingStore' | 'paymentJournal' | 'regionalPricing'> {
   const robokassaGateway = options.robokassaGateway
-    ?? (config.robokassa?.recurringApproved ? createRobokassaGateway(config.robokassa) : undefined);
+    ?? (config.robokassa ? createRobokassaGateway(config.robokassa) : undefined);
   const billingRepository = options.billingRepository
     ?? (config.databasePath === ':memory:'
       ? undefined
       : new SqliteBillingRepository({ databasePath: config.databasePath }));
   registerBillingRoleLimit(config, candidateStore, billingRepository);
+  const billingStore = billingStoreFor(config, billingRepository);
   return {
+    ...(billingStore ? { billingStore } : {}),
     ...(robokassaGateway ? { robokassaGateway } : {}),
     ...(billingRepository ? { billingRepository } : {}),
+    ...(config.databasePath === ':memory:'
+      ? {}
+      : {
+          paymentJournal: createPaymentJournal({ databasePath: config.databasePath, telegram: config }),
+          regionalPricing: new RegionalPricing({
+            databasePath: config.databasePath,
+            ...(options.regionPricing === undefined ? {} : { enabled: options.regionPricing }),
+            ipCountryOf: (ip) => currentIpCountryResolver()?.(ip) ?? null,
+          }),
+        }),
   };
 }
 
 function registerBillingRenewalScheduler(
   app: FastifyInstance,
   config: ServerConfig,
-  deps: Pick<RouteDeps, 'billingRepository' | 'robokassaGateway'>,
+  deps: Pick<RouteDeps, 'billingStore' | 'robokassaGateway' | 'paymentJournal' | 'regionalPricing'>,
 ): () => void {
-  const repository = deps.billingRepository;
+  const repository = deps.billingStore;
   const gateway = deps.robokassaGateway;
   if (config.billingEnforcement !== true || !config.robokassa?.recurringApproved || !repository || !gateway) {
     return () => undefined;
@@ -594,8 +648,14 @@ function registerBillingRenewalScheduler(
         repository,
         gateway,
         emailVerificationRequired: config.emailVerificationRequired,
+        onSecondPayment: (invoiceId) => deps.paymentJournal?.record({ kind: 'second_payment', invoiceId }),
+        ...(deps.regionalPricing
+          ? { quote: (planId, currency, at) => deps.regionalPricing!.quote(planId, currency, at) }
+          : {}),
         ...(config.accountEmail
-          ? { sendReminder: (reminder) => sendBillingRenewalReminder(config.accountEmail!, reminder) }
+          ? { sendReminder: (reminder) =>
+              inLanguage(accountInterfaceLanguage(config, reminder) ?? 'ru', () =>
+                sendBillingRenewalReminder(config.accountEmail!, reminder)) }
           : {}),
       });
       if (Object.values(result).some((count) => count > 0)) app.log.info(result, 'billing_renewal_run_completed');
@@ -611,6 +671,68 @@ function registerBillingRenewalScheduler(
     timer.unref();
   });
   return () => { if (timer) clearInterval(timer); };
+}
+
+/** Фоновые дела оплаты: продления и сообщения владельцу. */
+function registerBillingTimers(
+  app: FastifyInstance,
+  config: ServerConfig,
+  deps: Pick<RouteDeps, 'billingStore' | 'robokassaGateway' | 'paymentJournal' | 'regionalPricing'>,
+): () => void {
+  const stopRenewals = registerBillingRenewalScheduler(app, config, deps);
+  const stopAlerts = registerPaymentAlerts(app, deps);
+  const stopRateAlerts = registerRateAlerts(app, config, deps);
+  return () => {
+    stopRenewals();
+    stopAlerts();
+    stopRateAlerts();
+  };
+}
+
+/** B881: курсу нельзя верить или доллар подешевел — одно сообщение владельцу. */
+function registerRateAlerts(
+  app: FastifyInstance,
+  config: ServerConfig,
+  deps: Pick<RouteDeps, 'regionalPricing'>,
+): () => void {
+  const pricing = deps.regionalPricing;
+  if (!pricing) return () => undefined;
+  let timer: NodeJS.Timeout | undefined;
+  const run = async () => {
+    try {
+      for (const alert of pricing.pendingAlerts(new Date().toISOString())) {
+        if ((await notifyOwner(config, alert.text)).status === 'sent') alert.sent();
+      }
+    } catch (error) {
+      app.log.error({ errorName: error instanceof Error ? error.name : 'UnknownError' }, 'billing_rate_alert_failed');
+    }
+  };
+  app.addHook('onReady', async () => {
+    timer = setInterval(() => void run(), 60 * 60_000);
+    timer.unref();
+  });
+  return () => {
+    if (timer) clearInterval(timer);
+    pricing.close();
+  };
+}
+
+/** B875: досылка сообщений об оплатах и поиск брошенных счетов. */
+function registerPaymentAlerts(app: FastifyInstance, deps: Pick<RouteDeps, 'paymentJournal'>): () => void {
+  const journal = deps.paymentJournal;
+  if (!journal) return () => undefined;
+  journal.reportTo((error) =>
+    app.log.error({ errorName: error instanceof Error ? error.message.slice(0, 80) : 'UnknownError' }, 'payment_alert_failed'),
+  );
+  let timer: NodeJS.Timeout | undefined;
+  app.addHook('onReady', async () => {
+    timer = setInterval(() => void journal.tick(), 60_000);
+    timer.unref();
+  });
+  return () => {
+    if (timer) clearInterval(timer);
+    journal.close();
+  };
 }
 
 /** d01: шаги плана из «Что от вас ждут» на цепочке и таймауте Vertex письма. */
@@ -694,6 +816,25 @@ function closeOwnedCandidateRepos(
   if (!options.accountDeletionStore) deps.accountDeletionStore?.close();
 }
 
+/** Страницы сайта: цена на них — в валюте того, кто смотрит. */
+function registerPages(
+  app: FastifyInstance,
+  config: ServerConfig,
+  deps: RouteDeps,
+  serveStatic: boolean,
+  isSignedIn: (request: FastifyRequest) => boolean | Promise<boolean>,
+): Promise<void> {
+  const pricing = deps.regionalPricing;
+  return registerStaticDelivery(
+    app,
+    config,
+    serveStatic,
+    isSignedIn,
+    profilePhotoReader(config, deps.candidateStore),
+    pricing && createPageCurrency({ pricing, authService: deps.authService, config }),
+  );
+}
+
 export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
   const {
     config,
@@ -725,9 +866,9 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const ownedMarketSalaryEstimates = attachMarketSalaryStore(deps, options);
   const isSignedIn = signedInCheck(config, deps.authService, candidateStore);
   const app = await createFastifyBase(config, isSignedIn, logDestination, deps.authService.limitStore);
-  const stopBillingScheduler = registerBillingRenewalScheduler(app, config, deps);
+  const stopBillingTimers = registerBillingTimers(app, config, deps);
   app.addHook('onClose', () => {
-    stopBillingScheduler();
+    stopBillingTimers();
     deps.vacancyMechanics?.close();
     if (!options.bulkLlmRuntime) deps.bulkLlmRuntime?.close();
     services.titleParseStore.close();
@@ -741,6 +882,6 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
   await registerApiRoutes(app, deps);
   registerErrorHandler(app);
-  await registerStaticDelivery(app, config, serveStatic, isSignedIn, profilePhotoReader(config.databasePath, deps.candidateStore));
+  await registerPages(app, config, deps, serveStatic, isSignedIn);
   return app;
 }

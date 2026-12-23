@@ -1,3 +1,5 @@
+import { dayMonth, isRussianInterface } from '../../shared/i18n/dates';
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { B640CompanyPeoplePage, B640CompanyPerson, B640PersonMessage } from '../../shared/b640Companies';
@@ -30,8 +32,8 @@ const PEOPLE_VACANCY_LIMIT = 10;
 
 const COMPANY_RECIPIENT = 'vacancy:';
 
-const PLATFORM_MEMBER_EVIDENCE =
-  'Знаком с участником платформы — тот согласен представлять кандидатов';
+const platformMemberEvidence = (): string =>
+  t('Знаком с участником платформы — тот согласен представлять кандидатов');
 
 /** Prefix of a 1st-circle path whose recipient is the candidate's own contact, not a recruiter. */
 const OWN_CONTACT_PATH = 'circle-1:contact:';
@@ -69,7 +71,7 @@ export function circlePeople(
         name: path.recipient.fullName,
         roleTitle: path.recipient.roleTitle,
         evidence:
-          path.circle === 3 ? `Рекрутер вакансии «${vacancy.title}»` : (path.evidence[0] ?? null),
+          path.circle === 3 ? t('Рекрутер вакансии «{title}»', { title: vacancy.title }) : (path.evidence[0] ?? null),
         nextStep: path.nextStep,
         vacancyId,
         platformMember: false,
@@ -82,7 +84,7 @@ export function circlePeople(
         circle: 2,
         name: null,
         roleTitle: null,
-        evidence: PLATFORM_MEMBER_EVIDENCE,
+        evidence: platformMemberEvidence(),
         nextStep: 'ask_for_introduction',
         vacancyId,
         platformMember: true,
@@ -131,9 +133,13 @@ const DAY_MONTH = new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-d
 
 /** Строка «как связаны» у контакта без пояснения — его источник, как в макете v10b: «импорт контактов LinkedIn, 10.11». */
 export function contactSourceNote(source: Pick<B640ContactSource, 'source' | 'updatedAt'>): string {
-  if (source.source === 'manual') return 'добавлено вами';
+  if (source.source === 'manual') return t('добавлено вами');
   const at = new Date(source.updatedAt);
-  return Number.isNaN(at.getTime()) ? 'импорт контактов LinkedIn' : `импорт контактов LinkedIn, ${DAY_MONTH.format(at)}`;
+  return Number.isNaN(at.getTime())
+    ? t('импорт контактов LinkedIn')
+    : t('импорт контактов LinkedIn, {date}', {
+        date: isRussianInterface() ? DAY_MONTH.format(at) : dayMonth(at, 'short', 'Europe/Moscow'),
+      });
 }
 
 /**
@@ -191,7 +197,7 @@ function companyVacancies(
 }
 
 export function companyMissing(request: FastifyRequest, reply: FastifyReply): FastifyReply {
-  const message = 'Компания не найдена в текущей подборке.';
+  const message = t('Компания не найдена в текущей подборке.');
   return sendError(reply, request, 404, 'company_not_in_selection', message, false);
 }
 
@@ -226,7 +232,7 @@ async function getPeople(backgroundDeps: RouteDeps, request: FastifyRequest, rep
   if (!candidate) return reply;
   const parsed = peopleSchema.safeParse(request.query);
   if (!parsed.success) {
-    const message = 'Проверьте параметры списка людей.';
+    const message = t('Проверьте параметры списка людей.');
     return sendError(reply, request, 400, 'invalid_people_query', message, false);
   }
   const repository = connectionRepository(backgroundDeps, request, reply);

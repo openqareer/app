@@ -1,8 +1,10 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState, type ReactNode } from 'react';
 import type { QuestionnaireQuestion } from '../../../../shared/applicationQuestionnaire';
 import { Button } from '../kit';
-import { choiceValues, toggleChoice } from './model/choiceModel';
+import { choiceValues, optionText, toggleChoice } from './model/choiceModel';
 import { answerOf, type AnswerDraft } from './model/formModel';
+import { shownQuestionText } from './model/standardQuestion';
 
 /** Столько вариантов видно сразу; остальные открывает «Ещё N». */
 const SHORT = 3;
@@ -21,7 +23,7 @@ export interface InlineQuestionsProps {
 }
 
 function questionTitle(question: QuestionnaireQuestion): string {
-  return question.required ? `${question.text} *` : question.text;
+  return question.required ? `${shownQuestionText(question)} *` : shownQuestionText(question);
 }
 
 interface ItemProps {
@@ -38,7 +40,7 @@ function Chips({ question, value, onPick }: ItemProps & Pick<InlineQuestionsProp
   return (
     <li className="ap-q">
       <b>{questionTitle(question)}</b>
-      <div className="chips" role="group" aria-label={`Ваш ответ: ${question.text}`}>
+      <div className="chips" role="group" aria-label={t('Ваш ответ: {text}', { text: shownQuestionText(question) })}>
         {shown.map((option, index) => (
           <button
             className="chip"
@@ -48,12 +50,12 @@ function Chips({ question, value, onPick }: ItemProps & Pick<InlineQuestionsProp
             aria-pressed={picked.includes(option)}
             onClick={() => onPick(question.id, toggleChoice(question, value, option))}
           >
-            {option}
+            {optionText(option)}
           </button>
         ))}
         {rest > 0 ? (
           <button className="chip is-more" type="button" onClick={() => setAll(true)}>
-            {`Ещё ${rest}`}
+            {t('Ещё {rest}', { rest })}
           </button>
         ) : null}
       </div>
@@ -88,13 +90,13 @@ function TextItem({ question, value, invalid, field }: TextItemProps) {
       <span>{value}</span>
       <Button
         variant="quiet"
-        aria-label={`Изменить ответ: ${question.text}`}
+        aria-label={t('Изменить ответ: {text}', { text: shownQuestionText(question) })}
         onClick={() => {
           setEditing(true);
           window.requestAnimationFrame(() => document.getElementById(`qa-${question.id}`)?.focus());
         }}
       >
-        Изменить
+        {t('Изменить')}
       </Button>
     </li>
   );
@@ -110,8 +112,8 @@ export function InlineQuestions(props: InlineQuestionsProps) {
   return (
     <section className="lead" aria-labelledby="qb-title">
       <div className="ap-sec-h">
-        <h2 id="qb-title">Вопросы работодателя</h2>
-        {questions.some((question) => question.required) ? <span>* обязательные</span> : null}
+        <h2 id="qb-title">{t('Вопросы работодателя')}</h2>
+        {questions.some((question) => question.required) ? <span>{t('* обязательные')}</span> : null}
       </div>
       <ul className="ap-qs">
         {questions.map((question) =>

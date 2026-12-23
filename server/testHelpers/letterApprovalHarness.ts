@@ -68,10 +68,15 @@ export interface SetupOptions {
   readonly experienceFactRewriter?: PitchAppOptions['experienceFactRewriter'];
 }
 
+/** Движок тестов держит кластеры в памяти: убрать их — то же, что чистка пула. */
+export function removeVacancy(engine: unknown): void {
+  (engine as { clusters: VacancyCluster[] }).clusters = [];
+}
+
 export async function setup(role?: string, options: SetupOptions = {}) {
   // Вакансию тест может поменять после засева: движок держит этот же объект.
   const vacancy: VacancyCluster = { ...cluster, ...options.vacancy };
-  const { app, candidates, databasePath } = await createApp([vacancy], {
+  const { app, candidates, databasePath, multiSourceEngine } = await createApp([vacancy], {
     ...(options.billingEnforcement ? { billingEnforcement: true } : {}),
     ...(options.experienceFactRewriter ? { experienceFactRewriter: options.experienceFactRewriter } : {}),
     ...(options.coverLetterWriter ? { coverLetterWriter: options.coverLetterWriter } : {}),
@@ -117,6 +122,6 @@ export async function setup(role?: string, options: SetupOptions = {}) {
   const call = (method: 'GET' | 'PUT' | 'PATCH', url: string, payload?: object) => app.inject({
     method, url, headers: { cookie, origin: 'http://localhost:3000' }, ...(payload ? { payload } : {}),
   });
-  return { call, vacancy, candidates, candidateId, approve, readApproval, prepareResume, pitch, resumeDocuments, versions, linkedResume };
+  return { engine: multiSourceEngine, call, vacancy, candidates, candidateId, approve, readApproval, prepareResume, pitch, resumeDocuments, versions, linkedResume };
 }
 

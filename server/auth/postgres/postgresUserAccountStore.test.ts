@@ -8,6 +8,11 @@ import { AdminAccessStore } from '../adminAccessStore';
 import { describeAdminAccessContract } from '../adminAccessStore.contract';
 import { PostgresAdminAccessPersistence } from './postgresAdminAccessPersistence';
 import { describeEmailVerificationContract } from '../emailVerificationStore.contract';
+import { describeUserDirectoryContract } from '../userDirectory.contract';
+import { PostgresUserDirectory } from './postgresUserDirectory';
+import { AppCodeStore } from '../appCodeStore';
+import { describeAppCodeContract } from '../appCodeStore.contract';
+import { PostgresAppCodePersistence } from './postgresAppCodePersistence';
 import { PostgresEmailVerificationStore } from './postgresEmailVerificationStore';
 import { describeAccountOpsContract } from '../accountOpsStore.contract';
 import { PostgresAccountOpsStore } from './postgresAccountOpsStore';
@@ -48,6 +53,57 @@ describe('PostgreSQL: хранилища пользователей', () => {
         return id;
       },
       close: async () => undefined,
+    };
+  });
+
+  describeAppCodeContract('PostgreSQL', async () => {
+    const pool = await freshPool();
+    for (const id of ['u1', 'u2']) {
+      await pool.query(
+        `INSERT INTO users (id, username, role, password_salt, password_hash, is_test, created_at, updated_at)
+         VALUES ($1, $1, 'admin', 's', 'h', 0, 'now', 'now')`,
+        [id],
+      );
+    }
+    return {
+      store: new AppCodeStore({ persistence: new PostgresAppCodePersistence(pool) }),
+      countRows: async () => Number((await pool.query<{ n: number }>('SELECT COUNT(*)::int AS n FROM app_sign_in_codes'))[0]?.n),
+      rawRows: async () => JSON.stringify(await pool.query('SELECT * FROM app_sign_in_codes')),
+    };
+  });
+
+  describeUserDirectoryContract('PostgreSQL', async () => {
+    const pool = await freshPool();
+    return {
+      directory: new PostgresUserDirectory(pool),
+      addUser: async (user) => {
+        if (user.candidateId) {
+          await pool.query(
+            `INSERT INTO candidates (id, token_hash, data_class, locale, created_at, updated_at)
+             VALUES ($1, $1, 'synthetic', 'ru-RU', 'now', 'now')`,
+            [user.candidateId],
+          );
+        }
+        await pool.query(
+          `INSERT INTO users (id, username, role, password_salt, password_hash, is_test, candidate_id, created_at, updated_at)
+           VALUES ($1, $2, $3, 's', 'h', $4, $5, '2026-12-16T00:00:00.000Z', '2026-12-16T00:00:00.000Z')`,
+          [user.id, user.username, user.candidateId ? 'candidate' : 'admin', user.isTest ? 1 : 0, user.candidateId ?? null],
+        );
+      },
+      addAccountData: async (userId, candidateId) => {
+        const at = '2026-12-16T00:00:00.000Z';
+        await pool.query(
+          `INSERT INTO account_email_change_requests (candidate_id, user_id, current_email, new_email, code_hash, expires_at, last_sent_at)
+           VALUES ($1, $2, 'a@example.com', 'b@example.com', 'h', $3, $3)`,
+          [candidateId, userId, at],
+        );
+        await pool.query(
+          `INSERT INTO user_passkeys (id, user_id, credential_id, public_key, device_label, created_at)
+           VALUES ('k1', $1, 'cred', '\\x00', 'Mac', $2)`,
+          [userId, at],
+        );
+      },
+      removeUser: async (id) => void (await pool.query('DELETE FROM users WHERE id = $1', [id])),
     };
   });
 

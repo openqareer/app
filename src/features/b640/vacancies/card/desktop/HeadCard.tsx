@@ -1,3 +1,4 @@
+import { t } from '../../../../../../shared/i18n/t';
 import { useId } from 'react';
 import type { MatchedVacancyItem } from '../../../../coach/cabinetTypes';
 import type { ApplicationView } from '../../../../applications/applicationsApi';
@@ -6,6 +7,7 @@ import { Icon, Link } from '../../../kit';
 import { buildNodePath } from '../../../routes';
 import { NO_COMPANY } from '../../companyPath';
 import { isoRowDate, rowDate, rowFormat, rowGeo } from '../../format';
+import { CityPick } from '../CityPick';
 import { onlyArea } from '../Head';
 import type { useSave } from '../useSave';
 import type { ComposeAction } from '../waysModel';
@@ -64,7 +66,7 @@ export function Ways(props: {
   const Heading = props.phone ? 'h2' : 'h3';
   return (
     <section className="vc2-ways" aria-labelledby={headId}>
-      <Heading id={headId}>Как откликнуться</Heading>
+      <Heading id={headId}>{t('Как откликнуться')}</Heading>
       <ul>
         {props.ways.map((way) => (
           <li key={way.id} className={way.primary ? 'is-next' : undefined}>
@@ -89,21 +91,33 @@ function Applied({ application }: { readonly application: ApplicationView }) {
     <div className="vc2-applied">
       <span className="vc2-pill">
         <Icon name="check" />
-        {date ? `Откликнулись ${date}` : 'Откликнулись'}
+        {date ? t('Откликнулись {date}', { date }) : t('Откликнулись')}
       </span>
       <Link className="btn vc2-line" to={buildNodePath('o01c', { responseId: application.id })}>
-        Открыть отклик
+        {t('Открыть отклик')}
       </Link>
     </div>
   );
 }
 
 /** «Москва, гибрид · 27.11»; у удалёнки с чужими странами — «Удалённо · только …». */
-function placeLine(item: MatchedVacancyItem, countryRisk: boolean): string {
+function PlaceLine({ item, countryRisk }: { item: MatchedVacancyItem; countryRisk: boolean }) {
   const area = countryRisk ? onlyArea(rowGeo(item)) : rowGeo(item);
-  const geo = isEuOnly(item.cluster.remoteScope) ? 'Удалённо · только из ЕС' : area;
-  const format = geo.startsWith('Удалённо') ? '' : rowFormat(item).toLocaleLowerCase('ru');
-  return [[geo, format].filter(Boolean).join(', '), rowDate(item)].filter(Boolean).join(' · ');
+  const geo = isEuOnly(item.cluster.remoteScope) ? t('Удалённо · только из ЕС') : area;
+  const remote = isEuOnly(item.cluster.remoteScope) || geo.startsWith(t('Удалённо'));
+  const format = remote ? '' : rowFormat(item).toLocaleLowerCase('ru');
+  const date = rowDate(item);
+  const places = remote ? undefined : item.cluster.places;
+  if (!places) {
+    return <>{[[geo, format].filter(Boolean).join(', '), date].filter(Boolean).join(' · ')}</>;
+  }
+  return (
+    <>
+      <CityPick vacancyId={item.cluster.id} places={places} />
+      {format ? `, ${format}` : ''}
+      {date ? ` · ${date}` : ''}
+    </>
+  );
 }
 
 export interface HeadCardProps {
@@ -130,7 +144,7 @@ function Tools({ item, vacancyId, save }: Pick<HeadCardProps, 'item' | 'vacancyI
           className="vc2-ib vc2-save"
           type="button"
           aria-pressed={button.saved}
-          aria-label="Сохранить вакансию"
+          aria-label={t('Сохранить вакансию')}
           aria-busy={button.busy || undefined}
           disabled={button.busy}
           onClick={button.onToggle}
@@ -156,7 +170,7 @@ export function HeadCard(props: HeadCardProps) {
           <p className="vc2-co">
             {companyPath ? <Link to={companyPath}>{company}</Link> : company}
             {' · '}
-            {placeLine(item, risk !== undefined)}
+            <PlaceLine item={item} countryRisk={risk !== undefined} />
           </p>
         </div>
         {props.phoneMoney === undefined ? tools : <TopbarSlot>{tools}</TopbarSlot>}
@@ -172,7 +186,7 @@ export function HeadCard(props: HeadCardProps) {
           {risk}
         </p>
       ) : null}
-      {save.failed ? <ErrorRow text="Не удалось сохранить." onRetry={save.retry} /> : null}
+      {save.failed ? <ErrorRow text={t('Не удалось сохранить.')} onRetry={save.retry} /> : null}
       {applied ? (
         <Applied application={applied} />
       ) : props.phoneMoney === undefined ? (

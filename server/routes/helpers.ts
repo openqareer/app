@@ -1,9 +1,15 @@
+import { t } from '../../shared/i18n/t';
 import { timingSafeEqual } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
 import { SESSION_IDLE_DAYS, type AuthPrincipal, type SessionAuth } from '../auth/authService';
 import { cabinetB640Features } from '../auth/cabinetB640Access';
+import { warmAccount } from '../billing/accountContext';
+import type { AccountBoundBilling } from '../billing/accountBoundBilling';
+import { type BillingStore, sqliteBillingStore } from '../billing/billingStore';
 import type { ServerConfig } from '../config';
+import { accountInterfaceLanguage } from '../i18n/interfaceLanguageAccess';
+import { setRequestLanguage } from '../i18n/requestLanguage';
 import type { CandidateIdentity, CandidateStore } from '../data/candidateStore';
 import type { RouteDeps } from './deps';
 
@@ -96,7 +102,7 @@ export function csrfError(request: FastifyRequest, reply: FastifyReply): Fastify
     request,
     403,
     'origin_not_allowed',
-    'Запрос отклонён: источник страницы не подтверждён.',
+    t('Запрос отклонён: источник страницы не подтверждён.'),
     false,
   );
 }
@@ -153,7 +159,10 @@ export async function authenticateSession(
   config: ServerConfig,
 ): Promise<AuthPrincipal | null> {
   const sessionToken = extractSessionToken(request, config);
-  return await authService.authenticate(sessionToken);
+  const principal = await authService.authenticate(sessionToken);
+  const language = principal && accountInterfaceLanguage(config, principal);
+  if (language) setRequestLanguage(request, language);
+  return principal;
 }
 
 export async function authenticateCandidate(
@@ -190,28 +199,70 @@ export async function authenticateCandidateSession(
   const sessionCandidate = principal?.candidate ?? null;
   const candidate = bearerCandidate ?? sessionCandidate;
   if (!candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
+  await warmAccount(candidate.id);
   return { candidate, principal };
 }
 
-/** Stop every candidate AI boundary at the server when the stored account is Free. */
-export function candidateHasLlmAccess(
-  deps: Partial<Pick<RouteDeps, 'config' | 'billingRepository'>>,
-  candidateId: string,
-): boolean {
-  if (deps.config?.billingEnforcement !== true) return true;
-  return deps.billingRepository?.canCandidateUseLlm(candidateId, new Date().toISOString()) ?? false;
+type AccountDeps = Partial<Pick<RouteDeps, 'config' | 'billingRepository' | 'billingStore'>>;
+
+const wrappedStores = new WeakMap<object, BillingStore>();
+
+/** Хранилище денег запроса: заданное приложением, иначе обёртка над SQLite-репозиторием (тесты, без PostgreSQL). */
+export function moneyStore(deps: AccountDeps): BillingStore | undefined {
+  if (deps.billingStore) return deps.billingStore;
+  const repository = deps.billingRepository;
+  if (!repository) return undefined;
+  const known = wrappedStores.get(repository);
+  if (known) return known;
+  const created = sqliteBillingStore(repository);
+  wrappedStores.set(repository, created);
+  return created;
 }
 
-/** Without billing enforcement every candidate gets the paid behaviour, as with LLM access. */
-export function candidatePlan(
-  deps: Partial<Pick<RouteDeps, 'config' | 'billingRepository'>>,
+/**
+ * Квоты, лестница и консультации на аккаунте, прочитанном один раз за запрос из хранилища денег
+ * (SQLite или PostgreSQL). `undefined` — счётчиков нет (база `:memory:`).
+ */
+export async function billingFor(
+  deps: AccountDeps,
   candidateId: string,
-): 'free' | 'basic' | 'pro' | 'max' {
-  if (deps.config?.billingEnforcement !== true || !deps.billingRepository) return 'pro';
-  return deps.billingRepository.getEffectivePlanForCandidate(candidateId, new Date().toISOString());
+  now: string,
+): Promise<AccountBoundBilling | undefined> {
+  const { billingRepository } = deps;
+  const store = moneyStore(deps);
+  if (!billingRepository || !store) return undefined;
+  return billingRepository.withAccount(await store.accountOfCandidate(candidateId, now));
+}
+
+/**
+ * Stop every candidate AI boundary at the server when the stored account is Free.
+ * Асинхронна: вызывающий обязан `await` — Promise в условии всегда истинен и открыл бы платное всем.
+ */
+export async function candidateHasLlmAccess(deps: AccountDeps, candidateId: string): Promise<boolean> {
+  if (deps.config?.billingEnforcement !== true) return true;
+  const store = moneyStore(deps);
+  if (!store) return false;
+  return (await store.accountOfCandidate(candidateId, new Date().toISOString()))?.llmAccess ?? false;
+}
+
+/** Записанный тариф аккаунта независимо от включённого биллинга; `undefined` — хранилища денег нет. */
+export async function storedPlan(deps: AccountDeps, candidateId: string): Promise<'free' | 'basic' | 'pro' | 'max' | undefined> {
+  const store = moneyStore(deps);
+  if (!store) return undefined;
+  return (await store.accountOfCandidate(candidateId, new Date().toISOString()))?.plan ?? 'free';
+}
+
+/**
+ * Without billing enforcement every candidate gets the paid behaviour, as with LLM access.
+ * Асинхронна: см. `candidateHasLlmAccess`.
+ */
+export async function candidatePlan(deps: AccountDeps, candidateId: string): Promise<'free' | 'basic' | 'pro' | 'max'> {
+  const store = moneyStore(deps);
+  if (deps.config?.billingEnforcement !== true || !store) return 'pro';
+  return (await store.accountOfCandidate(candidateId, new Date().toISOString()))?.plan ?? 'free';
 }
 
 export function requireVerifiedEmail(
@@ -225,7 +276,7 @@ export function requireVerifiedEmail(
     request,
     403,
     'email_unverified',
-    'Подтвердите email, чтобы открыть кабинет.',
+    t('Подтвердите email, чтобы открыть кабинет.'),
     false,
   );
   return false;
@@ -233,8 +284,9 @@ export function requireVerifiedEmail(
 
 export function publicPrincipal(
   principal: AuthPrincipal,
-  config: Pick<ServerConfig, 'cabinetB640Usernames'>,
+  config: Pick<ServerConfig, 'cabinetB640Usernames' | 'englishUsernames'>,
 ) {
+  const interfaceLanguage = accountInterfaceLanguage(config, principal);
   return {
     username: principal.username,
     email: principal.email,
@@ -243,6 +295,7 @@ export function publicPrincipal(
     isTest: principal.isTest,
     candidateId: principal.candidate?.id ?? null,
     features: cabinetB640Features(config, principal),
+    ...(interfaceLanguage ? { interfaceLanguage } : {}),
     ...(principal.emailVerified === undefined ? {} : { emailVerified: principal.emailVerified }),
     ...(principal.emailVerified === false
       ? {
@@ -270,7 +323,7 @@ export function hasPreviewAccess(request: FastifyRequest, expectedToken: string)
 export function previewAuth(expectedToken: string) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply | void> => {
     if (!hasPreviewAccess(request, expectedToken)) {
-      return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+      return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
     }
   };
 }

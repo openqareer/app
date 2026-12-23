@@ -3,6 +3,7 @@ import {
   SECTION_DELIMITERS,
   sectionLookahead,
 } from './resumeParserConstants';
+import { readsAsHeadline } from './resumeHeadline';
 import { residenceFromResume } from './resumeResidence';
 import {
   joinWrappedLines,
@@ -154,7 +155,6 @@ export function parseResumeContent(rawText: string): ParsedResume {
 
   const contact = extractContacts(cleanText);
   const fullName = extractFullName(preambleLines.length > 0 ? preambleLines : lines, cleanText);
-  const targetRole = extractTargetRole(preambleLines.length > 0 ? preambleLines : lines, cleanText, fullName);
 
   const aboutRaw =
     sections.get('summary') ||
@@ -173,6 +173,11 @@ export function parseResumeContent(rawText: string): ParsedResume {
     sections.get('work experience') ||
     sections.get('professional experience');
   const experience = extractExperience(expRaw ?? (sections.size <= 2 ? cleanText : ''));
+  const targetRole = extractTargetRole(
+    preambleLines.length > 0 ? preambleLines : lines,
+    cleanText,
+    { fullName, hasExperience: experience.length > 0 },
+  );
 
   const skillsRaw = [
     sections.get('top skills'),
@@ -385,7 +390,40 @@ function headlineRole(line: string): string {
   return role.length > 2 ? role : line.trim();
 }
 
-function extractTargetRole(lines: string[], text: string, fullName?: string): string | undefined {
+/** Строка сразу под именем — если это не контакты, не пол и не заголовок раздела. */
+function headlineUnderName(
+  lines: string[],
+  fullName: string | undefined,
+  hasExperience: boolean,
+): string | undefined {
+  if (!fullName) return undefined;
+  const nameIndex = lines.findIndex((l) => l.trim() === fullName.trim());
+  if (nameIndex === -1) return undefined;
+  for (let k = nameIndex + 1; k < Math.min(lines.length, nameIndex + 4); k++) {
+    const nextLine = lines[k].trim();
+    const lower = nextLine.toLowerCase();
+    if (
+      !SECTION_DELIMITERS.some((d) => d.toLowerCase() === lower) &&
+      readsAsHeadline(nextLine, hasExperience) &&
+      !lower.includes('linkedin.com') &&
+      !lower.includes('@') &&
+      !lower.includes('∙') &&
+      !lower.startsWith('+') &&
+      !/^(?:мужчина|женщина|man|woman)/iu.test(nextLine) &&
+      nextLine.length > 3 &&
+      nextLine.length < 150
+    ) {
+      return headlineRole(nextLine);
+    }
+  }
+  return undefined;
+}
+
+function extractTargetRole(
+  lines: string[],
+  text: string,
+  { fullName, hasExperience }: { fullName?: string; hasExperience: boolean },
+): string | undefined {
   const roleLabelMatch = text.match(
     /(?:Желаемая должность и зарплата|Желаемая должность|Должность|Target role|Position|Title):\s*([^\n]+)|(?:Желаемая должность и зарплата|Желаемая должность)\s*\n+([^\n]+)/iu,
   );
@@ -397,32 +435,13 @@ function extractTargetRole(lines: string[], text: string, fullName?: string): st
     if (matched.length > 2) return matched;
   }
 
-  // If fullName is known, search the lines right after fullName
-  if (fullName) {
-    const nameIndex = lines.findIndex((l) => l.trim() === fullName.trim());
-    if (nameIndex !== -1 && nameIndex + 1 < lines.length) {
-      for (let k = nameIndex + 1; k < Math.min(lines.length, nameIndex + 4); k++) {
-        const nextLine = lines[k].trim();
-        const lower = nextLine.toLowerCase();
-        if (
-          !SECTION_DELIMITERS.some((d) => d.toLowerCase() === lower) &&
-          !lower.includes('linkedin.com') &&
-          !lower.includes('@') &&
-          !lower.includes('∙') &&
-          !lower.startsWith('+') &&
-          !/^(?:мужчина|женщина|man|woman)/iu.test(nextLine) &&
-          nextLine.length > 3 &&
-          nextLine.length < 150
-        ) {
-          return headlineRole(nextLine);
-        }
-      }
-    }
-  }
+  const underName = headlineUnderName(lines, fullName, hasExperience);
+  if (underName) return underName;
 
   // Look for headline line right after name or before summary
   for (let i = 0; i < Math.min(lines.length, 25); i++) {
     const line = lines[i];
+    if (!readsAsHeadline(line, hasExperience)) continue;
     if (line.includes('|') && line.length < 120 && !line.includes('@') && !line.includes('linkedin.com')) {
       return headlineRole(line);
     }

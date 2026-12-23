@@ -1,7 +1,8 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { BILLING_PLANS } from './billingPlans';
-import type { BillingInvoice, ReserveCheckoutResult } from './sqliteBillingRepository';
+import type { ApplyPaymentResult, BillingInvoice, BillingSubscription } from './sqliteBillingRepository';
 import type { AuthPrincipal } from '../auth/authTypes';
 import type { RouteDeps } from '../routes/deps';
 import {
@@ -11,7 +12,13 @@ import {
   sendError,
   withDeps,
 } from '../routes/helpers';
+import type { PaymentRejection } from './paymentEventStore';
 import { receiptPeriods } from './receiptPeriods';
+import { rememberedCurrency } from './pageCurrency';
+import type { PaidPlanId } from './robokassaGateway';
+import type { BillingStore, CheckoutReservation } from './billingStore';
+import type { PriceQuote } from './regionalPricing';
+import { TARIFF_PRICES, type PriceCurrency } from '../../shared/tariffPrices';
 
 const checkoutSchema = z
   .object({
@@ -27,14 +34,71 @@ const cursorSchema = z
   .strict();
 const invoiceParamsSchema = z.object({ invoiceId: z.coerce.number().int().positive() }).strict();
 
+function accountCurrency(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  principal: AuthPrincipal,
+  now: string,
+): PriceCurrency {
+  return (
+    deps.regionalPricing?.currencyFor(
+      {
+        userId: principal.userId,
+        candidateId: principal.candidate?.id ?? null,
+        readOnly: principal.impersonatedBy !== undefined,
+      },
+      request.ip,
+      now,
+      rememberedCurrency(request, deps.config.dataEncryptionKey),
+      request.headers['accept-language'] ?? null,
+    ) ?? 'RUB'
+  );
+}
+
+/**
+ * Сумма счёта; `null` — долларовую цену сейчас не перевести в рубли. Без курса повтор по
+ * уже выставленному счёту берёт его сумму.
+ */
+async function checkoutQuote(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  principal: AuthPrincipal,
+  planId: PaidPlanId,
+  idempotencyKey: string,
+): Promise<PriceQuote | null> {
+  const now = new Date().toISOString();
+  const currency = accountCurrency(deps, request, principal, now);
+  if (deps.regionalPricing) {
+    return (
+      deps.regionalPricing.quote(planId, currency, now) ??
+      await deps.billingStore?.checkoutPriceByKey(principal.userId, idempotencyKey) ??
+      null
+    );
+  }
+  const priceMinor = TARIFF_PRICES[planId].RUB;
+  return { currency: 'RUB', priceMinor, amountKopecks: priceMinor, fxRate: null, fxRateDate: null };
+}
+
+function rateUnavailable(request: FastifyRequest, reply: FastifyReply) {
+  request.log.error('billing_fx_rate_unavailable');
+  return sendError(
+    reply,
+    request,
+    503,
+    'billing_checkout_failed',
+    t('Не удалось создать ссылку на оплату.'),
+    true,
+  );
+}
+
 async function billingPrincipal(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const principal = await authenticateSession(request, deps.authService, deps.config);
   if (!principal || principal.role !== 'candidate' || !principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   if (deps.config.emailVerificationRequired === true && principal.emailVerified === false) {
-    sendError(reply, request, 403, 'email_unverified', 'Подтвердите email перед оплатой.', false);
+    sendError(reply, request, 403, 'email_unverified', t('Подтвердите email перед оплатой.'), false);
     return null;
   }
   return principal;
@@ -46,6 +110,8 @@ function checkoutView(invoice: BillingInvoice) {
     planId: invoice.planId,
     amountKopecks: invoice.amountKopecks,
     currency: 'RUB' as const,
+    priceCurrency: invoice.priceCurrency,
+    priceMinor: invoice.priceMinor,
     status: invoice.status,
     autoRenew: invoice.autoRenewOptIn,
     paymentUrl: invoice.paymentUrl,
@@ -57,32 +123,57 @@ function checkoutResourceUrl(invoiceId: number): string {
   return `/api/v1/candidate/billing/checkouts/${invoiceId}`;
 }
 
-function checkoutConflict(
-  repository: NonNullable<RouteDeps['billingRepository']>,
-  userId: string,
-  idempotencyKey: string,
-  planId: (typeof BILLING_PLANS)[keyof typeof BILLING_PLANS]['id'],
-): { code: string; message: string; retryable: boolean } | null {
-  const idempotentReplay = repository.hasCheckoutForIdempotencyKey(userId, idempotencyKey);
-  if (idempotentReplay) return null;
-  if (repository.hasUnresolvedPayment(userId)) {
-    return {
-      code: 'billing_payment_processing',
-      message: 'Дождитесь подтверждения текущего платежа.',
-      retryable: true,
-    };
+/** Уже существующий счёт: тот же ответ, что и при повторе ключа. */
+function sendCheckout(request: FastifyRequest, reply: FastifyReply, invoice: BillingInvoice) {
+  return reply
+    .code(200)
+    .header('Location', checkoutResourceUrl(invoice.invoiceId))
+    .send({ data: checkoutView(invoice), meta: { requestId: request.id } });
+}
+
+/** Без автоплатежей тот же тариф продлевают сами: за 7 дней до конца срока. */
+const EARLY_RENEWAL_MS = 7 * 24 * 60 * 60_000;
+
+interface CheckoutRefusal {
+  readonly code: string;
+  readonly message: string;
+  readonly retryable: boolean;
+  readonly details?: Record<string, unknown>;
+}
+
+const notUpgradeRefusal = (): CheckoutRefusal => ({
+  code: 'billing_plan_not_upgrade',
+  message: t('Вы уже используете этот тариф или выше.'),
+  retryable: false,
+});
+
+function isNotUpgrade(subscription: BillingSubscription | null, planId: PaidPlanId, now: Date): boolean {
+  if (!subscription) return false;
+  if (subscription.planId === planId) {
+    if (subscription.status === 'past_due') return false;
+    const left = Date.parse(subscription.currentPeriodEndsAt) - now.getTime();
+    if (!subscription.autoRenew && left <= EARLY_RENEWAL_MS) return false;
   }
-  const subscription = repository.getSubscription(userId, new Date().toISOString());
-  if (!subscription) return null;
-  if (subscription.status === 'past_due' && subscription.planId === planId) return null;
-  const planRank = { basic: 0, pro: 1, max: 2 } as const;
-  return planRank[planId] <= planRank[subscription.planId]
-    ? {
-        code: 'billing_plan_not_upgrade',
-        message: 'Вы уже используете этот тариф или выше.',
-        retryable: false,
-      }
-    : null;
+  return BILLING_PLANS[planId].amountKopecks <= BILLING_PLANS[subscription.planId].amountKopecks;
+}
+
+const processingRefusal = (): CheckoutRefusal => ({
+  code: 'billing_payment_processing',
+  message: t('Дождитесь подтверждения текущего платежа.'),
+  retryable: true,
+});
+
+async function unresolvedRefusal(
+  repository: BillingStore,
+  userId: string,
+  now: Date,
+): Promise<CheckoutRefusal | null> {
+  const open = await repository.openPayment(userId, now.toISOString());
+  if (!open) return null;
+  return {
+    ...processingRefusal(),
+    ...(open.paymentUrl ? { details: { paymentUrl: open.paymentUrl } } : {}),
+  };
 }
 
 async function createReservedCheckout(
@@ -93,32 +184,34 @@ async function createReservedCheckout(
   plan: (typeof BILLING_PLANS)[keyof typeof BILLING_PLANS],
   invoice: BillingInvoice,
 ) {
-  const repository = deps.billingRepository;
+  const repository = deps.billingStore;
   if (!repository || !deps.robokassaGateway) {
     return sendError(
       reply,
       request,
       503,
       'billing_unavailable',
-      'Оплата временно недоступна.',
+      t('Оплата временно недоступна.'),
       true,
     );
   }
   try {
     const saved = await saveProviderCheckout(deps, repository, principal, plan, invoice);
+    deps.paymentJournal?.record({ kind: 'created', invoiceId: saved.invoiceId });
     return reply
       .code(201)
       .header('Location', checkoutResourceUrl(saved.invoiceId))
       .send({ data: checkoutView(saved), meta: { requestId: request.id } });
   } catch {
-    repository.markCheckoutFailed(invoice.invoiceId, new Date().toISOString());
+    await repository.markCheckoutFailed(invoice.invoiceId, new Date().toISOString());
+    deps.paymentJournal?.record({ kind: 'gateway_failed', invoiceId: invoice.invoiceId });
     request.log.error({ invoiceId: invoice.invoiceId }, 'billing_checkout_failed');
     return sendError(
       reply,
       request,
       503,
       'billing_checkout_failed',
-      'Не удалось создать ссылку на оплату.',
+      t('Не удалось создать ссылку на оплату.'),
       true,
     );
   }
@@ -126,7 +219,7 @@ async function createReservedCheckout(
 
 async function saveProviderCheckout(
   deps: RouteDeps,
-  repository: NonNullable<RouteDeps['billingRepository']>,
+  repository: BillingStore,
   principal: AuthPrincipal,
   plan: (typeof BILLING_PLANS)[keyof typeof BILLING_PLANS],
   invoice: BillingInvoice,
@@ -141,14 +234,14 @@ async function saveProviderCheckout(
         ? ((await deps.authService.getUser?.(principal.userId))?.email ?? null)
         : null,
     planId: plan.id,
-    amountKopecks: plan.amountKopecks,
+    amountKopecks: invoice.amountKopecks,
     autoRenew: invoice.autoRenewOptIn,
   });
   if (created.invoiceId !== invoice.invoiceId || !isRobokassaPaymentUrl(created.paymentUrl)) {
     throw new Error('robokassa_checkout_response_invalid');
   }
-  repository.setCheckoutUrl(created.invoiceId, created.paymentUrl, new Date().toISOString());
-  const saved = repository.getInvoice(created.invoiceId);
+  await repository.setCheckoutUrl(created.invoiceId, created.paymentUrl, new Date().toISOString());
+  const saved = await repository.getInvoice(created.invoiceId);
   if (!saved) throw new Error('billing_invoice_missing_after_checkout');
   return saved;
 }
@@ -160,24 +253,27 @@ async function handleGetBillingSummary(
 ) {
   const principal = await billingPrincipal(deps, request, reply);
   if (!principal) return;
-  if (!deps.billingRepository) {
+  if (!deps.billingStore) {
     return sendError(
       reply,
       request,
       503,
       'billing_unavailable',
-      'Управление тарифом временно недоступно.',
+      t('Управление тарифом временно недоступно.'),
       true,
     );
   }
-  const subscription = deps.billingRepository.getSubscription(
+  const subscription = await deps.billingStore.getSubscription(
     principal.userId,
     new Date().toISOString(),
   );
-  const currentPlan = deps.billingRepository.getEffectivePlan(principal.userId, new Date().toISOString());
+  const currentPlan = await deps.billingStore.getEffectivePlan(principal.userId, new Date().toISOString());
+  const priceCurrency = accountCurrency(deps, request, principal, new Date().toISOString());
   return reply.send({
     data: {
       currentPlan,
+      // Кабинет обещает автопродление только по этому признаку.
+      recurringApproved: deps.robokassaGateway?.recurringApproved === true,
       subscription: subscription
         ? {
             status: subscription.status,
@@ -186,7 +282,13 @@ async function handleGetBillingSummary(
             autoRenew: subscription.autoRenew,
           }
         : null,
-      plans: Object.values(BILLING_PLANS),
+      // Цена для показа — в валюте аккаунта; `amountKopecks` остаётся рублёвой ценой тарифа.
+      priceCurrency,
+      plans: Object.values(BILLING_PLANS).map((plan) => ({
+        ...plan,
+        priceCurrency,
+        priceMinor: TARIFF_PRICES[plan.id][priceCurrency],
+      })),
     },
     meta: { requestId: request.id },
   });
@@ -195,13 +297,13 @@ async function handleGetBillingSummary(
 async function handleGetCheckout(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const principal = await billingPrincipal(deps, request, reply);
   if (!principal) return;
-  if (!deps.billingRepository) {
+  if (!deps.billingStore) {
     return sendError(
       reply,
       request,
       503,
       'billing_unavailable',
-      'Состояние оплаты временно недоступно.',
+      t('Состояние оплаты временно недоступно.'),
       true,
     );
   }
@@ -212,12 +314,12 @@ async function handleGetCheckout(deps: RouteDeps, request: FastifyRequest, reply
       request,
       400,
       'billing_invoice_id_invalid',
-      'Проверьте номер заказа.',
+      t('Проверьте номер заказа.'),
       false,
     );
-  const invoice = deps.billingRepository.getInvoiceForUser(principal.userId, parsed.data.invoiceId);
+  const invoice = await deps.billingStore.getInvoiceForUser(principal.userId, parsed.data.invoiceId);
   if (!invoice)
-    return sendError(reply, request, 404, 'billing_checkout_not_found', 'Заказ не найден.', false);
+    return sendError(reply, request, 404, 'billing_checkout_not_found', t('Заказ не найден.'), false);
   return reply.send({ data: checkoutView(invoice), meta: { requestId: request.id } });
 }
 
@@ -236,7 +338,7 @@ function parseCheckoutIdempotencyKey(request: FastifyRequest, reply: FastifyRepl
     request,
     400,
     'idempotency_key_required',
-    'Передайте корректный Idempotency-Key.',
+    t('Передайте корректный Idempotency-Key.'),
     false,
   );
   return null;
@@ -250,10 +352,47 @@ function parseCheckoutBody(request: FastifyRequest, reply: FastifyReply) {
     request,
     400,
     'billing_checkout_invalid',
-    'Выберите доступный платный тариф.',
+    t('Выберите доступный платный тариф.'),
     false,
   );
   return null;
+}
+
+/** Отказ или уже открытая ссылка вместо нового счёта; повтор своего ключа идёт дальше. */
+async function answerBeforeReserve(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  repository: BillingStore,
+  input: {
+    readonly userId: string;
+    readonly plan: (typeof BILLING_PLANS)[keyof typeof BILLING_PLANS];
+    readonly idempotencyKey: string;
+    readonly autoRenew: boolean;
+    readonly testMode: boolean;
+    readonly price: PriceQuote;
+  },
+  // Именно boolean: `reply` — thenable, `await` на нём дал бы undefined и счёт создавался бы дальше.
+): Promise<boolean> {
+  const { userId, plan } = input;
+  if (await repository.hasCheckoutForIdempotencyKey(userId, input.idempotencyKey)) return false;
+  const now = new Date();
+  const subscription = await repository.getSubscription(userId, now.toISOString());
+  let refusal = isNotUpgrade(subscription, plan.id, now) ? notUpgradeRefusal() : null;
+  if (!refusal && !input.autoRenew) {
+    const open = await repository.findOpenCheckout(userId, plan.id, input.price, input.testMode);
+    if (open) {
+      sendCheckout(request, reply, open);
+      return true;
+    }
+  }
+  refusal ??= await unresolvedRefusal(repository, userId, now);
+  if (refusal) sendRefusal(request, reply, refusal);
+  return Boolean(refusal);
+}
+
+function sendRefusal(request: FastifyRequest, reply: FastifyReply, refusal: CheckoutRefusal) {
+  const { code, message, retryable, details } = refusal;
+  return sendError(reply, request, 409, code, message, retryable, undefined, details);
 }
 
 async function handleCreateCheckout(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
@@ -264,7 +403,7 @@ async function handleCreateCheckout(deps: RouteDeps, request: FastifyRequest, re
   if (!idempotencyKey) return;
   const checkout = parseCheckoutBody(request, reply);
   if (!checkout) return;
-  const repository = deps.billingRepository;
+  const repository = deps.billingStore;
   const gateway = deps.robokassaGateway;
   if (!repository || !gateway) {
     return sendError(
@@ -272,22 +411,37 @@ async function handleCreateCheckout(deps: RouteDeps, request: FastifyRequest, re
       request,
       503,
       'billing_unavailable',
-      'Оплата временно недоступна.',
+      t('Оплата временно недоступна.'),
       true,
     );
   }
+  if (checkout.autoRenew && !gateway.recurringApproved) {
+    return sendError(
+      reply,
+      request,
+      409,
+      'billing_auto_renew_unavailable',
+      t('Автопродление пока недоступно. Оплатите тариф на месяц.'),
+      false,
+    );
+  }
   const plan = BILLING_PLANS[checkout.planId];
-  const conflict = checkoutConflict(repository, principal.userId, idempotencyKey, plan.id);
-  if (conflict)
-    return sendError(reply, request, 409, conflict.code, conflict.message, conflict.retryable);
-  const reservation = repository.reserveCheckout({
+  const price = await checkoutQuote(deps, request, principal, plan.id, idempotencyKey);
+  if (!price) return rateUnavailable(request, reply);
+  const answered = await answerBeforeReserve(request, reply, repository, {
+    userId: principal.userId, plan, idempotencyKey, autoRenew: checkout.autoRenew, testMode: gateway.testMode, price,
+  });
+  if (answered) return reply;
+  const reservation = await repository.reserveCheckout({
     userId: principal.userId,
     planId: plan.id,
-    amountKopecks: plan.amountKopecks,
+    amountKopecks: price.amountKopecks,
+    price,
     autoRenewOptIn: checkout.autoRenew,
     idempotencyKey,
     testMode: gateway.testMode,
     now: new Date().toISOString(),
+    refuses: (current) => isNotUpgrade(current, plan.id, new Date()),
   });
   return respondToCheckoutReservation(deps, request, reply, principal, plan, reservation);
 }
@@ -298,15 +452,21 @@ async function respondToCheckoutReservation(
   reply: FastifyReply,
   principal: AuthPrincipal,
   plan: (typeof BILLING_PLANS)[keyof typeof BILLING_PLANS],
-  reservation: ReserveCheckoutResult,
+  reservation: CheckoutReservation,
 ) {
+  if (reservation.kind === 'refused') return sendRefusal(request, reply, notUpgradeRefusal());
+  if (reservation.kind === 'unresolved') {
+    // Счёт успели создать между проверкой и записью.
+    const refusal = deps.billingStore && (await unresolvedRefusal(deps.billingStore, principal.userId, new Date()));
+    return sendRefusal(request, reply, refusal || processingRefusal());
+  }
   if (reservation.kind === 'conflict') {
     return sendError(
       reply,
       request,
       409,
       'idempotency_key_reused',
-      'Этот ключ уже использован для другого тарифа.',
+      t('Этот ключ уже использован для другого тарифа.'),
       false,
     );
   }
@@ -316,7 +476,7 @@ async function respondToCheckoutReservation(
       request,
       409,
       'checkout_in_progress',
-      'Создание ссылки на оплату ещё выполняется.',
+      t('Создание ссылки на оплату ещё выполняется.'),
       true,
     );
   }
@@ -327,14 +487,11 @@ async function respondToCheckoutReservation(
         request,
         409,
         'checkout_failed_retry_new_key',
-        'Оплата не началась. Создайте новый заказ.',
+        t('Оплата не началась. Создайте новый заказ.'),
         false,
       );
     }
-    return reply
-      .code(200)
-      .header('Location', checkoutResourceUrl(reservation.invoice.invoiceId))
-      .send({ data: checkoutView(reservation.invoice), meta: { requestId: request.id } });
+    return sendCheckout(request, reply, reservation.invoice);
   }
 
   return createReservedCheckout(deps, request, reply, principal, plan, reservation.invoice);
@@ -343,13 +500,13 @@ async function respondToCheckoutReservation(
 async function handleListReceipts(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const principal = await billingPrincipal(deps, request, reply);
   if (!principal) return;
-  if (!deps.billingRepository) {
+  if (!deps.billingStore) {
     return sendError(
       reply,
       request,
       503,
       'billing_unavailable',
-      'История платежей временно недоступна.',
+      t('История платежей временно недоступна.'),
       true,
     );
   }
@@ -360,12 +517,12 @@ async function handleListReceipts(deps: RouteDeps, request: FastifyRequest, repl
       request,
       400,
       'billing_receipts_query_invalid',
-      'Проверьте параметры списка чеков.',
+      t('Проверьте параметры списка чеков.'),
       false,
     );
-  const rows = deps.billingRepository.listReceipts(principal.userId, parsed.data);
+  const rows = await deps.billingStore.listReceipts(principal.userId, parsed.data);
   const last = rows.at(-1);
-  const periods = receiptPeriods(deps.billingRepository.listPaidInvoices(principal.userId));
+  const periods = receiptPeriods(await deps.billingStore.listPaidInvoices(principal.userId));
   return reply.send({
     data: rows.map((invoice) => ({
       periodStart: periods.get(invoice.invoiceId)?.start ?? null,
@@ -374,6 +531,8 @@ async function handleListReceipts(deps: RouteDeps, request: FastifyRequest, repl
       planId: invoice.planId,
       amountKopecks: invoice.amountKopecks,
       currency: 'RUB' as const,
+      priceCurrency: invoice.priceCurrency,
+      priceMinor: invoice.priceMinor,
       paidAt: invoice.paidAt,
       paymentMethod: invoice.paymentMethod,
       receiptUrl: invoice.receiptUrl,
@@ -392,17 +551,17 @@ async function handleCancelRenewal(deps: RouteDeps, request: FastifyRequest, rep
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
   const principal = await billingPrincipal(deps, request, reply);
   if (!principal) return;
-  if (!deps.billingRepository) {
+  if (!deps.billingStore) {
     return sendError(
       reply,
       request,
       503,
       'billing_unavailable',
-      'Управление подпиской временно недоступно.',
+      t('Управление подпиской временно недоступно.'),
       true,
     );
   }
-  const subscription = deps.billingRepository.cancelRenewal(
+  const subscription = await deps.billingStore.cancelRenewal(
     principal.userId,
     new Date().toISOString(),
   );
@@ -412,7 +571,7 @@ async function handleCancelRenewal(deps: RouteDeps, request: FastifyRequest, rep
       request,
       404,
       'billing_subscription_not_found',
-      'Активная подписка не найдена.',
+      t('Активная подписка не найдена.'),
       false,
     );
   }
@@ -441,11 +600,16 @@ async function handleRobokassaResult(
   if (invoiceId === null || !outSum || !signatureValue) {
     return callbackText(reply, 400, 'bad request');
   }
-  if (!deps.billingRepository || !deps.robokassaGateway) {
+  if (!deps.billingStore || !deps.robokassaGateway) {
     return callbackText(reply, 503, 'not configured');
   }
-  const invoice = deps.billingRepository.getInvoice(invoiceId);
-  if (!invoice) return callbackText(reply, 404, 'unknown invoice');
+  const invoice = await deps.billingStore.getInvoice(invoiceId);
+  const rejected = (reason: PaymentRejection) =>
+    deps.paymentJournal?.record({ kind: 'result_rejected', reason, invoiceId });
+  if (!invoice) {
+    rejected('unknown_invoice');
+    return callbackText(reply, 404, 'unknown invoice');
+  }
   if (
     !deps.robokassaGateway.verifyResultSignature({
       invoiceId,
@@ -455,20 +619,42 @@ async function handleRobokassaResult(
     })
   ) {
     request.log.warn({ invoiceId }, 'billing_result_bad_signature');
+    rejected('bad_signature');
     return callbackText(reply, 403, 'bad signature');
   }
   const amountKopecks = parseOutSumToKopecks(outSum);
   if (amountKopecks !== invoice.amountKopecks) {
     request.log.warn({ invoiceId }, 'billing_result_amount_mismatch');
+    rejected('amount_mismatch');
     return callbackText(reply, 409, 'amount mismatch');
   }
-  const result = deps.billingRepository.applySuccessfulInvoice({
+  const result = await deps.billingStore.applySuccessfulInvoice({
     invoiceId,
     paymentMethod: null,
     paidAt: new Date().toISOString(),
   });
-  if (result === 'not_pending') return callbackText(reply, 409, 'invoice is not payable');
+  return answerApplied(deps, request, reply, invoice, result);
+}
+
+/** Ответ Робокассе и события владельцу по итогу зачёта оплаты. */
+function answerApplied(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+  invoice: BillingInvoice,
+  result: ApplyPaymentResult,
+) {
+  const { invoiceId } = invoice;
   if (result === 'not_found') return callbackText(reply, 404, 'unknown invoice');
+  if (result === 'not_pending') {
+    // Подпись верна — деньги получены, а тариф не включён: это разбирают руками.
+    request.log.error({ invoiceId, status: invoice.status }, 'billing_result_paid_but_not_payable');
+    deps.paymentJournal?.record({ kind: 'result_rejected', reason: 'not_payable', invoiceId });
+    return callbackText(reply, 409, 'invoice is not payable');
+  }
+  // Повтор уведомления второго события не создаёт, но досоздаёт потерянное.
+  deps.paymentJournal?.record({ kind: 'paid', invoiceId });
+  if (result === 'applied_overlap') deps.paymentJournal?.record({ kind: 'second_payment', invoiceId });
   request.log.info({ invoiceId, result }, 'billing_result_applied');
   return callbackText(reply, 200, `OK${invoiceId}`);
 }
@@ -526,9 +712,9 @@ function isRobokassaPaymentUrl(value: string): boolean {
 async function handleGetProTrial(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const principal = await billingPrincipal(deps, request, reply);
   if (!principal) return;
-  if (!deps.billingRepository) return sendError(reply, request, 503, 'billing_unavailable', 'Пробный Pro временно недоступен. Попробуйте позже.', true);
+  if (!deps.billingStore) return sendError(reply, request, 503, 'billing_unavailable', t('Пробный Pro временно недоступен. Попробуйте позже.'), true);
   reply.header('Cache-Control', 'no-store');
-  return reply.send({ data: deps.billingRepository.getProTrial(principal.userId, new Date().toISOString()), meta: { requestId: request.id } });
+  return reply.send({ data: await deps.billingStore.getProTrial(principal.userId, new Date().toISOString()), meta: { requestId: request.id } });
 }
 
 // B571: new trials are discontinued; running trials expire on their own via hasActiveProTrial.
@@ -541,7 +727,7 @@ async function handleActivateProTrial(
   const principal = await billingPrincipal(deps, request, reply);
   if (!principal) return;
   reply.header('Cache-Control', 'no-store');
-  return sendError(reply, request, 410, 'pro_trial_discontinued', 'Пробный период больше не предоставляется', false);
+  return sendError(reply, request, 410, 'pro_trial_discontinued', t('Пробный период больше не предоставляется'), false);
 }
 
 export function registerBillingRoutes(app: FastifyInstance, deps: RouteDeps): void {
@@ -560,6 +746,8 @@ export function registerBillingRoutes(app: FastifyInstance, deps: RouteDeps): vo
     { config: { rateLimit: { max: 10, timeWindow: '1 hour' } } },
     withDeps(deps, handleCancelRenewal),
   );
-  app.post('/api/v1/billing/robokassa/result', withDeps(deps, handleRobokassaResult));
-  app.get('/api/v1/billing/robokassa/result', withDeps(deps, handleRobokassaResult));
+  // Адрес открыт всему интернету и на каждый запрос читает и пишет базу.
+  const config = { rateLimit: { max: 60, timeWindow: '1 minute' } };
+  app.post('/api/v1/billing/robokassa/result', { config }, withDeps(deps, handleRobokassaResult));
+  app.get('/api/v1/billing/robokassa/result', { config }, withDeps(deps, handleRobokassaResult));
 }

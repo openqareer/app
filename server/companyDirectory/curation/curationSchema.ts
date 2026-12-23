@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { execSchemaIfMissing } from '../../data/sqliteSchemaGuard';
 import { REVIEW_TABLES } from '../readingRules/reviewSchema';
 
 /**
@@ -62,6 +63,8 @@ CREATE TABLE IF NOT EXISTS company_alias (
   created_at INTEGER NOT NULL
 ) STRICT;
 CREATE INDEX IF NOT EXISTS company_alias_company ON company_alias(company_key);
+-- B901: чтение переименований шло полным проходом по алиасам (до 1,7 с на проде).
+CREATE INDEX IF NOT EXISTS company_alias_rename ON company_alias(alias) WHERE origin = 'rename';
 CREATE TABLE IF NOT EXISTS company_parent (
   company_key TEXT PRIMARY KEY,
   parent_key TEXT NOT NULL,
@@ -191,11 +194,11 @@ export function placementGuardSql(): string {
 
 /** Idempotent. Needs `company_directory`; guards `company_placement` when it exists. */
 export function applyCurationLayer(db: DatabaseSync): void {
-  db.exec(curationLayerSql());
+  execSchemaIfMissing(db, curationLayerSql());
   const placement = db
     .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='company_placement'")
     .get();
-  if (placement) db.exec(placementGuardSql());
+  if (placement) execSchemaIfMissing(db, placementGuardSql());
 }
 
 export function urlKeyOf(url: string): string {

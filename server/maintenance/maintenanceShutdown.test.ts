@@ -13,6 +13,7 @@ function deps(overrides: Partial<MaintenanceShutdownDeps> = {}) {
     },
     startup: undefined,
     closeStores: () => calls.push('close'),
+    busyReads: () => [],
     log: {
       info: (_: unknown, msg: string) => calls.push(`info:${msg}`),
       error: (_: unknown, msg: string) => calls.push(`error:${msg}`),
@@ -37,6 +38,22 @@ describe('остановка обслуживания (B759)', () => {
       'info:maintenance-shutdown-finished',
     ]);
     expect(exits).toEqual([0]);
+  });
+
+  it('B916: в строке остановки названы чтения, которые ещё идут в потоках', async () => {
+    const lines: Array<[string, unknown]> = [];
+    const push = (payload: unknown, message: string) => void lines.push([message, payload]);
+    const { deps: d } = deps({
+      busyReads: () => ['landingWrite'],
+      log: { info: push, error: push },
+    });
+
+    await shutdownMaintenance('SIGTERM', d);
+
+    expect(lines.at(-1)).toEqual([
+      'maintenance-shutdown-finished',
+      { signal: 'SIGTERM', waveFinished: true, busyReads: ['landingWrite'] },
+    ]);
   });
 
   it('не ждёт стартовый проход, прежде чем остановить волны', async () => {

@@ -1,4 +1,7 @@
+import { taleoColumnHeaders, taleoPostedAt } from './taleoColumns';
 import type { ReadingRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
+import { createPlatformPacer } from './pacedPlatforms';
+import { fetchIsolvedBoard, isIsolvedProvider } from './isolvedBoardSources';
 import { parseRssJobFeed } from '../connectors/rssFeedParser';
 import { readBoundedText } from '../connectors/readBoundedJson';
 import { isPublicHost, resolvesPublic } from '../connectors/publicHost';
@@ -46,6 +49,8 @@ import {
   type LinkedinGuestBudget,
 } from './linkedinGuestBudget';
 import { fetchGenericCorporateVacancies } from './genericCorporateSiteAdapter';
+import { isPartialReading } from './partialReading';
+import { readTeamtailorBoard } from './teamtailorFeed';
 import type { RenderScriptPage } from './scriptPageRenderer';
 import { fetchBamboohrBoard } from './bamboohrBoardFetch';
 import { fetchPaycomBoard } from './paycomBoardFetch';
@@ -229,7 +234,7 @@ export function paceTelegramRequest(
   telegramPacingQueue = new Promise<void>((resolve) => {
     release = resolve;
   });
-  return prior.then(() => sleep(paceMs).then(release));
+  return inStage('queue_telegram', () => prior.then(() => sleep(paceMs).then(release)));
 }
 
 async function fetchTelegramChannel(
@@ -2529,16 +2534,6 @@ function peopleforceDetailField(html: string, label: 'Location' | 'Work type'): 
   return '';
 }
 
-function peopleforceDescription(html: string): string {
-  for (const opening of html.matchAll(/<div\b(?=[^>]*\bclass=["'][^"']*\b(?:tw-)?col-lg-8\b[^"']*["'])[^>]*>/gi)) {
-    const content = elementInnerHtml(html, 'div', opening)?.content ?? '';
-    const safeText = content.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ');
-    const description = gustoHtmlText(safeText);
-    if (description) return description;
-  }
-  return '';
-}
-
 function peopleforceEmploymentType(value: string): string | undefined {
   const normalized = value.trim().toLowerCase().replace(/[-_]/g, ' ');
   if (normalized === 'full time') return 'full_time';
@@ -2946,7 +2941,7 @@ async function withFriendworkRequest<T>(request: () => Promise<T>): Promise<T> {
   const previous = friendworkRequestTail;
   let release: () => void = () => {};
   friendworkRequestTail = new Promise<void>((resolve) => { release = resolve; });
-  await previous;
+  await inStage('queue_site', () => previous);
   try {
     return await request();
   } finally {
@@ -5052,7 +5047,7 @@ async function withNjoynRequest<T>(
   let release: () => void = () => {};
   const gate = new Promise<void>((resolve) => { release = resolve; });
   njoynRequestTails.set(board, previous.then(() => gate));
-  await previous;
+  await inStage('queue_site', () => previous);
   try {
     const wait = Math.max(0, (njoynNextRequestAt.get(board) ?? 0) - Date.now());
     if (wait > 0) await (deps.sleep ?? defaultSleep)(wait);
@@ -7492,6 +7487,8 @@ function eployFallbackPosting(html: string) {
 
 const ASHBY_GRAPHQL_LIST_QUERY =
   'query ApiJobBoardWithTeams($organizationHostedJobsPageName: String!) { jobBoard: jobBoardWithTeams(organizationHostedJobsPageName: $organizationHostedJobsPageName) { jobPostings { id title locationName employmentType } } }';
+import { elementInnerHtml } from './htmlElement';
+import { peopleforceDescription } from './peopleforceText';
 import { readJobPostingMicrodata } from './freehire/jsonLdPosting';
 const ASHBY_GRAPHQL_DETAIL_QUERY =
   'query ApiJobPosting($organizationHostedJobsPageName: String!, $jobPostingId: String!) { jobPosting(organizationHostedJobsPageName: $organizationHostedJobsPageName, jobPostingId: $jobPostingId) { id title descriptionHtml locationName } }';
@@ -11031,7 +11028,7 @@ async function fetchAtsHtmlBoard(
     if ((provider === 'careerplug' || provider === 'hrmos' || provider === 'gohire' || provider === 'freshteam' || provider === 'careerspage' || provider === 'onlyfy' || provider === 'luxoft') && page > 1) pageUrl.searchParams.set('page', String(page));
     let html: string;
     try {
-      if (provider === 'gohire') await paceWorkstreamRequest(deps);
+      if (provider === 'gohire') await paceWorkstreamRequest(pageUrl.toString(), deps);
       if (provider === 'onlyfy') await paceOnlyfyRequest(deps);
       html = await fetchAtsHtmlPage(pageUrl.toString(), deps);
       listingHtml = html;
@@ -11102,7 +11099,7 @@ async function fetchAtsHtmlBoard(
         viterbitNewDetails += 1;
       }
       try {
-        if (provider === 'gohire') await paceWorkstreamRequest(deps);
+        if (provider === 'gohire') await paceWorkstreamRequest(link.url, deps);
         if (provider === 'onlyfy') await paceOnlyfyRequest(deps);
         const html = await fetchAtsHtmlPage(link.url, deps);
         const posting = readJsonLdPostings(html)[0] ??
@@ -11399,16 +11396,12 @@ async function fetchUkgBoard(
   deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
   const [host, tenant, guid, ...extra] = board.split('/');
-  const supportedHost =
-    host?.endsWith('.ultipro.com') ||
-    host?.endsWith('.ultipro.ca') ||
-    host?.endsWith('.ultipro.net');
   if (
     !host ||
     !tenant ||
     !guid ||
     extra.length > 0 ||
-    !supportedHost ||
+    !isUkgProHost(host) ||
     !/^[a-z0-9-]+$/i.test(tenant) ||
     !/^[a-z0-9-]+$/i.test(guid)
   ) {
@@ -11678,25 +11671,6 @@ function gustoHtmlText(value: string): string {
     .trim();
 }
 
-function elementInnerHtml(
-  html: string,
-  tagName: string,
-  opening: RegExpExecArray,
-): { content: string; end: number } | undefined {
-  if (opening.index === undefined) return undefined;
-  const start = opening.index + opening[0].length;
-  const tags = new RegExp('</?' + tagName + '\\b[^>]*>', 'gi');
-  tags.lastIndex = start;
-  let depth = 1;
-  let match: RegExpExecArray | null;
-  while ((match = tags.exec(html)) !== null) {
-    if (/^<\//.test(match[0])) depth -= 1;
-    else if (!/\/>$/.test(match[0])) depth += 1;
-    if (depth === 0) return { content: html.slice(start, match.index), end: tags.lastIndex };
-  }
-  return undefined;
-}
-
 function gustoDescription(html: string): string {
   let summary = '';
   const h1 = /<h1\b[^>]*>[\s\S]*?<\/h1>/i.exec(html);
@@ -11833,20 +11807,7 @@ function taleoDescriptionFromHtml(html: string): string {
 }
 
 
-let workstreamRequestQueue: Promise<void> = Promise.resolve();
-let workstreamNextRequestAt = 0;
-
-async function paceWorkstreamRequest(deps: MultiSourceFetcherDeps): Promise<void> {
-  const now = deps.now ?? Date.now;
-  const sleep = deps.sleep ?? defaultSleep;
-  const queued = workstreamRequestQueue.then(async () => {
-    const delay = Math.max(0, workstreamNextRequestAt - now());
-    if (delay > 0) await sleep(delay);
-    workstreamNextRequestAt = now() + 1_000;
-  });
-  workstreamRequestQueue = queued.then(() => undefined, () => undefined);
-  await queued;
-}
+const paceWorkstreamRequest = createPlatformPacer();
 
 let recruiterflowNextRequestAt = 0;
 let recruiterflowRequestQueue = Promise.resolve();
@@ -11879,7 +11840,7 @@ async function paceCovetoRequest(deps: MultiSourceFetcherDeps): Promise<void> {
 }
 
 async function fetchWorkstreamHtml(url: string, deps: MultiSourceFetcherDeps): Promise<string> {
-  await paceWorkstreamRequest(deps);
+  await paceWorkstreamRequest(url, deps);
   return fetchAtsHtmlPage(url, deps);
 }
 
@@ -12273,7 +12234,7 @@ async function fetchPandapeBoard(
   let last = false;
 
   for (let pageNumber = 1; pageNumber <= 500; pageNumber += 1) {
-    await paceWorkstreamRequest(deps);
+    await paceWorkstreamRequest(listingUrl, deps);
     const form = new URLSearchParams({ PageNumber: String(pageNumber), PageSize: '20' });
     const result = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
       const response = await fetch(listingUrl, {
@@ -12337,7 +12298,7 @@ async function fetchPandapeBoard(
     while (cursor < selected.length) {
       const { index, card } = selected[cursor++]!;
       try {
-        await paceWorkstreamRequest(deps);
+        await paceWorkstreamRequest(card.url, deps);
         const html = await fetchAtsHtmlPage(card.url, deps);
         const posting = readJsonLdPostings(html)[0];
         let description = posting?.description || '';
@@ -12844,7 +12805,7 @@ async function fetchTaleoBoard(
       .join('; ');
     const portal = /portalNo:\s*'(\d+)'/.exec(html)?.[1];
     if (!portal) throw new Error('taleo: public careersection did not expose portalNo');
-    return { cookie, portal };
+    return { cookie, portal, headers: taleoColumnHeaders(html) };
   });
   const searchUrl = 'https://' + host + '/careersection/rest/jobboard/searchjobs?lang=en&portal=' + encodeURIComponent(bootstrap.portal);
   const postings: unknown[] = [];
@@ -12907,7 +12868,7 @@ async function fetchTaleoBoard(
         }
       }
       const location = [...new Set(locationParts)].join(', ');
-      const postedAt = columns.find((value) => !Number.isNaN(Date.parse(value)) && /[a-z]{3}\s+\d{1,2},\s+\d{4}/i.test(value));
+      const postedAt = taleoPostedAt(columns, bootstrap.headers);
       const detailUrl = 'https://' + host + '/careersection/' + encodeURIComponent(section) + '/jobdetail.ftl?job=' + encodeURIComponent(id) + '&lang=en';
       const known = id ? deps.getKnownVacancy?.(source.id + ':' + id) : undefined;
       const knownDescription =
@@ -13043,6 +13004,14 @@ async function fetchPaycorBoard(
   return partial ? { vacancies, partial: true } : vacancies;
 }
 
+async function fetchGustoHtml(url: string): Promise<string> {
+  return withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
+    const response = await fetch(url, { signal, headers: { ...FETCH_HEADERS, Accept: 'text/html' } });
+    if (!response.ok) throw unreachableError(response);
+    return readBoundedText(response, MAX_ATS_RESPONSE_BYTES);
+  });
+}
+
 async function fetchGustoBoard(
   source: VacancySourceConfig,
   board: string,
@@ -13067,7 +13036,7 @@ async function fetchGustoBoard(
   for (let page = 1; page <= 40; page += 1) {
     const pageUrl = new URL(baseUrl);
     pageUrl.searchParams.set('page', String(page));
-    const html = await fetchAtsHtmlPage(pageUrl.toString(), deps);
+    const html = await fetchGustoHtml(pageUrl.toString());
     const cards = gustoListingCards(html, pageUrl);
     if (cards.length === 0) {
       if (!/no open positions currently/i.test(html)) {
@@ -13109,7 +13078,7 @@ async function fetchGustoBoard(
         continue;
       }
       try {
-        const html = await fetchAtsHtmlPage(card.url, deps);
+        const html = await fetchGustoHtml(card.url);
         const description = gustoDescription(html);
         if (!description) partial = true;
         records[index] = { ...record, description: description || record.title };
@@ -13422,8 +13391,9 @@ async function fetchJsonApi(
   const board = parseAtsBoardSourceId(source.id);
   if (board && (await directoryHostIsPrivate(board.board, source.targetUrl)))
     throw new Error('vacancy_source_host_not_public');
-  if (board?.provider === 'gem') return fetchGemBoard(source, board.board);
-  if (board?.provider === 'rippling') return fetchRipplingBoard(source, board.board);
+  if (board?.provider === 'gem') return fetchGemBoard(source, board.board, deps.getKnownVacancy);
+  if (board?.provider === 'rippling') return fetchRipplingBoard(source, board.board, deps.getKnownVacancy);
+  if (isIsolvedProvider(board?.provider)) return fetchIsolvedBoard(source, board.provider, board.board, deps);
   if (board?.provider === 'mokahr') return fetchMokaHRBoard(source, board.board);
   if (board?.provider === 'avature') return fetchAvatureBoard(source, board.board);
   if (board?.provider === 'cornerstone') return fetchCornerstoneBoard(source, board.board, deps);
@@ -13536,6 +13506,7 @@ async function fetchJsonApi(
   if (board?.provider === 'hibob') return fetchHibobBoard(source, board.board, deps);
   if (board?.provider === 'inhire') return fetchInhireBoard(source, board.board, deps);
   if (board?.provider === 'paycor') return fetchPaycorBoard(source, board.board, deps);
+  if (board?.provider === 'taleez') return fetchTextAtsBoard(source, url, 'text/html');
   if (board?.provider === 'gusto') return fetchGustoBoard(source, board.board, deps);
   if (board?.provider === 'factorial') return fetchFactorialBoard(source, board.board, deps);
   if (
@@ -13601,7 +13572,13 @@ async function fetchJsonApi(
   }
   if (board?.provider === 'trakstar') return fetchTextAtsBoard(source, url, 'application/rss+xml, application/xml, text/xml');
   const textProvider = board?.provider;
-  if (textProvider === 'personio' || textProvider === 'teamtailor') {
+  if (textProvider === 'teamtailor') {
+    return readTeamtailorBoard(url, source, {
+      get: (pageUrl) => fetchBoardText(pageUrl, 'application/xml, text/xml'),
+      sleep: deps.sleep ?? defaultSleep,
+    });
+  }
+  if (textProvider === 'personio') {
     return fetchTextAtsBoard(source, url, 'application/xml, text/xml');
   }
   if (textProvider === 'paylocity') return fetchTextAtsBoard(source, url, 'text/html');
@@ -13989,12 +13966,8 @@ async function fetchRecruiterCoKrBoard(
   return detailFailed ? { vacancies, partial: true } : vacancies;
 }
 
-async function fetchTextAtsBoard(
-  source: VacancySourceConfig,
-  url: string,
-  accept: string,
-): Promise<UnifiedVacancy[]> {
-  const body = await withRequestTimeout(JSON_SOURCE_TIMEOUT_MS, async (signal) => {
+function fetchBoardText(url: string, accept: string): Promise<string> {
+  return withRequestTimeout(JSON_SOURCE_TIMEOUT_MS, async (signal) => {
     const res = await fetch(url, {
       headers: { ...FETCH_HEADERS, Accept: accept },
       signal,
@@ -14002,6 +13975,14 @@ async function fetchTextAtsBoard(
     if (!res.ok) throw unreachableError(res);
     return res.text();
   });
+}
+
+async function fetchTextAtsBoard(
+  source: VacancySourceConfig,
+  url: string,
+  accept: string,
+): Promise<UnifiedVacancy[]> {
+  const body = await fetchBoardText(url, accept);
   const observedAt = new Date().toISOString();
   return normalizeJsonSource(source.id, body, {
     observedAt,
@@ -14203,6 +14184,8 @@ async function fetchLinkedinGuestSource(
 
 export const BAYT_PAGES_PER_SYNC = 5;
 import { readJsonLdPostings } from './freehire/jsonLdPosting';
+import { inStage } from './syncStages';
+import { isUkgProHost } from './ukgProBoards';
 export const BAYT_DELAY_MS = 1_000;
 
 function baytRequestUrl(targetUrl: string, query?: string, page = 1): string {
@@ -14485,7 +14468,8 @@ async function fetchJsonOrCareerSite(
   if (source.type === 'career_site') {
     const generic = () =>
       fetchGenericCorporateVacancies(source, deps.fetchWithStealth, deps.renderScriptPage);
-    return deps.readingRules ? deps.readingRules.read(source, generic) : generic();
+    const read = await (deps.readingRules ? deps.readingRules.read(source, generic) : generic());
+    return isPartialReading(read) ? { vacancies: read, partial: true } : read;
   }
   if (source.type === 'json_api') {
     if (freehireFeedFor(source.id)) return fetchFreehireFeed(source.id, source.name);
@@ -14511,7 +14495,8 @@ export function buildMultiSourceFetcher(
   crawlCoordinator?: HhCrawlCoordinator,
   deps: MultiSourceFetcherDeps = {},
 ): SourceFetcher {
-  const sleep = deps.sleep ?? defaultSleep;
+  const rawSleep = deps.sleep ?? defaultSleep;
+  const sleep = (ms: number) => inStage('pause', () => rawSleep(ms));
   const now = deps.now ?? Date.now;
   const linkedinBudget = deps.linkedinBudget ?? createLinkedinGuestBudget({ sleep, now });
   return async (source, options) => {

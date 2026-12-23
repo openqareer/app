@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { planImpact } from './impact-tests.mjs';
-import { acquireTestLock } from './lib/test-lock.mjs';
+import { enterQueue } from './lib/machine-queue.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const bin = (name) => path.join(root, 'node_modules', '.bin', name);
@@ -42,38 +42,32 @@ export function changedFiles(base) {
   return [...new Set(all)].filter((f) => fs.existsSync(path.join(root, f)));
 }
 
-/**
- * B851: инвариантные тесты дерева. Падают от правки любого файла в src/server/shared, а не только
- * «своего», поэтому `vitest related` их не находит, а CI красит PR (15 % красных за 4 недели).
- */
-export const FAST_INVARIANTS = [
-  'src/features/shell/cssContract.test.ts',
-  'src/features/shell/cssTokenContract.test.ts',
-  'src/features/shell/productVocabulary.test.ts',
-  'server/domain/dataRetention.test.ts',
-  'server/routes/accountPurgeCoverage.test.ts',
-];
-const TREE_INPUT = /^(src|server|shared)\//u;
-
-/** Чистая часть быстрого уровня: типы по изменённому и инварианты, если тронуто дерево кода. */
-export function planFast(files) {
-  const touched = files.some((f) => TREE_INPUT.test(f) || f === 'tsconfig.json');
+function staticTargets(files, prettierTargets) {
   return {
-    typecheck: files.some((f) => TYPED.test(f) || f === 'tsconfig.json'),
-    invariants: touched ? FAST_INVARIANTS : [],
+    lintFiles: files.filter((f) => LINTABLE.test(f) && !f.startsWith('.claude/')),
+    formatFiles: files.filter((f) => prettierTargets.some((t) => f === t || f.startsWith(`${t}/`))),
+  };
+}
+
+// Новый тест, читающий дерево, надо записать в ci-plan: чаще всего это забывают.
+const CI_PLAN_INPUT = /^(scripts|\.github)\/|^package\.json$|\.test\.(ts|tsx|mjs)$/u;
+
+/**
+ * Чистая часть проверки до push. Типы, остальные инварианты и unit-тесты остаются CI: на
+ * общем Маке они шли минутами и вставали в очередь друг другу.
+ */
+export function planFast(files, prettierTargets) {
+  return {
+    ...staticTargets(files, prettierTargets),
+    ciPlan: files.some((f) => CI_PLAN_INPUT.test(f)),
   };
 }
 
 /** Чистая часть: какие шаги нужны для набора файлов. */
 export function planChecks(files, impact, prettierTargets) {
-  const lintFiles = files.filter((f) => LINTABLE.test(f) && !f.startsWith('.claude/'));
-  const formatFiles = files.filter((f) =>
-    prettierTargets.some((t) => f === t || f.startsWith(`${t}/`)),
-  );
   const unitTargets = [...new Set([...impact.unitFiles, ...impact.unitTests])];
   return {
-    lintFiles,
-    formatFiles,
+    ...staticTargets(files, prettierTargets),
     typecheck: files.some((f) => TYPED.test(f) || f === 'tsconfig.json'),
     unitTargets,
     specs: impact.specs,
@@ -103,21 +97,25 @@ function run(label, cmd, args, env = {}) {
   });
 }
 
+function eslintStep(files, cache, extra = []) {
+  return [
+    'eslint',
+    bin('eslint'),
+    [
+      '--cache',
+      '--cache-location',
+      `node_modules/.cache/${cache}/`,
+      '--max-warnings=0',
+      '--no-warn-ignored',
+      ...extra,
+      ...files,
+    ],
+  ];
+}
+
 function staticSteps(plan) {
   const steps = [];
-  if (plan.lintFiles.length)
-    steps.push([
-      'eslint',
-      bin('eslint'),
-      [
-        '--cache',
-        '--cache-location',
-        'node_modules/.cache/eslint/',
-        '--max-warnings=0',
-        '--no-warn-ignored',
-        ...plan.lintFiles,
-      ],
-    ]);
+  if (plan.lintFiles.length) steps.push(eslintStep(plan.lintFiles, 'eslint'));
   if (plan.formatFiles.length)
     steps.push(['prettier', bin('prettier'), ['--cache', '--check', ...plan.formatFiles]]);
   if (plan.typecheck)
@@ -133,6 +131,10 @@ function staticSteps(plan) {
     ]);
   return steps;
 }
+
+// Хук до push не стоит в очереди дольше этого; код 75 — «не дождался» (scripts/lib/machine-queue.mjs).
+const PUSH_WAIT_S = 30;
+const QUEUE_BUSY = 75;
 
 // Локально тесты делят машину с другими сессиями: без лимита vitest и Playwright
 // берут все ядра (19.11 хук pre-push довёл Mac до load 500). В CI лимита нет.
@@ -157,32 +159,42 @@ function e2eSteps(plan) {
   return steps;
 }
 
-async function runSequential(steps) {
+async function runSequential(steps, env) {
   for (const [label, cmd, args] of steps) {
-    const r = await run(label, cmd, args);
+    const r = await run(label, cmd, args, env);
     if (r.code !== 0) return r.code;
   }
   return 0;
 }
 
-/** Быстрый неотключаемый уровень pre-push: tsgo и инварианты дерева, ≤60 с на спокойной машине. */
+/**
+ * Проверка до push: по одному процессу за раз и без замков, поэтому ждать ей некого.
+ * Правила ESLint по типам пропущены: программа TypeScript по server/ грузится минутами.
+ */
 async function runFast(files) {
-  const plan = planFast(files);
+  const plan = planFast(files, prettierTargetsFromPackage());
   console.log(
-    `[check:fast] файлов ${files.length}, типы ${plan.typecheck ? 'да' : 'нет'}, инвариантов ${plan.invariants.length}`,
+    `[check:fast] файлов ${files.length}, lint ${plan.lintFiles.length}, ` +
+      `ci-plan ${plan.ciPlan ? 'да' : 'нет'}`,
   );
-  if (plan.typecheck) {
-    const [, cmd, args] = staticSteps({ lintFiles: [], formatFiles: [], typecheck: true })[0];
-    const r = await run('tsgo', cmd, args);
-    if (r.code !== 0) return r.code;
+  const steps = [];
+  if (plan.lintFiles.length)
+    steps.push(
+      eslintStep(plan.lintFiles, 'eslint-fast', [
+        '--report-unused-disable-directives-severity=off',
+      ]),
+    );
+  steps.push(...staticSteps({ formatFiles: plan.formatFiles, lintFiles: [], typecheck: false }));
+  if (plan.ciPlan)
+    steps.push(['ci-plan', bin('vitest'), ['run', 'scripts/ci-plan.test.mjs', '--maxWorkers=1']]);
+  for (const [label, cmd, stepArgs] of steps) {
+    const env = { OQ_LINT_TYPES: '0', OQ_QUEUE_WAIT_S: String(PUSH_WAIT_S) };
+    const { code } = await run(label, cmd, stepArgs, env);
+    if (code === QUEUE_BUSY)
+      console.warn(`[check:fast] ${label} пропущен: очередь занята, CI проверит`);
+    else if (code !== 0) return code;
   }
-  if (plan.invariants.length === 0) return 0;
-  const r = await run('инварианты', bin('vitest'), [
-    'run',
-    ...plan.invariants,
-    ...localWorkerLimit('vitest'),
-  ]);
-  return r.code;
+  return 0;
 }
 
 async function main() {
@@ -205,9 +217,10 @@ async function main() {
   );
   if (args.includes('--dry')) return 0;
 
-  const results = await Promise.all(staticSteps(plan).map(([l, c, a]) => run(l, c, a)));
-  const failed = results.find((r) => r.code !== 0);
-  if (failed) return failed.code;
+  // B915: одно место на весь прогон и по одному процессу — память не складывается.
+  enterQueue('heavy', { label: 'check:changed' });
+  const failed = await runSequential(staticSteps(plan));
+  if (failed !== 0) return failed;
   if (plan.unitTargets.length) {
     const r = await run('unit', bin('vitest'), [
       'related',
@@ -218,16 +231,7 @@ async function main() {
     ]);
     if (r.code !== 0) return r.code;
   }
-  const e2e = withE2e ? e2eSteps(plan) : [];
-  if (!e2e.length) return 0;
-  // Сборка и Playwright — по одному на машину (scripts/lib/test-lock.mjs).
-  const lock = acquireTestLock({ log: (s) => console.log(`[check:changed] ${s}`) });
-  if (lock.acquired) process.env.OQ_LOCK_HELD = String(process.pid);
-  try {
-    return await runSequential(e2e);
-  } finally {
-    lock.release();
-  }
+  return withE2e ? runSequential(e2eSteps(plan)) : 0;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

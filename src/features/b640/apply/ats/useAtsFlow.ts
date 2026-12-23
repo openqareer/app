@@ -7,6 +7,8 @@ import type { QuestionnaireState } from '../FormStep';
 import type { ApplyDestination, ApplyHead, ApplyStep, ApplyTarget } from '../model/applyModel';
 import { isUnsent, type QueueManual } from '../useManualApply';
 import { closeManualApply } from '../data/manualApplyApi';
+import { useOpened } from '../useOpened';
+import { useKeptMark, type KeptMark } from '../markSent';
 import { markApplied } from '../SendStep';
 import { atsAddressOf, ownSiteReason } from './atsTarget';
 import { useAtsApply, type AtsApplyControls } from './useAtsApply';
@@ -35,6 +37,8 @@ export interface AtsFlow {
   /** Отклик встаёт в очередь кандидата. */
   readonly queuing: boolean;
   readonly onSent: () => Promise<void>;
+  /** B870: отметка после отправки из приложения; отказ показывается под шагом. */
+  readonly kept: KeptMark;
 }
 
 /** Сайт работодателя не из приложения: на шаге «Отправка» отклик встаёт в очередь один раз. */
@@ -89,7 +93,9 @@ export function useAtsFlow(input: AtsFlowInput): AtsFlow {
   const { questionnaire } = input;
   const approved = input.letter.approval.saved;
   const held = useHeld(input.held, step);
-  const onSend = step === 'send' && Boolean(approved) && !held;
+  // «К письму» меняет шаг, но карточка отправки остаётся: одобренное там письмо продолжает её.
+  const opened = useOpened(step === 'send');
+  const onSend = opened && Boolean(approved) && !held;
   // Площадка, узнанная при открытии, не меняется: очередь выключает форму через её состояние.
   const address = useAddress(input);
   const onSent = async () => {
@@ -101,6 +107,7 @@ export function useAtsFlow(input: AtsFlowInput): AtsFlow {
     if (!approved) return;
     await markApplied({ vacancyId, head, sourceType, applicationId: approved.applicationId });
   };
+  const kept = useKeptMark(onSent);
   const apply = useAtsApply({
     vacancyId,
     address,
@@ -109,7 +116,7 @@ export function useAtsFlow(input: AtsFlowInput): AtsFlow {
     approved,
     letterText: input.letter.draft.text,
     questionnaire,
-    onSent,
+    onSent: kept.run,
     onAsk: () => setStep((now) => (now === 'send' ? 'form' : now)),
     onManual: (reason, host) => {
       void queue(reason, host || hostOf(head.url));
@@ -123,5 +130,5 @@ export function useAtsFlow(input: AtsFlowInput): AtsFlow {
     hostOf(head.url),
     queue,
   );
-  return { apply: active ? apply : null, queuing, onSent };
+  return { apply: active ? apply : null, queuing, onSent, kept };
 }

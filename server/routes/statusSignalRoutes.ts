@@ -1,3 +1,5 @@
+import { isRussianInterface } from '../../shared/i18n/dates';
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { DEFAULT_CANDIDATE_STATUS } from '../../shared/candidateStatus';
@@ -45,9 +47,13 @@ const DAY_MS = 86_400_000;
 const SIGNAL_LOOKBACK_DAYS = 40;
 /** Потолок работы на один запрос: разбор названия идёт по каждому отклику. */
 const MAX_SIGNAL_APPLICATIONS = 500;
-const FUNCTION_LABELS: Readonly<Record<string, string>> = Object.fromEntries(
-  ROLE_TAXONOMY.map((entry) => [entry.code, entry.labelRu]),
-);
+const functionLabels = (): Readonly<Record<string, string>> =>
+  Object.fromEntries(
+    ROLE_TAXONOMY.map((entry) => [
+      entry.code,
+      isRussianInterface() ? entry.labelRu : entry.labelEn,
+    ]),
+  );
 
 const answerSchema = z
   .object({ kind: z.enum(STATUS_SIGNAL_KINDS), answer: z.enum(STATUS_SIGNAL_ANSWERS) })
@@ -108,7 +114,9 @@ function sourcesOf(deps: StatusSignalRouteDeps): StatusSignalSources {
         .filter((skip) => skip.reasonId === SKIP_REASON_ROLE_FAMILY)
         .map((skip) => skip.createdAt),
     targetFunctions: (candidateId) => candidateRoleFunctionCodes(targetRolesOf(deps, candidateId)),
-    functionLabels: FUNCTION_LABELS,
+    get functionLabels() {
+      return functionLabels();
+    },
   };
 }
 
@@ -125,7 +133,7 @@ async function signedIn(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   const timezone = (await deps.authService.getUser?.(principal.userId))?.timezone;
@@ -152,7 +160,7 @@ const answerSignal: Handler = async (deps, request, reply) => {
       request,
       400,
       'invalid_status_signal_answer',
-      'Выберите один из ответов: «Верно», «Нет» или «Не сейчас».',
+      t('Выберите один из ответов: «Верно», «Нет» или «Не сейчас».'),
       false,
     );
   }

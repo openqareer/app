@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
-import { candidateFlagLookup } from '../candidate/hhRaiseQueue';
+import { userDirectoryFor } from '../auth/userDirectory';
+import { candidateFlagsFor } from '../candidate/hhRaiseQueue';
 import type { SqliteCandidateStatusRepository } from '../candidate/sqliteCandidateStatusRepository';
 import { runWeeklySelection, type WeeklySelectionJobDeps } from '../candidate/weeklySelectionJob';
 import { readTodayMatchedVacancies } from './applicationRoutes';
@@ -19,15 +20,11 @@ export function flaggedCandidates(
   return candidates.filter(isFlagged);
 }
 
-function readCandidates(
-  deps: RouteDeps,
-  repository: SqliteCandidateStatusRepository,
-): readonly string[] {
-  const enabled = repository.weeklySelectionCandidates();
-  if (enabled.length === 0) return [];
+async function readFlagged(deps: RouteDeps, ids: readonly string[]): Promise<readonly string[]> {
+  if (ids.length === 0) return [];
   const users = new DatabaseSync(deps.config.databasePath, { readOnly: true });
   try {
-    return flaggedCandidates(enabled, candidateFlagLookup(users, deps.config));
+    return flaggedCandidates(ids, await candidateFlagsFor(userDirectoryFor(deps.config, users), deps.config, ids));
   } finally {
     users.close();
   }
@@ -39,7 +36,9 @@ function jobDeps(
   repository: SqliteCandidateStatusRepository,
 ): WeeklySelectionJobDeps {
   return {
-    candidates: () => readCandidates(deps, repository),
+    candidates: () => readFlagged(deps, repository.weeklySelectionCandidates()),
+    // Удалённый или отключённый во время прохода отсекается перед уведомлением.
+    stillEligible: async (candidateId) => (await readFlagged(deps, [candidateId])).length === 1,
     freshVacancies: async (candidateId, since) => {
       const { matched } = await readTodayMatchedVacancies(deps, candidateId);
       const from = since.toISOString();

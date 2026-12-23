@@ -1,3 +1,4 @@
+import { clusterLocations, type ClusterLocated } from './clusterLocations';
 import { matchesRemoteFrom } from './whereFilter';
 import { detectVacancyWorkFormat, type VacancyWorkFormat } from './vacancyWorkFormat';
 
@@ -9,6 +10,7 @@ import { detectVacancyWorkFormat, type VacancyWorkFormat } from './vacancyWorkFo
 export interface FacetRow {
   readonly cluster: {
     readonly canonicalLocation?: string;
+    readonly places?: ClusterLocated['places'];
     readonly isRemote?: boolean;
     readonly workFormat?: VacancyWorkFormat;
     readonly descriptionSummary?: string;
@@ -89,10 +91,6 @@ export function rowWorkFormat(row: FacetRow): VacancyWorkFormat {
   );
 }
 
-export function rowPlace(row: FacetRow): string | undefined {
-  return row.cluster.canonicalLocation?.trim() || undefined;
-}
-
 /** B702: `localeCompare(x, 'ru-RU')` на 450 местах — в 20 раз дольше общего сравнения. */
 const PLACE_ORDER = new Intl.Collator('ru-RU');
 const ROWS_PER_STEP = 25;
@@ -117,8 +115,9 @@ export function* filteredFacetSteps<Row extends FacetRow>(
   for (const [index, row] of rows.entries()) {
     const format = rowWorkFormat(row);
     formats.set(format, (formats.get(format) ?? 0) + 1);
-    const place = rowPlace(row);
-    if (place) places.set(place, (places.get(place) ?? 0) + 1);
+    for (const place of clusterLocations(row.cluster)) {
+      places.set(place, (places.get(place) ?? 0) + 1);
+    }
     if (row.cluster.isRemote) {
       remote += 1;
       if (matchesRemoteFrom(row, 'ru')) remoteFrom.ru += 1;

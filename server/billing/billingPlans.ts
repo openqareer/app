@@ -1,3 +1,4 @@
+import { TARIFF_PRICES } from '../../shared/tariffPrices';
 import type { PaidPlanId } from './robokassaGateway';
 
 export interface BillingPlan {
@@ -12,12 +13,24 @@ export const BILLING_PLANS: Readonly<Record<PaidPlanId, BillingPlan>> = {
   basic: {
     id: 'basic',
     name: 'Standard',
-    amountKopecks: 99_000,
+    amountKopecks: TARIFF_PRICES.basic.RUB,
     currency: 'RUB',
     interval: 'month',
   },
-  pro: { id: 'pro', name: 'Pro', amountKopecks: 240_000, currency: 'RUB', interval: 'month' },
-  max: { id: 'max', name: 'Max', amountKopecks: 590_000, currency: 'RUB', interval: 'month' },
+  pro: {
+    id: 'pro',
+    name: 'Pro',
+    amountKopecks: TARIFF_PRICES.pro.RUB,
+    currency: 'RUB',
+    interval: 'month',
+  },
+  max: {
+    id: 'max',
+    name: 'Max',
+    amountKopecks: TARIFF_PRICES.max.RUB,
+    currency: 'RUB',
+    interval: 'month',
+  },
 };
 
 export const PAID_PLAN_ORDER: readonly PaidPlanId[] = ['basic', 'pro', 'max'];

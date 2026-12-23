@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { getCurrencyRates } from '../currency/cbrRates';
 import { careerTimeZone } from './careerRoleCounts';
 import { matchedFacetsResponse, readMatchedPart, withFilteredDates, type MatchedPart } from './matchedVacancyPart';
@@ -58,6 +59,7 @@ import {
   matchedOrderChoiceKeys,
 } from './matchedVacancyFit';
 import { unconfirmedCandidateMatchResponse } from './matchedVacancyResponse';
+import { inBackground } from '../billing/gateBilling';
 import { authenticateCandidateSession, candidatePlan, withDeps } from './helpers';
 import { readTargetLevel } from './vacancyRoleContext';
 import { startOrderSetupTiming } from './orderSetupTiming';
@@ -229,7 +231,7 @@ export function startShownPageFit(
   request: FastifyRequest,
 ): void {
   const shown = data.slice(0, Math.max(0, fitLimit - offset));
-  void requestFitForShownPage(deps, candidateId, shown).catch(fitFailureLog(request)(shown.length));
+  void inBackground(deps, candidateId, () => requestFitForShownPage(deps, candidateId, shown)).catch(fitFailureLog(request)(shown.length));
 }
 
 export function startFitWork(
@@ -250,7 +252,7 @@ export function startFitWork(
   startShownPageFit(deps, candidateId, response.data, offset, fitLimit, request);
   const engine = deps.multiSourceEngine;
   const requestFit = (ids: readonly string[]) => {
-    void requestFitForVacancyIds(deps, candidateId, ids).catch(logFailure(ids.length));
+    void inBackground(deps, candidateId, () => requestFitForVacancyIds(deps, candidateId, ids)).catch(logFailure(ids.length));
   };
   preloadTopMatchedDescriptions(engine, response.warmIds, offset, request, requestFit);
   try {
@@ -263,7 +265,8 @@ export function startFitWork(
     );
   }
   if (typeof engine.requestHhTextPriority !== 'function') return;
-  void sweepSelectionFit(
+  // Свип живёт дольше ответа: свой держатель аккаунта и одно свежее чтение на весь свип.
+  void inBackground(deps, candidateId, () => sweepSelectionFit(
     candidateId,
     response.countIds,
     // 01.11: hh text for the whole selection is read by the maintenance worker, rows in
@@ -282,7 +285,7 @@ export function startFitWork(
       ),
     `${vacancyFitStampOf(deps, candidateId)}|${response.selectionKey}`,
     response.readIds,
-  );
+  )).catch(logFailure(response.countIds.length));
 }
 
 function vacancyFitStampOf(deps: RouteDeps, candidateId: string): string {
@@ -457,7 +460,9 @@ export async function prepareMatchedRead(
   const warmFitIdsMs = elapsedMs(warmStartedAt);
   const setup = startOrderSetupTiming(deps.candidateStore);
   const targetLevel = readTargetLevel(setup.store, candidateId, [...targetRoles]);
-  const fitLimit = setup.step('planMs', () => selectionFitLimit(candidatePlan(deps, candidateId)));
+  const planStartedAt = performance.now();
+  const fitLimit = selectionFitLimit(await candidatePlan(deps, candidateId));
+  setup.note('planMs', elapsedMs(planStartedAt));
   const order = setup.step('orderMs', () => withWantedCompanyOrder(deps, candidateId, sort, log, 'read', targetRoles));
   return { targetLevel, fitLimit, order, warmFitIdsMs, orderSetupMs: setup.finish(log) };
 }
@@ -541,7 +546,7 @@ async function answerFromSealedList(
   const response = await sealedResponse(deps, candidateId, sealed, page, targetLevel, read.lean);
   // The list is not read again by itself: a row with no result has to be queued from this answer.
   // Only the shown page: the sweeps of `startFitWork` open the stored results, and the next read has them.
-  startShownPageFit(backgroundDeps, candidateId, response.data, page.offset, selectionFitLimit(candidatePlan(deps, candidateId)), request);
+  startShownPageFit(backgroundDeps, candidateId, response.data, page.offset, selectionFitLimit(await candidatePlan(deps, candidateId)), request);
   rebuildBehindSealedList(backgroundDeps, candidateId, request.query, request.log);
   const { mode, cold, candidateCampaignMs, beforeCampaignMs, requestStartedAt } = startTiming;
   logMatchedTiming(request, mode, cold, candidateCampaignMs, sealedReadMs, response, requestStartedAt, { beforeCampaignMs, sealedReadMs, sealedRows: sealed.total });
@@ -627,7 +632,7 @@ export function registerMatchedVacancyRoutes(app: FastifyInstance, deps: RouteDe
         return reply.code(400).send({
           error: {
             code: 'invalid_query',
-            message: 'Неизвестное значение фильтра вакансий',
+            message: t('Неизвестное значение фильтра вакансий'),
             requestId: request.id,
             retryable: false,
           },

@@ -31,11 +31,11 @@ const page: CatalogPage = {
 describe('catalog head (mockup 08)', () => {
   const html = renderCatalogDocument(page);
 
-  it('shows count, data date and the alert link without inline scripts', () => {
+  it('shows count and the sign-up link without inline scripts', () => {
     expect(html).toContain('<b>438</b> вакансий');
-    expect(html).toContain('данные на <b>26.10.2026</b>');
-    expect(html).toContain('Присылать новые вакансии');
-    expect(html).toContain('src="/assets/oq-vacancy-search-1.js"');
+    expect(html).toContain('Загрузить резюме');
+    expect(html).toContain('src="/assets/oq-vacancy-list-2.js"');
+    expect(html).toContain('src="/assets/oq-vacancy-search-3.js"');
     expect(html).not.toMatch(/<script(?![^>]*src=)(?![^>]*ld\+json)[^>]*>/u);
   });
 

@@ -6,6 +6,8 @@ export interface VacancyPitchPayload {
   readonly tone?: 'executive' | 'confident' | 'technical';
   /** Overrides the letter's auto-detected language. */
   readonly language?: 'en' | 'ru';
+  /** B869: новый текст вместо уже написанного. */
+  readonly regenerate?: boolean;
   /** Candidate-selected work evidence omitted from the generated draft. */
   readonly recipient?: {
     readonly name?: string;

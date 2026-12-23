@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { CandidateAutomationDispatch } from '../candidate/candidateAutomationDispatch';
@@ -7,7 +8,7 @@ import {
 } from '../candidate/candidateAutomationScheduler';
 import type { SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
 import type { RouteDeps } from './deps';
-import { authenticateCandidate, csrfError, hasSafeMutationOrigin, sendError } from './helpers';
+import { authenticateCandidate, csrfError, hasSafeMutationOrigin, sendError, storedPlan } from './helpers';
 
 type ScheduleDeps = RouteDeps & {
   readonly automationRepository: SqliteCandidateAutomationRepository;
@@ -114,7 +115,7 @@ async function saveSchedule(
       request,
       400,
       'invalid_automation_schedule',
-      'Проверьте лимиты, паузы и окна отправки.',
+      t('Проверьте лимиты, паузы и окна отправки.'),
       false,
     );
   }
@@ -161,7 +162,7 @@ async function emergencyPause(
     now,
   );
   deps.candidateActionRepository?.setKillSwitch(`candidate:${candidate.id}`, true, 'manual_pause');
-  return reply.send({ data: { runtime, stateLabel: 'Пауза' } });
+  return reply.send({ data: { runtime, stateLabel: t('Пауза') } });
 }
 
 async function dispatchDueItem(
@@ -178,7 +179,7 @@ async function dispatchDueItem(
       request,
       503,
       'runner_not_connected',
-      'Исполнитель доступен только на устройстве кандидата.',
+      t('Исполнитель доступен только на устройстве кандидата.'),
       false,
     );
   }
@@ -186,9 +187,8 @@ async function dispatchDueItem(
     const dispatch = new CandidateAutomationDispatch({
       repository: deps.automationRepository,
       executor: deps.candidateActionExecutor,
-      automaticAllowed: (id, now) =>
-        deps.config.billingEnforcement !== true ||
-        deps.billingRepository?.getEffectivePlanForCandidate(id, now.toISOString()) === 'max',
+      automaticAllowed: async (id) =>
+        deps.config.billingEnforcement !== true || (await storedPlan(deps, id)) === 'max',
       alreadySent: (candidateId, { payload }) =>
         deps.candidateStore.findSentApplication(candidateId, {
           clusterId: payload.clusterId,
@@ -207,7 +207,7 @@ async function dispatchDueItem(
       request,
       500,
       'automation_dispatch_failed',
-      'Не удалось обработать расписание.',
+      t('Не удалось обработать расписание.'),
       false,
     );
   }
@@ -227,7 +227,7 @@ async function getJournal(
       request,
       400,
       'invalid_automation_journal_filter',
-      'Проверьте фильтры журнала.',
+      t('Проверьте фильтры журнала.'),
       false,
     );
   const { result, platform, periodDays, limit, offset } = parsed.data;
@@ -258,7 +258,7 @@ async function exportJournal(
     limit: 5_000,
   });
   const csv = [
-    'Время,Компания,Канал,Результат,Квитанция,Код ошибки',
+    t('Время,Компания,Канал,Результат,Квитанция,Код ошибки'),
     ...entries.map((entry) =>
       [
         entry.occurredAt,
@@ -294,24 +294,24 @@ async function authenticate(
 
 function stateLabel(status: string, failureCode: string | null): string {
   if (failureCode === 'actions_on_behalf_consent_required') {
-    return 'Требуется согласие на действия от вашего имени';
+    return t('Требуется согласие на действия от вашего имени');
   }
-  if (failureCode === 'automation_consent_required') return 'Требуется согласие на автоотклики';
-  if (failureCode === 'approval_no_longer_current') return 'Требуется новое одобрение';
-  if (status === 'daily_limit_reached') return 'Лимит дня достигнут';
-  if (status === 'linkedin_not_connected') return 'LinkedIn не подключён';
-  if (status === 'paused') return 'Пауза';
-  if (status === 'error') return 'Ошибка отправки';
-  return status === 'prepared' ? 'Подготовлено' : 'По расписанию';
+  if (failureCode === 'automation_consent_required') return t('Требуется согласие на автоотклики');
+  if (failureCode === 'approval_no_longer_current') return t('Требуется новое одобрение');
+  if (status === 'daily_limit_reached') return t('Лимит дня достигнут');
+  if (status === 'linkedin_not_connected') return t('LinkedIn не подключён');
+  if (status === 'paused') return t('Пауза');
+  if (status === 'error') return t('Ошибка отправки');
+  return status === 'prepared' ? t('Подготовлено') : t('По расписанию');
 }
 
 function channelLabel(platform: string): string {
   return platform === 'hh' ? 'hh.ru' : 'LinkedIn';
 }
 function resultLabel(result: string): string {
-  if (result === 'delivered') return 'Доставлено';
-  if (result === 'removed') return 'Снято вами';
-  return 'Ошибка';
+  if (result === 'delivered') return t('Доставлено');
+  if (result === 'removed') return t('Снято вами');
+  return t('Ошибка');
 }
 
 function csvCell(value: string): string {

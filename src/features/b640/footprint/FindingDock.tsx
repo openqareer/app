@@ -1,3 +1,5 @@
+import { rich } from '../../i18n/rich';
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import type { FootprintRiskItem } from '../../../../shared/footprintRisk';
 import { CoachApiError } from '../../coach/apiClient';
@@ -11,6 +13,8 @@ import { removalDock, removalDone, removalNote } from './removalModel';
 import { reportFailure } from './reportFailure';
 import type { FootprintData } from './useFootprint';
 import { repeatIds, useStartSearch } from './useStartSearch';
+
+const NUM = { n: (text: string) => <span className="num">{text}</span> };
 
 interface DockProps {
   readonly data: FootprintData;
@@ -64,7 +68,7 @@ function RerunDock({
           <span className="fp-dock-d">{note}</span>
         ) : checked ? (
           <span className="fp-dock-d">
-            Проверено <span className="num">{checked}</span>
+            {rich(t('Проверено <n>{checked}</n>', { checked }), NUM)}
           </span>
         ) : null}
         <Button
@@ -73,7 +77,7 @@ function RerunDock({
           busy={repeat.busy}
           onClick={() => void repeat.start(repeatIds(data))}
         >
-          Проверить снова
+          {t('Проверить снова')}
         </Button>
       </div>
     </>
@@ -98,11 +102,11 @@ function RefusalForm({
         event.preventDefault();
         void action.run(
           () => saveRemovalRefusal(findingId, text.trim()),
-          'Не удалось сохранить ответ сайта.',
+          t('Не удалось сохранить ответ сайта.'),
         );
       }}
     >
-      <label htmlFor={fieldId}>Ответ сайта</label>
+      <label htmlFor={fieldId}>{t('Ответ сайта')}</label>
       <textarea
         id={fieldId}
         rows={3}
@@ -113,7 +117,7 @@ function RefusalForm({
       {action.error ? <StatusLine state="err" text={action.error} /> : null}
       <div className="actions">
         <Button variant="primary" type="submit" busy={action.busy} disabled={!text.trim()}>
-          Сохранить
+          {t('Сохранить')}
         </Button>
       </div>
     </form>
@@ -138,7 +142,7 @@ function RefusedDock({
       <div className="fp-dock fp-dock-ico">
         {checked ? (
           <span className="fp-dock-d">
-            Проверено <span className="num">{checked}</span>
+            {rich(t('Проверено <n>{checked}</n>', { checked }), NUM)}
           </span>
         ) : null}
         <Button
@@ -146,10 +150,10 @@ function RefusedDock({
           icon="refresh"
           busy={action.busy}
           onClick={() =>
-            void action.run(() => recheckFinding(findingId), 'Не удалось проверить находку.')
+            void action.run(() => recheckFinding(findingId), t('Не удалось проверить находку.'))
           }
         >
-          Проверить снова
+          {t('Проверить снова')}
         </Button>
       </div>
     </>
@@ -177,10 +181,10 @@ export function FindingDock({ data, item, reload, secondary }: DockProps) {
             icon="send"
             busy={action.busy}
             onClick={() =>
-              void action.run(() => markRemovalRequested(findingId), 'Не удалось отметить письмо.')
+              void action.run(() => markRemovalRequested(findingId), t('Не удалось отметить письмо.'))
             }
           >
-            Письмо отправлено
+            {t('Письмо отправлено')}
           </Button>
         </div>
       ) : (
@@ -191,14 +195,14 @@ export function FindingDock({ data, item, reload, secondary }: DockProps) {
             icon="refresh"
             busy={action.busy}
             onClick={() =>
-              void action.run(() => recheckFinding(findingId), 'Не удалось проверить находку.')
+              void action.run(() => recheckFinding(findingId), t('Не удалось проверить находку.'))
             }
           >
-            Проверить находку
+            {t('Проверить находку')}
           </Button>
           {refusing ? null : (
             <button className="row-act" type="button" onClick={() => setRefusing(true)}>
-              Сайт отказал
+              {t('Сайт отказал')}
             </button>
           )}
         </div>
@@ -215,7 +219,7 @@ export function RemovalDoneLine({ item }: { readonly item: FootprintRiskItem }) 
   return (
     <p className="pf-done c6-res fp-state" role="status">
       <Icon name="checkc" />
-      Удалено · проверено <span className="num">{done}</span>
+      {rich(t('Удалено · проверено <n>{done}</n>', { done }), NUM)}
     </p>
   );
 }

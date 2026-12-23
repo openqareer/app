@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
@@ -66,7 +67,7 @@ async function candidateIdOf(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   return principal.candidate.id;
@@ -117,7 +118,7 @@ const putPhoto: Handler = async (deps, request, reply) => {
       request,
       429,
       'photo_rate_limited',
-      'Слишком много загрузок фото. Попробуйте через час.',
+      t('Слишком много загрузок фото. Попробуйте через час.'),
       true,
     );
   }
@@ -181,7 +182,14 @@ const putResumePhoto: Handler = async (deps, request, reply) => {
   if (!candidateId) return reply;
   const parsed = resumePhotoSchema.safeParse(request.body ?? {});
   if (!parsed.success) {
-    return sendError(reply, request, 400, 'invalid_resume_photo', 'Не удалось сохранить.', false);
+    return sendError(
+      reply,
+      request,
+      400,
+      'invalid_resume_photo',
+      t('Не удалось сохранить.'),
+      false,
+    );
   }
   const now = new Date().toISOString();
   const inResume = deps.resumePhoto.setInResume(candidateId, parsed.data.inResume, now);
@@ -205,7 +213,7 @@ const putIncome: Handler = async (deps, request, reply) => {
       request,
       400,
       'invalid_income',
-      'Укажите сумму в рублях целым числом.',
+      t('Укажите сумму в рублях целым числом.'),
       false,
     );
   }
@@ -243,7 +251,7 @@ const reapplyChange: Handler = async (deps, request, reply) => {
         request,
         409,
         'profile_change_conflict',
-        'С тех пор это место изменилось. Вернуть правку нельзя.',
+        t('С тех пор это место изменилось. Вернуть правку нельзя.'),
         false,
       );
     }

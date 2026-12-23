@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { Icon } from '../kit/Icon';
 import { buildNodePath } from '../routes';
 import { Link } from '../shell/Link';
@@ -6,12 +7,12 @@ import { useState } from 'react';
 
 /** Разделы аккаунта в боковой карточке (1440): порядок и подписи — по макету v2. */
 const ITEMS = [
-  ['n03', 'Подключения'],
-  ['n02', 'Уведомления'],
-  ['n04', 'Вход и безопасность'],
-  ['n05', 'Согласия и данные'],
-  ['t03', 'Подписка и оплата'],
-  ['n06', 'Приложение'],
+  ['n03', t('Подключения')],
+  ['n02', t('Уведомления')],
+  ['n04', t('Вход и безопасность')],
+  ['n05', t('Согласия и данные')],
+  ['t03', t('Подписка и оплата')],
+  ['n06', t('Приложение')],
 ] as const;
 
 /** Две первые буквы имени: «Олег Смирнов» — «ОС». */
@@ -42,7 +43,7 @@ export function AccountSide({ code }: { readonly code: string }) {
           {session.email ? <span>{session.email}</span> : null}
         </div>
       </div>
-      <nav className="acc-nav" aria-label="Разделы аккаунта">
+      <nav className="acc-nav" aria-label={t('Разделы аккаунта')}>
         {ITEMS.map(([itemCode, title]) => (
           <Link
             key={itemCode}
@@ -60,11 +61,11 @@ export function AccountSide({ code }: { readonly code: string }) {
           onClick={() => void signOut().catch(() => setFailed(true))}
         >
           <Icon name="out" />
-          Выйти из аккаунта
+          {t('Выйти из аккаунта')}
         </button>
         {failed ? (
           <p className="set-res is-err" role="alert">
-            Выйти не получилось
+            {t('Выйти не получилось')}
           </p>
         ) : null}
       </div>

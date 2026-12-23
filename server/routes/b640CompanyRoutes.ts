@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { B640CompanyCard, B640CompanyPage } from '../../shared/b640Companies';
@@ -50,7 +51,7 @@ function badQuery(request: FastifyRequest, reply: FastifyReply): FastifyReply {
     request,
     400,
     'invalid_company_query',
-    'Проверьте параметры списка компаний.',
+    t('Проверьте параметры списка компаний.'),
     false,
   );
 }
@@ -147,7 +148,7 @@ async function getCompany(backgroundDeps: RouteDeps, request: FastifyRequest, re
     byRoles.slice(offset, offset + limit),
   );
   const otherVacancies = withMarketSalary(deps, others.slice(0, OTHER_LIMIT).map(trim));
-  const fitLimit = selectionFitLimit(candidatePlan(deps, candidate.id));
+  const fitLimit = selectionFitLimit(await candidatePlan(deps, candidate.id));
   startShownPageFit(backgroundDeps, candidate.id, roleVacancies, 0, fitLimit, request);
   const shownIds = [...roleVacancies, ...otherVacancies].map((item) => item.cluster.id);
   const data: B640CompanyCard<MatchedVacancyItem> = {

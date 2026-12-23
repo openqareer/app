@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildLlmsFullTxt, buildLlmsTxt } from '../shared/aeoSurface';
 import { publicPathViolation } from '../shared/seoSlugPolicy';
+import { LOCALIZED_ARTICLES } from '../shared/guides/localized';
+import { localizedDocumentFile } from '../shared/siteLanguages';
 import {
   assertSitemapUrlPolicy,
   authResourceHints,
@@ -50,6 +52,8 @@ const authManifest = {
     file: 'assets/landing-from-build.js',
     css: ['assets/landing-from-build.css'],
   },
+  'src/features/site/landingBlocks.css': { file: 'assets/landingBlocks-from-build.css' },
+  'src/features/site/siteLanguage.css': { file: 'assets/siteLanguage-from-build.css' },
   'auth-key': {
     name: 'auth',
     file: 'assets/auth-from-build.js',
@@ -102,7 +106,7 @@ describe('production career shell prerender', () => {
     expect(html).toContain('class="career-bootstrap-shell" data-bootstrap-shell="true">');
     expect(html).not.toContain('data-bootstrap-shell="true" inert');
     expect(html).toContain('href="/login"');
-    expect(html).toContain('Выберите роль');
+    expect(html).toContain('Выберите вакансию');
     // B535: pool numbers are server tokens, replaced on every request.
     expect(html).toContain('%%OQ_ACTIVE%%');
     expect(html).toContain('Как это работает');
@@ -115,6 +119,40 @@ describe('production career shell prerender', () => {
     expect(html).toContain('application/ld+json');
   });
 
+  it('публикует для входа на каждом языке только шапку, без лендинга (B845)', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'openqareer-auth-shell-'));
+    temporaryDirectories.push(directory);
+    const entry = join(directory, 'index.html');
+    writeFileSync(
+      entry,
+      '<!doctype html><html lang="ru"><head><link rel="canonical" href="https://openqareer.com/"><script type="module" src="/assets/app.js"></script></head><body><div id="root"></div></body></html>',
+    );
+    await prerenderShells(entry, join(directory, 'admin.html'), directory, authManifest);
+
+    for (const [prefix, pricing] of [
+      ['', 'Тарифы'],
+      ['en/', 'Plans'],
+      ['de/', 'Tarife'],
+      ['es/', 'Planes'],
+      ['pt-br/', 'Planos'],
+      ['fr/', 'Tarifs'],
+    ]) {
+      const html = readFileSync(join(directory, `${prefix}auth-shell.html`), 'utf8');
+      const body = html.slice(html.indexOf('<body>'));
+      expect(body, prefix).toContain('<div class="ps ps-auth"><header class="ps-top">');
+      expect(body, prefix).toContain(pricing);
+      expect(body, prefix).not.toMatch(/Выберите вакансию|Отклик уйдёт|%%OQ_|₽/u);
+      expect(body, prefix).not.toContain('auth-card');
+      expect(body, prefix).not.toContain('<footer');
+      if (prefix) expect(body, prefix).not.toMatch(/\p{Script=Cyrillic}/u);
+      expect(html, prefix).toContain('content="noindex, follow"');
+      expect(html, prefix).not.toContain('rel="canonical"');
+      expect(html, prefix).toContain('src="/assets/app.js"');
+      expect(html, prefix).toContain('/assets/auth-first-paint-');
+      expect(Buffer.byteLength(html), prefix).toBeLessThanOrEqual(20_000);
+    }
+  });
+
   it('publishes the exact loading auth pages before JavaScript while retaining noindex and the entry bundle', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'openqareer-auth-prerender-'));
     temporaryDirectories.push(directory);
@@ -125,6 +163,9 @@ describe('production career shell prerender', () => {
     );
     await prerenderShells(entry, join(directory, 'admin.html'), directory, authManifest);
     expect(readFileSync(entry, 'utf8')).not.toContain('AuthPages-from-build.js');
+    expect(readFileSync(entry, 'utf8')).toContain(
+      '<link rel="stylesheet" crossorigin href="/assets/landingBlocks-from-build.css">',
+    );
     for (const [file, title] of [
       ['login.html', 'Вход в кабинет'],
       ['signup.html', 'Создать аккаунт'],
@@ -323,6 +364,41 @@ describe('production career shell prerender', () => {
 
     expect(readFileSync(join(directory, 'llms.txt'), 'utf8')).toBe(buildLlmsTxt());
     expect(readFileSync(join(directory, 'llms-full.txt'), 'utf8')).toBe(buildLlmsFullTxt());
+  });
+
+  /**
+   * B874: статьи, зарплаты и отчёты сервер собирает из этого шаблона, приложение на
+   * них не запускается. Меню языков должно работать без него.
+   */
+  it('ships working language links in the server page template', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'openqareer-prerender-'));
+    temporaryDirectories.push(directory);
+    const indexPath = join(directory, 'index.html');
+    writeFileSync(indexPath, '<!doctype html><html><body><div id="root"></div></body></html>');
+
+    await prerenderShells(indexPath, join(directory, 'admin.html'));
+
+    const template = readFileSync(join(directory, 'salary-market.html'), 'utf8');
+    expect(template).toMatch(/<a href="\/en" lang="en">English<\/a>/u);
+    expect(template).toContain('<script src="/assets/oq-lang-3.js" defer></script>');
+  });
+
+  it('points the language menu of a translated article at its Russian pair', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'openqareer-prerender-'));
+    temporaryDirectories.push(directory);
+    const indexPath = join(directory, 'index.html');
+    writeFileSync(
+      indexPath,
+      '<!doctype html><html><head></head><body><div id="root"></div></body></html>',
+    );
+
+    await prerenderShells(indexPath, join(directory, 'admin.html'));
+
+    const article = LOCALIZED_ARTICLES.find((a) => a.language === 'en' && a.translationOf)!;
+    const file = localizedDocumentFile('en', `/${article.kind}/${article.slug}`);
+    expect(readFileSync(join(directory, file), 'utf8')).toContain(
+      `<a href="/${article.kind}/${article.translationOf}" lang="ru"`,
+    );
   });
 
   /**

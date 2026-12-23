@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { createPortal } from 'react-dom';
 import { useContext, useId, useState, type ReactNode } from 'react';
 import { hhSectionsRead, type HhResumeSections } from '../../../../../shared/hhCandidateSession';
@@ -8,7 +9,7 @@ import { buildNodePath } from '../../routes';
 import { HhResumeSelect } from '../HhResumeSelect';
 import { WideApplyView } from '../inlineApply';
 import { useResumePeek } from '../wide/useResumePeek';
-import { editsWord, HhEditsList } from './HhResumeEdits';
+import { editsForJob, HhEditsList } from './HhResumeEdits';
 import { HhResumeSheet } from './HhResumeSheet';
 import { showHhCaptcha } from './hhDesktop';
 import { useHhHiddenCopy, useHhMissing, type HhHiddenCopy } from './useHhHiddenCopy';
@@ -54,10 +55,10 @@ function Text({ text }: { readonly text: string }) {
 function ResumeContent({ sections }: { readonly sections: HhResumeSections }) {
   return (
     <>
-      <Section title="Должность">
+      <Section title={t('Должность')}>
         <Text text={sections.title} />
       </Section>
-      <Section title="Опыт по местам">
+      <Section title={t('Опыт по местам')}>
         <ul className="hh2-rows">
           {sections.places.map((place, index) => (
             <li className="hh2-r" key={`${index}-${place.employer}`}>
@@ -70,12 +71,12 @@ function ResumeContent({ sections }: { readonly sections: HhResumeSections }) {
         </ul>
       </Section>
       {sections.skills.length > 0 ? (
-        <Section title="Навыки">
+        <Section title={t('Навыки')}>
           <Text text={sections.skills.join(', ')} />
         </Section>
       ) : null}
       {sections.about && !isPositionTerms(sections.about) ? (
-        <Section title="О себе">
+        <Section title={t('О себе')}>
           <Text text={sections.about} />
         </Section>
       ) : null}
@@ -87,11 +88,11 @@ function NotRead({ onRetry }: { readonly onRetry: () => void }) {
   return (
     <StatusLine
       state="err"
-      text="Резюме hh.ru не прочиталось"
+      text={t('Резюме hh.ru не прочиталось')}
       action={
         isTauriEnvironment() ? (
           <Button size="sm" onClick={onRetry}>
-            Повторить
+            {t('Повторить')}
           </Button>
         ) : undefined
       }
@@ -114,14 +115,14 @@ function CopyStatus({
   if (state.kind === 'failed') {
     const open = (
       <button className="res-act" type="button" onClick={() => void showHhCaptcha()}>
-        Открыть окно hh.ru
+        {t('Открыть окно hh.ru')}
       </button>
     );
     return <StatusLine state="err" text={state.text} action={state.window ? open : undefined} />;
   }
-  if (ready) return <StatusLine state="ok" text="Создано под вакансию, на hh.ru не видно никому" />;
+  if (ready) return <StatusLine state="ok" text={t('Создано под вакансию, на hh.ru не видно никому')} />;
   return missing.length > 0 ? (
-    <StatusLine state="err" text={`Не хватает: ${missing.join(', ')}`} />
+    <StatusLine state="err" text={t('Не хватает: {missing}', { missing: missing.join(', ') })} />
   ) : null;
 }
 
@@ -136,13 +137,13 @@ function EditsStatus({
   readonly closed: boolean;
   readonly retry: () => void;
 }) {
-  if (loading) return <StatusLine state="wait" text="Готовим правки" />;
+  if (loading) return <StatusLine state="wait" text={t('Готовим правки')} />;
   if (closed) {
     return (
       <>
-        <StatusLine state="err" text="Вакансия закрыта на hh.ru" />
+        <StatusLine state="err" text={t('Вакансия закрыта на hh.ru')} />
         <Link className="btn" to={buildNodePath('s07')}>
-          К подборке
+          {t('К подборке')}
         </Link>
       </>
     );
@@ -151,10 +152,10 @@ function EditsStatus({
   return (
     <StatusLine
       state="err"
-      text="Правки под вакансию не подготовились."
+      text={t('Правки под вакансию не подготовились.')}
       action={
         <button className="res-act" type="button" onClick={retry}>
-          Повторить
+          {t('Повторить')}
         </button>
       }
     />
@@ -164,8 +165,8 @@ function EditsStatus({
 /** B787: пока список резюме hh.ru не пришёл, колонка не пустая: идёт чтение или оно не удалось. */
 function ResumesStatus({ resumes }: { readonly resumes: HhResumesState }) {
   if (resumes.snapshot) return null;
-  if (resumes.loading) return <StatusLine state="wait" text="Читаем резюме hh.ru" />;
-  return resumes.failed ? <StatusLine state="err" text="Резюме hh.ru не загрузились." /> : null;
+  if (resumes.loading) return <StatusLine state="wait" text={t('Читаем резюме hh.ru')} />;
+  return resumes.failed ? <StatusLine state="err" text={t('Резюме hh.ru не загрузились.')} /> : null;
 }
 
 interface ResumeBodyProps {
@@ -176,6 +177,11 @@ interface ResumeBodyProps {
   readonly copyReady: boolean;
   /** Выбранное резюме можно править на hh.ru. */
   readonly canWrite: boolean;
+}
+
+/** B868: копию с двумя версиями одного места выбрать нельзя. */
+function offeredResumes(snapshot: NonNullable<HhResumesState['snapshot']>) {
+  return snapshot.resumes.filter((item) => !snapshot.spoiled?.includes(item.id));
 }
 
 function ResumeBody({
@@ -191,17 +197,17 @@ function ResumeBody({
   const read = selected !== null && hhSectionsRead(selected.sections) ? selected.sections : null;
   const running = copy.state.kind === 'running';
   const wide = useContext(WideApplyView) !== null;
-  const untitled = wide ? 'Резюме под эту вакансию' : 'Резюме';
+  const untitled = wide ? t('Резюме под эту вакансию') : t('Резюме');
   return (
     <>
       <div className="lead-head">
         <h2 className="lead-title is-long" id="rs-title">
-          {edits.length > 0 ? `${editsWord(edits.length)} под эту вакансию` : untitled}
+          {edits.length > 0 ? editsForJob(edits.length) : untitled}
         </h2>
       </div>
       {resumes.snapshot && !running ? (
         <HhResumeSelect
-          resumes={resumes.snapshot.resumes}
+          resumes={offeredResumes(resumes.snapshot)}
           selectedId={selected?.id ?? null}
           reading={resumes.loading}
           onPick={resumes.pick}
@@ -240,8 +246,8 @@ interface ActionsProps {
 
 /** v2: всё на одной странице, поэтому вместо «К письму» — состояние одобрения. */
 function confirmLabel(wide: boolean, confirmed: boolean, selected: boolean): string {
-  if (confirmed) return wide ? 'Резюме одобрено' : 'К письму';
-  return selected || wide ? 'Одобрить резюме' : 'К письму';
+  if (confirmed) return wide ? t('Резюме одобрено') : t('К письму');
+  return selected || wide ? t('Одобрить резюме') : t('К письму');
 }
 
 function StepActions({ resumes, copy, offer, unfinished, confirmed, onConfirm }: ActionsProps) {
@@ -250,12 +256,14 @@ function StepActions({ resumes, copy, offer, unfinished, confirmed, onConfirm }:
   if (!selected && !resumes.loading && isTauriEnvironment()) {
     return (
       <Button variant="primary" onClick={resumes.openPicker}>
-        Выбрать резюме hh.ru
+        {t('Выбрать резюме hh.ru')}
       </Button>
     );
   }
   const running = copy.state.kind === 'running';
   const failed = copy.state.kind === 'failed' ? copy.state : null;
+  // Копия не довелась до конца, а выбрано исходное резюме: им откликнуться можно.
+  const fallback = failed !== null && resumes.snapshot?.copy?.copyId !== selected?.id;
   const create = (offer || unfinished || failed !== null) && failed?.retry !== false;
   const make = create ? (
     <Button
@@ -264,14 +272,14 @@ function StepActions({ resumes, copy, offer, unfinished, confirmed, onConfirm }:
       disabled={running || resumes.loading}
       onClick={copy.create}
     >
-      {failed ? 'Повторить' : unfinished ? 'Продолжить создание' : 'Создать резюме под вакансию'}
+      {failed ? t('Повторить') : unfinished ? t('Продолжить создание') : t('Создать резюме под вакансию')}
     </Button>
   ) : null;
   return (
     <>
       {/* v2: в узкой колонке «Создать» стоит своим рядом над одобрением. */}
       {make && wide ? <div className="actions">{make}</div> : make}
-      {unfinished ? null : (
+      {unfinished && !fallback ? null : (
         <Button
           variant={create ? 'quiet' : 'primary'}
           icon="check"
@@ -311,8 +319,8 @@ function StepSheet({
 type HhEditMode = 'copy' | 'current';
 
 const EDIT_MODES = [
-  { value: 'copy', label: 'Копия под вакансию' },
-  { value: 'current', label: 'Правки в текущее' },
+  { value: 'copy', label: t('Копия под вакансию') },
+  { value: 'current', label: t('Правки в текущее') },
 ] as const;
 
 function EditModeChoice({
@@ -327,7 +335,7 @@ function EditModeChoice({
   const name = useId();
   return (
     <SegControl
-      label="Куда внести правки"
+      label={t('Куда внести правки')}
       name={name}
       value={mode}
       options={EDIT_MODES}
@@ -355,7 +363,7 @@ function MainResumeCheck({
         disabled={disabled}
         onChange={(event) => onChange(event.currentTarget.checked ? 'current' : 'copy')}
       />
-      Изменить основное резюме вместо нового
+      {t('Изменить основное резюме вместо нового')}
     </label>
   );
 }

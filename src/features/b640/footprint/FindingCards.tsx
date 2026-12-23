@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { ReactNode } from 'react';
 import type { FootprintRiskItem } from '../../../../shared/footprintRisk';
 import { Icon, Link } from '../kit';
@@ -7,9 +8,9 @@ import { removalDock } from './removalModel';
 import './finding-wide.css';
 
 const STEPS = [
-  'Отправьте письмо сайту',
-  'Отметьте здесь, что письмо ушло',
-  'Через 30 дней проверьте здесь, исчезла ли страница',
+  t('Отправьте письмо сайту'),
+  t('Отметьте здесь, что письмо ушло'),
+  t('Через 30 дней проверьте здесь, исчезла ли страница'),
 ];
 
 export interface FindingCardsProps {
@@ -36,7 +37,7 @@ function CopyButton({ onCopy, large }: { readonly onCopy: () => void; readonly l
       onClick={onCopy}
     >
       <Icon name="copy" />
-      Скопировать письмо
+      {t('Скопировать письмо')}
     </button>
   );
 }
@@ -61,7 +62,7 @@ function FindingHead({ item, position, facts, quiet }: FindingCardsProps) {
             target="_blank"
           >
             <Icon name="out" />
-            Открыть страницу
+            {t('Открыть страницу')}
           </a>
         ) : null}
         {quiet}
@@ -74,9 +75,9 @@ function LetterCard({ letter, external, mobile, onCopy }: FindingCardsProps) {
   return (
     <section className="mod" aria-labelledby="fp-m-letter">
       <h2 className="mod-title" id="fp-m-letter">
-        Письмо сайту об удалении
+        {t('Письмо сайту об удалении')}
       </h2>
-      <p className="fp-m-note">Отправьте его со своей почты.</p>
+      <p className="fp-m-note">{t('Отправьте его со своей почты.')}</p>
       <blockquote className="fp-letter" id="fp-letter">
         {letter.split('\n\n').map((part) => (
           <p key={part}>{part}</p>
@@ -87,7 +88,7 @@ function LetterCard({ letter, external, mobile, onCopy }: FindingCardsProps) {
           <CopyButton onCopy={onCopy} large />
         </div>
       )}
-      <h3 className="fp-m-more">Другие способы</h3>
+      <h3 className="fp-m-more">{t('Другие способы')}</h3>
       {external}
     </section>
   );
@@ -97,7 +98,7 @@ function StepsCard({ current, dock }: { readonly current: number; readonly dock:
   return (
     <section className="mod" aria-labelledby="fp-m-steps">
       <h2 className="mod-title" id="fp-m-steps">
-        Что дальше
+        {t('Что дальше')}
       </h2>
       <ol className="fp-m-steps">
         {STEPS.map((step, index) => (
@@ -121,11 +122,11 @@ function NextCard({
   return (
     <section className="mod" aria-labelledby="fp-m-next">
       <h2 className="mod-title" id="fp-m-next">
-        Следующая находка
+        {t('Следующая находка')}
       </h2>
       <p className="fp-m-note">{[next.title, next.levelLabel].filter(Boolean).join(' · ')}</p>
       <Link className="fp-m-open btn is-quiet" to={buildNodePath('f03b', { findingId: next.id })}>
-        {`Открыть находку ${position}`}
+        {t('Открыть находку {position}', { position })}
       </Link>
     </section>
   );

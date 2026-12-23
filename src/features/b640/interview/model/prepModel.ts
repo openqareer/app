@@ -1,4 +1,5 @@
-import { pluralRu } from '../../../../../shared/pluralRu';
+import { clockTime, dayMonth } from '../../../../../shared/i18n/dates';
+import { t } from '../../../../../shared/i18n/t';
 import { askQuestionOfId } from '../../../../../shared/interviewAsks';
 import { STAR_FIELDS, type StarStoryView } from '../../../../../shared/starStories';
 import type { VacancyApplicationSnapshot } from '../../../../../shared/vacancyApplication';
@@ -109,36 +110,32 @@ export function buildPrepRows(
   return questions.map((question) => {
     const own = paragraphs.filter((item) => item.questionId === question.id);
     if (own.length === 0) {
-      return { id: question.id, title: question.question, ready: false, sub: 'Ответа пока нет' };
+      return { id: question.id, title: question.question, ready: false, sub: t('Ответа пока нет') };
     }
     const example = exampleTitle(own, stories);
     return {
       id: question.id,
       title: question.question,
       ready: true,
-      sub: example ? `Пример: ${example}` : 'Ответ готов',
+      sub: example ? t('Пример: {example}', { example }) : t('Ответ готов'),
     };
   });
 }
 
 export function prepHeadline(ready: number, total: number): string {
-  const verb = ready % 10 === 1 && ready % 100 !== 11 ? 'Готов ответ' : 'Готовы ответы';
   // Макет g24: «на 3 из 5 вопросов» — слово согласуется с общим числом (родительный падеж).
-  return `${verb} на ${ready} из ${pluralRu(total, ['вопроса', 'вопросов', 'вопросов'])}`;
+  return t(
+    '{ready, plural, one {Готов ответ} few {Готовы ответы} many {Готовы ответы} other {Готовы ответы}} на {ready} из {total, plural, one {# вопроса} few {# вопросов} many {# вопросов} other {# вопроса}}',
+    { ready, total },
+  );
 }
 
 /** «12 ноября, 15:00» в часовом поясе кандидата. */
 export function formatInterviewWhen(iso: string | null, timeZone?: string): string | null {
   if (!iso || Number.isNaN(Date.parse(iso))) return null;
   const date = new Date(iso);
-  const day = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone }).format(
-    date,
-  );
-  const time = new Intl.DateTimeFormat('ru-RU', {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone,
-  }).format(date);
+  const day = dayMonth(date, 'long', timeZone);
+  const time = clockTime(date, timeZone);
   return `${day}, ${time}`;
 }
 
@@ -171,22 +168,25 @@ export function prepVacancy(response: {
  * `vacancyPay` — вилка словами («не указана», «450–600 тыс. ₽»); `null` — вакансию не прочитали.
  */
 export function salaryAnswer(floor: string, vacancyPay: string | null): string {
-  const base = `${floor.charAt(0).toUpperCase()}${floor.slice(1)} на руки`;
-  return vacancyPay ? `${base}, вилка вакансии ${vacancyPay}` : base;
+  const pay = `${floor.charAt(0).toUpperCase()}${floor.slice(1)}`;
+  return vacancyPay
+    ? t('{pay} на руки, вилка вакансии {vacancyPay}', { pay, vacancyPay })
+    : t('{pay} на руки', { pay });
 }
 
 /** B635: описания нет — вопросы общие, и кандидат это видит. */
-export const GENERIC_QUESTIONS = 'Описания этой вакансии нет, поэтому вопросы общие, по должности.';
+export const GENERIC_QUESTIONS = t('Описания этой вакансии нет, поэтому вопросы общие, по должности.');
 
 /** Подсказка у заголовка «Подготовки» — словами макета g24. */
 export function questionsTip(fromDescription: number): string {
   return fromDescription > 0
-    ? 'Вопросы из описания вакансии, на которую вы откликнулись'
+    ? t('Вопросы из описания вакансии, на которую вы откликнулись')
     : GENERIC_QUESTIONS;
 }
 
 /** Подсказка строки зарплаты; `vacancyPay` — как в `salaryAnswer`. */
 export function salaryTip(vacancyPay: string | null): string {
-  const missing = vacancyPay === 'не указана' ? ' В вакансии вилка не указана.' : '';
-  return `Ожидания из вашего профиля.${missing} Текущий доход в ответ не входит`;
+  return vacancyPay === t('не указана')
+    ? t('Ожидания из вашего профиля. В вакансии вилка не указана. Текущий доход в ответ не входит')
+    : t('Ожидания из вашего профиля. Текущий доход в ответ не входит');
 }

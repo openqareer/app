@@ -1,3 +1,5 @@
+import { withoutThousands } from '../../i18n/amountInput';
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import { apiFetch, readData } from '../../coach/apiClient';
 
 const PROFILE_API = '/api/v1/candidate/profile';
@@ -19,8 +21,8 @@ export interface ProfileIncome {
 
 /** Причина не отправлять файл; формат проверяет сервер по содержимому. */
 export function photoFileError(file: { readonly size: number }): string | null {
-  if (file.size === 0) return 'Подойдёт фото в JPEG или PNG.';
-  return file.size > PHOTO_MAX_BYTES ? 'Фото больше 5 МБ.' : null;
+  if (file.size === 0) return t('Подойдёт фото в JPEG или PNG.');
+  return file.size > PHOTO_MAX_BYTES ? t('Фото больше 5 МБ.') : null;
 }
 
 /** До такой длинной стороны экран уменьшает снимок перед отправкой. */
@@ -60,7 +62,7 @@ export async function preparePhoto(file: Blob): Promise<Blob> {
   }
 }
 
-export const UNREADABLE_PHOTO = 'Файл не открылся как фото.';
+export const UNREADABLE_PHOTO = t('Файл не открылся как фото.');
 
 async function base64Of(file: Blob): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -137,15 +139,15 @@ export async function reapplyChange(changeId: string): Promise<void> {
 
 /** Сумма из поля ввода: число, `null` для пустого поля или `'invalid'`. */
 export function incomeAmount(text: string): number | null | 'invalid' {
-  const digits = text.replace(/[\s₽]/gu, '');
+  const digits = withoutThousands(text.replace(/₽/gu, ''));
   if (digits === '') return null;
   if (!/^\d+$/u.test(digits)) return 'invalid';
   const value = Number(digits);
   return value >= 1 && value <= INCOME_MAX_RUBLES ? value : 'invalid';
 }
 
-const RUBLES = new Intl.NumberFormat('ru-RU');
+const RUBLES = new Intl.NumberFormat(interfaceLocale());
 
 export function incomeLabel(value: number | null): string | null {
-  return value === null ? null : `${RUBLES.format(value)} ₽ на руки`;
+  return value === null ? null : t('{value} ₽ на руки', { value: RUBLES.format(value) });
 }

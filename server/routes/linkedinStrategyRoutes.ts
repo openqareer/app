@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { DatabaseSync } from 'node:sqlite';
 import { requireLinkedinPlan } from './tariffQuotaGuard';
 import type { FastifyInstance } from 'fastify';
@@ -78,7 +79,7 @@ function registerWrite(
       deps.config,
     );
     if (!candidate) return;
-    if (!requireLinkedinPlan(deps, request, reply, candidate.id)) return;
+    if (!await requireLinkedinPlan(deps, request, reply, candidate.id)) return;
     const parsed = strategySchema.safeParse(request.body);
     if (!parsed.success)
       return sendError(
@@ -86,7 +87,7 @@ function registerWrite(
         request,
         400,
         'invalid_strategy',
-        'Проверьте стратегию: от 3 до 5 тем, частота — раз в неделю или раз в 2 недели.',
+        t('Проверьте стратегию: от 3 до 5 тем, частота — раз в неделю или раз в 2 недели.'),
         false,
       );
     if (!database)
@@ -95,7 +96,7 @@ function registerWrite(
         request,
         503,
         'strategy_unavailable',
-        'Не удалось сохранить стратегию. Попробуйте позже.',
+        t('Не удалось сохранить стратегию. Попробуйте позже.'),
         true,
       );
     database

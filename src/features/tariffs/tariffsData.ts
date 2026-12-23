@@ -1,3 +1,13 @@
+import { t } from '../../../shared/i18n/t';
+import { formatTariffPrice, TARIFF_PRICES, type PaidTariffId } from '../../../shared/tariffPrices';
+import { getDisplayCurrency } from './priceCurrency';
+
+/** Читается при показе: валюта кабинета становится известна позже загрузки модуля. */
+function shownPrice(id: PaidTariffId | null): string {
+  const currency = getDisplayCurrency();
+  return formatTariffPrice(id ? TARIFF_PRICES[id][currency] : 0, currency);
+}
+
 export type TariffTierId = 'free' | 'go' | 'pro' | 'max';
 
 export interface TariffLevel {
@@ -25,8 +35,12 @@ export const TARIFF_LEVELS: readonly TariffLevel[] = [
     id: 'free',
     name: 'Free',
     sub: 'Профиль, роли, вакансии',
-    price: '0 ₽',
-    term: 'без срока',
+    get price() {
+      return shownPrice(null);
+    },
+    get term() {
+      return t('без срока');
+    },
     now: true,
     promise: 'Увидеть, где вы стоите: профиль с источниками, роли и подборка вакансий.',
     vol: [
@@ -45,8 +59,12 @@ export const TARIFF_LEVELS: readonly TariffLevel[] = [
     id: 'go',
     name: 'Standard',
     sub: 'Материалы и подготовка',
-    price: '990 ₽',
-    term: 'в месяц, автопродление',
+    get price() {
+      return shownPrice('basic');
+    },
+    get term() {
+      return t('в месяц');
+    },
     promise: 'Материалы под вакансию, путь к людям в компании и тренировки к интервью уже готовы.',
     vol: [
       'Резюме и письма под вакансии: 30 в месяц',
@@ -66,8 +84,12 @@ export const TARIFF_LEVELS: readonly TariffLevel[] = [
     id: 'pro',
     name: 'Pro',
     sub: 'Все роли и собеседования',
-    price: '2 400 ₽',
-    term: 'в месяц, автопродление',
+    get price() {
+      return shownPrice('pro');
+    },
+    get term() {
+      return t('в месяц');
+    },
     next: true,
     promise: 'Подбор по всем ролям, больше откликов и тренировок.',
     vol: [
@@ -83,8 +105,12 @@ export const TARIFF_LEVELS: readonly TariffLevel[] = [
     id: 'max',
     name: 'Max',
     sub: 'Без лимитов',
-    price: '5 900 ₽',
-    term: 'в месяц, автопродление',
+    get price() {
+      return shownPrice('max');
+    },
+    get term() {
+      return t('в месяц');
+    },
     promise: 'Всё из Pro без лимитов на отклики, тренировки и консультанта.',
     vol: [
       'Всё из Pro',
@@ -92,7 +118,6 @@ export const TARIFF_LEVELS: readonly TariffLevel[] = [
       'Отклики с резюме и письмом без лимита',
       'Тренировки интервью без лимита',
       'Ведение аккаунта и оптимизация профиля LinkedIn',
-      'Автоотклики (скоро)',
       'Анонимный режим',
       'Приоритет в очередях',
     ],
@@ -128,7 +153,6 @@ export const COMPARISON_STEPS: readonly ComparisonStep[] = [
   { title: 'Подготовка к торгу по офферу', tierIndex: 2 },
   { title: 'Без лимитов на отклики и тренировки', tierIndex: 3 },
   { title: 'Ведение аккаунта и оптимизация профиля LinkedIn', tierIndex: 3 },
-  { title: 'Автоотклики (скоро)', tierIndex: 3 },
   { title: 'Анонимный режим', tierIndex: 3 },
 ] as const;
 

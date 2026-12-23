@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type {
   CandidateCompanyOpportunity,
@@ -17,7 +18,7 @@ import { companyNodePath } from '../vacancies/companyPath';
 import { useWideList } from '../vacancies/list/useWideList';
 import { useResponseMarks } from './data/responseSummaryApi';
 import { useAsync, type AsyncState } from './data/useAsync';
-import { longDate, pluralRu, type TagTone } from './model/responseRow';
+import { longDate, type TagTone } from './model/responseRow';
 import './wants-m.css';
 import '../companies/wide/companies-wide.css';
 
@@ -29,11 +30,11 @@ interface Chip {
   readonly count: (page: CandidateCompanyWantPage) => number;
 }
 
-const CHIPS: readonly Chip[] = [
-  { id: 'all', label: 'Все', count: (page) => page.counts.all },
-  { id: 'new', label: 'Новые вакансии', count: (page) => page.counts.new },
-  { id: 'waiting', label: 'Жду вакансию', count: (page) => page.counts.waiting },
-  { id: 'path', label: 'Ищу связи', count: (page) => page.counts.path },
+const wantChips = (): readonly Chip[] => [
+  { id: 'all', label: t('Все'), count: (page) => page.counts.all },
+  { id: 'new', label: t('Новые вакансии'), count: (page) => page.counts.new },
+  { id: 'waiting', label: t('Жду вакансию'), count: (page) => page.counts.waiting },
+  { id: 'path', label: t('Ищу связи'), count: (page) => page.counts.path },
 ];
 
 export interface CompanyWantFace {
@@ -47,15 +48,20 @@ export interface CompanyWantFace {
 function vacanciesBrief(company: CandidateCompanyOpportunity, pending: boolean): string | null {
   if (pending) return null;
   return company.vacancyCount > 0
-    ? `${company.vacancyCount} ${pluralRu(company.vacancyCount, ['вакансия', 'вакансии', 'вакансий'])}`
-    : 'нет вакансий';
+    ? t('{count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}}', {
+        count: company.vacancyCount,
+      })
+    : t('нет вакансий');
 }
 
 function contactsBrief(company: CandidateCompanyOpportunity): string | null {
   if (company.contactsCount === null) return null;
   return company.contactsCount > 0
-    ? `${company.contactsCount} ${pluralRu(company.contactsCount, ['знакомый', 'знакомых', 'знакомых'])}`
-    : 'знакомых нет';
+    ? t(
+        '{count, plural, one {# знакомый} few {# знакомых} many {# знакомых} other {# знакомых}}',
+        { count: company.contactsCount },
+      )
+    : t('знакомых нет');
 }
 
 function nextStepLabel(company: CandidateCompanyOpportunity): string | null {
@@ -97,26 +103,26 @@ function faceAction(
 ): FaceAction {
   if (draftId) {
     return {
-      actionLabel: 'Проверить письмо',
+      actionLabel: t('Проверить письмо'),
       actionPath: buildNodePath('o02', { responseId: draftId }),
     };
   }
   const hasVacancies = company.hasNewVacancies || (!pending && company.vacancyCount > 0);
   const withoutVacancies =
     (company.contactsCount ?? 0) > 0
-      ? 'Написать знакомому'
-      : (nextStepLabel(company) ?? 'Найти связи');
+      ? t('Написать знакомому')
+      : (nextStepLabel(company) ?? t('Найти связи'));
   return {
-    actionLabel: hasVacancies ? 'Смотреть вакансии' : withoutVacancies,
+    actionLabel: hasVacancies ? t('Смотреть вакансии') : withoutVacancies,
     actionPath: companyPath(company),
   };
 }
 
 function faceTag(company: CandidateCompanyOpportunity): CompanyWantFace['tag'] {
-  if (company.hasNewVacancies) return { tone: 'ok', label: 'новые вакансии' };
-  if (company.wantStage === 'waiting') return { tone: 'part', label: 'жду вакансию' };
-  if (company.wantStage === 'path') return { tone: 'miss', label: 'ищу связи' };
-  return { tone: '', label: 'хочу' };
+  if (company.hasNewVacancies) return { tone: 'ok', label: t('новые вакансии') };
+  if (company.wantStage === 'waiting') return { tone: 'part', label: t('жду вакансию') };
+  if (company.wantStage === 'path') return { tone: 'miss', label: t('ищу связи') };
+  return { tone: '', label: t('хочу') };
 }
 
 /**
@@ -135,15 +141,29 @@ export function companyWantFace(
 }
 
 const freshNote = (): string =>
-  `Вакансии на ${longDate(new Date().toISOString())}. Новые появились за последние 7 дней`;
+  t('Вакансии на {date}. Новые появились за последние 7 дней', {
+    date: longDate(new Date().toISOString()) ?? '',
+  });
 
 /** На 390 число компаний видно в чипе «Все», заголовок начинается с новых вакансий (g23). */
 function headline(page: CandidateCompanyWantPage, short: boolean): string {
-  if (short && page.counts.new > 0) return `В ${page.counts.new} есть новые вакансии`;
-  const all = page.counts.all;
-  const base = `${all} ${pluralRu(all, ['компания', 'компании', 'компаний'])}`;
-  const fresh = page.counts.new;
-  return fresh > 0 ? `${base}, в ${fresh} есть новые вакансии` : base;
+  const { all, new: fresh } = page.counts;
+  if (short && fresh > 0) {
+    return t(
+      'Новые вакансии в {fresh, plural, one {# компании} few {# компаниях} many {# компаниях} other {# компании}}',
+      { fresh },
+    );
+  }
+  if (fresh > 0) {
+    return t(
+      '{all, plural, one {# компания} few {# компании} many {# компаний} other {# компании}}, в {fresh} есть новые вакансии',
+      { all, fresh },
+    );
+  }
+  return t(
+    '{all, plural, one {# компания} few {# компании} many {# компаний} other {# компании}}',
+    { all },
+  );
 }
 
 /** g23: пояснение стоит сразу за последним словом заголовка и не переносится от него. */
@@ -176,7 +196,7 @@ function useAddCompany(onAdded: (name: string) => void) {
     event.preventDefault();
     const value = name.trim();
     if (!value) {
-      setError('Введите название компании.');
+      setError(t('Введите название компании.'));
       setCanRetry(false);
       return;
     }
@@ -187,7 +207,7 @@ function useAddCompany(onAdded: (name: string) => void) {
       setName('');
       onAdded(added.name);
     } catch (reason: unknown) {
-      setError(apiErrorMessage(reason, 'Не получилось добавить. Повторите.'));
+      setError(apiErrorMessage(reason, t('Не получилось добавить. Повторите.')));
       setCanRetry(true);
     } finally {
       setBusy(false);
@@ -203,11 +223,11 @@ function AddCompanyForm({ primary, onAdded }: AddFormProps) {
   return (
     <form className="cw-add" onSubmit={(event) => void submit(event)} noValidate>
       <div className="field">
-        <label htmlFor="cw-add">Добавить компанию</label>
+        <label htmlFor="cw-add">{t('Добавить компанию')}</label>
         <input
           id="cw-add"
           type="text"
-          placeholder="Например, Северсталь"
+          placeholder={t('Например, Северсталь')}
           maxLength={NAME_MAX}
           value={name}
           aria-invalid={error ? true : undefined}
@@ -217,12 +237,12 @@ function AddCompanyForm({ primary, onAdded }: AddFormProps) {
           <StatusLine
             state="err"
             text={error}
-            action={canRetry ? <Button type="submit">Повторить</Button> : undefined}
+            action={canRetry ? <Button type="submit">{t('Повторить')}</Button> : undefined}
           />
         ) : null}
       </div>
       <Button type="submit" variant={primary ? 'primary' : 'default'} busy={busy}>
-        {primary ? 'Добавить компанию' : 'Добавить'}
+        {primary ? t('Добавить компанию') : t('Добавить')}
       </Button>
     </form>
   );
@@ -264,7 +284,7 @@ function CompanyRow({ company, pending, draftId, next }: CompanyRowProps) {
         </Link>
       </span>
       {wide ? (
-        <Link className="cw-open" to={companyPath(company)} aria-label={`Открыть: ${company.name}`}>
+        <Link className="cw-open" to={companyPath(company)} aria-label={t('Открыть: {name}', { name: company.name })}>
           <Icon name="right" />
         </Link>
       ) : null}
@@ -317,7 +337,7 @@ async function loadApplications(signal: AbortSignal): Promise<readonly Applicati
 
 /** Отклики для «Проверить письмо»; не загрузились — строки ведут в карточки компаний. */
 function useDrafts(): Pick<WantsState, 'applications' | 'approved'> {
-  const { state } = useAsync(loadApplications, 'Отклики не загрузились.');
+  const { state } = useAsync(loadApplications, t('Отклики не загрузились.'));
   const { approvedLetters } = useResponseMarks();
   return { applications: state.data ?? NO_APPLICATIONS, approved: approvedLetters };
 }
@@ -348,7 +368,7 @@ function useCompanyWantsList(): WantsState {
     () => getCompanyWantPage({ ...DEFAULT_COMPANY_WANT_QUERY, stage }, 0),
     [stage],
   );
-  const { state, reload } = useAsync(load, 'Компании не загрузились.');
+  const { state, reload } = useAsync(load, t('Компании не загрузились.'));
   usePendingRefresh(state, reload);
   const drafts = useDrafts();
   return {
@@ -403,11 +423,11 @@ function WantsPending({ wants }: { readonly wants: WantsState }) {
         <StatusLine
           state="err"
           text={wants.state.error}
-          action={<Button onClick={wants.reload}>Повторить</Button>}
+          action={<Button onClick={wants.reload}>{t('Повторить')}</Button>}
         />
       ) : (
         <p className="ls-state" role="status">
-          Загружаем компании…
+          {t('Загружаем компании…')}
         </p>
       )}
     </WantsPage>
@@ -421,7 +441,7 @@ function WantsEmpty({ onAdded }: { readonly onAdded: (name: string) => void }) {
       <div className="col col-wide">
         <section className="lead is-empty" aria-labelledby="cw-title">
           <h2 className="lead-title is-long" id="cw-title">
-            Компаний пока нет
+            {t('Компаний пока нет')}
           </h2>
           <AddCompanyForm primary onAdded={onAdded} />
         </section>
@@ -444,10 +464,10 @@ function WantsList({ wants, page }: WantsListProps) {
     <>
       {items.length === 0 ? (
         <p className="ls-state" role="status">
-          С таким статусом компаний нет
+          {t('С таким статусом компаний нет')}
         </p>
       ) : (
-        <ul className="cw-rows cw-list" aria-label="Компании">
+        <ul className="cw-rows cw-list" aria-label={t('Компании')}>
           {items.map((company, index) => (
             <CompanyRow
               company={company}
@@ -460,21 +480,21 @@ function WantsList({ wants, page }: WantsListProps) {
         </ul>
       )}
       {page.vacanciesPending ? (
-        <p className="ls-state">Число вакансий появится, когда подборка догрузится.</p>
+        <p className="ls-state">{t('Число вакансий появится, когда подборка догрузится.')}</p>
       ) : null}
       {left > 0 ? (
         <div className="vl-foot">
-          <span className="vl-shown num">{`${items.length} из ${page.total}`}</span>
+          <span className="vl-shown num">{t('{shown} из {total}', { shown: items.length, total: page.total })}</span>
           <Button busy={wants.moreState === 'busy'} onClick={() => wants.showMore(items.length)}>
-            {`Показать ещё ${Math.min(page.limit, left)}`}
+            {t('Показать ещё {count}', { count: Math.min(page.limit, left) })}
           </Button>
         </div>
       ) : null}
       {wants.moreState === 'error' ? (
         <StatusLine
           state="err"
-          text="Не получилось загрузить ещё. Повторите."
-          action={<Button onClick={() => wants.showMore(items.length)}>Повторить</Button>}
+          text={t('Не получилось загрузить ещё. Повторите.')}
+          action={<Button onClick={() => wants.showMore(items.length)}>{t('Повторить')}</Button>}
         />
       ) : null}
     </>
@@ -497,8 +517,8 @@ export function CompanyWantsScreen() {
           <div className="lead-head">
             <WantsTitle text={headline(page, !wide)} />
           </div>
-          <div className="chips" role="group" aria-label="Статус">
-            {CHIPS.map((chip) => (
+          <div className="chips" role="group" aria-label={t('Статус')}>
+            {wantChips().map((chip) => (
               <button
                 className="chip"
                 type="button"
@@ -519,7 +539,7 @@ export function CompanyWantsScreen() {
           </div>
           <WantsList wants={wants} page={page} />
           <AddCompanyForm primary={false} onAdded={wants.onAdded} />
-          {wants.added ? <ResultLine text={`${wants.added} добавлена в список`} /> : null}
+          {wants.added ? <ResultLine text={t('{name} добавлена в список', { name: wants.added })} /> : null}
         </section>
       </div>
     </WantsPage>

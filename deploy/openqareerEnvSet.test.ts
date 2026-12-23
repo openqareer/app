@@ -65,8 +65,11 @@ describe('openqareer-env-set: ворота кредита Vertex (04.11)', () =>
   });
 });
 
-describe('openqareer-env-set: флаг нового кабинета B640 (B649)', () => {
-  const KEY = 'OPENQAREER_CABINET_B640_USERNAMES';
+describe.each([
+  ['нового кабинета B640 (B649)', 'OPENQAREER_CABINET_B640_USERNAMES'],
+  ['английского интерфейса (B845)', 'OPENQAREER_ENGLISH_USERNAMES'],
+  ['автооткликов (B922)', 'OPENQAREER_AUTO_APPLY_USERNAMES'],
+])('openqareer-env-set: флаг %s', (_flag, KEY) => {
   const envFile = (): string => {
     const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
     writeFileSync(file, 'OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
@@ -185,5 +188,164 @@ describe('openqareer-env-set: агент разбора ссылок (B817)', ()
     const file = setup();
     expect(() => run(`${key}=${value}\n`, file)).toThrow();
     expect(readFileSync(file, 'utf8')).toBe('');
+  });
+});
+
+describe('openqareer-env-set: ключи Робокассы (B875)', () => {
+  const file = () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(path, 'OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
+    return path;
+  };
+
+  it.each([
+    ['MERCHANT_LOGIN', 'openqareer'],
+    ['PASSWORD_1', 'Abcdef1234567890'],
+    ['PASSWORD_2', 'Zyxwvu0987654321'],
+    ['HASH_ALGORITHM', 'SHA256'],
+    ['VAT', 'none'],
+    ['PAYMENT_METHOD', 'full_payment'],
+    ['TAX_SYSTEM', 'usn_income'],
+    ['PAYMENT_METHODS', 'BankCard,SBP,SberPay,TinkoffPay'],
+    ['RECURRING_APPROVED', 'false'],
+  ])('ставит %s и не печатает значение', (name, value) => {
+    const path = file();
+    const key = `OPENQAREER_ROBOKASSA_${name}`;
+    expect(run(`${key}=${value}\n`, path)).not.toContain(`=${value}`);
+    expect(readFileSync(path, 'utf8')).toContain(`${key}=${value}\n`);
+  });
+
+  it.each([
+    ['TEST_MODE', 'true'],
+    ['TEST_PASSWORD_1', 'Abcdef1234567890'],
+    ['TEST_PASSWORD_2', 'Abcdef1234567890'],
+    ['PASSWORD_1', 'short'],
+    ['PASSWORD_2', 'has space inside'],
+    ['HASH_ALGORITHM', 'sha256'],
+    ['VAT', 'nds'],
+    ['PAYMENT_METHODS', 'BankCard,'],
+    ['RECURRING_APPROVED', 'yes'],
+  ])('отвергает %s=%s', (name, value) => {
+    const path = file();
+    expect(() => run(`OPENQAREER_ROBOKASSA_${name}=${value}\n`, path)).toThrow();
+    expect(readFileSync(path, 'utf8')).not.toContain('ROBOKASSA');
+  });
+});
+
+describe('openqareer-env-set: чистка снятых вакансий (B878)', () => {
+  it('принимает только off, dry и on', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(file, '');
+    for (const value of ['off', 'dry', 'on']) {
+      expect(run(`OPENQAREER_EXPIRED_PURGE=${value}\n`, file)).toContain('set');
+    }
+    expect(() => run('OPENQAREER_EXPIRED_PURGE=yes\n', file)).toThrow(/unexpected shape/u);
+  });
+
+  it.each(['OPENQAREER_YANDEX_CARDS', 'OPENQAREER_YANDEX_LISTS'])(
+    'переключатель Яндекса %s принимает off, count и on (B912)',
+    (key) => {
+      const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+      writeFileSync(file, '');
+      for (const value of ['off', 'count', 'on']) {
+        expect(run(`${key}=${value}\n`, file)).toContain('set');
+      }
+      expect(() => run(`${key}=yes\n`, file)).toThrow(/unexpected shape/u);
+    },
+  );
+});
+
+describe('openqareer-env-set: закрытие карточек без живых вакансий (B891)', () => {
+  it('принимает только on и off', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(file, '');
+    for (const value of ['off', 'on']) {
+      expect(run(`OPENQAREER_CLOSE_DEAD_CARDS=${value}\n`, file)).toContain('set');
+    }
+    expect(() => run('OPENQAREER_CLOSE_DEAD_CARDS=count\n', file)).toThrow(/unexpected shape/u);
+  });
+});
+
+describe('openqareer-env-set: дозаполнение текстов (B891)', () => {
+  const fresh = () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(file, '');
+    return file;
+  };
+  it.each(['OPENQAREER_TEXT_FILL', 'OPENQAREER_TEXT_FETCH_THREAD'])(
+    'флаг %s принимает только on и off',
+    (key) => {
+      const file = fresh();
+      for (const value of ['on', 'off']) {
+        expect(run(`${key}=${value}\n`, file)).toContain('set');
+      }
+      for (const value of ['1', 'true', 'ON', '']) {
+        expect(() => run(`${key}=${value}\n`, file)).toThrow(/unexpected shape/u);
+      }
+    },
+  );
+  it('размер пачки Oracle — 2–50, выключается 0 или off', () => {
+    const file = fresh();
+    for (const value of ['2', '10', '50', '0', 'off']) {
+      expect(run(`OPENQAREER_TEXT_BULK=${value}\n`, file)).toContain('set');
+    }
+    for (const value of ['1', '51', '100', '05', 'on', '-2', '']) {
+      expect(() => run(`OPENQAREER_TEXT_BULK=${value}\n`, file)).toThrow(/unexpected shape/u);
+    }
+  });
+  it('момент разового перечитывания — полное время UTC или off', () => {
+    const file = fresh();
+    for (const value of ['2026-12-22T17:00:00Z', 'off']) {
+      expect(run(`OPENQAREER_REREAD_SINCE=${value}\n`, file)).toContain('set');
+    }
+    for (const value of ['on', '2026-12-22', '2026-13-01T00:00:00Z', '2026-12-22T17:00:00', '']) {
+      expect(() => run(`OPENQAREER_REREAD_SINCE=${value}\n`, file)).toThrow(/unexpected shape/u);
+    }
+  });
+  it('общая очередь опроса — on или off', () => {
+    const file = fresh();
+    for (const value of ['on', 'off']) {
+      expect(run(`OPENQAREER_SOURCE_QUEUE=${value}\n`, file)).toContain('set');
+    }
+    for (const value of ['1', 'true', 'ON', '']) {
+      expect(() => run(`OPENQAREER_SOURCE_QUEUE=${value}\n`, file)).toThrow(/unexpected shape/u);
+    }
+  });
+  it('число досок за такт — целое от 1 до 16', () => {
+    const file = fresh();
+    for (const value of ['1', '5', '9', '10', '16']) {
+      expect(run(`OPENQAREER_TEXT_FILL_PER_TICK=${value}\n`, file)).toContain('set');
+    }
+    for (const value of ['0', '17', '99', '-1', '5.5', 'x', '05', '']) {
+      expect(() => run(`OPENQAREER_TEXT_FILL_PER_TICK=${value}\n`, file)).toThrow(
+        /unexpected shape/u,
+      );
+    }
+  });
+});
+
+describe('openqareer-env-set: пережатие и перепроверка (B878)', () => {
+  it('перенос строк подбора принимает off, on и back', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(file, '');
+    for (const value of ['off', 'on', 'back']) {
+      expect(run(`OPENQAREER_MATCH_ROW_MOVE=${value}\n`, file)).toContain('set');
+    }
+    expect(() => run('OPENQAREER_MATCH_ROW_MOVE=count\n', file)).toThrow(/unexpected shape/u);
+  });
+
+  it('принимают off, count и on', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(file, '');
+    for (const key of [
+      'OPENQAREER_POOL_REPACK',
+      'OPENQAREER_HEAD_RECHECK',
+      'OPENQAREER_CATALOG_ADDRESS_FILL',
+    ]) {
+      for (const value of ['off', 'count', 'on']) {
+        expect(run(`${key}=${value}\n`, file)).toContain('set');
+      }
+      expect(() => run(`${key}=yes\n`, file)).toThrow(/unexpected shape/u);
+    }
   });
 });

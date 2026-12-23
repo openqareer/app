@@ -20,7 +20,7 @@ export function ProfileMobile({ view, status, terms }: Props) {
   const noExperience = !draft || draft.experience.length === 0;
   // Образование и навыки без мест работы не прячем: их видно и можно править.
   if (!draft || (noExperience && !draft.education?.length && !draft.skills?.length)) {
-    return <ProfileMobileEmpty />;
+    return <ProfileMobileEmpty read={!!view.reader} />;
   }
   return (
     <div className="pf-m">
@@ -28,7 +28,11 @@ export function ProfileMobile({ view, status, terms }: Props) {
       <ProfileTabsInline />
       <SearchRoles terms={terms} />
       {noExperience ? null : <ResultsNudge />}
-      {noExperience ? <ProfileMobileEmpty /> : <MobileExperience view={view} draft={draft} />}
+      {noExperience ? (
+        <ProfileMobileEmpty read={!!view.reader} />
+      ) : (
+        <MobileExperience view={view} draft={draft} />
+      )}
       <MobileSkills draft={draft} />
       <MobileResumes view={view} draft={draft} terms={terms} />
     </div>

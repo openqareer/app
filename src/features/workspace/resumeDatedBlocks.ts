@@ -18,7 +18,7 @@ const PERIOD_ONLY = new RegExp(`^(${PERIOD})$`, 'iu');
 const PERIOD_PREFIX = new RegExp(`^(${PERIOD})\\s+(?![—–-]\\s)(\\S.*)$`, 'iu');
 
 const ROLE_WORDS = new RegExp(
-  `${ROLE_TITLE_WORDS.source}|глава|заместител|преподавател|консультант|президент|основател|эксперт|координатор|тренер|ассистент|помощник|стажёр|стажер|intern|president|chief|principal|partner|coordinator|trainer|assistant|expert|teacher`,
+  `${ROLE_TITLE_WORDS.source}|специалист|глава|заместител|преподавател|консультант|президент|основател|эксперт|координатор|тренер|ассистент|помощник|стажёр|стажер|intern|president|chief|principal|partner|coordinator|trainer|assistant|expert|teacher`,
   'iu',
 );
 const ITEM = /^(?:[•●·▪■*+]|-\s)\s*(.*)$/u;
@@ -87,18 +87,44 @@ function splitInline(inline: string): { employer?: string; title: string } {
   return { employer: tidy(before), title: tidy(inline.slice(at)) };
 }
 
-/** The title is the last sentence of the header that reads as a role; what precedes is a blurb. */
-function splitTitle(lines: readonly string[]): { title: string; blurb: string[] } {
-  const sentences = lines.flatMap((line) => line.split(/(?<=[.!?])\s+(?=[A-ZА-ЯЁ])/u));
-  let at = sentences.length - 1;
-  for (let index = sentences.length - 1; index >= 0; index -= 1) {
-    if (ROLE_WORDS.test(sentences[index])) {
-      at = index;
-      break;
-    }
-  }
-  return { title: tidy(sentences[at]), blurb: sentences.slice(0, at) };
+interface Sentence {
+  readonly text: string;
+  readonly line: number;
 }
+
+interface Named {
+  readonly title: string;
+  /** What precedes the title: a few words about the company. */
+  readonly blurb: string[];
+  /** What follows it: the description of the role, line by line as written. */
+  readonly after: string[];
+}
+
+/**
+ * The title is the last line of the header that reads as a role and is not a sentence. B877: a role
+ * the word list does not know is still the line without a full stop, and what follows it is the
+ * description — it used to be dropped, and its last sentence became the title.
+ */
+function splitTitle(lines: readonly string[]): Named {
+  const sentences: Sentence[] = lines.flatMap((line, index) =>
+    line.split(/(?<=[.!?])\s+(?=[A-ZА-ЯЁ])/u).map((text) => ({ text, line: index })),
+  );
+  const names = sentences.filter(({ text }) => !/[.!?…]$/u.test(text));
+  const role = (list: readonly Sentence[]) =>
+    list.filter(({ text }) => ROLE_WORDS.test(text)).at(-1);
+  const chosen = role(names) ?? role(sentences) ?? names.at(-1) ?? sentences.at(-1)!;
+  const at = sentences.indexOf(chosen);
+  const rest = sentences.slice(at + 1);
+  const after = [...new Set(rest.map(({ line }) => line))].map((line) =>
+    rest
+      .filter((sentence) => sentence.line === line)
+      .map(({ text }) => text)
+      .join(' '),
+  );
+  return { title: tidy(chosen.text), blurb: sentences.slice(0, at).map(({ text }) => text), after };
+}
+
+const NO_NAME: Named = { title: '', blurb: [], after: [] };
 
 function readItems(lines: readonly string[]): { duties: string[]; achievements: string[] } {
   const duties: string[] = [];
@@ -142,10 +168,9 @@ function headerOf(block: Block): { head: string[]; items: string[] } {
   return { head: [...block.lines.slice(0, split)], items: [...block.lines.slice(split)] };
 }
 
-interface Head {
+interface Head extends Omit<Named, 'after'> {
   readonly employer: string;
-  readonly title: string;
-  readonly blurb: string[];
+  readonly after?: string[];
 }
 
 /** What the lines between the period and the bullets say: the employer, the role and a blurb. */
@@ -159,14 +184,14 @@ function readHead(block: Block, head: readonly string[], group: Group | null, sp
   const logical = logicalLines(wraps ? head.slice(1) : head);
   if (inline === undefined) {
     if (logical.length === 0) return { employer: '', title: '', blurb: [] };
-    const named = logical.length > 1 ? splitTitle(logical.slice(1)) : { title: '', blurb: [] };
+    const named = logical.length > 1 ? splitTitle(logical.slice(1)) : NO_NAME;
     return { employer: tidy(logical[0]), ...named };
   }
   if (inline.length > MAX_INLINE_TITLE)
     return { employer: '', title: '', blurb: [inline, ...logical] };
   const split = splitInline(inline);
   if (split.employer === undefined && !ROLE_WORDS.test(inline)) {
-    const named = logical.length > 0 ? splitTitle(logical) : { title: '', blurb: [] };
+    const named = logical.length > 0 ? splitTitle(logical) : NO_NAME;
     return { employer: tidy(inline), ...named };
   }
   const employer = split.employer ?? (insideGroup(group, span) ? (group?.employer ?? '') : '');
@@ -203,7 +228,7 @@ export function readDatedBlocks(lines: readonly string[]): ParsedResumeExperienc
       return;
     }
     if (!insideGroup(group, span)) group = null;
-    const { duties, achievements } = readItems(items);
+    const { duties, achievements } = readItems([...(header.after ?? []), ...items]);
     results.push({
       title: header.title,
       employer: header.employer,

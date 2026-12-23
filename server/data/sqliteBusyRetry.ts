@@ -15,6 +15,9 @@ export function isSqliteBusy(error: unknown): boolean {
  */
 const BUSY_RETRY_DELAYS_MS: readonly number[] = [150, 400, 1_000, 2_000];
 
+/** Паузы фоновых записей веба: вместе длиннее 12 с блокировки стартующего слота. */
+export const BACKGROUND_BUSY_RETRY_MS: readonly number[] = [250, 1_000, 3_000, 5_000, 10_000];
+
 export async function retryOnSqliteBusy<T>(
   work: () => T | Promise<T>,
   options: { readonly delaysMs?: readonly number[] } = {},

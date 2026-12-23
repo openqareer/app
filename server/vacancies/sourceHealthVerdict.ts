@@ -1,5 +1,6 @@
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import type { VacancyAddressStatus } from './defaultVacancySources';
+import { UNKNOWN_PUBLISHED_AT } from './jsonVacancyRecord';
 import type { LinkCheckCensus } from './linkLivenessProbe';
 
 /**
@@ -83,6 +84,10 @@ export interface SourceObservations {
   readonly census: ReadingCensus | null;
   /** Consecutive 404 answers; an employer board that keeps answering 404 is closed. */
   readonly consecutiveNotFound?: number;
+  /** B878: последний провал не 404 после сбоя сети или 5xx; `null` — такого сбоя не было. */
+  readonly outageAt?: string | null;
+  /** B878: последняя открытая страница вакансии этого источника. */
+  readonly openPage?: { readonly at: string; readonly vacancyId: string };
   /** Подлинность: доля неперепечатанных объявлений из дедупликатора B205. */
   readonly authenticity?: {
     readonly originalShare: CountedShare;
@@ -135,8 +140,9 @@ function hasLink(vacancy: UnifiedVacancy): boolean {
   return url.startsWith('http://') || url.startsWith('https://');
 }
 
+/** B886: читатели ставят `UNKNOWN_PUBLISHED_AT` (1970 год), когда площадка даты не назвала. */
 function hasDate(vacancy: UnifiedVacancy): boolean {
-  return !Number.isNaN(Date.parse(vacancy.publishedAt ?? ''));
+  return Date.parse(vacancy.publishedAt ?? '') > Date.parse(UNKNOWN_PUBLISHED_AT);
 }
 
 /** Перепись улова: считается по тому, что площадка отдала, до всех фильтров. */
@@ -179,6 +185,27 @@ export interface ReadingRecord {
   readonly atMs: number;
   /** The transport answered 404: the address itself is gone, not the catch empty. */
   readonly notFound?: boolean;
+  /** Сбой сети или 5xx: площадка не ответила о доске ничего. */
+  readonly outage?: boolean;
+}
+
+/** Столько после сбоя площадки должны идти только 404, чтобы им снова верить. */
+const OUTAGE_404_QUIET_MS = 7 * 86_400_000;
+
+/** Запись без пометки, падавшая до правки, считается пережившей сбой в последний провал. */
+function outageBeforeReading(previous: SourceObservations): string | null {
+  if (previous.outageAt !== undefined) return previous.outageAt;
+  return previous.lastReadingSucceeded === false ? previous.lastReadingAt : null;
+}
+
+function outageAfterReading(
+  before: string | null,
+  reading: ReadingRecord,
+  at: string,
+): string | null {
+  if (reading.succeeded) return null;
+  if (reading.notFound) return before;
+  return reading.outage || before ? at : null;
 }
 
 /**
@@ -197,6 +224,8 @@ export function recordReading(
     Number.isNaN(windowStarted) || reading.atMs - windowStarted > CONSISTENCY_WINDOW_DAYS * DAY_MS;
 
   const caught = reading.succeeded && (reading.census?.total ?? 0) > 0;
+  const outageBefore = outageBeforeReading(previous);
+  const quiet = !outageBefore || reading.atMs - Date.parse(outageBefore) >= OUTAGE_404_QUIET_MS;
 
   return {
     firstReadingAt: previous.firstReadingAt ?? at,
@@ -214,13 +243,14 @@ export function recordReading(
     windowReadings: (windowExpired ? 0 : previous.windowReadings) + 1,
     windowSuccessful: (windowExpired ? 0 : previous.windowSuccessful) + (reading.succeeded ? 1 : 0),
     census: caught && reading.census ? reading.census : previous.census,
-    // Only a 404 extends the run; any other failure says nothing about the
-    // address, and a good reading proves it is alive.
-    consecutiveNotFound: reading.notFound
-      ? (previous.consecutiveNotFound ?? 0) + 1
-      : reading.succeeded
+    // Only a 404 extends the run. An outage resets it (B878): a platform coming back answers
+    // 404 for boards that are alive, so 404s count again after seven days of nothing else.
+    consecutiveNotFound:
+      reading.succeeded || reading.outage
         ? 0
-        : (previous.consecutiveNotFound ?? 0),
+        : (previous.consecutiveNotFound ?? 0) + (reading.notFound && quiet ? 1 : 0),
+    outageAt: outageAfterReading(outageBefore, reading, at),
+    ...(previous.openPage ? { openPage: previous.openPage } : {}),
   };
 }
 
@@ -321,6 +351,16 @@ function olderThanDeadLine(iso: string | null, nowMs: number): boolean {
   return nowMs - at > DEAD_AFTER_DAYS * DAY_MS;
 }
 
+/**
+ * `any_date` — прежнее правило: доска без дат считается мёртвой и отдыхает. `known_dates` (B886):
+ * мёртвая — та, где все даты известны и старше 180 дней, или площадка ответила, что доски нет;
+ * опрос при этом не останавливается, старая вакансия у работодателя открыта, пока он её показывает.
+ */
+export type LivenessRule = 'any_date' | 'known_dates';
+
+/** Столько 404 подряд значат, что доски больше нет. */
+export const BOARD_CLOSED_AFTER_NOT_FOUND = 3;
+
 /** Один приговор живости: что решено и почему. */
 type LivenessCall = Pick<SourceLiveness, 'verdict' | 'reason'>;
 
@@ -347,15 +387,35 @@ function callLivenessByLinks(link: LinkCheckCensus | null): LivenessCall | null 
   return null;
 }
 
-function callLiveness(observations: SourceObservations, nowMs: number): LivenessCall {
+/** Площадка сама ответила, что доски больше нет. */
+function callClosedBoard(
+  { consecutiveNotFound = 0 }: SourceObservations,
+  rule: LivenessRule,
+): LivenessCall | null {
+  if (rule === 'any_date' || consecutiveNotFound < BOARD_CLOSED_AFTER_NOT_FOUND) return null;
+  return {
+    verdict: 'dead',
+    reason: `Площадка отвечает, что доски нет: 404 подряд — ${consecutiveNotFound}`,
+  };
+}
+
+function callLiveness(
+  observations: SourceObservations,
+  nowMs: number,
+  rule: LivenessRule,
+): LivenessCall {
   const census = observations.census;
   const total = census?.total ?? 0;
+  const datesKnown = rule === 'any_date' || census?.withDate === total;
 
   if (observations.lastReadingAt === null) {
     return { verdict: 'never_read', reason: 'Площадку ещё ни разу не опрашивали' };
   }
 
-  if (census && total > 0 && census.fresherThan180Days === 0) {
+  const closed = callClosedBoard(observations, rule);
+  if (closed) return closed;
+
+  if (census && total > 0 && datesKnown && census.fresherThan180Days === 0) {
     return { verdict: 'dead', reason: `Ни одной вакансии свежее 180 дней: 0 из ${total}` };
   }
 
@@ -392,7 +452,7 @@ function callLiveness(observations: SourceObservations, nowMs: number): Liveness
     };
   }
 
-  if (census && total > 0 && census.fresherThan30Days === 0) {
+  if (census && total > 0 && datesKnown && census.fresherThan30Days === 0) {
     return { verdict: 'fading', reason: `Ни одной вакансии свежее 30 дней: 0 из ${total}` };
   }
 
@@ -405,19 +465,25 @@ function callLiveness(observations: SourceObservations, nowMs: number): Liveness
 function pauseReasonOf(
   call: LivenessCall,
   observations: SourceObservations,
+  rule: LivenessRule,
 ): SourcePauseReason | null {
   if (call.verdict !== 'dead') return null;
   const byLinks = callLivenessByLinks(observations.linkCheck ?? null);
-  return byLinks?.reason === call.reason ? 'links_not_opening' : 'no_fresh_vacancies';
+  if (byLinks?.reason === call.reason) return 'links_not_opening';
+  return rule === 'any_date' ? 'no_fresh_vacancies' : null;
 }
 
-function describeLiveness(observations: SourceObservations, nowMs: number): SourceLiveness {
+function describeLiveness(
+  observations: SourceObservations,
+  nowMs: number,
+  rule: LivenessRule,
+): SourceLiveness {
   const census = observations.census;
   const total = census?.total ?? 0;
-  const call = callLiveness(observations, nowMs);
+  const call = callLiveness(observations, nowMs, rule);
   return {
     ...call,
-    pausedBecause: pauseReasonOf(call, observations),
+    pausedBecause: pauseReasonOf(call, observations, rule),
     lastNonEmptyReadingAt: observations.lastNonEmptyReadingAt,
     consecutiveEmptyReadings: observations.consecutiveEmptyReadings,
     fresherThan30Days: share(census?.fresherThan30Days ?? 0, total),
@@ -547,14 +613,15 @@ export function describeSourceHealth(
   observations: SourceObservations,
   right: SourceRight,
   nowMs: number = Date.now(),
+  rule: LivenessRule = 'any_date',
 ): SourceHealth {
   return {
-    liveness: describeLiveness(observations, nowMs),
+    liveness: describeLiveness(observations, nowMs, rule),
     trust: describeTrust(observations, right),
   };
 }
 
-/** Мёртвую площадку плановый опрос не выбирает: тянуть с неё уже нечего. */
-export function isDeadSource(health: SourceHealth): boolean {
-  return health.liveness.verdict === 'dead';
+/** Приостановленную площадку плановый опрос не выбирает: её раз в неделю проверяет перепроверка. */
+export function isPausedSource(health: SourceHealth): boolean {
+  return health.liveness.pausedBecause !== null;
 }

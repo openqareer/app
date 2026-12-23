@@ -1,4 +1,4 @@
-import { isHhStubText } from './hhStubText';
+import { isHhUnfinishedText } from './hhStubText';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 
 function textOrEmpty(value: unknown): string {
@@ -38,6 +38,8 @@ export function mergeHhVacancySnapshot(
     (!incoming.requiredSkills || incoming.requiredSkills.length === 0) &&
     Boolean(existing.requiredSkills?.length);
   const requiredSkills = keepExistingSkills ? existing.requiredSkills : incoming.requiredSkills;
+  // B794, B872: a short or cut text that was read from the page is what the page says.
+  const unfinished = isHhUnfinishedText(fullDescription);
   const merged: UnifiedVacancy = {
     ...incoming,
     description,
@@ -47,15 +49,20 @@ export function mergeHhVacancySnapshot(
     ...(fullDescription ? { fullDescription } : {}),
     // A new search slice does not know the page answered «доступ ограничен» (02.11).
     ...(existing.descriptionHidden ? { descriptionHidden: true } : {}),
-    // B794: a search slice does not know the page was read and is short; a longer text clears it.
-    ...(existing.descriptionShort && isHhStubText(fullDescription) ? { descriptionShort: true } : {}),
+    // A search slice does not know the page was read; a finished text clears the mark.
+    ...(existing.descriptionShort && unfinished ? { descriptionShort: true } : {}),
     ...(existing.descriptionHiddenSeen
-      ? { descriptionHiddenSeen: Math.max(existing.descriptionHiddenSeen, incoming.descriptionHiddenSeen ?? 0) }
+      ? {
+          descriptionHiddenSeen: Math.max(
+            existing.descriptionHiddenSeen,
+            incoming.descriptionHiddenSeen ?? 0,
+          ),
+        }
       : {}),
   };
   if (!isTextArray(responsibilities)) delete merged.responsibilities;
   if (!isTextArray(qualifications)) delete merged.qualifications;
   if (!fullDescription) delete merged.fullDescription;
-  if (!isHhStubText(fullDescription)) delete merged.descriptionShort;
+  if (!unfinished) delete merged.descriptionShort;
   return merged;
 }

@@ -34,11 +34,19 @@ export function withResumeCoverage(
   });
 }
 
+/**
+ * Документ для сверки «что в профиле есть». B877: пункты только что прочитанного резюме ещё не
+ * подтверждены, а разбор роли не должен называть их отсутствующими — они участвуют в сверке.
+ * В резюме и письмах они по-прежнему не появляются: там проекция берёт только подтверждённое.
+ */
 export function masterResumeDocument(
   deps: Pick<RouteDeps, 'candidateStore'>,
   candidateId: string,
 ): ResumeDocument {
   const snapshot = deps.candidateStore.getSnapshot(candidateId);
   const draft = snapshot.resume?.draft ?? EMPTY_RESUME_DRAFT;
-  return buildResumeStudioProjection({ ...draft, evidence: snapshot.memory }).master;
+  const evidence = snapshot.memory.map((fact) =>
+    fact.status === 'proposed' ? { ...fact, status: 'confirmed' as const } : fact,
+  );
+  return buildResumeStudioProjection({ ...draft, evidence }).master;
 }

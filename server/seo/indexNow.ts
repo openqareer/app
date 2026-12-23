@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { SITE_ORIGIN } from '../../shared/aeoSurface';
+import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import { nextTurn } from '../data/chunkedRows';
 import { inWriteTransaction } from '../data/writePortions';
 import type { SitemapUrl } from './sitemapXml';
@@ -75,6 +75,18 @@ async function readSent(database: DatabaseSync): Promise<Map<string, string | nu
     after = last.url;
     await nextTurn();
   }
+}
+
+/** B916: только эти адреса, по одному ключу: таблица целиком — сотни тысяч строк. */
+function readSentOf(database: DatabaseSync, urls: Iterable<string>): Map<string, string | null> {
+  database.exec(INDEXNOW_TABLE_SQL);
+  const one = database.prepare('SELECT lastmod FROM catalog_indexnow_sent WHERE url = ?');
+  const sent = new Map<string, string | null>();
+  for (const url of urls) {
+    const row = one.get(url) as { lastmod: string | null } | undefined;
+    if (row) sent.set(url, row.lastmod);
+  }
+  return sent;
 }
 
 async function inPortions<T>(
@@ -185,6 +197,29 @@ async function submitEverywhere(
   return accepted;
 }
 
+/** false — не всё отправлено или не записано: повторить позже. */
+async function sendMissing(
+  database: DatabaseSync,
+  current: ReadonlyMap<string, string | null>,
+  sent: ReadonlyMap<string, string | null>,
+  key: string,
+  log: IndexNowLog,
+  fetcher: IndexNowFetcher,
+): Promise<boolean> {
+  const changed = [...current].filter(([url, lastmod]) => sent.get(url) !== lastmod);
+  for (const group of chunks(changed, INDEXNOW_URL_LIMIT)) {
+    const batch = group.map(([url, lastmod]) => ({ url, lastmod: lastmod ?? undefined }));
+    if (!(await submitEverywhere(key, batch, log, fetcher))) return false;
+    try {
+      await writeSent(database, batch);
+    } catch (error: unknown) {
+      log.error({ errorName: errorName(error) }, 'indexnow-state-write-failed');
+      return false;
+    }
+  }
+  return true;
+}
+
 async function sendChanged(
   database: DatabaseSync,
   urls: readonly SitemapUrl[],
@@ -194,22 +229,44 @@ async function sendChanged(
 ): Promise<void> {
   const current = await currentFingerprints(urls);
   const sent = await readSent(database);
-  const changed = [...current].filter(([url, lastmod]) => sent.get(url) !== lastmod);
-  for (const group of chunks(changed, INDEXNOW_URL_LIMIT)) {
-    const batch = group.map(([url, lastmod]) => ({ url, lastmod: lastmod ?? undefined }));
-    if (!(await submitEverywhere(key, batch, log, fetcher))) return;
-    try {
-      await writeSent(database, batch);
-    } catch (error: unknown) {
-      log.error({ errorName: errorName(error) }, 'indexnow-state-write-failed');
-      return;
-    }
-  }
+  if (!(await sendMissing(database, current, sent, key, log, fetcher))) return;
   try {
     await forgetRemoved(database, sent, current);
   } catch (error: unknown) {
     log.error({ errorName: errorName(error) }, 'indexnow-state-cleanup-failed');
   }
+}
+
+/** A missing or invalid key is logged; the value never is. */
+function usableKey(rawKey: string | undefined, log: IndexNowLog): string | undefined {
+  const key = rawKey?.trim() ?? '';
+  if (!key) {
+    log.info({}, 'indexnow-disabled-no-key');
+    return undefined;
+  }
+  if (!isValidIndexNowKey(key)) {
+    log.error({}, 'indexnow-disabled-invalid-key');
+    return undefined;
+  }
+  return key;
+}
+
+/**
+ * B916: отправка части адресов (постоянные страницы): сверяет только их и ничего не забывает,
+ * иначе записи каталога стёрлись бы. false — повторить позже. Без ключа — `undefined`.
+ */
+export function createIndexNowPartNotifier(
+  rawKey: string | undefined,
+  log: IndexNowLog,
+  fetcher: IndexNowFetcher = fetch,
+): ((database: DatabaseSync, urls: readonly SitemapUrl[]) => Promise<boolean>) | undefined {
+  const key = usableKey(rawKey, log);
+  if (!key) return undefined;
+  return async (database, urls) => {
+    const current = await currentFingerprints(urls);
+    const sent = readSentOf(database, current.keys());
+    return sendMissing(database, current, sent, key, log, fetcher);
+  };
 }
 
 /** Creates one maintenance-cycle notifier; a missing or invalid key is logged once. */
@@ -218,15 +275,8 @@ export function createIndexNowNotifier(
   log: IndexNowLog,
   fetcher: IndexNowFetcher = fetch,
 ): IndexNowNotifier {
-  const key = rawKey?.trim() ?? '';
-  if (!key) {
-    log.info({}, 'indexnow-disabled-no-key');
-    return async () => undefined;
-  }
-  if (!isValidIndexNowKey(key)) {
-    log.error({}, 'indexnow-disabled-invalid-key');
-    return async () => undefined;
-  }
+  const key = usableKey(rawKey, log);
+  if (!key) return async () => undefined;
   return async (database, urls) => {
     try {
       await sendChanged(database, urls, key, log, fetcher);

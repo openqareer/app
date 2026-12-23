@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import { Link } from '../kit';
 import { buildNodePath } from '../routes';
@@ -17,22 +18,30 @@ function Hero({ path, bridge }: { readonly path: Ready; readonly bridge: Bridge 
   const wage = path.wage.state === 'ready' ? formatFork(path.wage.min, path.wage.max) : null;
   return (
     <section className="card cr-card cr-next cr-desk" aria-labelledby="path-title">
-      <p className="cr-kicker">Новая роль</p>
+      <p className="cr-kicker">{t('Новая роль')}</p>
       <h2 className="cr-h-xl" id="path-title">
         {path.target}
       </h2>
       <div className="cr-d-money">
         {wage ? <div className="cr-money num">{wage}</div> : null}
-        <span className="cr-s num">{vacanciesCount(path.sampleSize)} профессии за 30 дней</span>
+        <span className="cr-s num">
+          {t(
+            '{count, plural, one {# вакансия профессии за 30 дней} few {# вакансии профессии за 30 дней} many {# вакансий профессии за 30 дней} other {# вакансии профессии за 30 дней}}',
+            { count: path.sampleSize },
+          )}
+        </span>
       </div>
       <p className="cr-sum">
-        {owned} из {path.requirements.length} требований уже есть в вашем опыте.{' '}
+        {t('{owned} из {total} требований уже есть в вашем опыте.', {
+          owned,
+          total: path.requirements.length,
+        })}{' '}
         {missingLine(missing)}
       </p>
       {bridge ? (
         <div className="cr-row-line cr-d-step">
           <div className="cr-grow">
-            <b>Сначала: {bridge.label}</b>
+            <b>{t('Сначала: {role}', { role: bridge.label })}</b>
             <span className="cr-s num">
               {bridge.wage ? `${bridge.wage} · ` : ''}
               {vacanciesCount(bridge.vacancies ?? 0)}
@@ -42,10 +51,10 @@ function Hero({ path, bridge }: { readonly path: Ready; readonly bridge: Bridge 
       ) : null}
       <div className="cr-form-act">
         <Link className="btn is-primary is-lg" to={buildNodePath('s07')}>
-          {bridge ? 'Вакансии промежуточной роли' : 'Смотреть вакансии'}
+          {bridge ? t('Вакансии промежуточной роли') : t('Смотреть вакансии')}
         </Link>
         <Link className="btn is-quiet" to={choosePath}>
-          Сменить роль
+          {t('Сменить роль')}
         </Link>
       </div>
     </section>
@@ -54,8 +63,23 @@ function Hero({ path, bridge }: { readonly path: Ready; readonly bridge: Bridge 
 
 const SHOWN_MISSING = 2;
 
-function Missing({ path, checkReady }: { readonly path: Ready; readonly checkReady: boolean }) {
+/** Последняя строка списка: пример из опыта собирает консультант. */
+function ExampleRow() {
   const { openConsultant } = useShell();
+  return (
+    <div className="cr-row-line">
+      <div className="cr-grow">
+        <b>{t('Пример из вашего опыта')}</b>
+        <span className="cr-s">{t('Одна история для письма и интервью')}</span>
+      </div>
+      <button className="btn is-quiet" type="button" onClick={() => openConsultant()}>
+        {t('Рассказать')}
+      </button>
+    </div>
+  );
+}
+
+function Missing({ path, checkReady }: { readonly path: Ready; readonly checkReady: boolean }) {
   const missing = path.requirements.filter((item) => !item.inProfile);
   // Макет career#smena: два самых частых навыка, остальные — по «Все N».
   const [all, setAll] = useState(false);
@@ -63,7 +87,7 @@ function Missing({ path, checkReady }: { readonly path: Ready; readonly checkRea
   return (
     <section className="card cr-card cr-desk" aria-labelledby="miss-title">
       <div className="cr-sec-h">
-        <h2 id="miss-title">Чего не хватает</h2>
+        <h2 id="miss-title">{t('Чего не хватает')}</h2>
         {missing.length > SHOWN_MISSING ? (
           <button
             className="btn is-quiet"
@@ -71,7 +95,7 @@ function Missing({ path, checkReady }: { readonly path: Ready; readonly checkRea
             aria-expanded={all}
             onClick={() => setAll(!all)}
           >
-            {all ? 'Свернуть' : `Все ${missing.length}`}
+            {all ? t('Свернуть') : t('Все {count}', { count: missing.length })}
           </button>
         ) : null}
       </div>
@@ -81,25 +105,20 @@ function Missing({ path, checkReady }: { readonly path: Ready; readonly checkRea
             <div className="cr-grow">
               <b>{item.name}</b>
               <span className="cr-s">
-                Есть в {item.vacancies} из {path.sampleSize} вакансий
+                {t('Есть в {count} из {total} вакансий', {
+                  count: item.vacancies,
+                  total: path.sampleSize,
+                })}
               </span>
             </div>
             {checkReady ? (
               <Link className="btn is-quiet" to={skillCheckPath(path.target)}>
-                Проверить навык
+                {t('Проверить навык')}
               </Link>
             ) : null}
           </div>
         ))}
-        <div className="cr-row-line">
-          <div className="cr-grow">
-            <b>Пример из вашего опыта</b>
-            <span className="cr-s">Одна история для письма и интервью</span>
-          </div>
-          <button className="btn is-quiet" type="button" onClick={() => openConsultant()}>
-            Рассказать
-          </button>
-        </div>
+        <ExampleRow />
       </div>
     </section>
   );

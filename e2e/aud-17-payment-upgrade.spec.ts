@@ -20,6 +20,7 @@ test('AUD-17: past-due payment recovery creates a recurring checkout', async ({
     billing: {
       initialPlan: 'basic',
       subscriptionStatus: 'past_due',
+      recurringApproved: true,
       checkoutStatuses: ['processing'],
     },
   });
@@ -61,6 +62,29 @@ test('AUD-17: past-due payment recovery creates a recurring checkout', async ({
   await page.setViewportSize({ width: 280, height: 844 });
   await expectNoHorizontalOverflow(page);
   expect(unmatched).toEqual([]);
+});
+
+test('B875: без одобрения Робокассы флажка нет, в счёт уходит autoRenew=false', async ({
+  page,
+}, testInfo) => {
+  const isMobile = testInfo.project.name === 'mobile-390';
+  await page.setViewportSize(isMobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
+  await prepareCabinet(page);
+  await mockSignedInCabinet(page, {
+    billing: { initialPlan: 'basic', subscriptionStatus: 'past_due' },
+  });
+  await page.goto('/app', { waitUntil: 'domcontentloaded' });
+  await openTariffs(page);
+  const tariffs = page.locator(
+    isMobile ? '.career-tariffs-mobile:visible' : '.career-tariffs-desktop:visible',
+  );
+  await tariffs.getByRole('button', { name: 'Обновить способ оплаты', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByTestId('tariff-checkout')).toBeVisible();
+  await expect(dialog.getByRole('checkbox', { name: /автопродление/u })).toHaveCount(0);
+  const request = page.waitForRequest((req) => req.url().includes('/billing/checkouts'));
+  await dialog.getByRole('button', { name: /Перейти к оплате/u }).click();
+  expect((await request).postDataJSON()).toMatchObject({ planId: 'basic', autoRenew: false });
 });
 
 async function prepareCabinet(page: Page): Promise<void> {

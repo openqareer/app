@@ -8,7 +8,9 @@
 import { isCardInRollout } from '../seo/catalogCardRolloutReader';
 import { readCatalogRuSummary } from '../seo/catalogRuSummaryReader';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
+import { textRecordIdOf } from '../vacancies/catalogTextRecord';
 import { searchIndexFor } from '../vacancies/vacancyCatalogSearch';
+import { homeVacancyCounts } from '../vacancies/homeVacancyCounts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
   CATALOG_ROOT,
@@ -27,6 +29,7 @@ import {
   type RuSummaryReader,
   catalogEntries,
   type CatalogPage,
+  type VacancyDetail,
 } from '../vacancies/vacancyCatalogPage';
 import {
   MIN_LISTING_SIZE,
@@ -44,6 +47,7 @@ import {
   decodeCatalogCursor,
   encodeCatalogCursor,
   type CatalogEntriesPage,
+  type CatalogEntriesQuery,
 } from '../vacancies/vacancyCatalogProjection';
 import {
   renderArchivedVacancyDocument,
@@ -51,6 +55,7 @@ import {
   renderGoneDocument,
   renderVacancyDocument,
 } from '../vacancies/vacancyCatalogDocument';
+import type { ListingExtras } from '../vacancies/catalogListingHtml';
 import { readCatalogRedirect } from '../seo/catalogRedirectReader';
 import { archivePageDecision, readCatalogArchiveCard } from '../seo/catalogArchive';
 import type { CatalogArchiveCard } from '../seo/catalogArchive';
@@ -59,15 +64,17 @@ import { getCatalogSitemaps, getListingHistory } from '../seo/catalogSitemapSche
 import { isValidIndexNowKey } from '../seo/indexNow';
 import { LiveJobsCache } from '../seo/liveJobsCache';
 import { renderSitemapIndex, type SitemapFile } from '../seo/sitemapXml';
-import {
-  RELOCATION_LIST_KEY,
-  RELOCATION_PLACE,
-  parseListingChip,
-  type CatalogChip,
-} from '../vacancies/catalogChips';
-import { salaryStatsKey } from '../vacancies/catalogSalaryStatsStore';
+import { RELOCATION_LIST_KEY, RELOCATION_PLACE } from '../vacancies/catalogChips';
+import { placeSlugWithoutPostalCode } from '../../shared/postalPlace';
+import { loadedVacancyTotal } from '../landing/landingStatsCache';
+import { parseFormatFilter, parseSalaryFilter, type WorkFormat } from '../../shared/workFormat';
 import type { RouteDeps } from './deps';
+import { createYandexIndexing, type YandexIndexing } from '../seo/yandexIndexing';
 import { withDeps } from './helpers';
+import { loadRuFirstCatalogPage } from '../vacancies/catalogRuFirst';
+import { loadMixedCatalogPage, type TextProbe } from '../vacancies/catalogEmployerMix';
+import { createPageTextProbe } from '../vacancies/catalogTextProbe';
+import { readMatchBundle } from '../vacancies/catalogMatchBundle';
 
 function sendDocument(reply: FastifyReply, html: string, status = 200): FastifyReply {
   return (
@@ -78,6 +85,31 @@ function sendDocument(reply: FastifyReply, html: string, status = 200): FastifyR
       .header('Cache-Control', 'public, max-age=300')
       .send(html)
   );
+}
+
+const yandexByDeps = new WeakMap<RouteDeps, YandexIndexing>();
+
+/** B912: Yandex-only noindex, off unless the owner's flags say otherwise. */
+function yandexOf(deps: RouteDeps, request: FastifyRequest): YandexIndexing {
+  let indexing = yandexByDeps.get(deps);
+  if (!indexing) {
+    indexing = createYandexIndexing({
+      databasePath: deps.config.databasePath,
+      env: process.env,
+      log: (count) => request.log.info(count, 'yandex-noindex-count'),
+    });
+    yandexByDeps.set(deps, indexing);
+  }
+  return indexing;
+}
+
+function vacancyPageHtml(deps: RouteDeps, request: FastifyRequest, detail: VacancyDetail): string {
+  return yandexOf(deps, request).card(renderVacancyDocument(detail), {
+    title: detail.entry.title,
+    summary: detail.entry.summary,
+    ruSummary: detail.ruSummary,
+    ...(detail.entry.sourceName ? { sourceName: detail.entry.sourceName } : {}),
+  });
 }
 
 function pageNumber(request: FastifyRequest): number {
@@ -130,16 +162,70 @@ function cursorlessPageTarget(
   return (pathPage !== undefined && pathPage > 1) || pageQuery !== undefined ? basePath : null;
 }
 
+/** B889: `?format=` and `?salary=` narrow a list like a chip; they travel with every page link. */
+interface FacetFilter {
+  readonly format?: WorkFormat;
+  readonly salary?: number;
+  readonly company?: string;
+}
+
+/** The store query fields of a facet filter. */
+function facetQuery(facets: FacetFilter) {
+  return {
+    ...(facets.format ? { format: facets.format } : {}),
+    ...(facets.salary !== undefined ? { salaryFrom: facets.salary } : {}),
+    ...(facets.company ? { company: facets.company } : {}),
+  };
+}
+
+/** `?company=`: название работодателя, обрезанное по краям; длиннее 120 знаков не принимаем. */
+function parseCompanyFilter(raw: unknown): string | undefined {
+  const value = typeof raw === 'string' ? raw.trim().replace(/\s+/g, ' ') : '';
+  return value && value.length <= 120 ? value : undefined;
+}
+
+function facetFilterOf(request: FastifyRequest): FacetFilter {
+  const format = parseFormatFilter(queryValue(request, 'format'));
+  const salary = parseSalaryFilter(queryValue(request, 'salary'));
+  const company = parseCompanyFilter(queryValue(request, 'company'));
+  return {
+    ...(format ? { format } : {}),
+    ...(salary !== undefined ? { salary } : {}),
+    ...(company ? { company } : {}),
+  };
+}
+
+/** Сколько свежих вакансий из других разделов показывает пустой список. */
+const FRESH_WHEN_EMPTY = 10;
+
+const isFiltered = (facets: FacetFilter): boolean =>
+  facets.format !== undefined || facets.salary !== undefined || facets.company !== undefined;
+
 function withCursor(
   path: string,
   cursor: ReturnType<typeof decodeCatalogCursor>,
-  chip?: CatalogChip,
+  facets: FacetFilter = {},
 ): string {
   const query = [
-    ...(chip ? [`f=${chip}`] : []),
+    ...(facets.format ? [`format=${facets.format}`] : []),
+    ...(facets.salary !== undefined ? [`salary=${facets.salary}`] : []),
+    ...(facets.company ? [`company=${encodeURIComponent(facets.company)}`] : []),
     ...(cursor ? [`after=${encodeCatalogCursor(cursor)}`] : []),
   ];
   return query.length > 0 ? `${path}?${query.join('&')}` : path;
+}
+
+/**
+ * B889: the old chips `?f=from-100k` and `?f=remote` became the fields «Зарплата от» and
+ * «Формат работы»; their addresses still work and move permanently to the new ones.
+ */
+function legacyChipTarget(request: FastifyRequest, basePath: string): string | null {
+  const wanted = queryValue(request, 'f');
+  if (wanted === undefined) return null;
+  if (wanted === 'from-100k') return `${basePath}?salary=100000`;
+  if (wanted === 'remote') return `${basePath}?format=remote`;
+  // B889: быстрых фильтров нет; адрес с ?f= не живёт отдельной страницей.
+  return basePath;
 }
 
 /**
@@ -153,29 +239,46 @@ function cursorPageView(
   cursor: ReturnType<typeof decodeCatalogCursor>,
   firstPagePath: string,
 ): CatalogPage {
-  return cursor ? { ...page, canonicalPath: firstPagePath, indexable: false } : page;
+  return cursor
+    ? { ...page, canonicalPath: firstPagePath, indexable: false, continuation: true }
+    : page;
+}
+
+function withoutCursor(page: CatalogEntriesPage): CatalogEntriesPage {
+  const { nextCursor: _cursor, ...rest } = page;
+  return rest;
+}
+
+/** B889: a facet filter narrows the list; the unfiltered list stays the indexed one. */
+function facetPage(
+  page: CatalogEntriesPage,
+  requestedPage: number,
+  listing: CatalogListingSummary | undefined,
+  facets: FacetFilter,
+): CatalogPage {
+  const firstPage = listing?.path ?? CATALOG_ROOT;
+  const {
+    nextPath: _next,
+    previousPath: _previous,
+    ...built
+  } = projectedPage(withoutCursor(page), requestedPage, listing);
+  return {
+    ...built,
+    indexable: false,
+    canonicalPath: firstPage,
+    ...(page.nextCursor
+      ? { nextPath: withCursor(firstPage, page.nextCursor, facets), partial: true }
+      : {}),
+  };
 }
 
 function projectedPage(
   page: CatalogEntriesPage,
   requestedPage: number,
   listing?: CatalogListingSummary,
-  chip?: CatalogChip,
+  facets: FacetFilter = {},
 ): CatalogPage {
-  if (listing && chip) {
-    // B574: a chip narrows the list; the unfiltered list stays the indexed one.
-    const {
-      nextPath: _next,
-      previousPath: _previous,
-      ...built
-    } = projectedPage(page, requestedPage, listing);
-    return {
-      ...built,
-      indexable: false,
-      canonicalPath: listing.path,
-      ...(page.nextCursor ? { nextPath: withCursor(listing.path, page.nextCursor, chip) } : {}),
-    };
-  }
+  if (isFiltered(facets)) return facetPage(page, requestedPage, listing, facets);
   if (listing) {
     const built = buildListingPageFromEntries(
       page.items,
@@ -202,23 +305,60 @@ function projectedPage(
     : built;
 }
 
+const textProbes = new WeakMap<object, TextProbe>();
+
+/** B891: первые страницы берут карточки с текстом первыми; одна проба на движок, у неё свой счёт запросов. */
+function textProbeOf(deps: RouteDeps): TextProbe {
+  const found = textProbes.get(deps.multiSourceEngine);
+  if (found) return found;
+  const probe = createPageTextProbe(deps.multiSourceEngine);
+  textProbes.set(deps.multiSourceEngine, probe);
+  return probe;
+}
+
+/** B889: a list page; one employer's fresh batch does not fill the first pages. */
+function mixedEntriesPage(deps: RouteDeps, query: CatalogEntriesQuery) {
+  return loadMixedCatalogPage(
+    (q) => deps.multiSourceEngine.getPublicCatalogEntriesPage(q),
+    query,
+    textProbeOf(deps),
+  );
+}
+
 async function handleCatalog(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const pathPage = (request.params as { page?: string }).page ? pageNumber(request) : undefined;
+  const legacy = legacyChipTarget(request, CATALOG_ROOT);
+  if (legacy) return reply.redirect(legacy, 301);
   const redirect = cursorlessPageTarget(request, CATALOG_ROOT, pathPage);
   if (redirect) return reply.redirect(redirect, 301);
   const cursor = cursorOf(request);
-  const projected = deps.multiSourceEngine.getPublicCatalogEntriesPage({
-    limit: CATALOG_PAGE_SIZE,
-    ...(cursor ? { after: cursor } : {}),
-  });
+  const facets = facetFilterOf(request);
+  const projected = loadRuFirstCatalogPage(
+    (q) => deps.multiSourceEngine.getPublicCatalogEntriesPage(q),
+    {
+      limit: CATALOG_PAGE_SIZE,
+      ...(cursor ? { after: cursor } : {}),
+      ...facetQuery(facets),
+    },
+    textProbeOf(deps),
+  );
   const projectedListings = deps.multiSourceEngine.getPublicCatalogListings();
   if (projected && projectedListings) {
     const requestedPage = cursor ? pageNumber(request) : 1;
+    // B890: the whole catalog names the snapshot's number, the same one the landing shows.
+    const shown = isFiltered(facets)
+      ? projected
+      : { ...projected, total: loadedVacancyTotal() ?? projected.total };
     return sendDocument(
       reply,
       renderCatalogDocument(
-        cursorPageView(projectedPage(projected, requestedPage), cursor, CATALOG_ROOT),
+        cursorPageView(
+          projectedPage(shown, requestedPage, undefined, facets),
+          cursor,
+          CATALOG_ROOT,
+        ),
         filtersForListings(projectedListings),
+        listingExtras(deps, { place: '' }, facets, projected),
       ),
     );
   }
@@ -227,32 +367,44 @@ async function handleCatalog(deps: RouteDeps, request: FastifyRequest, reply: Fa
   return sendDocument(reply, renderCatalogDocument(page, filtersFor(catalogEntries(clusters))));
 }
 
-/** B574: a list page, narrowed by `?f=` when that chip has vacancies behind it. */
+/** B889: a list page; `?format=`, `?salary=` and `?company=` narrow it. */
 function listingEntriesPage(
   deps: RouteDeps,
   request: FastifyRequest,
   listing: { place: string; role?: string },
   cursor: ReturnType<typeof cursorOf>,
 ) {
-  const listKey = salaryStatsKey(listing);
-  const counts = deps.multiSourceEngine.getPublicCatalogChipCounts(listKey);
-  const wanted = parseListingChip(queryValue(request, 'f'));
-  const chip = wanted && (counts[wanted] ?? 0) > 0 ? wanted : undefined;
-  const after = cursor ? { after: cursor } : {};
-  const projected = chip
-    ? deps.multiSourceEngine.getPublicCatalogChipPage({
-        listKey,
-        chip,
-        limit: CATALOG_PAGE_SIZE,
-        ...after,
-      })
-    : deps.multiSourceEngine.getPublicCatalogEntriesPage({
-        limit: CATALOG_PAGE_SIZE,
-        ...after,
-        place: listing.place,
-        ...(listing.role ? { role: listing.role } : {}),
-      });
-  return { counts, chip, projected };
+  const facets = facetFilterOf(request);
+  const projected = mixedEntriesPage(deps, {
+    limit: CATALOG_PAGE_SIZE,
+    ...(cursor ? { after: cursor } : {}),
+    place: listing.place,
+    ...(listing.role ? { role: listing.role } : {}),
+    ...facetQuery(facets),
+  });
+  return { projected, facets };
+}
+
+/** B889: data under the list (median, employers, formats), the search state, fresh vacancies. */
+function listingExtras(
+  deps: RouteDeps,
+  key: { place: string; role?: string },
+  facets: FacetFilter,
+  projected: CatalogEntriesPage,
+): Pick<ListingExtras, 'figures' | 'search' | 'fresh'> {
+  const figures = deps.multiSourceEngine.getPublicCatalogSectionFacts(key);
+  const fresh =
+    projected.items.length === 0
+      ? deps.multiSourceEngine.getPublicCatalogEntriesPage({ limit: FRESH_WHEN_EMPTY })
+      : undefined;
+  return {
+    ...(figures ? { figures } : {}),
+    search: {
+      ...(facets.salary !== undefined ? { salary: facets.salary } : {}),
+      ...(facets.format ? { format: facets.format } : {}),
+    },
+    ...(fresh ? { fresh: buildCatalogPageFromEntries(fresh.items, 1, fresh.total).entries } : {}),
+  };
 }
 
 /**
@@ -275,10 +427,11 @@ function handleProjectedListing(
   const projectedListings = deps.multiSourceEngine.getPublicCatalogListings();
   if (!projectedListings) return undefined;
   const cursor = cursorOf(request);
-  const { counts, chip, projected } = listingEntriesPage(deps, request, listing, cursor);
+  const { projected, facets } = listingEntriesPage(deps, request, listing, cursor);
   if (!projected) return undefined;
+  const listingKey = { place: listing.place, ...(listing.role ? { role: listing.role } : {}) };
   const history = getListingHistory(listing.place, listing.role);
-  if (projected.total === 0) {
+  if (projected.total === 0 && !isFiltered(facets)) {
     return history ? reply.redirect(emptiedListingTarget(deps, listing), 301) : undefined;
   }
   const published = projectedListings.find(
@@ -288,32 +441,49 @@ function handleProjectedListing(
   const summary = published ?? smallListingSummary(listing, projected.items, projected.total);
   if (!summary) return undefined;
   const requestedPage = cursor ? (listing.page ?? 1) : 1;
-  const built = projectedPage(projected, requestedPage, summary, chip);
-  const page = chip ? built : cursorPageView(built, cursor, summary.path);
-  // A chip page counts the chip; the listing itself is the unfiltered total.
-  const total = chip ? summary.count : projected.total;
+  const built = projectedPage(projected, requestedPage, summary, facets);
+  const narrowed = isFiltered(facets);
+  const page = cursorPageView(built, cursor, summary.path);
+  // A facet page counts its own list; the listing itself is the unfiltered total.
+  const total = narrowed ? summary.count : projected.total;
+  const html = renderCatalogDocument(
+    {
+      ...page,
+      indexable:
+        !narrowed &&
+        !cursor &&
+        isIndexableListing(total, Boolean(listing.role), history, new Date()),
+    },
+    filtersForListings(projectedListings, listingKey),
+    {
+      stats: deps.multiSourceEngine.getPublicCatalogSalaryStats(listingKey),
+      ...listingExtras(deps, listingKey, facets, projected),
+      ...(total < MIN_LISTING_SIZE ? { nearby: nearbyListings(projectedListings, listing) } : {}),
+    },
+  );
   return sendDocument(
     reply,
-    renderCatalogDocument(
-      {
-        ...page,
-        indexable:
-          !chip && !cursor && isIndexableListing(total, Boolean(listing.role), history, new Date()),
-      },
-      filtersForListings(projectedListings, {
-        place: listing.place,
-        ...(listing.role ? { role: listing.role } : {}),
-      }),
-      {
-        stats: deps.multiSourceEngine.getPublicCatalogSalaryStats({
-          place: listing.place,
-          ...(listing.role ? { role: listing.role } : {}),
-        }),
-        chips: { counts, ...(chip ? { active: chip } : {}), path: summary.path },
-        ...(total < MIN_LISTING_SIZE ? { nearby: nearbyListings(projectedListings, listing) } : {}),
-      },
-    ),
+    yandexOf(deps, request).list(html, summary.path, projectedListings.length),
   );
+}
+
+/**
+ * B904: `/vacancies/75001-paris` stood in search beside `/vacancies/paris`. It moves to the
+ * city (to the same role there, if listed); a city without a list keeps the old page.
+ */
+function postalPlaceTarget(
+  deps: RouteDeps,
+  listing: NonNullable<ReturnType<typeof parseListingPath>>,
+): string | null {
+  const city = placeSlugWithoutPostalCode(listing.place);
+  if (!city) return null;
+  const ofCity = (deps.multiSourceEngine.getPublicCatalogListings() ?? []).filter(
+    (candidate) => candidate.place === city,
+  );
+  if (listing.role && ofCity.some((candidate) => candidate.role === listing.role)) {
+    return listingPath(city, listing.role);
+  }
+  return ofCity.some((candidate) => !candidate.role) ? listingPath(city) : null;
 }
 
 /** A role list moves to its place while the place has a vacancy, else to the catalog. */
@@ -372,12 +542,16 @@ function handleRelocation(
 async function handleListing(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const listing = parseListingPath(request.url);
   const basePath = listing ? listingPath(listing.place, listing.role) : null;
+  const legacy = basePath ? legacyChipTarget(request, basePath) : null;
+  if (legacy) return reply.redirect(legacy, 301);
   const redirect = basePath ? cursorlessPageTarget(request, basePath, listing?.page) : null;
   if (redirect) return reply.redirect(redirect, 301);
   if (listing?.place === RELOCATION_PLACE && !listing.role) {
     const relocationReply = handleRelocation(deps, request, reply, listing);
     if (relocationReply) return relocationReply;
   }
+  const city = listing ? postalPlaceTarget(deps, listing) : null;
+  if (city) return reply.redirect(city, 301);
   const projectedReply = handleProjectedListing(deps, request, reply, listing);
   if (projectedReply) return projectedReply;
   const clusters = deps.multiSourceEngine.getPublicCatalogClusters();
@@ -398,16 +572,15 @@ async function handleListing(deps: RouteDeps, request: FastifyRequest, reply: Fa
     chosen.some((entry) => entry.key === vacancyKey(cluster.id)),
   );
   const page = buildListingPage(chosenClusters, summary, listing.page ?? 1);
-  return sendDocument(
-    reply,
-    renderCatalogDocument(
-      page,
-      filtersFor(entries, {
-        place: listing.place,
-        ...(listing.role ? { role: listing.role } : {}),
-      }),
-    ),
+  const html = renderCatalogDocument(
+    page,
+    filtersFor(entries, {
+      place: listing.place,
+      ...(listing.role ? { role: listing.role } : {}),
+    }),
   );
+  const published = deps.multiSourceEngine.getPublicCatalogListings()?.length;
+  return sendDocument(reply, yandexOf(deps, request).list(html, summary.path, published));
 }
 
 /**
@@ -448,8 +621,8 @@ function sendMovedVacancy(
  * самое, что отдала площадка, а не обрывок на полуслове.
  */
 function detailOf(deps: RouteDeps, found: VacancyCluster) {
-  const sourceId = found.id.startsWith('cluster-') ? found.id.slice('cluster-'.length) : undefined;
-  const full = sourceId ? deps.multiSourceEngine.getVacancy(sourceId) : undefined;
+  // B891: основную вакансию склейки могли снять — тогда текст берётся у заменившей её.
+  const full = deps.multiSourceEngine.getVacancy(textRecordIdOf(found));
   return buildVacancyDetail(
     found,
     full?.fullDescription ?? full?.description,
@@ -474,7 +647,7 @@ async function handleVacancy(deps: RouteDeps, request: FastifyRequest, reply: Fa
     // rebuilt from a since-cleaned title must not point the canonical elsewhere.
     if (detail) {
       const entry = { ...detail.entry, path: projected.path };
-      return sendDocument(reply, renderVacancyDocument({ ...detail, entry }));
+      return sendDocument(reply, vacancyPageHtml(deps, request, { ...detail, entry }));
     }
     return sendClosedVacancy(deps, reply, projected.key, () =>
       renderGoneDocument(buildCatalogPageFromEntries([projected], 1, 1)),
@@ -490,7 +663,7 @@ async function handleVacancy(deps: RouteDeps, request: FastifyRequest, reply: Fa
       renderGoneDocument(buildCatalogPage(clusters, 1)),
     );
   }
-  return sendDocument(reply, renderVacancyDocument(detail));
+  return sendDocument(reply, vacancyPageHtml(deps, request, detail));
 }
 
 const SIMILAR_LIMIT = 6;
@@ -559,16 +732,16 @@ function sendClosedVacancy(
   }
   const listingPath = publishedListingPath(deps, card);
   const similar = similarOpen(deps, card);
-  return sendDocument(
-    reply,
-    renderArchivedVacancyDocument({
-      entry: archiveEntry(card),
-      closedAt: card.lastSeenAt,
-      similar: similar.items,
-      similarSameRole: similar.sameRole,
-      ...(listingPath ? { listingPath } : {}),
-    }),
-  );
+  const html = renderArchivedVacancyDocument({
+    entry: archiveEntry(card),
+    closedAt: card.lastSeenAt,
+    similar: similar.items,
+    similarSameRole: similar.sameRole,
+    ...(listingPath ? { listingPath } : {}),
+  });
+  // B912: the same rule as for an open card, on the text the archive page shows.
+  const yandex = yandexOf(deps, reply.request);
+  return sendDocument(reply, yandex.card(html, { title: card.title, summary: card.summary }));
 }
 
 function sitemapFiles(): readonly SitemapFile[] {
@@ -601,10 +774,17 @@ const LIVE_JOBS_TTL_MS = 15 * 60_000;
 const liveJobsByEngine = new WeakMap<object, LiveJobsCache>();
 
 /** 11.11: the job file minus cards closed since the build, with moved slugs followed. */
-function liveJobsFile(deps: RouteDeps, request: FastifyRequest, file: SitemapFile): Promise<string> {
+function liveJobsFile(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  file: SitemapFile,
+): Promise<string> {
   const engine = deps.multiSourceEngine;
-  const liveJobs = liveJobsByEngine.get(engine)
-    ?? new LiveJobsCache(LIVE_JOBS_TTL_MS, Date.now, (error) => request.log.warn({ err: error }, 'live-jobs-sitemap-failed'));
+  const liveJobs =
+    liveJobsByEngine.get(engine) ??
+    new LiveJobsCache(LIVE_JOBS_TTL_MS, Date.now, (error) =>
+      request.log.warn({ err: error }, 'live-jobs-sitemap-failed'),
+    );
   liveJobsByEngine.set(engine, liveJobs);
   return liveJobs.read(file.name, file.xml, (key) => {
     const entry = deps.multiSourceEngine.getPublicCatalogEntry(key);
@@ -615,6 +795,13 @@ function liveJobsFile(deps: RouteDeps, request: FastifyRequest, file: SitemapFil
 }
 
 /** Cities and roles that have a public list, with counts, for the search box. */
+/** B889: the sign-in window of this release; 404 where the build has none. */
+async function handleMatchBundle(deps: RouteDeps, _request: FastifyRequest, reply: FastifyReply) {
+  const bundle = readMatchBundle(deps.config.staticRoot);
+  if (!bundle) return reply.code(404).header('Cache-Control', 'no-store').send();
+  return reply.header('Cache-Control', 'no-store').send(bundle);
+}
+
 async function handleSearchIndex(deps: RouteDeps, _request: FastifyRequest, reply: FastifyReply) {
   const listings = deps.multiSourceEngine.getPublicCatalogListings() ?? [];
   return reply
@@ -623,8 +810,19 @@ async function handleSearchIndex(deps: RouteDeps, _request: FastifyRequest, repl
     .send(searchIndexFor(listings));
 }
 
+/** Counts of the landing's «Вакансии» block (B888). */
+async function handleHomeCounts(deps: RouteDeps, _request: FastifyRequest, reply: FastifyReply) {
+  const listings = deps.multiSourceEngine.getPublicCatalogListings() ?? [];
+  return reply
+    .header('Cache-Control', 'public, max-age=300')
+    .type('application/json; charset=utf-8')
+    .send(homeVacancyCounts(listings));
+}
+
 export function registerVacancyCatalogRoutes(app: FastifyInstance, deps: RouteDeps): void {
+  app.get(`${CATALOG_ROOT}/home-counts.json`, withDeps(deps, handleHomeCounts));
   app.get(`${CATALOG_ROOT}/search-index.json`, withDeps(deps, handleSearchIndex));
+  app.get(`${CATALOG_ROOT}/match-bundle.json`, withDeps(deps, handleMatchBundle));
   app.get(CATALOG_ROOT, withDeps(deps, handleCatalog));
   app.get(`${CATALOG_ROOT}/page/:page`, withDeps(deps, handleCatalog));
   app.get(`${CATALOG_ROOT}/job/:slug`, withDeps(deps, handleVacancy));

@@ -1,3 +1,5 @@
+import type { CabinetLanguage } from '../../shared/i18n/language';
+import { inLanguage } from '../../shared/i18n/modelLanguage';
 import { z } from 'zod';
 import {
   taskFromSpec,
@@ -50,14 +52,16 @@ export const SYSTEM_DESIGN_TASK_JSON_SCHEMA = {
   },
 } as const;
 
-export function systemDesignTaskInstructions(): string {
+export function systemDesignTaskInstructions(language: CabinetLanguage = 'ru'): string {
   return [
     'Ты — интервьюер. Составь одну задачу на 45 минут под эту вакансию; её вид указан в строке «Вид задачи».',
     'System Design — о системе, которую кандидат строил бы в этой роли и этой компании: возьми предметную область, нагрузку и технологии из текста вакансии и её требований.',
     'Управленческий кейс — о решении руководителя: люди, приоритеты, бюджет, смежные команды, показатели. Рабочая задача — о деле этой роли. В них нет архитектуры программ и микросервисов; service — план или решение, components — этапы и ответственность, operations — показатели, риски, запасной план.',
     'Отрасль бери из названия роли и текста: технический директор солнечных электростанций отвечает за станции, а не за программы.',
     'Не давай общих задач вроде «основной API продукта», «URL-сокращатель» или «чат», если вакансия не о них.',
-    'Всё по-русски, без markdown. Поля:',
+    language === 'en'
+      ? 'Все поля по-английски, без markdown; service — с артиклем. Поля:'
+      : `Всё ${inLanguage(language)}, без markdown. Поля:`,
     '- title — заголовок задачи, до 70 знаков, с цифрой нагрузки, если она уместна («Приём платежей на 2 000 в секунду»);',
     '- service — что спроектировать, винительный падеж с маленькой буквы, до 90 знаков («сервис приёма платежей», «план вывода станций на плановую выработку»);',
     '- scope — что система делает, одна фраза до 200 знаков, без точки в конце;',
@@ -92,10 +96,11 @@ export function systemDesignTaskUserMessage(input: SystemDesignModelInput): stri
     .join('\n\n');
 }
 
+/** Задача на языке кабинета: русская — с кириллицей, английская — без неё. */
 const CYRILLIC = /[а-яё]/iu;
 const GENERIC_TITLE = /основн\p{L}* api/iu;
 
-const text = (max: number) =>
+const text = (max: number, language: CabinetLanguage) =>
   z
     .string()
     .transform((value) =>
@@ -104,18 +109,25 @@ const text = (max: number) =>
         .trim()
         .replace(/[.;]+$/u, ''),
     )
-    .pipe(z.string().min(3).max(max).regex(CYRILLIC));
+    .pipe(
+      z
+        .string()
+        .min(3)
+        .max(max)
+        .refine((value) => CYRILLIC.test(value) === (language === 'ru')),
+    );
 
-const modelSchema = z.object({
-  title: text(70),
-  service: text(90),
-  scope: text(200),
-  points: z.array(text(80)).length(POINTS),
-  requirements: text(240),
-  components: text(240),
-  tradeoff: text(240),
-  operations: text(240),
-});
+const modelSchema = (language: CabinetLanguage) =>
+  z.object({
+    title: text(70, language),
+    service: text(90, language),
+    scope: text(200, language),
+    points: z.array(text(80, language)).length(POINTS),
+    requirements: text(240, language),
+    components: text(240, language),
+    tradeoff: text(240, language),
+    operations: text(240, language),
+  });
 
 /** «Сервис платежей» → «сервис платежей»; аббревиатуры («API заказов») не трогаем. */
 function lowerFirst(value: string): string {
@@ -128,8 +140,9 @@ function lowerFirst(value: string): string {
 export function parseSystemDesignTask(
   raw: unknown,
   input: SystemDesignModelInput,
+  language: CabinetLanguage = 'ru',
 ): SystemDesignTask | null {
-  const parsed = modelSchema.safeParse(raw);
+  const parsed = modelSchema(language).safeParse(raw);
   if (!parsed.success) return null;
   const answer = parsed.data;
   const distinct = new Set(answer.points.map((point) => point.toLocaleLowerCase('ru-RU')));

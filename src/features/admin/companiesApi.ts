@@ -170,7 +170,16 @@ export interface CardCuration {
   readonly visibility: { readonly open: number; readonly hiddenTotal: number };
 }
 
+export interface SourceObservation {
+  readonly kind: string;
+  readonly provider: string;
+  readonly identity: string;
+  readonly observations: number;
+  readonly fetchedAt: string;
+}
+
 export interface CompanyCardData {
+  readonly observations?: readonly SourceObservation[];
   readonly curation: CardCuration;
   readonly company: {
     readonly companyKey: string;

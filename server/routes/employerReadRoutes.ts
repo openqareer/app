@@ -7,6 +7,7 @@ import {
   recordNotificationFromSource,
 } from './notificationRepositoryAccess';
 import { ApplicationNotFoundError } from '../data/store/errors';
+import { t } from '../../shared/i18n/t';
 
 /**
  * B543: «Отметить: прочитано» в блоке «Доставка» карточки отклика. Отметка
@@ -55,7 +56,7 @@ export function registerEmployerReadRoutes(app: FastifyInstance, deps: RouteDeps
     if (!application) throw new ApplicationNotFoundError(id);
     if (application.stage === 'saved' || !deps.candidateStore.markEmployerRead)
       return reply.code(409).send({
-        error: { code: 'application_not_sent', message: 'Отклик ещё не отправлен.' },
+        error: { code: 'application_not_sent', message: t('Отклик ещё не отправлен.') },
       });
     const mark = deps.candidateStore.markEmployerRead(candidate.id, id, {
       readAt: readAt ?? new Date().toISOString(),

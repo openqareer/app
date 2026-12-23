@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { ApplyTarget } from '../../shared/applyTarget';
 import { applyRedirects } from '../vacancies/applyRedirect';
@@ -6,14 +7,19 @@ import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepositor
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { withHhAttempt } from '../vacancies/hhAttemptHold';
 import { withRemoteScope } from '../vacancies/clusterRemoteScope';
+import { engineListReads } from './matchedVacancyList';
+import { withCardPlaceItems } from '../vacancies/clusterPlaces';
 import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
+import { addStoredVacancyLevels } from '../vacancies/storedVacancyLevels';
 import { matchCandidateWithVacancy } from '../vacancies/vacancyMatcher';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { readB640ListContext, sessionCandidate } from './b640VacancyContext';
 import { requireCabinetB640 } from './cabinetB640Flag';
+import { selectionFitLimit } from './fitSelectionSweep';
 import type { RouteDeps } from './deps';
-import { sendError, withDeps } from './helpers';
-import { withMarketSalary } from './matchedVacancyRoutes';
+import { candidatePlan, sendError, withDeps } from './helpers';
+import { withShownPageFitViews } from './matchedVacancyFit';
+import { startShownPageFit, withMarketSalary } from './matchedVacancyRoutes';
 
 const BASE = '/api/v1/candidate/b640/vacancies';
 const ID_MAX = 200;
@@ -44,13 +50,35 @@ function cardItem(deps: CardDeps, candidateId: string, clusterId: string): Vacan
     },
     cluster,
   );
-  const [item] = withMarketSalary(deps, [{ cluster, explanation }]);
+  const [priced] = withMarketSalary(deps, [{ cluster, explanation }]);
+  const closed = engineListReads(deps.multiSourceEngine).closedNow?.();
+  const [item] = priced ? withCardPlaceItems(deps.multiSourceEngine, [priced], closed) : [];
   return (
     item && {
       ...item,
       applyTarget: resolveVacancyApplyTarget(deps.multiSourceEngine, cluster, applyRedirects.peek),
     }
   );
+}
+
+/**
+ * B845: строка «Сохранённых» по id — та же, что в подборке: с уровнем и видом процента, расчёт
+ * ставится по тем же правилам тарифа, что и для показанной строки списка.
+ */
+async function asListRow(
+  deps: CardDeps,
+  request: FastifyRequest,
+  candidateId: string,
+  item: VacancyCard,
+): Promise<MatchedVacancyItem> {
+  const { targetLevel } = readB640ListContext(deps, candidateId);
+  const levels = addStoredVacancyLevels([item], targetLevel, (key) =>
+    deps.titleParseStore.getByKey(key),
+  );
+  const [row = item] = await withShownPageFitViews(deps, candidateId, levels);
+  const fitLimit = selectionFitLimit(await candidatePlan(deps, candidateId));
+  startShownPageFit(deps, candidateId, [row], 0, fitLimit, request);
+  return row;
 }
 
 /**
@@ -64,14 +92,18 @@ async function getVacancyCard(deps: CardDeps, request: FastifyRequest, reply: Fa
   if (!candidate) return reply;
   const id = (request.params as { id?: string }).id ?? '';
   const item = id && id.length <= ID_MAX ? cardItem(deps, candidate.id, id) : undefined;
-  if (item) return { data: item, meta: { requestId: request.id } };
+  if (item) {
+    const row = (request.query as { view?: string }).view === 'row';
+    const data = row ? await asListRow(deps, request, candidate.id, item) : item;
+    return { data, meta: { requestId: request.id } };
+  }
   if (id && deps.multiSourceEngine.isKnownVacancyGone?.(id)) {
     const closedAt = deps.multiSourceEngine.goneSince?.(id);
     const details = closedAt ? { closedAt } : undefined;
-    const message = 'Вакансия снята с площадки.';
+    const message = t('Вакансия снята с площадки.');
     return sendError(reply, request, 410, 'vacancy_gone', message, false, undefined, details);
   }
-  return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
+  return sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена.'), false);
 }
 
 /**
@@ -86,7 +118,7 @@ async function getVacancyMarket(deps: CardDeps, request: FastifyRequest, reply: 
   const id = (request.params as { id?: string }).id ?? '';
   const cluster = id && id.length <= ID_MAX ? cardCluster(deps, candidate.id, id) : undefined;
   if (!cluster)
-    return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
+    return sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена.'), false);
   const market = deps.marketSalaryEstimates?.estimate(
     cluster,
     (key) => deps.titleParseStore.getByKey(key) ?? undefined,
@@ -118,7 +150,7 @@ async function postVacancyLiveness(deps: CardDeps, request: FastifyRequest, repl
   const id = (request.params as { id?: string }).id ?? '';
   const cluster = id && id.length <= ID_MAX ? cardCluster(deps, candidate.id, id) : undefined;
   if (!cluster && !(id && deps.multiSourceEngine.isKnownVacancyGone?.(id))) {
-    return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
+    return sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена.'), false);
   }
   const closed = cluster
     ? await openedClusterGone(deps, request, { ...cluster, id })
@@ -136,7 +168,7 @@ async function postApplyTarget(deps: CardDeps, request: FastifyRequest, reply: F
   const id = (request.params as { id?: string }).id ?? '';
   const cluster = id && id.length <= ID_MAX ? cardCluster(deps, candidate.id, id) : undefined;
   if (!cluster)
-    return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
+    return sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена.'), false);
   const read = () =>
     resolveVacancyApplyTarget(deps.multiSourceEngine, cluster, applyRedirects.peek);
   const target = read();

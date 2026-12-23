@@ -3,7 +3,7 @@ import type { MatchedVacancyItem } from '../coach/cabinetTypes';
 import { vacancySourceLabels } from '../../../shared/vacancySourceLabel';
 import { openExternalLink } from '../../services/desktop/openExternalLink';
 import { ImportModalShell } from '../connections/ImportModalShell';
-import { useVacancyDetail, type VacancyDetailState, HIDDEN_TEXT_COPY } from './vacancyDetailApi';
+import { useVacancyDetail, type VacancyDetailState, hiddenTextCopy } from './vacancyDetailApi';
 import { parseDescriptionSections } from './vacancyDescriptionSections';
 import { decodeVacancyText } from './vacancyText';
 
@@ -85,7 +85,7 @@ function VacancyDescription({
   }
   const text = detail.status === 'ready' ? detail.detail.description : decodeVacancyText(summary);
   if (!text && detail.status === 'ready' && detail.detail.textHidden) {
-    return <p className="vacancies-info-description is-empty">{HIDDEN_TEXT_COPY}</p>;
+    return <p className="vacancies-info-description is-empty">{hiddenTextCopy()}</p>;
   }
   if (!text) {
     return (

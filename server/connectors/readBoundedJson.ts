@@ -1,3 +1,5 @@
+import { inStage } from '../vacancies/syncStages';
+
 const DEFAULT_MAX_BYTES = 1_000_000;
 
 export async function readBoundedJson(
@@ -21,7 +23,7 @@ export async function readBoundedText(
   const chunks: Uint8Array[] = [];
   let totalBytes = 0;
   while (true) {
-    const { done, value } = await reader.read();
+    const { done, value } = await inStage('network', () => reader.read());
     if (done) break;
     totalBytes += value.byteLength;
     if (totalBytes > maxBytes) {

@@ -1,3 +1,4 @@
+import { interfaceLocale, t } from '../../../../../shared/i18n/t';
 import { convertAmount, type CurrencyRates } from '../../../../../shared/currencyRates';
 import { comparableMonthlySalary } from '../../../../../shared/monthlyRubSalary';
 import {
@@ -17,13 +18,13 @@ export interface SortState {
 }
 
 export const SORT_COLUMNS: ReadonlyArray<{ readonly key: SortKey; readonly label: string }> = [
-  { key: 'role', label: 'Роль' },
-  { key: 'company', label: 'Компания' },
-  { key: 'money', label: 'Деньги' },
-  { key: 'fit', label: 'Совпадение' },
-  { key: 'geo', label: 'Локация' },
-  { key: 'format', label: 'Формат' },
-  { key: 'date', label: 'Дата' },
+  { key: 'role', label: t('Роль') },
+  { key: 'company', label: t('Компания') },
+  { key: 'money', label: t('Деньги') },
+  { key: 'fit', label: t('Совпадение') },
+  { key: 'geo', label: t('Локация') },
+  { key: 'format', label: t('Формат') },
+  { key: 'date', label: t('Дата') },
 ];
 
 export const PAGE_SIZE = 20;
@@ -87,7 +88,9 @@ function compareColumn(
   const sign = sort.dir === 'asc' ? 1 : -1;
   if (sort.key === 'fit') return compareListedFit(left, right, sort.dir);
   if (sort.key !== 'money' && sort.key !== 'date') {
-    return sign * textValue(left, sort.key).localeCompare(textValue(right, sort.key), 'ru-RU');
+    return (
+      sign * textValue(left, sort.key).localeCompare(textValue(right, sort.key), interfaceLocale())
+    );
   }
   const value = (item: MatchedVacancyItem) =>
     sort.key === 'money' ? moneyValue(item, rates) : listedDay(item);

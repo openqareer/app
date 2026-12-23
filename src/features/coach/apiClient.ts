@@ -1,3 +1,5 @@
+import { authLanguageForHtmlLang } from '../../../shared/authLanguagePath';
+import { apiMessages } from './apiMessages';
 import {
   desktopNativeFetch,
   isTauriEnvironment,
@@ -168,6 +170,15 @@ function reportFunnel(
   return response;
 }
 
+/** B874: страница входа на другом языке просит ответы и письма на нём. Сервер читает заголовок только у входа, регистрации и сброса пароля. */
+function addPageLanguage(headers: Record<string, string>): void {
+  if (typeof document === 'undefined') return;
+  const language = document.documentElement.lang;
+  if (authLanguageForHtmlLang(language)) {
+    headers['X-OpenQareer-Page-Language'] = language;
+  }
+}
+
 async function apiFetchOnce(input: string, init: ApiRequestInit): Promise<Response> {
   const baseUrl = getApiBaseUrl();
   const fullUrl = input.startsWith('http') ? input : `${baseUrl}${input}`;
@@ -186,6 +197,7 @@ async function apiFetchOnce(input: string, init: ApiRequestInit): Promise<Respon
   if (token && !headers.Authorization && !headers.authorization) {
     headers.Authorization = `Bearer ${token}`;
   }
+  addPageLanguage(headers);
 
   // If in desktop Tauri environment, perform native request via Rust to bypass browser CORS & preflights
   if (isTauriEnvironment() && typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
@@ -226,7 +238,7 @@ async function apiFetchOnce(input: string, init: ApiRequestInit): Promise<Respon
 
 function networkError(): CoachApiError {
   return new CoachApiError(
-    'Не удалось связаться с сервисом. Проверьте соединение и повторите.',
+    apiMessages().network,
     'network_error',
     true,
   );
@@ -298,10 +310,9 @@ export function apiErrorMessage(reason: unknown, fallback: string): string {
   return reason instanceof CoachApiError ? reason.message : fallback;
 }
 
-const MALFORMED_RESPONSE_MESSAGE = 'Сервис вернул ответ неожиданной формы. Повторите запрос.';
 
 export function malformedResponseError(): CoachApiError {
-  return new CoachApiError(MALFORMED_RESPONSE_MESSAGE, 'malformed_response', true);
+  return new CoachApiError(apiMessages().malformed, 'malformed_response', true);
 }
 
 /**
@@ -346,10 +357,10 @@ export async function throwApiError(response: Response): Promise<never> {
   // A missing route means this client is newer than the server; the raw text is internal.
   const message =
     envelope.error?.code === 'route_not_found'
-      ? 'Эта функция пока недоступна. Попробуйте позже.'
+      ? apiMessages().unavailable
       : envelope.error?.message;
   throw new CoachApiError(
-    message ?? 'Сервис не завершил действие. Попробуйте ещё раз.',
+    message ?? apiMessages().failed,
     envelope.error?.code ?? `http_${response.status}`,
     envelope.error?.retryable ?? response.status >= 500,
     envelope.error?.fields ?? {},

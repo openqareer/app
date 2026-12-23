@@ -8,7 +8,7 @@ import { RUSSIAN_COMPANY_FEEDS, type FreehireFeed } from './russianCompanyFeeds'
 import { RUSSIAN_PLATFORM_FEEDS } from './russianPlatformFeeds';
 import { SITEMAP_FEEDS } from './sitemapJsonLdFeed';
 import { INTERNATIONAL_PLATFORM_FEEDS } from './internationalPlatformFeeds';
-import { atsBoardFeed, atsFeedId, ORACLE_DETAIL } from './atsFamilies';
+import { atsBoardFeed, atsFeedId, ATS_ORACLE_DETAIL, ORACLE_DETAIL } from './atsFamilies';
 import { MEASURED_ATS_BOARDS } from './atsBoards';
 import { atsFuseTripped, recordAtsReading } from './atsFuse';
 import { readJsonLdJobPosting } from '../detailTextSources';
@@ -242,7 +242,8 @@ const DETAIL: Record<string, DetailTextSource> = {
   ),
   'src-fh-x5': jsonDetail(
     'rabota.x5.ru',
-    /^\/vacancies\/([0-9a-f-]{36})$/,
+    // Номер — UUID или 24 шестнадцатеричных знака (замер 22.12: `…/5d4148a3c68db40007f5a091` отвечает 200).
+    /^\/vacancies\/([0-9a-f-]{36}|[0-9a-f]{24})$/,
     (m) => `https://rabota.x5.ru/vacancy/api/v1/public/vacancies/${m[1]}`,
     (p) => {
       const c = record(record(p).content);
@@ -320,5 +321,7 @@ const DETAIL: Record<string, DetailTextSource> = {
 
 export function freehireDetailTextSource(sourceId: string): DetailTextSource | undefined {
   if (sourceId.startsWith(`${FREEHIRE_SOURCE_PREFIX}oracle-`)) return ORACLE_DETAIL;
+  // B891: доски ATS (`ats-oracle-<хост>/<сайт>`) — те же карточки, но без текста в списке.
+  if (sourceId.startsWith('ats-oracle-')) return ATS_ORACLE_DETAIL;
   return DETAIL[sourceId];
 }

@@ -1,9 +1,11 @@
 /* eslint-disable no-undef -- исполняется в окне LinkedIn приложения, ответы вставляет linkedin_easy_apply.rs */
 // B641: подтверждённые кандидатом ответы в форме Easy Apply. Один вызов — один шаг: открыть форму,
 // заполнить пустые поля, перейти к следующему шагу. На «Submit application» останавливается и отвечает
-// `ready`; нажимает её, только если кандидат подтвердил отправку в приложении (`submit: true`).
+// `ready`; нажимает её, только если кандидат подтвердил отправку в приложении (`submit: true`) и эту
+// же форму уже видел готовой: тогда поля, файл и галочки остаются такими, какими он их оставил.
 (function () {
   var ACT = __OQ_EASY_APPLY__;
+  var NO_FORM_CHECKS = 6;
   var norm = function (text) {
     return String(text || '')
       .replace(/\s+/g, ' ')
@@ -30,19 +32,238 @@
   if (!/(^|\.)linkedin\.com$/.test(location.hostname)) return { code: 'off_page' };
   if (/\/(login|checkpoint|authwall|uas\/)/.test(location.pathname)) return { code: 'signed_out' };
 
-  var dialog = [].slice.call(document.querySelectorAll('[role="dialog"]')).filter(visible)[0];
+  // Окна LinkedIn — тег <dialog> без role; часть страницы он рисует внутри shadow root.
+  var roots = [document];
+  for (var r = 0; r < roots.length; r++) {
+    [].forEach.call(roots[r].querySelectorAll('*'), function (el) {
+      if (el.shadowRoot) roots.push(el.shadowRoot);
+    });
+  }
+  var dialogs = roots.reduce(function (list, root) {
+    return list.concat(
+      [].slice.call(root.querySelectorAll('dialog, [role="dialog"]')).filter(visible),
+    );
+  }, []);
+  var sentText = /application (was )?sent|your application was sent/i;
+  var has = function (pattern) {
+    return function (el) {
+      return pattern.test(norm(el.textContent));
+    };
+  };
+  // «Отправлено» верим, только если окно называет эту вакансию: заголовок страницы —
+  // «Должность | Компания | LinkedIn». Заголовок другого вида проверить нечем.
+  var page = document.title
+    .replace(/^\(\d+\)\s*/, '')
+    .split('|')
+    .map(lower);
+  var pageNames = page.length >= 3 ? page.slice(0, 2).filter(Boolean) : [];
+  var isThisSent = function (el) {
+    var text = lower(el.textContent);
+    return (
+      sentText.test(text) &&
+      (!pageNames.length ||
+        pageNames.some(function (name) {
+          return text.indexOf(name) >= 0;
+        }))
+    );
+  };
+  // Открытых окон бывает несколько (сообщения): форма отклика — та, где есть ход по шагам.
+  var dialog = dialogs.filter(function (el) {
+    return !!findButton(
+      el,
+      /^(submit application|continue to next step|review your application|next|review|continue)$/i,
+    );
+  })[0];
+  // «Application status — Application submitted» бывает только у этой вакансии, в отличие от
+  // пометок «Applied» в списке соседних. Время LinkedIn пишет рядом: «23 minutes ago».
+  var appliedBefore = function () {
+    var mark = [].slice
+      .call(document.querySelectorAll('span, p, h3, h4, div'))
+      .filter(function (el) {
+        return (
+          !el.children.length &&
+          visible(el) &&
+          /^application submitted$/i.test(norm(el.textContent))
+        );
+      })[0];
+    if (!mark) return null;
+    var UNIT = { second: 1e3, minute: 6e4, hour: 36e5, day: 864e5, week: 6048e5, month: 2592e6 };
+    var ago = /(\d+)\s*(second|minute|hour|day|week|month)s?\s*ago/i.exec(
+      norm((mark.closest('li') || mark.parentElement).textContent),
+    );
+    var answer = { code: 'applied_before' };
+    if (ago)
+      answer.appliedAt = new Date(Date.now() - ago[1] * UNIT[ago[2].toLowerCase()]).toISOString();
+    return answer;
+  };
+
+  // Почему кнопки «Easy Apply» нет. Страница рисуется частями, поэтому причину называем, только
+  // когда видим её несколько проверок подряд.
+  var noForm = function () {
+    var texts = [].slice
+      .call(document.querySelectorAll('button, a, span, p, h2, h3, div'))
+      .filter(function (el) {
+        // Списком LinkedIn рисует соседние вакансии: их пометки к этой не относятся.
+        if (!visible(el) || el.closest('li')) return false;
+        return /^(BUTTON|A)$/.test(el.tagName) || !el.children.length;
+      })
+      .map(function (el) {
+        return buttonText(el) + '\n' + norm(el.textContent);
+      });
+    var shows = function (pattern) {
+      return texts.some(function (text) {
+        return pattern.test(text);
+      });
+    };
+    var code = shows(/^join to apply\b/im)
+      ? 'signed_out'
+      : shows(/^(?:no longer|not currently) accepting applications\b/im)
+        ? 'job_closed'
+        : shows(/^apply\b.* on company (web)?site$/im)
+          ? 'external_apply'
+          : /^(?!en)[a-z]{2}/i.test(document.documentElement.lang)
+            ? 'not_english'
+            : 'waiting';
+    var last = window.__oqNoForm;
+    var count = last && last.code === code ? last.count + 1 : 1;
+    window.__oqNoForm = { code: code, count: count };
+    return count >= NO_FORM_CHECKS ? code : 'waiting';
+  };
+
+  // Только смотрим, не нажал ли кандидат «Submit application» сам: ни полей, ни кнопок.
+  if (ACT.watch) {
+    if (dialog) return { code: 'waiting' };
+    var closed = dialogs.filter(function (el) {
+      return ![].some.call(el.querySelectorAll('textarea, [contenteditable]'), visible);
+    });
+    if (closed.some(isThisSent)) return { code: 'already_sent' };
+    return appliedBefore() || { code: 'waiting' };
+  }
   if (!dialog) {
+    // Фраза из переписки — не отправка: окно с полем сообщения не в счёт.
+    var notices = dialogs.filter(function (el) {
+      return ![].some.call(el.querySelectorAll('textarea, [contenteditable]'), visible);
+    });
+    if (notices.some(isThisSent)) return { code: 'already_sent' };
+    // Окно отклика уже открыто и ещё грузится: повторно «Easy Apply» не нажимать.
+    if (dialogs.some(has(/\bapply to\b/i))) return { code: 'waiting' };
+    // Отправка уже нажата, а ответа нет: заново форму не открываем, чтобы отклик не ушёл дважды.
+    if (window.__oqEasyApply && window.__oqEasyApply.pressed)
+      return appliedBefore() || { code: 'waiting' };
     var open = findButton(document, /^easy apply\b/i);
     if (open) {
+      // Форма откроется заново: прежнюю проверку кандидата к ней не относим.
+      delete window.__oqEasyApply;
       open.click();
       return { code: 'opening' };
     }
-    if (/\bapplied\b|application submitted/i.test(norm(document.body.textContent).slice(0, 20000)))
-      return { code: 'already_applied' };
-    return { code: 'waiting' };
+    var before = appliedBefore();
+    if (before) return before;
+    return { code: noForm() };
   }
-  if (/application (was )?sent|your application was sent/i.test(norm(dialog.textContent)))
-    return { code: 'already_sent' };
+
+  // Память шагов живёт в странице: окно формы одно, а вызовов скрипта много.
+  var memo = window.__oqEasyApply;
+  // Кандидат закрыл проверенную форму и открыл новую сам: всё прежнее к ней не относится.
+  if (!memo || (memo.checked && memo.checked !== dialog))
+    memo = window.__oqEasyApply = { waits: 0 };
+  var fileText = /\.(pdf|docx?)$/i;
+  // Имя выбранного файла резюме: на шаге выбора — у отмеченной карточки, на проверке — единственное.
+  var shownResume = function () {
+    var names = [].slice.call(dialog.querySelectorAll('*')).filter(function (el) {
+      return !el.children.length && visible(el) && fileText.test(norm(el.textContent));
+    });
+    var radioOf = function (el) {
+      for (var at = el; at && at !== dialog; at = at.parentElement) {
+        var radio = at.querySelectorAll('input[type="radio"], [role="radio"]');
+        if (radio.length === 1) return radio[0];
+        if (radio.length > 1) return null;
+      }
+      return null;
+    };
+    var chosen = names.filter(function (el) {
+      var radio = radioOf(el);
+      return radio && (radio.checked || radio.getAttribute('aria-checked') === 'true');
+    });
+    if (!chosen.length && names.length === 1 && !radioOf(names[0])) chosen = names;
+    return chosen.length ? norm(chosen[0].textContent) : '';
+  };
+  var seen = shownResume();
+  if (seen) memo.file = seen;
+  var ours = function () {
+    return !!(ACT.resume && memo.uploaded && memo.file === ACT.resume.name);
+  };
+  var reply = function (answer) {
+    if (memo.file) answer.resumeFile = memo.file;
+    answer.resumeOurs = ours();
+    return answer;
+  };
+
+  // «Submit application» нажимаем один раз: форма после обрыва может остаться на месте.
+  if (memo.pressed) return reply({ code: 'waiting' });
+
+  // Вид формы в момент проверки: по нему видно, что шаг или ответы с тех пор другие.
+  var look = function () {
+    var fields = [].slice
+      .call(dialog.querySelectorAll('input, textarea, select'))
+      .filter(function (field) {
+        return field.type !== 'hidden' && field.type !== 'file';
+      })
+      .map(function (field) {
+        return [field.id, field.value, !!field.checked];
+      });
+    return JSON.stringify([norm(dialog.textContent), fields]);
+  };
+
+  // Готовую форму кандидат проверил и мог поправить: при отправке её не заполняем заново.
+  var checked = ACT.submit === true && memo.checked === dialog;
+
+  // Одобренное резюме кандидата — в поле файла резюме; повторно в той же странице не загружаем.
+  if (ACT.resume && !checked) {
+    var upload = [].slice.call(dialog.querySelectorAll('input[type="file"]')).filter(function (el) {
+      var label = el.id && dialog.querySelector('label[for="' + el.id + '"]');
+      var about = lower(
+        (el.id || '') + ' ' + (el.name || '') + ' ' + ((label && label.textContent) || ''),
+      );
+      return /resume|\bcv\b|резюме/.test(about) && !/cover/.test(about);
+    })[0];
+    if (upload && !memo.uploaded) {
+      try {
+        var binary = atob(ACT.resume.base64);
+        var bytes = new Uint8Array(binary.length);
+        for (var b = 0; b < binary.length; b++) bytes[b] = binary.charCodeAt(b);
+        var transfer = new DataTransfer();
+        transfer.items.add(new File([bytes], ACT.resume.name, { type: ACT.resume.type }));
+        upload.files = transfer.files;
+        upload.dispatchEvent(new Event('input', { bubbles: true }));
+        upload.dispatchEvent(new Event('change', { bubbles: true }));
+        memo.uploaded = true;
+        return reply({ code: 'waiting' });
+      } catch (_) {
+        memo.uploaded = false;
+      }
+    }
+    // LinkedIn показывает загруженный файл не сразу; дольше нескольких проверок не ждём.
+    if (upload && memo.uploaded && memo.file !== ACT.resume.name && memo.waits < 8) {
+      memo.waits += 1;
+      return reply({ code: 'waiting' });
+    }
+  }
+
+  // «Follow …» кандидат не отмечал: снимаем до отправки.
+  var follow = [].slice
+    .call(dialog.querySelectorAll('input[type="checkbox"]'))
+    .filter(function (el) {
+      var label = el.id && dialog.querySelector('label[for="' + el.id + '"]');
+      return (
+        el.checked &&
+        (/follow-company/.test(el.id || '') || /^follow\b/i.test(norm(label && label.textContent)))
+      );
+    })[0];
+  if (follow && !checked) {
+    follow.click();
+    return reply({ code: 'waiting' });
+  }
 
   var YES = /^(yes|да)$/i;
   var NO = /^(no|нет)$/i;
@@ -110,6 +331,9 @@
     return have === want || (YES.test(want) && YES.test(have)) || (NO.test(want) && NO.test(have));
   };
 
+  var fillable = function (el) {
+    return !checked && visible(el);
+  };
   // Текстовые поля и списки: только пустые, своё LinkedIn уже подставил.
   [].slice
     .call(
@@ -117,7 +341,7 @@
         'input:not([type]), input[type="text"], input[type="tel"], input[type="email"], input[type="number"], textarea, select',
       ),
     )
-    .filter(visible)
+    .filter(fillable)
     .forEach(function (field) {
       var value = answerFor(labelOf(field));
       if (value === undefined || value === '') return;
@@ -145,7 +369,7 @@
   // Вопросы с вариантами: fieldset с legend.
   [].slice
     .call(dialog.querySelectorAll('fieldset'))
-    .filter(visible)
+    .filter(fillable)
     .forEach(function (set) {
       var radios = [].slice.call(set.querySelectorAll('input[type="radio"]'));
       if (
@@ -168,7 +392,7 @@
       }
     });
 
-  if (changed) return { code: 'waiting' };
+  if (changed) return reply({ code: 'waiting' });
 
   var missing = [].slice
     .call(dialog.querySelectorAll('input, textarea, select'))
@@ -197,22 +421,35 @@
     names[key] = true;
     return true;
   }).length;
-  if (count > 0) return { code: 'needs_candidate', missing: count };
+  if (count > 0) return reply({ code: 'needs_candidate', missing: count });
 
   var submit = findButton(dialog, /^submit application\b/i);
   // Отправка — только когда кандидат сам нажал «Отправить в LinkedIn» в приложении.
-  if (submit && ACT.submit === true) {
+  if (submit && checked) {
+    // Кандидату обещан его файл: с другим не отправляем.
+    if (ACT.resume && !ours()) return reply({ code: 'resume_lost' });
+    // Шаг или ответы уже не те, что кандидат проверил: показываем их ещё раз.
+    if (memo.look !== look()) {
+      memo.look = look();
+      return reply({ code: 'ready' });
+    }
+    memo.pressed = true;
     submit.click();
-    return { code: 'submitting' };
+    return reply({ code: 'submitting' });
   }
-  if (submit) return { code: 'ready' };
+  if (submit) {
+    memo.checked = dialog;
+    memo.look = look();
+    return reply({ code: 'ready' });
+  }
   var next = findButton(
     dialog,
     /^(continue to next step|review your application|next|review|continue)$/i,
   );
   if (next) {
+    memo.look = null;
     next.click();
-    return { code: 'next' };
+    return reply({ code: 'next' });
   }
-  return { code: 'waiting' };
+  return reply({ code: 'waiting' });
 })();

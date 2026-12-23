@@ -214,5 +214,51 @@
       position: absolute;
       inset: -9px -2px;
     }
+
+    /* B799: «Дневник», проверка KPI: переключатель 40×24 → 44 px нажатия. */
+    .b640 .kp-ok input.sw {
+      position: relative;
+    }
+    .b640 .kp-ok input.sw::before {
+      content: '';
+      position: absolute;
+      inset: -11px -2px;
+    }
+
+    /* B799: ссылка на компанию в карточке вакансии: над и под ней только текст. */
+    .b640 .vc2 :is(.vc2-co, .vc2-company) a {
+      position: relative;
+    }
+    .b640 .vc2 :is(.vc2-co, .vc2-company) a::after {
+      content: '';
+      position: absolute;
+      inset: -14px 0;
+    }
+
+    /* B799: название без ссылки на компанию — не цель и не перекрывает раскрытие строки. */
+    .b640 .vt-row span.vt-co {
+      position: static;
+    }
+
+    /* B799: переключатель языка резюме 42 px → 46 px нажатия. */
+    .b640 .cv-lang-seg {
+      overflow: visible;
+    }
+    .b640 .cv-lang-seg .seg-i {
+      position: relative;
+    }
+    .b640 .cv-lang-seg .seg-i:first-child {
+      border-start-start-radius: calc(var(--career-radius-ctl) - 1px);
+      border-end-start-radius: calc(var(--career-radius-ctl) - 1px);
+    }
+    .b640 .cv-lang-seg .seg-i:last-child {
+      border-start-end-radius: calc(var(--career-radius-ctl) - 1px);
+      border-end-end-radius: calc(var(--career-radius-ctl) - 1px);
+    }
+    .b640 .cv-lang-seg .seg-i::after {
+      content: '';
+      position: absolute;
+      inset: -2px;
+    }
   }
 }

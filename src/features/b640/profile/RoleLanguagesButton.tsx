@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import type { ResumeDraft } from '../../resume/resumeTypes';
 import { Dialog, useToast } from '../kit';
@@ -5,7 +6,7 @@ import { languageRow } from './profileModel';
 import { languagesToSave } from './roleLanguages';
 import './role-languages.css';
 
-const FAILED = 'Языки не сохранились. Повторите.';
+const FAILED = t('Языки не сохранились. Повторите.');
 
 interface Props {
   readonly title: string;
@@ -43,7 +44,7 @@ function LanguagePicker({ title, options, picked, busy, onPick, onClose, onSave 
     <Dialog
       open
       onClose={onClose}
-      title="Языки в резюме"
+      title={t('Языки в резюме')}
       subtitle={title}
       footer={
         <button
@@ -52,7 +53,7 @@ function LanguagePicker({ title, options, picked, busy, onPick, onClose, onSave 
           disabled={busy || picked.length === 0}
           onClick={onSave}
         >
-          Сохранить
+          {t('Сохранить')}
         </button>
       }
     >
@@ -105,7 +106,7 @@ export function RoleLanguagesButton({ title, line, draft, chosen, onSave }: Prop
       <button
         className="rr-langs"
         type="button"
-        aria-label={`${line}: изменить языки резюме «${title}»`}
+        aria-label={t('{line}: изменить языки резюме «{title}»', { line, title })}
         onClick={() => setPicked(start)}
       >
         {line}

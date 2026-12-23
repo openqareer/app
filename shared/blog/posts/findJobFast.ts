@@ -218,11 +218,14 @@ export const FIND_JOB_FAST: Guide = {
   ],
   sources: [],
   related: [
+    '/blog/avito-job-search',
     '/blog/no-replies-to-applications',
     '/blog/interview-questions-and-answers',
+    '/blog/register-as-unemployed',
     '/blog/where-to-find-a-job',
     '/guides/cant-find-a-job',
     '/tools/resume',
+    '/blog/recruitment-agencies',
   ],
   queries: ['как быстро найти работу', 'как найти новую работу', 'как найти другую работу'],
 };

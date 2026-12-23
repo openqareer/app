@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { ApplicationView } from '../domain/applicationDerivedFields';
 import { interviewVacancyAsks } from '../domain/interviewVacancyAsks';
@@ -59,7 +60,7 @@ const handleGetStarPrep: Handler = async (deps, request, reply) => {
   const applicationId = (request.params as { id: string }).id;
   const application = candidateStore.getApplication(candidate.id, applicationId);
   if (!application) {
-    return sendError(reply, request, 404, 'application_not_found', 'Отклик не найден', false);
+    return sendError(reply, request, 404, 'application_not_found', t('Отклик не найден'), false);
   }
   const stored = candidateStore.starPrepRepo.get(candidate.id, applicationId);
   return {
@@ -82,7 +83,7 @@ const handlePutStarPrep: Handler = async (deps, request, reply) => {
   const applicationId = (request.params as { id: string }).id;
   const body = putStarPrepSchema.parse(request.body);
   if (!candidateStore.getApplication(candidate.id, applicationId)) {
-    return sendError(reply, request, 404, 'application_not_found', 'Отклик не найден', false);
+    return sendError(reply, request, 404, 'application_not_found', t('Отклик не найден'), false);
   }
   const stored = candidateStore.starPrepRepo.put(
     candidate.id,

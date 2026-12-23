@@ -5,6 +5,7 @@ import {
   emptySourceObservations,
   recordLinkCheck,
   recordReading,
+  type LivenessRule,
   type SourceObservations,
 } from './sourceHealthVerdict';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
@@ -311,5 +312,74 @@ describe('B200 · живая ссылка как доказательство', 
     const health = describeSourceHealth(alive, { addressStatus: 'live' }, NOW);
     expect(health.liveness.linkCheck.checked).toBe(0);
     expect(health.liveness.linkCheck.checkedAt).toBeNull();
+  });
+});
+
+describe('B886 · неизвестная дата не делает доску мёртвой', () => {
+  const EPOCH = new Date(0).toISOString();
+  const verdictOf = (vacancies: UnifiedVacancy[], rule: LivenessRule) =>
+    describeSourceHealth(
+      readings(emptySourceObservations(), [{ vacancies, atDaysAgo: 0 }]),
+      { addressStatus: 'live' },
+      NOW,
+      rule,
+    ).liveness;
+
+  it.each([EPOCH, ''])(
+    'дата «%s» — это её отсутствие: в перепись дат она не входит',
+    (publishedAt) => {
+      const census = censusOfReading([card({ publishedAt }), card({ id: 'b' })], NOW);
+      expect(census.withDate).toBe(1);
+    },
+  );
+
+  it('доска без дат жива, доска с одной неизвестной датой среди старых тоже', () => {
+    expect(verdictOf([card({ publishedAt: EPOCH })], 'known_dates').verdict).toBe('alive');
+    expect(
+      verdictOf(
+        [card({ publishedAt: daysAgo(400) }), card({ id: 'b', publishedAt: EPOCH })],
+        'known_dates',
+      ).verdict,
+    ).toBe('alive');
+  });
+
+  it('все даты известны и старше 180 дней — мёртвая, но опрос не приостановлен', () => {
+    const liveness = verdictOf([card({ publishedAt: daysAgo(400) })], 'known_dates');
+    expect(liveness.verdict).toBe('dead');
+    expect(liveness.pausedBecause).toBeNull();
+  });
+
+  it('три ответа 404 подряд — доски нет', () => {
+    const gone = [3, 2, 1].reduce(
+      (acc, days) =>
+        recordReading(acc, {
+          succeeded: false,
+          notFound: true,
+          atMs: NOW - days * 24 * 60 * 60 * 1000,
+        }),
+      readings(emptySourceObservations(), [{ vacancies: [card()], atDaysAgo: 4 }]),
+    );
+    const liveness = (rule: LivenessRule) =>
+      describeSourceHealth(gone, { addressStatus: 'live' }, NOW, rule).liveness;
+    expect(liveness('known_dates')).toMatchObject({ verdict: 'dead', pausedBecause: null });
+    expect(liveness('any_date').verdict).toBe('unreachable');
+  });
+
+  it('прежнее правило остаётся прежним: доска без дат мёртвая и отдыхает', () => {
+    expect(verdictOf([card({ publishedAt: EPOCH })], 'any_date')).toMatchObject({
+      verdict: 'dead',
+      pausedBecause: 'no_fresh_vacancies',
+    });
+  });
+
+  it('неоткрывающиеся ссылки приостанавливают опрос при любом правиле', () => {
+    const observed = recordLinkCheck(
+      readings(emptySourceObservations(), [{ vacancies: [card()], atDaysAgo: 0 }]),
+      { checkedAt: daysAgo(0), open: 0, gone: 6, unknown: 0, checked: 6, sampledFrom: 6 },
+    );
+    expect(
+      describeSourceHealth(observed, { addressStatus: 'live' }, NOW, 'known_dates').liveness
+        .pausedBecause,
+    ).toBe('links_not_opening');
   });
 });

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildCatalogPage,
+  catalogEntries,
   buildListingPage,
   buildVacancyDetail,
   CATALOG_PAGE_SIZE,
@@ -50,18 +51,21 @@ describe('страница публичного каталога ваканси�
   });
   afterEach(() => vi.useRealTimers());
 
-  it('оставляет только вакансии, которым правило адресов даёт адрес', () => {
+  it('даёт адрес каждой вакансии: слаг роли, латинские слова или нейтральный (B897)', () => {
     const page = buildCatalogPage(
       [
         cluster(),
         cluster({ id: 'c2', canonicalTitle: 'Специалист по щебню', canonicalCompany: 'Карьер' }),
+        cluster({ id: 'c3', canonicalTitle: 'Спам-аналитик / Spam analyst' }),
       ],
       1,
     );
 
-    expect(page.total).toBe(1);
-    expect(page.entries).toHaveLength(1);
-    expect(page.entries[0].path).toMatch(/^\/vacancies\/job\/director-privacy-legal-at-reddit-/u);
+    expect(page.total).toBe(3);
+    const paths = page.entries.map((entry) => entry.path);
+    expect(paths.find((path) => path.includes('director-privacy-legal-at-reddit-'))).toBeDefined();
+    expect(paths.find((path) => /\/spam-analyst-at-reddit-[a-z0-9]+$/u.test(path))).toBeDefined();
+    expect(paths.find((path) => /\/vacancy(-in-[a-z-]+)?-[a-z0-9]+$/u.test(path))).toBeDefined();
   });
 
   it('считает страницы по всему отобранному каталогу, а не по одной странице', () => {
@@ -160,10 +164,10 @@ describe('страница публичного каталога ваканси�
   });
 
   it('не выдумывает поля, которых площадка не назвала', () => {
-    const detail = buildVacancyDetail(cluster({ canonicalLocation: undefined }))!;
+    const detail = buildVacancyDetail(cluster({ salary: undefined }))!;
     const posting = detail.jsonLd['@graph'].find((node) => node['@type'] === 'JobPosting')!;
 
-    expect(posting).not.toHaveProperty('jobLocation');
+    expect(posting).not.toHaveProperty('employmentType');
     expect(posting).not.toHaveProperty('baseSalary');
     // validThrough — наш срок, а не поле площадки: последняя проверка + 30 дней.
     expect(posting.validThrough).toBe('2026-10-06T00:00:00.000Z');
@@ -179,7 +183,7 @@ describe('страница публичного каталога ваканси�
     expect(english.language).toBe('en');
     const mixed = buildVacancyDetail(
       cluster(),
-      'Privacy counsel юрист по данным policy и обучение',
+      'Privacy counsel юрист по данным policy и обучение. '.repeat(3),
     )!;
     expect(mixed.language).toBeUndefined();
     expect(
@@ -254,6 +258,50 @@ describe('страница публичного каталога ваканси�
     }
   });
 
+  describe('B904: разметка у каждой живой карточки с полным текстом', () => {
+    const full = 'Обязанности, требования и условия работы целиком. '.repeat(12);
+    const typesOf = (overrides: Partial<VacancyCluster>, text: string | undefined = full) =>
+      buildVacancyDetail(cluster(overrides), text)!.jsonLd['@graph'].map((node) => node['@type']);
+
+    it('не ждёт ни роли из справочника, ни очереди вливания, ни зарплаты', () => {
+      const card = cluster({
+        canonicalTitle: 'Специалист по щебню',
+        descriptionSummary: '',
+        salary: undefined,
+      });
+      const detail = buildVacancyDetail(card, full)!;
+      expect(detail.indexable).toBe(false);
+      const posting = detail.jsonLd['@graph'].find((node) => node['@type'] === 'JobPosting')!;
+      expect(posting).toMatchObject({
+        title: 'Специалист по щебню',
+        hiringOrganization: { name: 'Reddit' },
+      });
+      expect(posting).not.toHaveProperty('baseSalary');
+      expect(renderVacancyDocument(detail)).toContain('itemtype="https://schema.org/JobPosting"');
+    });
+
+    it.each<[string, Partial<VacancyCluster>]>([
+      ['работодатель не назван', { canonicalCompany: '' }],
+      ['работодатель — частное лицо', { employerIsPerson: true }],
+      ['место не названо', { canonicalLocation: undefined }],
+      ['удалёнка без страны кандидата', { isRemote: true, canonicalLocation: 'Remote' }],
+      ['вакансию давно не видели', { lastSeenAt: '2026-08-01T00:00:00.000Z' }],
+    ])('не размечает: %s', (_name, overrides) => {
+      expect(typesOf(overrides)).not.toContain('JobPosting');
+    });
+
+    it('не размечает обрезанную выжимку вместо полного текста, а короткий целый текст размечает', () => {
+      const cut = cluster({
+        descriptionSummary: 'Текст вакансии обрывается. '.repeat(20).slice(0, 300),
+      });
+      const types = (card: VacancyCluster, text?: string) =>
+        buildVacancyDetail(card, text)!.jsonLd['@graph'].map((node) => node['@type']);
+      expect(types(cut)).not.toContain('JobPosting');
+      expect(types(cut, full)).toContain('JobPosting');
+      expect(types(cluster())).toContain('JobPosting');
+    });
+  });
+
   it('переводит вид занятости площадки в employmentType Google и не угадывает остальное', () => {
     expect(googleEmploymentType('FULL')).toBe('FULL_TIME');
     expect(googleEmploymentType('Part-time')).toBe('PART_TIME');
@@ -271,7 +319,7 @@ describe('страница публичного каталога ваканси�
       company: 'Reddit',
       location: 'San Francisco, USA',
       isRemote: false,
-      description: 'Мы ищем директора.',
+      description: 'Мы ищем директора по приватности. '.repeat(4),
       requiredSkills: [],
       url: 'https://boards.greenhouse.io/reddit/jobs/1',
       provenance: {
@@ -331,8 +379,14 @@ describe('страница публичного каталога ваканси�
     ]);
   });
 
-  it('отказывает вакансии без адреса', () => {
-    expect(buildVacancyDetail(cluster({ canonicalTitle: 'Специалист по щебню' }))).toBeNull();
+  it.each([
+    ['Director, Privacy Legal', /^\/vacancies\/job\/director-privacy-legal-at-reddit-[a-z0-9]+$/u],
+    ['Спам-аналитик / Spam analyst', /^\/vacancies\/job\/spam-analyst-at-reddit-[a-z0-9]+$/u],
+    ['Специалист по щебню', /^\/vacancies\/job\/vacancy(-in-[a-z-]+)?-at-reddit-[a-z0-9]+$/u],
+  ])('у вакансии «%s» страница есть, адрес уровня по правилу B897', (canonicalTitle, expected) => {
+    const detail = buildVacancyDetail(cluster({ canonicalTitle }));
+    expect(detail).not.toBeNull();
+    expect(detail!.entry.path).toMatch(expected);
   });
 
   it.each([
@@ -415,6 +469,32 @@ describe('страница публичного каталога ваканси�
     const detail = buildVacancyDetail(cluster({ skills: [] }))!;
     const posting = detail.jsonLd['@graph'].find((node) => node['@type'] === 'JobPosting')!;
     expect(posting).not.toHaveProperty('skills');
+  });
+  it('B889: дата из будущего не поднимает вакансию, не печатается на странице и в JobPosting', () => {
+    const ahead = cluster({
+      id: 'c-ahead',
+      canonicalTitle: 'Mine Planner',
+      canonicalCompany: 'Agnico Eagle',
+      firstObservedAt: '2026-12-26T00:00:00.000Z',
+      lastSeenAt: '2026-09-06T00:00:00.000Z',
+    });
+    const [entry] = catalogEntries([ahead]);
+    // Берётся самое раннее наблюдение источника: известный нам момент первого появления.
+    expect(entry?.publishedAt).toBe('2026-09-06T00:00:00.000Z');
+    const page = buildCatalogPage(
+      [
+        cluster({
+          id: 'c-fresh',
+          firstObservedAt: '2026-09-06T10:00:00.000Z',
+          lastSeenAt: '2026-09-06T10:00:00.000Z',
+        }),
+        ahead,
+      ],
+      1,
+    );
+    expect(page.entries[0]?.title).toBe('Director, Privacy Legal');
+    const detail = buildVacancyDetail(ahead);
+    expect(JSON.stringify(detail)).not.toContain('2026-12-26');
   });
 });
 

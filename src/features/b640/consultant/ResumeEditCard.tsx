@@ -11,6 +11,8 @@ import {
 import { forgetSharedRead } from '../../resume/sharedRead';
 import { useTextVariants } from '../apply/useTextVariants';
 import { VariantSwitch, type VariantControlsState } from '../apply/VariantControls';
+import { dayMonth, isRussianInterface } from '../../../../shared/i18n/dates';
+import { t } from '../../../../shared/i18n/t';
 import { Icon } from '../kit/Icon';
 import { useIsMobile } from '../kit/useMediaQuery';
 import { InfoTip } from '../kit/InfoTip';
@@ -112,7 +114,7 @@ function useResumeEdit(source: EditSource) {
         setState({ kind: 'applied', rewriteId: record.id });
       },
       (reason) => ({
-        text: 'Правка не применилась',
+        text: t('Правка не применилась'),
         retry: isStale(reason) ? reread : () => apply(edit, variantId),
       }),
     );
@@ -123,7 +125,7 @@ function useResumeEdit(source: EditSource) {
         await declineResumeEdit(edit);
         setState({ kind: 'declined' });
       },
-      () => ({ text: 'Не сохранилось', retry: () => decline(edit) }),
+      () => ({ text: t('Не сохранилось'), retry: () => decline(edit) }),
     );
   }
   function revert(rewriteId: string) {
@@ -132,10 +134,32 @@ function useResumeEdit(source: EditSource) {
         await revertFactRewrite(rewriteId);
         reload();
       },
-      () => ({ text: 'Не сохранилось', retry: () => revert(rewriteId) }),
+      () => ({ text: t('Не сохранилось'), retry: () => revert(rewriteId) }),
     );
   }
   return { state, busy, failure, reload, apply, decline, revert };
+}
+
+/** «21.11» по-русски, «Nov 21» на других языках: день беседы. */
+function saidDay(at: string): string {
+  if (isRussianInterface()) return `${at.slice(8, 10)}.${at.slice(5, 7)}`;
+  return dayMonth(new Date(at), 'short', 'UTC');
+}
+
+/** Одна запись кандидата в реплике K6: откуда взята и подтверждена ли. */
+function factLine(fact: CandidateMemory, said: ChatMessage | undefined): string {
+  const statement = fact.statement;
+  if (!said) return t('«{statement}».', { statement });
+  const confirmed = fact.status === 'confirmed';
+  if (!said.at) {
+    return confirmed
+      ? t('«{statement}» — из беседы, запись вы подтвердили: «Верно».', { statement })
+      : t('«{statement}» — из беседы.', { statement });
+  }
+  const day = saidDay(said.at);
+  return confirmed
+    ? t('«{statement}» — из беседы {day}, запись вы подтвердили: «Верно».', { statement, day })
+    : t('«{statement}» — из беседы {day}.', { statement, day });
 }
 
 /** Реплика K6: куда встанет строка и на какой записи кандидата она стоит. */
@@ -148,12 +172,11 @@ export function editReply(
     const fact = memory.find((item) => item.id === id && !item.sensitive);
     if (!fact) return [];
     const said = messages.find((item) => fact.sourceMessageIds.includes(item.id));
-    const day = said?.at ? ` ${said.at.slice(8, 10)}.${said.at.slice(5, 7)}` : '';
-    const from = said ? ` — из беседы${day}` : '';
-    const confirmed = said && fact.status === 'confirmed' ? ', запись вы подтвердили: «Верно»' : '';
-    return [`«${fact.statement}»${from}${confirmed}.`];
+    return [factLine(fact, said)];
   });
-  const head = edit.place ? `Новая строка: «${edit.place}».` : 'Новая строка.';
+  const head = edit.place
+    ? t('Новая строка: «{place}».', { place: edit.place })
+    : t('Новая строка.');
   return [head, ...facts].join(' ');
 }
 
@@ -220,18 +243,18 @@ function EditDiff({ edit, text, reason }: { edit: ResumeEdit; text: string; reas
   return (
     <>
       <p className="ec-title">
-        {edit.replaces ? `${edit.place} · первая строка` : edit.place}
-        {reason ? <InfoTip label="Причина правки" text={reason} /> : null}
+        {edit.replaces ? t('{place} · первая строка', { place: edit.place }) : edit.place}
+        {reason ? <InfoTip label={t('Причина правки')} text={reason} /> : null}
       </p>
       <dl className="ec-diff">
         {edit.before ? (
           <div className="was">
-            <dt>Было</dt>
+            <dt>{t('Было')}</dt>
             <dd>{edit.before}</dd>
           </div>
         ) : null}
         <div className="now">
-          <dt>Станет</dt>
+          <dt>{t('Станет')}</dt>
           <dd aria-live="polite">{text}</dd>
         </div>
       </dl>
@@ -255,23 +278,23 @@ function EditBody({ edit, text, variants, reason, busy, onApply, onDecline }: Ed
     <>
       <EditDiff edit={edit} text={text} reason={reason} />
       <ResumeEditVariantStatus variants={variants} />
-      <VariantSwitch variants={{ ...variants, locked }} label="Варианты правки" />
+      <VariantSwitch variants={{ ...variants, locked }} label={t('Варианты правки')} />
       <div className="msg-acts act-row ec-acts">
         <button className="btn is-sm is-primary" type="button" disabled={locked} onClick={onApply}>
-          Применить
+          {t('Применить')}
         </button>
         <ResumeEditVariantButton variants={variants} disabled={locked} />
         <button
           className="btn is-sm is-line ec-ib"
           type="button"
-          aria-label="Отклонить"
+          aria-label={t('Отклонить')}
           disabled={locked}
           onClick={onDecline}
         >
           <Icon name="close" />
-          <span className="ec-ib-l">Отклонить</span>
+          <span className="ec-ib-l">{t('Отклонить')}</span>
           <span className="ec-tip" role="tooltip" aria-hidden="true">
-            Отклонить
+            {t('Отклонить')}
           </span>
         </button>
       </div>
@@ -294,7 +317,7 @@ function EditSection({ edit, reason, busy, error, onApply, onDecline, onStale }:
   return (
     <section
       className="ec ec-resume"
-      aria-label={`Правка резюме: ${edit.place}`}
+      aria-label={t('Правка резюме: {place}', { place: edit.place })}
       aria-busy={busy || variants.busy}
     >
       <EditBody
@@ -315,9 +338,9 @@ function EditSection({ edit, reason, busy, error, onApply, onDecline, onStale }:
 function NotPrepared({ onRetry }: { onRetry: () => void }) {
   return (
     <ErrorRow
-      text="Не получилось подготовить правку"
+      text={t('Не получилось подготовить правку')}
       onRetry={onRetry}
-      retryLabel="Попробовать ещё раз"
+      retryLabel={t('Попробовать ещё раз')}
     />
   );
 }
@@ -330,6 +353,17 @@ export interface ResumeEditCardProps {
   readonly messages: readonly ChatMessage[];
 }
 
+function OpenProfile() {
+  return (
+    <div className="msg-acts">
+      <Link className="btn is-sm" to={buildNodePath('s01')}>
+        <Icon name="profile" />
+        {t('Открыть профиль')}
+      </Link>
+    </div>
+  );
+}
+
 /** K6: готовая правка резюме; в резюме она попадает только после «Применить». */
 export function ResumeEditCard({ source, reason, memory, messages }: ResumeEditCardProps) {
   const { state, busy, failure, reload, apply, decline, revert } = useResumeEdit(source);
@@ -340,23 +374,17 @@ export function ResumeEditCard({ source, reason, memory, messages }: ResumeEditC
   if (state.kind === 'applied') {
     return (
       <>
-        <ResultLine text="Применено" onUndo={busy ? undefined : () => revert(state.rewriteId)} />
+        <ResultLine
+          text={t('Применено')}
+          onUndo={busy ? undefined : () => revert(state.rewriteId)}
+        />
         <ShowAbove />
         {error}
       </>
     );
   }
   const { edit } = state;
-  if (!edit) {
-    return (
-      <div className="msg-acts">
-        <Link className="btn is-sm" to={buildNodePath('s01')}>
-          <Icon name="profile" />
-          Открыть профиль
-        </Link>
-      </div>
-    );
-  }
+  if (!edit) return <OpenProfile />;
   return (
     <>
       {/* Макет k06: у новой формулировки строки своей реплики нет — говорит ответ консультанта. */}

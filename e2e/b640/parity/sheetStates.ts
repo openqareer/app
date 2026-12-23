@@ -152,7 +152,7 @@ function skillStates(): ParityState[] {
     }),
     state('malo-vakansij', async (p) => {
       await openBlocked(p, { ...BLOCKED, state: 'too_few_vacancies', threshold: 10 });
-      await shows(p, 'Для этой роли проверки пока нет');
+      await shows(p, 'Для этой роли нет проверки');
     }),
     state('trebovaniya', async (p) => {
       await openBlocked(p, { ...BLOCKED, state: 'insufficient_requirements', collecting: true });

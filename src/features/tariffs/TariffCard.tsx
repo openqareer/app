@@ -1,3 +1,4 @@
+import { useDisplayCurrency } from './priceCurrency';
 import type { ReactNode } from 'react';
 import { CaretDown, Check, CheckCircle, Minus, Sparkle, TrendUp } from '@phosphor-icons/react';
 import {
@@ -24,6 +25,7 @@ export function TariffCard({
   billingPanel,
   onSelectTier,
 }: TariffCardProps) {
+  useDisplayCurrency();
   const isActive = level.id === activeTierId;
   return (
     <details
@@ -231,7 +233,7 @@ function TariffCardAutomationSection({ level }: { readonly level: TariffLevel })
 const MISSING_ON_FREE = [
   'Материалы под вакансию и тренировки интервью: с Standard',
   'Подбор по всем ролям: с Pro',
-  'Отклики и тренировки без лимита, LinkedIn и автоотклики (скоро): с Max',
+  'Отклики и тренировки без лимита, ведение LinkedIn: с Max',
 ] as const;
 
 const TIER_RANK: Record<TariffTierId, number> = {

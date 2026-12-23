@@ -8,15 +8,17 @@
  * читаемом виде, которую поисковик растиражирует. `validThrough` — не поле
  * площадки, а наш собственный срок: дата снятия, если площадка её назвала,
  * иначе публикация + 30 дней; снятую раньше вакансию закрывает ответ `410`.
- * `JobPosting` получает только карточка из индексируемого набора
- * (`seo/catalogIndexing`).
+ * `JobPosting` получает каждая живая карточка с полным текстом, если известны
+ * обязательные поля Google (`canMarkPosting`, B904).
  */
 import { catalogSummarySourceText, type CatalogRuSummary } from '../seo/catalogRuSummary';
 import type { CatalogRuSummaryRead } from '../seo/catalogRuSummaryReader';
+import { publishedDateUnknown } from './expiredPurgeCards';
 import { RELOCATION_PLACE } from './catalogChips';
-import { SITE_ORIGIN } from '../../shared/aeoSurface';
+import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import { PRIVATE_EMPLOYER, publicEmployerName } from '../../shared/privateEmployer';
-import { isCountryName } from '../../shared/placeNames';
+import { isCountryName, latinCityName } from '../../shared/placeNames';
+import { normalizeCityLabel } from '../../shared/cityLabel';
 import {
   CATALOG_ROOT,
   catalogPagePath,
@@ -32,11 +34,13 @@ import { renderUnifiedVacancyView } from './renderVacancyTemplate';
 import { renderDescriptionHtml } from './catalogMarkdown';
 import { countryCodeOf } from '../domain/geoCoordinates';
 import { countLabel } from './catalogCopy';
+import { t } from '../../shared/i18n/t';
 import { applicantCountries } from './applicantLocations';
 import {
   INDEXED_CARD_SUMMARY_MIN,
   isIndexableCard,
   isIndexableListing,
+  isLiveCard,
   validThroughOf,
 } from '../seo/catalogIndexing';
 import { hasSearchRestrictedSource } from '../seo/searchRestrictedSources';
@@ -88,6 +92,10 @@ export interface CatalogPage {
   readonly previousPath?: string;
   readonly nextPath?: string;
   readonly jsonLd: StructuredGraph;
+  /** B928: `total` counts one chunk of a filtered list, so it is not shown as a count. */
+  readonly partial?: boolean;
+  /** B928: the page was reached by a cursor, so it never says «the section is empty». */
+  readonly continuation?: boolean;
   /** Place and role of a list page; absent on the catalog root. */
   readonly listing?: PageListing;
 }
@@ -109,7 +117,9 @@ export interface VacancyDetail {
   readonly description: string;
   readonly jsonLd: StructuredGraph;
   readonly vacancy?: UnifiedVacancy;
-  /** False → the page is `noindex, follow` and carries no `JobPosting`. */
+  /** B891: площадка даты не дала, и страница не называет время чтения «Опубликована». */
+  readonly publishedUnknown?: boolean;
+  /** Whether the card may enter the sitemap; `JobPosting` does not depend on it (B904). */
   readonly indexable: boolean;
   /** Language of the employer's own text when its letters are clear; the page chrome stays ru. */
   readonly language?: ProfileLanguage;
@@ -145,13 +155,31 @@ export function readableSkill(skill: string): string {
 }
 
 /** Карточка каталога, или `null`, если правило адресов не даёт вакансии адрес. */
-export function toCatalogEntry(cluster: VacancyCluster): CatalogEntry | null {
+function placeForPath(cluster: VacancyCluster): { place?: string } {
+  const city = normalizeCityLabel(cluster.canonicalLocation?.split(',')[0]);
+  const slug = city ? latinCityName(city) : undefined;
+  if (slug) return { place: slug };
+  return cluster.isRemote ? { place: 'remote' } : {};
+}
+
+export interface CatalogEntryOptions {
+  /** B752: разбиение даёт адрес только по слагу роли (см. `VacancyPathInput.roleAddressOnly`). */
+  readonly roleAddressOnly?: boolean;
+}
+
+export function toCatalogEntry(
+  cluster: VacancyCluster,
+  options: CatalogEntryOptions = {},
+): CatalogEntry | null {
   const company = publicEmployerName(cluster.canonicalCompany, cluster.employerIsPerson);
   const path = vacancyPath({
     id: cluster.id,
     title: cluster.canonicalTitle,
     // Имя частного лица не ложится и в адрес (INC-023).
     company: company === PRIVATE_EMPLOYER ? '' : company,
+    // B897: нейтральный адрес вакансии без английского слага роли называет место.
+    ...placeForPath(cluster),
+    ...(options.roleAddressOnly ? { roleAddressOnly: true } : {}),
   });
   if (!path) return null;
 
@@ -168,11 +196,26 @@ export function toCatalogEntry(cluster: VacancyCluster): CatalogEntry | null {
     summary: cluster.descriptionSummary,
     skills: cluster.skills,
     sourceUrl: cluster.primaryUrl,
-    publishedAt: cluster.firstObservedAt,
+    publishedAt: publishedAtOf(cluster),
     lastSeenAt: cluster.lastSeenAt,
     sourceCount: cluster.sources.length,
     ...(primarySourceName(cluster) ? { sourceName: primarySourceName(cluster) } : {}),
   };
+}
+
+/**
+ * B889: дата публикации в каталоге. Дата позже последнего наблюдения — не публикация
+ * (площадка отдала срок снятия): тогда берётся самое раннее наблюдение источника, то есть
+ * момент, когда мы вакансию впервые увидели. Такая вакансия не встаёт в списке выше свежих.
+ */
+function publishedAtOf(cluster: VacancyCluster): string {
+  const lastSeen = Date.parse(cluster.lastSeenAt);
+  if (!(Date.parse(cluster.firstObservedAt) > lastSeen)) return cluster.firstObservedAt;
+  const seen = cluster.sources
+    .map((source) => source.observedAt)
+    .filter((at) => Date.parse(at) <= lastSeen)
+    .sort();
+  return seen[0] ?? cluster.lastSeenAt;
 }
 
 /**
@@ -188,7 +231,7 @@ function primarySourceName(cluster: VacancyCluster): string | undefined {
 /** Каждая вакансия, у которой есть публичный адрес. Порядок — свежие первыми. */
 export function catalogEntries(clusters: readonly VacancyCluster[]): CatalogEntry[] {
   return clusters
-    .map(toCatalogEntry)
+    .map((cluster) => toCatalogEntry(cluster))
     .filter((entry): entry is CatalogEntry => entry !== null)
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt) || a.title.localeCompare(b.title));
 }
@@ -209,7 +252,12 @@ export interface ListingSummary {
 function breadcrumbs(extra?: { name: string; path: string }): StructuredNode {
   const items = [
     { '@type': 'ListItem', position: 1, name: 'OpenQareer', item: `${SITE_ORIGIN}/` },
-    { '@type': 'ListItem', position: 2, name: 'Вакансии', item: `${SITE_ORIGIN}${CATALOG_ROOT}` },
+    {
+      '@type': 'ListItem',
+      position: 2,
+      name: t('Вакансии'),
+      item: `${SITE_ORIGIN}${CATALOG_ROOT}`,
+    },
     ...(extra
       ? [
           {
@@ -249,16 +297,18 @@ export function buildCatalogPageFromEntries(
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const page = requestedPage >= 1 && requestedPage <= pageCount ? Math.trunc(requestedPage) : 1;
   return {
-    heading: 'Свежие вакансии',
+    heading: t('Свежие вакансии'),
     documentTitle:
       page > 1
-        ? `Вакансии — страница ${page} · OpenQareer`
-        : 'Свежие вакансии и удалённая работа · OpenQareer',
+        ? t('Вакансии — страница {page} · OpenQareer', { page })
+        : t('Свежие вакансии и удалённая работа · OpenQareer'),
     description:
       total === 0
-        ? 'Каталог вакансий OpenQareer: сейчас в нём нет ни одной записи с публичным адресом.'
-        : `Свежие вакансии и удалённая работа. ${countLabel(total)} с сайтов ` +
-          'работодателей и открытых площадок, у каждой источник, дата и ссылка на отклик.',
+        ? t('Каталог вакансий OpenQareer: сейчас в нём нет ни одной записи с публичным адресом.')
+        : t(
+            'Свежие вакансии и удалённая работа. {count} с сайтов работодателей и открытых площадок, у каждой источник, дата и ссылка на отклик.',
+            { count: countLabel(total) },
+          ),
     page,
     pageCount,
     total,
@@ -271,7 +321,7 @@ export function buildCatalogPageFromEntries(
       '@graph': [
         {
           '@type': 'ItemList',
-          name: 'Вакансии в OpenQareer',
+          name: t('Вакансии в OpenQareer'),
           numberOfItems: entries.length,
           itemListElement: entries.map((entry, index) => ({
             '@type': 'ListItem',
@@ -453,6 +503,36 @@ function cardSourceText(
   );
 }
 
+/** The cluster snippet is a cut of the text (`vacancyDeduplicator`): at this length it is not whole. */
+const CLUSTER_SUMMARY_CUT = 300;
+
+/**
+ * B904 (21.12): `JobPosting` used to follow the sitemap set, which also asks for a
+ * known role; on prod 5 of 45 cards had it while about half had their text. Google
+ * needs none of that: the whole text, an employer, a place and a live posting. A
+ * field nobody named is not invented, so a card without one stays unmarked.
+ */
+function canMarkPosting(
+  cluster: VacancyCluster,
+  entry: CatalogEntry,
+  sourceText: string,
+  withdrawnAt: string | undefined,
+  now: Date,
+): boolean {
+  const employer = entry.company.trim();
+  const onlyCutSnippet =
+    sourceText === entry.summary.trim() && entry.summary.length >= CLUSTER_SUMMARY_CUT;
+  return (
+    sourceText.length >= INDEXED_CARD_SUMMARY_MIN &&
+    !onlyCutSnippet &&
+    employer !== '' &&
+    employer !== PRIVATE_EMPLOYER &&
+    hasPostingLocation(entry, cluster.isRemote) &&
+    isLiveCard({ ...entry, ...(withdrawnAt ? { withdrawnAt } : {}) }, now) &&
+    !hasSearchRestrictedSource(cluster.sources)
+  );
+}
+
 /**
  * Карточка вакансии с микроразметкой, или `null`, если адреса у неё нет.
  *
@@ -495,7 +575,7 @@ export function buildVacancyDetail(
   const language = textLanguage(
     vacancy?.fullDescription || vacancy?.description || fullDescription || entry.summary,
   );
-  const markable = indexable && !hasSearchRestrictedSource(cluster.sources);
+  const markable = canMarkPosting(cluster, entry, sourceText, vacancy?.archivedAt, now);
   const posting = markable ? jobPosting(cluster, entry, description, vacancy, language) : undefined;
 
   return {
@@ -505,7 +585,7 @@ export function buildVacancyDetail(
       '@context': 'https://schema.org',
       '@graph': [posting, crumbs].filter((node): node is StructuredNode => node !== undefined),
     },
-    ...(vacancy ? { vacancy } : {}),
+    ...(vacancy ? { vacancy, publishedUnknown: publishedDateUnknown(vacancy) } : {}),
     indexable,
     ...(language ? { language } : {}),
     ...(ru?.summary ? { ruSummary: ru.summary } : {}),
@@ -519,31 +599,41 @@ export function buildVacancyDetail(
  */
 function listingHeading(summary: ListingSummary): string {
   // B574: the relocation list spans every place.
-  if (summary.place === RELOCATION_PLACE) return 'Вакансии с релокацией';
+  if (summary.place === RELOCATION_PLACE) return t('Вакансии с релокацией');
   const remote = summary.place === 'remote';
   if (summary.roleLabel) {
     return remote
-      ? `${summary.roleLabel} — удалённые вакансии`
-      : `${summary.roleLabel} — вакансии, ${summary.placeLabel}`;
+      ? t('{role} — удалённые вакансии', { role: summary.roleLabel })
+      : t('{role} — вакансии, {place}', { role: summary.roleLabel, place: summary.placeLabel });
   }
-  return remote ? 'Удалённая работа и вакансии' : `Вакансии — ${summary.placeLabel}`;
+  return remote
+    ? t('Удалённая работа и вакансии')
+    : t('Вакансии — {place}', { place: summary.placeLabel });
 }
 
 function listingDescription(summary: ListingSummary, heading: string, total: number): string {
-  const tail =
-    'У каждой вакансии работодатель, источник и дата публикации. Отклик подаётся на сайте работодателя.';
+  const tail = t(
+    'У каждой вакансии работодатель, источник и дата публикации. Отклик подаётся на сайте работодателя.',
+  );
+  const count = countLabel(total);
   if (summary.place === RELOCATION_PLACE) {
-    return `Работа с релокацией. ${countLabel(total)}, где работодатель пишет о помощи с переездом. ${tail}`;
+    const lead = t('Работа с релокацией. {count}, где работодатель пишет о помощи с переездом.', {
+      count,
+    });
+    return `${lead} ${tail}`;
   }
   if (summary.place === 'remote' && !summary.roleLabel) {
-    return `Удалённая работа и вакансии. ${countLabel(total)} с источником, датой и ссылкой на отклик на сайте работодателя.`;
+    return t(
+      'Удалённая работа: {count} на удалёнку. Отбор по должности и зарплате, отдельно вакансии без опыта. У каждой источник, дата и ссылка на отклик.',
+      { count },
+    );
   }
-  return `${heading}: ${countLabel(total)}. ${tail}`;
+  return `${heading}: ${count}. ${tail}`;
 }
 
 /** Число вакансий в title первой страницы — сниппет отвечает «сколько» до клика. */
 function listingTitle(heading: string, page: number, total: number): string {
-  if (page > 1) return `${heading} — страница ${page} · OpenQareer`;
+  if (page > 1) return t('{heading} — страница {page} · OpenQareer', { heading, page });
   const withCount = `${heading}: ${countLabel(total)} · OpenQareer`;
   // Title до 60 знаков: длинный заголовок отдаёт число, а не обрезается в сниппете.
   return withCount.length <= 60 ? withCount : `${heading} · OpenQareer`;

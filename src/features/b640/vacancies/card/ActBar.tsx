@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { pressApply } from '../../apply/applyIntent';
 import type { ReactNode } from 'react';
 import { Icon, Link } from '../../kit';
@@ -25,7 +26,7 @@ function applyLink({ vacancyId, responseId }: ActBarProps, primary: boolean): Re
       onClick={() => pressApply(vacancyId)}
     >
       <Icon name="responses" />
-      Откликнуться
+      {t('Откликнуться')}
     </Link>
   );
 }
@@ -36,7 +37,7 @@ export function ActBar(props: ActBarProps) {
   const addExperience = (
     <Link className="btn is-primary" to={buildNodePath('p04')}>
       <Icon name="plus" />
-      Добавить опыт
+      {t('Добавить опыт')}
     </Link>
   );
   return (

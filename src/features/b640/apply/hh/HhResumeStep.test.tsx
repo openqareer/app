@@ -177,6 +177,17 @@ const EDITS = {
 };
 const COPY = { sourceId: 'cio', knownIds: ['cio', 'coo'], copyId: 'new' };
 
+it('B868: копии с двумя версиями в списке выбора нет', async () => {
+  api.getHhResumes.mockResolvedValue({ ...READ, spoiled: ['coo'] });
+  await render();
+  const other = [...document.querySelectorAll('button')].find((item) =>
+    item.textContent?.includes('Выбрать другое'),
+  );
+  if (other) click(other);
+  const offered = [...document.querySelectorAll('select option')].map((item) => item.textContent);
+  expect(offered).not.toContain('COO');
+});
+
 it('B787: резюме подходит, правки есть — по умолчанию копия под вакансию, исходное не правим', async () => {
   bridge.isTauriEnvironment.mockReturnValue(true);
   api.getHhResumeEdits.mockResolvedValue(EDITS);
@@ -269,6 +280,30 @@ it('B787: перепривязанная скрытая копия при выб
   expect(text).toContain('Продолжить создание');
   expect(text).not.toContain('Создать резюме под вакансию');
   expect(text).not.toContain('Одобрить резюме');
+});
+
+it.each([
+  ['captcha', 'Повторить'],
+  ['new_place_left', null],
+])('B868: копия не довелась до конца (%s) — исходным резюме можно откликнуться', async (code, retry) => {
+  bridge.isTauriEnvironment.mockReturnValue(true);
+  api.getHhResumeEdits.mockResolvedValue(EDITS);
+  api.getHhResumes.mockResolvedValue({
+    ...READ,
+    readAt: new Date().toISOString(),
+    copy: { ...COPY, stage: 'hidden' },
+  });
+  desktop.readHhResumes.mockRejectedValue(new Error(code));
+  desktop.hideHhCopy.mockResolvedValue({ outcome: 'hidden' });
+  // Сервер возвращает сохранённую копию: начатое не забыто.
+  api.saveHhCopyFor.mockImplementation(async (_, copy) => ({ ...READ, copy }));
+  await render();
+  expect(button('Одобрить резюме')).toBeUndefined();
+  click(button('Продолжить создание'));
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+  expect(button('Повторить') !== undefined).toBe(retry !== null);
+  click(button('Одобрить резюме'));
+  expect(onConfirm).toHaveBeenCalledOnce();
 });
 
 it('B787: перевод правок ещё идёт — шаг переспрашивает и показывает дошедшие правки', async () => {

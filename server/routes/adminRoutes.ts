@@ -1,3 +1,5 @@
+import { PostgresUserDirectory } from '../auth/postgres/postgresUserDirectory';
+import { usersPostgresPoolFor } from '../data/postgres/usersPostgresPool';
 import { readPreparedSeoSources } from '../seo/preparedSeoSources';
 import { registerAdminAccountCreateRoutes } from './adminAccountCreateRoutes';
 import { forgetMemberNetwork } from './networkIndexFeed';
@@ -19,6 +21,7 @@ import { registerAdminCompanyEditRoutes } from './adminCompanyEditRoutes';
 import { registerAdminCompanyCleanupRoutes } from './adminCompanyCleanupRoutes';
 import { registerAdminPermissionRoutes } from './adminPermissions';
 import { registerAdminPartnerRoutes } from './adminPartnerRoutes';
+import { registerAdminPaymentRoutes } from './adminPaymentRoutes';
 import { toAdminSourceSchedule } from '../vacancies/adminSourceSchedule';
 import { adminSourceWindow, buildAdminSourcePage } from '../vacancies/adminSourcePage';
 import { buildAdminVacancyPage } from '../vacancies/adminVacancyPage';
@@ -452,7 +455,9 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: RouteDeps)
       return sendError(reply, request, 503, 'unavailable', 'Сводка временно недоступна.', true);
     }
     reply.header('Cache-Control', 'no-store');
-    return { data: { ...deps.candidateStore.getSeoGoalSummary(days),
+    const usersPool = usersPostgresPoolFor(deps.config);
+    const testIds = usersPool ? await new PostgresUserDirectory(usersPool).testCandidateIds() : undefined;
+    return { data: { ...deps.candidateStore.getSeoGoalSummary(days, testIds),
       searchProviders: readPreparedSeoSources(deps.config.seoSummarySnapshotFile) }, meta: { requestId: request.id } };
   });
   registerAdminPermissionRoutes(app, deps);
@@ -473,6 +478,7 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: RouteDeps)
 
   registerVacancyList(app, deps);
   registerAdminCoverageRoutes(app, deps);
+  registerAdminPaymentRoutes(app, deps);
   registerAdminUserRegionRoutes(app, deps);
   registerAdminCompaniesRoutes(app, deps);
   registerAdminCompanyEditRoutes(app, deps);

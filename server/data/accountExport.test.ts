@@ -69,7 +69,7 @@ describe('B738 · 7: учётная запись и кабинет в выгру
     database.close();
 
     const account = store.exportCandidate(own.id).account;
-    expect(account.user).toEqual({ username: 'own@example.test', createdAt: AT, updatedAt: AT });
+    expect(account.user).toEqual({ username: 'own@example.test', interfaceLanguage: null, createdAt: AT, updatedAt: AT });
     expect(account.payments.invoices).toEqual([expect.objectContaining({ invoiceId: 1, planId: 'pro', amountKopecks: 99000, status: 'paid', receiptUrl: 'https://receipt.test/own' })]);
     expect(account.payments.events).toEqual([{ eventType: 'payment.confirmed', invoiceId: 1, occurredAt: AT }]);
     expect(account.payments.subscription).toMatchObject({ planId: 'pro', status: 'active', autoRenew: 1 });
@@ -87,8 +87,9 @@ describe('B738 · 7: учётная запись и кабинет в выгру
       expect(text).not.toContain(leak);
     }
     expect(Object.keys(account.payments.invoices[0]!).sort()).toEqual([
-      'amountKopecks', 'autoRenewOptIn', 'createdAt', 'fiscalDate', 'fiscalDocumentNumber', 'invoiceId', 'paidAt',
-      'paymentMethod', 'planId', 'receiptStatus', 'receiptUrl', 'renewalPeriodEnd', 'status', 'testMode',
+      'amountKopecks', 'autoRenewOptIn', 'createdAt', 'fiscalDate', 'fiscalDocumentNumber', 'fxRate', 'fxRateDate',
+      'invoiceId', 'legalVersion', 'paidAt', 'paymentMethod', 'planId', 'priceCurrency', 'priceMinor', 'receiptStatus',
+      'receiptUrl', 'renewalPeriodEnd', 'status', 'testMode',
     ]);
     expect(forbiddenExportKeys(account)).toEqual([]);
   });

@@ -249,11 +249,13 @@ export const CAREER_GAP_IN_RESUME: Guide = {
   ],
   sources: [],
   related: [
+    '/blog/work-experience-in-a-resume',
     '/guides/how-to-write-a-resume',
     '/guides/cant-find-a-job',
     '/blog/reason-for-leaving-a-job',
     '/blog/interview-questions-and-answers',
     '/tools/resume',
+    '/blog/return-to-work-after-parental-leave',
   ],
   queries: ['перерыв в работе в резюме', 'как объяснить пробел в резюме', 'пробел в трудовой'],
 };

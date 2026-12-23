@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -34,7 +35,7 @@ async function candidateOf(deps: BoundDeps, request: FastifyRequest, reply: Fast
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   return principal.candidate.id;
@@ -100,10 +101,17 @@ const putGoal: Handler = async (deps, request, reply) => {
   if (!candidateId) return reply;
   const parsed = goalSchema.safeParse(request.body);
   if (!parsed.success)
-    return sendError(reply, request, 400, 'invalid_goal', 'Выберите одну из целей.', false);
+    return sendError(reply, request, 400, 'invalid_goal', t('Выберите одну из целей.'), false);
   const workplace = workplaceOf(deps, candidateId);
   if (!workplace)
-    return sendError(reply, request, 409, 'no_workplace', 'Сначала добавьте место работы.', false);
+    return sendError(
+      reply,
+      request,
+      409,
+      'no_workplace',
+      t('Сначала добавьте место работы.'),
+      false,
+    );
   const goal = deps.goals.choose(
     candidateId,
     workplace.id,

@@ -197,6 +197,21 @@ describe('очередь «отправить вручную»', () => {
     expect(inputs).toHaveLength(2);
   });
 
+  it('имя сменилось — экран письма получает новое письмо, а не прежнее из очереди', async () => {
+    const { call, inputs, candidates, candidateId } = await setup({ resume: true });
+    seedResume(candidates, candidateId, 'Head of Platform', ['CSAT вырос с 23% до 68%']);
+    await call('POST', QUEUE, put);
+    await prepared(call);
+    const draft = candidates.getSnapshot(candidateId).resume!.draft;
+    candidates.saveResumeDraft(
+      candidateId,
+      { ...draft, candidate: { ...draft.candidate, fullName: 'Алексей Примеров' } },
+      [],
+    );
+    await call('POST', PITCH, { tone: 'executive' });
+    expect(inputs).toHaveLength(2);
+  });
+
   it('одобренное письмо с опровергнутым числом очередь не отдаёт', async () => {
     const { call, candidates, candidateId } = await setup();
     candidates.importResumeEvidence(candidateId, {
@@ -249,6 +264,17 @@ describe('очередь «отправить вручную»', () => {
     expect((await call('POST', QUEUE, put)).json().error.code).toBe('already_applied');
   });
 
+  it('B868: отклик, уже отправленный на площадке, записывается её датой, не будущей', async () => {
+    const { call, candidates, candidateId } = await setup();
+    const { applicationId } = (await call('POST', QUEUE, put)).json().data;
+    await prepared(call);
+    const appliedAt = '2026-09-01T10:00:00.000Z';
+    expect((await call('POST', `${QUEUE}/cluster-99/sent`, { appliedAt })).statusCode).toBe(200);
+    const application = candidates.getApplication(candidateId, applicationId);
+    expect(application?.stage).toBe('applied');
+    expect(application?.stageChangedAt).toBe(appliedAt);
+  });
+
   it('«Не откликаюсь» убирает из очереди и кладёт отклик в архив', async () => {
     const { call, candidates, candidateId } = await setup();
     const { applicationId } = (await call('POST', QUEUE, put)).json().data;
@@ -260,6 +286,26 @@ describe('очередь «отправить вручную»', () => {
     expect(candidates.getApplication(candidateId, applicationId)?.stage).toBe('saved');
   });
 
+  it('B868: приложение увидело в LinkedIn закрытую вакансию — отклик в архиве с этой причиной', async () => {
+    const { call, candidates, candidateId } = await setup();
+    const { applicationId } = (await call('POST', QUEUE, put)).json().data;
+    await prepared(call);
+    expect((await call('POST', `${QUEUE}/cluster-99/closed`, {})).statusCode).toBe(200);
+    expect(candidates.getApplication(candidateId, applicationId)).toMatchObject({
+      stage: 'archived',
+      archiveReason: 'vacancy_closed',
+    });
+    expect((await call('GET', QUEUE)).json().data).toEqual([]);
+  });
+
+  it('B868: вакансию не из LinkedIn отчётом приложения не закрыть', async () => {
+    const { call } = await setup({ primaryUrl: 'https://careers.example.com/jobs/99' });
+    await call('POST', QUEUE, put);
+    await prepared(call);
+    expect((await call('POST', `${QUEUE}/cluster-99/closed`, {})).statusCode).toBe(404);
+    expect((await call('GET', QUEUE)).json().data).toHaveLength(1);
+  });
+
   it('с чужого origin не ставит, не отмечает и не убирает', async () => {
     const { call } = await setup();
     const evil = 'https://evil.example';
@@ -267,7 +313,7 @@ describe('очередь «отправить вручную»', () => {
     expect((await call('GET', QUEUE)).json().data).toEqual([]);
     await call('POST', QUEUE, put);
     await prepared(call);
-    for (const tail of ['sent', 'skip']) {
+    for (const tail of ['sent', 'skip', 'closed']) {
       expect((await call('POST', `${QUEUE}/cluster-99/${tail}`, {}, evil)).statusCode).toBe(403);
     }
     expect((await call('GET', QUEUE)).json().data).toHaveLength(1);
@@ -386,8 +432,10 @@ describe('очередь «отправить вручную»', () => {
     run('UPDATE manual_apply_queue SET attempts = 3');
     age();
     tick();
+    await vi.waitFor(() =>
+      expect(run('SELECT COUNT(*) AS n FROM billing_quota_events')[0]!.n).toBe(0),
+    );
     expect(inputs).toHaveLength(2);
-    expect(run('SELECT COUNT(*) AS n FROM billing_quota_events')[0]!.n).toBe(0);
   });
 
   it('попытку сбора получает один процесс', () => {

@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useState } from 'react';
 import {
   candidateStatusTitle,
@@ -19,9 +20,9 @@ import { useLoad } from '../useLoad';
 import { ErrorCard, Toast } from './cards';
 
 const ANSWERS: readonly (readonly [StatusSignalAnswer, string])[] = [
-  ['yes', 'Верно'],
-  ['no', 'Нет'],
-  ['later', 'Не сейчас'],
+  ['yes', t('Верно')],
+  ['no', t('Нет')],
+  ['later', t('Не сейчас')],
 ];
 
 type SignalStep = StatusSignalAnswer | 'undo';
@@ -49,7 +50,7 @@ function useSignal() {
       setLocal(next);
       if (step === 'yes' && signal) navigate(signalStatusPath(signal.suggest));
     } catch (reason) {
-      const text = apiErrorMessage(reason, 'Не удалось сохранить ответ. Нажмите ещё раз.');
+      const text = apiErrorMessage(reason, t('Не удалось сохранить ответ. Нажмите ещё раз.'));
       setError({ text, step });
       void getStatusSignal().then(setLocal, () => undefined);
     } finally {
@@ -68,13 +69,15 @@ export function SignalCard({ statusTitle }: { readonly statusTitle: string }) {
   return (
     <>
       {signal ? (
-        <section className="td-card td-calm" aria-label="Предложение сменить статус">
+        <section className="td-card td-calm" aria-label={t('Предложение сменить статус')}>
           <b className="td-title">
             {`${signal.question.before}${signal.question.accent}${signal.question.after}`}
-            <InfoTip label="Почему мы так думаем" text={signal.facts.join(' · ')} />
+            <InfoTip label={t('Почему мы так думаем')} text={signal.facts.join(' · ')} />
           </b>
           <p className="td-sub">
-            {`Сменим статус на «${candidateStatusTitle(signal.suggest.status, signal.suggest.targetProfession)}» и покажем подборку.`}
+            {t('Сменим статус на «{status}» и покажем подборку.', {
+              status: candidateStatusTitle(signal.suggest.status, signal.suggest.targetProfession),
+            })}
           </p>
           <div className="td-calm-acts">
             {ANSWERS.map(([answer, label]) => (
@@ -93,8 +96,8 @@ export function SignalCard({ statusTitle }: { readonly statusTitle: string }) {
       ) : null}
       {refused ? (
         <Toast
-          text={`Хорошо, оставляем «${statusTitle}»`}
-          action="Отменить ответ"
+          text={t('Хорошо, оставляем «{statusTitle}»', { statusTitle })}
+          action={t('Отменить ответ')}
           busy={busy === 'undo'}
           onAction={() => void run('undo')}
         />
@@ -119,7 +122,7 @@ function useRevert(status: CandidateStatusToday, onChanged: () => void) {
       await step();
       onChanged();
     } catch (reason) {
-      setError(apiErrorMessage(reason, 'Не удалось вернуть прежний статус.'));
+      setError(apiErrorMessage(reason, t('Не удалось вернуть прежний статус.')));
     } finally {
       setBusy(false);
     }
@@ -154,15 +157,15 @@ export function StatusToast({
     <>
       {reverted ? (
         <Toast
-          text={`Статус возвращён: «${status.title}»`}
-          action="Отменить"
+          text={t('Статус возвращён: «{title}»', { title: status.title })}
+          action={t('Отменить')}
           busy={busy}
           onAction={() => void again()}
         />
       ) : status.revert ? (
         <Toast
-          text={`Статус: «${status.title}»`}
-          action="Вернуть прежний"
+          text={t('Статус: «{title}»', { title: status.title })}
+          action={t('Вернуть прежний')}
           busy={busy}
           onAction={() => void back()}
         />

@@ -1,9 +1,11 @@
 import { buildApp } from './app';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { candidateFlagLookup, queueDueRaises } from './candidate/hhRaiseQueue';
+import { candidateFlagsFor, queueDueRaisesFor } from './candidate/hhRaiseQueue';
+import { userDirectoryFor } from './auth/userDirectory';
 import { SqliteHhRaiseRepository } from './candidate/sqliteHhRaiseRepository';
 import { captureCpuProfileOnSignal } from './observability/cpuProfileOnSignal';
+import { createStartupSteps } from './observability/startupSteps';
 import { readServerConfig } from './config';
 import {
   scheduleLandingStatsRefresh,
@@ -75,8 +77,11 @@ import { playwrightModuleSpecifier } from './linkedinPool/playwrightModule';
 import { FOREIGN_COMMIT_GRACE_MS } from './data/sqliteSnapshotMemo';
 import { MatchedPoolPrecompute } from './vacancies/matchedPoolPrecompute';
 import { labelledTimer } from './observability/backgroundSteps';
+import { watchWriteHolds } from './observability/sqliteWriteHolds';
+import { createJsonLineLog } from './maintenance/jsonLineLog';
 import { backfillApplicationDescriptions } from './data/applicationDescriptionBackfill';
 import { applySqliteBusyTimeout } from './data/sqliteBusyTimeout';
+import { BACKGROUND_BUSY_RETRY_MS, retryOnSqliteBusy } from './data/sqliteBusyRetry';
 import { SealedText } from './data/sealedText';
 import { snapshotWithFullerDescription } from './routes/applicationVacancyText';
 import { openVacancyDemandStore } from './vacancies/vacancyDemandStore';
@@ -87,15 +92,32 @@ if (process.argv.includes('--user-region-census')) {
   await import('../scripts/user-region-census');
   process.exit(0);
 }
+// B930: сколько записей памяти разошлось с профилем. Так же: только чтение, числа и выход.
+if (process.argv.includes('--profile-facts-census')) {
+  await import('../scripts/profile-facts-census');
+  process.exit(0);
+}
 
 const config = readServerConfig(process.env);
+// B702: веб ждёт чужую блокировку синхронно; журнал называет, кто и сколько. Ставится до
+// открытия хранилищ: наблюдатель видит только запросы, подготовленные после него.
+const writeWaitLog = createJsonLineLog(undefined, { pid: process.pid, process: 'web' });
+const startMark = createStartupSteps(writeWaitLog, () => performance.now(), 'web');
+watchWriteHolds((hold) =>
+  writeWaitLog.warn(
+    { ...hold, heldMs: Math.round(hold.heldMs), lockWaitMs: Math.round(hold.lockWaitMs) },
+    'web-write-held-or-waited',
+  ),
+);
 const candidateStore = new SqliteCandidateStore({
   databasePath: config.databasePath,
   encryptionKey: config.dataEncryptionKey,
   snapshotForeignCommitGraceMs: FOREIGN_COMMIT_GRACE_MS,
 });
+startMark('хранилище кандидатов');
 // B859: при `OPENQAREER_USERS_DB=postgres` вход целиком на PostgreSQL; её недоступность останавливает запуск.
 const authStorage = await authStorageFor(config, config.dataEncryptionKey);
+startMark('хранилище входа');
 const authService = new AuthService({
   databasePath: usersDatabasePathOf(config),
   ...(authStorage
@@ -147,6 +169,7 @@ await authService.seedAccounts(config.seedAccounts, candidateStore);
 // Цепочка консультанта названа в коде (B580, решение владельца 29.10):
 // deepseek-v4.1-flash-1017 → deepseek-v4.1-flash → luna. Обоим классам данных — одна цепочка;
 // очередь из `OPENQAREER_PERSONAL_AI_*` и `OPENQAREER_SYNTHETIC_AI_*` консультант не читает.
+startMark('заполнение учётных записей');
 const buildCoachQueue = (onAttempts: ResilientCoachProviderOptions['onAttempts']) =>
   buildCoachChainProvider({
     credentials: config.providerCredentials ?? {},
@@ -210,12 +233,16 @@ const careerCommandExecutor = new CareerCommandConnectorRouter({
 // Движок пула собирается той же фабрикой, что и у обслуживателя (B230):
 // HTTP только читает пул, пополняет его отдельный процесс `maintenance.mjs`.
 // Полная пересборка кластеров здесь запрещена — в кучу HTTP она не входит.
+startMark('хранилища коуча и расхода');
 const vacancyEngine = composeVacancyEngine({
   databasePath: config.databasePath,
   recluster: { mode: 'off' },
+  registry: 'read',
+  registryLog: writeWaitLog,
   matchMode: config.matchMode,
 });
 const { engine: multiSourceEngine, hhCrawlSettings } = vacancyEngine;
+startMark('движок вакансий');
 const matchedPoolPrecompute = new MatchedPoolPrecompute({
   candidateStore,
   engine: multiSourceEngine,
@@ -236,15 +263,18 @@ const candidateReputationRepo = new SqliteCandidateReputationRepository({
 const searchConsentRepo = new SqliteSearchConsentRepository({
   databasePath: config.databasePath,
 });
+startMark('хранилища откликов и спроса');
 const companyDirectoryRepo = new SqliteCompanyDirectoryRepository({
   databasePath: config.databasePath,
   encryptionKey: config.dataEncryptionKey,
 });
+startMark('справочник компаний');
 const linkedinPool = new SqliteLinkedinPoolRepository({
   databasePath: config.databasePath,
   encryptionKey: config.dataEncryptionKey,
   runtimeRoot: config.linkedinRuntimeRoot,
 });
+startMark('пул LinkedIn');
 // B373: вход в LinkedIn в браузере сервера; Chromium запускается только по запросу админа.
 const linkedinRemoteLogin = new LinkedinRemoteLoginService({
   profileDirectoryFor: (accountId) => linkedinProfileDirectory(config.databasePath, accountId),
@@ -265,6 +295,7 @@ const smmConfig = process.env.OPENQAREER_SMM_ENABLED === '1' ? readSmmConfig(pro
 const smmAssistant = smmConfig
   ? startSmmAssistant({
       databasePath: config.databasePath,
+      users: (database) => userDirectoryFor(config, database),
       config: smmConfig,
       getResumeCandidate: (candidateId) => candidateStore.getResumeCandidate(candidateId),
       log: (event, detail = {}) =>
@@ -273,6 +304,7 @@ const smmAssistant = smmConfig
         ),
     })
   : null;
+startMark('службы до приложения');
 const app = await buildApp({
   ...(smmAssistant ? { smmTelegram: smmAssistant } : {}),
   config,
@@ -420,9 +452,12 @@ function runRecruiterIntelligence(): void {
 // Опросы площадок, живость ссылок и проекция каталога с B230 живут в
 // `server/maintenance.ts`: у HTTP-процесса нет ни таймеров, ни памяти на них.
 
-function runDocumentRetentionPurge(): void {
+async function runDocumentRetentionPurge(): Promise<void> {
   try {
-    const purged = candidateStore.purgeExpiredDocuments(new Date().toISOString(), 100);
+    const purged = await retryOnSqliteBusy(
+      () => candidateStore.purgeExpiredDocuments(new Date().toISOString(), 100),
+      { delaysMs: BACKGROUND_BUSY_RETRY_MS },
+    );
     if (purged > 0) {
       app.log.info({ purged }, 'document-retention-purge-completed');
     }
@@ -529,7 +564,9 @@ process.once('SIGTERM', () => void shutdown('SIGTERM'));
 captureCpuProfileOnSignal((fields, message) => app.log.info(fields, message));
 
 try {
+  startMark('приложение собрано');
   await app.listen({ host: config.host, port: config.port });
+  startMark('слушает порт');
   // B535: the landing's pool numbers, one primary-key read every 5 minutes.
   const scheduleLog = {
     info: (details: Record<string, unknown>, message: string) => app.log.info(details, message),
@@ -611,14 +648,11 @@ try {
   // Включается OPENQAREER_HH_AUTO_RAISE=1 после первого живого подъёма, показанного оркестратору.
   if (process.env.OPENQAREER_HH_AUTO_RAISE === '1') {
     const hhRaiseRepository = new SqliteHhRaiseRepository({ databasePath: config.databasePath });
-    const hhRaiseFlag = candidateFlagLookup(
-      new DatabaseSync(config.databasePath, { readOnly: true }),
-      config,
-    );
+    const hhRaiseUsers = userDirectoryFor(config, new DatabaseSync(config.databasePath, { readOnly: true }));
     hhRaiseQueueTimer = setInterval(
-      webStep('web:hh-raise-queue', () => {
+      webStep('web:hh-raise-queue', async () => {
         try {
-          queueDueRaises(hhRaiseRepository, new Date(), hhRaiseFlag);
+          await queueDueRaisesFor(hhRaiseRepository, new Date(), (ids) => candidateFlagsFor(hhRaiseUsers, config, ids));
         } catch (error) {
           app.log.error(
             { errorName: error instanceof Error ? error.name : 'UnknownError' },

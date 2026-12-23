@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import {
   useCallback,
   useEffect,
@@ -19,6 +20,7 @@ import {
 } from '../../applications/applicationsApi';
 import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
 import { useOnReveal } from '../kit/screenActive';
+import { savedEntry } from './cityChoice';
 
 type Cluster = MatchedVacancyItem['cluster'];
 
@@ -112,7 +114,7 @@ async function persistSaved(
     if (isSaved(restored)) return restored;
     return patchApplication(restored.id, { expectedVersion: restored.version, starred: true });
   }
-  if (existing) throw new Error('По этой вакансии уже есть отклик');
+  if (existing) throw new Error(t('По этой вакансии уже есть отклик'));
   return createApplication({ clusterId, manualVacancy: snapshot, stage: 'saved' });
 }
 
@@ -208,7 +210,9 @@ export function useVacancyLinks(): VacancyLinks {
 
   const toggleSaved = useCallback(
     (cluster: Cluster) =>
-      write(cluster.id, () => persistSaved(cluster.id, vacancySnapshot(cluster), byCluster.get(cluster.id))),
+      write(cluster.id, () =>
+        persistSaved(cluster.id, vacancySnapshot(cluster), savedEntry(byCluster, cluster)),
+      ),
     [byCluster, write],
   );
   const toggleOwnSaved = useCallback(

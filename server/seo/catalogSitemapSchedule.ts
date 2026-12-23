@@ -13,6 +13,7 @@ import { checkIndexCoverage } from './catalogIndexCoverage';
 import { heavyRead } from '../maintenance/heavyReads/runHeavyRead';
 import { decodeSitemapUrls, type SitemapBuildSummary } from './catalogSitemapWrite';
 import { safeMessage } from './safeMessage';
+import { withCurrentPages } from './sitemapCurrentPages';
 import { labelledTimer } from '../observability/backgroundSteps';
 import { runWebRefresh, type RunWebRefreshOptions } from '../webRefresh/runWebRefresh';
 import type { ListingIndexHistory } from './catalogIndexing';
@@ -46,7 +47,7 @@ export function getCatalogSitemaps(): readonly SitemapFile[] | null {
 }
 
 export function setCatalogSitemaps(next: readonly SitemapFile[] | null): void {
-  if (next && next.length > 0) current = next;
+  if (next && next.length > 0) current = withCurrentPages(next);
 }
 
 /** Undefined: the listing was never published, so its path never existed for crawlers. */
@@ -90,8 +91,12 @@ async function runCardRollout(database: DatabaseSync, log: SitemapLog, now: Date
   }
 }
 
-/** Rebuilds the yearly market report once a day; failure never stops sitemaps. */
-async function runMarketReport(database: DatabaseSync, log: SitemapLog, now: Date): Promise<void> {
+/** Rebuilds the yearly market report once a day. */
+async function runMarketReport(
+  database: DatabaseSync,
+  log: SitemapLog,
+  now: Date,
+): Promise<boolean> {
   try {
     const started = Date.now();
     const written = await refreshMarketReports(database, now);
@@ -100,15 +105,70 @@ async function runMarketReport(database: DatabaseSync, log: SitemapLog, now: Dat
         { year: now.getUTCFullYear(), written, ms: Date.now() - started },
         'market-report-written',
       );
+    return true;
   } catch (error: unknown) {
     log.error(sitemapFailure(error), 'market-report-failed');
+    return false;
   }
+}
+
+/** Отчёт после первого тика карт: тот идёт через 90 с. */
+const MARKET_REPORT_FIRST_RUN_MS = 3 * 60_000;
+const MARKET_REPORT_INTERVAL_MS = 24 * 60 * 60_000;
+
+/**
+ * B916: отчёт обходит 2,5 млн карточек около 50 минут. Внутри задания карт он начинался заново после
+ * каждой выкатки, и с 20.12 карты не записывались. Отчёт ждёт карты, карты его не ждут.
+ */
+function scheduleMarketReportJob(
+  database: DatabaseSync,
+  log: SitemapLog,
+  sitemapsDone: () => Promise<unknown>,
+): () => void {
+  return schedulePersistedJob(database, log, {
+    job: 'market-report',
+    heavy: 'long',
+    firstRunMs: MARKET_REPORT_FIRST_RUN_MS,
+    intervalMs: MARKET_REPORT_INTERVAL_MS,
+    run: async () => {
+      await sitemapsDone();
+      return runMarketReport(database, log, new Date());
+    },
+  });
 }
 
 function logArchive(archive: SitemapBuildSummary['archive'], log: SitemapLog): void {
   if (!archive) return;
   if ('reason' in archive) log.error({ ...archive }, 'catalog-archive-snapshot-failed');
   else log.info({ ...archive }, 'catalog-archive-snapshot');
+}
+
+/** Задание карт и следом отчёт; второй запуск карт поверх идущего не начинается. */
+function scheduleWithReport(
+  database: DatabaseSync,
+  log: SitemapLog,
+  run: () => Promise<boolean>,
+): () => void {
+  let writing: Promise<unknown> = Promise.resolve();
+  let running = false;
+  const stopSitemaps = schedulePersistedJob(database, log, {
+    job: 'catalog-sitemaps',
+    heavy: 'short',
+    firstRunMs: JOB_FIRST_RUN_MS,
+    intervalMs: SITEMAP_JOB_INTERVAL_MS,
+    run: () => {
+      if (running) return false;
+      running = true;
+      const done = run().finally(() => (running = false));
+      writing = done;
+      return done;
+    },
+  });
+  const stopReport = scheduleMarketReportJob(database, log, () => writing);
+  return () => {
+    stopSitemaps();
+    stopReport();
+  };
 }
 
 /** Maintenance process only: the listings query groups the whole catalog. */
@@ -119,21 +179,20 @@ export function scheduleCatalogSitemapJob(
 ): () => void {
   const notifyIndexNow = createIndexNowNotifier(process.env.INDEXNOW_KEY, log);
   const notifyGoogle = createGoogleIndexingNotifier(googleIndexingKey(process.env), log);
-  let running = false;
   const run = async (): Promise<boolean> => {
-    if (running) return false;
-    running = true;
     let succeeded = false;
     const started = Date.now();
     try {
       const now = new Date();
       await runCardRollout(database, log, now);
-      await runMarketReport(database, log, now);
       // B649-3: grouping the catalog held the loop ~40 s; read and written in its own thread.
       const build = await heavyRead(database, 'sitemapsWrite', { nowMs: now.getTime() }, log);
       const { files } = build;
       await checkIndexCoverage({ database, files, telegram, log, now });
       logArchive(build.archive, log);
+      // B912: the old Yandex file stays for good unless someone hears about it.
+      if (build.yandexRejected)
+        log.error({ ...build.yandexRejected }, 'yandex-lists-kept-previous');
       const urls = await decodeSitemapUrls(build.urlsJson);
       await notifyIndexNow(database, urls);
       await notifyGoogle(database, urls);
@@ -148,17 +207,10 @@ export function scheduleCatalogSitemapJob(
       succeeded = true;
     } catch (error: unknown) {
       log.error({ ...sitemapFailure(error), ms: Date.now() - started }, 'catalog-sitemaps-failed');
-    } finally {
-      running = false;
     }
     return succeeded;
   };
-  return schedulePersistedJob(database, log, {
-    job: 'catalog-sitemaps',
-    firstRunMs: JOB_FIRST_RUN_MS,
-    intervalMs: SITEMAP_JOB_INTERVAL_MS,
-    run,
-  });
+  return scheduleWithReport(database, log, run);
 }
 
 /**

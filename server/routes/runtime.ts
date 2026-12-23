@@ -1,15 +1,31 @@
+import type { TranslatedLanguageCode } from '../../shared/guides/localized';
+import { applyPriceCurrency } from '../../shared/priceCurrencyHtml';
+import type { PageCurrency } from '../billing/pageCurrency';
 import { AuthAccountDeletionRequestedError } from '../auth/authErrors';
 import { registerMarketReportRoutes } from './marketReportRoutes';
+import {
+  splitAuthPath,
+  type SplitAuthPath,
+  type TranslatedAuthLanguage,
+} from '../../shared/authLanguagePath';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { errorDiagnostics } from '../observability/errorDiagnostics';
 import { isSqliteBusy } from '../data/sqliteBusyRetry';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import fastifyStatic from '@fastify/static';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
 import { legalSlugFromPath } from '../../shared/legalRegistry';
+import {
+  LOCALIZABLE_PATHS,
+  localizedDocumentFile,
+  SOURCE_SITE_LANGUAGE,
+  splitSitePath,
+  siteLanguage,
+} from '../../shared/siteLanguages';
 import { applyLandingStats, deferEntryScript, stripPageHints } from '../../shared/landingStats';
 import { getLandingStats } from '../landing/landingStatsCache';
+import { feedMoney, fillLocalizedFeed, localizeFeed } from '../landing/localizedFeed';
 import { registerAeoRoutes } from '../seo/aeoRoutes';
 import { registerSalaryMarketRoutes } from './salaryMarketRoutes';
 import { registerInterviewQuestionRoutes } from './interviewQuestionRoutes';
@@ -32,6 +48,7 @@ import { CareerCommandPolicyError } from '../orchestration/careerCommandPlanner'
 import type { ServerConfig } from '../config';
 import { sendError } from './helpers';
 import { rateLimitMessage, retryAfterSeconds } from './rateLimitMessage';
+import { redirectByLanguage } from './siteLanguageRedirects';
 import { VacancyMatchUnavailable } from '../vacancies/vacancyMatchReader';
 
 const ADMIN_DOCUMENT = 'admin.html';
@@ -50,6 +67,9 @@ const HELP_DOCUMENTS: Record<string, string> = {
   '/tools/salary-calculator': 'salary-calculator.html',
 };
 const AUTH_DOCUMENTS: Record<string, string> = { '/login': 'login.html', '/signup': 'signup.html' };
+/** B845: шапка и фон на языке страницы вместо лендинга из index.html. */
+const AUTH_SHELL_DOCUMENT = 'auth-shell.html';
+const SHELL_PATHS: readonly string[] = ['/reset-password', '/verify-email', '/app-sign-in'];
 const NOT_FOUND_DOCUMENT = 'not-found.html';
 
 /** Paths the client router owns; anything else is a 404, not the landing (B535). */
@@ -63,9 +83,140 @@ function isClientRoute(path: string): boolean {
     bare === '/admin' ||
     bare.startsWith('/admin/') ||
     ['/login', '/signup', '/reset-password', '/verify-email', '/app-sign-in'].includes(bare) ||
+    splitAuthPath(bare).language !== 'ru' ||
     bare in HELP_DOCUMENTS ||
     legalSlugFromPath(bare) !== undefined
   );
+}
+
+/** `/blog`, `/blog/<slug>`, `/guides/<slug>` — статьи на другом языке. */
+const ARTICLE_PATH = /^\/(?:blog|guides)(?:\/[a-z0-9-]+)?$/u;
+
+/** B874: неизвестный адрес под префиксом языка отвечает 404 на этом языке. */
+function localizedNotFoundFor(url: string, staticRoot: string): string | undefined {
+  const { code } = splitSitePath(url);
+  if (code === SOURCE_SITE_LANGUAGE) return undefined;
+  if (translatedAuthPath(url)) return undefined;
+  const document = localizedDocumentFile(code, '/not-found');
+  return existsSync(join(staticRoot, document)) ? document : undefined;
+}
+
+interface AuthHead {
+  readonly title: string;
+  readonly description: string;
+}
+
+type HeadText = readonly [title: string, description: string];
+
+/** Головы четырёх страниц входа по их заголовкам и описаниям. */
+function authHeads(
+  login: HeadText,
+  signup: HeadText,
+  verify: HeadText,
+  reset: HeadText,
+): Readonly<Record<string, AuthHead>> {
+  const head = ([title, description]: HeadText): AuthHead => ({
+    title: `${title} · OpenQareer`,
+    description,
+  });
+  return {
+    '/login': head(login),
+    '/signup': head(signup),
+    '/verify-email': head(verify),
+    '/reset-password': head(reset),
+  };
+}
+
+const AUTH_HEADS: Readonly<Record<TranslatedAuthLanguage, Readonly<Record<string, AuthHead>>>> = {
+  en: {
+    '/login': {
+      title: 'Sign in · OpenQareer',
+      description: 'Sign in to your OpenQareer workspace.',
+    },
+    '/signup': {
+      title: 'Create an account · OpenQareer',
+      description: 'Create an OpenQareer account and upload your resume.',
+    },
+    '/verify-email': {
+      title: 'Confirm your email · OpenQareer',
+      description: 'Enter the code from the email to confirm your address.',
+    },
+    '/reset-password': {
+      title: 'Reset your password · OpenQareer',
+      description: 'Set a new password for your OpenQareer account.',
+    },
+  },
+  es: authHeads(
+    ['Iniciar sesión', 'Entra en tu cuenta de OpenQareer.'],
+    ['Crear una cuenta', 'Crea tu cuenta de OpenQareer y sube tu currículum.'],
+    ['Confirmar el correo', 'Introduce el código del correo para confirmar tu dirección.'],
+    ['Restablecer la contraseña', 'Define una contraseña nueva para tu cuenta de OpenQareer.'],
+  ),
+  'pt-br': authHeads(
+    ['Entrar', 'Acesse sua conta no OpenQareer.'],
+    ['Criar conta', 'Crie sua conta no OpenQareer e envie seu currículo.'],
+    ['Confirmar o e-mail', 'Digite o código do e-mail para confirmar seu endereço.'],
+    ['Redefinir a senha', 'Defina uma nova senha para sua conta no OpenQareer.'],
+  ),
+  fr: authHeads(
+    ['Connexion', 'Connectez-vous à votre compte OpenQareer.'],
+    ['Créer un compte', 'Créez votre compte OpenQareer et déposez votre CV.'],
+    ['Confirmer votre e-mail', 'Saisissez le code reçu par e-mail pour confirmer votre adresse.'],
+    [
+      'Réinitialiser le mot de passe',
+      'Définissez un nouveau mot de passe pour votre compte OpenQareer.',
+    ],
+  ),
+  de: {
+    '/login': {
+      title: 'Anmelden · OpenQareer',
+      description: 'Melden Sie sich in Ihrem OpenQareer-Konto an.',
+    },
+    '/signup': {
+      title: 'Konto erstellen · OpenQareer',
+      description: 'Erstellen Sie ein OpenQareer-Konto und laden Sie Ihren Lebenslauf hoch.',
+    },
+    '/verify-email': {
+      title: 'E-Mail-Adresse bestätigen · OpenQareer',
+      description: 'Geben Sie den Code aus der E-Mail ein, um Ihre Adresse zu bestätigen.',
+    },
+    '/reset-password': {
+      title: 'Passwort zurücksetzen · OpenQareer',
+      description: 'Legen Sie ein neues Passwort für Ihr OpenQareer-Konto fest.',
+    },
+  },
+};
+
+/** B874: `/en/login`, `/de/login` und родня; это страницы приложения, а не пререндер сайта. */
+function translatedAuthPath(url: string): SplitAuthPath | undefined {
+  const split = splitAuthPath(url.split('?')[0] ?? '');
+  return split.language === 'ru' ? undefined : split;
+}
+
+/** Документ приложения с головой на языке страницы: язык, заголовок и `noindex`, без canonical и hreflang. */
+function translatedAuthDocument(html: string, { language, path }: SplitAuthPath): string {
+  if (language === 'ru') return html;
+  const head = AUTH_HEADS[language][path];
+  if (!head) return html;
+  return stripPageHints(html)
+    .replace(/<html lang="[^"]*"/u, `<html lang="${siteLanguage(language).htmlLang}"`)
+    .replace(/<title>[^<]*<\/title>/u, () => `<title>${head.title}</title>`)
+    .replace(
+      /(<meta name="description" content=")[^"]*/u,
+      (_m, open: string) => `${open}${head.description}`,
+    )
+    .replace(/<link rel="(?:canonical|alternate)"[^>]*>/gu, '')
+    .replace(/<meta name="robots"[^>]*>/u, '')
+    .replace('</head>', () => '<meta name="robots" content="noindex, follow"></head>');
+}
+
+/** B874: пререндер страницы на другом языке; есть только там, где есть перевод. */
+function localizedDocumentFor(url: string, staticRoot: string): string | undefined {
+  const { code, path } = splitSitePath(url);
+  if (code === SOURCE_SITE_LANGUAGE) return undefined;
+  if (!LOCALIZABLE_PATHS.includes(path) && !ARTICLE_PATH.test(path)) return undefined;
+  const document = localizedDocumentFile(code, path);
+  return existsSync(join(staticRoot, document)) ? document : undefined;
 }
 
 let entryCache: { mtimeMs: number; raw: string } | null = null;
@@ -73,7 +224,8 @@ let entryCache: { mtimeMs: number; raw: string } | null = null;
 /**
  * The workspace/landing document with the landing tokens replaced by the
  * cached pool reading (B535). The file is read once per release; the stats
- * come from memory, so serving it never touches the vacancy pool.
+ * come from memory, so serving it never touches the vacancy pool. B926: feed
+ * salaries are shown in the currency of the page language.
  */
 function entryDocumentHtml(staticRoot: string): string {
   const file = join(staticRoot, ENTRY_DOCUMENT);
@@ -81,25 +233,64 @@ function entryDocumentHtml(staticRoot: string): string {
   if (!entryCache || entryCache.mtimeMs !== mtimeMs) {
     entryCache = { mtimeMs, raw: readFileSync(file, 'utf8') };
   }
-  return applyLandingStats(entryCache.raw, getLandingStats());
+  const stats = localizeFeed(getLandingStats(), feedMoney(SOURCE_SITE_LANGUAGE));
+  return applyLandingStats(entryCache.raw, stats);
 }
 
-function sendEntryDocument(reply: FastifyReply, document: string, staticRoot: string, url: string) {
+/** B926: переведённая главная — статичный файл, ленту на её место ставит сервер. */
+function translatedHomeLanguage(url: string): TranslatedLanguageCode | undefined {
+  const { code, path } = splitSitePath(url);
+  return code !== 'ru' && path === '/' ? code : undefined;
+}
+
+async function sendEntryDocument(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  document: string,
+  staticRoot: string,
+  pageCurrency: PageCurrency | undefined,
+) {
   reply.header('Cache-Control', 'no-store, max-age=0');
+  const currency = pageCurrency ? await pageCurrency(request, reply) : 'RUB';
+  const asIs =
+    document !== FAQ_DOCUMENT &&
+    document !== ENTRY_DOCUMENT &&
+    !translatedAuthPath(request.url) &&
+    !translatedHomeLanguage(request.url);
+  if (asIs && currency === 'RUB') return reply.sendFile(document);
+  // Долларовая страница не должна осесть в общем кэше и уйти россиянину.
+  if (currency !== 'RUB') reply.header('Cache-Control', 'private, no-store');
+  return reply
+    .type('text/html; charset=utf-8')
+    .send(applyPriceCurrency(entryHtml(document, staticRoot, request), currency));
+}
+
+function entryHtml(document: string, staticRoot: string, request: FastifyRequest): string {
+  const url = request.url;
   if (document === FAQ_DOCUMENT) {
-    const file = join(staticRoot, document);
-    return reply
-      .type('text/html; charset=utf-8')
-      .send(applyLandingStats(readFileSync(file, 'utf8'), getLandingStats()));
+    return applyLandingStats(readFileSync(join(staticRoot, document), 'utf8'), getLandingStats());
   }
-  if (document !== ENTRY_DOCUMENT) return reply.sendFile(document);
-  const html = entryDocumentHtml(staticRoot);
+  const translatedAuth = translatedAuthPath(url);
+  const html =
+    document === ENTRY_DOCUMENT
+      ? entryDocumentHtml(staticRoot)
+      : readFileSync(join(staticRoot, document), 'utf8');
+  if (translatedAuth) return translatedAuthDocument(html, translatedAuth);
+  const home = translatedHomeLanguage(url);
+  if (home && document !== ENTRY_DOCUMENT) {
+    return fillLocalizedFeed(html, home, getLandingStats(), feedMoney(home));
+  }
+  if (document !== ENTRY_DOCUMENT) return html;
   // B535: only the landing defers the application bundle; deep links keep it.
   const path = url.split('?')[0] ?? '';
   const landing = path === '/' || path === '/index.html';
-  return reply
-    .type('text/html; charset=utf-8')
-    .send(landing ? deferEntryScript(html) : stripPageHints(html));
+  return landing ? deferEntryScript(html) : stripPageHints(html);
+}
+
+function authShellFor(path: string): string | undefined {
+  const translated = translatedAuthPath(path);
+  if (translated) return `${translated.language}/${AUTH_SHELL_DOCUMENT}`;
+  return SHELL_PATHS.includes(path.replace(/\/$/u, '')) ? AUTH_SHELL_DOCUMENT : undefined;
 }
 
 /**
@@ -115,6 +306,8 @@ function entryDocumentFor(url: string, staticRoot: string): string {
   }
   const authDocument = AUTH_DOCUMENTS[path.replace(/\/$/u, '')];
   if (authDocument && existsSync(join(staticRoot, authDocument))) return authDocument;
+  const shell = authShellFor(path);
+  if (shell && existsSync(join(staticRoot, shell))) return shell;
   const helpDocument = HELP_DOCUMENTS[path.replace(/\/$/u, '')];
   if (helpDocument && existsSync(join(staticRoot, helpDocument))) return helpDocument;
   const legalSlug = legalSlugFromPath(path);
@@ -448,7 +641,11 @@ export function registerErrorHandler(app: FastifyInstance): void {
 }
 
 /** Deep links get their surface's prerendered document; unknown API and asset paths get 404. */
-function registerEntryFallback(app: FastifyInstance, config: ServerConfig): void {
+function registerEntryFallback(
+  app: FastifyInstance,
+  config: ServerConfig,
+  pageCurrency: PageCurrency | undefined,
+): void {
   app.setNotFoundHandler(async (request, reply) => {
     if (request.url.startsWith('/api/')) {
       return sendError(reply, request, 404, 'route_not_found', 'Такого API-маршрута нет.', false);
@@ -466,20 +663,25 @@ function registerEntryFallback(app: FastifyInstance, config: ServerConfig): void
     // HEAD answers like GET (Node drops the body): crawlers and link checkers
     // probe pages with HEAD, and the landing left the static plugin in B535.
     if (request.method === 'GET' || request.method === 'HEAD') {
+      if (await redirectByLanguage(app, request, reply)) return reply;
       // Each surface has its own prerendered first paint. Serving the
       // workspace document on `/admin` left administrators looking at the
       // candidate cabinet for seconds while the bundle arrived (B089).
+      const send = (document: string) =>
+        sendEntryDocument(request, reply, document, config.staticRoot, pageCurrency);
+      const localized = localizedDocumentFor(request.url, config.staticRoot);
+      if (localized) return send(localized);
+      const missing = localizedNotFoundFor(request.url, config.staticRoot);
+      if (missing) {
+        reply.code(404);
+        return send(missing);
+      }
       const path = request.url.split('?')[0] ?? '';
       if (!isClientRoute(path) && existsSync(join(config.staticRoot, NOT_FOUND_DOCUMENT))) {
         reply.code(404);
-        return sendEntryDocument(reply, NOT_FOUND_DOCUMENT, config.staticRoot, request.url);
+        return send(NOT_FOUND_DOCUMENT);
       }
-      return sendEntryDocument(
-        reply,
-        entryDocumentFor(request.url, config.staticRoot),
-        config.staticRoot,
-        request.url,
-      );
+      return send(entryDocumentFor(request.url, config.staticRoot));
     }
     return sendError(reply, request, 404, 'route_not_found', 'Такого маршрута нет.', false);
   });
@@ -498,6 +700,8 @@ const SERVER_ONLY_FILES = [
   'data/**',
   'fonts/**',
   'no-warm-reserve',
+  'match-bundle.json',
+  'permanent-pages.json',
 ];
 
 function registerLegacyRedirects(app: FastifyInstance): void {
@@ -508,22 +712,83 @@ function registerLegacyRedirects(app: FastifyInstance): void {
   });
 }
 
+/** Серверные публичные страницы и выгрузки: отвечают раньше файлов сборки. */
+function registerPublicRoutes(
+  app: FastifyInstance,
+  config: ServerConfig,
+  signedIn?: (request: FastifyRequest) => boolean | Promise<boolean>,
+  readAuthorPhoto?: AuthorPhotoReader,
+): void {
+  registerLegacyRedirects(app);
+  registerAeoRoutes(app);
+  registerSalaryMarketRoutes(app, config);
+  registerInterviewQuestionRoutes(app, { ...config, signedIn });
+  registerGuideRoutes(app, config);
+  registerBlogRoutes(app, config);
+  registerAuthorRoutes(app, { readPhoto: readAuthorPhoto });
+  registerMarketReportRoutes(app, config);
+}
+
+/**
+ * B881: страница с адресом-каталогом (`/en/`) или прямым файлом (`/tariffs.html`) иначе уходила бы
+ * из статики как собрана, в рублях. Хук идёт до статики и пропускает такие страницы через ту же
+ * подстановку цены, что и `/en`. Адрес не меняем: перенаправлений нет, значит и цикла нет.
+ */
+function registerDirectPages(
+  app: FastifyInstance,
+  config: ServerConfig,
+  pageCurrency: PageCurrency | undefined,
+): void {
+  if (!pageCurrency) return;
+  app.addHook('onRequest', async (request, reply) => {
+    if (request.method !== 'GET' && request.method !== 'HEAD') return;
+    const document = directDocumentFor(request.url, config.staticRoot);
+    if (document)
+      return sendEntryDocument(request, reply, document, config.staticRoot, pageCurrency);
+  });
+}
+
+const DIRECT_IGNORED = new Set([
+  FAQ_DOCUMENT,
+  ENTRY_DOCUMENT,
+  'salary-market.html',
+  ...SERVER_ONLY_FILES,
+]);
+
+function directDocumentFor(url: string, staticRoot: string): string | undefined {
+  const path = url.split('?')[0] ?? '';
+  if (path === '/' || !(path.endsWith('/') || path.endsWith('.html'))) return undefined;
+  // Только канонический адрес: `/./index.html` или `/a/../index.html` не должны обойти список исключений.
+  if (path.includes('%') || posix.normalize(path) !== path) return undefined;
+  const document = path.endsWith('/') ? `${path.slice(1)}index.html` : path.slice(1);
+  if (DIRECT_IGNORED.has(document) || !existsSync(join(staticRoot, document))) return undefined;
+  return document;
+}
+
+/**
+ * B904 (prod 21.12): we send no `Last-Modified` — every file of a release is dated 1970 — and
+ * `@fastify/send` then answers 304 to any `If-Modified-Since`. Googlebot sends its last visit
+ * there, so it kept old copies of `/support`, `/tools/resume` and the legal pages, without the
+ * links added since: 31 of 37 visits in 46 days. With no date of ours, the question is dropped.
+ */
+function ignoreModifiedSince(app: FastifyInstance): void {
+  app.addHook('onRequest', async (request) => {
+    delete request.raw.headers['if-modified-since'];
+  });
+}
+
 export async function registerStaticDelivery(
   app: FastifyInstance,
   config: ServerConfig,
   serveStatic: boolean,
   signedIn?: (request: FastifyRequest) => boolean | Promise<boolean>,
   readAuthorPhoto?: AuthorPhotoReader,
+  pageCurrency?: PageCurrency,
 ): Promise<void> {
   if (serveStatic) {
-    registerLegacyRedirects(app);
-    registerAeoRoutes(app);
-    registerSalaryMarketRoutes(app, config);
-    registerInterviewQuestionRoutes(app, { ...config, signedIn });
-    registerGuideRoutes(app, config);
-    registerBlogRoutes(app, config);
-    registerAuthorRoutes(app, { readPhoto: readAuthorPhoto });
-    registerMarketReportRoutes(app, config);
+    ignoreModifiedSince(app);
+    registerPublicRoutes(app, config, signedIn, readAuthorPhoto);
+    registerDirectPages(app, config, pageCurrency);
     await app.register(fastifyStatic, {
       root: config.staticRoot,
       wildcard: false,
@@ -556,7 +821,7 @@ export async function registerStaticDelivery(
       allowedPath: (pathName) => pathName !== '/health',
     });
 
-    registerEntryFallback(app, config);
+    registerEntryFallback(app, config, pageCurrency);
   } else {
     app.setNotFoundHandler((request, reply) =>
       sendError(reply, request, 404, 'route_not_found', 'Такого API-маршрута нет.', false),

@@ -574,9 +574,9 @@ export class SqliteCandidateStore implements CandidateStore {
   ): StoredResumeDraft {
     this.requireCandidate(candidateId);
     return this.transaction(() => {
-      const saved = this.resumeRepository.save(candidateId, draft, evidenceSnapshot);
+      this.profileChangeLog.detachedFacts.sync(candidateId, this.resumeRepository.get(candidateId)?.draft, draft);
       this.candidateMediaRepository.pruneUnreferenced(candidateId, referencedMediaIds(draft));
-      return saved;
+      return this.resumeRepository.save(candidateId, draft, evidenceSnapshot);
     });
   }
 
@@ -646,6 +646,7 @@ export class SqliteCandidateStore implements CandidateStore {
   declare createApplication: ApplicationTrackerMethods['createApplication'];
   declare patchApplication: ApplicationTrackerMethods['patchApplication'];
   declare restoreApplication: ApplicationTrackerMethods['restoreApplication'];
+  declare archiveClosedVacancy: ApplicationTrackerMethods['archiveClosedVacancy'];
   declare recordApplicationEvent: ApplicationTrackerMethods['recordApplicationEvent'];
   declare applicationFunnel: ApplicationTrackerMethods['applicationFunnel'];
   declare linkApplicationMaterial: ApplicationTrackerMethods['linkApplicationMaterial'];
@@ -722,7 +723,8 @@ export class SqliteCandidateStore implements CandidateStore {
     });
   }
 
-  getSeoGoalSummary = (days = 28) => readSeoGoalSummary(this.database, days);
+  getSeoGoalSummary = (days = 28, testCandidateIds?: ReadonlySet<string>) =>
+    readSeoGoalSummary(this.database, days, new Date(), testCandidateIds);
 
   saveImportWalk: CandidateStore['saveImportWalk'] = (candidateId, walk) =>
     this.conversations.importSources.saveWalk(this.requireCandidate(candidateId).id, walk);

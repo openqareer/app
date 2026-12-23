@@ -34,6 +34,8 @@ export interface SavedVacancyStateSource {
   getActiveClusterByMemberKey(key: string): ClusterLike | undefined;
   isKnownVacancyGone(clusterId: string): boolean;
   getVacancy(id: string): { readonly archivedAt?: string } | undefined;
+  /** B879: города найденных вакансий — одним чтением на весь список. */
+  withCities?(clusters: readonly ClusterLike[]): readonly ClusterLike[];
 }
 
 export interface SavedVacancyMatchContext {
@@ -162,8 +164,13 @@ export function savedVacancyStates(
   context: SavedVacancyMatchContext,
 ): Record<string, SavedVacancyStateView> {
   const unique = [...new Map(refs.map((ref) => [ref.clusterId, ref])).values()];
-  const entries = unique.slice(0, SAVED_VACANCY_STATES_LIMIT).map((ref) => {
-    const cluster = findCluster(source, ref);
+  const shown = unique.slice(0, SAVED_VACANCY_STATES_LIMIT);
+  const found = shown.map((ref) => findCluster(source, ref));
+  const present = found.flatMap((cluster) => (cluster ? [cluster] : []));
+  const placed = source.withCities?.(present) ?? present;
+  const cities = new Map(present.map((cluster, index) => [cluster, placed[index]]));
+  const entries = shown.map((ref, index) => {
+    const cluster = found[index] && (cities.get(found[index]) ?? found[index]);
     return [
       ref.clusterId,
       cluster ? catalogState(cluster, context) : goneState(source, ref.clusterId),

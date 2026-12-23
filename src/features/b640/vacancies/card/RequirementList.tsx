@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { Icon, Link, type IconName } from '../../kit';
 import { buildNodePath } from '../../routes';
 import type { FitRow, FitStatus } from './fitRows';
@@ -45,9 +46,9 @@ export function RequirementList({ rows }: RequirementListProps) {
             <Link
               className="btn is-sm v4-fd-go"
               to={buildNodePath('c04')}
-              aria-label={`Проверить: ${row.text}`}
+              aria-label={t('Проверить: {text}', { text: row.text })}
             >
-              Проверить
+              {t('Проверить')}
             </Link>
           ) : null}
         </li>

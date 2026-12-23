@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { MAX_TEXT_VARIANTS } from '../../shared/textVariants';
@@ -18,7 +19,7 @@ import {
   workflowDatabase,
   type CandidateDraftRouteDeps,
 } from './candidateDraftRoutes';
-import { sendError } from './helpers';
+import { sendError, storedPlan } from './helpers';
 import { generationFailed, limitReached, wishSchema } from './textVariantRoutes';
 
 const ROUTE = '/api/v1/candidate/b640/linkedin/drafts/:id/variants';
@@ -41,7 +42,7 @@ async function candidateOf(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   return principal.candidate;
@@ -56,10 +57,7 @@ async function effectiveTier(
   request: FastifyRequest,
   candidate: CandidateIdentity,
 ): Promise<string> {
-  return (
-    deps.billingRepository?.getEffectivePlanForCandidate(candidate.id, new Date().toISOString()) ??
-    (await accountContext(deps, request, candidate)).tier
-  );
+  return (await storedPlan(deps, candidate.id)) ?? (await accountContext(deps, request, candidate)).tier;
 }
 
 /** Текст варианта пишет та же цепочка моделей, что и черновик, с пожеланием кандидата. */
@@ -116,13 +114,13 @@ async function prepareJob(
   const params = paramsSchema.safeParse(request.params);
   const body = bodySchema.safeParse(request.body ?? {});
   if (!params.success || !body.success) {
-    return await refuse(400, 'invalid_variant_request', 'Проверьте пожелание.');
+    return await refuse(400, 'invalid_variant_request', t('Проверьте пожелание.'));
   }
   const draft = deps.candidateDraftRepository.find(candidate.id, params.data.id);
-  if (!draft) return await refuse(404, 'draft_not_found', 'Черновик не найден.');
+  if (!draft) return await refuse(404, 'draft_not_found', t('Черновик не найден.'));
   // Тариф тот же, что у черновика (B778, tariffQuotas.ts: Free/Standard — 0); месячную квоту вариант не расходует — предел три на текст.
   if (!linkedinDraftsPerDay(await effectiveTier(deps, request, candidate), draft.kind)) {
-    return await refuse(402, 'paywall_required', 'Черновики LinkedIn доступны на тарифе Max.', {
+    return await refuse(402, 'paywall_required', t('Черновики LinkedIn доступны на тарифе Max.'), {
       upgradePlan: 'max',
     });
   }
@@ -146,7 +144,7 @@ function register(
     if (!job) return reply;
     const flight = `${job.candidate.id}:${job.draft.id}`;
     if (inFlight.has(flight)) {
-      return sendError(reply, request, 409, 'variant_in_progress', 'Вариант уже собирается.', true);
+      return sendError(reply, request, 409, 'variant_in_progress', t('Вариант уже собирается.'), true);
     }
     inFlight.add(flight);
     try {

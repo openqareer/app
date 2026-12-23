@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import {
   getNotificationChannelStatus,
@@ -94,9 +95,9 @@ function SignOutRow() {
         onClick={() => void signOut().catch(() => setFailed(true))}
       >
         <Icon name="out" />
-        <span className="acx-t">Выйти из аккаунта</span>
+        <span className="acx-t">{t('Выйти из аккаунта')}</span>
       </button>
-      {failed ? <ErrorLine text="Выйти не получилось" /> : null}
+      {failed ? <ErrorLine text={t('Выйти не получилось')} /> : null}
     </div>
   );
 }
@@ -129,14 +130,14 @@ function SectionsList({ node }: { readonly node: B640Node }) {
           {session.email ? <p className="acx-s">{session.email}</p> : null}
         </div>
       </section>
-      <section aria-label="Разделы аккаунта">
+      <section aria-label={t('Разделы аккаунта')}>
         <ul className="acx-list">
-          <SectionRow code="n03" title="Подключения" value={summaries?.connections ?? null} />
-          <SectionRow code="n02" title="Уведомления" value={summaries?.notifications ?? null} />
-          <SectionRow code="n04" title="Вход и безопасность" value={summaries?.security ?? null} />
-          <SectionRow code="n05" title="Согласия и данные" value="Согласия, выгрузка, удаление" />
-          <SectionRow code="t03" title="Подписка и оплата" value={summaries?.plan ?? null} />
-          <SectionRow code="n06" title="Приложение" value="Тема, язык, часовой пояс, валюта" />
+          <SectionRow code="n03" title={t('Подключения')} value={summaries?.connections ?? null} />
+          <SectionRow code="n02" title={t('Уведомления')} value={summaries?.notifications ?? null} />
+          <SectionRow code="n04" title={t('Вход и безопасность')} value={summaries?.security ?? null} />
+          <SectionRow code="n05" title={t('Согласия и данные')} value={t('Согласия, выгрузка, удаление')} />
+          <SectionRow code="t03" title={t('Подписка и оплата')} value={summaries?.plan ?? null} />
+          <SectionRow code="n06" title={t('Приложение')} value={t('Тема, язык, часовой пояс, валюта')} />
         </ul>
       </section>
       <SignOutRow />

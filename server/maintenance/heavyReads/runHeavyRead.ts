@@ -2,6 +2,7 @@ import { existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { Worker } from 'node:worker_threads';
+import { permanentPagesPath } from '../../seo/permanentPagesFromFile';
 import {
   computeHeavyRead,
   type HeavyReadArgs,
@@ -26,6 +27,26 @@ function defaultWorkerFile(): string {
   return join(dirname(process.argv[1] ?? ''), HEAVY_READ_WORKER_FILE);
 }
 
+/** Чтения, чей поток ещё жив: при остановке они названы в журнале. */
+const reading = new Set<{ readonly job: HeavyReadJob }>();
+
+export function busyHeavyReads(): HeavyReadJob[] {
+  return [...reading].map((entry) => entry.job);
+}
+
+interface ThreadReply<K extends HeavyReadJob> {
+  readonly result?: HeavyReadResult<K>;
+  readonly error?: string;
+  readonly errorName?: string;
+}
+
+/** Ошибка потока приходит строками; имя нужно журналу. */
+function threadError(message: string, name: string | undefined): Error {
+  const error = new Error(message);
+  if (name) error.name = name;
+  return error;
+}
+
 /**
  * B649-3: чтение идёт в своём потоке со своим соединением readOnly; без
  * собранного файла потока (тесты, dev) или для базы в памяти — в процессе.
@@ -47,10 +68,15 @@ export function runHeavyRead<K extends HeavyReadJob>(
   }
   return new Promise((resolve, reject) => {
     let settled = false;
-    const worker = new Worker(workerFile, { workerData: { path, job, args } });
-    worker.once('message', (message: { result?: HeavyReadResult<K>; error?: string }) => {
+    const worker = new Worker(workerFile, {
+      // B901: путь к постоянным страницам считает главный процесс: в потоке argv[1] — путь релиза, не ссылки.
+      workerData: { path, job, args, permanentPages: permanentPagesPath() },
+    });
+    const entry = { job };
+    reading.add(entry);
+    worker.once('message', (message: ThreadReply<K>) => {
       settled = true;
-      if (message.error !== undefined) reject(new Error(message.error));
+      if (message.error !== undefined) reject(threadError(message.error, message.errorName));
       else resolve(message.result as HeavyReadResult<K>);
       void worker.terminate();
     });
@@ -59,6 +85,7 @@ export function runHeavyRead<K extends HeavyReadJob>(
       reject(error);
     });
     worker.once('exit', (code) => {
+      reading.delete(entry);
       if (!settled) reject(new Error(`heavy-read worker exited with code ${code} before replying`));
     });
   });

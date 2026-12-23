@@ -66,12 +66,12 @@ export function hasAttachableResume(document: ResumeDocument): boolean {
 }
 
 /** Резюме под вакансию — функция Standard и выше; Free прикладывает общее резюме. Тариф — `candidatePlan`. */
-export function letterResumeKind(deps: RouteDeps, candidateId: string): LetterResumeState['kind'] {
-  return candidatePlan(deps, candidateId) === 'free' ? 'master' : 'targeted';
+export async function letterResumeKind(deps: RouteDeps, candidateId: string): Promise<LetterResumeState['kind']> {
+  return (await candidatePlan(deps, candidateId)) === 'free' ? 'master' : 'targeted';
 }
 
-export function letterResumeState(deps: RouteDeps, candidateId: string, document: ResumeDocument): LetterResumeState {
-  return { available: hasAttachableResume(document), kind: letterResumeKind(deps, candidateId) };
+export async function letterResumeState(deps: RouteDeps, candidateId: string, document: ResumeDocument): Promise<LetterResumeState> {
+  return { available: hasAttachableResume(document), kind: await letterResumeKind(deps, candidateId) };
 }
 
 /**
@@ -174,6 +174,8 @@ function approvedVersion(
   const relevance = vacancyRelevance(deps, candidateId, cluster);
   const fit = (slice: TargetedResumeSlice) => withVacancyResidence(fitVacancyResume(slice, relevance), cluster);
   const { title, requirements } = versionTarget(cluster);
+  const company = cluster.canonicalCompany.trim().slice(0, 300);
+  const target = { vacancyId: cluster.id, ...(company ? { vacancyCompany: company } : {}) };
   const draft = buildVersionContent(master, title, requirements, 'draft', tailor, translate, fit);
   // Разбор появился или обновился после прежней версии: она собирается заново, уже по нему.
   const versionId = stableVersionId(candidateId, cluster.id, master.revision, draft.snapshot);
@@ -181,7 +183,7 @@ function approvedVersion(
     candidateId,
     versionId,
     master.revision,
-    { ...draft, vacancyId: cluster.id },
+    { ...draft, ...target },
   );
   const version = created.status === 'id_conflict'
     ? candidateStore.getResumeVersion(candidateId, versionId)
@@ -193,7 +195,7 @@ function approvedVersion(
     versionId,
     version.revision,
     master.revision,
-    { ...buildVersionContent(master, title, requirements, 'approved', tailor, translate, fit), vacancyId: cluster.id },
+    { ...buildVersionContent(master, title, requirements, 'approved', tailor, translate, fit), ...target },
   );
   return approved.status === 'updated' ? approved.version : version;
 }
@@ -269,22 +271,22 @@ function masterPlan(applicationId: string, master: CandidateResumeMaster, approv
   };
 }
 
-function planSnapshot(deps: RouteDeps, candidateId: string, applicationId: string, cluster: VacancyCluster, approvedAt: string, master: CandidateResumeMaster, choices: ResumeEditChoices): SnapshotPlan {
-  return letterResumeKind(deps, candidateId) === 'master'
+function planSnapshot(deps: RouteDeps, candidateId: string, applicationId: string, cluster: VacancyCluster, approvedAt: string, master: CandidateResumeMaster, choices: ResumeEditChoices, kind: LetterResumeState['kind']): SnapshotPlan {
+  return kind === 'master'
     ? masterPlan(applicationId, master, approvedAt, cluster)
     : targetedPlan(deps, candidateId, applicationId, master, cluster, choices);
 }
 
 /** Кнопка «Подготовить резюме»: повторяет создание снимка, не трогая письмо и заявку. */
 /** B631: the version id lets the letter open the resume it will attach in a panel over itself. */
-export function prepareLetterResume(
+export async function prepareLetterResume(
   deps: RouteDeps,
   candidateId: string,
   cluster: VacancyCluster,
   choices: ResumeEditChoices = NO_EDIT_CHOICES,
-): LetterResumeState & { readonly versionId: string | null } {
+): Promise<LetterResumeState & { readonly versionId: string | null }> {
   const master = currentMaster(deps, candidateId);
-  const state = letterResumeState(deps, candidateId, master.document);
+  const state = await letterResumeState(deps, candidateId, master.document);
   if (!state.available || state.kind === 'master') return { ...state, versionId: null };
   try {
     return { ...state, versionId: approvedVersion(deps, candidateId, master, cluster, choices).id };
@@ -337,6 +339,8 @@ export interface AttachResumeInput {
   readonly generalResumeId?: string;
   /** Решения кандидата по правкам под вакансию (B785). */
   readonly choices?: ResumeEditChoices;
+  /** Вид резюме по тарифу; читается до транзакции одобрения, внутри неё базу пользователей не ждём. */
+  readonly resumeKind: LetterResumeState['kind'];
 }
 
 function saveSnapshot(deps: RouteDeps, candidateId: string, plan: SnapshotPlan, { applicationId, cluster, approvedAt }: Pick<AttachResumeInput, 'applicationId' | 'cluster' | 'approvedAt'>): AttachedResume {
@@ -373,7 +377,7 @@ export function attachApprovedResume(deps: RouteDeps, candidateId: string, input
   }
   try {
     const linked = linkedSnapshot(deps, candidateId, applicationId);
-    const plan = planSnapshot(deps, candidateId, applicationId, cluster, approvedAt, master, input.choices ?? NO_EDIT_CHOICES);
+    const plan = planSnapshot(deps, candidateId, applicationId, cluster, approvedAt, master, input.choices ?? NO_EDIT_CHOICES, input.resumeKind);
     if (linked?.fileName === plan.fileName) {
       return { kind: plan.kind, versionId: plan.versionId, documentId: linked.id, snapshotAt: plan.kind === 'master' ? linked.createdAt : plan.snapshotAt };
     }

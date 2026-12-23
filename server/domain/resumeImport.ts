@@ -51,7 +51,11 @@ export function resumeImportFactKey(
   domain: ResumeImportEvidence['domain'],
   statement: string,
 ): string {
-  return `${domain}\u0000${normalizeResumeImportValue(statement)}`;
+  // B845: факты, записанные до смены слов, совпадают с новыми и не двоятся.
+  const worded = statement
+    .replace(/— наст\. время\)$/u, '— present)')
+    .replace(/^Роль не названа/u, 'Role not specified');
+  return `${domain}\u0000${normalizeResumeImportValue(worded)}`;
 }
 
 /** Stable profile slots can conflict across source snapshots. */
@@ -395,6 +399,23 @@ function planAdditional(parsed: ParsedResume): ResumeDraft['additional'] {
   };
 }
 
+const plainWords = (text: string): string =>
+  text
+    .toLocaleLowerCase('ru-RU')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+/** «Немецкий (B1)» → название и уровень отдельно: уровень показывается один раз. */
+function levelApart(entry: ParsedResume['languages'][number]): ParsedResume['languages'][number] {
+  const match = /^(.*?)\s*\(([^()]+)\)\s*$/u.exec(entry.name ?? '');
+  if (!match?.[1]) return entry;
+  const [, name, level] = match;
+  const code = /^[ABC][12]$/u.exec(level.trim().toUpperCase())?.[0] as typeof entry.cefr;
+  return code
+    ? { ...entry, name, cefr: entry.cefr ?? code }
+    : { ...entry, name, sourceLabel: entry.sourceLabel ?? level.trim() };
+}
+
 function planRoleBullets(
   role: ParsedResume['experience'][number],
   prefix: string,
@@ -402,14 +423,16 @@ function planRoleBullets(
   evidence: ResumeImportEvidence[],
 ): string[] {
   const bulletMemoryIds: string[] = [];
+  // B877: строка должности из файла не становится первым пунктом того же места.
+  const isTitle = (item: string) => plainWords(item) === plainWords(role.title);
   role.responsibilities.forEach((item, position) => {
-    if (bulletMemoryIds.length >= MAX_BULLETS_PER_ROLE) return;
+    if (bulletMemoryIds.length >= MAX_BULLETS_PER_ROLE || isTitle(item)) return;
     const memoryId = `${prefix}-resp-${index + 1}-${position + 1}`;
     evidence.push({ memoryId, domain: 'responsibility', statement: statement(item) });
     bulletMemoryIds.push(memoryId);
   });
   role.achievements.forEach((item, position) => {
-    if (bulletMemoryIds.length >= MAX_BULLETS_PER_ROLE) return;
+    if (bulletMemoryIds.length >= MAX_BULLETS_PER_ROLE || isTitle(item)) return;
     const memoryId = `${prefix}-ach-${index + 1}-${position + 1}`;
     evidence.push({ memoryId, domain: 'outcome', statement: statement(item) });
     bulletMemoryIds.push(memoryId);
@@ -425,6 +448,7 @@ function planExperience(
   const named = parsed.experience.filter(
     (role) => role.title.trim().length > 0 || role.employer.trim().length > 0,
   );
+  const words = periodWords(parsed);
   return latestFirst(named)
     .slice(0, MAX_EXPERIENCE)
     .map((role, index) => {
@@ -432,7 +456,7 @@ function planExperience(
       evidence.push({
         memoryId: chronologyMemoryId,
         domain: 'role-evidence',
-        statement: statement(rolePeriodStatement(role)),
+        statement: statement(rolePeriodStatement(role, words)),
       });
       const bulletMemoryIds = planRoleBullets(role, prefix, index, evidence);
       return {
@@ -490,7 +514,7 @@ function planLanguages(
   prefix: string,
   evidence: ResumeImportEvidence[],
 ): ResumeDraft['languages'] {
-  return mergeLinkedInLanguageLevels(parsed.languages)
+  return mergeLinkedInLanguageLevels(parsed.languages.map(levelApart))
     .filter((entry) => hasWords(entry.name))
     .slice(0, MAX_LANGUAGES)
     .map((entry, index) => {
@@ -584,12 +608,23 @@ function addProfileEvidence(
   }
 }
 
-function rolePeriodStatement(role: ParsedResume['experience'][number]): string {
+/** B845: в резюме без русского текста «наст. время» и «Роль не названа» читались бы чужими строками. */
+function periodWords(parsed: ParsedResume): { ongoing: string; noTitle: string } {
+  const written = JSON.stringify([parsed.about, parsed.targetRole, parsed.experience]);
+  return /\p{Script=Cyrillic}/u.test(written)
+    ? { ongoing: 'наст. время', noTitle: 'Роль не названа' }
+    : { ongoing: 'present', noTitle: 'Role not specified' };
+}
+
+function rolePeriodStatement(
+  role: ParsedResume['experience'][number],
+  words: ReturnType<typeof periodWords>,
+): string {
   const period = role.startDate
-    ? ` (${role.startDate} — ${role.current ? 'наст. время' : (role.endDate ?? '?')})`
+    ? ` (${role.startDate} — ${role.current ? words.ongoing : (role.endDate ?? '?')})`
     : '';
   const employer = role.employer.trim() ? ` — ${role.employer.trim()}` : '';
-  return `${role.title.trim() || 'Роль не названа'}${employer}${period}`;
+  return `${role.title.trim() || words.noTitle}${employer}${period}`;
 }
 
 /**

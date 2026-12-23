@@ -1,20 +1,21 @@
+import { t } from '../../../../../shared/i18n/t';
 import { Link } from '../../kit';
 import { buildNodePath } from '../../routes';
-import type { SavedBeyondPool } from './savedBeyondPool';
+import type { SavedVacancy } from './savedReads';
 
 /** Снятые с площадки сохранённые: название, работодатель и слова «Вакансия закрыта». */
-export function SavedClosed({ rows }: { readonly rows: readonly SavedBeyondPool[] }) {
+export function SavedClosed({ rows }: { readonly rows: readonly SavedVacancy[] }) {
   if (rows.length === 0) return null;
   return (
-    <ul className="rows sv-closed" aria-label="Закрытые сохранённые вакансии">
+    <ul className="rows sv-closed" aria-label={t('Закрытые сохранённые вакансии')}>
       {rows.map(({ id, application }) => (
         <li className="row" key={application.id}>
           <div>
             <Link className="row-title" to={buildNodePath('v04', { vacancyId: id })}>
-              {application.vacancy?.title ?? 'Вакансия'}
+              {application.vacancy?.title ?? t('Вакансия')}
             </Link>
             <div className="s">
-              {[application.vacancy?.company, 'Вакансия закрыта'].filter(Boolean).join(' · ')}
+              {[application.vacancy?.company, t('Вакансия закрыта')].filter(Boolean).join(' · ')}
             </div>
           </div>
         </li>

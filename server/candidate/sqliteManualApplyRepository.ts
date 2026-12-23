@@ -173,6 +173,15 @@ export class SqliteManualApplyRepository {
    * Несобранные отклики, которых никто не касался с `before`: сбор прервался. Строки кандидатов
    * без `allowed` отсекает запрос (B649): места в `limit` они не занимают.
    */
+  /** Чьи сборы стоят: для предвыборки флага набором. */
+  staleCandidateIds(before: string, maxAttempts: number): string[] {
+    return (
+      this.database
+        .prepare("SELECT DISTINCT candidate_id FROM manual_apply_queue WHERE status = 'open' AND prepared = 0 AND attempts <= ? AND updated_at < ?")
+        .all(maxAttempts, before) as Array<{ candidate_id: string }>
+    ).map((row) => row.candidate_id);
+  }
+
   listStale(
     before: string,
     maxAttempts: number,

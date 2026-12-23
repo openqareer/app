@@ -1,3 +1,7 @@
+import { interfaceLocale, t } from '../../../../../../shared/i18n/t';
+import { dayMonth, isRussianInterface } from '../../../../../../shared/i18n/dates';
+import { cityIn } from '../../../profile/cityCases';
+import { placeLabel } from '../../../../i18n/placeLabel';
 import { convertAmount, type CurrencyRates } from '../../../../../../shared/currencyRates';
 import { monthlySalary, salaryPeriodOf } from '../../../../../../shared/monthlyRubSalary';
 import {
@@ -40,22 +44,11 @@ export interface MoneyInput {
 
 type Range = readonly [number, number];
 
-const LONG_DATE = new Intl.DateTimeFormat('ru-RU', {
-  day: 'numeric',
-  month: 'long',
-  timeZone: 'UTC',
-});
-
-function taxWords(gross: boolean | undefined): string {
-  if (gross === undefined) return '';
-  return gross ? ' до вычета налога' : ' на руки';
-}
-
 function isRouble(currency: string): boolean {
   return ['RUR', 'RUB'].includes(currency.toUpperCase());
 }
 
-const NUMBER = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
+const NUMBER = new Intl.NumberFormat(interfaceLocale(), { maximumFractionDigits: 0 });
 
 /** Число на оси и в ключе: у рублей от 10 000 — тысячи («220»), иначе целиком («4 000»). */
 function shortAmount(value: number, currency: string): string {
@@ -64,12 +57,17 @@ function shortAmount(value: number, currency: string): string {
     : NUMBER.format(value);
 }
 
-const SIGNS: Readonly<Record<string, string>> = { USD: '$', EUR: '€' };
+const SIGNS: Readonly<Record<string, string>> = { USD: '$', EUR: '€', GBP: '£' };
 
-/** «310 тыс. ₽», «5 000 €». */
-function unitAfter(value: number, currency: string): string {
-  if (isRouble(currency)) return value >= 10_000 ? ' тыс. ₽' : ' ₽';
-  return ` ${SIGNS[currency.toUpperCase()] ?? currency.toUpperCase()}`;
+/** «310 тыс. ₽», «5 000 €»: место знака и слова задаёт язык. */
+function withUnit(amount: string, currency: string, thousands = false): string {
+  if (isRouble(currency)) {
+    return thousands ? t('{amount} тыс. ₽', { amount }) : t('{amount} ₽', { amount });
+  }
+  return t('{amount} {sign}', {
+    amount,
+    sign: SIGNS[currency.toUpperCase()] ?? currency.toUpperCase(),
+  });
 }
 
 /** Сумма в валюте как в макете: «4 000–5 000 €». У рублей остаётся общая запись подборки. */
@@ -81,14 +79,15 @@ function foreignRange(salary: {
   const { from, to, currency } = salary;
   if (!currency || isRouble(currency)) return undefined;
   const amounts = [from, to].filter((value) => value !== undefined);
-  const head = from === undefined ? 'до ' : to === undefined ? 'от ' : '';
   const body = [...new Set(amounts)].map((value) => NUMBER.format(value)).join('–');
-  return `${head}${body}${unitAfter(0, currency)}`;
+  const money = withUnit(body, currency);
+  if (from === undefined) return t('до {money}', { money });
+  return to === undefined ? t('от {money}', { money }) : money;
 }
 
 function rangeKey([from, to]: Range, currency: string): string {
-  const unit = isRouble(currency) ? '' : unitAfter(to, currency);
-  return `${shortAmount(from, currency)}–${shortAmount(to, currency)}${unit}`;
+  const range = `${shortAmount(from, currency)}–${shortAmount(to, currency)}`;
+  return isRouble(currency) ? range : withUnit(range, currency);
 }
 
 interface ScaleInput {
@@ -121,26 +120,28 @@ export function scaleModel({
     ...(market
       ? {
           market: part(market),
-          marketKey: `Рынок роли${city ? ` в ${city}` : ''}: ${rangeKey(market, currency)}`,
+          marketKey: city
+            ? t('Рынок роли в {city}: {range}', { city, range: rangeKey(market, currency) })
+            : t('Рынок роли: {range}', { range: rangeKey(market, currency) }),
         }
       : {}),
     ...(vacancy ? { vacancy: part(vacancy) } : {}),
     ...(me === undefined
       ? {}
-      : { me: at(me), meKey: `Ваши ожидания: от ${shortAmount(me, currency)}` }),
+      : {
+          me: at(me),
+          meKey: t('Ваши ожидания: от {amount}', { amount: shortAmount(me, currency) }),
+        }),
     minLabel: shortAmount(low, currency),
-    maxLabel: `${shortAmount(low + span, currency)}${unitAfter(low + span, currency)}`,
+    maxLabel: withUnit(shortAmount(low + span, currency), currency, low + span >= 10_000),
   };
 }
 
 /** Предложный падеж только для городов, где он известен; иначе город не называем. */
-const CITY_IN: Readonly<Record<string, string>> = {
-  Москва: 'Москве',
-  'Санкт-Петербург': 'Санкт-Петербурге',
-  Казань: 'Казани',
-  Екатеринбург: 'Екатеринбурге',
-  Новосибирск: 'Новосибирске',
-};
+function cityInPhrase(city: string | null | undefined): string | undefined {
+  if (!city) return undefined;
+  return isRussianInterface() ? (cityIn(city) ?? undefined) : placeLabel(city);
+}
 
 function adviceOf(
   range: Range,
@@ -150,20 +151,28 @@ function adviceOf(
 ): string {
   const above = hasCeiling && me !== undefined && me > range[1];
   const amount = above ? range[1] : Math.max(range[0], me ?? range[0]);
-  const lead = above ? 'Ваши ожидания выше: здесь платят до' : 'Можно просить от';
   // Сумма в валюте уже кончается на «тыс.»: второй точки нет.
   const sum = isRouble(currency)
     ? formatSalaryAmount(amount, currency)
-    : `${NUMBER.format(amount)}${unitAfter(amount, currency)}`;
-  return `${lead} ${sum}.`.replace(/\.\.$/u, '.');
+    : withUnit(NUMBER.format(amount), currency);
+  const advice = above
+    ? t('Ваши ожидания выше: здесь платят до {sum}.', { sum })
+    : t('Можно просить от {sum}.', { sum });
+  return advice.replace(/\.\.$/u, '.');
 }
 
-const PERIOD_WORDS = { month: 'в месяц', year: 'в год', hour: 'в час', unknown: '' } as const;
+const PERIOD_WORDS = {
+  month: t('в месяц'),
+  year: t('в год'),
+  hour: t('в час'),
+  unknown: '',
+} as const;
 
 /** Подпись суммы: период не повторяется, если он уже стоит в крупной строке. */
 function subLine(big: string, period: keyof typeof PERIOD_WORDS, gross: boolean | undefined) {
   const words = PERIOD_WORDS[period];
-  return `${words && big.includes(words) ? '' : words}${taxWords(gross)}`.trim();
+  const tax = gross === undefined ? '' : gross ? t('до вычета налога') : t('на руки');
+  return [big.includes(words) ? '' : words, tax].filter(Boolean).join(' ');
 }
 
 /** Шкала и «сколько просить» — только в известной валюте: чужую сумме не приписываем. */
@@ -194,7 +203,7 @@ function compare(
   const marketRange: Range | undefined =
     low !== undefined && high !== undefined ? [low, high] : undefined;
   const me = expectation ? into(expectation.amount, expectation.currency) : undefined;
-  const city = market?.inCity ? CITY_IN[item.cluster.canonicalLocation ?? ''] : undefined;
+  const city = market?.inCity ? cityInPhrase(item.cluster.canonicalLocation) : undefined;
   const scale = scaleModel({ currency: base, market: marketRange, vacancy, me, city });
   const range = vacancy ?? marketRange;
   const ceiling = !stated || stated.to !== undefined;
@@ -204,6 +213,14 @@ function compare(
       ? { advice: adviceOf(range, me, base, ceiling) }
       : {}),
   };
+}
+
+/** «≈ 370–460 тыс. ₽ по курсу ЦБ на 1 декабря». */
+function convertedLine(money: string, ratesDate: string, yearly: boolean): string {
+  const day = dayMonth(new Date(`${ratesDate}T00:00:00Z`), 'long', 'UTC');
+  return yearly
+    ? t('{money} в месяц по курсу ЦБ на {day}', { money, day })
+    : t('{money} по курсу ЦБ на {day}', { money, day });
 }
 
 /** Деньги карточки: сумма вакансии (или оценка), пересчёт, шкала и сколько просить. */
@@ -223,12 +240,12 @@ export function moneyModel({
   const shown = stated ? salaryMoneyView(stated, { currency, rates }) : undefined;
   const converted =
     shown?.title && rates && shown.text !== original
-      ? `${shown.text}${period === 'year' ? ' в месяц' : ''} по курсу ЦБ на ${LONG_DATE.format(new Date(`${rates.date}T00:00:00Z`))}`
+      ? convertedLine(shown.text, rates.date, period === 'year')
       : undefined;
   const big = (stated && foreignRange(stated)) ?? original ?? formatMarketSalaryRange(market!);
   return {
     big,
-    sub: stated ? subLine(big, period, stated.gross) : 'Оценка OpenQareer',
+    sub: stated ? subLine(big, period, stated.gross) : t('Оценка OpenQareer'),
     ...(converted ? { converted } : {}),
     ...compare({ item, market, rates, expectation }, period),
   };

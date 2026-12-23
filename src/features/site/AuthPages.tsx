@@ -1,8 +1,16 @@
+import { t } from '../../../shared/i18n/t';
 import React, { useState } from 'react';
 import { preloadCareerWorkspaceShell } from '../shell/careerWorkspaceLoader';
-import { login, register, CoachApiError, TwoFactorRequiredError, type AuthUser } from '../coach/coachApi';
+import {
+  login,
+  register,
+  CoachApiError,
+  TwoFactorRequiredError,
+  type AuthUser,
+} from '../coach/coachApi';
 import { isTauriEnvironment } from '../../services/desktop/desktopBridge';
-import { LEGAL_PACK_VERSION_ID, legalPath } from '../../../shared/legalRegistry';
+import { LEGAL_PACK_VERSION_ID } from '../../../shared/legalRegistry';
+import { legalHref } from './legalHref';
 import { AuthCardHeader, AuthInputField } from './AuthPageComponents';
 import { TwoFactorLoginStep } from './TwoFactorLoginStep';
 import { usePasskeyAutofill } from './usePasskeyAutofill';
@@ -34,7 +42,11 @@ export interface AuthPageProps {
 type SignedIn = (user: AuthUser) => void;
 
 /** Куда ведёт вход: подтверждение почты, админка или запрошенная страница. */
-function signedInHandler({ onNavigate, onSessionChange, nextPath }: AuthPageProps & { nextPath: string }): SignedIn {
+export function signedInHandler({
+  onNavigate,
+  onSessionChange,
+  nextPath,
+}: AuthPageProps & { nextPath: string }): SignedIn {
   return (user) => {
     onSessionChange?.(user);
     const destination =
@@ -47,7 +59,7 @@ function signedInHandler({ onNavigate, onSessionChange, nextPath }: AuthPageProp
   };
 }
 
-function useLoginForm({
+export function useLoginForm({
   bootstrapPending = false,
   onSignedIn,
   onTwoFactor,
@@ -68,8 +80,11 @@ function useLoginForm({
     setError(undefined);
     setFieldErrors({});
 
-    if (!identifier.trim()) return setFieldErrors({ username: 'Укажите email или логин' });
-    if (!password) return setFieldErrors({ password: 'Введите пароль' });
+    const missing = {
+      ...(identifier.trim() ? {} : { username: t('Укажите email или логин') }),
+      ...(password ? {} : { password: t('Введите пароль') }),
+    };
+    if (Object.keys(missing).length > 0) return setFieldErrors(missing);
 
     setBusy(true);
     try {
@@ -81,7 +96,7 @@ function useLoginForm({
         setError(err.message);
         if (err.fields) setFieldErrors(err.fields);
       } else {
-        setError('Не удалось войти. Проверьте данные и повторите попытку.');
+        setError(t('Не удалось войти. Проверьте данные и повторите попытку.'));
       }
     } finally {
       setBusy(false);
@@ -104,7 +119,7 @@ function LoginFormFields({
       <AuthInputField
         id="login-identifier"
         name="username"
-        label="Email или логин"
+        label={t('Email или логин')}
         autoComplete={form.bootstrapPending ? 'off' : 'username webauthn'}
         placeholder="candidate@example.com"
         value={form.identifier}
@@ -116,7 +131,7 @@ function LoginFormFields({
       <AuthInputField
         id="login-password"
         name="password"
-        label="Пароль"
+        label={t('Пароль')}
         type="password"
         autoComplete={form.bootstrapPending ? 'off' : 'current-password'}
         placeholder="••••••••"
@@ -149,7 +164,7 @@ function LoginForm({
       className="career-quiet-button auth-field-action"
       onClick={() => onNavigate('/reset-password')}
     >
-      Забыли пароль?
+      {t('Забыли пароль?')}
     </button>
   );
 
@@ -169,7 +184,7 @@ function LoginForm({
       >
         <LoginFormFields form={form} forgotBtn={forgotBtn} />
         <button type="submit" className="site-btn is-primary auth-submit-btn" disabled={form.busy}>
-          {form.busy ? 'Входим...' : 'Войти в кабинет'}
+          {form.busy ? t('Входим...') : t('Войти в кабинет')}
         </button>
       </form>
       <BrowserSignInButton disabled={form.busy} onSignedIn={onSignedIn} />
@@ -181,14 +196,14 @@ function LoginLinks({ onNavigate }: { readonly onNavigate: (path: string) => voi
   return (
     <div className="auth-links">
       <span>
-        Ещё нет аккаунта?{' '}
+        {t('Ещё нет аккаунта?')}{' '}
         <button type="button" onClick={() => onNavigate('/signup')}>
-          Зарегистрироваться
+          {t('Зарегистрироваться')}
         </button>
       </span>
       {!isTauriEnvironment() ? (
         <button type="button" onClick={() => onNavigate('/')}>
-          ← Вернуться на главную
+          {t('← Вернуться на главную')}
         </button>
       ) : null}
     </div>
@@ -204,7 +219,7 @@ function TwoFactorStep({
       <TwoFactorLoginStep {...step} />
       <div className="auth-links">
         <button type="button" onClick={onBack}>
-          ← Войти с другим аккаунтом
+          {t('← Войти с другим аккаунтом')}
         </button>
       </div>
     </>
@@ -226,11 +241,11 @@ export function LoginPage({
   const onSignedIn = signedInHandler({ onNavigate, onSessionChange, nextPath });
   return (
     <Container className="auth-page-container">
-      {bootstrapPending ? <p className="auth-notice" role="status">Загружаем форму…</p> : null}
+      {bootstrapPending ? <p className="auth-notice" role="status">{t('Загружаем форму…')}</p> : null}
       <div className="auth-card" {...(bootstrapPending ? { inert: '' } : {})}>
         <AuthCardHeader
-          title="Вход в кабинет"
-          subtitle={challenge ? undefined : 'Введите ваш email или логин для доступа к профилю'}
+          title={t('Вход в кабинет')}
+          subtitle={challenge ? undefined : t('Введите ваш email или логин для доступа к профилю')}
           onNavigate={onNavigate}
         />
         {challenge ? (
@@ -269,22 +284,28 @@ export function validateSignup(
   consentAccepted = true,
   termsAccepted = true,
 ): Record<string, string> | null {
-  if (!email.trim() || !email.includes('@')) return { email: 'Укажите корректный email' };
-  if (pass.length < 8) return { password: 'Длина пароля — от 8 символов' };
+  // Both fields show their error at once (B887); consents are asked only once these two pass.
+  const fields = {
+    ...(!email.trim() || !email.includes('@') ? { email: t('Укажите корректный email') } : {}),
+    ...(pass.length < 8 ? { password: t('Длина пароля — от 8 символов') } : {}),
+  };
+  if (Object.keys(fields).length > 0) return fields;
   if (!consentAccepted) {
     return {
-      personalDataConsent: 'Без согласия на обработку персональных данных регистрация невозможна.',
+      personalDataConsent: t(
+        'Без согласия на обработку персональных данных регистрация невозможна.',
+      ),
     };
   }
   if (!termsAccepted) {
     return {
-      legalConsent: 'Без принятия оферты регистрация невозможна.',
+      legalConsent: t('Без принятия оферты регистрация невозможна.'),
     };
   }
   return null;
 }
 
-function useSignupForm({
+export function useSignupForm({
   onNavigate,
   onSessionChange,
   nextPath,
@@ -321,7 +342,7 @@ function useSignupForm({
         setError(err.message);
         if (err.fields) setFieldErrors(err.fields);
       } else {
-        setError('Не удалось создать аккаунт. Попробуйте ещё раз.');
+        setError(t('Не удалось создать аккаунт. Попробуйте ещё раз.'));
       }
     } finally {
       setBusy(false);
@@ -338,10 +359,10 @@ function SignupPasswordSection({ form }: { form: ReturnType<typeof useSignupForm
     <AuthInputField
       id="signup-password"
       name="password"
-      label="Пароль (от 8 символов)"
+      label={t('Пароль (от 8 символов)')}
       type="password"
       autoComplete={form.bootstrapPending ? 'off' : 'new-password'}
-      placeholder="Минимум 8 символов"
+      placeholder={t('Минимум 8 символов')}
       value={form.password}
       onChange={form.setPassword}
       disabled={form.busy}
@@ -370,9 +391,9 @@ function SignupFields({ form }: { form: ReturnType<typeof useSignupForm> }) {
       <AuthInputField
         id="signup-name"
         name="name"
-        label="Как к вам обращаться"
+        label={t('Как к вам обращаться')}
         autoComplete={form.bootstrapPending ? 'off' : 'name'}
-        placeholder="Например, Мария"
+        placeholder={t('Например, Мария')}
         value={form.displayName}
         onChange={form.setDisplayName}
         disabled={form.busy}
@@ -412,7 +433,7 @@ function SignupForm({
           onChange={form.setLegalAccepted}
         />
         <button type="submit" className="site-btn is-primary auth-submit-btn" disabled={form.busy}>
-          {form.busy ? 'Создаём...' : 'Создать аккаунт'}
+          {form.busy ? t('Создаём...') : t('Создать аккаунт')}
         </button>
       </form>
     </>
@@ -425,7 +446,7 @@ function SignupForm({
  * carries the policy reference and the disclaimer) is the second one. Registration is refused
  * without both and the accepted version travels to the server (B173).
  */
-function PersonalDataConsentField({
+export function PersonalDataConsentField({
   accepted,
   disabled,
   error,
@@ -450,11 +471,11 @@ function PersonalDataConsentField({
           onChange={(event) => onChange(event.target.checked)}
         />
         <span>
-          Даю{' '}
-          <a href={legalPath('consent')} target="_blank" rel="noreferrer">
-            согласие на обработку персональных данных
+          {t('Даю')}{' '}
+          <a href={legalHref('consent')} target="_blank" rel="noreferrer">
+            {t('согласие на обработку персональных данных')}
           </a>
-          , в том числе на передачу данных за границу.
+          {t(', в том числе на передачу данных за границу.')}
         </span>
       </label>
       {error ? (
@@ -468,7 +489,7 @@ function PersonalDataConsentField({
 
 const LEGAL_AGE = 16;
 
-function LegalConsentField({
+export function LegalConsentField({
   accepted,
   disabled,
   error,
@@ -493,15 +514,15 @@ function LegalConsentField({
           onChange={(event) => onChange(event.target.checked)}
         />
         <span>
-          Принимаю{' '}
-          <a href={legalPath('terms')} target="_blank" rel="noreferrer">
-            оферту
+          {t('Принимаю')}{' '}
+          <a href={legalHref('terms')} target="_blank" rel="noreferrer">
+            {t('оферту')}
           </a>{' '}
-          и{' '}
-          <a href={legalPath('privacy')} target="_blank" rel="noreferrer">
-            политику обработки персональных данных
+          {t('и')}{' '}
+          <a href={legalHref('privacy')} target="_blank" rel="noreferrer">
+            {t('политику обработки персональных данных')}
           </a>
-          . Мне исполнилось {LEGAL_AGE} лет.
+          {t('. Мне исполнилось {age} лет.', { age: LEGAL_AGE })}
         </span>
       </label>
       {error ? (
@@ -526,13 +547,15 @@ export function SignupPage({
     <Container className="auth-page-container">
       {bootstrapPending ? (
         <p className="auth-notice" role="status">
-          Загружаем форму…
+          {t('Загружаем форму…')}
         </p>
       ) : null}
       <div className="auth-card" {...(bootstrapPending ? { inert: '' } : {})}>
         <AuthCardHeader
-          title="Создать аккаунт"
-          subtitle="Загрузите резюме: соберём профиль, проверим на ATS и покажем вакансии с процентом совпадения. Старт бесплатно."
+          title={t('Создать аккаунт')}
+          subtitle={t(
+            'Загрузите резюме: соберём профиль, проверим на ATS и покажем вакансии с процентом совпадения. Старт бесплатно.',
+          )}
           onNavigate={onNavigate}
         />
         <SignupForm
@@ -543,14 +566,14 @@ export function SignupPage({
         />
         <div className="auth-links">
           <span>
-            Уже есть аккаунт?{' '}
+            {t('Уже есть аккаунт?')}{' '}
             <button type="button" onClick={() => onNavigate('/login')}>
-              Войти
+              {t('Войти')}
             </button>
           </span>
           {!isDesktop ? (
             <button type="button" onClick={() => onNavigate('/')}>
-              ← Вернуться на главную
+              {t('← Вернуться на главную')}
             </button>
           ) : null}
         </div>

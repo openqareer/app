@@ -1,4 +1,5 @@
 import { htmlToFeedText } from '../../connectors/feedText';
+import { elementInnerHtml } from '../htmlElement';
 
 /**
  * schema.org JobPosting со страницы вакансии (B641). Перенос `jsonld.go`
@@ -81,7 +82,7 @@ function toPosting(node: Node): JsonLdPosting {
 }
 
 /** Управляющие символы (код < 32) внутри строк ломают JSON.parse у части сайтов. */
-function stripControlChars(raw: string): string {
+export function stripControlChars(raw: string): string {
   let out = '';
   for (const ch of raw) out += ch.charCodeAt(0) < 32 ? ' ' : ch;
   return out;
@@ -115,9 +116,13 @@ export function readJobPostingMicrodata(html: string): JsonLdPosting[] {
     const attribute = /\\b(?:content|datetime|href)\\s*=\\s*(["'])(.*?)\\1/i.exec(opening[0]);
     if (attribute?.[2]) return htmlToFeedText(attribute[2]).trim();
     if (tag === 'meta' || tag === 'link') return '';
-    const start = opening.index + opening[0].length;
-    const closing = new RegExp(`</${tag}\\s*>`, 'i').exec(html.slice(start));
-    return closing ? htmlToFeedText(html.slice(start, start + closing.index)).trim() : '';
+    // SuccessFactors вкладывает `span` в `span`: первый закрывающий тег обрывал текст на первой фразе.
+    const whole = elementInnerHtml(html, tag, opening)?.content;
+    if (whole !== undefined) return htmlToFeedText(whole).trim();
+    // Тег не закрыт: берём текст до первого закрывающего, иначе поле и сама вакансия пропали бы.
+    const rest = html.slice(opening.index + opening[0].length);
+    const end = rest.search(new RegExp(`</${tag}\\s*>`, 'i'));
+    return end < 0 ? '' : htmlToFeedText(rest.slice(0, end)).trim();
   };
   const title = field('title');
   if (!title) return [];

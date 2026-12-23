@@ -230,6 +230,10 @@
       color: var(--career-text-soft);
       font-size: var(--career-text-xs);
     }
+    .b640 .td-err > span:last-child {
+      flex: 1;
+      min-inline-size: 0;
+    }
     .b640 .td-err > .ico {
       color: var(--career-danger);
     }
@@ -267,6 +271,11 @@
       color: var(--career-bg);
       text-decoration: underline;
       white-space: nowrap;
+    }
+    /* Общий фон наведения у тихой кнопки светлый: на тёмном тосте подпись пропадала (B799). */
+    .b640 .td-page .td-toast .btn:hover,
+    .b640 .td-page .td-toast .btn:active {
+      background: transparent;
     }
     .b640 .td-ways {
       display: grid;

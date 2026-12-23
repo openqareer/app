@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { atsBoardContract, type AtsProvider } from './atsBoardAdapters';
+import { inStage } from './syncStages';
 
 interface RequestQueueState {
   queue: Promise<void>;
@@ -43,7 +44,7 @@ export async function withAtsRequest<T>(
   state.queue = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await prior;
+  await inStage('queue_ats', () => prior);
   try {
     const gapMs = Math.max(atsBoardContract(provider).minRequestIntervalMs ?? 0, robotsDelayMs);
     const nowMs = now();
@@ -55,7 +56,7 @@ export async function withAtsRequest<T>(
     const waitMs = Math.max(state.lastStartedAt + gapMs - nowMs, state.pausedUntil - nowMs, 0);
     const jitterMs =
       gapMs > 0 || state.pausedUntil > nowMs ? randomInt(JITTER_MIN_MS, JITTER_MAX_MS + 1) : 0;
-    if (waitMs > 0 || jitterMs > 0) await sleep(waitMs + jitterMs);
+    if (waitMs > 0 || jitterMs > 0) await inStage('pause', () => sleep(waitMs + jitterMs));
     state.lastStartedAt = now();
     try {
       return await request();

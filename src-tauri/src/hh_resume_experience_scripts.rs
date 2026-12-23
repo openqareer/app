@@ -54,6 +54,9 @@ pub struct PlaceKey {
     pub employer: String,
     pub position: String,
     pub was: String,
+    /// The whole description must be equal, not only its start: versions of one
+    /// place reworded for different vacancies often begin alike.
+    pub exact: bool,
 }
 
 /// The original place's form, copied into the new place. Months are as shown («Апрель»).
@@ -123,12 +126,14 @@ return mine?null:'resume_not_ticked';}};",
 /// resume had text — a description that starts like it.
 fn matcher(place: &PlaceKey) -> String {
     format!(
-        "var P={place};var emp=norm(P.employer),pos=norm(P.position),was=norm(P.was).slice(0,KEY);\
+        "var P={place};var emp=norm(P.employer),pos=norm(P.position),was=norm(P.was);if(!P.exact)was=was.slice(0,KEY);\
 var same=function(c,text){{var e=companyOf(c),p=inCard(c,'position-title');\
 if(!e||!(e.indexOf(emp)>=0||emp.indexOf(e)>=0))return false;if(p!==pos)return false;\
 if(!text)return true;var d=inCard(c,'position-description');\
-return !!d&&(d.indexOf(text)>=0||text.indexOf(d.slice(0,KEY))>=0);}};\
-var matches=function(text){{return cards().filter(function(c){{return same(c,text);}});}};",
+if(P.exact&&text===was)return d===text;return !!d&&(d.indexOf(text)>=0||text.indexOf(d.slice(0,KEY))>=0);}};\
+var matches=function(text){{return cards().filter(function(c){{return same(c,text);}});}};\
+var saved=function(t){{if(!P.exact)return matches(norm(t).slice(0,KEY));\
+return cards().filter(function(c){{return same(c,'')&&inCard(c,'position-description')===norm(t);}});}};",
         place = object(place),
     )
 }
@@ -231,13 +236,39 @@ if(!ok||st.ticksOk<2||q('[aria-invalid=\"true\"]'))return {{code:'waiting'}};ret
     ))
 }
 
+/// Polled in the earlier version's own form, reused for one more vacancy: only
+/// its text is replaced, and only while the form still holds `was` and no other
+/// resume is ticked. `item_save_script` then saves it, so nothing is added to
+/// the profile and no list tick is touched.
+pub fn rewrite_script(text: &str, was: &str, resume_id: &str) -> String {
+    wrap(&format!(
+        "{helpers}{ticks}var T={text},W=norm({was});\
+if(!/^\\/profile\\/edit\\/experience\\/\\d+\\/?$/.test(location.pathname))return {{code:'form_missing'}};\
+var a=q({area});if(!a||!(q({company})||{{}}).value)return {{code:'waiting'}};\
+if(!st.rewriting){{if(!a.value)return {{code:'waiting'}};if(norm(a.value)!==W)return {{code:'form_unexpected'}};}}\
+if(a.value!==T){{if((st.rewriting=(st.rewriting||0)+1)>3)return {{code:'fill_incomplete'}};\
+Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(a,T);\
+a.dispatchEvent(new Event('input',{{bubbles:true}}));a.dispatchEvent(new Event('change',{{bubbles:true}}));\
+return {{code:'waiting'}};}}\
+var tc=tickCode();if(tc)return {{code:tc}};if(q('[aria-invalid=\"true\"]'))return {{code:'field_invalid'}};\
+st.added=1;return {{code:'filled'}};",
+        helpers = helpers(),
+        ticks = ticks_check(resume_id),
+        text = literal(text),
+        was = literal(was),
+        area = literal(HH_EXP_TEXT),
+        company = literal(HH_EXP_COMPANY),
+    ))
+}
+
 /// Polled: saves the new place (pressing «Сохранить» again once if hh.ru
 /// ignores the first press), checking the resume ticks again right
 /// before the click; done when hh.ru leaves for this resume's page.
 pub fn item_save_script(resume_id: &str) -> String {
     wrap(&format!(
         "{helpers}{ticks}if(location.pathname.replace(/\\/$/,'')==='/resume/'+H)return {{code:'item_saved'}};\
-if(st.itemSaved&&onList()&&!q({company})&&cards().length>0)return {{code:'item_saved'}};if(!onList()||!q({company}))return {{code:st.itemSaved?'waiting':'form_missing'}};\
+if(st.itemSaved&&onList()&&!q({company})&&cards().length>0)return {{code:'item_saved'}};var own=/^\\/profile\\/edit\\/experience\\/\\d+\\/?$/.test(location.pathname);\
+if(!(onList()||own)||!q({company}))return {{code:st.itemSaved?'waiting':'form_missing'}};\
 if(!st.added)return {{code:'form_missing'}};if(q('[aria-invalid=\"true\"]'))return {{code:'field_invalid'}};\
 if(!st.itemSaved){{var tc=tickCode();if(tc)return {{code:tc}};var b=q({save});if(!b||locked(b))return {{code:'waiting'}};\
 st.itemSaved=1;st.savePolls=0;b.click();return {{code:'waiting'}};}}\
@@ -301,14 +332,37 @@ st.ticked=1;b.click();return {{code:'waiting'}};",
     ))
 }
 
+/// Polled on this resume's freshly loaded list, when the original is no longer
+/// ticked here (a copy reused for one more vacancy): the one place ticked here
+/// with the same company, position and dates and other words than the new text.
+/// Answers `previous` with its description, `absent` when there is none and
+/// `versions_ambiguous` when there are several.
+pub fn previous_version_script(fields: &PlaceFields, text: &str) -> String {
+    wrap(&format!(
+        "{helpers}var V={fields},T=norm({text});\
+if(!onList())return {{code:'editor_missing'}};if(cards().length===0)return {{code:'waiting'}};\
+var emp=norm(V.company),pos=norm(V.position);var from=norm(V.startMonth+' '+V.startYear);\
+var to=V.now?'настоящ':norm(V.endMonth+' '+V.endYear);\
+var mine=cards().filter(function(c){{var e=companyOf(c),b=cardBox(c),d=inCard(c,'position-description');\
+if(!b||!b.checked||!d||d===T||inCard(c,'position-title')!==pos)return false;\
+if(!e||!(e.indexOf(emp)>=0||emp.indexOf(e)>=0))return false;\
+var p=inCard(c,'position-period-subtitle');return p.indexOf(from)>=0&&p.indexOf(to)>0;}});\
+if(mine.length===0)return {{code:'absent'}};if(mine.length>1)return {{code:'versions_ambiguous'}};\
+return {{code:'previous',text:inCard(mine[0],'position-description')}};",
+        helpers = helpers(),
+        fields = object(fields),
+        text = literal(text),
+    ))
+}
+
 /// Polled on this resume's freshly loaded list: unticks the original once. The
 /// box's `checked` does not follow the click, so the read back decides.
 pub fn untick_script(place: &PlaceKey) -> String {
     wrap(&format!(
         "{helpers}{matcher}if(!onList())return {{code:'editor_missing'}};if(cards().length===0)return {{code:'waiting'}};\
-if(st.unticked)return {{code:'unticked'}};var m=matches(was);if(m.length!==1)return {{code:'place_not_found'}};\
+if(st.unticked)return {{code:'unticked',checked:!!st.box.checked}};var m=matches(was);if(m.length!==1)return {{code:'place_not_found'}};\
 var b=cardBox(m[0]);if(!b)return {{code:'place_not_found'}};if(!b.checked)return {{code:'unticked'}};\
-if(locked(m[0])||locked(b))return {{code:'original_locked'}};st.unticked=1;b.click();return {{code:'waiting'}};",
+if(locked(m[0])||locked(b))return {{code:'original_locked'}};st.unticked=1;st.box=b;b.click();return {{code:'waiting'}};",
         helpers = helpers(),
         matcher = matcher(place),
     ))
@@ -336,7 +390,7 @@ pub fn reload_script() -> String {
 pub fn new_place_ticks_script(place: &PlaceKey, text: &str, resume_id: &str) -> String {
     wrap(&format!(
         "{helpers}{matcher}{ticks}if(onList()){{if(cards().length===0)return {{code:'waiting'}};if(st.opened)return {{code:'waiting'}};\
-var m=matches(norm({text}).slice(0,KEY));if(m.length!==1)return {{code:'new_place_not_found'}};\
+var m=saved({text});if(m.length!==1)return {{code:'new_place_not_found'}};\
 var pen=m[0].querySelector('[data-qa=\"'+{card}+'-edit\"]');if(!pen)return {{code:'new_place_not_found'}};\
 st.opened=1;pen.click();return {{code:'waiting'}};}}\
 if(!/^\\/profile\\/edit\\/experience\\/\\d+\\/?$/.test(location.pathname))return {{code:'form_missing'}};\
@@ -356,10 +410,14 @@ pub fn read_back_script(place: &PlaceKey, text: &str, end_year: Option<&str>) ->
     wrap(&format!(
         "{helpers}{matcher}if(!onList())return {{code:'editor_missing'}};if(cards().length===0)return {{code:'waiting'}};\
 var ticked=function(list){{return list.some(function(c){{var b=cardBox(c);return !!(b&&b.checked);}});}};\
-var mine=matches(norm({text}).slice(0,KEY));var Y={year};\
+var mine=saved({text});var Y={year};\
 var ends=Y===null||mine.some(function(c){{var p=inCard(c,'position-period-subtitle');\
 return p.indexOf(Y)>=0&&p.indexOf('настоящ')<0;}});\
-return {{code:'read',added:ticked(mine),originalTicked:was?ticked(matches(was)):true,endKept:ends}};",
+var isOn=function(c){{var b=cardBox(c);return !!(b&&b.checked);}};\
+var at=mine.filter(isOn).map(function(c){{return inCard(c,'position-period-subtitle');}})[0];\
+var twins=cards().filter(function(c){{return same(c,'')&&isOn(c)&&inCard(c,'position-period-subtitle')===at;}});\
+return {{code:'read',added:ticked(mine),originalTicked:was?ticked(matches(was)):true,endKept:ends,\
+single:twins.length<2}};",
         helpers = helpers(),
         matcher = matcher(place),
         text = literal(text),

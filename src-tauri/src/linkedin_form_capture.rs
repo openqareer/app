@@ -213,7 +213,10 @@ async fn run(app: &AppHandle, flag: &Path) -> Result<(), &'static str> {
         session_key: None,
         background: true,
     };
-    if !open_session_window(app, &request, None).await.opened {
+    if !open_session_window(app, &request, crate::session_proxy(app, &request.url).await)
+        .await
+        .opened
+    {
         return Err("not_opened");
     }
     let window = app.get_webview(label).ok_or("session_closed")?;

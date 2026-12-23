@@ -1,3 +1,6 @@
+import type { CabinetLanguage } from '../../../shared/i18n/language';
+import { systemLanguagesHeader } from '../i18n/systemLanguages';
+import { apiMessages } from './apiMessages';
 import { shareInFlight } from './shareInFlight';
 import type { ProfileItemOperation, ProfileItemSection } from '../../../shared/profileItemRevision';
 import type { ExperienceRevisionField } from '../../../shared/experienceRevisionField';
@@ -7,11 +10,7 @@ export type { CoachTurnStage, CoachTurnSubject };
 import type { ResumeDraft } from '../../../server/domain/resumeDraft';
 import type { ProposedRole } from '../../../shared/roleProposals';
 import type { CareerStrategy } from '../../../shared/careerStrategy';
-import type {
-  WorkFamilyCode,
-  WorkPreferenceResult,
-  WorkPreferenceTask,
-} from '../../../shared/workPreferences';
+import type { WorkFamilyCode, WorkPreferenceResult, WorkPreferenceTask } from '../../../shared/workPreferences';
 import type {
   VacancyApplication,
   VacancyApplicationSnapshot,
@@ -80,6 +79,8 @@ export interface AuthUser {
   candidateId: string | null;
   /** B649: что включено этому аккаунту; старый сервер поля не присылает. */
   features?: AuthUserFeatures;
+  /** B845: язык интерфейса; поля нет, пока выбор языка аккаунту не открыт. */
+  interfaceLanguage?: CabinetLanguage;
   sessionToken?: string;
   emailVerified?: boolean;
   emailVerificationEmailSent?: boolean;
@@ -91,6 +92,8 @@ export type CandidateConnection = {
   available: boolean;
   capabilities: Array<'lite_identity' | 'profile_read' | 'resume_read'>;
   importsCareerHistory: boolean;
+  /** B845: `false` — площадку этому человеку не предлагаем (hh.ru вне России и СНГ). */
+  offered?: false;
 } & (
   | { status: 'disconnected' }
   | { status: 'imported'; importedAt: string }
@@ -449,7 +452,7 @@ export async function getSession(signal?: AbortSignal): Promise<AuthUser | null>
  */
 export class TwoFactorRequiredError extends Error {
   constructor(readonly challenge: string) {
-    super('Введите код из приложения-аутентификатора.');
+    super(apiMessages().twoFactorCode);
     this.name = 'TwoFactorRequiredError';
   }
 }
@@ -490,9 +493,10 @@ export async function register(input: {
   /** Which published pack the candidate accepted on screen (B173). */
   legalConsent: { versionId: string };
 }): Promise<AuthUser> {
+  const languages = await systemLanguagesHeader();
   const response = await apiFetch('/api/v1/auth/register', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...clientDeviceHeader() },
+    headers: { 'Content-Type': 'application/json', ...clientDeviceHeader(), ...languages },
     body: JSON.stringify(input),
     signal: AbortSignal.timeout(AUTH_REQUEST_TIMEOUT_MS),
   });
@@ -858,7 +862,7 @@ export async function getRoleHypotheses(
   }
   const envelope = (await response.json()) as { data?: unknown; meta?: { reason?: unknown } };
   if (!Array.isArray(envelope.data)) {
-    throw new CoachApiErrorClass('Ответ сервиса не разобран.', 'malformed_response', false);
+    throw new CoachApiErrorClass(apiMessages().unparsed, 'malformed_response', false);
   }
   if (typeof envelope.meta?.reason === 'string') onReason?.(envelope.meta.reason);
   return envelope.data as ProposedRole[];

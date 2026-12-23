@@ -1,3 +1,5 @@
+import { t } from '../../shared/i18n/t';
+import { joinSplitListItems } from '../connectors/feedText';
 import { vacancyBrief } from '../domain/vacancyBrief';
 import { roleTitleRu } from '../vacancies/roleTitleRu';
 import { loadDetailText } from './vacancyDetailText';
@@ -53,7 +55,9 @@ type Handler = (deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) =
 const SUBSCRIPTION_NOT_FOUND = {
   status: 404,
   code: 'vacancy_subscription_not_found',
-  message: 'Поисковое направление не найдено.',
+  get message() {
+    return t('Поисковое направление не найдено.');
+  },
 } as const;
 
 const handleHhMarket: Handler = async ({ searchVacancies }, request, reply) => {
@@ -74,7 +78,7 @@ const handleHhMarket: Handler = async ({ searchVacancies }, request, reply) => {
         request,
         502,
         'market_source_official_access_required',
-        'hh.ru закрыл поиск вакансий без авторизации. Пока официальный доступ не получен, выборку с hh.ru продукт не показывает.',
+        t('hh.ru закрыл поиск вакансий без авторизации. Пока официальный доступ не получен, выборку с hh.ru продукт не показывает.'),
         // Retrying a closed door changes nothing; only official access does.
         false,
       );
@@ -84,7 +88,7 @@ const handleHhMarket: Handler = async ({ searchVacancies }, request, reply) => {
       request,
       502,
       'market_source_unavailable',
-      'hh.ru не вернул выборку. Попробуйте позже или добавьте вакансию вручную.',
+      t('hh.ru не вернул выборку. Попробуйте позже или добавьте вакансию вручную.'),
       true,
     );
   }
@@ -352,7 +356,7 @@ const handleChooseStrategy: Handler = async (deps, request, reply) => {
       request,
       409,
       'candidate_profile_unconfirmed',
-      'Пока профиль не подтверждён, выбирать роль не из чего.',
+      t('Пока профиль не подтверждён, выбирать роль не из чего.'),
       false,
     );
   }
@@ -377,7 +381,7 @@ const handleChooseStrategy: Handler = async (deps, request, reply) => {
       request,
       400,
       'strategy_reason_required',
-      'Смена роли обнуляет накопленную воронку — назовите причину, чтобы она осталась в истории.',
+      t('Смена роли обнуляет накопленную воронку — назовите причину, чтобы она осталась в истории.'),
       false,
     );
   }
@@ -672,9 +676,9 @@ const handleVacancyDetail: Handler = async (deps, request, reply) => {
   const full = loaded.vacancy ?? multiSourceEngine.getVacancy?.(sourceId);
   if (!cluster && !full) {
     if (multiSourceEngine.isKnownVacancyGone(clusterId)) {
-      return sendError(reply, request, 410, 'vacancy_gone', 'Вакансия снята с площадки.', false);
+      return sendError(reply, request, 410, 'vacancy_gone', t('Вакансия снята с площадки.'), false);
     }
-    return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
+    return sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена.'), false);
   }
   const sourceDescriptions = (loaded.standIn ? [] : [full?.fullDescription, full?.description])
     .map((value) => value?.trim() ?? '')
@@ -688,7 +692,7 @@ const handleVacancyDetail: Handler = async (deps, request, reply) => {
   return {
     data: {
       id: clusterId,
-      description: description || clusterSummary,
+      description: joinSplitListItems(description || clusterSummary),
       // B446-g4: страница подборки обрезает выжимку ради веса — карточка берёт её здесь.
       summary: clusterSummary,
       truncated,

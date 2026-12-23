@@ -1,9 +1,18 @@
+import { interfaceLocale, t } from '../../../../../shared/i18n/t';
 import './bar.css';
 import type { ReactNode } from 'react';
 import type { RoleTitlesRu } from '../../career/roleLabel';
 import { Icon } from '../../kit';
 import type { MoneyCurrency } from '../format';
-import { currencySymbol, dateLabel, formatLabel, hasChosen, type ListFilters } from './filterModel';
+import { placeLabel } from '../../../i18n/placeLabel';
+import {
+  REMOTE_LOCATION,
+  currencySymbol,
+  dateLabel,
+  formatLabel,
+  hasChosen,
+  type ListFilters,
+} from './filterModel';
 import { RelocationHelpChip } from './relocationCondition';
 import { inline } from './wideModel';
 
@@ -23,20 +32,25 @@ export interface WideBarProps {
   readonly tail?: ReactNode;
 }
 
-const WHERE_WORDS = { ru: 'в России', remote: 'удалённо', abroad: 'за рубежом' } as const;
+const WHERE_WORDS = { ru: t('в России'), remote: t('удалённо'), abroad: t('за рубежом') } as const;
+
+const REMOTE_WORDS = { ru: t('удалённо из России'), any: t('удалённо из любой страны') } as const;
 
 /** «Москва, удалённо из России» — всё, что выбрано в «Где работать». */
 export function whereLabel(filters: ListFilters): string {
-  const remote = filters.where?.includes('remote') || filters.locations.includes('Удалённо');
-  const from = filters.remoteFrom === 'ru' ? ' из России' : filters.remoteFrom === 'any' ? ' из любой страны' : '';
+  const remote = filters.where?.includes('remote') || filters.locations.includes(REMOTE_LOCATION);
   const parts = [
-    ...filters.locations.filter((place) => place !== 'Удалённо'),
+    ...filters.locations.filter((place) => place !== REMOTE_LOCATION).map(placeLabel),
     ...(filters.where ?? []).filter((id) => id !== 'remote').map((id) => WHERE_WORDS[id]),
-    ...(remote || from ? [`${WHERE_WORDS.remote}${from}`] : []),
-    ...(filters.reloc ? ['с переездом'] : []),
+    ...(filters.remoteFrom
+      ? [REMOTE_WORDS[filters.remoteFrom]]
+      : remote
+        ? [WHERE_WORDS.remote]
+        : []),
+    ...(filters.reloc ? [t('с переездом')] : []),
   ];
   const text = parts.join(', ');
-  return text ? text[0]!.toLocaleUpperCase('ru-RU') + text.slice(1) : '';
+  return text ? text[0]!.toLocaleUpperCase(interfaceLocale()) + text.slice(1) : '';
 }
 
 const WEEK = '7';
@@ -53,37 +67,65 @@ function chosenChips(filters: ListFilters, currency: MoneyCurrency): readonly Ch
   if (filters.roles.length > 0) {
     chips.push({
       key: 'roles',
-      label: `Роли · ${filters.roles.length}`,
-      drop: 'Роли',
+      label: t('Роли · {count}', { count: filters.roles.length }),
+      drop: t('Роли'),
       without: { ...filters, roles: [] },
     });
   }
   const where = whereLabel(filters);
   if (where) {
     const without = { ...filters, locations: [], where: [], remoteFrom: undefined, reloc: false };
-    chips.push({ key: 'where', label: `Где: ${where}`, drop: 'Где', without });
+    chips.push({ key: 'where', label: t('Где: {where}', { where }), drop: t('Где'), without });
   }
   if (filters.formats.length > 0) {
-    const label = `Формат: ${filters.formats.map((id) => inline(formatLabel(id))).join(', ')}`;
-    chips.push({ key: 'formats', label, drop: 'Формат', without: { ...filters, formats: [] } });
+    const label = t('Формат: {formats}', {
+      formats: filters.formats.map((id) => inline(formatLabel(id))).join(', '),
+    });
+    chips.push({ key: 'formats', label, drop: t('Формат'), without: { ...filters, formats: [] } });
   }
   if (filters.moneyFrom !== null) {
-    const label = `От ${filters.moneyFrom} тыс. ${currencySymbol(currency)}`;
+    const label = t('От {thousands} тыс. {sign}', {
+      thousands: filters.moneyFrom,
+      sign: currencySymbol(currency),
+    });
     chips.push({ key: 'money', label, drop: label, without: { ...filters, moneyFrom: null } });
   }
   if (filters.date !== 'any' && filters.date !== WEEK) {
-    const label = `Дата: ${dateLabel(filters.date)}`;
+    const label = t('Дата: {dateLabel}', { dateLabel: dateLabel(filters.date) });
     chips.push({ key: 'date', label, drop: label, without: { ...filters, date: 'any' } });
   }
   if (filters.hideApplied) {
     chips.push({
       key: 'applied',
-      label: 'Без откликов',
-      drop: 'Без откликов',
+      label: t('Без откликов'),
+      drop: t('Без откликов'),
       without: { ...filters, hideApplied: false },
     });
   }
   return chips;
+}
+
+function ChosenChip(props: {
+  label: string;
+  drop: string;
+  onOpen: () => void;
+  onDrop: () => void;
+}) {
+  return (
+    <span className="vw-chip is-x">
+      <button type="button" aria-haspopup="dialog" onClick={props.onOpen}>
+        {props.label}
+      </button>
+      <button
+        className="vw-cx"
+        type="button"
+        aria-label={t('Убрать: {drop}', { drop: props.drop })}
+        onClick={props.onDrop}
+      >
+        <Icon name="close" />
+      </button>
+    </span>
+  );
 }
 
 /** Панель подборки (g14): «Все фильтры», чипы выбранного, «За неделю», «Сбросить всё». */
@@ -94,11 +136,11 @@ export function WideFiltersBar(props: WideBarProps) {
   const all = (
     <button className="vw-chip" type="button" aria-haspopup="dialog" aria-expanded={props.sheetOpen} onClick={props.onOpenSheet}>
       <Icon name="sliders" />
-      Все фильтры
+      {t('Все фильтры')}
     </button>
   );
   return (
-    <div className="vw-fbar" role="group" aria-label="Фильтры вакансий">
+    <div className="vw-fbar" role="group" aria-label={t('Фильтры вакансий')}>
       {linked ? null : all}
       {chosenChips(filters, props.currency).map((chip) =>
         linked ? (
@@ -107,24 +149,30 @@ export function WideFiltersBar(props: WideBarProps) {
             {chip.label}
           </button>
         ) : (
-          <span className="vw-chip is-x" key={chip.key}>
-            <button type="button" aria-haspopup="dialog" onClick={props.onOpenSheet}>
-              {chip.label}
-            </button>
-            <button className="vw-cx" type="button" aria-label={`Убрать: ${chip.drop}`} onClick={() => onChange(chip.without)}>
-              <Icon name="close" />
-            </button>
-          </span>
+          <ChosenChip
+            key={chip.key}
+            label={chip.label}
+            drop={chip.drop}
+            onOpen={props.onOpenSheet}
+            onDrop={() => onChange(chip.without)}
+          />
         ),
       )}
-      {props.onDropRelocationHelp ? <RelocationHelpChip onDrop={props.onDropRelocationHelp} /> : null}
-      <button className="vw-chip" type="button" aria-pressed={week} onClick={() => onChange({ ...filters, date: week ? 'any' : WEEK })}>
-        За неделю
+      {props.onDropRelocationHelp ? (
+        <RelocationHelpChip onDrop={props.onDropRelocationHelp} />
+      ) : null}
+      <button
+        className="vw-chip"
+        type="button"
+        aria-pressed={week}
+        onClick={() => onChange({ ...filters, date: week ? 'any' : WEEK })}
+      >
+        {t('За неделю')}
       </button>
       {linked ? all : null}
       {!linked && hasChosen(filters) ? (
         <button className="btn is-quiet" type="button" onClick={props.onReset}>
-          Сбросить всё
+          {t('Сбросить всё')}
         </button>
       ) : null}
       {props.tail ? <div className="vm-tail">{props.tail}</div> : null}

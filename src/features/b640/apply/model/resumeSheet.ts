@@ -56,8 +56,18 @@ function langOf(document: ResumeDocument, jobs: readonly BuilderJob[]): 'ru' | '
 }
 
 const EXTRA_TITLES = {
-  ru: { certificates: 'Сертификаты', courses: 'Курсы', projects: 'Проекты', native: 'родной' },
-  en: { certificates: 'Certifications', courses: 'Courses', projects: 'Projects', native: 'native' },
+  ru: {
+    certificates: 'Сертификаты',
+    courses: 'Курсы',
+    projects: 'Проекты',
+    native: 'родной',
+  },
+  en: {
+    certificates: 'Certifications',
+    courses: 'Courses',
+    projects: 'Projects',
+    native: 'native',
+  },
 } as const;
 
 type Lang = keyof typeof EXTRA_TITLES;

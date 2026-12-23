@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import {
   evaluateCareerGoalRisk,
   type CareerDiaryGoal,
@@ -40,14 +41,7 @@ const addDays = (iso: string, days: number): string =>
   new Date(Date.parse(`${iso}T00:00:00.000Z`) + days * DAY_MS).toISOString().slice(0, 10);
 
 export function peopleCount(count: number): string {
-  const tens = count % 100;
-  const ones = count % 10;
-  return `${count} ${ones >= 2 && ones <= 4 && (tens < 12 || tens > 14) ? 'человека' : 'человек'}`;
-}
-
-/** После «из»: «из 3 человек», «из 21 человека». */
-function ofPeople(count: number): string {
-  return `${count} ${count % 10 === 1 && count % 100 !== 11 ? 'человека' : 'человек'}`;
+  return t('{count, plural, one {# человек} few {# человека} many {# человек} other {# человека}}', { count });
 }
 
 const lowerFirst = (text: string): string => text.charAt(0).toLocaleLowerCase('ru-RU') + text.slice(1);
@@ -88,33 +82,35 @@ function facts(input: Day30Input, main: GoalTrack | null): CareerDiaryDay30Fact[
   const list: CareerDiaryDay30Fact[] = [];
   if (input.people && input.people.total > 0) {
     const met = metCount(input.people);
-    list.push({ area: 'team', label: 'Команда', value: `Встречи с ${met} из ${ofPeople(input.people.total)}` });
+    list.push({ area: 'team', label: t('Команда'), value: t('Встречи с {met} из {total, plural, one {# человека} few {# человек} many {# человек} other {# человека}}', { met, total: input.people.total }) });
   }
   if (main) {
     const unit = main.goal.unit ? ` ${main.goal.unit}` : '';
-    list.push({ area: 'result', label: 'Результат', value: `${main.goal.title}: ${String(startOf(main))} → ${String(latestOf(main)!.value)}${unit}` });
+    list.push({ area: 'result', label: t('Результат'), value: `${main.goal.title}: ${String(startOf(main))} → ${String(latestOf(main)!.value)}${unit}` });
   }
   const month = input.tasks.filter((task) => task.stage === 'days_1_30');
   if (month.length > 0) {
     const done = month.filter((task) => task.completed).length;
-    list.push({ area: 'plan', label: 'План', value: `Задачи первого месяца: ${done} из ${month.length}` });
+    list.push({ area: 'plan', label: t('План'), value: t('Задачи первого месяца: {done} из {total}', { done, total: month.length }) });
   }
   return list;
 }
 
 function signalOf(input: Day30Input, main: GoalTrack | null, dueOn: string): CareerDiaryDay30Check['signal'] {
-  if (main && riskOf(main, input.asOf) === 'at_risk') return { area: 'result', text: `${main.goal.title} отстаёт от плана` };
+  if (main && riskOf(main, input.asOf) === 'at_risk') return { area: 'result', text: t('{title} отстаёт от плана', { title: main.goal.title }) };
   if (input.people && input.people.withoutMeeting > 0) {
-    return { area: 'team', text: `Без встречи — ${peopleCount(input.people.withoutMeeting)}` };
+    return { area: 'team', text: t('Без встречи — {count, plural, one {# человек} few {# человека} many {# человек} other {# человека}}', { count: input.people.withoutMeeting }) };
   }
   const open = input.tasks.filter((task) => task.stage === 'days_1_30' && !task.completed).length;
-  return open > 0 && input.asOf > dueOn ? { area: 'plan', text: `Не закрыто задач первого месяца — ${open}` } : null;
+  return open > 0 && input.asOf > dueOn ? { area: 'plan', text: t('Не закрыто задач первого месяца — {count}', { count: open }) } : null;
 }
 
 /** В письме «первый месяц» уже назван во вступлении — строка плана его не повторяет. */
-function letterFact(fact: CareerDiaryDay30Fact): string {
-  const value = lowerFirst(fact.value);
-  return fact.area === 'plan' ? value.replace(' первого месяца', '') : value;
+function letterFact(fact: CareerDiaryDay30Fact, tasks: Day30Input['tasks']): string {
+  if (fact.area !== 'plan') return lowerFirst(fact.value);
+  const month = tasks.filter((task) => task.stage === 'days_1_30');
+  const done = month.filter((task) => task.completed).length;
+  return t('задачи: {done} из {total}', { done, total: month.length });
 }
 
 /** Свод первого месяца: команда, результат, план, один сигнал и черновик письма руководителю. */
@@ -123,14 +119,14 @@ export function buildDay30Check(input: Day30Input): CareerDiaryDay30Check {
   const main = mainGoal(input.goals);
   const list = facts(input, main);
   const signal = signalOf(input, main, dueOn);
-  const summary = list.length > 0 ? `Подвожу итоги первого месяца: ${list.map(letterFact).join('; ')}. ` : '';
-  const ask = signal ? `Нужен ваш совет: ${lowerFirst(signal.text)}. ` : '';
+  const summary = list.length > 0 ? `${t('Подвожу итоги первого месяца: {facts}.', { facts: list.map((fact) => letterFact(fact, input.tasks)).join('; ') })} ` : '';
+  const ask = signal ? `${t('Нужен ваш совет: {signal}.', { signal: lowerFirst(signal.text) })} ` : '';
   return {
     workplaceId: input.workplace.id,
     dueOn,
     facts: list,
     signal,
-    letter: `30 минут на этой неделе? ${summary}${ask}Как вы оцениваете мой старт?`,
+    letter: `${t('30 минут на этой неделе?')} ${summary}${ask}${t('Как вы оцениваете мой старт?')}`,
     sentOn: input.sentOn,
   };
 }
@@ -138,13 +134,13 @@ export function buildDay30Check(input: Day30Input): CareerDiaryDay30Check {
 function itemOf(track: GoalTrack, asOf: string): CareerDiaryResultItem {
   const latest = latestOf(track);
   const { goal } = track;
-  if (!latest) return { goalId: goal.id, title: goal.title, line: 'замеров нет', status: 'open' };
+  if (!latest) return { goalId: goal.id, title: goal.title, line: t('замеров нет'), status: 'open' };
   const unit = goal.unit ? ` ${goal.unit}` : '';
-  const line = `с ${String(startOf(track))} до ${String(latest.value)}${unit}`;
+  const line = t('с {from} до {to}', { from: String(startOf(track)), to: `${String(latest.value)}${unit}` });
   const risk = riskOf(track, asOf);
   if (risk === 'achieved') return { goalId: goal.id, title: goal.title, line, status: 'done' };
   const status = risk === 'at_risk' ? 'behind' : 'open';
-  return { goalId: goal.id, title: goal.title, line: `${line}, цель — ${String(goal.targetValue)}`, status };
+  return { goalId: goal.id, title: goal.title, line: t('{line}, цель — {target}', { line, target: String(goal.targetValue) }), status };
 }
 
 /** Итоги 90 дней из целей и замеров и два текста без цифр работодателя. */
@@ -157,15 +153,19 @@ export function buildResults90(input: PlaceInput): CareerDiaryResults90 {
   // «в работе» — все недостигнутые, и отстающие, и идущие по плану.
   const behind = items.length - done.length;
   const titles = done.map((item) => lowerFirst(withoutEmployerFigures(item.title))).filter(Boolean);
-  const progress = `${done.length} из ${items.length} целей достигнуто${behind > 0 ? `, ${behind} в работе` : ''}`;
+  const counts = { done: done.length, total: items.length, behind };
+  const progress =
+    behind > 0
+      ? t('За 90 дней {done} из {total} целей достигнуто, {behind} в работе.', counts)
+      : t('За 90 дней {done} из {total} целей достигнуто.', counts);
   return {
     workplaceId: input.workplace.id,
     periodFrom: input.workplace.startDate,
     periodTo,
     items,
-    resumeText: titles.length > 0 ? `${input.workplace.title}: за первые 90 дней — ${titles.join(', ')}.` : null,
+    resumeText: titles.length > 0 ? t('{title}: за первые 90 дней — {results}.', { title: input.workplace.title, results: titles.join(', ') }) : null,
     talkText: items.length > 0
-      ? `За 90 дней ${progress}. Прошу зафиксировать критерии итоговой оценки и обсудить ожидания на следующий квартал.`
+      ? `${progress} ${t('Прошу зафиксировать критерии итоговой оценки и обсудить ожидания на следующий квартал.')}`
       : null,
   };
 }

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import {
   PEOPLE_CADENCES,
@@ -8,17 +9,16 @@ import {
 import { Button } from '../kit/Button';
 import { Dialog } from '../kit/Dialog';
 import { StatusLine } from '../kit/ResultLine';
-import { peopleCount } from './adaptationModel';
 import { Field } from './StartPlan';
 
 export const CADENCE: Readonly<Record<CareerDiaryPeopleCadence, string>> = {
-  weekly: 'раз в неделю',
-  biweekly: 'раз в 2 недели',
-  monthly: 'раз в месяц',
-  on_demand: 'по запросу',
+  weekly: t('раз в неделю'),
+  biweekly: t('раз в 2 недели'),
+  monthly: t('раз в месяц'),
+  on_demand: t('по запросу'),
 };
-const GROUPS = ['Руководитель', 'Команда', 'Соседние команды'];
-const BLANK: CareerDiaryPersonInput = { name: '', role: '', group: 'Команда', cadence: 'biweekly', headcount: 1, lastMetOn: null };
+const GROUPS = [t('Руководитель'), t('Команда'), t('Соседние команды')];
+const BLANK: CareerDiaryPersonInput = { name: '', role: '', group: t('Команда'), cadence: 'biweekly', headcount: 1, lastMetOn: null };
 
 /** Ожидание, ошибка и закрытие окна вокруг сохранения. */
 function useSave(onClose: () => void) {
@@ -42,7 +42,7 @@ function useSave(onClose: () => void) {
 function CadenceSelect({ value, onChange }: { readonly value: CareerDiaryPeopleCadence; readonly onChange: (value: CareerDiaryPeopleCadence) => void }) {
   return (
     <div className="gb-f">
-      <label htmlFor="pp-cadence">Как часто встречаться</label>
+      <label htmlFor="pp-cadence">{t('Как часто встречаться')}</label>
       <select id="pp-cadence" value={value} onChange={(event) => onChange(event.currentTarget.value as CareerDiaryPeopleCadence)}>
         {PEOPLE_CADENCES.map((cadence) => (
           <option key={cadence} value={cadence}>{CADENCE[cadence]}</option>
@@ -60,18 +60,18 @@ function PersonFields({ draft, set, groups, error }: {
 }) {
   return (
     <>
-      <Field id="pp-name" label="Имя" value={draft.name} placeholder="Например: Илья" error={error} onChange={(name) => set({ name })} />
-      <Field id="pp-role" label="Роль" value={draft.role} placeholder="Например: ведущий разработчик" onChange={(role) => set({ role })} />
+      <Field id="pp-name" label={t('Имя')} value={draft.name} placeholder={t('Например: Илья')} error={error} onChange={(name) => set({ name })} />
+      <Field id="pp-role" label={t('Роль')} value={draft.role} placeholder={t('Например: ведущий разработчик')} onChange={(role) => set({ role })} />
       <div className="gb-f">
-        <label htmlFor="pp-group">Группа</label>
+        <label htmlFor="pp-group">{t('Группа')}</label>
         <input id="pp-group" list="pp-groups" maxLength={80} value={draft.group} onChange={(event) => set({ group: event.currentTarget.value })} />
         <datalist id="pp-groups">
           {[...new Set([...GROUPS, ...groups])].map((group) => <option key={group} value={group} />)}
         </datalist>
       </div>
       <CadenceSelect value={draft.cadence} onChange={(cadence) => set({ cadence })} />
-      <Field id="pp-count" label="Сколько человек" value={String(draft.headcount)} onChange={(value) => set({ headcount: Math.max(1, Math.min(500, Number(value.replace(/\D/gu, '')) || 1)) })} />
-      <Field id="pp-met" label="Последняя встреча" type="date" value={draft.lastMetOn ?? ''} onChange={(value) => set({ lastMetOn: value || null })} />
+      <Field id="pp-count" label={t('Сколько человек')} value={String(draft.headcount)} onChange={(value) => set({ headcount: Math.max(1, Math.min(500, Number(value.replace(/\D/gu, '')) || 1)) })} />
+      <Field id="pp-met" label={t('Последняя встреча')} type="date" value={draft.lastMetOn ?? ''} onChange={(value) => set({ lastMetOn: value || null })} />
     </>
   );
 }
@@ -97,30 +97,30 @@ export function PersonDialog({ person, groups, onClose, onSave, onRemove }: {
   const set = (patch: Partial<CareerDiaryPersonInput>) => setDraft({ ...draft, ...patch });
   function save() {
     const named = draft.headcount > 1 || draft.name.trim() || draft.role.trim();
-    setError(named ? undefined : 'Напишите имя или роль');
+    setError(named ? undefined : t('Напишите имя или роль'));
     if (named && draft.group.trim()) void run(() => onSave({ ...draft, group: draft.group.trim() }));
   }
   const footer = confirm && onRemove ? (
     <>
-      <Button variant="primary" icon="trash" busy={busy} onClick={() => void run(onRemove)}>Удалить</Button>
-      <Button onClick={() => setConfirm(false)}>Отмена</Button>
+      <Button variant="primary" icon="trash" busy={busy} onClick={() => void run(onRemove)}>{t('Удалить')}</Button>
+      <Button onClick={() => setConfirm(false)}>{t('Отмена')}</Button>
     </>
   ) : (
     <>
-      <Button variant="primary" icon="check" busy={busy} onClick={save}>Сохранить</Button>
-      {onRemove ? <Button icon="trash" onClick={() => setConfirm(true)}>Удалить</Button> : <Button onClick={onClose}>Отмена</Button>}
+      <Button variant="primary" icon="check" busy={busy} onClick={save}>{t('Сохранить')}</Button>
+      {onRemove ? <Button icon="trash" onClick={() => setConfirm(true)}>{t('Удалить')}</Button> : <Button onClick={onClose}>{t('Отмена')}</Button>}
     </>
   );
   return (
-    <Dialog open onClose={onClose} title={person ? 'Человек на карте' : 'Новый человек'} footer={footer}>
-      {confirm ? <p>Удалить с карты? Назначенная встреча уйдёт из плана.</p> : <PersonFields draft={draft} set={set} groups={groups} error={error} />}
-      {failed ? <StatusLine state="err" text="Не сохранилось, попробуйте ещё раз" /> : null}
+    <Dialog open onClose={onClose} title={person ? t('Человек на карте') : t('Новый человек')} footer={footer}>
+      {confirm ? <p>{t('Удалить с карты? Назначенная встреча уйдёт из плана.')}</p> : <PersonFields draft={draft} set={set} groups={groups} error={error} />}
+      {failed ? <StatusLine state="err" text={t('Не сохранилось, попробуйте ещё раз')} /> : null}
     </Dialog>
   );
 }
 
 export function personName(person: CareerDiaryPersonView): string {
-  return person.name || person.role || `Ещё ${peopleCount(person.headcount)}`;
+  return person.name || person.role || t('Ещё {count, plural, one {# человек} few {# человека} many {# человек} other {# человека}}', { count: person.headcount });
 }
 
 /** «Назначить встречу»: кому и когда; встреча попадает в план. */
@@ -137,26 +137,26 @@ export function MeetingDialog({ people, chosen, onClose, onSave }: {
   const [error, setError] = useState<string | undefined>();
   const { busy, failed, run } = useSave(onClose);
   function save() {
-    setError(date ? undefined : 'Укажите день');
+    setError(date ? undefined : t('Укажите день'));
     if (date && personId) void run(() => onSave(personId, date, topic));
   }
   const footer = (
     <>
-      <Button variant="primary" icon="calendar" busy={busy} onClick={save}>Назначить</Button>
-      <Button onClick={onClose}>Отмена</Button>
+      <Button variant="primary" icon="calendar" busy={busy} onClick={save}>{t('Назначить')}</Button>
+      <Button onClick={onClose}>{t('Отмена')}</Button>
     </>
   );
   return (
-    <Dialog open onClose={onClose} title="Назначить встречу" footer={footer}>
+    <Dialog open onClose={onClose} title={t('Назначить встречу')} footer={footer}>
       <div className="gb-f">
-        <label htmlFor="mt-person">С кем</label>
+        <label htmlFor="mt-person">{t('С кем')}</label>
         <select id="mt-person" value={personId} onChange={(event) => setPersonId(event.currentTarget.value)}>
           {people.map((person) => <option key={person.id} value={person.id}>{personName(person)}</option>)}
         </select>
       </div>
-      <Field id="mt-date" label="Когда" type="date" value={date} error={error} onChange={setDate} />
-      <Field id="mt-topic" label="Тема" value={topic} placeholder="Например: цели года" onChange={setTopic} />
-      {failed ? <StatusLine state="err" text="Встреча не назначилась, попробуйте ещё раз" /> : null}
+      <Field id="mt-date" label={t('Когда')} type="date" value={date} error={error} onChange={setDate} />
+      <Field id="mt-topic" label={t('Тема')} value={topic} placeholder={t('Например: цели года')} onChange={setTopic} />
+      {failed ? <StatusLine state="err" text={t('Встреча не назначилась, попробуйте ещё раз')} /> : null}
     </Dialog>
   );
 }

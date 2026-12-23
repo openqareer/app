@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { publicEmployerName } from '../../shared/privateEmployer';
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -14,7 +15,8 @@ import {
   SqliteManualApplyRepository,
   type StoredManualApply,
 } from '../candidate/sqliteManualApplyRepository';
-import { candidateFlagLookup } from '../candidate/hhRaiseQueue';
+import { userDirectoryFor } from '../auth/userDirectory';
+import { candidateFlagsFor } from '../candidate/hhRaiseQueue';
 import { SqliteQuestionnaireRepository } from '../candidate/sqliteQuestionnaireRepository';
 import { knownAnswers, skillYearAnswers, standardQuestions } from '../domain/manualApplyQuestions';
 import { profileWorkplaces } from '../candidate/profileWorkplaces';
@@ -38,7 +40,7 @@ import { prepareLetterResume } from './letterApprovalResume';
 import { poolReader, questionnaireView, type Signed } from './questionnaireRoutes';
 import { refuseWhenSent } from './sentApplicationGuard';
 import type { ResumeEditDeps } from './resumeEditRoutes';
-import { releaseTariffQuota, requireTariffQuota } from './tariffQuotaGuard';
+import { prepareTariffQuota, releaseTariffQuota } from './tariffQuotaGuard';
 
 /**
  * B787: очередь «отправить вручную». Письмо, резюме и ответы собираются в фоне при постановке;
@@ -63,7 +65,7 @@ type Bound = ResumeEditDeps & {
   readonly writeLetter: QueuedLetterWriter;
   readonly inFlight: Map<string, Promise<void>>;
   /** B649: фоновая задача кандидата без флага нового кабинета не берёт. */
-  readonly isFlagged: (candidateId: string) => boolean;
+  readonly flagsFor: (candidateIds: readonly string[]) => Promise<(candidateId: string) => boolean>;
 };
 /** Фону нужен только журнал запроса. */
 type LogContext = Pick<FastifyRequest, 'log'>;
@@ -92,6 +94,15 @@ const enqueueSchema = z
   })
   .strict();
 
+/** Дата отправки, которую назвала площадка: отклик ушёл раньше, чем о нём узнали. */
+const sentSchema = z.object({ appliedAt: z.string().datetime().optional() });
+
+/** Нечитаемая дата или дата из будущего — отмечаем нынешним временем. */
+function sentAt(body: unknown, now = Date.now()): string {
+  const given = sentSchema.safeParse(body ?? {}).data?.appliedAt;
+  return given && Date.parse(given) <= now ? given : new Date(now).toISOString();
+}
+
 type Who = Omit<Signed, 'vacancyId'>;
 
 /** `requireCabinetB640` отклоняет и изменяющий запрос с чужого origin. */
@@ -103,7 +114,7 @@ async function signed(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   return {
@@ -121,27 +132,36 @@ async function prepareQuestions(
   candidateId: string,
   item: StoredManualApply,
 ): Promise<void> {
-  const { vacancyId } = item;
   // Анкету hh.ru присылает приложение; прочитанную раньше не трогаем. У письма и Telegram
   // формы нет — спрашивать нечего.
   const noForm = item.host === 'hh.ru' || item.reason === 'email' || item.reason === 'telegram';
-  if (deps.forms.get(candidateId, vacancyId) || noForm) return;
+  if (!noForm) await prepareFormAnswers(deps, deps.forms, candidateId, item);
+}
+
+/** Вопросы формы и известные ответы; прочитанную раньше анкету не трогает. Нужны и автоотклику (B922). */
+export async function prepareFormAnswers(
+  deps: RouteDeps,
+  forms: SqliteQuestionnaireRepository,
+  candidateId: string,
+  { vacancyId, url }: { readonly vacancyId: string; readonly url: string },
+): Promise<void> {
+  if (forms.get(candidateId, vacancyId)) return;
   const source = await poolReader(deps)(vacancyId);
   const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId);
   const skills = cluster?.skills ?? [];
   const questions =
     source?.questions ??
     standardQuestions({ vacancyId, skills, location: cluster?.canonicalLocation });
-  if (deps.forms.get(candidateId, vacancyId)) return;
-  deps.forms.saveQuestions(candidateId, vacancyId, {
+  if (forms.get(candidateId, vacancyId)) return;
+  forms.saveQuestions(candidateId, vacancyId, {
     questions,
-    formUrl: manualApplyUrl(item.url),
+    formUrl: manualApplyUrl(url),
     readAt: new Date().toISOString(),
   });
   const places = profileWorkplaces(deps.candidateStore.getSnapshot(candidateId));
-  const previous = deps.forms.exportAll(candidateId).flatMap((form) => form.answers);
+  const previous = forms.exportAll(candidateId).flatMap((form) => form.answers);
   const answers = knownAnswers(questions, previous, skillYearAnswers(skills, places, new Date()));
-  if (answers.length > 0) deps.forms.saveAnswers(candidateId, vacancyId, answers);
+  if (answers.length > 0) forms.saveAnswers(candidateId, vacancyId, answers);
 }
 
 /** Резюме под вакансию заранее; не собралось — письмо и ответы всё равно готовятся. */
@@ -155,7 +175,7 @@ async function prepareResume(
   if (!cluster || appliesOnHh(deps, candidateId, vacancyId, cluster)) return;
   try {
     const choices = await prepareVacancyLang(deps, candidateId, cluster);
-    prepareLetterResume(deps, candidateId, cluster, choices);
+    await prepareLetterResume(deps, candidateId, cluster, choices);
   } catch (error) {
     request.log.warn({ err: error, vacancyId }, 'manual-apply-resume-failed');
   }
@@ -235,9 +255,10 @@ function startPreparing(
 }
 
 /** Фоновый такт: сбор, прерванный перезапуском, продолжается без участия кандидата. */
-export function resumeStalled(deps: Bound, request: LogContext, now: number): void {
+export async function resumeStalled(deps: Bound, request: LogContext, now: number): Promise<void> {
   const before = new Date(now - STALE_MS).toISOString();
-  const stale = deps.queue.listStale(before, MAX_ATTEMPTS, TICK_LIMIT, deps.isFlagged);
+  const flagged = await deps.flagsFor(deps.queue.staleCandidateIds(before, MAX_ATTEMPTS));
+  const stale = deps.queue.listStale(before, MAX_ATTEMPTS, TICK_LIMIT, flagged);
   for (const { candidateId, item } of stale) {
     if (deps.inFlight.has(flightKey(candidateId, item.vacancyId))) continue;
     if (item.attempts >= MAX_ATTEMPTS) giveUp(deps, request, candidateId, item.vacancyId);
@@ -246,12 +267,15 @@ export function resumeStalled(deps: Bound, request: LogContext, now: number): vo
 }
 
 function startTick(app: FastifyInstance, deps: Bound): void {
+  let running = false;
   const timer = setInterval(() => {
-    try {
-      resumeStalled(deps, app, Date.now());
-    } catch (error) {
-      app.log.warn({ err: error }, 'manual-apply-tick-failed');
-    }
+    if (running) return;
+    running = true;
+    void resumeStalled(deps, app, Date.now())
+      .catch((error: unknown) => app.log.warn({ err: error }, 'manual-apply-tick-failed'))
+      .finally(() => {
+        running = false;
+      });
   }, TICK_MS);
   timer.unref();
   app.addHook('onClose', async () => clearInterval(timer));
@@ -302,7 +326,7 @@ const listQueue: Handler = async (deps, request, reply) => {
 };
 
 const notFound = (request: FastifyRequest, reply: FastifyReply) =>
-  sendError(reply, request, 404, 'manual_application_not_found', 'Отклик не найден.', false);
+  sendError(reply, request, 404, 'manual_application_not_found', t('Отклик не найден.'), false);
 
 function openItem(
   deps: Bound,
@@ -372,7 +396,7 @@ const enqueue: Handler = async (deps, request, reply) => {
       request,
       400,
       'invalid_manual_application',
-      'Проверьте вакансию.',
+      t('Проверьте вакансию.'),
       false,
     );
   }
@@ -382,7 +406,7 @@ const enqueue: Handler = async (deps, request, reply) => {
       request,
       409,
       'hh_apply_in_progress',
-      'Отклик уже отправляется через hh.ru.',
+      t('Отклик уже отправляется через hh.ru.'),
       false,
     );
   }
@@ -397,9 +421,11 @@ async function enqueueVacancy(
   { vacancyId, reason, host }: z.infer<typeof enqueueSchema>,
 ) {
   const { candidateId } = who;
+  // Тариф читаем до проверок: от `refuseWhenSent` и предела MAX_OPEN до `enqueue` `await` нет.
+  const quota = await prepareTariffQuota(deps, candidateId);
   const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId);
   if (!cluster)
-    return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
+    return sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена.'), false);
   if (refuseWhenSent(deps, request, reply, candidateId, vacancyId)) return reply;
   const known = deps.queue.get(candidateId, vacancyId);
   const facts = vacancyFacts(cluster, reason, host);
@@ -409,19 +435,20 @@ async function enqueueVacancy(
       request,
       409,
       'manual_queue_full',
-      'Сначала отправьте отклики из очереди.',
+      t('Сначала отправьте отклики из очереди.'),
       false,
     );
   }
   const application = savedApplication(deps, candidateId, vacancyId, facts, known);
   if (application.stage !== 'saved') {
-    return sendError(reply, request, 409, 'already_applied', 'Отклик уже отправлен.', false, undefined, {
+    // prettier-ignore
+    return sendError(reply, request, 409, 'already_applied', t('Отклик уже отправлен.'), false, undefined, {
       applicationId: application.id,
     });
   }
   if (
     !known?.prepared &&
-    !requireTariffQuota(deps, request, reply, candidateId, 'applications', vacancyId)
+    !quota.consume(request, reply, 'applications', vacancyId)
   ) {
     return reply;
   }
@@ -447,12 +474,13 @@ const markSent: Handler = async (deps, request, reply) => {
   if (!item) return notFound(request, reply);
   const { vacancyId, title, company, url, source } = item;
   const vacancy = { title, company, url, source };
+  const at = sentAt(request.body);
   deps.candidateStore.recordVacancyApplication(candidateId, {
+    appliedAt: at,
     clusterId: vacancyId,
     status: 'applied',
     vacancy: snapshotWithDescription(deps.multiSourceEngine, vacancyId, vacancy) ?? vacancy,
   });
-  const at = new Date().toISOString();
   deps.forms.markSubmitted(candidateId, vacancyId, at);
   deps.queue.close(candidateId, vacancyId, 'sent', at);
   return { data: { applicationId: item.applicationId }, meta: { requestId: request.id } };
@@ -474,6 +502,24 @@ const skip: Handler = async (deps, request, reply) => {
   return { data: { applicationId: item.applicationId }, meta: { requestId: request.id } };
 };
 
+/**
+ * B868: окно LinkedIn в приложении показало, что вакансия не принимает отклики. Сервер сам
+ * эту страницу не читает, поэтому верит приложению только про отклик самого кандидата.
+ */
+const markClosed: Handler = async (deps, request, reply) => {
+  const who = await signed(deps, request, reply);
+  if (!who) return reply;
+  const item = openItem(deps, request, who.candidateId);
+  if (!item || !isLinkedinPosting(item.url)) return notFound(request, reply);
+  deps.candidateStore.archiveClosedVacancy(who.candidateId, item.applicationId);
+  deps.queue.close(who.candidateId, item.vacancyId, 'skipped', new Date().toISOString());
+  return { data: { applicationId: item.applicationId }, meta: { requestId: request.id } };
+};
+
+function isLinkedinPosting(url: string): boolean {
+  return /^https:\/\/([a-z0-9-]+\.)?linkedin\.com\/jobs\//iu.test(url);
+}
+
 export function registerManualApplyRoutes(
   app: FastifyInstance,
   deps: ResumeEditDeps,
@@ -491,7 +537,7 @@ export function registerManualApplyRoutes(
     forms: new SqliteQuestionnaireRepository(database, key),
     writeLetter,
     inFlight: new Map(),
-    isFlagged: (candidateId) => candidateFlagLookup(database, deps.config)(candidateId),
+    flagsFor: (ids) => candidateFlagsFor(userDirectoryFor(deps.config, database), deps.config, ids),
   };
   const write = { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } };
   startTick(app, bound);
@@ -500,6 +546,7 @@ export function registerManualApplyRoutes(
   app.get(`${BASE}/:id`, withDeps(bound, readItem));
   app.post(`${BASE}/:id/sent`, write, withDeps(bound, markSent));
   app.post(`${BASE}/:id/skip`, write, withDeps(bound, skip));
+  app.post(`${BASE}/:id/closed`, write, withDeps(bound, markClosed));
   app.addHook('onClose', async () => {
     await Promise.allSettled(bound.inFlight.values());
     bound.hh.close();

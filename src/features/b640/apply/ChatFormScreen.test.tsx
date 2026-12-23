@@ -134,7 +134,7 @@ describe('B807: o04t — анкета из чата hh.ru', () => {
     api.getChatQuestionnaire.mockResolvedValue({ ...FORM, state: 'none', questions: [], total: 0 });
     view = mount(<ChatFormScreen applicationId="a1" />);
     await flush();
-    expect(view.container.textContent).toContain('Анкеты в чате hh.ru пока нет');
+    expect(view.container.textContent).toContain('В чате hh.ru нет анкеты');
     expect(view.container.textContent).toContain('Открыть: отклик');
   });
 });

@@ -105,7 +105,12 @@ export class ApplicationTrackerController {
     return this.transaction(() => {
       const stored = this.legacyApplications.record(candidateId, input);
       if (input.status === 'applied') {
-        this.applications.recordLegacyApplied(candidateId, input.clusterId, input.vacancy);
+        this.applications.recordLegacyApplied(
+          candidateId,
+          input.clusterId,
+          input.vacancy,
+          input.appliedAt,
+        );
       }
       return stored;
     });
@@ -171,6 +176,19 @@ export class ApplicationTrackerController {
   ): ApplicationView {
     const restored = this.applications.restoreFromArchive(candidateId, applicationId, expectedVersion);
     return this.toView(restored, { archiveStaleDays });
+  }
+
+  /** B868: the candidate's own app read «вакансия закрыта» on the posting itself. */
+  archiveClosedVacancy(candidateId: string, applicationId: string): void {
+    const application = this.mustGetOwn(candidateId, applicationId);
+    const vacancy = application.vacancy;
+    if (!vacancy?.url) return;
+    this.applications.archiveClosedVacancy(candidateId, application, {
+      kind: 'archived_marker',
+      sourceId: vacancy.source,
+      vacancyUrl: vacancy.url,
+      observedAt: new Date().toISOString(),
+    });
   }
 
   recordEvent(

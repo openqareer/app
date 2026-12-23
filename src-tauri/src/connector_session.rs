@@ -6,9 +6,12 @@
 //! the main window is declared in `tauri.conf.json`, so WKWebView/WebView2
 //! silently refuse the request and no window ever appears (B149).
 
-use crate::linkedin_read_guard::{is_detail_page, is_people_search_page, LinkedInReadGuardState};
+use crate::hh_page_state::HH_PAGE_STATE;
+use crate::linkedin_read_guard::{
+    is_detail_page, is_job_view_page, is_people_search_page, LinkedInReadGuardState,
+};
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs::{create_dir_all, remove_dir_all, symlink_metadata};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -116,7 +119,11 @@ pub struct PoolSessionCookie {
 /// is hidden again. `is_visible` would not do, a minimised window or a hidden
 /// application answers `false` while the person is still signing in.
 #[derive(Default)]
-pub struct SessionWindowsOnScreen(Mutex<HashSet<String>>);
+pub struct SessionWindowsOnScreen(
+    Mutex<HashSet<String>>,
+    /// Labels of windows built with a proxy, and which one.
+    Mutex<HashMap<String, Url>>,
+);
 
 impl SessionWindowsOnScreen {
     fn set(&self, label: &str, shown: bool) {
@@ -134,6 +141,31 @@ impl SessionWindowsOnScreen {
             .unwrap_or_else(|poison| poison.into_inner())
             .contains(label)
     }
+
+    /// A webview keeps the proxy it was built with for its whole life.
+    fn set_route(&self, label: &str, proxy: Option<&Url>) {
+        let mut routes = self.1.lock().unwrap_or_else(|poison| poison.into_inner());
+        match proxy {
+            Some(proxy) => routes.insert(label.to_string(), proxy.clone()),
+            None => routes.remove(label),
+        };
+    }
+
+    fn route_differs(&self, label: &str, proxy: Option<&Url>) -> bool {
+        self.1
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .get(label)
+            != proxy
+    }
+}
+
+/// The candidate's window exists but was built for another route (B868).
+pub(crate) fn session_route_is_stale(app: &AppHandle, label: &str, proxy: Option<&Url>) -> bool {
+    app.get_webview(label).is_some()
+        && app
+            .state::<SessionWindowsOnScreen>()
+            .route_differs(label, proxy)
 }
 
 /// Whether a person was shown this window and it was not hidden since.
@@ -764,6 +796,17 @@ pub async fn open_session_window(
         };
     }
 
+    if session_route_is_stale(app, &label, proxy_url.as_ref())
+        && !(close_session_window_by_label(app, &label)
+            && await_managed_window_closed(app, &label).await)
+    {
+        return SessionWindowReport {
+            opened: false,
+            label: label.to_string(),
+            reason: Some("window_close_failed".to_string()),
+        };
+    }
+
     if let Some(existing) = app.get_webview(&label) {
         if !existing.url().is_ok_and(|current| current == url) {
             if request.platform == "linkedin" && request.session_key.is_none() {
@@ -893,6 +936,8 @@ pub async fn open_session_window(
         };
     }
 
+    app.state::<SessionWindowsOnScreen>()
+        .set_route(&label, proxy_url.as_ref());
     if let Some(proxy) = proxy_url {
         builder = builder.proxy_url(proxy);
     }
@@ -1118,6 +1163,7 @@ async fn open_hidden_session_window(app: &AppHandle, platform: &str, label: &str
         return false;
     };
     let allowed = platform.to_string();
+    app.state::<SessionWindowsOnScreen>().set_route(label, None);
     let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::External(url))
         .title(format!("OpenQareer · {}", platform_name(platform)))
         .data_directory(data_directory)
@@ -1519,7 +1565,7 @@ fn pick_linkedin_srcset_variant(srcset: &str) -> Option<String> {
 /// `data-qa`/`class`/resume-href rule; LinkedIn additionally keeps a small,
 /// tested allowlist the extractor needs (id/componentkey/data-testid/
 /// aria-hidden/href/img src+srcset) per architecture.md §3.
-fn page_sanitize_script(platform: &str) -> String {
+pub(crate) fn page_sanitize_script(platform: &str) -> String {
     let linkedin_read = if platform == "linkedin" {
         "const id=node.getAttribute('id');\
 const componentkey=node.getAttribute('componentkey');\
@@ -1577,14 +1623,8 @@ if(/^\\/resume\\/[A-Za-z0-9_-]+$/u.test(parsed.pathname)){node.setAttribute('hre
 }catch(e){}}"
             .to_string()
     };
-    // hh.ru keeps the page state (the list of responses and their chat ids) in
-    // a `<template>` under `<body>`, outside `<main>`; cloning `main` alone
-    // dropped it and the in-app chat reading found nothing (B795).
     let hh_state = if platform == "hh" {
-        "if(location.hostname==='hh.ru'&&location.pathname.indexOf('/applicant/negotiations')===0){\
-const state=document.getElementById('HH-Lux-InitialState');\
-if(state){root.appendChild(state.cloneNode(true));}}\
-"
+        HH_PAGE_STATE
     } else {
         ""
     };
@@ -1919,7 +1959,8 @@ fn search_page_entry_refused(platform: &str, path: &str) -> bool {
 
 /// The candidate's LinkedIn session is paced here, not only in the web layer
 /// (B266 security WARN); see `linkedin_read_guard`. People search runs on its
-/// own budget with a jittered 20–40 s gap (B561).
+/// own budget with a jittered 20–40 s gap (B561), a vacancy the candidate
+/// applies to on another (B868).
 fn admit_linkedin_read(app: &AppHandle, path: &str) -> Result<Duration, String> {
     let state = app.state::<LinkedInReadGuardState>();
     let mut guard = state
@@ -1929,6 +1970,8 @@ fn admit_linkedin_read(app: &AppHandle, path: &str) -> Result<Duration, String> 
     let now = std::time::Instant::now();
     let admitted = if is_people_search_page(path) {
         guard.admit_search(now, Duration::from_millis(clock_seed() % 20_001))
+    } else if is_job_view_page(path) {
+        guard.admit_job(now)
     } else {
         guard.admit(now, is_detail_page(path))
     };
@@ -1974,6 +2017,10 @@ async fn read_page(
         .ok_or_else(|| "session_window_missing".to_string())?;
     if request.platform == "linkedin" && request.session_key.is_none() {
         tokio::time::sleep(admit_linkedin_read(app, url.path())?).await;
+        // B922: the candidate may have opened the window during the pause.
+        if request.background && is_session_window_on_screen(app, "linkedin") {
+            return Err("session_window_in_use".to_string());
+        }
     }
 
     // LinkedIn rewrites the query and trailing slash of a page it just
@@ -2107,9 +2154,10 @@ async fn read_page(
         }
     }
 
+    let mut read_to_end = true;
     if request.platform == "hh" && url_is_resume(&requested_url) {
         if on_resume_page(&window) {
-            await_hh_resume(app, request, &window).await;
+            read_to_end = await_hh_resume(app, request, &window).await;
         }
         expand_hh_resume(&window).await;
     }
@@ -2118,6 +2166,7 @@ async fn read_page(
         serde_json::from_str::<String>(&body_json)
             .map_err(|error| format!("body_shape: {error}"))?,
     )?;
+    let body = mark_cut_short(body, read_to_end);
     let final_url = match read_document_state(&window).await {
         Ok(state) => state.href,
         Err(_) => window.url().map(|url| url.to_string()).unwrap_or_default(),
@@ -2151,27 +2200,60 @@ enum HhResumeReady {
     Empty,
 }
 
+fn hh_resume_field(state: &str, key: char) -> u32 {
+    state
+        .split('_')
+        .find_map(|part| part.strip_prefix(key)?.parse::<u32>().ok())
+        .unwrap_or(0)
+}
+
+fn hh_resume_has_experience(state: &str) -> bool {
+    (hh_resume_field(state, 'c') > 0 && hh_resume_field(state, 's') > 0)
+        || hh_resume_field(state, 'l') > 0
+}
+
 /// `c2_s5_a1_l0_w920_e1`: experience is drawn and the page is scrolled to its end.
 fn hh_resume_ready(state: &str, previous: Option<&str>) -> HhResumeReady {
-    let field = |key: char| {
-        state
-            .split('_')
-            .find_map(|part| part.strip_prefix(key)?.parse::<u32>().ok())
-            .unwrap_or(0)
-    };
-    let experience = (field('c') > 0 && field('s') > 0) || field('l') > 0;
-    if !experience {
-        return if field('a') > 0 {
+    if !hh_resume_has_experience(state) {
+        return if hh_resume_field(state, 'a') > 0 {
             HhResumeReady::Waiting
         } else {
             HhResumeReady::Empty
         };
     }
     // Two equal reads at the end: nothing more is being drawn.
-    if field('e') > 0 && previous == Some(state) {
+    if hh_resume_field(state, 'e') > 0 && previous == Some(state) {
         HhResumeReady::Ready
     } else {
         HhResumeReady::Waiting
+    }
+}
+
+/// The journal line for a wait that ran out. «No experience» is said only of a page
+/// seen to its end; otherwise places may simply not be drawn yet.
+fn hh_resume_timeout_code(state: &str) -> &'static str {
+    if hh_resume_ready(state, None) == HhResumeReady::Empty {
+        "resume_not_rendered"
+    } else if !hh_resume_has_experience(state) && hh_resume_field(state, 'e') > 0 {
+        "resume_no_experience"
+    } else {
+        "resume_not_read_to_end"
+    }
+}
+
+/// Tells the parser the wait ran out before the end of the page: what is below may not
+/// be drawn, so such a read must not replace a filled profile (hhResumeParser.ts).
+const HH_CUT_SHORT_MARK: &str = r#"<pre data-qa="oq-resume-cut-short"></pre>"#;
+
+fn hh_resume_read_to_end(state: &str) -> bool {
+    hh_resume_field(state, 'e') > 0
+}
+
+fn mark_cut_short(body: String, read_to_end: bool) -> String {
+    if read_to_end || body.is_empty() {
+        body
+    } else {
+        body + HH_CUT_SHORT_MARK
     }
 }
 
@@ -2184,28 +2266,29 @@ fn on_resume_page(window: &Webview) -> bool {
 
 /// Waits for the experience cards. After the timeout the page is read as it is: the
 /// screen refuses a resume without experience, and a captcha page stays recognisable.
-async fn await_hh_resume(app: &AppHandle, request: &SessionWindowRequest, window: &Webview) {
+/// The journal tells a resume without experience from a page not read to its end.
+/// Returns whether the page was seen to its end.
+async fn await_hh_resume(
+    app: &AppHandle,
+    request: &SessionWindowRequest,
+    window: &Webview,
+) -> bool {
     let started = std::time::Instant::now();
     let mut previous: Option<String> = None;
-    let mut last = HhResumeReady::Empty;
     loop {
         if let Ok(raw) = eval_json(window, HH_RESUME_READY_SCRIPT).await {
             let state = raw.trim().trim_matches('"').to_string();
-            last = hh_resume_ready(&state, previous.as_deref());
-            if last == HhResumeReady::Ready {
+            if hh_resume_ready(&state, previous.as_deref()) == HhResumeReady::Ready {
                 read_diagnostic(app, request, "resume_state", Some(&state));
-                return;
+                return true;
             }
             previous = Some(state);
         }
         if started.elapsed() >= HH_RESUME_READY_TIMEOUT {
             read_diagnostic(app, request, "resume_state", previous.as_deref());
-            let code = match last {
-                HhResumeReady::Empty => "resume_not_rendered",
-                _ => "resume_no_experience",
-            };
-            read_diagnostic(app, request, code, None);
-            return;
+            let state = previous.as_deref().unwrap_or("");
+            read_diagnostic(app, request, hh_resume_timeout_code(state), None);
+            return hh_resume_read_to_end(state);
         }
         tokio::time::sleep(PAGE_POLL_INTERVAL).await;
     }
@@ -2629,6 +2712,19 @@ mod tests {
         assert!(!shown.contains("connector-linkedin"));
         shown.set("connector-hh", false);
         assert!(!shown.contains("connector-hh"));
+    }
+
+    #[test]
+    fn a_window_built_without_the_route_is_rebuilt_once_it_is_up() {
+        let windows = SessionWindowsOnScreen::default();
+        let proxy = Url::parse("http://127.0.0.1:10886").expect("url");
+        windows.set_route("connector-linkedin", None);
+        assert!(!windows.route_differs("connector-linkedin", None));
+        assert!(windows.route_differs("connector-linkedin", Some(&proxy)));
+        windows.set_route("connector-linkedin", Some(&proxy));
+        assert!(!windows.route_differs("connector-linkedin", Some(&proxy)));
+        // The route went away: a window left pointing at it loads nothing.
+        assert!(windows.route_differs("connector-linkedin", None));
     }
 
     #[test]
@@ -3137,6 +3233,39 @@ https://media.licdn.com/dms/image/c 800w";
         assert_eq!(hh_resume_ready(empty, Some(empty)), HhResumeReady::Empty);
         assert_eq!(hh_resume_ready("failed", None), HhResumeReady::Empty);
         assert!(diagnostic_line(1, "hh-read", "resume_state", Some(done)).is_some());
+    }
+
+    #[test]
+    fn a_page_not_read_to_its_end_is_not_reported_as_having_no_experience() {
+        use super::{diagnostic_line, hh_resume_timeout_code};
+        // 22.12: three companies on the page, but the scroll did not reach its end.
+        let unread = "resume_not_read_to_end";
+        assert_eq!(hh_resume_timeout_code("c3_s3_a1_l0_w920_e0"), unread);
+        assert_eq!(hh_resume_timeout_code("c0_s0_a1_l0_w920_e0"), unread);
+        assert_eq!(
+            hh_resume_timeout_code("c0_s0_a1_l0_w920_e1"),
+            "resume_no_experience"
+        );
+        for nothing in ["c0_s0_a0_l0_w920_e1", "failed", ""] {
+            assert_eq!(hh_resume_timeout_code(nothing), "resume_not_rendered");
+        }
+        assert!(diagnostic_line(1, "hh-read", unread, None).is_some());
+    }
+
+    #[test]
+    fn a_read_that_stopped_short_of_the_page_end_is_marked_for_the_parser() {
+        use super::{hh_resume_read_to_end, mark_cut_short};
+        assert!(hh_resume_read_to_end("c3_s3_a1_l0_w920_e1"));
+        for short in ["c3_s3_a1_l0_w920_e0", "failed", ""] {
+            assert!(!hh_resume_read_to_end(short), "{short}");
+        }
+        let body = || "<main></main>".to_string();
+        assert_eq!(
+            mark_cut_short(body(), false),
+            r#"<main></main><pre data-qa="oq-resume-cut-short"></pre>"#
+        );
+        assert_eq!(mark_cut_short(body(), true), body());
+        assert_eq!(mark_cut_short(String::new(), false), "");
     }
 
     #[test]

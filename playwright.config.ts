@@ -1,12 +1,11 @@
 import os from 'node:os';
 import { defineConfig, devices } from '@playwright/test';
 import { quarantinePattern, readQuarantine } from './scripts/flaky-quarantine.mjs';
-import { acquireTestLock } from './scripts/lib/test-lock.mjs';
+import { enterQueue } from './scripts/lib/machine-queue.mjs';
 
-// Один Playwright на машину: остальные worktree ждут очереди. Берёт только
-// главный процесс раннера; воркеры и webServer видят OQ_LOCK_HELD.
-if (!process.env.TEST_WORKER_INDEX && acquireTestLock().acquired)
-  process.env.OQ_LOCK_HELD = String(process.pid);
+// B915: браузерные тесты — тяжёлый прогон. Берёт только главный процесс раннера;
+// воркеры и webServer наследуют OQ_QUEUE_HELD.
+if (!process.env.TEST_WORKER_INDEX) enterQueue('heavy', { label: 'playwright' });
 
 // Параллельные агенты в разных worktree задают свой порт, чтобы не делить превью.
 const port = Number(process.env.E2E_PORT ?? 4173);
@@ -28,6 +27,30 @@ const workers =
 
 // B851: карантин флаков (e2e/quarantine.json) действует только в CI; локально тесты запускаются.
 const quarantined = process.env.CI ? quarantinePattern(readQuarantine()) : null;
+
+/** B845: английские проходы кабинета ещё раз по-немецки — самые длинные подписи ловит проверка обрезки. */
+const GERMAN = {
+  testMatch: '**/b640/*-english.spec.ts',
+  testIgnore: '**/shell-english.spec.ts',
+  metadata: { language: 'de' },
+};
+const GERMAN_PROJECTS = [
+  {
+    ...GERMAN,
+    name: 'desktop-1440-de',
+    use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+  },
+  {
+    ...GERMAN,
+    name: 'mobile-390-de',
+    use: {
+      ...devices['Desktop Chrome'],
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    },
+  },
+];
 
 export default defineConfig({
   testDir: './e2e',
@@ -55,12 +78,15 @@ export default defineConfig({
           },
         }
       : {}),
+    // B845: хром Playwright по умолчанию en-US, а интерфейс выбирает язык по браузеру.
+    locale: 'ru-RU',
     baseURL: `http://127.0.0.1:${port}`,
     reducedMotion: 'reduce',
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
   projects: [
+    ...(webkitOnly ? [] : GERMAN_PROJECTS),
     {
       name: 'desktop-1440',
       use: {

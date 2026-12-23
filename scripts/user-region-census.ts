@@ -7,6 +7,7 @@ import { sqliteCities } from '../server/vacancies/vacancyCountry/sqliteCities';
 import { emailDomainOf, profileCountryOf } from '../server/auth/userRegion/userRegionSignals';
 import type { RegionSignals } from '../shared/userRegionScale';
 import { censusOf, maskedCensus } from './userRegionCensus';
+import { requireSqliteUsers } from './requireSqliteUsers.mjs';
 
 /**
  * B861, шаг 4: сколько учёток попадут в ru и eu. Только чтение (база открывается readOnly),
@@ -49,6 +50,7 @@ const path =
   process.env.OPENQAREER_DATABASE_PATH ??
   (existsSync(HOST_DATABASE_PATH) ? HOST_DATABASE_PATH : undefined);
 if (!path) throw new Error('usage: user-region-census [database path]; or OPENQAREER_DATABASE_PATH from the environment');
+requireSqliteUsers();
 const database = new DatabaseSync(path, { readOnly: true });
 const resumes = new SqliteResumeRepository(database, new SealedText(keyFromEnvironment()));
 const census = censusOf(accounts(database, resumes));

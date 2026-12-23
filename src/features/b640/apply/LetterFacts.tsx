@@ -1,7 +1,10 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useState } from 'react';
+import { isStructuredRecordStatement } from '../../../../shared/profileRecord';
 import { apiErrorMessage } from '../../coach/apiClient';
 import { getCandidate } from '../../coach/candidateSnapshotApi';
 import { changeMemory, type CandidateMemory } from '../../coach/coachApi';
+import { PROFILE_CHANGED } from '../profile/profileChanged';
 import { useAsync } from '../responses/data/useAsync';
 import { Button, Icon } from '../kit';
 
@@ -29,17 +32,17 @@ function FactEditor({ fact, busy, onSave, onCancel }: {
   return (
     <span className="ap-fact-t">
       <textarea
-        aria-label="Исправленный факт"
+        aria-label={t('Исправленный факт')}
         value={text}
         rows={3}
         onChange={(event) => setText(event.currentTarget.value)}
       />
       <span className="ap-fact-acts">
         <Button size="sm" busy={busy} disabled={!text.trim()} onClick={() => onSave(text.trim())}>
-          Сохранить
+          {t('Сохранить')}
         </Button>
         <Button size="sm" variant="quiet" onClick={onCancel}>
-          Отмена
+          {t('Отмена')}
         </Button>
       </span>
     </span>
@@ -73,15 +76,15 @@ function Fact({ fact, onChange }: FactProps) {
             // Слово видно в карточке сайта компании (g06s); в ячейках его заменяет значок.
             <span className="ap-fact-ok">
               <Icon name="check" />
-              верно
+              {t('верно')}
             </span>
           ) : (
             <span className="ap-fact-acts">
               <Button size="sm" busy={busy} onClick={() => void save(null)}>
-                Верно
+                {t('Верно')}
               </Button>
               <Button size="sm" variant="quiet" onClick={() => setEditing(true)}>
-                Исправить
+                {t('Исправить')}
               </Button>
             </span>
           )}
@@ -93,12 +96,12 @@ function Fact({ fact, onChange }: FactProps) {
 
 function LoadFailed({ text, onRetry }: { readonly text: string; readonly onRetry: () => void }) {
   return (
-    <section className="ap-grp" aria-label="Проверьте факты">
+    <section className="ap-grp" aria-label={t('Проверьте факты')}>
       <p className="ap-note" role="alert">
         {text}
       </p>
       <Button size="sm" icon="repeat" onClick={onRetry}>
-        Повторить
+        {t('Повторить')}
       </Button>
     </section>
   );
@@ -117,9 +120,11 @@ function useFactChange(reload: () => void) {
       );
       if (statement !== null) setCorrected(true);
       reload();
+      // Резюме на этом же экране и плашка разбора зависят от принятых фактов (B845).
+      window.dispatchEvent(new Event(PROFILE_CHANGED));
       return true;
     } catch (reason) {
-      setError(apiErrorMessage(reason, 'Не получилось сохранить. Повторите.'));
+      setError(apiErrorMessage(reason, t('Не получилось сохранить. Повторите.')));
       return false;
     }
   };
@@ -129,10 +134,13 @@ function useFactChange(reload: () => void) {
 /** «Проверьте факты»: на чём построено письмо; непроверенное подтверждают или правят здесь же. */
 export function LetterFacts({ ids, onRebuild }: LetterFactsProps) {
   const load = useCallback(() => getCandidate(), []);
-  const { state, reload } = useAsync(load, 'Факты не загрузились.');
+  const { state, reload } = useAsync(load, t('Факты не загрузились.'));
   const { error, corrected, change } = useFactChange(reload);
   const memory = state.data?.memory ?? [];
-  const facts = ids.flatMap((id) => memory.filter((item) => item.id === id));
+  // B869: запись о месте работы — не утверждение, проверять в ней нечего.
+  const facts = ids
+    .flatMap((id) => memory.filter((item) => item.id === id))
+    .filter((item) => !isStructuredRecordStatement(item.statement));
   if (state.status === 'error' && ids.length > 0 && facts.length === 0) {
     return <LoadFailed text={state.error} onRetry={reload} />;
   }
@@ -140,7 +148,7 @@ export function LetterFacts({ ids, onRebuild }: LetterFactsProps) {
   return (
     <section className="ap-grp" aria-labelledby="ap-facts">
       <h2 id="ap-facts" className="ap-gh">
-        Проверьте факты
+        {t('Проверьте факты')}
       </h2>
       <ul className="ap-list">
         {facts.map((fact) => (
@@ -154,7 +162,7 @@ export function LetterFacts({ ids, onRebuild }: LetterFactsProps) {
       ) : null}
       {corrected && onRebuild ? (
         <Button size="sm" icon="repeat" onClick={onRebuild}>
-          Пересобрать письмо
+          {t('Пересобрать письмо')}
         </Button>
       ) : null}
     </section>

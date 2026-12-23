@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { requireLinkedinPlan } from './tariffQuotaGuard';
 import { z } from 'zod';
@@ -32,7 +33,7 @@ const STORED_VARIANTS_MAX = MAX_TEXT_VARIANTS;
 const offerKey = z.string().regex(LINKEDIN_OFFER_KEY);
 const keySchema = z.object({ key: offerKey });
 const doneSchema = z.object({ keys: z.array(offerKey).min(1).max(60) }).strict();
-const LIMIT_TEXT = 'Других вариантов больше не будет.';
+const limitText = () => t('Других вариантов больше не будет.');
 const ok = (request: FastifyRequest, data: unknown) => ({ data, meta: { requestId: request.id } });
 
 async function candidateOf(
@@ -43,7 +44,7 @@ async function candidateOf(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (principal.candidate) return principal.candidate.id;
-  sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+  sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
   return null;
 }
 
@@ -101,7 +102,7 @@ function registerView(app: FastifyInstance, deps: RouteDeps, repo: LinkedinSecti
     const candidateId = await candidateOf(deps, request, reply);
     if (!candidateId) return reply;
     const body = doneSchema.safeParse(request.body);
-    if (!body.success) return sendError(reply, request, 400, 'invalid_offer', 'Не те предложения для отметки.', false);
+    if (!body.success) return sendError(reply, request, 400, 'invalid_offer', t('Не те предложения для отметки.'), false);
     // Чужие ключи не пишутся: отмечается только то, что у кандидата есть.
     const known = knownKeys(deps, candidateId);
     const keys = body.data.keys.filter((key) => known.has(key));
@@ -157,28 +158,28 @@ function registerVariant(app: FastifyInstance, deps: RouteDeps, repo: LinkedinSe
   app.post(`${BASE}/offers/:key/variant`, VARIANT_LIMIT, async (request, reply) => {
     const candidateId = await candidateOf(deps, request, reply);
     if (!candidateId) return reply;
-    if (!requireLinkedinPlan(deps, request, reply, candidateId)) return reply;
+    if (!await requireLinkedinPlan(deps, request, reply, candidateId)) return reply;
     const params = keySchema.safeParse(request.params);
-    if (!params.success) return sendError(reply, request, 400, 'invalid_offer', 'Нет такого предложения.', false);
+    if (!params.success) return sendError(reply, request, 400, 'invalid_offer', t('Нет такого предложения.'), false);
     const { key } = params.data;
-    if (!knownKeys(deps, candidateId).has(key)) return sendError(reply, request, 404, 'offer_not_found', 'Нет такого предложения.', false);
+    if (!knownKeys(deps, candidateId).has(key)) return sendError(reply, request, 404, 'offer_not_found', t('Нет такого предложения.'), false);
     if (failures.exhausted(candidateId)) {
-      return sendError(reply, request, 429, 'variant_attempts_exhausted', 'Не получилось предложить другой вариант. Попробуйте позже.', true);
+      return sendError(reply, request, 429, 'variant_attempts_exhausted', t('Не получилось предложить другой вариант. Попробуйте позже.'), true);
     }
     const lock = `${candidateId}:${key}`;
     if (inFlight.has(lock)) {
-      return sendError(reply, request, 409, 'variant_in_progress', 'Другой вариант уже готовится.', true);
+      return sendError(reply, request, 409, 'variant_in_progress', t('Другой вариант уже готовится.'), true);
     }
     const used = repo.getVariants(candidateId).get(key)?.length ?? 0;
-    if (used >= STORED_VARIANTS_MAX) return sendError(reply, request, 409, 'variant_limit_reached', LIMIT_TEXT, false);
+    if (used >= STORED_VARIANTS_MAX) return sendError(reply, request, 409, 'variant_limit_reached', limitText(), false);
     inFlight.add(lock);
     try {
       const result = await newVariant(deps, repo, candidateId, key, request.log);
       if ('offer' in result) return ok(request, result.offer);
-      if (result.error === 'missing') return sendError(reply, request, 404, 'offer_not_found', 'Нет такого предложения.', false);
-      if (result.error === 'limit') return sendError(reply, request, 409, 'variant_limit_reached', LIMIT_TEXT, false);
+      if (result.error === 'missing') return sendError(reply, request, 404, 'offer_not_found', t('Нет такого предложения.'), false);
+      if (result.error === 'limit') return sendError(reply, request, 409, 'variant_limit_reached', limitText(), false);
       failures.add(candidateId);
-      return sendError(reply, request, 503, 'variant_unavailable', 'Не получилось предложить другой вариант. Попробуйте ещё раз.', true);
+      return sendError(reply, request, 503, 'variant_unavailable', t('Не получилось предложить другой вариант. Попробуйте ещё раз.'), true);
     } finally {
       inFlight.delete(lock);
     }

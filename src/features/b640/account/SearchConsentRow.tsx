@@ -1,5 +1,6 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
-import { SEARCH_CONSENT_TEXT } from '../../../../shared/searchConsent';
+import { searchConsentText } from '../../../../shared/searchConsent';
 import { setSearchConsent } from '../../vacancies/recruiterContactsApi';
 import { Dialog } from '../kit/Dialog';
 import { Icon } from '../kit/Icon';
@@ -7,7 +8,7 @@ import { ConsentSwitch, ConsentTitle, useAction } from './consentParts';
 import { SEARCH_CONSENT_ROW } from './dataModel';
 import { ErrorLine } from './parts';
 
-const CONSENT_TEXT = <p className="c5-lead">{SEARCH_CONSENT_TEXT}</p>;
+const CONSENT_TEXT = <p className="c5-lead">{searchConsentText()}</p>;
 
 interface SearchConsentRowProps {
   /** null — согласие не прочиталось: строка остаётся с ошибкой и «Повторить». */
@@ -35,8 +36,8 @@ export function SearchConsentRow({ granted, onChanged }: SearchConsentRowProps) 
           doc={granted ? { title: SEARCH_CONSENT_ROW.title, body: CONSENT_TEXT } : undefined}
         />
         <span className="set-v">{SEARCH_CONSENT_ROW.line}</span>
-        {failed && !asking ? <ErrorLine text="Не сохранилось" /> : null}
-        {granted === null ? <ErrorLine text="Не загрузилось" onRetry={onChanged} /> : null}
+        {failed && !asking ? <ErrorLine text={t('Не сохранилось')} /> : null}
+        {granted === null ? <ErrorLine text={t('Не загрузилось')} onRetry={onChanged} /> : null}
       </div>
       {granted === null ? null : (
         <ConsentSwitch
@@ -48,7 +49,7 @@ export function SearchConsentRow({ granted, onChanged }: SearchConsentRowProps) 
       )}
       <Dialog open={asking} title={SEARCH_CONSENT_ROW.title} onClose={() => setAsking(false)}>
         {CONSENT_TEXT}
-        {failed ? <ErrorLine text="Согласие не сохранилось" /> : null}
+        {failed ? <ErrorLine text={t('Согласие не сохранилось')} /> : null}
         <div className="actions">
           <button
             className="btn is-primary"
@@ -58,10 +59,10 @@ export function SearchConsentRow({ granted, onChanged }: SearchConsentRowProps) 
             onClick={() => save(true)}
           >
             <Icon name="check" />
-            Дать согласие
+            {t('Дать согласие')}
           </button>
           <button className="btn" type="button" onClick={() => setAsking(false)}>
-            Отмена
+            {t('Отмена')}
           </button>
         </div>
       </Dialog>

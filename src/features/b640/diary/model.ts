@@ -1,3 +1,5 @@
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
+import { dayMonth, isRussianInterface } from '../../../../shared/i18n/dates';
 import {
   diaryWeekStart,
   shiftDiaryDate,
@@ -7,36 +9,6 @@ import {
 } from '../../../../shared/careerDiaryEntries';
 
 /** Модель экранов «Записи» и «Итог недели» (d00, d00d). */
-
-const MONTHS_SHORT = [
-  'янв',
-  'фев',
-  'мар',
-  'апр',
-  'мая',
-  'июн',
-  'июл',
-  'авг',
-  'сен',
-  'окт',
-  'ноя',
-  'дек',
-];
-const MONTHS_LONG = [
-  'января',
-  'февраля',
-  'марта',
-  'апреля',
-  'мая',
-  'июня',
-  'июля',
-  'августа',
-  'сентября',
-  'октября',
-  'ноября',
-  'декабря',
-];
-const WEEKDAYS = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 
 export interface KindView {
   readonly kind: CareerDiaryEntryKind;
@@ -49,42 +21,44 @@ export interface KindView {
 }
 
 export const KINDS: readonly KindView[] = [
-  { kind: 'result', chip: 'Результат', tag: 'результат', tagClass: 'tag ok' },
-  { kind: 'problem', chip: 'Проблема', tag: 'проблема', tagClass: 'tag part' },
-  { kind: 'meeting', chip: 'Встреча', tag: 'встреча', tagClass: 'tag ' },
-  { kind: 'note', chip: 'Заметка', tag: 'заметка', tagClass: 'tag miss' },
+  { kind: 'result', chip: t('Результат'), tag: t('результат'), tagClass: 'tag ok' },
+  { kind: 'problem', chip: t('Проблема'), tag: t('проблема'), tagClass: 'tag part' },
+  { kind: 'meeting', chip: t('Встреча'), tag: t('встреча'), tagClass: 'tag ' },
+  { kind: 'note', chip: t('Заметка'), tag: t('заметка'), tagClass: 'tag miss' },
 ];
 
 export function kindView(kind: CareerDiaryEntryKind): KindView {
   return KINDS.find((view) => view.kind === kind) ?? KINDS[3];
 }
 
-function parts(date: string): { day: number; month: number; year: number; weekday: number } {
+function parts(date: string): { day: number; month: number } {
   const time = Date.parse(`${date}T00:00:00.000Z`);
   const value = new Date(time);
   return {
     day: value.getUTCDate(),
     month: value.getUTCMonth(),
-    year: value.getUTCFullYear(),
-    weekday: value.getUTCDay(),
   };
 }
 
-/** «3 янв». */
+const utc = (date: string): Date => new Date(`${date}T00:00:00.000Z`);
+
+/** «3 янв»; на английском — «Jan 3». */
 export function shortDate(date: string): string {
-  const { day, month } = parts(date);
-  return `${day} ${MONTHS_SHORT[month]}`;
+  if (!isRussianInterface()) return dayMonth(utc(date), 'short', 'UTC');
+  const [day, month] = longDate(date).split(' ');
+  return `${day} ${month!.slice(0, 3)}`;
 }
 
 /** «30 декабря». */
 export function longDate(date: string): string {
-  const { day, month } = parts(date);
-  return `${day} ${MONTHS_LONG[month]}`;
+  return dayMonth(utc(date), 'long', 'UTC');
 }
 
 /** «Чт, 14 янв». */
 export function weekdayDate(date: string): string {
-  return `${WEEKDAYS[parts(date).weekday]}, ${shortDate(date)}`;
+  const day = new Intl.DateTimeFormat(interfaceLocale(), { weekday: 'short', timeZone: 'UTC' });
+  const name = day.format(utc(date));
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)}, ${shortDate(date)}`;
 }
 
 /** Последний день недели (воскресенье) по понедельнику. */
@@ -92,20 +66,26 @@ export function weekEnd(weekStart: string): string {
   return shiftDiaryDate(weekStart, 6) ?? weekStart;
 }
 
+function rangeText(weekStart: string, view: (date: string) => string): string {
+  const last = weekEnd(weekStart);
+  const [start, end] = [parts(weekStart), parts(last)];
+  if (start.month !== end.month)
+    return `${view(weekStart)} ${isRussianInterface() ? '—' : '–'} ${view(last)}`;
+  if (isRussianInterface()) return `${start.day}–${view(last)}`;
+  if (interfaceLocale().startsWith('en')) return `${view(weekStart)}–${end.day}`;
+  // Остальные языки ставят день перед месяцем: «21–27 dic», «21.–27. Dez.» — это знает Intl.
+  const range = new Intl.DateTimeFormat(interfaceLocale(), { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return range.formatRange(utc(weekStart), utc(last));
+}
+
 /** «21–27 дек» или «28 дек — 3 янв». */
 export function weekRange(weekStart: string): string {
-  const start = parts(weekStart);
-  const end = parts(weekEnd(weekStart));
-  if (start.month === end.month) return `${start.day}–${end.day} ${MONTHS_SHORT[end.month]}`;
-  return `${shortDate(weekStart)} — ${shortDate(weekEnd(weekStart))}`;
+  return rangeText(weekStart, shortDate);
 }
 
 /** «28 декабря — 3 января» для подзаголовка итога. */
 export function weekRangeLong(weekStart: string): string {
-  const start = parts(weekStart);
-  const end = parts(weekEnd(weekStart));
-  if (start.month === end.month) return `${start.day}–${end.day} ${MONTHS_LONG[end.month]}`;
-  return `${start.day} ${MONTHS_LONG[start.month]} — ${end.day} ${MONTHS_LONG[end.month]}`;
+  return rangeText(weekStart, longDate);
 }
 
 /** Сегодня по часам кандидата, `ГГГГ-ММ-ДД`. */
@@ -159,7 +139,7 @@ export function summaryHeadline(
     entries.find((entry) => summary.achievedEntryIds.includes(entry.id))?.text ??
     summary.achievedNotes[0] ??
     '';
-  return first ? `Итог недели: ${first}` : 'Итог недели подведён';
+  return first ? t('Итог недели: {first}', { first }) : t('Итог недели подведён');
 }
 
 /** Текст раскрытого итога: что получилось и что мешает. */
@@ -174,8 +154,8 @@ export function summaryBody(
     ...summary.achievedNotes,
   ];
   const lines: string[] = [];
-  if (achieved.length > 1) lines.push(`Помогло: ${achieved.slice(1).join(' ')}`);
-  if (summary.blockers.trim()) lines.push(`Мешает: ${summary.blockers.trim()}`);
+  if (achieved.length > 1) lines.push(t('Помогло: {text}', { text: achieved.slice(1).join(' ') }));
+  if (summary.blockers.trim()) lines.push(t('Мешает: {text}', { text: summary.blockers.trim() }));
   return lines.join(' ');
 }
 

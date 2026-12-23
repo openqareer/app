@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MobileSheet } from '../apply/MobileSheet';
@@ -9,7 +10,7 @@ import type { QuestionPosition } from './skillCheckModel';
 /* Блоки проверки навыков на 390 (макет career-skills). */
 
 export function ProgressHead({ position }: { readonly position: QuestionPosition }) {
-  const count = `Вопрос ${position.number} из ${position.total}`;
+  const count = t('Вопрос {number} из {total}', { number: position.number, total: position.total });
   return (
     <>
       <div className="skm-prog">
@@ -30,7 +31,7 @@ export function ProgressHead({ position }: { readonly position: QuestionPosition
 export function EvaluatingCard() {
   return (
     <div className="skm-card skm-wait" role="status" aria-busy="true">
-      <p>Оцениваем ответ</p>
+      <p>{t('Оцениваем ответ')}</p>
       <span aria-hidden="true" />
       <span aria-hidden="true" />
       <span aria-hidden="true" />
@@ -42,9 +43,9 @@ export function FailedCard(props: { readonly busy: boolean; readonly onRetry: ()
   return (
     <div className="skm-card skm-err" role="alert">
       <Icon name="warn" />
-      <p>Оценка не получилась.</p>
+      <p>{t('Оценка не получилась.')}</p>
       <Button busy={props.busy} onClick={props.onRetry}>
-        Повторить
+        {t('Повторить')}
       </Button>
     </div>
   );
@@ -105,7 +106,7 @@ export function LaterMenu(props: { readonly title: string; readonly onLater: () 
       <button
         className="icon-btn"
         type="button"
-        aria-label="Ещё"
+        aria-label={t('Ещё')}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
@@ -121,7 +122,7 @@ export function LaterMenu(props: { readonly title: string; readonly onLater: () 
       {open && active ? (
         <MobileSheet open title={props.title} onClose={() => setOpen(false)}>
           <button className="btn skm-sheet-row" type="button" onClick={props.onLater}>
-            Продолжить позже
+            {t('Продолжить позже')}
           </button>
         </MobileSheet>
       ) : null}

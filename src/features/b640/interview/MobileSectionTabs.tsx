@@ -16,5 +16,5 @@ export function MobileSectionTabs({ current }: { readonly current: 'i01' | 'o06'
     path: buildNodePath(tab.code, { ...tab.params }),
     current: tab.code === current,
   }));
-  return <SecTabs label={RESPONSES_TABS.label} tabs={tabs} />;
+  return <SecTabs set="responses" label={RESPONSES_TABS.label} tabs={tabs} />;
 }

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type {
   B640CompanyCity,
   B640CompanyItem,
@@ -35,7 +36,7 @@ export function relocationOf(
   );
   if (!claim) return null;
   const { sourceLabel, readAt } = claim.provenance;
-  return { sourceLabel: sourceLabel.trim() || 'реестр компаний', readAt: readAt || null };
+  return { sourceLabel: sourceLabel.trim() || t('реестр компаний'), readAt: readAt || null };
 }
 
 export function withRelocation(

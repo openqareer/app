@@ -1,8 +1,9 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
+import { applyPath, useApplyTarget } from './useApplyTarget';
 import type { SkipReasonId } from '../../../../../shared/skipReasons';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { Icon, Link, type IconName } from '../../kit';
-import { buildNodePath } from '../../routes';
 import { safeHttpUrl } from '../format';
 import { HIDE_REASONS } from '../skipApi';
 import { parseShortDate } from '../vacancyLinks';
@@ -15,7 +16,8 @@ export type MenuView = 'list' | 'hide' | 'applied';
 export interface RowMenuActions {
   readonly want: () => Promise<void>;
   readonly hide: (reason: SkipReasonId) => Promise<void>;
-  readonly applied: (occurredAt: string) => Promise<void>;
+  /** `vacancyId` — город, куда ушёл бы отклик (B879); без него — запись самой строки. */
+  readonly applied: (occurredAt: string, vacancyId?: string) => Promise<void>;
 }
 
 export interface RowMenuProps {
@@ -70,7 +72,12 @@ export function useMenuDismiss(dialog: RefObject<HTMLDivElement>, view: MenuView
 function Head({ id, title, onBack }: { id: string; title: string; onBack: () => void }) {
   return (
     <div className="va-m-h">
-      <button className="icon-btn" type="button" aria-label="Назад к действиям" onClick={onBack}>
+      <button
+        className="icon-btn"
+        type="button"
+        aria-label={t('Назад к действиям')}
+        onClick={onBack}
+      >
         <Icon name="left" />
       </button>
       <h4 className="va-m-t" id={id}>
@@ -86,7 +93,7 @@ export function ErrorLine({ text, onRetry }: { text: string; onRetry: () => void
       <Icon name="warn" />
       {text}
       <button className="row-act" type="button" onClick={onRetry}>
-        Повторить
+        {t('Повторить')}
       </button>
     </p>
   );
@@ -118,7 +125,7 @@ export function useRunner(): Runner {
     task()
       .catch((reason: unknown) => {
         if (!mounted.current) return;
-        setError(reason instanceof Error && reason.message ? reason.message : 'Не получилось');
+        setError(reason instanceof Error && reason.message ? reason.message : t('Не получилось'));
       })
       .finally(() => {
         if (mounted.current) setPending(false);
@@ -143,10 +150,11 @@ function ListView({ item, runner, actions, onView }: { item: MatchedVacancyItem;
   const [copied, setCopied] = useState(false);
   const wide = useWideList();
   const { cluster } = item;
+  const applyId = useApplyTarget(cluster);
   const href = safeHttpUrl(cluster.primaryUrl);
   const copy = () =>
     runner.run(async () => {
-      if (!href) throw new Error('У вакансии нет ссылки');
+      if (!href) throw new Error(t('У вакансии нет ссылки'));
       await navigator.clipboard.writeText(href);
       setCopied(true);
     });
@@ -155,9 +163,11 @@ function ListView({ item, runner, actions, onView }: { item: MatchedVacancyItem;
       <ul className="va-m-list">
         {/* B726: без компании отметить некого — как v04 без «О компании» (companyNodePath). */}
         {/* g14z: на широком экране «Хочу» живёт на странице компании, «Не подходит» — в раскрытой строке. */}
-        {!wide && companyNodePath(cluster.canonicalCompany) ? <MenuButton icon="building" label="Хочу в компанию" disabled={runner.pending} onClick={() => runner.run(actions.want)} /> : null}
-        <MenuButton icon="check" label="Уже откликнулись" go onClick={() => onView('applied')} />
-        <MenuButton icon="close" label="Не подходит" go cls="va-mi only-mob" onClick={() => onView('hide')} />
+        {!wide && companyNodePath(cluster.canonicalCompany) ? (
+          <MenuButton icon="building" label={t('Хочу в компанию')} disabled={runner.pending} onClick={() => runner.run(actions.want)} />
+        ) : null}
+        <MenuButton icon="check" label={t('Уже откликнулись')} go onClick={() => onView('applied')} />
+        <MenuButton icon="close" label={t('Не подходит')} go cls="va-mi only-mob" onClick={() => onView('hide')} />
         {href ? (
           <li>
             <a className="va-mi" href={href} target="_blank" rel="noopener noreferrer">
@@ -166,11 +176,17 @@ function ListView({ item, runner, actions, onView }: { item: MatchedVacancyItem;
             </a>
           </li>
         ) : null}
-        {href ? <MenuButton icon={copied ? 'check' : 'copy'} label={copied ? 'Ссылка скопирована' : 'Скопировать ссылку'} onClick={copy} /> : null}
+        {href ? (
+          <MenuButton
+            icon={copied ? 'check' : 'copy'}
+            label={copied ? t('Ссылка скопирована') : t('Скопировать ссылку')}
+            onClick={copy}
+          />
+        ) : null}
         <li>
-          <Link className="va-mi" to={buildNodePath('o02', { responseId: cluster.id })}>
+          <Link className="va-mi" to={applyPath(cluster, applyId)}>
             <Icon name="mail" />
-            Подготовить письмо
+            {t('Подготовить письмо')}
           </Link>
         </li>
       </ul>
@@ -181,10 +197,10 @@ function ListView({ item, runner, actions, onView }: { item: MatchedVacancyItem;
 
 /** Подписи причин на чипах макета g14z: те же причины, короче. */
 const SHORT_REASONS: Readonly<Record<string, string>> = {
-  company: 'Не та компания',
-  'comp-below': 'Мало денег',
-  'geo-format': 'Не те условия',
-  stale: 'Уже неактуально',
+  company: t('Не та компания'),
+  'comp-below': t('Мало денег'),
+  'geo-format': t('Не те условия'),
+  stale: t('Уже неактуально'),
 };
 
 function HideView({ uid, runner, actions, onBack }: { uid: string; runner: Runner; actions: RowMenuActions; onBack: () => void }) {
@@ -192,9 +208,13 @@ function HideView({ uid, runner, actions, onBack }: { uid: string; runner: Runne
   const wide = useWideList();
   return (
     <>
-      <Head id={`va-m-t-${uid}`} title={wide ? 'Почему не подходит?' : 'Не подходит'} onBack={onBack} />
+      <Head
+        id={`va-m-t-${uid}`}
+        title={wide ? t('Почему не подходит?') : t('Не подходит')}
+        onBack={onBack}
+      />
       <fieldset className="va-m-b">
-        <legend className="vh">Причина</legend>
+        <legend className="vh">{t('Причина')}</legend>
         <ul className="va-m-opts">
           {HIDE_REASONS.map((entry) => (
             <li key={entry.id}>
@@ -208,35 +228,52 @@ function HideView({ uid, runner, actions, onBack }: { uid: string; runner: Runne
       </fieldset>
       {runner.error ? <ErrorLine text={runner.error} onRetry={runner.retry} /> : null}
       <div className="va-m-foot">
-        <button className={wide ? 'btn is-line' : 'btn is-primary'} type="button" disabled={runner.pending} onClick={() => runner.run(() => actions.hide(reason))}>
-          {runner.pending ? 'Скрываем…' : wide ? 'Скрыть вакансию' : 'Скрыть'}
+        <button
+          className={wide ? 'btn is-line' : 'btn is-primary'}
+          type="button"
+          disabled={runner.pending}
+          onClick={() => runner.run(() => actions.hide(reason))}
+        >
+          {runner.pending ? t('Скрываем…') : wide ? t('Скрыть вакансию') : t('Скрыть')}
         </button>
       </div>
     </>
   );
 }
 
-function AppliedView({ uid, runner, actions, onBack }: { uid: string; runner: Runner; actions: RowMenuActions; onBack: () => void }) {
+function BadDate({ id }: { readonly id: string }) {
+  return (
+    <p className="va-err va-m-err" id={id} role="alert">
+      <Icon name="warn" />
+      {t('Нет такой даты')}
+    </p>
+  );
+}
+
+function AppliedView({ uid, runner, actions, cluster, onBack }: { uid: string; runner: Runner; actions: RowMenuActions; cluster: MatchedVacancyItem['cluster']; onBack: () => void }) {
+  const applyId = useApplyTarget(cluster);
   const [text, setText] = useState(todayField);
   const [badDate, setBadDate] = useState(false);
   const wide = useWideList();
   const save = () => {
     const iso = parseShortDate(text);
     setBadDate(iso === null);
-    if (iso !== null) runner.run(() => actions.applied(iso));
+    if (iso !== null) runner.run(() => actions.applied(iso, applyId));
   };
   return (
     <>
-      <Head id={`va-m-t-${uid}`} title="Уже откликнулись" onBack={onBack} />
+      <Head id={`va-m-t-${uid}`} title={t('Уже откликнулись')} onBack={onBack} />
       <div className="va-m-b">
         <div className="va-m-row">
           <div className="va-m-f is-date">
-            <label htmlFor={`va-d-${uid}`}>{wide ? 'Когда откликнулись, дд.мм' : 'Дата'}</label>
+            <label htmlFor={`va-d-${uid}`}>
+              {wide ? t('Когда откликнулись, дд.мм') : t('Дата')}
+            </label>
             <input
               id={`va-d-${uid}`}
               type="text"
               inputMode="numeric"
-              placeholder="дд.мм"
+              placeholder={t('дд.мм')}
               value={text}
               aria-invalid={badDate || undefined}
               aria-describedby={badDate ? `va-d-e-${uid}` : undefined}
@@ -244,17 +281,17 @@ function AppliedView({ uid, runner, actions, onBack }: { uid: string; runner: Ru
             />
           </div>
         </div>
-        {badDate ? (
-          <p className="va-err va-m-err" id={`va-d-e-${uid}`} role="alert">
-            <Icon name="warn" />
-            Нет такой даты
-          </p>
-        ) : null}
+        {badDate ? <BadDate id={`va-d-e-${uid}`} /> : null}
       </div>
       {runner.error ? <ErrorLine text={runner.error} onRetry={runner.retry} /> : null}
       <div className="va-m-foot">
-        <button className={wide ? 'btn is-line' : 'btn is-primary'} type="button" disabled={runner.pending} onClick={save}>
-          {runner.pending ? 'Сохраняем…' : wide ? 'Отметить' : 'Сохранить'}
+        <button
+          className={wide ? 'btn is-line' : 'btn is-primary'}
+          type="button"
+          disabled={runner.pending}
+          onClick={save}
+        >
+          {runner.pending ? t('Сохраняем…') : wide ? t('Отметить') : t('Сохранить')}
         </button>
       </div>
     </>
@@ -269,7 +306,10 @@ export function RowMenu({ item, initialView, actions, onClose }: RowMenuProps) {
   const runner = useRunner();
   useMenuDismiss(dialog, view, onClose);
   const name = `${item.cluster.canonicalTitle}, ${item.cluster.canonicalCompany ?? ''}`;
-  const label = view === 'list' ? { 'aria-label': `Действия: ${name}` } : { 'aria-labelledby': `va-m-t-${uid}` };
+  const label =
+    view === 'list'
+      ? { 'aria-label': t('Действия: {name}', { name }) }
+      : { 'aria-labelledby': `va-m-t-${uid}` };
   const back = () => setView('list');
   return (
     <>
@@ -278,7 +318,7 @@ export function RowMenu({ item, initialView, actions, onClose }: RowMenuProps) {
         <span className="grab" aria-hidden="true" />
         {view === 'list' ? <ListView item={item} runner={runner} actions={actions} onView={setView} /> : null}
         {view === 'hide' ? <HideView uid={uid} runner={runner} actions={actions} onBack={back} /> : null}
-        {view === 'applied' ? <AppliedView uid={uid} runner={runner} actions={actions} onBack={back} /> : null}
+        {view === 'applied' ? <AppliedView cluster={item.cluster} uid={uid} runner={runner} actions={actions} onBack={back} /> : null}
       </div>
     </>
   );

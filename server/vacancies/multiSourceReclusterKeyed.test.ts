@@ -90,6 +90,47 @@ describe('recluster mode keyed (B230)', () => {
     pool.close();
   });
 
+  it('does not bring back a purged vacancy the source still lists', async () => {
+    const readings = new Map([['alpha', [vacancy('alpha', 'a1'), vacancy('alpha', 'a2')]]]);
+    const { pool, engine } = build(readings);
+    await engine.syncDue();
+    pool.refusedIntake = () => ({ closed: new Set(['alpha:a1']), noRoom: new Set() });
+    pool.replaceSourceSlice('alpha', [vacancy('alpha', 'a2')]);
+
+    await engine.syncSource('alpha');
+
+    expect(pool.getVacancyIncludingExpired('alpha:a1')).toBeUndefined();
+    expect(pool.getVacancy('alpha:a2')).toBeDefined();
+    pool.close();
+  });
+
+  it('keeps closing vacancies while a full disk refuses the new ones', async () => {
+    const old = Array.from({ length: 210 }, (_, i) => vacancy('alpha', `old${i}`));
+    const readings = new Map([['alpha', old]]);
+    let full = false;
+    const pool = new SqliteVacancyPoolStore({
+      databasePath: ':memory:',
+      diskCritical: () => full,
+    });
+    const engine = new MultiSourceVacancyEngine({
+      sources: [source('alpha')],
+      pool,
+      fetcher: async (s) => readings.get(s.id) ?? [],
+      recluster: { mode: 'keyed', batchSize: 2 },
+    });
+    await engine.syncDue();
+    full = true;
+    readings.set('alpha', [
+      old[0]!,
+      ...Array.from({ length: 220 }, (_, i) => vacancy('alpha', `new${i}`)),
+    ]);
+
+    await engine.syncSource('alpha');
+
+    expect(pool.countSourceSlice('alpha').total).toBe(1);
+    pool.close();
+  });
+
   it('replacing a source slice detaches gone records instead of rebuilding', async () => {
     const readings = new Map<string, UnifiedVacancy[]>([
       ['alpha', [vacancy('alpha', 'a1'), vacancy('alpha', 'a2')]],

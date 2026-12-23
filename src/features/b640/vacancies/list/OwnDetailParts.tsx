@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useState } from 'react';
 import type { VacancyFitView } from '../../../../../shared/vacancyFit';
 import { isWorkTerm } from '../../../../../shared/vacancyWorkTerm';
@@ -10,8 +11,11 @@ import { ownNoScoreReason } from './ownNoScore';
 function coverageLabel(view: VacancyFitView, count: number): string {
   const coverage = view.result?.coverage;
   return coverage && coverage.total > 0
-    ? `Требования: ${coverage.matched} из ${coverage.total} есть в профиле`
-    : `Требования из текста вакансии · ${count}`;
+    ? t('Требования: {matched} из {total} есть в профиле', {
+        matched: coverage.matched,
+        total: coverage.total,
+      })
+    : t('Требования из текста вакансии · {count}', { count });
 }
 
 export function OwnTextBody({ text }: { readonly text: string }) {
@@ -34,7 +38,7 @@ export function OwnText({ text }: { readonly text: string }) {
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        <span>Текст вакансии</span>
+        <span>{t('Текст вакансии')}</span>
         <Icon name="down" className="v4-chev" />
       </button>
       {open ? (

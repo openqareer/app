@@ -1,3 +1,5 @@
+import { errorDiagnostics } from '../observability/errorDiagnostics';
+
 /**
  * B763: шаг догона записей пула без кластера. Окно за такт, шаг не
  * накладывается сам на себя, после законченного прохода — час покоя, после
@@ -32,6 +34,28 @@ interface CatchUpLog {
   error(details: Record<string, unknown>, message: string): void;
 }
 
+/**
+ * Разбор JSON кладёт в текст ошибки кусок разбираемой строки, а это данные вакансии: от первой
+ * кавычки до последней (или до конца) всё заменяется.
+ */
+const QUOTED = /["'`](?:.*["'`]|.*)/su;
+/** Кадр стека кончается позицией в файле; строки текста ошибки, начатые с «at», сюда не проходят. */
+const STACK_FRAME = /:\d+:\d+\)?$/u;
+
+/** B752: одно имя ошибки не называло причину сбоя догона на проде. */
+function failureFields(error: unknown): Record<string, unknown> {
+  if (!(error instanceof Error)) return { errorName: 'UnknownError' };
+  const { code, errcode } = error as Error & { code?: unknown; errcode?: unknown };
+  const { errorMessage, errorStack } = errorDiagnostics(error);
+  return {
+    errorName: error.name,
+    errorMessage: errorMessage?.replace(QUOTED, '…'),
+    errorStack: errorStack?.filter((frame) => STACK_FRAME.test(frame)),
+    ...(typeof code === 'string' ? { errorCode: code } : {}),
+    ...(typeof errcode === 'number' ? { sqliteCode: errcode } : {}),
+  };
+}
+
 export class UnclusteredCatchUp {
   private restUntil = 0;
   private inFlight = false;
@@ -56,8 +80,7 @@ export class UnclusteredCatchUp {
       if (result.clustered > 0) log.info({ ...result }, 'vacancy-unclustered-catch-up-tick');
       if (result.passFinished) this.restUntil = this.now() + UNCLUSTERED_CATCH_UP_REST_MS;
     } catch (error: unknown) {
-      const errorName = error instanceof Error ? error.name : 'UnknownError';
-      log.error({ errorName }, 'vacancy-unclustered-catch-up-failed');
+      log.error(failureFields(error), 'vacancy-unclustered-catch-up-failed');
     } finally {
       this.inFlight = false;
     }

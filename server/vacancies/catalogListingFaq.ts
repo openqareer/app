@@ -4,10 +4,13 @@
  */
 import { interviewProfession, interviewProfessionPath } from '../../shared/interviewQuestions';
 import { salaryRolePath } from '../../shared/salaryMarketPublic';
+import { isRussianInterface } from '../../shared/i18n/dates';
+import { t } from '../../shared/i18n/t';
+import { catalogNumber } from './catalogCopy';
 import { escapeHtml } from './catalogHtml';
-import { dataDate, type Names } from './catalogListingNames';
+import { type Names } from './catalogListingNames';
 import type { SalaryStats } from './catalogSalaryStats';
-import { groupMedian, shownGroups } from './catalogSalaryText';
+import type { SectionFacts } from './catalogSectionFacts';
 import type { CatalogPage } from './vacancyCatalogPage';
 
 interface Item {
@@ -16,62 +19,103 @@ interface Item {
   readonly answerHtml: string;
 }
 
-function plural(value: number, one: string, few: string, many: string): string {
-  const tens = value % 100;
-  const ones = value % 10;
-  if (tens >= 11 && tens <= 14) return many;
-  return ones === 1 ? one : ones >= 2 && ones <= 4 ? few : many;
+/** «Подробнее по городам» под ответом о зарплате. */
+const moreByCity = (path: string): string =>
+  `<a href="${escapeHtml(path)}">${escapeHtml(t('Подробнее по городам'))}</a>.`;
+
+function salaryItem(
+  names: Names,
+  role: string | undefined,
+  stats?: SalaryStats,
+  figures?: SectionFacts,
+): Item | undefined {
+  const question =
+    names.roleDat && names.placePrep
+      ? t('Сколько платят {role} в {place}?', { role: names.roleDat, place: names.placePrep })
+      : t('Сколько платят в этих вакансиях?');
+  const salaryPath = (role && stats?.salaryPage ? salaryRolePath(role) : undefined) ?? '/salaries';
+  if (figures?.median) {
+    const answer = t('Медиана вилок — {median}\u00a0₽ в месяц, по {sample} вакансиям.', {
+      median: catalogNumber(figures.median.rubPerMonth),
+      sample: catalogNumber(figures.median.sample),
+    });
+    return { question, answerHtml: `${escapeHtml(answer)} ${moreByCity(salaryPath)}` };
+  }
+  if (stats && stats.withSalary > 0) {
+    // Меньше 30 вилок: медианы нет, говорим только, сколько вакансий называют зарплату.
+    const answer = t('Зарплата указана в {count} вакансиях.', {
+      count: catalogNumber(stats.withSalary),
+    });
+    return { question, answerHtml: `${escapeHtml(answer)} ${moreByCity(salaryPath)}` };
+  }
+  return undefined;
 }
 
-function items(page: CatalogPage, names: Names, stats?: SalaryStats): Item[] {
+function countItem(page: CatalogPage, names: Names): Item {
+  const question =
+    names.roleGen && names.placePrep
+      ? t('Сколько вакансий {role} сейчас в {place}?', {
+          role: names.roleGen,
+          place: names.placePrep,
+        })
+      : t('Сколько вакансий сейчас в этом разделе?');
+  const answer = t(
+    '{count, plural, one {{shown} вакансия с открытых площадок и сайтов работодателей.} few {{shown} вакансии с открытых площадок и сайтов работодателей.} many {{shown} вакансий с открытых площадок и сайтов работодателей.} other {{shown} вакансии с открытых площадок и сайтов работодателей.}}',
+    { count: page.total, shown: catalogNumber(page.total) },
+  );
+  return { question, answerHtml: escapeHtml(answer) };
+}
+
+/** Страницы с разбором вопросов есть только на русском. */
+function interviewItem(role: string | undefined): Item | undefined {
+  const profession = role && isRussianInterface() ? interviewProfession(role) : undefined;
+  if (!profession) return undefined;
+  const count = profession.questions.length;
+  const link = t(
+    '{count, plural, one {# вопрос на собеседовании {role}} few {# вопроса на собеседовании {role}} many {# вопросов на собеседовании {role}} other {# вопроса на собеседовании {role}}}',
+    { count, role: profession.genitive },
+  );
+  return {
+    question: t('Какие вопросы зададут на собеседовании?'),
+    answerHtml:
+      `<a href="${escapeHtml(interviewProfessionPath(profession.slug))}">${escapeHtml(link)}</a> ` +
+      escapeHtml(t('с разбором сильного ответа и тем, что проверяет работодатель.')),
+  };
+}
+
+function items(
+  page: CatalogPage,
+  names: Names,
+  stats?: SalaryStats,
+  figures?: SectionFacts,
+): Item[] {
   const role = page.listing?.role;
-  const list: Item[] = [
-    {
-      question:
-        names.roleGen && names.placePrep
-          ? `Сколько вакансий ${names.roleGen} сейчас в ${names.placePrep}?`
-          : 'Сколько вакансий сейчас в этом разделе?',
-      answerHtml: escapeHtml(
-        `${page.total.toLocaleString('ru-RU')} в открытом каталоге на ${dataDate(page)}: с открытых площадок и сайтов работодателей. ` +
-          'После регистрации видно больше — весь пул OpenQareer.',
-      ),
-    },
-  ];
-  if (stats?.groups?.length) {
-    const salaryPath =
-      (role && stats?.salaryPage ? salaryRolePath(role) : undefined) ?? '/salaries';
-    list.push({
-      question:
-        names.roleDat && names.placePrep
-          ? `Сколько платят ${names.roleDat} в ${names.placePrep}?`
-          : 'Сколько платят в этих вакансиях?',
-      answerHtml:
-        `Медиана вилок — ${shownGroups(stats).map(groupMedian).join('; ')}. ` +
-        `<a href="${escapeHtml(salaryPath)}">Подробнее по городам</a>.`,
-    });
-  }
-  list.push({
-    question: 'Как откликнуться?',
+  const salary = page.listing ? salaryItem(names, role, stats, figures) : undefined;
+  const apply: Item = {
+    question: t('Как откликнуться?'),
     answerHtml: escapeHtml(
-      'Отклик подаётся на сайте работодателя по ссылке из вакансии. В OpenQareer вы один раз задаёте правила — какие вакансии, от какой зарплаты, сколько откликов в день, — и на тарифе Pro сервис откликается сам, показывая каждый отправленный отклик.',
+      t(
+        'Отклик подаётся на сайте работодателя по ссылке из вакансии. В OpenQareer вы один раз задаёте правила — какие вакансии, от какой зарплаты, сколько откликов в день, — и на тарифе Pro сервис откликается сам, показывая каждый отправленный отклик.',
+      ),
     ),
-  });
-  const profession = role ? interviewProfession(role) : undefined;
-  if (profession) {
-    const count = profession.questions.length;
-    list.push({
-      question: 'Какие вопросы зададут на собеседовании?',
-      answerHtml:
-        `<a href="${escapeHtml(interviewProfessionPath(profession.slug))}">${count} ${plural(count, 'вопрос', 'вопроса', 'вопросов')} на собеседовании ${escapeHtml(profession.genitive)}</a> ` +
-        'с разбором сильного ответа и тем, что проверяет работодатель.',
-    });
-  }
-  return list;
+  };
+  const interview = interviewItem(role);
+  return [
+    ...(page.partial ? [] : [countItem(page, names)]),
+    ...(salary ? [salary] : []),
+    apply,
+    ...(interview ? [interview] : []),
+  ];
 }
 
-export function listingFaq(page: CatalogPage, names: Names, stats?: SalaryStats): string {
+export function listingFaq(
+  page: CatalogPage,
+  names: Names,
+  stats?: SalaryStats,
+  figures?: SectionFacts,
+): string {
   if (page.total === 0) return '';
-  const all = items(page, names, stats);
+  const all = items(page, names, stats, figures);
   const half = Math.ceil(all.length / 2);
   const render = (list: readonly Item[], offset: number) =>
     '<div>' +
@@ -84,11 +128,11 @@ export function listingFaq(page: CatalogPage, names: Names, stats?: SalaryStats)
     '</div>';
   const title =
     names.roleGen && names.placePrep
-      ? `О вакансиях ${names.roleGen} в ${names.placePrep}`
-      : 'О вакансиях этого раздела';
+      ? t('О вакансиях {role} в {place}', { role: names.roleGen, place: names.placePrep })
+      : t('О вакансиях этого раздела');
   return (
     '<section class="lv-sec" aria-labelledby="cat-faq-h"><div class="ps-wrap">' +
-    `<div class="lv-sh"><div><span class="ps-label">Вопросы</span><h2 id="cat-faq-h">${escapeHtml(title)}</h2></div></div>` +
+    `<div class="lv-sh"><div><span class="ps-label">${escapeHtml(t('Вопросы'))}</span><h2 id="cat-faq-h">${escapeHtml(title)}</h2></div></div>` +
     `<div class="lv-faq">${render(all.slice(0, half), 0)}${render(all.slice(half), half)}</div></div></section>`
   );
 }

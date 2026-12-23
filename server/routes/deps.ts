@@ -1,3 +1,4 @@
+import type { RegionalPricing } from '../billing/regionalPricing';
 import type { SessionAuth } from '../auth/authService';
 import type { ServerConfig } from '../config';
 import type { CandidateStore } from '../data/candidateStore';
@@ -14,6 +15,8 @@ import type { VacancySample } from '../domain/vacancy';
 import type { MultiSourceVacancyEngine } from '../vacancies/multiSourceVacancyEngine';
 import type { VacancyIntelligenceService } from '../vacancies/vacancyIntelligenceService';
 import type { RobokassaGateway } from '../billing/robokassaGateway';
+import type { PaymentJournal } from '../billing/paymentJournal';
+import type { BillingStore } from '../billing/billingStore';
 import type { SqliteBillingRepository } from '../billing/sqliteBillingRepository';
 
 export interface RuntimeMemoryReport {
@@ -53,6 +56,10 @@ export interface RouteDeps {
   /** Disabled until merchant credentials and recurring approval are configured. */
   robokassaGateway?: RobokassaGateway;
   billingRepository?: SqliteBillingRepository;
+  /** B859: деньги там же, где пользователи. Квоты пока читают SQLite напрямую (`billingRepository`). */
+  billingStore?: BillingStore;
+  regionalPricing?: RegionalPricing;
+  paymentJournal?: PaymentJournal;
   /** Настройки веера обхода hh.ru: набор ролей выбирает владелец (B214). */
   hhCrawlSettings?: import('../vacancies/hhCrawlSettings').HhCrawlSettingsStore;
   /** Память и пауза опросов — только администратору (B220). */

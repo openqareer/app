@@ -1,3 +1,5 @@
+import { placeLabel } from '../../../i18n/placeLabel';
+import { t } from '../../../../../shared/i18n/t';
 import { useCallback, useState } from 'react';
 import type { OwnVacancyDetail } from '../../../../../shared/b640OwnVacancy';
 import { workFormatLabel } from '../../../../../shared/vacancyWorkFormat';
@@ -18,7 +20,7 @@ const LONG_TITLE = 40;
 
 function subLine({ location, workFormat }: OwnVacancyDetail): string {
   const format = workFormat ? (workFormatLabel(workFormat) ?? '').toLocaleLowerCase('ru') : '';
-  return [location, format].filter(Boolean).join(' · ');
+  return [location ? placeLabel(location) : '', format].filter(Boolean).join(' · ');
 }
 
 function Actions({ detail }: { readonly detail: OwnVacancyDetail }) {
@@ -30,18 +32,18 @@ function Actions({ detail }: { readonly detail: OwnVacancyDetail }) {
         <div className="actions v4-act-main">
           <a className="btn is-primary" href={url} target="_blank" rel="noopener noreferrer">
             <Icon name="out" />
-            Открыть на сайте
+            {t('Открыть на сайте')}
           </a>
         </div>
       ) : null}
       <button className="btn v4-text" type="button" onClick={() => setText(true)}>
         <Icon name="file" />
-        Текст вакансии
+        {t('Текст вакансии')}
       </button>
       <Dialog
         open={text}
         onClose={() => setText(false)}
-        title="Текст вакансии"
+        title={t('Текст вакансии')}
         className="v4-text-dlg"
       >
         <OwnTextBody text={detail.text} />
@@ -71,7 +73,7 @@ function Card({ detail }: { readonly detail: OwnVacancyDetail }) {
         </h2>
       </section>
       <div className="v4-head2">
-        <p className="v4-one">Сравнение с одной вакансией — не оценка рынка</p>
+        <p className="v4-one">{t('Сравнение с одной вакансией — не оценка рынка')}</p>
         <OwnRequirements fit={detail.fit} folded />
         <Actions detail={detail} />
       </div>
@@ -89,12 +91,12 @@ export function OwnCardScreen({ vacancyId }: { readonly vacancyId: string }) {
     <div className="page v4" data-b640-node="v04" data-b640-section="vacancies">
       {load.state === 'loading' ? (
         <div className="col">
-          <BlockSkeleton label="Загружаем вакансию" rows={4} />
+          <BlockSkeleton label={t('Загружаем вакансию')} rows={4} />
         </div>
       ) : null}
       {load.state === 'error' ? (
         <div className="col">
-          <BlockError text="Не удалось открыть вакансию" onRetry={load.retry} />
+          <BlockError text={t('Не удалось открыть вакансию')} onRetry={load.retry} />
         </div>
       ) : null}
       {load.state === 'ready' ? <Card detail={load.data} /> : null}

@@ -229,11 +229,11 @@ export class SqliteCandidateActionRepository {
   }
 
   /** Один выключатель по точному scope: кто-то мог поставить его раньше нас (B665). */
-  getKillSwitch(scope: string): { active: boolean; updatedAt: string } | null {
+  getKillSwitch(scope: string): { active: boolean; updatedAt: string; reason: string | null } | null {
     const row = this.database
-      .prepare('SELECT active, updated_at FROM candidate_action_kill_switches WHERE scope = ?')
-      .get(scope) as { active: number; updated_at: string } | undefined;
-    return row ? { active: row.active === 1, updatedAt: row.updated_at } : null;
+      .prepare('SELECT active, updated_at, reason FROM candidate_action_kill_switches WHERE scope = ?')
+      .get(scope) as { active: number; updated_at: string; reason: string | null } | undefined;
+    return row ? { active: row.active === 1, updatedAt: row.updated_at, reason: row.reason } : null;
   }
 
   isKillSwitchActive(platform?: 'hh' | 'linkedin', candidateId?: string): boolean {
@@ -404,6 +404,57 @@ export class SqliteCandidateActionRepository {
       .get(input.id, input.candidateId) as ActionReceiptRow | undefined;
     if (!row) throw new Error('candidate_action_pending_receipt_missing');
     return mapReceiptRow(row);
+  }
+
+  /** B922: незакрытые квитанции кандидата — действие начато, и его исход ещё не известен. */
+  openReceipts(candidateId: string): readonly StoredActionReceipt[] {
+    const rows = this.database
+      .prepare(
+        `SELECT * FROM candidate_action_receipts
+         WHERE candidate_id = ? AND status = 'pending' ORDER BY executed_at, id`,
+      )
+      .all(candidateId) as unknown as ActionReceiptRow[];
+    return rows.map(mapReceiptRow);
+  }
+
+  /** B922: приложение не дошло до площадки. Закрытую квитанцию не трогает. */
+  discardPendingReceipt(candidateId: string, id: string): boolean {
+    const removed = this.database
+      .prepare(
+        "DELETE FROM candidate_action_receipts WHERE candidate_id = ? AND id = ? AND status = 'pending'",
+      )
+      .run(candidateId, id);
+    if (Number(removed.changes) !== 1) return false;
+    this.database
+      .prepare('DELETE FROM candidate_action_batches WHERE candidate_id = ? AND id = ?')
+      .run(candidateId, id);
+    return true;
+  }
+
+  /** B922: пачка без квитанций осталась от сбоя: по ней ничего не отправлялось. */
+  discardEmptyBatch(candidateId: string, id: string): void {
+    this.database
+      .prepare(
+        `DELETE FROM candidate_action_batches WHERE candidate_id = ? AND id = ?
+         AND NOT EXISTS (SELECT 1 FROM candidate_action_receipts WHERE batch_id = candidate_action_batches.id)`,
+      )
+      .run(candidateId, id);
+  }
+
+  /** B922: неизвестный исход с этим кодом оказался отправленным; `null` — исправлять нечего. */
+  confirmAttemptedReceipt(
+    candidateId: string,
+    id: string,
+    failureCode: string,
+    executedAt: string,
+  ): StoredActionReceipt | null {
+    const confirmed = this.database
+      .prepare(
+        `UPDATE candidate_action_receipts SET status = 'delivered', failure_code = NULL, executed_at = ?
+         WHERE candidate_id = ? AND id = ? AND status = 'attempted' AND failure_code = ?`,
+      )
+      .run(executedAt, candidateId, id, failureCode);
+    return Number(confirmed.changes) === 1 ? this.getReceipt(candidateId, id) : null;
   }
 
   updateBatchStatus(batchId: string, status: 'completed' | 'partial_failure' | 'aborted'): void {

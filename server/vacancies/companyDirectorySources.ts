@@ -4,6 +4,7 @@ import { workdayBoardSource, workdaySourceId } from './workdayBoardSources';
 import { ATS_PROVIDERS, atsBoardSourceId, type AtsProvider } from './atsBoardAdapters';
 import { avatureBoardParts, mokahrBoardParts } from './atsBoardExternalProviders';
 import { atsBoardSource } from './atsBoardSources';
+import { isUkgProHost, mayReadUkgBoard } from './ukgProBoards';
 import { atsPublicUrlFromCareers } from '../companyDirectory/placement/placementWriter';
 import type { RegisteredVacancySource } from './defaultVacancySources';
 
@@ -47,8 +48,9 @@ export const LINKEDIN_COMPANY_SOURCE_PREFIX = 'src-company-li-';
 const LINKEDIN_COMPANY_REFRESH_MINUTES = 720;
 const KNOWN_PROVIDERS = new Set<string>(ATS_PROVIDERS.map((p) => p.provider));
 const ATS_HOSTS =
-  /(greenhouse\.io|lever\.co|ashbyhq\.com|workable\.com|recruitee\.com|smartrecruiters\.com|breezy\.hr|pinpointhq\.com|personio\.(de|com)|bamboohr\.com|myworkdayjobs\.com|icims\.com|jobvite\.com|oraclecloud\.com|taleo\.net|csod\.com|keka\.com|applitrack\.com|hrmos\.co|softgarden\.io|career\.softgarden\.de|pandape\.infojobs\.com\.br|pandape\.computrabajo\.com|linkedin\.com|gohire\.io|jobappnetwork\.com|workstream\.us|apply\.clearcompany\.com|jobs\.gusto\.com|comeet\.(co|com)|teamtailor\.com|hireology\.com|rippling\.com|gupy\.io|solides\.com\.br|careers-page\.com|careerplug\.com|applytojob\.com|betterteam\.com|saashr\.com|entertimeonline\.com|yourpayrollhr\.com|mykronos\.com|workforceready\.[a-z.]+|ultipro\.(com|ca|net)|workforcenow\.adp\.com|myjobs\.adp\.com|recruitingbypaycor\.com|dayforcehcm\.com|factorial(?:hr)?\.[a-z.]+|hiringthing\.com|prismhr-hire\.com|oasisrecruit\.com|verahr-hiring\.com|gnahiring\.com|hire\.trakstar\.com|paycomonline\.net|zohorecruit\.(com|eu)|coveto\.de|recruiterflow\.com|apply\.careers\.[a-z0-9.-]+|herp\.careers|helixjobs\.com|rexx-systems\.com|rexx-recruitment\.com|applicantstack\.com|freshteam\.com|talent-soft\.com|profils\.org|mokahr\.com|jobs\.gem\.com|pulse\.tenstreet\.com|avature\.net|careers\.hibob\.com|easyapply\.co|traffit\.com|bizneo\.cloud|inhire\.app|jobs\.feishu\.cn|jobs\.bytedance\.com|dvinci-hr\.com|dvinci-easy\.com|careers\.pageuppeople\.com|jobs\.northmemorial\.com)$/i;
-const EXTERNAL_EVIDENCE_PROVIDERS = new Set(['gem', 'rippling', 'avature', 'mokahr']);
+  /(greenhouse\.io|lever\.co|ashbyhq\.com|workable\.com|recruitee\.com|smartrecruiters\.com|breezy\.hr|pinpointhq\.com|personio\.(de|com)|bamboohr\.com|myworkdayjobs\.com|icims\.com|jobvite\.com|oraclecloud\.com|taleo\.net|csod\.com|keka\.com|applitrack\.com|hrmos\.co|softgarden\.io|career\.softgarden\.de|pandape\.infojobs\.com\.br|pandape\.computrabajo\.com|linkedin\.com|gohire\.io|jobappnetwork\.com|workstream\.us|apply\.clearcompany\.com|jobs\.gusto\.com|comeet\.(co|com)|teamtailor\.com|hireology\.com|rippling\.com|gupy\.io|solides\.com\.br|careers-page\.com|careerplug\.com|applytojob\.com|betterteam\.com|saashr\.com|entertimeonline\.com|yourpayrollhr\.com|mykronos\.com|workforceready\.[a-z.]+|ultipro\.(com|ca|net)|rec\.pro\.ukg\.net|workforcenow\.adp\.com|myjobs\.adp\.com|recruitingbypaycor\.com|dayforcehcm\.com|factorial(?:hr)?\.[a-z.]+|hiringthing\.com|prismhr-hire\.com|oasisrecruit\.com|verahr-hiring\.com|gnahiring\.com|hire\.trakstar\.com|paycomonline\.net|zohorecruit\.(com|eu)|coveto\.de|recruiterflow\.com|apply\.careers\.[a-z0-9.-]+|herp\.careers|helixjobs\.com|rexx-systems\.com|rexx-recruitment\.com|applicantstack\.com|freshteam\.com|talent-soft\.com|profils\.org|mokahr\.com|jobs\.gem\.com|pulse\.tenstreet\.com|avature\.net|careers\.hibob\.com|easyapply\.co|traffit\.com|bizneo\.cloud|inhire\.app|jobs\.feishu\.cn|jobs\.bytedance\.com|dvinci-hr\.com|dvinci-easy\.com|careers\.pageuppeople\.com|jobs\.northmemorial\.com)$/i;
+/** Единый список: его читают `atsEvidenceAllows`, урезание снимка реестра и отпечаток читающего кода. */
+export const EXTERNAL_EVIDENCE_PROVIDERS: ReadonlySet<string> = new Set(['gem', 'rippling', 'avature', 'mokahr']);
 
 function parseCompanyEvidence(raw: string | null | undefined): Record<string, unknown> {
   if (!raw) return {};
@@ -88,6 +90,9 @@ function freehireEvidenceMatchesBoard(
  * answering board proves it exists but not whose it is: require an exact importer
  * record, a FreeHire job card tied to this company and board, or a first-party
  * career-page link. Providers already polled in production keep their sources.
+ *
+ * B901: меняешь читаемые поля свидетельства — прибавь REGISTRY_READER_VERSION (registryFingerprint.ts)
+ * и поправь slimEvidence (directorySlim.ts), иначе снимок реестра потеряет доски молча.
  */
 function atsEvidenceAllows(company: DirectoryCompany, provider: string, board: string): boolean {
   if (!EXTERNAL_EVIDENCE_PROVIDERS.has(provider)) return true;
@@ -268,11 +273,7 @@ function ukgProBoardFromCareersUrl(raw: string | null): string | undefined {
     const url = new URL(raw);
     const host = url.hostname.toLowerCase();
     const parts = url.pathname.split('/').filter(Boolean);
-    const supportedHost =
-      host.endsWith('.ultipro.com') ||
-      host.endsWith('.ultipro.ca') ||
-      host.endsWith('.ultipro.net');
-    if (!supportedHost || parts[1]?.toLowerCase() !== 'jobboard' || !parts[0] || !parts[2]) {
+    if (!isUkgProHost(host) || parts[1]?.toLowerCase() !== 'jobboard' || !parts[0] || !parts[2]) {
       return undefined;
     }
     return `${host}/${parts[0].toLowerCase()}/${parts[2].toLowerCase()}`;
@@ -398,7 +399,7 @@ function isUkgProBoard(board: string): boolean {
       tenant &&
       guid &&
       extra.length === 0 &&
-      (host.endsWith('.ultipro.com') || host.endsWith('.ultipro.ca') || host.endsWith('.ultipro.net')) &&
+      isUkgProHost(host) &&
       /^[a-z0-9-]+$/i.test(tenant) &&
       /^[a-z0-9-]+$/i.test(guid),
   );
@@ -417,7 +418,8 @@ function companyAtsSource(
   if (ATS_PROVIDERS.find((contract) => contract.provider === provider)?.blockedBoards?.[board.toLowerCase()])
     return undefined;
   if (provider === 'gupy' && /^\d+$/.test(board)) return undefined;
-  if (provider === 'ukg' && !isUkgProBoard(board)) return undefined;
+  if (provider === 'ukg' && !(isUkgProBoard(board) && mayReadUkgBoard(board, company.companyKey, Date.now())))
+    return undefined;
   if (provider === 'ukgready' && !isUkgReadyBoard(board)) return undefined;
   const id = atsBoardSourceId(provider as AtsProvider, board);
   const known = byId.get(id);
@@ -720,19 +722,20 @@ interface DirectoryRow {
  * (B644: 140 тыс. имён из каталога freehire без досок не читаются при старте).
  * Без таблицы — пустой список.
  */
+/** B901: текст выборки входит в отпечаток снимка реестра. */
+export const DIRECTORY_COMPANIES_SQL = `SELECT company_key, company_name, website_url, careers_url, linkedin_org_id,
+              ats_provider, ats_slug, evidence
+         FROM company_directory WHERE status = 'active'
+          AND (ats_provider IS NOT NULL OR careers_url IS NOT NULL OR website_url IS NOT NULL OR linkedin_org_id IS NOT NULL)
+        ORDER BY company_key`;
+
 export function readDirectoryCompanies(database: DatabaseSync): readonly DirectoryCompany[] {
   const table = database
     .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'company_directory'")
     .get();
   if (!table) return [];
   const rows = database
-    .prepare(
-      `SELECT company_key, company_name, website_url, careers_url, linkedin_org_id,
-              ats_provider, ats_slug, evidence
-         FROM company_directory WHERE status = 'active'
-          AND (ats_provider IS NOT NULL OR careers_url IS NOT NULL OR website_url IS NOT NULL OR linkedin_org_id IS NOT NULL)
-        ORDER BY company_key`,
-    )
+    .prepare(DIRECTORY_COMPANIES_SQL)
     .all() as unknown as DirectoryRow[];
   return rows.map((row) => ({
     companyKey: row.company_key,

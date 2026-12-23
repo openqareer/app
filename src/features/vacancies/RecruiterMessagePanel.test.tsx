@@ -168,4 +168,23 @@ describe('RecruiterMessagePanel (C72)', () => {
       'Не скопировалось',
     );
   });
+
+  it('B869: «повторить» у одного контакта не пересобирает сообщение следующему', async () => {
+    const request = vi
+      .spyOn(vacancyPitchApi, 'requestVacancyPitch')
+      .mockRejectedValueOnce(new Error('сеть'))
+      .mockRejectedValue(new Error('сеть'));
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    await act(async () => root.render(<RecruiterMessagePanel contact={sampleContact} />));
+    const retry = [...container.querySelectorAll('button')].find((item) => /Повторить/u.test(item.textContent ?? ''))!;
+    await act(async () => retry.click());
+    expect(request.mock.lastCall?.[1]).toMatchObject({ regenerate: true });
+
+    await act(async () =>
+      root.render(<RecruiterMessagePanel contact={{ ...sampleContact, fullName: 'Иван Петров' }} />),
+    );
+    expect(request.mock.lastCall?.[1]).not.toHaveProperty('regenerate');
+    act(() => root.unmount());
+  });
 });

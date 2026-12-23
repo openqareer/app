@@ -1,3 +1,5 @@
+import { rich } from '../../i18n/rich';
+import { t } from '../../../../shared/i18n/t';
 import type { TariffQuotaPlanId } from '../../tariffs/tariffQuotaApi';
 import { payUrl, TARIFF_TIERS } from '../account/billingModel';
 import { Icon, Link } from '../kit';
@@ -10,16 +12,20 @@ export function TrainingUpgrade({ planId }: { readonly planId: TariffQuotaPlanId
   const narrow = useMockupLayout();
   if (!tier || tier.id === 'free') return null;
   return (
-    <section className="pm-block" aria-label="Пробные интервью">
+    <section className="pm-block" aria-label={t('Пробные интервью')}>
       <div className="pm-hint">
         <span>
-          Пробные интервью {narrow ? 'с' : '— с'} {tier.name} ·{' '}
-          <b className="num">{tier.interviews}</b> в месяц
+          {rich(
+            narrow
+              ? t('Пробные интервью с {plan} · <b>{count}</b> в месяц', { plan: tier.name, count: tier.interviews })
+              : t('Пробные интервью — с {plan} · <b>{count}</b> в месяц', { plan: tier.name, count: tier.interviews }),
+            { b: (text) => <b className="num">{text}</b> },
+          )}
         </span>
         <div className="actions">
           <Link className={narrow ? 'btn' : 'btn is-primary'} to={payUrl(tier.id)}>
             {narrow ? null : <Icon name="wallet" />}
-            Перейти на {tier.name}
+            {t('Перейти на {plan}', { plan: tier.name })}
           </Link>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { RouteDeps } from './deps';
@@ -22,12 +23,12 @@ const handleList: Handler = async ({ authService, candidateStore, config }, requ
   );
   if (!candidate) return undefined;
   const parsed = listQuerySchema.safeParse(request.query);
-  if (!parsed.success) return sendError(reply, request, 400, 'invalid_history_query', 'Проверьте параметры истории.', false);
+  if (!parsed.success) return sendError(reply, request, 400, 'invalid_history_query', t('Проверьте параметры истории.'), false);
   try {
     const page = candidateStore.listConsultantConversations(candidate.id, parsed.data);
     return { data: page.items, meta: { requestId: request.id, nextCursor: page.nextCursor } };
   } catch {
-    return sendError(reply, request, 400, 'invalid_history_cursor', 'Не удалось прочитать эту страницу истории.', false);
+    return sendError(reply, request, 400, 'invalid_history_cursor', t('Не удалось прочитать эту страницу истории.'), false);
   }
 };
 
@@ -41,9 +42,9 @@ const handleRead: Handler = async ({ authService, candidateStore, config }, requ
   );
   if (!candidate) return undefined;
   const params = idParamsSchema.safeParse(request.params);
-  if (!params.success) return sendError(reply, request, 400, 'invalid_conversation_id', 'Проверьте идентификатор беседы.', false);
+  if (!params.success) return sendError(reply, request, 400, 'invalid_conversation_id', t('Проверьте идентификатор беседы.'), false);
   const conversation = candidateStore.getConsultantConversation(candidate.id, params.data.conversationId);
-  if (!conversation) return sendError(reply, request, 404, 'conversation_not_found', 'Беседа не найдена.', false);
+  if (!conversation) return sendError(reply, request, 404, 'conversation_not_found', t('Беседа не найдена.'), false);
   return { data: conversation, meta: { requestId: request.id } };
 };
 
@@ -58,11 +59,11 @@ const handleAppend: Handler = async (deps, request, reply) => {
   );
   if (!candidate) return undefined;
   const params = idParamsSchema.safeParse(request.params);
-  if (!params.success) return sendError(reply, request, 400, 'invalid_conversation_id', 'Проверьте идентификатор беседы.', false);
+  if (!params.success) return sendError(reply, request, 400, 'invalid_conversation_id', t('Проверьте идентификатор беседы.'), false);
   if (!deps.candidateStore.getConsultantConversation(candidate.id, params.data.conversationId)) {
-    return sendError(reply, request, 404, 'conversation_not_found', 'Беседа не найдена.', false);
+    return sendError(reply, request, 404, 'conversation_not_found', t('Беседа не найдена.'), false);
   }
-  return sendError(reply, request, 409, 'conversation_read_only', 'Продолжить беседу из истории нельзя.', false);
+  return sendError(reply, request, 409, 'conversation_read_only', t('Продолжить беседу из истории нельзя.'), false);
 };
 
 const handleDelete: Handler = async (deps, request, reply) => {
@@ -76,9 +77,9 @@ const handleDelete: Handler = async (deps, request, reply) => {
   );
   if (!candidate) return undefined;
   const params = idParamsSchema.safeParse(request.params);
-  if (!params.success) return sendError(reply, request, 400, 'invalid_conversation_id', 'Проверьте идентификатор беседы.', false);
+  if (!params.success) return sendError(reply, request, 400, 'invalid_conversation_id', t('Проверьте идентификатор беседы.'), false);
   const removed = deps.candidateStore.deleteConsultantConversation(candidate.id, params.data.conversationId);
-  if (!removed) return sendError(reply, request, 404, 'conversation_not_found', 'Беседа не найдена.', false);
+  if (!removed) return sendError(reply, request, 404, 'conversation_not_found', t('Беседа не найдена.'), false);
   return reply.code(204).send();
 };
 

@@ -39,6 +39,16 @@
   .b640 .rimp {
     padding: var(--career-space-3) var(--career-space-4) 0;
   }
+  /* B799: плашка стоит в колонке содержимого, как .page. */
+  @media (min-width: 768px) {
+    .b640 .rimp {
+      box-sizing: border-box;
+      inline-size: 100%;
+      max-inline-size: var(--career-page-max);
+      margin-inline: auto;
+      padding-inline: var(--career-space-10);
+    }
+  }
 
   /* B822 (К0): оболочка v2 на 1440 и 1176. Эталон: v2/g2.css. Ширину до 768 px не трогаем (B821). */
   @media (min-width: 768px) {

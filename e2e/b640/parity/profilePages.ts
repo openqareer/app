@@ -1,6 +1,6 @@
 // Данные «Истории» и «Моих связей» для сверки: набор макетов profile-history.html и profile-links.html.
 import type { Page } from '@playwright/test';
-import { CANDIDATE_STATUS_OPTIONS } from '../../../shared/candidateStatus';
+import { candidateStatusOptions } from '../../../shared/candidateStatus';
 
 const API = '**/api/v1/candidate';
 const AT = (day: number, hour = 9) => new Date(Date.UTC(2026, 10, day, hour)).toISOString();
@@ -177,7 +177,7 @@ export async function mockConnections(page: Page): Promise<void> {
   );
 }
 
-const STATUS_LABELS = new Map(CANDIDATE_STATUS_OPTIONS.map((option) => [option.id, option.label]));
+const STATUS_LABELS = new Map(candidateStatusOptions().map((option) => [option.id, option.label]));
 
 /** Статус «Ищу работу»; выбор «Работаю» показывает «Что изменится» (g08s). */
 export async function mockStatus(page: Page): Promise<void> {
@@ -193,7 +193,7 @@ export async function mockStatus(page: Page): Promise<void> {
             since: null,
             chosen: true,
           },
-          statuses: CANDIDATE_STATUS_OPTIONS.map(({ id, label, caption }) => ({
+          statuses: candidateStatusOptions().map(({ id, label, caption }) => ({
             id,
             label,
             caption,

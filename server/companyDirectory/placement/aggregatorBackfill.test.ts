@@ -1,7 +1,11 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { VACANCY_CLUSTER_INPUT_TABLE, VACANCY_POOL_INDEX_TABLE } from '../../data/sqliteSchema';
-import { AggregatorCompanyBackfill, AggregatorCompanyTicker } from './aggregatorBackfill';
+import {
+  AGGREGATOR_PASS_PAUSE_MS,
+  AggregatorCompanyBackfill,
+  AggregatorCompanyTicker,
+} from './aggregatorBackfill';
 import { PLACEMENT_TABLES } from './placementSchema';
 
 function openDb(): DatabaseSync {
@@ -72,10 +76,8 @@ describe('B643-8 aggregator company backfill', () => {
     const backfill = new AggregatorCompanyBackfill(db, { chunk: 10 });
     runPass(backfill);
     db.prepare(`UPDATE vacancy_cluster_input SET cluster_json = '{"company":"Globex"}' WHERE id = 'v1'`).run();
-    const changes = db.prepare('SELECT total_changes() AS n').get() as { n: number };
-    runPass(backfill);
-    const after = db.prepare('SELECT total_changes() AS n').get() as { n: number };
-    expect(after.n - changes.n).toBe(1);
+    // Только изменения связей: курсор прохода пишется в ту же базу.
+    expect(runPass(backfill)).toMatchObject({ changedTotal: 1 });
     expect(links(db)).toEqual([{ vacancy_id: 'v2', company_key: 'yandex', match_how: 'exact_name_single_word' }]);
   });
 
@@ -120,10 +122,52 @@ describe('B643-8 aggregator company backfill', () => {
 
   it('pauses after a finished pass', () => {
     let now = 0;
-    const step = () => ({ done: true, processed: 0, linked: 0, unlinked: 0, linkedTotal: 0, changedTotal: 0, ms: 0 });
+    const step = () => ({ done: true, processed: 0, linked: 0, unlinked: 0, linkedTotal: 0, changedTotal: 0, scannedTotal: 0, ms: 0 });
     const ticker = new AggregatorCompanyTicker({ step }, () => now);
     expect(ticker.tick()).toBeDefined();
     now = 60_000;
+    expect(ticker.tick()).toBeUndefined();
+  });
+});
+
+describe('B761 aggregator pass survives a restart', () => {
+  it('continues from the stored cursor and counts the scanned rows of the whole pass', () => {
+    const db = openDb();
+    const first = new AggregatorCompanyBackfill(db, { chunk: 2 });
+    first.step(); // справочник
+    expect(first.step()).toMatchObject({ processed: 2, scannedTotal: 2 });
+
+    const second = new AggregatorCompanyBackfill(db, { chunk: 2 });
+    second.step(); // справочник читается заново
+    expect(second.step()).toMatchObject({ processed: 2, scannedTotal: 4, done: false });
+    expect(links(db).map((row) => (row as { vacancy_id: string }).vacancy_id)).toEqual(['v1', 'v2']);
+  });
+
+  it('keeps the pause after a finished pass across a restart', () => {
+    const db = openDb();
+    let clock = 1_000_000;
+    const now = () => clock;
+    runPass(new AggregatorCompanyBackfill(db, { chunk: 10, now }));
+
+    const restarted = new AggregatorCompanyTicker(
+      new AggregatorCompanyBackfill(db, { chunk: 10, now }),
+      now,
+    );
+    expect(restarted.tick()).toBeUndefined();
+    clock += AGGREGATOR_PASS_PAUSE_MS;
+    expect(restarted.tick()).toMatchObject({ done: true, scannedTotal: 4 });
+  });
+
+  it('reports the progress of an unfinished pass every ten minutes', () => {
+    let clock = 0;
+    const report = { done: false, scannedTotal: 7 };
+    const ticker = new AggregatorCompanyTicker(
+      { step: () => ({ ...report }) as never },
+      () => (clock += 60),
+    );
+    expect(ticker.tick()).toBeUndefined();
+    clock += 10 * 60_000;
+    expect(ticker.tick()).toMatchObject({ done: false, scannedTotal: 7 });
     expect(ticker.tick()).toBeUndefined();
   });
 });

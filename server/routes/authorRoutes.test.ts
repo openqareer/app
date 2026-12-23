@@ -18,7 +18,7 @@ describe('author card and author page', () => {
   it('serves the photo from the profile reader, one source for every page', async () => {
     const app = Fastify();
     const bytes = Buffer.from([0xff, 0xd8, 0xff]);
-    registerAuthorRoutes(app, { readPhoto: () => ({ mime: 'image/jpeg', bytes }) });
+    registerAuthorRoutes(app, { readPhoto: async () => ({ mime: 'image/jpeg', bytes }) });
     const response = await app.inject(AUTHOR_PHOTO_PATH);
     expect(response.statusCode).toBe(200);
     expect(response.headers['content-type']).toBe('image/jpeg');
@@ -27,7 +27,7 @@ describe('author card and author page', () => {
 
   it('answers 404 when the profile has no photo', async () => {
     const app = Fastify();
-    registerAuthorRoutes(app, { readPhoto: () => null });
+    registerAuthorRoutes(app, { readPhoto: async () => null });
     expect((await app.inject(AUTHOR_PHOTO_PATH)).statusCode).toBe(404);
   });
 

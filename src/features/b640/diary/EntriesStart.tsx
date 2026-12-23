@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { CareerDiaryWorkplace } from '../../../../shared/careerDiary';
 import { Icon } from '../kit/Icon';
 import { useIsMobile } from '../kit/useMediaQuery';
@@ -20,7 +21,7 @@ export function workDay(startDate: string, day: string): number | null {
 
 function workplaceLine(workplace: CareerDiaryWorkplace, day: string): string {
   const number = workDay(workplace.startDate, day);
-  return [workplace.company, workplace.title, ...(number ? [`день ${number}`] : [])].join(' · ');
+  return [workplace.company, workplace.title, ...(number ? [t('день {number}', { number })] : [])].join(' · ');
 }
 
 /** d00a: дневник пуст — с чего начать. */
@@ -36,17 +37,17 @@ export function DiaryStart({
   return (
     <section className="lead" aria-labelledby="dn-a">
       <h2 className="lead-title is-long" id="dn-a">
-        {firstDay ? 'Первый рабочий день. С чего начнём дневник?' : 'С чего начнём дневник?'}
+        {firstDay ? t('Первый рабочий день. С чего начнём дневник?') : t('С чего начнём дневник?')}
       </h2>
       {workplace ? <p className="lead-sub">{workplaceLine(workplace, day)}</p> : null}
       <div className="actions">
         <Link className="btn is-primary" to={buildNodePath('d01')}>
           <Icon name="path" />
-          Начать с плана адаптации
+          {t('Начать с плана адаптации')}
         </Link>
         <Link className="btn" to={`${buildNodePath('d00')}?${WRITE_PARAM}=1`}>
           <Icon name="note" />
-          Первая запись
+          {t('Первая запись')}
         </Link>
       </div>
     </section>
@@ -87,21 +88,21 @@ export function DiarySideStart({
       {workplace ? (
         <SideModule
           id="dn-plan"
-          title="Адаптация"
+          title={t('Адаптация')}
           text={workplaceLine(workplace, day)}
-          action="Открыть план"
+          action={t('Открыть план')}
           to={buildNodePath('d01')}
         />
       ) : context.workplaceKnown ? (
         <SideModule
           id="dn-plan"
-          title="План адаптации"
-          action="Добавить план"
+          title={t('План адаптации')}
+          action={t('Добавить план')}
           to={buildNodePath('d01')}
         />
       ) : null}
       {context.goalsKnown && context.goals.length === 0 ? (
-        <SideModule id="dn-goals" title="Цели" action="Задать цель" to={buildNodePath('d02b')} />
+        <SideModule id="dn-goals" title={t('Цели')} action={t('Задать цель')} to={buildNodePath('d02b')} />
       ) : null}
     </>
   );

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useState } from 'react';
 import type { B640CompanyPerson } from '../../../../shared/b640Companies';
 import { companyLookupKey } from '../../vacancies/vacancyScreenCollections';
@@ -24,9 +25,9 @@ function useHiringPeople(company: string): readonly B640CompanyPerson[] {
 }
 
 function personLine(person: B640CompanyPerson): string {
-  const name = person.platformMember ? PLATFORM_MEMBER : (person.name ?? 'Без имени');
+  const name = person.platformMember ? PLATFORM_MEMBER : (person.name ?? t('Без имени'));
   const who = person.roleTitle ? `${name}, ${person.roleTitle}` : name;
-  return person.circle === 3 ? who : `${who} · ${person.circle} круг`;
+  return person.circle === 3 ? who : [who, t('{circle} круг', { circle: person.circle })].join(' · ');
 }
 
 /** «Кто нанимает · N» под вакансией раскрытого отклика (макет responses). Без людей блока нет. */
@@ -35,7 +36,7 @@ export function ResponseHiring({ company }: { readonly company: string }) {
   if (people.length === 0) return null;
   return (
     <details className="ot-hiring">
-      <summary>{`Кто нанимает · ${people.length}`}</summary>
+      <summary>{t('Кто нанимает · {count}', { count: people.length })}</summary>
       <ul>
         {people.map((person) => (
           <li key={person.id}>{personLine(person)}</li>

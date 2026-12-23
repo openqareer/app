@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type {
   CareerDiaryAdaptationTask,
   CareerDiaryAdaptationView,
@@ -21,7 +22,7 @@ export function goalTasks(
 
 /** «до 14 янв». */
 export const taskWhen = (task: CareerDiaryAdaptationTask): string =>
-  `до ${shortDate(task.dueDate)}`;
+  t('до {shortDate}', { shortDate: shortDate(task.dueDate) });
 
 export interface NewGoalTask {
   readonly title: string;

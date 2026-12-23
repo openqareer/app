@@ -9,7 +9,10 @@ import {
   registerSalaryMarketRoutes,
   loadPublicSalarySnapshot,
 } from './salaryMarketRoutes';
+import { VACANCY_CATALOG_ENTRIES_TABLE } from '../data/sqliteSchema';
 import { writeSalaryMarketSnapshots } from '../salaryMarket/salaryMarketSnapshot';
+import { renderLanguageSwitcherHtml } from '../../shared/publicSiteChrome';
+import { SITE_LANGUAGES } from '../../shared/siteLanguages';
 import type { SalaryMarketSnapshot } from '../../shared/salaryMarketSnapshot';
 const snapshot: SalaryMarketSnapshot = {
   role: 'analyst',
@@ -35,6 +38,19 @@ const snapshot: SalaryMarketSnapshot = {
 };
 const template =
   '<!doctype html><html lang="ru"><head><title>old</title><meta name="description" content="old"><link rel="canonical" href="old"></head><body><div class="ps">%%SALARY_CONTENT%%</div></body></html>';
+/** Accountant cards in Moscow: from three on the catalog has a list of them (B904). */
+function addCatalogRows(databasePath: string, count: number): void {
+  const database = new DatabaseSync(databasePath);
+  database.exec(VACANCY_CATALOG_ENTRIES_TABLE);
+  const insert = database.prepare(
+    `INSERT INTO catalog_entries VALUES (?, ?, ?, 'Бухгалтер', 'Company', 'Москва', 0, NULL, '',
+       '[]', 'https://example.com', NULL, '2026-12-21', '2026-12-21', 1, 'active',
+       'moscow', 'Москва', 'accountant', 'Бухгалтер', 1, 1)`,
+  );
+  for (let row = 0; row < count; row += 1)
+    insert.run(`c${row}`, `k${row}`, `/vacancies/job/k${row}`);
+  database.close();
+}
 describe('bounded salary SSR', () => {
   it('reads the requested prepared role without requiring any catalog table', () => {
     const dir = mkdtempSync(join(tmpdir(), 'salary-ssr-'));
@@ -86,6 +102,15 @@ describe('bounded salary SSR', () => {
       await app.close();
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+  it('B874: со страницы зарплат меню ведёт на главную языка: пары у неё нет', () => {
+    const menu = renderLanguageSwitcherHtml(SITE_LANGUAGES, '/');
+    const html = renderSalaryMarketDocument(
+      template.replace('%%SALARY_CONTENT%%', `${menu}%%SALARY_CONTENT%%`),
+      snapshot,
+      'analyst',
+    );
+    expect(html).toContain('<a href="/en" lang="en"');
   });
   it('keeps replacement metacharacters literal in untrusted labels', () => {
     const label = "Analyst $' $& $$";
@@ -269,6 +294,7 @@ describe('bounded salary SSR', () => {
   it('serves the city page when a place reaches the minimum, the old view otherwise (06a)', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'salary-city-'));
     writeFileSync(join(dir, 'salary-market.html'), template);
+    const databasePath = join(dir, 'catalog.sqlite');
     const group = { currency: 'RUR', period: 'month', taxBasis: 'gross', sampleSize: 40 };
     const withCities: SalaryMarketSnapshot = {
       ...snapshot,
@@ -292,11 +318,15 @@ describe('bounded salary SSR', () => {
     const app = Fastify();
     registerSalaryMarketRoutes(app, {
       staticRoot: dir,
-      databasePath: join(dir, 'none.db'),
+      databasePath,
       read: (role) => (role === 'accountant' ? withCities : snapshot),
       readIndex: () => [],
     });
     try {
+      const withoutList = await app.inject('/salaries/accountant');
+      expect(withoutList.body).not.toContain('href="/vacancies/moscow/accountant"');
+      expect(withoutList.body).toContain('href="/vacancies/moscow"');
+      addCatalogRows(databasePath, 3);
       const city = await app.inject('/salaries/accountant');
       expect(city.body).toContain('Сколько зарабатывает бухгалтер в 2026 году');
       expect(city.body).toContain('105 000–140 000 ₽');

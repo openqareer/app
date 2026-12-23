@@ -43,6 +43,11 @@ const DEFAULT_MIN_STALE_REBUILD_MS = 5 * 60_000;
 
 /** Больше снимков одновременно не держим: это верхняя граница памяти. */
 const DEFAULT_MAX_ENTRIES = 200;
+/**
+ * B702 (prod 16.12): rebuilds behind a read share the eight places of the match reader with the
+ * readers of «Карьера»; at most this many run at once, the rest wait for the next read.
+ */
+export const MAX_BACKGROUND_REBUILDS = 3;
 
 /**
  * Prod 19.11: the reader kill at 12 s answered 503 and threw the build away, so a cold build of
@@ -129,6 +134,8 @@ export class MatchedPoolSnapshots {
   private readonly loading = new Map<string, Promise<Snapshot | undefined>>();
   /** The key last answered for a candidate and scope (B702). */
   private readonly lastOfScope = new Map<string, string>();
+  /** Keys of the rebuilds running behind a read (B702). */
+  private readonly behind = new Set<string>();
   private poolWrites = 0;
   /** One write at a time: several built together would each take a slice of the same loop turn. */
   private lastPersist: Promise<void> = Promise.resolve();
@@ -401,7 +408,12 @@ export class MatchedPoolSnapshots {
   /** At most one per key; a full queue or a failure leaves the old snapshot in place. */
   private rebuildBehind(key: string, compute: () => Promise<MatchedVacancyItem[]>): void {
     if (this.pending.has(key) || this.pending.size >= this.maxEntries) return;
-    this.computeInto(key, compute).catch((error: unknown) => this.onRebuildFailed?.(error));
+    if (this.behind.size >= MAX_BACKGROUND_REBUILDS) return;
+    const build = this.computeInto(key, compute);
+    this.behind.add(key);
+    build
+      .catch((error: unknown) => this.onRebuildFailed?.(error))
+      .finally(() => this.behind.delete(key));
   }
 
   private within(

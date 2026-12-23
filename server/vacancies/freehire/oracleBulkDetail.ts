@@ -1,0 +1,68 @@
+import { htmlToFeedText } from '../../connectors/feedText';
+import type { BulkDetail } from '../detailTextSources';
+import { asArray, record, text } from '../jsonVacancyRecord';
+
+const CARD_PATH = /^\/hcmUI\/CandidateExperience\/[A-Za-z-]+\/sites\/(\w+)\/job\/([\w-]+)$/;
+const TEXT_KEYS = [
+  'ExternalDescriptionStr',
+  'ExternalResponsibilitiesStr',
+  'ExternalQualificationsStr',
+] as const;
+/** Разделы страницы о самой компании: льготы, условия, кто она. Без описания роли это не текст вакансии. */
+const COMPANY_KEYS = ['CorporateDescriptionStr', 'OrganizationDescriptionStr'] as const;
+
+/** Замер 22.12, 10 площадок по 50 номеров: вернулись 496 из 500, ответ до 1,7 МБ за 4–7 с. */
+const BULK_SIZE = 50;
+
+/** Площадка и номер объявления из публичной ссылки; чужой хост не принимается. */
+export function oracleCard(url: string): { base: string; id: string } | undefined {
+  try {
+    const parsed = new URL(url);
+    const match = parsed.pathname.match(CARD_PATH);
+    if (parsed.protocol !== 'https:' || !parsed.hostname.endsWith('.oraclecloud.com') || !match) {
+      return undefined;
+    }
+    return { base: `${parsed.origin}|${match[1]}`, id: match[2]! };
+  } catch {
+    return undefined;
+  }
+}
+
+export function oracleDetailUrl(base: string, ids: readonly string[]): string {
+  const [origin, site] = base.split('|');
+  const limit = ids.length > 1 ? `&limit=${BULK_SIZE}` : '';
+  return (
+    `${origin}/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails` +
+    `?expand=all&onlyData=true${limit}&finder=ById;Id=%22${ids.join('%2C')}%22,siteNumber=${site}`
+  );
+}
+
+function sections(item: unknown, keys: readonly string[]): string[] {
+  const d = record(item);
+  return keys.map((key) => htmlToFeedText(text(d[key])).trim()).filter((part) => part !== '');
+}
+
+export function oracleText(item: unknown): string {
+  const role = sections(item, TEXT_KEYS);
+  if (role.length === 0) return '';
+  // Часть работодателей повторяет рассказ о компании в самом описании.
+  const company = sections(item, COMPANY_KEYS).filter(
+    (part) => !role.some((section) => section.includes(part)),
+  );
+  return [...new Set([...role, ...company])].join('\n\n');
+}
+
+export const ORACLE_BULK: BulkDetail = {
+  size: BULK_SIZE,
+  key: (vacancy) => oracleCard(vacancy.url),
+  url: oracleDetailUrl,
+  read: (payload) => {
+    const items = asArray(record(payload).items);
+    if (!items) return undefined;
+    return {
+      truncated: record(payload).hasMore === true,
+      // Разбор HTML — по требованию, порциями записи: иначе 50 карточек держат цикл разом.
+      texts: new Map(items.map((item) => [text(record(item).Id), () => oracleText(item)])),
+    };
+  },
+};

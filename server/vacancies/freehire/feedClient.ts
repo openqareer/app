@@ -2,6 +2,7 @@ import { withRequestTimeout } from '../requestTimeout';
 import { publicFetch } from '../../connectors/publicFetch';
 import { readBoundedText } from '../../connectors/readBoundedJson';
 import { RobotsPolicyLoader } from '../robotsPolicyLoader';
+import { inStage } from '../syncStages';
 
 /**
  * HTTP-клиент лент, перенесённых из freehire (B641).
@@ -144,7 +145,7 @@ async function acquireHostRequest(
   const state = hostRequests.get(host) ?? { active: 0, nextStartAt: 0, waiters: [] };
   hostRequests.set(host, state);
   while (state.active >= MAX_HOST_IN_FLIGHT) {
-    await new Promise<void>((resolve) => state.waiters.push(resolve));
+    await inStage('queue_freehire', () => new Promise<void>((resolve) => state.waiters.push(resolve)));
   }
   state.active += 1;
 
@@ -153,7 +154,7 @@ async function acquireHostRequest(
     state.nextStartAt = startAt + crawlDelayMs;
     while (true) {
       const waitMs = startAt - config.now();
-      if (waitMs > 0) await config.sleep(waitMs);
+      if (waitMs > 0) await inStage('pause', () => config.sleep(waitMs));
       const pausedUntil = hostPausedUntil.get(host) ?? 0;
       if (pausedUntil <= config.now()) break;
       startAt = Math.max(pausedUntil, state.nextStartAt);

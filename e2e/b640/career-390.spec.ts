@@ -120,9 +120,7 @@ test.describe('B839: главный экран «Карьера» на 390', () 
       insufficient: MANY.slice(0, 2),
     });
     const check = node(page, 'c04');
-    await expect(
-      check.getByRole('heading', { name: 'Для этой роли проверки пока нет' }),
-    ).toBeVisible();
+    await expect(check.getByRole('heading', { name: 'Для этой роли нет проверки' })).toBeVisible();
     await expect(check.getByRole('link', { name: /^Проверить «/u })).toHaveCount(0);
     expect(requests).toHaveLength(1);
   });

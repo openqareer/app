@@ -74,13 +74,30 @@ describe('документ публичного каталога (B209)', () => 
     expect(html).toContain('&lt;script&gt;');
   });
 
-  it('B574: «В кабинете вакансий больше» стоит над «О вакансии» с одной кнопкой', () => {
+  it('B928: карточка регистрации не называет открытый список частью пула', () => {
+    const html = renderVacancyDocument(buildVacancyDetail(cluster())!);
+    expect(html).toContain('Все вакансии открыты бесплатно.');
+    expect(html).not.toMatch(/часть пула|вакансий больше/iu);
+  });
+
+  it('B574: «Вакансии с процентом совпадения» стоит над «О вакансии» с одной кнопкой', () => {
     const html = renderVacancyDocument(buildVacancyDetail(cluster())!);
     const side = html.slice(html.indexOf('<aside class="cat-side">'), html.indexOf('</aside>'));
-    expect(side.indexOf('В кабинете вакансий больше')).toBeLessThan(side.indexOf('О вакансии'));
+    expect(side.indexOf('Вакансии с процентом совпадения')).toBeGreaterThan(-1);
+    expect(side.indexOf('Вакансии с процентом совпадения')).toBeLessThan(
+      side.indexOf('О вакансии'),
+    );
     const about = side.slice(side.indexOf('<h2>О вакансии'));
     expect(about.match(/class="ps-btn/gu)).toHaveLength(1);
     expect(about).toContain('>Открыть у работодателя</a>');
+  });
+
+  it('B891: карточка без текста закрыта от индекса, с текстом — нет, и без технических пометок', () => {
+    const empty = renderVacancyDocument(buildVacancyDetail(cluster({ descriptionSummary: '' }))!);
+    expect(empty).toContain('<meta name="robots" content="noindex, follow">');
+    expect(empty).not.toMatch(/Taleo|Oracle|ats-/u);
+    const full = renderVacancyDocument(buildVacancyDetail(cluster())!);
+    expect(full).not.toContain('noindex');
   });
 
   it('печатает микроразметку списка и карточки', () => {
@@ -131,6 +148,33 @@ describe('документ публичного каталога (B209)', () => 
     expect(html).not.toContain('noindex');
   });
 
+  it('B891: время чтения не показывается как дата публикации', () => {
+    const read = (publishedAt: string): UnifiedVacancy => ({
+      id: 'ats-reddit:1',
+      fingerprint: 'f',
+      title: 'Director, Privacy Legal',
+      company: 'Reddit',
+      description: 'Full English text of the posting.',
+      requiredSkills: [],
+      url: 'https://boards.greenhouse.io/reddit/jobs/1',
+      publishedAt,
+      status: 'active',
+      provenance: {
+        sourceType: 'json_api',
+        sourceId: 'ats-reddit',
+        sourceUrl: 'https://boards.greenhouse.io/reddit/jobs/1',
+        observedAt: '2026-09-06T00:00:00.000Z',
+      },
+    });
+    const page = (publishedAt: string) =>
+      renderVacancyDocument(buildVacancyDetail(cluster(), undefined, read(publishedAt))!);
+
+    // Площадка даты не дала: читатель подставил время чтения или нулевую дату.
+    expect(page('2026-09-06T00:00:00.400Z')).not.toContain('<dt>Опубликована</dt>');
+    expect(page(new Date(0).toISOString())).not.toContain('<dt>Опубликована</dt>');
+    expect(page('2026-09-01T00:00:00.000Z')).toContain('<dt>Опубликована</dt>');
+  });
+
   it('без сводки страница остаётся прежней', () => {
     const html = renderVacancyDocument(
       buildVacancyDetail(cluster(), undefined, undefined, new Date(), () => ({
@@ -160,7 +204,7 @@ describe('документ публичного каталога (B209)', () => 
     expect(html).not.toContain('<article lang=');
   });
 
-  it('закрывает от индекса карточку вне индексируемого набора, но оставляет ссылки', () => {
+  it('карточка с давним наблюдением остаётся без noindex, но без JobPosting', () => {
     const html = renderVacancyDocument(buildVacancyDetail(cluster())!);
     // 11.11: живая страница без noindex; вне набора она просто не в sitemap.
     expect(html).not.toContain('noindex');
@@ -495,22 +539,22 @@ describe('JobPosting single-copy public document', () => {
     expect(html).not.toContain('"@type":"JobPosting"');
     expect(html).toContain('"@type":"BreadcrumbList"');
     expect(html).not.toContain('baseSalary');
-    expect(Buffer.byteLength(html)).toBeLessThanOrEqual(20_000);
+    expect(Buffer.byteLength(html)).toBeLessThanOrEqual(21_200); // B889: +блок «Насколько вам подходит»; B874: +список языков в шапке
   });
 
   it('keeps text boundaries between headings, paragraphs and list requirements', () => {
     const detail = buildVacancyDetail(
       cluster({ salary: { from: 100000, to: 150000, currency: 'USD' } }),
-      '## Responsibilities\n\nFirst paragraph.\n\nSecond paragraph.\n\n- Python\n- SQL',
+      '## Responsibilities\n\nFirst paragraph.\n\nSecond paragraph.\n\n- Python\n- SQL\n- Five years of production experience',
       undefined,
       new Date('2026-09-06T12:00:00.000Z'),
     )!;
     const document = parseTestDocument(renderVacancyDocument(detail));
     const description = document.querySelector('[itemprop="description"]')!;
     expect(description.textContent?.replace(/\s+/gu, ' ').trim()).toBe(
-      'Responsibilities First paragraph. Second paragraph. Python SQL',
+      'Responsibilities First paragraph. Second paragraph. Python SQL Five years of production experience',
     );
-    expect(description.querySelectorAll('li')).toHaveLength(2);
+    expect(description.querySelectorAll('li')).toHaveLength(3);
   });
 
   it('preserves allowed applicant country for remote work without inventing a city', () => {
@@ -543,7 +587,7 @@ describe('JobPosting single-copy public document', () => {
         canonicalCompany: 'Acme" onload="alert(1)',
         salary: { from: 100000, to: 150000, currency: 'USD' },
       }),
-      'Description <script>alert(2)</script> with evidence.',
+      `Description <script>alert(2)</script> with evidence. ${'Duties and requirements. '.repeat(5)}`,
       undefined,
       new Date('2026-09-06T12:00:00.000Z'),
     )!;
@@ -557,8 +601,9 @@ describe('JobPosting single-copy public document', () => {
     expect(
       document.querySelectorAll('script:not([type="application/ld+json"]):not([src])'),
     ).toHaveLength(0);
-    const unindexed = renderVacancyDocument({ ...detail, indexable: false });
-    expect(unindexed).not.toContain('noindex');
-    expect(unindexed).not.toContain('itemtype="https://schema.org/JobPosting"');
+    // B904: the sitemap set no longer decides on the markup.
+    const unlisted = renderVacancyDocument({ ...detail, indexable: false });
+    expect(unlisted).not.toContain('noindex');
+    expect(unlisted).toContain('itemtype="https://schema.org/JobPosting"');
   });
 });

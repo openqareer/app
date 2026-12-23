@@ -1,0 +1,12 @@
+[Unit]
+Description=OpenQareer B906 роботы в Matomo: 00:20, 06:20, 12:20, 18:20 МСК
+
+[Timer]
+# 00:20 МСК отправляет вчерашний день; остальные запуски досылают день, если отправка не удалась,
+# пока отметка времени моложе 24 часов (окно без токена закрывается около 22:50 следующего дня).
+OnCalendar=*-*-* 21,03,09,15:20:00 UTC
+Persistent=false
+Unit=openqareer-matomo-bots.service
+
+[Install]
+WantedBy=timers.target

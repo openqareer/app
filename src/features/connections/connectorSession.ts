@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import {
   desktopNativeFetch,
   invokeDesktopCommand,
@@ -46,9 +47,17 @@ function windowsForCurrentBrowser(): Map<ConnectionPlatform, Window> {
 export function isAllowedConnectorUrl(platform: ConnectionPlatform, value: string): boolean {
   try {
     const url = new URL(value);
-    if (url.protocol !== 'https:' || url.username || url.password || (url.port && url.port !== '443')) return false;
+    if (
+      url.protocol !== 'https:' ||
+      url.username ||
+      url.password ||
+      (url.port && url.port !== '443')
+    )
+      return false;
     const host = url.hostname.toLowerCase();
-    return CONNECTOR_DOMAINS[platform].some((domain) => host === domain || host.endsWith(`.${domain}`));
+    return CONNECTOR_DOMAINS[platform].some(
+      (domain) => host === domain || host.endsWith(`.${domain}`),
+    );
   } catch {
     return false;
   }
@@ -174,11 +183,31 @@ export async function showConnectorSession(platform: ConnectionPlatform): Promis
   return true;
 }
 
+/**
+ * Whether the person was shown the desktop window and it was not hidden since
+ * (a minimised window counts). A window built off screen does not.
+ */
+export async function isConnectorSessionOnScreen(platform: ConnectionPlatform): Promise<boolean> {
+  if (!isTauriEnvironment()) return false;
+  try {
+    return (
+      (await invokeDesktopCommand<boolean>('is_connector_session_on_screen', { platform })) === true
+    );
+  } catch {
+    return false;
+  }
+}
+
 export async function isConnectorSessionOpen(platform: ConnectionPlatform): Promise<boolean> {
   if (typeof window === 'undefined') return false;
   if (isTauriEnvironment()) {
     try {
-      return (await invokeDesktopCommand<boolean>('is_connector_session_open', { platform, sessionKey: null })) === true;
+      return (
+        (await invokeDesktopCommand<boolean>('is_connector_session_open', {
+          platform,
+          sessionKey: null,
+        })) === true
+      );
     } catch {
       return false;
     }
@@ -326,20 +355,38 @@ export function sessionOpenFailureMessage(platform: ConnectionPlatform, reason?:
   const name = PLATFORM_NAMES[platform] ?? platform;
   switch (reason) {
     case 'window_blocked':
-      return `Браузер заблокировал окно входа ${name}. Разрешите всплывающие окна для этого сайта или используйте приложение OpenQareer для компьютера.`;
+      return t(
+        'Браузер заблокировал окно входа {name}. Разрешите всплывающие окна для этого сайта или используйте приложение OpenQareer для компьютера.',
+        { name },
+      );
     case 'desktop_bridge_unavailable':
-      return `Приложение не смогло открыть окно входа ${name}. Перезапустите его и повторите попытку.`;
+      return t(
+        'Приложение не смогло открыть окно входа {name}. Перезапустите его и повторите попытку.',
+        { name },
+      );
     case 'unsupported_platform':
     case 'url_not_allowed':
-      return `Адрес входа ${name} не прошёл проверку безопасности. Обновите приложение до свежей версии.`;
+      return t(
+        'Адрес входа {name} не прошёл проверку безопасности. Обновите приложение до свежей версии.',
+        { name },
+      );
     case 'no_window_environment':
-      return `Окно входа ${name} можно открыть только в приложении или браузере.`;
+      return t('Окно входа {name} можно открыть только в приложении или браузере.', { name });
     case 'account_not_bound':
-      return `Окно входа ${name} ещё не привязано к вашему кабинету. Подождите пару секунд и повторите попытку.`;
+      return t(
+        'Окно входа {name} ещё не привязано к вашему кабинету. Подождите пару секунд и повторите попытку.',
+        { name },
+      );
     case 'window_not_registered':
-      return `Окно входа ${name} создалось, но приложение не получило к нему доступ. Перезапустите OpenQareer и повторите попытку или загрузите PDF-резюме.`;
+      return t(
+        'Окно входа {name} создалось, но приложение не получило к нему доступ. Перезапустите OpenQareer и повторите попытку или загрузите PDF-резюме.',
+        { name },
+      );
     default:
-      return `Открыть окно входа ${name} не удалось. Повторите попытку или загрузите PDF-резюме.`;
+      return t(
+        'Открыть окно входа {name} не удалось. Повторите попытку или загрузите PDF-резюме.',
+        { name },
+      );
   }
 }
 
@@ -366,7 +413,7 @@ export function sessionCheckFailure(
   switch (reasonCode(reason)) {
     case 'session_window_missing':
       return {
-        message: `Окно входа ${name} закрыто. Откройте его снова и завершите вход.`,
+        message: t('Окно входа {name} закрыто. Откройте его снова и завершите вход.', { name }),
         step: 'idle',
       };
     case 'page_load_timeout':
@@ -374,12 +421,18 @@ export function sessionCheckFailure(
     case 'eval_timeout':
     case 'eval_failed':
       return {
-        message: `Страница ${name} не загрузилась в окне сессии. Проверьте соединение и повторите попытку или загрузите PDF-резюме.`,
+        message: t(
+          'Страница {name} не загрузилась в окне сессии. Проверьте соединение и повторите попытку или загрузите PDF-резюме.',
+          { name },
+        ),
         step: 'session_open',
       };
     default:
       return {
-        message: `Проверить сессию ${name} не удалось. Повторите попытку или загрузите PDF-резюме.`,
+        message: t(
+          'Проверить сессию {name} не удалось. Повторите попытку или загрузите PDF-резюме.',
+          { name },
+        ),
         step: 'session_open',
       };
   }
@@ -423,7 +476,7 @@ export function platformRouteNotice(
 ): RouteNotice {
   const name = PLATFORM_NAMES[platform] ?? platform;
   if (capability.protectedRouteActive) {
-    return { tone: 'ok', text: `Защищённый EU-маршрут ${name} активен` };
+    return { tone: 'ok', text: t('Защищённый EU-маршрут {name} активен', { name }) };
   }
   if (probe === null) {
     // No measurement at all. The window still opens — through the protected
@@ -432,28 +485,40 @@ export function platformRouteNotice(
     return capability.protectedRouteAvailable
       ? {
           tone: 'unknown',
-          text: `Проверить маршрут до ${name} не удалось. Окно входа откроется через защищённый EU-маршрут.`,
+          text: t(
+            'Проверить маршрут до {name} не удалось. Окно входа откроется через защищённый EU-маршрут.',
+            { name },
+          ),
         }
       : {
           tone: 'unknown',
-          text: `Проверить маршрут до ${name} не удалось. Окно входа всё равно откроется — если оно останется пустым, загрузите PDF-резюме.`,
+          text: t(
+            'Проверить маршрут до {name} не удалось. Окно входа всё равно откроется — если оно останется пустым, загрузите PDF-резюме.',
+            { name },
+          ),
         };
   }
   if (!probe) {
-    return { tone: 'pending', text: `Проверяем доступность ${name}…` };
+    return { tone: 'pending', text: t('Проверяем доступность {name}…', { name }) };
   }
   if (probe.accessible) {
-    return { tone: 'ok', text: `Прямой маршрут до ${name} сейчас работает` };
+    return { tone: 'ok', text: t('Прямой маршрут до {name} сейчас работает', { name }) };
   }
   if (capability.protectedRouteAvailable) {
     return {
       tone: 'pending',
-      text: `Прямой маршрут до ${name} закрыт. Окно входа откроется через защищённый EU-маршрут.`,
+      text: t(
+        'Прямой маршрут до {name} закрыт. Окно входа откроется через защищённый EU-маршрут.',
+        { name },
+      ),
     };
   }
   return {
     tone: 'blocked',
-    text: `${name} недоступен с текущего сетевого маршрута — окно входа останется пустым. Загрузите PDF-резюме или смените сеть.`,
+    text: t(
+      '{name} недоступен с текущего сетевого маршрута — окно входа останется пустым. Загрузите PDF-резюме или смените сеть.',
+      { name },
+    ),
   };
 }
 

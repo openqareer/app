@@ -1,3 +1,5 @@
+import { t } from '../../../../shared/i18n/t';
+import { usesDecimalPoint } from '../../../../shared/i18n/dates';
 import type { CareerDiaryHorizon } from '../../../../shared/careerDiary';
 import {
   GOAL_INDICATORS_MAX,
@@ -7,7 +9,7 @@ import {
   type CareerDiaryGoalCardInput,
   type CareerDiaryGoalSetter,
 } from '../../../../shared/careerDiaryCards';
-import { indicatorsOf } from './goalsModel';
+import { decimalText, indicatorsOf } from './goalsModel';
 
 /** Форма «Новая цель» (d02b) и правка цели тем же экраном. */
 
@@ -46,8 +48,8 @@ export function emptyDraft(): GoalDraft {
 
 function text(value: unknown): string {
   if (value === null || value === undefined) return '';
-  if (typeof value === 'boolean') return value ? 'да' : 'нет';
-  return String(value).replace('.', ',');
+  if (typeof value === 'boolean') return value ? t('да') : t({ id: 'answer.no', message: 'нет' });
+  return usesDecimalPoint() ? String(value) : String(value).replace('.', ',');
 }
 
 export function draftOf(card: CareerDiaryGoalCard): GoalDraft {
@@ -67,7 +69,7 @@ export function draftOf(card: CareerDiaryGoalCard): GoalDraft {
 }
 
 export function parseNumber(raw: string): number | null {
-  const value = raw.trim().replace(/\s/gu, '').replace(',', '.');
+  const value = decimalText(raw.trim().replace(/\s/gu, ''));
   if (!value) return null;
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
@@ -77,7 +79,7 @@ export function parseNumber(raw: string): number | null {
 export function parseTarget(raw: string): number | boolean | string {
   const number = parseNumber(raw);
   if (number !== null) return number;
-  if (/^(да|сделано)$/iu.test(raw.trim())) return true;
+  if (/^(да|сделано|yes|done)$/iu.test(raw.trim())) return true;
   return raw.trim();
 }
 
@@ -88,14 +90,14 @@ function filled(indicator: IndicatorDraft): boolean {
 export function validate(draft: GoalDraft): GoalErrors {
   const indicators = draft.indicators.filter(filled);
   return {
-    ...(draft.title.trim() ? {} : { title: 'Назовите цель' }),
+    ...(draft.title.trim() ? {} : { title: t('Назовите цель') }),
     ...(draft.shortTitle.trim().split(/\s+/u).filter(Boolean).length <= GOAL_SHORT_TITLE_WORDS
       ? {}
-      : { shortTitle: 'Не больше трёх слов' }),
-    ...(draft.dueDate ? {} : { dueDate: 'Укажите срок' }),
+      : { shortTitle: t('Не больше трёх слов') }),
+    ...(draft.dueDate ? {} : { dueDate: t('Укажите срок') }),
     ...(indicators.length > 0 && indicators.every((item) => item.title.trim() && item.target.trim())
       ? {}
-      : { indicators: 'У показателя нужны название и цель' }),
+      : { indicators: t('У показателя нужны название и цель') }),
   };
 }
 

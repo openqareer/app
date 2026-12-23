@@ -1,4 +1,4 @@
-import { exportPasskeys } from './passkeyExport';
+import { type ExportIdentity, readSqliteExportIdentity } from '../auth/exportIdentity';
 import type {
   CandidateExport,
   CandidateSnapshot,
@@ -74,7 +74,8 @@ export function createSqliteCandidateStoreExportMethods(
   const { database, encryptionKey } = dependencies.ownStorage;
   const careerDiary = createCareerDiaryExportSources(database, encryptionKey, dependencies.careerDiaryRepo);
   const exportTracker = createTrackerExport(dependencies.ownStorage);
-  const build = (candidateId: string): CandidateExport => {
+  const build = (candidateId: string, given?: ExportIdentity | null): CandidateExport => {
+      const identity = given === undefined ? readSqliteExportIdentity(database, candidateId) : given;
       const snapshot = dependencies.getSnapshot(candidateId);
       return {
         ...snapshot,
@@ -93,13 +94,13 @@ export function createSqliteCandidateStoreExportMethods(
         careerDiary: exportCareerDiary(careerDiary, candidateId),
         notificationDeliverySettings: dependencies.readDeliverySettings(candidateId),
         tracker: exportTracker(candidateId),
-        passkeys: exportPasskeys(database, candidateId),
+        passkeys: [...(identity?.passkeys ?? [])],
         notifications: exportNotifications(database, dependencies.ownStorage.store, candidateId),
         profileHistory: exportProfileHistory(dependencies.ownStorage, candidateId),
         content: exportContent(dependencies.ownStorage, candidateId),
         contacts: exportContacts(dependencies.ownStorage, candidateId),
         careerSections: exportCareerSections(dependencies.ownStorage, candidateId),
-        account: exportAccount(dependencies.ownStorage, candidateId),
+        account: exportAccount(dependencies.ownStorage, candidateId, identity),
         automation: exportAutomation(dependencies.ownStorage, candidateId),
         interviewRecordings: exportInterviewRecordings(dependencies.ownStorage, candidateId),
         relocationScenarios: dependencies.relocationQuestionnaireRepo.scenarios.list(candidateId, 50).items,
@@ -111,7 +112,7 @@ export function createSqliteCandidateStoreExportMethods(
       };
   };
   return {
-    exportCandidate: (candidateId) => withoutForbiddenKeys(build(candidateId)),
+    exportCandidate: (candidateId, identity) => withoutForbiddenKeys(build(candidateId, identity)),
     exportCandidateStripReport: (candidateId) => strippedExportPaths(build(candidateId)),
   };
 }

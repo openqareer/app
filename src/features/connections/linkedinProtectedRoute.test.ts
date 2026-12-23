@@ -1,8 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ProtectedRouteError,
   endLinkedInProtectedRoute,
   protectedRouteFailureMessage,
+  resetProtectedRouteForTests,
   startLinkedInProtectedRoute,
 } from './linkedinProtectedRoute';
 
@@ -21,6 +22,8 @@ const blockedProbe = {
   local_ip_region_hint: 'RU_DIRECT_DETECTED',
   probed_at: '2026-08-20T18:27:00.000Z',
 };
+
+beforeEach(resetProtectedRouteForTests);
 
 describe('startLinkedInProtectedRoute', () => {
   it('reports an expired OpenQareer session before attempting the sidecar', async () => {
@@ -173,15 +176,13 @@ describe('protectedRouteFailureMessage', () => {
     expect(
       protectedRouteFailureMessage(new ProtectedRouteError('bootstrap_unavailable')),
     ).toContain('Сервер OpenQareer');
-    expect(
-      protectedRouteFailureMessage(new ProtectedRouteError('bootstrap_invalid')),
-    ).toContain('не распознан');
-    expect(
-      protectedRouteFailureMessage(new ProtectedRouteError('tunnel_start_failed')),
-    ).toContain('не поднялся на этом компьютере');
-    expect(protectedRouteFailureMessage(new Error('boom'))).toContain(
-      'до открытия окна входа',
+    expect(protectedRouteFailureMessage(new ProtectedRouteError('bootstrap_invalid'))).toContain(
+      'не распознан',
     );
+    expect(protectedRouteFailureMessage(new ProtectedRouteError('tunnel_start_failed'))).toContain(
+      'не поднялся на этом компьютере',
+    );
+    expect(protectedRouteFailureMessage(new Error('boom'))).toContain('до открытия окна входа');
     for (const message of [
       protectedRouteFailureMessage(new ProtectedRouteError('bootstrap_unavailable')),
       protectedRouteFailureMessage(new Error('boom')),

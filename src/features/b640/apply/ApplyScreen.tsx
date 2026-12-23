@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { hhVacancyIdFromUrl } from '../../../../shared/hhCandidateSession';
 import { listApplications, type ApplicationView } from '../../applications/applicationsApi';
@@ -53,6 +54,7 @@ import { VacancyColumn, VacancyText } from './VacancyColumn';
 import { AtsSendStep } from './ats/AtsSendStep';
 import { canSendAts, type AtsApplyControls } from './ats/useAtsApply';
 import { useAtsFlow, type AtsFlow } from './ats/useAtsFlow';
+import { UnsavedMark } from './markSent';
 import { ManualSendStep } from './ManualSendStep';
 import { contactOf } from './model/applyContact';
 import { LetterFacts } from './LetterFacts';
@@ -166,6 +168,7 @@ function AtsSendBody({
         ) : (
           <NeedsLetter onLetter={() => setStep('letter')} />
         )}
+        <UnsavedMark mark={ats.kept} />
       </div>
       <div className="col" />
     </>
@@ -320,12 +323,12 @@ function FlowHead({ head, applicationId }: FlowHeadProps) {
   const opened = useOpenedName();
   return (
     <CtxHead
-      kind="Отклик"
+      kind={t('Отклик')}
       title={opened ?? vacancyName(head)}
       meta={head.source ? [head.source] : undefined}
       open={
         applicationId
-          ? { path: buildNodePath('o01c', { responseId: applicationId }), label: 'Открыть: отклик' }
+          ? { path: buildNodePath('o01c', { responseId: applicationId }), label: t('Открыть: отклик') }
           : undefined
       }
     />
@@ -538,7 +541,7 @@ function FormBody({ body }: { readonly body: BodyProps }) {
   const kind = ats.apply?.state.kind;
   if (kind === 'reading') return <LoadingApply />;
   if (kind === 'read_failed' && ats.apply) {
-    return <LoadFailed text="Анкета не загрузилась" onRetry={ats.apply.retry} />;
+    return <LoadFailed text={t('Анкета не загрузилась')} onRetry={ats.apply.retry} />;
   }
   if (!questionnaire.form) return null;
   return (
@@ -721,7 +724,7 @@ function ApplyFlow(props: FlowProps) {
     ...(body.variants.wishOpen ? { vsheet: '1' } : {}),
   };
   useScreenChrome({
-    crumb: quota ? 'Закончились отклики' : head.title,
+    crumb: quota ? t('Закончились отклики') : head.title,
     ...screenTitle({ mobile, source: head.source, quota: Boolean(quota) }),
     rootData: mobile ? phoneData : {},
   });
@@ -781,7 +784,7 @@ function FromPool({ target }: { readonly target: ApplyTarget }) {
   return (
     <Pending loading={state.status !== 'failed'} fallbacks={textsOf({ target, cluster: null })}>
       {state.status === 'failed' ? (
-        <LoadFailed text="Отклик не загрузился." onRetry={retry} />
+        <LoadFailed text={t('Отклик не загрузился.')} onRetry={retry} />
       ) : (
         <LoadingApply />
       )}
@@ -807,7 +810,7 @@ export function ApplyScreen({ responseId }: { readonly responseId: string }) {
       openExistingFirst(responseId, await loadApplications(signal), signal),
     [responseId],
   );
-  const { state, reload } = useAsync(load, 'Отклик не загрузился.');
+  const { state, reload } = useAsync(load, t('Отклик не загрузился.'));
   const target = state.data ? resolveTarget(responseId, state.data) : null;
   const opened = useShell().journey?.vacancy?.vacancyId;
   const vacancyId = target?.vacancyId ?? (state.data ? undefined : opened) ?? '';
@@ -840,10 +843,10 @@ function ApplyTargetScreen({ state, target, onRetry }: ApplyTargetProps) {
       <Pending>
         <StatusLine
           state="err"
-          text="У этого отклика нет вакансии из подбора: письмо собрать не из чего"
+          text={t('У этого отклика нет вакансии из подбора: письмо собрать не из чего')}
           action={
             <Link className="btn is-sm" to={buildNodePath('o01')}>
-              К откликам
+              {t('К откликам')}
             </Link>
           }
         />

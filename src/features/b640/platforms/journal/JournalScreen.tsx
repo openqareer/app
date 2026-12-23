@@ -5,16 +5,17 @@ import type { SectionProps } from '../../sections';
 import { PlatformRetry } from '../PlatformRetry';
 import { givenName, givenNameDative, journalRow, journalTotals, leadReply, monthTitle } from './journalModel';
 import { useJournal } from './useJournal';
+import { t } from '../../../../../shared/i18n/t';
 
 /** «Павел ответил» → «Написать Павлу»: черновик сообщения под строкой контакта в a02. */
 function Lead({ contact }: { readonly contact: { readonly id: string; readonly name: string } }) {
   return (
     <section className="lead" aria-labelledby="jn-title">
-      <h2 className="lead-title" id="jn-title">{`${givenName(contact.name)} ответил`}</h2>
+      <h2 className="lead-title" id="jn-title">{t('{name} ответил', { name: givenName(contact.name) })}</h2>
       <div className="actions">
         <Link className="btn is-primary" to={`${buildNodePath('a02')}#write-${contact.id}`}>
           <Icon name="send" />
-          {`Написать ${givenNameDative(contact.name)}`}
+          {t('Написать {recipient}', { recipient: givenNameDative(contact.name) })}
         </Link>
       </div>
     </section>
@@ -76,14 +77,14 @@ export function JournalScreen({ node }: SectionProps) {
           <div className="list-head">
             {/* Без карточки «ответил» это заголовок страницы, как h2 других экранов (B645-2). */}
             <h2 className={lead ? 'gt-h' : 'lead-title'} id="jl-title">
-              Журнал LinkedIn
+              {t('Журнал LinkedIn')}
             </h2>
           </div>
-          {data.state === 'loading' ? <StatusLine state="wait" text="Загружаем журнал…" /> : null}
-          {data.state === 'error' ? <PlatformRetry text="Не удалось загрузить журнал" onRetry={journal.retry} /> : null}
+          {data.state === 'loading' ? <StatusLine state="wait" text={t('Загружаем журнал…')} /> : null}
+          {data.state === 'error' ? <PlatformRetry text={t('Не удалось загрузить журнал')} onRetry={journal.retry} /> : null}
           {page && !page.events.length ? (
             <div className="vl-empty" role="status">
-              <p className="vl-empty-t">Событий LinkedIn пока нет</p>
+              <p className="vl-empty-t">{t('Событий LinkedIn пока нет')}</p>
             </div>
           ) : null}
           {page && page.events.length ? <Rows page={page} loadMore={journal.loadMore} /> : null}

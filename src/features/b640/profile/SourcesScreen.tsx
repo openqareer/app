@@ -1,9 +1,11 @@
+import { t } from '../../../../shared/i18n/t';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { resumeFileRefusal, RESUME_FILE_ACCEPT } from '../../workspace/readResumeFile';
 import { getConnections, type CandidateConnection } from '../../coach/coachApi';
 import { BlockSkeleton } from '../today/parts';
 import { useLoad } from '../today/useLoad';
 import type { ReviewRow } from './experienceForm';
+import { hhOffered } from './hhOffer';
 import { importedDay } from './importedDay';
 import { ConfirmNext, loadReview, ReviewList } from './ReviewScreen';
 import {
@@ -40,14 +42,14 @@ function UploadAction({ done, busy, primary, onPick }: UploadActionProps) {
   if (done) {
     return (
       <Link className={primary ? 'btn is-primary' : 'btn'} to={buildNodePath('p06')}>
-        Проверить записи
+        {t('Проверить записи')}
         <Icon name="right" />
       </Link>
     );
   }
   return (
     <Button variant={primary ? 'primary' : 'default'} busy={busy} onClick={onPick}>
-      Выбрать файл
+      {t('Выбрать файл')}
       <Icon name="right" />
     </Button>
   );
@@ -55,10 +57,10 @@ function UploadAction({ done, busy, primary, onPick }: UploadActionProps) {
 
 export function UploadStatus({ state }: { readonly state: UploadState }) {
   if (state.step === 'checking' || state.step === 'reading') {
-    return <StatusLine state="wait" text="Читаем резюме…" />;
+    return <StatusLine state="wait" text={t('Читаем резюме…')} />;
   }
   if (state.step === 'error') return <StatusLine state="err" text={state.message} />;
-  return state.step === 'done' ? <ResultLine text="Резюме прочитано" /> : null;
+  return state.step === 'done' ? <ResultLine text={t('Резюме прочитано')} /> : null;
 }
 
 /** Выбор файла и импорт; замену уже заполненного профиля кандидат подтверждает. */
@@ -117,7 +119,7 @@ function UploadSource({ primary }: { readonly primary: boolean }) {
         <Icon name="upload" />
       </span>
       <div className="src-main">
-        <h3 className="src-title">Загрузить резюме</h3>
+        <h3 className="src-title">{t('Загрузить резюме')}</h3>
         <UploadStatus state={state} />
       </div>
       <input
@@ -188,7 +190,7 @@ function ReadSource({
         <h3 className="src-title">{title}</h3>
         <ul className="src-stages">
           <li>
-            Готово
+            {t('Готово')}
             {day ? (
               <>
                 {' · '}
@@ -198,9 +200,9 @@ function ReadSource({
           </li>
         </ul>
       </div>
-      <Link className="btn" to={buildNodePath('n03')} aria-label={`Обновить ${title}`}>
+      <Link className="btn" to={buildNodePath('n03')} aria-label={t('Обновить {title}', { title })}>
         <Icon name="refresh" />
-        Обновить
+        {t('Обновить')}
       </Link>
     </li>
   );
@@ -210,7 +212,7 @@ function ReviewBlock({ rows }: { readonly rows: readonly ReviewRow[] }) {
   return (
     <section className="pr-block" aria-labelledby="pr-t">
       <h3 className="pr-block-t" id="pr-t">
-        Так мы прочитали ваш профиль — всё верно?
+        {t('Так мы прочитали ваш профиль — всё верно?')}
       </h3>
       <ReviewList rows={rows} level={4} />
     </section>
@@ -249,20 +251,20 @@ function RestSources({ days, hasRead }: RestSourcesProps) {
             key={platform}
             icon={icon}
             title={title}
-            action="Подключить"
+            action={t('Подключить')}
             path={buildNodePath(code)}
           />
         ))}
       <LinkSource
         icon="chat"
-        title="Рассказать ИИ-консультанту"
-        action="Начать разговор"
+        title={t('Рассказать ИИ-консультанту')}
+        action={t('Начать разговор')}
         path={CONSULTANT_PATH}
       />
       <LinkSource
         icon="edit"
-        title="Заполнить вручную"
-        action="Заполнить"
+        title={t('Заполнить вручную')}
+        action={t('Заполнить')}
         path={buildNodePath('p07', { entryId: NEW_ENTRY_ID })}
       />
     </ul>
@@ -274,16 +276,20 @@ export function SourcesScreen({ node }: { readonly node: B640Node }) {
   const load = useLoad(loadSources);
   const connections = load.state === 'ready' ? load.data.connections : [];
   const rows = load.state === 'ready' ? load.data.rows : [];
-  const days = PLATFORMS.map((item) => ({ ...item, day: importedDay(connections, item.platform) }));
+  const days = PLATFORMS.filter((item) => item.platform !== 'hh' || hhOffered(connections)).map(
+    (item) => ({ ...item, day: importedDay(connections, item.platform) }),
+  );
   const read = days.filter(({ day }) => day !== undefined);
   return (
     <div className="page pf" data-b640-node={node.code} data-b640-section={node.section}>
       <div className="col">
         <section className="lead" aria-labelledby="pf-t">
           <h2 className="lead-title is-long" id="pf-t">
-            Откуда взять опыт
+            {t('Откуда взять опыт')}
           </h2>
-          {load.state === 'loading' ? <BlockSkeleton label="Загружаем источники" rows={3} /> : null}
+          {load.state === 'loading' ? (
+            <BlockSkeleton label={t('Загружаем источники')} rows={3} />
+          ) : null}
           {read.length > 0 ? (
             <ul className="src-list">
               {read.map(({ platform, icon, title, day }) => (
@@ -296,7 +302,7 @@ export function SourcesScreen({ node }: { readonly node: B640Node }) {
           {read.length > 0 ? (
             <ActionDock
               kind="commit"
-              primary={<ConfirmNext rows={rows} to={buildNodePath('s10')} label="Дальше" />}
+              primary={<ConfirmNext rows={rows} to={buildNodePath('s10')} label={t('Дальше')} />}
             />
           ) : null}
         </section>

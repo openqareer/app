@@ -44,7 +44,8 @@ import { PROFILE_REVISION_EXPERIENCE_LINKS_MIGRATION } from '../profileRevisionS
 import { MIGRATION_40 } from '../consultantHistorySchema';
 import { MIGRATION_COACH_CALL_METRICS } from '../coachCallMetricsSchema';
 import { MIGRATION_CONSULTANT_DIALOG_SUMMARY } from '../consultantDialogSummarySchema';
-import { MIGRATION_BILLING } from '../../billing/billingSchema';
+import { MIGRATION_BILLING, MIGRATION_BILLING_PRICE } from '../../billing/billingSchema';
+import { MIGRATION_PAYMENT_EVENTS } from '../../billing/paymentEventSchema';
 import { MIGRATION_PRO_TRIAL } from '../../billing/proTrialSchema';
 import { MIGRATION_TARIFF_QUOTAS } from '../../billing/tariffQuotaSchema';
 import { MIGRATION_TARIFF_LADDER } from '../../billing/tariffLadderSchema';
@@ -130,6 +131,10 @@ export const MIGRATIONS = [
   MIGRATION_CONSULTATION_USAGE,
   // B811: только новая nullable-колонка плашки проверки; запечатанный конверт резюме не меняется.
   RESUME_REVIEW_HIDDEN_MIGRATION,
+  // B875: только новая таблица журнала событий оплаты.
+  MIGRATION_PAYMENT_EVENTS,
+  // B881: новые колонки счёта (с умолчанием или пустые) и две новые таблицы.
+  MIGRATION_BILLING_PRICE,
 ] as const;
 
 export function applyMigrations(

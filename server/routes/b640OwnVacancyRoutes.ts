@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { OWN_VACANCY_LINK_MAX, OWN_VACANCY_TEXT_MAX, OWN_VACANCY_TEXT_MIN } from '../../shared/b640OwnVacancy';
@@ -35,7 +36,7 @@ async function gate(deps: RouteDeps, request: FastifyRequest, reply: FastifyRepl
   if (!candidate) return null;
   const store = ownVacancyStoreFor(deps);
   if (!store) {
-    sendError(reply, request, 503, 'own_vacancy_unavailable', 'Проверка вакансии сейчас недоступна.', true);
+    sendError(reply, request, 503, 'own_vacancy_unavailable', t('Проверка вакансии сейчас недоступна.'), true);
     return null;
   }
   reply.header('Cache-Control', 'private, no-store');
@@ -50,7 +51,7 @@ async function postOwnVacancy(deps: RouteDeps, request: FastifyRequest, reply: F
   const context = await gate(deps, request, reply);
   if (!context) return reply;
   const body = bodySchema.safeParse(request.body);
-  if (!body.success) return sendError(reply, request, 400, 'invalid_own_vacancy', 'Вставьте ссылку или текст вакансии.', false);
+  if (!body.success) return sendError(reply, request, 400, 'invalid_own_vacancy', t('Вставьте ссылку или текст вакансии.'), false);
   try {
     // B676: домен, код и байты чтения страницы — чтобы отказ сайта был виден в журнале.
     const data = await createOwnVacancy(deps, context.store, context.candidateId, body.data, (trace) =>
@@ -58,7 +59,7 @@ async function postOwnVacancy(deps: RouteDeps, request: FastifyRequest, reply: F
     return { data, meta: meta(request) };
   } catch (error) {
     if (!(error instanceof OwnVacancyReadBusy)) throw error;
-    return sendError(reply, request, 429, 'own_vacancy_read_busy', 'Слишком много проверок подряд. Попробуйте через несколько минут.', true);
+    return sendError(reply, request, 429, 'own_vacancy_read_busy', t('Слишком много проверок подряд. Попробуйте через несколько минут.'), true);
   }
 }
 
@@ -75,7 +76,7 @@ function recordOf(context: NonNullable<Gate>, request: FastifyRequest) {
 }
 
 function notFound(request: FastifyRequest, reply: FastifyReply) {
-  return sendError(reply, request, 404, 'own_vacancy_not_found', 'Вакансия не найдена.', false);
+  return sendError(reply, request, 404, 'own_vacancy_not_found', t('Вакансия не найдена.'), false);
 }
 
 async function getOwnVacancy(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {

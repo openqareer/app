@@ -4,6 +4,7 @@ import { type CandidateStatusChange, SqliteCandidateStatusRepository } from '../
 import { SqliteTelegramUsernameStore } from '../notifications/telegramUsernameStore';
 import { tableExists } from './exportTableReader';
 import { SealedText } from './sealedText';
+import type { ExportIdentity } from '../auth/exportIdentity';
 import { answeredWorkspace } from '../domain/workspacePlaceholder';
 
 /**
@@ -30,6 +31,7 @@ export interface AccountExport {
   readonly payments: {
     readonly invoices: readonly Row[];
     readonly events: readonly Row[];
+    readonly priceCurrency: Row | null;
     readonly subscription: Row | null;
     readonly proTrial: Row | null;
     readonly planRequests: readonly Row[];
@@ -58,12 +60,14 @@ const one = (database: DatabaseSync, table: string, sql: string, key: string): R
   rows(database, table, sql, key)[0] ?? null;
 
 function readPayments(database: DatabaseSync, userId: string | null): Omit<AccountExport['payments'], 'planRequests'> {
-  if (!userId) return { invoices: [], events: [], subscription: null, proTrial: null };
+  if (!userId) return { invoices: [], events: [], priceCurrency: null, subscription: null, proTrial: null };
   return {
     invoices: rows(
       database,
       'billing_invoices',
       `SELECT invoice_id AS invoiceId, plan_id AS planId, amount_kopecks AS amountKopecks, status,
+         price_currency AS priceCurrency, price_minor AS priceMinor, fx_rate AS fxRate,
+         fx_rate_date AS fxRateDate, legal_version AS legalVersion,
          auto_renew_opt_in AS autoRenewOptIn, payment_method AS paymentMethod, renewal_period_end AS renewalPeriodEnd,
          receipt_url AS receiptUrl, receipt_status AS receiptStatus, fiscal_document_number AS fiscalDocumentNumber,
          fiscal_date AS fiscalDate, test_mode AS testMode, created_at AS createdAt, paid_at AS paidAt
@@ -75,6 +79,12 @@ function readPayments(database: DatabaseSync, userId: string | null): Omit<Accou
       'billing_events',
       `SELECT event_type AS eventType, invoice_id AS invoiceId, occurred_at AS occurredAt
        FROM billing_events WHERE user_id = ? ORDER BY occurred_at, event_id`,
+      userId,
+    ),
+    priceCurrency: one(
+      database,
+      'billing_price_currency',
+      `SELECT currency, locked_at AS lockedAt FROM billing_price_currency WHERE user_id = ?`,
       userId,
     ),
     subscription: one(
@@ -126,13 +136,6 @@ function readSettings(database: DatabaseSync, candidateId: string) {
       'SELECT last_visited_at AS lastVisitedAt, previous_visited_at AS previousVisitedAt FROM candidate_visits WHERE candidate_id = ?',
       candidateId,
     ),
-    pendingEmailChange: one(
-      database,
-      'account_email_change_requests',
-      `SELECT current_email AS currentEmail, new_email AS newEmail, expires_at AS expiresAt, last_sent_at AS lastSentAt
-       FROM account_email_change_requests WHERE candidate_id = ?`,
-      candidateId,
-    ),
     region: parsedSignals(one(
       database,
       'user_region_assessments',
@@ -143,7 +146,7 @@ function readSettings(database: DatabaseSync, candidateId: string) {
     appPreferences: one(
       database,
       'candidate_app_preferences',
-      'SELECT theme, money_currency AS moneyCurrency, linkedin_import_profile AS linkedinImportProfile, updated_at AS updatedAt FROM candidate_app_preferences WHERE candidate_id = ?',
+      'SELECT theme, money_currency AS moneyCurrency, default_money_currency AS defaultMoneyCurrency, linkedin_import_profile AS linkedinImportProfile, updated_at AS updatedAt FROM candidate_app_preferences WHERE candidate_id = ?',
       candidateId,
     ),
     weeklySelection: one(
@@ -161,19 +164,17 @@ function readSettings(database: DatabaseSync, candidateId: string) {
   };
 }
 
-export function exportAccount(sources: AccountExportSources, candidateId: string): AccountExport {
+export function exportAccount(
+  sources: AccountExportSources,
+  candidateId: string,
+  identity: ExportIdentity | null,
+): AccountExport {
   const { database } = sources;
-  const user = one(
-    database,
-    'users',
-    'SELECT id, username, created_at AS createdAt, updated_at AS updatedAt FROM users WHERE candidate_id = ?',
-    candidateId,
-  );
-  const userId = typeof user?.id === 'string' ? user.id : null;
-  const { id: _id, ...shownUser } = user ?? {};
+  const userId = identity?.userId ?? null;
   const payments = readPayments(database, userId);
   return {
-    user: user ? shownUser : null,
+    user: identity ? { ...identity.user } : null,
+    pendingEmailChange: identity?.pendingEmailChange ? { ...identity.pendingEmailChange } : null,
     payments: {
       ...payments,
       planRequests: rows(

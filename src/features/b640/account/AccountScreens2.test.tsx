@@ -37,6 +37,8 @@ const api = vi.hoisted(() => ({
   getSearchConsent: vi.fn(),
   setSearchConsent: vi.fn(),
   countScheduledPosts: vi.fn(),
+  saveInterfaceLanguage: vi.fn(),
+  syncInterfaceLanguage: vi.fn(),
 }));
 
 vi.mock('../../coach/coachApi', async (original) => ({
@@ -65,6 +67,8 @@ vi.mock('./appPreferencesApi', () => ({
   getAppPreferences: api.getAppPreferences,
   saveAppPreferences: api.saveAppPreferences,
 }));
+vi.mock('./interfaceLanguageApi', () => ({ saveInterfaceLanguage: api.saveInterfaceLanguage }));
+vi.mock('../../i18n/interfaceLanguage', () => ({ syncInterfaceLanguage: api.syncInterfaceLanguage }));
 vi.mock('./accountDeletionApi', () => ({
   getAccountDeletion: api.getDeletion,
   requestAccountDeletion: api.requestDeletion,
@@ -512,6 +516,35 @@ describe('n06 «Приложение»', () => {
     expect(download?.getAttribute('href')).toBe('/downloads/openqareer-macos.dmg');
   });
 
+  it('B845: пока выбор языка не открыт, строка «Язык» — прежний текст', async () => {
+    const root = await open(<AppScreen node={node('n06')} />);
+    expect(root.querySelector('.apx-lang')?.textContent).toBe('ЯзыкРусский');
+    expect(root.querySelector('button[lang]')).toBeNull();
+  });
+
+  it('B845: с открытым выбором — переключатель; сбой возвращает прежний язык', async () => {
+    const root = await open(<AppScreen node={node('n06')} />, '', { ...session, interfaceLanguage: 'ru' });
+    const [russian, english, ...rest] = [...root.querySelectorAll<HTMLButtonElement>('button[lang]')];
+    const pressed = (button: Element) => button.getAttribute('aria-pressed') === 'true';
+    // B874: кабинет выпущен на двух языках; остальные в список не попадают.
+    expect([russian, english, ...rest].map((button) => button.textContent)).toEqual(['Русский', 'English']);
+    expect(english.lang).toBe('en');
+    expect(pressed(russian)).toBe(true);
+    click(russian);
+    expect(api.saveInterfaceLanguage).not.toHaveBeenCalled();
+    api.saveInterfaceLanguage.mockRejectedValueOnce(new Error('сеть'));
+    click(english);
+    await settle();
+    expect(pressed(russian)).toBe(true);
+    expect(root.querySelector('.set-res.is-err')?.textContent).toContain('Не сохранилось');
+    expect(api.syncInterfaceLanguage).not.toHaveBeenCalled();
+    api.saveInterfaceLanguage.mockResolvedValueOnce(undefined);
+    click(english);
+    await settle();
+    expect(pressed(english)).toBe(true);
+    expect(api.syncInterfaceLanguage).toHaveBeenCalledWith('en');
+  });
+
   it('B593: валюта зарплат сохраняется; сбой возвращает прежнюю и показывает строку', async () => {
     api.getAppPreferences.mockResolvedValue({ theme: null, moneyCurrency: 'USD' });
     const root = await open(<AppScreen node={node('n06')} />);
@@ -541,7 +574,7 @@ describe('t03 «Подписка и оплата»', () => {
     ]);
     expect(rows).toEqual([
       ['Pro', '2 400 ₽ в месяц · до 14 декабря'],
-      ['Автопродление', 'Следующее списание 15 декабря'],
+      ['Автопродление', 'Следующее списание 15 декабря, 2 400 ₽'],
       ['Pro', '15 ноября · 2 400 ₽'],
       ['Живой консультант', '5 000 ₽ в час'],
     ]);
@@ -567,6 +600,11 @@ describe('t03 «Подписка и оплата»', () => {
     const input = root.querySelector('input[aria-label="Автопродление"]') as HTMLInputElement;
     expect([input.checked, input.disabled]).toEqual([false, true]);
     expect(root.querySelectorAll('.set-row .set-v')[1].textContent).toBe('Pro действует до 14 декабря');
+  });
+
+  it('B883: с автопродлением строка называет дату и сумму следующего списания', async () => {
+    const root = await open(<BillingScreen node={node('t03')} />);
+    expect(n(root.querySelectorAll('.set-row .set-v')[1].textContent)).toBe('Следующее списание 15 декабря, 2 400 ₽');
   });
 
   it('Free: «Платежей нет» и путь к тарифам; автопродления нет', async () => {
@@ -624,6 +662,53 @@ describe('t03b «Перейти к оплате»', () => {
     createdAt: '2026-11-17T10:00:00.000Z',
   });
 
+  const approved = { ...free, recurringApproved: true };
+  const box = (root: HTMLElement) => root.querySelector('.pay-consent input') as HTMLInputElement | null;
+
+  it('B883: пока автоплатежи не одобрены, согласия нет, а строка о соглашении есть', async () => {
+    api.getSummary.mockResolvedValue(free);
+    const root = await open(<BillingScreen node={node('t03')} />, '?pay=pro');
+    expect(box(root)).toBeNull();
+    expect(root.querySelector('.pay-terms a')?.getAttribute('href')).toBe('/legal/terms');
+  });
+
+  it('B883: согласие снято по умолчанию; с ним уходит autoRenew: true и новый ключ счёта', async () => {
+    api.getSummary.mockResolvedValue(approved);
+    api.createCheckout
+      .mockRejectedValueOnce(new Error('сеть'))
+      .mockResolvedValue(checkout('pending', 'https://auth.robokassa.ru/pay'));
+    const root = await open(<BillingScreen node={node('t03')} />, '?pay=pro');
+    expect(n(root.querySelector('.pay-consent')?.textContent)).toBe(
+      'Согласен на автоматическое списание 2 400 ₽ раз в месяц. Отключить можно в любой момент в разделе «Подписка и оплата».',
+    );
+    expect(box(root)?.checked).toBe(false);
+    click(button(root, 'Перейти к оплате'));
+    await settle();
+    click(box(root));
+    await settle();
+    click(button(root, 'Перейти к оплате'));
+    await settle();
+    const [off, on] = api.createCheckout.mock.calls.map((call) => call[0]);
+    expect([off.autoRenew, on.autoRenew]).toEqual([false, true]);
+    expect(on.idempotencyKey).not.toBe(off.idempotencyKey);
+    // Счёт уже выставлен с этим выбором: менять его нельзя.
+    expect(box(root)?.disabled).toBe(true);
+  });
+
+  it('B881: в долларах согласие показывает ту же цену, что тариф', async () => {
+    const dollars = {
+      ...approved,
+      priceCurrency: 'USD',
+      plans: plans.map((plan) => ({ ...plan, priceCurrency: 'USD', priceMinor: plan.id === 'pro' ? 3900 : 0 })),
+    };
+    api.getSummary.mockResolvedValue(dollars);
+    const root = await open(<BillingScreen node={node('t03')} />, '?pay=pro');
+    expect(n(root.querySelector('.pay-consent')?.textContent)).toBe(
+      'Согласен на автоматическое списание $39 раз в месяц. Отключить можно в любой момент в разделе «Подписка и оплата».',
+    );
+    expect(n(root.querySelector('dl.kv')?.textContent)).toContain('$39');
+  });
+
   it('счёт не создаётся, пока не нажато «Перейти к оплате»; автопродление не включается', async () => {
     api.getSummary.mockResolvedValue(free);
     api.createCheckout.mockResolvedValue(checkout('pending', 'https://auth.robokassa.ru/Merchant/Index?InvoiceID=731'));
@@ -633,7 +718,7 @@ describe('t03b «Перейти к оплате»', () => {
     expect(pairs).toEqual([
       ['Тариф', 'Standard · 30 откликов в месяц'],
       ['Сумма', '990 ₽'],
-      ['Период', '30 дней от даты оплаты'],
+      ['Период', 'Месяц с даты оплаты'],
     ]);
     expect(button(root, 'Остаться на Free')?.getAttribute('href')).toBe('/app/tariffs');
     expect(api.createCheckout).not.toHaveBeenCalled();
@@ -717,10 +802,10 @@ describe('t01 «Тарифы»', () => {
     expect(tiers[3].querySelector('a.btn')?.getAttribute('href')).toBe('/app/account/billing?pay=max');
     expect(tiers[0].querySelector('a.btn')).toBeNull();
     expect(tiers.map((tier) => [...tier.querySelectorAll('.q li')].map((item) => n(item.textContent)))).toEqual([
-      ['Отклики2 в месяц', 'Автооткликинет', 'Консультант3 диалога в месяц', 'Тренировкинет', 'LinkedInнет'],
-      ['Отклики30 в месяц', 'Автооткликинет', 'Консультант10 диалогов', 'Тренировки3 в месяц', 'LinkedInнет'],
-      ['Отклики150 в месяц', 'Автооткликинет', 'Консультант40 диалогов', 'Тренировки15 в месяц', 'LinkedInнет'],
-      ['Откликибез лимита', 'Автооткликискоро', 'Консультантбез ограничений', 'Тренировкибез лимита', 'LinkedInесть'],
+      ['Отклики2 в месяц', 'Консультант3 диалога в месяц', 'Тренировкинет', 'LinkedInнет'],
+      ['Отклики30 в месяц', 'Консультант10 диалогов', 'Тренировки3 в месяц', 'LinkedInнет'],
+      ['Отклики150 в месяц', 'Консультант40 диалогов', 'Тренировки15 в месяц', 'LinkedInнет'],
+      ['Откликибез лимита', 'Консультантбез ограничений', 'Тренировкибез лимита', 'LinkedInесть'],
     ]);
     expect(n(root.querySelector('.tf-all')?.textContent)).toContain('Входит в любой тариф');
     expect(root.querySelectorAll('.tf-chips li').length).toBeGreaterThan(0);

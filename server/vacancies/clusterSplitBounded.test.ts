@@ -206,7 +206,8 @@ describe('cluster split step within a write budget (B752)', () => {
       get: (target, name) => {
         if (name === 'exec') return (sql: string) => (log.push(sql), exec(sql));
         if (name === 'prepare') return (sql: string) => (log.push(sql), prepare(sql));
-        return Reflect.get(target, name);
+        const value: unknown = Reflect.get(target, name);
+        return typeof value === 'function' ? value.bind(target) : value;
       },
     });
     splitClustersStep(spied, { now: 1_000 });

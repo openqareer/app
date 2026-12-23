@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { SectionProps } from '../sections';
 import { NodeStub } from '../shell/NodeStub';
 import { Day30Screen } from './Day30Screen';
@@ -16,7 +17,7 @@ import './adaptation-390.css';
  * d01e и d04 — проверка на 30-й день и итоги 90 дней (B687).
  */
 export default function Section({ node }: SectionProps) {
-  useB640Title('Дневник');
+  useB640Title(t('Дневник'));
   useDiaryTitleTip(node);
   if (node.code === 'd01') return <PlanScreen node={node} />;
   if (node.code === 'd01c') return <MeetingScreen node={node} />;

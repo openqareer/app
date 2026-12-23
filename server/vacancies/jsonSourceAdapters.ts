@@ -23,6 +23,7 @@ import {
   UNKNOWN_PUBLISHED_AT,
 } from './jsonVacancyRecord';
 import { hasAtsBoardAdapter, normalizeAtsBoard } from './atsBoardAdapters';
+import { workdayExternalId } from './workdayExternalId';
 import { eightfoldPayload, isWorkdaySource } from './pagedJsonSources';
 import { CROSSOVER_SOURCE_ID } from './crossoverSource';
 import { LINKEDIN_SOURCE_ID } from './linkedinGuestSource';
@@ -477,7 +478,7 @@ const workday: Adapter = (payload, context, sourceId) =>
     return build({
       sourceId,
       context,
-      externalId: firstOf(job.bulletFields) || path,
+      externalId: workdayExternalId(job),
       title: text(job.title),
       company: context.sourceName ?? '',
       location,

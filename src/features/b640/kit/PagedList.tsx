@@ -1,3 +1,4 @@
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import { Fragment, useState, type ReactNode } from 'react';
 import { Button } from './Button';
 import { StatusLine } from './ResultLine';
@@ -12,7 +13,12 @@ export interface PagedListProps<T> {
   readonly listClassName?: string;
 }
 
-const COUNT_FORMAT = new Intl.NumberFormat('ru-RU');
+const COUNT_FORMAT = new Intl.NumberFormat(interfaceLocale());
+
+const LOAD_FAILED = t('Не удалось загрузить. Нажмите ещё раз.');
+
+const shownOf = (shown: number, total: number) =>
+  t('{shown} из {total}', { shown: COUNT_FORMAT.format(shown), total: COUNT_FORMAT.format(total) });
 
 /** Список порциями: «20 из 1 500» и «Показать ещё 20» (`.vl-foot`). */
 export function PagedList<T>({
@@ -56,14 +62,14 @@ export function PagedList<T>({
         ))}
       </ul>
       <div className="vl-foot ct-foot">
-        <span className="ct-count num">{`${COUNT_FORMAT.format(visible)} из ${COUNT_FORMAT.format(all)}`}</span>
+        <span className="ct-count num">{shownOf(visible, all)}</span>
         {left > 0 ? (
           <Button icon="down" busy={busy} onClick={() => void showMore()}>
-            <span>{`Показать ещё ${COUNT_FORMAT.format(step)}`}</span>
+            <span>{t('Показать ещё {count}', { count: COUNT_FORMAT.format(step) })}</span>
           </Button>
         ) : null}
       </div>
-      {failed ? <StatusLine state="err" text="Не удалось загрузить. Нажмите ещё раз." /> : null}
+      {failed ? <StatusLine state="err" text={LOAD_FAILED} /> : null}
     </>
   );
 }

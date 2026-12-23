@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import type { CareerDiaryNewAdaptationTask } from '../../diary/careerDiaryPlanning';
 import { Button } from '../kit/Button';
@@ -23,8 +24,8 @@ function useTaskForm({ startDate, onClose, onAdd }: Omit<Props, 'open'>) {
   const [failed, setFailed] = useState(false);
   async function add() {
     const found = {
-      ...(title.trim() ? {} : { title: 'Напишите задачу' }),
-      ...(dueDate ? {} : { dueDate: 'Укажите срок' }),
+      ...(title.trim() ? {} : { title: t('Напишите задачу') }),
+      ...(dueDate ? {} : { dueDate: t('Укажите срок') }),
     };
     setErrors(found);
     if (Object.keys(found).length > 0) return;
@@ -56,38 +57,38 @@ export function AddTaskDialog({ open, startDate, onClose, onAdd }: Props) {
   const footer = (
     <>
       <Button variant="primary" icon="plus" busy={busy} onClick={() => void add()}>
-        Добавить
+        {t('Добавить')}
       </Button>
-      <Button onClick={onClose}>Отмена</Button>
+      <Button onClick={onClose}>{t('Отмена')}</Button>
     </>
   );
   return (
     <Dialog
       open={open}
       onClose={onClose}
-      title="Новая задача"
+      title={t('Новая задача')}
       className="at-dialog"
       footer={footer}
     >
       <Field
         id="at-title"
 
-        label="Задача"
+        label={t('Задача')}
         value={title}
-        placeholder="Например: встреча с командой эксплуатации"
+        placeholder={t('Например: встреча с командой эксплуатации')}
         error={errors.title}
         onChange={setTitle}
       />
       <Field
         id="at-due"
 
-        label="Срок"
+        label={t('Срок')}
         type="date"
         value={dueDate}
         error={errors.dueDate}
         onChange={setDueDate}
       />
-      {failed ? <StatusLine state="err" text="Задача не добавилась, попробуйте ещё раз" /> : null}
+      {failed ? <StatusLine state="err" text={t('Задача не добавилась, попробуйте ещё раз')} /> : null}
     </Dialog>
   );
 }

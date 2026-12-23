@@ -1,4 +1,6 @@
+import { poolTextPack } from './poolText';
 import type { SQLInputValue } from 'node:sqlite';
+import { SEMANTIC_COVER_INDEX } from '../data/titleParseSchema';
 import { HH_SEARCH_SOURCE_ID } from './hhSearchState';
 import { candidateRoleFunctionCodes } from './titleParse/candidateRoleFunctions';
 import { rulesParse } from './titleParse/rulesParse';
@@ -9,7 +11,7 @@ export interface StoredHhSampleQuery {
   readonly params: SQLInputValue[];
 }
 
-const PAYLOAD_OF_SELECTED = `SELECT p.payload AS payload FROM selected s
+const PAYLOAD_OF_SELECTED = `SELECT p.payload AS payload, ${poolTextPack('p')} AS textPack FROM selected s
     JOIN vacancy_pool p ON p.id = s.id
     ORDER BY s.published_ms DESC, s.id ASC`;
 
@@ -21,7 +23,7 @@ const LEVEL_SPREAD = 1;
  * роли тут не годится: кандидат выбирает «VP of Technology», а hh пишет
  * «Технический директор» — на проде 29.10 подстрока давала 0 из ~700 тыс.
  * Одна ветка на код функции, как в смысловом подборе: каждая идёт по
- * `vacancy_semantic_match` под свой LIMIT (3–13 мс на проде).
+ * `vacancy_semantic_match_cover` под свой LIMIT (3–13 мс на проде).
  */
 export function storedHhSampleByRole(
   role: string,
@@ -35,7 +37,7 @@ export function storedHhSampleByRole(
   const levelParams = level === null ? [] : [level - LEVEL_SPREAD, level + LEVEL_SPREAD];
   const branch = `SELECT * FROM (
       SELECT s.id AS id, s.published_ms AS published_ms
-      FROM vacancy_semantic s INDEXED BY vacancy_semantic_match
+      FROM vacancy_semantic s INDEXED BY ${SEMANTIC_COVER_INDEX}
       JOIN vacancy_pool_index i ON i.id = s.id
       WHERE s.function_code = ? AND s.published_ms BETWEEN ? AND ? ${levelFilter}
         AND i.source_id = ? AND i.expired = 0 AND i.is_active = 1

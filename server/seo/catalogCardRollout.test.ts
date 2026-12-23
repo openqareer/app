@@ -35,7 +35,9 @@ function database(cards: readonly Card[]): DatabaseSync {
   db.exec(VACANCY_CATALOG_ENTRIES_TABLE);
   db.exec(VACANCY_CLUSTERS_TABLE);
   db.exec('CREATE TABLE vacancy_pool_index (id TEXT PRIMARY KEY, expired INTEGER NOT NULL)');
-  db.exec('CREATE TABLE vacancy_pool (id TEXT PRIMARY KEY, payload TEXT NOT NULL)');
+  db.exec(
+    'CREATE TABLE vacancy_pool (id TEXT PRIMARY KEY, payload TEXT NOT NULL); CREATE TABLE vacancy_pool_text (id TEXT PRIMARY KEY, pack BLOB)',
+  );
   for (const card of cards) {
     const posted = NOW.getTime() - (card.posted ?? 1) * DAY;
     const seen = NOW.getTime() - (card.seen ?? 0) * DAY;
@@ -252,6 +254,21 @@ describe('the rollout keeps the loop free (B761)', () => {
       pause: async () => void (pauses += 1),
     });
     expect(report.dropped).toBe(1_200);
+    expect(pauses).toBeGreaterThanOrEqual(2);
+  });
+
+  // B901 22.12: a window «500 lost cards» walked the whole table (18 s on prod) to find them.
+  it('a window is 500 admitted cards, lost or not, so it pauses on a healthy table too', async () => {
+    const cards = Array.from({ length: 1_200 }, (_, index) => ({
+      id: `c${String(index).padStart(4, '0')}`,
+    }));
+    const db = database(cards);
+    await admitCardRollout(db, NOW, 8_000);
+    let pauses = 0;
+    const report = await admitCardRollout(db, NOW, 8_000, {
+      pause: async () => void (pauses += 1),
+    });
+    expect(report.dropped).toBe(0);
     expect(pauses).toBeGreaterThanOrEqual(2);
   });
 });

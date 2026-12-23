@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 /**
  * B544, «Цифровой след» → «Чек-лист санации»: the candidate's marks on findings
  * («пароль сменён», «закрыл», «оставить») and «Добавить в профиль», which
@@ -59,7 +60,7 @@ async function loadFinding(
     ? audit?.findings.find((entry) => entry.id === findingId.data)
     : undefined;
   if (!audit || audit.state !== 'completed' || !finding) {
-    void sendError(reply, request, 404, 'finding_not_found', 'Находка больше недоступна.', false);
+    void sendError(reply, request, 404, 'finding_not_found', t('Находка больше недоступна.'), false);
     return undefined;
   }
   return { candidateId: candidate.id, finding };
@@ -79,7 +80,7 @@ async function handleMarkFinding(
       request,
       400,
       'invalid_checklist_mark',
-      'Выберите отметку для пункта.',
+      t('Выберите отметку для пункта.'),
       false,
     );
   }
@@ -89,7 +90,7 @@ async function handleMarkFinding(
       request,
       409,
       'checklist_mark_not_applicable',
-      'Эта отметка не подходит к находке.',
+      t('Эта отметка не подходит к находке.'),
       false,
     );
   }
@@ -104,9 +105,9 @@ async function handleMarkFinding(
 const ADD_REFUSALS = {
   not_artifact: {
     code: 'finding_not_artifact',
-    message: 'В профиль переносятся только ваши доклады, код и публикации.',
+    message: () => t('В профиль переносятся только ваши доклады, код и публикации.'),
   },
-  already_in_profile: { code: 'finding_already_in_profile', message: 'Эта находка уже в профиле.' },
+  already_in_profile: { code: 'finding_already_in_profile', message: () => t('Эта находка уже в профиле.') },
 } as const;
 
 /**
@@ -145,7 +146,7 @@ async function handleAddToProfile(
   const refusal = profileAddRefusal(finding);
   if (refusal) {
     const { code, message } = ADD_REFUSALS[refusal];
-    return sendError(reply, request, 409, code, message, false);
+    return sendError(reply, request, 409, code, message(), false);
   }
   const existing = factAlreadyInProfile(deps, context.candidateId, finding.title);
   if (existing) {
@@ -200,7 +201,7 @@ async function handleRemoveFromProfile(
       request,
       409,
       'finding_not_in_profile',
-      'Эта находка не в профиле.',
+      t('Эта находка не в профиле.'),
       false,
     );
   }

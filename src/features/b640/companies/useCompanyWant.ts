@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useEffect, useState } from 'react';
 import {
   removeCandidateCompanyWant,
@@ -64,8 +65,13 @@ export function useCompanyWant(onChanged: (key: string, want: boolean) => void):
         announceWant(target.key, next);
         if (withUndo) {
           toast.show({
-            text: next ? `${target.name} — в списке «Хочу»` : `${target.name} убрана из «Хочу»`,
-            undo: { label: 'Отменить', onUndo: () => void save({ ...target, want: next }, false) },
+            text: next
+              ? t('{name} в списке «Хочу»', { name: target.name })
+              : t('{name} убрана из «Хочу»', { name: target.name }),
+            undo: {
+              label: t('Отменить'),
+              onUndo: () => void save({ ...target, want: next }, false),
+            },
           });
         }
       } catch {

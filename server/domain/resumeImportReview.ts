@@ -19,13 +19,25 @@ export function importReviewState(
   reviewHiddenAt: string | null,
 ): ImportReviewState | null {
   if (!stored?.reader) return null;
-  const proposed = new Set(
-    memory.filter((fact) => fact.kind === 'fact' && fact.status === 'proposed').map((fact) => fact.id),
-  );
+  const proposed = proposedFactIds(memory);
   const pending = stored.draft.experience.filter((place) =>
     [place.chronologyMemoryId, place.descriptionMemoryId, ...place.bulletMemoryIds].some(
       (id) => id !== undefined && id !== null && proposed.has(id),
     ),
   ).length;
   return { pending, hidden: reviewHiddenAt !== null };
+}
+
+const proposedFactIds = (memory: readonly StoredMemory[]): ReadonlySet<string> =>
+  new Set(
+    memory.filter((fact) => fact.kind === 'fact' && fact.status === 'proposed').map((fact) => fact.id),
+  );
+
+/** B845: места есть, но их факты ещё не приняты — в резюме они не попадают до проверки. */
+export function placesAwaitReview(
+  stored: Pick<StoredResumeDraft, 'draft'> | null,
+  memory: readonly StoredMemory[],
+): boolean {
+  const proposed = proposedFactIds(memory);
+  return (stored?.draft.experience ?? []).some((place) => proposed.has(place.chronologyMemoryId));
 }

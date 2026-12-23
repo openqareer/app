@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useEffect, useMemo, useState } from 'react';
 import type { VacancyFitView } from '../../../../../shared/vacancyFit';
 import { FIT_COUNTING_STATES } from '../../../../../shared/vacancyFitPercent';
@@ -28,7 +29,7 @@ function Skeleton() {
       className="vs-br is-skel"
       role="status"
       aria-busy="true"
-      aria-label="Читаем текст вакансии"
+      aria-label={t('Читаем текст вакансии')}
     >
       <span />
       <span />
@@ -80,7 +81,7 @@ function BriefLines({ view }: { readonly view: BriefView }) {
     <div className={duties.length > 0 && requirements.length > 0 ? 'vs-br is-two' : 'vs-br'}>
       {duties.length > 0 ? (
         <div>
-          <span className="vs-br-k">Задачи</span>
+          <span className="vs-br-k">{t('Задачи')}</span>
           <ul>
             {duties.map((text, index) => (
               <li key={index}>{text}</li>
@@ -90,7 +91,7 @@ function BriefLines({ view }: { readonly view: BriefView }) {
       ) : null}
       {requirements.length > 0 ? (
         <div>
-          <span className="vs-br-k">Требования</span>
+          <span className="vs-br-k">{t('Требования')}</span>
           <ul>
             {requirements.map(({ text, missing }, index) => (
               <li key={index}>
@@ -98,7 +99,7 @@ function BriefLines({ view }: { readonly view: BriefView }) {
                 {missing ? (
                   <>
                     {' · '}
-                    <span className="vs-br-miss">нет в профиле</span>
+                    <span className="vs-br-miss">{t('нет в профиле')}</span>
                   </>
                 ) : null}
               </li>

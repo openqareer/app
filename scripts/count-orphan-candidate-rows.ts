@@ -9,6 +9,7 @@
  *   npx tsx scripts/count-orphan-candidate-rows.ts /path/to/openqareer.sqlite
  */
 import { DatabaseSync } from 'node:sqlite';
+import { requireSqliteUsers } from './requireSqliteUsers.mjs';
 
 const SKIP = /^sqlite_|_fts_(config|content|data|docsize|idx)$/;
 
@@ -70,6 +71,7 @@ function countOrphans(database: DatabaseSync) {
 
 function main(databasePath: string | undefined): void {
   if (!databasePath) throw new Error('usage: count-orphan-candidate-rows.ts <database path>');
+  requireSqliteUsers();
   const database = new DatabaseSync(databasePath, { readOnly: true });
   try {
     database.exec('PRAGMA query_only = ON; PRAGMA busy_timeout = 20000;');

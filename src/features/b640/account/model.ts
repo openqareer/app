@@ -1,3 +1,6 @@
+import { deviceLabelText } from '../../../../shared/deviceLabelText';
+import { clockTime, dayMonth } from '../../../../shared/i18n/dates';
+import { t } from '../../../../shared/i18n/t';
 import type { AccountSnapshot } from '../../coach/cabinetTypes';
 import type { AuthUser, CandidateConnection } from '../../coach/coachApi';
 import type { NotificationChannelPreference } from '../../account/notificationPreferencesApi';
@@ -14,20 +17,15 @@ export function emailConfirmed(session: Pick<AuthUser, 'emailVerified'>): boolea
   return session.emailVerified !== false;
 }
 
-function plural(count: number, one: string, few: string, many: string): string {
-  const tens = count % 100;
-  const units = count % 10;
-  if (tens >= 11 && tens <= 14) return many;
-  if (units === 1) return one;
-  return units >= 2 && units <= 4 ? few : many;
-}
-
 export function securitySummary(devices: number): string {
-  return `Пароль, двухфакторная защита, ${devices} ${plural(devices, 'устройство', 'устройства', 'устройств')}`;
+  return t(
+    'Пароль, двухфакторная защита, {devices, plural, one {# устройство} few {# устройства} many {# устройств} other {# устройства}}',
+    { devices },
+  );
 }
 
 export function devicesTitle(devices: number): string {
-  return `Устройства · ${devices}`;
+  return t('Устройства · {devices}', { devices });
 }
 
 export const PLATFORM_NAME: Readonly<Record<CandidateConnection['platform'], string>> = {
@@ -40,15 +38,17 @@ export function connectionsSummary(connections: readonly CandidateConnection[]):
   const names = connections
     .filter((item) => item.status === 'connected')
     .map((item) => PLATFORM_NAME[item.platform]);
-  if (names.length === 0) return 'Площадки не подключены';
-  return names.length === 1 ? `${names[0]} подключён` : `${names.join(' и ')} подключены`;
+  if (names.length === 0) return t('Площадки не подключены');
+  return names.length === 1
+    ? t('{name} подключён', { name: names[0] })
+    : t('{first} и {last} подключены', { first: names.slice(0, -1).join(', '), last: names.at(-1) });
 }
 
 export function connectionLine(connection: CandidateConnection): string {
   if (connection.status === 'connected') {
-    return connection.account ? `${connection.account} · подключено` : 'подключено';
+    return connection.account ? t('{account} · подключено', { account: connection.account }) : t('подключено');
   }
-  return connection.status === 'imported' ? 'данные загружены, вход не выполнен' : 'не подключено';
+  return connection.status === 'imported' ? t('данные загружены, вход не выполнен') : t('не подключено');
 }
 
 export interface ConnectedInput {
@@ -63,12 +63,14 @@ export function connectedCount(input: ConnectedInput): { connected: number; tota
   const platforms = input.connections.filter((item) => item.status === 'connected').length;
   return {
     connected: Number(input.emailVerified) + platforms + Number(input.telegram === true),
-    total: 3 + Number(input.telegram !== null),
+    // B845: площадку, которую не предлагают (hh.ru вне России и СНГ), в «из N» не считаем.
+    total:
+      3 +
+      Number(input.telegram !== null) -
+      input.connections.filter((item) => item.offered === false).length,
   };
 }
 
-const HOUR_MINUTE = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' });
-const DAY_MONTH = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
 const DAY_MS = 86_400_000;
 
 /** «сегодня, 09:12», «вчера, 22:40» или «3 ноября»; `null` — дата не разобрана. */
@@ -76,14 +78,14 @@ function whenLabel(iso: string, now: Date): string | null {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  if (date.getTime() >= startOfToday) return `сегодня, ${HOUR_MINUTE.format(date)}`;
-  if (date.getTime() >= startOfToday - DAY_MS) return `вчера, ${HOUR_MINUTE.format(date)}`;
-  return DAY_MONTH.format(date);
+  if (date.getTime() >= startOfToday) return t('сегодня, {time}', { time: clockTime(date) });
+  if (date.getTime() >= startOfToday - DAY_MS) return t('вчера, {time}', { time: clockTime(date) });
+  return dayMonth(date);
 }
 
 export function updatedLine(iso: string, now: Date = new Date()): string | null {
   const when = whenLabel(iso, now);
-  return when ? `Обновлено ${when}` : null;
+  return when ? t('Обновлено {when}', { when }) : null;
 }
 
 /** g36: адрес входа перед остальной строкой; без адреса — только она. */
@@ -92,13 +94,13 @@ export function withIp(session: AccountSession, line: string): string {
 }
 
 export function deviceLine(session: AccountSession, now: Date = new Date()): string {
-  const when = session.current ? 'сейчас · эта сессия' : (whenLabel(session.lastSeenAt, now) ?? 'давно');
+  const when = session.current ? t('сейчас · эта сессия') : (whenLabel(session.lastSeenAt, now) ?? t('давно'));
   return withIp(session, when);
 }
 
 export function deviceName(session: AccountSession): string {
-  if (session.deviceLabel) return session.deviceLabel;
-  return session.current ? 'Это устройство' : 'Другое устройство';
+  if (session.deviceLabel) return deviceLabelText(session.deviceLabel);
+  return session.current ? t('Это устройство') : t('Другое устройство');
 }
 
 export interface NotificationRow {
@@ -108,22 +110,22 @@ export interface NotificationRow {
 
 /** События, которые умеет присылать сервер, в порядке макета N2. */
 export const NOTIFICATION_ROWS: readonly NotificationRow[] = [
-  { key: 'ev-invitation', label: 'Приглашения' },
-  { key: 'ev-reply', label: 'Ответы' },
-  { key: 'ev-reminder', label: 'Напоминания' },
-  { key: 'ev-approval', label: 'Письмо на одобрение' },
-  { key: 'ev-delivery-error', label: 'Сбой отклика' },
-  { key: 'ev-target-company', label: 'Вакансии нужных компаний' },
-  { key: 'ev-weekly-digest', label: 'Итоги недели' },
+  { key: 'ev-invitation', label: t('Приглашения') },
+  { key: 'ev-reply', label: t({ id: 'notify.replies', message: 'Ответы' }) },
+  { key: 'ev-reminder', label: t('Напоминания') },
+  { key: 'ev-approval', label: t('Письмо на одобрение') },
+  { key: 'ev-delivery-error', label: t('Сбой отклика') },
+  { key: 'ev-target-company', label: t('Вакансии нужных компаний') },
+  { key: 'ev-weekly-digest', label: t('Итоги недели') },
 ];
 
-export const CHANNEL_LABEL = { app: 'Приложение', email: 'Почта', telegram: 'Telegram' } as const;
+export const CHANNEL_LABEL = { app: t('Приложение'), email: t('Почта'), telegram: 'Telegram' } as const;
 export type NotificationChannel = keyof typeof CHANNEL_LABEL;
 
 const CHANNEL_PLACE: Readonly<Record<NotificationChannel, string>> = {
-  app: 'в приложении',
-  email: 'на почту',
-  telegram: 'в Telegram',
+  app: t('в приложении'),
+  email: t('на почту'),
+  telegram: t('в Telegram'),
 };
 
 /** «В приложении и на почту» в списке разделов; не привязанный Telegram не называем. */
@@ -135,7 +137,7 @@ export function notificationsSummary(
     .filter((channel) => channel !== 'telegram' || telegramConnected)
     .filter((channel) => preferences.some((item) => item[channel]))
     .map((channel) => CHANNEL_PLACE[channel]);
-  if (places.length === 0) return 'Выключены';
-  const text = places.length === 1 ? places[0] : `${places.slice(0, -1).join(', ')} и ${places.at(-1)}`;
+  if (places.length === 0) return t('Выключены');
+  const text = places.length === 1 ? places[0] : t('{join} и {last}', { join: places.slice(0, -1).join(', '), last: places.at(-1) });
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { CareerDiaryWeekDraft } from '../../../../shared/careerDiaryEntries';
 import { InfoTip } from '../kit/InfoTip';
 import { planSourceText, type MeterField, type WeekForm } from './weekModel';
@@ -16,7 +17,7 @@ export function MetersStep({
   if (meters.length === 0) return null;
   return (
     <li className="dn-fs">
-      <h3>Замеры</h3>
+      <h3>{t('Замеры')}</h3>
       {meters.map((field) => (
         <div className="dn-kpi-in" key={field.goalId}>
           <label htmlFor={`kv-${field.goalId}`}>{field.label}</label>
@@ -39,10 +40,10 @@ export function MetersStep({
 export function BlockersStep({ form, change }: StepProps) {
   return (
     <li className="dn-fs">
-      <h3>Что мешает</h3>
+      <h3>{t('Что мешает')}</h3>
       <div className="field">
         <label className="vh" htmlFor="wk-bad">
-          Что мешает
+          {t('Что мешает')}
         </label>
         <textarea
           id="wk-bad"
@@ -66,8 +67,8 @@ export function PlanStep({
   return (
     <li className="dn-fs">
       <h3>
-        План на неделю
-        <InfoTip label="Откуда план" text={planSourceText(draft)} />
+        {t('План на неделю')}
+        <InfoTip label={t('Откуда план')} text={planSourceText(draft)} />
       </h3>
       <ul className="checks">
         {form.plan.map((row) => (

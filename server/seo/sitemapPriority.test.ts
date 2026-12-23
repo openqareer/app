@@ -16,7 +16,11 @@ describe('priorityPublishedFiles', () => {
   it('drops vacancy cards and caps the busiest listings, keeping salary pages', () => {
     const published = priorityPublishedFiles(all, 150);
     const paths = published.flatMap((file) => (file.urls ?? []).map((item) => item.path));
-    expect(published.map((file) => file.name)).toEqual(['static-1.xml', 'listings-1.xml']);
+    expect(published.map((file) => file.name)).toEqual([
+      'static-1.xml',
+      'languages-1.xml',
+      'listings-1.xml',
+    ]);
     expect(paths.filter((path) => path.startsWith('/vacancies/city-'))).toHaveLength(150);
     expect(paths).toContain('/vacancies/city-0');
     expect(paths).not.toContain('/vacancies/city-150');

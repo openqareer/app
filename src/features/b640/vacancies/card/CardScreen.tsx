@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useEffect, useState, type ReactNode } from 'react';
 import { trackFunnelStepNow } from '../../../../services/funnelAnalytics';
 import { vacancySourceLabel } from '../../../../../shared/vacancySourceLabel';
@@ -31,6 +32,14 @@ import { useSave } from './useSave';
 import { useVacancyFit, type VacancyFitState } from './useVacancyFit';
 import { VacancyText, type TextShape } from './VacancyText';
 import { appliedOn } from '../vacancyLinks';
+import {
+  placesOf,
+  preferredVacancyId,
+  rememberPlaces,
+  replaceAddress,
+  useSearchLocations,
+} from '../cityChoice';
+import { CityPick } from './CityPick';
 import { WaysBlock } from './WaysBlock';
 import { applyWays, sourceLinkOf, type ApplyWay, type ComposeAction } from './waysModel';
 
@@ -110,10 +119,10 @@ function SaveFailure({ onRetry }: { readonly onRetry: () => void }) {
   return (
     <StatusLine
       state="err"
-      text="Не удалось сохранить"
+      text={t('Не удалось сохранить')}
       action={
         <button className="btn is-sm" type="button" onClick={onRetry}>
-          Повторить
+          {t('Повторить')}
         </button>
       }
     />
@@ -238,25 +247,25 @@ function Notice({ data }: { readonly data: CardData }) {
   if (data.load === 'loading') {
     return (
       <p className="ls-state" role="status">
-        Загружаем вакансию…
+        {t('Загружаем вакансию…')}
       </p>
     );
   }
   if (data.load === 'failed') {
     return (
       <p className="ls-state" role="alert">
-        Не удалось загрузить вакансию
+        {t('Не удалось загрузить вакансию')}
         <button className="btn is-sm" type="button" onClick={data.reload}>
-          Повторить
+          {t('Повторить')}
         </button>
       </p>
     );
   }
   return (
     <p className="ls-state" role="status">
-      {data.load === 'closed' ? 'Вакансия закрыта' : 'Вакансия не найдена'}
+      {data.load === 'closed' ? t('Вакансия закрыта') : t('Вакансия не найдена')}
       <Link className="btn is-sm" to={buildNodePath('s07')}>
-        К подборке
+        {t('К подборке')}
       </Link>
     </p>
   );
@@ -334,22 +343,51 @@ function LoadedCard({ vacancyId, item, data }: LoadedCardProps) {
   );
 }
 
+/**
+ * B879: у вакансии в нескольких городах открывается запись нужного города. Пока он не известен,
+ * карточка не показывается: чужой город нельзя ни прочитать, ни отправить по ошибке.
+ */
+function useCityRecord(vacancyId: string, data: CardData): boolean {
+  const cluster = data.item?.cluster;
+  rememberPlaces(cluster?.places);
+  const several = cluster?.places !== undefined;
+  const locations = useSearchLocations(several);
+  const known = cluster && several && locations !== undefined && !data.links.loading;
+  const target = known ? preferredVacancyId(cluster, data.links.byCluster, locations) : undefined;
+  useEffect(() => {
+    if (target && target !== vacancyId) replaceAddress(buildNodePath('v04', { vacancyId: target }));
+  }, [target, vacancyId]);
+  return !several || target === vacancyId;
+}
+
+/** B879: запись этого города не открылась — остальные города остаются на выбор. */
+function OtherCity({ vacancyId, data }: { readonly vacancyId: string; readonly data: CardData }) {
+  const places = data.item || data.load === 'loading' ? undefined : placesOf(vacancyId);
+  return places ? (
+    <p className="ls-state">
+      <CityPick vacancyId={vacancyId} places={places} />
+    </p>
+  ) : null;
+}
+
 /** Карточка вакансии (узел v04): совпадение, деньги, способы отклика, компания и знакомые. */
 export function CardScreen({ vacancyId }: { readonly vacancyId: string }) {
   const data = useCardData(vacancyId);
   const wide = useDesktopWidth();
   const phone = useNarrowScreen();
+  const settled = useCityRecord(vacancyId, data);
   useScreenChrome({
     crumb: data.item?.cluster.canonicalTitle,
-    ...(wide ? { title: 'Вакансии' } : {}),
+    ...(wide ? { title: t('Вакансии') } : {}),
   });
-  if (data.item) {
+  if (data.item && settled) {
     return <LoadedCard key={vacancyId} vacancyId={vacancyId} item={data.item} data={data} />;
   }
   if (wide || phone) {
     return (
       <Page wide>
-        <DesktopNotice data={data} />
+        <DesktopNotice data={data.item ? { ...data, load: 'loading' } : data} />
+        <OtherCity vacancyId={vacancyId} data={data} />
       </Page>
     );
   }
@@ -357,7 +395,8 @@ export function CardScreen({ vacancyId }: { readonly vacancyId: string }) {
     <>
       <StepTabs vacancyId={vacancyId} />
       <Page>
-        <Notice data={data} />
+        <Notice data={data.item ? { ...data, load: 'loading' } : data} />
+        <OtherCity vacancyId={vacancyId} data={data} />
       </Page>
     </>
   );

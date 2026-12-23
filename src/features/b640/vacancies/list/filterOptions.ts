@@ -1,3 +1,6 @@
+import { clusterLocations } from '../../../../../shared/clusterLocations';
+import { interfaceLocale } from '../../../../../shared/i18n/t';
+import { placeLabel } from '../../../i18n/placeLabel';
 import { roleLabel, type RoleTitlesRu } from '../../career/roleLabel';
 import type { MatchedVacancyFacets } from '../../../../../shared/matchedVacancyFacets';
 import type { MatchedFilteredFacets } from '../../../../../shared/listFilterFacets';
@@ -26,20 +29,24 @@ const TOP_COUNT = 6;
 
 function byCount(left: FilterOption, right: FilterOption): number {
   return (
-    (right.count ?? 0) - (left.count ?? 0) || left.label.localeCompare(right.label, 'ru-RU')
+    (right.count ?? 0) - (left.count ?? 0) ||
+    left.label.localeCompare(right.label, interfaceLocale())
   );
 }
 
 function locationOptions(items: readonly MatchedVacancyItem[]): readonly FilterOption[] {
   const counts = new Map<string, number>();
   for (const item of items) {
-    const place = item.cluster.canonicalLocation?.trim();
-    if (place) counts.set(place, (counts.get(place) ?? 0) + 1);
+    for (const place of clusterLocations(item.cluster)) {
+      counts.set(place, (counts.get(place) ?? 0) + 1);
+    }
   }
   const remote = items.filter((item) => item.cluster.isRemote).length;
-  const places = [...counts].map(([id, count]) => ({ id, label: id, count }));
+  const places = [...counts].map(([id, count]) => ({ id, label: placeLabel(id), count }));
   return [
-    ...(remote > 0 ? [{ id: REMOTE_LOCATION, label: REMOTE_LOCATION, count: remote }] : []),
+    ...(remote > 0
+      ? [{ id: REMOTE_LOCATION, label: placeLabel(REMOTE_LOCATION), count: remote }]
+      : []),
     ...places,
   ].sort(byCount);
 }
@@ -50,9 +57,15 @@ function countOf(counts: readonly { readonly id: string; readonly count: number 
 }
 
 function serverLocations(server: MatchedFilteredFacets): readonly FilterOption[] {
-  const places = server.places.map(({ location, count }) => ({ id: location, label: location, count }));
+  const places = server.places.map(({ location, count }) => ({
+    id: location,
+    label: placeLabel(location),
+    count,
+  }));
   return [
-    ...(server.remote > 0 ? [{ id: REMOTE_LOCATION, label: REMOTE_LOCATION, count: server.remote }] : []),
+    ...(server.remote > 0
+      ? [{ id: REMOTE_LOCATION, label: placeLabel(REMOTE_LOCATION), count: server.remote }]
+      : []),
     ...places,
   ].sort(byCount);
 }

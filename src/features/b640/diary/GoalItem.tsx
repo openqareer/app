@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useIsMobile } from '../kit/useMediaQuery';
 import type { CareerDiaryGoalCard } from '../../../../shared/careerDiaryCards';
 import { Icon } from '../kit/Icon';
@@ -69,7 +70,7 @@ function IndicatorList({ card, now, quarterView = false }: GoalItemProps) {
   );
 }
 
-/** «Достигнута → Перенести» и «Последний замер … · Внести». */
+/** «Достигнута, перенесём…» и «Последний замер … · Внести». */
 function GoalFlags({
   card,
   stale,
@@ -84,9 +85,9 @@ function GoalFlags({
       {card.risk.status === 'achieved' ? (
         <p className="dn-flag is-done">
           <Icon name="trophy" />
-          {'Достигнута → в Итоги и в профиль'}
+          {t('Достигнута, перенесём в Итоги и профиль')}
           <Link className="btn is-quiet is-sm" to={buildNodePath('d04')}>
-            Перенести
+            {t({ id: 'diary.moveToResults', message: 'Перенести' })}
           </Link>
         </p>
       ) : null}
@@ -95,7 +96,7 @@ function GoalFlags({
           <Icon name="warn" />
           {mobile ? `${stale} · ` : stale}
           <Link className="row-act" to={buildNodePath('d00d')}>
-            Внести
+            {t('Внести')}
           </Link>
         </p>
       ) : null}

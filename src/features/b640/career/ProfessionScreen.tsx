@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { Link } from '../kit';
 import { buildNodePath, type B640Node } from '../routes';
 import { BlockError, BlockSkeleton } from '../today/parts';
@@ -34,7 +35,7 @@ function EmptyLead(props: {
         </Link>
         {props.canChange ? (
           <Link className="btn is-quiet" to={choosePath}>
-            Сменить профессию
+            {t('Сменить профессию')}
           </Link>
         ) : null}
       </div>
@@ -47,19 +48,19 @@ function TooFew({ sampleSize }: { readonly sampleSize: number }) {
   if (sampleSize === 0)
     return (
       <EmptyLead
-        title="По этой роли мало данных"
-        line="Назовите роль иначе, например «продакт-менеджер», а не «продакт»."
+        title={t('По этой роли мало данных')}
+        line={t('Назовите роль иначе, например «продакт-менеджер», а не «продакт».')}
         to={choosePath}
-        action="Сменить профессию"
+        action={t('Сменить профессию')}
       />
     );
   return (
     <EmptyLead
-      title="Мало вакансий для разбора"
-      line="Вакансий пока мало, чтобы назвать требования. Посмотрите похожую роль."
+      title={t('Мало вакансий для разбора')}
+      line={t('Мало вакансий, чтобы назвать требования. Посмотрите похожую роль.')}
       cut
       to={buildNodePath('s10')}
-      action="Выбрать похожую роль"
+      action={t('Выбрать похожую роль')}
       canChange
     />
   );
@@ -71,13 +72,13 @@ function PathBody({ data, retry }: { readonly data: ProfessionData; readonly ret
   if (path.state === 'no_target')
     return (
       <EmptyLead
-        title="Какую профессию вы осваиваете?"
+        title={t('Какую профессию вы осваиваете?')}
         to={choosePath}
-        action="Выбрать профессию"
+        action={t('Выбрать профессию')}
       />
     );
   if (path.state === 'source_unavailable')
-    return <BlockError text="Вакансии профессии не прочитались." onRetry={retry} />;
+    return <BlockError text={t('Вакансии профессии не прочитались.')} onRetry={retry} />;
   if (path.state === 'too_few') return <TooFew sampleSize={path.sampleSize} />;
   if (narrow) return <ProfessionMobile path={path} data={data} />;
   return (
@@ -109,9 +110,9 @@ export function ProfessionScreen({
   return (
     <div className="page cr-page" {...pageAttrs(node, state)}>
       {load.state === 'loading' ? (
-        <BlockSkeleton label="Собираем путь в профессию" rows={4} />
+        <BlockSkeleton label={t('Собираем путь в профессию')} rows={4} />
       ) : load.state === 'error' ? (
-        <BlockError text="Не удалось загрузить путь в профессию." onRetry={load.retry} />
+        <BlockError text={t('Не удалось загрузить путь в профессию.')} onRetry={load.retry} />
       ) : (
         <PathBody data={load.data} retry={load.retry} />
       )}

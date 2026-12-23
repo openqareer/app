@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { RoleSkillAssessmentRun } from '../../../../server/domain/roleSkillAssessment';
 import type { RoleSkillAssessmentUiState } from '../../skills/roleSkillAssessmentState';
 import { ActionDock, Button, StatusLine } from '../kit';
@@ -24,7 +25,7 @@ function SuggestionsFailed(props: {
   return (
     <section className={narrow ? 'skm-card skm-state' : 'lead'} aria-labelledby="sg-title">
       <h2 className={narrow ? undefined : 'lead-title is-long'} id="sg-title">
-        Не удалось собрать факты из ответов
+        {t('Не удалось собрать факты из ответов')}
       </h2>
       <div className={narrow ? 'skm-two' : 'actions'}>
         <Button
@@ -33,10 +34,10 @@ function SuggestionsFailed(props: {
           busy={props.busy}
           onClick={props.onRetry}
         >
-          Повторить
+          {t('Повторить')}
         </Button>
         <Button variant={narrow ? 'quiet' : 'default'} onClick={props.onSkip}>
-          Перейти к кейсам
+          {t('Перейти к кейсам')}
         </Button>
       </div>
     </section>
@@ -51,7 +52,7 @@ type ActionsProps = Pick<SkillSuggestionsProps, 'onSave' | 'onSkip'> & {
 /** 390 — две кнопки в карточке (макет), шире — закреплённый блок действий формы. */
 function SuggestionActions({ busy, count, onSave, onSkip }: ActionsProps) {
   const narrow = useNarrowScreen();
-  const save = count > 0 ? `Добавить в профиль · ${count}` : 'Дальше без изменений';
+  const save = count > 0 ? t('Добавить в профиль · {count}', { count }) : t('Дальше без изменений');
   if (narrow)
     return (
       <div className="skm-two">
@@ -59,7 +60,7 @@ function SuggestionActions({ busy, count, onSave, onSkip }: ActionsProps) {
           {save}
         </Button>
         <Button variant="quiet" disabled={busy} onClick={onSkip}>
-          Пропустить
+          {t('Пропустить')}
         </Button>
       </div>
     );
@@ -68,7 +69,7 @@ function SuggestionActions({ busy, count, onSave, onSkip }: ActionsProps) {
       kind="commit"
       secondary={
         <button className="row-act" type="button" disabled={busy} onClick={onSkip}>
-          Пропустить
+          {t('Пропустить')}
         </button>
       }
       primary={
@@ -96,9 +97,9 @@ export function SkillSuggestions({
   return (
     <section className={narrow ? 'skm-card skm-add' : 'lead'} aria-labelledby="sg-title">
       <h2 className={narrow ? undefined : 'lead-title is-long'} id="sg-title">
-        Что добавить в профиль
+        {t('Что добавить в профиль')}
       </h2>
-      <ul className="vt-opts" aria-label="Факты из ответов">
+      <ul className="vt-opts" aria-label={t('Факты из ответов')}>
         {run.suggestions.map((item) => (
           <li key={item.id}>
             <label className="vt-opt">
@@ -114,7 +115,10 @@ export function SkillSuggestions({
       </ul>
       <SuggestionActions busy={state.busy} count={count} onSave={onSave} onSkip={onSkip} />
       {state.error ? (
-        <StatusLine state="err" text="Не сохранилось. Отметки остались — попробуйте ещё раз." />
+        <StatusLine
+          state="err"
+          text={t('Не сохранилось. Отметки остались — попробуйте ещё раз.')}
+        />
       ) : null}
     </section>
   );

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { wasSent } from '../../shared/applicationSent';
@@ -62,7 +63,7 @@ async function candidateId(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   return principal.candidate.id;
@@ -175,13 +176,13 @@ const putReason: Handler = async (deps, request, reply) => {
       request,
       400,
       'invalid_rejection_reason',
-      'Выберите причину из списка.',
+      t('Выберите причину из списка.'),
       false,
     );
   }
   const application = deps.candidateStore.getApplication(candidate, id);
   if (!application) {
-    return sendError(reply, request, 404, 'application_not_found', 'Отклик не найден.', false);
+    return sendError(reply, request, 404, 'application_not_found', t('Отклик не найден.'), false);
   }
   if (application.stage !== 'rejected') {
     return sendError(
@@ -189,7 +190,7 @@ const putReason: Handler = async (deps, request, reply) => {
       request,
       409,
       'application_not_rejected',
-      'Причину отмечают у отказа.',
+      t('Причину отмечают у отказа.'),
       false,
     );
   }
@@ -213,7 +214,7 @@ const putFeedback: Handler = async (deps, request, reply) => {
       request,
       400,
       'invalid_review_feedback',
-      'Ответьте «да» или «нет».',
+      t('Ответьте «да» или «нет».'),
       false,
     );
   }
@@ -226,7 +227,7 @@ const putStepMark: Handler = async (deps, request, reply) => {
   if (!candidate) return reply;
   const parsed = stepMarkSchema.safeParse(request.body ?? {});
   if (!parsed.success) {
-    return sendError(reply, request, 400, 'invalid_step_mark', 'Отметка не распознана.', false);
+    return sendError(reply, request, 400, 'invalid_step_mark', t('Отметка не распознана.'), false);
   }
   const { key, mark } = parsed.data;
   deps.review.saveMark(candidate, key, mark, new Date().toISOString());

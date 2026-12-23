@@ -84,7 +84,7 @@ describe('useTodayDay: чтение дня для нового «Сегодня�
     view = mount(<Probe />);
     await settle();
     expect(text()).toBe('rows:2');
-    expect(errors).toHaveBeenCalledWith(expect.stringContaining('визит'), expect.any(Error));
+    expect(errors).toHaveBeenCalledWith(expect.stringContaining('recordVisit'), expect.any(Error));
   });
 
   it('медленный первый ответ: повторяет чтение сам и не показывает ошибку', async () => {
@@ -105,7 +105,7 @@ describe('useTodayDay: чтение дня для нового «Сегодня�
     expect(text()).toBe('failed');
     expect(read).toHaveBeenCalledTimes(3);
     expect(errors).toHaveBeenCalledWith(
-      expect.stringContaining('«Сегодня»'),
+      expect.stringContaining('readDay'),
       expect.objectContaining({ message: 'boom' }),
     );
     read.mockResolvedValue(SNAPSHOT);

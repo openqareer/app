@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { CtxHead } from './CtxHead';
 import { useShell } from './ShellContext';
 import { vacancyName } from './vacancyNames';
@@ -12,9 +13,9 @@ export function ScreenLoading({ code }: { readonly code: string }) {
   if (!vacancy) return <div className="page b640-loading" aria-busy="true" />;
   return (
     <div className="page two" data-b640-node={code} aria-busy="true">
-      <CtxHead kind="Отклик" title={vacancyName(vacancy)} />
+      <CtxHead kind={t('Отклик')} title={vacancyName(vacancy)} />
       <p className="ls-state" role="status">
-        Загружаем отклик…
+        {t('Загружаем отклик…')}
       </p>
     </div>
   );

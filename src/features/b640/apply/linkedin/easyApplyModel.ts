@@ -1,6 +1,8 @@
 import type { QuestionnaireQuestion } from '../../../../../shared/applicationQuestionnaire';
 import { answerOf, type AnswerDraft } from '../model/formModel';
 
+export { linkedinJobId } from '../../../../../shared/linkedinJobId';
+
 export type EasyApplyKey =
   'name' | 'email' | 'phone' | 'city' | 'years' | 'right' | 'visa' | 'salary' | 'start';
 
@@ -23,20 +25,6 @@ const FIXED: Readonly<Record<string, EasyApplyKey>> = {
   'std-salary': 'salary',
   'std-start': 'start',
 };
-
-/** Номер вакансии LinkedIn из ссылки отклика; другая площадка — `null`. */
-export function linkedinJobId(url: string | null): string | null {
-  try {
-    const parsed = new URL(url ?? '');
-    if (!/(^|\.)linkedin\.com$/u.test(parsed.hostname)) return null;
-    const id =
-      /\/jobs\/view\/(?:[^/]*-)?(\d{1,20})\/?$/u.exec(parsed.pathname)?.[1] ??
-      parsed.searchParams.get('currentJobId');
-    return id && /^\d{1,20}$/u.test(id) ? id : null;
-  } catch {
-    return null;
-  }
-}
 
 function keyOf(question: QuestionnaireQuestion): Omit<EasyApplyField, 'value'> | null {
   const fixed = FIXED[question.id];

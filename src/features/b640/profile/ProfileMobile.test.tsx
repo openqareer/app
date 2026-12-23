@@ -3,6 +3,7 @@ import { act } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ResumeDraft, ResumeStudioView } from '../../resume/resumeTypes';
 import { click, mount, type Mounted } from '../kit/testDom';
+import { ProfileMobileEmpty } from './ProfileMobileEmpty';
 import { MobileResumes } from './ProfileMobileResumes';
 import { SearchRoles } from './ProfileMobileTop';
 
@@ -75,4 +76,17 @@ it('B842: два готовых резюме, «Ещё N», консультан
   expect(rows('Под вакансии')[2]).toBe('Ещё 10');
   click(more('Готовые резюме'));
   expect(rows('Готовые резюме')).toHaveLength(ROLES.length + 1);
+});
+
+it('B877: резюме разобрано — «Загрузить резюме» главной кнопкой не возвращается', () => {
+  view = mount(<ProfileMobileEmpty read />);
+  expect(view.container.querySelector('.btn.is-primary')).toBeNull();
+  expect(view.container.textContent).toContain('PDF или DOCX, до 10 МБ');
+});
+
+it('B877: без резюме главная кнопка загрузки на месте', () => {
+  view = mount(<ProfileMobileEmpty />);
+  expect(view.container.querySelector('.btn.is-primary')?.textContent).toContain(
+    'Загрузить резюме',
+  );
 });

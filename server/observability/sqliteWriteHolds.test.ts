@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { watchWriteHolds, type WriteHold } from './sqliteWriteHolds';
 
 const cleanups: Array<() => void> = [];
@@ -43,6 +43,33 @@ describe('watchWriteHolds (PRB-041: holds of 2–4 s stayed unnamed)', () => {
     });
     expect(holds[0]?.heldMs).toBeGreaterThanOrEqual(0);
     expect(JSON.stringify(holds[0])).not.toContain('private text');
+  });
+
+  it('splits a held transaction into write groups, the COMMIT and the WAL (B761)', () => {
+    const { database, holds } = setup();
+    database.exec('PRAGMA journal_mode = WAL');
+    database.exec('CREATE TABLE cluster_keys (key TEXT PRIMARY KEY)');
+    holds.length = 0;
+
+    database.exec('BEGIN IMMEDIATE');
+    database.prepare('INSERT INTO secret_notes (body) VALUES (?)').run('private text');
+    const key = database.prepare('INSERT INTO cluster_keys (key) VALUES (?)');
+    key.run('a');
+    key.run('b');
+    database.exec('COMMIT');
+
+    const hold = holds.at(-1)!;
+    expect(hold.groups).toEqual({
+      secret_notes: { writes: 1, ms: expect.any(Number) },
+      cluster_keys: { writes: 2, ms: expect.any(Number) },
+    });
+    expect(hold.commitMs).toBeGreaterThanOrEqual(0);
+    expect(['INSERT INTO secret_notes', 'INSERT INTO cluster_keys']).toContain(
+      hold.slowestWrite?.statement,
+    );
+    expect(hold.walBytesBefore).toBeGreaterThan(0);
+    expect(hold.walBytesAfter).toBeGreaterThanOrEqual(hold.walBytesBefore!);
+    expect(JSON.stringify(hold)).not.toContain('private text');
   });
 
   it('reports a write outside a transaction, whose time may include the wait for the lock', () => {
@@ -105,5 +132,29 @@ describe('watchWriteHolds (PRB-041: holds of 2–4 s stayed unnamed)', () => {
     database.prepare('INSERT INTO secret_notes (body) VALUES (?)').run('x');
 
     expect(holds).toEqual([]);
+  });
+
+  // Часы подменены: на занятом раннере настоящее удержание доходило до 246 мс при пороге 200.
+  it('names a transaction that waited long for the lock even if it held it briefly (B702)', () => {
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const realExec = DatabaseSync.prototype.exec;
+    // Чужую блокировку SQLite ждёт внутри BEGIN IMMEDIATE: там часы и уходят вперёд.
+    DatabaseSync.prototype.exec = function (this: DatabaseSync, sql: string): void {
+      if (sql === 'BEGIN IMMEDIATE') now += 600;
+      realExec.call(this, sql);
+    };
+    const { database, holds } = setup(200);
+    // После stop() из setup: он возвращает то, что застал, то есть подмену.
+    cleanups.push(() => {
+      DatabaseSync.prototype.exec = realExec;
+      clock.mockRestore();
+    });
+
+    database.exec('BEGIN IMMEDIATE');
+    database.prepare('INSERT INTO secret_notes (body) VALUES (?)').run('x');
+    database.exec('COMMIT');
+
+    expect(holds).toEqual([expect.objectContaining({ lockWaitMs: 600, heldMs: 0 })]);
   });
 });

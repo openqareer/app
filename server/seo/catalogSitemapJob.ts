@@ -21,6 +21,7 @@ import {
 } from './catalogIndexing';
 import { recordListingHistory, type ListingCount } from './catalogListingHistory';
 import { CATALOG_CARD_ROLLOUT_TABLE_SQL } from './catalogCardRollout';
+import { publicCatalogEntrySql } from '../vacancies/catalogTextHidden';
 import { CATALOG_RU_SUMMARY_VERSION } from './catalogRuSummary';
 import { CATALOG_RU_SUMMARIES_TABLE_SQL } from './catalogRuSummaryStore';
 import { buildSitemapFiles, type SitemapFile, type SitemapUrl } from './sitemapXml';
@@ -77,11 +78,11 @@ function indexableJobs(database: DatabaseSync, now: Date, portion: number): Site
   const rows = database
     .prepare(
       // No cluster row means the sources are unknown, so the card counts as restricted.
-      `SELECT path, published_at,
+      `SELECT path, published_at, published_ms,
               coalesce((SELECT ${restricted} FROM vacancy_clusters c
                          WHERE c.id = catalog_entries.cluster_id), 1) AS restricted
          FROM catalog_entries
-        WHERE status = 'active' AND path <> ''
+        WHERE ${publicCatalogEntrySql()}
           AND last_seen_ms >= ?
           AND (EXISTS (SELECT 1 FROM catalog_card_rollout r
                         WHERE r.cluster_id = catalog_entries.cluster_id)
@@ -106,39 +107,47 @@ function indexableJobs(database: DatabaseSync, now: Date, portion: number): Site
     ) as Array<{
     path: string;
     published_at: string;
+    published_ms: number;
     restricted: number;
   }>;
   return rows.map((row) => ({
     path: row.path,
-    lastmod: row.published_at.slice(0, 10),
+    ...(row.published_ms <= now.getTime() ? { lastmod: row.published_at.slice(0, 10) } : {}),
     ...(row.restricted ? { noIndexingApi: true as const } : {}),
   }));
 }
 
-interface ListingRow extends ListingCount {
-  readonly freshest: string;
+export interface ListingRow extends ListingCount {
+  readonly freshest: string | null;
 }
 
-function listingCounts(database: DatabaseSync): ListingRow[] {
+/**
+ * B895 (prod 20.12): some boards date a posting weeks ahead (23 cards, up to
+ * 2027-01-15), and /vacancies told search engines it changes in January. Such a
+ * posting still counts, but it dates nothing; with no other date none is given.
+ */
+const FRESHEST_SQL = 'max(CASE WHEN published_ms <= ? THEN published_at END) AS freshest';
+
+function listingCounts(database: DatabaseSync, now: Date): ListingRow[] {
   const rows = database
     .prepare(
-      `SELECT place_slug, NULL AS role_slug, count(*) AS count, max(published_at) AS freshest
+      `SELECT place_slug, NULL AS role_slug, count(*) AS count, ${FRESHEST_SQL}
          FROM catalog_entries
-        WHERE status = 'active' AND path <> '' AND place_slug IS NOT NULL
+        WHERE ${publicCatalogEntrySql()} AND place_slug IS NOT NULL
         GROUP BY place_slug
         UNION ALL
-       SELECT place_slug, role_slug, count(*) AS count, max(published_at) AS freshest
+       SELECT place_slug, role_slug, count(*) AS count, ${FRESHEST_SQL}
          FROM catalog_entries
-        WHERE status = 'active' AND path <> ''
+        WHERE ${publicCatalogEntrySql()}
           AND place_slug IS NOT NULL AND role_slug IS NOT NULL
         GROUP BY place_slug, role_slug
         ORDER BY count DESC, place_slug ASC, role_slug ASC`,
     )
-    .all() as Array<{
+    .all(now.getTime(), now.getTime()) as Array<{
     place_slug: string;
     role_slug: string | null;
     count: number;
-    freshest: string;
+    freshest: string | null;
   }>;
   return rows.map((row) => ({
     place: row.place_slug,
@@ -159,14 +168,16 @@ function listings(
   now: Date,
   writer: DatabaseSync,
   pause: () => void,
+  onCounts: (counts: readonly ListingRow[]) => void,
 ): SitemapUrl[] {
-  const counts = listingCounts(database);
+  const counts = listingCounts(database, now);
+  onCounts(counts);
   recordListingHistory(writer, counts, now, pause);
   // 11.11: only listings at their threshold; a thin list is not offered to search.
   return counts.flatMap((row) => {
     if (!listingQualifies(row.count, row.role !== undefined)) return [];
     const path = listingPath(row.place, row.role);
-    return path ? [{ path, lastmod: row.freshest.slice(0, 10) }] : [];
+    return path ? [{ path, ...(row.freshest ? { lastmod: row.freshest.slice(0, 10) } : {}) }] : [];
   });
 }
 
@@ -182,15 +193,55 @@ export function computeCatalogSitemaps(
   pause: () => void = () => undefined,
   cardPortion: number = sitemapCardPortion(process.env.OPENQAREER_SITEMAP_CARD_PORTION),
 ): SitemapFile[] {
+  prepareSitemapTables(writer);
+  const listingUrls = computeSitemapListings(database, now, writer, pause);
+  return computeSitemapFiles(database, now, listingUrls, cardPortion);
+}
+
+/** Таблицы, которые другие задания создают на своём первом такте. */
+export function prepareSitemapTables(writer: DatabaseSync): void {
   writer.exec(CATALOG_RU_SUMMARIES_TABLE_SQL);
   writer.exec(CATALOG_CARD_ROLLOUT_TABLE_SQL);
   writer.exec(VACANCY_CLUSTERS_TABLE);
+}
+
+/** B916, первый шаг: списки городов и ролей и зарплатные страницы — то, что уходит в /sitemap.xml. */
+export function computeSitemapListings(
+  database: DatabaseSync,
+  now: Date,
+  writer: DatabaseSync,
+  pause: () => void = () => undefined,
+  /** B912: every list with its vacancy count, for the Yandex file; no second catalog walk. */
+  onCounts: (counts: readonly ListingRow[]) => void = () => undefined,
+): SitemapUrl[] {
+  return [
+    ...listings(database, now, writer, pause, onCounts),
+    ...salaryMarketSitemapUrls(database, (code) => countryCatalogFrom(database, code)),
+  ];
+}
+
+/** Полный набор: с карточками вакансий для Indexing API, архива и IndexNow. */
+export function computeSitemapFiles(
+  database: DatabaseSync,
+  now: Date,
+  listingUrls: readonly SitemapUrl[],
+  cardPortion: number = sitemapCardPortion(process.env.OPENQAREER_SITEMAP_CARD_PORTION),
+): SitemapFile[] {
   return buildSitemapFiles({
-    listings: [
-      ...listings(database, now, writer, pause),
-      ...salaryMarketSitemapUrls(database, (code) => countryCatalogFrom(database, code)),
-    ],
+    listings: listingUrls,
     jobs: indexableJobs(database, now, cardPortion),
+    extraPages: marketReportPages(database),
+  });
+}
+
+/** Страницы и списки без карточек: ровно то, что публикуется. */
+export function computeListingPages(
+  database: DatabaseSync,
+  listingUrls: readonly SitemapUrl[],
+): SitemapFile[] {
+  return buildSitemapFiles({
+    listings: listingUrls,
+    jobs: [],
     extraPages: marketReportPages(database),
   });
 }

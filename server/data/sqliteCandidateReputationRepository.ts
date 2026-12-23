@@ -401,17 +401,13 @@ export class SqliteCandidateReputationRepository {
     ).run(candidateId).changes);
   }
 
-  deleteFootprintAuditsByUserId(userId: string): number {
-    const hasUsers = this.database.prepare(
-      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'users'",
-    ).get() !== undefined;
-    if (!hasUsers) return this.deleteFootprintAuditsByCandidateId(userId);
-    return Number(this.database.prepare(`
-      DELETE FROM candidate_footprint_audits
-      WHERE candidate_id = ? OR candidate_id IN (
-        SELECT candidate_id FROM users WHERE id = ? AND candidate_id IS NOT NULL
-      )
-    `).run(userId, userId).changes);
+  /** `candidateId` читает вызывающий через UserDirectory: таблица пользователей может лежать в другой базе. */
+  deleteFootprintAuditsByUserId(userId: string, candidateId?: string): number {
+    return Number(
+      this.database
+        .prepare('DELETE FROM candidate_footprint_audits WHERE candidate_id IN (?, ?)')
+        .run(userId, candidateId ?? userId).changes,
+    );
   }
 
   close(): void {

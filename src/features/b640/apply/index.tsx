@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { NodeStub } from '../shell/NodeStub';
 import type { SectionProps } from '../sections';
 import { ApplyScreen } from './ApplyScreen';
@@ -15,7 +16,7 @@ import { useB640Title } from '../kit/useB640Title';
 
 /** Вход раздела «Отклик»: единый экран отклика (см. ../README.md). */
 export default function Section({ node, params }: SectionProps) {
-  useB640Title('Отклики');
+  useB640Title(t('Отклики'));
   const { search } = useShell();
   // o04t: анкета из чата hh.ru — у отправленного отклика, по своему шагу в адресе.
   if (

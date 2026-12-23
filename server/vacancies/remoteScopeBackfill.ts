@@ -8,8 +8,12 @@
  * а под блокировкой записи идут только изменившиеся строки: миллисекунды,
  * выкат и веб-сервер её не ждут (`schema-migration-eats-health-window`).
  */
+import type { UnifiedVacancy } from '../domain/unifiedVacancy';
+import { poolPayload, registerPoolText } from './poolText';
 import type { DatabaseSync } from 'node:sqlite';
 import { clusterProjectionOf } from './vacancyPoolQuery';
+import { matchPayload, parseMatchPayload } from './matchRowTable';
+import { matchRowWriter } from './matchRowWriter';
 import { parseVacancy } from './sqliteVacancyPoolStore';
 
 /**
@@ -61,24 +65,23 @@ function writeState(database: DatabaseSync, key: string, cursor: number, complet
 function readCandidates(database: DatabaseSync, cursor: number, limit: number): CandidateRow[] {
   return database
     .prepare(
-      `SELECT i.rowid AS rowid, i.id AS id, c.cluster_json AS projection
+      `SELECT i.rowid AS rowid, i.id AS id, ${matchPayload('i.id')} AS projection
        FROM vacancy_pool_index i
-       LEFT JOIN vacancy_cluster_input c ON c.id = i.id
        WHERE i.rowid > ? AND i.is_remote = 1 AND i.expired = 0
        ORDER BY i.rowid LIMIT ?`,
     )
     .all(cursor, limit) as unknown as CandidateRow[];
 }
 
-function storedScope(projection: string | null): string | undefined {
-  if (!projection?.includes('"remoteScope"')) return undefined;
-  return (JSON.parse(projection) as { remoteScope?: string }).remoteScope;
-}
-
 interface Rewrite {
   readonly id: string;
   readonly payload: string;
-  readonly projection: string;
+  readonly projection: UnifiedVacancy;
+}
+
+function prepareStoredPayload(database: DatabaseSync) {
+  registerPoolText(database);
+  return database.prepare(`SELECT ${poolPayload()} AS payload FROM vacancy_pool WHERE id = ?`);
 }
 
 /**
@@ -86,33 +89,31 @@ interface Rewrite {
  * новым правилам другая: повторный проход после смены правил пишет мало.
  */
 function changedProjections(database: DatabaseSync, rows: readonly CandidateRow[]): Rewrite[] {
-  const payloadOf = database.prepare('SELECT payload FROM vacancy_pool WHERE id = ?');
+  const payloadOf = prepareStoredPayload(database);
   return rows.flatMap((row) => {
     const stored = payloadOf.get(row.id) as { payload: string } | undefined;
     const vacancy = stored ? parseVacancy(stored.payload) : undefined;
     if (!stored || !vacancy) return [];
     const projection = clusterProjectionOf({ ...vacancy, id: row.id });
-    if (row.projection && storedScope(row.projection) === projection.remoteScope) return [];
+    const written = row.projection
+      ? (parseMatchPayload(row.projection) as UnifiedVacancy)
+      : undefined;
+    if (written && written.remoteScope === projection.remoteScope) return [];
     // Прочие поля проекции остаются как записаны: проход меняет только область.
-    const next = row.projection
-      ? { ...(JSON.parse(row.projection) as object), remoteScope: projection.remoteScope }
-      : projection;
-    return [{ id: row.id, payload: stored.payload, projection: JSON.stringify(next) }];
+    const next = written ? { ...written, remoteScope: projection.remoteScope } : projection;
+    return [{ id: row.id, payload: stored.payload, projection: next }];
   });
 }
 
 /** Под блокировкой записи — только запись; строку, которую успели переписать, не трогает. */
 function writeProjections(database: DatabaseSync, rewrites: readonly Rewrite[]): number {
-  const payloadOf = database.prepare('SELECT payload FROM vacancy_pool WHERE id = ?');
-  const upsert = database.prepare(
-    `INSERT INTO vacancy_cluster_input (id, cluster_json) VALUES (?, ?)
-     ON CONFLICT(id) DO UPDATE SET cluster_json = excluded.cluster_json`,
-  );
+  const payloadOf = prepareStoredPayload(database);
+  const write = matchRowWriter(database);
   let updated = 0;
   for (const rewrite of rewrites) {
     const current = payloadOf.get(rewrite.id) as { payload: string } | undefined;
     if (current?.payload !== rewrite.payload) continue;
-    upsert.run(rewrite.id, rewrite.projection);
+    write(rewrite.id, rewrite.projection);
     updated += 1;
   }
   return updated;

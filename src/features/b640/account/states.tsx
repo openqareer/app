@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { ReactNode } from 'react';
 import { Icon } from '../kit/Icon';
 
@@ -27,7 +28,7 @@ export function ErrorCard({ text, onRetry }: { readonly text: string; readonly o
       <Icon name="warn" />
       <span>{text}</span>
       <button className="stx-btn" type="button" onClick={onRetry}>
-        Повторить
+        {t('Повторить')}
       </button>
     </p>
   );

@@ -5,6 +5,7 @@ import { asArray, fromIso, fromLooseDate, numeric, record, text } from '../jsonV
 import { feed, REMOTE_RE, type FreehireFeed, type Row } from './feedKit';
 import { sitemapFeed } from './sitemapJsonLdFeed';
 import { readJsonLdPostings, type JsonLdPosting } from './jsonLdPosting';
+import { ORACLE_BULK, oracleCard, oracleDetailUrl, oracleText } from './oracleBulkDetail';
 
 /* eslint-disable max-lines, max-lines-per-function -- Each provider adapter keeps its bounded fetch, validation, pagination and normalization path together. */
 
@@ -2637,35 +2638,34 @@ export function atsBoardFeed(entry: AtsBoardEntry): FreehireFeed {
   throw new Error(`ats_board_feed_missing: ${entry.provider}`);
 }
 
+const ORACLE_FAMILY = { id: 'ats-oracle', perTick: 5 };
+
 /** Карточка Oracle: текст по публичной ссылке `/sites/<site>/job/<id>`. */
 export const ORACLE_DETAIL: DetailTextSource = {
   format: 'json',
+  bulk: ORACLE_BULK,
   detailUrl: (_sourceId, vacancy) => {
-    try {
-      const url = new URL(vacancy.url);
-      const m = url.pathname.match(
-        /^\/hcmUI\/CandidateExperience\/[a-z-]+\/sites\/(\w+)\/job\/(\d+)$/,
-      );
-      if (url.protocol !== 'https:' || !url.hostname.endsWith('.oraclecloud.com') || !m) {
-        return undefined;
-      }
-      return (
-        `${url.origin}/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails` +
-        `?expand=all&onlyData=true&finder=ById;Id=%22${m[2]}%22,siteNumber=${m[1]}`
-      );
-    } catch {
-      return undefined;
-    }
+    const card = oracleCard(vacancy.url);
+    return card ? oracleDetailUrl(card.base, [card.id]) : undefined;
   },
-  readText: (payload) => {
-    const d = record(asArray(record(payload).items)?.[0]);
-    return ['ExternalDescriptionStr', 'ExternalResponsibilitiesStr', 'ExternalQualificationsStr']
-      .map((key) => text(d[key]))
-      .filter((part) => part.trim())
-      .map((part) => htmlToFeedText(part).trim())
-      .join('\n\n');
-  },
+  readText: (payload) => oracleText(asArray(record(payload).items)?.[0]),
+  isGone: (payload) => asArray(record(payload).items)?.length === 0,
   intervalMs: 3_000,
   intervalJitterMs: 2_000,
   throttlePauseMs: 600_000,
+  // B886: три четверти этих досок есть и среди `ats-oracle-*`, поэтому счёт мест и хост у них общие. Без
+  // счёта 212 досок спрашивались каждые 3–5 с, и такт дочитки на проде 22.12 длился 309 с.
+  threadPace: { ...ORACLE_FAMILY, nodeOf: (boardUrl) => new URL(boardUrl).hostname },
+};
+
+/**
+ * B891: 2 694 доски `ats-oracle-*` (525 тыс. записей) отдают список без текста. Карточка та же, что у
+ * `src-fh-oracle-*`; общий темп семейства — 5 досок за такт воркера (10 с), около 40 тыс. карточек в сутки.
+ */
+export const ATS_ORACLE_DETAIL: DetailTextSource = {
+  ...ORACLE_DETAIL,
+  intervalMs: 20_000,
+  intervalJitterMs: 10_000,
+  family: ORACLE_FAMILY,
+  backoffOn403: true,
 };

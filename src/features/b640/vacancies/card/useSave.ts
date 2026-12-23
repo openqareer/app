@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
+import { savedEntry } from '../cityChoice';
 import { appliedOn, isSaved, type VacancyLinks } from '../vacancyLinks';
 
 export interface SaveModel {
@@ -17,7 +18,7 @@ export interface SaveModel {
 export function useSave(item: MatchedVacancyItem, links: VacancyLinks): SaveModel {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const application = links.byCluster.get(item.cluster.id);
+  const application = savedEntry(links.byCluster, item.cluster);
 
   const toggle = (): void => {
     setBusy(true);

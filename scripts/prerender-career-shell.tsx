@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { transform } from 'esbuild';
@@ -19,10 +20,15 @@ import {
   RelocationPage,
 } from '../src/features/site/RelocationPage';
 import {
-  CALC_DESCRIPTION,
-  CALC_TITLE,
+  calcDescription,
+  calcTitle,
   SalaryCalculatorPage,
 } from '../src/features/site/SalaryCalculatorPage';
+import { localizedArticleSitemapPaths } from '../shared/guides/localizedRoutes';
+import { writeLocalizedPages } from './prerender-localized';
+import { applyLocalizedOgImages } from './prerender-og-images';
+import { writeAuthShells } from './prerender-auth-shells';
+import { writeLocalizedTools } from './prerender-localized-tools';
 import { LoginPage, SignupPage } from '../src/features/site/AuthPages';
 import { LandingPage } from '../src/features/site/LandingPage';
 import { PublicHeader, PublicFooter } from '../src/features/site/PublicSiteChrome';
@@ -48,9 +54,21 @@ import { deferEntryScript, landingTokenStats } from '../shared/landingStats';
 import { LegalDocumentPage, legalDocumentTitle } from '../src/features/legal/LegalDocumentPage';
 import { buildLlmsFullTxt, buildLlmsTxt } from '../shared/aeoSurface';
 import { CATALOG_STYLE, CATALOG_STYLESHEET_PATH } from '../server/vacancies/vacancyCatalogDocument';
+import { MATCH_BUNDLE_FILE, matchBundleFromManifest } from '../server/vacancies/catalogMatchBundle';
 import { publicPages } from '../shared/publicPages';
+import {
+  LOCALIZABLE_PATHS,
+  localizedSitemapPaths,
+  SOURCE_SITE_LANGUAGE,
+} from '../shared/siteLanguages';
+import {
+  SiteLanguageStaticContext,
+  SitePathContext,
+} from '../src/features/site/siteLanguageContext';
+import { applyLanguageHead } from '../shared/siteLanguageHead';
+import { linkSwitcherStyles } from './prerender-switcher-styles';
 import { publicPathViolation } from '../shared/seoSlugPolicy';
-import { interviewSitemapUrls } from '../server/seo/sitemapXml';
+import { interviewSitemapUrls } from '../server/seo/interviewSitemapUrls';
 import {
   LEGAL_DOCS,
   LEGAL_PACK_PUBLISHED_AT,
@@ -175,6 +193,7 @@ export function buildSitemap(): string {
     dated('/tools/relocation'),
     dated('/tools/salary-calculator'),
     ...LEGAL_DOCS.map((doc) => dated(legalPath(doc.slug), LEGAL_PACK_PUBLISHED_AT)),
+    ...[...localizedSitemapPaths(), ...localizedArticleSitemapPaths()].map((path) => dated(path)),
   ];
   const body = urls
     .map(
@@ -202,7 +221,7 @@ export function assertSitemapUrlPolicy(urls: readonly string[]): void {
   }
 }
 
-const EMPTY_ROOT = '<div id="root"></div>';
+export const EMPTY_ROOT = '<div id="root"></div>';
 
 /** Served with status 404 for addresses no surface owns (B535). */
 export const NOT_FOUND_DOCUMENT = 'not-found.html';
@@ -213,7 +232,7 @@ export const NOT_FOUND_DOCUMENT = 'not-found.html';
  * маршруте это 10–17 с, и владелец 2026-09-20 не мог нажать «Войти»). `inert`
  * остаётся только у консоли, где до гидратации нечего нажимать.
  */
-function bootstrapRoot(markup: string, options: { inert?: boolean } = {}): string {
+export function bootstrapRoot(markup: string, options: { inert?: boolean } = {}): string {
   const inert = options.inert ? ' inert' : '';
   return (
     `<div id="root" aria-busy="true">` +
@@ -278,8 +297,9 @@ function toolStructuredData(options: {
 /**
  * B567: the builder renders its sample resume and copy before the bundle loads.
  * 28_500: the shared footer gained the «О проекте» link (+~60 bytes on every page).
+ * 29_000: B888, the shared header gained «Как это работает», «Скачать», «Блог» and two arrows (+~500 bytes).
  */
-const RESUME_BUILDER_DOCUMENT_BUDGET = 28_500;
+const RESUME_BUILDER_DOCUMENT_BUDGET = 29_000;
 
 async function writeResumeBuilderPage(
   html: string,
@@ -363,8 +383,8 @@ async function writeSalaryCalculatorPage(
     withPageStyles(
       pageHead(html, {
         path: '/tools/salary-calculator',
-        title: CALC_TITLE,
-        description: CALC_DESCRIPTION,
+        title: calcTitle(),
+        description: calcDescription(),
       }),
       styles,
     ),
@@ -401,7 +421,7 @@ async function writeHelpPages(
     deferEntryScript(withPageStyles(helpHead(html, HELP_PAGES[0]), docStyles)).replace(
       EMPTY_ROOT,
       bootstrapRoot(
-        renderToStaticMarkup(<FaqPage onNavigate={() => {}} stats={landingTokenStats()} />),
+        renderAt('/faq', <FaqPage onNavigate={() => {}} stats={landingTokenStats()} />),
       ),
     ),
   );
@@ -409,21 +429,21 @@ async function writeHelpPages(
     `${distDirectory}/tariffs.html`,
     deferEntryScript(withPageStyles(helpHead(html, HELP_PAGES[1]), docStyles)).replace(
       EMPTY_ROOT,
-      bootstrapRoot(renderToStaticMarkup(<TariffsPage onNavigate={() => {}} />)),
+      bootstrapRoot(renderAt('/tariffs', <TariffsPage onNavigate={() => {}} />)),
     ),
   );
   await writeFile(
     `${distDirectory}/support.html`,
     deferEntryScript(helpHead(html, HELP_PAGES[2])).replace(
       EMPTY_ROOT,
-      bootstrapRoot(renderToStaticMarkup(<SupportPage onNavigate={() => {}} />)),
+      bootstrapRoot(renderAt('/support', <SupportPage onNavigate={() => {}} />)),
     ),
   );
   await writeFile(
     `${distDirectory}/about.html`,
     deferEntryScript(withPageStyles(helpHead(html, HELP_PAGES[3]), docStyles)).replace(
       EMPTY_ROOT,
-      bootstrapRoot(renderToStaticMarkup(<AboutPage onNavigate={() => {}} />)),
+      bootstrapRoot(renderAt('/about', <AboutPage onNavigate={() => {}} />)),
     ),
   );
   await writeFile(
@@ -448,6 +468,7 @@ async function writeServerPageStyles(distDirectory: string): Promise<string> {
         'interviewQuestions.css',
         'guides.css',
         'marketReportDashboard.css',
+        'siteLanguage.css',
       ].map((file) => readFile(new URL(`../src/features/site/${file}`, import.meta.url), 'utf8')),
     )
   ).join('\n');
@@ -468,23 +489,29 @@ async function writeSalaryTemplate(html: string, distDirectory: string): Promise
   await writeFile(
     `${distDirectory}/salary-market.html`,
     withPageStyles(html, `<link rel="stylesheet" href="${stylesheet}">`)
-      .replace('</body>', '<script src="/assets/oq-chrome-2.js" defer></script></body>')
+      .replace(
+        '</body>',
+        '<script src="/assets/oq-chrome-4.js" defer></script>' +
+          '<script src="/assets/oq-lang-3.js" defer></script></body>',
+      )
       .replace(
         EMPTY_ROOT,
         renderToStaticMarkup(
-          <div className="ps sm-public">
-            <a className="ps-skip" href="#main">
-              К содержимому
-            </a>
-            <PublicHeader
-              onNavigate={() => {}}
-              onLanding={false}
-              signedIn={false}
-              current="tools"
-            />
-            {'%%SALARY_CONTENT%%'}
-            <PublicFooter onNavigate={() => {}} onLanding={false} signedIn={false} planBar />
-          </div>,
+          <SiteLanguageStaticContext.Provider value={true}>
+            <div className="ps sm-public">
+              <a className="ps-skip" href="#main">
+                К содержимому
+              </a>
+              <PublicHeader
+                onNavigate={() => {}}
+                onLanding={false}
+                signedIn={false}
+                current="tools"
+              />
+              {'%%SALARY_CONTENT%%'}
+              <PublicFooter onNavigate={() => {}} onLanding={false} signedIn={false} planBar />
+            </div>
+          </SiteLanguageStaticContext.Provider>,
         ),
       )
       .replace(/<script type="module"[^>]*><\/script>/gu, ''),
@@ -531,9 +558,13 @@ export function authResourceHints(manifest: Manifest): string {
   const dynamicImports = manifest['index.html']?.dynamicImports;
   if (!Array.isArray(dynamicImports)) throw new Error('Missing entry build graph');
   const chunk = (name: string) => {
-    const matches = dynamicImports
-      .map((key) => manifest[key])
-      .filter((entry) => entry?.name === name);
+    const lazy = dynamicImports.map((key) => manifest[key]).filter((entry) => entry?.name === name);
+    // B889: a chunk the catalog's window entry also imports is shared, so the entry no longer
+    // reaches it as a dynamic import of its own; it is still emitted exactly once.
+    const matches =
+      lazy.length > 0
+        ? lazy
+        : Object.values(manifest).filter((entry) => entry?.name === name && !entry.isEntry);
     if (matches.length !== 1) throw new Error(`Expected one emitted auth chunk: ${name}`);
     return matches[0];
   };
@@ -623,12 +654,21 @@ export function pageModuleHints(manifest: Manifest | undefined, names: readonly 
   return `<!--oq-page-hints--><template id="oq-page-hints">${links.join('')}</template><!--/oq-page-hints-->`;
 }
 
+/** The landing blocks sheet is a CSS-only dynamic import: its manifest entry is the file itself. */
+export function landingBlocksStylesheet(manifest: Manifest | undefined): string {
+  if (!manifest) return '';
+  const file = manifest['src/features/site/landingBlocks.css']?.file;
+  if (typeof file !== 'string' || !/^assets\/[A-Za-z0-9_-]+\.css$/u.test(file))
+    throw new Error('Missing emitted landing blocks stylesheet');
+  return `<link rel="stylesheet" crossorigin href="${escapeHtml(`/${file}`)}">`;
+}
+
 /** A page chunk's stylesheet plus the preloads of its modules (B574). */
-function pageAssets(manifest: Manifest | undefined, name: string): string {
+export function pageAssets(manifest: Manifest | undefined, name: string): string {
   return pageStylesheets(manifest, name) + pageModuleHints(manifest, [name]);
 }
 
-function withPageStyles(html: string, styles: string): string {
+export function withPageStyles(html: string, styles: string): string {
   return styles ? html.replace('</head>', `${styles}</head>`) : html;
 }
 
@@ -662,9 +702,16 @@ async function writeAuthFirstPaintStyles(distDirectory: string): Promise<string>
  */
 async function writeAuthPages(html: string, distDirectory: string, hints: string): Promise<void> {
   const stylesheet = await writeAuthFirstPaintStyles(distDirectory);
+  const head = `${hints}<link rel="stylesheet" href="${stylesheet}">`;
+  const shell = pageHead(html, { ...AUTH_PAGES[0], title: 'OpenQareer' })
+    .replace('</head>', () => `${head}</head>`)
+    .replace(/<link rel="canonical"[^>]*>/u, '<meta name="robots" content="noindex, follow">');
+  await writeAuthShells(distDirectory, (markup) =>
+    shell.replace(EMPTY_ROOT, bootstrapRoot(markup)),
+  );
   for (const page of AUTH_PAGES) {
     const document = pageHead(html, page)
-      .replace('</head>', `${hints}<link rel="stylesheet" href="${stylesheet}"></head>`)
+      .replace('</head>', `${head}</head>`)
       .replace(
         /<link rel="canonical"[^>]*>/u,
         `<link rel="canonical" href="${SITE_ORIGIN}${page.path}"><meta name="robots" content="noindex, follow">`,
@@ -672,7 +719,8 @@ async function writeAuthPages(html: string, distDirectory: string, hints: string
       .replace(
         EMPTY_ROOT,
         bootstrapRoot(
-          renderToStaticMarkup(
+          renderAt(
+            page.path,
             <div className="ps ps-auth">
               <PublicHeader onNavigate={() => {}} signedIn={false} />
               {page.path === '/login' ? (
@@ -729,6 +777,33 @@ const OG_BY_FILE: Readonly<Record<string, OgImageName>> = {
   'salary-market.html': 'salaries',
 };
 
+/** Пререндер страницы, которая знает свой адрес: по нему переключатель находит пару. */
+export function renderAt(path: string, element: React.ReactElement): string {
+  return renderToStaticMarkup(
+    <SitePathContext.Provider value={path}>{element}</SitePathContext.Provider>,
+  );
+}
+
+/** B874: русские страницы с переводом получают hreflang, когда открыт хотя бы ещё один язык. */
+async function applyRussianAlternates(indexPath: string, distDirectory: string): Promise<void> {
+  for (const path of LOCALIZABLE_PATHS) {
+    const file = russianDocumentFile(path);
+    const target = file === 'index.html' ? indexPath : `${distDirectory}/${file}`;
+    // Вход и регистрация пишутся только при сборке с манифестом.
+    if (!existsSync(target)) continue;
+    const html = await readFile(target, 'utf8');
+    const withAlternates = applyLanguageHead(html, { path, code: SOURCE_SITE_LANGUAGE });
+    if (withAlternates !== html) await writeFile(target, withAlternates);
+  }
+}
+
+function russianDocumentFile(path: string): string {
+  if (path === '/') return 'index.html';
+  // Русский файл калькулятора назван не по адресу.
+  if (path === '/tools/salary-calculator') return 'salary-calculator.html';
+  return `${path.slice(1).replace('/', '-')}.html`;
+}
+
 /** SEO-03/04: font preload and the page's own share image, applied to the written documents. */
 async function applySeoHead(indexPath: string, distDirectory: string): Promise<void> {
   const files = await onestFiles(distDirectory);
@@ -754,6 +829,28 @@ async function writeServerTemplates(
   await writeSalaryTemplate(html, distDirectory);
   await writeNotFoundPage(html, distDirectory);
   await applySeoHead(indexPath, distDirectory);
+  await applyRussianAlternates(indexPath, distDirectory);
+}
+
+/**
+ * Each legal document is its own indexed page with its own first paint, so a
+ * crawler reads the text rather than the workspace bootstrap (B173).
+ */
+async function writeLegalPages(html: string, distDirectory: string): Promise<void> {
+  for (const doc of LEGAL_DOCS) {
+    await writeFile(
+      `${distDirectory}/${legalDocumentFileName(doc.slug)}`,
+      deferEntryScript(legalHead(html, doc.slug, doc.description)).replace(
+        EMPTY_ROOT,
+        bootstrapRoot(
+          renderAt(
+            legalPath(doc.slug),
+            <LegalDocumentPage slug={doc.slug} onNavigate={() => {}} />,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /** What App.tsx's loadLandingPage imports: the stylesheet chunk and the page. */
@@ -775,10 +872,15 @@ export async function prerenderShells(
 
   await writeFile(
     indexPath,
-    withPageStyles(html, pageModuleHints(manifest, LANDING_CHUNKS)).replace(
+    withPageStyles(
+      html,
+      // Blocks below the first screen are styled before JavaScript (B888); the
+      // sheet is a separate file, so the cabinet's first-paint CSS stays as is.
+      landingBlocksStylesheet(manifest) + pageModuleHints(manifest, LANDING_CHUNKS),
+    ).replace(
       EMPTY_ROOT,
       bootstrapRoot(
-        renderToStaticMarkup(<LandingPage onNavigate={() => {}} stats={landingTokenStats()} />),
+        renderAt('/', <LandingPage onNavigate={() => {}} stats={landingTokenStats()} />),
       ),
     ),
   );
@@ -791,23 +893,18 @@ export async function prerenderShells(
       bootstrapRoot(renderToStaticMarkup(<AdminConsole sessionPending />), { inert: true }),
     ),
   );
-  // Each legal document is its own indexed page with its own first paint, so a
-  // crawler reads the text rather than the workspace bootstrap (B173).
-  for (const doc of LEGAL_DOCS) {
-    await writeFile(
-      `${distDirectory}/${legalDocumentFileName(doc.slug)}`,
-      deferEntryScript(legalHead(html, doc.slug, doc.description)).replace(
-        EMPTY_ROOT,
-        bootstrapRoot(
-          renderToStaticMarkup(<LegalDocumentPage slug={doc.slug} onNavigate={() => {}} />),
-        ),
-      ),
-    );
-  }
+  await writeLegalPages(html, distDirectory);
   await writeHelpPages(html, distDirectory, manifest);
   await writeToolPages(html, distDirectory, manifest);
   await writeServerTemplates(html, indexPath, distDirectory);
+  await writeLocalizedPages(html, distDirectory, {
+    docStyles: pageAssets(manifest, 'publicDocsRoute'),
+    articleStyles: `<link rel="stylesheet" href="${await writeServerPageStyles(distDirectory)}">`,
+  });
+  await writeLocalizedTools(html, distDirectory, manifest);
   await writeAuthPages(html, distDirectory, manifest ? authResourceHints(manifest) : '');
+  await applyLocalizedOgImages(distDirectory);
+  if (manifest) await linkSwitcherStyles(distDirectory, manifest);
 
   // Карту сайта отдаёт сервер из живого пула (B209, срез 2), поэтому файла в
   // сборке больше нет. Постоянные адреса всё равно проверяются здесь: сборка
@@ -839,6 +936,9 @@ if (directPath && import.meta.url === pathToFileURL(directPath).href) {
     await readFile(`${distDirectory}/.vite/manifest.json`, 'utf8'),
   ) as Manifest;
   await prerenderShells(indexPath, adminPath, distDirectory, manifest);
+  // B889: the catalog's sign-in window is found by the server through this file.
+  const match = matchBundleFromManifest(manifest);
+  if (match) await writeFile(`${distDirectory}/${MATCH_BUNDLE_FILE}`, JSON.stringify(match));
   // The emitted graph is build input, not a public application resource.
   await unlink(`${distDirectory}/.vite/manifest.json`);
   process.stdout.write(

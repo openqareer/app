@@ -4,11 +4,12 @@ import { CANDIDATE_REGIONS } from '../../src/features/workspace/candidateRegions
 import { MATCHED_VACANCY_FACET_LEVELS } from '../../shared/matchedVacancyFacets';
 import { matchesLocationSelection } from '../../shared/locationTree';
 import { matchesRemoteFrom, matchesWhere, REMOTE_FROM_IDS, WHERE_IDS } from '../../shared/whereFilter';
+import { locationInputs } from './clusterLocationInputs';
 import { vacancyInCareerRole } from './techDirectorSignal';
 import type { MatchedVacancyItem } from './multiSourceVacancyEngine';
 import {
   matchedVacancyLevel,
-  matchedVacancyRegion,
+  matchedVacancyRegions,
   type MatchedVacancyLevelReader,
 } from './matchedVacancyFacets';
 import { filterInSteps, runSteps, type Steps } from './yieldingSteps';
@@ -53,13 +54,7 @@ function matchesPlaceFilter(item: MatchedVacancyItem, filters: MatchedVacancyFil
   if (filters.placeRemote && item.cluster.isRemote) return true;
   return (
     places.length > 0 &&
-    matchesLocationSelection(
-      {
-        location: item.cluster.canonicalLocation?.trim() ?? '',
-        country: item.cluster.companyFeatures?.country,
-      },
-      places,
-    )
+    locationInputs(item.cluster).some((input) => matchesLocationSelection(input, places))
   );
 }
 
@@ -96,7 +91,7 @@ export function* matchedVacancyFilterSteps(
     items,
     (item) =>
       (!filters.region.length ||
-        filters.region.some((region) => region === matchedVacancyRegion(item))) &&
+        matchedVacancyRegions(item).some((region) => filters.region.includes(region))) &&
       (!filters.level.length || filters.level.includes(matchedVacancyLevel(item, readLevel))) &&
       (!filters.remote || item.cluster.isRemote) &&
       matchesPlaceFilter(item, filters) &&

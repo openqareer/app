@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useRef, useState } from 'react';
 import type { HhResumeEdit } from '../../../../shared/hhCandidateSession';
 import { MAX_TEXT_VARIANTS, type TextVariant } from '../../../../shared/textVariants';
@@ -57,7 +58,7 @@ export function useHhEditVariants(
       setList(next);
       show(next.variants.length, next.variants);
     } catch (reason) {
-      setError(apiErrorMessage(reason, 'Другой вариант не собрался. Повторите.'));
+      setError(apiErrorMessage(reason, t('Другой вариант не собрался. Повторите.')));
     } finally {
       setBusy(false);
     }

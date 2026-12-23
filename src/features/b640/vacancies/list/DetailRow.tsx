@@ -1,4 +1,6 @@
+import { t } from '../../../../../shared/i18n/t';
 import { pressApply } from '../../apply/applyIntent';
+import { applyPath, useApplyTarget } from './useApplyTarget';
 import { useEffect, useId, useState } from 'react';
 import { vacancyFitMark } from '../../../vacancies/vacancyFitModel';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
@@ -94,12 +96,21 @@ function FitScale({ item }: { item: MatchedVacancyItem }) {
   const tone = `is-${mark.tier}`;
   return (
     <div className="vs-sc">
-      <span className="vs-k">Совпадение</span>
+      <span className="vs-k">{t('Совпадение')}</span>
       <span className={`vs-v vt-tone ${tone} num`}>{mark.percent} %</span>
-      <span className="vs-bar" role="img" aria-label={`Совпадение ${mark.percent} %`}>
+      <span
+        className="vs-bar"
+        role="img"
+        aria-label={t('Совпадение {percent} %', { percent: mark.percent })}
+      >
         <BarPart className={tone} size={mark.percent} />
       </span>
-      <SourceTip label="Откуда это число" text="Требования из текста вакансии сверены с опытом в профиле: есть в профиле — целиком, частично — наполовину." />
+      <SourceTip
+        label={t('Откуда это число')}
+        text={t(
+          'Требования из текста вакансии сверены с опытом в профиле: есть в профиле — целиком, частично — наполовину.',
+        )}
+      />
     </div>
   );
 }
@@ -111,35 +122,47 @@ function MoneyScale({ item, env }: { item: MatchedVacancyItem; env: RowEnv }) {
   const me = fork ? expectationMark(fork, env.rates, expectation) : undefined;
   return (
     <div className="vs-sc">
-      <span className="vs-k">Деньги</span>
-      <span className="vs-v num">{detailMoneyText(item, { currency: env.currency, rates: env.rates })}</span>
+      <span className="vs-k">{t('Деньги')}</span>
+      <span className="vs-v num">
+        {detailMoneyText(item, { currency: env.currency, rates: env.rates })}
+      </span>
       {fork ? (
-        <span className="vs-bar is-money" role="img" aria-label={`Вилка ${fork.caption}`}>
+        <span
+          className="vs-bar is-money"
+          role="img"
+          aria-label={t('Вилка {caption}', { caption: fork.caption })}
+        >
           <BarPart className="vs-fork" start={fork.start} size={fork.size} />
           {me === undefined ? null : <BarPart className="vs-me" start={me} />}
         </span>
       ) : null}
       {compare ? <span className="vs-k vs-cmp">{compare}</span> : null}
-      <SourceTip label="Откуда это число" text={detailMoneyNote(item, expectation)} />
+      <SourceTip label={t('Откуда это число')} text={detailMoneyNote(item, expectation)} />
     </div>
   );
 }
 
 /** Макет v06b (M9-2): «Откликнуться» и «Открыть» в самой раскрытой строке на всех ширинах. */
-function RowActions({ vacancyId, responseId }: { vacancyId: string; responseId?: string | undefined }) {
+function RowActions({ cluster, responseId }: { cluster: MatchedVacancyItem['cluster']; responseId?: string | undefined }) {
+  const vacancyId = cluster.id;
+  const applyId = useApplyTarget(cluster);
   const apply = (
-    <Link className="btn is-primary" to={buildNodePath('o02', { responseId: vacancyId })} onClick={() => pressApply(vacancyId)}>
+    <Link className="btn is-primary" to={applyPath(cluster, applyId)} onClick={() => applyId && pressApply(applyId)}>
       <Icon name="responses" />
-      Откликнуться
+      {t('Откликнуться')}
     </Link>
   );
   const primary = responseId ? <AppliedLink responseId={responseId} className="btn is-primary" /> : apply;
   return (
     <div className="actions vd-actions vs-acts">
       {primary}
-      <Link className="row-act vs-open" to={buildNodePath('v04', { vacancyId })} aria-label="Открыть полностью">
+      <Link
+        className="row-act vs-open"
+        to={buildNodePath('v04', { vacancyId })}
+        aria-label={t('Открыть полностью')}
+      >
         <Icon name="out" />
-        <span className="vs-open-t">Открыть полностью</span>
+        <span className="vs-open-t">{t('Открыть полностью')}</span>
       </Link>
     </div>
   );
@@ -177,7 +200,14 @@ function SummaryRow({ item, env, responseId }: DetailRowProps) {
   return (
     <tr className="vt-detail-row">
       <td colSpan={8}>
-        <section className="vd vs" id={`vacancy-details-${cluster.id}`} aria-label={`Сводка: ${cluster.canonicalTitle} · ${company}`}>
+        <section
+          className="vd vs"
+          id={`vacancy-details-${cluster.id}`}
+          aria-label={t('Сводка: {canonicalTitle} · {company}', {
+            canonicalTitle: cluster.canonicalTitle,
+            company,
+          })}
+        >
           <div className="vs-scales">
             <FitScale item={item} />
             <MoneyScale item={item} env={env} />
@@ -198,10 +228,10 @@ function SummaryRow({ item, env, responseId }: DetailRowProps) {
           {friend ? (
             <p className="vs-fr">
               <Icon name="users" />
-              Знакомый: {friend}
+              {t('Знакомый: {friend}', { friend })}
             </p>
           ) : null}
-          <RowActions vacancyId={cluster.id} responseId={responseId} />
+          <RowActions cluster={cluster} responseId={responseId} />
         </section>
       </td>
     </tr>

@@ -5,13 +5,14 @@
  * семантический URL… Транслитерация строго запрещена, за исключением исконно
  * российских реалий/программных продуктов без английского эквивалента.»
  *
- * Отсюда главное свойство модуля: **он умеет отказаться**. Роль, которую
- * нечем назвать по-английски, не получает адреса вовсе — и вакансия просто не
- * попадает в публичный каталог и в карту сайта. Это честнее, чем выдать
- * `razrabotchik-interfeisov` и потом объяснять, почему правило нарушено.
+ * `buildVacancySlug` умеет отказаться: роль, которую нечем назвать по-английски,
+ * слага не получает. С B897 вакансия от этого адреса не теряет: адрес собирают
+ * латинские слова названия или нейтральное `vacancy-in-<место>` (см.
+ * `vacancyFallbackSlug`). Транслита по-прежнему нет.
  */
 import { canonicalRoleWord } from './roleSynonyms';
 import { isValidPublicPath } from './seoSlugPolicy';
+import { latinWordsSlug, neutralVacancySlug } from './vacancyFallbackSlug';
 
 export const CATALOG_ROOT = '/vacancies';
 const JOB_SEGMENT = 'job';
@@ -176,21 +177,48 @@ export interface VacancyPathInput {
   readonly id: string;
   readonly title: string;
   readonly company: string;
+  /** Английский слаг места (`moscow`, `remote`) для нейтрального адреса уровня 3 (B897). */
+  readonly place?: string;
+  /**
+   * `true` — только адрес по слагу роли (уровень 1), без запасных (B897). Так страницу получает
+   * кусок при разбиении кластера (B752): опубликованный адрес вакансии без английской роли снимается,
+   * а не переезжает на запасной.
+   */
+  readonly roleAddressOnly?: boolean;
 }
 
-/** Адрес карточки вакансии, или `null`, если правило адресов его не пропускает. */
-export function vacancyPath(vacancy: VacancyPathInput): string | null {
-  const role = buildVacancySlug(vacancy.title);
-  if (!role) return null;
-
+function companyPart(company: string): string {
   // Имя работодателя — собственное, и переводить его нечем. Не ложится в
   // английский адрес — уходит из адреса, а не превращается в транслит.
-  const companySlug = tokens(vacancy.company)
+  return tokens(company)
     .filter((token) => LATIN_TOKEN.test(token))
     .join('-');
+}
+
+function pathOf(role: string, vacancy: VacancyPathInput): string | null {
+  const companySlug = companyPart(vacancy.company);
   const middle = companySlug ? `${role}-at-${companySlug}` : role;
   const path = `${CATALOG_ROOT}/${JOB_SEGMENT}/${middle}-${vacancyKey(vacancy.id)}`;
   return isValidPublicPath(path) ? path : null;
+}
+
+/**
+ * Адрес карточки вакансии. B897: у каждой вакансии он есть. Сначала английский слаг роли (как
+ * раньше, адреса не меняются), затем латинские слова названия, затем нейтральное `vacancy-in-…`.
+ */
+export function vacancyPath(vacancy: VacancyPathInput): string | null {
+  const role = buildVacancySlug(vacancy.title);
+  if (role) {
+    const path = pathOf(role, vacancy);
+    if (path) return path;
+  }
+  if (vacancy.roleAddressOnly) return null;
+  const words = latinWordsSlug(vacancy.title);
+  return (
+    (words && pathOf(words, vacancy)) ||
+    pathOf(neutralVacancySlug(vacancy.place), vacancy) ||
+    pathOf('vacancy', vacancy)
+  );
 }
 
 /** Короткий ключ из адреса карточки, или `null`, если это не карточка. */

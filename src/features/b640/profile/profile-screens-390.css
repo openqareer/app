@@ -145,7 +145,10 @@
       justify-self: stretch;
     }
     .b640 [data-b640-node='p11'] .ln-chip-pool {
+      block-size: auto;
       min-block-size: var(--career-target-min);
+      max-inline-size: 100%;
+      white-space: normal;
       padding-inline: var(--career-space-4);
       border-radius: var(--career-radius-pill);
       font-size: var(--career-text-xs);

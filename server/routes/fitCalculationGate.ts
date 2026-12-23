@@ -1,6 +1,8 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { VacancyFitInput } from '../domain/vacancyFit';
 import type { RouteDeps } from './deps';
+import { gateAccess } from '../billing/gateBilling';
 import { sendError } from './helpers';
 
 type GateDeps = Partial<Pick<RouteDeps, 'config' | 'billingRepository'>>;
@@ -26,16 +28,29 @@ const NEEDS_CALCULATION = new Set(['not_requested', 'failed', 'refreshing']);
 export const fitPairKey = (input: PairInput): string =>
   `${input.vacancyId}|${input.profileContextHash ?? ''}`;
 
-function ladderOf(deps: GateDeps) {
-  return deps.config?.billingEnforcement === true ? deps.billingRepository?.ladder : undefined;
+/** `open` — ворота открыты; `unavailable` — тариф не прочитан (PostgreSQL): отказ, не Free и не разрешение. */
+function ladderOf(deps: GateDeps, candidateId: string, place: string) {
+  const access = gateAccess(deps, candidateId, place);
+  if (access.kind === 'ready') return access.billing.ladder;
+  return access.kind;
 }
 
-const BUSY: FitRefusal = {
+/** Free без безлимита: фоном не считает, процент — только по открытой карточке. */
+export function countsOnOpenOnly(deps: GateDeps, candidateId: string): boolean {
+  const ladder = ladderOf(deps, candidateId, 'fit_counts_on_open');
+  // Тариф не прочитан: фоном не считаем, как у Free; процент открывается по карточке.
+  if (ladder === 'unavailable') return true;
+  if (ladder === 'open') return false;
+  const account = ladder.account(candidateId, new Date().toISOString());
+  return account.plan === 'free' && !account.unlimited;
+}
+
+const busy = (): FitRefusal => ({
   status: 503,
   code: 'fit_busy',
-  message: 'Сейчас не получилось начать расчёт. Попробуйте ещё раз через минуту.',
+  message: t('Сейчас не получилось начать расчёт. Попробуйте ещё раз через минуту.'),
   details: {},
-};
+});
 
 /**
  * Лестница 03.12, открытая карточка или сравнение своей вакансии: Free тратит одну из 20 ручных
@@ -50,14 +65,15 @@ export function admitFitCalculation(
   /** Пересчёт по смене версии алгоритма (тот же профиль): попытку и квоту не тратит. */
   versionBump = false,
 ): { readonly refusal: FitRefusal | null; readonly ticket: FitTicket } {
-  const ladder = ladderOf(deps);
-  if (!ladder || !NEEDS_CALCULATION.has(state) || (versionBump && state === 'refreshing')) {
+  const ladder = ladderOf(deps, candidateId, 'fit_admit');
+  if (ladder === 'open' || !NEEDS_CALCULATION.has(state) || (versionBump && state === 'refreshing')) {
     return { refusal: null, ticket: NO_TICKET };
   }
+  if (ladder === 'unavailable') return { refusal: busy(), ticket: NO_TICKET };
   const now = new Date().toISOString();
   const account = ladder.account(candidateId, now);
   const manual = ladder.consumeManualFit(candidateId, fitPairKey(input), now, account);
-  if (manual.kind === 'busy') return { refusal: BUSY, ticket: NO_TICKET };
+  if (manual.kind === 'busy') return { refusal: busy(), ticket: NO_TICKET };
   if (manual.kind === 'exhausted') return { refusal: manualLimit(manual), ticket: NO_TICKET };
   const releaseManual = () =>
     !manual.charged || ladder.releaseManualFit(candidateId, fitPairKey(input), now);
@@ -71,14 +87,14 @@ export function admitFitCalculation(
     return { refusal: null, ticket: { release } };
   }
   releaseManual();
-  return { refusal: paid.kind === 'busy' ? BUSY : paidLimit(paid), ticket: NO_TICKET };
+  return { refusal: paid.kind === 'busy' ? busy() : paidLimit(paid), ticket: NO_TICKET };
 }
 
 function manualLimit(manual: { limit: number; used: number; resetsAt: string }): FitRefusal {
   return {
     status: 402,
     code: 'fit_limit_reached',
-    message: 'Проценты этого месяца посчитаны. Обновление — в начале следующего месяца.',
+    message: t('Проценты этого месяца посчитаны. Обновление — в начале следующего месяца.'),
     details: {
       limit: manual.limit,
       used: manual.used,
@@ -98,7 +114,7 @@ function paidLimit(paid: {
   return {
     status: guarded ? 429 : 402,
     code: guarded ? 'fit_guarded' : 'fit_limit_reached',
-    message: 'Проценты этого периода посчитаны. Обновление — в начале следующего периода.',
+    message: t('Проценты этого периода посчитаны. Обновление — в начале следующего периода.'),
     details: { limit: paid.limit, used: paid.used, resetsAt: paid.resetsAt },
   };
 }
@@ -114,8 +130,10 @@ export function admitBackgroundFit(
   input: PairInput,
   mode: 'charge' | 'system' = 'charge',
 ): FitTicket | null {
-  const ladder = ladderOf(deps);
-  if (!ladder) return NO_TICKET;
+  const ladder = ladderOf(deps, candidateId, 'fit_background');
+  if (ladder === 'open') return NO_TICKET;
+  // Тариф не прочитан: проход пропускается без записи, повторится в следующий раз.
+  if (ladder === 'unavailable') return null;
   const now = new Date().toISOString();
   const account = ladder.account(candidateId, now);
   if (account.plan === 'free' && !account.unlimited) return null;
@@ -139,8 +157,9 @@ export function admitBackgroundBatch<T extends PairInput>(
   candidateId: string,
   inputs: readonly T[],
 ): FitBatch<T> {
-  const ladder = ladderOf(deps);
-  if (!ladder) return { admitted: inputs, releaseUnqueued: () => undefined };
+  const ladder = ladderOf(deps, candidateId, 'fit_batch');
+  if (ladder === 'open') return { admitted: inputs, releaseUnqueued: () => undefined };
+  if (ladder === 'unavailable') return { admitted: [], releaseUnqueued: () => undefined };
   const now = new Date().toISOString();
   const account = ladder.account(candidateId, now);
   if (account.plan === 'free' && !account.unlimited)

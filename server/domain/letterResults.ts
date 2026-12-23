@@ -1,4 +1,7 @@
 import { hasCyrillic } from './cyrillic';
+import { isStructuredRecordStatement } from '../../shared/profileRecord';
+
+export { isStructuredRecordStatement };
 
 /**
  * Результаты абзаца «опыт» (G3b, 03.11): под каждым местом экран пишет «Для
@@ -26,14 +29,6 @@ const WORKPLACE_RESULT_LIMIT = 2;
 
 // Начало слова: иначе «cut» находится в «executive», «led» — в «skilled».
 const OUTCOME_VERB = /(?<!\p{L})(?:созда|основа|возглав|руковод|разработа|внедр|запуст|увелич|сниз|сократ|добил|постро|удво|вырос|выраст|led|founded|created|built|launched|grew|increased|reduced|cut|achieved|implemented|doubled|delivered|managed|scaled)/iu;
-
-/**
- * Записи профиля «Заголовок\nПоле: значение» (образование, язык, место
- * работы) — данные для экрана, а не фразы: в письмо их не цитируем (B496).
- */
-export function isStructuredRecordStatement(statement: string): boolean {
-  return /\n[^\n:]{2,40}:\s/u.test(statement);
-}
 
 /**
  * Результат — фраза с итогом, а не строка навыка: «Kubernetes. Kafka. Go.»

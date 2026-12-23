@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useEffect, useState } from 'react';
 import type { CareerDiaryGoalCard } from '../../../../shared/careerDiaryCards';
 import { diaryWeekStart, type CareerDiaryWeekDraft } from '../../../../shared/careerDiaryEntries';
@@ -71,12 +72,12 @@ export function WeekScreen({ node }: { readonly node: B640Node }) {
       <div className="col">
         <section className="lead" aria-labelledby="wk-t">
           <h2 className="lead-title is-long" id="wk-t">
-            Итог недели
+            {t('Итог недели')}
           </h2>
-          <p className="lead-sub">{`${number ? `Неделя ${number}` : 'Неделя'} · ${weekRangeLong(weekStart)}`}</p>
-          {loaded.state === 'loading' ? <LoadState text="Собираем неделю" /> : null}
+          <p className="lead-sub">{`${number ? t('Неделя {number}', { number }) : t('Неделя')} · ${weekRangeLong(weekStart)}`}</p>
+          {loaded.state === 'loading' ? <LoadState text={t('Собираем неделю')} /> : null}
           {loaded.state === 'error' ? (
-            <LoadState text="Неделя не загрузилась" retry={<RetryButton onClick={retry} />} />
+            <LoadState text={t('Неделя не загрузилась')} retry={<RetryButton onClick={retry} />} />
           ) : null}
           {loaded.state === 'ready' ? <WeekFormView key={weekStart} data={loaded.data} /> : null}
         </section>
@@ -112,7 +113,7 @@ function useWeekSave(data: WeekData) {
         ),
       );
       await saveWeek(weekStart, summaryInput(form));
-      toast.show({ text: 'Итог недели сохранён' });
+      toast.show({ text: t('Итог недели сохранён') });
       navigate(buildNodePath('d00'));
     } catch {
       setFailed(true);
@@ -136,7 +137,7 @@ function WeekFormView({ data }: { readonly data: WeekData }) {
       {failed ? (
         <StatusLine
           state="err"
-          text="Итог не сохранился"
+          text={t('Итог не сохранился')}
           action={<RetryButton onClick={() => void save()} />}
         />
       ) : null}
@@ -144,7 +145,7 @@ function WeekFormView({ data }: { readonly data: WeekData }) {
         kind="commit"
         primary={
           <Button variant="primary" icon="check" busy={busy} onClick={() => void save()}>
-            Сохранить итог
+            {t('Сохранить итог')}
           </Button>
         }
       />

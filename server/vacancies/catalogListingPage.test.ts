@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { renderCatalogDocument } from './vacancyCatalogDocument';
 import { buildListingPageFromEntries, type CatalogEntry } from './vacancyCatalogPage';
 import { catalogFilterGroupsFromListings } from './vacancyCatalogFilters';
-import { relativeDay } from './catalogListingJobs';
 import { salaryStats } from './catalogSalaryStats';
 
 const now = new Date('2026-10-26T12:00:00Z');
@@ -52,7 +51,26 @@ const ranges = Array.from({ length: 6 }, (_, i) => ({
   period: 'month' as const,
 }));
 
-function render(total = 438, stats = salaryStats(ranges.length, ranges)) {
+const figures = {
+  companies: [
+    { name: 'Ростелеком', count: 214 },
+    { name: 'Kaspersky', count: 136 },
+    { name: 'Черкизово, Группа предприятий', count: 98 },
+  ],
+  formats: { remote: 38, hybrid: 27, office: 35, sample: 100 },
+  median: { rubPerMonth: 150_000, sample: 40, lower: 110_000, upper: 210_000 },
+  open: 438,
+  computedOn: '2026-12-20',
+};
+
+function render(
+  total = 438,
+  stats = salaryStats(ranges.length, ranges),
+  facts: Omit<typeof figures, 'median' | 'formats'> & {
+    median: typeof figures.median | null;
+    formats: typeof figures.formats | null;
+  } = figures,
+) {
   const entries = Array.from({ length: 24 }, (_, i) =>
     entry(i + 1, i === 9 ? { salaryLabel: undefined, isRemote: true } : {}),
   );
@@ -61,7 +79,7 @@ function render(total = 438, stats = salaryStats(ranges.length, ranges)) {
   return renderCatalogDocument(
     withNext,
     catalogFilterGroupsFromListings(listings, { place: 'moscow', role: 'accountant' }),
-    { stats, now },
+    { stats, now, figures: facts },
   );
 }
 
@@ -81,24 +99,68 @@ describe('catalog list page (mockup 08)', () => {
 
   it('prints facts counted from the list', () => {
     expect(html).toContain('<b>6</b> с зарплатой, из них 6 с вилкой «от — до»');
-    expect(html).toContain('медиана вилок <b>135 000 ₽ в месяц</b>');
-    expect(html).toContain('Зарплаты в вакансиях Москвы');
-    expect(html).toContain('Присылать новые вакансии бухгалтера');
+    expect(html).toContain('медиана вилок <b>150 000 ₽ в месяц</b>');
   });
 
-  it('renders the table header, rows, the inline sign-up row after the fifth and the pager', () => {
-    expect(html).toContain('Сначала новые · 1–24 из 438');
-    expect(html).toContain('<span class="lv-s">120 000–140 000 ₽</span>');
-    expect(html).toContain('зарплата не указана');
-    expect(html).toContain('hh.ru · сегодня');
-    expect(main.indexOf('Какие из 438 подходят вам?')).toBeGreaterThan(
-      main.indexOf('/vacancies/job/5"'),
+  it('renders one continuous table: six columns, no groups by day, no chips, no old cards', () => {
+    for (const column of [
+      'Вакансия',
+      'Компания',
+      'Регион',
+      'Формат работы',
+      'Зарплата',
+      'Совпадение',
+    ]) {
+      expect(main).toContain(`>${column}</th>`);
+    }
+    expect(main.match(/<tr data-job=/gu)?.length).toBe(24);
+    expect(main).toContain('<span class="nb">120 000</span>–<span class="nb">140 000 ₽</span>');
+    expect(main).toContain('<span class="no">Не указана</span>');
+    expect(main).toContain('Узнать совпадение');
+    expect(main).not.toContain('Сначала новые');
+    expect(main).not.toContain('сегодня');
+    expect(main).not.toContain('lv-chip');
+    expect(main).not.toContain('Какие из');
+    expect(main).not.toContain('Присылать новые вакансии');
+  });
+
+  it('«Показать ещё» is a plain link to the next page', () => {
+    expect(main).toContain(
+      '<a class="ps-btn" rel="next" data-more href="/vacancies/moscow/accountant?after=x">Показать ещё</a>',
     );
-    expect(main.indexOf('Какие из 438 подходят вам?')).toBeLessThan(
-      main.indexOf('/vacancies/job/6"'),
-    );
-    expect(html).toContain('Страница 1 из 19');
-    expect(html).toContain('Следующие 24');
+    expect(main).not.toContain('Страница 1 из');
+  });
+
+  it('prints the block «в цифрах» from the section facts and the strip under the list', () => {
+    expect(main).toContain('Вакансии Москвы в цифрах');
+    expect(main).toContain('Медиана зарплат');
+    expect(main).toContain('150 000 ₽ <small>в месяц</small>');
+    expect(main).toContain('У половины вакансий');
+    expect(main).toContain('110 000–210 000 ₽');
+    expect(main).toContain('?company=%D0%A0%D0%BE%D1%81%D1%82%D0%B5%D0%BB%D0%B5%D0%BA%D0%BE%D0%BC');
+    expect(main).toContain('<progress value="38" max="100"');
+    expect(main).toContain('Новые вакансии каждый день');
+    expect(main.indexOf('в цифрах')).toBeGreaterThan(main.indexOf('</table>'));
+    expect(main.indexOf('Новые вакансии каждый день')).toBeGreaterThan(main.indexOf('в цифрах'));
+  });
+
+  it('counts shares from the base of the section, the vacancies with a stated format', () => {
+    const counted = render(438, salaryStats(ranges.length, ranges), {
+      ...figures,
+      formats: { remote: 1090, hybrid: 775, office: 1005, sample: 2870 },
+    }).replace(/[\u00a0\u202f]/gu, ' ');
+    expect(counted).toContain('<progress value="38" max="100"');
+    expect(counted).toContain('<progress value="27" max="100"');
+    expect(counted).toContain('<progress value="35" max="100"');
+    expect(counted).toContain('<b>38 %</b>');
+    expect(counted).toContain('2 870 вакансий, <span class="nb">20.12.2026</span>');
+  });
+
+  it('searches by role, city, salary and format', () => {
+    expect(main).toContain('Зарплата от');
+    expect(main).toContain('data-cat-pay');
+    expect(main).toContain('Формат работы');
+    expect(main).toContain('<li role="option" data-value="hybrid"');
   });
 
   it('links other cities and other roles with counts', () => {
@@ -108,26 +170,22 @@ describe('catalog list page (mockup 08)', () => {
     expect(html).toContain('Юрист<span>257</span>');
   });
 
-  it('leaves out the median when there are too few ranges', () => {
-    const thin = render(438, salaryStats(2, ranges.slice(0, 2))).replace(/[\u00a0\u202f]/gu, ' ');
-    expect(thin).not.toContain('медиана');
-    expect(thin).not.toContain('Зарплаты в вакансиях');
-    expect(thin).toContain('Присылать новые вакансии бухгалтера');
+  it('leaves out the median and the shares when the data does not carry them', () => {
+    const thin = render(438, salaryStats(2, ranges.slice(0, 2)), {
+      ...figures,
+      median: null,
+      formats: null,
+    }).replace(/[\u00a0\u202f]/gu, ' ');
+    expect(thin).not.toContain('медиана вилок');
+    expect(thin).not.toContain('Медиана зарплат');
+    expect(thin).not.toContain('Как работают');
+    expect(thin).toContain('Кто больше нанимает');
+    expect(thin).toContain('Зарплата указана в 2 вакансиях.');
   });
 
   it('has no inline script or style and no filter chips it cannot serve', () => {
     expect(html).not.toMatch(/<script(?![^>]*src=)(?![^>]*ld\+json)[^>]*>/u);
     expect(html).not.toContain(' style=');
     expect(html).not.toContain('Удалённо или гибрид');
-  });
-});
-
-describe('relativeDay', () => {
-  it('says today, yesterday, days ago and then the date', () => {
-    expect(relativeDay('2026-10-26T01:00:00Z', now)).toBe('сегодня');
-    expect(relativeDay('2026-10-25T08:00:00Z', now)).toBe('вчера');
-    expect(relativeDay('2026-10-23T08:00:00Z', now)).toBe('3 дня назад');
-    expect(relativeDay('2026-10-21T08:00:00Z', now)).toBe('5 дней назад');
-    expect(relativeDay('2026-08-01T08:00:00Z', now)).toBe('1 августа 2026');
   });
 });

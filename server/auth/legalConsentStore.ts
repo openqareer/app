@@ -100,6 +100,21 @@ export function stampContractEnd(database: DatabaseSync, userId: string, endedAt
     .run(endedAt, userId);
 }
 
+export function stampContractEndByCandidate(database: DatabaseSync, candidateId: string, endedAt: string): void {
+  database
+    .prepare(
+      `UPDATE legal_consents SET contract_ended_at = ?
+        WHERE user_id IN (SELECT id FROM users WHERE candidate_id = ?) AND contract_ended_at IS NULL`,
+    )
+    .run(endedAt, candidateId);
+}
+
+export function clearContractEndByCandidate(database: DatabaseSync, candidateId: string): void {
+  database
+    .prepare('UPDATE legal_consents SET contract_ended_at = NULL WHERE user_id IN (SELECT id FROM users WHERE candidate_id = ?)')
+    .run(candidateId);
+}
+
 /**
  * Уборка по опубликованной таблице сроков. Числа берутся из
  * `RETENTION_POLICIES`, а не пишутся здесь заново: иначе текст политики и

@@ -6,6 +6,7 @@ import type {
   B640ContactSort,
   B640ContactState,
 } from '../../shared/b640Contacts';
+import { t } from '../../shared/i18n/t';
 import { candidateCompanyKey, type ConnectionCircleWorkplace } from './candidateCompanies';
 import { cleanPersonName, looksLikeOrganization, plausibleCompanyName, shortRoleTitle } from './contactDisplay';
 import { hiringRank } from './contactHiringRole';
@@ -53,7 +54,7 @@ function years(start: string | null | undefined, end: string | null | undefined)
   const from = year(start);
   const to = year(end);
   if (from && to) return from === to ? from : `${from}–${to}`;
-  return from ? `с ${from}` : '';
+  return from ? t('с {year}', { year: from }) : '';
 }
 
 function sharedWorkplaceNote(
@@ -66,7 +67,9 @@ function sharedWorkplaceNote(
     if (!mine) continue;
     const dates = 'startDate' in place && place.startDate ? place : mine;
     const when = years(dates.startDate, dates.endDate);
-    return `работали вместе в «${place.companyName}»${when ? `, ${when}` : ''}`;
+    return when
+      ? t('работали вместе в «{company}», {when}', { company: place.companyName, when })
+      : t('работали вместе в «{company}»', { company: place.companyName });
   }
   return null;
 }
@@ -83,7 +86,7 @@ function linkOf(
     return { link: 'direct', linkNote: relationship };
   }
   const through = introducers.get(contact.id);
-  if (through) return { link: 'intro', linkNote: `общий знакомый: ${through}` };
+  if (through) return { link: 'intro', linkNote: t('общий знакомый: {via}', { via: through }) };
   return { link: 'none', linkNote: null };
 }
 

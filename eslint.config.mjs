@@ -4,6 +4,14 @@ import jsxA11y from 'eslint-plugin-jsx-a11y';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import { noUntranslatedText, TRANSLATED_FILES } from './scripts/i18n/noUntranslatedText.mjs';
+import { enterQueue, isCli } from './scripts/lib/machine-queue.mjs';
+
+// B915: программа TypeScript по server/ занимает гигабайты и грузится минутами, поэтому правила по
+// типам проверяет CI; локально — по просьбе (OQ_LINT_TYPES=1).
+const inCI = Boolean(process.env.CI && process.env.CI !== 'false');
+const typedRules = inCI || process.env.OQ_LINT_TYPES === '1';
+if (isCli('eslint') && (typedRules || process.argv.includes('.'))) enterQueue('heavy');
 
 // B042 establishes a fail-closed baseline without turning this tooling ticket
 // into a rewrite of every pre-existing large module. New production files get
@@ -101,6 +109,8 @@ export default tseslint.config(
       'scripts/resolve_linkedin_org_ids.ts',
       'scripts/search_and_score_jobs.js',
       'cpo-pairs/**',
+      // Собирает `lingui compile`.
+      'shared/i18n/catalogs/**',
       'scripts/b*.mjs',
       'scripts/block-*.mjs',
     ],
@@ -136,20 +146,26 @@ export default tseslint.config(
       ],
     },
   },
-  {
-    // B859: проверка сессии стала асинхронной. Пропущенный await превращает
-    // «нет входа» в Promise, который всегда истина, то есть вход без проверки.
-    files: ['server/**/*.ts'],
-    // maintenance.ts: старый незавершённый промис журнала, к входу не относится.
-    ignores: ['**/*.test.ts', 'server/maintenance.ts'],
-    languageOptions: {
-      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
-    },
-    rules: {
-      '@typescript-eslint/no-misused-promises': ['error', { checksVoidReturn: false }],
-      '@typescript-eslint/no-floating-promises': 'error',
-    },
-  },
+  // Без правил по типам их отключающие комментарии выглядят лишними.
+  ...(typedRules ? [] : [{ linterOptions: { reportUnusedDisableDirectives: 'off' } }]),
+  ...(!typedRules
+    ? []
+    : [
+        {
+          // B859: проверка сессии стала асинхронной. Пропущенный await превращает
+          // «нет входа» в Promise, который всегда истина, то есть вход без проверки.
+          files: ['server/**/*.ts'],
+          // maintenance.ts: старый незавершённый промис журнала, к входу не относится.
+          ignores: ['**/*.test.ts', 'server/maintenance.ts'],
+          languageOptions: {
+            parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+          },
+          rules: {
+            '@typescript-eslint/no-misused-promises': ['error', { checksVoidReturn: false }],
+            '@typescript-eslint/no-floating-promises': 'error',
+          },
+        },
+      ]),
   {
     files: ['**/*.{jsx,tsx}'],
     plugins: {
@@ -224,6 +240,17 @@ export default tseslint.config(
       ],
     },
   },
+  // ESLint не принимает пустой `files`, поэтому без переведённых разделов правила нет.
+  ...(TRANSLATED_FILES.length > 0
+    ? [
+        {
+          files: TRANSLATED_FILES,
+          ignores: ['**/*.test.{ts,tsx}'],
+          plugins: { i18n: { rules: { 'no-untranslated-text': noUntranslatedText } } },
+          rules: { 'i18n/no-untranslated-text': 'error' },
+        },
+      ]
+    : []),
   {
     // B853: `test` берётся из общей фикстуры, иначе немоканный /api уходит в пустой прокси превью.
     files: ['e2e/**/*.ts'],

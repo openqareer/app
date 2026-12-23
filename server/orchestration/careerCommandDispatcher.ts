@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { randomUUID } from 'node:crypto';
 import type { CandidateSnapshot, CandidateStore } from '../data/candidateStore';
 import { createCandidateExperienceChronologyEvidence } from '../domain/resumeExperienceEvidence';
@@ -48,21 +49,21 @@ export type CareerCommandView = CareerCommandRecord & {
 
 export class ProfileRevisionNotFoundError extends Error {
   constructor() {
-    super('Для этой команды нет правки профиля.');
+    super(t('Для этой команды нет правки профиля.'));
     this.name = 'ProfileRevisionNotFoundError';
   }
 }
 
 export class ProfileRevisionAlreadyRevertedError extends Error {
   constructor() {
-    super('Правка уже откатана.');
+    super(t('Правка уже откатана.'));
     this.name = 'ProfileRevisionAlreadyRevertedError';
   }
 }
 
 export class ResumeRevisionConflictError extends Error {
   constructor() {
-    super('Профиль изменился после подготовки. Обновите предложение перед повтором.');
+    super(t('Профиль изменился после подготовки. Обновите предложение перед повтором.'));
     this.name = 'ResumeRevisionConflictError';
   }
 }
@@ -269,6 +270,7 @@ export class CareerCommandDispatcher {
   }
 
   private saveDraftWithProjection(candidateId: string, draft: ResumeDraft): void {
+    this.store.profileChangeLog.detachedFacts.restore(candidateId, draft);
     const latest = this.store.getSnapshot(candidateId);
     const projection = buildResumeStudioProjection({ ...draft, evidence: latest.memory });
     this.store.saveResumeDraft(candidateId, draft, projection.evidenceSnapshot);
@@ -447,6 +449,24 @@ export class CareerCommandDispatcher {
     return this.withRevisionState(candidateId, command);
   }
 
+  /** Прежняя запись о месте ушла из памяти вместе с правкой: откат её возвращает. */
+  private requireChronologyLinks(
+    candidateId: string,
+    revision: ProfileRevisionRecord,
+    target: ResumeReviseExecutionTarget,
+    draft: ResumeDraft,
+  ): void {
+    const { previousChronologyMemoryId: previous, appliedChronologyMemoryId: applied } = revision;
+    const place = draft.experience.find((entry) => entry.id === target.experienceId);
+    if (!previous || !applied || place?.chronologyMemoryId !== applied) {
+      throw new ResumeRevisionConflictError();
+    }
+    const reverted = revertDraftRevision(draft, revision, target.field);
+    this.store.profileChangeLog.detachedFacts.restore(candidateId, reverted);
+    const known = new Set(this.store.getSnapshot(candidateId).memory.map((item) => item.id));
+    if (!known.has(previous) || !known.has(applied)) throw new ResumeRevisionConflictError();
+  }
+
   private async revertCommand(
     candidateId: string,
     commandId: string,
@@ -471,20 +491,7 @@ export class CareerCommandDispatcher {
       if (currentText === null || currentText !== revision.appliedText) {
         throw new ResumeRevisionConflictError();
       }
-      if (target.field) {
-        const currentExperience = currentDraft.experience.find(
-          (entry) => entry.id === target.experienceId,
-        );
-        if (
-          !revision.previousChronologyMemoryId ||
-          !revision.appliedChronologyMemoryId ||
-          currentExperience?.chronologyMemoryId !== revision.appliedChronologyMemoryId ||
-          !snapshot.memory.some((memory) => memory.id === revision.appliedChronologyMemoryId) ||
-          !snapshot.memory.some((memory) => memory.id === revision.previousChronologyMemoryId)
-        ) {
-          throw new ResumeRevisionConflictError();
-        }
-      }
+      if (target.field) this.requireChronologyLinks(candidateId, revision, target, currentDraft);
       this.restoreProfileRevision(candidateId, command, revision, target, currentDraft, snapshot);
       const revertedAt = this.now().toISOString();
       this.store.profileRevisionRepo.markReverted(candidateId, commandId, revertedAt);

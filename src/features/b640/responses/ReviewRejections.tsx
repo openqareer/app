@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { RejectionReviewItem } from '../../../../shared/rejectionReview';
 import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
@@ -24,18 +25,18 @@ export function ReviewRejections({ items, total }: ReviewRejectionsProps) {
           return (
             <li key={item.applicationId}>
               <div className="rv-t">
-                <b>{item.title || 'Без названия'}</b>
+                <b>{item.title || t('Без названия')}</b>
                 <span>{[item.company, longDate(item.rejectedAt)].filter(Boolean).join(' · ')}</span>
                 {item.guess ? <span>{guessLine(item.guess)}</span> : null}
               </div>
               <div className="rv-act">
                 <Link className="btn is-quiet" to={to}>
-                  Отметить, чего не хватило
+                  {t('Отметить, чего не хватило')}
                 </Link>
                 <Link
                   className="icon-btn ib"
                   to={buildNodePath('o01c', { responseId: item.applicationId })}
-                  aria-label={`Открыть отклик: ${item.company ?? item.title}`}
+                  aria-label={t('Открыть отклик: {name}', { name: item.company ?? item.title })}
                 >
                   <Icon name="right" />
                 </Link>

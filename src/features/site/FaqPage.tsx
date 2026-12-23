@@ -8,15 +8,15 @@ import { faqStructuredData } from './publicSiteStructuredData';
 import {
   LANDING_STATS_SNAPSHOT,
   LANDING_TOKENS,
-  formatPoolCount,
-  landingReachChips,
+  landingCountHead,
+  landingCountRest,
   type LandingStats,
 } from '../../../shared/landingStats';
 import { LANDING_STATS_SCRIPT_ID } from '../../../shared/landingStatsScriptId';
 import { capturedLandingStats } from './embeddedLandingStats';
 
 export const FAQ_TITLE = 'Какую работу выбрать: ответы на вопросы | OpenQareer';
-export const FAQ_DESCRIPTION = `Ответы на ${pluralRu(FAQ_COUNT, ['вопрос', 'вопроса', 'вопросов'])} о поиске работы: какую работу выбрать, кем можно работать, что писать в отклике, как найти работу и пройти собеседование.`;
+export const FAQ_DESCRIPTION = `${pluralRu(FAQ_COUNT, ['ответ', 'ответа', 'ответов'])}: какую работу выбрать, как найти работу, составить резюме под вакансию и сопроводительное письмо, что писать в отклике на вакансию.`;
 const SIGNUP = '/signup?from=faq';
 const PHONE_QUERY = '(max-width: 760px)';
 
@@ -171,13 +171,14 @@ function Contents({ current }: Readonly<{ current: string }>) {
 /** Pool numbers: tokens in the prerendered file, the server's reading in the browser. */
 function LiveCount({ stats }: Readonly<{ stats: LandingStats }>) {
   const tokens = stats.activeCount < 0;
-  const active = tokens ? LANDING_TOKENS.active : formatPoolCount(stats.activeCount);
-  const companies = tokens ? LANDING_TOKENS.reach(0) : (landingReachChips(stats)[0] ?? '');
+  const active = tokens ? LANDING_TOKENS.active : landingCountHead(stats);
+  const rest = tokens ? LANDING_TOKENS.countRest : landingCountRest(stats);
   const json = tokens ? LANDING_TOKENS.json : JSON.stringify(stats).replace(/</gu, '\\u003c');
   return (
     <>
       <p className="pg-live">
-        <b>{active}</b> активных вакансий · {companies}
+        <b>{active}</b>
+        {rest}
       </p>
       <script
         type="application/json"

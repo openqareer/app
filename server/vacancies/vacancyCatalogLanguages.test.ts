@@ -1,0 +1,134 @@
+// B918: каталог и карточка на пяти языках — та же разметка, что на русском, без русских букв.
+import Fastify from 'fastify';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { inLanguage, registerRequestLanguage } from '../i18n/requestLanguage';
+import { CABINET_LANGUAGES, type CabinetLanguage } from '../../shared/i18n/language';
+import {
+  buildCatalogPageFromEntries,
+  buildListingPageFromEntries,
+  type CatalogEntry,
+} from './vacancyCatalogPage';
+import {
+  renderArchivedVacancyDocument,
+  renderCatalogDocument,
+  renderGoneDocument,
+} from './vacancyCatalogDocument';
+import { catalogFilterGroupsFromListings } from './vacancyCatalogFilters';
+
+const FOREIGN = CABINET_LANGUAGES.filter((language) => language !== 'ru');
+const CYRILLIC = /[А-Яа-яЁё]/u;
+
+const entry = (i: number, over: Partial<CatalogEntry> = {}): CatalogEntry => ({
+  key: `k${i}`,
+  path: `/vacancies/job/${i}`,
+  title: 'Zoologist',
+  company: `Acme ${i}`,
+  location: 'Berlin, Germany',
+  isRemote: false,
+  summary: 'Look after the animals and keep the records up to date.',
+  skills: ['Biology'],
+  sourceUrl: 'https://example.test/v',
+  publishedAt: '2026-10-26T08:00:00Z',
+  lastSeenAt: '2026-10-27T09:00:00Z',
+  sourceCount: 2,
+  sourceName: 'Adzuna',
+  ...over,
+});
+
+const entries = [
+  entry(1),
+  entry(2, { company: '', location: undefined, isRemote: true }),
+  entry(3, { title: 'Zoologist (hybrid)', location: 'Berlin; Munich; Hamburg' }),
+];
+
+const summary = {
+  place: 'remote',
+  placeLabel: 'Remote',
+  role: 'zoologist',
+  roleLabel: 'Zoologist',
+  path: '/vacancies/remote/zoologist',
+  count: 41,
+};
+
+const listings = [
+  summary,
+  { ...summary, role: 'biologist', roleLabel: 'Biologist', path: '/vacancies/remote/biologist' },
+  { place: 'berlin', placeLabel: 'Berlin', path: '/vacancies/berlin', count: 90 },
+];
+
+const figures = {
+  companies: [{ name: 'Siemens', count: 12 }],
+  formats: { remote: 38, hybrid: 27, office: 35, sample: 100 },
+  median: null,
+  open: 41,
+  computedOn: '2026-12-20',
+};
+
+const archived = {
+  entry: entries[0]!,
+  closedAt: '2026-12-01T00:00:00Z',
+  similar: entries.slice(1),
+  similarSameRole: true,
+  listingPath: '/vacancies/remote/zoologist',
+};
+
+/** Всё, что пишет каталог: содержимое `<main>` и `<head>`; шапка и подвал — общие с сайтом. */
+function ownText(html: string): string {
+  const head = html.slice(0, html.indexOf('<body'));
+  return head + html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+}
+
+/** Порядок блоков, кнопок и полей: теги и классы без текста. */
+function skeleton(html: string): string[] {
+  const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+  return (main.match(/<[a-z][a-z0-9]*(?: class="[^"]*")?/gu) ?? []).map((tag) => tag);
+}
+
+const documents = (): Record<string, string> => ({
+  list: renderCatalogDocument(
+    buildListingPageFromEntries(entries, summary, 1, 41),
+    catalogFilterGroupsFromListings(listings, summary),
+    { figures, stats: { withSalary: 3, withRange: 0 }, search: {} },
+  ),
+  empty: renderCatalogDocument(buildListingPageFromEntries([], summary, 1, 0), [], {
+    fresh: entries,
+  }),
+  root: renderCatalogDocument(
+    buildCatalogPageFromEntries(entries, 1, 2_568_284),
+    catalogFilterGroupsFromListings(listings),
+    { figures },
+  ),
+  archived: renderArchivedVacancyDocument(archived),
+  archivedAlone: renderArchivedVacancyDocument({ ...archived, similar: [] }),
+  gone: renderGoneDocument(buildCatalogPageFromEntries(entries, 1, 3)),
+});
+
+const render = (language: CabinetLanguage) => inLanguage(language, documents);
+
+describe('B918: каталог на других языках', () => {
+  beforeAll(() => {
+    registerRequestLanguage(Fastify());
+  });
+
+  it.each(FOREIGN)('%s: ни одной русской буквы', (language) => {
+    for (const [name, html] of Object.entries(render(language))) {
+      const russian = ownText(html).match(/[^<>"]*[А-Яа-яЁё][^<>"]*/gu);
+      expect(russian, `${language} ${name}`).toBeNull();
+    }
+  });
+
+  it.each(FOREIGN)('%s: блоки, кнопки и фильтры те же, что на русском', (language) => {
+    const russian = render('ru');
+    for (const [name, html] of Object.entries(render(language))) {
+      expect(skeleton(html), `${language} ${name}`).toEqual(skeleton(russian[name]!));
+    }
+  });
+
+  it('пишет числа и даты на языке страницы', () => {
+    expect(render('de').root).toContain('2.568.284');
+    expect(render('en').root).toContain('2,568,284');
+    expect(render('en').archived).toContain('December 1, 2026');
+    expect(render('ru').archived).toContain('1 декабря 2026');
+    expect(CYRILLIC.test(render('ru').list!)).toBe(true);
+  });
+});

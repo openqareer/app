@@ -349,9 +349,7 @@ test.describe('B657: единый экран отклика', () => {
     if (!phone(page)) {
       await expect(page.locator('[data-b640-node="o02"]')).toHaveCSS('padding-top', '32px');
     }
-    await expect(
-      page.getByRole('heading', { name: 'Резюме пока не из чего собрать' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Резюме не из чего собрать' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Открыть профиль' })).toHaveAttribute(
       'href',
       '/app/profile',

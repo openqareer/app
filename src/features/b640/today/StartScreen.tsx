@@ -1,7 +1,12 @@
+import { t } from '../../../../shared/i18n/t';
+import { importOrder } from '../../i18n/importOrder';
 import { useRef, useState, type ChangeEvent } from 'react';
 import type { CandidateStatusId } from '../../../../shared/candidateStatus';
+import { getResumeStudio } from '../../resume/resumeApi';
+import { forgetSharedRead } from '../../resume/sharedRead';
 import { RESUME_FILE_ACCEPT } from '../../workspace/readResumeFile';
 import { changeStatus } from '../profile/statusChoice';
+import { useHhOffered } from '../profile/hhOffer';
 import { resetResumeImport, useResumeImport } from '../profile/resumeImportStore';
 import { Button, Icon, Link, StatusLine, type IconName } from '../kit';
 import { ReplaceDialog, useUpload } from '../profile/SourcesScreen';
@@ -26,16 +31,16 @@ function OpenNow({ done }: { readonly done: boolean }) {
       className={done ? 'st-card st-open is-done' : 'st-card st-open'}
       aria-labelledby="st-open-t"
     >
-      <h2 id="st-open-t">Можно уже сейчас</h2>
+      <h2 id="st-open-t">{t('Можно уже сейчас')}</h2>
       <div className="st-open-list">
         <Link className="btn is-quiet" to={buildNodePath('s07')}>
           <Icon name="brief2" />
-          Открыть вакансии
+{t('Открыть вакансии')}
           {done ? <Icon name="right" /> : null}
         </Link>
         <Link className="btn is-quiet" to={CONSULTANT_PATH}>
           <Icon name="chat" />
-          Спросить ИИ-консультанта
+{t('Спросить ИИ-консультанта')}
           {done ? <Icon name="right" /> : null}
         </Link>
       </div>
@@ -60,10 +65,12 @@ function GoalStep({
 }) {
   return (
     <section className="st-card st-next" aria-labelledby="st-next-t">
-      <h2 id="st-next-t">Что вы сейчас ищете?</h2>
-      <p className="st-lede">Начнём с того, что вам нужно сейчас. Поменять можно в любой момент.</p>
+      <h2 id="st-next-t">{t('Что вы сейчас ищете?')}</h2>
+      <p className="st-lede">
+        {t('Начнём с того, что вам нужно сейчас. Поменять можно в любой момент.')}
+      </p>
       <fieldset className="st-choice">
-        <legend className="vh">Что вы ищете</legend>
+        <legend className="vh">{t('Что вы ищете')}</legend>
         {START_GOALS.map((option) => (
           <label className="st-opt" key={option.id}>
             <input
@@ -80,10 +87,10 @@ function GoalStep({
       {error ? <StatusLine state="err" text={error} /> : null}
       <div className="st-act">
         <Button variant="primary" busy={busy} onClick={onSave}>
-          Выбрать цель
+          {t('Выбрать цель')}
         </Button>
         <Button variant="quiet" onClick={onSkip}>
-          Пропустить
+          {t('Пропустить')}
         </Button>
       </div>
     </section>
@@ -114,21 +121,21 @@ function ResumeDrop({
         className="vh"
         type="file"
         accept={RESUME_FILE_ACCEPT}
-        aria-label="Файл резюме"
+        aria-label={t('Файл резюме')}
         tabIndex={-1}
         onChange={onFile}
       />
       <Button variant="primary" icon="file" onClick={() => input.current?.click()}>
-        Загрузить резюме
+        {t('Загрузить резюме')}
       </Button>
-      <p>PDF или DOCX, до 10 МБ</p>
+      <p>{t('PDF или DOCX, до 10 МБ')}</p>
       {fileError ? (
         <StatusLine
           state="err"
           text={fileError}
           action={
             <Button size="sm" onClick={() => input.current?.click()}>
-              Выбрать другой файл
+              {t('Выбрать другой файл')}
             </Button>
           }
         />
@@ -146,9 +153,9 @@ function GoalSelect({
 }) {
   return (
     <label className="st-goal">
-      Цель
+{t('Цель')}
       <select
-        aria-label="Цель поиска"
+        aria-label={t('Цель поиска')}
         value={goal}
         onChange={(event) => onGoal(event.target.value as CandidateStatusId)}
       >
@@ -175,26 +182,33 @@ function ExperienceStep({
   readonly fileError: string | null;
   readonly onFile: (event: ChangeEvent<HTMLInputElement>) => void;
 }) {
+  const hh = useHhOffered();
   return (
     <section className="st-card st-next" aria-labelledby="st-next-t">
-      <h2 id="st-next-t">Расскажите о своём опыте</h2>
-      <p className="st-lede">По нему покажем, кем вы можете работать и сколько за это платят.</p>
+      <h2 id="st-next-t">{t('Расскажите о своём опыте')}</h2>
+      <p className="st-lede">
+        {t('По нему покажем, кем вы можете работать и сколько за это платят.')}
+      </p>
       <ResumeDrop fileError={fileError} onFile={onFile} />
       <div className="st-alts">
-        <Alt icon="brief2" to={buildNodePath('a11')}>
-          Импортировать из hh.ru
-        </Alt>
-        <Alt icon="linkedin" to={buildNodePath('a03')}>
-          Импортировать из LinkedIn
-        </Alt>
+        {importOrder(
+          hh ? (
+            <Alt key="hh" icon="brief2" to={buildNodePath('a11')}>
+              {t('Импортировать из hh.ru')}
+            </Alt>
+          ) : null,
+          <Alt key="linkedin" icon="linkedin" to={buildNodePath('a03')}>
+            {t('Импортировать из LinkedIn')}
+          </Alt>,
+        )}
         <Alt icon="mic" to={CONSULTANT_PATH}>
-          Расскажу сам
+          {t('Расскажу сам')}
         </Alt>
       </div>
       <div className="st-act st-foot">
         <GoalSelect goal={goal} onGoal={onGoal} />
         <Button variant="quiet" onClick={onFinish}>
-          Пропустить
+          {t('Пропустить')}
         </Button>
       </div>
     </section>
@@ -207,28 +221,52 @@ function ImportError({ message, onRetry }: { message: string; onRetry: () => voi
       <StatusLine
         state="err"
         text={message}
-        action={<Button onClick={onRetry}>Загрузить снова</Button>}
+        action={<Button onClick={onRetry}>{t('Загрузить снова')}</Button>}
       />
     </section>
   );
 }
 
-function useStartState(onGoalSaved: () => void) {
-  const [step, setStep] = useState<'goal' | 'experience'>('goal');
+/**
+ * B877: резюме могли разобрать до этого шага (профиль, вкладка рядом, перезагрузка) — это знает
+ * сервер, и второй раз файл не просим. `parsed` — профиль прочитан из файла.
+ */
+async function resumeOnServer(): Promise<{ readonly places: boolean; readonly parsed: boolean }> {
+  forgetSharedRead('resume');
+  try {
+    const { draft, reader } = await getResumeStudio();
+    return { places: !!draft?.experience.length, parsed: !!reader };
+  } catch {
+    return { places: false, parsed: false };
+  }
+}
+
+function useStartState(onGoalSaved: () => void, onFinish: () => void) {
+  const [step, setStep] = useState<'goal' | 'experience' | 'read'>('goal');
   const [goal, setGoal] = useState<CandidateStatusId>(DEFAULT_GOAL);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const upload = useUpload();
+
+  const skipGoal = async () => {
+    setBusy(true);
+    const resume = await resumeOnServer();
+    setBusy(false);
+    if (resume.parsed && resume.places) return onFinish();
+    setStep(resume.parsed ? 'read' : 'experience');
+  };
 
   const saveGoal = async () => {
     setBusy(true);
     setError(null);
     try {
       await changeStatus({ status: goal, targetProfession: '' }, {});
+      const resume = await resumeOnServer();
+      if (resume.places) return onFinish();
       onGoalSaved();
-      setStep('experience');
+      setStep(resume.parsed ? 'read' : 'experience');
     } catch {
-      setError('Не удалось сохранить цель. Попробуйте ещё раз.');
+      setError(t('Не удалось сохранить цель. Попробуйте ещё раз.'));
     } finally {
       setBusy(false);
     }
@@ -239,7 +277,7 @@ function useStartState(onGoalSaved: () => void) {
     event.target.value = '';
     if (file) void upload.choose(file);
   };
-  return { step, setStep, goal, setGoal, busy, error, upload, saveGoal, onFile };
+  return { step, setStep, goal, setGoal, busy, error, upload, saveGoal, skipGoal, onFile };
 }
 
 /** Макет today-start.html «Опыт уже есть: заменить?». */
@@ -256,9 +294,11 @@ function StartReplace({ upload }: { readonly upload: ReturnType<typeof useUpload
 
 /** Макет today-start.html (o01 → o02 → o03 → g03): первый день, когда дел ещё нет. */
 export function StartScreen({ onGoalSaved, onFinish }: StartScreenProps) {
-  const state = useStartState(onGoalSaved);
+  const state = useStartState(onGoalSaved, onFinish);
   const resume = useResumeImport();
   const narrow = useNarrowScreen();
+  // Разбор увиден здесь: «Скрыть» на плашке не должен вернуть шаг загрузки (B877).
+  if (resume.step === 'done' && state.step !== 'read') state.setStep('read');
   let body;
   const startOver = () => {
     state.upload.cancel();
@@ -266,16 +306,17 @@ export function StartScreen({ onGoalSaved, onFinish }: StartScreenProps) {
   };
   if (resume.step === 'reading') {
     body = <ReadingStep draft={resume.draft} onFinish={onFinish} onRestart={startOver} />;
-  } else if (resume.step === 'done') body = <DoneStep onFinish={onFinish} />;
-  else if (resume.step === 'error') {
+  } else if (resume.step === 'error') {
     body = <ImportError message={resume.message} onRetry={startOver} />;
+  } else if (resume.step === 'done' || state.step === 'read') {
+    body = <DoneStep onFinish={onFinish} />;
   } else if (state.step === 'goal') {
     body = (
       <GoalStep
         goal={state.goal}
         onPick={state.setGoal}
         onSave={() => void state.saveGoal()}
-        onSkip={() => state.setStep('experience')}
+        onSkip={() => void state.skipGoal()}
         error={state.error}
         busy={state.busy}
       />

@@ -1,6 +1,14 @@
+import { t } from '../../../../shared/i18n/t';
+import { priceLabel } from '../../i18n/priceLabel';
+import {
+  LIVE_CONSULTANT_RATE,
+  type PriceCurrency,
+} from '../../../../shared/tariffPrices';
+import { getCandidateBillingSummary } from '../../shell/candidateBillingApi';
+import { useDisplayCurrency } from '../../tariffs/priceCurrency';
 import { createPlanRequest, listPlanRequests } from '../../shell/planRequestApi';
 import { Icon } from '../kit/Icon';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ErrorLine, useLoad } from './parts';
 
 async function consultantRequested(): Promise<boolean> {
@@ -35,18 +43,37 @@ export function LiveConsultantRequest() {
         {sent ? (
           <span className="req-done" role="status">
             <Icon name="check" />
-            Заявка отправлена
+            {t('Заявка отправлена')}
           </span>
         ) : (
           <button className="btn req-btn" type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void send()}>
             <Icon name="mail" />
-            Оставить заявку
+            {t('Оставить заявку')}
           </button>
         )}
       </span>
-      {failed ? <ErrorLine text="Заявка не отправилась" /> : null}
+      {failed ? <ErrorLine text={t('Заявка не отправилась')} /> : null}
     </>
   );
 }
 
-export const LIVE_CONSULTANT_PRICE = '5 000 ₽ в час';
+export interface LiveConsultantPrice {
+  readonly rate: string;
+  readonly unit: string;
+}
+
+/** `null` — в этой валюте цены нет: остаются название и заявка. */
+export function liveConsultantPrice(currency: PriceCurrency): LiveConsultantPrice | null {
+  const minor = LIVE_CONSULTANT_RATE[currency];
+  if (minor === null) return null;
+  // Сумма не переносится по строкам.
+  return { rate: priceLabel(minor, currency).replaceAll(' ', '\u00a0'), unit: t('в час') };
+}
+
+export function useLiveConsultantPrice(): LiveConsultantPrice | null {
+  // Ответ о тарифе сообщает валюту; приложению её взять больше неоткуда.
+  useEffect(() => {
+    getCandidateBillingSummary().catch(() => undefined);
+  }, []);
+  return liveConsultantPrice(useDisplayCurrency());
+}

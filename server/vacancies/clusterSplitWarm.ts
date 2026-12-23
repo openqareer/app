@@ -4,6 +4,7 @@ import { tableExists } from './clusterSplit';
 import { CATALOG_CLUSTER_TABLES } from './clusterSplitJournal';
 import type { PlannedSplit } from './clusterSplitPlan';
 import { catalogEntryRowOfCluster } from './vacancyCatalogProjection';
+import { SPLIT_ADDRESS } from './clusterSplitAddress';
 import { clusterKeys } from './vacancyDeduplicator';
 
 /**
@@ -89,7 +90,7 @@ function warmPiece(probes: Probes, piece: VacancyCluster): void {
   probes.keysOf(piece.id);
   for (const { kind, key } of clusterKeys(piece)) probes.keyPage(kind, key, piece.id);
   for (const read of probes.byCluster) read(piece.id);
-  const entry = catalogEntryRowOfCluster(piece);
+  const entry = catalogEntryRowOfCluster(piece, SPLIT_ADDRESS);
   if (!entry) return;
   const position: CatalogPosition = {
     key: entry.key,

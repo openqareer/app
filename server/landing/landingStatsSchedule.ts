@@ -6,6 +6,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import { labelledTimer } from '../observability/backgroundSteps';
 import { schedulePersistedJob } from '../maintenance/persistedJobSchedule';
+import { landingStatsRowIsCurrent } from './landingStatsRow';
+import { writeFreshLanding } from './landingFreshRefresh';
 import { setLandingStats } from './landingStatsCache';
 import { heavyRead } from '../maintenance/heavyReads/runHeavyRead';
 import { setCatalogSources, type CatalogSourceCount } from '../vacancies/catalogSources';
@@ -24,9 +26,65 @@ const JOB_FIRST_RUN_MS = 60_000;
  */
 export const LANDING_JOB_INTERVAL_MS = 3 * 60 * 60_000;
 const REFRESH_INTERVAL_MS = 5 * 60_000;
+/** B927: полный пересчёт ждёт своей очереди и переживает не каждую выкатку, быстрая часть — нет. */
+const FRESH_FIRST_RUN_MS = 2 * 60_000;
+const FRESH_INTERVAL_MS = 30 * 60_000;
+const MESSAGE_CHARS = 300;
 
 function errorName(error: unknown): string {
   return error instanceof Error ? error.name : 'UnknownError';
+}
+
+/** B927: без текста причина падения не видна. Тексты расчёта и SQLite данных людей не несут. */
+function failure(error: unknown): { errorName: string; errorMessage: string } {
+  const text = error instanceof Error ? error.message : String(error);
+  return { errorName: errorName(error), errorMessage: text.slice(0, MESSAGE_CHARS) };
+}
+
+/** Число за 24 часа и ленты главной: читаются за секунды и пишутся в готовую строку. */
+function scheduleFreshLanding(database: DatabaseSync, log: StatsLog): () => void {
+  let running = false;
+  const read = async () => {
+    if (running) return;
+    running = true;
+    try {
+      const fresh = await heavyRead(database, 'landingFresh', { nowMs: Date.now() }, log);
+      if (fresh && writeFreshLanding(database, fresh)) {
+        log.info({ newToday: fresh.newToday }, 'landing-fresh-written');
+      }
+    } catch (error: unknown) {
+      log.error(failure(error), 'landing-fresh-failed');
+    } finally {
+      running = false;
+    }
+  };
+  const refresh = labelledTimer('landing-fresh', read, (error) =>
+    log.error(failure(error), 'landing-fresh-failed'),
+  );
+  const first = setTimeout(refresh, FRESH_FIRST_RUN_MS);
+  const every = setInterval(refresh, FRESH_INTERVAL_MS);
+  first.unref();
+  every.unref();
+  return () => {
+    clearTimeout(first);
+    clearInterval(every);
+  };
+}
+
+/**
+ * B890: a stored row in the format before B890 serves the site with fewer fields; the saved term of the
+ * job (three hours) would leave it so. Forgetting the last run makes the job start after `JOB_FIRST_RUN_MS`.
+ */
+function forgetLastRunWhenRowIsOld(database: DatabaseSync, log: StatsLog): void {
+  try {
+    if (landingStatsRowIsCurrent(database)) return;
+    database.exec(
+      'CREATE TABLE IF NOT EXISTS maintenance_job_runs (job TEXT PRIMARY KEY, finished_ms INTEGER NOT NULL)',
+    );
+    database.prepare('DELETE FROM maintenance_job_runs WHERE job = ?').run('landing-stats');
+  } catch (error: unknown) {
+    log.error({ errorName: errorName(error) }, 'landing-stats-row-check-failed');
+  }
 }
 
 /** Maintenance process only: the counts scan the whole pool index. */
@@ -55,16 +113,23 @@ export function scheduleLandingStatsJob(database: DatabaseSync, log: StatsLog): 
       );
       return true;
     } catch (error: unknown) {
-      log.error({ errorName: errorName(error), ms: Date.now() - started }, 'landing-stats-failed');
+      log.error({ ...failure(error), ms: Date.now() - started }, 'landing-stats-failed');
       return false;
     }
   };
-  return schedulePersistedJob(database, log, {
+  forgetLastRunWhenRowIsOld(database, log);
+  const stopFull = schedulePersistedJob(database, log, {
     job: 'landing-stats',
+    heavy: 'short',
     firstRunMs: JOB_FIRST_RUN_MS,
     intervalMs: LANDING_JOB_INTERVAL_MS,
     run,
   });
+  const stopFresh = scheduleFreshLanding(database, log);
+  return () => {
+    stopFull();
+    stopFresh();
+  };
 }
 
 /**

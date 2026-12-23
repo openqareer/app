@@ -39,9 +39,9 @@ describe('candidate window cache', () => {
     let now = 0;
     const cache = createCandidateWindowCache<number>(60_000, () => now);
     cache.write('c1|a', 7);
-    expect(cache.peek('c1|a')).toEqual({ value: 7, stale: false });
+    expect(cache.peek('c1|a')).toEqual({ value: 7, stale: false, ageMs: 0 });
     now = 60_000;
-    expect(cache.peek('c1|a')).toEqual({ value: 7, stale: true });
+    expect(cache.peek('c1|a')).toEqual({ value: 7, stale: true, ageMs: 60_000 });
     expect(cache.peek('c1|b')).toBeUndefined();
   });
 });

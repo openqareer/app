@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import { useIsMobile } from '../kit/useMediaQuery';
 import type { CareerDiaryDay30Check } from '../../../../shared/careerDiaryCheckpoints';
@@ -20,24 +21,24 @@ function SentLine({ check, ask, onMark, onUnmark }: {
   readonly onMark: () => void;
   readonly onUnmark: () => void;
 }) {
-  if (ask === 'save_failed') return <StatusLine state="err" text="Отметка не сохранилась" action={<button className="row-act" type="button" onClick={check.sentOn ? onUnmark : onMark}>Повторить</button>} />;
-  if (ask === 'busy') return <StatusLine state="wait" text="Сохраняем отметку" />;
+  if (ask === 'save_failed') return <StatusLine state="err" text={t('Отметка не сохранилась')} action={<button className="row-act" type="button" onClick={check.sentOn ? onUnmark : onMark}>{t('Повторить')}</button>} />;
+  if (ask === 'busy') return <StatusLine state="wait" text={t('Сохраняем отметку')} />;
   if (check.sentOn) {
-    return <StatusLine state="ok" text={`Письмо отправлено ${dayLabel(check.sentOn)}`} action={<button className="row-act" type="button" onClick={onUnmark}>Отменить</button>} />;
+    return <StatusLine state="ok" text={t('Письмо отправлено {day}', { day: dayLabel(check.sentOn) })} action={<button className="row-act" type="button" onClick={onUnmark}>{t('Отменить')}</button>} />;
   }
-  if (ask === 'copy_failed') return <StatusLine state="err" text="Не скопировалось. Выделите текст письма вручную" />;
+  if (ask === 'copy_failed') return <StatusLine state="err" text={t('Не скопировалось. Выделите текст письма вручную')} />;
   if (ask === 'copied') {
-    return <StatusLine state="ok" text="Письмо скопировано" action={<button className="row-act" type="button" onClick={onMark}>Отметить, что отправили</button>} />;
+    return <StatusLine state="ok" text={t('Письмо скопировано')} action={<button className="row-act" type="button" onClick={onMark}>{t('Отметить, что отправили')}</button>} />;
   }
   return (
     <p className="lead-text">
-      <button className="row-act" type="button" onClick={onMark}>Отметить, что отправили</button>
+      <button className="row-act" type="button" onClick={onMark}>{t('Отметить, что отправили')}</button>
     </p>
   );
 }
 
 function Day30Facts({ check }: { readonly check: CareerDiaryDay30Check }) {
-  if (check.facts.length === 0) return <p className="mod-text">Добавьте замеры целей и людей на новом месте</p>;
+  if (check.facts.length === 0) return <p className="mod-text">{t('Добавьте замеры целей и людей на новом месте')}</p>;
   return (
     <ul className="facts">
       {check.facts.map((fact) => (
@@ -66,16 +67,16 @@ function Day30Lead({ check, onChange }: { readonly check: CareerDiaryDay30Check;
     <section className="lead" aria-labelledby="d30-title">
       <h2 className="lead-title is-long" id="d30-title">
         {mobile
-          ? 'Проверка на 30‑й день'
+          ? t('Проверка на 30‑й день')
           : check.signal
-            ? 'Проверка на 30‑й день: один сигнал'
-            : 'Проверка на 30‑й день: всё по плану'}
+            ? t('Проверка на 30‑й день: один сигнал')
+            : t('Проверка на 30‑й день: всё по плану')}
       </h2>
-      <p className="lead-sub">{`${mobile ? 'Первый месяц' : 'Проверка ИИ-консультанта'} · ${dayLabel(check.dueOn)}`}</p>
+      <p className="lead-sub">{`${mobile ? t('Первый месяц') : t('Проверка ИИ-консультанта')} · ${dayLabel(check.dueOn)}`}</p>
       <Day30Facts check={check} />
       <div className="actions">
         <Button variant="primary" icon="calendar" onClick={() => void copyText(check.letter).then((ok) => setAsk(ok ? 'copied' : 'copy_failed'))}>
-          Попросить встречу
+          {t('Попросить встречу')}
         </Button>
       </div>
       <SentLine
@@ -91,7 +92,7 @@ function Day30Lead({ check, onChange }: { readonly check: CareerDiaryDay30Check;
 function Letter({ check }: { readonly check: CareerDiaryDay30Check }) {
   return (
     <section className="mod" aria-labelledby="d30-letter">
-      <h3 className="mod-title" id="d30-letter">Черновик письма руководителю</h3>
+      <h3 className="mod-title" id="d30-letter">{t('Черновик письма руководителю')}</h3>
       <p className="mod-text">{`«${check.letter}»`}</p>
       <CopyText text={check.letter} />
     </section>
@@ -100,11 +101,11 @@ function Letter({ check }: { readonly check: CareerDiaryDay30Check }) {
 
 function Day30Body({ workplaceId }: { readonly workplaceId: string }) {
   const { data, reload, replace } = useCheckpoint(workplaceId, getDay30);
-  if (data.state === 'loading') return <div className="col"><LoadState text="Собираем проверку" /></div>;
+  if (data.state === 'loading') return <div className="col"><LoadState text={t('Собираем проверку')} /></div>;
   if (data.state === 'error') {
     return (
       <div className="col">
-        <LoadState text="Проверка не загрузилась" retry={<button className="row-act" type="button" onClick={reload}>Повторить</button>} />
+        <LoadState text={t('Проверка не загрузилась')} retry={<button className="row-act" type="button" onClick={reload}>{t('Повторить')}</button>} />
       </div>
     );
   }

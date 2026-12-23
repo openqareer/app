@@ -3,6 +3,10 @@ import { decodeFeedEntities, htmlToFeedText } from '../connectors/feedText';
 import { record, text } from './jsonVacancyRecord';
 import { WORKDAY_SOURCE_PREFIX } from './workdayBoardSources';
 import { freehireDetailTextSource } from './freehire/freehireFeeds';
+import { stripControlChars } from './freehire/jsonLdPosting';
+import { BREEZY_PAGE, HIRECLICK_PAGE, PAYLOCITY_PAGE, type CardPage } from './publicCardPages';
+import { TALEO_DETAIL, TALEO_SOURCE_PREFIX } from './taleoDetailText';
+import { COMPANY_SITE_PAGE, COMPANY_SITE_PREFIX, isCompanySite } from './companySitePage';
 
 /**
  * Площадки, чей список не отдаёт текст вакансии, а карточка — отдаёт (B535).
@@ -29,18 +33,65 @@ import { freehireDetailTextSource } from './freehire/freehireFeeds';
  * отвечает 403 боту, а текст уже несёт JSON-источник `src-himalayas-api`),
  * hh (текст дочитывается по запросу, B304).
  */
-export type DetailFormat = 'json' | 'html';
+/**
+ * `page` — страница чужого сайта: публичный хост, robots.txt и каждый переход проверяются, а
+ * разбор остаётся в потоке загрузки, и ответ несёт готовый текст.
+ */
+export type DetailFormat = 'json' | 'html' | 'page';
+
+/** B891: площадка отдаёт тексты списком — один запрос на пачку номеров вместо запроса на карточку. */
+export interface BulkDetail {
+  readonly size: number;
+  /** `base` — общая часть адреса: в одну пачку идут только карточки с одинаковым. */
+  key(vacancy: Pick<UnifiedVacancy, 'url'>): { base: string; id: string } | undefined;
+  url(base: string, ids: readonly string[]): string;
+  /** `undefined` — ответ не того вида. Номера, которого нет в `texts`, площадка не назвала. */
+  read(
+    payload: unknown,
+  ): { texts: ReadonlyMap<string, () => string>; truncated: boolean } | undefined;
+}
+
+/** Общий темп досок одной площадки: досок за такт, одна доска хоста за раз. */
+export interface BoardPace {
+  readonly id: string;
+  readonly perTick: number;
+  /** B886: карточки всех досок лежат на одном хосте; без поля хост берётся из id доски. */
+  readonly host?: string;
+  /** B886: узел площадки по адресу доски, если предел запросов у неё общий на узел, а не на доску. */
+  readonly nodeOf?: (boardUrl: string) => string | undefined;
+}
 
 export interface DetailTextSource {
   readonly format: DetailFormat;
+  readonly bulk?: BulkDetail;
   detailUrl(sourceId: string, vacancy: Pick<UnifiedVacancy, 'url'>): string | undefined;
   readText(payload: unknown): string;
+  /** 200 с пустым списком: площадка забыла объявление, оно снято (Oracle не отвечает 404). */
+  isGone?(payload: unknown): boolean;
   /** Не чаще одного запроса за столько мс; без поля — каждый такт воркера. */
   readonly intervalMs?: number;
   /** Случайная добавка к `intervalMs` (0…jitter), чтобы такт не был ровным. */
   readonly intervalJitterMs?: number;
   /** Пауза источника после 429: площадка просит остановиться. */
   readonly throttlePauseMs?: number;
+  /**
+   * B891: сотни досок одного семейства (Oracle ATS — 2 700) делят общий темп: за один такт
+   * воркера спрашивается не больше `perTick` досок семейства, иначе все доски разом.
+   */
+  readonly family?: BoardPace;
+  /**
+   * B886: тот же темп для площадок, которые до потока загрузки обходились без него. Действует только
+   * вместе с потоком: прежний путь у них не меняется.
+   */
+  readonly threadPace?: BoardPace;
+  /** B891: 403 площадки — просьба отступить, как 429. */
+  readonly backoffOn403?: boolean;
+  /**
+   * B886: тысячи разных сайтов, адрес карточки ведёт куда угодно. Работает только в потоке загрузки;
+   * темп держит хост из адреса; снятой карточку делает только 410; пустая страница, запрет
+   * robots.txt и 4xx отмечаются в `vacancy_text_absent`.
+   */
+  readonly anySite?: boolean;
 }
 
 const SMARTRECRUITERS_PREFIX = 'ats-smartrecruiters-';
@@ -60,6 +111,12 @@ function htmlText(html: string): string {
 
 const workday: DetailTextSource = {
   format: 'json',
+  threadPace: {
+    id: 'ats-workday',
+    perTick: 3,
+    // Замер 22.12: 214 досок спрошены по разу, wd1, wd5 и wd103 отказали почти всем, wd12 и wd105 никому.
+    nodeOf: (boardUrl) => /\.(wd\d+)\.myworkdayjobs\.com\//.exec(boardUrl)?.[1],
+  },
   detailUrl: (sourceId, vacancy) => {
     const tenant = sourceId.slice(WORKDAY_SOURCE_PREFIX.length);
     let url: URL;
@@ -78,6 +135,7 @@ const workday: DetailTextSource = {
 
 const smartRecruiters: DetailTextSource = {
   format: 'json',
+  threadPace: { id: 'ats-smartrecruiters', perTick: 1, host: 'api.smartrecruiters.com' },
   detailUrl: (sourceId, vacancy) => {
     const board = sourceId.slice(SMARTRECRUITERS_PREFIX.length);
     const url = httpsUrl(vacancy.url, 'jobs.smartrecruiters.com');
@@ -98,6 +156,30 @@ const smartRecruiters: DetailTextSource = {
       .filter(Boolean)
       .join('\n\n');
   },
+};
+
+const BAMBOOHR_PREFIX = 'ats-bamboohr-';
+
+/**
+ * BambooHR: текст приходит вместе с опросом доски (`bamboohrBoardFetch`). Чтец нужен там, где
+ * карточка при опросе не ответила, и чтобы такой опрос не стёр уже прочитанный текст.
+ */
+const bamboohr: DetailTextSource = {
+  format: 'json',
+  detailUrl: (sourceId, vacancy) => {
+    const board = sourceId.slice(BAMBOOHR_PREFIX.length);
+    if (!/^[a-z0-9][a-z0-9-]*$/i.test(board)) return undefined;
+    const url = httpsUrl(vacancy.url, `${board.toLowerCase()}.bamboohr.com`);
+    return url && /^\/careers\/\d+$/.test(url.pathname)
+      ? `${url.origin}${url.pathname}/detail`
+      : undefined;
+  },
+  readText: (payload) =>
+    htmlText(text(record(record(record(payload).result).jobOpening).description)),
+  family: { id: 'ats-bamboohr', perTick: 2 },
+  intervalMs: 3_000,
+  intervalJitterMs: 2_000,
+  backoffOn403: true,
 };
 
 /** Id позиции Eightfold живёт в публичной ссылке `/careers/job/<id>`. */
@@ -144,7 +226,8 @@ export function readJsonLdJobPosting(html: string): string {
   for (const [, body] of blocks) {
     let parsed: unknown;
     try {
-      parsed = JSON.parse(body ?? '');
+      // HireClick ставит в разметку переводы строк как есть; без замены она не разбирается.
+      parsed = JSON.parse(stripControlChars(body ?? ''));
     } catch {
       continue;
     }
@@ -169,6 +252,105 @@ function jsonLdPage(host: string, path: RegExp): DetailTextSource {
     },
     readText: (payload) => (typeof payload === 'string' ? readJsonLdJobPosting(payload) : ''),
   };
+}
+
+/**
+ * B886: доска отдаёт список без текста, а публичная карточка несёт `JobPosting` со всем текстом.
+ * robots.txt проверены 22.12: площадки карточки разрешают, HireClick просит 10 с между запросами;
+ * у Paylocity файла robots.txt нет (404), Paycom разрешает только `/v4/ats/web.php/portal/`.
+ */
+function publicCard(
+  prefix: string,
+  options: {
+    readonly host: (board: string) => string;
+    readonly path: (board: string) => RegExp;
+    readonly family: NonNullable<DetailTextSource['family']>;
+    readonly intervalMs: number;
+    /** Чтение самой страницы: разметки нет или она несёт не всё. */
+    readonly page?: CardPage;
+  },
+): DetailTextSource {
+  return {
+    format: 'html',
+    detailUrl: (sourceId, vacancy) => {
+      const board = sourceId.slice(prefix.length);
+      if (!/^[a-z0-9][a-z0-9-]*$/i.test(board)) return undefined;
+      const url = httpsUrl(vacancy.url, options.host(board.toLowerCase()));
+      return url && options.path(board).test(url.pathname)
+        ? `${url.origin}${url.pathname}`
+        : undefined;
+    },
+    readText: (payload) => {
+      if (typeof payload !== 'string') return '';
+      const markup = readJsonLdJobPosting(payload);
+      return options.page ? options.page.text(payload, markup) : markup;
+    },
+    isGone: (payload) => typeof payload === 'string' && options.page?.isGone?.(payload) === true,
+    family: options.family,
+    intervalMs: options.intervalMs,
+    intervalJitterMs: 2_000,
+    backoffOn403: true,
+  };
+}
+
+const PAYLOCITY_HOST = 'recruiting.paylocity.com';
+
+const PUBLIC_CARDS: Readonly<Record<string, DetailTextSource>> = {
+  'ats-coveto-': publicCard('ats-coveto-', {
+    host: (board) => `${board}.coveto.de`,
+    path: () => /^\/job-[^/]+-\d+\.html$/,
+    family: { id: 'ats-coveto', perTick: 2 },
+    intervalMs: 3_000,
+  }),
+  'ats-hireclick-': publicCard('ats-hireclick-', {
+    host: (board) => `${board}.hireclick.com`,
+    path: () => /^\/jb\/[^/]+\/view\/\d+$/,
+    family: { id: 'ats-hireclick', perTick: 2 },
+    intervalMs: 10_000,
+    page: HIRECLICK_PAGE,
+  }),
+  // Доски Paylocity, Join и Paycom стоят на одном хосте площадки: за такт читается одна карточка.
+  'ats-paylocity-': publicCard('ats-paylocity-', {
+    host: () => PAYLOCITY_HOST,
+    path: () => /^\/Recruiting\/Jobs\/Details\/\d+$/i,
+    family: { id: 'ats-paylocity', perTick: 1, host: PAYLOCITY_HOST },
+    intervalMs: 3_000,
+    page: PAYLOCITY_PAGE,
+  }),
+  'ats-join-': publicCard('ats-join-', {
+    host: () => 'join.com',
+    path: (board) => new RegExp(`^/companies/${board}/\\d+-[^/]+$`),
+    family: { id: 'ats-join', perTick: 1, host: 'join.com' },
+    intervalMs: 3_000,
+  }),
+  'ats-paycom-': publicCard('ats-paycom-', {
+    host: () => 'www.paycomonline.net',
+    path: (board) => new RegExp(`^/v4/ats/web\\.php/portal/${board}/jobs/\\d+$`),
+    family: { id: 'ats-paycom', perTick: 1, host: 'www.paycomonline.net' },
+    intervalMs: 3_000,
+  }),
+  'ats-breezy-': publicCard('ats-breezy-', {
+    host: (board) => `${board}.breezy.hr`,
+    path: () => /^\/p\/[a-z0-9-]+$/i,
+    family: { id: 'ats-breezy', perTick: 2 },
+    intervalMs: 3_000,
+    page: BREEZY_PAGE,
+  }),
+};
+
+/**
+ * Площадки, чтец которых появился позже начала общего прохода по очереди: их уже пройденные
+ * строки ставит отдельный проход (`textNeedFamilyFill`). Новая площадка добавляется сюда же.
+ */
+export const LATE_TEXT_FAMILIES: readonly string[] = [
+  ...Object.keys(PUBLIC_CARDS),
+  BAMBOOHR_PREFIX,
+  COMPANY_SITE_PREFIX,
+];
+
+function publicCardFor(sourceId: string): DetailTextSource | undefined {
+  const prefix = /^ats-[a-z]+-/.exec(sourceId)?.[0];
+  return prefix ? PUBLIC_CARDS[prefix] : undefined;
 }
 
 const LINKEDIN_MARKUP =
@@ -249,7 +431,10 @@ const BY_ID: Readonly<Record<string, DetailTextSource>> = {
 export function detailTextSourceFor(sourceId: string): DetailTextSource | undefined {
   if (sourceId.startsWith(WORKDAY_SOURCE_PREFIX)) return workday;
   if (sourceId.startsWith(SMARTRECRUITERS_PREFIX)) return smartRecruiters;
-  return BY_ID[sourceId] ?? freehireDetailTextSource(sourceId);
+  if (sourceId.startsWith(TALEO_SOURCE_PREFIX)) return TALEO_DETAIL;
+  if (sourceId.startsWith(BAMBOOHR_PREFIX)) return bamboohr;
+  if (isCompanySite(sourceId)) return COMPANY_SITE_PAGE;
+  return BY_ID[sourceId] ?? publicCardFor(sourceId) ?? freehireDetailTextSource(sourceId);
 }
 
 /** Источник, чей текст дочитывает воркер и чей дочитанный текст сохраняет повторная запись. */

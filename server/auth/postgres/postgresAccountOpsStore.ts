@@ -1,9 +1,11 @@
+import type { InterfaceLanguage } from '../../../shared/i18n/language';
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { PgPool } from '../../data/postgres/pgPool';
 import type {
   AccountOpsStore,
   AuditWrite,
   CandidateContact,
+  CandidateLanguageChoice,
   ConsentWrite,
   ProfileWrite,
   RevokeSessionResult,
@@ -92,6 +94,10 @@ export class PostgresAccountOpsStore implements AccountOpsStore {
     );
   }
 
+  async saveInterfaceLanguage(userId: string, language: InterfaceLanguage, now: string): Promise<void> {
+    await this.pool.query('UPDATE users SET interface_language = $1, updated_at = $2 WHERE id = $3', [language, now, userId]);
+  }
+
   async revokeOtherSessions(userId: string, keepTokenHash: string): Promise<number> {
     const rows = await this.pool.query(
       'DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2 RETURNING token_hash',
@@ -131,6 +137,15 @@ export class PostgresAccountOpsStore implements AccountOpsStore {
       [candidateId],
     );
     return rows[0]?.timezone ?? null;
+  }
+
+  async candidateLanguage(candidateId: string): Promise<CandidateLanguageChoice | null> {
+    const rows = await this.pool.query<CandidateLanguageChoice>(
+      `SELECT username, interface_language AS "interfaceLanguage" FROM users
+       WHERE candidate_id = $1 AND role = 'candidate' ORDER BY created_at DESC LIMIT 1`,
+      [candidateId],
+    );
+    return rows[0] ?? null;
   }
 
   async candidateContact(candidateId: string): Promise<CandidateContact | null> {
@@ -181,6 +196,22 @@ export class PostgresAccountOpsStore implements AccountOpsStore {
     await this.pool.query(
       'UPDATE legal_consents SET contract_ended_at = $1 WHERE user_id = $2 AND contract_ended_at IS NULL',
       [endedAt, userId],
+    );
+  }
+
+  async stampContractEndByCandidate(candidateId: string, endedAt: string): Promise<void> {
+    await this.pool.query(
+      `UPDATE legal_consents SET contract_ended_at = $1
+       WHERE user_id IN (SELECT id FROM users WHERE candidate_id = $2) AND contract_ended_at IS NULL`,
+      [endedAt, candidateId],
+    );
+  }
+
+  async clearContractEndByCandidate(candidateId: string): Promise<void> {
+    await this.pool.query(
+      `UPDATE legal_consents SET contract_ended_at = NULL
+       WHERE user_id IN (SELECT id FROM users WHERE candidate_id = $1)`,
+      [candidateId],
     );
   }
 

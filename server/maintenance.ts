@@ -1,3 +1,13 @@
+import { noteStall } from './vacancies/syncStages';
+import { poolRepackMode } from './vacancies/poolRepack';
+import { createLaneSeatsCursor, LaneSeats } from './vacancies/laneSeats';
+import { createReadingDayCursor, ReadingDayLog } from './vacancies/readingDay';
+import { schedulePoolRepack } from './vacancies/poolRepackSchedule';
+import { headRecheckMode } from './vacancies/headRecheck';
+import { scheduleHeadRecheck } from './vacancies/headRecheckSchedule';
+import { scheduleWorkdayRestore } from './vacancies/workdayRestore';
+import { WORKDAY_RESTORE } from './vacancies/workdayRestoreList';
+import { createHttpLinkProbe } from './vacancies/linkLivenessProbe';
 import { ReviewTicker } from './companyDirectory/readingRules/reviewTicker';
 import { ReviewAgent } from './companyDirectory/readingRules/reviewAgent';
 import { DEFAULT_LIMITS } from './companyDirectory/readingRules/reviewBudget';
@@ -25,10 +35,29 @@ import {
 } from './companyDirectory/placement/aggregatorBackfill';
 import { DatabaseSync } from 'node:sqlite';
 import { readServerConfig } from './config';
-import { scheduleSessionPurge } from './auth/sessionPurgeSchedule';
+import {
+  postgresSessionPurge,
+  scheduleSessionPurge,
+  sqliteSessionPurge,
+} from './auth/sessionPurgeSchedule';
+import { usersPostgresPoolFor } from './data/postgres/usersPostgresPool';
 import { applySqliteBusyTimeout } from './data/sqliteBusyTimeout';
 import { createJsonLineLog } from './maintenance/jsonLineLog';
 import { startDiskTelemetry } from './vacancies/diskCapacity';
+import { hideNoTextMode } from './vacancies/catalogTextHidden';
+import { scheduleCatalogTextRecords } from './vacancies/catalogTextRecord';
+import { scheduleDeadCardCloser } from './vacancies/deadCardCloser';
+import { scheduleCatalogTextScan } from './vacancies/catalogTextScanSchedule';
+import { scheduleFirstWindowMarks } from './vacancies/catalogFirstWindowMarks';
+import { createWalGate } from './vacancies/textFillGuard';
+import { scheduleTextNeedFill } from './vacancies/textNeedFillSchedule';
+import {
+  addressFillMode,
+  scheduleCatalogAddressFill,
+} from './vacancies/catalogAddressFillSchedule';
+import { createDiskSpaceAlert } from './maintenance/diskSpaceAlert';
+import { expiredPurgeMode } from './vacancies/expiredPurge';
+import { scheduleExpiredPurge } from './vacancies/expiredPurgeSchedule';
 import { MaintenanceWorker } from './maintenance/maintenanceWorker';
 import { SqliteLinkedinPoolRepository } from './linkedinPool/sqliteLinkedinPoolRepository';
 import { purgeExpiredRecruiters } from './linkedinPool/companyRecruiterDiscovery';
@@ -46,16 +75,20 @@ import { playwrightModuleSpecifier } from './linkedinPool/playwrightModule';
 import { createScriptPageRenderer, launchSiteRenderBrowser } from './vacancies/scriptPageRenderer';
 import { createRenderInWorker } from './vacancies/siteRenderInWorker';
 import { createHhTransportInWorker } from './vacancies/hhFetchInWorker';
+import { createTextFetchInWorker } from './vacancies/textFetchInWorker';
 import { existsSync } from 'node:fs';
 import { Worker } from 'node:worker_threads';
 import type { LinkedinPoolExecutorConfig } from './linkedinPool/companyPageExecutorPolicy';
 import { notifyOwner } from './notifications/ownerTelegram';
+import { scheduleOverdueAlert } from './maintenance/overdueAlert';
 import { startEventLoopDelayLog } from './maintenance/eventLoopDelayLog';
 import { recordStepStall, startStepTimingLog } from './maintenance/stepTiming';
 import { startCpuProfileLog } from './maintenance/cpuProfileTop';
 import { startStallProfile } from './maintenance/stallProfile';
+import { startHeapProfile } from './maintenance/heapProfile';
 import { recordEventLoopStall } from './vacancies/freehire/atsFuse';
 import { RoleLinkStep } from './vacancies/titleParse/roleLinkStep';
+import { rulesRevision } from './vacancies/titleParse/rulesRevision';
 import { SemanticBackfill } from './vacancies/titleParse/semanticBackfill';
 import { describeFailure, unfreezeLiveTitles } from './vacancies/titleParse/titleFreeze';
 import {
@@ -67,6 +100,7 @@ import { createBulkLlmRuntime } from './providers/bulkLlmRuntime';
 import { logPoolWrites } from './maintenance/poolWriteLog';
 import { watchWriteHolds } from './observability/sqliteWriteHolds';
 import { watchSlowStatements } from './observability/sqliteSlowStatements';
+import { createStatementTally } from './observability/sqliteStatementTally';
 import { composeVacancyEngine } from './vacancies/composeVacancyEngine';
 import { DEFAULT_KEYED_BATCH_SIZE } from './vacancies/multiSourceVacancyEngine';
 import { createHhFetchSummary } from './vacancies/hhFetchSummary';
@@ -74,19 +108,27 @@ import { useFanDemand } from './vacancies/jobspyFan';
 import { SqliteVacancyDemandStore } from './vacancies/vacancyDemandStore';
 import { scheduleSalaryMarketSnapshots } from './salaryMarket/salaryMarketSchedule';
 import { scheduleLandingStatsJob } from './landing/landingStatsSchedule';
+import { openHeavyLane } from './maintenance/heavyLane';
 import { scheduleCurrencyRatesJob } from './currency/cbrRatesSchedule';
 import { scheduleCatalogSearchEvidence } from './seo/catalogSearchEvidence';
 import { scheduleCatalogSitemapJob } from './seo/catalogSitemapSchedule';
+import { schedulePermanentIndexNow } from './seo/indexNowPermanentSchedule';
 import { scheduleSitemapHealth } from './seo/sitemapHealth';
 import { scheduleCatalogRuSummaryJob } from './seo/catalogRuSummarySchedule';
 import { scheduleOpenRouterBalanceAlert } from './providers/openRouterBalanceSchedule';
 import { scheduleSalaryUpkeep } from './vacancies/openqareerSalary/salaryUpkeep';
 import { scheduleEmployerCountryJob } from './vacancies/vacancyCountry/employerCountryJob';
 import { scheduleMarketSalaryEstimateJob } from './vacancies/marketSalary/marketSalaryEstimateSchedule';
+import { scheduleCatalogFacets } from './vacancies/catalogFacetsSchedule';
+import { scheduleCatalogPlaceBackfill } from './vacancies/catalogPlaceBackfillSchedule';
+import { scheduleCatalogFuturePublished } from './vacancies/catalogFuturePublishedSchedule';
 import { scheduleSalaryLabelBackfill } from './vacancies/salaryLabelBackfillSchedule';
 import { scheduleRemoteScopeBackfill } from './vacancies/remoteScopeBackfillSchedule';
-import { scheduleSemanticCoverIndex } from './vacancies/semanticCoverIndex';
+import { scheduleDuplicateIndexDrop } from './vacancies/duplicateIndexDrop';
+import { scheduleCityPlaces } from './vacancies/cityPlacesSchedule';
 import { scheduleMatchFacts } from './vacancies/matchFactsSchedule';
+import { matchRowMoveMode } from './vacancies/matchRowMove';
+import { scheduleMatchRowMove } from './vacancies/matchRowMoveSchedule';
 import { schedulePoolCounts } from './vacancies/poolCountsSchedule';
 import { scheduleOpenStatisticsJob } from './vacancies/occupationEarnings/occupationEarningSchedule';
 import { pauseClusterWrite } from './vacancies/clusterWritePause';
@@ -102,6 +144,10 @@ import { scheduleSiteDiscovery } from './companyDirectory/siteDiscovery/siteDisc
 import { scheduleFreehireRepo } from './companyDirectory/freehire/freehireRepoSchedule';
 import { scheduleFreehirePages } from './companyDirectory/freehire/freehirePagesSchedule';
 import { shutdownMaintenance } from './maintenance/maintenanceShutdown';
+import { leaveProcess } from './maintenance/leaveProcess';
+import { busyHeavyReads } from './maintenance/heavyReads/runHeavyRead';
+import { readDiskCapacity } from './vacancies/diskCapacity';
+import { checkpointInWorker, createWalCheckpointer } from './maintenance/walCheckpointer';
 import { createStorePassMark } from './maintenance/storePassMark';
 
 /**
@@ -110,12 +156,35 @@ import { createStorePassMark } from './maintenance/storePassMark';
  * держала цикл событий, отвечающий кандидатам. Кластеры сводятся по ключам
  * (`recluster: keyed`); полная пересборка на проде не помещается в память.
  */
+const STATEMENT_TOP_EVERY_MS = 600_000;
+const WAL_CHECKPOINT_EVERY_MS = 15_000;
+const STATEMENT_TOP_LIMIT = 15;
 const config = readServerConfig(process.env);
 const log = createJsonLineLog();
 watchWriteHolds((hold) =>
   log.warn({ ...hold, heldMs: Math.round(hold.heldMs) }, 'write-lock-held-long'),
 );
-watchSlowStatements((statement) => log.warn({ ...statement }, 'sqlite-slow-statement'));
+// B901: свод запросов короче порога — раз в 10 минут верх по суммарному времени.
+const statementTally = createStatementTally();
+watchSlowStatements(
+  (statement) => log.warn({ ...statement }, 'sqlite-slow-statement'),
+  undefined,
+  statementTally,
+);
+setInterval(
+  () => log.info({ top: statementTally.take(STATEMENT_TOP_LIMIT) }, 'sqlite-statement-top'),
+  STATEMENT_TOP_EVERY_MS,
+).unref();
+// B901: WAL сбрасывается сам по паузам между чтениями основного потока, отдельным потоком; результат в журнале.
+const walCheckpointer = createWalCheckpointer({
+  run: checkpointInWorker(config.databasePath),
+  readWalMb: () => readDiskCapacity(config.databasePath)?.walSizeMb ?? 0,
+  log,
+});
+setInterval(() => void walCheckpointer.tick(), WAL_CHECKPOINT_EVERY_MS).unref();
+// B761: временно, до разбора держателя памяти — снимается отдельным PR. До сборки
+// движка, чтобы в профиль попала база процесса.
+await startHeapProfile(log);
 const linkedinExecutorConfig = readExecutorConfigOrDisable();
 // Один бюджет гостевого LinkedIn на процесс: каналы компаний, общий поиск и
 // резолвер org_id (B621) делят его по долям, 429 — пауза всем (B622).
@@ -191,12 +260,36 @@ const hhFetchInWorker = existsSync(hhFetchWorkerFile)
       log: (fields, message) => log.warn(fields, message),
     })
   : undefined;
+// B886: запрос и разбор текста вакансий в своём потоке. Включает `OPENQAREER_TEXT_FETCH_THREAD=on`;
+// без него дочитка идёт прежним путём, в этом процессе.
+const textFetchWorkerFile = new URL('./text-fetch-worker.mjs', import.meta.url);
+const TEXT_FETCH_HEAP_MB = 192;
+const textFetchInWorker =
+  process.env.OPENQAREER_TEXT_FETCH_THREAD === 'on' && existsSync(textFetchWorkerFile)
+    ? createTextFetchInWorker({
+        spawn: () =>
+          new Worker(textFetchWorkerFile, {
+            resourceLimits: { maxOldGenerationSizeMb: TEXT_FETCH_HEAP_MB },
+          }),
+        log: (fields, message) => log.warn(fields, message),
+      })
+    : undefined;
 // B759: SIGTERM отменяет обход — курсор сохраняется по прочитанному, а не через минуту ожидания.
 const collection = new AbortController();
+// Своё соединение для разметки смыслового индекса (B267 S2): короткие
+// транзакции порциями, WAL и busy_timeout как у остальных писателей пула.
+const semanticDatabase = new DatabaseSync(config.databasePath);
+semanticDatabase.exec('PRAGMA journal_mode = WAL;');
+// B649-3: a checkpoint that resets the WAL truncates the file back to 256 MB (872 MB on 12.11).
+semanticDatabase.exec('PRAGMA journal_size_limit = 268435456;');
+applySqliteBusyTimeout(semanticDatabase);
 const composed = composeVacancyEngine({
   databasePath: config.databasePath,
   signal: collection.signal,
+  deferSourceStates: true,
   registerRequestedAts: true,
+  registry: 'write',
+  registryLog: log,
   linkedinBudget,
   linkedinFetch,
   renderScriptPage,
@@ -205,19 +298,17 @@ const composed = composeVacancyEngine({
   // Итог каждой замены среза и любая транзакция дольше секунды — в журнал:
   // контракт B230 проверяется по `journalctl`, а не по 500 на входе (PRB-043).
   onPoolWrite: logPoolWrites(log),
+  readingDay: new ReadingDayLog(createReadingDayCursor(semanticDatabase), (line) =>
+    log.info({ ...line }, 'source-reading-day'),
+  ),
+  laneSeats: new LaneSeats(createLaneSeatsCursor(semanticDatabase)),
   // B756: где стоит выборка hh.ru — соединение, тело или цикл событий процесса.
   onHhFetch: (event) => hhFetchSummary.record(event),
   ...(hhFetchInWorker ? { hhDirect: hhFetchInWorker.transport } : {}),
+  ...(textFetchInWorker ? { textFetchThread: textFetchInWorker } : {}),
   // HTTP ждёт запись на главном потоке: между транзакциями кластеров ему нужен зазор.
   clusterWritePause: pauseClusterWrite,
 });
-// Своё соединение для разметки смыслового индекса (B267 S2): короткие
-// транзакции порциями, WAL и busy_timeout как у остальных писателей пула.
-const semanticDatabase = new DatabaseSync(config.databasePath);
-semanticDatabase.exec('PRAGMA journal_mode = WAL;');
-// B649-3: a checkpoint that resets the WAL truncates the file back to 256 MB (872 MB on 12.11).
-semanticDatabase.exec('PRAGMA journal_size_limit = 268435456;');
-applySqliteBusyTimeout(semanticDatabase);
 // B817: новое название и показ/скрытие вакансий по правкам админа; откат — OPENQAREER_COMPANY_CURATION_OFF=1.
 const curationJobs =
   process.env.OPENQAREER_COMPANY_CURATION_OFF === '1'
@@ -336,6 +427,7 @@ const worker = new MaintenanceWorker({
     semanticDatabase,
     (reason) => log.error({ reason }, 'title-grade-step-failed'),
     (stages) => log.info({ ...stages }, 'title-parse-slow-step'),
+    rulesRevision(),
   ),
   ...(titleModelParser
     ? {
@@ -443,6 +535,7 @@ function shutdown(signal: string): Promise<void> {
       collection.abort();
       // Выборки в потоке получают отказ сразу: обход сохраняет курсор по прочитанному.
       void hhFetchInWorker?.close();
+      void textFetchInWorker?.close();
     },
     stopWorker: () => worker.stop(),
     startup: restoreInFlight,
@@ -452,8 +545,9 @@ function shutdown(signal: string): Promise<void> {
       linkedinPoolRepository?.close();
       composed.close();
     },
+    busyReads: busyHeavyReads,
     log,
-    exit: (code) => process.exit(code),
+    exit: (code) => leaveProcess(code, process),
   });
 }
 process.once('SIGINT', () => void shutdown('SIGINT'));
@@ -469,6 +563,7 @@ try {
   startEventLoopDelayLog(log, {
     onStall: (ms, cpuMs) => {
       recordStepStall(ms);
+      noteStall(ms);
       recordEventLoopStall(ms);
       void stallProfile.onStall(ms, cpuMs);
     },
@@ -477,7 +572,68 @@ try {
   // B761: что держит цикл — минута профиля процессора на старте и через 15 минут, дальше раз в час.
   startCpuProfileLog(log, { atStart: true });
   worker.start();
-  startDiskTelemetry(config.databasePath, log);
+  // B878: по умолчанию выключено; включает OPENQAREER_EXPIRED_PURGE=dry|on.
+  scheduleExpiredPurge(
+    semanticDatabase,
+    expiredPurgeMode(process.env.OPENQAREER_EXPIRED_PURGE),
+    log,
+    config.usersDatabase?.kind === 'postgres',
+  );
+  // B878: пережатие старых записей; включает OPENQAREER_POOL_REPACK=count|on.
+  schedulePoolRepack(semanticDatabase, poolRepackMode(process.env.OPENQAREER_POOL_REPACK), log);
+  // B891: признак «без текста» карточек каталога; включает OPENQAREER_HIDE_NO_TEXT=count|on.
+  scheduleCatalogTextScan(
+    semanticDatabase,
+    hideNoTextMode(process.env.OPENQAREER_HIDE_NO_TEXT),
+    log,
+  );
+  // B891: основную вакансию склейки сняли — карточка берёт текст у живой, а без живых отмечается.
+  stopJobs.push(scheduleCatalogTextRecords(semanticDatabase, composed.pool, log));
+  // B891: отмеченную закрываем, когда её страницы отвечают «нет»; по флагу.
+  scheduleDeadCardCloser(semanticDatabase, composed.pool, log);
+  // B891: очередь «текст нужен» для строк пула, записанных до неё; без неё обход их не видит.
+  scheduleTextNeedFill(semanticDatabase, log);
+  // B891: отметка «текста нет» для первых окон списков и ленты главной; страница читает только её.
+  scheduleFirstWindowMarks(
+    semanticDatabase,
+    createWalGate(),
+    () => readDiskCapacity(semanticDatabase.location() ?? undefined)?.walSizeMb ?? 0,
+    log,
+  );
+  // B897: адреса и карточки каталога для вакансий без английского слага; `off`/`count` — OPENQAREER_CATALOG_ADDRESS_FILL.
+  scheduleCatalogAddressFill(
+    semanticDatabase,
+    addressFillMode(process.env.OPENQAREER_CATALOG_ADDRESS_FILL),
+    log,
+  );
+  // B878: вакансии, снятые по ложному HEAD; без OPENQAREER_HEAD_RECHECK=on только счёт.
+  scheduleHeadRecheck(
+    semanticDatabase,
+    headRecheckMode(process.env.OPENQAREER_HEAD_RECHECK),
+    {
+      readBoard: (sourceId) => composed.engine.readBoardIds(sourceId),
+      probe: createHttpLinkProbe(),
+      reopen: (ids) => composed.engine.reopenFalselyGone(ids),
+    },
+    log,
+  );
+  // B878: разовый возврат вакансий Workday, подтверждённых открытыми.
+  scheduleWorkdayRestore(semanticDatabase, {
+    entries: WORKDAY_RESTORE,
+    restore: (id, url) => composed.engine.restoreWithUrl(id, url),
+    log: (event) => console.info(JSON.stringify(event)),
+  });
+  // B878: порог 15 и 8 ГБ свободных — сообщение владельцу, раз в сутки.
+  startDiskTelemetry(
+    config.databasePath,
+    log,
+    undefined,
+    createDiskSpaceAlert({
+      database: semanticDatabase,
+      log,
+      notify: (text) => notifyOwner(config, text),
+    }),
+  );
   // B752: разбиение склеенных кластеров — только по флагу и не в такте старта.
   const clusterSplitConfig = readClusterSplitConfig(process.env);
   if (clusterSplitConfig.enabled) {
@@ -495,14 +651,32 @@ try {
     }, CLUSTER_SPLIT_START_DELAY_MS);
   }
   // B843: IP входа живёт не дольше сессии.
-  stopJobs.push(scheduleSessionPurge(semanticDatabase, log));
+  // B859: при флаге базы пользователей уборка идёт в PostgreSQL, иначе в SQLite.
+  const usersPool = usersPostgresPoolFor(config);
+  stopJobs.push(
+    scheduleSessionPurge(
+      usersPool ? postgresSessionPurge(usersPool) : sqliteSessionPurge(semanticDatabase),
+      log,
+    ),
+  );
   // B535: landing numbers are counted here, never on the web server's event loop.
+  // B916: задание, не завершавшееся дольше двух сроков, — в журнал и владельцу, раз в сутки.
+  stopJobs.push(
+    scheduleOverdueAlert({
+      database: semanticDatabase,
+      log,
+      notify: (text) => notifyOwner(config, text),
+    }),
+  );
+  // B916: тяжёлые задания ниже читают диск по одному, начиная через 2 минуты после старта.
+  openHeavyLane();
   stopJobs.push(scheduleLandingStatsJob(semanticDatabase, log));
   // CPO 27.10: курсы ЦБ для фильтра «Зарплата», раз в сутки, наружу ходит только этот процесс.
   stopJobs.push(scheduleCurrencyRatesJob(semanticDatabase, log));
   stopSalaryMarketSnapshots = scheduleSalaryMarketSnapshots(semanticDatabase, log);
   // Sitemap files: the listings query groups the whole catalog, so it runs here too.
   stopJobs.push(scheduleCatalogSitemapJob(semanticDatabase, log, config));
+  stopJobs.push(schedulePermanentIndexNow(semanticDatabase, log));
   // 11.11: 2 000 random sitemap addresses a day by the same rules as verify-sitemap.
   stopJobs.push(scheduleSitemapHealth(semanticDatabase, log, config));
   // 04.11: listings with impressions in Google keep `index` below their threshold.
@@ -530,12 +704,28 @@ try {
   stopJobs.push(scheduleRemoteScopeBackfill(semanticDatabase, log));
   // B866: период в подписях зарплаты для строк, записанных до него; пачками, с курсором.
   stopJobs.push(scheduleSalaryLabelBackfill(semanticDatabase, log));
+  // B889: формат работы и месячная зарплата строк каталога; малыми пачками, под сторожами WAL и диска.
+  stopJobs.push(scheduleCatalogFacets(semanticDatabase, log));
+  // Города-тёзки: раздел места у прежних строк каталога; пачками, с курсором.
+  stopJobs.push(scheduleCatalogPlaceBackfill(semanticDatabase, log));
+  // B889: дата публикации из будущего в готовых строках каталога опускается до последнего наблюдения.
+  stopJobs.push(scheduleCatalogFuturePublished(semanticDatabase, log));
   // B803: открытая статистика заработков, раз в неделю.
   stopJobs.push(scheduleOpenStatisticsJob(semanticDatabase, log));
-  // B725: покрывающий индекс подбора — один раз, вне старта веб-процесса.
-  stopJobs.push(scheduleSemanticCoverIndex(semanticDatabase, log));
+  // B878: два индекса, повторяющие соседние, — один раз, с прогревом.
+  stopJobs.push(scheduleDuplicateIndexDrop(semanticDatabase, log));
   // B702: узкая таблица фактов подбора — переносится порциями, один раз.
   stopJobs.push(scheduleMatchFacts(semanticDatabase, log));
+  // B878: строки подбора — в короткую таблицу; включает OPENQAREER_MATCH_ROW_MOVE=on|back.
+  stopJobs.push(
+    scheduleMatchRowMove(
+      semanticDatabase,
+      matchRowMoveMode(process.env.OPENQAREER_MATCH_ROW_MOVE),
+      log,
+    ),
+  );
+  // B879: города склеек — изменившиеся и один раз старые.
+  stopJobs.push(scheduleCityPlaces(semanticDatabase, log));
   // B840: счётчики пула по источникам: триггеры, порционное заполнение и ночная сверка.
   stopJobs.push(schedulePoolCounts(semanticDatabase, log));
   // B627 / B643-9: домен, карьеры и ATS без модели (решение владельца 11.11), ≤480 компаний в сутки.

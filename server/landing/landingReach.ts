@@ -2,18 +2,22 @@
  * B648 (owner, 12.11): the hero feed names the employer and the reach of the
  * catalog instead of the aggregators. Runs in the maintenance reading only.
  *
+ * B890 (owner, 20.12): one snapshot for every vacancy number of the site. Every
+ * count below uses the same rule: an open vacancy is a row of `catalog_entries`
+ * that `PUBLIC_CATALOG_ENTRY` accepts, i.e. one the catalog can show.
+ *
  * Measured on prod 12.11: distinct companies of the active catalog 4.5 s,
- * active sources from `vacancy_source_state` 0.8 s (a distinct count over the
- * pool index took 40 s, so it is not used), cards of the last day 1 ms.
+ * active sources from `vacancy_source_state` 10 s on 20.12 (a distinct count
+ * over the pool index took 40 s, so it is not used). Maintenance only.
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { isNamedEmployer } from '../../shared/employerLabel';
 import type { LandingReach } from '../../shared/landingStats';
 import { publicEmployerName } from '../../shared/privateEmployer';
-import { confirmsLiveness } from '../vacancies/poolLiveness';
+import { PUBLIC_CATALOG_ENTRY } from '../vacancies/publicCatalogEntry';
+import { hideNoTextMode, type HideNoTextMode } from '../vacancies/catalogTextHidden';
 
 const DAY_MS = 86_400_000;
-
 export interface FeedPlaceRow {
   readonly company: string | null;
   readonly location: string | null;
@@ -81,28 +85,94 @@ function tableExists(database: DatabaseSync, name: string): boolean {
   );
 }
 
-function countCareerSites(database: DatabaseSync): number {
+/**
+ * Sources: every feed we collect vacancies from by company that still holds an
+ * open vacancy: employer career sites, ATS boards and aggregators alike
+ * (`vacancy_source_state.items_active_total > 0`).
+ */
+function countSources(database: DatabaseSync): number {
   if (!tableExists(database, 'vacancy_source_state')) return 0;
-  const rows = database
-    .prepare('SELECT source_id FROM vacancy_source_state WHERE items_active_total > 0')
-    .all() as { source_id: string }[];
-  return rows.filter((row) => confirmsLiveness(row.source_id)).length;
+  const row = database
+    .prepare('SELECT count(*) AS n FROM vacancy_source_state WHERE items_active_total > 0')
+    .get() as { n: number };
+  return Number(row.n);
 }
 
-/** Companies, career sites and new cards; absent until the catalog is projected. */
-export function readLandingReach(database: DatabaseSync, now: Date): LandingReach | undefined {
-  if (!tableExists(database, 'catalog_entries')) return undefined;
-  const catalog = database
+export interface VacancyCounts {
+  readonly open: number;
+  readonly remote: number;
+  readonly reach: LandingReach;
+}
+
+/**
+ * B927: «за сутки» — открытые вакансии, опубликованные за последние 24 часа. Дата в будущем
+ * не считается. То же число показывают лента главной и отчёт о рынке.
+ */
+function countNew(database: DatabaseSync, nowMs: number, hide: boolean): number {
+  const visible = hide
+    ? 'AND NOT EXISTS (SELECT 1 FROM catalog_text_hidden h WHERE h.cluster_id = catalog_entries.cluster_id)'
+    : '';
+  const row = database
     .prepare(
-      `SELECT count(DISTINCT company) AS companies,
-              (SELECT count(*) FROM catalog_entries
-                WHERE status = 'active' AND published_ms > ?) AS fresh
-       FROM catalog_entries WHERE status = 'active'`,
+      `SELECT count(*) AS n FROM catalog_entries
+        WHERE ${PUBLIC_CATALOG_ENTRY} ${visible} AND published_ms > ? AND published_ms <= ?`,
     )
-    .get(now.getTime() - DAY_MS) as { companies: number; fresh: number };
+    .get(nowMs - DAY_MS, nowMs) as { n: number };
+  return Number(row.n);
+}
+
+interface CatalogCounts {
+  readonly open: number;
+  readonly remote: number;
+  readonly companies: number;
+}
+
+/**
+ * Один проход по каталогу для всех трёх чисел. При `on` скрытые отсекает
+ * анти-соединение по первичному ключу таблицы скрытых; второго прохода нет:
+ * на проде и один проход с DISTINCT тяжёл (>170 с 20.12), два недопустимы.
+ */
+function countCatalog(database: DatabaseSync, mode: HideNoTextMode): CatalogCounts {
+  const hide = mode === 'on' && tableExists(database, 'catalog_text_hidden');
+  const join = hide ? 'LEFT JOIN catalog_text_hidden h ON h.cluster_id = e.cluster_id' : '';
+  const visible = hide ? 'AND h.cluster_id IS NULL' : '';
+  return database
+    .prepare(
+      `SELECT count(*) AS open, coalesce(sum(e.is_remote = 1), 0) AS remote,
+              count(DISTINCT e.company) AS companies
+         FROM catalog_entries e ${join}
+        WHERE ${PUBLIC_CATALOG_ENTRY} ${visible}`,
+    )
+    .get() as unknown as CatalogCounts;
+}
+
+/** B927: one number of `readVacancyCounts`, cheap enough to be read on its own. */
+export function readNewToday(
+  database: DatabaseSync,
+  now: Date,
+  mode: HideNoTextMode = hideNoTextMode(process.env.OPENQAREER_HIDE_NO_TEXT),
+): number | undefined {
+  if (!tableExists(database, 'catalog_entries')) return undefined;
+  const hide = mode === 'on' && tableExists(database, 'catalog_text_hidden');
+  return countNew(database, now.getTime(), hide);
+}
+
+/** Open vacancies, remote ones, companies, sources and new cards; absent until the catalog is projected. */
+export function readVacancyCounts(
+  database: DatabaseSync,
+  now: Date,
+  mode: HideNoTextMode = hideNoTextMode(process.env.OPENQAREER_HIDE_NO_TEXT),
+): VacancyCounts | undefined {
+  if (!tableExists(database, 'catalog_entries')) return undefined;
+  const catalog = countCatalog(database, mode);
+  const hide = mode === 'on' && tableExists(database, 'catalog_text_hidden');
   return {
-    companies: Number(catalog.companies),
-    careerSites: countCareerSites(database),
-    newToday: Number(catalog.fresh),
+    open: Number(catalog.open),
+    remote: Number(catalog.remote),
+    reach: {
+      companies: Number(catalog.companies),
+      sources: countSources(database),
+      newToday: countNew(database, now.getTime(), hide),
+    },
   };
 }

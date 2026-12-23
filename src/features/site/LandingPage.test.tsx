@@ -22,10 +22,13 @@ const admin = { ...candidate, role: 'admin' } as unknown as AuthUser;
 
 const FEED_STATS: LandingStats = {
   ...LANDING_STATS_SNAPSHOT,
-  reach: { companies: 67_726, careerSites: 13_514, newToday: 5_976 },
+  activeCount: 712_000,
+  sourceCount: 324,
+  remoteCount: 155_319,
+  reach: { companies: 67_726, sources: 13_514, newToday: 5_976 },
   feed: Array.from({ length: 12 }, (_, index) => ({
     title: `Бухгалтер ${index}`,
-    salary: '120–140 тыс. ₽ в месяц',
+    salary: '120 000 — 140 000 ₽ в месяц',
     meta: 'Офис · Москва · Сбер',
     href: `/vacancies/job/accountant-${index}`,
   })),
@@ -38,10 +41,14 @@ function render(session?: AuthUser | null, stats: LandingStats = FEED_STATS) {
 describe('LandingPage (B569, mockup 01-home)', () => {
   it('leads with the approved hero, lead and both actions', () => {
     const html = render();
-    expect(html).toContain('Выберите роль. <span>Остальное подготовим\u00a0мы</span>');
+    expect(html).toContain(
+      'Выберите вакансию. <br/><span>Отклик уйдёт в\u00a0одно\u00a0нажатие</span>',
+    );
     expect(html).toContain('Не ищите работу. Выбирайте');
     expect(html).toContain('Загрузите резюме или расскажите о себе');
-    expect(html).toMatch(/href="\/signup\?from=home" class="btn primary lg ps-guest">Найти роль</u);
+    expect(html).toMatch(
+      /href="\/signup\?from=home" class="btn primary lg ps-guest">Загрузить резюме бесплатно</u,
+    );
     expect(html).toMatch(/href="\/app" class="btn primary lg ps-member">Открыть кабинет</u);
     expect(html).toContain('<a href="/vacancies">свежие вакансии</a>');
     expect(html).toContain('Скачать для');
@@ -50,9 +57,23 @@ describe('LandingPage (B569, mockup 01-home)', () => {
     expect(html.match(/class="macbadge"/gu)).toHaveLength(2);
   });
 
-  it('has the six screens and the tools anchor', () => {
+  it('has seven blocks, download last before the footer, no blog block (B888)', () => {
     const html = render();
-    expect(html.match(/class="scr[ "]/gu)).toHaveLength(6);
+    const order = ['how', 'vacancies', 'tools', 'tariffs', 'faq', 'download'].map((id) =>
+      html.indexOf(`id="${id}"`),
+    );
+    expect(order.every((at) => at > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(html.indexOf('class="scr end"')).toBeLessThan(order[5] ?? 0);
+    expect(html).not.toContain('Открыты всем');
+    expect(html).not.toContain('id="blog"');
+    expect(html).not.toContain('Статьи о поиске работы');
+    expect(html).toContain('href="/vacancies/moscow/accountant"');
+  });
+
+  it('has the seven screens and the tools anchor', () => {
+    const html = render();
+    expect(html.match(/class="scr[ "]/gu)).toHaveLength(7);
     expect(html).not.toContain('Что умеет OpenQareer');
     expect(html).toContain('id="tools"');
     expect(html).toContain('Попробуйте без регистрации');
@@ -63,32 +84,45 @@ describe('LandingPage (B569, mockup 01-home)', () => {
 
   it('counts unique vacancies with a date, never the 1.1 million records', () => {
     const html = render();
-    expect(html).toContain('<b>712 тыс.</b> активных вакансий');
+    expect(html).toContain('<b>712\u00a0000</b> вакансий в каталоге');
+    expect(/<p class="count">.*?<\/p>/u.exec(html)?.[0]).not.toMatch(/компани|карьерн/iu);
     expect(html).not.toContain('обновлено');
     expect(html).not.toContain('1,1 млн');
   });
 
-  it('heads the feed with live reach chips, never with aggregators first (B648)', () => {
+  it('heads the feed with new vacancies per day and the source count, no companies (B887)', () => {
     const html = render();
-    const head = html.slice(html.indexOf('class="src"'), html.indexOf('class="card raised"'));
-    expect(head).toContain('67 тыс. компаний');
-    expect(head).toContain('13 тыс. карьерных сайтов');
-    expect(head).toContain('+5,9 тыс. за сутки');
-    expect(head).not.toMatch(/hh\.ru|LinkedIn|и ещё/u);
+    const head = html.slice(html.indexOf('class="card-h k"'), html.indexOf('class="rows k"'));
+    expect(head).toContain('<strong>5\u00a0976</strong> новых вакансий за сутки');
+    expect(head).toContain('<strong>13\u00a0514</strong> источников');
+    expect(head).not.toMatch(/компани|карьерн|hh\.ru|LinkedIn/iu);
   });
 
-  it('feeds five rows that link to public catalog cards, with a pause button', () => {
+  it('feeds five rows with a match button between the vacancy and a short salary', () => {
     const html = render();
-    expect(html.match(/<a href="\/vacancies\/job\/accountant-\d+">/gu)).toHaveLength(5);
+    expect(html.match(/<a class="v" href="\/vacancies\/job\/accountant-\d+">/gu)).toHaveLength(5);
+    expect(html.match(/class="fit"/gu)).toHaveLength(5);
+    expect(html).toContain('Узнать совпадение');
     expect(html).toContain('Бухгалтер 0');
     expect(html).toContain('Офис · Москва · Сбер');
+    expect(html).toContain('120–140 тыс. ₽<small>в месяц</small>');
     expect(html).toContain('aria-pressed="false">Пауза</button>');
+    // The button promises a calculation; no percent is invented for a guest.
+    expect(html).not.toMatch(/\d\s?%/u);
   });
 
   it('falls back to the snapshot rows, linked to the catalog, before the first reading', () => {
     const html = render(undefined, LANDING_STATS_SNAPSHOT);
     expect(html).toContain(LANDING_STATS_SNAPSHOT.vacancies[0]?.title);
-    expect(html).toContain('<a href="/vacancies">');
+    expect(html).toContain('<a class="v" href="/vacancies">');
+  });
+
+  it('without a live reading the lines carry no number at all (B890 rule)', () => {
+    const html = render(undefined, LANDING_STATS_SNAPSHOT);
+    expect(html).toContain('<b>Вакансии</b> с сайтов работодателей');
+    expect(html).not.toMatch(/<strong><\/strong> новых/u);
+    expect(html).not.toMatch(/\b0 (новых|источник)/u);
+    expect(html).not.toMatch(/712[\s\u00a0\u202f]?000/u);
   });
 
   it('prerenders tokens the server replaces, never a stale number', () => {
@@ -98,7 +132,10 @@ describe('LandingPage (B569, mockup 01-home)', () => {
     for (const token of [
       '%%OQ_ACTIVE%%',
       '%%OQ_F0_HREF%%',
-      '%%OQ_REACH_0%%',
+      '%%OQ_ACTIVE_WORD%%',
+      '%%OQ_FRESH%%',
+      '%%OQ_REACH_SOURCES%%',
+      '%%OQ_F0_AMOUNT%%',
       '%%OQ_STATS_JSON%%',
     ]) {
       expect(html).toContain(token);
@@ -106,8 +143,9 @@ describe('LandingPage (B569, mockup 01-home)', () => {
     const served = applyLandingStats(html, FEED_STATS);
     expect(served).not.toContain('%%OQ_');
     expect(served).toContain('href="/vacancies/job/accountant-0"');
-    expect(served).toContain('712 тыс.');
-    expect(served).toContain('67 тыс. компаний');
+    expect(served).toContain('712 000');
+    expect(served).toContain('<strong>5\u00a0976</strong> новых вакансий за сутки');
+    expect(served).toContain('120–140 тыс. ₽<small>в месяц</small>');
   });
 
   it('shows the tariffs of tariffsData in order, Pro recommended first on a phone', () => {
@@ -127,7 +165,7 @@ describe('LandingPage (B569, mockup 01-home)', () => {
     const html = render();
     expect(html.match(/<details class="q">/gu)).toHaveLength(8);
     expect(html).toContain('href="/faq"');
-    expect(html).toContain('В приложении: подключение hh.ru и LinkedIn');
+    expect(html).toContain('В приложении: отклик в одно нажатие, подключение LinkedIn');
   });
 
   it('publishes one organization graph with offers and no FAQPage', () => {

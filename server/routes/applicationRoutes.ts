@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { currentTodayDecision, isTodayActionDeferred } from '../../shared/todayDecision';
 import { matchGeographyOf } from '../vacancies/matchGeography';
 import { buildTodayTeamSizeDecision } from '../domain/todayTeamSizeDecision';
@@ -565,7 +566,7 @@ const handleToday: Handler = async (deps, request, reply) => {
     return reply.code(409).send({
       error: {
         code: 'today_queue_changed',
-        message: 'Очередь изменилась. Обновите экран и попробуйте ещё раз.',
+        message: t('Очередь изменилась. Обновите экран и попробуйте ещё раз.'),
       },
     });
   }

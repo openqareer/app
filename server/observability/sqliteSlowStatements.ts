@@ -1,4 +1,5 @@
 import { DatabaseSync, StatementSync } from 'node:sqlite';
+import type { StatementTally } from './sqliteStatementTally';
 import { callerFrames } from './sqliteWriteHolds';
 
 /** Стоянку от секунды пишет проба цикла — тот же порог. */
@@ -30,13 +31,18 @@ function sqlHead(sql: string): string {
     .slice(0, SQL_HEAD_CHARS);
 }
 
-function slowReporter(onSlow: (statement: SlowStatement) => void, thresholdMs: number) {
+function slowReporter(
+  onSlow: (statement: SlowStatement) => void,
+  thresholdMs: number,
+  tally?: StatementTally,
+) {
   return function measured<T>(method: Method, sql: () => string, call: () => T): T {
     const startedAt = performance.now();
     try {
       return call();
     } finally {
       const ms = performance.now() - startedAt;
+      tally?.record(sql(), ms);
       if (ms >= thresholdMs) {
         onSlow({ ms: Math.round(ms), method, sql: sqlHead(sql()), frames: callerFrames() });
       }
@@ -52,12 +58,13 @@ function slowReporter(onSlow: (statement: SlowStatement) => void, thresholdMs: n
 export function watchSlowStatements(
   onSlow: (statement: SlowStatement) => void,
   thresholdMs: number = SLOW_STATEMENT_MS,
+  tally?: StatementTally,
 ): () => void {
   const statement = StatementSync.prototype;
   const database = DatabaseSync.prototype;
   const { run, get, all, iterate } = statement;
   const { exec } = database;
-  const measured = slowReporter(onSlow, thresholdMs);
+  const measured = slowReporter(onSlow, thresholdMs, tally);
   const timed = (method: Method, original: unknown) =>
     function (this: StatementSync, ...args: unknown[]) {
       return measured(

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useMockupLayout } from '../companies/useMockupLayout';
 import { Button, Dialog, Icon, useToast } from '../kit';
@@ -10,7 +11,7 @@ export function CompanyAbout({ facts }: { readonly facts: CompanyFacts }) {
     <section className="mod" aria-labelledby="co-title">
       <div className="lead-head">
         <h2 className="mod-title" id="co-title">
-          Что известно о компании
+          {t('Что известно о компании')}
         </h2>
       </div>
       {facts.rows.length > 0 ? (
@@ -23,7 +24,7 @@ export function CompanyAbout({ facts }: { readonly facts: CompanyFacts }) {
           ))}
         </dl>
       ) : (
-        <p className="row-sub">О компании на платформе пока нет данных.</p>
+        <p className="row-sub">{t('Данных о компании нет.')}</p>
       )}
     </section>
   );
@@ -63,7 +64,7 @@ async function copyText(text: string): Promise<boolean> {
 
 async function copyMemo(memo: Memo): Promise<string> {
   const copied = await copyText(memoText(memo));
-  return copied ? 'Памятка скопирована' : 'Не удалось скопировать';
+  return copied ? t('Памятка скопирована') : t('Не удалось скопировать');
 }
 
 /** 390 (макет g24, «Памятка»): лист открывается карточкой в потоке, а не окном. */
@@ -76,13 +77,13 @@ export function MemoCard({ memo }: { readonly memo: Memo }) {
   return (
     <section ref={card} className="mod iv-memo" aria-labelledby="memo-title">
       <h3 className="mod-title iv-memo-title" id="memo-title">
-        Памятка к интервью
+        {t('Памятка к интервью')}
       </h3>
       <MemoBody memo={{ ...memo, meta: [memo.title, ...memo.meta] }} />
       <div className="actions">
         <Button onClick={() => void copyMemo(memo).then(setResult)}>
           <Icon name="copy" />
-          Скопировать
+          {t('Скопировать')}
         </Button>
       </div>
       {result ? (
@@ -112,7 +113,7 @@ export function MemoLink(props: {
         aria-expanded={narrow ? open : undefined}
         onClick={() => props.onOpen(narrow ? !open : true)}
       >
-        Памятка к интервью
+        {t('Памятка к интервью')}
       </button>
       {narrow ? null : (
         <Dialog
@@ -122,7 +123,7 @@ export function MemoLink(props: {
           footer={
             <Button variant="primary" onClick={() => void copy()}>
               <Icon name="copy" />
-              Скопировать
+              {t('Скопировать')}
             </Button>
           }
         >

@@ -1,8 +1,12 @@
+import type { InterfaceLanguage } from '../../shared/i18n/language';
 import type { DatabaseSync } from 'node:sqlite';
+import { writeBriefly } from '../data/sqliteBriefLock';
+import { BACKGROUND_BUSY_RETRY_MS, retryOnSqliteBusy } from '../data/sqliteBusyRetry';
 import type {
   AccountOpsStore,
   AuditWrite,
   CandidateContact,
+  CandidateLanguageChoice,
   ConsentWrite,
   ProfileWrite,
   RevokeSessionResult,
@@ -15,6 +19,8 @@ import {
   purgeExpiredRetention,
   recordLegalConsent,
   stampContractEnd,
+  stampContractEndByCandidate,
+  clearContractEndByCandidate,
   type LegalConsentRecord,
   type RetentionSweepResult,
 } from './legalConsentStore';
@@ -87,6 +93,12 @@ export class SqliteAccountOpsStore implements AccountOpsStore {
       );
   }
 
+  async saveInterfaceLanguage(userId: string, language: InterfaceLanguage, now: string): Promise<void> {
+    this.database
+      .prepare('UPDATE users SET interface_language = ?, updated_at = ? WHERE id = ?')
+      .run(language, now, userId);
+  }
+
   async revokeOtherSessions(userId: string, keepTokenHash: string): Promise<number> {
     const result = this.database
       .prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?')
@@ -110,6 +122,16 @@ export class SqliteAccountOpsStore implements AccountOpsStore {
       )
       .get(candidateId) as { timezone: string | null } | undefined;
     return row?.timezone ?? null;
+  }
+
+  async candidateLanguage(candidateId: string): Promise<CandidateLanguageChoice | null> {
+    const row = this.database
+      .prepare(
+        `SELECT username, interface_language AS "interfaceLanguage" FROM users
+         WHERE candidate_id = ? AND role = 'candidate' ORDER BY created_at DESC LIMIT 1`,
+      )
+      .get(candidateId) as unknown as CandidateLanguageChoice | undefined;
+    return row ? { ...row } : null;
   }
 
   async candidateContact(candidateId: string): Promise<CandidateContact | null> {
@@ -136,11 +158,23 @@ export class SqliteAccountOpsStore implements AccountOpsStore {
     stampContractEnd(this.database, userId, endedAt);
   }
 
+  async stampContractEndByCandidate(candidateId: string, endedAt: string): Promise<void> {
+    stampContractEndByCandidate(this.database, candidateId, endedAt);
+  }
+
+  async clearContractEndByCandidate(candidateId: string): Promise<void> {
+    clearContractEndByCandidate(this.database, candidateId);
+  }
+
   async recordAudit(entry: AuditWrite): Promise<void> {
     recordAdminAudit(this.database, entry);
   }
 
   async purgeExpiredRetention(now: string, limit: number): Promise<RetentionSweepResult> {
-    return purgeExpiredRetention(this.database, now, limit);
+    // Уборка стартует вместе с вебом, пока обслуживание пишет: ждём вне потока (B702).
+    return retryOnSqliteBusy(
+      () => writeBriefly(this.database, () => purgeExpiredRetention(this.database, now, limit)),
+      { delaysMs: BACKGROUND_BUSY_RETRY_MS },
+    );
   }
 }

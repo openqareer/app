@@ -1,3 +1,5 @@
+import { t } from '../../../../shared/i18n/t';
+import { rich } from '../../i18n/rich';
 import {
   useCallback,
   useContext,
@@ -42,6 +44,7 @@ import {
   type FormReadiness,
 } from './model/formModel';
 import { missingRequiredLine } from './model/phoneTexts';
+import { shownQuestionText } from './model/standardQuestion';
 
 type Mark =
   { readonly kind: 'idle' | 'busy' | 'done' } | { readonly kind: 'error'; readonly text: string };
@@ -162,7 +165,7 @@ export function useQuestionnaire(vacancyId: string): QuestionnaireState {
         .then(() => saveQuestionnaireAnswers(vacancyId, answersOf(next)))
         .then(() => setSaveError(null))
         .catch((reason: unknown) =>
-          setSaveError(apiErrorMessage(reason, 'Ответы не сохранились. Повторите.')),
+          setSaveError(apiErrorMessage(reason, t('Ответы не сохранились. Повторите.'))),
         );
     },
     markSubmitted: () => {
@@ -170,7 +173,7 @@ export function useQuestionnaire(vacancyId: string): QuestionnaireState {
       markQuestionnaireSubmitted(vacancyId)
         .then(() => setSubmitted({ kind: 'done' }))
         .catch((reason: unknown) =>
-          setSubmitted({ kind: 'error', text: apiErrorMessage(reason, 'Отметка не сохранилась.') }),
+          setSubmitted({ kind: 'error', text: apiErrorMessage(reason, t('Отметка не сохранилась.')) }),
         );
     },
     ...formTakers(vacancyId, queue, replaceData),
@@ -201,7 +204,7 @@ function AnswerField({ fieldId, question, value, state, invalid, hint }: AnswerF
   }
   const shared = {
     id: fieldId,
-    placeholder: hint ?? 'Ваш ответ',
+    placeholder: hint ?? t('Ваш ответ'),
     maxLength: QUESTIONNAIRE_ANSWER_MAX_LENGTH,
     value,
     'aria-invalid': invalid || undefined,
@@ -232,22 +235,22 @@ function Question({ question, suggestion, hint, state, rejected }: QuestionProps
   const value = answerOf(state.draft, question.id);
   const badNumber = isBadNumber(question, value);
   const invalid = badNumber || rejected?.answers.get(question.id) === value;
-  const problem = badNumber ? numberRule(question) : `${rejected?.host ?? ''} не принял ответ`;
+  const problem = badNumber ? numberRule(question) : t('{host} не принял ответ', { host: rejected?.host ?? '' });
   return (
     <li className="qa">
       <div className="qa-q">
-        <span>{inline && question.required ? `${question.text} *` : question.text}</span>
+        <span>{inline && question.required ? `${shownQuestionText(question)} *` : shownQuestionText(question)}</span>
         {suggestion && value === suggestion.text ? (
-          <InfoTip label="Откуда ответ" text={`${suggestion.source}: ${suggestion.text}`} />
+          <InfoTip label={t('Откуда ответ')} text={`${suggestion.source}: ${suggestion.text}`} />
         ) : null}
-        {hint && !value.trim() ? <span className="tag part">нужно ответить</span> : null}
-        {question.required || inline ? null : <span className="tag src">необязательный</span>}
+        {hint && !value.trim() ? <span className="tag part">{t('нужно ответить')}</span> : null}
+        {question.required || inline ? null : <span className="tag src">{t('необязательный')}</span>}
       </div>
       <div className="field">
         {/* У вопроса с выбором название несёт сама группа вариантов. */}
         {isChoice(question) ? null : (
           <label className="vh" htmlFor={fieldId}>
-            {`Ваш ответ: ${question.text}`}
+            {t('Ваш ответ: {text}', { text: shownQuestionText(question) })}
           </label>
         )}
         <AnswerField
@@ -308,11 +311,11 @@ function FormActions({ form, ready, state, onSend, declined }: ActionsProps) {
   const toast = useToast();
   const copy = () => {
     state.save();
-    const failed = () => toast.show({ text: 'Не получилось скопировать' });
+    const failed = () => toast.show({ text: t('Не получилось скопировать') });
     try {
       void navigator.clipboard
         .writeText(copyText(form.questions, state.draft))
-        .then(() => toast.show({ text: 'Ответы скопированы' }))
+        .then(() => toast.show({ text: t('Ответы скопированы') }))
         .catch(failed);
     } catch {
       failed();
@@ -322,7 +325,7 @@ function FormActions({ form, ready, state, onSend, declined }: ActionsProps) {
     <>
       {!onSend ? (
         <Button variant="primary" icon="copy" disabled={ready.answered === 0} onClick={copy}>
-          Скопировать ответы
+          {t('Скопировать ответы')}
         </Button>
       ) : ready.nextRequired ? (
         <Button
@@ -331,7 +334,7 @@ function FormActions({ form, ready, state, onSend, declined }: ActionsProps) {
           onClick={() => focusField(`qa-${ready.nextRequired?.id}`)}
         >
           <span>
-            Ответьте<span className="qa-must"> на обязательные</span>
+            {t('Ответьте')}<span className="qa-must"> {t('на обязательные')}</span>
             {` · ${ready.missingRequired}`}
           </span>
         </Button>
@@ -343,7 +346,7 @@ function FormActions({ form, ready, state, onSend, declined }: ActionsProps) {
           disabled={Boolean(ready.nextRequired) || declined || state.submitted.kind === 'done'}
           onClick={onSend}
         >
-          Отправить отклик с анкетой
+          {t('Отправить отклик с анкетой')}
         </Button>
       ) : null}
     </>
@@ -354,7 +357,7 @@ function SiteLink({ form, onSend }: Pick<ActionsProps, 'form' | 'onSend'>) {
   if (!form.formUrl || onSend) return null;
   return (
     <a className="row-act" href={form.formUrl} target="_blank" rel="noopener noreferrer">
-      Анкета на сайте ↗
+      {t('Анкета на сайте ↗')}
     </a>
   );
 }
@@ -388,10 +391,10 @@ function SubmittedBlock({
   return (
     <section className="mod" aria-labelledby="qb-back">
       <h3 className="mod-title" id="qb-back">
-        {onHh ? 'Вернулись с hh.ru?' : 'Вернулись с сайта компании?'}
+        {onHh ? t('Вернулись с hh.ru?') : t('Вернулись с сайта компании?')}
       </h3>
       {mark.kind === 'done' ? (
-        <ResultLine text="Анкета отмечена как отправленная" />
+        <ResultLine text={t('Анкета отмечена как отправленная')} />
       ) : (
         <div className="actions">
           <Button
@@ -400,7 +403,7 @@ function SubmittedBlock({
             busy={mark.kind === 'busy'}
             onClick={state.markSubmitted}
           >
-            Анкета отправлена
+            {t('Анкета отправлена')}
           </Button>
         </div>
       )}
@@ -444,9 +447,11 @@ function FormSide(props: {
   readonly onSend: (() => void) | null;
 }) {
   return (
-    <aside className="qa-side" aria-label="Готовность анкеты">
+    <aside className="qa-side" aria-label={t('Готовность анкеты')}>
       <p className="qa-count">
-        <b className="num">{`${props.ready.answered} из ${props.ready.total}`}</b> готовы
+        {rich(t('<b>{answered} из {total}</b> готовы', { answered: props.ready.answered, total: props.ready.total }), {
+          b: (text) => <b className="num">{text}</b>,
+        })}
       </p>
       <SiteLink form={props.form} onSend={props.onSend} />
     </aside>

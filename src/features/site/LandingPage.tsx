@@ -1,15 +1,17 @@
 import React from 'react';
-import { ArrowRight, AppleLogo, WindowsLogo } from '@phosphor-icons/react';
+import { AppleLogo, ArrowRight, WindowsLogo } from '@phosphor-icons/react';
 import type { AuthUser } from '../coach/coachApi';
 import {
   LANDING_STATS_SCRIPT_ID,
   LANDING_STATS_SNAPSHOT,
-  LANDING_REACH_CHIPS,
   LANDING_TOKENS,
-  landingReachChips,
-  formatPoolCount,
+  landingCountHead,
+  landingCountWord,
   formatPoolDate,
   landingFeed,
+  landingFeedHead,
+  type LandingFeedHead,
+  type LandingFeedRow,
   type LandingStats,
 } from '../../../shared/landingStats';
 import {
@@ -24,6 +26,7 @@ import { preloadAuthPages } from './authPagesLoader';
 import { FaqAnswer, PublicFooter, PublicHeader } from './PublicSiteChrome';
 import { LandingFeed } from './LandingFeed';
 import { LandingTiers } from './LandingTiers';
+import { LandingVacancies } from './LandingVacancies';
 import { HOME_FAQ, HOME_TOOLS, HOW_STEPS } from './landingHomeContent';
 import { TOOL_ICONS } from './homeToolIcons';
 import { landingStructuredData } from './publicSiteStructuredData';
@@ -32,6 +35,7 @@ import { LANDING_TITLE } from './siteTitles';
 interface LandingPageProps {
   readonly session?: AuthUser | null;
   readonly onNavigate: (path: string) => void;
+  readonly onSessionChange?: (session: AuthUser | null) => void;
   /**
    * Pool numbers and the vacancy feed. The prerenderer passes tokens the
    * server replaces; in the browser the page reads the snapshot the server
@@ -40,7 +44,7 @@ interface LandingPageProps {
   readonly stats?: LandingStats;
 }
 
-export const LANDING_HERO_TITLE = 'Выберите роль. Остальное подготовим мы';
+export const LANDING_HERO_TITLE = 'Выберите вакансию. Отклик уйдёт в одно нажатие';
 
 /** Snapshot embedded by the server; the last approved reading otherwise. */
 export function readEmbeddedLandingStats(): LandingStats {
@@ -56,13 +60,19 @@ export function readEmbeddedLandingStats(): LandingStats {
   }
 }
 
+const TOKEN_HEAD: LandingFeedHead = {
+  fresh: LANDING_TOKENS.fresh,
+  freshWord: LANDING_TOKENS.freshWord,
+  sources: LANDING_TOKENS.reachSources,
+  sourcesWord: LANDING_TOKENS.reachSourcesWord,
+};
+
 function counts(stats: LandingStats) {
   const tokens = stats.activeCount < 0;
   return {
-    active: tokens ? LANDING_TOKENS.active : formatPoolCount(stats.activeCount),
-    reach: tokens
-      ? Array.from({ length: LANDING_REACH_CHIPS }, (_, index) => LANDING_TOKENS.reach(index))
-      : landingReachChips(stats),
+    active: tokens ? LANDING_TOKENS.active : landingCountHead(stats),
+    word: tokens ? LANDING_TOKENS.activeWord : landingCountWord(stats),
+    head: tokens ? TOKEN_HEAD : landingFeedHead(stats),
     date: tokens ? LANDING_TOKENS.date : formatPoolDate(stats.updatedAt),
     json: tokens ? LANDING_TOKENS.json : JSON.stringify(stats).replace(/</gu, '\\u003c'),
   };
@@ -95,45 +105,30 @@ function Cta({
 function SessionCta({
   onNavigate,
   label,
+  size = 'btn primary lg',
 }: {
   readonly onNavigate: Navigate;
   readonly label: string;
+  readonly size?: string;
 }) {
   return (
     <>
-      <Cta to="/signup?from=home" className="btn primary lg ps-guest" onNavigate={onNavigate}>
+      <Cta to="/signup?from=home" className={`${size} ps-guest`} onNavigate={onNavigate}>
         {label}
       </Cta>
-      <Cta to="/app" className="btn primary lg ps-member" onNavigate={onNavigate}>
+      <Cta to="/app" className={`${size} ps-member`} onNavigate={onNavigate}>
         Открыть кабинет
       </Cta>
     </>
   );
 }
 
-function AppBadges() {
-  return (
-    <>
-      <a className="macbadge" href={DESKTOP_DOWNLOAD_PATH} download>
-        <AppleLogo className="apl" weight="fill" aria-hidden="true" />
-        <span>
-          <small>Скачать для</small>macOS
-        </span>
-      </a>
-      <a className="macbadge" href={WINDOWS_DOWNLOAD_PATH} download>
-        <WindowsLogo className="apl" weight="fill" aria-hidden="true" />
-        <span>
-          <small>Скачать для</small>Windows
-        </span>
-      </a>
-    </>
-  );
-}
-
-function Count({ active, companies }: { readonly active: string; readonly companies: string }) {
+function Count({ active, word }: { readonly active: string; readonly word: string }) {
   return (
     <p className="count">
-      <b>{active}</b> активных вакансий · {companies}
+      {active ? <b>{active}</b> : null}
+      {active ? ' ' : ''}
+      {word}
     </p>
   );
 }
@@ -141,31 +136,85 @@ function Count({ active, companies }: { readonly active: string; readonly compan
 interface HeroProps {
   readonly stats: LandingStats;
   readonly onNavigate: Navigate;
+  readonly onSessionChange?: (session: AuthUser | null) => void;
 }
 
-function Hero({ stats, onNavigate }: HeroProps) {
+interface OpenMatch {
+  readonly job: LandingFeedRow;
+  readonly opener: HTMLElement;
+}
+
+const MatchDialog = React.lazy(() => import('./MatchDialog'));
+
+/** The feed and the sign-in window it opens (B887). */
+function HeroFeed({
+  pool,
+  head,
+  onNavigate,
+  onSessionChange,
+}: {
+  readonly pool: readonly LandingFeedRow[];
+  readonly head: LandingFeedHead;
+  readonly onNavigate: Navigate;
+  readonly onSessionChange?: (session: AuthUser | null) => void;
+}) {
+  const [match, setMatch] = React.useState<OpenMatch | null>(null);
+  const closeMatch = React.useCallback(() => setMatch(null), []);
+  const openMatch = (job: LandingFeedRow, opener: HTMLElement) => {
+    // A signed-in visitor needs no window: straight to the vacancy.
+    if (document.documentElement.hasAttribute('data-oq-signed-in')) {
+      onNavigate(job.href);
+      return;
+    }
+    preloadAuthPages();
+    setMatch({ job, opener });
+  };
+  return (
+    <>
+      <LandingFeed pool={pool} head={head} frozen={match !== null} onMatch={openMatch} />
+      {match ? (
+        <React.Suspense fallback={null}>
+          <MatchDialog
+            job={match.job}
+            opener={match.opener}
+            onClose={closeMatch}
+            onNavigate={onNavigate}
+            onSessionChange={onSessionChange}
+          />
+        </React.Suspense>
+      ) : null}
+    </>
+  );
+}
+
+function Hero({ stats, onNavigate, onSessionChange }: HeroProps) {
   const c = counts(stats);
-  const pool = landingFeed(stats);
   return (
     <section className="scr hero" aria-labelledby="hero-heading">
       <div className="wrap">
         <div>
           <span className="label">Не ищите работу. Выбирайте</span>
           <h1 id="hero-heading">
-            Выберите роль. <span>Остальное подготовим&nbsp;мы</span>
+            Выберите вакансию. <br />
+            <span>Отклик уйдёт в&nbsp;одно&nbsp;нажатие</span>
           </h1>
           <p className="lead">
-            Не знаете, кем работать или какую работу выбрать? Загрузите резюме или расскажите о
-            себе: покажем должности, на которые вы проходите, зарплаты по ним и{' '}
-            <a href="/vacancies">свежие вакансии</a> с процентом совпадения. Мы подготовим резюме
-            под вакансию и ATS, сопроводительное письмо и поможем подготовиться к собеседованию.
+            Загрузите резюме: ИИ покажет, кем вам работать и сколько там платят, найдёт{' '}
+            <a href="/vacancies">свежие вакансии</a> с процентом совпадения, сделает резюме, письмо
+            и ответы на анкету. Вы нажимаете один раз, и приложение для Mac или Windows отправляет
+            отклик.
           </p>
           <div className="cta">
-            <SessionCta onNavigate={onNavigate} label="Найти роль" />
+            <SessionCta onNavigate={onNavigate} label="Загрузить резюме бесплатно" />
           </div>
-          <Count active={c.active} companies={c.reach[0] ?? ''} />
+          <Count active={c.active} word={c.word} />
         </div>
-        <LandingFeed pool={pool} reach={c.reach} />
+        <HeroFeed
+          pool={landingFeed(stats)}
+          head={c.head}
+          onNavigate={onNavigate}
+          onSessionChange={onSessionChange}
+        />
       </div>
       <script
         type="application/json"
@@ -185,8 +234,8 @@ function How({ onNavigate }: { onNavigate: Navigate }) {
             <span className="label">Как это работает</span>
             <h2 id="how-heading">Пять шагов от резюме до оффера</h2>
             <p className="lead hide-m">
-              Вы загружаете резюме и выбираете вакансии, мы готовим материалы. Отправляете и
-              общаетесь с работодателем вы.
+              Вы выбираете вакансии, ИИ готовит резюме, письма и ответы на анкеты. Отклик уходит из
+              приложения в одно нажатие.
             </p>
           </div>
         </div>
@@ -219,7 +268,6 @@ function Tools() {
             <span className="label">Инструменты</span>
             <h2 id="tools-heading">Попробуйте без регистрации</h2>
           </div>
-          <p>Открыты всем. С профилем в OpenQareer они считают уже под вас.</p>
         </div>
         <div className="tools">
           {HOME_TOOLS.map((tool) => {
@@ -298,6 +346,25 @@ function Faq() {
   );
 }
 
+function AppBadges() {
+  return (
+    <>
+      <a className="macbadge" href={DESKTOP_DOWNLOAD_PATH} download>
+        <AppleLogo className="apl" weight="fill" aria-hidden="true" />
+        <span>
+          <small>Скачать для</small>macOS
+        </span>
+      </a>
+      <a className="macbadge" href={WINDOWS_DOWNLOAD_PATH} download>
+        <WindowsLogo className="apl" weight="fill" aria-hidden="true" />
+        <span>
+          <small>Скачать для</small>Windows
+        </span>
+      </a>
+    </>
+  );
+}
+
 function End({ onNavigate, appVersion }: { onNavigate: Navigate; appVersion: string | null }) {
   return (
     <section className="scr end" aria-labelledby="end-heading">
@@ -313,9 +380,7 @@ function End({ onNavigate, appVersion }: { onNavigate: Navigate; appVersion: str
           </div>
           <div className="getapp" id="download">
             <AppBadges />
-            <p>
-              В приложении: подключение hh.ru и LinkedIn, отклики, посты и комментарии в LinkedIn
-            </p>
+            <p>В приложении: отклик в одно нажатие, подключение LinkedIn, посты и комментарии</p>
             <AppVersionNote version={appVersion} />
           </div>
         </div>
@@ -324,7 +389,7 @@ function End({ onNavigate, appVersion }: { onNavigate: Navigate; appVersion: str
   );
 }
 
-export function LandingPage({ session, onNavigate, stats }: LandingPageProps) {
+export function LandingPage({ session, onNavigate, onSessionChange, stats }: LandingPageProps) {
   const [current] = React.useState<LandingStats>(() => stats ?? readEmbeddedLandingStats());
   const signedIn = Boolean(session);
   const appVersion = useDesktopRelease();
@@ -350,11 +415,17 @@ export function LandingPage({ session, onNavigate, stats }: LandingPageProps) {
         isAdmin={session?.role === 'admin'}
       />
       <main id="main" className="hm">
-        <Hero stats={current} onNavigate={onNavigate} />
+        <Hero stats={current} onNavigate={onNavigate} onSessionChange={onSessionChange} />
         <How onNavigate={onNavigate} />
+        <LandingVacancies
+          onNavigate={onNavigate}
+          signupLabel={
+            <SessionCta onNavigate={onNavigate} label="Загрузить резюме" size="btn primary" />
+          }
+        />
+        <Tools />
         <Tariffs />
         <Faq />
-        <Tools />
         <End onNavigate={onNavigate} appVersion={appVersion} />
       </main>
       <PublicFooter onNavigate={onNavigate} onLanding signedIn={signedIn} />

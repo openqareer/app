@@ -259,7 +259,7 @@ async function startCandidateCheckout(state: UpgradeActionState): Promise<void> 
   try {
     const created = await createCandidateCheckout({
       planId: state.selectedPlan,
-      autoRenew: state.autoRenew,
+      autoRenew: state.autoRenew && state.billing.summary?.recurringApproved === true,
       idempotencyKey: key,
     });
     state.setCheckout(created);

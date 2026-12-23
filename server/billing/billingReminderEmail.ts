@@ -1,5 +1,7 @@
+import { interfaceLocale, t } from '../../shared/i18n/t';
 import type { RenewalReminderSenderInput } from './renewalRunner';
 import type { ServerConfig } from '../config';
+import { formatTariffPrice } from '../../shared/tariffPrices';
 import { isValidTimezone } from '../../shared/timezoneUtils';
 
 const PLAN_NAMES = { basic: 'Standard', pro: 'Pro', max: 'Max' } as const;
@@ -9,23 +11,32 @@ export async function sendBillingRenewalReminder(
   reminder: RenewalReminderSenderInput,
   fetchImpl: typeof fetch = fetch,
 ): Promise<void> {
-  const formatter = new Intl.DateTimeFormat('ru-RU', {
+  const formatter = new Intl.DateTimeFormat(interfaceLocale(), {
     dateStyle: 'long',
     timeStyle: 'short',
     timeZone: isValidTimezone(reminder.timezone) ? reminder.timezone! : 'UTC',
   });
   const chargeAt = formatter.format(new Date(reminder.periodEnd));
-  const amount = new Intl.NumberFormat('ru-RU', {
-    style: 'currency',
-    currency: 'RUB',
-    maximumFractionDigits: 0,
-  }).format(reminder.amountKopecks / 100);
+  const amount =
+    reminder.currency === 'RUB'
+      ? new Intl.NumberFormat(interfaceLocale(), {
+          style: 'currency',
+          currency: 'RUB',
+          maximumFractionDigits: 0,
+        }).format(reminder.priceMinor / 100)
+      : formatTariffPrice(reminder.priceMinor, reminder.currency);
   const plan = PLAN_NAMES[reminder.planId];
   const text = [
-    'Здравствуйте.',
+    t('Здравствуйте.'),
     '',
-    `Списание за тариф ${plan} запланировано на ${chargeAt}. Сумма — ${amount}.`,
-    'Автопродление можно отключить в OpenQareer в разделе «Тарифы». При отмене доступ останется до конца оплаченного периода.',
+    t('Списание за тариф {plan} запланировано на {chargeAt}. Сумма — {amount}.', {
+      plan,
+      chargeAt,
+      amount,
+    }),
+    t(
+      'Автопродление можно отключить в OpenQareer в разделе «Тарифы». При отмене доступ останется до конца оплаченного периода.',
+    ),
   ].join('\n');
   const response = await fetchImpl('https://api.resend.com/emails', {
     method: 'POST',
@@ -36,7 +47,7 @@ export async function sendBillingRenewalReminder(
     body: JSON.stringify({
       from: emailConfig.from,
       to: [reminder.email],
-      subject: `Списание за тариф ${plan} ${chargeAt}`,
+      subject: t('Списание за тариф {plan} {chargeAt}', { plan, chargeAt }),
       text,
     }),
     signal: AbortSignal.timeout(10_000),

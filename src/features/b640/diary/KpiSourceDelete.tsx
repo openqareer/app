@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import type { CareerDiaryKpiImport } from '../../../../shared/careerDiaryKpi';
 import { Button } from '../kit/Button';
@@ -5,7 +6,7 @@ import { Dialog } from '../kit/Dialog';
 import { StatusLine } from '../kit/ResultLine';
 import { deleteKpiSource } from './diaryApi';
 
-const WHAT = { text: 'текст', table: 'файл', photo: 'фото' } as const;
+const WHAT = { text: t('текст'), table: t('файл'), photo: t('фото') } as const;
 
 /** Удаление загруженного исходника по запросу кандидата; черновик и цели остаются. */
 export function KpiSourceDelete({ draft }: { readonly draft: CareerDiaryKpiImport }) {
@@ -14,7 +15,7 @@ export function KpiSourceDelete({ draft }: { readonly draft: CareerDiaryKpiImpor
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const what = WHAT[draft.sourceKind];
-  if (removed) return <StatusLine state="ok" text={`Загруженный ${what} удалён`} />;
+  if (removed) return <StatusLine state="ok" text={t('Загруженный {what} удалён', { what })} />;
   // Хранить нечего — ни ссылки, ни сообщения об удалении, которого не было.
   if (!draft.sourceStored) return null;
   async function remove() {
@@ -33,26 +34,26 @@ export function KpiSourceDelete({ draft }: { readonly draft: CareerDiaryKpiImpor
   const footer = (
     <>
       <Button variant="primary" icon="trash" busy={busy} onClick={() => void remove()}>
-        Удалить
+        {t('Удалить')}
       </Button>
-      <Button onClick={() => setOpen(false)}>Отмена</Button>
+      <Button onClick={() => setOpen(false)}>{t('Отмена')}</Button>
     </>
   );
   return (
     <>
       <p className="kd-file">
         <button className="row-act" type="button" onClick={() => setOpen(true)}>
-          {`Удалить загруженный ${what}`}
+          {t('Удалить загруженный {what}', { what })}
         </button>
       </p>
       <Dialog
         open={open}
         onClose={() => setOpen(false)}
-        title={`Удалить загруженный ${what}?`}
+        title={t('Удалить загруженный {what}?', { what })}
         footer={footer}
       >
-        <p>Строки на проверке и принятые цели останутся.</p>
-        {failed ? <StatusLine state="err" text="Не удалилось" /> : null}
+        <p>{t('Строки на проверке и принятые цели останутся.')}</p>
+        {failed ? <StatusLine state="err" text={t('Не удалилось')} /> : null}
       </Dialog>
     </>
   );

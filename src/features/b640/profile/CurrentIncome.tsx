@@ -1,10 +1,11 @@
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import { useCallback, useState } from 'react';
 import { apiErrorMessage } from '../../coach/apiClient';
 import { Icon } from '../kit';
 import { useLoad } from '../today/useLoad';
 import { getIncome, incomeAmount, saveIncome } from './profileExtrasApi';
 
-const RUBLES = new Intl.NumberFormat('ru-RU');
+const RUBLES = new Intl.NumberFormat(interfaceLocale());
 
 /**
  * «Доход сейчас» на 390 — поле формы нынешнего места (на обзоре по макету B821 его нет).
@@ -43,7 +44,7 @@ export function useCurrentIncome(enabled: boolean) {
       await saveIncome({ current: amount, expected: stored.expected });
       return true;
     } catch (reason) {
-      setError(apiErrorMessage(reason, 'Не удалось сохранить. Нажмите ещё раз.'));
+      setError(apiErrorMessage(reason, t('Не удалось сохранить. Нажмите ещё раз.')));
       return false;
     } finally {
       setBusy(false);
@@ -57,7 +58,7 @@ export function IncomeField({ income }: { readonly income: ReturnType<typeof use
   if (!income.shown) return null;
   return (
     <div className="pf-f">
-      <label htmlFor="inc-now">Доход сейчас, ₽ в месяц на руки</label>
+      <label htmlFor="inc-now">{t('Доход сейчас, ₽ в месяц на руки')}</label>
       <input
         id="inc-now"
         type="text"
@@ -71,7 +72,7 @@ export function IncomeField({ income }: { readonly income: ReturnType<typeof use
       {income.invalid ? (
         <small className="is-err" id="inc-now-e">
           <Icon name="warn" />
-          Только число
+          {t('Только число')}
         </small>
       ) : null}
     </div>

@@ -1,6 +1,6 @@
+import { t } from '../../shared/i18n/t';
 import { createHash, randomUUID } from 'node:crypto';
 import type { CandidateIdentity } from '../data/candidateStore';
-import { forgetMemberNetwork } from './networkIndexFeed';
 import {
   connectNativeOnly,
   isProfileImportOff,
@@ -8,7 +8,7 @@ import {
   type NativeImportMode,
 } from './nativeImportMode';
 import { materializeManualResumeEvidence } from './manualResumeEvidence';
-import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
   buildMemoryPage,
@@ -47,6 +47,7 @@ import { registerCandidateDocumentRoutes } from './candidateDocumentRoutes';
 import { registerCandidateResumeVersionRoutes } from './candidateResumeVersionRoutes';
 import { rebuildCampaignRoles } from '../vacancies/rebuildCampaignRoles';
 import { resumeStructurerForRequest } from './resumeLlmAccess';
+import { partialReadRefusal } from './partialResumeRead';
 import { readForImport, readResume } from './resumeImportReading';
 import { parseResumeContent } from '../../src/features/workspace/resumeParser';
 import { containsPdn, redactPdn } from '../../shared/pdnRedaction';
@@ -55,6 +56,7 @@ import type { CandidateStore, CommittedResumeImport, ResumeReaderProvenance } fr
 import { modelReaderProvenance, rulesReaderProvenance } from '../domain/resumeReaderProvenance';
 import { importReviewState, type ImportReviewState } from '../domain/resumeImportReview';
 import type { RouteDeps } from './deps';
+import { exportIdentityFromPostgres, purgeCandidateAccount } from './candidateAccountData';
 import { nativeSourceConnectionView } from '../connectors/nativeSourceConnection';
 import {
   authenticateCandidate,
@@ -64,13 +66,8 @@ import {
   sendError,
   withDeps,
 } from './helpers';
-import { cancelFootprintRunForCandidate } from '../osint/candidateFootprintWorker';
-import {
-  notificationRepositoryFor,
-  recordImportCompletedNotification,
-} from './notificationRepositoryAccess';
+import { recordImportCompletedNotification } from './notificationRepositoryAccess';
 import { registerNotificationRoutes } from './notificationRoutes';
-import { forgetOwnVacancies } from '../vacancies/ownVacancy/ownVacancyStore';
 import {
   assessmentIdSchema,
   candidateCreateSchema,
@@ -303,27 +300,6 @@ function messageThread(company?: string, vacancy?: string) {
   return company ? { kind: 'company' as const, id: company } : undefined;
 }
 
-/**
- * Стирает данные кандидата. Зовут немедленное удаление и (B689) обход
- * отсроченных удалений, у которого нет запроса, — поэтому журнал передаётся.
- */
-export function purgeCandidateAccount(deps: RouteDeps, candidateId: string, log: FastifyBaseLogger): void {
-  const { candidateStore, candidateReputationRepo, recruiterContactsRepo } = deps;
-  cancelFootprintRunForCandidate(candidateId);
-  deps.capabilityConsentStore?.deleteForCandidate(candidateId);
-  forgetMemberNetwork(deps, candidateId, log);
-  notificationRepositoryFor(deps).deleteByCandidate(candidateId);
-  candidateReputationRepo?.deleteFootprintAuditsByCandidateId(candidateId);
-  candidateReputationRepo?.deleteAuditsByCandidateId(candidateId);
-  forgetOwnVacancies(deps, candidateId);
-  deps.vacancyMechanics?.deleteCandidate(candidateId);
-  deps.multiSourceEngine.forgetHhTextRoleTarget(candidateId);
-  candidateStore.deleteCandidate(candidateId);
-  recruiterContactsRepo?.deleteContactsByCandidateId(candidateId);
-  recruiterContactsRepo?.deleteJobsByCandidateId(candidateId);
-  deps.accountDeletionStore?.remove(candidateId);
-}
-
 const handleDeleteCandidate: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
@@ -335,7 +311,10 @@ const handleDeleteCandidate: Handler = async (deps, request, reply) => {
     config,
   );
   if (!candidate) return undefined;
-  purgeCandidateAccount(deps, candidate.id, request.log);
+  // Немедленное удаление сначала ставит себя в очередь с истёкшим сроком: после сбоя его доведёт обход.
+  deps.accountDeletionStore?.schedule(candidate.id, new Date(), null);
+  deps.accountDeletionStore?.postpone(candidate.id, new Date());
+  await purgeCandidateAccount(deps, candidate.id, request.log);
   return reply.code(204).send();
 };
 
@@ -356,7 +335,7 @@ const handleExportCandidate: Handler = async (
   return {
     // B738: отчёты репутации и следа добавляются здесь, поэтому запретные поля убираются со всего ответа.
     data: withoutForbiddenKeys({
-      ...candidateStore.exportCandidate(candidate.id),
+      ...candidateStore.exportCandidate(candidate.id, await exportIdentityFromPostgres(config, candidate.id)),
       reputationAudits:
         candidateReputationRepo?.listAudits(candidate.id, { trustedOnly: true }) ?? [],
       // Keep the singular key for clients that have not migrated yet.
@@ -386,7 +365,7 @@ const handleChangeMemory: Handler = async (deps, request, reply) => {
   const change = memoryChangeSchema.parse(request.body);
   const memory = candidateStore.changeMemory(candidate.id, memoryId, change);
   if (!memory && change.action !== 'delete') {
-    return sendError(reply, request, 404, 'memory_not_found', 'Элемент памяти не найден.', false);
+    return sendError(reply, request, 404, 'memory_not_found', t('Элемент памяти не найден.'), false);
   }
   return {
     data: { memory, deleted: change.action === 'delete' },
@@ -413,7 +392,7 @@ const handleReviewMemories: Handler = async (deps, request, reply) => {
       request,
       404,
       'memory_not_found',
-      'Один из фактов не найден — обновите страницу и повторите.',
+      t('Один из фактов не найден — обновите страницу и повторите.'),
       false,
     );
   }
@@ -487,7 +466,7 @@ function importRefusal(
   return {
     code: 'resume_without_facts',
     message:
-      'В документе не нашлось ни одного факта для профиля. Проверьте файл или добавьте опыт вручную.',
+      t('В документе не нашлось ни одного факта для профиля. Проверьте файл или добавьте опыт вручную.'),
   };
 }
 
@@ -504,6 +483,8 @@ async function importResumeIntoDossier(
     : 'profile';
   const early = nativeImportShortcut(candidateStore, candidate.id, body, mode);
   if (early) return { data: early.data, meta: { requestId: request.id, ...early.meta } };
+  const partial = partialReadRefusal(candidateStore, candidate.id, body.partialRead);
+  if (partial) return sendError(reply, request, 422, partial.code, partial.message, false);
   const { read, refineWith, lateAnswer } = await readForImport(deps, body, request.log);
   const plan = planResumeImport(read.resume, { idPrefix: newImportMemoryIdPrefix(randomUUID()) });
   const refusal = importRefusal(body, plan.evidence.length, read.resume);
@@ -762,7 +743,7 @@ const handlePutResume: Handler = async (deps, request, reply) => {
       request,
       409,
       'resume_client_outdated',
-      'Обновите приложение, чтобы сохранить резюме.',
+      t('Обновите приложение, чтобы сохранить резюме.'),
       false,
     );
   }

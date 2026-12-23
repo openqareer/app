@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useState, type FormEvent, type ReactNode } from 'react';
 import type { ParsedOfferLetter } from '../../../../shared/offerLetterParse';
 import { Button, Icon, Link, StatusLine } from '../kit';
@@ -32,8 +33,8 @@ function ContextHead({ card }: { readonly card: OfferCard }) {
   const due = formatDay(card.respondBy);
   const narrow = useMockupLayout();
   const meta = [
-    pay.needsTax ? pay.text : `${pay.text} на руки`,
-    ...(due ? [`ответ до ${due}`] : []),
+    pay.needsTax ? pay.text : t('{text} на руки', { text: pay.text }),
+    ...(due ? [t('ответ до {due}', { due })] : []),
   ];
   const path = buildNodePath('o01c', { responseId: card.applicationId });
   // 390 (макет g25u): роль крупно, условия строкой и «Открыть отклик».
@@ -43,19 +44,19 @@ function ContextHead({ card }: { readonly card: OfferCard }) {
         <h2>{[card.title, card.company].filter(Boolean).join(', ')}</h2>
         <p>{meta.join(' · ')}</p>
         <Link className="row-act" to={path}>
-          Открыть отклик
+          {t('Открыть отклик')}
         </Link>
       </div>
     );
   }
   return (
     <CtxHead
-      kind="Оффер"
+      kind={t('Оффер')}
       title={[card.title, card.company].filter(Boolean).join(' · ')}
       meta={meta}
       open={{
         path,
-        label: 'Открыть: отклик',
+        label: t('Открыть: отклик'),
       }}
     />
   );
@@ -77,21 +78,21 @@ export function AcceptBlock({ card }: { readonly card: OfferCard }) {
   return (
     <section className="mod is-quiet" aria-labelledby="of-acc">
       <h2 className="mod-title" id="of-acc">
-        Оффер принят?
+        {t('Оффер принят?')}
       </h2>
       <div className="actions">
         <Button disabled={state === 'busy'} onClick={() => void accept()}>
-          Принял оффер, перейти в «Работаю»
+          {t('Принял оффер, перейти в «Работаю»')}
         </Button>
       </div>
       {state === 'error' ? (
         <StatusLine
           state="err"
-          text="Решение не записалось. Попробуйте ещё раз."
+          text={t('Решение не записалось. Попробуйте ещё раз.')}
           action={
             narrow ? (
               <Button size="sm" onClick={() => void accept()}>
-                Повторить
+                {t('Повторить')}
               </Button>
             ) : undefined
           }
@@ -108,10 +109,10 @@ function SaveActions(props: { readonly state: SaveState; readonly onRetry: () =>
       {props.state === 'error' ? (
         <StatusLine
           state="err"
-          text="Условия не сохранились"
+          text={t('Условия не сохранились')}
           action={
             <Button size="sm" onClick={props.onRetry}>
-              Повторить
+              {t('Повторить')}
             </Button>
           }
         />
@@ -123,10 +124,10 @@ function SaveActions(props: { readonly state: SaveState; readonly onRetry: () =>
           disabled={props.state === 'saving'}
         >
           <Icon name="check" />
-          Сохранить условия
+          {t('Сохранить условия')}
         </Button>
         <Link className="btn is-quiet" to={buildNodePath('o06')}>
-          Отмена
+          {t('Отмена')}
         </Link>
       </div>
     </>
@@ -137,7 +138,7 @@ function PasteLead(props: { readonly children?: ReactNode }) {
   return (
     <section className="lead col-wide of-paste" aria-labelledby="op-t">
       <h2 className="lead-title is-long" id="op-t">
-        Условия оффера
+        {t('Условия оффера')}
       </h2>
       {props.children}
     </section>
@@ -185,7 +186,7 @@ function TermsForm({ card }: { readonly card: OfferCard | null }) {
       <div className="col">
         <form className="mod of-form" aria-labelledby="of-ft" noValidate onSubmit={submit}>
           <h2 className="mod-title" id="of-ft">
-            Поля оффера
+            {t('Поля оффера')}
           </h2>
           <OfferFields
             form={form}
@@ -209,12 +210,12 @@ function StepTabs({ offerId }: { readonly offerId: string }) {
   return (
     <>
       <MobileSectionTabs current="o06" />
-      <nav className="tabs sec-tabs r6-steps" aria-label="Шаги">
+      <nav className="tabs sec-tabs r6-steps" aria-label={t('Шаги')}>
         <div className="sec-tabs-in">
           <Link to={buildNodePath('o06a', { offerId })} aria-current="page">
-            Условия
+            {t('Условия')}
           </Link>
-          <Link to={buildNodePath('o06')}>Решение</Link>
+          <Link to={buildNodePath('o06')}>{t('Решение')}</Link>
         </div>
       </nav>
     </>
@@ -225,11 +226,11 @@ function NoOffer() {
   const narrow = useNarrowScreen();
   const back = (className: string) => (
     <Link className={className} to={buildNodePath('o06')}>
-      К офферам
+      {t('К офферам')}
     </Link>
   );
-  if (narrow) return <PlainState text="Такого оффера нет">{back('btn')}</PlainState>;
-  return <StatusLine state="err" text="Такого оффера нет" action={back('row-act')} />;
+  if (narrow) return <PlainState text={t('Такого оффера нет')}>{back('btn')}</PlainState>;
+  return <StatusLine state="err" text={t('Такого оффера нет')} action={back('row-act')} />;
 }
 
 function LoadLine(props: { readonly state: AsyncState<OffersData>; readonly onRetry: () => void }) {
@@ -240,24 +241,24 @@ function LoadLine(props: { readonly state: AsyncState<OffersData>; readonly onRe
         text={props.state.error}
         action={
           <Button size="sm" onClick={props.onRetry}>
-            Повторить
+            {t('Повторить')}
           </Button>
         }
       />
     );
   }
   if (props.state.status === 'ready') return <NoOffer />;
-  return <LoadingState card text="Загружаем оффер…" />;
+  return <LoadingState card text={t('Загружаем оффер…')} />;
 }
 
 /** «Условия оффера» (O6a): поля оффера, доход по формуле, «принял → Работаю». */
 export function OfferTermsScreen({ offerId }: { readonly offerId: string }) {
   const isNew = offerId === NEW_OFFER_ID;
   const load = useCallback((signal: AbortSignal) => loadOffers(signal), []);
-  const { state, reload } = useAsync(load, 'Оффер не загрузился.');
+  const { state, reload } = useAsync(load, t('Оффер не загрузился.'));
   const card = state.data?.cards.find((item) => item.applicationId === offerId) ?? null;
   useScreenChrome({
-    crumb: isNew ? 'Новый оффер' : card?.company,
+    crumb: isNew ? t('Новый оффер') : card?.company,
     rootData: { mtight: '1' },
   });
   const ready = isNew || state.status === 'ready';

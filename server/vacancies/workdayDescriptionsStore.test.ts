@@ -134,7 +134,7 @@ it('B761: текст читается только у отданных запи�
   let payloadReads = 0;
   vi.spyOn(database, 'prepare').mockImplementation((sql: string) => {
     const statement = prepare(sql);
-    if (!sql.startsWith('SELECT payload')) return statement;
+    if (!sql.startsWith('SELECT coalesce((SELECT')) return statement;
     const get = statement.get.bind(statement);
     statement.get = ((...params: never[]) => {
       payloadReads += 1;
@@ -151,57 +151,21 @@ it('B761: текст читается только у отданных запи�
   expect(payloadReads).toBe(1);
 });
 
-it('B761: большая площадка читается кусками, между ними цикл получает ход', async () => {
+it('B886: чтение очереди двухсот досок не ждёт по обороту цикла на каждую', async () => {
   const store = openSqlite();
-  const numbers = Array.from({ length: 20 }, (_, index) => index + 1);
-  store.mergeSourceSlice(SOURCE, numbers.map(workday));
-  store.mergeSourceSlice(
-    SOURCE,
-    numbers.filter((n) => n > 2).map((n) => withWorkdayText(workday(n), 'Loaded text.')),
+  store.mergeSourceSlice(SOURCE, [workday(1)]);
+  let turns = 0;
+  let counting = true;
+  const count = () => {
+    turns += 1;
+    if (counting) setImmediate(count);
+  };
+  setImmediate(count);
+  const boards = Array.from({ length: 200 }, (_, n) => (n === 199 ? SOURCE : `ats-workday-b${n}`));
+  const found = await Promise.all(
+    boards.map((board) => store.loadVacanciesWithoutFullText(board, 1, [])),
   );
-  let turns = 0;
-  let running = true;
-  const count = () => {
-    turns += 1;
-    if (running) setImmediate(count);
-  };
-  setImmediate(count);
-  let clock = 0;
-
-  const found = await store.loadVacanciesWithoutFullText(SOURCE, 5, [], () => (clock += 30));
-  running = false;
-
-  expect(found.map((v) => v.id)).toEqual([workday(2).id, workday(1).id]);
-  expect(turns).toBeGreaterThanOrEqual(5);
-});
-
-it('B761: куски разных площадок не складываются в один оборот цикла', async () => {
-  const store = openSqlite();
-  store.mergeSourceSlice(SOURCE, [1, 2, 3].map(workday));
-  let turns = 0;
-  let running = true;
-  const count = () => {
-    turns += 1;
-    if (running) setImmediate(count);
-  };
-  setImmediate(count);
-  const database = (store as unknown as { database: DatabaseSync }).database;
-  const prepare = database.prepare.bind(database);
-  const sliceTurns: number[] = [];
-  vi.spyOn(database, 'prepare').mockImplementation((sql: string) => {
-    if (sql.startsWith('SELECT rowid AS position')) sliceTurns.push(turns);
-    return prepare(sql);
-  });
-  let clock = 0;
-  const slow = () => (clock += 30);
-
-  await Promise.all([
-    store.loadVacanciesWithoutFullText(SOURCE, 5, [], slow),
-    store.loadVacanciesWithoutFullText(SOURCE, 5, [], slow),
-    store.loadVacanciesWithoutFullText(SOURCE, 5, [], slow),
-  ]);
-  running = false;
-
-  expect(sliceTurns.length).toBeGreaterThan(3);
-  expect(new Set(sliceTurns).size).toBe(sliceTurns.length);
+  counting = false;
+  expect(found.at(-1)!.map((vacancy) => vacancy.id)).toEqual([workday(1).id]);
+  expect(turns).toBeLessThan(50);
 });

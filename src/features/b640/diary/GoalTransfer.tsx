@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useState } from 'react';
 import {
   GOAL_TRANSFER_LINE_MAX,
@@ -12,7 +13,7 @@ import { transferGoal } from './diaryApi';
 import { PlacePick, PlaceState, usePlaces } from './TransferPlaces';
 import { transferLine } from './transferModel';
 
-const SEND_FAILED = 'Строка не добавилась. Повторите.';
+const SEND_FAILED = t('Строка не добавилась. Повторите.');
 
 /** Строка по умолчанию: результат цели без цифр работодателя; кандидат её правит. */
 export function defaultLine(card: CareerDiaryGoalCard): string {
@@ -56,7 +57,7 @@ function LineRow({ id, card, row, busy, onChange }: LineRowProps) {
         <label htmlFor={`${id}-c`}>{card.title}</label>
       </div>
       <textarea
-        aria-label={`Строка в «Моём опыте»: ${card.title}`}
+        aria-label={t('Строка в «Моём опыте»: {title}', { title: card.title })}
         maxLength={GOAL_TRANSFER_LINE_MAX}
         value={row.line}
         disabled={busy}
@@ -87,7 +88,7 @@ function useTransfer(props: GoalTransferDialogProps, initial: Rows) {
 
   async function sendOne(card: CareerDiaryGoalCard, place: string): Promise<boolean> {
     const line = rows[card.id]!.line.trim();
-    if (!line) return fail(card.id, 'Напишите строку для профиля');
+    if (!line) return fail(card.id, t('Напишите строку для профиля'));
     try {
       props.onDone(await transferGoal(card.id, { experienceId: place, line }));
       return true;
@@ -100,7 +101,7 @@ function useTransfer(props: GoalTransferDialogProps, initial: Rows) {
     return false;
   }
   async function send(place: string) {
-    if (!place) return setError('Выберите место работы');
+    if (!place) return setError(t('Выберите место работы'));
     setError(null);
     setBusy(true);
     let failed = false;
@@ -128,7 +129,7 @@ export function GoalTransferDialog(props: GoalTransferDialogProps) {
   const chosen = props.cards.filter((card) => transfer.rows[card.id]?.selected).length;
   const footer = (
     <>
-      <Button onClick={props.onClose}>Отмена</Button>
+      <Button onClick={props.onClose}>{t('Отмена')}</Button>
       <Button
         variant="primary"
         icon="check"
@@ -136,12 +137,12 @@ export function GoalTransferDialog(props: GoalTransferDialogProps) {
         disabled={!ready || chosen === 0}
         onClick={() => void transfer.send(place)}
       >
-        Добавить в профиль
+        {t('Добавить в профиль')}
       </Button>
     </>
   );
   return (
-    <Dialog open onClose={props.onClose} title="Строка в профиль" footer={footer}>
+    <Dialog open onClose={props.onClose} title={t('Строка в профиль')} footer={footer}>
       {props.cards.map((card) => (
         <LineRow
           key={card.id}

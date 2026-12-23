@@ -390,16 +390,19 @@ test.describe('B666: «Готовые резюме» (s01)', () => {
 });
 
 /** DESIGN.md: цель нажатия не меньше 44×44, и соседи не перекрывают ни верх, ни низ. */
+/** Кнопка пересоздаётся, когда дочитывается число страниц PDF: мерим, пока она не встала на место. */
 async function expectFullTarget(target: Locator) {
-  const box = await target.evaluate((element) => {
-    element.scrollIntoView({ block: 'center' });
-    const { x, y, width, height, bottom } = element.getBoundingClientRect();
-    const hit = (at: number) => document.elementFromPoint(x + width / 2, at) === element;
-    return { width, height, top: hit(y + 1), bottom: hit(bottom - 1) };
-  });
-  expect(box.width).toBeGreaterThanOrEqual(44);
-  expect(box.height).toBeGreaterThanOrEqual(44);
-  expect([box.top, box.bottom]).toEqual([true, true]);
+  await expect(async () => {
+    const box = await target.evaluate((element) => {
+      element.scrollIntoView({ block: 'center' });
+      const { x, y, width, height, bottom } = element.getBoundingClientRect();
+      const hit = (at: number) => document.elementFromPoint(x + width / 2, at) === element;
+      return { width, height, top: hit(y + 1), bottom: hit(bottom - 1) };
+    });
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect([box.top, box.bottom]).toEqual([true, true]);
+  }).toPass({ timeout: 5_000 });
 }
 
 /** Где стоит «Доход сейчас»: на 1440 — у нынешнего места, на 390 — в его правке (B842). */

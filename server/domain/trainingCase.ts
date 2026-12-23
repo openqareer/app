@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 /**
  * B635: вид задачи тренировки по роли отклика. Руководителю — управленческий кейс, инженеру
  * ПО — System Design, остальным — рабочая задача роли. «Инженер» и «менеджер» сами по себе
@@ -30,8 +31,7 @@ export function trainingCase(input: {
   return SOFTWARE_TITLE.test(title) || SOFTWARE_TEXT.test(description) ? 'system' : 'work';
 }
 
-export const TRAINING_CASE_LABEL: Readonly<Record<TrainingCase, string>> = {
-  system: 'System Design',
-  leadership: 'Управленческий кейс',
-  work: 'Рабочая задача',
-};
+export function trainingCaseLabel(kind: TrainingCase): string {
+  if (kind === 'system') return 'System Design';
+  return kind === 'leadership' ? t('Управленческий кейс') : t('Рабочая задача');
+}

@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import {
   useEffect,
   useId,
@@ -13,8 +14,8 @@ import { useStateCopy } from '../wide/useStateCopy';
 
 const CODE_CHARS = 8;
 const ERRORS: Readonly<Record<AtsCodeError, string>> = {
-  wrong: 'Неверный код',
-  failed: 'Код не отправлен. Повторите.',
+  wrong: t('Неверный код'),
+  failed: t('Код не отправлен. Повторите.'),
 };
 
 interface AtsCodeProps {
@@ -40,7 +41,7 @@ function CodeField({ field, value, readOnly, error, onChange }: CodeFieldProps) 
   const mobile = useStateCopy();
   return (
     <div className="field ap-code">
-      <label htmlFor={id}>{mobile ? 'Код из письма на почте' : 'Код'}</label>
+      <label htmlFor={id}>{mobile ? t('Код из письма на почте') : t('Код')}</label>
       <input
         ref={field}
         id={id}
@@ -103,7 +104,7 @@ export function AtsCode({ sending, error, onSend, children }: AtsCodeProps) {
           busy={sending}
           disabled={code.length !== CODE_CHARS}
         >
-          {mobile ? 'Подтвердить' : 'Отправить отклик'}
+          {mobile ? t('Подтвердить') : t('Отправить отклик')}
         </Button>
         {children}
       </div>

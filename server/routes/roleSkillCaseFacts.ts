@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { createHash, randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -151,24 +152,25 @@ function importFacts(
   return imported.memoryIds;
 }
 
+const refuse = (
+  request: FastifyRequest,
+  reply: FastifyReply,
+  status: number,
+  code: string,
+  message: string,
+) => sendError(reply, request, status, code, message, false);
+
 async function handleFacts(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
   const candidate = principal.candidate;
   if (!candidate)
-    return sendError(
-      reply,
-      request,
-      401,
-      'unauthorized',
-      'Нужна действующая сессия кандидата.',
-      false,
-    );
+    return refuse(request, reply, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'));
   const { runId, caseId } = paramsSchema.parse(request.params);
   const body = addSchema.parse(request.body);
   const run = deps.candidateStore.roleSkillAssessments.get(candidate.id, runId);
   if (!run)
-    return sendError(reply, request, 404, 'assessment_not_found', 'Проверка не найдена.', false);
+    return sendError(reply, request, 404, 'assessment_not_found', t('Проверка не найдена.'), false);
   const digest = requestDigest('case_facts', runId, { ...body, caseId });
   const replay = checkReplay(run, body.requestId, digest, request, reply);
   if (replay !== undefined) return replay;
@@ -176,19 +178,12 @@ async function handleFacts(deps: RouteDeps, request: FastifyRequest, reply: Fast
   const record = run.cases[index];
   const facts = record?.profileFacts;
   if (!record || !facts)
-    return sendError(
-      reply,
-      request,
-      404,
-      'case_facts_not_found',
-      'Фактов для добавления нет.',
-      false,
-    );
+    return refuse(request, reply, 404, 'case_facts_not_found', t('Фактов для добавления нет.'));
   if (run.revision !== body.expectedRevision || facts.status !== 'pending')
     return conflict(reply, request);
   const ids = new Set(facts.items.map((item) => item.id));
   if (!body.factIds.every((id) => ids.has(id)))
-    return sendError(reply, request, 400, 'case_facts_mismatch', 'Список фактов изменился.', false);
+    return refuse(request, reply, 400, 'case_facts_mismatch', t('Список фактов изменился.'));
   const chosen = facts.items.filter((item) => body.factIds.includes(item.id));
   return singleFlight(
     deps,

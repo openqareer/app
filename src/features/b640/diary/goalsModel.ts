@@ -1,3 +1,6 @@
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
+import { withoutThousands } from '../../i18n/amountInput';
+import { isRussianInterface, tightPercent, usesDecimalPoint } from '../../../../shared/i18n/dates';
 import type {
   CareerDiaryGoalRiskStatus,
   CareerDiaryGoalSummary,
@@ -10,39 +13,24 @@ import type {
   CareerDiaryGoalSetter,
   CareerDiaryQuarterTarget,
 } from '../../../../shared/careerDiaryCards';
-import { shortDate } from './model';
+import { longDate as dayMonthLong, shortDate } from './model';
 
 /** Модель экранов «Цели и показатели» (d02, d02a, d02b). */
 
-const MONTHS_GEN = [
-  'января',
-  'февраля',
-  'марта',
-  'апреля',
-  'мая',
-  'июня',
-  'июля',
-  'августа',
-  'сентября',
-  'октября',
-  'ноября',
-  'декабря',
-];
-const QUARTERS = ['I', 'II', 'III', 'IV'];
 const STALE_DAYS = 14;
 const DAY_MS = 86_400_000;
 
 export const HORIZONS: readonly { readonly value: CareerDiaryHorizon; readonly label: string }[] = [
-  { value: 'quarter', label: 'Квартал' },
-  { value: 'year', label: 'Год' },
-  { value: 'next_quarter', label: 'Дальше' },
+  { value: 'quarter', label: t('Квартал') },
+  { value: 'year', label: t('Год') },
+  { value: 'next_quarter', label: t({ id: 'diary.nextQuarter', message: 'Дальше' }) },
 ];
 
 export const SETTERS: readonly { readonly value: CareerDiaryGoalSetter; readonly label: string }[] =
   [
-    { value: 'self', label: 'Вы' },
-    { value: 'manager', label: 'Руководитель' },
-    { value: 'team', label: 'Команда' },
+    { value: 'self', label: t('Вы') },
+    { value: 'manager', label: t('Руководитель') },
+    { value: 'team', label: t('Команда') },
   ];
 
 export interface RiskTag {
@@ -51,11 +39,11 @@ export interface RiskTag {
 }
 
 const RISK_TAGS: Record<CareerDiaryGoalRiskStatus, RiskTag> = {
-  on_track: { text: 'по плану', className: 'tag ok' },
-  planned: { text: 'по плану', className: 'tag ok' },
-  achieved: { text: 'достигнута', className: 'tag ok' },
-  at_risk: { text: 'отстаёт', className: 'tag part' },
-  unknown: { text: 'нет замера', className: 'tag miss' },
+  on_track: { text: t('по плану'), className: 'tag ok' },
+  planned: { text: t('по плану'), className: 'tag ok' },
+  achieved: { text: t('достигнута'), className: 'tag ok' },
+  at_risk: { text: t('отстаёт'), className: 'tag part' },
+  unknown: { text: t('нет замера'), className: 'tag miss' },
 };
 
 export function riskTag(status: CareerDiaryGoalRiskStatus): RiskTag {
@@ -64,19 +52,22 @@ export function riskTag(status: CareerDiaryGoalRiskStatus): RiskTag {
 
 /** «12 декабря», с годом — если не текущий. */
 export function longDate(date: string, now: string): string {
-  const [year, month, day] = date.slice(0, 10).split('-').map(Number);
-  const tail = String(year) === now.slice(0, 4) ? '' : ` ${year}`;
-  return `${day} ${MONTHS_GEN[(month ?? 1) - 1]}${tail}`;
+  const year = date.slice(0, 4);
+  const day = dayMonthLong(date.slice(0, 10));
+  if (year === now.slice(0, 4)) return day;
+  if (isRussianInterface()) return `${day} ${year}`;
+  const withYear = { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' } as const;
+  return new Intl.DateTimeFormat(interfaceLocale(), withYear).format(new Date(`${date.slice(0, 10)}T00:00:00Z`));
 }
 
 /** ⓘ у цели в архиве: когда убрана и почему. */
 export function archiveNote(archive: CareerDiaryGoalArchive, now: string): string {
   const reason = archive.reason.trim();
   const end = /[.!?…]$/u.test(reason) ? '' : '.';
-  const day = /^\d{4}-\d{2}-\d{2}/u.test(archive.archivedAt)
-    ? ` ${longDate(archive.archivedAt, now)}`
-    : '';
-  return `Убрана в архив${day}. Причина: ${reason}${end}`;
+  const cause = `${reason}${end}`;
+  return /^\d{4}-\d{2}-\d{2}/u.test(archive.archivedAt)
+    ? t('Убрана в архив {day}. Причина: {cause}', { day: longDate(archive.archivedAt, now), cause })
+    : t('Убрана в архив. Причина: {cause}', { cause });
 }
 
 /** B742 d02: «Вклад кварталов: I — 85 %, II — 88 %» у годовой цели; вклада нет — null. */
@@ -89,9 +80,12 @@ export function quarterLine(
     .sort((a, b) => a.quarter - b.quarter)
     .map((item) => {
       const value = formatValue(item.value);
-      return `${QUARTERS[item.quarter - 1]} — ${unit ? `${value} ${unit}` : value}`;
+      return t('{quarter} — {value}', {
+        quarter: quarterName(item.quarter),
+        value: unit ? withUnit(value, unit) : value,
+      });
     });
-  return `Вклад кварталов: ${parts.join(', ')}`;
+  return t('Вклад кварталов: {list}', { list: parts.join(', ') });
 }
 
 /**
@@ -107,33 +101,55 @@ export function quarterTargetText(card: CareerDiaryGoalCard, now: string): strin
   const quarter = nowYear < goalYear ? 1 : nowYear > goalYear ? 4 : current;
   const target = targets.find((item) => item.quarter === quarter);
   if (!target) return null;
-  return `из ${formatValue(target.value, card.unit)} в ${QUARTERS[quarter - 1]} кв.`;
+  return t('из {target} в {quarter} кв.', {
+    target: formatValue(target.value, card.unit),
+    quarter: quarterName(quarter),
+  });
+}
+
+/** «IV»; «Q4» в английском и немецком, «T4» в испанском, португальском и французском. */
+function quarterName(quarter: number): string {
+  if (isRussianInterface()) return ['I', 'II', 'III', 'IV'][quarter - 1] ?? '';
+  return `${/^(?:en|de)/u.test(interfaceLocale()) ? 'Q' : 'T'}${quarter}`;
+}
+
+/** «85 %»; в английском и бразильском знак процента стоит вплотную. */
+function withUnit(value: string, unit: string): string {
+  return unit === '%' && tightPercent() ? `${value}%` : `${value} ${unit}`;
 }
 
 /** «IV квартал 2026». */
 export function quarterLabel(day: string): string {
   const month = Number(day.slice(5, 7));
-  return `${QUARTERS[Math.floor((month - 1) / 3)]} квартал ${day.slice(0, 4)}`;
+  return t('{quarter} квартал {year}', {
+    quarter: quarterName(Math.floor((month - 1) / 3) + 1),
+    year: day.slice(0, 4),
+  });
 }
 
 /** «директор · договорились 12 декабря · до 29 января». */
 export function goalByline(card: CareerDiaryGoalCard, now: string, yearGoalYear = false): string {
-  const who = SETTERS.find((setter) => setter.value === card.details.setBy)?.label ?? 'Вы';
+  const who = SETTERS.find((setter) => setter.value === card.details.setBy)?.label ?? t('Вы');
   const parts = [who.toLowerCase()];
-  if (card.details.agreedOn) parts.push(`договорились ${longDate(card.details.agreedOn, now)}`);
+  if (card.details.agreedOn) parts.push(t('договорились {date}', { date: longDate(card.details.agreedOn, now) }));
   // 390 (B821): у годовой цели год в сроке виден и в текущем году.
   const dueNow = yearGoalYear && card.horizon === 'year' ? '' : now;
-  parts.push(`до ${longDate(card.dueDate, dueNow)}`);
+  parts.push(t('до {date}', { date: longDate(card.dueDate, dueNow) }));
   return parts.join(' · ');
 }
 
 export function formatValue(value: CareerDiaryValue, unit = ''): string {
-  if (typeof value === 'boolean') return value ? 'сделано' : 'не сделано';
+  if (typeof value === 'boolean') return value ? t('сделано') : t('не сделано');
   if (typeof value === 'number') {
-    const text = String(value).replace('.', ',');
-    return unit === '%' ? `${text} %` : text;
+    const text = usesDecimalPoint() ? String(value) : String(value).replace('.', ',');
+    return unit === '%' ? withUnit(text, unit) : text;
   }
   return value;
+}
+
+/** Введённое число с точкой: «2,5» → «2.5»; в английском «1,000» — тысяча, а не единица. */
+export function decimalText(raw: string): string {
+  return (usesDecimalPoint() ? withoutThousands(raw) : raw).replace(',', '.');
 }
 
 /** Показатели цели: у старой цели без разбиения показатель — она сама. */
@@ -172,7 +188,9 @@ function decreasing(goal: CareerDiaryGoalSummary): boolean {
 function targetText(goal: CareerDiaryGoalSummary): string {
   if (typeof goal.targetValue !== 'number') return '';
   const target = formatValue(goal.targetValue, goal.unit);
-  return decreasing(goal) ? ` из ${target} и меньше` : ` из ${target}`;
+  return decreasing(goal)
+    ? ` ${t('из {target} и меньше', { target })}`
+    : ` ${t('из {target}', { target })}`;
 }
 
 /** Значение и цель на карточке и в истории (B662) — как в списке: «0 из 2» или «9 из 4 и меньше». */
@@ -183,22 +201,26 @@ export function valueWithTarget(
   const shown = formatValue(value, goal.unit);
   if (typeof goal.targetValue !== 'number') return shown;
   const target = formatValue(goal.targetValue, goal.unit);
-  return decreasing(goal) ? `${shown} из ${target} и меньше` : `${shown} из ${target}`;
+  return decreasing(goal)
+    ? t('{shown} из {target} и меньше', { shown, target })
+    : t('{shown} из {target}', { shown, target });
 }
 
 export function indicatorView(goal: CareerDiaryGoalSummary): IndicatorView {
   const latest = goal.latestMeasurement;
   const title = goal.unit === '%' ? goal.title : labelWithUnit(goal.title, goal.unit);
   const baseline =
-    goal.baselineValue === null ? '' : ` · было ${formatValue(goal.baselineValue, goal.unit)}`;
+    goal.baselineValue === null
+      ? ''
+      : ` · ${t('было {was}', { was: formatValue(goal.baselineValue, goal.unit) })}`;
   return {
     id: goal.id,
     title,
-    value: latest ? formatValue(latest.value, goal.unit) : 'не внесено',
+    value: latest ? formatValue(latest.value, goal.unit) : t('не внесено'),
     target: latest ? targetText(goal) : '',
     sub: latest
       ? `${shortDate(latest.measuredAt.slice(0, 10))}${baseline}`
-      : 'внесите в итоге недели',
+      : t('внесите в итоге недели'),
   };
 }
 
@@ -215,15 +237,18 @@ export function staleFlag(card: CareerDiaryGoalCard, now: string): string | null
   );
   if (days < STALE_DAYS) return null;
   const weeks = Math.floor(days / 7);
-  return `Последний замер ${weeks} ${plural(weeks, 'неделю', 'недели', 'недель')} назад`;
+  return t(
+    'Последний замер {weeks, plural, one {# неделю} few {# недели} many {# недель} other {# недели}} назад',
+    { weeks },
+  );
 }
 
-export function plural(count: number, one: string, few: string, many: string): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return one;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
-  return many;
+/** «3 показателя». */
+export function indicatorCount(count: number): string {
+  return t(
+    '{count, plural, one {# показатель} few {# показателя} many {# показателей} other {# показателя}}',
+    { count },
+  );
 }
 
 export interface GoalsLead {
@@ -249,13 +274,21 @@ function behindTitle(
   const onTrack = cards.filter((card) => card.risk.status === 'on_track').map(shortName);
   if (names.every((name) => name !== null) && onTrack.slice(0, 1).every((name) => name !== null)) {
     const late = names.join(', ');
-    const lateText = `${capitalized(late)} ${behind.length === 1 ? 'отстаёт' : 'отстают'}`;
+    const values = { names: capitalized(late), count: behind.length };
     const first = onTrack[0];
-    return first ? `${lateText}, ${first} идёт по плану` : lateText;
+    return first
+      ? t(
+          '{count, plural, =1 {{names} отстаёт, {first} идёт по плану} other {{names} отстают, {first} идёт по плану}}',
+          { ...values, first },
+        )
+      : t('{count, plural, =1 {{names} отстаёт} other {{names} отстают}}', values);
   }
   return behind.length === 1
-    ? `Отстаёт «${behind[0]!.title}»`
-    : `Отстают ${behind.length} ${plural(behind.length, 'цель', 'цели', 'целей')}`;
+    ? t('Отстаёт «{title}»', { title: behind[0]!.title })
+    : t(
+        '{count, plural, one {Отстают # цель} few {Отстают # цели} many {Отстают # целей} other {Отстают # цели}}',
+        { count: behind.length },
+      );
 }
 
 /** Заголовок вкладки: что отстаёт, иначе «идут по плану». */
@@ -263,8 +296,8 @@ export function goalsLead(cards: readonly CareerDiaryGoalCard[]): GoalsLead {
   const behind = cards.filter((card) => card.risk.status === 'at_risk');
   if (behind.length === 0) {
     const unmeasured = cards.filter((card) => card.risk.status === 'unknown').length;
-    if (unmeasured === cards.length) return { title: 'Внесите первые замеры', focus: null };
-    return { title: 'Цели идут по плану', focus: null };
+    if (unmeasured === cards.length) return { title: t('Внесите первые замеры'), focus: null };
+    return { title: t('Цели идут по плану'), focus: null };
   }
   return { title: behindTitle(cards, behind), focus: behind[0]! };
 }

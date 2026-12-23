@@ -1,7 +1,9 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { Icon, Link } from '../../kit';
 import { rowFormat, rowGeo } from '../format';
 import { NO_COMPANY } from '../companyPath';
+import { CityPick } from './CityPick';
 import { SaveButton, type SaveButtonProps } from './SaveButton';
 
 export interface HeadProps {
@@ -17,7 +19,10 @@ const LONG_TITLE = 40;
 
 /** «Удалённо · EMEA» → «Удалённо · только EMEA». */
 export function onlyArea(geo: string): string {
-  return geo.replace(/^Удалённо · (?!только )/u, 'Удалённо · только ');
+  const [remote, area, ...rest] = geo.split(' · ');
+  if (remote !== t('Удалённо') || !area || rest.length > 0 || area.startsWith(t('только {area}', { area: '' })))
+    return geo;
+  return `${remote} · ${t('только {area}', { area })}`;
 }
 
 /** Шапка: компания, «Город · формат», название и «Сохранить» (на 390 — в углу шапки). */
@@ -26,7 +31,9 @@ export function Head({ item, companyPath, save, countryRisk = false }: HeadProps
   const geo = countryRisk ? onlyArea(rowGeo(item)) : rowGeo(item);
   const format = rowFormat(item);
   // «Удалённо · везде» уже называет формат: второй раз его не пишем.
-  const sub = [geo, geo.startsWith('Удалённо') ? '' : format].filter(Boolean).join(' · ');
+  const remote = geo.startsWith(t('Удалённо'));
+  const sub = [geo, remote ? '' : format].filter(Boolean).join(' · ');
+  const places = remote ? undefined : cluster.places;
   return (
     <section className="lead vd-lead v4-head" aria-labelledby="vc-title">
       <p className="v4-coname">
@@ -42,7 +49,16 @@ export function Head({ item, companyPath, save, countryRisk = false }: HeadProps
           </span>
         )}
       </p>
-      <p className="v4-co-sub">{sub}</p>
+      <p className="v4-co-sub">
+        {places ? (
+          <>
+            <CityPick vacancyId={cluster.id} places={places} />
+            {format ? ` · ${format}` : ''}
+          </>
+        ) : (
+          sub
+        )}
+      </p>
       <h2
         className={cluster.canonicalTitle.length > LONG_TITLE ? 'lead-title is-long' : 'lead-title'}
         id="vc-title"

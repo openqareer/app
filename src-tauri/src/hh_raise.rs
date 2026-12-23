@@ -7,7 +7,8 @@
 
 use crate::connector_session::{
     append_connector_diagnostic, eval_json, is_allowed_session_url, is_session_window_on_screen,
-    is_transient_eval_error, read_session_page, session_window_label, SessionWindowRequest, HH_SIGNED_IN_SELECTOR,
+    is_transient_eval_error, read_fresh_session_page, session_window_label, SessionWindowRequest,
+    HH_SIGNED_IN_SELECTOR,
 };
 use crate::hh_apply::{is_early_signed_out, RunningGuard};
 use serde::{Deserialize, Serialize};
@@ -235,7 +236,9 @@ pub async fn run_hh_raise(
         // Automatic raise: the window must never take focus from the candidate.
         background: true,
     };
-    read_session_page(app, &page).await?;
+    // Loaded anew every time: on a page left from an earlier run the press is
+    // never confirmed (B868, every such log entry came from a page not reloaded).
+    read_fresh_session_page(app, &page).await?;
     let window = app.get_webview(label).ok_or("session_window_missing")?;
     if !on_hh(&window) {
         return Ok(HhRaiseReport::of("foreign_page"));
@@ -243,9 +246,13 @@ pub async fn run_hh_raise(
     let Answer {
         code, available, ..
     } = raise(&window, &request.resume_id).await;
-    if !matches!(code.as_str(), "ok" | "too_early") {
-        let _ = append_connector_diagnostic(app, "hh-raise", "failed", Some(&code));
-    }
+    // Success is written too: without it the log cannot say how often the raise works.
+    let event = if matches!(code.as_str(), "ok" | "too_early") {
+        "done"
+    } else {
+        "failed"
+    };
+    let _ = append_connector_diagnostic(app, "hh-raise", event, Some(&code));
     Ok(HhRaiseReport {
         available_at: available.filter(|clock| code == "too_early" && is_clock(clock)),
         ..report_for(&code)

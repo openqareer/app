@@ -1,7 +1,9 @@
+import { t } from '../../../shared/i18n/t';
 import React, { useState } from 'react';
 import { Eye, EyeSlash } from '@phosphor-icons/react';
 import { BrandMark } from '../brand/BrandMark';
 import { isTauriEnvironment } from '../../services/desktop/desktopBridge';
+import { authLanguageForHtmlLang } from '../../../shared/authLanguagePath';
 
 export function AuthCardHeader({
   title,
@@ -15,12 +17,19 @@ export function AuthCardHeader({
   titleId?: string;
 }) {
   const isDesktop = isTauriEnvironment();
+  // B874: на странице другого языка логотип ведёт на его главную; она статическая, поэтому
+  // переход обычный, без навигации внутри приложения.
+  const language =
+    typeof document === 'undefined'
+      ? undefined
+      : authLanguageForHtmlLang(document.documentElement.lang);
   return (
     <div className="auth-card-header">
       <a
-        href="/"
+        href={language ? `/${language}` : '/'}
         className="auth-card-logo"
         onClick={(e) => {
+          if (language && !isDesktop) return;
           e.preventDefault();
           if (!isDesktop) onNavigate('/');
         }}
@@ -48,7 +57,7 @@ function PasswordRevealButton({
   revealed: boolean;
   onToggle: () => void;
 }) {
-  const label = revealed ? 'Скрыть пароль' : 'Показать пароль';
+  const label = revealed ? t('Скрыть пароль') : t('Показать пароль');
   return (
     <button
       type="button"
@@ -132,4 +141,3 @@ export function AuthInputField({
     </div>
   );
 }
-

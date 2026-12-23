@@ -1,5 +1,6 @@
 import { gunzipSync } from 'node:zlib';
 import type { UnifiedVacancy } from '../../domain/unifiedVacancy';
+import { htmlToFeedText } from '../../connectors/feedText';
 import { buildJsonVacancy, fromIso, type JsonAdapterContext } from '../jsonVacancyRecord';
 import type { FeedClient } from './feedClient';
 import type { FeedListing, FreehireFeed } from './feedKit';
@@ -32,6 +33,8 @@ export interface SitemapBoard {
   readonly vacancyPattern: RegExp;
   readonly maxNewPerSync?: number;
   readonly pageDelayMs?: number;
+  /** B886: дольше опрос новых страниц не открывает; прочитанное отдаётся, остаток ждёт следующего. */
+  readonly maxReadMs?: number;
   /**
    * Список вакансий — HTML-страница со ссылками, а не sitemap (Jobvite): адреса
    * берутся из `href` по тому же шаблону.
@@ -49,6 +52,11 @@ const MAX_DOCS = 200;
 const MAX_DEPTH = 3;
 const DEFAULT_MAX_NEW = 150;
 const DEFAULT_DELAY_MS = 1_000;
+/**
+ * Полоса прерывает опрос через десять минут (`COMPANY_LANE_ABORT_MS`), и прочитанное пропадает:
+ * 22.12 на проде так терялись 39 досок SuccessFactors и 16 Jobvite. Запас нужен на запись.
+ */
+const DEFAULT_MAX_READ_MS = 6 * 60_000;
 const MAX_SITEMAP_BYTES = 32 << 20;
 
 interface Hit {
@@ -163,6 +171,11 @@ function shuffled<T>(items: readonly T[], random: () => number): T[] {
   return out;
 }
 
+/** Разбор подставляет название, когда текста на странице нет: такое описание полным не считается. */
+function hasBody(posting: JsonLdPosting): boolean {
+  return htmlToFeedText(posting.description).trim() !== posting.title.trim();
+}
+
 async function hydrate(
   client: FeedClient,
   board: SitemapBoard,
@@ -172,7 +185,10 @@ async function hydrate(
 ): Promise<UnifiedVacancy | undefined> {
   const pageUrl = board.postingUrl ? board.postingUrl(hit.url, hit.id) : hit.url;
   const html = await client.getText(pageUrl, { headers: board.postingHeaders });
-  const posting = readJsonLdPostings(html)[0] ?? readJobPostingMicrodata(html)[0] ?? board.fallbackPosting?.(html);
+  const posting =
+    readJsonLdPostings(html)[0] ??
+    readJobPostingMicrodata(html)[0] ??
+    board.fallbackPosting?.(html);
   if (!posting?.title) return undefined;
   return buildJsonVacancy({
     sourceId,
@@ -183,6 +199,7 @@ async function hydrate(
     location: posting.location || undefined,
     isRemote: posting.remote || /удал|remote/i.test(posting.location),
     description: posting.description,
+    fullDescription: hasBody(posting) ? posting.description : undefined,
     skills: [],
     url: hit.url,
     // Страница без даты висит на сайте сейчас — дата момента чтения (см. russianCompanyFeeds).
@@ -196,8 +213,13 @@ export async function listSitemapBoard(
   context: JsonAdapterContext,
   sourceId: string,
   random: () => number = Math.random,
+  now: () => number = Date.now,
 ): Promise<FeedListing> {
-  const hits = await listSitemapHits(client, board);
+  const deadline = now() + (board.maxReadMs ?? DEFAULT_MAX_READ_MS);
+  // B916: строку, вырезанную из страницы или sitemap, V8 хранит ссылкой на весь исходный текст.
+  // Кэш вакансий живёт весь процесс, поэтому адреса и карточки кладутся в него копиями: без этого
+  // каждая вакансия держала свою страницу целиком, и обслуживание падало по памяти.
+  const hits = structuredClone(await listSitemapHits(client, board));
   if (hits.length === 0)
     throw new Error(`vacancy_source_payload_unreadable: sitemap has no vacancies`);
   const known = hydrated.get(sourceId) ?? new Map<string, UnifiedVacancy>();
@@ -211,10 +233,14 @@ export async function listSitemapBoard(
   const budget = fresh.slice(0, board.maxNewPerSync ?? DEFAULT_MAX_NEW);
   let unread = fresh.length - budget.length;
   for (const [index, hit] of budget.entries()) {
+    if (now() >= deadline) {
+      unread += budget.length - index;
+      break;
+    }
     if (index > 0) await client.pause(board.pageDelayMs ?? DEFAULT_DELAY_MS);
     try {
       const vacancy = await hydrate(client, board, hit, context, sourceId);
-      if (vacancy) cache.set(hit.id, vacancy);
+      if (vacancy) cache.set(hit.id, structuredClone(vacancy));
       else empty.add(hit.id);
     } catch {
       unread += 1; // страница не прочиталась сейчас — прочтётся в следующий опрос
@@ -222,6 +248,9 @@ export async function listSitemapBoard(
   }
   hydrated.set(sourceId, cache);
   withoutPosting.set(sourceId, empty);
+  // Ни одна страница не открылась: это отказ площадки, а не доска без вакансий.
+  if (unread > 0 && cache.size === 0 && empty.size === 0)
+    throw new Error('vacancy_source_unreachable: no posting page opened');
   return { vacancies: [...cache.values()], partial: unread > 0 };
 }
 
@@ -252,6 +281,8 @@ export const SITEMAP_BOARDS: readonly SitemapBoard[] = [
     // new postings per run; preserve that budget so the sitemap backlog drains safely.
     maxNewPerSync: 1_200,
     pageDelayMs: 1_500,
+    // Не в полосе компаний: десятиминутного срока у неё нет.
+    maxReadMs: 60 * 60_000,
   },
   {
     id: 'avito',

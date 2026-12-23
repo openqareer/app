@@ -74,15 +74,11 @@ function seeded() {
   for (let i = 0; i < 3; i += 1)
     pool.run(`o${i}`, 'ats-greenhouse-orion', i, `https://orion.test/${i}`);
   db.exec(
-    'CREATE TABLE vacancy_pool (id TEXT PRIMARY KEY, source_id TEXT, published_at TEXT, stored_at TEXT, payload TEXT)',
+    'CREATE TABLE vacancy_pool (id TEXT PRIMARY KEY, source_id TEXT, published_at TEXT, stored_at TEXT, payload TEXT); CREATE TABLE vacancy_pool_text (id TEXT PRIMARY KEY, pack BLOB)',
   );
-  db.prepare('INSERT INTO vacancy_pool VALUES (?,?,?,?,?)').run(
-    'o0',
-    'ats-greenhouse-orion',
-    '',
-    '',
-    JSON.stringify({ title: 'QA Engineer' }),
-  );
+  db.prepare(
+    'INSERT INTO vacancy_pool (id, source_id, published_at, stored_at, payload) VALUES (?,?,?,?,?)',
+  ).run('o0', 'ats-greenhouse-orion', '', '', JSON.stringify({ title: 'QA Engineer' }));
   const builder = new CompanySummaryBuilder(db, { chunk: 10, now: () => NOW });
   while (!builder.step().done) {
     /* pass */

@@ -65,6 +65,19 @@ describe('AdminVacancySourcesView', () => {
     expect(html).toContain('Синхронизировать');
   });
 
+  it('B761: пока срез площадки считается, пишет «считаем», а не старое число или ноль', () => {
+    const html = expandedSourceHtml({
+      ...sampleSources[0]!,
+      itemsFoundTotal: 987_654,
+      itemsActiveTotal: 876_543,
+      countsPending: true,
+    });
+
+    expect(html.match(/считаем/g)).toHaveLength(2);
+    expect(html).not.toContain('987654');
+    expect(html).not.toContain('876543');
+  });
+
   it('sorts source cards alphabetically instead of trusting API order', () => {
     const html = renderExpandedSourceFromView(
       <AdminVacancySourcesView

@@ -128,7 +128,7 @@ function TariffsDesktopView(props: TariffsViewFrameProps) {
   return (
     <div className="career-tariffs-desktop">
       <div className="career-tariffs-panel">
-        <TariffsDesktopHeader onToggleCompare={props.onCompare} />
+        <TariffsDesktopHeader onToggleCompare={props.onCompare} autoRenew={props.subscription?.autoRenew === true} />
         <TariffQuotaPanel />
         <div className="career-tariffs-ladder">
           {TARIFF_LEVELS.map((level) => (
@@ -191,7 +191,13 @@ function tierForPlan(plan: CandidateBillingSummary['currentPlan']): TariffTierId
   return plan === 'basic' ? 'go' : plan;
 }
 
-function TariffsDesktopHeader({ onToggleCompare }: { readonly onToggleCompare: () => void }) {
+function TariffsDesktopHeader({
+  onToggleCompare,
+  autoRenew,
+}: {
+  readonly onToggleCompare: () => void;
+  readonly autoRenew: boolean;
+}) {
   return (
     <div className="career-tariffs-head">
       <div className="career-tariffs-head-row">
@@ -204,8 +210,8 @@ function TariffsDesktopHeader({ onToggleCompare }: { readonly onToggleCompare: (
         </button>
       </div>
       <p className="career-tariffs-lead">
-        Платный тариф подключается после подтверждения оплаты. Возврат на Free отключает
-        автопродление.
+        Платный тариф подключается после подтверждения оплаты.
+        {autoRenew ? ' Возврат на Free отключает автопродление.' : ''}
       </p>
     </div>
   );

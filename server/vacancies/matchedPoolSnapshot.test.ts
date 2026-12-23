@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MatchedPoolSnapshots } from './matchedPoolSnapshot';
+import { MAX_BACKGROUND_REBUILDS, MatchedPoolSnapshots } from './matchedPoolSnapshot';
 import { VacancyMatchUnavailable } from './vacancyMatchReader';
 import type { MatchedVacancyItem } from './multiSourceVacancyEngine';
 
@@ -523,5 +523,71 @@ describe('MatchedPoolSnapshots: a stored snapshot is read off the loop', () => {
     open(persisted);
 
     expect((await reading)[0]?.cluster.id).toBe('built');
+  });
+});
+
+describe('B702: a busy match reader (prod 16.12: four matched-snapshot-rebuild-failed, pendingReads 8)', () => {
+  const item = (id: string) => ({ cluster: { id } }) as unknown as MatchedVacancyItem;
+  const TEN = 10 * 60_000;
+  const turn = () => new Promise((resolve) => setImmediate(resolve));
+  const busy = () => new VacancyMatchUnavailable('vacancy_match_reader_busy', 0, 8);
+
+  async function held(count: number, now: { value: number }) {
+    const snapshots = new MatchedPoolSnapshots({ ttlMs: TEN, minStaleRebuildMs: 0, clock: () => now.value });
+    for (let index = 0; index < count; index += 1) {
+      await snapshots.readAsync('one', `profile-${index}`, async () => [item(`old-${index}`)]);
+    }
+    return snapshots;
+  }
+
+  it('a refusal for a busy reader keeps the old snapshot, is logged, and the request builds nothing itself', async () => {
+    const now = { value: 0 };
+    const snapshots = await held(1, now);
+    const failures: unknown[] = [];
+    snapshots.setRebuildFailureLog((error) => failures.push(error));
+    snapshots.markAllStale();
+    now.value = 1;
+    const compute = vi.fn(async () => {
+      throw busy();
+    });
+
+    const read = await snapshots.readAsync('one', 'profile-0', compute);
+    await turn();
+    await turn();
+
+    expect(read[0]?.cluster.id).toBe('old-0');
+    expect(compute).toHaveBeenCalledTimes(1);
+    expect(failures).toHaveLength(1);
+    expect(failures[0]).toMatchObject({ message: 'vacancy_match_reader_busy' });
+    // The next read inside the same turn does not start a second build for the same key at once.
+    const again = await snapshots.readAsync('one', 'profile-0', compute);
+    expect(again[0]?.cluster.id).toBe('old-0');
+  });
+
+  it('rebuilds behind readers leave places in the reader queue: at most three run at once', async () => {
+    const now = { value: 0 };
+    const snapshots = await held(6, now);
+    snapshots.markAllStale();
+    now.value = 1;
+    const started: string[] = [];
+    const release: Array<() => void> = [];
+    const slow = (name: string) => () => {
+      started.push(name);
+      return new Promise<MatchedVacancyItem[]>((resolve) => release.push(() => resolve([item(name)])));
+    };
+
+    for (let index = 0; index < 6; index += 1) {
+      await snapshots.readAsync('one', `profile-${index}`, slow(`new-${index}`));
+    }
+    await turn();
+
+    expect(started).toHaveLength(MAX_BACKGROUND_REBUILDS);
+    release.splice(0).forEach((done) => done());
+    await turn();
+    await turn();
+    // The next reads of the others start theirs once places are free.
+    await snapshots.readAsync('one', 'profile-3', slow('new-3'));
+    expect(started).toContain('new-3');
+    release.splice(0).forEach((done) => done());
   });
 });

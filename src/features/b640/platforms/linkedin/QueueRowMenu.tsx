@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import type { LinkedinQueueItem } from '../../../../../shared/b640LinkedinQueue';
 import { Button, DateInput, Dialog, Icon, StatusLine } from '../../kit';
 import { removeQueueItem, rescheduleQueueItem } from './linkedinQueueApi';
+import { t } from '../../../../../shared/i18n/t';
 
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/u;
 
@@ -25,29 +26,29 @@ function MoveDialog({
   const [busy, setBusy] = useState(false);
   const save = () => {
     const at = day && CLOCK.test(time) ? new Date(`${day}T${time}`) : null;
-    if (!at || at.getTime() <= Date.now()) return setError('Укажите день и время в будущем');
+    if (!at || at.getTime() <= Date.now()) return setError(t('Укажите день и время в будущем'));
     setBusy(true);
     rescheduleQueueItem(item.id, at.toISOString())
       .then(() => (onClose(), onChanged()))
-      .catch(() => setError('Не перенеслось. Попробуйте ещё раз'))
+      .catch(() => setError(t('Не перенеслось. Попробуйте ещё раз')))
       .finally(() => setBusy(false));
   };
   const footer = (
     <>
-      <Button onClick={onClose}>Отмена</Button>
+      <Button onClick={onClose}>{t('Отмена')}</Button>
       <Button variant="primary" busy={busy} onClick={save}>
-        Перенести
+        {t('Перенести')}
       </Button>
     </>
   );
   return (
-    <Dialog open={open} onClose={onClose} title="Перенести комментарий" footer={footer}>
+    <Dialog open={open} onClose={onClose} title={t('Перенести комментарий')} footer={footer}>
       <div className="field">
-        <label htmlFor={`${id}-d`}>День</label>
+        <label htmlFor={`${id}-d`}>{t('День')}</label>
         <DateInput id={`${id}-d`} value={day} onChange={setDay} />
       </div>
       <div className="field">
-        <label htmlFor={`${id}-t`}>Время</label>
+        <label htmlFor={`${id}-t`}>{t('Время')}</label>
         <input
           id={`${id}-t`}
           type="text"
@@ -74,7 +75,7 @@ export function RowMenu({ item, timezone, onChanged }: RowProps) {
       <button
         className="ib"
         type="button"
-        aria-label={`Ещё действия: комментарий ${item.text.slice(0, 40)}`}
+        aria-label={t('Ещё действия: комментарий {text}', { text: item.text.slice(0, 40) })}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
@@ -84,16 +85,18 @@ export function RowMenu({ item, timezone, onChanged }: RowProps) {
       <ul className="lk-menu-l" role="menu" hidden={!open}>
         <li role="none">
           <button role="menuitem" type="button" onClick={remove}>
-            Снять с очереди
+            {t('Снять с очереди')}
           </button>
         </li>
         <li role="none">
           <button role="menuitem" type="button" onClick={() => (setOpen(false), setMoving(true))}>
-            Перенести
+            {t('Перенести')}
           </button>
         </li>
       </ul>
-      {failed ? <StatusLine state="err" text="Не снялось с очереди. Попробуйте ещё раз" /> : null}
+      {failed ? (
+        <StatusLine state="err" text={t('Не снялось с очереди. Попробуйте ещё раз')} />
+      ) : null}
       <MoveDialog
         item={item}
         timezone={timezone}

@@ -1,0 +1,311 @@
+/**
+ * B874: статические страницы на других языках (`dist/<язык>/…html`). Без бандла
+ * приложения; уведомление о cookie говорит на языке страницы: страница — это разметка,
+ * стили, меню телефона и переключатель языка.
+ */
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import {
+  LOCALIZED_ARTICLES,
+  type LocalizedGuide,
+  type TranslatedLanguageCode,
+} from '../shared/guides/localized';
+import { articleAlternateTags, localizedArticleRoutes } from '../shared/guides/localizedRoutes';
+import {
+  localizedDocumentFile,
+  localizedPath,
+  SITE_LANGUAGES,
+  siteLanguage,
+} from '../shared/siteLanguages';
+import { applyLanguageHead } from '../shared/siteLanguageHead';
+import { pointSwitcherAtPairs, renderLanguageSwitcherHtml } from '../shared/publicSiteChrome';
+import { GuidePage, GuidesHubPage } from '../src/features/site/GuidePage';
+import { GuideTextContext, type GuideText } from '../src/features/site/guideText';
+import { EnglishLegalDocument } from '../src/features/legal/EnglishLegalDocument';
+import { LEGAL_META_EN, legalDocumentTitleEn } from '../src/features/legal/legalContentEn';
+import { LEGAL_DOCS, legalPath } from '../shared/legalRegistry';
+import { PT_CONTENT } from '../src/features/site/localized/pt';
+import { PT_GUIDE_TEXT } from '../src/features/site/localized/ptGuideText';
+import { DE_CONTENT } from '../src/features/site/localized/de';
+import { DE_GUIDE_TEXT } from '../src/features/site/localized/deGuideText';
+import { FR_CONTENT } from '../src/features/site/localized/fr';
+import { FR_GUIDE_TEXT } from '../src/features/site/localized/frGuideText';
+import { ES_CONTENT } from '../src/features/site/localized/es';
+import { ES_GUIDE_TEXT } from '../src/features/site/localized/esGuideText';
+import { EN_CONTENT } from '../src/features/site/localized/en';
+import { EN_GUIDE_TEXT } from '../src/features/site/localized/enGuideText';
+import { NOT_FOUND_TEXT } from '../src/features/site/localized/notFound';
+import {
+  AboutBody,
+  FaqBody,
+  HomeBody,
+  SupportBody,
+  TariffsBody,
+} from '../src/features/site/localized/pages';
+import { LocalizedShell, SWITCHER_SLOT } from '../src/features/site/localized/shell';
+import type { PageMeta, SiteContent } from '../src/features/site/localized/types';
+import { pageHead } from './prerender-career-shell';
+
+interface Translation {
+  readonly content: SiteContent;
+  readonly guideText: GuideText;
+  readonly hubTitle: string;
+  readonly hubDescription: string;
+}
+
+/** Язык с готовыми текстами. es, pt-br и fr добавляются своими PR. */
+const TRANSLATIONS: Partial<Record<TranslatedLanguageCode, Translation>> = {
+  'pt-br': {
+    content: PT_CONTENT,
+    guideText: PT_GUIDE_TEXT,
+    hubTitle: 'Artigos sobre busca de emprego',
+    hubDescription:
+      'Por que as candidaturas ficam sem resposta, como passar pelos sistemas de rastreamento de candidatos e o que conferir no currículo.',
+  },
+  en: {
+    content: EN_CONTENT,
+    guideText: EN_GUIDE_TEXT,
+    hubTitle: 'Job search articles',
+    hubDescription:
+      'Why applications get no reply, how to pass applicant tracking systems and what to check in your resume.',
+  },
+  fr: {
+    content: FR_CONTENT,
+    guideText: FR_GUIDE_TEXT,
+    hubTitle: 'Articles sur la recherche d’emploi',
+    hubDescription:
+      'Pourquoi les candidatures restent sans réponse, comment passer les logiciels de suivi et quoi vérifier dans son CV.',
+  },
+  de: {
+    content: DE_CONTENT,
+    guideText: DE_GUIDE_TEXT,
+    hubTitle: 'Artikel zur Jobsuche',
+    hubDescription:
+      'Warum Bewerbungen unbeantwortet bleiben, wie Sie Bewerbermanagementsysteme überwinden und was Sie im Lebenslauf prüfen sollten.',
+  },
+  es: {
+    content: ES_CONTENT,
+    guideText: ES_GUIDE_TEXT,
+    hubTitle: 'Artículos sobre búsqueda de empleo',
+    hubDescription:
+      'Por qué no contestan tus candidaturas, cómo superar los sistemas de seguimiento de candidatos y qué revisar en tu currículum.',
+  },
+};
+
+export interface LocalizedAssets {
+  /** Теги стилей страниц-документов (тарифы, FAQ). */
+  readonly docStyles: string;
+  /** Стили статей: тот же файл, что у серверных русских страниц. */
+  readonly articleStyles: string;
+}
+
+/** Переключатель языка: его стили не входят в стиль первой отрисовки. */
+async function writeSwitcherStyles(distDirectory: string): Promise<string> {
+  const source = new URL('../src/features/site/siteLanguage.css', import.meta.url);
+  const css = await readFile(source, 'utf8');
+  const path = `/assets/site-language-${createHash('sha256').update(css).digest('hex').slice(0, 12)}.css`;
+  await mkdir(`${distDirectory}/assets`, { recursive: true });
+  await writeFile(`${distDirectory}${path}`, css);
+  return `<link rel="stylesheet" href="${path}">`;
+}
+
+/** Из шаблона убирается всё русское и всё, что грузит приложение. */
+function staticTemplate(html: string, styles: string): string {
+  return html
+    .replace(/<script type="module"[^>]*><\/script>/gu, '')
+    .replace(/<meta (?:property|name)="(?:og|twitter):image[^>]*>/gu, '')
+    .replace('</head>', () => `${styles}</head>`)
+    .replace('</body>', '<script src="/assets/oq-chrome-4.js" defer></script></body>');
+}
+
+interface Document {
+  readonly code: TranslatedLanguageCode;
+  /** Адрес без префикса языка. */
+  readonly path: string;
+  readonly meta: PageMeta;
+  readonly body: React.ReactElement;
+  /** Дополнительные теги в `<head>`: пары языков статьи. */
+  readonly head?: string;
+}
+
+async function writeDocument(
+  template: string,
+  distDirectory: string,
+  page: Document,
+): Promise<void> {
+  const address = localizedPath(page.path, page.code);
+  const head = applyLanguageHead(pageHead(template, { path: address, ...page.meta }), {
+    path: page.path,
+    code: page.code,
+  });
+  const switcher = renderLanguageSwitcherHtml(SITE_LANGUAGES, address);
+  const markup = renderToStaticMarkup(page.body).replace(SWITCHER_SLOT, () => switcher);
+  await writeFile(
+    `${distDirectory}/${localizedDocumentFile(page.code, page.path)}`,
+    pointSwitcherAtPairs(
+      head
+        .replace('</head>', () => `${page.head ?? ''}</head>`)
+        .replace('<div id="root"></div>', () => markup),
+    ),
+  );
+}
+
+function sitePages(code: TranslatedLanguageCode, translation: Translation): Document[] {
+  const { content } = translation;
+  const hasBlog = localizedArticleRoutes(code).includes('/blog');
+  const shell = (
+    mainClass: string,
+    body: React.ReactNode,
+    current?: 'pricing' | 'faq',
+  ): React.ReactElement => (
+    <LocalizedShell
+      code={code}
+      chrome={content.chrome}
+      hasBlog={hasBlog}
+      current={current}
+      mainClass={mainClass}
+    >
+      {body}
+    </LocalizedShell>
+  );
+  const props = { code, content };
+  return [
+    { code, path: '/', meta: content.home, body: shell('hm', <HomeBody {...props} />) },
+    {
+      code,
+      path: '/tariffs',
+      meta: content.tariffs,
+      body: shell('pg', <TariffsBody {...props} />, 'pricing'),
+    },
+    { code, path: '/faq', meta: content.faq, body: shell('pg', <FaqBody {...props} />, 'faq') },
+    {
+      code,
+      path: '/support',
+      meta: content.support,
+      body: shell('pg', <SupportBody {...props} />),
+    },
+    { code, path: '/about', meta: content.about, body: shell('pg', <AboutBody {...props} />) },
+    ...(code === 'en' ? englishLegalPages(shell) : []),
+  ];
+}
+
+/** `/en/legal/*`: the English pack, same version and date as the Russian one. */
+function englishLegalPages(
+  shell: (mainClass: string, body: React.ReactNode) => React.ReactElement,
+): Document[] {
+  return LEGAL_DOCS.map((doc) => ({
+    code: 'en' as const,
+    path: legalPath(doc.slug),
+    meta: {
+      title: legalDocumentTitleEn(doc.slug),
+      description: LEGAL_META_EN[doc.slug].description,
+    },
+    body: shell('legal-main-en', <EnglishLegalDocument slug={doc.slug} />),
+  }));
+}
+
+function articlePages(code: TranslatedLanguageCode, translation: Translation): Document[] {
+  const articles = LOCALIZED_ARTICLES.filter((article) => article.language === code);
+  const kinds = [...new Set(articles.map((article) => article.kind))];
+  const frame = (body: React.ReactNode): React.ReactElement => (
+    <GuideTextContext.Provider value={translation.guideText}>
+      <LocalizedShell
+        code={code}
+        chrome={translation.content.chrome}
+        hasBlog={kinds.includes('blog')}
+        current="blog"
+        mainClass="oq-localized-article"
+      >
+        {body}
+      </LocalizedShell>
+    </GuideTextContext.Provider>
+  );
+  const collection = (kind: LocalizedGuide['kind']) => ({
+    root: localizedPath(`/${kind}`, code),
+    hubName: translation.content.chrome.blog,
+    crumb: translation.content.chrome.blog,
+    kind: translation.content.chrome.blog,
+  });
+  const hubs = kinds.map((kind) => ({
+    code,
+    path: `/${kind}`,
+    meta: {
+      title: `${translation.hubTitle} · OpenQareer`,
+      description: translation.hubDescription,
+    },
+    head: articleAlternateTags(`/${kind}`),
+    body: frame(
+      <GuidesHubPage
+        guides={articles.filter((article) => article.kind === kind)}
+        title={translation.hubTitle}
+        lead={translation.hubDescription}
+        collection={collection(kind)}
+      />,
+    ),
+  }));
+  const single = articles.map((article) => ({
+    code,
+    path: `/${article.kind}/${article.slug}`,
+    meta: { title: article.title, description: article.description },
+    head: article.translationOf
+      ? articleAlternateTags(`/${article.kind}/${article.translationOf}`)
+      : '',
+    body: frame(<GuidePage guide={article} collection={collection(article.kind)} />),
+  }));
+  return [...hubs, ...single];
+}
+
+function notFoundDocument(template: string, code: TranslatedLanguageCode): string {
+  const text = NOT_FOUND_TEXT[code];
+  const language = siteLanguage(code);
+  const body = renderToStaticMarkup(
+    <div className="ps">
+      <main id="main" className="ps-wrap ps-page">
+        <h1>{text.heading}</h1>
+        <p>{text.text}</p>
+        <p>
+          <a className="ps-btn is-primary" href={localizedPath('/', code)}>
+            {text.home}
+          </a>
+        </p>
+      </main>
+    </div>,
+  );
+  return template
+    .replace(/<html lang="[^"]*"/u, `<html lang="${language.htmlLang}"`)
+    .replace(/<title>[^<]*<\/title>/u, `<title>${text.title}</title>`)
+    .replace(/<meta name="description"[^>]*>|<link rel="canonical"[^>]*>/gu, '')
+    .replace(/<meta (?:property|name)="(?:og|twitter):[^>]*>/gu, '')
+    .replace('</head>', '<meta name="robots" content="noindex"></head>')
+    .replace('<div id="root"></div>', () => body);
+}
+
+export async function writeLocalizedPages(
+  html: string,
+  distDirectory: string,
+  assets: LocalizedAssets,
+): Promise<void> {
+  const switcherStyles = await writeSwitcherStyles(distDirectory);
+  const pageStyles = `${assets.docStyles}${switcherStyles}`;
+  for (const language of SITE_LANGUAGES) {
+    if (language.code === 'ru') continue;
+    const code = language.code;
+    const pageTemplate = staticTemplate(html, pageStyles);
+    const articleTemplate = staticTemplate(html, assets.articleStyles);
+    await mkdir(`${distDirectory}/${code}`, { recursive: true });
+    await writeFile(
+      `${distDirectory}/${localizedDocumentFile(code, '/not-found')}`,
+      notFoundDocument(pageTemplate, code),
+    );
+    const translation = TRANSLATIONS[code];
+    if (!translation) continue;
+    for (const page of sitePages(code, translation)) {
+      await writeDocument(pageTemplate, distDirectory, page);
+    }
+    for (const page of articlePages(code, translation)) {
+      await writeDocument(articleTemplate, distDirectory, page);
+    }
+  }
+}

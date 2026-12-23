@@ -1,4 +1,5 @@
 import { UnclusteredCatchUp, type RunUnclusteredCatchUp } from './unclusteredCatchUpStep';
+import { engineFigures, memorySpaces, type MeasuredEngine } from './memoryFigures';
 import type { RoleLinkStep } from '../vacancies/titleParse/roleLinkStep';
 import type { PlacementBackfillTicker } from '../companyDirectory/placement/placementBackfill';
 import type { CareersPruneTicker } from '../companyDirectory/siteDiscovery/careersPrune';
@@ -8,8 +9,16 @@ import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 import { mapWithConcurrency } from '../vacancies/boundedConcurrency';
 import type { LinkCheckCensus } from '../vacancies/linkLivenessProbe';
 import { MemoryGuard, readProcessHeap, type HeapReading } from '../vacancies/memoryGuard';
-import type { LinkedinPoolExecutorReport } from '../linkedinPool/companyPageExecutor';
-import type { WorkdayDescriptionReport } from '../vacancies/workdayDescriptions';
+import type {
+  MaintenanceLinkedinPoolExecutor,
+  MaintenanceLog,
+  SyncWaveReport,
+  TitleModelStep,
+  TitleParseStep,
+} from './maintenanceSteps';
+import { scheduleNextWave } from './syncWaveChain';
+import type { SyncTickStats } from '../vacancies/multiSourceVacancyEngine';
+import { logTextFillTick, TextFillSummary, type WorkdayDescriptionReport } from './textFillSummary';
 import { startSelectionLiveness, type SelectionLivenessEngine } from './selectionLivenessStep';
 import type { HhCatalogTextReport } from '../vacancies/hhCatalogText';
 import {
@@ -25,18 +34,11 @@ import type { StorePassMark } from './storePassMark';
 import type { StorePassOptions } from '../vacancies/storePassSteps';
 
 export { STORE_PASS_MIN_GAP_MS } from './storePass';
-
-/** Тот же контракт, что у `fastify.log`: объект контекста, потом сообщение. */
-export interface MaintenanceLog {
-  info(context: Record<string, unknown>, message: string): void;
-  warn(context: Record<string, unknown>, message: string): void;
-  error(context: Record<string, unknown>, message: string): void;
-}
+export type * from './maintenanceSteps';
 
 /** Ровно то, что обслуживатель просит у движка — остальное ему не нужно. */
-export interface MaintenanceEngine extends SelectionLivenessEngine {
+export interface MaintenanceEngine extends MeasuredEngine, SelectionLivenessEngine {
   getSources(): VacancySourceConfig[];
-  memoryStats?(): Record<string, number>;
   restoreAsync(
     nowMs?: number,
     chunkSize?: number,
@@ -49,6 +51,7 @@ export interface MaintenanceEngine extends SelectionLivenessEngine {
   ): Promise<{ backfillWindows: number }>;
   syncSource(sourceId: string): Promise<SourceSyncOutcome>;
   syncDue(nowMs?: number): Promise<SourceSyncOutcome[]>;
+  getLastTickStats?(): SyncTickStats | undefined;
   getRequestedSourceSyncs(): RequestedSourceSync[];
   markSourceSyncStarted(request: RequestedSourceSync, startedAt?: string): boolean;
   clearSourceSyncRequest(request: RequestedSourceSync): boolean;
@@ -80,13 +83,6 @@ export interface MaintenanceEngine extends SelectionLivenessEngine {
   poolSizeInWorker?(): Promise<number>;
 }
 
-export interface SyncWaveReport {
-  readonly synced: number;
-  readonly failed: readonly string[];
-  readonly kept: number;
-  readonly skipped?: 'stopped' | 'memory' | 'keys';
-}
-
 export interface MaintenanceIntervals {
   readonly manualSyncMs: number;
   readonly syncMs: number;
@@ -106,39 +102,9 @@ export interface MaintenanceIntervals {
   readonly storePassDelayMs?: number;
 }
 
-export interface MaintenanceLinkedinPoolExecutor {
-  runStep(): Promise<LinkedinPoolExecutorReport>;
-  stop(): Promise<void> | void;
-}
-
-/** Шаг смыслового индекса (B267 S2): одна порция разметки пула правилами. */
-export interface TitleParseStep {
-  step(chunk: number): {
-    scanned: number;
-    poolRowsScanned: number;
-    backfilled: number;
-    newKeys: number;
-    pruned: number;
-    passFinished: boolean;
-  };
-  countKeys(): number;
-}
-
 const ROLE_LINK_INTERVAL_MS = 60_000;
 /** B643-3, B761: часть размещений за вызов (бюджеты частей не складываются в стоянку 1,3 с), каждая раз в 1,65 с. */
 const PLACEMENT_INTERVAL_MS = 550;
-
-export interface TitleModelStep {
-  run(): Promise<{
-    batches: number;
-    parsed: number;
-    refused: number;
-    frozen: number;
-    callsToday: number;
-    dailyCapReached: boolean;
-    ms: number;
-  }>;
-}
 
 /**
  * Сколько `stop()` ждёт текущую волну. Отмену (B759) слышит только обход hh:
@@ -228,6 +194,7 @@ export class MaintenanceWorker {
   private readonly timers: NodeJS.Timeout[] = [];
   /** Идущая работа и её имя: остановка называет в журнале, чего не дождалась (B759). */
   private readonly inFlight = new Map<Promise<unknown>, string>();
+  private readonly textFill = new TextFillSummary();
   private readonly manualInFlight = new Set<string>();
   private readonly titleParse?: TitleParseStep;
   private readonly titleModel?: TitleModelStep;
@@ -367,6 +334,22 @@ export class MaintenanceWorker {
     );
   }
 
+  private syncWaveRunning = false;
+
+  /**
+   * B903: полоса не уместилась в такт — следующий идёт после короткой паузы. Такт длится
+   * дольше шага таймера, и без этого новые опросы шли 240 с из каждых 600.
+   */
+  private continueSyncWave(): void {
+    scheduleNextWave(this.timers, () =>
+      guardStep(
+        this.log,
+        'runSyncWave',
+        timedStep('runSyncWave', () => this.runSyncWave()),
+      ),
+    );
+  }
+
   /** Одна волна опросов: только площадки, у которых подошёл срок. */
   async runSyncWave(): Promise<SyncWaveReport> {
     if (this.stopped) return { synced: 0, failed: [], kept: 0, skipped: 'stopped' };
@@ -383,12 +366,24 @@ export class MaintenanceWorker {
       );
     }
     if (memory.paused) return { synced: 0, failed: [], kept: 0, skipped: 'memory' };
+    // B903: такты не накладываются; полоса сама укладывается в срок (COMPANY_LANE_START_BUDGET_MS).
+    if (this.syncWaveRunning) return { synced: 0, failed: [], kept: 0, skipped: 'busy' };
+    this.syncWaveRunning = true;
     const wave = this.engine.syncDue().then(async (outcomes) => {
       const report = await this.reportWave(outcomes);
+      const tick = this.engine.getLastTickStats?.();
+      if (tick) this.log.info({ ...tick }, 'multi-source-sync-tick');
+      if (tick?.deferred) this.continueSyncWave();
       this.refreshCatalogTotals();
       return report;
     });
-    return this.track(wave, 'multi-source-sync-failed', { synced: 0, failed: [], kept: 0 });
+    return this.track(
+      wave.finally(() => {
+        this.syncWaveRunning = false;
+      }),
+      'multi-source-sync-failed',
+      { synced: 0, failed: [], kept: 0 },
+    );
   }
 
   /**
@@ -511,9 +506,10 @@ export class MaintenanceWorker {
     if (this.stopped || !this.engine.runWorkdayDescriptionStep) return undefined;
     try {
       const report = await this.engine.runWorkdayDescriptionStep();
-      if (report.requested > 0) {
-        this.log.info({ ...report }, 'vacancy-workday-description-tick');
+      if (report.requested > 0 || report.gateChanged) {
+        logTextFillTick(report, this.log);
       }
+      this.textFill.log(report, this.log);
       return report;
     } catch (error: unknown) {
       this.log.error({ errorName: errorName(error) }, 'vacancy-workday-description-failed');
@@ -565,6 +561,9 @@ export class MaintenanceWorker {
       const stepMs = Date.now() - startedAt;
       this.lastTitleParseStepAt = Date.now();
       this.lastTitleParseStepMs = stepMs;
+      // B901: глубокий догон идёт раз в минуту; сколько строк он нашёл, видно в журнале.
+      if (report.deepWindow) this.log.info({ ...report.deepWindow }, 'title-parse-deep-window');
+      if (report.rewrite) this.log.info({ ...report.rewrite }, 'title-parse-index-rewrite');
       const pass = {
         ...this.titleParsePass,
         steps: this.titleParsePass.steps + 1,
@@ -747,10 +746,10 @@ export class MaintenanceWorker {
       {
         heapUsedMb: Math.round(heap.heapUsedBytes / (1024 * 1024)),
         heapLimitMb: Math.round(heap.heapLimitBytes / (1024 * 1024)),
-        rssMb: Math.round(process.memoryUsage().rss / (1024 * 1024)),
+        ...memorySpaces(),
         poolSize,
         ingestPaused: this.memoryGuard.isPaused,
-        collections: { ...this.engine.memoryStats?.(), inFlight: this.inFlight.size },
+        ...engineFigures(this.engine, this.inFlight.size),
       },
       'maintenance-memory',
     );

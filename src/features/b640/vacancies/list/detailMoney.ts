@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { convertAmount, type CurrencyRates } from '../../../../../shared/currencyRates';
 import { formatMarketSalaryRange } from '../../../../../shared/marketSalaryEstimate';
 import { monthlySalary } from '../../../../../shared/monthlyRubSalary';
@@ -9,9 +10,9 @@ import { moneyView, type MoneyOptions } from '../format';
 /** Сумма строки «Деньги»: из вакансии, иначе оценка рынка числом. */
 export function detailMoneyText(item: MatchedVacancyItem, options: MoneyOptions): string {
   const { text } = moneyView(item, options);
-  if (text !== 'не указана') return text;
+  if (text !== t('не указана')) return text;
   const market = item.explanation.marketSalary;
-  if (market?.low === undefined || market.high === undefined) return 'не указаны';
+  if (market?.low === undefined || market.high === undefined) return t('не указаны');
   return formatMarketSalaryRange({
     low: market.low,
     high: market.high,
@@ -24,8 +25,6 @@ export function detailMoneyNote(item: MatchedVacancyItem, expectation?: Expectat
   return moneyTip(item, expectation);
 }
 
-const VERDICTS = { below: 'ниже', inside: 'внутри', above: 'выше' } as const;
-
 /** «ожидания внутри вилки»; нет ожиданий или сравнить не с чем — `undefined`. */
 export function expectationCaption(
   item: MatchedVacancyItem,
@@ -35,8 +34,15 @@ export function expectationCaption(
   const salary = monthlySalary(item.cluster.salary, rates);
   const scale = moneyScale(item.explanation.marketSalary, salary, rates, expectation);
   if (!scale?.verdict) return undefined;
-  const against = scale.verdictAgainst === 'fork' ? 'вилки' : 'оценки';
-  return `ожидания ${VERDICTS[scale.verdict]} ${against}`;
+  return scale.verdictAgainst === 'fork'
+    ? t(
+        '{verdict, select, below {ожидания ниже вилки} inside {ожидания внутри вилки} other {ожидания выше вилки}}',
+        { verdict: scale.verdict },
+      )
+    : t(
+        '{verdict, select, below {ожидания ниже оценки} inside {ожидания внутри оценки} other {ожидания выше оценки}}',
+        { verdict: scale.verdict },
+      );
 }
 
 /** Место ожиданий на оси полосы, %; валюта без курса — `undefined`. */

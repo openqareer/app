@@ -4,6 +4,7 @@
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { backfillMatchFactsBatch, ensureMatchFacts, isMatchFactsReady } from './matchFactsTable';
+import { freeSpaceCritical } from './diskGuard';
 
 interface FactsLog {
   info(details: Record<string, unknown>, message: string): void;
@@ -27,7 +28,13 @@ export function scheduleMatchFacts(database: DatabaseSync, log: FactsLog): () =>
   };
   const run = () => {
     try {
-      if (isMatchFactsReady(database)) return;
+      if (isMatchFactsReady(database)) {
+        // Перенос закончен давно, но триггеры меняются с выпуском (B878).
+        ensureMatchFacts(database);
+        return;
+      }
+      // B878: производная таблица на полном диске не строится.
+      if (freeSpaceCritical(database)) return next(RETRY_MS);
       if (!prepared) {
         ensureMatchFacts(database);
         prepared = true;

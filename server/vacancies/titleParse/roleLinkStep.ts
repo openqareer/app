@@ -8,6 +8,7 @@ import { rulesParse } from './rulesParse';
 import { describeFailure } from './titleFreeze';
 import { notExcludedVacancyIdSql } from '../freehire/paidProcessingGate';
 import { readInWorker } from '../../data/readInWorker';
+import { freeSpaceCritical } from '../diskGuard';
 
 /**
  * Связь названия с ролью словаря (владелец 04.11): правила, затем модель на неизвестных с закрытым
@@ -28,6 +29,7 @@ const SAMPLE_QUEUE = 600;
 const PASS_QUEUE = 3_000;
 /** Фон не вытесняет вызовы, где ждёт кандидат: пачка не чаще раза в 2 минуты. */
 const MIN_GAP_MS = 2 * 60_000;
+const SPEND_REREAD_MS = 5 * 60_000;
 /** Отказы подряд удваивают паузу: лежащая цепочка моделей этот шаг не долбит. */
 const REFUSAL_PAUSE_MS = 2 * 60_000;
 const REFUSAL_PAUSE_MAX_MS = 30 * 60_000;
@@ -115,6 +117,7 @@ export class RoleLinkStep {
   private nextCallAt = 0;
   private prepared = false;
   private queue: readonly Candidate[] = [];
+  private spent: { usd: number; readAt: number } | undefined;
 
   constructor(
     private readonly database: DatabaseSync,
@@ -135,7 +138,20 @@ export class RoleLinkStep {
     return row.n;
   }
 
+  /**
+   * B901: сумма по всему журналу расходов занимала до 3,3 с на проде (8 раз за час). Задача `role-link`
+   * пишется только этим шагом, поэтому сумма читается из базы раз в `SPEND_REREAD_MS`, а свои новые
+   * траты (`usage.cost` ответа) прибавляются к ней сразу: потолок не обходится.
+   */
   private spentUsd(): number {
+    const at = this.now();
+    if (this.spent && at - this.spent.readAt < SPEND_REREAD_MS) return this.spent.usd;
+    const usd = this.readSpentUsd();
+    this.spent = { usd, readAt: at };
+    return usd;
+  }
+
+  private readSpentUsd(): number {
     const ledger = this.database
       .prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'bulk_llm_spend'`)
       .get();
@@ -265,6 +281,10 @@ export class RoleLinkStep {
       // Владелец 12.11: общая цепочка Vertex → DeepSeek → GLM вместо одного Vertex.
       accept: (content) => decodeAnswers(content, keys).length > 0,
     });
+    const cost = result.usage?.cost;
+    if (this.spent && typeof cost === 'number' && Number.isFinite(cost)) {
+      this.spent = { ...this.spent, usd: this.spent.usd + cost };
+    }
     const counts = { linked: 0, noRole: 0, outsideList: 0 };
     for (const { titleKey, roleId } of decodeAnswers(result.content, keys)) {
       const known = roleId !== null && allowed.has(roleId);
@@ -284,6 +304,8 @@ export class RoleLinkStep {
   }
 
   async run(): Promise<RoleLinkReport> {
+    // B878: на полном диске связи не пишутся.
+    if (freeSpaceCritical(this.database)) return EMPTY_REPORT;
     if (this.now() < this.nextCallAt || this.modelRoom() <= 0) return EMPTY_REPORT;
     if (!this.prepared) {
       this.cleanUp();

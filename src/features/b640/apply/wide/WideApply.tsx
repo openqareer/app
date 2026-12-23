@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { formatCompensationCompact } from '../../../vacancies/vacancyCompensation';
 import { Button, Icon, Link, PrimaryDemoted, StatusLine } from '../../kit';
@@ -8,7 +9,9 @@ import { manualApplyReasonText, type ManualApplyReason } from '../../../../../sh
 import type { QuestionnaireState } from '../FormStep';
 import { ContactList, SentResult, useClosing, useAnswers } from '../ManualSendStep';
 import type { ApplyTarget } from '../../../../../shared/applyTarget';
-import { pending, useOpened, type MobileApplyProps } from '../MobileApply';
+import type { EasyApplyResumeSource } from '../linkedin/EasyApplyFill';
+import { pending, type MobileApplyProps } from '../MobileApply';
+import { useOpened } from '../useOpened';
 import type { ApplyHead, ApplyStep } from '../model/applyModel';
 import type { ApplyApprovalState } from '../usePreviousLetter';
 import './apply-wide.css';
@@ -28,7 +31,7 @@ export function WideHead({ head, vacancyId, salary, withText }: WideFrameProps) 
     <>
       <Link className="ap-crumb" to={buildNodePath('v04', { vacancyId })}>
         <Icon name="left" />
-        Вакансия
+        {t('Вакансия')}
       </Link>
       <ApplyHero head={head} salary={salary} withText={withText} />
     </>
@@ -63,7 +66,7 @@ function SendButton({ props }: { readonly props: WideApplyProps }) {
         onClick={props.onApply}
       >
         <Icon name="out" />
-        Откликнуться
+        {t('Откликнуться')}
       </a>
     );
   }
@@ -78,7 +81,7 @@ function SendButton({ props }: { readonly props: WideApplyProps }) {
       disabled={!site && (!approval.saved || restoring)}
       onClick={props.onApply}
     >
-      Откликнуться
+      {t('Откликнуться')}
     </Button>
   );
 }
@@ -93,7 +96,7 @@ function SkipButton({ closing: { closing, close } }: { readonly closing: Closing
       disabled={closing.kind === 'sending' || closing.kind === 'skipping'}
       onClick={() => close('skip')}
     >
-      Не откликаюсь
+      {t('Не откликаюсь')}
     </Button>
   );
 }
@@ -130,8 +133,11 @@ export function MarkSent({
   sent,
   questionnaire,
   shared,
+  resume = null,
 }: {
   readonly sent: SiteSent;
+  /** Одобренное резюме: его прикладывает форма LinkedIn. */
+  readonly resume?: EasyApplyResumeSource['approved'];
   readonly questionnaire: QuestionnaireState;
   /** «Не откликаюсь» стоит под блоками страницы: отметка у них общая. */
   readonly shared?: Closing;
@@ -139,7 +145,7 @@ export function MarkSent({
   const own = useClosing(sent.vacancyId);
   const { closing, close } = shared ?? own;
   // B641: «Ответить в LinkedIn» в .app остаётся действием очереди.
-  const { easy } = useAnswers(sent.url, questionnaire, () => close('sent'));
+  const { easy } = useAnswers(sent, questionnaire, close, resume);
   if (closing.kind === 'sent') return <SentResult applicationId={sent.applicationId} />;
   const busy = closing.kind === 'sending' || closing.kind === 'skipping';
   return (
@@ -152,7 +158,7 @@ export function MarkSent({
           disabled={busy}
           onClick={() => close('sent')}
         >
-          Отметить отправленным
+          {t('Отметить отправленным')}
         </Button>
         {shared ? null : <SkipButton closing={own} />}
       </div>
@@ -187,7 +193,7 @@ function SendCard({
 }) {
   const note = pending({ ...props, inline: false, onSite: props.kind === 'site' });
   return (
-    <section className="ap-w-card ap-w-send" aria-label="Отправка" data-block="send">
+    <section className="ap-w-card ap-w-send" aria-label={t('Отправка')} data-block="send">
       <SendButton props={props} />
       {note ? (
         <p className={note.warn ? 'ap-w-note is-warn' : 'ap-w-note'}>
@@ -198,7 +204,12 @@ function SendCard({
       {sent ? (
         <>
           <SiteWhere sent={sent} />
-          <MarkSent sent={sent} questionnaire={props.questionnaire} shared={shared} />
+          <MarkSent
+            sent={sent}
+            questionnaire={props.questionnaire}
+            shared={shared}
+            resume={props.letter.approval.saved?.resume ?? null}
+          />
         </>
       ) : null}
     </section>
@@ -214,7 +225,7 @@ function Sending({ children }: { readonly children: ReactNode }) {
   return (
     <section
       className="ap-w-card ap-w-send is-open"
-      aria-label="Отправка"
+      aria-label={t('Отправка')}
       data-block="send"
       ref={card}
     >

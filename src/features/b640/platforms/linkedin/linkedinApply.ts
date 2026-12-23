@@ -3,7 +3,12 @@ import {
   isTauriEnvironment,
 } from '../../../../services/desktop/desktopBridge';
 import { getConnections } from '../../../coach/coachApi';
-import { openConnectorSession } from '../../../connections/connectorSession';
+import {
+  logConnectorDiagnostic,
+  openConnectorSession,
+} from '../../../connections/connectorSession';
+import { withLinkedInRoute } from '../../../connections/linkedinProtectedRoute';
+import { t } from '../../../../../shared/i18n/t';
 
 /**
  * B802: «Применить» в приложении. Пишет приложение, в окне LinkedIn кандидата и только по его
@@ -50,9 +55,11 @@ export async function applyLinkedinAbout(input: {
   readonly was: string;
 }): Promise<string | null> {
   try {
-    const report = await invokeDesktopCommand<EditReport>('run_linkedin_edit', {
-      request: { section: 'about', ...input },
-    });
+    const report = await withLinkedInRoute(() =>
+      invokeDesktopCommand<EditReport>('run_linkedin_edit', {
+        request: { section: 'about', ...input },
+      }),
+    );
     if (!report) return 'desktop_unavailable';
     return report.outcome === 'applied' ? null : (report.failureCode ?? 'unknown');
   } catch {
@@ -69,48 +76,48 @@ export interface ApplyFailure {
 export function applyFailure(code: string): ApplyFailure {
   switch (code) {
     case 'not_signed_in':
-      return { text: 'Войдите в LinkedIn и нажмите «Применить» ещё раз', next: 'login' };
+      return { text: t('Войдите в LinkedIn и нажмите «Применить» ещё раз'), next: 'login' };
     case 'captcha':
       return {
-        text: 'LinkedIn просит проверку. Пройдите её и нажмите «Применить» ещё раз',
+        text: t('LinkedIn просит проверку. Пройдите её и нажмите «Применить» ещё раз'),
         next: 'open',
       };
     case 'account_mismatch':
       return {
-        text: 'В LinkedIn открыт другой профиль, не тот, что в вашем импорте',
+        text: t('В LinkedIn открыт другой профиль, не тот, что в вашем импорте'),
         next: 'open',
       };
     case 'changed_since_import':
       return {
-        text: 'В LinkedIn этот раздел уже другой. Импортируйте профиль заново',
+        text: t('В LinkedIn этот раздел уже другой. Импортируйте профиль заново'),
         next: 'import',
       };
     case 'linkedin_window_open':
-      return { text: 'Закройте окно LinkedIn и нажмите «Применить» ещё раз', next: 'open' };
+      return { text: t('Закройте окно LinkedIn и нажмите «Применить» ещё раз'), next: 'open' };
     case 'linkedin_busy':
       return {
-        text: 'LinkedIn сейчас занят. Нажмите «Применить» ещё раз чуть позже',
+        text: t('LinkedIn сейчас занят. Нажмите «Применить» ещё раз чуть позже'),
         next: 'open',
       };
     case 'check_pause':
       return {
-        text: 'После проверки LinkedIn подождите до завтра или вставьте текст сами',
+        text: t('После проверки LinkedIn подождите до завтра или вставьте текст сами'),
         next: 'open',
       };
     case 'edit_limit':
-      return { text: 'Изменений за сегодня достаточно. Продолжите позже', next: 'open' };
+      return { text: t('Изменений за сегодня достаточно. Продолжите позже'), next: 'open' };
     case 'text_too_long':
-      return { text: 'Текст длиннее, чем принимает LinkedIn', next: 'open' };
+      return { text: t('Текст длиннее, чем принимает LinkedIn'), next: 'open' };
     case 'saved_unconfirmed':
     case 'no_confirmation':
     case 'not_kept':
       return {
-        text: 'Не удалось убедиться, что текст сохранился. Проверьте раздел в LinkedIn',
+        text: t('Не удалось убедиться, что текст сохранился. Проверьте раздел в LinkedIn'),
         next: 'open',
       };
     default:
       return {
-        text: 'Не получилось внести текст. Скопируйте его и вставьте в LinkedIn',
+        text: t('Не получилось внести текст. Скопируйте его и вставьте в LinkedIn'),
         next: 'open',
       };
   }
@@ -118,5 +125,12 @@ export function applyFailure(code: string): ApplyFailure {
 
 /** Окно LinkedIn по нажатию кандидата: вход и проверки проходит он сам. */
 export async function showLinkedinToCandidate(next: 'login' | 'open'): Promise<void> {
-  await openConnectorSession('linkedin', next === 'login' ? LOGIN_URL : FEED_URL);
+  try {
+    await withLinkedInRoute(() =>
+      openConnectorSession('linkedin', next === 'login' ? LOGIN_URL : FEED_URL),
+    );
+  } catch {
+    // No empty window: the failure line with its way forward stays on screen.
+    logConnectorDiagnostic('linkedin-edit', 'window_not_opened');
+  }
 }

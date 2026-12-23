@@ -70,6 +70,7 @@ export function startDiskTelemetry(
   databasePath: string | undefined,
   log: DiskTelemetryLog,
   intervalMs: number = DISK_REPORT_INTERVAL_MS,
+  onReading?: (disk: DiskCapacitySnapshot) => Promise<void>,
 ): () => void {
   const report = (): void => {
     const disk = readDiskCapacity(databasePath);
@@ -77,6 +78,9 @@ export function startDiskTelemetry(
     const { diskLow, ...fields } = disk;
     if (diskLow) log.warn(fields, 'maintenance-disk-low');
     else log.info(fields, 'maintenance-disk');
+    onReading?.(disk).catch((error: unknown) =>
+      log.warn({ errorName: (error as Error).name }, 'maintenance-disk-alert-failed'),
+    );
   };
   report();
   const timer = setInterval(report, intervalMs);

@@ -1,3 +1,5 @@
+import type { CabinetLanguage } from '../../shared/i18n/language';
+import { inLanguage } from '../../shared/i18n/modelLanguage';
 import { z } from 'zod';
 
 /**
@@ -61,11 +63,11 @@ export const GOAL_BASELINE_JSON_SCHEMA = {
   },
 } as const;
 
-export function goalExamplesInstructions(): string {
+export function goalExamplesInstructions(language: CabinetLanguage = 'ru'): string {
   return [
     'Ты карьерный консультант. Кандидат вышел на новую работу и ставит цели на первый квартал.',
     `Дай ровно ${EXAMPLES} типичные цели для его роли: как их обычно ставит руководитель.`,
-    `title — цель глаголом, по-русски, до ${EXAMPLE_TITLE_MAX} символов. measure — чем её меряют, со строчной, до ${EXAMPLE_MEASURE_MAX} символов.`,
+    `title — цель глаголом, ${inLanguage(language)}, до ${EXAMPLE_TITLE_MAX} символов. measure — чем её меряют, со строчной, до ${EXAMPLE_MEASURE_MAX} символов.`,
     'Без цифр, процентов с числами, сроков в числах и названий компаний: это пример формы, а не план.',
     'Цели разные по смыслу и подходят именно этой роли, а не любой.',
   ].join('\n');

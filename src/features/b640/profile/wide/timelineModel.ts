@@ -1,4 +1,5 @@
-import { pluralRu } from '../../../../../shared/pluralRu';
+import { dayMonth } from '../../../../../shared/i18n/dates';
+import { t } from '../../../../../shared/i18n/t';
 import type {
   ProfileActionItem,
   ProfileHistoryItem,
@@ -23,7 +24,6 @@ export function timelineDays(
   now: Date,
 ): TimelineDay[] {
   const key = new Intl.DateTimeFormat('en-CA', { timeZone });
-  const label = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone });
   const today = key.format(now);
   const days: TimelineDay[] = [];
   for (const entry of entries) {
@@ -34,10 +34,10 @@ export function timelineDays(
       days[days.length - 1] = { ...last, entries: [...last.entries, entry] };
       continue;
     }
-    const name = dayKey === 'unknown' ? 'Дата неизвестна' : label.format(date);
+    const name = dayKey === 'unknown' ? t('Дата неизвестна') : dayMonth(date, 'long', timeZone);
     days.push({
       key: dayKey,
-      label: dayKey === today ? `Сегодня, ${name}` : name,
+      label: dayKey === today ? t('Сегодня, {name}', { name }) : name,
       entries: [entry],
     });
   }
@@ -48,7 +48,7 @@ export function timelineDays(
 export function timelineCounts(counts: ProfileTimelinePage['counts']): string {
   if (!counts) return '';
   return [
-    pluralRu(counts.edits, ['правка', 'правки', 'правок']),
-    pluralRu(counts.actions, ['действие', 'действия', 'действий']),
+    t('{edits, plural, one {# правка} few {# правки} many {# правок} other {# правки}}', { edits: counts.edits }),
+    t('{actions, plural, one {# действие} few {# действия} many {# действий} other {# действия}}', { actions: counts.actions }),
   ].join(' · ');
 }

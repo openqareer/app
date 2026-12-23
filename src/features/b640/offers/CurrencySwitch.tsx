@@ -1,3 +1,5 @@
+import { dayMonth, isRussianInterface } from '../../../../shared/i18n/dates';
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import { useId } from 'react';
 import type { CurrencyRates } from '../../../../shared/currencyRates';
 import { InfoTip } from '../kit';
@@ -8,22 +10,27 @@ const CURRENCIES: readonly {
   readonly label: string;
   readonly name?: string;
 }[] = [
-  { value: 'RUB', label: '₽', name: 'рубли' },
-  { value: 'USD', label: '$', name: 'доллары' },
-  { value: 'EUR', label: '€', name: 'евро' },
-  { value: 'ORIG', label: 'Как в вакансии' },
+  { value: 'RUB', label: '₽', name: t('рубли') },
+  { value: 'USD', label: '$', name: t('доллары') },
+  { value: 'EUR', label: '€', name: t('евро') },
+  { value: 'ORIG', label: t('Как в вакансии') },
 ];
 
 function rateNumber(value: number): string {
-  return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(value);
+  return new Intl.NumberFormat(interfaceLocale(), { maximumFractionDigits: 1 }).format(value);
 }
 
 function ratesTip(rates: CurrencyRates | null): string {
   const usd = rates?.rubPerUnit.USD;
   const eur = rates?.rubPerUnit.EUR;
-  if (!rates || !usd || !eur) return 'Курса ЦБ пока нет — суммы показаны как в вакансии, без «≈».';
-  const [, month, day] = rates.date.slice(0, 10).split('-');
-  return `Курс ЦБ на ${day}.${month}: 1 $ = ${rateNumber(usd)} ₽, 1 € = ${rateNumber(eur)} ₽. Нет курса: исходная сумма без «≈»`;
+  if (!rates || !usd || !eur) return t('Курса ЦБ нет. Суммы показаны в исходной валюте, без «≈».');
+  const iso = rates.date.slice(0, 10);
+  const [, month, day] = iso.split('-');
+  return t('Курс ЦБ на {day}: 1 $ = {usd} ₽, 1 € = {eur} ₽. Нет курса: исходная сумма без «≈»', {
+    day: isRussianInterface() ? `${day}.${month}` : dayMonth(new Date(iso), 'short', 'UTC'),
+    usd: rateNumber(usd),
+    eur: rateNumber(eur),
+  });
 }
 
 export function CurrencySwitch(props: {
@@ -36,11 +43,11 @@ export function CurrencySwitch(props: {
   return (
     <div className="cmp-ccy">
       <div className="of-ccy-l">
-        <span aria-hidden="true">Валюта денег</span>
+        <span aria-hidden="true">{t('Валюта денег')}</span>
         {tip}
       </div>
       <fieldset className="ccy">
-        <legend className="vh">Валюта денег</legend>
+        <legend className="vh">{t('Валюта денег')}</legend>
         <div className="ccy-seg">
           {CURRENCIES.map((option) => (
             <label key={option.value}>

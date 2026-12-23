@@ -11,12 +11,17 @@ import type { WindowedReadOptions } from '../data/windowedRead';
 import { catalogSourcesOf, readPoolCounts } from '../vacancies/catalogSources';
 import { computeCatalogSalaryStats } from '../vacancies/catalogSalaryStatsStore';
 import { computeCatalogChips, writeCatalogChips } from '../vacancies/catalogChipStore';
+import {
+  computeCatalogSectionFacts,
+  SECTION_FACTS_TABLE_SQL,
+  type SectionFacts,
+} from '../vacancies/catalogSectionFacts';
 import { computeLandingStats, writeLandingStats } from './landingStatsJob';
 
 export const LANDING_WRITE_PORTION = 1_000;
 
 export interface KeyedTable {
-  readonly table: 'catalog_sources' | 'catalog_salary_stats';
+  readonly table: 'catalog_sources' | 'catalog_salary_stats' | 'catalog_section_facts';
   readonly keyColumn: string;
   readonly valueColumn: string;
 }
@@ -97,14 +102,21 @@ export interface LandingWriteSummary {
   readonly salaryStats: PortionReport;
   readonly chips: Record<string, number>;
   /** Прод 10.12: где уходит время и чтение запуска (мс по фазам). */
-  readonly phasesMs: Record<'counts' | 'stats' | 'salary' | 'chips' | 'write', number>;
+  readonly phasesMs: Record<'counts' | 'stats' | 'salary' | 'chips' | 'sections' | 'write', number>;
 }
 
-type Phase = 'counts' | 'stats' | 'salary' | 'chips' | 'write';
+type Phase = 'counts' | 'stats' | 'salary' | 'chips' | 'sections' | 'write';
 
 /** Время фаз запуска для журнала: `write` копит и запись таблиц, и фишки. */
 function phaseTimer() {
-  const spent: Record<Phase, number> = { counts: 0, stats: 0, salary: 0, chips: 0, write: 0 };
+  const spent: Record<Phase, number> = {
+    counts: 0,
+    stats: 0,
+    salary: 0,
+    chips: 0,
+    sections: 0,
+    write: 0,
+  };
   return {
     time<T>(phase: Phase, work: () => T): T {
       const started = Date.now();
@@ -116,6 +128,22 @@ function phaseTimer() {
     },
     ms: (): Record<Phase, number> => ({ ...spent }),
   };
+}
+
+/** B889: данные раздела для блоков под списком; строка на раздел, прежние уходят в конце. */
+function writeSectionFacts(
+  writer: DatabaseSync,
+  sections: ReadonlyMap<string, SectionFacts>,
+  computedAt: string,
+): void {
+  writer.exec(SECTION_FACTS_TABLE_SQL);
+  const rows = [...sections].map(([key, value]) => [key, JSON.stringify(value)] as const);
+  replaceKeyedRowsInPortions(
+    writer,
+    { table: 'catalog_section_facts', keyColumn: 'list_key', valueColumn: 'payload' },
+    rows,
+    computedAt,
+  );
 }
 
 /**
@@ -136,6 +164,7 @@ export function computeAndWriteLanding(
   const sources = catalogSourcesOf(pool);
   const salary = phases.time('salary', () => computeCatalogSalaryStats(reader, read));
   const chips = phases.time('chips', () => computeCatalogChips(reader, nowMs, read));
+  const sections = phases.time('sections', () => computeCatalogSectionFacts(reader, now, read));
   closeReader();
   const writer = openWriter();
   const computedAt = now.toISOString();
@@ -161,6 +190,7 @@ export function computeAndWriteLanding(
     replaceKeyedRowsInPortions(writer, salaryTable, salaryRows, computedAt),
   );
   const chipsReport = phases.time('write', () => writeCatalogChips(writer, chips, now));
+  phases.time('write', () => writeSectionFacts(writer, sections, computedAt));
   return {
     active: landing.activeCount,
     rows: landing.vacancies.length,

@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowSquareOut, SpinnerGap, WarningCircle } from '@phosphor-icons/react';
 import { isTauriEnvironment } from '../../services/desktop/desktopBridge';
@@ -37,12 +38,8 @@ import {
 } from './linkedinSessionPoll';
 import { startLinkedInContactsRefresh } from './linkedinContactsRefresh';
 import { startLinkedInCompanySearch } from './linkedinCompanySearch';
-import {
-  endLinkedInProtectedRoute,
-  ProtectedRouteError,
-  protectedRouteFailureMessage,
-  startLinkedInProtectedRoute,
-} from './linkedinProtectedRoute';
+import { ProtectedRouteError, protectedRouteFailureMessage } from './linkedinProtectedRoute';
+import { createRouteHold } from './linkedinRouteHold';
 
 const SESSION_POLL_INTERVAL_MS = 750;
 const LINKEDIN_LOGIN_URL = 'https://www.linkedin.com/login?locale=en_US';
@@ -87,17 +84,15 @@ export function LinkedInConnectModal({
   const unreadablePolls = useRef(0);
 
   /**
-   * The tunnel is raised for this sign-in session, so it ends with it. Mirrored
-   * in a ref because the unmount cleanup below runs with the state it captured
-   * on mount (PRB-010, B177).
+   * The tunnel is raised for this sign-in session, so it ends with it. Kept in
+   * a ref because the unmount cleanup below runs with what it captured on
+   * mount (PRB-010, B177).
    */
-  const tunnelRaised = useRef(false);
+  const routeHold = useRef(createRouteHold());
 
   function releaseSession() {
     void closeConnectorSession('linkedin').catch(() => undefined);
-    if (!tunnelRaised.current) return;
-    tunnelRaised.current = false;
-    void endLinkedInProtectedRoute();
+    routeHold.current.release();
   }
 
   function closeModal() {
@@ -107,12 +102,10 @@ export function LinkedInConnectModal({
     onClose();
   }
 
-  useEffect(
-    () => () => {
-      releaseSession();
-    },
-    [],
-  );
+  useEffect(() => {
+    routeHold.current.open();
+    return () => releaseSession();
+  }, []);
 
   useEffect(() => {
     if (!isOpen || step !== 'session_open') return;
@@ -123,7 +116,7 @@ export function LinkedInConnectModal({
       sessionOpened.current = false;
       setWaiting(undefined);
       setStep('idle');
-      setError('Окно закрыто, вход не завершён. Подключение не изменилось.');
+      setError(t('Окно закрыто, вход не завершён. Подключение не изменилось.'));
     };
     const timer = window.setInterval(() => void checkPopup(), SESSION_POLL_INTERVAL_MS);
     return () => {
@@ -139,6 +132,7 @@ export function LinkedInConnectModal({
       setStep('idle');
       return;
     }
+    routeHold.current.open();
     setStep('idle');
     setError(undefined);
     setAutoPollPaused(false);
@@ -187,8 +181,7 @@ export function LinkedInConnectModal({
     setStep('opening');
     if (isTauriEnvironment()) {
       try {
-        const route = await startLinkedInProtectedRoute();
-        tunnelRaised.current = route.tunnelActive;
+        if (!(await routeHold.current.raise())) return;
       } catch (reason) {
         if (reason instanceof ProtectedRouteError && reason.code === 'session_expired') {
           setStoredSessionToken(null);
@@ -231,12 +224,14 @@ export function LinkedInConnectModal({
         // parking it here failed every capture that followed a good sign-in,
         // and the step then reported the import as failed (B157).
         signedIn.current = true;
-        setWaiting({ text: 'Вход выполнен — читаем ваш профиль…', stuck: false });
+        setWaiting({ text: t('Вход выполнен — читаем ваш профиль…'), stuck: false });
       },
       onProviderDataCaptured: async () => {
         await closeConnectorSession('linkedin');
       },
       onReady: async (result) => {
+        // The window is closed by now; the reads that follow take their own hold.
+        routeHold.current.release();
         onClose();
         await onImportSuccess(
           result.parsed,
@@ -263,7 +258,7 @@ export function LinkedInConnectModal({
     if (isReconnect && result.stage === 'login') {
       unrecognisedPolls.current = 0;
       return {
-        text: 'Сессия LinkedIn истекла. Войдите снова в открытом окне.',
+        text: t('Сессия LinkedIn истекла. Войдите снова в открытом окне.'),
         stuck: false,
       };
     }
@@ -294,7 +289,7 @@ export function LinkedInConnectModal({
         sessionUnreadableNotice(
           explained.message,
           unreadablePolls.current,
-          'Загружаем страницу LinkedIn…',
+          t('Загружаем страницу LinkedIn…'),
         ),
       );
       return;
@@ -305,7 +300,9 @@ export function LinkedInConnectModal({
     await closeConnectorSession('linkedin').catch(() => undefined);
     signedIn.current = false;
     onConnectionFailure(
-      'Вход в LinkedIn выполнен, но получить данные профиля не удалось. Повторите подключение или загрузите PDF-экспорт.',
+      t(
+        'Вход в LinkedIn выполнен, но получить данные профиля не удалось. Повторите подключение или загрузите PDF-экспорт.',
+      ),
     );
   }
 
@@ -350,7 +347,7 @@ export function LinkedInConnectModal({
       isOpen={isOpen}
       onClose={closeModal}
       titleId="linkedin-modal-title"
-      title="Подключение LinkedIn"
+      title={t('Подключение LinkedIn')}
       icon={<PlatformLogo platform="linkedin" size={26} />}
       wide={false}
       detail={!isTauriEnvironment() && sessionActive}
@@ -359,8 +356,9 @@ export function LinkedInConnectModal({
         {!sessionActive ? (
           <>
             <p className="career-modal-intro">
-              Вход проходит на странице самого LinkedIn, в вашей собственной сессии. После входа
-              OpenQareer сам загрузит профиль и закроет окно.
+              {t(
+                'Вход проходит на странице самого LinkedIn, в вашей собственной сессии. После входа OpenQareer сам загрузит профиль и закроет окно.',
+              )}
             </p>
           </>
         ) : null}
@@ -380,14 +378,15 @@ export function LinkedInConnectModal({
             onClick={() => void startSession()}
           >
             <ArrowSquareOut size={18} weight="bold" />
-            <span>{error ? 'Подключить снова' : 'Открыть окно входа в LinkedIn'}</span>
+            <span>{error ? t('Подключить снова') : t('Открыть окно входа в LinkedIn')}</span>
           </button>
         ) : null}
 
         {sessionActive && !isTauriEnvironment() ? (
           <p className="career-connector-waiting" role="status">
-            Войдите в LinkedIn в отдельном окне. Веб-версия не может прочитать страницу и не обновит
-            профиль.
+            {t(
+              'Войдите в LinkedIn в отдельном окне. Веб-версия не может прочитать страницу и не обновит профиль.',
+            )}
           </p>
         ) : null}
 
@@ -413,7 +412,7 @@ export function LinkedInConnectModal({
       {sessionActive ? null : (
         <div className="career-modal-footer is-compact">
           <button type="button" className="career-quiet-button" onClick={closeModal}>
-            Отмена
+            {t('Отмена')}
           </button>
         </div>
       )}

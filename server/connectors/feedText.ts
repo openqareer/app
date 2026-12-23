@@ -107,3 +107,24 @@ export function htmlToFeedText(html: string): string {
     .replace(/[ \t]{2,}/g, ' ')
     .trim();
 }
+
+/**
+ * B869: до 25.11 маркер пункта сохранялся отдельным абзацем («-\n\nТекст»), так лежат 48 тыс. вакансий
+ * hh. Пункт собирается при чтении: сохранённый текст и посчитанные по нему проценты не меняются.
+ */
+export function joinSplitListItems(text: string): string {
+  const joined = text
+    // Пустой пункт перед другим пунктом или заголовком раздела.
+    .replace(/^-[ \t]*\n(?:[ \t]*\n)*(?=-|[^\n.;]{1,40}:[ \t]*$)/gm, '\n')
+    .replace(/^-[ \t]*\n(?:[ \t]*\n)*/gm, '- ')
+    .replace(/\n{3,}/g, '\n\n');
+  return withoutTrailingMarkers(joined);
+}
+
+/** Одинокие маркеры в конце снимаются по строкам: регулярка с якорем в конце даёт квадратичное время. */
+function withoutTrailingMarkers(text: string): string {
+  const lines = text.trimEnd().split('\n');
+  let end = lines.length;
+  while (end > 0 && ['', '-'].includes(lines[end - 1]!.trim())) end -= 1;
+  return lines.slice(0, end).join('\n');
+}

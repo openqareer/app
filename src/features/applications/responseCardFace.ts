@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { formatInterviewDay, formatInterviewWhen } from '../../../shared/interviewDate';
 import { deliveryState } from '../../../shared/applicationStage';
 import type { ApplicationView } from './applicationsApi';
@@ -103,7 +104,9 @@ export function needsResend(
 
 /** The follow-up step, word for word the same in «Сегодня» and «Отклики» (B632). */
 export function companyReminderStep(company?: string | null): string {
-  return company ? `Напомнить компании ${company} про ответ` : 'Напомнить компании про ответ';
+  return company
+    ? t('Напомнить компании {company} про ответ', { company })
+    : t('Напомнить компании про ответ');
 }
 
 /**

@@ -17,22 +17,35 @@ export function recordCandidateGoal(
     .run(candidateId, kind, entityKey, recordedAt, evidenceKind);
 }
 
-export function readSeoGoalSummary(database: DatabaseSync, days = 28, now = new Date()): SeoGoalSummary {
+/**
+ * `testCandidateIds` — тестовые учётки, прочитанные через UserDirectory, когда пользователи не в этой базе
+ * (PostgreSQL по флагу). Тогда пробные Pro не считаются (billing_* переезжает отдельно): `null`, а не ноль.
+ */
+export function readSeoGoalSummary(
+  database: DatabaseSync,
+  days = 28,
+  now = new Date(),
+  testCandidateIds?: ReadonlySet<string>,
+): SeoGoalSummary {
   if (!Number.isInteger(days) || days < 1 || days > 90) throw new RangeError('invalid_summary_period');
   const to = now.toISOString();
   const from = new Date(now.getTime() - days * 86_400_000).toISOString();
   const hasTable = (table: string) => Boolean(database.prepare(
     "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
   ).get(table));
-  const excludeTestAccounts = hasTable('users')
-    ? 'AND NOT EXISTS (SELECT 1 FROM users AS u WHERE u.candidate_id = c.id AND u.is_test = 1)'
-    : '';
+  const excludedJson = testCandidateIds ? JSON.stringify([...testCandidateIds]) : null;
+  const excludeTestAccounts = excludedJson
+    ? 'AND c.id NOT IN (SELECT value FROM json_each(?))'
+    : hasTable('users')
+      ? 'AND NOT EXISTS (SELECT 1 FROM users AS u WHERE u.candidate_id = c.id AND u.is_test = 1)'
+      : '';
+  const excludedParams = excludedJson ? [excludedJson] : [];
   const count = (kind: string) => Number((database.prepare(`SELECT count(*) AS total
     FROM candidate_goal_markers AS goals JOIN candidates AS c ON c.id = goals.candidate_id
     WHERE c.data_class = 'personal' ${excludeTestAccounts} AND goals.kind = ? AND goals.recorded_at >= ? AND goals.recorded_at < ?`)
-    .get(kind, from, to) as { total: number }).total);
+    .get(...excludedParams, kind, from, to) as { total: number }).total);
   // Candidate-only standalone stores may have no auth/billing schema. Missing is not zero.
-  const trials = hasTable('billing_pro_trials') && hasTable('users')
+  const trials = !excludedJson && hasTable('billing_pro_trials') && hasTable('users')
     ? Number((database.prepare(`SELECT count(*) AS total FROM billing_pro_trials AS trial
       JOIN users AS u ON u.id = trial.user_id JOIN candidates AS c ON c.id = u.candidate_id
       WHERE c.data_class = 'personal' AND u.is_test = 0 AND trial.started_at >= ? AND trial.started_at < ?`)

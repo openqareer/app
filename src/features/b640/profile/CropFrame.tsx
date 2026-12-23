@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { clampCrop, cropScale, CROP_MAX_ZOOM, type CropView } from './photoCrop';
 
@@ -16,7 +17,7 @@ function Zoom({
 }) {
   return (
     <div className="ph-m-zoom">
-      <label htmlFor="ph-zoom">Масштаб</label>
+      <label htmlFor="ph-zoom">{t('Масштаб')}</label>
       <input
         id="ph-zoom"
         type="range"
@@ -81,7 +82,7 @@ export function CropFrame({ src, view, onChange }: Props) {
         <img
           ref={image}
           src={src}
-          alt="Фото профиля, обрезка кругом"
+          alt={t('Фото профиля, обрезка кругом')}
           draggable={false}
           onLoad={(event) =>
             setSize({

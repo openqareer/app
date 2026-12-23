@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useRef, useState } from 'react';
 import { Button, Icon } from '../kit';
 import {
@@ -9,8 +10,8 @@ import {
   type SchemaEdit,
 } from './model/practiceModel';
 
-const NEW_BLOCK = 'Новый блок';
-const MAP_LABEL = 'Схема по вашему ответу, блоки по порядку';
+const NEW_BLOCK = t('Новый блок');
+const MAP_LABEL = t('Схема по вашему ответу, блоки по порядку');
 
 function NameField(props: {
   readonly id: string;
@@ -28,7 +29,7 @@ function NameField(props: {
       className="sd-name"
       id={props.id}
       ref={input}
-      aria-label="Название блока"
+      aria-label={t('Название блока')}
       value={value}
       maxLength={80}
       onChange={(event) => setValue(event.currentTarget.value)}
@@ -53,7 +54,7 @@ function NodeActions(props: {
       <button
         className="icon-btn"
         type="button"
-        aria-label="Выше"
+        aria-label={t('Выше')}
         aria-describedby={props.nameId}
         disabled={props.first}
         onClick={() => props.onEdit(moveBlock(props.id, -1))}
@@ -63,7 +64,7 @@ function NodeActions(props: {
       <button
         className="icon-btn"
         type="button"
-        aria-label="Ниже"
+        aria-label={t('Ниже')}
         aria-describedby={props.nameId}
         disabled={props.last}
         onClick={() => props.onEdit(moveBlock(props.id, 1))}
@@ -73,7 +74,7 @@ function NodeActions(props: {
       <button
         className="icon-btn"
         type="button"
-        aria-label="Убрать"
+        aria-label={t('Убрать')}
         aria-describedby={props.nameId}
         onClick={() => props.onEdit(removeBlock(props.id))}
       >
@@ -106,7 +107,7 @@ function Node(props: {
           className="sd-name"
           type="button"
           id={nameId}
-          title="Переименовать"
+          title={t('Переименовать')}
           onClick={props.onRename}
         >
           {block.label}
@@ -140,7 +141,7 @@ export function SchemaEditor(props: {
   };
   return (
     <>
-      <h3 className="mod-title">Схема по вашему ответу</h3>
+      <h3 className="mod-title">{t('Схема по вашему ответу')}</h3>
       {props.blocks.length > 0 ? (
         <ol className="sd-map is-edit" aria-label={MAP_LABEL}>
           {props.blocks.map((block, index) => (
@@ -156,12 +157,12 @@ export function SchemaEditor(props: {
           ))}
         </ol>
       ) : (
-        <p className="row-sub">Блоки появятся, когда вы назовёте части системы.</p>
+        <p className="row-sub">{t('Блоки появятся, когда вы назовёте части системы.')}</p>
       )}
       <div className="actions">
         <Button variant="quiet" onClick={add}>
           <Icon name="plus" />
-          Добавить блок
+          {t('Добавить блок')}
         </Button>
       </div>
     </>

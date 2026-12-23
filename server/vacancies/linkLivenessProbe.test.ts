@@ -165,6 +165,19 @@ describe('B200 · обход ссылок площадки', () => {
   });
 });
 
+describe('B891 · переход, сохранивший id вакансии', () => {
+  const url = 'https://teachstone.com/careers/5274830007?gh_jid=5274830007';
+  const verdictOf = (location: string) => judgeLinkOutcome({ status: 301, location }, url).verdict;
+
+  it('id остался в параметре — это не переход на список', () => {
+    expect(verdictOf('https://teachstone.com/careers/?gh_jid=5274830007')).toBe('open');
+  });
+
+  it('id пропал — это список', () => {
+    expect(verdictOf('https://teachstone.com/careers/')).toBe('gone');
+  });
+});
+
 describe('B200 · проба по сети', () => {
   it('спрашивает только заголовки, а тело не тянет', async () => {
     const calls: Array<{ url: string; method?: string }> = [];
@@ -195,6 +208,45 @@ describe('B200 · проба по сети', () => {
     expect(methods).toEqual(['HEAD', 'GET']);
   });
 
+  it('спрашивает сразу страницу, когда нужен только GET', async () => {
+    const methods: string[] = [];
+    const probe = createHttpLinkProbe({
+      getOnly: true,
+      fetchImpl: async (_url, init) => {
+        methods.push(init?.method ?? 'GET');
+        return new Response(null, { status: 200 });
+      },
+    });
+
+    expect(await probe('https://example.test/v1')).toEqual({ status: 200 });
+    expect(methods).toEqual(['GET']);
+  });
+
+  // pinpoint и paylocity отвечают на HEAD 404, а на GET той же открытой вакансии — 200 (16.12).
+  it.each([404, 410])('не верит %i на HEAD без запроса страницы', async (refusal) => {
+    const probe = createHttpLinkProbe({
+      fetchImpl: async (_url, init) =>
+        new Response(null, { status: init?.method === 'HEAD' ? refusal : 200 }),
+    });
+
+    expect(await probe('https://example.test/v1')).toEqual({ status: 200 });
+  });
+
+  // paylocity: закрытая вакансия — 302 на /JobNotFound; amazon: 301 на другой узел (17.12).
+  it.each(['/Recruiting/Jobs/JobNotFound', 'https://elsewhere.test/jobs/1'])(
+    'после 404 на HEAD переход %s не делает вакансию открытой',
+    async (location) => {
+      const probe = createHttpLinkProbe({
+        fetchImpl: async (_url, init) =>
+          init?.method === 'HEAD'
+            ? new Response(null, { status: 404 })
+            : new Response(null, { status: 302, headers: { location } }),
+      });
+
+      expect(await probe('https://example.test/v1')).toEqual({ status: 404 });
+    },
+  );
+
   it('называет причину, когда ответа нет вовсе', async () => {
     const probe = createHttpLinkProbe({
       fetchImpl: async () => {
@@ -224,5 +276,29 @@ describe('Career Ops · HTML evidence', () => {
     });
     const url = 'https://job-boards.greenhouse.io/acme/jobs/123456';
     expect(judgeLinkOutcome(await probe(url), url).verdict).toBe(verdict);
+  });
+});
+
+describe('B878 · адрес Workday без имени доски', () => {
+  const siteless = 'https://darktrace.wd3.myworkdayjobs.com/job/Cambridge/Engineer_JR1';
+  const withSite =
+    'https://darktrace.wd3.myworkdayjobs.com/DarktaceExternal/job/Cambridge/Engineer_JR1';
+
+  it('не снимает по 404 и 410 адрес без доски', () => {
+    for (const status of [404, 410])
+      expect(judgeLinkOutcome({ status }, siteless).verdict).toBe('unknown');
+  });
+
+  it('снимает по 404 адрес с доской', () => {
+    expect(judgeLinkOutcome({ status: 404 }, withSite).verdict).toBe('gone');
+  });
+});
+
+describe('B878 · сбой сети и защита частоты не закрывают вакансию', () => {
+  it('429, DNS и таймаут остаются «неизвестно»', () => {
+    const url = 'https://careers-acme.icims.com/jobs/1/engineer/job';
+    expect(judgeLinkOutcome({ status: 429 }, url).verdict).toBe('unknown');
+    expect(judgeLinkOutcome({ error: 'getaddrinfo ENOTFOUND' }, url).verdict).toBe('unknown');
+    expect(judgeLinkOutcome({ error: 'The operation was aborted' }, url).verdict).toBe('unknown');
   });
 });

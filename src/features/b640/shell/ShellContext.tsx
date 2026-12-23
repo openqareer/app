@@ -178,7 +178,7 @@ export function ShellProvider({
 
 export function useShell(): ShellContextValue {
   const context = useContext(ShellContext);
-  if (!context) throw new Error('B640: useShell вызван вне корня нового кабинета');
+  if (!context) throw new Error('B640: useShell is used outside the cabinet root');
   return context;
 }
 

@@ -1,3 +1,4 @@
+import { clusterLocations, type ClusterLocated } from './clusterLocations';
 import { HOME_COUNTRY } from './locationGazetteer';
 import { parseVacancyLocation } from './locationTree';
 import { parseRemoteScope, remoteScopeAllows } from './remoteScope';
@@ -14,6 +15,7 @@ export interface WhereSubject {
   readonly cluster: {
     readonly isRemote?: boolean;
     readonly canonicalLocation?: string;
+    readonly places?: ClusterLocated['places'];
     readonly remoteScope?: string;
   };
 }
@@ -31,8 +33,10 @@ export function matchesWhere(item: WhereSubject, where: readonly WhereId[]): boo
   if (where.length === 0) return true;
   if (item.cluster.isRemote && where.includes('remote')) return true;
   // Удалённая с названным городом входит и в страну: так же считают числа на плитках.
-  const side = placeSide(item.cluster.canonicalLocation);
-  return side !== undefined && where.includes(side);
+  return clusterLocations(item.cluster).some((location) => {
+    const side = placeSide(location);
+    return side !== undefined && where.includes(side);
+  });
 }
 
 /** Из какой страны можно работать удалённо; офисных вакансий это условие не касается. */

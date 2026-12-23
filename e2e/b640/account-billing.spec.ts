@@ -372,6 +372,57 @@ test.describe('B661: «Аккаунт» и «Тарифы» нового каб�
     await expect(page).toHaveURL(/\/app\/tariffs$/u);
   });
 
+  test('B883: согласие на автосписание снято по умолчанию, отмеченное уходит в счёт', async ({
+    page,
+  }) => {
+    await mockSignedInCabinet(page, {
+      cabinetB640: true,
+      billing: { initialPlan: 'free', recurringApproved: true },
+    });
+    await page.goto('/app/account/billing?pay=pro', { waitUntil: 'domcontentloaded' });
+    const pay = page.locator('[data-b640-view="checkout"]');
+    const consent = pay.getByRole('checkbox', {
+      name: /Согласен на автоматическое списание 2\s400\s₽ раз в месяц/u,
+    });
+    await expect(consent).not.toBeChecked({ timeout: 15_000 });
+    await expectGates(page);
+    await consent.focus();
+    await page.keyboard.press('Space');
+    await expect(consent).toBeChecked();
+    const request = page.waitForRequest((req) => req.url().includes('/billing/checkouts'));
+    await pay.getByRole('button', { name: 'Перейти к оплате' }).click();
+    expect((await request).postDataJSON()).toMatchObject({ planId: 'pro', autoRenew: true });
+    await expect(consent).toBeDisabled();
+  });
+
+  test('t01: на 768, 1024 и 1176 ничего не шире своей карточки', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-1440', 'ширину задаёт сам тест');
+    for (const width of [768, 1024, 1176]) {
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      await page.setViewportSize({ width, height: 900 });
+      await openAccount(page, '/app/tariffs', 'free');
+      const overflow = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('.b640 .tf-wrap .tier')].flatMap((card) => {
+          const box = card.getBoundingClientRect();
+          return [...card.querySelectorAll<HTMLElement>('*')]
+            .filter((node) => node.getBoundingClientRect().right > box.right + 0.5)
+            .map(
+              (node) =>
+                `${card.querySelector('h3')?.textContent}: ${node.textContent?.slice(0, 40)}`,
+            );
+        }),
+      );
+      if (SHOTS) {
+        mkdirSync('.s13-shots', { recursive: true });
+        await page.screenshot({ path: `.s13-shots/t01-${width}.png` });
+      }
+      expect(overflow, `ширина ${width}`).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    }
+  });
+
   test('снимки второй части: 1440, 1176, 390, светлая и тёмная', async ({ page }, testInfo) => {
     test.skip(
       !SHOTS || testInfo.project.name !== 'desktop-1440',

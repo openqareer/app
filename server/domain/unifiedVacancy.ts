@@ -82,7 +82,7 @@ export interface UnifiedVacancy {
   descriptionHidden?: boolean;
   /** Сколько раз hh ответил «доступ ограничен»: на втором ответе текст считается скрытым. */
   descriptionHiddenSeen?: number;
-  /** B794: страница прочитана целиком, текст и правда короткий: повторно не читается. */
+  /** B794, B872: страница прочитана, короткий или кончающийся заголовком текст на ней такой и есть. */
   descriptionShort?: boolean;
   /** Отпечаток «название + полный текст» (01.11): проекция сведения несёт его вместо текста. */
   textKey?: string;
@@ -109,6 +109,16 @@ export interface VacancyCompanyFeatures {
   readonly atsBoardUrl?: string;
 }
 
+/** B879: город кластера и id строки его записи — отклик, письмо и процент берутся по нему. */
+export interface ClusterPlace {
+  /** Другие записи того же города: если основную сняли с площадки, город держат они. */
+  readonly spare?: readonly string[];
+  readonly city: string;
+  /** Место записи, как его назвала площадка: по нему идут фильтры. */
+  readonly location: string;
+  readonly vacancyId: string;
+}
+
 export interface VacancyCluster {
   id: string;
   canonicalTitle: string;
@@ -121,6 +131,8 @@ export interface VacancyCluster {
   /** `canonicalCompany` — имя частного лица по признаку площадки (INC-023). */
   employerIsPerson?: boolean;
   canonicalLocation?: string;
+  /** B879: два и более города одной вакансии; считается на чтении, в базу не пишется. */
+  places?: readonly ClusterPlace[];
   isRemote: boolean;
   /** Откуда можно работать на удалёнке: `global` или коды стран и блоков (03.11). */
   remoteScope?: string;
@@ -130,6 +142,8 @@ export interface VacancyCluster {
   /** Тип занятости из названия и выжимки до обрезки (B646-7); нет — чипа нет. */
   employmentKind?: import('../../shared/vacancyEmploymentKind').VacancyEmploymentKind;
   descriptionSummary: string;
+  /** B891: вакансию, по которой заведена склейка, сняли — текст и ссылка берутся у этой записи. */
+  textRecordId?: string;
   /** Отпечаток «название + полный текст» основателя: тот же текст сводится при другом работодателе. */
   textKey?: string;
   skills: string[];
@@ -223,6 +237,8 @@ export interface VacancySourceConfig {
   lastErrorMessage?: string;
   itemsFoundTotal: number;
   itemsActiveTotal: number;
+  /** B761: срез ещё считается в потоке чтения; числа выше — старые и не показываются. */
+  countsPending?: boolean;
   /** Администратор попросил обслуживатель выполнить внеплановый опрос (B231). */
   syncRequestedAt?: string;
   /** Обслуживатель уже выполняет отмеченный ручной опрос (B231). */

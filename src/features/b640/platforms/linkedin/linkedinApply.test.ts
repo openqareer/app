@@ -19,6 +19,19 @@ vi.mock('../../../../services/desktop/desktopBridge', () => ({
 vi.mock('../../../coach/coachApi', () => ({ getConnections: vi.fn() }));
 vi.mock('../../../connections/connectorSession', () => ({
   openConnectorSession: vi.fn(),
+  logConnectorDiagnostic: vi.fn(),
+}));
+const route = vi.hoisted(() => ({ calls: [] as string[], refuse: false }));
+vi.mock('../../../connections/linkedinProtectedRoute', () => ({
+  withLinkedInRoute: async (work: () => Promise<unknown>) => {
+    if (route.refuse) throw new Error('tunnel_start_failed');
+    route.calls.push('route');
+    try {
+      return await work();
+    } finally {
+      route.calls.push('release');
+    }
+  },
 }));
 
 const connected = (account: string | null) =>
@@ -27,6 +40,8 @@ const input = { profile: 'ivan', text: 'Стало', was: 'Было' };
 
 beforeEach(() => {
   vi.clearAllMocks();
+  route.calls.length = 0;
+  route.refuse = false;
   vi.mocked(isTauriEnvironment).mockReturnValue(true);
 });
 
@@ -103,5 +118,34 @@ describe('applyFailure', () => {
   it('вход и проверка открывают окно LinkedIn по нажатию', async () => {
     await showLinkedinToCandidate(applyFailure('not_signed_in').next as 'login');
     expect(openConnectorSession).toHaveBeenCalledWith('linkedin', 'https://www.linkedin.com/login');
+  });
+});
+
+describe('канал LinkedIn вокруг окна', () => {
+  const opened = async () => {
+    route.calls.push('window');
+    return { outcome: 'applied', opened: true } as never;
+  };
+
+  it('запись и показ окна идут по порядку: канал, окно, освобождение', async () => {
+    vi.mocked(invokeDesktopCommand).mockImplementation(opened);
+    vi.mocked(openConnectorSession).mockImplementation(opened);
+    await applyLinkedinAbout(input);
+    await showLinkedinToCandidate('login');
+    expect(route.calls).toEqual(['route', 'window', 'release', 'route', 'window', 'release']);
+  });
+
+  it('отказ канала не открывает окно', async () => {
+    route.refuse = true;
+    await expect(applyLinkedinAbout(input)).resolves.toBe('unknown');
+    await expect(showLinkedinToCandidate('open')).resolves.toBeUndefined();
+    expect(invokeDesktopCommand).not.toHaveBeenCalled();
+    expect(openConnectorSession).not.toHaveBeenCalled();
+  });
+
+  it('ошибка посреди записи освобождает канал', async () => {
+    vi.mocked(invokeDesktopCommand).mockRejectedValue(new Error('page_load_failed'));
+    await expect(applyLinkedinAbout(input)).resolves.toBe('unknown');
+    expect(route.calls).toEqual(['route', 'release']);
   });
 });

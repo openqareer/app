@@ -1,5 +1,7 @@
+import { interfaceLocale, t } from '../../../../../shared/i18n/t';
 import './sheet.css';
 import { useEffect, useId, useState, type ReactNode } from 'react';
+import { withoutThousands } from '../../../i18n/amountInput';
 import { conditionsPath } from '../../career/careerPaths';
 import { Icon, Link, type IconName } from '../../kit';
 import { vacanciesWord } from '../format';
@@ -11,27 +13,27 @@ import { matchesRemoteFrom, placeSide, type RemoteFrom, type WhereId } from './w
 import type { FilterSheetProps } from './FilterSheet';
 
 const SORTS: ReadonlyArray<{ readonly label: string; readonly sort: SortState }> = [
-  { label: 'С большим совпадением', sort: DEFAULT_LIST_SORT },
-  { label: 'С большей зарплатой', sort: { key: 'money', dir: 'desc' } },
-  { label: 'Новые', sort: { key: 'date', dir: 'desc' } },
+  { label: t('С большим совпадением'), sort: DEFAULT_LIST_SORT },
+  { label: t('С большей зарплатой'), sort: { key: 'money', dir: 'desc' } },
+  { label: t('Новые'), sort: { key: 'date', dir: 'desc' } },
 ];
 const DATES: ReadonlyArray<{ readonly id: DateId; readonly label: string }> = [
-  { id: 'today', label: 'Сегодня' },
-  { id: '7', label: 'За неделю' },
-  { id: '30', label: 'За месяц' },
+  { id: 'today', label: t('Сегодня') },
+  { id: '7', label: t('За неделю') },
+  { id: '30', label: t('За месяц') },
 ];
 const FORMATS = [
-  { id: 'office', label: 'Офис' },
-  { id: 'hybrid', label: 'Гибрид' },
+  { id: 'office', label: t('Офис') },
+  { id: 'hybrid', label: t('Гибрид') },
 ] as const;
 const TILES: ReadonlyArray<{
   readonly id: WhereId;
   readonly label: string;
   readonly icon: IconName;
 }> = [
-  { id: 'ru', label: 'В России', icon: 'pin' },
-  { id: 'remote', label: 'Удалённо', icon: 'devices' },
-  { id: 'abroad', label: 'За рубежом', icon: 'plane' },
+  { id: 'ru', label: t('В России'), icon: 'pin' },
+  { id: 'remote', label: t('Удалённо'), icon: 'devices' },
+  { id: 'abroad', label: t('За рубежом'), icon: 'plane' },
 ];
 const CITY_COUNT = 3;
 const TOP_ROLES = 3;
@@ -72,24 +74,36 @@ function Cities({ filters, options, onChange, loaded }: FilterSheetProps) {
   const reloc = loaded.complete ? loaded.items.filter((item) => item.cluster.companyFeatures?.relocation === true).length : loaded.server?.relocation;
   return (
     <>
-      <span className="vw-sub">Города</span>
+      <span className="vw-sub">{t('Города')}</span>
       <div className="vw-chips">
         {shown.map((city) => (
           <Chip key={city.id} pressed={chosen.includes(city.id)} count={city.count} onClick={() => onChange({ ...filters, locations: toggleValue(chosen, city.id) })}>
             {city.label}
           </Chip>
         ))}
-        <Chip pressed={filters.reloc} count={reloc} onClick={() => onChange({ ...filters, reloc: !filters.reloc })}>
-          С переездом
+        <Chip
+          pressed={filters.reloc}
+          count={reloc}
+          onClick={() => onChange({ ...filters, reloc: !filters.reloc })}
+        >
+          {t('С переездом')}
         </Chip>
         {cities.length > CITY_COUNT ? (
           <button className="vw-chip is-add" type="button" aria-expanded={adding} onClick={() => setAdding(!adding)}>
             <Icon name="plus" />
-            Город
+            {t('Город')}
           </button>
         ) : null}
       </div>
-      {adding ? <input className="vw-input" aria-label="Найти город" placeholder="Найти город" value={query} onChange={(event) => setQuery(event.target.value)} /> : null}
+      {adding ? (
+        <input
+          className="vw-input"
+          aria-label={t('Найти город')}
+          placeholder={t('Найти город')}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      ) : null}
     </>
   );
 }
@@ -106,7 +120,7 @@ function Where(props: FilterSheetProps) {
     </Chip>
   );
   return (
-    <Group title="Где работать">
+    <Group title={t('Где работать')}>
       <div className="vw-tiles">
         {TILES.map((tile) => {
           const count = sideCount(options.locations, tile.id);
@@ -127,10 +141,10 @@ function Where(props: FilterSheetProps) {
         })}
       </div>
       <Cities {...props} />
-      <span className="vw-sub">Удалённо, откуда работаете</span>
+      <span className="vw-sub">{t('Удалённо, откуда работаете')}</span>
       <div className="vw-chips">
-        {from('ru', 'Из России')}
-        {from('any', 'Из любой страны')}
+        {from('ru', t('Из России'))}
+        {from('any', t('Из любой страны'))}
       </div>
     </Group>
   );
@@ -150,22 +164,28 @@ function Roles({ filters, options, onChange }: FilterSheetProps) {
     </Chip>
   );
   return (
-    <Group title="Роли">
-      <input className="vw-input" aria-label="Найти роль" placeholder="Найти роль" value={query} onChange={(event) => setQuery(event.target.value)} />
+    <Group title={t('Роли')}>
+      <input
+        className="vw-input"
+        aria-label={t('Найти роль')}
+        placeholder={t('Найти роль')}
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+      />
       {top.length > 0 ? (
         <>
-          <p className="vw-sub">Частые</p>
+          <p className="vw-sub">{t('Частые')}</p>
           <div className="vw-chips">{top.map(chip)}</div>
         </>
       ) : null}
       {rest.length > 0 ? (
         <>
-          <p className="vw-sub">Остальные</p>
+          <p className="vw-sub">{t('Остальные')}</p>
           <div className="vw-chips">
             {shown.map(chip)}
             {rest.length > shown.length ? (
               <button className="vw-chip is-add" type="button" onClick={() => setAll(true)}>
-                Показать ещё {rest.length - shown.length}
+                {t('Показать ещё {step}', { step: rest.length - shown.length })}
               </button>
             ) : null}
           </div>
@@ -175,11 +195,32 @@ function Roles({ filters, options, onChange }: FilterSheetProps) {
   );
 }
 
-const grouped = (amount: number): string => amount.toLocaleString('ru-RU').replace(/\s/gu, ' ');
+const grouped = (amount: number): string =>
+  amount.toLocaleString(interfaceLocale()).replace(/\s/gu, ' ');
 
 /** Фильтр считает тысячами. В рублях «250» — это уже тысячи, в другой валюте сумма всегда полная. */
 export function thousandsOf(amount: number, currency: MoneyCurrency): number {
   return (currency === 'RUB' || currency === 'ORIG') && amount < 10_000 ? amount : amount / 1000;
+}
+
+function CurrencySelect(props: {
+  value: MoneyCurrency;
+  onPick: (currency: MoneyCurrency) => void;
+}) {
+  return (
+    <select
+      className="vw-input"
+      aria-label={t('Валюта')}
+      value={props.value}
+      onChange={(event) => props.onPick(event.target.value as MoneyCurrency)}
+    >
+      {CURRENCY_OPTIONS.map((option) => (
+        <option key={option.code} value={option.code}>
+          {option.code === 'ORIG' ? option.label.toLowerCase() : option.label}
+        </option>
+      ))}
+    </select>
+  );
 }
 
 function Money({ filters, currency, onChange, onCurrency }: FilterSheetProps) {
@@ -188,7 +229,7 @@ function Money({ filters, currency, onChange, onCurrency }: FilterSheetProps) {
   const [bad, setBad] = useState(false);
   const edit = (value: string) => {
     setText(value);
-    const digits = value.replace(/\s/gu, '');
+    const digits = withoutThousands(value);
     const valid = /^\d*$/u.test(digits);
     setBad(!valid);
     if (!valid) return;
@@ -197,8 +238,9 @@ function Money({ filters, currency, onChange, onCurrency }: FilterSheetProps) {
   // «250» в рублях и в долларах — разные суммы: смена валюты перечитывает введённое.
   const pick = (next: MoneyCurrency) => {
     onCurrency(next);
-    const digits = text.replace(/\s/gu, '');
-    if (/^\d+$/u.test(digits)) onChange({ ...filters, moneyFrom: thousandsOf(Number(digits), next) });
+    const digits = withoutThousands(text);
+    if (/^\d+$/u.test(digits))
+      onChange({ ...filters, moneyFrom: thousandsOf(Number(digits), next) });
   };
   // «Сбросить фильтры» при открытом листе очищает и поле.
   useEffect(() => {
@@ -208,27 +250,51 @@ function Money({ filters, currency, onChange, onCurrency }: FilterSheetProps) {
   }, [filters.moneyFrom]);
   return (
     <div className="vw-grp">
-      <label htmlFor={id}>Деньги от, в месяц</label>
+      <label htmlFor={id}>{t('Деньги от, в месяц')}</label>
       <div className="vw-pay">
-        <input id={id} className="vw-input" inputMode="numeric" value={text} aria-invalid={bad || undefined} onChange={(event) => edit(event.target.value)} />
-        <select className="vw-input" aria-label="Валюта" value={currency} onChange={(event) => pick(event.target.value as MoneyCurrency)}>
-          {CURRENCY_OPTIONS.map((option) => (
-            <option key={option.code} value={option.code}>
-              {option.code === 'ORIG' ? option.label.toLowerCase() : option.label}
-            </option>
-          ))}
-        </select>
+        <input
+          id={id}
+          className="vw-input"
+          inputMode="numeric"
+          value={text}
+          aria-invalid={bad || undefined}
+          onChange={(event) => edit(event.target.value)}
+        />
+        <CurrencySelect value={currency} onPick={pick} />
       </div>
       {bad ? (
         <p className="va-err" role="alert">
           <Icon name="warn" />
-          Введите число
+          {t('Введите число')}
         </p>
       ) : null}
       <Link className="btn is-quiet vw-cond" to={conditionsPath()}>
-        Открыть условия поиска
+        {t('Открыть условия поиска')}
       </Link>
     </div>
+  );
+}
+
+function HideGroup({ filters, onChange, hiddenMuted, onMuteHidden }: FilterSheetProps) {
+  return (
+    <Group title={t('Скрыть')}>
+      <label className="vw-check">
+        <input
+          type="checkbox"
+          checked={filters.hideApplied === true}
+          onChange={(event) => onChange({ ...filters, hideApplied: event.target.checked })}
+        />
+        {t('Где уже откликнулись')}
+      </label>
+      <label className="vw-check">
+        <input
+          type="checkbox"
+          checked={hiddenMuted}
+          onChange={(event) => onMuteHidden(event.target.checked)}
+        />
+        {t('Скрытые мной')}
+      </label>
+    </Group>
   );
 }
 
@@ -237,7 +303,7 @@ export function WideSheetBody(props: FilterSheetProps) {
   const { filters, onChange, sort, onSetSort } = props;
   return (
     <div className="vt-sheet-body vw-sheet-b">
-      <Group title="Сначала">
+      <Group title={t('Сначала')}>
         <div className="vw-chips">
           {SORTS.map((entry) => (
             <Chip key={entry.label} pressed={sort.key === entry.sort.key && sort.dir === entry.sort.dir} onClick={() => onSetSort(entry.sort)}>
@@ -248,7 +314,7 @@ export function WideSheetBody(props: FilterSheetProps) {
       </Group>
       <Where {...props} />
       <Roles {...props} />
-      <Group title="Формат">
+      <Group title={t('Формат')}>
         <div className="vw-chips">
           {FORMATS.map((format) => (
             <Chip key={format.id} pressed={filters.formats.includes(format.id)} onClick={() => onChange({ ...filters, formats: toggleValue(filters.formats, format.id) })}>
@@ -258,7 +324,7 @@ export function WideSheetBody(props: FilterSheetProps) {
         </div>
       </Group>
       <Money {...props} />
-      <Group title="Опубликована">
+      <Group title={t('Опубликована')}>
         <div className="vw-chips">
           {DATES.map((date) => (
             <Chip key={date.id} pressed={filters.date === date.id} onClick={() => onChange({ ...filters, date: filters.date === date.id ? 'any' : date.id })}>
@@ -267,16 +333,7 @@ export function WideSheetBody(props: FilterSheetProps) {
           ))}
         </div>
       </Group>
-      <Group title="Скрыть">
-        <label className="vw-check">
-          <input type="checkbox" checked={filters.hideApplied === true} onChange={(event) => onChange({ ...filters, hideApplied: event.target.checked })} />
-          Где уже откликнулись
-        </label>
-        <label className="vw-check">
-          <input type="checkbox" checked={props.hiddenMuted} onChange={(event) => props.onMuteHidden(event.target.checked)} />
-          Скрытые мной
-        </label>
-      </Group>
+      <HideGroup {...props} />
     </div>
   );
 }

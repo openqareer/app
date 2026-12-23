@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { EmailVerificationDelivery } from './emailVerification';
 import { privacyFooterText } from './emailPrivacyFooter';
+import { t } from '../../shared/i18n/t';
 
 interface EmailVerificationNotifierOptions {
   readonly apiKey: string;
@@ -51,7 +52,7 @@ export function buildEmailVerificationNotifier({
       body: JSON.stringify({
         from,
         to: [input.email],
-        subject: 'Код подтверждения email — OpenQareer',
+        subject: emailVerificationSubject(),
         text: emailVerificationEmailText(input.code),
       }),
     });
@@ -61,8 +62,17 @@ export function buildEmailVerificationNotifier({
   };
 }
 
+/** B874: язык письма — язык запроса. */
+export function emailVerificationSubject(): string {
+  return t('Код подтверждения email — OpenQareer');
+}
+
 export function emailVerificationEmailText(code: string): string {
-  return `Ваш код подтверждения: ${code}. Он действует 15 минут. Если это были не вы, проигнорируйте письмо.\n\n${privacyFooterText()}`;
+  const body = t(
+    'Ваш код подтверждения: {code}. Он действует 15 минут. Если это были не вы, проигнорируйте письмо.',
+    { code },
+  );
+  return `${body}\n\n${privacyFooterText()}`;
 }
 
 function emailVerificationIdempotencyKey(input: EmailVerificationDelivery): string {

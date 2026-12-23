@@ -10,8 +10,10 @@ function TierCard({ tier }: { readonly tier: HomeTier }) {
         {tier.recommended ? <span className="chip blue">Рекомендуем</span> : null}
       </span>
       <span className="who">{tier.who}</span>
-      <span className="pr">{tier.price}</span>
-      <span className="tm">{tier.term}</span>
+      <div className="pt">
+        <span className="pr">{tier.price}</span>
+        <span className="tm">{tier.term}</span>
+      </div>
       <ul>
         {tier.lead ? <li className="all">{tier.lead}</li> : null}
         {tier.items.map((item) => (

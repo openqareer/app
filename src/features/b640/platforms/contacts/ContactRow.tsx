@@ -4,6 +4,7 @@ import { Icon, Link } from '../../kit';
 import { MessageDraft } from '../../messages/MessageDraft';
 import { buildNodePath } from '../../routes';
 import { statusTag } from './contactsFilters';
+import { t } from '../../../../../shared/i18n/t';
 
 /** Мишень имени 24 px, как у ссылки в макете (`.ct-row a.ct-n`); токен отступа. */
 
@@ -65,13 +66,11 @@ function Name({ contact, open, onToggle }: Omit<ContactRowProps, 'onSent'>) {
   );
 }
 
-const NO_LINK = 'общих знакомых нет';
-
 /** Строка контакта (a02): имя открывает черновик, должность и компания, метка статуса, путь знакомства. */
 export function ContactRow({ contact, open, onToggle, onSent }: ContactRowProps) {
   const tag = statusTag(contact.status);
   // B645: третья строка есть всегда — путь знакомства или «общих знакомых нет», как в макете.
-  const note = contact.linkNote?.trim() || NO_LINK;
+  const note = contact.linkNote?.trim() || t('общих знакомых нет');
   return (
     <li className="row ct-row ct-row2">
       <Name contact={contact} open={open} onToggle={onToggle} />

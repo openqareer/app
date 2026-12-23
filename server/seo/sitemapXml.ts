@@ -5,15 +5,11 @@
  * pages, place/role listings, and the narrow set of indexable vacancy cards
  * (`catalogIndexing`). Deep catalog pages are not listed anywhere.
  */
-import { SITE_ORIGIN } from '../../shared/aeoSurface';
-import {
-  INTERVIEW_EVIDENCE,
-  INTERVIEW_HUB_PATH,
-  interviewProfessionIndexable,
-  interviewProfessionPath,
-  publishedInterviewProfessions,
-} from '../../shared/interviewQuestions';
-import { publicPages, type PublicPage } from '../../shared/publicPages';
+import { localizedSitemapPaths, type SiteLanguage } from '../../shared/siteLanguages';
+import { articleSitemapPathsOf } from '../../shared/guides/localizedPaths';
+import { SITE_ORIGIN } from '../../shared/siteOrigin';
+import type { PublicPage } from '../../shared/publicPages';
+import { readPermanentPages } from './permanentPagesSource';
 
 /**
  * URLs per child file. The site's working limit leaves headroom below the
@@ -22,7 +18,11 @@ import { publicPages, type PublicPage } from '../../shared/publicPages';
 export const SITEMAP_FILE_URL_LIMIT = 10_000;
 
 export const STATIC_SITEMAP = 'static-1.xml';
+/** B874: страницы на других языках; файла нет, пока ни один язык не открыт. */
+export const LANGUAGES_SITEMAP = 'languages-1.xml';
 export const LISTINGS_SITEMAP = 'listings-1.xml';
+/** B912: added by hand in Yandex Webmaster; the sitemap index never names it. */
+export const YANDEX_LISTS_SITEMAP = 'yandex-1.xml';
 
 export function jobsSitemapName(index: number): string {
   return `jobs-${index}.xml`;
@@ -79,6 +79,7 @@ export function renderSitemapIndex(
   files: readonly Pick<SitemapFile, 'name' | 'lastmod'>[],
 ): string {
   const body = files
+    .filter((file) => file.name !== YANDEX_LISTS_SITEMAP)
     .map(
       (file) =>
         `  <sitemap><loc>${escapeXml(`${SITE_ORIGIN}/sitemaps/${file.name}`)}</loc>${lastmodTag(file.lastmod)}</sitemap>`,
@@ -106,19 +107,6 @@ export function file(name: string, urls: readonly SitemapUrl[]): SitemapFile {
   };
 }
 
-export { PUBLIC_PAGES_UPDATED_AT } from '../../shared/publicPages';
-
-/** B568: the hub and every reviewed profession; noindex professions stay out. */
-export function interviewSitemapUrls(): SitemapUrl[] {
-  const lastmod = INTERVIEW_EVIDENCE.measuredAt;
-  return [
-    { path: INTERVIEW_HUB_PATH, lastmod },
-    ...publishedInterviewProfessions()
-      .filter(interviewProfessionIndexable)
-      .map((profession) => ({ path: interviewProfessionPath(profession.slug), lastmod })),
-  ];
-}
-
 /**
  * GEO 09.11: permanent pages come from the one registry that also writes
  * llms.txt. `catalogLastmod` — the freshest listing date; the catalog root
@@ -132,7 +120,28 @@ export function staticSitemapUrls(
     const lastmod = page.datedByCatalog ? catalogLastmod : page.updatedAt;
     return { path: page.path, ...(lastmod ? { lastmod } : {}) };
   };
-  return [...publicPages().map(withDate), ...extraPages.map(withDate)];
+  return [...readPermanentPages().pages.map(withDate), ...extraPages.map(withDate)];
+}
+
+/** Переведённые страницы и статьи: адреса без дат. */
+function translatedSitemapUrls(languages?: readonly SiteLanguage[]): SitemapUrl[] {
+  return [
+    ...localizedSitemapPaths(languages),
+    ...articleSitemapPathsOf(readPermanentPages().localizedArticles, languages),
+  ].map((path) => ({ path }));
+}
+
+/**
+ * B916: всё, чей адрес и дата известны без каталога, — для ранней отправки в IndexNow. Страницы с датой
+ * из каталога (`datedByCatalog`) остаются общей сборке: иначе адрес уходил бы дважды с разными датами.
+ */
+export function permanentSitemapUrls(): SitemapUrl[] {
+  const dated = new Set(
+    readPermanentPages()
+      .pages.filter((page) => page.datedByCatalog)
+      .map((page) => page.path),
+  );
+  return [...staticSitemapUrls().filter((url) => !dated.has(url.path)), ...translatedSitemapUrls()];
 }
 
 /**
@@ -143,10 +152,11 @@ export function buildSitemapFiles(input: {
   readonly listings: readonly SitemapUrl[];
   readonly jobs: readonly SitemapUrl[];
   readonly extraPages?: readonly PublicPage[];
+  readonly languages?: readonly SiteLanguage[];
 }): SitemapFile[] {
-  const files = [
-    file(STATIC_SITEMAP, staticSitemapUrls(newest(input.listings), input.extraPages)),
-  ];
+  const files = [file(STATIC_SITEMAP, staticSitemapUrls(newest(input.listings), input.extraPages))];
+  const translated = translatedSitemapUrls(input.languages);
+  if (translated.length) files.push(file(LANGUAGES_SITEMAP, translated));
   for (let start = 0; start < input.listings.length; start += SITEMAP_FILE_URL_LIMIT) {
     const chunk = input.listings.slice(start, start + SITEMAP_FILE_URL_LIMIT);
     files.push(file(listingsSitemapName(start / SITEMAP_FILE_URL_LIMIT + 1), chunk));

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { createHash } from 'node:crypto';
 import { isIP } from 'node:net';
 import { isNamedEmployer, partitionEmployers } from '../../shared/employerLabel';
@@ -173,7 +174,7 @@ function addItem(
 
 /** У ника одна строка плана на все источники (B668, #906). */
 function usernamePreview(username: string): string {
-  return `Проверить открытые профили под ником «${username}»`;
+  return t('Проверить открытые профили под ником «{username}»', { username });
 }
 
 /** Ник YouTube: 3–30 знаков, буквы, цифры, точка, дефис, подчёркивание. */
@@ -219,7 +220,7 @@ function addWorkContextItems(
       list,
       'exa',
       'work_context',
-      `Искать имя и работодателя «${employer}»`,
+      t('Искать имя и работодателя «{employer}»', { employer }),
       JSON.stringify([fullName, photoUrl, 'employer', employer]),
       { mode: 'context', fullName, employers: [employer], ...(photoUrl ? { photoUrl } : {}) },
     );
@@ -229,7 +230,7 @@ function addWorkContextItems(
       list,
       'exa',
       'work_context',
-      `Искать имя и город «${city}»`,
+      t('Искать имя и город «{city}»', { city }),
       JSON.stringify([fullName, photoUrl, 'city', city]),
       { mode: 'context', fullName, employers: [], city, ...(photoUrl ? { photoUrl } : {}) },
     );
@@ -250,12 +251,12 @@ function addIdentityItems(
       list,
       'hibp',
       'email',
-      `Проверить утечки по почте ${maskedEmail(email)} (нужно согласие)`,
+      t('Проверить утечки по почте {email} (нужно согласие)', { email: maskedEmail(email) }),
       email,
       { email },
     );
   } else if (fullName || hasUsernames || draft.experience.length > 0) {
-    addItem(list, 'hibp', 'email', 'Проверить утечки по почте (нужно согласие)', 'email:none', {
+    addItem(list, 'hibp', 'email', t('Проверить утечки по почте (нужно согласие)'), 'email:none', {
       email: '',
     });
   }
@@ -264,7 +265,7 @@ function addIdentityItems(
     list,
     'exa',
     'name',
-    `Искать открытые профили по имени «${fullName}»`,
+    t('Искать открытые профили по имени «{fullName}»', { fullName }),
     JSON.stringify([fullName, photoUrl]),
     {
       mode: 'people',
@@ -342,7 +343,7 @@ export function profileLinksOf(draft: ResumeDraft): ReadonlyMap<string, string> 
 const MAX_YOUTUBE_LINKS = 3;
 
 function linkPreview(link: string): string {
-  return `Проверить архив публичной страницы ${link}`;
+  return t('Проверить архив публичной страницы {link}', { link });
 }
 
 export interface BuildFootprintQueryPlanOptions {

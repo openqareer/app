@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { ReactNode } from 'react';
 import { ConsultantMessage } from '../../journey/ConsultantMessage';
 import { Icon } from '../kit/Icon';
@@ -9,7 +10,7 @@ import type { ChatMessage } from './model';
 export function ErrorRow({
   text,
   onRetry,
-  retryLabel = 'Повторить',
+  retryLabel = t('Повторить'),
 }: {
   readonly text: string;
   readonly onRetry?: () => void;
@@ -58,7 +59,7 @@ export function Reply({ text }: { readonly text: string }) {
           <i />
           <i />
         </span>
-        ИИ-консультант печатает
+        {t('ИИ-консультант печатает')}
       </p>
     );
   }

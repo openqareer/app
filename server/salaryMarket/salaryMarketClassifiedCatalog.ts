@@ -31,54 +31,80 @@ export interface ClassifiedSalaryRow {
   readonly is_remote: number;
 }
 
-/** Maintenance-only classification: 500 public source rows in JS, the complete projection in SQLite. */
-export function prepareClassifiedSalaryCatalog(database: DatabaseSync, now: Date): void {
-  database.exec(`CREATE TEMP TABLE salary_market_classified (
-    cluster_id TEXT PRIMARY KEY, role TEXT NOT NULL, role_label TEXT NOT NULL,
+/** Maintenance-only classification: 500 public source rows in JS, the complete projection in the draft. */
+export const SALARY_CLASSIFIED_SQL = `CREATE TABLE salary_market_classified (
+    cluster_id TEXT NOT NULL, role TEXT NOT NULL, role_label TEXT NOT NULL,
     profession_kind TEXT NOT NULL, profession_id TEXT, matched_alias TEXT,
-    grade TEXT NOT NULL, marker TEXT, skills_json TEXT NOT NULL, skills_withheld INTEGER NOT NULL, salary_json TEXT, location TEXT, is_remote INTEGER NOT NULL
+    grade TEXT NOT NULL, marker TEXT, skills_json TEXT NOT NULL, skills_withheld INTEGER NOT NULL, salary_json TEXT, location TEXT, is_remote INTEGER NOT NULL,
+    PRIMARY KEY (role, cluster_id)
   ) WITHOUT ROWID;
-  CREATE INDEX temp.salary_market_classified_role ON salary_market_classified(role, cluster_id)`);
-  const read =
-    database.prepare(`SELECT e.cluster_id, e.title, e.role_slug, e.skills_json, e.location, e.is_remote,
+  CREATE TABLE salary_market_cursor (cluster_id TEXT NOT NULL, done INTEGER NOT NULL);
+  INSERT INTO salary_market_cursor VALUES ('', 0)`;
+
+const SOURCE_PAGE_SQL = `SELECT e.cluster_id, e.title, e.role_slug, e.skills_json, e.location, e.is_remote,
     json_extract(c.cluster_json, '$.salary') AS salary_json,
     EXISTS(SELECT 1 FROM json_each(c.cluster_json, '$.sources') source
       WHERE json_extract(source.value, '$.sourceId') = 'src-himalayas-api') AS skills_withheld
     FROM catalog_entries e
     LEFT JOIN vacancy_clusters c ON c.id = e.cluster_id
     WHERE e.cluster_id > ? AND e.status = 'active' AND e.published_ms >= ? AND e.published_ms <= ?
-    ORDER BY e.cluster_id LIMIT 500`);
-  const insert = database.prepare(
+    ORDER BY e.cluster_id LIMIT 500`;
+
+function classifiedValues(row: SourceRow) {
+  const value = classifySalaryMarketTitle(row.title, row.role_slug);
+  const known = value.profession.kind === 'b267' ? value.profession : null;
+  return [
+    row.cluster_id,
+    value.role,
+    value.roleLabel,
+    value.profession.kind,
+    known?.roleId ?? null,
+    known?.matchedAlias ?? null,
+    value.grade.grade,
+    value.grade.marker,
+    row.skills_json,
+    row.skills_withheld,
+    row.salary_json,
+    row.location,
+    row.is_remote,
+  ];
+}
+
+/** Порция строк и отметка о ней пишутся вместе: после остановки ничего не считается дважды. */
+function savePage(draft: DatabaseSync, rows: readonly SourceRow[], cursor: string): void {
+  const insert = draft.prepare(
     'INSERT INTO salary_market_classified VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   );
-  let cursor = '';
+  const values = rows.map(classifiedValues);
+  draft.exec('BEGIN');
+  for (const row of values) insert.run(...row);
+  draft
+    .prepare('UPDATE salary_market_cursor SET cluster_id = ?, done = ?')
+    .run(cursor, rows.length ? 0 : 1);
+  draft.exec('COMMIT');
+}
+
+export function prepareClassifiedSalaryCatalog(
+  source: DatabaseSync,
+  draft: DatabaseSync,
+  now: Date,
+): void {
+  const saved = draft.prepare('SELECT cluster_id, done FROM salary_market_cursor').get() as {
+    cluster_id: string;
+    done: number;
+  };
+  if (saved.done) return;
+  const read = source.prepare(SOURCE_PAGE_SQL);
+  let cursor = saved.cluster_id;
   while (true) {
     const rows = read.all(
       cursor,
       now.getTime() - 90 * 86_400_000,
       now.getTime(),
     ) as unknown as SourceRow[];
+    cursor = rows.at(-1)?.cluster_id ?? cursor;
+    savePage(draft, rows, cursor);
     if (rows.length === 0) break;
-    for (const row of rows) {
-      const value = classifySalaryMarketTitle(row.title, row.role_slug);
-      const known = value.profession.kind === 'b267' ? value.profession : null;
-      insert.run(
-        row.cluster_id,
-        value.role,
-        value.roleLabel,
-        value.profession.kind,
-        known?.roleId ?? null,
-        known?.matchedAlias ?? null,
-        value.grade.grade,
-        value.grade.marker,
-        row.skills_json,
-        row.skills_withheld,
-        row.salary_json,
-        row.location,
-        row.is_remote,
-      );
-    }
-    cursor = rows[rows.length - 1]!.cluster_id;
   }
 }
 
@@ -96,14 +122,13 @@ export function selectClassifiedSalaryRoles(database: DatabaseSync): string[] {
 
 export function classifiedSalaryPage(
   database: DatabaseSync,
-  roles: readonly string[],
+  role: string,
   cursor: string,
 ): ClassifiedSalaryRow[] {
   return database
     .prepare(
       `SELECT * FROM salary_market_classified
-    WHERE cluster_id > ? AND role IN (${roles.map(() => '?').join(',')})
-    ORDER BY cluster_id LIMIT 500`,
+    WHERE role = ? AND cluster_id > ? ORDER BY cluster_id LIMIT 500`,
     )
-    .all(cursor, ...roles) as unknown as ClassifiedSalaryRow[];
+    .all(role, cursor) as unknown as ClassifiedSalaryRow[];
 }

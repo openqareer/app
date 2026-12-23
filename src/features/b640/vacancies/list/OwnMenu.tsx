@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useRef } from 'react';
 import { Icon } from '../../kit';
 import { MenuButton, useMenuDismiss } from './RowMenu';
@@ -24,12 +25,19 @@ export function OwnMenu({ id, title, onRemove, onClose, url }: OwnMenuProps) {
   return (
     <>
       <div className="va-m-back" aria-hidden="true" onClick={onClose} />
-      <div ref={dialog} className="va-pop va-m is-list" id={`va-m-${id}`} role="dialog" tabIndex={-1} aria-label={`Действия: ${title}`}>
+      <div
+        ref={dialog}
+        className="va-pop va-m is-list"
+        id={`va-m-${id}`}
+        role="dialog"
+        tabIndex={-1}
+        aria-label={t('Действия: {title}', { title })}
+      >
         <span className="grab" aria-hidden="true" />
         {wide ? (
           <p className="vw-own-note">
-            <span className="vw-pill is-off">Вы добавили</span>
-            Сравнение с одной вакансией, не оценка рынка
+            <span className="vw-pill is-off">{t('Вы добавили')}</span>
+            {t('Сравнение с одной вакансией, не оценка рынка')}
           </p>
         ) : null}
         <ul className="va-m-list">
@@ -37,11 +45,11 @@ export function OwnMenu({ id, title, onRemove, onClose, url }: OwnMenuProps) {
             <li>
               <a className="va-mi" href={url} target="_blank" rel="noopener noreferrer">
                 <Icon name="out" />
-                Открыть на сайте
+                {t('Открыть на сайте')}
               </a>
             </li>
           ) : null}
-          <MenuButton icon="trash" label="Удалить" onClick={remove} />
+          <MenuButton icon="trash" label={t('Удалить')} onClick={remove} />
         </ul>
       </div>
     </>

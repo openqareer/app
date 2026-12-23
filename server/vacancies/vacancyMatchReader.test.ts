@@ -8,14 +8,14 @@ import { VacancyMatchReader, VacancyMatchUnavailable } from './vacancyMatchReade
 const cleanup: Array<() => void> = [];
 afterEach(() => cleanup.splice(0).reverse().forEach((close) => close()));
 
-function reader(timeout = 2_000, queue = 8) {
+function reader(timeout = 2_000, queue = 8, wait?: { waitMs: number; maxWaiting: number }) {
   const dir = mkdtempSync(join(tmpdir(), 'match-reader-'));
   cleanup.push(() => rmSync(dir, { force: true, recursive: true }));
   const path = join(dir, 'pool.db');
   const db = new DatabaseSync(path);
   db.exec('CREATE TABLE sample (value TEXT)');
   db.close();
-  const result = new VacancyMatchReader(path, timeout, queue);
+  const result = new VacancyMatchReader(path, timeout, queue, wait);
   cleanup.push(() => result.close());
   return result;
 }
@@ -68,5 +68,29 @@ describe('isolated matching reader', () => {
     const worker = reader();
     worker.warm();
     expect(await worker.read("SELECT '1' AS payload", [])).toEqual([{ payload: '1' }]);
+  });
+
+  describe('B702: a full queue (prod 16.12: 14 role reads at once, 8 places)', () => {
+    const SLOW = 'WITH RECURSIVE numbers(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM numbers WHERE x<3000000) SELECT sum(x) AS payload FROM numbers';
+
+    it('a read past the places waits for one to free instead of being refused', async () => {
+      const worker = reader(10_000, 1, { waitMs: 8_000, maxWaiting: 4 });
+      const first = worker.read(SLOW, []);
+      const second = worker.read("SELECT 'second' AS payload", []);
+      expect(await second).toEqual([{ payload: 'second' }]);
+      expect(await first).toHaveLength(1);
+    });
+
+    it('the wait is bounded: past it the read is refused as busy, and so are reads past the waiting places', async () => {
+      const worker = reader(10_000, 1, { waitMs: 60, maxWaiting: 1 });
+      const long = worker.read('WITH RECURSIVE numbers(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM numbers WHERE x<1000000000) SELECT sum(x) AS payload FROM numbers', []);
+      const waits = worker.read('SELECT 1 AS payload', []);
+      const full = worker.read('SELECT 2 AS payload', []);
+
+      await expect(full).rejects.toThrow('vacancy_match_reader_busy');
+      await expect(waits).rejects.toThrow('vacancy_match_reader_busy');
+      worker.close();
+      await expect(long).rejects.toBeInstanceOf(VacancyMatchUnavailable);
+    });
   });
 });

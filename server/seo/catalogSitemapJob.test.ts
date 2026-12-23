@@ -151,6 +151,7 @@ describe('computeCatalogSitemaps', () => {
     const files = computeCatalogSitemaps(database(berlinRows('a')), NOW);
     expect(files.map((file) => file.name)).toEqual([
       'static-1.xml',
+      'languages-1.xml',
       'listings-1.xml',
       'jobs-1.xml',
     ]);
@@ -284,6 +285,34 @@ describe('computeCatalogSitemaps', () => {
     // A one-vacancy place is below the indexing threshold, as on the page itself.
     expect(listings.xml).not.toContain('/vacancies/paris');
     expect(listings.lastmod).toBe(iso(2).slice(0, 10));
+  });
+
+  it('never dates a listing or a card by a posting from the future (B895)', () => {
+    const files = computeCatalogSitemaps(
+      database([
+        { id: 'real', posted: 2 },
+        { id: 'early', posted: -14 },
+        ...berlinRows('bb'),
+        ...berlinRows('cc').map((row) => ({ ...row, place: 'oslo', posted: -14 })),
+      ]),
+      NOW,
+    );
+    const byName = new Map(files.map((item) => [item.name, item]));
+    const listings = byName.get('listings-1.xml')!;
+    expect(listings.xml).toContain(
+      `<loc>https://openqareer.com/vacancies/berlin</loc><lastmod>${iso(2).slice(0, 10)}</lastmod>`,
+    );
+    // Only future postings: no honest date, so none is printed.
+    expect(listings.xml).toContain('<loc>https://openqareer.com/vacancies/oslo</loc></url>');
+    expect(byName.get('static-1.xml')!.xml).toContain(
+      `<loc>https://openqareer.com/vacancies</loc><lastmod>${iso(2).slice(0, 10)}</lastmod>`,
+    );
+    const jobs = byName.get('jobs-1.xml')!;
+    expect(jobs.xml).toMatch(/at-acme-early<\/loc><\/url>/u);
+    // IndexNow and the Indexing API read the same `urls`, not the XML.
+    const today = NOW.toISOString().slice(0, 10);
+    const dates = [...listings.urls!, ...jobs.urls!].map((url) => url.lastmod ?? '');
+    expect(dates.filter((date) => date > today)).toEqual([]);
   });
 
   it('never lists withdrawn vacancies or deep catalog pages', () => {
@@ -477,10 +506,14 @@ describe('catalog_sitemaps storage', () => {
     writeCatalogSitemaps(db, computeCatalogSitemaps(db, NOW), NOW);
     expect(readCatalogSitemaps(db)?.map((file) => file.name)).toEqual([
       'static-1.xml',
+      'languages-1.xml',
       'listings-1.xml',
       'jobs-1.xml',
     ]);
     writeCatalogSitemaps(db, buildSitemapFiles({ listings: [], jobs: [] }), NOW);
-    expect(readCatalogSitemaps(db)?.map((file) => file.name)).toEqual(['static-1.xml']);
+    expect(readCatalogSitemaps(db)?.map((file) => file.name)).toEqual([
+      'static-1.xml',
+      'languages-1.xml',
+    ]);
   });
 });

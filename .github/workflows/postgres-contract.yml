@@ -22,7 +22,8 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16
+        # Официальное зеркало Docker Hub: вход на auth.docker.io отказывал и ронял очередь (B884).
+        image: public.ecr.aws/docker/library/postgres:16@sha256:a58e0deb74f7f4e9241cabc21dc18b9ba9d1e6d311fe099edbfd52fc8692c811
         env:
           POSTGRES_USER: oq
           POSTGRES_PASSWORD: oq
@@ -50,4 +51,4 @@ jobs:
       - name: Run driver and store suites against PostgreSQL
         env:
           OQ_TEST_POSTGRES_URL: postgres://oq:oq@127.0.0.1:5432/oq_test
-        run: npx vitest run server/data/postgres server/auth/postgres --reporter=default
+        run: npx vitest run server/data/postgres server/auth/postgres server/billing/postgres --reporter=default

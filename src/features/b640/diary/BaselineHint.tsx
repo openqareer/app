@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useRef, useState } from 'react';
 import { InfoTip } from '../kit/InfoTip';
 import { getGoalBaseline, type GoalBaseline } from './goalHintsApi';
@@ -96,20 +97,20 @@ interface SuggestionProps {
 
 /** Строка под показателем: «18 — из ваших записей ⓘ · Верно · Нет», на 390 — вопрос. */
 export function BaselineSuggestion({ id, hint, askFirst, onAccept, onReject }: SuggestionProps) {
-  const text = askFirst ? `Подставить ${hint.now} в «Сейчас»?` : `${hint.now} — из ваших записей`;
+  const text = askFirst ? t('Подставить {now} в «Сейчас»?', { now: hint.now }) : t('{now} — из ваших записей', { now: hint.now });
   return (
     <div className="gb-sugg" id={id}>
       <span className="gb-sugg-t">{text}</span>
       <InfoTip
-        label={`Откуда ${hint.now}`}
-        text={`Из записи ${longDate(hint.entryDate)}: «${hint.quote}».`}
+        label={t('Откуда {now}', { now: hint.now })}
+        text={t('Из записи {longDate}: «{quote}».', { longDate: longDate(hint.entryDate), quote: hint.quote })}
       />
       <span className="gb-sugg-yn">
         <button className="row-act is-sm" type="button" onClick={onAccept}>
-          {askFirst ? 'Да' : 'Верно'}
+          {askFirst ? t('Да') : t('Верно')}
         </button>
         <button className="row-act is-sm" type="button" onClick={onReject}>
-          Нет
+          {t('Нет')}
         </button>
       </span>
     </div>

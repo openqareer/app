@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { t } from '../../../../../shared/i18n/t';
 import { Button, Link, StatusLine } from '../../kit';
 import { createDraft, DraftApiError, listDraftTopics } from '../../../today/linkedinDraftApi';
 import { buildNodePath } from '../../routes';
@@ -80,13 +81,13 @@ function OwnTopic({
 }) {
   return (
     <div className="field">
-      <label htmlFor="wr-o">Или своя тема</label>
+      <label htmlFor="wr-o">{t('Или своя тема')}</label>
       <input
         className="input"
         id="wr-o"
         type="text"
         maxLength={200}
-        placeholder="Например, итоги года на складе"
+        placeholder={t('Например, итоги года на складе')}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
@@ -105,7 +106,7 @@ function QuotaTopics({
   return (
     <section className="li2-card b6-nc" aria-labelledby="qt-t">
       <h2 id="qt-t" className="q-title">
-        Темы для постов
+        {t('Темы для постов')}
       </h2>
       <ul className="b6-topics">
         {topics.slice(0, QUOTA_TOPICS).map(({ from, title }) => (
@@ -115,7 +116,7 @@ function QuotaTopics({
       <p className="b6-now">{message}</p>
       <div className="li2-pin">
         <Link className="btn is-primary" to={buildNodePath('t03')}>
-          Перейти на Max
+          {t('Перейти на Max')}
         </Link>
       </div>
     </section>
@@ -130,6 +131,29 @@ function topicChoices(topics: Topics) {
 }
 
 type Done = (draftId?: string) => void;
+
+function FormActions({
+  disabled,
+  onStart,
+  onCancel,
+}: {
+  readonly disabled: boolean;
+  readonly onStart: () => void;
+  readonly onCancel: () => void;
+}) {
+  return (
+    <div className="b6-acts">
+      <div className="li2-pin">
+        <Button variant="primary" disabled={disabled} onClick={onStart}>
+          {t('Подготовить черновик')}
+        </Button>
+      </div>
+      <Button variant="quiet" onClick={onCancel}>
+        {t('Отмена')}
+      </Button>
+    </div>
+  );
+}
 
 function Form({ topics, onDone }: { readonly topics: Topics; readonly onDone: Done }) {
   const [choice, setChoice] = useState<Choice | null>(null);
@@ -150,7 +174,7 @@ function Form({ topics, onDone }: { readonly topics: Topics; readonly onDone: Do
       setState('error');
     }
   }
-  if (state === 'busy') return <StatusLine state="wait" text="Готовим черновик…" />;
+  if (state === 'busy') return <StatusLine state="wait" text={t('Готовим черновик…')} />;
   const shown = own.trim() ? null : choice;
   const pick = (next: Choice) => {
     setOwn('');
@@ -161,22 +185,18 @@ function Form({ topics, onDone }: { readonly topics: Topics; readonly onDone: Do
   return (
     <section className="card rw-wr" aria-labelledby="wr-t">
       <h2 id="wr-t" className="q-title">
-        О чём пост
+        {t('О чём пост')}
       </h2>
       {state === 'error' ? <LiError text={error} onRetry={() => void start()} /> : null}
-      <TopicGroup legend="Из вашего профиля" items={profileItems} choice={shown} onPick={pick} />
-      <TopicGroup legend="Из ваших тем" items={strategyItems} choice={shown} onPick={pick} />
+      <TopicGroup
+        legend={t('Из вашего профиля')}
+        items={profileItems}
+        choice={shown}
+        onPick={pick}
+      />
+      <TopicGroup legend={t('Из ваших тем')} items={strategyItems} choice={shown} onPick={pick} />
       <OwnTopic value={own} onChange={setOwn} />
-      <div className="b6-acts">
-        <div className="li2-pin">
-          <Button variant="primary" disabled={!topic} onClick={() => void start()}>
-            Подготовить черновик
-          </Button>
-        </div>
-        <Button variant="quiet" onClick={() => onDone()}>
-          Отмена
-        </Button>
-      </div>
+      <FormActions disabled={!topic} onStart={() => void start()} onCancel={() => onDone()} />
     </section>
   );
 }
@@ -184,8 +204,8 @@ function Form({ topics, onDone }: { readonly topics: Topics; readonly onDone: Do
 /** g31m «Новый пост»: тема из профиля, из стратегии или своя, затем черновик от ИИ. */
 export function NewPostView({ onDone }: { readonly onDone: Done }) {
   const load = useLoad(readTopics);
-  if (load.state === 'loading') return <StatusLine state="wait" text="Загружаем темы…" />;
+  if (load.state === 'loading') return <StatusLine state="wait" text={t('Загружаем темы…')} />;
   if (load.state === 'error')
-    return <PlatformRetry text="Не удалось загрузить темы" onRetry={load.retry} />;
+    return <PlatformRetry text={t('Не удалось загрузить темы')} onRetry={load.retry} />;
   return <Form topics={load.data} onDone={onDone} />;
 }

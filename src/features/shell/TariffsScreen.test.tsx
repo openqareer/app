@@ -165,7 +165,7 @@ describe('TariffsScreen billing management', () => {
       paymentUrl: 'https://auth.robokassa.ru/Merchant/Index?InvoiceID=731',
       createdAt: '2026-10-11T12:00:00.000Z',
     });
-    vi.spyOn(billingApi, 'getCandidateBillingSummary').mockResolvedValue(pastDueSummary);
+    vi.spyOn(billingApi, 'getCandidateBillingSummary').mockResolvedValue({ ...pastDueSummary, recurringApproved: true });
     vi.spyOn(billingApi, 'getCandidateBillingReceipts').mockResolvedValue(emptyReceipts);
     await mount();
     const desktop = container.querySelector('.career-tariffs-desktop') as HTMLElement;

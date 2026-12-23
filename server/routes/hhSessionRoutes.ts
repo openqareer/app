@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
@@ -15,23 +16,28 @@ import {
   HH_REVIEW_RESUMES_MAX,
   HH_REVIEW_TEXT_MAX_LENGTH,
   HH_VACANCY_ID,
+  hhSectionsRead,
+  type HhResumeContent,
   type HhResumeEdit,
   type HhResumeSnapshot,
 } from '../../shared/hhCandidateSession';
 import { APPLY_MANDATE_REQUIRED, APPLY_MANDATE_VERSION, hasApplyMandate } from '../candidate/applyMandate';
 import type { SqliteApplyConsentJournal } from '../candidate/sqliteApplyConsentJournal';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
-import { hhApplyGate, type HhApplyRefusal } from '../domain/hhApplyGate';
+import { hhApplyGate, hhCopyAsRead, type HhApplyRefusal } from '../domain/hhApplyGate';
+import { hhSpoiledCopyIds, hhWithoutSpoiled } from '../domain/hhSpoiledCopies';
 import { draftHhResumeEdits, hhResumeLanguage } from '../domain/hhResumeEdits';
 import { localizeHhResumeEditsDetailed, type LocalizedHhEdits } from '../domain/hhResumeEditTranslation';
 import { hasVariants, hhResumeVariantSubject } from '../domain/hhResumeVariant';
 import { reviewHhResumes } from '../domain/hhResumeReview';
 import {
   chooseHhResume,
+  fullerContent,
   mergedContents,
   resumesForVacancy,
   reusableCopy,
   saveHhCopy,
+  unsettleHhCopy,
   titleRank,
   withoutOtherCopies,
 } from './hhVacancyResume';
@@ -62,6 +68,7 @@ const sectionsSchema = z
     title: z.string().trim().max(HH_RESUME_TITLE_MAX_LENGTH),
     about: sectionText,
     aboutRead: z.boolean().optional(),
+    placesComplete: z.boolean().optional(),
     skills: z.array(z.string().trim().min(1).max(200)).max(HH_SECTION_SKILLS_MAX),
     places: z
       .array(
@@ -121,6 +128,9 @@ const copySchema = z
         knownIds: z.array(resumeId).min(1).max(HH_COPY_KNOWN_MAX),
         stage: z.enum(HH_COPY_STAGES),
         copyId: resumeId.optional(),
+        replaces: resumeId.optional(),
+        afterDamage: z.literal(true).optional(),
+        sourcePlaces: z.number().int().min(0).max(HH_SECTION_PLACES_MAX).optional(),
       })
       .strict()
       .refine((copy) => copy.knownIds.includes(copy.sourceId), { message: 'source_not_listed' })
@@ -158,15 +168,15 @@ const resultSchema = z
   })
   .strict();
 
-const REFUSAL_REPLY: Readonly<Record<HhApplyRefusal, readonly [number, string]>> = {
-  hh_resumes_not_read: [409, 'Сначала выберите резюме hh.ru.'],
-  hh_resume_not_in_session: [409, 'Этого резюме нет среди ваших резюме на hh.ru. Выберите его заново.'],
-  hh_copy_not_ready: [409, 'Резюме под вакансию ещё не готово. Повторите его создание.'],
-  hh_apply_in_progress: [409, 'Отклик на эту вакансию уже отправляется.'],
-  hh_already_applied: [409, 'Вы уже откликнулись на эту вакансию через hh.ru.'],
-  hh_daily_limit_reached: [429, 'На сегодня отклики через hh.ru закончились. Завтра можно продолжить.'],
-  hh_cooldown: [429, 'hh.ru просил проверку. Следующий отклик через hh.ru — через час.'],
-};
+const refusalReplies = (): Readonly<Record<HhApplyRefusal, readonly [number, string]>> => ({
+  hh_resumes_not_read: [409, t('Сначала выберите резюме hh.ru.')],
+  hh_resume_not_in_session: [409, t('Этого резюме нет среди ваших резюме на hh.ru. Выберите его заново.')],
+  hh_copy_not_ready: [409, t('Резюме под вакансию ещё не готово. Повторите его создание.')],
+  hh_apply_in_progress: [409, t('Отклик на эту вакансию уже отправляется.')],
+  hh_already_applied: [409, t('Вы уже откликнулись на эту вакансию через hh.ru.')],
+  hh_daily_limit_reached: [429, t('На сегодня отклики через hh.ru закончились. Завтра можно продолжить.')],
+  hh_cooldown: [429, t('hh.ru просил проверку. Следующий отклик через hh.ru — через час.')],
+});
 
 export async function hhCandidateOf(
   deps: RouteDeps,
@@ -176,7 +186,7 @@ export async function hhCandidateOf(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   return principal.candidate.id;
@@ -198,12 +208,22 @@ function visibleResumes(
   snapshot: HhResumeSnapshot,
   vacancyId: string | undefined,
 ) {
-  const shown = vacancyId ? resumesForVacancy(deps, snapshot, vacancyId) : snapshot;
-  const { contents: _contents, choices: _choices, copies, ...visible } = shown;
-  const copy = vacancyId
-    ? (copies?.[vacancyId] ?? reusableCopy(shown, vacancyId, sentCopyIds(deps, candidateId, copies)))
-    : undefined;
-  return copy ? { ...visible, copy } : visible;
+  const spoiled = [...hhSpoiledCopyIds(snapshot)];
+  const shown = vacancyId
+    ? resumesForVacancy(deps, snapshot, vacancyId)
+    : { ...snapshot, selected: hhWithoutSpoiled(snapshot).selected };
+  const { contents: _contents, choices: _choices, replaced: _replaced, copies, ...rest } = shown;
+  const visible = spoiled.length > 0 ? { ...rest, spoiled } : rest;
+  if (!vacancyId) return visible;
+  // B868: выбрана неготовая копия другой вакансии — здесь она тоже начата, а не готова.
+  const held = Object.values(copies ?? {}).find(
+    (copy) => copy.copyId === shown.selected?.id && hhCopyAsRead(shown, copy).stage !== 'ready',
+  );
+  const copy =
+    copies?.[vacancyId] ??
+    held ??
+    reusableCopy(shown, vacancyId, sentCopyIds(deps, candidateId, copies));
+  return copy ? { ...visible, copy: hhCopyAsRead(shown, copy) } : visible;
 }
 
 /** B787: копии, с которыми отклик по их вакансии уже ушёл. */
@@ -228,11 +248,11 @@ const putChoice: Handler = async (deps, request, reply) => {
   const candidateId = await hhCandidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const parsed = choiceSchema.safeParse(request.body ?? {});
-  if (!parsed.success) return sendError(reply, request, 400, 'invalid_hh_choice', 'Выберите резюме hh.ru.', false);
+  if (!parsed.success) return sendError(reply, request, 400, 'invalid_hh_choice', t('Выберите резюме hh.ru.'), false);
   const { vacancyId, resumeId: chosen } = parsed.data;
   const snapshot = deps.hh.getSnapshot(candidateId);
   if (!snapshot?.resumes.some((item) => item.id === chosen)) {
-    const [status, message] = REFUSAL_REPLY.hh_resume_not_in_session;
+    const [status, message] = refusalReplies().hh_resume_not_in_session;
     return sendError(reply, request, status, 'hh_resume_not_in_session', message, false);
   }
   const next = chooseHhResume(snapshot, vacancyId, chosen);
@@ -245,16 +265,29 @@ const putCopy: Handler = async (deps, request, reply) => {
   const candidateId = await hhCandidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const parsed = copySchema.safeParse(request.body ?? {});
-  if (!parsed.success) return sendError(reply, request, 400, 'invalid_hh_copy', 'Резюме под вакансию не создано. Повторите.', false);
+  if (!parsed.success) return sendError(reply, request, 400, 'invalid_hh_copy', t('Резюме под вакансию не создано. Повторите.'), false);
   const snapshot = deps.hh.getSnapshot(candidateId);
   if (!snapshot) {
-    const [status, message] = REFUSAL_REPLY.hh_resumes_not_read;
+    const [status, message] = refusalReplies().hh_resumes_not_read;
     return sendError(reply, request, status, 'hh_resumes_not_read', message, false);
   }
   const { vacancyId, copy } = parsed.data;
   const next = saveHhCopy(snapshot, vacancyId, copy);
   deps.hh.saveSnapshot(candidateId, next);
   return { data: visibleResumes(deps, candidateId, next, vacancyId), meta: { requestId: request.id } };
+};
+
+const unsettledSchema = z.object({ resumeId }).strict();
+
+/** B868: запись в резюме не подтвердилась: если это копия, она снова не готова. */
+const putUnsettled: Handler = async (deps, request, reply) => {
+  const candidateId = await hhCandidateOf(deps, request, reply);
+  if (!candidateId) return reply;
+  const parsed = unsettledSchema.safeParse(request.body ?? {});
+  if (!parsed.success) return sendError(reply, request, 400, 'invalid_hh_choice', t('Выберите резюме hh.ru.'), false);
+  const snapshot = deps.hh.getSnapshot(candidateId);
+  if (snapshot) deps.hh.saveSnapshot(candidateId, unsettleHhCopy(snapshot, parsed.data.resumeId));
+  return { data: { resumeId: parsed.data.resumeId }, meta: { requestId: request.id } };
 };
 
 /** Общий выбор: прежний, если резюме ещё в списке; прочитанное заново обновляет его текст. */
@@ -267,24 +300,42 @@ function commonSelected(
   return !kept || kept.id === read?.id ? read : kept;
 }
 
+/** B868: чтение общего выбранного из этого же запроса заменяет прежнее: по нему сверяются копии. */
+function reread(
+  common: HhResumeSnapshot['selected'],
+  reads: readonly HhResumeContent[],
+): HhResumeSnapshot['selected'] {
+  const fresh = reads.find((content) => content.id === common?.id);
+  return common && fresh && hhSectionsRead(fresh.sections) ? fullerContent(fresh, common) : common;
+}
+
+/** B868: неполное чтение выбранного не заменяет прежнее полное. */
+function keptWhole(previous: HhResumeSnapshot | null, sent: HhResumeContent): HhResumeContent {
+  return [previous?.selected, ...(previous?.contents ?? [])]
+    .filter((content) => content?.id === sent.id)
+    .reduce<HhResumeContent>((kept, content) => fullerContent(kept, content ?? undefined), sent);
+}
+
 const putResumes: Handler = async (deps, request, reply) => {
   const candidateId = await hhCandidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const parsed = snapshotSchema.safeParse(request.body ?? {});
   if (!parsed.success) {
-    return sendError(reply, request, 400, 'invalid_hh_resumes', 'Резюме hh.ru не прочитались. Повторите.', false);
+    return sendError(reply, request, 400, 'invalid_hh_resumes', t('Резюме hh.ru не прочитались. Повторите.'), false);
   }
   const { contents = [], contentRead, vacancyId, ...rest } = parsed.data;
   const previous = deps.hh.getSnapshot(candidateId);
   // B704: дата чтения меняется, только когда прочитано содержимое, а не выбор и не список.
   const read = contentRead !== false && parsed.data.contents?.length !== 0;
   const listed = new Set(rest.resumes.map((item) => item.id));
+  const selected = rest.selected ? keptWhole(previous, rest.selected) : rest.selected;
   const snapshot: HhResumeSnapshot = {
     ...rest,
-    ...(vacancyId ? { selected: commonSelected(previous, rest.selected, listed) } : {}),
+    selected: vacancyId ? reread(commonSelected(previous, selected, listed), contents) : selected,
     ...mergedContents(previous, listed, vacancyId && rest.selected ? [rest.selected, ...contents.filter(({ id }) => id !== rest.selected?.id)] : contents),
     ...(previous?.choices ? { choices: previous.choices } : {}),
     ...(previous?.copies ? { copies: previous.copies } : {}),
+    ...(previous?.replaced ? { replaced: previous.replaced } : {}),
     readAt: (read ? null : previous?.readAt) ?? new Date().toISOString(),
   };
   deps.hh.saveSnapshot(candidateId, snapshot);
@@ -299,17 +350,17 @@ const getReview: Handler = async (deps, request, reply) => {
   if (!candidateId) return reply;
   const query = reviewCountsSchema.safeParse(request.query ?? {});
   if (!query.success) {
-    return sendError(reply, request, 400, 'invalid_hh_review', 'Не указана вакансия.', false);
+    return sendError(reply, request, 400, 'invalid_hh_review', t('Не указана вакансия.'), false);
   }
   const snapshot = deps.hh.getSnapshot(candidateId);
   if (!snapshot) {
-    const [status, message] = REFUSAL_REPLY.hh_resumes_not_read;
+    const [status, message] = refusalReplies().hh_resumes_not_read;
     return sendError(reply, request, status, 'hh_resumes_not_read', message, false);
   }
   const { vacancyId, edits } = query.data;
   const cluster = resolvePoolVacancyCluster(deps.multiSourceEngine, vacancyId);
-  if (!cluster) return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
-  const review = reviewHhResumes(withoutOtherCopies(snapshot, vacancyId), cluster.skills, titleRank(cluster.canonicalTitle));
+  if (!cluster) return sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена.'), false);
+  const review = reviewHhResumes(withoutOtherCopies(hhWithoutSpoiled(snapshot), vacancyId), cluster.skills, titleRank(cluster.canonicalTitle));
   if (!edits) return { data: { vacancyId, ...review }, meta: { requestId: request.id } };
   const counts = await editCounts(deps, candidateId, snapshot, cluster, vacancyId);
   const resumes = review.resumes.map((fit) => {
@@ -418,14 +469,14 @@ const getEdits: Handler = async (deps, request, reply) => {
   const candidateId = await hhCandidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const query = reviewQuerySchema.safeParse(request.query ?? {});
-  if (!query.success) return sendError(reply, request, 400, 'invalid_hh_review', 'Не указана вакансия.', false);
+  if (!query.success) return sendError(reply, request, 400, 'invalid_hh_review', t('Не указана вакансия.'), false);
   const snapshot = deps.hh.getSnapshot(candidateId);
   const selected = selectedWithSections(snapshot && resumesForVacancy(deps, snapshot, query.data.vacancyId));
   if (!selected) {
-    return sendError(reply, request, 409, 'hh_resume_sections_missing', 'Выберите резюме hh.ru ещё раз: его разделы не прочитаны.', false);
+    return sendError(reply, request, 409, 'hh_resume_sections_missing', t('Выберите резюме hh.ru ещё раз: его разделы не прочитаны.'), false);
   }
   const cluster = resolvePoolVacancyCluster(deps.multiSourceEngine, query.data.vacancyId);
-  if (!cluster) return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
+  if (!cluster) return sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена.'), false);
   const { vacancyId } = query.data;
   const found = await hhResumeEditsOf(deps, candidateId, selected, cluster, vacancyId);
   const edits = withVariantSubjects(deps, candidateId, selected, cluster, vacancyId, found);
@@ -439,13 +490,13 @@ const postAttempt: Handler = async (deps, request, reply) => {
   if (!candidateId) return reply;
   const parsed = attemptSchema.safeParse(request.body ?? {});
   if (!parsed.success) {
-    return sendError(reply, request, 400, 'invalid_hh_apply', 'Подтвердите отклик и выберите резюме.', false);
+    return sendError(reply, request, 400, 'invalid_hh_apply', t('Подтвердите отклик и выберите резюме.'), false);
   }
   const now = new Date();
   const { vacancyId, resumeId: chosen, vacancyTitle, cardId } = parsed.data;
   const record = deps.multiSourceEngine.getVacancy?.(`src-hh-search:${vacancyId}`);
   if (vacancyTitle && record && !sameVacancyTitle(vacancyTitle, record.title)) {
-    return sendError(reply, request, 409, 'hh_vacancy_mismatch', 'На hh.ru по этому адресу другая вакансия. Отклик не отправлен.', false);
+    return sendError(reply, request, 409, 'hh_vacancy_mismatch', t('На hh.ru по этому адресу другая вакансия. Отклик не отправлен.'), false);
   }
   const gate = hhApplyGate({
     snapshot: deps.hh.getSnapshot(candidateId),
@@ -455,11 +506,11 @@ const postAttempt: Handler = async (deps, request, reply) => {
     now,
   });
   if (!gate.ok) {
-    const [status, message] = REFUSAL_REPLY[gate.refusal];
+    const [status, message] = refusalReplies()[gate.refusal];
     return sendError(reply, request, status, gate.refusal, message, false);
   }
   if (!hasApplyMandate(deps.capabilityConsentStore, candidateId)) {
-    return sendError(reply, request, 403, APPLY_MANDATE_REQUIRED, 'Для отклика от вашего имени нужно ваше согласие.', false);
+    return sendError(reply, request, 403, APPLY_MANDATE_REQUIRED, t('Для отклика от вашего имени нужно ваше согласие.'), false);
   }
   const attemptId = deps.hh.startAttempt(candidateId, { vacancyId, resumeId: chosen, cardId, now });
   return reply.status(201).send({
@@ -494,7 +545,7 @@ function journalConsents(
         policyUrl: url ?? null,
         policySha256: null,
         checkboxLabel: text,
-        command: 'Отправить отклик',
+        command: t('Отправить отклик'),
       },
       { mandateVersion: APPLY_MANDATE_VERSION, now },
     );
@@ -508,11 +559,11 @@ const postResult: Handler = async (deps, request, reply) => {
   const { attemptId } = request.params as { attemptId: string };
   const parsed = resultSchema.safeParse(request.body ?? {});
   if (!parsed.success) {
-    return sendError(reply, request, 400, 'invalid_hh_apply_result', 'Исход отклика не записался.', false);
+    return sendError(reply, request, 400, 'invalid_hh_apply_result', t('Исход отклика не записался.'), false);
   }
   const stored = deps.hh.getAttempt(candidateId, attemptId);
   if (!stored) {
-    return sendError(reply, request, 404, 'hh_apply_not_found', 'Такого отклика нет.', false);
+    return sendError(reply, request, 404, 'hh_apply_not_found', t('Такого отклика нет.'), false);
   }
   const { outcome, failureCode, vacancyId } = parsed.data;
   const now = new Date();
@@ -526,7 +577,7 @@ const postResult: Handler = async (deps, request, reply) => {
         vacancyId !== undefined &&
         deps.hh.markSentLater(candidateId, attemptId, { vacancyId, now })));
   if (!written) {
-    return sendError(reply, request, 409, 'hh_apply_finished', 'Исход этого отклика уже записан.', false);
+    return sendError(reply, request, 409, 'hh_apply_finished', t('Исход этого отклика уже записан.'), false);
   }
   if (outcome === 'sent' && stored.outcome !== null) {
     for (const id of consentIds(attemptId)) deps.journal.appendResult(candidateId, id, 'sent', now);
@@ -551,6 +602,7 @@ export function registerHhSessionRoutes(
   app.put(`${base}/resumes`, { ...write, bodyLimit: RESUMES_BODY_LIMIT }, withDeps(bound, putResumes));
   app.put(`${base}/resumes/choice`, write, withDeps(bound, putChoice));
   app.put(`${base}/resumes/copy`, write, withDeps(bound, putCopy));
+  app.put(`${base}/resumes/copy/unsettled`, write, withDeps(bound, putUnsettled));
   app.get(`${base}/resumes/review`, withDeps(bound, getReview));
   app.get(`${base}/resumes/edits`, withDeps(bound, getEdits));
   app.post(`${base}/applications`, write, withDeps(bound, postAttempt));

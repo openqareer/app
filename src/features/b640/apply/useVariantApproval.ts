@@ -183,7 +183,7 @@ function useReopen(
   approval: LetterApprovalState,
   discard: LetterDraftSave['discard'],
 ) {
-  const { stored, hold, release, back } = approvalHold;
+  const { stored, release, back } = approvalHold;
   const { reset, keep } = approval;
   const { retry } = letter.draft;
   const { restore } = variants;
@@ -191,10 +191,10 @@ function useReopen(
     (rebuild: boolean) => {
       reset();
       release(rebuild);
-      // Одобрили здесь же, черновик уже не придержан: новый просим сами.
-      if (rebuild && !hold) retry();
+      // B869: пересборка — это новый текст, а не уже написанный.
+      if (rebuild) retry();
     },
-    [reset, release, hold, retry],
+    [reset, release, retry],
   );
   const revert = useCallback(() => {
     if (!stored) return;

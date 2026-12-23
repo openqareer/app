@@ -17,6 +17,8 @@ export function ensureAppPreferencesSchema(database: DatabaseSync): void {
   database.exec(SCHEMA);
   addLateColumns(database, 'candidate_app_preferences', [
     ['linkedin_import_profile', 'INTEGER NOT NULL DEFAULT 1'],
+    // B880: валюта страны при регистрации — отдельно от выбора человека (`money_currency`).
+    ['default_money_currency', "TEXT CHECK (default_money_currency IN ('RUB', 'USD', 'EUR', 'AED'))"],
   ]);
 }
 
@@ -65,6 +67,26 @@ export class SqliteAppPreferencesStore {
       moneyCurrency: row?.money_currency ?? null,
       linkedinImportProfile: row?.linkedin_import_profile !== 0,
     };
+  }
+
+  /** B880: валюта страны; `null` — аккаунт без неё (создан раньше или страна неизвестна). */
+  defaultMoneyCurrency(candidateId: string): AppMoneyCurrency | null {
+    const row = this.database
+      .prepare('SELECT default_money_currency FROM candidate_app_preferences WHERE candidate_id = ?')
+      .get(candidateId) as { default_money_currency: AppMoneyCurrency | null } | undefined;
+    return row?.default_money_currency ?? null;
+  }
+
+  /** Пишется один раз: повторный вызов прежнее значение не меняет. */
+  setDefaultMoneyCurrency(candidateId: string, currency: AppMoneyCurrency, now: string): void {
+    this.database
+      .prepare(
+        `INSERT INTO candidate_app_preferences (candidate_id, default_money_currency, updated_at)
+         VALUES (?, ?, ?)
+         ON CONFLICT(candidate_id) DO UPDATE SET
+           default_money_currency = COALESCE(default_money_currency, excluded.default_money_currency)`,
+      )
+      .run(candidateId, currency, now);
   }
 
   /** Меняет только переданные поля одной записью: параллельные PUT разных полей не затирают друг друга. */

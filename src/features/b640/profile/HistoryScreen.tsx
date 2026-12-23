@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { getProfileHistory } from '../../resume/profileHistoryApi';
 import { Button, Icon, InfoTip, Link, StatusLine, useIsMobile } from '../kit';
 import { useWideList } from '../vacancies/list/useWideList';
@@ -11,7 +12,7 @@ import { WideHistory } from './wide/WideHistory';
 
 const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const HISTORY_TIP =
-  'С 2 ноября. Каждая правка профиля записывается с датой. Правки ИИ-консультанта попадают в профиль только после вашего «Верно». «Отменить» возвращает прежнее значение и тоже попадает в историю.';
+  t('С 2 ноября. Каждая правка профиля записывается с датой. Правки ИИ-консультанта попадают в профиль только после вашего «Верно». «Отменить» возвращает прежнее значение и тоже попадает в историю.');
 
 function loadFirstPage(signal: AbortSignal) {
   return getProfileHistory(0, signal);
@@ -35,22 +36,22 @@ function RowDiff({ row, day, busy, onReapply }: RowDiffProps) {
     <>
       <p className="hx-diff">
         <s className="hx-was">{row.was}</s>
-        <Icon name="right" label="стало" />
+        <Icon name="right" label={t('стало')} />
         <span className="hx-now">{row.now}</span>
       </p>
       {row.reverted ? (
         <p className="res-row hx-res" role="status">
           <Icon name="check" />
-          <span className="res-t">Отменено</span>
+          <span className="res-t">{t('Отменено')}</span>
           {row.reappliable ? (
             <button
               className="res-act"
               type="button"
               disabled={busy}
-              aria-label={`Вернуть: ${row.what}, ${day}`}
+              aria-label={t('Вернуть: {what}, {day}', { what: row.what, day })}
               onClick={onReapply}
             >
-              Вернуть
+              {t('Вернуть')}
             </button>
           ) : null}
         </p>
@@ -76,10 +77,10 @@ function Row({ row, day, onReverted }: RowProps) {
             type="button"
             disabled={state === 'busy'}
             aria-busy={state === 'busy' || undefined}
-            aria-label={`Отменить: ${row.what}, ${day}`}
+            aria-label={t('Отменить: {what}, {day}', { what: row.what, day })}
             onClick={revert}
           >
-            Отменить
+            {t('Отменить')}
           </button>
         ) : null}
         {typeof state === 'object' ? <StatusLine state="err" text={state.error} /> : null}
@@ -118,14 +119,14 @@ function Empty() {
   return (
     <>
       <h2 className="lead-title" id="hx-title">
-        История
+        {t('История')}
       </h2>
       <div className="vl-empty" role="status">
-        <p className="vl-empty-t">Правок пока нет</p>
+        <p className="vl-empty-t">{t('Правок пока нет')}</p>
         <div className="actions">
           <Link className="btn is-primary" to={buildNodePath('s01')}>
             <Icon name="profile" />
-            Открыть профиль
+            {t('Открыть профиль')}
           </Link>
         </div>
       </div>
@@ -141,10 +142,10 @@ function History({ first }: { readonly first: FeedState }) {
     <>
       <div className="lead-head hx-head">
         <h2 className="lead-title" id="hx-title">
-          История
+          {t('История')}
         </h2>
         <p className="hx-count">{historyHeading(feed.sources?.all ?? feed.total)}</p>
-        <InfoTip label="Как ведётся история" text={HISTORY_TIP} />
+        <InfoTip label={t('Как ведётся история')} text={HISTORY_TIP} />
       </div>
       <Days
         days={historyDays(feed.entries, TIME_ZONE)}
@@ -153,12 +154,12 @@ function History({ first }: { readonly first: FeedState }) {
       {left > 0 ? (
         <div className="actions">
           <Button icon="down" busy={busy} onClick={() => more()}>
-            {`Показать ещё ${Math.min(20, left)}`}
+            {t('Показать ещё {value}', { value: Math.min(20, left) })}
           </Button>
         </div>
       ) : null}
       {failed ? (
-        <BlockError text="Не удалось загрузить ещё правки." onRetry={() => more()} />
+        <BlockError text={t('Не удалось загрузить ещё правки.')} onRetry={() => more()} />
       ) : null}
     </>
   );
@@ -180,17 +181,17 @@ function NarrowHistory({ node }: { readonly node: B640Node }) {
           {first.state === 'loading' ? (
             <>
               <h2 className="lead-title" id="hx-title">
-                История
+                {t('История')}
               </h2>
-              <BlockSkeleton label="Загружаем историю" rows={4} />
+              <BlockSkeleton label={t('Загружаем историю')} rows={4} />
             </>
           ) : null}
           {first.state === 'error' ? (
             <>
               <h2 className="lead-title" id="hx-title">
-                История
+                {t('История')}
               </h2>
-              <BlockError text="Не удалось загрузить историю." onRetry={first.retry} />
+              <BlockError text={t('Не удалось загрузить историю.')} onRetry={first.retry} />
             </>
           ) : null}
           {first.state === 'ready' ? <History first={first.data} /> : null}

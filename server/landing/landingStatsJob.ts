@@ -6,18 +6,20 @@
  * server's event loop. The result is one row in `landing_stats`; the web
  * server reads that row by primary key.
  */
+import { poolPayload, registerPoolText } from '../vacancies/poolText';
 import type { DatabaseSync } from 'node:sqlite';
 import {
-  LANDING_FEED_ROWS,
   LANDING_VACANCY_ROWS,
-  type LandingFeedRow,
   type LandingStats,
   type LandingVacancy,
 } from '../../shared/landingStats';
-import { isNamedEmployer } from '../../shared/employerLabel';
-import { type FeedPlaceRow, landingFeedMeta, readLandingReach } from './landingReach';
+import { cleanLandingTitle, isLandingTitle, readLandingFeeds } from './landingFeedRead';
+import { readVacancyCounts } from './landingReach';
 import type { WindowedReadOptions } from '../data/windowedRead';
 import { readPoolCounts, type PoolCounts } from '../vacancies/catalogSources';
+import { readStoredLandingStats } from './landingStatsRow';
+
+export { cleanLandingTitle, isLandingTitle } from './landingFeedRead';
 
 export const LANDING_STATS_TABLE_SQL = `CREATE TABLE IF NOT EXISTS landing_stats (
   id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -116,26 +118,6 @@ export function landingCountry(payload: PoolPayload): string | null {
   return COUNTRY_NAMES[first] ?? null;
 }
 
-/** Professional roles the landing's audience searches for (owner: «интересные позиции»). */
-const ROLE_WORDS =
-  /(руковод|директор|разработ|аналит|инженер|бухгалт|маркетол|дизайн|менеджер|продукт|engineer|developer|analyst|manager|director|head of|lead|architect|designer|product|scientist|accountant|marketing|devops|sre)/iu;
-/** Roles outside the audience or listings that read as noise on a landing. */
-const NOISE_WORDS =
-  /(physician|nurse|dentist|teacher|tutor|instructor|driver|per diem|cashier|courier|closer|intern|future opening|assistant|ассистент|стажер|стажёр|курьер|(?:^|[^а-яё])водител|оператор|продав|кассир)/iu;
-
-/** Drops board decorations such as «(#Удалёнка)» or trailing hashtags. */
-export function cleanLandingTitle(raw: string): string {
-  return raw
-    .replace(/\(\s*#[^)]*\)/gu, ' ')
-    .replace(/(^|\s)#[\p{L}\p{N}_-]+/gu, ' ')
-    .replace(/\s+/gu, ' ')
-    .trim();
-}
-
-export function isLandingTitle(title: string): boolean {
-  return title.length <= 48 && ROLE_WORDS.test(title) && !NOISE_WORDS.test(title);
-}
-
 /** Up to seven salaried rows with a known country and distinct titles. */
 export function pickLandingVacancies(payloads: readonly PoolPayload[]): LandingVacancy[] {
   const picked: LandingVacancy[] = [];
@@ -151,58 +133,6 @@ export function pickLandingVacancies(payloads: readonly PoolPayload[]): LandingV
     picked.push({ title, salary, country });
   }
   return picked;
-}
-
-/**
- * CPO 26.10: «Вакансии» пишут «из N вакансий каталога» по живым сведённым
- * вакансиям (B485), а лендинг считал записи по площадкам — вдвое больше.
- * Обещание лендинга берётся из того же итога каталога.
- */
-function catalogTotal(database: DatabaseSync): number | undefined {
-  const exists = database
-    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_totals'")
-    .get();
-  if (!exists) return undefined;
-  const row = database.prepare('SELECT catalog_total FROM catalog_totals WHERE id = 1').get() as
-    { catalog_total: number } | undefined;
-  return row ? Number(row.catalog_total) : undefined;
-}
-
-interface CatalogFeedRow extends FeedPlaceRow {
-  title: string;
-  path: string;
-  salary_label: string | null;
-}
-
-/**
- * Newest salaried cards of the public catalog, as links to their own pages
- * (B569). Reads the materialized `catalog_entries`; empty when it is absent.
- */
-export function readLandingFeed(database: DatabaseSync): LandingFeedRow[] {
-  const exists = database
-    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_entries'")
-    .get();
-  if (!exists) return [];
-  const rows = database
-    .prepare(
-      `SELECT title, path, salary_label, place_label, location, is_remote, company
-       FROM catalog_entries
-       WHERE status = 'active' AND salary_label IS NOT NULL AND salary_label != ''
-       ORDER BY published_ms DESC LIMIT ?`,
-    )
-    .all(CANDIDATE_ROWS) as unknown as CatalogFeedRow[];
-  const feed: LandingFeedRow[] = [];
-  const titles = new Set<string>();
-  for (const row of rows) {
-    if (feed.length >= LANDING_FEED_ROWS) break;
-    const title = cleanLandingTitle(row.title);
-    if (!isLandingTitle(title) || titles.has(title.toLowerCase())) continue;
-    if (!row.path.startsWith('/vacancies/job/') || !row.salary_label) continue;
-    if (!row.company || !isNamedEmployer(row.company)) continue; // B648: the row names the employer
-    titles.add(title.toLowerCase());
-    feed.push({ title, salary: row.salary_label, meta: landingFeedMeta(row), href: row.path });
-  }
-  return feed;
 }
 
 /** Russian and international vacancies alternate, so both audiences see their market. */
@@ -249,7 +179,10 @@ export function computeLandingStats(
     database.prepare(hh ? RECENT_HH_SQL : RECENT_ABROAD_SQL).all(CANDIDATE_ROWS) as {
       id: string;
     }[];
-  const readPayload = database.prepare('SELECT payload FROM vacancy_pool WHERE id = ?');
+  registerPoolText(database);
+  const readPayload = database.prepare(
+    `SELECT ${poolPayload()} AS payload FROM vacancy_pool WHERE id = ?`,
+  );
   const load = (rows: { id: string }[]) => {
     const payloads: PoolPayload[] = [];
     for (const { id } of rows) {
@@ -267,14 +200,17 @@ export function computeLandingStats(
   const russian = pickLandingVacancies(load(recent(true)));
   const abroad = pickLandingVacancies(load(recent(false)));
   const vacancies = alternateRows(abroad, russian);
+  // B890: every number comes from the catalog rows; the pool counts are only the
+  // reading before the catalog is projected.
+  const open = readVacancyCounts(database, now);
   return {
-    activeCount: catalogTotal(database) ?? counts.active,
-    sourceCount: counts.bySource.size,
-    remoteCount: counts.remote,
+    activeCount: open?.open ?? counts.active,
+    sourceCount: open?.reach.sources ?? counts.bySource.size,
+    remoteCount: open?.remote ?? counts.remote,
     updatedAt: now.toISOString().slice(0, 10),
     vacancies,
-    feed: readLandingFeed(database),
-    reach: readLandingReach(database, now),
+    ...readLandingFeeds(database, now),
+    ...(open ? { reach: open.reach } : {}),
   };
 }
 
@@ -289,20 +225,4 @@ export function writeLandingStats(database: DatabaseSync, stats: LandingStats, n
 }
 
 /** Primary-key read; null when the maintenance process has not written yet. */
-export function readLandingStats(database: DatabaseSync): LandingStats | null {
-  const exists = database
-    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'landing_stats'")
-    .get();
-  if (!exists) return null;
-  const row = database.prepare('SELECT payload FROM landing_stats WHERE id = 1').get() as
-    { payload: string } | undefined;
-  if (!row) return null;
-  try {
-    const parsed = JSON.parse(row.payload) as LandingStats;
-    return Array.isArray(parsed.vacancies) && parsed.vacancies.length >= LANDING_VACANCY_ROWS
-      ? parsed
-      : null;
-  } catch {
-    return null;
-  }
-}
+export const readLandingStats = readStoredLandingStats;

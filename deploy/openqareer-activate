@@ -83,8 +83,8 @@ done
 
 unpacked_bytes="$(tar --numeric-owner -tvzf "$archive" |
   awk '{ total += $3 } END { printf "%.0f", total }')"
-[[ "$unpacked_bytes" =~ ^[0-9]+$ && "$unpacked_bytes" -le 67108864 ]] ||
-  fail "release archive expands beyond 64 MiB"
+[[ "$unpacked_bytes" =~ ^[0-9]+$ && "$unpacked_bytes" -le 100663296 ]] ||
+  fail "release archive expands beyond 96 MiB"
 
 cleanup() {
   rm -rf -- "$temp_dir"
@@ -190,9 +190,34 @@ unit_runs_from_link() {
   [[ "$exec_start" == *"$RELEASE_ROOT/$2/"* ]]
 }
 
-# refresh_worker <юнит> <ссылка> <файл отпечатка>: печатает kept или restarted.
+# B901: хеш содержимого файла окружения целиком (значение сменилось — перезапуск нужен). Значения и сам
+# хеш никуда не печатаются. Печатает хеш; пустой вывод — файла нет (хост без него), код 1 — не прочитан.
+env_hash() {
+  local -r env_file="${OPENQAREER_ENV_FILE:-/etc/openqareer/openqareer.env}"
+  [[ -e "$env_file" ]] || return 0
+  sha256sum < "$env_file" 2>/dev/null | cut -d' ' -f1
+  [[ "${PIPESTATUS[0]}" == 0 ]]
+}
+
+# 0 — окружение то же, что при последнем перезапуске службы; 1 — другое, не прочитано или нет записи.
+env_unchanged() {
+  local -r stamp="$RELEASE_ROOT/.$1.env-sha256"
+  local current
+  current="$(env_hash)" || return 1
+  [[ -n "$current" ]] || return 0
+  [[ -f "$stamp" && "$(tr -d '\r\n' < "$stamp")" == "$current" ]]
+}
+
+record_env_hash() {
+  local current
+  current="$(env_hash)" || return 0
+  [[ -z "$current" ]] || printf '%s\n' "$current" > "$RELEASE_ROOT/.$1.env-sha256"
+}
+
+# refresh_worker <юнит> <ссылка> <файл отпечатка> [watch-env]: печатает kept или restarted.
+# watch-env: служба читает файл окружения (обслуживание); воркер соответствия его не отслеживает.
 refresh_worker() {
-  local -r service="$1" link_name="$2" fingerprint_file="$3"
+  local -r service="$1" link_name="$2" fingerprint_file="$3" watch_env="${4:-}"
   local next_fingerprint running_target running_fingerprint
   next_fingerprint="$(fingerprint_in "$release_dir" "$fingerprint_file")"
   running_target="$(readlink "$link_name" 2>/dev/null || true)"
@@ -202,8 +227,11 @@ refresh_worker() {
   if [[ -n "$next_fingerprint" && "$next_fingerprint" == "$running_fingerprint" ]] &&
     unit_runs_from_link "$service" "$link_name" &&
     systemctl is-active --quiet "$service"; then
-    printf 'kept'
-    return 0
+    if [[ "$watch_env" != watch-env ]] || env_unchanged "$link_name"; then
+      printf 'kept'
+      return 0
+    fi
+    printf 'openqareer-activate: environment of %s changed or unreadable, restarting\n' "$service" >&2
   fi
   local -r previous_target="$running_target"
   atomic_link "releases/$release_sha" "$link_name"
@@ -213,12 +241,13 @@ refresh_worker() {
     [[ -z "$previous_target" ]] || atomic_link "$previous_target" "$link_name"
     return 1
   fi
+  [[ "$watch_env" != watch-env ]] || record_env_hash "$link_name"
   printf 'restarted'
 }
 
 maintenance_state=none
 if maintenance_installed; then
-  maintenance_state="$(refresh_worker "$MAINTENANCE_SERVICE" "$MAINTENANCE_LINK" maintenance.fingerprint)" ||
+  maintenance_state="$(refresh_worker "$MAINTENANCE_SERVICE" "$MAINTENANCE_LINK" maintenance.fingerprint watch-env)" ||
     fail "maintenance service is not active after release restart; check journalctl -u $MAINTENANCE_SERVICE"
 fi
 

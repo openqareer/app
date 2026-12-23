@@ -1,3 +1,4 @@
+import { t } from '../../../../../../shared/i18n/t';
 import { useState, type ReactNode } from 'react';
 import type { VacancyFitView } from '../../../../../../shared/vacancyFit';
 import { useVacancyDetail, type VacancyDetailText } from '../../../../vacancies/vacancyDetailApi';
@@ -34,7 +35,10 @@ const marked = (lines: readonly RequirementLine[]): ReactNode[] =>
   lines.map(({ text, mark }) =>
     mark ? (
       <>
-        {text} <span className="vc2-warn-pill">{mark === 'частично' ? mark : 'нет в опыте'}</span>
+        {text}{' '}
+        <span className="vc2-warn-pill">
+          {mark === 'partial' ? t('частично') : t('нет в опыте')}
+        </span>
       </>
     ) : (
       text
@@ -61,10 +65,10 @@ function Body({
   return (
     <>
       {detail.brief?.opening ? <p>{detail.brief.opening}</p> : null}
-      <List title="Задачи" items={sections.duties} />
-      <List title="Требования" items={marked(sections.requirements)} />
-      <List title="Будет плюсом" items={marked(sections.wishes ?? [])} />
-      <List title="Условия" items={sections.conditions} />
+      <List title={t('Задачи')} items={sections.duties} />
+      <List title={t('Требования')} items={marked(sections.requirements)} />
+      <List title={t('Будет плюсом')} items={marked(sections.wishes ?? [])} />
+      <List title={t('Условия')} items={sections.conditions} />
     </>
   );
 }
@@ -89,30 +93,31 @@ function ReadText({
   if (state.status === 'failed') {
     return (
       <section className="vc2-card">
-        <ErrorRow text="Не удалось загрузить текст." onRetry={onRetry} />
+        <ErrorRow text={t('Не удалось загрузить текст.')} onRetry={onRetry} />
       </section>
     );
   }
   if (state.status !== 'ready' || state.detail.pending) {
-    return <Skeleton label="Читаем текст вакансии" />;
+    return <Skeleton label={t('Читаем текст вакансии')} />;
   }
   if (state.detail.textHidden) {
     return (
-      <Notice title="Текст вакансии скрыт" text="Работодатель показывает его только после отклика.">
-        {source ? (
-          <SourceButton
-            source={source}
-            label={source.label.replace(/^Открыть на /u, 'Открыть вакансию на ')}
-          />
-        ) : null}
+      <Notice
+        title={t('Текст вакансии скрыт')}
+        text={t('Работодатель показывает его только после отклика.')}
+      >
+        {source ? <SourceButton source={source} label={source.fullLabel ?? source.label} /> : null}
       </Notice>
     );
   }
   return (
     <details className="vc2-card vc2-text">
-      <summary>
+      <summary
+        data-show={t('Показать')}
+        data-hide={t({ id: 'vacancyText.hide', message: 'Свернуть' })}
+      >
         <Icon name="file" className="vc2-text-ico" />
-        <h2>Текст вакансии</h2>
+        <h2>{t('Текст вакансии')}</h2>
         <Icon name="down" className="vc2-text-chev" />
       </summary>
       <div>

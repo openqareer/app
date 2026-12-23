@@ -1,5 +1,6 @@
 import type { ManualApplyItem, ManualApplyReason } from '../../../../../shared/manualApply';
 import { apiFetch, readDataObject } from '../../../coach/apiClient';
+import { deliverMark } from '../markSent';
 
 const BASE = '/api/v1/candidate/manual-applications';
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
@@ -32,15 +33,20 @@ export async function getManualApply(
   return readDataObject<ManualApplyItem>(await apiFetch(itemPath(vacancyId), { signal }));
 }
 
-/** «Отправлено» и «Не откликаюсь»: отклик уходит из очереди. */
+/** «Отправлено», «Не откликаюсь» и закрытая вакансия: отклик уходит из очереди. */
 export async function closeManualApply(
   vacancyId: string,
-  how: 'sent' | 'skip',
-): Promise<{ readonly applicationId: string }> {
-  const response = await apiFetch(`${itemPath(vacancyId)}/${how}`, {
-    method: 'POST',
-    headers: JSON_HEADERS,
-    body: '{}',
-  });
-  return readDataObject<{ readonly applicationId: string }>(response);
+  how: 'sent' | 'skip' | 'closed',
+  appliedAt?: string,
+): Promise<void> {
+  const post = async () => {
+    const response = await apiFetch(`${itemPath(vacancyId)}/${how}`, {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: JSON.stringify(appliedAt ? { appliedAt } : {}),
+    });
+    await readDataObject<{ readonly applicationId: string }>(response);
+  };
+  // B870: «Отправлено» — запись об уже ушедшем отклике, сбой повторяется.
+  await (how === 'sent' ? deliverMark(post) : post());
 }

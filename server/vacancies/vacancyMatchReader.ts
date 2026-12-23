@@ -42,17 +42,30 @@ type Pending = {
   sentAt: number;
 };
 
+/**
+ * B702 (prod 16.12): fourteen role reads at once met eight places, and four were refused at once
+ * while the reads in front of them were only slow. A read may wait for a place, for a bounded
+ * time and in a bounded line; past either it is refused as busy, as before.
+ */
+export interface BusyWait {
+  readonly waitMs: number;
+  readonly maxWaiting: number;
+}
+type Waiting = { start: () => void; fail: (error: Error) => void; timer: ReturnType<typeof setTimeout> };
+
 /** One bounded reader isolates slow SQLite/disk work from auth and HTTP. */
 export class VacancyMatchReader implements MatchRowReader {
   private worker?: ChildProcess;
   private sequence = 0;
   private closed = false;
   private readonly pending = new Map<number, Pending>();
+  private readonly waiting: Waiting[] = [];
 
   constructor(
     private readonly databasePath: string,
     private readonly timeoutMs = 12_000,
     private readonly maxPending = 8,
+    private readonly busyWait?: BusyWait,
   ) {}
 
   /**
@@ -68,11 +81,42 @@ export class VacancyMatchReader implements MatchRowReader {
     if (this.closed) {
       return Promise.reject(new VacancyMatchUnavailable('vacancy_match_reader_closed', 0, 0));
     }
-    if (this.pending.size >= this.maxPending) {
-      return Promise.reject(
-        new VacancyMatchUnavailable('vacancy_match_reader_busy', 0, this.pending.size),
-      );
+    if (this.pending.size >= this.maxPending) return this.waitForPlace(sql, params);
+    return this.send(sql, params);
+  }
+
+  private busy(waitedMs: number): VacancyMatchUnavailable {
+    return new VacancyMatchUnavailable('vacancy_match_reader_busy', waitedMs, this.pending.size);
+  }
+
+  private waitForPlace(sql: string, params: SQLInputValue[]): Promise<Row[]> {
+    const wait = this.busyWait;
+    if (!wait || this.waiting.length >= wait.maxWaiting) return Promise.reject(this.busy(0));
+    return new Promise((resolve, reject) => {
+      const queuedAt = Date.now();
+      const entry: Waiting = {
+        start: () => {
+          clearTimeout(entry.timer);
+          this.send(sql, params).then(resolve, reject);
+        },
+        fail: reject,
+        timer: setTimeout(() => {
+          this.waiting.splice(this.waiting.indexOf(entry), 1);
+          reject(this.busy(Date.now() - queuedAt));
+        }, wait.waitMs),
+      };
+      this.waiting.push(entry);
+    });
+  }
+
+  /** A place freed: the longest waiting read takes it. */
+  private admitWaiting(): void {
+    while (this.waiting.length > 0 && this.pending.size < this.maxPending && !this.closed) {
+      this.waiting.shift()?.start();
     }
+  }
+
+  private send(sql: string, params: SQLInputValue[]): Promise<Row[]> {
     const worker = this.worker ?? this.startWorker();
     return new Promise((resolve, reject) => {
       const id = ++this.sequence;
@@ -97,6 +141,7 @@ export class VacancyMatchReader implements MatchRowReader {
       if (message.error || !message.rows) pending.reject(new Error('vacancy_match_query_failed'));
       else pending.resolve(message.rows);
       if (!this.pending.size) worker.unref();
+      this.admitWaiting();
     });
     worker.on('error', () => {
       if (this.worker === worker) this.stopWorker('vacancy_match_worker_failed');
@@ -118,6 +163,14 @@ export class VacancyMatchReader implements MatchRowReader {
       pending.reject(new VacancyMatchUnavailable(reason, now - pending.sentAt, pendingReads));
     }
     this.pending.clear();
+    if (this.closed) {
+      for (const entry of this.waiting.splice(0)) {
+        clearTimeout(entry.timer);
+        entry.fail(new VacancyMatchUnavailable('vacancy_match_reader_closed', 0, 0));
+      }
+    } else {
+      this.admitWaiting();
+    }
     // SIGKILL interrupts running native SQLite too; a Promise timeout alone
     // would leave the expensive query consuming disk and the reader occupied.
     if (worker) worker.kill('SIGKILL');

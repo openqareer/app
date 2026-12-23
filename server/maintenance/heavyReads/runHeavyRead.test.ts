@@ -2,10 +2,10 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SqliteVacancyPoolStore } from '../../vacancies/sqliteVacancyPoolStore';
 import { runHeavyReadJob } from './heavyReadJobs';
-import { checkpointAfterRead, runHeavyRead } from './runHeavyRead';
+import { busyHeavyReads, checkpointAfterRead, runHeavyRead } from './runHeavyRead';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -102,6 +102,24 @@ describe('runHeavyRead', () => {
     database.close();
   });
 
+  it('B916: пока поток занят, чтение числится идущим, после его конца — нет', async () => {
+    const database = fileDatabase();
+    const workerFile = join(tempDir(), 'slow-worker.mjs');
+    writeFileSync(
+      workerFile,
+      `import { parentPort } from 'node:worker_threads';
+       setTimeout(() => parentPort.postMessage({ result: 1 }), 300);`,
+    );
+
+    const reading = runHeavyRead(database, 'landingWrite', { nowMs: 1 }, { workerFile });
+    // Потоки прошлых тестов могут ещё завершаться: важно только своё чтение.
+    expect(busyHeavyReads()).toContain('landingWrite');
+    await reading;
+
+    await vi.waitFor(() => expect(busyHeavyReads()).not.toContain('landingWrite'));
+    database.close();
+  });
+
   it('rejects with the error the worker reports', async () => {
     const database = fileDatabase();
     const workerFile = join(tempDir(), 'fail-worker.mjs');
@@ -158,6 +176,22 @@ describe('landingWrite job (B649-5)', () => {
     expect(summary).toMatchObject({ active: 0, rows: 0, sources: { written: 0 } });
     const row = database.prepare('SELECT count(*) AS n FROM landing_stats').get() as { n: number };
     expect(row.n).toBe(1);
+    database.close();
+  });
+});
+
+describe('B927: a failure inside the thread', () => {
+  it('keeps the name and the text of the error', async () => {
+    const database = fileDatabase();
+    const workerFile = join(tempDir(), 'worker.mjs');
+    writeFileSync(
+      workerFile,
+      "import { parentPort } from 'node:worker_threads';\n" +
+        "parentPort.postMessage({ error: 'heavy read stopped', errorName: 'WalLimitError' });\n",
+    );
+    await expect(
+      runHeavyRead(database, 'landing', { nowMs: 0 }, { workerFile }),
+    ).rejects.toMatchObject({ name: 'WalLimitError', message: 'heavy read stopped' });
     database.close();
   });
 });

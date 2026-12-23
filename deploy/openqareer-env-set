@@ -10,7 +10,7 @@ set -Eeuo pipefail
 
 readonly ENV_FILE="${OPENQAREER_ENV_FILE:-/etc/openqareer/openqareer.env}"
 readonly ENV_OWNER="${OPENQAREER_ENV_OWNER:-root:openqareer-deploy}"
-readonly ALLOWED_KEYS='^(CLUSTER_SPLIT_(ENABLED|RSS_LIMIT_BYTES)|OPENQAREER_(ANTHROPIC_API_KEY|TELEGRAM_(BOT_TOKEN|OWNER_CHAT_ID)|SMM_(CHAT_ID|ENABLED|AUTOPOST)|GSC_SERVICE_ACCOUNT_B64|VERTEX_(SERVICE_ACCOUNT_B64|MODEL|LOCATION|CREDIT_(USD|SINCE|UNTIL)|DAY_USD|CATALOG_SUMMARY_DAY_USD)|MATCH_MODE|LINKEDIN_POOL_EXECUTOR_(ENABLED|ACCOUNT_ID|TIMEZONE|MODE)|EXA_API_KEY|YOUTUBE_API_KEY|CABINET_B640_USERNAMES|LINK_REVIEW_(AGENT_ON|DAILY_CALLS|DAILY_USD)|BULK_LLM_(ENABLED|BATCH_ENABLED|MODEL|PROVIDER|QUANTIZATION|RUN_USD|DAY_USD|MONTH_USD|TOTAL_USD|REQUEST_USD|INPUT_PER_MILLION_USD|OUTPUT_PER_MILLION_USD)))$'
+readonly ALLOWED_KEYS='^(CLUSTER_SPLIT_(ENABLED|RSS_LIMIT_BYTES)|OPENQAREER_(EXPIRED_PURGE|CLOSE_DEAD_CARDS|MATCH_ROW_MOVE|CATALOG_ADDRESS_FILL|POOL_REPACK|HIDE_NO_TEXT|TEXT_FILL(_PER_TICK)?|YANDEX_(CARDS|LISTS)|TEXT_BULK|TEXT_FETCH_THREAD|REREAD_SINCE|SOURCE_QUEUE|HEAD_RECHECK|ANTHROPIC_API_KEY|TELEGRAM_(BOT_TOKEN|OWNER_CHAT_ID)|SMM_(CHAT_ID|ENABLED|AUTOPOST)|GSC_SERVICE_ACCOUNT_B64|VERTEX_(SERVICE_ACCOUNT_B64|MODEL|LOCATION|CREDIT_(USD|SINCE|UNTIL)|DAY_USD|CATALOG_SUMMARY_DAY_USD)|MATCH_MODE|LINKEDIN_POOL_EXECUTOR_(ENABLED|ACCOUNT_ID|TIMEZONE|MODE)|EXA_API_KEY|YOUTUBE_API_KEY|CABINET_B640_USERNAMES|ENGLISH_USERNAMES|AUTO_APPLY_USERNAMES|LINK_REVIEW_(AGENT_ON|DAILY_CALLS|DAILY_USD)|ROBOKASSA_(MERCHANT_LOGIN|PASSWORD_1|PASSWORD_2|HASH_ALGORITHM|VAT|PAYMENT_METHOD|TAX_SYSTEM|PAYMENT_METHODS|RECURRING_APPROVED)|BULK_LLM_(ENABLED|BATCH_ENABLED|MODEL|PROVIDER|QUANTIZATION|RUN_USD|DAY_USD|MONTH_USD|TOTAL_USD|REQUEST_USD|INPUT_PER_MILLION_USD|OUTPUT_PER_MILLION_USD)))$'
 readonly VALUE_PATTERN='^[A-Za-z0-9:_.-]{1,200}$'
 # Часовой пояс IANA содержит «/» (Europe/Moscow).
 readonly TIMEZONE_KEY='^OPENQAREER_LINKEDIN_POOL_EXECUTOR_TIMEZONE$'
@@ -26,7 +26,7 @@ readonly SLUG_KEY='^OPENQAREER_BULK_LLM_(MODEL|PROVIDER)$'
 readonly SLUG_PATTERN='^[a-z0-9][a-z0-9./_,-]{1,200}$'
 # Кому включён новый кабинет B640 (B649): имена входа через запятую без пробелов
 # либо одна «*» — всем. Формат имени тот же, что принимает server/config.ts.
-readonly USERNAMES_KEY='^OPENQAREER_CABINET_B640_USERNAMES$'
+readonly USERNAMES_KEY='^OPENQAREER_(CABINET_B640|ENGLISH|AUTO_APPLY)_USERNAMES$'
 readonly USERNAMES_PATTERN='^(\*|[A-Za-z0-9][A-Za-z0-9._-]{2,79}(,[A-Za-z0-9][A-Za-z0-9._-]{2,79})*)$'
 readonly USERNAMES_MAX_LENGTH=2000
 # Агент разбора трудных ссылок (B817, этап 4): флаг 1/0, целый предел вызовов
@@ -37,6 +37,48 @@ readonly LINK_REVIEW_CALLS_KEY='^OPENQAREER_LINK_REVIEW_DAILY_CALLS$'
 readonly LINK_REVIEW_CALLS_PATTERN='^([1-9][0-9]{0,2}|1000)$'
 readonly LINK_REVIEW_USD_KEY='^OPENQAREER_LINK_REVIEW_DAILY_USD$'
 readonly LINK_REVIEW_USD_PATTERN='^((0|[1-9][0-9]{0,1})(\.[0-9]{1,4})?|100(\.0{1,4})?)$'
+# Чистка снятых вакансий (B878): выключена, только счёт или удаление.
+readonly EXPIRED_PURGE_KEY='^OPENQAREER_EXPIRED_PURGE$'
+readonly EXPIRED_PURGE_PATTERN='^(off|dry|on)$'
+# Закрытие карточек, где не осталось живых вакансий (B891): on/off.
+readonly CLOSE_DEAD_CARDS_KEY='^OPENQAREER_CLOSE_DEAD_CARDS$'
+readonly CLOSE_DEAD_CARDS_PATTERN='^(on|off)$'
+# Перенос строк подбора в короткую таблицу (B878): выключен, вперёд или обратно.
+readonly MATCH_ROW_MOVE_KEY='^OPENQAREER_MATCH_ROW_MOVE$'
+readonly MATCH_ROW_MOVE_PATTERN='^(off|on|back)$'
+# Пережатие описаний старых записей и перепроверка снятых по ложному HEAD (B878):
+# выключено, только счёт или запись. Тот же набор у noindex для Яндекса (B912).
+readonly COUNT_MODE_KEY='^OPENQAREER_(CATALOG_ADDRESS_FILL|POOL_REPACK|HEAD_RECHECK|HIDE_NO_TEXT|YANDEX_CARDS|YANDEX_LISTS)$'
+readonly COUNT_MODE_PATTERN='^(off|count|on)$'
+# Массовое дозаполнение текстов досок ATS (B891): флаг on/off и число досок за такт 1–16;
+# запросы дочитки в своём потоке (B886): on/off.
+readonly TEXT_FILL_KEY='^OPENQAREER_TEXT_(FILL|FETCH_THREAD)$'
+readonly TEXT_FILL_PATTERN='^(on|off)$'
+readonly TEXT_FILL_TICK_KEY='^OPENQAREER_TEXT_FILL_PER_TICK$'
+readonly TEXT_FILL_TICK_PATTERN='^([1-9]|1[0-6])$'
+# Списочные запросы текстов Oracle (B891): номеров в пачке 2–50; 0 или off — по одной карточке.
+readonly TEXT_BULK_KEY='^OPENQAREER_TEXT_BULK$'
+readonly TEXT_BULK_PATTERN='^(off|0|[2-9]|[1-4][0-9]|50)$'
+# Общая очередь опроса по давности (B886); off — прежний порядок.
+readonly SOURCE_QUEUE_KEY='^OPENQAREER_SOURCE_QUEUE$'
+# Разовое перечитывание сайтов и лент (B886): момент выкатки в UTC; off — выключено.
+readonly REREAD_KEY='^OPENQAREER_REREAD_SINCE$'
+readonly REREAD_PATTERN='^(off|20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z)$'
+# Приём оплаты (B875): значения того же вида, что принимает server/config.ts.
+# Тестового режима и тестовых паролей в списке нет: на прод они не попадают.
+readonly ROBOKASSA_KEY='^OPENQAREER_ROBOKASSA_'
+robokassa_pattern() {
+  case "${1#OPENQAREER_ROBOKASSA_}" in
+    MERCHANT_LOGIN) printf '^[A-Za-z0-9_.-]{1,200}$' ;;
+    PASSWORD_1 | PASSWORD_2) printf '^[A-Za-z0-9_.-]{8,200}$' ;;
+    HASH_ALGORITHM) printf '^(MD5|SHA1|SHA256|SHA384|SHA512)$' ;;
+    VAT) printf '^(none|vat0|vat5|vat7|vat10|vat20|vat22|vat105|vat107|vat110|vat120|vat122)$' ;;
+    PAYMENT_METHOD) printf '^(full_payment|full_prepayment|advance)$' ;;
+    TAX_SYSTEM) printf '^(osn|usn_income|usn_income_outcome|esn|patent)$' ;;
+    PAYMENT_METHODS) printf '^(BankCard|SBP|SberPay|TinkoffPay)(,(BankCard|SBP|SberPay|TinkoffPay)){0,3}$' ;;
+    RECURRING_APPROVED) printf '^(true|false)$' ;;
+  esac
+}
 
 fail() {
   printf 'openqareer-env-set: %s\n' "$1" >&2
@@ -55,7 +97,9 @@ while IFS= read -r line || [[ -n "$line" ]]; do
   key="${line%%=*}"
   value="${line#*=}"
   [[ "$key" =~ $ALLOWED_KEYS ]] || fail "key not allowed: $key"
-  if [[ "$key" =~ $BASE64_KEY ]]; then
+  if [[ "$key" =~ $ROBOKASSA_KEY ]]; then
+    [[ "$value" =~ $(robokassa_pattern "$key") ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $BASE64_KEY ]]; then
     [[ "$value" =~ $BASE64_PATTERN ]] && ((${#value} >= BASE64_MIN_LENGTH && ${#value} <= BASE64_MAX_LENGTH)) ||
       fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $SLUG_KEY ]]; then
@@ -63,6 +107,22 @@ while IFS= read -r line || [[ -n "$line" ]]; do
   elif [[ "$key" =~ $USERNAMES_KEY ]]; then
     [[ "$value" =~ $USERNAMES_PATTERN ]] && ((${#value} <= USERNAMES_MAX_LENGTH)) ||
       fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $EXPIRED_PURGE_KEY ]]; then
+    [[ "$value" =~ $EXPIRED_PURGE_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $CLOSE_DEAD_CARDS_KEY ]]; then
+    [[ "$value" =~ $CLOSE_DEAD_CARDS_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $MATCH_ROW_MOVE_KEY ]]; then
+    [[ "$value" =~ $MATCH_ROW_MOVE_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $TEXT_FILL_KEY || "$key" =~ $SOURCE_QUEUE_KEY ]]; then
+    [[ "$value" =~ $TEXT_FILL_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $TEXT_FILL_TICK_KEY ]]; then
+    [[ "$value" =~ $TEXT_FILL_TICK_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $TEXT_BULK_KEY ]]; then
+    [[ "$value" =~ $TEXT_BULK_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $REREAD_KEY ]]; then
+    [[ "$value" =~ $REREAD_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $COUNT_MODE_KEY ]]; then
+    [[ "$value" =~ $COUNT_MODE_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $LINK_REVIEW_FLAG_KEY ]]; then
     [[ "$value" =~ $LINK_REVIEW_FLAG_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $LINK_REVIEW_CALLS_KEY ]]; then

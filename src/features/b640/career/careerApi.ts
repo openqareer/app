@@ -64,6 +64,22 @@ function readAnswers(searchTitles: readonly string[]): Promise<readonly Answer[]
   );
 }
 
+/** Сервер считает срез роли 5–20 с: пятнадцать разом — очередь на весь веб (B702). */
+const ROLE_BATCH = 3;
+
+/** Тройками до первой готовой роли: дальше неё выбор не меняется. */
+async function readUntilReady(searchTitles: readonly string[]): Promise<readonly Answer[]> {
+  let answers: readonly Answer[] = [];
+  while (answers.length < searchTitles.length) {
+    const batch = await readAnswers(
+      searchTitles.slice(answers.length, answers.length + ROLE_BATCH),
+    );
+    answers = [...answers, ...batch];
+    if (batch.some((current) => current?.state === 'ready')) break;
+  }
+  return answers;
+}
+
 function pickReady(
   searchTitles: readonly string[],
   answers: readonly Answer[],
@@ -87,7 +103,7 @@ async function readyRole(
   readonly title: string;
   readonly skills: number;
 } | null> {
-  return pickReady(searchTitles, await readAnswers(searchTitles), orChecked);
+  return pickReady(searchTitles, await readUntilReady(searchTitles), orChecked);
 }
 
 const BLOCKED: ReadonlySet<RoleSkillAssessmentCurrent['state']> = new Set([

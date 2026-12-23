@@ -10,6 +10,8 @@ export interface ResumeVersionContent {
   readonly snapshot: TargetedResumeVolume;
   /** Вакансия, под которую собрана версия; у прежних и созданных вручную её нет (B801). */
   readonly vacancyId?: string;
+  /** Компания вакансии: версия переживает саму вакансию (B878). Название уже в `title`. */
+  readonly vacancyCompany?: string;
 }
 
 export interface StoredResumeVersion extends ResumeVersionContent {
@@ -57,6 +59,7 @@ export const resumeVersionContentSchema = z.object({
     message: 'Invalid targeted resume snapshot.',
   }),
   vacancyId: z.string().min(1).optional(),
+  vacancyCompany: z.string().min(1).max(300).optional(),
 });
 
 export function isTargetedResumeVolume(value: unknown): value is TargetedResumeVolume {

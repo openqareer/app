@@ -65,6 +65,7 @@ test.describe('B823: стартовый экран «Сегодня»', () => {
 
   test('«Выбрать цель» сохраняет статус и ведёт к «Расскажите о своём опыте»', async ({ page }) => {
     const calls = await openToday(page, false);
+    await emptyProfile(page);
     await page.getByRole('button', { name: 'Выбрать цель' }).click();
     await expect(page.getByRole('heading', { name: 'Расскажите о своём опыте' })).toBeVisible();
     expect(calls.puts.join('')).toContain('choosing_role');
@@ -74,6 +75,7 @@ test.describe('B823: стартовый экран «Сегодня»', () => {
 
   test('у выбора цели одна стрелка: своя и системная не накладываются', async ({ page }) => {
     await openToday(page, false);
+    await emptyProfile(page);
     await page.getByRole('button', { name: 'Выбрать цель' }).click();
     const select = page.getByRole('combobox', { name: 'Цель поиска' });
     await expect(select).toBeVisible();
@@ -93,6 +95,13 @@ test.describe('B823: стартовый экран «Сегодня»', () => {
     await expect(page.getByRole('heading', { name: 'Расскажите о своём опыте' })).toHaveCount(0);
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Что вы сейчас ищете?' })).toHaveCount(0);
+  });
+
+  test('B877: опыт уже прочитан — после выбора цели резюме не просят', async ({ page }) => {
+    await openToday(page, false);
+    await page.getByRole('button', { name: 'Выбрать цель' }).click();
+    await expect(page.locator('[data-b640-node="s03"] h2').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Загрузить резюме' })).toHaveCount(0);
   });
 
   test('статус выбран — стартового экрана нет', async ({ page }) => {

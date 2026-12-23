@@ -29,12 +29,15 @@ function vacancies(count: number, offset = 0): UnifiedVacancy[] {
   });
 }
 
-function engineReading(readings: UnifiedVacancy[][]): MultiSourceVacancyEngine {
+function engineReading(
+  readings: UnifiedVacancy[][],
+  id = 'guard-source',
+): MultiSourceVacancyEngine {
   let round = 0;
   return new MultiSourceVacancyEngine({
     sources: [
       {
-        id: 'guard-source',
+        id,
         name: 'Guard',
         type: 'direct',
         enabled: true,
@@ -67,5 +70,36 @@ describe('replace guard for a source slice', () => {
 
     expect(outcome.replaceRefused).toBeUndefined();
     expect(engine.getSources().find((s) => s.id === 'guard-source')?.itemsFoundTotal).toBe(300);
+  });
+});
+
+/** B886: 22.12 так обнулились 1 683 сайта компаний, вакансии на них оставались открыты. */
+describe('пустое чтение сайта компании', () => {
+  const read = async (id: string) => {
+    const engine = engineReading([vacancies(5), []], id);
+    await engine.syncSource(id);
+    const outcome = await engine.syncSource(id);
+    return { outcome, left: engine.getSources().find((s) => s.id === id)?.itemsFoundTotal };
+  };
+
+  it('не снимает вакансии: страница могла не открыться', async () => {
+    const { outcome, left } = await read('src-company-site-acme');
+    expect(outcome.status).toBe('healthy');
+    expect(outcome.replaceRefused).toEqual({ existing: 5, fetched: 0 });
+    expect(left).toBe(5);
+  });
+
+  it('доска работодателя с нулём вакансий опустошается, как раньше', async () => {
+    const { outcome, left } = await read('ats-greenhouse-acme');
+    expect(outcome.replaceRefused).toBeUndefined();
+    expect(left).toBe(0);
+  });
+
+  it('сайт, у которого осталась одна вакансия, снимает остальные', async () => {
+    const id = 'src-company-site-acme';
+    const engine = engineReading([vacancies(5), vacancies(1)], id);
+    await engine.syncSource(id);
+    await engine.syncSource(id);
+    expect(engine.getSources().find((s) => s.id === id)?.itemsFoundTotal).toBe(1);
   });
 });

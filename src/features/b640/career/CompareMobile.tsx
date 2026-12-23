@@ -1,5 +1,6 @@
+import { t } from '../../../../shared/i18n/t';
+import { moreProfileRoles, moreRoles, pickedRoles } from './roleCounts';
 import { useState, type ReactNode } from 'react';
-import { pluralRu } from '../../../../shared/pluralRu';
 import { Icon, Link, type IconName } from '../kit';
 import type { B640Node } from '../routes';
 import { useShell } from '../shell/ShellContext';
@@ -17,14 +18,13 @@ import { roleKey, useRolePick, type RolePick } from './useRolePick';
 
 const CARDS = 3;
 const EXTRA_SHOWN = 2;
-const ROLE_FORMS: [string, string, string] = ['роль', 'роли', 'ролей'];
 
 function Pick({ row, sub, pick }: { row: RoleRow; sub: string; pick: RolePick }) {
   return (
     <label className="cm-pick">
       <input
         type="checkbox"
-        aria-label={`Искать в этой роли: ${row.label}`}
+        aria-label={t('Искать в этой роли: {label}', { label: row.label })}
         checked={pick.picked.has(roleKey(row.title))}
         onChange={() => pick.toggle(row.title)}
       />
@@ -41,14 +41,14 @@ function Check({ row }: { readonly row: RoleRow }) {
   return (
     <>
       <p>
-        <b>Проверка навыков</b> {compareCheckTag(row).text}
+        <b>{t('Проверка навыков')}</b> {compareCheckTag(row).text}
       </p>
       {/* B764: у проверенной роли следующую выбирает C04, роль здесь не называется. */}
       <Link
         className="btn is-quiet cm-check"
         to={skillCheckPath(row.check ? undefined : row.title)}
       >
-        {row.check ? 'Проверить вторую роль' : 'Проверить навыки'}
+        {row.check ? t('Проверить вторую роль') : t('Проверить навыки')}
       </Link>
     </>
   );
@@ -56,8 +56,8 @@ function Check({ row }: { readonly row: RoleRow }) {
 
 function Card({ row, badge, pick }: { row: RoleRow; badge: string | null; pick: RolePick }) {
   const [open, setOpen] = useState(false);
-  const sub = [row.wage ?? 'нет данных о зарплатах', badge].filter(Boolean).join(' · ');
-  const lacks = row.lacks ?? (row.requirements.length > 0 ? 'Ничего важного' : null);
+  const sub = [row.wage ?? t('нет данных о зарплатах'), badge].filter(Boolean).join(' · ');
+  const lacks = row.lacks ?? (row.requirements.length > 0 ? t('Ничего важного') : null);
   return (
     <li>
       <div className="cm-sel">
@@ -66,7 +66,7 @@ function Card({ row, badge, pick }: { row: RoleRow; badge: string | null; pick: 
           className="cm-x"
           type="button"
           aria-expanded={open}
-          aria-label={`Раскрыть: ${row.label}`}
+          aria-label={t('Раскрыть: {label}', { label: row.label })}
           onClick={() => setOpen(!open)}
         >
           <Icon name="down" />
@@ -76,12 +76,12 @@ function Card({ row, badge, pick }: { row: RoleRow; badge: string | null; pick: 
         <div className="cm-more">
           {row.confirms ? (
             <p>
-              <b>Почему подходит</b> {row.confirms}
+              <b>{t('Почему подходит')}</b> {row.confirms}
             </p>
           ) : null}
           {lacks ? (
             <p>
-              <b>Чего может не хватать</b> {lacks}
+              <b>{t('Чего может не хватать')}</b> {lacks}
             </p>
           ) : null}
           <Check row={row} />
@@ -101,17 +101,17 @@ function OtherRoles({ rows, pick }: { rows: readonly RoleRow[]; pick: RolePick }
   const rest = rows.length - shown.length;
   return (
     <section className="cm-group" aria-labelledby="cm-all-title">
-      <h2 id="cm-all-title">Ещё {pluralRu(rows.length, ROLE_FORMS)} по вашему профилю</h2>
+      <h2 id="cm-all-title">{moreProfileRoles(rows.length)}</h2>
       <ul className="cm-list">
         {shown.map((row) => (
           <li key={row.id}>
-            <Pick row={row} sub={row.wage ?? 'нет данных о зарплатах'} pick={pick} />
+            <Pick row={row} sub={row.wage ?? t('нет данных о зарплатах')} pick={pick} />
           </li>
         ))}
       </ul>
       {rest > 0 ? (
         <button className="cm-row cm-all" type="button" onClick={() => setAll(true)}>
-          Ещё {pluralRu(rest, ROLE_FORMS)}
+          {moreRoles(rest)}
           <Icon name="right" />
         </button>
       ) : null}
@@ -138,8 +138,8 @@ function ConditionsRow() {
     <Link className="cm-row" to={conditionsPath()}>
       <RowText
         icon="sliders"
-        title="Условия поиска"
-        sub={load.state === 'ready' ? summaryText(load.data.conditions) : 'Изменить условия'}
+        title={t('Условия поиска')}
+        sub={load.state === 'ready' ? summaryText(load.data.conditions) : t('Изменить условия')}
       />
     </Link>
   );
@@ -152,15 +152,19 @@ function Help({ onAdded }: { readonly onAdded: () => void }) {
       <button className="cm-row" type="button" onClick={() => openConsultant()}>
         <RowText
           icon="chat"
-          title="Не можете выбрать?"
-          sub="Поможет выбрать роль за пару вопросов"
+          title={t('Не можете выбрать?')}
+          sub={t('Поможет выбрать роль за пару вопросов')}
         />
       </button>
       <OwnRole
         onAdded={onAdded}
         triggerClass="cm-row"
         trigger={
-          <RowText icon="edit" title="Нет вашей роли?" sub="Назовите её, посчитаем так же" />
+          <RowText
+            icon="edit"
+            title={t('Нет вашей роли?')}
+            sub={t('Назовите её, посчитаем так же')}
+          />
         }
       />
     </div>
@@ -171,7 +175,7 @@ function Dock({ pick }: { readonly pick: RolePick }) {
   const busy = pick.state === 'busy';
   return (
     <div className="cm-dock">
-      <p>Выбрано {pluralRu(pick.selected.length, ROLE_FORMS)}</p>
+      <p>{pickedRoles(pick.selected.length)}</p>
       <button
         className="btn is-primary is-lg"
         type="button"
@@ -179,7 +183,7 @@ function Dock({ pick }: { readonly pick: RolePick }) {
         aria-busy={busy || undefined}
         onClick={() => void pick.search()}
       >
-        Смотреть вакансии
+        {t('Смотреть вакансии')}
       </button>
     </div>
   );
@@ -201,12 +205,14 @@ export function CompareMobile(props: CompareMobileProps) {
   return (
     <div className="page cr-page cm-page" {...pageAttrs(props.node, props.state)}>
       <div className="cm-hero">
-        <h2>Кем вы можете работать</h2>
+        <h2>{t('Кем вы можете работать')}</h2>
         <p>
-          Роли, где ваш опыт подходит лучше всего. Отметьте подходящие и смотрите вакансии по ним.
+          {t(
+            'Роли, где ваш опыт подходит лучше всего. Отметьте подходящие и смотрите вакансии по ним.',
+          )}
         </p>
       </div>
-      <ul className="cm-list" aria-label="Роли">
+      <ul className="cm-list" aria-label={t('Роли')}>
         {cards.map((row, index) => (
           <Card key={row.id} row={row} badge={badges[index] ?? null} pick={pick} />
         ))}

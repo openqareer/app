@@ -5,6 +5,7 @@
  */
 import { RU_SUMMARY_STYLE } from './catalogRuSummaryHtml';
 import { LISTING_STYLE } from './catalogListingStyle';
+import { NAV_SPLIT_STYLE } from './catalogNavSplitStyle';
 
 export const CATALOG_STYLE =
   `body{margin:0}
@@ -319,55 +320,7 @@ html[data-oq-signed-in][data-oq-admin] .ps-btn.ps-admin {
   color: var(--ps-blue);
   font-weight: 600;
 }
-/* «Инструменты»: a dropdown in the nav, a group in the phone menu. */
-.ps-tooldrop {
-  position: relative;
-}
-.ps-tooldrop-trigger {
-  gap: 6px;
-  cursor: pointer;
-}
-.ps-tooldrop-trigger::after {
-  content: '';
-  width: 6px;
-  height: 6px;
-  margin-left: 2px;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: translateY(-2px) rotate(45deg);
-  transition: transform 0.18s;
-}
-.ps-tooldrop-trigger[aria-expanded='true']::after {
-  transform: translateY(1px) rotate(225deg);
-}
-.ps-tooldrop.is-nav .ps-tooldrop-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: 30;
-  display: grid;
-  min-width: 288px;
-  padding: 6px;
-  background: var(--ps-surface);
-  border: 1px solid var(--ps-line);
-  border-radius: 12px;
-  box-shadow: 0 12px 32px oklch(20% 0.02 255 / 0.12);
-}
-.ps-tooldrop.is-nav .ps-tooldrop-menu a {
-  color: var(--ps-ink);
-}
-.ps-tooldrop-menu[hidden] {
-  display: none !important;
-}
-.ps-tooldrop.is-menu .ps-tooldrop-trigger {
-  justify-content: space-between;
-}
-.ps-tooldrop.is-menu .ps-tooldrop-menu {
-  display: flex;
-  flex-direction: column;
-  padding-left: 12px;
-}
-
+${NAV_SPLIT_STYLE}
 /* footer */
 .ps-plan {
   border-top: 1px solid var(--ps-line);
@@ -458,7 +411,7 @@ html[data-oq-signed-in][data-oq-admin] .ps-btn.ps-admin {
   margin-bottom: 16px;
 }
 /*
- * B535: cookie notice built by public/assets/oq-analytics-6.js on the public
+ * B535: cookie notice built by public/assets/oq-analytics-9.js on the public
  * pages (landing, /faq, /support, /legal/*). Global on purpose: legal pages
  * are not wrapped in \`.ps\`. Quiet bottom card, no backdrop, no layout shift.
  */
@@ -656,6 +609,132 @@ html[data-oq-signed-in][data-oq-admin] .ps-btn.ps-admin {
 .cat-ac li.sep{min-height:0;height:1px;padding:0;margin:4px 0;background:var(--ps-line);cursor:default}
 .cat-ac li.hint{color:var(--ps-mute);cursor:default}
 @media (max-width:760px){.cat-vh{grid-template-columns:minmax(0,1fr)}.cat-vh>.ps-btn{display:none}.cat-search{grid-template-columns:minmax(0,1fr);box-shadow:none}.cat-fld+.cat-fld{border-left:0;border-top:1px solid var(--ps-line)}}
+/* B874: переключатель языка, копия правил siteLanguage.css (catalogSwitcherStyle.test.ts). */
+/* .ps details и .ps summary оформляют вопросы-ответы: переключателю это не нужно. */
+.ps details.ps-lang.is-bar {
+  position: relative;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+}
+.ps details.ps-lang.is-bar summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--ps-soft);
+  cursor: pointer;
+  list-style: none;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.ps-lang summary::-webkit-details-marker {
+  display: none;
+}
+.ps details.ps-lang.is-bar summary::after,
+.ps details.ps-lang.is-bar[open] summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+.ps details.ps-lang.is-bar[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.ps-lang a[aria-current]::after {
+  content: '✓';
+}
+.ps details.ps-lang.is-bar summary:hover,
+.ps details.ps-lang.is-bar[open] summary {
+  color: var(--ps-ink);
+  background: var(--ps-bg-2);
+}
+.ps-lang-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  min-width: 232px;
+  padding: 6px;
+  background: var(--ps-surface);
+  border: 1px solid var(--ps-line);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px oklch(20% 0.02 255 / 0.12);
+}
+.ps-lang a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--ps-ink);
+}
+.ps-lang a:hover {
+  background: var(--ps-bg-2);
+}
+.ps .ps-lang a[aria-current] {
+  color: var(--ps-blue);
+  font-weight: 600;
+}
+/* Телефон: значок и код языка; список встаёт под шапкой у правого края, а не у кнопки. Отступы
+   поджаты, чтобы вход оставался в шапке на всех языках; кнопка меню не сжимается. */
+@media (max-width: 760px) {
+  .ps .ps-top-row {
+    gap: 8px;
+  }
+  .ps .ps-top-actions {
+    gap: 4px;
+  }
+  .ps .ps-top-actions .ps-btn {
+    min-width: 0;
+    padding: 0 10px;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .ps .ps-top .ps-brand,
+  .ps .ps-menu-btn {
+    flex: none;
+    min-width: 44px;
+  }
+  /* «Администрирование» рядом с кнопкой языка помещается только без слова в знаке. */
+  html[data-oq-admin] .ps .ps-top .brand-lockup-word {
+    display: none;
+  }
+  .ps details.ps-lang.is-bar {
+    flex: none;
+    position: static;
+  }
+  .ps details.ps-lang.is-bar summary {
+    justify-content: center;
+    min-width: 44px;
+    gap: 3px;
+    padding: 10px 4px;
+  }
+  .ps details.ps-lang.is-bar summary::after {
+    display: none;
+  }
+  .ps details.ps-lang.is-bar .ps-lang-name {
+    display: none;
+  }
+  .ps details.ps-lang.is-bar .ps-lang-code {
+    display: inline;
+  }
+  .ps-lang-list {
+    top: 100%;
+    right: 16px;
+  }
+}
+.ps-lang :is(a, summary):focus-visible {
+  outline: 2px solid var(--ps-blue);
+  outline-offset: 2px;
+}
 ` +
   LISTING_STYLE +
   RU_SUMMARY_STYLE;

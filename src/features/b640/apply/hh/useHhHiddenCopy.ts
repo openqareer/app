@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useEffect, useRef, useState } from 'react';
 import type { HhResumeSnapshot, HhResumeSummary } from '../../../../../shared/hhCandidateSession';
 import {
@@ -34,27 +35,27 @@ export type HhCopyState =
     };
 
 const FAILURE_TEXT: Readonly<Record<string, string>> = {
-  limit_reached: 'На hh.ru уже 20 резюме. Удалите ненужное на hh.ru и повторите.',
-  copy_removed: 'Копию не удалось скрыть, она удалена с hh.ru.',
+  limit_reached: t('На hh.ru уже 20 резюме. Удалите ненужное на hh.ru и повторите.'),
+  copy_removed: t('Копию не удалось скрыть, она удалена с hh.ru.'),
   copy_left_visible:
-    'Копия на hh.ru может быть видна работодателям. Скройте или удалите её на hh.ru.',
+    t('Копия на hh.ru может быть видна работодателям. Скройте или удалите её на hh.ru.'),
   copy_left_captcha:
-    'hh.ru просит подтвердить, что вы не робот. Копия может быть видна работодателям.',
+    t('hh.ru просит подтвердить, что вы не робот. Копия может быть видна работодателям.'),
   copy_ambiguous:
-    'На hh.ru появились новые резюме, копия среди них не определилась. Удалите лишнее на hh.ru и повторите.',
-  source_missing: 'Этого резюме нет на hh.ru. Выберите другое.',
-  menu_timeout: 'hh.ru не открыл меню резюме. Нажмите «Повторить».',
-  copy_not_listed: 'Резюме под вакансию не нашлось в списке hh.ru.',
-  copy_not_read: 'Резюме под вакансию не прочиталось на hh.ru.',
-  not_a_copy: 'Резюме под вакансию не создано: выбранное резюме — исходное, его не правим.',
+    t('На hh.ru появились новые резюме, копия среди них не определилась. Удалите лишнее на hh.ru и повторите.'),
+  source_missing: t('Этого резюме нет на hh.ru. Выберите другое.'),
+  menu_timeout: t('hh.ru не открыл меню резюме. Нажмите «Повторить».'),
+  copy_not_listed: t('Резюме под вакансию не нашлось в списке hh.ru.'),
+  copy_not_read: t('Резюме под вакансию не прочиталось на hh.ru.'),
+  not_a_copy: t('Резюме под вакансию не создано: выбранное резюме — исходное, его не правим.'),
   copy_needs_publish:
-    'Резюме под вакансию на hh.ru не опубликовано. Нужна публикация скрытого резюме.',
-  copy_is_draft: 'Резюме под вакансию на hh.ru — неопубликованный черновик без должности.',
-  copy_unconfirmed: 'hh.ru не ответил, создано ли резюме.',
-  field_locked: 'hh.ru не даёт менять резюме под вакансию.',
-  field_invalid: 'hh.ru не принял текст правки.',
+    t('Резюме под вакансию на hh.ru не опубликовано. Нужна публикация скрытого резюме.'),
+  copy_is_draft: t('Резюме под вакансию на hh.ru — неопубликованный черновик без должности.'),
+  copy_unconfirmed: t('hh.ru не ответил, создано ли резюме.'),
+  field_locked: t('hh.ru не даёт менять резюме под вакансию.'),
+  field_invalid: t('hh.ru не принял текст правки.'),
 };
-const FAILURE_DEFAULT = 'Резюме под вакансию не готово: hh.ru не принял изменения.';
+const FAILURE_DEFAULT = t('Резюме под вакансию не готово: hh.ru не принял изменения.');
 /** Повтор добавил бы второе место работы. */
 const NO_RETRY: ReadonlySet<string> = new Set(['new_place_left']);
 const SHARED: ReadonlySet<string> = new Set([
@@ -65,6 +66,8 @@ const SHARED: ReadonlySet<string> = new Set([
   'hh_window_not_loaded',
   'hh_busy',
   'other_resumes_ticked',
+  'versions_ambiguous',
+  'version_not_ours',
   'new_place_left',
 ]);
 const IN_WINDOW: ReadonlySet<string> = new Set([
@@ -79,9 +82,9 @@ export function copyFailureText(code: string): string {
 }
 
 function stepText(step: HiddenCopyStep): string {
-  if (step.kind === 'copying') return 'Создаём резюме на hh.ru';
-  if (step.kind === 'hiding') return 'Скрываем резюме на hh.ru';
-  return `Заполняем резюме: ${step.done} из ${step.total}`;
+  if (step.kind === 'copying') return t('Создаём резюме на hh.ru');
+  if (step.kind === 'hiding') return t('Скрываем резюме на hh.ru');
+  return t('Заполняем резюме: {done} из {total}', { done: step.done, total: step.total });
 }
 
 function depsFor(vacancyId: string, replace: (saved: HhResumeSnapshot) => void): HiddenCopyDeps {
@@ -94,9 +97,9 @@ function depsFor(vacancyId: string, replace: (saved: HhResumeSnapshot) => void):
     remove: deleteHhCopy,
     edit: applyHhResumeEditInSession,
     saveCopy: async (copy) => replace(await saveHhCopyFor(vacancyId, copy)),
-    choose: async (list, content) => {
+    choose: async (list, content, others) => {
       forgetReadResumes();
-      await saveHhResumes(list.map(summaryOf), content, undefined, vacancyId);
+      await saveHhResumes(list.map(summaryOf), content, others, vacancyId);
       replace(await chooseHhResumeFor(vacancyId, content.id));
     },
     edits: async () => (await getSettledHhResumeEdits(vacancyId)).edits,

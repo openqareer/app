@@ -14,6 +14,7 @@ import {
 } from './atsBoardsExtended';
 import { guardFetch, publicFetch } from '../../connectors/publicFetch';
 import { avatureBoardParts, mokahrBoardParts } from '../../vacancies/atsBoardExternalProviders';
+import { inStage } from '../../vacancies/syncStages';
 
 export type DiscoveredProvider = AtsProvider | 'workday' | 'dou';
 
@@ -1142,7 +1143,7 @@ async function withFriendworkProbe<T>(request: () => Promise<T>): Promise<T> {
   const previous = friendworkProbeTail;
   let release: () => void = () => {};
   friendworkProbeTail = new Promise<void>((resolve) => { release = resolve; });
-  await previous;
+  await inStage('queue_site', () => previous);
   try {
     return await request();
   } finally {

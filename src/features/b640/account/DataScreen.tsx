@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import {
   getAccountCapabilityConsents,
@@ -27,6 +28,7 @@ import { Link } from '../shell/Link';
 import { AccountDeletionRow } from './AccountDeletion';
 import { getAccountDeletion, type AccountDeletion } from './accountDeletionApi';
 import { countScheduledPosts } from '../platforms/linkedin/linkedinQueueApi';
+import { useHhOffered } from '../profile/hhOffer';
 import { ConsentDialog, ConsentItems, ConsentSwitch, ConsentTitle, useAction } from './consentParts';
 import {
   automationLine,
@@ -106,13 +108,13 @@ function RevokeDialog({ row, open, busy, failed, onRevoke, onClose }: RevokeDial
   return (
     <Dialog open={open} title={row.revokeWarning.title} onClose={onClose}>
       <p className="c5-lead">{row.revokeWarning.text}</p>
-      {failed ? <ErrorLine text="Согласие не отозвано" /> : null}
+      {failed ? <ErrorLine text={t('Согласие не отозвано')} /> : null}
       <div className="actions">
         <button className="btn is-danger" type="button" disabled={busy} aria-busy={busy || undefined} onClick={onRevoke}>
-          Отозвать
+          {t('Отозвать')}
         </button>
         <button className="btn" type="button" onClick={onClose}>
-          Отмена
+          {t('Отмена')}
         </button>
       </div>
     </Dialog>
@@ -158,7 +160,7 @@ function Consent({ row, grantedVersion, onChanged }: ConsentProps) {
       <div className="set-l">
         <ConsentTitle title={row.title} doc={acceptedText(row.capability, grantedVersion)} />
         <span className="set-v">{row.line}</span>
-        {failed && !asking && !revoking ? <ErrorLine text="Не сохранилось" /> : null}
+        {failed && !asking && !revoking ? <ErrorLine text={t('Не сохранилось')} /> : null}
       </div>
       <ConsentSwitch label={row.title} checked={granted} disabled={busy} onChange={toggle} />
       <RevokeDialog
@@ -192,10 +194,15 @@ interface StopDialogProps {
 /** N5c: подтверждение «Остановить всё». */
 function StopDialog({ open, busy, failed, onStop, onClose }: StopDialogProps) {
   const mobile = useIsMobile();
+  // B845: кому hh.ru не предлагают, о его автооткликах не пишем.
+  const hh = useHhOffered();
+  const consequence = hh
+    ? t('Остановятся автоотклики на hh.ru и публикации в LinkedIn.')
+    : t('Остановятся публикации в LinkedIn.');
   return (
-    <Dialog open={open} title="Остановить всё?" className={mobile ? 'acc-sheet dlx-sheet' : undefined} onClose={onClose}>
-      <p className={mobile ? 'scx-dl' : 'c5-lead'}>Остановятся автоотклики на hh.ru и публикации в LinkedIn.</p>
-      {failed ? <ErrorLine text="Остановить не получилось" /> : null}
+    <Dialog open={open} title={t('Остановить всё?')} className={mobile ? 'acc-sheet dlx-sheet' : undefined} onClose={onClose}>
+      <p className={mobile ? 'scx-dl' : 'c5-lead'}>{consequence}</p>
+      {failed ? <ErrorLine text={t('Остановить не получилось')} /> : null}
       <div className={mobile ? 'acc-sheet-acts' : 'actions'}>
         <button
           className={mobile ? 'btn is-danger' : 'btn is-primary'}
@@ -205,10 +212,10 @@ function StopDialog({ open, busy, failed, onStop, onClose }: StopDialogProps) {
           onClick={onStop}
         >
           {mobile ? null : <Icon name="pause" />}
-          Остановить всё
+          {t('Остановить всё')}
         </button>
         <button className={mobile ? 'cnx-keep' : 'btn'} type="button" onClick={onClose}>
-          Отмена
+          {t('Отмена')}
         </button>
       </div>
     </Dialog>
@@ -219,8 +226,8 @@ function StopDialog({ open, busy, failed, onStop, onClose }: StopDialogProps) {
 function SetUpAutomation() {
   return (
     <div className="set-r">
-      <Link className="btn is-sm" to={buildNodePath('o01')} aria-label="Настроить автоотклики">
-        Настроить
+      <Link className="btn is-sm" to={buildNodePath('o01')} aria-label={t('Настроить автоотклики')}>
+        {t('Настроить')}
       </Link>
     </div>
   );
@@ -235,13 +242,13 @@ function Automation({ state, onChanged }: { readonly state: AutomationState; rea
   });
   const line = automationLine(state);
   return (
-    <Group title="Действия от вашего имени">
+    <Group title={t('Действия от вашего имени')}>
       {/* Выключенные действия на 1440 в макете блока не имеют: включают их в «Откликах». */}
-      <li className="set-row" data-auto={line.text === 'выключены' ? 'off' : undefined}>
+      <li className="set-row" data-auto={line.off ? 'off' : undefined}>
         <div className="set-l">
-          <span className="set-t">Автоотклики и публикации в LinkedIn</span>
+          <span className="set-t">{t('Автоотклики и публикации в LinkedIn')}</span>
           <span className="set-v">{line.text}</span>
-          {failed && !asking ? <ErrorLine text="Не получилось" /> : null}
+          {failed && !asking ? <ErrorLine text={t('Не получилось')} /> : null}
         </div>
         {line.action ? (
           <div className="set-r">
@@ -251,11 +258,11 @@ function Automation({ state, onChanged }: { readonly state: AutomationState; rea
               disabled={busy}
               onClick={() => (line.action === 'stop' ? setAsking(true) : run(resumeCandidateAutomation))}
             >
-              {line.action === 'stop' ? 'Остановить всё' : 'Возобновить'}
+              {line.action === 'stop' ? t('Остановить всё') : t('Возобновить')}
             </button>
           </div>
         ) : null}
-        {line.text === 'выключены' ? <SetUpAutomation /> : null}
+        {line.off ? <SetUpAutomation /> : null}
       </li>
       <StopDialog
         open={asking}
@@ -285,9 +292,9 @@ interface ExportState {
 
 /** Подпись строки выгрузки; на телефоне она же показывает ход и итог (g39z). */
 function exportLine(mobile: boolean, { busy, done }: ExportState): string {
-  if (!mobile) return 'Файл JSON со всеми данными профиля, откликов и дневника';
-  if (busy) return 'Выгрузка готовится';
-  return done ? `Файл сохранён: ${EXPORT_FILE}` : 'Файл JSON';
+  if (!mobile) return t('Файл JSON со всеми данными профиля, откликов и дневника');
+  if (busy) return t('Выгрузка готовится');
+  return done ? t('Файл сохранён: {file}', { file: EXPORT_FILE }) : t('Файл JSON');
 }
 
 function ExportRow({ state, onSave }: { readonly state: ExportState; readonly onSave: () => void }) {
@@ -296,23 +303,23 @@ function ExportRow({ state, onSave }: { readonly state: ExportState; readonly on
   return (
     <li className="set-row">
       <div className="set-l">
-        <span className="set-t">Выгрузка данных</span>
+        <span className="set-t">{t('Выгрузка данных')}</span>
         <span className="set-v" role={mobile ? 'status' : undefined}>
           {exportLine(mobile, state)}
         </span>
         {busy && !mobile ? (
           <p className="st-var-line" role="status">
             <Icon name="clock" />
-            <span>Выгрузка готовится</span>
+            <span>{t('Выгрузка готовится')}</span>
           </p>
         ) : null}
-        {failed && !mobile ? <ErrorLine text="Выгрузка не получилась" /> : null}
-        {done && !busy && !mobile ? <ResultLine text="Файл сохранён" /> : null}
+        {failed && !mobile ? <ErrorLine text={t('Выгрузка не получилась')} /> : null}
+        {done && !busy && !mobile ? <ResultLine text={t('Файл сохранён')} /> : null}
       </div>
       <div className="set-r">
         <button className="btn is-line" type="button" disabled={busy} onClick={onSave}>
           <Icon name="download" />
-          {mobile && done && !busy ? 'Скачать ещё раз' : 'Скачать мои данные'}
+          {mobile && done && !busy ? t('Скачать ещё раз') : t('Скачать мои данные')}
         </button>
       </div>
     </li>
@@ -327,20 +334,20 @@ function Export({ children }: { readonly children: React.ReactNode }) {
   const save = () => run(async () => setDone(await downloadExport()));
   return (
     <>
-      <Group title="Ваши данные">
+      <Group title={t('Ваши данные')}>
         <ExportRow state={{ busy, failed, done }} onSave={save} />
         {children}
       </Group>
-      {failed && mobile ? <ErrorCard text="Выгрузка не получилась" onRetry={save} /> : null}
+      {failed && mobile ? <ErrorCard text={t('Выгрузка не получилась')} onRetry={save} /> : null}
     </>
   );
 }
 
 function Sections({ data, load }: { readonly data: AccountData; readonly load: Load<AccountData> }) {
-  const idle = data.automation !== null && automationLine(data.automation).text === 'выключены';
+  const idle = data.automation !== null && automationLine(data.automation).off === true;
   return (
     <>
-      <Group title="На что вы дали согласие">
+      <Group title={t('На что вы дали согласие')}>
         <SearchConsentRow granted={data.searchConsent} onChanged={load.retry} />
         {CONSENT_ROWS.map((row) => (
           <Consent
@@ -363,8 +370,8 @@ function Sections({ data, load }: { readonly data: AccountData; readonly load: L
 export function DataScreen({ node }: { readonly node: B640Node }) {
   const load = useLoad(loadData);
   return (
-    <SettingsPage node={node} heading="Согласия и данные" busy={load.state === 'loading'}>
-      {load.state === 'error' ? <SectionError text="Раздел не загрузился" onRetry={load.retry} /> : null}
+    <SettingsPage node={node} heading={t('Согласия и данные')} busy={load.state === 'loading'}>
+      {load.state === 'error' ? <SectionError text={t('Раздел не загрузился')} onRetry={load.retry} /> : null}
       {load.state === 'ready' ? <Sections data={load.data} load={load} /> : null}
     </SettingsPage>
   );
