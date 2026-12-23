@@ -77,6 +77,10 @@ export const ES_CONTENT: SiteContent = {
         title: 'Preguntas de entrevista',
         text: 'Por profesión, con el análisis de una buena respuesta.',
       },
+      calculator: {
+        title: 'Calculadora de salario neto',
+        text: 'Tu sueldo después de impuestos, junto a los salarios de las ofertas.',
+      },
     },
     tariffsHeading: 'Cuánto trabajo quieres delegar',
     tariffsLink: 'Comparar planes',

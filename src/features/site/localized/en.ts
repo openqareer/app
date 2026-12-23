@@ -71,6 +71,10 @@ export const EN_CONTENT: SiteContent = {
         title: 'Interview questions',
         text: 'By profession, with a breakdown of a strong answer.',
       },
+      calculator: {
+        title: 'Take-home pay calculator',
+        text: 'Your pay after tax, next to salaries from job ads.',
+      },
     },
     tariffsHeading: 'How much of the work to hand over',
     tariffsLink: 'Compare plans',

@@ -77,6 +77,10 @@ export const FR_CONTENT: SiteContent = {
         title: 'Questions d’entretien',
         text: 'Par métier, avec l’analyse d’une bonne réponse.',
       },
+      calculator: {
+        title: 'Calculateur de salaire net',
+        text: 'Votre salaire après impôts, à côté des salaires des offres.',
+      },
     },
     tariffsHeading: 'Quelle part du travail déléguer',
     tariffsLink: 'Comparer les tarifs',

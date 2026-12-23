@@ -77,6 +77,10 @@ export const DE_CONTENT: SiteContent = {
         title: 'Fragen im Vorstellungsgespräch',
         text: 'Nach Beruf, mit Erklärung einer starken Antwort.',
       },
+      calculator: {
+        title: 'Brutto-Netto-Rechner',
+        text: 'Ihr Netto nach Steuern, daneben Gehälter aus Stellenanzeigen.',
+      },
     },
     tariffsHeading: 'Wie viel Arbeit Sie abgeben',
     tariffsLink: 'Tarife vergleichen',

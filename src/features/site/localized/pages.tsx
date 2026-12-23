@@ -3,7 +3,7 @@
  * поэтому стили не дублируются; тексты целиком из `SiteContent`.
  */
 import React from 'react';
-import { ArrowRight, ChatCircle } from '@phosphor-icons/react';
+import { ArrowRight, Calculator, ChatCircle } from '@phosphor-icons/react';
 import { authHrefFor } from '../../../../shared/authLanguagePath';
 import { localizedPath } from '../../../../shared/siteLanguages';
 import { formatTariffPrice, TARIFF_PRICES } from '../../../../shared/tariffPrices';
@@ -128,6 +128,16 @@ function HomeTools({ code, content }: PageProps) {
               <ArrowRight className="ic" aria-hidden="true" />
             </h3>
             <p>{tools.interviews.text}</p>
+          </a>
+          <a className="tool" href={localizedPath('/tools/salary-calculator', code)}>
+            <span className="ib">
+              <Calculator size={22} aria-hidden="true" />
+            </span>
+            <h3>
+              {tools.calculator.title}
+              <ArrowRight className="ic" aria-hidden="true" />
+            </h3>
+            <p>{tools.calculator.text}</p>
           </a>
         </div>
       </div>

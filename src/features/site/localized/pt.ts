@@ -77,6 +77,10 @@ export const PT_CONTENT: SiteContent = {
         title: 'Perguntas de entrevista',
         text: 'Por profissão, com a análise de uma boa resposta.',
       },
+      calculator: {
+        title: 'Calculadora de salário líquido',
+        text: 'Seu salário depois dos impostos, ao lado dos salários das vagas.',
+      },
     },
     tariffsHeading: 'Quanto do trabalho você quer delegar',
     tariffsLink: 'Comparar planos',
