@@ -13,6 +13,7 @@ export interface CompanyCatalogRow {
   readonly entryKey: string;
   readonly publishedMs: number;
   readonly company: string;
+  readonly title: string;
   readonly workFormat: string | null;
   readonly salaryMonthRub: number | null;
 }
@@ -43,7 +44,8 @@ function rowsByKeys(
   return database
     .prepare(
       `SELECT catalog_entries.entry_key AS entryKey, catalog_entries.published_ms AS publishedMs,
-              catalog_entries.company AS company, f.work_format AS workFormat,
+              catalog_entries.company AS company, catalog_entries.title AS title,
+              f.work_format AS workFormat,
               f.salary_month_rub AS salaryMonthRub
          FROM vacancy_cluster_keys k
          CROSS JOIN catalog_entries ON catalog_entries.cluster_id = k.cluster_id

@@ -1,10 +1,14 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { config, noSessions, successProvider } from './appTestHarness';
 import { buildApp } from './app';
 import { SqliteCandidateStore } from './data/sqliteCandidateStore';
 import { MultiSourceVacancyEngine } from './vacancies/multiSourceVacancyEngine';
-import type { UnifiedVacancy } from './domain/unifiedVacancy';
+import type { UnifiedVacancy, VacancyCluster } from './domain/unifiedVacancy';
 import { MemoryVacancyPoolStore } from './vacancies/memoryVacancyPoolStore';
+import { SqliteVacancyPoolStore } from './vacancies/sqliteVacancyPoolStore';
 
 const FRENCH =
   'Nous recherchons une personne pour notre équipe qui travaille avec nous sur les produits de la société et des clients.';
@@ -37,19 +41,54 @@ function vacancy(title: string, location: string, text: string): UnifiedVacancy 
   };
 }
 
+const clusterOf = (item: UnifiedVacancy): VacancyCluster => ({
+  id: `cluster-${item.id}`,
+  canonicalTitle: item.title,
+  canonicalCompany: 'Acme Works',
+  canonicalLocation: item.location,
+  isRemote: false,
+  descriptionSummary: item.description,
+  skills: [],
+  primaryUrl: item.url,
+  sources: [item.provenance],
+  firstObservedAt: item.publishedAt,
+  lastSeenAt: item.publishedAt,
+  status: 'active',
+  vacanciesCount: 1,
+});
+
 const many = (count: number, title: string, location: string, text: string) =>
   Array.from({ length: count }, () => vacancy(title, location, text));
 
 type App = Awaited<ReturnType<typeof buildApp>>;
+type VacancyStore = MemoryVacancyPoolStore | SqliteVacancyPoolStore;
 
-async function build(): Promise<App> {
+const directories: string[] = [];
+afterAll(() => directories.forEach((path) => rmSync(path, { recursive: true, force: true })));
+
+const VACANCIES = () => [
+  ...many(5, 'Chef de projet', 'Paris', FRENCH),
+  vacancy('Comptable général (H/F)', 'Paris', FRENCH),
+  ...many(5, 'Менеджер проекта', 'Москва', RUSSIAN),
+  vacancy('Стеклодув', 'Москва', RUSSIAN),
+];
+
+function memoryStore(): MemoryVacancyPoolStore {
   const store = new MemoryVacancyPoolStore();
-  store.replaceSourceSlice('src-remoteok', [
-    ...many(5, 'Chef de projet', 'Paris', FRENCH),
-    vacancy('Comptable général (H/F)', 'Paris', FRENCH),
-    ...many(5, 'Менеджер проекта', 'Москва', RUSSIAN),
-    vacancy('Стеклодув', 'Москва', RUSSIAN),
-  ]);
+  store.replaceSourceSlice('src-remoteok', VACANCIES());
+  return store;
+}
+
+function sqliteStore(): SqliteVacancyPoolStore {
+  const directory = mkdtempSync(join(tmpdir(), 'title-route-'));
+  directories.push(directory);
+  const store = new SqliteVacancyPoolStore({ databasePath: join(directory, 'pool.db') });
+  store.saveClusters(VACANCIES().map(clusterOf));
+  return store;
+}
+
+async function build(open: () => VacancyStore = memoryStore): Promise<App> {
+  const store = open();
   const engine = new MultiSourceVacancyEngine({ pool: store });
   engine.restore();
   return buildApp({
@@ -86,13 +125,20 @@ describe('B918: поиск по названию вакансии', () => {
     expect(rows(response.body)).toContain(found);
     expect(rows(response.body)).not.toContain(other);
     expect(response.body).toContain(`value="${q}" data-title="${q}"`);
-    // Отобранный список в индекс не идёт: на другом языке noindex, на русском canonical без запроса.
-    if (url.startsWith('/fr/')) expect(response.body).toContain('noindex');
-    else
-      expect(response.body).toContain(
-        `rel="canonical" href="https://openqareer.com${url.split('?')[0]}"`,
-      );
+    // Отобранный список в индекс не идёт, на любом языке.
+    expect(response.body).toContain('name="robots" content="noindex, follow"');
   });
+
+  it.each(['/vacancies', '/vacancies/moscow', '/fr/vacancies', '/fr/vacancies/paris'])(
+    '%s?company=…&title=… отвечает на базе SQLite',
+    async (path) => {
+      const sqlite = await build(sqliteStore);
+      for (const title of ['comptable', 'glassblower']) {
+        const url = `${path}?company=${encodeURIComponent('Acme Works')}&title=${title}`;
+        expect((await sqlite.inject({ method: 'GET', url })).statusCode).toBe(200);
+      }
+    },
+  );
 
   it.each(['/fr/vacancies/paris?title=glassblower', '/vacancies/moscow?title=glassblower'])(
     '%s без совпадений остаётся страницей поиска',

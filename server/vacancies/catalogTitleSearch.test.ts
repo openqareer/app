@@ -4,17 +4,19 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
+import { loadMixedCatalogPage } from './catalogEmployerMix';
 import { languageList } from './catalogLanguageList';
-import { TITLE_KEY_CAP, readTitleCatalogRows } from './catalogTitleSearch';
+import { TITLE_KEY_CAP, TITLE_SCAN_MS } from './catalogTitleSearch';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
-import { FACET_SCAN_CAP } from './vacancyCatalogProjection';
+import type { CatalogEntriesQuery } from './vacancyCatalogProjection';
 
 const directories: string[] = [];
 const stores: SqliteVacancyPoolStore[] = [];
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
   stores.splice(0).forEach((store) => store.close());
   directories.splice(0).forEach((directory) => rmSync(directory, { recursive: true, force: true }));
 });
@@ -43,13 +45,18 @@ const cluster = (index: number, title: string, city = 'Paris'): VacancyCluster =
   vacanciesCount: 1,
 });
 
-const TITLES: readonly (readonly [string, string?])[] = [
+type Titles = readonly (readonly [string, string?])[];
+
+const TITLES: Titles = [
   ['Comptable (H/F)'],
   ['Développeur Web', 'Lyon'],
-  ...Array.from({ length: 10 }, () => ['Product Manager'] as const),
+  ...Array.from(
+    { length: 10 },
+    (_, index) => ['Product Manager', index % 3 ? 'Paris' : 'Lyon'] as const,
+  ),
 ];
 
-function open(titles: readonly (readonly [string, string?])[] = TITLES) {
+function open(titles: Titles = TITLES) {
   const directory = mkdtempSync(join(tmpdir(), 'catalog-title-'));
   directories.push(directory);
   const databasePath = join(directory, 'pool.db');
@@ -57,18 +64,45 @@ function open(titles: readonly (readonly [string, string?])[] = TITLES) {
   stores.push(store);
   store.saveClusters(titles.map(([title, city], index) => cluster(index, title, city)));
   const engine = new MultiSourceVacancyEngine({ sources: [], pool: store });
-  const page = (query: Parameters<typeof engine.getPublicCatalogEntriesPage>[0]) =>
-    engine.getPublicCatalogEntriesPage({ scanCap: 4, ...query });
-  return { databasePath, page };
+  const page = (query: CatalogEntriesQuery) => engine.getPublicCatalogEntriesPage(query);
+  /** Слово становится частым: его ищут просмотром свежих вакансий, а не по ключам. */
+  const frequent = (word: string) => {
+    const db = new DatabaseSync(databasePath);
+    db.exec('BEGIN');
+    const insert = db.prepare(
+      "INSERT INTO vacancy_cluster_keys (kind, key, cluster_id) VALUES ('title_token', ?, ?)",
+    );
+    for (let index = 0; index <= TITLE_KEY_CAP; index += 1) insert.run(word, `other-${index}`);
+    db.exec('COMMIT');
+    db.close();
+  };
+  return { databasePath, page, frequent };
 }
 
 const ids = (page: { items: readonly { clusterId: string }[] } | undefined) =>
   (page?.items ?? []).map((item) => item.clusterId);
 
+type Page = (query: CatalogEntriesQuery) => ReturnType<ReturnType<typeof open>['page']>;
+
+/** Все страницы подряд по «Показать ещё». */
+function walk(page: Page, query: CatalogEntriesQuery): { seen: string[]; pages: number } {
+  const seen: string[] = [];
+  let after = query.after;
+  for (let pages = 1; pages < 30; pages += 1) {
+    const found = page({ ...query, ...(after ? { after } : {}) });
+    seen.push(...ids(found));
+    after = found?.nextCursor;
+    if (!after) return { seen, pages };
+  }
+  return { seen, pages: 30 };
+}
+
+const MANAGERS = Array.from({ length: 10 }, (_, index) => `cluster-${11 - index}`);
+
 describe('поиск списка каталога по названию вакансии', () => {
   it('находит редкое название далеко за окном просмотра', () => {
     const { page } = open();
-    const found = page({ limit: 5, title: ' comptable ' });
+    const found = page({ limit: 5, title: ' comptable ', scanCap: 4 });
     expect(ids(found)).toEqual(['cluster-0']);
     expect(found?.nextCursor).toBeUndefined();
   });
@@ -80,16 +114,90 @@ describe('поиск списка каталога по названию вак�
     expect(ids(page({ limit: 5, title: 'développeur java' }))).toEqual([]);
   });
 
-  it('без совпадений пустой список без «Показать ещё»', () => {
+  it.each(['glassblower', '!!'])('«%s»: пустой список без «Показать ещё»', (title) => {
     const { page } = open();
-    const none = page({ limit: 5, title: 'glassblower' });
+    const none = page({ limit: 5, title });
     expect(ids(none)).toEqual([]);
     expect(none?.nextCursor).toBeUndefined();
   });
 
-  it('строка без единого слова ничего не находит', () => {
+  it('листает совпадения по порядку', () => {
     const { page } = open();
-    expect(ids(page({ limit: 5, title: '!!' }))).toEqual([]);
+    expect(walk(page, { limit: 6, title: 'product manager' }).seen).toEqual(MANAGERS);
+  });
+
+  it('частое слово в нескольких городах: один проход по дате, потолок строк общий', () => {
+    const { page, frequent } = open();
+    frequent('manager');
+    const query = { limit: 50, title: 'manager', places: ['paris', 'lyon'], scanCap: 4 };
+    const first = page(query);
+    expect(ids(first)).toEqual(MANAGERS.slice(0, 4));
+    expect(walk(page, query)).toEqual({ seen: MANAGERS, pages: 3 });
+    expect(walk(page, { ...query, places: ['lyon'] }).seen).toEqual(
+      MANAGERS.filter((id) => (Number(id.slice(8)) - 2) % 3 === 0),
+    );
+  });
+
+  it('просмотр останавливается по времени и продолжается с того же места', () => {
+    const { page, frequent } = open();
+    frequent('manager');
+    let clock = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => (clock += TITLE_SCAN_MS / 2));
+    const first = page({ limit: 50, title: 'manager' });
+    expect(ids(first).length).toBeLessThan(MANAGERS.length);
+    expect(walk(page, { limit: 50, title: 'manager' }).seen).toEqual(MANAGERS);
+  });
+
+  const SPECIAL: Titles = [
+    ['C++ Developer'],
+    ['C# Developer'],
+    ['R Programmer'],
+    ['Developer C'],
+    ['QA Developer'],
+  ];
+
+  it.each([
+    ['C++', ['cluster-0']],
+    ['c#', ['cluster-1']],
+    ['R', ['cluster-2']],
+    ['c++ developer', ['cluster-0']],
+  ])('«%s» ищется как написано, чужих должностей нет', (title, expected) => {
+    const { page } = open(SPECIAL);
+    expect(ids(page({ limit: 10, title }))).toEqual(expected);
+  });
+
+  const ACCENTS: Titles = [
+    ['Développeur Java'],
+    ['Developpeur Web'],
+    ['Приёмщик заказов'],
+    ['Analista de São Paulo'],
+  ];
+
+  it.each([
+    ['developpeur', ['cluster-1', 'cluster-0']],
+    ['développeur', ['cluster-1', 'cluster-0']],
+    ['приемщик', ['cluster-2']],
+    ['sao', ['cluster-3']],
+  ])('«%s»: знаки над буквами и «ё» не мешают', (title, expected) => {
+    expect(ids(open(ACCENTS).page({ limit: 10, title }))).toEqual(expected);
+    const scanned = open(ACCENTS);
+    scanned.frequent(title);
+    expect(ids(scanned.page({ limit: 10, title }))).toEqual(expected);
+  });
+
+  it('вместе с компанией отбирает оба поля и не падает', () => {
+    const { page } = open();
+    const both = page({ limit: 5, company: 'Acme 0', title: 'comptable' });
+    expect(ids(both)).toEqual(['cluster-0']);
+    const other = page({ limit: 5, company: 'Acme 0', title: 'manager', places: ['paris'] });
+    expect(ids(other)).toEqual([]);
+    expect(other?.nextCursor).toBeUndefined();
+  });
+
+  it('счётчик поиска не подменяет число всего каталога', () => {
+    const { page } = open();
+    expect(page({ limit: 5, title: 'comptable' })?.total).toBe(1);
+    expect(page({ limit: 5 })?.total).toBe(TITLES.length);
   });
 
   it('скрытую карточку без текста не находит', () => {
@@ -101,45 +209,41 @@ describe('поиск списка каталога по названию вак�
     expect(ids(page({ limit: 5, title: 'comptable' }))).toEqual([]);
   });
 
-  it('страница языка делит окно просмотра между городами', () => {
-    const caps = (title?: string) => {
-      const seen: (number | undefined)[] = [];
-      const places = ['paris', 'lyon', 'lille', 'nantes'];
-      languageList({}, (query) => (seen.push(query.scanCap), { items: [], total: 0 }), {
-        code: 'fr',
-        places,
-        perPlace: 5,
-        ...(title ? { title } : {}),
-      });
-      return seen;
-    };
-    expect(caps('manager')).toEqual(Array(4).fill(FACET_SCAN_CAP / 4));
-    expect(caps()).toEqual(Array(4).fill(undefined));
+  it('выдачу поиска не перемешивает по работодателям: сколько посчитано, столько показано', () => {
+    const load = vi.fn((_query: CatalogEntriesQuery) => ({ items: [], total: 0 }));
+    loadMixedCatalogPage(load, { limit: 50, title: 'manager' });
+    expect(load.mock.calls).toEqual([[{ limit: 50, title: 'manager' }]]);
+  });
+});
+
+describe('список языка с поиском по названию', () => {
+  const places = ['paris', 'lyon', 'lille'];
+  const request = { code: 'fr', places, perPlace: 5 } as const;
+
+  it('читает все города одним запросом и помнит его по словам названия', () => {
+    const reader = vi.fn((_query: CatalogEntriesQuery) => ({
+      items: [],
+      total: 0,
+      nextCursor: { publishedMs: 7, key: 'k' },
+    }));
+    const owner = {};
+    const first = languageList(owner, reader, { ...request, title: 'Développeur  Java' });
+    languageList(owner, reader, { ...request, title: 'java developpeur' });
+    expect(reader.mock.calls).toEqual([
+      [expect.objectContaining({ places, title: 'Développeur  Java' })],
+    ]);
+    expect(reader.mock.calls[0]![0].place).toBeUndefined();
+    languageList(owner, reader, { ...request, title: 'java', from: first?.next });
+    expect(reader.mock.calls[1]![0].after).toEqual({ publishedMs: 7, key: 'k' });
   });
 
-  it('листает совпадения по порядку', () => {
-    const { page } = open();
-    const first = page({ limit: 6, title: 'product manager' });
-    const second = page({ limit: 6, title: 'product manager', after: first?.nextCursor });
-    expect([...ids(first), ...ids(second)]).toEqual(
-      Array.from({ length: 10 }, (_, index) => `cluster-${11 - index}`),
-    );
-    expect(second?.nextCursor).toBeUndefined();
-  });
-
-  it('слишком частые слова читает просмотром свежих вакансий, а не по ключам', () => {
-    const { databasePath, page } = open();
-    const db = new DatabaseSync(databasePath);
-    db.exec('BEGIN');
-    const insert = db.prepare(
-      "INSERT INTO vacancy_cluster_keys (kind, key, cluster_id) VALUES ('title_token', ?, ?)",
-    );
-    for (let index = 0; index <= TITLE_KEY_CAP; index += 1) insert.run('manager', `other-${index}`);
-    db.exec('COMMIT');
-    expect(readTitleCatalogRows(db, 'manager', {})).toBeNull();
-    db.close();
-    const found = page({ limit: 3, title: 'manager' });
-    expect(ids(found)).toEqual(['cluster-11', 'cluster-10', 'cluster-9']);
-    expect(found?.nextCursor).toBeDefined();
+  it('компанию, формат и зарплату передаёт базе вместе с названием', () => {
+    const reader = vi.fn((_query: CatalogEntriesQuery) => ({ items: [], total: 0 }));
+    const owner = {};
+    const filters = { company: 'Acme', format: 'remote', salaryFrom: 100_000 } as const;
+    languageList(owner, reader, { ...request, title: 'java', ...filters });
+    expect(reader.mock.calls[0]![0]).toMatchObject(filters);
+    languageList(owner, reader, { ...request, title: 'java' });
+    expect(reader).toHaveBeenCalledTimes(2);
   });
 });

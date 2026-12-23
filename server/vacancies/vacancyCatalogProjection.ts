@@ -50,9 +50,6 @@ export interface CatalogCursor {
   readonly head?: number;
 }
 
-/** B889: сколько строк списка просматривает страница с фильтром формата и зарплаты. */
-export const FACET_SCAN_CAP = 4000;
-
 export interface CatalogEntriesQuery {
   readonly limit: number;
   readonly after?: CatalogCursor;
@@ -66,6 +63,8 @@ export interface CatalogEntriesQuery {
   readonly company?: string;
   /** B918: поле «Должность» вне подсказок: все эти слова есть в названии вакансии. */
   readonly title?: string;
+  /** B918: города языка для поиска по названию: читаются все сразу, по дате. */
+  readonly places?: readonly string[];
   /** B889: только русские вакансии с названной зарплатой — начало русского списка. */
   readonly ruSalaried?: boolean;
   /** B889: сколько строк просматривает страница с фильтром; без значения — `FACET_SCAN_CAP`. */

@@ -11,6 +11,8 @@
   var locale = word('locale') || undefined;
   var data = null;
   var loading = null;
+  var EMPTY = { cities: [], roles: [] };
+  /* A failed load is tried again next time; the form works without suggestions. */
   function load() {
     if (data) return Promise.resolve(data);
     if (!loading) {
@@ -23,11 +25,36 @@
           return d;
         })
         .catch(function () {
-          data = { cities: [], roles: [] };
-          return data;
+          loading = null;
+          return EMPTY;
         });
     }
     return loading;
+  }
+  /* A silent server does not hold the search: after 2 s go on with the fallback. */
+  function soon(promise, otherwise) {
+    return new Promise(function (done) {
+      var timer = setTimeout(done, 2000, otherwise);
+      promise.then(
+        function (value) {
+          clearTimeout(timer);
+          done(value);
+        },
+        function () {
+          clearTimeout(timer);
+          done(otherwise);
+        },
+      );
+    });
+  }
+  /* «Developpeur» finds «Développeur», «приемщик» finds «приёмщик»; «й» stays. */
+  function fold(text) {
+    return text
+      .toLowerCase()
+      .replace(/ё/g, 'е')
+      .normalize('NFD')
+      .replace(/([a-z])[\u0300-\u036f]+/g, '$1')
+      .normalize('NFC');
   }
   function field(name) {
     var input = form.querySelector('[data-cat-' + name + ']');
@@ -41,28 +68,29 @@
   function cityNames(c) {
     return [c[1].toLowerCase(), c[0].replace(/-/g, ' ')];
   }
-  function build(kind, q) {
-    var all = kind === 'city' ? data.cities : data.roles;
-    var low = q.toLowerCase();
+  function build(kind, q, index) {
+    var all = kind === 'city' ? index.cities : index.roles;
+    var low = fold(q);
     if (kind === 'city') {
       var hit = all.filter(function (c) {
         return (
           !low ||
           cityNames(c).some(function (name) {
-            return name.indexOf(low) === 0;
+            return fold(name).indexOf(low) === 0;
           })
         );
       });
+      if (!all.length) return null;
       return hit.length ? hit.slice(0, 40) : [{ hint: word('no-city') }];
     }
     if (low.length < 3) return null;
     var m = all.filter(function (r) {
-      return r[1].toLowerCase().indexOf(low) >= 0;
+      return fold(r[1]).indexOf(low) >= 0;
     });
     m.sort(function (a, b) {
       return (
-        (a[1].toLowerCase().indexOf(low) === 0 ? 0 : 1) -
-          (b[1].toLowerCase().indexOf(low) === 0 ? 0 : 1) || b[2] - a[2]
+        (fold(a[1]).indexOf(low) === 0 ? 0 : 1) - (fold(b[1]).indexOf(low) === 0 ? 0 : 1) ||
+        b[2] - a[2]
       );
     });
     return m.length ? m.slice(0, 8) : null;
@@ -94,8 +122,8 @@
       }
     }
     function render() {
-      load().then(function () {
-        var items = build(kind, input.value.trim());
+      load().then(function (index) {
+        var items = build(kind, input.value.trim(), index);
         if (!items) {
           close();
           return;
@@ -269,48 +297,45 @@
   }
   /* A list that moves elsewhere would silently drop the role: search the titles instead. */
   function opens(path) {
-    return fetch(path, { method: 'HEAD' })
-      .then(function (r) {
-        return r.ok && !r.redirected;
-      })
-      .catch(function () {
-        return true;
-      });
+    var head = fetch(path, { method: 'HEAD' }).then(function (r) {
+      return r.ok && !r.redirected;
+    });
+    return soon(head, true);
   }
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    load().then(function () {
+    soon(load(), EMPTY).then(function (index) {
       function slugOf(f, all) {
-        var typed = f.input.value.trim().toLowerCase();
+        var typed = fold(f.input.value.trim());
         if (!typed) return '';
         if (f.input.getAttribute('data-slug')) return f.input.getAttribute('data-slug');
         var exact = all.filter(function (x) {
-          return (f === city ? cityNames(x) : [x[1].toLowerCase()]).indexOf(typed) >= 0;
+          return (f === city ? cityNames(x) : [x[1]]).map(fold).indexOf(typed) >= 0;
         })[0];
         return exact ? exact[0] : '';
       }
-      var p = slugOf(city, data.cities),
-        r = slugOf(role, data.roles),
+      var p = slugOf(city, index.cities),
+        r = slugOf(role, index.roles),
         typed = role.input.value.trim();
-      if (city.input.value.trim() && !p) return city.ask();
+      if (city.input.value.trim() && !p && index.cities.length) return city.ask();
       var listOf = function (place) {
         return base + (place ? '/' + place : '');
       };
       /* The page already searches titles for this text: search it again, do not ask. */
       if (typed && typed === role.input.getAttribute('data-title')) return go(listOf(p), typed);
       if (typed && !r) {
-        var low = typed.toLowerCase();
+        var low = fold(typed);
         var similar =
           low.length > 2 &&
-          data.roles.some(function (x) {
-            return x[1].toLowerCase().indexOf(low) >= 0;
+          index.roles.some(function (x) {
+            return fold(x[1]).indexOf(low) >= 0;
           });
         /* A second «Find» with the same text searches the titles: no dead end. */
         var asked = role.input.getAttribute('aria-invalid') === 'true';
         return similar && !asked ? role.ask() : go(listOf(p), typed);
       }
       if (!r) return go(listOf(p));
-      var known = data.roles.filter(function (x) {
+      var known = index.roles.filter(function (x) {
         return x[0] === r;
       })[0];
       var place = p || (known && known[3]) || '';

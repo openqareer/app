@@ -2,13 +2,14 @@
 /** Форма поиска каталога в браузере: введённая должность не пропадает молча. */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setTranslatorSource } from '../../shared/i18n/t';
 import { inLanguage, languageTranslator, requestLanguage } from '../i18n/requestLanguage';
 import { searchForm, type SearchState } from './catalogListingSearch';
 import type { CatalogPage } from './vacancyCatalogPage';
 
 setTranslatorSource(() => languageTranslator(requestLanguage()));
+afterEach(() => vi.useRealTimers());
 
 const INDEX = {
   cities: [
@@ -28,17 +29,30 @@ const VARIANTS = [
 
 type Variant = (typeof VARIANTS)[number];
 
-async function mount(variant: Variant, state: SearchState = {}, moved: readonly string[] = []) {
+interface Network {
+  /** Адреса списков, которые уводят в другое место. */
+  readonly moved?: readonly string[];
+  /** Сервер не отвечает на HEAD или на список подсказок; `down` — список не получить вовсе. */
+  readonly head?: 'hang';
+  readonly index?: 'hang' | 'down';
+}
+
+async function mount(variant: Variant, state: SearchState = {}, network: Network = {}) {
   const form = inLanguage(variant.language, () =>
     searchForm({ entries: [] } as unknown as CatalogPage, { placeName: '', roleName: '' }, state),
   );
   document.body.innerHTML = form;
   const assign = vi.fn();
-  const fetch = vi.fn(async (url: string, init?: { method?: string }) =>
-    init?.method === 'HEAD'
-      ? { ok: true, redirected: moved.includes(url) }
-      : { json: async () => INDEX },
-  );
+  const never = () => new Promise<never>(() => {});
+  const fetch = vi.fn(async (url: string, init?: { method?: string }) => {
+    if (init?.method === 'HEAD') {
+      if (network.head === 'hang') return never();
+      return { ok: true, redirected: (network.moved ?? []).includes(url) };
+    }
+    if (network.index === 'hang') return never();
+    if (network.index === 'down') throw new Error('offline');
+    return { json: async () => INDEX };
+  });
   const source = readFileSync(
     join(process.cwd(), `public/assets/oq-vacancy-search-${variant.script}.js`),
     'utf8',
@@ -136,7 +150,7 @@ describe.each(VARIANTS)('поиск каталога: $name', (variant) => {
   });
 
   it('в городе нет списка этой должности: поиск по названию, а не весь город', async () => {
-    const page = await mount(variant, {}, [at('/paris/analista-fiscal')]);
+    const page = await mount(variant, {}, { moved: [at('/paris/analista-fiscal')] });
     page.type('city', 'Paris');
     page.type('role', 'Analista fiscal');
     page.click();
@@ -171,4 +185,36 @@ describe.each(VARIANTS)('поиск каталога: $name', (variant) => {
     await page.settle();
     expect(page.options('role')).toEqual([]);
   });
+
+  it('подсказки не различают знаки над буквами', async () => {
+    const page = await mount(variant);
+    page.type('city', 'sao paulo');
+    page.type('role', 'ánalista');
+    page.click();
+    await page.settle();
+    expect(page.options('role').join()).toContain('Analista fiscal');
+  });
+
+  it('сервер молчит на HEAD: через 2 секунды обычный переход', async () => {
+    const page = await mount(variant, {}, { head: 'hang' });
+    vi.useFakeTimers();
+    page.type('city', 'Paris');
+    page.type('role', 'product manager');
+    page.click();
+    await vi.advanceTimersByTimeAsync(2100);
+    expect(page.assign).toHaveBeenCalledWith(at('/paris/product-manager'));
+  });
+
+  it.each(['hang', 'down'] as const)(
+    'без списка подсказок (%s) поиск всё равно уходит',
+    async (index) => {
+      const page = await mount(variant, {}, { index });
+      vi.useFakeTimers();
+      page.type('city', 'Paris');
+      page.type('role', 'comptable');
+      page.click();
+      await vi.advanceTimersByTimeAsync(2100);
+      expect(page.assign).toHaveBeenCalledWith(`${variant.base}?title=comptable`);
+    },
+  );
 });

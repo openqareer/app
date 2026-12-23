@@ -343,6 +343,8 @@ export function renderCatalogDocument(
       jsonLd: page.jsonLd,
       // 11.11 (решение владельца): на живой странице нет noindex. Что не нужно
       // в поиске, просто не попадает в sitemap; курсор и чип ведут canonical на список.
+      // B918: выдача поиска по названию в индекс не идёт, адресов у неё без счёта.
+      ...(extras.search?.title ? { noindex: true, omitCanonical: true } : {}),
       ...(page.previousPath ? { previousPath: page.previousPath } : {}),
       ...(page.nextPath ? { nextPath: page.nextPath } : {}),
     }),

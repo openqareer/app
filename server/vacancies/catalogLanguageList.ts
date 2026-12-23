@@ -13,11 +13,11 @@ import { workFormatOf, type StoredWorkFormat, type WorkFormat } from '../../shar
 import { getCurrencyRates } from '../currency/cbrRates';
 import { salaryMonthRub } from '../data/catalogEntryFacets';
 import type { CatalogLanguage } from './catalogLanguageRegions';
-import {
-  FACET_SCAN_CAP,
-  type CatalogCursor,
-  type CatalogEntriesPage,
-  type CatalogEntriesQuery,
+import { titleSearchKey } from './catalogTitleSearch';
+import type {
+  CatalogCursor,
+  CatalogEntriesPage,
+  CatalogEntriesQuery,
 } from './vacancyCatalogProjection';
 import { vacancyTextLanguage, type VacancyTextLanguage } from './vacancyLanguage';
 
@@ -37,7 +37,7 @@ export interface LanguageListRequest {
   /** Рублей в месяц, как хранит база. */
   readonly salaryFrom?: number;
   readonly company?: string;
-  /** Название вакансии: отбирает база, а не память, иначе редкое название не найти. */
+  /** Название вакансии: все города читаются одним запросом, отбирает база. */
   readonly title?: string;
   /** Продолжение: читаются только названные здесь города, каждый со своего места. */
   readonly from?: PlaceCursors;
@@ -166,15 +166,12 @@ function read(reader: EntriesReader, request: LanguageListRequest): Omit<Cached,
   const next: Record<string, CatalogCursor> = {};
   const { from } = request;
   const places = from ? request.places.filter((place) => from[place]) : request.places;
-  // Частое слово читают просмотром: окно одно на запрос, а не на каждый город.
-  const scanCap = Math.ceil(FACET_SCAN_CAP / places.length);
   for (const place of places) {
     const page = reader({
       limit: request.perPlace,
       place,
       knownTotal: 0,
       ...(request.role ? { role: request.role } : {}),
-      ...(request.title ? { title: request.title, scanCap } : {}),
       ...(from ? { after: from[place]! } : {}),
     });
     if (!page) return undefined;
@@ -184,6 +181,40 @@ function read(reader: EntriesReader, request: LanguageListRequest): Omit<Cached,
   return {
     items: ordered(request.code, [...rows.values()]).map(listed),
     ...(Object.keys(next).length > 0 ? { next } : {}),
+  };
+}
+
+/** Столько найденных по названию берётся за раз. */
+const TITLE_LIST_LIMIT = 200;
+/** Поиск по названию идёт по всем городам по дате, поэтому место остановки у него одно. */
+const TITLE_CURSOR = '*';
+
+/** Фильтры страницы проверяет база: иначе первые найденные по названию могли бы отсеяться все. */
+const titleFilters = ({ company, format, salaryFrom }: LanguageListRequest) => ({
+  ...(company ? { company } : {}),
+  ...(format ? { format } : {}),
+  ...(salaryFrom !== undefined ? { salaryFrom } : {}),
+});
+
+function readByTitle(
+  reader: EntriesReader,
+  request: LanguageListRequest,
+): Omit<Cached, 'at'> | undefined {
+  const { code, places, role, title, from } = request;
+  const after = from?.[TITLE_CURSOR];
+  const page = reader({
+    limit: TITLE_LIST_LIMIT,
+    places,
+    knownTotal: 0,
+    title: title!,
+    ...(role ? { role } : {}),
+    ...titleFilters(request),
+    ...(after ? { after } : {}),
+  });
+  if (!page) return undefined;
+  return {
+    items: ordered(code, page.items).map(listed),
+    ...(page.nextCursor ? { next: { [TITLE_CURSOR]: page.nextCursor } } : {}),
   };
 }
 
@@ -249,10 +280,12 @@ export function languageList(
   const cache = lists.get(owner) ?? new Map<string, Cached>();
   lists.set(owner, cache);
   const { code, places, role, perPlace, from, title } = request;
-  const id = JSON.stringify([code, places, role ?? '', perPlace, from ?? null, title ?? '']);
+  // С названием остальные фильтры уходят в базу вместе с ним, поэтому они тоже часть ключа.
+  const searched = title ? [titleSearchKey(title), titleFilters(request)] : [];
+  const id = JSON.stringify([code, places, role ?? '', perPlace, from ?? null, ...searched]);
   const known = cache.get(id);
   if (known && now - known.at < TTL_MS) return filtered(known, request);
-  const found = read(reader, request);
+  const found = title ? readByTitle(reader, request) : read(reader, request);
   if (!found) return undefined;
   if (cache.size >= MAX_LISTS) cache.delete(cache.keys().next().value!);
   const fresh = { at: now, ...found };

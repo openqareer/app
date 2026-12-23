@@ -1,5 +1,5 @@
 import type { ClusterSibling } from './clusterSiblingsQuery';
-import { titleMatches } from './catalogTitleSearch';
+import { searchWords, titleMatches } from './catalogTitleSearch';
 import { hhTextNeedsRead } from './hhStubText';
 import { HH_FRESH_TEXT_RANK } from './hhTextPriorityTable';
 import { isHhCutText } from './hhStubText';
@@ -86,7 +86,8 @@ function matchesText(entry: CatalogEntryRow, query: CatalogEntriesQuery): boolea
   const company = query.company?.trim().toLowerCase();
   return (
     (!company || entry.company.toLowerCase() === company) &&
-    (!query.title || titleMatches(entry.title, query.title))
+    (!query.title || titleMatches(entry.title, searchWords(query.title))) &&
+    (!query.places || query.places.includes(entry.placeSlug ?? ''))
   );
 }
 

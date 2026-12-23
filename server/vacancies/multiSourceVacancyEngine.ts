@@ -1236,6 +1236,7 @@ export class MultiSourceVacancyEngine {
       !query.role &&
       !query.format &&
       !query.company &&
+      !query.title &&
       query.salaryFrom === undefined &&
       known === undefined
     ) {
