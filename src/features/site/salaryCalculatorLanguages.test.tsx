@@ -4,7 +4,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createTranslator, setTranslatorSource } from '../../../shared/i18n/t';
 import type { TranslatedLanguage } from '../../../shared/i18n/language';
-import { CALC_COUNTRIES, calcCountries, primaryCountries } from '../../../shared/salaryCalculator';
+import {
+  CALC_COUNTRIES,
+  calcCountries,
+  calcCountry,
+  formatCalcMoney,
+  primaryCountries,
+} from '../../../shared/salaryCalculator';
 import { SITE_LANGUAGES } from '../../../shared/siteLanguages';
 import { DICTIONARIES } from '../i18n/dictionaries';
 import { SalaryCalculatorPage } from './SalaryCalculatorPage';
@@ -12,12 +18,14 @@ import { calcHome, calcHomeFaq, calcHomeScale } from './salaryCalculatorHome';
 
 const TRANSLATED = SITE_LANGUAGES.filter((language) => language.code !== 'ru');
 
+async function speak(htmlLang: TranslatedLanguage): Promise<void> {
+  const { messages } = await DICTIONARIES[htmlLang]();
+  const translator = createTranslator(htmlLang, messages);
+  setTranslatorSource(() => translator);
+}
+
 async function renderIn(htmlLang: TranslatedLanguage | 'ru'): Promise<Element> {
-  if (htmlLang !== 'ru') {
-    const { messages } = await DICTIONARIES[htmlLang]();
-    const translator = createTranslator(htmlLang, messages);
-    setTranslatorSource(() => translator);
-  }
+  if (htmlLang !== 'ru') await speak(htmlLang);
   const host = document.createElement('div');
   host.innerHTML = renderToStaticMarkup(<SalaryCalculatorPage onNavigate={() => {}} />);
   setTranslatorSource(null);
@@ -53,6 +61,27 @@ describe('B919: калькулятор на языках сайта', () => {
   it.each(TRANSLATED)('$code: в тексте страницы нет русских букв', async ({ htmlLang }) => {
     const page = await renderIn(htmlLang as TranslatedLanguage);
     expect(page.querySelector('main')!.outerHTML).not.toMatch(/[а-яё]/iu);
+  });
+
+  it.each(TRANSLATED)(
+    '$code: ни у одной страны нет кириллицы в названии, пометке и деньгах',
+    async ({ htmlLang }) => {
+      await speak(htmlLang as TranslatedLanguage);
+      for (const country of CALC_COUNTRIES) {
+        const shown = [
+          country.label,
+          country.note,
+          country.symbol,
+          formatCalcMoney(1000, country),
+        ].join(' ');
+        expect(shown, country.code).not.toMatch(/[а-яё]/iu);
+      }
+    },
+  );
+
+  it('по-русски узбекские суммы записаны как раньше', () => {
+    expect(calcCountry('UZ')!.symbol).toBe('сум');
+    expect(formatCalcMoney(1000, calcCountry('UZ')!)).toContain('сум');
   });
 
   it.each(TRANSLATED)('$code: в main нет ссылок без префикса языка', async ({ code, htmlLang }) => {
