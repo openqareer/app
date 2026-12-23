@@ -6,8 +6,8 @@ import type { DatabaseSync } from 'node:sqlite';
 const BETWEEN_STEPS_MS = 2_000;
 const BETWEEN_PASSES_MS = 24 * 60 * 60_000;
 const AFTER_BUSY_MS = 60_000;
-/** Старт обслуживания занят своими проходами. */
-const FIRST_STEP_MS = 10 * 60_000;
+/** Старт обслуживания занят своими проходами; ждать дольше нельзя — выкатки перезапускают его часто. */
+const FIRST_STEP_MS = 2 * 60_000;
 
 export function scheduleExpiredPurge(
   database: DatabaseSync,

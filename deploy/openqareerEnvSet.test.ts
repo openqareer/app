@@ -255,6 +255,17 @@ describe('openqareer-env-set: чистка снятых вакансий (B878)'
   );
 });
 
+describe('openqareer-env-set: закрытие карточек без живых вакансий (B891)', () => {
+  it('принимает только on и off', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(file, '');
+    for (const value of ['off', 'on']) {
+      expect(run(`OPENQAREER_CLOSE_DEAD_CARDS=${value}\n`, file)).toContain('set');
+    }
+    expect(() => run('OPENQAREER_CLOSE_DEAD_CARDS=count\n', file)).toThrow(/unexpected shape/u);
+  });
+});
+
 describe('openqareer-env-set: дозаполнение текстов (B891)', () => {
   const fresh = () => {
     const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');

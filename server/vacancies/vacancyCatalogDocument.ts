@@ -92,7 +92,7 @@ function contentLanguageOf(detail: VacancyDetail): string | undefined {
 }
 
 const SEARCH_SCRIPT = '<script src="/assets/oq-vacancy-search-3.js" defer></script>';
-const LIST_SCRIPT = '<script src="/assets/oq-vacancy-list-1.js" defer></script>';
+const LIST_SCRIPT = '<script src="/assets/oq-vacancy-list-2.js" defer></script>';
 
 function pageScripts(): string {
   const base =
@@ -168,10 +168,10 @@ function siteFooter(): string {
 
 function ctaBox(): string {
   const lead = t(
-    'Здесь открыта часть пула. После регистрации — все вакансии OpenQareer, включая те, которых нет в открытом каталоге, с процентом совпадения с вашим резюме. OpenQareer проверит резюме на ATS и подготовит отклик, который вы одобрите.',
+    'Все вакансии открыты бесплатно. После регистрации OpenQareer покажет процент совпадения с вашим резюме, проверит резюме на ATS и подготовит отклик, который вы одобрите.',
   );
   return (
-    `<div class="cat-box"><h2>${escapeHtml(t('В кабинете вакансий больше'))}</h2>` +
+    `<div class="cat-box"><h2>${escapeHtml(t('Вакансии с процентом совпадения'))}</h2>` +
     `<p>${escapeHtml(lead)}</p>` +
     `<a class="ps-btn is-primary" href="/signup">${escapeHtml(t('Загрузить резюме бесплатно'))}</a></div>`
   );
@@ -340,13 +340,13 @@ function fact(label: string, value: string): string {
   return `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`;
 }
 
-function aboutBox(entry: CatalogEntry, employer: string): string {
+function aboutBox({ entry, publishedUnknown }: VacancyDetail, employer: string): string {
   return (
     `<div class="cat-box"><h2>${escapeHtml(t('О вакансии'))}</h2><dl class="cat-facts">` +
     (entry.salaryLabel ? fact(t('Зарплата'), entry.salaryLabel) : '') +
     fact(t('Работодатель'), employer) +
     fact(t('Где'), shownPlace(entry)) +
-    fact(t('Опубликована'), formatDate(entry.publishedAt)) +
+    (publishedUnknown ? '' : fact(t('Опубликована'), formatDate(entry.publishedAt))) +
     fact(t('Проверена'), formatDate(entry.lastSeenAt)) +
     (entry.sourceName ? fact(t('Источник'), vacancySourceDisplayName(entry.sourceName)) : '') +
     (entry.sourceCount > 1 ? fact(t('Площадок с этой вакансией'), String(entry.sourceCount)) : '') +
@@ -399,8 +399,9 @@ function prepNote(): string {
   );
 }
 
-function vacancySide(entry: CatalogEntry, employer: string): string {
-  return `<aside class="cat-side">${matchBlock(entry)}${ctaBox()}${aboutBox(entry, employer)}</aside>`;
+function vacancySide(detail: VacancyDetail, employer: string): string {
+  const about = aboutBox(detail, employer);
+  return `<aside class="cat-side">${matchBlock(detail.entry)}${ctaBox()}${about}</aside>`;
 }
 
 export function renderVacancyDocument(detail: VacancyDetail): string {
@@ -437,7 +438,7 @@ export function renderVacancyDocument(detail: VacancyDetail): string {
     vacancyText(detail, Boolean(posting)) +
     prepNote() +
     // B574: the cabinet offer leads the column; «О вакансии» keeps one button.
-    `</article>${vacancySide(entry, employer)}</div></main>` +
+    `</article>${vacancySide(detail, employer)}</div></main>` +
     siteFooter();
 
   return shell(
