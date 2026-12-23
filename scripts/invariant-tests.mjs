@@ -52,6 +52,7 @@ export const NOT_INVARIANT = [
   'src/features/site/vacancyCountSurfaces.test.tsx',
   'server/observability/cpuProfileOnSignal.test.ts',
   'server/vacancies/collectorBuffer.test.ts',
+  'server/vacancies/collectorIntake.test.ts',
 ];
 
 const TEST_FILE = /^(src|server|shared|scripts)\/.*\.test\.(ts|tsx|mjs)$/;
