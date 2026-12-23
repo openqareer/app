@@ -130,6 +130,9 @@ class PackageChecker {
   private readonly story: ReadonlyMap<string, string>;
   private readonly facts: ReadonlyMap<string, { readonly memoryId: string; readonly text: string }>;
   private readonly weak: ReadonlySet<string>;
+  /** Предложения рассказа без вставленной вакансии и чужих писем. */
+  private readonly own: PackageRequest['sentences'];
+  private readonly foreign: ReadonlySet<string>;
   private readonly gender: Gender | undefined;
   private aboutRefused = false;
   /** Просьба «оставь параллельно» попала в текст правки: ответ стоит исправить. */
@@ -142,10 +145,12 @@ class PackageChecker {
     private readonly request: PackageRequest,
     private readonly output: PackageOutput,
   ) {
-    this.story = new Map(request.sentences.map(({ key, text }) => [key, text]));
+    this.foreign = new Set(output.foreign);
+    this.own = request.sentences.filter(({ key }) => !this.foreign.has(key));
+    this.story = new Map(this.own.map(({ key, text }) => [key, text]));
     this.facts = new Map(request.facts.map((fact) => [fact.key, fact]));
     this.weak = new Set(output.weak);
-    const own = genders(request.sentences.map(({ text }) => text));
+    const own = genders(this.own.map(({ text }) => text));
     this.gender = new Set(own).size === 1 ? own[0] : undefined;
   }
 
@@ -188,7 +193,7 @@ class PackageChecker {
   }
 
   private sparse(): boolean {
-    const told = this.request.sentences.reduce((sum, { text }) => sum + text.length, 0);
+    const told = this.own.reduce((sum, { text }) => sum + text.length, 0);
     if (told < LONG_STORY_CHARS) return false;
     const added = this.lines.filter(({ kind }) => kind !== 'remove').length;
     return added < Math.min(LINES_ENOUGH, told / CHARS_PER_LINE);
@@ -232,7 +237,7 @@ class PackageChecker {
     );
     const stands = quantityFacts(this.standing().join('\n'));
     const disputed = new Set(quantityFacts(this.conflict?.said ?? '').map(({ value }) => value));
-    return this.request.sentences.flatMap(({ key, text }) => {
+    return this.own.flatMap(({ key, text }) => {
       if (this.weak.has(key) || CHAT_TALK.test(text.replace(CHAT_TALK, ' '))) return [];
       const lost = quantityFacts(text.replace(CHAT_TALK, ' ')).filter(
         ({ value }) =>
@@ -283,9 +288,9 @@ class PackageChecker {
   }
 
   private evidence(from: readonly string[]): Evidence | null {
-    const keys = [...new Set(from.flatMap((key) => key.split(/[,\s]+/u)))].filter(
-      (key) => this.story.has(key) || this.facts.has(key),
-    );
+    const named = [...new Set(from.flatMap((key) => key.split(/[,\s]+/u)))];
+    if (named.some((key) => this.foreign.has(key))) return null;
+    const keys = named.filter((key) => this.story.has(key) || this.facts.has(key));
     if (keys.length === 0) return null;
     return {
       sentences: keys.flatMap((key) => this.story.get(key) ?? []),
