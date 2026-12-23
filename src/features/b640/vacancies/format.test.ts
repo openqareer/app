@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { createTranslator, setTranslatorSource } from '../../../../shared/i18n/t';
 import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
 import {
   fitTierWord,
@@ -189,5 +190,21 @@ describe('rowMoneyView: оценка в строке без зарплаты (B8
   it('без зарплаты и оценки — как moneyView', () => {
     const plain = item({});
     expect(rowMoneyView(plain, { currency: 'RUB' })).toEqual(moneyView(plain, { currency: 'RUB' }));
+  });
+});
+
+describe('B845: подсказка пересчёта вне русского интерфейса', () => {
+  afterEach(() => setTranslatorSource(null));
+
+  it('называет курс валюты вакансии к показываемой, без рублей', () => {
+    const translator = createTranslator('en', {});
+    setTranslatorSource(() => translator);
+    const rates = { date: '2026-11-10', rubPerUnit: { USD: 80, EUR: 90, GBP: 102 } };
+    const view = moneyView(item({ salary: { from: 6000, to: 7000, currency: 'GBP' } }), {
+      currency: 'USD',
+      rates,
+    });
+    expect(view.title).toContain('£1 = $1.28');
+    expect(view.title).not.toContain('₽');
   });
 });

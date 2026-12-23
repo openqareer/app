@@ -469,16 +469,23 @@ function extractAbout(text: string): string | undefined {
 }
 
 
+/** Job-title words in the non-Russian cabinet languages, whole words only («Octopus» is not a CTO). */
+const LATIN_TITLE_WORDS =
+  /(?<!\p{L})(head|lead|director|manager|developer|engineer|specialist|officer|owner|architect|vp|cto|cio|ceo|coo|founder|consultant|analyst|designer|president|coordinator|supervisor|recruiter|accountant|\p{L}*leiter(in)?|\p{L}*entwickler(in)?|\p{L}*berater(in)?|geschäftsführer(in)?|directeur|directrice|responsable|chef|ingénieur|développeur|analyste|directora|gerente|jefe|jefa|ingeniero|ingeniera|desarrollador|analista|consultor|diretor|diretora|engenheiro|desenvolvedor|coordenador)(?!\p{L})/iu;
+
 /**
  * «Компания, город — должность» on one line names the whole place. Read as an employer alone,
  * it left the title to the next place's header, so every place got its neighbour's role.
+ * English resumes write it the other way round, «Title — Company, City» (B845).
  */
 function splitOneLineHeader(
   line: string,
 ): { employer: string; title: string; location?: string } | null {
   const match = line.match(/^(.+?)\s+[—–]\s+(.+)$/u);
   if (!match) return null;
-  const [, place, title] = match;
+  const [, left, right] = match;
+  const titleFirst = LATIN_TITLE_WORDS.test(left) && !LATIN_TITLE_WORDS.test(right);
+  const [place, title] = titleFirst ? [right, left] : [left, right];
   const comma = place.lastIndexOf(',');
   const employer = (comma > 0 ? place.slice(0, comma) : place).trim();
   const location = comma > 0 ? place.slice(comma + 1).trim() : undefined;

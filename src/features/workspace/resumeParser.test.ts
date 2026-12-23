@@ -351,6 +351,51 @@ describe('one-line «Компания, город — должность» heade
   });
 });
 
+describe('B845: one-line «Title — Company, City» headers', () => {
+  const read = (lines: readonly string[]) =>
+    parseResumeContent(['Alex Morgan', 'Experience', ...lines].join('\n')).experience.map(
+      ({ employer, title, location }) => ({ employer, title, location }),
+    );
+
+  it('reads the job title on the left, the company and city on the right', () => {
+    expect(
+      read([
+        'Head of Delivery — Northwind Software, London',
+        'March 2021 — Present',
+        '• Lead a delivery organisation of 45 people',
+        'Delivery Manager — Contoso Payments, Manchester',
+        'June 2016 — February 2021',
+        '• Ran 3 product teams',
+        'Project Manager — Fabrikam Labs, Leeds',
+        'September 2011 — May 2016',
+        '• Delivered 12 client projects',
+      ]),
+    ).toEqual([
+      { employer: 'Northwind Software', title: 'Head of Delivery', location: 'London' },
+      { employer: 'Contoso Payments', title: 'Delivery Manager', location: 'Manchester' },
+      { employer: 'Fabrikam Labs', title: 'Project Manager', location: 'Leeds' },
+    ]);
+  });
+
+  it.each([
+    ['Teamleiter — Nordwind GmbH, Berlin', 'Teamleiter', 'Nordwind GmbH'],
+    ['Jefa de proyectos — Contoso, Madrid', 'Jefa de proyectos', 'Contoso'],
+    ['Gerente de Produto — Fabrikam, São Paulo', 'Gerente de Produto', 'Fabrikam'],
+    ['Directrice produit — Octopus Data, Lyon', 'Directrice produit', 'Octopus Data'],
+  ])('reads «%s» in the other cabinet languages', (header, title, employer) => {
+    expect(read([header, 'March 2021 — Present', '• Ran the team'])[0]).toMatchObject({
+      title,
+      employer,
+    });
+  });
+
+  it('keeps «Company — Title» when only the right side is a job title', () => {
+    expect(
+      read(['Headway Studio, Leeds — Product Manager', 'March 2021 — Present', '• Ran the team'])[0],
+    ).toMatchObject({ employer: 'Headway Studio', title: 'Product Manager' });
+  });
+});
+
 /**
  * An hh.ru PDF read by the inspector: the date column breaks into «Месяц ГГГГ —»,
  * the employer, and «Месяц ГГГГ Город, сайт стаж отрасль» on separate lines.

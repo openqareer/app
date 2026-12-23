@@ -27,6 +27,7 @@ import { companyLookupKey } from '../../../vacancies/vacancyScreenCollections';
 import { getVacancyCard, postVacancyLiveness } from '../b640Api';
 import type { Expectation } from './moneyScale';
 import { useVacancyLinks, type VacancyLinks } from '../vacancyLinks';
+import { fallbackCurrency } from '../../account/fallbackCurrency';
 
 export type CardLoad = 'loading' | 'ready' | 'missing' | 'closed' | 'failed';
 
@@ -184,7 +185,7 @@ function expectationOf(
   amount: number | undefined,
   currency: string | undefined,
 ): Expectation | undefined {
-  return amount && amount > 0 ? { amount, currency: currency ?? 'RUB' } : undefined;
+  return amount && amount > 0 ? { amount, currency: currency ?? fallbackCurrency() } : undefined;
 }
 
 /**

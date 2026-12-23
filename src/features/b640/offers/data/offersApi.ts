@@ -9,6 +9,7 @@ import { apiFetch, readData, readDataArray } from '../../../coach/apiClient';
 import { getCurrencyRates } from '../../../coach/coachApi';
 import { getDecisionProfile } from '../../../coach/decisionProfileApi';
 import { buildOfferCards, type OfferCard, type SalaryFloor } from '../model/offerModel';
+import { fallbackCurrency } from '../../account/fallbackCurrency';
 
 const OFFERS = '/api/v1/candidate/b640/offers';
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
@@ -36,7 +37,7 @@ async function optional<T>(load: () => Promise<T>): Promise<T | null> {
 async function salaryFloor(signal: AbortSignal): Promise<SalaryFloor | null> {
   const profile = await optional(() => getDecisionProfile(signal));
   if (!profile?.salaryFloor) return null;
-  return { amount: profile.salaryFloor, currency: profile.salaryCurrency ?? 'RUB' };
+  return { amount: profile.salaryFloor, currency: profile.salaryCurrency ?? fallbackCurrency() };
 }
 
 /** Всё для экрана «Офферы»: офферы, условия, названия откликов, курс ЦБ и планка. */

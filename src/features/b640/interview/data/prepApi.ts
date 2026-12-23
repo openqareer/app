@@ -19,6 +19,7 @@ import {
   type PrepParagraph,
   type PrepQuestion,
 } from '../model/prepModel';
+import { fallbackCurrency } from '../../account/fallbackCurrency';
 
 export interface SalaryFloor {
   readonly amount: number;
@@ -62,7 +63,7 @@ async function optional<T>(load: () => Promise<T>): Promise<T | null> {
 async function salaryFloor(signal: AbortSignal): Promise<SalaryFloor | null> {
   const profile = await optional(() => getDecisionProfile(signal));
   if (!profile?.salaryFloor) return null;
-  return { amount: profile.salaryFloor, currency: profile.salaryCurrency ?? 'RUB' };
+  return { amount: profile.salaryFloor, currency: profile.salaryCurrency ?? fallbackCurrency() };
 }
 
 async function getStarPrep(applicationId: string, signal: AbortSignal): Promise<StarPrepView> {

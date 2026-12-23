@@ -2,6 +2,7 @@ import { dayMonth } from '../../../../shared/i18n/dates';
 import { t } from '../../../../shared/i18n/t';
 import { formatGeography, formatSalaryFloor } from '../../career-map/careerConditionsStorage';
 import type { SearchConditionsDraft } from '../../career-map/careerScreenTypes';
+import { roleLabel } from '../career/roleLabel';
 
 export interface TermsRow {
   readonly label: string;
@@ -48,7 +49,7 @@ export function searchRole(
 ): string | null {
   const role = roles.value[0]?.trim();
   if (!role) return null;
-  return roles.origin === 'profile' ? role : (titlesRu[role] ?? role);
+  return roles.origin === 'profile' ? role : roleLabel(role, titlesRu);
 }
 
 /** B811: все роли поиска теми же названиями, что и первая. */

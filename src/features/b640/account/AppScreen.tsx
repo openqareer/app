@@ -20,6 +20,7 @@ import { DeviceSettingsSection, WebAppSection } from './DeviceSettingsSection';
 import { getAppPreferences, saveAppPreferences } from './appPreferencesApi';
 import { LanguageList } from './LanguageList';
 import { ErrorLine, SettingsPage, useLoad } from './parts';
+import { fallbackCurrency, showsCurrency } from './fallbackCurrency';
 
 /** Пояс в списке n06 так, как в макете: «Москва, UTC+3». */
 function zoneLabel(timezone: string): string {
@@ -183,7 +184,7 @@ function TimezoneRow() {
 function CurrencyRow() {
   const load = useLoad(getAppPreferences);
   const [failed, setFailed] = useState(false);
-  const current = load.state === 'ready' ? (load.data.moneyCurrency ?? 'RUB') : 'RUB';
+  const current = load.state === 'ready' ? (load.data.moneyCurrency ?? fallbackCurrency()) : fallbackCurrency();
   async function choose(moneyCurrency: AppMoneyCurrency) {
     if (load.state !== 'ready') return;
     const previous = load.data;
@@ -204,7 +205,7 @@ function CurrencyRow() {
         {load.state === 'error' ? <ErrorLine text={t('Не загрузилось')} onRetry={load.retry} /> : null}
       </div>
       <div className="set-r">
-        <SegControl label={t('Валюта зарплат')} name="b640-money" variant="sec-seg" value={current} options={CURRENCIES} onChange={(value) => void choose(value)} />
+        <SegControl label={t('Валюта зарплат')} name="b640-money" variant="sec-seg" value={current} options={CURRENCIES.filter((option) => showsCurrency(option.value, current))} onChange={(value) => void choose(value)} />
       </div>
     </li>
   );

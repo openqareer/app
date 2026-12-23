@@ -4,6 +4,7 @@ import { useId } from 'react';
 import type { CurrencyRates } from '../../../../shared/currencyRates';
 import { InfoTip } from '../kit';
 import type { CurrencyChoice } from './model/offerModel';
+import { showsCurrency } from '../account/fallbackCurrency';
 
 const CURRENCIES: readonly {
   readonly value: CurrencyChoice;
@@ -49,7 +50,7 @@ export function CurrencySwitch(props: {
       <fieldset className="ccy">
         <legend className="vh">{t('Валюта денег')}</legend>
         <div className="ccy-seg">
-          {CURRENCIES.map((option) => (
+          {CURRENCIES.filter((option) => showsCurrency(option.value, props.value)).map((option) => (
             <label key={option.value}>
               <input
                 type="radio"

@@ -7,7 +7,7 @@ import { Icon, Link, type IconName } from '../../kit';
 import { vacanciesWord } from '../format';
 import type { MoneyCurrency } from '../format';
 import type { FilterOption } from './filterOptions';
-import { CURRENCY_OPTIONS, REMOTE_LOCATION, toggleValue, type DateId } from './filterModel';
+import { currencyOptions, REMOTE_LOCATION, toggleValue, type DateId, filterCurrency } from './filterModel';
 import { DEFAULT_LIST_SORT, type SortState } from './sortModel';
 import { matchesRemoteFrom, placeSide, type RemoteFrom, type WhereId } from './whereModel';
 import type { FilterSheetProps } from './FilterSheet';
@@ -200,7 +200,7 @@ const grouped = (amount: number): string =>
 
 /** Фильтр считает тысячами. В рублях «250» — это уже тысячи, в другой валюте сумма всегда полная. */
 export function thousandsOf(amount: number, currency: MoneyCurrency): number {
-  return (currency === 'RUB' || currency === 'ORIG') && amount < 10_000 ? amount : amount / 1000;
+  return filterCurrency(currency) === 'RUB' && amount < 10_000 ? amount : amount / 1000;
 }
 
 function CurrencySelect(props: {
@@ -214,7 +214,7 @@ function CurrencySelect(props: {
       value={props.value}
       onChange={(event) => props.onPick(event.target.value as MoneyCurrency)}
     >
-      {CURRENCY_OPTIONS.map((option) => (
+      {currencyOptions(props.value).map((option) => (
         <option key={option.code} value={option.code}>
           {option.code === 'ORIG' ? option.label.toLowerCase() : option.label}
         </option>

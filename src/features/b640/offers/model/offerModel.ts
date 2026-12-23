@@ -1,4 +1,4 @@
-import { dayMonth } from '../../../../../shared/i18n/dates';
+import { dayMonth, isRussianInterface } from '../../../../../shared/i18n/dates';
 import { interfaceLocale, t } from '../../../../../shared/i18n/t';
 import type { B640OfferView } from '../../../../../shared/b640Offers';
 import {
@@ -11,6 +11,7 @@ import type {
   StoredApplicationOffer,
 } from '../../../../../server/data/sqliteApplicationOfferRepository';
 import type { ApplicationView } from '../../../applications/applicationsApi';
+import { fallbackCurrency } from '../../account/fallbackCurrency';
 
 /** Оффер на экране «Офферы»: отклик, условия и выбор кандидата (B680). */
 export interface OfferCard {
@@ -49,6 +50,7 @@ const SIGNS: Readonly<Record<string, string>> = {
   '₽': '₽',
   USD: '$',
   EUR: '€',
+  GBP: '£',
 };
 const FORMATS: Readonly<Record<string, string>> = {
   remote: t('Удалённо'),
@@ -100,12 +102,19 @@ function fullMoney(value: string, unit: string): string {
 /** «520 тыс. ₽», «6,5 тыс. $», «1,25 млн €» — как в макете o06. */
 export function formatMoney(amount: number, currency: string): string {
   const unit = sign(currency);
-  if (amount >= 1_000_000) return t('{value} млн {unit}', { value: number(amount / 1_000_000, 2), unit });
+  // B845: вне русского знак стоит перед числом, а буквенный код нужно отделить пробелом.
+  const short = /^[A-Z]+$/u.test(unit) && !isRussianInterface() ? `${unit} ` : unit;
+  if (amount >= 1_000_000) return t('{value} млн {unit}', { value: number(amount / 1_000_000, 2), unit: short }).trim();
   if (amount >= 1_000) {
     const thousands = amount / 1_000;
-    return t('{value} тыс. {unit}', { value: number(thousands, thousands >= 100 ? 0 : 1), unit });
+    return t('{value} тыс. {unit}', { value: number(thousands, thousands >= 100 ? 0 : 1), unit: short }).trim();
   }
   return fullMoney(number(amount, 0), unit);
+}
+
+/** B845: по-русски оклад читают как месячный, в остальных языках сумму без периода — как годовую. */
+function perMonth(amount: string): string {
+  return isRussianInterface() ? amount : t('{amount} в месяц', { amount });
 }
 
 /** Число без сокращений: «6 700 000 ₽» в расчёте дохода. */
@@ -178,7 +187,7 @@ function monthlyPay(card: OfferCard): MonthlyPay | null {
   if (amount === null) return null;
   return {
     amount: gross.period === 'year' ? amount / 12 : amount,
-    currency: gross.currency ?? 'RUB',
+    currency: gross.currency ?? fallbackCurrency(),
     net: net !== null,
   };
 }
@@ -206,7 +215,7 @@ export function payText(
       ? formatMoney(pay.amount, pay.currency)
       : formatFullMoney(pay.amount, pay.currency);
   const other = converted(pay, choice, rates);
-  const amount = other === undefined ? own : `${own} ≈ ${formatMoney(other, choice)}`;
+  const amount = perMonth(other === undefined ? own : `${own} ≈ ${formatMoney(other, choice)}`);
   return { text: pay.net ? amount : t('{amount} до налога', { amount }), needsTax: !pay.net };
 }
 
@@ -224,9 +233,11 @@ export function compareLine(
       const other = pay ? converted(pay, choice, rates) : undefined;
       const money = !pay
         ? NOT_SET
-        : other === undefined
-          ? formatMoney(pay.amount, pay.currency)
-          : `≈ ${formatMoney(other, choice)}`;
+        : perMonth(
+            other === undefined
+              ? formatMoney(pay.amount, pay.currency)
+              : `≈ ${formatMoney(other, choice)}`,
+          );
       return named ? `${card.company} ${money}` : money;
     })
     .join(' · ');
@@ -240,7 +251,7 @@ function bonusText(terms: ApplicationOfferTerms): string {
     const count = terms.bonus / base;
     return t('{count, plural, one {# оклад} few {# оклада} many {# окладов} other {# оклада}} в год', { count });
   }
-  return t('{amount} в год', { amount: formatMoney(terms.bonus, terms.currency ?? 'RUB') });
+  return t('{amount} в год', { amount: formatMoney(terms.bonus, terms.currency ?? fallbackCurrency()) });
 }
 
 function riskText(terms: ApplicationOfferTerms): string {

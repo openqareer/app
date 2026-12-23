@@ -157,3 +157,13 @@ describe('B845: язык письма вне запроса', () => {
     expect(await candidateLetterLanguage({ config, authService }, 'candidate-1')).toBe('ru');
   });
 });
+
+describe('B845: время входа в письме', () => {
+  beforeAll(() => registerRequestLanguage(Fastify()));
+
+  it('вне русского кабинета — UTC, а не Москва', async () => {
+    const { html = '' } = await letter('en', LETTERS['вход в приложение']!);
+    expect(html).toContain('10:30 PM UTC');
+    expect(html).not.toContain('Moscow');
+  });
+});

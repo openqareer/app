@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { VacancyRequirement } from './vacancyRequirements';
+import { inLanguage } from '../i18n/requestLanguage';
 import { labelVacancyRequirement } from './vacancyRequirementLabel';
 
 function requirement(text: string, kind: VacancyRequirement['kind'] = 'other', minYears?: number): VacancyRequirement {
@@ -53,5 +54,12 @@ describe('labelVacancyRequirement: alternatives keep their meaning (B676)', () =
   it('«и» and a comma list keep the current label', () => {
     expect(labelVacancyRequirement(requirement('Опыт работы с Kafka и RabbitMQ в продакшене')).label).toBe('Kafka');
     expect(labelVacancyRequirement(requirement('Strong SQL, dbt, and Python, and you still write production code')).label).toBe('Python');
+  });
+});
+
+describe('labelVacancyRequirement вне русского интерфейса (B845)', () => {
+  it('называет навык из словаря по-английски, а не русским каноном', () => {
+    const label = inLanguage('en', () => labelVacancyRequirement(requirement('Proven experience in budgeting')).label);
+    expect(label).toBe('Budgeting');
   });
 });
