@@ -61,6 +61,8 @@ export interface CatalogEntriesQuery {
   readonly salaryFrom?: number;
   /** B889: поле «Компания» в поиске: работодатель точно по названию, без учёта регистра. */
   readonly company?: string;
+  /** B918: поле «Должность» вне подсказок: все эти слова есть в названии вакансии. */
+  readonly title?: string;
   /** B889: только русские вакансии с названной зарплатой — начало русского списка. */
   readonly ruSalaried?: boolean;
   /** B889: сколько строк просматривает страница с фильтром; без значения — `FACET_SCAN_CAP`. */

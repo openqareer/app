@@ -65,13 +65,14 @@
           (b[1].toLowerCase().indexOf(low) === 0 ? 0 : 1) || b[2] - a[2]
       );
     });
-    return m.length ? m.slice(0, 8) : [{ hint: word('no-role') }];
+    return m.length ? m.slice(0, 8) : null;
   }
   function setup(kind) {
     var f = field(kind),
       input = f.input,
       list = f.list,
-      active = -1;
+      active = -1,
+      closing = 0;
     function close() {
       list.hidden = true;
       input.setAttribute('aria-expanded', 'false');
@@ -129,10 +130,12 @@
       close();
     }
     input.addEventListener('input', function () {
+      input.removeAttribute('aria-invalid');
       input.setAttribute('data-slug', '');
       render();
     });
     input.addEventListener('focus', function () {
+      clearTimeout(closing);
       load();
       input.select();
     });
@@ -160,8 +163,15 @@
       }
     });
     input.addEventListener('blur', function () {
-      setTimeout(close, 120);
+      closing = setTimeout(close, 120);
     });
+    /* The value is not a choice of this list: back to the field with its suggestions. */
+    f.ask = function () {
+      clearTimeout(closing);
+      input.focus();
+      input.setAttribute('aria-invalid', 'true');
+      render();
+    };
     return f;
   }
   /* B889: salary and work format. A phone takes them from «Filters», the rest from the row. */
@@ -251,6 +261,22 @@
   }
   var role = setup('role');
   var city = setup('city');
+  function go(path, title) {
+    var query = [filters(), title ? 'title=' + encodeURIComponent(title) : '']
+      .filter(Boolean)
+      .join('&');
+    window.location.assign(query ? path + '?' + query : path);
+  }
+  /* A list that moves elsewhere would silently drop the role: search the titles instead. */
+  function opens(path) {
+    return fetch(path, { method: 'HEAD' })
+      .then(function (r) {
+        return r.ok && !r.redirected;
+      })
+      .catch(function () {
+        return true;
+      });
+  }
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     load().then(function () {
@@ -264,16 +290,36 @@
         return exact ? exact[0] : '';
       }
       var p = slugOf(city, data.cities),
-        r = slugOf(role, data.roles);
-      if (r && !p) {
-        var known = data.roles.filter(function (x) {
-          return x[0] === r;
-        })[0];
-        p = known && known[3] ? known[3] : '';
+        r = slugOf(role, data.roles),
+        typed = role.input.value.trim();
+      if (city.input.value.trim() && !p) return city.ask();
+      var listOf = function (place) {
+        return base + (place ? '/' + place : '');
+      };
+      /* The page already searches titles for this text: search it again, do not ask. */
+      if (typed && typed === role.input.getAttribute('data-title')) return go(listOf(p), typed);
+      if (typed && !r) {
+        var low = typed.toLowerCase();
+        var similar =
+          low.length > 2 &&
+          data.roles.some(function (x) {
+            return x[1].toLowerCase().indexOf(low) >= 0;
+          });
+        /* A second «Find» with the same text searches the titles: no dead end. */
+        var asked = role.input.getAttribute('aria-invalid') === 'true';
+        return similar && !asked ? role.ask() : go(listOf(p), typed);
       }
-      var path = base + (p ? '/' + p : '') + (r && p ? '/' + r : '');
-      var query = filters();
-      window.location.assign(query ? path + '?' + query : path);
+      if (!r) return go(listOf(p));
+      var known = data.roles.filter(function (x) {
+        return x[0] === r;
+      })[0];
+      var place = p || (known && known[3]) || '';
+      if (!place) return go(listOf(''), typed);
+      var path = listOf(place) + '/' + r;
+      opens(path).then(function (found) {
+        if (found) go(path);
+        else go(listOf(p), typed);
+      });
     });
   });
 })();

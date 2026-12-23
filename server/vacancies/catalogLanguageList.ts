@@ -36,6 +36,8 @@ export interface LanguageListRequest {
   /** Рублей в месяц, как хранит база. */
   readonly salaryFrom?: number;
   readonly company?: string;
+  /** Название вакансии: отбирает база, а не память, иначе редкое название не найти. */
+  readonly title?: string;
   /** Продолжение: читаются только названные здесь города, каждый со своего места. */
   readonly from?: PlaceCursors;
 }
@@ -169,6 +171,7 @@ function read(reader: EntriesReader, request: LanguageListRequest): Omit<Cached,
       place,
       knownTotal: 0,
       ...(request.role ? { role: request.role } : {}),
+      ...(request.title ? { title: request.title } : {}),
       ...(from ? { after: from[place]! } : {}),
     });
     if (!page) return undefined;
@@ -242,8 +245,8 @@ export function languageList(
 ): LanguageList | undefined {
   const cache = lists.get(owner) ?? new Map<string, Cached>();
   lists.set(owner, cache);
-  const { code, places, role, perPlace, from } = request;
-  const id = JSON.stringify([code, places, role ?? '', perPlace, from ?? null]);
+  const { code, places, role, perPlace, from, title } = request;
+  const id = JSON.stringify([code, places, role ?? '', perPlace, from ?? null, title ?? '']);
   const known = cache.get(id);
   if (known && now - known.at < TTL_MS) return filtered(known, request);
   const found = read(reader, request);

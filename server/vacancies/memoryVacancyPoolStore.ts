@@ -1,4 +1,5 @@
 import type { ClusterSibling } from './clusterSiblingsQuery';
+import { titleMatches } from './catalogTitleSearch';
 import { hhTextNeedsRead } from './hhStubText';
 import { HH_FRESH_TEXT_RANK } from './hhTextPriorityTable';
 import { isHhCutText } from './hhStubText';
@@ -78,6 +79,15 @@ function compareCandidates(a: UnifiedVacancy, b: UnifiedVacancy, preferRemote: b
   const timeB = parseMs(b.publishedAt) ?? 0;
   if (timeB !== timeA) return timeB - timeA;
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
+/** Поля «Компания» и «Должность» поиска: работодатель целиком, в названии — все слова. */
+function matchesText(entry: CatalogEntryRow, query: CatalogEntriesQuery): boolean {
+  const company = query.company?.trim().toLowerCase();
+  return (
+    (!company || entry.company.toLowerCase() === company) &&
+    (!query.title || titleMatches(entry.title, query.title))
+  );
 }
 
 export class MemoryVacancyPoolStore implements VacancyPoolStore {
@@ -494,11 +504,7 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
       .filter((entry) => !query.role || entry.roleSlug === query.role)
       .filter((entry) => !query.ruSalaried || isRussianSalaried(entry))
       .filter((entry) => !query.format || workFormatOf(entry) === query.format)
-      .filter(
-        (entry) =>
-          !query.company?.trim() ||
-          entry.company.toLowerCase() === query.company.trim().toLowerCase(),
-      )
+      .filter((entry) => matchesText(entry, query))
       .filter(
         (entry) =>
           query.salaryFrom === undefined ||

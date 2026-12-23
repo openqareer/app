@@ -7,6 +7,7 @@ import {
 import { CITY_PLACES_SCHEMA } from './cityPlacesTable';
 import { withTextSalary } from './textSalary';
 import { readCompanyCatalogRows } from './catalogCompanySearch';
+import { readTitleCatalogRows, titleMatches } from './catalogTitleSearch';
 import { parsePlaceRow, type PlaceCountRow } from './conditionPlaceCounts';
 import { freshnessAnchorMs, VACANCY_POOL_INDEX_FIRST_SEEN_COLUMN } from './poolLiveness';
 /** B889: сколько строк списка просматривает страница с фильтром формата и зарплаты. */
@@ -16,6 +17,7 @@ interface FacetRow {
   readonly workFormat: string | null;
   readonly salaryMonthRub: number | null;
   readonly company: string;
+  readonly title: string;
 }
 
 /** Условия списка раздела для страницы с фильтром; публичное правило без псевдонимов таблиц. */
@@ -37,13 +39,14 @@ function facetListWhere(query: CatalogEntriesQuery): { where: string[]; params: 
   return { where, params };
 }
 
-/** B889: строка списка подходит под формат, «Зарплата от» и компанию (`wantedCompany` — в нижнем регистре). */
+/** B889: строка списка подходит под формат, «Зарплата от», компанию (в нижнем регистре) и название. */
 function facetRowMatches(
   row: FacetRow,
   query: CatalogEntriesQuery,
   wantedCompany: string | undefined,
 ): boolean {
   if (query.format && row.workFormat !== query.format) return false;
+  if (query.title && !titleMatches(row.title, query.title)) return false;
   if (
     query.salaryFrom !== undefined &&
     (row.salaryMonthRub === null || row.salaryMonthRub < query.salaryFrom)
@@ -51,6 +54,30 @@ function facetRowMatches(
     return false;
   }
   return wantedCompany === undefined || row.company.toLowerCase() === wantedCompany;
+}
+
+/**
+ * Строки, найденные по ключам компании или названия (`fromKeys`; без них список читается подряд),
+ * и что ещё проверять в каждой.
+ */
+function keyedRows(
+  database: DatabaseSync,
+  query: CatalogEntriesQuery,
+  where: readonly string[],
+  params: readonly SQLInputValue[],
+) {
+  const wantedCompany = query.company?.trim().toLowerCase() || undefined;
+  const indexed = wantedCompany
+    ? readCompanyCatalogRows(database, wantedCompany, where, params)
+    : null;
+  const titled =
+    query.title && !wantedCompany ? readTitleCatalogRows(database, query.title, query) : null;
+  // Пусто по ключам компании — смотрим свежие карточки: у части из них ключи прежнего названия.
+  const fromKeys = titled ?? (indexed?.length ? indexed : undefined);
+  // Ключи уже отобрали название: у части карточек оно чуть отличается от названия кластера.
+  const { title: _keyed, ...byFields } = query;
+  const criteria: CatalogEntriesQuery = titled ? byFields : query;
+  return { indexed, fromKeys, criteria };
 }
 /* eslint-disable max-lines -- pool persistence and its bounded public projection
    share one SQLite transaction boundary. */
@@ -4040,18 +4067,14 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const { where, params } = facetListWhere(query);
     const statement = this.database.prepare(
       `SELECT catalog_entries.entry_key AS entryKey, catalog_entries.published_ms AS publishedMs, catalog_entries.company AS company,
-              f.work_format AS workFormat, f.salary_month_rub AS salaryMonthRub
+              catalog_entries.title AS title, f.work_format AS workFormat, f.salary_month_rub AS salaryMonthRub
          FROM catalog_entries
          LEFT JOIN catalog_entry_facets f ON f.cluster_id = catalog_entries.cluster_id
         WHERE ${where.join(' AND ')}
         ORDER BY catalog_entries.published_ms DESC, catalog_entries.entry_key ASC`,
     );
     const wantedCompany = query.company?.trim().toLowerCase() || undefined;
-    const indexed = wantedCompany
-      ? readCompanyCatalogRows(this.database, wantedCompany, where, params)
-      : null;
-    // Пусто по ключам — ещё смотрим свежие карточки: у части из них ключи прежнего названия.
-    const fromKeys = indexed?.length ? indexed : undefined;
+    const { indexed, fromKeys, criteria } = keyedRows(this.database, query, where, params);
     const cap = fromKeys ? Infinity : Math.max(1, query.scanCap ?? FACET_SCAN_CAP);
     const matched: { entryKey: string; publishedMs: number }[] = [];
     let last: { entryKey: string; publishedMs: number } | undefined;
@@ -4060,7 +4083,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       const row = raw as unknown as FacetRow & { entryKey: string; publishedMs: number };
       examined += 1;
       last = row;
-      if (facetRowMatches(row, query, wantedCompany)) matched.push(row);
+      if (facetRowMatches(row, criteria, wantedCompany)) matched.push(row);
       if (matched.length > limit || examined >= cap) break;
     }
     const hasMatchNext = matched.length > limit;
@@ -4084,7 +4107,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   loadCatalogEntriesPage(query: CatalogEntriesQuery): CatalogEntriesPage {
-    if (query.format || query.salaryFrom !== undefined || query.company) {
+    if (query.format || query.salaryFrom !== undefined || query.company || query.title) {
       return this.loadCatalogFacetPage(query);
     }
     const limit = Math.max(1, Math.min(Math.trunc(query.limit), 50_000));
