@@ -269,7 +269,7 @@ describe('B918: каталог на других языках', () => {
     const real = other.engine.getPublicCatalogEntriesPage.bind(other.engine);
     vi.spyOn(other.engine, 'getPublicCatalogEntriesPage').mockImplementation((query) =>
       query.place === 'remote'
-        ? { items: [], nextCursor: { publishedMs: 1, key: 'k' } }
+        ? { items: [], total: 0, nextCursor: { publishedMs: 1, key: 'k' } }
         : real(query),
     );
 

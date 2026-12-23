@@ -566,6 +566,9 @@ function languageDetail(detail: VacancyDetail, entry: CatalogEntry, code: Catalo
   };
 }
 
+/** Карточка языка или переезд на русский адрес. */
+type CardAnswer = { readonly html: string } | { readonly moved: string };
+
 async function handleVacancy(
   code: CatalogLanguage,
   deps: RouteDeps,
@@ -591,7 +594,7 @@ async function handleVacancy(
     : engine.getPublicCatalogClusters().find((item) => vacancyKey(item.id) === key);
   if (!cluster) return sendClosed(code, deps, reply, key);
   const full = engine.getVacancy(textRecordIdOf(cluster));
-  const page = inLanguage(cabinetLanguage(code), () => {
+  const page = inLanguage<CardAnswer | undefined>(cabinetLanguage(code), () => {
     const detail = buildVacancyDetail(
       cluster,
       full?.fullDescription ?? full?.description,
