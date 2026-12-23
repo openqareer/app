@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { SealedText } from '../data/sealedText';
+import { PLATFORM_CHECK_WITH_SITE, widenCheck } from '../data/widenCheck';
 import {
   DEFAULT_CANDIDATE_AUTOMATION_SCHEDULE,
   validateCandidateAutomationSchedule,
@@ -92,7 +93,7 @@ CREATE TABLE IF NOT EXISTS candidate_auto_apply_journal (
   candidate_id TEXT NOT NULL REFERENCES candidates(id) ON DELETE CASCADE,
   event_key TEXT NOT NULL,
   queue_item_id TEXT NOT NULL,
-  platform TEXT NOT NULL CHECK (platform IN ('hh', 'linkedin')),
+  platform TEXT NOT NULL CHECK (platform IN ('hh', 'linkedin', 'site')),
   result TEXT NOT NULL CHECK (result IN ('delivered', 'error', 'removed')),
   receipt_status TEXT CHECK (receipt_status IN ('delivered', 'attempted', 'failed', 'pending')),
   attempted INTEGER NOT NULL CHECK (attempted IN (0, 1)),
@@ -122,6 +123,7 @@ export class SqliteCandidateAutomationScheduleRepository {
     this.database = database;
     this.sealedText = new SealedText(encryptionKey);
     this.database.exec(CANDIDATE_AUTOMATION_SCHEDULE_SCHEMA);
+    widenCheck(this.database, { table: 'candidate_auto_apply_journal', ...PLATFORM_CHECK_WITH_SITE });
   }
 
   getSchedule(candidateId: string): CandidateAutomationSchedule {

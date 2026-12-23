@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
+import { PLATFORM_CHECK_WITH_SITE, widenCheck } from '../data/widenCheck';
 import type {
   CandidateActionKind,
   CandidateActionUsageSummary,
@@ -72,6 +73,13 @@ interface DailyUsageRow {
   last_hh_boost_at: string | null;
 }
 
+const RECEIPTS = 'candidate_action_receipts';
+/** B922: отклик через форму работодателя. */
+const ACTION_KIND_CHECK_WITH_SITE = {
+  from: "action_kind IN ('hh_apply', 'hh_resume_boost', 'linkedin_easy_apply')",
+  to: "action_kind IN ('hh_apply', 'hh_resume_boost', 'linkedin_easy_apply', 'site_apply')",
+} as const;
+
 export const CANDIDATE_ACTION_SCHEMA = `
 CREATE TABLE IF NOT EXISTS candidate_action_batches (
   id TEXT PRIMARY KEY,
@@ -85,8 +93,8 @@ CREATE TABLE IF NOT EXISTS candidate_action_receipts (
   id TEXT PRIMARY KEY,
   batch_id TEXT NOT NULL,
   candidate_id TEXT NOT NULL,
-  platform TEXT NOT NULL CHECK (platform IN ('hh', 'linkedin')),
-  action_kind TEXT NOT NULL CHECK (action_kind IN ('hh_apply', 'hh_resume_boost', 'linkedin_easy_apply')),
+  platform TEXT NOT NULL CHECK (platform IN ('hh', 'linkedin', 'site')),
+  action_kind TEXT NOT NULL CHECK (action_kind IN ('hh_apply', 'hh_resume_boost', 'linkedin_easy_apply', 'site_apply')),
   status TEXT NOT NULL CHECK (status IN ('pending', 'delivered', 'attempted', 'failed')),
   application_id TEXT,
   target_url TEXT NOT NULL,
@@ -137,6 +145,8 @@ export class SqliteCandidateActionRepository {
     applySqliteBusyTimeout(this.database);
     this.database.exec(CANDIDATE_ACTION_SCHEMA);
     this.migrateReceiptStatusConstraint();
+    widenCheck(this.database, { table: RECEIPTS, ...PLATFORM_CHECK_WITH_SITE });
+    widenCheck(this.database, { table: RECEIPTS, ...ACTION_KIND_CHECK_WITH_SITE });
     this.clearRetiredActionPayloads();
     this.normalizeStoredFailureCodes();
   }
@@ -170,8 +180,8 @@ export class SqliteCandidateActionRepository {
         id TEXT PRIMARY KEY,
         batch_id TEXT NOT NULL,
         candidate_id TEXT NOT NULL,
-        platform TEXT NOT NULL CHECK (platform IN ('hh', 'linkedin')),
-        action_kind TEXT NOT NULL CHECK (action_kind IN ('hh_apply', 'hh_resume_boost', 'linkedin_easy_apply')),
+        platform TEXT NOT NULL CHECK (platform IN ('hh', 'linkedin', 'site')),
+        action_kind TEXT NOT NULL CHECK (action_kind IN ('hh_apply', 'hh_resume_boost', 'linkedin_easy_apply', 'site_apply')),
         status TEXT NOT NULL CHECK (status IN ('pending', 'delivered', 'attempted', 'failed')),
         application_id TEXT,
         target_url TEXT NOT NULL,
