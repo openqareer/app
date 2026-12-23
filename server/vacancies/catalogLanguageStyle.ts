@@ -37,3 +37,9 @@ function fingerprint(text: string): string {
 }
 
 export const CATALOG_LANGUAGE_STYLESHEET_PATH = `/assets/catalog-lang-${fingerprint(CATALOG_LANGUAGE_STYLE)}.css`;
+
+/** Файл, который кладёт сборка: адрес и содержимое. */
+export const CATALOG_LANGUAGE_FILE = {
+  path: CATALOG_LANGUAGE_STYLESHEET_PATH,
+  css: CATALOG_LANGUAGE_STYLE,
+} as const;

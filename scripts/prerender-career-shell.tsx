@@ -53,10 +53,7 @@ import { deferEntryScript, landingTokenStats } from '../shared/landingStats';
 import { LegalDocumentPage, legalDocumentTitle } from '../src/features/legal/LegalDocumentPage';
 import { buildLlmsFullTxt, buildLlmsTxt } from '../shared/aeoSurface';
 import { CATALOG_STYLE, CATALOG_STYLESHEET_PATH } from '../server/vacancies/vacancyCatalogDocument';
-import {
-  CATALOG_LANGUAGE_STYLE,
-  CATALOG_LANGUAGE_STYLESHEET_PATH,
-} from '../server/vacancies/catalogLanguageStyle';
+import { CATALOG_LANGUAGE_FILE } from '../server/vacancies/catalogLanguageStyle';
 import { MATCH_BUNDLE_FILE, matchBundleFromManifest } from '../server/vacancies/catalogMatchBundle';
 import { publicPages } from '../shared/publicPages';
 import {
@@ -69,6 +66,7 @@ import {
   SitePathContext,
 } from '../src/features/site/siteLanguageContext';
 import { applyLanguageHead } from '../shared/siteLanguageHead';
+import { linkSwitcherStyles } from './prerender-switcher-styles';
 import { publicPathViolation } from '../shared/seoSlugPolicy';
 import { interviewSitemapUrls } from '../server/seo/interviewSitemapUrls';
 import {
@@ -494,7 +492,7 @@ async function writeSalaryTemplate(html: string, distDirectory: string): Promise
       .replace(
         '</body>',
         '<script src="/assets/oq-chrome-4.js" defer></script>' +
-          '<script src="/assets/oq-lang-2.js" defer></script></body>',
+          '<script src="/assets/oq-lang-3.js" defer></script></body>',
       )
       .replace(
         EMPTY_ROOT,
@@ -903,6 +901,7 @@ export async function prerenderShells(
   });
   await writeAuthPages(html, distDirectory, manifest ? authResourceHints(manifest) : '');
   await applyLocalizedOgImages(distDirectory);
+  if (manifest) await linkSwitcherStyles(distDirectory, manifest);
 
   // Карту сайта отдаёт сервер из живого пула (B209, срез 2), поэтому файла в
   // сборке больше нет. Постоянные адреса всё равно проверяются здесь: сборка
@@ -923,7 +922,7 @@ export async function prerenderShells(
 async function writeCatalogStylesheet(distDirectory: string): Promise<void> {
   const faces = onestFontFaceCss(await onestFiles(distDirectory));
   await writeFile(`${distDirectory}${CATALOG_STYLESHEET_PATH}`, `${faces}${CATALOG_STYLE}`);
-  await writeFile(`${distDirectory}${CATALOG_LANGUAGE_STYLESHEET_PATH}`, CATALOG_LANGUAGE_STYLE);
+  await writeFile(`${distDirectory}${CATALOG_LANGUAGE_FILE.path}`, CATALOG_LANGUAGE_FILE.css);
 }
 
 const directPath = process.argv[1];

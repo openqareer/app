@@ -92,6 +92,11 @@ if (process.argv.includes('--user-region-census')) {
   await import('../scripts/user-region-census');
   process.exit(0);
 }
+// B930: сколько записей памяти разошлось с профилем. Так же: только чтение, числа и выход.
+if (process.argv.includes('--profile-facts-census')) {
+  await import('../scripts/profile-facts-census');
+  process.exit(0);
+}
 
 const config = readServerConfig(process.env);
 // B702: веб ждёт чужую блокировку синхронно; журнал называет, кто и сколько. Ставится до
