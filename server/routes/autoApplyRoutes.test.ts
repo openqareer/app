@@ -27,7 +27,7 @@ function clusterOf(id: string) {
   return { ...cluster, primaryUrl: HH_URL, sources: [{ sourceId: 'hh', sourceType: 'hh', sourceUrl: HH_URL }] };
 }
 
-async function setup(options: { readonly usernames?: readonly string[]; readonly plan?: 'enterprise' | 'pro'; readonly mandate?: false | string } = {}) {
+async function setup(options: { readonly usernames?: readonly string[]; readonly plan?: 'enterprise' | 'pro'; readonly mandate?: string | boolean } = {}) {
   const harness = await createB640Harness({
     pool: () => [],
     billing: true,
@@ -47,7 +47,7 @@ async function setup(options: { readonly usernames?: readonly string[]; readonly
   closers.push(() => repository.close(), () => hh.close(), () => consents.close());
   const candidateId = harness.candidateIds['flagged.test'];
   if (options.mandate !== false) {
-    consents.recordConsent({ userId: candidateId, capability: 'actions_on_behalf', versionId: options.mandate ?? APPLY_MANDATE_VERSION });
+    consents.recordConsent({ userId: candidateId, capability: 'actions_on_behalf', versionId: typeof options.mandate === 'string' ? options.mandate : APPLY_MANDATE_VERSION });
   }
   hh.saveSnapshot(candidateId, {
     resumes: [{ id: 'abc123', title: 'Инженер данных' }],
