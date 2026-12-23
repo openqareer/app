@@ -315,6 +315,20 @@ describe('LinkedIn остановился до отправки', () => {
 });
 
 describe('LinkedIn мог принять отклик', () => {
+  it('LinkedIn отвечает «уже откликались»: карточка отправлена, лимит возвращён, остановки нет', async () => {
+    const harness = setup();
+    const item = queue(harness, 'linkedin', '1');
+    queue(harness, 'linkedin', '2');
+    await harness.claim(0);
+    const { task } = await harness.claim(2);
+    expect(harness.settle(task!.taskId, NOT_SUBMITTED('already_applied'), 3)).toBe(true);
+    expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('removed');
+    expect(harness.applied).toHaveLength(1);
+    expect(harness.refunded).toEqual([item.id]);
+    expect(platformStopOf(harness.actions, 'alice', 'linkedin')).toBeNull();
+    expect((await harness.claim(6)).task).toMatchObject({ vacancyId: '2' });
+  });
+
   it('исход неизвестен: не повторяется, LinkedIn стоит, hh.ru идёт дальше', async () => {
     const harness = setup();
     const item = queue(harness, 'linkedin', '501');

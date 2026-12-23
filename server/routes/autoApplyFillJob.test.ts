@@ -95,6 +95,29 @@ describe('письмо автоотклика', () => {
     expect(template.isTaken('bob', vacancy)).toBe(false);
   });
 
+  it.each([
+    ['hh', HH_URL],
+    ['linkedin', 'https://www.linkedin.com/jobs/view/42'],
+  ] as const)('%s: вакансию, на которую кандидат откликнулся сам, очередь не берёт', (platform, url) => {
+    const candidateStore = {
+      listApplications: vi.fn((): unknown[] => []),
+      findSentApplication: vi.fn((): unknown => null),
+    };
+    const fill = createAutoApplyFillPorts(
+      { log } as never,
+      { candidateStore } as never,
+      { repository: {}, hh: { attemptsFor: () => [] } } as never,
+      async () => null,
+    );
+    const own = autoApplyVacancyOf(row({ url }), ROLES, ['hh', 'linkedin'])!;
+    expect(own.platform).toBe(platform);
+    expect(fill.isTaken('alice', own)).toBe(false);
+    candidateStore.findSentApplication.mockReturnValueOnce({ id: 'a1' });
+    expect(fill.isTaken('alice', own)).toBe(true);
+    candidateStore.listApplications.mockReturnValueOnce([{ clusterId: 'c1' }]);
+    expect(fill.isTaken('alice', own)).toBe(true);
+  });
+
   it('сбой модели проход не роняет', async () => {
     const failing = ports(async () => {
       throw new Error('model down');
