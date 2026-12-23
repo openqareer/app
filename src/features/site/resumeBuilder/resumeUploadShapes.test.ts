@@ -203,3 +203,28 @@ describe('B919: раздел опыта есть, а места не разоб�
     expect(resumeFromText(text).partial).toBeUndefined();
   });
 });
+
+describe('B919: где разбор не уверен, черновик не заменяется', () => {
+  it('английский файл с непрочитанным периодом остаётся у общего разбора и не склеивает места', () => {
+    const { resume } = resumeFromText(
+      'Max Muster\n\nExperience\nEngineer, Acme Ltd\n2021 - Present\n- Built API\nAnalyst, Initech Ltd\nJanuary 2015 - March 2019 (4 years 3 months)\n- Reports',
+    );
+    const acme = resume.jobs.find((job) => job.company.includes('Acme'));
+    expect(acme?.bullets.join(' ') ?? '').not.toContain('Initech');
+  });
+
+  it.each([
+    ['непрочитанный период', 'Ingenieur, Alt GmbH\n2021 - 2023\n- API\nAnalyst, Neu GmbH\n2015 to 2019\n- SQL'],
+    ['даты сверху, компания не видна по форме', '2019 - 2021\nSiemens\nProjektleiterin\nTeam geführt.'],
+    ['даты сверху, «компания, город»', '2019 - 2021\nSiemens, München\n- Team'],
+  ])('%s', (_name, experience) => {
+    const read = resumeFromText(`Julia Becker\n\nBerufserfahrung\n${experience}`);
+    expect([read.usable, read.partial]).toEqual([false, true]);
+  });
+
+  it('длинный неразобранный раздел не обрезается', () => {
+    const lines = Array.from({ length: 45 }, (_, index) => `Aufgabe Nummer ${index}.`);
+    const { resume } = resumeFromText(`Julia Becker\n\nBerufserfahrung\n${lines.join('\n')}`);
+    expect(resume.jobs.flatMap((job) => job.bullets)).toEqual(lines);
+  });
+});

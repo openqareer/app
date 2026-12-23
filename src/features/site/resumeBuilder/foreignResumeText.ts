@@ -5,7 +5,13 @@
  * these layouts are read here. The words the person wrote are left as they are.
  */
 import type { BuilderEducation, BuilderJob } from '../../../../shared/resumeBuilder/model';
-import { namesCompany, readContacts, readEducation, readJobs } from './foreignSections';
+import {
+  readContacts,
+  readEducation,
+  readJobs,
+  readsSurely,
+  readsWithCompanies,
+} from './foreignSections';
 import { monthYear } from './monthYear';
 import { markOwnLayout } from './ownFileLayout';
 
@@ -248,6 +254,8 @@ export interface ForeignResume {
   readonly hasExperience: boolean;
   /** The experience section as the file words it, for places that were not told apart. */
   readonly experienceLines?: readonly string[];
+  /** The places read may be merged or have their names swapped. */
+  readonly unsure?: boolean;
   readonly jobs?: BuilderJob[];
   readonly education?: BuilderEducation[];
   readonly results?: string[];
@@ -296,6 +304,7 @@ function readSections(lines: readonly string[], toMonthYear: typeof monthYear): 
   return {
     text: rest.join('\n'),
     hasExperience: of('Work Experience') !== undefined,
+    unsure: Boolean(jobs && !readsSurely(of('Work Experience') ?? [], jobs)),
     ...readContacts(sections[0].lines),
     jobs,
     education,
@@ -321,7 +330,7 @@ function experienceLines(lines: readonly string[], source: readonly string[]) {
 function isReadHere(lines: readonly string[], toMonthYear: typeof monthYear): boolean {
   const section = sectionsOf(lines).find((item) => item.name === 'Work Experience');
   const jobs = readJobs(section?.lines ?? [], toMonthYear);
-  return Boolean(jobs?.every((job) => job.role && namesCompany(job.company)));
+  return Boolean(section && jobs && readsWithCompanies(section.lines, jobs));
 }
 
 export function readForeignResume(text: string): ForeignResume {

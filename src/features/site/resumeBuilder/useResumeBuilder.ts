@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   EMPTY_BUILDER_RESUME,
   isBlankBuilderResume,
@@ -62,6 +62,10 @@ export function useResumeBuilder(signedIn: boolean, onNavigate: (path: string) =
   const [notice, setNotice] = useState<string>();
   const [busy, setBusy] = useState<ExportFormat | 'upload'>();
 
+  // Файл читается долго: сравниваем с тем, что набрано к концу чтения, а не к его началу.
+  const latest = useRef({ resume, editing });
+  latest.current = { resume, editing };
+
   useEffect(() => {
     if (editing) writeBuilderState({ resume, template });
   }, [editing, resume, template]);
@@ -83,10 +87,11 @@ export function useResumeBuilder(signedIn: boolean, onNavigate: (path: string) =
         const read = await readResumeFile(file);
         if (!read.usable && read.partial) {
           // Набранное не затирается: из файла берётся то, чего в черновике ещё нет.
-          const own = editing && hasOwnJobs(resume);
+          const { resume: typed, editing: started } = latest.current;
+          const own = started && hasOwnJobs(typed);
           setResume(
-            editing
-              ? { ...fillEmptyFields(resume, read.resume), ...format }
+            started
+              ? { ...fillEmptyFields(typed, read.resume), ...format }
               : { ...read.resume, ...format },
           );
           setEditing(true);
@@ -122,7 +127,7 @@ export function useResumeBuilder(signedIn: boolean, onNavigate: (path: string) =
         setBusy(undefined);
       }
     },
-    [format, editing, resume],
+    [format],
   );
 
   const checkVacancy = useCallback(async () => {

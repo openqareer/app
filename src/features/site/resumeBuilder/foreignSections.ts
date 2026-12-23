@@ -225,8 +225,32 @@ export function readContacts(
   };
 }
 
-/** A company told by its form, «Ltd», «GmbH», «S.L.»: the two names are then not swapped. */
-export const namesCompany = (value: string): boolean => COMPANY.test(value);
+/** A period written in a way not read here, «2015 to 2019 (4 years)». */
+const RANGE = /(?:19|20)\d{2}\s*(?:—|–|-|\bto\b)\s*(?:\p{L}+\s+)?(?:(?:19|20)\d{2}|present)/iu;
+
+const unreadPeriod = (line: string): boolean =>
+  !BULLET.test(line) && line.length <= 80 && !PERIOD.test(line.trim()) && RANGE.test(line);
+
+/** A company told by its form, «Ltd», «GmbH», «S.L.», so the two names are not swapped. */
+const allNameCompany = (jobs: readonly BuilderJob[]) =>
+  jobs.every((job) => job.role && COMPANY.test(job.company));
+
+/**
+ * False when two places may have run into one, or when the names stand under the
+ * dates and nothing tells which one is the company: the person has to check.
+ */
+export function readsSurely(section: readonly string[], jobs: readonly BuilderJob[]): boolean {
+  const lines = section.flatMap(periodLines);
+  if (lines.some(unreadPeriod)) return false;
+  const datesFirst = PERIOD.test(lines.find((line) => line.trim())?.trim() ?? '');
+  return !datesFirst || allNameCompany(jobs);
+}
+
+/** The shared parser is left only when every place is certain here. */
+export const readsWithCompanies = (
+  section: readonly string[],
+  jobs: readonly BuilderJob[],
+): boolean => allNameCompany(jobs) && readsSurely(section, jobs);
 
 /** Study rows, only when every line of the section is one; otherwise the parser reads them. */
 export function readEducation(lines: readonly string[]): BuilderEducation[] | null {
