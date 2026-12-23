@@ -2247,7 +2247,6 @@ msgstr "rollback automático por alertas, um cluster de backup, uso de recursos 
 
 #. js-lingui-explicit-id
 #: server/billing/tariffQuotas.ts:68
-#: src/features/b640/account/tariffGrid.ts:65
 #: src/features/b640/platforms/AppWorks.tsx:8
 #: src/features/b640/responses/AutomationBar.tsx:73
 #: src/features/b640/responses/AutomationBar.tsx:89
@@ -2625,9 +2624,9 @@ msgid "без лимита"
 msgstr "sem limite"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:140
-msgid "Без лимитов и автоотклики (скоро)"
-msgstr "Sem limites, mais candidatura automática (em breve)"
+#: src/features/b640/account/tariffGrid.ts:139
+msgid "Без лимитов на отклики и тренировки"
+msgstr "Candidaturas e treinos de entrevista sem limite"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:475
@@ -3569,7 +3568,7 @@ msgid "Вакансии нужных компаний"
 msgstr "Vagas em empresas-alvo"
 
 #. js-lingui-explicit-id
-#: src/features/site/salaryCalculatorData.ts:69
+#: src/features/site/salaryCalculatorData.ts:70
 msgid "Вакансии от нужной суммы"
 msgstr "Vagas a partir deste valor"
 
@@ -4485,7 +4484,7 @@ msgid "вилка по {count, plural, one {# вакансии} few {# вака�
 msgstr "faixa baseada em {count, plural, one {# vaga} other {# vagas}} com salário informado"
 
 #. js-lingui-explicit-id
-#: src/features/site/salaryCalculatorData.ts:55
+#: src/features/site/salaryCalculatorData.ts:56
 msgid "Вилки из вакансий по городам, с выборкой и датой."
 msgstr "Faixas salariais das vagas por cidade, com amostra e data."
 
@@ -5954,7 +5953,7 @@ msgid "Германия"
 msgstr "Alemanha"
 
 #. js-lingui-explicit-id
-#: src/features/site/salaryCalculatorData.ts:59
+#: src/features/site/salaryCalculatorData.ts:60
 #: src/features/site/salaryCalculatorHome.ts:121
 msgid "Германия: сколько остаётся на руки"
 msgstr "Alemanha: quanto sobra líquido"
@@ -5994,7 +5993,7 @@ msgstr "Sugerido pelo mercado: {vacancies} com este título nas funções em que
 
 #. js-lingui-explicit-id
 #: server/vacancies/catalogListingHtml.ts:74
-#: src/features/site/salaryCalculatorData.ts:119
+#: src/features/site/salaryCalculatorData.ts:120
 #: src/features/site/ToolCrumbs.tsx:29
 msgid "Главная"
 msgstr "Início"
@@ -6621,7 +6620,7 @@ msgid "Действия: {title}"
 msgstr "Ações: {title}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:169
+#: src/features/b640/account/tariffGrid.ts:168
 msgid "Действует до {until}."
 msgstr "Ativo até {until}."
 
@@ -6756,7 +6755,7 @@ msgid "диагностика, приоритеты, роли и зоны отв
 msgstr "um diagnóstico, prioridades, papéis e responsabilidades, um plano por etapas"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:148
+#: src/features/b640/account/tariffGrid.ts:147
 msgid "Диалог — один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса."
 msgstr "Uma conversa é um diálogo com o coach de IA. Ela dura até você iniciar outra, mudar de seção ou ficar meia hora sem escrever."
 
@@ -7812,7 +7811,7 @@ msgid "есть"
 msgstr "coberto"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:81
+#: src/features/b640/account/tariffGrid.ts:80
 msgid "plan.included"
 msgstr "incluído"
 
@@ -8819,7 +8818,7 @@ msgid "Задайте город, формат и деньги"
 msgstr "Defina sua cidade, formato de trabalho e salário"
 
 #. js-lingui-explicit-id
-#: src/features/site/salaryCalculatorData.ts:70
+#: src/features/site/salaryCalculatorData.ts:71
 msgid "Задайте зарплату на руки, и OpenQareer покажет вакансии, где столько платят."
 msgstr "Informe o salário líquido e o OpenQareer mostrará vagas que pagam esse valor."
 
@@ -9590,7 +9589,7 @@ msgid "зарплаты"
 msgstr "salários"
 
 #. js-lingui-explicit-id
-#: src/features/site/salaryCalculatorData.ts:111
+#: src/features/site/salaryCalculatorData.ts:112
 msgid "Зарплаты"
 msgstr "Salários"
 
@@ -9613,7 +9612,7 @@ msgstr "Salários por cidade"
 #: server/vacancies/catalogListingHtml.ts:175
 #: shared/publicSiteChrome.ts:155
 #: shared/publicSiteChrome.ts:232
-#: src/features/site/salaryCalculatorData.ts:54
+#: src/features/site/salaryCalculatorData.ts:55
 msgid "Зарплаты по профессиям"
 msgstr "Salários por profissão"
 
@@ -11459,18 +11458,18 @@ msgstr "Kaliningrado"
 #. js-lingui-explicit-id
 #: shared/publicSiteChrome.ts:154
 #: shared/publicSiteChrome.ts:231
-#: src/features/site/salaryCalculatorData.ts:124
+#: src/features/site/salaryCalculatorData.ts:125
 #: src/features/site/SalaryCalculatorPage.tsx:747
 msgid "Калькулятор зарплаты на руки"
 msgstr "Calculadora de salário líquido"
 
 #. js-lingui-explicit-id
-#: src/features/site/salaryCalculatorData.ts:9
+#: src/features/site/salaryCalculatorData.ts:10
 msgid "Калькулятор зарплаты на руки и НДФЛ 2026 | OpenQareer"
 msgstr "Calculadora de salário líquido 2026 | OpenQareer"
 
 #. js-lingui-explicit-id
-#: src/features/site/salaryCalculatorData.ts:8
+#: src/features/site/salaryCalculatorData.ts:9
 msgid "Калькулятор зарплаты на руки после вычета налогов"
 msgstr "Calculadora de salário líquido após impostos"
 
@@ -12075,7 +12074,7 @@ msgid "Конструктор резюме"
 msgstr "Criador de currículo"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:66
+#: src/features/b640/account/tariffGrid.ts:65
 msgid "Консультант"
 msgstr "Coach de IA"
 
@@ -12286,7 +12285,7 @@ msgid "Куда отправить"
 msgstr "Para onde enviar"
 
 #. js-lingui-explicit-id
-#: src/features/site/salaryCalculatorData.ts:64
+#: src/features/site/salaryCalculatorData.ts:65
 msgid "Куда переехать работать"
 msgstr "Para onde se mudar a trabalho"
 
@@ -13977,7 +13976,7 @@ msgid "Настройки уведомлений"
 msgstr "Configurações de notificações"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:119
+#: src/features/b640/account/tariffGrid.ts:118
 msgid "Находит вакансии по одной роли"
 msgstr "Encontra vagas para um cargo"
 
@@ -15948,7 +15947,7 @@ msgid "answer.no"
 msgstr "não"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:82
+#: src/features/b640/account/tariffGrid.ts:81
 msgid "plan.notIncluded"
 msgstr "não"
 
@@ -17982,6 +17981,11 @@ msgstr "Candidatura para {company}"
 #: src/features/b640/responses/useResponseActions.ts:30
 msgid "Отклик в архиве"
 msgstr "Candidatura arquivada"
+
+#. js-lingui-explicit-id
+#: src/features/b640/account/tariffGrid.ts:52
+msgid "Отклик в одно нажатие в приложении для Mac и Windows"
+msgstr "Candidatura com um clique no app para Mac e Windows"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/useResponseActions.ts:142
@@ -20972,7 +20976,7 @@ msgid "Подбираем роли по вашему опыту"
 msgstr "Procurando cargos que combinam com sua experiência"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:126
+#: src/features/b640/account/tariffGrid.ts:125
 msgid "Подбирает по трём ролям, готовит отклики, тренирует интервью"
 msgstr "Seleciona vagas para três cargos, prepara candidaturas e conduz treinos de entrevista"
 
@@ -23953,7 +23957,7 @@ msgid "продвинутый"
 msgstr "avançado"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:167
+#: src/features/b640/account/tariffGrid.ts:166
 msgid "Продлится {next}, {price}."
 msgstr "Renova em {next}, {price}."
 
@@ -24360,7 +24364,7 @@ msgid "Пункты не раскрыты"
 msgstr "Nenhum ponto abordado"
 
 #. js-lingui-explicit-id
-#: src/features/site/salaryCalculatorData.ts:65
+#: src/features/site/salaryCalculatorData.ts:66
 msgid "Пути переезда, которые открыты вам, с требованиями и зарплатой после налогов."
 msgstr "Os caminhos de mudança abertos a você, com requisitos e salário líquido."
 
@@ -24455,7 +24459,7 @@ msgstr "Funciona no app"
 
 #. js-lingui-explicit-id
 #: src/features/b640/account/billingModel.ts:28
-#: src/features/b640/account/tariffGrid.ts:133
+#: src/features/b640/account/tariffGrid.ts:132
 msgid "Работает по всем ролям, больше откликов и тренировок"
 msgstr "Cobre todos os cargos, com mais candidaturas e treinos"
 
@@ -25021,12 +25025,12 @@ msgid "Расчёт зарплаты на руки в {count, plural, one {# с�
 msgstr "Cálculo de salário líquido em {count, plural, one {# país} other {# países}}. O imposto de renda russo por mês e mais {rest, plural, one {# país} other {# países}} com as alíquotas de 2026. Escolhendo um país para trabalhar?"
 
 #. js-lingui-explicit-id
-#: src/features/site/salaryCalculatorData.ts:16
+#: src/features/site/salaryCalculatorData.ts:17
 msgid "Расчёт зарплаты на руки после вычета налогов в {count, plural, one {# стране} other {# странах}} по ставкам 2026 года. Личный бюджет расходов и сравнение двух стран."
 msgstr "Salário líquido após impostos em {count, plural, one {# país} other {# países}} com as alíquotas de 2026. Orçamento de despesas e comparação de dois países."
 
 #. js-lingui-explicit-id
-#: src/features/site/salaryCalculatorData.ts:12
+#: src/features/site/salaryCalculatorData.ts:13
 msgid "Расчёт зарплаты на руки после вычета налогов. НДФЛ 2026 по месяцам и ещё {count, plural, one {# страна} few {# страны} many {# стран} other {# страны}}. Личный бюджет расходов и сравнение двух стран."
 msgstr "Salário líquido após impostos. Imposto de renda russo de 2026 por mês e mais {count, plural, one {# país} other {# países}}. Orçamento de despesas e comparação de dois países."
 
@@ -26830,7 +26834,7 @@ msgid "Сколько лет опыта: {skill}?"
 msgstr "Quantos anos de experiência você tem com {skill}?"
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:145
+#: src/features/b640/account/tariffGrid.ts:144
 msgid "Сколько откликов на подходящие роли OpenQareer берёт на себя"
 msgstr "Quantas candidaturas a cargos compatíveis o OpenQareer assume"
 
@@ -26957,11 +26961,6 @@ msgstr "Copiar: {label}"
 #: src/features/b640/vacancies/card/desktop/fitModel.ts:76
 msgid "Скорее не стоит"
 msgstr "Provavelmente não vale a pena se candidatar"
-
-#. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:52
-msgid "скоро"
-msgstr "em breve"
 
 #. js-lingui-explicit-id
 #: server/data/notificationPolicy.ts:80
@@ -28968,7 +28967,7 @@ msgid "Та же роль в других местах"
 msgstr "O mesmo cargo em outros lugares"
 
 #. js-lingui-explicit-id
-#: src/features/site/salaryCalculatorData.ts:60
+#: src/features/site/salaryCalculatorData.ts:61
 msgid "Таблица от 2 000 до 10 000 € в месяц и порог Blue Card."
 msgstr "Tabela de € 2.000 a € 10.000 por mês e o limite do Blue Card."
 
@@ -29112,7 +29111,7 @@ msgstr "Planos"
 #: src/features/b640/vacancies/card/desktop/Quota.tsx:38
 #: src/features/b640/vacancies/card/quotaModel.ts:25
 #: src/features/site/AuthSiteFrame.tsx:83
-#: src/features/site/salaryCalculatorData.ts:40
+#: src/features/site/salaryCalculatorData.ts:41
 msgid "Тарифы"
 msgstr "Planos"
 
@@ -29567,7 +29566,7 @@ msgid "Тренировка уже изменилась. Обновите экр
 msgstr "O treino mudou. Atualize a tela."
 
 #. js-lingui-explicit-id
-#: src/features/b640/account/tariffGrid.ts:67
+#: src/features/b640/account/tariffGrid.ts:66
 msgid "Тренировки"
 msgstr "Treinos"
 
@@ -30862,7 +30861,7 @@ msgstr "Habr Career"
 
 #. js-lingui-explicit-id
 #: server/vacancies/catalogListingHtml.ts:87
-#: src/features/site/ToolCrumbs.tsx:36
+#: src/features/site/ToolCrumbs.tsx:37
 msgid "Хлебные крошки"
 msgstr "Caminho de navegação"
 
@@ -31530,7 +31529,7 @@ msgid "Что видно"
 msgstr "O que está visível"
 
 #. js-lingui-explicit-id
-#: src/features/site/salaryCalculatorData.ts:41
+#: src/features/site/salaryCalculatorData.ts:42
 msgid "Что входит бесплатно и что добавляют платные тарифы."
 msgstr "O que é grátis e o que os planos pagos acrescentam."
 
