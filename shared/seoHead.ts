@@ -21,8 +21,12 @@ export type LocalizedOgImageName =
 /** Raised with every redraw (`OG_VERSION` in scripts/og/content.mjs): messengers cache by address. */
 const OG_IMAGE_VERSION = 'v3';
 
+/** B874: `TRANSLATED_HOME_VERSION` there, the home pictures of the other languages. */
+const TRANSLATED_HOME_VERSION = 'v4';
+
 export function ogImageUrl(name: OgImageName | LocalizedOgImageName): string {
-  return `${SITE_ORIGIN}/og/${name}-${OG_IMAGE_VERSION}.png`;
+  const version = /.-home$/u.test(name) ? TRANSLATED_HOME_VERSION : OG_IMAGE_VERSION;
+  return `${SITE_ORIGIN}/og/${name}-${version}.png`;
 }
 
 /** Fills the tag, or adds it to `<head>` when the page has none. */

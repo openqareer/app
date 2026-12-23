@@ -7,14 +7,23 @@
 /** Raise it with every redraw: messengers cache a picture by its address. */
 export const OG_VERSION = 'v3';
 
-const home = (title, meta, summary, facts) => ({
-  kind: 'fit',
-  title,
-  meta,
-  figure: '86',
-  unit: '%',
-  summary,
-  facts: facts.map((text, index) => [text, index < 2]),
+/** B874: the home pictures of the other languages were redrawn alone, so only they moved on. */
+export const TRANSLATED_HOME_VERSION = 'v4';
+
+const home = (heading, caption, title, meta, figure, facts) => ({
+  heading,
+  caption,
+  size: 54,
+  version: TRANSLATED_HOME_VERSION,
+  card: {
+    kind: 'fit',
+    title,
+    meta,
+    figure,
+    size: 72,
+    summary: '',
+    facts: facts.map((text) => [text, true]),
+  },
 });
 const questions = (...rows) => ({ kind: 'list', narrow: true, rows: rows.map((row) => [row]) });
 const plans = (title, meta, unlimited) => ({
@@ -164,15 +173,14 @@ const RUSSIAN = {
 
 const TRANSLATED = {
   en: {
-    home: {
-      heading: ['Pick the role.', 'We prepare the rest'],
-      size: 84,
-      card: home('Project Manager', 'London · Hybrid', 'You have 6 of 7 requirements', [
-        'Project management',
-        'Budget and deadlines',
-        'Logistics experience',
-      ]),
-    },
+    home: home(
+      ['Apply to a job', 'in one click'],
+      'AI prepared the resume, the letter and the form answers. One click, and the application is sent',
+      'Project Manager',
+      'London · Hybrid',
+      'Application<br>ready',
+      ['Resume tailored to the job', 'Cover letter', 'Form answers'],
+    ),
     'interview-questions': {
       heading: ['Interview questions', 'and answers by profession'],
       size: 62,
@@ -206,16 +214,14 @@ const TRANSLATED = {
     },
   },
   de: {
-    home: {
-      heading: ['Wählen Sie<br>die Rolle.', 'Den Rest bereiten wir vor'],
-      size: 70,
-      card: home(
-        'Projektleitung',
-        'Berlin · Hybrid',
-        '6 von 7 Anforderungen in Ihrer Erfahrung vorhanden',
-        ['Projektmanagement', 'Budget und Termine', 'Erfahrung in Logistik'],
-      ),
-    },
+    home: home(
+      ['Bewerben Sie sich', 'mit einem Klick'],
+      'Die KI hat Lebenslauf, Anschreiben und Formularantworten erstellt. Ein Klick, und die Bewerbung ist raus',
+      'Projektleitung',
+      'Berlin · Hybrid',
+      'Bewerbung<br>fertig',
+      ['Passender Lebenslauf', 'Anschreiben', 'Antworten im Formular'],
+    ),
     'interview-questions': {
       heading: ['Fragen im<br>Vorstellungsgespräch', 'und Antworten nach Beruf'],
       size: 54,
@@ -249,16 +255,14 @@ const TRANSLATED = {
     },
   },
   es: {
-    home: {
-      heading: ['Elige el puesto.', 'Nosotros preparamos el resto'],
-      size: 74,
-      card: home(
-        'Responsable de proyectos',
-        'Madrid · Híbrido',
-        'Tu experiencia cubre 6 de 7 requisitos',
-        ['Gestión de proyectos', 'Presupuesto y plazos', 'Experiencia en logística'],
-      ),
-    },
+    home: home(
+      ['Postúlate a un empleo', 'con un clic'],
+      'La IA preparó el currículum, la carta y las respuestas del formulario. Un clic y la candidatura se envía',
+      'Jefe de proyectos',
+      'Madrid · Híbrido',
+      'Candidatura<br>lista',
+      ['Currículum para la oferta', 'Carta de presentación', 'Respuestas del formulario'],
+    ),
     'interview-questions': {
       heading: ['Preguntas de entrevista', 'y respuestas por profesión'],
       size: 62,
@@ -292,16 +296,14 @@ const TRANSLATED = {
     },
   },
   'pt-br': {
-    home: {
-      heading: ['Escolha o cargo.', 'Nós preparamos o resto'],
-      size: 74,
-      card: home(
-        'Gerente de projetos',
-        'São Paulo · Híbrido',
-        'Sua experiência cobre 6 de 7 requisitos',
-        ['Gestão de projetos', 'Orçamento e prazos', 'Experiência em logística'],
-      ),
-    },
+    home: home(
+      ['Candidate-se à vaga', 'com um clique'],
+      'A IA preparou o currículo, a carta e as respostas do formulário. Um clique e a candidatura foi enviada',
+      'Gerente de projetos',
+      'São Paulo · Híbrido',
+      'Candidatura<br>pronta',
+      ['Currículo para a vaga', 'Carta de apresentação', 'Respostas do formulário'],
+    ),
     'interview-questions': {
       heading: ['Perguntas de entrevista', 'e respostas por profissão'],
       size: 62,
@@ -335,15 +337,14 @@ const TRANSLATED = {
     },
   },
   fr: {
-    home: {
-      heading: ['Choisissez le poste.', 'Nous préparons le reste'],
-      size: 74,
-      card: home('Chef de projet', 'Paris · Hybride', 'Votre expérience couvre 6 exigences sur 7', [
-        'Gestion de projet',
-        'Budget et délais',
-        'Expérience en logistique',
-      ]),
-    },
+    home: home(
+      ['Postulez à une offre', 'en un clic'],
+      'L’IA a préparé le CV, la lettre et les réponses au questionnaire. Un clic, et la candidature part',
+      'Chef de projet',
+      'Paris · Hybride',
+      'Candidature<br>prête',
+      ['CV adapté à l’offre', 'Lettre de motivation', 'Réponses au questionnaire'],
+    ),
     'interview-questions': {
       heading: ['Questions d’entretien', 'et réponses par métier'],
       size: 62,

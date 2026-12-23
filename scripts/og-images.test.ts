@@ -69,9 +69,10 @@ describe('B914: share pictures', () => {
   });
 
   it('every drawn picture is under 300 KB and carries the version pages ask for', () => {
-    for (const { name } of OG_PICTURES) {
-      const path = `public/og/${name}-${OG_VERSION}.png`;
+    for (const { name, version = OG_VERSION } of OG_PICTURES) {
+      const path = `public/og/${name}-${version}.png`;
       expect(statSync(path).size, path).toBeLessThan(MAX_BYTES);
+      expect(ogImageUrl(name), name).toContain(`/og/${name}-${version}.png`);
     }
     expect(ogImageUrl('home')).toContain(`-${OG_VERSION}.png`);
   });

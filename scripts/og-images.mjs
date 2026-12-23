@@ -1,11 +1,12 @@
 /**
  * B914: 1200x630 share pictures of the public pages, variant A.
- * Run: node scripts/og-images.mjs [sheet.png]  (writes public/og/<name>-<version>.png,
- * commit them; the optional argument is one sheet with every picture for review).
+ * Run: node scripts/og-images.mjs [sheet.png] [name ...]  (writes public/og/<name>-<version>.png,
+ * commit them; `sheet.png` is one sheet with the drawn pictures for review, names limit the run).
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { OG_PICTURES, OG_VERSION } from './og/content.mjs';
+import { toPalettePng } from './og/palette.mjs';
 import { HEIGHT, pictureHtml, WIDTH } from './og/template.mjs';
 
 const OUTPUT = new URL('../public/og/', import.meta.url);
@@ -54,7 +55,8 @@ try {
   const context = await browser.newContext({ viewport: { width: WIDTH, height: HEIGHT } });
   const tab = await context.newPage();
   const files = [];
-  for (const picture of OG_PICTURES) {
+  const [sheet, ...names] = process.argv.slice(2);
+  for (const picture of OG_PICTURES.filter(({ name }) => !names.length || names.includes(name))) {
     await tab.setContent(pictureHtml(picture));
     await tab.evaluate(() => document.fonts.ready);
     const problems = await tab.evaluate(overflowingText);
@@ -62,11 +64,10 @@ try {
       process.exitCode = 1;
       process.stderr.write(`${picture.name}: ${problems.join(' | ')}\n`);
     }
-    const png = await tab.screenshot({ type: 'png' });
-    await writeFile(new URL(`${picture.name}-${OG_VERSION}.png`, OUTPUT), png);
+    const png = toPalettePng(await tab.screenshot({ type: 'png' }));
+    await writeFile(new URL(`${picture.name}-${picture.version ?? OG_VERSION}.png`, OUTPUT), png);
     files.push({ name: picture.name, png });
   }
-  const sheet = process.argv[2];
   if (sheet) await writeSheet(tab, files, sheet);
 } finally {
   await browser.close();
