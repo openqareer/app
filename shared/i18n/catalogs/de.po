@@ -806,7 +806,7 @@ msgid "{head} и {last}"
 msgstr "{head} und {last}"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:633
+#: server/vacancies/vacancyCatalogPage.ts:636
 msgid "{heading} — страница {page} · OpenQareer"
 msgstr "{heading} — Seite {page} · OpenQareer"
 
@@ -1221,12 +1221,12 @@ msgid "{result} · проверено {checked}"
 msgstr "{result} · geprüft {checked}"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:604
+#: server/vacancies/vacancyCatalogPage.ts:607
 msgid "{role} — вакансии, {place}"
 msgstr "{role}: Stellen in {place}"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:603
+#: server/vacancies/vacancyCatalogPage.ts:606
 msgid "{role} — удалённые вакансии"
 msgstr "{role}: Remote-Stellen"
 
@@ -1357,7 +1357,7 @@ msgid "{time} по Москве"
 msgstr "{time} Moskauer Zeit"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:579
+#: server/vacancies/vacancyCatalogDocument.ts:580
 msgid "{title} — {employer}, вакансия в архиве · OpenQareer"
 msgstr "{title} — {employer}, archivierte Stelle · OpenQareer"
 
@@ -2814,7 +2814,7 @@ msgid "в архиве"
 msgstr "archiviert"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:556
+#: server/vacancies/vacancyCatalogDocument.ts:557
 #: src/features/b640/companies/format.ts:58
 #: src/features/b640/responses/model/responseList.ts:249
 msgid "В архиве"
@@ -2826,7 +2826,7 @@ msgid "В архиве найден снимок от {date}."
 msgstr "Das Archiv enthält eine Kopie vom {date}."
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:499
+#: server/vacancies/vacancyCatalogDocument.ts:500
 msgid "В архиве с"
 msgstr "Archiviert seit"
 
@@ -3361,9 +3361,9 @@ msgstr "Gewicht, %: {name}"
 #. js-lingui-explicit-id
 #: server/vacancies/catalogListingHtml.ts:80
 #: server/vacancies/catalogListingHtml.ts:82
-#: server/vacancies/vacancyCatalogDocument.ts:448
-#: server/vacancies/vacancyCatalogDocument.ts:554
-#: server/vacancies/vacancyCatalogPage.ts:255
+#: server/vacancies/vacancyCatalogDocument.ts:449
+#: server/vacancies/vacancyCatalogDocument.ts:555
+#: server/vacancies/vacancyCatalogPage.ts:258
 #: shared/publicSiteChrome.ts:117
 #: shared/publicSiteChrome.ts:218
 #: src/features/b640/account/billingModel.ts:34
@@ -3386,12 +3386,12 @@ msgid "Вакансии"
 msgstr "Stellen"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:608
+#: server/vacancies/vacancyCatalogPage.ts:611
 msgid "Вакансии — {place}"
 msgstr "Stellen in {place}"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:300
+#: server/vacancies/vacancyCatalogPage.ts:303
 msgid "Вакансии — страница {page} · OpenQareer"
 msgstr "Stellen — Seite {page} · OpenQareer"
 
@@ -3406,12 +3406,12 @@ msgid "Вакансии {role} в {place}"
 msgstr "{role}: Stellen in {place}"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:321
+#: server/vacancies/vacancyCatalogPage.ts:324
 msgid "Вакансии в OpenQareer"
 msgstr "Stellen bei OpenQareer"
 
 #. js-lingui-explicit-id
-#: server/routes/vacancyCatalogLanguageRoutes.ts:209
+#: server/routes/vacancyCatalogLanguageRoutes.ts:244
 msgid "Вакансии в городах: {cities}. С сайтов работодателей и открытых площадок, у каждой источник, дата и ссылка на отклик."
 msgstr "Stellen an diesen Orten: {cities}. Von Arbeitgeber-Websites und öffentlichen Jobportalen, jede mit Quelle, Datum und Bewerbungslink."
 
@@ -3499,7 +3499,7 @@ msgid "Вакансии с прямых досок компаний без ду�
 msgstr "Stellen von den Karriereseiten der Unternehmen in einer Liste, ein Lebenslauf für jede Stelle aus Ihren Fakten, Bewerbungen und Interviewtraining."
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:599
+#: server/vacancies/vacancyCatalogPage.ts:602
 #: shared/publicSiteChrome.ts:222
 msgid "Вакансии с релокацией"
 msgstr "Stellen mit Umzugshilfe"
@@ -3556,7 +3556,7 @@ msgid "Вакансия в LinkedIn закрыта и больше не прин
 msgstr "Diese Stelle auf LinkedIn ist geschlossen und nimmt keine Bewerbungen mehr an"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:572
+#: server/vacancies/vacancyCatalogDocument.ts:573
 msgid "Вакансия в архиве: {title}, {employer}, {place}."
 msgstr "Archivierte Stelle: {title}, {employer}, {place}."
 
@@ -4251,7 +4251,7 @@ msgid "Вес в сумме — {sum} %, нужно 100 %."
 msgstr "Die Gewichte ergeben zusammen {sum} %. Es müssen 100 % sein."
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:523
+#: server/vacancies/vacancyCatalogDocument.ts:524
 msgid "весь каталог"
 msgstr "alle Stellen"
 
@@ -4824,7 +4824,7 @@ msgid "Все отклики"
 msgstr "Alle Bewerbungen"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:514
+#: server/vacancies/vacancyCatalogDocument.ts:515
 msgid "Все открытые вакансии этой роли и города"
 msgstr "Alle offenen Stellen dieser Rolle und Stadt"
 
@@ -5687,7 +5687,7 @@ msgstr "gehoben"
 
 #. js-lingui-explicit-id
 #: server/vacancies/vacancyCatalogDocument.ts:362
-#: server/vacancies/vacancyCatalogDocument.ts:497
+#: server/vacancies/vacancyCatalogDocument.ts:498
 #: src/features/b640/footprint/FindingScreen.tsx:38
 #: src/features/b640/profile/profileAsideModel.ts:35
 #: src/features/b640/vacancies/list/WideFiltersBar.tsx:78
@@ -9281,7 +9281,7 @@ msgstr "Registrieren"
 #: server/vacancies/catalogListingJobs.ts:125
 #: server/vacancies/catalogListingJobs.ts:136
 #: server/vacancies/vacancyCatalogDocument.ts:360
-#: server/vacancies/vacancyCatalogDocument.ts:495
+#: server/vacancies/vacancyCatalogDocument.ts:496
 msgid "Зарплата"
 msgstr "Gehalt"
 
@@ -11214,7 +11214,7 @@ msgid "Каталог вакансий"
 msgstr "Stellenbörse"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:304
+#: server/vacancies/vacancyCatalogPage.ts:307
 msgid "Каталог вакансий OpenQareer: сейчас в нём нет ни одной записи с публичным адресом."
 msgstr "OpenQareer Stellenkatalog: Zurzeit sind keine Stellen verfügbar."
 
@@ -15640,12 +15640,12 @@ msgid "Ниже"
 msgstr "Nach unten"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:550
+#: server/vacancies/vacancyCatalogDocument.ts:551
 msgid "Ниже открытые вакансии в том же городе."
 msgstr "Unten finden Sie offene Stellen in derselben Stadt."
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:550
+#: server/vacancies/vacancyCatalogDocument.ts:551
 msgid "Ниже открытые вакансии той же роли в том же городе."
 msgstr "Unten finden Sie offene Stellen für dieselbe Rolle in derselben Stadt."
 
@@ -16146,7 +16146,7 @@ msgstr "New York"
 
 #. js-lingui-explicit-id
 #: server/vacancies/vacancyCatalogDocument.ts:359
-#: server/vacancies/vacancyCatalogDocument.ts:494
+#: server/vacancies/vacancyCatalogDocument.ts:495
 msgid "О вакансии"
 msgstr "Über die Stelle"
 
@@ -16680,7 +16680,7 @@ msgid "Она встанет в резюме после «Применить»."
 msgstr "Sie wird nach „Anwenden“ in den Lebenslauf übernommen."
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:561
+#: server/vacancies/vacancyCatalogDocument.ts:562
 msgid "Описание вакансии"
 msgstr "Stellenbeschreibung"
 
@@ -16754,7 +16754,7 @@ msgstr "veröffentlicht"
 
 #. js-lingui-explicit-id
 #: server/vacancies/vacancyCatalogDocument.ts:363
-#: server/vacancies/vacancyCatalogDocument.ts:498
+#: server/vacancies/vacancyCatalogDocument.ts:499
 #: src/features/b640/vacancies/list/WideSheetBody.tsx:327
 msgid "Опубликована"
 msgstr "Veröffentlicht"
@@ -17493,7 +17493,7 @@ msgid "Отклик ещё не отправлен."
 msgstr "Die Bewerbung wurde noch nicht gesendet."
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:501
+#: server/vacancies/vacancyCatalogDocument.ts:502
 msgid "Отклик закрыт"
 msgstr "Bewerbung geschlossen"
 
@@ -17820,7 +17820,7 @@ msgid "Откликнуться напрямую"
 msgstr "Direkt bewerben"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:576
+#: server/vacancies/vacancyCatalogDocument.ts:577
 msgid "Откликнуться уже нельзя, рядом открытые вакансии той же роли."
 msgstr "Eine Bewerbung ist nicht mehr möglich; daneben finden Sie offene Stellen derselben Rolle."
 
@@ -17942,7 +17942,7 @@ msgid "Открытая страница найдена по нику."
 msgstr "Öffentliche Seite über den Nutzernamen gefunden."
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:519
+#: server/vacancies/vacancyCatalogDocument.ts:520
 msgid "Открытые вакансии в этом городе"
 msgstr "Offene Stellen in dieser Stadt"
 
@@ -21851,12 +21851,12 @@ msgid "Похожие есть в подборке."
 msgstr "Ähnliche finden Sie in Ihren Treffern."
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:518
+#: server/vacancies/vacancyCatalogDocument.ts:519
 msgid "Похожие открытые вакансии"
 msgstr "Ähnliche offene Stellen"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:522
+#: server/vacancies/vacancyCatalogDocument.ts:523
 msgid "Похожих открытых вакансий сейчас нет. Откройте {link}."
 msgstr "Zurzeit gibt es keine ähnlichen offenen Stellen. Sehen Sie sich {link} an."
 
@@ -23882,7 +23882,7 @@ msgid "Работа приложения"
 msgstr "Verhalten der App"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:617
+#: server/vacancies/vacancyCatalogPage.ts:620
 msgid "Работа с релокацией. {count}, где работодатель пишет о помощи с переездом."
 msgstr "Stellen mit Umzugshilfe. {count}, bei denen der Arbeitgeber Unterstützung beim Umzug nennt."
 
@@ -23939,12 +23939,12 @@ msgstr "Berufstätig, schaue mir ohne Eile Angebote an"
 
 #. js-lingui-explicit-id
 #: server/vacancies/vacancyCatalogDocument.ts:361
-#: server/vacancies/vacancyCatalogDocument.ts:496
+#: server/vacancies/vacancyCatalogDocument.ts:497
 msgid "Работодатель"
 msgstr "Arbeitgeber"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogDocument.ts:544
+#: server/vacancies/vacancyCatalogDocument.ts:545
 msgid "Работодатель закрыл вакансию {date}, откликнуться на неё уже нельзя."
 msgstr "Der Arbeitgeber hat die Stelle am {date} geschlossen; eine Bewerbung ist nicht mehr möglich."
 
@@ -25524,7 +25524,7 @@ msgid "с разбором сильного ответа и тем, что пр�
 msgstr "mit einer starken Musterantwort und dem, worauf der Arbeitgeber achtet."
 
 #. js-lingui-explicit-id
-#: server/routes/vacancyCatalogLanguageRoutes.ts:390
+#: server/routes/vacancyCatalogLanguageRoutes.ts:445
 msgid "С релокацией"
 msgstr "Mit Umzugshilfe"
 
@@ -25673,17 +25673,17 @@ msgstr "Aktualität der Data Marts für das Geschäft"
 
 #. js-lingui-explicit-id
 #: server/vacancies/catalogListingHtml.ts:220
-#: server/vacancies/vacancyCatalogPage.ts:297
+#: server/vacancies/vacancyCatalogPage.ts:300
 msgid "Свежие вакансии"
 msgstr "Aktuelle Stellen"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:301
+#: server/vacancies/vacancyCatalogPage.ts:304
 msgid "Свежие вакансии и удалённая работа · OpenQareer"
 msgstr "Aktuelle Stellen und Remote-Arbeit · OpenQareer"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:305
+#: server/vacancies/vacancyCatalogPage.ts:308
 msgid "Свежие вакансии и удалённая работа. {count} с сайтов работодателей и открытых площадок, у каждой источник, дата и ссылка на отклик."
 msgstr "Aktuelle Stellen und Remote-Arbeit. {count} von Arbeitgeber-Websites und öffentlichen Jobportalen, jeweils mit Quelle, Datum und Link zur Bewerbung."
 
@@ -28904,7 +28904,7 @@ msgid "У вас последняя версия"
 msgstr "Sie haben die neueste Version"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:612
+#: server/vacancies/vacancyCatalogPage.ts:615
 msgid "У каждой вакансии работодатель, источник и дата публикации. Отклик подаётся на сайте работодателя."
 msgstr "Jede Stelle nennt Arbeitgeber, Quelle und Veröffentlichungsdatum. Die Bewerbung erfolgt auf der Website des Arbeitgebers."
 
@@ -29154,7 +29154,7 @@ msgid "Удалённая работа"
 msgstr "Remote-Arbeit"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:607
+#: server/vacancies/vacancyCatalogPage.ts:610
 msgid "Удалённая работа и вакансии"
 msgstr "Remote-Arbeit und Stellen"
 
@@ -29164,7 +29164,7 @@ msgid "удалённая работа из страны"
 msgstr "Remote-Arbeit aus dem Land"
 
 #. js-lingui-explicit-id
-#: server/vacancies/vacancyCatalogPage.ts:623
+#: server/vacancies/vacancyCatalogPage.ts:626
 msgid "Удалённая работа: {count} на удалёнку. Отбор по должности и зарплате, отдельно вакансии без опыта. У каждой источник, дата и ссылка на отклик."
 msgstr "Remote-Arbeit: {count} zum Arbeiten von überall. Filtern Sie nach Position und Gehalt, jeweils mit Quelle, Datum und Link zur Bewerbung."
 
