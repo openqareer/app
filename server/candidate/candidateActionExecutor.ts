@@ -592,15 +592,18 @@ export const HH_DELIVERY_RECEIPT: DeliveryReceipt = {
   value: 'hh.ru подтвердил отправку отклика',
 };
 
+export const LINKEDIN_DELIVERY_RECEIPT: DeliveryReceipt = {
+  kind: 'auto_reply',
+  value: 'LinkedIn подтвердил отправку заявки',
+};
+
 /** Квитанция доставки для карточки: площадка подтвердила отправку, а не «пробовали». */
 function providerDeliveryReceipt(outcome: RunnerOutcome): DeliveryReceipt {
   if (outcome.confirmationUrl) return { kind: 'confirmation_url', value: outcome.confirmationUrl };
   const status = outcome.providerStatus ?? '';
   if (status.startsWith('hh')) return HH_DELIVERY_RECEIPT;
-  const value = status.startsWith('linkedin')
-    ? 'LinkedIn подтвердил отправку заявки'
-    : 'Площадка подтвердила отправку';
-  return { kind: 'auto_reply', value };
+  if (status.startsWith('linkedin')) return LINKEDIN_DELIVERY_RECEIPT;
+  return { kind: 'auto_reply', value: 'Площадка подтвердила отправку' };
 }
 
 function hasProviderConfirmation(action: CandidateActionItem, outcome: RunnerOutcome): boolean {
