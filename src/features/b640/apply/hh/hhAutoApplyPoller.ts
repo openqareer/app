@@ -11,7 +11,7 @@ import { invokeDesktopCommand, isTauriEnvironment } from '../../../../services/d
 import { CoachApiError } from '../../../coach/apiClient';
 import { logConnectorDiagnostic } from '../../../connections/connectorSession';
 import { claimAutoApply, mayAutoApply, sendAutoApplyResult } from '../data/autoApplyApi';
-import type { HhDesktopReport } from './hhDesktop';
+import type { HhAutoReport } from './hhAutoApplyTask';
 import { withHhWindow } from './hhWindowTurn';
 
 /** B922: шаг после отклика или занятого окна. Паузу между откликами держит сервер. */
@@ -19,6 +19,8 @@ export const AUTO_APPLY_STEP_MS = 60_000;
 export const AUTO_APPLY_IDLE_MS = 10 * 60_000;
 /** Сеть или сервер не ответили. */
 export const AUTO_APPLY_ERROR_MS = 2 * 60_000;
+/** Разрешение сервера живёт столько: Mac мог уснуть, пока ответ шёл. */
+export const AUTO_APPLY_PERMIT_MS = 60_000;
 /** Кандидату автоотклики не включены. */
 export const AUTO_APPLY_OFF_MS = 60 * 60_000;
 
@@ -35,7 +37,7 @@ export interface HhAutoApplyDriver {
   /** Свободно ли окно hh.ru: идущий отклик и входящего человека не перебивать. */
   free(): Promise<boolean>;
   /** `maySend` спрашивает сервер ещё раз, когда форма уже заполнена. */
-  send(task: HhAutoApplyTask, maySend: () => Promise<boolean>): Promise<HhDesktopReport>;
+  send(task: HhAutoApplyTask, maySend: () => Promise<boolean>): Promise<HhAutoReport>;
   sendLinkedin(task: LinkedinAutoApplyTask, maySend: () => Promise<boolean>): Promise<AutoApplyResult>;
 }
 
@@ -96,11 +98,13 @@ async function deliver(stored: StoredResult): Promise<void> {
   writeStored(null);
 }
 
-function resultOf(report: HhDesktopReport | null): AutoApplyResult {
+function resultOf(report: HhAutoReport | null): AutoApplyResult {
   if (!report || !HH_APPLY_OUTCOMES.includes(report.outcome)) return UNKNOWN;
-  if (report.outcome !== 'failed') return { outcome: report.outcome };
   const code = report.failureCode ?? '';
-  return FAILURE_CODE.test(code) ? { outcome: 'failed', failureCode: code } : UNKNOWN;
+  const isKnown = FAILURE_CODE.test(code);
+  if (report.outcome !== 'failed') return { outcome: report.outcome, ...(isKnown ? { failureCode: code } : {}) };
+  if (!isKnown) return UNKNOWN;
+  return { outcome: 'failed', failureCode: code, ...(report.submitted === false ? { submitted: false } : {}) };
 }
 
 /** Сбой команды: «hh_window_not_loaded: …» → код; остальное кандидату и серверу не нужно. */
@@ -111,7 +115,11 @@ function thrownResult(error: unknown): AutoApplyResult {
 }
 
 function sendTask(driver: HhAutoApplyDriver, task: AutoApplyTask, claimId: string | undefined): Promise<AutoApplyResult> {
-  const maySend = async () => claimId !== undefined && mayAutoApply(task.taskId, claimId);
+  const maySend = async () => {
+    if (claimId === undefined) return false;
+    const askedAt = Date.now();
+    return (await mayAutoApply(task.taskId, claimId)) && Date.now() - askedAt < AUTO_APPLY_PERMIT_MS;
+  };
   if (task.platform === 'hh') return driver.send(task, maySend).then(resultOf, thrownResult);
   // Отправка LinkedIn сама различает «не дошло» и «неизвестно»; её сбой — неизвестность.
   return driver.sendLinkedin(task, maySend).catch(() => UNKNOWN);

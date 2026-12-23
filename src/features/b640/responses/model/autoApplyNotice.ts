@@ -1,6 +1,7 @@
 import {
   AUTO_APPLY_NOT_SENT,
   AUTO_APPLY_UNANSWERED_OFFER,
+  AUTO_APPLY_WITHOUT_LETTER,
   type AutoApplyPlatform,
   type AutoApplyState,
   type AutoApplyStop,
@@ -101,6 +102,9 @@ function linkedinFailedText({ code, company }: AutoApplyStop): string {
 /** Остановка на одном отклике: точно не ушёл — причина, неизвестно — просим проверить на hh.ru. */
 function failedText({ code, company }: AutoApplyStop): string {
   const name = company ?? 'hh.ru';
+  if (code === AUTO_APPLY_WITHOUT_LETTER) {
+    return t('{company}: hh.ru принял отклик без письма, проверьте его на hh.ru', { company: name });
+  }
   switch (hhApplyStep(code)) {
     case 'questionnaire':
       return t('{company}: работодатель просит ответить на вопросы, отклик не отправлен', { company: name });

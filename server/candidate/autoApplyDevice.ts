@@ -1,4 +1,9 @@
-import type { AutoApplyClaim, AutoApplyPlatform, AutoApplyReport } from '../../shared/autoApply';
+import {
+  AUTO_APPLY_WITHOUT_LETTER,
+  type AutoApplyClaim,
+  type AutoApplyPlatform,
+  type AutoApplyReport,
+} from '../../shared/autoApply';
 import type { ApplicationStage } from '../../shared/applicationStage';
 import type { HhApplyOutcome } from '../../shared/hhCandidateSession';
 import {
@@ -17,7 +22,7 @@ import {
   type LaneStop,
   type LinkedinRest,
 } from './autoApplyLanes';
-import { platformStopOf, resumePlatform, stopPlatform } from './autoApplyStops';
+import { adoptSeriesStop, platformStopOf, resumePlatform, stopPlatform } from './autoApplyStops';
 import {
   CandidateAutomationDispatch,
   type AutoApplyDevice,
@@ -84,8 +89,9 @@ class QueueDevice implements AutoApplyDevice {
   ) {}
 
   openReceipt(candidateId: string): StoredActionReceipt | null {
-    const receipt = this.ports.actions.openReceipt(candidateId);
-    return receipt && this.ports.repository.getQueueItem(candidateId, receipt.id) ? receipt : null;
+    // Свои квитанции есть и у других действий: незакрытая чужая не прячет выданный отклик.
+    const isOurs = ({ id }: StoredActionReceipt) => this.ports.repository.getQueueItem(candidateId, id) !== null;
+    return this.ports.actions.openReceipts(candidateId).find(isOurs) ?? null;
   }
 
   closeStale(candidateId: string, receipt: StoredActionReceipt, now: Date): StoredActionReceipt | null {
@@ -271,6 +277,20 @@ function liftEndedPause({ repository, actions }: AutoApplyPorts, candidateId: st
   if (current?.active && current.reason === PAUSE_REASON) actions.setKillSwitch(scope, false, PAUSE_REASON);
 }
 
+/** Письмо, одобренное раньше, само не уходит: за это время изменились и вакансия, и планы кандидата. */
+export const AUTO_APPLY_APPROVAL_MS = 7 * 86_400_000;
+
+/** Что устарело к этому запросу: прежняя остановка всей серии и давние одобрения. */
+function refreshQueue({ repository, actions }: AutoApplyPorts, candidateId: string, now: Date): void {
+  adoptSeriesStop(actions, repository, candidateId, now);
+  repository.returnExpiredApprovals(
+    candidateId,
+    new Date(now.getTime() - AUTO_APPLY_APPROVAL_MS).toISOString(),
+    (itemId) => actions.getReceipt(candidateId, itemId) !== null,
+    now.toISOString(),
+  );
+}
+
 const NO_PLAN: AutoApplyPlan = { allowed: false, spend: () => false };
 
 interface ServiceContext {
@@ -306,8 +326,7 @@ function settleTask(
   const item = ports.repository.getQueueItem(candidateId, taskId);
   if (!item || !receipt) return false;
   const lane = lanes[receipt.platform];
-  // Окно hh.ru само не знает, ушёл ли отклик: там «не отправлено» решают только коды.
-  const settled = settledOutcome(outcome, failureCode ?? null, receipt.platform === 'linkedin' ? submitted : undefined);
+  const settled = settledOutcome(outcome, failureCode ?? null, submitted);
   if (settled.kind === 'delivered' && receipt.status === 'attempted') {
     return confirmLate(ports, lane, closing(), item, outcome, now);
   }
@@ -316,10 +335,15 @@ function settleTask(
   if (claimId !== undefined && claimId !== receipt.executedAt) return false;
   if (settled.kind === 'released' || settled.kind === 'dropped' || settled.kind === 'blocked') {
     if (receipt.platform === 'linkedin') holdLinkedin(ports, rest, candidateId, settled, now);
+    else if (settled.kind === 'blocked') stopPlatform(ports.actions, candidateId, 'hh', { code: settled.code, itemId: null });
     return giveBack(ports, lane, closing(), item, settled, now);
   }
   const closed = closeReceipt(ports, lanes, candidateId, receipt, settled, now, outcome);
   closing().settle(candidateId, closed, now);
+  // Отклик без письма не отменить: пусть кандидат увидит его раньше, чем уйдёт следующий.
+  if (settled.kind === 'delivered' && failureCode === AUTO_APPLY_WITHOUT_LETTER) {
+    stopPlatform(ports.actions, candidateId, receipt.platform, { code: failureCode, itemId: taskId });
+  }
   if (settled.kind === 'delivered' && item.applicationId) ports.markApplied(candidateId, item, now);
   return true;
 }
@@ -331,6 +355,7 @@ export function createAutoApplyService(ports: AutoApplyPorts): AutoApplyService 
   return {
     async claim(candidateId, now = new Date(), platforms = ['hh']) {
       liftEndedPause(ports, candidateId, now);
+      refreshQueue(ports, candidateId, now);
       const plan = await ports.plan(candidateId);
       const result = await dispatchWith(plan, platforms).runCandidate(candidateId, now);
       const item =
@@ -350,7 +375,10 @@ export function createAutoApplyService(ports: AutoApplyPorts): AutoApplyService 
       return dispatchWith(plan, [item.payload.platform]).maySendClaimed(candidateId, item, now);
     },
     settle: (candidateId, taskId, report, now = new Date()) => settleTask(context, candidateId, taskId, report, now),
-    closeAbandoned: (candidateId, now = new Date()) => closing().closeAbandoned(candidateId, now),
+    closeAbandoned(candidateId, now = new Date()) {
+      closing().closeAbandoned(candidateId, now);
+      refreshQueue(ports, candidateId, now);
+    },
   };
 }
 

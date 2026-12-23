@@ -28,6 +28,14 @@ describe('B922: строка под «Автооткликами»', () => {
     expect(autoApplyNotice(stop(code), true)).toMatchObject({ kind: 'stop', action });
   });
 
+  it('отклик без письма: просим проверить его', () => {
+    expect(autoApplyNotice(stop('sent_without_letter', 'Ромашка'), true)).toMatchObject({
+      action: 'continue',
+      applicationId: 'card-1',
+      text: 'Ромашка: hh.ru принял отклик без письма, проверьте его на hh.ru',
+    });
+  });
+
   it('неизвестный исход не выдаётся за «не отправлен»: просим проверить', () => {
     for (const code of ['no_confirmation', 'page_load_timeout', 'desktop_failed', 'hh_error']) {
       expect(autoApplyNotice(stop(code, 'Ромашка'), true)).toEqual({

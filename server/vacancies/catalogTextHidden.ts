@@ -314,10 +314,30 @@ export function prepareTextArrival(database: DatabaseSync) {
   };
 }
 
+/** Свежая карточка без строки текста ждёт отметки обслуживания не дольше этого. */
+const FRESH_BARE_MS = 30 * 60_000;
+
+/**
+ * Только что появившиеся карточки, в строке которых нет текста: пачка из источника приходит раньше,
+ * чем обслуживание ставит отметки, и несколько минут стояла наверху списков (hh, 22.12).
+ */
+function freshBare(database: DatabaseSync, ids: string): { id: string }[] {
+  if (!hasTable(database, 'catalog_first_seen')) return [];
+  return database
+    .prepare(
+      // `+` не даёт идти по индексу даты: нужны только заданные id.
+      `SELECT f.cluster_id AS id FROM catalog_first_seen f
+         JOIN catalog_entries e ON e.cluster_id = f.cluster_id
+        WHERE f.cluster_id IN (SELECT value FROM json_each(?)) AND +f.first_seen_ms > ?
+          AND e.summary = ''`,
+    )
+    .all(ids, Date.now() - FRESH_BARE_MS) as { id: string }[];
+}
+
 /**
  * B891: кого ставить в конец списка: «текста нет» или только выдержка. Только каталог: запрос страницы
  * пула не читает. Отметки ведут обход каталога и шаг первых окон; нет отметки — карточка остаётся на
- * своём месте по дате.
+ * своём месте по дате, кроме свежей без строки текста (`freshBare`).
  */
 export function readCatalogTextMarks(
   database: DatabaseSync,
@@ -335,5 +355,5 @@ export function readCatalogTextMarks(
           )
           .all(ids) as { id: string }[],
     );
-  return new Set(rows.map((row) => row.id));
+  return new Set([...rows, ...freshBare(database, ids)].map((row) => row.id));
 }

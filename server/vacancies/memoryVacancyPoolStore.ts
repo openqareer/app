@@ -1,5 +1,6 @@
 import type { ClusterSibling } from './clusterSiblingsQuery';
 import { hhTextNeedsRead } from './hhStubText';
+import { HH_FRESH_TEXT_RANK } from './hhTextPriorityTable';
 import { isHhCutText } from './hhStubText';
 import { hasDetailText } from './detailTextPriority';
 import { confirmsLiveness, freshnessAnchorMs, NOT_SEEN_PRUNE_DAYS } from './poolLiveness';
@@ -330,7 +331,15 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
     vacancies: readonly UnifiedVacancy[],
     dropObservedBefore?: string,
   ): MergeSliceResult {
+    const fresh = vacancies.filter(({ id, fullDescription }) => {
+      return !this.rows.has(id) && !fullDescription?.trim();
+    });
     for (const vacancy of vacancies) this.upsert(sourceId, vacancy);
+    // Как в базе: новая карточка hh без текста сразу в голове очереди (B886).
+    this.requestHhTextPriority(
+      fresh.map(({ id }) => id),
+      HH_FRESH_TEXT_RANK,
+    );
     const dropBeforeMs = parseMs(dropObservedBefore);
     const dropped: VacancyLink[] = [];
     if (dropBeforeMs === undefined) return { dropped };

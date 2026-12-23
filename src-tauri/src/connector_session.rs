@@ -2154,9 +2154,10 @@ async fn read_page(
         }
     }
 
+    let mut read_to_end = true;
     if request.platform == "hh" && url_is_resume(&requested_url) {
         if on_resume_page(&window) {
-            await_hh_resume(app, request, &window).await;
+            read_to_end = await_hh_resume(app, request, &window).await;
         }
         expand_hh_resume(&window).await;
     }
@@ -2165,6 +2166,7 @@ async fn read_page(
         serde_json::from_str::<String>(&body_json)
             .map_err(|error| format!("body_shape: {error}"))?,
     )?;
+    let body = mark_cut_short(body, read_to_end);
     let final_url = match read_document_state(&window).await {
         Ok(state) => state.href,
         Err(_) => window.url().map(|url| url.to_string()).unwrap_or_default(),
@@ -2239,6 +2241,22 @@ fn hh_resume_timeout_code(state: &str) -> &'static str {
     }
 }
 
+/// Tells the parser the wait ran out before the end of the page: what is below may not
+/// be drawn, so such a read must not replace a filled profile (hhResumeParser.ts).
+const HH_CUT_SHORT_MARK: &str = r#"<pre data-qa="oq-resume-cut-short"></pre>"#;
+
+fn hh_resume_read_to_end(state: &str) -> bool {
+    hh_resume_field(state, 'e') > 0
+}
+
+fn mark_cut_short(body: String, read_to_end: bool) -> String {
+    if read_to_end || body.is_empty() {
+        body
+    } else {
+        body + HH_CUT_SHORT_MARK
+    }
+}
+
 /// A sign-in redirect or the resume editor has no experience cards to wait for.
 fn on_resume_page(window: &Webview) -> bool {
     window
@@ -2249,7 +2267,12 @@ fn on_resume_page(window: &Webview) -> bool {
 /// Waits for the experience cards. After the timeout the page is read as it is: the
 /// screen refuses a resume without experience, and a captcha page stays recognisable.
 /// The journal tells a resume without experience from a page not read to its end.
-async fn await_hh_resume(app: &AppHandle, request: &SessionWindowRequest, window: &Webview) {
+/// Returns whether the page was seen to its end.
+async fn await_hh_resume(
+    app: &AppHandle,
+    request: &SessionWindowRequest,
+    window: &Webview,
+) -> bool {
     let started = std::time::Instant::now();
     let mut previous: Option<String> = None;
     loop {
@@ -2257,15 +2280,15 @@ async fn await_hh_resume(app: &AppHandle, request: &SessionWindowRequest, window
             let state = raw.trim().trim_matches('"').to_string();
             if hh_resume_ready(&state, previous.as_deref()) == HhResumeReady::Ready {
                 read_diagnostic(app, request, "resume_state", Some(&state));
-                return;
+                return true;
             }
             previous = Some(state);
         }
         if started.elapsed() >= HH_RESUME_READY_TIMEOUT {
             read_diagnostic(app, request, "resume_state", previous.as_deref());
-            let code = hh_resume_timeout_code(previous.as_deref().unwrap_or(""));
-            read_diagnostic(app, request, code, None);
-            return;
+            let state = previous.as_deref().unwrap_or("");
+            read_diagnostic(app, request, hh_resume_timeout_code(state), None);
+            return hh_resume_read_to_end(state);
         }
         tokio::time::sleep(PAGE_POLL_INTERVAL).await;
     }
@@ -3227,6 +3250,22 @@ https://media.licdn.com/dms/image/c 800w";
             assert_eq!(hh_resume_timeout_code(nothing), "resume_not_rendered");
         }
         assert!(diagnostic_line(1, "hh-read", unread, None).is_some());
+    }
+
+    #[test]
+    fn a_read_that_stopped_short_of_the_page_end_is_marked_for_the_parser() {
+        use super::{hh_resume_read_to_end, mark_cut_short};
+        assert!(hh_resume_read_to_end("c3_s3_a1_l0_w920_e1"));
+        for short in ["c3_s3_a1_l0_w920_e0", "failed", ""] {
+            assert!(!hh_resume_read_to_end(short), "{short}");
+        }
+        let body = || "<main></main>".to_string();
+        assert_eq!(
+            mark_cut_short(body(), false),
+            r#"<main></main><pre data-qa="oq-resume-cut-short"></pre>"#
+        );
+        assert_eq!(mark_cut_short(body(), true), body());
+        assert_eq!(mark_cut_short(String::new(), false), "");
     }
 
     #[test]

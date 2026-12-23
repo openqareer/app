@@ -24,7 +24,7 @@ export function resumeOnePlatform(
   const { emergencyPaused } = repository.schedulerRepository.getRuntime(candidateId);
   const runtime = repository.schedulerRepository.setRuntime(
     candidateId,
-    emergencyPaused ? {} : { status: 'waiting', lastFailureCode: null },
+    emergencyPaused ? {} : { status: 'waiting', consecutiveErrors: 0, lastFailureCode: null },
   );
   return { settings: repository.getSettings(candidateId), runtime };
 }

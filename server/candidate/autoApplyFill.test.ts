@@ -91,6 +91,22 @@ describe('наполнение очереди автооткликов', () => {
     expect(harness.repository.getQueueItemByCluster('alice', '2')?.payload.approvalType).toBe('automatic_consent');
   });
 
+  it('срок одобрения вышел: правило за кандидата не одобряет, только он сам', async () => {
+    const harness = setup([vacancy('1'), vacancy('2')]);
+    await harness.fill();
+    harness.repository.approveLetter('alice', '1', 'Моё письмо', later(5).toISOString());
+    await harness.fill(10);
+    const second = harness.repository.getQueueItemByCluster('alice', '2')!;
+    harness.repository.approveLetter('alice', '1', 'Моё письмо', later(60).toISOString());
+
+    harness.repository.returnExpiredApprovals('alice', later(30).toISOString(), () => false, later(61).toISOString());
+    await harness.fill(62);
+    expect(harness.statuses()).toEqual(['1:approved', '2:pending_approval']);
+
+    harness.repository.transitionQueueItem('alice', second.id, 'approve', later(63).toISOString());
+    expect(harness.repository.getQueueItem('alice', second.id)?.payload.approvalExpired).toBeUndefined();
+  });
+
   it('первое письмо отправлено — одобрение правила помнится', async () => {
     const harness = setup([vacancy('1'), vacancy('2')]);
     await harness.fill();

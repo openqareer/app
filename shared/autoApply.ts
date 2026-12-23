@@ -92,6 +92,9 @@ export const AUTO_APPLY_FOR_CANDIDATE: ReadonlySet<string> = new Set([
   'relocation_warning',
 ]);
 
+/** hh.ru принял отклик сразу, без формы: он ушёл без письма и без выбора резюме. */
+export const AUTO_APPLY_WITHOUT_LETTER = 'sent_without_letter';
+
 /** Шаг остановился до нашего «Откликнуться»: на площадку ничего не ушло. */
 export const AUTO_APPLY_NOT_SENT: ReadonlySet<string> = new Set([
   'questionnaire_required',

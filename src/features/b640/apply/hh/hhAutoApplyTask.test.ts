@@ -48,8 +48,16 @@ describe('B922: отклик hh.ru в два шага', () => {
     expect(phases()).toEqual(['fill']);
   });
 
-  it.each([{ outcome: 'questionnaire' }, { outcome: 'failed', failureCode: 'captcha' }, { outcome: 'sent' }])(
-    'форма не заполнилась или отклик ушёл без неё (%j): второго шага нет',
+  it('hh.ru принял отклик сразу, без формы: он отправлен, но без письма', async () => {
+    bridge.invokeDesktopCommand.mockResolvedValue({ outcome: 'sent' });
+    const maySend = vi.fn(async () => true);
+    expect(await sendHhTask(task, maySend)).toEqual({ outcome: 'sent', failureCode: 'sent_without_letter' });
+    expect(maySend).not.toHaveBeenCalled();
+    expect(phases()).toEqual(['fill']);
+  });
+
+  it.each([{ outcome: 'questionnaire' }, { outcome: 'failed', failureCode: 'captcha' }])(
+    'форма не заполнилась (%j): второго шага нет',
     async (report) => {
       bridge.invokeDesktopCommand.mockResolvedValue(report);
       const maySend = vi.fn(async () => true);
@@ -61,7 +69,9 @@ describe('B922: отклик hh.ru в два шага', () => {
 
   it('кандидат вышел из hh.ru: форма не открывается', async () => {
     hhWindow.ensureHhWindow.mockResolvedValue('signed_out');
-    expect(await sendHhTask(task, async () => true)).toEqual({ outcome: 'failed', failureCode: 'not_signed_in' });
+    expect(await sendHhTask(task, async () => true)).toEqual({
+      outcome: 'failed', failureCode: 'not_signed_in', submitted: false,
+    });
     expect(bridge.invokeDesktopCommand).not.toHaveBeenCalled();
   });
 

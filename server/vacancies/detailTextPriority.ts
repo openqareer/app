@@ -21,6 +21,17 @@ CREATE INDEX IF NOT EXISTS detail_text_priority_order
   ON detail_text_priority (source_id, rank, requested_ms DESC);
 `;
 
+/**
+ * B886: место карточки, на которую площадка ответила окончательно. Строка остаётся, чтобы помнить
+ * время ответа: без него закрытая карточка возвращалась вперёд с каждым открытием и каждой
+ * подборкой, и её доска забирала места общего хоста у остальных.
+ */
+const SETTLED_RANK = 1_000_000_000;
+/** Человек открыл карточку снова: спросить ещё раз можно не чаще. */
+const REOPEN_MS = 60 * 60_000;
+/** Подборка просит одни и те же карточки весь день, ответ для неё действует дольше. */
+const RESELECT_MS = 24 * 60 * 60_000;
+
 const LINKEDIN_SOURCES: ReadonlySet<string> = new Set([
   'src-linkedin-guest',
   'src-linkedin-crawler',
@@ -48,13 +59,51 @@ export function requestDetailTextPriority(
   const insert = database.prepare(
     `INSERT INTO detail_text_priority (vacancy_id, source_id, rank, requested_ms)
      VALUES (?, ?, ?, ?)
-     ON CONFLICT(vacancy_id) DO UPDATE SET rank = min(rank, excluded.rank),
-       requested_ms = excluded.requested_ms`,
+     ON CONFLICT(vacancy_id) DO UPDATE SET
+       rank = CASE WHEN rank = ${SETTLED_RANK} THEN excluded.rank ELSE min(rank, excluded.rank) END,
+       requested_ms = excluded.requested_ms
+     WHERE rank < ${SETTLED_RANK} OR excluded.requested_ms - requested_ms >=
+       CASE WHEN excluded.rank < 0 THEN ${REOPEN_MS} ELSE ${RESELECT_MS} END`,
   );
   vacancyIds
     .filter(hasDetailText)
     .slice(0, HH_TEXT_PRIORITY_MAX_IDS)
     .forEach((id, index) => insert.run(id, sourceIdOf(id), baseRank + index, nowMs));
+}
+
+/** Площадки с карточкой, которая ждёт ответа; `sinceMs` — запрошенной не раньше этого времени. */
+export function sourcesWithDetailTextPriority(database: DatabaseSync, sinceMs: number): string[] {
+  const rows = database
+    .prepare(
+      'SELECT DISTINCT source_id FROM detail_text_priority WHERE requested_ms >= ? AND rank < ?',
+    )
+    .all(sinceMs, SETTLED_RANK) as Array<{ source_id: string }>;
+  return rows.map((row) => row.source_id);
+}
+
+/** Площадка ответила окончательно: карточки уходят с первого места. Чужие номера не пишутся. */
+export function settleDetailTextPriority(
+  database: DatabaseSync,
+  vacancyIds: readonly string[],
+  nowMs: number,
+): void {
+  const ids = JSON.stringify(vacancyIds);
+  const waiting = database
+    .prepare(
+      `SELECT 1 FROM detail_text_priority
+        WHERE vacancy_id IN (SELECT value FROM json_each(?)) AND rank < ? LIMIT 1`,
+    )
+    .get(ids, SETTLED_RANK);
+  if (!waiting) return;
+  database
+    .prepare(
+      `UPDATE detail_text_priority SET rank = ?, requested_ms = ?
+        WHERE vacancy_id IN (SELECT value FROM json_each(?))`,
+    )
+    .run(SETTLED_RANK, nowMs, ids);
+  database
+    .prepare('DELETE FROM detail_text_priority WHERE rank = ? AND requested_ms <= ?')
+    .run(SETTLED_RANK, nowMs - RESELECT_MS);
 }
 
 /**
@@ -78,7 +127,7 @@ export function peekDetailTextPriority(
               THEN 1 ELSE 0 END AS need
          FROM detail_text_priority q
          LEFT JOIN vacancy_pool p ON p.id = q.vacancy_id AND p.source_id = q.source_id
-        WHERE q.source_id = ?
+        WHERE q.source_id = ? AND q.rank < ${SETTLED_RANK}
         ORDER BY q.rank ASC, q.requested_ms DESC
         LIMIT ?`,
     )

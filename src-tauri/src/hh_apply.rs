@@ -232,15 +232,60 @@ async fn open_response(window: &tauri::Webview, vacancy_id: &str) -> String {
     let script = open_script(vacancy_id);
     let deadline = tokio::time::Instant::now() + OPEN_WAIT;
     let mut last = "waiting".to_string();
+    let mut lost = false;
     loop {
         match step(window, &script).await {
-            Ok(code) if !is_unsettled(&code) => return code,
+            Ok(code) if !is_unsettled(&code) => return press_code(&code, "opened", lost),
             Ok(code) => last = code,
-            Err(error) if !is_transient_eval_error(&error) => return "script_error".into(),
-            Err(_) => {}
+            Err(error) => {
+                lost = true;
+                if !is_transient_eval_error(&error) {
+                    return PRESS_UNKNOWN.into();
+                }
+            }
         }
         if tokio::time::Instant::now() >= deadline {
-            return settled_code(&last).to_string();
+            return press_code(settled_code(&last), "opened", lost);
+        }
+        tokio::time::sleep(STEP_POLL).await;
+    }
+}
+
+/// A pressing script gave no answer, so its press may have gone through and changed the page.
+const PRESS_UNKNOWN: &str = "press_unknown";
+
+/// The answer of a script that presses once. After a lost answer only `done` can be
+/// believed: "no button" or "already applied" may be the result of our own press.
+fn press_code(code: &str, done: &str, lost: bool) -> String {
+    if lost && code != done {
+        PRESS_UNKNOWN.into()
+    } else {
+        code.into()
+    }
+}
+
+/// `wait_for` for the script that presses the submit.
+async fn wait_for_press(
+    window: &tauri::Webview,
+    script: &str,
+    limit: Duration,
+    done: &str,
+) -> String {
+    let deadline = tokio::time::Instant::now() + limit;
+    let mut lost = false;
+    loop {
+        match step(window, script).await {
+            Ok(code) if code != "waiting" => return press_code(&code, done, lost),
+            Ok(_) => {}
+            Err(error) => {
+                lost = true;
+                if !is_transient_eval_error(&error) {
+                    return PRESS_UNKNOWN.into();
+                }
+            }
+        }
+        if tokio::time::Instant::now() >= deadline {
+            return press_code("timeout", done, lost);
         }
         tokio::time::sleep(STEP_POLL).await;
     }
@@ -290,6 +335,14 @@ pub(crate) fn on_hh(window: &tauri::Webview) -> bool {
         .is_ok_and(|url| is_allowed_session_url("hh", url.as_str()))
 }
 
+/// The filled form belongs to this vacancy: its own page or hh.ru's response page for it.
+fn shows_vacancy(url: &tauri::Url, vacancy_id: &str) -> bool {
+    url.path().trim_end_matches('/') == format!("/vacancy/{vacancy_id}")
+        || url
+            .query_pairs()
+            .any(|(key, value)| key == "vacancyId" && value == vacancy_id)
+}
+
 /// One hh.ru action at a time (a response or a resume edit): the hh.ru window is a single page.
 static APPLY_RUNNING: AtomicBool = AtomicBool::new(false);
 
@@ -334,10 +387,23 @@ pub async fn run_hh_apply(
     if !on_hh(&window) {
         return Ok(HhApplyReport::failed("target_redirect_rejected"));
     }
+    if request.phase == HhApplyPhase::Submit
+        && !window
+            .url()
+            .is_ok_and(|url| shows_vacancy(&url, &request.vacancy_id))
+    {
+        // Another action took the window after the form was filled: nothing was pressed.
+        return Ok(HhApplyReport::failed("apply_running"));
+    }
     let mut consents = Vec::new();
     let mut outcome = respond(&window, &request, &mut consents).await;
     if outcome.as_deref() == Ok("timeout") {
         outcome = Ok(confirm_on_vacancy(app, &window, &page, &request.vacancy_id).await);
+    } else if matches!(&outcome, Err((_, code)) if code == POPUP_MISSING) {
+        // «Откликнуться» was pressed and nothing opened: hh.ru may have taken it at once.
+        if confirm_on_vacancy(app, &window, &page, &request.vacancy_id).await == "sent" {
+            outcome = Ok("sent".into());
+        }
     }
     let (at, code) = match &outcome {
         Ok(code) => ("result", code.as_str()),
@@ -367,13 +433,26 @@ pub async fn run_hh_apply(
     Ok(report)
 }
 
+const POPUP_MISSING: &str = "popup_missing";
+
+/// What the first «Откликнуться» led to.
+enum Opened<'a> {
+    Form(Option<&'a [HhAnswer]>),
+    /// hh.ru took the response without a form.
+    Sent,
+    Unknown,
+}
+
 /// Opens the response form; answers are returned only where hh.ru asked for them.
 async fn open_form<'a>(
     window: &tauri::Webview,
     request: &'a HhApplyRequest,
     agreed: Agreed,
-) -> Result<Option<&'a [HhAnswer]>, (&'static str, String)> {
+) -> Result<Opened<'a>, (&'static str, String)> {
     let opened = open_response(window, &request.vacancy_id).await;
+    if opened == PRESS_UNKNOWN {
+        return Ok(Opened::Unknown);
+    }
     if opened != "opened" {
         return Err(("open", opened));
     }
@@ -383,9 +462,10 @@ async fn open_form<'a>(
         .as_deref()
         .filter(|_| shown == "questionnaire");
     match shown.as_str() {
-        "popup" => Ok(None),
-        "questionnaire" if answers.is_some() => Ok(answers),
-        "timeout" => Err(("popup", "popup_missing".into())),
+        "popup" => Ok(Opened::Form(None)),
+        "questionnaire" if answers.is_some() => Ok(Opened::Form(answers)),
+        "sent" => Ok(Opened::Sent),
+        "timeout" => Err(("popup", POPUP_MISSING.into())),
         _ => Err(("popup", shown)),
     }
 }
@@ -404,7 +484,11 @@ async fn respond(
     let answers = if request.phase == HhApplyPhase::Submit {
         None
     } else {
-        open_form(window, request, agreed).await?
+        match open_form(window, request, agreed).await? {
+            Opened::Form(answers) => answers,
+            Opened::Sent => return Ok("sent".into()),
+            Opened::Unknown => return Ok("timeout".into()),
+        }
     };
     let steps = [
         (
@@ -442,7 +526,14 @@ async fn respond(
                 .await
                 .map_err(|code| ("answers", code))?;
         }
-        let code = wait_for(window, &script, limit).await;
+        let code = if at == "submit" {
+            wait_for_press(window, &script, limit, done).await
+        } else {
+            wait_for(window, &script, limit).await
+        };
+        if code == PRESS_UNKNOWN {
+            return Ok("timeout".into());
+        }
         if code == "timeout" {
             return Err((at, on_timeout.to_string()));
         }
@@ -516,6 +607,34 @@ mod tests {
             agreed_visibility: false,
             phase: HhApplyPhase::Whole,
         }
+    }
+
+    #[test]
+    fn the_submit_belongs_to_the_page_of_this_vacancy() {
+        let shows = |url: &str| shows_vacancy(&url.parse().expect("url"), "101");
+        assert!(shows("https://hh.ru/vacancy/101?from=search"));
+        assert!(shows("https://spb.hh.ru/vacancy/101/"));
+        assert!(shows(
+            "https://hh.ru/applicant/vacancy_response?vacancyId=101"
+        ));
+        assert!(!shows("https://hh.ru/vacancy/1012"));
+        assert!(!shows(
+            "https://hh.ru/applicant/resumes?hhtmFrom=vacancy101"
+        ));
+    }
+
+    #[test]
+    fn after_a_lost_answer_only_our_own_press_is_believed() {
+        for code in ["already_applied", "no_response_button", "vacancy_closed"] {
+            assert_eq!(press_code(code, "opened", false), code);
+            assert_eq!(press_code(code, "opened", true), PRESS_UNKNOWN);
+        }
+        for code in ["letter_field_missing", "submit_unavailable", "timeout"] {
+            assert_eq!(press_code(code, "submitted", false), code);
+            assert_eq!(press_code(code, "submitted", true), PRESS_UNKNOWN);
+        }
+        assert_eq!(press_code("opened", "opened", true), "opened");
+        assert_eq!(press_code("submitted", "submitted", true), "submitted");
     }
 
     #[test]

@@ -12,7 +12,7 @@ import {
   type CandidateAutomationPlatform,
   type CandidateAutomationSchedule,
 } from './candidateAutomationScheduler';
-import { AUTO_APPLY_DAY_LIMIT_MAX, AUTO_APPLY_FOR_CANDIDATE } from '../../shared/autoApply';
+import { AUTO_APPLY_DAY_LIMIT_MAX } from '../../shared/autoApply';
 import { companyStopKey } from '../domain/candidateAutomation';
 import { formatLocalDate, getCandidateActionResetAt } from '../../shared/candidateActionPolicy';
 import type {
@@ -469,7 +469,7 @@ export class CandidateAutomationDispatch {
       receiptId: receipt.id,
       failureCode: receipt.failureCode ?? pendingFailureCode(receipt),
       receiptStatus: receipt.status,
-      attempted: !this.isForCandidate(receipt),
+      attempted: !this.isUnsent(receipt),
     });
     if (action === 'sent') return this.recordDelivery(candidateId, item, now, schedule, receipt.id);
     // Свою площадку остановила выдача, отклики других площадок идут дальше.
@@ -485,9 +485,9 @@ export class CandidateAutomationDispatch {
         );
   }
 
-  /** Приложение открыло форму, но ничего не отправило: отклик решает кандидат, лимит дня цел. */
-  private isForCandidate({ status, failureCode }: StoredActionReceipt): boolean {
-    return this.device !== undefined && status === 'failed' && AUTO_APPLY_FOR_CANDIDATE.has(failureCode ?? '');
+  /** Приложение точно ничего не отправило: лимит дня цел, и компания для других откликов открыта. */
+  private isUnsent({ status }: StoredActionReceipt): boolean {
+    return this.device !== undefined && status === 'failed';
   }
 
   /** Автоотправка только на Max; тариф читается из хранилища денег (асинхронно). */

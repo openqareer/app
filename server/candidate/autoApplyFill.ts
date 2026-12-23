@@ -97,7 +97,8 @@ const pendingOf = (repository: SqliteCandidateAutomationRepository, candidateId:
 function approveWaiting(repository: SqliteCandidateAutomationRepository, rule: Rule, now: Date): void {
   if (!rule.automatic) return;
   for (const item of pendingOf(repository, rule.candidateId)) {
-    if (item.payload.ruleKey !== rule.key || !item.payload.letterText.trim()) continue;
+    const { ruleKey, letterText, approvalExpired } = item.payload;
+    if (ruleKey !== rule.key || !letterText.trim() || approvalExpired) continue;
     repository.transitionQueueItem(rule.candidateId, item.id, 'approve', now.toISOString(), 'automatic_consent');
   }
 }

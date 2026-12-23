@@ -1,5 +1,6 @@
 import type { FastifyRequest } from 'fastify';
 import { checkGeneratedTextFacts, type GeneratedTextFactCheck } from '../domain/generatedTextFactGate';
+import { blocksLetter } from '../domain/letterCorrection';
 import { reviewLetterBody, type LetterGateSources } from '../domain/letterModelGate';
 import {
   filterUsablePitchFacts,
@@ -163,7 +164,7 @@ export async function writeCoverLetterBody(
   });
   if (!outcome.body) return { refused: true };
   // A writer outside the queue answers here: nothing unchecked reaches the candidate.
-  if (reviewLetterBody(outcome.body, sources).length > 0) return { refused: true };
+  if (blocksLetter(review(outcome.body))) return { refused: true };
   const factCheck = { ...checkGeneratedTextFacts(outcome.body, letter.facts), status: 'checked' as const };
   const language = letterTextLanguage(outcome.body);
   const senderName = letterSignatureName(outcome.senderName, language);

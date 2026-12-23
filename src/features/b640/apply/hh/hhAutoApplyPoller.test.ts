@@ -15,6 +15,7 @@ const {
   AUTO_APPLY_ERROR_MS,
   AUTO_APPLY_IDLE_MS,
   AUTO_APPLY_OFF_MS,
+  AUTO_APPLY_PERMIT_MS,
   AUTO_APPLY_STEP_MS,
   runHhAutoApplyOnce,
   startHhAutoApplyPoller,
@@ -78,6 +79,11 @@ describe('B922: автоотклик в окне hh.ru', () => {
 
   it.each([
     [{ outcome: 'failed', failureCode: 'captcha' }, { outcome: 'failed', failureCode: 'captcha' }],
+    [{ outcome: 'sent', failureCode: 'sent_without_letter' }, { outcome: 'sent', failureCode: 'sent_without_letter' }],
+    [
+      { outcome: 'failed', failureCode: 'not_signed_in', submitted: false },
+      { outcome: 'failed', failureCode: 'not_signed_in', submitted: false },
+    ],
     [{ outcome: 'failed', failureCode: null }, { outcome: 'failed', failureCode: 'no_confirmation' }],
     [{ outcome: 'странно' }, { outcome: 'failed', failureCode: 'no_confirmation' }],
     [undefined, { outcome: 'failed', failureCode: 'no_confirmation' }],
@@ -97,6 +103,17 @@ describe('B922: автоотклик в окне hh.ru', () => {
     await runHhAutoApplyOnce(window);
     expect(await window.send.mock.calls[0]![1]()).toBe(true);
     expect(api.mayAutoApply).toHaveBeenCalledWith('t1', claimId);
+  });
+
+  it('Mac уснул, пока сервер отвечал: старое разрешение отправку не нажимает', async () => {
+    api.claimAutoApply.mockResolvedValue({ task, claimId: NOW.toISOString(), nextCheckAt: null });
+    api.mayAutoApply.mockImplementation(async () => {
+      vi.setSystemTime(NOW.getTime() + AUTO_APPLY_PERMIT_MS);
+      return true;
+    });
+    const window = driver();
+    await runHhAutoApplyOnce(window);
+    expect(await window.send.mock.calls[0]![1]()).toBe(false);
   });
 
   it('называет серверу свои площадки, задание LinkedIn отправляет в окне LinkedIn', async () => {
