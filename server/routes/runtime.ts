@@ -284,8 +284,18 @@ function entryHtml(document: string, staticRoot: string, request: FastifyRequest
   // B535: only the landing defers the application bundle; deep links keep it.
   const path = url.split('?')[0] ?? '';
   const landing = path === '/' || path === '/index.html';
-  return landing ? deferEntryScript(html) : stripPageHints(html);
+  if (landing) return deferEntryScript(html);
+  return isWorkspacePath(path) ? brandTitle(stripPageHints(html)) : stripPageHints(html);
 }
+
+const isWorkspacePath = (path: string): boolean => path === '/app' || path.startsWith('/app/');
+
+/**
+ * B845: кабинет отвечает тем же index.html, что и лендинг. Пока не загрузился его код, вкладка
+ * называется брендом: русский заголовок лендинга видел бы кабинет на любом языке.
+ */
+const brandTitle = (html: string): string =>
+  html.replace(/<title>[^<]*<\/title>/u, '<title>OpenQareer</title>');
 
 function authShellFor(path: string): string | undefined {
   const translated = translatedAuthPath(path);

@@ -473,10 +473,29 @@ function extractAbout(text: string): string | undefined {
 const LATIN_TITLE_WORDS =
   /(?<!\p{L})(head|lead|director|manager|developer|engineer|specialist|officer|owner|architect|vp|cto|cio|ceo|coo|founder|consultant|analyst|designer|president|coordinator|supervisor|recruiter|accountant|\p{L}*leiter(in)?|\p{L}*entwickler(in)?|\p{L}*berater(in)?|geschäftsführer(in)?|directeur|directrice|responsable|chef|ingénieur|développeur|analyste|directora|gerente|jefe|jefa|ingeniero|ingeniera|desarrollador|analista|consultor|diretor|diretora|engenheiro|desenvolvedor|coordenador)(?!\p{L})/iu;
 
+/** «Head of Delivery», «Jefe de ventas», «Chef de projet»: a phrase that opens as a title. */
+const TITLE_OPENING =
+  /^(?:(?:senior|junior|lead|principal|staff)\s+)?(?:head of|director of|vice president|vp|chief|chef d[e'’]|chef des|\p{L}*leiter(?:in)?|\p{L}*entwickler(?:in)?|geschäftsführer(?:in)?|directeur|directrice|responsable|ingénieure?|développeu(?:r|se)|analyste|directora?|diretora?|gerente|jef[ea]|ingenier[oa]|desarrollador[a]?|analista|consultora?|engenheir[oa]|desenvolvedora?|coordenadora?)(?!\p{L})/iu;
+
+/** «Delivery Manager», «Tech Lead», «Software Engineer II»: a phrase that closes as a title. */
+const TITLE_CLOSING =
+  /(?<!\p{L})(?:head|lead|director|manager|developer|engineer|specialist|officer|owner|architect|vp|cto|cio|ceo|coo|founder|consultant|analyst|designer|president|coordinator|supervisor|recruiter|accountant|\p{L}*leiter(?:in)?|\p{L}*entwickler(?:in)?|\p{L}*berater(?:in)?|geschäftsführer(?:in)?)(?:\s+(?:i{1,3}|iv|v))?$/iu;
+
+/**
+ * English, German, Spanish, Portuguese and French resumes write «Title — Company, City» (B845).
+ * The pair is swapped only when it cannot be read the Russian way: nothing Cyrillic on the right,
+ * no city on the left, and the left is plainly a title («Head Hunter», «Lead Group» are not).
+ */
+function titleComesFirst(left: string, right: string): boolean {
+  if (/\p{Script=Cyrillic}/u.test(right) || left.includes(',')) return false;
+  const phrase = left.replace(/\s*\([^()]*\)$/u, '').trim();
+  const isTitle = TITLE_OPENING.test(phrase) || TITLE_CLOSING.test(phrase);
+  return isTitle && !LATIN_TITLE_WORDS.test(right);
+}
+
 /**
  * «Компания, город — должность» on one line names the whole place. Read as an employer alone,
  * it left the title to the next place's header, so every place got its neighbour's role.
- * English resumes write it the other way round, «Title — Company, City» (B845).
  */
 function splitOneLineHeader(
   line: string,
@@ -484,8 +503,7 @@ function splitOneLineHeader(
   const match = line.match(/^(.+?)\s+[—–]\s+(.+)$/u);
   if (!match) return null;
   const [, left, right] = match;
-  const titleFirst = LATIN_TITLE_WORDS.test(left) && !LATIN_TITLE_WORDS.test(right);
-  const [place, title] = titleFirst ? [right, left] : [left, right];
+  const [place, title] = titleComesFirst(left, right) ? [right, left] : [left, right];
   const comma = place.lastIndexOf(',');
   const employer = (comma > 0 ? place.slice(0, comma) : place).trim();
   const location = comma > 0 ? place.slice(comma + 1).trim() : undefined;

@@ -11,6 +11,7 @@ import { currencyOptions, REMOTE_LOCATION, toggleValue, type DateId, filterCurre
 import { DEFAULT_LIST_SORT, type SortState } from './sortModel';
 import { matchesRemoteFrom, placeSide, type RemoteFrom, type WhereId } from './whereModel';
 import type { FilterSheetProps } from './FilterSheet';
+import { useHhOffered } from '../../profile/hhOffer';
 
 const SORTS: ReadonlyArray<{ readonly label: string; readonly sort: SortState }> = [
   { label: t('С большим совпадением'), sort: DEFAULT_LIST_SORT },
@@ -111,6 +112,9 @@ function Cities({ filters, options, onChange, loaded }: FilterSheetProps) {
 function Where(props: FilterSheetProps) {
   const { filters, options, onChange } = props;
   const where = filters.where ?? [];
+  // B845: Россия «своя страна» там же, где предлагаем hh.ru; выбранное остаётся, чтобы снять.
+  const russia = useHhOffered();
+  const tiles = TILES.filter((tile) => tile.id === 'remote' || russia || where.includes(tile.id));
   // Пока подборка не дочитана, число у «откуда работаете» — с сервера по всей выдаче.
   const remote = props.loaded.items.filter((item) => item.cluster.isRemote);
   const count = (id: RemoteFrom) => (props.loaded.complete ? remote.filter((item) => matchesRemoteFrom(item, id)).length : props.loaded.server?.remoteFrom?.[id]);
@@ -122,7 +126,7 @@ function Where(props: FilterSheetProps) {
   return (
     <Group title={t('Где работать')}>
       <div className="vw-tiles">
-        {TILES.map((tile) => {
+        {tiles.map((tile) => {
           const count = sideCount(options.locations, tile.id);
           return (
             <button
@@ -143,7 +147,7 @@ function Where(props: FilterSheetProps) {
       <Cities {...props} />
       <span className="vw-sub">{t('Удалённо, откуда работаете')}</span>
       <div className="vw-chips">
-        {from('ru', t('Из России'))}
+        {russia || filters.remoteFrom === 'ru' ? from('ru', t('Из России')) : null}
         {from('any', t('Из любой страны'))}
       </div>
     </Group>

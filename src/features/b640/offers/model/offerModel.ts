@@ -11,7 +11,6 @@ import type {
   StoredApplicationOffer,
 } from '../../../../../server/data/sqliteApplicationOfferRepository';
 import type { ApplicationView } from '../../../applications/applicationsApi';
-import { fallbackCurrency } from '../../account/fallbackCurrency';
 
 /** Оффер на экране «Офферы»: отклик, условия и выбор кандидата (B680). */
 export interface OfferCard {
@@ -187,7 +186,7 @@ function monthlyPay(card: OfferCard): MonthlyPay | null {
   if (amount === null) return null;
   return {
     amount: gross.period === 'year' ? amount / 12 : amount,
-    currency: gross.currency ?? fallbackCurrency(),
+    currency: gross.currency ?? 'RUB',
     net: net !== null,
   };
 }
@@ -251,7 +250,7 @@ function bonusText(terms: ApplicationOfferTerms): string {
     const count = terms.bonus / base;
     return t('{count, plural, one {# оклад} few {# оклада} many {# окладов} other {# оклада}} в год', { count });
   }
-  return t('{amount} в год', { amount: formatMoney(terms.bonus, terms.currency ?? fallbackCurrency()) });
+  return t('{amount} в год', { amount: formatMoney(terms.bonus, terms.currency ?? 'RUB') });
 }
 
 function riskText(terms: ApplicationOfferTerms): string {

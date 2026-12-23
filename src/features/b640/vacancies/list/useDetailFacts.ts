@@ -3,7 +3,6 @@ import { getDecisionProfile } from '../../../coach/coachApi';
 import { companyLookupKey } from '../../../vacancies/vacancyScreenCollections';
 import { getB640Company, type CompanyCard } from '../../companies/companiesApi';
 import type { Expectation } from '../card/moneyScale';
-import { fallbackCurrency } from '../../account/fallbackCurrency';
 
 /** Необязательное чтение сводки: сбой — без этой части строки. */
 function useOptionalRead<T>(key: string, load: () => Promise<T>): T | undefined {
@@ -33,7 +32,5 @@ export function useDetailCompany(company: string): CompanyCard | undefined {
 export function useExpectation(): Expectation | undefined {
   const profile = useOptionalRead('profile', () => getDecisionProfile());
   const amount = profile?.salaryFloor;
-  return amount && amount > 0
-    ? { amount, currency: profile.salaryCurrency ?? fallbackCurrency() }
-    : undefined;
+  return amount && amount > 0 ? { amount, currency: profile.salaryCurrency ?? 'RUB' } : undefined;
 }

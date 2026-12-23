@@ -80,7 +80,8 @@ export function formFromCard(card: OfferCard | null): OfferForm {
     ...emptyOfferForm(),
     base: amount(terms.baseSalary),
     period: terms.salaryPeriod ?? 'month',
-    currency: terms.currency ?? fallbackCurrency(),
+    // Сохранённое без валюты — рубли: так его читает сервер, язык интерфейса тут ни при чём.
+    currency: terms.currency ?? 'RUB',
     bonus: amount(terms.bonus),
     format: formatOption(terms.format ?? ''),
     respondBy: dayText(card.respondBy),

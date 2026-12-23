@@ -69,6 +69,29 @@ function roleKeys(role: ResumeExperienceInput): string[] {
   ];
 }
 
+/**
+ * Before B845 a «Title — Company, City» line was read back to front, so a place saved then has its
+ * title as the employer. Its title holds «Company, City» (the rules alone) or the title once more
+ * (the model's employer was refused). It is the same place and keeps its id and answers.
+ */
+function savedBackToFront(saved: ResumeExperienceInput, role: ResumeExperienceInput): boolean {
+  const title = norm(role.title);
+  const employer = norm(role.employer);
+  if (!title || !employer || norm(saved.employer) !== title) return false;
+  const savedTitle = norm(saved.title);
+  if (savedTitle === employer || savedTitle.startsWith(`${employer},`)) return true;
+  return savedTitle === title && norm(saved.startDate) === norm(role.startDate);
+}
+
+/** An edited place stays as the candidate left it; a back-to-front pair is nobody's edit. */
+function keptRole(match: ResumeExperienceInput, role: ResumeExperienceInput): ResumeExperienceInput {
+  const logo = match.employerLogoMediaId ?? role.employerLogoMediaId;
+  const kept = { ...match, ...(logo ? { employerLogoMediaId: logo } : {}) };
+  if (!savedBackToFront(match, role)) return kept;
+  const location = match.location ?? role.location;
+  return { ...kept, employer: role.employer, title: role.title, ...(location ? { location } : {}) };
+}
+
 interface MergeResult<T> {
   readonly entries: readonly T[];
   readonly proposals: readonly ResumeProfileUpdateInput[];
@@ -82,13 +105,14 @@ function mergeExperience(
 ): MergeResult<ResumeExperienceInput> {
   const used = new Set<string>();
   const findMatch = (role: ResumeExperienceInput) => {
+    const free = existing.filter((candidate) => !used.has(candidate.id));
     for (const key of roleKeys(role)) {
-      const match = existing.find(
-        (candidate) => !used.has(candidate.id) && roleKeys(candidate).includes(key),
-      );
+      const match = free.find((candidate) => roleKeys(candidate).includes(key));
       if (match) return match;
     }
-    return undefined;
+    const swapped = free.filter((candidate) => savedBackToFront(candidate, role));
+    const start = norm(role.startDate);
+    return swapped.find((candidate) => norm(candidate.startDate) === start) ?? swapped[0];
   };
   const proposals: ResumeProfileUpdateInput[] = [];
   const merged = incoming.map((role) => {
@@ -96,11 +120,11 @@ function mergeExperience(
     if (!match) return role;
     used.add(match.id);
     if (!edits.experienceIds.has(match.id)) return { ...role, ...placeAnswers(match), id: match.id };
-    if (role.title && norm(role.title) !== norm(match.title)) {
+    const kept = keptRole(match, role);
+    if (role.title && norm(role.title) !== norm(kept.title)) {
       proposals.push({ platform, section: 'experience', entryId: match.id, field: 'title', proposedText: role.title });
     }
-    const logo = match.employerLogoMediaId ?? role.employerLogoMediaId;
-    return { ...match, ...(logo ? { employerLogoMediaId: logo } : {}) };
+    return kept;
   });
   const keptEdited = existing.filter(
     (role) => !used.has(role.id) && edits.experienceIds.has(role.id),

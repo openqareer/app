@@ -4,7 +4,8 @@ import { useId } from 'react';
 import type { CurrencyRates } from '../../../../shared/currencyRates';
 import { InfoTip } from '../kit';
 import type { CurrencyChoice } from './model/offerModel';
-import { showsCurrency } from '../account/fallbackCurrency';
+import { fallbackCurrency, showsCurrency } from '../account/fallbackCurrency';
+import { ratePairs } from '../vacancies/ratePairs';
 
 const CURRENCIES: readonly {
   readonly value: CurrencyChoice;
@@ -21,14 +22,24 @@ function rateNumber(value: number): string {
   return new Intl.NumberFormat(interfaceLocale(), { maximumFractionDigits: 1 }).format(value);
 }
 
-function ratesTip(rates: CurrencyRates | null): string {
+function ratesTip(rates: CurrencyRates | null, choice: CurrencyChoice): string {
   const usd = rates?.rubPerUnit.USD;
   const eur = rates?.rubPerUnit.EUR;
   if (!rates || !usd || !eur) return t('Курса ЦБ нет. Суммы показаны в исходной валюте, без «≈».');
   const iso = rates.date.slice(0, 10);
   const [, month, day] = iso.split('-');
+  const shown = isRussianInterface() ? `${day}.${month}` : dayMonth(new Date(iso), 'short', 'UTC');
+  const target = choice === 'ORIG' ? fallbackCurrency() : choice;
+  // B845: вне русского курс называется к показываемой валюте, без рублей рядом.
+  if (!isRussianInterface() && target !== 'RUB') {
+    const pairs = ratePairs(rates, ['USD', 'EUR'], target).join(', ');
+    return t('Пересчёт по курсу ЦБ на {date}: {pairs}. Нет курса — исходная сумма без «≈».', {
+      date: shown,
+      pairs,
+    });
+  }
   return t('Курс ЦБ на {day}: 1 $ = {usd} ₽, 1 € = {eur} ₽. Нет курса: исходная сумма без «≈»', {
-    day: isRussianInterface() ? `${day}.${month}` : dayMonth(new Date(iso), 'short', 'UTC'),
+    day: shown,
     usd: rateNumber(usd),
     eur: rateNumber(eur),
   });
@@ -40,7 +51,8 @@ export function CurrencySwitch(props: {
   readonly onChange: (value: CurrencyChoice) => void;
 }) {
   const name = useId();
-  const tip = <InfoTip label={ratesTip(props.rates)} text={ratesTip(props.rates)} />;
+  const note = ratesTip(props.rates, props.value);
+  const tip = <InfoTip label={note} text={note} />;
   return (
     <div className="cmp-ccy">
       <div className="of-ccy-l">

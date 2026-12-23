@@ -394,6 +394,40 @@ describe('B845: one-line «Title — Company, City» headers', () => {
       read(['Headway Studio, Leeds — Product Manager', 'March 2021 — Present', '• Ran the team'])[0],
     ).toMatchObject({ employer: 'Headway Studio', title: 'Product Manager' });
   });
+
+  it.each([
+    ['Head Hunter, Москва — Руководитель разработки', 'Head Hunter', 'Руководитель разработки', 'Москва'],
+    ['Lead Group, Москва — Менеджер проектов', 'Lead Group', 'Менеджер проектов', 'Москва'],
+    ['Chef, Санкт-Петербург — Директор по продукту', 'Chef', 'Директор по продукту', 'Санкт-Петербург'],
+    ['Head Hunter — Руководитель разработки', 'Head Hunter', 'Руководитель разработки', undefined],
+    ['Яндекс, Москва — Team Lead', 'Яндекс', 'Team Lead', 'Москва'],
+    // Порядок неоднозначен: запятая слева или слева не должность.
+    ['Head Hunter, London — Recruiting', 'Head Hunter', 'Recruiting', 'London'],
+    ['Lead Group — Marketing', 'Lead Group', 'Marketing', undefined],
+    ['Chef — Operations', 'Chef', 'Operations', undefined],
+  ])('keeps the written order in «%s»', (header, employer, title, location) => {
+    expect(read([header, 'March 2021 — Present', '• Ran the team'])[0]).toEqual({
+      employer,
+      title,
+      location,
+    });
+  });
+
+  it('reads each place of a mixed resume by its own order', () => {
+    expect(
+      read([
+        'Head Hunter, Москва — Руководитель разработки',
+        'March 2021 — Present',
+        '• Руководил тремя командами',
+        'Senior Software Engineer (Contract) — Contoso, London',
+        'June 2016 — February 2021',
+        '• Ran 3 product teams',
+      ]),
+    ).toEqual([
+      { employer: 'Head Hunter', title: 'Руководитель разработки', location: 'Москва' },
+      { employer: 'Contoso', title: 'Senior Software Engineer (Contract)', location: 'London' },
+    ]);
+  });
 });
 
 /**

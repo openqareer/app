@@ -1000,12 +1000,12 @@ msgstr "{missing, plural, one {Te falta # competencia y una historia.} other {Te
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/card/desktop/moneyModel.ts:222
 msgid "{money} в месяц по курсу ЦБ на {day}"
-msgstr "{money} al mes al tipo del Banco de Rusia del {day}"
+msgstr "{money} al mes al tipo de cambio del {day}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/card/desktop/moneyModel.ts:223
 msgid "{money} по курсу ЦБ на {day}"
-msgstr "{money} al tipo del Banco de Rusia del {day}"
+msgstr "{money} al tipo de cambio del {day}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/offers/OfferCalc.tsx:15
@@ -1314,7 +1314,7 @@ msgstr "{source}, subido el {day}."
 #. js-lingui-explicit-id
 #: server/domain/salaryMarketAnswer.ts:155
 msgid "{source}, курс ЦБ на {date}"
-msgstr "{source}, tipo de cambio del Banco Central de Rusia del {date}"
+msgstr "{source}, tipo de cambio del {date}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/wide/WorkingCards.tsx:47
@@ -2843,7 +2843,7 @@ msgstr "La oferta tiene {count, plural, one {# requisito} other {# requisitos}}.
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/card/moneyLines.ts:101
 msgid "в вакансии {money}, курс ЦБ на {day}"
-msgstr "{money} en la oferta, tipo del Banco de Rusia del {day}"
+msgstr "{money} en la oferta, tipo de cambio del {day}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/format.ts:234
@@ -11908,28 +11908,28 @@ msgstr "¿A qué quieres pasar?"
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/format.ts:157
 msgid "курс ЦБ на {date}"
-msgstr "tipo del Banco de Rusia del {date}"
+msgstr "tipo de cambio del {date}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/format.ts:156
 msgid "курс ЦБ на {date}: {pairs}"
-msgstr "tipo del Banco de Rusia del {date}: {pairs}"
+msgstr "tipo de cambio del {date}: {pairs}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/career/RelocationRow.tsx:34
 msgid "Курс ЦБ на {date}."
-msgstr "Tipo de cambio del Banco Central a {date}."
+msgstr "Tipo de cambio a {date}."
 
 #. js-lingui-explicit-id
 #: src/features/b640/offers/CurrencySwitch.tsx:29
 msgid "Курс ЦБ на {day}: 1 $ = {usd} ₽, 1 € = {eur} ₽. Нет курса: исходная сумма без «≈»"
-msgstr "Tipo de cambio del Banco de Rusia del {day}: 1 $ = {usd} ₽, 1 € = {eur} ₽. Sin tipo de cambio, ves el importe original sin «≈»"
+msgstr "Tipo de cambio del {day}: 1 $ = {usd} ₽, 1 € = {eur} ₽. Sin tipo de cambio, ves el importe original sin «≈»"
 
 #. js-lingui-explicit-id
 #: src/features/b640/offers/CurrencySwitch.tsx:26
 #: src/features/b640/offers/MobileOffersLead.tsx:76
 msgid "Курса ЦБ нет. Суммы показаны в исходной валюте, без «≈»."
-msgstr "El tipo de cambio del Banco de Rusia no está disponible. Los importes se muestran en la moneda original, sin «≈»."
+msgstr "El tipo de cambio no está disponible. Los importes se muestran en la moneda original, sin «≈»."
 
 #. js-lingui-explicit-id
 #: src/features/connections/linkedinImportProgress.ts:15
@@ -19558,7 +19558,7 @@ msgstr "Reorganizar el trabajo de un área en 90 días"
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/ratesNote.ts:21
 msgid "Пересчёт по курсу ЦБ на {date}: {pairs}. Нет курса — исходная сумма без «≈»."
-msgstr "Convertido al tipo del Banco de Rusia del {date}: {pairs}. Si no hay tipo, se muestra el importe original sin «≈»."
+msgstr "Convertido al tipo de cambio del {date}: {pairs}. Si no hay tipo, se muestra el importe original sin «≈»."
 
 #. js-lingui-explicit-id
 #: server/domain/systemDesignTaskSpecs.ts:299

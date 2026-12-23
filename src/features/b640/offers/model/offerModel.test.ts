@@ -290,3 +290,24 @@ describe('B845: оффер вне русского интерфейса', () => 
     expect(formatMoney(15_000, 'KZT')).toBe('KZT 15K');
   });
 });
+
+describe('B845: сумма без валюты вне русского интерфейса', () => {
+  afterEach(() => setTranslatorSource(null));
+
+  it('оклад и бонус сохранённого оффера без валюты — рубли, а не доллары', () => {
+    const translator = createTranslator('en');
+    setTranslatorSource(() => translator);
+    const saved = card({
+      terms: { baseSalary: 520_000, salaryPeriod: 'month', bonus: 90_000 },
+      view: view({
+        gross: { amount: 520_000, period: 'month', currency: null },
+        taxPercent: null,
+        net: null,
+      }),
+    });
+    const shown = [payText(saved, 'ORIG', null).text, compareLine([saved], 'ORIG', null)];
+    const bonus = conditionRows([saved]).flatMap((row) => row.cells);
+    expect([...shown, ...bonus].join(' ')).toContain('₽');
+    expect([...shown, ...bonus].join(' ')).not.toContain('$');
+  });
+});
