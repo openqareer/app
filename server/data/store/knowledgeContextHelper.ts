@@ -45,10 +45,16 @@ export function buildDocumentKnowledgeContext(
  * Запись «Место работы», «Образование», «Язык» или «Проект», за которую профиль не держится, — это
  * удалённое место или прежняя редакция: консультант спрашивал про место, которого у кандидата нет.
  */
-function currentMemory(memory: StoredMemory[], draft: ResumeDraft | undefined): StoredMemory[] {
+function currentMemory(
+  memory: StoredMemory[],
+  draft: ResumeDraft | undefined,
+  removedLines: ReadonlySet<string>,
+): StoredMemory[] {
   if (!draft) return memory;
   const linked = linkedMemoryIds(draft);
-  return memory.filter((item) => linked.has(item.id) || !isProfileRecord(item));
+  return memory.filter(
+    (item) => linked.has(item.id) || !(isProfileRecord(item) || removedLines.has(item.id)),
+  );
 }
 
 export function buildKnowledgeContext(
@@ -56,8 +62,10 @@ export function buildKnowledgeContext(
   candidateId: string,
   documentRepository: SqliteDocumentRepository,
   draft?: ResumeDraft,
+  /** Строки мест, которые «История» помнит удалёнными. */
+  removedLines: ReadonlySet<string> = new Set(),
 ): NonNullable<CoachTurnInput['knowledgeContext']> {
-  const memory = currentMemory(stored, draft);
+  const memory = currentMemory(stored, draft, removedLines);
   const isConfirmed = (item: StoredMemory) =>
     item.status === 'confirmed' || item.status === 'corrected';
   const isImported = (item: StoredMemory) =>
