@@ -2,41 +2,56 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   EMPTY_BUILDER_RESUME,
   isBlankBuilderResume,
-  SAMPLE_BUILDER_RESUME,
   type BuilderResume,
+  type ResumeLanguage,
   type ResumeTemplate,
 } from '../../../../shared/resumeBuilder/model';
+import { resumeFormatFor, sampleBuilderResume } from '../../../../shared/resumeBuilder/samples';
+import { siteHref } from '../siteHref';
+import { pageSiteCode } from '../../../../shared/publicSiteChrome';
 import { assessBuilderResume } from '../../../../shared/resumeBuilder/ats';
-import {
-  downloadResumeFile,
-  fetchVacancyKeywords,
-  type VacancyKeywords,
-} from './resumeBuilderApi';
+import { downloadResumeFile, fetchVacancyKeywords, type VacancyKeywords } from './resumeBuilderApi';
 import { readBuilderState, writeBuilderState, type ExportFormat } from './resumeBuilderStorage';
 import type { BuilderStepId } from './BuilderSteps';
 import { usePendingProfileSave } from './usePendingProfileSave';
+import { t } from '../../../../shared/i18n/t';
 
-const KEYWORD_MESSAGES: Record<VacancyKeywords['outcome'], string | undefined> = {
-  text: undefined,
-  pool: undefined,
-  unsupported_link: 'По этой ссылке вакансию не открыть. Вставьте текст вакансии.',
-  not_in_pool: 'Этой вакансии нет в нашей базе. Вставьте текст вакансии.',
-  no_keywords:
-    'В тексте не нашлось требований. Вставьте текст вакансии целиком, с разделом «Требования».',
-};
+function keywordMessage(outcome: VacancyKeywords['outcome']): string | undefined {
+  if (outcome === 'unsupported_link') {
+    return t('По этой ссылке вакансию не открыть. Вставьте текст вакансии.');
+  }
+  if (outcome === 'not_in_pool') {
+    return t('Этой вакансии нет в нашей базе. Вставьте текст вакансии.');
+  }
+  if (outcome === 'no_keywords') {
+    return t(
+      'В тексте не нашлось требований. Вставьте текст вакансии целиком, с разделом «Требования».',
+    );
+  }
+  return undefined;
+}
 
 function message(reason: unknown, fallback: string): string {
   return reason instanceof Error && reason.message ? reason.message : fallback;
+}
+
+/** Язык файла задаёт страница: немецкая страница отдаёт немецкий файл. */
+function pageResumeLanguage(): ResumeLanguage {
+  const code = pageSiteCode();
+  return code === 'pt-br' ? 'pt-BR' : code;
 }
 
 // One page model: the form, the preview, the ATS check and the files share this state.
 // eslint-disable-next-line max-lines-per-function
 export function useResumeBuilder(signedIn: boolean, onNavigate: (path: string) => void) {
   const [stored] = useState(() => readBuilderState());
+  const [format] = useState(() => resumeFormatFor(pageResumeLanguage()));
+  const [sample] = useState(() => sampleBuilderResume(pageResumeLanguage()));
   const startsFilled = Boolean(stored && !isBlankBuilderResume(stored.resume));
   const [editing, setEditing] = useState(startsFilled);
-  const [resume, setResume] = useState<BuilderResume>(
-    startsFilled && stored ? stored.resume : SAMPLE_BUILDER_RESUME,
+  // Заголовки и бумага — по языку страницы, набранный человеком текст остаётся как есть.
+  const [resume, setResume] = useState<BuilderResume>(() =>
+    startsFilled && stored ? { ...stored.resume, ...format } : sample,
   );
   const [template, setTemplate] = useState<ResumeTemplate>(stored?.template ?? 'strict');
   const [step, setStep] = useState<BuilderStepId>('contacts');
@@ -51,30 +66,46 @@ export function useResumeBuilder(signedIn: boolean, onNavigate: (path: string) =
   }, [editing, resume, template]);
 
   const startBlank = useCallback(() => {
-    setResume(EMPTY_BUILDER_RESUME);
+    setResume({ ...EMPTY_BUILDER_RESUME, ...format });
     setEditing(true);
     setStep('contacts');
     setNotice(undefined);
-  }, []);
+  }, [format]);
 
-  const uploadFile = useCallback(async (file: File) => {
-    setBusy('upload');
-    setNotice(undefined);
-    try {
-      // The PDF reader is heavy; it loads only when a visitor brings a file.
-      const { readResumeFile } = await import('./resumeFromFile');
-      setResume(await readResumeFile(file));
-      setEditing(true);
-      setStep('contacts');
-      setNotice(
-        'Резюме прочитано. Проверьте поля: где не хватает месяца и года, проверка на ATS подскажет.',
-      );
-    } catch (reason) {
-      setNotice(message(reason, 'Файл не прочитался. Загрузите PDF или DOCX либо заполните шаги.'));
-    } finally {
-      setBusy(undefined);
-    }
-  }, []);
+  const uploadFile = useCallback(
+    async (file: File) => {
+      setBusy('upload');
+      setNotice(undefined);
+      try {
+        // The PDF reader is heavy; it loads only when a visitor brings a file.
+        const { readResumeFile } = await import('./resumeFromFile');
+        const read = await readResumeFile(file);
+        if (!read.usable) {
+          setNotice(
+            t(
+              'Опыт и учёбу в файле не нашли, ваш черновик на месте. Заполните шаги или загрузите другой файл.',
+            ),
+          );
+          return;
+        }
+        setResume({ ...read.resume, ...format });
+        setEditing(true);
+        setStep('contacts');
+        setNotice(
+          t(
+            'Резюме прочитано. Проверьте поля: где не хватает месяца и года, проверка на ATS подскажет.',
+          ),
+        );
+      } catch (reason) {
+        setNotice(
+          message(reason, t('Файл не прочитался. Загрузите PDF или DOCX либо заполните шаги.')),
+        );
+      } finally {
+        setBusy(undefined);
+      }
+    },
+    [format],
+  );
 
   const checkVacancy = useCallback(async () => {
     if (!vacancyInput.trim()) return;
@@ -83,7 +114,7 @@ export function useResumeBuilder(signedIn: boolean, onNavigate: (path: string) =
       setKeywords(await fetchVacancyKeywords(vacancyInput));
     } catch (reason) {
       setKeywords(undefined);
-      setNotice(message(reason, 'Проверка не удалась. Вставьте текст вакансии.'));
+      setNotice(message(reason, t('Проверка не удалась. Вставьте текст вакансии.')));
     } finally {
       setKeywordsBusy(false);
     }
@@ -91,16 +122,18 @@ export function useResumeBuilder(signedIn: boolean, onNavigate: (path: string) =
 
   const download = useCallback(
     async (format: ExportFormat) => {
-      const source = editing ? resume : SAMPLE_BUILDER_RESUME;
+      const source = editing ? resume : sample;
       if (!signedIn) {
         const saved = writeBuilderState({ resume: source, template, pendingExport: format });
         if (!saved) {
           setNotice(
-            'Браузер не дал сохранить резюме перед регистрацией. Разрешите хранение данных сайта.',
+            t(
+              'Браузер не дал сохранить резюме перед регистрацией. Разрешите хранение данных сайта.',
+            ),
           );
           return;
         }
-        onNavigate(`/signup?from=resume&export=${format}`);
+        onNavigate(siteHref(`/signup?from=resume&export=${format}`));
         return;
       }
       setBusy(format);
@@ -108,12 +141,12 @@ export function useResumeBuilder(signedIn: boolean, onNavigate: (path: string) =
       try {
         await downloadResumeFile(source, template, format);
       } catch (reason) {
-        setNotice(message(reason, 'Не удалось собрать файл. Попробуйте ещё раз.'));
+        setNotice(message(reason, t('Не удалось собрать файл. Попробуйте ещё раз.')));
       } finally {
         setBusy(undefined);
       }
     },
-    [editing, onNavigate, resume, signedIn, template],
+    [editing, onNavigate, resume, sample, signedIn, template],
   );
 
   const replace = usePendingProfileSave(signedIn, stored, download, setNotice);
@@ -134,7 +167,7 @@ export function useResumeBuilder(signedIn: boolean, onNavigate: (path: string) =
     checkVacancy,
     keywords,
     keywordsBusy,
-    keywordsMessage: keywords ? KEYWORD_MESSAGES[keywords.outcome] : undefined,
+    keywordsMessage: keywords ? keywordMessage(keywords.outcome) : undefined,
     ats: assessBuilderResume(resume, keywordList),
     notice,
     busy,

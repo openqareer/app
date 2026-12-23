@@ -13,11 +13,13 @@ import { workFormatOf, type StoredWorkFormat, type WorkFormat } from '../../shar
 import { getCurrencyRates } from '../currency/cbrRates';
 import { salaryMonthRub } from '../data/catalogEntryFacets';
 import type { CatalogLanguage } from './catalogLanguageRegions';
+import { titleSearchKey } from './catalogTitleSearch';
 import type {
   CatalogCursor,
   CatalogEntriesPage,
   CatalogEntriesQuery,
 } from './vacancyCatalogProjection';
+import { CATALOG_PAGE_SIZE } from './vacancyCatalogPage';
 import { vacancyTextLanguage, type VacancyTextLanguage } from './vacancyLanguage';
 
 export type EntriesReader = (query: CatalogEntriesQuery) => CatalogEntriesPage | undefined;
@@ -36,6 +38,8 @@ export interface LanguageListRequest {
   /** Рублей в месяц, как хранит база. */
   readonly salaryFrom?: number;
   readonly company?: string;
+  /** Название вакансии: все города читаются одним запросом, отбирает база. */
+  readonly title?: string;
   /** Продолжение: читаются только названные здесь города, каждый со своего места. */
   readonly from?: PlaceCursors;
 }
@@ -181,6 +185,40 @@ function read(reader: EntriesReader, request: LanguageListRequest): Omit<Cached,
   };
 }
 
+/** Поиск по названию идёт по всем городам по дате, поэтому место остановки у него одно. */
+const TITLE_CURSOR = '*';
+
+/** Фильтры страницы проверяет база: иначе первые найденные по названию могли бы отсеяться все. */
+const titleFilters = ({ company, format, salaryFrom }: LanguageListRequest) => ({
+  ...(company ? { company } : {}),
+  ...(format ? { format } : {}),
+  ...(salaryFrom !== undefined ? { salaryFrom } : {}),
+});
+
+function readByTitle(
+  reader: EntriesReader,
+  request: LanguageListRequest,
+): Omit<Cached, 'at'> | undefined {
+  const { code, places, role, title, from } = request;
+  const after = from?.[TITLE_CURSOR];
+  // Найденных берётся ровно на страницу: работодатели перемешиваются внутри неё, а следующая
+  // читается с места в списке по дате. Поэтому скорость чтения порядок карточек не меняет.
+  const page = reader({
+    limit: CATALOG_PAGE_SIZE,
+    places,
+    knownTotal: 0,
+    title: title!,
+    ...(role ? { role } : {}),
+    ...titleFilters(request),
+    ...(after ? { after } : {}),
+  });
+  if (!page) return undefined;
+  return {
+    items: ordered(code, page.items).map(listed),
+    ...(page.nextCursor ? { next: { [TITLE_CURSOR]: page.nextCursor } } : {}),
+  };
+}
+
 /** Параметр адреса «Показать ещё»: список троек «город, время, ключ». */
 export function encodeFrom(cursors: PlaceCursors): string {
   const items = Object.entries(cursors).map(([place, c]) => [place, c.publishedMs, c.key]);
@@ -242,11 +280,13 @@ export function languageList(
 ): LanguageList | undefined {
   const cache = lists.get(owner) ?? new Map<string, Cached>();
   lists.set(owner, cache);
-  const { code, places, role, perPlace, from } = request;
-  const id = JSON.stringify([code, places, role ?? '', perPlace, from ?? null]);
+  const { code, places, role, perPlace, from, title } = request;
+  // С названием остальные фильтры уходят в базу вместе с ним, поэтому они тоже часть ключа.
+  const searched = title ? [titleSearchKey(title), titleFilters(request)] : [];
+  const id = JSON.stringify([code, places, role ?? '', perPlace, from ?? null, ...searched]);
   const known = cache.get(id);
   if (known && now - known.at < TTL_MS) return filtered(known, request);
-  const found = read(reader, request);
+  const found = title ? readByTitle(reader, request) : read(reader, request);
   if (!found) return undefined;
   if (cache.size >= MAX_LISTS) cache.delete(cache.keys().next().value!);
   const fresh = { at: now, ...found };

@@ -504,11 +504,19 @@ function takeByHand({ ports, closing }: ServiceContext, input: ByHandInput): ByH
 
 const CHECKED: readonly ('hh' | 'linkedin')[] = ['hh', 'linkedin'];
 
-/** Стоящая площадка ждёт кандидата: в выход из аккаунта и проверку «вы не робот» не стучимся. */
+/** На паузе приложение площадок не открывает, даже для чтения. */
+function isOnPause({ repository }: AutoApplyPorts, candidateId: string, now: Date): boolean {
+  const { pausedUntil } = repository.getSettings(candidateId);
+  if (pausedUntil && Date.parse(pausedUntil) > now.getTime()) return true;
+  return repository.schedulerRepository.getRuntime(candidateId).emergencyPaused;
+}
+
+/** Те же остановки, что и у отправки: общая, площадки и кандидата. В выход и капчу не стучимся. */
 function claimCheck({ ports }: ServiceContext, candidateId: string, now: Date): AutoApplyCheckTask | null {
-  if (!ports.hasMandate(candidateId)) return null;
+  if (!ports.hasMandate(candidateId) || isOnPause(ports, candidateId, now)) return null;
   const open = CHECKED.filter(
     (platform) =>
+      !ports.actions.isKillSwitchActive(platform, candidateId) &&
       platformStopOf(ports.actions, candidateId, platform) === null &&
       !(platform === 'hh' && ports.isSignedOut?.(candidateId)),
   );

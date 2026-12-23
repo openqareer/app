@@ -149,6 +149,7 @@ export const CANDIDATE_TABLE_COVERAGE: Readonly<Record<string, CandidateTableCov
   candidate_media: { export: 'profileHistory' },
   profile_change_log: { export: 'profileHistory' },
   profile_packages: { internal: 'правки, собранные из слов кандидата: слова лежат в messages, внесённое — в resume и profileHistory' },
+  profile_package_runs: { internal: 'какой сервер собирает правки: сведений о кандидате нет' },
   profile_revisions: { export: 'profileHistory' },
   profile_revision_experience_links: { export: 'profileHistory' },
   candidate_career_vector: { export: 'profileHistory' },

@@ -158,6 +158,19 @@ describe('B922: неясный отклик проверяется только 
     expect(check(harness, minute + 22)).toMatchObject({ taskId: item.id, postingId: '101' });
   });
 
+  it.each<[string, (harness: Harness) => void]>([
+    ['общая остановка', ({ actions }) => void actions.setKillSwitch('global', true, 'stop')],
+    ['остановка площадки', ({ actions }) => void actions.setKillSwitch('platform:linkedin', true, 'stop')],
+    ['остановка кандидата', ({ actions }) => void actions.setKillSwitch('candidate:alice', true, 'manual_pause')],
+    ['остановка его LinkedIn', ({ actions }) => void actions.setKillSwitch('candidate:alice:linkedin', true, 'stop')],
+    ['пауза', ({ repository }) => void repository.setPause('alice', at(100_000).toISOString())],
+    ['аварийная пауза', ({ repository }) => void repository.schedulerRepository.setEmergencyPause('alice', true)],
+  ])('%s: площадку не открываем даже для чтения', async (_name, stop) => {
+    const { harness, minute } = await unknown('linkedin');
+    stop(harness);
+    expect(check(harness, minute + 600)).toBeNull();
+  });
+
   it('без согласия и на остановленной площадке не проверяем', async () => {
     let mandate = true;
     const { harness, item, minute } = await unknown('hh', '101', setup(ALL, { hasMandate: () => mandate }));

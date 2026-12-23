@@ -94,10 +94,10 @@ function contentLanguageOf(detail: VacancyDetail): string | undefined {
     : undefined;
 }
 
-const SEARCH_SCRIPT = '<script src="/assets/oq-vacancy-search-3.js" defer></script>';
+const SEARCH_SCRIPT = '<script src="/assets/oq-vacancy-search-5.js" defer></script>';
 /** Подсказки поиска на других языках берут тексты из формы. */
-const LANGUAGE_SEARCH_SCRIPT = '<script src="/assets/oq-vacancy-search-4.js" defer></script>';
-const LIST_SCRIPT = '<script src="/assets/oq-vacancy-list-2.js" defer></script>';
+const LANGUAGE_SEARCH_SCRIPT = '<script src="/assets/oq-vacancy-search-6.js" defer></script>';
+const LIST_SCRIPT = '<script src="/assets/oq-vacancy-list-3.js" defer></script>';
 
 function pageScripts(): string {
   const base =
@@ -343,6 +343,8 @@ export function renderCatalogDocument(
       jsonLd: page.jsonLd,
       // 11.11 (решение владельца): на живой странице нет noindex. Что не нужно
       // в поиске, просто не попадает в sitemap; курсор и чип ведут canonical на список.
+      // B918: выдача поиска по названию в индекс не идёт, адресов у неё без счёта.
+      ...(extras.search?.title ? { noindex: true, omitCanonical: true } : {}),
       ...(page.previousPath ? { previousPath: page.previousPath } : {}),
       ...(page.nextPath ? { nextPath: page.nextPath } : {}),
     }),
