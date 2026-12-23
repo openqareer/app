@@ -2088,8 +2088,6 @@
 "Войдите в hh.ru в отдельном окне. Веб-версия не может прочитать страницу и не обновит резюме.":["Inicia sesión en hh.ru en una ventana aparte. La versión web no puede leer esa página, así que tu currículum no se actualizará."],\
 "Вход в hh.ru":["Inicio de sesión en hh.ru"],\
 "Окно входа не найдено. Нажмите «Отмена» и подключитесь снова.":["No se encontró la ventana de inicio de sesión. Selecciona «Cancelar» y conéctate de nuevo."],\
-"Открыть окно входа в hh.ru":["Abrir la ventana de inicio de sesión de hh.ru"],\
-"Подключить снова":["Volver a conectar"],\
 "Показать окно":["Mostrar ventana"],\
 "hh.ru просит пройти проверку":["hh.ru te pide superar una verificación"],\
 "Войти в hh.ru":["Iniciar sesión en hh.ru"],\
@@ -5827,6 +5825,7 @@
 "Загружаем страницу LinkedIn…":["Cargando la página de LinkedIn…"],\
 "Открыть окно входа в LinkedIn":["Abrir la ventana de inicio de sesión de LinkedIn"],\
 "Подключение LinkedIn":["Conectar LinkedIn"],\
+"Подключить снова":["Volver a conectar"],\
 "Сессия LinkedIn истекла. Войдите снова в открытом окне.":["Tu sesión de LinkedIn ha caducado. Vuelve a iniciar sesión en la ventana abierta."],\
 "LinkedIn: импорт идёт в фоне…":["LinkedIn: importando en segundo plano…"],\
 "LinkedIn: сохраняем профиль…":["LinkedIn: guardando tu perfil…"],\
@@ -5868,6 +5867,8 @@
 "Резюме прочитано, но импорт отклонён: {reason}":["Se leyó el currículum, pero se rechazó la importación: ",["reason"]],\
 "Резюме прочитано, но сервер не подтвердил сохранение в профиль. Повторите импорт или загрузите PDF-резюме.":["Se leyó el currículum, pero el servidor no confirmó que se guardara en tu perfil. Repite la importación o sube un currículum en PDF."],\
 "Страница выбранного резюме не прочиталась. Выберите другое резюме, повторите попытку или загрузите PDF-резюме.":["No se pudo leer la página del currículum seleccionado. Elige otro currículum, inténtalo de nuevo o sube un currículum en PDF."],\
+"hh.ru не открывается через VPN. Выключите VPN для hh.ru и повторите.":["hh.ru no se abre con una VPN. Desactiva la VPN para hh.ru e inténtalo de nuevo."],\
+"Открыть окно входа в hh.ru":["Abrir la ventana de inicio de sesión de hh.ru"],\
 "LinkedIn сейчас занят другим чтением. Повторите импорт через несколько минут.":["LinkedIn está ocupado con otra lectura ahora mismo. Repite la importación dentro de unos minutos."],\
 "Вход в LinkedIn выполнен, но получить данные профиля не удалось. Повторите импорт или загрузите PDF-экспорт.":["Has iniciado sesión en LinkedIn, pero no se pudieron obtener los datos de tu perfil. Repite la importación o sube una exportación en PDF."],\
 "Вход в LinkedIn не завершён. Профиль не изменился — повторите импорт.":["No se completó el inicio de sesión en LinkedIn. Tu perfil no ha cambiado; repite la importación."],\

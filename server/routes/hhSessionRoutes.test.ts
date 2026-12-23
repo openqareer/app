@@ -316,6 +316,18 @@ describe('B704: an hh.ru application on the candidate behalf', () => {
     expect((await stale()).statusCode).toBe(409);
   });
 
+  it('B868: попытки, остановленные проверкой VPN, в дневной лимит не идут', async () => {
+    const { app } = await setup();
+    await call(app, 'PUT', RESUMES, flagged, SNAPSHOT);
+    for (let index = 0; index < 15; index += 1) {
+      const started = await call(app, 'POST', APPLY, flagged, attempt({ vacancyId: String(2000 + index) }));
+      expect(started.statusCode, `attempt ${index}`).toBe(201);
+      const { attemptId } = started.json().data;
+      await call(app, 'POST', `${APPLY}/${attemptId}/result`, flagged, { outcome: 'failed', failureCode: 'hh_vpn_check' });
+    }
+    expect((await call(app, 'POST', APPLY, flagged, attempt({ vacancyId: '9999' }))).statusCode).toBe(201);
+  });
+
   it('keeps to the daily limit of hh.ru applications', async () => {
     const { app } = await setup();
     await call(app, 'PUT', RESUMES, flagged, SNAPSHOT);

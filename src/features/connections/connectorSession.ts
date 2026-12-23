@@ -4,6 +4,7 @@ import {
   invokeDesktopCommand,
   isTauriEnvironment,
 } from '../../services/desktop/desktopBridge';
+import { noteHhFailure, noteHhRead } from './hhVpn';
 import type { ConnectionPlatform } from './platformLabels';
 
 /**
@@ -109,6 +110,8 @@ interface DesktopSessionInspectionReport {
   readonly login: boolean;
   readonly otp: boolean;
   readonly captcha: boolean;
+  /** B868: hh.ru вместо страницы показывает проверку VPN. */
+  readonly vpnCheck?: boolean;
 }
 
 /** Stable profile key for an admin-managed provider session. */
@@ -536,6 +539,8 @@ export interface SessionInspectionResult {
   readonly login: boolean;
   readonly otp: boolean;
   readonly captcha: boolean;
+  /** B868: hh.ru вместо страницы показывает проверку VPN. */
+  readonly vpnCheck?: boolean;
 }
 
 /**
@@ -586,8 +591,12 @@ export async function readSessionPage(
     const report = await invokeDesktopCommand<DesktopSessionPageReport>(
       'read_connector_session_page',
       { request: { platform, url, ...(sessionKey ? { sessionKey } : {}) } },
-    );
+    ).catch((reason: unknown) => {
+      noteHhFailure(reason);
+      throw reason;
+    });
     if (report) {
+      if (platform === 'hh' && report.ok) noteHhRead();
       return { ok: report.ok, body: report.body, url: report.url };
     }
   }

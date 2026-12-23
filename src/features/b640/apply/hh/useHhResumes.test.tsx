@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HhResumeSnapshot } from '../../../../../shared/hhCandidateSession';
+import { noteHhFailure, noteHhRead } from '../../../connections/hhVpn';
 import { forgetReadResumes } from './hhResumeReading';
 import { useHhResumes, type HhResumesState } from './useHhResumes';
 
@@ -50,6 +51,7 @@ afterEach(() => {
   roots.splice(0).forEach((root) => act(() => root.unmount()));
   vi.clearAllMocks();
   forgetReadResumes();
+  noteHhRead();
 });
 
 async function mount(): Promise<() => HhResumesState> {
@@ -206,4 +208,16 @@ describe('B868: резюме, прочитанное до проверки вс�
     await open(count, complete);
     expect(desktop.readHhResumeContent).not.toHaveBeenCalled();
   });
+});
+
+it('B868: VPN выключили и повторили — выбранное дочитывается этим же нажатием', async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  api.getHhResumes.mockResolvedValue(SAVED);
+  api.saveHhResumes.mockResolvedValue(SAVED);
+  desktop.readHhResumeContent.mockResolvedValue(SAVED.selected);
+  await act(async () => noteHhFailure('hh_vpn_check'));
+  await mount();
+  expect(desktop.readHhResumeContent).not.toHaveBeenCalled();
+  await act(async () => noteHhRead());
+  expect(desktop.readHhResumeContent).toHaveBeenCalledTimes(1);
 });

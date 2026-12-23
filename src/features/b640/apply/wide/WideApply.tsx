@@ -78,7 +78,7 @@ function SendButton({ props }: { readonly props: WideApplyProps }) {
     <Button
       variant="primary"
       icon={site ? 'out' : 'send'}
-      disabled={!site && (!approval.saved || restoring)}
+      disabled={Boolean(props.hold) || (!site && (!approval.saved || restoring))}
       onClick={props.onApply}
     >
       {t('Откликнуться')}
@@ -193,8 +193,13 @@ function SendCard({
 }) {
   const note = pending({ ...props, inline: false, onSite: props.kind === 'site' });
   return (
-    <section className="ap-w-card ap-w-send" aria-label={t('Отправка')} data-block="send">
+    <section
+      className={props.hold ? 'ap-w-card ap-w-send is-held' : 'ap-w-card ap-w-send'}
+      aria-label={t('Отправка')}
+      data-block="send"
+    >
       <SendButton props={props} />
+      {props.hold}
       {note ? (
         <p className={note.warn ? 'ap-w-note is-warn' : 'ap-w-note'}>
           {note.warn ? <Icon name="warn" /> : null}

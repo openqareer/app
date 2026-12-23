@@ -5,6 +5,7 @@ import {
   type AutoApplyPlatform,
   type AutoApplyReport,
 } from '../../shared/autoApply';
+import { HH_VPN_CHECK } from '../../shared/hhVpnCheck';
 import type { ApplicationStage } from '../../shared/applicationStage';
 import type { HhApplyOutcome } from '../../shared/hhCandidateSession';
 import { wasSent } from '../../shared/applicationSent';
@@ -422,9 +423,9 @@ function settleTask(
   const item = ports.repository.getQueueItem(candidateId, taskId);
   if (!item || !receipt) return false;
   const lane = lanes[receipt.platform];
-  // Окно hh.ru само не знает, ушёл ли отклик: там «не отправлено» решают коды. Исключение — вход:
-  // приложение увидело выход из hh.ru, не открывая вакансию.
-  const isCertain = receipt.platform !== 'hh' || failureCode === 'not_signed_in';
+  // Окно hh.ru само не знает, ушёл ли отклик: там «не отправлено» решают коды. Исключения — вход и
+  // проверка VPN: приложение увидело их до нажатия отправки.
+  const isCertain = receipt.platform !== 'hh' || failureCode === 'not_signed_in' || failureCode === HH_VPN_CHECK;
   const settled = settledOutcome(outcome, failureCode ?? null, isCertain ? submitted : undefined);
   if (settled.kind === 'delivered' && receipt.status === 'attempted') {
     return confirmLate(ports, lane, closing(), item, outcome, now);

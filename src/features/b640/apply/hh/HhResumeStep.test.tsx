@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { act } from 'react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { noteHhFailure, noteHhRead, hhVpnText } from '../../../connections/hhVpn';
 import { click, mount, type Mounted } from '../../kit/testDom';
+import { WideApplyView } from '../inlineApply';
 
 const api = vi.hoisted(() => ({
   getHhResumes: vi.fn(),
@@ -64,7 +66,10 @@ beforeEach(() => {
   bridge.isTauriEnvironment.mockReturnValue(false);
   desktop.readHhResumeContent.mockRejectedValue(new Error('hh_resume_not_read'));
 });
-afterEach(() => view?.unmount());
+afterEach(() => {
+  view?.unmount();
+  noteHhRead();
+});
 
 async function render(): Promise<string> {
   view = await mount(
@@ -375,3 +380,39 @@ it('B787: вакансия закрыта (vacancy_not_found) — «Ваканс
   expect(back?.getAttribute('href')).toBe('/app/vacancies');
   expect(back?.className).toBe('btn');
 });
+
+describe('B868: hh.ru закрыт проверкой VPN', () => {
+  const unread = { ...READ, selected: { ...READ.selected, sections: { ...SECTIONS, places: [] } } };
+  const open = async (wide: boolean) => {
+    bridge.isTauriEnvironment.mockReturnValue(true);
+    api.getHhResumes.mockResolvedValue(unread);
+    noteHhFailure('hh_vpn_check');
+    const step = (
+      <HhResumeStep
+        vacancyId="v1"
+        vacancyTitle="x"
+        confirmed={false}
+        onConfirm={onConfirm}
+        dock={null}
+      />
+    );
+    view = await mount(
+      wide ? <WideApplyView.Provider value="hh">{step}</WideApplyView.Provider> : step,
+    );
+    await act(async () => undefined);
+    return view.container.textContent ?? '';
+  };
+
+  it('в листе причина названа вместо «не прочиталось»', async () => {
+    const text = await open(false);
+    expect(text).toContain(hhVpnText());
+    expect(text).not.toContain('не прочиталось');
+  });
+
+  it('на широком экране причину говорит строка под «Откликнуться», второй такой же нет', async () => {
+    const text = await open(true);
+    expect(text).not.toContain(hhVpnText());
+    expect(text).not.toContain('не прочиталось');
+  });
+});
+

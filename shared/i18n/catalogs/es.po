@@ -8364,14 +8364,6 @@ msgid "Окно входа не найдено. Нажмите «Отмена» 
 msgstr "No se encontró la ventana de inicio de sesión. Selecciona «Cancelar» y conéctate de nuevo."
 
 #. js-lingui-explicit-id
-msgid "Открыть окно входа в hh.ru"
-msgstr "Abrir la ventana de inicio de sesión de hh.ru"
-
-#. js-lingui-explicit-id
-msgid "Подключить снова"
-msgstr "Volver a conectar"
-
-#. js-lingui-explicit-id
 msgid "Показать окно"
 msgstr "Mostrar ventana"
 
@@ -23320,6 +23312,10 @@ msgid "Подключение LinkedIn"
 msgstr "Conectar LinkedIn"
 
 #. js-lingui-explicit-id
+msgid "Подключить снова"
+msgstr "Volver a conectar"
+
+#. js-lingui-explicit-id
 msgid "Сессия LinkedIn истекла. Войдите снова в открытом окне."
 msgstr "Tu sesión de LinkedIn ha caducado. Vuelve a iniciar sesión en la ventana abierta."
 
@@ -23482,6 +23478,14 @@ msgstr "Se leyó el currículum, pero el servidor no confirmó que se guardara e
 #. js-lingui-explicit-id
 msgid "Страница выбранного резюме не прочиталась. Выберите другое резюме, повторите попытку или загрузите PDF-резюме."
 msgstr "No se pudo leer la página del currículum seleccionado. Elige otro currículum, inténtalo de nuevo o sube un currículum en PDF."
+
+#. js-lingui-explicit-id
+msgid "hh.ru не открывается через VPN. Выключите VPN для hh.ru и повторите."
+msgstr "hh.ru no se abre con una VPN. Desactiva la VPN para hh.ru e inténtalo de nuevo."
+
+#. js-lingui-explicit-id
+msgid "Открыть окно входа в hh.ru"
+msgstr "Abrir la ventana de inicio de sesión de hh.ru"
 
 #. js-lingui-explicit-id
 msgid "LinkedIn сейчас занят другим чтением. Повторите импорт через несколько минут."

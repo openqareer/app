@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 
 const source = readFileSync(new URL('./connector_inspection.js', import.meta.url), 'utf8')
@@ -121,5 +122,39 @@ describe('page readiness', () => {
   it('keeps LinkedIn waiting for complete', () => {
     expect(readiness('linkedin', 'interactive')).toBe(false);
     expect(readiness('linkedin', 'complete')).toBe(true);
+  });
+});
+
+describe('B868: hh.ru вместо страницы показывает проверку VPN', () => {
+  const hhSource = readFileSync(new URL('./connector_inspection.js', import.meta.url), 'utf8')
+    .replaceAll('__OPENQAREER_PLATFORM__', JSON.stringify('hh'))
+    .replaceAll('__OPENQAREER_HH_MARKER__', JSON.stringify('[data-qa="profile"]'));
+  const inspectHh = (html: string, url: string) => {
+    const { window } = new JSDOM(html, { url });
+    return runInNewContext(hhSource, { document: window.document, location: window.location, URL });
+  };
+  const saved = readFileSync(new URL('./hh_fixtures/vpn_check.html', import.meta.url), 'utf8');
+
+  it('сохранённая страница проверки узнаётся, а не считается входом или капчей', () => {
+    expect(inspectHh(saved, 'https://hh.ru/vpncheeck')).toMatchObject({
+      vpnCheck: true,
+      signedInApplicant: false,
+      login: false,
+      captcha: false,
+    });
+  });
+
+  it('узнаётся и без пометки в разметке, по адресу', () => {
+    expect(inspectHh('<p>x</p>', 'https://hh.ru/vpncheeck?backurl=%2F')).toMatchObject({
+      vpnCheck: true,
+    });
+  });
+
+  it('обычная страница кандидата проверкой не считается', () => {
+    const page = '<div data-qa="profile">Мои резюме</div>';
+    expect(inspectHh(page, 'https://hh.ru/applicant/resumes')).toMatchObject({
+      vpnCheck: false,
+      signedInApplicant: true,
+    });
   });
 });
