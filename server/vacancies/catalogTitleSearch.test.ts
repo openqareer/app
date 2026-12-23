@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { loadMixedCatalogPage } from './catalogEmployerMix';
 import { languageList, type PlaceCursors } from './catalogLanguageList';
-import { TITLE_KEY_CAP, TITLE_REQUEST_MS } from './catalogTitleSearch';
+import { TITLE_KEY_CAP, TITLE_REQUEST_MS, titleSearchKey } from './catalogTitleSearch';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 import type { CatalogEntriesQuery } from './vacancyCatalogProjection';
@@ -272,7 +272,7 @@ describe('список языка с поиском по названию', () =
     }));
     const owner = {};
     const first = languageList(owner, reader, { ...request, title: 'Développeur  Java' });
-    languageList(owner, reader, { ...request, title: 'java developpeur' });
+    languageList(owner, reader, { ...request, title: 'developpeur java' });
     expect(reader.mock.calls).toEqual([
       [expect.objectContaining({ places, title: 'Développeur  Java' })],
     ]);
@@ -326,5 +326,66 @@ describe('список языка с поиском по названию', () =
     expect(reader.mock.calls[0]![0]).toMatchObject(filters);
     languageList(owner, reader, { ...request, title: 'java' });
     expect(reader).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('последнее слово названия — начало слова (B918)', () => {
+  const PARTIAL: Titles = [
+    ['Водитель-курьер'],
+    ['Главный бухгалтер'],
+    ['Архитектор'],
+    ['Comptable (H/F)'],
+    ['Software Engineer'],
+    ['Senior Developer'],
+    ['Golang Developer'],
+    ['Développeur Web'],
+    ['C++ Developer'],
+    ['Back-End разработчик'],
+  ];
+  const CASES: readonly (readonly [string, readonly number[]])[] = [
+    ['водител', [0]],
+    ['бухгал', [1]],
+    ['главный бухгал', [1]],
+    ['comptab', [3]],
+    ['engin', [4]],
+    ['develop', [8, 7, 6, 5]],
+    ['senior develo', [5]],
+    ['gola', [6]],
+    ['developpe', [7]],
+    ['back', [9]],
+    ['тектор', []],
+    ['вод', []],
+    ['бухгал главный', []],
+    ['c++', [8]],
+  ];
+  const found = (page: Page, title: string) => ids(page({ limit: 10, title }));
+  const expected = (indexes: readonly number[]) => indexes.map((index) => `cluster-${index}`);
+
+  it.each(CASES)('по ключам: «%s»', (title, indexes) => {
+    expect(found(open(PARTIAL).page, title)).toEqual(expected(indexes));
+  });
+
+  it.each(CASES)('просмотром свежих то же самое: «%s»', (title, indexes) => {
+    const { page, frequent } = open(PARTIAL);
+    const key = title.split(' ').at(-1)!;
+    frequent(key);
+    frequent('dev');
+    expect(found(page, title)).toEqual(expected(indexes));
+  });
+
+  it('«Показать ещё» идёт по тому же условию', () => {
+    const { page } = open();
+    expect(walk(page, { limit: 3, title: 'product manag' }).seen).toEqual(MANAGERS);
+  });
+
+  it('частое начало слова: просмотр свежих и продолжение', () => {
+    const { page, frequent } = open();
+    frequent('manager');
+    expect(walk(page, { limit: 50, title: 'manag', scanCap: 4 }).seen).toEqual(MANAGERS);
+  });
+
+  it('порядок слов различает запросы в кеше языковых списков', () => {
+    expect(titleSearchKey('web developer')).not.toBe(titleSearchKey('developer web'));
+    expect(titleSearchKey('Developer  web')).toBe(titleSearchKey('developer web'));
   });
 });

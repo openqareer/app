@@ -1,5 +1,6 @@
 /**
  * Поиск списка каталога по названию вакансии (`?title=`): один проход на запрос.
+ * Слова ищутся целиком, последнее от `TITLE_PREFIX_LETTERS` букв — как начало слова.
  * Редкое слово (карточек не больше `TITLE_KEY_CAP`) читается по ключам `title_token`. Частое —
  * свежие вакансии по дате сразу по всем городам запроса, не больше `TITLE_SCAN_ROWS` строк.
  * Чтение синхронное и держит весь сайт, поэтому срок у запроса один — `TITLE_REQUEST_MS` на все
@@ -16,6 +17,8 @@ export const TITLE_SCAN_ROWS = 40_000;
 export const TITLE_REQUEST_MS = 300;
 /** Столько из срока остаётся просмотру свежих, сколько бы ни заняли ключи. */
 const TITLE_SCAN_MIN_MS = 100;
+/** Столько букв в последнем слове делают его началом слова: его не успели дописать. */
+export const TITLE_PREFIX_LETTERS = 4;
 
 /** Буквы, которые не раскладываются на основу и знак. */
 const PLAIN: Readonly<Record<string, string>> = { ё: 'е', ı: 'i', ł: 'l', ø: 'o', đ: 'd' };
@@ -46,15 +49,38 @@ export const searchWords = (text: string): string[] => splitWords(fold(text));
 /** Слова со знаками, как набраны: под таким написанием они и лежат в ключах. */
 const typedWords = (text: string): string[] => splitWords(text.toLowerCase().normalize('NFC'));
 
-/** Один и тот же поиск, в каком бы порядке и регистре его ни написали. */
-export const titleSearchKey = (title: string): string =>
-  [...new Set(searchWords(title))].sort().join(' ');
+/** Что ищем: слова целиком и, если последнее достаточно длинное, начало слова. */
+export interface TitleQuery {
+  readonly whole: readonly string[];
+  readonly prefix?: string;
+}
+
+export function titleQuery(title: string): TitleQuery {
+  const words = searchWords(title);
+  const last = words.at(-1) ?? '';
+  return (last.match(/\p{L}/gu)?.length ?? 0) >= TITLE_PREFIX_LETTERS
+    ? { whole: words.slice(0, -1), prefix: last }
+    : { whole: words };
+}
+
+/** Один и тот же поиск: порядок целых слов не важен, последнее как начало — отдельно. */
+export function titleSearchKey(title: string): string {
+  const { whole, prefix } = titleQuery(title);
+  return [...[...new Set(whole)].sort(), ...(prefix ? [`${prefix}*`] : [])].join(' ');
+}
+
+/** `golang` в названии уже стал `go`, поэтому «gola» сверяется и с полным словом. */
+const startsAs = (word: string, prefix: string): boolean =>
+  word.startsWith(prefix) || (word === 'go' && 'golang'.startsWith(prefix));
 
 /** Все слова запроса есть в названии; запрос без единого слова не подходит ни к чему. */
-export function titleMatches(title: string, words: readonly string[]): boolean {
-  if (words.length === 0) return false;
+export function titleMatches(title: string, { whole, prefix }: TitleQuery): boolean {
+  if (whole.length === 0 && !prefix) return false;
   const own = new Set(searchWords(title));
-  return words.every((word) => own.has(word));
+  return (
+    whole.every((word) => own.has(word)) &&
+    (!prefix || [...own].some((word) => startsAs(word, prefix)))
+  );
 }
 
 /** Буквы со знаками из ключей каталога (замер прода 23.12), частые первыми. */
@@ -138,31 +164,62 @@ function remember<Value extends { readonly at: number }>(
   return value;
 }
 
+/** Целые ключи, которые начинаются так же, но хранятся под другим словом. */
+const RENAMED_KEYS: readonly (readonly [string, string])[] = [
+  ['developer', 'dev'],
+  ['engineer', 'dev'],
+  ['golang', 'go'],
+];
+
+interface Lookup {
+  readonly word: string;
+  /** Как набрано: этих букв может не быть среди известных знаков. */
+  readonly typed: readonly string[];
+  readonly prefix: boolean;
+}
+
+/** Ключи одного написания: целое слово или все, что с него начинаются. */
+function keysOf(database: DatabaseSync, from: string, prefix: boolean) {
+  const statement = database.prepare(
+    `SELECT key, count(*) AS n FROM (SELECT key FROM vacancy_cluster_keys
+      WHERE kind = 'title_token' AND ${prefix ? 'key >= ? AND key < ?' : 'key = ?'} LIMIT ?)
+      GROUP BY key`,
+  );
+  const range = prefix ? [from, `${from}\u{10FFFF}`] : [from];
+  return statement.all(...range, TITLE_KEY_CAP + 1) as unknown as { key: string; n: number }[];
+}
+
+/** Что спросить у ключей: написания слова, для начала слова — ещё и переименованные целые. */
+function keyReads({ word, typed, prefix }: Lookup): readonly (readonly [string, boolean])[] {
+  // Набранное проверяется первым.
+  const written = [...typed, ...spellings(word)];
+  if (!prefix) {
+    return [...new Set(written.flatMap((s) => titleSearchTokens(s)))].map((key) => [key, false]);
+  }
+  const renamed = RENAMED_KEYS.filter(([full]) => full.startsWith(word)).map(([, key]) => key);
+  return [
+    ...[...new Set(renamed)].map((key) => [key, false] as const),
+    ...[...new Set(written)].map((start) => [start, true] as const),
+  ];
+}
+
 /** Сколько карточек у слова и под какими ключами; `null` — не досчитано в срок. */
-function wordKeys(
-  database: DatabaseSync,
-  word: string,
-  typed: readonly string[],
-  expired: Expired,
-): Word | null {
+function wordKeys(database: DatabaseSync, lookup: Lookup, expired: Expired): Word | null {
   const limits = { ttl: WORD_TTL_MS, max: MAX_WORDS };
-  return remember(words, database, [word, ...typed].join(' '), limits, () => {
-    const count = database.prepare(
-      `SELECT count(*) AS n FROM (SELECT 1 FROM vacancy_cluster_keys
-        WHERE kind = 'title_token' AND key = ? LIMIT ?)`,
-    );
-    const keys: string[] = [];
+  const id = [lookup.prefix ? '*' : '=', lookup.word, ...lookup.typed].join(' ');
+  return remember(words, database, id, limits, () => {
+    const keys = new Set<string>();
     let rows = 0;
-    // Набранное проверяется первым: его буквы может не быть среди известных знаков.
-    const written = [...typed, ...spellings(word)];
-    for (const key of new Set(written.flatMap((s) => titleSearchTokens(s)))) {
+    for (const [from, prefix] of keyReads(lookup)) {
       if (expired()) return null;
-      const { n } = count.get(key, TITLE_KEY_CAP + 1) as { n: number };
-      if (n > 0) keys.push(key);
-      rows += n;
+      for (const { key, n } of keysOf(database, from, prefix)) {
+        if (keys.has(key)) continue;
+        keys.add(key);
+        rows += n;
+      }
       if (rows > TITLE_KEY_CAP) break;
     }
-    return { at: Date.now(), keys, rows };
+    return { at: Date.now(), keys: [...keys], rows };
   });
 }
 
@@ -219,17 +276,15 @@ const inScope = (row: TitleRow, { place, places, role, after }: CatalogEntriesQu
 /** Карточки самого редкого слова; `null` — слова частые, без ключей («R») или не успели. */
 function rareRows(database: DatabaseSync, title: string, expired: Expired): TitleRow[] | null {
   const typed = typedWords(title);
-  const [rarest] = searchWords(title)
-    .filter((word) => titleSearchTokens(word).length > 0)
+  const { whole, prefix } = titleQuery(title);
+  const asked = whole.map((word) => ({ word, prefix: false }));
+  const [rarest] = [...asked, ...(prefix ? [{ word: prefix, prefix: true }] : [])]
+    .filter(({ word }) => titleSearchTokens(word).length > 0)
     .slice(0, MAX_KEY_WORDS)
-    .map((word) =>
-      wordKeys(
-        database,
-        word,
-        typed.filter((as) => searchWords(as)[0] === word),
-        expired,
-      ),
-    )
+    .map((word) => {
+      const written = typed.filter((as) => searchWords(as)[0] === word.word);
+      return wordKeys(database, { ...word, typed: written }, expired);
+    })
     .filter((counted) => counted !== null)
     .sort((a, b) => a.rows - b.rows);
   if (!rarest || rarest.rows > TITLE_KEY_CAP) return null;
@@ -319,8 +374,8 @@ export function readTitleRows(
   limit: number,
   accepts: (row: TitleRow) => boolean,
 ): TitleRows {
-  const wanted = searchWords(query.title ?? '');
-  if (wanted.length === 0) return { rows: [] };
+  if (searchWords(query.title ?? '').length === 0) return { rows: [] };
+  const wanted = titleQuery(query.title!);
   const deadline = performance.now() + TITLE_REQUEST_MS;
   const expired = () => performance.now() >= deadline - TITLE_SCAN_MIN_MS;
   const indexed = companyRows(database, query, expired);
