@@ -5,6 +5,7 @@ import { SqliteCandidateStore } from './data/sqliteCandidateStore';
 import { MultiSourceVacancyEngine } from './vacancies/multiSourceVacancyEngine';
 import type { UnifiedVacancy } from './domain/unifiedVacancy';
 import { MemoryVacancyPoolStore } from './vacancies/memoryVacancyPoolStore';
+import { encodeFrom } from './vacancies/catalogLanguageList';
 import { CATALOG_LANGUAGES, type CatalogLanguage } from './vacancies/catalogLanguageRegions';
 import { localizedSitemapPaths, siteLanguage } from '../shared/siteLanguages';
 
@@ -205,6 +206,21 @@ describe('B918: каталог на других языках', () => {
 
     expect(pages[0]!.length).toBeGreaterThan(20);
     for (const page of pages) expect(page).toEqual(pages[0]);
+  });
+
+  it('продолжение с конца списка остаётся в разделе и не выдаёт его за пустой', async () => {
+    const from = encodeFrom({ berlin: { publishedMs: 0, key: '0' } });
+    const response = await get(`/de/vacancies/berlin?from=${from}`);
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toContain('<meta name="robots" content="noindex, follow">');
+    expect(response.body).not.toContain(LOCAL.de.title);
+  });
+
+  it('испорченный параметр продолжения — это первая страница', async () => {
+    const response = await get('/de/vacancies/berlin?from=zzz');
+
+    expect(response.body).toContain(LOCAL.de.title);
   });
 
   it('фильтр зарплаты считает в валюте страницы', async () => {

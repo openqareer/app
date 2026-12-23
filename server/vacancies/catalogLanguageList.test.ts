@@ -1,26 +1,40 @@
-// B918: фильтр читает базу синхронно, поэтому просмотр строк ограничен на весь запрос, а не на город.
+// B918: фильтр читает базу синхронно, поэтому просмотр строк ограничен на весь запрос, а не на
+// город. Недочитанный список продолжается с места остановки каждого города и не выглядит пустым.
 import { describe, expect, it } from 'vitest';
-import { FILTER_SCAN_BUDGET, languageList } from './catalogLanguageList';
-import type { CatalogEntriesQuery } from './vacancyCatalogProjection';
+import {
+  decodeFrom,
+  encodeFrom,
+  FILTER_SCAN_BUDGET,
+  languageList,
+  type PlaceCursors,
+} from './catalogLanguageList';
+import type { CatalogEntriesPage, CatalogEntriesQuery } from './vacancyCatalogProjection';
 
-function queriesFor(places: readonly string[], filter: { salaryFrom?: number }) {
+interface Asked {
+  readonly places: readonly string[];
+  readonly salaryFrom?: number;
+  readonly from?: PlaceCursors;
+}
+
+function read(request: Asked, page: (place: string) => Partial<CatalogEntriesPage> = () => ({})) {
   const asked: CatalogEntriesQuery[] = [];
-  languageList(
+  const list = languageList(
     {},
     (query) => {
       asked.push(query);
-      return { items: [], total: 0 };
+      return { items: [], total: 0, ...page(query.place!) };
     },
-    { code: 'de', places, perPlace: 150, ...filter },
+    { code: 'de', perPlace: 150, ...request },
   );
-  return asked;
+  return { asked, list: list! };
 }
 
 const CITIES = Array.from({ length: 20 }, (_, index) => `city-${index}`);
+const cursor = (publishedMs: number, key: string) => ({ publishedMs, key });
 
 describe('B918: списки языка читают базу с пределом', () => {
   it('с фильтром все города вместе просматривают не больше общего предела', () => {
-    const asked = queriesFor(CITIES, { salaryFrom: 300_000 });
+    const { asked } = read({ places: CITIES, salaryFrom: 300_000 });
 
     expect(asked).toHaveLength(CITIES.length);
     const scanned = asked.reduce((sum, query) => sum + (query.scanCap ?? Infinity), 0);
@@ -28,10 +42,46 @@ describe('B918: списки языка читают базу с предело�
   });
 
   it('у одного города предел не выше, чем у русского списка', () => {
-    expect(queriesFor(['berlin'], { salaryFrom: 300_000 })[0]!.scanCap).toBe(4000);
+    expect(read({ places: ['berlin'], salaryFrom: 300_000 }).asked[0]!.scanCap).toBe(4000);
   });
 
   it('без фильтра предел не задаётся: читаются свежие строки по индексу', () => {
-    expect(queriesFor(CITIES, {})[0]!.scanCap).toBeUndefined();
+    expect(read({ places: CITIES }).asked[0]!.scanCap).toBeUndefined();
   });
+});
+
+describe('B918: список продолжается', () => {
+  const unfinished = (place: string) =>
+    place === 'munich' ? { nextCursor: cursor(5, 'abc') } : {};
+
+  it('помнит, где остановился каждый недочитанный город', () => {
+    const { list } = read({ places: ['berlin', 'munich'], salaryFrom: 1 }, unfinished);
+
+    expect(list.keys).toEqual([]);
+    expect(list.next).toEqual({ munich: cursor(5, 'abc') });
+  });
+
+  it('дочитанный список продолжения не предлагает', () => {
+    expect(read({ places: ['berlin'] }).list.next).toBeUndefined();
+  });
+
+  it('продолжение читает только недочитанные города, каждый со своего места', () => {
+    const from = { munich: cursor(5, 'abc'), london: cursor(9, 'zzz') };
+    const { asked } = read({ places: ['berlin', 'munich'], from });
+
+    expect(asked.map((query) => [query.place, query.after])).toEqual([['munich', from.munich]]);
+  });
+
+  it('место остановки переживает адрес страницы', () => {
+    const next = { berlin: cursor(1_766_000_000_000, '1a2b3c'), munich: cursor(7, 'q') };
+
+    expect(decodeFrom(encodeFrom(next))).toEqual(next);
+  });
+
+  it.each(['', 'мусор', 'bm90LWpzb24', Buffer.from('[["b",-1,"k"]]').toString('base64url')])(
+    'чужой параметр «%s» не принимается',
+    (raw) => {
+      expect(decodeFrom(raw)).toBeUndefined();
+    },
+  );
 });

@@ -3,14 +3,24 @@
  * страницы и английские (без hh.ru и без кириллицы): сначала на языке страницы, потом английские,
  * потом без распознанного языка. Один работодатель не занимает первую страницу. Порядок считается
  * раз в пять минут; хранятся только ключи карточек.
+ *
+ * Список не кончается на просмотренном куске: место остановки каждого города уходит в адрес
+ * «Показать ещё» (`from`), и следующий кусок читается оттуда.
  */
 import type { WorkFormat } from '../../shared/workFormat';
 import type { CatalogLanguage } from './catalogLanguageRegions';
-import type { CatalogEntriesPage, CatalogEntriesQuery } from './vacancyCatalogProjection';
+import type {
+  CatalogCursor,
+  CatalogEntriesPage,
+  CatalogEntriesQuery,
+} from './vacancyCatalogProjection';
 import { vacancyTextLanguage, type VacancyTextLanguage } from './vacancyLanguage';
 
 export type EntriesReader = (query: CatalogEntriesQuery) => CatalogEntriesPage | undefined;
 type Row = CatalogEntriesPage['items'][number];
+
+/** Где остановился просмотр каждого города, у которого есть что читать дальше. */
+export type PlaceCursors = Readonly<Record<string, CatalogCursor>>;
 
 export interface LanguageListRequest {
   readonly code: CatalogLanguage;
@@ -22,12 +32,14 @@ export interface LanguageListRequest {
   /** Рублей в месяц, как хранит база. */
   readonly salaryFrom?: number;
   readonly company?: string;
+  /** Продолжение: читаются только названные здесь города, каждый со своего места. */
+  readonly from?: PlaceCursors;
 }
 
 export interface LanguageList {
   readonly keys: readonly string[];
-  /** Просмотрены все вакансии списка: число ключей — точное. */
-  readonly complete: boolean;
+  /** Нет — список дочитан до конца. */
+  readonly next?: PlaceCursors;
 }
 
 const TTL_MS = 5 * 60_000;
@@ -95,29 +107,66 @@ function ordered(code: CatalogLanguage, rows: readonly Row[]): string[] {
 
 function read(reader: EntriesReader, request: LanguageListRequest): LanguageList | undefined {
   const rows = new Map<string, Row>();
-  let complete = true;
+  const next: Record<string, CatalogCursor> = {};
+  const { from } = request;
+  const places = from ? request.places.filter((place) => from[place]) : request.places;
   const filtered =
     request.format !== undefined || request.salaryFrom !== undefined || Boolean(request.company);
-  const scanCap = Math.min(
-    FILTER_SCAN_PER_PLACE,
-    Math.floor(FILTER_SCAN_BUDGET / request.places.length),
-  );
-  for (const place of request.places) {
+  const scanCap = Math.min(FILTER_SCAN_PER_PLACE, Math.floor(FILTER_SCAN_BUDGET / places.length));
+  for (const place of places) {
     const page = reader({
       limit: request.perPlace,
       place,
       knownTotal: 0,
       ...(filtered ? { scanCap } : {}),
+      ...(from ? { after: from[place]! } : {}),
       ...(request.role ? { role: request.role } : {}),
       ...(request.format ? { format: request.format } : {}),
       ...(request.salaryFrom !== undefined ? { salaryFrom: request.salaryFrom } : {}),
       ...(request.company ? { company: request.company } : {}),
     });
     if (!page) return undefined;
-    if (page.nextCursor) complete = false;
+    if (page.nextCursor) next[place] = page.nextCursor;
     for (const row of page.items) rows.set(row.key, row);
   }
-  return { keys: ordered(request.code, [...rows.values()]), complete };
+  return {
+    keys: ordered(request.code, [...rows.values()]),
+    ...(Object.keys(next).length > 0 ? { next } : {}),
+  };
+}
+
+/** Параметр адреса «Показать ещё»: список троек «город, время, ключ». */
+export function encodeFrom(cursors: PlaceCursors): string {
+  const items = Object.entries(cursors).map(([place, c]) => [place, c.publishedMs, c.key]);
+  return Buffer.from(JSON.stringify(items), 'utf8').toString('base64url');
+}
+
+const MAX_FROM_LENGTH = 4000;
+
+function cursorEntry(item: unknown): [string, CatalogCursor] | undefined {
+  if (!Array.isArray(item) || item.length !== 3) return undefined;
+  const [place, publishedMs, key] = item as unknown[];
+  if (typeof place !== 'string' || place.length > 64) return undefined;
+  if (typeof publishedMs !== 'number' || !Number.isSafeInteger(publishedMs) || publishedMs < 0) {
+    return undefined;
+  }
+  if (typeof key !== 'string' || key.length === 0 || key.length > 128) return undefined;
+  return [place, { publishedMs, key }];
+}
+
+/** Чужой или испорченный параметр — это первая страница, а не ошибка. */
+export function decodeFrom(raw: unknown): PlaceCursors | undefined {
+  if (typeof raw !== 'string' || raw.length === 0 || raw.length > MAX_FROM_LENGTH) return undefined;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'));
+  } catch {
+    return undefined;
+  }
+  if (!Array.isArray(parsed) || parsed.length === 0) return undefined;
+  const entries = parsed.map(cursorEntry);
+  if (entries.some((entry) => !entry)) return undefined;
+  return Object.fromEntries(entries as [string, CatalogCursor][]);
 }
 
 const lists = new WeakMap<object, Map<string, { at: number; list: LanguageList }>>();

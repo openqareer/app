@@ -28,12 +28,15 @@ import {
   type LanguagePlace,
 } from '../vacancies/catalogLanguageRegions';
 import {
+  decodeFrom,
+  encodeFrom,
   entryLanguage,
   languageList,
   languageRank,
   type EntriesReader,
   type LanguageList,
   type LanguageListRequest,
+  type PlaceCursors,
 } from '../vacancies/catalogLanguageList';
 import { cityTotal, languageListings } from '../vacancies/catalogLanguageListings';
 import { RELOCATION_LIST_KEY, RELOCATION_PLACE } from '../vacancies/catalogChips';
@@ -121,11 +124,13 @@ function offsetOf(request: FastifyRequest): number {
   return Number.isSafeInteger(raw) && raw > 0 && raw <= MAX_OFFSET ? raw : 0;
 }
 
-function pageHref(path: string, facets: Facets, offset: number): string {
+/** `from` — место, откуда читается кусок списка; `after` — сдвиг внутри куска. */
+function pageHref(path: string, facets: Facets, offset: number, from?: PlaceCursors): string {
   const query = [
     ...(facets.format ? [`format=${facets.format}`] : []),
     ...(facets.salary !== undefined ? [`salary=${facets.salary}`] : []),
     ...(facets.company ? [`company=${encodeURIComponent(facets.company)}`] : []),
+    ...(from ? [`from=${encodeFrom(from)}`] : []),
     ...(offset > 0 ? [`after=${offset}`] : []),
   ];
   return query.length > 0 ? `${path}?${query.join('&')}` : path;
@@ -161,20 +166,40 @@ function entriesAt(deps: RouteDeps, list: LanguageList, offset: number): Catalog
   });
 }
 
-/** Ссылки «дальше» вместо номеров страниц; у отфильтрованной и следующих страниц свой canonical. */
+interface Position {
+  readonly offset: number;
+  readonly from?: PlaceCursors;
+}
+
+function positionOf(request: FastifyRequest): Position {
+  const from = decodeFrom(queryValue(request, 'from'));
+  return { offset: offsetOf(request), ...(from ? { from } : {}) };
+}
+
+const isFirst = ({ offset, from }: Position): boolean => offset === 0 && !from;
+
+/** Ссылки «дальше» вместо номеров страниц: сначала по куску, потом со следующего куска. */
 function paged(
   built: CatalogPage,
   path: string,
   list: LanguageList,
   facets: Facets,
-  offset: number,
+  position: Position,
 ): CatalogPage {
   const { nextPath: _next, previousPath: _previous, ...page } = built;
-  const next = offset + CATALOG_PAGE_SIZE;
+  const { offset, from } = position;
+  const shown = offset + CATALOG_PAGE_SIZE;
+  const more =
+    shown < list.keys.length
+      ? pageHref(path, facets, shown, from)
+      : list.next && pageHref(path, facets, 0, list.next);
   return {
     ...page,
     canonicalPath: path,
-    ...(next < list.keys.length ? { nextPath: pageHref(path, facets, next) } : {}),
+    ...(more ? { nextPath: more } : {}),
+    // Под фильтром недочитанный список не знает своего числа и не говорит «вакансий нет».
+    ...(isFiltered(facets) && (from || list.next) ? { partial: true } : {}),
+    ...(isFirst(position) ? {} : { continuation: true }),
   };
 }
 
@@ -219,10 +244,11 @@ async function handleRoot(
   reply: FastifyReply,
 ) {
   const facets = facetsOf(request, code);
-  const offset = offsetOf(request);
+  const position = positionOf(request);
+  const { offset, from } = position;
   const html = inLanguage(cabinetLanguage(code), () => {
     const listings = listingsOf(deps, code);
-    const list = listOf(deps, rootRequest(code), facets);
+    const list = listOf(deps, { ...rootRequest(code), ...(from ? { from } : {}) }, facets);
     if (!listings || !list) return undefined;
     const entries = entriesAt(deps, list, offset);
     const total = isFiltered(facets) ? list.keys.length : cityTotal(listings);
@@ -231,16 +257,16 @@ async function handleRoot(
       Math.floor(offset / CATALOG_PAGE_SIZE) + 1,
       total,
     );
-    const page = paged(built, '/vacancies', list, facets, offset);
+    const page = paged(built, '/vacancies', list, facets, position);
     const document = renderCatalogDocument(
       { ...page, ...(total > 0 ? { description: rootDescription(listings) } : {}) },
       catalogFilterGroupsFromListings(listings),
       {
         search: searchState(facets),
-        ...(entries.length === 0 ? { fresh: freshEntries(deps, code) } : {}),
+        ...(entries.length === 0 && !page.nextPath ? { fresh: freshEntries(deps, code) } : {}),
       },
     );
-    return languageDocument(document, { code, indexed: offset === 0 && !isFiltered(facets) });
+    return languageDocument(document, { code, indexed: isFirst(position) && !isFiltered(facets) });
   });
   if (!html) return reply.callNotFound();
   return sendDocument(reply, html);
@@ -316,19 +342,20 @@ interface ListingRequest {
   readonly code: CatalogLanguage;
   readonly place: string;
   readonly facets: Facets;
-  readonly offset: number;
+  readonly position: Position;
 }
 
 /** Вакансии списка: у роли — её адрес, у города — вместе с другими написаниями. */
 function targetList(
   deps: RouteDeps,
-  { code, place, facets }: ListingRequest,
+  { code, place, facets, position }: ListingRequest,
   { city, summary }: ListingTarget,
 ) {
   const places = summary.role ? [place] : slugsOf(city);
   const perPlace = city.slug === REMOTE_SLUG ? REMOTE_WINDOW : CITY_WINDOW;
   const role = summary.role ? { role: summary.role } : {};
-  return { places, list: listOf(deps, { code, places, perPlace, ...role }, facets) };
+  const from = position.from ? { from: position.from } : {};
+  return { places, list: listOf(deps, { code, places, perPlace, ...role, ...from }, facets) };
 }
 
 function listingDocument(
@@ -337,15 +364,17 @@ function listingDocument(
   asked: ListingRequest,
   target: ListingTarget,
 ): { readonly html: string } | { readonly moved: string } | undefined {
-  const { code, facets, offset } = asked;
+  const { code, facets, position } = asked;
+  const { offset, from } = position;
   const { city, summary } = target;
   const { places, list } = targetList(deps, asked, target);
   if (!list) return undefined;
-  if (list.keys.length === 0 && !isFiltered(facets)) {
+  if (list.keys.length === 0 && !isFiltered(facets) && !from && !list.next) {
     return { moved: summary.role ? `/${code}/vacancies/${city.slug}` : `/${code}/vacancies` };
   }
   const entries = entriesAt(deps, list, offset);
-  const total = isFiltered(facets) || list.complete ? list.keys.length : summary.count;
+  const total =
+    isFiltered(facets) || (!list.next && !from) ? list.keys.length : summary.count;
   const built = buildListingPageFromEntries(
     entries,
     summary,
@@ -353,13 +382,14 @@ function listingDocument(
     total,
   );
   const key = { place: city.slug, ...(summary.role ? { role: summary.role } : {}) };
+  const page = paged(built, summary.path, list, facets, position);
   const document = renderCatalogDocument(
-    paged(built, summary.path, list, facets, offset),
+    page,
     catalogFilterGroupsFromListings(listings, key),
     {
       ...sectionData(deps, { ...key, place: places[0]! }, city.slug),
       search: searchState(facets),
-      ...(entries.length === 0 ? { fresh: freshEntries(deps, code) } : {}),
+      ...(entries.length === 0 && !page.nextPath ? { fresh: freshEntries(deps, code) } : {}),
     },
   );
   const pairs = cityPairs(deps, city, summary.role);
@@ -371,19 +401,21 @@ function relocationDocument(
   code: CatalogLanguage,
   deps: RouteDeps,
   listings: readonly CatalogListingSummary[],
-  offset: number,
+  position: Position,
 ): { readonly html: string } | { readonly moved: string } | undefined {
   const engine = deps.multiSourceEngine;
-  const reader: EntriesReader = () =>
+  const { offset, from } = position;
+  const reader: EntriesReader = ({ after }) =>
     engine.getPublicCatalogChipPage({
       listKey: RELOCATION_LIST_KEY,
       chip: 'relocation',
       limit: RELOCATION_WINDOW,
+      ...(after ? { after } : {}),
     });
   const window = { code, places: [RELOCATION_PLACE], perPlace: RELOCATION_WINDOW };
-  const list = languageList(engine, reader, window);
+  const list = languageList(engine, reader, { ...window, ...(from ? { from } : {}) });
   if (!list) return undefined;
-  if (list.keys.length === 0) return { moved: `/${code}/vacancies` };
+  if (list.keys.length === 0 && !list.next && !from) return { moved: `/${code}/vacancies` };
   const russian = listingPath(RELOCATION_PLACE)!;
   const summary = {
     place: RELOCATION_PLACE,
@@ -398,7 +430,7 @@ function relocationDocument(
     list.keys.length,
   );
   const document = renderCatalogDocument(
-    paged(built, russian, list, {}, offset),
+    paged(built, russian, list, {}, position),
     catalogFilterGroupsFromListings(listings),
   );
   const pairs = Object.fromEntries([
@@ -417,12 +449,12 @@ async function handleListing(
   const parsed = parseListingPath(request.url.slice(code.length + 1));
   if (!parsed) return reply.callNotFound();
   const facets = facetsOf(request, code);
-  const asked = { code, place: parsed.place, facets, offset: offsetOf(request) };
+  const asked = { code, place: parsed.place, facets, position: positionOf(request) };
   const result = inLanguage(cabinetLanguage(code), () => {
     const listings = listingsOf(deps, code);
     if (!listings) return undefined;
     if (parsed.place === RELOCATION_PLACE && !parsed.role) {
-      return relocationDocument(code, deps, listings, asked.offset);
+      return relocationDocument(code, deps, listings, asked.position);
     }
     const target = listingTarget(listings, code, parsed.place, parsed.role);
     return 'moved' in target ? target : listingDocument(deps, listings, asked, target);

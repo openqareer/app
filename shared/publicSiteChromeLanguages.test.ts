@@ -46,7 +46,10 @@ describe('B874: шапка и подвал на языке страницы', ()
       translatedPaths: ['/', '/vacancies'],
       homeBlocks: ['how', 'tools'],
     });
-    expect(chromeHref('/#vacancies', 'de')).toBeNull();
+    const without = withReady('de', { translatedPaths: ['/'] });
+    expect(chromeHref('/#vacancies', 'de', without)).toBeNull();
+    // B918: каталог переведён, пункт «Вакансии» на языковых страницах есть.
+    expect(chromeHref('/#vacancies', 'de')).toBe('/de/vacancies');
     expect(chromeHref('/#vacancies', 'de', ready)).toBe('/de/vacancies');
     expect(chromeHref('/#tools', 'de', ready)).toBe('/de#tools');
     expect(chromeHref('/reports', 'en')).toBeNull();
