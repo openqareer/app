@@ -213,8 +213,8 @@ function translatedAuthDocument(html: string, { language, path }: SplitAuthPath)
 /** B874: пререндер страницы на другом языке; есть только там, где есть перевод. */
 function localizedDocumentFor(url: string, staticRoot: string): string | undefined {
   const { code, path: asked } = splitSitePath(url);
-  // Файл главной по имени отдаётся той же страницей, иначе в нём остались бы метки.
-  const path = asked === '/index.html' ? '/' : asked;
+  // Файл главной или «Вопросов» по имени отдаётся той же страницей, иначе остались бы метки.
+  const path = asked === '/index.html' ? '/' : asked === '/faq.html' ? '/faq' : asked;
   if (code === SOURCE_SITE_LANGUAGE) return undefined;
   if (!LOCALIZABLE_PATHS.includes(path) && !ARTICLE_PATH.test(path)) return undefined;
   const document = localizedDocumentFile(code, path);
@@ -239,10 +239,13 @@ function entryDocumentHtml(staticRoot: string): string {
   return applyLandingStats(entryCache.raw, stats);
 }
 
-/** B874: переведённая главная — тот же пререндер с метками, числа и ленту ставит сервер. */
-function translatedHomeLanguage(url: string): TranslatedLanguageCode | undefined {
+/** Переведённые документы с метками чисел: главная и «Вопросы», в том числе по имени файла. */
+const STATS_PATHS: readonly string[] = ['/', '/index.html', '/faq', '/faq.html'];
+
+/** B874: переведённая страница — тот же пререндер с метками, числа и ленту ставит сервер. */
+function translatedStatsLanguage(url: string): TranslatedLanguageCode | undefined {
   const { code, path } = splitSitePath(url);
-  return code !== 'ru' && (path === '/' || path === '/index.html') ? code : undefined;
+  return code !== 'ru' && STATS_PATHS.includes(path) ? code : undefined;
 }
 
 async function sendEntryDocument(
@@ -258,7 +261,7 @@ async function sendEntryDocument(
     document !== FAQ_DOCUMENT &&
     document !== ENTRY_DOCUMENT &&
     !translatedAuthPath(request.url) &&
-    !translatedHomeLanguage(request.url);
+    !translatedStatsLanguage(request.url);
   if (asIs && currency === 'RUB') return reply.sendFile(document);
   // Долларовая страница не должна осесть в общем кэше и уйти россиянину.
   if (currency !== 'RUB') reply.header('Cache-Control', 'private, no-store');
@@ -278,9 +281,9 @@ function entryHtml(document: string, staticRoot: string, request: FastifyRequest
       ? entryDocumentHtml(staticRoot)
       : readFileSync(join(staticRoot, document), 'utf8');
   if (translatedAuth) return translatedAuthDocument(html, translatedAuth);
-  const home = translatedHomeLanguage(url);
-  if (home && document !== ENTRY_DOCUMENT) {
-    return applyLocalizedLandingStats(html, home, getLandingStats(), feedMoney(home));
+  const translated = translatedStatsLanguage(url);
+  if (translated && document !== ENTRY_DOCUMENT) {
+    return applyLocalizedLandingStats(html, translated, getLandingStats(), feedMoney(translated));
   }
   if (document !== ENTRY_DOCUMENT) return html;
   // B535: only the landing defers the application bundle; deep links keep it.
@@ -711,6 +714,7 @@ const SERVER_ONLY_FILES = [
   'chunks/**',
   'data/**',
   'fonts/**',
+  'shared/**',
   'no-warm-reserve',
   'match-bundle.json',
   'permanent-pages.json',

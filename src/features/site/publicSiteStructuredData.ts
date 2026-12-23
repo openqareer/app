@@ -8,7 +8,10 @@
 import { TARIFF_LEVELS } from '../tariffs/tariffsData';
 import { DESKTOP_DOWNLOAD_PATH } from './DesktopDownload';
 import { LANDING_TITLE } from './siteTitles';
-import { FAQ_TOPICS } from './faqPageContent';
+import { faqTopics } from './faqPageContent';
+import { pageSiteCode } from '../../../shared/publicSiteChrome';
+import { t } from '../../../shared/i18n/t';
+import { localizedPath, siteLanguage, SOURCE_SITE_LANGUAGE } from '../../../shared/siteLanguages';
 import {
   LANDING_DESCRIPTION,
   ORG_ID,
@@ -123,21 +126,24 @@ export function breadcrumb(name: string, path: string): Node {
   };
 }
 
+/** Разметка описывает ту страницу, что видит читатель: её адрес, язык и вопросы. */
 export function faqStructuredData(): Node {
+  const code = pageSiteCode();
+  const path = localizedPath('/faq', code);
   return {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'FAQPage',
-        '@id': `${SITE_ORIGIN}/faq#faqpage`,
-        url: `${SITE_ORIGIN}/faq`,
-        inLanguage: 'ru-RU',
+        '@id': `${SITE_ORIGIN}${path}#faqpage`,
+        url: `${SITE_ORIGIN}${path}`,
+        inLanguage: code === SOURCE_SITE_LANGUAGE ? 'ru-RU' : siteLanguage(code).htmlLang,
         isPartOf: { '@id': WEBSITE_ID },
         publisher: { '@id': ORG_ID },
         dateModified: PUBLIC_COPY_UPDATED_AT,
-        mainEntity: FAQ_TOPICS.flatMap((topic) => topic.items.map(question)),
+        mainEntity: faqTopics().flatMap((topic) => topic.items.map(question)),
       },
-      breadcrumb('Вопросы и ответы', '/faq'),
+      breadcrumb(t('Вопросы и ответы'), path),
     ],
   };
 }

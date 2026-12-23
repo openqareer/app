@@ -26,7 +26,12 @@ type Load = (query: CatalogEntriesQuery) => CatalogEntriesPage | undefined;
 
 function isRootList(query: CatalogEntriesQuery): boolean {
   return (
-    !query.place && !query.role && !query.company && !query.format && query.salaryFrom === undefined
+    !query.place &&
+    !query.role &&
+    !query.company &&
+    !query.title &&
+    !query.format &&
+    query.salaryFrom === undefined
   );
 }
 

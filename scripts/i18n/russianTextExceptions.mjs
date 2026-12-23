@@ -71,7 +71,6 @@ const REASONS = {
     'src/features/b640/career/relocationCostsApi.ts#BASIS',
     'src/features/b640/career/relocationTaxNames.ts#CONTRIBUTION_NAMES',
     'src/features/onboarding/executiveOnboarding.ts',
-    'src/features/site/tariffsPageContent.ts#COMPARE_ROWS',
   ],
   'уходит работодателю, на hh.ru или в само резюме': [
     'shared/resumeBuilder/model.ts#{HEADINGS,PRESENT}',

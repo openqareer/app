@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { writeInterviewTemplates } from '../../scripts/prerender-interview-templates';
 import { authHrefFor } from '../../shared/authLanguagePath';
 import { publishedInterviewProfessions } from '../../shared/interviewQuestions';
-import type { InterviewLanguage } from '../../shared/interviewQuestions/localized';
+import type { InterviewLanguage } from '../interviewBank/localized';
 import { siteLanguage } from '../../shared/siteLanguages';
 import { SALARY_MARKET_TEMPLATE } from '../../src/features/site/SalaryMarketPage';
 import { registerRequestLanguage, setRequestLanguage } from '../i18n/requestLanguage';

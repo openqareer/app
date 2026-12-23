@@ -1,4 +1,4 @@
-import { t } from '../../../../shared/i18n/t';
+import { createTranslator, t, withTranslator } from '../../../../shared/i18n/t';
 import { dayMonth, isRussianInterface } from '../../../../shared/i18n/dates';
 import { priceLabel } from '../../i18n/priceLabel';
 import {
@@ -9,7 +9,7 @@ import type {
   CandidateBillingSummary,
   CandidateCurrentPlanId,
 } from '../../shell/candidateBillingApi';
-import { COMPARE_ROWS } from '../../site/tariffsPageContent';
+import { compareRows } from '../../site/tariffsPageContent';
 
 /** Строка состава тарифа (макет B832 T1/T2). `none` — механика в тариф не входит. */
 export interface TariffRow {
@@ -69,11 +69,14 @@ const LIMIT_ROWS: readonly (readonly [string, string])[] = [
 
 export const SOURCE_ROWS: readonly string[] = LIMIT_ROWS.map(([, source]) => source);
 
+/** Строки сетки ищутся по русскому названию: берутся на языке источника. */
+const SOURCE = createTranslator('ru');
+
 function compareCells(label: string): CompareCells {
-  for (const item of COMPARE_ROWS) {
+  for (const item of withTranslator(SOURCE, compareRows)) {
     if ('cells' in item && item.label === label) return item.cells;
   }
-  throw new Error(`COMPARE_ROWS: ${label}`);
+  throw new Error(`compareRows: ${label}`);
 }
 
 function cellRow(label: string, cell: string): TariffRow {
@@ -87,12 +90,13 @@ function rowsFor(index: number): readonly TariffRow[] {
 }
 
 /** Строки сетки лендинга, включённые во все четыре тарифа: «Входит в любой тариф». */
-export const COMMON_FEATURES: readonly string[] = COMPARE_ROWS.flatMap((item) =>
-  'cells' in item &&
-  item.cells.length === TIER_ORDER.length &&
-  item.cells.every((cell) => cell === 'y')
-    ? [gridText(item.label)]
-    : [],
+export const COMMON_FEATURES: readonly string[] = withTranslator(SOURCE, compareRows).flatMap(
+  (item) =>
+    'cells' in item &&
+    item.cells.length === TIER_ORDER.length &&
+    item.cells.every((cell) => cell === 'y')
+      ? [gridText(item.label)]
+      : [],
 );
 
 export function tierPrice(

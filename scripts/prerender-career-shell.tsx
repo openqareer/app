@@ -36,21 +36,21 @@ import { PublicHeader, PublicFooter } from '../src/features/site/PublicSiteChrom
 import {
   NOT_FOUND_TITLE,
   NotFoundPage,
-  SUPPORT_DESCRIPTION,
-  SUPPORT_TITLE,
+  supportDescription,
+  supportTitle,
   SupportPage,
 } from '../src/features/site/PublicHelpPages';
-import { FAQ_DESCRIPTION, FAQ_TITLE, FaqPage } from '../src/features/site/FaqPage';
+import { faqDescription, faqTitle, FaqPage } from '../src/features/site/FaqPage';
 import { AboutPage, AuthorPage } from '../src/features/site/AboutPages';
 import {
-  ABOUT_DESCRIPTION,
-  ABOUT_TITLE,
+  aboutDescription,
+  aboutTitle,
   AUTHOR_DESCRIPTION,
   AUTHOR_TITLE,
 } from '../src/features/site/aboutContent';
 import { ABOUT_PATH, AUTHOR_PAGE_PATH } from '../shared/author';
 import { TariffsPage } from '../src/features/site/TariffsPage';
-import { TARIFFS_DESCRIPTION, TARIFFS_TITLE } from '../src/features/site/tariffsPageContent';
+import { tariffsDescription, tariffsTitle } from '../src/features/site/tariffsPageContent';
 import { deferEntryScript, landingTokenStats } from '../shared/landingStats';
 import { LegalDocumentPage, legalDocumentTitle } from '../src/features/legal/LegalDocumentPage';
 import { buildLlmsFullTxt, buildLlmsTxt } from '../shared/aeoSurface';
@@ -104,20 +104,20 @@ function legalHead(html: string, slug: LegalDocSlug, description: string): strin
 
 /** B535: /faq and /support carry their own title, description, canonical and og. */
 export const HELP_PAGES = [
-  { path: '/faq', file: 'faq.html', title: FAQ_TITLE, description: FAQ_DESCRIPTION },
+  { path: '/faq', file: 'faq.html', title: faqTitle(), description: faqDescription() },
   {
     path: '/tariffs',
     file: 'tariffs.html',
-    title: TARIFFS_TITLE,
-    description: TARIFFS_DESCRIPTION,
+    title: tariffsTitle(),
+    description: tariffsDescription(),
   },
   {
     path: '/support',
     file: 'support.html',
-    title: SUPPORT_TITLE,
-    description: SUPPORT_DESCRIPTION,
+    title: supportTitle(),
+    description: supportDescription(),
   },
-  { path: ABOUT_PATH, file: 'about.html', title: ABOUT_TITLE, description: ABOUT_DESCRIPTION },
+  { path: ABOUT_PATH, file: 'about.html', title: aboutTitle(), description: aboutDescription() },
   {
     path: AUTHOR_PAGE_PATH,
     file: 'author.html',

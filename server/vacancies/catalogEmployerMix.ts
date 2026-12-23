@@ -72,7 +72,7 @@ export function textFirst(
 }
 
 function isMixed(query: CatalogEntriesQuery): boolean {
-  return !query.company && !query.format && query.salaryFrom === undefined;
+  return !query.company && !query.title && !query.format && query.salaryFrom === undefined;
 }
 
 type Load<Page extends CatalogEntriesPage | undefined> = (query: CatalogEntriesQuery) => Page;
