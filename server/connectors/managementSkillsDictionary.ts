@@ -1,5 +1,5 @@
 import { SOURCE_LANGUAGE } from '../../shared/i18n/language';
-import { requestLanguage } from '../i18n/requestLanguage';
+import { requestLanguage } from '../i18n/languageContext';
 import { normalizeTextForComparison } from '../vacancies/vacancyFingerprint';
 
 /**
