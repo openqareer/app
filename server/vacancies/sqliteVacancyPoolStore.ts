@@ -82,6 +82,7 @@ import { freeSpaceCritical, hasWriteRoomMb } from './diskGuard';
 import { matchMoveHoldsFill } from './matchMoveGate';
 import { createWalGate } from './textFillGuard';
 import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
+import { FEED_RELISTED_TABLE, noteRelistChecks, relistCandidates } from './feedRelisting';
 import {
   CATALOG_ENTRIES_TOTAL_TABLE,
   CATALOG_LISTINGS_TABLE,
@@ -639,6 +640,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.database.exec(MATCH_ORDER_SCHEMA);
     this.database.exec(VACANCY_CLUSTER_INPUT_TABLE);
     this.database.exec(VACANCY_POOL_GONE_TABLE);
+    this.database.exec(FEED_RELISTED_TABLE);
     this.database.exec(VACANCY_CLUSTERS_TABLE);
     this.database.exec(VACANCY_CATALOG_ENTRIES_TABLE);
     this.database.exec(CATALOG_TEXT_HIDDEN_TABLE_SQL);
@@ -867,9 +869,30 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     );
   }
 
+  /** B891: снятые записи из улова официальной ленты, чью страницу пора спросить. */
+  relistCandidates(vacancies: readonly UnifiedVacancy[]): readonly UnifiedVacancy[] {
+    return relistCandidates(this.database, vacancies, this.clock());
+  }
+
+  /** B891: вернуть открывшиеся, остальные спросить позже. */
+  settleRelisting(openIds: readonly string[], closedIds: readonly string[]): number {
+    noteRelistChecks(this.database, openIds, closedIds, this.clock());
+    return this.reinstateExpired(openIds);
+  }
+
   /** B878: что из улова не писать (`refusedIntake`). */
   refusedIntake(vacancies: readonly UnifiedVacancy[]): IntakeRefusal {
     return refusedIntake(this.database, vacancies, this.diskCritical(), this.clock());
+  }
+
+  expiredAmong(vacancyIds: readonly string[]): ReadonlySet<string> {
+    const rows = this.database
+      .prepare(
+        `SELECT i.id AS id FROM json_each(?) k CROSS JOIN vacancy_pool_index i ON i.id = k.value
+          WHERE i.expired = 1`,
+      )
+      .all(JSON.stringify(vacancyIds)) as { id: string }[];
+    return new Set(rows.map((row) => row.id));
   }
 
   expiredAtOf(id: string): string | undefined {

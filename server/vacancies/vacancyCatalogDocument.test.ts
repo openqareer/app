@@ -139,6 +139,33 @@ describe('документ публичного каталога (B209)', () => 
     expect(html).not.toContain('noindex');
   });
 
+  it('B891: время чтения не показывается как дата публикации', () => {
+    const read = (publishedAt: string): UnifiedVacancy => ({
+      id: 'ats-reddit:1',
+      fingerprint: 'f',
+      title: 'Director, Privacy Legal',
+      company: 'Reddit',
+      description: 'Full English text of the posting.',
+      requiredSkills: [],
+      url: 'https://boards.greenhouse.io/reddit/jobs/1',
+      publishedAt,
+      status: 'active',
+      provenance: {
+        sourceType: 'json_api',
+        sourceId: 'ats-reddit',
+        sourceUrl: 'https://boards.greenhouse.io/reddit/jobs/1',
+        observedAt: '2026-09-06T00:00:00.000Z',
+      },
+    });
+    const page = (publishedAt: string) =>
+      renderVacancyDocument(buildVacancyDetail(cluster(), undefined, read(publishedAt))!);
+
+    // Площадка даты не дала: читатель подставил время чтения или нулевую дату.
+    expect(page('2026-09-06T00:00:00.400Z')).not.toContain('<dt>Опубликована</dt>');
+    expect(page(new Date(0).toISOString())).not.toContain('<dt>Опубликована</dt>');
+    expect(page('2026-09-01T00:00:00.000Z')).toContain('<dt>Опубликована</dt>');
+  });
+
   it('без сводки страница остаётся прежней', () => {
     const html = renderVacancyDocument(
       buildVacancyDetail(cluster(), undefined, undefined, new Date(), () => ({

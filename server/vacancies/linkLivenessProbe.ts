@@ -35,12 +35,22 @@ function redirectsToList(url: string, location: string): boolean {
     const from = new URL(url);
     const to = new URL(location, from);
     if (to.host !== from.host) return false;
+    if (keepsPostingId(from, to)) return false;
     const target = to.pathname.replace(/\/+$/u, '');
     const origin = from.pathname.replace(/\/+$/u, '');
     return target === '' || (target.length < origin.length && origin.startsWith(`${target}/`));
   } catch {
     return false;
   }
+}
+
+/** B891: тот же id вакансии остался в адресе или в параметре — это всё та же страница. */
+function keepsPostingId(from: URL, to: URL): boolean {
+  const id = postingId(from)?.toLowerCase();
+  if (!id) return false;
+  return [...to.searchParams.values(), ...to.pathname.split('/')].some(
+    (part) => part.toLowerCase() === id,
+  );
 }
 
 export type LinkProbe = (url: string) => Promise<LinkProbeOutcome>;

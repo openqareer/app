@@ -340,13 +340,13 @@ function fact(label: string, value: string): string {
   return `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`;
 }
 
-function aboutBox(entry: CatalogEntry, employer: string): string {
+function aboutBox({ entry, publishedUnknown }: VacancyDetail, employer: string): string {
   return (
     `<div class="cat-box"><h2>${escapeHtml(t('О вакансии'))}</h2><dl class="cat-facts">` +
     (entry.salaryLabel ? fact(t('Зарплата'), entry.salaryLabel) : '') +
     fact(t('Работодатель'), employer) +
     fact(t('Где'), shownPlace(entry)) +
-    fact(t('Опубликована'), formatDate(entry.publishedAt)) +
+    (publishedUnknown ? '' : fact(t('Опубликована'), formatDate(entry.publishedAt))) +
     fact(t('Проверена'), formatDate(entry.lastSeenAt)) +
     (entry.sourceName ? fact(t('Источник'), vacancySourceDisplayName(entry.sourceName)) : '') +
     (entry.sourceCount > 1 ? fact(t('Площадок с этой вакансией'), String(entry.sourceCount)) : '') +
@@ -399,8 +399,9 @@ function prepNote(): string {
   );
 }
 
-function vacancySide(entry: CatalogEntry, employer: string): string {
-  return `<aside class="cat-side">${matchBlock(entry)}${ctaBox()}${aboutBox(entry, employer)}</aside>`;
+function vacancySide(detail: VacancyDetail, employer: string): string {
+  const about = aboutBox(detail, employer);
+  return `<aside class="cat-side">${matchBlock(detail.entry)}${ctaBox()}${about}</aside>`;
 }
 
 export function renderVacancyDocument(detail: VacancyDetail): string {
@@ -437,7 +438,7 @@ export function renderVacancyDocument(detail: VacancyDetail): string {
     vacancyText(detail, Boolean(posting)) +
     prepNote() +
     // B574: the cabinet offer leads the column; «О вакансии» keeps one button.
-    `</article>${vacancySide(entry, employer)}</div></main>` +
+    `</article>${vacancySide(detail, employer)}</div></main>` +
     siteFooter();
 
   return shell(
