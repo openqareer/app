@@ -1,4 +1,5 @@
 import { appSignInReturnPath } from '../appSignIn';
+import { localizedPath } from '../../../../shared/siteLanguages';
 import {
   builderResumeSchema,
   RESUME_TEMPLATES,
@@ -70,5 +71,8 @@ export function authReturnPath(search: string): string {
   const fromAppSignIn = appSignInReturnPath(search);
   if (fromAppSignIn) return fromAppSignIn;
   const fromBuilder = new URLSearchParams(search).get('from') === 'resume';
-  return fromBuilder || readBuilderState()?.pendingExport ? '/tools/resume' : '/app';
+  const waiting = readBuilderState();
+  if (!fromBuilder && !waiting?.pendingExport) return '/app';
+  const lang = waiting?.resume.lang ?? 'ru';
+  return localizedPath('/tools/resume', lang === 'pt-BR' ? 'pt-br' : lang);
 }

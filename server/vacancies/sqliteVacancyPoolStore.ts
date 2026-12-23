@@ -181,7 +181,8 @@ import {
 import { MATCH_ORDER_SCHEMA } from './vacancyMatchIndex';
 import { OverCapTokens } from './overCapTokens';
 import { VacancyMatchReader, type MatchRowReader } from './vacancyMatchReader';
-import { matchPayload, matchRowMissing, parseMatchPayload } from './matchRowTable';
+import { matchPayload, matchRowMissing } from './matchRowTable';
+import { parseVacancy } from './parseVacancy';
 import { matchRowWriter } from './matchRowWriter';
 import { buildSemanticMatchQuery } from './semanticMatchQuery';
 import { isMatchFactsReady } from './matchFactsTable';
@@ -4511,26 +4512,6 @@ function mergeStoredSnapshot(
   if (sourceId === HH_SEARCH_SOURCE_ID) return mergeHhVacancySnapshot(previous, incoming);
   if (isDetailTextSource(sourceId)) return mergeWorkdaySnapshot(previous, incoming);
   return incoming;
-}
-
-export function parseVacancy(payload: string): UnifiedVacancy | undefined {
-  try {
-    const parsed: unknown = parseMatchPayload(payload);
-    if (!parsed || typeof parsed !== 'object') return undefined;
-    const candidate = parsed as Partial<UnifiedVacancy>;
-    if (
-      typeof candidate.id !== 'string' ||
-      typeof candidate.title !== 'string' ||
-      typeof candidate.publishedAt !== 'string' ||
-      !candidate.provenance ||
-      typeof candidate.provenance.sourceId !== 'string'
-    ) {
-      return undefined;
-    }
-    return candidate as UnifiedVacancy;
-  } catch {
-    return undefined;
-  }
 }
 
 /** Текст дочитан этой записью впервые: сведение должно поискать двойника (01.11). */

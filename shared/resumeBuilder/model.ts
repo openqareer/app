@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { t } from '../i18n/t';
 
 /**
  * B567: the public resume builder's document. It lives in the visitor's
@@ -9,13 +10,23 @@ export const RESUME_TEMPLATES = ['strict', 'modern', 'compact'] as const;
 export type ResumeTemplate = (typeof RESUME_TEMPLATES)[number];
 
 export const RESUME_TEMPLATE_LABELS: Record<ResumeTemplate, string> = {
-  strict: 'Строгий',
-  modern: 'Современный',
-  compact: 'Компактный',
+  get strict() {
+    return t('Строгий');
+  },
+  get modern() {
+    return t('Современный');
+  },
+  get compact() {
+    return t('Компактный');
+  },
 };
 
-/** Month and year, «03.2021». */
-export const MONTH_YEAR = /^(0[1-9]|1[0-2])\.(19|20)\d{2}$/u;
+/** Языки, на которых собирается файл резюме; первый — запасной. */
+export const RESUME_LANGUAGES = ['ru', 'en', 'de', 'es', 'pt-BR', 'fr'] as const;
+export type ResumeLanguage = (typeof RESUME_LANGUAGES)[number];
+
+/** Month and year, «03.2021»; за пределами России привычнее «03/2021». */
+export const MONTH_YEAR = /^(0[1-9]|1[0-2])[./](19|20)\d{2}$/u;
 
 /** Пределы пункта места работы: описание из профиля не обрезается на полуслове. */
 export const RESUME_BULLET_MAX = 2_000;
@@ -57,7 +68,9 @@ export const builderResumeSchema = z
     education: z.array(builderEducationSchema).max(6),
     skills: line(1_000),
     /** Язык заголовков файла; без него русский. */
-    lang: z.enum(['ru', 'en']).optional(),
+    lang: z.enum(RESUME_LANGUAGES).optional(),
+    /** Формат листа файла; без него A4. Letter — для США. */
+    paper: z.enum(['a4', 'letter']).optional(),
     /** Поля профиля; в форме конструктора их нет, поэтому они необязательны. */
     link: line(300).optional(),
     about: line(RESUME_ABOUT_MAX).optional(),
@@ -174,11 +187,20 @@ export function isBlankBuilderResume(resume: BuilderResume): boolean {
   );
 }
 
+const PRESENT: Readonly<Record<ResumeLanguage, string>> = {
+  ru: 'сейчас',
+  en: 'Present',
+  de: 'heute',
+  es: 'actualidad',
+  'pt-BR': 'atual',
+  fr: "aujourd'hui",
+};
+
 export function jobPeriod(
   job: Pick<BuilderJob, 'start' | 'end' | 'current'>,
   lang: BuilderResume['lang'] = 'ru',
 ): string {
-  const end = job.current ? (lang === 'en' ? 'Present' : 'сейчас') : job.end;
+  const end = job.current ? PRESENT[lang] : job.end;
   if (!job.start && !end) return '';
   return `${job.start || '…'} — ${end || '…'}`;
 }
@@ -214,7 +236,67 @@ const HEADINGS = {
     languages: 'Languages',
     file: 'Resume',
   },
+  de: {
+    about: 'Profil',
+    results: 'Wichtigste Erfolge',
+    jobs: 'Berufserfahrung',
+    education: 'Ausbildung',
+    skills: 'Kenntnisse',
+    languages: 'Sprachen',
+    file: 'Lebenslauf',
+  },
+  es: {
+    about: 'Perfil',
+    results: 'Logros principales',
+    jobs: 'Experiencia profesional',
+    education: 'Formación',
+    skills: 'Competencias',
+    languages: 'Idiomas',
+    file: 'Currículum',
+  },
+  'pt-BR': {
+    about: 'Resumo',
+    results: 'Principais resultados',
+    jobs: 'Experiência profissional',
+    education: 'Formação',
+    skills: 'Habilidades',
+    languages: 'Idiomas',
+    file: 'Currículo',
+  },
+  fr: {
+    about: 'Profil',
+    results: 'Principales réalisations',
+    jobs: 'Expérience professionnelle',
+    education: 'Formation',
+    skills: 'Compétences',
+    languages: 'Langues',
+    file: 'CV',
+  },
 } as const;
+
+/** Тег языка документа для файла. */
+const FILE_LOCALES: Readonly<Record<ResumeLanguage, string>> = {
+  ru: 'ru-RU',
+  en: 'en-US',
+  de: 'de-DE',
+  es: 'es-ES',
+  'pt-BR': 'pt-BR',
+  fr: 'fr-FR',
+};
+
+export function resumeFileLocale(resume: Pick<BuilderResume, 'lang'>): string {
+  return FILE_LOCALES[resume.lang ?? 'ru'];
+}
+
+/** Размер листа файла в пунктах. */
+export function resumePageSize(resume: Pick<BuilderResume, 'paper'>): {
+  readonly width: number;
+  readonly height: number;
+} {
+  return resume.paper === 'letter'
+    ? { width: 612, height: 792 }
+    : { width: 595.28, height: 841.89 };
+}
 
 /** Заголовки разделов на языке текста резюме (B713). */
 export function resumeHeadings(resume: Pick<BuilderResume, 'lang'>) {

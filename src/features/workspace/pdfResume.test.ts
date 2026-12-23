@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   extractPdfResume,
   importFromInspection,
@@ -140,6 +140,32 @@ describe('extractPdfResume fallback', () => {
       },
     });
     expect(result.text).toContain('Synthetic resume evidence');
+  });
+
+  it('без заданного движка быстрый не запускает: кабинет читает запасным явно', async () => {
+    const createWorker = vi.fn();
+    vi.stubGlobal('Worker', createWorker);
+    const file = new File(['%PDF-1.4 synthetic fixture'], 'cv.pdf', { type: 'application/pdf' });
+    const loadPdfJs = async () => ({
+      version: '6.2.108-test',
+      imageOperatorCodes: [85],
+      open: async () => ({
+        numPages: 1,
+        getPage: async () => ({
+          getTextContent: async () => ({
+            items: [{ str: 'Synthetic resume evidence. '.repeat(5), hasEOL: true }],
+          }),
+          getOperatorList: async () => ({ fnArray: [] }),
+          getViewport: () => ({ width: 612, height: 792 }),
+        }),
+      }),
+    });
+
+    const result = await extractPdfResume(file, { loadPdfJs });
+
+    expect(result.inspection.parser).toBe('pdfjs-fallback');
+    expect(createWorker).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 
   it('rejects non-PDF files before reading their bytes', async () => {

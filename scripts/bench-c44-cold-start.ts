@@ -13,7 +13,7 @@ import { VacancyMatchReader } from '../server/vacancies/vacancyMatchReader';
 import { clusterVacancies } from '../server/vacancies/vacancyDeduplicator';
 import { matchCandidateWithVacancy } from '../server/vacancies/vacancyMatcher';
 import { compareMatchedVacancies } from '../shared/vacancyMatchOrder';
-import { parseVacancy } from '../server/vacancies/sqliteVacancyPoolStore';
+import { parseVacancy } from '../server/vacancies/parseVacancy';
 
 function duration(startedAt: number): number {
   return Number((performance.now() - startedAt).toFixed(2));

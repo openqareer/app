@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import { poolPayload, registerPoolText, rowPayload } from './poolText';
-import { parseVacancy } from './sqliteVacancyPoolStore';
+import { parseVacancy } from './parseVacancy';
 
 /** B903: потоку опроса нужны известные карточки; он читает их своим соединением и не пишет. */
 export function openKnownVacancyReader(

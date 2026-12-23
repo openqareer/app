@@ -5,7 +5,6 @@ import {
   type PdfPageObservation,
 } from './pdfDocumentClassifier';
 import type { PdfInspection } from './pdfInspector';
-import { inspectPdfOffMainThread } from './pdfInspectorClient';
 import { LOCAL_PDF_MAX_BYTES, megabytes } from '../../../shared/fileLimits';
 
 const MAX_PDF_BYTES = LOCAL_PDF_MAX_BYTES;
@@ -102,19 +101,16 @@ export async function extractPdfResume(
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
-  try {
-    const inspection = await (dependencies.inspect ?? inspectPdfOffMainThread)(
-      bytes,
-    );
-    return importFromInspection(file.name, inspection);
-  } catch (error) {
-    if (error instanceof PdfResumeImportError) throw error;
-    return extractWithPdfJsFallback(
-      file.name,
-      bytes,
-      dependencies.loadPdfJs ?? loadDefaultPdfJs,
-    );
+  // Без `inspect` читает запасной движок: так кабинет работал всегда, быстрый в
+  // браузере не загружался. Перевод кабинета на быстрый — отдельная задача.
+  if (dependencies.inspect) {
+    try {
+      return importFromInspection(file.name, await dependencies.inspect(bytes));
+    } catch (error) {
+      if (error instanceof PdfResumeImportError) throw error;
+    }
   }
+  return extractWithPdfJsFallback(file.name, bytes, dependencies.loadPdfJs ?? loadDefaultPdfJs);
 }
 
 export function importFromInspection(

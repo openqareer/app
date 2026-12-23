@@ -1,7 +1,7 @@
 import { poolPayload, registerPoolText } from './poolText';
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import type { UnifiedVacancy, VacancyCluster, VacancyProvenance } from '../domain/unifiedVacancy';
-import { parseVacancy } from './sqliteVacancyPoolStore';
+import { parseVacancy } from './parseVacancy';
 import { linkOwnersOf, predictPageOutcome, type PublishedPage } from './clusterSplitPages';
 import { clusterKeys, clusterVacancies, sourceMemberKey } from './vacancyDeduplicator';
 import { hasCrossSourceIdCollision } from './vacancyIdentity';

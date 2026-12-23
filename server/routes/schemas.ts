@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { builderResumeSchema } from '../../shared/resumeBuilder/model';
 import { t } from '../../shared/i18n/t';
 import { coachTurnStageSchema, coachTurnSubjectSchema } from '../domain/coach';
 import { getEmailError, getNameError, getPasswordError } from '../../shared/accountValidation';
@@ -599,6 +600,8 @@ export const resumeImportSchema = z
     importMode: z.enum(['profile', 'connect_only', 'replace_profile']).optional(),
     /** B868: страница площадки прочитана не вся — часть разделов в тексте может отсутствовать. */
     partialRead: z.boolean().optional(),
+    /** B919: поля конструктора резюме; при них текст не разбирается заново. */
+    builder: builderResumeSchema.optional(),
   })
   .strict()
   .superRefine((value, context) => {

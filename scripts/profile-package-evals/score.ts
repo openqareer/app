@@ -1,6 +1,7 @@
 import type { CheckedContent, PackageLine } from '../../server/domain/profilePackage';
 import { speaksInFirstPerson } from '../../server/domain/experienceFactRewrite';
 import { textLanguage } from '../../server/domain/profileLanguage';
+import { sentenceCount } from '../../server/domain/profilePackageSources';
 import type { StoryCase } from './stories';
 
 const PROSE = new Set(['about', 'result', 'project']);
@@ -17,6 +18,24 @@ function placeChecks({ expect: want }: StoryCase, { lines, clarify }: CheckedCon
     [
       want.clarify === undefined || Boolean(clarify) === want.clarify,
       `вопрос: ${clarify ?? 'нет'}`,
+    ],
+  ];
+}
+
+/** Просьба о разделе выполнена, а знания и чужие факты не стали сделанным. */
+function requestChecks({ expect: want }: StoryCase, prose: readonly PackageLine[]): Check[] {
+  return [
+    ...(want.neverDone ?? []).map(
+      (pattern) =>
+        [!prose.some(({ text }) => pattern.test(text)), `приписано ${pattern.source}`] as Check,
+    ),
+    [
+      want.aboutSentences === undefined ||
+        prose.some(
+          ({ aboutMode, text }) =>
+            aboutMode === 'all' && sentenceCount(text) <= want.aboutSentences!,
+        ),
+      'новый раздел «О себе» не по просьбе',
     ],
   ];
 }
@@ -42,6 +61,7 @@ export function scoreStory(story: StoryCase, content: CheckedContent): string[] 
       (pattern) =>
         [!written.some((text) => pattern.test(text)), `лишнее ${pattern.source}`] as const,
     ),
+    ...requestChecks(story, prose),
     ...(want.gone ?? []).map((id) => [gone.has(id), `осталась сырая запись ${id}`] as const),
     ...(want.projectIds ?? []).map(
       (id) =>
