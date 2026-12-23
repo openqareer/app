@@ -18872,6 +18872,14 @@ msgid "{company}: hh.ru не подтвердил отклик, проверьт
 msgstr "{company} : hh.ru n’a pas confirmé votre candidature, vérifiez-la sur hh.ru"
 
 #. js-lingui-explicit-id
+msgid "{company}: hh.ru принял отклик без письма, проверьте его на hh.ru"
+msgstr "{company} : hh.ru a accepté la candidature sans lettre, vérifiez-la sur hh.ru"
+
+#. js-lingui-explicit-id
+msgid "{company}: LinkedIn не подтвердил отклик, проверьте его в LinkedIn"
+msgstr "{company} : LinkedIn n’a pas confirmé votre candidature, vérifiez-la sur LinkedIn"
+
+#. js-lingui-explicit-id
 msgid "{company}: в форме нужно ваше согласие, отклик не отправлен"
 msgstr "{company} : le formulaire demande votre consentement, candidature non envoyée"
 
@@ -18908,8 +18916,16 @@ msgid "{company}: резюме скрыто на hh.ru, отклик не отп
 msgstr "{company} : votre CV est masqué sur hh.ru, candidature non envoyée"
 
 #. js-lingui-explicit-id
+msgid "{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} отправки: откройте приложение на компьютере"
+msgstr "{count, plural, one {# candidature attend} other {# candidatures attendent}} l’envoi : ouvrez l’application sur votre ordinateur"
+
+#. js-lingui-explicit-id
 msgid "{count, plural, one {На # последний автоотклик} few {На # последних автоотклика} many {На # последних автооткликов} other {На # последних автоотклика}} пока нет ответа"
 msgstr "{count, plural, one {Pas encore de réponse à votre dernière # candidature automatique} other {Pas encore de réponse à vos # dernières candidatures automatiques}}"
+
+#. js-lingui-explicit-id
+msgid "LinkedIn просит пройти проверку"
+msgstr "LinkedIn demande une vérification"
 
 #. js-lingui-explicit-id
 msgid "Автоотклики доступны на тарифе Max"
@@ -18926,6 +18942,14 @@ msgstr "Les candidatures automatiques de ce mois sont épuisées"
 #. js-lingui-explicit-id
 msgid "Войдите в hh.ru, чтобы автоотклики продолжились"
 msgstr "Connectez-vous à hh.ru pour poursuivre les candidatures automatiques"
+
+#. js-lingui-explicit-id
+msgid "Войдите в LinkedIn, чтобы автоотклики там продолжились"
+msgstr "Connectez-vous à LinkedIn pour y poursuivre les candidatures automatiques"
+
+#. js-lingui-explicit-id
+msgid "Выберите в LinkedIn английский язык, чтобы автоотклики там продолжились"
+msgstr "Passez LinkedIn en anglais pour y poursuivre les candidatures automatiques"
 
 #. js-lingui-explicit-id
 msgid "Выберите резюме hh.ru для автооткликов"

@@ -4715,6 +4715,8 @@
 "Отмечено: не подходит":["Salvo: não é para mim"],\
 "Заметки не загрузились.":["As notas não carregaram."],\
 "{company}: hh.ru не подтвердил отклик, проверьте его на hh.ru":[["company"],": o hh.ru não confirmou sua candidatura, confira no hh.ru"],\
+"{company}: hh.ru принял отклик без письма, проверьте его на hh.ru":[["company"],": o hh.ru aceitou a candidatura sem carta, confira no hh.ru"],\
+"{company}: LinkedIn не подтвердил отклик, проверьте его в LinkedIn":[["company"],": o LinkedIn não confirmou sua candidatura, confira no LinkedIn"],\
 "{company}: в форме нужно ваше согласие, отклик не отправлен":[["company"],": o formulário pede seu consentimento, candidatura não enviada"],\
 "{company}: вакансия в другом городе, отклик не отправлен":[["company"],": a vaga é em outra cidade, candidatura não enviada"],\
 "{company}: отклик не отправлен":[["company"],": candidatura não enviada"],\
@@ -4724,11 +4726,15 @@
 "{company}: письмо ждёт вашего одобрения, всего писем: {count}":[["company"],": a carta aguarda sua aprovação, ",["count"]," no total"],\
 "{company}: работодатель просит ответить на вопросы, отклик не отправлен":[["company"],": o empregador faz perguntas, candidatura não enviada"],\
 "{company}: резюме скрыто на hh.ru, отклик не отправлен":[["company"],": seu currículo está oculto no hh.ru, candidatura não enviada"],\
+"{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} отправки: откройте приложение на компьютере":[["count","plural",{"one":["#"," candidatura aguarda"],"other":["#"," candidaturas aguardam"]}]," o envio: abra o aplicativo no seu computador"],\
 "{count, plural, one {На # последний автоотклик} few {На # последних автоотклика} many {На # последних автооткликов} other {На # последних автоотклика}} пока нет ответа":[["count","plural",{"one":["Ainda sem resposta para sua última ","#"," candidatura automática"],"other":["Ainda sem resposta para suas últimas ","#"," candidaturas automáticas"]}]],\
+"LinkedIn просит пройти проверку":["O LinkedIn pede uma verificação"],\
 "Автоотклики доступны на тарифе Max":["A candidatura automática está disponível no Max"],\
 "Автоотклики ждут вашего согласия на отправку":["A candidatura automática aguarda seu consentimento para o envio"],\
 "Автоотклики этого месяца закончились":["As candidaturas automáticas deste mês acabaram"],\
 "Войдите в hh.ru, чтобы автоотклики продолжились":["Entre no hh.ru para continuar a candidatura automática"],\
+"Войдите в LinkedIn, чтобы автоотклики там продолжились":["Entre no LinkedIn para continuar a candidatura automática por lá"],\
+"Выберите в LinkedIn английский язык, чтобы автоотклики там продолжились":["Mude o LinkedIn para inglês para continuar a candidatura automática por lá"],\
 "Выберите резюме hh.ru для автооткликов":["Escolha um currículo do hh.ru para a candidatura automática"],\
 "Запись из приложения есть, {duration}.":["Há uma gravação do app, ",["duration"],"."],\
 "Запись из файла есть, {duration}.":["Há uma gravação enviada, ",["duration"],"."],\

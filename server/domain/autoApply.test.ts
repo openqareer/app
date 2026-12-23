@@ -84,7 +84,7 @@ describe('автоотклики: исход из окна hh.ru', () => {
   });
 
   it('шаг до отправки — не отправлено, всё неизвестное — «могло уйти»', () => {
-    for (const code of ['questionnaire_required', 'no_response_button', 'resume_not_found', 'letter_invalid']) {
+    for (const code of ['no_response_button', 'resume_not_found', 'letter_invalid', 'hh_vpn_check']) {
       expect(settledOutcome('failed', code)).toEqual({ kind: 'failed', code });
     }
     // Окно не появилось после нажатия или вход пропал: отклик мог уйти без окна.
@@ -92,6 +92,22 @@ describe('автоотклики: исход из окна hh.ru', () => {
       expect(settledOutcome('failed', code)).toEqual({ kind: 'attempted', code });
     }
     expect(settledOutcome('failed', null)).toEqual({ kind: 'attempted', code: 'no_confirmation' });
+  });
+
+  it('вопросы, согласие и переезд решает кандидат: из очереди уходит только этот отклик', () => {
+    for (const code of ['questionnaire_required', 'consent_required', 'relocation_warning']) {
+      expect(settledOutcome('failed', code)).toEqual({ kind: 'skipped', code });
+    }
+  });
+
+  it('приложение видело, что до отправки не дошло: отклик ждёт шага или не считается ушедшим', () => {
+    for (const code of ['captcha', 'not_signed_in', 'not_english']) {
+      expect(settledOutcome('failed', code, false)).toEqual({ kind: 'blocked', code });
+    }
+    expect(settledOutcome('failed', 'form_incomplete', false)).toEqual({ kind: 'failed', code: 'form_incomplete' });
+    expect(settledOutcome('failed', 'form_incomplete')).toEqual({ kind: 'attempted', code: 'form_incomplete' });
+    expect(settledOutcome('failed', 'not_started', false)).toEqual({ kind: 'released' });
+    expect(settledOutcome('failed', 'external_apply', false)).toEqual({ kind: 'dropped', code: 'external_apply' });
   });
 });
 
