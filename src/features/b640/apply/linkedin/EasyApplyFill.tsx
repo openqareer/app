@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { isTauriEnvironment } from '../../../../services/desktop/desktopBridge';
 import { Button, ResultLine, StatusLine } from '../../kit';
 import type { ApprovedVacancyLetterResult } from '../../../vacancies/vacancyLetterApi';
+import { AutoUnconfirmed, useRepeatAnswer } from '../ats/AtsAgain';
 import { loadAtsFacts, loadAtsResume } from '../ats/atsFacts';
 import { settleByHand, takeLinkedinByHand } from '../data/autoApplyApi';
 import { runEasyApplyInSession, type EasyApplyReport } from './easyApplyDesktop';
@@ -18,6 +19,8 @@ import { linkedinJobId, type EasyApplyPayload } from './easyApplyModel';
 
 export type EasyApplyState =
   | { readonly kind: 'idle' | 'filling' | 'sending' }
+  /** Автоотклик мог уйти: форма откроется, только если кандидат ответит, что он не ушёл. */
+  | { readonly kind: 'unconfirmed' }
   | {
       readonly kind: 'done' | 'error';
       readonly text: string;
@@ -133,11 +136,11 @@ async function startByHand(
   jobId: string,
   request: EasyApplyPayload & { readonly submit: boolean },
   source: EasyApplyResumeSource | null,
-  vacancyId: string,
-): Promise<EasyApplyReport> {
-  if (!(await takeLinkedinByHand(vacancyId))) {
-    return { outcome: 'failed', failureCode: 'apply_running', missing: 0 };
-  }
+  { vacancyId, isRepeat }: { readonly vacancyId: string; readonly isRepeat: boolean },
+): Promise<EasyApplyReport | 'unconfirmed'> {
+  const taken = await takeLinkedinByHand(vacancyId, isRepeat);
+  if (taken === 'unknown') return 'unconfirmed';
+  if (taken === 'running') return { outcome: 'failed', failureCode: 'apply_running', missing: 0 };
   const file = source && (await approvedFile(source));
   return runEasyApplyInSession(jobId, { ...request, ...(file ? { resume: file } : {}) });
 }
@@ -156,6 +159,27 @@ function reportState(value: EasyApplyReport, sending: boolean, approved: boolean
   };
 }
 
+interface FillButtonProps {
+  readonly action: 'fill' | 'send';
+  readonly primary: boolean;
+  readonly busy: boolean;
+  readonly onRun: () => void;
+}
+
+function FillButton({ action, primary, busy, onRun }: FillButtonProps) {
+  return (
+    <Button
+      {...(primary || action === 'send' ? { variant: 'primary' as const } : {})}
+      icon="out"
+      busy={busy}
+      disabled={busy}
+      onClick={onRun}
+    >
+      {action === 'send' ? t('Отправить в LinkedIn') : t('Ответить в LinkedIn')}
+    </Button>
+  );
+}
+
 /**
  * B641: «Ответить в LinkedIn» — в .app ответы попадают в форму Easy Apply; когда форма готова,
  * «Отправить в LinkedIn» нажимает в ней «Submit application» по подтверждению кандидата.
@@ -165,6 +189,7 @@ export function useEasyApplyFill(props: EasyApplyFillProps) {
   const [state, setState] = useState<EasyApplyState>({ kind: 'idle' });
   // Приложил ли LinkedIn наш файл при заполнении: только тогда отправка требует именно его.
   const [attached, setAttached] = useState(false);
+  const repeat = useRepeatAnswer(resume.vacancyId);
   const jobId = isTauriEnvironment() ? linkedinJobId(url) : null;
   const action = easyApplyAction(state);
   const sent = (appliedAt?: string) => {
@@ -174,7 +199,8 @@ export function useEasyApplyFill(props: EasyApplyFillProps) {
   function run(id: string, submit: boolean) {
     stopSentWatch();
     setState({ kind: submit ? 'sending' : 'filling' });
-    const report = (value: EasyApplyReport) => {
+    const report = (value: EasyApplyReport | 'unconfirmed') => {
+      if (value === 'unconfirmed') return setState({ kind: 'unconfirmed' });
       // Форма, открытая заново, возвращается на проверку: файл в ней — тоже новый ответ.
       if (!submit || value.outcome === 'ready') setAttached(Boolean(value.resumeOurs));
       setState(reportState(value, submit, Boolean(resume.approved)));
@@ -182,7 +208,7 @@ export function useEasyApplyFill(props: EasyApplyFillProps) {
       if (value.failureCode === 'job_closed') onClosed?.();
     };
     // При отправке прикладываем файл, только если кандидат видел его принятым.
-    startByHand(id, { ...payload(), submit }, submit && !attached ? null : resume, resume.vacancyId)
+    startByHand(id, { ...payload(), submit }, submit && !attached ? null : resume, { vacancyId: resume.vacancyId, isRepeat: repeat.isRepeat() })
       .then(report)
       .catch((reason: unknown) => report(notStarted(reason)));
   }
@@ -192,16 +218,15 @@ export function useEasyApplyFill(props: EasyApplyFillProps) {
     sent(appliedAt);
   });
   const busy = state.kind === 'filling' || state.kind === 'sending';
+  if (state.kind === 'unconfirmed' && jobId) {
+    const again = () => {
+      repeat.allow();
+      run(jobId, false);
+    };
+    return { button: null, line: <AutoUnconfirmed host="LinkedIn" onAgain={again} /> };
+  }
   const button = jobId ? (
-    <Button
-      {...(primary || action === 'send' ? { variant: 'primary' as const } : {})}
-      icon="out"
-      busy={busy}
-      disabled={busy}
-      onClick={() => run(jobId, action === 'send')}
-    >
-      {action === 'send' ? t('Отправить в LinkedIn') : t('Ответить в LinkedIn')}
-    </Button>
+    <FillButton action={action} primary={primary} busy={busy} onRun={() => run(jobId, action === 'send')} />
   ) : null;
   const line = (
     <EasyApplyLine

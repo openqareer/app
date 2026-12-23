@@ -28,7 +28,8 @@ import { createWalGate } from './textFillGuard';
 import { sourceMemberKey } from './vacancyDeduplicator';
 
 const CLUSTER_PREFIX = 'cluster-';
-const WINDOW_ROWS = 500;
+/** Окно чтения круга: 500 строк читались 85 мс из 150, а разбирались в среднем 42 (замер 23.12). */
+const WINDOW_ROWS = 150;
 const DIRTY_ROWS = 100;
 /** Столько живых участников читается из пула: у крупных сетей в склейке тысячи записей. */
 const CANDIDATES = 40;
@@ -259,6 +260,13 @@ export interface TextRecordTally {
   readonly passFinished: boolean;
 }
 
+interface SweepRow {
+  readonly rowid: number;
+  readonly id: string;
+  readonly live: number;
+  readonly bare: number;
+}
+
 interface PassState {
   readonly after: number;
   readonly pass: number;
@@ -381,7 +389,7 @@ function timed(replacer: Replacer, clusterId: string): Outcome {
   return outcome;
 }
 
-/** Названные триггерами — первыми: замена после снятия не ждёт круга. */
+/** Названные триггерами — первыми: замена после снятия не ждёт окончания круга. */
 function drainDirty(
   replacer: Replacer,
   spent: () => boolean,
@@ -405,7 +413,7 @@ function drainDirty(
   return { checked, replaced: done.replaced, dead: done.dead };
 }
 
-/** Окно каталога: то, что сняли до появления триггеров. */
+/** Окна каталога, пока есть время: то, что сняли до появления триггеров. */
 function sweep(
   replacer: Replacer,
   saved: ReturnType<typeof createPassCursor<PassState>>,
@@ -416,31 +424,29 @@ function sweep(
   if (state.after === 0 && Date.now() - state.finishedAtMs < BETWEEN_PASSES_MS) {
     return { checked: 0, replaced: 0, dead: 0, passFinished: false };
   }
-  const rows = replacer.sql.window.all(state.after, windowRows) as unknown as {
-    rowid: number;
-    id: string;
-    live: number;
-    bare: number;
-  }[];
   let after = state.after;
   let checked = 0;
+  let finished = false;
   const done = { kept: 0, replaced: 0, dead: 0 };
-  const finished = () => rows.length < windowRows && checked === rows.length;
   try {
-    for (const row of rows) {
-      if (checked > 0 && spent()) break;
-      after = row.rowid;
-      checked += 1;
-      if (!row.live || row.bare) done[timed(replacer, row.id)] += 1;
-    }
+    do {
+      const rows = replacer.sql.window.all(after, windowRows) as unknown as SweepRow[];
+      let read = 0;
+      for (const row of rows) {
+        if (checked > 0 && spent()) break;
+        after = row.rowid;
+        checked += 1;
+        read += 1;
+        if (!row.live || row.bare) done[timed(replacer, row.id)] += 1;
+      }
+      finished = rows.length < windowRows && read === rows.length;
+    } while (!finished && !spent());
   } finally {
     saved.save(
-      finished()
-        ? { after: 0, pass: state.pass + 1, finishedAtMs: Date.now() }
-        : { ...state, after },
+      finished ? { after: 0, pass: state.pass + 1, finishedAtMs: Date.now() } : { ...state, after },
     );
   }
-  return { checked, replaced: done.replaced, dead: done.dead, passFinished: finished() };
+  return { checked, replaced: done.replaced, dead: done.dead, passFinished: finished };
 }
 
 export function createCatalogTextRecords(
@@ -468,14 +474,18 @@ export function createCatalogTextRecords(
     step(): TextRecordTally {
       times.length = 0;
       const startedAt = now();
-      const spent = () => now() - startedAt >= budgetMs;
+      const spentAfter = (ms: number) => () => now() - startedAt >= ms;
+      const spent = spentAfter(budgetMs);
       queueHead();
-      const named = drainDirty(replacer, spent);
+      // Очереди — половина шага, кругу — остальное; время, не занятое одним, достаётся другому.
+      // Без этого при непустой очереди круг брал по карточке за шаг.
+      const named = drainDirty(replacer, spentAfter(budgetMs / 2));
       const swept = sweep(replacer, saved, windowRows, spent);
+      const rest = spent() ? undefined : drainDirty(replacer, spent);
       return {
-        checked: named.checked + swept.checked,
-        replaced: named.replaced + swept.replaced,
-        dead: named.dead + swept.dead,
+        checked: named.checked + swept.checked + (rest?.checked ?? 0),
+        replaced: named.replaced + swept.replaced + (rest?.replaced ?? 0),
+        dead: named.dead + swept.dead + (rest?.dead ?? 0),
         replaceMs: times.reduce((sum, ms) => sum + ms, 0),
         maxReplaceMs: Math.max(0, ...times),
         passFinished: swept.passFinished,

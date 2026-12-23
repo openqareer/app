@@ -228,7 +228,7 @@ describe('LinkedIn мог принять отклик', () => {
     expect((await harness.claim(6)).task).toMatchObject({ vacancyId: '2' });
   });
 
-  it('исход неизвестен: не повторяется, LinkedIn стоит, hh.ru идёт дальше', async () => {
+  it('исход неизвестен: не повторяется, остальные отклики идут дальше', async () => {
     const harness = setup();
     const item = queue(harness, 'linkedin', '501');
     queue(harness, 'linkedin', '502');
@@ -240,11 +240,15 @@ describe('LinkedIn мог принять отклик', () => {
     expect(harness.actions.getReceipt('alice', item.id)?.status).toBe('attempted');
     expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('attempted');
     expect(harness.refunded).toEqual([]);
-    expect(platformStopOf(harness.actions, 'alice', 'linkedin')).toEqual({ code: 'no_confirmation', itemId: item.id });
-    const next = (await harness.claim(5)).task!;
-    expect(next.platform).toBe('hh');
-    harness.settle(next.taskId, { outcome: 'sent' }, 6);
-    expect((await harness.claim(60)).task).toBeNull();
+    expect(platformStopOf(harness.actions, 'alice', 'linkedin')).toBeNull();
+    const seen: string[] = [];
+    for (const minute of [5, 30, 60, 90]) {
+      const { task } = await harness.claim(minute);
+      if (!task) continue;
+      seen.push(task.platform);
+      harness.settle(task.taskId, { outcome: 'sent' }, minute + 1);
+    }
+    expect(seen.sort()).toEqual(['hh', 'linkedin']);
   });
 
   it('hh.ru остановился на своём отклике — LinkedIn идёт дальше', async () => {

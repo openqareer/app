@@ -41,6 +41,10 @@ export interface ProfilePackageLineView {
     readonly endDate?: string;
     readonly current?: boolean;
   };
+  /** Строки прежних невнесённых пакетов, о том же: `пакет:строка`, ближайшая первой. */
+  readonly continues?: readonly string[];
+  /** Решение кандидата об этой строке из уже внесённого или отменённого пакета. */
+  readonly kept?: { readonly off?: boolean; readonly text?: string };
 }
 
 /** Внесённая строка пакета в «Истории». */

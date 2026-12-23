@@ -239,6 +239,31 @@ describe('пакет правок профиля', () => {
     expect(place1().lines).toContain('Внедрил адресное хранение.');
   });
 
+  it('«Вернуть» после отмены показывает весь список: выключенные строки на месте и выключены', async () => {
+    const { tell, act, shown, place1 } = await setup(composerAnswering(ANSWER));
+    await tell(STORY);
+    const [pack] = await shown();
+    const off = pack!.lines[0]!;
+    const decision = { excluded: [off.id] };
+    const again = async () => {
+      expect((await act(pack!.id, 'apply', decision)).statusCode).toBe(200);
+      expect((await shown())[0]!.lines.map((line) => line.id)).not.toContain(off.id);
+      await act(pack!.id, 'revert');
+      return (await act(pack!.id, 'restore')).json().data as ProfilePackageView;
+    };
+    for (const restored of [await again(), await again()]) {
+      expect(restored.lines.map((line) => line.id)).toEqual(pack!.lines.map((line) => line.id));
+      expect(restored.lines.filter((line) => line.kept?.off).map((line) => line.id)).toEqual([
+        off.id,
+      ]);
+    }
+
+    // Включённая после возврата вносится и снимает свою сырую запись.
+    expect((await act(pack!.id, 'apply')).statusCode).toBe(200);
+    expect(place1().lines).toContain(off.text);
+    expect(place1().lines).not.toContain('ну склад на адреса перевели мы');
+  });
+
   it('отклонённый пакет ничего не меняет и возвращается', async () => {
     const { tell, act, shown, place1 } = await setup(composerAnswering(ANSWER));
     await tell(STORY);
@@ -260,6 +285,117 @@ describe('пакет правок профиля', () => {
     expect(composer.requests[1]!.sentences.length).toBeGreaterThan(
       composer.requests[0]!.sentences.length,
     );
+  });
+
+  it('строки второго пакета знают свои прежние, слов кандидата в метках нет', async () => {
+    const { tell, shown, store, candidateId } = await setup(composerAnswering(ANSWER));
+    await tell(STORY);
+    const [first] = await shown();
+    await tell('Ещё я обучил 4 новых кладовщиков за год.');
+    const [second] = await shown();
+    expect(second!.id).not.toBe(first!.id);
+    expect(second!.lines.map((line) => line.continues)).toEqual(
+      first!.lines.map((line) => [`${first!.id}:${line.id}`]),
+    );
+    const [stored] = store.profilePackages.list(candidateId);
+    expect(stored!.content.lines[0]!.source?.[0]).toMatch(/^[\da-f]{12}$/u);
+    expect(JSON.stringify(second)).not.toContain('"source"');
+  });
+
+  it('исключённое и поправленное при внесении не возвращается с ответом на вопрос', async () => {
+    const composer = composerAnswering({
+      ...ANSWER,
+      clarify: 'За какой срок ошибок стало меньше?',
+    });
+    const { tell, act, shown } = await setup(composer);
+    await tell(STORY);
+    const [pack] = await shown();
+    const [result, , skill] = pack!.lines;
+    const edits = [{ id: result!.id, text: 'Внедрил адресное хранение.' }];
+    const decision = { excluded: [skill!.id], edits };
+    expect((await act(pack!.id, 'apply', decision)).statusCode).toBe(200);
+    await tell('за четыре месяца');
+    const answered = (await shown()).find((item) => item.status === 'proposed')!;
+    const kept = Object.fromEntries(answered.lines.map((line) => [line.kind, line.kept]));
+    expect(kept).toEqual({ result: { off: true }, skill: { off: true } });
+
+    // Включённое здесь после внесения, отмены и «Вернуть» снова выключенным не становится.
+    expect((await act(answered.id, 'apply')).statusCode).toBe(200);
+    await act(answered.id, 'revert');
+    const restored = (await act(answered.id, 'restore')).json().data as ProfilePackageView;
+    expect(restored.lines.some((line) => line.kept ?? line.continues)).toBe(false);
+  });
+
+  /** Решение кандидата приходит, пока модель собирает второй пакет. */
+  async function decideMeanwhile(answers: readonly [object, object], action: string) {
+    const [first, second] = answers.map(composerAnswering);
+    const during: { act?: () => Promise<unknown> } = {};
+    const compose = vi.fn(async (request: PackageRequest) => {
+      if (!during.act) return first!.compose(request);
+      await during.act();
+      return second!.compose(request);
+    });
+    const context = await setup({ compose });
+    await context.tell(STORY);
+    const [pack] = await context.shown();
+    during.act = async () => expect((await context.act(pack!.id, action)).statusCode).toBe(200);
+    await context.tell('Ещё я обучил 4 новых кладовщиков за год.');
+    return { ...context, first: pack!, packages: await context.shown() };
+  }
+
+  it('«Не нужно» во время сборки: отклонённое пришло выключенным, карточка одна', async () => {
+    const trained = { text: 'Обучил 4 новых кладовщиков за год', from: ['s4'] };
+    const [place] = ANSWER.places;
+    const more = { ...ANSWER, places: [{ ...place!, lines: [...place!.lines, trained] }] };
+    const { packages, first } = await decideMeanwhile([ANSWER, more], 'dismiss');
+    expect(packages).toHaveLength(1);
+    expect(packages[0]!.id).not.toBe(first.id);
+    const on = packages[0]!.lines.filter((line) => !line.kept?.off).map((line) => line.text);
+    expect(on).toEqual(['Обучил 4 новых кладовщиков за год.']);
+  });
+
+  it('внесли во время сборки: новое в «О себе» включено и заменяет внесённое', async () => {
+    const about = (text: string, from: string[]) => ({
+      ...ANSWER,
+      about: { mode: 'all', text, from },
+    });
+    const old = 'Старший кладовщик со сменой 9 человек, перевёл склад на адресное хранение.';
+    const next = `${old} Обучил 4 новых кладовщиков за год.`;
+    const { packages, act, store, candidateId } = await decideMeanwhile(
+      [about(old, ['s1', 's2']), about(next, ['s1', 's2', 's4'])],
+      'apply',
+    );
+    const offered = packages.find((item) => item.status === 'proposed')!;
+    const line = offered.lines.find(({ kind }) => kind === 'about')!;
+    expect(line.kept).toBeUndefined();
+    const excluded = offered.lines.filter(({ kept }) => kept?.off).map(({ id }) => id);
+    expect((await act(offered.id, 'apply', { excluded })).statusCode).toBe(200);
+    expect(store.getSnapshot(candidateId).resume!.draft.candidate.about).toBe(next);
+  });
+
+  it('удалённая беседа уносит отвергнутые тексты, внесённое и его отмена остаются', async () => {
+    const context = await setup(composerAnswering(ANSWER));
+    const { tell, act, shown, store, candidateId, place1 } = context;
+    const before = place1();
+    await tell(STORY);
+    const [pack] = await shown();
+    const skill = pack!.lines.find(({ kind }) => kind === 'skill')!;
+    expect((await act(pack!.id, 'apply', { excluded: [skill.id] })).statusCode).toBe(200);
+    const applied = store.profilePackages.get(candidateId, pack!.id)!;
+    store.profilePackages.update(candidateId, pack!.id, 'applied', {
+      status: 'applied',
+      content: { ...applied.content, pastLines: applied.content.excludedLines },
+    });
+    const conversation = store.currentConsultantConversation(candidateId, 'today')!.id;
+    store.closeConsultantConversation(candidateId);
+    expect(store.deleteConsultantConversation(candidateId, conversation)).toBe(true);
+    const left = store.profilePackages.get(candidateId, pack!.id)!;
+    expect(left.content.lines).toEqual(applied.content.lines);
+    expect(left.content).not.toHaveProperty('excludedLines');
+    expect(left.content).not.toHaveProperty('pastLines');
+    expect(JSON.stringify(left)).not.toContain(skill.text);
+    expect((await act(pack!.id, 'revert')).statusCode).toBe(200);
+    expect(place1()).toEqual(before);
   });
 
   it('испорченный пакет не закрывает разговор и не мешает соседнему', async () => {
@@ -346,7 +482,7 @@ describe('пакет правок профиля', () => {
     expect((await act(pack!.id, 'apply', { excluded })).statusCode).toBe(200);
     await act(pack!.id, 'revert');
     await act(pack!.id, 'restore');
-    expect((await act(pack!.id, 'apply')).statusCode).toBe(200);
+    expect((await act(pack!.id, 'apply', { excluded })).statusCode).toBe(200);
     expect(place1().lines).toContain('ну склад на адреса перевели мы');
   });
 

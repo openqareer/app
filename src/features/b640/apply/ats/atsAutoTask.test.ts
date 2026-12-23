@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SiteAutoApplyTask } from '../../../../../shared/autoApply';
 import type { ApplicationQuestionnaire } from '../../../../../shared/applicationQuestionnaire';
-import { sendSiteTask, type SiteTaskSources } from './atsAutoTask';
+import { OUTCOME_LOOKS, sendSiteTask, type SiteTaskSources } from './atsAutoTask';
 import type { AtsRunDeps, AtsRunResult } from './atsRun';
 import { questionIdOf } from './atsQuestions';
 import { ATS_DEPS, isCandidateWindow, keepForCandidate, releaseCandidateWindow } from './atsSession';
@@ -75,6 +75,8 @@ function sources(script: Script = press(SENT), over: Partial<Omit<SiteTaskSource
     ),
     send: vi.fn<SiteTaskSources['send']>(async (_opened, _input, deps) => script(deps!)),
     submit: vi.fn(async () => ({}) as never),
+    outcome: vi.fn(async () => null),
+    pause: vi.fn(async () => undefined),
     close: vi.fn(async () => undefined),
     ...over,
   } satisfies SiteTaskSources;
@@ -141,7 +143,6 @@ describe('B922: автоотклик через форму работодате�
     ['подтверждения нет', { kind: 'unconfirmed', host: 'jobs.lever.co' }],
     ['сайт просит код из письма', { kind: 'code', host: 'jobs.lever.co' }],
     ['сайт просит проверку', { kind: 'captcha', host: 'jobs.lever.co' }],
-    ['форма отказала полям', { kind: 'refused', host: 'jobs.lever.co' }],
     ['сбой после нажатия', { kind: 'failed' }],
   ])('после нажатия исход неизвестен: %s', async (_name, result) => {
     expect(await sendSiteTask(TASK, yes, sources(press(result)))).toEqual(UNKNOWN);
@@ -170,6 +171,49 @@ describe('B922: автоотклик через форму работодате�
       throw new Error('окно закрылось');
     });
     expect(await sendSiteTask(TASK, yes, from)).toEqual(UNKNOWN);
+  });
+
+  describe('сайт промолчал сразу после нажатия', () => {
+    const receipt = (outcome: string, pressedAtMs: number | null = null) =>
+      ({ outcome, reason: null, pressedAtMs, host: 'jobs.lever.co' }) as never;
+    const SILENT = receipt('unconfirmed', 5);
+    /** Исход по квитанции, которую вернуло окно. */
+    const byReceipt: Script = async (deps) => {
+      const seen = await deps.desktop.submitAtsForm(...SUBMIT_CALL);
+      return seen?.outcome === 'confirmed' ? SENT : ({ kind: 'unconfirmed', host: 'x' } as AtsRunResult);
+    };
+    const silent = (outcome: SiteTaskSources['outcome']) =>
+      sources(byReceipt, { submit: vi.fn(async () => SILENT), outcome });
+
+    it('окно не закрывается, пока не видна благодарность; кнопка нажата один раз', async () => {
+      const s = silent(
+        vi.fn(async () => receipt('confirmed')).mockResolvedValueOnce(SILENT).mockResolvedValueOnce(SILENT) as never,
+      );
+      expect(await sendSiteTask(TASK, yes, s)).toEqual({ outcome: 'sent' });
+      expect(s.outcome).toHaveBeenCalledTimes(3);
+      expect(s.submit).toHaveBeenCalledOnce();
+      expect(vi.mocked(s.close).mock.invocationCallOrder[0]).toBeGreaterThan(
+        vi.mocked(s.outcome).mock.invocationCallOrder[2]!,
+      );
+    });
+
+    it('ответа так и нет: ожидание кончается, исход неизвестен', async () => {
+      const s = silent(vi.fn(async () => SILENT));
+      expect(await sendSiteTask(TASK, yes, s)).toEqual(UNKNOWN);
+      expect(s.outcome).toHaveBeenCalledTimes(OUTCOME_LOOKS);
+      expect(s.close).toHaveBeenCalledOnce();
+    });
+
+    it('ошибка, увиденная позже, не превращает отклик в «не отправлен»', async () => {
+      const s = silent(vi.fn(async () => receipt('rejected')));
+      expect(await sendSiteTask(TASK, yes, s)).toEqual(UNKNOWN);
+      expect(s.outcome).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('сайт сразу вернул форму с ошибкой: отклик не отправлен', async () => {
+    const s = sources(press({ kind: 'refused', host: 'jobs.lever.co' } as AtsRunResult));
+    expect(await sendSiteTask(TASK, yes, s)).toEqual(NOT_SENT('form_rejected'));
   });
 
   it('код из письма ждёт кандидата: окно остаётся открытым', async () => {

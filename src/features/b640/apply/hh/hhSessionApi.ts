@@ -94,11 +94,13 @@ export async function startHhApply(
   resumeId: string,
   vacancyTitle?: string,
   cardId?: string,
+  /** Кандидат ответил, что неподтверждённый автоотклик не ушёл. */
+  isRepeat = false,
 ): Promise<HhApplyAttempt> {
   const response = await apiFetch(`${BASE}/applications`, {
     method: 'POST',
     headers: JSON_HEADERS,
-    body: JSON.stringify({ vacancyId, resumeId, confirmed: true, ...(vacancyTitle ? { vacancyTitle } : {}), ...(cardId ? { cardId } : {}) }),
+    body: JSON.stringify({ vacancyId, resumeId, confirmed: true, ...(vacancyTitle ? { vacancyTitle } : {}), ...(cardId ? { cardId } : {}), ...(isRepeat ? { repeat: true } : {}) }),
   });
   return readDataObject<HhApplyAttempt>(response);
 }
