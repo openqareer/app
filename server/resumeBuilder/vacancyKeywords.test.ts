@@ -69,4 +69,36 @@ describe('vacancy keywords without a model (B567)', () => {
     );
     expect(keywords).toEqual(['SQL']);
   });
+
+  it.each([
+    [
+      'de',
+      'Anforderungen:\n- Erfahrung mit SAP S/4HANA und DATEV\n- Kenntnisse der Geschäftsbuchhaltung nach HGB',
+      ['SAP', 'DATEV', 'HGB', 'Geschäftsbuchhaltung'],
+    ],
+    [
+      'fr',
+      "Profil :\n- Expérience en comptabilité générale\n- Maîtrise d'Excel et de SAP",
+      ['Excel', 'SAP'],
+    ],
+    [
+      'es',
+      'Requisitos:\n- Experiencia en contabilidad\n- Conocimientos de SAP y Excel',
+      ['SAP', 'Excel'],
+    ],
+    [
+      'pt-BR',
+      'Requisitos:\n- Experiência com TOTVS Protheus\n- Conhecimento de Excel e SAP',
+      ['TOTVS', 'Excel', 'SAP'],
+    ],
+  ])('%s: слова целиком, без служебных слов языка', (_lang, text, expected) => {
+    const keywords = extractVacancyKeywords(text);
+    expect(keywords.join(' ')).toEqual(expect.stringContaining(expected[0]));
+    for (const word of expected) expect(keywords.join(' ')).toContain(word);
+    for (const noise of keywords) {
+      expect(noise).not.toMatch(
+        /^(Gesch|Exp|Erfahrung|Kenntnisse|Anforderungen|Profil|Experiencia|Conocimientos|Requisitos|Experiência|Conhecimento|Expérience|Maîtrise)$/u,
+      );
+    }
+  });
 });

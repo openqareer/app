@@ -5,7 +5,12 @@ import type { ServerConfig } from './config';
 import { SqliteCandidateStore } from './data/sqliteCandidateStore';
 import type { CoachProvider } from './providers/coachProvider';
 import type { MultiSourceVacancyEngine } from './vacancies/multiSourceVacancyEngine';
-import { SAMPLE_BUILDER_RESUME } from '../shared/resumeBuilder/model';
+import {
+  compactBuilderResume,
+  RESUME_LANGUAGES,
+  SAMPLE_BUILDER_RESUME,
+} from '../shared/resumeBuilder/model';
+import { sampleBuilderResume } from '../shared/resumeBuilder/samples';
 import { builderResumeText } from '../shared/resumeBuilder/text';
 
 const renderCalls = vi.hoisted(() => ({ pdf: 0 }));
@@ -285,5 +290,45 @@ describe('builder resume → profile (B567)', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json().data.factCount).toBeGreaterThan(0);
     expect(JSON.stringify(store.getSnapshot(candidateId))).toContain('Импорт: конструктор резюме');
+  });
+});
+
+/** «03.2021» и «03/2021» в профиле живут как «2021-03». */
+const isoMonth = (value: string) =>
+  value ? `${value.slice(3)}-${value.slice(0, 2)}` : undefined;
+
+describe('B919: конструктор на языках сайта → профиль', () => {
+  it.each(RESUME_LANGUAGES)('%s: имя, места, даты и учёба доходят как введены', async (lang) => {
+    const { app, authorization } = await createApp();
+    const resume = compactBuilderResume(sampleBuilderResume(lang));
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/candidate/resume/import',
+      headers: { authorization },
+      payload: { text: builderResumeText(resume), source: 'builder', builder: resume },
+    });
+    expect(response.statusCode).toBe(200);
+    const { draft } = response.json().data.resume;
+    expect(draft.candidate.fullName).toBe(resume.fullName);
+    expect(
+      draft.experience.map((place: Record<string, unknown>) => [
+        place.title,
+        place.employer,
+        place.startDate,
+        place.endDate,
+        place.current,
+      ]),
+    ).toEqual(
+      resume.jobs.map((job) => [
+        job.role,
+        job.company,
+        isoMonth(job.start),
+        isoMonth(job.end),
+        job.current,
+      ]),
+    );
+    expect(
+      draft.education.map((entry: Record<string, unknown>) => [entry.institution, entry.endDate]),
+    ).toEqual(resume.education.map((entry) => [entry.school, entry.year]));
   });
 });
