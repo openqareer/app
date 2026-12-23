@@ -5,7 +5,7 @@ import type { AtsFile } from '../ats/atsFormTypes';
 import { getQuestionnaire } from '../data/questionnaireApi';
 import { draftOf } from '../model/formModel';
 import { sendEasyApplyInBackground } from './easyApplyAuto';
-import { easyApplyPayload } from './easyApplyModel';
+import { contactPayload, easyApplyPayload } from './easyApplyModel';
 
 /** Откуда берутся ответы и резюме: те же источники, что у кнопки «Ответить в LinkedIn». */
 export interface LinkedinTaskSources {
@@ -26,7 +26,10 @@ const SOURCES: LinkedinTaskSources = {
 /** Ответы и файл не загрузились: окно LinkedIn не открывалось, отклик повторится позже. */
 const NOT_STARTED: AutoApplyResult = { outcome: 'failed', failureCode: 'not_started', submitted: false };
 
-/** B922: один автоотклик LinkedIn — ответы кандидата и его резюме уходят в форму. */
+/**
+ * B922: один автоотклик LinkedIn — контакты кандидата и его резюме. Вопрос работодателя
+ * останавливает отклик и отдаёт его кандидату.
+ */
 export async function sendLinkedinTask(
   { jobId, vacancyId, resume }: LinkedinAutoApplyTask,
   maySend: () => Promise<boolean>,
@@ -41,5 +44,6 @@ export async function sendLinkedinTask(
     return NOT_STARTED;
   }
   if (!file) return { outcome: 'failed', failureCode: 'resume_lost', submitted: false };
-  return sources.send({ jobId, payload: easyApplyPayload(form.questions, draftOf(form)), resume: file, maySend });
+  const payload = contactPayload(easyApplyPayload(form.questions, draftOf(form)));
+  return sources.send({ jobId, payload, resume: file, maySend });
 }

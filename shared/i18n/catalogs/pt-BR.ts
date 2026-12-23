@@ -773,6 +773,9 @@
 "Исход отклика не записался.":["O resultado da candidatura não foi registrado."],\
 "Исход отклика уже записан.":["O resultado desta candidatura já foi salvo."],\
 "Неверный запрос.":["Solicitação inválida."],\
+"Отклик на эту вакансию уже отправляется.":["Uma candidatura para esta vaga já está sendo enviada."],\
+"Отклик не подтверждён":["Candidatura não confirmada"],\
+"Отклик отправлен":["Candidatura enviada"],\
 "Настройка не сохранилась.":["A configuração não foi salva."],\
 "реестр компаний":["registro de empresas"],\
 "добавлено вами":["adicionado por você"],\
@@ -905,6 +908,7 @@
 "Подготовлено":["Preparado"],\
 "Проверьте лимиты, паузы и окна отправки.":["Confira os limites, as pausas e os horários de envio."],\
 "Проверьте фильтры журнала.":["Confira os filtros do log."],\
+"Сайт работодателя":["Site da empresa"],\
 "Снято вами":["Removido por você"],\
 "Требуется новое одобрение":["Precisamos de uma nova aprovação"],\
 "Требуется согласие на автоотклики":["Precisamos do consentimento para a candidatura automática"],\
@@ -1099,7 +1103,6 @@
 "На hh.ru по этому адресу другая вакансия. Отклик не отправлен.":["Este link do hh.ru leva a outra vaga. Sua candidatura não foi enviada."],\
 "На сегодня отклики через hh.ru закончились. Завтра можно продолжить.":["Você usou as candidaturas pelo hh.ru de hoje. Pode continuar amanhã."],\
 "Не указана вакансия.":["Nenhuma vaga informada."],\
-"Отклик на эту вакансию уже отправляется.":["Uma candidatura para esta vaga já está sendo enviada."],\
 "Отправить отклик":["Enviar candidatura"],\
 "Подтвердите отклик и выберите резюме.":["Confirme a candidatura e escolha um currículo."],\
 "Резюме hh.ru не прочитались. Повторите.":["Não foi possível ler seus currículos do hh.ru. Tente de novo."],\
@@ -1991,7 +1994,7 @@
 "остановлены":["interrompidas"],\
 "Отклики":["Candidaturas"],\
 "Отозвать согласие на цифровой след?":["Revogar o consentimento sobre presença online?"],\
-"Отправлять одобренные вами отклики":["Enviar as candidaturas que você aprovou"],\
+"Отправлять отклики от вашего имени":["Enviar candidaturas em seu nome"],\
 "Подключённый профиль":["Perfil conectado"],\
 "Показывать знакомого у вакансии и в «Хочу в компанию»":["Mostrar seus contatos nas vagas e em Empresas-alvo"],\
 "Посредник для других кандидатов":["Apresentações para outros candidatos"],\
@@ -2417,7 +2420,6 @@
 "одобрено":["aprovado"],\
 "одобрено {day}":["aprovado ",["day"]],\
 "Ответы анкеты":["Respostas do formulário"],\
-"Отклик отправлен":["Candidatura enviada"],\
 "Открыть вакансию на сайте":["Abrir a vaga no site"],\
 "Отправлен {via}":["Enviado ",["via"]],\
 "Отправлять из приложения":["Enviar pelo app"],\
@@ -2468,7 +2470,6 @@
 "Ответы · {count}":["Respostas · ",["count"]],\
 "Отклик не отправлен: кнопка отправки на {host} не сработала. Повторите.":["Sua candidatura não foi enviada: o botão de envio em ",["host"]," não funcionou. Tente de novo."],\
 "Отклик не отправлен. Повторите.":["Sua candidatura não foi enviada. Tente de novo."],\
-"Отклик не подтверждён":["Candidatura não confirmada"],\
 "Открыть форму":["Abrir o formulário"],\
 "Отправлено · {host}":["Enviado · ",["host"]],\
 "Отправлено {day}, {time} · {host}":["Enviado ",["day"],", ",["time"]," · ",["host"]],\
@@ -4758,6 +4759,7 @@
 "{company}: LinkedIn не подтвердил отклик, проверьте его в LinkedIn":[["company"],": o LinkedIn não confirmou sua candidatura, confira no LinkedIn"],\
 "{company}: в форме нужно ваше согласие, отклик не отправлен":[["company"],": o formulário pede seu consentimento, candidatura não enviada"],\
 "{company}: вакансия в другом городе, отклик не отправлен":[["company"],": a vaga é em outra cidade, candidatura não enviada"],\
+"{company}: на сайте нужен вход, отклик не отправлен":[["company"],": o site exige login, candidatura não enviada"],\
 "{company}: отклик не отправлен":[["company"],": candidatura não enviada"],\
 "{company}: отклик не подтверждён, hh.ru просит пройти проверку":[["company"],": candidatura não confirmada, o hh.ru pede uma verificação"],\
 "{company}: отклик не подтверждён, войдите в hh.ru":[["company"],": candidatura não confirmada, entre no hh.ru"],\
@@ -4765,6 +4767,8 @@
 "{company}: письмо ждёт вашего одобрения, всего писем: {count}":[["company"],": a carta aguarda sua aprovação, ",["count"]," no total"],\
 "{company}: работодатель просит ответить на вопросы, отклик не отправлен":[["company"],": o empregador faz perguntas, candidatura não enviada"],\
 "{company}: резюме скрыто на hh.ru, отклик не отправлен":[["company"],": seu currículo está oculto no hh.ru, candidatura não enviada"],\
+"{company}: сайт просит пройти проверку, отклик не отправлен":[["company"],": o site pede uma verificação, candidatura não enviada"],\
+"{company}: сайт работодателя не подтвердил отклик, проверьте его":[["company"],": o site da empresa não confirmou sua candidatura, confira"],\
 "{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} отправки: откройте приложение на компьютере":[["count","plural",{"one":["#"," candidatura aguarda"],"other":["#"," candidaturas aguardam"]}]," o envio: abra o aplicativo no seu computador"],\
 "{count, plural, one {На # последний автоотклик} few {На # последних автоотклика} many {На # последних автооткликов} other {На # последних автоотклика}} пока нет ответа":[["count","plural",{"one":["Ainda sem resposta para sua última ","#"," candidatura automática"],"other":["Ainda sem resposta para suas últimas ","#"," candidaturas automáticas"]}]],\
 "LinkedIn просит пройти проверку":["O LinkedIn pede uma verificação"],\
@@ -4775,6 +4779,8 @@
 "Войдите в LinkedIn, чтобы автоотклики там продолжились":["Entre no LinkedIn para continuar a candidatura automática por lá"],\
 "Выберите в LinkedIn английский язык, чтобы автоотклики там продолжились":["Mude o LinkedIn para inglês para continuar a candidatura automática por lá"],\
 "Выберите резюме hh.ru для автооткликов":["Escolha um currículo do hh.ru para a candidatura automática"],\
+"Обновите приложение OpenQareer, чтобы автоотклики продолжились":["Atualize o aplicativo OpenQareer para continuar a candidatura automática"],\
+"Сайты работодателей":["Sites das empresas"],\
 "Запись из приложения есть, {duration}.":["Há uma gravação do app, ",["duration"],"."],\
 "Запись из файла есть, {duration}.":["Há uma gravação enviada, ",["duration"],"."],\
 "Вакансия на {platform}":["Ver a vaga no ",["platform"]],\
@@ -5706,7 +5712,9 @@
 "Платформа не публикует записи, не отправляет сообщения и не направляет заявки в контакты от вашего имени без вашего прямого подтверждения.":["A plataforma não publica posts, não envia mensagens nem envia pedidos de conexão em seu nome sem a sua confirmação explícita."],\
 "Платформа периодически проверяет актуальность данных вашего профиля в подключённой профессиональной сети по согласованному рабочему графику.":["A plataforma verifica periodicamente se os dados do seu perfil na rede profissional conectada estão atualizados, em um horário de trabalho combinado."],\
 "Платформа помогает направлять согласованные отклики на выбранные вами вакансии и обновлять дату актуальности резюме на карьерных площадках.":["A plataforma ajuda você a enviar candidaturas aprovadas às vagas que você escolher e a atualizar a data do seu currículo nas plataformas de vagas."],\
+"Поручаю OpenQareer направлять от моего имени отклики на hh, LinkedIn и сайтах работодателей: по моей команде, а когда включены автоотклики — по заданным мной правилам, без моего нажатия на каждую вакансию.":["Autorizo o OpenQareer a enviar candidaturas em meu nome no hh, no LinkedIn e nos sites dos empregadores: por meu comando e, quando a candidatura automática estiver ativada, segundo as regras que eu definir, sem que eu clique em cada vaga."],\
 "Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне.":["Autorizo o OpenQareer, por meu comando, a enviar uma candidatura ao empregador que eu escolher e a confirmar em meu nome o consentimento para o tratamento dos meus dados na análise dessa candidatura no hh, no LinkedIn e no site do empregador; o texto fica salvo e disponível para mim."],\
+"Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.":["Autorizo o OpenQareer a confirmar em meu nome o consentimento para o tratamento dos meus dados na análise de uma candidatura e a marcar essa caixa obrigatória no formulário do empregador. Não é dado em meu nome consentimento para envios de e-mails, publicidade ou transferência de dados a terceiros. O texto do consentimento fica salvo e disponível para mim."],\
 "Проверяем, попадала ли ваша почта в известные утечки данных, чтобы вы успели сменить пароли. Полный адрес и пароль при этом никуда не передаются.":["Verificamos se o seu e-mail já apareceu em vazamentos de dados conhecidos, para você trocar suas senhas a tempo. Seu endereço completo e sua senha nunca são enviados a lugar nenhum."],\
 "Смотрим старые сохранённые версии выбранных вами страниц: в них остаётся то, что вы уже удалили или исправили.":["Olhamos versões antigas salvas das páginas que você escolher: elas ainda guardam o que você já apagou ou corrigiu."],\
 "Учётные данные и сессионные параметры хранятся в зашифрованном виде и никогда не передаются третьим лицам.":["As credenciais e os dados de sessão são armazenados criptografados e nunca são compartilhados com terceiros."],\

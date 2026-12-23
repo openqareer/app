@@ -278,8 +278,21 @@
       return f.key === 'years' && lower(f.skill) === wanted;
     })[0];
   };
+  // B922: автоотклик кандидат перед отправкой не видит. Сами уходят только имя, почта, телефон и
+  // город; похожие слова внутри другого вопроса («mobile development») сюда не подходят.
+  var CONTACT =
+    /^(?:(?:mobile |cell )?phone(?: number)?|mobile(?: number)?|phone country code|(?:your |primary )?e-?mail(?: address)?|(?:your |current )?city|location \(city\)|(?:your |first |last |full |legal )?name)$/;
+  var isContact = function (label) {
+    var text = lower(label)
+      .replace(/[*✱]+$/, '')
+      .trim();
+    // Подпись бывает удвоена: видимая и та же для чтения с экрана.
+    var twice = /^(.+?)\s*\1$/.exec(text);
+    return CONTACT.test(twice ? twice[1] : text);
+  };
   // Вопрос формы → ответ кандидата: тот же текст вопроса или известный по смыслу.
   var answerFor = function (label) {
+    if (ACT.background && !isContact(label)) return undefined;
     var text = lower(label)
       .replace(/[*✱]+$/, '')
       .trim();
@@ -393,6 +406,76 @@
     });
 
   if (changed) return reply({ code: 'waiting' });
+
+  // LinkedIn сам подставляет ответы из прежних откликов. В автоотклике их никто не проверил:
+  // любой заполненный вопрос, кроме контактов и выбора резюме, отдаёт отклик кандидату.
+  if (ACT.background) {
+    var isChoice = function (el) {
+      return (
+        /^(radio|checkbox)$/.test(el.type || '') ||
+        /^(radio|checkbox|switch)$/.test(el.getAttribute('role') || '')
+      );
+    };
+    var isResumeChoice = function (el) {
+      if (el.type !== 'radio' && el.getAttribute('role') !== 'radio') return false;
+      for (var at = el.parentElement; at && at !== dialog; at = at.parentElement) {
+        if (at.querySelectorAll('input[type="radio"], [role="radio"]').length > 1) return false;
+        var isFile = [].slice.call(at.querySelectorAll('*')).some(function (leaf) {
+          return !leaf.children.length && fileText.test(norm(leaf.textContent));
+        });
+        if (isFile) return true;
+      }
+      return false;
+    };
+    var questionOf = function (el) {
+      var set = isChoice(el) && el.closest('fieldset');
+      var legend = set && set.querySelector('legend');
+      var around = el.closest('label');
+      return (
+        norm(legend && legend.textContent) || labelOf(el) || norm(around && around.textContent)
+      );
+    };
+    var isShown = function (el) {
+      var id = el.getAttribute('id');
+      var label = (id && dialog.querySelector('label[for="' + id + '"]')) || el.closest('label');
+      return visible(el) || !!(label && visible(label));
+    };
+    var isAnswered = function (el) {
+      if (isChoice(el)) return el.checked === true || el.getAttribute('aria-checked') === 'true';
+      if (el.getAttribute('aria-pressed') === 'true') return true;
+      // Список или поле, собранные не из элементов формы: ответ — их текст.
+      if (!/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) {
+        var shown = norm(el.textContent);
+        return !!shown && !/^(select|choose)\b/i.test(shown);
+      }
+      if (el.tagName !== 'SELECT') return !!norm(el.value);
+      var chosen = el.options[el.selectedIndex];
+      return !!(chosen && chosen.value && !/select an option/i.test(chosen.textContent));
+    };
+    var controls = [].slice
+      .call(
+        dialog.querySelectorAll(
+          'input, textarea, select, [role="radio"], [role="checkbox"], [role="switch"], ' +
+            '[role="combobox"], [role="textbox"], [contenteditable="true"], [aria-pressed="true"]',
+        ),
+      )
+      .filter(function (el) {
+        var isControl =
+          el.tagName !== 'INPUT' || !/^(hidden|file|button|submit|reset|image)$/.test(el.type);
+        return isControl && isShown(el);
+      });
+    memo.contacts =
+      memo.contacts ||
+      controls.some(function (el) {
+        return isContact(questionOf(el));
+      });
+    var unseen = controls.filter(function (el) {
+      return isAnswered(el) && !isResumeChoice(el) && !isContact(questionOf(el));
+    }).length;
+    // Черновик открывается с середины: пройденные без нас шаги могли хранить прежние ответы.
+    if (unseen > 0 || !memo.contacts)
+      return reply({ code: 'needs_candidate', missing: Math.max(unseen, 1) });
+  }
 
   var missing = [].slice
     .call(dialog.querySelectorAll('input, textarea, select'))

@@ -50,7 +50,14 @@ export type BoardReply =
       readonly provider: AtsProvider;
       readonly robotsDelayMs: number;
     }
-  | { readonly kind: 'gate-release'; readonly gate: number; readonly error?: WireError }
+  | {
+      readonly kind: 'gate-release';
+      readonly gate: number;
+      readonly provider: AtsProvider;
+      /** Когда запрос ушёл на самом деле; нет — не уходил. */
+      readonly startedAt?: number;
+      readonly error?: WireError;
+    }
   | { readonly kind: 'robots'; readonly ask: number; readonly url: string };
 
 interface SourceError extends Error {

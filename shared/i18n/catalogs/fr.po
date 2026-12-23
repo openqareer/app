@@ -3104,6 +3104,18 @@ msgid "Неверный запрос."
 msgstr "Requête non valide."
 
 #. js-lingui-explicit-id
+msgid "Отклик на эту вакансию уже отправляется."
+msgstr "Une candidature à cette offre est déjà en cours d’envoi."
+
+#. js-lingui-explicit-id
+msgid "Отклик не подтверждён"
+msgstr "Candidature non confirmée"
+
+#. js-lingui-explicit-id
+msgid "Отклик отправлен"
+msgstr "Candidature envoyée"
+
+#. js-lingui-explicit-id
 msgid "Настройка не сохранилась."
 msgstr "Le paramètre n’a pas été enregistré."
 
@@ -3630,6 +3642,10 @@ msgstr "Vérifiez les limites, les pauses et les heures d’envoi."
 #. js-lingui-explicit-id
 msgid "Проверьте фильтры журнала."
 msgstr "Vérifiez les filtres du journal."
+
+#. js-lingui-explicit-id
+msgid "Сайт работодателя"
+msgstr "Site de l’employeur"
 
 #. js-lingui-explicit-id
 msgid "Снято вами"
@@ -4406,10 +4422,6 @@ msgstr "Vous avez atteint la limite de candidatures hh.ru du jour. Vous pourrez 
 #. js-lingui-explicit-id
 msgid "Не указана вакансия."
 msgstr "Aucune offre indiquée."
-
-#. js-lingui-explicit-id
-msgid "Отклик на эту вакансию уже отправляется."
-msgstr "Une candidature à cette offre est déjà en cours d’envoi."
 
 #. js-lingui-explicit-id
 msgid "Отправить отклик"
@@ -7976,8 +7988,8 @@ msgid "Отозвать согласие на цифровой след?"
 msgstr "Retirer le consentement pour la présence en ligne ?"
 
 #. js-lingui-explicit-id
-msgid "Отправлять одобренные вами отклики"
-msgstr "Envoyer les candidatures que vous avez validées"
+msgid "Отправлять отклики от вашего имени"
+msgstr "Envoyer des candidatures en votre nom"
 
 #. js-lingui-explicit-id
 msgid "Подключённый профиль"
@@ -9680,10 +9692,6 @@ msgid "Ответы анкеты"
 msgstr "Réponses au questionnaire"
 
 #. js-lingui-explicit-id
-msgid "Отклик отправлен"
-msgstr "Candidature envoyée"
-
-#. js-lingui-explicit-id
 msgid "Открыть вакансию на сайте"
 msgstr "Ouvrir l’offre sur le site"
 
@@ -9882,10 +9890,6 @@ msgstr "Votre candidature n’a pas été envoyée : le bouton d’envoi de {ho
 #. js-lingui-explicit-id
 msgid "Отклик не отправлен. Повторите."
 msgstr "Votre candidature n’a pas été envoyée. Réessayez."
-
-#. js-lingui-explicit-id
-msgid "Отклик не подтверждён"
-msgstr "Candidature non confirmée"
 
 #. js-lingui-explicit-id
 msgid "Открыть форму"
@@ -19044,6 +19048,10 @@ msgid "{company}: вакансия в другом городе, отклик н
 msgstr "{company} : l’offre est dans une autre ville, candidature non envoyée"
 
 #. js-lingui-explicit-id
+msgid "{company}: на сайте нужен вход, отклик не отправлен"
+msgstr "{company} : le site demande de se connecter, candidature non envoyée"
+
+#. js-lingui-explicit-id
 msgid "{company}: отклик не отправлен"
 msgstr "{company} : candidature non envoyée"
 
@@ -19070,6 +19078,14 @@ msgstr "{company} : l’employeur pose des questions, candidature non envoyée"
 #. js-lingui-explicit-id
 msgid "{company}: резюме скрыто на hh.ru, отклик не отправлен"
 msgstr "{company} : votre CV est masqué sur hh.ru, candidature non envoyée"
+
+#. js-lingui-explicit-id
+msgid "{company}: сайт просит пройти проверку, отклик не отправлен"
+msgstr "{company} : le site demande une vérification, candidature non envoyée"
+
+#. js-lingui-explicit-id
+msgid "{company}: сайт работодателя не подтвердил отклик, проверьте его"
+msgstr "{company} : le site de l’employeur n’a pas confirmé votre candidature, vérifiez-la"
 
 #. js-lingui-explicit-id
 msgid "{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} отправки: откройте приложение на компьютере"
@@ -19110,6 +19126,14 @@ msgstr "Passez LinkedIn en anglais pour y poursuivre les candidatures automatiqu
 #. js-lingui-explicit-id
 msgid "Выберите резюме hh.ru для автооткликов"
 msgstr "Choisissez un CV hh.ru pour les candidatures automatiques"
+
+#. js-lingui-explicit-id
+msgid "Обновите приложение OpenQareer, чтобы автоотклики продолжились"
+msgstr "Mettez à jour l’application OpenQareer pour poursuivre les candidatures automatiques"
+
+#. js-lingui-explicit-id
+msgid "Сайты работодателей"
+msgstr "Sites des employeurs"
 
 #. js-lingui-explicit-id
 msgid "Запись из приложения есть, {duration}."
@@ -22836,8 +22860,16 @@ msgid "Платформа помогает направлять согласов
 msgstr "La plateforme vous aide à envoyer les candidatures validées aux offres que vous choisissez et à actualiser la date de votre CV sur les sites d’emploi."
 
 #. js-lingui-explicit-id
+msgid "Поручаю OpenQareer направлять от моего имени отклики на hh, LinkedIn и сайтах работодателей: по моей команде, а когда включены автоотклики — по заданным мной правилам, без моего нажатия на каждую вакансию."
+msgstr "J’autorise OpenQareer à envoyer des candidatures en mon nom sur hh, LinkedIn et les sites des employeurs : sur ma demande et, lorsque les candidatures automatiques sont activées, selon les règles que j’ai fixées, sans clic de ma part pour chaque offre."
+
+#. js-lingui-explicit-id
 msgid "Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне."
 msgstr "J’autorise OpenQareer, sur ma demande, à envoyer une candidature à l’employeur que je choisis et à confirmer en mon nom le consentement au traitement de mes données pour l’examen de cette candidature sur hh, LinkedIn et le site de l’employeur ; le texte est conservé et me reste accessible."
+
+#. js-lingui-explicit-id
+msgid "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне."
+msgstr "J’autorise OpenQareer à confirmer en mon nom le consentement au traitement de mes données pour l’examen d’une candidature et à cocher cette case obligatoire dans le formulaire de l’employeur. Aucun consentement aux envois d’e-mails, à la publicité ou à la transmission de données à des tiers n’est donné en mon nom. Le texte du consentement est conservé et me reste accessible."
 
 #. js-lingui-explicit-id
 msgid "Проверяем, попадала ли ваша почта в известные утечки данных, чтобы вы успели сменить пароли. Полный адрес и пароль при этом никуда не передаются."

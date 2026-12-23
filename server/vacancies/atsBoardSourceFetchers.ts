@@ -5,7 +5,7 @@ import { avatureBoardParts } from './atsBoardExternalProviders';
 import { isPublicHost, resolvesPublic } from '../connectors/publicHost';
 import { readBoundedJson, readBoundedText } from '../connectors/readBoundedJson';
 import { asArray, numeric, record, text } from './jsonVacancyRecord';
-import { withAtsRequest } from './atsRequestPacing';
+import { withAtsRequest, type StartedAt } from './atsRequestPacing';
 import { RobotsPolicyLoader, type RobotsPolicy } from './robotsPolicyLoader';
 import { withRequestTimeout } from './requestTimeout';
 import { decodeMokaPayload } from './mokahrTransport';
@@ -98,10 +98,11 @@ async function fetchAtsJson(
 ): Promise<{ payload: unknown; observedAt: string }> {
   const method = options.method ?? 'GET';
   const policy = await prepareAtsRequest(url);
-  const request = async () => {
+  const request = async (startedAt: StartedAt) => {
     await prepareAtsRequest(url);
     return withRequestTimeout(ATS_API_TIMEOUT_MS, async (signal) => {
       await assertAtsUrlPublic(url);
+      startedAt(Date.now());
       const response = await fetch(url, {
         method,
         headers: {
@@ -133,10 +134,11 @@ async function fetchAtsText(
   url: string,
 ): Promise<{ body: string; observedAt: string }> {
   const policy = await prepareAtsRequest(url);
-  const request = async () => {
+  const request = async (startedAt: StartedAt) => {
     await prepareAtsRequest(url);
     return withRequestTimeout(ATS_API_TIMEOUT_MS, async (signal) => {
       await assertAtsUrlPublic(url);
+      startedAt(Date.now());
       const response = await fetch(url, {
         headers: { ...FETCH_HEADERS, Accept: 'text/html,application/xhtml+xml' },
         signal,
@@ -371,10 +373,11 @@ async function fetchMokaPage(
   offset: number,
 ): Promise<{ payload: unknown; observedAt: string }> {
   const url = atsBoardContract('mokahr').endpoint(`${orgId}/${siteId}`);
-  const payload = await withAtsRequest('mokahr', async () => {
+  const payload = await withAtsRequest('mokahr', async (startedAt) => {
     await prepareAtsRequest(url);
     return withRequestTimeout(ATS_API_TIMEOUT_MS, async (signal) => {
       await assertAtsUrlPublic(url);
+      startedAt(Date.now());
       const response = await fetch(url, {
         method: 'POST',
         headers: {

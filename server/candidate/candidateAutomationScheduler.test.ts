@@ -60,10 +60,14 @@ describe('candidate auto-apply schedule', () => {
     expect(
       validateCandidateAutomationSchedule({
         ...DEFAULT_CANDIDATE_AUTOMATION_SCHEDULE,
-        dailyLimits: { hh: 40, linkedin: 10 },
+        dailyLimits: { hh: 40, linkedin: 10, site: 10 },
       }),
     ).toEqual({ valid: true });
-    for (const dailyLimits of [{ hh: 51, linkedin: 10 }, { hh: 10, linkedin: 11 }]) {
+    for (const dailyLimits of [
+      { hh: 51, linkedin: 10, site: 10 },
+      { hh: 10, linkedin: 11, site: 10 },
+      { hh: 10, linkedin: 10, site: 11 },
+    ]) {
       expect(
         validateCandidateAutomationSchedule({ ...DEFAULT_CANDIDATE_AUTOMATION_SCHEDULE, dailyLimits }),
       ).toMatchObject({ valid: false, reason: 'daily_limit_exceeds_executor' });
