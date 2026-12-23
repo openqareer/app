@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTranslator, setTranslatorSource } from '../../../shared/i18n/t';
 import type { TranslatedLanguage } from '../../../shared/i18n/language';
@@ -14,7 +15,8 @@ import { formatDate, relocationExample, relocationLocale } from './relocationLan
 import { relocationCurrencies, relocationQuery } from './relocationQuery';
 
 const TRANSLATED = SITE_LANGUAGES.filter((language) => language.code !== 'ru');
-const EU_PERMITS = /Blue ?Card|Blaue Karte|Chancenkarte|carte bleue|tarjeta azul|make-it-in-germany/iu;
+const EU_PERMITS =
+  /Blue ?Card|Blaue Karte|Chancenkarte|carte bleue|tarjeta azul|make-it-in-germany/iu;
 const RATES = { date: '2026-12-23', rubPerUnit: { USD: 80, EUR: 100, BRL: 16, GBP: 110 } };
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -125,6 +127,16 @@ describe('B919: валюта идёт за языком страницы', () =>
     );
     const main = await openPage('', RATES);
     expect(main.querySelector('.rl-money')!.textContent).toContain(formatDate('2026-12-23'));
+  });
+
+  it.each(TRANSLATED)('$code: в статичной разметке нет вечной загрузки', async ({ htmlLang }) => {
+    await speak(htmlLang);
+    const html = renderToStaticMarkup(<RelocationPage onNavigate={() => {}} />);
+    const host = document.createElement('div');
+    host.innerHTML = html;
+    for (const row of host.querySelectorAll('.rl-money')) {
+      expect(row.textContent).not.toContain('…');
+    }
   });
 
   it('курс ещё грузится или недоступен: чужой суммы вместо расчёта нет', () => {

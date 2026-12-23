@@ -24968,6 +24968,10 @@ msgid "Добавить страну"
 msgstr "Ajouter un pays"
 
 #. js-lingui-explicit-id
+msgid "Зарплата здесь считается в {needed}."
+msgstr "Ici, le salaire se calcule en {needed}."
+
+#. js-lingui-explicit-id
 msgid "Источник:"
 msgstr "Source :"
 
@@ -24990,10 +24994,6 @@ msgstr "À vérifier"
 #. js-lingui-explicit-id
 msgid "Ответы: {summary}."
 msgstr "Vos réponses : {summary}."
-
-#. js-lingui-explicit-id
-msgid "Пересчитываем в {needed}…"
-msgstr "Conversion en {needed}…"
 
 #. js-lingui-explicit-id
 msgid "Полная оценка в Pro"

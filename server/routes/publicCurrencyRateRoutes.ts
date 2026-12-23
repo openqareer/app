@@ -7,7 +7,8 @@ import { getCurrencyRates } from '../currency/cbrRates';
 
 export function registerPublicCurrencyRateRoutes(app: FastifyInstance): void {
   app.get('/api/v1/public/currency-rates', (request, reply) => {
-    reply.header('Cache-Control', 'public, max-age=3600');
-    return reply.send({ data: getCurrencyRates() ?? null, meta: { requestId: request.id } });
+    const rates = getCurrencyRates();
+    reply.header('Cache-Control', rates ? 'public, max-age=3600' : 'no-store');
+    return reply.send({ data: rates ?? null, meta: { requestId: request.id } });
   });
 }

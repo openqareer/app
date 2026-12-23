@@ -33,6 +33,7 @@ const MARK_ICON: Readonly<Record<RequirementMark, () => React.ReactNode>> = {
   barrier: () => <XCircle size={16} weight="bold" aria-label={t('Препятствие')} />,
 };
 
+/** Пока курса нет (и в статичной разметке), говорим только то, что верно и без него. */
 function OtherCurrency({
   entered,
   needed,
@@ -42,20 +43,18 @@ function OtherCurrency({
   readonly needed: string;
   readonly pending?: boolean;
 }) {
-  if (pending) {
-    return (
-      <div className="rl-money">
-        <span>{t('Пересчитываем в {needed}…', { needed })}</span>
-      </div>
-    );
-  }
   return (
     <div className="rl-money">
       <span>
-        {t('Сумма указана в {entered}, зарплата здесь в {needed}: курс без источника не берём.', {
-          entered,
-          needed,
-        })}
+        {pending
+          ? t('Зарплата здесь считается в {needed}.', { needed })
+          : t(
+              'Сумма указана в {entered}, зарплата здесь в {needed}: курс без источника не берём.',
+              {
+                entered,
+                needed,
+              },
+            )}
         {hasTranslation('/tools/salary-calculator') ? (
           <>
             {' '}

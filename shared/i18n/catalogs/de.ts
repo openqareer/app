@@ -6239,13 +6239,13 @@
 "Ваш результат":["Ihr Ergebnis"],\
 "Два пути, которые вам открыты":["Zwei Wege, die Ihnen offenstehen"],\
 "Добавить страну":["Land hinzufügen"],\
+"Зарплата здесь считается в {needed}.":["Das Gehalt wird hier in ",["needed"]," berechnet."],\
 "Источник:":["Quelle:"],\
 "Курс Банка России на {date}.":["Wechselkurs der Bank Russlands vom ",["date"],"."],\
 "Можно сравнить до трёх стран":["Bis zu drei Länder vergleichbar"],\
 "Налога на доход нет: на руки":["Keine Einkommensteuer: netto"],\
 "Нужно проверить":["Zu prüfen"],\
 "Ответы: {summary}.":["Antworten: ",["summary"],"."],\
-"Пересчитываем в {needed}…":["Umrechnung in ",["needed"],"…"],\
 "Полная оценка в Pro":["Volle Analyse in Pro"],\
 "Полная оценка переезда с документами и ограничениями профиля доступна в Pro.":["Die vollständige Umzugsanalyse mit Unterlagen und Hürden im Profil gibt es in Pro."],\
 "Посчитать в {needed}":["In ",["needed"]," berechnen"],\

@@ -6239,13 +6239,13 @@
 "Ваш результат":["Your result"],\
 "Два пути, которые вам открыты":["Two routes open to you"],\
 "Добавить страну":["Add a country"],\
+"Зарплата здесь считается в {needed}.":["Pay here is calculated in ",["needed"],"."],\
 "Источник:":["Source:"],\
 "Курс Банка России на {date}.":["Bank of Russia exchange rate as of ",["date"],"."],\
 "Можно сравнить до трёх стран":["You can compare up to three countries"],\
 "Налога на доход нет: на руки":["No income tax: take-home"],\
 "Нужно проверить":["Needs checking"],\
 "Ответы: {summary}.":["Answers: ",["summary"],"."],\
-"Пересчитываем в {needed}…":["Converting to ",["needed"],"…"],\
 "Полная оценка в Pro":["Full assessment in Pro"],\
 "Полная оценка переезда с документами и ограничениями профиля доступна в Pro.":["The full relocation assessment, with documents and profile constraints, is available in Pro."],\
 "Посчитать в {needed}":["Calculate in ",["needed"]],\
