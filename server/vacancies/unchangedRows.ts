@@ -5,6 +5,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { isDeepStrictEqual } from 'node:util';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
+import { clusterSeenWriter } from './clusterSeen';
 import { poolTextPack, rowPayload } from './poolText';
 import { freshnessAnchorMs } from './poolLiveness';
 import { sourceMemberKey } from './vacancyDeduplicator';
@@ -63,6 +64,7 @@ export function unchangedRowMarker(database: DatabaseSync) {
   const index = database.prepare(
     'UPDATE vacancy_pool_index SET observed_ms = ?, published_ms = ? WHERE id = ?',
   );
+  const cluster = clusterSeenWriter(database);
   // Карта сайта берёт карточки, виденные за три дня.
   const card = database.prepare(
     `UPDATE catalog_entries SET last_seen_at = ?1, last_seen_ms = ?2
@@ -82,6 +84,7 @@ export function unchangedRowMarker(database: DatabaseSync) {
     pool.run(storedAt, vacancy.id);
     index.run(seenMs, freshnessAnchorMs(vacancy) ?? null, vacancy.id);
     card.run(seenAt, seenMs, row.clusterId);
+    cluster(row.clusterId, vacancy.provenance);
     return true;
   };
 }

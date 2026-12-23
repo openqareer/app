@@ -11,8 +11,10 @@ export interface StoredHhSampleQuery {
   readonly params: SQLInputValue[];
 }
 
-const PAYLOAD_OF_SELECTED = `SELECT p.payload AS payload, ${poolTextPack('p')} AS textPack FROM selected s
+const PAYLOAD_OF_SELECTED = `SELECT p.payload AS payload, ${poolTextPack('p')} AS textPack,
+      o.observed_ms AS observedMs FROM selected s
     JOIN vacancy_pool p ON p.id = s.id
+    JOIN vacancy_pool_index o ON o.id = s.id
     ORDER BY s.published_ms DESC, s.id ASC`;
 
 /** Уровень роли ±1, как у сверки уровня в подборе (levelMatcher). */

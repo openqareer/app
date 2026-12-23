@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { SqliteVacancyPoolStore, type PoolWriteEvent } from './sqliteVacancyPoolStore';
+import { readFreshPitchSkills } from '../routes/vacancyPitchRoutes';
 import { clusterVacancies } from './vacancyDeduplicator';
 
 const HOUR = 3_600_000;
@@ -176,4 +177,78 @@ describe('B901: неизменившаяся вакансия получает �
 
     expect(chunks).toEqual([[['b'], ['a']]]);
   });
+});
+
+describe('B901: дата «видели» не стареет без перезаписи', () => {
+  const cluster = (store: SqliteVacancyPoolStore) => store.getCluster('cluster-a')!;
+
+  it('двигает дату кластера и своего источника', () => {
+    const { store } = seeded(card('a', ago(20)));
+    const seenAt = ago(0);
+
+    store.replaceSourceSlice('src', [card('a', seenAt)]);
+
+    expect(cluster(store).lastSeenAt).toBe(seenAt);
+    expect(cluster(store).sources[0]!.observedAt).toBe(seenAt);
+  });
+
+  it('кластер моложе 12 часов не переписывает', () => {
+    const first = ago(2);
+    const { store } = seeded(card('a', first));
+
+    store.replaceSourceSlice('src', [card('a', ago(0))]);
+
+    expect(cluster(store).lastSeenAt).toBe(first);
+  });
+
+  it('перенос текста со старой датой не уводит дату карточки назад', () => {
+    const { store, one } = seeded(card('a', ago(20)));
+    const stale = cluster(store);
+    const seenAt = ago(0);
+    store.replaceSourceSlice('src', [card('a', seenAt)]);
+
+    store.retargetClusterText(stale);
+
+    expect(
+      one<{ seenAt: string; seenMs: number }>(
+        'SELECT last_seen_at AS seenAt, last_seen_ms AS seenMs FROM catalog_entries',
+      ),
+    ).toEqual({ seenAt, seenMs: Date.parse(seenAt) });
+  });
+
+  it('письмо берёт посчитанные требования у давно не менявшейся вакансии', () => {
+    const { store } = seeded(card('a', ago(30)));
+    const skills = () =>
+      readFreshPitchSkills(
+        {
+          getLatest: () =>
+            ({ method: 'model', requirements: [{ skill: 'SQL', label: 'SQL' }] }) as never,
+        },
+        cluster(store),
+        'cluster-a',
+        'Full description',
+      );
+    expect(skills()).toEqual([]);
+
+    store.replaceSourceSlice('src', [card('a', ago(0))]);
+
+    expect(skills()).not.toEqual([]);
+  });
+
+  it('срез hh из пула отдаёт настоящую дату чтения', async () => {
+    const hh = (observedAt: string) => {
+      const base = card('a', observedAt, { publishedAt: ago(48) });
+      return { ...base, provenance: { ...base.provenance, sourceId: 'src-hh-search' } };
+    };
+    const first = hh(ago(20));
+    const { store } = open();
+    store.replaceSourceSlice('src-hh-search', [first]);
+    store.upsertCluster(clusterVacancies([first])[0]!);
+    const seenAt = ago(0);
+    store.replaceSourceSlice('src-hh-search', [hh(seenAt)]);
+
+    const found = await store.queryStoredHhSampleAsync('chief', 1);
+
+    expect(found[0]?.provenance.observedAt).toBe(seenAt);
+  }, 60_000);
 });

@@ -637,7 +637,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.databasePath = options.databasePath;
     this.diskCritical = options.diskCritical ?? (() => freeSpaceCritical(this.database));
     this.rewriteUnchanged =
-      options.rewriteUnchanged ?? process.env.OPENQAREER_POOL_REWRITE_UNCHANGED === '1';
+      options.rewriteUnchanged ?? process.env.OPENQAREER_POOL_REWRITE_UNCHANGED === 'on';
     this.database = new DatabaseSync(options.databasePath);
     this.database.exec('PRAGMA journal_mode = WAL;');
     applySqliteBusyTimeout(this.database);
@@ -1315,7 +1315,10 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     if (this.databasePath === ':memory:') return this.readVacancies(query.sql, query.params);
     const reader = (this.matchReader ??= new VacancyMatchReader(this.databasePath));
     const rows = await reader.read(query.sql, query.params);
-    return rows.flatMap((row) => parseVacancy(rowPayload(row)) ?? []);
+    return rows.flatMap((row) => {
+      const vacancy = parseVacancy(rowPayload(row));
+      return vacancy ? [seenAtLeast(vacancy, (row as { observedMs?: number }).observedMs)] : [];
+    });
   }
 
   /** Запускает дочерний read-only процесс вне HTTP-обработчика (C44). */
@@ -4419,6 +4422,13 @@ interface PreparedUpsertRow {
   readonly projection: UnifiedVacancy;
   /** Stored payload length when the snapshot was read; undefined for a new row. */
   readonly bytes: number | undefined;
+}
+
+/** Неизменившаяся запись не переписывается (B901): дата чтения новее — в индексе. */
+function seenAtLeast(vacancy: UnifiedVacancy, observedMs?: number): UnifiedVacancy {
+  if (!observedMs || !(observedMs > Date.parse(vacancy.provenance.observedAt))) return vacancy;
+  const observedAt = new Date(observedMs).toISOString();
+  return { ...vacancy, provenance: { ...vacancy.provenance, observedAt } };
 }
 
 function mergesStoredSnapshot(sourceId: string): boolean {
