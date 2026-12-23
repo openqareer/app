@@ -171,9 +171,7 @@ function Proposed({ item, act, draft, onDraft }: ProposedProps) {
       ref={place}
     >
       <h3 className="ec-title pk-head" id={titleId}>
-        {item.lines.length > 1
-          ? t('Правки профиля · {count}', { count })
-          : t('Правка профиля')}
+        {item.lines.length > 1 ? t('Правки профиля · {count}', { count }) : t('Правка профиля')}
       </h3>
       {packageSections(item.lines).map((section) => (
         <Section key={section.key} section={section} draft={draft} busy={busy} onDraft={onDraft} />
@@ -230,12 +228,7 @@ function Settled({ item, act }: { readonly item: ProfilePackageView; readonly ac
             {t({ id: 'consultant.package.toProfile', message: 'В профиль' })}
           </Link>
         ) : null}
-        <button
-          className="res-act"
-          type="button"
-          disabled={busy}
-          onClick={back}
-        >
+        <button className="res-act" type="button" disabled={busy} onClick={back}>
           {applied ? t('Отменить') : t('Вернуть')}
         </button>
       </p>

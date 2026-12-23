@@ -9,6 +9,7 @@ import {
   namesOwner,
   requestedAboutSentences,
 } from './profilePackageSources';
+import { founderTitle, missingScale } from './profilePackageText';
 import { sameSkill } from './skillIdentity';
 
 /** Проход на проде 23.12: чужой факт, невыполненная просьба об «О себе», приписанное знание, дубли. */
@@ -139,7 +140,10 @@ describe('просьба о новом «О себе»', () => {
 
   it('прежние числа не вошли: модель просят их вернуть, но раздел кандидат получает', () => {
     const text = 'Product and engineering leader who builds teams and services.';
-    const { content, problems, incomplete } = check(about({ mode: 'all', text }), `${STORY} ${ASK}`);
+    const { content, problems, incomplete } = check(
+      about({ mode: 'all', text }),
+      `${STORY} ${ASK}`,
+    );
     expect(content.lines).toMatchObject([{ kind: 'about', aboutMode: 'all', text }]);
     expect(incomplete).toBe(true);
     expect(problems.join()).toContain('сохрани два-три сильных достижения');
@@ -268,4 +272,131 @@ describe('навык под другим именем', () => {
 it('перечисление считается по коротким названиям подряд', () => {
   expect(longestList('Built a service with React, Node.js and Docker.')).toBe(2);
   expect(longestList('Strategy, architecture, pricing, hiring. React, Docker, S3, Linux')).toBe(4);
+});
+
+describe('второй проход на проде 23.12', () => {
+  const OWN = 'Kiosk заведи отдельным местом: я его основатель, начал в 2026 году.';
+  const kiosk = (title: string, lines: object[] = []) => ({
+    places: [
+      { place: 'new1', new: { title, employer: 'Kiosk', start: '2026', from: ['s1'] }, lines },
+    ],
+  });
+  const titled = (title: string, story = OWN) =>
+    checkPackageOutput(
+      buildPackageRequest({
+        draft: {
+          ...draft,
+          experience: draft.experience.map((place) => ({
+            ...place,
+            title: 'Founder, Product & Engineering',
+          })),
+        },
+        ...{ memory, story, today: '2026-12-23' },
+      }),
+      packageOutputSchema.parse(kiosk(title)),
+    );
+
+  it('должность нового места — из рассказа, а не с соседнего', () => {
+    const copied = titled('Founder, Product & Engineering');
+    expect(copied.content.lines[0]!.fields).toMatchObject({ title: 'Founder', employer: 'Kiosk' });
+    expect(titled('Founder & CTO').content.lines[0]?.fields?.title).not.toBe('Founder');
+    const said = 'В Kiosk с 2026 года я Founder, Product & Engineering, это моя вторая компания.';
+    expect(titled('Founder, Product & Engineering', said).content.lines[0]!.fields!.title).toBe(
+      'Founder, Product & Engineering',
+    );
+    const unknown = titled('Founder, Product & Engineering', 'Работаю в Kiosk с 2026 года.');
+    expect(unknown.problems.join()).toContain('возьми её из рассказа');
+    const boss = 'В Kiosk с 2026 года отчитывался основателю сети.';
+    expect(titled('Founder, Product & Engineering', boss).content.lines[0]!.fields!.title).not.toBe(
+      'Founder',
+    );
+    expect(founderTitle('Я сооснователь клиники.', 'ru')).toBe('Сооснователь');
+    expect(founderTitle('I founded Kiosk in 2026.', 'en')).toBe('Founder');
+    expect(founderTitle('A company founded in 1994.', 'en')).toBeUndefined();
+  });
+
+  it('склеенные навыки встают по одному и сверяются с профилем', () => {
+    const told = 'Мои технологии: React, Next.js, Fastify. Знаю SEO и GEO, 152-ФЗ и GDPR.';
+    const names = ['React, Next.js', 'SEO & GEO', '152-FZ & GDPR', 'React', 'P&L Management'];
+    const { content } = check({ skills: names.map((name) => ({ name, from: ['s1'] })) }, told);
+    expect(content.lines.map(({ text }) => text)).toEqual(
+      expect.arrayContaining(['React', 'Next.js', 'SEO', 'GEO']),
+    );
+    expect(content.lines.filter(({ text }) => /React|FZ|GDPR|,/u.test(text))).toHaveLength(1);
+  });
+
+  it('о навыках спрашивают и при полном профиле, но ответ неполным не считается', () => {
+    const lines = ['Built Calmly billing', 'Automated releases', 'Launched client accounts'];
+    const answer = {
+      places: [{ place: 'e2', lines: lines.map((text) => ({ text, from: ['s1'] })) }],
+    };
+    const skills = Array.from({ length: 45 }, (_, i) => ({ id: `k${i}`, name: `Навык ${i}` }));
+    const rich = checkPackageOutput(
+      buildPackageRequest({
+        draft: { ...draft, skills },
+        memory,
+        story: STORY,
+        today: '2026-12-23',
+      }),
+      packageOutputSchema.parse(answer),
+    );
+    expect(rich).toMatchObject({ fewSkills: true, thin: false });
+    expect(rich.problems.join()).toContain('новых навыков 0');
+  });
+
+  it('короткий срок прежнего абзаца не пропадает молча', () => {
+    const old = 'Built and launched Calmly with payments in under 3 months.';
+    const rewritten = (text: string) =>
+      checkPackageOutput(
+        buildPackageRequest({
+          draft: { ...draft, candidate: { ...draft.candidate, about: `${ABOUT}\n${old}` } },
+          ...{ memory, story: STORY, today: '2026-12-23' },
+        }),
+        packageOutputSchema.parse(about({ mode: 'paragraph', paragraph: 'a4', text })),
+      );
+    expect(rewritten('Built Calmly with client accounts and payments.').problems.join()).toContain(
+      '3 months',
+    );
+    expect(rewritten('Built Calmly with client accounts in under 3 months.').problems).toEqual([]);
+  });
+
+  it('короткий итог вместо строк без их чисел не принимается, прежние строки остаются', () => {
+    const facts = ['Built a base of 2.5M jobs.', 'Shipped 2,160 code changes.', 'Released apps.'];
+    const summary = (...written: string[]) =>
+      checkPackageOutput(
+        buildPackageRequest({
+          draft: {
+            ...draft,
+            experience: draft.experience.map((place) =>
+              place.id === 'exp-2' ? { ...place, bulletMemoryIds: ['n0', 'n1', 'n2'] } : place,
+            ),
+          },
+          memory: [...memory, ...facts.map((text, i) => fact(`n${i}`, text, 'hh'))],
+          ...{ story: STORY, today: '2026-12-23' },
+        }),
+        packageOutputSchema.parse({
+          places: [
+            {
+              place: 'e2',
+              lines: written.map((text) => ({
+                ...{ text, replaces: ['e2.1', 'e2.2', 'e2.3'], from: ['s1'] },
+              })),
+            },
+          ],
+        }),
+      );
+    const weak = summary('Founded and launched Calmly, a service with client accounts.');
+    expect(weak.content.lines).toEqual([]);
+    expect(weak.incomplete).toBe(true);
+    expect(weak.problems.join()).toContain('2500000, 2160');
+    expect(missingScale('Вёл закупки.', [{ text: 'По 44-ФЗ' }, { text: 'По ISO 9001' }])).toEqual(
+      [],
+    );
+    const good = 'Built Calmly with a base of 2.5M jobs and 2,160 code changes.';
+    const both = summary('Founded and launched Calmly, a service with client accounts.', good);
+    expect(both).toMatchObject({ incomplete: false, problems: [] });
+    expect(both.content.lines).toHaveLength(1);
+    const strong = summary(good);
+    expect(strong.content.lines[0]!.replacesMemoryIds).toEqual(['n0', 'n1', 'n2']);
+  });
 });

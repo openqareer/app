@@ -22,7 +22,13 @@ const PACK: ProfilePackageView = {
       text: 'Бригадир · Склад Юг',
       period: { startDate: '2021', current: true },
     },
-    { id: 'l3', kind: 'result', group: 'Склад Юг', text: 'Сократил ошибки на 40 %', dependsOn: 'l2' },
+    {
+      id: 'l3',
+      kind: 'result',
+      group: 'Склад Юг',
+      text: 'Сократил ошибки на 40 %',
+      dependsOn: 'l2',
+    },
     { id: 'l4', kind: 'teamSize', group: 'Склад Север', text: '9' },
     { id: 'l5', kind: 'remove', group: 'Склад Север', text: '', previous: 'Старая строка' },
     { id: 'l6', kind: 'skill', group: '', text: 'Адресное хранение' },
@@ -31,7 +37,13 @@ const PACK: ProfilePackageView = {
 
 const session = { username: 'a.test', candidateId: 'c1' } as unknown as AuthUser;
 
-function Card({ item, onAct }: { readonly item: ProfilePackageView; readonly onAct: ActOnPackage }) {
+function Card({
+  item,
+  onAct,
+}: {
+  readonly item: ProfilePackageView;
+  readonly onAct: ActOnPackage;
+}) {
   const [decisions, setDecisions] = useState<PackageDecisions>(new Map());
   return (
     <PackageCard

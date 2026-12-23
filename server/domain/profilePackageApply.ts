@@ -4,7 +4,7 @@ import {
   type ProfilePackageWrittenLine,
 } from '../../shared/profilePackage';
 import type { PackageContent, PackageLine } from './profilePackage';
-import { saysTheSame } from './profilePackageCheck';
+import { saysTheSame } from './textStems';
 import {
   MAX_BULLETS_PER_PLACE,
   type ResumeCandidateInput,
