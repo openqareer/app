@@ -326,7 +326,10 @@ function settleTask(
   const item = ports.repository.getQueueItem(candidateId, taskId);
   if (!item || !receipt) return false;
   const lane = lanes[receipt.platform];
-  const settled = settledOutcome(outcome, failureCode ?? null, submitted);
+  // Окно hh.ru само не знает, ушёл ли отклик: там «не отправлено» решают коды. Исключение — вход:
+  // приложение увидело выход из hh.ru, не открывая вакансию.
+  const isCertain = receipt.platform === 'linkedin' || failureCode === 'not_signed_in';
+  const settled = settledOutcome(outcome, failureCode ?? null, isCertain ? submitted : undefined);
   if (settled.kind === 'delivered' && receipt.status === 'attempted') {
     return confirmLate(ports, lane, closing(), item, outcome, now);
   }
