@@ -35,7 +35,7 @@ describe('catalog head (mockup 08)', () => {
     expect(html).toContain('<b>438</b> вакансий');
     expect(html).toContain('Загрузить резюме');
     expect(html).toContain('src="/assets/oq-vacancy-list-2.js"');
-    expect(html).toContain('src="/assets/oq-vacancy-search-3.js"');
+    expect(html).toContain('src="/assets/oq-vacancy-search-5.js"');
     expect(html).not.toMatch(/<script(?![^>]*src=)(?![^>]*ld\+json)[^>]*>/u);
   });
 

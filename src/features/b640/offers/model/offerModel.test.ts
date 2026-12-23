@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { createTranslator, setTranslatorSource } from '../../../../../shared/i18n/t';
 import type { B640OfferView } from '../../../../../shared/b640Offers';
 import type { CurrencyRates } from '../../../../../shared/currencyRates';
 import { application } from '../../responses/model/testApplication';
@@ -251,5 +252,62 @@ describe('leadTitle', () => {
     expect(leadTitle([card(), greencode], null, RATES)).toBe('Гринкод платит больше');
     expect(leadTitle([card(), greencode], null, null)).toBe('Сравните офферы');
     expect(leadTitle([card()], null, RATES)).toBe('Оффер: Вектор Банк');
+  });
+});
+
+describe('B845: оффер вне русского интерфейса', () => {
+  afterEach(() => setTranslatorSource(null));
+
+  const english = () => {
+    const translator = createTranslator('en', {
+      '{amount} в месяц': '{amount} per month',
+      '{amount} до налога': '{amount} before tax',
+      '{value} тыс. {unit}': '{unit}{value}K',
+      '{value} {code}': '{code} {value}',
+      '{value} {unit}': '{unit}{value}',
+    });
+    setTranslatorSource(() => translator);
+  };
+
+  const yearly = card({
+    terms: { baseSalary: 125_000, salaryPeriod: 'year', currency: 'GBP' },
+    view: view({
+      gross: { amount: 125_000, period: 'year', currency: 'GBP' },
+      taxPercent: null,
+      net: null,
+    }),
+  });
+
+  it('называет оклад месячным: годовой £125 000 без «per month» читается как £10 тыс. в год', () => {
+    english();
+    expect(payText(yearly, 'ORIG', null).text).toBe('£10,417 per month before tax');
+    expect(compareLine([yearly], 'ORIG', null)).toBe('£10.4K per month');
+  });
+
+  it('код валюты без знака отделяет пробелом', () => {
+    english();
+    expect(formatMoney(15_000, 'GBP')).toBe('£15K');
+    expect(formatMoney(15_000, 'KZT')).toBe('KZT 15K');
+  });
+});
+
+describe('B845: сумма без валюты вне русского интерфейса', () => {
+  afterEach(() => setTranslatorSource(null));
+
+  it('оклад и бонус сохранённого оффера без валюты — рубли, а не доллары', () => {
+    const translator = createTranslator('en');
+    setTranslatorSource(() => translator);
+    const saved = card({
+      terms: { baseSalary: 520_000, salaryPeriod: 'month', bonus: 90_000 },
+      view: view({
+        gross: { amount: 520_000, period: 'month', currency: null },
+        taxPercent: null,
+        net: null,
+      }),
+    });
+    const shown = [payText(saved, 'ORIG', null).text, compareLine([saved], 'ORIG', null)];
+    const bonus = conditionRows([saved]).flatMap((row) => row.cells);
+    expect([...shown, ...bonus].join(' ')).toContain('₽');
+    expect([...shown, ...bonus].join(' ')).not.toContain('$');
   });
 });

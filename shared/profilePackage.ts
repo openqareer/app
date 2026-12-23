@@ -1,0 +1,76 @@
+/**
+ * B930: пакет правок профиля, который консультант собрал из рассказа кандидата.
+ * Кандидат видит строки по разделам, правит или исключает любую и вносит всё одним нажатием.
+ */
+export const PROFILE_PACKAGE_STATUSES = [
+  'preparing',
+  'proposed',
+  'applied',
+  'dismissed',
+  'reverted',
+  'failed',
+] as const;
+export type ProfilePackageStatus = (typeof PROFILE_PACKAGE_STATUSES)[number];
+
+export const PROFILE_PACKAGE_LINE_KINDS = [
+  'about',
+  'place',
+  'result',
+  'teamSize',
+  'tools',
+  'project',
+  'skill',
+  'wish',
+  'remove',
+] as const;
+export type ProfilePackageLineKind = (typeof PROFILE_PACKAGE_LINE_KINDS)[number];
+
+export interface ProfilePackageLineView {
+  readonly id: string;
+  readonly kind: ProfilePackageLineKind;
+  /** Место работы или проект, к которому относится строка; пусто у «О себе» и навыков. */
+  readonly group: string;
+  readonly text: string;
+  /** Что стоит в профиле сейчас, если строка заменяет текст или убирает запись. */
+  readonly previous?: string;
+  /** Строка с новым местом работы, без которой эту внести нельзя. */
+  readonly dependsOn?: string;
+  /** Даты нового места работы. */
+  readonly period?: {
+    readonly startDate?: string;
+    readonly endDate?: string;
+    readonly current?: boolean;
+  };
+}
+
+/** Внесённая строка пакета в «Истории». */
+export interface ProfilePackageWrittenLine {
+  readonly kind: ProfilePackageLineKind;
+  readonly group: string;
+  readonly text: string;
+}
+
+export interface ProfilePackageView {
+  readonly id: string;
+  /** Реплика кандидата, из которой собран пакет. */
+  readonly messageId: string;
+  /** Все реплики рассказа, вошедшие в пакет. */
+  readonly messageIds: readonly string[];
+  readonly status: ProfilePackageStatus;
+  readonly lines: readonly ProfilePackageLineView[];
+  /** Вопрос консультанта: срок из рассказа не сходится с датами, поэтому в правки не вошёл. */
+  readonly clarify?: string;
+  /** Сколько строк внесено; есть только у внесённого пакета. */
+  readonly appliedCount?: number;
+}
+
+export const PROFILE_PACKAGE_MAX_LINES = 120;
+export const PROFILE_PACKAGE_TEXT_MAX = 5_000;
+export const PROFILE_PACKAGE_CLARIFY_MAX = 300;
+/** Сколько вмещает «О себе» в профиле. */
+export const PROFILE_ABOUT_MAX = 10_000;
+
+export interface ProfilePackageDecision {
+  readonly excluded: readonly string[];
+  readonly edits: readonly { readonly id: string; readonly text: string }[];
+}

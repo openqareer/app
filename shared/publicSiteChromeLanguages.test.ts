@@ -34,10 +34,12 @@ describe('B874: шапка и подвал на языке страницы', ()
     const html = inGerman(serverChrome).replace(SWITCHER, '');
     expect(html).not.toMatch(/[а-яё]/iu);
     for (const href of hrefs(html)) {
-      expect(href).toMatch(/^\/(de([/#]|$)|en\/legal\/|downloads\/|app$|admin$)/u);
+      expect(href).toMatch(
+        /^(https:\/\/t\.me\/|\/(de([/#]|$)|en\/legal\/|downloads\/|app$|admin$))/u,
+      );
     }
     expect(html).toContain('href="/de#how"');
-    expect(html).toContain('href="/de/faq" aria-current="page"');
+    expect(html).toContain('href="/de#faq" aria-current="page"');
     expect(html).toContain('href="/de/login">Anmelden</a>');
   });
 
@@ -46,7 +48,8 @@ describe('B874: шапка и подвал на языке страницы', ()
       translatedPaths: ['/', '/vacancies'],
       homeBlocks: ['how', 'tools'],
     });
-    expect(chromeHref('/#vacancies', 'de')).toBeNull();
+    const before = withReady('de', { translatedPaths: ['/'], homeBlocks: ['how'] });
+    expect(chromeHref('/#vacancies', 'de', before)).toBeNull();
     expect(chromeHref('/#vacancies', 'de', ready)).toBe('/de/vacancies');
     expect(chromeHref('/#tools', 'de', ready)).toBe('/de#tools');
     expect(chromeHref('/reports', 'en')).toBeNull();

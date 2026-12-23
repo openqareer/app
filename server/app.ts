@@ -52,6 +52,7 @@ import { registerCoachRoutes } from './routes/coachRoutes';
 import { registerConnectorRoutes } from './routes/connectorRoutes';
 import { registerVacancyRoutes } from './routes/vacancyRoutes';
 import { registerCompanyRoutes } from './routes/companiesRoute';
+import { registerVacancyCatalogLanguageRoutes } from './routes/vacancyCatalogLanguageRoutes';
 import { registerVacancyCatalogRoutes } from './routes/vacancyCatalogRoutes';
 import { registerDesktopDownloadRoutes } from './routes/desktopDownloadRoutes';
 import { inLanguage, registerRequestLanguage } from './i18n/requestLanguage';
@@ -149,6 +150,7 @@ interface BuildAppOptions {
   /** Absent when no provider credential is configured; the rules parser runs alone. */
   resumeStructurer?: ResumeStructurer;
   experienceFactRewriter?: RouteDeps['experienceFactRewriter'];
+  profilePackageComposer?: RouteDeps['profilePackageComposer'];
   kpiExtractor?: RouteDeps['kpiExtractor'];
   goalTaskSuggester?: RouteDeps['goalTaskSuggester'];
   roleNamer?: RoleNamer;
@@ -410,6 +412,7 @@ async function registerApiRoutes(
   await registerCompanyRoutes(app);
   // Публичный каталог вакансий: без сессии, HTML собирается на запросе (B209).
   registerVacancyCatalogRoutes(app, deps);
+  registerVacancyCatalogLanguageRoutes(app, deps);
   registerDesktopDownloadRoutes(app, deps);
   registerReputationAuditRoutes(app, deps);
   registerCandidateFootprintRoutes(app, deps);
@@ -757,6 +760,7 @@ function createCandidateDraftDeps(
   | 'linkedinDraftWriter'
   | 'skillQuizModel'
   | 'experienceFactRewriter'
+  | 'profilePackageComposer'
   | 'kpiExtractor'
   | 'goalTaskSuggester'
 > {
@@ -764,6 +768,7 @@ function createCandidateDraftDeps(
   return {
     skillQuizModel: options.skillQuizModel,
     experienceFactRewriter: options.experienceFactRewriter,
+    profilePackageComposer: options.profilePackageComposer,
     kpiExtractor:
       options.kpiExtractor ??
       buildKpiExtractor({

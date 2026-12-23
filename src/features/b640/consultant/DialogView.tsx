@@ -1,11 +1,14 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { CandidateMemory, CoachTurnStage, CoachTurnSubject } from '../../coach/coachApi';
 import { useTariffQuotas } from '../../tariffs/useTariffQuotas';
 import { rich } from '../../i18n/rich';
 import { Composer } from '../kit/Composer';
 import { Icon } from '../kit/Icon';
 import { Link } from '../shell/Link';
+import { keepUnits } from '../kit/keepUnits';
 import { FactCard } from './FactCard';
+import { PackageCard } from './PackageCard';
+import { placePackages } from './packageModel';
 import {
   dayMarks,
   factsByMessage,
@@ -22,7 +25,11 @@ import type { ConsultantReplyExtras } from './replyModel';
 import { ReplyExtras } from './ReplyExtras';
 import { useDialog, type DialogState, type FactDecision } from './useDialog';
 import { useVoiceInput } from '../voice/useVoiceInput';
+import type { ProfilePackageView } from '../../../../shared/profilePackage';
 import { t } from '../../../../shared/i18n/t';
+
+/** Над готовым пакетом видны последние строки ответа. */
+const PACKAGE_HEADROOM = 72;
 
 export interface DialogViewProps {
   readonly stage: CoachTurnStage;
@@ -93,6 +100,26 @@ function AskedResumeEdit({
   );
 }
 
+/** Последний пакет: готовый открыт с начала карточки, остальные состояния — с конца ленты. */
+function usePackageInView(
+  chat: RefObject<HTMLDivElement | null>,
+  { messages, packages }: DialogState,
+): void {
+  const told = messages.filter(({ role }) => role === 'user').at(-1)?.id;
+  const last = packages.find(({ messageId }) => messageId === told);
+  const [id, status] = [last?.id, last?.status];
+  useEffect(() => {
+    const node = chat.current;
+    if (!node || !id) return;
+    const card = [...node.querySelectorAll('.pk[data-pack]')].at(-1);
+    if (status !== 'proposed' || !card) node.scrollTop = node.scrollHeight;
+    else {
+      const above = card.getBoundingClientRect().top - node.getBoundingClientRect().top;
+      node.scrollTop += above - PACKAGE_HEADROOM;
+    }
+  }, [chat, id, status]);
+}
+
 interface FeedProps {
   readonly dialog: DialogState;
   readonly placed: ReadonlyMap<string, readonly CandidateMemory[]>;
@@ -101,42 +128,69 @@ interface FeedProps {
   readonly resumeReason?: string;
 }
 
-function Feed({ dialog, placed, onDecide, resumeFactId, resumeReason }: FeedProps) {
-  const extras = useMemo(
-    () => new Map(dialog.replies.map((item) => [item.messageId, item])),
-    [dialog.replies],
+interface FeedItemProps extends Omit<FeedProps, 'resumeReason'> {
+  readonly message: DialogState['messages'][number];
+  readonly day?: string;
+  readonly pack?: ProfilePackageView;
+  /** Вопрос о сроке из пакета: строка этого же ответа. */
+  readonly question?: string;
+}
+
+/** Реплика и всё, что стоит под ней: пакет правок, карточки фактов, правка резюме. */
+function FeedItem({ message, day, pack, question, ...feed }: FeedItemProps) {
+  const { dialog, placed, onDecide, resumeFactId } = feed;
+  const extra = dialog.replies.find((item) => item.messageId === message.id);
+  return (
+    <>
+      {day ? <span className="day">{day}</span> : null}
+      <Message
+        message={message}
+        extra={
+          <>
+            {question ? <p>{keepUnits(question)}</p> : null}
+            {extra ? <ReplyExtras extras={extra} memory={dialog.memory} /> : null}
+          </>
+        }
+      />
+      {extra?.corrections?.length ? <FactCorrectionList proposals={extra.corrections} /> : null}
+      {pack ? <PackageCard key={pack.id} item={pack} onAct={dialog.decidePackage} /> : null}
+      {placed.get(message.id)?.map((fact) => (
+        <FactCard key={fact.id} fact={fact} onDecide={onDecide} />
+      ))}
+      {resumeFactId ? null : <AskedResumeEdit extra={extra} dialog={dialog} />}
+    </>
   );
+}
+
+function Feed({ resumeReason, ...feed }: FeedProps) {
+  const { dialog, resumeFactId } = feed;
   const days = useMemo(() => dayMarks(dialog.messages), [dialog.messages]);
+  const { after, questions } = useMemo(
+    () => placePackages(dialog.messages, dialog.packages),
+    [dialog.messages, dialog.packages],
+  );
   const chat = useRef<HTMLDivElement>(null);
   const lastId = dialog.messages[dialog.messages.length - 1]?.id;
   useEffect(() => {
     const node = chat.current;
     if (node) node.scrollTop = node.scrollHeight;
   }, [lastId, dialog.reply, dialog.sendFailed]);
+  usePackageInView(chat, dialog);
   return (
     <div className="chat" aria-live="polite" aria-busy={dialog.loading} ref={chat}>
       {dialog.loadFailed ? (
         <ErrorRow text={t('Разговор не загрузился')} onRetry={dialog.reload} />
       ) : null}
-      {dialog.messages.map((message) => {
-        const extra = extras.get(message.id);
-        return (
-          <Fragment key={message.id}>
-            {days.has(message.id) ? <span className="day">{days.get(message.id)}</span> : null}
-            <Message
-              message={message}
-              extra={extra ? <ReplyExtras extras={extra} memory={dialog.memory} /> : null}
-            />
-            {extra?.corrections?.length ? (
-              <FactCorrectionList proposals={extra.corrections} />
-            ) : null}
-            {placed.get(message.id)?.map((fact) => (
-              <FactCard key={fact.id} fact={fact} onDecide={onDecide} />
-            ))}
-            {resumeFactId ? null : <AskedResumeEdit extra={extra} dialog={dialog} />}
-          </Fragment>
-        );
-      })}
+      {dialog.messages.map((message) => (
+        <FeedItem
+          key={message.id}
+          {...feed}
+          message={message}
+          day={days.get(message.id)}
+          pack={after.get(message.id)}
+          question={questions.get(message.id)}
+        />
+      ))}
       {resumeFactId ? (
         <ResumeEditCard
           source={{ kind: 'fact', factId: resumeFactId }}
@@ -254,6 +308,17 @@ function Ask({ onSubmit, busy, limit, tariffsPath, onStartNew }: AskProps) {
   );
 }
 
+/** Записи, которые ждут решения кандидата. */
+function usePendingFacts({ memory, packages }: DialogState): CandidateMemory[] {
+  // Рассказ с пакетом решается пакетом: отдельных карточек фактов и счёта «ждут проверки» нет.
+  return useMemo(() => {
+    const packed = new Set(packages.flatMap((item) => [item.messageId, ...item.messageIds]));
+    return proposedFacts(memory).filter(
+      (item) => !item.sourceMessageIds.some((id) => packed.has(id)),
+    );
+  }, [memory, packages]);
+}
+
 /** Разговор по теме раздела (макеты K1, K1b, K3, K7 и состояния K2, K3b, K4). */
 export function DialogView({
   stage,
@@ -271,7 +336,7 @@ export function DialogView({
   const limit = limitOf(quotas, dialog.refused, dialog.messages.length > 0);
   // Записи, по которым решение принято здесь: их итог остаётся в ленте.
   const [decided, setDecided] = useState<readonly string[]>([]);
-  const pending = useMemo(() => proposedFacts(dialog.memory), [dialog.memory]);
+  const pending = usePendingFacts(dialog);
   const placed = useMemo(() => {
     const shown = dialog.memory.filter(
       (item) => pending.includes(item) || decided.includes(item.id),

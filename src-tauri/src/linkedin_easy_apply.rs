@@ -5,9 +5,10 @@
 //! application»: the candidate presses it. Answer values never reach diagnostics.
 
 use crate::connector_session::{
-    append_connector_diagnostic, eval_json, is_allowed_session_url, is_transient_eval_error,
-    open_session_window, pace_linkedin_navigation, read_fresh_session_page, session_route_is_stale,
-    session_window_label, show_session_window, SessionWindowRequest,
+    append_connector_diagnostic, eval_json, is_allowed_session_url, is_session_window_on_screen,
+    is_transient_eval_error, open_session_window, pace_linkedin_navigation,
+    read_fresh_session_page, session_route_is_stale, session_window_label, show_session_window,
+    SessionWindowRequest,
 };
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -78,6 +79,10 @@ pub struct EasyApplyRequest {
     /// Only looks whether the candidate pressed «Submit application» in the window itself.
     #[serde(default)]
     pub watch: bool,
+    /// B922: an automatic application. The window stays off screen; one the candidate has
+    /// open is left alone (`session_window_in_use`).
+    #[serde(default)]
+    pub background: bool,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -171,6 +176,7 @@ pub fn step_script(request: &EasyApplyRequest) -> String {
         "submit": request.submit,
         "resume": request.resume,
         "watch": request.watch,
+        "background": request.background,
     });
     SCRIPT.replacen(ACT_MARK, &act.to_string(), 1)
 }
@@ -217,7 +223,10 @@ fn page_refused(error: &str) -> Option<&str> {
     (code.ends_with("_budget_exhausted")
         || matches!(
             code,
-            "navigate_failed" | "session_window_missing" | "linkedin_read_guard_unavailable"
+            "navigate_failed"
+                | "session_window_missing"
+                | "session_window_in_use"
+                | "linkedin_read_guard_unavailable"
         ))
     .then_some(code)
 }
@@ -321,6 +330,10 @@ fn step_of(raw: &str, submit: bool) -> Step {
     }
 }
 
+fn is_press(raw: &str) -> bool {
+    serde_json::from_str::<StepAnswer>(raw).is_ok_and(|answer| answer.code == "submitting")
+}
+
 static RUNNING: AtomicBool = AtomicBool::new(false);
 
 struct Guard;
@@ -340,24 +353,64 @@ impl Drop for Guard {
     }
 }
 
+/// The candidate opened the LinkedIn window while an automatic application was running: it is theirs.
+fn candidate_took_window(app: &AppHandle, request: &EasyApplyRequest) -> bool {
+    request.background && is_session_window_on_screen(app, "linkedin")
+}
+
+/// A lost answer of the sending run may be the answer of the press itself.
+fn may_have_pressed(answer: &Result<String, String>, submit: bool) -> bool {
+    match answer {
+        Ok(raw) => is_press(raw),
+        Err(error) => submit && is_transient_eval_error(error),
+    }
+}
+
+/// Nobody watches an automatic application. Once its «Submit application» was pressed, only an
+/// explicit confirmation says how it ended: a form drawn anew is not proof that nothing was sent.
+fn after_press(report: EasyApplyReport, pressed: bool) -> EasyApplyReport {
+    if pressed && report.outcome != "sent" {
+        return EasyApplyReport::failed("no_confirmation");
+    }
+    report
+}
+
 async fn drive(
+    app: &AppHandle,
     window: &tauri::Webview,
-    job_id: &str,
+    request: &EasyApplyRequest,
     script: &str,
-    submit: bool,
+) -> EasyApplyReport {
+    let mut pressed = false;
+    let report = fill_and_send(app, window, request, script, &mut pressed).await;
+    after_press(report, pressed && request.background)
+}
+
+/// `pressed` becomes true once «Submit application» was pressed or could have been.
+async fn fill_and_send(
+    app: &AppHandle,
+    window: &tauri::Webview,
+    request: &EasyApplyRequest,
+    script: &str,
+    pressed: &mut bool,
 ) -> EasyApplyReport {
     let deadline = tokio::time::Instant::now() + RUN_WAIT;
     let mut steps = 0;
     let mut resume = SeenResume::default();
     loop {
+        if candidate_took_window(app, request) {
+            return EasyApplyReport::failed("session_window_in_use");
+        }
         let at = window.url().map(|url| url.to_string()).unwrap_or_default();
-        if !is_job_page(&at, job_id) {
+        if !is_job_page(&at, &request.job_id) {
             return EasyApplyReport::failed(left_job_code(&at));
         }
-        let step = match eval_json(window, script).await {
+        let answer = eval_json(window, script).await;
+        *pressed |= may_have_pressed(&answer, request.submit);
+        let step = match answer {
             Ok(raw) => {
                 resume.note(&raw);
-                step_of(&raw, submit)
+                step_of(&raw, request.submit)
             }
             Err(error) if is_transient_eval_error(&error) => Step::Again,
             Err(_) => Step::Done(EasyApplyReport::failed("script_error")),
@@ -433,7 +486,8 @@ fn refused(app: &AppHandle, code: &str) -> EasyApplyReport {
     EasyApplyReport::failed(code)
 }
 
-/// Opens the vacancy in the candidate's LinkedIn window on screen and fills the form.
+/// Opens the vacancy in the candidate's LinkedIn window and fills the form: on screen after the
+/// candidate's press, off screen for an automatic application.
 pub async fn run_easy_apply(
     app: &AppHandle,
     request: EasyApplyRequest,
@@ -451,8 +505,11 @@ pub async fn run_easy_apply(
         url: job_url(&request.job_id),
         layout: None,
         session_key: None,
-        background: false,
+        background: request.background,
     };
+    if candidate_took_window(app, &request) {
+        return Ok(refused(app, "session_window_in_use"));
+    }
     let shown = app
         .get_webview(label)
         .and_then(|window| window.url().ok())
@@ -464,10 +521,13 @@ pub async fn run_easy_apply(
     if app.get_webview(label).is_none() || session_route_is_stale(app, label, proxy.as_ref()) {
         keep = false;
         tokio::time::sleep(pace_linkedin_navigation(app)).await;
+        if candidate_took_window(app, &request) {
+            return Ok(refused(app, "session_window_in_use"));
+        }
         if !open_session_window(app, &page, proxy).await.opened {
             return Ok(refused(app, "session_window_not_opened"));
         }
-    } else {
+    } else if !request.background {
         show_session_window(app, "linkedin");
     }
     if !keep {
@@ -479,7 +539,7 @@ pub async fn run_easy_apply(
     }
     let window = app.get_webview(label).ok_or("session_window_missing")?;
     let script = step_script(&request);
-    let report = drive(&window, &request.job_id, &script, request.submit).await;
+    let report = drive(app, &window, &request, &script).await;
     let detail = report.failure_code.as_deref().unwrap_or(&report.outcome);
     let _ = append_connector_diagnostic(app, "linkedin-easy-apply", "result", Some(detail));
     Ok(report)
@@ -511,7 +571,59 @@ mod tests {
             submit: false,
             resume: None,
             watch: false,
+            background: false,
         }
+    }
+
+    #[test]
+    fn an_automatic_application_asks_for_the_background_and_a_press_does_not() {
+        let from = |extra: &str| {
+            let raw = format!(r#"{{"jobId":"1","fields":[],"answers":[]{extra}}}"#);
+            serde_json::from_str::<EasyApplyRequest>(&raw).expect("request")
+        };
+        assert!(!from("").background);
+        assert!(from(r#","background":true"#).background);
+    }
+
+    #[test]
+    fn a_lost_answer_of_the_sending_run_counts_as_a_possible_press() {
+        let answer = |raw: &str| Ok(raw.to_string());
+        let lost = |error: &str| Err(error.to_string());
+        assert!(may_have_pressed(&lost("eval_timeout"), true));
+        assert!(may_have_pressed(&lost("eval_cancelled"), true));
+        assert!(may_have_pressed(&answer(r#"{"code":"submitting"}"#), true));
+        // Filling never presses «Submit application», whatever the page answers.
+        assert!(!may_have_pressed(&lost("eval_timeout"), false));
+        assert!(!may_have_pressed(&lost("session_window_missing"), true));
+        assert!(!may_have_pressed(&answer(r#"{"code":"ready"}"#), true));
+    }
+
+    #[test]
+    fn after_the_press_only_a_confirmation_tells_how_an_automatic_application_ended() {
+        assert!(is_press(r#"{"code":"submitting"}"#));
+        assert!(!is_press(r#"{"code":"ready"}"#));
+        assert!(!is_press("not json"));
+        let ready = || EasyApplyReport {
+            outcome: "ready".into(),
+            failure_code: None,
+            ..EasyApplyReport::failed("x")
+        };
+        let unknown = EasyApplyReport::failed("no_confirmation");
+        assert_eq!(after_press(ready(), true), unknown);
+        assert_eq!(
+            after_press(EasyApplyReport::failed("session_window_in_use"), true),
+            unknown
+        );
+        assert_eq!(after_press(sent(), true), sent());
+        assert_eq!(after_press(ready(), false), ready());
+    }
+
+    #[test]
+    fn a_window_the_candidate_opened_stops_the_run() {
+        assert_eq!(
+            page_refused("session_window_in_use"),
+            Some("session_window_in_use")
+        );
     }
 
     #[test]

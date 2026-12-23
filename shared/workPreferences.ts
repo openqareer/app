@@ -400,8 +400,8 @@ export function scoreWorkPreferences(input: {
  */
 
 export const DECISION_WORK_FORMATS = [
-  { id: 'home_market', label: 'Домашний рынок (РФ)' },
-  { id: 'remote_home', label: 'Удалёнка из РФ' },
+  { id: 'home_market', label: 'Домашний рынок' },
+  { id: 'remote_home', label: 'Удалёнка из своей страны' },
   { id: 'remote_abroad', label: 'Удалёнка из-за рубежа' },
   { id: 'office', label: 'Офис' },
   { id: 'relocation', label: 'Релокация' },

@@ -100,7 +100,8 @@ describe('поля о кандидате', () => {
   it('согласие списком — только вопрос о согласии с одним «да»', () => {
     const yesNo = ['Yes', 'No'].map((label) => ({ value: label, label }));
     const ask = (label: string) => consentOption(field(label, { kind: 'radio', options: yesNo }));
-    expect(ask('Do you agree to our Privacy Policy?')).toBe('Yes');
+    expect(ask('I agree to the processing of my personal data')).toBe('Yes');
+    expect(ask('Do you agree to our Privacy Policy?')).toBeNull();
     expect(ask('Do you have experience with GDPR?')).toBeNull();
     expect(ask('Can we keep your personal data for future roles and do you agree?')).toBeNull();
   });

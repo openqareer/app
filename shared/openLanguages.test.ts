@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { buildSitemapFiles } from '../server/seo/sitemapXml';
 import { LOCALIZED_ARTICLES, localizedArticlePath } from './guides/localized';
 import { applyLanguageHead } from './siteLanguageHead';
-import { alternateLinks, openSiteLanguages, siteLanguage } from './siteLanguages';
+import {
+  alternateLinks,
+  CATALOG_LIST_PATHS,
+  CATALOG_ROOT_PATH,
+  openSiteLanguages,
+  siteLanguage,
+} from './siteLanguages';
 
 // B874: the site is open to search in six languages; the cabinet is released separately.
 const PAGE =
@@ -17,13 +23,15 @@ describe('open languages', () => {
   });
 
   it('pairs every translated page across all languages, x-default is English', () => {
-    for (const path of siteLanguage('de').translatedPaths) {
+    // Каталог вакансий связывает только языковые корни: его проверяет siteLanguages.test.
+    const paired = siteLanguage('de').translatedPaths.filter(
+      (path) => !path.startsWith(CATALOG_ROOT_PATH),
+    );
+    for (const path of paired) {
       const at = (code: string) => (path === '/' ? `/${code}` : `/${code}${path}`);
-      // B919: калькулятор открыт только там, где есть расчёт для страны языка.
-      const languages = path === '/tools/salary-calculator' ? (['en', 'de'] as const) : TRANSLATED;
       expect(alternateLinks(path)).toEqual([
         { hreflang: 'ru', path },
-        ...languages.map((code) => ({ hreflang: siteLanguage(code).htmlLang, path: at(code) })),
+        ...TRANSLATED.map((code) => ({ hreflang: siteLanguage(code).htmlLang, path: at(code) })),
         { hreflang: 'x-default', path: at('en') },
       ]);
     }
@@ -47,7 +55,11 @@ describe('open languages', () => {
   it('lists every translated page and article in the sitemap', () => {
     const paths = urls();
     for (const code of TRANSLATED) {
-      for (const path of siteLanguage(code).translatedPaths) {
+      // Списки каталога открываются, но в поиск не идут (B918).
+      const listed = siteLanguage(code).translatedPaths.filter(
+        (path) => !CATALOG_LIST_PATHS.includes(path),
+      );
+      for (const path of listed) {
         expect(paths).toContain(path === '/' ? `/${code}` : `/${code}${path}`);
       }
       expect(paths).toContain(`/${code}/blog`);

@@ -1,10 +1,18 @@
-import type { AutoApplyResult, AutoApplyTask } from '../../../../../shared/autoApply';
+import type {
+  AutoApplyPlatform,
+  AutoApplyReport,
+  AutoApplyResult,
+  AutoApplyTask,
+  HhAutoApplyTask,
+  LinkedinAutoApplyTask,
+  SiteAutoApplyTask,
+} from '../../../../../shared/autoApply';
 import { HH_APPLY_OUTCOMES } from '../../../../../shared/hhCandidateSession';
 import { invokeDesktopCommand, isTauriEnvironment } from '../../../../services/desktop/desktopBridge';
 import { CoachApiError } from '../../../coach/apiClient';
 import { logConnectorDiagnostic } from '../../../connections/connectorSession';
-import { claimAutoApply, sendAutoApplyResult } from '../data/autoApplyApi';
-import type { HhDesktopReport } from './hhDesktop';
+import { claimAutoApply, mayAutoApply, sendAutoApplyResult } from '../data/autoApplyApi';
+import type { HhAutoReport } from './hhAutoApplyTask';
 import { withHhWindow } from './hhWindowTurn';
 
 /** B922: шаг после отклика или занятого окна. Паузу между откликами держит сервер. */
@@ -12,6 +20,8 @@ export const AUTO_APPLY_STEP_MS = 60_000;
 export const AUTO_APPLY_IDLE_MS = 10 * 60_000;
 /** Сеть или сервер не ответили. */
 export const AUTO_APPLY_ERROR_MS = 2 * 60_000;
+/** Разрешение сервера живёт столько: Mac мог уснуть, пока ответ шёл. */
+export const AUTO_APPLY_PERMIT_MS = 60_000;
 /** Кандидату автоотклики не включены. */
 export const AUTO_APPLY_OFF_MS = 60 * 60_000;
 
@@ -20,32 +30,41 @@ const FAILURE_CODE = /^[a-z][a-z0-9_]{0,63}$/u;
 /** Исхода не видно — отклик мог уйти: сервер не повторит его и покажет кандидату. */
 const UNKNOWN: AutoApplyResult = { outcome: 'failed', failureCode: 'no_confirmation' };
 
-/** Что приложение делает в окне hh.ru; подменяется в тестах. */
+/** Площадки, на которые эта версия приложения отправляет сама. */
+const PLATFORMS: readonly AutoApplyPlatform[] = ['hh', 'linkedin', 'site'];
+
+/** Что приложение делает в окнах площадок; подменяется в тестах. */
 export interface HhAutoApplyDriver {
-  /** Свободно ли окно: идущий отклик и входящего человека не перебивать. */
+  /** Свободно ли окно hh.ru: идущий отклик и входящего человека не перебивать. */
   free(): Promise<boolean>;
-  send(task: AutoApplyTask): Promise<HhDesktopReport>;
+  /** `maySend` спрашивает сервер ещё раз, когда форма уже заполнена. */
+  send(task: HhAutoApplyTask, maySend: () => Promise<boolean>): Promise<HhAutoReport>;
+  sendLinkedin(task: LinkedinAutoApplyTask, maySend: () => Promise<boolean>): Promise<AutoApplyResult>;
+  sendSite(task: SiteAutoApplyTask, maySend: () => Promise<boolean>): Promise<AutoApplyResult>;
 }
 
 const windowDriver: HhAutoApplyDriver = {
   async free() {
     return (await invokeDesktopCommand<boolean>('hh_chat_window_free', {})) === true;
   },
-  async send({ vacancyId, resumeId, resumeTitle, letter }) {
+  async send(task, maySend) {
     // Код окна грузится только под задание. Отклик уходит той же командой, что и по нажатию.
-    const { runHhApplyInSession } = await import('./hhDesktop');
-    return runHhApplyInSession({
-      vacancyId,
-      resumeId,
-      letter,
-      ...(resumeTitle ? { uniqueResumeTitle: resumeTitle } : {}),
-    });
+    const { sendHhTask } = await import('./hhAutoApplyTask');
+    return sendHhTask(task, maySend);
+  },
+  async sendLinkedin(task, maySend) {
+    const { sendLinkedinTask } = await import('../linkedin/easyApplyAutoTask');
+    return sendLinkedinTask(task, maySend);
+  },
+  async sendSite(task, maySend) {
+    const { sendSiteTask } = await import('../ats/atsAutoTask');
+    return sendSiteTask(task, maySend);
   },
 };
 
 interface StoredResult {
   readonly taskId: string;
-  readonly result: AutoApplyResult;
+  readonly result: AutoApplyReport;
 }
 
 /** Исход лежит на диске, пока сервер его не принял: перезапуск приложения его не теряет. */
@@ -85,11 +104,13 @@ async function deliver(stored: StoredResult): Promise<void> {
   writeStored(null);
 }
 
-function resultOf(report: HhDesktopReport | null): AutoApplyResult {
+function resultOf(report: HhAutoReport | null): AutoApplyResult {
   if (!report || !HH_APPLY_OUTCOMES.includes(report.outcome)) return UNKNOWN;
-  if (report.outcome !== 'failed') return { outcome: report.outcome };
   const code = report.failureCode ?? '';
-  return FAILURE_CODE.test(code) ? { outcome: 'failed', failureCode: code } : UNKNOWN;
+  const isKnown = FAILURE_CODE.test(code);
+  if (report.outcome !== 'failed') return { outcome: report.outcome, ...(isKnown ? { failureCode: code } : {}) };
+  if (!isKnown) return UNKNOWN;
+  return { outcome: 'failed', failureCode: code, ...(report.submitted === false ? { submitted: false } : {}) };
 }
 
 /** Сбой команды: «hh_window_not_loaded: …» → код; остальное кандидату и серверу не нужно. */
@@ -97,6 +118,18 @@ function thrownResult(error: unknown): AutoApplyResult {
   const raw = error instanceof Error ? error.message : String(error ?? '');
   const code = raw.split(':')[0]!.trim();
   return { outcome: 'failed', failureCode: FAILURE_CODE.test(code) ? code : 'desktop_failed' };
+}
+
+function sendTask(driver: HhAutoApplyDriver, task: AutoApplyTask, claimId: string | undefined): Promise<AutoApplyResult> {
+  const maySend = async () => {
+    if (claimId === undefined) return false;
+    const askedAt = Date.now();
+    return (await mayAutoApply(task.taskId, claimId)) && Date.now() - askedAt < AUTO_APPLY_PERMIT_MS;
+  };
+  if (task.platform === 'hh') return driver.send(task, maySend).then(resultOf, thrownResult);
+  // Отправка в LinkedIn и в форму сама различает «не дошло» и «неизвестно»; её сбой — неизвестность.
+  const sent = task.platform === 'site' ? driver.sendSite(task, maySend) : driver.sendLinkedin(task, maySend);
+  return sent.catch(() => UNKNOWN);
 }
 
 function untilNext(nextCheckAt: string | null): number {
@@ -107,12 +140,12 @@ function untilNext(nextCheckAt: string | null): number {
 async function sendNext(driver: HhAutoApplyDriver): Promise<number> {
   // Задание берётся, только когда окно уже наше: взятое не ждёт в очереди к окну.
   if (!(await driver.free())) return AUTO_APPLY_STEP_MS;
-  const { task, nextCheckAt } = await claimAutoApply();
+  const { task, claimId, nextCheckAt } = await claimAutoApply(PLATFORMS);
   if (!task) return untilNext(nextCheckAt);
-  const result = await driver.send(task).then(resultOf, thrownResult);
-  const stored = { taskId: task.taskId, result };
+  const result = await sendTask(driver, task, claimId);
+  const stored = { taskId: task.taskId, result: claimId ? { ...result, claimId } : result };
   writeStored(stored);
-  logConnectorDiagnostic('hh-auto-apply', result.outcome, result.failureCode ?? 'ok');
+  logConnectorDiagnostic(`${task.platform}-auto-apply`, result.outcome, result.failureCode ?? 'ok');
   await deliver(stored);
   return AUTO_APPLY_STEP_MS;
 }

@@ -1,0 +1,203 @@
+{
+  "slug": "engineering-manager",
+  "label": "Engineering Manager",
+  "questions": [
+    {
+      "id": "team-building",
+      "kind": "professional",
+      "question": "Comment constituez-vous et faites-vous grandir une équipe de développement ?",
+      "checks": "Savez-vous recruter des personnes et les faire progresser, au-delà de distribuer des tâches ?",
+      "strong": "« Je définis les rôles et compétences nécessaires aux objectifs de l’année et je comble les manques par le recrutement ou la formation. Chaque développeur a un plan de progression à six mois : le niveau visé et les missions concrètes pour y arriver. En deux ans, sur une équipe de six, deux sont devenus seniors, un est passé tech lead et une seule personne est partie, de son propre choix. »",
+      "weak": "« Je recrute les meilleurs et je les laisse travailler. »",
+      "topic": "construction et développement d’équipe"
+    },
+    {
+      "id": "hiring",
+      "kind": "professional",
+      "question": "Comment recrutez-vous des développeurs et que vérifiez-vous en entretien ?",
+      "checks": "Sélectionnez-vous avec une méthode structurée plutôt qu’à l’impression ?",
+      "strong": "« Un processus en quatre étapes : un court échange sur la motivation, un entretien technique sur un problème réel, la discussion d’un projet passé et une rencontre avec l’équipe. Chaque niveau a ses critères et chaque recruteur remplit son évaluation avant la délibération. Je ne donne pas d’exercice à domicile de plus de deux heures, sinon les bons candidats renoncent. »",
+      "topic": "recrutement de développeurs"
+    },
+    {
+      "id": "delivery",
+      "kind": "professional",
+      "question": "Comment faites-vous pour que l’équipe livre dans les délais ?",
+      "checks": "Savez-vous piloter la livraison : planification, priorités, risques ?",
+      "strong": "« Je fixe les objectifs trimestriels avec le produit, puis je les découpe en itérations. Je suis l’avancement sur le tableau et la vélocité des six derniers sprints, et j’annonce donc les dates sous forme de fourchette. Les risques sont identifiés à la planification, pas la dernière semaine. Au dernier trimestre, nous avons livré 11 sujets sur 12 et reporté le douzième en connaissance de cause, en prévenant le demandeur trois semaines à l’avance. »",
+      "weak": "« Je fixe des échéances strictes et l’équipe s’y tient. »",
+      "topic": "planification et livraison"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Avec quels indicateurs évaluez-vous le travail de l’équipe et comment les utilisez-vous ?",
+      "checks": "Savez-vous mesurer sans transformer les métriques en pression sur les personnes ?",
+      "strong": "« Je suis les indicateurs DORA : fréquence de déploiement, délai entre commit et production, taux d’échec des changements et temps de rétablissement. J’y ajoute le temps de revue et la part du travail consacrée aux bugs. Je les partage et nous les discutons en équipe ; je ne les attribue pas aux individus et ne m’en sers pas dans les évaluations. Le temps de cycle est passé de neuf à quatre jours après avoir limité le travail en cours. »",
+      "weak": "« Je compte les tickets fermés et les lignes de code par personne. »",
+      "topic": "indicateurs de développement"
+    },
+    {
+      "id": "tech-quality",
+      "kind": "professional",
+      "question": "Comment veillez-vous à la qualité technique et à la dette technique ?",
+      "checks": "Savez-vous négocier du temps pour la qualité et le défendre ?",
+      "strong": "« J’ai convenu avec le produit que 20 % de la capacité de chaque sprint va à la dette et à la fiabilité, et je montre le résultat en chiffres : durée du build, nombre d’incidents, temps passé sur les bugs. J’ai rendu la revue de code obligatoire et les tests automatisés sur les parcours critiques. Les incidents critiques sont ensuite passés de six à deux par trimestre. »",
+      "topic": "qualité du code et dette technique"
+    },
+    {
+      "id": "product-collab",
+      "kind": "professional",
+      "question": "Comment travaillez-vous avec le produit et le métier, et que faites-vous quand les priorités s’opposent ?",
+      "checks": "Savez-vous négocier avec le produit au lieu de seulement exécuter ?",
+      "strong": "« Je participe à la construction des priorités, je ne reçois pas une liste toute faite. Quand le produit demande une fonctionnalité urgente en plein trimestre, je montre ce qu’il faudra retirer du plan et je demande au responsable produit de trancher. Nous avons un point priorités toutes les deux semaines. Résultat : les demandes imprévues représentent en moyenne moins de 15 % de la capacité. »",
+      "weak": "« Le métier demande, nous faisons. »",
+      "topic": "travail avec le produit et le métier"
+    },
+    {
+      "id": "performance",
+      "kind": "professional",
+      "question": "Comment donnez-vous un retour et gérez-vous un collaborateur en difficulté ?",
+      "checks": "Savez-vous parler d’une performance insuffisante avec franchise et respect ?",
+      "strong": "« J’en parle tout de suite, avec des faits : ce qui était attendu, ce qui s’est passé, l’effet sur l’équipe. Nous construisons ensemble un plan de 4 à 6 semaines avec des critères clairs et un point hebdomadaire. Si la cause est la charge ou des demandes floues, je corrige ma part. Sans amélioration, la séparation se prépare avec les RH dans le respect du cadre légal, sans surprise pour la personne. »",
+      "weak": "« J’attends que la personne comprenne d’elle-même qu’il faut partir. »",
+      "topic": "feedback et évaluation"
+    },
+    {
+      "id": "architecture-role",
+      "kind": "professional",
+      "question": "À quel point vous impliquez-vous dans les choix techniques et comment les partagez-vous avec l’équipe ?",
+      "checks": "Gardez-vous une profondeur technique sans empêcher l’équipe de décider ?",
+      "strong": "« Je connais l’architecture et je sais analyser un document de conception, mais le choix revient aux ingénieurs qui en seront responsables. Je pose des questions sur les risques et les coûts et je demande que les décisions soient écrites. Je code rarement, seulement de petites tâches hors chemin critique. Je lis les revues des changements importants pour ne pas perdre le contact avec la réalité. »",
+      "topic": "expertise technique"
+    },
+    {
+      "id": "incidents",
+      "kind": "professional",
+      "question": "Comment organisez-vous la réponse aux incidents et leur analyse ?",
+      "checks": "Savez-vous mener une équipe en crise sans chercher de coupable ?",
+      "strong": "« Il y a un planning d’astreinte et des niveaux de criticité clairs. Pendant un incident, une personne coordonne, une autre tient la chronologie, les autres réparent. Deux ou trois jours après, nous faisons un post-mortem sans recherche de coupable : la cause, ce qui a aidé, ce qui a gêné, trois actions avec un responsable et une échéance. Ces actions sont closes dans le mois. »",
+      "topic": "incidents et exploitation"
+    },
+    {
+      "id": "processes",
+      "kind": "professional",
+      "question": "Quels processus de développement avez-vous introduits et comment avez-vous vérifié leur utilité ?",
+      "checks": "Introduisez-vous un processus pour son bénéfice ou parce qu’il est à la mode ?",
+      "strong": "« J’ai limité le travail en cours, fixé un délai de 24 heures pour les revues et instauré une démonstration hebdomadaire. Deux mois plus tard, j’ai comparé le temps de cycle et les retours en correction : le temps est passé de neuf à cinq jours et les retours ont baissé d’un tiers. Ce qui n’apportait rien, comme un long stand-up quotidien, nous l’avons supprimé. »",
+      "weak": "« J’ai mis Scrum en place parce que tout le monde le fait. »",
+      "topic": "processus et méthodes"
+    },
+    {
+      "id": "remote-team",
+      "kind": "professional",
+      "question": "Comment pilotez-vous une équipe distribuée sur plusieurs fuseaux horaires ?",
+      "checks": "Savez-vous maintenir la cohésion et la transparence sans appels permanents ?",
+      "strong": "« Nous convenons d’une plage commune de 3 à 4 heures et les décisions sont écrites pour ne pas dépendre des appels. Sont obligatoires : un tête-à-tête hebdomadaire et une réunion d’équipe toutes les deux semaines. Pour les tâches, des descriptions claires et de courtes vidéos de démonstration. Avec une équipe répartie sur quatre pays, notre temps de cycle vaut celui des équipes sur site. »",
+      "topic": "équipes distribuées"
+    },
+    {
+      "id": "hard-people",
+      "kind": "experience",
+      "question": "Parlez-moi de la décision la plus difficile que vous ayez prise à propos de votre équipe.",
+      "checks": "Maturité sur les sujets humains et honnêteté.",
+      "strong": "« Un développeur senior très fort ne tenait pas ses engagements et parlait durement aux juniors. Je lui ai fait deux retours avec des exemples, puis je l’ai averti que sans changement il ne pourrait pas rester. Rien n’a changé et nous nous sommes séparés, avec les RH. Les deux juniors sont restés et, un trimestre plus tard, le temps de revue avait diminué parce que plus personne n’avait peur de soumettre son code. »"
+    },
+    {
+      "id": "turnaround",
+      "kind": "experience",
+      "question": "Racontez la reprise d’une équipe en difficulté : qu’avez-vous changé ?",
+      "checks": "Savez-vous diagnostiquer les causes et montrer un résultat ?",
+      "strong": "« J’ai repris un groupe de sept personnes qui avait manqué trois livraisons et perdu deux développeurs en un an. Le premier mois, j’ai mené des entretiens individuels et étudié le processus : aucune priorité claire et des revues qui prenaient une semaine. Nous avons limité le travail en cours, fixé des délais de revue et refait le plan. Deux trimestres plus tard, les livraisons étaient à l’heure et une seule personne était partie, pour cause de déménagement. »"
+    },
+    {
+      "id": "big-delivery",
+      "kind": "experience",
+      "question": "Parlez-moi du projet le plus important que votre équipe a mené jusqu’à la mise en ligne.",
+      "checks": "Échelle, rôle personnel, résultat pour l’entreprise.",
+      "strong": "« Une équipe de neuf personnes a lancé en sept mois une application mobile pour les clients, avec 300 000 inscriptions au premier trimestre. Mon rôle : convenir du périmètre avec le produit, écarter le superflu et construire le calendrier des livraisons et des tests. Le lancement s’est fait sans panne critique, avec deux semaines d’écart sur la date prévue. »"
+    },
+    {
+      "id": "why-manager",
+      "kind": "motivation",
+      "question": "Pourquoi avoir choisi le management plutôt que l’expertise technique ?",
+      "checks": "Choix réfléchi et non une évolution subie.",
+      "strong": "« J’ai constaté qu’avec une équipe je pouvais accomplir bien plus que seul. J’aime faire grandir les personnes et lever les obstacles plutôt que tout écrire moi-même. Je garde du temps pour la veille technique et les revues afin de rester proche du produit. Si je voulais seulement programmer, je serais resté architecte. »",
+      "weak": "« On me l’a proposé et je n’ai pas osé refuser. »"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "Pourquoi voulez-vous diriger notre équipe en particulier ?",
+      "checks": "Comprenez-vous les enjeux de l’entreprise et voyez-vous votre contribution ?",
+      "strong": "« Votre équipe grandit, vous avez plusieurs produits et vous avez besoin de quelqu’un pour structurer les processus et le recrutement. À mon dernier poste, j’ai fait passer un groupe de six à quinze personnes et installé des processus sans perte de vitesse. Votre stack et votre culture de la revue me parlent, comme le montrent les conférences de vos ingénieurs. »"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Pourquoi cherchez-vous un nouveau poste ?",
+      "checks": "Allez-vous vers un défi plutôt que de fuir un conflit ?",
+      "strong": "« Mon équipe actuelle fonctionne de façon stable et se débrouille sans moi, et le produit est mature. J’ai besoin d’enjeux de plus grande ampleur : vous avez plusieurs équipes et une plateforme commune. Je partirai sereinement, après avoir préparé mon successeur et transmis les processus. »",
+      "weak": "« La direction est faible et l’équipe n’écoute pas. »"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Quelles sont vos prétentions salariales ?",
+      "checks": "Connaissez-vous le marché et reliez-vous le montant à l’étendue des responsabilités ?",
+      "strong": "Donnez une fourchette appuyée sur la taille de l’équipe, le nombre d’équipes et le budget que vous avez pilotés. Demandez si l’offre comprend des primes et des actions, et de quoi elles dépendent."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Un collaborateur dépasse régulièrement les délais. Quelle est la première action du manager ?",
+      "options": [
+        "Le réprimander devant toute l’équipe",
+        "Lui parler en tête-à-tête avec des faits, chercher la cause et convenir d’un plan de 4 à 6 semaines",
+        "Confier ses tâches à d’autres sans lui en parler"
+      ],
+      "correct": 1,
+      "explain": "La cause peut tenir à la charge, à des tâches floues ou aux compétences. On analyse et on planifie avant de décider."
+    },
+    {
+      "question": "Le produit demande une fonctionnalité urgente en milieu de trimestre. Que fait un bon manager ?",
+      "options": [
+        "Il accepte et demande à l’équipe de travailler le soir",
+        "Il montre ce qui sortira du plan et demande au responsable produit de choisir la priorité",
+        "Il refuse parce que le plan est validé"
+      ],
+      "correct": 1,
+      "explain": "La capacité est limitée : c’est au responsable produit d’arbitrer en connaissant le coût."
+    },
+    {
+      "question": "Quels indicateurs choisir pour évaluer la livraison d’une équipe ?",
+      "options": [
+        "Le nombre de lignes de code par développeur",
+        "La fréquence de déploiement, le délai entre commit et production, le taux d’échec et le temps de rétablissement",
+        "Le nombre d’heures passées dans la messagerie"
+      ],
+      "correct": 1,
+      "explain": "Les indicateurs DORA mesurent le résultat de l’équipe et non l’occupation des individus, et ils sont plus difficiles à fausser."
+    },
+    {
+      "question": "Comment négocier au mieux la dette technique avec le métier ?",
+      "options": [
+        "Demander du temps « pour du refactoring » sans explication",
+        "Réserver une part de la capacité de chaque sprint et montrer le résultat en chiffres : incidents, durée du build",
+        "Reporter jusqu’à ce que le système casse"
+      ],
+      "correct": 1,
+      "explain": "Le métier accepte la dette quand il en voit le coût et l’effet en chiffres compréhensibles."
+    },
+    {
+      "question": "Que répondez-vous à « Comment mesurez-vous la réussite de votre équipe ? »",
+      "options": [
+        "L’équipe ferme tous ses tickets",
+        "Atteinte des objectifs trimestriels, livraisons stables, progression et fidélisation des personnes, demandeurs satisfaits",
+        "La direction ne réclame rien"
+      ],
+      "correct": 1,
+      "explain": "Une bonne réponse réunit le résultat pour l’entreprise, la stabilité de la livraison et l’état de l’équipe."
+    }
+  ]
+}

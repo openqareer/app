@@ -161,11 +161,11 @@ describe('B704: отклик через hh.ru в приложении', () => {
     click(button('Отправить отклик'));
     click([...document.querySelectorAll('button')].find((item) => item.textContent === 'Отправить')!);
     await settle();
-    expect(document.body.textContent).toContain('Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю');
+    expect(document.body.textContent).toContain('Поручаю OpenQareer направлять от моего имени отклики');
     expect(desktop.runHhApplyInSession).not.toHaveBeenCalled();
     click(button('Дать согласие'));
     await settle();
-    expect(consentApi.grantAccountCapabilityConsent).toHaveBeenCalledExactlyOnceWith('actions_on_behalf', 'actions_on_behalf-v1.1');
+    expect(consentApi.grantAccountCapabilityConsent).toHaveBeenCalledExactlyOnceWith('actions_on_behalf', 'actions_on_behalf-v1.2');
     expect(desktop.runHhApplyInSession).toHaveBeenCalledOnce();
     expect(onSent).toHaveBeenCalledOnce();
   });

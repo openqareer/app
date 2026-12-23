@@ -175,3 +175,30 @@ describe('B912: an archived card obeys the same Yandex rule as a live one', () =
     expect((await page('off', 'We build interfaces.')).body).not.toContain(META);
   });
 });
+
+describe('B918: снятая вакансия на адресе другого языка', () => {
+  const english = {
+    summary: 'We are looking for a developer to join our team and build products.',
+  };
+  const address = (key: string) => `/de/vacancies/job/frontend-developer-at-acme-${key}`;
+
+  it('показывает архив, когда текст и площадка годятся этому языку', async () => {
+    const server = await app(archiveDatabase([archived('arch2', english)]));
+    const response = await server.inject({ method: 'GET', url: address('arch2') });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toContain('noindex');
+  });
+
+  it.each([
+    ['русский текст', {}],
+    ['вакансия hh.ru', { ...english, source_name: 'hh.ru (страница поиска)' }],
+    ['вакансия HeadHunter', { ...english, source_name: 'HeadHunter Грузия' }],
+  ])('%s ведёт на русский адрес', async (_name, overrides) => {
+    const server = await app(archiveDatabase([archived('arch3', overrides)]));
+    const response = await server.inject({ method: 'GET', url: address('arch3') });
+
+    expect(response.statusCode).toBe(302);
+    expect(response.headers.location).toBe('/vacancies/job/frontend-developer-at-acme-arch3');
+  });
+});

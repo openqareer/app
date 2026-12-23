@@ -15,11 +15,12 @@ import { buildNodePath } from '../routes';
 import { useAsync } from './data/useAsync';
 import { automationRoleOptions, type AutomationRoleOption } from './model/automationRoles';
 import {
-  PLATFORM_LABELS,
   consentsToGrant,
   dayLimitMax,
   missingConsents,
   pauseDays,
+  platformChoice,
+  platformLabel,
   splitDayLimit,
   type AutomationPlatform,
   type AutomationView,
@@ -32,7 +33,6 @@ const letterOptions = () => [
   { value: 'approval_required', label: t('Сначала мне на одобрение') },
 ] as const;
 
-const PLATFORMS: readonly AutomationPlatform[] = ['hh', 'linkedin'];
 const sheetTitle = () => t('Настроить автоотклики');
 
 export interface AutomationSheetProps {
@@ -152,6 +152,7 @@ interface FieldsProps {
   readonly draft: AutomationDraft;
   readonly setDraft: (draft: AutomationDraft) => void;
   readonly roles: readonly AutomationRoleOption[];
+  readonly platforms: readonly AutomationPlatform[];
   readonly canSendAtOnce: boolean;
 }
 
@@ -175,7 +176,7 @@ function DayLimitField({ id, draft, setDraft }: Pick<FieldsProps, 'id' | 'draft'
   );
 }
 
-function SheetFields({ id, draft, setDraft, roles, canSendAtOnce }: FieldsProps) {
+function SheetFields({ id, draft, setDraft, roles, platforms, canSendAtOnce }: FieldsProps) {
   return (
     <>
       {roles.length > 0 ? (
@@ -190,10 +191,7 @@ function SheetFields({ id, draft, setDraft, roles, canSendAtOnce }: FieldsProps)
       <CheckList
         idPrefix={`${id}-s`}
         legend={t('Площадки')}
-        options={PLATFORMS.map((platform) => ({
-          value: platform,
-          label: PLATFORM_LABELS[platform],
-        }))}
+        options={platforms.map((platform) => ({ value: platform, label: platformLabel(platform) }))}
         selected={draft.platforms}
         onChange={(next) => setDraft({ ...draft, platforms: next })}
       />
@@ -245,7 +243,7 @@ function PlanSheet({ open, onClose }: Pick<AutomationSheetProps, 'open' | 'onClo
       }
     >
       <p className="au3-free">
-        <b>{t('Автоотклики на Max (скоро)')}</b>
+        <b>{t('Автоотклики на Max')}</b>
       </p>
     </Dialog>
   );
@@ -352,6 +350,7 @@ function RulesSheet({ open, snapshot, view, onClose, onSaved, onFailed }: Automa
         draft={draft}
         setDraft={setDraft}
         roles={roles}
+        platforms={platformChoice(snapshot)}
         canSendAtOnce={view.canSendAtOnce}
       />
       {missing.length > 0 ? (

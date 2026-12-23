@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AutoApplyState } from '../../../../../shared/autoApply';
 import { autoApplyNotice } from './autoApplyNotice';
 
-const CALM: AutoApplyState = { stop: null, waiting: null, unanswered: 0 };
+const CALM: AutoApplyState = { stop: null, waiting: null, unanswered: 0, waitingForApp: 0 };
 const stop = (code: string, company: string | null = null): AutoApplyState => ({
   ...CALM,
   stop: { code, company, applicationId: company ? 'card-1' : null },
@@ -28,6 +28,14 @@ describe('B922: строка под «Автооткликами»', () => {
     expect(autoApplyNotice(stop(code), true)).toMatchObject({ kind: 'stop', action });
   });
 
+  it('отклик без письма: просим проверить его', () => {
+    expect(autoApplyNotice(stop('sent_without_letter', 'Ромашка'), true)).toMatchObject({
+      action: 'continue',
+      applicationId: 'card-1',
+      text: 'Ромашка: hh.ru принял отклик без письма, проверьте его на hh.ru',
+    });
+  });
+
   it('неизвестный исход не выдаётся за «не отправлен»: просим проверить', () => {
     for (const code of ['no_confirmation', 'page_load_timeout', 'desktop_failed', 'hh_error']) {
       expect(autoApplyNotice(stop(code, 'Ромашка'), true)).toEqual({
@@ -47,6 +55,55 @@ describe('B922: строка под «Автооткликами»', () => {
       'Ромашка: работодатель просит ответить на вопросы, отклик не отправлен',
     );
     expect(autoApplyNotice(stop('letter_not_kept', 'Ромашка'), true)?.text).toBe('Ромашка: отклик не отправлен');
+  });
+
+  it.each([
+    ['linkedin_not_signed_in', 'linkedin_sign_in', 'Войдите в LinkedIn, чтобы автоотклики там продолжились'],
+    ['linkedin_captcha', 'linkedin_captcha', 'LinkedIn просит пройти проверку'],
+    ['linkedin_not_english', 'linkedin_language', 'Выберите в LinkedIn английский язык, чтобы автоотклики там продолжились'],
+  ])('%s зовёт к шагу в LinkedIn', (code, action, text) => {
+    expect(autoApplyNotice(stop(code), true)).toEqual({ kind: 'stop', action, text, applicationId: null });
+  });
+
+  it('площадка встала целиком: шаг, а «Продолжить» снимает только её', () => {
+    const state = { ...CALM, stop: { code: 'linkedin_captcha', platform: 'linkedin' as const, company: null, applicationId: null } };
+    expect(autoApplyNotice(state, true)).toEqual({
+      kind: 'stop', action: 'linkedin_captcha', text: 'LinkedIn просит пройти проверку', applicationId: null, platform: 'linkedin',
+    });
+  });
+
+  it('приложение закрыто: говорит, сколько откликов ждёт и что сделать', () => {
+    const text = (waitingForApp: number) => autoApplyNotice({ ...CALM, waitingForApp, unanswered: 40 }, true)?.text;
+    expect(text(1)).toBe('1 отклик ждёт отправки: откройте приложение на компьютере');
+    expect(text(3)).toBe('3 отклика ждут отправки: откройте приложение на компьютере');
+    expect(text(12)).toBe('12 откликов ждут отправки: откройте приложение на компьютере');
+    expect(autoApplyNotice({ ...stop('captcha'), waitingForApp: 3 }, true)?.kind).toBe('stop');
+  });
+
+  it('отклик LinkedIn называет LinkedIn, а не hh.ru', () => {
+    const at = (code: string) =>
+      autoApplyNotice({ ...CALM, stop: { code, platform: 'linkedin', company: 'Ромашка', applicationId: 'card-1' } }, true);
+    expect(at('no_confirmation')).toEqual({
+      kind: 'stop',
+      action: 'continue',
+      applicationId: 'card-1',
+      platform: 'linkedin',
+      text: 'Ромашка: LinkedIn не подтвердил отклик, проверьте его в LinkedIn',
+    });
+    expect(at('form_incomplete')?.text).toBe('Ромашка: отклик не отправлен');
+    expect(at('questionnaire_required')?.text).toContain('просит ответить на вопросы, отклик не отправлен');
+  });
+
+  it.each([
+    ['no_confirmation', 'Ромашка: сайт работодателя не подтвердил отклик, проверьте его'],
+    ['questionnaire_required', 'Ромашка: работодатель просит ответить на вопросы, отклик не отправлен'],
+    ['consent_required', 'Ромашка: в форме нужно ваше согласие, отклик не отправлен'],
+    ['form_captcha', 'Ромашка: сайт просит пройти проверку, отклик не отправлен'],
+    ['form_account_required', 'Ромашка: на сайте нужен вход, отклик не отправлен'],
+    ['form_unknown', 'Ромашка: отклик не отправлен'],
+  ])('форма работодателя, %s: причина и карточка отклика', (code, text) => {
+    const state = { ...CALM, stop: { code, platform: 'site' as const, company: 'Ромашка', applicationId: 'card-1' } };
+    expect(autoApplyNotice(state, true)).toEqual({ kind: 'stop', action: 'continue', applicationId: 'card-1', platform: 'site', text });
   });
 
   it('остановка важнее письма, письмо важнее предложения паузы', () => {

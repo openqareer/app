@@ -532,6 +532,8 @@ export type CoachTurnInput = z.infer<typeof coachTurnInputSchema> & {
   readonly dialogSummary?: DialogSummary;
   /** B786: готовая правка резюме K6, которая встанет под репликой; `place` пусто — место выберет правка. */
   readonly resumeEditCard?: { readonly place: string };
+  /** B930: под репликой встанет карточка правок профиля, собранных из этого сообщения. */
+  readonly profileEditsCard?: boolean;
 };
 export type ResumeRevisionProposal = z.infer<typeof resumeRevisionProposalSchema>;
 // The provider limit stays unchanged; only stored server-labeled replies have extra headroom.

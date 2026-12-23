@@ -1,0 +1,201 @@
+{
+  "slug": "data-engineer",
+  "label": "Data Engineer",
+  "questions": [
+    {
+      "id": "sql",
+      "kind": "professional",
+      "question": "Comment écrivez-vous et optimisez-vous des requêtes SQL complexes ? Prenez l’exemple d’une requête lente.",
+      "checks": "Maîtrisez-vous SQL au-delà de SELECT et JOIN : plans d’exécution, index, fonctions de fenêtrage ?",
+      "strong": "« Un rapport sur les commandes mettait 14 minutes à se construire. Le plan d’exécution montrait un parcours complet d’une table de 200 millions de lignes et un tri sur disque. J’ai ajouté un index composite sur la date et le client, remplacé la sous-requête par une fonction de fenêtrage et précalculé dans une vue matérialisée. La requête s’exécute désormais en 12 secondes. »",
+      "weak": "« Si une requête est lente, j’ajoute des index sur tous les champs. »",
+      "topic": "SQL"
+    },
+    {
+      "id": "etl-design",
+      "kind": "professional",
+      "question": "Comment concevez-vous un pipeline de chargement de données fiable ?",
+      "checks": "Pensez-vous à l’idempotence, aux reprises, à la qualité et à la supervision, au-delà de « charger de A vers B » ?",
+      "strong": "« Je rends les étapes idempotentes : relancer le même jour ne crée pas de doublons, grâce à une écriture par clé ou au remplacement de partition. Je prévois des reprises limitées, une alerte en cas d’échec et des contrôles de qualité en sortie : nombre de lignes, valeurs manquantes sur les champs clés, fraîcheur. L’état de chaque exécution est journalisé pour comprendre vite ce qui a échoué et quand. »",
+      "weak": "« J’écris un script Python et je le mets dans cron. »",
+      "topic": "ETL et ELT"
+    },
+    {
+      "id": "orchestration",
+      "kind": "professional",
+      "question": "Avec quoi orchestrez-vous vos traitements, et comment gérez-vous dépendances, reprises et relances ?",
+      "checks": "Connaissez-vous les orchestrateurs et savez-vous faire tourner des traitements quotidiens sans bricolage manuel ?",
+      "strong": "« Je travaille avec Airflow : les DAG sont découpés par domaine, les tâches sont petites et relançables, chacune avec un timeout, des reprises et une notification dans la messagerie de l’équipe. Pour les dépendances entre DAG, j’utilise les datasets et les sensors. Les retraitements historiques passent par un backfill à parallélisme limité, pour ne pas saturer la source. J’ai essayé Dagster et Prefect, mais Airflow suffisait à notre contexte. »",
+      "topic": "orchestration"
+    },
+    {
+      "id": "spark-big-data",
+      "kind": "professional",
+      "question": "Quand avez-vous besoin de Spark et comment travaillez-vous avec de gros volumes ?",
+      "checks": "Comprenez-vous le traitement distribué, sans sortir de gros outils pour de petites tâches ?",
+      "strong": "« Si les données tiennent dans une base et que la requête respecte le SLA, Spark est inutile. Il se justifie à partir de centaines de gigaoctets ou de téraoctets. J’optimise le partitionnement, j’évite les shuffles superflus et je surveille le déséquilibre des clés. Sur un traitement, j’ai réécrit une jointure en broadcast et la durée est passée de 90 à 25 minutes. »",
+      "weak": "« Spark est toujours nécessaire, c’est le standard de la donnée. »",
+      "topic": "Spark et big data"
+    },
+    {
+      "id": "streaming",
+      "kind": "professional",
+      "question": "Comment est organisé votre traitement en flux et quand se justifie-t-il face au batch ?",
+      "checks": "Savez-vous choisir entre flux et batch et connaissez-vous les garanties de livraison ?",
+      "strong": "« Le flux s’impose quand la valeur de la donnée chute en quelques minutes : détection de fraude, alertes, tableaux opérationnels. Pour des rapports quotidiens, le batch suffit et reste plus simple. J’ai travaillé avec Kafka : partitions par clé, groupes de consommateurs, livraison au moins une fois avec écriture idempotente. Je surveillais le lag des consommateurs, avec une alerte en cas de hausse. »",
+      "topic": "traitement en flux"
+    },
+    {
+      "id": "dwh-modeling",
+      "kind": "professional",
+      "question": "Comment concevez-vous un entrepôt de données et sa modélisation ?",
+      "checks": "Connaissez-vous les approches de modélisation et leur coût ?",
+      "strong": "« Pour l’analytique, je travaille en couches : données brutes, couche nettoyée et datamarts. Les datamarts sont en étoile : tables de faits et dimensions historisées quand l’historique compte. Je choisis Data Vault quand les sources sont nombreuses et changeantes. L’essentiel est de s’accorder avec les analystes sur le grain des faits avant de charger, sinon les chiffres ne concordent pas. »",
+      "topic": "entrepôts de données et modélisation"
+    },
+    {
+      "id": "dbt-analytics",
+      "kind": "professional",
+      "question": "Comment organisez-vous les transformations de données et leurs tests ?",
+      "checks": "Appliquez-vous les pratiques d’ingénierie aux transformations SQL ?",
+      "strong": "« J’utilise dbt : modèles versionnés dans un dépôt, revue, tests d’unicité et de non-nullité sur les clés, documentation et graphe des dépendances. Les changements passent dans un schéma séparé sur des données de test avant mise en production. Au dernier trimestre, un écart de chiffre d’affaires a été repéré par un test de relation entre faits et dimension : le doublon a été trouvé avant que les managers ne voient le rapport. »",
+      "topic": "dbt et transformations"
+    },
+    {
+      "id": "python",
+      "kind": "professional",
+      "question": "Comment utilisez-vous Python pour la donnée et quelles pratiques de code appliquez-vous ?",
+      "checks": "Écrivez-vous du code maintenable plutôt que des scripts jetables ?",
+      "strong": "« J’écris du Python typé, découpé en modules, avec des tests sur la logique de transformation et des connexions sorties dans la configuration. Pour les tables, pandas sur de petits volumes, Polars ou PySpark sur de grands. J’ai introduit un linter et une vérification au build, et les retours arrière dus à des erreurs de code ont été presque divisés par deux. »",
+      "weak": "« J’écris des scripts dans un notebook et je les lance à la main. »",
+      "topic": "Python"
+    },
+    {
+      "id": "cloud-infra",
+      "kind": "professional",
+      "question": "Avec quelles solutions cloud et d’infrastructure pour la donnée avez-vous travaillé ?",
+      "checks": "Connaissez-vous la stack d’une plateforme de données et le coût des choix ?",
+      "strong": "« J’ai travaillé avec AWS et OVHcloud : stockage objet, bases managées, Kubernetes pour les traitements, Terraform pour décrire l’environnement. Pour l’analytique, ClickHouse. Je surveille les coûts : après une revue des stockages, nous avons supprimé des copies redondantes et basculé les données anciennes en stockage froid, soit environ un tiers d’économie sur la facture mensuelle. »",
+      "topic": "cloud et infrastructure"
+    },
+    {
+      "id": "data-quality",
+      "kind": "professional",
+      "question": "Comment contrôlez-vous la qualité des données, et que faites-vous quand elles se révèlent fausses ?",
+      "checks": "Prévenez-vous les problèmes et savez-vous agir quand ils ont déjà atteint les utilisateurs ?",
+      "strong": "« Des contrôles en entrée et en sortie : schéma, plages de valeurs, valeurs manquantes, doublons et fraîcheur. Les contrôles critiques bloquent le chargement, les autres émettent un avertissement. Quand une erreur est apparue dans un rapport, j’ai d’abord prévenu les responsables des données, corrigé la cause, recalculé la période touchée et documenté l’incident. J’ai ensuite ajouté un test qui détecte cette erreur. »",
+      "weak": "« Les données sont fausses ? C’est le problème de la source. »",
+      "topic": "qualité des données"
+    },
+    {
+      "id": "security-privacy",
+      "kind": "professional",
+      "question": "Comment assurez-vous la sécurité et le respect des règles sur les données personnelles dans la plateforme ?",
+      "checks": "Comprenez-vous la gestion des accès, le masquage et la réglementation sur les données personnelles ?",
+      "strong": "« Je sépare les accès par rôle et par schéma, je masque ou chiffre les champs sensibles et je journalise les accès. Pour les données personnelles, je m’appuie sur le RGPD avec le DPO : finalité, minimisation, durée de conservation et localisation de l’hébergement. Les couches analytiques reçoivent des identifiants pseudonymisés, et les clés de correspondance sont conservées à part avec un accès restreint. »",
+      "topic": "sécurité des données"
+    },
+    {
+      "id": "performance-cost",
+      "kind": "professional",
+      "question": "Comment déterminez-vous qu’une plateforme de données est trop lente ou trop chère ?",
+      "checks": "Mesurez-vous la plateforme et savez-vous trouver les principaux postes de coût ?",
+      "strong": "« Je suis chaque semaine la durée des traitements clés, le retard par rapport à l’heure de disponibilité des rapports et le coût par équipe et par traitement. Au dernier trimestre, 10 % des traitements représentaient environ 60 % de la charge. Nous avons revu le partitionnement et supprimé les recalculs complets inutiles, et le chargement de nuit ne déborde plus au-delà de 9:00. »"
+    },
+    {
+      "id": "biggest-pipeline",
+      "kind": "experience",
+      "question": "Parlez-moi du pipeline ou de la plateforme la plus complexe que vous ayez construit.",
+      "checks": "Échelle, rôle personnel, choix techniques et résultat pour l’entreprise.",
+      "strong": "« Une plateforme de reporting pour un réseau de 600 magasins : cinq sources, environ 400 Go de nouvelles données par mois. J’ai conçu les couches de l’entrepôt, le chargement sous Airflow et les datamarts dans ClickHouse. Le rapport des ventes demandait auparavant une journée de travail manuel ; il est désormais prêt à 7:00, et les écarts avec la comptabilité sont tombés à moins d’une dizaine par mois. »"
+    },
+    {
+      "id": "incident",
+      "kind": "experience",
+      "question": "Racontez une fois où votre pipeline est tombé ou des données ont été corrompues. Qu’avez-vous fait ?",
+      "checks": "Sens des responsabilités, rapidité de réaction et leçons tirées sur le système.",
+      "strong": "« Une nuit, la source a changé son format de date : le chargement a écrit des valeurs vides et le rapport du matin affichait zéro vente. J’ai arrêté le chargement, prévenu les utilisateurs métier, restauré la partition et recalculé la journée avant 11:00. J’ai ensuite ajouté une vérification du schéma en entrée et une alerte : ce type de panne est désormais détecté dans la nuit. »",
+      "weak": "« Cela ne m’est jamais arrivé. »"
+    },
+    {
+      "id": "stakeholders",
+      "kind": "experience",
+      "question": "Comment travaillez-vous avec les analystes et les data scientists quand les besoins divergent ?",
+      "checks": "Savez-vous trouver un accord avec les consommateurs de la donnée ?",
+      "strong": "« Je convenais d’un contrat de données : champs, grain, fraîcheur et responsable de chaque jeu. Les analystes voulaient du temps réel, mais un flux coûtait trois fois plus cher. Nous avons constaté que les décisions se prenaient toutes les heures et mis en place un chargement toutes les 15 minutes. Tout le monde y a trouvé son compte pour un surcoût faible. »"
+    },
+    {
+      "id": "why-data-engineering",
+      "kind": "motivation",
+      "question": "Pourquoi le data engineering plutôt que l’analyse ou le développement ?",
+      "checks": "Choix de spécialité réfléchi.",
+      "strong": "« J’aime construire les fondations sur lesquelles d’autres prennent leurs décisions. Quand un rapport n’est plus assemblé à la main et que les chiffres concordent, cela se voit tout de suite. La partie ingénierie me correspond mieux : fiabilité, échelle, automatisation, plutôt que l’interprétation des données ou la construction d’un produit pour des utilisateurs. »"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "Pourquoi cette entreprise et ce poste vous attirent-ils ?",
+      "checks": "Comprenez-vous la stack, les données et les enjeux de l’entreprise ?",
+      "strong": "« Vous avez de nombreuses sources, des besoins analytiques en croissance, et vous passez à un entrepôt unique. J’ai vécu cette transition à mon dernier poste et je sais où l’on se trompe facilement. Votre stack est proche de la mienne : Airflow, ClickHouse, dbt, et une échelle supérieure à celle que j’ai connue me fera progresser. »"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Quelles sont vos prétentions salariales ?",
+      "checks": "Connaissez-vous le marché et évaluez-vous votre niveau à l’échelle des données traitées ?",
+      "strong": "Donnez une fourchette appuyée sur l’échelle des plateformes que vous avez construites : volume de données, nombre de sources, responsabilité de l’exploitation. Votre stack et votre expérience du flux ajoutent de la valeur."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "La relance d’un chargement de nuit a créé des doublons dans une table. Quelle est la cause ?",
+      "options": [
+        "La source a envoyé de mauvaises données",
+        "Le chargement n’est pas idempotent : il faut écrire par clé ou remplacer la partition",
+        "Il faut le lancer moins souvent"
+      ],
+      "correct": 1,
+      "explain": "Un pipeline fiable peut être relancé sans conséquence. Une écriture idempotente protège des doublons lors des reprises."
+    },
+    {
+      "question": "Quand le traitement en flux se justifie-t-il face au batch ?",
+      "options": [
+        "Toujours, le flux est plus moderne",
+        "Quand la valeur de la donnée chute en quelques minutes : fraude, alertes, tableaux opérationnels",
+        "Quand il y a peu de données"
+      ],
+      "correct": 1,
+      "explain": "Le flux est plus complexe à exploiter. Si les décisions se prennent une fois par jour, le batch suffit."
+    },
+    {
+      "question": "Une requête dure 14 minutes. Que faites-vous en premier ?",
+      "options": [
+        "Ajouter des index sur tous les champs",
+        "Lire le plan d’exécution et repérer un parcours complet, un tri ou une jointure mal choisie",
+        "Augmenter la puissance du serveur"
+      ],
+      "correct": 1,
+      "explain": "Sans plan, vous traitez un symptôme. Des index en trop ralentissent les écritures sans garantir d’accélérer la requête."
+    },
+    {
+      "question": "Ce matin, le rapport affiche zéro vente à cause d’un échec de chargement. Quelle est la priorité ?",
+      "options": [
+        "Corriger discrètement sans rien dire",
+        "Prévenir les utilisateurs du rapport, traiter la cause, recalculer les données et ajouter un contrôle",
+        "Attendre qu’on pose la question"
+      ],
+      "correct": 1,
+      "explain": "La confiance dans les données repose sur la transparence. On prévient, on corrige, puis on empêche que cela se répète."
+    },
+    {
+      "question": "Un analyste demande des données en temps réel. Que faites-vous ?",
+      "options": [
+        "Construire immédiatement un pipeline en flux",
+        "Demander à quelle fréquence les décisions se prennent et choisir la fréquence de mise à jour juste suffisante",
+        "Refuser parce que c’est cher"
+      ],
+      "correct": 1,
+      "explain": "Une mise à jour toutes les 15 minutes suffit souvent. C’est bien moins cher qu’un flux et plus facile à maintenir."
+    }
+  ]
+}

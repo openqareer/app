@@ -102,6 +102,19 @@ pub(crate) fn wrap(body: &str) -> String {
 /// when React runs it: before that the press would follow its link to hh.ru's
 /// own response page, which reads as a questionnaire.
 pub fn open_script(vacancy_id: &str) -> String {
+    vacancy_page_script(
+        vacancy_id,
+        "window.__oqOpened=1;b.click();return {code:'opened'};",
+    )
+}
+
+/// The same look at the page without the press: `can_open` when the button is live.
+/// Nothing is sent while this one is polled, so its answers can always be believed.
+pub fn ready_script(vacancy_id: &str) -> String {
+    vacancy_page_script(vacancy_id, "return {code:'can_open'};")
+}
+
+fn vacancy_page_script(vacancy_id: &str, on_live_button: &str) -> String {
     wrap(&format!(
         "var closed=function(){{if(q({archived}))return true;var t=document.getElementById({state});if(!t)return false;\
 try{{var s=JSON.parse((t.content&&t.content.textContent)||t.textContent||'').vacancyView.vacancyFull.vacancy.status;\
@@ -115,7 +128,7 @@ if(q({already}))return {{code:'already_applied'}};\
 var b=q({top})||q({bottom});if(!b)return {{code:closed()?'vacancy_closed':'no_response_button'}};\
 var live=Object.keys(b).some(function(k){{return k.indexOf('__react')===0;}});\
 if(!live)return {{code:'page_not_ready'}};\
-window.__oqOpened=1;b.click();return {{code:'opened'}};",
+{on_live_button}",
         response_page = literal(HH_RESPONSE_PAGE),
         path = literal(&format!("/vacancy/{vacancy_id}")),
         already = literal(HH_ALREADY_APPLIED),
@@ -136,16 +149,15 @@ pub struct Agreed {
 /// What the page shows after a click. `open_code` is the answer for an open
 /// response form: `popup` while waiting for it, `waiting` after the submit.
 /// Only hh.ru's own elements count as a success, never page text (a vacancy
-/// description can say «Отклик отправлен»), and only after our submit: before
-/// it the same elements mean an earlier response.
-fn surface_script(open_code: &str, success_code: &str, agreed: Agreed, tail: &str) -> String {
+/// description can say «Отклик отправлен»), and only after our own press.
+fn surface_script(open_code: &str, agreed: Agreed, tail: &str) -> String {
     wrap(&format!(
         "var ask=function(s,yes,code){{if(!seen(s))return null;if(!yes)return {{code:code}};\
 var k='__oqAgreed_'+code;if(!window[k]){{window[k]=1;q(s).click();}}return {{code:'waiting'}};}};\
 var asked=ask({relocation},{yes_relocation},'relocation_warning')||ask({visibility},{yes_visibility},'visibility_warning');\
 if(asked)return asked;{tail}\
 if(location.pathname.indexOf({response_page})===0||seen({questionnaire}))return {{code:'questionnaire'}};\
-if(q({success}))return {{code:{done}}};\
+if(q({success}))return {{code:'sent'}};\
 if(seen({error}))return {{code:'hh_error'}};\
 return {{code:seen({popup})?{open}:'waiting'}};",
         response_page = literal(HH_RESPONSE_PAGE),
@@ -158,20 +170,21 @@ return {{code:seen({popup})?{open}:'waiting'}};",
         yes_visibility = agreed.visibility,
         popup = literal(HH_APPLY_POPUP),
         open = literal(open_code),
-        done = literal(success_code),
     ))
 }
 
 /// hh.ru either opens the response pop-up or, for a vacancy with a
-/// questionnaire, takes the candidate to its own response page.
+/// questionnaire, takes the candidate to its own response page. Sometimes it takes
+/// the response at the first press, with no form: `open_script` presses only while the
+/// page shows no response, so one that appears afterwards is ours.
 pub fn popup_script(agreed: Agreed) -> String {
-    surface_script("popup", "already_applied", agreed, "")
+    surface_script("popup", agreed, "")
 }
 
 /// Submit is pressed once per response: after it hh.ru may already have taken the response.
 /// After the submit: an open pop-up still means "waiting", a success means `sent`.
 pub fn result_script(agreed: Agreed) -> String {
-    surface_script("waiting", "sent", agreed, "")
+    surface_script("waiting", agreed, "")
 }
 
 /// After the submit on hh.ru's own response page, where the form itself is the questionnaire.
@@ -182,7 +195,7 @@ if(location.pathname.indexOf({page})===0)return {{code:'waiting'}};",
         error = literal(HH_PAGE_ERROR),
         page = literal(HH_RESPONSE_PAGE),
     );
-    surface_script("waiting", "sent", agreed, &tail)
+    surface_script("waiting", agreed, &tail)
 }
 
 /// B708: read-only look at the open page after an unsuccessful response: did the

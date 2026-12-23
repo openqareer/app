@@ -1,0 +1,200 @@
+{
+  "slug": "key-account-manager",
+  "label": "Key Account Manager",
+  "questions": [
+    {
+      "id": "account-plan",
+      "kind": "professional",
+      "question": "¿Cómo preparas el plan de una cuenta clave?",
+      "checks": "Si gestionas al cliente con estrategia y no solo respondes a pedidos.",
+      "strong": "«Empiezo por la foto del cliente: sus objetivos del año, cómo compra, quién decide, nuestra cuota en sus compras y la competencia. Después fijo objetivos anuales: subir la cuota del 22 al 35 %, dos líneas nuevas y un contrato a 24 meses. Cada objetivo tiene pasos, plazos y responsables internos. Cada trimestre reviso y actualizo el plan».",
+      "weak": "«Recibo pedidos, los tramito y mantengo contento al cliente».",
+      "topic": "plan de cuentas clave"
+    },
+    {
+      "id": "segmentation",
+      "kind": "professional",
+      "question": "¿Cómo decides qué clientes de tu cartera son de verdad estratégicos?",
+      "checks": "Si priorizas por aportación al beneficio y no por quién más reclama.",
+      "strong": "«Miro tres cosas: volumen de compra, margen y potencial de crecimiento. Los que suman el 80 % de la facturación son clave, pero además marco algunos en crecimiento que conviene desarrollar ya. Cada seis meses reviso la lista: unos pasan a atención estándar y otros suben. El tiempo lo reparto en consecuencia: visitas y plan para los clave, seguimiento estándar para el resto».",
+      "topic": "segmentación y priorización de clientes"
+    },
+    {
+      "id": "negotiations",
+      "kind": "professional",
+      "question": "¿Cómo preparas la negociación de un contrato anual con un gran cliente?",
+      "checks": "Si sabes negociar y no solo ceder.",
+      "strong": "«Defino de antemano tres cosas: qué quiero, qué puedo ceder y dónde está mi límite. Reúno datos del cliente: volúmenes, evolución, competidores y condiciones actuales. Acuerdo dentro los límites de descuento y plazos de pago. En la reunión primero averiguo sus prioridades y luego propongo un paquete, no concesiones sueltas: volumen a cambio de precio, pago anticipado a cambio de condiciones».",
+      "weak": "«Veo qué pide el cliente e intento no perderlo».",
+      "topic": "negociación y contratos"
+    },
+    {
+      "id": "growth",
+      "kind": "professional",
+      "question": "¿Cómo haces crecer la facturación de una cuenta que ya te compra lo principal?",
+      "checks": "Si encuentras nuevas vías de crecimiento dentro del cliente.",
+      "strong": "«Busco qué compra el cliente a otros y por qué. Miro el mapa de sus áreas: dónde estamos y dónde no. Ante la dirección de un área nueva presento un caso de un área vecina. El año pasado metí al cliente en dos líneas más y la facturación creció un 27 % sin que bajara el margen».",
+      "topic": "crecimiento de la cuenta"
+    },
+    {
+      "id": "discount",
+      "kind": "professional",
+      "question": "El cliente exige un 15 % de descuento o se va a la competencia. ¿Qué haces?",
+      "checks": "Si proteges el margen y distingues un farol de una amenaza real.",
+      "strong": "«Primero compruebo si de verdad hay una propuesta de la competencia y comparo condiciones: plazos, servicio y garantías. Calculo cuánto perdemos con el descuento y cuánto si se va. No lo doy sin más: propongo un intercambio por volumen, duración del contrato o condiciones de pago. Si realmente se va y la cuenta es rentable, implico a mi responsable y busco una solución que siga dando beneficio».",
+      "weak": "«Doy el descuento porque el cliente es importante».",
+      "topic": "margen y precios"
+    },
+    {
+      "id": "stakeholders",
+      "kind": "professional",
+      "question": "¿Con quién construyes relación dentro de la empresa cliente y para qué?",
+      "checks": "Si creas vínculos en varios niveles para no depender de una persona.",
+      "strong": "«En tres niveles: compras, quienes usan el producto y la dirección que toma las decisiones estratégicas. Cada uno tiene su interés: a compras le importan precio y condiciones; a los usuarios, calidad y entrega; a la dirección, el resultado del negocio. Llevo un mapa de contactos y cada trimestre reviso los huecos. Si un contacto se va, tenemos a quién llamar».",
+      "topic": "relaciones a varios niveles"
+    },
+    {
+      "id": "lost-key-client",
+      "kind": "experience",
+      "question": "Háblame de una cuenta clave que perdiste o estuviste a punto de perder",
+      "checks": "Honestidad y capacidad de analizar causas y sacar conclusiones.",
+      "strong": "«Una cadena que suponía el 12 % de mi facturación empezó a pasar compras a un competidor. Entendí que no llegábamos con los envíos en las semanas pico y no avisábamos. Pacté con logística un calendario y un responsable fijo, y enviaba al cliente un estado semanal. El volumen se recuperó en un trimestre y me quedó la lección: detectar el problema antes de que el cliente se queje»."
+    },
+    {
+      "id": "cross-functional",
+      "kind": "professional",
+      "question": "¿Cómo consigues que logística, producción y finanzas cumplan lo prometido al cliente?",
+      "checks": "Si sabes liderar dentro de la empresa sin autoridad formal.",
+      "strong": "«Antes de prometer confirmo plazos y volúmenes con producción y logística, no prometo a ojo. Con finanzas hablo de antemano de aplazamientos y límites. Una vez por semana hago una reunión corta con los equipos internos sobre los pedidos grandes. Cuando hace falta una decisión urgente, muestro lo que está en juego: importe y duración del contrato».",
+      "topic": "coordinación con áreas internas"
+    },
+    {
+      "id": "receivables",
+      "kind": "professional",
+      "question": "¿Cómo gestionas los cobros pendientes de tus clientes?",
+      "checks": "Si entiendes que la venta termina cuando se cobra.",
+      "strong": "«Cada semana reviso el informe de vencidos y marco a los clientes con pagos retrasados más de cinco días. Llamo antes de que el tema llegue a finanzas y averiguo la causa: documentación, presupuesto o una disconformidad. Con los casos problemáticos pacto un calendario de pagos y limito envíos. La morosidad de mi cartera es inferior al 3 % de la facturación».",
+      "topic": "cuentas por cobrar"
+    },
+    {
+      "id": "tenders",
+      "kind": "professional",
+      "question": "¿Cómo participas en licitaciones y solicitudes de propuesta de grandes clientes?",
+      "checks": "Si sabes ganar compras formales y no solo mandar un precio.",
+      "strong": "«Si sé de la licitación con tiempo, intento influir en el pliego: me reúno con el cliente y averiguo los criterios. La propuesta la adapto a los criterios de evaluación, no a nuestro paquete estándar. Todas llevan precio, plazo, garantías y referencias. De las diez últimas gané cuatro, y en las demás pedí feedback y corregí el enfoque».",
+      "topic": "licitaciones y solicitudes de propuesta"
+    },
+    {
+      "id": "forecast",
+      "kind": "professional",
+      "question": "¿Cómo haces la previsión trimestral de ventas de tu cartera?",
+      "checks": "Si tu resultado es previsible para tu responsable y para finanzas.",
+      "strong": "«Para cada cliente tomo el histórico anual de pedidos, la estacionalidad, los proyectos conocidos y los riesgos. Armo tres escenarios: base, optimista y prudente. Cada mes comparo plan y real, explico desviaciones y ajusto acciones. En el último año mi previsión trimestral no se desvió más de un 7 %».",
+      "topic": "previsión y plan de ventas"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "¿Qué ingresos esperas y qué opinas de un variable ligado a la facturación de los clientes?",
+      "checks": "Si tus expectativas son realistas y entiendes el esquema de incentivos.",
+      "strong": "«En un puesto con cartera de clientes me importa un fijo y un variable que dependa del beneficio, no solo del volumen. Doy un rango apoyado en los rangos publicados para mi nivel y en mis resultados: facturación de la cartera y crecimiento de los dos últimos años. Pido ver cómo evolucionó la cartera de la persona anterior para valorar si el objetivo es realista».",
+      "weak": "«Quiero lo que ganaba, más lo que me quieran añadir»."
+    },
+    {
+      "id": "why-kam",
+      "kind": "motivation",
+      "question": "¿Por qué quieres llevar cuentas clave en lugar de captar clientes nuevos?",
+      "checks": "Si entiendes las particularidades del puesto y te encaja la relación a largo plazo.",
+      "strong": "«Me interesa responder de una cartera grande durante varios años y ver cómo crece la relación. Hice captación tres años y sé lo que cuesta un cliente, por eso valoro retenerlo. En las cuentas clave me atraen más la estrategia y las negociaciones complejas con varias personas que el volumen de ventas nuevas».",
+      "weak": "«Quiero un trabajo tranquilo con clientes ya hechos»."
+    },
+    {
+      "id": "biggest-deal",
+      "kind": "experience",
+      "question": "Háblame del contrato más grande que hayas firmado o renovado",
+      "checks": "Nivel de responsabilidad y tu papel real.",
+      "strong": "«Un contrato anual con una cadena nacional por 2 millones de dólares. La negociación duró cuatro meses, con compras, legal y la dirección comercial del cliente. Mantuve el precio aceptando un aplazamiento de pago con límite y un contrato a dos años. Mi parte: los cálculos, la aprobación interna y la conducción de las reuniones»."
+    },
+    {
+      "id": "conflict-client",
+      "kind": "experience",
+      "question": "Cuéntame un conflicto con un cliente y cómo lo resolviste",
+      "checks": "Capacidad de mantener la relación bajo presión.",
+      "strong": "«Un cliente recibió un lote defectuoso y exigió compensación y rescindir el contrato. Fui a su almacén ese mismo día, revisé el lote con su técnico y acordamos la reposición en tres días y un descuento en el siguiente. Evitamos la rescisión y después cambiamos nuestro control de calidad para que los defectos no llegaran al cliente»."
+    },
+    {
+      "id": "crm",
+      "kind": "professional",
+      "question": "¿En qué sistemas registras a tus clientes y cómo informas a tu responsable?",
+      "checks": "Disciplina de registro y capacidad de mostrar datos.",
+      "strong": "«He trabajado con Salesforce, HubSpot y SAP. Cada reunión y compromiso queda en el CRM el mismo día. Los lunes envío un informe breve: facturación frente al plan, cambios en cada cuenta clave, riesgos y lo que necesito de la dirección. Cualquiera del equipo puede abrir la ficha y entender qué pasa».",
+      "topic": "CRM y registro de clientes"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "¿Por qué quieres trabajar con nuestras cuentas clave?",
+      "checks": "Si entiendes el mercado y los clientes de la empresa.",
+      "strong": "«Suministran equipamiento a cadenas nacionales y yo llevo siete años con clientes de cadenas en una categoría cercana. Sé cómo compran y con qué plazos, así que puedo entrar enseguida en lo operativo. Me interesa que vayan a lanzar una línea nueva y quiero participar en su introducción en los clientes»."
+    },
+    {
+      "id": "new-contact",
+      "kind": "experience",
+      "question": "¿Cómo asumiste la cartera de cuentas clave de quien te precedió?",
+      "checks": "Si entras rápido en relaciones ajenas sin perder la confianza.",
+      "strong": "«En las dos primeras semanas estudié el historial de cada cliente: contratos, temas abiertos y envíos. La persona anterior y mi responsable me presentaron. En las reuniones no prometí cambios: pregunté qué funcionaba y qué no. A los 30 días presenté un plan por cliente y tres riesgos detectados. En el primer año no se fue ningún cliente»."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "¿Qué determina ante todo que un cliente sea clave?",
+      "options": [
+        "Su aportación a ingresos y beneficio, y su potencial de crecimiento",
+        "Que sea quien más exige atención",
+        "Que lleve mucho tiempo con nosotros"
+      ],
+      "correct": 0,
+      "explain": "Una cuenta clave aporta una parte relevante de ingresos o beneficio, o tiene potencial. La antigüedad y la insistencia no dicen nada."
+    },
+    {
+      "question": "El cliente pide descuento y amenaza con irse. ¿Cuál es la mejor primera reacción?",
+      "options": [
+        "Aceptar de inmediato para conservar la facturación",
+        "Comprobar si hay una propuesta real de la competencia y ofrecer un intercambio por volumen o plazo",
+        "Negarse y confiar en su lealtad"
+      ],
+      "correct": 1,
+      "explain": "Primero hay que saber si la amenaza es cierta, y negociar con intercambios, no con concesiones unilaterales."
+    },
+    {
+      "question": "¿Por qué importa tener contactos en varios niveles del cliente?",
+      "options": [
+        "Para recibir más invitaciones a eventos",
+        "Para que el cambio o la salida de una persona no rompa la relación",
+        "Para saltarse a compras"
+      ],
+      "correct": 1,
+      "explain": "Si solo conoces a una persona, su marcha o un cambio de prioridades puede frenar la colaboración."
+    },
+    {
+      "question": "¿Qué hace un buen gestor ante un pago vencido de una cuenta clave?",
+      "options": [
+        "Esperar a que el cliente pague por su cuenta",
+        "Cortar todos los suministros sin hablar",
+        "Averiguar la causa, pactar un calendario de pagos y controlar los envíos"
+      ],
+      "correct": 2,
+      "explain": "El retraso puede deberse a documentación, presupuesto o una disputa. Hablar y fijar un calendario protege la relación y el dinero."
+    },
+    {
+      "question": "¿Cuál es la mejor forma de responder a una pregunta sobre resultados?",
+      "options": [
+        "Siempre he cumplido el objetivo",
+        "La cartera de 12 clientes creció un 22 % en un año, con morosidad inferior al 3 % y sin perder ninguna cuenta clave",
+        "Tengo buena relación con todos los clientes"
+      ],
+      "correct": 1,
+      "explain": "Las cifras de crecimiento, morosidad y retención muestran cómo gestionas la cartera. Las afirmaciones generales no se pueden verificar."
+    }
+  ]
+}

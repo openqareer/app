@@ -8,7 +8,7 @@ import { companyLookupKey } from '../../../vacancies/vacancyScreenCollections';
 import { Icon, InfoTip } from '../../kit';
 import type { MoneyCurrency } from '../format';
 import { DetailRow } from './DetailRow';
-import { CURRENCY_OPTIONS } from './filterModel';
+import { currencyOptions } from './filterModel';
 import { useWideList } from './useWideList';
 import { SORT_COLUMNS, type SortKey, type SortState } from './sortModel';
 import { groupApplication, savedEntry } from '../cityChoice';
@@ -68,7 +68,7 @@ function CurrencySelect({ value, onChange }: CurrencyPick) {
         value={value}
         onChange={(event) => onChange(event.target.value as MoneyCurrency)}
       >
-        {CURRENCY_OPTIONS.map((option) => (
+        {currencyOptions(value).map((option) => (
           <option key={option.code} value={option.code}>
             {option.code === 'ORIG' ? option.label.toLowerCase() : option.label}
           </option>

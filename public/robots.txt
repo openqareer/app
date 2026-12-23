@@ -8,6 +8,12 @@ Disallow: /login
 Disallow: /signup
 Disallow: /reset-password
 Disallow: /verify-email
+# Catalog in other languages: cards and list continuations
+Disallow: /*/vacancies/job/
+Disallow: /*/vacancies*?from=
+Disallow: /*/vacancies*&from=
+Disallow: /*/vacancies*?after=
+Disallow: /*/vacancies*&after=
 
 User-agent: Yandex
 Allow: /
@@ -19,6 +25,12 @@ Disallow: /login
 Disallow: /signup
 Disallow: /reset-password
 Disallow: /verify-email
+# Catalog in other languages: cards and list continuations
+Disallow: /*/vacancies/job/
+Disallow: /*/vacancies*?from=
+Disallow: /*/vacancies*&from=
+Disallow: /*/vacancies*?after=
+Disallow: /*/vacancies*&after=
 Clean-param: plan /signup
 
 # AI answer engines: same rules, named explicitly. Summary: /llms.txt
@@ -42,6 +54,12 @@ Disallow: /login
 Disallow: /signup
 Disallow: /reset-password
 Disallow: /verify-email
+# Catalog in other languages: cards and list continuations
+Disallow: /*/vacancies/job/
+Disallow: /*/vacancies*?from=
+Disallow: /*/vacancies*&from=
+Disallow: /*/vacancies*?after=
+Disallow: /*/vacancies*&after=
 
 # Same rules, plus one: it walked the catalog's continuation links, 573 009 requests in two days
 User-agent: ClaudeBot
@@ -54,6 +72,12 @@ Disallow: /login
 Disallow: /signup
 Disallow: /reset-password
 Disallow: /verify-email
+# Catalog in other languages: cards and list continuations
+Disallow: /*/vacancies/job/
+Disallow: /*/vacancies*?from=
+Disallow: /*/vacancies*&from=
+Disallow: /*/vacancies*?after=
+Disallow: /*/vacancies*&after=
 Disallow: /*?after=
 Disallow: /*&after=
 

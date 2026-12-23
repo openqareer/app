@@ -89,6 +89,10 @@ export function extractAtsLink(text?: string): string | null {
   return normalizeUrl(match[1]!);
 }
 
+/** Слова названия, как они лежат в ключах `title_token`: по ним ищет и каталог. */
+export const titleSearchTokens = (title: string): string[] =>
+  Array.from(tokenize(normalizeRoleTitle(title)));
+
 function tokenize(text: string): Set<string> {
   const words = normalizeTextForComparison(text)
     .split(/\s+/)

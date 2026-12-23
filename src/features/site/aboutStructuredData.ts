@@ -11,8 +11,8 @@ import {
   AUTHOR_PAGE_PATH,
 } from '../../../shared/author';
 import {
-  ABOUT_DESCRIPTION,
-  ABOUT_FAQ_ITEMS,
+  aboutDescription,
+  aboutFaqItems,
   AUTHOR_DESCRIPTION,
   type AboutFaqItem,
 } from './aboutContent';
@@ -50,7 +50,7 @@ function faqPage(): Node {
     '@type': 'FAQPage',
     '@id': `${SITE_ORIGIN}${ABOUT_PATH}#faq`,
     inLanguage: 'ru-RU',
-    mainEntity: ABOUT_FAQ_ITEMS.map((item) => ({
+    mainEntity: aboutFaqItems().map((item) => ({
       '@type': 'Question',
       name: item.question,
       acceptedAnswer: { '@type': 'Answer', text: faqAnswerText(item) },
@@ -67,7 +67,7 @@ export function aboutStructuredData(): Node {
         '@id': `${SITE_ORIGIN}${ABOUT_PATH}#webpage`,
         url: `${SITE_ORIGIN}${ABOUT_PATH}`,
         name: 'О проекте OpenQareer',
-        description: ABOUT_DESCRIPTION,
+        description: aboutDescription(),
         inLanguage: 'ru-RU',
         isPartOf: { '@id': WEBSITE_ID },
         about: { '@id': ORG_ID },

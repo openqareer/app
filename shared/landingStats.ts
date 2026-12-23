@@ -28,6 +28,8 @@ export interface LandingFeedRow {
   readonly meta: string;
   /** Path of the public card, `/vacancies/job/<slug>`. */
   readonly href: string;
+  /** B874: сумма и период, уже записанные сервером на языке страницы. */
+  readonly short?: ShortSalary;
 }
 
 /**
@@ -44,9 +46,6 @@ export interface LandingIntlRow {
   readonly area: string;
   readonly href: string;
 }
-
-/** B926: место ленты в переведённой главной; сервер подставляет на него карточку. */
-export const LOCALIZED_FEED_SLOT = '<div data-oq-feed=""></div>';
 
 /** B648: the reach the feed's head shows instead of the aggregators. */
 export interface LandingReach {
@@ -71,6 +70,8 @@ export interface LandingStats {
   readonly feedIntl?: readonly LandingIntlRow[];
   /** Absent until the next reading; the snapshot's reach is shown meanwhile. */
   readonly reach?: LandingReach;
+  /** B874: лента на языке страницы; русских примеров в запас у неё нет. */
+  readonly localized?: boolean;
 }
 
 export const LANDING_VACANCY_ROWS = 7;
@@ -150,14 +151,6 @@ export const LANDING_TOKENS = {
 
 export const LANDING_REACH_CHIPS = 3;
 
-function plural(value: number, one: string, few: string, many: string): string {
-  const mod10 = value % 10;
-  const mod100 = value % 100;
-  if (mod10 === 1 && mod100 !== 11) return one;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
-  return many;
-}
-
 /** True when the stats carry a live reading of the catalog (zero: nothing was read yet). */
 export function hasLiveCount(stats: LandingStats): boolean {
   return stats.activeCount > 0;
@@ -165,7 +158,7 @@ export function hasLiveCount(stats: LandingStats): boolean {
 
 /** The bold head of the count line: the number, or the same line without one. */
 export function landingCountHead(stats: LandingStats): string {
-  return hasLiveCount(stats) ? formatVacancyCount(stats.activeCount) : 'Вакансии';
+  return hasLiveCount(stats) ? formatVacancyCount(stats.activeCount) : t('Вакансии');
 }
 
 /** B887: the words after the bold head of the hero line: «вакансий в каталоге», or the line without a number. */
@@ -175,9 +168,16 @@ export function landingCountWord(stats: LandingStats): string {
 
 /** The rest of the count line after the bold head. */
 export function landingCountRest(stats: LandingStats): string {
-  if (!hasLiveCount(stats)) return ' с сайтов работодателей';
+  if (!hasLiveCount(stats)) return ` ${t('с сайтов работодателей')}`;
   const companies = landingReachChips(stats)[0];
-  return companies ? ` активных вакансий · ${companies}` : ' активных вакансий';
+  const words = ` ${t('активных вакансий')}`;
+  return companies ? `${words} · ${companies}` : words;
+}
+
+function companiesWord(count: number): string {
+  return t('{count, plural, one {компания} few {компании} many {компаний} other {компании}}', {
+    count,
+  });
 }
 
 /** «67 726 компаний», «13 514 источников», «+5 976 за сутки»: B890, the same exact format as the vacancy count. */
@@ -185,9 +185,9 @@ export function landingReachChips(stats: LandingStats): readonly string[] {
   const reach = stats.reach;
   if (!reach) return [];
   return [
-    `${formatVacancyCount(reach.companies)} ${plural(reach.companies, 'компания', 'компании', 'компаний')}`,
+    `${formatVacancyCount(reach.companies)} ${companiesWord(reach.companies)}`,
     `${formatVacancyCount(reach.sources)} ${sourcesWord(reach.sources)}`,
-    `+${formatVacancyCount(reach.newToday)} за сутки`,
+    `+${formatVacancyCount(reach.newToday)} ${t('за сутки')}`,
   ];
 }
 
@@ -331,6 +331,7 @@ export function fullSalary(label: string): string {
 
 /** Catalog rows for the feed; before the first reading, the salaried rows with a link to the catalog. */
 export function landingFeed(stats: LandingStats): readonly LandingFeedRow[] {
+  if (stats.localized) return stats.feed ?? [];
   if (stats.feed && stats.feed.length >= LANDING_FEED_SHOWN) return stats.feed;
   return stats.vacancies.map((row) => ({
     title: row.title,
@@ -431,7 +432,7 @@ export function applyLandingStats(html: string, stats: LandingStats): string {
   const feed = landingFeed(stats);
   for (let index = 0; index < LANDING_FEED_SHOWN; index += 1) {
     const row = feed[index];
-    const short = shortSalary(row?.salary ?? '');
+    const short = row?.short ?? shortSalary(row?.salary ?? '');
     out = out
       .split(LANDING_TOKENS.feedAmount(index))
       .join(escapeHtml(short.amount))

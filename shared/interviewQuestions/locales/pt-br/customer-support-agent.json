@@ -1,0 +1,195 @@
+{
+  "slug": "customer-support-agent",
+  "label": "Atendente de Suporte ao Cliente",
+  "questions": [
+    {
+      "id": "angry-customer",
+      "kind": "professional",
+      "question": "Um cliente escreve de forma grosseira e exige reembolso. Como você responde?",
+      "checks": "Se você mantém a calma e resolve o problema em vez de discutir.",
+      "strong": "“Reconheço o problema e peço desculpas pelo transtorno, confirmo os dados do pedido e digo o que vou fazer e até quando. Se o reembolso é devido pelas regras, faço na hora. Se não é, explico o porquê e ofereço o que dá para fazer.”",
+      "weak": "“Digo que, pelas regras, não é possível reembolsar.”",
+      "topic": "tratamento de reclamações"
+    },
+    {
+      "id": "unknown-answer",
+      "kind": "professional",
+      "question": "O que você faz quando não sabe responder à pergunta do cliente?",
+      "checks": "Se você não inventa respostas e sabe usar a base de conhecimento.",
+      "strong": "“Procuro na base de conhecimento e pergunto aos colegas. Se a resposta depende de outra área, digo ao cliente quando vou retornar e retorno, mesmo que ainda não tenha a resposta. Depois, sugiro incluir o que descobri na base.”",
+      "topic": "base de conhecimento"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Por quais indicadores seu trabalho era avaliado?",
+      "checks": "Se você conhece as métricas de suporte e os seus resultados.",
+      "strong": "“Tempo de primeira resposta, resolução no primeiro contato e nota do cliente depois do atendimento. Eu tinha 92% de avaliações positivas, com meta de 85%, e tempo médio de primeira resposta no chat de dois minutos.”",
+      "topic": "métricas de atendimento"
+    },
+    {
+      "id": "channels",
+      "kind": "professional",
+      "question": "Em quais canais e sistemas você já atendeu?",
+      "checks": "Se você aguenta o volume em vários canais.",
+      "strong": "“Chat, e-mail e telefone, com até cinco chats ao mesmo tempo. Usei Zendesk e Movidesk, além do CRM para o histórico do cliente. Uso respostas prontas, mas sempre adapto para a pessoa.”",
+      "topic": "canais e sistemas"
+    },
+    {
+      "id": "best-case",
+      "kind": "experience",
+      "question": "Conte sobre uma vez em que você ajudou um cliente além do que ele esperava",
+      "checks": "Se você pensa no resultado para o cliente e não em fechar o chamado.",
+      "strong": "“Um cliente não conseguia pagar um pedido na véspera de um feriado. Descobrimos que o banco estava recusando o cartão por causa do limite. Sugeri fechar o pedido por outra forma de pagamento e avisei o estoque. O pedido chegou a tempo, o cliente deixou uma avaliação e voltou a comprar duas vezes.”"
+    },
+    {
+      "id": "escalation",
+      "kind": "professional",
+      "question": "Quando você encaminha um chamado para o segundo nível ou para a liderança?",
+      "checks": "Se você conhece os limites da sua alçada.",
+      "strong": "“Quando a solução está fora da minha alçada: erro técnico, compensação acima do limite, ameaça de reclamação no Procon. Encaminho com a descrição completa, para o cliente não precisar repetir tudo, e informo o prazo de resposta.”",
+      "topic": "escalonamento"
+    },
+    {
+      "id": "repeated-issue",
+      "kind": "experience",
+      "question": "Você percebe que muitos clientes estão reclamando do mesmo problema. O que faz?",
+      "checks": "Se você leva o feedback para dentro da empresa.",
+      "strong": "“Em uma semana, chegaram 40 chamados sobre um erro de entrega em uma região, e passei o caso à liderança com exemplos. O problema foi corrigido e os chamados sobre ele caíram pela metade.”"
+    },
+    {
+      "id": "stress",
+      "kind": "professional",
+      "question": "Como você lida com alto volume e conversas desagradáveis?",
+      "checks": "Se você aguenta o ritmo sem perder qualidade.",
+      "strong": "“Atendo por prioridade e prazo, não por ordem de chegada. Depois de uma conversa pesada, faço uma pausa curta. O que me ajuda é separar a reclamação sobre a empresa de algo pessoal contra mim.”",
+      "topic": "inteligência emocional"
+    },
+    {
+      "id": "why-support",
+      "kind": "motivation",
+      "question": "Por que você quer trabalhar no nosso suporte?",
+      "checks": "Se você entende o produto e os clientes da empresa.",
+      "strong": "“Uso o serviço de vocês e conheço as dúvidas que os clientes costumam ter. Gosto de resolver problemas das pessoas, e aqui o suporte influencia o produto, que é o que quero fazer daqui para a frente.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Qual é a sua pretensão salarial?",
+      "checks": "Se você conhece o mercado e cabe no orçamento.",
+      "strong": "Dê uma faixa apoiada nas faixas publicadas e na sua escala: turnos, trabalho noturno e idiomas costumam pagar mais."
+    },
+    {
+      "id": "languages",
+      "kind": "professional",
+      "question": "Você consegue atender por escrito em inglês?",
+      "checks": "Se o seu nível de idioma é suficiente para atender clientes.",
+      "strong": "“Sim, há seis meses respondo clientes da Europa em inglês por chat e e-mail. Em textos jurídicos mais complexos, confiro com os modelos da empresa.”",
+      "topic": "idiomas"
+    },
+    {
+      "id": "tone",
+      "kind": "professional",
+      "question": "Como você escreve uma resposta para o cliente entender de primeira?",
+      "checks": "Se você sabe escrever de forma simples e direta.",
+      "strong": "“Parágrafos curtos, passos em ordem, sem jargão interno. No fim, o que acontece a seguir e até quando.”",
+      "topic": "comunicação escrita"
+    },
+    {
+      "id": "tech",
+      "kind": "professional",
+      "question": "Como você investiga um problema técnico de um cliente?",
+      "checks": "Se você sabe levantar os dados para o time de desenvolvimento.",
+      "strong": "“Confirmo aparelho, navegador, passos e horário e peço uma captura de tela. Tento reproduzir o problema e só então abro o ticket com a descrição completa.”",
+      "topic": "suporte técnico"
+    },
+    {
+      "id": "sales",
+      "kind": "professional",
+      "question": "Você oferece serviços adicionais aos clientes?",
+      "checks": "Se você enxerga a chance de ajudar a empresa e o cliente ao mesmo tempo.",
+      "strong": "“Só quando resolve um problema do cliente. Por exemplo, para quem paga frete com frequência, sugiro a assinatura com frete grátis: ele economiza e ninguém reclama de insistência.”",
+      "topic": "vendas no atendimento"
+    },
+    {
+      "id": "knowledge-base",
+      "kind": "professional",
+      "question": "Como você trabalha com a base de conhecimento?",
+      "checks": "Se você ajuda o time, e não só a si.",
+      "strong": "“Respondo com base nos artigos e, se não existe um ou se está desatualizado, escrevo ou corrijo e envio para revisão. Em um trimestre, incluí 20 artigos, e as dúvidas repetidas sobre esses temas diminuíram.”"
+    },
+    {
+      "id": "refund",
+      "kind": "professional",
+      "question": "O cliente pede um reembolso fora das regras. O que você faz?",
+      "checks": "Se você cumpre as regras e ainda assim busca uma solução para o cliente.",
+      "strong": "“Explico o que é possível pelas regras e ofereço o que posso: troca, desconto ou encaminhamento à liderança com meu comentário. Informo um prazo de resposta e cumpro.”"
+    },
+    {
+      "id": "feedback",
+      "kind": "experience",
+      "question": "Conte como você recebeu uma crítica da sua liderança",
+      "checks": "Se você aceita feedback e muda a partir dele.",
+      "strong": "“Minha liderança apontou que minhas respostas eram longas demais. Reescrevi os modelos de forma mais curta e, em um mês, a nota dos clientes subiu de 4,5 para 4,8.”"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Onde você se vê daqui a dois anos?",
+      "checks": "Se o seu plano combina com as possibilidades da empresa.",
+      "strong": "“Quero chegar a um nível sênior e treinar quem está começando. O time de vocês está crescendo e existe o papel de mentor, o que combina comigo.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "O cliente escreve de forma grosseira. Qual é o seu primeiro passo?",
+      "options": [
+        "Pedir que escreva com educação",
+        "Reconhecer o problema, confirmar os detalhes e informar o prazo de solução",
+        "Passar para a liderança"
+      ],
+      "correct": 1,
+      "explain": "Para o cliente, importa ser ouvido e ver o problema sendo resolvido."
+    },
+    {
+      "question": "Você não sabe a resposta. O que dizer ao cliente?",
+      "options": [
+        "Provavelmente é isso mesmo",
+        "Vou confirmar com o time e retorno até as 15:00",
+        "Isso não é comigo"
+      ],
+      "correct": 1,
+      "explain": "Um prazo honesto é melhor que uma resposta inventada."
+    },
+    {
+      "question": "“Fale sobre seus resultados.”",
+      "options": [
+        "92% de avaliações positivas, com meta de 85%, e primeira resposta no chat em dois minutos",
+        "Sempre respondo com educação",
+        "Nunca recebi reclamação"
+      ],
+      "correct": 0,
+      "explain": "Métricas de atendimento mostram a qualidade do trabalho melhor que frases genéricas."
+    },
+    {
+      "question": "Muitos clientes estão reclamando do mesmo erro. O que fazer?",
+      "options": [
+        "Responder cada um com um modelo",
+        "Reunir exemplos e levar à liderança para o problema ser corrigido",
+        "Nada, isso não é tarefa do suporte"
+      ],
+      "correct": 1,
+      "explain": "O suporte é uma fonte de feedback para a empresa inteira."
+    },
+    {
+      "question": "“Por que você quer trabalhar no suporte?”",
+      "options": [
+        "É um trabalho fácil",
+        "Gosto de resolver problemas das pessoas, e aqui o suporte influencia o produto",
+        "Não apareceu outra oportunidade"
+      ],
+      "correct": 1,
+      "explain": "Motivação ligada ao resultado para o cliente e ao interesse pelo produto."
+    }
+  ]
+}

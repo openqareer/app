@@ -14,6 +14,8 @@ export async function sendCoachTurn(input: {
   /** Текст письма с экрана: только вместе с вакансией этого письма. */
   screenDraft?: string;
   isService?: boolean;
+  /** B930: экран показывает правки профиля одним пакетом, карточки фактов ему не нужны. */
+  profilePackage?: boolean;
   /** 29.10: the reply so far while it is written; `''` means start over. */
   onMessageText?: (text: string) => void;
   /** Cancels the stream only; the saved result is still read. */
@@ -34,6 +36,7 @@ export async function sendCoachTurn(input: {
         subject: input.subject,
         screenDraft: input.screenDraft,
         isService: input.isService,
+        profilePackage: input.profilePackage,
       }),
     });
     const data = await readDataObject<CoachResult & { status?: string }>(response);

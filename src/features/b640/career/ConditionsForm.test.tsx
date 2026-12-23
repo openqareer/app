@@ -9,6 +9,8 @@ vi.mock('../kit', async (original) => ({
   Link: ({ to, children }: { to: string; children: string }) => <a href={to}>{children}</a>,
 }));
 vi.mock('./conditionFacets', () => ({ useConditionFacets: () => undefined }));
+const hh = vi.hoisted(() => ({ offered: true }));
+vi.mock('../profile/hhOffer', () => ({ useHhOffered: () => hh.offered }));
 
 let view: Mounted | null = null;
 afterEach(() => view?.unmount());
@@ -66,5 +68,38 @@ describe('ConditionsForm на 390', () => {
       geography: { selected: ['Москва'] },
       format: { office: false, hybrid: true, remote: true },
     });
+  });
+});
+
+describe('B845: «Где работать» там, где hh.ru не предлагают', () => {
+  afterEach(() => {
+    hh.offered = true;
+  });
+  const russian = (root: HTMLElement) =>
+    [...root.querySelectorAll('.cc-wt, .cc-wp .chip, .chips .chip')]
+      .map((node) => node.textContent ?? '')
+      .filter((text) => /В России|За рубежом|Из России/u.test(text));
+  const form = (selected: string[]) => {
+    hh.offered = false;
+    view = mount(
+      <ConditionsForm
+        value={{ ...VALUE, geography: { selected, isRelocationEnabled: false } }}
+        busy={false}
+        failed={false}
+        saved={false}
+        undoFailed={false}
+        onSave={vi.fn()}
+        onUndo={vi.fn()}
+      />,
+    );
+    return view.container;
+  };
+
+  it('Россию «своей страной» не называет', () => {
+    expect(russian(form([]))).toEqual([]);
+  });
+
+  it('уже выбранное оставляет, чтобы его можно было снять', () => {
+    expect(russian(form(['Москва']))).toContain('В России');
   });
 });

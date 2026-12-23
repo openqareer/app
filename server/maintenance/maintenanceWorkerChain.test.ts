@@ -20,6 +20,8 @@ const stats = (deferred: number) => ({
     pauseMs: 0,
     queueMs: 0,
     writeMs: 0,
+    writeBusyMs: 0,
+    handoffMs: 0,
     otherMs: 0,
     stalledMs: 0,
   },

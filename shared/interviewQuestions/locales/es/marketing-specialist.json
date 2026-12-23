@@ -1,0 +1,200 @@
+{
+  "slug": "marketing-specialist",
+  "label": "Especialista en Marketing",
+  "questions": [
+    {
+      "id": "marketing-plan",
+      "kind": "professional",
+      "question": "¿Cómo preparas el plan y el presupuesto de marketing de un trimestre o un año?",
+      "checks": "Si construyes el plan desde el objetivo del negocio y los datos o enumeras canales.",
+      "strong": "«Empiezo por el objetivo de ventas: por ejemplo, 600 clientes nuevos al año con un ticket medio de 1000 USD. Con las conversiones del embudo calculo cuántos leads hacen falta y por qué canal. Reparto el presupuesto: 70 % en canales probados, 20 % en crecimiento y 10 % en pruebas. Cada mes comparo plan y real y muevo dinero de los canales donde el cliente sale más caro de lo previsto. El año pasado ese ajuste ahorró cerca del 15 % del presupuesto sin perder leads».",
+      "weak": "«Hago una lista de acciones: anuncios, redes y eventos».",
+      "topic": "plan y presupuesto de marketing"
+    },
+    {
+      "id": "channels",
+      "kind": "professional",
+      "question": "¿Qué canales de captación has gestionado personalmente y cuál dio mejor resultado?",
+      "checks": "Experiencia práctica, no conocer los nombres de los canales.",
+      "strong": "«Google Ads y SEM, SEO, email marketing, publicidad en comunidades y programas de afiliación. He llevado el SEM con un presupuesto de hasta 8000 USD al mes. El mejor coste por cliente lo dio el SEO: a los 8 meses el 30 % de las solicitudes llegaba por búsqueda con un coste un 40 % menor que el SEM, que siguió siendo necesario para lanzamientos rápidos».",
+      "topic": "canales de captación"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "¿Qué métricas sigues y cómo decides con ellas?",
+      "checks": "Si relacionas el marketing con los ingresos y no con la actividad.",
+      "strong": "«En el embudo: alcance, tráfico, conversión de cada etapa, CPL y CAC. En la parte económica: ROMI, LTV y periodo de recuperación. Si el CAC sube un 25 % en un mes, miro dónde ha caído la conversión, en la web, en los leads o en ventas, y no recorto todo el presupuesto. Para mi responsable preparo un único panel que muestra el camino del gasto a los ingresos».",
+      "topic": "métricas de marketing"
+    },
+    {
+      "id": "analytics",
+      "kind": "professional",
+      "question": "¿Qué herramientas de analítica usas y cómo configuras la medición de extremo a extremo?",
+      "checks": "Si puedes reunir los datos por tu cuenta o dependes del todo de un analista.",
+      "strong": "«Google Analytics 4, Looker Studio y Power BI para paneles, seguimiento de llamadas y CRM. He configurado objetivos y eventos, etiquetado UTM y el envío de datos al CRM. Detecté que se perdía el 18 % de los leads de anuncios por un formulario roto en móvil: al arreglarlo, la conversión de la web subió del 2,1 al 2,9 %».",
+      "topic": "analítica web"
+    },
+    {
+      "id": "seo",
+      "kind": "professional",
+      "question": "¿Cómo trabajas el SEO y el contenido para el tráfico de búsqueda?",
+      "checks": "Si entiendes cómo la búsqueda se convierte en clientes y no en visitas.",
+      "strong": "«Empiezo por la investigación de palabras clave: volumen, intención y competencia. Clasifico las búsquedas por etapa del embudo y trabajo primero las comerciales. Cada trimestre hago una auditoría técnica: velocidad, indexación y duplicados. En 10 meses el tráfico de búsqueda pasó de 4000 a 11.000 visitas mensuales y las solicitudes, de 40 a 105».",
+      "topic": "SEO y contenidos"
+    },
+    {
+      "id": "launch",
+      "kind": "professional",
+      "question": "Explica el lanzamiento de un producto o campaña desde la idea hasta el resultado",
+      "checks": "Si llevas el lanzamiento hasta las ventas y no solo hasta la publicación.",
+      "strong": "«Lanzamos un servicio nuevo para pequeñas empresas. Investigación: 12 entrevistas y análisis de 6 competidores, con un posicionamiento centrado en un solo problema. Preparamos una landing, tres creatividades, un envío a una base de 8000 direcciones y un guion de llamadas para ventas. Objetivo: 80 solicitudes en 6 semanas; conseguimos 97. El análisis mostró que el 30 % se perdía en el formulario y lo simplificamos».",
+      "weak": "«Lanzamos una campaña y conseguimos mucho alcance».",
+      "topic": "lanzamiento de productos y campañas"
+    },
+    {
+      "id": "positioning",
+      "kind": "professional",
+      "question": "¿Cómo defines el posicionamiento y el público objetivo?",
+      "checks": "Si te apoyas en investigación de clientes o en suposiciones.",
+      "strong": "«Entrevistas con 10 a 15 clientes, análisis de solicitudes, reseñas y motivos de rechazo, y segmentación por necesidades, no por edad. Saco 2 o 3 segmentos, escribo una propuesta de valor para cada uno y la pruebo con anuncios. En un producto resultó que quien compraba de verdad no era la dirección, sino la persona de administración: cambiamos los mensajes y la conversión a solicitud subió del 3 al 5 %».",
+      "topic": "posicionamiento y público objetivo"
+    },
+    {
+      "id": "sales-alignment",
+      "kind": "professional",
+      "question": "¿Cómo te coordinas con el equipo de ventas?",
+      "checks": "Si respondes de la calidad de los leads o das el trabajo por hecho al entregarlos.",
+      "strong": "«Acordamos juntos qué es un lead cualificado: presupuesto, plazo y rol. Cada semana vemos con ventas qué canales cierran. Descubrimos que el canal de socios cerraba un 3 % frente al 12 % de la búsqueda y revisamos las condiciones con los socios. Ventas ve en el CRM el origen de cada lead y yo veo el estado y el motivo de rechazo».",
+      "topic": "coordinación con ventas"
+    },
+    {
+      "id": "automation",
+      "kind": "professional",
+      "question": "¿Qué procesos de marketing has automatizado?",
+      "checks": "Si construyes sistemas que funcionan cada día sin ti.",
+      "strong": "«Configuré en el CRM y en la herramienta de email secuencias automáticas: una serie de bienvenida de 5 correos y un contacto tras 14 días sin actividad. Los leads de los formularios entran solos al CRM con origen y etiqueta, y comercial recibe un aviso en el chat. El tiempo de respuesta bajó de 3 horas a 15 minutos y la tasa de respuesta a los envíos subió del 2 al 5 %».",
+      "topic": "automatización de marketing"
+    },
+    {
+      "id": "ab-testing",
+      "kind": "professional",
+      "question": "¿Cómo validas hipótesis y haces tests A/B?",
+      "checks": "Si decides con datos y entiendes las limitaciones de las pruebas.",
+      "strong": "«Formulo la hipótesis, la métrica y el efecto mínimo, y calculo el tamaño de muestra para no parar antes de tiempo. Un ejemplo: el asunto “hasta un 30 % de descuento” frente a “una selección para tu negocio”. La segunda versión tuvo 4 puntos más de apertura y un 22 % más de clics. Con poco tráfico pruebo diferencias grandes y comparo por segmentos, no detalles mínimos».",
+      "topic": "experimentos e hipótesis"
+    },
+    {
+      "id": "wasted-budget",
+      "kind": "experience",
+      "question": "Háblame de una campaña que no se amortizó. ¿Qué hiciste?",
+      "checks": "Si reconoces un fracaso y paras el gasto a tiempo.",
+      "strong": "«Gastamos 3500 USD en banners y alcance para un lanzamiento y llegaron 9 solicitudes en lugar de 40. A las dos semanas paré la campaña y analicé audiencia y creatividades: el mensaje hablaba de la marca, no del problema del cliente. Pasé el resto del presupuesto a SEM y email y añadí un lead magnet. El siguiente lanzamiento dio 55 solicitudes con el mismo presupuesto»."
+    },
+    {
+      "id": "agency",
+      "kind": "professional",
+      "question": "¿Cómo trabajas con agencias y proveedores?",
+      "checks": "Si sabes encargar y evaluar el resultado sin desentenderte de la responsabilidad.",
+      "strong": "«Cada encargo lleva un brief con objetivo, métrica y límites, y al empezar pactamos los informes y los umbrales: si el CPL supera el plan en un 20 % dos semanas seguidas, analizamos la causa. Cada mes reviso los accesos a las cuentas y cuadro el gasto con lo facturado. De tres proveedores me quedé con dos, renegocié con el tercero y el coste por lead bajó en un trimestre de 24 a 16 USD».",
+      "topic": "agencias y proveedores"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "¿Qué salario esperas?",
+      "checks": "Si conoces el mercado y vinculas tu precio a resultados.",
+      "strong": "Una cifra o un rango estrecho apoyado en el mercado y en tu resultado: «a partir de X, dentro de los rangos publicados para mi nivel; en un año, el canal que llevaba pasó de 40 a 105 solicitudes al mes con un coste por lead un 25 % menor». Pregunta si hay bonus por resultados."
+    },
+    {
+      "id": "brand-pr",
+      "kind": "professional",
+      "question": "¿Qué has hecho en marca, relaciones públicas y eventos?",
+      "checks": "Si sabes trabajar la notoriedad y no solo el performance.",
+      "strong": "«Organicé tres eventos sectoriales de 120 a 200 asistentes, con un 11 % de asistentes convertidos en solicitudes. En relaciones públicas colocamos artículos de opinión experta en dos medios del sector: más menciones de la marca en búsquedas y 90 visitas mensuales a la web. Limito el presupuesto de marca al 15 % del total y el resto va a canales medibles».",
+      "topic": "marca, relaciones públicas y eventos"
+    },
+    {
+      "id": "content",
+      "kind": "professional",
+      "question": "¿Cómo organizas el contenido: web, redes, envíos y casos de éxito?",
+      "checks": "Si distingues el contenido que trae clientes del que se publica por publicar.",
+      "strong": "«Ordeno el contenido por etapa del embudo: utilidad para atraer, casos y comparativas para decidir, guías para retener. Los casos los saco de ventas: el mejor del año pasado cerró una venta de 15.000 USD. A cada publicación le asigno una acción objetivo y la reviso al mes. Lo que no da resultado lo reescribo o lo retiro».",
+      "topic": "contenidos y redes sociales"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "¿Por qué dejas tu empleo actual?",
+      "checks": "Si huyes de problemas que también tendrás aquí.",
+      "strong": "«El embudo está montado, las solicitudes pasaron de 40 a 105 al mes y el coste por cliente bajó un 25 %. La empresa no tiene más presupuesto ni objetivos de crecimiento, y quiero trabajar con más presupuesto y equipo». Sin criticar a tu responsable anterior.",
+      "weak": "«Pagan poco y no hay crecimiento»."
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "¿Por qué quieres trabajar en marketing con nosotros?",
+      "checks": "Si has estudiado el negocio y ves oportunidades de crecimiento.",
+      "strong": "«He estudiado su web y sus anuncios. El tráfico viene del SEM, casi no hay orgánico y no aparecen en búsquedas clave en las que sí están sus competidores. Empezaría con una auditoría de canales y palabras clave y en los tres primeros meses lanzaría 2 o 3 pruebas. Ya resolví algo parecido en mi empresa anterior: la búsqueda pasó del 8 al 30 % de las solicitudes»."
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "¿Dónde te ves dentro de tres años?",
+      "checks": "Si tu trayectoria encaja con las posibilidades del puesto.",
+      "strong": "«Dirigiendo marketing o crecimiento con un equipo de 4 o 5 personas. Ahora tienen una sola persona de marketing y los presupuestos suben, y me interesa montar los procesos: analítica, contenidos y coordinación con ventas. Estoy aprendiendo a gestionar presupuesto y a trabajar con producto»."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "«¿Cómo evalúas la eficacia del marketing?» ¿Qué respuesta es más sólida?",
+      "options": [
+        "Por el alcance y el número de clics",
+        "Por el embudo y la economía: coste por lead y por cliente, ROMI y recuperación; si sube el CAC, analizo dónde cayó la conversión",
+        "Por el número de acciones realizadas"
+      ],
+      "correct": 1,
+      "explain": "El alcance y los clics no dicen si la empresa gana dinero. El embudo y la economía muestran la aportación a ingresos y dónde corregir."
+    },
+    {
+      "question": "Una campaña ha gastado 3500 USD y ha traído 9 solicitudes en vez de 40. ¿Qué haces?",
+      "options": [
+        "Esperar al final de la campaña, quizá el efecto llegue más tarde",
+        "Pararla en dos semanas, buscar la causa en audiencia y mensaje, pasar el resto a canales probados y hacer una prueba con correcciones",
+        "Subir el presupuesto para tener más datos"
+      ],
+      "correct": 1,
+      "explain": "Parar pronto y analizar limita las pérdidas. Subir el presupuesto sin conocer la causa las multiplica."
+    },
+    {
+      "question": "«¿Cómo trabajas con el equipo de ventas?»",
+      "options": [
+        "Paso los leads y espero el informe de ventas cerradas",
+        "Trabajo por separado, tenemos tareas distintas",
+        "Acordamos qué es un lead cualificado, revisamos cada semana el cierre por canal, ventas ve el origen en el CRM y yo el motivo de rechazo"
+      ],
+      "correct": 2,
+      "explain": "Marketing responde de la calidad de los leads, no de la cantidad. Un indicador común y el feedback llevan el presupuesto a los canales que venden."
+    },
+    {
+      "question": "«¿Cómo compruebas una hipótesis?»",
+      "options": [
+        "Lanzo el cambio y miro si ha mejorado",
+        "Formulo hipótesis y métrica, calculo la muestra, no paro la prueba antes de tiempo y comparo por segmentos",
+        "Pregunto la opinión del equipo"
+      ],
+      "correct": 1,
+      "explain": "Sin métrica ni tamaño de muestra, las oscilaciones al azar parecen resultados. Fijarlas de antemano evita conclusiones falsas."
+    },
+    {
+      "question": "«¿Por qué quieres trabajar con nosotros?»",
+      "options": [
+        "Me gusta su producto",
+        "Quiero estar en una gran empresa",
+        "He estudiado su web: el tráfico viene del SEM y casi no hay orgánico. Empezaría con una auditoría y las palabras clave; así llevé la búsqueda del 8 al 30 % de las solicitudes en mi empresa anterior"
+      ],
+      "correct": 2,
+      "explain": "Muestras que has estudiado la empresa, has visto una oportunidad y la respaldas con experiencia. Las frases genéricas no te distinguen."
+    }
+  ]
+}

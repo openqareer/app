@@ -6,7 +6,7 @@ import type {
 } from '../../features/workspace/resumeParser';
 import type { CefrLevel } from '../../features/resume/resumeTypes';
 import { hhQaBlocks, hhResumeAboutCard } from './hhResumeCards';
-import { hhResumeExperience } from './hhResumePlaces';
+import { hhPlaceText, hhResumeExperience } from './hhResumePlaces';
 import { extractAllTagContents, extractTagContent, plainText } from './hhMarkup';
 
 // One parser, one document shape: splitting it would scatter the field map.
@@ -226,9 +226,8 @@ export function parseHhResumeHtml(html: string, sourceUrl: string): ParsedResume
     contact.email,
     contact.phone,
     skills.length ? `Навыки: ${skills.join(', ')}` : '',
-    ...experience.map(
-      (e) => `${e.title} в ${e.employer}\n${e.responsibilities.join('\n')}`,
-    ),
+    experience.length ? 'Опыт работы' : '',
+    ...experience.map(hhPlaceText),
     education.length
       ? `Образование: ${education
           .map((item) => [item.institution, item.qualification].filter(Boolean).join(', '))

@@ -278,6 +278,10 @@ jobs:
       - name: Build production artifact
         run: npm run build
 
+      # The host refuses an archive over 32 MiB and every deploy stops (23.12).
+      - name: Check the release archive fits the host
+        run: node scripts/check-release-archive.mjs dist
+
       # The deploy measures this on production; catch it before the merge (B168, B874).
       - name: Check the first-paint stylesheet fits one delivery part
         run: node scripts/check-first-paint-css.mjs

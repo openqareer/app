@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { AUTO_APPLY_PLATFORM_DAY_MAX } from '../../../shared/autoApply';
+import type { CandidateAutomationPlatform } from '../../../server/domain/candidateAutomation';
 import type { CandidateAutomationRuntime } from '../../../server/candidate/sqliteCandidateAutomationRepository';
 import type { CandidateAutomationSchedule } from '../../../server/candidate/candidateAutomationScheduler';
 
 export interface AutomationSchedulePanelProps {
   readonly schedule: CandidateAutomationSchedule;
+  readonly platforms: readonly CandidateAutomationPlatform[];
   readonly runtime: CandidateAutomationRuntime;
   readonly busy: boolean;
   readonly message: string;
@@ -18,7 +20,7 @@ export function AutomationSchedulePanel(props: AutomationSchedulePanelProps) {
   const update = (change: (current: CandidateAutomationSchedule) => CandidateAutomationSchedule) => setDraft(change);
   return <section className="automation-panel automation-schedule-panel" data-page="settings" aria-labelledby="automation-settings-title">
     <header className="automation-panel-heading"><div><h2 id="automation-settings-title">Настройка режима</h2><p>Площадки, дневные ограничения и окна отправки.</p></div><span className={`automation-status-chip is-${props.runtime.status}`}>{runtimeStatusLabel(props.runtime.status)}</span></header>
-    <SchedulePlatforms schedule={draft} update={update} onOpenConnections={props.onOpenConnections} />
+    <SchedulePlatforms schedule={draft} platforms={props.platforms} update={update} onOpenConnections={props.onOpenConnections} />
     <ScheduleSafetyFields schedule={draft} update={update} />
     <MaterialsNote />
     {props.message ? <p className="automation-status" role="status">{props.message}</p> : null}
@@ -30,8 +32,9 @@ type ScheduleUpdate = (
   change: (current: CandidateAutomationSchedule) => CandidateAutomationSchedule,
 ) => void;
 
-function SchedulePlatforms({ schedule, update, onOpenConnections }: {
+function SchedulePlatforms({ schedule, platforms, update, onOpenConnections }: {
   readonly schedule: CandidateAutomationSchedule;
+  readonly platforms: readonly CandidateAutomationPlatform[];
   readonly update: ScheduleUpdate;
   readonly onOpenConnections: () => void;
 }) {
@@ -42,6 +45,7 @@ function SchedulePlatforms({ schedule, update, onOpenConnections }: {
       <tbody>
         <PlatformRow platform="hh" label="hh.ru" days="Пн–Пт" limit={schedule.dailyLimits.hh} window={schedule.sendWindows.hh} timezone={schedule.timezone} update={update} />
         <PlatformRow platform="linkedin" label="LinkedIn" days="Пн–Чт" limit={schedule.dailyLimits.linkedin} window={schedule.sendWindows.linkedin} timezone={schedule.timezone} update={update} />
+        {platforms.includes('site') ? <PlatformRow platform="site" label="Сайты работодателей" days="Пн–Пт" limit={schedule.dailyLimits.site} window={schedule.sendWindows.site} timezone={schedule.timezone} update={update} /> : null}
       </tbody>
     </table>
     <button className="automation-link-button" type="button" onClick={onOpenConnections}>Проверить подключение LinkedIn</button>
@@ -49,7 +53,7 @@ function SchedulePlatforms({ schedule, update, onOpenConnections }: {
 }
 
 function PlatformRow({ platform, label, days, limit, window, timezone, update }: {
-  readonly platform: 'hh' | 'linkedin';
+  readonly platform: CandidateAutomationPlatform;
   readonly label: string;
   readonly days: string;
   readonly limit: number;

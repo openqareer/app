@@ -3,18 +3,18 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { AboutPage, AuthorPage, authorMaterials } from './AboutPages';
 import {
-  ABOUT_DESCRIPTION,
-  ABOUT_FAQ_ITEMS,
-  ABOUT_LEAD,
-  ABOUT_TITLE,
-  ABOUT_TOOLS,
+  ABOUT_TOOLS_ORDER,
+  aboutDescription,
+  aboutFaqItems,
+  aboutLead,
+  aboutTitle,
   AUTHOR_DESCRIPTION,
   AUTHOR_TITLE,
 } from './aboutContent';
 import { aboutStructuredData, authorStructuredData, faqAnswerText } from './aboutStructuredData';
 import { AUTHOR_BIO } from '../../../shared/author';
 import { BLOG_POSTS } from '../../../shared/blog';
-import { HOME_TOOLS } from './landingHomeContent';
+import { homeTools } from './landingHomeContent';
 import { legalPath } from '../../../shared/legalRegistry';
 import { GUIDES } from '../../../shared/guides';
 import { PUBLIC_FOOTER_COLUMNS } from '../../../shared/publicSiteChrome';
@@ -38,7 +38,7 @@ function jsonLd(html: string): { '@graph': Array<Record<string, unknown>> } {
 describe('/about', () => {
   it('has the lead, the ten blocks in order and the exact bio', () => {
     expect(about).toContain('<h1>О проекте OpenQareer</h1>');
-    expect(about).toContain(ABOUT_LEAD);
+    expect(about).toContain(aboutLead());
     const headings = [
       'Кто и для чего этот сервис?',
       'Что вы получите',
@@ -99,7 +99,7 @@ describe('/about', () => {
   });
 
   it('tool cards come from HOME_TOOLS and every tool link is present', () => {
-    for (const tool of HOME_TOOLS) {
+    for (const tool of homeTools()) {
       expect(about).toContain(`href="${tool.href}"`);
       expect(about).toContain(tool.title);
       expect(about).toContain(tool.text);
@@ -113,8 +113,8 @@ describe('/about', () => {
     expect(about).not.toContain('class="pg-points"');
     expect(about.match(/class="ab-card has-icon"/gu)).toHaveLength(10);
     expect(about.match(/class="ab-card"/gu)).toHaveLength(4);
-    expect(about.match(/<a class="tool"/gu)).toHaveLength(ABOUT_TOOLS.order.length);
-    expect(about.match(/<details class="q">/gu)).toHaveLength(ABOUT_FAQ_ITEMS.length);
+    expect(about.match(/<a class="tool"/gu)).toHaveLength(ABOUT_TOOLS_ORDER.length);
+    expect(about.match(/<details class="q">/gu)).toHaveLength(aboutFaqItems().length);
     expect(about.match(/class="ab-chip"/gu)).toHaveLength(3);
     expect(about.match(/class="ab-article"/gu)).toHaveLength(3);
     expect(about.match(/<svg/gu)?.length).toBeGreaterThan(20);
@@ -122,7 +122,7 @@ describe('/about', () => {
   });
 
   it('FAQ: six questions, privacy link through legalPath, and JSON-LD equals the page', () => {
-    expect(ABOUT_FAQ_ITEMS).toHaveLength(6);
+    expect(aboutFaqItems()).toHaveLength(6);
     expect(about).toContain(`href="${legalPath('privacy')}"`);
     const faq = jsonLd(about)['@graph'].find((node) => node['@type'] === 'FAQPage') as {
       mainEntity: Array<{ name: string; acceptedAnswer: { text: string } }>;
@@ -131,7 +131,7 @@ describe('/about', () => {
     const squash = (text: string) => text.replace(/\s+/gu, '');
     const page = squash(visibleText(about));
     faq.mainEntity.forEach((entity, index) => {
-      const item = ABOUT_FAQ_ITEMS[index]!;
+      const item = aboutFaqItems()[index]!;
       expect(entity.name).toBe(item.question);
       expect(entity.acceptedAnswer.text).toBe(faqAnswerText(item));
       expect(entity.acceptedAnswer.text).not.toMatch(/\]\(|\[|<a /u);
@@ -165,9 +165,9 @@ describe('/about', () => {
   });
 
   it('title is at most 60 characters and the description 120 to 160', () => {
-    expect(ABOUT_TITLE.length).toBeLessThanOrEqual(60);
+    expect(aboutTitle().length).toBeLessThanOrEqual(60);
     expect(AUTHOR_TITLE.length).toBeLessThanOrEqual(60);
-    for (const text of [ABOUT_DESCRIPTION, AUTHOR_DESCRIPTION]) {
+    for (const text of [aboutDescription(), AUTHOR_DESCRIPTION]) {
       expect(text.length).toBeGreaterThanOrEqual(120);
       expect(text.length).toBeLessThanOrEqual(160);
     }

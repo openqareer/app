@@ -25,7 +25,7 @@ import {
 } from '../../shared/siteLanguages';
 import { applyLandingStats, deferEntryScript, stripPageHints } from '../../shared/landingStats';
 import { getLandingStats } from '../landing/landingStatsCache';
-import { feedMoney, fillLocalizedFeed, localizeFeed } from '../landing/localizedFeed';
+import { applyLocalizedLandingStats, feedMoney, localizeFeed } from '../landing/localizedFeed';
 import { registerAeoRoutes } from '../seo/aeoRoutes';
 import { registerSalaryMarketRoutes } from './salaryMarketRoutes';
 import { registerInterviewQuestionRoutes } from './interviewQuestionRoutes';
@@ -212,7 +212,9 @@ function translatedAuthDocument(html: string, { language, path }: SplitAuthPath)
 
 /** B874: пререндер страницы на другом языке; есть только там, где есть перевод. */
 function localizedDocumentFor(url: string, staticRoot: string): string | undefined {
-  const { code, path } = splitSitePath(url);
+  const { code, path: asked } = splitSitePath(url);
+  // Файл главной или «Вопросов» по имени отдаётся той же страницей, иначе остались бы метки.
+  const path = asked === '/index.html' ? '/' : asked === '/faq.html' ? '/faq' : asked;
   if (code === SOURCE_SITE_LANGUAGE) return undefined;
   if (!LOCALIZABLE_PATHS.includes(path) && !ARTICLE_PATH.test(path)) return undefined;
   const document = localizedDocumentFile(code, path);
@@ -237,10 +239,13 @@ function entryDocumentHtml(staticRoot: string): string {
   return applyLandingStats(entryCache.raw, stats);
 }
 
-/** B926: переведённая главная — статичный файл, ленту на её место ставит сервер. */
-function translatedHomeLanguage(url: string): TranslatedLanguageCode | undefined {
+/** Переведённые документы с метками чисел: главная и «Вопросы», в том числе по имени файла. */
+const STATS_PATHS: readonly string[] = ['/', '/index.html', '/faq', '/faq.html'];
+
+/** B874: переведённая страница — тот же пререндер с метками, числа и ленту ставит сервер. */
+function translatedStatsLanguage(url: string): TranslatedLanguageCode | undefined {
   const { code, path } = splitSitePath(url);
-  return code !== 'ru' && path === '/' ? code : undefined;
+  return code !== 'ru' && STATS_PATHS.includes(path) ? code : undefined;
 }
 
 async function sendEntryDocument(
@@ -256,7 +261,7 @@ async function sendEntryDocument(
     document !== FAQ_DOCUMENT &&
     document !== ENTRY_DOCUMENT &&
     !translatedAuthPath(request.url) &&
-    !translatedHomeLanguage(request.url);
+    !translatedStatsLanguage(request.url);
   if (asIs && currency === 'RUB') return reply.sendFile(document);
   // Долларовая страница не должна осесть в общем кэше и уйти россиянину.
   if (currency !== 'RUB') reply.header('Cache-Control', 'private, no-store');
@@ -276,16 +281,26 @@ function entryHtml(document: string, staticRoot: string, request: FastifyRequest
       ? entryDocumentHtml(staticRoot)
       : readFileSync(join(staticRoot, document), 'utf8');
   if (translatedAuth) return translatedAuthDocument(html, translatedAuth);
-  const home = translatedHomeLanguage(url);
-  if (home && document !== ENTRY_DOCUMENT) {
-    return fillLocalizedFeed(html, home, getLandingStats(), feedMoney(home));
+  const translated = translatedStatsLanguage(url);
+  if (translated && document !== ENTRY_DOCUMENT) {
+    return applyLocalizedLandingStats(html, translated, getLandingStats(), feedMoney(translated));
   }
   if (document !== ENTRY_DOCUMENT) return html;
   // B535: only the landing defers the application bundle; deep links keep it.
   const path = url.split('?')[0] ?? '';
   const landing = path === '/' || path === '/index.html';
-  return landing ? deferEntryScript(html) : stripPageHints(html);
+  if (landing) return deferEntryScript(html);
+  return isWorkspacePath(path) ? brandTitle(stripPageHints(html)) : stripPageHints(html);
 }
+
+const isWorkspacePath = (path: string): boolean => path === '/app' || path.startsWith('/app/');
+
+/**
+ * B845: кабинет отвечает тем же index.html, что и лендинг. Пока не загрузился его код, вкладка
+ * называется брендом: русский заголовок лендинга видел бы кабинет на любом языке.
+ */
+const brandTitle = (html: string): string =>
+  html.replace(/<title>[^<]*<\/title>/u, '<title>OpenQareer</title>');
 
 function authShellFor(path: string): string | undefined {
   const translated = translatedAuthPath(path);
@@ -699,6 +714,7 @@ const SERVER_ONLY_FILES = [
   'chunks/**',
   'data/**',
   'fonts/**',
+  'shared/**',
   'no-warm-reserve',
   'match-bundle.json',
   'permanent-pages.json',

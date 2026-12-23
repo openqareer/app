@@ -1,0 +1,201 @@
+{
+  "slug": "data-engineer",
+  "label": "Data Engineer",
+  "questions": [
+    {
+      "id": "sql",
+      "kind": "professional",
+      "question": "How do you write and optimize complex SQL? Walk me through a slow query",
+      "checks": "Whether your SQL goes beyond SELECT and JOIN: query plans, indexes, window functions.",
+      "strong": "“An orders report took 14 minutes. The execution plan showed a full scan of a 200-million-row table and a sort spilling to disk. I added a composite index on date and customer, replaced a subquery with a window function and moved pre-aggregation into a materialized view. The query now runs in 12 seconds.”",
+      "weak": "“If a query is slow, I index every column.”",
+      "topic": "SQL"
+    },
+    {
+      "id": "etl-design",
+      "kind": "professional",
+      "question": "How do you design a reliable data ingestion pipeline?",
+      "checks": "Whether you think about idempotency, retries, quality and monitoring, not just “move it from A to B”.",
+      "strong": "“I make steps idempotent: rerunning the same day creates no duplicates, for instance by merging on a key or replacing the partition. I add bounded retries, failure alerts and output quality checks: row counts, nulls in key fields, freshness. Each run's state is logged so we can quickly see what failed and when.”",
+      "weak": "“I write a Python script and put it in cron.”",
+      "topic": "ETL and ELT"
+    },
+    {
+      "id": "orchestration",
+      "kind": "professional",
+      "question": "What do you use for orchestration, and how do you handle dependencies, retries and reruns?",
+      "checks": "Whether you know orchestrators and how to keep daily processes running without manual babysitting.",
+      "strong": "“I use Airflow: DAGs split by domain, small rerunnable tasks, each with a timeout, retries and a team chat alert. For cross-DAG dependencies I use datasets and sensors. Historical reprocessing goes through backfills with limited concurrency so I don't overload the source. I've tried Dagster and Prefect, but Airflow was enough for our stack.”",
+      "topic": "orchestration"
+    },
+    {
+      "id": "spark-big-data",
+      "kind": "professional",
+      "question": "When do you need Spark, and how do you work with large data volumes?",
+      "checks": "Whether you understand distributed processing rather than using big tools for small jobs.",
+      "strong": "“If the data fits in one database and the query meets the SLA, you don't need Spark. It's justified when you're processing hundreds of gigabytes or terabytes. I tune partitioning, avoid unnecessary shuffles and watch for key skew. On one job I rewrote a join to broadcast the small table, and runtime dropped from 90 to 25 minutes.”",
+      "weak": "“You always need Spark, it's the standard for data.”",
+      "topic": "Spark and big data"
+    },
+    {
+      "id": "streaming",
+      "kind": "professional",
+      "question": "How have you handled stream processing, and when is it justified over batch?",
+      "checks": "Whether you can choose between streaming and batch and know the delivery guarantees.",
+      "strong": "“Streaming is needed when data loses value within minutes: fraud detection, alerting, operational views. For daily reports batch is enough and simpler. I've worked with Kafka: partitioning by key, consumer groups and at-least-once delivery with idempotent writes. I monitored consumer lag and alerted when it grew.”",
+      "topic": "stream processing"
+    },
+    {
+      "id": "dwh-modeling",
+      "kind": "professional",
+      "question": "How do you design a data warehouse and its data model?",
+      "checks": "Whether you know the modeling approaches and their costs.",
+      "strong": "“For analytics I use layers: raw, cleaned and marts. Marts follow a star schema: fact tables and dimensions with slowly changing history where it matters. I choose Data Vault when there are many sources that change often. The key is agreeing fact grain with analysts before loading starts, otherwise the numbers won't reconcile.”",
+      "topic": "data warehousing and modeling"
+    },
+    {
+      "id": "dbt-analytics",
+      "kind": "professional",
+      "question": "How do you organize data transformations and test them?",
+      "checks": "Whether you apply engineering practices to SQL transformations.",
+      "strong": "“I use dbt: models in a repository, code review, uniqueness and not-null tests on keys, documentation and a lineage graph. Changes run in a separate schema on test data before release. When a revenue figure didn't reconcile last quarter, a relationship test between the fact and dimension found a duplicate before managers saw the report.”",
+      "topic": "dbt and transformations"
+    },
+    {
+      "id": "python",
+      "kind": "professional",
+      "question": "How do you use Python with data, and which coding practices do you follow?",
+      "checks": "Whether you write maintainable code rather than one-off scripts.",
+      "strong": "“I write typed Python, split code into modules, test transformation logic and keep connections in configuration. For tables I use pandas at small volumes and Polars or PySpark at large ones. I introduced linting and checks in CI, after which rollbacks caused by code errors nearly halved.”",
+      "weak": "“I write scripts in a notebook and run them manually.”",
+      "topic": "Python"
+    },
+    {
+      "id": "cloud-infra",
+      "kind": "professional",
+      "question": "Which cloud and infrastructure solutions for data have you worked with?",
+      "checks": "Whether you know the data platform stack and what things cost.",
+      "strong": "“I've worked with AWS and Google Cloud: object storage, managed databases, Kubernetes for jobs, Terraform to define environments. For analytics I used ClickHouse. I watch costs: after reviewing storage we removed duplicate copies and moved old data to cold storage, saving about a third of the monthly bill.”",
+      "topic": "cloud and infrastructure"
+    },
+    {
+      "id": "data-quality",
+      "kind": "professional",
+      "question": "How do you control data quality, and what do you do when data turns out to be wrong?",
+      "checks": "Whether you prevent problems and know how to act once they've reached users.",
+      "strong": "“Checks on input and output: schema, value ranges, nulls, duplicates and freshness. Critical checks stop the load; others raise warnings. When an error showed up in a report, I first told the data owners, fixed the cause, recomputed the affected period and wrote it up. Then I added a test that catches that error.”",
+      "weak": "“Wrong data? That's the source's problem.”",
+      "topic": "data quality"
+    },
+    {
+      "id": "security-privacy",
+      "kind": "professional",
+      "question": "How do you handle security and personal data requirements on a data platform?",
+      "checks": "Whether you understand access control, masking and data protection obligations.",
+      "strong": "“I separate access by role and schema, mask or encrypt sensitive fields and log access. I agree with legal or privacy colleagues which data residency and retention requirements apply, and build them into storage. Analytics layers get pseudonymized IDs, and the mapping keys are stored separately with restricted access.”",
+      "topic": "data security"
+    },
+    {
+      "id": "performance-cost",
+      "kind": "professional",
+      "question": "How do you tell that a data platform is slow or too expensive?",
+      "checks": "Whether you measure the platform and can find the main cost drivers.",
+      "strong": "“I track runtimes of key jobs week by week, slippage against report delivery windows and cost by team and job. Last quarter 10% of jobs accounted for about 60% of the load. We reworked partitioning and removed unnecessary full refreshes, and the nightly load stopped overrunning the 9 a.m. deadline.”"
+    },
+    {
+      "id": "biggest-pipeline",
+      "kind": "experience",
+      "question": "Tell me about the most complex pipeline or platform you've built",
+      "checks": "Scale, your role, technical decisions and business result.",
+      "strong": "“A reporting platform for a retail chain with 600 stores: five sources and about 400 GB of new data a month. I designed the warehouse layers, ingestion on Airflow and marts in ClickHouse. The sales report used to take a full day to assemble by hand; now it's ready by 7 a.m., and reconciliation errors against finance fell to under ten a month.”"
+    },
+    {
+      "id": "incident",
+      "kind": "experience",
+      "question": "Tell me about a time your pipeline failed or data got corrupted. What did you do?",
+      "checks": "Ownership, speed of response and systemic lessons.",
+      "strong": "“Overnight a source changed its date format, the load wrote empty values and the morning report showed zero sales. I stopped the load, told business users, rolled back the partition and recomputed the day by 11 a.m. Then I added a schema check and alert at ingestion, so that kind of failure is now caught at night.”",
+      "weak": "“I've never had anything like that.”"
+    },
+    {
+      "id": "stakeholders",
+      "kind": "experience",
+      "question": "How do you work with analysts and data scientists, and what do you do when requirements diverge?",
+      "checks": "Whether you can negotiate with data consumers.",
+      "strong": "“I agree a data contract: fields, grain, freshness and an owner for each dataset. Analysts wanted real-time data, but streaming would have cost three times as much. We established that decisions are made hourly and moved to loads every 15 minutes. Everyone was happy and costs barely rose.”"
+    },
+    {
+      "id": "why-data-engineering",
+      "kind": "motivation",
+      "question": "Why data engineering rather than analytics or software development?",
+      "checks": "A deliberate choice of specialty.",
+      "strong": "“I like building the foundation other people make decisions on. When a report stops being assembled by hand and the numbers reconcile, you see it immediately. I'm drawn to the engineering side: reliability, scale and automation, rather than interpreting data or building user-facing products.”"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "What attracts you to this company and role?",
+      "checks": "Whether you understand the company's stack, data and problems.",
+      "strong": "“You have many sources, growing analytics and you're moving to a unified warehouse. I went through that migration in my last job and know where it's easy to go wrong. Your stack is close to mine: Airflow, ClickHouse, dbt, and I'd benefit from scale beyond what I've had.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you expecting?",
+      "checks": "Whether you know the market and judge your level by the scale of data you've handled.",
+      "strong": "Name a range based on the scale of platforms you've built: data volume, number of sources, operational ownership. Your stack and streaming experience add value."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Rerunning a nightly load created duplicates in a table. Why?",
+      "options": [
+        "The source sent bad data",
+        "The load isn't idempotent: it should merge on a key or replace the partition",
+        "It should run less often"
+      ],
+      "correct": 1,
+      "explain": "A reliable pipeline can be rerun without consequences. Idempotent writes protect against duplicates on retries."
+    },
+    {
+      "question": "When is stream processing justified over batch?",
+      "options": [
+        "Always; streaming is more modern",
+        "When data loses value within minutes: fraud detection, alerting, operational views",
+        "When there's little data"
+      ],
+      "correct": 1,
+      "explain": "Streaming is harder to operate. If decisions are made once a day, batch is enough."
+    },
+    {
+      "question": "A query takes 14 minutes. What do you do first?",
+      "options": [
+        "Index every column",
+        "Check the execution plan for full scans, sorts or a poor join",
+        "Give the server more power"
+      ],
+      "correct": 1,
+      "explain": "Without the plan you're treating a symptom. Extra indexes slow writes and don't guarantee a faster query."
+    },
+    {
+      "question": "A failed load made the morning report show zero sales. What matters most right away?",
+      "options": [
+        "Fix it quietly and say nothing",
+        "Warn report users, stop the cause, recompute the data and add a check",
+        "Wait until someone asks"
+      ],
+      "correct": 1,
+      "explain": "Trust in data rests on openness. Warn first, then fix, then prevent a repeat."
+    },
+    {
+      "question": "An analyst asks for real-time data. What do you do?",
+      "options": [
+        "Start building a streaming pipeline right away",
+        "Find out how often decisions are made and choose the lowest refresh frequency that's enough",
+        "Refuse because it's expensive"
+      ],
+      "correct": 1,
+      "explain": "A 15-minute refresh is often enough. It costs far less than streaming and is easier to maintain."
+    }
+  ]
+}

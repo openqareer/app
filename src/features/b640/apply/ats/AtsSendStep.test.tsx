@@ -25,11 +25,13 @@ const consents = vi.hoisted(() => ({
   grantAccountCapabilityConsent: vi.fn(),
 }));
 const facts = vi.hoisted(() => ({ loadAtsFacts: vi.fn(), loadAtsResume: vi.fn() }));
+const autoApply = vi.hoisted(() => ({ takeFromAutoApply: vi.fn(), settleByHand: vi.fn() }));
 const shell = vi.hoisted(() => ({ navigate: vi.fn() }));
 vi.mock('../../shell/ShellContext', () => ({ useShell: () => shell }));
 vi.mock('./atsDesktop', () => desktop);
 vi.mock('./atsConsentJournal', () => ({ serverConsentJournal: journal }));
 vi.mock('./atsFacts', () => facts);
+vi.mock('../data/autoApplyApi', () => autoApply);
 vi.mock('../../../account/accountCapabilityConsentApi', () => consents);
 vi.mock('../../shell/Link', () => ({
   Link: ({ to, children }: { to: string; children: unknown }) => (
@@ -174,6 +176,41 @@ describe('«Отправка» формы работодателя', () => {
     expect(text()).toContain(`Отправлено 25.11, 14:32 · ${HOST}`);
     expect(onSent).toHaveBeenCalledTimes(1);
     expect(button('Отправить отклик')).toBeUndefined();
+  });
+
+  it('автоотклик на эту вакансию уже отправляется: кнопка формы не нажата', async () => {
+    autoApply.takeFromAutoApply.mockRejectedValue(new Error('auto_apply_running'));
+    await open();
+    await send();
+    expect(autoApply.takeFromAutoApply).toHaveBeenCalledWith('v1', false);
+    expect(desktop.submitAtsForm).not.toHaveBeenCalled();
+    expect(onSent).not.toHaveBeenCalled();
+  });
+
+  it('отклик мог уйти с другого компьютера: повтор только после «Не ушёл»', async () => {
+    autoApply.takeFromAutoApply.mockResolvedValueOnce('unknown').mockResolvedValue('taken');
+    await open();
+    await send();
+    expect(text()).toContain('Отклик не подтверждён');
+    expect(desktop.fillAtsForm).not.toHaveBeenCalled();
+    expect(autoApply.settleByHand).not.toHaveBeenCalled();
+    for (const label of ['Отправить снова', 'Не ушёл']) await act(async () => button(label)!.click());
+    await settle();
+    expect(desktop.releaseAtsAttempt).not.toHaveBeenCalled();
+    await send();
+    expect(autoApply.takeFromAutoApply).toHaveBeenLastCalledWith('v1', true);
+    expect(desktop.submitAtsForm).toHaveBeenCalledTimes(1);
+    expect(autoApply.settleByHand).toHaveBeenCalledWith('v1', true);
+  });
+
+  it('отклик уже ушёл с другого компьютера: он отправлен, повтора нет', async () => {
+    autoApply.takeFromAutoApply.mockResolvedValue('sent');
+    await open();
+    await send();
+    expect(text()).toContain(`Отправлено · ${HOST}`);
+    expect(button('Отправить снова')).toBeUndefined();
+    expect(desktop.fillAtsForm).not.toHaveBeenCalled();
+    expect(onSent).toHaveBeenCalledTimes(1);
   });
 
   it('без подтверждения — честный итог, второго нажатия нет', async () => {

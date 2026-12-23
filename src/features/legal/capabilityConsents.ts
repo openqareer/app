@@ -12,7 +12,8 @@ import { t } from '../../../shared/i18n/t';
  * - intro_broker: кандидат готов быть посредником в чужом знакомстве
  *
  * Тексты согласий утверждены владельцем 19.10.2026;
- * actions_on_behalf-v1.1 — 25.11.2026 (B787). У connection_referrals и intro_broker
+ * actions_on_behalf-v1.1 — 25.11.2026 (B787), v1.2 — отправка без нажатия и галочка в форме
+ * работодателя по решению владельца 23.12.2026 (B922). У connection_referrals и intro_broker
  * текст — строка утверждённого макета account.html.
  */
 
@@ -44,10 +45,19 @@ export function isCandidateCapability(value: string): value is CandidateCapabili
 export const CAPABILITY_CONSENT_CURRENT_VERSION: Record<CandidateCapability, string> = {
   profile_activity: 'profile_activity-v1.0',
   digital_footprint: 'digital_footprint-v1.2',
-  actions_on_behalf: 'actions_on_behalf-v1.1',
+  actions_on_behalf: 'actions_on_behalf-v1.2',
   connection_referrals: 'connection_referrals-v1.0',
   intro_broker: 'intro_broker-v1.0',
 };
+
+/**
+ * Поручения, по которым уходит отклик после нажатия кандидата. Установленное приложение знает
+ * только v1.1; отправку без нажатия она не разрешает — для неё нужна действующая версия.
+ */
+export const MANUAL_APPLY_MANDATES: readonly string[] = [
+  CAPABILITY_CONSENT_CURRENT_VERSION.actions_on_behalf,
+  'actions_on_behalf-v1.1',
+];
 
 export interface CapabilityConsentDocument {
   readonly capability: CandidateCapability;
@@ -83,10 +93,11 @@ export const CAPABILITY_CONSENT_DOCUMENTS: Record<CandidateCapability, Capabilit
     },
     actions_on_behalf: {
       capability: 'actions_on_behalf',
-      versionId: 'actions_on_behalf-v1.1',
+      versionId: 'actions_on_behalf-v1.2',
       title: t('Действия от имени кандидата'),
       items: [
-        t('Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне.'),
+        t('Поручаю OpenQareer направлять от моего имени отклики на hh, LinkedIn и сайтах работодателей: по моей команде, а когда включены автоотклики — по заданным мной правилам, без моего нажатия на каждую вакансию.'),
+        t('Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.'),
       ],
     },
     connection_referrals: {
@@ -105,6 +116,14 @@ export const CAPABILITY_CONSENT_DOCUMENTS: Record<CandidateCapability, Capabilit
 
 /** Прежние тексты: кандидат видит ту версию, которую принял. */
 const CAPABILITY_CONSENT_HISTORY: readonly CapabilityConsentDocument[] = [
+  {
+    capability: 'actions_on_behalf',
+    versionId: 'actions_on_behalf-v1.1',
+    title: t('Действия от имени кандидата'),
+    items: [
+      t('Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне.'),
+    ],
+  },
   {
     capability: 'actions_on_behalf',
     versionId: 'actions_on_behalf-v1.0',

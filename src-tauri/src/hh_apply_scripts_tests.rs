@@ -152,6 +152,40 @@ fn open_reports_an_existing_response_without_clicking() {
     assert_eq!(result["clicks"], json!([]));
 }
 
+#[test]
+fn the_look_before_the_press_never_presses() {
+    let page = |rest: &str, user: &str| format!("{NARROW_HEADER}{}{rest}", state(user));
+    let archived = r#"<div data-qa="vacancy-title-archived-text">В архиве</div>"#;
+    for (html, setup, code) in [
+        (page(RESPONSE_BUTTON, "applicant"), LIVE_BUTTON, "can_open"),
+        (page(RESPONSE_BUTTON, "applicant"), "", "page_not_ready"),
+        (page(RESPONSE_BUTTON, "anonymous"), "", "not_signed_in"),
+        (page(archived, "applicant"), "", "vacancy_closed"),
+    ] {
+        let looks = [ready_script("77"), ready_script("77")];
+        let Some(result) = run(&html, setup, &looks) else {
+            return;
+        };
+        assert_eq!(codes(&result), [code, code], "{html}");
+        assert_eq!(result["clicks"], json!([]));
+    }
+}
+
+#[test]
+fn a_response_taken_at_the_first_press_is_ours() {
+    let html = format!(
+        r#"{NARROW_HEADER}{}<button data-qa="vacancy-response-link-top">Откликнуться</button>"#,
+        state("applicant")
+    );
+    let setup = "var b=document.querySelector('[data-qa=vacancy-response-link-top]');b.__reactProps$1={};\
+b.addEventListener('click',function(){b.setAttribute('data-qa','vacancy-response-link-view-topic');});";
+    let scripts = [open_script("77"), popup_script(Agreed::default())];
+    let Some(result) = run(&html, setup, &scripts) else {
+        return;
+    };
+    assert_eq!(codes(&result), ["opened", "sent"]);
+}
+
 const MODAL: &str = r#"<div role="dialog"><button data-qa="response-popup-close"></button>
 <form id="RESPONSE_MODAL_FORM_ID"></form></div>"#;
 
@@ -163,12 +197,12 @@ fn recognises_the_live_response_modal_and_its_outcomes() {
             format!(
                 r#"{MODAL}<div data-qa="vacancy-response-success-standard-notification">Отклик отправлен</div>"#
             ),
-            "already_applied",
+            "sent",
             "sent",
         ),
         (
             r#"<button data-qa="vacancy-response-link-view-topic">Вы откликнулись</button>"#.into(),
-            "already_applied",
+            "sent",
             "sent",
         ),
         // Words in a vacancy description are not hh.ru's confirmation.

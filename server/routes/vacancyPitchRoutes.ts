@@ -235,7 +235,7 @@ function readLetterContext(
   const contextStart = Date.now();
   const rankingContext = pitchRankingContext(deps.candidateStore, deps.titleParseStore, candidateId, vacancy.title);
   const snapshot = deps.candidateStore.getSnapshot(candidateId);
-  const allFacts = snapshot.memory ?? [];
+  const allFacts = deps.candidateStore.profileChangeLog.factsForWriting(candidateId, snapshot);
   const draft = snapshot.resume?.draft ?? EMPTY_RESUME_DRAFT;
   const withheldEvidenceIds = new Set(
     allFacts.filter((fact) => fact.sensitive === true).map((fact) => fact.id),
@@ -248,11 +248,12 @@ function readLetterContext(
   return {
     rankingContext,
     candidateName: snapshot.resume?.draft?.candidate?.fullName,
+    // Свежесть правленых и одобренных писем считается по всей памяти, как и раньше.
     profileHash: letterFactSource(snapshot).profileHash,
     resume,
     facts: allFacts,
     conditions,
-    sourceMark: letterSourceMark(snapshot, conditions, vacancy),
+    sourceMark: letterSourceMark({ ...snapshot, memory: allFacts }, conditions, vacancy),
     candidateWorkplaces,
     workplaces,
     draft,
@@ -546,7 +547,9 @@ function currentSourceMark(
   );
   const snapshot = deps.candidateStore.getSnapshot(candidateId);
   const relocation = snapshot.resume?.draft.additional?.relocation;
-  return letterSourceMark(snapshot, letterConditions(deps, candidateId, relocation), vacancy);
+  const memory = deps.candidateStore.profileChangeLog.factsForWriting(candidateId, snapshot);
+  const conditions = letterConditions(deps, candidateId, relocation);
+  return letterSourceMark({ ...snapshot, memory }, conditions, vacancy);
 }
 
 /** Письмо отклика из очереди «отправить вручную» (B787): первое письмо к вакансии, без экрана. */
@@ -855,7 +858,7 @@ export function registerVacancyPitchRoutes(app: FastifyInstance, deps: RouteDeps
   const letterTexts = new SqliteLetterTextRepository(database, deps.config.dataEncryptionKey);
   const writeQueuedLetter = queuedLetterWriter({ ...deps, letterTexts });
   const manualApply = registerManualApplyRoutes(app, editDeps, database, writeQueuedLetter);
-  const autoApplyLetters = startAutoApplyFill(app, deps, keptLetterWriter({ ...deps, letterTexts }, writeQueuedLetter));
+  const autoApplyLetters = startAutoApplyFill(app, editDeps, keptLetterWriter({ ...deps, letterTexts }, writeQueuedLetter));
   app.post(
     '/api/v1/candidate/vacancies/:id/pitch',
     { config: { rateLimit: { max: 60, timeWindow: '1 hour' } } },

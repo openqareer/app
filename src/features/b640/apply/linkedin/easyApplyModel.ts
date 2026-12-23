@@ -1,6 +1,8 @@
 import type { QuestionnaireQuestion } from '../../../../../shared/applicationQuestionnaire';
 import { answerOf, type AnswerDraft } from '../model/formModel';
 
+export { linkedinJobId } from '../../../../../shared/linkedinJobId';
+
 export type EasyApplyKey =
   'name' | 'email' | 'phone' | 'city' | 'years' | 'right' | 'visa' | 'salary' | 'start';
 
@@ -9,6 +11,9 @@ export interface EasyApplyField {
   readonly skill?: string;
   readonly value: string;
 }
+
+/** B922: без показа кандидату уходят только его контакты. */
+const CONTACT_KEYS: ReadonlySet<EasyApplyKey> = new Set(['name', 'email', 'phone', 'city']);
 
 export interface EasyApplyPayload {
   readonly fields: readonly EasyApplyField[];
@@ -23,20 +28,6 @@ const FIXED: Readonly<Record<string, EasyApplyKey>> = {
   'std-salary': 'salary',
   'std-start': 'start',
 };
-
-/** Номер вакансии LinkedIn из ссылки отклика; другая площадка — `null`. */
-export function linkedinJobId(url: string | null): string | null {
-  try {
-    const parsed = new URL(url ?? '');
-    if (!/(^|\.)linkedin\.com$/u.test(parsed.hostname)) return null;
-    const id =
-      /\/jobs\/view\/(?:[^/]*-)?(\d{1,20})\/?$/u.exec(parsed.pathname)?.[1] ??
-      parsed.searchParams.get('currentJobId');
-    return id && /^\d{1,20}$/u.test(id) ? id : null;
-  } catch {
-    return null;
-  }
-}
 
 function keyOf(question: QuestionnaireQuestion): Omit<EasyApplyField, 'value'> | null {
   const fixed = FIXED[question.id];
@@ -67,3 +58,9 @@ export function easyApplyPayload(
       .map(({ question, value }) => ({ text: question.text, value })),
   };
 }
+
+/** Что можно подставить в автоотклик: опыт, право на работу, зарплату и прежние ответы подтверждает кандидат. */
+export const contactPayload = ({ fields }: EasyApplyPayload): EasyApplyPayload => ({
+  fields: fields.filter(({ key }) => CONTACT_KEYS.has(key)),
+  answers: [],
+});

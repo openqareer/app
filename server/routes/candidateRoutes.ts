@@ -32,6 +32,7 @@ import {
   newImportMemoryIdPrefix,
   planResumeImport,
 } from '../domain/resumeImport';
+import { withStoredPeriods } from '../domain/keptPeriods';
 import { clearResumeRefinement, resumeRefinementOf, startResumeRefinement } from './resumeImportRefinement';
 import { regionAfterImport } from './regionAfterImport';
 import { handleImportStructuredResume } from './structuredResumeImportRoute';
@@ -42,6 +43,7 @@ import { withStoredFactRewrites } from '../domain/experienceFactRewrite';
 import { registerCandidateConsultantHistoryRoutes } from './candidateConsultantHistoryRoutes';
 import { registerFactCorrectionRoutes } from './factCorrectionRoutes';
 import { registerConsultantB640Routes } from './consultantB640Routes';
+import { registerProfilePackageRoutes } from './profilePackageRoutes';
 import { registerCandidateMediaRoutes } from './candidateMediaRoutes';
 import { registerCandidateDocumentRoutes } from './candidateDocumentRoutes';
 import { registerCandidateResumeVersionRoutes } from './candidateResumeVersionRoutes';
@@ -485,7 +487,8 @@ async function importResumeIntoDossier(
   if (early) return { data: early.data, meta: { requestId: request.id, ...early.meta } };
   const partial = partialReadRefusal(candidateStore, candidate.id, body.partialRead);
   if (partial) return sendError(reply, request, 422, partial.code, partial.message, false);
-  const { read, refineWith, lateAnswer } = await readForImport(deps, body, request.log);
+  const { read: fresh, refineWith, lateAnswer } = await readForImport(deps, body, request.log);
+  const read = keepingPeriods(candidateStore, candidate.id, body, fresh);
   const plan = planResumeImport(read.resume, { idPrefix: newImportMemoryIdPrefix(randomUUID()) });
   const refusal = importRefusal(body, plan.evidence.length, read.resume);
   if (refusal) return sendError(reply, request, 422, refusal.code, refusal.message, false);
@@ -510,6 +513,18 @@ async function importResumeIntoDossier(
     },
     meta: { requestId: request.id },
   };
+}
+
+/** B868: чтение площадки без дат не стирает периоды тех же мест в профиле. */
+function keepingPeriods(
+  candidateStore: CandidateStore,
+  candidateId: string,
+  body: z.infer<typeof resumeImportSchema>,
+  read: Awaited<ReturnType<typeof readForImport>>['read'],
+) {
+  if (!body.sourceReceipt) return read;
+  const saved = candidateStore.getSnapshot(candidateId).resume?.draft.experience;
+  return { ...read, resume: withStoredPeriods(read.resume, saved) };
 }
 
 /**
@@ -863,6 +878,7 @@ export async function registerCandidateRoutes(
   await registerCandidateLifecycle(app, deps);
   await registerCandidateConsultantHistoryRoutes(app, deps);
   registerConsultantB640Routes(app, deps);
+  registerProfilePackageRoutes(app, deps);
   registerFactCorrectionRoutes(app, deps);
   await registerCandidateExperienceFactRoutes(app, deps);
   await registerExperienceFactRewriteRoutes(app, deps);
