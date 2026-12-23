@@ -158,6 +158,49 @@ describe('B919: страница переезда на языках сайта',
     },
   );
 
+  it.each(['GB', 'DE', 'ES', 'BR', 'FR'])(
+    '%s: ни в одной стране результат не говорит о россиянах',
+    async (citizenship) => {
+      const cards = () =>
+        destinationCountries().flatMap((country) =>
+          (['it', 'other'] as const).map((profession) =>
+            estimateRelocationCountry(country, {
+              ...relocationExample(),
+              citizenship,
+              profession,
+              hasDegree: true,
+              countries: [country],
+            }),
+          ),
+        );
+      // Пустой словарь: страница языковая, а строки видны по-русски тем же кодом.
+      const untranslated = createTranslator('en', {});
+      setTranslatorSource(() => untranslated);
+      const source = cards();
+      expect(JSON.stringify(source.map((card) => card.requirements))).not.toContain('Росси');
+      expect(JSON.stringify(source)).not.toContain('граждане России');
+      for (const { htmlLang } of TRANSLATED) {
+        await speak(htmlLang);
+        expect(JSON.stringify(cards())).not.toMatch(
+          /Граждане России|Russian (citizens|nationals)|russische[nr]? Staatsangehörige|Staatsbürger Russlands|ciudadanos (de Rusia|rusos)|cidadãos (da Rússia|russos)|ressortissants russes|citoyens russes/iu,
+        );
+      }
+    },
+  );
+
+  it('непроверенный безвизовый въезд: своя строка, источник о россиянах скрыт', () => {
+    const untranslated = createTranslator('en', {});
+    setTranslatorSource(() => untranslated);
+    const card = estimateRelocationCountry('GE', {
+      ...relocationExample(),
+      countries: ['GE'],
+    });
+    expect(card.requirements.map((line) => line.text)).toContain(
+      'Безвизовый въезд для вашего гражданства не проверен: уточните на официальном сайте страны.',
+    );
+    expect(card.sources.map((source) => source.title).join()).not.toContain('Росси');
+  });
+
   it('русская страница: мастер проходится, адрес и ссылки прежние', async () => {
     const { screens, address } = await walkWizard();
     expect(address).toBe('/tools/relocation');

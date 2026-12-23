@@ -187,6 +187,10 @@ export const uaeLocalWork: MobilityScenarioDefinition = scenario('simple_mobilit
       {
         kind: 'work_authorization',
         source: sources.uaeWorkOnVisit,
+        explanationForAll: () =>
+          t(
+            'Работать по гостевой или туристической визе запрещено — нужны разрешение на работу и рабочая виза.',
+          ),
         explanation: () =>
           t(
             'Граждане России въезжают в ОАЭ без визы, но работать по гостевой или туристической визе запрещено — нужны разрешение на работу и рабочая виза.',

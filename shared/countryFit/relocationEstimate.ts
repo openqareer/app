@@ -170,10 +170,40 @@ function amountSuffix(requirement: MobilityRequirement): string {
   return ` ${text({ amount })}`;
 }
 
-function requirementText(requirement: MobilityRequirement): string {
+/**
+ * Данные проверены для граждан России. Читателю языковой страницы с другим гражданством
+ * ничего о россиянах не говорим.
+ */
+function isOtherReader(profile: MobilityCandidateProfile): boolean {
+  return interfaceLanguage() !== 'ru' && !profile.citizenshipCountryCodes?.includes('RU');
+}
+
+/** Безвизовый режим, проверенный не для гражданства этого читателя. */
+function isUncheckedEntry(
+  requirement: MobilityRequirement,
+  profile: MobilityCandidateProfile,
+): boolean {
+  if (requirement.kind !== 'visa_free_stay' || !isOtherReader(profile)) return false;
+  return !profile.citizenshipCountryCodes?.some((code) =>
+    requirement.eligibleCitizenshipCountryCodes.includes(code),
+  );
+}
+
+function requirementText(
+  requirement: MobilityRequirement,
+  profile: MobilityCandidateProfile,
+): string {
   if (requirement.kind === 'domestic_right')
     return t('Вы гражданин страны: разрешение на работу не нужно.');
-  const sentence = firstSentence(requirement.explanation);
+  if (isUncheckedEntry(requirement, profile)) {
+    return t(
+      'Безвизовый въезд для вашего гражданства не проверен: уточните на официальном сайте страны.',
+    );
+  }
+  const forAll = isOtherReader(profile) && 'explanationForAll' in requirement;
+  const sentence = firstSentence(
+    (forAll ? requirement.explanationForAll : undefined) ?? requirement.explanation,
+  );
   return /\d/u.test(sentence) ? sentence : `${sentence}${amountSuffix(requirement)}`;
 }
 
@@ -203,7 +233,7 @@ function rankPath(
     const { status } = evaluateRequirement(requirement, countryCode, profile);
     const mark: RequirementMark =
       status === 'satisfied' ? 'ok' : status === 'barrier' ? 'barrier' : 'check';
-    return { mark, text: requirementText(requirement) };
+    return { mark, text: requirementText(requirement, profile) };
   });
   const barriers = lines.filter(({ mark }) => mark === 'barrier').length;
   const checks = lines.filter(({ mark }) => mark === 'check').length;
@@ -237,9 +267,10 @@ function bestPath(countryCode: string, profile: MobilityCandidateProfile): Ranke
   return [...ranked].sort((a, b) => b.score - a.score)[0];
 }
 
-function pathSources(path: MobilityPath): TaxDataSource[] {
+function pathSources(path: MobilityPath, profile: MobilityCandidateProfile): TaxDataSource[] {
   const seen = new Set<string>();
   return path.requirements.flatMap((requirement) => {
+    if (isUncheckedEntry(requirement, profile)) return [];
     const source = requirementSource(requirement);
     if (!source || seen.has(source.url)) return [];
     seen.add(source.url);
@@ -335,7 +366,7 @@ export function estimateRelocationCountry(
     scenarioLabel: best.scenario.label,
     pathLabel: best.path.label,
     requirements: best.lines,
-    sources: pathSources(best.path),
+    sources: pathSources(best.path, profile),
     money,
     ...(best.lines.some(({ mark }) => mark === 'barrier')
       ? { reason: t('По вашим ответам есть препятствие.') }

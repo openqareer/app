@@ -252,7 +252,7 @@ msgid "{applicationsLine} · подключён без оплаты"
 msgstr "{applicationsLine} · actif sans paiement"
 
 #. js-lingui-explicit-id
-#: src/features/site/RelocationAfter.tsx:129
+#: src/features/site/RelocationAfter.tsx:111
 msgid "{blueCard} в год до налогов по общему правилу и {reduced} для IT-специалистов без диплома и отдельных категорий, которые называют правила."
 msgstr ""
 
@@ -727,7 +727,7 @@ msgid "{countries}, куда можно уехать"
 msgstr "{countries} où vous pouvez déménager"
 
 #. js-lingui-explicit-id
-#: src/features/site/RelocationAfter.tsx:122
+#: src/features/site/RelocationAfter.tsx:149
 msgid "{countries}. Если для страны нет проверенного правила, карточка так и говорит и даёт официальный источник."
 msgstr ""
 
@@ -1926,7 +1926,7 @@ msgid "GİB: тариф подоходного налога 2026, шкала д�
 msgstr "GİB : barème de l’impôt sur le revenu 2026, grille des salaires"
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutes.ts:261
+#: shared/countryFit/mobilityRoutes.ts:265
 msgid "Global Talent: лидер в науке, искусстве или цифровых технологиях"
 msgstr ""
 
@@ -1986,7 +1986,7 @@ msgid "GOV.UK: требования Skilled Worker, минимальная за�
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutes.ts:249
+#: shared/countryFit/mobilityRoutes.ts:253
 msgid "Graduate visa: после учёбы в Великобритании"
 msgstr ""
 
@@ -2142,7 +2142,7 @@ msgid "hh.ru, страница резюме «{title}», прочитана {rea
 msgstr "hh.ru, page du CV « {title} », lue {read}."
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutes.ts:219
+#: shared/countryFit/mobilityRoutes.ts:223
 msgid "High Potential Individual: выпускник университета из списка"
 msgstr ""
 
@@ -2157,12 +2157,12 @@ msgid "IT и разработка"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutesWaveOne.ts:233
+#: shared/countryFit/mobilityRoutesWaveOne.ts:237
 msgid "IT-виза для специалистов в сфере ИТ"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutesWaveOne.ts:238
+#: shared/countryFit/mobilityRoutesWaveOne.ts:242
 msgid "IT-виза до трёх лет выдаётся специалистам в сфере ИТ, инвесторам и учредителям резидентов IT-парка."
 msgstr ""
 
@@ -2617,7 +2617,7 @@ msgid "английский {level}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutes.ts:238
+#: shared/countryFit/mobilityRoutes.ts:242
 msgid "Английский не ниже B2."
 msgstr ""
 
@@ -2936,7 +2936,12 @@ msgid "Безвизовое пребывание и удалённая рабо�
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityScenarioBuilders.ts:26
+#: shared/countryFit/relocationEstimate.ts:199
+msgid "Безвизовый въезд для вашего гражданства не проверен: уточните на официальном сайте страны."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: shared/countryFit/mobilityScenarioBuilders.ts:29
 msgid "Безвизовый въезд и региональные права на работу"
 msgstr ""
 
@@ -2956,12 +2961,12 @@ msgid "Безвизовый въезд не даёт права работать
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutesWaveOne.ts:203
+#: shared/countryFit/mobilityRoutesWaveOne.ts:207
 msgid "Безвизовый въезд не даёт права работать: работать в Турции можно только по разрешению на работу."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutesWaveOne.ts:370
+#: shared/countryFit/mobilityRoutesWaveOne.ts:376
 msgid "Безвизовый въезд не даёт права работать: работать в Черногории можно только на должности, на которую выдано разрешение."
 msgstr ""
 
@@ -4930,7 +4935,7 @@ msgid "Внести оффер"
 msgstr "Ajouter une proposition d’embauche"
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutesWaveOne.ts:327
+#: shared/countryFit/mobilityRoutesWaveOne.ts:333
 msgid "ВНЖ на 9 месяцев для поиска работы после учёбы или исследований в Черногории"
 msgstr ""
 
@@ -4945,7 +4950,7 @@ msgid "ВНЖ по работе: подоходный налог, накопит
 msgstr "Titre de séjour de travail : impôt sur le revenu, retraite par capitalisation et contribution militaire."
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutesWaveOne.ts:342
+#: shared/countryFit/mobilityRoutesWaveOne.ts:348
 msgid "ВНЖ цифрового кочевника на срок до двух лет"
 msgstr ""
 
@@ -5146,7 +5151,7 @@ msgstr "Questions"
 
 #. js-lingui-explicit-id
 #: server/vacancies/catalogListingFaq.ts:135
-#: src/features/site/RelocationAfter.tsx:165
+#: src/features/site/RelocationAfter.tsx:173
 msgid "Вопросы"
 msgstr "Questions"
 
@@ -5213,7 +5218,7 @@ msgid "Вопросы о расчёте зарплаты"
 msgstr "Questions sur le calcul du salaire"
 
 #. js-lingui-explicit-id
-#: src/features/site/RelocationAfter.tsx:166
+#: src/features/site/RelocationAfter.tsx:174
 msgid "Вопросы о релокации"
 msgstr ""
 
@@ -5732,7 +5737,7 @@ msgid "Вы вышли из OpenQareer. Войдите снова, чтобы у
 msgstr "Vous avez été déconnecté d’OpenQareer. Reconnectez-vous pour voir vos connexions."
 
 #. js-lingui-explicit-id
-#: shared/countryFit/relocationEstimate.ts:175
+#: shared/countryFit/relocationEstimate.ts:197
 msgid "Вы гражданин страны: разрешение на работу не нужно."
 msgstr ""
 
@@ -5897,7 +5902,7 @@ msgid "Выберите причину из списка."
 msgstr "Choisissez un motif dans la liste."
 
 #. js-lingui-explicit-id
-#: src/features/site/RelocationAfter.tsx:110
+#: src/features/site/RelocationAfter.tsx:137
 msgid "Выберите путь переезда под ваш профиль. Это оффер компании с разрешением на работу, виза для поиска работы или удалённая работа из другой страны. Оценка показывает, какие пути открыты вам."
 msgstr ""
 
@@ -6233,12 +6238,12 @@ msgid "высокий риск"
 msgstr "risque élevé"
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutes.ts:310
+#: shared/countryFit/mobilityRoutes.ts:314
 msgid "Высококвалифицированный специалист в аккредитованной ИТ-компании"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutes.ts:291
+#: shared/countryFit/mobilityRoutes.ts:295
 msgid "Высококвалифицированный специалист: общий порог"
 msgstr ""
 
@@ -6763,12 +6768,12 @@ msgid "Граждане России въезжают в Армению без �
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutes.ts:191
+#: shared/countryFit/mobilityRoutes.ts:195
 msgid "Граждане России въезжают в ОАЭ без визы, но работать по гостевой или туристической визе запрещено — нужны разрешение на работу и рабочая виза."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityScenarioBuilders.ts:97
+#: shared/countryFit/mobilityScenarioBuilders.ts:103
 msgid "Гражданство или право на работу в стране"
 msgstr ""
 
@@ -6821,7 +6826,7 @@ msgid "Да, это я"
 msgstr "Oui, c’est moi"
 
 #. js-lingui-explicit-id
-#: src/features/site/RelocationAfter.tsx:136
+#: src/features/site/RelocationAfter.tsx:118
 msgid "Да. Есть визы для поиска работы, например Chancenkarte в Германии, и удалённая работа за границей по визе цифрового кочевника."
 msgstr ""
 
@@ -7268,12 +7273,12 @@ msgid "Диалоги этого месяца закончились."
 msgstr "Les échanges de ce mois sont épuisés."
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutes.ts:226
+#: shared/countryFit/mobilityRoutes.ts:230
 msgid "Диплом университета из официального списка, полученный не более 5 лет назад; британские вузы не подходят."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutes.ts:233
+#: shared/countryFit/mobilityRoutes.ts:237
 msgid "Диплом уровня британского бакалавра, магистра или доктора."
 msgstr ""
 
@@ -7335,7 +7340,7 @@ msgid "Для вакансии «{vacancy}» спроектируйте серв
 msgstr "Pour l’offre « {vacancy} », concevez un service de notifications avec relance des envois et protection contre les doublons."
 
 #. js-lingui-explicit-id
-#: shared/countryFit/relocationEstimate.ts:307
+#: shared/countryFit/relocationEstimate.ts:338
 msgid "Для вашего гражданства проверенного пути на работу нет: правила по остальным путям мы ещё не сверили с официальными источниками."
 msgstr ""
 
@@ -7430,7 +7435,7 @@ msgid "Для создания записи передайте Idempotency-Key �
 msgstr "Envoyez une Idempotency-Key au format UUID pour créer une entrée."
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutes.ts:207
+#: shared/countryFit/mobilityRoutes.ts:211
 msgid "Для удалённых сотрудников зарубежных компаний отдельного разрешения нет. Фрилансеру свободной профессии выдают ВНЖ до 3 лет; если для профессии нужен допуск, он должен быть получен; после 45 лет нужна достаточная пенсионная обеспеченность."
 msgstr ""
 
@@ -7994,7 +7999,7 @@ msgid "доллары"
 msgstr "dollars américains"
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityScenarioBuilders.ts:22
+#: shared/countryFit/mobilityScenarioBuilders.ts:25
 msgid "Домашний рынок"
 msgstr ""
 
@@ -10203,12 +10208,12 @@ msgid "Зарплата не ниже €2 500 в месяц до налогов
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutes.ts:304
+#: shared/countryFit/mobilityRoutes.ts:308
 msgid "Зарплата не ниже 750 000 ₽ за квартал."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutes.ts:331
+#: shared/countryFit/mobilityRoutes.ts:335
 msgid "Зарплата не ниже 83 500 ₽ в месяц."
 msgstr ""
 
@@ -11075,7 +11080,7 @@ msgid "Инженерия и производство"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutesWaveOne.ts:256
+#: shared/countryFit/mobilityRoutesWaveOne.ts:262
 msgid "Иностранец может работать по найму только при подтверждении права на трудовую деятельность, полученном работодателем."
 msgstr ""
 
@@ -11861,7 +11866,7 @@ msgid "Как найти работу за границей"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/features/site/RelocationAfter.tsx:109
+#: src/features/site/RelocationAfter.tsx:136
 msgid "Как найти работу за границей?"
 msgstr ""
 
@@ -12013,7 +12018,7 @@ msgid "Как это работает"
 msgstr "Comment ça marche"
 
 #. js-lingui-explicit-id
-#: src/features/site/RelocationAfter.tsx:128
+#: src/features/site/RelocationAfter.tsx:110
 msgid "Какая зарплата нужна для Blue Card в Германии?"
 msgstr ""
 
@@ -12093,7 +12098,7 @@ msgid "Какие следующие шаги процесса и сроки о�
 msgstr "Quelles sont les prochaines étapes, et quand puis-je attendre un retour ?"
 
 #. js-lingui-explicit-id
-#: src/features/site/RelocationAfter.tsx:121
+#: src/features/site/RelocationAfter.tsx:148
 msgid "Какие страны вы оцениваете?"
 msgstr ""
 
@@ -12745,7 +12750,7 @@ msgid "Компания должна быть внесена в реестр к�
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutes.ts:321
+#: shared/countryFit/mobilityRoutes.ts:325
 msgid "Компания должна иметь государственную аккредитацию в области информационных технологий."
 msgstr ""
 
@@ -13380,7 +13385,7 @@ msgid "Медицинское страхование"
 msgstr "Assurance maladie"
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityScenarioBuilders.ts:25
+#: shared/countryFit/mobilityScenarioBuilders.ts:28
 msgid "Международная удалёнка"
 msgstr ""
 
@@ -13614,7 +13619,7 @@ msgid "млн"
 msgstr "M"
 
 #. js-lingui-explicit-id
-#: src/features/site/RelocationAfter.tsx:135
+#: src/features/site/RelocationAfter.tsx:117
 msgid "Можно ли переехать без оффера?"
 msgstr ""
 
@@ -15152,7 +15157,7 @@ msgid "Не знаю, какая роль мне подходит, или ищу
 msgstr "Je ne sais pas quel poste me convient, ou je cherche mon premier emploi"
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutes.ts:245
+#: shared/countryFit/mobilityRoutes.ts:249
 msgid "Не меньше £1 270 на счёте 28 дней подряд перед подачей."
 msgstr ""
 
@@ -17004,7 +17009,7 @@ msgid "Нет такой даты"
 msgstr "Cette date n’existe pas"
 
 #. js-lingui-explicit-id
-#: src/features/site/RelocationAfter.tsx:116
+#: src/features/site/RelocationAfter.tsx:143
 msgid "Нет. Мы сверяем ваши ответы с официальными правилами и показываем, какие пути открыты. Решение принимает консульство или миграционная служба страны."
 msgstr ""
 
@@ -17360,7 +17365,7 @@ msgid "Нужен диплом о высшем образовании."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutesWaveOne.ts:347
+#: shared/countryFit/mobilityRoutesWaveOne.ts:353
 msgid "Нужен договор или документ о работе в электронном виде на зарубежную компанию или свою компанию, зарегистрированную в другой стране."
 msgstr ""
 
@@ -17392,12 +17397,12 @@ msgid "нужен ответ"
 msgstr "réponse requise"
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutes.ts:315
+#: shared/countryFit/mobilityRoutes.ts:319
 msgid "Нужен оффер от ИТ-компании."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutes.ts:296
+#: shared/countryFit/mobilityRoutes.ts:300
 msgid "Нужен работодатель в России, который приглашает специалиста."
 msgstr ""
 
@@ -17508,8 +17513,8 @@ msgid "Нужна медицинская страховка с амбулато�
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutesWaveOne.ts:314
-#: shared/countryFit/mobilityRoutesWaveOne.ts:354
+#: shared/countryFit/mobilityRoutesWaveOne.ts:320
+#: shared/countryFit/mobilityRoutesWaveOne.ts:360
 msgid "Нужна медицинская страховка."
 msgstr ""
 
@@ -17529,12 +17534,17 @@ msgid "Нужна рабочая виза: {country}?"
 msgstr "Un visa de travail est-il nécessaire pour {country} ?"
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutesWaveOne.ts:246
+#: shared/countryFit/mobilityRoutesWaveOne.ts:252
 msgid "Нужна рекомендация дирекции IT-парка. Отдельной визы для удалённой работы нет; граждане России въезжают без визы без ограничения срока."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutes.ts:267
+#: shared/countryFit/mobilityRoutesWaveOne.ts:250
+msgid "Нужна рекомендация дирекции IT-парка. Отдельной визы для удалённой работы нет."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: shared/countryFit/mobilityRoutes.ts:271
 msgid "Нужна рекомендация уполномоченной организации или признанная премия."
 msgstr ""
 
@@ -17592,7 +17602,7 @@ msgid "нужно ответить"
 msgstr "réponse requise"
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutesWaveOne.ts:304
+#: shared/countryFit/mobilityRoutesWaveOne.ts:310
 msgid "Нужно письменное предложение работодателя на конкретную должность."
 msgstr ""
 
@@ -17628,7 +17638,7 @@ msgid "Нужно проверить сейчас"
 msgstr "Vérifier maintenant"
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutes.ts:347
+#: shared/countryFit/mobilityRoutes.ts:351
 msgid "Нужно разрешение на работу или патент; граждан ЕАЭС это не касается."
 msgstr ""
 
@@ -17643,7 +17653,7 @@ msgid "Нужно соответствовать профессионально�
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutesWaveOne.ts:309
+#: shared/countryFit/mobilityRoutesWaveOne.ts:315
 msgid "Нужны документы об образовании и квалификации."
 msgstr ""
 
@@ -17896,12 +17906,12 @@ msgid "Общая встреча: кто чем занят"
 msgstr "Réunion d’équipe : qui fait quoi"
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutes.ts:283
+#: shared/countryFit/mobilityRoutes.ts:287
 msgid "Общая зона передвижения для граждан Ирландии"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutesWaveOne.ts:333
+#: shared/countryFit/mobilityRoutesWaveOne.ts:339
 msgid "Общего ВНЖ для поиска работы нет. После окончания учёбы или исследований в Черногории можно получить ВНЖ на 9 месяцев для поиска работы."
 msgstr ""
 
@@ -19950,7 +19960,7 @@ msgid "Откуда показатели"
 msgstr "D’où viennent les indicateurs"
 
 #. js-lingui-explicit-id
-#: src/features/site/RelocationAfter.tsx:141
+#: src/features/site/RelocationAfter.tsx:123
 msgid "Откуда пороги зарплаты?"
 msgstr ""
 
@@ -20638,7 +20648,7 @@ msgid "Официальнее"
 msgstr "Plus formel"
 
 #. js-lingui-explicit-id
-#: shared/countryFit/relocationEstimate.ts:306
+#: shared/countryFit/relocationEstimate.ts:337
 msgid "Официальные правила не дают иностранцу пути на работу в этой стране по вашим ответам."
 msgstr ""
 
@@ -21045,7 +21055,7 @@ msgid "Передвиньте фото, чтобы лицо было в круг
 msgstr "Déplacez la photo pour que votre visage soit dans le cercle"
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityScenarioBuilders.ts:23
+#: shared/countryFit/mobilityScenarioBuilders.ts:26
 #: src/features/site/RelocationPage.tsx:119
 msgid "Переезд под оффер компании"
 msgstr ""
@@ -21735,7 +21745,7 @@ msgid "По вашему опыту роли не нашлись."
 msgstr "Nous n’avons trouvé aucun poste correspondant à votre expérience."
 
 #. js-lingui-explicit-id
-#: shared/countryFit/relocationEstimate.ts:341
+#: shared/countryFit/relocationEstimate.ts:372
 msgid "По вашим ответам есть препятствие."
 msgstr ""
 
@@ -22088,7 +22098,7 @@ msgid "Под вакансии · {total}"
 msgstr "Adaptés · {total}"
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutes.ts:254
+#: shared/countryFit/mobilityRoutes.ts:258
 msgid "Подать можно, находясь в Великобритании по студенческой визе и окончив британскую программу; виза на 2 года при подаче до 31.12.2026, на 18 месяцев — с 01.01.2027."
 msgstr ""
 
@@ -22620,12 +22630,12 @@ msgid "подтверждена"
 msgstr "confirmé"
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutesWaveOne.ts:220
+#: shared/countryFit/mobilityRoutesWaveOne.ts:224
 msgid "Подтверждение для иностранного работника получает работодатель в Агентстве миграции."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutesWaveOne.ts:214
+#: shared/countryFit/mobilityRoutesWaveOne.ts:218
 msgid "Подтверждение права на трудовую деятельность через работодателя"
 msgstr ""
 
@@ -23902,7 +23912,7 @@ msgid "Право на работу"
 msgstr "Autorisation de travail"
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityScenarioBuilders.ts:116
+#: shared/countryFit/mobilityScenarioBuilders.ts:122
 msgid "Право на работу проверяется по гражданству и стране назначения."
 msgstr ""
 
@@ -25808,13 +25818,18 @@ msgid "Работать без разрешения нельзя; заявлен
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutesWaveOne.ts:270
+#: shared/countryFit/mobilityRoutesWaveOne.ts:276
 msgid "Работать можно только по трудовому договору и специальному разрешению, которое получает наниматель."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutes.ts:340
+#: shared/countryFit/mobilityRoutes.ts:344
 msgid "Работать можно у работодателя, получившего разрешение на привлечение иностранных работников."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: shared/countryFit/mobilityRoutes.ts:191
+msgid "Работать по гостевой или туристической визе запрещено — нужны разрешение на работу и рабочая виза."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -26249,22 +26264,22 @@ msgid "Разрешаю проверить, что обо мне видно в �
 msgstr "J’autorise OpenQareer à vérifier ce qui est public à mon sujet"
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutesWaveOne.ts:278
+#: shared/countryFit/mobilityRoutesWaveOne.ts:284
 msgid "Разрешение выдают с учётом заключения областного комитета по труду, если вакансию не могут занять граждане и постоянно проживающие."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutes.ts:202
+#: shared/countryFit/mobilityRoutes.ts:206
 msgid "Разрешение для свободной профессии (фриланс)"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutesWaveOne.ts:300
+#: shared/countryFit/mobilityRoutesWaveOne.ts:306
 msgid "Разрешение на временное проживание и работу"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutes.ts:335
+#: shared/countryFit/mobilityRoutes.ts:339
 msgid "Разрешение на работу или патент"
 msgstr ""
 
@@ -27517,7 +27532,7 @@ msgid "с нераспознанным содержимым"
 msgstr "avec du contenu non reconnu"
 
 #. js-lingui-explicit-id
-#: src/features/site/RelocationAfter.tsx:142
+#: src/features/site/RelocationAfter.tsx:124
 msgid "С официальных сайтов стран: make-it-in-germany.com, gov.uk, u.ae и других. Под каждой карточкой — ссылка и дата проверки."
 msgstr ""
 
@@ -27636,7 +27651,7 @@ msgid "Самара"
 msgstr "Samara"
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityScenarioBuilders.ts:24
+#: shared/countryFit/mobilityScenarioBuilders.ts:27
 msgid "Самостоятельный поиск работы"
 msgstr ""
 
@@ -28341,7 +28356,7 @@ msgid "Сколько человек было в команде на месте 
 msgstr "Combien de personnes comptait votre équipe dans le poste sans intitulé ?"
 
 #. js-lingui-explicit-id
-#: src/features/site/RelocationAfter.tsx:146
+#: src/features/site/RelocationAfter.tsx:128
 msgid "Сколько я буду получать на руки?"
 msgstr ""
 
@@ -28940,8 +28955,13 @@ msgid "Сначала мне на одобрение"
 msgstr "Me demander d’abord"
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutesWaveOne.ts:193
+#: shared/countryFit/mobilityRoutesWaveOne.ts:197
 msgid "Сначала нужен сертификат Министерства культуры и туризма на digitalnomads.goturkiye.com; виза доступна гражданам из списка, Россия в нём есть."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: shared/countryFit/mobilityRoutesWaveOne.ts:193
+msgid "Сначала нужен сертификат Министерства культуры и туризма на digitalnomads.goturkiye.com; виза доступна гражданам из списка."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -29727,7 +29747,7 @@ msgid "Спасибо, ответ записан"
 msgstr "Merci, votre réponse est enregistrée"
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutesWaveOne.ts:265
+#: shared/countryFit/mobilityRoutesWaveOne.ts:271
 msgid "Специальное разрешение нанимателю"
 msgstr ""
 
@@ -30515,12 +30535,12 @@ msgid "Такая запись уже есть."
 msgstr "Cet enregistrement existe déjà."
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutesWaveOne.ts:360
+#: shared/countryFit/mobilityRoutesWaveOne.ts:366
 msgid "Также проверяются средства на проживание и жильё; размер средств закон не называет. ВНЖ выдаётся до двух лет и продлевается ещё на два."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: shared/countryFit/mobilityRoutesWaveOne.ts:319
+#: shared/countryFit/mobilityRoutesWaveOne.ts:325
 msgid "Также проверяются средства на проживание и жильё."
 msgstr ""
 
@@ -33168,8 +33188,8 @@ msgstr "Ce qu’il faut découvrir dans les premières semaines, et auprès de q
 #: src/features/b640/footprint/FindingCards.tsx:101
 #: src/features/b640/responses/ResponseDetail.tsx:378
 #: src/features/b640/responses/ResponsesTable.tsx:19
-#: src/features/site/RelocationAfter.tsx:155
-#: src/features/site/RelocationAfter.tsx:156
+#: src/features/site/RelocationAfter.tsx:163
+#: src/features/site/RelocationAfter.tsx:164
 #: src/features/site/SalaryCalculatorPage.tsx:627
 msgid "Что дальше"
 msgstr "La suite"
@@ -33633,7 +33653,7 @@ msgid "этапы работы, ответственность участник�
 msgstr "les étapes de travail, qui est responsable de quoi, l’ordre des validations"
 
 #. js-lingui-explicit-id
-#: src/features/site/RelocationAfter.tsx:115
+#: src/features/site/RelocationAfter.tsx:142
 msgid "Это гарантия, что мне дадут визу?"
 msgstr ""
 

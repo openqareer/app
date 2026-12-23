@@ -189,6 +189,10 @@ export const turkeyRemote: MobilityScenarioDefinition = scenario('digital_nomad'
     {
       kind: 'manual_check',
       source: sources.turkeyNomadNationalities,
+      explanationForAll: () =>
+        t(
+          'Сначала нужен сертификат Министерства культуры и туризма на digitalnomads.goturkiye.com; виза доступна гражданам из списка.',
+        ),
       explanation: () =>
         t(
           'Сначала нужен сертификат Министерства культуры и туризма на digitalnomads.goturkiye.com; виза доступна гражданам из списка, Россия в нём есть.',
@@ -242,6 +246,8 @@ export const uzbekistanRemote: MobilityScenarioDefinition = scenario('digital_no
     {
       kind: 'manual_check',
       source: sources.uzbekistanVisaCategories,
+      explanationForAll: () =>
+        t('Нужна рекомендация дирекции IT-парка. Отдельной визы для удалённой работы нет.'),
       explanation: () =>
         t(
           'Нужна рекомендация дирекции IT-парка. Отдельной визы для удалённой работы нет; граждане России въезжают без визы без ограничения срока.',

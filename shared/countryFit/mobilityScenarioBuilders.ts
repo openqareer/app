@@ -14,7 +14,10 @@ export type Text = string | (() => string);
 const read = (text: Text): string => (typeof text === 'function' ? text() : text);
 
 type Draft<R> = R extends { readonly explanation: string }
-  ? Omit<R, 'explanation'> & { readonly explanation: Text }
+  ? Omit<R, 'explanation' | 'explanationForAll'> & {
+      readonly explanation: Text;
+      readonly explanationForAll?: Text;
+    }
   : R;
 export type RequirementDraft = Draft<MobilityRequirement>;
 
@@ -37,11 +40,14 @@ function labelled<T extends object>(label: () => string, rest: T): T & { readonl
 
 function localized(draft: RequirementDraft): MobilityRequirement {
   if (!('explanation' in draft)) return draft;
-  const { explanation, ...rest } = draft;
+  const { explanation, explanationForAll, ...rest } = draft;
   return {
     ...rest,
     get explanation() {
       return read(explanation);
+    },
+    get explanationForAll() {
+      return explanationForAll === undefined ? undefined : read(explanationForAll);
     },
   } as MobilityRequirement;
 }
