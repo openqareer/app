@@ -39,7 +39,9 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'vacancy_subscription_items.vacancy_id': 'ссылается на таблицу vacancies, а не на пул',
   'vacancy_versions.vacancy_id': 'ссылается на таблицу vacancies, а не на пул',
   'vacancies.external_id': 'отдельная таблица подписок, не пул',
-  'vacancy_hidden.source_id': 'источник скрытой вакансии; сама ссылка — vacancy_hidden.vacancy_id',
+  'vacancy_hidden.source_id': 'скрытие компании служебной задачей, не ссылка человека',
+  'vacancy_hidden.vacancy_id':
+    'скрытие компании служебной задачей, не ссылка человека; строка остаётся после чистки',
   'candidate_notifications.source_id': 'id отклика, интервью или черновика, не вакансии',
   'admin_audit.subject_user_id': ADMIN,
   'company_rename_job.job_id': ADMIN,
@@ -51,6 +53,7 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'cluster_split_progress.cluster_id': POOL,
   'vacancy_catalog_redirects.new_cluster_id': POOL,
   'catalog_card_rollout.cluster_id': POOL,
+  'catalog_dead_card.cluster_id': POOL,
   'catalog_entries.cluster_id': POOL,
   'catalog_entries_seen.cluster_id': POOL,
   'catalog_first_seen.cluster_id':
