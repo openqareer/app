@@ -16,10 +16,24 @@ function initials(text: string): string | undefined {
   return words.length >= 3 ? compact(words.map((word) => word[0]).join('')) : undefined;
 }
 
+/** «Machine Learning (ML)» и «ML (машинное обучение)»: в скобках второе имя, а не уточнение. */
+function bracketed(plain: string, name: string): string[] {
+  const inner = /\(([^()]+)\)/u.exec(name)?.[1];
+  if (!inner) return [];
+  const spelled = (short: string, full: string) => {
+    const words = full.match(/[\p{L}\d]+/gu) ?? [];
+    return words.length > 1 && compact(short) === compact(words.map((word) => word[0]).join(''));
+  };
+  return spelled(plain, inner) || spelled(inner, plain) ? [compact(inner)] : [];
+}
+
 function namesOf(name: string): { readonly full: readonly string[]; readonly short?: string } {
   const plain = name.replace(/\([^)]*\)/gu, ' ');
   const bare = plain.replace(FILLER, ' ');
-  return { full: [compact(plain), compact(bare)].filter(Boolean), short: initials(bare) };
+  return {
+    full: [compact(plain), compact(bare), ...bracketed(plain, name)].filter(Boolean),
+    short: initials(bare),
+  };
 }
 
 /** Один навык под разными именами. Два сокращения между собой не сравниваются: CRM бывает разный. */

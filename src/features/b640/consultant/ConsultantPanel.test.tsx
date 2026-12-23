@@ -19,6 +19,8 @@ const api = vi.hoisted(() => ({
   closeCurrentConversation: vi.fn(),
   resumeConversation: vi.fn(),
   confirmFact: vi.fn(),
+  actOnPackage: vi.fn(),
+  savePackageDraft: vi.fn(),
 }));
 
 vi.mock('../../coach/candidateSnapshotApi', () => ({
@@ -41,6 +43,8 @@ vi.mock('./consultantApi', () => ({
   closeCurrentConversation: api.closeCurrentConversation,
   resumeConversation: api.resumeConversation,
   confirmFact: api.confirmFact,
+  actOnPackage: api.actOnPackage,
+  savePackageDraft: api.savePackageDraft,
 }));
 
 const session: AuthUser = {
@@ -644,6 +648,76 @@ describe('панель консультанта: все разговоры (K5)'
     expect(root.querySelector('a.ph-back')?.getAttribute('href')).toBe('/app/consultant/history');
     expect(root.querySelector('form.compose')).toBeNull();
     expect(root.querySelector('.ph-new')?.getAttribute('aria-label')).toBe('Новый разговор');
+  });
+
+  /** Прошлый разговор с карточкой правок под первым ответом. */
+  const withCard = (over: object) => ({
+    ...row('c1', 'Тема'),
+    messages: ['user', 'assistant', 'user', 'assistant'].map((role, index) => ({
+      ...{ id: `m${index + 1}`, role, content: `Реплика ${index + 1}` },
+      createdAt: '2026-11-10T10:00:00.000Z',
+    })),
+    packages: [
+      {
+        ...{ id: 'p1', messageId: 'm1', messageIds: ['m1'], status: 'proposed' },
+        lines: [
+          { id: 'l1', kind: 'skill', group: '', text: 'Найм' },
+          { id: 'l2', kind: 'skill', group: '', text: 'Автотесты' },
+        ],
+        ...over,
+      },
+    ],
+  });
+
+  it('внесённая карточка прошлого разговора: итог под своим ответом, отмена и возврат на месте', async () => {
+    const applied = withCard({ status: 'applied', appliedCount: 2, clarify: 'За какой срок?' });
+    api.fetchConversation.mockResolvedValueOnce(applied);
+    const root = await open({ kind: 'conversation', id: 'c1' });
+    const done = () => root.querySelector('.chat > .pk-done')!;
+    expect(done().previousElementSibling?.textContent).toBe('Реплика 2За какой срок?');
+    expect(done().textContent).toBe('Внесено: 2В профильОтменить');
+    expect(root.querySelector('.conv-foot.is-second')).toBeNull();
+    api.actOnPackage.mockResolvedValueOnce({ ...applied.packages[0], status: 'reverted' });
+    click(done().querySelector('button'));
+    await settle();
+    expect(api.actOnPackage).toHaveBeenCalledWith('p1', 'revert', undefined, 'history');
+    expect(done().textContent).toBe('Правки отмененыВернуть');
+    expect(api.resumeConversation).not.toHaveBeenCalled();
+    expect(onView).not.toHaveBeenCalled();
+  });
+
+  it('нерешённая карточка прошлого разговора: выбор сохраняется, вносится показанное', async () => {
+    const shown = withCard({});
+    shown.packages[0]!.lines[0] = { ...shown.packages[0]!.lines[0]!, kept: { off: true } } as never;
+    api.fetchConversation.mockResolvedValueOnce(shown);
+    api.savePackageDraft.mockResolvedValue(undefined);
+    const root = await open({ kind: 'conversation', id: 'c1' });
+    expect(root.querySelector('.pk h3')?.textContent).toBe('Правки профиля · 1');
+    expect(root.querySelector('.conv-foot.is-second .btn')?.textContent).toBe(
+      'Продолжить разговор',
+    );
+    click(root.querySelectorAll('.pk .chip')[0]!);
+    await settle();
+    expect(api.savePackageDraft).toHaveBeenCalledTimes(1);
+    click(root.querySelectorAll('.pk .chip')[1]!);
+    api.actOnPackage.mockResolvedValueOnce({ ...shown.packages[0], status: 'applied' });
+    click(root.querySelector('.pk-acts .btn.is-primary'));
+    await settle();
+    expect(api.actOnPackage).toHaveBeenLastCalledWith(
+      ...['p1', 'apply', { excluded: ['l2'], edits: [] }, 'history'],
+    );
+  });
+
+  it('карточка уже вошла в новый рассказ: разговор перечитан, карточки нет', async () => {
+    const shown = withCard({});
+    api.fetchConversation.mockResolvedValueOnce(shown);
+    const root = await open({ kind: 'conversation', id: 'c1' });
+    api.actOnPackage.mockRejectedValueOnce(new CoachApiError('нет', 'package_not_found', false));
+    api.fetchConversation.mockResolvedValueOnce({ ...shown, packages: [] });
+    click(root.querySelector('.pk-acts .btn.is-primary'));
+    await settle();
+    expect(root.querySelector('.pk')).toBeNull();
+    expect(root.querySelectorAll('.msg')).toHaveLength(4);
   });
 
   it('«Продолжить разговор» открывает его снова; сбой — на месте кнопки', async () => {

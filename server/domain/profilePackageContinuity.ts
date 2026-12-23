@@ -3,6 +3,7 @@ import { PROFILE_PACKAGE_MAX_LINES, type ProfilePackageStatus } from '../../shar
 import type { PackageLine } from './profilePackage';
 import { nextAbout } from './profilePackageApply';
 import { quantityFacts } from './quantityFacts';
+import { sameSkill } from './skillIdentity';
 import { stems } from './textStems';
 
 /**
@@ -103,6 +104,8 @@ function likeness(next: PackageLine, old: PackageLine, past: Past): number {
     case 'tools':
       return listed(now).every((name) => listed(before).includes(name)) ? 1 : 0;
     case 'skill':
+      // Модель пишет тот же навык то сокращением, то полностью: решение о нём одно.
+      if (sameSkill(now, before)) return Math.max(overlap, RETOLD_SHARE);
       return overlap >= (shared ? RETOLD_SHARE : 1) ? overlap : 0;
     // Раздел или место одно: сколько бы его ни переписали, это оно же.
     case 'about':

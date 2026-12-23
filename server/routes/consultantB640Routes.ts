@@ -1,8 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { ConsultantReplyExtras } from '../../shared/consultantReply';
-import type { ProfilePackageView } from '../../shared/profilePackage';
-import { profilePackageView } from '../orchestration/profilePackageRun';
+import { packagesUnder } from '../orchestration/profilePackageRun';
 import { coachTurnStageSchema } from '../domain/coach';
 import { factCorrectionProposals } from '../domain/factCorrectionProposals';
 import { resolvePoolVacancyCluster } from '../vacancies/poolVacancyCluster';
@@ -53,24 +52,11 @@ const handleCurrent: Handler = async (deps, request, reply) => {
     ? {
         ...conversation,
         ...replyExtras(deps, id, conversation.id, conversation.messages),
-        packages: packagesOf(deps, id, conversation.messages),
+        packages: packagesUnder(deps.candidateStore, id, conversation.messages),
       }
     : null;
   return { data, meta: { requestId: request.id } };
 };
-
-/** B930: пакеты правок под репликами этого разговора. */
-function packagesOf(
-  deps: RouteDeps,
-  candidateId: string,
-  messages: readonly ThreadMessage[],
-): ProfilePackageView[] {
-  const shown = new Set(messages.map(({ id }) => id));
-  return deps.candidateStore.profilePackages
-    .list(candidateId)
-    .filter((item) => shown.has(item.messageId))
-    .map(profilePackageView);
-}
 
 interface ReplyExtrasData {
   readonly replies: ConsultantReplyExtras[];
@@ -133,7 +119,7 @@ function replyExtras(
   const lastId = results.at(-1)?.messageId;
   const asked = askedBefore(messages, lastId);
   // B930: под рассказом стоит его пакет правок, второй карточки рядом нет.
-  const packed = packagesOf(deps, candidateId, messages).some(
+  const packed = packagesUnder(deps.candidateStore, candidateId, messages).some(
     ({ messageId }) => messages.find(({ id }) => id === messageId)?.content === asked,
   );
   const { corrections, ...edit } = cardsFor(deps, candidateId, packed ? null : asked);

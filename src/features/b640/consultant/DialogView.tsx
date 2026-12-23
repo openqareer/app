@@ -25,12 +25,10 @@ import { ResumeEditCard, type EditSource } from './ResumeEditCard';
 import type { ConsultantReplyExtras } from './replyModel';
 import { ReplyExtras } from './ReplyExtras';
 import { useDialog, type DialogState, type FactDecision } from './useDialog';
+import { scrollToCard } from './usePastConversation';
 import { useVoiceInput } from '../voice/useVoiceInput';
 import type { ProfilePackageView } from '../../../../shared/profilePackage';
 import { t } from '../../../../shared/i18n/t';
-
-/** Над готовым пакетом видны последние строки ответа. */
-const PACKAGE_HEADROOM = 72;
 
 export interface DialogViewProps {
   readonly stage: CoachTurnStage;
@@ -114,10 +112,7 @@ function usePackageInView(
     if (!node || !id) return;
     const card = [...node.querySelectorAll('.pk[data-pack]')].at(-1);
     if (status !== 'proposed' || !card) node.scrollTop = node.scrollHeight;
-    else {
-      const above = card.getBoundingClientRect().top - node.getBoundingClientRect().top;
-      node.scrollTop += above - PACKAGE_HEADROOM;
-    }
+    else scrollToCard(node, card);
   }, [chat, id, status]);
 }
 

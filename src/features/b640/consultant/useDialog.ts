@@ -109,7 +109,7 @@ export async function sendFactDecision(id: string, decision: FactDecision): Prom
 }
 
 /** Компонент ещё на экране: ответ, пришедший после ухода, ленту не трогает. */
-function useAlive(): RefObject<boolean> {
+export function useAlive(): RefObject<boolean> {
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -123,7 +123,7 @@ function useAlive(): RefObject<boolean> {
 type SetPackages = Dispatch<SetStateAction<readonly ProfilePackageView[]>>;
 
 /** Пакеты ленты: снимок, прочитанный до решения кандидата, решение не перекрывает. */
-function usePackages() {
+export function usePackages() {
   const [packages, put] = useState<readonly ProfilePackageView[]>([]);
   const version = useRef(0);
   const setPackages = useCallback<SetPackages>((next) => {
@@ -139,20 +139,21 @@ function usePackages() {
   return { packages, setPackages, reading };
 }
 
-const isPreparing = ({ status }: ProfilePackageView) => status === 'preparing';
+export const isPreparing = ({ status }: ProfilePackageView) => status === 'preparing';
 
 /** Решение по пакету правок: новое состояние встаёт на место прежнего, профиль перечитывается. */
-function useDecidePackage(
+export function useDecidePackage(
   refresh: () => Promise<void>,
   alive: RefObject<boolean>,
   setPackages: SetPackages,
+  from?: 'history',
 ): Feed['decidePackage'] {
   return useCallback(
     async (id: string, action: PackageAction, decision?: ProfilePackageDecision) => {
       try {
         // Отклонённую карточку можно вернуть: последнее решение по ней сохраняется раньше.
         if (action === 'dismiss') await draftsSaved();
-        const next = await actOnPackage(id, action, decision);
+        const next = await actOnPackage(id, action, decision, from);
         if (alive.current && next)
           setPackages((current) => current.map((item) => (item.id === id ? next : item)));
       } catch (error) {
@@ -168,7 +169,7 @@ function useDecidePackage(
       // Повтор заводит пакет заново, под новым номером.
       if (action === 'retry') await refresh().catch(() => undefined);
     },
-    [refresh, alive, setPackages],
+    [refresh, alive, setPackages, from],
   );
 }
 
@@ -233,7 +234,7 @@ function useFeed(stage: CoachTurnStage, opening?: Promise<void>): FeedInternals 
  * Действия под ответом приносит фоновый разбор эксперта и стратега: пока он идёт,
  * разговор перечитывается. Сбой чтения не трогает ленту, следующий шаг пробует снова.
  */
-function useAnalysisPoll(pending: boolean, refresh: () => Promise<void>): void {
+export function useAnalysisPoll(pending: boolean, refresh: () => Promise<void>): void {
   const [tick, setTick] = useState(0);
   useEffect(() => {
     if (!pending) return undefined;

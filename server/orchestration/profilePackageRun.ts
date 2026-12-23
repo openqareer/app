@@ -50,6 +50,19 @@ export function profilePackageView(item: StoredProfilePackage): ProfilePackageVi
   };
 }
 
+/** Пакеты правок под этими репликами. */
+export function packagesUnder(
+  store: Pick<Store, 'profilePackages'>,
+  candidateId: string,
+  messages: readonly { readonly id: string }[],
+): ProfilePackageView[] {
+  const shown = new Set(messages.map(({ id }) => id));
+  return store.profilePackages
+    .list(candidateId)
+    .filter((item) => shown.has(item.messageId))
+    .map(profilePackageView);
+}
+
 /** Невнесённые пакеты этой беседы: новый рассказ продолжает их, решение остаётся одно. */
 function openPackages(
   store: Store,

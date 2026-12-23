@@ -2,7 +2,9 @@ import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { RouteDeps } from './deps';
-import { authenticateCandidate, csrfError, hasSafeMutationOrigin, sendError, withDeps } from './helpers';
+import { cabinetB640Enabled } from './cabinetB640Flag';
+import { packagesUnder } from '../orchestration/profilePackageRun';
+import { authenticateCandidate, authenticateCandidateSession, csrfError, hasSafeMutationOrigin, sendError, withDeps } from './helpers';
 
 const listQuerySchema = z.object({
   cursor: z.string().min(1).max(512).optional(),
@@ -33,19 +35,25 @@ const handleList: Handler = async ({ authService, candidateStore, config }, requ
 };
 
 const handleRead: Handler = async ({ authService, candidateStore, config }, request, reply) => {
-  const candidate = await authenticateCandidate(
+  const session = await authenticateCandidateSession(
     request,
     reply,
     candidateStore,
     authService,
     config,
   );
-  if (!candidate) return undefined;
+  if (!session) return undefined;
+  const { candidate, principal } = session;
   const params = idParamsSchema.safeParse(request.params);
   if (!params.success) return sendError(reply, request, 400, 'invalid_conversation_id', t('Проверьте идентификатор беседы.'), false);
   const conversation = candidateStore.getConsultantConversation(candidate.id, params.data.conversationId);
   if (!conversation) return sendError(reply, request, 404, 'conversation_not_found', t('Беседа не найдена.'), false);
-  return { data: conversation, meta: { requestId: request.id } };
+  // B930: карточки правок показывает только новый кабинет.
+  const packages =
+    principal && cabinetB640Enabled(config, principal.username)
+      ? { packages: packagesUnder(candidateStore, candidate.id, conversation.messages) }
+      : {};
+  return { data: { ...conversation, ...packages }, meta: { requestId: request.id } };
 };
 
 const handleAppend: Handler = async (deps, request, reply) => {
