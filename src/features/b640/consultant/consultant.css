@@ -334,6 +334,11 @@
     .b640 .panel-col .hist2 li:last-child .hist-t.hist-row {
       border-block-end: 0;
     }
+    /* Прошлый разговор (макет K12): кнопка стоит на полях ленты, а не на краю панели. */
+    .b640 .panel-col[data-b640-panel='conversation'] > .conv-foot {
+      margin-block-start: 0;
+      padding: var(--career-space-3) var(--career-space-4) var(--career-space-4);
+    }
     .b640 .panel-col[data-b640-panel='history'] .vl-foot {
       margin-block-start: 0;
       padding-block-start: var(--career-space-3);

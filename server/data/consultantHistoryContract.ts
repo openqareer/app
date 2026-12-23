@@ -30,6 +30,11 @@ export interface ConsultantHistoryMethods {
   ): ConsultantConversationDetail | null;
   deleteConsultantConversation(candidateId: string, conversationId: string): boolean;
   closeConsultantConversation(candidateId: string): string | null;
+  /**
+   * B930: замолчавший разговор этой реплики закрывается. Он уже в списке прошлых, и решение по его
+   * карточке не должно снова сделать его текущим. Живой и закрытый разговоры не меняются.
+   */
+  settleSilentConversation(candidateId: string, messageId: string): void;
   resumeConsultantConversation(candidateId: string, conversationId: string): ConsultantConversationDetail | null;
   currentConsultantConversation(candidateId: string, stage: CoachTurnStage): ConsultantConversationDetail | null;
   /** Квота диалогов: в какой диалог попадёт ход, без записи. */

@@ -68,6 +68,15 @@ const RETOLD: ProfilePackageView['lines'] = [
   })),
 ];
 
+const PAST_TITLE = 'Рассказ об опыте в «Финтех Лаб»';
+const AFTER = [
+  { id: 'u2', role: 'user', content: 'Команд одиннадцать, сервисом пользуются все' },
+  {
+    ...{ id: 'a2', role: 'assistant' },
+    content: 'Одиннадцать команд — хороший масштаб. С него и начнём рассказ о сервисе на интервью.',
+  },
+].map((message) => ({ ...message, createdAt: '2026-11-13T12:04:00.000Z' }));
+
 async function openPackage(page: Page, mocks: Mocks = {}) {
   await mockSignedInCabinet(page, { cabinetB640: true });
   const at = '2026-11-13T12:02:00.000Z';
@@ -91,6 +100,7 @@ async function openPackage(page: Page, mocks: Mocks = {}) {
   let status: ProfilePackageStatus = mocks.status ?? 'proposed';
   const calls: { action: string; body: unknown }[] = [];
   let told: string | null = null;
+  let decided = false;
   const pack = () => ({
     id: told ? 'p2' : 'p1',
     messageId: told ?? 'u1',
@@ -115,6 +125,21 @@ async function openPackage(page: Page, mocks: Mocks = {}) {
     }
     return route.fulfill({ json: { data: { message: 'Принято.', phase: 'discovery' } } });
   });
+  await page.route('**/api/v1/candidate/consultant-history**', (route) => {
+    const past = {
+      id: 'c1',
+      stage: 'profile',
+      firstPhrase: PAST_TITLE,
+      summary: null,
+      openedAt: at,
+    };
+    const row = { ...past, closedAt: at, lastMessageAt: at, messageCount: 4 };
+    const opened = new URL(route.request().url()).pathname.endsWith('/c1');
+    // Нерешённая карточка стоит под последним рассказом, после решённой разговор ещё шёл.
+    const later = status === 'proposed' && !decided ? [] : AFTER;
+    const detail = { ...row, messages: [...messages, ...later], packages: [pack()] };
+    return route.fulfill({ json: { data: opened ? detail : [row], meta: { nextCursor: null } } });
+  });
   await page.route('**/api/v1/candidate/consultant/**', (route) => {
     const path = new URL(route.request().url()).pathname;
     const action = /\/packages\/p[12]\/(\w+)$/u.exec(path)?.[1];
@@ -137,6 +162,7 @@ async function openPackage(page: Page, mocks: Mocks = {}) {
       ]);
       return route.fulfill({ json: { data: pack() } });
     }
+    decided = true;
     calls.push({ action, body: route.request().postDataJSON() });
     if (action === 'apply' && mocks.failApply && calls.length === 1) return route.abort();
     const next = {
@@ -468,3 +494,43 @@ for (const width of [768, 1024, 1176]) {
     }
   });
 }
+
+/** Прошлый разговор из «Всех разговоров», макеты k12a–k12c. */
+async function openPast(page: Page, mocks: Mocks) {
+  const { calls } = await openPackage(page, mocks);
+  const panel = page.locator('.b640 aside.panel-col');
+  await panel.locator('.ph-back').click();
+  await panel.getByRole('link', { name: PAST_TITLE }).click();
+  await expect(panel.locator('.conv-foot .btn')).toHaveText('Продолжить разговор');
+  return { panel, calls };
+}
+
+test('k12a, k12b: внесённое в прошлом разговоре отменяется и возвращается', async ({ page }) => {
+  const { panel, calls } = await openPast(page, { status: 'applied' });
+  const done = panel.locator('.pk-done');
+  await expect(done).toContainText('Внесено: 10');
+  await expect(done.getByRole('link', { name: 'В профиль' })).toBeInViewport();
+  await shot(page, 'k12a-vneseno-proshlyj');
+  await done.getByRole('button', { name: 'Отменить' }).click();
+  await expect(done).toContainText('Правки отменены');
+  await expect(done).toBeInViewport();
+  await shot(page, 'k12b-otmeneno-proshlyj');
+  await done.getByRole('button', { name: 'Вернуть' }).click();
+  await expect(panel.locator('.pk h3')).toHaveText('Правки профиля · 10');
+  await expect(panel.locator('.pk h3')).toBeInViewport();
+  await expect(panel.locator('.conv-foot .btn')).toBeVisible();
+  expect(calls.map(({ action }) => action)).toEqual(['revert', 'restore']);
+});
+
+test('k12c: нерешённая карточка прошлого разговора вносится там же', async ({ page }) => {
+  const { panel, calls } = await openPast(page, {});
+  await expect(panel.locator('.pk h3')).toBeInViewport();
+  const acts = await panel.locator('.pk-acts .btn').first().boundingBox();
+  const more = await panel.locator('.conv-foot .btn').boundingBox();
+  expect(more!.y - (acts!.y + acts!.height)).toBeGreaterThanOrEqual(8);
+  await shot(page, 'k12c-ne-resheno-proshlyj');
+  await panel.getByRole('button', { name: 'Найм' }).click();
+  await panel.getByRole('button', { name: 'Внести в профиль' }).click();
+  await expect(panel.locator('.pk-done')).toBeInViewport();
+  expect(calls).toEqual([{ action: 'apply', body: { excluded: ['l7'], edits: [] } }]);
+});

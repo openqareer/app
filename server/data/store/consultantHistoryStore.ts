@@ -644,6 +644,16 @@ export class ConsultantHistoryStore {
     return { closedId: active.id, task: this.close(active, null, at) };
   }
 
+  /** B930: разговор этой реплики молчит дольше получаса — закрывается так же, как от новой реплики. */
+  settleSilent(candidateId: string, messageId: string, at: string): void {
+    const active = this.activeConversation(candidateId);
+    if (!active || !this.isIdle(candidateId, active, Date.parse(at))) return;
+    const own = this.database
+      .prepare('SELECT 1 FROM consultant_conversation_messages WHERE candidate_id = ? AND conversation_id = ? AND message_id = ?')
+      .get(candidateId, active.id, messageId);
+    if (own) this.close(active, 'idle_timeout', at);
+  }
+
   /**
    * B688: продолжить закрытый разговор. Текущий закрывается, выбранный снова открыт;
    * время продолжения держит его открытым ещё полчаса без новых реплик.

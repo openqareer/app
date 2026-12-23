@@ -443,6 +443,7 @@ export class SqliteCandidateStore implements CandidateStore {
   declare listConsultantConversations: CandidateStore['listConsultantConversations'];
   declare getConsultantConversation: CandidateStore['getConsultantConversation'];
   declare deleteConsultantConversation: CandidateStore['deleteConsultantConversation'];
+  declare settleSilentConversation: CandidateStore['settleSilentConversation'];
   declare closeConsultantConversation: CandidateStore['closeConsultantConversation'];
   declare resumeConsultantConversation: CandidateStore['resumeConsultantConversation'];
   declare currentConsultantConversation: CandidateStore['currentConsultantConversation'];

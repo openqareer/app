@@ -59,6 +59,10 @@ function current({ deps, request, candidateId, item }: PackageCall) {
   return { data: stored ? profilePackageView(stored) : null, meta: { requestId: request.id } };
 }
 
+/** Карточку решают в прошлом разговоре: он остаётся прошлым. */
+const fromHistory = (request: FastifyRequest): boolean =>
+  (request.query as { from?: unknown }).from === 'history';
+
 /** Общий вход: флаг кабинета, источник запроса, кандидат и его пакет. */
 function packageHandler(run: (call: PackageCall) => unknown, mutates = true): Handler {
   return async (deps, request, reply) => {
@@ -83,6 +87,8 @@ function packageHandler(run: (call: PackageCall) => unknown, mutates = true): Ha
     if (!item) {
       return sendError(reply, request, 404, 'package_not_found', t('Правки не найдены.'), false);
     }
+    if (mutates && fromHistory(request))
+      deps.candidateStore.settleSilentConversation(candidateId, item.messageId);
     return run({ deps, request, reply, candidateId, item });
   };
 }

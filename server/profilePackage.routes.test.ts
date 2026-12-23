@@ -287,6 +287,23 @@ describe('пакет правок профиля', () => {
     );
   });
 
+  it('карточка вошла в новый рассказ: в прошлом разговоре только новая, прежнюю не внести', async () => {
+    const { app, headers, store, candidateId, tell, act, shown, place1 } = await setup(
+      composerAnswering(ANSWER),
+    );
+    await tell(STORY);
+    const [old] = await shown();
+    await tell('Ещё я обучил 4 новых кладовщиков за год и принял склад.');
+    const [merged] = await shown();
+    const url = `/api/v1/candidate/consultant-history/${store.closeConsultantConversation(candidateId)}`;
+    const past = async () => (await app.inject({ url, headers })).json().data.packages;
+    expect((await past()).map(({ id }: ProfilePackageView) => id)).toEqual([merged!.id]);
+    expect((await act(old!.id, 'apply?from=history')).statusCode).toBe(404);
+    expect(place1().entry.teamSize).toBeUndefined();
+    expect((await act(merged!.id, 'apply?from=history')).statusCode).toBe(200);
+    expect(await past()).toMatchObject([{ id: merged!.id, status: 'applied' }]);
+  });
+
   it('строки второго пакета знают свои прежние, слов кандидата в метках нет', async () => {
     const { tell, shown, store, candidateId } = await setup(composerAnswering(ANSWER));
     await tell(STORY);

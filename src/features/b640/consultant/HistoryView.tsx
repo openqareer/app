@@ -1,16 +1,16 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { keepUnits } from '../kit/keepUnits';
 import { Icon } from '../kit/Icon';
 import { useIsMobile } from '../kit/useMediaQuery';
 import { Link } from '../shell/Link';
-import {
-  fetchConversation,
-  resumeConversation,
-  type ConsultantConversationDetail,
-  type ConsultantConversationSummary,
-} from './consultantApi';
+import { resumeConversation, type ConsultantConversationSummary } from './consultantApi';
 import { conversationTitle, dayLabel } from './model';
+import { PackageCard } from './PackageCard';
+import { usePackageDecisions } from './packageDraftSync';
+import { draftOf, placePackages } from './packageModel';
 import { ErrorRow, Message } from './parts';
 import { useHistory } from './useHistory';
+import { usePastCardInView, usePastConversation } from './usePastConversation';
 import { t } from '../../../../shared/i18n/t';
 
 export interface HistoryViewProps {
@@ -101,10 +101,6 @@ export function HistoryView({ conversationPath, onOpen, onStart, onEmpty }: Hist
   );
 }
 
-type ConversationState =
-  | { readonly status: 'loading' | 'failed' }
-  | { readonly status: 'ready'; readonly detail: ConsultantConversationDetail };
-
 export interface ConversationViewProps {
   readonly id: string;
   /** Разговор снова открыт: панель переходит к нему. */
@@ -113,8 +109,13 @@ export interface ConversationViewProps {
   readonly onTitle?: (title: string) => void;
 }
 
+interface ContinueProps extends Pick<ConversationViewProps, 'id' | 'onContinued'> {
+  /** Главная кнопка уже есть: «Внести в профиль» в нерешённой карточке. */
+  readonly second: boolean;
+}
+
 /** «Продолжить разговор»: ожидание и ошибка на месте кнопки. */
-function Continue({ id, onContinued }: Pick<ConversationViewProps, 'id' | 'onContinued'>) {
+function Continue({ id, second, onContinued }: ContinueProps) {
   const mobile = useIsMobile();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -130,7 +131,7 @@ function Continue({ id, onContinued }: Pick<ConversationViewProps, 'id' | 'onCon
     }
   }
   return (
-    <div className="vl-foot conv-foot">
+    <div className={second ? 'vl-foot conv-foot is-second' : 'vl-foot conv-foot'}>
       {failed ? (
         <ErrorRow
           text={t('Разговор не продолжился')}
@@ -138,7 +139,7 @@ function Continue({ id, onContinued }: Pick<ConversationViewProps, 'id' | 'onCon
         />
       ) : null}
       <button
-        className={mobile ? 'btn is-write' : 'btn'}
+        className={mobile && !second ? 'btn is-write' : 'btn'}
         type="button"
         disabled={busy}
         aria-busy={busy || undefined}
@@ -150,44 +151,46 @@ function Continue({ id, onContinued }: Pick<ConversationViewProps, 'id' | 'onCon
   );
 }
 
-/** Прошлый разговор из списка: лента с датой и «Продолжить разговор». */
+/** Прошлый разговор из списка: лента с датой, карточки правок и «Продолжить разговор». */
 export function ConversationView({ id, onContinued, onTitle }: ConversationViewProps) {
-  const [state, setState] = useState<ConversationState>({ status: 'loading' });
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-    fetchConversation(id)
-      .then((detail) => active && setState({ status: 'ready', detail }))
-      .catch(() => active && setState({ status: 'failed' }));
-    return () => {
-      active = false;
-    };
-  }, [id, attempt]);
-
-  function retry() {
-    setState({ status: 'loading' });
-    setAttempt((value) => value + 1);
-  }
-
-  const detail = state.status === 'ready' ? state.detail : null;
+  const { status, detail, retry, packages, decidePackage } = usePastConversation(id);
+  const { decisions, change } = usePackageDecisions(packages);
+  const chat = useRef<HTMLDivElement>(null);
+  usePastCardInView(chat, packages);
   const title = detail ? conversationTitle(detail) : null;
   useEffect(() => {
     if (title) onTitle?.(title);
   }, [title, onTitle]);
   const day = detail ? dayLabel(detail.lastMessageAt) : null;
+  const { after, questions } = placePackages(detail?.messages ?? [], packages);
+  const undecided = packages.some((item) => item.status === 'proposed' && item.lines.length > 0);
   return (
     <>
-      <div className="chat" aria-live="polite" aria-busy={state.status === 'loading'}>
-        {state.status === 'failed' ? (
+      <div className="chat" aria-live="polite" aria-busy={status === 'loading'} ref={chat}>
+        {status === 'failed' ? (
           <ErrorRow text={t('Разговор не загрузился')} onRetry={retry} />
         ) : null}
         {day ? <span className="day">{day}</span> : null}
-        {detail?.messages.map((message) => (
-          <Message key={message.id} message={message} />
-        ))}
+        {detail?.messages.map((message) => {
+          const pack = after.get(message.id);
+          const question = questions.get(message.id);
+          return (
+            <Fragment key={message.id}>
+              <Message message={message} extra={question ? <p>{keepUnits(question)}</p> : null} />
+              {pack ? (
+                <PackageCard
+                  key={pack.id}
+                  item={pack}
+                  onAct={decidePackage}
+                  draft={draftOf(pack, decisions)}
+                  onDraft={(draft) => change(pack, draft)}
+                />
+              ) : null}
+            </Fragment>
+          );
+        })}
       </div>
-      {detail ? <Continue id={id} onContinued={onContinued} /> : null}
+      {detail ? <Continue id={id} second={undecided} onContinued={onContinued} /> : null}
     </>
   );
 }

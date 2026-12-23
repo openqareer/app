@@ -45,9 +45,17 @@ export async function fetchConversationPage(cursor?: string): Promise<Conversati
   };
 }
 
-export async function fetchConversation(id: string): Promise<ConsultantConversationDetail> {
+/** Прошлый разговор и карточки правок под его рассказами. */
+export interface PastConversation extends ConsultantConversationDetail {
+  readonly packages: readonly ProfilePackageView[];
+}
+
+export async function fetchConversation(id: string): Promise<PastConversation> {
   const response = await apiFetch(`${HISTORY_URL}/${encodeURIComponent(id)}`);
-  return checkedDetail(await readDataObject<ConsultantConversationDetail>(response));
+  const detail = await readDataObject<ConsultantConversationDetail & { packages?: unknown }>(
+    response,
+  );
+  return { ...checkedDetail(detail), packages: readPackages(detail.packages) };
 }
 
 const CONSULTANT_URL = '/api/v1/candidate/consultant';
@@ -120,9 +128,11 @@ export async function actOnPackage(
   id: string,
   action: PackageAction,
   decision?: ProfilePackageDecision,
+  /** Из прошлого разговора: он остаётся прошлым. */
+  from?: 'history',
 ): Promise<ProfilePackageView | null> {
   const response = await apiFetch(
-    `${CONSULTANT_URL}/packages/${encodeURIComponent(id)}/${action}`,
+    `${CONSULTANT_URL}/packages/${encodeURIComponent(id)}/${action}${from ? `?from=${from}` : ''}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

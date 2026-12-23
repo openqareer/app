@@ -339,11 +339,14 @@
       border: 0;
     }
     .b640 .panel-col[data-b640-panel='conversation'] > .conv-foot .btn {
+      inline-size: 100%;
+      min-block-size: var(--career-target-min);
+    }
+    /* В нерешённой карточке залита только «Внести в профиль» (макет K12c). */
+    .b640 .panel-col[data-b640-panel='conversation'] > .conv-foot:not(.is-second) .btn {
       border-color: var(--career-accent);
       background: var(--career-accent);
       color: var(--career-accent-ink);
-      inline-size: 100%;
-      min-block-size: var(--career-target-min);
     }
 
     /* Записи: залита только «Верно» первой карточки. */
