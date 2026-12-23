@@ -161,9 +161,9 @@ export class SqliteHhSessionRepository {
 
   startAttempt(
     candidateId: string,
-    input: { vacancyId: string; resumeId: string; cardId?: string; now: Date },
+    input: { id?: string; vacancyId: string; resumeId: string; cardId?: string; now: Date },
   ): string {
-    const id = randomUUID();
+    const id = input.id ?? randomUUID();
     this.database
       .prepare(
         `INSERT INTO hh_apply_attempts (id, candidate_id, vacancy_id, resume_id, started_at)
@@ -188,6 +188,13 @@ export class SqliteHhSessionRepository {
     return row ? toAttempt(row) : null;
   }
 
+  /** B922: до hh.ru не дошло — попытки не было. Записанный исход остаётся. */
+  discardAttempt(candidateId: string, attemptId: string): void {
+    this.database
+      .prepare('DELETE FROM hh_apply_attempts WHERE candidate_id = ? AND id = ? AND outcome IS NULL')
+      .run(candidateId, attemptId);
+  }
+
   /** Исход записывается один раз: повторная запись не меняет уже записанный. */
   finishAttempt(
     candidateId: string,
@@ -201,6 +208,20 @@ export class SqliteHhSessionRepository {
       )
       .run(input.outcome, input.failureCode, input.now.toISOString(), candidateId, attemptId);
     return Number(result.changes) === 1;
+  }
+
+  /** B922: неизвестный исход автоотклика оказался отправленным. */
+  confirmAttempt(
+    candidateId: string,
+    attemptId: string,
+    input: { outcome: HhApplyOutcome; failureCode: string; now: Date },
+  ): void {
+    this.database
+      .prepare(
+        `UPDATE hh_apply_attempts SET outcome = ?, failure_code = NULL, finished_at = ?
+         WHERE candidate_id = ? AND id = ? AND outcome = 'failed' AND failure_code = ?`,
+      )
+      .run(input.outcome, input.now.toISOString(), candidateId, attemptId, input.failureCode);
   }
 
   /**
