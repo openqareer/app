@@ -398,6 +398,48 @@ describe('пакет правок профиля', () => {
     expect(place1()).toEqual(before);
   });
 
+  it('решение по невнесённой карточке хранится: видно после перезагрузки и в новом рассказе', async () => {
+    const { tell, act, shown, store, candidateId, place1 } = await setup(composerAnswering(ANSWER));
+    await tell(STORY);
+    const [pack] = await shown();
+    const [result, team, skill] = pack!.lines;
+    const own = 'Внедрил адресное хранение.';
+    const draft = { excluded: [team!.id, skill!.id], edits: [{ id: result!.id, text: own }] };
+    expect((await act(pack!.id, 'draft', draft)).statusCode).toBe(200);
+    const kept = async () => (await shown())[0]!.lines.map((line) => line.kept);
+    expect(await kept()).toEqual([{ text: own }, { off: true }, { off: true }]);
+
+    // Каждое изменение приходит целиком: включённое снова ничего за собой не оставляет.
+    await act(pack!.id, 'draft', { ...draft, excluded: [skill!.id] });
+    expect(await kept()).toEqual([{ text: own }, undefined, { off: true }]);
+    expect(place1().entry.teamSize).toBeUndefined();
+
+    await tell('Ещё я обучил 4 новых кладовщиков за год.');
+    const [next] = await shown();
+    expect(next!.id).not.toBe(pack!.id);
+    expect(await kept()).toEqual([{ text: own }, undefined, { off: true }]);
+
+    // Вносится то, что на экране, а не сохранённое.
+    expect((await act(next!.id, 'apply', { excluded: [next!.lines[1]!.id] })).statusCode).toBe(200);
+    expect(place1().lines).not.toContain(own);
+    expect(place1().entry.teamSize).toBeUndefined();
+    expect(store.getSnapshot(candidateId).resume!.draft.skills).toHaveLength(1);
+  });
+
+  it('решение ставится только своему ждущему пакету и только его строкам', async () => {
+    const { tell, act, shown } = await setup(composerAnswering(ANSWER));
+    await tell(STORY);
+    const [pack] = await shown();
+    const off = { excluded: [pack!.lines[0]!.id] };
+    expect((await act(randomUUID(), 'draft', off)).statusCode).toBe(404);
+    expect((await act(pack!.id, 'draft', { excluded: ['l99'] })).statusCode).toBe(400);
+    // Стёртая строка — ещё не ошибка: кандидат её пишет.
+    const blank = { edits: [{ id: pack!.lines[0]!.id, text: '' }] };
+    expect((await act(pack!.id, 'draft', blank)).statusCode).toBe(200);
+    expect((await act(pack!.id, 'dismiss')).statusCode).toBe(200);
+    expect((await act(pack!.id, 'draft', off)).statusCode).toBe(409);
+  });
+
   it('испорченный пакет не закрывает разговор и не мешает соседнему', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { app, headers, tell, act, shown, store } = await setup(composerAnswering(ANSWER));

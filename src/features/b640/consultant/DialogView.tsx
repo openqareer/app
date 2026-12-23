@@ -8,13 +8,8 @@ import { Link } from '../shell/Link';
 import { keepUnits } from '../kit/keepUnits';
 import { FactCard } from './FactCard';
 import { PackageCard } from './PackageCard';
-import {
-  draftOf,
-  placePackages,
-  withDraft,
-  type PackageDecisions,
-  type PackageDraft,
-} from './packageModel';
+import { draftOf, placePackages, type PackageDecisions, type PackageDraft } from './packageModel';
+import { usePackageDecisions } from './packageDraftSync';
 import {
   dayMarks,
   factsByMessage,
@@ -185,8 +180,7 @@ function Feed({ resumeReason, ...feed }: FeedProps) {
     () => placePackages(dialog.messages, dialog.packages),
     [dialog.messages, dialog.packages],
   );
-  // Решения живут дольше карточки: новый рассказ собирает её заново вместе с прежней.
-  const [decisions, setDecisions] = useState<PackageDecisions>(new Map());
+  const { decisions, change } = usePackageDecisions(dialog.packages);
   const chat = useRef<HTMLDivElement>(null);
   const lastId = dialog.messages[dialog.messages.length - 1]?.id;
   useEffect(() => {
@@ -207,7 +201,7 @@ function Feed({ resumeReason, ...feed }: FeedProps) {
           day={days.get(message.id)}
           pack={after.get(message.id)}
           decisions={decisions}
-          onDraft={(pack, draft) => setDecisions((current) => withDraft(pack, draft, current))}
+          onDraft={change}
           question={questions.get(message.id)}
         />
       ))}

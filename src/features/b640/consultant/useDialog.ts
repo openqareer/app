@@ -25,6 +25,7 @@ import {
   fetchCurrentConversation,
   type PackageAction,
 } from './consultantApi';
+import { draftsSaved } from './packageDraftSync';
 import { CONSULTATION_EXHAUSTED_CODE, CONSULTATION_FULL_CODE } from '../../tariffs/tariffQuotaApi';
 import { refusalOf, type ChatMessage, type TurnRefusal } from './model';
 import type { ConsultantReplyExtras } from './replyModel';
@@ -149,6 +150,8 @@ function useDecidePackage(
   return useCallback(
     async (id: string, action: PackageAction, decision?: ProfilePackageDecision) => {
       try {
+        // Отклонённую карточку можно вернуть: последнее решение по ней сохраняется раньше.
+        if (action === 'dismiss') await draftsSaved();
         const next = await actOnPackage(id, action, decision);
         if (alive.current && next)
           setPackages((current) => current.map((item) => (item.id === id ? next : item)));
@@ -184,7 +187,7 @@ function useFeed(stage: CoachTurnStage, opening?: Promise<void>): FeedInternals 
   const asking = useRef(false);
 
   const refresh = useCallback(async () => {
-    if (opening) await settled(opening);
+    await Promise.all([settled(opening), draftsSaved()]);
     const putPackages = reading();
     const [snapshot, current] = await Promise.all([
       getCandidateWithMessages(stage),

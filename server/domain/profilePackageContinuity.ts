@@ -138,7 +138,7 @@ function earlierLines(item: EarlierPackage): Earlier[] {
     const open = lines.map((line) => {
       // Возвращённая после отмены строка уже стоит словами кандидата.
       const own = line.original === undefined ? undefined : { text: line.text };
-      const kept = line.kept ?? own;
+      const kept = own || line.kept ? { ...own, ...line.kept } : undefined;
       return {
         line,
         link: {

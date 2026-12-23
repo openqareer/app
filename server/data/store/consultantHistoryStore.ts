@@ -199,7 +199,10 @@ export class ConsultantHistoryStore {
     const stage = request.stage ?? 'today';
     const active = this.activeConversation(candidateId);
     if (!active) return { active: null, rotation: null };
-    const topicChanged = companyTopic(request.subject) !== this.activeCompany(candidateId, active.id);
+    // B930: разговор с карточкой виден и на странице компании, реплика оттуда остаётся в нём.
+    const topicChanged =
+      companyTopic(request.subject) !== this.activeCompany(candidateId, active.id) &&
+      !this.holdsCard(candidateId, active.id, Date.now());
     if (active.stage !== stage || topicChanged) return { active, rotation: 'stage_changed' };
     return { active, rotation: this.isIdle(candidateId, active, Date.now()) ? 'idle_timeout' : null };
   }
@@ -669,13 +672,15 @@ export class ConsultantHistoryStore {
    * B688: открытый разговор для ленты панели. Разговор другого раздела и разговор,
    * молчащий дольше получаса, лентой не считаются: следующая реплика их закроет.
    * B930: с нерешённой карточкой правок разговор остаётся текущим, сколько бы человек ни молчал.
-   * Продолжённый из истории разговор показывается в любом разделе.
+   * Он и продолжённый из истории разговор показываются в любом разделе.
    */
   current(candidateId: string, stage: CoachTurnStage, now: number): ConsultantConversationDetail | null {
     this.ensureLegacyHistory(candidateId);
     const active = this.activeConversation(candidateId);
     if (!active || this.isIdle(candidateId, active, now)) return null;
-    if (active.stage !== stage && this.resumedAt(candidateId, active.id) === null) return null;
+    const everywhere =
+      this.resumedAt(candidateId, active.id) !== null || this.holdsCard(candidateId, active.id, now);
+    if (active.stage !== stage && !everywhere) return null;
     return { ...this.summaryView(candidateId, active), messages: this.readMessages(candidateId, active.id) };
   }
 
@@ -692,6 +697,12 @@ export class ConsultantHistoryStore {
       )
       .all(candidateId, conversationId) as Array<{ message_id: string; key: string }>;
     return rows.map((row) => ({ messageId: row.message_id, key: row.key }));
+  }
+
+  /** Карточка ждёт решения или решена меньше получаса назад: её итог с «Отменить» ещё на экране. */
+  private holdsCard(candidateId: string, conversationId: string, now: number): boolean {
+    const { waiting, changedAt } = packageCards(this.database, candidateId, conversationId);
+    return waiting > 0 || (changedAt !== null && now - Date.parse(changedAt) <= IDLE_CLOSE_MS);
   }
 
   private isIdle(candidateId: string, row: ConversationRow, now: number): boolean {

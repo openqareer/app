@@ -4,7 +4,11 @@ import { PROFILE_PACKAGE_MAX_LINES, PROFILE_PACKAGE_TEXT_MAX } from '../../share
 import { t } from '../../shared/i18n/t';
 import type { StoredProfilePackage } from '../data/sqliteProfilePackageRepository';
 import { CandidateStoreConflictError } from '../data/store/errors';
-import { InvalidPackageEditError, restoredContent } from '../domain/profilePackageApply';
+import {
+  draftedContent,
+  InvalidPackageEditError,
+  restoredContent,
+} from '../domain/profilePackageApply';
 import { registerPackageRecovery } from '../orchestration/profilePackageRecovery';
 import {
   canRetry,
@@ -83,18 +87,41 @@ function packageHandler(run: (call: PackageCall) => unknown, mutates = true): Ha
   };
 }
 
+const invalidEdit = ({ reply, request }: PackageCall) =>
+  sendError(reply, request, 400, 'invalid_package_edit', t('Проверьте текст правок.'), false);
+
 function applyPackage(call: PackageCall): unknown {
-  const { deps, request, reply, candidateId, item } = call;
+  const { deps, request, candidateId, item } = call;
   const decision = decisionSchema.safeParse(request.body ?? {});
-  const invalid = () =>
-    sendError(reply, request, 400, 'invalid_package_edit', t('Проверьте текст правок.'), false);
-  if (!decision.success) return invalid();
+  if (!decision.success) return invalidEdit(call);
   try {
     deps.candidateStore.profilePackages.apply(candidateId, item.id, decision.data);
     return current(call);
   } catch (error) {
-    if (error instanceof InvalidPackageEditError) return invalid();
+    if (error instanceof InvalidPackageEditError) return invalidEdit(call);
     if (error instanceof CandidateStoreConflictError) return conflict(call);
+    throw error;
+  }
+}
+
+/** Выбор кандидата до внесения: с ним карточка открывается снова и входит в новый рассказ. */
+function draftPackage(call: PackageCall): unknown {
+  const { deps, request, candidateId, item } = call;
+  const decision = decisionSchema.safeParse(request.body ?? {});
+  if (!decision.success) return invalidEdit(call);
+  if (item.status !== 'proposed') return conflict(call);
+  try {
+    const content = draftedContent(item.content, decision.data);
+    const next = { status: 'proposed' as const, content };
+    const saved = deps.candidateStore.profilePackages.update(
+      candidateId,
+      item.id,
+      'proposed',
+      next,
+    );
+    return saved ? current(call) : conflict(call);
+  } catch (error) {
+    if (error instanceof InvalidPackageEditError) return invalidEdit(call);
     throw error;
   }
 }
@@ -156,6 +183,7 @@ export function registerProfilePackageRoutes(app: FastifyInstance, deps: RouteDe
   registerPackageRecovery(app, deps);
   app.get(BASE, withDeps(deps, packageHandler(current, false)));
   app.post(`${BASE}/apply`, withDeps(deps, packageHandler(applyPackage)));
+  app.post(`${BASE}/draft`, withDeps(deps, packageHandler(draftPackage)));
   app.post(`${BASE}/dismiss`, withDeps(deps, packageHandler(dismissPackage)));
   app.post(`${BASE}/restore`, withDeps(deps, packageHandler(restorePackage)));
   app.post(`${BASE}/revert`, withDeps(deps, packageHandler(revertPackage)));

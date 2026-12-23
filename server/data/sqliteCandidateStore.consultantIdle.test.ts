@@ -14,10 +14,10 @@ function setup(status?: ProfilePackageStatus) {
   const store = createStore();
   const { id } = createCandidate(store);
   const database = (store as unknown as { database: DatabaseSync }).database;
-  const request = (n: number, stage = 'today') =>
-    ({ ...turnRequest, messageId: MSG(n), content: `Реплика ${n}`, stage }) as never;
-  const ask = (n: number, stage?: string) => {
-    const started = store.startTurn(id, KEY(n), request(n, stage));
+  const request = (n: number, stage = 'today', subject?: object) =>
+    ({ ...turnRequest, messageId: MSG(n), content: `Реплика ${n}`, stage, subject }) as never;
+  const ask = (n: number, stage?: string, subject?: object) => {
+    const started = store.startTurn(id, KEY(n), request(n, stage, subject));
     if (started.state !== 'ready') throw new Error('expected a ready turn');
     store.completeTurn(id, KEY(n), output);
     return started;
@@ -89,6 +89,44 @@ describe('разговор с нерешённой карточкой', () => {
     chat.store.closeConsultantConversation(chat.id);
     expect(chat.current()).toBeNull();
     expect(chat.listed()).toEqual([chat.conversationId]);
+  });
+});
+
+describe('карточка видна во всех разделах', () => {
+  const COMPANY = { kind: 'company', id: 'northlight' };
+
+  it.each(['preparing', 'proposed', 'failed'] as const)(
+    '%s: предложена на «Сегодня», видна в «Профиле» сразу и после получаса тишины',
+    (status) => {
+      const chat = setup(status);
+      expect(chat.current('profile')).toBe(chat.conversationId);
+      chat.silent(HOUR);
+      expect(chat.current('profile')).toBe(chat.conversationId);
+    },
+  );
+
+  it('решение принято в другом разделе: итог с «Отменить» там же ещё полчаса', () => {
+    const chat = setup('proposed');
+    chat.silent(DAY);
+    chat.decide('applied');
+    expect(chat.current('profile')).toBe(chat.conversationId);
+    chat.silent(HOUR);
+    expect(chat.current('profile')).toBeNull();
+  });
+
+  it('разговор без карточки в другом разделе не показывается', () => {
+    expect(setup().current('profile')).toBeNull();
+  });
+
+  it('вопрос о компании не уводит из разговора с карточкой, а без карточки начинает новый', () => {
+    const held = setup('proposed');
+    held.ask(2, 'today', COMPANY);
+    expect(held.current()).toBe(held.conversationId);
+    expect(held.dialogs()).toBe(1);
+
+    const free = setup();
+    free.ask(2, 'today', COMPANY);
+    expect(free.current()).not.toBe(free.conversationId);
   });
 });
 
