@@ -141,6 +141,40 @@ describe('решения по строкам переходят в новый п
     ]);
   });
 
+  it.each([
+    ['ATS', 'Applicant Tracking Systems (ATS)'],
+    ['Applicant Tracking Systems (ATS)', 'ats'],
+    ['Machine Learning (ML)', 'ML'],
+    ['ML (машинное обучение)', 'ml'],
+    ['CI/CD', 'ci / cd'],
+  ])('выключенный навык «%s» остаётся выключенным под именем «%s»', (before, after) => {
+    const skill = (id: string, text: string, over: Partial<PackageLine> = {}) =>
+      line(id, text, { kind: 'skill', group: '', ...over });
+    const next = continueDecisions(
+      [
+        skill('l1', 'Адресное хранение', { source: ['s-2'] }),
+        skill('l2', after, { source: ['s-2'] }),
+      ],
+      [earlier([skill('l7', before, { kept: { off: true } })])],
+    );
+    expect(next.map(({ kept }) => kept)).toEqual([undefined, { off: true }]);
+  });
+
+  it('у навыка с прежним именем решение своё, а не соседа под другим', () => {
+    const skill = (id: string, text: string, over: Partial<PackageLine> = {}) =>
+      line(id, text, { kind: 'skill', group: '', ...over });
+    const next = continueDecisions(
+      [skill('l1', 'MCP')],
+      [
+        earlier([
+          skill('l1', 'Model Context Protocol', { kept: { off: true } }),
+          skill('l2', 'MCP'),
+        ]),
+      ],
+    );
+    expect(next[0]!.kept).toBeUndefined();
+  });
+
   it('новое место узнаётся и с уточнённой должностью, его строки идут за ним', () => {
     const place = (id: string, title: string, source: string[]) =>
       line(id, `${title} · Мастерская`, { kind: 'place', group: 'Мастерская', source });
