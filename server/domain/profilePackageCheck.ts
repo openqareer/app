@@ -6,6 +6,7 @@ import {
 import type { PackageOutput } from './profilePackagePrompt';
 import type { PackagePlace, PackagePlaceLine, PackageRequest } from './profilePackageRequest';
 import { arithmeticFails, speaksInFirstPerson } from './experienceFactRewrite';
+import { withEnglishThousands } from './englishNumbers';
 import { nameTokens, sameName, unsourcedNames } from './profilePackageNames';
 import {
   asksForAbout,
@@ -32,10 +33,11 @@ import {
 } from './profilePackageText';
 import { sameSkill } from './skillIdentity';
 import { splitSkill } from './skillSplit';
-import { stems } from './textStems';
+import { RETOLD_SHARE, saysTheSame, stems } from './textStems';
 import { lostSpans } from './shortSpans';
 import { textLanguage, type ProfileLanguage } from './profileLanguage';
 import { longerThanPlace, type PlaceDates } from './periodConflict';
+import { sourceMark } from './profilePackageContinuity';
 import { quantityFacts, unsourcedQuantities } from './quantityFacts';
 
 /**
@@ -81,17 +83,6 @@ const SKILLS_EXPECTED = 4;
 const LONG_STORY_CHARS = 500;
 const CHARS_PER_LINE = 80;
 const LINES_ENOUGH = 20;
-
-const SAME_SHARE = 0.85;
-/** Уточнение модель часто пишет другими словами: в одном месте пакета хватает и меньшего сходства. */
-const RETOLD_SHARE = 0.6;
-
-export function saysTheSame(left: string, right: string, share = SAME_SHARE): boolean {
-  const [a, b] = [stems(left), stems(right)];
-  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
-  if (short.length === 0) return false;
-  return short.filter((stem) => long.includes(stem)).length / short.length >= share;
-}
 
 interface Evidence {
   readonly sentences: string[];
@@ -444,11 +435,13 @@ class PackageChecker {
     return false;
   }
 
-  private add(line: Omit<PackageLine, 'id' | 'sourceFactIds'>, evidence: Evidence) {
+  private add(line: Omit<PackageLine, 'id' | 'source' | 'sourceFactIds'>, evidence: Evidence) {
     const id = `l${this.lines.length + 1}`;
     this.lines.push({
       id,
       ...line,
+      ...(textLanguage(line.text) === 'en' ? { text: withEnglishThousands(line.text) } : {}),
+      ...(evidence.sentences.length > 0 ? { source: evidence.sentences.map(sourceMark) } : {}),
       sourceFactIds: evidence.sourceFactIds,
     });
     return id;
@@ -704,7 +697,7 @@ class PackageChecker {
     return this.lines.some(
       (line) =>
         line.kind === 'result' &&
-        saysTheSame(line.text, text, line.experienceId === placeId ? RETOLD_SHARE : SAME_SHARE),
+        saysTheSame(line.text, text, line.experienceId === placeId ? RETOLD_SHARE : undefined),
     );
   }
 

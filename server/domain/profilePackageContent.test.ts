@@ -138,6 +138,17 @@ describe('просьба о новом «О себе»', () => {
     expect(problems.join()).toContain('5 предложений');
   });
 
+  it('прежние числа не вошли: модель просят их вернуть, но раздел кандидат получает', () => {
+    const text = 'Product and engineering leader who builds teams and services.';
+    const { content, problems, incomplete } = check(
+      about({ mode: 'all', text }),
+      `${STORY} ${ASK}`,
+    );
+    expect(content.lines).toMatchObject([{ kind: 'about', aboutMode: 'all', text }]);
+    expect(incomplete).toBe(true);
+    expect(problems.join()).toContain('сохрани два-три сильных достижения');
+  });
+
   it('без просьбы прежние достижения целиком не стираются', () => {
     const { content } = check(about({ mode: 'all', text: 'Product leader who builds services.' }));
     expect(content.lines).toEqual([]);
@@ -387,16 +398,5 @@ describe('второй проход на проде 23.12', () => {
     expect(both.content.lines).toHaveLength(1);
     const strong = summary(good);
     expect(strong.content.lines[0]!.replacesMemoryIds).toEqual(['n0', 'n1', 'n2']);
-  });
-
-  it('прежние числа не вошли: модель просят их вернуть, но раздел кандидат получает', () => {
-    const text = 'Product and engineering leader who builds teams and services.';
-    const { content, problems, incomplete } = check(
-      about({ mode: 'all', text }),
-      `${STORY} ${ASK}`,
-    );
-    expect(content.lines).toMatchObject([{ kind: 'about', aboutMode: 'all', text }]);
-    expect(incomplete).toBe(true);
-    expect(problems.join()).toContain('сохрани два-три сильных достижения');
   });
 });

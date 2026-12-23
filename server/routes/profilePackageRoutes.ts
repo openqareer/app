@@ -4,7 +4,7 @@ import { PROFILE_PACKAGE_MAX_LINES, PROFILE_PACKAGE_TEXT_MAX } from '../../share
 import { t } from '../../shared/i18n/t';
 import type { StoredProfilePackage } from '../data/sqliteProfilePackageRepository';
 import { CandidateStoreConflictError } from '../data/store/errors';
-import { InvalidPackageEditError } from '../domain/profilePackageApply';
+import { InvalidPackageEditError, restoredContent } from '../domain/profilePackageApply';
 import { registerPackageRecovery } from '../orchestration/profilePackageRecovery';
 import {
   canRetry,
@@ -106,12 +106,13 @@ const dismissPackage = (call: PackageCall): unknown =>
     ? current(call)
     : conflict(call);
 
-/** «Вернуть»: отклонённый или отменённый пакет снова ждёт решения. */
+/** «Вернуть»: отклонённый или отменённый пакет снова ждёт решения, выключенные строки на месте. */
 const restorePackage = (call: PackageCall): unknown => {
   const { status } = call.item;
   if (status !== 'dismissed' && status !== 'reverted') return conflict(call);
   call.deps.candidateStore.profilePackages.update(call.candidateId, call.item.id, status, {
     status: 'proposed',
+    content: restoredContent(call.item.content),
   });
   return current(call);
 };
