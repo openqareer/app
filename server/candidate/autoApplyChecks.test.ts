@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AutoApplyPlatform, AutoApplyReport } from '../../shared/autoApply';
 import { at, queue, setup, type Harness } from '../testHelpers/autoApplyHarness';
+import { autoAttemptId } from '../domain/autoApply';
 import { AUTO_CHECK_GAP_MS, AUTO_CHECK_TRIES } from './autoApplyChecks';
 import { platformStopOf } from './autoApplyStops';
 
@@ -21,6 +22,14 @@ async function unknown(platform: AutoApplyPlatform, id = '101', harness = setup(
   const { minute } = (await claimNext(harness, 0))!;
   harness.settle(item.id, UNKNOWN, minute + 1);
   return { harness, item, minute: minute + 1 };
+}
+
+/** Проверка отклика не нашла. */
+async function notSent(platform: 'hh' | 'linkedin') {
+  const { harness, item, minute } = await unknown(platform);
+  const { checkId } = check(harness, minute + 6)!;
+  harness.service.settleCheck('alice', item.id, { checkId, seen: 'not_sent' }, at(minute + 7));
+  return { harness, item, minute: minute + 7 };
 }
 
 /** Та же вакансия площадки под другой карточкой. */
@@ -71,8 +80,46 @@ describe('B922: неясный отклик проверяется только 
     // И под другой карточкой через месяц — тоже нет.
     addTwin(harness, platform, '101');
     expect(await claimNext(harness, 43_200)).toBeNull();
-    // Рукой — можно, и спрашивать о прежнем отклике не о чем.
-    expect(harness.service.takeByHand('alice', '101', undefined, at(43_300))).toBe('taken');
+    // Проверка могла смотреть под другим аккаунтом: рукой — только после предупреждения.
+    expect(harness.service.takeByHand('alice', '101', undefined, at(43_300))).toBe('unknown');
+    expect(harness.service.takeByHand('alice', '101', true, at(43_301))).toBe('taken');
+  });
+
+  it.each(['hh', 'linkedin'] as const)('%s: настоящий «отправлен» побеждает «не отправлен» проверки', async (platform) => {
+    const { harness, item, minute } = await notSent(platform);
+    const late = () => harness.settle(item.id, { outcome: 'sent' }, minute + 1);
+    expect(await late()).toBe(true);
+    expect(receipt(harness, item.id)).toMatchObject({ status: 'delivered', failureCode: null });
+    expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('sent');
+    expect(harness.applied).toEqual(['card-101']);
+    expect(harness.service.unconfirmed('alice', at(minute + 2))).toBeNull();
+    if (platform === 'hh') {
+      const attempts = harness.hh.attemptsFor('alice', '101');
+      expect(attempts).toMatchObject([{ id: autoAttemptId(item.id), outcome: 'sent', failureCode: null }]);
+    }
+    expect(harness.service.takeByHand('alice', '101', true, at(minute + 3))).toBe('sent');
+    // Второй раз то же сообщение ничего не меняет и не списывает.
+    expect(await late()).toBe(false);
+    expect(harness.charged).toEqual([item.id]);
+  });
+
+  it('после «не отправлен» проверки меняет исход только «отправлен»', async () => {
+    const { harness, item, minute } = await notSent('linkedin');
+    expect(await harness.settle(item.id, UNKNOWN, minute + 1)).toBe(false);
+    expect(await harness.settle(item.id, { outcome: 'failed', failureCode: 'form_rejected', submitted: false }, minute + 1)).toBe(false);
+    expect(receipt(harness, item.id)).toMatchObject({ status: 'failed', failureCode: 'check_not_sent' });
+    expect(harness.charged).toEqual([]);
+  });
+
+  it('прочие неудачи поздний «отправлен» не меняет', async () => {
+    const harness = setup(ALL);
+    const item = queue(harness, 'site', '101');
+    const { minute } = (await claimNext(harness, 0))!;
+    harness.settle(item.id, { outcome: 'failed', failureCode: 'form_rejected', submitted: false }, minute + 1);
+    expect(receipt(harness, item.id)?.status).toBe('failed');
+    expect(await harness.settle(item.id, { outcome: 'sent' }, minute + 2)).toBe(false);
+    expect(receipt(harness, item.id)).toMatchObject({ status: 'failed', failureCode: 'form_rejected' });
+    expect(harness.charged).toEqual([]);
   });
 
   it('ничего не видно: три проверки с промежутками, дальше «не подтверждён»', async () => {

@@ -241,6 +241,12 @@ fn page_refused(error: &str) -> Option<&str> {
     .then_some(code)
 }
 
+/// Why the loaded page is of no use. A look has no form steps to wait for the page and would
+/// read the previous or a half-drawn one: for it every load failure counts.
+fn not_loaded(error: &str, looks_only: bool) -> Option<&str> {
+    page_refused(error).or(looks_only.then_some("page_not_loaded"))
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct StepAnswer {
@@ -509,7 +515,7 @@ pub async fn run_easy_apply(
     let Some(_running) = Guard::take() else {
         return Ok(EasyApplyReport::failed("apply_running"));
     };
-    let window = match open_job_page(app, &request).await? {
+    let window = match open_job_page(app, &request, false).await? {
         Ok(window) => window,
         Err(code) => return Ok(refused(app, &code)),
     };
@@ -524,6 +530,7 @@ pub async fn run_easy_apply(
 async fn open_job_page(
     app: &AppHandle,
     request: &EasyApplyRequest,
+    looks_only: bool,
 ) -> Result<Result<tauri::Webview, String>, String> {
     let label = session_window_label("linkedin").ok_or("unsupported_platform")?;
     let page = SessionWindowRequest {
@@ -558,7 +565,7 @@ async fn open_job_page(
     }
     if !keep {
         if let Err(error) = read_fresh_session_page(app, &page).await {
-            if let Some(code) = page_refused(&error) {
+            if let Some(code) = not_loaded(&error, looks_only) {
                 return Ok(Err(code.into()));
             }
         }
@@ -620,7 +627,7 @@ pub async fn look_for_application(app: &AppHandle, job_id: String) -> Result<Str
     let Some(_running) = Guard::take() else {
         return Ok("apply_running".into());
     };
-    let seen = match open_job_page(app, &request).await? {
+    let seen = match open_job_page(app, &request, true).await? {
         Ok(window) => look_until_settled(app, &window, &request).await,
         Err(code) => code,
     };
@@ -848,6 +855,20 @@ mod tests {
         }
         assert_eq!(page_refused("page_load_timeout"), None);
         assert_eq!(page_refused("body_shape: x"), None);
+    }
+
+    #[test]
+    fn a_look_never_reads_a_page_that_failed_to_load() {
+        for error in ["page_load_timeout", "body_shape: x", "anything else"] {
+            assert_eq!(not_loaded(error, true), Some("page_not_loaded"), "{error}");
+            assert_eq!(not_loaded(error, false), None, "{error}");
+        }
+        for looks_only in [true, false] {
+            assert_eq!(
+                not_loaded("session_window_in_use", looks_only),
+                Some("session_window_in_use")
+            );
+        }
     }
 
     #[test]

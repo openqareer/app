@@ -136,7 +136,7 @@ const settleTask = async (deps: Bound, request: FastifyRequest, reply: FastifyRe
     return sendError(reply, request, 400, 'invalid_auto_apply_result', t('Исход отклика не записался.'), false);
   }
   const { taskId } = params.data;
-  if (!deps.autoApply.settle(who.candidateId, taskId, body.data)) {
+  if (!(await deps.autoApply.settle(who.candidateId, taskId, body.data))) {
     return sendError(reply, request, 409, 'auto_apply_task_closed', t('Исход отклика уже записан.'), false);
   }
   request.log.info({ taskId, outcome: body.data.outcome, failureCode: body.data.failureCode ?? null }, 'auto-apply-settled');

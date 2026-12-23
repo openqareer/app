@@ -66,6 +66,8 @@ export interface AutoApplyPlan {
   readonly allowed: boolean;
   /** Списывает автоотклик с лимита тарифа; `false` — лимит месяца исчерпан. */
   readonly spend: (unitKey: string) => boolean;
+  /** Отклик уже ушёл: единица списывается без сверки с остатком; повтор той же — нет. */
+  readonly charge: (unitKey: string) => void;
 }
 
 export interface AutoApplyPorts extends AutoApplyLanePorts {
@@ -339,8 +341,8 @@ export interface AutoApplyService {
   ): Promise<AutoApplyClaim>;
   /** Перед самой отправкой: выданное задание по-прежнему можно отправить. */
   maySend(candidateId: string, taskId: string, claimId: string, now?: Date): Promise<boolean>;
-  /** `false` — задание закрыто, чужое или выдано заново. */
-  settle(candidateId: string, taskId: string, result: AutoApplyReport, now?: Date): boolean;
+  /** `false` — задание закрыто, чужое или выдано заново. Promise — исход исправляет ответ проверки. */
+  settle(candidateId: string, taskId: string, result: AutoApplyReport, now?: Date): boolean | Promise<boolean>;
   /** Закрывает задание, исход которого уже не придёт. */
   closeAbandoned(candidateId: string, now?: Date): void;
   /** Кандидат отправляет сам: отклик выходит из очереди. `false` — приложение уже отправляет его. */
@@ -400,7 +402,7 @@ function refreshQueue({ repository, actions }: AutoApplyPorts, candidateId: stri
   );
 }
 
-const NO_PLAN: AutoApplyPlan = { allowed: false, spend: () => false };
+const NO_PLAN: AutoApplyPlan = { allowed: false, spend: () => false, charge: () => undefined };
 
 /** Отклик ещё ждёт отправки или одобрения. */
 const OPEN_ITEM: ReadonlySet<string> = new Set(['approved', 'pending_approval', 'letter_not_ready']);
@@ -437,7 +439,7 @@ function settleTask(
   taskId: string,
   { outcome, failureCode, submitted, claimId }: AutoApplyReport,
   now: Date,
-): boolean {
+): boolean | Promise<boolean> {
   const receipt = ports.actions.getReceipt(candidateId, taskId);
   const item = ports.repository.getQueueItem(candidateId, taskId);
   if (!item || !receipt) return false;
@@ -448,6 +450,10 @@ function settleTask(
   const settled = settledOutcome(outcome, failureCode ?? null, isCertain ? submitted : undefined);
   if (settled.kind === 'delivered' && receipt.status === 'attempted') {
     return confirmLate(ports, lane, closing(), item, outcome, now);
+  }
+  if (settled.kind === 'delivered' && isCheckedNotSent(receipt)) {
+    return overruleCheck(ports, taskId, candidateId, () =>
+      confirmLate(ports, lane, closing(), item, outcome, now, AUTO_APPLY_CHECKED_NOT_SENT));
   }
   if (receipt.status !== 'pending') return false;
   // Запоздавший исход прежней выдачи: этот отклик уже у другого окна приложения.
@@ -465,6 +471,19 @@ function settleTask(
   }
   if (settled.kind === 'delivered' && item.applicationId) ports.markApplied(candidateId, item, now);
   return true;
+}
+
+const isCheckedNotSent = (receipt: StoredActionReceipt | null): boolean =>
+  receipt?.status === 'failed' && receipt.failureCode === AUTO_APPLY_CHECKED_NOT_SENT;
+
+/**
+ * Окно видело подтверждение площадки, а проверка отклика не нашла: верно подтверждение. Возвращённая
+ * единица списывается до записи: повтор запроса после сбоя второй раз её не спишет.
+ */
+async function overruleCheck(ports: AutoApplyPorts, taskId: string, candidateId: string, confirm: () => boolean): Promise<boolean> {
+  const plan = await ports.plan(candidateId);
+  plan.charge(taskId);
+  return confirm();
 }
 
 interface ByHandInput {
@@ -493,7 +512,9 @@ function takeByHand({ ports, closing }: ServiceContext, input: ByHandInput): ByH
   const byHand = new ByHandRecords(ports.actions);
   const earlier = byHand.earlier(candidateId, clusterId);
   if (earlier === 'sent' || item?.status === 'sent') return 'sent';
-  if (!isRepeat && (earlier || item?.status === 'attempted')) return 'unknown';
+  // «Не отправлен» проверка могла увидеть и под другим аккаунтом: о прежнем отклике всё равно спрашиваем.
+  const isChecked = item !== null && isCheckedNotSent(ports.actions.getReceipt(candidateId, item.id));
+  if (!isRepeat && (earlier || item?.status === 'attempted' || isChecked)) return 'unknown';
   if (item && OPEN_ITEM.has(item.status)) {
     ports.repository.transitionQueueItem(candidateId, item.id, 'remove', now.toISOString());
   }

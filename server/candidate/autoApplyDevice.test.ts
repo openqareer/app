@@ -66,7 +66,7 @@ function setup(
     repository,
     actions,
     hh,
-    plan: async () => ({ allowed: true, spend: (key) => spent.push(key) > 0 }),
+    plan: async () => ({ allowed: true, spend: (key) => spent.push(key) > 0, charge: () => undefined }),
     refund: (_candidateId, key) => void refunded.push(key),
     hasMandate: () => true,
     applications: () => cards,
@@ -315,10 +315,10 @@ describe('выдача автоотклика приложению', () => {
   });
 
   it.each([
-    ['тариф не Max', { plan: async () => ({ allowed: false, spend: () => true }) }, 'max_plan_required'],
+    ['тариф не Max', { plan: async () => ({ allowed: false, spend: () => true, charge: () => undefined }) }, 'max_plan_required'],
     ['нет разрешения действовать от имени', { hasMandate: () => false }, 'apply_mandate_required'],
     ['вход в hh.ru истёк', { isSignedOut: () => true }, 'not_signed_in'],
-    ['лимит тарифа исчерпан', { plan: async () => ({ allowed: true, spend: () => false }) }, 'quota_exhausted'],
+    ['лимит тарифа исчерпан', { plan: async () => ({ allowed: true, spend: () => false, charge: () => undefined }) }, 'quota_exhausted'],
   ] as const)('не выдаёт: %s', async (_name, overrides, code) => {
     const harness = setup(overrides);
     const item = queue(harness);

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import { PLATFORM_CHECK_WITH_SITE, widenCheck } from '../data/widenCheck';
+import { AUTO_APPLY_CHECKED_NOT_SENT } from '../../shared/autoApply';
 import type {
   CandidateActionKind,
   CandidateActionPlatform,
@@ -546,7 +547,7 @@ export class SqliteCandidateActionRepository {
       .run(candidateId, id);
   }
 
-  /** B922: неизвестный исход с этим кодом оказался отправленным; `null` — исправлять нечего. */
+  /** B922: неизвестный исход с этим кодом или «не отправлен» проверки оказался отправленным; `null` — исправлять нечего. */
   confirmAttemptedReceipt(
     candidateId: string,
     id: string,
@@ -556,9 +557,10 @@ export class SqliteCandidateActionRepository {
     const confirmed = this.database
       .prepare(
         `UPDATE candidate_action_receipts SET status = 'delivered', failure_code = NULL, executed_at = ?
-         WHERE candidate_id = ? AND id = ? AND status = 'attempted' AND failure_code = ?`,
+         WHERE candidate_id = ? AND id = ? AND failure_code = ?
+           AND (status = 'attempted' OR (status = 'failed' AND failure_code = ?))`,
       )
-      .run(executedAt, candidateId, id, failureCode);
+      .run(executedAt, candidateId, id, failureCode, AUTO_APPLY_CHECKED_NOT_SENT);
     return Number(confirmed.changes) === 1 ? this.getReceipt(candidateId, id) : null;
   }
 
