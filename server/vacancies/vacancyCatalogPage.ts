@@ -92,6 +92,10 @@ export interface CatalogPage {
   readonly previousPath?: string;
   readonly nextPath?: string;
   readonly jsonLd: StructuredGraph;
+  /** B928: `total` counts one chunk of a filtered list, so it is not shown as a count. */
+  readonly partial?: boolean;
+  /** B928: the page was reached by a cursor, so it never says «the section is empty». */
+  readonly continuation?: boolean;
   /** Place and role of a list page; absent on the catalog root. */
   readonly listing?: PageListing;
 }

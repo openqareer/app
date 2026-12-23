@@ -371,9 +371,21 @@ function headerActionsHtml(): string {
 export type LanguagePairs = Readonly<Partial<Record<string, string>>>;
 
 /**
- * B874: переключатель на серверных страницах. Пока открыт один язык, его нет.
- * Ссылки печатаются один раз: в меню телефона их копирует `oq-lang-2.js`, он же
- * запоминает выбор и закрывает список по Escape.
+ * Phosphor «Globe» из своего файла: тот же значок на всех страницах, а документы вакансий держат
+ * бюджет веса HTML, поэтому контур в них не печатается.
+ */
+export const GLOBE_ICON_HREF = '/assets/oq-globe-1.svg#globe';
+const GLOBE_ICON = `<svg width="18" height="18" aria-hidden="true"><use href="${GLOBE_ICON_HREF}"/></svg>`;
+
+/** Код на кнопке телефона: «EN», «PT». */
+export function languageButtonCode(language: SiteLanguage): string {
+  return language.code.slice(0, 2).toUpperCase();
+}
+
+/**
+ * B874: переключатель на серверных страницах. Пока открыт один язык, его нет. Кнопка стоит в шапке
+ * на любой ширине: с названием языка, на телефоне — с кодом (`siteLanguage.css`). Выбор запоминает
+ * и закрывает список по Escape `oq-lang-3.js`.
  */
 export function renderLanguageSwitcherHtml(
   languages: readonly SiteLanguage[] = SITE_LANGUAGES,
@@ -398,10 +410,13 @@ export function renderLanguageSwitcherHtml(
     )
     .join('');
   return (
-    `<details class="ps-lang is-bar" data-label="${current.switcherLabel}">` +
-    `<summary aria-label="${current.switcherLabel}: ${current.name}">` +
-    `${current.name}</summary><div class="ps-lang-list">${links}</div></details>` +
-    '<script src="/assets/oq-lang-2.js" defer></script>'
+    '<details class="ps-lang is-bar">' +
+    `<summary aria-label="${current.switcherLabel}: ${current.name}">${GLOBE_ICON}` +
+    `<span class="ps-lang-name">${current.name}</span>` +
+    // `hidden` держит код скрытым, пока не загрузились стили переключателя.
+    `<span class="ps-lang-code" hidden>${languageButtonCode(current)}</span>` +
+    `</summary><div class="ps-lang-list">${links}</div></details>` +
+    '<script src="/assets/oq-lang-3.js" defer></script>'
   );
 }
 
