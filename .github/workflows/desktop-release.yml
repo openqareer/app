@@ -148,7 +148,10 @@ jobs:
     name: Build macOS (universal)
     needs: plan
     if: needs.plan.outputs.release == 'true'
-    runs-on: macos-latest
+    # 23.12: GitHub stopped granting arm64 Macs in time, six builds in a row were
+    # cancelled. This is the free Intel runner with the same macOS and Xcode; the
+    # app stays universal. GitHub drops Intel Macs in autumn 2027.
+    runs-on: macos-26-intel
     timeout-minutes: 60
     env:
       VERSION: ${{ needs.plan.outputs.version }}
@@ -247,8 +250,11 @@ jobs:
           set -euo pipefail
           bundle=src-tauri/target/universal-apple-darwin/release/bundle/macos
           app="$bundle/OpenQareer.app"
-          lipo -archs "$app/Contents/MacOS/openqareer-desktop" | grep -q arm64
-          lipo -archs "$app/Contents/MacOS/openqareer-desktop" | grep -q x86_64
+          for binary in openqareer-desktop sing-box; do
+            archs="$(lipo -archs "$app/Contents/MacOS/$binary")"
+            echo "$binary: $archs"
+            [[ " $archs " == *' arm64 '* && " $archs " == *' x86_64 '* ]] || { echo "$binary is not universal" >&2; exit 1; }
+          done
           mkdir -p out staging
           ditto "$app" staging/OpenQareer.app
           ln -s /Applications staging/Applications
