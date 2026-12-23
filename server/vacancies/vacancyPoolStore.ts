@@ -401,8 +401,8 @@ export interface VacancyPoolStore {
   hostChallengePauses?(): HostChallengePauses;
   /** B886: площадка ответила окончательно, карточки уходят с первого места. */
   settleDetailTextPriority?(vacancyIds: readonly string[], nowMs?: number): void;
-  /** B891: текст пришёл в пул — карточка возвращается в каталог. */
-  unhideCatalogText?(poolId: string): void;
+  /** B891: текст пришёл в пул — карточка возвращается в каталог и получает выжимку. */
+  textArrived?(poolId: string): void;
   /** Bounded maintenance tick: enriches stored vacancies that have descriptions with management skills (B307). */
   backfillDescriptionSkillsStep?(chunk?: number): {
     inspected: number;
