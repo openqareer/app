@@ -14,6 +14,7 @@ import { getCurrencyRates } from '../currency/cbrRates';
 import { salaryMonthRub } from '../data/catalogEntryFacets';
 import type { CatalogLanguage } from './catalogLanguageRegions';
 import { titleSearchKey } from './catalogTitleSearch';
+import { asLastWord } from './vacancyCatalogProjection';
 import type {
   CatalogCursor,
   CatalogEntriesPage,
@@ -221,21 +222,27 @@ function readByTitle(
 
 /** Параметр адреса «Показать ещё»: список троек «город, время, ключ». */
 export function encodeFrom(cursors: PlaceCursors): string {
-  const items = Object.entries(cursors).map(([place, c]) => [place, c.publishedMs, c.key]);
+  const items = Object.entries(cursors).map(([place, c]) => [
+    place,
+    c.publishedMs,
+    c.key,
+    ...(c.lastWord ? [c.lastWord] : []),
+  ]);
   return Buffer.from(JSON.stringify(items), 'utf8').toString('base64url');
 }
 
 const MAX_FROM_LENGTH = 4000;
 
 function cursorEntry(item: unknown): [string, CatalogCursor] | undefined {
-  if (!Array.isArray(item) || item.length !== 3) return undefined;
-  const [place, publishedMs, key] = item as unknown[];
+  if (!Array.isArray(item) || item.length < 3 || item.length > 4) return undefined;
+  const [place, publishedMs, key, mode] = item as unknown[];
   if (typeof place !== 'string' || place.length > 64) return undefined;
   if (typeof publishedMs !== 'number' || !Number.isSafeInteger(publishedMs) || publishedMs < 0) {
     return undefined;
   }
   if (typeof key !== 'string' || key.length === 0 || key.length > 128) return undefined;
-  return [place, { publishedMs, key }];
+  const lastWord = asLastWord(mode);
+  return [place, { publishedMs, key, ...(lastWord ? { lastWord } : {}) }];
 }
 
 /** Чужой или испорченный параметр — это первая страница, а не ошибка. */

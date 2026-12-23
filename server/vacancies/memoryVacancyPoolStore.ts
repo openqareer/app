@@ -1,5 +1,12 @@
 import type { ClusterSibling } from './clusterSiblingsQuery';
-import { searchWords, titleMatches } from './catalogTitleSearch';
+import {
+  lastWordFor,
+  searchWords,
+  titleMatches,
+  titleQuery,
+  unfinishedWord,
+  type TitleQuery,
+} from './catalogTitleSearch';
 import { hhTextNeedsRead } from './hhStubText';
 import { HH_FRESH_TEXT_RANK } from './hhTextPriorityTable';
 import { isHhCutText } from './hhStubText';
@@ -81,12 +88,25 @@ function compareCandidates(a: UnifiedVacancy, b: UnifiedVacancy, preferRemote: b
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
+/** Поиск по названию в памяти: то же решение о последнем слове, что по ключам базы. */
+function titleSearchOf(rows: readonly CatalogEntryRow[], { title, after }: CatalogEntriesQuery) {
+  if (!title) return {};
+  const word = unfinishedWord(title);
+  const wholeCards = () => rows.filter((row) => searchWords(row.title).includes(word!)).length;
+  const lastWord = after?.lastWord ?? (word ? lastWordFor(wholeCards()) : undefined);
+  return { title: titleQuery(title, lastWord), lastWord };
+}
+
 /** Поля «Компания» и «Должность» поиска: работодатель целиком, в названии — все слова. */
-function matchesText(entry: CatalogEntryRow, query: CatalogEntriesQuery): boolean {
+function matchesText(
+  entry: CatalogEntryRow,
+  query: CatalogEntriesQuery,
+  title: TitleQuery | undefined,
+): boolean {
   const company = query.company?.trim().toLowerCase();
   return (
     (!company || entry.company.toLowerCase() === company) &&
-    (!query.title || titleMatches(entry.title, searchWords(query.title))) &&
+    (!title || titleMatches(entry.title, title)) &&
     (!query.places || query.places.includes(entry.placeSlug ?? ''))
   );
 }
@@ -497,15 +517,17 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
   }
 
   loadCatalogEntriesPage(query: CatalogEntriesQuery): CatalogEntriesPage {
-    const rows = Array.from(this.clusters.values())
+    const all = Array.from(this.clusters.values())
       .filter((cluster) => cluster.status === 'active')
       .map((cluster) => catalogEntryRowOfCluster(cluster))
-      .filter((entry): entry is CatalogEntryRow => entry !== null)
+      .filter((entry): entry is CatalogEntryRow => entry !== null);
+    const { title, lastWord } = titleSearchOf(all, query);
+    const rows = all
       .filter((entry) => !query.place || entry.placeSlug === query.place)
       .filter((entry) => !query.role || entry.roleSlug === query.role)
       .filter((entry) => !query.ruSalaried || isRussianSalaried(entry))
       .filter((entry) => !query.format || workFormatOf(entry) === query.format)
-      .filter((entry) => matchesText(entry, query))
+      .filter((entry) => matchesText(entry, query, title))
       .filter(
         (entry) =>
           query.salaryFrom === undefined ||
@@ -537,6 +559,7 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
             nextCursor: {
               publishedMs: parseMs(selected[selected.length - 1]!.publishedAt) ?? 0,
               key: selected[selected.length - 1]!.key,
+              ...(lastWord ? { lastWord } : {}),
             },
           }
         : {}),
