@@ -243,6 +243,18 @@ describe('static release delivery', () => {
     expect(response.body).toContain('<b>Вакансии</b> с сайтов работодателей');
   });
 
+  it('B874: ставит числа на переведённые «Вопросы»', async () => {
+    resetLandingStats();
+    const app = await createStaticApp({
+      files: ['de/faq.html'],
+      contents: { 'de/faq.html': '<!doctype html><b>%%OQ_ACTIVE%%</b>%%OQ_COUNT_REST%%' },
+    });
+    const response = await app.inject({ method: 'GET', url: '/de/faq' });
+    expect(response.statusCode).toBe(200);
+    expect(response.body).not.toContain('%%OQ_');
+    await app.close();
+  });
+
   it('takes the landing numbers from the live pool reading, not the snapshot', async () => {
     setLandingStats({
       ...{ activeCount: 698_400, remoteCount: 1, sourceCount: 330, updatedAt: '2026-10-28' },

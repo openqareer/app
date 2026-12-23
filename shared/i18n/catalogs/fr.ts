@@ -1501,7 +1501,10 @@
 "В требованиях — «{quote}». На каком примере вы покажете этот опыт?":["Les exigences mentionnent « ",["quote"]," ». Quel exemple illustre cette expérience ?"],\
 "{count, plural, one {вакансия} few {вакансии} many {вакансий} other {вакансии}} в каталоге":[["count","plural",{"one":["offre"],"other":["offres"]}]," dans le catalogue"],\
 "{count, plural, one {источник} few {источника} many {источников} other {источника}}":[["count","plural",{"one":["source"],"other":["sources"]}]],\
+"{count, plural, one {компания} few {компании} many {компаний} other {компании}}":[["count","plural",{"one":["entreprise"],"other":["entreprises"]}]],\
 "{count, plural, one {новая вакансия за сутки} few {новые вакансии за сутки} many {новых вакансий за сутки} other {новой вакансии за сутки}}":[["count","plural",{"one":["nouvelle offre ces dernières 24 heures"],"other":["nouvelles offres ces dernières 24 heures"]}]],\
+"активных вакансий":["offres d’emploi actives"],\
+"за сутки":["en 24 heures"],\
 "млн":["M"],\
 "Новые вакансии":["Nouvelles offres"],\
 "с сайтов работодателей":["sur les sites des employeurs"],\
@@ -3099,7 +3102,6 @@
 "Отметку не удалось отменить.":["Impossible d’annuler le marquage."],\
 "Отмечено: письмо {to} отправлено":["Marqué : message à ",["to"]," envoyé"],\
 "Отмечено: письмо отправлено":["Marqué : message envoyé"],\
-"{count, plural, one {компания} few {компании} many {компаний} other {компании}}":[["count","plural",{"one":["entreprise"],"other":["entreprises"]}]],\
 "{count, plural, one {компания} few {компании} many {компаний} other {компании}} в подборке":[["count","plural",{"one":["entreprise"],"other":["entreprises"]}]," dans vos offres recommandées"],\
 "Город: {location}":["Ville : ",["location"]],\
 "Интервью":["Entretiens"],\
@@ -5740,6 +5742,14 @@
 "Смотрим старые сохранённые версии выбранных вами страниц: в них остаётся то, что вы уже удалили или исправили.":["Nous consultons d’anciennes versions enregistrées des pages que vous choisissez : elles conservent encore ce que vous avez depuis supprimé ou corrigé."],\
 "Учётные данные и сессионные параметры хранятся в зашифрованном виде и никогда не передаются третьим лицам.":["Les identifiants et les données de session sont stockés chiffrés et ne sont jamais transmis à des tiers."],\
 "Фоновая активность в подключённом профиле":["Activité en arrière-plan dans votre profil connecté"],\
+"Автор":["Auteur"],\
+"Контакты и документы":["Contacts et documents"],\
+"Начать бесплатно":["Commencer gratuitement"],\
+"О проекте OpenQareer":["À propos du projet OpenQareer"],\
+"Пользовательское соглашение":["Conditions d’utilisation"],\
+"Почта поддержки":["E-mail de l’assistance"],\
+"Связаться":["Nous contacter"],\
+"Согласие на обработку персональных данных":["Consentement au traitement des données personnelles"],\
 "Показать пароль":["Afficher le mot de passe"],\
 "Скрыть пароль":["Masquer le mot de passe"],\
 ", в том числе на передачу данных за границу.":[", y compris au transfert de mes données à l’étranger."],\
@@ -5808,6 +5818,18 @@
 "Сохранить адрес":["Enregistrer l’e-mail"],\
 "Укажите новый адрес и текущий пароль.":["Saisissez le nouvel e-mail et votre mot de passe actuel."],\
 "указанный адрес":["l’adresse que vous avez indiquée"],\
+"{count, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответов}}: какую работу выбрать, как найти работу, составить резюме под вакансию и сопроводительное письмо, что писать в отклике на вакансию.":[["count","plural",{"one":["#"," réponse"],"other":["#"," réponses"]}]," : quel métier choisir, comment trouver un emploi, rédiger un CV adapté à l’offre et une lettre de motivation, quoi écrire en répondant à une offre."],\
+"Загрузите резюме — OpenQareer покажет, что мешает именно вам: резюме, отклик или ожидания по зарплате.":["Importez votre CV : OpenQareer montrera ce qui vous freine, vous précisément : le CV, la candidature ou vos prétentions salariales."],\
+"Загрузите резюме: покажем должности, на которые вы проходите, и вакансии под них.":["Importez votre CV : nous montrerons les postes auxquels vous pouvez prétendre et les offres correspondantes."],\
+"Какую работу выбрать и как её найти":["Quel travail choisir et comment le trouver"],\
+"Какую работу выбрать: ответы на вопросы":["Quel métier choisir : les réponses"],\
+"Кем можно работать с вашим опытом, как найти работу, почему нет ответа на отклики, что говорить на собеседовании и как не продешевить с оффером.":["Quel métier exercer avec votre expérience, comment trouver un emploi, pourquoi vos candidatures restent sans réponse, quoi dire en entretien et comment ne pas vous brader au moment de l’offre."],\
+"Найти вопрос":["Trouver une question"],\
+"Например: что писать в отклике":["Par exemple : quoi écrire en postulant"],\
+"Не нашли свой вопрос?":["Vous n’avez pas trouvé votre question ?"],\
+"Ответы на {count, plural, one {# главный вопрос} few {# главных вопроса} many {# главных вопросов} other {# главных вопросов}} о поиске работы":["Réponses aux ",["count","plural",{"one":["#"," question essentielle"],"other":["#"," questions essentielles"]}]," sur la recherche d’emploi"],\
+"Темы":["Thèmes"],\
+"Узнайте, что мешает именно вам":["Découvrez ce qui vous freine, vous"],\
 " — тренажёр с ИИ в Standard.":[" — entraînement avec l’IA en Standard."],\
 "«Расскажите о случае, когда…» — ответ по методу STAR":["« Racontez une situation où… » : réponse avec la méthode STAR"],\
 "[i] из [n]":["[i] sur [n]"],\
@@ -5902,11 +5924,7 @@
 "Выберите вакансию.":["Choisissez le poste."],\
 "Загрузите резюме и посмотрите, на какие должности вы проходите прямо сейчас.":["Importez votre CV et voyez les postes que vous pouvez viser dès maintenant."],\
 "Загрузите резюме: ИИ покажет, кем вам работать и сколько там платят, найдёт <a>свежие вакансии</a> с процентом совпадения, сделает резюме, письмо и ответы на анкету. Вы нажимаете один раз, и приложение для Mac или Windows отправляет отклик.":["Importez votre CV : l’IA montre quel métier exercer et combien il paie, trouve des <a>offres récentes</a> avec leur compatibilité, prépare CV, lettre et réponses au questionnaire. Vous cliquez une fois, et l’application pour Mac ou Windows envoie la candidature."],\
-"Как составить резюме и почему отклики остаются без ответа.":["Comment rédiger un CV et pourquoi des candidatures restent sans réponse."],\
-"Как устроены подбор вакансий, отклики и тарифы.":["Comment fonctionnent la recherche d’offres, les candidatures et les tarifs."],\
-"Какую работу выбрать и как её найти":["Quel travail choisir et comment le trouver"],\
 "Какую работу выбрать? Начните с резюме":["Quel travail choisir ? Commencez par le CV"],\
-"Начать бесплатно":["Commencer gratuitement"],\
 "Не ищите работу. Выбирайте":["Ne cherchez plus. Choisissez"],\
 "Ответы на вопросы":["Vos questions"],\
 "Отклик уйдёт в одно нажатие":["Candidature en un clic"],\
@@ -5916,8 +5934,6 @@
 "Сколько работы отдать нам":["Quelle part du travail déléguer"],\
 "Сравнить тарифы":["Comparer les tarifs"],\
 "Сравнить тарифы подробно":["Comparer les tarifs en détail"],\
-"Статьи о поиске работы":["Articles sur la recherche d’emploi"],\
-"Что входит в бесплатный и платные тарифы.":["Ce que comprennent la formule gratuite et les formules payantes."],\
 "Вакансии из разных источников собраны вместе, повторы убраны.":["Des offres de plusieurs sources réunies, sans doublons."],\
 "Ещё города":["Plus de villes"],\
 "Загрузите резюме: у каждой вакансии появится процент совпадения с вашим опытом.":["Importez votre CV : chaque offre affichera sa compatibilité avec votre expérience."],\
@@ -5949,6 +5965,33 @@
 "Сейчас не получается отправить письмо. Напишите на support@openqareer.com":["Nous ne pouvons pas envoyer l’e-mail pour le moment. Écrivez à support@openqareer.com"],\
 "Сохранить новый пароль":["Enregistrer le nouveau mot de passe"],\
 "Укажите email, привязанный к вашему аккаунту":["Saisissez l’e-mail lié à votre compte"],\
+"Вопрос по аккаунту, оплате или работе кабинета: выберите удобный канал. Поддержка отвечает в течение рабочего дня. Частые ответы собраны в разделе <a>«Вопросы и ответы»</a>.":["Une question sur le compte, le paiement ou votre espace : choisissez le canal qui vous convient. L’assistance répond sous un jour ouvré. Les réponses les plus demandées sont réunies dans la rubrique <a>« Questions et réponses »</a>."],\
+"Вступить в группу":["Rejoindre le groupe"],\
+"Группа пользователей OpenQareer: новости продукта, идеи и обсуждения.":["Le groupe des utilisateurs d’OpenQareer : nouveautés du produit, idées et échanges."],\
+"Для вопросов по оплате, данным и аккаунту. Возврат денег тоже по письму. Пишите с адреса, на который зарегистрирован аккаунт.":["Pour les questions sur le paiement, les données et le compte. Les remboursements se demandent aussi par e-mail. Écrivez depuis l’adresse avec laquelle le compte a été créé."],\
+"Ещё не зарегистрированы?":["Pas encore inscrit ?"],\
+"Как выгрузить или удалить данные":["Comment exporter ou supprimer vos données"],\
+"Как найти удалённую работу":["Comment trouver un emploi à distance"],\
+"Как отменить подписку":["Comment résilier l’abonnement"],\
+"Как проверить резюме на ATS":["Comment vérifier son CV pour les ATS"],\
+"Как связаться с поддержкой":["Comment contacter l’assistance"],\
+"Как установить приложение на Mac":["Comment installer l’application sur Mac"],\
+"Не присылайте пароли и данные банковских карт: поддержка их не запрашивает.":["N’envoyez ni mots de passe ni données de carte bancaire : l’assistance ne les demande jamais."],\
+"Опишите, что делали и что произошло, по шагам.":["Décrivez étape par étape ce que vous avez fait et ce qui s’est passé."],\
+"Открыть @openqareer_bot":["Ouvrir @openqareer_bot"],\
+"персональные данные":["données personnelles"],\
+"Поддержка OpenQareer":["Assistance OpenQareer"],\
+"Поддержка OpenQareer: support@openqareer.com, Telegram-бот @openqareer_bot. Отвечаем в течение рабочего дня на вопросы о резюме, вакансиях и тарифах.":["Assistance OpenQareer : support@openqareer.com, bot Telegram @openqareer_bot. Nous répondons sous un jour ouvré aux questions sur les CV, les offres et les tarifs."],\
+"Поддержка OpenQareer: support@openqareer.com. Отвечаем в течение рабочего дня на вопросы о резюме, вакансиях и тарифах.":["Assistance OpenQareer : support@openqareer.com. Nous répondons sous un jour ouvré aux questions sur les CV, les offres et les tarifs."],\
+"Поддержка OpenQareer: почта и Telegram-бот":["Assistance OpenQareer : e-mail et bot Telegram"],\
+"Поддержка OpenQareer: почта, Telegram-бот и сообщество":["Assistance OpenQareer : e-mail, bot Telegram et communauté"],\
+"Приложите снимок экрана, если что-то выглядит не так.":["Joignez une capture d’écran si quelque chose semble anormal."],\
+"Соберите профиль из резюме и посмотрите подходящие вакансии.":["Créez votre profil à partir de votre CV et consultez les offres qui vous correspondent."],\
+"согласие":["consentement"],\
+"Сообщество":["Communauté"],\
+"Уведомления об откликах и интервью приходят в Telegram. Вопросы поддержки пишите на почту.":["Les notifications de candidatures et d’entretiens arrivent sur Telegram. Pour l’assistance, écrivez par e-mail."],\
+"Укажите email аккаунта.":["Indiquez l’e-mail du compte."],\
+"Чтобы ответ пришёл быстрее":["Pour obtenir une réponse plus vite"],\
 "{year}, проверено {date}":[["year"],", vérifié le ",["date"]],\
 "Аренда":["Loyer"],\
 "Вопросы о расчёте зарплаты":["Questions sur le calcul du salaire"],\
@@ -5987,11 +6030,266 @@
 "Сумма на руки":["Montant net"],\
 "Сумма на руки в месяц":["Montant net mensuel"],\
 "Считать от":["Calculer à partir de"],\
+": оценка профиля и ролей, подбор вакансий и 2 отклика в месяц без срока.":[" : évaluation du profil et des postes, sélection d’offres et 2 candidatures par mois, sans limite de durée."],\
+"Входит":["Inclus"],\
+"Начните с Free":["Commencer avec Free"],\
+"Не входит":["Non inclus"],\
+"Не уверены, что нужно платить?":["Vous ne savez pas s’il faut payer ?"],\
+"Роли, резюме и отклик в одно нажатие есть на всех тарифах. Standard добавляет тренировки и «Хочу в компанию», Pro все роли и подготовку к собеседованиям. Max снимает лимит на резюме, письма и тренировки, ведёт LinkedIn, разбирает интервью и помогает торговаться за оффер.":["Postes, CV et candidature en un clic sont inclus dans toutes les formules. Standard ajoute les entraînements et « Entreprises cibles », Pro tous les postes et la préparation aux entretiens. Max supprime la limite sur les CV, les lettres et les entraînements, gère votre LinkedIn, analyse vos entretiens et vous aide à négocier l’offre."],\
+"Сравнение":["Comparaison"],\
+"Тариф для сравнения":["Formule à comparer"],\
+"Что входит в каждый тариф":["Ce que comprend chaque formule"],\
+"Что умеет OpenQareer":["Ce que fait OpenQareer"],\
+"Без регистрации уже доступны:":["Déjà disponibles sans inscription :"],\
+"вопросы на собеседовании":["questions d’entretien"],\
+"ИИ собирает отклик, вы нажимаете один раз, приложение отправляет. Без вашего нажатия ничего не уйдёт.":["L’IA compose la candidature, vous cliquez une fois, l’application l’envoie. Sans votre clic, rien ne part."],\
+"Как работают отклики":["Comment fonctionnent les candidatures"],\
+"калькулятор зарплаты на руки":["calculateur de salaire net"],\
+"Начните бесплатно: должности под ваш опыт, вакансии и 2 отклика в месяц с резюме и письмом. Нужно больше откликов, ролей и тренировок? Выберите платный тариф.":["Commencez gratuitement : des postes adaptés à votre expérience, des offres et 2 candidatures par mois avec CV et lettre. Besoin de plus de candidatures, de postes et d’entraînements ? Choisissez une formule payante."],\
+"Об оплате":["Le paiement"],\
+"От выбора роли до оффера: тарифы OpenQareer":["Du choix du poste à l’offre : les tarifs d’OpenQareer"],\
+"Отклик в одно нажатие":["Candidature en un clic"],\
+"оценка переезда":["évaluation d’une relocalisation"],\
+"Тарифы, листаются вбок":["Tarifs, faites défiler horizontalement"],\
+"Шаги, листаются вбок":["Étapes, faites défiler horizontalement"],\
 "Введите код":["Saisissez le code"],\
 "Код из приложения или резервный код":["Code de votre application d’authentification ou code de secours"],\
 "Не удалось войти. Повторите попытку.":["Connexion impossible. Réessayez."],\
-"Free бесплатно и без срока, карта не нужна. Платные тарифы от {price} в месяц.":["Free gratuit et sans durée limite, sans carte. Formules payantes à partir de ",["price"]," par mois."],\
+"Free остаётся с вами навсегда, карта не нужна: оценка профиля, должности, подбор по одной роли, 2 отклика в месяц с резюме и письмом. Что дают платные тарифы, смотрите на странице <a>«Тарифы»</a>.":["Free reste à vous pour toujours, sans carte : évaluation du profil, postes, sélection pour un poste visé, 2 candidatures par mois avec CV et lettre. Ce qu’apportent les formules payantes est détaillé sur la page <a>« Tarifs »</a>."],\
+"OpenQareer ищет работу с ИИ: роли по опыту, резюме под вакансию, сопроводительное письмо и отклик в одно нажатие. Кто делает сервис и откуда данные.":["OpenQareer cherche un emploi avec l’IA : des postes selon votre expérience, un CV adapté à l’offre, une lettre de motivation et la candidature en un clic. Qui crée le service et d’où viennent les données."],\
+"OpenQareer основал Алексей Денисов, пятнадцать лет отвечавший за технологии и ИТ-операции.":["OpenQareer a été fondé par Alexey Denisov, responsable pendant quinze ans des technologies et des opérations informatiques."],\
+"OpenQareer по резюме показывает, кем вам работать и сколько там платят, находит вакансии и готовит отклик: резюме, письмо и ответы на анкету. Вы нажимаете один раз, и приложение его отправляет.":["À partir de votre CV, OpenQareer montre quel métier exercer et combien il paie, trouve des offres et prépare la candidature : CV, lettre et réponses au formulaire. Vous cliquez une fois, et l’application l’envoie."],\
+"Алексей Денисов":["Alexey Denisov"],\
+"Алексей Денисов, основатель OpenQareer":["Alexey Denisov, fondateur d’OpenQareer"],\
+"Вакансии без дублей.":["Des offres sans doublons."],\
+"Вакансии.":["Les offres."],\
+"Вопрос о смене профессии или следующем шаге, когда нужен разговор, а не список.":["Une question sur un changement de métier ou la prochaine étape, quand il faut une conversation et non une liste."],\
+"Вопросы с разбором сильного ответа, тренировки по STAR и разговор о деньгах. Объём зависит от тарифа.":["Des questions avec l’analyse d’une réponse solide, des entraînements selon la méthode STAR et la discussion sur le salaire. Le volume dépend de la formule."],\
+"Все статьи":["Tous les articles"],\
+"Всё, что обычно собираешь по пяти сайтам, в одном месте.":["Tout ce qu’on rassemble d’habitude sur cinq sites, au même endroit."],\
+"Вы видите резюме и письмо до отправки и можете поправить любую строку.":["Vous voyez le CV et la lettre avant l’envoi et pouvez modifier n’importe quelle ligne."],\
+"Вы принимаете решения. Мы готовим материалы.":["Vous prenez les décisions. Nous préparons les documents."],\
+"Выгрузите их и удалите вместе с аккаунтом в настройках.":["Exportez-les et supprimez-les avec votre compte dans les paramètres."],\
+"Годовой отчёт":["Rapport annuel"],\
+"Да, по вашему нажатию. ИИ готовит резюме, письмо и ответы на анкету, вы нажимаете один раз, и приложение для Mac или Windows отправляет отклик. Без нажатия ничего не уходит.":["Oui, sur votre clic. L’IA prépare le CV, la lettre et les réponses au formulaire, vous cliquez une fois, et l’application pour Mac ou Windows envoie la candidature. Sans votre clic, rien ne part."],\
+"Данные ваши.":["Vos données sont à vous."],\
+"Для тех, кто не знает, какую работу выбрать, меняет профессию или хочет новую роль, но не понимает, с чего начать.":["Pour celles et ceux qui ne savent pas quel métier choisir, changent de voie ou veulent un nouveau rôle sans savoir par où commencer."],\
+"Доски компаний, открытые ленты и LinkedIn в одном списке. У каждой процент совпадения.":["Sites carrières d’entreprises, flux ouverts et LinkedIn dans une seule liste. Chaque offre a son score de compatibilité."],\
+"Доски компаний, открытые ленты, hh.ru и LinkedIn в одном списке. У каждой процент совпадения.":["Sites carrières d’entreprises, flux ouverts et LinkedIn dans une seule liste. Chaque offre a son score de compatibilité."],\
+"Живой каталог.":["Un catalogue vivant."],\
+"Загрузите резюме или расскажите о себе. Первый результат бесплатно.":["Importez votre CV ou parlez-nous de vous. Le premier résultat est gratuit."],\
+"Зарплаты":["Salaires"],\
+"Зарплаты — это вилки из вакансий.":["Les salaires sont les fourchettes des offres."],\
+"Зарплаты по этим ролям.":["Les salaires pour ces postes."],\
+"И размер выборки.":["Et la taille de l’échantillon."],\
+"Из разных источников, в одном списке, у каждой процент совпадения с вашим опытом.":["De sources variées, dans une seule liste, chacune avec son score de compatibilité avec votre expérience."],\
+"ИИ карьерный консультант.":["Un conseiller carrière IA."],\
+"Источник и дата у каждой цифры":["Source et date pour chaque chiffre"],\
+"Каждая вакансия называет источник и дату наблюдения.":["Chaque offre indique sa source et la date d’observation."],\
+"Каждая вакансия называет источник и дату наблюдения. Одна вакансия сравнивается как одна, это не анализ рынка.":["Chaque offre indique sa source et la date d’observation. Une offre isolée compte pour une seule : ce n’est pas une analyse de marché."],\
+"Каждая цифра в отчётах названа с источником, датой и размером выборки, метод описан на странице <a>«Как мы считаем»</a>. Одна вакансия сравнивается как одна, это не анализ рынка.":["Chaque chiffre des rapports est accompagné de sa source, de sa date et de la taille de l’échantillon ; la méthode est décrite sur la page <a>« Comment nous calculons »</a>. Une offre isolée compte pour une seule : ce n’est pas une analyse de marché."],\
+"Как мы считаем":["Comment nous calculons"],\
+"Как сменить профессию в 30–35 лет":["Comment changer de métier à 30–35 ans"],\
+"Как собираем, сводим дубли и пересчитываем, и что цифры не показывают. Это срез нашего каталога, а не весь рынок.":["Comment nous collectons, dédoublonnons et recalculons, et ce que les chiffres ne montrent pas. C’est un aperçu de notre catalogue, pas de tout le marché."],\
+"Как это выглядит:":["Voici à quoi cela ressemble :"],\
+"Калькулятор «на руки» считает по ставкам 2026 года, для {count} стран, со ссылками на официальные источники.":["Le calculateur de salaire net applique les taux de 2026 pour ",["count"]," pays, avec des liens vers les sources officielles."],\
+"Карта не нужна.":["Sans carte."],\
+"Кем можно работать с вашим опытом":["Les métiers accessibles avec votre expérience"],\
+"Кем работать.":["Quel métier exercer."],\
+"Кто делает OpenQareer?":["Qui crée OpenQareer ?"],\
+"Кто и для чего этот сервис?":["À qui et à quoi sert ce service ?"],\
+"Кто стоит за OpenQareer":["Qui est derrière OpenQareer"],\
+"Метод открыт.":["La méthode est publique."],\
+"Можно ли доверять зарплатам и процентам совпадения?":["Peut-on se fier aux salaires et aux scores de compatibilité ?"],\
+"Мы собираем вакансии, сводим дубли и пересчитываем цифры. Это срез нашего каталога, а не весь рынок.":["Nous collectons les offres, supprimons les doublons et recalculons les chiffres. C’est un aperçu de notre catalogue, pas de tout le marché."],\
+"Налоги зависят от страны.":["Les impôts dépendent du pays."],\
+"Налоги по официальным ставкам.":["Les impôts aux taux officiels."],\
+"Начните с роли, которую хотите получить":["Commencez par le poste que vous visez"],\
+"Нет источника, даты и размера выборки — нет цифры. Это правило, а не обещание на словах.":["Sans source, date et taille d’échantillon, pas de chiffre. C’est une règle, pas une promesse en l’air."],\
+"Ничего не уйдёт без вашего нажатия.":["Rien ne part sans votre clic."],\
+"О сервисе OpenQareer: поиск работы с ИИ и его автор":["À propos d’OpenQareer : la recherche d’emploi avec l’IA et son auteur"],\
+"Обычно поиск работы идёт наоборот. Сначала десятки вкладок с вакансиями, потом сомнения: подхожу ли, сколько там платят, что писать в письме. Мы разворачиваем порядок. Сначала вы выбираете роль, потом получаете всё, что нужно для отклика.":["D’ordinaire, la recherche d’emploi se déroule à l’envers. D’abord des dizaines d’onglets d’offres, puis les doutes : est-ce que je corresponds, combien ça paie, quoi écrire dans la lettre. Nous inversons l’ordre. Vous choisissez d’abord le poste, puis vous obtenez tout ce qu’il faut pour postuler."],\
+"основатель":["fondateur"],\
+"Основатель Алексей Денисов, пятнадцать лет отвечавший за технологии и ИТ-операции. Его страница и все статьи открыты: <a>Алексей Денисов</a>.":["Le fondateur, Alexey Denisov, a été responsable pendant quinze ans des technologies et des opérations informatiques. Sa page et tous ses articles sont en accès libre : <a>Alexey Denisov</a>."],\
+"Отклик.":["La candidature."],\
+"Откуда у нас цифры и можно ли им верить?":["D’où viennent nos chiffres et peut-on s’y fier ?"],\
+"Отправляет ли OpenQareer отклики за меня?":["OpenQareer envoie-t-il des candidatures à ma place ?"],\
+"Подготовка к собеседованию.":["Préparation à l’entretien."],\
+"Покажем должности, на которые вы проходите, даже если не знаете, куда идти, и зарплаты по ним.":["Nous montrons les postes que vous pouvez viser, même si vous ne savez pas où aller, et leurs salaires."],\
+"Показываем медиану вилок, только когда данных хватает для сравнения. Размер выборки указан у каждой профессии.":["Nous n’affichons la médiane des fourchettes que lorsque les données suffisent à la comparaison. La taille de l’échantillon est indiquée pour chaque métier."],\
+"Пополняется каждый день из прямых досок компаний, открытых лент и LinkedIn.":["Alimenté chaque jour à partir des sites carrières d’entreprises, des flux ouverts et de LinkedIn."],\
+"Пополняется каждый день из прямых досок компаний, открытых лент, hh.ru и LinkedIn. Актуальное число вакансий, компаний и источников с датой обновления — в годовом отчёте.":["Alimenté chaque jour à partir des sites carrières d’entreprises, des flux ouverts et de LinkedIn. Le nombre actuel d’offres, d’entreprises et de sources, avec la date de mise à jour, figure dans le rapport annuel."],\
+"Проверка на ATS и текст из ваших подтверждённых фактов, без выдуманного опыта.":["Vérification ATS et un texte tiré de vos faits confirmés, sans expérience inventée."],\
+"Профиль видите только вы, работодатели его не видят. Данные можно выгрузить и удалить вместе с аккаунтом. Условия описаны в <a>документах</a>.":["Vous êtes la seule personne à voir le profil, les employeurs ne le voient pas. Les données peuvent être exportées et supprimées avec le compte. Les conditions sont décrites dans les <a>documents</a>."],\
+"Профиль видите только вы.":["Vous êtes la seule personne à voir le profil."],\
+"Пятнадцать лет отвечал за технологии и ИТ-операции в крупных компаниях: энергетика, облачные сервисы, корпоративное образование. Работал с компаниями Россети Цифра, VK Tech и Корпоративным университетом Сбербанка, а также в Kaspersky. Сооснователь Fishance Berhad (Малайзия). Привык к сложным сервисам, командам и поддержке клиентов, поэтому делает OpenQareer так, чтобы выбор роли опирался на данные, а не на догадки.":["Quinze ans à la tête des technologies et des opérations informatiques dans de grandes entreprises : énergie, services cloud, formation d’entreprise. A travaillé avec Rosseti Digital, VK Tech et l’Université d’entreprise de Sberbank, ainsi que chez Kaspersky. Cofondateur de Fishance Berhad (Malaisie). Rompu aux services complexes, aux équipes et à l’assistance client, Alexey Denisov conçoit OpenQareer pour que le choix du poste repose sur des données et non sur des suppositions."],\
+"Работодатели его не видят, отклик получает только та компания, куда вы его отправили. Данные мы не продаём и не передаём.":["Les employeurs ne le voient pas ; seule l’entreprise à qui vous envoyez une candidature la reçoit. Nous ne vendons ni ne transmettons les données."],\
+"Резюме и письмо готовит ИИ.":["L’IA prépare le CV et la lettre."],\
+"Резюме и письмо под вакансию.":["CV et lettre adaptés à l’offre."],\
+"Резюме или рассказ о себе.":["Un CV ou un récit de votre parcours."],\
+"Резюме под вакансию, письмо и ответы на анкету готовит ИИ. Отправка в одно нажатие.":["L’IA prépare le CV adapté à l’offre, la lettre et les réponses au formulaire. Envoi en un clic."],\
+"Решение о найме принимает компания. Мы не обещаем интервью, оффер или трудоустройство.":["La décision d’embauche revient à l’entreprise. Nous ne promettons ni entretien, ni offre, ni emploi."],\
+"Роли под ваш опыт.":["Des postes adaptés à votre expérience."],\
+"Сервис, который по резюме показывает, кем можно работать, сколько там платят и какие вакансии подходят, и готовит резюме и письмо под вакансию. Это не кадровое агентство и не работодатель: решение о найме принимает компания.":["Un service qui, à partir du CV, montre quel métier exercer, combien il paie et quelles offres conviennent, et prépare un CV et une lettre adaptés à l’offre. Ce n’est ni une agence de recrutement ni un employeur : la décision d’embauche revient à l’entreprise."],\
+"Сколько платят на вашей должности и в вашем городе, с датой и размером выборки.":["Combien paie votre poste dans votre ville, avec la date et la taille de l’échantillon."],\
+"Сколько стоит и что бесплатно?":["Combien ça coûte et qu’est-ce qui est gratuit ?"],\
+"Соберём резюме из вашего опыта и проверим его на ATS.":["Nous rédigeons un CV à partir de votre expérience et le vérifions pour les ATS."],\
+"Собеседование.":["L’entretien."],\
+"Статьи автора о том, кем работать и как сменить профессию:":["Articles de l’auteur sur le choix d’un métier et la reconversion :"],\
+"Статьи о поиске работы:":["Articles sur la recherche d’emploi :"],\
+"Сумму на руки проверяйте по официальным источникам своей страны.":["Vérifiez le montant net auprès des sources officielles de votre pays."],\
+"Текст собирается только из подтверждённых вами фактов. Любую строку можно исправить или убрать.":["Le texte est composé uniquement à partir des faits que vous avez confirmés. Chaque ligne peut être corrigée ou retirée."],\
+"Тренировки и подготовка к разговору о деньгах.":["Entraînements et préparation à la discussion salariale."],\
+"Увидите должности, которые подтверждает ваш опыт уже сейчас, и чего не хватает до соседних.":["Vous verrez les postes que votre expérience justifie dès maintenant et ce qui manque pour les postes voisins."],\
+"Факты резюме подтверждаете вы.":["C’est vous qui confirmez les faits du CV."],\
+"Частые вопросы о сервисе":["Questions fréquentes sur le service"],\
+"Часть инструментов работает сразу, без аккаунта.":["Certains outils fonctionnent immédiatement, sans compte."],\
+"Что вы контролируете сами":["Ce que vous contrôlez"],\
+"Что вы получите":["Ce que vous obtenez"],\
+"Что с моими данными?":["Que deviennent mes données ?"],\
+"Что такое OpenQareer?":["Qu’est-ce qu’OpenQareer ?"],\
+"Это можно посмотреть без аккаунта.":["À consulter sans compte."],\
+"ATS — система, через которую компании принимают отклики. Она разбирает резюме на поля и ищет ключевые слова из вакансии. Простая вёрстка в одну колонку и слова из требований — главное.":["L’ATS est le système par lequel les entreprises reçoivent les candidatures. Il découpe le CV en champs et cherche les mots-clés de l’offre. L’essentiel : une mise en page simple sur une colonne et les mots des exigences."],\
+"Free — бесплатно, без срока и без карты. Платные тарифы — от {price} в месяц.":["Free : gratuit, sans limite de durée et sans carte. Les formules payantes démarrent à ",["price"]," par mois."],\
 "Free остаётся с вами навсегда, карта не нужна. В нём оценка профиля, должности, на которые вы проходите, подбор вакансий по одной роли с процентом совпадения и 2 отклика в месяц с резюме и письмом под вакансию.":["Free reste à vous pour toujours, sans carte. Il comprend l’évaluation de votre profil, les postes que vous pouvez viser, des offres pour un poste avec leur compatibilité et 2 candidatures par mois avec CV et lettre adaptés."],\
+"site.faq.topic.apply":["Candidature"],\
+"В кабинете, в разделе «Согласия и данные»: там можно скачать свои данные файлом и удалить аккаунт.":["Dans votre espace, sous « Consentement et données » : vous pouvez y télécharger vos données dans un fichier et supprimer votre compte."],\
+"В какую страну переехать работать?":["Dans quel pays partir travailler ?"],\
+"В России в 2026 году НДФЛ прогрессивный: 13 % с дохода до 2,4 млн ₽ за год, 15 % — с части от 2,4 до 5 млн ₽ и выше по шкале. Точнее — в калькуляторе.":["En Russie, en 2026, l’impôt sur le revenu est progressif : 13 % sur les revenus jusqu’à 2,4 millions ₽ par an, 15 % sur la part entre 2,4 et 5 millions ₽, puis selon le barème. Pour plus de précision, utilisez le calculateur."],\
+"В России его часто ждут, в США и Великобритании фото лучше не ставить. Если ставите — нейтральное деловое, без обрезанных отпускных снимков.":["En Russie, la photo est souvent attendue ; aux États-Unis et au Royaume-Uni, mieux vaut s’en passer. Si vous en mettez une, choisissez un portrait sobre et professionnel, pas une photo de vacances recadrée."],\
+"В тот же день — короткое письмо с благодарностью и одной мыслью из разговора. Запишите, какие вопросы застали врасплох: они повторятся.":["Le jour même, un court message de remerciement avec une idée tirée de l’échange. Notez les questions qui vous ont pris au dépourvu : elles reviendront."],\
+"Вакансии по профессиям":["Offres par métier"],\
+"Вилки по профессиям":["Fourchettes par métier"],\
+"Возьмите образец как порядок блоков, а не как готовый текст: должность, результаты с цифрами, опыт, навыки. Свои факты поставьте на место примеров, иначе резюме ничем не отличается от сотни таких же.":["Prenez l’exemple comme un ordre des rubriques, pas comme un texte tout fait : poste, résultats chiffrés, expérience, compétences. Remplacez les exemples par vos propres faits, sinon votre CV ne se distinguera en rien de cent autres."],\
+"Вопросы по профессиям":["Questions par métier"],\
+"Вопросы с разбором ответов":["Questions avec réponses commentées"],\
+"Выпишите не должности, а задачи и результаты за последние 3–5 лет. Те же задачи на рынке называются по-разному: руководитель отдела продаж, head of sales, коммерческий директор. Ищите вакансии по задачам, а не только по старому названию.":["Listez non pas vos intitulés de poste, mais vos missions et résultats des 3 à 5 dernières années. Les mêmes missions portent des noms différents sur le marché : responsable des ventes, head of sales, directeur commercial. Cherchez les offres par missions, et pas seulement par votre ancien intitulé."],\
+"Где искать вакансии?":["Où chercher des offres ?"],\
+"Где искать работу, кроме hh.ru?":["Où chercher un emploi ?"],\
+"Где найти стажировку?":["Où trouver un stage ?"],\
+"Да, и это ожидаемо. Опирайтесь на рынок и на второй оффер, если он есть. Обсуждать можно не только деньги: премию, дату выхода, удалённые дни.":["Oui, et c’est attendu. Appuyez-vous sur le marché et sur une seconde offre si vous en avez une. On peut négocier plus que le salaire : la prime, la date d’arrivée, les jours de télétravail."],\
+"Да, напишите на support@openqareer.com. Если отмените платный тариф, профиль и история останутся на Free.":["Oui, écrivez à support@openqareer.com. Si vous résiliez une formule payante, votre profil et l’historique restent sur Free."],\
+"Да: частичная занятость, проектная работа и стажировки на 20 часов в неделю. Выбирайте работу, которая потом попадёт в резюме.":["Oui : temps partiel, missions et stages de 20 heures par semaine. Choisissez un travail qui figurera ensuite sur votre CV."],\
+"Должность, которую ищете, 3–5 главных результатов с цифрами, опыт в обратном порядке и навыки словами из вакансий. Одна-две страницы, контакты и — если это принято в вашей стране — нейтральное фото.":["Le poste recherché, 3 à 5 résultats majeurs chiffrés, l’expérience du plus récent au plus ancien et les compétences formulées avec les mots des offres. Une à deux pages, vos coordonnées et, si c’est l’usage dans votre pays, une photo sobre."],\
+"Если его просят — обязательно. Если нет — короткое письмо всё равно выделяет отклик среди сотен пустых.":["Si elle est demandée, absolument. Sinon, une courte lettre distingue quand même votre candidature parmi des centaines sans un mot."],\
+"Зависит от рынка и уровня. Ориентир — не число откликов, а доля ответов: если отвечают реже чем на один из десяти, меняйте резюме или выбор вакансий, а не количество.":["Cela dépend du marché et du niveau. Le repère n’est pas le nombre de candidatures, mais le taux de réponse : sous une réponse sur dix, changez le CV ou le choix des offres, pas la quantité."],\
+"Зависит от страны: где-то фото ждут, а в США и Великобритании его лучше не ставить. Если ставите — нейтральное деловое, без обрезанных отпускных снимков.":["Cela dépend du pays : certains attendent une photo, alors qu’aux États-Unis et au Royaume-Uni mieux vaut s’en passer. Si vous en mettez une, choisissez un portrait sobre et professionnel, pas une photo de vacances recadrée."],\
+"Загрузите резюме или расскажите о себе: покажем должности, на которые вы проходите уже сейчас, чего не хватает для соседних и сколько там платят. Выбирать можно из них, а не из всего рынка.":["Importez votre CV ou parlez-nous de vous : nous montrerons les postes auxquels vous pouvez déjà prétendre, ce qui manque pour les postes voisins et combien ils paient. Vous choisissez parmi eux, et non sur tout le marché."],\
+"Изучите вакансию и компанию, подготовьте 5–6 историй из опыта по схеме «ситуация — задача — действие — результат» и вопросы к работодателю.":["Étudiez l’offre et l’entreprise, préparez 5 à 6 exemples tirés de votre expérience sur le modèle « situation, tâche, action, résultat » et des questions pour l’employeur."],\
+"Ищите вакансии с релокацией и спонсорством визы, переводите резюме под формат страны и откликайтесь на английском. Шансы выше в профессиях, где не хватает людей.":["Cherchez des offres avec relocalisation et parrainage de visa, adaptez votre CV au format du pays et postulez en anglais. Les chances sont meilleures dans les métiers en pénurie."],\
+"Как выбрать из двух офферов?":["Comment choisir entre deux offres ?"],\
+"Как выгрузить или удалить данные?":["Comment exporter ou supprimer mes données ?"],\
+"Как найти работу без опыта?":["Comment trouver un emploi sans expérience ?"],\
+"Как найти работу за границей?":["Comment trouver un emploi à l’étranger ?"],\
+"Как найти работу?":["Comment trouver un emploi ?"],\
+"Как найти удалённую работу?":["Comment trouver un emploi à distance ?"],\
+"Как написать резюме без опыта?":["Comment rédiger un CV sans expérience ?"],\
+"Как написать сопроводительное письмо по образцу?":["Comment rédiger une lettre de motivation à partir d’un modèle ?"],\
+"Как отвечать про слабые стороны?":["Comment répondre sur ses points faibles ?"],\
+"Как откликнуться на вакансию?":["Comment répondre à une offre d’emploi ?"],\
+"Как отменить подписку?":["Comment résilier l’abonnement ?"],\
+"Как оформить резюме по образцу?":["Comment mettre en forme un CV à partir d’un modèle ?"],\
+"Как подготовиться к первому собеседованию?":["Comment préparer son premier entretien ?"],\
+"Как понять, на какой уровень должности я претендую?":["Comment savoir à quel niveau de poste je peux prétendre ?"],\
+"Как попросить повышение зарплаты?":["Comment demander une augmentation ?"],\
+"Как посчитать зарплату на руки?":["Comment calculer son salaire net ?"],\
+"Как пройти собеседование?":["Comment réussir un entretien ?"],\
+"Как сменить профессию?":["Comment changer de métier ?"],\
+"Как составить резюме?":["Comment rédiger un CV ?"],\
+"Как установить приложение на Mac?":["Comment installer l’application sur un Mac ?"],\
+"Какой длины должно быть резюме?":["Quelle longueur pour un CV ?"],\
+"Какую зарплату просить без опыта?":["Quel salaire demander sans expérience ?"],\
+"Какую зарплату просить?":["Quel salaire demander ?"],\
+"Какую работу выбрать, если не знаю, кем работать?":["Quel métier choisir quand on ne sait pas quoi faire ?"],\
+"Калькулятор на руки":["Calculateur de salaire net"],\
+"Кем можно работать без профильного образования?":["Quel métier exercer sans diplôme spécialisé ?"],\
+"Кем работать":["Quel métier exercer"],\
+"Кем я могу работать с моим опытом?":["Quel métier puis-je exercer avec mon expérience ?"],\
+"Когда написать рекрутеру повторно?":["Quand relancer un recruteur ?"],\
+"Кто отправляет отклики?":["Qui envoie les candidatures ?"],\
+"Куда пойти работать, если надоела текущая работа?":["Où aller travailler quand on en a assez de son emploi actuel ?"],\
+"Минута-полторы: кто вы сейчас, 2–3 результата, которые важны для этой вакансии, и почему вы здесь. Биографию с детского сада не нужно.":["Une minute à une minute et demie : qui vous êtes aujourd’hui, 2 ou 3 résultats importants pour ce poste et pourquoi vous êtes là. Inutile de raconter votre vie depuis la maternelle."],\
+"Можно ли вернуть деньги?":["Puis-je être remboursé ?"],\
+"Можно ли одно резюме на все вакансии?":["Peut-on envoyer le même CV à toutes les offres ?"],\
+"Можно ли работать во время учёбы?":["Peut-on travailler pendant ses études ?"],\
+"Можно ли работать удалённо из другой страны?":["Peut-on travailler à distance depuis un autre pays ?"],\
+"Можно ли торговаться по офферу?":["Peut-on négocier une offre ?"],\
+"Можно, но отвечать будут реже. Под каждую вакансию стоит поднять наверх те результаты, которые закрывают её требования.":["C’est possible, mais les réponses seront plus rares. Pour chaque offre, mieux vaut remonter en tête les résultats qui répondent à ses exigences."],\
+"На LinkedIn, сайтах компаний и в Telegram-каналах. OpenQareer собирает вакансии с сайтов компаний, hh.ru, LinkedIn и Telegram-каналов и показывает их одним списком без дублей.":["Sur LinkedIn, les sites des entreprises et les canaux Telegram. OpenQareer collecte les offres des sites d’entreprises, de LinkedIn et des canaux Telegram et les réunit dans une seule liste sans doublons."],\
+"На LinkedIn, сайтах компаний и досках вакансий. OpenQareer собирает вакансии с досок компаний, открытых лент и LinkedIn и показывает их одним списком без дублей.":["Sur LinkedIn, les sites des entreprises et les sites d’emploi. OpenQareer collecte les offres des sites carrières, des flux ouverts et de LinkedIn et les réunit dans une seule liste sans doublons."],\
+"На карьерных сайтах крупных компаний — у многих есть набор раз в год, — в вузе и в общих каталогах вакансий с фильтром «без опыта».":["Sur les sites carrières des grandes entreprises (beaucoup recrutent une fois par an), à votre université et dans les sites d’emploi généralistes avec le filtre « sans expérience »."],\
+"Назовите реальную, но не критичную для должности слабость и что вы с ней делаете. «Перфекционизм» вызывает только улыбку.":["Citez une faiblesse réelle mais sans gravité pour le poste, et ce que vous faites pour la corriger. Le « perfectionnisme » ne fait que sourire."],\
+"Найдите пересечение старых навыков с новой профессией, закройте недостающее коротким курсом или проектом и ищите позиции, где нужны обе части опыта. Например, бухгалтер уходит в финансовую аналитику, а не в дизайн.":["Repérez où vos anciennes compétences croisent le nouveau métier, comblez les manques avec une courte formation ou un projet et cherchez des postes qui demandent les deux. Par exemple, un comptable se tourne vers l’analyse financière, pas vers le design."],\
+"Налоги и взносы зависят от страны и вашего статуса. Возьмите ставки из официальных источников своей страны и считайте сумму за год, а не только за месяц.":["Impôts et cotisations dépendent du pays et de votre statut. Prenez les taux dans les sources officielles de votre pays et calculez sur l’année, pas seulement sur le mois."],\
+"Начните с резюме под должность, на которую вы проходите, и список вакансий с процентом совпадения. Откликайтесь на свежие вакансии с письмом под каждую, а по ответам и собеседованиям проверяйте, что менять: резюме, выбор вакансий или подготовку.":["Commencez par un CV pour le poste auquel vous pouvez prétendre et une liste d’offres avec score de compatibilité. Postulez aux offres récentes avec une lettre pour chacune, puis, selon les réponses et les entretiens, voyez quoi changer : le CV, le choix des offres ou la préparation."],\
+"Начните со смежных должностей, где ваш опыт уже засчитывается: так переход не стоит потери в деньгах. Резкая смена отрасли почти всегда означает шаг вниз по уровню на 1–2 года.":["Commencez par des postes proches, où votre expérience compte déjà : la transition ne vous coûtera pas d’argent. Changer brutalement de secteur signifie presque toujours descendre d’un niveau pendant 1 à 2 ans."],\
+"Не выдумает ли ИИ мне опыт?":["L’IA ne va-t-elle pas m’inventer une expérience ?"],\
+"Не могу найти работу. Что делать?":["Je ne trouve pas d’emploi. Que faire ?"],\
+"Не обязанности, а результаты: «сократил закрытие месяца с 10 до 6 дней», а не «вёл учёт». Глагол, что сделали, цифра.":["Pas des tâches, des résultats : « réduit la clôture mensuelle de 10 à 6 jours » plutôt que « tenu la comptabilité ». Un verbe, ce que vous avez fait, un chiffre."],\
+"Нужно ли сопроводительное письмо?":["Faut-il une lettre de motivation ?"],\
+"Нужно ли фото в резюме?":["Faut-il une photo sur le CV ?"],\
+"Об OpenQareer":["À propos d’OpenQareer"],\
+"Образец даёт форму: обращение, почему эта вакансия, один-два результата под требования, готовность созвониться. Текст пишите под конкретную вакансию, письмо из образца без правок читается как рассылка.":["Un modèle donne la structure : formule d’appel, pourquoi cette offre, un ou deux résultats répondant aux exigences, disponibilité pour un appel. Rédigez le texte pour chaque offre : une lettre copiée sans retouches se lit comme un envoi en masse."],\
+"Одна страница до 5 лет опыта, две — для опытных специалистов и руководителей. Всё, что старше 10–15 лет, можно сократить до строки.":["Une page jusqu’à 5 ans d’expérience, deux pour les spécialistes confirmés et les cadres. Tout ce qui date de plus de 10 à 15 ans peut tenir en une ligne."],\
+"Отключите автопродление в кабинете, в разделе «Подписка и оплата». Тариф работает до конца оплаченного месяца. Без автопродления следующий месяц не спишется.":["Désactivez le renouvellement automatique dans votre espace, rubrique « Abonnement et paiement ». La formule reste active jusqu’à la fin du mois payé. Sans renouvellement automatique, le mois suivant n’est pas débité."],\
+"Оффер и зарплата":["Offre et salaire"],\
+"Первая работа":["Premier emploi"],\
+"Переезд и удалёнка":["Relocalisation et télétravail"],\
+"Письменное предложение о работе: должность, зарплата, премии, дата выхода и условия. Это ещё не трудовой договор — его можно обсуждать до подписания.":["Une proposition d’embauche écrite : poste, salaire, primes, date d’arrivée et conditions. Ce n’est pas encore un contrat de travail : on peut en discuter avant de signer."],\
+"Посмотрите вилки для junior в вашем городе и называйте середину. Первая работа — про опыт, а торговаться проще через год.":["Regardez les fourchettes pour les juniors dans votre ville et annoncez le milieu. Un premier emploi sert à acquérir de l’expérience, et négocier sera plus facile dans un an."],\
+"Посмотрите вилки по вашей должности и городу и назовите число у верхней границы своего уровня. Называйте одно число, а не диапазон: нижнюю границу диапазона и предложат.":["Regardez les fourchettes pour votre poste et votre ville et annoncez un chiffre proche du haut de votre niveau. Donnez un seul chiffre, pas une plage : on vous proposerait le bas."],\
+"Поставьте вперёд учёбу, практику, курсовые и личные проекты, описанные так же, как работа: задача, что сделали, результат.":["Mettez en avant les études, les stages, les travaux de cours et les projets personnels, décrits comme un emploi : la mission, ce que vous avez fait, le résultat."],\
+"Посчитайте воронку: сколько откликов, сколько ответов, сколько собеседований. Мало ответов — проблема в резюме и выборе вакансий, много собеседований без офферов — в подготовке к ним.":["Analysez votre entonnoir : combien de candidatures, de réponses, d’entretiens. Peu de réponses : le problème vient du CV et du choix des offres ; beaucoup d’entretiens sans offre : de leur préparation."],\
+"Посчитать":["Calculer"],\
+"Почему меня не берут на работу?":["Pourquoi on ne m’embauche pas ?"],\
+"Почему нет ответа на отклики?":["Pourquoi mes candidatures restent-elles sans réponse ?"],\
+"При 5 000 € в месяц до налогов — около 3 130 € (I налоговый класс, без детей и церковного налога).":["Pour 5 000 € bruts par mois, environ 3 130 € net (classe fiscale I, sans enfants ni impôt d’église)."],\
+"При 5 000 € в месяц до налогов — около 3 130 € (I налоговый класс, без детей и церковного налога). Посчитайте свою сумму.":["Pour 5 000 € bruts par mois, environ 3 130 € net (classe fiscale I, sans enfants ni impôt d’église). Calculez votre montant."],\
+"Приложение для Mac или Windows, по вашему нажатию. Резюме, письмо и ответы на анкету готовит ИИ из ваших фактов, вы их видите и можете поправить. Все отклики собраны одним списком, их число в месяц зависит от тарифа.":["L’application pour Mac ou Windows, sur votre clic. L’IA prépare le CV, la lettre et les réponses au formulaire à partir de vos faits ; vous les voyez et pouvez les corriger. Toutes les candidatures sont réunies dans une liste, et leur nombre par mois dépend de la formule."],\
+"Принесите результаты за период и рыночную вилку по вашей должности. Лучшее время — после крупного успеха или перед пересмотром бюджета.":["Apportez vos résultats sur la période et la fourchette du marché pour votre poste. Le meilleur moment : après un beau succès ou avant la révision du budget."],\
+"Про опыт и результаты, про конкретные ситуации («расскажите, когда…»), профессиональные вопросы и вопросы о мотивации и деньгах. Набор зависит от профессии.":["Des questions sur l’expérience et les résultats, sur des situations concrètes (« racontez une fois où… »), des questions techniques et d’autres sur la motivation et le salaire. La liste dépend du métier."],\
+"Пройти оценку":["Faire l’évaluation"],\
+"Профиль в OpenQareer видите только вы. Работодателям уходят только отклики, которые вы отправили сами. Видимость резюме на hh.ru и LinkedIn настраивается там.":["Vous êtes la seule personne à voir votre profil OpenQareer. Les employeurs ne reçoivent que les candidatures envoyées par vous. La visibilité de votre CV sur LinkedIn se règle sur LinkedIn."],\
+"Профиль в OpenQareer видите только вы. Работодателям уходят только отклики, которые вы отправили сами. Видимость резюме на LinkedIn настраивается там.":["Vous êtes la seule personne à voir votre profil OpenQareer. Les employeurs ne reçoivent que les candidatures envoyées par vous. La visibilité de votre CV sur LinkedIn se règle sur LinkedIn."],\
+"Прочитайте требования, поднимите в резюме подходящие результаты, добавьте короткое письмо и отправьте в первые 1–2 дня после публикации — дальше вакансия тонет в откликах. В OpenQareer резюме и письмо готовит ИИ, а отклик уходит из приложения в одно нажатие.":["Lisez les exigences, mettez en avant les résultats pertinents dans votre CV, ajoutez une courte lettre et envoyez dans les 1 à 2 jours suivant la publication : ensuite, l’offre croule sous les candidatures. Avec OpenQareer, l’IA prépare le CV et la lettre, et la candidature part de l’application en un clic."],\
+"Работает отклик в одно нажатие: ИИ готовит резюме, письмо и ответы на анкету, вы нажимаете, и приложение для Mac или Windows отправляет отклик. Одно резюме всем подряд мы не рассылаем: без вашего нажатия ничего не уходит.":["La candidature en un clic fonctionne : l’IA prépare le CV, la lettre et les réponses au formulaire, vous cliquez, et l’application pour Mac ou Windows envoie la candidature. Nous n’envoyons pas le même CV à tout le monde : sans votre clic, rien ne part."],\
+"Работают ли автоотклики?":["Les candidatures automatiques fonctionnent-elles ?"],\
+"Работодатели смотрят на результаты и навыки, а не на диплом: задачи, которые вы уже решали, часто совпадают с требованиями смежных должностей. Начните со списка своих задач и найдите вакансии, где они названы по-другому.":["Les employeurs regardent les résultats et les compétences plutôt que le diplôme : les problèmes que vous avez déjà résolus recoupent souvent les exigences de postes voisins. Commencez par lister vos missions et cherchez les offres qui les nomment autrement."],\
+"Разрешение на работу в ЕС для специалистов с дипломом и оффером от порога зарплаты. В Германии в 2026 году общий порог — 50 700 € в год, для дефицитных профессий — 45 934 €.":["Un permis de travail dans l’UE pour les personnes diplômées disposant d’une offre atteignant un seuil de salaire. En Allemagne, en 2026, le seuil général est de 50 700 € par an, et de 45 934 € pour les métiers en pénurie."],\
+"Расскажите о проектах так же, как опытные рассказывают о работе: задача, что сделали, результат. Подготовьте вопросы о том, чему вы научитесь.":["Parlez de vos projets comme on parle d’un emploi quand on a de l’expérience : la mission, ce que vous avez fait, le résultat. Préparez des questions sur ce que vous apprendrez."],\
+"Резюме и письма собираются только из фактов вашего профиля, и вы правите текст до отправки.":["Les CV et les lettres sont composés uniquement à partir des faits de votre profil, et vous corrigez le texte avant l’envoi."],\
+"Рекрутер тратит на резюме секунды. Если в первом экране нет слов из вакансии и цифр — ответа не будет. Ещё одна причина — вакансия уже закрыта, но висит.":["Un recruteur consacre quelques secondes à un CV. Si le premier écran ne contient ni les mots de l’offre ni des chiffres, il n’y aura pas de réponse. Autre cause possible : le poste est déjà pourvu, mais l’annonce reste en ligne."],\
+"Скачайте файл для Mac, откройте его и перетащите OpenQareer в «Программы». Если macOS остановит первый запуск, откройте «Системные настройки» → «Конфиденциальность и безопасность» и нажмите «Всё равно открыть».":["Téléchargez le fichier pour Mac, ouvrez-le et faites glisser OpenQareer dans Applications. Si macOS bloque le premier lancement, ouvrez Réglages Système → Confidentialité et sécurité et cliquez sur « Ouvrir quand même »."],\
+"Сколько остаётся на руки в Германии?":["Combien reste-t-il net en Allemagne ?"],\
+"Сколько откликов нужно, чтобы найти работу?":["Combien de candidatures faut-il pour trouver un emploi ?"],\
+"Сколько стоит?":["Combien ça coûte ?"],\
+"Соберите опыт из учёбы, практики, проектов и подработок, ищите стажировки и позиции уровня junior и откликайтесь первыми на свежие вакансии: на них меньше конкуренция.":["Rassemblez l’expérience tirée des études, stages, projets et petits boulots, cherchez des stages et des postes juniors et postulez parmi les premiers aux offres récentes : la concurrence y est moindre."],\
+"Собеседование":["Entretien"],\
+"Собрать по шаблону":["Créer à partir d’un modèle"],\
+"Собрать резюме онлайн":["Créer un CV en ligne"],\
+"Сравните полную сумму за год на руки, а не оклад: премии, бонусы, ДМС, дорога. Потом — что эта работа даст через два года.":["Comparez le net total sur l’année, pas le salaire de base : primes, bonus, mutuelle, trajets. Ensuite, demandez-vous ce que ce poste vous apportera dans deux ans."],\
+"Сравните свои результаты с требованиями вакансий разных уровней. Если закрываете 70–80 % требований — это ваш уровень; если 100 % — вы, скорее всего, ищете ниже своего.":["Comparez vos résultats aux exigences d’offres de différents niveaux. Si vous en couvrez 70 à 80 %, c’est votre niveau ; à 100 %, vous visez probablement en dessous."],\
+"Схема ответа на поведенческие вопросы: ситуация, задача, ваши действия, результат с цифрой. Помогает не уходить в общие слова.":["La structure de réponse aux questions comportementales : situation, tâche, vos actions, résultat chiffré. Elle évite les généralités."],\
+"Три-пять предложений: почему именно эта вакансия, один-два результата с цифрами под главные требования и готовность созвониться. Не пересказывайте резюме.":["Trois à cinq phrases : pourquoi cette offre précisément, un ou deux résultats chiffrés répondant aux principales exigences et votre disponibilité pour un appel. Ne résumez pas votre CV."],\
+"Туда, где для вашей профессии и гражданства есть понятный путь: оффер компании, виза для поиска работы или удалённая работа. Ответьте на 6 вопросов — покажем три подходящих варианта.":["Là où il existe une voie claire pour votre métier et votre nationalité : une offre d’entreprise, un visa de recherche d’emploi ou le télétravail. Répondez à 6 questions : nous vous montrerons trois options adaptées."],\
+"Туда, где для вашей профессии и гражданства есть понятный путь: оффер компании, виза для поиска работы или удалённая работа. Сравните требования к визе и порог зарплаты.":["Là où il existe une voie claire pour votre métier et votre nationalité : une offre d’entreprise, un visa de recherche d’emploi ou le télétravail. Comparez les conditions de visa et le seuil de salaire."],\
+"Удалённые вакансии":["Offres en télétravail"],\
+"Узнает ли мой работодатель, что я ищу работу?":["Mon employeur saura-t-il que je cherche un emploi ?"],\
+"Узнать по своему резюме":["Le découvrir avec votre CV"],\
+"Фильтруйте по удалённому формату и смотрите, из каких стран разрешено работать: многие «удалённые» вакансии на деле только для резидентов одной страны.":["Filtrez par télétravail et vérifiez depuis quels pays il est autorisé : beaucoup d’offres « à distance » sont en réalité réservées aux résidents d’un seul pays."],\
+"Часть стран выдаёт визы для удалённых работников при подтверждённом доходе. Например, ОАЭ — от 3 500 $ в месяц.":["Certains pays délivrent des visas aux télétravailleurs justifiant d’un revenu. Aux Émirats arabes unis, par exemple, à partir de 3 500 $ par mois."],\
+"Чаще всего причина в одном из трёх мест: резюме не проходит фильтр ATS по ключевым словам, вы откликаетесь на должности не своего уровня или ожидания по зарплате выше вилки. Проверьте их по порядку.":["La cause est le plus souvent à l’un de ces trois endroits : le CV ne passe pas le filtre ATS sur les mots-clés, vous postulez à des postes qui ne sont pas de votre niveau, ou vos prétentions dépassent la fourchette. Vérifiez-les dans l’ordre."],\
+"Через 5–7 рабочих дней после отклика, коротко и по делу. Ещё лучше — найти нанимающего руководителя и написать ему напрямую.":["5 à 7 jours ouvrés après la candidature, avec un message court et précis. Mieux encore : trouvez le responsable du recrutement et écrivez-lui directement."],\
+"Что делать после собеседования?":["Que faire après un entretien ?"],\
+"Что ответить на «расскажите о себе»?":["Que répondre à « parlez-moi de vous » ?"],\
+"Что писать в опыте работы?":["Qu’écrire dans la partie expérience ?"],\
+"Что писать в отклике на вакансию?":["Qu’écrire en répondant à une offre d’emploi ?"],\
+"Что такое ATS и как пройти её фильтр?":["Qu’est-ce qu’un ATS et comment passer son filtre ?"],\
+"Что такое Blue Card?":["Qu’est-ce que la Blue Card ?"],\
+"Что такое метод STAR?":["Qu’est-ce que la méthode STAR ?"],\
+"Что такое оффер?":["Qu’est-ce qu’une offre d’embauche ?"],\
+"Что я получу бесплатно?":["Qu’est-ce que j’obtiens gratuitement ?"],\
+"Free бесплатно и без срока, карта не нужна. Платные тарифы от {price} в месяц.":["Free gratuit et sans durée limite, sans carte. Formules payantes à partir de ",["price"]," par mois."],\
 "Больше ролей и откликов":["Plus de postes et de candidatures"],\
 "Вакансии из разных источников в одном списке без дублей, у каждой процент совпадения с вашим опытом.":["Des offres de plusieurs sources en une liste sans doublons, chacune avec sa compatibilité avec votre expérience."],\
 "Вопросы к собеседованиям, проверка навыков":["Questions d’entretien, vérification des compétences"],\
@@ -6000,7 +6298,6 @@
 "Всё из Standard, плюс:":["Tout Standard, plus :"],\
 "Выберите вакансии":["Choisissez des offres"],\
 "Выбрать {name}":["Choisir ",["name"]],\
-"Да, напишите на support@openqareer.com. Если отмените платный тариф, профиль и история останутся на Free.":["Oui, écrivez à support@openqareer.com. Si vous résiliez une formule payante, votre profil et l’historique restent sur Free."],\
 "Да: удалённые и зарубежные вакансии и оценка путей переезда.":["Oui : des offres à distance et à l’étranger, ainsi qu’une évaluation des voies d’expatriation."],\
 "Да: удалённые и зарубежные вакансии и расчёт зарплаты на руки в {count} странах.":["Oui : des offres à distance et à l’étranger, ainsi que le calcul du salaire net dans ",["count"]," pays."],\
 "Да: удалённые и зарубежные вакансии, расчёт зарплаты на руки в {count} странах и оценка путей переезда.":["Oui : offres à distance et à l’étranger, calcul du salaire net dans ",["count"]," pays et évaluation des voies d’expatriation."],\
@@ -6012,13 +6309,12 @@
 "ИИ карьерный консультант: 3 диалога в месяц":["Coach de carrière IA : 3 conversations par mois"],\
 "ИИ карьерный консультант: 40 диалогов в месяц":["Coach de carrière IA : 40 conversations par mois"],\
 "ИИ карьерный консультант: без ограничений":["Coach de carrière IA : illimité"],\
+"Как составить резюме и почему отклики остаются без ответа.":["Comment rédiger un CV et pourquoi des candidatures restent sans réponse."],\
 "Как составить резюме, если не умею?":["Comment rédiger un CV si je ne sais pas faire ?"],\
+"Как устроены подбор вакансий, отклики и тарифы.":["Comment fonctionnent la recherche d’offres, les candidatures et les tarifs."],\
 "Какие пути открыты с вашим паспортом и профессией.":["Les voies ouvertes avec votre passeport et votre métier."],\
-"Кем я могу работать с моим опытом?":["Quel métier puis-je exercer avec mon expérience ?"],\
 "Конструктор резюме, подключение LinkedIn и hh.ru, усиление резюме и проверка на ATS":["Éditeur de CV, connexion LinkedIn, CV renforcé et vérification ATS"],\
 "конструкторе резюме":["éditeur de CV"],\
-"Кто отправляет отклики?":["Qui envoie les candidatures ?"],\
-"Можно ли вернуть деньги?":["Puis-je être remboursé ?"],\
 "Можно начать и с нуля в конструкторе резюме.":["Vous pouvez aussi partir de zéro dans l’éditeur de CV."],\
 "навсегда":["pour toujours"],\
 "НДФЛ 2026 и налоги ещё в {count} странах.":["L’impôt sur le revenu 2026 et les impôts dans ",["count"]," autres pays."],\
@@ -6033,7 +6329,6 @@
 "Подготовка к собеседованиям и все роли":["Préparation aux entretiens et tous les postes"],\
 "Подключите LinkedIn или hh.ru, загрузите резюме или просто расскажите о себе. ИИ задаст вопросы о ваших результатах и соберёт резюме сам.":["Connectez LinkedIn, importez votre CV ou parlez simplement de vous. L’IA vous interroge sur vos résultats et rédige le CV elle-même."],\
 "Подходит ли, если я хочу переехать или работать удалённо?":["Est-ce adapté si je veux déménager ou travailler à distance ?"],\
-"Покажем должности, на которые вы проходите, даже если не знаете, куда идти, и зарплаты по ним.":["Nous montrons les postes que vous pouvez viser, même si vous ne savez pas où aller, et leurs salaires."],\
 "Приложение для Mac или Windows, по вашему нажатию. ИИ готовит резюме, письмо и ответы на анкету из ваших фактов, вы их видите и можете поправить. Без вашего нажатия ничего не уйдёт. Все отклики видны одним списком.":["Application pour Mac ou Windows, sur votre clic. L’IA prépare CV, lettre et réponses au questionnaire à partir de vos données ; vous les voyez et pouvez les corriger. Rien ne part sans votre clic. Toutes les candidatures sont réunies dans une liste."],\
 "Пройдите собеседование и обсудите оффер":["Passez l’entretien et négociez la proposition"],\
 "Профиль видите только вы. Работодатели его не видят, отклик получает только компания, куда он отправлен. Резюме и письма собираются из ваших фактов, и вы правите текст до отправки.":["Vous seul voyez votre profil. Les employeurs ne le voient pas ; seule l’entreprise destinataire reçoit la candidature. CV et lettres sont rédigés à partir de vos données, et vous modifiez le texte avant envoi."],\
@@ -6043,12 +6338,11 @@
 "Рекомендации по должностям и зарплатам":["Recommandations de postes et de salaires"],\
 "Сколько останется на руки":["Ce qu’il vous reste net"],\
 "Сколько просить на вашей должности и в вашем городе.":["Combien demander à votre poste et dans votre ville."],\
-"Сколько стоит?":["Combien ça coûte ?"],\
-"Соберём резюме из вашего опыта и проверим его на ATS.":["Nous rédigeons un CV à partir de votre expérience et le vérifions pour les ATS."],\
 "Собрать резюме":["Créer un CV"],\
 "Сопроводительное письмо и резюме под вакансию: 150 в месяц":["Lettre de motivation et CV adaptés : 150 par mois"],\
 "Сопроводительное письмо и резюме под вакансию: 2 в месяц":["Lettre de motivation et CV adaptés : 2 par mois"],\
 "Сопроводительное письмо и резюме под вакансию: 30 в месяц":["Lettre de motivation et CV adaptés : 30 par mois"],\
+"Статьи о поиске работы":["Articles sur la recherche d’emploi"],\
 "Тренировки собеседований, разбор прохождения интервью и подготовка к разговору о деньгах: какую сумму назвать и как её обосновать.":["Entraînement aux entretiens, débriefing et préparation à la discussion salariale : quel montant annoncer et comment le justifier."],\
 "Тренировки собеседований: 15 в месяц":["Entraînement aux entretiens : 15 par mois"],\
 "Тренировки собеседований: 3 в месяц":["Entraînement aux entretiens : 3 par mois"],\
@@ -6056,13 +6350,12 @@
 "Узнайте, кем вам работать":["Découvrez quel métier exercer"],\
 "Узнайте, кем и где вам работать":["Découvrez quel métier exercer et où"],\
 "Хочу в компанию и адаптация на новом месте":["Entreprises cibles et intégration au nouveau poste"],\
+"Что входит в бесплатный и платные тарифы.":["Ce que comprennent la formule gratuite et les formules payantes."],\
 "Что с моим резюме и данными?":["Que deviennent mon CV et mes données ?"],\
-"Что я получу бесплатно?":["Qu’est-ce que j’obtiens gratuitement ?"],\
 "Вакансии от нужной суммы":["Offres à partir de ce montant"],\
 "Вилки из вакансий по городам, с выборкой и датой.":["Fourchettes des offres par ville, avec échantillon et date."],\
 "Германия: сколько остаётся на руки":["Allemagne : ce qu’il reste net"],\
 "Задайте зарплату на руки, и OpenQareer покажет вакансии, где столько платят.":["Indiquez votre salaire net et OpenQareer affiche les offres qui paient autant."],\
-"Зарплаты":["Salaires"],\
 "Калькулятор зарплаты на руки и НДФЛ 2026 | OpenQareer":["Calculateur de salaire net 2026 | OpenQareer"],\
 "Калькулятор зарплаты на руки после вычета налогов":["Calculateur de salaire net après impôts"],\
 "Куда переехать работать":["Où partir travailler"],\
@@ -6127,6 +6420,46 @@
 "Ставка":["Taux"],\
 "ИИ найдёт вакансии под ваш опыт, сделает резюме под вакансию и сопроводительное письмо. Отклик на вакансию уходит в одно нажатие. Начните бесплатно.":["L’IA trouve des offres adaptées à votre expérience, prépare un CV pour chaque offre et une lettre de motivation. Postulez en un clic. Commencez gratuitement."],\
 "Какую работу выбрать и кем работать по резюме":["Quel travail choisir et quel métier exercer selon votre CV"],\
+"1 роль":["1 poste visé"],\
+"3 роли":["3 postes visés"],\
+"Free навсегда, Standard {standard}, Pro {pro}, Max {max} в месяц. Резюме под вакансию, сопроводительное письмо и отклик в одно нажатие. Начните без карты.":["Free à vie, Standard ",["standard"],", Pro ",["pro"],", Max ",["max"]," par mois. CV adapté à l’offre, lettre de motivation et candidature en un clic. Commencez sans carte."],\
+"Standard — когда на отклики нет ответа":["Standard : quand vos candidatures restent sans réponse"],\
+"В какой валюте указаны цены?":["Dans quelle devise les prix sont-ils indiqués ?"],\
+"В одно нажатие. ИИ готовит резюме, письмо и ответы на анкету, вы нажимаете, и приложение для Mac или Windows отправляет отклик. Если площадка попросит войти или пройти проверку, приложение покажет это, а материалы уже готовы.":["En un clic. L’IA prépare le CV, la lettre et les réponses au formulaire, vous cliquez, et l’application pour Mac ou Windows envoie la candidature. Si la plateforme demande de se connecter ou de passer une vérification, l’application vous l’indique, et vos documents sont déjà prêts."],\
+"Вакансия из подборки":["Offre de votre sélection"],\
+"Ведение аккаунта LinkedIn":["Gestion de votre compte LinkedIn"],\
+"все роли":["tous les postes"],\
+"Вы видите резюме и письмо, правите, если нужно, и нажимаете. Приложение для Mac или Windows отправляет отклик.":["Vous voyez le CV et la lettre, les corrigez si besoin et cliquez. L’application pour Mac ou Windows envoie la candidature."],\
+"Вы выбираете вакансию с процентом совпадения и видите, чего не хватает.":["Vous choisissez une offre avec son score de compatibilité et voyez ce qui vous manque."],\
+"Выбрать Max":["Choisir Max"],\
+"Выбрать Pro":["Choisir Pro"],\
+"Выбрать Standard":["Choisir Standard"],\
+"Да, по письму на {email}.":["Oui, sur demande par e-mail à ",["email"],"."],\
+"ИИ готовит резюме под вакансию, письмо и ответы на вопросы работодателя из ваших фактов.":["L’IA prépare le CV adapté à l’offre, la lettre et les réponses aux questions de l’employeur à partir de vos faits."],\
+"ИИ карьерный консультант":["Conseiller carrière IA"],\
+"Как оплатить?":["Comment payer ?"],\
+"Как уходит отклик?":["Comment la candidature est-elle envoyée ?"],\
+"Картой, через СБП, SberPay или T-Pay. Оплата помесячная, договор не нужен.":["Par carte, SBP, SberPay ou T-Pay. Paiement mensuel, sans contrat."],\
+"Карьерный рост":["Évolution de carrière"],\
+"Конструктор резюме, подключение LinkedIn, усиление резюме и проверка на ATS":["Créateur de CV, connexion LinkedIn, optimisation du CV et vérification ATS"],\
+"Консультант и LinkedIn":["Conseiller et LinkedIn"],\
+"Одно нажатие":["Un clic"],\
+"Оптимизация профиля LinkedIn":["Optimisation du profil LinkedIn"],\
+"Оценка соответствия вакансии":["Évaluation de l’adéquation à l’offre"],\
+"Оценку профиля и ролей, подбор вакансий по одной роли, консультанта и 2 отклика в месяц с резюме и письмом. Free остаётся без срока.":["L’évaluation du profil et des postes, la sélection d’offres pour un poste visé, le conseiller et 2 candidatures par mois avec CV et lettre. Free reste sans limite de durée."],\
+"Подключение к LinkedIn":["Connexion à LinkedIn"],\
+"Подробнее":["En savoir plus"],\
+"Профиль, роли и история откликов остаются на Free.":["Le profil, les postes et l’historique des candidatures restent disponibles avec Free."],\
+"Резюме, письмо и анкета":["CV, lettre et formulaire"],\
+"Роли и вакансии":["Postes et offres"],\
+"Сопроводительное письмо и резюме под вакансию":["Lettre de motivation et CV adaptés à l’offre"],\
+"Тарифы OpenQareer: резюме и отклик на вакансию, от {price}":["Tarifs OpenQareer : CV et candidature, à partir de ",["price"]],\
+"Тренировки собеседований":["Entraînements aux entretiens"],\
+"Увидеть свой рынок":["Voir votre marché"],\
+"Цены показаны в валюте вашего региона. Точную сумму вы видите до оплаты.":["Les prix sont affichés dans la devise de votre région. Vous voyez le montant exact avant de payer."],\
+"Что будет после отмены?":["Que se passe-t-il après la résiliation ?"],\
+"Что можно бесплатно?":["Qu’est-ce qui est gratuit ?"],\
+"Шаг {step}":["Étape ",["step"]],\
 "Не удалось начать проверку.":["Impossible de lancer la vérification."],\
 "Не удалось отозвать. Попробуйте ещё раз.":["Impossible de retirer la demande. Réessayez."],\
 "Не удалось сохранить ответ. Попробуйте ещё раз.":["Impossible d’enregistrer votre réponse. Réessayez."],\

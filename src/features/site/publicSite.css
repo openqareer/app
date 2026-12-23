@@ -617,7 +617,9 @@ html[data-oq-admin] .ps-top-actions .ps-member {
   margin-bottom: 8px;
   font-weight: 600;
 }
+/* B874: «Datenschutzerklärung» шире колонки на 761px — слово переносится, страница не едет вбок. */
 .ps-footer-group a {
+  overflow-wrap: anywhere;
   padding: 5px 0;
 }
 .ps-footer-group a:hover {

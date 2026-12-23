@@ -1,8 +1,11 @@
 import React from 'react';
 import { Check } from '@phosphor-icons/react';
-import { COMPARE_ROWS, PLAN_CARDS, type CompareRow } from './tariffsPageContent';
+import { compareRows, planCards, type CompareRow } from './tariffsPageContent';
+import { t } from '../../../shared/i18n/t';
+import { pageHref } from './pageHref';
 
-const PRO_COLUMN = PLAN_CARDS.findIndex((card) => card.recommended) + 1;
+/** Колонка Pro: первая колонка таблицы — название строки. */
+const PRO_COLUMN = 3;
 
 function cellClass(column: number, tab: number): string | undefined {
   const names = [column === PRO_COLUMN ? 'is-hl' : '', column === tab ? 'is-on' : ''].filter(
@@ -15,15 +18,16 @@ function Row({ row, tab }: Readonly<{ row: CompareRow; tab: number }>) {
   if ('group' in row) {
     return (
       <tr className="is-grp">
-        <td colSpan={PLAN_CARDS.length + 1}>{row.group}</td>
+        <td colSpan={planCards().length + 1}>{row.group}</td>
       </tr>
     );
   }
+  const href = row.href ? pageHref(row.href) : null;
   return (
     <tr>
       <td>
-        {row.href ? (
-          <a className="pg-link" href={row.href}>
+        {href ? (
+          <a className="pg-link" href={href}>
             {row.label}
           </a>
         ) : (
@@ -33,9 +37,9 @@ function Row({ row, tab }: Readonly<{ row: CompareRow; tab: number }>) {
       {row.cells.map((cell, index) => (
         <td key={index} className={cellClass(index + 1, tab)}>
           {cell === 'y' ? (
-            <Check size={16} className="pg-icon pg-yes" aria-label="Входит" />
+            <Check size={16} className="pg-icon pg-yes" aria-label={t('Входит')} />
           ) : cell === 'n' ? (
-            <span className="pg-no" aria-label="Не входит">
+            <span className="pg-no" aria-label={t('Не входит')}>
               —
             </span>
           ) : (
@@ -53,8 +57,8 @@ function CompareTable({ rows, tab }: Readonly<{ rows: readonly CompareRow[]; tab
       <table className="pg-cmp" id="cmp">
         <thead>
           <tr>
-            <th>Что умеет OpenQareer</th>
-            {PLAN_CARDS.map((card, index) => (
+            <th>{t('Что умеет OpenQareer')}</th>
+            {planCards().map((card, index) => (
               <th key={card.id} className={cellClass(index + 1, tab)}>
                 {card.name}
               </th>
@@ -78,18 +82,17 @@ export function TariffComparison() {
       <div className="ps-wrap">
         <div className="pg-sh is-one">
           <div>
-            <span className="pg-label">Сравнение</span>
-            <h2>Что входит в каждый тариф</h2>
+            <span className="pg-label">{t('Сравнение')}</span>
+            <h2>{t('Что входит в каждый тариф')}</h2>
           </div>
           <p>
-            Роли, резюме и отклик в одно нажатие есть на всех тарифах. Standard добавляет тренировки
-            и «Хочу в компанию», Pro все роли и подготовку к собеседованиям. Max снимает лимит на
-            резюме, письма и тренировки, ведёт LinkedIn, разбирает
-            интервью и помогает торговаться за оффер.
+            {t(
+              'Роли, резюме и отклик в одно нажатие есть на всех тарифах. Standard добавляет тренировки и «Хочу в компанию», Pro все роли и подготовку к собеседованиям. Max снимает лимит на резюме, письма и тренировки, ведёт LinkedIn, разбирает интервью и помогает торговаться за оффер.',
+            )}
           </p>
         </div>
-        <div className="pg-tabs" role="group" aria-label="Тариф для сравнения">
-          {PLAN_CARDS.map((card, index) => (
+        <div className="pg-tabs" role="group" aria-label={t('Тариф для сравнения')}>
+          {planCards().map((card, index) => (
             <button
               key={card.id}
               type="button"
@@ -100,13 +103,16 @@ export function TariffComparison() {
             </button>
           ))}
         </div>
-        <CompareTable rows={COMPARE_ROWS} tab={tab} />
+        <CompareTable rows={compareRows()} tab={tab} />
         <p className="pg-small pg-doubt">
-          Не уверены, что нужно платить?{' '}
-          <a className="pg-link" href="/signup?from=tariffs-doubt">
-            Начните с Free
+          {t('Не уверены, что нужно платить?')}{' '}
+          <a
+            className="pg-link"
+            href={pageHref('/signup?from=tariffs-doubt') ?? '/signup?from=tariffs-doubt'}
+          >
+            {t('Начните с Free')}
           </a>
-          : оценка профиля и ролей, подбор вакансий и 2 отклика в месяц без срока.
+          {t(': оценка профиля и ролей, подбор вакансий и 2 отклика в месяц без срока.')}
         </p>
       </div>
     </section>

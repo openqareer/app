@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { COMPARE_ROWS } from '../../site/tariffsPageContent';
+import { compareRows } from '../../site/tariffsPageContent';
 import { messages } from '../../../../shared/i18n/catalogs/en';
 import { COMMON_FEATURES, GRID_TEXT, SOURCE_ROWS } from './tariffGrid';
 
 const CYRILLIC = /[а-яё]/iu;
 
 /** Что кабинет берёт из сетки лендинга: общие строки и значения пяти лимитных. */
-const shown = COMPARE_ROWS.flatMap((row) => {
+const shown = compareRows().flatMap((row) => {
   if (!('cells' in row)) return [];
   if (row.cells.every((cell) => cell === 'y')) return [row.label];
   return SOURCE_ROWS.includes(row.label) ? row.cells : [];

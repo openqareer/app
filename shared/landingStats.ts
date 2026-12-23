@@ -151,14 +151,6 @@ export const LANDING_TOKENS = {
 
 export const LANDING_REACH_CHIPS = 3;
 
-function plural(value: number, one: string, few: string, many: string): string {
-  const mod10 = value % 10;
-  const mod100 = value % 100;
-  if (mod10 === 1 && mod100 !== 11) return one;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
-  return many;
-}
-
 /** True when the stats carry a live reading of the catalog (zero: nothing was read yet). */
 export function hasLiveCount(stats: LandingStats): boolean {
   return stats.activeCount > 0;
@@ -176,9 +168,16 @@ export function landingCountWord(stats: LandingStats): string {
 
 /** The rest of the count line after the bold head. */
 export function landingCountRest(stats: LandingStats): string {
-  if (!hasLiveCount(stats)) return ' с сайтов работодателей';
+  if (!hasLiveCount(stats)) return ` ${t('с сайтов работодателей')}`;
   const companies = landingReachChips(stats)[0];
-  return companies ? ` активных вакансий · ${companies}` : ' активных вакансий';
+  const words = ` ${t('активных вакансий')}`;
+  return companies ? `${words} · ${companies}` : words;
+}
+
+function companiesWord(count: number): string {
+  return t('{count, plural, one {компания} few {компании} many {компаний} other {компании}}', {
+    count,
+  });
 }
 
 /** «67 726 компаний», «13 514 источников», «+5 976 за сутки»: B890, the same exact format as the vacancy count. */
@@ -186,9 +185,9 @@ export function landingReachChips(stats: LandingStats): readonly string[] {
   const reach = stats.reach;
   if (!reach) return [];
   return [
-    `${formatVacancyCount(reach.companies)} ${plural(reach.companies, 'компания', 'компании', 'компаний')}`,
+    `${formatVacancyCount(reach.companies)} ${companiesWord(reach.companies)}`,
     `${formatVacancyCount(reach.sources)} ${sourcesWord(reach.sources)}`,
-    `+${formatVacancyCount(reach.newToday)} за сутки`,
+    `+${formatVacancyCount(reach.newToday)} ${t('за сутки')}`,
   ];
 }
 
