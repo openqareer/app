@@ -63,7 +63,53 @@ export interface PackageDraft {
   readonly edits: ReadonlyMap<string, string>;
 }
 
-export const EMPTY_DRAFT: PackageDraft = { excluded: new Set(), edits: new Map() };
+export interface LineDecision {
+  readonly off: boolean;
+  /** Поправленный текст; пусто — текст консультанта. */
+  readonly text?: string;
+}
+
+/** Решения по строкам всех пакетов разговора, ключ — `пакет:строка`. */
+export type PackageDecisions = ReadonlyMap<string, LineDecision>;
+
+const lineKey = (packageId: string, lineId: string): string => `${packageId}:${lineId}`;
+
+/**
+ * Выбор кандидата в пакете. Чего он здесь ещё не трогал, берётся из прежнего пакета, строку которого
+ * эта продолжает: второй рассказ не отменяет решённого.
+ */
+export function draftOf(
+  { id, lines }: Pick<ProfilePackageView, 'id' | 'lines'>,
+  decisions: PackageDecisions,
+): PackageDraft {
+  const excluded = new Set<string>();
+  const edits = new Map<string, string>();
+  for (const line of lines) {
+    const own = decisions.get(lineKey(id, line.id));
+    const earlier = line.continues?.map((key) => decisions.get(key)).find(Boolean) ?? line.kept;
+    const { off, text } = own ?? earlier ?? {};
+    if (off) excluded.add(line.id);
+    // Недописанная правка прежней карточки не мешает внести новую.
+    if (text !== undefined && (own || canSave(line.kind, text))) edits.set(line.id, text);
+  }
+  return { excluded, edits };
+}
+
+export function withDraft(
+  { id, lines }: Pick<ProfilePackageView, 'id' | 'lines'>,
+  draft: PackageDraft,
+  decisions: PackageDecisions,
+): PackageDecisions {
+  const next = new Map(decisions);
+  for (const line of lines) {
+    const text = draft.edits.get(line.id);
+    next.set(lineKey(id, line.id), {
+      off: draft.excluded.has(line.id),
+      ...(text === undefined ? {} : { text }),
+    });
+  }
+  return next;
+}
 
 /** Строка нового места исключена — всё, что стоит под ним, тоже не вносится. */
 export const isOff = ({ id, dependsOn }: ProfilePackageLineView, draft: PackageDraft): boolean =>
@@ -110,7 +156,9 @@ export function decisionOf(
   const kept = new Set(lines.filter((line) => !isOff(line, draft)).map(({ id }) => id));
   return {
     excluded: lines.filter(({ id }) => !kept.has(id)).map(({ id }) => id),
-    edits: [...draft.edits].flatMap(([id, text]) => (kept.has(id) ? [{ id, text: text.trim() }] : [])),
+    edits: [...draft.edits].flatMap(([id, text]) =>
+      kept.has(id) ? [{ id, text: text.trim() }] : [],
+    ),
   };
 }
 

@@ -9,7 +9,9 @@ import { arithmeticFails, speaksInFirstPerson } from './experienceFactRewrite';
 import { unsourcedNames } from './profilePackageNames';
 import { textLanguage, type ProfileLanguage } from './profileLanguage';
 import { longerThanPlace, type PlaceDates } from './periodConflict';
+import { sourceMark } from './profilePackageContinuity';
 import { quantityFacts, unsourcedQuantities } from './quantityFacts';
+import { stems } from './textStems';
 
 /**
  * Ответ модели становится пакетом только здесь: каждая строка стоит на словах кандидата или на
@@ -77,16 +79,6 @@ const nameKey = (name: string): string =>
     .replace(/ё/gu, 'е')
     .replace(/\([^)]*\)/gu, ' ')
     .replace(/[^\p{L}\p{N}+#]+/gu, '');
-
-/** Основы слов и числа: «сократил сроки на 30 %» и «сроки сокращены на 30 %» — одно и то же. */
-function stems(text: string): string[] {
-  const words =
-    text
-      .toLocaleLowerCase('ru')
-      .replace(/ё/gu, 'е')
-      .match(/\p{L}{3,}|\d+/gu) ?? [];
-  return [...new Set(words.map((word) => word.slice(0, 5)))];
-}
 
 const SAME_SHARE = 0.85;
 /** Уточнение модель часто пишет другими словами: в одном месте пакета хватает и меньшего сходства. */
@@ -366,11 +358,12 @@ class PackageChecker {
     return false;
   }
 
-  private add(line: Omit<PackageLine, 'id' | 'sourceFactIds'>, evidence: Evidence) {
+  private add(line: Omit<PackageLine, 'id' | 'source' | 'sourceFactIds'>, evidence: Evidence) {
     const id = `l${this.lines.length + 1}`;
     this.lines.push({
       id,
       ...line,
+      ...(evidence.sentences.length > 0 ? { source: evidence.sentences.map(sourceMark) } : {}),
       sourceFactIds: evidence.sourceFactIds,
     });
     return id;

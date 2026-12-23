@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import { act } from 'react';
+import { act, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProfilePackageView } from '../../../../shared/profilePackage';
 import type { AuthUser } from '../../coach/coachApi';
 import { click, mount, type Mounted } from '../kit/testDom';
 import { ShellProvider } from '../shell/ShellContext';
-import { PackageCard } from './PackageCard';
-import { placePackages } from './packageModel';
+import { PackageCard, type ActOnPackage } from './PackageCard';
+import { draftOf, placePackages, withDraft, type PackageDecisions } from './packageModel';
 
 const PACK: ProfilePackageView = {
   id: 'p1',
@@ -30,6 +30,19 @@ const PACK: ProfilePackageView = {
 };
 
 const session = { username: 'a.test', candidateId: 'c1' } as unknown as AuthUser;
+
+function Card({ item, onAct }: { readonly item: ProfilePackageView; readonly onAct: ActOnPackage }) {
+  const [decisions, setDecisions] = useState<PackageDecisions>(new Map());
+  return (
+    <PackageCard
+      item={item}
+      onAct={onAct}
+      draft={draftOf(item, decisions)}
+      onDraft={(draft) => setDecisions((current) => withDraft(item, draft, current))}
+    />
+  );
+}
+
 let view: Mounted | null = null;
 afterEach(() => {
   view?.unmount();
@@ -51,7 +64,7 @@ function show(item: ProfilePackageView, onAct = vi.fn().mockResolvedValue(undefi
         setTheme: () => undefined,
       }}
     >
-      <PackageCard item={item} onAct={onAct} />
+      <Card item={item} onAct={onAct} />
     </ShellProvider>,
   );
   return { root: view.container, onAct };

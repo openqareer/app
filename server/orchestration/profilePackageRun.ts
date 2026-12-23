@@ -1,7 +1,8 @@
 import type { ProfilePackageView } from '../../shared/profilePackage';
 import type { CandidateStore } from '../data/candidateStore';
 import type { StoredProfilePackage } from '../data/sqliteProfilePackageRepository';
-import { packageLineView } from '../domain/profilePackage';
+import { packageLineView, type PackageContent } from '../domain/profilePackage';
+import { continueDecisions, type EarlierPackage } from '../domain/profilePackageContinuity';
 import { buildPackageRequest } from '../domain/profilePackageRequest';
 import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
 import type { ProfilePackageComposer } from '../providers/profilePackageComposer';
@@ -173,7 +174,7 @@ export async function runProfilePackage(
     }
     const ready = store.profilePackages.update(candidateId, id, 'preparing', {
       status: 'proposed',
-      content: { ...content, ...origin },
+      content: decided(deps, candidateId, { ...content, ...origin }, merged ? open : []),
     });
     if (ready && merged) open.forEach((item) => dropMerged(store, candidateId, item.id));
   } catch (error) {
@@ -184,6 +185,34 @@ export async function runProfilePackage(
     });
   }
 }
+
+/** Строки нового пакета с тем, что кандидат уже решил о них в прежних. */
+function decided(
+  { store }: Pick<PackageRunDeps, 'store'>,
+  candidateId: string,
+  content: PackageContent,
+  open: readonly StoredProfilePackage[],
+): PackageContent {
+  const earlier = currentOf(store, candidateId, open);
+  const { lines, pastLines } = continueDecisions(content.lines, earlier);
+  return { ...content, lines, ...(pastLines.length > 0 ? { pastLines } : {}) };
+}
+
+/** Прежние пакеты, какими они стали, пока собирался новый: кандидат мог успеть решить. */
+const currentOf = (
+  store: Store,
+  candidateId: string,
+  open: readonly StoredProfilePackage[],
+): EarlierPackage[] =>
+  open.flatMap(({ id, status: before }) => {
+    const item = store.profilePackages.get(candidateId, id);
+    if (!item) return [];
+    const { status, content } = item;
+    const appliedMeanwhile = status === 'applied' && before !== 'applied';
+    return [
+      { id, status, lines: content.lines, pastLines: content.pastLines ?? [], appliedMeanwhile },
+    ];
+  });
 
 /** Прежний пакет вошёл в новый, отменённый тоже: вернуть его рядом с новым нельзя. Внесённый остаётся. */
 function dropMerged(store: Store, candidateId: string, id: string): void {

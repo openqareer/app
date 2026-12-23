@@ -261,6 +261,42 @@ describe('пакет правок профиля', () => {
     );
   });
 
+  it('строки второго пакета знают свои прежние, слов кандидата в метках нет', async () => {
+    const { tell, shown, store, candidateId } = await setup(composerAnswering(ANSWER));
+    await tell(STORY);
+    const [first] = await shown();
+    await tell('Ещё я обучил 4 новых кладовщиков за год.');
+    const [second] = await shown();
+    expect(second!.id).not.toBe(first!.id);
+    expect(second!.lines.map((line) => line.continues)).toEqual(
+      first!.lines.map((line) => [`${first!.id}:${line.id}`]),
+    );
+    const [stored] = store.profilePackages.list(candidateId);
+    expect(stored!.content.lines[0]!.source?.[0]).toMatch(/^[\da-f]{12}$/u);
+    expect(JSON.stringify(second)).not.toContain('"source"');
+  });
+
+  it('исключённое и поправленное при внесении не возвращается с ответом на вопрос', async () => {
+    const composer = composerAnswering({ ...ANSWER, clarify: 'За какой срок ошибок стало меньше?' });
+    const { tell, act, shown } = await setup(composer);
+    await tell(STORY);
+    const [pack] = await shown();
+    const [result, , skill] = pack!.lines;
+    const edits = [{ id: result!.id, text: 'Внедрил адресное хранение.' }];
+    const decision = { excluded: [skill!.id], edits };
+    expect((await act(pack!.id, 'apply', decision)).statusCode).toBe(200);
+    await tell('за четыре месяца');
+    const answered = (await shown()).find((item) => item.status === 'proposed')!;
+    const kept = Object.fromEntries(answered.lines.map((line) => [line.kind, line.kept]));
+    expect(kept).toEqual({ result: { off: true }, skill: { off: true } });
+
+    // Включённое здесь после внесения, отмены и «Вернуть» снова выключенным не становится.
+    expect((await act(answered.id, 'apply')).statusCode).toBe(200);
+    await act(answered.id, 'revert');
+    const restored = (await act(answered.id, 'restore')).json().data as ProfilePackageView;
+    expect(restored.lines.some((line) => line.kept ?? line.continues)).toBe(false);
+  });
+
   it('отказ модели оставляет повтор, вопрос пакета не заводит', async () => {
     const failing = await setup(composerAnswering(null));
     await failing.tell(STORY);

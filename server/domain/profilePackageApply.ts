@@ -2,6 +2,7 @@ import {
   PROFILE_ABOUT_MAX,
   type ProfilePackageDecision,
   type ProfilePackageWrittenLine,
+  PROFILE_PACKAGE_MAX_LINES,
 } from '../../shared/profilePackage';
 import type { PackageContent, PackageLine } from './profilePackage';
 import { saysTheSame } from './profilePackageCheck';
@@ -83,7 +84,7 @@ export function acceptedLines(
       if (line.kind === 'teamSize' && !/[1-9]/u.test(text)) {
         throw new InvalidPackageEditError('team_size');
       }
-      return { ...line, text };
+      return text === line.text ? line : { ...line, text, original: line.original ?? line.text };
     });
 }
 
@@ -430,6 +431,12 @@ function placedByDate(
   return insertedAt(experience, at < 0 ? experience.length : at, entry);
 }
 
+/** Решение принято здесь: прежние больше не действуют и после «Вернуть» не возвращаются. */
+function settled(line: PackageLine): PackageLine {
+  const { continues: _continues, kept: _kept, ...own } = line;
+  return own;
+}
+
 /** Что остаётся в пакете после внесения: принятые строки и факты, которые снимать нельзя. */
 export function acceptedContent(
   content: PackageContent,
@@ -439,7 +446,9 @@ export function acceptedContent(
   const accepted = new Set(lines.map((line) => line.id));
   const excluded = content.lines.filter((line) => !accepted.has(line.id));
   const kept = new Set([...(content.keptFactIds ?? []), ...excluded.flatMap(factsOf)]);
-  return { ...content, lines, keptFactIds: [...kept] };
+  const off = excluded.map((line) => ({ ...settled(line), kept: { off: true } }));
+  const pastLines = [...off, ...(content.pastLines ?? [])].slice(0, PROFILE_PACKAGE_MAX_LINES);
+  return { ...content, lines: lines.map(settled), keptFactIds: [...kept], pastLines };
 }
 
 export function applyPackage(input: {

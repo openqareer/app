@@ -47,6 +47,14 @@ export const packageLineSchema = z
     aboutMode: z.enum(['all', 'paragraph', 'add']).optional(),
     wishKind: z.enum(['preference', 'constraint']).optional(),
     sourceFactIds: z.array(z.string().max(120)).max(100),
+    /** Метки фраз рассказа, на которых стоит строка: по ним её узнаёт следующий пакет. */
+    source: z.array(z.string().max(40)).optional(),
+    /** Текст консультанта, если кандидат внёс строку своими словами. */
+    original: text.optional(),
+    /** Строки прежних невнесённых пакетов, о том же: `пакет:строка`, ближайшая первой. */
+    continues: z.array(z.string().max(120)).max(50).optional(),
+    /** Что кандидат уже решил об этой строке в прежнем пакете. */
+    kept: z.object({ off: z.boolean().optional(), text: text.optional() }).strict().optional(),
   })
   .strict();
 
@@ -66,6 +74,8 @@ export const packageContentSchema = z
     asked: z.string().max(PROFILE_PACKAGE_CLARIFY_MAX).optional(),
     /** Факты исключённых строк: повторное внесение их тоже не снимает. */
     keptFactIds: z.array(z.string().max(120)).optional(),
+    /** Прежние строки, которых здесь нет: исключены при внесении или не повторились в новом рассказе. */
+    pastLines: z.array(packageLineSchema).max(PROFILE_PACKAGE_MAX_LINES).optional(),
   })
   .strict();
 
@@ -82,6 +92,8 @@ export function packageLineView(line: PackageLine): ProfilePackageLineView {
     ...(line.previous ? { previous: line.previous } : {}),
     ...(line.dependsOn ? { dependsOn: line.dependsOn } : {}),
     ...(line.kind === 'place' ? periodOf(line.fields) : {}),
+    ...(line.continues ? { continues: line.continues } : {}),
+    ...(line.kept ? { kept: line.kept } : {}),
   };
 }
 
