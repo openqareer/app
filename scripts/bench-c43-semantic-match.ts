@@ -1,5 +1,5 @@
 import { performance } from 'node:perf_hooks';
-import { parseVacancy } from '../server/vacancies/sqliteVacancyPoolStore';
+import { parseVacancy } from '../server/vacancies/parseVacancy';
 import { VacancyMatchReader } from '../server/vacancies/vacancyMatchReader';
 import { buildSemanticMatchQuery } from '../server/vacancies/semanticMatchQuery';
 import { DEFAULT_MATCH_CANDIDATE_LIMIT, freshnessWindow } from '../server/vacancies/vacancyPoolQuery';
