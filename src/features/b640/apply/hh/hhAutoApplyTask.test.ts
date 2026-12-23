@@ -7,6 +7,7 @@ const personWindow = vi.hoisted(() => ({ hideHhWindow: vi.fn() }));
 vi.mock('../../../../services/desktop/desktopBridge', () => bridge);
 vi.mock('./hhWindow', () => hhWindow);
 vi.mock('./hhPersonWindow', () => personWindow);
+vi.mock('./hhVpnScreen', () => ({ noteVpnOnScreen: vi.fn(async () => false) }));
 
 const { sendHhTask } = await import('./hhAutoApplyTask');
 

@@ -26,6 +26,7 @@ import { invokeDesktopCommand } from '../../../../services/desktop/desktopBridge
 import { noteHhFailure, noteHhRead } from '../../../connections/hhVpn';
 import { reportHhAlive } from './hhAlive';
 import { hideHhWindow } from './hhPersonWindow';
+import { noteVpnOnScreen } from './hhVpnScreen';
 import { ensureHhWindow, ensureSettledHhWindow } from './hhWindow';
 export { openHhSignIn, showHhCaptcha, showHhResponse, signInToHh } from './hhPersonWindow';
 import type { ParsedResume } from '../../../workspace/resumeParserTypes';
@@ -178,6 +179,7 @@ export async function runHhApplyInSession(input: {
     },
   );
   if (!report) throw new Error('desktop_unavailable');
+  if (report.outcome === 'failed') await noteVpnOnScreen();
   return report;
 }
 

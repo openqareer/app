@@ -600,6 +600,21 @@ describe('исход автоотклика', () => {
     expect((await harness.service.claim('alice', at(61))).task?.taskId).toBe(item.id);
   });
 
+  it('hh.ru увидел VPN до отправки: отклик ждёт в очереди, лимит и квитанция его не засчитывают', async () => {
+    const harness = setup();
+    const item = queue(harness);
+    await claimDue(harness);
+    harness.service.settle('alice', item.id, { outcome: 'failed', failureCode: 'hh_vpn_check', submitted: false }, at(3));
+
+    expect(harness.refunded).toEqual([item.id]);
+    expect(harness.actions.getReceipt('alice', item.id)).toBeNull();
+    expect(harness.hh.recentAttempts('alice', at(3))).toEqual([]);
+    expect(platformStopOf(harness.actions, 'alice', 'hh')).toEqual({ code: 'hh_vpn_check', itemId: null });
+    expect((await harness.service.claim('alice', at(60))).task).toBeNull();
+    resumePlatform(harness.actions, 'alice', 'hh');
+    expect((await harness.service.claim('alice', at(61))).task?.taskId).toBe(item.id);
+  });
+
   it('незакрытая квитанция другого действия не прячет выданный отклик', async () => {
     const harness = setup();
     harness.actions.createBatch('чужая-пачка', 'alice', at(-60).toISOString());
