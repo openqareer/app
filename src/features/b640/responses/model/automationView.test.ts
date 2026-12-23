@@ -144,13 +144,13 @@ describe('B656: строка «Автоотклики»', () => {
 
   it('выбор «Письмо» есть, когда отклики уходят из приложения', () => {
     expect(buildAutomationView(snapshot({}), quotas(500), NOW).canSendAtOnce).toBe(false);
-    const fromApp = { ...snapshot({}), autoApply: { stop: null, waiting: null, unanswered: 0, waitingForApp: 0 } };
+    const fromApp = { ...snapshot({}), autoApply: { stop: null, unconfirmed: null, waiting: null, unanswered: 0, waitingForApp: 0 } };
     expect(buildAutomationView(fromApp, quotas(500), NOW).canSendAtOnce).toBe(true);
   });
 
   it('сайты работодателей предлагаются, только когда отклики уходят из приложения', () => {
     expect(platformChoice(snapshot({}))).toEqual(['hh', 'linkedin']);
-    const fromApp = { ...snapshot({}), autoApply: { stop: null, waiting: null, unanswered: 0, waitingForApp: 0 } };
+    const fromApp = { ...snapshot({}), autoApply: { stop: null, unconfirmed: null, waiting: null, unanswered: 0, waitingForApp: 0 } };
     expect(platformChoice(fromApp)).toEqual(['hh', 'linkedin', 'site']);
     expect(platformChoice(fromApp).map(platformLabel)).toEqual(['hh.ru', 'LinkedIn', 'Сайты работодателей']);
   });

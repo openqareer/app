@@ -1761,9 +1761,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     sourceId: string,
     vacancies: readonly UnifiedVacancy[],
     tally: WriteTally,
-    onChunkWritten?: SliceWriteOptions['onChunkWritten'],
+    { onChunkWritten, readAtMs }: SliceWriteOptions = {},
   ): Promise<{ storedAt: string; unchanged: number }> {
-    const storedAt = this.nextSliceTimestamp(sourceId);
+    const storedAt = this.sliceTimestamp(sourceId, readAtMs);
     const statements = this.prepareUpsertStatements();
     for (let offset = 0; offset < vacancies.length; offset += this.writeChunkSize) {
       const chunk = vacancies.slice(offset, offset + this.writeChunkSize);
@@ -1838,6 +1838,21 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       if (performance.now() - startedAt >= this.writeBudgetMs) break;
     }
     return written;
+  }
+
+  /**
+   * B934: у среза из буфера дата — момент чтения, а не приёма. Строки, записанные
+   * позже чтения, новее этой даты и заменой не снимаются.
+   */
+  private sliceTimestamp(sourceId: string, readAtMs: number | undefined): string {
+    if (readAtMs === undefined) return this.nextSliceTimestamp(sourceId);
+    this.lastSliceAt.set(sourceId, Math.max(readAtMs, this.lastSliceAt.get(sourceId) ?? readAtMs));
+    return new Date(readAtMs).toISOString();
+  }
+
+  /** Соединение пула: приём из буфера пишет счётчики и свой номер одной транзакцией. */
+  transactionDatabase(): DatabaseSync {
+    return this.database;
   }
 
   /**
@@ -1997,12 +2012,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   ): Promise<void> {
     const startedAt = performance.now();
     const tally: WriteTally = { transactions: 0, maxTransactionMs: 0 };
-    const { storedAt, unchanged } = await this.upsertAllAsync(
-      sourceId,
-      vacancies,
-      tally,
-      options.onChunkWritten,
-    );
+    const { storedAt, unchanged } = await this.upsertAllAsync(sourceId, vacancies, tally, options);
     const stale = this.database.prepare(
       `SELECT p.rowid AS row, p.id, i.url FROM vacancy_pool p
          LEFT JOIN vacancy_pool_index i ON i.id = p.id
@@ -2089,12 +2099,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const startedAt = performance.now();
     const tally: WriteTally = { transactions: 0, maxTransactionMs: 0 };
     const dropBeforeMs = parseMs(dropObservedBefore);
-    const { unchanged } = await this.upsertAllAsync(
-      sourceId,
-      vacancies,
-      tally,
-      options.onChunkWritten,
-    );
+    const { unchanged } = await this.upsertAllAsync(sourceId, vacancies, tally, options);
     let dropped: VacancyLink[] = [];
     if (dropBeforeMs !== undefined) {
       dropped = this.database

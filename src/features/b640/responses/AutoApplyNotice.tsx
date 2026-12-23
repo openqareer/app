@@ -6,6 +6,7 @@ import { grantAccountCapabilityConsent } from '../../account/accountCapabilityCo
 import { pauseCandidateAutomation, resumeCandidateAutomation } from '../../automation/automationApi';
 import { CAPABILITY_CONSENT_CURRENT_VERSION } from '../../legal/capabilityConsents';
 import { ConsentDialog, useAction } from '../account/consentParts';
+import { markAutoCheckSeen } from '../apply/data/autoApplyApi';
 import { openHhSignIn, showHhCaptcha } from '../apply/hh/hhDesktop';
 import { openEasyApplyWindow, type EasyApplyWay } from '../apply/linkedin/easyApplyFailure';
 import { Button, Link, StatusLine } from '../kit';
@@ -108,6 +109,7 @@ const RESUMED_BY_HAND: ReadonlySet<AutoApplyAction> = new Set([
   'linkedin_sign_in',
   'linkedin_captcha',
   'linkedin_language',
+  'hh_vpn',
   'continue',
   'consent',
   'plan',
@@ -131,9 +133,33 @@ function StopLine({ notice, ...props }: NoticeProps & { readonly notice: Extract
           ) : null}
           {RESUMED_BY_HAND.has(action) ? (
             <Button size="sm" busy={busy} onClick={() => run(() => resumeCandidateAutomation(notice.platform))}>
-              {t('Продолжить')}
+              {action === 'hh_vpn' ? t('Повторить') : t('Продолжить')}
             </Button>
           ) : null}
+        </>
+      }
+    />
+  );
+}
+
+function UnconfirmedLine({ notice, reload }: Pick<NoticeProps, 'reload'> & { readonly notice: Extract<Notice, { kind: 'unconfirmed' }> }) {
+  const { busy, run } = useAction(reload);
+  const { applicationId, taskId, text } = notice;
+  return (
+    <StatusLine
+      className="ot-auto-note"
+      state="err"
+      text={text}
+      action={
+        <>
+          {applicationId ? (
+            <Link className="btn is-sm" to={buildNodePath('o01c', { responseId: applicationId })}>
+              {t('Открыть отклик')}
+            </Link>
+          ) : null}
+          <Button size="sm" busy={busy} onClick={() => run(() => markAutoCheckSeen(taskId))}>
+            {t('Скрыть')}
+          </Button>
         </>
       }
     />
@@ -170,6 +196,7 @@ export function AutoApplyNotice(props: NoticeProps) {
   if (!notice) return null;
   if (notice.kind === 'app') return <StatusLine className="ot-auto-note" state="wait" text={notice.text} />;
   if (notice.kind === 'stop') return <StopLine {...props} notice={notice} />;
+  if (notice.kind === 'unconfirmed') return <UnconfirmedLine notice={notice} reload={props.reload} />;
   if (notice.kind === 'letter') {
     return (
       <StatusLine

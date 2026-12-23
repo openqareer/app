@@ -1,20 +1,17 @@
 /**
  * B891: карточка, где сняты все вакансии склейки, закрывается только по подтверждению: каждая её
- * страница отвечает «нет» на обычный GET. 429, сбой и непонятный ответ ответом не считаются.
+ * страница отвечает «нет» на обычный GET или словами самой площадки (`closurePages.ts`). 429, сбой
+ * и непонятный ответ ответом не считаются.
  * Отмечает такие склейки проход по каталогу (`catalogTextRecord.ts`).
  * Включается `OPENQAREER_CLOSE_DEAD_CARDS=on`, по умолчанию выключено.
  */
 import type { DatabaseSync } from 'node:sqlite';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { deadClusterReader, type CardWriter } from './catalogTextRecord';
+import { createClosureProbe } from './closurePages';
 import { readDiskCapacity } from './diskCapacity';
 import { logGoneEvidence } from './goneEvidence';
-import {
-  createHttpLinkProbe,
-  isPublicHttpUrl,
-  judgeLinkOutcome,
-  type LinkProbe,
-} from './linkLivenessProbe';
+import { isPublicHttpUrl, judgeLinkOutcome, type LinkProbe } from './linkLivenessProbe';
 import { createLoopGate } from './loopGate';
 import { createWalGate } from './textFillGuard';
 
@@ -104,7 +101,7 @@ export function scheduleDeadCardCloser(
   },
 ): void {
   if (process.env.OPENQAREER_CLOSE_DEAD_CARDS !== 'on') return;
-  const closer = createDeadCardCloser(database, writer, createHttpLinkProbe({ getOnly: true }));
+  const closer = createDeadCardCloser(database, writer, createClosureProbe());
   const walOpen = createWalGate();
   const loopFree = createLoopGate();
   const total = { closed: 0, kept: 0 };

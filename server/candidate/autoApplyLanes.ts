@@ -26,6 +26,9 @@ interface AttemptResult {
   readonly now: Date;
 }
 
+/** Чем оказался неизвестный исход: `knownCode` — почему отклик не отправлен. */
+type KnownResult = AttemptResult & { readonly knownCode?: string };
+
 /** B922: своё у каждой площадки — что проверить перед выдачей, что отдать приложению и что записать. */
 export interface AutoApplyLane {
   readonly actionKind: StoredActionReceipt['actionKind'];
@@ -36,7 +39,7 @@ export interface AutoApplyLane {
   task(item: CandidateAutomationQueueItem, now: Date): AutoApplyTask | null;
   start(item: CandidateAutomationQueueItem, now: Date): void;
   finish(candidateId: string, itemId: string, result: AttemptResult): void;
-  confirm(candidateId: string, itemId: string, result: AttemptResult): void;
+  confirm(candidateId: string, itemId: string, result: KnownResult): void;
   discard(candidateId: string, itemId: string): void;
 }
 
@@ -125,7 +128,7 @@ class HhLane implements AutoApplyLane {
     this.ports.hh.finishAttempt(candidateId, autoAttemptId(itemId), result);
   }
 
-  confirm(candidateId: string, itemId: string, result: AttemptResult): void {
+  confirm(candidateId: string, itemId: string, result: KnownResult): void {
     this.ports.hh.confirmAttempt(candidateId, autoAttemptId(itemId), { ...result, failureCode: result.failureCode ?? '' });
   }
 

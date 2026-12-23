@@ -1,6 +1,8 @@
 import { t } from '../../../../shared/i18n/t';
 import { useId, useState } from 'react';
 import type { HhResumeItem } from '../../connections/hhSessionPoll';
+import { isHhVpnCheck } from '../../../../shared/hhVpnCheck';
+import { hhVpnText } from '../../connections/hhVpn';
 import { Button, ResultLine, StatusLine } from '../kit';
 import { chooseHhResume, readHhResumeList, refreshHhProfile } from './hhResumeSession';
 import {
@@ -68,7 +70,7 @@ function outcomeState(outcome: LinkedInRefreshOutcome, retry: () => void): HhRow
 
 function failedState(flow: Flow, reason: unknown, retry: () => void): HhRowState {
   if (reason instanceof Error && reason.message === 'hh_captcha') return { kind: 'captcha' };
-  return { kind: 'error', text: FAILED[flow], retry };
+  return { kind: 'error', text: isHhVpnCheck(reason) ? hhVpnText() : FAILED[flow], retry };
 }
 
 /** Чтение hh.ru; вход виден — строка перечитывается, даже если профиль не обновился (B704). */

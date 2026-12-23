@@ -66,7 +66,7 @@ function setup(
     repository,
     actions,
     hh,
-    plan: async () => ({ allowed: true, spend: (key) => spent.push(key) > 0 }),
+    plan: async () => ({ allowed: true, spend: (key) => spent.push(key) > 0, charge: () => undefined }),
     refund: (_candidateId, key) => void refunded.push(key),
     hasMandate: () => true,
     applications: () => cards,
@@ -242,12 +242,13 @@ describe('выдача автоотклика приложению', () => {
 
     expect(harness.actions.getReceipt('alice', item.id)).toMatchObject({ status: 'attempted', failureCode: 'no_confirmation' });
     expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('attempted');
-    expect(platformStopOf(harness.actions, 'alice', 'hh')).toEqual({ code: 'no_confirmation', itemId: item.id });
-    expect((await harness.service.claim('alice', at(120))).task).toBeNull();
+    // Неясный отклик ждёт проверки, остальные идут дальше.
+    expect(platformStopOf(harness.actions, 'alice', 'hh')).toBeNull();
+    expect((await harness.service.claim('alice', at(120))).task?.vacancyId).toBe('2');
     expect(harness.service.settle('alice', item.id, { outcome: 'failed', failureCode: 'captcha' }, at(121))).toBe(false);
   });
 
-  it('Mac спал дольше срока: точный поздний исход записывается отправленным и снимает остановку', async () => {
+  it('Mac спал дольше срока: точный поздний исход записывается отправленным', async () => {
     const harness = setup();
     const item = queue(harness, { clusterId: '1' });
     queue(harness, { clusterId: '2' });
@@ -272,15 +273,12 @@ describe('выдача автоотклика приложению', () => {
     await claimDue(harness);
     const next = queue(harness, { clusterId: '2' });
     await harness.service.claim('alice', at(20));
-    resumePlatform(harness.actions, 'alice', 'hh');
-    // Час после неясного исхода hh.ru отдыхает и после «Продолжить».
-    expect((await claimDue(harness, 30)).task).toBeNull();
-    expect((await claimDue(harness, 90)).task?.taskId).toBe(next.id);
-    harness.service.settle('alice', next.id, { outcome: 'failed', failureCode: 'no_confirmation' }, at(91));
+    expect((await harness.service.claim('alice', at(40))).task?.taskId).toBe(next.id);
+    harness.service.settle('alice', next.id, { outcome: 'failed', failureCode: 'captcha' }, at(41));
 
-    expect(harness.service.settle('alice', item.id, { outcome: 'sent' }, at(92))).toBe(true);
+    expect(harness.service.settle('alice', item.id, { outcome: 'sent' }, at(42))).toBe(true);
 
-    expect(platformStopOf(harness.actions, 'alice', 'hh')).toEqual({ code: 'no_confirmation', itemId: next.id });
+    expect(platformStopOf(harness.actions, 'alice', 'hh')).toEqual({ code: 'captcha', itemId: next.id });
   });
 
   it('сбой при открытии квитанции ничего не оставляет: отклик выдаётся в следующий раз', async () => {
@@ -317,10 +315,10 @@ describe('выдача автоотклика приложению', () => {
   });
 
   it.each([
-    ['тариф не Max', { plan: async () => ({ allowed: false, spend: () => true }) }, 'max_plan_required'],
+    ['тариф не Max', { plan: async () => ({ allowed: false, spend: () => true, charge: () => undefined }) }, 'max_plan_required'],
     ['нет разрешения действовать от имени', { hasMandate: () => false }, 'apply_mandate_required'],
     ['вход в hh.ru истёк', { isSignedOut: () => true }, 'not_signed_in'],
-    ['лимит тарифа исчерпан', { plan: async () => ({ allowed: true, spend: () => false }) }, 'quota_exhausted'],
+    ['лимит тарифа исчерпан', { plan: async () => ({ allowed: true, spend: () => false, charge: () => undefined }) }, 'quota_exhausted'],
   ] as const)('не выдаёт: %s', async (_name, overrides, code) => {
     const harness = setup(overrides);
     const item = queue(harness);
@@ -595,6 +593,21 @@ describe('исход автоотклика', () => {
 
     expect(harness.refunded).toEqual([item.id]);
     expect(platformStopOf(harness.actions, 'alice', 'hh')).toEqual({ code: 'not_signed_in', itemId: null });
+    expect((await harness.service.claim('alice', at(60))).task).toBeNull();
+    resumePlatform(harness.actions, 'alice', 'hh');
+    expect((await harness.service.claim('alice', at(61))).task?.taskId).toBe(item.id);
+  });
+
+  it('hh.ru увидел VPN до отправки: отклик ждёт в очереди, лимит и квитанция его не засчитывают', async () => {
+    const harness = setup();
+    const item = queue(harness);
+    await claimDue(harness);
+    harness.service.settle('alice', item.id, { outcome: 'failed', failureCode: 'hh_vpn_check', submitted: false }, at(3));
+
+    expect(harness.refunded).toEqual([item.id]);
+    expect(harness.actions.getReceipt('alice', item.id)).toBeNull();
+    expect(harness.hh.recentAttempts('alice', at(3))).toEqual([]);
+    expect(platformStopOf(harness.actions, 'alice', 'hh')).toEqual({ code: 'hh_vpn_check', itemId: null });
     expect((await harness.service.claim('alice', at(60))).task).toBeNull();
     resumePlatform(harness.actions, 'alice', 'hh');
     expect((await harness.service.claim('alice', at(61))).task?.taskId).toBe(item.id);

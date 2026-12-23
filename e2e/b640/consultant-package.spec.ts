@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import type { ProfilePackageStatus, ProfilePackageView } from '../../shared/profilePackage';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
-import { expect, test, type Page } from '../fixtures/test';
+import { expect, test, type Locator, type Page } from '../fixtures/test';
 
 // B930: правки профиля из рассказа одним пакетом, макеты k11a–k11i на 1440 и 390.
 const SHOTS = process.env.B640_SHOTS;
@@ -50,7 +50,19 @@ interface Mocks {
   readonly single?: boolean;
   readonly clarify?: string;
   readonly failApply?: boolean;
+  /** Второй рассказ собирает прежние строки заново вместе с новой. */
+  readonly retold?: boolean;
 }
+
+const RETOLD: ProfilePackageView['lines'] = [
+  { id: 'n0', kind: 'result', group: LAB, text: 'Обучила двух тимлидов' },
+  ...LINES.map((line, index) => ({
+    ...line,
+    id: `n${index + 1}`,
+    ...(line.kind === 'result' ? { text: `${line.text}, пересказ` } : {}),
+    continues: [`p1:${line.id}`],
+  })),
+];
 
 async function openPackage(page: Page, mocks: Mocks = {}) {
   await mockSignedInCabinet(page, { cabinetB640: true });
@@ -73,23 +85,32 @@ async function openPackage(page: Page, mocks: Mocks = {}) {
   ];
   let status: ProfilePackageStatus = mocks.status ?? 'proposed';
   const calls: { action: string; body: unknown }[] = [];
+  let told: string | null = null;
   const pack = () => ({
-    id: 'p1',
-    messageId: 'u1',
-    messageIds: ['u1'],
+    id: told ? 'p2' : 'p1',
+    messageId: told ?? 'u1',
+    messageIds: told ? ['u1', told] : ['u1'],
     status,
-    lines: status === 'preparing' ? [] : mocks.single ? [LINES[4]] : LINES,
+    lines: told ? RETOLD : status === 'preparing' ? [] : mocks.single ? [LINES[4]] : LINES,
     ...(mocks.clarify ? { clarify: mocks.clarify } : {}),
     ...(status === 'applied' ? { appliedCount: LINES.length } : {}),
   });
   const turns: unknown[] = [];
   await page.route('**/api/v1/coach/turn*', (route) => {
-    turns.push(route.request().postDataJSON());
+    const turn = route.request().postDataJSON();
+    turns.push(turn);
+    if (mocks.retold) {
+      messages.push(
+        { id: turn.messageId, role: 'user', content: turn.content, createdAt: at },
+        { id: 'a2', role: 'assistant', content: 'Принято.', createdAt: at },
+      );
+      told = turn.messageId;
+    }
     return route.fulfill({ json: { data: { message: 'Принято.', phase: 'discovery' } } });
   });
   await page.route('**/api/v1/candidate/consultant/**', (route) => {
     const path = new URL(route.request().url()).pathname;
-    const action = /\/packages\/p1\/(\w+)$/u.exec(path)?.[1];
+    const action = /\/packages\/p[12]\/(\w+)$/u.exec(path)?.[1];
     if (!action) {
       return route.fulfill({
         json: {
@@ -211,6 +232,47 @@ test('k11c, k11d: строка правится на месте, исключа�
     ]);
 });
 
+test('второй рассказ: выключенное и поправленное остаётся, новое включено', async ({ page }) => {
+  const { panel, calls } = await openPackage(page, { retold: true });
+  await panel.getByRole('button', { name: /Исправить: Сократила/u }).click();
+  await panel.getByLabel('Текст правки').fill('Сократила срок выпуска до трёх дней');
+  await panel.getByRole('button', { name: 'Сохранить' }).click();
+  await panel
+    .getByRole('checkbox', { name: /Снизила расходы на облако/u })
+    .last()
+    .uncheck();
+  await panel.getByRole('button', { name: 'Найм' }).click();
+  const field = panel.getByLabel('Ваш вопрос ИИ-консультанту');
+  await field.fill('Ещё я обучила двух тимлидов');
+  await field.press('Enter');
+
+  await expect(panel.locator('.pk h3')).toHaveText('Правки профиля · 9');
+  await expect(panel.locator('.pk')).toHaveCount(1);
+  await expect(panel.getByRole('checkbox', { name: 'Обучила двух тимлидов' })).toBeChecked();
+  await expect(
+    panel.getByRole('checkbox', { name: 'Сократила срок выпуска до трёх дней' }),
+  ).toBeChecked();
+  await expect(
+    panel.getByRole('checkbox', { name: /Снизила расходы на облако.*пересказ/u }),
+  ).not.toBeChecked();
+  await expect(panel.getByRole('button', { name: 'Найм' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await panel.getByRole('button', { name: 'Внести в профиль' }).click();
+  await expect
+    .poll(() => calls)
+    .toEqual([
+      {
+        action: 'apply',
+        body: {
+          excluded: ['n4', 'n7'],
+          edits: [{ id: 'n2', text: 'Сократила срок выпуска до трёх дней' }],
+        },
+      },
+    ]);
+});
+
 test('k11f: не внеслось — повтор на месте', async ({ page }) => {
   const { panel } = await openPackage(page, { failApply: true });
   await panel.getByRole('button', { name: 'Внести в профиль' }).click();
@@ -278,3 +340,78 @@ test('k11i: пакет — одна строка «Истории» с отме�
   await expect(row.getByRole('button', { name: /Отменить/u })).toBeVisible();
   await shot(page, 'k11i-istoriya');
 });
+
+/** Пары кусков текста, которые лежат друг на друге: у сжатой в ноль колонки заголовок накрывает список. */
+const overlaps = (row: Locator) =>
+  row.evaluate((node) => {
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    const pieces: { text: string; rects: DOMRect[] }[] = [];
+    while (walker.nextNode()) {
+      const text = walker.currentNode.textContent?.trim();
+      const range = document.createRange();
+      range.selectNodeContents(walker.currentNode);
+      const rects = [...range.getClientRects()].filter(({ width }) => width > 1);
+      if (text && rects.length > 0) pieces.push({ text, rects });
+    }
+    const crosses = (a: DOMRect, b: DOMRect) =>
+      Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+      Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4;
+    return pieces.flatMap((one, index) =>
+      pieces
+        .slice(index + 1)
+        .filter((two) => one.rects.some((a) => two.rects.some((b) => crosses(a, b))))
+        .map((two) => `${one.text} × ${two.text}`),
+    );
+  });
+
+for (const width of [768, 1024, 1176]) {
+  test(`«История» на ${width}: текст карточки не налезает на список`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'ширину задаёт сам тест');
+    await page.setViewportSize({ width, height: 900 });
+    await mockSignedInCabinet(page, { cabinetB640: true });
+    // Длинный перечень навыков: он и отнимал ширину у заголовка.
+    const skills = ['Управление продуктом', 'Непрерывная поставка', 'Разработка через тесты'];
+    const packageLines = [
+      ...LINES.map(({ kind, group, text }) => ({ kind, group, text })),
+      ...[...skills, 'Продуктовая аналитика', 'Защита персональных данных'].map((text) => ({
+        ...{ kind: 'skill', group: '', text },
+      })),
+    ];
+    const entry = (id: string, over: object) => ({
+      ...{ id, actor: 'consultant', section: 'package', kind: 'value', itemId: null },
+      ...{ label: 'Рассказ об опыте', previousText: '', appliedText: '23 правки' },
+      ...{ createdAt: '2026-11-13T12:05:00.000Z', revertedAt: null, revertable: false },
+      ...over,
+    });
+    const undone = { revertedAt: '2026-11-13T12:10:00.000Z' };
+    const entries = [
+      entry('applied', { packageLines, revertable: true }),
+      entry('undone', { packageLines, ...undone }),
+      entry('bare', { packageLines: [], revertable: true }),
+      entry('bare-undone', { packageLines: [], ...undone }),
+    ];
+    await page.route('**/api/v1/candidate/profile/history?**', (route) =>
+      route.fulfill({
+        json: {
+          data: {
+            ...{ entries, total: entries.length, page: 0, pageSize: 20 },
+            counts: { edits: entries.length, actions: 0 },
+          },
+        },
+      }),
+    );
+    await page.goto('/app/profile/history', { waitUntil: 'domcontentloaded' });
+    const rows = page.locator('.hx-row, .hx-w-ed');
+    await expect(rows).toHaveCount(entries.length, { timeout: 20_000 });
+    await shot(page, `istoriya-${width}`);
+    for (const row of await rows.all()) {
+      const title = row.getByText(/Рассказ об опыте/u).first();
+      await expect(title).toBeVisible();
+      expect((await title.boundingBox())!.width).toBeGreaterThan(150);
+      expect(await overlaps(row)).toEqual([]);
+    }
+  });
+}

@@ -1,6 +1,6 @@
 import { t } from '../../../../../shared/i18n/t';
 import { createPortal } from 'react-dom';
-import { useContext, useId, useState, type ReactNode } from 'react';
+import { createContext, useContext, useId, useState, type ReactNode } from 'react';
 import { hhSectionsRead, type HhResumeSections } from '../../../../../shared/hhCandidateSession';
 import { isPositionTerms } from '../../../../../shared/hhPositionTerms';
 import { isTauriEnvironment } from '../../../../services/desktop/desktopBridge';
@@ -8,6 +8,8 @@ import { Button, Link, SegControl, StatusLine } from '../../kit';
 import { buildNodePath } from '../../routes';
 import { HhResumeSelect } from '../HhResumeSelect';
 import { WideApplyView } from '../inlineApply';
+import { useHhVpnBlocked } from '../../../connections/hhVpn';
+import { HhVpnLine } from './HhVpnLine';
 import { useResumePeek } from '../wide/useResumePeek';
 import { editsForJob, HhEditsList } from './HhResumeEdits';
 import { HhResumeSheet } from './HhResumeSheet';
@@ -84,7 +86,14 @@ function ResumeContent({ sections }: { readonly sections: HhResumeSections }) {
   );
 }
 
+/** B868: лист резюме телефона сам объявляет широкий вид, поэтому страница отмечена отдельно. */
+const BesideSendButton = createContext(false);
+
 function NotRead({ onRetry }: { readonly onRetry: () => void }) {
+  const vpn = useHhVpnBlocked();
+  const beside = useContext(BesideSendButton);
+  // На странице причину уже говорит строка под «Откликнуться».
+  if (vpn) return beside ? null : <HhVpnLine />;
   return (
     <StatusLine
       state="err"
@@ -394,7 +403,9 @@ export function HhResumeStep(props: HhResumeStepProps) {
       {(resumes) => <HhResume {...props} resumes={resumes} />}
     </WithHhResumes>
   );
-  if (view !== null) return step;
+  if (view !== null) {
+    return <BesideSendButton.Provider value>{step}</BesideSendButton.Provider>;
+  }
   // 390 (v2 g06): лист резюме собран как карточка v2 — «На основе резюме», превью, «Одобрить».
   return (
     <WideApplyView.Provider value="hh">

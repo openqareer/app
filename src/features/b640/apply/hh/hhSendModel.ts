@@ -1,6 +1,8 @@
 import { t } from '../../../../../shared/i18n/t';
 import { HH_WINDOW_LEFT_OPEN_FAILURES, hhApplyStep } from '../../../../../shared/hhCandidateSession';
 import type { HhApplyOutcome, HhResumeSnapshot } from '../../../../../shared/hhCandidateSession';
+import { HH_VPN_CHECK } from '../../../../../shared/hhVpnCheck';
+import { hhVpnText } from '../../../connections/hhVpn';
 
 /** Что показывает шаг после попытки отклика: результат на месте, без перехода. */
 export type HhSendResult =
@@ -9,6 +11,8 @@ export type HhSendResult =
   | { readonly kind: 'signin' }
   /** B787: сервер ждёт поручение кандидата — отклик не начат. */
   | { readonly kind: 'mandate' }
+  /** B922: автоотклик на эту вакансию мог уйти: рукой — только по слову кандидата. */
+  | { readonly kind: 'unconfirmed' }
   /** hh.ru просит анкету до отклика: отклик не ушёл. */
   | { readonly kind: 'form' }
   /** hh.ru уже держит отклик на эту вакансию. */
@@ -52,6 +56,7 @@ const FAILURE_TEXT: Readonly<Record<string, string>> = {
   hh_window_not_opened: t('Окно hh.ru не открылось, отклик не отправлен. Повторите.'),
   hh_window_not_loaded: t('hh.ru не загрузился, отклик не отправлен. Повторите.'),
   apply_running: t('Другой отклик через hh.ru ещё отправляется.'),
+  [HH_VPN_CHECK]: hhVpnText(),
 };
 
 const LEFT_OPEN: ReadonlySet<string> = new Set(HH_WINDOW_LEFT_OPEN_FAILURES);
@@ -93,6 +98,7 @@ const MANDATE_REFUSAL = 'apply_mandate_required';
 /** Отказ сервера до отклика; уже ушедший отклик — не сбой, а его состояние. */
 export function refusalOf(code: string | undefined): HhSendResult {
   if (code === MANDATE_REFUSAL) return { kind: 'mandate' };
+  if (code === 'no_confirmation') return { kind: 'unconfirmed' };
   return code === 'hh_already_applied' ? { kind: 'already' } : { kind: 'error', text: refusalText(code) };
 }
 

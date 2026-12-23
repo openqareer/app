@@ -1,7 +1,8 @@
 import type { ProfilePackageView } from '../../shared/profilePackage';
 import type { CandidateStore } from '../data/candidateStore';
 import type { StoredProfilePackage } from '../data/sqliteProfilePackageRepository';
-import { packageLineView } from '../domain/profilePackage';
+import { packageLineView, type PackageContent } from '../domain/profilePackage';
+import { continueDecisions, type EarlierPackage } from '../domain/profilePackageContinuity';
 import { buildPackageRequest } from '../domain/profilePackageRequest';
 import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
 import type { ProfilePackageComposer } from '../providers/profilePackageComposer';
@@ -151,7 +152,7 @@ function planOf(store: Store, candidateId: string, messages: readonly PackageMes
       question: [asked, before].filter(Boolean).join('\n'),
       clarified: asked !== undefined,
     },
-    replaces: merged ? open.map((item) => item.id) : [],
+    replaces: merged ? open : [],
   };
 }
 
@@ -198,9 +199,9 @@ async function composePackage(
     }
     const ready = store.profilePackages.settle(candidateId, id, {
       status: 'proposed',
-      content: { ...content, ...origin },
+      content: decided(deps, candidateId, { ...content, ...origin }, replaces),
     });
-    if (ready) replaces.forEach((replaced) => dropMerged(store, candidateId, replaced));
+    if (ready) replaces.forEach(({ id: replaced }) => dropMerged(store, candidateId, replaced));
   } catch (error) {
     store.profilePackages.settle(candidateId, id, { status: 'failed' });
     deps.log({
@@ -209,6 +210,40 @@ async function composePackage(
     });
   }
 }
+
+/** Строки нового пакета с тем, что кандидат уже решил о них в прежних. */
+function decided(
+  { store }: Pick<PackageRunDeps, 'store'>,
+  candidateId: string,
+  content: PackageContent,
+  open: readonly StoredProfilePackage[],
+): PackageContent {
+  const earlier = currentOf(store, candidateId, open);
+  const { lines, pastLines } = continueDecisions(content.lines, earlier);
+  return { ...content, lines, ...(pastLines.length > 0 ? { pastLines } : {}) };
+}
+
+/** Кандидат внёс пакет или нажал «Не нужно». */
+const DECIDED: ReadonlySet<string> = new Set(['applied', 'dismissed']);
+
+/** Прежние пакеты, какими они стали, пока собирался новый: кандидат мог успеть решить. */
+const currentOf = (
+  store: Store,
+  candidateId: string,
+  open: readonly StoredProfilePackage[],
+): EarlierPackage[] =>
+  open.flatMap(({ id, status: before }) => {
+    const item = store.profilePackages.get(candidateId, id);
+    if (!item) return [];
+    const { status, content } = item;
+    const decidedMeanwhile = status !== before && DECIDED.has(status);
+    return [
+      {
+        ...{ id, status, lines: content.lines, decidedMeanwhile },
+        pastLines: [...(content.excludedLines ?? []), ...(content.pastLines ?? [])],
+      },
+    ];
+  });
 
 /** Беседа до реплики пакета включительно; пусто — реплики в ней больше нет. */
 export function messagesOfPackage(
@@ -239,10 +274,10 @@ export function resumeAbandonedPackages(deps: PackageRunDeps): Promise<void>[] {
   });
 }
 
-/** Прежний пакет вошёл в новый, отменённый тоже: вернуть его рядом с новым нельзя. Внесённый остаётся. */
+/** Прежний пакет вошёл в новый, отменённый и отклонённый тоже: вернуть его рядом с новым нельзя. */
 function dropMerged(store: Store, candidateId: string, id: string): void {
   const status = store.profilePackages.get(candidateId, id)?.status;
-  if (status && (OPEN.has(status) || status === 'reverted')) {
+  if (status && status !== 'applied') {
     store.profilePackages.remove(candidateId, id);
   }
 }

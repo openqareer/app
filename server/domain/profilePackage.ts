@@ -28,6 +28,8 @@ const fieldsSchema = z
   })
   .strict();
 
+const keptSchema = z.object({ off: z.boolean().optional(), text: text.optional() }).strict();
+
 export const packageLineSchema = z
   .object({
     id: z.string().min(1).max(40),
@@ -47,6 +49,14 @@ export const packageLineSchema = z
     aboutMode: z.enum(['all', 'paragraph', 'add']).optional(),
     wishKind: z.enum(['preference', 'constraint']).optional(),
     sourceFactIds: z.array(z.string().max(120)).max(100),
+    /** Метки фраз рассказа, на которых стоит строка: по ним её узнаёт следующий пакет. */
+    source: z.array(z.string().max(40)).optional(),
+    /** Текст консультанта, если кандидат внёс строку своими словами. */
+    original: text.optional(),
+    /** Строки прежних невнесённых пакетов, о том же: `пакет:строка`, ближайшая первой. */
+    continues: z.array(z.string().max(120)).max(50).optional(),
+    /** Что кандидат уже решил об этой строке в прежнем пакете. */
+    kept: keptSchema.optional(),
   })
   .strict();
 
@@ -66,6 +76,10 @@ export const packageContentSchema = z
     asked: z.string().max(PROFILE_PACKAGE_CLARIFY_MAX).optional(),
     /** Факты исключённых строк: повторное внесение их тоже не снимает. */
     keptFactIds: z.array(z.string().max(120)).optional(),
+    /** Исключённые при внесении: «Вернуть» показывает их снова, выключенными. */
+    excludedLines: z.array(packageLineSchema).max(PROFILE_PACKAGE_MAX_LINES).optional(),
+    /** Строки прежних пакетов, которые не повторились в новом рассказе. */
+    pastLines: z.array(packageLineSchema).max(PROFILE_PACKAGE_MAX_LINES).optional(),
   })
   .strict();
 
@@ -76,10 +90,15 @@ export type PackageContent = z.infer<typeof packageContentSchema>;
  * выпуск, а потом его откатили. Запись остаётся строгой.
  */
 const storedLineSchema = packageLineSchema
-  .extend({ fields: fieldsSchema.strip().optional() })
+  .extend({ fields: fieldsSchema.strip().optional(), kept: keptSchema.strip().optional() })
   .strip();
+const storedLinesSchema = z.array(storedLineSchema).max(PROFILE_PACKAGE_MAX_LINES);
 export const storedPackageContentSchema = packageContentSchema
-  .extend({ lines: z.array(storedLineSchema).max(PROFILE_PACKAGE_MAX_LINES) })
+  .extend({
+    lines: storedLinesSchema,
+    excludedLines: storedLinesSchema.optional(),
+    pastLines: storedLinesSchema.optional(),
+  })
   .strip();
 /** Проверенный ответ модели: какие это реплики, она не знает. */
 export type CheckedContent = Omit<PackageContent, 'messageIds' | 'asked'>;
@@ -93,6 +112,8 @@ export function packageLineView(line: PackageLine): ProfilePackageLineView {
     ...(line.previous ? { previous: line.previous } : {}),
     ...(line.dependsOn ? { dependsOn: line.dependsOn } : {}),
     ...(line.kind === 'place' ? periodOf(line.fields) : {}),
+    ...(line.continues ? { continues: line.continues } : {}),
+    ...(line.kept ? { kept: line.kept } : {}),
   };
 }
 

@@ -1,5 +1,7 @@
 import {
   AUTO_APPLY_PROTOCOL,
+  type AutoApplyCheckReport,
+  type AutoApplyCheckTask,
   type AutoApplyClaim,
   type AutoApplyPlatform,
   type AutoApplyReport,
@@ -49,6 +51,32 @@ export async function sendAutoApplyResult(taskId: string, report: AutoApplyRepor
   await readDataObject<{ recorded: boolean }>(await postTask(taskId, 'result', report));
 }
 
+const postCheck = (path: string, body: unknown): Promise<Response> =>
+  apiFetch(`${BASE}/checks/${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+/** Неясный отклик, который пора проверить чтением; сервер без проверок отвечает `null`. */
+export async function claimAutoCheck(): Promise<AutoApplyCheckTask | null> {
+  try {
+    return (await readDataObject<{ check: AutoApplyCheckTask | null }>(await postCheck('claim', {}))).check;
+  } catch (error: unknown) {
+    if (isCode(error, 'route_not_found')) return null;
+    throw error;
+  }
+}
+
+export async function sendAutoCheck(taskId: string, report: AutoApplyCheckReport): Promise<void> {
+  await readDataObject<{ recorded: boolean }>(await postCheck(`${encodeURIComponent(taskId)}/result`, report));
+}
+
+/** Кандидат прочитал, что отклик не подтвердился. */
+export async function markAutoCheckSeen(taskId: string): Promise<void> {
+  await readDataObject<{ recorded: boolean }>(await postCheck(`${encodeURIComponent(taskId)}/seen`, {}));
+}
+
 const isCode = (error: unknown, code: string): boolean => error instanceof CoachApiError && error.code === code;
 
 const postTaken = (path: string, body: unknown): Promise<Response> =>
@@ -79,14 +107,20 @@ export async function takeFromAutoApply(
   return 'taken';
 }
 
-/** `false` — приложение само отправляет эту вакансию прямо сейчас. */
-export async function takeLinkedinByHand(vacancyId: string): Promise<boolean> {
+/**
+ * `running` — приложение само отправляет эту вакансию прямо сейчас, `unknown` — автоотклик мог уйти:
+ * повтор — только с `isRepeat`, по слову кандидата.
+ */
+export async function takeLinkedinByHand(
+  vacancyId: string,
+  isRepeat: boolean,
+): Promise<'taken' | 'running' | 'unknown'> {
   try {
-    // Прежний отклик LinkedIn покажет сам и второй не примет: спрашивать кандидата не о чем.
-    await takeFromAutoApply(vacancyId, true, 'linkedin');
-    return true;
+    const taken = await takeFromAutoApply(vacancyId, isRepeat, 'linkedin');
+    // Прежний отклик LinkedIn покажет сам и второй не примет.
+    return taken === 'unknown' ? 'unknown' : 'taken';
   } catch (error: unknown) {
-    if (isCode(error, 'auto_apply_running')) return false;
+    if (isCode(error, 'auto_apply_running')) return 'running';
     throw error;
   }
 }

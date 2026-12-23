@@ -6,8 +6,11 @@ import {
   type AutoApplyPlatform,
   type AutoApplyState,
   type AutoApplyStop,
+  type AutoApplyUnconfirmed,
   type AutoApplyWaiting,
 } from '../../../../../shared/autoApply';
+import { HH_VPN_CHECK } from '../../../../../shared/hhVpnCheck';
+import { hhVpnText } from '../../../connections/hhVpn';
 import { hhApplyStep } from '../../../../../shared/hhCandidateSession';
 import { t } from '../../../../../shared/i18n/t';
 
@@ -18,6 +21,7 @@ export type AutoApplyAction =
   | 'plan'
   | 'resumes'
   | 'update'
+  | 'hh_vpn'
   | 'sign_in'
   | 'captcha'
   | 'linkedin_sign_in'
@@ -34,6 +38,13 @@ export type AutoApplyNotice =
       readonly applicationId: string | null;
       /** Стоит только эта площадка: «Продолжить» снимает её остановку. */
       readonly platform?: AutoApplyPlatform;
+    }
+  /** Один отклик не подтвердился или не ушёл; остальные идут дальше. */
+  | {
+      readonly kind: 'unconfirmed';
+      readonly text: string;
+      readonly taskId: string;
+      readonly applicationId: string | null;
     }
   | { readonly kind: 'app'; readonly text: string }
   | { readonly kind: 'letter'; readonly text: string; readonly applicationId: string }
@@ -73,6 +84,8 @@ function commonStep({ code, company }: AutoApplyStop): Step | null {
       return { text: t('Автоотклики этого месяца закончились'), action: 'plan' };
     case 'hh_resumes_not_read':
       return { text: t('Выберите резюме hh.ru для автооткликов'), action: 'resumes' };
+    case HH_VPN_CHECK:
+      return { text: hhVpnText(), action: 'hh_vpn' };
     case 'not_signed_in':
       return {
         text: company
@@ -162,6 +175,10 @@ function stopNotice(stop: AutoApplyStop): AutoApplyNotice {
   };
 }
 
+function unconfirmedNotice({ taskId, ...outcome }: AutoApplyUnconfirmed): AutoApplyNotice {
+  return { kind: 'unconfirmed', taskId, applicationId: outcome.applicationId, text: failedTextOf(outcome) };
+}
+
 function letterNotice({ count, company, applicationId }: AutoApplyWaiting): AutoApplyNotice {
   const text =
     count === 1
@@ -193,6 +210,7 @@ export function autoApplyNotice(
 ): AutoApplyNotice | null {
   if (!state || !on) return null;
   if (state.stop) return stopNotice(state.stop);
+  if (state.unconfirmed) return unconfirmedNotice(state.unconfirmed);
   if (state.waiting) return letterNotice(state.waiting);
   if (state.waitingForApp > 0) return appNotice(state.waitingForApp);
   const { unanswered } = state;

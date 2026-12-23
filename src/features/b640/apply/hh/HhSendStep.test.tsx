@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { hhVpnText, noteHhFailure, noteHhRead } from '../../../connections/hhVpn';
 import { click, mount, type Mounted } from '../../kit/testDom';
 import type { ApplyHead } from '../model/applyModel';
 import type { HhSendForm } from './HhSendStep';
@@ -151,6 +152,23 @@ describe('B704: отклик через hh.ru в приложении', () => {
     expect(desktop.runHhApplyInSession).toHaveBeenCalledWith({ vacancyId: '123', resumeId: 'abc1', letter: 'Здравствуйте', uniqueResumeTitle: 'CDO' });
     expect(api.finishHhApply).toHaveBeenCalledWith('att-1', 'sent', undefined);
     expect(onSent).toHaveBeenCalledOnce();
+    expect(view!.container.textContent).toContain('Отклик отправлен на hh.ru');
+  });
+
+  it('B922: автоотклик не подтверждён — снова только после ответа «Не ушёл»', async () => {
+    api.startHhApply.mockRejectedValueOnce(new CoachApiError('не подтверждён', 'no_confirmation', false));
+    await render();
+    await confirmSend();
+    expect(view!.container.textContent).toContain('hh.ru не подтвердил отклик. Проверьте его на hh.ru.');
+    expect(desktop.runHhApplyInSession).not.toHaveBeenCalled();
+    expect(view!.container.textContent).not.toContain('Отправить отклик');
+    click(button('Отправить снова'));
+    expect(view!.container.textContent).toContain('Отклик точно не ушёл?');
+    expect(api.startHhApply).toHaveBeenCalledOnce();
+    click(button('Не ушёл'));
+    await settle();
+    expect(api.startHhApply).toHaveBeenLastCalledWith('123', 'abc1', expect.any(String), expect.any(String), true);
+    expect(desktop.runHhApplyInSession).toHaveBeenCalledOnce();
     expect(view!.container.textContent).toContain('Отклик отправлен на hh.ru');
   });
 
@@ -512,3 +530,22 @@ describe('B704: отклик через hh.ru в приложении', () => {
     expect(onSent).toHaveBeenCalledOnce();
   });
 });
+
+describe('B868: отправка при включённом VPN', () => {
+  afterEach(() => noteHhRead());
+
+  it('после удачного «Повторить» прежняя причина под активной кнопкой не остаётся', async () => {
+    desktop.runHhApplyInSession.mockImplementation(async () => {
+      noteHhFailure('hh_vpn_check');
+      throw 'hh_vpn_check';
+    });
+    await render();
+    await confirmSend();
+    expect(view!.container.textContent).toContain(hhVpnText());
+    expect(button('Отправить отклик').disabled).toBe(true);
+    await act(async () => noteHhRead());
+    expect(view!.container.textContent).not.toContain(hhVpnText());
+    expect(button('Отправить отклик').disabled).toBe(false);
+  });
+});
+

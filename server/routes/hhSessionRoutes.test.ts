@@ -264,6 +264,33 @@ describe('B704: an hh.ru application on the candidate behalf', () => {
     actions.close();
   });
 
+  it.each([
+    ['attempted', 'no_confirmation'],
+    ['failed', 'check_not_sent'],
+  ] as const)('B922: %s, %s — отклик рукой только по слову кандидата', async (status, failureCode) => {
+    const { app, databasePath } = await setup();
+    await call(app, 'PUT', RESUMES, flagged, SNAPSHOT);
+    expect((await call(app, 'POST', APPLY, flagged, attempt())).statusCode).toBe(201);
+    const [{ candidate_id: candidateId }] = tableRows(databasePath, 'candidate_vacancy_sends') as [{ candidate_id: string }];
+    const actions = new SqliteCandidateActionRepository({ databasePath });
+    cleanups.push(() => actions.close());
+    const executedAt = new Date().toISOString();
+    actions.reserveVacancy(candidateId, 'auto-1', ['hh:777'], executedAt);
+    actions.recordReceipt({
+      id: 'auto-1', batchId: 'auto-1', candidateId, platform: 'hh', actionKind: 'hh_apply', status, failureCode, executedAt,
+    });
+    const send = (extra: object = {}) => call(app, 'POST', APPLY, flagged, attempt({ vacancyId: '777', ...extra }));
+    const attempts = () => tableRows(databasePath, 'hh_apply_attempts').length;
+    // Прежнее приложение этот код знает и показывает «hh.ru не подтвердил отклик».
+    const refused = await send();
+    expect([refused.statusCode, refused.json().error.code]).toEqual([409, 'no_confirmation']);
+    expect(attempts()).toBe(1);
+    expect((await send({ repeat: true })).statusCode).toBe(201);
+    expect(attempts()).toBe(2);
+    // Другой вакансии вопрос не касается.
+    expect((await send({ vacancyId: '888' })).statusCode).toBe(201);
+  });
+
   it('after a captcha hh.ru gets an hour of pause before the next application', async () => {
     const { app } = await setup();
     await call(app, 'PUT', RESUMES, flagged, SNAPSHOT);
@@ -314,6 +341,18 @@ describe('B704: an hh.ru application on the candidate behalf', () => {
       .run(new Date(Date.now() - 16 * 60_000).toISOString());
     database.close();
     expect((await stale()).statusCode).toBe(409);
+  });
+
+  it('B868: попытки, остановленные проверкой VPN, в дневной лимит не идут', async () => {
+    const { app } = await setup();
+    await call(app, 'PUT', RESUMES, flagged, SNAPSHOT);
+    for (let index = 0; index < 15; index += 1) {
+      const started = await call(app, 'POST', APPLY, flagged, attempt({ vacancyId: String(2000 + index) }));
+      expect(started.statusCode, `attempt ${index}`).toBe(201);
+      const { attemptId } = started.json().data;
+      await call(app, 'POST', `${APPLY}/${attemptId}/result`, flagged, { outcome: 'failed', failureCode: 'hh_vpn_check' });
+    }
+    expect((await call(app, 'POST', APPLY, flagged, attempt({ vacancyId: '9999' }))).statusCode).toBe(201);
   });
 
   it('keeps to the daily limit of hh.ru applications', async () => {

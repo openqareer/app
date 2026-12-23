@@ -16,6 +16,11 @@ import {
   type SiteLanguageCode,
 } from '../shared/siteLanguages';
 import { DICTIONARIES } from '../src/features/i18n/dictionaries';
+import {
+  relocationDescription,
+  RelocationPage,
+  relocationTitle,
+} from '../src/features/site/RelocationPage';
 import { ResumeBuilderPage } from '../src/features/site/resumeBuilder/ResumeBuilderPage';
 import {
   RESUME_BUILDER_PATH,
@@ -59,13 +64,21 @@ const TOOLS: readonly LocalizedTool[] = [
     description: resumeBuilderDescription,
     page: () => <ResumeBuilderPage onNavigate={() => {}} />,
   },
+  {
+    path: '/tools/relocation',
+    route: 'relocationRoute',
+    title: relocationTitle,
+    description: relocationDescription,
+    page: () => <RelocationPage onNavigate={() => {}} />,
+  },
 ];
 
-/** Имя файла русского документа; у двух инструментов оно не повторяет адрес. */
+/** Имя файла русского документа; у инструментов оно не повторяет адрес. */
 export function russianDocumentFile(path: string): string {
   if (path === '/') return 'index.html';
   if (path === '/tools/salary-calculator') return 'salary-calculator.html';
   if (path === RESUME_BUILDER_PATH) return 'resume-builder.html';
+  if (path === '/tools/relocation') return 'relocation.html';
   return `${path.slice(1).replace('/', '-')}.html`;
 }
 

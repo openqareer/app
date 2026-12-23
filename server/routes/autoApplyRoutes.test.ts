@@ -10,6 +10,7 @@ import { createB640Harness, poolItem, type HarnessUser } from '../testHelpers/b6
 import { seedResume } from '../testHelpers/letterApprovalHarness';
 
 const CLAIM = '/api/v1/candidate/b640/auto-apply/claim';
+const CHECKS = '/api/v1/candidate/b640/auto-apply/checks';
 const STATE = '/api/v1/candidate/automation';
 const checkUrl = (taskId: string) => `/api/v1/candidate/b640/auto-apply/${taskId}/check`;
 const resultUrl = (taskId: string) => `/api/v1/candidate/b640/auto-apply/${taskId}/result`;
@@ -127,7 +128,7 @@ describe('автоотклики приложению', () => {
     expect((await listed.post(CLAIM, {})).statusCode).toBe(404);
     expect((await listed.get(STATE, 'other.test')).json().data.autoApply).toBeNull();
     expect((await listed.get(STATE, 'flagged.test')).json().data.autoApply).toEqual({
-      stop: null, unanswered: 0, waiting: { count: 1, company: 'Ромашка', applicationId: listed.card.id }, waitingForApp: 0,
+      stop: null, unconfirmed: null, unanswered: 0, waiting: { count: 1, company: 'Ромашка', applicationId: listed.card.id }, waitingForApp: 0,
     });
   });
 
@@ -312,9 +313,58 @@ describe('автоотклики приложению', () => {
     database.prepare('UPDATE candidate_action_receipts SET executed_at = ? WHERE id = ?').run(old, task.taskId);
     database.close();
 
-    expect((await h.get(STATE, 'flagged.test')).json().data.autoApply.stop).toEqual({
-      code: 'no_confirmation', platform: 'hh', company: 'Ромашка', applicationId: h.card.id,
+    const state = async () => (await h.get(STATE, 'flagged.test')).json().data.autoApply;
+    // Сначала приложение проверит отклик само.
+    expect(await state()).toMatchObject({ stop: null, unconfirmed: null });
+    const later = new DatabaseSync(h.databasePath);
+    later.prepare('UPDATE candidate_send_checks SET created_at = ?').run(new Date(Date.now() - 25 * 3_600_000).toISOString());
+    later.close();
+    expect((await state()).unconfirmed).toEqual({
+      taskId: task.taskId, code: 'no_confirmation', platform: 'hh', company: 'Ромашка', applicationId: h.card.id,
     });
+    expect((await h.post(`${CHECKS}/${task.taskId}/seen`, {}, 'flagged.test')).statusCode).toBe(200);
+    expect((await state()).unconfirmed).toBeNull();
+  });
+
+  it('проверка неясного отклика: задание только на чтение, найденный отклик становится отправленным', async () => {
+    const h = await setup();
+    h.approve();
+    const { task, claimId } = await h.claim();
+    await h.post(resultUrl(task.taskId), { outcome: 'failed', failureCode: 'no_confirmation', claimId }, 'flagged.test');
+    const claimCheck = async () => (await h.post(`${CHECKS}/claim`, {}, 'flagged.test')).json().data.check;
+    expect(await claimCheck()).toBeNull();
+    const database = new DatabaseSync(h.databasePath);
+    database.prepare('UPDATE candidate_send_checks SET next_at = ?').run(new Date(Date.now() - 1_000).toISOString());
+    database.close();
+    const check = await claimCheck();
+    expect(check).toEqual({ taskId: task.taskId, platform: 'hh', postingId: '101', checkId: expect.any(String) });
+    const settle = (body: object, user: HarnessUser = 'flagged.test') => h.post(`${CHECKS}/${task.taskId}/result`, body, user);
+    expect((await settle({ checkId: check.checkId, seen: 'maybe' })).statusCode).toBe(400);
+    expect((await settle({ checkId: check.checkId, seen: 'sent' })).json().data).toEqual({ recorded: true });
+    expect(h.candidates.getApplication(h.candidateId, h.card.id)).toMatchObject({ stage: 'applied' });
+    expect((await settle({ checkId: check.checkId, seen: 'not_sent' })).json().data).toEqual({ recorded: false });
+  });
+
+  it('поздний «отправлен» после проверки: карточка отправлена, лимит списан снова один раз', async () => {
+    const h = await setup();
+    h.approve();
+    const { task, claimId } = await h.claim();
+    const report = (body: object) => h.post(resultUrl(task.taskId), { ...body, claimId }, 'flagged.test');
+    await report({ outcome: 'failed', failureCode: 'no_confirmation' });
+    const database = new DatabaseSync(h.databasePath);
+    closers.push(() => database.close());
+    const used = () =>
+      database.prepare("SELECT unit_key FROM billing_quota_events WHERE quota_key = 'auto_applications'").all().map((row) => row.unit_key);
+    expect(used()).toEqual([task.taskId]);
+    database.prepare('UPDATE candidate_send_checks SET next_at = ?').run(new Date(Date.now() - 1_000).toISOString());
+    const { check } = (await h.post(`${CHECKS}/claim`, {}, 'flagged.test')).json().data;
+    await h.post(`${CHECKS}/${task.taskId}/result`, { checkId: check.checkId, seen: 'not_sent' }, 'flagged.test');
+    expect(used()).toEqual([]);
+    expect((await report({ outcome: 'sent' })).json().data).toEqual({ recorded: true });
+    expect(h.candidates.getApplication(h.candidateId, h.card.id)).toMatchObject({ stage: 'applied' });
+    expect(used()).toEqual([task.taskId]);
+    expect((await report({ outcome: 'sent' })).json().error.code).toBe('auto_apply_task_closed');
+    expect(used()).toEqual([task.taskId]);
   });
 
   it('приложение давно не спрашивало: видно, сколько откликов его ждёт', async () => {

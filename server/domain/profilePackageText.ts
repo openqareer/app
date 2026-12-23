@@ -13,6 +13,16 @@ export function genders(texts: readonly string[]): Gender[] {
   );
 }
 
+export const clean = (text: string): string =>
+  text
+    .replace(/[ \t\u00a0]+/gu, ' ')
+    .replace(/^[-–—•*]\s*/u, '')
+    .trim();
+export const sentence = (text: string): string => {
+  const flat = clean(text.replace(/\s+/gu, ' '));
+  return flat && !/[.!?…]$/u.test(flat) ? `${flat}.` : flat;
+};
+
 export const nameKey = (name: string): string =>
   name
     .toLocaleLowerCase('ru')
@@ -27,6 +37,34 @@ export const lostNumbers = (text: string, kept: ReturnType<typeof quantityFacts>
       .filter((value) => value > 3 && !kept.some((fact) => fact.value === value)),
   ),
 ];
+
+/** «44-ФЗ», «ISO 9001»: номер закона или стандарта — не масштаб сделанного. */
+const STANDARD =
+  /\d+-(?:ФЗ|FZ)|(?:ФЗ|ISO|ИСО|ГОСТ|СанПиН|СНиП)(?![\p{L}])[\s№\p{Lu}]*\d[\d.:/-]*/gu;
+
+const scaleOf = (text: string): number[] =>
+  lostNumbers(text.replace(STANDARD, ' '), []).filter((value) => value < 1900 || value > 2100);
+
+/** Числа прежних строк, если в итоге вместо них не осталось ни одного: он теряет масштаб. */
+export function missingScale(
+  text: string,
+  replaced: readonly { readonly text: string }[],
+): number[] {
+  if (replaced.length < 2 || scaleOf(text).length > 0) return [];
+  return scaleOf(replaced.map((line) => line.text).join('\n'));
+}
+
+/** Кандидат сам назвал себя основателем этого дела; «отчитывалась основателю» — не о нём. */
+export function founderTitle(said: string, language: 'ru' | 'en'): string | undefined {
+  const own =
+    /(?:^|[^\p{L}])я\s+(?:\p{L}{2,4}\s+|[—–-]\s+)?(со)?основа(?:тель|л)|(?:^|[^\p{L}])I(?:\s+am|['’]m)?\s+(?:the\s+|a\s+)?(co-?)?found(?:er|ed)(?!\p{L})/iu.exec(
+      said,
+    );
+  if (!own) return undefined;
+  const shared = Boolean(own[1] ?? own[2]);
+  if (language === 'en') return shared ? 'Co-Founder' : 'Founder';
+  return shared ? 'Сооснователь' : 'Основатель';
+}
 
 export function httpsUrl(
   value: string | null | undefined,

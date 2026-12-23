@@ -6,6 +6,8 @@ import {
   EMPTY_BUILDER_RESUME,
   EMPTY_EDUCATION,
   EMPTY_JOB,
+  RESUME_BULLETS_MAX,
+  RESUME_JOBS_MAX,
   type BuilderResume,
 } from '../../../../shared/resumeBuilder/model';
 
@@ -71,6 +73,20 @@ function personName(name: string): string {
 export interface FileResume {
   readonly resume: BuilderResume;
   readonly usable: boolean;
+  /** An experience section was there but its places were not fully read. */
+  readonly partial?: boolean;
+}
+
+/** With no place fully read, the section's lines go into one place for the person to sort out. */
+function withFileLines(resume: BuilderResume, lines: readonly string[]): BuilderResume {
+  if (resume.jobs.some((job) => job.role.trim() && job.company.trim())) return resume;
+  // A long section goes on into further places, so that no line of the file is dropped.
+  const count = Math.min(Math.ceil(lines.length / RESUME_BULLETS_MAX), RESUME_JOBS_MAX);
+  const jobs = Array.from({ length: count }, (_, index) => ({
+    ...EMPTY_JOB,
+    bullets: lines.slice(index * RESUME_BULLETS_MAX, (index + 1) * RESUME_BULLETS_MAX),
+  }));
+  return { ...resume, jobs };
 }
 
 /**
@@ -93,7 +109,13 @@ function isUsable(resume: BuilderResume, hasExperience: boolean): boolean {
 
 /** Text of a CV in any of the site's languages, laid into the builder's fields. */
 export function resumeFromText(text: string): FileResume {
-  const { text: rest, hasExperience, ...sections } = readForeignResume(text);
+  const {
+    text: rest,
+    hasExperience,
+    experienceLines,
+    unsure,
+    ...sections
+  } = readForeignResume(text);
   const parsed = builderFromParsed(parseResumeContent(rest));
   const found = Object.fromEntries(Object.entries(sections).filter(([, value]) => value));
   const first = firstLine(text);
@@ -105,7 +127,9 @@ export function resumeFromText(text: string): FileResume {
   // A section that follows the name at once is not the title.
   const title = isSectionHeading(stated) ? '' : stated;
   const resume: BuilderResume = { ...parsed, ...found, fullName, title };
-  return { resume, usable: isUsable(resume, hasExperience) };
+  const usable = !unsure && isUsable(resume, hasExperience);
+  if (usable || !experienceLines?.length) return { resume, usable };
+  return { resume: withFileLines(resume, experienceLines), usable, partial: true };
 }
 
 export function builderFromText(text: string): BuilderResume {

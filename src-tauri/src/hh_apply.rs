@@ -600,6 +600,32 @@ async fn confirm_on_vacancy(
     wait_for(window, &window_script(vacancy_id), OPEN_WAIT).await
 }
 
+/// B922: opens the vacancy again and only looks whether hh.ru holds the response. Nothing is
+/// pressed: `already_applied`, `can_open` (a live «Откликнуться», so no response here) or why
+/// the page does not say.
+pub async fn look_hh_response(app: &AppHandle, vacancy_id: &str) -> Result<String, String> {
+    validate_vacancy(vacancy_id)?;
+    let Some(_running) = RunningGuard::take() else {
+        return Ok("apply_running".into());
+    };
+    let label = session_window_label("hh").ok_or("unsupported_platform")?;
+    let page = SessionWindowRequest {
+        platform: "hh".into(),
+        url: vacancy_url(vacancy_id),
+        layout: None,
+        session_key: None,
+        background: true,
+    };
+    read_fresh_session_page(app, &page).await?;
+    let window = app.get_webview(label).ok_or("session_window_missing")?;
+    if !on_hh(&window) {
+        return Ok("target_redirect_rejected".into());
+    }
+    let seen = wait_to_open(&window, vacancy_id).await;
+    let _ = append_connector_diagnostic(app, "hh-apply", "look", Some(&seen));
+    Ok(seen)
+}
+
 /// B708: `sent` when the open hh.ru window shows the response to this vacancy,
 /// `waiting` otherwise. Never navigates, reloads or clicks.
 pub async fn read_hh_apply_window(app: &AppHandle, vacancy_id: &str) -> Result<String, String> {

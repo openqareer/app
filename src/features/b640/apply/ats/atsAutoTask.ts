@@ -26,6 +26,9 @@ export interface SiteTaskSources {
   readonly saveForm: typeof saveAtsForm;
   readonly send: typeof sendSession;
   readonly submit: typeof desktop.submitAtsForm;
+  /** Ещё один взгляд на то же окно после нажатия; ничего не нажимает. */
+  readonly outcome: typeof desktop.readAtsOutcome;
+  readonly pause: (ms: number) => Promise<unknown>;
   readonly close: () => Promise<unknown>;
 }
 
@@ -35,8 +38,14 @@ const SOURCES: SiteTaskSources = {
   saveForm: saveAtsForm,
   send: sendSession,
   submit: desktop.submitAtsForm,
+  outcome: desktop.readAtsOutcome,
+  pause: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   close: desktop.closeAtsForm,
 };
+
+/** Позже форму работодателя проверить негде: окно ждёт благодарности или ошибки ещё две минуты. */
+const OUTCOME_POLL_MS = 5_000;
+export const OUTCOME_LOOKS = 24;
 
 /** Нажатие было, подтверждения нет: второй раз отклик сам не уходит. */
 const UNKNOWN: AutoApplyResult = { outcome: 'failed', failureCode: 'no_confirmation' };
@@ -64,13 +73,31 @@ const isUnpressed = ({ outcome, reason, pressedAtMs }: AtsReceipt): boolean =>
   (outcome === 'not_submitted' || outcome === 'captcha') &&
   reason !== 'already_submitted';
 
+/** Сайт промолчал сразу после нажатия: смотрим в то же окно, пока он не ответит. */
+async function waitForAnswer(
+  vacancyId: string,
+  receipt: AtsReceipt | null,
+  { outcome, pause }: SiteTaskSources,
+): Promise<AtsReceipt | null> {
+  if (receipt?.outcome !== 'unconfirmed' || receipt.pressedAtMs === null) return receipt;
+  for (let look = 0; look < OUTCOME_LOOKS; look += 1) {
+    await pause(OUTCOME_POLL_MS);
+    const seen = await outcome(vacancyId).catch(() => null);
+    if (!seen) return receipt;
+    // Ошибка, найденная позже, не доказывает, что отклик не ушёл: исход остаётся неизвестным.
+    if (seen.outcome === 'rejected') return receipt;
+    if (seen.outcome !== 'unconfirmed') return { ...seen, pressedAtMs: receipt.pressedAtMs };
+  }
+  return receipt;
+}
+
 /**
  * Без нажатия кандидата форма уходит только простая, в одну страницу. Обязательную галочку об
  * обработке данных ставит поручение кандидата, и запись о ней есть до нажатия.
  */
 function guarded(
   seen: Seen,
-  submit: SiteTaskSources['submit'],
+  sources: SiteTaskSources,
   maySend: () => Promise<boolean>,
 ): AtsRunDeps {
   const { journal } = ATS_DEPS;
@@ -107,7 +134,7 @@ function guarded(
         await allowed();
         // Ответ потерян или команда упала — нажатие могло быть.
         seen.pressed = true;
-        const receipt = await submit(...request);
+        const receipt = await waitForAnswer(request[0], await sources.submit(...request), sources);
         seen.pressed = !receipt || !isUnpressed(receipt);
         return receipt;
       },
@@ -120,6 +147,8 @@ const manualResult = ({ reason, consent }: AtsManual): AutoApplyResult =>
 
 /** `null` — шаги прервались: что случилось до этого, видно по `seen`. */
 function resultOf(result: AtsRunResult | null, seen: Seen): AutoApplyResult {
+  // Та же форма вернулась с ошибкой в заполненных полях: сайт отклик не принял.
+  if (result?.kind === 'refused') return notSent('form_rejected');
   if (seen.pressed) return result?.kind === 'sent' ? { outcome: 'sent' } : UNKNOWN;
   if (seen.refused) return notSent('not_started');
   if (result?.kind === 'ask') return notSent('questionnaire_required');
@@ -167,7 +196,7 @@ async function fillAndSend(
       draft: contactDraft(opened),
       automatic: true as const,
     };
-    const result = await sources.send(opened, input, guarded(seen, sources.submit, maySend));
+    const result = await sources.send(opened, input, guarded(seen, sources, maySend));
     // Код из письма или проверка: окно ждёт кандидата на его отклике.
     if (result.kind === 'code' || result.kind === 'captcha') keepForCandidate();
     return resultOf(result, seen);

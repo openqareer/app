@@ -12,10 +12,13 @@ import { UNKNOWN_VACANCY_TITLE, type ApplyHead } from '../model/applyModel';
 import { showHhCaptcha, showHhResponse } from './hhDesktop';
 import { HhResumeEdits } from './HhResumeEdits';
 import { HhResumeSheet } from './HhResumeSheet';
+import { AutoUnconfirmed } from '../ats/AtsAgain';
 import { useHhResumeEdits } from './useHhResumeEdits';
 import { elapsedLabel, QUESTION_TEXT, uniqueResumeTitle, type HhSendQuestion } from './hhSendModel';
 import { useHhApply, type HhApplyControls, type HhApplyInput } from './useHhApply';
 import { WithHhResumes } from './sharedHhResumes';
+import { useHhVpnBlocked } from '../../../connections/hhVpn';
+import { HhVpnLine } from './HhVpnLine';
 import type { HhResumesState } from './useHhResumes';
 import { useStateCopy } from '../wide/useStateCopy';
 
@@ -193,6 +196,7 @@ function Outcome({ apply, resumes, responsePath, props, tick }: OutcomeProps) {
     );
     return <StatusLine state="err" text={t('Не отправлен · нужен вход в hh.ru')} action={signIn} className="ap-signin" />;
   }
+  if (state.kind === 'unconfirmed') return <AutoUnconfirmed host="hh.ru" onAgain={apply.again} />;
   if (state.kind === 'form') {
     return <FormNeeded answersText={props.form?.answersText ?? ''} />;
   }
@@ -335,10 +339,13 @@ function HhSend({ props, resumes }: { readonly props: HhSendStepProps; readonly 
   const apply = useStepApply(props, resumes);
   const tick = useTick(apply);
   const mobile = useStateCopy();
+  const vpn = useHhVpnBlocked();
   const summary = hhConfirmLine(selected?.title, props.form?.answered ?? 0);
   // g06z: пока hh.ru просит вход, на 390 главной кнопки выше нет.
   const signingIn = mobile && apply.state.kind === 'signin';
   const sent = isSent(apply.state.kind);
+  // B868: пока hh.ru закрыт проверкой VPN, отправки нет, а причина стоит вместо прошлого исхода.
+  const held = vpn && !sent && apply.state.kind !== 'sending';
   const responsePath = buildNodePath('o01c', { responseId: props.applicationId });
   if (reviewing && editsLoading) return <StatusLine state="wait" text={t('Готовим правки')} />;
   if (reviewing && selected && edits.length > 0) {
@@ -352,8 +359,8 @@ function HhSend({ props, resumes }: { readonly props: HhSendStepProps; readonly 
       <Parts props={props} resumes={resumes} />
       {sent ? null : (
         <div className="actions">
-          {signingIn ? null : (
-            <Button variant="primary" icon="send" busy={apply.state.kind === 'sending'} disabled={!resumeId || resumes.loading} onClick={tick.submit}>
+          {signingIn || apply.state.kind === 'unconfirmed' ? null : (
+            <Button variant="primary" icon="send" busy={apply.state.kind === 'sending'} disabled={!resumeId || resumes.loading || held} onClick={tick.submit}>
               {t('Отправить отклик')}
             </Button>
           )}
@@ -363,7 +370,11 @@ function HhSend({ props, resumes }: { readonly props: HhSendStepProps; readonly 
           </a>
         </div>
       )}
-      <Outcome apply={apply} resumes={resumes} responsePath={responsePath} props={props} tick={tick} />
+      {held ? (
+        <HhVpnLine />
+      ) : (
+        <Outcome apply={apply} resumes={resumes} responsePath={responsePath} props={props} tick={tick} />
+      )}
       <ConfirmDialog apply={apply} title={props.head.title} summary={summary} />
       <SendSheet resumes={resumes} resumeId={resumeId} onReview={setReviewing} onResume={props.onResume} />
     </section>

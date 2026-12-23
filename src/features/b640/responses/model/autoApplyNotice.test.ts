@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { AutoApplyState } from '../../../../../shared/autoApply';
+import { hhVpnText } from '../../../connections/hhVpn';
 import { autoApplyNotice } from './autoApplyNotice';
 
-const CALM: AutoApplyState = { stop: null, waiting: null, unanswered: 0, waitingForApp: 0 };
+const CALM: AutoApplyState = { stop: null, unconfirmed: null, waiting: null, unanswered: 0, waitingForApp: 0 };
 const stop = (code: string, company: string | null = null): AutoApplyState => ({
   ...CALM,
   stop: { code, company, applicationId: company ? 'card-1' : null },
@@ -50,6 +51,16 @@ describe('B922: строка под «Автооткликами»', () => {
     }
   });
 
+  it.each([
+    ['hh', 'no_confirmation', 'Ромашка: hh.ru не подтвердил отклик, проверьте его на hh.ru'],
+    ['linkedin', 'no_confirmation', 'Ромашка: LinkedIn не подтвердил отклик, проверьте его в LinkedIn'],
+    ['hh', 'check_not_sent', 'Ромашка: отклик не отправлен'],
+    ['linkedin', 'check_not_sent', 'Ромашка: отклик не отправлен'],
+  ] as const)('%s, %s: один отклик, остальные идут дальше', (platform, code, text) => {
+    const unconfirmed = { taskId: 't1', code, platform, company: 'Ромашка', applicationId: 'card-1' };
+    expect(autoApplyNotice({ ...CALM, unconfirmed }, true)).toEqual({ kind: 'unconfirmed', taskId: 't1', applicationId: 'card-1', text });
+  });
+
   it('точно не ушёл — называет причину', () => {
     expect(autoApplyNotice(stop('questionnaire_required', 'Ромашка'), true)?.text).toBe(
       'Ромашка: работодатель просит ответить на вопросы, отклик не отправлен',
@@ -69,6 +80,12 @@ describe('B922: строка под «Автооткликами»', () => {
     const state = { ...CALM, stop: { code: 'linkedin_captcha', platform: 'linkedin' as const, company: null, applicationId: null } };
     expect(autoApplyNotice(state, true)).toEqual({
       kind: 'stop', action: 'linkedin_captcha', text: 'LinkedIn просит пройти проверку', applicationId: null, platform: 'linkedin',
+    });
+  });
+
+  it('hh.ru увидел VPN: тот же текст, что на других экранах, и «Повторить»', () => {
+    expect(autoApplyNotice(stop('hh_vpn_check'), true)).toEqual({
+      kind: 'stop', action: 'hh_vpn', text: hhVpnText(), applicationId: null,
     });
   });
 
@@ -115,7 +132,7 @@ describe('B922: строка под «Автооткликами»', () => {
       applicationId: 'card-2',
       text: 'Василёк: письмо ждёт вашего одобрения, всего писем: 2',
     });
-    expect(autoApplyNotice({ ...all, stop: null, waiting: null }, true)?.kind).toBe('pause_offer');
+    expect(autoApplyNotice({ ...all, stop: null, unconfirmed: null, waiting: null }, true)?.kind).toBe('pause_offer');
   });
 
   it('пауза предлагается с 30 без ответа, после «Оставить» — ещё через 30, после ответа — заново', () => {

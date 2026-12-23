@@ -852,3 +852,46 @@ describe('B787: черновики hh.ru не предлагаются для о
     expect(publishedResumes([published, draft])).toEqual([published]);
   });
 });
+
+describe('B868: окно hh.ru показывает проверку VPN', () => {
+  it('опрос называет причину и ничего не читает: проверку не повторяем сами', async () => {
+    const readSessionPage = vi.fn();
+    const poller = createHhSessionPoller({
+      inspectCurrentPage: async () => ({
+        ready: true,
+        url: 'https://hh.ru/vpncheeck?backurl=%2Fapplicant',
+        signedInApplicant: false,
+        login: false,
+        otp: false,
+        captcha: false,
+      }),
+      readSessionPage,
+    });
+    await expect(poller.poll()).rejects.toThrow('hh_vpn_check');
+    expect(readSessionPage).not.toHaveBeenCalled();
+  });
+});
+
+describe('B868: проверка VPN на странице единственного резюме', () => {
+  it('опрос называет причину, а не молчит без резюме', async () => {
+    const poller = createHhSessionPoller({
+      inspectCurrentPage: async () => ({
+        ready: true,
+        url: 'https://hh.ru/applicant/resumes',
+        signedInApplicant: true,
+        login: false,
+        otp: false,
+        captcha: false,
+      }),
+      readSessionPage: async (url) => {
+        if (url.includes('/resume/')) throw 'hh_vpn_check';
+        return {
+          ok: true,
+          url: 'https://hh.ru/applicant/resumes',
+          body: '<a href="/resume/resume-one" data-qa="resume-title">Product Director</a>',
+        };
+      },
+    });
+    await expect(poller.poll()).rejects.toThrow('hh_vpn_check');
+  });
+});

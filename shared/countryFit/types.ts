@@ -21,6 +21,8 @@ export interface CandidateAmount {
 interface SourcedRequirement {
   readonly source: TaxDataSource;
   readonly explanation: string;
+  /** Текст без сведений о россиянах: для читателя языковой страницы с другим гражданством. */
+  readonly explanationForAll?: string;
 }
 
 export type MobilityRequirement =
@@ -43,9 +45,16 @@ export type MobilityRequirement =
   | ({ readonly kind: 'meets_language_requirements' } & SourcedRequirement)
   | ({ readonly kind: 'bachelor_degree' } & SourcedRequirement)
   | ({ readonly kind: 'job_seeker_category' } & SourcedRequirement)
-  | ({ readonly kind: 'recent_top_university_graduate'; readonly amount: number } & SourcedRequirement)
+  | ({
+      readonly kind: 'recent_top_university_graduate';
+      readonly amount: number;
+    } & SourcedRequirement)
   | ({ readonly kind: 'financial_guarantee' } & SourcedRequirement)
-  | ({ readonly kind: 'minimum_annual_salary'; readonly amount: number; readonly currency: string } & SourcedRequirement)
+  | ({
+      readonly kind: 'minimum_annual_salary';
+      readonly amount: number;
+      readonly currency: string;
+    } & SourcedRequirement)
   | ({
       readonly kind: 'minimum_offer_salary';
       readonly amount: number;
@@ -53,9 +62,17 @@ export type MobilityRequirement =
       /** The pay period the official threshold is stated for. */
       readonly per: 'month' | 'quarter';
     } & SourcedRequirement)
-  | ({ readonly kind: 'minimum_savings'; readonly amount: number; readonly currency: string } & SourcedRequirement)
+  | ({
+      readonly kind: 'minimum_savings';
+      readonly amount: number;
+      readonly currency: string;
+    } & SourcedRequirement)
   | ({ readonly kind: 'minimum_job_seeker_points'; readonly amount: number } & SourcedRequirement)
-  | ({ readonly kind: 'minimum_monthly_funds'; readonly amount: number; readonly currency: string } & SourcedRequirement)
+  | ({
+      readonly kind: 'minimum_monthly_funds';
+      readonly amount: number;
+      readonly currency: string;
+    } & SourcedRequirement)
   | ({
       readonly kind: 'minimum_remote_income';
       readonly amount: number;
@@ -66,7 +83,11 @@ export type MobilityRequirement =
     } & SourcedRequirement)
   | ({ readonly kind: 'foreign_remote_employment' } & SourcedRequirement)
   | ({ readonly kind: 'private_health_insurance' } & SourcedRequirement)
-  | ({ readonly kind: 'minimum_experience_years'; readonly amount: number; readonly withinYears?: number } & SourcedRequirement)
+  | ({
+      readonly kind: 'minimum_experience_years';
+      readonly amount: number;
+      readonly withinYears?: number;
+    } & SourcedRequirement)
   | {
       readonly kind: 'visa_free_stay';
       /** Only citizenships checked on the official list; others stay unknown, never rejected. */

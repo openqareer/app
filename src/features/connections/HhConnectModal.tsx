@@ -27,6 +27,8 @@ import {
   startConnectorSession,
 } from './connectorSessionStart';
 import { workAreaLayout } from './connectorLayout';
+import { isHhVpnCheck } from '../../../shared/hhVpnCheck';
+import { hhStartLabel, hhVpnText, noteHhFailure } from './hhVpn';
 import { sessionUnreadableNotice } from './sessionWaitingStage';
 import {
   createHhSessionImportFlow,
@@ -303,7 +305,10 @@ export function HhConnectModal({
    */
   async function handlePollFailure(failure: unknown): Promise<void> {
     const explained = sessionCheckFailure('hh', failure);
-    if (!signedIn.current) {
+    // B868: проверку VPN сами не повторяем: опрос стоит, пока человек не нажмёт «Повторить».
+    const vpn = isHhVpnCheck(failure);
+    if (vpn) noteHhFailure(failure);
+    if (!vpn && !signedIn.current) {
       if (explained.step === 'idle') {
         setWaiting(undefined);
         setStep('idle');
@@ -329,9 +334,11 @@ export function HhConnectModal({
     // the sentence behind the dialog that was still on screen, and left it
     // there through the next, successful attempt (owner report, 2026-08-26).
     setError(
-      t(
-        'Вход в hh.ru выполнен, но список резюме прочитать не удалось. Откройте окно входа ещё раз или загрузите PDF-резюме.',
-      ),
+      vpn
+        ? hhVpnText()
+        : t(
+            'Вход в hh.ru выполнен, но список резюме прочитать не удалось. Откройте окно входа ещё раз или загрузите PDF-резюме.',
+          ),
     );
   }
 
@@ -504,7 +511,7 @@ export function HhConnectModal({
             onClick={() => void startSession()}
           >
             <ArrowSquareOut size={18} weight="bold" />
-            <span>{error ? t('Подключить снова') : t('Открыть окно входа в hh.ru')}</span>
+            <span>{hhStartLabel(error)}</span>
           </button>
         ) : null}
 

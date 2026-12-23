@@ -1,4 +1,6 @@
 import type {
+  AutoApplyCheckResult,
+  AutoApplyCheckTask,
   AutoApplyPlatform,
   AutoApplyReport,
   AutoApplyResult,
@@ -11,7 +13,13 @@ import { HH_APPLY_OUTCOMES } from '../../../../../shared/hhCandidateSession';
 import { invokeDesktopCommand, isTauriEnvironment } from '../../../../services/desktop/desktopBridge';
 import { CoachApiError } from '../../../coach/apiClient';
 import { logConnectorDiagnostic } from '../../../connections/connectorSession';
-import { claimAutoApply, mayAutoApply, sendAutoApplyResult } from '../data/autoApplyApi';
+import {
+  claimAutoApply,
+  claimAutoCheck,
+  mayAutoApply,
+  sendAutoApplyResult,
+  sendAutoCheck,
+} from '../data/autoApplyApi';
 import type { HhAutoReport } from './hhAutoApplyTask';
 import { withHhWindow } from './hhWindowTurn';
 
@@ -41,6 +49,8 @@ export interface HhAutoApplyDriver {
   send(task: HhAutoApplyTask, maySend: () => Promise<boolean>): Promise<HhAutoReport>;
   sendLinkedin(task: LinkedinAutoApplyTask, maySend: () => Promise<boolean>): Promise<AutoApplyResult>;
   sendSite(task: SiteAutoApplyTask, maySend: () => Promise<boolean>): Promise<AutoApplyResult>;
+  /** Есть ли отклик на площадке: только чтение. */
+  check(task: AutoApplyCheckTask): Promise<AutoApplyCheckResult>;
 }
 
 const windowDriver: HhAutoApplyDriver = {
@@ -59,6 +69,10 @@ const windowDriver: HhAutoApplyDriver = {
   async sendSite(task, maySend) {
     const { sendSiteTask } = await import('../ats/atsAutoTask');
     return sendSiteTask(task, maySend);
+  },
+  async check(task) {
+    const { checkAutoApply } = await import('../autoApplyCheck');
+    return checkAutoApply(task);
   },
 };
 
@@ -137,11 +151,22 @@ function untilNext(nextCheckAt: string | null): number {
   return Number.isFinite(wait) ? Math.min(Math.max(wait, AUTO_APPLY_STEP_MS), AUTO_APPLY_IDLE_MS) : AUTO_APPLY_IDLE_MS;
 }
 
+/** Отправлять сейчас нечего: проверяем неясный отклик, если сервер говорит, что пора. */
+async function checkNext(driver: HhAutoApplyDriver): Promise<boolean> {
+  const check = await claimAutoCheck();
+  if (!check) return false;
+  const result = await driver.check(check).catch((): AutoApplyCheckResult => ({ seen: 'unclear', failureCode: 'look_failed' }));
+  logConnectorDiagnostic(`${check.platform}-auto-check`, result.seen, result.failureCode ?? 'ok');
+  // Ответ не дошёл: сервер эту попытку уже посчитал и спросит снова.
+  await sendAutoCheck(check.taskId, { ...result, checkId: check.checkId });
+  return true;
+}
+
 async function sendNext(driver: HhAutoApplyDriver): Promise<number> {
   // Задание берётся, только когда окно уже наше: взятое не ждёт в очереди к окну.
   if (!(await driver.free())) return AUTO_APPLY_STEP_MS;
   const { task, claimId, nextCheckAt } = await claimAutoApply(PLATFORMS);
-  if (!task) return untilNext(nextCheckAt);
+  if (!task) return (await checkNext(driver)) ? AUTO_APPLY_STEP_MS : untilNext(nextCheckAt);
   const result = await sendTask(driver, task, claimId);
   const stored = { taskId: task.taskId, result: claimId ? { ...result, claimId } : result };
   writeStored(stored);

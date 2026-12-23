@@ -8,7 +8,13 @@ import { Link } from '../shell/Link';
 import { keepUnits } from '../kit/keepUnits';
 import { FactCard } from './FactCard';
 import { PackageCard } from './PackageCard';
-import { placePackages } from './packageModel';
+import {
+  draftOf,
+  placePackages,
+  withDraft,
+  type PackageDecisions,
+  type PackageDraft,
+} from './packageModel';
 import {
   dayMarks,
   factsByMessage,
@@ -132,12 +138,14 @@ interface FeedItemProps extends Omit<FeedProps, 'resumeReason'> {
   readonly message: DialogState['messages'][number];
   readonly day?: string;
   readonly pack?: ProfilePackageView;
+  readonly decisions: PackageDecisions;
+  readonly onDraft: (pack: ProfilePackageView, draft: PackageDraft) => void;
   /** Вопрос о сроке из пакета: строка этого же ответа. */
   readonly question?: string;
 }
 
 /** Реплика и всё, что стоит под ней: пакет правок, карточки фактов, правка резюме. */
-function FeedItem({ message, day, pack, question, ...feed }: FeedItemProps) {
+function FeedItem({ message, day, pack, decisions, onDraft, question, ...feed }: FeedItemProps) {
   const { dialog, placed, onDecide, resumeFactId } = feed;
   const extra = dialog.replies.find((item) => item.messageId === message.id);
   return (
@@ -153,7 +161,15 @@ function FeedItem({ message, day, pack, question, ...feed }: FeedItemProps) {
         }
       />
       {extra?.corrections?.length ? <FactCorrectionList proposals={extra.corrections} /> : null}
-      {pack ? <PackageCard key={pack.id} item={pack} onAct={dialog.decidePackage} /> : null}
+      {pack ? (
+        <PackageCard
+          key={pack.id}
+          item={pack}
+          onAct={dialog.decidePackage}
+          draft={draftOf(pack, decisions)}
+          onDraft={(draft) => onDraft(pack, draft)}
+        />
+      ) : null}
       {placed.get(message.id)?.map((fact) => (
         <FactCard key={fact.id} fact={fact} onDecide={onDecide} />
       ))}
@@ -169,6 +185,8 @@ function Feed({ resumeReason, ...feed }: FeedProps) {
     () => placePackages(dialog.messages, dialog.packages),
     [dialog.messages, dialog.packages],
   );
+  // Решения живут дольше карточки: новый рассказ собирает её заново вместе с прежней.
+  const [decisions, setDecisions] = useState<PackageDecisions>(new Map());
   const chat = useRef<HTMLDivElement>(null);
   const lastId = dialog.messages[dialog.messages.length - 1]?.id;
   useEffect(() => {
@@ -188,6 +206,8 @@ function Feed({ resumeReason, ...feed }: FeedProps) {
           message={message}
           day={days.get(message.id)}
           pack={after.get(message.id)}
+          decisions={decisions}
+          onDraft={(pack, draft) => setDecisions((current) => withDraft(pack, draft, current))}
           question={questions.get(message.id)}
         />
       ))}
