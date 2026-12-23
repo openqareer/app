@@ -16,6 +16,7 @@ import {
   peopleReferencedIds,
 } from './expiredPurgeReferences';
 import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
+import { FEED_RELISTED_TABLE } from './feedRelisting';
 import { dropTextCheckMarks } from './textCheckMarks';
 
 export const EXPIRED_PURGE_AGE_DAYS = 7;
@@ -141,6 +142,7 @@ function statements(database: DatabaseSync) {
       'DELETE FROM vacancy_company WHERE vacancy_id = ?',
       'DELETE FROM vacancy_cluster_input WHERE id = ?',
       'DELETE FROM vacancy_match_row WHERE id = ?',
+      'DELETE FROM vacancy_pool_relisted WHERE id = ?',
       'DELETE FROM vacancy_pool_index WHERE id = ?',
       'DELETE FROM vacancy_pool WHERE id = ?',
     ]
@@ -271,7 +273,7 @@ export function createExpiredPurge(
   },
 ): ExpiredPurge {
   const { mode, now = Date.now, windowRows = WINDOW_ROWS } = options;
-  database.exec(VACANCY_POOL_GONE_TABLE);
+  database.exec(VACANCY_POOL_GONE_TABLE + FEED_RELISTED_TABLE);
   const cursor = createPassCursor(database, {
     name: `expired-purge-${mode}`,
     // 2: в итоге прохода появились оставленные из-за показа после снятия.
