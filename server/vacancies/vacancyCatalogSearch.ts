@@ -5,6 +5,7 @@
  * identity of that array, which the engine refreshes with maintenance.
  */
 import { REMOTE_SLUG } from './catalogLanguageRegions';
+import { russianRoleLabel } from './catalogRoleNamesRu';
 import type { CatalogListingSummary } from './vacancyCatalogFacets';
 
 /** [slug, label, count]; a role also carries its biggest city's slug. */
@@ -16,30 +17,6 @@ export interface CatalogSearchIndex {
 }
 
 const MAX_ROLES = 1500;
-const CYRILLIC = /[А-ЯЁа-яё]/u;
-
-/** Russian names for the most common roles that sources publish only in English. */
-const RU_ROLE: Readonly<Record<string, string>> = {
-  accountant: 'Бухгалтер',
-  'chief-accountant': 'Главный бухгалтер',
-  'sales-manager': 'Менеджер по продажам',
-  'project-manager': 'Менеджер проектов',
-  'product-manager': 'Менеджер продукта',
-  'marketing-manager': 'Менеджер по маркетингу',
-  'hr-manager': 'HR-менеджер',
-  lawyer: 'Юрист',
-  designer: 'Дизайнер',
-  'data-analyst': 'Аналитик данных',
-  'business-analyst': 'Бизнес-аналитик',
-  'system-administrator': 'Системный администратор',
-  translator: 'Переводчик',
-  'customer-support': 'Специалист поддержки',
-};
-
-/** Role name as shown to a Russian reader; the published label when it is already Russian. */
-export function russianRoleLabel(slug: string, label: string): string {
-  return CYRILLIC.test(label) ? label : (RU_ROLE[slug] ?? label);
-}
 
 interface Role {
   readonly label: string;

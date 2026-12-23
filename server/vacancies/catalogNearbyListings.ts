@@ -3,6 +3,7 @@
  * has a vacancy: it carries a short note and these links instead of a 410.
  */
 import { listingPath } from '../../shared/vacancyCatalogRoutes';
+import { shownListing } from './catalogRoleNamesRu';
 import {
   preferredRoleTitle,
   roleLabelFromTitle,
@@ -20,7 +21,8 @@ const NEARBY_LIMIT = 6;
 const PER_GROUP = 3;
 
 function nearbyLabel(listing: CatalogListingSummary): string {
-  return listing.roleLabel ? `${listing.roleLabel}, ${listing.placeLabel}` : listing.placeLabel;
+  const { roleLabel, placeLabel } = shownListing(listing);
+  return roleLabel ? `${roleLabel}, ${placeLabel}` : placeLabel;
 }
 
 /**
