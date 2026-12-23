@@ -33,7 +33,10 @@ function outline(page: Element) {
       block: section.className,
       headings: section.querySelectorAll('h1, h2, h3').length,
       fields: section.querySelectorAll('input, select, textarea').length,
-      buttons: section.querySelectorAll('button:not(.ps-fold-more)').length,
+      // Исключение: кнопки стран. На других языках стран семнадцать, по-русски тринадцать.
+      buttons: [...section.querySelectorAll('button:not(.ps-fold-more)')].filter(
+        (button) => !button.closest('[aria-labelledby="sc-cc"], [aria-labelledby="sc-cc2"]'),
+      ).length,
       questions: section.querySelectorAll('details.sc-q').length,
       tables: section.querySelectorAll('table').length,
     }));
@@ -115,23 +118,36 @@ describe('B919: калькулятор на языках сайта', () => {
   });
 
   it('страна расчёта берётся по языку', () => {
-    expect(calcHome('ru')).toBe('RU');
-    expect(calcHome('de')).toBe('DE');
-    expect(calcHome('en')).toBe('GB');
+    expect(
+      (['ru', 'en', 'de', 'es', 'pt-br', 'fr'] as const).map((code) => calcHome(code)),
+    ).toEqual(['RU', 'US', 'DE', 'ES', 'BR', 'FR']);
   });
 
-  it('открыты только языки, для страны которых есть расчёт', () => {
-    const open = SITE_LANGUAGES.filter((language) =>
-      language.translatedPaths.includes('/tools/salary-calculator'),
+  it('калькулятор открыт на всех языках сайта', () => {
+    const closed = SITE_LANGUAGES.filter(
+      (language) => !language.translatedPaths.includes('/tools/salary-calculator'),
     ).map((language) => language.code);
-    expect(open).toEqual(['ru', 'en', 'de']);
+    expect(closed).toEqual([]);
   });
 
-  it('шкала ставок и пример в вопросах считаются по данным налогов', () => {
-    expect(calcHomeScale('DE').bands).toHaveLength(5);
-    expect(calcHomeScale('GB').bands).toHaveLength(4);
-    expect(calcHomeScale('GB').source.url).toContain('gov.uk');
-    expect(calcHomeFaq('DE')).toHaveLength(6);
-    expect(calcHomeFaq('GB')).toHaveLength(6);
+  it('на русской странице прежние тринадцать стран, на других страна языка первой', () => {
+    expect(calcCountries('RU').map((c) => c.code)).toEqual(
+      expect.not.arrayContaining(['US', 'ES', 'BR', 'FR']),
+    );
+    expect(calcCountries('RU')).toHaveLength(13);
+    for (const home of ['US', 'DE', 'ES', 'BR', 'FR'] as const) {
+      const codes = calcCountries(home).map((c) => c.code);
+      expect(codes[0]).toBe(home);
+      expect(new Set(codes).size).toBe(17);
+    }
+  });
+
+  it('шкала ставок и вопросы есть у каждой страны языка', () => {
+    const bands = (['US', 'DE', 'ES', 'BR', 'FR'] as const).map((home) => {
+      expect(calcHomeFaq(home)).toHaveLength(6);
+      expect(calcHomeScale(home).source.url).toMatch(/^https:\/\//u);
+      return calcHomeScale(home).bands.length;
+    });
+    expect(bands).toEqual([7, 5, 6, 5, 5]);
   });
 });

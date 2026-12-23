@@ -1,4 +1,4 @@
-import { getCountryTaxData } from '../taxData';
+import { getCountryTaxData, getPayrollTaxData } from '../taxData';
 import {
   calculateGermanIncomeTax,
   germanSolidaritySurcharge,
@@ -10,9 +10,18 @@ import {
   waveOneAssumptions,
   waveOneTaxBase,
 } from './waveOnePayroll';
+import {
+  brazilTableTax,
+  isWesternCountry,
+  westernAssumptions,
+  westernAssumptionSummary,
+  westernTaxBase,
+  westernTaxDue,
+} from './westernPayroll';
 import type {
   ContributionRule,
   CountryCode,
+  CountryTaxData,
   SourcedMonthlyCost,
   TaxBand,
   TaxDataSource,
@@ -98,10 +107,12 @@ function calculateBracketTax(income: number, bands: readonly TaxBand[]): number 
 }
 
 function calculateTaxAmount(countryCode: CountryCode, taxableIncome: number): number {
-  const rule = getCountryTaxData(countryCode).incomeTax;
+  const rule = getPayrollTaxData(countryCode).incomeTax;
   switch (rule.kind) {
     case 'germany-2026':
       return calculateGermanIncomeTax(taxableIncome);
+    case 'brazil-irrf-2026':
+      return roundToCents(brazilTableTax(taxableIncome / 12) * 12);
     case 'brackets':
       return calculateBracketTax(taxableIncome, rule.bands);
     case 'brackets-minus-exempt-base':
@@ -118,12 +129,8 @@ function calculateTaxAmount(countryCode: CountryCode, taxableIncome: number): nu
   }
 }
 
-export function calculateAnnualIncomeTax(
-  countryCode: string,
-  taxableIncome: number,
-): IncomeTaxResult {
+function incomeTaxResult(data: CountryTaxData, taxableIncome: number): IncomeTaxResult {
   validateAmount(taxableIncome);
-  const data = getCountryTaxData(countryCode);
   return {
     countryCode: data.code,
     currency: data.currency,
@@ -134,7 +141,16 @@ export function calculateAnnualIncomeTax(
   };
 }
 
+export function calculateAnnualIncomeTax(
+  countryCode: string,
+  taxableIncome: number,
+): IncomeTaxResult {
+  return incomeTaxResult(getCountryTaxData(countryCode), taxableIncome);
+}
+
 function contributionBase(grossAnnualIncome: number, rule: ContributionRule): number {
+  if (rule.monthlyThreshold !== undefined && grossAnnualIncome / 12 <= rule.monthlyThreshold)
+    return 0;
   if (
     rule.monthlyCap !== undefined ||
     rule.monthlyFloor !== undefined ||
@@ -181,6 +197,8 @@ function defaultTaxableIncome(
   if (countryCode === 'CY') return cyprusTaxBase(grossAnnualIncome, contributions);
   if (isWaveOneCountry(countryCode))
     return waveOneTaxBase(countryCode, grossAnnualIncome, contributions.total);
+  if (isWesternCountry(countryCode))
+    return westernTaxBase(countryCode, grossAnnualIncome, contributions.total);
   return grossAnnualIncome;
 }
 
@@ -198,7 +216,7 @@ function collectEmployeeContributions(
   grossAnnualIncome: number,
   options: PayrollOptions,
 ) {
-  const data = getCountryTaxData(countryCode);
+  const data = getPayrollTaxData(countryCode);
   const items = data.employeeContributions
     .filter(({ eligibility }) => isContributionApplicable(eligibility, options))
     .map((rule) => ({
@@ -217,6 +235,7 @@ function assumptionsFor(countryCode: CountryCode, options: PayrollOptions): stri
     'Расчёт относится к налоговому году 2026 и использует годовую зарплату, равномерно выплачиваемую 12 месяцев.',
   ];
   if (isWaveOneCountry(countryCode)) return waveOneAssumptions(countryCode);
+  if (isWesternCountry(countryCode)) return westernAssumptions(countryCode);
   switch (countryCode) {
     case 'DE':
       return [
@@ -261,6 +280,7 @@ function assumptionsFor(countryCode: CountryCode, options: PayrollOptions): stri
 
 function assumptionSummaryFor(countryCode: CountryCode, options: PayrollOptions): string {
   if (isWaveOneCountry(countryCode)) return waveOneAssumptionSummary(countryCode);
+  if (isWesternCountry(countryCode)) return westernAssumptionSummary(countryCode);
   switch (countryCode) {
     case 'DE':
       return `I налоговый класс, без церковного налога, государственная медстраховка со средней надбавкой 2,9%, ${germanyChildless(options) ? 'без детей' : 'есть дети'}`;
@@ -279,14 +299,24 @@ function assumptionSummaryFor(countryCode: CountryCode, options: PayrollOptions)
   }
 }
 
+/** Расчёт для «Переезда» и кабинета: только supportedCountryCodes, остальное — ошибка. */
 export function calculateAnnualPayroll(
+  countryCode: string,
+  grossAnnualIncome: number,
+  options: PayrollOptions = {},
+): PayrollResult {
+  return calculateSalaryPayroll(getCountryTaxData(countryCode).code, grossAnnualIncome, options);
+}
+
+/** Расчёт для калькулятора зарплаты: те же страны и западные. */
+export function calculateSalaryPayroll(
   countryCode: string,
   grossAnnualIncome: number,
   options: PayrollOptions = {},
 ): PayrollResult {
   validateAmount(grossAnnualIncome);
   if (options.taxableIncome !== undefined) validateAmount(options.taxableIncome);
-  const data = getCountryTaxData(countryCode);
+  const data = getPayrollTaxData(countryCode);
   if (data.code === 'AE' && options.uaeNational === true) {
     throw new Error('Расчёт пенсионных взносов граждан ОАЭ не поддерживается');
   }
@@ -295,7 +325,10 @@ export function calculateAnnualPayroll(
   const taxableAnnualIncome =
     options.taxableIncome ??
     defaultTaxableIncome(data.code, grossAnnualIncome, options, employeeContributions);
-  const incomeTax = calculateAnnualIncomeTax(data.code, taxableAnnualIncome);
+  const assessed = incomeTaxResult(data, taxableAnnualIncome);
+  const incomeTax = isWesternCountry(data.code)
+    ? { ...assessed, amount: westernTaxDue(data.code, grossAnnualIncome, assessed.amount) }
+    : assessed;
   const solidaritySurcharge =
     data.code === 'DE'
       ? germanSolidaritySurcharge(incomeTax.amount)

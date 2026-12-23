@@ -2,6 +2,7 @@ import { t } from '../i18n/t';
 import { numbeoTerms } from './costOfLiving';
 import type { CountryCode, CountryTaxData, TaxDataSource } from './types';
 import { waveOneTaxData } from './waveOneTaxData';
+import { westernTaxData } from './westernTaxData';
 
 const retrievedAt = '2026-10-10';
 
@@ -267,20 +268,35 @@ const countryData = {
     },
   },
   ...waveOneTaxData,
-} as const satisfies Record<CountryCode, CountryTaxData>;
+} as const satisfies Record<Exclude<CountryCode, keyof typeof westernTaxData>, CountryTaxData>;
 
+/** Страны «Переезда» и кабинета. Калькулятор зарплаты считает ещё западные — см. getPayrollTaxData. */
 export const supportedCountryCodes = Object.keys(countryData) as CountryCode[];
 
+/** Все страны с расчётом зарплаты, включая те, что есть только в калькуляторе. */
+export const payrollCountryCodes: readonly CountryCode[] = [
+  ...supportedCountryCodes,
+  ...(Object.keys(westernTaxData) as CountryCode[]),
+];
+
 export function getCountryTaxData(countryCode: string): CountryTaxData {
-  const data = countryData[countryCode as CountryCode];
+  const data = countryData[countryCode as keyof typeof countryData];
   if (!data) throw new Error('Страна не поддерживается');
   return data;
+}
+
+/** Шкала для расчёта зарплаты: страны «Переезда» и те, что считает только калькулятор. */
+export function getPayrollTaxData(countryCode: string): CountryTaxData {
+  return (
+    westernTaxData[countryCode as keyof typeof westernTaxData] ?? getCountryTaxData(countryCode)
+  );
 }
 
 /** Every official source behind a country's payroll: tax, contributions and separately published ceilings. */
 export function payrollSources(data: CountryTaxData): TaxDataSource[] {
   const all = [
     data.incomeTax.source,
+    ...(data.additionalSources ?? []),
     ...(data.incomeTaxSurtax ? [data.incomeTaxSurtax.source] : []),
     ...data.employeeContributions.flatMap((item) =>
       item.capSource ? [item.source, item.capSource] : [item.source],

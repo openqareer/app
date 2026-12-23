@@ -1,11 +1,11 @@
 /**
  * B569: the public take-home calculator (`/tools/salary-calculator`). Every
- * figure comes from `calculateAnnualPayroll`; the page owns only the choice
+ * figure comes from `calculateSalaryPayroll`; the page owns only the choice
  * of countries, defaults, month-by-month Russian withholding and formatting.
  */
 import { interfaceLocale, t } from './i18n/t';
-import { calculateAnnualPayroll } from './taxCalculators';
-import { getCountryTaxData, payrollSources } from './taxData';
+import { calculateSalaryPayroll } from './taxCalculators';
+import { getPayrollTaxData, payrollSources } from './taxData';
 import type { CountryCode, TaxDataSource } from './taxData/types';
 
 export type CalcCountry = CountryCode;
@@ -195,6 +195,66 @@ export const CALC_COUNTRIES: readonly CalcCountryInfo[] = [
   },
 ];
 
+/** B919: страны, которых на русской странице нет: они появляются на переведённых. */
+export const EXTRA_CALC_COUNTRIES: readonly CalcCountryInfo[] = [
+  {
+    code: 'US',
+    get label() {
+      return t('США');
+    },
+    currency: 'USD',
+    symbol: '$',
+    defaultGross: 8000,
+    primary: false,
+    get note() {
+      return t(
+        'Только федеральный налог и FICA, налог штата не учтён. Одинокий работник, стандартный вычет.',
+      );
+    },
+  },
+  {
+    code: 'ES',
+    get label() {
+      return t('Испания');
+    },
+    currency: 'EUR',
+    symbol: '€',
+    defaultGross: 3000,
+    primary: false,
+    get note() {
+      return t(
+        'Постоянный договор, без детей, 12 выплат в год; региональная часть налога взята по одной условной шкале.',
+      );
+    },
+  },
+  {
+    code: 'BR',
+    get label() {
+      return t('Бразилия');
+    },
+    currency: 'BRL',
+    symbol: 'R$',
+    defaultGross: 8000,
+    primary: false,
+    get note() {
+      return t('Трудовой договор (CLT), без иждивенцев и тринадцатой зарплаты.');
+    },
+  },
+  {
+    code: 'FR',
+    get label() {
+      return t('Франция');
+    },
+    currency: 'EUR',
+    symbol: '€',
+    defaultGross: 3500,
+    primary: false,
+    get note() {
+      return t('Без статуса cadre и дополнительной медстраховки, один налоговый пай.');
+    },
+  },
+];
+
 const NBSP = '\u00a0';
 export const CALC_PATH = '/tools/salary-calculator';
 
@@ -214,7 +274,8 @@ export function primaryCountries(home: CalcCountry): readonly CalcCountryInfo[] 
 export function calcCountries(home: CalcCountry): readonly CalcCountryInfo[] {
   if (home === 'RU') return CALC_COUNTRIES;
   const first = primaryCountries(home);
-  return [...first, ...CALC_COUNTRIES.filter((country) => !first.includes(country))];
+  const all = [...CALC_COUNTRIES, ...EXTRA_CALC_COUNTRIES];
+  return [...first, ...all.filter((country) => !first.includes(country))];
 }
 export const RU_HIGH_RATE_FROM = 2_400_000;
 function monthNames(): readonly string[] {
@@ -235,7 +296,10 @@ function monthNames(): readonly string[] {
 }
 
 export function calcCountry(code: string): CalcCountryInfo | undefined {
-  return CALC_COUNTRIES.find((country) => country.code === code);
+  return (
+    CALC_COUNTRIES.find((country) => country.code === code) ??
+    EXTRA_CALC_COUNTRIES.find((country) => country.code === code)
+  );
 }
 
 /** Русская запись — «300 000 ₽»; на других языках денежная запись языка страницы. */
@@ -264,7 +328,7 @@ export function formatCalcPercent(percent: number, russianSpace: string = NBSP):
 }
 
 function payroll(code: CalcCountry, annualGross: number) {
-  return calculateAnnualPayroll(code, annualGross, {
+  return calculateSalaryPayroll(code, annualGross, {
     germanyChildless: true,
     georgiaPensionParticipant: false,
     uaeNational: false,
@@ -341,7 +405,7 @@ export function calculateSalary(code: CalcCountry, amount: number, mode: CalcMod
     raisedFrom: months.find((row) => row.raised)?.month,
     months,
     assumptions: result.assumptions,
-    sources: payrollSources(getCountryTaxData(country.code)),
+    sources: payrollSources(getPayrollTaxData(country.code)),
   };
 }
 
@@ -361,9 +425,13 @@ export interface CalcQuery {
   readonly amount: number;
 }
 
-export function parseCalcQuery(search: string): Partial<CalcQuery> {
+/** `countries` — те, что есть на странице: чужой код из адреса не открывается. */
+export function parseCalcQuery(
+  search: string,
+  countries: readonly CalcCountryInfo[] = CALC_COUNTRIES,
+): Partial<CalcQuery> {
   const params = new URLSearchParams(search);
-  const country = calcCountry(params.get('country') ?? '')?.code;
+  const country = countries.find((item) => item.code === params.get('country'))?.code;
   const mode = params.get('mode');
   const amount = Number.parseInt(params.get('amount') ?? '', 10);
   return {

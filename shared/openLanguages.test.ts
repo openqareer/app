@@ -19,11 +19,9 @@ describe('open languages', () => {
   it('pairs every translated page across all languages, x-default is English', () => {
     for (const path of siteLanguage('de').translatedPaths) {
       const at = (code: string) => (path === '/' ? `/${code}` : `/${code}${path}`);
-      // B919: калькулятор открыт только там, где есть расчёт для страны языка.
-      const languages = path === '/tools/salary-calculator' ? (['en', 'de'] as const) : TRANSLATED;
       expect(alternateLinks(path)).toEqual([
         { hreflang: 'ru', path },
-        ...languages.map((code) => ({ hreflang: siteLanguage(code).htmlLang, path: at(code) })),
+        ...TRANSLATED.map((code) => ({ hreflang: siteLanguage(code).htmlLang, path: at(code) })),
         { hreflang: 'x-default', path: at('en') },
       ]);
     }

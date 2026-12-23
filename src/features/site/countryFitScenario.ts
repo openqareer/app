@@ -1,4 +1,4 @@
-import { getCountryTaxData } from '../../../shared/taxData';
+import { getPayrollTaxData, payrollCountryCodes } from '../../../shared/taxData';
 import type { CountryCode } from '../../../shared/taxData/types';
 import { calculateAnnualPayroll } from '../../../shared/taxCalculators';
 
@@ -26,7 +26,8 @@ export interface CountryFitScenario {
 export function parseCountryFitScenario(value: unknown): CountryFitScenario | undefined {
   if (!value || typeof value !== 'object') return undefined;
   const item = value as Record<string, unknown>;
-  if (!COUNTRY_CODES.includes(item.countryCode as CountryCode)) return undefined;
+  // Сохранить можно любую страну калькулятора зарплаты, даже если её нет в «Переезде».
+  if (!payrollCountryCodes.includes(item.countryCode as CountryCode)) return undefined;
   const countryCode = item.countryCode as CountryCode;
   if (
     typeof item.grossAnnualIncome !== 'number' ||
@@ -35,7 +36,7 @@ export function parseCountryFitScenario(value: unknown): CountryFitScenario | un
     item.grossAnnualIncome > 1_000_000_000
   )
     return undefined;
-  if (item.currency !== getCountryTaxData(countryCode).currency) return undefined;
+  if (item.currency !== getPayrollTaxData(countryCode).currency) return undefined;
   return { countryCode, grossAnnualIncome: item.grossAnnualIncome, currency: item.currency };
 }
 export function readCountryFitScenario(): CountryFitScenario | undefined {
@@ -91,7 +92,7 @@ export function clearCountryFitScenario(): void {
 }
 
 export function countryFitConstraint(scenario: CountryFitScenario): string {
-  return `Сценарий Country Fit: ${getCountryTaxData(scenario.countryCode).name}, годовая зарплата до налогов ${scenario.grossAnnualIncome} ${scenario.currency}`;
+  return `Сценарий Country Fit: ${getPayrollTaxData(scenario.countryCode).name}, годовая зарплата до налогов ${scenario.grossAnnualIncome} ${scenario.currency}`;
 }
 
 /** Only a completed synchronous local write may consume the transferred input. */
