@@ -455,6 +455,7 @@ describe('owner Telegram alerts config (B266)', () => {
 describe.each([
   ['OPENQAREER_CABINET_B640_USERNAMES', 'cabinetB640Usernames'],
   ['OPENQAREER_ENGLISH_USERNAMES', 'englishUsernames'],
+  ['OPENQAREER_AUTO_APPLY_USERNAMES', 'autoApplyUsernames'],
 ] as const)('%s configuration', (key, field) => {
   const read = (value?: string) =>
     readServerConfig(
