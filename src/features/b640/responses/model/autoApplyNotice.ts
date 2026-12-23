@@ -1,6 +1,8 @@
 import {
   AUTO_APPLY_NOT_SENT,
   AUTO_APPLY_UNANSWERED_OFFER,
+  AUTO_APPLY_WITHOUT_LETTER,
+  type AutoApplyPlatform,
   type AutoApplyState,
   type AutoApplyStop,
   type AutoApplyWaiting,
@@ -9,7 +11,17 @@ import { hhApplyStep } from '../../../../../shared/hhCandidateSession';
 import { t } from '../../../../../shared/i18n/t';
 
 /** Что кандидат делает, чтобы автоотклики пошли дальше. */
-export type AutoApplyAction = 'mandate' | 'consent' | 'plan' | 'resumes' | 'sign_in' | 'captcha' | 'continue';
+export type AutoApplyAction =
+  | 'mandate'
+  | 'consent'
+  | 'plan'
+  | 'resumes'
+  | 'sign_in'
+  | 'captcha'
+  | 'linkedin_sign_in'
+  | 'linkedin_captcha'
+  | 'linkedin_language'
+  | 'continue';
 
 export type AutoApplyNotice =
   | {
@@ -18,12 +30,34 @@ export type AutoApplyNotice =
       readonly action: AutoApplyAction;
       /** Отклик, который не ушёл или исход которого неизвестен. */
       readonly applicationId: string | null;
+      /** Стоит только эта площадка: «Продолжить» снимает её остановку. */
+      readonly platform?: AutoApplyPlatform;
     }
+  | { readonly kind: 'app'; readonly text: string }
   | { readonly kind: 'letter'; readonly text: string; readonly applicationId: string }
   | { readonly kind: 'pause_offer'; readonly text: string; readonly unanswered: number };
 
+interface Step {
+  readonly text: string;
+  readonly action: AutoApplyAction;
+}
+
+/** Шаг в LinkedIn: отклики hh.ru при нём не останавливаются. */
+function linkedinStep(code: string): Step | null {
+  switch (code) {
+    case 'linkedin_not_signed_in':
+      return { text: t('Войдите в LinkedIn, чтобы автоотклики там продолжились'), action: 'linkedin_sign_in' };
+    case 'linkedin_captcha':
+      return { text: t('LinkedIn просит пройти проверку'), action: 'linkedin_captcha' };
+    case 'linkedin_not_english':
+      return { text: t('Выберите в LinkedIn английский язык, чтобы автоотклики там продолжились'), action: 'linkedin_language' };
+    default:
+      return null;
+  }
+}
+
 /** Шаг один на все отклики: после него очередь идёт дальше. Компания — на чьём отклике встали. */
-function commonStep({ code, company }: AutoApplyStop): { readonly text: string; readonly action: AutoApplyAction } | null {
+function commonStep({ code, company }: AutoApplyStop): Step | null {
   switch (code) {
     case 'apply_mandate_required':
       return { text: t('Автоотклики ждут вашего согласия на отправку'), action: 'mandate' };
@@ -50,13 +84,27 @@ function commonStep({ code, company }: AutoApplyStop): { readonly text: string; 
         action: 'captcha',
       };
     default:
-      return null;
+      return linkedinStep(code);
   }
+}
+
+/** LinkedIn о неизвестном исходе сообщает одним кодом, остальные значат «точно не отправлен». */
+function linkedinFailedText({ code, company }: AutoApplyStop): string {
+  const name = company ?? 'LinkedIn';
+  if (code === 'no_confirmation') {
+    return t('{company}: LinkedIn не подтвердил отклик, проверьте его в LinkedIn', { company: name });
+  }
+  return code === 'questionnaire_required'
+    ? t('{company}: работодатель просит ответить на вопросы, отклик не отправлен', { company: name })
+    : t('{company}: отклик не отправлен', { company: name });
 }
 
 /** Остановка на одном отклике: точно не ушёл — причина, неизвестно — просим проверить на hh.ru. */
 function failedText({ code, company }: AutoApplyStop): string {
   const name = company ?? 'hh.ru';
+  if (code === AUTO_APPLY_WITHOUT_LETTER) {
+    return t('{company}: hh.ru принял отклик без письма, проверьте его на hh.ru', { company: name });
+  }
   switch (hhApplyStep(code)) {
     case 'questionnaire':
       return t('{company}: работодатель просит ответить на вопросы, отклик не отправлен', { company: name });
@@ -74,12 +122,15 @@ function failedText({ code, company }: AutoApplyStop): string {
 }
 
 function stopNotice(stop: AutoApplyStop): AutoApplyNotice {
-  const common = commonStep(stop);
+  const isLinkedin = stop.platform === 'linkedin';
+  // У LinkedIn шаг всей площадки приходит без компании, с компанией — остановка на одном отклике.
+  const common = isLinkedin && stop.company ? null : commonStep(stop);
   return {
     kind: 'stop',
-    text: common?.text ?? failedText(stop),
+    text: common?.text ?? (isLinkedin ? linkedinFailedText(stop) : failedText(stop)),
     action: common?.action ?? 'continue',
     applicationId: common ? null : stop.applicationId,
+    ...(stop.platform ? { platform: stop.platform } : {}),
   };
 }
 
@@ -91,9 +142,20 @@ function letterNotice({ count, company, applicationId }: AutoApplyWaiting): Auto
   return { kind: 'letter', applicationId, text };
 }
 
+/** Отправляет приложение на компьютере: пока оно закрыто, отклики ждут и лимит дня не тратится. */
+function appNotice(count: number): AutoApplyNotice {
+  return {
+    kind: 'app',
+    text: t(
+      '{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} отправки: откройте приложение на компьютере',
+      { count },
+    ),
+  };
+}
+
 /**
- * B922: одна строка под «Автооткликами» — самое важное сейчас: остановка, письмо на одобрение или
- * предложение паузы. `keptAt` — при каком числе без ответа кандидат уже нажал «Оставить»: снова
+ * B922: одна строка под «Автооткликами» — самое важное сейчас: остановка, письмо на одобрение,
+ * закрытое приложение или предложение паузы. `keptAt` — при каком числе без ответа кандидат уже нажал «Оставить»: снова
  * предлагаем ещё через столько же.
  */
 export function autoApplyNotice(
@@ -104,6 +166,7 @@ export function autoApplyNotice(
   if (!state || !on) return null;
   if (state.stop) return stopNotice(state.stop);
   if (state.waiting) return letterNotice(state.waiting);
+  if (state.waitingForApp > 0) return appNotice(state.waitingForApp);
   const { unanswered } = state;
   // Кто-то ответил — счёт пошёл заново, прежнее «Оставить» больше ни к чему.
   const since = unanswered < keptAt ? 0 : keptAt;

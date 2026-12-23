@@ -139,7 +139,7 @@ describe('B656: строка «Автоотклики»', () => {
 
   it('выбор «Письмо» есть, когда отклики уходят из приложения', () => {
     expect(buildAutomationView(snapshot({}), quotas(500), NOW).canSendAtOnce).toBe(false);
-    const fromApp = { ...snapshot({}), autoApply: { stop: null, waiting: null, unanswered: 0 } };
+    const fromApp = { ...snapshot({}), autoApply: { stop: null, waiting: null, unanswered: 0, waitingForApp: 0 } };
     expect(buildAutomationView(fromApp, quotas(500), NOW).canSendAtOnce).toBe(true);
   });
 

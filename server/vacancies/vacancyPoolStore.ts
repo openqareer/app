@@ -25,6 +25,7 @@ import type {
   CatalogEntriesQuery,
   CatalogEntryRow,
 } from './vacancyCatalogProjection';
+import type { RelistAnswers } from './feedRelisting';
 
 export type { ClusterProjection, MatchCandidateQueryOptions };
 export type { CatalogCursor, CatalogEntriesPage, CatalogEntriesQuery, CatalogEntryRow };
@@ -309,7 +310,7 @@ export interface VacancyPoolStore {
   /** B891: снятые из улова официальной ленты, чью страницу пора спросить. */
   relistCandidates?(vacancies: readonly UnifiedVacancy[]): readonly UnifiedVacancy[];
   /** B891: вернуть открывшиеся, остальные спросить позже. */
-  settleRelisting?(openIds: readonly string[], closedIds: readonly string[]): number;
+  settleRelisting?(answers: RelistAnswers): number;
   /** B878: что из улова не пишут: вычищенные, а на полном диске и новые. */
   refusedIntake?(vacancies: readonly UnifiedVacancy[]): IntakeRefusal;
   /** Точечный поиск сохранённого кластера по ключу `member` (B247 S5). */
