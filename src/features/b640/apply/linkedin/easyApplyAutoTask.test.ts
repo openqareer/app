@@ -11,10 +11,16 @@ const FORM = {
   questions: [
     { id: 'std-phone', text: 'Телефон', required: true, kind: 'text' },
     { id: 'q-1', text: 'Do you know SQL?', required: true, kind: 'text' },
+    { id: 'std-years-sql', text: 'Сколько лет опыта: SQL?', required: true, kind: 'text' },
+    { id: 'std-salary', text: 'Зарплата', required: true, kind: 'text' },
+    { id: 'std-visa-ae', text: 'Нужна ли виза?', required: true, kind: 'text' },
   ],
   answers: [
     { questionId: 'std-phone', text: '+7 900' },
     { questionId: 'q-1', text: 'Yes' },
+    { questionId: 'std-years-sql', text: '7' },
+    { questionId: 'std-salary', text: '300000' },
+    { questionId: 'std-visa-ae', text: 'Да' },
   ],
 } as unknown as ApplicationQuestionnaire;
 
@@ -28,7 +34,7 @@ const sources = (over: Partial<LinkedinTaskSources> = {}): LinkedinTaskSources =
 });
 
 describe('B922: задание LinkedIn', () => {
-  it('отправляет ответы анкеты и резюме кандидата', async () => {
+  it('отправляет контакты и резюме; опыт, зарплата, виза и прежние ответы не уходят', async () => {
     const from = sources();
     expect(await sendLinkedinTask(TASK, maySend, from)).toEqual({ outcome: 'sent' });
     expect(from.resume).toHaveBeenCalledWith('cluster-1', RESUME);
@@ -36,7 +42,7 @@ describe('B922: задание LinkedIn', () => {
       jobId: '42',
       payload: {
         fields: [{ key: 'phone', value: '+7 900' }],
-        answers: [{ text: 'Do you know SQL?', value: 'Yes' }],
+        answers: [],
       },
       resume: FILE,
       maySend,

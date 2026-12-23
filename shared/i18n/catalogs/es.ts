@@ -1970,7 +1970,7 @@
 "остановлены":["detenidas"],\
 "Отклики":["Candidaturas"],\
 "Отозвать согласие на цифровой след?":["¿Retirar el consentimiento sobre la huella digital?"],\
-"Отправлять одобренные вами отклики":["Enviar las candidaturas que hayas aprobado"],\
+"Отправлять отклики от вашего имени":["Enviar candidaturas en tu nombre"],\
 "Подключённый профиль":["Perfil conectado"],\
 "Показывать знакомого у вакансии и в «Хочу в компанию»":["Mostrar tus contactos en las ofertas y en «Empresas objetivo»"],\
 "Посредник для других кандидатов":["Presentaciones para otros candidatos"],\
@@ -4754,6 +4754,7 @@
 "Войдите в LinkedIn, чтобы автоотклики там продолжились":["Inicia sesión en LinkedIn para continuar allí las candidaturas automáticas"],\
 "Выберите в LinkedIn английский язык, чтобы автоотклики там продолжились":["Cambia LinkedIn a inglés para continuar allí las candidaturas automáticas"],\
 "Выберите резюме hh.ru для автооткликов":["Elige un currículum de hh.ru para las candidaturas automáticas"],\
+"Обновите приложение OpenQareer, чтобы автоотклики продолжились":["Actualiza la aplicación OpenQareer para continuar las candidaturas automáticas"],\
 "Запись из приложения есть, {duration}.":["Hay una grabación de la aplicación, ",["duration"],"."],\
 "Запись из файла есть, {duration}.":["Hay una grabación subida desde un archivo, ",["duration"],"."],\
 "Вакансия на {platform}":["Ver la oferta en ",["platform"]],\
@@ -5685,7 +5686,9 @@
 "Платформа не публикует записи, не отправляет сообщения и не направляет заявки в контакты от вашего имени без вашего прямого подтверждения.":["La plataforma no publica entradas, no envía mensajes ni envía solicitudes de conexión en tu nombre sin tu confirmación expresa."],\
 "Платформа периодически проверяет актуальность данных вашего профиля в подключённой профессиональной сети по согласованному рабочему графику.":["La plataforma comprueba periódicamente que los datos de tu perfil en la red profesional conectada estén al día, según un horario de trabajo acordado."],\
 "Платформа помогает направлять согласованные отклики на выбранные вами вакансии и обновлять дату актуальности резюме на карьерных площадках.":["La plataforma te ayuda a enviar candidaturas aprobadas a las ofertas que elijas y a actualizar la fecha de tu currículum en los portales de empleo."],\
+"Поручаю OpenQareer направлять от моего имени отклики на hh, LinkedIn и сайтах работодателей: по моей команде, а когда включены автоотклики — по заданным мной правилам, без моего нажатия на каждую вакансию.":["Autorizo a OpenQareer a enviar candidaturas en mi nombre en hh, LinkedIn y los sitios de las empresas: por orden mía y, cuando las candidaturas automáticas estén activadas, según las reglas que yo establezca, sin que yo pulse un botón en cada vacante."],\
 "Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне.":["Autorizo a OpenQareer, por orden mía, a enviar una candidatura a la empresa que yo elija y a confirmar en mi nombre el consentimiento para el tratamiento de mis datos con el fin de revisar esa candidatura en hh, LinkedIn y el sitio de la empresa; el texto se guarda y está a mi disposición."],\
+"Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.":["Autorizo a OpenQareer a confirmar en mi nombre el consentimiento para el tratamiento de mis datos con el fin de revisar una candidatura y a marcar esa casilla obligatoria en el formulario de la empresa. No se da en mi nombre consentimiento para envíos, publicidad ni cesión de datos a terceros. El texto del consentimiento se guarda y está a mi disposición."],\
 "Проверяем, попадала ли ваша почта в известные утечки данных, чтобы вы успели сменить пароли. Полный адрес и пароль при этом никуда не передаются.":["Comprobamos si tu correo ha aparecido en filtraciones de datos conocidas, para que puedas cambiar tus contraseñas a tiempo. Tu dirección completa y tu contraseña no se envían a ningún sitio."],\
 "Смотрим старые сохранённые версии выбранных вами страниц: в них остаётся то, что вы уже удалили или исправили.":["Miramos versiones antiguas guardadas de las páginas que elijas: conservan lo que ya has borrado o corregido."],\
 "Учётные данные и сессионные параметры хранятся в зашифрованном виде и никогда не передаются третьим лицам.":["Las credenciales y los datos de sesión se guardan cifrados y nunca se comparten con terceros."],\

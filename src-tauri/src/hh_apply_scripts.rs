@@ -102,6 +102,19 @@ pub(crate) fn wrap(body: &str) -> String {
 /// when React runs it: before that the press would follow its link to hh.ru's
 /// own response page, which reads as a questionnaire.
 pub fn open_script(vacancy_id: &str) -> String {
+    vacancy_page_script(
+        vacancy_id,
+        "window.__oqOpened=1;b.click();return {code:'opened'};",
+    )
+}
+
+/// The same look at the page without the press: `can_open` when the button is live.
+/// Nothing is sent while this one is polled, so its answers can always be believed.
+pub fn ready_script(vacancy_id: &str) -> String {
+    vacancy_page_script(vacancy_id, "return {code:'can_open'};")
+}
+
+fn vacancy_page_script(vacancy_id: &str, on_live_button: &str) -> String {
     wrap(&format!(
         "var closed=function(){{if(q({archived}))return true;var t=document.getElementById({state});if(!t)return false;\
 try{{var s=JSON.parse((t.content&&t.content.textContent)||t.textContent||'').vacancyView.vacancyFull.vacancy.status;\
@@ -115,7 +128,7 @@ if(q({already}))return {{code:'already_applied'}};\
 var b=q({top})||q({bottom});if(!b)return {{code:closed()?'vacancy_closed':'no_response_button'}};\
 var live=Object.keys(b).some(function(k){{return k.indexOf('__react')===0;}});\
 if(!live)return {{code:'page_not_ready'}};\
-window.__oqOpened=1;b.click();return {{code:'opened'}};",
+{on_live_button}",
         response_page = literal(HH_RESPONSE_PAGE),
         path = literal(&format!("/vacancy/{vacancy_id}")),
         already = literal(HH_ALREADY_APPLIED),

@@ -1,6 +1,13 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import type { AutoApplyPlatform, AutoApplyState, AutoApplyStop, AutoApplyWaiting } from '../../shared/autoApply';
+import {
+  AUTO_APPLY_OUTDATED,
+  AUTO_APPLY_PROTOCOL,
+  type AutoApplyPlatform,
+  type AutoApplyState,
+  type AutoApplyStop,
+  type AutoApplyWaiting,
+} from '../../shared/autoApply';
 import { HH_APPLY_OUTCOMES } from '../../shared/hhCandidateSession';
 import { t } from '../../shared/i18n/t';
 import { isValidTimezone } from '../../shared/timezoneUtils';
@@ -25,8 +32,14 @@ type Bound = RouteDeps & {
 };
 
 const PLATFORMS = ['hh', 'linkedin'] as const satisfies readonly AutoApplyPlatform[];
-/** Приложение называет площадки, на которые умеет отправлять; без списка — только hh.ru. */
-const claimSchema = z.object({ platforms: z.array(z.enum(PLATFORMS)).min(1).max(PLATFORMS.length).optional() }).strict().nullish();
+/** Приложение называет площадки, на которые умеет отправлять, и версию обмена; без версии оно старое. */
+const claimSchema = z
+  .object({
+    platforms: z.array(z.enum(PLATFORMS)).min(1).max(PLATFORMS.length).optional(),
+    protocol: z.number().int().min(1).max(1_000).optional(),
+  })
+  .strict()
+  .nullish();
 const taskParams = z.object({ taskId: z.string().uuid() });
 const resultSchema = z
   .object({
@@ -77,7 +90,8 @@ const claimTask = async (deps: Bound, request: FastifyRequest, reply: FastifyRep
     return sendError(reply, request, 400, 'invalid_auto_apply_claim', t('Неверный запрос.'), false);
   }
   await followTimezone(deps, who);
-  const claim = await deps.autoApply.claim(who.candidateId, new Date(), body.data?.platforms);
+  const isOutdated = (body.data?.protocol ?? 1) < AUTO_APPLY_PROTOCOL;
+  const claim = await deps.autoApply.claim(who.candidateId, new Date(), body.data?.platforms, isOutdated);
   if (claim.task) request.log.info({ taskId: claim.task.taskId, platform: claim.task.platform }, 'auto-apply-claimed');
   return { data: claim, meta: { requestId: request.id } };
 };
@@ -141,6 +155,7 @@ const STEP_CODES: ReadonlySet<string> = new Set([
   'max_plan_required',
   'not_signed_in',
   'quota_exhausted',
+  AUTO_APPLY_OUTDATED,
 ]);
 
 const step = (code: string): AutoApplyStop => ({ code, company: null, applicationId: null });

@@ -12,6 +12,9 @@ export interface EasyApplyField {
   readonly value: string;
 }
 
+/** B922: без показа кандидату уходят только его контакты. */
+const CONTACT_KEYS: ReadonlySet<EasyApplyKey> = new Set(['name', 'email', 'phone', 'city']);
+
 export interface EasyApplyPayload {
   readonly fields: readonly EasyApplyField[];
   readonly answers: readonly { readonly text: string; readonly value: string }[];
@@ -55,3 +58,9 @@ export function easyApplyPayload(
       .map(({ question, value }) => ({ text: question.text, value })),
   };
 }
+
+/** Что можно подставить в автоотклик: опыт, право на работу, зарплату и прежние ответы подтверждает кандидат. */
+export const contactPayload = ({ fields }: EasyApplyPayload): EasyApplyPayload => ({
+  fields: fields.filter(({ key }) => CONTACT_KEYS.has(key)),
+  answers: [],
+});
