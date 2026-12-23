@@ -189,7 +189,7 @@ function isUncheckedEntry(
   );
 }
 
-function requirementText(
+export function requirementText(
   requirement: MobilityRequirement,
   profile: MobilityCandidateProfile,
 ): string {
@@ -267,7 +267,7 @@ function bestPath(countryCode: string, profile: MobilityCandidateProfile): Ranke
   return [...ranked].sort((a, b) => b.score - a.score)[0];
 }
 
-function pathSources(path: MobilityPath, profile: MobilityCandidateProfile): TaxDataSource[] {
+export function pathSources(path: MobilityPath, profile: MobilityCandidateProfile): TaxDataSource[] {
   const seen = new Set<string>();
   return path.requirements.flatMap((requirement) => {
     if (isUncheckedEntry(requirement, profile)) return [];

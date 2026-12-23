@@ -5,7 +5,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createTranslator, setTranslatorSource } from '../../../shared/i18n/t';
 import type { TranslatedLanguage } from '../../../shared/i18n/language';
-import { estimateRelocationCountry } from '../../../shared/countryFit/relocationEstimate';
+import { getCountryMobilityData } from '../../../shared/countryFit';
+import {
+  estimateRelocationCountry,
+  pathSources,
+  relocationProfile,
+  requirementText,
+} from '../../../shared/countryFit/relocationEstimate';
 import { SITE_LANGUAGES } from '../../../shared/siteLanguages';
 import { DICTIONARIES } from '../i18n/dictionaries';
 import { RelocationPage } from './RelocationPage';
@@ -42,6 +48,9 @@ function outline(page: Element) {
     }),
   );
 }
+
+// В jsdom прокрутки нет, а мастер после ответов прокручивает к результату.
+Element.prototype.scrollIntoView = () => {};
 
 const click = (element: Element) =>
   act(async () => {
@@ -191,14 +200,22 @@ describe('B919: страница переезда на языках сайта',
   it('непроверенный безвизовый въезд: своя строка, источник о россиянах скрыт', () => {
     const untranslated = createTranslator('en', {});
     setTranslatorSource(() => untranslated);
-    const card = estimateRelocationCountry('GE', {
-      ...relocationExample(),
-      countries: ['GE'],
-    });
-    expect(card.requirements.map((line) => line.text)).toContain(
+    // Сейчас такой путь другим гражданам не выпадает лучшим, поэтому проверяется сам путь.
+    const profile = relocationProfile(relocationExample());
+    const path = getCountryMobilityData('GE')
+      .scenarios.flatMap(({ paths }) => paths)
+      .find(({ id }) => id === 'georgia-visa-free-remote-work')!;
+    expect(requirementText(path.requirements[0]!, profile)).toBe(
       'Безвизовый въезд для вашего гражданства не проверен: уточните на официальном сайте страны.',
     );
-    expect(card.sources.map((source) => source.title).join()).not.toContain('Росси');
+    expect(
+      pathSources(path, profile)
+        .map((source) => source.title)
+        .join(),
+    ).not.toContain('Росси');
+    setTranslatorSource(null);
+    const russian = relocationProfile({ ...relocationExample(), citizenship: 'KZ' });
+    expect(requirementText(path.requirements[0]!, russian)).toContain('Граждане России');
   });
 
   it('русская страница: мастер проходится, адрес и ссылки прежние', async () => {
