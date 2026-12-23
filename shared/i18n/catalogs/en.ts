@@ -6002,6 +6002,7 @@
 "Free — бесплатно, без срока и без карты. Платные тарифы — от {price} в месяц.":["Free costs nothing, with no time limit and no card. Paid plans start at ",["price"]," a month."],\
 "Free остаётся с вами навсегда, карта не нужна. В нём оценка профиля, должности, на которые вы проходите, подбор вакансий по одной роли с процентом совпадения и 2 отклика в месяц с резюме и письмом под вакансию.":["Free stays yours forever and needs no card. It includes a profile review, the roles you qualify for, job matching for one role with a match score and 2 applications a month with a tailored resume and cover letter."],\
 "site.faq.topic.apply":["Applying"],\
+"В кабинете, в разделе «Согласия и данные»: там можно скачать свои данные файлом и удалить аккаунт.":["In your workspace, under “Consent and data”: you can download your data as a file and delete your account there."],\
 "В какую страну переехать работать?":["Which country should I move to for work?"],\
 "В России в 2026 году НДФЛ прогрессивный: 13 % с дохода до 2,4 млн ₽ за год, 15 % — с части от 2,4 до 5 млн ₽ и выше по шкале. Точнее — в калькуляторе.":["In Russia in 2026, personal income tax is progressive: 13% on income up to ₽2.4 million a year, 15% on the portion from ₽2.4 to ₽5 million, and higher further up the scale. Use the calculator for exact figures."],\
 "В России его часто ждут, в США и Великобритании фото лучше не ставить. Если ставите — нейтральное деловое, без обрезанных отпускных снимков.":["In Russia a photo is often expected; in the US and the UK it’s better left off. If you include one, make it a neutral business photo, not a cropped vacation shot."],\
@@ -6026,6 +6027,7 @@
 "Изучите вакансию и компанию, подготовьте 5–6 историй из опыта по схеме «ситуация — задача — действие — результат» и вопросы к работодателю.":["Research the job and the company, prepare 5–6 stories from your experience using “situation, task, action, result,” and questions for the employer."],\
 "Ищите вакансии с релокацией и спонсорством визы, переводите резюме под формат страны и откликайтесь на английском. Шансы выше в профессиях, где не хватает людей.":["Look for jobs with relocation and visa sponsorship, adapt your resume to the country’s format and apply in English. Your chances are better in professions with talent shortages."],\
 "Как выбрать из двух офферов?":["How do I choose between two offers?"],\
+"Как выгрузить или удалить данные?":["How do I export or delete my data?"],\
 "Как найти работу без опыта?":["How do I find a job with no experience?"],\
 "Как найти работу за границей?":["How do I find work abroad?"],\
 "Как найти работу?":["How do I find a job?"],\
@@ -6034,6 +6036,7 @@
 "Как написать сопроводительное письмо по образцу?":["How do I write a cover letter from a sample?"],\
 "Как отвечать про слабые стороны?":["How do I answer the weaknesses question?"],\
 "Как откликнуться на вакансию?":["How do I apply for a job?"],\
+"Как отменить подписку?":["How do I cancel my subscription?"],\
 "Как оформить резюме по образцу?":["How do I format a resume from a sample?"],\
 "Как подготовиться к первому собеседованию?":["How do I prepare for my first interview?"],\
 "Как понять, на какой уровень должности я претендую?":["How do I know what job level I should aim for?"],\
@@ -6042,6 +6045,7 @@
 "Как пройти собеседование?":["How do I do well in an interview?"],\
 "Как сменить профессию?":["How do I change careers?"],\
 "Как составить резюме?":["How do I write a resume?"],\
+"Как установить приложение на Mac?":["How do I install the app on a Mac?"],\
 "Какие вопросы задают на собеседовании?":["What questions are asked in interviews?"],\
 "Какой длины должно быть резюме?":["How long should a resume be?"],\
 "Какую зарплату просить без опыта?":["What salary should I ask for with no experience?"],\
@@ -6077,6 +6081,7 @@
 "Об OpenQareer":["About OpenQareer"],\
 "Образец даёт форму: обращение, почему эта вакансия, один-два результата под требования, готовность созвониться. Текст пишите под конкретную вакансию, письмо из образца без правок читается как рассылка.":["A sample gives you the shape: greeting, why this job, one or two results that meet the requirements, readiness to talk. Write the text for the specific job; a letter copied from a sample without edits reads like a mass mailing."],\
 "Одна страница до 5 лет опыта, две — для опытных специалистов и руководителей. Всё, что старше 10–15 лет, можно сократить до строки.":["One page for up to 5 years of experience, two for seasoned specialists and managers. Anything older than 10–15 years can be cut to a single line."],\
+"Отключите автопродление в кабинете, в разделе «Подписка и оплата». Тариф работает до конца оплаченного месяца. Без автопродления следующий месяц не спишется.":["Turn off auto-renewal in your workspace, under “Subscription and billing.” Your plan stays active until the end of the paid month. With auto-renewal off, you won’t be charged for the next month."],\
 "Оффер и зарплата":["Offers and salary"],\
 "Первая работа":["First job"],\
 "Переезд и удалёнка":["Relocation and remote work"],\
@@ -6104,6 +6109,7 @@
 "Расскажите о проектах так же, как опытные рассказывают о работе: задача, что сделали, результат. Подготовьте вопросы о том, чему вы научитесь.":["Describe projects the way experienced people describe work: task, what you did, result. Prepare questions about what you’ll learn."],\
 "Резюме и письма собираются только из фактов вашего профиля, и вы правите текст до отправки.":["Resumes and letters are built only from the facts in your profile, and you edit the text before sending."],\
 "Рекрутер тратит на резюме секунды. Если в первом экране нет слов из вакансии и цифр — ответа не будет. Ещё одна причина — вакансия уже закрыта, но висит.":["A recruiter spends seconds on a resume. If the first screen has no words from the job post and no numbers, there will be no reply. Another reason: the job is already filled but still listed."],\
+"Скачайте файл для Mac, откройте его и перетащите OpenQareer в «Программы». Если macOS остановит первый запуск, откройте «Системные настройки» → «Конфиденциальность и безопасность» и нажмите «Всё равно открыть».":["Download the Mac file, open it and drag OpenQareer to Applications. If macOS blocks the first launch, open System Settings → Privacy & Security and click Open Anyway."],\
 "Сколько остаётся на руки в Германии?":["What’s the take-home pay in Germany?"],\
 "Сколько откликов нужно, чтобы найти работу?":["How many applications does it take to find a job?"],\
 "Сколько стоит?":["How much does it cost?"],\
@@ -6262,7 +6268,6 @@
 "ИИ готовит резюме под вакансию, письмо и ответы на вопросы работодателя из ваших фактов.":["AI prepares a tailored resume, letter and answers to the employer’s questions from your facts."],\
 "ИИ карьерный консультант":["AI career coach"],\
 "Как оплатить?":["How do I pay?"],\
-"Как отменить подписку?":["How do I cancel my subscription?"],\
 "Как уходит отклик?":["How is an application sent?"],\
 "Картой, через СБП, SberPay или T-Pay. Оплата помесячная, договор не нужен.":["By card, SBP, SberPay or T-Pay. Billing is monthly, no contract required."],\
 "Карьерный рост":["Career growth"],\
@@ -6270,7 +6275,6 @@
 "Консультант и LinkedIn":["Coach and LinkedIn"],\
 "Одно нажатие":["One click"],\
 "Оптимизация профиля LinkedIn":["LinkedIn profile optimization"],\
-"Отключите автопродление в кабинете, в разделе «Подписка и оплата». Тариф работает до конца оплаченного месяца. Без автопродления следующий месяц не спишется.":["Turn off auto-renewal in your workspace, under “Subscription and billing.” Your plan stays active until the end of the paid month. With auto-renewal off, you won’t be charged for the next month."],\
 "Оценка соответствия вакансии":["Job match assessment"],\
 "Оценку профиля и ролей, подбор вакансий по одной роли, консультанта и 2 отклика в месяц с резюме и письмом. Free остаётся без срока.":["Profile and role assessment, job matching for one role, the coach and 2 applications a month with a resume and cover letter. Free has no time limit."],\
 "Подключение к LinkedIn":["LinkedIn connection"],\

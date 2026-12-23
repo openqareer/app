@@ -24020,6 +24020,10 @@ msgid "site.faq.topic.apply"
 msgstr "Candidature"
 
 #. js-lingui-explicit-id
+msgid "В кабинете, в разделе «Согласия и данные»: там можно скачать свои данные файлом и удалить аккаунт."
+msgstr "Dans votre espace, sous « Consentement et données » : vous pouvez y télécharger vos données dans un fichier et supprimer votre compte."
+
+#. js-lingui-explicit-id
 msgid "В какую страну переехать работать?"
 msgstr "Dans quel pays partir travailler ?"
 
@@ -24116,6 +24120,10 @@ msgid "Как выбрать из двух офферов?"
 msgstr "Comment choisir entre deux offres ?"
 
 #. js-lingui-explicit-id
+msgid "Как выгрузить или удалить данные?"
+msgstr "Comment exporter ou supprimer mes données ?"
+
+#. js-lingui-explicit-id
 msgid "Как найти работу без опыта?"
 msgstr "Comment trouver un emploi sans expérience ?"
 
@@ -24148,6 +24156,10 @@ msgid "Как откликнуться на вакансию?"
 msgstr "Comment répondre à une offre d’emploi ?"
 
 #. js-lingui-explicit-id
+msgid "Как отменить подписку?"
+msgstr "Comment résilier l’abonnement ?"
+
+#. js-lingui-explicit-id
 msgid "Как оформить резюме по образцу?"
 msgstr "Comment mettre en forme un CV à partir d’un modèle ?"
 
@@ -24178,6 +24190,10 @@ msgstr "Comment changer de métier ?"
 #. js-lingui-explicit-id
 msgid "Как составить резюме?"
 msgstr "Comment rédiger un CV ?"
+
+#. js-lingui-explicit-id
+msgid "Как установить приложение на Mac?"
+msgstr "Comment installer l’application sur un Mac ?"
 
 #. js-lingui-explicit-id
 msgid "Какие вопросы задают на собеседовании?"
@@ -24320,6 +24336,10 @@ msgid "Одна страница до 5 лет опыта, две — для о
 msgstr "Une page jusqu’à 5 ans d’expérience, deux pour les spécialistes confirmés et les cadres. Tout ce qui date de plus de 10 à 15 ans peut tenir en une ligne."
 
 #. js-lingui-explicit-id
+msgid "Отключите автопродление в кабинете, в разделе «Подписка и оплата». Тариф работает до конца оплаченного месяца. Без автопродления следующий месяц не спишется."
+msgstr "Désactivez le renouvellement automatique dans votre espace, rubrique « Abonnement et paiement ». La formule reste active jusqu’à la fin du mois payé. Sans renouvellement automatique, le mois suivant n’est pas débité."
+
+#. js-lingui-explicit-id
 msgid "Оффер и зарплата"
 msgstr "Offre et salaire"
 
@@ -24426,6 +24446,10 @@ msgstr "Les CV et les lettres sont composés uniquement à partir des faits de v
 #. js-lingui-explicit-id
 msgid "Рекрутер тратит на резюме секунды. Если в первом экране нет слов из вакансии и цифр — ответа не будет. Ещё одна причина — вакансия уже закрыта, но висит."
 msgstr "Un recruteur consacre quelques secondes à un CV. Si le premier écran ne contient ni les mots de l’offre ni des chiffres, il n’y aura pas de réponse. Autre cause possible : le poste est déjà pourvu, mais l’annonce reste en ligne."
+
+#. js-lingui-explicit-id
+msgid "Скачайте файл для Mac, откройте его и перетащите OpenQareer в «Программы». Если macOS остановит первый запуск, откройте «Системные настройки» → «Конфиденциальность и безопасность» и нажмите «Всё равно открыть»."
+msgstr "Téléchargez le fichier pour Mac, ouvrez-le et faites glisser OpenQareer dans Applications. Si macOS bloque le premier lancement, ouvrez Réglages Système → Confidentialité et sécurité et cliquez sur « Ouvrir quand même »."
 
 #. js-lingui-explicit-id
 msgid "Сколько остаётся на руки в Германии?"
@@ -25060,10 +25084,6 @@ msgid "Как оплатить?"
 msgstr "Comment payer ?"
 
 #. js-lingui-explicit-id
-msgid "Как отменить подписку?"
-msgstr "Comment résilier l’abonnement ?"
-
-#. js-lingui-explicit-id
 msgid "Как уходит отклик?"
 msgstr "Comment la candidature est-elle envoyée ?"
 
@@ -25090,10 +25110,6 @@ msgstr "Un clic"
 #. js-lingui-explicit-id
 msgid "Оптимизация профиля LinkedIn"
 msgstr "Optimisation du profil LinkedIn"
-
-#. js-lingui-explicit-id
-msgid "Отключите автопродление в кабинете, в разделе «Подписка и оплата». Тариф работает до конца оплаченного месяца. Без автопродления следующий месяц не спишется."
-msgstr "Désactivez le renouvellement automatique dans votre espace, rubrique « Abonnement et paiement ». La formule reste active jusqu’à la fin du mois payé. Sans renouvellement automatique, le mois suivant n’est pas débité."
 
 #. js-lingui-explicit-id
 msgid "Оценка соответствия вакансии"

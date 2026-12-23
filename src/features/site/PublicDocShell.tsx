@@ -41,9 +41,18 @@ export function PageLink({
   ) : null;
 }
 
-/** JSON-LD остаётся только русским, как на главной. */
-export function StructuredData({ data }: { readonly data: Record<string, unknown> }) {
-  if (isAbroad() || Object.keys(data).length === 0) return null;
+/**
+ * JSON-LD на другом языке есть только там, где разметка собрана на языке страницы
+ * (`translated`): у остальных страниц в ней русские тексты и адреса.
+ */
+export function StructuredData({
+  data,
+  translated = false,
+}: {
+  readonly data: Record<string, unknown>;
+  readonly translated?: boolean;
+}) {
+  if ((isAbroad() && !translated) || Object.keys(data).length === 0) return null;
   return (
     <script
       type="application/ld+json"
@@ -59,12 +68,14 @@ export function PublicDocShell({
   isAdmin = false,
   title,
   structuredData,
+  structuredDataTranslated,
   current,
   children,
 }: DocPageProps & {
   readonly current?: PublicSection;
   readonly title: string;
   readonly structuredData: Record<string, unknown>;
+  readonly structuredDataTranslated?: boolean;
   readonly children: React.ReactNode;
 }) {
   React.useEffect(() => {
@@ -75,7 +86,7 @@ export function PublicDocShell({
       <a className="ps-skip" href="#main">
         {t('К содержимому')}
       </a>
-      <StructuredData data={structuredData} />
+      <StructuredData data={structuredData} translated={structuredDataTranslated} />
       <PublicHeader
         onNavigate={onNavigate}
         onLanding={false}

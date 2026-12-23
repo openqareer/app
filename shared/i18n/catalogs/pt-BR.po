@@ -24020,6 +24020,10 @@ msgid "site.faq.topic.apply"
 msgstr "Candidatura"
 
 #. js-lingui-explicit-id
+msgid "В кабинете, в разделе «Согласия и данные»: там можно скачать свои данные файлом и удалить аккаунт."
+msgstr "No seu espaço, em “Consentimentos e dados”: lá você baixa seus dados em um arquivo e exclui a conta."
+
+#. js-lingui-explicit-id
 msgid "В какую страну переехать работать?"
 msgstr "Para que país se mudar para trabalhar?"
 
@@ -24116,6 +24120,10 @@ msgid "Как выбрать из двух офферов?"
 msgstr "Como escolher entre duas ofertas?"
 
 #. js-lingui-explicit-id
+msgid "Как выгрузить или удалить данные?"
+msgstr "Como exportar ou excluir meus dados?"
+
+#. js-lingui-explicit-id
 msgid "Как найти работу без опыта?"
 msgstr "Como conseguir emprego sem experiência?"
 
@@ -24148,6 +24156,10 @@ msgid "Как откликнуться на вакансию?"
 msgstr "Como se candidatar a uma vaga?"
 
 #. js-lingui-explicit-id
+msgid "Как отменить подписку?"
+msgstr "Como cancelar a assinatura?"
+
+#. js-lingui-explicit-id
 msgid "Как оформить резюме по образцу?"
 msgstr "Como formatar o currículo a partir de um modelo?"
 
@@ -24178,6 +24190,10 @@ msgstr "Como mudar de profissão?"
 #. js-lingui-explicit-id
 msgid "Как составить резюме?"
 msgstr "Como montar um currículo?"
+
+#. js-lingui-explicit-id
+msgid "Как установить приложение на Mac?"
+msgstr "Como instalar o aplicativo no Mac?"
 
 #. js-lingui-explicit-id
 msgid "Какие вопросы задают на собеседовании?"
@@ -24320,6 +24336,10 @@ msgid "Одна страница до 5 лет опыта, две — для о
 msgstr "Uma página até 5 anos de experiência, duas para especialistas experientes e gestores. Tudo com mais de 10 a 15 anos pode virar uma linha."
 
 #. js-lingui-explicit-id
+msgid "Отключите автопродление в кабинете, в разделе «Подписка и оплата». Тариф работает до конца оплаченного месяца. Без автопродления следующий месяц не спишется."
+msgstr "Desative a renovação automática na sua conta, em “Assinatura e pagamento”. O plano vale até o fim do mês pago. Sem a renovação automática, o mês seguinte não é cobrado."
+
+#. js-lingui-explicit-id
 msgid "Оффер и зарплата"
 msgstr "Oferta e salário"
 
@@ -24426,6 +24446,10 @@ msgstr "Currículos e cartas são montados só com os fatos do seu perfil, e voc
 #. js-lingui-explicit-id
 msgid "Рекрутер тратит на резюме секунды. Если в первом экране нет слов из вакансии и цифр — ответа не будет. Ещё одна причина — вакансия уже закрыта, но висит."
 msgstr "O recrutador gasta segundos em um currículo. Se a primeira tela não tiver palavras da vaga e números, não haverá resposta. Outro motivo: a vaga já foi preenchida, mas continua no ar."
+
+#. js-lingui-explicit-id
+msgid "Скачайте файл для Mac, откройте его и перетащите OpenQareer в «Программы». Если macOS остановит первый запуск, откройте «Системные настройки» → «Конфиденциальность и безопасность» и нажмите «Всё равно открыть»."
+msgstr "Baixe o arquivo para Mac, abra-o e arraste o OpenQareer para Aplicativos. Se o macOS bloquear a primeira abertura, abra Ajustes do Sistema → Privacidade e Segurança e clique em “Abrir Mesmo Assim”."
 
 #. js-lingui-explicit-id
 msgid "Сколько остаётся на руки в Германии?"
@@ -25060,10 +25084,6 @@ msgid "Как оплатить?"
 msgstr "Como pagar?"
 
 #. js-lingui-explicit-id
-msgid "Как отменить подписку?"
-msgstr "Como cancelar a assinatura?"
-
-#. js-lingui-explicit-id
 msgid "Как уходит отклик?"
 msgstr "Como a candidatura é enviada?"
 
@@ -25090,10 +25110,6 @@ msgstr "Um clique"
 #. js-lingui-explicit-id
 msgid "Оптимизация профиля LinkedIn"
 msgstr "Otimização do perfil no LinkedIn"
-
-#. js-lingui-explicit-id
-msgid "Отключите автопродление в кабинете, в разделе «Подписка и оплата». Тариф работает до конца оплаченного месяца. Без автопродления следующий месяц не спишется."
-msgstr "Desative a renovação automática na sua conta, em “Assinatura e pagamento”. O plano vale até o fim do mês pago. Sem a renovação automática, o mês seguinte não é cobrado."
 
 #. js-lingui-explicit-id
 msgid "Оценка соответствия вакансии"

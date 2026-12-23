@@ -52,6 +52,13 @@ function render(path: string, code: SiteLanguageCode) {
   return withTranslator(createTranslator(language, CATALOGS[language]), page);
 }
 
+interface FaqNode {
+  readonly url?: string;
+  readonly inLanguage?: string;
+  readonly mainEntity?: readonly unknown[];
+  readonly itemListElement?: readonly { readonly item: string }[];
+}
+
 const count = (html: string, part: RegExp) => (html.match(part) ?? []).length;
 
 /** Блоки страницы по порядку: секции и темы, без их содержимого. */
@@ -120,7 +127,7 @@ describe('B874: страницы на других языках — те же к
           /kommt später|coming soon|próximamente|em breve|bientôt|not yet available/iu,
         );
         expect(page.html).not.toMatch(/<(p|ul|ol)(?: class="[^"]*")?><\/\1>/u);
-        expect(page.html).not.toContain('application/ld+json');
+        if (path !== '/faq') expect(page.html).not.toContain('application/ld+json');
       });
 
       it('keeps the Telegram bot where the Russian page has it', () => {
@@ -128,6 +135,30 @@ describe('B874: страницы на других языках — те же к
         expect(count(page.html, new RegExp(bot, 'gu'))).toBe(
           count(russian.html, new RegExp(bot, 'gu')),
         );
+      });
+
+      it('marks up in JSON-LD exactly the questions on the page, in its language', () => {
+        if (path !== '/faq') return;
+        const json = /<script type="application\/ld\+json">(.*?)<\/script>/su.exec(page.html)![1]!;
+        const [faq, crumbs] = (JSON.parse(json) as { '@graph': FaqNode[] })['@graph'];
+        expect(faq!.url).toBe(`https://openqareer.com/${code}/faq`);
+        expect(faq!.inLanguage).toBe(siteLanguage(code).htmlLang);
+        expect(faq!.mainEntity).toHaveLength(count(page.html, /class="pg-qa/gu));
+        expect(json).not.toMatch(/[\u0400-\u04FF]/u);
+        expect(crumbs!.itemListElement![1]!.item).toBe(faq!.url);
+      });
+
+      it('finds an element for every # link, here and on /faq', () => {
+        for (const source of [russian, page]) {
+          for (const href of hrefs(source.html).filter((link) => link.includes('#'))) {
+            const [target, anchor] = href.split('#') as [string, string];
+            const own = source === page ? (code as SiteLanguageCode) : 'ru';
+            const prefix = own === 'ru' ? '' : `/${own}`;
+            if (target !== '' && target !== `${prefix}/faq`) continue;
+            const where = target === '' ? source.html : render('/faq', own).html;
+            expect(where, href).toContain(`id="${anchor}"`);
+          }
+        }
       });
 
       it('keeps the title and description short', () => {

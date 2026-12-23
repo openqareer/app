@@ -120,7 +120,8 @@ describe('production career shell prerender', () => {
       const page = readFileSync(join(directory, file), 'utf8');
       expect(page, file).toContain('data-bootstrap-shell="true">');
       expect(page, file).toContain(part);
-      expect(page, file).not.toContain('application/ld+json');
+      // JSON-LD на языке есть только у вопросов: он собран на языке страницы.
+      expect(page.includes('application/ld+json'), file).toBe(file === 'de/faq.html');
     }
     expect(readFileSync(join(directory, 'faq.html'), 'utf8')).toContain(
       'Какую работу выбрать и как её найти',

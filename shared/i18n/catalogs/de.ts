@@ -6002,6 +6002,7 @@
 "Free — бесплатно, без срока и без карты. Платные тарифы — от {price} в месяц.":["Free ist kostenlos, zeitlich unbegrenzt und ohne Karte. Kostenpflichtige Tarife ab ",["price"]," im Monat."],\
 "Free остаётся с вами навсегда, карта не нужна. В нём оценка профиля, должности, на которые вы проходите, подбор вакансий по одной роли с процентом совпадения и 2 отклика в месяц с резюме и письмом под вакансию.":["Free bleibt Ihnen dauerhaft, ohne Karte. Enthalten sind eine Profilbewertung, die Rollen, die Ihre Erfahrung trägt, Stellenvorschläge für eine Rolle mit Match-Wert und 2 Bewerbungen im Monat mit angepasstem Lebenslauf und Anschreiben."],\
 "site.faq.topic.apply":["Bewerbung"],\
+"В кабинете, в разделе «Согласия и данные»: там можно скачать свои данные файлом и удалить аккаунт.":["In Ihrem Bereich unter „Einwilligungen und Daten“: Dort laden Sie Ihre Daten als Datei herunter und löschen Ihr Konto."],\
 "В какую страну переехать работать?":["In welches Land zum Arbeiten ziehen?"],\
 "В России в 2026 году НДФЛ прогрессивный: 13 % с дохода до 2,4 млн ₽ за год, 15 % — с части от 2,4 до 5 млн ₽ и выше по шкале. Точнее — в калькуляторе.":["In Russland ist die Einkommensteuer 2026 progressiv: 13 % auf Einkommen bis 2,4 Mio. ₽ im Jahr, 15 % auf den Teil von 2,4 bis 5 Mio. ₽ und darüber nach Staffel. Genaueres im Rechner."],\
 "В России его часто ждут, в США и Великобритании фото лучше не ставить. Если ставите — нейтральное деловое, без обрезанных отпускных снимков.":["In Russland wird es oft erwartet, in den USA und Großbritannien lässt man das Foto besser weg. Wenn Sie eines beifügen, dann ein neutrales, geschäftliches, keine zugeschnittenen Urlaubsbilder."],\
@@ -6026,6 +6027,7 @@
 "Изучите вакансию и компанию, подготовьте 5–6 историй из опыта по схеме «ситуация — задача — действие — результат» и вопросы к работодателю.":["Informieren Sie sich über Stelle und Unternehmen, bereiten Sie 5–6 Beispiele aus Ihrer Erfahrung nach dem Schema „Situation – Aufgabe – Handlung – Ergebnis“ und Fragen an den Arbeitgeber vor."],\
 "Ищите вакансии с релокацией и спонсорством визы, переводите резюме под формат страны и откликайтесь на английском. Шансы выше в профессиях, где не хватает людей.":["Suchen Sie Stellen mit Relocation und Visa-Sponsoring, passen Sie den Lebenslauf an das Format des Landes an und bewerben Sie sich auf Englisch. Die Chancen sind höher in Berufen mit Fachkräftemangel."],\
 "Как выбрать из двух офферов?":["Wie wähle ich zwischen zwei Angeboten?"],\
+"Как выгрузить или удалить данные?":["Wie exportiere oder lösche ich meine Daten?"],\
 "Как найти работу без опыта?":["Wie finde ich Arbeit ohne Berufserfahrung?"],\
 "Как найти работу за границей?":["Wie finde ich Arbeit im Ausland?"],\
 "Как найти работу?":["Wie finde ich Arbeit?"],\
@@ -6034,6 +6036,7 @@
 "Как написать сопроводительное письмо по образцу?":["Wie schreibe ich ein Anschreiben nach Muster?"],\
 "Как отвечать про слабые стороны?":["Wie antworte ich auf die Frage nach Schwächen?"],\
 "Как откликнуться на вакансию?":["Wie bewerbe ich mich auf eine Stelle?"],\
+"Как отменить подписку?":["Wie kündige ich das Abo?"],\
 "Как оформить резюме по образцу?":["Wie gestalte ich einen Lebenslauf nach Muster?"],\
 "Как подготовиться к первому собеседованию?":["Wie bereite ich mich auf mein erstes Vorstellungsgespräch vor?"],\
 "Как понять, на какой уровень должности я претендую?":["Woher weiß ich, für welches Positionsniveau ich infrage komme?"],\
@@ -6042,6 +6045,7 @@
 "Как пройти собеседование?":["Wie bestehe ich ein Vorstellungsgespräch?"],\
 "Как сменить профессию?":["Wie wechsle ich den Beruf?"],\
 "Как составить резюме?":["Wie erstelle ich einen Lebenslauf?"],\
+"Как установить приложение на Mac?":["Wie installiere ich die App auf dem Mac?"],\
 "Какие вопросы задают на собеседовании?":["Welche Fragen werden im Vorstellungsgespräch gestellt?"],\
 "Какой длины должно быть резюме?":["Wie lang sollte ein Lebenslauf sein?"],\
 "Какую зарплату просить без опыта?":["Welches Gehalt ohne Berufserfahrung verlangen?"],\
@@ -6077,6 +6081,7 @@
 "Об OpenQareer":["Über OpenQareer"],\
 "Образец даёт форму: обращение, почему эта вакансия, один-два результата под требования, готовность созвониться. Текст пишите под конкретную вакансию, письмо из образца без правок читается как рассылка.":["Ein Muster gibt die Form vor: Anrede, warum diese Stelle, ein bis zwei Ergebnisse passend zu den Anforderungen, Bereitschaft zum Telefonat. Schreiben Sie den Text für die konkrete Stelle, ein unverändertes Muster liest sich wie eine Massenmail."],\
 "Одна страница до 5 лет опыта, две — для опытных специалистов и руководителей. Всё, что старше 10–15 лет, можно сократить до строки.":["Eine Seite bis 5 Jahre Erfahrung, zwei für erfahrene Fachkräfte und Führungskräfte. Alles, was älter als 10–15 Jahre ist, lässt sich auf eine Zeile kürzen."],\
+"Отключите автопродление в кабинете, в разделе «Подписка и оплата». Тариф работает до конца оплаченного месяца. Без автопродления следующий месяц не спишется.":["Deaktivieren Sie die automatische Verlängerung in Ihrem Bereich unter „Abo und Zahlung“. Der Tarif läuft bis zum Ende des bezahlten Monats. Ohne automatische Verlängerung wird der nächste Monat nicht abgebucht."],\
 "Оффер и зарплата":["Angebot und Gehalt"],\
 "Первая работа":["Erster Job"],\
 "Переезд и удалёнка":["Umzug und Remote-Arbeit"],\
@@ -6104,6 +6109,7 @@
 "Расскажите о проектах так же, как опытные рассказывают о работе: задача, что сделали, результат. Подготовьте вопросы о том, чему вы научитесь.":["Erzählen Sie von Projekten so, wie Erfahrene von der Arbeit erzählen: Aufgabe, was Sie getan haben, Ergebnis. Bereiten Sie Fragen dazu vor, was Sie lernen werden."],\
 "Резюме и письма собираются только из фактов вашего профиля, и вы правите текст до отправки.":["Lebensläufe und Anschreiben entstehen nur aus den Fakten Ihres Profils, und Sie bearbeiten den Text vor dem Versand."],\
 "Рекрутер тратит на резюме секунды. Если в первом экране нет слов из вакансии и цифр — ответа не будет. Ещё одна причина — вакансия уже закрыта, но висит.":["Recruiter verwenden für einen Lebenslauf nur Sekunden. Fehlen im ersten Bildschirm Begriffe aus der Stellenanzeige und Zahlen, kommt keine Antwort. Ein weiterer Grund: Die Stelle ist schon besetzt, steht aber noch online."],\
+"Скачайте файл для Mac, откройте его и перетащите OpenQareer в «Программы». Если macOS остановит первый запуск, откройте «Системные настройки» → «Конфиденциальность и безопасность» и нажмите «Всё равно открыть».":["Laden Sie die Mac-Datei herunter, öffnen Sie sie und ziehen Sie OpenQareer in den Ordner „Programme“. Wenn macOS den ersten Start blockiert, öffnen Sie „Systemeinstellungen“ → „Datenschutz & Sicherheit“ und klicken Sie auf „Dennoch öffnen“."],\
 "Сколько остаётся на руки в Германии?":["Wie viel bleibt in Deutschland netto?"],\
 "Сколько откликов нужно, чтобы найти работу?":["Wie viele Bewerbungen braucht man bis zum Job?"],\
 "Сколько стоит?":["Was kostet es?"],\
@@ -6262,7 +6268,6 @@
 "ИИ готовит резюме под вакансию, письмо и ответы на вопросы работодателя из ваших фактов.":["Die KI erstellt aus Ihren Fakten einen Lebenslauf zur Stelle, ein Anschreiben und Antworten auf die Fragen des Arbeitgebers."],\
 "ИИ карьерный консультант":["KI-Karrierecoach"],\
 "Как оплатить?":["Wie bezahle ich?"],\
-"Как отменить подписку?":["Wie kündige ich das Abo?"],\
 "Как уходит отклик?":["Wie wird die Bewerbung gesendet?"],\
 "Картой, через СБП, SberPay или T-Pay. Оплата помесячная, договор не нужен.":["Per Karte, SBP, SberPay oder T-Pay. Monatliche Zahlung, kein Vertrag nötig."],\
 "Карьерный рост":["Karriereentwicklung"],\
@@ -6270,7 +6275,6 @@
 "Консультант и LinkedIn":["Coach und LinkedIn"],\
 "Одно нажатие":["Ein Klick"],\
 "Оптимизация профиля LinkedIn":["Optimierung des LinkedIn-Profils"],\
-"Отключите автопродление в кабинете, в разделе «Подписка и оплата». Тариф работает до конца оплаченного месяца. Без автопродления следующий месяц не спишется.":["Deaktivieren Sie die automatische Verlängerung in Ihrem Bereich unter „Abo und Zahlung“. Der Tarif läuft bis zum Ende des bezahlten Monats. Ohne automatische Verlängerung wird der nächste Monat nicht abgebucht."],\
 "Оценка соответствия вакансии":["Match-Bewertung der Stelle"],\
 "Оценку профиля и ролей, подбор вакансий по одной роли, консультанта и 2 отклика в месяц с резюме и письмом. Free остаётся без срока.":["Profil- und Rollenbewertung, Stellenauswahl für eine Rolle, Coach und 2 Bewerbungen im Monat mit Lebenslauf und Anschreiben. Free bleibt zeitlich unbegrenzt."],\
 "Подключение к LinkedIn":["LinkedIn verbinden"],\

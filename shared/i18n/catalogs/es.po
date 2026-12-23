@@ -24020,6 +24020,10 @@ msgid "site.faq.topic.apply"
 msgstr "Candidatura"
 
 #. js-lingui-explicit-id
+msgid "В кабинете, в разделе «Согласия и данные»: там можно скачать свои данные файлом и удалить аккаунт."
+msgstr "En tu espacio, en «Consentimientos y datos»: allí puedes descargar tus datos en un archivo y eliminar la cuenta."
+
+#. js-lingui-explicit-id
 msgid "В какую страну переехать работать?"
 msgstr "¿A qué país mudarse a trabajar?"
 
@@ -24116,6 +24120,10 @@ msgid "Как выбрать из двух офферов?"
 msgstr "¿Cómo elegir entre dos ofertas de trabajo?"
 
 #. js-lingui-explicit-id
+msgid "Как выгрузить или удалить данные?"
+msgstr "¿Cómo exporto o elimino mis datos?"
+
+#. js-lingui-explicit-id
 msgid "Как найти работу без опыта?"
 msgstr "¿Cómo encontrar trabajo sin experiencia?"
 
@@ -24148,6 +24156,10 @@ msgid "Как откликнуться на вакансию?"
 msgstr "¿Cómo postularse a una oferta?"
 
 #. js-lingui-explicit-id
+msgid "Как отменить подписку?"
+msgstr "¿Cómo cancelo la suscripción?"
+
+#. js-lingui-explicit-id
 msgid "Как оформить резюме по образцу?"
 msgstr "¿Cómo redactar un currículum a partir de un modelo?"
 
@@ -24178,6 +24190,10 @@ msgstr "¿Cómo cambiar de profesión?"
 #. js-lingui-explicit-id
 msgid "Как составить резюме?"
 msgstr "¿Cómo redactar un currículum?"
+
+#. js-lingui-explicit-id
+msgid "Как установить приложение на Mac?"
+msgstr "¿Cómo instalo la app en un Mac?"
 
 #. js-lingui-explicit-id
 msgid "Какие вопросы задают на собеседовании?"
@@ -24320,6 +24336,10 @@ msgid "Одна страница до 5 лет опыта, две — для о
 msgstr "Una página con hasta 5 años de experiencia, dos para especialistas con experiencia y directivos. Todo lo anterior a 10 o 15 años puede resumirse en una línea."
 
 #. js-lingui-explicit-id
+msgid "Отключите автопродление в кабинете, в разделе «Подписка и оплата». Тариф работает до конца оплаченного месяца. Без автопродления следующий месяц не спишется."
+msgstr "Desactiva la renovación automática en el espacio de trabajo, en «Suscripción y pagos». El plan funciona hasta el final del mes pagado. Sin renovación automática no se cobra el mes siguiente."
+
+#. js-lingui-explicit-id
 msgid "Оффер и зарплата"
 msgstr "Oferta y salario"
 
@@ -24426,6 +24446,10 @@ msgstr "El currículum y las cartas se crean solo con los datos de tu perfil, y 
 #. js-lingui-explicit-id
 msgid "Рекрутер тратит на резюме секунды. Если в первом экране нет слов из вакансии и цифр — ответа не будет. Ещё одна причина — вакансия уже закрыта, но висит."
 msgstr "Un reclutador dedica segundos a un currículum. Si en la primera pantalla no hay palabras de la oferta ni cifras, no habrá respuesta. Otra causa: la vacante ya está cubierta, pero el anuncio sigue publicado."
+
+#. js-lingui-explicit-id
+msgid "Скачайте файл для Mac, откройте его и перетащите OpenQareer в «Программы». Если macOS остановит первый запуск, откройте «Системные настройки» → «Конфиденциальность и безопасность» и нажмите «Всё равно открыть»."
+msgstr "Descarga el archivo para Mac, ábrelo y arrastra OpenQareer a Aplicaciones. Si macOS bloquea el primer arranque, abre Ajustes del Sistema → Privacidad y seguridad y pulsa «Abrir igualmente»."
 
 #. js-lingui-explicit-id
 msgid "Сколько остаётся на руки в Германии?"
@@ -25060,10 +25084,6 @@ msgid "Как оплатить?"
 msgstr "¿Cómo pagar?"
 
 #. js-lingui-explicit-id
-msgid "Как отменить подписку?"
-msgstr "¿Cómo cancelo la suscripción?"
-
-#. js-lingui-explicit-id
 msgid "Как уходит отклик?"
 msgstr "¿Cómo se envía una candidatura?"
 
@@ -25090,10 +25110,6 @@ msgstr "Un clic"
 #. js-lingui-explicit-id
 msgid "Оптимизация профиля LinkedIn"
 msgstr "Optimización del perfil de LinkedIn"
-
-#. js-lingui-explicit-id
-msgid "Отключите автопродление в кабинете, в разделе «Подписка и оплата». Тариф работает до конца оплаченного месяца. Без автопродления следующий месяц не спишется."
-msgstr "Desactiva la renovación automática en el espacio de trabajo, en «Suscripción y pagos». El plan funciona hasta el final del mes pagado. Sin renovación automática no se cobra el mes siguiente."
 
 #. js-lingui-explicit-id
 msgid "Оценка соответствия вакансии"

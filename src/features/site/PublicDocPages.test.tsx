@@ -11,9 +11,9 @@ const noop = () => {};
 describe('/faq page', () => {
   const html = renderToStaticMarkup(<FaqPage onNavigate={noop} />);
 
-  it('shows 55 questions in eight topics with the first answer of each open on desktop', () => {
+  it('shows 58 questions in eight topics with the first answer of each open on desktop', () => {
     expect(faqTopics()).toHaveLength(8);
-    expect(faqTopics().flatMap((topic) => topic.items)).toHaveLength(55);
+    expect(faqTopics().flatMap((topic) => topic.items)).toHaveLength(58);
     expect((html.match(/class="pg-qa[^"]*is-first/gu) ?? []).length).toBe(8);
     expect(html).toContain('Какую работу выбрать и как её найти');
   });
@@ -30,7 +30,7 @@ describe('/faq page', () => {
     const faq = graph.find((node) => node['@type'] === 'FAQPage') as {
       mainEntity: { name: string; acceptedAnswer: { text: string } }[];
     };
-    expect(faq.mainEntity).toHaveLength(55);
+    expect(faq.mainEntity).toHaveLength(58);
     faq.mainEntity.forEach((entity) => {
       expect(html).toContain(entity.name);
       expect(html).toContain(entity.acceptedAnswer.text);

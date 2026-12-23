@@ -24020,6 +24020,10 @@ msgid "site.faq.topic.apply"
 msgstr "Bewerbung"
 
 #. js-lingui-explicit-id
+msgid "В кабинете, в разделе «Согласия и данные»: там можно скачать свои данные файлом и удалить аккаунт."
+msgstr "In Ihrem Bereich unter „Einwilligungen und Daten“: Dort laden Sie Ihre Daten als Datei herunter und löschen Ihr Konto."
+
+#. js-lingui-explicit-id
 msgid "В какую страну переехать работать?"
 msgstr "In welches Land zum Arbeiten ziehen?"
 
@@ -24116,6 +24120,10 @@ msgid "Как выбрать из двух офферов?"
 msgstr "Wie wähle ich zwischen zwei Angeboten?"
 
 #. js-lingui-explicit-id
+msgid "Как выгрузить или удалить данные?"
+msgstr "Wie exportiere oder lösche ich meine Daten?"
+
+#. js-lingui-explicit-id
 msgid "Как найти работу без опыта?"
 msgstr "Wie finde ich Arbeit ohne Berufserfahrung?"
 
@@ -24148,6 +24156,10 @@ msgid "Как откликнуться на вакансию?"
 msgstr "Wie bewerbe ich mich auf eine Stelle?"
 
 #. js-lingui-explicit-id
+msgid "Как отменить подписку?"
+msgstr "Wie kündige ich das Abo?"
+
+#. js-lingui-explicit-id
 msgid "Как оформить резюме по образцу?"
 msgstr "Wie gestalte ich einen Lebenslauf nach Muster?"
 
@@ -24178,6 +24190,10 @@ msgstr "Wie wechsle ich den Beruf?"
 #. js-lingui-explicit-id
 msgid "Как составить резюме?"
 msgstr "Wie erstelle ich einen Lebenslauf?"
+
+#. js-lingui-explicit-id
+msgid "Как установить приложение на Mac?"
+msgstr "Wie installiere ich die App auf dem Mac?"
 
 #. js-lingui-explicit-id
 msgid "Какие вопросы задают на собеседовании?"
@@ -24320,6 +24336,10 @@ msgid "Одна страница до 5 лет опыта, две — для о
 msgstr "Eine Seite bis 5 Jahre Erfahrung, zwei für erfahrene Fachkräfte und Führungskräfte. Alles, was älter als 10–15 Jahre ist, lässt sich auf eine Zeile kürzen."
 
 #. js-lingui-explicit-id
+msgid "Отключите автопродление в кабинете, в разделе «Подписка и оплата». Тариф работает до конца оплаченного месяца. Без автопродления следующий месяц не спишется."
+msgstr "Deaktivieren Sie die automatische Verlängerung in Ihrem Bereich unter „Abo und Zahlung“. Der Tarif läuft bis zum Ende des bezahlten Monats. Ohne automatische Verlängerung wird der nächste Monat nicht abgebucht."
+
+#. js-lingui-explicit-id
 msgid "Оффер и зарплата"
 msgstr "Angebot und Gehalt"
 
@@ -24426,6 +24446,10 @@ msgstr "Lebensläufe und Anschreiben entstehen nur aus den Fakten Ihres Profils,
 #. js-lingui-explicit-id
 msgid "Рекрутер тратит на резюме секунды. Если в первом экране нет слов из вакансии и цифр — ответа не будет. Ещё одна причина — вакансия уже закрыта, но висит."
 msgstr "Recruiter verwenden für einen Lebenslauf nur Sekunden. Fehlen im ersten Bildschirm Begriffe aus der Stellenanzeige und Zahlen, kommt keine Antwort. Ein weiterer Grund: Die Stelle ist schon besetzt, steht aber noch online."
+
+#. js-lingui-explicit-id
+msgid "Скачайте файл для Mac, откройте его и перетащите OpenQareer в «Программы». Если macOS остановит первый запуск, откройте «Системные настройки» → «Конфиденциальность и безопасность» и нажмите «Всё равно открыть»."
+msgstr "Laden Sie die Mac-Datei herunter, öffnen Sie sie und ziehen Sie OpenQareer in den Ordner „Programme“. Wenn macOS den ersten Start blockiert, öffnen Sie „Systemeinstellungen“ → „Datenschutz & Sicherheit“ und klicken Sie auf „Dennoch öffnen“."
 
 #. js-lingui-explicit-id
 msgid "Сколько остаётся на руки в Германии?"
@@ -25060,10 +25084,6 @@ msgid "Как оплатить?"
 msgstr "Wie bezahle ich?"
 
 #. js-lingui-explicit-id
-msgid "Как отменить подписку?"
-msgstr "Wie kündige ich das Abo?"
-
-#. js-lingui-explicit-id
 msgid "Как уходит отклик?"
 msgstr "Wie wird die Bewerbung gesendet?"
 
@@ -25090,10 +25110,6 @@ msgstr "Ein Klick"
 #. js-lingui-explicit-id
 msgid "Оптимизация профиля LinkedIn"
 msgstr "Optimierung des LinkedIn-Profils"
-
-#. js-lingui-explicit-id
-msgid "Отключите автопродление в кабинете, в разделе «Подписка и оплата». Тариф работает до конца оплаченного месяца. Без автопродления следующий месяц не спишется."
-msgstr "Deaktivieren Sie die automatische Verlängerung in Ihrem Bereich unter „Abo und Zahlung“. Der Tarif läuft bis zum Ende des bezahlten Monats. Ohne automatische Verlängerung wird der nächste Monat nicht abgebucht."
 
 #. js-lingui-explicit-id
 msgid "Оценка соответствия вакансии"

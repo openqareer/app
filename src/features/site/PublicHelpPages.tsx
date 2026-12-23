@@ -150,8 +150,8 @@ function quickLinks(): readonly { readonly href: string; readonly text: string }
     { href: '/faq#cancel', text: t('Как отменить подписку') },
     { href: '/faq#delete-data', text: t('Как выгрузить или удалить данные') },
     { href: '/faq#mac-install', text: t('Как установить приложение на Mac') },
-    { href: '/faq#ats', text: t('Как проверить резюме на ATS') },
-    { href: '/faq#remote', text: t('Как найти удалённую работу') },
+    { href: '/faq#what-is-ats', text: t('Как проверить резюме на ATS') },
+    { href: '/faq#remote-work', text: t('Как найти удалённую работу') },
   ].flatMap((link) => {
     const href = pageHref(link.href);
     return href ? [{ ...link, href }] : [];

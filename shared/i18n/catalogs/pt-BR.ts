@@ -6002,6 +6002,7 @@
 "Free — бесплатно, без срока и без карты. Платные тарифы — от {price} в месяц.":["O Free é grátis, sem prazo e sem cartão. Planos pagos a partir de ",["price"]," por mês."],\
 "Free остаётся с вами навсегда, карта не нужна. В нём оценка профиля, должности, на которые вы проходите, подбор вакансий по одной роли с процентом совпадения и 2 отклика в месяц с резюме и письмом под вакансию.":["O Free é seu para sempre, sem cartão. Ele inclui avaliação do perfil, os cargos que sua experiência sustenta, vagas para um cargo com a compatibilidade e 2 candidaturas por mês com currículo e carta adaptados à vaga."],\
 "site.faq.topic.apply":["Candidatura"],\
+"В кабинете, в разделе «Согласия и данные»: там можно скачать свои данные файлом и удалить аккаунт.":["No seu espaço, em “Consentimentos e dados”: lá você baixa seus dados em um arquivo e exclui a conta."],\
 "В какую страну переехать работать?":["Para que país se mudar para trabalhar?"],\
 "В России в 2026 году НДФЛ прогрессивный: 13 % с дохода до 2,4 млн ₽ за год, 15 % — с части от 2,4 до 5 млн ₽ и выше по шкале. Точнее — в калькуляторе.":["Na Rússia, em 2026, o imposto de renda é progressivo: 13% sobre a renda de até 2,4 milhões de ₽ por ano, 15% sobre a parte entre 2,4 e 5 milhões de ₽, e assim por diante na tabela. Para mais precisão, use a calculadora."],\
 "В России его часто ждут, в США и Великобритании фото лучше не ставить. Если ставите — нейтральное деловое, без обрезанных отпускных снимков.":["Na Rússia costumam esperar a foto; nos EUA e no Reino Unido, é melhor não colocar. Se colocar, use uma foto neutra e profissional, nada de recortes de fotos de férias."],\
@@ -6026,6 +6027,7 @@
 "Изучите вакансию и компанию, подготовьте 5–6 историй из опыта по схеме «ситуация — задача — действие — результат» и вопросы к работодателю.":["Estude a vaga e a empresa, prepare 5 ou 6 histórias da sua experiência no formato “situação, tarefa, ação, resultado” e perguntas para o empregador."],\
 "Ищите вакансии с релокацией и спонсорством визы, переводите резюме под формат страны и откликайтесь на английском. Шансы выше в профессиях, где не хватает людей.":["Busque vagas com relocação e patrocínio de visto, adapte o currículo ao formato do país e candidate-se em inglês. As chances são maiores em profissões com falta de gente."],\
 "Как выбрать из двух офферов?":["Como escolher entre duas ofertas?"],\
+"Как выгрузить или удалить данные?":["Como exportar ou excluir meus dados?"],\
 "Как найти работу без опыта?":["Como conseguir emprego sem experiência?"],\
 "Как найти работу за границей?":["Como conseguir emprego no exterior?"],\
 "Как найти работу?":["Como conseguir emprego?"],\
@@ -6034,6 +6036,7 @@
 "Как написать сопроводительное письмо по образцу?":["Como escrever uma carta de apresentação a partir de um modelo?"],\
 "Как отвечать про слабые стороны?":["Como responder sobre pontos fracos?"],\
 "Как откликнуться на вакансию?":["Como se candidatar a uma vaga?"],\
+"Как отменить подписку?":["Como cancelar a assinatura?"],\
 "Как оформить резюме по образцу?":["Como formatar o currículo a partir de um modelo?"],\
 "Как подготовиться к первому собеседованию?":["Como se preparar para a primeira entrevista?"],\
 "Как понять, на какой уровень должности я претендую?":["Como saber a que nível de cargo posso me candidatar?"],\
@@ -6042,6 +6045,7 @@
 "Как пройти собеседование?":["Como passar na entrevista?"],\
 "Как сменить профессию?":["Como mudar de profissão?"],\
 "Как составить резюме?":["Como montar um currículo?"],\
+"Как установить приложение на Mac?":["Como instalar o aplicativo no Mac?"],\
 "Какие вопросы задают на собеседовании?":["Que perguntas fazem na entrevista?"],\
 "Какой длины должно быть резюме?":["Qual deve ser o tamanho do currículo?"],\
 "Какую зарплату просить без опыта?":["Que salário pedir sem experiência?"],\
@@ -6077,6 +6081,7 @@
 "Об OpenQareer":["Sobre o OpenQareer"],\
 "Образец даёт форму: обращение, почему эта вакансия, один-два результата под требования, готовность созвониться. Текст пишите под конкретную вакансию, письмо из образца без правок читается как рассылка.":["O modelo dá a forma: saudação, por que esta vaga, um ou dois resultados ligados aos requisitos e disponibilidade para conversar. Escreva o texto para a vaga específica; uma carta de modelo sem ajustes parece envio em massa."],\
 "Одна страница до 5 лет опыта, две — для опытных специалистов и руководителей. Всё, что старше 10–15 лет, можно сократить до строки.":["Uma página até 5 anos de experiência, duas para especialistas experientes e gestores. Tudo com mais de 10 a 15 anos pode virar uma linha."],\
+"Отключите автопродление в кабинете, в разделе «Подписка и оплата». Тариф работает до конца оплаченного месяца. Без автопродления следующий месяц не спишется.":["Desative a renovação automática na sua conta, em “Assinatura e pagamento”. O plano vale até o fim do mês pago. Sem a renovação automática, o mês seguinte não é cobrado."],\
 "Оффер и зарплата":["Oferta e salário"],\
 "Первая работа":["Primeiro emprego"],\
 "Переезд и удалёнка":["Mudança de país e trabalho remoto"],\
@@ -6104,6 +6109,7 @@
 "Расскажите о проектах так же, как опытные рассказывают о работе: задача, что сделали, результат. Подготовьте вопросы о том, чему вы научитесь.":["Fale dos projetos como quem tem experiência fala do trabalho: tarefa, o que você fez, resultado. Prepare perguntas sobre o que você vai aprender."],\
 "Резюме и письма собираются только из фактов вашего профиля, и вы правите текст до отправки.":["Currículos e cartas são montados só com os fatos do seu perfil, e você edita o texto antes do envio."],\
 "Рекрутер тратит на резюме секунды. Если в первом экране нет слов из вакансии и цифр — ответа не будет. Ещё одна причина — вакансия уже закрыта, но висит.":["O recrutador gasta segundos em um currículo. Se a primeira tela não tiver palavras da vaga e números, não haverá resposta. Outro motivo: a vaga já foi preenchida, mas continua no ar."],\
+"Скачайте файл для Mac, откройте его и перетащите OpenQareer в «Программы». Если macOS остановит первый запуск, откройте «Системные настройки» → «Конфиденциальность и безопасность» и нажмите «Всё равно открыть».":["Baixe o arquivo para Mac, abra-o e arraste o OpenQareer para Aplicativos. Se o macOS bloquear a primeira abertura, abra Ajustes do Sistema → Privacidade e Segurança e clique em “Abrir Mesmo Assim”."],\
 "Сколько остаётся на руки в Германии?":["Quanto sobra líquido na Alemanha?"],\
 "Сколько откликов нужно, чтобы найти работу?":["Quantas candidaturas são necessárias para conseguir emprego?"],\
 "Сколько стоит?":["Quanto custa?"],\
@@ -6262,7 +6268,6 @@
 "ИИ готовит резюме под вакансию, письмо и ответы на вопросы работодателя из ваших фактов.":["A IA prepara o currículo para a vaga, a carta e as respostas às perguntas do empregador a partir dos seus fatos."],\
 "ИИ карьерный консультант":["Coach de carreira com IA"],\
 "Как оплатить?":["Como pagar?"],\
-"Как отменить подписку?":["Como cancelar a assinatura?"],\
 "Как уходит отклик?":["Como a candidatura é enviada?"],\
 "Картой, через СБП, SberPay или T-Pay. Оплата помесячная, договор не нужен.":["Com cartão, SBP, SberPay ou T-Pay. Pagamento mensal, sem contrato."],\
 "Карьерный рост":["Crescimento na carreira"],\
@@ -6270,7 +6275,6 @@
 "Консультант и LinkedIn":["Coach e LinkedIn"],\
 "Одно нажатие":["Um clique"],\
 "Оптимизация профиля LinkedIn":["Otimização do perfil no LinkedIn"],\
-"Отключите автопродление в кабинете, в разделе «Подписка и оплата». Тариф работает до конца оплаченного месяца. Без автопродления следующий месяц не спишется.":["Desative a renovação automática na sua conta, em “Assinatura e pagamento”. O plano vale até o fim do mês pago. Sem a renovação automática, o mês seguinte não é cobrado."],\
 "Оценка соответствия вакансии":["Avaliação de compatibilidade com a vaga"],\
 "Оценку профиля и ролей, подбор вакансий по одной роли, консультанта и 2 отклика в месяц с резюме и письмом. Free остаётся без срока.":["Avaliação do perfil e dos cargos, busca de vagas para um cargo, coach e 2 candidaturas por mês com currículo e carta. O Free continua sem prazo."],\
 "Подключение к LinkedIn":["Conexão com o LinkedIn"],\

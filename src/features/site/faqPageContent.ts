@@ -609,6 +609,38 @@ function firstTopic(): FaqTopic {
   };
 }
 
+/** Сборка для Mac не нотаризована: первый запуск macOS разрешают в настройках. */
+function macInstall(): FaqEntry {
+  return {
+    id: 'mac-install',
+    question: t('Как установить приложение на Mac?'),
+    answer: t(
+      'Скачайте файл для Mac, откройте его и перетащите OpenQareer в «Программы». Если macOS остановит первый запуск, откройте «Системные настройки» → «Конфиденциальность и безопасность» и нажмите «Всё равно открыть».',
+    ),
+    go: { text: t('Приложение для Mac'), href: '/downloads/openqareer-macos.dmg' },
+  };
+}
+
+/** Якоря, на которые ведут быстрые ссылки поддержки. */
+function accountEntries(): readonly FaqEntry[] {
+  return [
+    {
+      id: 'cancel',
+      question: t('Как отменить подписку?'),
+      answer: t(
+        'Отключите автопродление в кабинете, в разделе «Подписка и оплата». Тариф работает до конца оплаченного месяца. Без автопродления следующий месяц не спишется.',
+      ),
+    },
+    {
+      id: 'delete-data',
+      question: t('Как выгрузить или удалить данные?'),
+      answer: t(
+        'В кабинете, в разделе «Согласия и данные»: там можно скачать свои данные файлом и удалить аккаунт.',
+      ),
+    },
+  ];
+}
+
 function serviceEntries1(): readonly FaqEntry[] {
   return [
     {
@@ -620,6 +652,7 @@ function serviceEntries1(): readonly FaqEntry[] {
       go: { text: t('Загрузить резюме'), href: '/signup?from=faq' },
     },
     jobSites(),
+    macInstall(),
     {
       id: 'does-it-apply-for-me',
       question: t('Кто отправляет отклики?'),
@@ -641,6 +674,7 @@ function serviceEntries2(): readonly FaqEntry[] {
       }),
       go: { text: t('Сравнить тарифы'), href: '/tariffs?from=faq' },
     },
+    ...accountEntries(),
     {
       id: 'refund',
       question: t('Можно ли вернуть деньги?'),

@@ -274,6 +274,7 @@ export function FaqPage({
       title={faqTitle()}
       current="faq"
       structuredData={faqStructuredData()}
+      structuredDataTranslated
     >
       <DocCrumbs current={t('Вопросы и ответы')} onNavigate={onNavigate} />
       <FaqHero query={query} onQuery={setQuery} stats={live} />
