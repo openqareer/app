@@ -131,7 +131,7 @@ describe('applyPackage', () => {
     expect(applied.draft.experience).toHaveLength(1);
     expect(applied.draft.experience[0]!.bulletMemoryIds).toEqual(['b1', 'raw', 'b2']);
     expect(applied.supersededFactIds).toEqual(['weak']);
-    expect(applied.texts).not.toContain('Собрал 3 корпуса.');
+    expect(applied.written.map(({ text }) => text)).not.toContain('Собрал 3 корпуса.');
   });
 
   it('вносит текст, который поправил кандидат, и не принимает пустой', () => {
@@ -147,7 +147,7 @@ describe('applyPackage', () => {
 describe('пока пакет ждал, профиль изменился', () => {
   it('факт строки, которую некуда внести, остаётся в памяти', () => {
     const applied = apply({ ...draft, experience: [] }, [lines[1]!]);
-    expect(applied.texts).toEqual([]);
+    expect(applied.written).toEqual([]);
     expect(applied.supersededFactIds).toEqual([]);
   });
 
@@ -232,7 +232,7 @@ describe('пока пакет ждал, профиль изменился', () =
     const applied = apply(changed, [lines[3]!, lines[4]!]);
     expect(applied.draft.experience).toHaveLength(2);
     expect(applied.draft.experience[1]!.bulletMemoryIds).toHaveLength(1);
-    expect(applied.texts).toEqual(['Собрал 3 корпуса.']);
+    expect(applied.written).toMatchObject([{ kind: 'result', text: 'Собрал 3 корпуса.' }]);
   });
 });
 

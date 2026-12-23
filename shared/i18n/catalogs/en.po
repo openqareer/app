@@ -74,7 +74,7 @@ msgstr "{company} sent an offer"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/PlaceAside.tsx:18
-#: src/features/b640/profile/profileModel.ts:163
+#: src/features/b640/profile/profileModel.ts:167
 #: src/features/b640/today/wide/wideModel.ts:161
 msgid "«{employer}»"
 msgstr "{employer}"
@@ -474,7 +474,7 @@ msgstr "{count, plural, one {# category not checked} other {# categories not che
 
 #. js-lingui-explicit-id
 #: src/features/b640/career/relocationModel.ts:28
-#: src/features/b640/profile/profileModel.ts:89
+#: src/features/b640/profile/profileModel.ts:93
 msgid "{count, plural, one {# место} few {# места} many {# мест} other {# места}}"
 msgstr "{count, plural, one {# job} other {# jobs}}"
 
@@ -554,7 +554,7 @@ msgid "{count, plural, one {# пост} few {# поста} many {# постов}
 msgstr "{count, plural, one {# post} other {# posts}}"
 
 #. js-lingui-explicit-id
-#: server/orchestration/profileHistory.ts:187
+#: server/orchestration/profileHistory.ts:190
 #: src/features/b640/apply/hh/HhResumeEdits.tsx:25
 msgid "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}}"
 msgstr "{count, plural, one {# edit} other {# edits}}"
@@ -563,6 +563,11 @@ msgstr "{count, plural, one {# edit} other {# edits}}"
 #: src/features/b640/apply/hh/HhResumeEdits.tsx:33
 msgid "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию"
 msgstr "{count, plural, one {# edit} other {# edits}} for this job"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/packageHistory.ts:22
+msgid "{count, plural, one {# результат} few {# результата} many {# результатов} other {# результата}}"
+msgstr "{count, plural, one {# result} other {# results}}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/adaptation/PeopleScreen.tsx:25
@@ -656,6 +661,11 @@ msgstr "{count, plural, one {# goal is behind} other {# goals are behind}}"
 #: src/features/b640/vacancies/list/SavedScreen.tsx:23
 msgid "{count, plural, one {сохранённая вакансия} few {сохранённые вакансии} many {сохранённых вакансий} other {сохранённые вакансии}}"
 msgstr "{count, plural, one {saved job} other {saved jobs}}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/packageHistory.ts:27
+msgid "{count, plural, one {убрана # запись} few {убраны # записи} many {убрано # записей} other {убрано # записи}}"
+msgstr "{count, plural, one {# entry removed} other {# entries removed}}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/companies/wide/WideCompanyList.tsx:104
@@ -790,6 +800,31 @@ msgstr "{first} and {more} more"
 #: src/features/b640/footprint/wide/WideSummary.tsx:21
 msgid "{found}. {toRemove} стоит убрать до откликов"
 msgstr "{found}. {toRemove} worth removing before you apply"
+
+#. js-lingui-explicit-id
+#: src/features/b640/consultant/packageModel.ts:30
+msgid "{group} · инструменты"
+msgstr "{group} · tools"
+
+#. js-lingui-explicit-id
+#: src/features/b640/consultant/packageModel.ts:28
+msgid "{group} · команда"
+msgstr "{group} · team"
+
+#. js-lingui-explicit-id
+#: src/features/b640/consultant/packageModel.ts:24
+msgid "{group} · новое место"
+msgstr "{group} · new job"
+
+#. js-lingui-explicit-id
+#: src/features/b640/consultant/packageModel.ts:26
+msgid "{group} · результаты"
+msgstr "{group} · results"
+
+#. js-lingui-explicit-id
+#: src/features/b640/consultant/packageModel.ts:38
+msgid "{group} · убрать"
+msgstr "{group} · remove"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/wideModel.ts:56
@@ -1066,7 +1101,7 @@ msgid "{name}: отключено"
 msgstr "{name}: disconnected"
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/profileModel.ts:230
+#: src/features/b640/profile/profileModel.ts:234
 msgid "{names} и {last}"
 msgstr "{names} and {last}"
 
@@ -1328,7 +1363,7 @@ msgid "{sum} в час"
 msgstr "{sum} per hour"
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/profileModel.ts:43
+#: src/features/b640/profile/profileModel.ts:47
 msgid "{teamSize, plural, one {# человек} few {# человека} many {# человек} other {# человека}}"
 msgstr "{teamSize, plural, one {# person} other {# people}}"
 
@@ -1566,7 +1601,7 @@ msgstr "{withoutMeeting} not met yet"
 #: src/features/b640/profile/desktopModel.ts:20
 #: src/features/b640/profile/desktopModel.ts:29
 #: src/features/b640/profile/profileMobileModel.ts:40
-#: src/features/b640/profile/profileModel.ts:95
+#: src/features/b640/profile/profileModel.ts:99
 #: src/features/b640/today/wide/wideModel.ts:168
 msgid "{years, plural, one {# год} few {# года} many {# лет} other {# года}}"
 msgstr "{years, plural, one {# year} other {# years}}"
@@ -3134,6 +3169,7 @@ msgstr "Your profile already has 20 links"
 
 #. js-lingui-explicit-id
 #: server/domain/footprintRisk.ts:52
+#: src/features/b640/consultant/PackageCard.tsx:200
 #: src/features/b640/footprint/FindingRow.tsx:127
 msgid "В профиль"
 msgstr "Add to profile"
@@ -3731,7 +3767,7 @@ msgid "ваш адрес"
 msgstr "your address"
 
 #. js-lingui-explicit-id
-#: src/features/b640/consultant/DialogView.tsx:240
+#: src/features/b640/consultant/DialogView.tsx:283
 msgid "Ваш вопрос ИИ-консультанту"
 msgstr "Your question for the AI coach"
 
@@ -4085,9 +4121,10 @@ msgstr "Back from the company site?"
 #. js-lingui-explicit-id
 #: src/features/b640/apply/ResumeEdits.tsx:73
 #: src/features/b640/apply/SkipFromSend.tsx:50
+#: src/features/b640/consultant/PackageCard.tsx:209
 #: src/features/b640/footprint/wide/RequestsCard.tsx:67
-#: src/features/b640/profile/HistoryScreen.tsx:54
-#: src/features/b640/profile/wide/TimelineRows.tsx:52
+#: src/features/b640/profile/HistoryScreen.tsx:59
+#: src/features/b640/profile/wide/TimelineRows.tsx:69
 #: src/features/b640/vacancies/card/desktop/MoreMenu.tsx:78
 msgid "Вернуть"
 msgstr "Restore"
@@ -4134,7 +4171,7 @@ msgid "Вернуть прежний статус можно до конца д�
 msgstr "You can undo a status change until the end of the day you made it."
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/HistoryScreen.tsx:51
+#: src/features/b640/profile/HistoryScreen.tsx:56
 msgid "Вернуть: {what}, {day}"
 msgstr "Restore: {what}, {day}"
 
@@ -4376,6 +4413,11 @@ msgid "Внедрение долгосрочных практик"
 msgstr "Put long-term practices in place"
 
 #. js-lingui-explicit-id
+#: src/features/b640/consultant/PackageCard.tsx:195
+msgid "Внесено: {count}"
+msgstr "Added: {count}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/diary/goalsModel.ts:223
 msgid "внесите в итоге недели"
 msgstr "add it in the weekly summary"
@@ -4389,6 +4431,11 @@ msgstr "Add your first measurements"
 #: src/features/b640/diary/GoalItem.tsx:99
 msgid "Внести"
 msgstr "Add"
+
+#. js-lingui-explicit-id
+#: src/features/b640/consultant/PackageCard.tsx:170
+msgid "Внести в профиль"
+msgstr "Add to profile"
 
 #. js-lingui-explicit-id
 #: server/domain/careerDiaryWeekDraft.ts:17
@@ -5893,7 +5940,7 @@ msgstr "city"
 #: src/features/b640/profile/CityRow.tsx:76
 #: src/features/b640/profile/DesktopCity.tsx:41
 #: src/features/b640/profile/ExperienceFields.tsx:131
-#: src/features/b640/profile/historyModel.ts:51
+#: src/features/b640/profile/historyModel.ts:53
 #: src/features/b640/vacancies/list/WideParts.tsx:127
 #: src/features/b640/vacancies/list/WideSheetBody.tsx:94
 msgid "Город"
@@ -6027,6 +6074,12 @@ msgstr "Prepare"
 #: src/features/b640/consultant/ResumeEditVariant.tsx:39
 msgid "Готовлю другой вариант…"
 msgstr "Preparing another version…"
+
+#. js-lingui-explicit-id
+#: src/features/b640/consultant/PackageCard.tsx:73
+#: src/features/b640/consultant/PackageCard.tsx:80
+msgid "Готовлю правки профиля"
+msgstr "Preparing profile edits"
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/ChatFormScreen.tsx:153
@@ -6255,7 +6308,7 @@ msgid "Дата не указана"
 msgstr "No date set"
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/historyModel.ts:79
+#: src/features/b640/profile/historyModel.ts:83
 #: src/features/b640/profile/wide/timelineModel.ts:37
 msgid "Дата неизвестна"
 msgstr "Date unknown"
@@ -6523,7 +6576,7 @@ msgid "Диалог — один разговор с консультантом.
 msgstr "A chat is one conversation with the AI coach. It lasts until you start a new one, switch sections or stay silent for half an hour."
 
 #. js-lingui-explicit-id
-#: src/features/b640/consultant/DialogView.tsx:191
+#: src/features/b640/consultant/DialogView.tsx:234
 msgid "Диалог заполнен"
 msgstr "This chat is full"
 
@@ -6800,7 +6853,7 @@ msgid "до {value}"
 msgstr "up to {value}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/consultant/DialogView.tsx:164
+#: src/features/b640/consultant/DialogView.tsx:207
 msgid "до <num>{date}</num>"
 msgstr "until <num>{date}</num>"
 
@@ -7195,7 +7248,7 @@ msgstr "Job title and level: {company}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/experienceForm.ts:249
-#: src/features/b640/profile/profileModel.ts:64
+#: src/features/b640/profile/profileModel.ts:68
 #: src/features/b640/profile/roleFork.ts:3
 msgid "Должность не указана"
 msgstr "No job title"
@@ -8168,7 +8221,7 @@ msgid "Загружаем запись…"
 msgstr "Uploading the recording…"
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/HistoryScreen.tsx:186
+#: src/features/b640/profile/HistoryScreen.tsx:193
 #: src/features/b640/profile/wide/WideHistory.tsx:112
 msgid "Загружаем историю"
 msgstr "Loading history"
@@ -9680,7 +9733,7 @@ msgid "изменён: {date}"
 msgstr "modified: {date}"
 
 #. js-lingui-explicit-id
-#: server/orchestration/profileHistory.ts:38
+#: server/orchestration/profileHistory.ts:39
 msgid "Изменение не найдено."
 msgstr "Change not found."
 
@@ -9878,7 +9931,7 @@ msgid "ИИ-консультант не успел подготовить фор
 msgstr "The AI coach didn’t manage to prepare the wording in time. Try again."
 
 #. js-lingui-explicit-id
-#: src/features/b640/consultant/parts.tsx:62
+#: src/features/b640/consultant/parts.tsx:63
 msgid "ИИ-консультант печатает"
 msgstr "The AI coach is typing"
 
@@ -10088,6 +10141,11 @@ msgstr "an indexer fed by a change queue, a search index, a query API with a cac
 #: shared/publicSiteChrome.ts:227
 msgid "Инструменты"
 msgstr "Tools"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/packageHistory.ts:25
+msgid "инструменты {text}"
+msgstr "tools: {text}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/FunnelStrip.tsx:36
@@ -10318,6 +10376,11 @@ msgid "Исправить: {name}"
 msgstr "Fix: {name}"
 
 #. js-lingui-explicit-id
+#: src/features/b640/consultant/PackageLine.tsx:94
+msgid "Исправить: {text}"
+msgstr "Edit: {text}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/apply/LetterFacts.tsx:35
 msgid "Исправленный факт"
 msgstr "Corrected fact"
@@ -10338,10 +10401,10 @@ msgid "Испытательный срок: что в нём оценивают"
 msgstr "Probation: what is evaluated"
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/HistoryScreen.tsx:122
-#: src/features/b640/profile/HistoryScreen.tsx:145
-#: src/features/b640/profile/HistoryScreen.tsx:184
-#: src/features/b640/profile/HistoryScreen.tsx:192
+#: src/features/b640/profile/HistoryScreen.tsx:129
+#: src/features/b640/profile/HistoryScreen.tsx:152
+#: src/features/b640/profile/HistoryScreen.tsx:191
+#: src/features/b640/profile/HistoryScreen.tsx:199
 #: src/features/b640/profile/wide/WideHistory.tsx:100
 #: src/features/b640/routes/profile.ts:94
 #: src/features/b640/routes/profile.ts:226
@@ -10756,7 +10819,7 @@ msgid "Как в системе"
 msgstr "Match system"
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/HistoryScreen.tsx:148
+#: src/features/b640/profile/HistoryScreen.tsx:155
 msgid "Как ведётся история"
 msgstr "How history works"
 
@@ -11460,7 +11523,12 @@ msgid "Команда"
 msgstr "Team"
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/profileModel.ts:217
+#: src/features/b640/profile/packageHistory.ts:24
+msgid "команда {team}"
+msgstr "team of {team}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/profileModel.ts:221
 msgid "Команда {team}"
 msgstr "Team of {team}"
 
@@ -11980,7 +12048,7 @@ msgid "Лимит в день — от {min} до {max}."
 msgstr "The daily limit is {min} to {max}."
 
 #. js-lingui-explicit-id
-#: src/features/b640/consultant/DialogView.tsx:203
+#: src/features/b640/consultant/DialogView.tsx:246
 msgid "Лимит диалогов исчерпан"
 msgstr "Chat limit reached"
 
@@ -12655,8 +12723,10 @@ msgstr "skills"
 #. js-lingui-explicit-id
 #: src/features/b640/apply/hh/HhResumeEdits.tsx:16
 #: src/features/b640/apply/hh/HhResumeStep.tsx:74
+#: src/features/b640/consultant/packageModel.ts:34
 #: src/features/b640/platforms/linkedin/profileSectionModel.ts:14
 #: src/features/b640/profile/DesktopRest.tsx:151
+#: src/features/b640/profile/packageHistory.ts:53
 #: src/features/b640/profile/ProfileLists.tsx:111
 #: src/features/b640/profile/ProfileMobileExperience.tsx:101
 msgid "Навыки"
@@ -13561,7 +13631,7 @@ msgid "Начать запись"
 msgstr "Start recording"
 
 #. js-lingui-explicit-id
-#: src/features/b640/consultant/DialogView.tsx:194
+#: src/features/b640/consultant/DialogView.tsx:237
 msgid "Начать новый"
 msgstr "Start a new one"
 
@@ -13662,6 +13732,11 @@ msgstr "Three words at most"
 #: src/features/b640/diary/goalsModel.ts:219
 msgid "не внесено"
 msgstr "not entered"
+
+#. js-lingui-explicit-id
+#: src/features/b640/consultant/PackageCard.tsx:60
+msgid "Не внеслось"
+msgstr "Not added"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/card/desktop/fitModel.ts:103
@@ -13783,6 +13858,7 @@ msgstr "We didn’t find any metrics."
 
 #. js-lingui-explicit-id
 #: src/features/b640/consultant/FactCard.tsx:50
+#: src/features/b640/consultant/PackageCard.tsx:178
 msgid "Не нужно"
 msgstr "Not needed"
 
@@ -13959,6 +14035,7 @@ msgstr "Hide company name"
 #. js-lingui-explicit-id
 #: src/features/b640/account/AccountDeletion.tsx:179
 #: src/features/b640/account/DataScreen.tsx:251
+#: src/features/b640/consultant/PackageCard.tsx:60
 #: src/features/b640/vacancies/list/RowMenu.tsx:128
 msgid "Не получилось"
 msgstr "That didn’t work"
@@ -14418,7 +14495,7 @@ msgid "Не удалось загрузить ещё"
 msgstr "Couldn’t load more"
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/HistoryScreen.tsx:162
+#: src/features/b640/profile/HistoryScreen.tsx:169
 msgid "Не удалось загрузить ещё правки."
 msgstr "Couldn’t load more edits."
 
@@ -14451,7 +14528,7 @@ msgid "Не удалось загрузить запись."
 msgstr "Couldn’t load the entry."
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/HistoryScreen.tsx:194
+#: src/features/b640/profile/HistoryScreen.tsx:201
 #: src/features/b640/profile/wide/WideHistory.tsx:114
 msgid "Не удалось загрузить историю."
 msgstr "Couldn’t load the history."
@@ -14768,6 +14845,11 @@ msgstr "Couldn’t prepare the cover letter."
 #: server/routes/vacancyPitchRoutes.ts:641
 msgid "Не удалось подготовить письмо. Попробуйте ещё раз."
 msgstr "We couldn’t write the letter. Try again."
+
+#. js-lingui-explicit-id
+#: src/features/b640/consultant/PackageCard.tsx:226
+msgid "Не удалось подготовить правки"
+msgstr "Could not prepare the edits"
 
 #. js-lingui-explicit-id
 #: server/routes/vacancyPitchRoutes.ts:651
@@ -15131,7 +15213,7 @@ msgid "Не указана вакансия."
 msgstr "No job specified."
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/wide/TimelineRows.tsx:37
+#: src/features/b640/profile/wide/TimelineRows.tsx:38
 msgid "не указано"
 msgstr "not specified"
 
@@ -15702,6 +15784,11 @@ msgid "Новое за неделю"
 msgstr "New this week"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/packageHistory.ts:20
+msgid "новое место"
+msgstr "new job"
+
+#. js-lingui-explicit-id
 #: src/features/b640/apply/hh/useHhResumeApply.ts:39
 msgid "Новое место добавилось в резюме, а прежнее место осталось. Откройте резюме на hh.ru и снимите у прежнего места галочку этого резюме."
 msgstr "The new position was added, but the old one is still there. Open the resume on hh.ru and clear this resume’s checkbox on the old position."
@@ -15835,7 +15922,7 @@ msgid "Новый код отправлен на {email}."
 msgstr "We sent a new code to {email}."
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/wide/TimelineRows.tsx:30
+#: src/features/b640/profile/wide/TimelineRows.tsx:31
 msgid "новый навык"
 msgstr "new skill"
 
@@ -15872,6 +15959,11 @@ msgstr "New chat"
 #: src/features/b640/consultant/ConsultantPanel.tsx:181
 msgid "Новый разговор не начался"
 msgstr "The new chat didn’t start"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/packageHistory.ts:50
+msgid "новый текст"
+msgstr "new text"
 
 #. js-lingui-explicit-id
 #: src/features/b640/adaptation/PeopleDialogs.tsx:115
@@ -16149,9 +16241,11 @@ msgstr "About"
 #. js-lingui-explicit-id
 #: src/features/b640/apply/hh/HhResumeEdits.tsx:17
 #: src/features/b640/apply/hh/HhResumeStep.tsx:79
+#: src/features/b640/consultant/packageModel.ts:22
 #: src/features/b640/platforms/linkedin/profileSectionModel.ts:10
 #: src/features/b640/profile/AboutEdit.tsx:80
 #: src/features/b640/profile/DesktopRest.tsx:209
+#: src/features/b640/profile/packageHistory.ts:50
 #: src/features/b640/profile/ProfileLists.tsx:98
 msgid "О себе"
 msgstr "About"
@@ -16207,7 +16301,7 @@ msgid "Обновите список записей."
 msgstr "Refresh the list of recordings."
 
 #. js-lingui-explicit-id
-#: src/features/b640/consultant/DialogView.tsx:208
+#: src/features/b640/consultant/DialogView.tsx:251
 msgid "обновится <num>{date}</num>"
 msgstr "resets <num>{date}</num>"
 
@@ -17060,7 +17154,7 @@ msgid "Ответ не отправлен. Текст сохранён."
 msgstr "Your reply wasn’t sent. The text is saved."
 
 #. js-lingui-explicit-id
-#: src/features/b640/consultant/DialogView.tsx:149
+#: src/features/b640/consultant/DialogView.tsx:192
 msgid "Ответ не пришёл"
 msgstr "No reply came"
 
@@ -17918,7 +18012,7 @@ msgstr "Open API"
 #: src/features/b640/footprint/wide/SideCards.tsx:69
 #: src/features/b640/profile/DesktopAside.tsx:45
 #: src/features/b640/profile/RoleResumeActions.tsx:101
-#: src/features/b640/profile/wide/TimelineRows.tsx:18
+#: src/features/b640/profile/wide/TimelineRows.tsx:19
 #: src/features/b640/today/todayModel.ts:55
 #: src/features/b640/today/todayModel.ts:61
 #: src/features/b640/today/todayModel.ts:74
@@ -18174,7 +18268,7 @@ msgstr "Open the Telegram post"
 #: src/features/b640/profile/EducationEditScreen.tsx:173
 #: src/features/b640/profile/ExperienceEditScreen.tsx:281
 #: src/features/b640/profile/ExperienceEditScreen.tsx:295
-#: src/features/b640/profile/HistoryScreen.tsx:129
+#: src/features/b640/profile/HistoryScreen.tsx:136
 #: src/features/b640/profile/QuestionScreen.tsx:151
 #: src/features/b640/profile/wide/WideHistory.tsx:52
 #: src/features/b640/responses/model/reviewText.ts:85
@@ -18245,7 +18339,7 @@ msgstr "Open: {name}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/DesktopAside.tsx:43
-#: src/features/b640/profile/wide/TimelineRows.tsx:17
+#: src/features/b640/profile/wide/TimelineRows.tsx:18
 msgid "Открыть: {title}"
 msgstr "Open: {title}"
 
@@ -18359,6 +18453,7 @@ msgstr "Do it later"
 #: src/features/b640/career/RelocationWhoDialog.tsx:146
 #: src/features/b640/career/RolePickDialog.tsx:86
 #: src/features/b640/consultant/FactCard.tsx:79
+#: src/features/b640/consultant/PackageLine.tsx:41
 #: src/features/b640/diary/EntryEditor.tsx:149
 #: src/features/b640/diary/GoalMenu.tsx:40
 #: src/features/b640/diary/GoalTransfer.tsx:132
@@ -18390,12 +18485,13 @@ msgid "Отмена"
 msgstr "Cancel"
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/wide/TimelineRows.tsx:26
+#: src/features/b640/profile/wide/TimelineRows.tsx:27
+#: src/features/b640/profile/wide/TimelineRows.tsx:51
 msgid "отменено"
 msgstr "undone"
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/HistoryScreen.tsx:45
+#: src/features/b640/profile/HistoryScreen.tsx:50
 msgid "Отменено"
 msgstr "Undone"
 
@@ -18413,6 +18509,7 @@ msgstr "Undone"
 #: src/features/b640/companies/card/CompanyScreen.tsx:46
 #: src/features/b640/companies/card/usePeopleDraft.ts:37
 #: src/features/b640/companies/useCompanyWant.ts:72
+#: src/features/b640/consultant/PackageCard.tsx:209
 #: src/features/b640/diary/useRemoveEntry.ts:19
 #: src/features/b640/footprint/FindingRow.tsx:68
 #: src/features/b640/footprint/FindingRow.tsx:110
@@ -18421,8 +18518,8 @@ msgstr "Undone"
 #: src/features/b640/profile/EducationEditScreen.tsx:58
 #: src/features/b640/profile/ExperienceDelete.tsx:43
 #: src/features/b640/profile/ExperienceEditScreen.tsx:144
-#: src/features/b640/profile/HistoryScreen.tsx:83
-#: src/features/b640/profile/wide/TimelineRows.tsx:52
+#: src/features/b640/profile/HistoryScreen.tsx:90
+#: src/features/b640/profile/wide/TimelineRows.tsx:69
 #: src/features/b640/responses/StepMarks.tsx:38
 #: src/features/b640/responses/useResponseActions.ts:117
 #: src/features/b640/today/wide/StatusCards.tsx:161
@@ -18459,7 +18556,7 @@ msgid "Отменить ответ можно до конца дня, в кот�
 msgstr "You can undo an answer until the end of the day you gave it."
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/HistoryScreen.tsx:80
+#: src/features/b640/profile/HistoryScreen.tsx:87
 msgid "Отменить: {what}, {day}"
 msgstr "Undo: {what}, {day}"
 
@@ -19437,7 +19534,7 @@ msgstr "Switch to {name}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/QuotaBlock.tsx:137
-#: src/features/b640/consultant/DialogView.tsx:217
+#: src/features/b640/consultant/DialogView.tsx:260
 #: src/features/b640/interview/TrainingUpgrade.tsx:28
 #: src/features/b640/shell/FeatureGate.tsx:40
 #: src/features/b640/vacancies/card/quotaModel.ts:25
@@ -20271,7 +20368,7 @@ msgstr "Repeat the password"
 #: src/features/b640/career/SkillMobileParts.tsx:48
 #: src/features/b640/career/SkillSuggestions.tsx:37
 #: src/features/b640/companies/RetryLine.tsx:21
-#: src/features/b640/consultant/parts.tsx:13
+#: src/features/b640/consultant/parts.tsx:14
 #: src/features/b640/consultant/ResumeEditVariant.tsx:47
 #: src/features/b640/diary/GoalTasks.tsx:130
 #: src/features/b640/diary/KpiUploadScreen.tsx:127
@@ -20982,6 +21079,12 @@ msgid "Подходящих вакансий сейчас нет"
 msgstr "No matching jobs right now"
 
 #. js-lingui-explicit-id
+#: src/features/b640/consultant/packageModel.ts:36
+#: src/features/b640/profile/packageHistory.ts:54
+msgid "Пожелания"
+msgstr "Preferences"
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/card/desktop/fitModel.ts:66
 msgid "Пожелания «будет плюсом» процент не снижают."
 msgstr "Nice-to-haves don’t lower your score."
@@ -21275,7 +21378,7 @@ msgid "Показать ещё {step} · осталось <n>{left}</n>"
 msgstr "Show {step} more · <n>{left}</n> left"
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/HistoryScreen.tsx:157
+#: src/features/b640/profile/HistoryScreen.tsx:164
 msgid "Показать ещё {value}"
 msgstr "Show {value} more"
 
@@ -21333,6 +21436,7 @@ msgstr "Show hidden"
 
 #. js-lingui-explicit-id
 #: src/features/b640/consultant/FactCorrectionCard.tsx:42
+#: src/features/b640/consultant/PackageLine.tsx:104
 msgid "Показать, что было"
 msgstr "Show the original"
 
@@ -22027,6 +22131,11 @@ msgid "Правка отменена"
 msgstr "Edit undone"
 
 #. js-lingui-explicit-id
+#: src/features/b640/consultant/PackageCard.tsx:157
+msgid "Правка профиля"
+msgstr "Profile edit"
+
+#. js-lingui-explicit-id
 #: src/features/b640/consultant/FactCorrectionCard.tsx:60
 #: src/features/b640/consultant/ResumeEditCard.tsx:320
 msgid "Правка резюме: {place}"
@@ -22058,6 +22167,11 @@ msgid "Правки не найдены."
 msgstr "Edits not found."
 
 #. js-lingui-explicit-id
+#: src/features/b640/consultant/PackageCard.tsx:196
+msgid "Правки отменены"
+msgstr "Edits cancelled"
+
+#. js-lingui-explicit-id
 #: server/domain/systemDesignTaskSpecs.ts:276
 msgid "правки пишу локально и отправляю позже — интерфейс быстрый, но нужна обработка конфликтов"
 msgstr "I save edits locally and send them later; the interface stays fast, but conflicts need handling"
@@ -22076,6 +22190,11 @@ msgstr "We couldn’t prepare edits for this job."
 #: src/features/b640/profile/wide/WideHistory.tsx:14
 msgid "Правки профиля"
 msgstr "Profile edits"
+
+#. js-lingui-explicit-id
+#: src/features/b640/consultant/PackageCard.tsx:156
+msgid "Правки профиля · {count}"
+msgstr "Profile edits · {count}"
 
 #. js-lingui-explicit-id
 #: src/features/site/AuthSiteFrame.tsx:49
@@ -22109,7 +22228,7 @@ msgstr "Right to work: with conditions · {mode}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/historyModel.ts:9
-#: src/features/b640/profile/HistoryScreen.tsx:125
+#: src/features/b640/profile/HistoryScreen.tsx:132
 #: src/features/b640/profile/wide/WideHistory.tsx:18
 #: src/features/b640/profile/wide/WideHistory.tsx:19
 msgid "Правок пока нет"
@@ -23244,6 +23363,7 @@ msgstr "Check the letter text."
 
 #. js-lingui-explicit-id
 #: server/routes/profilePackageRoutes.ts:88
+#: src/features/b640/consultant/PackageCard.tsx:58
 msgid "Проверьте текст правок."
 msgstr "Check the text of the edits."
 
@@ -23424,7 +23544,9 @@ msgid "проекты"
 msgstr "projects"
 
 #. js-lingui-explicit-id
+#: src/features/b640/consultant/packageModel.ts:32
 #: src/features/b640/profile/DesktopRest.tsx:217
+#: src/features/b640/profile/packageHistory.ts:52
 #: src/features/b640/profile/ProfileLists.tsx:128
 msgid "Проекты"
 msgstr "Projects"
@@ -24122,7 +24244,7 @@ msgid "Разговор без темы"
 msgstr "Chat without a topic"
 
 #. js-lingui-explicit-id
-#: src/features/b640/consultant/DialogView.tsx:119
+#: src/features/b640/consultant/DialogView.tsx:150
 #: src/features/b640/consultant/HistoryView.tsx:183
 msgid "Разговор не загрузился"
 msgstr "The chat didn’t load"
@@ -24376,7 +24498,7 @@ msgid "Расскажу сам"
 msgstr "I’ll describe it myself"
 
 #. js-lingui-explicit-id
-#: server/orchestration/profileHistory.ts:220
+#: server/orchestration/profileHistory.ts:224
 msgid "Рассказ об опыте"
 msgstr "Your experience story"
 
@@ -25405,7 +25527,7 @@ msgid "с {year}"
 msgstr "since {year}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/HistoryScreen.tsx:15
+#: src/features/b640/profile/HistoryScreen.tsx:16
 msgid "С 2 ноября. Каждая правка профиля записывается с датой. Правки ИИ-консультанта попадают в профиль только после вашего «Верно». «Отменить» возвращает прежнее значение и тоже попадает в историю."
 msgstr "Since November 2. Every profile edit is saved with its date. The AI coach’s edits are added to your profile only after you select “Correct”. “Undo” brings back the earlier value and is also saved in the history."
 
@@ -25505,7 +25627,7 @@ msgid "С тех пор это место изменилось. Вернуть �
 msgstr "This entry has changed since then, so the edit can’t be restored."
 
 #. js-lingui-explicit-id
-#: server/orchestration/profileHistory.ts:51
+#: server/orchestration/profileHistory.ts:52
 msgid "С тех пор это место изменилось. Вернуть прежнее значение нельзя."
 msgstr "This entry has changed since then, so the earlier value can’t be restored."
 
@@ -25884,7 +26006,7 @@ msgstr "Today, {time}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/desktopModel.ts:16
-#: src/features/b640/profile/profileModel.ts:32
+#: src/features/b640/profile/profileModel.ts:36
 msgid "сейчас"
 msgstr "present"
 
@@ -27392,6 +27514,7 @@ msgstr "Bookmark a job in your matches and it will show up here"
 #: src/features/b640/career/RelocationPlacesDialog.tsx:130
 #: src/features/b640/career/RelocationWhoDialog.tsx:143
 #: src/features/b640/consultant/FactCard.tsx:76
+#: src/features/b640/consultant/PackageLine.tsx:38
 #: src/features/b640/diary/EntryEditor.tsx:146
 #: src/features/b640/footprint/FindingDock.tsx:120
 #: src/features/b640/interview/EmployerFeedback.tsx:50
@@ -27628,7 +27751,7 @@ msgid "Спросите сами"
 msgstr "Ask them"
 
 #. js-lingui-explicit-id
-#: src/features/b640/consultant/DialogView.tsx:241
+#: src/features/b640/consultant/DialogView.tsx:284
 msgid "Спросите своими словами"
 msgstr "Ask in your own words"
 
@@ -27869,7 +27992,7 @@ msgid "Стадия"
 msgstr "Stage"
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/HistoryScreen.tsx:39
+#: src/features/b640/profile/HistoryScreen.tsx:43
 msgid "стало"
 msgstr "after"
 
@@ -28357,7 +28480,7 @@ msgstr "Pricing"
 
 #. js-lingui-explicit-id
 #: src/features/b640/account/index.tsx:28
-#: src/features/b640/consultant/DialogView.tsx:172
+#: src/features/b640/consultant/DialogView.tsx:215
 #: src/features/b640/interview/MockScreen.tsx:59
 #: src/features/b640/interview/PracticeScreen.tsx:147
 #: src/features/b640/routes/account.ts:76
@@ -28452,6 +28575,7 @@ msgstr "Post text"
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/ResumeEdits.tsx:35
+#: src/features/b640/consultant/PackageLine.tsx:28
 msgid "Текст правки"
 msgstr "Edit text"
 
@@ -31153,7 +31277,7 @@ msgid "Эта попытка уже сдана."
 msgstr "This attempt has already been submitted."
 
 #. js-lingui-explicit-id
-#: server/orchestration/profileHistory.ts:433
+#: server/orchestration/profileHistory.ts:437
 msgid "Эта правка сейчас действует: возвращать нечего."
 msgstr "This edit is already in effect. There’s nothing to restore."
 
@@ -31208,7 +31332,7 @@ msgid "Это задание закрыто или чужое."
 msgstr "This task is closed or belongs to someone else."
 
 #. js-lingui-explicit-id
-#: server/orchestration/profileHistory.ts:44
+#: server/orchestration/profileHistory.ts:45
 msgid "Это изменение уже возвращено."
 msgstr "This change has already been undone."
 

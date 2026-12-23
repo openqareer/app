@@ -92,7 +92,7 @@ function recordPackage(
   deps: MemoryMethodDeps,
   candidateId: string,
   packageId: string,
-  texts: readonly string[],
+  written: AppliedPackage['written'],
   createdMemoryIds: readonly string[],
 ): string {
   const id = randomUUID();
@@ -104,7 +104,7 @@ function recordPackage(
     itemId: null,
     label: '',
     previous: '',
-    applied: JSON.stringify(texts),
+    applied: JSON.stringify(written),
     commandId: `${PROFILE_PACKAGE_COMMAND_PREFIX}${packageId}`,
     factStates: deps.profileChangeLog.readFactStates(candidateId, createdMemoryIds),
     createdAt: new Date().toISOString(),
@@ -152,7 +152,7 @@ function applyStored(
     saveDraft(deps, candidateId, applied.draft);
     const created = applied.memories.map(({ id: memoryId, statement }) => ({ id: memoryId, statement }));
     const createdIds = created.map((item) => item.id);
-    const changeId = recordPackage(deps, candidateId, id, applied.texts, createdIds);
+    const changeId = recordPackage(deps, candidateId, id, applied.written, createdIds);
     packages.update(candidateId, id, 'proposed', {
       status: 'applied',
       // «Вернуть» после отмены повторит то же решение; исключённых строк пакет больше не хранит.
@@ -163,7 +163,7 @@ function applyStored(
         undo: packageUndo(before, deps.getSnapshot(candidateId).resume?.draft ?? applied.draft),
         created,
         removedFacts,
-        count: applied.texts.length,
+        count: applied.written.length,
       },
     });
     return packages.get(candidateId, id)!;

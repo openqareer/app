@@ -35,12 +35,27 @@ export interface ProfilePackageLineView {
   readonly previous?: string;
   /** Строка с новым местом работы, без которой эту внести нельзя. */
   readonly dependsOn?: string;
+  /** Даты нового места работы. */
+  readonly period?: {
+    readonly startDate?: string;
+    readonly endDate?: string;
+    readonly current?: boolean;
+  };
+}
+
+/** Внесённая строка пакета в «Истории». */
+export interface ProfilePackageWrittenLine {
+  readonly kind: ProfilePackageLineKind;
+  readonly group: string;
+  readonly text: string;
 }
 
 export interface ProfilePackageView {
   readonly id: string;
   /** Реплика кандидата, из которой собран пакет. */
   readonly messageId: string;
+  /** Все реплики рассказа, вошедшие в пакет. */
+  readonly messageIds: readonly string[];
   readonly status: ProfilePackageStatus;
   readonly lines: readonly ProfilePackageLineView[];
   /** Вопрос консультанта: срок из рассказа не сходится с датами, поэтому в правки не вошёл. */

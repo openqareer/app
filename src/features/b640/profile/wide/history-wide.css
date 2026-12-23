@@ -86,6 +86,41 @@
   .b640 .hx-w-ed.is-undone .ch {
     opacity: 0.7;
   }
+  /* B930, k11i: пакет правок — по строке на раздел профиля. */
+  .b640 .hx-w-pack > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--career-space-2);
+    min-block-size: var(--career-target-min);
+    list-style: none;
+    cursor: pointer;
+  }
+  .b640 .hx-w-pack > summary::-webkit-details-marker {
+    display: none;
+  }
+  .b640 .hx-w-pack > summary .ico {
+    flex: none;
+    color: var(--career-text-soft);
+  }
+  .b640 .hx-w-pack[open] > summary .ico {
+    transform: rotate(180deg);
+  }
+  .b640 .hx-pack {
+    display: grid;
+    gap: var(--career-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--career-text-sm);
+    overflow-wrap: anywhere;
+  }
+  .b640 .hx-w-day .hx-pack {
+    padding-block-end: var(--career-space-2);
+  }
+  .b640 .hx-pack b {
+    font-weight: 600;
+  }
   .b640 .hx-w-rest {
     display: flex;
     justify-content: center;
