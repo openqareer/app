@@ -408,40 +408,46 @@ describe('B891: выжимка карточки, чей текст пришёл 
     expect(card().summary).toBe('');
   });
 
-  it('пришедший текст ставит склейку в срочную очередь, не дожидаясь круга', () => {
+  const queued = () => database.prepare('SELECT cluster_id FROM catalog_text_record_dirty').all();
+
+  it('пришедший текст сразу даёт выжимку и не занимает срочную очередь', () => {
     seed([bare]);
-    const step = records();
-    step.step();
+    records().step();
     receive();
 
     store.textArrived(arrived.id);
 
-    expect(step.step()).toMatchObject({ replaced: 1 });
     expect(card().summary).toBe(arrived.fullDescription.slice(0, 300));
+    expect(queued()).toEqual([]);
   });
 
-  it('текст участника склейки тоже ставит её в очередь', () => {
-    seed([bare, second]);
-    const step = records();
-    step.step();
+  it('текст участника, чью запись карточка не показывает, выжимку не подменяет', () => {
+    const silent = vacancy('src-test-b', '');
+    seed([bare, silent]);
+    records().step();
+    const spoken = { ...silent, fullDescription: text('Чужая', 8) };
+    store.replaceSourceSlice(silent.provenance.sourceId, [spoken]);
 
-    store.textArrived(second.id);
+    store.textArrived(spoken.id);
 
-    expect(database.prepare('SELECT cluster_id FROM catalog_text_record_dirty').all()).toEqual([
-      { cluster_id: CARD },
-    ]);
+    expect(card().summary).toBe('');
+    expect(queued()).toEqual([]);
   });
 
-  it('без текста в пуле карточка не переписывается, и повторно заполненная тоже', () => {
+  it('без текста в пуле карточка не переписывается, и уже заполненная тоже', () => {
     seed([bare]);
-    const steps = records();
-    expect(steps.step()).toMatchObject({ replaced: 0 });
+    records().step();
+    store.textArrived(bare.id);
+    expect(card().summary).toBe('');
     receive();
     store.textArrived(arrived.id);
-    steps.step();
-    store.textArrived(arrived.id);
+    store.replaceSourceSlice(bare.provenance.sourceId, [
+      { ...bare, fullDescription: text('Другая', 8) },
+    ]);
 
-    expect(steps.step()).toMatchObject({ replaced: 0 });
+    store.textArrived(bare.id);
+
+    expect(card().summary).toBe(arrived.fullDescription.slice(0, 300));
   });
 });
 
