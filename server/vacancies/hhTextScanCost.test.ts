@@ -177,6 +177,55 @@ describe('обход hh-записей без текста (B901)', () => {
     expect(calls).toBe(20);
   });
 
+  const catalogWith = (database: DatabaseSync, ids: ReadonlyArray<readonly [string, number]>) => {
+    const insert = database.prepare(
+      `INSERT INTO catalog_entries (cluster_id, entry_key, path, title, company, is_remote, summary, skills_json, source_url,
+         published_at, last_seen_at, source_count, status, published_ms, last_seen_ms)
+       VALUES (?, ?, ?, 'T', 'Co', 0, 's', '[]', 'u', 'x', 'x', 1, 'active', ?, 1)`,
+    );
+    ids.forEach(([id, ms], n) => insert.run(`cluster-${id}`, `k${n}`, `/vacancies/job/${n}`, ms));
+  };
+
+  it('за вызов проходит ограниченный кусок каталога, когда карточек hh в нём нет', () => {
+    const { store } = open(1, () => '');
+    const { database } = store as unknown as { database: DatabaseSync };
+    const others = Array.from({ length: 1_500 }, (_, n) => [`ats:${n}`, 9_000 - n] as const);
+    catalogWith(database, [...others, [`${HH}:0`, 1_000]]);
+    let ms = 0;
+    const clock = () => (ms += 1_000);
+
+    let page = store.loadHhTextCandidates(undefined, 5, clock);
+    expect(page.ids).toEqual([]);
+    expect(page.cursor).toMatch(/^catalog\|/u);
+
+    let calls = 1;
+    while (page.cursor && page.ids.length === 0) {
+      page = store.loadHhTextCandidates(page.cursor, 5, clock);
+      calls += 1;
+    }
+    expect(page.ids).toEqual([`${HH}:0`]);
+    expect(calls).toBeGreaterThan(2);
+  });
+
+  it('не пропускает карточки hh, которых в одном куске больше страницы', () => {
+    const { store } = open(130, () => '');
+    const { database } = store as unknown as { database: DatabaseSync };
+    catalogWith(
+      database,
+      Array.from({ length: 130 }, (_, n) => [`${HH}:${n}`, 9_000 - n] as const),
+    );
+
+    const found: string[] = [];
+    let page = store.loadHhTextCandidates(undefined, 100, still);
+    found.push(...page.ids);
+    while (page.cursor?.startsWith('catalog|')) {
+      page = store.loadHhTextCandidates(page.cursor, 100, still);
+      found.push(...page.ids);
+    }
+
+    expect(found).toEqual(Array.from({ length: 130 }, (_, n) => `${HH}:${n}`));
+  });
+
   it('операторы отметок готовятся один раз', () => {
     const { store } = open(3, () => long);
     store.loadHhTextCandidates(undefined, 5, still);
