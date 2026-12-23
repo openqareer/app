@@ -140,7 +140,7 @@ describe('WorkPreferencesPanel', () => {
 
       // Форматы работы
       expect(markup).toContain('Домашний рынок');
-      expect(markup).toContain('Удалёнка из РФ');
+      expect(markup).toContain('Удалёнка из своей страны');
       expect(markup).toContain('Удалёнка из-за рубежа');
       expect(markup).toContain('Офис');
       expect(markup).toContain('Релокация');

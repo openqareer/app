@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { meetsMonthlySalaryMinimum } from '../../../../../shared/monthlySalaryMinimum';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { makeItem } from './fixtures';
-import { EMPTY_FILTERS, applyFilters, serverMoney } from './filterModel';
+import { EMPTY_FILTERS, applyFilters, currencySymbol, serverMoney } from './filterModel';
+import { thousandsOf } from './WideSheetBody';
+import { createTranslator, setTranslatorSource } from '../../../../../shared/i18n/t';
 
 const NOW = new Date('2026-11-11T10:00:00Z');
 const rates = { date: '2026-11-11', rubPerUnit: { USD: 90, EUR: 100 } };
@@ -47,5 +49,20 @@ describe('«Зарплата от» для сервера (B765, B645 s07)', () 
         .map((item) => item.cluster.id);
       expect(server).toEqual(client);
     }
+  });
+});
+
+describe('B845: «Как в вакансии» вне русского интерфейса', () => {
+  afterEach(() => setTranslatorSource(null));
+
+  it('порог считается в долларах, а не в рублях', () => {
+    const translator = createTranslator('en');
+    setTranslatorSource(() => translator);
+    expect(serverMoney({ ...EMPTY_FILTERS, moneyFrom: 5 }, 'ORIG')).toEqual({
+      from: 5_000,
+      currency: 'USD',
+    });
+    expect(currencySymbol('ORIG')).toBe('$');
+    expect(thousandsOf(5_000, 'ORIG')).toBe(5);
   });
 });

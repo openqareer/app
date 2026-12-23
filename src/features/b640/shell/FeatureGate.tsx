@@ -5,6 +5,7 @@ import { MobileSectionTabs } from '../interview/MobileSectionTabs';
 import '../interview/deals-390.css';
 import { useTariffFeature } from '../../tariffs/useTariffFeature';
 import { Icon } from '../kit/Icon';
+import { useB640Title } from '../kit/useB640Title';
 import { buildNodePath, type B640Node } from '../routes';
 import { Link } from './Link';
 import { DEAL_CODES } from './navigation';
@@ -22,6 +23,8 @@ export function FeatureLocked({
 }) {
   // 390 (B844): на экранах интервью строки «Назад» нет — путь из замка ведут вкладки раздела.
   const narrow = useNarrowScreen();
+  // B845: замок стоит вместо раздела, поэтому название вкладки ставит он.
+  useB640Title(label);
   return (
     <div
       className="page"

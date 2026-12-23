@@ -4,6 +4,7 @@ import type { ApplicationOfferTerms } from '../../../../../server/data/sqliteApp
 import { formatDateTyping, isoToDateText, readDateText } from '../../kit/dateText';
 import { withoutThousands } from '../../../i18n/amountInput';
 import { formatOption, type OfferCard } from './offerModel';
+import { fallbackCurrency } from '../../account/fallbackCurrency';
 
 /** Поля формы O6a как их видит кандидат: строки, без преобразований. */
 export interface OfferForm {
@@ -46,7 +47,7 @@ export function emptyOfferForm(): OfferForm {
     title: '',
     base: '',
     period: 'month',
-    currency: 'RUB',
+    currency: fallbackCurrency(),
     bonus: '',
     format: '',
     respondBy: '',
@@ -79,6 +80,7 @@ export function formFromCard(card: OfferCard | null): OfferForm {
     ...emptyOfferForm(),
     base: amount(terms.baseSalary),
     period: terms.salaryPeriod ?? 'month',
+    // Сохранённое без валюты — рубли: так его читает сервер, язык интерфейса тут ни при чём.
     currency: terms.currency ?? 'RUB',
     bonus: amount(terms.bonus),
     format: formatOption(terms.format ?? ''),

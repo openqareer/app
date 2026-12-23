@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { ResumeDraft, ResumeExperienceInput } from './resumeDraft';
 import type { ResumeImportEvidence } from './resumeImport';
 import { insideText, matchKey, sameName, yearOf } from './resumeGroundingText';
+import { savedBackToFront } from './resumeSwappedPlace';
 
 /**
  * Что человек уже решил в профиле (подтвердил, исправил, отклонил), то новое чтение файла
@@ -174,7 +175,8 @@ class Pinning {
 
   private samePlace(old: ResumeExperienceInput, fresh: ResumeExperienceInput): boolean {
     const employer =
-      !old.employer?.trim() && !fresh.employer?.trim() ? true : sameName(old.employer, fresh.employer);
+      savedBackToFront(old, fresh) ||
+      (!old.employer?.trim() && !fresh.employer?.trim() ? true : sameName(old.employer, fresh.employer));
     return (
       employer &&
       compatibleYears(yearOf(old.startDate), yearOf(fresh.startDate)) &&
@@ -217,7 +219,9 @@ class Pinning {
     }
     this.orphans.add(fresh.chronologyMemoryId);
     if (fresh.descriptionMemoryId && !old.descriptionMemoryId) this.orphans.add(fresh.descriptionMemoryId);
-    return { ...old, bulletMemoryIds: bullets };
+    // B845: перевёрнутая пара это не правка человека, компания и должность берутся из нового чтения.
+    const fixed = savedBackToFront(old, fresh) ? { employer: fresh.employer, title: fresh.title } : {};
+    return { ...old, ...fixed, bulletMemoryIds: bullets };
   }
 
   private pinList<T extends EvidenceEntry>(

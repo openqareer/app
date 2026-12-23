@@ -1817,7 +1817,7 @@ msgstr "{count, plural, one {# neue Stelle} other {# neue Stellen}} für Ihre Ro
 
 #. js-lingui-explicit-id
 msgid "{source}, курс ЦБ на {date}"
-msgstr "{source}, Kurs der russischen Zentralbank vom {date}"
+msgstr "{source}, Wechselkurs vom {date}"
 
 #. js-lingui-explicit-id
 msgid "в год"
@@ -11265,7 +11265,7 @@ msgstr "Gehälter: zu wenig Daten"
 
 #. js-lingui-explicit-id
 msgid "Курс ЦБ на {date}."
-msgstr "Kurs der Zentralbank vom {date}."
+msgstr "Wechselkurs vom {date}."
 
 #. js-lingui-explicit-id
 msgid "На руки"
@@ -15881,11 +15881,15 @@ msgstr "Wie ausgeschrieben"
 
 #. js-lingui-explicit-id
 msgid "Курс ЦБ на {day}: 1 $ = {usd} ₽, 1 € = {eur} ₽. Нет курса: исходная сумма без «≈»"
-msgstr "Kurs der Zentralbank für {day}: 1 $ = {usd} ₽, 1 € = {eur} ₽. Ohne Kurs sehen Sie den Originalbetrag ohne „≈“"
+msgstr "Wechselkurs für {day}: 1 $ = {usd} ₽, 1 € = {eur} ₽. Ohne Kurs sehen Sie den Originalbetrag ohne „≈“"
 
 #. js-lingui-explicit-id
 msgid "Курса ЦБ нет. Суммы показаны в исходной валюте, без «≈»."
-msgstr "Der Kurs der Zentralbank ist nicht verfügbar. Beträge stehen in der Originalwährung, ohne „≈“."
+msgstr "Der Wechselkurs ist nicht verfügbar. Beträge stehen in der Originalwährung, ohne „≈“."
+
+#. js-lingui-explicit-id
+msgid "Пересчёт по курсу ЦБ на {date}: {pairs}. Нет курса — исходная сумма без «≈»."
+msgstr "Umrechnung zum Wechselkurs vom {date}: {pairs}. Ohne Kurs steht der Originalbetrag ohne „≈“."
 
 #. js-lingui-explicit-id
 msgid "рубли"
@@ -19596,6 +19600,14 @@ msgid "Эта функция открывается на тарифе {plan} и 
 msgstr "Diese Funktion gibt es ab dem Tarif {plan}."
 
 #. js-lingui-explicit-id
+msgid "Открыть «Сегодня»"
+msgstr "„Heute“ öffnen"
+
+#. js-lingui-explicit-id
+msgid "Такой страницы нет"
+msgstr "Diese Seite gibt es nicht"
+
+#. js-lingui-explicit-id
 msgid "OpenQareer, Сегодня"
 msgstr "OpenQareer, Heute"
 
@@ -19626,14 +19638,6 @@ msgstr "Zurück zu „Heute“"
 #. js-lingui-explicit-id
 msgid "Общие компоненты"
 msgstr "Gemeinsame Komponenten"
-
-#. js-lingui-explicit-id
-msgid "Открыть «Сегодня»"
-msgstr "„Heute“ öffnen"
-
-#. js-lingui-explicit-id
-msgid "Такой страницы нет"
-msgstr "Diese Seite gibt es nicht"
 
 #. js-lingui-explicit-id
 msgid "ИИ-консультант: открыть"
@@ -20917,11 +20921,11 @@ msgstr "{amount} Tsd. ₽"
 
 #. js-lingui-explicit-id
 msgid "{money} в месяц по курсу ЦБ на {day}"
-msgstr "{money} pro Monat zum Kurs der Zentralbank vom {day}"
+msgstr "{money} pro Monat zum Wechselkurs vom {day}"
 
 #. js-lingui-explicit-id
 msgid "{money} по курсу ЦБ на {day}"
-msgstr "{money} zum Kurs der Zentralbank vom {day}"
+msgstr "{money} zum Wechselkurs vom {day}"
 
 #. js-lingui-explicit-id
 msgid "Ваши ожидания выше: здесь платят до {sum}."
@@ -21053,7 +21057,7 @@ msgstr "in der Stellenanzeige"
 
 #. js-lingui-explicit-id
 msgid "в вакансии {money}, курс ЦБ на {day}"
-msgstr "{money} in der Stellenanzeige, Kurs der Zentralbank vom {day}"
+msgstr "{money} in der Stellenanzeige, Wechselkurs vom {day}"
 
 #. js-lingui-explicit-id
 msgid "Ваши ожидания — {value}"
@@ -21136,10 +21140,6 @@ msgid "{sum} в час"
 msgstr "{sum} pro Stunde"
 
 #. js-lingui-explicit-id
-msgid "1 {sign} = {rate} ₽"
-msgstr "1 {sign} = {rate} ₽"
-
-#. js-lingui-explicit-id
 msgid "В вакансии {original}; {rates}"
 msgstr "Laut Stelle {original}; {rates}"
 
@@ -21149,11 +21149,11 @@ msgstr "In der Schätzwährung {original}; {rates}"
 
 #. js-lingui-explicit-id
 msgid "курс ЦБ на {date}"
-msgstr "Kurs der Zentralbank vom {date}"
+msgstr "Wechselkurs vom {date}"
 
 #. js-lingui-explicit-id
 msgid "курс ЦБ на {date}: {pairs}"
-msgstr "Kurs der Zentralbank vom {date}: {pairs}"
+msgstr "Wechselkurs vom {date}: {pairs}"
 
 #. js-lingui-explicit-id
 msgid "сильное"
@@ -21964,10 +21964,6 @@ msgid "Формат работы не входит в ваши условия п
 msgstr "Die Arbeitsform gehört nicht zu Ihren Suchkriterien"
 
 #. js-lingui-explicit-id
-msgid "Пересчёт по курсу ЦБ на {date}: {pairs}. Нет курса — исходная сумма без «≈»."
-msgstr "Umrechnung zum Kurs der Zentralbank vom {date}: {pairs}. Ohne Kurs steht der Originalbetrag ohne „≈“."
-
-#. js-lingui-explicit-id
 msgid "Не удалось снять условие. Попробуйте ещё раз."
 msgstr "Der Filter konnte nicht entfernt werden. Versuchen Sie es erneut."
 
@@ -22022,6 +22018,10 @@ msgstr "Text verborgen"
 #. js-lingui-explicit-id
 msgid "Подборка ещё собирается. Обновите экран через минуту."
 msgstr "Ihre Treffer werden noch zusammengestellt. Aktualisieren Sie die Seite in einer Minute."
+
+#. js-lingui-explicit-id
+msgid "1 {sign} = {rate} ₽"
+msgstr "1 {sign} = {rate} ₽"
 
 #. js-lingui-explicit-id
 msgid "Зарплата ниже ожиданий"

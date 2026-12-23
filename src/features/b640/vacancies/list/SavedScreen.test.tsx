@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { click, mount, type Mounted } from '../../kit/testDom';
 import { CoachApiError } from '../../../coach/apiClient';
 import { SavedScreen } from './SavedScreen';
+import { createTranslator, setTranslatorSource } from '../../../../../shared/i18n/t';
 
 /** B845: подборку экран не читает — ни на пустом списке, ни с закладками. */
 const pool = vi.hoisted(() => ({ read: vi.fn() }));
@@ -20,7 +21,14 @@ const own = vi.hoisted(() => ({ items: [] as Array<{ id: string }>, loaded: true
 vi.mock('./useOwnVacancies', () => ({
   useOwnVacancies: () => ({ items: own.items, loaded: own.loaded, remove: async () => undefined }),
 }));
-vi.mock('./TableBlock', () => ({ TableBlock: ({ own: rows }: { own?: React.ReactNode }) => <>{rows}</> }));
+const table = vi.hoisted(() => ({ currency: '', preferred: null as string | null }));
+vi.mock('./TableBlock', () => ({
+  TableBlock: ({ own: rows, currency }: { own?: React.ReactNode; currency?: { value: string } }) => {
+    table.currency = currency?.value ?? '';
+    return <>{rows}</>;
+  },
+}));
+vi.mock('../../account/appPreferencesApi', () => ({ preferredMoneyCurrency: async () => table.preferred }));
 vi.mock('./OwnRows', () => ({
   OwnRows: ({ items }: { items: Array<{ id: string }> }) => <>{items.map((row) => <i key={row.id}>{`своя:${row.id}`}</i>)}</>,
 }));
@@ -195,5 +203,40 @@ describe('v06s «Сохранённые» (Д3)', () => {
     saved.value = new Map([['own-1', { id: 'a1' }]]);
     own.loaded = false;
     expect(text()).not.toContain('Сохранённых вакансий нет');
+  });
+});
+
+describe('B845: валюта «Сохранённых»', () => {
+  afterEach(() => {
+    setTranslatorSource(null);
+    table.preferred = null;
+  });
+  const english = () => {
+    const translator = createTranslator('en');
+    setTranslatorSource(() => translator);
+  };
+  const open = async () => {
+    saved.value = bookmarks('c');
+    card.read.mockImplementation((id: string) => Promise.resolve(row(id)));
+    text();
+    await flush();
+  };
+
+  it('вне русского интерфейса не начинается с рублей', async () => {
+    english();
+    await open();
+    expect(table.currency).toBe('USD');
+  });
+
+  it('берёт валюту из «Приложения»', async () => {
+    english();
+    table.preferred = 'EUR';
+    await open();
+    expect(table.currency).toBe('EUR');
+  });
+
+  it('по-русски по-прежнему рубли', async () => {
+    await open();
+    expect(table.currency).toBe('RUB');
   });
 });
