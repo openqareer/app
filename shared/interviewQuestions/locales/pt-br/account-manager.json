@@ -1,0 +1,201 @@
+{
+  "slug": "account-manager",
+  "label": "Gerente de Contas",
+  "questions": [
+    {
+      "id": "portfolio",
+      "kind": "professional",
+      "question": "Como você gerencia sua carteira de clientes: como segmenta e em que investe seu tempo?",
+      "checks": "Se você tem um método ou apenas reage a quem reclama mais alto.",
+      "strong": "“Tenho 38 clientes. Divido em três grupos por receita e potencial: 6 estratégicos, 14 em desenvolvimento e os demais em manutenção. Com os estratégicos, faço contato pessoal a cada 2 semanas e um plano trimestral de desenvolvimento. Para os em desenvolvimento, proponho expansão uma vez por mês; os demais recebem comunicações automáticas e uma ligação por trimestre. Com isso, a receita do grupo em desenvolvimento cresceu 35% em um ano.”",
+      "weak": "“Ligo para todo mundo em sequência e respondo às solicitações.”",
+      "topic": "gestão de carteira e contas estratégicas"
+    },
+    {
+      "id": "upsell",
+      "kind": "professional",
+      "question": "Como você aumenta a receita dos clientes atuais?",
+      "checks": "Se você sabe identificar uma necessidade, em vez de só oferecer “mais alguma coisa”.",
+      "strong": "“Uma vez por trimestre vejo quais módulos e serviços o cliente não usa e comparo com clientes parecidos. Não ofereço um produto, ofereço a solução de um problema. Por exemplo: 40% dos pedidos são lançados manualmente, são 2 horas por dia, e a integração elimina isso. No último ano, upsell e cross-sell responderam por 28% da minha receita, e o ticket médio subiu de R$ 8 mil para R$ 11 mil.”",
+      "topic": "upsell e cross-sell"
+    },
+    {
+      "id": "retention",
+      "kind": "professional",
+      "question": "Como você retém clientes e percebe o risco de churn com antecedência?",
+      "checks": "Se você enxerga os sinais de saída ou só descobre quando chega o aviso de cancelamento.",
+      "strong": "“Acompanho os sinais: queda de 30% no volume de pedidos em dois meses, troca do contato principal, atraso no pagamento, reclamações no suporte. Quando aparece um sinal, ligo em até uma semana, entendo a causa e proponho uma solução. Para quem renova no trimestre, marco uma reunião 60 dias antes. O churn da minha carteira no ano foi de 6%, contra uma média de cerca de 10% na empresa.”",
+      "weak": "“Se o cliente está insatisfeito, ele mesmo costuma avisar.”",
+      "topic": "retenção e fidelização"
+    },
+    {
+      "id": "difficult-client",
+      "kind": "experience",
+      "question": "Conte sobre o cliente mais difícil que você já atendeu e como resolveu o problema",
+      "checks": "Se você sabe lidar com conflito e manter o cliente sem sacrificar os interesses da empresa.",
+      "strong": "“Um cliente vinha atrasando pagamentos e exigia 20% de desconto no pedido seguinte por causa de um atraso na entrega. Fui apurar: o atraso tinha sido de um fornecedor terceirizado, e nós não tínhamos avisado o cliente. Reconheci a falha, propus 7% de desconto condicionado ao pagamento em dia e formalizei isso em um aditivo contratual. O cliente ficou, quitou o débito em 3 semanas e aumentou o volume em 15% no ano seguinte.”",
+      "weak": "“O cliente era impossível, passei o caso para meu gestor.”"
+    },
+    {
+      "id": "crm",
+      "kind": "professional",
+      "question": "Com quais CRMs você já trabalhou e como registra seus clientes neles?",
+      "checks": "Se você registra o trabalho de forma que qualquer colega possa assumir a conta.",
+      "strong": "“RD Station CRM e Pipedrive, e Salesforce no último emprego. Registro cada contato e acordo no mesmo dia, e cada cliente tem um próximo passo com data. Configurei lembretes de renovação 90 dias antes e um relatório de clientes sem contato há mais de 30 dias. Meu gestor acompanha meu trabalho sem precisar perguntar como está o cliente tal.”",
+      "topic": "CRM"
+    },
+    {
+      "id": "qbr",
+      "kind": "professional",
+      "question": "Como você conduz as reuniões periódicas e os relatórios para contas estratégicas?",
+      "checks": "Se você leva valor ao cliente na reunião ou só lista o que foi feito.",
+      "strong": "“Faço uma reunião trimestral com a liderança do cliente: resultados do período nas métricas deles (prazos, erros, economia), plano para o trimestre, riscos e propostas. Uma semana antes, alinho a pauta com o contato principal. Depois, envio por e-mail o que ficou combinado. Dois clientes aumentaram o orçamento depois dessas reuniões sem que eu precisasse propor.”",
+      "topic": "QBR e relatórios para clientes"
+    },
+    {
+      "id": "negotiation",
+      "kind": "professional",
+      "question": "Como você negocia preço quando o cliente pede desconto?",
+      "checks": "Se você sabe proteger a margem e propor uma troca em vez de simplesmente ceder.",
+      "strong": "“Não falo em desconto de imediato; primeiro entendo o motivo: orçamento, concorrente ou hábito de pechinchar. Proponho uma troca: 5% de desconto com pagamento antecipado ou contrato de 12 meses em vez de 6, ou um escopo menor pelo mesmo preço. Alinho o desconto máximo com meu gestor antes. O desconto médio da minha carteira é de 4%, com um teto permitido de 10%.”",
+      "weak": "“Se o cliente pressiona, eu aceito para não perder a conta.”",
+      "topic": "negociação"
+    },
+    {
+      "id": "receivables",
+      "kind": "professional",
+      "question": "O que você faz quando um cliente atrasa o pagamento?",
+      "checks": "Se você sabe lidar com inadimplência sem desgastar a relação.",
+      "strong": "“No 3º dia após o vencimento, envio um lembrete com o boleto e a nota fiscal; no 7º, ligo e descubro o motivo: financeiro, aprovação interna ou contestação de qualidade. Se for contestação, envolvo meu gestor e busco uma solução. No 14º dia, suspendo novos pedidos conforme o contrato; depois de 30 dias, encaminho ao jurídico. O atraso na minha carteira fica abaixo de 3% do faturamento.”",
+      "topic": "pagamentos e inadimplência"
+    },
+    {
+      "id": "onboarding",
+      "kind": "professional",
+      "question": "Como você faz o onboarding de um novo cliente depois da venda?",
+      "checks": "Se você sabe que os primeiros 90 dias definem se o cliente vai ficar.",
+      "strong": "“Faço uma reunião de passagem com o vendedor para saber o que foi prometido ao cliente. Monto um plano de 30, 60 e 90 dias: implantação, treinamento e primeira entrega de valor. Na reunião inicial, definimos os contatos e o critério de sucesso. No 30º dia, ligo para perguntar o que não está funcionando. Dos 12 clientes que entraram no ano passado, perdemos um; antes, eram 4.”",
+      "topic": "onboarding de clientes"
+    },
+    {
+      "id": "escalation",
+      "kind": "experience",
+      "question": "Conte como você resolveu uma situação em que o erro foi da sua empresa",
+      "checks": "Se você assume os erros da empresa e responde pelo resultado perante o cliente.",
+      "strong": "“Enviamos a configuração errada e a linha de produção do cliente ficou parada um dia. Liguei na mesma hora, reconheci o erro, ofereci a troca em 24 horas por nossa conta e passei a dar retorno a cada 4 horas. Internamente, levantei a causa raiz e incluí uma conferência da configuração antes do envio. O cliente ficou e, um mês depois, fez um pedido uma vez e meia maior.”",
+      "weak": "“Expliquei ao cliente que a culpa era do estoque.”"
+    },
+    {
+      "id": "kpi-plan",
+      "kind": "professional",
+      "question": "Por quais indicadores você era avaliado e como os cumpria?",
+      "checks": "Se você conhece seus números e sabe do que eles são compostos.",
+      "strong": "“A avaliação era por receita da carteira, expansão, retenção e inadimplência. No ano, a receita da carteira cresceu 22%, contra uma meta de 15%, o churn foi de 6% e a inadimplência ficou abaixo de 3%. O resultado veio de três coisas: upsell nas contas estratégicas, reação rápida aos sinais de churn e um cronograma rígido de cobrança.”",
+      "topic": "KPIs e atingimento de metas"
+    },
+    {
+      "id": "handoff",
+      "kind": "experience",
+      "question": "Como você trabalha com as áreas internas para que o cliente receba o que foi prometido?",
+      "checks": "Se você sabe liderar sem autoridade formal: vendas, operações, suporte, financeiro.",
+      "strong": "“Para cada conta estratégica, monto um grupo com suporte, operações e financeiro, com uma reunião semanal de 15 minutos. Se um prazo está em risco, aviso o cliente com antecedência e já levo uma opção: entrega parcial ou alternativa. Com isso, os atrasos nas minhas contas ficaram em torno de 2%, contra uma média de cerca de 6% na empresa.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Qual é a sua pretensão salarial e o que você acha de remuneração variável?",
+      "checks": "Se você conhece o mercado e aceita trabalhar com KPIs.",
+      "strong": "Um número ou uma faixa curta, apoiada no mercado e em resultados: “salário fixo a partir de X, mais bônus por receita e retenção; no ano passado, o bônus foi cerca de 30% da minha remuneração e a carteira cresceu 22%.” Confirme como a parte variável é calculada e quando é paga."
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "Como você faz a previsão de receita da carteira e planeja as renovações?",
+      "checks": "Se você consegue enxergar a receita com antecedência e tratar os riscos.",
+      "strong": "“Uma vez por mês atualizo o forecast da carteira: renovações confirmadas, upsells prováveis e risco de churn. Começo a renovação 90 dias antes do fim do contrato, faço a reunião aos 60 e a assinatura aos 30. A previsão trimestral ficou a cerca de 8% do realizado, e meu gestor a usa para planejar compras.”",
+      "topic": "forecast e relatórios"
+    },
+    {
+      "id": "b2b-b2c",
+      "kind": "professional",
+      "question": "Com que tipo de cliente e ciclo de vendas você já trabalhou?",
+      "checks": "Se sua experiência combina com nosso tipo de cliente e a duração das negociações.",
+      "strong": "“B2B, de pequenas empresas a grandes corporações, contratos médios de R$ 100 mil a R$ 500 mil e ciclo de aprovação de 1 a 3 meses com 3 a 5 pessoas: usuário, gestor, compras e jurídico. Sei trabalhar com licitações e comitês de compras e aprendi a conduzir dois ou três decisores em paralelo.”",
+      "topic": "B2B e contas corporativas"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Por que você quer sair do emprego atual?",
+      "checks": "Se você não está fugindo de problemas que também vai encontrar aqui.",
+      "strong": "“A carteira cresceu 22% e os processos estão estruturados; daqui em diante, o crescimento esbarra em um produto que não estamos ampliando. Quero trabalhar com clientes mais complexos e contratos maiores, e a estratégia de vocês é justamente o segmento corporativo.” Sem criticar gestores anteriores.",
+      "weak": "“Pagam mal e não dão aumento.”"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Por que você quer trabalhar aqui?",
+      "checks": "Se você pesquisou a empresa e entende os clientes dela.",
+      "strong": "“Vocês atendem clientes com ciclo de compra longo, que esperam acompanhamento, e essa é a minha experiência. Li os cases e percebi que a recompra vem principalmente de um único parceiro. Quero estruturar um trabalho sistemático de carteira: segmentação, plano de desenvolvimento para as contas estratégicas e alertas antecipados de churn.”"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Onde você se vê daqui a três anos?",
+      "checks": "Se o seu caminho combina com as possibilidades da vaga.",
+      "strong": "“Liderando um time de gerentes de contas ou na direção de contas estratégicas. Hoje vocês têm quatro gerentes para 150 clientes, e me interessa montar um sistema para eles: segmentação, padrão de reuniões e indicadores. Já treinei duas pessoas recém-contratadas, que atingiram a meta em 4 meses.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "“O cliente pede 15% de desconto.” Qual resposta é a mais forte?",
+      "options": [
+        "Aceito, para não perder o cliente",
+        "Recuso, nossos preços são fixos",
+        "Entendo o motivo do pedido e proponho uma troca: um desconto pequeno com pagamento antecipado ou contrato mais longo, com o teto alinhado previamente com meu gestor"
+      ],
+      "correct": 2,
+      "explain": "Desconto sem contrapartida reduz a margem e ensina o cliente a pechinchar. O motivo do pedido e a condição de troca abrem espaço para um acordo."
+    },
+    {
+      "question": "“Como você percebe que um cliente pode sair?”",
+      "options": [
+        "Espero o próprio cliente avisar",
+        "Observo os sinais: queda nos pedidos, troca de contato, atraso no pagamento, reclamações; em até uma semana ligo e descubro a causa",
+        "Faço uma pesquisa de satisfação uma vez por ano"
+      ],
+      "correct": 1,
+      "explain": "Sinais antecipados dão tempo para corrigir a situação. Uma pesquisa anual ou esperar o contato chegam tarde demais."
+    },
+    {
+      "question": "“O cliente está atrasando o pagamento.” O que você faz?",
+      "options": [
+        "Encaminho direto para o jurídico",
+        "Sigo trabalhando normalmente, uma hora o pagamento chega",
+        "Lembro no 3º dia, ligo no 7º, descubro o motivo e, se necessário, suspendo novos pedidos conforme o contrato"
+      ],
+      "correct": 2,
+      "explain": "Uma sequência de ações com prazos mostra que você trabalha com método e não desgasta a relação sem necessidade."
+    },
+    {
+      "question": "“Conte sobre uma situação em que o erro foi da sua empresa.”",
+      "options": [
+        "Digo ao cliente que a culpa é do fornecedor terceirizado",
+        "Ligo para o cliente na mesma hora, reconheço o erro, ofereço a reposição com prazo, mantenho o cliente informado e crio internamente uma verificação para não repetir",
+        "Espero meu gestor decidir como reagir"
+      ],
+      "correct": 1,
+      "explain": "O cliente se lembra de como você reage a um problema. Reconhecer rápido, resolver e mudar o processo preservam a confiança."
+    },
+    {
+      "question": "“Como você organiza uma carteira de 40 clientes?”",
+      "options": [
+        "Ligo para cada um em sequência",
+        "Respondo às solicitações conforme chegam",
+        "Segmento por receita e potencial: plano de desenvolvimento e reuniões regulares para os estratégicos; comunicações automáticas e uma ligação por trimestre para os demais"
+      ],
+      "correct": 2,
+      "explain": "A segmentação concentra o tempo onde ele gera mais receita e retenção. O trabalho reativo deixa o crescimento ao acaso."
+    }
+  ]
+}

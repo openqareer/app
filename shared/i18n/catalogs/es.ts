@@ -1111,6 +1111,10 @@
 "Неверные данные разбора.":["Los datos del análisis no son válidos."],\
 "Обновите список записей.":["Actualiza la lista de grabaciones."],\
 "Проверьте тренировку.":["Revisa la sesión de práctica."],\
+"OpenQareer: вопросы на собеседовании с разбором ответов":["OpenQareer: preguntas de entrevista con análisis de las respuestas"],\
+"Вопросы на собеседовании":["Preguntas de entrevista"],\
+"Вопросы на собеседовании по профессиям":["Preguntas de entrevista por profesión"],\
+"Главная":["Inicio"],\
 "Неверные данные завершения записи.":["No se pudo terminar la grabación: algunos datos no son válidos."],\
 "Неверный источник записи.":["La fuente de la grabación no es válida."],\
 "Ключ записи недействителен.":["La clave de la grabación no es válida."],\
@@ -1273,6 +1277,9 @@
 "Двухфакторная защита уже включена.":["La verificación en dos pasos ya está activada."],\
 "Начните подключение заново.":["Empieza de nuevo la configuración."],\
 "Это может сделать только сам кандидат.":["Esto solo lo puede hacer el candidato."],\
+"Вакансии в городах: {cities}. С сайтов работодателей и открытых площадок, у каждой источник, дата и ссылка на отклик.":["Empleos en estos lugares: ",["cities"],". De webs de empresas y portales de empleo abiertos, cada uno con su fuente, fecha y enlace para postularte."],\
+"С релокацией":["Con reubicación"],\
+"У каждой вакансии работодатель, источник и дата публикации. Отклик подаётся на сайте работодателя.":["Cada vacante muestra la empresa, la fuente y la fecha de publicación. La candidatura se envía en la web de la empresa."],\
 "Расчёт пока недоступен.":["El porcentaje de compatibilidad aún no está disponible."],\
 "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["Esta candidatura tiene adjunto otro currículum. Abre de nuevo el paso «Currículum»."],\
 "Не удалось подготовить письмо. Попробуйте ещё раз.":["No pudimos redactar la carta. Inténtalo de nuevo."],\
@@ -1297,16 +1304,18 @@
 "Удалённо":["Remoto"],\
 "Удалённо · {place}":["Remoto · ",["place"]],\
 "Частный работодатель":["Particular"],\
+"{count, plural, one {{shown} вакансия в городах из списка: с открытых площадок и сайтов работодателей.} few {{shown} вакансии в городах из списка: с открытых площадок и сайтов работодателей.} many {{shown} вакансий в городах из списка: с открытых площадок и сайтов работодателей.} other {{shown} вакансии в городах из списка: с открытых площадок и сайтов работодателей.}}":[["count","plural",{"one":[["shown"]," vacante en las ciudades de la lista, de portales de empleo abiertos y webs de empresas."],"many":[["shown"]," vacantes en las ciudades de la lista, de portales de empleo abiertos y webs de empresas."],"other":[["shown"]," vacantes en las ciudades de la lista, de portales de empleo abiertos y webs de empresas."]}]],\
 "{count, plural, one {{shown} вакансия с открытых площадок и сайтов работодателей.} few {{shown} вакансии с открытых площадок и сайтов работодателей.} many {{shown} вакансий с открытых площадок и сайтов работодателей.} other {{shown} вакансии с открытых площадок и сайтов работодателей.}}":[["count","plural",{"one":[["shown"]," vacante de portales de empleo abiertos y webs de empresas."],"many":[["shown"]," vacantes de portales de empleo abiertos y webs de empresas."],"other":[["shown"]," vacantes de portales de empleo abiertos y webs de empresas."]}]],\
 "{count, plural, one {# вопрос на собеседовании {role}} few {# вопроса на собеседовании {role}} many {# вопросов на собеседовании {role}} other {# вопроса на собеседовании {role}}}":[["count","plural",{"one":["#"," pregunta de entrevista para ",["role"]],"many":["#"," preguntas de entrevista para ",["role"]],"other":["#"," preguntas de entrevista para ",["role"]]}]],\
 "Вопросы":["Preguntas"],\
 "Зарплата указана в {count} вакансиях.":["El salario aparece en ",["count"]," vacantes."],\
 "Как откликнуться?":["¿Cómo envío la candidatura?"],\
 "Какие вопросы зададут на собеседовании?":["¿Qué preguntas harán en la entrevista?"],\
+"Медиана вилок — {median} {period}, по {sample} вакансиям.":["La mediana de las horquillas salariales es de ",["median"]," ",["period"],", según ",["sample"]," vacantes."],\
 "Медиана вилок — {median} ₽ в месяц, по {sample} вакансиям.":["Mediana de rangos: ",["median"]," ₽ al mes, sobre ",["sample"]," vacantes."],\
 "О вакансиях {role} в {place}":["Sobre las vacantes de ",["role"]," en ",["place"]],\
 "О вакансиях этого раздела":["Sobre las vacantes de esta sección"],\
-"Отклик подаётся на сайте работодателя по ссылке из вакансии. В OpenQareer вы один раз задаёте правила — какие вакансии, от какой зарплаты, сколько откликов в день, — и на тарифе Pro сервис откликается сам, показывая каждый отправленный отклик.":["La candidatura se envía en la web de la empresa desde el enlace de la vacante. En OpenQareer defines las reglas una vez —qué vacantes, desde qué salario, cuántas candidaturas al día— y en el plan Pro el servicio envía las candidaturas por ti y te muestra cada una."],\
+"Отклик подаётся на сайте работодателя по ссылке из вакансии. В OpenQareer ИИ собирает резюме, письмо и ответы на анкету под вакансию, а приложение для Mac и Windows отправляет отклик в одно нажатие.":["La candidatura se envía en la web de la empresa desde el enlace de la vacante. En OpenQareer, la IA prepara el currículum, la carta y las respuestas al formulario para la vacante, y la app para Mac y Windows envía la candidatura con un clic."],\
 "Подробнее по городам":["Más por ciudad"],\
 "с разбором сильного ответа и тем, что проверяет работодатель.":["con una buena respuesta de ejemplo y lo que evalúa la empresa."],\
 "Сколько вакансий {role} сейчас в {place}?":["¿Cuántas vacantes de ",["role"]," hay ahora en ",["place"],"?"],\
@@ -1320,16 +1329,15 @@
 "Кто больше нанимает":["Quién contrata más"],\
 "Медиана зарплат":["Mediana salarial"],\
 "У половины вакансий":["La mitad de las vacantes paga"],\
+"{count, plural, one {вакансия в городах из списка} few {вакансии в городах из списка} many {вакансий в городах из списка} other {вакансии в городах из списка}}":[["count","plural",{"one":["oferta en las ciudades de la lista"],"many":["ofertas en las ciudades de la lista"],"other":["ofertas en las ciudades de la lista"]}]],\
 "{role} в других городах":[["role"]," en otras ciudades"],\
 "OpenQareer соберёт свежие вакансии {role} и подготовит резюме под каждую.":["OpenQareer reunirá vacantes recientes de ",["role"]," y preparará un currículum para cada una."],\
 "OpenQareer соберёт свежие вакансии и подготовит резюме под каждую.":["OpenQareer reunirá vacantes recientes y preparará un currículum para cada una."],\
 "В этом разделе сейчас нет вакансий":["Ahora mismo no hay vacantes en esta sección"],\
 "Вакансии":["Empleos"],\
 "Вакансии {role} в {place}":["Empleos de ",["role"]," en ",["place"]],\
-"Вопросы на собеседовании":["Preguntas de entrevista"],\
 "Вопросы на собеседовании {role}":["Preguntas de entrevista para ",["role"]],\
 "Все":["Todas"],\
-"Главная":["Inicio"],\
 "Другие вакансии в {place}":["Otras vacantes en ",["place"]],\
 "Загрузить резюме":["Subir currículum"],\
 "Зарплаты {role} по городам":["Salarios de ",["role"]," por ciudad"],\
@@ -1371,11 +1379,18 @@
 "Зарплата от":["Salario mínimo"],\
 "Любой":["Cualquiera"],\
 "Найти":["Buscar"],\
+"Например, {sum}":["Por ejemplo, ",["sum"]],\
 "Например, 100 000":["Por ejemplo, 100 000"],\
 "Например, бухгалтер":["Por ejemplo, contador"],\
 "Например, Москва":["Por ejemplo, Madrid"],\
+"Нет такой должности в каталоге":["No hay ese puesto en el catálogo"],\
 "от":["desde"],\
+"Показать все":["Ver todo"],\
+"Свернуть":["Cerrar"],\
+"Такого города нет в каталоге":["No hay esa ciudad en el catálogo"],\
 "Фильтры":["Filtros"],\
+"в день":["al día"],\
+"в неделю":["a la semana"],\
 "{title} — {employer}, вакансия в архиве · OpenQareer":[["title"]," — ",["employer"],", vacante archivada · OpenQareer"],\
 "OpenQareer не кадровое агентство: вакансия из открытого источника, отклик у работодателя.":["OpenQareer no es una agencia de colocación: la vacante viene de una fuente pública y la candidatura se envía a la empresa."],\
 "В архиве":["Archivada"],\
@@ -1435,7 +1450,6 @@
 "Работа с релокацией. {count}, где работодатель пишет о помощи с переездом.":["Trabajo con reubicación. ",["count"]," en las que la empresa menciona ayuda para mudarse."],\
 "Свежие вакансии и удалённая работа · OpenQareer":["Vacantes recientes y trabajo remoto · OpenQareer"],\
 "Свежие вакансии и удалённая работа. {count} с сайтов работодателей и открытых площадок, у каждой источник, дата и ссылка на отклик.":["Vacantes recientes y trabajo remoto. ",["count"]," de webs de empresas y portales abiertos, cada una con fuente, fecha y enlace para postular."],\
-"У каждой вакансии работодатель, источник и дата публикации. Отклик подаётся на сайте работодателя.":["Cada vacante muestra la empresa, la fuente y la fecha de publicación. La candidatura se envía en la web de la empresa."],\
 "Удалённая работа и вакансии":["Trabajo remoto y vacantes"],\
 "Удалённая работа: {count} на удалёнку. Отбор по должности и зарплате, отдельно вакансии без опыта. У каждой источник, дата и ссылка на отклик.":["Trabajo remoto: ",["count"]," a distancia. Filtra por cargo y salario; cada una con fuente, fecha y enlace para postular."],\
 "Email не должен содержать символ «+»":["El correo no debe contener el carácter «+»"],\
@@ -2747,7 +2761,6 @@
 "Одна история для письма и интервью":["Una historia para tu carta y tu entrevista"],\
 "Пример из вашего опыта":["Un ejemplo de tu experiencia"],\
 "Рассказать":["Contar"],\
-"Свернуть":["Cerrar"],\
 "Сменить роль":["Cambiar puesto"],\
 "Сначала: {role}":["Primer paso: ",["role"]],\
 "Чего не хватает":["Qué falta"],\
@@ -5763,6 +5776,90 @@
 "Ответы на {count, plural, one {# главный вопрос} few {# главных вопроса} many {# главных вопросов} other {# главных вопросов}} о поиске работы":["Respuestas a ",["count","plural",{"one":["#"," pregunta clave"],"many":["#"," de preguntas clave"],"other":["#"," preguntas clave"]}]," sobre la búsqueda de empleo"],\
 "Темы":["Temas"],\
 "Узнайте, что мешает именно вам":["Descubre qué te frena a ti"],\
+" — тренажёр с ИИ в Standard.":[" — práctica con IA en Standard."],\
+"«Расскажите о случае, когда…» — ответ по методу STAR":["«Cuéntame una ocasión en la que…»: respuesta con el método STAR"],\
+"[i] из [n]":["[i] de [n]"],\
+"{base} с ответами":[["base"]," y respuestas"],\
+"{count, plural, one {# вакансии} few {# вакансий} many {# вакансий} other {# вакансий}}":[["count","plural",{"one":["#"," oferta"],"other":["#"," ofertas"]}]],\
+"{count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}}":[["count","plural",{"one":["#"," pregunta"],"other":["#"," preguntas"]}]],\
+"{open} вопросов с разбором ответа открыты сразу, ещё {locked} после бесплатной регистрации.":[["open"]," preguntas con análisis de la respuesta están abiertas ya, y ",["locked"]," más tras registrarte gratis."],\
+"{open} вопросов с разбором ответа открыты сразу.":[["open"]," preguntas con análisis de la respuesta están abiertas ya."],\
+"{open} вопросов с разбором ответа.":[["open"]," preguntas con análisis de la respuesta."],\
+"{open} вопросов с разбором открыты сразу, ещё {locked} — после бесплатной регистрации.":[["open"]," preguntas con análisis están abiertas ya, y ",["locked"]," más tras registrarte gratis."],\
+"{open} вопросов с разбором открыты сразу.":[["open"]," preguntas con análisis están abiertas ya."],\
+"Верно [score] из [n]":["[score] de [n] correctas"],\
+"Верно.":["Correcto."],\
+"Вопросы и ответы о собеседовании":["Preguntas y respuestas sobre la entrevista"],\
+"Вопросы на собеседовании {genitive}":[["genitive"],": preguntas de entrevista"],\
+"Вопросы на собеседовании {genitive} и ответы на них":[["genitive"],": preguntas de entrevista y respuestas"],\
+"Вопросы на собеседовании и ответы по профессиям":["Preguntas de entrevista y respuestas por profesión"],\
+"Вопросы на собеседовании и ответы по профессиям · OpenQareer":["Preguntas de entrevista y respuestas por profesión · OpenQareer"],\
+"Вопросы по другим профессиям":["Preguntas de otras profesiones"],\
+"Вопросы после регистрации":["Preguntas disponibles tras el registro"],\
+"Вопросы составила редакция OpenQareer по темам из требований вакансий: что работодатели просят, то и проверяют на собеседовании.":["La redacción de OpenQareer preparó las preguntas a partir de los temas de los requisitos de las ofertas: lo que piden las empresas es lo que comprueban en la entrevista."],\
+"Вопросы составила редакция OpenQareer по темам, которые чаще всего встречаются в требованиях вакансий каталога за {days} дней: что работодатели просят, то и проверяют на собеседовании. У каждого вопроса указано, в скольких вакансиях встречается тема, у страницы — выборка и дата замера.":["La redacción de OpenQareer preparó las preguntas a partir de los temas que más aparecen en los requisitos de las ofertas del catálogo en ",["days"]," días: lo que piden las empresas es lo que comprueban en la entrevista. Cada pregunta indica en cuántas ofertas aparece el tema, y cada página muestra la muestra y la fecha de medición."],\
+"Все открытые":["Todas las abiertas"],\
+"Все профессии":["Todas las profesiones"],\
+"Выберите профессию, прочитайте разборы вопросов и пройдите тест самопроверки из 5 вопросов. Для подготовки под конкретную вакансию есть тренажёр, он доступен в Standard и выше.":["Elige una profesión, lee los análisis de las preguntas y haz el test de 5 preguntas. Para prepararte para una oferta concreta está el simulador, disponible en Standard y planes superiores."],\
+"Выберите свою профессию":["Elige tu profesión"],\
+"Для каких профессий есть вопросы?":["¿Para qué profesiones hay preguntas?"],\
+"Для профессий, по которым в каталоге достаточно вакансий с полным текстом требований — от {min} описаний. Список растёт по мере вычитки новых профессий.":["Para las profesiones con suficientes ofertas con el texto completo de requisitos en el catálogo: a partir de ",["min"]," descripciones. La lista crece a medida que se revisan nuevas profesiones."],\
+"Ещё [questions] с разбором — после бесплатной регистрации. Тренажёр с ИИ под конкретную вакансию — в Standard.":["[questions] más con análisis, tras registrarte gratis. La práctica con IA para una oferta concreta está en Standard."],\
+"Ещё {questions} с разбором ответа":[["questions"]," más con análisis de la respuesta"],\
+"Знания и инструменты из требований вакансий":["Conocimientos y herramientas de los requisitos de las ofertas"],\
+"ИИ разберёт ваш ответ по тем же критериям, что и работодатель. Тренажёр — в Standard.":["La IA revisa tu respuesta con los mismos criterios que una empresa. El simulador está en Standard."],\
+"Итог":["Resultado"],\
+"К каждому вопросу показано, что проверяет работодатель и как звучит сильный ответ.":["En cada pregunta se indica qué comprueba la empresa y cómo suena una buena respuesta."],\
+"Как отвечать на вопросы на собеседовании?":["¿Cómo responder a las preguntas de una entrevista?"],\
+"Как подготовиться к собеседованию?":["¿Cómo prepararse para una entrevista?"],\
+"Какие вопросы задают на собеседовании {genitive} и как отвечать. {open} из {total} вопросов с разбором ответа открыты.":[["genitive"],": qué preguntan en la entrevista y cómo responder. ",["open"]," de ",["total"]," preguntas con análisis de la respuesta están abiertas."],\
+"Какие вопросы задают на собеседовании и как на них отвечать. Вопросы сверены с требованиями реальных вакансий. У каждого показано, что им проверяют и как звучит сильный ответ, а в конце есть тест на 5 вопросов. Выберите профессию, и вопросы откроются сразу, без регистрации.":["Qué preguntan en las entrevistas y cómo responder. Las preguntas se contrastan con los requisitos de ofertas reales. Cada una indica qué se comprueba y cómo suena una buena respuesta, y al final hay un test de 5 preguntas. Elige una profesión y las preguntas se abren al instante, sin registro."],\
+"Какие вопросы задают на собеседовании по вашей профессии и как на них отвечать. Разбор сильного ответа, тест без регистрации. Темы сверены с вакансиями.":["Qué preguntan en las entrevistas de tu profesión y cómo responder. Análisis de buenas respuestas y test sin registro."],\
+"Какие вопросы задают на собеседовании?":["¿Qué preguntas hacen en una entrevista?"],\
+"мотивация":["motivación"],\
+"Мотивация":["Motivación"],\
+"Мотивация и деньги":["Motivación y salario"],\
+"Найти профессию":["Buscar profesión"],\
+"Найти профессию, например «бухгалтер»":["Busca una profesión, por ejemplo «contable»"],\
+"Нет: первые {open} вопросов с разбором и тест самопроверки открыты. Регистрация нужна для остальных вопросов профессии; тренажёр под конкретную вакансию — в Standard и выше.":["No: las primeras ",["open"]," preguntas con análisis y el test de autoevaluación están abiertos. El registro hace falta para el resto de preguntas de la profesión; la práctica para una oferta concreta está en Standard y planes superiores."],\
+"Нужна ли регистрация?":["¿Hace falta registrarse?"],\
+"Ожидания по зарплате с опорой на рынок":["Expectativas salariales apoyadas en el mercado"],\
+"Ответы проверяются сразу":["Las respuestas se comprueban al instante"],\
+"открываются после бесплатной регистрации. Первые {open} — на этой странице целиком.":["se abren tras registrarte gratis. Las primeras ",["open"]," están completas en esta página."],\
+"Открыть все вопросы с разбором — бесплатно":["Abrir todas las preguntas con análisis, gratis"],\
+"Открыть ещё {count} бесплатно":["Abrir ",["count"]," más gratis"],\
+"Открыть остальные вопросы":["Abrir las preguntas restantes"],\
+"Откуда эти вопросы?":["¿De dónde salen estas preguntas?"],\
+"Отрепетировать ответ":["Practicar la respuesta"],\
+"Отрепетировать ответ в тренажёре":["Practicar la respuesta en el simulador"],\
+"Отрепетировать ответы под вашу профессию":["Practica respuestas para tu profesión"],\
+"Перейти к тренажёру":["Ir al simulador"],\
+"По этой профессии":["Sobre esta profesión"],\
+"Подготовка к собеседованию под вакансию":["Preparación para la entrevista de una oferta concreta"],\
+"Показать все профессии":["Ver todas las profesiones"],\
+"после регистрации":["tras el registro"],\
+"Почему уходите и почему к нам":["Por qué dejas tu puesto y por qué aquí"],\
+"про опыт":["experiencia"],\
+"Про опыт":["Experiencia"],\
+"Проверьте себя · без регистрации":["Ponte a prueba · sin registro"],\
+"Профессиональные":["Técnicas"],\
+"профессиональный":["técnica"],\
+"Сильнее вариант [k].":["La opción [k] es mejor."],\
+"Сильный ответ":["Buena respuesta"],\
+"Слабый ответ":["Respuesta floja"],\
+"Собеседование · {profession}":["Entrevista · ",["profession"]],\
+"Собеседование · вопросы по профессиям":["Entrevista · preguntas por profesión"],\
+"Составить резюме онлайн с проверкой на ATS":["Crea tu currículum online con revisión ATS"],\
+"Темы сверены с требованиями {vacancies}.":["Los temas se contrastan con los requisitos de ",["vacancies"],"."],\
+"Тип вопросов":["Tipo de pregunta"],\
+"Тренажёр задаёт вопросы из требований выбранной вакансии, разбирает ваш ответ и собирает истории по методу STAR из вашего опыта. Тренажёр — в Standard и выше.":["El simulador hace preguntas según los requisitos de la oferta elegida, revisa tu respuesta y reúne historias STAR de tu experiencia. El simulador está en Standard y planes superiores."],\
+"Тренажёр задаст вопросы по требованиям любой вакансии.":["El simulador hace preguntas según los requisitos de cualquier oferta."],\
+"Тренажёр с ИИ разберёт ваши ответы под конкретную вакансию — в Standard.":["La práctica con IA revisa tus respuestas para una oferta concreta, en Standard."],\
+"Тренажёр собеседования":["Simulador de entrevistas"],\
+"У каждого вопроса показано, что им проверяют, и как звучит сильный ответ; у части есть слабый ответ для сравнения. На вопросы про опыт отвечайте по методу STAR, то есть ситуация, задача, действие, результат.":["Cada pregunta indica qué se comprueba y cómo suena una buena respuesta; algunas incluyen una respuesta floja para comparar. Responde las preguntas de experiencia con el método STAR: situación, tarea, acción y resultado."],\
+"Частые профессии из разных сфер":["Profesiones frecuentes de distintos sectores"],\
+"Четыре типа. Профессиональные проверяют знания и инструменты из требований вакансий. Вопросы про опыт звучат как «Расскажите о случае, когда…». Вопросы о мотивации выясняют, почему вы уходите и почему идёте к этому работодателю. Вопросы про деньги касаются зарплатных ожиданий.":["Cuatro tipos. Las técnicas comprueban conocimientos y herramientas de los requisitos de las ofertas. Las de experiencia suenan como «Cuéntame una ocasión en la que…». Las de motivación averiguan por qué dejas tu puesto y por qué quieres esta empresa. Las de dinero tratan tus expectativas salariales."],\
+"Что проверяют:":["Qué comprueban:"],\
 "site.feed.pause":["Pausar"],\
 "site.feed.resume":["Reanudar"],\
 "Новые вакансии из открытого каталога":["Ofertas nuevas del catálogo abierto"],\
@@ -6046,7 +6143,6 @@
 "Как сменить профессию?":["¿Cómo cambiar de profesión?"],\
 "Как составить резюме?":["¿Cómo redactar un currículum?"],\
 "Как установить приложение на Mac?":["¿Cómo instalo la app en un Mac?"],\
-"Какие вопросы задают на собеседовании?":["¿Qué preguntas hacen en una entrevista?"],\
 "Какой длины должно быть резюме?":["¿Qué longitud debe tener un currículum?"],\
 "Какую зарплату просить без опыта?":["¿Qué salario pedir sin experiencia?"],\
 "Какую зарплату просить?":["¿Qué salario pedir?"],\

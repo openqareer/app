@@ -1,0 +1,202 @@
+{
+  "slug": "hr-business-partner",
+  "label": "HR Business Partner",
+  "questions": [
+    {
+      "id": "first-90-days",
+      "kind": "professional",
+      "question": "Wie werden Sie sich als HR Business Partner in einen für Sie neuen Bereich einarbeiten?",
+      "checks": "Ob Sie beim Geschäft und bei den Menschen beginnen und nicht bei HR-Prozessen.",
+      "strong": "„In den ersten zwei Wochen treffe ich die Bereichsleitung und ihr Team und sehe mir Ziele, Struktur, Fluktuation und Personalkosten an. Daraus formuliere ich zwei bis drei Prioritäten, etwa Schlüsselstellen besetzen und Abgänge starker Leute senken. Die stimme ich mit der Leitung ab und zeige monatlich den Fortschritt in Zahlen.“",
+      "weak": "„Ich lerne die Prozesse kennen und mache eine Mitarbeiterbefragung.“",
+      "topic": "Rolle des HR Business Partners"
+    },
+    {
+      "id": "org-diagnostics",
+      "kind": "professional",
+      "question": "Wie führen Sie eine Organisations- oder Teamdiagnose durch und was machen Sie mit den Ergebnissen?",
+      "checks": "Ob Sie die Ursachen von Problemen finden und in einen Plan übersetzen.",
+      "strong": "„Zuerst schaue ich auf Fakten: Struktur, Führungsspannen, Fluktuation, Time to Fill, Beurteilungsergebnisse. Dann zehn bis zwölf Interviews mit Führungskräften und Mitarbeitenden und eine kurze Befragung. Am Ende stehen drei bis vier Hypothesen mit Daten und ein Veränderungsplan fürs Quartal. Hat eine Führungskraft zum Beispiel 14 direkt Unterstellte, schlage ich eine Zwischenebene vor.“",
+      "topic": "Organisationsdiagnose und Organisationsstruktur"
+    },
+    {
+      "id": "talent-review",
+      "kind": "professional",
+      "question": "Wie organisieren Sie Talent Reviews und die Nachfolgeplanung?",
+      "checks": "Ob Sie Beurteilungen in Entscheidungen zu Entwicklung und Karriere übersetzen.",
+      "strong": "„Einmal im Jahr gibt es mit den Führungskräften eine Kalibrierungsrunde: Wir bewerten Leistung und Potenzial, füllen das 9-Box-Grid und bestimmen, wen wir auf eine höhere Rolle vorbereiten. Für jede Person im Talentpool gibt es einen Jahresentwicklungsplan und eine Nachfolge für ihre Stelle. Nach einem Jahr prüfe ich, wie viele tatsächlich aufgestiegen sind.“",
+      "topic": "Talent Management und Nachfolgeplanung"
+    },
+    {
+      "id": "performance",
+      "kind": "professional",
+      "question": "Wie bauen Sie ein System für Zielvereinbarung und Leistungsbeurteilung auf?",
+      "checks": "Ob Sie Beurteilung mit Geschäftsergebnissen und ehrlichen Gesprächen verbinden.",
+      "strong": "„Die Ziele leiten wir über OKRs oder KPIs aus den Unternehmenszielen ab: drei bis fünf messbare Ziele pro Person. Führungskräfte führen einmal im Quartal ein Ergebnisgespräch nach einheitlichem Leitfaden. In der Kalibrierung gleichen wir Bewertungen zwischen Teams an, damit die Strenge nicht von der Führungskraft abhängt. Ich achte darauf, dass die Gespräche überhaupt stattfinden: Im letzten Jahr haben 96 % der Führungskräfte sie geführt. Den Betriebsrat binde ich früh ein.“",
+      "topic": "Ziele und Leistungsbeurteilung"
+    },
+    {
+      "id": "attrition",
+      "kind": "professional",
+      "question": "In einem Bereich ist die Fluktuation gestiegen. Wie gehen Sie den Ursachen nach?",
+      "checks": "Ob Sie sich auf Daten und Gespräche stützen statt auf Vermutungen.",
+      "strong": "„Ich schaue, wer geht: Betriebszugehörigkeit, Beurteilung, Führungskraft, Gehalt im Marktvergleich. Ich führe Austrittsgespräche und sechs bis acht Gespräche mit den Verbliebenen. Im letzten Fall kamen 70 % der Abgänge aus zwei Teams mit derselben Führungskraft, und wir haben an Führungsstil und Arbeitslast gearbeitet. In einem halben Jahr sank die Fluktuation im Bereich von 22 auf 14 %.“",
+      "weak": "„Ich mache eine Mitarbeiterbefragung und ein Teamevent.“",
+      "topic": "Fluktuation und Mitarbeiterbindung"
+    },
+    {
+      "id": "labor-law",
+      "kind": "professional",
+      "question": "Welche arbeitsrechtlichen Themen haben Sie eigenständig bearbeitet?",
+      "checks": "Ob Sie Arbeitsrecht aus der Praxis kennen und wissen, wann Sie juristische Unterstützung brauchen.",
+      "strong": "„Eigenständig: Versetzungen und Vertragsänderungen, Abmahnungen, Aufhebungsverträge, Unterstützung bei betriebsbedingten Kündigungen und Regelungen zum mobilen Arbeiten, jeweils mit Beteiligung des Betriebsrats, wo sie vorgeschrieben ist. Heikle Fälle wie verhaltensbedingte Kündigungen und Streitigkeiten stimme ich mit der Rechtsabteilung ab. In den letzten zwei Jahren ist keiner meiner Fälle vor dem Arbeitsgericht gelandet.“",
+      "topic": "Arbeitsrecht"
+    },
+    {
+      "id": "employee-relations",
+      "kind": "professional",
+      "question": "Jemand kommt mit einer Beschwerde über die Führungskraft zu Ihnen. Was tun Sie?",
+      "checks": "Ob Sie den Fall untersuchen, Vertraulichkeit wahren und die Interessen abwägen können.",
+      "strong": "„Ich höre zu, erkläre, dass ich Vertraulichkeit im gesetzlichen Rahmen zusichern kann, und halte die Fakten fest. Dann prüfe ich unabhängig: Gespräche mit der Führungskraft und Zeugen, Unterlagen. Die Folge hängt vom Ergebnis ab: Gespräch, Führungstraining oder arbeitsrechtliche Maßnahmen. Ich teile der Person das Ergebnis mit und achte darauf, dass sie nicht unter Druck gerät.“",
+      "topic": "Employee Relations und Konflikte"
+    },
+    {
+      "id": "compensation",
+      "kind": "professional",
+      "question": "Wie gehen Sie mit Gehalts- und Eingruppierungsfragen in einem Bereich um?",
+      "checks": "Ob Sie die Grundsätze von Vergütung und Fairness kennen.",
+      "strong": "„Ich arbeite mit Gehaltsbändern und Marktstudien und vergleiche die Bänder mindestens einmal im Jahr mit dem Markt, bei Tarifbindung im Rahmen der Eingruppierung. Eine Erhöhung begründe ich mit Ergebnis, Position im Band und Marktwert. Bekommt eine starke Person ein Angebot von außen, prüfe ich, wie weit sie unter Markt liegt, und bespreche es mit der Führungskraft, bevor ein Gegenangebot folgt.“",
+      "topic": "Vergütung und Gehaltsbänder"
+    },
+    {
+      "id": "change-management",
+      "kind": "professional",
+      "question": "Wie begleiten Sie eine Reorganisation oder eine andere große Veränderung?",
+      "checks": "Ob Sie Veränderung und Menschen steuern und nicht nur Dokumente.",
+      "strong": "„Vor der Ankündigung kläre ich mit der Leitung den Grund und sammle die Fragen, die die Belegschaft stellen wird, und plane die Beteiligung des Betriebsrats ein. Dann bereite ich die Kommunikation vor: was sich ändert, wen es betrifft, was bleibt. Führungskräfte bekommen einen Leitfaden für die Teamgespräche. Danach beobachte ich Abgänge und Stimmung: wöchentliche Gespräche mit Schlüsselpersonen und Antworten auf Fragen innerhalb eines Tages.“",
+      "topic": "Change Management"
+    },
+    {
+      "id": "hr-analytics",
+      "kind": "professional",
+      "question": "Welche HR-Kennzahlen erheben Sie und wie beeinflussen sie Entscheidungen?",
+      "checks": "Ob Sie im Gespräch mit Führungskräften auf Daten setzen.",
+      "strong": "„Fluktuation nach Bereich und Betriebszugehörigkeit, Time to Fill, Anteil interner Besetzungen, Personalkosten und Besetzungsgrad. Einmal im Monat bekommt die Führungskraft eine Seite mit Schlussfolgerungen. Ich habe zum Beispiel gezeigt, dass zwei Drittel der Abgänge im ersten Jahr passieren, und wir haben ein Onboarding-Programm und ein Gespräch nach 30 Tagen eingeführt.“",
+      "topic": "HR-Analytics und Kennzahlen"
+    },
+    {
+      "id": "workforce-planning",
+      "kind": "professional",
+      "question": "Wie wirken Sie an Personalplanung und Recruiting im Bereich mit?",
+      "checks": "Ob Sie Stellen mit Plänen und Budget verknüpfen.",
+      "strong": "„Einmal im Jahr gleiche ich mit Führungskraft und Finanzabteilung Umsatz- und Projektplan mit Personalstand und Personalkosten ab. Für jede Vakanz halten wir die Aufgaben der ersten sechs Monate und die Auswahlkriterien fest. Ich bin bei den Abschlussinterviews dabei und verfolge die Time to Fill: höchstens 45 Tage bei Fachpositionen ohne Führung. Nach dem Start treffe ich die neue Person am 30. und am 90. Tag.“",
+      "topic": "Personalplanung und Recruiting"
+    },
+    {
+      "id": "manager-coaching",
+      "kind": "professional",
+      "question": "Wie helfen Sie Führungskräften, besser zu führen?",
+      "checks": "Ob Sie Führungskräfte beeinflussen und entwickeln können.",
+      "strong": "„Ich nutze Daten: Ergebnisse der Teambefragung, Fluktuation, 360-Grad-Feedback. Ich schlage konkrete Schritte vor, etwa wöchentliche Eins-zu-eins-Gespräche und Feedback auf Faktenbasis. Ich biete kurze Sitzungen zur Besprechung schwieriger Situationen an. Nach einem Quartal vergleiche ich die Teamdaten und zeige der Führungskraft die Entwicklung.“",
+      "topic": "Coaching und Führungskräfteentwicklung"
+    },
+    {
+      "id": "hard-reorg",
+      "kind": "experience",
+      "question": "Erzählen Sie von Ihrem schwersten Projekt, etwa einem Personalabbau oder einer Reorganisation",
+      "checks": "Ob Sie schwere Gespräche führen, das Recht einhalten und Vertrauen bewahren.",
+      "strong": "„Wir haben 18 % der Stellen in einem Bereich mit 120 Personen abgebaut. Mit der Rechtsabteilung und dem Betriebsrat habe ich Interessenausgleich, Sozialplan, Auswahlkriterien und Ablauf vorbereitet. Jede Führungskraft bekam einen Gesprächsleitfaden, bei den schwersten Gesprächen war ich selbst dabei. Von den Verbliebenen gingen innerhalb eines halben Jahres zwei, 15 Betroffenen haben wir über Partner zu einer neuen Stelle verholfen.“"
+    },
+    {
+      "id": "pushback",
+      "kind": "experience",
+      "question": "Eine Führungskraft verlangt, jemanden „ohne großes Verfahren“ zu kündigen. Wie sind Sie vorgegangen?",
+      "checks": "Ob Sie Unternehmen und Menschen schützen und dabei Partner bleiben.",
+      "strong": "„Ich habe der Führungskraft das Risiko erklärt: Ohne tragfähigen Grund ist eine Kündigung angreifbar, eine Klage wahrscheinlich und Weiterbeschäftigung oder Abfindung teurer. Ich habe zwei Wege vorgeschlagen: tatsächliche Pflichtverstöße sauber dokumentieren und abmahnen oder, wenn es um Leistung geht, einen Verbesserungsplan über zwei Monate beziehungsweise einen Aufhebungsvertrag. Gewählt wurde der zweite Weg, die Person ging mit Abfindung und ohne Konflikt.“",
+      "weak": "„Ich habe getan, was verlangt wurde“ oder „Ich habe abgelehnt und auf das Gesetz verwiesen“."
+    },
+    {
+      "id": "result",
+      "kind": "experience",
+      "question": "Welches Ergebnis halten Sie in der Arbeit als HR Business Partner für das wichtigste und was daran ist Ihr persönlicher Beitrag?",
+      "checks": "Wirkung auf Geschäftskennzahlen und ehrliche Einschätzung des eigenen Beitrags.",
+      "strong": "„In zwei Jahren habe ich die Fluktuation starker Leute im Vertrieb von 25 auf 12 % gesenkt. Mein Beitrag: Ursachenanalyse, Überarbeitung des Anreizsystems und Führungstraining. Der Umsatz pro Kopf stieg um 9 %, wobei ein Teil auf den Markt zurückgeht, den wir getrennt bewerten.“"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "Warum möchten Sie gerade bei uns als HR Business Partner arbeiten?",
+      "checks": "Ob Sie sich mit dem Geschäft befasst haben und wissen, welche Aufgaben auf Sie warten.",
+      "strong": "„Sie wachsen schnell und bauen die Struktur um: Da braucht es jemanden, der Führungskräften bei Personal- und Organisationsfragen hilft. Ich habe das Wachstum eines Bereichs von 60 auf 180 Personen begleitet. Ich sehe, dass Ihre HR-Leitung einen Partner erwartet und keine reine Personalverwaltung.“"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Warum verlassen Sie Ihre jetzige Stelle?",
+      "checks": "Ob Sie zu etwas hin wechseln und nicht von etwas weg.",
+      "strong": "„Ich habe die Prozesse im Bereich aufgebaut und an meine Nachfolge übergeben, die Fluktuation ist gesunken. Jetzt möchte ich mit einer komplexeren Organisation arbeiten und Entscheidungen der Leitung mitprägen. Diese Möglichkeit gibt es bei Ihnen, und ich kann ab dem ersten Monat beitragen.“",
+      "weak": "„Die Chefetage hört nicht auf HR.“"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welche Gehaltsvorstellung haben Sie?",
+      "checks": "Ob Sie den Markt kennen und die Erwartung zum Verantwortungsumfang passt.",
+      "strong": "Stützen Sie sich auf veröffentlichte Spannen für Standort und Niveau und berücksichtigen Sie die Zahl der betreuten Mitarbeitenden und den Bonusanteil. Nennen Sie eine Spanne und begründen Sie sie: „Ich gehe von der Größe des Bereichs und meiner Erfahrung in der Zusammenarbeit mit Führungskräften aus.“",
+      "weak": "„Wie viel sind Sie bereit zu zahlen?“ oder eine Zahl ohne Erklärung."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Eine Führungskraft sagt: „Ich brauche drei Leute mehr im Team.“ Womit beginnen Sie?",
+      "options": [
+        "Ich schreibe die Stellen sofort aus",
+        "Ich kläre Aufgaben und Auslastung, gleiche mit Plan und Personalkosten ab und stimme dann die Kriterien ab",
+        "Ich bitte die Finanzabteilung, das Budget freizugeben"
+      ],
+      "correct": 1,
+      "explain": "Ein Partner prüft zuerst, was dem Geschäft fehlt, und beginnt erst dann mit dem Recruiting."
+    },
+    {
+      "question": "In einem Bereich steigt die Fluktuation. Was ist am nützlichsten?",
+      "options": [
+        "Ein Teamevent veranstalten",
+        "Anhand von Daten und Gesprächen klären, wer warum geht, und mit der Führungskraft Maßnahmen vereinbaren",
+        "Allen das Gehalt erhöhen",
+        "Abwarten, bis die Zahlen weiter steigen"
+      ],
+      "correct": 1,
+      "explain": "Maßnahmen müssen auf die Ursache der Abgänge antworten, und die muss man zuerst finden."
+    },
+    {
+      "question": "Eine Führungskraft will jemanden ohne tragfähigen Grund kündigen. Was tun Sie?",
+      "options": [
+        "Die Kündigung so vorbereiten, wie sie es verlangt",
+        "Die Risiken erklären und zulässige Wege vorschlagen: Verbesserungsplan oder Aufhebungsvertrag",
+        "Das Gespräch darüber verweigern"
+      ],
+      "correct": 1,
+      "explain": "Das Unternehmen schützen und eine tragfähige Lösung suchen unterscheidet den Partner vom Ausführenden."
+    },
+    {
+      "question": "Wie stellt man einer Führungskraft die Ergebnisse der HR-Arbeit am besten dar?",
+      "options": [
+        "Anzahl der durchgeführten Schulungen",
+        "Wirkung auf Geschäftskennzahlen: Abgänge starker Leute, Time to Fill, Produktivität",
+        "Ergebnisse der Mitarbeiterbefragung ohne Schlussfolgerungen"
+      ],
+      "correct": 1,
+      "explain": "Die Führungskraft bewertet das Ergebnis fürs Geschäft, nicht die Menge an HR-Aktivität."
+    },
+    {
+      "question": "Welche Antwort zeigt die Motivation für einen Jobwechsel am besten?",
+      "options": [
+        "In der früheren Firma war es langweilig",
+        "Ich möchte Entscheidungen der Leitung mitprägen und mit einer komplexeren Organisation arbeiten",
+        "Hier wird mehr gezahlt"
+      ],
+      "correct": 1,
+      "explain": "Starke Motivation hängt mit wachsender Verantwortung zusammen, nicht mit Kritik an der früheren Stelle."
+    }
+  ]
+}

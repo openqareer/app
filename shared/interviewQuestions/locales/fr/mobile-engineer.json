@@ -1,0 +1,207 @@
+{
+  "slug": "mobile-engineer",
+  "label": "Développeur Mobile",
+  "questions": [
+    {
+      "id": "architecture",
+      "kind": "professional",
+      "question": "Quelle architecture utilisez-vous dans une application mobile et pourquoi ?",
+      "checks": "Comprenez-vous pourquoi séparer les couches, ou appliquez-vous un modèle à la mode sans raison ?",
+      "strong": "« Sur Android, MVVM avec flux de données unidirectionnel : l’état de l’écran est dans le ViewModel, l’interface Compose ne fait qu’afficher. La couche données est isolée par des repositories, avec Hilt pour les dépendances. Je l’ai choisie parce que la logique se teste sans appareil et que la rotation ne fait pas perdre l’état. Sur les petits écrans, je n’ajoute pas de couches : les abstractions inutiles ralentissent l’équipe. »",
+      "weak": "« J’utilise MVVM parce que c’est l’usage. »",
+      "topic": "architecture d’applications"
+    },
+    {
+      "id": "lifecycle-state",
+      "kind": "professional",
+      "question": "Qu’arrive-t-il à un écran lors d’une rotation, d’une mise en arrière-plan ou d’un manque de mémoire, et comment conservez-vous l’état ?",
+      "checks": "Connaissez-vous le cycle de vie de la plateforme, principale source de bugs sérieux en mobile ?",
+      "strong": "« Le système peut tuer le processus en arrière-plan : je sauvegarde l’état important, texte saisi ou étape d’un assistant, avec SavedStateHandle sur Android et le scene storage sur iOS, et les données de l’utilisateur dans la base locale. Je le vérifie à la main avec l’option « Ne pas conserver les activités » et en tuant le processus avec adb. Les fuites de contexte sont détectées par LeakCanary. »",
+      "weak": "« L’application redémarre, c’est normal. »",
+      "topic": "cycle de vie et état"
+    },
+    {
+      "id": "platform-stack",
+      "kind": "professional",
+      "question": "Avec quelle stack développez-vous, et quels sont les points forts et faibles de chaque approche : natif, Flutter, React Native, Kotlin Multiplatform ?",
+      "checks": "Savez-vous choisir l’outil selon le besoin et non par habitude ?",
+      "strong": "« Mon expérience principale : Kotlin et Jetpack Compose sur Android, Swift et SwiftUI sur iOS. Le multiplateforme offre un code unique et un démarrage rapide, mais les fonctions de la plateforme, caméra, tâches de fond, paiements, renvoient à des modules natifs. Pour un produit qui sollicite fortement l’appareil, je choisis le natif ; pour un client classique avec une interface commune, Flutter, ou Kotlin Multiplatform avec logique partagée et interface native. »",
+      "topic": "plateformes et frameworks"
+    },
+    {
+      "id": "offline-sync",
+      "kind": "professional",
+      "question": "Comment concevez-vous une application qui doit fonctionner sans réseau ou avec une mauvaise connexion ?",
+      "checks": "Pensez-vous aux conditions réelles : métro, ascenseur, itinérance ?",
+      "strong": "« La source de vérité est la base locale : l’interface ne lit qu’elle et le réseau la met à jour. Les modifications de l’utilisateur sont mises en file et envoyées avec WorkManager ; en cas de conflit, j’utilise une version d’enregistrement et un message clair. Les requêtes sont retentées avec un délai croissant et l’écran dit honnêtement que les données peuvent être anciennes. Je teste en mode avion et avec un réseau bridé. »",
+      "weak": "« S’il n’y a pas de réseau, j’affiche une erreur. »",
+      "topic": "hors ligne et stockage local"
+    },
+    {
+      "id": "performance-battery",
+      "kind": "professional",
+      "question": "L’application saccade ou vide vite la batterie. Comment cherchez-vous la cause ?",
+      "checks": "Savez-vous utiliser les profileurs au lieu de deviner ?",
+      "strong": "« Sur Android, le Profiler d’Android Studio et Perfetto ; sur iOS, Instruments. Pour la fluidité, je cherche les images de plus de 16 ms : travail lourd sur le thread principal, recompositions inutiles dans Compose, grandes images non réduites. Pour la batterie, les réveils fréquents, le GPS permanent et les requêtes superflues en arrière-plan. Sur un projet, j’ai supprimé une géolocalisation rafraîchie chaque seconde, et la consommation en arrière-plan a été divisée par plusieurs fois selon nos métriques. »",
+      "weak": "« J’optimise au ressenti. »",
+      "topic": "performance et profilage"
+    },
+    {
+      "id": "release-store",
+      "kind": "professional",
+      "question": "Comment se déroule votre publication sur l’App Store et Google Play, et que faites-vous si vous avez livré un bug ?",
+      "checks": "Une version mobile ne s’annule pas instantanément : en mesurez-vous les conséquences ?",
+      "strong": "« La livraison passe par la CI : build, tests, signature, envoi sur TestFlight et sur la piste de test interne de Play. Puis un déploiement progressif à 5, 20, 50 et 100 % en surveillant le taux de crashs dans Crashlytics. Les fonctions critiques sont derrière un feature flag distant pour pouvoir les couper sans nouvelle version. Si le bug est grave, j’arrête le déploiement progressif et je prépare un correctif, avec une demande d’examen accéléré pour iOS. »",
+      "weak": "« Je publie à la main, et s’il y a un souci, on corrigera à la version suivante. »",
+      "topic": "livraisons et publication"
+    },
+    {
+      "id": "testing",
+      "kind": "professional",
+      "question": "Quels tests écrivez-vous pour une application mobile ?",
+      "checks": "Connaissez-vous la pyramide des tests et la différence entre tests avec et sans appareil ?",
+      "strong": "« La logique des ViewModel et des repositories est couverte par des tests unitaires, sans émulateur et en quelques secondes. Les écrans principaux, connexion et paiement par exemple, ont 8 à 10 scénarios avec Compose UI Test et XCUITest. Les tests de captures d’écran repèrent les changements d’interface involontaires. Les émulateurs en CI sont lents : sur une pull request, je ne teste que les modules touchés, et la suite complète tourne la nuit. »",
+      "topic": "tests"
+    },
+    {
+      "id": "networking",
+      "kind": "professional",
+      "question": "Comment organisez-vous la couche réseau : requêtes, authentification, renouvellement du jeton, erreurs ?",
+      "checks": "Évitez-vous la boucle infinie de renouvellement et la perte de données en cas de panne ?",
+      "strong": "« Retrofit ou URLSession, une couche unique avec un intercepteur qui ajoute le jeton. Sur un 401, une seule requête commune le renouvelle, les autres attendent puis sont rejouées ; si cela échoue à nouveau, retour à la connexion. Les erreurs sont converties en types propres : pas de réseau, délai dépassé, erreur serveur, erreur de validation. Les jetons sont stockés dans le Keychain et le Keystore, pas dans les préférences. »",
+      "weak": "« Une requête dans chaque écran et les erreurs avec try-catch. »",
+      "topic": "réseau et API"
+    },
+    {
+      "id": "ui-adaptive",
+      "kind": "professional",
+      "question": "Comment faites-vous une interface qui fonctionne aussi bien sur tous les écrans et avec tous les réglages système ?",
+      "checks": "Testez-vous au-delà de votre propre téléphone ?",
+      "strong": "« Je ne fixe pas les tailles selon des appareils précis. Mises en page adaptatives, polices en sp compatibles avec le grand texte système et thème sombre dès le départ. Je vérifie sur un écran étroit, un appareil pliant et en gros caractères, car c’est là que les libellés se coupent. Pour l’accessibilité, j’ajoute des descriptions aux éléments et je teste avec TalkBack et VoiceOver. »",
+      "topic": "interface et design des plateformes"
+    },
+    {
+      "id": "permissions-security",
+      "kind": "professional",
+      "question": "Comment gérez-vous les autorisations, les données personnelles et la sécurité sur l’appareil ?",
+      "checks": "Les conséquences : refus du store, fuite de données, perte de confiance.",
+      "strong": "« Je demande une autorisation au moment où elle sert, avec une explication, et je gère le refus. Les secrets sont dans le Keychain et le Keystore, et aucune donnée sensible n’apparaît dans les logs. Réseau en HTTPS uniquement, avec certificate pinning pour les requêtes de paiement. Je respecte les règles des stores sur la déclaration des données collectées et je vérifie les nouvelles avant la livraison, pas après un refus. »",
+      "weak": "« Je demande toutes les autorisations au premier lancement pour ne pas y revenir. »",
+      "topic": "sécurité et données"
+    },
+    {
+      "id": "tough-bug",
+      "kind": "experience",
+      "question": "Parlez-moi du bug mobile le plus difficile que vous ayez traqué.",
+      "checks": "Méthode de débogage : reproduction, logs, crashs sur des appareils que vous n’avez pas.",
+      "strong": "« L’application plantait chez 0,4 % des utilisateurs sous Android 12 sur un seul modèle, et je ne reproduisais pas sur mes appareils. Dans Crashlytics, j’ai trouvé le point commun : l’interruption d’une tâche de fond avec l’économie d’énergie activée. Je l’ai reproduit sur une ferme d’appareils dans le cloud et trouvé une condition de concurrence au redémarrage d’un service. J’ai corrigé, ajouté un test et une supervision. Les crashs ont nettement diminué. »",
+      "weak": "« Il y a eu divers crashs, on a tout corrigé. »"
+    },
+    {
+      "id": "metrics",
+      "kind": "experience",
+      "question": "Avec quels indicateurs jugez-vous la qualité d’une application, et qu’avez-vous amélioré ?",
+      "checks": "Regardez-vous le produit avec les yeux de l’utilisateur et des données ?",
+      "strong": "« L’indicateur principal est la part de sessions sans crash : objectif 99,7 %, départ à 98,9 %. Ensuite le temps de démarrage à froid, puis la note et le contenu des avis. J’ai constaté que trois endroits concentraient 40 % des crashs, je les ai corrigés en deux semaines, et la note sur le store est passée de 4,1 à 4,5 en un trimestre. »"
+    },
+    {
+      "id": "product-collab",
+      "kind": "experience",
+      "question": "Comment travaillez-vous avec les designers, les testeurs et le backend quand les délais sont serrés ?",
+      "checks": "Savez-vous négocier et signaler les risques à l’avance ?",
+      "strong": "« Si la spécification de l’API change tard, je l’écris dans le canal commun et je montre ce qui sera décalé. Je crée des mocks à partir du contrat tant que le serveur n’est pas prêt, pour ne pas être bloqué. Je conviens des simplifications avec le designer avant de développer. Sur la dernière version, nous avons retiré une animation de transition, tenu la date et remis l’animation au sprint suivant. »",
+      "weak": "« Je fais ce qu’on me dit, et si on n’a pas le temps, je travaille la nuit. »"
+    },
+    {
+      "id": "sdk-update",
+      "kind": "professional",
+      "question": "Comment maintenez-vous l’application face aux nouvelles versions d’iOS et d’Android et aux mises à jour des dépendances ?",
+      "checks": "Entretenez-vous l’application, ou réagissez-vous quand tout est cassé ?",
+      "strong": "« J’installe les bêtas sur des appareils de test dès l’été et je cherche les incompatibilités avant la sortie. Je relève le niveau d’API cible en avance sur les exigences de Google Play. Les dépendances sont mises à jour chaque mois par petites pull requests : la cause d’une casse se trouve plus vite. La version minimale prise en charge est fixée d’après les statistiques : si 2 % de l’audience causent 15 % de la complexité, je propose de relever le seuil. »",
+      "topic": "versions et maintenance"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Pourquoi voulez-vous changer de poste ?",
+      "checks": "Qu’est-ce qui vous anime : des sujets intéressants, la progression ou la fuite ?",
+      "strong": "« L’application a atteint une croissance stable et le travail consiste surtout en correctifs et en maintenance. Je veux mener un produit depuis le début ou avec une vraie refonte d’architecture, et vous êtes justement en train de reconstruire le client avec Compose et de partager la logique avec Kotlin Multiplatform. Je tiens à participer aux décisions et pas seulement à la réalisation. »"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Quels domaines voulez-vous maîtriser dans l’année à venir ?",
+      "checks": "Progressez-vous dans la direction dont l’entreprise a besoin ?",
+      "strong": "« Je veux approfondir la logique partagée avec Kotlin Multiplatform et Swift, pour être à l’aise sur les deux plateformes. Et aussi les performances au démarrage : nous sommes à 2,8 secondes et je veux savoir descendre à 1,5. Ces deux sujets sont justement dans votre feuille de route. »"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Quelles sont vos prétentions salariales ?",
+      "checks": "Connaissez-vous le marché et pouvez-vous expliquer votre chiffre ?",
+      "strong": "Une fourchette de marché pour votre niveau, étayée par un résultat : « Je me situe dans les fourchettes publiées pour mon niveau ; mon apport : une meilleure note et moins de crashs sur le projet. » Pour une offre internationale, précisez la devise et la forme du contrat.",
+      "weak": "« Je ne sais pas, à vous de proposer. »"
+    },
+    {
+      "id": "background-work",
+      "kind": "professional",
+      "question": "Comment gérez-vous les tâches de fond et les notifications push compte tenu des contraintes des systèmes ?",
+      "checks": "Savez-vous que les plateformes limitent sévèrement l’arrière-plan ?",
+      "strong": "« Sur Android, les tâches longues passent par WorkManager, et les notifications immédiates par Firebase Cloud Messaging en priorité haute uniquement quand c’est réellement urgent. Sur iOS, l’arrière-plan est très restreint : un push silencieux ne garantit pas le réveil, donc je n’y place aucune logique critique. Je demande l’autorisation de notifier après avoir montré la valeur, pas au premier lancement. La réception et les ouvertures sont suivies dans l’analytics. »",
+      "weak": "« Je lance un service et il tournera en permanence. »",
+      "topic": "push et tâches de fond"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Que faire de l’état important d’un écran quand le système peut tuer le processus en arrière-plan ?",
+      "options": [
+        "Rien : l’utilisateur ressaisira",
+        "L’enregistrer avec les mécanismes de restauration d’état et dans la base locale",
+        "Interdire la mise en arrière-plan de l’application"
+      ],
+      "correct": 1,
+      "explain": "Le système tue les processus en arrière-plan sans prévenir. Un état sauvegardé ramène l’utilisateur là où il s’était arrêté."
+    },
+    {
+      "question": "Quel est le moyen le plus sûr de stocker un jeton sur l’appareil ?",
+      "options": [
+        "Les préférences de l’application en clair",
+        "Le Keychain sur iOS et le Keystore sur Android",
+        "Un fichier texte dans l’espace de l’application"
+      ],
+      "correct": 1,
+      "explain": "Les coffres du système chiffrent les données et les protègent des autres applications."
+    },
+    {
+      "question": "Vous avez publié une version avec un bug. Quelle est la meilleure réaction ?",
+      "options": [
+        "Arrêter le déploiement progressif, couper la fonction par un flag et publier un correctif",
+        "Attendre que les utilisateurs mettent à jour",
+        "Retirer l’application du store"
+      ],
+      "correct": 0,
+      "explain": "Une version mobile ne s’annule pas instantanément : d’où le déploiement progressif et les flags distants, qui limitent les dégâts."
+    },
+    {
+      "question": "« Parlez-moi d’un bug difficile. » Quelle réponse est la plus solide ?",
+      "options": [
+        "Il y a eu divers crashs, on a tout corrigé",
+        "J’ai trouvé le point commun des crashs dans Crashlytics, reproduit sur le modèle concerné, corrigé, ajouté un test et une supervision",
+        "Je relançais l’application jusqu’à ce que ça passe"
+      ],
+      "correct": 1,
+      "explain": "Elle montre une méthode et des mesures contre la récidive. Les généralités ne prouvent pas l’expérience."
+    },
+    {
+      "question": "« Quelles sont vos prétentions salariales ? »",
+      "options": [
+        "Une fourchette de marché pour mon niveau, appuyée sur un résultat obtenu sur le projet",
+        "Ce que vous voudrez bien donner",
+        "Ce que paie l’entreprise la plus généreuse de la ville"
+      ],
+      "correct": 0,
+      "explain": "Une fourchette fondée sur le marché et votre apport montre que vous connaissez votre valeur. Les extrêmes éveillent le doute."
+    }
+  ]
+}

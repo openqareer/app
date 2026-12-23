@@ -1,0 +1,195 @@
+{
+  "slug": "customer-support-agent",
+  "label": "Conseiller service client",
+  "questions": [
+    {
+      "id": "angry-customer",
+      "kind": "professional",
+      "question": "Un client écrit de façon agressive et exige un remboursement. Que répondez-vous ?",
+      "checks": "Gardez-vous votre calme et réglez-vous le problème au lieu de polémiquer ?",
+      "strong": "« Je reconnais le problème et je présente mes excuses pour la gêne, je vérifie les détails de la commande et j’annonce ce que je vais faire et dans quel délai. Si le remboursement est dû, je le lance immédiatement. Sinon, j’explique pourquoi et je propose ce qui est possible. »",
+      "weak": "« Je lui dis que, d’après le règlement, le remboursement est impossible. »",
+      "topic": "traitement des réclamations"
+    },
+    {
+      "id": "unknown-answer",
+      "kind": "professional",
+      "question": "Que faites-vous quand vous ne connaissez pas la réponse à une question ?",
+      "checks": "Évitez-vous d’inventer et savez-vous utiliser la base de connaissances ?",
+      "strong": "« Je cherche dans la base de connaissances et auprès des collègues. Si la réponse dépend d’un autre service, j’indique au client quand je reviens vers lui, et je le fais, même sans réponse définitive. Ensuite, je propose d’ajouter la réponse à la base. »",
+      "topic": "base de connaissances"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Sur quels indicateurs votre travail était-il évalué ?",
+      "checks": "Connaissez-vous les indicateurs du support et vos propres résultats ?",
+      "strong": "« Le délai de première réponse, la résolution au premier contact et la note du client après l’échange. J’avais 92 % d’avis positifs pour un objectif de 85 % et un délai moyen de première réponse de deux minutes sur le chat. »",
+      "topic": "indicateurs du support"
+    },
+    {
+      "id": "channels",
+      "kind": "professional",
+      "question": "Sur quels canaux et avec quels outils avez-vous travaillé ?",
+      "checks": "Êtes-vous prêt à gérer la charge sur plusieurs canaux ?",
+      "strong": "« Chat, e-mail et téléphone, jusqu’à cinq chats en simultané. Zendesk et Freshdesk, plus le CRM pour l’historique client. J’utilise des réponses types, mais je les adapte toujours à la personne. »",
+      "topic": "canaux et outils"
+    },
+    {
+      "id": "best-case",
+      "kind": "experience",
+      "question": "Racontez une fois où vous avez aidé un client au-delà de ses attentes.",
+      "checks": "Visez-vous le résultat pour le client et pas seulement la fermeture du ticket ?",
+      "strong": "« Un client n’arrivait pas à payer sa commande avant les fêtes. La banque refusait sa carte à cause d’un plafond. Je lui ai proposé un autre moyen de commander et j’ai prévenu l’entrepôt. Le colis est arrivé à temps, le client a laissé un avis et il est revenu deux fois. »"
+    },
+    {
+      "id": "escalation",
+      "kind": "professional",
+      "question": "Quand transférez-vous une demande au niveau 2 ou à votre responsable ?",
+      "checks": "Connaissez-vous les limites de votre délégation ?",
+      "strong": "« Quand la décision dépasse mes attributions : panne technique, geste commercial au-delà de mon plafond, menace de saisir un médiateur ou une autorité. Je transmets un dossier complet pour que le client n’ait pas à répéter et je lui indique le délai de réponse. »",
+      "topic": "escalade"
+    },
+    {
+      "id": "repeated-issue",
+      "kind": "experience",
+      "question": "Vous constatez que beaucoup de clients signalent le même problème. Que faites-vous ?",
+      "checks": "Faites-vous remonter les retours à l’entreprise ?",
+      "strong": "« En une semaine, nous avons reçu 40 demandes sur une erreur de livraison dans une région, et je les ai transmises à mon responsable avec des exemples. Le problème a été corrigé et ces demandes ont été divisées par deux. »"
+    },
+    {
+      "id": "stress",
+      "kind": "professional",
+      "question": "Comment gérez-vous une forte charge et les conversations désagréables ?",
+      "checks": "Tiendrez-vous le rythme sans perdre en qualité ?",
+      "strong": "« Je traite les demandes par priorité et échéance, pas par ordre d’arrivée. Après un échange difficile, je fais une courte pause. Ce qui m’aide, c’est de distinguer un reproche adressé à l’entreprise d’une attaque personnelle. »",
+      "topic": "gestion du stress"
+    },
+    {
+      "id": "why-support",
+      "kind": "motivation",
+      "question": "Pourquoi voulez-vous travailler au service client chez nous ?",
+      "checks": "Comprenez-vous le produit et les clients de l’entreprise ?",
+      "strong": "« J’utilise votre service et je connais les questions que les clients se posent. J’aime résoudre les problèmes des gens, et chez vous le support pèse sur le produit : c’est dans cette direction que je veux aller. »"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Quelles sont vos prétentions salariales ?",
+      "checks": "Connaissez-vous le marché et entrez-vous dans le budget ?",
+      "strong": "Donnez une fourchette appuyée sur les fourchettes publiées et sur vos horaires : travail posté, nuits et langues sont souvent mieux rémunérés."
+    },
+    {
+      "id": "languages",
+      "kind": "professional",
+      "question": "Pouvez-vous échanger par écrit en anglais ?",
+      "checks": "Votre niveau de langue convient-il au travail avec les clients ?",
+      "strong": "« Oui, depuis six mois je réponds en anglais à des clients européens par chat et par e-mail. Pour les formulations juridiques délicates, je m’appuie sur les modèles de l’entreprise. »",
+      "topic": "langues étrangères"
+    },
+    {
+      "id": "tone",
+      "kind": "professional",
+      "question": "Comment rédigez-vous une réponse pour que le client comprenne du premier coup ?",
+      "checks": "Savez-vous écrire simplement et aller à l’essentiel ?",
+      "strong": "« Des paragraphes courts, les étapes dans l’ordre, pas de jargon interne. Je termine par la suite prévue et son délai. »",
+      "topic": "qualité rédactionnelle"
+    },
+    {
+      "id": "tech",
+      "kind": "professional",
+      "question": "Comment traitez-vous un problème technique rencontré par un client ?",
+      "checks": "Savez-vous réunir les informations utiles aux développeurs ?",
+      "strong": "« Je demande l’appareil, le navigateur, les étapes et l’heure, ainsi qu’une capture d’écran. J’essaie de reproduire le problème, et seulement ensuite je transmets un ticket complet. »",
+      "topic": "support technique"
+    },
+    {
+      "id": "sales",
+      "kind": "professional",
+      "question": "Proposez-vous des services supplémentaires aux clients ?",
+      "checks": "Voyez-vous comment aider à la fois l’entreprise et le client ?",
+      "strong": "« Seulement si cela règle son problème. Par exemple, à un client qui paie souvent la livraison, je propose l’abonnement avec livraison offerte : il fait des économies et ne se plaint pas qu’on lui force la main. »",
+      "topic": "vente en service client"
+    },
+    {
+      "id": "knowledge-base",
+      "kind": "professional",
+      "question": "Comment utilisez-vous la base de connaissances ?",
+      "checks": "Aidez-vous toute l’équipe et pas seulement vous ?",
+      "strong": "« Je réponds à partir de la base, et si un article manque ou n’est plus à jour, je le rédige ou le corrige moi-même avant de l’envoyer en relecture. En un trimestre, j’ai ajouté 20 articles et les questions répétées sur ces sujets ont diminué. »"
+    },
+    {
+      "id": "refund",
+      "kind": "professional",
+      "question": "Un client demande un remboursement hors conditions. Que faites-vous ?",
+      "checks": "Respectez-vous les règles tout en cherchant une solution pour le client ?",
+      "strong": "« J’explique ce que prévoient les conditions et je propose ce que je peux : un échange, un avoir ou la transmission à mon responsable avec mon avis. J’annonce un délai de réponse et je le tiens. »"
+    },
+    {
+      "id": "feedback",
+      "kind": "experience",
+      "question": "Parlez-moi d’une critique que vous avez reçue de votre responsable.",
+      "checks": "Savez-vous recevoir un retour et évoluer ?",
+      "strong": "« Mon responsable a remarqué que mes réponses étaient trop longues. J’ai raccourci mes modèles et, un mois plus tard, la note des clients est passée de 4,5 à 4,8. »"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Où vous voyez-vous dans deux ans ?",
+      "checks": "Votre projet correspond-il aux possibilités de l’entreprise ?",
+      "strong": "« Je voudrais devenir référent et former les nouveaux arrivants. Votre équipe grandit et ce rôle de tuteur existe chez vous : cela me correspond. »"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Un client écrit de façon agressive. Quelle est votre première action ?",
+      "options": [
+        "Lui demander de rester poli",
+        "Reconnaître le problème, préciser les détails et annoncer un délai de résolution",
+        "Transférer à mon responsable"
+      ],
+      "correct": 1,
+      "explain": "Le client veut sentir qu’il est écouté et que son problème avance."
+    },
+    {
+      "question": "Vous ne connaissez pas la réponse. Que dites-vous au client ?",
+      "options": [
+        "C’est sans doute comme ça",
+        "Je vérifie auprès de mes collègues et je reviens vers vous avant 15:00",
+        "Ce n’est pas de mon ressort"
+      ],
+      "correct": 1,
+      "explain": "Un délai honnête vaut mieux qu’une réponse inventée."
+    },
+    {
+      "question": "« Parlez-moi de vos résultats. »",
+      "options": [
+        "92 % d’avis positifs pour un objectif de 85 %, première réponse sur le chat en deux minutes",
+        "Je réponds toujours poliment",
+        "Je n’ai jamais reçu de plainte"
+      ],
+      "correct": 0,
+      "explain": "Les indicateurs du support montrent la qualité du travail mieux que des généralités."
+    },
+    {
+      "question": "De nombreux clients signalent la même erreur. Que faire ?",
+      "options": [
+        "Répondre à chacun avec un message type",
+        "Réunir des exemples et les transmettre à un responsable pour que le problème soit corrigé",
+        "Rien, ce n’est pas la mission du support"
+      ],
+      "correct": 1,
+      "explain": "Le support est une source de retours pour toute l’entreprise."
+    },
+    {
+      "question": "« Pourquoi voulez-vous travailler au service client ? »",
+      "options": [
+        "C’est un travail facile",
+        "J’aime résoudre les problèmes des gens, et chez vous le support pèse sur le produit",
+        "Je n’avais pas d’autre proposition"
+      ],
+      "correct": 1,
+      "explain": "La motivation passe par le résultat pour le client et l’intérêt pour le produit."
+    }
+  ]
+}

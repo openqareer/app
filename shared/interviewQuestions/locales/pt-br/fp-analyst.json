@@ -1,0 +1,203 @@
+{
+  "slug": "fp-analyst",
+  "label": "Analista de FP&A",
+  "questions": [
+    {
+      "id": "budget-process",
+      "kind": "professional",
+      "question": "Como você organiza o processo orçamentário do início até a aprovação?",
+      "checks": "Se você entende o ciclo inteiro, e não só a consolidação dos números.",
+      "strong": "“Começo pelas premissas: crescimento do mercado, preços, câmbio, quadro de pessoal. Envio templates com prazos aos donos e verifico a coerência entre as áreas. A primeira versão é consolidada em duas semanas, depois vêm duas rodadas com os gestores e a aprovação da direção financeira. Documento cada premissa para explicar os desvios depois.”",
+      "weak": "“Junto as planilhas das áreas num arquivo só.”",
+      "topic": "orçamento e planejamento"
+    },
+    {
+      "id": "forecast",
+      "kind": "professional",
+      "question": "Qual é a diferença entre rolling forecast e orçamento e como você mantém o forecast?",
+      "checks": "Se você entende para que serve a previsão e como ela apoia decisões.",
+      "strong": "“O orçamento fixa a meta do ano; o forecast mostra aonde vamos chegar com os dados atuais. Atualizo mensalmente os 12 meses seguintes: realizado mais premissas revistas de vendas e custos. Mantenho a acuracidade do trimestre seguinte dentro de 5% da receita e discuto os desvios com o dono para melhorar as premissas.”",
+      "topic": "forecast"
+    },
+    {
+      "id": "variance",
+      "kind": "professional",
+      "question": "Como você faz a análise de orçado x realizado e o que faz com o resultado?",
+      "checks": "Se você acha a causa do desvio e propõe uma ação.",
+      "strong": "“Decomponho o desvio de receita em volume, preço e mix, e o de custos em taxa, consumo e volume. Se a receita fica 6% abaixo, vejo se é queda em clientes, preço ou deslocamento de prazo. O relatório leva uma conclusão e uma proposta: o que mudar no forecast e que decisão é preciso de quem lidera.”",
+      "weak": "“Mostro uma tabela com orçado, realizado e a diferença.”",
+      "topic": "orçado x realizado"
+    },
+    {
+      "id": "financial-model",
+      "kind": "professional",
+      "question": "Conte como você constrói um modelo financeiro e verifica se ele funciona",
+      "checks": "Estrutura do modelo, cenários e autoverificação.",
+      "strong": "“Separo abas de premissas, cálculos e resultados, sem misturar fórmula com input. Coloco checagens: o balanço fecha, o fluxo de caixa é igual à variação do saldo. Há cenários base, otimista e pessimista, e análise de sensibilidade para as premissas principais. Antes de entregar, um colega revisa o modelo com um checklist.”",
+      "topic": "modelagem financeira"
+    },
+    {
+      "id": "excel-bi",
+      "kind": "professional",
+      "question": "Que ferramentas de análise e visualização você domina e o que automatizou?",
+      "checks": "Nível real em Excel, SQL e BI, não uma lista.",
+      "strong": "“Excel com Power Query e modelos com tabela dinâmica, SQL para extrair do data warehouse e Power BI para dashboards. Automatizei o relatório mensal de custos: os dados vêm do ERP e do CRM, e o trabalho manual é só o comentário. O preparo caiu de dois dias para três horas. Uso Python em tarefas pontuais com bases grandes.”",
+      "topic": "Excel, SQL e BI"
+    },
+    {
+      "id": "planning-systems",
+      "kind": "professional",
+      "question": "Em quais sistemas de planejamento e contábeis você já trabalhou?",
+      "checks": "Experiência com sistemas corporativos e compreensão de para que servem.",
+      "strong": "“Fiz planejamento em Anaplan e, antes, em Excel e TOTVS. A migração foi feita com a TI: descrevi a lógica de cálculo e testei com um orçamento histórico, com desvio abaixo de 0,1%. Depois da mudança, a montagem do orçamento caiu de seis semanas para três.”",
+      "topic": "sistemas de planejamento (Anaplan, Hyperion, SAP)"
+    },
+    {
+      "id": "unit-economics",
+      "kind": "professional",
+      "question": "Como você calcula a unit economics de um produto ou cliente?",
+      "checks": "Se você sabe calcular margem e decidir onde crescer.",
+      "strong": "“Receita por cliente menos custos variáveis é a margem de contribuição por cliente. Comparo com o custo de aquisição e o tempo de vida do cliente. Num projeto anterior, o payback de um segmento era de 14 meses contra 5 de outro, e propus redistribuir a verba de aquisição. Revejo o cálculo a cada trimestre.”",
+      "topic": "unit economics e margem"
+    },
+    {
+      "id": "business-case",
+      "kind": "professional",
+      "question": "Como você avalia um projeto de investimento ou um business case?",
+      "checks": "Se você conhece os métodos de avaliação e suas limitações.",
+      "strong": "“Monto os fluxos de caixa num horizonte compatível com a vida do ativo e calculo VPL, TIR e payback. A taxa de desconto é alinhada com a direção financeira. Mostro três cenários e as premissas mais sensíveis. Na decisão, registro em que condições o projeto deve parar, por exemplo um aumento de 15% nos custos.”",
+      "topic": "avaliação de investimentos e business case"
+    },
+    {
+      "id": "reporting-dashboards",
+      "kind": "professional",
+      "question": "Que relatórios e dashboards você faz para a liderança e como sabe se são usados?",
+      "checks": "Se você cria relatórios para decidir, e não para arquivar.",
+      "strong": "“Para a gestão, uma página com 6 a 8 indicadores, evolução e comentário; para a direção financeira, um relatório detalhado com aberturas. Pergunto que decisões tomam e tiro os indicadores que não influenciam nelas. Acompanho os acessos ao dashboard; no ano passado, eliminei quatro relatórios que ninguém abria.”",
+      "topic": "relatórios e dashboards"
+    },
+    {
+      "id": "business-partnering",
+      "kind": "professional",
+      "question": "Como você trabalha com gestores de áreas que não gostam do pessoal de finanças?",
+      "checks": "Se você consegue ser útil ao negócio e construir confiança.",
+      "strong": "“Chego ao gestor com os números dele, não com cobranças: mostro o que se vê nos custos e na margem da área. Ajudo a preparar a justificativa do orçamento. Fazemos uma conversa curta a cada duas semanas. Depois de seis meses, a própria pessoa passou a me pedir simulação antes de decidir.”",
+      "topic": "parceria com o negócio"
+    },
+    {
+      "id": "pnl-structure",
+      "kind": "professional",
+      "question": "Como você explica a diferença entre EBITDA, lucro líquido e fluxo de caixa?",
+      "checks": "Entendimento dos indicadores e da ligação entre as demonstrações.",
+      "strong": "“O EBITDA mostra o resultado operacional antes de depreciação, amortização, juros e impostos sobre o lucro. O lucro líquido considera todas as despesas, inclusive impostos e juros. O fluxo de caixa é dinheiro de verdade: depende também do capital de giro e dos investimentos. A empresa pode ter EBITDA positivo e estar perdendo caixa se os recebíveis crescem ou há compras grandes.”",
+      "topic": "DRE, EBITDA e fluxo de caixa"
+    },
+    {
+      "id": "communication",
+      "kind": "professional",
+      "question": "Como você apresenta os resultados de uma análise a quem não é de finanças?",
+      "checks": "Se você sabe traduzir números em uma conclusão clara.",
+      "strong": "“Começo pela conclusão e pela ação: “se nada mudar, a margem cai 3 pontos até o quarto trimestre”. Depois, dois ou três números que explicam isso e uma opção de solução. As tabelas vão para o anexo. Antes da reunião, testo as frases com um colega de fora de finanças.”",
+      "weak": "“Apresento 30 slides cheios de tabelas.”",
+      "topic": "apresentação de resultados"
+    },
+    {
+      "id": "insight",
+      "kind": "experience",
+      "question": "Conte sobre uma vez em que sua análise mudou uma decisão da liderança",
+      "checks": "Impacto no negócio, e não só qualidade do cálculo.",
+      "strong": "“Um gestor queria abrir um segundo centro de distribuição. Calculei a ocupação e mostrei que o atual operava a 55% e que o problema era de roteirização, não de área. Propus mudar as rotas e a programação de expedição. O segundo centro não foi aberto, economizamos cerca de R$ 800 mil por ano e o prazo de entrega caiu um dia.”"
+    },
+    {
+      "id": "model-error",
+      "kind": "experience",
+      "question": "Conte sobre um erro em um modelo ou relatório e como você o corrigiu",
+      "checks": "Honestidade, rapidez de reação e o que mudou no processo.",
+      "strong": "“No modelo de orçamento, uma referência de taxa numa aba apontava para o ano anterior, e o custo de pessoal estava 2% subestimado. Achei na conciliação com os dados do RH, antes da aprovação, avisei meu gestor no mesmo dia e recalculei. Hoje todas as premissas ficam numa aba só e a conciliação com o RH é item obrigatório do checklist.”",
+      "weak": "“Nunca houve erro nos meus modelos.”"
+    },
+    {
+      "id": "deadline-conflict",
+      "kind": "experience",
+      "question": "Conte sobre uma situação em que o dono de um orçamento discordou dos seus números",
+      "checks": "Se você sabe defender conclusões e chegar a acordo sem conflito.",
+      "strong": "“A gerência de vendas achava que meu forecast de receita estava 10% abaixo. Mostrei as taxas de conversão dos últimos seis meses e o ciclo dos negócios no pipeline. Combinamos um forecast base pelas conversões reais e um cenário meta à parte. No fim do trimestre, a receita ficou a menos de 2% do base.”"
+    },
+    {
+      "id": "why-fpa",
+      "kind": "motivation",
+      "question": "Por que você quer atuar especificamente em FP&A?",
+      "checks": "Interesse consciente em influenciar decisões e crescer em finanças.",
+      "strong": "“Me interessa a interseção entre números e decisões: entender por que o negócio se desvia do plano e o que dá para mudar. Na contabilidade, eu via o resultado depois; em FP&A, posso influenciar antes. Já montei um forecast e um modelo para uma área e quero fazer isso para a empresa toda.”"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Por que você quer sair do emprego atual e o que atrai você aqui?",
+      "checks": "Se você está indo em direção a algo e sabe para onde.",
+      "strong": "“Somos uma equipe pequena; automatizei os relatórios e montei o forecast. Não tenho mais para onde crescer: não há modelagem de projetos nem avaliação de investimentos. Vocês têm linhas de produto e uma área financeira forte, onde posso aprender com pessoas mais experientes.”",
+      "weak": "“Pagam pouco e tem muito trabalho.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Qual é a sua pretensão salarial?",
+      "checks": "Se você conhece o mercado e entende pelo que está sendo pago.",
+      "strong": "Apoie-se nas faixas publicadas para sua cidade e nível. Dê uma faixa e explique a base: “considero a experiência com orçamento, o domínio de Excel e BI e o grau de autonomia.” Confirme o peso do bônus e as condições de pagamento.",
+      "weak": "“O que vocês pagarem” ou um número sem justificativa."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "A receita realizada ficou 6% abaixo do orçado. O que você faz primeiro?",
+      "options": [
+        "Mostro à liderança a tabela de desvios",
+        "Decomponho o desvio em volume, preço e mix, acho a causa e proponho uma solução",
+        "Ajusto o orçamento ao realizado"
+      ],
+      "correct": 1,
+      "explain": "O valor de quem analisa está na causa e na solução, não no tamanho do desvio."
+    },
+    {
+      "question": "Qual é a forma certa de montar um modelo financeiro?",
+      "options": [
+        "Tudo em uma aba, por praticidade",
+        "Premissas, cálculos e resultados separados, com checagens",
+        "Só a tabela final, sem fórmulas",
+        "Copiar o modelo do ano anterior"
+      ],
+      "correct": 1,
+      "explain": "Separar as abas e incluir checagens permite achar erros e explicar o resultado."
+    },
+    {
+      "question": "A pessoa que lidera diz: “Seu forecast não é realista”. Qual é a melhor resposta?",
+      "options": [
+        "Insistir que os números estão certos",
+        "Concordar na hora e mudar o forecast",
+        "Mostrar os dados que o sustentam e propor um cenário base e um cenário meta"
+      ],
+      "correct": 2,
+      "explain": "Dados e dois cenários permitem chegar a um acordo e testar as premissas com o realizado."
+    },
+    {
+      "question": "O que um relatório para a liderança precisa ter?",
+      "options": [
+        "Todos os dados do sistema",
+        "A conclusão, 2 ou 3 números principais e a decisão a tomar",
+        "Só gráficos"
+      ],
+      "correct": 1,
+      "explain": "Quem lidera precisa de conclusão e ação; os detalhes ficam no anexo."
+    },
+    {
+      "question": "O EBITDA da empresa cresce, mas o caixa diminui. O que você verifica?",
+      "options": [
+        "Um erro no cálculo do EBITDA",
+        "A variação do capital de giro, os investimentos e os pagamentos de dívida",
+        "O volume de vendas"
+      ],
+      "correct": 1,
+      "explain": "Recebíveis, estoques e investimentos consomem caixa mesmo com o lucro crescendo."
+    }
+  ]
+}

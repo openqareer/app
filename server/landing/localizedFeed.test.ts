@@ -59,8 +59,8 @@ describe('B926: feed of the translated home page', () => {
     expect(html).toContain('≈');
     expect(html).toContain('€');
     expect(html).toContain('<small>pro Jahr</small>');
-    // Каталога на этом языке ещё нет: строка не ведёт на русскую карточку.
-    expect(html).toContain('href="/de/signup?from=home"');
+    // B918: каталог на языке есть, строка ведёт на карточку этого языка, а не на русскую.
+    expect(html).toContain('href="/de/vacancies/job/b"');
     expect(html).not.toMatch(/hh\.ru|[а-яё]/iu);
   });
 

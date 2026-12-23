@@ -1,0 +1,204 @@
+{
+  "slug": "performance-marketing-specialist",
+  "label": "Performance Marketing Manager",
+  "questions": [
+    {
+      "id": "channels",
+      "kind": "professional",
+      "question": "Mit welchen Werbekanälen haben Sie gearbeitet und wie entscheiden Sie, wohin das Budget fließt?",
+      "checks": "Kanalerfahrung und die Fähigkeit, nach Daten statt nach Gewohnheit zu wählen.",
+      "strong": "„Google Ads, Meta Ads, LinkedIn Ads, Microsoft Advertising und TikTok Ads. Ich wähle nach Zielgruppe und Kosten je Zielaktion: Einen neuen Kanal teste ich mit 10 bis 15 % des Monatsbudgets und dem Erfolgskriterium, dass die Kosten je Anfrage höchstens 20 % über Plan liegen. Skaliert wird nur, was zwei Wochen in Folge im Plan liegt.“",
+      "weak": "„Ich schalte überall und schaue, wo der Klick am billigsten ist.“",
+      "topic": "Werbekanäle und Plattformen"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Welche Kennzahlen halten Sie für die wichtigsten und wie unterscheiden Sie ein gutes von einem schlechten Ergebnis?",
+      "checks": "Ob Sie das Geld des Unternehmens rechnen und nicht nur die Klickrate.",
+      "strong": "„Im E-Commerce die Kosten-Umsatz-Relation und den ROAS, bei Dienstleistungen die Kosten je qualifiziertem Lead und je Abschluss. Bei Abos CAC gegen Customer Lifetime Value und Amortisationsdauer. CTR und CPC nutze ich zur Diagnose, nicht als Ziel. Liegt die KUR etwa bei 18 % statt der geplanten 15 %, prüfe ich die Kampagnen nach Gruppen und schalte die unrentablen ab.“",
+      "weak": "„Hauptsache, niedriger Klickpreis und hohe CTR.“",
+      "topic": "Kennzahlen: CPA, ROAS, CAC, KUR"
+    },
+    {
+      "id": "analytics",
+      "kind": "professional",
+      "question": "Wie richten Sie das Tracking ein, um den tatsächlichen Ertrag der Werbung zu sehen?",
+      "checks": "Ob Sie Daten bis zum Verkauf durchziehen und die Richtigkeit des Trackings prüfen.",
+      "strong": "„Ich versehe alle Anzeigen mit UTM-Parametern, richte Conversions in Google Analytics 4 über den Google Tag Manager mit Consent Mode ein und übergebe Anfragen mit Kennung ans CRM. Für Anrufe nutze ich Call-Tracking. Die Daten gleiche ich wöchentlich mit dem CRM ab: Bei mehr als 10 % Abweichung suche ich nach Fehlern in den Parametern oder Dubletten, wobei ich Verluste durch fehlende Einwilligungen mitrechne.“",
+      "weak": "„Ich schaue in die Statistik der Werbekonten.“",
+      "topic": "Tracking, Parameter und Attribution"
+    },
+    {
+      "id": "optimization",
+      "kind": "professional",
+      "question": "Wie optimieren Sie eine Kampagne, die unter Plan läuft?",
+      "checks": "Systematik: von der Diagnose zur Maßnahme.",
+      "strong": "„Ich gehe den Funnel durch: Impressionen, Klicks, Anfragen, Verkäufe. Ist die CTR niedrig, prüfe ich Creative und Zielgruppe, gibt es Klicks, aber keine Anfragen, Seite und Formular, gibt es viele Anfragen, aber keine Verkäufe, Leadqualität und Absagegründe. Je Gruppe ändere ich nur eines, warte fünf bis sieben Tage oder 30 bis 50 Conversions und vergleiche. Ich pflege ausschließende Keywords und prüfe Gebote und Gebotsstrategien.“",
+      "topic": "Kampagnenoptimierung und Smart Bidding"
+    },
+    {
+      "id": "ab-tests",
+      "kind": "professional",
+      "question": "Wie testen Sie Creatives, Zielgruppen und Landingpages?",
+      "checks": "Ob Sie Tests sauber aufbauen und keine Schlüsse aus Zufällen ziehen.",
+      "strong": "„Hypothese und Metrik lege ich vorab fest und teste einen Faktor nach dem anderen. Creatives laufen in einer Gruppe mit gleichem Budget, bis jedes 30 bis 50 Conversions hat oder das Zwei- bis Dreifache der Zielkosten verbraucht ist. Bei Seiten nutze ich A/B-Tests mit ausreichender Stichprobe. Die Ergebnisse halte ich in einer Hypothesenliste fest, um Fehlschläge nicht zu wiederholen.“",
+      "topic": "A/B-Tests und Conversion"
+    },
+    {
+      "id": "budget",
+      "kind": "professional",
+      "question": "Wie planen und verteilen Sie das Werbebudget?",
+      "checks": "Ob Sie Mediaplanung verstehen und die Ausgaben im Monat steuern können.",
+      "strong": "„Ich gehe vom Plan an Anfragen oder Verkäufen und den Zielkosten aus: Budget gleich Plan mal Kosten. Verteilt wird nach bisherigen Ergebnissen, 10 bis 15 % bleiben für Tests. Wöchentlich vergleiche ich Ausgaben und Ergebnis und schichte bei Abweichungen zwischen Kampagnen um. Die Prognose der Ausgaben zum Monatsende bekommt meine Führungskraft montags.“",
+      "topic": "Budget und Mediaplanung"
+    },
+    {
+      "id": "creatives",
+      "kind": "professional",
+      "question": "Wie arbeiten Sie mit Creatives und was macht eine Anzeige wirksam?",
+      "checks": "Ob Sie den Zusammenhang von Botschaft, Zielgruppe und Funnel-Stufe verstehen.",
+      "strong": "„Ich beginne mit den Fragen und Einwänden der Kunden aus Vertrieb und Bewertungen. Ich schreibe drei bis fünf Varianten: Nutzen, Beleg, zeitliche Begrenzung, sofern sie echt ist. Für Videos und Banner bekommt die Gestaltung ein Briefing mit Hypothese und Metrik. Die besten Creatives skaliere ich und erneuere sie nach drei bis vier Wochen, bevor die Anzeigenmüdigkeit steigt, etwa bei Frequenzen über 3 bis 4.“",
+      "topic": "Creatives und Werbemittel"
+    },
+    {
+      "id": "retargeting",
+      "kind": "professional",
+      "question": "Wie nutzen Sie Retargeting und die Arbeit mit Bestandskunden?",
+      "checks": "Ob Sie neben der Gewinnung auch die Rückgewinnung sehen.",
+      "strong": "„Ich bilde Segmente nach Verhalten: Produkt angesehen, in den Warenkorb gelegt, vor einem Monat gekauft. Jedes bekommt eine eigene Botschaft und Frequenz. Kundenlisten lade ich nur mit passender Rechtsgrundlage und Einwilligung in die Werbeplattformen und bilde ähnliche Zielgruppen nach den besten Kunden. Wer schon gekauft hat, wird ausgeschlossen, um kein Budget zu verschwenden. Retargeting macht 15 bis 20 % des Budgets aus und rechnet sich zwei- bis dreimal besser als kalte Kampagnen.“",
+      "topic": "Retargeting und CRM-Marketing"
+    },
+    {
+      "id": "lead-quality",
+      "kind": "professional",
+      "question": "Es kommen viele Leads, aber der Vertrieb klagt über die Qualität. Was tun Sie?",
+      "checks": "Ob Sie für das Ergebnis nach der Anfrage einstehen und nicht nur bis dahin.",
+      "strong": "„Ich lasse mir aus dem CRM Absagegründe und Quellen ziehen und werte nach Kampagnen und Zielgruppen aus. Ich ergänze im Formular eine Qualifizierungsfrage, schließe Platzierungen und Suchbegriffe mit unbrauchbaren Anfragen aus und gebe Offline-Conversions an die Werbeplattformen zurück, damit der Algorithmus auf Verkäufe optimiert. Einmal pro Woche gehe ich mit dem Vertrieb 20 bis 30 Anfragen durch.“",
+      "weak": "„Ich erkläre, dass mein KPI die Zahl der Anfragen ist.“",
+      "topic": "Leadqualität und Vertrieb"
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "Welche Berichte erstellen Sie für Führungskraft oder Kunde?",
+      "checks": "Ob Sie Schlüsse und Entscheidungen zeigen und nicht nur Tabellen.",
+      "strong": "„Wöchentlich eine Seite: Ausgaben, Anfragen, Kosten, Verkäufe, Planabweichung und drei Maßnahmen für die Woche. Monatlich eine Auswertung je Kanal mit Hypothesen und Testergebnissen. Das Dashboard in Looker Studio aktualisiert sich automatisch, die Leitung bekommt von mir nur die Schlüsse.“",
+      "topic": "Reporting und Dashboards"
+    },
+    {
+      "id": "ad-marking",
+      "kind": "professional",
+      "question": "Was wissen Sie über Kennzeichnung und Datenschutz in der Onlinewerbung und wie halten Sie die Vorgaben ein?",
+      "checks": "Ob Sie die Regeln für Werbung und Tracking kennen und die Risiken von Verstößen.",
+      "strong": "„Werbung muss als solche erkennbar sein, etwa bei Kooperationen und bezahlten Beiträgen. Tracking und Retargeting setze ich nur mit Einwilligung über das Consent-Banner ein, E-Mail-Werbung nur auf zulässiger Grundlage. Preisangaben und Werbeversprechen lasse ich vor dem Start prüfen, bei Zweifeln mit Rechtsabteilung oder Datenschutzbeauftragten. Diese Punkte stehen in der Checkliste für jeden Kampagnenstart.“",
+      "topic": "Werbekennzeichnung und Datenschutz"
+    },
+    {
+      "id": "sudden-drop",
+      "kind": "professional",
+      "question": "Am Mittwoch brechen die Kampagnenergebnisse plötzlich ein. Was tun Sie in den ersten zwei Stunden?",
+      "checks": "Ruhe und eine geordnete Prüfung.",
+      "strong": "„Ich prüfe der Reihe nach: Sind Kampagnen pausiert und ist noch Budget da, wurden Anzeigen abgelehnt, funktionieren Website und Formular, gingen Parameter oder Conversions im Tracking verloren. Dann äußere Ursachen: Feiertage, Wettbewerber, Änderungen in der Auktion. Liegt es an der Plattform, wende ich mich an den Support. Meiner Führungskraft melde ich innerhalb einer Stunde, was bekannt ist und was ich prüfe.“",
+      "topic": "Diagnose bei Leistungseinbrüchen"
+    },
+    {
+      "id": "scaling",
+      "kind": "experience",
+      "question": "Erzählen Sie, wie Sie eine Kampagne skaliert haben, ohne die Effizienz zu verlieren",
+      "checks": "Ob Sie wachsen können, ohne die Rentabilität zu verlieren.",
+      "strong": "„Für einen Onlineshop mit 8.000 € Monatsbudget und 14 % KUR kamen wir in vier Monaten auf 24.000 € bei 17 % KUR. Ich habe das Budget wöchentlich um 20 % erhöht, neue Zielgruppen und Formate ergänzt und die Grenzkosten gesondert berechnet. Als die KUR über 18 % stieg, haben wir gestoppt und das Budget auf das Niveau zurückgenommen, auf dem es sich noch rechnete.“"
+    },
+    {
+      "id": "wasted-budget",
+      "kind": "experience",
+      "question": "Erzählen Sie von einem Fall, in dem Budget verpufft ist. Was haben Sie daraus mitgenommen?",
+      "checks": "Reife im Umgang mit Fehlern.",
+      "strong": "„Ich habe eine Kampagne auf eine breite Zielgruppe ohne Ausschlüsse gestartet: In einer Woche waren 3.000 € weg, und die Anfragen waren schwach. Am dritten Tag habe ich nach Abgleich mit dem Vertrieb gestoppt. Seitdem starte ich mit Tageslimit, prüfe die ersten 50 Anfragen gemeinsam mit dem Vertrieb und erhöhe erst dann.“",
+      "weak": "„So etwas gab es nicht“ oder „Schuld war die Website des Kunden“."
+    },
+    {
+      "id": "best-result",
+      "kind": "experience",
+      "question": "Welches Ergebnis halten Sie für Ihr bestes und was davon ist Ihr persönlicher Beitrag?",
+      "checks": "Wirkung auf den Umsatz und eigener Anteil.",
+      "strong": "„Für einen B2B-Service habe ich die Kosten je Anfrage in einem halben Jahr von 120 auf 70 € gesenkt, bei 35 % mehr Volumen. Ich habe die Kampagnenstruktur nach Suchbegriffen und Segmenten neu aufgebaut, Platzierungen mit leeren Anfragen ausgeschlossen und die Übergabe von Offline-Conversions eingeführt. Das Ergebnis ist durch Zahlungsdaten im CRM belegt.“"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "Warum möchten Sie gerade bei uns im Performance Marketing arbeiten?",
+      "checks": "Verständnis von Produkt, Markt und Gründen für das Interesse.",
+      "strong": "„Sie wollen den Zufluss an Anfragen steigern und haben Daten und CRM, mit denen man auf Verkäufe optimieren kann. Ich habe mit einem ähnlichen Produkt gearbeitet und weiß, welche Kanäle in dieser Nische gute Anfragen liefern. Ich möchte dort arbeiten, wo das Ergebnis an Verkäufen gemessen wird, und das sehe ich bei Ihnen.“"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Warum verlassen Sie Ihre jetzige Stelle?",
+      "checks": "Ob Sie zu etwas hin wechseln und nicht von etwas weg.",
+      "strong": "„Ich habe die Werbung so weit aufgebaut, dass das Wachstum durch den Markt begrenzt ist. Ich möchte mit großen Budgets, mehreren Kanälen und durchgängiger Attribution arbeiten. Bei Ihnen sehe ich Aufgaben, an denen ich in Umfang und Expertise wachsen kann.“",
+      "weak": "„Wenig Geld und kein Budget.“"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welche Gehaltsvorstellung haben Sie?",
+      "checks": "Ob Sie den Markt kennen und wie Sie Ihren Wert einschätzen.",
+      "strong": "Stützen Sie sich auf veröffentlichte Spannen für Standort und Niveau und berücksichtigen Sie die Höhe der Budgets, die Sie steuern, sowie das Vergütungsmodell. Nennen Sie eine Spanne und begründen Sie sie: „Ich gehe von den Budgets, die ich steuere, und dem Ergebnis bei den Kosten je Anfrage aus.“ Hängt ein Teil der Vergütung am Ergebnis, klären Sie die Bedingungen.",
+      "weak": "„Was zahlen Sie denn?“ oder eine Zahl ohne Erklärung."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Welche Kennzahl zeigt die Wirksamkeit der Werbung für einen Onlineshop am besten?",
+      "options": [
+        "CTR und Zahl der Klicks",
+        "Kosten-Umsatz-Relation oder ROAS im Vergleich zum Plan",
+        "Zahl der Impressionen"
+      ],
+      "correct": 1,
+      "explain": "KUR und ROAS verbinden Ausgaben mit Umsatz, Klicks und Impressionen beschreiben nur Aktivität."
+    },
+    {
+      "question": "Es kommen viele Anfragen, aber der Vertrieb klagt über die Qualität. Was tun Sie?",
+      "options": [
+        "Das Budget erhöhen, damit noch mehr Anfragen kommen",
+        "Im CRM die Absagegründe je Quelle prüfen, schwache abschalten und Offline-Conversions an die Werbeplattformen geben",
+        "Sagen, dass meine Aufgabe nur die Anfragen sind"
+      ],
+      "correct": 1,
+      "explain": "Verantworten muss man Verkäufe, nicht Anfragen: Die Qualität zeigt sich erst im CRM."
+    },
+    {
+      "question": "Wie testet man zwei Anzeigenvarianten richtig?",
+      "options": [
+        "Erst eine Variante eine Woche lang, dann die andere",
+        "Gleichzeitig unter gleichen Bedingungen, mit einem veränderten Faktor und genügend Conversions",
+        "Text, Bild und Zielgruppe zugleich ändern",
+        "Die Variante wählen, die dem Team gefällt"
+      ],
+      "correct": 1,
+      "explain": "Gleiche Bedingungen und ein Faktor liefern ein vergleichbares Ergebnis statt Zufallsunterschieden."
+    },
+    {
+      "question": "Was ist beim Retargeting in Deutschland unverzichtbar?",
+      "options": [
+        "Nur die Abstimmung des Anzeigentexts mit dem Kunden",
+        "Die Einwilligung der Nutzer in Tracking und Werbung",
+        "Eine eigene Website für jede Kampagne"
+      ],
+      "correct": 1,
+      "explain": "Ohne Einwilligung dürfen Nutzer für Werbezwecke in der Regel nicht verfolgt werden, sonst drohen rechtliche Folgen."
+    },
+    {
+      "question": "Die Ausgaben einer Kampagne sind in einer Woche um 40 % gestiegen, die Anfragen sind gleich geblieben. Womit beginnen Sie?",
+      "options": [
+        "Nichts ändern und noch eine Woche warten",
+        "Änderungen an Kampagnen, Auktion, Tracking und Website prüfen und dann das Budget bei unwirksamen Gruppen begrenzen",
+        "Die Gebote erhöhen, um Positionen zurückzuholen"
+      ],
+      "correct": 1,
+      "explain": "Zuerst die Ursache klären, dann die Verluste begrenzen, statt mehr auszugeben."
+    }
+  ]
+}
