@@ -2398,6 +2398,20 @@ export class MultiSourceVacancyEngine {
   }
 
   /**
+   * B934: приём отложил результат. Без неудачной попытки источник остался бы «пора»
+   * и опрашивался по кругу. Это не 404: вакансии не закрываются.
+   */
+  public noteParked(sourceId: string, nowMs: number): void {
+    const source = this.sources.get(sourceId);
+    if (!source) return;
+    this.scheduler.recordAttempt(sourceId, { success: false, nowMs });
+    source.lastSyncAt = new Date(nowMs).toISOString();
+    source.lastStatus = 'error';
+    source.lastErrorMessage = 'collector_result_parked';
+    this.persistSourceState(source);
+  }
+
+  /**
    * B934: запись лежавшего в буфере среза. `commit` — в транзакции с номером
    * результата, `finish` — после неё. `undefined` — источника больше нет или он выключен.
    */

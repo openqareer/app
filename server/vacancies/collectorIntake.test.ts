@@ -283,3 +283,57 @@ describe('перенос: порции, журнал, остановка', () =>
     expect(readdirSync(dir)).not.toContain('collector.db.bad');
   });
 });
+
+describe('отложенный результат и живучесть приёма', () => {
+  const later = T0 + 60_000;
+
+  it('после трёх неудач приёма источник ждёт паузу планировщика, вакансии не закрываются', async () => {
+    const on = world({ now: () => T0 });
+    on.pool.replaceSourceSlice('alpha', [vacancy('alpha', 'old')]);
+    vi.spyOn(on.pool, 'replaceSourceSliceAsync').mockRejectedValue(new Error('boom'));
+    await on.engine.syncDue(T0);
+    await on.intake!.drain(on.engine);
+    await on.engine.syncDue(later);
+    expect(on.fetcher).toHaveBeenCalledTimes(1);
+    expect(snapshot(on).pool).toHaveLength(1);
+    expect(snapshot(on).state).toEqual([
+      expect.objectContaining({ source_id: 'alpha', last_status: 'error' }),
+    ]);
+    expect(on.engine.getSource('alpha')?.lastErrorMessage).toBe('collector_result_parked');
+  });
+
+  it('нечитаемая строка тоже даёт источнику паузу', async () => {
+    const on = world({ now: () => T0 });
+    await on.engine.syncDue(T0);
+    const database = new DatabaseSync(join(on.dir, 'collector.db'));
+    database.prepare('UPDATE result SET payload = ?').run(Buffer.from('мусор'));
+    database.close();
+    await on.intake!.drain(on.engine);
+    await on.engine.syncDue(later);
+    expect(on.fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it('отказ такта вне переноса не останавливает приём', async () => {
+    const on = world();
+    let calls = 0;
+    const target = {
+      stopping: false,
+      get clusterKeysReady(): boolean {
+        calls += 1;
+        if (calls === 1) throw new Error('boom');
+        return false;
+      },
+      prepareBuffered: async () => undefined,
+      noteParked: () => undefined,
+    };
+    vi.useFakeTimers();
+    try {
+      on.intake!.start(target);
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(calls).toBe(2);
+      await on.intake!.stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

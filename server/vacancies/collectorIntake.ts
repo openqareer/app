@@ -36,6 +36,8 @@ export interface CollectorTarget {
   readonly stopping: boolean;
   readonly clusterKeysReady: boolean;
   prepareBuffered(result: StoredResult): Promise<PreparedReading | undefined>;
+  /** Результат отложен: источнику — неудачная попытка и обычная пауза. */
+  noteParked(sourceId: string, nowMs: number): void;
 }
 
 export interface CollectorIntake extends CollectorQueue {
@@ -128,18 +130,26 @@ class Intake implements CollectorIntake {
   }
 
   start(target: CollectorTarget): void {
-    const tick = async (): Promise<void> => {
+    const tick = async (): Promise<boolean> => {
       // Без ключей сведения срез записался бы без кластеров: ждём, как и волна.
       const more = target.clusterKeysReady && (await this.drainOnce(target, DRAIN_BUDGET_MS));
       if (this.now() - this.reportedAt >= REPORT_EVERY_MS) this.report();
+      return more;
+    };
+    const next = (pauseMs: number): void => {
       if (this.closed || target.stopping) return;
-      this.timer = setTimeout(run, more ? BUSY_PAUSE_MS : IDLE_PAUSE_MS);
+      this.timer = setTimeout(run, pauseMs);
       this.timer.unref();
     };
+    // Следующий такт ставится и после отказа: иначе приём стоял бы до перезапуска.
     const run = (): void => {
-      this.running = tick().catch((error: unknown) => {
-        this.options.log.warn({ reason: (error as Error).message }, 'collector-intake-failed');
-      });
+      this.running = tick().then(
+        (more) => next(more ? BUSY_PAUSE_MS : IDLE_PAUSE_MS),
+        (error: unknown) => {
+          next(IDLE_PAUSE_MS);
+          this.options.log.warn({ reason: (error as Error).message }, 'collector-intake-failed');
+        },
+      );
     };
     run();
   }
@@ -162,11 +172,18 @@ class Intake implements CollectorIntake {
     const startedAt = performance.now();
     while (!this.closed && !target.stopping) {
       const outcome = await this.applyOne(target);
+      this.pauseParked(target);
       if (outcome === 'idle' || outcome === 'busy') return false;
       if (outcome === 'applied') this.applied += 1;
       if (performance.now() - startedAt >= budgetMs) return true;
     }
     return false;
+  }
+
+  private pauseParked(target: CollectorTarget): void {
+    for (const sourceId of this.buffer.takeParked()) {
+      this.guarded(() => target.noteParked(sourceId, this.now()), undefined);
+    }
   }
 
   private applyOne(target: CollectorTarget): Promise<ApplyOutcome> {
