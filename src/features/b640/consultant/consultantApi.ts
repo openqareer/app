@@ -10,6 +10,8 @@ import {
   readDataObject,
   throwApiError,
 } from '../../coach/apiClient';
+import type { ProfilePackageDecision, ProfilePackageView } from '../../../../shared/profilePackage';
+import { readPackages } from './packageModel';
 import { readReplies, type ConsultantReplyExtras } from './replyModel';
 
 export type { ConsultantConversationDetail, ConsultantConversationSummary };
@@ -56,6 +58,8 @@ export interface CurrentConversation extends ConsultantConversationDetail {
   readonly replies: readonly ConsultantReplyExtras[];
   /** Фоновый разбор ответа ещё идёт: действия под ним придут позже. */
   readonly analysisPending: boolean;
+  /** B930: пакеты правок профиля под рассказами этого разговора. */
+  readonly packages: readonly ProfilePackageView[];
 }
 
 /** Открытый разговор раздела (B688); `null` — разговор ещё не начат. */
@@ -64,7 +68,12 @@ export async function fetchCurrentConversation(
 ): Promise<CurrentConversation | null> {
   const response = await apiFetch(`${CONSULTANT_URL}/current?stage=${encodeURIComponent(stage)}`);
   const detail = await readData<
-    (ConsultantConversationDetail & { replies?: unknown; analysisPending?: unknown }) | null
+    | (ConsultantConversationDetail & {
+        replies?: unknown;
+        analysisPending?: unknown;
+        packages?: unknown;
+      })
+    | null
   >(response);
   return detail === null
     ? null
@@ -72,6 +81,7 @@ export async function fetchCurrentConversation(
         ...checkedDetail(detail),
         replies: readReplies(detail.replies),
         analysisPending: detail.analysisPending === true,
+        packages: readPackages(detail.packages),
       };
 }
 
@@ -97,4 +107,23 @@ export async function confirmFact(memoryId: string): Promise<void> {
     { method: 'POST' },
   );
   if (!response.ok) await throwApiError(response);
+}
+
+export type PackageAction = 'apply' | 'dismiss' | 'restore' | 'revert' | 'retry';
+
+/** Решение по пакету правок; в ответ приходит его новое состояние. */
+export async function actOnPackage(
+  id: string,
+  action: PackageAction,
+  decision?: ProfilePackageDecision,
+): Promise<ProfilePackageView | null> {
+  const response = await apiFetch(
+    `${CONSULTANT_URL}/packages/${encodeURIComponent(id)}/${action}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(decision ?? {}),
+    },
+  );
+  return readPackages([await readData<unknown>(response)])[0] ?? null;
 }

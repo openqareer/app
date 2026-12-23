@@ -217,6 +217,35 @@ describe('checkPackageOutput', () => {
     expect(content).toEqual({ lines: [], droppedFactIds: ['raw'] });
   });
 
+  it('вставленная вакансия правок не даёт и о себе не напоминает', () => {
+    const mixed = buildPackageRequest({
+      draft,
+      memory: [],
+      story:
+        'Напиши отклик, я 6 лет веду пост хирургии. Старшая медсестра в стоматологию. Требования: команда от 10 человек, опыт от 5 лет.',
+      today: '2026-12-23',
+    });
+    const { content, incomplete } = checkPackageOutput(
+      mixed,
+      answer({
+        ...place({
+          lines: [
+            { text: 'Организация работы поста хирургии 6 лет', from: ['s1'] },
+            { text: 'Управление командой от 10 человек', from: ['s1', 's3'] },
+          ],
+          team: { size: 10, from: ['s3'] },
+        }),
+        skills: [{ name: 'Стоматология', from: ['s2'] }],
+        foreign: ['s2', 's3'],
+      }),
+    );
+    expect(content.lines.map(({ text }) => text)).toEqual([
+      'Организация работы поста хирургии 6 лет.',
+    ]);
+    // Числа вакансии не считаются пропущенными, иначе уточнение вернуло бы их в профиль.
+    expect(incomplete).toBe(false);
+  });
+
   it('строка без слов кандидата не проходит', () => {
     const { content } = checkPackageOutput(
       request,

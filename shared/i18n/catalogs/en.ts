@@ -1610,13 +1610,16 @@
 "Армения":["Armenia"],\
 "Без вычетов на детей, ФСЗН 1 % в пределах лимита по Белстату.":["No child deductions, 1% to the Social Protection Fund within the Belstat limit."],\
 "Без накопительной пенсии.":["No funded pension."],\
+"Без статуса cadre и дополнительной медстраховки, один налоговый пай. Налог на высокие доходы (CEHR) не учтён.":["Non-cadre employee, no supplementary health insurance, one tax share. The high-income surtax (CEHR) is not included."],\
 "Беларусь":["Belarus"],\
+"Бразилия":["Brazil"],\
 "Великобритания":["United Kingdom"],\
 "ВНЖ по работе: подоходный налог, накопительная пенсия и военный взнос.":["Work residence permit: income tax, funded pension and military levy."],\
 "Германия":["Germany"],\
 "Грузия":["Georgia"],\
 "Декабрь":["December"],\
 "Иностранный работник: подоходного налога и обязательных взносов нет.":["Foreign employee: no income tax or compulsory contributions."],\
+"Испания":["Spain"],\
 "Июль":["July"],\
 "Июнь":["June"],\
 "Казахстан":["Kazakhstan"],\
@@ -1631,13 +1634,18 @@
 "ОАЭ":["UAE"],\
 "Октябрь":["October"],\
 "Подгорица, надбавка к налогу 15 %, предел пенсионного взноса за 2025 г.":["Podgorica, 15% tax surcharge, 2025 pension contribution cap"],\
+"Постоянный договор, без детей, 12 выплат в год; региональная часть налога взята по одной условной шкале.":["Permanent contract, no children, 12 payments a year; the regional part of the tax uses one assumed scale."],\
 "Россия":["Russia"],\
 "Сентябрь":["September"],\
 "Сербия":["Serbia"],\
 "Соцстрахование вычтено из базы, GeSY не вычитается, без индивидуальных вычетов.":["Social insurance is deducted from the base; GeSY is not; no individual deductions."],\
+"США":["United States"],\
+"Только федеральный налог и FICA, налог штата не учтён. Одинокий работник, стандартный вычет.":["Federal tax and FICA only, state tax not included. Single employee, standard deduction."],\
+"Трудовой договор (CLT), без иждивенцев и тринадцатой зарплаты.":["Employment contract (CLT), no dependants, 13th salary not included."],\
 "Турция":["Turkey"],\
 "Узбекистан":["Uzbekistan"],\
 "Февраль":["February"],\
+"Франция":["France"],\
 "Черногория":["Montenegro"],\
 "Штатный работник, без годового налога на высокий доход.":["Full-time employee, without the annual high-income tax."],\
 "Январь":["January"],\
@@ -1679,6 +1687,19 @@
 "Службени лист Черногории 160/2025: ставки налога на доход с 1 января 2026 года":["Official Gazette of Montenegro 160/2025: income tax rates from 1 January 2026"],\
 "Службени лист Черногории 94/2024: пенсионный взнос работника 10%":["Official Gazette of Montenegro 94/2024: 10% employee pension contribution"],\
 "Социальный кодекс РК, ст. 249: ставка и предел обязательных пенсионных взносов":["Social Code of Kazakhstan, art. 249: mandatory pension contribution rate and cap"],\
+"BOE, Ley 35/2006: налог на доходы физических лиц (IRPF)":["BOE, Ley 35/2006: personal income tax (IRPF)"],\
+"BOE, Orden PJC/297/2026: взносы в социальное страхование 2026 года":["BOE, Orden PJC/297/2026: 2026 social security contributions"],\
+"BOE, Real Decreto-ley 5/2026: вычет при низкой зарплате в 2026 году":["BOE, Real Decreto-ley 5/2026: low-pay tax credit for 2026"],\
+"INSS: таблица взносов работника 2026 года":["INSS: 2026 employee contribution table"],\
+"IRS, Publication 505: ставки и стандартный вычет 2026 года":["IRS, Publication 505: 2026 tax rates and standard deduction"],\
+"IRS, Tax Topic 560: дополнительный взнос Medicare":["IRS, Tax Topic 560: Additional Medicare Tax"],\
+"IRS, Tax Topic 751: взносы Social Security и Medicare":["IRS, Tax Topic 751: Social Security and Medicare taxes"],\
+"Planalto, Lei 15.270/2025: уменьшение налога на доходы":["Planalto, Lei 15.270/2025: income tax reduction"],\
+"Receita Federal: таблицы налога на доходы 2026 года":["Receita Federal: 2026 income tax tables"],\
+"Service-public.fr: décote и порог взимания налога":["Service-public.fr: décote and the tax collection threshold"],\
+"Service-public.fr: взносы из зарплаты в частном секторе":["Service-public.fr: payroll contributions in the private sector"],\
+"Service-public.fr: вычет 10 % профессиональных расходов":["Service-public.fr: 10% deduction for work expenses"],\
+"Service-public.fr: шкала налога на доходы 2026 года за 2025 год":["Service-public.fr: 2026 income tax scale on 2025 income"],\
 "Больше цифр":["More numbers"],\
 "Короче":["Shorter"],\
 "Официальнее":["More formal"],\
@@ -3218,6 +3239,15 @@
 "Разговоров пока нет":["No chats yet"],\
 "Разговоры не загрузились":["The chats didn’t load"],\
 "Разговоры, последние сверху":["Chats, newest first"],\
+"Внесено: {count}":["Added: ",["count"]],\
+"Внести в профиль":["Add to profile"],\
+"Готовлю правки профиля":["Preparing profile edits"],\
+"Не внеслось":["Not added"],\
+"Не удалось подготовить правки":["Could not prepare the edits"],\
+"Правка профиля":["Profile edit"],\
+"Правки отменены":["Edits cancelled"],\
+"Правки профиля · {count}":["Profile edits · ",["count"]],\
+"Исправить: {text}":["Edit: ",["text"]],\
 "Не сейчас":["Not now"],\
 "«{statement}» — из беседы {day}, запись вы подтвердили: «Верно».":["“",["statement"],"” — from the chat on ",["day"],"; you confirmed the entry: “Yes”."],\
 "«{statement}» — из беседы {day}.":["“",["statement"],"” — from the chat on ",["day"],"."],\
@@ -3243,6 +3273,13 @@
 "Разговор без темы":["Chat without a topic"],\
 "Сегодня":["Today"],\
 "Сегодня, {time}":["Today, ",["time"]],\
+"{group} · инструменты":[["group"]," · tools"],\
+"{group} · команда":[["group"]," · team"],\
+"{group} · новое место":[["group"]," · new job"],\
+"{group} · результаты":[["group"]," · results"],\
+"{group} · убрать":[["group"]," · remove"],\
+"Пожелания":["Preferences"],\
+"Проекты":["Projects"],\
 "ИИ-консультант печатает":["The AI coach is typing"],\
 "Открыть «Карьеру»":["Open Career"],\
 "Открыть вакансии":["Open jobs"],\
@@ -4406,7 +4443,6 @@
 "Новый навык":["New skill"],\
 "Организации и волонтёрство":["Organizations and volunteering"],\
 "Остальное в резюме":["Everything else in your resume"],\
-"Проекты":["Projects"],\
 "Рекомендации":["Recommendations"],\
 "Ещё учусь здесь":["I’m still studying here"],\
 "Загружаем запись":["Loading entry"],\
@@ -4563,6 +4599,12 @@
 "Укажите начало":["Enter the start date"],\
 "{total, plural, one {# правка профиля} few {# правки профиля} many {# правок профиля} other {# правки профиля}}":[["total","plural",{"one":["#"," profile edit"],"other":["#"," profile edits"]}]],\
 "Дата неизвестна":["Date unknown"],\
+"{count, plural, one {# результат} few {# результата} many {# результатов} other {# результата}}":[["count","plural",{"one":["#"," result"],"other":["#"," results"]}]],\
+"{count, plural, one {убрана # запись} few {убраны # записи} many {убрано # записей} other {убрано # записи}}":[["count","plural",{"one":["#"," entry removed"],"other":["#"," entries removed"]}]],\
+"инструменты {text}":["tools: ",["text"]],\
+"команда {team}":["team of ",["team"]],\
+"новое место":["new job"],\
+"новый текст":["new text"],\
 "Сколько человек было в команде в «{employer}»?":["How many people were on your team at ",["employer"],"?"],\
 "Сколько человек было в команде на месте «{title}»?":["How many people were on your team as ",["title"],"?"],\
 "Сколько человек было в команде на месте «без названия»?":["How many people were on your team in the untitled job?"],\
@@ -4606,7 +4648,7 @@
 "Автоотклики не загрузились.":["Auto-apply didn’t load."],\
 "Настройки автооткликов сохранены":["Auto-apply settings saved"],\
 "Не получилось переключить автоотклики.":["Couldn’t switch auto-apply."],\
-"Автоотклики на Max (скоро)":["Auto-apply on Max (coming soon)"],\
+"Автоотклики на Max":["Auto-apply on Max"],\
 "Выберите хотя бы одну площадку.":["Choose at least one job site."],\
 "Дата паузы — с завтрашнего дня и не дальше года.":["The pause can end tomorrow at the earliest and a year from now at the latest."],\
 "Лимит в день":["Daily limit"],\
@@ -6159,28 +6201,48 @@
 "Таблица от 2 000 до 10 000 € в месяц и порог Blue Card.":["A table from €2,000 to €10,000 a month and the Blue Card threshold."],\
 "Что входит бесплатно и что добавляют платные тарифы.":["What is free and what the paid plans add."],\
 "{net} в месяц на руки, налоги и взносы — {tax}.":[["net"]," a month take-home; taxes and contributions ",["tax"],"."],\
-"Великобритания: сколько остаётся на руки":["United Kingdom: what you take home"],\
+"Берётся взнос INSS или упрощённый вычет {amount} в месяц — что выгоднее. Иждивенцы и тринадцатая зарплата не учитываются.":["The INSS contribution or the simplified deduction of ",["amount"]," a month applies, whichever is better. Dependants and the 13th salary are not included."],\
+"Бразилия: сколько остаётся на руки":["Brazil: what you take home"],\
 "Выберите страну, укажите сумму до налогов или нужную на руки. Калькулятор покажет налоги и взносы по ставкам 2026 года и зарплату на руки в месяц.":["Pick a country and enter the gross amount or the take-home you need. The calculator shows taxes and contributions at 2026 rates and monthly take-home pay."],\
+"Вычет 10 % расходов и décote для одного человека. Семья и другие вычеты не считаются.":["The 10% expense deduction and the décote for a single person. Family and other deductions are not counted."],\
+"Государственная часть вместе с условной региональной: у каждого сообщества свои ставки. Применяются к годовому доходу после вычетов.":["State rates plus an assumed regional part, as each autonomous community sets its own. They apply to yearly income after deductions."],\
+"Для одинокого налогоплательщика, после стандартного вычета. Налог штата не учтён.":["For a single filer, after the standard deduction. State tax is not included."],\
+"До {amount} в месяц налог не удерживают: его отменяет скидка по закону 15.270/2025.":["No tax is withheld on up to ",["amount"]," a month: the reduction under Law 15.270/2025 cancels it."],\
 "Из зарплаты удерживаются ещё пенсионный взнос, медстраховка, страхование по безработице и уходу. Калькулятор считает их по ставкам 2026 года для I налогового класса.":["Pension, health, unemployment and long-term care contributions are also withheld. The calculator uses the 2026 rates for tax class I."],\
+"Испания: сколько остаётся на руки":["Spain: what you take home"],\
 "Как рассчитать зарплату на руки после вычета налогов?":["How do I calculate take-home pay after tax?"],\
-"Кроме налога на доходы удерживается National Insurance: 8 % с дохода от £12 570 до £50 270 в год и 2 % сверх этого.":["Besides income tax, National Insurance is withheld: 8% on income from £12,570 to £50,270 a year and 2% above that."],\
+"Кроме IRPF из зарплаты удерживают взносы в социальное страхование: 6,5 % при постоянном договоре с суммы до {cap} в месяц, сверх неё — небольшой взнос солидарности.":["Besides IRPF, social security contributions are withheld from pay: 6.5% on a permanent contract on up to ",["cap"]," a month, plus a small solidarity contribution above it."],\
+"Кроме IRRF удерживают взнос INSS по ступеням от 7,5 % до 14 %, но не больше чем с {cap} в месяц.":["Besides IRRF, the INSS contribution is deducted in brackets from 7.5% to 14%, on no more than ",["cap"]," a month."],\
+"Кроме налога из зарплаты удерживают пенсионные взносы, CSG и CRDS — в сумме около пятой части зарплаты.":["Besides income tax, pension contributions, CSG and CRDS are deducted, about a fifth of pay in total."],\
+"Кроме федерального налога удерживаются Social Security — 6,2 % с дохода до {cap} в год — и Medicare 1,45 %. Налог штата не учтён.":["Besides federal tax, Social Security (6.2% on up to ",["cap"]," a year) and Medicare (1.45%) are withheld. State tax is not included."],\
+"Месячная таблица IRRF. Применяется к зарплате после взноса INSS или упрощённого вычета.":["The monthly IRRF table. Applied to pay after the INSS contribution or the simplified deduction."],\
 "Откуда берутся расходы на жильё и жизнь?":["Where do housing and living costs come from?"],\
-"Пороги для Англии, Уэльса и Северной Ирландии. С дохода выше £100 000 необлагаемый минимум уменьшается.":["Thresholds for England, Wales and Northern Ireland. Above £100,000 the tax-free allowance is reduced."],\
 "Почему в Германии на руки меньше, чем «минус налог»?":["Why is take-home pay in Germany less than “salary minus tax”?"],\
 "Почему на руки меньше, чем «минус налог»?":["Why is take-home pay less than “salary minus tax”?"],\
-"С {amount} дохода в год.":["From ",["amount"]," of income a year."],\
+"Расходы {expenses} в год, личный минимум {minimum} и вычеты для небольших зарплат. Семейные и региональные вычеты не считаются.":["Work expenses of ",["expenses"]," a year, the personal minimum of ",["minimum"]," and the reliefs for low pay. Family and regional deductions are not counted."],\
+"С {amount} дохода после вычета в год.":["From ",["amount"]," of income a year after the deduction."],\
+"С {amount} налогооблагаемого дохода в год.":["From ",["amount"]," of taxable income a year."],\
 "С {amount} налогооблагаемого дохода в год. Он меньше зарплаты до налогов.":["From ",["amount"]," of taxable income a year. It is lower than gross salary."],\
-"С какой суммы ставка 40 %?":["From what amount is the rate 40%?"],\
+"С какой зарплаты начинается налог?":["At what pay does tax start?"],\
+"С какой суммы ставка 22 %?":["From what amount is the rate 22%?"],\
+"С какой суммы ставка 30 %?":["From what amount is the rate 30%?"],\
+"С какой суммы ставка 37 %?":["From what amount is the rate 37%?"],\
 "С какой суммы ставка 42 %?":["From what amount is the rate 42%?"],\
 "свыше {amount}":["over ",["amount"]],\
 "Сколько будет на руки со {amount}?":["How much is left of ",["amount"],"?"],\
 "Ставка применяется к годовому налогооблагаемому доходу после вычетов, а не к зарплате до налогов.":["The rate applies to yearly taxable income after deductions, not to gross salary."],\
-"Ставки налога на доходы в Великобритании 2026–27":["Income tax rates in the United Kingdom 2026–27"],\
+"Ставки для доходов 2025 года, по ним платят налог в 2026 году. Применяются после вычета 10 % расходов.":["Rates for 2025 income, taxed in 2026. Applied after the 10% expense deduction."],\
+"Ставки налога на доходы в Бразилии 2026":["Income tax rates in Brazil 2026"],\
 "Ставки налога на доходы в Германии 2026":["Income tax rates in Germany 2026"],\
+"Ставки налога на доходы в Испании 2026":["Income tax rates in Spain 2026"],\
+"Ставки налога на доходы во Франции 2026":["Income tax rates in France 2026"],\
+"Ставки федерального налога на доходы в США 2026":["Federal income tax rates in the US 2026"],\
 "Суммы аренды, страховки и прочих расходов вы задаёте сами. Расчёт подходит для зарплаты по найму, не для самозанятых.":["You enter rent, insurance and other expenses yourself. The calculation is for employee salaries, not for the self-employed."],\
-"Только необлагаемый минимум £12 570; с дохода выше £100 000 он уменьшается. Личные льготы не считаются.":["Only the personal allowance of £12,570; above £100,000 of income it is reduced. Individual reliefs are not counted."],\
+"США: сколько остаётся на руки":["United States: what you take home"],\
 "Только стандартные суммы I налогового класса. Личные вычеты не считаются: с ними на руки может быть больше.":["Only the standard flat allowances of tax class I. Individual deductions are not counted: with them take-home pay can be higher."],\
+"Только стандартный вычет {amount} для одинокого налогоплательщика. Другие вычеты и налоговые кредиты не считаются.":["Only the ",["amount"]," standard deduction for a single filer. Other deductions and tax credits are not counted."],\
 "Учитываются ли вычеты?":["Are deductions taken into account?"],\
+"Франция: сколько остаётся на руки":["France: what you take home"],\
 "Все 12 месяцев":["All 12 months"],\
 "Все суммы":["All amounts"],\
 "До налогов в месяц":["Gross per month"],\

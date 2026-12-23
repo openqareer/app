@@ -1,8 +1,9 @@
 import { t } from '../../../../../shared/i18n/t';
 import type { ProfileActionItem, ProfileHistoryItem } from '../../../resume/profileHistoryApi';
-import { Link, StatusLine } from '../../kit';
+import { Icon, Link, StatusLine } from '../../kit';
 import { buildNodePath } from '../../routes';
 import { rowOf, type HistoryRow } from '../historyModel';
+import { PackageHistoryList } from '../PackageHistoryList';
 import { useRowAction } from '../useRowAction';
 
 export function ActionRow({ item }: { readonly item: ProfileActionItem }) {
@@ -40,6 +41,22 @@ function Change({ entry, row }: { readonly entry: ProfileHistoryItem; readonly r
   );
 }
 
+/** B930, k11i: рассказ об опыте — одна правка, под ней по строке на раздел профиля. */
+function PackageChange({ entry, row }: { readonly entry: ProfileHistoryItem; readonly row: HistoryRow }) {
+  return (
+    <details className="ch hx-w-pack" open>
+      <summary className="f">
+        <span>
+          {row.what} · {row.now}
+          {row.reverted ? <span role="status"> · {t('отменено')}</span> : null}
+        </span>
+        <Icon name="down" />
+      </summary>
+      <PackageHistoryList lines={entry.packageLines ?? []} />
+    </details>
+  );
+}
+
 interface EditRowProps {
   readonly entry: ProfileHistoryItem;
   readonly day: string;
@@ -53,8 +70,14 @@ export function EditRow({ entry, day, onChanged }: EditRowProps) {
   const offered = row.reverted ? row.reappliable : row.revertable;
   return (
     <li className={row.reverted ? 'hx-w-ed is-undone' : 'hx-w-ed'}>
-      <span className="f">{row.what}</span>
-      <Change entry={entry} row={row} />
+      {entry.packageLines ? (
+        <PackageChange entry={entry} row={row} />
+      ) : (
+        <>
+          <span className="f">{row.what}</span>
+          <Change entry={entry} row={row} />
+        </>
+      )}
       {offered ? (
         <button
           className="btn is-quiet"

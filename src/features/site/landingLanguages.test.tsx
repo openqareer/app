@@ -96,6 +96,11 @@ describe('B874: главная на других языках — та же ст
       expect(html).toContain('href="https://t.me/openqareer_bot"');
     });
 
+    it('shows every open tool as a card', () => {
+      for (const path of ['/tools/salary-calculator', '/tools/interview-questions'])
+        expect(html).toContain(`<a class="tool" href="/${code}${path}"`);
+    });
+
     it('never leaves the tools row with one card', () => {
       expect(count(html, 'class="tool"')).toBeGreaterThanOrEqual(3);
     });

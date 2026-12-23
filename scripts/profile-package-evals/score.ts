@@ -53,6 +53,7 @@ export function scoreStory(story: StoryCase, content: CheckedContent): string[] 
       'число новых проектов',
     ],
     ...placeChecks(story, content),
+    [!want.noWishes || of('wish').length === 0, 'пожелания из чужой вакансии'],
     [want.newPlaces === undefined || of('place').length === want.newPlaces, 'число новых мест'],
     [of('skill').length >= (want.minSkills ?? 0), `навыков ${of('skill').length}`],
     [lines.length >= (want.minLines ?? 0), `строк ${lines.length}`],

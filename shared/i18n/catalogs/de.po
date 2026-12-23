@@ -6452,8 +6452,16 @@ msgid "Без накопительной пенсии."
 msgstr "Ohne kapitalgedeckte Rente."
 
 #. js-lingui-explicit-id
+msgid "Без статуса cadre и дополнительной медстраховки, один налоговый пай. Налог на высокие доходы (CEHR) не учтён."
+msgstr "Ohne Cadre-Status und ohne Zusatzkrankenversicherung, ein Steueranteil. Die Sondersteuer auf hohe Einkommen (CEHR) ist nicht berücksichtigt."
+
+#. js-lingui-explicit-id
 msgid "Беларусь"
 msgstr "Belarus"
+
+#. js-lingui-explicit-id
+msgid "Бразилия"
+msgstr "Brasilien"
 
 #. js-lingui-explicit-id
 msgid "Великобритания"
@@ -6478,6 +6486,10 @@ msgstr "Dezember"
 #. js-lingui-explicit-id
 msgid "Иностранный работник: подоходного налога и обязательных взносов нет."
 msgstr "Ausländische Beschäftigte: keine Einkommensteuer und keine Pflichtbeiträge."
+
+#. js-lingui-explicit-id
+msgid "Испания"
+msgstr "Spanien"
 
 #. js-lingui-explicit-id
 msgid "Июль"
@@ -6536,6 +6548,10 @@ msgid "Подгорица, надбавка к налогу 15 %, предел �
 msgstr "Podgorica, Steuerzuschlag 15 %, Höchstgrenze der Rentenbeiträge 2025"
 
 #. js-lingui-explicit-id
+msgid "Постоянный договор, без детей, 12 выплат в год; региональная часть налога взята по одной условной шкале."
+msgstr "Unbefristeter Vertrag, keine Kinder, 12 Zahlungen im Jahr; für den regionalen Steueranteil gilt ein angenommener Tarif."
+
+#. js-lingui-explicit-id
 msgid "Россия"
 msgstr "Russland"
 
@@ -6552,6 +6568,18 @@ msgid "Соцстрахование вычтено из базы, GeSY не вы
 msgstr "Die Sozialversicherung wird von der Bemessungsgrundlage abgezogen, GeSY nicht; keine individuellen Freibeträge."
 
 #. js-lingui-explicit-id
+msgid "США"
+msgstr "USA"
+
+#. js-lingui-explicit-id
+msgid "Только федеральный налог и FICA, налог штата не учтён. Одинокий работник, стандартный вычет."
+msgstr "Nur Bundessteuer und FICA, ohne Steuer des Bundesstaats. Alleinstehend, Standardabzug."
+
+#. js-lingui-explicit-id
+msgid "Трудовой договор (CLT), без иждивенцев и тринадцатой зарплаты."
+msgstr "Arbeitsvertrag (CLT), ohne Unterhaltsberechtigte und ohne 13. Gehalt."
+
+#. js-lingui-explicit-id
 msgid "Турция"
 msgstr "Türkei"
 
@@ -6562,6 +6590,10 @@ msgstr "Usbekistan"
 #. js-lingui-explicit-id
 msgid "Февраль"
 msgstr "Februar"
+
+#. js-lingui-explicit-id
+msgid "Франция"
+msgstr "Frankreich"
 
 #. js-lingui-explicit-id
 msgid "Черногория"
@@ -6726,6 +6758,58 @@ msgstr "Amtsblatt Montenegros 94/2024: Rentenbeitrag der Arbeitnehmer 10 %"
 #. js-lingui-explicit-id
 msgid "Социальный кодекс РК, ст. 249: ставка и предел обязательных пенсионных взносов"
 msgstr "Sozialgesetzbuch Kasachstans, Art. 249: Satz und Grenze der Pflichtbeiträge zur Rente"
+
+#. js-lingui-explicit-id
+msgid "BOE, Ley 35/2006: налог на доходы физических лиц (IRPF)"
+msgstr "BOE, Ley 35/2006: Einkommensteuer (IRPF)"
+
+#. js-lingui-explicit-id
+msgid "BOE, Orden PJC/297/2026: взносы в социальное страхование 2026 года"
+msgstr "BOE, Orden PJC/297/2026: Sozialversicherungsbeiträge 2026"
+
+#. js-lingui-explicit-id
+msgid "BOE, Real Decreto-ley 5/2026: вычет при низкой зарплате в 2026 году"
+msgstr "BOE, Real Decreto-ley 5/2026: Abzug bei niedrigem Lohn 2026"
+
+#. js-lingui-explicit-id
+msgid "INSS: таблица взносов работника 2026 года"
+msgstr "INSS: Tabelle der Arbeitnehmerbeiträge 2026"
+
+#. js-lingui-explicit-id
+msgid "IRS, Publication 505: ставки и стандартный вычет 2026 года"
+msgstr "IRS, Publication 505: Steuersätze und Standardabzug 2026"
+
+#. js-lingui-explicit-id
+msgid "IRS, Tax Topic 560: дополнительный взнос Medicare"
+msgstr "IRS, Tax Topic 560: zusätzlicher Medicare-Beitrag"
+
+#. js-lingui-explicit-id
+msgid "IRS, Tax Topic 751: взносы Social Security и Medicare"
+msgstr "IRS, Tax Topic 751: Beiträge zu Social Security und Medicare"
+
+#. js-lingui-explicit-id
+msgid "Planalto, Lei 15.270/2025: уменьшение налога на доходы"
+msgstr "Planalto, Lei 15.270/2025: Senkung der Einkommensteuer"
+
+#. js-lingui-explicit-id
+msgid "Receita Federal: таблицы налога на доходы 2026 года"
+msgstr "Receita Federal: Einkommensteuertabellen 2026"
+
+#. js-lingui-explicit-id
+msgid "Service-public.fr: décote и порог взимания налога"
+msgstr "Service-public.fr: Décote und Erhebungsgrenze der Steuer"
+
+#. js-lingui-explicit-id
+msgid "Service-public.fr: взносы из зарплаты в частном секторе"
+msgstr "Service-public.fr: Lohnabzüge in der Privatwirtschaft"
+
+#. js-lingui-explicit-id
+msgid "Service-public.fr: вычет 10 % профессиональных расходов"
+msgstr "Service-public.fr: 10-%-Abzug für Werbungskosten"
+
+#. js-lingui-explicit-id
+msgid "Service-public.fr: шкала налога на доходы 2026 года за 2025 год"
+msgstr "Service-public.fr: Einkommensteuertarif 2026 für die Einkünfte 2025"
 
 #. js-lingui-explicit-id
 msgid "Больше цифр"
@@ -12884,6 +12968,42 @@ msgid "Разговоры, последние сверху"
 msgstr "Chats, neueste zuerst"
 
 #. js-lingui-explicit-id
+msgid "Внесено: {count}"
+msgstr "Übernommen: {count}"
+
+#. js-lingui-explicit-id
+msgid "Внести в профиль"
+msgstr "Ins Profil übernehmen"
+
+#. js-lingui-explicit-id
+msgid "Готовлю правки профиля"
+msgstr "Profiländerungen werden vorbereitet"
+
+#. js-lingui-explicit-id
+msgid "Не внеслось"
+msgstr "Nicht übernommen"
+
+#. js-lingui-explicit-id
+msgid "Не удалось подготовить правки"
+msgstr "Änderungen konnten nicht vorbereitet werden"
+
+#. js-lingui-explicit-id
+msgid "Правка профиля"
+msgstr "Profiländerung"
+
+#. js-lingui-explicit-id
+msgid "Правки отменены"
+msgstr "Änderungen verworfen"
+
+#. js-lingui-explicit-id
+msgid "Правки профиля · {count}"
+msgstr "Profiländerungen · {count}"
+
+#. js-lingui-explicit-id
+msgid "Исправить: {text}"
+msgstr "Bearbeiten: {text}"
+
+#. js-lingui-explicit-id
 msgid "Не сейчас"
 msgstr "Jetzt nicht"
 
@@ -12982,6 +13102,34 @@ msgstr "Heute"
 #. js-lingui-explicit-id
 msgid "Сегодня, {time}"
 msgstr "Heute, {time}"
+
+#. js-lingui-explicit-id
+msgid "{group} · инструменты"
+msgstr "{group} · Tools"
+
+#. js-lingui-explicit-id
+msgid "{group} · команда"
+msgstr "{group} · Team"
+
+#. js-lingui-explicit-id
+msgid "{group} · новое место"
+msgstr "{group} · neue Stelle"
+
+#. js-lingui-explicit-id
+msgid "{group} · результаты"
+msgstr "{group} · Ergebnisse"
+
+#. js-lingui-explicit-id
+msgid "{group} · убрать"
+msgstr "{group} · entfernen"
+
+#. js-lingui-explicit-id
+msgid "Пожелания"
+msgstr "Wünsche"
+
+#. js-lingui-explicit-id
+msgid "Проекты"
+msgstr "Projekte"
 
 #. js-lingui-explicit-id
 msgid "ИИ-консультант печатает"
@@ -17636,10 +17784,6 @@ msgid "Остальное в резюме"
 msgstr "Alles Weitere in Ihrem Lebenslauf"
 
 #. js-lingui-explicit-id
-msgid "Проекты"
-msgstr "Projekte"
-
-#. js-lingui-explicit-id
 msgid "Рекомендации"
 msgstr "Empfehlungen"
 
@@ -18264,6 +18408,30 @@ msgid "Дата неизвестна"
 msgstr "Datum unbekannt"
 
 #. js-lingui-explicit-id
+msgid "{count, plural, one {# результат} few {# результата} many {# результатов} other {# результата}}"
+msgstr "{count, plural, one {# Ergebnis} other {# Ergebnisse}}"
+
+#. js-lingui-explicit-id
+msgid "{count, plural, one {убрана # запись} few {убраны # записи} many {убрано # записей} other {убрано # записи}}"
+msgstr "{count, plural, one {# Eintrag entfernt} other {# Einträge entfernt}}"
+
+#. js-lingui-explicit-id
+msgid "инструменты {text}"
+msgstr "Tools: {text}"
+
+#. js-lingui-explicit-id
+msgid "команда {team}"
+msgstr "Team: {team}"
+
+#. js-lingui-explicit-id
+msgid "новое место"
+msgstr "neue Stelle"
+
+#. js-lingui-explicit-id
+msgid "новый текст"
+msgstr "neuer Text"
+
+#. js-lingui-explicit-id
 msgid "Сколько человек было в команде в «{employer}»?"
 msgstr "Wie viele Personen waren in Ihrem Team bei {employer}?"
 
@@ -18436,8 +18604,8 @@ msgid "Не получилось переключить автоотклики."
 msgstr "Die Auto-Bewerbungen konnten nicht umgeschaltet werden."
 
 #. js-lingui-explicit-id
-msgid "Автоотклики на Max (скоро)"
-msgstr "Auto-Bewerbungen mit Max (bald)"
+msgid "Автоотклики на Max"
+msgstr "Auto-Bewerbungen mit Max"
 
 #. js-lingui-explicit-id
 msgid "Выберите хотя бы одну площадку."
@@ -24648,32 +24816,68 @@ msgid "{net} в месяц на руки, налоги и взносы — {tax}
 msgstr "{net} netto im Monat; Steuern und Abgaben {tax}."
 
 #. js-lingui-explicit-id
-msgid "Великобритания: сколько остаётся на руки"
-msgstr "Vereinigtes Königreich: Was netto bleibt"
+msgid "Берётся взнос INSS или упрощённый вычет {amount} в месяц — что выгоднее. Иждивенцы и тринадцатая зарплата не учитываются."
+msgstr "Abgezogen wird der INSS-Beitrag oder der vereinfachte Abzug von {amount} im Monat, je nachdem, was günstiger ist. Unterhaltsberechtigte und das 13. Gehalt sind nicht berücksichtigt."
+
+#. js-lingui-explicit-id
+msgid "Бразилия: сколько остаётся на руки"
+msgstr "Brasilien: Was netto bleibt"
 
 #. js-lingui-explicit-id
 msgid "Выберите страну, укажите сумму до налогов или нужную на руки. Калькулятор покажет налоги и взносы по ставкам 2026 года и зарплату на руки в месяц."
 msgstr "Wählen Sie ein Land und geben Sie das Brutto oder das gewünschte Netto ein. Der Rechner zeigt Steuern und Abgaben mit den Sätzen 2026 und das Netto pro Monat."
 
 #. js-lingui-explicit-id
+msgid "Вычет 10 % расходов и décote для одного человека. Семья и другие вычеты не считаются."
+msgstr "Der 10-%-Abzug für Werbungskosten und die Décote für Alleinstehende. Familie und andere Abzüge werden nicht berücksichtigt."
+
+#. js-lingui-explicit-id
+msgid "Государственная часть вместе с условной региональной: у каждого сообщества свои ставки. Применяются к годовому доходу после вычетов."
+msgstr "Staatlicher Anteil plus ein angenommener regionaler Anteil, da jede autonome Gemeinschaft eigene Sätze hat. Sie gelten für das Jahreseinkommen nach Abzügen."
+
+#. js-lingui-explicit-id
+msgid "Для одинокого налогоплательщика, после стандартного вычета. Налог штата не учтён."
+msgstr "Für Alleinstehende, nach dem Standardabzug. Die Steuer des Bundesstaats ist nicht enthalten."
+
+#. js-lingui-explicit-id
+msgid "До {amount} в месяц налог не удерживают: его отменяет скидка по закону 15.270/2025."
+msgstr "Bis {amount} im Monat wird keine Steuer einbehalten: Die Ermäßigung nach Gesetz 15.270/2025 hebt sie auf."
+
+#. js-lingui-explicit-id
 msgid "Из зарплаты удерживаются ещё пенсионный взнос, медстраховка, страхование по безработице и уходу. Калькулятор считает их по ставкам 2026 года для I налогового класса."
 msgstr "Außerdem werden Renten-, Kranken-, Arbeitslosen- und Pflegeversicherung abgezogen. Der Rechner nutzt die Sätze 2026 für Steuerklasse I."
+
+#. js-lingui-explicit-id
+msgid "Испания: сколько остаётся на руки"
+msgstr "Spanien: Was netto bleibt"
 
 #. js-lingui-explicit-id
 msgid "Как рассчитать зарплату на руки после вычета налогов?"
 msgstr "Wie berechnet man das Netto nach Steuern?"
 
 #. js-lingui-explicit-id
-msgid "Кроме налога на доходы удерживается National Insurance: 8 % с дохода от £12 570 до £50 270 в год и 2 % сверх этого."
-msgstr "Neben der Einkommensteuer wird National Insurance abgezogen: 8 % auf das Jahreseinkommen von 12.570 £ bis 50.270 £ und 2 % darüber."
+msgid "Кроме IRPF из зарплаты удерживают взносы в социальное страхование: 6,5 % при постоянном договоре с суммы до {cap} в месяц, сверх неё — небольшой взнос солидарности."
+msgstr "Neben der IRPF werden Sozialbeiträge vom Lohn einbehalten: 6,5 % bei unbefristetem Vertrag auf bis zu {cap} im Monat, darüber ein kleiner Solidaritätsbeitrag."
+
+#. js-lingui-explicit-id
+msgid "Кроме IRRF удерживают взнос INSS по ступеням от 7,5 % до 14 %, но не больше чем с {cap} в месяц."
+msgstr "Neben der IRRF wird der INSS-Beitrag in Stufen von 7,5 % bis 14 % abgezogen, höchstens auf {cap} im Monat."
+
+#. js-lingui-explicit-id
+msgid "Кроме налога из зарплаты удерживают пенсионные взносы, CSG и CRDS — в сумме около пятой части зарплаты."
+msgstr "Neben der Steuer werden Rentenbeiträge, CSG und CRDS abgezogen, zusammen etwa ein Fünftel des Gehalts."
+
+#. js-lingui-explicit-id
+msgid "Кроме федерального налога удерживаются Social Security — 6,2 % с дохода до {cap} в год — и Medicare 1,45 %. Налог штата не учтён."
+msgstr "Neben der Bundessteuer werden Social Security (6,2 % bis {cap} im Jahr) und Medicare (1,45 %) einbehalten. Die Steuer des Bundesstaats ist nicht enthalten."
+
+#. js-lingui-explicit-id
+msgid "Месячная таблица IRRF. Применяется к зарплате после взноса INSS или упрощённого вычета."
+msgstr "Die monatliche IRRF-Tabelle. Angewendet auf das Gehalt nach dem INSS-Beitrag oder dem vereinfachten Abzug."
 
 #. js-lingui-explicit-id
 msgid "Откуда берутся расходы на жильё и жизнь?"
 msgstr "Woher kommen die Wohn- und Lebenshaltungskosten?"
-
-#. js-lingui-explicit-id
-msgid "Пороги для Англии, Уэльса и Северной Ирландии. С дохода выше £100 000 необлагаемый минимум уменьшается."
-msgstr "Schwellen für England, Wales und Nordirland. Ab 100.000 £ wird der Grundfreibetrag gekürzt."
 
 #. js-lingui-explicit-id
 msgid "Почему в Германии на руки меньше, чем «минус налог»?"
@@ -24684,16 +24888,36 @@ msgid "Почему на руки меньше, чем «минус налог»
 msgstr "Warum bleibt weniger als „Gehalt minus Steuer“?"
 
 #. js-lingui-explicit-id
-msgid "С {amount} дохода в год."
-msgstr "Ab {amount} Einkommen pro Jahr."
+msgid "Расходы {expenses} в год, личный минимум {minimum} и вычеты для небольших зарплат. Семейные и региональные вычеты не считаются."
+msgstr "Werbungskosten von {expenses} im Jahr, der persönliche Grundbetrag von {minimum} und die Entlastungen für niedrige Gehälter. Familien- und regionale Abzüge werden nicht berücksichtigt."
+
+#. js-lingui-explicit-id
+msgid "С {amount} дохода после вычета в год."
+msgstr "Ab {amount} Jahreseinkommen nach dem Abzug."
+
+#. js-lingui-explicit-id
+msgid "С {amount} налогооблагаемого дохода в год."
+msgstr "Ab {amount} zu versteuerndem Einkommen im Jahr."
 
 #. js-lingui-explicit-id
 msgid "С {amount} налогооблагаемого дохода в год. Он меньше зарплаты до налогов."
 msgstr "Ab {amount} zu versteuerndem Einkommen pro Jahr. Es liegt unter dem Bruttogehalt."
 
 #. js-lingui-explicit-id
-msgid "С какой суммы ставка 40 %?"
-msgstr "Ab welchem Betrag gilt der Satz von 40 %?"
+msgid "С какой зарплаты начинается налог?"
+msgstr "Ab welchem Gehalt fällt Steuer an?"
+
+#. js-lingui-explicit-id
+msgid "С какой суммы ставка 22 %?"
+msgstr "Ab welchem Betrag gilt der Satz von 22 %?"
+
+#. js-lingui-explicit-id
+msgid "С какой суммы ставка 30 %?"
+msgstr "Ab welchem Betrag gilt der Satz von 30 %?"
+
+#. js-lingui-explicit-id
+msgid "С какой суммы ставка 37 %?"
+msgstr "Ab welchem Betrag gilt der Satz von 37 %?"
 
 #. js-lingui-explicit-id
 msgid "С какой суммы ставка 42 %?"
@@ -24712,28 +24936,52 @@ msgid "Ставка применяется к годовому налогооб�
 msgstr "Der Satz gilt für das zu versteuernde Jahreseinkommen nach Abzügen, nicht für das Bruttogehalt."
 
 #. js-lingui-explicit-id
-msgid "Ставки налога на доходы в Великобритании 2026–27"
-msgstr "Einkommensteuersätze im Vereinigten Königreich 2026–27"
+msgid "Ставки для доходов 2025 года, по ним платят налог в 2026 году. Применяются после вычета 10 % расходов."
+msgstr "Sätze für die Einkünfte 2025, versteuert im Jahr 2026. Angewendet nach dem 10-%-Abzug für Werbungskosten."
+
+#. js-lingui-explicit-id
+msgid "Ставки налога на доходы в Бразилии 2026"
+msgstr "Einkommensteuersätze in Brasilien 2026"
 
 #. js-lingui-explicit-id
 msgid "Ставки налога на доходы в Германии 2026"
 msgstr "Einkommensteuersätze in Deutschland 2026"
 
 #. js-lingui-explicit-id
+msgid "Ставки налога на доходы в Испании 2026"
+msgstr "Einkommensteuersätze in Spanien 2026"
+
+#. js-lingui-explicit-id
+msgid "Ставки налога на доходы во Франции 2026"
+msgstr "Einkommensteuersätze in Frankreich 2026"
+
+#. js-lingui-explicit-id
+msgid "Ставки федерального налога на доходы в США 2026"
+msgstr "Sätze der Bundeseinkommensteuer in den USA 2026"
+
+#. js-lingui-explicit-id
 msgid "Суммы аренды, страховки и прочих расходов вы задаёте сами. Расчёт подходит для зарплаты по найму, не для самозанятых."
 msgstr "Miete, Versicherung und weitere Ausgaben geben Sie selbst ein. Die Berechnung gilt für Angestellte, nicht für Selbstständige."
 
 #. js-lingui-explicit-id
-msgid "Только необлагаемый минимум £12 570; с дохода выше £100 000 он уменьшается. Личные льготы не считаются."
-msgstr "Nur der Grundfreibetrag von 12.570 £; ab 100.000 £ Einkommen wird er gekürzt. Persönliche Vergünstigungen zählen nicht."
+msgid "США: сколько остаётся на руки"
+msgstr "USA: Was netto bleibt"
 
 #. js-lingui-explicit-id
 msgid "Только стандартные суммы I налогового класса. Личные вычеты не считаются: с ними на руки может быть больше."
 msgstr "Nur die Pauschbeträge der Steuerklasse I. Persönliche Abzüge zählen nicht: mit ihnen kann das Netto höher sein."
 
 #. js-lingui-explicit-id
+msgid "Только стандартный вычет {amount} для одинокого налогоплательщика. Другие вычеты и налоговые кредиты не считаются."
+msgstr "Nur der Standardabzug von {amount} für Alleinstehende. Andere Abzüge und Steuergutschriften werden nicht berücksichtigt."
+
+#. js-lingui-explicit-id
 msgid "Учитываются ли вычеты?"
 msgstr "Werden Abzüge berücksichtigt?"
+
+#. js-lingui-explicit-id
+msgid "Франция: сколько остаётся на руки"
+msgstr "Frankreich: Was netto bleibt"
 
 #. js-lingui-explicit-id
 msgid "Все 12 месяцев"

@@ -38,6 +38,8 @@ export interface HistoryRow {
   readonly reverted: boolean;
   readonly revertable: boolean;
   readonly reappliable: boolean;
+  /** Пакет правок (B930): что внесено, по строкам. */
+  readonly packageLines?: ProfileHistoryItem['packageLines'];
 }
 
 export interface HistoryDay {
@@ -49,8 +51,10 @@ export interface HistoryDay {
 
 export function rowOf(entry: ProfileHistoryItem): HistoryRow {
   const value = (text: string) => (entry.label === t('Город') ? placeLabel(text) : text);
+  const { packageLines } = entry;
   return {
     id: entry.id,
+    ...(packageLines ? { packageLines } : {}),
     what: entry.label,
     was: value(entry.previousText.trim()) || '—',
     now: value(entry.appliedText.trim()) || '—',

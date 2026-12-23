@@ -104,6 +104,29 @@ describe('письмо автоотклика', () => {
     expect(template.isTaken('bob', vacancy)).toBe(false);
   });
 
+  it.each([
+    ['hh', HH_URL],
+    ['linkedin', 'https://www.linkedin.com/jobs/view/42'],
+  ] as const)('%s: вакансию, на которую кандидат откликнулся сам, очередь не берёт', (platform, url) => {
+    const candidateStore = {
+      listApplications: vi.fn((): unknown[] => []),
+      findSentApplication: vi.fn((): unknown => null),
+    };
+    const fill = createAutoApplyFillPorts(
+      { log } as never,
+      { candidateStore } as never,
+      { repository: {}, hh: { attemptsFor: () => [] } } as never,
+      async () => null,
+    );
+    const own = autoApplyVacancyOf(row({ url }), ROLES, ['hh', 'linkedin'])!;
+    expect(own.platform).toBe(platform);
+    expect(fill.isTaken('alice', own)).toBe(false);
+    candidateStore.findSentApplication.mockReturnValueOnce({ id: 'a1' });
+    expect(fill.isTaken('alice', own)).toBe(true);
+    candidateStore.listApplications.mockReturnValueOnce([{ clusterId: 'c1' }]);
+    expect(fill.isTaken('alice', own)).toBe(true);
+  });
+
   it('сбой модели проход не роняет', async () => {
     const failing = ports(async () => {
       throw new Error('model down');
@@ -142,6 +165,26 @@ describe('письмо автоотклика', () => {
     const written = ports(async () => ({ text: 'Письмо', pitch: { bodySource: 'model' } }));
     expect(await written.writeLetter('alice', 'c1')).toBe('Письмо');
     expect(written.isTaken('alice', vacancy)).toBe(false);
+  });
+});
+
+describe('кому готовятся письма', () => {
+  it.each([
+    ['поручение v1.2 и Max', 'actions_on_behalf-v1.2', 'max', true],
+    ['поручения нет', null, 'max', false],
+    ['поручение прежнее', 'actions_on_behalf-v1.1', 'max', false],
+    ['тариф не Max', 'actions_on_behalf-v1.2', 'pro', false],
+  ])('%s', async (_name, version, plan, expected) => {
+    const { isAllowed } = createAutoApplyFillPorts(
+      { log: { warn: vi.fn(), info: vi.fn(), error: vi.fn() } } as never,
+      {
+        billingStore: { accountOfCandidate: async () => ({ plan }) },
+        capabilityConsentStore: { hasConsentVersion: (_id: string, _key: string, asked: string) => asked === version },
+      } as never,
+      { repository: {}, hh: {}, forms: {} } as never,
+      async () => null,
+    );
+    expect(await isAllowed('alice')).toBe(expected);
   });
 });
 

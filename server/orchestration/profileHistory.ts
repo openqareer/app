@@ -7,6 +7,7 @@ import {
   rewriteHistoryText,
 } from '../data/factRewriteConfirmation';
 import { CandidateStoreConflictError } from '../data/store/errors';
+import type { ProfilePackageWrittenLine } from '../../shared/profilePackage';
 import { PROFILE_PACKAGE_COMMAND_PREFIX } from '../data/profilePackageMethods';
 import type {
   FactTrustState,
@@ -63,6 +64,8 @@ export interface ProfileHistoryItem {
   readonly appliedText: string;
   /** Changed bullets, shown collapsed behind «Показать изменения». */
   readonly details?: readonly string[];
+  /** Строки внесённого пакета правок (B930). */
+  readonly packageLines?: readonly ProfilePackageWrittenLine[];
   readonly createdAt: string;
   readonly revertedAt: string | null;
   /** Только у статуса, дохода и фото: можно ли сейчас отменить из «Истории». */
@@ -181,13 +184,14 @@ const isPackage = (entry: ProfileChangeEntry): boolean =>
 
 /** Пакет правок — одна строка: сколько внесено, сами тексты под «Показать изменения». */
 function packageHistoryText(applied: string) {
-  const details = JSON.parse(applied) as string[];
+  const packageLines = JSON.parse(applied) as ProfilePackageWrittenLine[];
   return {
     previousText: '',
     appliedText: t('{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}}', {
-      count: details.length,
+      count: packageLines.length,
     }),
-    details,
+    details: packageLines.map(({ text }) => text),
+    packageLines,
   };
 }
 

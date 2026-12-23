@@ -13,6 +13,8 @@ export interface StoryCase {
     readonly mentions?: readonly RegExp[];
     /** Ни одна строка не содержит этого. */
     readonly never?: readonly RegExp[];
+    /** Условия чужой вакансии — не пожелания кандидата. */
+    readonly noWishes?: boolean;
     readonly language?: 'ru' | 'en';
     readonly projectIds?: readonly string[];
     readonly newProjects?: number;

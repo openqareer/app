@@ -1,0 +1,244 @@
+/* B930: пакет правок профиля, макеты k11a–k11h. Карточка, кнопки и строка итога — прежние .ec, .btn, .res-row. */
+@layer b640.sections {
+  .b640 .panel-col .chat {
+    --pk-edge: var(--career-space-4);
+  }
+  .b640 .panel-col .chat .ec.pk {
+    flex: none;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    background: var(--career-bg);
+  }
+  .b640 .pk[tabindex]:focus:not(:focus-visible),
+  .b640 .pk-done:focus:not(:focus-visible) {
+    outline: none;
+  }
+  .b640 .pk .pk-head {
+    padding: var(--career-space-4) var(--career-space-4) var(--career-space-2);
+    color: var(--career-text);
+    font-size: var(--career-text-sm);
+  }
+  .b640 .pk-sec {
+    display: grid;
+    gap: var(--career-space-1);
+    padding: var(--career-space-2) var(--career-space-2) var(--career-space-3)
+      var(--career-space-4);
+  }
+  .b640 .pk-sec + .pk-sec {
+    border-block-start: var(--career-border-width) solid var(--career-line);
+  }
+  .b640 .pk-h {
+    margin: 0;
+    padding-block: var(--career-space-1);
+    color: var(--career-text-dim);
+    font-size: var(--career-text-xs);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .b640 .pk-list {
+    display: grid;
+    gap: var(--career-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .b640 .pk-i {
+    display: grid;
+    grid-template-columns: var(--career-space-5) minmax(0, 1fr) var(--career-target-min);
+    column-gap: var(--career-space-3);
+    align-items: start;
+  }
+  .b640 .pk-i > input {
+    inline-size: var(--career-space-5);
+    block-size: var(--career-space-5);
+    margin: 12px 0 0;
+    accent-color: var(--career-accent);
+  }
+  .b640 .pk-t {
+    padding-block: 11px;
+    font-size: var(--career-text-sm);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .b640 .pk-t b {
+    display: block;
+    font-weight: 600;
+  }
+  .b640 .pk-when {
+    display: block;
+    color: var(--career-text-soft);
+    font-size: var(--career-text-xs);
+  }
+  .b640 .pk-i.is-off .pk-t {
+    color: var(--career-text-dim);
+    text-decoration: line-through;
+  }
+  .b640 .pk-i .icon-btn {
+    grid-column: 3;
+    grid-row: 1;
+    margin: 0;
+    color: var(--career-text-dim);
+  }
+  .b640 .pk-was {
+    grid-column: 2 / -1;
+    margin-block-start: calc(var(--career-space-2) * -1);
+  }
+  .b640 .pk-was > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--career-space-1);
+    min-block-size: var(--career-target-min);
+    color: var(--career-text-soft);
+    font-size: var(--career-text-xs);
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+  }
+  .b640 .pk-was > summary::-webkit-details-marker {
+    display: none;
+  }
+  .b640 .pk-was > summary .ico {
+    inline-size: var(--career-icon-sm);
+    block-size: var(--career-icon-sm);
+  }
+  .b640 .pk-was[open] > summary .ico {
+    transform: rotate(180deg);
+  }
+  .b640 .pk-was > p {
+    margin: 0 0 var(--career-space-2);
+    color: var(--career-text-soft);
+    font-size: var(--career-text-sm);
+    text-decoration: line-through;
+    white-space: pre-line;
+  }
+  .b640 .pk-skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--career-space-1) * 3) var(--career-space-2);
+    margin: 0;
+    padding: 6px 0;
+    list-style: none;
+  }
+  .b640 .pk-skills .chip {
+    position: relative;
+    text-align: start;
+  }
+  /* Цель нажатия 44 px при высоте чипа 36. */
+  .b640 .pk-skills .chip::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+  }
+  /* Исключённый навык: пунктир и зачёркивание, а не только цвет. */
+  .b640 .pk-skills .chip[aria-pressed='false'] {
+    border-style: dashed;
+    color: var(--career-text-dim);
+    text-decoration: line-through;
+  }
+  .b640 .pk-edit {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: var(--career-space-2);
+    padding: var(--career-space-2) var(--career-space-2) var(--career-space-3) 0;
+    scroll-margin-block: var(--career-space-10) 96px;
+  }
+  .b640 .pk-edit textarea {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: 96px;
+    padding: var(--career-space-3);
+    border: var(--career-border-width) solid var(--career-accent);
+    border-radius: var(--career-radius-ctl);
+    background: var(--career-bg);
+    color: var(--career-text);
+    font: inherit;
+    font-size: var(--career-text-sm);
+    line-height: 1.5;
+    field-sizing: content;
+    max-block-size: 40vh;
+    resize: vertical;
+  }
+  .b640 .panel-col .chat .pk .pk-edit .msg-acts > .btn.btn {
+    block-size: var(--career-target-min);
+    padding-inline: var(--career-space-3);
+  }
+  .b640 .panel-col .chat .pk > .res-row {
+    margin: 0 var(--career-space-4) var(--career-space-3);
+  }
+  /* Кнопки видны, пока карточка на экране; до поля ввода остаётся просвет. */
+  .b640 .panel-col .chat .ec.pk .msg-acts.pk-acts {
+    position: sticky;
+    inset-block-end: calc(var(--pk-edge) * -1);
+    z-index: 1;
+    gap: var(--career-space-2);
+    margin: 0;
+    padding: var(--career-space-3) var(--career-space-4) var(--career-space-4);
+    border-block-start: var(--career-border-width) solid var(--career-line);
+    border-radius: 0 0 var(--career-radius-md) var(--career-radius-md);
+    background: var(--career-bg);
+  }
+  .b640 .panel-col .chat .ec.pk .msg-acts.pk-acts > .btn.btn {
+    block-size: var(--career-target-min);
+    padding-inline: var(--career-space-3);
+    font-size: var(--career-text-sm);
+  }
+  .b640 .pk-bar {
+    display: block;
+    block-size: var(--career-space-3);
+    border-radius: var(--career-radius-sm);
+    background: var(--career-surface-raised);
+  }
+  .b640 .pk-bar:first-child {
+    inline-size: 32%;
+  }
+  .b640 .pk-bar:nth-child(3) {
+    inline-size: 84%;
+  }
+  .b640 .pk-bar:nth-child(4) {
+    inline-size: 92%;
+  }
+  .b640 .pk-sk {
+    display: grid;
+    gap: var(--career-space-3);
+    padding: var(--career-space-2) var(--career-space-4) var(--career-space-5);
+  }
+  .b640 .panel-col .chat > .res-row.pk-done {
+    flex: none;
+    flex-wrap: nowrap;
+    gap: var(--career-space-2);
+    min-block-size: var(--career-target-min);
+    max-block-size: none;
+    padding: 0 var(--career-space-2);
+    background: var(--career-surface);
+    color: var(--career-text);
+  }
+  .b640 .panel-col .chat > .res-row.pk-done > .res-t {
+    flex: 1 1 0;
+    overflow: visible;
+  }
+  .b640 .panel-col .chat > .res-row.pk-done > .res-act {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-block-size: var(--career-target-min);
+    margin: 0;
+    padding-inline: var(--career-space-2);
+    color: var(--career-text-soft);
+    font-size: var(--career-text-xs);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  @media (max-width: 767px) {
+    .b640 .panel-col .chat {
+      --pk-edge: var(--career-space-6);
+    }
+    /* Пакет на телефоне: лист почти во весь экран, иначе видна одна строка. */
+    div.b640[data-dialog]:not([data-half]) .panel-col.panel-col:has(.pk[data-pack='many']) {
+      inset-block-start: 48px;
+      block-size: auto;
+      max-block-size: none;
+    }
+  }
+}
