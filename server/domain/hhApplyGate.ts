@@ -24,15 +24,20 @@ export type HhApplyRefusal =
   | 'hh_daily_limit_reached'
   | 'hh_cooldown';
 
-/** После проверки «вы не робот» или неподтверждённого отклика площадка получает паузу. */
+/**
+ * После проверки «вы не робот» или неподтверждённого отклика рукой площадка получает паузу. Неясный
+ * автоотклик ждёт проверки сам и других откликов не держит.
+ */
 export const HH_COOLDOWN_MS = 60 * 60 * 1000;
-const COOLDOWN_FAILURES: ReadonlySet<string> = new Set(['captcha', 'no_confirmation']);
+
+function needsRest({ id, failureCode }: HhAttemptRow): boolean {
+  return failureCode === 'captcha' || (failureCode === 'no_confirmation' && !isAutoAttempt(id));
+}
 
 function coolingDown(recent: readonly HhAttemptRow[], now: Date): boolean {
   return recent.some(
     (attempt) =>
-      attempt.failureCode !== null &&
-      COOLDOWN_FAILURES.has(attempt.failureCode) &&
+      needsRest(attempt) &&
       now.getTime() - Date.parse(attempt.finishedAt ?? attempt.startedAt) < HH_COOLDOWN_MS,
   );
 }

@@ -28,6 +28,8 @@ const MAX_JOB_ID_DIGITS: usize = 20;
 /// The whole form, every step, including LinkedIn's own pauses.
 const RUN_WAIT: Duration = Duration::from_secs(90);
 const POLL: Duration = Duration::from_millis(700);
+/// A job page that is only read: it draws in parts, and the script waits until it is steady.
+const LOOK_WAIT: Duration = Duration::from_secs(40);
 /// A person does not press «Next» the instant a step draws.
 const STEP_PAUSE: Duration = Duration::from_millis(1_500);
 const MAX_STEPS: usize = 12;
@@ -170,14 +172,22 @@ pub fn job_url(job_id: &str) -> String {
 }
 
 pub fn step_script(request: &EasyApplyRequest) -> String {
-    let act = serde_json::json!({
+    script_of(serde_json::json!({
         "fields": request.fields,
         "answers": request.answers,
         "submit": request.submit,
         "resume": request.resume,
         "watch": request.watch,
         "background": request.background,
-    });
+    }))
+}
+
+/// The script that only looks: no answers and no resume enter the page.
+pub fn look_script() -> String {
+    script_of(serde_json::json!({ "watch": true, "look": true }))
+}
+
+fn script_of(act: serde_json::Value) -> String {
     SCRIPT.replacen(ACT_MARK, &act.to_string(), 1)
 }
 
@@ -499,6 +509,22 @@ pub async fn run_easy_apply(
     let Some(_running) = Guard::take() else {
         return Ok(EasyApplyReport::failed("apply_running"));
     };
+    let window = match open_job_page(app, &request).await? {
+        Ok(window) => window,
+        Err(code) => return Ok(refused(app, &code)),
+    };
+    let script = step_script(&request);
+    let report = drive(app, &window, &request, &script).await;
+    let detail = report.failure_code.as_deref().unwrap_or(&report.outcome);
+    let _ = append_connector_diagnostic(app, "linkedin-easy-apply", "result", Some(detail));
+    Ok(report)
+}
+
+/// The vacancy in the candidate's LinkedIn window; `Err` inside — why it was not opened.
+async fn open_job_page(
+    app: &AppHandle,
+    request: &EasyApplyRequest,
+) -> Result<Result<tauri::Webview, String>, String> {
     let label = session_window_label("linkedin").ok_or("unsupported_platform")?;
     let page = SessionWindowRequest {
         platform: "linkedin".into(),
@@ -507,25 +533,25 @@ pub async fn run_easy_apply(
         session_key: None,
         background: request.background,
     };
-    if candidate_took_window(app, &request) {
-        return Ok(refused(app, "session_window_in_use"));
+    if candidate_took_window(app, request) {
+        return Ok(Err("session_window_in_use".into()));
     }
     let shown = app
         .get_webview(label)
         .and_then(|window| window.url().ok())
         .map(String::from);
-    let mut keep = keeps_page(&request, shown.as_deref());
+    let mut keep = keeps_page(request, shown.as_deref());
     // B841: after a restart there is no LinkedIn window. It opens here, under the guard,
     // so a second press cannot move it while answers are being filled.
     let proxy = crate::session_proxy(app, &page.url).await;
     if app.get_webview(label).is_none() || session_route_is_stale(app, label, proxy.as_ref()) {
         keep = false;
         tokio::time::sleep(pace_linkedin_navigation(app)).await;
-        if candidate_took_window(app, &request) {
-            return Ok(refused(app, "session_window_in_use"));
+        if candidate_took_window(app, request) {
+            return Ok(Err("session_window_in_use".into()));
         }
         if !open_session_window(app, &page, proxy).await.opened {
-            return Ok(refused(app, "session_window_not_opened"));
+            return Ok(Err("session_window_not_opened".into()));
         }
     } else if !request.background {
         show_session_window(app, "linkedin");
@@ -533,16 +559,73 @@ pub async fn run_easy_apply(
     if !keep {
         if let Err(error) = read_fresh_session_page(app, &page).await {
             if let Some(code) = page_refused(&error) {
-                return Ok(refused(app, code));
+                return Ok(Err(code.into()));
             }
         }
     }
     let window = app.get_webview(label).ok_or("session_window_missing")?;
-    let script = step_script(&request);
-    let report = drive(app, &window, &request, &script).await;
-    let detail = report.failure_code.as_deref().unwrap_or(&report.outcome);
-    let _ = append_connector_diagnostic(app, "linkedin-easy-apply", "result", Some(detail));
-    Ok(report)
+    Ok(Ok(window))
+}
+
+/// What a look at the job page says; `None` — it has not settled yet.
+fn looked(raw: &str) -> Option<String> {
+    let Ok(answer) = serde_json::from_str::<StepAnswer>(raw) else {
+        return Some("step_shape".into());
+    };
+    (!matches!(answer.code.as_str(), "waiting" | "off_page")).then_some(answer.code)
+}
+
+async fn look_until_settled(
+    app: &AppHandle,
+    window: &tauri::Webview,
+    request: &EasyApplyRequest,
+) -> String {
+    let script = look_script();
+    let deadline = tokio::time::Instant::now() + LOOK_WAIT;
+    while tokio::time::Instant::now() < deadline {
+        if candidate_took_window(app, request) {
+            return "session_window_in_use".into();
+        }
+        let at = window.url().map(|url| url.to_string()).unwrap_or_default();
+        if !is_job_page(&at, &request.job_id) {
+            return left_job_code(&at).into();
+        }
+        match eval_json(window, &script).await {
+            Ok(raw) => {
+                if let Some(code) = looked(&raw) {
+                    return code;
+                }
+            }
+            Err(error) if is_transient_eval_error(&error) => {}
+            Err(_) => return "script_error".into(),
+        }
+        tokio::time::sleep(POLL).await;
+    }
+    "look_timeout".into()
+}
+
+/// B922: opens the job off screen and only looks whether LinkedIn holds the application:
+/// `applied_before`, `not_applied` or why the page does not say. Fills and presses nothing.
+pub async fn look_for_application(app: &AppHandle, job_id: String) -> Result<String, String> {
+    let request = EasyApplyRequest {
+        job_id,
+        fields: Vec::new(),
+        answers: Vec::new(),
+        submit: false,
+        resume: None,
+        watch: true,
+        background: true,
+    };
+    validate_request(&request)?;
+    let Some(_running) = Guard::take() else {
+        return Ok("apply_running".into());
+    };
+    let seen = match open_job_page(app, &request).await? {
+        Ok(window) => look_until_settled(app, &window, &request).await,
+        Err(code) => code,
+    };
+    let _ = append_connector_diagnostic(app, "linkedin-easy-apply", "look", Some(&seen));
+    Ok(seen)
 }
 
 #[cfg(test)]
@@ -638,6 +721,20 @@ mod tests {
             Some("2026-12-16T19:58:00.000Z")
         );
         assert_eq!(watched(raw), report);
+    }
+
+    #[test]
+    fn a_look_carries_nothing_to_send_and_waits_for_a_settled_page() {
+        let script = look_script();
+        assert!(script.contains(r#"var ACT = {"look":true,"watch":true};"#));
+        assert!(!script.contains(ACT_MARK));
+        assert_eq!(looked(r#"{"code":"waiting"}"#), None);
+        assert_eq!(looked(r#"{"code":"off_page"}"#), None);
+        for code in ["applied_before", "not_applied", "signed_out", "job_closed"] {
+            let raw = format!(r#"{{"code":"{code}"}}"#);
+            assert_eq!(looked(&raw).as_deref(), Some(code));
+        }
+        assert_eq!(looked("null").as_deref(), Some("step_shape"));
     }
 
     #[test]

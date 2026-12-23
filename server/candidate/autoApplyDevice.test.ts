@@ -242,12 +242,13 @@ describe('выдача автоотклика приложению', () => {
 
     expect(harness.actions.getReceipt('alice', item.id)).toMatchObject({ status: 'attempted', failureCode: 'no_confirmation' });
     expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('attempted');
-    expect(platformStopOf(harness.actions, 'alice', 'hh')).toEqual({ code: 'no_confirmation', itemId: item.id });
-    expect((await harness.service.claim('alice', at(120))).task).toBeNull();
+    // Неясный отклик ждёт проверки, остальные идут дальше.
+    expect(platformStopOf(harness.actions, 'alice', 'hh')).toBeNull();
+    expect((await harness.service.claim('alice', at(120))).task?.vacancyId).toBe('2');
     expect(harness.service.settle('alice', item.id, { outcome: 'failed', failureCode: 'captcha' }, at(121))).toBe(false);
   });
 
-  it('Mac спал дольше срока: точный поздний исход записывается отправленным и снимает остановку', async () => {
+  it('Mac спал дольше срока: точный поздний исход записывается отправленным', async () => {
     const harness = setup();
     const item = queue(harness, { clusterId: '1' });
     queue(harness, { clusterId: '2' });
@@ -272,15 +273,12 @@ describe('выдача автоотклика приложению', () => {
     await claimDue(harness);
     const next = queue(harness, { clusterId: '2' });
     await harness.service.claim('alice', at(20));
-    resumePlatform(harness.actions, 'alice', 'hh');
-    // Час после неясного исхода hh.ru отдыхает и после «Продолжить».
-    expect((await claimDue(harness, 30)).task).toBeNull();
-    expect((await claimDue(harness, 90)).task?.taskId).toBe(next.id);
-    harness.service.settle('alice', next.id, { outcome: 'failed', failureCode: 'no_confirmation' }, at(91));
+    expect((await harness.service.claim('alice', at(40))).task?.taskId).toBe(next.id);
+    harness.service.settle('alice', next.id, { outcome: 'failed', failureCode: 'captcha' }, at(41));
 
-    expect(harness.service.settle('alice', item.id, { outcome: 'sent' }, at(92))).toBe(true);
+    expect(harness.service.settle('alice', item.id, { outcome: 'sent' }, at(42))).toBe(true);
 
-    expect(platformStopOf(harness.actions, 'alice', 'hh')).toEqual({ code: 'no_confirmation', itemId: next.id });
+    expect(platformStopOf(harness.actions, 'alice', 'hh')).toEqual({ code: 'captcha', itemId: next.id });
   });
 
   it('сбой при открытии квитанции ничего не оставляет: отклик выдаётся в следующий раз', async () => {

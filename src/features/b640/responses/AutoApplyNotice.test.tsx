@@ -7,6 +7,8 @@ import { click, mount, type Mounted } from '../kit/testDom';
 const api = vi.hoisted(() => ({ pauseCandidateAutomation: vi.fn(), resumeCandidateAutomation: vi.fn() }));
 const consentApi = vi.hoisted(() => ({ grantAccountCapabilityConsent: vi.fn() }));
 const desktop = vi.hoisted(() => ({ openHhSignIn: vi.fn(), showHhCaptcha: vi.fn() }));
+const checks = vi.hoisted(() => ({ markAutoCheckSeen: vi.fn() }));
+vi.mock('../apply/data/autoApplyApi', () => checks);
 const environment = vi.hoisted(() => ({ tauri: true }));
 const linkedin = vi.hoisted(() => ({ openEasyApplyWindow: vi.fn() }));
 vi.mock('../../automation/automationApi', () => api);
@@ -25,7 +27,7 @@ vi.mock('../shell/Link', () => ({
 
 const { AutoApplyNotice } = await import('./AutoApplyNotice');
 
-const CALM: AutoApplyState = { stop: null, waiting: null, unanswered: 0, waitingForApp: 0 };
+const CALM: AutoApplyState = { stop: null, unconfirmed: null, waiting: null, unanswered: 0, waitingForApp: 0 };
 let view: Mounted | null = null;
 const reload = vi.fn();
 const onSetup = vi.fn();
@@ -74,6 +76,18 @@ describe('B922: состояние автооткликов', () => {
     click(button('Продолжить'));
     await flush();
     expect(api.resumeCandidateAutomation).toHaveBeenCalledWith('linkedin');
+  });
+
+  it('отклик не подтвердился: строка ведёт в него и скрывается, серия не стоит', async () => {
+    checks.markAutoCheckSeen.mockResolvedValue(undefined);
+    show({ unconfirmed: { taskId: 't1', code: 'no_confirmation', platform: 'site', company: 'Ромашка', applicationId: 'card-1' } });
+    expect(text()).toContain('Ромашка: сайт работодателя не подтвердил отклик, проверьте его');
+    expect(labels()).toEqual(['Открыть отклик', 'Скрыть']);
+    click(button('Скрыть'));
+    await flush();
+    expect(checks.markAutoCheckSeen).toHaveBeenCalledWith('t1');
+    expect(api.resumeCandidateAutomation).not.toHaveBeenCalled();
+    expect(reload).toHaveBeenCalledOnce();
   });
 
   it('приложение закрыто: строка видна в браузере, а в самом приложении её нет', () => {

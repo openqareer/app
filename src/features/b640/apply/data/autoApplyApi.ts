@@ -1,5 +1,7 @@
 import {
   AUTO_APPLY_PROTOCOL,
+  type AutoApplyCheckReport,
+  type AutoApplyCheckTask,
   type AutoApplyClaim,
   type AutoApplyPlatform,
   type AutoApplyReport,
@@ -47,6 +49,32 @@ export async function mayAutoApply(taskId: string, claimId: string): Promise<boo
 
 export async function sendAutoApplyResult(taskId: string, report: AutoApplyReport): Promise<void> {
   await readDataObject<{ recorded: boolean }>(await postTask(taskId, 'result', report));
+}
+
+const postCheck = (path: string, body: unknown): Promise<Response> =>
+  apiFetch(`${BASE}/checks/${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+/** Неясный отклик, который пора проверить чтением; сервер без проверок отвечает `null`. */
+export async function claimAutoCheck(): Promise<AutoApplyCheckTask | null> {
+  try {
+    return (await readDataObject<{ check: AutoApplyCheckTask | null }>(await postCheck('claim', {}))).check;
+  } catch (error: unknown) {
+    if (isCode(error, 'route_not_found')) return null;
+    throw error;
+  }
+}
+
+export async function sendAutoCheck(taskId: string, report: AutoApplyCheckReport): Promise<void> {
+  await readDataObject<{ recorded: boolean }>(await postCheck(`${encodeURIComponent(taskId)}/result`, report));
+}
+
+/** Кандидат прочитал, что отклик не подтвердился. */
+export async function markAutoCheckSeen(taskId: string): Promise<void> {
+  await readDataObject<{ recorded: boolean }>(await postCheck(`${encodeURIComponent(taskId)}/seen`, {}));
 }
 
 const isCode = (error: unknown, code: string): boolean => error instanceof CoachApiError && error.code === code;

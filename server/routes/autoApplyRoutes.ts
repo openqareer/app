@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   AUTO_APPLY_OUTDATED,
   AUTO_APPLY_PROTOCOL,
+  AUTO_CHECK_SEEN,
   type AutoApplyPlatform,
   type AutoApplyState,
   type AutoApplyStop,
@@ -59,6 +60,13 @@ const takenSchema = z
   })
   .strict();
 const byHandSchema = z.object({ vacancyId, sent: z.boolean() }).strict();
+const checkedSchema = z
+  .object({
+    checkId: z.string().datetime(),
+    seen: z.enum(AUTO_CHECK_SEEN),
+    failureCode: z.string().regex(/^[a-z][a-z0-9_]{0,63}$/u).optional(),
+  })
+  .strict();
 const checkSchema = z.object({ claimId: z.string().datetime() }).strict();
 
 interface Who {
@@ -135,6 +143,42 @@ const settleTask = async (deps: Bound, request: FastifyRequest, reply: FastifyRe
   return { data: { recorded: true }, meta: { requestId: request.id } };
 };
 
+/** Неясный отклик, который приложение проверит чтением; письма и резюме в ответе нет. */
+const claimCheck = async (deps: Bound, request: FastifyRequest, reply: FastifyReply) => {
+  const who = await candidateOf(deps, request, reply);
+  if (!who) return reply;
+  const check = deps.autoApply.claimCheck(who.candidateId);
+  if (check) request.log.info({ taskId: check.taskId, platform: check.platform }, 'auto-apply-check-claimed');
+  return { data: { check }, meta: { requestId: request.id } };
+};
+
+const settleCheck = async (deps: Bound, request: FastifyRequest, reply: FastifyReply) => {
+  const who = await candidateOf(deps, request, reply);
+  if (!who) return reply;
+  const params = taskParams.safeParse(request.params);
+  const body = checkedSchema.safeParse(request.body);
+  if (!params.success || !body.success) {
+    return sendError(reply, request, 400, 'invalid_auto_apply_check', t('Неверный запрос.'), false);
+  }
+  const { taskId } = params.data;
+  const recorded = deps.autoApply.settleCheck(who.candidateId, taskId, body.data);
+  const { seen, failureCode } = body.data;
+  request.log.info({ taskId, seen, failureCode: failureCode ?? null, recorded }, 'auto-apply-checked');
+  return { data: { recorded }, meta: { requestId: request.id } };
+};
+
+/** Кандидат прочитал строку о неподтверждённом отклике. */
+const markSeen = async (deps: Bound, request: FastifyRequest, reply: FastifyReply) => {
+  const who = await candidateOf(deps, request, reply);
+  if (!who) return reply;
+  const params = taskParams.safeParse(request.params);
+  if (!params.success) {
+    return sendError(reply, request, 400, 'invalid_auto_apply_check', t('Неверный запрос.'), false);
+  }
+  deps.autoApply.markSeen(who.candidateId, params.data.taskId);
+  return { data: { recorded: true }, meta: { requestId: request.id } };
+};
+
 /** Кандидат отправляет форму работодателя сам: из очереди этот отклик второй раз не уйдёт. */
 const takeByHand = async (deps: Bound, request: FastifyRequest, reply: FastifyReply) => {
   const who = await candidateOf(deps, request, reply);
@@ -191,6 +235,9 @@ export function registerAutoApplyRoutes(
   app.post(`${base}/claim`, limit, withDeps(bound, claimTask));
   app.post(`${base}/taken`, limit, withDeps(bound, takeByHand));
   app.post(`${base}/taken/result`, limit, withDeps(bound, settleByHand));
+  app.post(`${base}/checks/claim`, limit, withDeps(bound, claimCheck));
+  app.post(`${base}/checks/:taskId/result`, limit, withDeps(bound, settleCheck));
+  app.post(`${base}/checks/:taskId/seen`, limit, withDeps(bound, markSeen));
   app.post(`${base}/:taskId/check`, limit, withDeps(bound, checkTask));
   app.post(`${base}/:taskId/result`, limit, withDeps(bound, settleTask));
   return (candidateId, username) =>
@@ -208,10 +255,7 @@ const STEP_CODES: ReadonlySet<string> = new Set([
 
 const step = (code: string): AutoApplyStop => ({ code, company: null, applicationId: null });
 
-/**
- * Площадка, которая стоит; остальные идут дальше. Неясный отклик виден, даже если площадку уже
- * сняли с правила: кандидату нужно его проверить.
- */
+/** Площадка, которая стоит; остальные идут дальше. Остановка на отклике видна и без площадки в правиле. */
 function platformStop({ repository, actions }: AutoApplyPorts, candidateId: string): AutoApplyStop | null {
   const chosen = repository.getSettings(candidateId).rules.platforms;
   for (const platform of PLATFORMS) {
@@ -276,6 +320,7 @@ function stateOf(ports: AutoApplyPorts, service: AutoApplyService, candidateId: 
   const autoIds = new Set(sent.flatMap(({ applicationId }) => applicationId ?? []));
   return {
     stop: stopOf(ports, candidateId),
+    unconfirmed: service.unconfirmed(candidateId, now),
     waiting: waitingOf(ports, candidateId),
     unanswered: autoIds.size === 0 ? 0 : unansweredAutoApplies(ports.applications(candidateId), autoIds),
     waitingForApp: waitingForApp(ports, candidateId, now),

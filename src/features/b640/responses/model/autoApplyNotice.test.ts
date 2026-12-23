@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AutoApplyState } from '../../../../../shared/autoApply';
 import { autoApplyNotice } from './autoApplyNotice';
 
-const CALM: AutoApplyState = { stop: null, waiting: null, unanswered: 0, waitingForApp: 0 };
+const CALM: AutoApplyState = { stop: null, unconfirmed: null, waiting: null, unanswered: 0, waitingForApp: 0 };
 const stop = (code: string, company: string | null = null): AutoApplyState => ({
   ...CALM,
   stop: { code, company, applicationId: company ? 'card-1' : null },
@@ -48,6 +48,16 @@ describe('B922: строка под «Автооткликами»', () => {
     for (const code of ['captcha', 'not_signed_in']) {
       expect(autoApplyNotice(stop(code, 'Ромашка'), true)?.text).toContain('Ромашка: отклик не подтверждён');
     }
+  });
+
+  it.each([
+    ['hh', 'no_confirmation', 'Ромашка: hh.ru не подтвердил отклик, проверьте его на hh.ru'],
+    ['linkedin', 'no_confirmation', 'Ромашка: LinkedIn не подтвердил отклик, проверьте его в LinkedIn'],
+    ['hh', 'check_not_sent', 'Ромашка: отклик не отправлен'],
+    ['linkedin', 'check_not_sent', 'Ромашка: отклик не отправлен'],
+  ] as const)('%s, %s: один отклик, остальные идут дальше', (platform, code, text) => {
+    const unconfirmed = { taskId: 't1', code, platform, company: 'Ромашка', applicationId: 'card-1' };
+    expect(autoApplyNotice({ ...CALM, unconfirmed }, true)).toEqual({ kind: 'unconfirmed', taskId: 't1', applicationId: 'card-1', text });
   });
 
   it('точно не ушёл — называет причину', () => {
@@ -115,7 +125,7 @@ describe('B922: строка под «Автооткликами»', () => {
       applicationId: 'card-2',
       text: 'Василёк: письмо ждёт вашего одобрения, всего писем: 2',
     });
-    expect(autoApplyNotice({ ...all, stop: null, waiting: null }, true)?.kind).toBe('pause_offer');
+    expect(autoApplyNotice({ ...all, stop: null, unconfirmed: null, waiting: null }, true)?.kind).toBe('pause_offer');
   });
 
   it('пауза предлагается с 30 без ответа, после «Оставить» — ещё через 30, после ответа — заново', () => {

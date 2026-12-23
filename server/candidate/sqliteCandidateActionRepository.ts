@@ -138,6 +138,20 @@ CREATE TABLE IF NOT EXISTS candidate_vacancy_sends (
   created_at TEXT NOT NULL,
   PRIMARY KEY (candidate_id, vacancy_key)
 ) STRICT;
+
+CREATE TABLE IF NOT EXISTS candidate_send_checks (
+  candidate_id TEXT NOT NULL,
+  item_id TEXT NOT NULL,
+  platform TEXT NOT NULL CHECK (platform IN ('hh', 'linkedin', 'site')),
+  posting_id TEXT,
+  state TEXT NOT NULL CHECK (state IN ('open', 'unknown', 'not_sent', 'sent')),
+  tries INTEGER NOT NULL,
+  last_at TEXT,
+  next_at TEXT NOT NULL,
+  seen_at TEXT,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (candidate_id, item_id)
+) STRICT;
 `;
 
 export class SqliteCandidateActionRepository {
@@ -546,6 +560,17 @@ export class SqliteCandidateActionRepository {
       )
       .run(executedAt, candidateId, id, failureCode);
     return Number(confirmed.changes) === 1 ? this.getReceipt(candidateId, id) : null;
+  }
+
+  /** B922: проверка показала, что неизвестного отклика на площадке нет. */
+  rejectAttemptedReceipt(candidateId: string, id: string, failureCode: string): boolean {
+    const rejected = this.database
+      .prepare(
+        `UPDATE candidate_action_receipts SET status = 'failed', failure_code = ?
+         WHERE candidate_id = ? AND id = ? AND status = 'attempted'`,
+      )
+      .run(failureCode, candidateId, id);
+    return Number(rejected.changes) === 1;
   }
 
   updateBatchStatus(batchId: string, status: 'completed' | 'partial_failure' | 'aborted'): void {

@@ -32,6 +32,8 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'application_sent_postings.posting_token':
     'отпечаток текста объявления у отклика; сама вакансия держится applications.cluster_id',
   'b640_own_vacancies.candidate_key': 'это ключ кандидата; своя вакансия хранится целиком у него',
+  'candidate_send_checks.posting_id':
+    'номер на площадке, чтобы проверить отклик; вакансию держит карточка отклика',
   'candidate_vacancy_sends.vacancy_key':
     'односторонний отпечаток для запрета повторного отклика: id не восстановить',
   'vacancy_fit_answers.vacancy_key':

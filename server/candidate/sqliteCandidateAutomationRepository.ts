@@ -612,7 +612,8 @@ export class SqliteCandidateAutomationRepository {
         this.database.exec('COMMIT');
         return null;
       }
-      const confirmed = current.status === 'attempted' && input.action === 'sent';
+      // Проверка узнала исход неизвестного отклика.
+      const confirmed = current.status === 'attempted' && input.action !== 'attempted';
       if (current.status === 'approved' || current.status === 'pending_approval' || confirmed) {
         const payload = scrubQueuePayload(current.payload);
         this.database.prepare(`UPDATE candidate_auto_apply_queue SET status = ?,
