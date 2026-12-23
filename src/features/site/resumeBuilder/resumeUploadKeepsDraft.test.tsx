@@ -3,7 +3,7 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTranslator, setTranslatorSource } from '../../../../shared/i18n/t';
-import { EMPTY_BUILDER_RESUME, type BuilderResume } from '../../../../shared/resumeBuilder/model';
+import { EMPTY_BUILDER_RESUME, EMPTY_JOB, type BuilderResume } from '../../../../shared/resumeBuilder/model';
 import { sampleBuilderResume } from '../../../../shared/resumeBuilder/samples';
 import { DICTIONARIES } from '../../i18n/dictionaries';
 import { ResumeBuilderPage } from './ResumeBuilderPage';
@@ -35,10 +35,16 @@ async function mountGerman(): Promise<HTMLDivElement> {
   return host;
 }
 
-async function upload(container: HTMLElement, resume: BuilderResume): Promise<void> {
+async function upload(
+  container: HTMLElement,
+  resume: BuilderResume,
+  partial?: boolean,
+): Promise<void> {
   // Что прочитано и годится ли оно решает `resumeFromText`; здесь проверяется страница.
-  const usable = resume.jobs.some((job) => job.company) || resume.education.some((e) => e.school);
-  vi.mocked(readResumeFile).mockResolvedValue({ resume, usable });
+  const usable =
+    !partial &&
+    (resume.jobs.some((job) => job.company) || resume.education.some((e) => e.school));
+  vi.mocked(readResumeFile).mockResolvedValue({ resume, usable, partial });
   const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
   Object.defineProperty(input, 'files', {
     configurable: true,
@@ -58,6 +64,35 @@ describe('B919: конструктор резюме на языке страни
     await upload(page, { ...EMPTY_BUILDER_RESUME, fullName: 'Julia Becker' });
     expect(readBuilderState()?.resume.jobs[0].company).toBe(draft.jobs[0].company);
     expect(page.querySelector('.sheet')?.textContent).toContain(draft.jobs[0].company);
+  });
+
+  const halfRead: BuilderResume = {
+    ...EMPTY_BUILDER_RESUME,
+    fullName: 'Julia Becker',
+    jobs: [{ ...EMPTY_JOB, bullets: ['Viele Jahre in der Buchhaltung.'] }],
+    education: [{ school: 'Universität Hamburg', degree: 'BWL', year: '2017' }],
+    skills: 'DATEV',
+  };
+
+  it('прочитанный наполовину файл без черновика заполняет форму', async () => {
+    const page = await mountGerman();
+    await upload(page, halfRead, true);
+    const saved = readBuilderState()!.resume;
+    expect(saved.jobs[0].bullets).toEqual(['Viele Jahre in der Buchhaltung.']);
+    expect(saved.education[0].school).toBe('Universität Hamburg');
+    expect(page.querySelector('.rb-notice')?.textContent).toMatch(/Berufserfahrung|Schritt/u);
+  });
+
+  it('прочитанный наполовину файл не трогает набранное, добавляет только пустое', async () => {
+    const draft = { ...sampleBuilderResume('de'), skills: '' };
+    writeBuilderState({ resume: draft, template: 'strict' });
+    const page = await mountGerman();
+    await upload(page, halfRead, true);
+    const saved = readBuilderState()!.resume;
+    expect(saved.jobs).toEqual(draft.jobs);
+    expect(saved.education).toEqual(draft.education);
+    expect(saved.fullName).toBe(draft.fullName);
+    expect(saved.skills).toBe('DATEV');
   });
 
   it('после английской страницы бумага снова A4, заголовки по языку страницы', async () => {

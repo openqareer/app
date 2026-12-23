@@ -6475,6 +6475,8 @@
 "Резюме сохранено в профиле, источник — «конструктор резюме».":["CV enregistré dans le profil, origine : générateur de CV."],\
 "Браузер не дал сохранить резюме перед регистрацией. Разрешите хранение данных сайта.":["Votre navigateur n’a pas permis d’enregistrer le CV avant l’inscription. Autorisez le stockage des données du site."],\
 "В тексте не нашлось требований. Вставьте текст вакансии целиком, с разделом «Требования».":["Aucune exigence trouvée dans le texte. Collez l’offre entière, avec la rubrique « Exigences »."],\
+"Места работы в файле разобрать не получилось, ваши оставили. Пустые поля заполнили из файла.":["Les postes du fichier n’ont pas pu être séparés, les vôtres sont conservés. Les champs vides ont été remplis à partir du fichier."],\
+"Места работы прочитаны не полностью. Поправьте их на этом шаге, строки из файла на месте.":["Les postes n’ont été lus qu’en partie. Corrigez-les à cette étape : les lignes du fichier sont là."],\
 "Опыт и учёбу в файле не нашли, ваш черновик на месте. Заполните шаги или загрузите другой файл.":["Aucune expérience ni formation trouvée dans le fichier : votre brouillon reste tel quel. Remplissez les étapes ou importez un autre fichier."],\
 "По этой ссылке вакансию не открыть. Вставьте текст вакансии.":["Impossible d’ouvrir l’offre avec ce lien. Collez son texte."],\
 "Проверка не удалась. Вставьте текст вакансии.":["La vérification a échoué. Collez le texte de l’offre."],\
