@@ -30,10 +30,12 @@ export function citizenshipOptions(): readonly string[] {
   return [...new Set([HOME[code], ...Object.values(HOME), 'other'])];
 }
 
-/** Куда можно переехать: на языковых страницах без России и Беларуси. */
-export function destinationCountries(): readonly CountryCode[] {
+/** Куда можно переехать: на языковых страницах без России, Беларуси и своей страны. */
+export function destinationCountries(citizenship?: string): readonly CountryCode[] {
   if (isRussianPage()) return COUNTRY_CODES;
-  return COUNTRY_CODES.filter((code) => !HIDDEN_DESTINATIONS.includes(code));
+  return COUNTRY_CODES.filter(
+    (code) => code !== citizenship && !HIDDEN_DESTINATIONS.includes(code),
+  );
 }
 
 /** Пример до ответов: гражданство языка и три страны, кроме своей. */

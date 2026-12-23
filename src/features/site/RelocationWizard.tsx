@@ -193,7 +193,7 @@ function CountriesStep({ draft, update }: StepProps) {
   return (
     <>
       <div className="rl-choices is-countries" role="group" aria-labelledby="rl-q">
-        {destinationCountries().map((code) => (
+        {destinationCountries(draft.citizenship).map((code) => (
           <Choice key={code} pressed={draft.countries.includes(code)} onClick={() => toggle(code)}>
             {countryName(code)}
           </Choice>
@@ -339,8 +339,13 @@ export function RelocationWizard({ initial, onComplete }: RelocationWizardProps)
     initial ?? { countries: [], netCurrency: 'EUR' },
   );
   const [step, setStep] = useState(initial ? RELOCATION_STEPS - 1 : 0);
+  // Выбранная страна пропадает, если человек вернулся и назвал её своим гражданством.
   const update = (patch: Partial<RelocationDraft>) =>
-    setDraft((current) => ({ ...current, ...patch }));
+    setDraft((current) => {
+      const next = { ...current, ...patch };
+      const open: readonly string[] = destinationCountries(next.citizenship);
+      return { ...next, countries: next.countries.filter((code) => open.includes(code)) };
+    });
   const last = step === RELOCATION_STEPS - 1;
   const ready = stepDone(step, draft);
   const next = () => {

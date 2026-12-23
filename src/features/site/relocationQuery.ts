@@ -45,7 +45,9 @@ export function parseRelocationQuery(search: string): RelocationAnswers | undefi
     countries.length > 0 &&
     countries.length <= RELOCATION_MAX_COUNTRIES &&
     new Set(countries).size === countries.length &&
-    countries.every((code) => (destinationCountries() as readonly string[]).includes(code));
+    countries.every((code) =>
+      (destinationCountries(citizenship) as readonly string[]).includes(code),
+    );
   if (
     !citizenship ||
     !profession ||

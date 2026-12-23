@@ -16,6 +16,7 @@ import { SITE_LANGUAGES } from '../../../shared/siteLanguages';
 import { DICTIONARIES } from '../i18n/dictionaries';
 import { RelocationPage } from './RelocationPage';
 import { citizenshipOptions, destinationCountries, relocationExample } from './relocationLanguage';
+import { parseRelocationQuery, relocationQuery } from './relocationQuery';
 
 const TRANSLATED = SITE_LANGUAGES.filter((language) => language.code !== 'ru');
 const CYRILLIC = /[а-яё]/iu;
@@ -129,6 +130,53 @@ describe('B919: страница переезда на языках сайта',
     expect(destinationCountries()).not.toContain('RU');
     expect(destinationCountries()).not.toContain('BY');
     expect(relocationExample().countries).not.toContain(home);
+  });
+
+  it.each([
+    { htmlLang: 'de', home: 'DE' },
+    { htmlLang: 'en', home: 'GB' },
+  ])('$htmlLang: своя страна не предлагается для переезда', async ({ htmlLang, home }) => {
+    await speak(htmlLang);
+    expect(destinationCountries(home)).not.toContain(home);
+    expect(destinationCountries(home)).toHaveLength(10);
+    const own = { ...relocationExample(), citizenship: home, countries: ['CY', home] };
+    expect(parseRelocationQuery(relocationQuery(own))).toBeUndefined();
+    const abroad = { ...own, countries: ['CY'] };
+    expect(parseRelocationQuery(relocationQuery(abroad))).toEqual(abroad);
+  });
+
+  it('выбранная страна пропадает, когда она оказалась своим гражданством', async () => {
+    await speak('en');
+    window.history.replaceState(null, '', '/');
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    await act(async () => root.render(<RelocationPage onNavigate={() => {}} />));
+    const button = (text: string) =>
+      [...host.querySelectorAll('.rl-wiz button')].find((item) => item.textContent === text);
+    const forward = () => click(host.querySelectorAll('.rl-wf button')[1]!);
+    const toCountries = async () => {
+      for (let step = 0; step < 5; step += 1) {
+        for (const group of host.querySelectorAll('.rl-wiz [role="group"]')) {
+          if (step > 0) await click(group.querySelector('button')!);
+        }
+        const money = host.querySelector<HTMLInputElement>('.rl-money-in input');
+        if (money) await type(money, '4000');
+        await forward();
+      }
+    };
+
+    await click(button('United Kingdom')!);
+    await toCountries();
+    await click(button('Germany')!);
+    for (let step = 0; step < 5; step += 1) await click(host.querySelector('.rl-wf button')!);
+    await click(button('Germany')!);
+    await toCountries();
+
+    expect(button('Germany')).toBeUndefined();
+    expect((host.querySelectorAll('.rl-wf button')[1] as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => root.unmount());
+    host.remove();
   });
 
   it.each(TRANSLATED)(

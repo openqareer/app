@@ -219,9 +219,11 @@ function SaveEstimate({ shareHref }: { readonly shareHref: string }) {
 
 function CountryPicker({
   countries,
+  citizenship,
   onChange,
 }: {
   readonly countries: readonly string[];
+  readonly citizenship: string;
   readonly onChange: (countries: readonly string[]) => void;
 }) {
   const full = countries.length >= RELOCATION_MAX_COUNTRIES;
@@ -250,7 +252,7 @@ function CountryPicker({
           onChange={(event) => event.target.value && onChange([...countries, event.target.value])}
         >
           <option value="">{t('+ Добавить страну')}</option>
-          {destinationCountries()
+          {destinationCountries(citizenship)
             .filter((code) => !countries.includes(code))
             .map((code) => (
               <option key={code} value={code}>
@@ -300,7 +302,11 @@ export function RelocationResults({
             {t('Предварительная оценка по 6 ответам')}
           </span>
         </div>
-        <CountryPicker countries={answers.countries} onChange={onCountriesChange} />
+        <CountryPicker
+          countries={answers.countries}
+          citizenship={answers.citizenship}
+          onChange={onCountriesChange}
+        />
         <p className="rl-sum">{t('Ответы: {summary}.', { summary: answersSummary(answers) })}</p>
         <div className="rl-rc">
           {cards.map((card, index) => (
