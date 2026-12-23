@@ -5,6 +5,7 @@ import type {
   ResumeSkillInput,
 } from './resumeDraft';
 import { skillKey } from '../orchestration/skillRevision';
+import { savedBackToFront } from './resumeSwappedPlace';
 
 /**
  * A re-import from the same platform merges into the profile instead of
@@ -67,20 +68,6 @@ function roleKeys(role: ResumeExperienceInput): string[] {
     `${norm(role.employer)}|${norm(role.startDate)}`,
     `${norm(role.employer)}|t:${norm(role.title)}`,
   ];
-}
-
-/**
- * Before B845 a «Title — Company, City» line was read back to front, so a place saved then has its
- * title as the employer. Its title holds «Company, City» (the rules alone) or the title once more
- * (the model's employer was refused). It is the same place and keeps its id and answers.
- */
-function savedBackToFront(saved: ResumeExperienceInput, role: ResumeExperienceInput): boolean {
-  const title = norm(role.title);
-  const employer = norm(role.employer);
-  if (!title || !employer || norm(saved.employer) !== title) return false;
-  const savedTitle = norm(saved.title);
-  if (savedTitle === employer || savedTitle.startsWith(`${employer},`)) return true;
-  return savedTitle === title && norm(saved.startDate) === norm(role.startDate);
 }
 
 /** An edited place stays as the candidate left it; a back-to-front pair is nobody's edit. */
