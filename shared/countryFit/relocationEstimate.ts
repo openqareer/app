@@ -266,7 +266,7 @@ function bestPath(countryCode: string, profile: MobilityCandidateProfile): Ranke
     );
   // Гражданину ЕС в стране ЕС виза не нужна, сколько бы условий визового пути ни совпало.
   const euCitizenAtHome =
-    isEuMember(data.countryCode) && profile.citizenshipCountryCodes.some(isEuMember);
+    isEuMember(data.countryCode) && (profile.citizenshipCountryCodes ?? []).some(isEuMember);
   const free = euCitizenAtHome
     ? ranked.find(({ scenario }) => scenario.id === 'simple_mobility')
     : undefined;
