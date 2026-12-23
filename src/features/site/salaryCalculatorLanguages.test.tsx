@@ -15,7 +15,12 @@ import {
 import { SITE_LANGUAGES } from '../../../shared/siteLanguages';
 import { DICTIONARIES } from '../i18n/dictionaries';
 import { SalaryCalculatorPage } from './SalaryCalculatorPage';
-import { calcHome, calcHomeFaq, calcHomeScale } from './salaryCalculatorHome';
+import {
+  calcHome,
+  calcHomeFaq,
+  calcHomeScale,
+  compareCountryFor,
+} from './salaryCalculatorHome';
 
 const TRANSLATED = SITE_LANGUAGES.filter((language) => language.code !== 'ru');
 
@@ -87,8 +92,7 @@ describe('B919: калькулятор на языках сайта', () => {
     const page = await renderIn(language.htmlLang as TranslatedLanguage);
     // Пометку читаем на том же языке, что и страница.
     await speak(language.htmlLang as TranslatedLanguage);
-    // Второй по умолчанию идёт США, а на странице США — Германия.
-    const second = calcCountry(language.code === 'en' ? 'DE' : 'US')!;
+    const second = calcCountry(compareCountryFor(calcHome(language.code)))!;
     expect(page.querySelector('.sc-compare-body')!.textContent).toContain(second.note);
   });
 
