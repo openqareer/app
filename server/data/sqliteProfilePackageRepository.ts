@@ -1,7 +1,11 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
 import type { ProfilePackageStatus } from '../../shared/profilePackage';
-import { packageContentSchema, type PackageContent } from '../domain/profilePackage';
+import {
+  packageContentSchema,
+  storedPackageContentSchema,
+  type PackageContent,
+} from '../domain/profilePackage';
 import type { PackageUndo } from '../domain/profilePackageApply';
 import type { FactTrustState } from './sqliteProfileChangeLogRepository';
 import type { SealedText } from './sealedText';
@@ -63,7 +67,17 @@ const COLUMNS =
   'id, message_id, status, content_cipher, applied_cipher, created_at, updated_at';
 const MAX_LISTED = 200;
 
+/** Где пакет не сошёлся со схемой. Тексты ошибок сюда не идут: в них бывает кусок содержимого. */
+const failureOf = (error: unknown): string => {
+  if (error instanceof z.ZodError)
+    return error.issues.map(({ code, path }) => `${code}:${path.join('.')}`).join(', ');
+  return error instanceof Error ? error.name : 'unknown';
+};
+
 export class SqliteProfilePackageRepository {
+  /** О пакете, который не читается, журнал узнаёт один раз: беседа опрашивает список постоянно. */
+  private readonly reported = new Set<string>();
+
   constructor(
     private readonly database: DatabaseSync,
     private readonly sealedText: SealedText,
@@ -79,7 +93,10 @@ export class SqliteProfilePackageRepository {
     origin: Pick<PackageContent, 'messageIds' | 'asked'>,
   ): boolean {
     const now = new Date().toISOString();
-    const known = this.byMessage(candidateId, messageId);
+    // Состояние видно и у пакета, который не читается: место реплики занято, решённое не трогаем.
+    const known = this.database
+      .prepare('SELECT id, status FROM profile_packages WHERE candidate_id = ? AND message_id = ?')
+      .get(candidateId, messageId) as { id: string; status: string } | undefined;
     if (known && known.status !== 'failed') return false;
     if (known) this.remove(candidateId, known.id);
     this.database
@@ -107,14 +124,7 @@ export class SqliteProfilePackageRepository {
     const row = this.database
       .prepare(`SELECT ${COLUMNS} FROM profile_packages WHERE candidate_id = ? AND id = ?`)
       .get(candidateId, id) as unknown as PackageRow | undefined;
-    return row ? this.map(candidateId, row) : null;
-  }
-
-  byMessage(candidateId: string, messageId: string): StoredProfilePackage | null {
-    const row = this.database
-      .prepare(`SELECT ${COLUMNS} FROM profile_packages WHERE candidate_id = ? AND message_id = ?`)
-      .get(candidateId, messageId) as unknown as PackageRow | undefined;
-    return row ? this.map(candidateId, row) : null;
+    return row ? this.read(candidateId, row) : null;
   }
 
   list(candidateId: string): StoredProfilePackage[] {
@@ -124,7 +134,7 @@ export class SqliteProfilePackageRepository {
          ORDER BY created_at DESC, rowid DESC LIMIT ${MAX_LISTED}`,
       )
       .all(candidateId) as unknown as PackageRow[];
-    return rows.map((row) => this.map(candidateId, row));
+    return rows.flatMap((row) => this.read(candidateId, row) ?? []);
   }
 
   /** Меняет пакет, только если он ещё в ожидаемом состоянии. */
@@ -178,6 +188,25 @@ export class SqliteProfilePackageRepository {
       .run(candidateId, id);
   }
 
+  /** Один нечитаемый пакет не закрывает кандидату беседу: его как будто нет, строка в базе остаётся. */
+  private read(candidateId: string, row: PackageRow): StoredProfilePackage | null {
+    try {
+      return this.map(candidateId, row);
+    } catch (error) {
+      if (!this.reported.has(row.id)) {
+        this.reported.add(row.id);
+        console.warn(
+          JSON.stringify({
+            event: 'profile-package-unreadable',
+            packageId: row.id,
+            reason: failureOf(error),
+          }),
+        );
+      }
+      return null;
+    }
+  }
+
   private map(candidateId: string, row: PackageRow): StoredProfilePackage {
     const open = (part: 'content' | 'applied', cipher: string): unknown =>
       JSON.parse(this.sealedText.open(cipher, associatedData(candidateId, row.id, part)));
@@ -185,7 +214,7 @@ export class SqliteProfilePackageRepository {
       id: row.id,
       messageId: row.message_id,
       status: row.status,
-      content: packageContentSchema.parse(open('content', row.content_cipher)),
+      content: storedPackageContentSchema.parse(open('content', row.content_cipher)),
       applied: row.applied_cipher
         ? (appliedSchema.parse(open('applied', row.applied_cipher)) as unknown as AppliedPackageRecord)
         : null,
