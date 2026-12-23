@@ -179,3 +179,19 @@ describe('landingWrite job (B649-5)', () => {
     database.close();
   });
 });
+
+describe('B927: a failure inside the thread', () => {
+  it('keeps the name and the text of the error', async () => {
+    const database = fileDatabase();
+    const workerFile = join(tempDir(), 'worker.mjs');
+    writeFileSync(
+      workerFile,
+      "import { parentPort } from 'node:worker_threads';\n" +
+        "parentPort.postMessage({ error: 'heavy read stopped', errorName: 'WalLimitError' });\n",
+    );
+    await expect(
+      runHeavyRead(database, 'landing', { nowMs: 0 }, { workerFile }),
+    ).rejects.toMatchObject({ name: 'WalLimitError', message: 'heavy read stopped' });
+    database.close();
+  });
+});
