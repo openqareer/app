@@ -72,7 +72,7 @@ export interface SliceWriteOptions {
   /** `unchanged` — записи без перезаписи (B901): сводить их заново незачем. */
   readonly onChunkWritten?: (
     changed: readonly UnifiedVacancy[],
-    unchanged: readonly UnifiedVacancy[],
+    unchanged?: readonly UnifiedVacancy[],
   ) => Promise<void> | void;
 }
 

@@ -171,7 +171,7 @@ describe('B901: неизменившаяся вакансия получает �
 
     await store.replaceSourceSliceAsync('src', [card('a', ago(0)), card('b', ago(0))], {
       onChunkWritten: (changed, unchanged) => {
-        chunks.push([changed.map((v) => v.id), unchanged.map((v) => v.id)]);
+        chunks.push([changed.map((v) => v.id), (unchanged ?? []).map((v) => v.id)]);
       },
     });
 

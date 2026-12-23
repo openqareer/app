@@ -2679,7 +2679,7 @@ export class MultiSourceVacancyEngine {
     const clustered = new Set<string>();
     const clusterChunk = async (
       chunk: readonly UnifiedVacancy[],
-      unchanged: readonly UnifiedVacancy[],
+      unchanged: readonly UnifiedVacancy[] = [],
     ) => {
       await this.clusterInBatches(store, chunk);
       for (const vacancy of [...chunk, ...unchanged]) clustered.add(vacancy.id);
