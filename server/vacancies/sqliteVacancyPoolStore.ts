@@ -7,6 +7,7 @@ import {
 import { CITY_PLACES_SCHEMA } from './cityPlacesTable';
 import { withTextSalary } from './textSalary';
 import { readCompanyCatalogRows } from './catalogCompanySearch';
+import { readTitleRows } from './catalogTitleSearch';
 import { parsePlaceRow, type PlaceCountRow } from './conditionPlaceCounts';
 import { freshnessAnchorMs, VACANCY_POOL_INDEX_FIRST_SEEN_COLUMN } from './poolLiveness';
 /** B889: сколько строк списка просматривает страница с фильтром формата и зарплаты. */
@@ -4072,11 +4073,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
    */
   private loadCatalogFacetPage(query: CatalogEntriesQuery): CatalogEntriesPage {
     const limit = Math.max(1, Math.min(Math.trunc(query.limit), 500));
-    // Таблицу создаёт запись карточки или обслуживание; до них фильтр ничего не находит.
-    const hasFacets = this.database
-      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_entry_facets'")
-      .get();
-    if (!hasFacets) return { items: [], total: 0 };
+    if (!this.hasCatalogFacets()) return { items: [], total: 0 };
     const { where, params } = facetListWhere(query);
     const statement = this.database.prepare(
       `SELECT catalog_entries.entry_key AS entryKey, catalog_entries.published_ms AS publishedMs, catalog_entries.company AS company,
@@ -4105,9 +4102,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     }
     const hasMatchNext = matched.length > limit;
     const selected = hasMatchNext ? matched.slice(0, limit) : matched;
-    const items = selected
-      .map((key) => this.getCatalogEntry(key.entryKey))
-      .filter((entry): entry is CatalogEntryRow => entry !== undefined);
+    const items = this.catalogEntriesByKeys(selected);
     // Курсор: за последним показанным, если совпадений больше; за последней просмотренной
     // строкой, если просмотр упёрся в потолок и конец списка не достигнут.
     // Компанию искали по ключам и не нашли: пустой список без «Показать ещё».
@@ -4123,7 +4118,37 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     };
   }
 
+  /** B918: список с поиском по названию; формат, зарплату и компанию проверяет то же правило. */
+  private loadCatalogTitlePage(query: CatalogEntriesQuery): CatalogEntriesPage {
+    const limit = Math.max(1, Math.min(Math.trunc(query.limit), 500));
+    if (!this.hasCatalogFacets()) return { items: [], total: 0 };
+    const company = query.company?.trim().toLowerCase() || undefined;
+    const { rows, next } = readTitleRows(this.database, query, limit, (row) =>
+      facetRowMatches(row, query, company),
+    );
+    const items = this.catalogEntriesByKeys(rows);
+    return { items, total: items.length, ...(next ? { nextCursor: next } : {}) };
+  }
+
+  private hasCatalogFacets(): boolean {
+    // Таблицу создаёт запись карточки или обслуживание; до них фильтр ничего не находит.
+    return Boolean(
+      this.database
+        .prepare(
+          "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_entry_facets'",
+        )
+        .get(),
+    );
+  }
+
+  private catalogEntriesByKeys(keys: readonly { entryKey: string }[]): CatalogEntryRow[] {
+    return keys
+      .map((key) => this.getCatalogEntry(key.entryKey))
+      .filter((entry): entry is CatalogEntryRow => entry !== undefined);
+  }
+
   loadCatalogEntriesPage(query: CatalogEntriesQuery): CatalogEntriesPage {
+    if (query.title) return this.loadCatalogTitlePage(query);
     if (query.format || query.salaryFrom !== undefined || query.company) {
       return this.loadCatalogFacetPage(query);
     }
