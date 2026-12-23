@@ -15,9 +15,8 @@ import {
   type LandingStats,
 } from '../../../shared/landingStats';
 import { t } from '../../../shared/i18n/t';
-import { pageSiteCode } from '../../../shared/publicSiteChrome';
 import { rich } from '../i18n/rich';
-import { pageHref } from './pageHref';
+import { isSourcePage, openPage, pageHref } from './pageHref';
 import {
   AppVersionNote,
   DESKTOP_DOWNLOAD_PATH,
@@ -96,7 +95,7 @@ function Cta({
   readonly children: React.ReactNode;
 }) {
   // На другом языке вход и кабинет берут свой язык при открытии страницы: обычная ссылка.
-  if (pageSiteCode() !== 'ru') {
+  if (!isSourcePage()) {
     return (
       <a href={pageHref(to) ?? to} className={className}>
         {children}
@@ -164,10 +163,9 @@ interface OpenMatch {
 
 const MatchDialog = React.lazy(() => import('./MatchDialog'));
 
-/** Каталог на другом языке — серверная страница; пока его нет, вошедшего ждёт кабинет. */
-function openJob(href: string, onNavigate: Navigate) {
-  if (pageSiteCode() === 'ru') onNavigate(href);
-  else window.location.assign(pageHref('/vacancies') ? href : '/app');
+/** Пока каталога на языке страницы нет, вместо карточки вакансии открывается кабинет. */
+function jobTarget(href: string): string {
+  return pageHref('/vacancies') ? href : '/app';
 }
 
 /** The feed and the sign-in window it opens (B887). */
@@ -187,7 +185,7 @@ function HeroFeed({
   const openMatch = (job: LandingFeedRow, opener: HTMLElement) => {
     // A signed-in visitor needs no window: straight to the vacancy.
     if (document.documentElement.hasAttribute('data-oq-signed-in')) {
-      openJob(job.href, onNavigate);
+      openPage(jobTarget(job.href), onNavigate);
       return;
     }
     preloadAuthPages();
@@ -199,10 +197,10 @@ function HeroFeed({
       {match ? (
         <React.Suspense fallback={null}>
           <MatchDialog
-            job={match.job}
+            job={{ ...match.job, href: jobTarget(match.job.href) }}
             opener={match.opener}
             onClose={closeMatch}
-            onNavigate={onNavigate}
+            onNavigate={(path) => openPage(path, onNavigate)}
             onSessionChange={onSessionChange}
           />
         </React.Suspense>
@@ -439,7 +437,7 @@ export function LandingPage({ session, onNavigate, onSessionChange, stats }: Lan
         {t('К содержимому')}
       </a>
       {/* Разметка для поисковика описывает русскую страницу; у других языков её не было. */}
-      {pageSiteCode() === 'ru' ? (
+      {isSourcePage() ? (
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

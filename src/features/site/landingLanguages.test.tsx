@@ -68,7 +68,12 @@ describe('B874: главная на других языках — та же ст
       );
       const switcher = new Set(openSiteLanguages().map((item) => `/${item.code}`));
       const foreign = hrefs(html).filter(
-        (href) => !own.test(href) && !switcher.has(href) && href !== '/' && !href.startsWith('%%'),
+        (href) =>
+          !own.test(href) &&
+          !switcher.has(href) &&
+          href !== '/' &&
+          !href.startsWith('%%') &&
+          !href.startsWith('https://t.me/'),
       );
       expect(foreign).toEqual([]);
     });
@@ -78,6 +83,17 @@ describe('B874: главная на других языках — та же ст
         /kommt später|coming soon|próximamente|em breve|bientôt|not yet available/iu,
       );
       expect(applyPriceCurrency(`<html>${html}`, 'USD')).not.toContain('₽');
+    });
+
+    it('names in the answers only the tools this language has, each as a link', () => {
+      for (const path of ['/tools/resume', '/tools/salary-calculator', '/tools/relocation']) {
+        const ready = siteLanguage(code).translatedPaths.includes(path);
+        expect(html.includes(`href="/${code}${path}"`)).toBe(ready);
+      }
+    });
+
+    it('keeps the Telegram bot in the footer', () => {
+      expect(html).toContain('href="https://t.me/openqareer_bot"');
     });
 
     it('never leaves the tools row with one card', () => {

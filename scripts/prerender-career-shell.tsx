@@ -8,6 +8,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { AdminConsole } from '../src/features/admin/AdminConsole';
 import { ResumeBuilderPage } from '../src/features/site/resumeBuilder/ResumeBuilderPage';
+import { sitemapUrls } from './sitemapUrls';
 import {
   RESUME_BUILDER_DESCRIPTION,
   RESUME_BUILDER_PATH,
@@ -20,14 +21,15 @@ import {
   RelocationPage,
 } from '../src/features/site/RelocationPage';
 import {
-  CALC_DESCRIPTION,
-  CALC_TITLE,
+  calcDescription,
+  calcTitle,
   SalaryCalculatorPage,
 } from '../src/features/site/SalaryCalculatorPage';
 import { localizedArticleSitemapPaths } from '../shared/guides/localizedRoutes';
 import { writeLocalizedPages } from './prerender-localized';
 import { applyLocalizedOgImages } from './prerender-og-images';
 import { writeAuthShells } from './prerender-auth-shells';
+import { writeLocalizedTools } from './prerender-localized-tools';
 import { LoginPage, SignupPage } from '../src/features/site/AuthPages';
 import { LandingPage } from '../src/features/site/LandingPage';
 import { PublicHeader, PublicFooter } from '../src/features/site/PublicSiteChrome';
@@ -90,10 +92,7 @@ export function legalDocumentFileName(slug: LegalDocSlug): string {
   return `legal-${slug}.html`;
 }
 
-/**
- * A legal page is indexed on its own terms: its own title, description and
- * canonical have to be in the served HTML, not applied after hydration.
- */
+/** A legal page carries its own title, description and canonical in the served HTML. */
 function legalHead(html: string, slug: LegalDocSlug, description: string): string {
   return pageHead(html, {
     path: legalPath(slug),
@@ -203,11 +202,6 @@ export function buildSitemap(): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
 }
 
-/** Адреса из готовой карты сайта — вход для сторожа политики адресов. */
-export function sitemapUrls(sitemap: string): readonly string[] {
-  return Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/gu), (match) => match[1] as string);
-}
-
 /**
  * B209 — правило владельца «только естественный английский URL, транслит
  * запрещён» держит сборка. Нарушение роняет её здесь, а не всплывает через
@@ -220,7 +214,7 @@ export function assertSitemapUrlPolicy(urls: readonly string[]): void {
   }
 }
 
-const EMPTY_ROOT = '<div id="root"></div>';
+export const EMPTY_ROOT = '<div id="root"></div>';
 
 /** Served with status 404 for addresses no surface owns (B535). */
 export const NOT_FOUND_DOCUMENT = 'not-found.html';
@@ -382,8 +376,8 @@ async function writeSalaryCalculatorPage(
     withPageStyles(
       pageHead(html, {
         path: '/tools/salary-calculator',
-        title: CALC_TITLE,
-        description: CALC_DESCRIPTION,
+        title: calcTitle(),
+        description: calcDescription(),
       }),
       styles,
     ),
@@ -663,11 +657,11 @@ export function landingBlocksStylesheet(manifest: Manifest | undefined): string 
 }
 
 /** A page chunk's stylesheet plus the preloads of its modules (B574). */
-function pageAssets(manifest: Manifest | undefined, name: string): string {
+export function pageAssets(manifest: Manifest | undefined, name: string): string {
   return pageStylesheets(manifest, name) + pageModuleHints(manifest, [name]);
 }
 
-function withPageStyles(html: string, styles: string): string {
+export function withPageStyles(html: string, styles: string): string {
   return styles ? html.replace('</head>', `${styles}</head>`) : html;
 }
 
@@ -777,7 +771,7 @@ const OG_BY_FILE: Readonly<Record<string, OgImageName>> = {
 };
 
 /** Пререндер страницы, которая знает свой адрес: по нему переключатель находит пару. */
-function renderAt(path: string, element: React.ReactElement): string {
+export function renderAt(path: string, element: React.ReactElement): string {
   return renderToStaticMarkup(
     <SitePathContext.Provider value={path}>{element}</SitePathContext.Provider>,
   );
@@ -798,6 +792,8 @@ async function applyRussianAlternates(indexPath: string, distDirectory: string):
 
 function russianDocumentFile(path: string): string {
   if (path === '/') return 'index.html';
+  // Русский файл калькулятора назван не по адресу.
+  if (path === '/tools/salary-calculator') return 'salary-calculator.html';
   return `${path.slice(1).replace('/', '-')}.html`;
 }
 
@@ -899,6 +895,7 @@ export async function prerenderShells(
     homeStyles: landingBlocksStylesheet(manifest) + pageModuleHints(manifest, LANDING_CHUNKS),
     articleStyles: `<link rel="stylesheet" href="${await writeServerPageStyles(distDirectory)}">`,
   });
+  await writeLocalizedTools(html, distDirectory, manifest);
   await writeAuthPages(html, distDirectory, manifest ? authResourceHints(manifest) : '');
   await applyLocalizedOgImages(distDirectory);
   if (manifest) await linkSwitcherStyles(distDirectory, manifest);

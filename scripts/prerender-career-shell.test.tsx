@@ -16,8 +16,8 @@ import {
   pageModuleHints,
   pageStylesheets,
   prerenderShells,
-  sitemapUrls,
 } from './prerender-career-shell';
+import { sitemapUrls } from './sitemapUrls';
 
 const authManifest = {
   'index.html': {
