@@ -223,7 +223,7 @@ function Settled({ item, act }: { readonly item: ProfilePackageView; readonly ac
         </span>
         {applied ? (
           <Link className="res-act" to={buildNodePath('s01')}>
-            {t('В профиль')}
+            {t({ id: 'consultant.package.toProfile', message: 'В профиль' })}
           </Link>
         ) : null}
         <button

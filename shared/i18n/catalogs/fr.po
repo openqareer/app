@@ -12908,6 +12908,10 @@ msgid "Разговоры, последние сверху"
 msgstr "Conversations, les plus récentes en premier"
 
 #. js-lingui-explicit-id
+msgid "consultant.package.toProfile"
+msgstr "Voir le profil"
+
+#. js-lingui-explicit-id
 msgid "Внесено: {count}"
 msgstr "Ajouts : {count}"
 

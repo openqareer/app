@@ -3224,6 +3224,7 @@
 "Разговоров пока нет":["No chats yet"],\
 "Разговоры не загрузились":["The chats didn’t load"],\
 "Разговоры, последние сверху":["Chats, newest first"],\
+"consultant.package.toProfile":["View profile"],\
 "Внесено: {count}":["Added: ",["count"]],\
 "Внести в профиль":["Add to profile"],\
 "Готовлю правки профиля":["Preparing profile edits"],\

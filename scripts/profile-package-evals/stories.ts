@@ -13,6 +13,10 @@ export interface StoryCase {
     readonly mentions?: readonly RegExp[];
     /** Ни одна строка не содержит этого. */
     readonly never?: readonly RegExp[];
+    /** Нет в результатах, проектах и «О себе»; навыком это быть может. */
+    readonly neverDone?: readonly RegExp[];
+    /** Кандидат просит новый раздел «О себе»: он встаёт целиком и не длиннее. */
+    readonly aboutSentences?: number;
     /** Условия чужой вакансии — не пожелания кандидата. */
     readonly noWishes?: boolean;
     readonly language?: 'ru' | 'en';

@@ -3224,6 +3224,7 @@
 "Разговоров пока нет":["Aucune conversation pour l’instant"],\
 "Разговоры не загрузились":["Les conversations n’ont pas pu être chargées"],\
 "Разговоры, последние сверху":["Conversations, les plus récentes en premier"],\
+"consultant.package.toProfile":["Voir le profil"],\
 "Внесено: {count}":["Ajouts : ",["count"]],\
 "Внести в профиль":["Ajouter au profil"],\
 "Готовлю правки профиля":["Préparation des modifications du profil"],\
