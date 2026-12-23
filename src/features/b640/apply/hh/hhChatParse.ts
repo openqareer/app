@@ -115,13 +115,26 @@ function topicChat(item: unknown): HhNegotiationChat | null {
   };
 }
 
-/** Чаты откликов из страницы `/applicant/negotiations`. */
-export function negotiationChats(body: string): readonly HhNegotiationChat[] {
+/** Отклики страницы `/applicant/negotiations`; `null` — это не список откликов. */
+function topicList(body: string): readonly unknown[] | null {
   for (const block of jsonBlocks(body)) {
     const list = record(record(block)?.applicantNegotiations)?.topicList;
-    if (Array.isArray(list)) return list.flatMap((item) => topicChat(item) ?? []);
+    if (Array.isArray(list)) return list;
   }
-  return [];
+  return null;
+}
+
+/** Чаты откликов из страницы `/applicant/negotiations`. */
+export function negotiationChats(body: string): readonly HhNegotiationChat[] {
+  return (topicList(body) ?? []).flatMap((item) => topicChat(item) ?? []);
+}
+
+/** B922: вакансии из списка откликов; `null` — список не прочитан, и «отклика нет» по нему не скажешь. */
+export function respondedVacancies(body: string): ReadonlySet<string> | null {
+  const list = topicList(body);
+  if (!list) return null;
+  const ids = list.flatMap((item) => idOf(record(item)?.vacancyId) ?? []);
+  return list.length > 0 && ids.length === 0 ? null : new Set(ids);
 }
 
 /** Вопросы сообщения: строки с «?»; нумерация и маркеры списка снимаются. */

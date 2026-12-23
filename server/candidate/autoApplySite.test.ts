@@ -191,6 +191,19 @@ describe('автоотклик через форму работодателя', 
     expect((await harness.claim(300, ALL)).task).toBeNull();
   });
 
+  it('сайт форму не принял: отклик не отправлен, лимит возвращён, площадка не стоит', async () => {
+    const harness = setup(ALL);
+    const item = queue(harness, 'site', '1');
+    await harness.claim(0, ALL);
+    await harness.claim(2, ALL);
+    harness.settle(item.id, { outcome: 'failed', failureCode: 'form_rejected', submitted: false }, 3);
+
+    expect(harness.actions.getReceipt('alice', item.id)?.status ?? 'none').not.toBe('attempted');
+    expect(harness.refunded).toEqual([item.id]);
+    expect(platformStopOf(harness.actions, 'alice', 'site')).toBeNull();
+    expect((await harness.claim(300, ALL)).task).toBeNull();
+  });
+
   it('дневной лимит сайтов свой: hh.ru после него уходит', async () => {
     const harness = setup(ALL);
     const { schedulerRepository } = harness.repository;

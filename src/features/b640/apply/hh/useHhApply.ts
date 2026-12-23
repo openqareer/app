@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { CoachApiError } from '../../../coach/apiClient';
 import type { HhForm, HhFormAnswer } from '../../../../../shared/hhCandidateSession';
+import { useRepeatAnswer } from '../ats/AtsAgain';
 import { runHhApplyInSession, type HhDesktopReport } from './hhDesktop';
 import { desktopFailureCode, refusalOf, resultOf, type HhSendQuestion, type HhSendResult } from './hhSendModel';
 import { finishHhApply, startHhApply } from './hhSessionApi';
@@ -50,17 +51,25 @@ export interface HhApplyControls {
   readonly confirm: () => void;
   /** «Да» на вопрос hh.ru: отклик отправляется снова с этим ответом. */
   readonly agree: () => void;
+  /** «Не ушёл» про неподтверждённый автоотклик: отклик отправляется. */
+  readonly again: () => void;
 }
 
 /** Секунды ожидания ответа hh.ru: макет a01d показывает их рядом со строкой. */
-function useSendingClock(sending: boolean, tick: (seconds: number) => void): void {
+function useSendingClock(
+  sending: boolean,
+  setState: (update: (shown: HhApplyState) => HhApplyState) => void,
+): void {
   const started = useRef(0);
   useEffect(() => {
     if (!sending) return undefined;
     started.current = Date.now();
-    const timer = window.setInterval(() => tick(Math.round((Date.now() - started.current) / 1000)), 1000);
+    const timer = window.setInterval(() => {
+      const seconds = Math.round((Date.now() - started.current) / 1000);
+      setState((shown) => (shown.kind === 'sending' ? { kind: 'sending', seconds } : shown));
+    }, 1000);
     return () => window.clearInterval(timer);
-  }, [sending, tick]);
+  }, [sending, setState]);
 }
 
 type Agreed = ReadonlySet<HhSendQuestion>;
@@ -76,13 +85,13 @@ function recordOutcome(input: HhApplyInput, attemptId: string, report: HhDesktop
 async function sendOnce(
   input: HhApplyInput,
   resumeId: string,
-  agreed: Agreed,
+  { agreed, isRepeat }: { readonly agreed: Agreed; readonly isRepeat: boolean },
   onLateSent: () => void,
 ): Promise<HhSendResult> {
   let attemptId: string;
   let mandate: boolean | undefined;
   try {
-    ({ attemptId, consent: mandate } = await startHhApply(input.vacancyId, resumeId, input.vacancyTitle, input.cardId));
+    ({ attemptId, consent: mandate } = await startHhApply(input.vacancyId, resumeId, input.vacancyTitle, input.cardId, ...(isRepeat ? [true] : [])));
   } catch (reason: unknown) {
     const refused = refusalOf(reason instanceof CoachApiError ? reason.code : undefined);
     if (refused.kind === 'already') await input.onSent().catch(() => undefined);
@@ -137,11 +146,7 @@ function useClearVpnOutcome(setState: Dispatch<SetStateAction<HhApplyState>>): v
 export function useHhApply(input: HhApplyInput): HhApplyControls {
   const [state, setState] = useState<HhApplyState>({ kind: 'idle' });
   useClearVpnOutcome(setState);
-  const sending = state.kind === 'sending';
-  const tickRef = useRef((seconds: number) =>
-    setState((current) => (current.kind === 'sending' ? { kind: 'sending', seconds } : current)),
-  );
-  useSendingClock(sending, tickRef.current);
+  useSendingClock(state.kind === 'sending', setState);
   // Двойное нажатие до перерисовки видит прежнее состояние: попытка всё равно одна.
   const inFlight = useRef(false);
   const shownVacancy = useRef(input.vacancyId);
@@ -155,9 +160,10 @@ export function useHhApply(input: HhApplyInput): HhApplyControls {
   const agreedNow = (): Agreed => (agreed.current.scope === scope ? agreed.current.set : new Set());
   // Вопрос задан про прежнюю пару: после смены отвечать на него нечем.
   useEffect(() => {
-    setState((shown) => (shown.kind === 'question' ? { kind: 'idle' } : shown));
+    setState((shown) => (shown.kind === 'question' || shown.kind === 'unconfirmed' ? { kind: 'idle' } : shown));
   }, [scope]);
 
+  const repeat = useRepeatAnswer(input.vacancyId);
   const send = () => {
     if (!input.resumeId || inFlight.current) return;
     inFlight.current = true;
@@ -166,7 +172,8 @@ export function useHhApply(input: HhApplyInput): HhApplyControls {
       if (shownVacancy.current === input.vacancyId) setState({ kind: 'sent' });
     };
     // Отклик из окна мог отметиться раньше, чем сервер отказал в повторе: «отправлен» не затираем.
-    void sendOnce(input, input.resumeId, agreedNow(), onLateSent)
+    const answers = { agreed: agreedNow(), isRepeat: repeat.isRepeat() };
+    void sendOnce(input, input.resumeId, answers, onLateSent)
       .then((result) => setState((shown) => (shown.kind === 'sent' ? shown : result)))
       .finally(() => {
         inFlight.current = false;
@@ -180,6 +187,11 @@ export function useHhApply(input: HhApplyInput): HhApplyControls {
     cancel: () => setState({ kind: 'idle' }),
     confirm: () => {
       if (state.kind === 'confirm' || state.kind === 'mandate') send();
+    },
+    again: () => {
+      if (state.kind !== 'unconfirmed') return;
+      repeat.allow();
+      send();
     },
     agree: () => {
       if (state.kind !== 'question' || inFlight.current) return;

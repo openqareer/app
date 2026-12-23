@@ -152,6 +152,28 @@ describe('B922: отклик рукой и сам', () => {
     expect(harness.repository.getQueueItem('alice', twin.id)?.status).toBe('removed');
   });
 
+  it('неясный автоотклик под другой карточкой: рукой — только по слову кандидата', async () => {
+    const harness = setup(ALL);
+    const item = add(harness, '1', { targetUrl: 'https://www.linkedin.com/jobs/view/777' });
+    await claimAt(harness, 0);
+    harness.settle(item.id, { outcome: 'failed', failureCode: 'no_confirmation' }, 11);
+    const take = (isRepeat: boolean) =>
+      harness.service.takeByHand('alice', '2', isRepeat, at(20), {
+        platform: 'linkedin',
+        urls: ['https://www.linkedin.com/jobs/view/777'],
+      });
+    expect(take(false)).toBe('unknown');
+    expect(take(true)).toBe('taken');
+  });
+
+  it('LinkedIn рукой: заполнить форму и отправить её — одна отправка, вопроса нет', () => {
+    const { service } = setup(ALL);
+    const take = () => service.takeByHand('alice', '1', false, at(1), { platform: 'linkedin' });
+    expect([take(), take()]).toEqual(['taken', 'taken']);
+    // Форма работодателя после этого спросит: исход LinkedIn неизвестен.
+    expect(service.takeByHand('alice', '1', false, at(2))).toBe('unknown');
+  });
+
   it('приложение уже отправляет эту вакансию под другой карточкой: рукой начать нельзя', async () => {
     const harness = setup(ALL);
     const item = add(harness, '1', { targetUrl: 'https://www.linkedin.com/jobs/view/777' });

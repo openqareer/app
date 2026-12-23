@@ -52,6 +52,7 @@ async function planOf(deps: RouteDeps, candidateId: string): Promise<AutoApplyPl
       if (used >= (TARIFF_QUOTAS.max[QUOTA] ?? 0)) return false;
       return billing.consumeQuota(candidateId, QUOTA, unitKey, now).kind === 'allowed';
     },
+    charge: (unitKey) => void billing?.consumeQuota(candidateId, QUOTA, unitKey, now),
   };
 }
 

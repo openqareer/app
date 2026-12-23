@@ -12,6 +12,7 @@ import { UNKNOWN_VACANCY_TITLE, type ApplyHead } from '../model/applyModel';
 import { showHhCaptcha, showHhResponse } from './hhDesktop';
 import { HhResumeEdits } from './HhResumeEdits';
 import { HhResumeSheet } from './HhResumeSheet';
+import { AutoUnconfirmed } from '../ats/AtsAgain';
 import { useHhResumeEdits } from './useHhResumeEdits';
 import { elapsedLabel, QUESTION_TEXT, uniqueResumeTitle, type HhSendQuestion } from './hhSendModel';
 import { useHhApply, type HhApplyControls, type HhApplyInput } from './useHhApply';
@@ -195,6 +196,7 @@ function Outcome({ apply, resumes, responsePath, props, tick }: OutcomeProps) {
     );
     return <StatusLine state="err" text={t('Не отправлен · нужен вход в hh.ru')} action={signIn} className="ap-signin" />;
   }
+  if (state.kind === 'unconfirmed') return <AutoUnconfirmed host="hh.ru" onAgain={apply.again} />;
   if (state.kind === 'form') {
     return <FormNeeded answersText={props.form?.answersText ?? ''} />;
   }
@@ -357,7 +359,7 @@ function HhSend({ props, resumes }: { readonly props: HhSendStepProps; readonly 
       <Parts props={props} resumes={resumes} />
       {sent ? null : (
         <div className="actions">
-          {signingIn ? null : (
+          {signingIn || apply.state.kind === 'unconfirmed' ? null : (
             <Button variant="primary" icon="send" busy={apply.state.kind === 'sending'} disabled={!resumeId || resumes.loading || held} onClick={tick.submit}>
               {t('Отправить отклик')}
             </Button>

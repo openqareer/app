@@ -88,6 +88,9 @@ const RELEASED: ReadonlySet<string> = new Set(['apply_running', 'not_started']);
 /** Шаг кандидата, после которого уйдёт этот же отклик. */
 const BLOCKED: ReadonlySet<string> = new Set(['not_signed_in', 'captcha', 'not_english', 'hh_vpn_check']);
 
+/** Площадка ждёт шага кандидата, даже если исход самого отклика неизвестен. */
+export const needsCandidateStep = (code: string): boolean => BLOCKED.has(code);
+
 /**
  * Всё, чего мы не знаем точно, считается «могло уйти»: само не повторяется никогда. `submitted: false`
  * — приложение само видело, что до отправки не дошло.

@@ -8,6 +8,8 @@ export interface BufferedResult {
   readonly readAtMs: number;
   readonly kind: ResultKind;
   readonly error?: string;
+  /** Сколько записей чтения не было в пуле в момент чтения: по нему считается расписание. */
+  readonly newItems?: number;
   readonly vacancies: readonly UnifiedVacancy[];
 }
 

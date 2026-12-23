@@ -5,7 +5,7 @@ import { CoachApiError } from '../../../coach/apiClient';
 import type { HhAutoApplyDriver } from './hhAutoApplyPoller';
 
 const bridge = vi.hoisted(() => ({ invokeDesktopCommand: vi.fn(), isTauriEnvironment: vi.fn() }));
-const api = vi.hoisted(() => ({ claimAutoApply: vi.fn(), mayAutoApply: vi.fn(), sendAutoApplyResult: vi.fn() }));
+const api = vi.hoisted(() => ({ claimAutoApply: vi.fn(), mayAutoApply: vi.fn(), sendAutoApplyResult: vi.fn(), claimAutoCheck: vi.fn(), sendAutoCheck: vi.fn() }));
 const journal = vi.hoisted(() => ({ logConnectorDiagnostic: vi.fn() }));
 vi.mock('../../../../services/desktop/desktopBridge', () => bridge);
 vi.mock('../data/autoApplyApi', () => api);
@@ -35,6 +35,7 @@ const driver = (report: unknown = { outcome: 'sent' }, free = true) => ({
   }),
   sendLinkedin: vi.fn<HhAutoApplyDriver['sendLinkedin']>(async () => ({ outcome: 'sent' })),
   sendSite: vi.fn<HhAutoApplyDriver['sendSite']>(async () => ({ outcome: 'sent' })),
+  check: vi.fn<HhAutoApplyDriver['check']>(async () => ({ seen: 'sent' })),
 });
 
 beforeEach(() => {
@@ -45,6 +46,8 @@ beforeEach(() => {
   bridge.isTauriEnvironment.mockReturnValue(true);
   api.claimAutoApply.mockResolvedValue({ task: null, nextCheckAt: null });
   api.sendAutoApplyResult.mockResolvedValue(undefined);
+  api.claimAutoCheck.mockResolvedValue(null);
+  api.sendAutoCheck.mockResolvedValue(undefined);
 });
 afterEach(() => vi.useRealTimers());
 
@@ -59,6 +62,24 @@ describe('B922: автоотклик в окне hh.ru', () => {
     api.claimAutoApply.mockResolvedValue({ task: null, nextCheckAt: '2026-10-13T07:00:00.000Z' });
     expect(await runHhAutoApplyOnce(window)).toBe(AUTO_APPLY_IDLE_MS);
     expect(window.send).not.toHaveBeenCalled();
+  });
+
+  it('отправлять нечего — проверяет неясный отклик и ничего не отправляет', async () => {
+    const check = { taskId: 't9', platform: 'hh', postingId: '101', checkId: 'c9' };
+    api.claimAutoCheck.mockResolvedValue(check);
+    const window = driver();
+    window.check.mockResolvedValueOnce({ seen: 'not_sent' }).mockRejectedValueOnce(new Error('сбой'));
+    expect(await runHhAutoApplyOnce(window)).toBe(AUTO_APPLY_STEP_MS);
+    expect(api.sendAutoCheck).toHaveBeenLastCalledWith('t9', { seen: 'not_sent', checkId: 'c9' });
+    await runHhAutoApplyOnce(window);
+    expect(api.sendAutoCheck).toHaveBeenLastCalledWith('t9', { seen: 'unclear', failureCode: 'look_failed', checkId: 'c9' });
+    for (const send of [window.send, window.sendLinkedin, window.sendSite]) expect(send).not.toHaveBeenCalled();
+  });
+
+  it('есть что отправить — проверка ждёт', async () => {
+    api.claimAutoApply.mockResolvedValue({ task, nextCheckAt: null });
+    await runHhAutoApplyOnce(driver());
+    expect(api.claimAutoCheck).not.toHaveBeenCalled();
   });
 
   it('окно занято — задание у сервера не берём', async () => {

@@ -20,6 +20,8 @@ export interface ApplyContext {
   readonly buffer: CollectorBuffer;
   readonly ledger: CollectorLedger;
   readonly log?: Pick<CollectorLog, 'warn'>;
+  /** Отказ не по вине результата (остановка службы): попытка не считается. */
+  readonly isTransient?: () => boolean;
 }
 
 export type ApplyOutcome = 'idle' | 'applied' | 'duplicate' | 'stale' | 'busy' | 'failed';
@@ -77,7 +79,7 @@ export async function applyNext(
     try {
       outcome = await apply(context, result, handlers);
     } catch (error) {
-      if (isBusyError(error)) return 'busy';
+      if (isBusyError(error) || context.isTransient?.()) return 'busy';
       context.buffer.fail(result.seq, (error as Error).message);
       return 'failed';
     }
