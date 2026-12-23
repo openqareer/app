@@ -38,6 +38,9 @@
       q('[data-qa="captcha"],#captcha,.captcha-container') ||
       /(captcha|robot|робот|проверка)/i.test(document.title) ||
       /(подтвердите[^.]{0,80}(?:робот|человек)|captcha)/i.test(text.slice(0, 2000));
+    // B868: hh.ru answers 451 at /vpncheeck instead of any page while it sees a VPN.
+    var vpnCheck =
+      platform === 'hh' && (/^\/vpnche+ck/i.test(path) || q('[data-qa^="vpn-cheeck"]'));
     // Below 1020 px hh.ru hides the profile menu and shows one mobile menu
     // button to every visitor (B709); its initial state still says who it is.
     var hhApplicantState = function () {
@@ -110,11 +113,12 @@
         document.readyState === 'complete' ||
         (platform === 'hh' && document.readyState === 'interactive'),
       url: location.href,
-      signedInApplicant: Boolean(marker) && !login && !otp && !captcha,
+      signedInApplicant: Boolean(marker) && !login && !otp && !captcha && !vpnCheck,
       accountMarker: linkedinAccountMarker,
       login: Boolean(login),
       otp: Boolean(otp),
       captcha: Boolean(captcha),
+      vpnCheck: Boolean(vpnCheck),
     };
   } catch (_error) {
     return {
@@ -125,6 +129,7 @@
       login: false,
       otp: false,
       captcha: false,
+      vpnCheck: false,
     };
   }
 })()

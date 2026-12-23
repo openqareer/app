@@ -1,6 +1,7 @@
 import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import type { HhLoginView } from '../../connections/HhConnectModal';
+import { hhStartLabel, hhVpnText } from '../../connections/hhVpn';
 import { Dialog } from '../kit/Dialog';
 import { Icon } from '../kit/Icon';
 import { ErrorLine } from './parts';
@@ -15,7 +16,7 @@ function Notices({ view }: { readonly view: HhLoginView }) {
   const { status, step } = view;
   return (
     <>
-      {view.blocked && step === 'idle' ? <ErrorLine text={BLOCKED_TEXT} /> : null}
+      {view.blocked && step === 'idle' && view.error !== hhVpnText() ? <ErrorLine text={BLOCKED_TEXT} /> : null}
       {status ? (
         <p className={status.stuck ? 'hhx-note' : 'vh'} role="status">
           {status.text}
@@ -65,7 +66,7 @@ function SheetActions({ view }: { readonly view: HhLoginView }) {
       {view.step === 'idle' ? (
         <button className="btn is-primary hhx-open" type="button" onClick={view.onStart}>
           <Icon name="out" />
-          {view.error ? t('Подключить снова') : t('Открыть окно входа в hh.ru')}
+          {hhStartLabel(view.error)}
         </button>
       ) : null}
       {lost ? <ErrorLine text={t('Окно входа не найдено. Нажмите «Отмена» и подключитесь снова.')} /> : null}

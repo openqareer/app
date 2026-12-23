@@ -5,9 +5,12 @@ import {
   type AutoApplyPlatform,
   type AutoApplyReport,
 } from '../../shared/autoApply';
+import { HH_VPN_CHECK } from '../../shared/hhVpnCheck';
 import type { ApplicationStage } from '../../shared/applicationStage';
 import type { HhApplyOutcome } from '../../shared/hhCandidateSession';
+import { wasSent } from '../../shared/applicationSent';
 import {
+  AUTO_APPLY_STALE_MS,
   autoApplyMinimumFit,
   autoApplyRuleKey,
   contactedCompanyKeys,
@@ -15,6 +18,7 @@ import {
   type SettledOutcome,
 } from '../domain/autoApply';
 import { companyStopKey } from '../domain/candidateAutomation';
+import { vacancyKeys } from '../domain/vacancyKeys';
 import {
   LaneRest,
   createAutoApplyLanes,
@@ -28,7 +32,7 @@ import {
   type AutoApplyDevice,
   type AutoApplyNext,
 } from './candidateAutomationDispatch';
-import { ByHandRecords, type ByHandTake } from './autoApplyByHand';
+import { ByHandRecords, type ByHandPosting, type ByHandTake } from './autoApplyByHand';
 import type { SqliteCandidateActionRepository, StoredActionReceipt } from './sqliteCandidateActionRepository';
 import type {
   CandidateAutomationQueueItem,
@@ -36,8 +40,6 @@ import type {
   SqliteCandidateAutomationRepository,
 } from './sqliteCandidateAutomationRepository';
 
-/** Приложение молчит дольше — его закрыли посреди отклика: исход неизвестен, сам он не повторяется. */
-export const AUTO_APPLY_STALE_MS = 15 * 60_000;
 export const AUTO_APPLY_ABANDONED = 'no_confirmation';
 const COOLDOWN_JOURNAL_DAYS = 14;
 const COOLDOWN_JOURNAL_LIMIT = 5_000;
@@ -46,7 +48,12 @@ export interface AutoApplyCard {
   readonly id: string;
   readonly stage: ApplicationStage;
   readonly appliedAt?: string | null;
-  readonly vacancy?: { readonly company?: string } | null;
+  readonly clusterId?: string | null;
+  readonly vacancy?: {
+    readonly company?: string;
+    readonly title?: string;
+    readonly url?: string;
+  } | null;
 }
 
 /** Тариф прочитан до выдачи: списание и проверка остатка — без ожиданий. */
@@ -64,6 +71,8 @@ export interface AutoApplyPorts extends AutoApplyLanePorts {
   readonly hasMandate: (candidateId: string) => boolean;
   readonly applications: (candidateId: string) => readonly AutoApplyCard[];
   readonly alreadySent: (candidateId: string, item: CandidateAutomationQueueItem) => boolean;
+  /** Все адреса этой вакансии на площадках: по ним узнаётся её двойник под другой карточкой. */
+  readonly vacancyUrls?: (item: CandidateAutomationQueueItem) => readonly string[];
   /** Вакансия открыта и по этому адресу по-прежнему она. */
   readonly isOpenVacancy: (item: CandidateAutomationQueueItem) => boolean;
   /** Площадка держит отклик: карточка переходит в «Отправлен». */
@@ -76,7 +85,19 @@ type Lanes = Readonly<Record<AutoApplyPlatform, AutoApplyLane>>;
 interface Moment {
   readonly settings: CandidateAutomationSettings;
   readonly contacted: ReadonlySet<string>;
+  /** Вакансии карточек, по которым отклик уже отправлен. */
+  readonly sentKeys: ReadonlySet<string>;
   readonly now: Date;
+}
+
+function keysOf(ports: AutoApplyPorts, item: CandidateAutomationQueueItem): readonly string[] {
+  const { clusterId, title, company, targetUrl } = item.payload;
+  return vacancyKeys({
+    clusterId,
+    title,
+    company,
+    urls: [targetUrl, ports.siteForm?.(item), ...(ports.vacancyUrls?.(item) ?? [])],
+  });
 }
 
 /** B922: одна выдача задания приложению кандидата; тариф уже прочитан. */
@@ -106,7 +127,12 @@ class QueueDevice implements AutoApplyDevice {
     const refusal = this.refusal(candidateId) ?? (this.isOutdated ? AUTO_APPLY_OUTDATED : null);
     if (refusal) return { kind: 'hold', code: refusal };
     const settings = this.ports.repository.getSettings(candidateId);
-    const moment = { settings, contacted: this.contacted(candidateId, now), now };
+    const moment = {
+      settings,
+      contacted: this.contacted(candidateId, now),
+      sentKeys: this.sentKeys(candidateId),
+      now,
+    };
     let stopped: AutoApplyNext | null = null;
     let later: AutoApplyNext | null = null;
     for (const item of this.ports.repository.listApprovedQueue(candidateId)) {
@@ -126,7 +152,7 @@ class QueueDevice implements AutoApplyDevice {
     const lane = this.lanes[platform];
     const stop = this.laneStop(candidateId, platform, moment.now);
     if (stop) return { kind: 'hold', ...stop };
-    const check = this.isGone(candidateId, item) ? 'drop' : lane.check(candidateId, item, moment.now);
+    const check = this.isGone(candidateId, item, moment.sentKeys) ? 'drop' : lane.check(candidateId, item, moment.now);
     if (check === 'drop') {
       this.ports.repository.transitionQueueItem(candidateId, item.id, 'remove', moment.now.toISOString());
       return null;
@@ -142,12 +168,39 @@ class QueueDevice implements AutoApplyDevice {
   }
 
   /** Отклик уже ушёл, вакансия закрыта или квитанция по нему есть: второй раз не отправляется. */
-  private isGone(candidateId: string, item: CandidateAutomationQueueItem): boolean {
+  private isGone(
+    candidateId: string,
+    item: CandidateAutomationQueueItem,
+    sentKeys: ReadonlySet<string>,
+  ): boolean {
     return (
       this.ports.alreadySent(candidateId, item) ||
+      this.isTwinSent(candidateId, item, sentKeys) ||
       new ByHandRecords(this.ports.actions).earlier(candidateId, item.payload.clusterId) !== null ||
       !this.ports.isOpenVacancy(item) ||
       this.ports.actions.getReceipt(candidateId, item.id) !== null
+    );
+  }
+
+  /** Эту же вакансию под другой карточкой, адресом или площадкой уже отправляли или могли отправить. */
+  private isTwinSent(
+    candidateId: string,
+    item: CandidateAutomationQueueItem,
+    sentKeys: ReadonlySet<string>,
+  ): boolean {
+    const keys = keysOf(this.ports, item);
+    return (
+      keys.some((key) => sentKeys.has(key)) ||
+      this.ports.actions.isVacancyTaken(candidateId, item.id, keys)
+    );
+  }
+
+  private sentKeys(candidateId: string): ReadonlySet<string> {
+    const sent = this.ports.applications(candidateId).filter(wasSent);
+    return new Set(
+      sent.flatMap(({ clusterId, vacancy }) =>
+        vacancyKeys({ clusterId, ...vacancy, urls: [vacancy?.url] }),
+      ),
     );
   }
 
@@ -156,6 +209,7 @@ class QueueDevice implements AutoApplyDevice {
     return (
       this.refusal(candidateId) === null &&
       this.laneStop(candidateId, item.payload.platform, now) === null &&
+      !this.isTwinSent(candidateId, item, this.sentKeys(candidateId)) &&
       this.isCurrent(candidateId, this.ports.repository.getSettings(candidateId), item) &&
       this.ports.isOpenVacancy(item)
     );
@@ -164,6 +218,17 @@ class QueueDevice implements AutoApplyDevice {
   open(candidateId: string, item: CandidateAutomationQueueItem, now: Date): string | null {
     const lane = this.lanes[item.payload.platform];
     if (!lane.task(item, now)) return lane.noTaskCode;
+    // Запись в базе — раньше задания: с неё начинается «второй раз никогда».
+    if (
+      !this.ports.actions.reserveVacancy(
+        candidateId,
+        item.id,
+        keysOf(this.ports, item),
+        now.toISOString(),
+      )
+    ) {
+      return 'already_applied';
+    }
     if (!this.plan.spend(item.id)) return 'quota_exhausted';
     try {
       this.record(candidateId, item, lane, now);
@@ -267,7 +332,13 @@ export interface AutoApplyService {
   /** Закрывает задание, исход которого уже не придёт. */
   closeAbandoned(candidateId: string, now?: Date): void;
   /** Кандидат отправляет сам: отклик выходит из очереди. `false` — приложение уже отправляет его. */
-  takeByHand(candidateId: string, clusterId: string, isRepeat?: boolean, now?: Date): ByHandTake;
+  takeByHand(
+    candidateId: string,
+    clusterId: string,
+    isRepeat?: boolean,
+    now?: Date,
+    posting?: ByHandPosting,
+  ): ByHandTake;
   /** Исход отклика, который кандидат отправил сам. */
   settleByHand(candidateId: string, clusterId: string, isSent: boolean, now?: Date): void;
 }
@@ -352,9 +423,9 @@ function settleTask(
   const item = ports.repository.getQueueItem(candidateId, taskId);
   if (!item || !receipt) return false;
   const lane = lanes[receipt.platform];
-  // Окно hh.ru само не знает, ушёл ли отклик: там «не отправлено» решают коды. Исключение — вход:
-  // приложение увидело выход из hh.ru, не открывая вакансию.
-  const isCertain = receipt.platform !== 'hh' || failureCode === 'not_signed_in';
+  // Окно hh.ru само не знает, ушёл ли отклик: там «не отправлено» решают коды. Исключения — вход и
+  // проверка VPN: приложение увидело их до нажатия отправки.
+  const isCertain = receipt.platform !== 'hh' || failureCode === 'not_signed_in' || failureCode === HH_VPN_CHECK;
   const settled = settledOutcome(outcome, failureCode ?? null, isCertain ? submitted : undefined);
   if (settled.kind === 'delivered' && receipt.status === 'attempted') {
     return confirmLate(ports, lane, closing(), item, outcome, now);
@@ -375,6 +446,41 @@ function settleTask(
   }
   if (settled.kind === 'delivered' && item.applicationId) ports.markApplied(candidateId, item, now);
   return true;
+}
+
+interface ByHandInput {
+  readonly candidateId: string;
+  readonly clusterId: string;
+  readonly isRepeat: boolean;
+  readonly now: Date;
+  readonly posting: ByHandPosting;
+}
+
+/** Кандидат отправляет сам: вакансия закрепляется за ним до нажатия. */
+function takeByHand({ ports, closing }: ServiceContext, input: ByHandInput): ByHandTake {
+  const { candidateId, clusterId, isRepeat, now } = input;
+  const { platform, ...facts } = input.posting;
+  closing().closeAbandoned(candidateId, now);
+  const item = ports.repository.getQueueItemByCluster(candidateId, clusterId);
+  const known = item ? { title: item.payload.title, company: item.payload.company } : {};
+  const keys = vacancyKeys({
+    ...known,
+    ...facts,
+    clusterId,
+    urls: [item?.payload.targetUrl, ...(facts.urls ?? [])],
+  });
+  const since = new Date(now.getTime() - AUTO_APPLY_STALE_MS);
+  if (ports.actions.isVacancyBeingSent(candidateId, keys, since)) return 'running';
+  const byHand = new ByHandRecords(ports.actions);
+  const earlier = byHand.earlier(candidateId, clusterId);
+  if (earlier === 'sent' || item?.status === 'sent') return 'sent';
+  if (!isRepeat && (earlier || item?.status === 'attempted')) return 'unknown';
+  if (item && OPEN_ITEM.has(item.status)) {
+    ports.repository.transitionQueueItem(candidateId, item.id, 'remove', now.toISOString());
+  }
+  ports.actions.takeVacancyByHand(candidateId, keys, now.toISOString());
+  byHand.start(candidateId, clusterId, now, platform);
+  return 'taken';
 }
 
 /** B922: «взять отклик» и «вот исход» — два запроса приложения; все проверки стоят здесь, на сервере. */
@@ -409,20 +515,8 @@ export function createAutoApplyService(ports: AutoApplyPorts): AutoApplyService 
       closing().closeAbandoned(candidateId, now);
       refreshQueue(ports, candidateId, now);
     },
-    takeByHand(candidateId, clusterId, isRepeat = false, now = new Date()) {
-      closing().closeAbandoned(candidateId, now);
-      const item = ports.repository.getQueueItemByCluster(candidateId, clusterId);
-      if (item && ports.actions.getReceipt(candidateId, item.id)?.status === 'pending') return 'running';
-      const byHand = new ByHandRecords(ports.actions);
-      const earlier = byHand.earlier(candidateId, clusterId);
-      if (earlier === 'sent' || item?.status === 'sent') return 'sent';
-      if (!isRepeat && (earlier || item?.status === 'attempted')) return 'unknown';
-      if (item && OPEN_ITEM.has(item.status)) {
-        ports.repository.transitionQueueItem(candidateId, item.id, 'remove', now.toISOString());
-      }
-      byHand.start(candidateId, clusterId, now);
-      return 'taken';
-    },
+    takeByHand: (candidateId, clusterId, isRepeat = false, now = new Date(), posting = {}) =>
+      takeByHand(context, { candidateId, clusterId, isRepeat, now, posting }),
     settleByHand(candidateId, clusterId, isSent, now = new Date()) {
       new ByHandRecords(ports.actions).settle(candidateId, clusterId, isSent, now);
     },

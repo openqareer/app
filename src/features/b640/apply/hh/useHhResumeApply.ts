@@ -2,6 +2,8 @@ import { t } from '../../../../../shared/i18n/t';
 import { useCallback, useState } from 'react';
 import type { HhResumeEdit } from '../../../../../shared/hhCandidateSession';
 import { logConnectorDiagnostic } from '../../../connections/connectorSession';
+import { HH_VPN_CHECK } from '../../../../../shared/hhVpnCheck';
+import { hhVpnText, noteHhFailure } from '../../../connections/hhVpn';
 import { applyHhResumeEditInSession, type HhResumeEditInput } from './hhDesktop';
 import { pauseBetweenEdits } from './hhEditPace';
 import { desktopFailureCode } from './hhSendModel';
@@ -26,6 +28,7 @@ const FAILURE_TEXT: Readonly<Record<string, string>> = {
   hh_window_not_opened: t('Окно hh.ru не открылось. Нажмите ещё раз.'),
   hh_window_not_loaded: t('hh.ru не загрузился. Нажмите ещё раз.'),
   hh_busy: t('Окно hh.ru занято другим действием. Нажмите ещё раз через минуту.'),
+  [HH_VPN_CHECK]: hhVpnText(),
   field_locked: t('hh.ru не даёт менять этот раздел сейчас. Скопируйте текст и вставьте на hh.ru.'),
   field_invalid: t('hh.ru не принял текст. Скопируйте его и поправьте на hh.ru.'),
   other_resumes_ticked:
@@ -106,6 +109,7 @@ export function useHhResumeApply(resumeId: string): HhResumeApply {
         return true;
       } catch (reason: unknown) {
         unsettle(resumeId, input);
+        noteHhFailure(reason);
         set(edit.id, { kind: 'failed', message: failureText(desktopFailureCode(reason)), retry: true });
         return false;
       }

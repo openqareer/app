@@ -23,7 +23,7 @@ const INDEX = {
 };
 
 const VARIANTS = [
-  { name: 'русская страница', language: 'ru', script: 5, base: '/vacancies' },
+  { name: 'русская страница', language: 'ru', script: 7, base: '/vacancies' },
   { name: 'другой язык', language: 'fr', script: 6, base: '/fr/vacancies' },
 ] as const;
 
@@ -35,6 +35,8 @@ interface Network {
   /** Сервер не отвечает на HEAD или на список подсказок; `down` — список не получить вовсе. */
   readonly head?: 'hang';
   readonly index?: 'hang' | 'down';
+  /** Свой список подсказок вместо общего. */
+  readonly data?: typeof INDEX;
 }
 
 async function mount(variant: Variant, state: SearchState = {}, network: Network = {}) {
@@ -51,7 +53,7 @@ async function mount(variant: Variant, state: SearchState = {}, network: Network
     }
     if (network.index === 'hang') return never();
     if (network.index === 'down') throw new Error('offline');
-    return { json: async () => INDEX };
+    return { json: async () => network.data ?? INDEX };
   });
   const source = readFileSync(
     join(process.cwd(), `public/assets/oq-vacancy-search-${variant.script}.js`),
@@ -217,4 +219,41 @@ describe.each(VARIANTS)('поиск каталога: $name', (variant) => {
       expect(page.assign).toHaveBeenCalledWith(`${variant.base}?title=comptable`);
     },
   );
+});
+
+const RUSSIAN_NAMES: typeof INDEX = {
+  cities: [['moscow', 'Москва', 900]],
+  roles: [
+    ['product-manager', 'Менеджер продукта', 60, 'moscow'],
+    ['smm-manager', 'SMM-менеджер', 40, 'moscow'],
+    ['backend-engineer', 'Бэкенд-инженер', 30, 'moscow'],
+  ],
+};
+
+describe('русский каталог: латинские слова из адреса находят профессию (B912)', () => {
+  const mountRussian = () => mount(VARIANTS[0], {}, { data: RUSSIAN_NAMES });
+
+  it.each([
+    ['smm manager', 'SMM-менеджер', 'smm-manager'],
+    ['Product Manager', 'Менеджер продукта', 'product-manager'],
+    ['smm-менеджер', 'SMM-менеджер', 'smm-manager'],
+    ['backend engineer', 'Бэкенд-инженер', 'backend-engineer'],
+  ])('«%s»: подсказка по-русски и переход в список', async (typed, label, slug) => {
+    const page = await mountRussian();
+    page.type('role', typed);
+    await page.settle();
+    expect(page.options('role')).toEqual([expect.stringContaining(label)]);
+    page.click();
+    await page.settle();
+    expect(page.assign).toHaveBeenCalledWith(`/vacancies/moscow/${slug}`);
+  });
+
+  it('начало латинского названия при отправке — подсказки, а не поиск по словам', async () => {
+    const page = await mountRussian();
+    page.type('role', 'product man');
+    page.click();
+    await page.settle();
+    expect(page.assign).not.toHaveBeenCalled();
+    expect(page.options('role')).toEqual([expect.stringContaining('Менеджер продукта')]);
+  });
 });

@@ -76,6 +76,16 @@ describe('B922: состояние автооткликов', () => {
     expect(api.resumeCandidateAutomation).toHaveBeenCalledWith('linkedin');
   });
 
+  it('VPN у hh.ru: одна кнопка «Повторить», отклик берётся снова только по ней', async () => {
+    api.resumeCandidateAutomation.mockResolvedValue(undefined);
+    show(stopped('hh_vpn_check'));
+    expect(labels()).toEqual(['Повторить']);
+    expect(api.resumeCandidateAutomation).not.toHaveBeenCalled();
+    click(button('Повторить'));
+    await act(async () => undefined);
+    expect(api.resumeCandidateAutomation).toHaveBeenCalledOnce();
+  });
+
   it('приложение закрыто: строка видна в браузере, а в самом приложении её нет', () => {
     show({ waitingForApp: 2 });
     expect(text()).toBe('');

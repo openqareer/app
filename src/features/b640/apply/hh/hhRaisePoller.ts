@@ -1,11 +1,13 @@
 import { HH_RAISE_CLOCK, type HhRaiseOutcome } from '../../../../../shared/b640HhRaise';
+import { isHhVpnCheck } from '../../../../../shared/hhVpnCheck';
+import { noteHhFailure, noteHhRead } from '../../../connections/hhVpn';
 import { invokeDesktopCommand, isTauriEnvironment } from '../../../../services/desktop/desktopBridge';
 import { claimHhRaise, sendHhRaiseResult } from '../../platforms/hh/hhRaiseApi';
 
 /** B699: как часто настольное приложение спрашивает сервер, не пора ли поднять резюме. */
 export const HH_RAISE_POLL_MS = 5 * 60 * 1000;
 
-const OUTCOMES: readonly HhRaiseOutcome[] = ['ok', 'captcha', 'logged_out', 'foreign_page', 'too_early', 'error'];
+const OUTCOMES: readonly HhRaiseOutcome[] = ['ok', 'captcha', 'logged_out', 'foreign_page', 'too_early', 'vpn_check', 'error'];
 
 /** Шаги до страницы hh.ru команда приложения не видит: их причину пишем в тот же журнал отсюда. */
 async function logRaise(event: 'skipped' | 'failed', reason: unknown): Promise<void> {
@@ -43,9 +45,15 @@ export async function runHhRaiseOnce(): Promise<void> {
     if (report?.outcome === 'busy') return await logRaise('skipped', 'busy');
     const reported = report?.outcome as HhRaiseOutcome | undefined;
     if (reported && OUTCOMES.includes(reported)) outcome = reported;
+    if (outcome === 'ok') noteHhRead();
     if (outcome === 'too_early' && HH_RAISE_CLOCK.test(report?.availableAt ?? '')) availableAt = report?.availableAt;
   } catch (reason: unknown) {
     // Окно не открылось или сбой команды: исход «error», кандидат увидит «Повторить».
+    // Проверка VPN — свой исход (B868).
+    if (isHhVpnCheck(reason)) {
+      outcome = 'vpn_check';
+      noteHhFailure(reason);
+    }
     await logRaise('failed', reason);
   }
   await sendHhRaiseResult(task.taskId, outcome, availableAt);

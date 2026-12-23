@@ -11,6 +11,8 @@ import { DEFAULT_MINIMUM_MATCH_PERCENT, companyStopKey } from './candidateAutoma
 export const AUTO_APPLY_DEFAULT_MINIMUM_FIT = 60;
 const COMPANY_COOLDOWN_MS = 14 * 86_400_000;
 const AUTO_ATTEMPT_PREFIX = 'auto:';
+/** Приложение молчит дольше — его закрыли посреди отклика: исход неизвестен, сам он не повторяется. */
+export const AUTO_APPLY_STALE_MS = 15 * 60_000;
 
 /** Роли правила одним ключом: первое письмо каждого правила кандидат одобряет сам. */
 export function autoApplyRuleKey(roles: readonly string[]): string {
@@ -84,7 +86,7 @@ const DROPPED: ReadonlySet<string> = new Set(['already_applied', 'vacancy_closed
 /** Окно занято или площадка не открылась: тот же отклик уйдёт позже. */
 const RELEASED: ReadonlySet<string> = new Set(['apply_running', 'not_started']);
 /** Шаг кандидата, после которого уйдёт этот же отклик. */
-const BLOCKED: ReadonlySet<string> = new Set(['not_signed_in', 'captcha', 'not_english']);
+const BLOCKED: ReadonlySet<string> = new Set(['not_signed_in', 'captcha', 'not_english', 'hh_vpn_check']);
 
 /**
  * Всё, чего мы не знаем точно, считается «могло уйти»: само не повторяется никогда. `submitted: false`

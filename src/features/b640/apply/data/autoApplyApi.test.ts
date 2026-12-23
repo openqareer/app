@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { claimAutoApply, takeFromAutoApply } from './autoApplyApi';
+import { claimAutoApply, takeFromAutoApply, takeLinkedinByHand } from './autoApplyApi';
 
 const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
@@ -33,6 +33,23 @@ describe('B922: кандидат отправляет форму сам', () => 
     await expect(takeFromAutoApply('v1')).rejects.toMatchObject({ code: 'auto_apply_running' });
     answer(500, {});
     await expect(takeFromAutoApply('v1')).rejects.toThrow();
+  });
+});
+
+describe('B922: кандидат отвечает в LinkedIn сам', () => {
+  it('автоотклик снимается до заполнения формы, прежний отклик LinkedIn покажет сам', async () => {
+    answer(200, { data: { taken: true } });
+    await expect(takeLinkedinByHand('v1')).resolves.toBe(true);
+    expect(fetchMock.mock.lastCall![1]).toMatchObject({ body: '{"vacancyId":"v1","repeat":true,"platform":"linkedin"}' });
+    answer(409, { error: { code: 'auto_apply_sent', message: 'Отклик отправлен' } });
+    await expect(takeLinkedinByHand('v1')).resolves.toBe(true);
+  });
+
+  it('приложение само отправляет эту вакансию или сервер молчит: форма не открывается', async () => {
+    answer(409, { error: { code: 'auto_apply_running', message: 'Отклик на эту вакансию уже отправляется.' } });
+    await expect(takeLinkedinByHand('v1')).resolves.toBe(false);
+    answer(500, {});
+    await expect(takeLinkedinByHand('v1')).rejects.toThrow();
   });
 });
 

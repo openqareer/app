@@ -1,6 +1,8 @@
 import { t } from '../../../../../shared/i18n/t';
 import { HH_WINDOW_LEFT_OPEN_FAILURES, hhApplyStep } from '../../../../../shared/hhCandidateSession';
 import type { HhApplyOutcome, HhResumeSnapshot } from '../../../../../shared/hhCandidateSession';
+import { HH_VPN_CHECK } from '../../../../../shared/hhVpnCheck';
+import { hhVpnText } from '../../../connections/hhVpn';
 
 /** Что показывает шаг после попытки отклика: результат на месте, без перехода. */
 export type HhSendResult =
@@ -52,6 +54,7 @@ const FAILURE_TEXT: Readonly<Record<string, string>> = {
   hh_window_not_opened: t('Окно hh.ru не открылось, отклик не отправлен. Повторите.'),
   hh_window_not_loaded: t('hh.ru не загрузился, отклик не отправлен. Повторите.'),
   apply_running: t('Другой отклик через hh.ru ещё отправляется.'),
+  [HH_VPN_CHECK]: hhVpnText(),
 };
 
 const LEFT_OPEN: ReadonlySet<string> = new Set(HH_WINDOW_LEFT_OPEN_FAILURES);

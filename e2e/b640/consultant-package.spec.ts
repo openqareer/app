@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import type { ProfilePackageStatus, ProfilePackageView } from '../../shared/profilePackage';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
-import { expect, test, type Page } from '../fixtures/test';
+import { expect, test, type Locator, type Page } from '../fixtures/test';
 
 // B930: правки профиля из рассказа одним пакетом, макеты k11a–k11i на 1440 и 390.
 const SHOTS = process.env.B640_SHOTS;
@@ -340,3 +340,78 @@ test('k11i: пакет — одна строка «Истории» с отме�
   await expect(row.getByRole('button', { name: /Отменить/u })).toBeVisible();
   await shot(page, 'k11i-istoriya');
 });
+
+/** Пары кусков текста, которые лежат друг на друге: у сжатой в ноль колонки заголовок накрывает список. */
+const overlaps = (row: Locator) =>
+  row.evaluate((node) => {
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    const pieces: { text: string; rects: DOMRect[] }[] = [];
+    while (walker.nextNode()) {
+      const text = walker.currentNode.textContent?.trim();
+      const range = document.createRange();
+      range.selectNodeContents(walker.currentNode);
+      const rects = [...range.getClientRects()].filter(({ width }) => width > 1);
+      if (text && rects.length > 0) pieces.push({ text, rects });
+    }
+    const crosses = (a: DOMRect, b: DOMRect) =>
+      Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+      Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4;
+    return pieces.flatMap((one, index) =>
+      pieces
+        .slice(index + 1)
+        .filter((two) => one.rects.some((a) => two.rects.some((b) => crosses(a, b))))
+        .map((two) => `${one.text} × ${two.text}`),
+    );
+  });
+
+for (const width of [768, 1024, 1176]) {
+  test(`«История» на ${width}: текст карточки не налезает на список`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'ширину задаёт сам тест');
+    await page.setViewportSize({ width, height: 900 });
+    await mockSignedInCabinet(page, { cabinetB640: true });
+    // Длинный перечень навыков: он и отнимал ширину у заголовка.
+    const skills = ['Управление продуктом', 'Непрерывная поставка', 'Разработка через тесты'];
+    const packageLines = [
+      ...LINES.map(({ kind, group, text }) => ({ kind, group, text })),
+      ...[...skills, 'Продуктовая аналитика', 'Защита персональных данных'].map((text) => ({
+        ...{ kind: 'skill', group: '', text },
+      })),
+    ];
+    const entry = (id: string, over: object) => ({
+      ...{ id, actor: 'consultant', section: 'package', kind: 'value', itemId: null },
+      ...{ label: 'Рассказ об опыте', previousText: '', appliedText: '23 правки' },
+      ...{ createdAt: '2026-11-13T12:05:00.000Z', revertedAt: null, revertable: false },
+      ...over,
+    });
+    const undone = { revertedAt: '2026-11-13T12:10:00.000Z' };
+    const entries = [
+      entry('applied', { packageLines, revertable: true }),
+      entry('undone', { packageLines, ...undone }),
+      entry('bare', { packageLines: [], revertable: true }),
+      entry('bare-undone', { packageLines: [], ...undone }),
+    ];
+    await page.route('**/api/v1/candidate/profile/history?**', (route) =>
+      route.fulfill({
+        json: {
+          data: {
+            ...{ entries, total: entries.length, page: 0, pageSize: 20 },
+            counts: { edits: entries.length, actions: 0 },
+          },
+        },
+      }),
+    );
+    await page.goto('/app/profile/history', { waitUntil: 'domcontentloaded' });
+    const rows = page.locator('.hx-row, .hx-w-ed');
+    await expect(rows).toHaveCount(entries.length, { timeout: 20_000 });
+    await shot(page, `istoriya-${width}`);
+    for (const row of await rows.all()) {
+      const title = row.getByText(/Рассказ об опыте/u).first();
+      await expect(title).toBeVisible();
+      expect((await title.boundingBox())!.width).toBeGreaterThan(150);
+      expect(await overlaps(row)).toEqual([]);
+    }
+  });
+}

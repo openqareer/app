@@ -50,6 +50,8 @@ export interface MobileApplyProps {
   readonly markSent?: ReactNode;
   /** Из очереди: почему отправляет сам и куда — блоком под письмом. */
   readonly where?: ReactNode;
+  /** B868: почему отправка сейчас невозможна (hh.ru закрыт проверкой VPN): строка у кнопки, кнопка не активна. */
+  readonly hold?: ReactNode;
   /** Из очереди: «Не откликаюсь» под блоками страницы. */
   readonly skip?: ReactNode;
 }
@@ -260,7 +262,7 @@ function SendButton({
     <Button
       variant="primary"
       icon={props.inline ? 'out' : 'send'}
-      disabled={blocked}
+      disabled={blocked || Boolean(props.hold)}
       onClick={onSend}
     >
       {t('Откликнуться')}
@@ -305,6 +307,7 @@ export function MobileApply(props: MobileApplyProps) {
                 <span>{note.text}</span>
               </p>
             ) : null}
+            {props.hold}
             <SendButton props={props} onSend={apply} />
             {props.markSent}
           </div>

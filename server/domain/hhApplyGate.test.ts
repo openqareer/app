@@ -30,6 +30,12 @@ describe('дневной предел hh.ru', () => {
     expect(gate([...automatic(48), ...manual(2)])).toEqual({ ok: false, refusal: 'hh_daily_limit_reached' });
   });
 
+  it('проверка VPN не занимает ни предел по нажатию, ни общий потолок', () => {
+    const checked = (id: string) => attempt(id, { outcome: 'failed', failureCode: 'hh_vpn_check' });
+    expect(gate([...manual(14), checked('v1')])).toEqual({ ok: true, remainingToday: 0 });
+    expect(gate([...automatic(49), checked(autoAttemptId('v2'))], true)).toEqual({ ok: true, remainingToday: 0 });
+  });
+
   it('после проверки hh.ru час не отправляет никто', () => {
     const captcha = attempt('x', { outcome: 'failed', failureCode: 'captcha', finishedAt: '2026-10-12T11:30:00.000Z' });
     expect(gate([captcha])).toEqual({ ok: false, refusal: 'hh_cooldown' });
@@ -40,5 +46,16 @@ describe('дневной предел hh.ru', () => {
     expect(gate([], true, [attempt('101')])).toEqual({ ok: false, refusal: 'hh_already_applied' });
     const open = attempt('101', { outcome: null, finishedAt: null, startedAt: '2026-10-12T11:59:00.000Z' });
     expect(gate([], true, [open])).toEqual({ ok: false, refusal: 'hh_apply_in_progress' });
+  });
+
+  it('рукой не начать, пока автоотклик ещё может уйти: он ждёт исхода 15 минут, ручной — 5', () => {
+    const open = (id: string, startedAt: string) =>
+      attempt(id, { outcome: null, finishedAt: null, startedAt });
+    expect(gate([], false, [open(autoAttemptId('a'), '2026-10-12T11:46:00.000Z')])).toEqual({
+      ok: false,
+      refusal: 'hh_apply_in_progress',
+    });
+    expect(gate([], false, [open(autoAttemptId('a'), '2026-10-12T11:44:00.000Z')]).ok).toBe(true);
+    expect(gate([], false, [open('m', '2026-10-12T11:54:00.000Z')]).ok).toBe(true);
   });
 });

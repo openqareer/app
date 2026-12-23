@@ -24,6 +24,7 @@ const OWNER_COLUMN =
 
 const POOL = 'служебная таблица пула или каталога, данных человека в ней нет';
 const ADMIN = 'служебное действие администратора, не ссылка человека на вакансию';
+const COLLECTOR = 'id источника в буфере сбора (B934), не ссылка человека на вакансию';
 const SALARY_DRAFT =
   'черновой файл расчёта зарплат рядом с базой: только вакансии пула, удаляется после расчёта';
 
@@ -32,6 +33,8 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'application_sent_postings.posting_token':
     'отпечаток текста объявления у отклика; сама вакансия держится applications.cluster_id',
   'b640_own_vacancies.candidate_key': 'это ключ кандидата; своя вакансия хранится целиком у него',
+  'candidate_vacancy_sends.vacancy_key':
+    'односторонний отпечаток для запрета повторного отклика: id не восстановить',
   'vacancy_fit_answers.vacancy_key':
     'односторонний ключ: id не восстановить, после чистки читается карточка',
   'vacancy_fit_own_rows.vacancy_key':
@@ -67,6 +70,9 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'catalog_text_short.cluster_id':
     'служебная отметка «только выдержка» для порядка списка; строку уносит триггер вместе с карточкой',
   'catalog_sources.source_id': POOL,
+  'collector_source_read.source_id': COLLECTOR,
+  'result.source_id': COLLECTOR,
+  'result_failed.source_id': COLLECTOR,
   'cluster_text_pending.vacancy_id': POOL,
   'company_discovery_queue.sample_vacancy_id': POOL,
   'company_placement.source_id': POOL,

@@ -10,7 +10,9 @@ import type { SessionAuth } from '../auth/authService';
 import type { AuthPrincipal } from '../auth/authTypes';
 import { SqliteCapabilityConsentStore } from '../auth/capabilityConsentStore';
 import { APPLY_MANDATE_VERSION } from '../candidate/applyMandate';
+import { SqliteCandidateActionRepository } from '../candidate/sqliteCandidateActionRepository';
 import { SqliteCandidateStore } from '../data/sqliteCandidateStore';
+import { vacancyKeyHash } from '../domain/vacancyKeys';
 
 type App = Awaited<ReturnType<typeof buildApp>>;
 const cleanups: Array<() => Promise<void> | void> = [];
@@ -231,6 +233,37 @@ describe('B704: an hh.ru application on the candidate behalf', () => {
     expect((await call(app, 'POST', APPLY, flagged, attempt())).statusCode).toBe(201);
   });
 
+  it('B922: отклик рукой закрепляет вакансию до отправки, автоотклик её больше не берёт', async () => {
+    const { app, databasePath } = await setup();
+    await call(app, 'PUT', RESUMES, flagged, SNAPSHOT);
+    expect((await call(app, 'POST', APPLY, flagged, attempt())).statusCode).toBe(201);
+    const rows = tableRows(databasePath, 'candidate_vacancy_sends') as {
+      candidate_id: string;
+      vacancy_key: string;
+    }[];
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows).toEqual(rows.map((row) => ({ ...row, owner_id: 'by-hand' })));
+    expect(rows.map((row) => row.vacancy_key)).toContain(
+      vacancyKeyHash(rows[0]!.candidate_id, 'hh:123456'),
+    );
+  });
+
+  it('B922: приложение уже отправляет эту вакансию на другой площадке: рукой на hh.ru не начать', async () => {
+    const { app, databasePath } = await setup();
+    await call(app, 'PUT', RESUMES, flagged, SNAPSHOT);
+    await call(app, 'POST', APPLY, flagged, attempt());
+    const [{ candidate_id: candidateId }] = tableRows(databasePath, 'candidate_vacancy_sends') as [{ candidate_id: string }];
+    const actions = new SqliteCandidateActionRepository({ databasePath });
+    const now = new Date().toISOString();
+    actions.reserveVacancy(candidateId, 'auto-1', ['hh:777'], now);
+    actions.recordReceipt({
+      id: 'auto-1', batchId: 'auto-1', candidateId, platform: 'linkedin', actionKind: 'linkedin_easy_apply', status: 'pending', executedAt: now,
+    });
+    const refused = await call(app, 'POST', APPLY, flagged, attempt({ vacancyId: '777' }));
+    expect([refused.statusCode, refused.json().error.code]).toEqual([409, 'hh_apply_in_progress']);
+    actions.close();
+  });
+
   it('after a captcha hh.ru gets an hour of pause before the next application', async () => {
     const { app } = await setup();
     await call(app, 'PUT', RESUMES, flagged, SNAPSHOT);
@@ -281,6 +314,18 @@ describe('B704: an hh.ru application on the candidate behalf', () => {
       .run(new Date(Date.now() - 16 * 60_000).toISOString());
     database.close();
     expect((await stale()).statusCode).toBe(409);
+  });
+
+  it('B868: попытки, остановленные проверкой VPN, в дневной лимит не идут', async () => {
+    const { app } = await setup();
+    await call(app, 'PUT', RESUMES, flagged, SNAPSHOT);
+    for (let index = 0; index < 15; index += 1) {
+      const started = await call(app, 'POST', APPLY, flagged, attempt({ vacancyId: String(2000 + index) }));
+      expect(started.statusCode, `attempt ${index}`).toBe(201);
+      const { attemptId } = started.json().data;
+      await call(app, 'POST', `${APPLY}/${attemptId}/result`, flagged, { outcome: 'failed', failureCode: 'hh_vpn_check' });
+    }
+    expect((await call(app, 'POST', APPLY, flagged, attempt({ vacancyId: '9999' }))).statusCode).toBe(201);
   });
 
   it('keeps to the daily limit of hh.ru applications', async () => {
