@@ -13,6 +13,7 @@ import { memoryStatusAfter, memoryStatementAfter, memorySourceRefsAfter } from '
 import { StageMessageStore, type StoredTurnStage } from './stageMessageStore';
 import { ConsultantRejectionStore } from './consultantRejectionStore';
 import { SqliteResumeRepository } from '../sqliteResumeRepository';
+import { removedPlaceLineIds } from '../removedPlaceLines';
 import { buildKnowledgeContext } from './knowledgeContextHelper';
 import type { CoachProviderResult } from '../../providers/coachProvider';
 import type {
@@ -693,11 +694,14 @@ export class ConversationController {
   private knowledgeContext(
     candidateId: string,
   ): NonNullable<CoachTurnInput['knowledgeContext']> {
+    const { database, sealedText } = this;
+    const draft = new SqliteResumeRepository(database, sealedText).get(candidateId)?.draft;
     return buildKnowledgeContext(
       this.memory(candidateId),
       candidateId,
       this.documentRepository,
-      new SqliteResumeRepository(this.database, this.sealedText).get(candidateId)?.draft,
+      draft,
+      removedPlaceLineIds(database, sealedText, candidateId, draft),
     );
   }
 

@@ -27,6 +27,7 @@ const SECTION_LABEL: Readonly<Record<string, string>> = {
   skills: 'Навыки',
   courses: 'Курсы',
   achievements: 'Достижения',
+  package: 'Профиль',
 };
 
 const EMPTY_VALUE = '—';

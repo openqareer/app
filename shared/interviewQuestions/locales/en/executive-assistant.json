@@ -1,0 +1,204 @@
+{
+  "slug": "executive-assistant",
+  "label": "Executive Assistant",
+  "questions": [
+    {
+      "id": "calendar",
+      "kind": "professional",
+      "question": "How do you manage an executive's calendar when there are more meetings than time?",
+      "checks": "Whether you can protect the executive's time and prioritize by substance, not order of arrival.",
+      "strong": "“First I agree rules with my executive: which meetings are untouchable, how much focus time they need each week, which days have no external meetings. Then I make the calls myself by those rules and go over the doubtful ones briefly once a day. I leave 15 minutes between meetings, so the schedule stops slipping. At the end of the week I show them where their time went.”",
+      "weak": "“I book whatever people ask for and tell the executive when there's a clash.”",
+      "topic": "calendar management"
+    },
+    {
+      "id": "prioritization",
+      "kind": "professional",
+      "question": "Three urgent requests from different senior leaders arrive at once. What do you do?",
+      "checks": "How you prioritize and talk to several bosses.",
+      "strong": "“I compare deadlines and consequences: what breaks if it isn't done today. If the priority isn't obvious, I ask the leaders to agree between themselves and ask my own executive which matters more. I tell the others when theirs will be ready and why. That avoids conflict and everyone knows the timing. If it keeps happening, I suggest my executive set a standing priority rule.”",
+      "weak": "“I try to get it all done and work late.”",
+      "topic": "prioritization and multitasking"
+    },
+    {
+      "id": "confidentiality",
+      "kind": "professional",
+      "question": "What confidential information have you handled, and how did you protect it?",
+      "checks": "Whether you can be trusted with the executive's and the company's secrets.",
+      "strong": "“I've handled information on deals, org changes and executive pay. Restricted documents live in folders with access controls, and I never forward them to personal messaging apps. If someone asks for information they're not entitled to, I don't snub them; I suggest they speak to my executive. I don't discuss what I see at work even with close colleagues.”",
+      "weak": "“I never tell anyone anything, that's obvious.”",
+      "topic": "confidentiality"
+    },
+    {
+      "id": "travel",
+      "kind": "professional",
+      "question": "How do you organize an executive's business trip, and what do you do if a flight is canceled on the day?",
+      "checks": "Whether you think a step ahead and act when things go wrong.",
+      "strong": "“I plan the whole trip: flights, a hotel near the meetings, transfers, visas, insurance, an hour-by-hour itinerary and backups. I prefer routes with slack between connections. If a flight is canceled, within an hour I offer my executive two or three options: another flight, another airport, a different route or a remote meeting. I warn the hosts immediately and rearrange the rest of the schedule.”",
+      "weak": "“I buy tickets when asked and wait to be told what to change.”",
+      "topic": "travel and visa arrangements"
+    },
+    {
+      "id": "communication",
+      "kind": "professional",
+      "question": "How do you handle correspondence on an executive's behalf, including international contacts?",
+      "checks": "Whether you can write in the executive's voice without creating risk.",
+      "strong": "“For routine emails we've agreed a set of templates and a tone. In new situations I draft and show it until I reliably match their style. I correspond with international partners and brief my executive before meetings with visitors from abroad. I don't send anything on a sensitive topic without sign-off, even if someone says it's urgent.”",
+      "topic": "business correspondence"
+    },
+    {
+      "id": "meetings",
+      "kind": "professional",
+      "question": "How do you prepare an executive for an important meeting, and what do you do afterwards?",
+      "checks": "Whether you help the executive be effective rather than just handle logistics.",
+      "strong": "“Two days before, I put together a briefing: who's attending, the objective, relationship history, open issues, figures. In the meeting I take minutes if needed. The same day I send a short summary with decisions, owners and dates. Then I remind whoever has actions and follow through to completion.”",
+      "topic": "meeting preparation and minutes"
+    },
+    {
+      "id": "tools",
+      "kind": "professional",
+      "question": "Which tools do you use for calendars, tasks and documents?",
+      "checks": "Your command of a modern office stack.",
+      "strong": "“I'm confident in Outlook and Google Workspace, Excel with formulas and pivot tables, and PowerPoint. I track my executive's tasks in Notion or Trello so they see status without asking. Zoom and Teams for video, shared drives and Confluence for notes and documents. I've set up tools like these before and can learn yours within a week.”",
+      "topic": "office software and tools"
+    },
+    {
+      "id": "tasks-control",
+      "kind": "professional",
+      "question": "How do you track other people's delivery on tasks your executive has assigned?",
+      "checks": "Whether you can get results without formal authority.",
+      "strong": "“I record each action with owner, deadline and expected result in a shared list. I remind the owner a day ahead and check on the due date. If it isn't done, I ask what's blocking it and help rather than complain. Weekly my executive gets a short summary: done, overdue and why.”",
+      "weak": "“If they don't do it, I tell my boss.”",
+      "topic": "action tracking and follow-up"
+    },
+    {
+      "id": "new-boss",
+      "kind": "experience",
+      "question": "Tell me how you started working with a new executive",
+      "checks": "Whether you can tune in quickly to their style and expectations.",
+      "strong": "“In the first week I observe and ask: how they like to receive information, what to decide without them, which emails to show. I write it up as a short set of rules and agree it. After a month we reviewed what was working and what to change. By month three they'd stopped checking my calendar and inbox decisions.”"
+    },
+    {
+      "id": "hard-situation",
+      "kind": "experience",
+      "question": "Tell me about the toughest situation you've faced at work and how you resolved it",
+      "checks": "How you act under pressure and take responsibility.",
+      "strong": "“The day before important negotiations, the interpreter fell ill and the materials weren't ready. In three hours I found another interpreter through contacts, prepared a bilingual briefing with figures and moved my executive's other meetings. The talks went ahead, and afterwards I built a list of backup suppliers so it wouldn't happen again.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What compensation are you expecting?",
+      "checks": "Whether you know the market and fit the role's budget.",
+      "strong": "Pay depends on the executive's level, the company and the scope. Name a range based on published figures for your level and your responsibility: how many executives you've supported, how independently you work, languages, and what you take on beyond the calendar.",
+      "weak": "“Whatever you offer” or “As much as possible.”"
+    },
+    {
+      "id": "why-ea",
+      "kind": "motivation",
+      "question": "Why did you choose to be an executive assistant?",
+      "checks": "Whether you understand the essence of the role and want to grow in it.",
+      "strong": "“I like being an executive's right hand and seeing how senior decisions get made. My strengths are organization, attention to detail and keeping many threads going at once. I want to grow into a chief of staff or office manager role, and I know that means learning the business as deeply as I can.”",
+      "weak": "“I want a quiet office job close to the bosses.”"
+    },
+    {
+      "id": "boundaries",
+      "kind": "professional",
+      "question": "How do you filter requests to your executive without seeming closed off?",
+      "checks": "Whether you can be a gatekeeper and still a friendly way into the company.",
+      "strong": "“I don't just say no. I find out what's needed and resolve it myself or with someone else if it's within my remit. If it needs the executive, I offer the nearest slot and ask for a short summary. I hold windows for key partners and people with urgent issues. That freed about six hours a week of my executive's time over a year.”",
+      "topic": "gatekeeping and representation"
+    },
+    {
+      "id": "events",
+      "kind": "professional",
+      "question": "How do you organize a leadership event: a board meeting, an offsite or a company party?",
+      "checks": "Whether you can run a project with a budget, suppliers and deadlines.",
+      "strong": "“I start with the goal and budget, then plan venue, hour-by-hour agenda, catering, AV, transport and attendee list. A week before, I run a check-in call with suppliers, and the day before I walk the venue. I have backups for equipment failure, a late speaker or bad weather. My last offsite for 40 people came in on budget with no hitches.”",
+      "topic": "event organization"
+    },
+    {
+      "id": "documents",
+      "kind": "professional",
+      "question": "How do you organize an executive's documents: signing, filing, approvals?",
+      "checks": "Orderly document handling and knowledge of records procedures.",
+      "strong": "“I keep contracts and internal approvals in one register with dates and statuses. Only items cleared by legal and finance reach my executive for signature, with a short note on what they are. Electronic documents go through DocuSign, and paper is filed under a consistent indexing scheme. In a year I haven't lost a single document.”",
+      "topic": "document management"
+    },
+    {
+      "id": "expenses",
+      "kind": "professional",
+      "question": "How do you handle the executive office budget, invoices and expense reports?",
+      "checks": "Care with money and understanding of company processes.",
+      "strong": "“I track spend by category: travel, entertainment, suppliers. I clear invoices with finance in advance and submit expense reports within five days of a trip so receipts don't pile up. Quarterly I show my executive where the budget went and suggest where we could save without losing quality.”",
+      "topic": "budget and expenses"
+    },
+    {
+      "id": "hours",
+      "kind": "money",
+      "question": "The role involves irregular hours. How do you feel about that?",
+      "checks": "Honesty about workload and the ability to protect boundaries.",
+      "strong": "“I understand executives have urgent things in the evenings and on weekends, and I'm ready for that. I'd like to agree up front how it's recognized, time off or extra pay, and how often it happens. In my experience it's a few times a month, and I plan ahead so I'm available when needed.”",
+      "weak": "“I'll work any time, as long as you like” or “Nine to six only.”"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Why do you want to work with our executive in particular?",
+      "checks": "Whether you've researched the executive and company and know how you can help.",
+      "strong": "“I read your CEO's interviews and saw they travel a lot and run several areas. I've supported an executive with a packed schedule, including trips to Europe and Asia. I like a pace where decisions are made quickly, and I'm confident I can take part of their operational load from month one.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Your executive asks to meet a partner urgently, but another important meeting is in that slot. What does a strong assistant do?",
+      "options": [
+        "Cancels the existing meeting without asking",
+        "Offers the executive options and consequences: move one meeting or find another slot",
+        "Turns the partner down"
+      ],
+      "correct": 1,
+      "explain": "The priority call belongs to the executive; the assistant brings ready options and what each one costs."
+    },
+    {
+      "question": "A colleague asks you to send them the summary of your executive's closed meeting. What do you do?",
+      "options": [
+        "Send it right away, they're a colleague",
+        "Check with the executive whether it can be shared and pass on only what's approved",
+        "Pretend there's no such document"
+      ],
+      "correct": 1,
+      "explain": "The executive decides who sees confidential information. An assistant doesn't widen the circle without approval."
+    },
+    {
+      "question": "A flight is canceled an hour before departure. Where do you start?",
+      "options": [
+        "Notify the hosts and prepare two or three alternatives for the executive",
+        "Wait for the airline to offer a replacement",
+        "Tell the executive the trip is off"
+      ],
+      "correct": 0,
+      "explain": "A strong assistant brings the executive options, not just the problem, and has already warned those affected."
+    },
+    {
+      "question": "What's the best way to show your value in an interview?",
+      "options": [
+        "Say you're a very responsible person",
+        "Describe results: how many executives you supported, what you took off their plate, how you cut calendar disruption",
+        "List every program you know"
+      ],
+      "correct": 1,
+      "explain": "Results and scope show real contribution. A list of traits and software proves nothing."
+    },
+    {
+      "question": "You're asked to work weekends. What shows a mature approach?",
+      "options": [
+        "Agree silently to avoid trouble",
+        "Refuse because it isn't in the contract",
+        "Agree and discuss up front how it's compensated and how often it happens"
+      ],
+      "correct": 2,
+      "explain": "The employer values flexibility and you need an agreement. A mature answer combines willingness with clear rules."
+    }
+  ]
+}

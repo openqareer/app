@@ -104,6 +104,13 @@
       display: none;
     }
 
+    /* B845: «Письмо одобрено» и пояснение — двумя строками, без этого шли слитно. */
+    .b640 .ap-wide .ap-entry b {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-1);
+    }
+
     /* Блоки шагов внутри карточки своих рамок и отступов не имеют. */
     .b640 .ap-wide .ap-w-card :is(.lead, .mod, .col) {
       min-inline-size: 0;

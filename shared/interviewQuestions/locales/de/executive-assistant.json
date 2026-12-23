@@ -1,0 +1,204 @@
+{
+  "slug": "executive-assistant",
+  "label": "Assistenz der Geschäftsführung",
+  "questions": [
+    {
+      "id": "calendar",
+      "kind": "professional",
+      "question": "Wie steuern Sie den Kalender Ihrer Führungskraft, wenn es mehr Termine als Zeit gibt?",
+      "checks": "Ob Sie die Zeit der Führungskraft schützen und nach Bedeutung statt nach Eingang priorisieren.",
+      "strong": "„Zuerst vereinbare ich mit der Führungskraft Regeln: welche Termine unantastbar sind, wie viel Fokuszeit pro Woche nötig ist, welche Tage frei von externen Terminen bleiben. Nach diesen Regeln entscheide ich selbstständig, Zweifelsfälle klären wir einmal am Tag kurz. Zwischen Terminen lasse ich 15 Minuten Puffer, so verschiebt sich der Plan nicht mehr. Am Wochenende zeige ich, wofür die Zeit verwendet wurde.“",
+      "weak": "„Ich trage alles ein, was angefragt wird, und melde mich, wenn es eine Überschneidung gibt.“",
+      "topic": "Terminmanagement"
+    },
+    {
+      "id": "prioritization",
+      "kind": "professional",
+      "question": "Drei dringende Aufträge von verschiedenen Mitgliedern des Top-Managements kommen gleichzeitig. Was tun Sie?",
+      "checks": "Wie Sie priorisieren und mit mehreren Vorgesetzten sprechen.",
+      "strong": "„Ich vergleiche Fristen und Folgen: Was geht schief, wenn es heute nicht passiert? Ist die Priorität nicht offensichtlich, bitte ich die Auftraggeber, sich abzustimmen, und frage meine Führungskraft, was wichtiger ist. Allen anderen schreibe ich, bis wann es fertig wird und warum. So entsteht kein Konflikt, und alle kennen die Termine. Wiederholt sich die Lage, schlage ich meiner Führungskraft eine feste Prioritätsregel vor.“",
+      "weak": "„Ich versuche, alles zu schaffen, und arbeite bis spät.“",
+      "topic": "Priorisierung und Multitasking"
+    },
+    {
+      "id": "confidentiality",
+      "kind": "professional",
+      "question": "Mit welchen vertraulichen Informationen haben Sie gearbeitet und wie haben Sie sie geschützt?",
+      "checks": "Ob man Ihnen Vertrauliches der Führungskraft und des Unternehmens anvertrauen kann.",
+      "strong": "„Über meinen Tisch gingen Informationen zu Transaktionen, Organisationsstruktur und Gehältern des Top-Managements. Vertrauliche Dokumente liegen in getrennten Ordnern mit Zugriffsrechten, ich leite sie nicht in private Messenger weiter. Fragt jemand ohne Berechtigung nach Informationen, lehne ich nicht schroff ab, sondern verweise an die Führungskraft. Über das, was ich im Job sehe, spreche ich auch nicht mit nahestehenden Kolleginnen und Kollegen.“",
+      "weak": "„Ich erzähle niemandem etwas, das ist doch selbstverständlich.“",
+      "topic": "Diskretion und Vertraulichkeit"
+    },
+    {
+      "id": "travel",
+      "kind": "professional",
+      "question": "Wie organisieren Sie eine Dienstreise und was tun Sie, wenn der Flug am Reisetag gestrichen wird?",
+      "checks": "Ob Sie vorausdenken und in Ausnahmesituationen handeln können.",
+      "strong": "„Ich plane die Reise als Ganzes: Tickets, Hotel nahe den Terminen, Transfer, Visa, Versicherung, Programm nach Uhrzeit und Ausweichoptionen. Bei Umstiegen wähle ich Verbindungen mit Zeitpuffer. Fällt ein Flug aus, lege ich innerhalb einer Stunde zwei bis drei Varianten vor: anderer Flug, anderer Flughafen, andere Route oder Gespräch per Video. Ich informiere sofort die Gastgeber und stelle das restliche Programm um.“",
+      "weak": "„Ich buche, was man mir sagt, und warte, bis die Führungskraft mitteilt, was zu ändern ist.“",
+      "topic": "Reiseplanung und Visa"
+    },
+    {
+      "id": "communication",
+      "kind": "professional",
+      "question": "Wie führen Sie Korrespondenz im Namen Ihrer Führungskraft, auch auf Englisch?",
+      "checks": "Ob Sie so schreiben, dass es nach der Führungskraft klingt und keine Risiken schafft.",
+      "strong": "„Für Standardfälle haben wir Vorlagen und eine Tonalität abgestimmt. In neuen Situationen schreibe ich einen Entwurf und zeige ihn, bis ich den Stil sicher treffe. Auf Englisch korrespondiere ich mit Partnern und bereite die Führungskraft auf Termine mit internationalen Gästen vor. Zu heiklen Themen verschicke ich nichts ohne Abstimmung, auch wenn es eilt.“",
+      "topic": "Geschäftskorrespondenz und Englisch"
+    },
+    {
+      "id": "meetings",
+      "kind": "professional",
+      "question": "Wie bereiten Sie Ihre Führungskraft auf einen wichtigen Termin vor und was tun Sie danach?",
+      "checks": "Ob Sie zur Wirksamkeit beitragen und nicht nur die Logistik organisieren.",
+      "strong": "„Zwei Tage vorher stelle ich ein Briefing zusammen: Teilnehmende, Ziel, Vorgeschichte, offene Punkte, Zahlen. Bei Bedarf führe ich im Termin Protokoll. Noch am selben Tag verschicke ich die Ergebnisse: Beschlüsse, Verantwortliche, Fristen. Danach erinnere ich alle mit offenen Aufgaben und verfolge die Umsetzung bis zum Abschluss.“",
+      "topic": "Terminvorbereitung und Protokolle"
+    },
+    {
+      "id": "tools",
+      "kind": "professional",
+      "question": "Mit welchen Werkzeugen arbeiten Sie für Kalender, Aufgaben und Dokumente?",
+      "checks": "Wie sicher Sie modernen Office-Werkzeugen umgehen.",
+      "strong": "„Ich arbeite sicher mit Outlook und Google Workspace, mit Excel inklusive Formeln und Pivot-Tabellen und mit PowerPoint. Die Aufgaben der Führungskraft führe ich in Planner oder Trello, damit sie den Stand ohne Nachfragen sieht. Für Video nutze ich Teams und Zoom, für Notizen und Dokumente SharePoint und Confluence. Ihr System lerne ich in einer Woche, ähnliche Werkzeuge habe ich schon eingerichtet.“",
+      "topic": "MS Office und digitale Tools"
+    },
+    {
+      "id": "tasks-control",
+      "kind": "professional",
+      "question": "Wie verfolgen Sie, ob andere die Aufträge Ihrer Führungskraft erledigen?",
+      "checks": "Ob Sie ohne Weisungsbefugnis Ergebnisse erreichen.",
+      "strong": "„Ich halte jeden Auftrag mit verantwortlicher Person, Frist und erwartetem Ergebnis in einer gemeinsamen Liste fest. Einen Tag vor Fristende erinnere ich, am Stichtag prüfe ich. Ist etwas offen, frage ich, was im Weg steht, und helfe, statt zu petzen. Die Führungskraft bekommt einmal pro Woche eine kurze Übersicht: erledigt, überfällig und warum.“",
+      "weak": "„Wenn nichts passiert, sage ich es der Führungskraft.“",
+      "topic": "Aufgabenverfolgung"
+    },
+    {
+      "id": "new-boss",
+      "kind": "experience",
+      "question": "Erzählen Sie, wie Sie die Zusammenarbeit mit einer neuen Führungskraft begonnen haben",
+      "checks": "Ob Sie sich schnell auf Stil und Erwartungen einstellen.",
+      "strong": "„In der ersten Woche beobachte ich und frage: Wie möchte sie informiert werden, was soll ich ohne sie entscheiden, welche E-Mails soll ich vorlegen? Daraus mache ich ein kurzes Dokument mit Regeln und stimme es ab. Nach einem Monat haben wir besprochen, was funktioniert und was wir ändern. Ab dem dritten Monat hat meine Führungskraft meine Entscheidungen zu Kalender und Posteingang nicht mehr nachgeprüft.“"
+    },
+    {
+      "id": "hard-situation",
+      "kind": "experience",
+      "question": "Erzählen Sie von der schwierigsten Situation in Ihrer Arbeit und wie Sie sie gelöst haben",
+      "checks": "Wie Sie unter Druck handeln und Verantwortung übernehmen.",
+      "strong": "„Am Tag vor wichtigen Verhandlungen war der Dolmetscher krank und die Unterlagen nicht fertig. In drei Stunden habe ich über Kontakte Ersatz gefunden, ein zweisprachiges Briefing mit Zahlen erstellt und die übrigen Termine verlegt. Die Verhandlungen fanden statt, und danach habe ich eine Liste mit Ersatzdienstleistern angelegt, damit so etwas nicht wieder passiert.“"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welches Einkommen erwarten Sie?",
+      "checks": "Ob Sie den Markt kennen und ins Budget der Stelle passen.",
+      "strong": "Die Höhe hängt von der Ebene der Führungskraft, vom Unternehmen und vom Aufgabenumfang ab. Nennen Sie eine Spanne, gestützt auf veröffentlichte Werte für Ihr Niveau und Ihre Verantwortung: wie viele Führungskräfte Sie unterstützt haben, wie selbstständig Sie arbeiten, ob Sie Englisch beherrschen und was Sie neben dem Kalender übernehmen.",
+      "weak": "„So viel, wie Sie geben“ oder „So viel wie möglich“."
+    },
+    {
+      "id": "why-ea",
+      "kind": "motivation",
+      "question": "Warum haben Sie sich für die Arbeit in der Assistenz entschieden?",
+      "checks": "Ob Sie den Kern der Rolle verstehen und sich darin entwickeln wollen.",
+      "strong": "„Ich bin gern die rechte Hand der Führung und sehe, wie Entscheidungen auf hoher Ebene entstehen. Meine Stärken sind Organisation, Genauigkeit und viele Themen gleichzeitig im Blick zu behalten. Langfristig möchte ich Office Manager oder Chief of Staff werden und weiß, dass ich dafür das Geschäft möglichst gut kennen muss.“",
+      "weak": "„Ich möchte eine ruhige Bürostelle nah an der Chefetage.“"
+    },
+    {
+      "id": "boundaries",
+      "kind": "professional",
+      "question": "Wie filtern Sie Anfragen an Ihre Führungskraft, ohne abweisend zu wirken?",
+      "checks": "Ob Sie abschirmen und trotzdem eine freundliche Anlaufstelle bleiben.",
+      "strong": "„Ich antworte nicht mit einer knappen Absage. Ich kläre das Anliegen und löse es selbst oder mit anderen, wenn das in meine Befugnis fällt. Braucht es die Führungskraft, biete ich den nächsten freien Termin an und bitte um eine kurze Zusammenfassung. Für wichtige Partner und dringende Themen halte ich Zeitfenster frei. So hat meine Führungskraft in einem Jahr rund sechs Stunden pro Woche gewonnen.“",
+      "topic": "Gatekeeping und Repräsentation"
+    },
+    {
+      "id": "events",
+      "kind": "professional",
+      "question": "Wie organisieren Sie eine Veranstaltung für die Leitung: Aufsichtsratssitzung, Offsite, Firmenfeier?",
+      "checks": "Ob Sie ein Projekt mit Budget, Dienstleistern und Terminen führen können.",
+      "strong": "„Ich beginne mit Ziel und Budget und erstelle dann den Plan: Location, Ablauf nach Uhrzeit, Catering, Technik, Transfer, Teilnehmerliste. Eine Woche vorher stimme ich mich mit den Dienstleistern ab, am Vortag schaue ich mir die Location an. Für Pannen habe ich einen Plan B: Technik, verspätete Referenten, Wetter. Das letzte Offsite mit 40 Personen lief im Budget und ohne Ausfälle.“",
+      "topic": "Eventorganisation"
+    },
+    {
+      "id": "documents",
+      "kind": "professional",
+      "question": "Wie organisieren Sie die Dokumente Ihrer Führungskraft: Unterschriften, Ablage, Freigaben?",
+      "checks": "Ordnung in den Dokumenten und Kenntnis der Büroorganisation.",
+      "strong": "„Verträge und Beschlüsse führe ich in einem zentralen Verzeichnis mit Daten und Status. Zur Unterschrift lege ich nur vor, was Recht und Finanzen freigegeben haben, mit einer kurzen Zusammenfassung. Für digitale Vorgänge nutze ich die elektronische Signatur und ein Dokumentenmanagementsystem, Papier liegt nach einem Aktenplan im Archiv. In einem Jahr ist kein einziges Dokument verloren gegangen.“",
+      "topic": "Dokumentenmanagement und Ablage"
+    },
+    {
+      "id": "expenses",
+      "kind": "professional",
+      "question": "Wie gehen Sie mit dem Budget des Sekretariats, mit Rechnungen und Reisekostenabrechnungen um?",
+      "checks": "Sorgfalt in Finanzfragen und Verständnis der Unternehmensprozesse.",
+      "strong": "„Ich führe die Ausgaben nach Kategorien: Reisen, Bewirtung, Dienstleister. Rechnungen stimme ich vorab mit der Finanzabteilung ab, Reisekosten reiche ich innerhalb von fünf Tagen nach der Reise ein, damit sich keine Belege stapeln. Einmal im Quartal zeige ich der Führungskraft, wofür das Budget ausgegeben wurde, und schlage Einsparungen ohne Qualitätsverlust vor.“",
+      "topic": "Budget und Spesen"
+    },
+    {
+      "id": "hours",
+      "kind": "money",
+      "question": "Die Stelle verlangt flexible Arbeitszeiten über den Standard hinaus. Wie stehen Sie dazu?",
+      "checks": "Ehrlichkeit beim Thema Belastung und die Fähigkeit, Grenzen zu wahren.",
+      "strong": "„Mir ist klar, dass bei der Führungskraft auch abends oder am Wochenende Dringendes anfallen kann, und ich bin dafür da. Ich möchte aber vorab vereinbaren, wie das ausgeglichen wird, durch Freizeitausgleich oder Vergütung, und wie oft es vorkommt. Erfahrungsgemäß sind das einige Male im Monat, und ich plane meine Zeit so, dass ich an den entscheidenden Tagen erreichbar bin.“",
+      "weak": "„Ich arbeite wann und so lange Sie wollen“ oder „Nur von neun bis sechs“."
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Warum möchten Sie gerade für unsere Führungskraft arbeiten?",
+      "checks": "Ob Sie sich mit der Person und dem Unternehmen befasst haben und wissen, wie Sie nützen können.",
+      "strong": "„Ich habe Interviews mit Ihrem Geschäftsführer gelesen und gesehen, dass er viel reist und mehrere Bereiche führt. Ich habe Erfahrung mit Führungskräften mit dichtem Kalender, inklusive Reisen in Europa und Asien. Mir liegt ein Tempo, bei dem schnell entschieden wird, und ich bin überzeugt, dass ich ab dem ersten Monat einen Teil der operativen Last übernehmen kann.“"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Die Führungskraft will dringend eine Partnerin treffen, aber in dem Zeitfenster liegt ein anderer wichtiger Termin. Was tut eine starke Assistenz?",
+      "options": [
+        "Den bisherigen Termin ohne Rückfrage absagen",
+        "Der Führungskraft Optionen und Folgen vorlegen: einen Termin verlegen oder ein anderes Zeitfenster finden",
+        "Der Partnerin absagen"
+      ],
+      "correct": 1,
+      "explain": "Die Priorität entscheidet die Führungskraft, die Assistenz kommt mit fertigen Optionen und deren Folgen."
+    },
+    {
+      "question": "Ein Kollege bittet um die E-Mail mit den Ergebnissen einer vertraulichen Besprechung Ihrer Führungskraft. Was tun Sie?",
+      "options": [
+        "Sofort schicken, er ist ja ein Kollege",
+        "Bei der Führungskraft klären, ob geteilt werden darf, und nur das Freigegebene weitergeben",
+        "So tun, als gäbe es die E-Mail nicht"
+      ],
+      "correct": 1,
+      "explain": "Über den Zugang zu Vertraulichem entscheidet die Führungskraft. Die Assistenz erweitert den Kreis nicht ohne Abstimmung."
+    },
+    {
+      "question": "Eine Stunde vor Abflug wird der Flug gestrichen. Womit beginnen Sie?",
+      "options": [
+        "Die Gastgeber informieren und zwei bis drei Alternativen für die Führungskraft vorbereiten",
+        "Warten, bis die Fluggesellschaft selbst Ersatz anbietet",
+        "Der Führungskraft mitteilen, dass die Reise ausfällt"
+      ],
+      "correct": 0,
+      "explain": "Eine starke Assistenz kommt nicht mit einem Problem, sondern mit Lösungen und hat die Betroffenen schon informiert."
+    },
+    {
+      "question": "Wie zeigen Sie im Vorstellungsgespräch am besten Ihren Wert?",
+      "options": [
+        "Sagen, dass Sie sehr verantwortungsbewusst sind",
+        "Ergebnisse beschreiben: wie viele Führungskräfte Sie unterstützt, welche Aufgaben Sie abgenommen und wie Sie Terminausfälle reduziert haben",
+        "Alle Programme aufzählen, die Sie kennen"
+      ],
+      "correct": 1,
+      "explain": "Ergebnisse und der Umfang der Verantwortung zeigen den echten Beitrag. Eine Liste von Eigenschaften und Programmen belegt nichts."
+    },
+    {
+      "question": "Sie werden gebeten, am Wochenende zu arbeiten. Was zeigt eine reife Haltung?",
+      "options": [
+        "Schweigend zustimmen, um keine Probleme zu machen",
+        "Ablehnen, weil es nicht im Vertrag steht",
+        "Zustimmen und vorab klären, wie das ausgeglichen wird und wie oft es vorkommt"
+      ],
+      "correct": 2,
+      "explain": "Dem Arbeitgeber ist Flexibilität wichtig, Ihnen klare Absprachen. Eine reife Antwort verbindet Bereitschaft mit verständlichen Regeln."
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parseResumeContent } from '../../features/workspace/resumeParser';
 import { parseHhResumeHtml, parseHhResumesList } from './hhResumeParser';
 
 describe('hhResumeParser', () => {
@@ -201,6 +202,17 @@ describe('страница hh.ru/resume/<id>, разметка 25.11.2026', () =
     expect(parsed.skills).toEqual(['ITIL']);
     expect(parsed.targetRole).toBe('IT Директор / CIO / CTO');
     expect(parsed.rawText).toContain('Выручка 920 млн');
+  });
+
+  it('периоды работы доходят до сервера вместе с местами', () => {
+    const { rawText } = parseHhResumeHtml(full, 'https://hh.ru/resume/a');
+    const read = parseResumeContent(rawText).experience;
+    expect(read.map((p) => [p.employer, p.title, p.startDate, p.endDate, p.current])).toEqual([
+      ['Россети Цифра', 'Директор по поддержке', '2023-04', '2025-10', false],
+      ['Россети Цифра', 'Руководитель группы', '2021-05', '2023-04', false],
+      ['Kaspersky', 'Support Lead', '2010-04', undefined, true],
+    ]);
+    expect(read[0]?.responsibilities).toEqual(['Отвечал за поддержку.', 'Выручка 920 млн']);
   });
 
   it('незнакомая разметка опыта — места нет, а не выдумано', () => {

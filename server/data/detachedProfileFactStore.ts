@@ -67,7 +67,8 @@ export class DetachedProfileFactStore {
     for (const memoryId of memoryIds) forget.run(candidateId, memoryId);
   }
 
-  private detach(candidateId: string, memoryId: string, experienceId: string | null): void {
+  /** Снимает факт из памяти; вместе с местом `experienceId` он вернётся. */
+  detach(candidateId: string, memoryId: string, experienceId: string | null): void {
     const row = this.database
       .prepare(
         `SELECT status, statement_cipher FROM memory

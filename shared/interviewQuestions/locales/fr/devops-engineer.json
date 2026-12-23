@@ -1,0 +1,208 @@
+{
+  "slug": "devops-engineer",
+  "label": "Ingénieur DevOps",
+  "questions": [
+    {
+      "id": "ci-cd-pipeline",
+      "kind": "professional",
+      "question": "Décrivez un pipeline de livraison que vous avez construit ou maintenu, du commit à la production.",
+      "checks": "Voyez-vous le processus entier, avec les contrôles, le retour arrière et la rapidité du feedback ?",
+      "strong": "« Un commit déclenche le linter et les tests unitaires, puis la construction de l’image et une analyse de vulnérabilités. La même image va en préproduction puis en production, avec un déploiement canary sur 10 % du trafic et un retour arrière automatique selon le taux d’erreurs. Le pipeline tient en 12 minutes : j’ai parallélisé les tests et mis les dépendances en cache. Avant, il en fallait 35, et l’équipe déploie désormais plus souvent. »",
+      "weak": "« Jenkins compile et dépose sur le serveur. »",
+      "topic": "CI/CD"
+    },
+    {
+      "id": "kubernetes",
+      "kind": "professional",
+      "question": "Que faites-vous quand un pod Kubernetes redémarre en boucle ?",
+      "checks": "Savez-vous diagnostiquer un cluster et pas seulement appliquer des manifestes ?",
+      "strong": "« Je regarde kubectl describe et les événements : CrashLoopBackOff, OOMKilled ou échec d’une sonde. Les logs de l’exécution précédente avec --previous. En cas d’OOMKilled, je compare la limite à la consommation réelle dans les métriques ; si la sonde de vivacité tue le pod au démarrage, j’ajoute une startupProbe. Si la cause est une dépendance, par exemple la base, je vérifie le réseau et les politiques. Je consigne le résultat dans un runbook pour que l’astreinte ne reparte pas de zéro. »",
+      "weak": "« Je supprime le pod, il sera recréé. »",
+      "topic": "Kubernetes"
+    },
+    {
+      "id": "iac",
+      "kind": "professional",
+      "question": "Comment gérez-vous l’infrastructure as code et que faites-vous des modifications manuelles ?",
+      "checks": "Discipline : avez-vous une source de vérité unique et une protection contre la dérive ?",
+      "strong": "« Toute l’infrastructure est en Terraform dans un dépôt dédié ; les changements passent par une merge request avec le résultat du plan visible dans la discussion. L’état est conservé dans un backend distant avec verrouillage et aucun secret n’est dans le code. La dérive est détectée par une exécution planifiée chaque nuit : un plan non vide déclenche une alerte. Les modifications à la main dans la console sont interdites sauf incident, et je dois ensuite les reporter dans le code. »",
+      "weak": "« L’essentiel est en Terraform, le reste à la main dans la console, c’est plus rapide. »",
+      "topic": "infrastructure as code"
+    },
+    {
+      "id": "monitoring-slo",
+      "kind": "professional",
+      "question": "Comment construisez-vous supervision et alertes pour ne réveiller l’astreinte qu’à bon escient ?",
+      "checks": "Distinguez-vous symptômes et causes, SLO et charge ?",
+      "strong": "« J’alerte sur les symptômes vus par l’utilisateur : erreurs et temps de réponse au regard des SLO, pas la charge processeur. Le principe : un budget d’erreur, des seuils de consommation rapide et lente, des canaux différents selon l’urgence. Chaque alerte renvoie vers un runbook et un tableau de bord. Une fois par mois, je traite le bruit : sur un trimestre, les appels de nuit sont passés de 20 à 4 après suppression des règles redondantes. »",
+      "weak": "« L’alerte se déclenche quand le processeur dépasse 80 %. »",
+      "topic": "supervision et observabilité"
+    },
+    {
+      "id": "incident",
+      "kind": "experience",
+      "question": "Racontez un incident dont vous étiez responsable : vos actions et ce que vous avez changé ensuite.",
+      "checks": "Comportement sous pression, communication et habitude de traiter les causes en profondeur.",
+      "strong": "« Une nuit, le disque de la base s’est rempli et le service renvoyait des erreurs. J’ai d’abord libéré de la place en purgeant des logs et rétabli le service en 25 minutes, tout en publiant un point toutes les 10 minutes sur le canal d’incident. Puis un post-mortem sans recherche de coupable : aucune alerte de prévision de remplissage, et les journaux archivés n’étaient pas purgés. Nous avons ajouté une alerte à 48 heures et une rotation automatique. Cela ne s’est pas reproduit. »",
+      "weak": "« Tout est tombé, j’ai vite réparé. C’était la faute du développeur. »"
+    },
+    {
+      "id": "containers-security",
+      "kind": "professional",
+      "question": "Comment sécurisez-vous les images, les secrets et les accès dans le pipeline ?",
+      "checks": "La sécurité est-elle intégrée à la livraison ou ajoutée à la fin ?",
+      "strong": "« Images de base minimales et épinglées par digest, et un scanner qui bloque le build en cas de vulnérabilité critique. Les secrets viennent uniquement d’un coffre comme Vault et sont injectés à l’exécution. Moindre privilège : le pipeline a un rôle dédié aux seules ressources nécessaires, avec des jetons de courte durée. L’accès à la production se fait sur demande et il est journalisé. »",
+      "weak": "« Les mots de passe sont dans les variables du pipeline, personne ne les voit. »",
+      "topic": "sécurité et secrets"
+    },
+    {
+      "id": "cloud",
+      "kind": "professional",
+      "question": "Avec quels clouds et environnements sur site avez-vous travaillé, et comment maîtrisez-vous les coûts ?",
+      "checks": "Savez-vous compter l’argent et choisir entre cloud et matériel propre ?",
+      "strong": "« J’ai travaillé avec AWS et OVHcloud ; à mon dernier poste, une partie de la charge restait dans notre centre de données pour des données qui ne devaient pas en sortir. Les coûts sont suivis par tags d’équipe et de service, et j’analyse chaque mois les 5 plus gros postes. J’ai supprimé des disques et des instantanés inutilisés et programmé l’arrêt nocturne des environnements de test, soit environ 30 % d’économie sur ce budget. Pour la charge prévisible, je réserve de la capacité. »",
+      "topic": "plateformes cloud"
+    },
+    {
+      "id": "linux-network",
+      "kind": "professional",
+      "question": "Un service est injoignable. Comment cherchez-vous la cause côté Linux et réseau ?",
+      "checks": "Les fondamentaux : sans eux, les outils de haut niveau relèvent de la magie.",
+      "strong": "« Je procède par couches. DNS : dig. Accessibilité du port : curl et nc. Route et pertes : traceroute et mtr. Sur la machine : le processus écoute-t-il sur le port avec ss, les règles du pare-feu, la charge, les descripteurs épuisés. Si je soupçonne le réseau, tcpdump des deux côtés pour voir où le paquet disparaît. Dans un cluster, je vérifie aussi les politiques réseau et la configuration de l’ingress. »",
+      "weak": "« Je redémarre le serveur. »",
+      "topic": "Linux et réseaux"
+    },
+    {
+      "id": "database-ops",
+      "kind": "professional",
+      "question": "Comment assurez-vous la sauvegarde et la restauration, et comment vérifiez-vous que la restauration fonctionne ?",
+      "checks": "Une sauvegarde jamais testée n’est pas une sauvegarde.",
+      "strong": "« Une sauvegarde complète chaque nuit et un archivage continu des journaux, ce qui permet de restaurer à la minute près. Les objectifs sont convenus avec le métier : RPO de 5 minutes, RTO d’une heure. Chaque mois, une restauration automatique dans un environnement isolé avec contrôle des données, et un exercice par trimestre. Les copies sont dans une autre région et ne peuvent pas être supprimées depuis les comptes de production. »",
+      "weak": "« La sauvegarde est configurée, il n’y a pas d’erreurs dans les logs. »",
+      "topic": "sauvegarde et résilience"
+    },
+    {
+      "id": "release-strategy",
+      "kind": "professional",
+      "question": "Quelles stratégies de déploiement utilisez-vous et comment choisissez-vous ?",
+      "checks": "Connaissez-vous le coût de chaque approche et les risques pour les données ?",
+      "strong": "« Mise à jour progressive par défaut. Canary pour les changements risqués : 5, 25, 100 % avec retour arrière automatique sur les erreurs. Blue-green quand il faut un retour instantané, au prix d’une infrastructure doublée. Tout bute sur la base : je fais des migrations rétrocompatibles pour qu’un retour arrière du code n’exige pas celui du schéma. Pour les fonctions risquées, j’ajoute un feature flag qui permet de désactiver sans redéployer. »",
+      "topic": "stratégies de déploiement"
+    },
+    {
+      "id": "dev-collab",
+      "kind": "experience",
+      "question": "Comment convainquez-vous les équipes de développement de changer leurs habitudes, par exemple ajouter des métriques ou des tests ?",
+      "checks": "Le DevOps, c’est aussi influencer sans autorité hiérarchique.",
+      "strong": "« Je n’interdis pas, je montre le coût. J’ai apporté des chiffres : 30 % du temps de déploiement partait en vérifications manuelles. J’ai proposé un pilote avec une équipe, préparé pour elle un modèle de pipeline et assuré l’accompagnement. Un mois plus tard, la durée de déploiement était divisée par deux et les autres équipes réclamaient le modèle. »",
+      "weak": "« J’impose des règles obligatoires, et si quelqu’un n’est pas d’accord, c’est son problème. »"
+    },
+    {
+      "id": "automation-scripts",
+      "kind": "professional",
+      "question": "Qu’avez-vous automatisé vous-même et avec quel effet ?",
+      "checks": "Du concret : scripts, outils, heures gagnées.",
+      "strong": "« J’ai créé un libre-service pour les environnements de test : le développeur tape une commande dans la messagerie, obtient en 6 minutes un environnement standard, supprimé automatiquement au bout de 24 heures. Auparavant, la demande passait par moi et prenait une journée. J’ai écrit cela en Python et Bash avec un module Terraform. La charge de demandes de l’équipe infrastructure a baissé d’environ cinq heures par semaine. »",
+      "topic": "scripting et automatisation"
+    },
+    {
+      "id": "scaling",
+      "kind": "professional",
+      "question": "Comment faites-vous passer un service à l’échelle et comment savez-vous qu’il est temps ?",
+      "checks": "Vous appuyez-vous sur des tests de charge et des métriques plutôt que sur des impressions ?",
+      "strong": "« D’abord un test de charge avec un profil réaliste pour trouver le goulot : c’est souvent la base ou une dépendance externe, pas le nombre de pods. Mise à l’échelle automatique sur les requêtes par seconde ou la longueur de la file, pas sur le processeur. Pour un goulot en base, des réplicas en lecture et un pool de connexions. Je garde assez de marge pour supporter la perte d’une zone de disponibilité. »",
+      "weak": "« J’ajoute des serveurs. »",
+      "topic": "mise à l’échelle et charge"
+    },
+    {
+      "id": "toil",
+      "kind": "experience",
+      "question": "Racontez comment vous avez réduit les tâches répétitives et manuelles d’exploitation.",
+      "checks": "Savez-vous trouver et supprimer la cause de la routine au lieu de la subir ?",
+      "strong": "« J’ai mesuré une semaine : 40 % du temps d’astreinte partait en redémarrages d’un service à cause d’une fuite mémoire. J’ai convenu avec son équipe de corriger la fuite et, en attendant, automatisé le redémarrage sur une métrique. Il n’y a plus d’appels de nuit pour cette raison et environ six heures par semaine ont été libérées. »"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Pourquoi cherchez-vous un nouveau poste ?",
+      "checks": "Qu’est-ce qui vous anime, et la raison risque-t-elle de se reproduire ?",
+      "strong": "« Nous avons remis l’infrastructure en ordre : tout est en code, le déploiement prend 12 minutes, la supervision repose sur des SLO. L’entreprise ne prévoit pas de développer la plateforme, et je veux faire du platform engineering à plus grande échelle. Vous avez plusieurs dizaines d’équipes et une plateforme interne : c’est l’étape suivante pour moi. Je n’ai rien à reprocher à mon ancienne équipe. »"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Vers quoi évoluez-vous : SRE, platform engineering, sécurité ou architecture ?",
+      "checks": "Votre direction correspond-elle aux enjeux de l’entreprise ?",
+      "strong": "« Pour les deux prochaines années, le platform engineering : outils internes, modèles, libre-service pour les développeurs. En parallèle, j’approfondis la fiabilité et la gestion de capacité. Je ne souhaite pas faire de la sécurité ma spécialité principale, mais je veux travailler étroitement avec l’équipe sécurité. »"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Quelles sont vos prétentions salariales ?",
+      "checks": "Connaissez-vous le marché et votre valeur ?",
+      "strong": "Une fourchette de marché pour votre niveau, avec un résultat : « Je me situe dans les fourchettes du marché pour mon niveau. À mon dernier poste, le déploiement est passé de 35 à 12 minutes et les appels de nuit ont été divisés par cinq. » Pour une offre internationale, précisez la devise, le droit applicable au contrat, ainsi que les astreintes et leur rémunération.",
+      "weak": "« Combien touche votre ingénieur ? »"
+    },
+    {
+      "id": "on-call",
+      "kind": "experience",
+      "question": "Que pensez-vous des astreintes et comment les rendez-vous soutenables pour l’équipe ?",
+      "checks": "Réalisme : les astreintes sont inévitables et l’épuisement existe.",
+      "strong": "« Des astreintes d’une semaine dans un groupe de 6 personnes, avec repos compensateur et rémunération. Chaque alerte a son runbook, et un service sans runbook n’entre pas en astreinte. À la fin de la semaine, je fais le bilan : ce qui a réveillé, ce qu’il faut supprimer. L’objectif est de ne pas dépasser deux appels de nuit par semaine, sinon c’est un problème de système et non de la personne d’astreinte. »",
+      "weak": "« Peu m’importe, je peux être joignable en permanence. »"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Sur quel critère vaut-il mieux régler les alertes ?",
+      "options": [
+        "Processeur chargé à plus de 80 %",
+        "Les symptômes pour l’utilisateur : erreurs et temps de réponse au regard des SLO",
+        "Tout événement dans les logs"
+      ],
+      "correct": 1,
+      "explain": "Une alerte doit signaler un problème pour l’utilisateur. La charge processeur est souvent bénigne et crée un bruit qui fait manquer les vraies pannes."
+    },
+    {
+      "question": "Comment vérifier qu’une sauvegarde de base est exploitable ?",
+      "options": [
+        "S’assurer que la tâche de sauvegarde s’est terminée sans erreur",
+        "Restaurer régulièrement la copie dans un environnement isolé et contrôler les données",
+        "Conserver des copies à deux endroits"
+      ],
+      "correct": 1,
+      "explain": "Une copie jamais restaurée peut se révéler inutilisable. Seul un test de restauration confirme le RPO et le RTO."
+    },
+    {
+      "question": "Un pod Kubernetes s’arrête avec le statut OOMKilled. Qu’est-ce que cela signifie ?",
+      "options": [
+        "L’image est inaccessible",
+        "Le processus a dépassé la limite de mémoire et a été arrêté",
+        "La sonde de disponibilité a échoué",
+        "Le nœud manque d’espace disque"
+      ],
+      "correct": 1,
+      "explain": "OOMKilled indique un dépassement de la limite mémoire du conteneur. Comparez la limite à la consommation réelle dans les métriques."
+    },
+    {
+      "question": "Que faire des modifications manuelles faites dans la console cloud pendant un incident ?",
+      "options": [
+        "Les laisser, puisque tout fonctionne",
+        "Les reporter dans le code après l’incident pour éviter la dérive",
+        "Tout annuler immédiatement"
+      ],
+      "correct": 1,
+      "explain": "En incident, une correction manuelle est acceptable. Sans report dans le code, la prochaine exécution de l’automatisation l’écrasera ou créera un écart."
+    },
+    {
+      "question": "« Quelles sont vos prétentions salariales ? »",
+      "options": [
+        "Une fourchette de marché pour mon niveau, appuyée sur un résultat mesurable",
+        "Ce que paie l’entreprise voisine",
+        "N’importe quoi, pourvu qu’on me prenne"
+      ],
+      "correct": 0,
+      "explain": "Une fourchette appuyée sur le marché et un résultat montre votre assurance et votre connaissance du marché."
+    }
+  ]
+}

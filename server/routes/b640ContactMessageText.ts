@@ -244,7 +244,7 @@ async function writeMessage(
 ): Promise<WrittenMessage> {
   const snapshot = deps.candidateStore.getSnapshot(input.candidateId);
   const draft = snapshot.resume?.draft ?? EMPTY_RESUME_DRAFT;
-  const facts = snapshot.memory ?? [];
+  const facts = deps.candidateStore.profileChangeLog.factsForWriting(input.candidateId, snapshot);
   const withheld = new Set(facts.filter((fact) => fact.sensitive === true).map((fact) => fact.id));
   const profile = letterProfileText({ draft, facts: filterUsablePitchFacts(facts), withheldEvidenceIds: withheld });
   const context = messageContext(deps, input, draft.targetRole ?? '');

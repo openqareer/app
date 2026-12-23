@@ -1,5 +1,6 @@
 import {
   AUTO_APPLY_NOT_SENT,
+  AUTO_APPLY_OUTDATED,
   AUTO_APPLY_UNANSWERED_OFFER,
   AUTO_APPLY_WITHOUT_LETTER,
   type AutoApplyPlatform,
@@ -18,6 +19,7 @@ export type AutoApplyAction =
   | 'consent'
   | 'plan'
   | 'resumes'
+  | 'update'
   | 'hh_vpn'
   | 'sign_in'
   | 'captcha'
@@ -68,6 +70,8 @@ function commonStep({ code, company }: AutoApplyStop): Step | null {
       return { text: t('Автоотклики ждут вашего согласия на отправку'), action: 'consent' };
     case 'max_plan_required':
       return { text: t('Автоотклики доступны на тарифе Max'), action: 'plan' };
+    case AUTO_APPLY_OUTDATED:
+      return { text: t('Обновите приложение OpenQareer, чтобы автоотклики продолжились'), action: 'update' };
     case 'quota_exhausted':
       return { text: t('Автоотклики этого месяца закончились'), action: 'plan' };
     case 'hh_resumes_not_read':

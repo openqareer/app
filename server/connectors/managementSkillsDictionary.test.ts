@@ -3,7 +3,9 @@ import {
   canonicalizeSkill,
   extractManagementSkillsFromText,
   MANAGEMENT_SKILLS_DICTIONARY,
+  shownManagementSkill,
 } from './managementSkillsDictionary';
+import { inLanguage } from '../i18n/requestLanguage';
 
 describe('managementSkillsDictionary', () => {
   it('has under 300 lines in definition file and defines canonical competencies', () => {
@@ -143,5 +145,23 @@ describe('managementSkillsDictionary', () => {
       const text = 'Требуется верстальщик CSS, HTML и верстка страниц.';
       expect(extractManagementSkillsFromText(text)).toEqual([]);
     });
+  });
+});
+
+describe('shownManagementSkill (B845)', () => {
+  it('оставляет канон в русском запросе', () => {
+    expect(shownManagementSkill('Бюджетирование')).toBe('Бюджетирование');
+  });
+
+  it('вне русского интерфейса называет навык по-английски, и это тот же канон', () => {
+    for (const entry of MANAGEMENT_SKILLS_DICTIONARY) {
+      const shown = inLanguage('en', () => shownManagementSkill(entry.canonical));
+      expect(shown, entry.canonical).not.toMatch(/[а-яё]/iu);
+      expect(canonicalizeSkill(shown), entry.canonical).toBe(entry.canonical);
+    }
+  });
+
+  it('незнакомое название не трогает', () => {
+    expect(inLanguage('de', () => shownManagementSkill('Python'))).toBe('Python');
   });
 });

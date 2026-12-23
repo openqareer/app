@@ -26,6 +26,8 @@ describe('время канала по частям (B903)', () => {
       pauseMs: 0,
       queueMs: 50,
       writeMs: 400,
+      writeBusyMs: 0,
+      handoffMs: 0,
       otherMs: 100,
       stalledMs: 2_000,
     });

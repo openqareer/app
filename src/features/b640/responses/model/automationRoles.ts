@@ -1,3 +1,5 @@
+import { roleLabel } from '../../career/roleLabel';
+
 export interface AutomationRoleOption {
   readonly value: string;
   readonly label: string;
@@ -17,6 +19,6 @@ export function automationRoleOptions(
   ];
   return order.map((key) => {
     const value = byKey.get(key)!;
-    return { value, label: titlesRu[value] ?? value };
+    return { value, label: roleLabel(value, titlesRu) };
   });
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   alternateLinks,
   localizedPath,
+  localizedSitemapPaths,
   openSiteLanguages,
   SITE_LANGUAGES,
   russianAliasTarget,
@@ -73,8 +74,23 @@ describe('siteLanguages', () => {
 
   it('не даёт hreflang, пока у страницы нет открытой пары', () => {
     expect(alternateLinks('/tariffs', CLOSED)).toEqual([]);
-    expect(alternateLinks('/vacancies', ALL)).toEqual([]);
-    expect(alternateLinks('/vacancies')).toEqual([]);
+    expect(alternateLinks('/reports', ALL)).toEqual([]);
+    expect(alternateLinks('/reports')).toEqual([]);
+  });
+
+  it('B918: hreflang каталога связывает только языковые корни, списки в поиск не идут', () => {
+    expect(alternateLinks('/vacancies').map((link) => link.path)).toEqual([
+      '/en/vacancies',
+      '/de/vacancies',
+      '/es/vacancies',
+      '/pt-br/vacancies',
+      '/fr/vacancies',
+      '/en/vacancies',
+    ]);
+    expect(alternateLinks('/vacancies/remote')).toEqual([]);
+    expect(localizedSitemapPaths()).toContain('/de/vacancies');
+    expect(localizedSitemapPaths().filter((path) => /\/vacancies\//u.test(path))).toEqual([]);
+    expect(switchTarget('/de/vacancies/remote', 'ru')).toBe('/vacancies/remote');
   });
 
   it('предлагает только открытый язык браузера, отличный от языка страницы', () => {

@@ -7,7 +7,7 @@ import { linkedinJobId } from '../../shared/linkedinJobId';
 import { vacancyFitPercent } from '../../shared/vacancyFitPercent';
 import { autoApplyEnabled } from '../auth/autoApplyAccess';
 import { userDirectoryFor } from '../auth/userDirectory';
-import { hasApplyMandate } from '../candidate/applyMandate';
+import { hasAutoApplyMandate } from '../candidate/applyMandate';
 import { fillAutoApplyQueue, type AutoApplyFillPorts, type AutoApplyVacancy } from '../candidate/autoApplyFill';
 import { platformStopOf } from '../candidate/autoApplyStops';
 import { SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
@@ -177,7 +177,7 @@ export function createAutoApplyFillPorts(
   return {
     repository,
     isAllowed: async (candidateId) =>
-      hasApplyMandate(deps.capabilityConsentStore, candidateId) && (await hasMaxPlan(deps, candidateId)),
+      hasAutoApplyMandate(deps.capabilityConsentStore, candidateId) && (await hasMaxPlan(deps, candidateId)),
     isReady: (candidateId, platform) => {
       const actions = deps.candidateActionRepository;
       if (!actions || platformStopOf(actions, candidateId, platform)) return false;

@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
 import { hhVacancyIdFromUrl } from '../../shared/hhCandidateSession';
 import { TARIFF_QUOTAS } from '../billing/tariffQuotas';
-import { hasApplyMandate } from '../candidate/applyMandate';
+import { hasAutoApplyMandate } from '../candidate/applyMandate';
 import type { AutoApplyPlan, AutoApplyPorts } from '../candidate/autoApplyDevice';
 import {
   HH_DELIVERY_RECEIPT,
@@ -93,7 +93,7 @@ export function createAutoApplyPorts(
     hh,
     plan: (candidateId) => planOf(deps, candidateId),
     refund: (candidateId, unitKey) => void deps.billingRepository?.releaseQuota(candidateId, QUOTA, unitKey),
-    hasMandate: (candidateId) => hasApplyMandate(deps.capabilityConsentStore, candidateId),
+    hasMandate: (candidateId) => hasAutoApplyMandate(deps.capabilityConsentStore, candidateId),
     isSignedOut: (candidateId) => hhSessionExpiry(raise, hh, candidateId).expired,
     applications: (candidateId) => deps.candidateStore.listApplications(candidateId),
     alreadySent: (candidateId, { payload }) =>

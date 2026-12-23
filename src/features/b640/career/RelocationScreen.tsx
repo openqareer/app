@@ -15,6 +15,7 @@ import { choiceKey, putPlaces, withSkip } from './relocationPlacesApi';
 import { RelocationPlacesDialog } from './RelocationPlacesDialog';
 import { RelocationRow, type RowContext } from './RelocationRow';
 import { RelocationWhoDialog } from './RelocationWhoDialog';
+import { roleLabel } from './roleLabel';
 
 const tip = (): string =>
   t(
@@ -182,7 +183,7 @@ function Places({ data, reload }: PlacesProps) {
         <section className="lead" aria-labelledby="rl-title">
           <Head
             title={placesTitle(abroad.length, inside.length)}
-            role={data.role ? (data.titlesRu[data.role] ?? data.role) : null}
+            role={data.role ? roleLabel(data.role, data.titlesRu) : null}
             onWho={() => setWho(true)}
             onPlaces={() => setEditPlaces(true)}
           />

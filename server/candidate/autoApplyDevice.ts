@@ -1,4 +1,5 @@
 import {
+  AUTO_APPLY_OUTDATED,
   AUTO_APPLY_WITHOUT_LETTER,
   type AutoApplyClaim,
   type AutoApplyPlatform,
@@ -87,6 +88,7 @@ class QueueDevice implements AutoApplyDevice {
     private readonly plan: AutoApplyPlan,
     /** Что умеет приложение, которое спрашивает. */
     private readonly platforms: readonly AutoApplyPlatform[],
+    private readonly isOutdated: boolean,
   ) {}
 
   openReceipt(candidateId: string): StoredActionReceipt | null {
@@ -102,7 +104,7 @@ class QueueDevice implements AutoApplyDevice {
 
   /** Первый отклик, который можно отправить сейчас; `isOpen` — окно и лимит дня площадки. */
   next(candidateId: string, now: Date, isOpen: (platform: AutoApplyPlatform) => boolean): AutoApplyNext {
-    const refusal = this.refusal(candidateId);
+    const refusal = this.refusal(candidateId) ?? (this.isOutdated ? AUTO_APPLY_OUTDATED : null);
     if (refusal) return { kind: 'hold', code: refusal };
     const settings = this.ports.repository.getSettings(candidateId);
     const moment = { settings, contacted: this.contacted(candidateId, now), now };
@@ -251,14 +253,26 @@ function closeReceipt(
 }
 
 export interface AutoApplyService {
-  /** `platforms` — что умеет приложение; версия без LinkedIn получает только hh.ru. */
-  claim(candidateId: string, now?: Date, platforms?: readonly AutoApplyPlatform[]): Promise<AutoApplyClaim>;
+  /** `platforms` — что умеет приложение; устаревшему заданий нет, и кандидат видит почему. */
+  claim(
+    candidateId: string,
+    now?: Date,
+    platforms?: readonly AutoApplyPlatform[],
+    isOutdated?: boolean,
+  ): Promise<AutoApplyClaim>;
   /** Перед самой отправкой: выданное задание по-прежнему можно отправить. */
   maySend(candidateId: string, taskId: string, claimId: string, now?: Date): Promise<boolean>;
   /** `false` — задание закрыто, чужое или выдано заново. */
   settle(candidateId: string, taskId: string, result: AutoApplyReport, now?: Date): boolean;
   /** Закрывает задание, исход которого уже не придёт. */
   closeAbandoned(candidateId: string, now?: Date): void;
+}
+
+/** Приложение обновили: просьба обновить больше не нужна, даже если отправлять пока нечего. */
+function clearOutdated({ repository }: AutoApplyPorts, candidateId: string, now: Date): void {
+  const scheduler = repository.schedulerRepository;
+  if (scheduler.getRuntime(candidateId).lastFailureCode !== AUTO_APPLY_OUTDATED) return;
+  scheduler.setRuntime(candidateId, { status: 'waiting', lastFailureCode: null }, now.toISOString());
 }
 
 /** Чем пауза на несколько дней помечает свой выключатель. */
@@ -298,17 +312,21 @@ interface ServiceContext {
   readonly ports: AutoApplyPorts;
   readonly rest: LinkedinRest;
   readonly lanes: ReturnType<typeof createAutoApplyLanes>;
-  readonly dispatchWith: (plan: AutoApplyPlan, platforms: readonly AutoApplyPlatform[]) => CandidateAutomationDispatch;
+  readonly dispatchWith: (
+    plan: AutoApplyPlan,
+    platforms: readonly AutoApplyPlatform[],
+    isOutdated?: boolean,
+  ) => CandidateAutomationDispatch;
   readonly closing: () => CandidateAutomationDispatch;
 }
 
 function serviceContext(ports: AutoApplyPorts): ServiceContext {
   const rest: LinkedinRest = new Map();
   const lanes = createAutoApplyLanes(ports, rest);
-  const dispatchWith: ServiceContext['dispatchWith'] = (plan, platforms) =>
+  const dispatchWith: ServiceContext['dispatchWith'] = (plan, platforms, isOutdated = false) =>
     new CandidateAutomationDispatch({
       repository: ports.repository,
-      device: new QueueDevice(ports, lanes, plan, platforms),
+      device: new QueueDevice(ports, lanes, plan, platforms, isOutdated),
       alreadySent: ports.alreadySent,
       automaticAllowed: () => plan.allowed,
       ...(ports.random ? { random: ports.random } : {}),
@@ -358,11 +376,12 @@ export function createAutoApplyService(ports: AutoApplyPorts): AutoApplyService 
   const context = serviceContext(ports);
   const { lanes, dispatchWith, closing } = context;
   return {
-    async claim(candidateId, now = new Date(), platforms = ['hh']) {
+    async claim(candidateId, now = new Date(), platforms = ['hh'], isOutdated = false) {
       liftEndedPause(ports, candidateId, now);
       refreshQueue(ports, candidateId, now);
+      if (!isOutdated) clearOutdated(ports, candidateId, now);
       const plan = await ports.plan(candidateId);
-      const result = await dispatchWith(plan, platforms).runCandidate(candidateId, now);
+      const result = await dispatchWith(plan, platforms, isOutdated).runCandidate(candidateId, now);
       const item =
         result.status === 'claimed' && result.queueItemId
           ? ports.repository.getQueueItem(candidateId, result.queueItemId)

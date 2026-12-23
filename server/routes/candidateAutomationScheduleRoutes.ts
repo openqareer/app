@@ -1,6 +1,7 @@
 import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { hasAutoApplyMandate } from '../candidate/applyMandate';
 import { CandidateAutomationDispatch } from '../candidate/candidateAutomationDispatch';
 import {
   validateCandidateAutomationSchedule,
@@ -188,7 +189,8 @@ async function dispatchDueItem(
       repository: deps.automationRepository,
       executor: deps.candidateActionExecutor,
       automaticAllowed: async (id) =>
-        deps.config.billingEnforcement !== true || (await storedPlan(deps, id)) === 'max',
+        hasAutoApplyMandate(deps.capabilityConsentStore, id) &&
+        (deps.config.billingEnforcement !== true || (await storedPlan(deps, id)) === 'max'),
       alreadySent: (candidateId, { payload }) =>
         deps.candidateStore.findSentApplication(candidateId, {
           clusterId: payload.clusterId,

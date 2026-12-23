@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { planForm, type CandidateFacts, type PlanContext } from './atsFieldPlan';
 import type { AtsField, AtsFormReport, AtsReceipt } from './atsFormTypes';
 import { manualCaseAfterSubmit, manualCaseBeforeSubmit } from './atsManualReason';
-import { ACTIONS_ON_BEHALF_VERSION, hasApplyMandate } from './atsMandate';
+import { hasApplyMandate } from './atsMandate';
 
 const field = (key: string, label: string, extra: Partial<AtsField> = {}): AtsField => ({
   key,
@@ -272,8 +272,8 @@ describe('план заполнения формы работодателя', ()
 });
 
 describe('поручение и коды причин для очереди', () => {
-  it('поручение принято только при действующей редакции', () => {
-    expect(ACTIONS_ON_BEHALF_VERSION).toBe('actions_on_behalf-v1.1');
+  it('поручение на отклик по нажатию дают v1.1 и v1.2, но не v1.0', () => {
+    expect(hasApplyMandate(['actions_on_behalf-v1.2'])).toBe(true);
     expect(hasApplyMandate(['terms-v3', 'actions_on_behalf-v1.1'])).toBe(true);
     expect(hasApplyMandate(['actions_on_behalf-v1.0'])).toBe(false);
     expect(hasApplyMandate([])).toBe(false);

@@ -64,6 +64,8 @@ function submitted(report: EasyApplyReport): AutoApplyResult {
   if (report.outcome === 'sent') return { outcome: 'sent' };
   // Форма изменилась, и приложение её снова только показало.
   if (report.outcome === 'ready') return failed('form_incomplete');
+  // Вопрос появился уже после заполнения. После нажатия приложение так не отвечает.
+  if (report.outcome === 'needs_candidate') return failed('questionnaire_required');
   const code = report.failureCode ?? '';
   return REFUSED_BEFORE_SUBMIT.has(code) ? failed(commonCode(code)) : UNKNOWN;
 }

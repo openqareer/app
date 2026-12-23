@@ -7,6 +7,7 @@ import {
   type CandidateCapability,
   CAPABILITY_CONSENTS_APPROVED,
   CAPABILITY_CONSENT_CURRENT_VERSION,
+  MANUAL_APPLY_MANDATES,
   isCandidateCapability,
   DEFAULT_ON_CAPABILITIES,
 } from '../../src/features/legal/capabilityConsents';
@@ -28,6 +29,17 @@ const postConsentSchema = z.object({
 type ConsentSubmissionResult =
   | { versionId: string }
   | { error: { status: number; code: string; message: string } };
+
+/**
+ * Принимается действующая версия. Установленное приложение показывает поручение v1.1: его тоже
+ * принимаем, но отправку без нажатия оно не разрешает (B922).
+ */
+function isAcceptable(capability: CandidateCapability, versionId: string): boolean {
+  return (
+    versionId === CAPABILITY_CONSENT_CURRENT_VERSION[capability] ||
+    (capability === 'actions_on_behalf' && MANUAL_APPLY_MANDATES.includes(versionId))
+  );
+}
 
 function validateConsentSubmission(
   capability: CandidateCapability,
@@ -52,7 +64,7 @@ function validateConsentSubmission(
       },
     };
   }
-  if (parsed.data.versionId !== CAPABILITY_CONSENT_CURRENT_VERSION[capability]) {
+  if (!isAcceptable(capability, parsed.data.versionId)) {
     return {
       error: {
         status: 409,

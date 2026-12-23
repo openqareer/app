@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { inLanguage } from '../i18n/requestLanguage';
 import { ChatSkillQuizModel, QueuedSkillQuizModel, buildSkillQuizModel } from './skillQuizModel';
 
 const QUIZ = {
@@ -105,5 +106,27 @@ describe('skill quiz model', () => {
 
   it('is absent without provider keys', () => {
     expect(buildSkillQuizModel({ providerCredentials: {} })).toBeUndefined();
+  });
+});
+
+describe('B845: язык вопросов проверки навыка', () => {
+  async function systemFor(language: 'ru' | 'en'): Promise<string> {
+    const fetchImpl = vi.fn(async (_url: string, _init?: RequestInit) => chatResponse(QUIZ));
+    const model = new ChatSkillQuizModel(
+      route('deepseek/deepseek-v4.1-flash'),
+      fetchImpl as unknown as typeof fetch,
+    );
+    await inLanguage(language, () => model.generate({ skill: 'Excel', level: 'middle' }));
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body)) as {
+      messages: Array<{ role: string; content: string }>;
+    };
+    return body.messages[0]!.content;
+  }
+
+  it('по-русски — как раньше, в остальных кабинетах вопросы на их языке', async () => {
+    expect(await systemFor('ru')).toContain('вопросов на русском языке');
+    const english = await systemFor('en');
+    expect(english).toContain('вопросов по-английски');
+    expect(english).not.toContain('русском');
   });
 });

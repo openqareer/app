@@ -9,6 +9,13 @@ export const AUTO_APPLY_UNANSWERED_OFFER = 30;
 /** На сколько дней встают автоотклики по этому предложению. */
 export const AUTO_APPLY_PAUSE_DAYS = 7;
 
+/**
+ * Версия обмена с приложением. Приложение ниже неё нажимает отправку без второй сверки и не
+ * показывает кандидату вопросы LinkedIn: заданий ему не выдаём.
+ */
+export const AUTO_APPLY_PROTOCOL = 2;
+export const AUTO_APPLY_OUTDATED = 'app_update_required';
+
 export interface HhAutoApplyTask {
   readonly taskId: string;
   readonly platform: 'hh';
