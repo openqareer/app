@@ -690,6 +690,9 @@ describe('POST /api/v1/candidate/resume/import', () => {
           'Навыки',
           'SQL',
           'Jira',
+          // Подпись в конце строки, номер строкой ниже.
+          '- Паспорт серия и номер:',
+          '4510 123456',
           ...PDN_LINES,
         ].join('\n'),
       ),
@@ -703,7 +706,7 @@ describe('POST /api/v1/candidate/resume/import', () => {
       headers: { authorization },
     });
     for (const body of [response.body, stored.body]) {
-      expect(body).not.toMatch(/345678|112-233-445|40817810|044525225|Примерная/u);
+      expect(body).not.toMatch(/345678|4510 123456|112-233-445|40817810|044525225|Примерная/u);
     }
   });
 
