@@ -415,6 +415,8 @@ function addChannelTime(total: TickChannelTime, record: SyncRecord): TickChannel
     pauseMs: total.pauseMs + time.pauseMs,
     queueMs: total.queueMs + time.queueMs,
     writeMs: total.writeMs + time.writeMs,
+    writeBusyMs: total.writeBusyMs + time.writeBusyMs,
+    handoffMs: total.handoffMs + time.handoffMs,
     otherMs: total.otherMs + time.otherMs,
     stalledMs: total.stalledMs + time.stalledMs,
   };

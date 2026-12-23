@@ -26,6 +26,8 @@ export const MAINTENANCE_FILES = [
   // Shared code of the two freehire pages bundles. Not all of `chunks/`: the other
   // chunks belong to tools run by hand and must not restart maintenance.
   'chunks/freehire-pages',
+  // B903: код досок, который поток текстов подгружает при включённом флаге.
+  'chunks/text-fetch',
 ];
 
 export const MECHANICS_FILES = ['vacancy-mechanics-worker.mjs'];
