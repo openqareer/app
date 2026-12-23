@@ -349,7 +349,9 @@ export function materializeManualResumeEvidence(
   previous: ResumeDraft | undefined,
   knownMemoryIds: ReadonlySet<string>,
 ): ResumeDraft {
-  const knownIds = new Set(knownMemoryIds);
+  // Вернувшееся место держится за прежние факты: они снова в памяти до привязки.
+  const restored = store.profileChangeLog.detachedFacts.restore(candidateId, incoming);
+  const knownIds = new Set([...knownMemoryIds, ...restored]);
   const projects = materializeProjectRows(
     store,
     candidateId,

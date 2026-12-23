@@ -4733,7 +4733,7 @@ msgid "Вопросы на собеседовании {genitive}"
 msgstr "{genitive} : questions d’entretien"
 
 #. js-lingui-explicit-id
-#: src/features/site/InterviewQuestionsPage.tsx:620
+#: src/features/site/InterviewQuestionsPage.tsx:623
 msgid "Вопросы на собеседовании {genitive} и ответы на них"
 msgstr "{genitive} : questions d’entretien et réponses"
 
@@ -4763,7 +4763,7 @@ msgid "Вопросы общие, по должности."
 msgstr "Ce sont des questions générales pour cet intitulé de poste."
 
 #. js-lingui-explicit-id
-#: src/features/site/InterviewQuestionsPage.tsx:639
+#: src/features/site/InterviewQuestionsPage.tsx:642
 msgid "Вопросы по другим профессиям"
 msgstr "Questions d’autres métiers"
 
@@ -4938,8 +4938,8 @@ msgid "Все предложения выполнены"
 msgstr "Toutes les suggestions sont faites"
 
 #. js-lingui-explicit-id
-#: src/features/site/InterviewQuestionsPage.tsx:649
-#: src/features/site/InterviewQuestionsPage.tsx:686
+#: src/features/site/InterviewQuestionsPage.tsx:652
+#: src/features/site/InterviewQuestionsPage.tsx:689
 msgid "Все профессии"
 msgstr "Tous les métiers"
 
@@ -10787,7 +10787,7 @@ msgid "К 90-му дню"
 msgstr "D’ici le jour 90"
 
 #. js-lingui-explicit-id
-#: src/features/site/InterviewQuestionsPage.tsx:628
+#: src/features/site/InterviewQuestionsPage.tsx:631
 msgid "К каждому вопросу показано, что проверяет работодатель и как звучит сильный ответ."
 msgstr "Chaque question montre ce que l’employeur vérifie et à quoi ressemble une bonne réponse."
 
@@ -20492,7 +20492,7 @@ msgid "По этой записи уже есть решение."
 msgstr "Cette entrée a déjà fait l’objet d’une décision."
 
 #. js-lingui-explicit-id
-#: src/features/site/InterviewQuestionsPage.tsx:668
+#: src/features/site/InterviewQuestionsPage.tsx:671
 msgid "По этой профессии"
 msgstr "Sur ce métier"
 
@@ -20857,7 +20857,7 @@ msgstr "Préparation de l’entretien"
 
 #. js-lingui-explicit-id
 #: src/features/site/InterviewQuestionsPage.tsx:348
-#: src/features/site/InterviewQuestionsPage.tsx:746
+#: src/features/site/InterviewQuestionsPage.tsx:749
 msgid "Подготовка к собеседованию под вакансию"
 msgstr "Préparer l’entretien pour une offre précise"
 
@@ -27660,7 +27660,7 @@ msgid "Составить предварительный список руков
 msgstr "Lister les managers et les parties prenantes à rencontrer en premier."
 
 #. js-lingui-explicit-id
-#: src/features/site/InterviewQuestionsPage.tsx:681
+#: src/features/site/InterviewQuestionsPage.tsx:684
 msgid "Составить резюме онлайн с проверкой на ATS"
 msgstr "Créer un CV en ligne avec contrôle ATS"
 

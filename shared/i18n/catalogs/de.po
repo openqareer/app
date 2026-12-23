@@ -4733,7 +4733,7 @@ msgid "Вопросы на собеседовании {genitive}"
 msgstr "{genitive}: Fragen im Vorstellungsgespräch"
 
 #. js-lingui-explicit-id
-#: src/features/site/InterviewQuestionsPage.tsx:620
+#: src/features/site/InterviewQuestionsPage.tsx:623
 msgid "Вопросы на собеседовании {genitive} и ответы на них"
 msgstr "{genitive}: Fragen im Vorstellungsgespräch und Antworten"
 
@@ -4763,7 +4763,7 @@ msgid "Вопросы общие, по должности."
 msgstr "Das sind allgemeine Fragen zu dieser Berufsbezeichnung."
 
 #. js-lingui-explicit-id
-#: src/features/site/InterviewQuestionsPage.tsx:639
+#: src/features/site/InterviewQuestionsPage.tsx:642
 msgid "Вопросы по другим профессиям"
 msgstr "Fragen für andere Berufe"
 
@@ -4938,8 +4938,8 @@ msgid "Все предложения выполнены"
 msgstr "Alle Vorschläge erledigt"
 
 #. js-lingui-explicit-id
-#: src/features/site/InterviewQuestionsPage.tsx:649
-#: src/features/site/InterviewQuestionsPage.tsx:686
+#: src/features/site/InterviewQuestionsPage.tsx:652
+#: src/features/site/InterviewQuestionsPage.tsx:689
 msgid "Все профессии"
 msgstr "Alle Berufe"
 
@@ -6707,7 +6707,7 @@ msgstr "Dirham"
 #. js-lingui-explicit-id
 #: shared/publicSiteChrome.ts:203
 msgid "Дисклеймер"
-msgstr "Haftungsausschluss"
+msgstr "Haftungsausschluss (auf Englisch)"
 
 #. js-lingui-explicit-id
 #: server/routes/careerCommandRoutes.ts:367
@@ -10787,7 +10787,7 @@ msgid "К 90-му дню"
 msgstr "Bis Tag 90"
 
 #. js-lingui-explicit-id
-#: src/features/site/InterviewQuestionsPage.tsx:628
+#: src/features/site/InterviewQuestionsPage.tsx:631
 msgid "К каждому вопросу показано, что проверяет работодатель и как звучит сильный ответ."
 msgstr "Bei jeder Frage steht, was der Arbeitgeber prüft und wie eine starke Antwort klingt."
 
@@ -19918,7 +19918,7 @@ msgstr "Zeitraum des Studiums"
 #. js-lingui-explicit-id
 #: shared/publicSiteChrome.ts:201
 msgid "Персональные данные"
-msgstr "Datenschutzerklärung"
+msgstr "Datenschutzerklärung (auf Englisch)"
 
 #. js-lingui-explicit-id
 #: src/features/b640/platforms/contacts/contactsFilters.ts:105
@@ -20492,7 +20492,7 @@ msgid "По этой записи уже есть решение."
 msgstr "Zu diesem Eintrag gibt es bereits eine Entscheidung."
 
 #. js-lingui-explicit-id
-#: src/features/site/InterviewQuestionsPage.tsx:668
+#: src/features/site/InterviewQuestionsPage.tsx:671
 msgid "По этой профессии"
 msgstr "Zu diesem Beruf"
 
@@ -20857,7 +20857,7 @@ msgstr "Interviewvorbereitung"
 
 #. js-lingui-explicit-id
 #: src/features/site/InterviewQuestionsPage.tsx:348
-#: src/features/site/InterviewQuestionsPage.tsx:746
+#: src/features/site/InterviewQuestionsPage.tsx:749
 msgid "Подготовка к собеседованию под вакансию"
 msgstr "Vorbereitung auf das Gespräch für eine bestimmte Stelle"
 
@@ -27449,7 +27449,7 @@ msgstr "Ich bin damit einverstanden, dass der Arbeitgeber meine personenbezogene
 #. js-lingui-explicit-id
 #: shared/publicSiteChrome.ts:202
 msgid "Согласие"
-msgstr "Einwilligung"
+msgstr "Einwilligung (auf Englisch)"
 
 #. js-lingui-explicit-id
 #: server/routes/candidateFootprintRoutes.ts:309
@@ -27522,7 +27522,7 @@ msgstr "Die Erfolgskriterien der Probezeit mit der einstellenden Führungskraft 
 #. js-lingui-explicit-id
 #: shared/publicSiteChrome.ts:200
 msgid "Соглашение"
-msgstr "Nutzungsbedingungen"
+msgstr "Nutzungsbedingungen (auf Englisch)"
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/hh/useHhHiddenCopy.ts:85
@@ -27660,7 +27660,7 @@ msgid "Составить предварительный список руков
 msgstr "Führungskräfte und Stakeholder für die ersten Gespräche auflisten."
 
 #. js-lingui-explicit-id
-#: src/features/site/InterviewQuestionsPage.tsx:681
+#: src/features/site/InterviewQuestionsPage.tsx:684
 msgid "Составить резюме онлайн с проверкой на ATS"
 msgstr "Lebenslauf online erstellen mit ATS-Prüfung"
 
