@@ -10,6 +10,7 @@ import { allFields, isOffTarget, type AtsRunResult } from './atsRun';
 import {
   closeCandidateWindow,
   inCandidateWindow,
+  inWindow,
   keepForCandidate,
   mandateAccepted,
   openForm,
@@ -279,7 +280,7 @@ async function dropCodeAttempt(
   await holdCode(vacancyId, async () => {
     const seen = await readAtsOutcome(vacancyId);
     if (seen?.outcome === 'code') {
-      await closeAtsForm();
+      await inWindow(closeAtsForm);
       releaseCandidateWindow();
       await releaseAtsAttempt(vacancyId);
       if (leave) return leave();

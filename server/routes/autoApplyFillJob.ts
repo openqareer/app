@@ -133,15 +133,13 @@ function hasForeignSite(deps: RouteDeps, candidateId: string, clusterId: string,
   return foreignSites(text, known.join('\n')).length > 0;
 }
 
-/** Обязательный вопрос работодателя без ответа: такую анкету заполняет кандидат. Типовые вопросы не в счёт. */
-function hasOpenQuestions(forms: SqliteQuestionnaireRepository, candidateId: string, vacancyId: string): boolean {
-  const form = forms.get(candidateId, vacancyId);
-  const answered = new Set(
-    (form?.answers ?? []).filter(({ text }) => text.trim() !== '').map(({ questionId }) => questionId),
-  );
-  return (form?.questions ?? []).some(
-    ({ id, required }) => required && !id.startsWith(STANDARD_QUESTION_PREFIX) && !answered.has(id),
-  );
+/**
+ * Обязательный вопрос работодателя: такую анкету отправляет кандидат, даже если ответ подставился из
+ * прежних. Контактов среди вопросов нет, типовые вопросы не в счёт.
+ */
+function hasRequiredQuestions(forms: SqliteQuestionnaireRepository, candidateId: string, vacancyId: string): boolean {
+  const questions = forms.get(candidateId, vacancyId)?.questions ?? [];
+  return questions.some(({ id, required }) => required && !id.startsWith(STANDARD_QUESTION_PREFIX));
 }
 
 /** Форма больше не узнаётся или спрашивает то, на что отвечает только кандидат. */
@@ -154,7 +152,7 @@ async function siteAsks(
 ): Promise<boolean> {
   if (!siteFormOf(deps, clusterId)) return true;
   await prepareFormAnswers(deps, forms, candidateId, { vacancyId: clusterId, url });
-  return hasOpenQuestions(forms, candidateId, clusterId);
+  return hasRequiredQuestions(forms, candidateId, clusterId);
 }
 
 /** Площадка не ждёт шага кандидата и не выключена, а приложению есть что приложить к отклику. */

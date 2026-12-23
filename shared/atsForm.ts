@@ -18,7 +18,7 @@ export const parseHttpsUrl = (value: string | null | undefined): URL | null => {
 export function knownAtsAddress(value: string | null | undefined): AtsAddress | null {
   const url = parseHttpsUrl(value);
   // Доску знает сервер: её форма уже в `formUrl`. Параметрам адреса вакансии веры нет.
-  return url && HOSTS.test(url.hostname) ? { url: url.href, host: url.hostname } : null;
+  return url && !url.port && HOSTS.test(url.hostname) ? { url: url.href, host: url.hostname } : null;
 }
 
 /** Форма узнанной площадки по цели отклика, затем по адресу вакансии. */

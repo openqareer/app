@@ -4,6 +4,7 @@ import type { ManualApplyReason } from '../../../../../shared/manualApply';
 import { saveAtsForm } from '../data/questionnaireApi';
 import type { AnswerDraft } from '../model/formModel';
 import * as desktop from './atsDesktop';
+import type { AtsReceipt } from './atsFormTypes';
 import { identityFact, identityOf } from './atsIdentity';
 import { atsFormInput, questionIdOf } from './atsQuestions';
 import { allFields, type AtsManual, type AtsRunDeps, type AtsRunResult } from './atsRun';
@@ -57,6 +58,12 @@ interface Seen {
   refused: boolean;
 }
 
+/** Приложение само видело, что кнопка не нажата; «уже отправлено» — это прежнее нажатие. */
+const isUnpressed = ({ outcome, reason, pressedAtMs }: AtsReceipt): boolean =>
+  pressedAtMs === null &&
+  (outcome === 'not_submitted' || outcome === 'captcha') &&
+  reason !== 'already_submitted';
+
 /**
  * Без нажатия кандидата форма уходит только простая, в одну страницу. Обязательную галочку об
  * обработке данных ставит поручение кандидата, и запись о ней есть до нажатия.
@@ -91,8 +98,11 @@ function guarded(
           seen.refused = true;
           throw new Error('auto_apply_refused');
         }
+        // Ответ потерян или команда упала — нажатие могло быть.
         seen.pressed = true;
-        return submit(...request);
+        const receipt = await submit(...request);
+        seen.pressed = !receipt || !isUnpressed(receipt);
+        return receipt;
       },
     },
   };

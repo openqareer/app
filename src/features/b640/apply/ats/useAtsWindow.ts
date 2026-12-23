@@ -143,6 +143,8 @@ export function useAtsWindow(input: WindowInput): AtsWindow {
           if (!stopped) onConfirmed(shown);
         });
       }
+      // Пока кандидат видит форму, которая его ждёт, автоотклик её не заменит.
+      if (seen) keepForCandidate();
       setState(follow(seen));
       timer = window.setTimeout(() => void look(), POLL_MS);
       return undefined;

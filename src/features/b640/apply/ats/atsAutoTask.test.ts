@@ -137,6 +137,23 @@ describe('B922: автоотклик через форму работодате�
     expect(await sendSiteTask(TASK, yes, sources(press(result)))).toEqual(UNKNOWN);
   });
 
+  it('форма изменилась, и кнопка не нажата: отклик точно не ушёл', async () => {
+    const receipt = { outcome: 'not_submitted', reason: 'form_changed', pressedAtMs: null };
+    const script = press({ kind: 'failed' });
+    expect(
+      await sendSiteTask(
+        TASK,
+        yes,
+        sources(script, { submit: vi.fn(async () => receipt as never) }),
+      ),
+    ).toEqual(NOT_SENT('form_not_filled'));
+    const before = { ...receipt, reason: 'already_submitted' };
+    const again = sources(press({ kind: 'unconfirmed', host: 'x' }), {
+      submit: vi.fn(async () => before as never),
+    });
+    expect(await sendSiteTask(TASK, yes, again)).toEqual(UNKNOWN);
+  });
+
   it('ошибка после нажатия остаётся неизвестным исходом', async () => {
     const from = sources(async (deps) => {
       await deps.desktop.submitAtsForm(...SUBMIT_CALL);

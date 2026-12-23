@@ -339,7 +339,9 @@ describe('B922: форма уходит без нажатия кандидата
   it.each([
     'I agree to the privacy policy',
     'I consent to the processing of my personal data for this application',
+    'I have read and agree to the Privacy Notice. *',
     'Даю согласие на обработку персональных данных',
+    'Я согласен на обработку моих персональных данных в соответствии с политикой конфиденциальности',
   ])('обязательная галочка об обработке данных ставится и попадает в журнал: %s', (label) => {
     const result = auto([box('id:gdpr', label)]);
     expect(result.entries).toEqual([{ key: 'id:gdpr', value: 'true' }]);
@@ -357,6 +359,21 @@ describe('B922: форма уходит без нажатия кандидата
     'Не согласен на обработку персональных данных',
     'Keep my personal data for future opportunities',
     'I agree',
+    'I agree to the processing of my personal data for advertising purposes',
+    'I agree to my personal data being stored for 24 months for use in other recruitment procedures',
+    'I consent to the processing of my personal data for future recruitment',
+    'I agree to the privacy policy and to be contacted about similar jobs',
+    'I agree that my personal data may be passed on to our clients',
+    'I agree to my personal data being processed in the United States',
+    'I consent to the processing of my personal data for research and statistical purposes',
+    'I allow the company to keep my personal data for 2 years',
+    'I consent to the processing of sensitive personal data about my religion',
+    'I disagree with the privacy policy',
+    'I object to the processing of my personal data',
+    'Я против обработки моих персональных данных',
+    'Даю согласие на обработку персональных данных для участия в других конкурсах',
+    'Даю согласие на обработку персональных данных и получение предложений о работе',
+    'Согласие на обработку персональных данных аффилированным лицам',
   ])('любая другая обязательная галочка остаётся кандидату: %s', (label) => {
     const result = auto([box('id:x', label)]);
     expect(result.entries).toEqual([]);

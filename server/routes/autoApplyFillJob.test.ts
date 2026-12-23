@@ -188,16 +188,16 @@ describe('вопросы формы работодателя', () => {
       async () => null,
     );
 
-  it('обязательный вопрос без ответа ведёт к кандидату, вакансия сутки не пробуется снова', async () => {
-    const fill = ports({ questions: [question('question_1')], answers: [{ questionId: 'question_1', text: ' ' }] });
+  it('обязательный вопрос ведёт к кандидату и с прежним ответом, вакансия сутки не пробуется снова', async () => {
+    const fill = ports({ questions: [question('question_1')], answers: [{ questionId: 'question_1', text: 'Да' }] });
     expect(await fill.asksCandidate!('alice', site)).toBe(true);
     expect(fill.isTaken('alice', site)).toBe(true);
   });
 
-  it('ответ есть, вопрос необязательный или типовой: спрашивать нечего', async () => {
+  it('вопрос необязательный или типовой: спрашивать нечего', async () => {
     const fill = ports({
-      questions: [question('question_1'), question('question_2', false), question('std-salary')],
-      answers: [{ questionId: 'question_1', text: 'Да' }],
+      questions: [question('question_2', false), question('std-salary')],
+      answers: [],
     });
     expect(await fill.asksCandidate!('alice', site)).toBe(false);
     expect(fill.isTaken('alice', site)).toBe(false);

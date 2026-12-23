@@ -1,5 +1,6 @@
 import type { AtsEntry, AtsField, AtsFile, AtsOption } from './atsFormTypes';
 import { identityOf, type IdentityFacts } from './atsIdentity';
+import { isOwnProcessingLabel } from './atsOwnConsent';
 
 /**
  * B787: что приложение ставит в поле формы само, а что спрашивает у кандидата.
@@ -77,19 +78,12 @@ const PROCESSING =
 /** Своё согласие на обработку, а не только слова о данных в просьбе о рассылке или хранении. */
 const OWN_PROCESSING =
   /privacy (policy|notice|statement)|data protection|gdpr|processing of (my|your)|обработк|политик\S* конфиденциальности/i;
-/**
- * Согласие шире обработки данных для отклика: третьи лица, условия сайта, проверки, особые данные.
- * И отказ от обработки: галочка под ним значила бы обратное.
- */
-const BEYOND_PROCESSING =
-  /third[ -]part|partner|affiliate|group compan|subsidiar|\bshar(e|ed|ing)\b|transfer|disclos|terms|conditions|background check|biometric|health|automated decision|profiling|\bsell\b|\bnot\b|n['’]t\b|opt[ -]?out|withdraw|refus|третьи\S* лиц|партн[её]р|групп\S* компаний|переда(ч|ва|ть)|трансгранич|распростран|услови|оферт|пользовательск|биометр|здоров|профилирован|\bcookie|(?<!\p{L})не(?!\p{L})|отказ|отзыв|несоглас/iu;
-
-/** Обязательная галочка только об обработке данных для отклика: её поручено ставить и без нажатия. */
+/** Обязательная галочка только об обработке данных для отклика. */
 const isOwnProcessing = (field: AtsField): boolean =>
   field.kind === 'checkbox' &&
   field.required &&
   categoryOf(field) === 'processing' &&
-  !BEYOND_PROCESSING.test(field.label);
+  isOwnProcessingLabel(field.label);
 
 /** Рассылку, резерв и хранение отмечают; поле, куда пишут текст, — обычный вопрос. */
 const CHOICES: ReadonlySet<AtsField['kind']> = new Set([
