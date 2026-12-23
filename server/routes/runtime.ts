@@ -25,7 +25,7 @@ import {
 } from '../../shared/siteLanguages';
 import { applyLandingStats, deferEntryScript, stripPageHints } from '../../shared/landingStats';
 import { getLandingStats } from '../landing/landingStatsCache';
-import { applyLocalizedLandingStats, feedVisitor, localizeFeed } from '../landing/localizedFeed';
+import { applyLocalizedLandingStats, feedMoney, localizeFeed } from '../landing/localizedFeed';
 import { registerAeoRoutes } from '../seo/aeoRoutes';
 import { registerSalaryMarketRoutes } from './salaryMarketRoutes';
 import { registerInterviewQuestionRoutes } from './interviewQuestionRoutes';
@@ -227,15 +227,15 @@ let entryCache: { mtimeMs: number; raw: string } | null = null;
  * The workspace/landing document with the landing tokens replaced by the
  * cached pool reading (B535). The file is read once per release; the stats
  * come from memory, so serving it never touches the vacancy pool. B926: feed
- * salaries are shown in the visitor's currency.
+ * salaries are shown in the currency of the page language.
  */
-function entryDocumentHtml(staticRoot: string, request: FastifyRequest): string {
+function entryDocumentHtml(staticRoot: string): string {
   const file = join(staticRoot, ENTRY_DOCUMENT);
   const mtimeMs = statSync(file).mtimeMs;
   if (!entryCache || entryCache.mtimeMs !== mtimeMs) {
     entryCache = { mtimeMs, raw: readFileSync(file, 'utf8') };
   }
-  const stats = localizeFeed(getLandingStats(), feedVisitor(request, SOURCE_SITE_LANGUAGE));
+  const stats = localizeFeed(getLandingStats(), feedMoney(SOURCE_SITE_LANGUAGE));
   return applyLandingStats(entryCache.raw, stats);
 }
 
@@ -275,12 +275,12 @@ function entryHtml(document: string, staticRoot: string, request: FastifyRequest
   const translatedAuth = translatedAuthPath(url);
   const html =
     document === ENTRY_DOCUMENT
-      ? entryDocumentHtml(staticRoot, request)
+      ? entryDocumentHtml(staticRoot)
       : readFileSync(join(staticRoot, document), 'utf8');
   if (translatedAuth) return translatedAuthDocument(html, translatedAuth);
   const home = translatedHomeLanguage(url);
   if (home && document !== ENTRY_DOCUMENT) {
-    return applyLocalizedLandingStats(html, home, getLandingStats(), feedVisitor(request, home));
+    return applyLocalizedLandingStats(html, home, getLandingStats(), feedMoney(home));
   }
   if (document !== ENTRY_DOCUMENT) return html;
   // B535: only the landing defers the application bundle; deep links keep it.

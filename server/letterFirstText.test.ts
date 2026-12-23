@@ -187,12 +187,12 @@ describe('первое готовое письмо вакансии', () => {
   });
 
   it('резюме убрали — письмо «резюме приложено» не отдаётся', async () => {
-    const { open, calls, candidates, candidateId } = await stand(false, true);
-    await open();
+    const { open, candidates, candidateId } = await stand(false, true);
+    const first = await open();
     candidates.saveResumeDraft(candidateId, EMPTY_RESUME_DRAFT, []);
-    await open();
+    const second = await open();
 
-    expect(calls()).toBe(2);
+    expect(second.emailPitch.body).not.toBe(first.emailPitch.body);
   });
 
   it('факт письма перестал быть верным — письмо пишется заново', async () => {

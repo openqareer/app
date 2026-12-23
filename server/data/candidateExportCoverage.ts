@@ -129,6 +129,7 @@ export const CANDIDATE_TABLE_COVERAGE: Readonly<Record<string, CandidateTableCov
   consultant_summary_claims: { internal: 'блокировка фоновой сводки' },
   message_stages: { internal: 'этап и тема сообщений, которые уже в выгрузке' },
   turn_stages: { internal: 'этап и тема ходов, которые уже в выгрузке' },
+  detached_profile_facts: { internal: 'прежний статус фактов удалённого места: id и дата, без текста' },
   memory_revisions: { internal: 'журнал правок памяти: действие и отпечаток, без текста' },
   candidate_application_operations: { internal: 'кэш повторов запросов трекера' },
   matched_snapshot_seals: { internal: 'кэш подборки вакансий, пересчитывается' },

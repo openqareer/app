@@ -25,11 +25,12 @@ export const DE_CONTENT: SiteContent = {
       'Stellen von den Karriereseiten der Unternehmen in einer Liste, ein Lebenslauf für jede Stelle aus Ihren Fakten, Bewerbungen und Interviewtraining.',
     product: 'Produkt',
     legal: 'Rechtliches',
+    // Die Rechtstexte gibt es auf Englisch (und Russisch); die Links führen dorthin.
     legalLinks: [
-      'Nutzungsbedingungen',
-      'Datenschutzerklärung',
-      'Einwilligung',
-      'Haftungsausschluss',
+      'Nutzungsbedingungen (auf Englisch)',
+      'Datenschutzerklärung (auf Englisch)',
+      'Einwilligung (auf Englisch)',
+      'Haftungsausschluss (auf Englisch)',
     ],
     cookieSettings: 'Cookie-Einstellungen',
     home: 'Startseite',
