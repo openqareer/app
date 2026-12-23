@@ -62,7 +62,9 @@ export const myCareersFutureFeed: FreehireFeed = feed(
           company,
           location,
           remote: /remote/i.test(title),
-          description: text(posting.description),
+          // B916: вакансий около 80 тысяч, и строки живут до конца обхода. Разметка чистится
+          // сразу: карточка берёт эту же строку, а не держит вторую рядом с исходной.
+          description: htmlToFeedText(text(posting.description)),
           publishedAt: fromIso(text(record(posting.metadata).newPostingDate)),
           salary: salaryFor(posting),
         });
