@@ -1561,7 +1561,82 @@
 "Удалённо, только {place}":["Remoto, solo ",["place"]],\
 "Удалённо: {shown}":["Remoto: ",["shown"]],\
 "Удалённо: {shown} и ещё {hidden}":["Remoto: ",["shown"]," y ",["hidden"]," más"],\
+"I налоговый класс, без церковного налога, медстраховка со средней надбавкой 2,9 %, без детей.":["Clase fiscal I, sin impuesto religioso, seguro de salud con el recargo medio del 2,9 %, sin hijos."],\
+"Август":["agosto"],\
+"Англия, Уэльс и Северная Ирландия (2026–27), National Insurance категории A.":["Inglaterra, Gales e Irlanda del Norte (2026–27), National Insurance categoría A."],\
+"Апрель":["abril"],\
+"Армения":["Armenia"],\
+"Без вычетов на детей, ФСЗН 1 % в пределах лимита по Белстату.":["Sin deducciones por hijos, 1 % al fondo de protección social dentro del límite de Belstat."],\
+"Без накопительной пенсии.":["Sin pensión de capitalización."],\
+"Беларусь":["Bielorrusia"],\
+"Великобритания":["Reino Unido"],\
+"ВНЖ по работе: подоходный налог, накопительная пенсия и военный взнос.":["Residencia por trabajo: impuesto sobre la renta, pensión de capitalización y contribución militar."],\
+"Германия":["Alemania"],\
+"Грузия":["Georgia"],\
+"Декабрь":["diciembre"],\
+"Иностранный работник: подоходного налога и обязательных взносов нет.":["Trabajador extranjero: sin impuesto sobre la renta ni cotizaciones obligatorias."],\
+"Июль":["julio"],\
+"Июнь":["junio"],\
+"Казахстан":["Kazajistán"],\
+"Кипр":["Chipre"],\
+"Май":["mayo"],\
+"Март":["marzo"],\
+"Наёмный работник: SGK, страхование от безработицы и гербовый сбор.":["Asalariado: SGK, seguro de desempleo e impuesto del timbre."],\
+"Налоговый резидент РФ, без вычетов.":["Residente fiscal en Rusia, sin deducciones."],\
+"Налоговый резидент: ОПВ, ОСМС и базовый вычет 30 МРП в месяц.":["Residente fiscal: cotizaciones de pensión y salud y deducción básica de 30 índices de cálculo al mes."],\
+"Налоговый резидент: ставка 12 %, пенсионный взнос включён в налог.":["Residente fiscal: tipo del 12 %, la cotización de pensión va incluida en el impuesto."],\
+"Ноябрь":["noviembre"],\
+"ОАЭ":["EAU"],\
+"Октябрь":["octubre"],\
+"Подгорица, надбавка к налогу 15 %, предел пенсионного взноса за 2025 г.":["Podgorica, recargo fiscal del 15 %, tope de la cotización de pensión de 2025"],\
+"Россия":["Rusia"],\
+"Сентябрь":["septiembre"],\
+"Сербия":["Serbia"],\
+"Соцстрахование вычтено из базы, GeSY не вычитается, без индивидуальных вычетов.":["La seguridad social se deduce de la base; GeSY no; sin deducciones individuales."],\
+"Турция":["Turquía"],\
+"Узбекистан":["Uzbekistán"],\
+"Февраль":["febrero"],\
+"Черногория":["Montenegro"],\
+"Штатный работник, без годового налога на высокий доход.":["Asalariado, sin el impuesto anual sobre rentas altas."],\
+"Январь":["enero"],\
 "Чтобы найти, кто ведёт вакансию, включите режим «Вы в поиске»: мы будем искать контакты нанимающих по вашим вакансиям.":["Para saber quién lleva una vacante, activa «Abierto a ofertas»: buscaremos los contactos de quienes contratan para tus vacantes."],\
+"Bundesgesundheitsministerium: средняя дополнительная ставка и предел 2026":["Bundesgesundheitsministerium: recargo medio adicional y tope de 2026"],\
+"Bundesregierung: страховые пределы 2026; Arbeitnehmeranteil по ставке 2,6%":["Bundesregierung: topes de cotización de 2026; parte del empleado al 2,6 %"],\
+"Deutsche Rentenversicherung: взносы в социальное страхование 2026":["Deutsche Rentenversicherung: cotizaciones a la seguridad social 2026"],\
+"Deutsche Rentenversicherung: значения пенсионного страхования 2026":["Deutsche Rentenversicherung: valores del seguro de pensiones 2026"],\
+"Deutsche Rentenversicherung: надбавка для бездетных работников":["Deutsche Rentenversicherung: recargo para trabajadores sin hijos"],\
+"Einkommensteuergesetz, § 32a: тариф налога на доходы за 2026 год":["Einkommensteuergesetz, § 32a: tarifa del impuesto sobre la renta de 2026"],\
+"Pension and Disability Insurance Fund: максимальная база взноса 2026 года":["Fondo de seguro de pensiones e invalidez: base máxima de cotización de 2026"],\
+"Pension Fund of Georgia: размер взноса участника":["Fondo de Pensiones de Georgia: tasa de aportación del afiliado"],\
+"Social Insurance Services: максимум страхуемого заработка за 2026 год":["Social Insurance Services: ingresos máximos asegurables de 2026"],\
+"Tax Administration: необлагаемая часть зарплаты с 1 января 2026 года":["Administración tributaria: parte exenta del salario desde el 1 de enero de 2026"],\
+"Tax Administration: ставки взносов и минимальная база за 2026 год":["Administración tributaria: tipos de cotización y base mínima de 2026"],\
+"Tax Department: взносы GeSY и максимальный доход €180 000":["Departamento de Impuestos: cotizaciones GeSY e ingreso máximo de 180.000 €"],\
+"Tax Department: налоговые шкалы физических лиц с 2026 года":["Departamento de Impuestos: tramos del impuesto sobre la renta de personas físicas desde 2026"],\
+"Закон о взносах на обязательное социальное страхование, статья 44":["Ley de cotizaciones obligatorias a la seguridad social, artículo 44"],\
+"Налоговый кодекс Грузии, статья 81: ставка подоходного налога":["Código Tributario de Georgia, artículo 81: tipo del impuesto sobre la renta"],\
+"Официальный портал ОАЭ: подоходный налог с физических лиц не взимается":["Portal oficial de los EAU: no se cobra impuesto sobre la renta de las personas"],\
+"ФНС России: ставки НДФЛ по основной налоговой базе в 2026 году":["Servicio Federal de Impuestos de Rusia: tipos del impuesto sobre la renta de la base principal en 2026"],\
+"GİB: тариф подоходного налога 2026, шкала для зарплаты":["GİB: tarifa del impuesto sobre la renta 2026, escala para salarios"],\
+"GOV.UK: пороги и ставки National Insurance для работодателей 2026–27":["GOV.UK: umbrales y tipos de National Insurance para empleadores 2026–27"],\
+"GOV.UK: ставки и необлагаемый минимум подоходного налога 2026–27":["GOV.UK: tipos del impuesto sobre la renta y mínimo exento 2026–27"],\
+"SGK: минимальная и максимальная база взносов на 2026 год":["SGK: base mínima y máxima de cotización de 2026"],\
+"БелТА со ссылкой на Белстат: средняя зарплата в августе 2026 года 3 135,9 рубля (потолок взноса — пять средних зарплат)":["BelTA citando a Belstat: el salario medio en agosto de 2026 fue de 3135,9 rublos (el tope de cotización es de cinco salarios medios)"],\
+"Главный город Подгорица: решение о надбавке к подоходному налогу, ставка 15% (Sl. list CG — opštinski propisi 31/2019)":["Capital Podgorica: decisión sobre el recargo del impuesto sobre la renta, tipo del 15 % (Sl. list CG — opštinski propisi 31/2019)"],\
+"Закон Армении о возмещении вреда военнослужащим, ст. 11–12: дрошманишаин вчар":["Ley de Armenia sobre la indemnización a militares, arts. 11–12: contribución militar"],\
+"Закон Армении о накопительных пенсиях, ст. 5–6: социальный платёж":["Ley de Armenia sobre pensiones de capitalización, arts. 5–6: pago social"],\
+"Закон Беларуси о взносах в ФСЗН, ст. 5: 1% работающего гражданина":["Ley de Bielorrusia sobre cotizaciones al fondo de protección social, art. 5: 1 % del trabajador"],\
+"Закон РК об обязательном социальном медицинском страховании, ст. 28: взнос работника и предел дохода":["Ley de Kazajistán sobre el seguro médico social obligatorio, art. 28: cotización del trabajador y tope de ingresos"],\
+"Закон Турции о гербовом сборе № 488: ставка 7,59‰ на зарплату и освобождение минимальной зарплаты":["Ley turca del timbre n.º 488: 7,59 ‰ sobre el salario, salario mínimo exento"],\
+"Закон Черногории о взносах, ст. 18: взнос работника на страхование от безработицы 0,5%":["Ley de cotizaciones de Montenegro, art. 18: 0,5 % de seguro de desempleo del trabajador"],\
+"Министерство финансов Черногории: наибольшая годовая база пенсионного взноса 75 453 € (за 2025 год, за 2026 год ещё не опубликована)":["Ministerio de Finanzas de Montenegro: base anual máxima de la cotización de pensión de 75.453 € (de 2025; la de 2026 aún no se ha publicado)"],\
+"Налоговый кодекс Армении, ст. 150: ставка подоходного налога":["Código Tributario de Armenia, art. 150: tipo del impuesto sobre la renta"],\
+"Налоговый кодекс Беларуси (Особенная часть), ст. 209 и 214: вычет и ставки подоходного налога":["Código Tributario de Bielorrusia (parte especial), arts. 209 y 214: deducción y tipos del impuesto sobre la renta"],\
+"Налоговый кодекс РК, ст. 363, 402, 403: ставки ИПН и вычеты":["Código Tributario de Kazajistán, arts. 363, 402 y 403: tipos y deducciones del impuesto sobre la renta"],\
+"Налоговый кодекс Узбекистана, ст. 381 и 385: ставка 12% и пенсионный взнос из налога":["Código Tributario de Uzbekistán, arts. 381 y 385: tipo del 12 % y cotización de pensión incluida en el impuesto"],\
+"Службени лист Черногории 160/2025: ставки налога на доход с 1 января 2026 года":["Boletín Oficial de Montenegro 160/2025: tipos del impuesto sobre la renta desde el 1 de enero de 2026"],\
+"Службени лист Черногории 94/2024: пенсионный взнос работника 10%":["Boletín Oficial de Montenegro 94/2024: cotización de pensión del trabajador del 10 %"],\
+"Социальный кодекс РК, ст. 249: ставка и предел обязательных пенсионных взносов":["Código Social de Kazajistán, art. 249: tipo y tope de las cotizaciones obligatorias de pensión"],\
 "Больше цифр":["Más cifras"],\
 "Короче":["Más corto"],\
 "Официальнее":["Más formal"],\
@@ -2903,8 +2978,8 @@
 "работа по найму на месте":["empleo por cuenta ajena en el lugar"],\
 "релокация от работодателя":["reubicación por parte de la empresa"],\
 "удалённая работа из страны":["trabajo remoto desde el país"],\
-"National Insurance: 2% свыше £50 270":["National Insurance: 2 % por encima de £50 270"],\
-"National Insurance: 8% от £12 570 до £50 270":["National Insurance: 8 % de £12 570 a £50 270"],\
+"National Insurance: 2% свыше £50 270":["National Insurance: 2 % por encima de 50.270 £"],\
+"National Insurance: 8% от £12 570 до £50 270":["National Insurance: 8 % de 12.570 £ a 50.270 £"],\
 "Взнос в систему здравоохранения GeSY":["Cotización al sistema de salud GeSY"],\
 "Взнос в фонд страхования военнослужащих":["Cotización al fondo de seguro de militares"],\
 "Взносы на медицинское страхование":["Cotizaciones del seguro médico"],\
@@ -5683,9 +5758,94 @@
 "Сейчас не получается отправить письмо. Напишите на support@openqareer.com":["Ahora mismo no podemos enviar el correo. Escribe a support@openqareer.com"],\
 "Сохранить новый пароль":["Guardar la contraseña nueva"],\
 "Укажите email, привязанный к вашему аккаунту":["Escribe el correo vinculado a tu cuenta"],\
+"{year}, проверено {date}":[["year"],", comprobado el ",["date"]],\
+"Аренда":["Alquiler"],\
+"Вопросы о расчёте зарплаты":["Preguntas sobre el cálculo del salario"],\
+"Все {count, plural, one {# страна} few {# страны} many {# стран} other {# страны}}":["Los ",["count","plural",{"one":["#"," país"],"other":["#"," países"]}]],\
+"Вторая страна":["Segundo país"],\
+"Выбираете страну для работы?":["¿Estás eligiendo país para trabajar?"],\
+"дефицит":["déficit"],\
+"Зарплата до налогов":["Salario bruto"],\
+"Зарплата до налогов в месяц":["Salario bruto mensual"],\
+"Зарплата до налогов, {symbol}/мес":["Salario bruto, ",["symbol"],"/mes"],\
+"Из них социальные взносы":["De ello, cotizaciones sociales"],\
+"Источник:":["Fuente:"],\
+"Источник: {source}. Расчёт для найма, без ИП и digital nomad.":["Fuente: ",["source"],". Cálculo para asalariados, no para autónomos ni nómadas digitales."],\
+"Источники для страны «{country}»":["Fuentes de «",["country"],"»"],\
+"Личные расходы и остаток":["Gastos personales y remanente"],\
+"На руки в месяц":["Neto al mes"],\
+"На руки в месяц, в среднем за год":["Neto al mes, promedio anual"],\
+"На руки за год":["Neto anual"],\
+"Нагрузка: {rate}":["Carga fiscal: ",["rate"]],\
+"Найти подходящие вакансии":["Encontrar empleos adecuados"],\
+"Налоги и взносы за год":["Impuestos y cotizaciones al año"],\
+"НДФЛ за год":["Impuesto sobre la renta al año"],\
+"не выросла":["no se alcanza"],\
+"Основные {count}":["Principales ",["count"]],\
+"Остаток:":["Queda:"],\
+"Оцените пути переезда":["Evalúa tus vías de reubicación"],\
+"По месяцам":["Por meses"],\
+"Расчёт для найма.":["Cálculo para asalariados."],\
+"Расчёт зарплаты на руки в {count, plural, one {# стране} other {# странах}} по ставкам 2026 года.":["Cálculo del salario neto en ",["count","plural",{"one":["#"," país"],"other":["#"," países"]}]," con los tipos de 2026."],\
+"Расчёт зарплаты на руки в {count, plural, one {# стране} other {# странах}}. НДФЛ России по месяцам и ещё {rest, plural, one {# страна} few {# страны} many {# стран} other {# страны}} по ставкам 2026 года. Выбираете страну для работы?":["Cálculo del salario neto en ",["count","plural",{"one":["#"," país"],"other":["#"," países"]}],". El impuesto ruso por meses y ",["rest","plural",{"one":["#"," país más"],"other":["#"," países más"]}]," con los tipos de 2026. ¿Estás eligiendo país para trabajar?"],\
+"Скопировать ссылку на расчёт":["Copiar enlace del cálculo"],\
+"Сохранить страну для подбора вакансий":["Guardar el país para buscar ofertas"],\
+"Сравнение и источники ставок":["Comparación y fuentes de los tipos"],\
+"Ставка 15 % с месяца":["Tipo del 15 % desde el mes"],\
+"Страховка":["Seguro"],\
+"Сумма на руки":["Importe neto"],\
+"Сумма на руки в месяц":["Importe neto mensual"],\
+"Считать от":["Calcular desde"],\
 "Введите код":["Escribe el código"],\
 "Код из приложения или резервный код":["Código de tu app de autenticación o código de respaldo"],\
 "Не удалось войти. Повторите попытку.":["No se pudo iniciar sesión. Inténtalo de nuevo."],\
+"Вакансии от нужной суммы":["Empleos desde este importe"],\
+"Вилки из вакансий по городам, с выборкой и датой.":["Rangos salariales de las ofertas por ciudad, con muestra y fecha."],\
+"Германия: сколько остаётся на руки":["Alemania: cuánto queda neto"],\
+"Задайте зарплату на руки, и OpenQareer покажет вакансии, где столько платят.":["Indica tu salario neto y OpenQareer te mostrará ofertas que pagan eso."],\
+"Зарплаты":["Salarios"],\
+"Калькулятор зарплаты на руки и НДФЛ 2026 | OpenQareer":["Calculadora de salario neto 2026 | OpenQareer"],\
+"Калькулятор зарплаты на руки после вычета налогов":["Calculadora de salario neto después de impuestos"],\
+"Куда переехать работать":["A dónde mudarse a trabajar"],\
+"Пути переезда, которые открыты вам, с требованиями и зарплатой после налогов.":["Las vías de reubicación abiertas para ti, con requisitos y salario neto."],\
+"Расчёт зарплаты на руки после вычета налогов в {count, plural, one {# стране} other {# странах}} по ставкам 2026 года. Личный бюджет расходов и сравнение двух стран.":["Salario neto después de impuestos en ",["count","plural",{"one":["#"," país"],"other":["#"," países"]}]," con los tipos de 2026. Presupuesto de gastos y comparación de dos países."],\
+"Расчёт зарплаты на руки после вычета налогов. НДФЛ 2026 по месяцам и ещё {count, plural, one {# страна} few {# страны} many {# стран} other {# страны}}. Личный бюджет расходов и сравнение двух стран.":["Salario neto después de impuestos. Impuesto ruso de 2026 por meses y ",["count","plural",{"one":["#"," país más"],"other":["#"," países más"]}],". Presupuesto de gastos y comparación de dos países."],\
+"Таблица от 2 000 до 10 000 € в месяц и порог Blue Card.":["Tabla de 2.000 a 10.000 € al mes y umbral de la Blue Card."],\
+"Что входит бесплатно и что добавляют платные тарифы.":["Qué es gratis y qué añaden los planes de pago."],\
+"{net} в месяц на руки, налоги и взносы — {tax}.":[["net"]," netos al mes; impuestos y cotizaciones ",["tax"],"."],\
+"Великобритания: сколько остаётся на руки":["Reino Unido: cuánto queda neto"],\
+"Выберите страну, укажите сумму до налогов или нужную на руки. Калькулятор покажет налоги и взносы по ставкам 2026 года и зарплату на руки в месяц.":["Elige un país e indica el bruto o el neto que necesitas. La calculadora muestra impuestos y cotizaciones con los tipos de 2026 y el neto mensual."],\
+"Из зарплаты удерживаются ещё пенсионный взнос, медстраховка, страхование по безработице и уходу. Калькулятор считает их по ставкам 2026 года для I налогового класса.":["También se descuentan las cotizaciones de pensión, salud, desempleo y cuidados. La calculadora usa los tipos de 2026 de la clase fiscal I."],\
+"Как рассчитать зарплату на руки после вычета налогов?":["¿Cómo se calcula el salario neto después de impuestos?"],\
+"Кроме налога на доходы удерживается National Insurance: 8 % с дохода от £12 570 до £50 270 в год и 2 % сверх этого.":["Además del impuesto sobre la renta se descuenta National Insurance: 8 % de los ingresos anuales entre 12.570 £ y 50.270 £ y 2 % por encima."],\
+"Откуда берутся расходы на жильё и жизнь?":["¿De dónde salen los gastos de vivienda y de vida?"],\
+"Пороги для Англии, Уэльса и Северной Ирландии. С дохода выше £100 000 необлагаемый минимум уменьшается.":["Umbrales de Inglaterra, Gales e Irlanda del Norte. Por encima de 100.000 £ se reduce el mínimo exento."],\
+"Почему в Германии на руки меньше, чем «минус налог»?":["¿Por qué en Alemania queda menos que «sueldo menos impuesto»?"],\
+"Почему на руки меньше, чем «минус налог»?":["¿Por qué queda menos que «sueldo menos impuesto»?"],\
+"С {amount} дохода в год.":["A partir de ",["amount"]," de ingresos al año."],\
+"С {amount} налогооблагаемого дохода в год. Он меньше зарплаты до налогов.":["A partir de ",["amount"]," de base imponible al año. Es menor que el salario bruto."],\
+"С какой суммы ставка 40 %?":["¿Desde qué importe se aplica el 40 %?"],\
+"С какой суммы ставка 42 %?":["¿Desde qué importe se aplica el 42 %?"],\
+"свыше {amount}":["más de ",["amount"]],\
+"Сколько будет на руки со {amount}?":["¿Cuánto queda de ",["amount"],"?"],\
+"Ставка применяется к годовому налогооблагаемому доходу после вычетов, а не к зарплате до налогов.":["El tipo se aplica a la base imponible anual tras las deducciones, no al salario bruto."],\
+"Ставки налога на доходы в Великобритании 2026–27":["Tipos del impuesto sobre la renta en el Reino Unido 2026–27"],\
+"Ставки налога на доходы в Германии 2026":["Tipos del impuesto sobre la renta en Alemania 2026"],\
+"Суммы аренды, страховки и прочих расходов вы задаёте сами. Расчёт подходит для зарплаты по найму, не для самозанятых.":["El alquiler, el seguro y otros gastos los indicas tú. El cálculo es para asalariados, no para autónomos."],\
+"Только необлагаемый минимум £12 570; с дохода выше £100 000 он уменьшается. Личные льготы не считаются.":["Solo el mínimo exento de 12.570 £; por encima de 100.000 £ se reduce. No se cuentan beneficios personales."],\
+"Только стандартные суммы I налогового класса. Личные вычеты не считаются: с ними на руки может быть больше.":["Solo las cantidades fijas de la clase fiscal I. No se cuentan deducciones personales: con ellas el neto puede ser mayor."],\
+"Учитываются ли вычеты?":["¿Se tienen en cuenta las deducciones?"],\
+"Все 12 месяцев":["Los 12 meses"],\
+"Все суммы":["Todos los importes"],\
+"До налогов в месяц":["Bruto al mes"],\
+"Доход с начала года":["Ingresos desde enero"],\
+"Источник ставок: {source}.":["Fuente de los tipos: ",["source"],"."],\
+"На руки в месяц, в среднем":["Neto al mes, promedio"],\
+"Налоги и взносы в месяц, в среднем":["Impuestos y cotizaciones al mes, promedio"],\
+"НДФЛ":["Impuesto sobre la renta"],\
+"НДФЛ в месяц, в среднем":["Impuesto al mes, promedio"],\
+"При зарплате выше 200 000 ₽ в месяц доход за год превышает 2,4 млн ₽, и с превышения берут 15 %. Источник ставок: ФНС России.":["Con un salario superior a 200.000 ₽ al mes, los ingresos anuales superan los 2,4 millones de ₽ y el exceso tributa al 15 %. Fuente de los tipos: Servicio Federal de Impuestos de Rusia."],\
+"Ставка":["Tipo"],\
 "Не удалось начать проверку.":["No se pudo iniciar la comprobación."],\
 "Не удалось отозвать. Попробуйте ещё раз.":["No se pudo retirar la solicitud. Inténtalo de nuevo."],\
 "Не удалось сохранить ответ. Попробуйте ещё раз.":["No se pudo guardar tu respuesta. Inténtalo de nuevo."],\

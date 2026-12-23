@@ -6256,8 +6256,308 @@ msgid "Удалённо: {shown} и ещё {hidden}"
 msgstr "Remoto: {shown} y {hidden} más"
 
 #. js-lingui-explicit-id
+msgid "I налоговый класс, без церковного налога, медстраховка со средней надбавкой 2,9 %, без детей."
+msgstr "Clase fiscal I, sin impuesto religioso, seguro de salud con el recargo medio del 2,9 %, sin hijos."
+
+#. js-lingui-explicit-id
+msgid "Август"
+msgstr "agosto"
+
+#. js-lingui-explicit-id
+msgid "Англия, Уэльс и Северная Ирландия (2026–27), National Insurance категории A."
+msgstr "Inglaterra, Gales e Irlanda del Norte (2026–27), National Insurance categoría A."
+
+#. js-lingui-explicit-id
+msgid "Апрель"
+msgstr "abril"
+
+#. js-lingui-explicit-id
+msgid "Армения"
+msgstr "Armenia"
+
+#. js-lingui-explicit-id
+msgid "Без вычетов на детей, ФСЗН 1 % в пределах лимита по Белстату."
+msgstr "Sin deducciones por hijos, 1 % al fondo de protección social dentro del límite de Belstat."
+
+#. js-lingui-explicit-id
+msgid "Без накопительной пенсии."
+msgstr "Sin pensión de capitalización."
+
+#. js-lingui-explicit-id
+msgid "Беларусь"
+msgstr "Bielorrusia"
+
+#. js-lingui-explicit-id
+msgid "Великобритания"
+msgstr "Reino Unido"
+
+#. js-lingui-explicit-id
+msgid "ВНЖ по работе: подоходный налог, накопительная пенсия и военный взнос."
+msgstr "Residencia por trabajo: impuesto sobre la renta, pensión de capitalización y contribución militar."
+
+#. js-lingui-explicit-id
+msgid "Германия"
+msgstr "Alemania"
+
+#. js-lingui-explicit-id
+msgid "Грузия"
+msgstr "Georgia"
+
+#. js-lingui-explicit-id
+msgid "Декабрь"
+msgstr "diciembre"
+
+#. js-lingui-explicit-id
+msgid "Иностранный работник: подоходного налога и обязательных взносов нет."
+msgstr "Trabajador extranjero: sin impuesto sobre la renta ni cotizaciones obligatorias."
+
+#. js-lingui-explicit-id
+msgid "Июль"
+msgstr "julio"
+
+#. js-lingui-explicit-id
+msgid "Июнь"
+msgstr "junio"
+
+#. js-lingui-explicit-id
+msgid "Казахстан"
+msgstr "Kazajistán"
+
+#. js-lingui-explicit-id
+msgid "Кипр"
+msgstr "Chipre"
+
+#. js-lingui-explicit-id
+msgid "Май"
+msgstr "mayo"
+
+#. js-lingui-explicit-id
+msgid "Март"
+msgstr "marzo"
+
+#. js-lingui-explicit-id
+msgid "Наёмный работник: SGK, страхование от безработицы и гербовый сбор."
+msgstr "Asalariado: SGK, seguro de desempleo e impuesto del timbre."
+
+#. js-lingui-explicit-id
+msgid "Налоговый резидент РФ, без вычетов."
+msgstr "Residente fiscal en Rusia, sin deducciones."
+
+#. js-lingui-explicit-id
+msgid "Налоговый резидент: ОПВ, ОСМС и базовый вычет 30 МРП в месяц."
+msgstr "Residente fiscal: cotizaciones de pensión y salud y deducción básica de 30 índices de cálculo al mes."
+
+#. js-lingui-explicit-id
+msgid "Налоговый резидент: ставка 12 %, пенсионный взнос включён в налог."
+msgstr "Residente fiscal: tipo del 12 %, la cotización de pensión va incluida en el impuesto."
+
+#. js-lingui-explicit-id
+msgid "Ноябрь"
+msgstr "noviembre"
+
+#. js-lingui-explicit-id
+msgid "ОАЭ"
+msgstr "EAU"
+
+#. js-lingui-explicit-id
+msgid "Октябрь"
+msgstr "octubre"
+
+#. js-lingui-explicit-id
+msgid "Подгорица, надбавка к налогу 15 %, предел пенсионного взноса за 2025 г."
+msgstr "Podgorica, recargo fiscal del 15 %, tope de la cotización de pensión de 2025"
+
+#. js-lingui-explicit-id
+msgid "Россия"
+msgstr "Rusia"
+
+#. js-lingui-explicit-id
+msgid "Сентябрь"
+msgstr "septiembre"
+
+#. js-lingui-explicit-id
+msgid "Сербия"
+msgstr "Serbia"
+
+#. js-lingui-explicit-id
+msgid "Соцстрахование вычтено из базы, GeSY не вычитается, без индивидуальных вычетов."
+msgstr "La seguridad social se deduce de la base; GeSY no; sin deducciones individuales."
+
+#. js-lingui-explicit-id
+msgid "Турция"
+msgstr "Turquía"
+
+#. js-lingui-explicit-id
+msgid "Узбекистан"
+msgstr "Uzbekistán"
+
+#. js-lingui-explicit-id
+msgid "Февраль"
+msgstr "febrero"
+
+#. js-lingui-explicit-id
+msgid "Черногория"
+msgstr "Montenegro"
+
+#. js-lingui-explicit-id
+msgid "Штатный работник, без годового налога на высокий доход."
+msgstr "Asalariado, sin el impuesto anual sobre rentas altas."
+
+#. js-lingui-explicit-id
+msgid "Январь"
+msgstr "enero"
+
+#. js-lingui-explicit-id
 msgid "Чтобы найти, кто ведёт вакансию, включите режим «Вы в поиске»: мы будем искать контакты нанимающих по вашим вакансиям."
 msgstr "Para saber quién lleva una vacante, activa «Abierto a ofertas»: buscaremos los contactos de quienes contratan para tus vacantes."
+
+#. js-lingui-explicit-id
+msgid "Bundesgesundheitsministerium: средняя дополнительная ставка и предел 2026"
+msgstr "Bundesgesundheitsministerium: recargo medio adicional y tope de 2026"
+
+#. js-lingui-explicit-id
+msgid "Bundesregierung: страховые пределы 2026; Arbeitnehmeranteil по ставке 2,6%"
+msgstr "Bundesregierung: topes de cotización de 2026; parte del empleado al 2,6 %"
+
+#. js-lingui-explicit-id
+msgid "Deutsche Rentenversicherung: взносы в социальное страхование 2026"
+msgstr "Deutsche Rentenversicherung: cotizaciones a la seguridad social 2026"
+
+#. js-lingui-explicit-id
+msgid "Deutsche Rentenversicherung: значения пенсионного страхования 2026"
+msgstr "Deutsche Rentenversicherung: valores del seguro de pensiones 2026"
+
+#. js-lingui-explicit-id
+msgid "Deutsche Rentenversicherung: надбавка для бездетных работников"
+msgstr "Deutsche Rentenversicherung: recargo para trabajadores sin hijos"
+
+#. js-lingui-explicit-id
+msgid "Einkommensteuergesetz, § 32a: тариф налога на доходы за 2026 год"
+msgstr "Einkommensteuergesetz, § 32a: tarifa del impuesto sobre la renta de 2026"
+
+#. js-lingui-explicit-id
+msgid "Pension and Disability Insurance Fund: максимальная база взноса 2026 года"
+msgstr "Fondo de seguro de pensiones e invalidez: base máxima de cotización de 2026"
+
+#. js-lingui-explicit-id
+msgid "Pension Fund of Georgia: размер взноса участника"
+msgstr "Fondo de Pensiones de Georgia: tasa de aportación del afiliado"
+
+#. js-lingui-explicit-id
+msgid "Social Insurance Services: максимум страхуемого заработка за 2026 год"
+msgstr "Social Insurance Services: ingresos máximos asegurables de 2026"
+
+#. js-lingui-explicit-id
+msgid "Tax Administration: необлагаемая часть зарплаты с 1 января 2026 года"
+msgstr "Administración tributaria: parte exenta del salario desde el 1 de enero de 2026"
+
+#. js-lingui-explicit-id
+msgid "Tax Administration: ставки взносов и минимальная база за 2026 год"
+msgstr "Administración tributaria: tipos de cotización y base mínima de 2026"
+
+#. js-lingui-explicit-id
+msgid "Tax Department: взносы GeSY и максимальный доход €180 000"
+msgstr "Departamento de Impuestos: cotizaciones GeSY e ingreso máximo de 180.000 €"
+
+#. js-lingui-explicit-id
+msgid "Tax Department: налоговые шкалы физических лиц с 2026 года"
+msgstr "Departamento de Impuestos: tramos del impuesto sobre la renta de personas físicas desde 2026"
+
+#. js-lingui-explicit-id
+msgid "Закон о взносах на обязательное социальное страхование, статья 44"
+msgstr "Ley de cotizaciones obligatorias a la seguridad social, artículo 44"
+
+#. js-lingui-explicit-id
+msgid "Налоговый кодекс Грузии, статья 81: ставка подоходного налога"
+msgstr "Código Tributario de Georgia, artículo 81: tipo del impuesto sobre la renta"
+
+#. js-lingui-explicit-id
+msgid "Официальный портал ОАЭ: подоходный налог с физических лиц не взимается"
+msgstr "Portal oficial de los EAU: no se cobra impuesto sobre la renta de las personas"
+
+#. js-lingui-explicit-id
+msgid "ФНС России: ставки НДФЛ по основной налоговой базе в 2026 году"
+msgstr "Servicio Federal de Impuestos de Rusia: tipos del impuesto sobre la renta de la base principal en 2026"
+
+#. js-lingui-explicit-id
+msgid "GİB: тариф подоходного налога 2026, шкала для зарплаты"
+msgstr "GİB: tarifa del impuesto sobre la renta 2026, escala para salarios"
+
+#. js-lingui-explicit-id
+msgid "GOV.UK: пороги и ставки National Insurance для работодателей 2026–27"
+msgstr "GOV.UK: umbrales y tipos de National Insurance para empleadores 2026–27"
+
+#. js-lingui-explicit-id
+msgid "GOV.UK: ставки и необлагаемый минимум подоходного налога 2026–27"
+msgstr "GOV.UK: tipos del impuesto sobre la renta y mínimo exento 2026–27"
+
+#. js-lingui-explicit-id
+msgid "SGK: минимальная и максимальная база взносов на 2026 год"
+msgstr "SGK: base mínima y máxima de cotización de 2026"
+
+#. js-lingui-explicit-id
+msgid "БелТА со ссылкой на Белстат: средняя зарплата в августе 2026 года 3 135,9 рубля (потолок взноса — пять средних зарплат)"
+msgstr "BelTA citando a Belstat: el salario medio en agosto de 2026 fue de 3135,9 rublos (el tope de cotización es de cinco salarios medios)"
+
+#. js-lingui-explicit-id
+msgid "Главный город Подгорица: решение о надбавке к подоходному налогу, ставка 15% (Sl. list CG — opštinski propisi 31/2019)"
+msgstr "Capital Podgorica: decisión sobre el recargo del impuesto sobre la renta, tipo del 15 % (Sl. list CG — opštinski propisi 31/2019)"
+
+#. js-lingui-explicit-id
+msgid "Закон Армении о возмещении вреда военнослужащим, ст. 11–12: дрошманишаин вчар"
+msgstr "Ley de Armenia sobre la indemnización a militares, arts. 11–12: contribución militar"
+
+#. js-lingui-explicit-id
+msgid "Закон Армении о накопительных пенсиях, ст. 5–6: социальный платёж"
+msgstr "Ley de Armenia sobre pensiones de capitalización, arts. 5–6: pago social"
+
+#. js-lingui-explicit-id
+msgid "Закон Беларуси о взносах в ФСЗН, ст. 5: 1% работающего гражданина"
+msgstr "Ley de Bielorrusia sobre cotizaciones al fondo de protección social, art. 5: 1 % del trabajador"
+
+#. js-lingui-explicit-id
+msgid "Закон РК об обязательном социальном медицинском страховании, ст. 28: взнос работника и предел дохода"
+msgstr "Ley de Kazajistán sobre el seguro médico social obligatorio, art. 28: cotización del trabajador y tope de ingresos"
+
+#. js-lingui-explicit-id
+msgid "Закон Турции о гербовом сборе № 488: ставка 7,59‰ на зарплату и освобождение минимальной зарплаты"
+msgstr "Ley turca del timbre n.º 488: 7,59 ‰ sobre el salario, salario mínimo exento"
+
+#. js-lingui-explicit-id
+msgid "Закон Черногории о взносах, ст. 18: взнос работника на страхование от безработицы 0,5%"
+msgstr "Ley de cotizaciones de Montenegro, art. 18: 0,5 % de seguro de desempleo del trabajador"
+
+#. js-lingui-explicit-id
+msgid "Министерство финансов Черногории: наибольшая годовая база пенсионного взноса 75 453 € (за 2025 год, за 2026 год ещё не опубликована)"
+msgstr "Ministerio de Finanzas de Montenegro: base anual máxima de la cotización de pensión de 75.453 € (de 2025; la de 2026 aún no se ha publicado)"
+
+#. js-lingui-explicit-id
+msgid "Налоговый кодекс Армении, ст. 150: ставка подоходного налога"
+msgstr "Código Tributario de Armenia, art. 150: tipo del impuesto sobre la renta"
+
+#. js-lingui-explicit-id
+msgid "Налоговый кодекс Беларуси (Особенная часть), ст. 209 и 214: вычет и ставки подоходного налога"
+msgstr "Código Tributario de Bielorrusia (parte especial), arts. 209 y 214: deducción y tipos del impuesto sobre la renta"
+
+#. js-lingui-explicit-id
+msgid "Налоговый кодекс РК, ст. 363, 402, 403: ставки ИПН и вычеты"
+msgstr "Código Tributario de Kazajistán, arts. 363, 402 y 403: tipos y deducciones del impuesto sobre la renta"
+
+#. js-lingui-explicit-id
+msgid "Налоговый кодекс Узбекистана, ст. 381 и 385: ставка 12% и пенсионный взнос из налога"
+msgstr "Código Tributario de Uzbekistán, arts. 381 y 385: tipo del 12 % y cotización de pensión incluida en el impuesto"
+
+#. js-lingui-explicit-id
+msgid "Службени лист Черногории 160/2025: ставки налога на доход с 1 января 2026 года"
+msgstr "Boletín Oficial de Montenegro 160/2025: tipos del impuesto sobre la renta desde el 1 de enero de 2026"
+
+#. js-lingui-explicit-id
+msgid "Службени лист Черногории 94/2024: пенсионный взнос работника 10%"
+msgstr "Boletín Oficial de Montenegro 94/2024: cotización de pensión del trabajador del 10 %"
+
+#. js-lingui-explicit-id
+msgid "Социальный кодекс РК, ст. 249: ставка и предел обязательных пенсионных взносов"
+msgstr "Código Social de Kazajistán, art. 249: tipo y tope de las cotizaciones obligatorias de pensión"
 
 #. js-lingui-explicit-id
 msgid "Больше цифр"
@@ -11625,11 +11925,11 @@ msgstr "trabajo remoto desde el país"
 
 #. js-lingui-explicit-id
 msgid "National Insurance: 2% свыше £50 270"
-msgstr "National Insurance: 2 % por encima de £50 270"
+msgstr "National Insurance: 2 % por encima de 50.270 £"
 
 #. js-lingui-explicit-id
 msgid "National Insurance: 8% от £12 570 до £50 270"
-msgstr "National Insurance: 8 % de £12 570 a £50 270"
+msgstr "National Insurance: 8 % de 12.570 £ a 50.270 £"
 
 #. js-lingui-explicit-id
 msgid "Взнос в систему здравоохранения GeSY"
@@ -22744,6 +23044,158 @@ msgid "Укажите email, привязанный к вашему аккаун
 msgstr "Escribe el correo vinculado a tu cuenta"
 
 #. js-lingui-explicit-id
+msgid "{year}, проверено {date}"
+msgstr "{year}, comprobado el {date}"
+
+#. js-lingui-explicit-id
+msgid "Аренда"
+msgstr "Alquiler"
+
+#. js-lingui-explicit-id
+msgid "Вопросы о расчёте зарплаты"
+msgstr "Preguntas sobre el cálculo del salario"
+
+#. js-lingui-explicit-id
+msgid "Все {count, plural, one {# страна} few {# страны} many {# стран} other {# страны}}"
+msgstr "Los {count, plural, one {# país} other {# países}}"
+
+#. js-lingui-explicit-id
+msgid "Вторая страна"
+msgstr "Segundo país"
+
+#. js-lingui-explicit-id
+msgid "Выбираете страну для работы?"
+msgstr "¿Estás eligiendo país para trabajar?"
+
+#. js-lingui-explicit-id
+msgid "дефицит"
+msgstr "déficit"
+
+#. js-lingui-explicit-id
+msgid "Зарплата до налогов"
+msgstr "Salario bruto"
+
+#. js-lingui-explicit-id
+msgid "Зарплата до налогов в месяц"
+msgstr "Salario bruto mensual"
+
+#. js-lingui-explicit-id
+msgid "Зарплата до налогов, {symbol}/мес"
+msgstr "Salario bruto, {symbol}/mes"
+
+#. js-lingui-explicit-id
+msgid "Из них социальные взносы"
+msgstr "De ello, cotizaciones sociales"
+
+#. js-lingui-explicit-id
+msgid "Источник:"
+msgstr "Fuente:"
+
+#. js-lingui-explicit-id
+msgid "Источник: {source}. Расчёт для найма, без ИП и digital nomad."
+msgstr "Fuente: {source}. Cálculo para asalariados, no para autónomos ni nómadas digitales."
+
+#. js-lingui-explicit-id
+msgid "Источники для страны «{country}»"
+msgstr "Fuentes de «{country}»"
+
+#. js-lingui-explicit-id
+msgid "Личные расходы и остаток"
+msgstr "Gastos personales y remanente"
+
+#. js-lingui-explicit-id
+msgid "На руки в месяц"
+msgstr "Neto al mes"
+
+#. js-lingui-explicit-id
+msgid "На руки в месяц, в среднем за год"
+msgstr "Neto al mes, promedio anual"
+
+#. js-lingui-explicit-id
+msgid "На руки за год"
+msgstr "Neto anual"
+
+#. js-lingui-explicit-id
+msgid "Нагрузка: {rate}"
+msgstr "Carga fiscal: {rate}"
+
+#. js-lingui-explicit-id
+msgid "Найти подходящие вакансии"
+msgstr "Encontrar empleos adecuados"
+
+#. js-lingui-explicit-id
+msgid "Налоги и взносы за год"
+msgstr "Impuestos y cotizaciones al año"
+
+#. js-lingui-explicit-id
+msgid "НДФЛ за год"
+msgstr "Impuesto sobre la renta al año"
+
+#. js-lingui-explicit-id
+msgid "не выросла"
+msgstr "no se alcanza"
+
+#. js-lingui-explicit-id
+msgid "Основные {count}"
+msgstr "Principales {count}"
+
+#. js-lingui-explicit-id
+msgid "Остаток:"
+msgstr "Queda:"
+
+#. js-lingui-explicit-id
+msgid "Оцените пути переезда"
+msgstr "Evalúa tus vías de reubicación"
+
+#. js-lingui-explicit-id
+msgid "По месяцам"
+msgstr "Por meses"
+
+#. js-lingui-explicit-id
+msgid "Расчёт для найма."
+msgstr "Cálculo para asalariados."
+
+#. js-lingui-explicit-id
+msgid "Расчёт зарплаты на руки в {count, plural, one {# стране} other {# странах}} по ставкам 2026 года."
+msgstr "Cálculo del salario neto en {count, plural, one {# país} other {# países}} con los tipos de 2026."
+
+#. js-lingui-explicit-id
+msgid "Расчёт зарплаты на руки в {count, plural, one {# стране} other {# странах}}. НДФЛ России по месяцам и ещё {rest, plural, one {# страна} few {# страны} many {# стран} other {# страны}} по ставкам 2026 года. Выбираете страну для работы?"
+msgstr "Cálculo del salario neto en {count, plural, one {# país} other {# países}}. El impuesto ruso por meses y {rest, plural, one {# país más} other {# países más}} con los tipos de 2026. ¿Estás eligiendo país para trabajar?"
+
+#. js-lingui-explicit-id
+msgid "Скопировать ссылку на расчёт"
+msgstr "Copiar enlace del cálculo"
+
+#. js-lingui-explicit-id
+msgid "Сохранить страну для подбора вакансий"
+msgstr "Guardar el país para buscar ofertas"
+
+#. js-lingui-explicit-id
+msgid "Сравнение и источники ставок"
+msgstr "Comparación y fuentes de los tipos"
+
+#. js-lingui-explicit-id
+msgid "Ставка 15 % с месяца"
+msgstr "Tipo del 15 % desde el mes"
+
+#. js-lingui-explicit-id
+msgid "Страховка"
+msgstr "Seguro"
+
+#. js-lingui-explicit-id
+msgid "Сумма на руки"
+msgstr "Importe neto"
+
+#. js-lingui-explicit-id
+msgid "Сумма на руки в месяц"
+msgstr "Importe neto mensual"
+
+#. js-lingui-explicit-id
+msgid "Считать от"
+msgstr "Calcular desde"
+
+#. js-lingui-explicit-id
 msgid "Введите код"
 msgstr "Escribe el código"
 
@@ -22754,6 +23206,194 @@ msgstr "Código de tu app de autenticación o código de respaldo"
 #. js-lingui-explicit-id
 msgid "Не удалось войти. Повторите попытку."
 msgstr "No se pudo iniciar sesión. Inténtalo de nuevo."
+
+#. js-lingui-explicit-id
+msgid "Вакансии от нужной суммы"
+msgstr "Empleos desde este importe"
+
+#. js-lingui-explicit-id
+msgid "Вилки из вакансий по городам, с выборкой и датой."
+msgstr "Rangos salariales de las ofertas por ciudad, con muestra y fecha."
+
+#. js-lingui-explicit-id
+msgid "Германия: сколько остаётся на руки"
+msgstr "Alemania: cuánto queda neto"
+
+#. js-lingui-explicit-id
+msgid "Задайте зарплату на руки, и OpenQareer покажет вакансии, где столько платят."
+msgstr "Indica tu salario neto y OpenQareer te mostrará ofertas que pagan eso."
+
+#. js-lingui-explicit-id
+msgid "Зарплаты"
+msgstr "Salarios"
+
+#. js-lingui-explicit-id
+msgid "Калькулятор зарплаты на руки и НДФЛ 2026 | OpenQareer"
+msgstr "Calculadora de salario neto 2026 | OpenQareer"
+
+#. js-lingui-explicit-id
+msgid "Калькулятор зарплаты на руки после вычета налогов"
+msgstr "Calculadora de salario neto después de impuestos"
+
+#. js-lingui-explicit-id
+msgid "Куда переехать работать"
+msgstr "A dónde mudarse a trabajar"
+
+#. js-lingui-explicit-id
+msgid "Пути переезда, которые открыты вам, с требованиями и зарплатой после налогов."
+msgstr "Las vías de reubicación abiertas para ti, con requisitos y salario neto."
+
+#. js-lingui-explicit-id
+msgid "Расчёт зарплаты на руки после вычета налогов в {count, plural, one {# стране} other {# странах}} по ставкам 2026 года. Личный бюджет расходов и сравнение двух стран."
+msgstr "Salario neto después de impuestos en {count, plural, one {# país} other {# países}} con los tipos de 2026. Presupuesto de gastos y comparación de dos países."
+
+#. js-lingui-explicit-id
+msgid "Расчёт зарплаты на руки после вычета налогов. НДФЛ 2026 по месяцам и ещё {count, plural, one {# страна} few {# страны} many {# стран} other {# страны}}. Личный бюджет расходов и сравнение двух стран."
+msgstr "Salario neto después de impuestos. Impuesto ruso de 2026 por meses y {count, plural, one {# país más} other {# países más}}. Presupuesto de gastos y comparación de dos países."
+
+#. js-lingui-explicit-id
+msgid "Таблица от 2 000 до 10 000 € в месяц и порог Blue Card."
+msgstr "Tabla de 2.000 a 10.000 € al mes y umbral de la Blue Card."
+
+#. js-lingui-explicit-id
+msgid "Что входит бесплатно и что добавляют платные тарифы."
+msgstr "Qué es gratis y qué añaden los planes de pago."
+
+#. js-lingui-explicit-id
+msgid "{net} в месяц на руки, налоги и взносы — {tax}."
+msgstr "{net} netos al mes; impuestos y cotizaciones {tax}."
+
+#. js-lingui-explicit-id
+msgid "Великобритания: сколько остаётся на руки"
+msgstr "Reino Unido: cuánto queda neto"
+
+#. js-lingui-explicit-id
+msgid "Выберите страну, укажите сумму до налогов или нужную на руки. Калькулятор покажет налоги и взносы по ставкам 2026 года и зарплату на руки в месяц."
+msgstr "Elige un país e indica el bruto o el neto que necesitas. La calculadora muestra impuestos y cotizaciones con los tipos de 2026 y el neto mensual."
+
+#. js-lingui-explicit-id
+msgid "Из зарплаты удерживаются ещё пенсионный взнос, медстраховка, страхование по безработице и уходу. Калькулятор считает их по ставкам 2026 года для I налогового класса."
+msgstr "También se descuentan las cotizaciones de pensión, salud, desempleo y cuidados. La calculadora usa los tipos de 2026 de la clase fiscal I."
+
+#. js-lingui-explicit-id
+msgid "Как рассчитать зарплату на руки после вычета налогов?"
+msgstr "¿Cómo se calcula el salario neto después de impuestos?"
+
+#. js-lingui-explicit-id
+msgid "Кроме налога на доходы удерживается National Insurance: 8 % с дохода от £12 570 до £50 270 в год и 2 % сверх этого."
+msgstr "Además del impuesto sobre la renta se descuenta National Insurance: 8 % de los ingresos anuales entre 12.570 £ y 50.270 £ y 2 % por encima."
+
+#. js-lingui-explicit-id
+msgid "Откуда берутся расходы на жильё и жизнь?"
+msgstr "¿De dónde salen los gastos de vivienda y de vida?"
+
+#. js-lingui-explicit-id
+msgid "Пороги для Англии, Уэльса и Северной Ирландии. С дохода выше £100 000 необлагаемый минимум уменьшается."
+msgstr "Umbrales de Inglaterra, Gales e Irlanda del Norte. Por encima de 100.000 £ se reduce el mínimo exento."
+
+#. js-lingui-explicit-id
+msgid "Почему в Германии на руки меньше, чем «минус налог»?"
+msgstr "¿Por qué en Alemania queda menos que «sueldo menos impuesto»?"
+
+#. js-lingui-explicit-id
+msgid "Почему на руки меньше, чем «минус налог»?"
+msgstr "¿Por qué queda menos que «sueldo menos impuesto»?"
+
+#. js-lingui-explicit-id
+msgid "С {amount} дохода в год."
+msgstr "A partir de {amount} de ingresos al año."
+
+#. js-lingui-explicit-id
+msgid "С {amount} налогооблагаемого дохода в год. Он меньше зарплаты до налогов."
+msgstr "A partir de {amount} de base imponible al año. Es menor que el salario bruto."
+
+#. js-lingui-explicit-id
+msgid "С какой суммы ставка 40 %?"
+msgstr "¿Desde qué importe se aplica el 40 %?"
+
+#. js-lingui-explicit-id
+msgid "С какой суммы ставка 42 %?"
+msgstr "¿Desde qué importe se aplica el 42 %?"
+
+#. js-lingui-explicit-id
+msgid "свыше {amount}"
+msgstr "más de {amount}"
+
+#. js-lingui-explicit-id
+msgid "Сколько будет на руки со {amount}?"
+msgstr "¿Cuánto queda de {amount}?"
+
+#. js-lingui-explicit-id
+msgid "Ставка применяется к годовому налогооблагаемому доходу после вычетов, а не к зарплате до налогов."
+msgstr "El tipo se aplica a la base imponible anual tras las deducciones, no al salario bruto."
+
+#. js-lingui-explicit-id
+msgid "Ставки налога на доходы в Великобритании 2026–27"
+msgstr "Tipos del impuesto sobre la renta en el Reino Unido 2026–27"
+
+#. js-lingui-explicit-id
+msgid "Ставки налога на доходы в Германии 2026"
+msgstr "Tipos del impuesto sobre la renta en Alemania 2026"
+
+#. js-lingui-explicit-id
+msgid "Суммы аренды, страховки и прочих расходов вы задаёте сами. Расчёт подходит для зарплаты по найму, не для самозанятых."
+msgstr "El alquiler, el seguro y otros gastos los indicas tú. El cálculo es para asalariados, no para autónomos."
+
+#. js-lingui-explicit-id
+msgid "Только необлагаемый минимум £12 570; с дохода выше £100 000 он уменьшается. Личные льготы не считаются."
+msgstr "Solo el mínimo exento de 12.570 £; por encima de 100.000 £ se reduce. No se cuentan beneficios personales."
+
+#. js-lingui-explicit-id
+msgid "Только стандартные суммы I налогового класса. Личные вычеты не считаются: с ними на руки может быть больше."
+msgstr "Solo las cantidades fijas de la clase fiscal I. No se cuentan deducciones personales: con ellas el neto puede ser mayor."
+
+#. js-lingui-explicit-id
+msgid "Учитываются ли вычеты?"
+msgstr "¿Se tienen en cuenta las deducciones?"
+
+#. js-lingui-explicit-id
+msgid "Все 12 месяцев"
+msgstr "Los 12 meses"
+
+#. js-lingui-explicit-id
+msgid "Все суммы"
+msgstr "Todos los importes"
+
+#. js-lingui-explicit-id
+msgid "До налогов в месяц"
+msgstr "Bruto al mes"
+
+#. js-lingui-explicit-id
+msgid "Доход с начала года"
+msgstr "Ingresos desde enero"
+
+#. js-lingui-explicit-id
+msgid "Источник ставок: {source}."
+msgstr "Fuente de los tipos: {source}."
+
+#. js-lingui-explicit-id
+msgid "На руки в месяц, в среднем"
+msgstr "Neto al mes, promedio"
+
+#. js-lingui-explicit-id
+msgid "Налоги и взносы в месяц, в среднем"
+msgstr "Impuestos y cotizaciones al mes, promedio"
+
+#. js-lingui-explicit-id
+msgid "НДФЛ"
+msgstr "Impuesto sobre la renta"
+
+#. js-lingui-explicit-id
+msgid "НДФЛ в месяц, в среднем"
+msgstr "Impuesto al mes, promedio"
+
+#. js-lingui-explicit-id
+msgid "При зарплате выше 200 000 ₽ в месяц доход за год превышает 2,4 млн ₽, и с превышения берут 15 %. Источник ставок: ФНС России."
+msgstr "Con un salario superior a 200.000 ₽ al mes, los ingresos anuales superan los 2,4 millones de ₽ y el exceso tributa al 15 %. Fuente de los tipos: Servicio Federal de Impuestos de Rusia."
+
+#. js-lingui-explicit-id
+msgid "Ставка"
+msgstr "Tipo"
 
 #. js-lingui-explicit-id
 msgid "Не удалось начать проверку."

@@ -8,6 +8,8 @@ import { CatalogRuSummaryStore } from '../seo/catalogRuSummaryStore';
 import { createFirstWindowMarks } from './catalogFirstWindowMarks';
 import { createCatalogTextRecords } from './catalogTextRecord';
 import { withoutClosedRows } from './closedRows';
+import { createDeadCardCloser } from './deadCardCloser';
+import type { LinkProbeOutcome } from './linkLivenessProbe';
 import type { MatchedVacancyItem } from './multiSourceVacancyEngine';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 import { createClusterFromVacancy, mergeVacancyIntoCluster } from './vacancyDeduplicator';
@@ -73,7 +75,7 @@ function seed(members: readonly UnifiedVacancy[]): void {
   store.saveClusters([cluster]);
 }
 
-const records = () => createCatalogTextRecords(database, store, { closeDead: true });
+const records = () => createCatalogTextRecords(database, store);
 
 const card = () =>
   database
@@ -159,27 +161,14 @@ describe('B891: у склейки нет живой основной вакан�
     expect(card()).toEqual(before);
   });
 
-  it('сняты все вакансии склейки — карточка закрывается', () => {
+  it('сняты все вакансии склейки — проход только отмечает, карточка на месте', () => {
     seed([founder, second]);
     const step = records();
 
     store.markExpired([founder.id, second.id], GONE_AT);
 
-    expect(step.step()).toMatchObject({ replaced: 0, closed: 1 });
-    expect(card()).toBeUndefined();
-    expect(store.getCluster(CARD)).toBeUndefined();
-  });
-
-  it('без флага закрытия карточка остаётся, а замена идёт', () => {
-    seed([founder, second]);
-    const step = createCatalogTextRecords(database, store);
-
-    store.markExpired([founder.id], GONE_AT);
-    expect(step.step()).toMatchObject({ replaced: 1, closed: 0 });
-
-    store.markExpired([second.id], GONE_AT);
-    expect(step.step()).toMatchObject({ closed: 0 });
-    expect(store.getCluster(CARD)).toBeDefined();
+    expect(step.step()).toMatchObject({ replaced: 0, dead: 1 });
+    expect(card()).toBeDefined();
   });
 
   it('вычищенная чисткой вакансия — тоже снятая', () => {
@@ -193,8 +182,7 @@ describe('B891: у склейки нет живой основной вакан�
 
     purge(founder.id);
 
-    expect(step.step().closed).toBe(1);
-    expect(card()).toBeUndefined();
+    expect(step.step().dead).toBe(1);
   });
 
   it('участник без записи в пуле снятия не доказывает: карточка остаётся', () => {
@@ -205,7 +193,7 @@ describe('B891: у склейки нет живой основной вакан�
 
     store.markExpired([founder.id], GONE_AT);
 
-    expect(step.step()).toMatchObject({ replaced: 0, closed: 0 });
+    expect(step.step()).toMatchObject({ replaced: 0, dead: 0 });
     expect(card()).toEqual(before);
   });
 
@@ -215,8 +203,7 @@ describe('B891: у склейки нет живой основной вакан�
 
     database.prepare('UPDATE vacancy_pool_index SET is_active = 0 WHERE id = ?').run(founder.id);
 
-    expect(step.step().closed).toBe(0);
-    expect(card()).toBeDefined();
+    expect(step.step().dead).toBe(0);
   });
 
   it('лента работодателя показывала запись после снятия — карточка остаётся', () => {
@@ -227,19 +214,17 @@ describe('B891: у склейки нет живой основной вакан�
     // Лента читала запись 01.12, а снята она числом раньше.
     store.markExpired([listed.id], '2026-11-20T00:00:00.000Z');
 
-    expect(step.step().closed).toBe(0);
-    expect(store.getCluster(`cluster-${listed.id}`)).toBeDefined();
+    expect(step.step().dead).toBe(0);
   });
 
-  it('снята после последнего показа лентой — карточка закрывается', () => {
+  it('снята после последнего показа лентой — склейка отмечается', () => {
     const listed = vacancy('ats-greenhouse-acme', text('Лента', 8));
     seed([listed]);
     const step = records();
 
     store.markExpired([listed.id], new Date(Date.now() + 1_000).toISOString());
 
-    expect(step.step().closed).toBe(1);
-    expect(store.getCluster(`cluster-${listed.id}`)).toBeUndefined();
+    expect(step.step().dead).toBe(1);
   });
 
   it('занятая база не откладывает замену до следующего круга', () => {
@@ -305,5 +290,93 @@ describe('B891: у склейки нет живой основной вакан�
 
     expect(withoutClosedRows([row], new Set([founder.id]))).toHaveLength(1);
     expect(withoutClosedRows([row], new Set([second.id]))).toHaveLength(0);
+  });
+});
+
+describe('B891: карточка без живых вакансий закрывается только после ответа «нет»', () => {
+  const NO: LinkProbeOutcome = { status: 404 };
+
+  /** Склейка из двух снятых вакансий, отмеченная проходом. */
+  function deadCard(): void {
+    seed([founder, second]);
+    const step = records();
+    store.markExpired([founder.id, second.id], GONE_AT);
+    step.step();
+  }
+
+  function closer(answer: (url: string) => LinkProbeOutcome = () => NO, now = () => 0) {
+    const asked: string[] = [];
+    const step = createDeadCardCloser(
+      database,
+      store,
+      async (url) => {
+        asked.push(url);
+        return answer(url);
+      },
+      { now, pause: async () => void asked.push('пауза') },
+    );
+    return { asked, step: () => step.step() };
+  }
+
+  it('все страницы склейки отвечают 404 — закрывается; перед каждым запросом пауза', async () => {
+    deadCard();
+    const { asked, step } = closer();
+
+    expect(await step()).toBe('closed');
+
+    expect(asked).toEqual(['пауза', founder.url, 'пауза', second.url]);
+    expect(card()).toBeUndefined();
+    expect(store.getCluster(CARD)).toBeUndefined();
+    expect(await step()).toBe('idle');
+  });
+
+  it.each([{ status: 200 }, { status: 429 }, { error: 'timeout' }])(
+    'ответ %o хотя бы одной страницы не подтверждает: карточка остаётся',
+    async (other) => {
+      deadCard();
+      const { step } = closer((url) => (url === second.url ? other : NO));
+
+      expect(await step()).toBe('kept');
+
+      expect(store.getCluster(CARD)).toBeDefined();
+    },
+  );
+
+  it('неподтверждённую спрашивают снова через сутки, а не сразу', async () => {
+    deadCard();
+    let time = 0;
+    const { asked, step } = closer(
+      () => ({ status: 429 }),
+      () => time,
+    );
+    await step();
+
+    expect(await step()).toBe('idle');
+    time = 86_400_001;
+    expect(await step()).toBe('kept');
+
+    expect(asked.filter((entry) => entry !== 'пауза')).toHaveLength(2);
+  });
+
+  it('ожившая, пока спрашивали страницы, не закрывается', async () => {
+    deadCard();
+    const { step } = closer(() => {
+      store.reinstateExpired([founder.id]);
+      return NO;
+    });
+
+    expect(await step()).toBe('kept');
+
+    expect(store.getCluster(CARD)).toBeDefined();
+  });
+
+  it('ожившую до проверки не спрашивают вовсе', async () => {
+    deadCard();
+    store.reinstateExpired([second.id]);
+    const { asked, step } = closer();
+
+    expect(await step()).toBe('kept');
+    expect(await step()).toBe('idle');
+    expect(asked).toEqual([]);
   });
 });

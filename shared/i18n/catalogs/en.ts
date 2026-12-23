@@ -1561,7 +1561,82 @@
 "Удалённо, только {place}":["Remote, ",["place"]," only"],\
 "Удалённо: {shown}":["Remote: ",["shown"]],\
 "Удалённо: {shown} и ещё {hidden}":["Remote: ",["shown"]," and ",["hidden"]," more"],\
+"I налоговый класс, без церковного налога, медстраховка со средней надбавкой 2,9 %, без детей.":["Tax class I, no church tax, health insurance with the average 2.9% surcharge, no children."],\
+"Август":["August"],\
+"Англия, Уэльс и Северная Ирландия (2026–27), National Insurance категории A.":["England, Wales and Northern Ireland (2026–27), National Insurance category A."],\
+"Апрель":["April"],\
+"Армения":["Armenia"],\
+"Без вычетов на детей, ФСЗН 1 % в пределах лимита по Белстату.":["No child deductions, 1% to the Social Protection Fund within the Belstat limit."],\
+"Без накопительной пенсии.":["No funded pension."],\
+"Беларусь":["Belarus"],\
+"Великобритания":["United Kingdom"],\
+"ВНЖ по работе: подоходный налог, накопительная пенсия и военный взнос.":["Work residence permit: income tax, funded pension and military levy."],\
+"Германия":["Germany"],\
+"Грузия":["Georgia"],\
+"Декабрь":["December"],\
+"Иностранный работник: подоходного налога и обязательных взносов нет.":["Foreign employee: no income tax or compulsory contributions."],\
+"Июль":["July"],\
+"Июнь":["June"],\
+"Казахстан":["Kazakhstan"],\
+"Кипр":["Cyprus"],\
+"Май":["May"],\
+"Март":["March"],\
+"Наёмный работник: SGK, страхование от безработицы и гербовый сбор.":["Employee: SGK, unemployment insurance and stamp duty."],\
+"Налоговый резидент РФ, без вычетов.":["Russian tax resident, no deductions."],\
+"Налоговый резидент: ОПВ, ОСМС и базовый вычет 30 МРП в месяц.":["Tax resident: pension and health contributions and the basic deduction of 30 monthly calculation indices."],\
+"Налоговый резидент: ставка 12 %, пенсионный взнос включён в налог.":["Tax resident: 12% rate, pension contribution included in the tax."],\
+"Ноябрь":["November"],\
+"ОАЭ":["UAE"],\
+"Октябрь":["October"],\
+"Подгорица, надбавка к налогу 15 %, предел пенсионного взноса за 2025 г.":["Podgorica, 15% tax surcharge, 2025 pension contribution cap"],\
+"Россия":["Russia"],\
+"Сентябрь":["September"],\
+"Сербия":["Serbia"],\
+"Соцстрахование вычтено из базы, GeSY не вычитается, без индивидуальных вычетов.":["Social insurance is deducted from the base; GeSY is not; no individual deductions."],\
+"Турция":["Turkey"],\
+"Узбекистан":["Uzbekistan"],\
+"Февраль":["February"],\
+"Черногория":["Montenegro"],\
+"Штатный работник, без годового налога на высокий доход.":["Full-time employee, without the annual high-income tax."],\
+"Январь":["January"],\
 "Чтобы найти, кто ведёт вакансию, включите режим «Вы в поиске»: мы будем искать контакты нанимающих по вашим вакансиям.":["To find out who is handling a job opening, turn on “Open to work”: we’ll look for hiring contacts for your jobs."],\
+"Bundesgesundheitsministerium: средняя дополнительная ставка и предел 2026":["Bundesgesundheitsministerium: average additional contribution and 2026 ceiling"],\
+"Bundesregierung: страховые пределы 2026; Arbeitnehmeranteil по ставке 2,6%":["Bundesregierung: social insurance ceilings 2026; employee share at 2.6%"],\
+"Deutsche Rentenversicherung: взносы в социальное страхование 2026":["Deutsche Rentenversicherung: social insurance contributions 2026"],\
+"Deutsche Rentenversicherung: значения пенсионного страхования 2026":["Deutsche Rentenversicherung: pension insurance values 2026"],\
+"Deutsche Rentenversicherung: надбавка для бездетных работников":["Deutsche Rentenversicherung: surcharge for childless employees"],\
+"Einkommensteuergesetz, § 32a: тариф налога на доходы за 2026 год":["Einkommensteuergesetz, § 32a: 2026 income tax schedule"],\
+"Pension and Disability Insurance Fund: максимальная база взноса 2026 года":["Pension and Disability Insurance Fund: maximum 2026 contribution base"],\
+"Pension Fund of Georgia: размер взноса участника":["Pension Fund of Georgia: participant contribution rate"],\
+"Social Insurance Services: максимум страхуемого заработка за 2026 год":["Social Insurance Services: maximum insurable earnings for 2026"],\
+"Tax Administration: необлагаемая часть зарплаты с 1 января 2026 года":["Tax Administration: tax-free part of salary from 1 January 2026"],\
+"Tax Administration: ставки взносов и минимальная база за 2026 год":["Tax Administration: contribution rates and minimum base for 2026"],\
+"Tax Department: взносы GeSY и максимальный доход €180 000":["Tax Department: GeSY contributions and the €180,000 income cap"],\
+"Tax Department: налоговые шкалы физических лиц с 2026 года":["Tax Department: personal income tax bands from 2026"],\
+"Закон о взносах на обязательное социальное страхование, статья 44":["Law on compulsory social insurance contributions, article 44"],\
+"Налоговый кодекс Грузии, статья 81: ставка подоходного налога":["Tax Code of Georgia, article 81: income tax rate"],\
+"Официальный портал ОАЭ: подоходный налог с физических лиц не взимается":["UAE official portal: no personal income tax is levied"],\
+"ФНС России: ставки НДФЛ по основной налоговой базе в 2026 году":["Federal Tax Service of Russia: income tax rates for the main tax base in 2026"],\
+"GİB: тариф подоходного налога 2026, шкала для зарплаты":["GİB: 2026 income tax rates, wage scale"],\
+"GOV.UK: пороги и ставки National Insurance для работодателей 2026–27":["GOV.UK: employer National Insurance thresholds and rates 2026–27"],\
+"GOV.UK: ставки и необлагаемый минимум подоходного налога 2026–27":["GOV.UK: income tax rates and personal allowance 2026–27"],\
+"SGK: минимальная и максимальная база взносов на 2026 год":["SGK: minimum and maximum contribution base for 2026"],\
+"БелТА со ссылкой на Белстат: средняя зарплата в августе 2026 года 3 135,9 рубля (потолок взноса — пять средних зарплат)":["BelTA citing Belstat: average salary in August 2026 was 3,135.9 rubles (the contribution cap is five average salaries)"],\
+"Главный город Подгорица: решение о надбавке к подоходному налогу, ставка 15% (Sl. list CG — opštinski propisi 31/2019)":["Capital city Podgorica: decision on the income tax surcharge, 15% rate (Sl. list CG — opštinski propisi 31/2019)"],\
+"Закон Армении о возмещении вреда военнослужащим, ст. 11–12: дрошманишаин вчар":["Law of Armenia on compensation for servicemen, art. 11–12: military levy"],\
+"Закон Армении о накопительных пенсиях, ст. 5–6: социальный платёж":["Law of Armenia on funded pensions, art. 5–6: social payment"],\
+"Закон Беларуси о взносах в ФСЗН, ст. 5: 1% работающего гражданина":["Law of Belarus on contributions to the Social Protection Fund, art. 5: 1% from the employee"],\
+"Закон РК об обязательном социальном медицинском страховании, ст. 28: взнос работника и предел дохода":["Law of Kazakhstan on compulsory social health insurance, art. 28: employee contribution and income cap"],\
+"Закон Турции о гербовом сборе № 488: ставка 7,59‰ на зарплату и освобождение минимальной зарплаты":["Turkish stamp duty law No. 488: 7.59‰ on salary, minimum wage exempt"],\
+"Закон Черногории о взносах, ст. 18: взнос работника на страхование от безработицы 0,5%":["Montenegro contributions law, art. 18: 0.5% employee unemployment insurance"],\
+"Министерство финансов Черногории: наибольшая годовая база пенсионного взноса 75 453 € (за 2025 год, за 2026 год ещё не опубликована)":["Ministry of Finance of Montenegro: maximum annual pension contribution base €75,453 (for 2025; not yet published for 2026)"],\
+"Налоговый кодекс Армении, ст. 150: ставка подоходного налога":["Tax Code of Armenia, art. 150: income tax rate"],\
+"Налоговый кодекс Беларуси (Особенная часть), ст. 209 и 214: вычет и ставки подоходного налога":["Tax Code of Belarus (Special Part), art. 209 and 214: deduction and income tax rates"],\
+"Налоговый кодекс РК, ст. 363, 402, 403: ставки ИПН и вычеты":["Tax Code of Kazakhstan, art. 363, 402, 403: income tax rates and deductions"],\
+"Налоговый кодекс Узбекистана, ст. 381 и 385: ставка 12% и пенсионный взнос из налога":["Tax Code of Uzbekistan, art. 381 and 385: 12% rate and pension contribution out of the tax"],\
+"Службени лист Черногории 160/2025: ставки налога на доход с 1 января 2026 года":["Official Gazette of Montenegro 160/2025: income tax rates from 1 January 2026"],\
+"Службени лист Черногории 94/2024: пенсионный взнос работника 10%":["Official Gazette of Montenegro 94/2024: 10% employee pension contribution"],\
+"Социальный кодекс РК, ст. 249: ставка и предел обязательных пенсионных взносов":["Social Code of Kazakhstan, art. 249: mandatory pension contribution rate and cap"],\
 "Больше цифр":["More numbers"],\
 "Короче":["Shorter"],\
 "Официальнее":["More formal"],\
@@ -2903,8 +2978,8 @@
 "работа по найму на месте":["local employment"],\
 "релокация от работодателя":["employer relocation"],\
 "удалённая работа из страны":["remote work from the country"],\
-"National Insurance: 2% свыше £50 270":["National Insurance: 2% above £50 270"],\
-"National Insurance: 8% от £12 570 до £50 270":["National Insurance: 8% from £12 570 to £50 270"],\
+"National Insurance: 2% свыше £50 270":["National Insurance: 2% above £50,270"],\
+"National Insurance: 8% от £12 570 до £50 270":["National Insurance: 8% from £12,570 to £50,270"],\
 "Взнос в систему здравоохранения GeSY":["GeSY healthcare contribution"],\
 "Взнос в фонд страхования военнослужащих":["Contribution to the servicemen’s insurance fund"],\
 "Взносы на медицинское страхование":["Health insurance contributions"],\
@@ -5683,9 +5758,94 @@
 "Сейчас не получается отправить письмо. Напишите на support@openqareer.com":["We can\'t send the email right now. Write to support@openqareer.com"],\
 "Сохранить новый пароль":["Save new password"],\
 "Укажите email, привязанный к вашему аккаунту":["Enter the email linked to your account"],\
+"{year}, проверено {date}":[["year"],", checked on ",["date"]],\
+"Аренда":["Rent"],\
+"Вопросы о расчёте зарплаты":["Questions about the salary calculation"],\
+"Все {count, plural, one {# страна} few {# страны} many {# стран} other {# страны}}":["All ",["count","plural",{"one":["#"," country"],"other":["#"," countries"]}]],\
+"Вторая страна":["Second country"],\
+"Выбираете страну для работы?":["Choosing a country to work in?"],\
+"дефицит":["shortfall"],\
+"Зарплата до налогов":["Gross salary"],\
+"Зарплата до налогов в месяц":["Gross salary per month"],\
+"Зарплата до налогов, {symbol}/мес":["Gross salary, ",["symbol"],"/month"],\
+"Из них социальные взносы":["Of which social contributions"],\
+"Источник:":["Source:"],\
+"Источник: {source}. Расчёт для найма, без ИП и digital nomad.":["Source: ",["source"],". Calculation for employees, not for sole traders or digital nomads."],\
+"Источники для страны «{country}»":["Sources for “",["country"],"”"],\
+"Личные расходы и остаток":["Personal expenses and what’s left"],\
+"На руки в месяц":["Take-home per month"],\
+"На руки в месяц, в среднем за год":["Take-home per month, yearly average"],\
+"На руки за год":["Take-home per year"],\
+"Нагрузка: {rate}":["Tax burden: ",["rate"]],\
+"Найти подходящие вакансии":["Find matching jobs"],\
+"Налоги и взносы за год":["Taxes and contributions per year"],\
+"НДФЛ за год":["Income tax per year"],\
+"не выросла":["not reached"],\
+"Основные {count}":["Main ",["count"]],\
+"Остаток:":["Left:"],\
+"Оцените пути переезда":["Estimate your relocation paths"],\
+"По месяцам":["By month"],\
+"Расчёт для найма.":["Calculation for employees."],\
+"Расчёт зарплаты на руки в {count, plural, one {# стране} other {# странах}} по ставкам 2026 года.":["Take-home pay calculation for ",["count","plural",{"one":["#"," country"],"other":["#"," countries"]}]," at 2026 rates."],\
+"Расчёт зарплаты на руки в {count, plural, one {# стране} other {# странах}}. НДФЛ России по месяцам и ещё {rest, plural, one {# страна} few {# страны} many {# стран} other {# страны}} по ставкам 2026 года. Выбираете страну для работы?":["Take-home pay calculation for ",["count","plural",{"one":["#"," country"],"other":["#"," countries"]}],". Russian income tax by month and ",["rest","plural",{"one":["#"," more country"],"other":["#"," more countries"]}]," at 2026 rates. Choosing a country to work in?"],\
+"Скопировать ссылку на расчёт":["Copy link to this calculation"],\
+"Сохранить страну для подбора вакансий":["Save the country for job matching"],\
+"Сравнение и источники ставок":["Comparison and rate sources"],\
+"Ставка 15 % с месяца":["15% rate from month"],\
+"Страховка":["Insurance"],\
+"Сумма на руки":["Take-home amount"],\
+"Сумма на руки в месяц":["Take-home amount per month"],\
+"Считать от":["Calculate from"],\
 "Введите код":["Enter the code"],\
 "Код из приложения или резервный код":["Code from your authenticator app or a backup code"],\
 "Не удалось войти. Повторите попытку.":["Couldn\'t sign in. Try again."],\
+"Вакансии от нужной суммы":["Jobs from this amount"],\
+"Вилки из вакансий по городам, с выборкой и датой.":["Pay ranges from job postings by city, with sample size and date."],\
+"Германия: сколько остаётся на руки":["Germany: what you take home"],\
+"Задайте зарплату на руки, и OpenQareer покажет вакансии, где столько платят.":["Set your take-home pay and OpenQareer will show jobs that pay that much."],\
+"Зарплаты":["Salaries"],\
+"Калькулятор зарплаты на руки и НДФЛ 2026 | OpenQareer":["Take-home pay calculator 2026 | OpenQareer"],\
+"Калькулятор зарплаты на руки после вычета налогов":["Take-home pay calculator after tax"],\
+"Куда переехать работать":["Where to move for work"],\
+"Пути переезда, которые открыты вам, с требованиями и зарплатой после налогов.":["Relocation paths open to you, with requirements and take-home pay."],\
+"Расчёт зарплаты на руки после вычета налогов в {count, plural, one {# стране} other {# странах}} по ставкам 2026 года. Личный бюджет расходов и сравнение двух стран.":["Take-home pay after tax for ",["count","plural",{"one":["#"," country"],"other":["#"," countries"]}]," at 2026 rates. Personal expense budget and a comparison of two countries."],\
+"Расчёт зарплаты на руки после вычета налогов. НДФЛ 2026 по месяцам и ещё {count, plural, one {# страна} few {# страны} many {# стран} other {# страны}}. Личный бюджет расходов и сравнение двух стран.":["Take-home pay after tax. Russian income tax 2026 by month and ",["count","plural",{"one":["#"," more country"],"other":["#"," more countries"]}],". Personal expense budget and a comparison of two countries."],\
+"Таблица от 2 000 до 10 000 € в месяц и порог Blue Card.":["A table from €2,000 to €10,000 a month and the Blue Card threshold."],\
+"Что входит бесплатно и что добавляют платные тарифы.":["What is free and what the paid plans add."],\
+"{net} в месяц на руки, налоги и взносы — {tax}.":[["net"]," a month take-home; taxes and contributions ",["tax"],"."],\
+"Великобритания: сколько остаётся на руки":["United Kingdom: what you take home"],\
+"Выберите страну, укажите сумму до налогов или нужную на руки. Калькулятор покажет налоги и взносы по ставкам 2026 года и зарплату на руки в месяц.":["Pick a country and enter the gross amount or the take-home you need. The calculator shows taxes and contributions at 2026 rates and monthly take-home pay."],\
+"Из зарплаты удерживаются ещё пенсионный взнос, медстраховка, страхование по безработице и уходу. Калькулятор считает их по ставкам 2026 года для I налогового класса.":["Pension, health, unemployment and long-term care contributions are also withheld. The calculator uses the 2026 rates for tax class I."],\
+"Как рассчитать зарплату на руки после вычета налогов?":["How do I calculate take-home pay after tax?"],\
+"Кроме налога на доходы удерживается National Insurance: 8 % с дохода от £12 570 до £50 270 в год и 2 % сверх этого.":["Besides income tax, National Insurance is withheld: 8% on income from £12,570 to £50,270 a year and 2% above that."],\
+"Откуда берутся расходы на жильё и жизнь?":["Where do housing and living costs come from?"],\
+"Пороги для Англии, Уэльса и Северной Ирландии. С дохода выше £100 000 необлагаемый минимум уменьшается.":["Thresholds for England, Wales and Northern Ireland. Above £100,000 the tax-free allowance is reduced."],\
+"Почему в Германии на руки меньше, чем «минус налог»?":["Why is take-home pay in Germany less than “salary minus tax”?"],\
+"Почему на руки меньше, чем «минус налог»?":["Why is take-home pay less than “salary minus tax”?"],\
+"С {amount} дохода в год.":["From ",["amount"]," of income a year."],\
+"С {amount} налогооблагаемого дохода в год. Он меньше зарплаты до налогов.":["From ",["amount"]," of taxable income a year. It is lower than gross salary."],\
+"С какой суммы ставка 40 %?":["From what amount is the rate 40%?"],\
+"С какой суммы ставка 42 %?":["From what amount is the rate 42%?"],\
+"свыше {amount}":["over ",["amount"]],\
+"Сколько будет на руки со {amount}?":["How much is left of ",["amount"],"?"],\
+"Ставка применяется к годовому налогооблагаемому доходу после вычетов, а не к зарплате до налогов.":["The rate applies to yearly taxable income after deductions, not to gross salary."],\
+"Ставки налога на доходы в Великобритании 2026–27":["Income tax rates in the United Kingdom 2026–27"],\
+"Ставки налога на доходы в Германии 2026":["Income tax rates in Germany 2026"],\
+"Суммы аренды, страховки и прочих расходов вы задаёте сами. Расчёт подходит для зарплаты по найму, не для самозанятых.":["You enter rent, insurance and other expenses yourself. The calculation is for employee salaries, not for the self-employed."],\
+"Только необлагаемый минимум £12 570; с дохода выше £100 000 он уменьшается. Личные льготы не считаются.":["Only the personal allowance of £12,570; above £100,000 of income it is reduced. Individual reliefs are not counted."],\
+"Только стандартные суммы I налогового класса. Личные вычеты не считаются: с ними на руки может быть больше.":["Only the standard flat allowances of tax class I. Individual deductions are not counted: with them take-home pay can be higher."],\
+"Учитываются ли вычеты?":["Are deductions taken into account?"],\
+"Все 12 месяцев":["All 12 months"],\
+"Все суммы":["All amounts"],\
+"До налогов в месяц":["Gross per month"],\
+"Доход с начала года":["Income since the start of the year"],\
+"Источник ставок: {source}.":["Rate source: ",["source"],"."],\
+"На руки в месяц, в среднем":["Take-home per month, average"],\
+"Налоги и взносы в месяц, в среднем":["Taxes and contributions per month, average"],\
+"НДФЛ":["Income tax"],\
+"НДФЛ в месяц, в среднем":["Income tax per month, average"],\
+"При зарплате выше 200 000 ₽ в месяц доход за год превышает 2,4 млн ₽, и с превышения берут 15 %. Источник ставок: ФНС России.":["With a salary above ₽200,000 a month, yearly income exceeds ₽2.4 million and the excess is taxed at 15%. Source of the rates: Federal Tax Service of Russia."],\
+"Ставка":["Rate"],\
 "Не удалось начать проверку.":["Couldn’t start the check."],\
 "Не удалось отозвать. Попробуйте ещё раз.":["Couldn’t withdraw the request. Try again."],\
 "Не удалось сохранить ответ. Попробуйте ещё раз.":["Couldn’t save your answer. Try again."],\
