@@ -40,7 +40,7 @@ describe('readLandingFeeds (B648)', () => {
     database.exec(`CREATE TABLE catalog_entries (title TEXT, path TEXT, salary_label TEXT,
       place_label TEXT, location TEXT, is_remote INTEGER, company TEXT, status TEXT, published_ms INTEGER)`);
     const insert = database.prepare(
-      "INSERT INTO catalog_entries VALUES (?, ?, '$100 тыс.', NULL, 'United States', 1, ?, 'active', ?)",
+      "INSERT INTO catalog_entries VALUES (?, ?, '100 000 $', NULL, 'United States', 1, ?, 'active', ?)",
     );
     insert.run('Product Manager', '/vacancies/job/pm', '', 2);
     insert.run('Data Engineer', '/vacancies/job/de', 'GitLab', 1);

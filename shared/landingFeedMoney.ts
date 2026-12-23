@@ -63,6 +63,20 @@ export function convertSalary(
   return { bound, values: [...new Set(values)], currency: target, period, converted: true };
 }
 
+/** Сумма уже в этой валюте или пересчитывается в неё по имеющемуся курсу. */
+export function isShownIn(
+  label: string,
+  target: AppMoneyCurrency,
+  rates: CurrencyRates | undefined,
+): boolean {
+  return convertSalary(label, target, rates)?.currency === target;
+}
+
+/** В подписи разобраны и сумма, и валюта. */
+export function namesCurrency(label: string): boolean {
+  return convertSalary(label, 'USD', undefined) !== null;
+}
+
 /** Подпись ленты в валюте посетителя, в том же виде, что и подпись каталога. */
 export function convertSalaryLabel(
   label: string,

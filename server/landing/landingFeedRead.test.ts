@@ -65,6 +65,18 @@ describe('B926: the landing feeds', () => {
     ]);
   });
 
+  it('does not take a card whose salary names no currency', () => {
+    const db = database([{ id: 'no-currency', salary: '120 000 в год' }, { id: 'ok' }]);
+    const feeds = readLandingFeeds(db, NOW);
+    expect(hrefs(feeds.feed)).toEqual(['ok']);
+    expect(hrefs(feeds.feedIntl)).toEqual(['ok']);
+  });
+
+  it('keeps spare rows to replace those a visitor currency cannot show', () => {
+    const db = database(Array.from({ length: 40 }, (_, index) => ({ id: `c${index}` })));
+    expect(readLandingFeeds(db, NOW).feedIntl.length).toBe(36);
+  });
+
   it('shows no closed, textless, unsalaried or future card', () => {
     const db = database([
       { id: 'closed', status: 'archived' },
