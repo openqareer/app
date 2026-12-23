@@ -6,6 +6,7 @@ import {
   type AutoApplyPlatform,
   type AutoApplyState,
   type AutoApplyStop,
+  type AutoApplyUnconfirmed,
   type AutoApplyWaiting,
 } from '../../../../../shared/autoApply';
 import { HH_VPN_CHECK } from '../../../../../shared/hhVpnCheck';
@@ -37,6 +38,13 @@ export type AutoApplyNotice =
       readonly applicationId: string | null;
       /** Стоит только эта площадка: «Продолжить» снимает её остановку. */
       readonly platform?: AutoApplyPlatform;
+    }
+  /** Один отклик не подтвердился или не ушёл; остальные идут дальше. */
+  | {
+      readonly kind: 'unconfirmed';
+      readonly text: string;
+      readonly taskId: string;
+      readonly applicationId: string | null;
     }
   | { readonly kind: 'app'; readonly text: string }
   | { readonly kind: 'letter'; readonly text: string; readonly applicationId: string }
@@ -167,6 +175,10 @@ function stopNotice(stop: AutoApplyStop): AutoApplyNotice {
   };
 }
 
+function unconfirmedNotice({ taskId, ...outcome }: AutoApplyUnconfirmed): AutoApplyNotice {
+  return { kind: 'unconfirmed', taskId, applicationId: outcome.applicationId, text: failedTextOf(outcome) };
+}
+
 function letterNotice({ count, company, applicationId }: AutoApplyWaiting): AutoApplyNotice {
   const text =
     count === 1
@@ -198,6 +210,7 @@ export function autoApplyNotice(
 ): AutoApplyNotice | null {
   if (!state || !on) return null;
   if (state.stop) return stopNotice(state.stop);
+  if (state.unconfirmed) return unconfirmedNotice(state.unconfirmed);
   if (state.waiting) return letterNotice(state.waiting);
   if (state.waitingForApp > 0) return appNotice(state.waitingForApp);
   const { unanswered } = state;

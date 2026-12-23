@@ -58,7 +58,7 @@ const NOTHING_READ: HhChatsRead = { forms: [], states: [], chats: [] };
 /** Чтение страницы в окне hh.ru; подменяется в тестах. */
 export type HhPageReader = (url: string) => Promise<string | null>;
 
-const NEGOTIATIONS_URL = 'https://hh.ru/applicant/negotiations';
+export const NEGOTIATIONS_URL = 'https://hh.ru/applicant/negotiations';
 /** Чатов за один проход: окно hh.ru одно, остальные действия ждут его. */
 export const HH_CHAT_READS_MAX = 10;
 

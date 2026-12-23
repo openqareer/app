@@ -352,6 +352,28 @@ async fn read_hh_apply_window(
     hh_apply::read_hh_apply_window(&app, &vacancy_id).await
 }
 
+/// B922: reads on the vacancy page whether hh.ru holds the response. Presses nothing.
+#[tauri::command]
+async fn look_hh_response(
+    app: AppHandle,
+    webview: tauri::Webview,
+    vacancy_id: String,
+) -> Result<String, String> {
+    cabinet_only(&webview)?;
+    hh_apply::look_hh_response(&app, &vacancy_id).await
+}
+
+/// B922: reads on the job page whether LinkedIn holds the application. Presses nothing.
+#[tauri::command]
+async fn look_linkedin_application(
+    app: AppHandle,
+    webview: tauri::Webview,
+    job_id: String,
+) -> Result<String, String> {
+    cabinet_only(&webview)?;
+    linkedin_easy_apply::look_for_application(&app, job_id).await
+}
+
 /// B678: one section of the candidate's hh.ru resume changed in their own hh.ru window, after
 /// the candidate pressed «Применить» and confirmed it.
 #[tauri::command]
@@ -944,6 +966,8 @@ fn main() {
             run_hh_apply,
             run_linkedin_easy_apply,
             read_hh_apply_window,
+            look_hh_response,
+            look_linkedin_application,
             ats_form_open,
             ats_form_read,
             ats_form_fill,

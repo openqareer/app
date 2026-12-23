@@ -210,18 +210,18 @@ export class SqliteHhSessionRepository {
     return Number(result.changes) === 1;
   }
 
-  /** B922: неизвестный исход автоотклика оказался отправленным. */
+  /** B922: неизвестный исход автоотклика узнан: отправлен или нет (`knownCode`). */
   confirmAttempt(
     candidateId: string,
     attemptId: string,
-    input: { outcome: HhApplyOutcome; failureCode: string; now: Date },
+    input: { outcome: HhApplyOutcome; failureCode: string; knownCode?: string; now: Date },
   ): void {
     this.database
       .prepare(
-        `UPDATE hh_apply_attempts SET outcome = ?, failure_code = NULL, finished_at = ?
+        `UPDATE hh_apply_attempts SET outcome = ?, failure_code = ?, finished_at = ?
          WHERE candidate_id = ? AND id = ? AND outcome = 'failed' AND failure_code = ?`,
       )
-      .run(input.outcome, input.now.toISOString(), candidateId, attemptId, input.failureCode);
+      .run(input.outcome, input.knownCode ?? null, input.now.toISOString(), candidateId, attemptId, input.failureCode);
   }
 
   /**

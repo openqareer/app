@@ -151,18 +151,24 @@ export class CandidateAutomationDispatch {
     return this.handleReceipt(candidateId, item, receipt, now, schedule, formatLocalDate(now, schedule.timezone));
   }
 
-  /** B922: неизвестный исход оказался отправленным. Попытка уже в журнале дня. */
-  settleLate(candidateId: string, item: CandidateAutomationQueueItem, receiptId: string, now: Date): void {
+  /** B922: неизвестный исход узнан; `failureCode` — отклика нет. Попытка уже в журнале дня. */
+  settleLate(
+    candidateId: string,
+    item: CandidateAutomationQueueItem,
+    receiptId: string,
+    now: Date,
+    failureCode: string | null = null,
+  ): void {
     const schedule = this.repository.schedulerRepository.getSchedule(candidateId);
     this.repository.completeScheduledQueueItem({
       candidateId,
       queueItemId: item.id,
-      action: 'sent',
+      action: failureCode ? 'failed' : 'sent',
       localDate: formatLocalDate(now, schedule.timezone),
       occurredAt: now.toISOString(),
       receiptId,
-      failureCode: null,
-      receiptStatus: 'delivered',
+      failureCode,
+      receiptStatus: failureCode ? 'failed' : 'delivered',
       attempted: false,
     });
   }

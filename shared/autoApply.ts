@@ -78,6 +78,37 @@ export interface AutoApplyResult {
 /** Исход вместе с номером выдачи, к которой он относится. */
 export type AutoApplyReport = AutoApplyResult & { readonly claimId?: string };
 
+/** Прочитать на площадке, есть ли отклик. Ничего не отправляет: здесь нет ни письма, ни резюме. */
+export interface AutoApplyCheckTask {
+  readonly taskId: string;
+  readonly platform: 'hh' | 'linkedin';
+  /** Номер вакансии hh.ru или LinkedIn. */
+  readonly postingId: string;
+  readonly checkId: string;
+}
+
+/**
+ * `not_sent` — страница загружена, кандидат вошёл, отклика нет; `busy` — площадку не открывали;
+ * всё остальное — `unclear`.
+ */
+export const AUTO_CHECK_SEEN = ['sent', 'not_sent', 'unclear', 'busy'] as const;
+
+export interface AutoApplyCheckResult {
+  readonly seen: (typeof AUTO_CHECK_SEEN)[number];
+  readonly failureCode?: string;
+}
+
+export type AutoApplyCheckReport = AutoApplyCheckResult & { readonly checkId: string };
+
+/** Отклик, который не подтвердился или не ушёл; остальные отклики идут дальше. */
+export interface AutoApplyUnconfirmed {
+  readonly taskId: string;
+  readonly code: string;
+  readonly platform: AutoApplyPlatform;
+  readonly company: string;
+  readonly applicationId: string | null;
+}
+
 /** Почему отправка стоит и что показать кандидату. */
 export interface AutoApplyStop {
   readonly code: string;
@@ -96,6 +127,7 @@ export interface AutoApplyWaiting {
 
 export interface AutoApplyState {
   readonly stop: AutoApplyStop | null;
+  readonly unconfirmed: AutoApplyUnconfirmed | null;
   readonly waiting: AutoApplyWaiting | null;
   readonly unanswered: number;
   /** Столько одобренных откликов ждёт приложение, которое давно не открывали; `0` — ждать нечего. */
@@ -110,7 +142,12 @@ export const AUTO_APPLY_FOR_CANDIDATE: ReadonlySet<string> = new Set([
   'questionnaire_required',
   'consent_required',
   'relocation_warning',
+  // Сайт работодателя ответил, что форму не принял.
+  'form_rejected',
 ]);
+
+/** Проверка показала: отклика на площадке нет. */
+export const AUTO_APPLY_CHECKED_NOT_SENT = 'check_not_sent';
 
 /** hh.ru принял отклик сразу, без формы: он ушёл без письма и без выбора резюме. */
 export const AUTO_APPLY_WITHOUT_LETTER = 'sent_without_letter';
@@ -136,4 +173,5 @@ export const AUTO_APPLY_NOT_SENT: ReadonlySet<string> = new Set([
   // Команда приложения отклонила запрос до открытия страницы.
   'letter_invalid',
   'resume_title_invalid',
+  AUTO_APPLY_CHECKED_NOT_SENT,
 ]);

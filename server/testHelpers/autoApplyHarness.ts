@@ -53,11 +53,12 @@ export function setup(platforms: readonly AutoApplyPlatform[] = BOTH, overrides:
   const applied: string[] = [];
   const spent: string[] = [];
   const refunded: string[] = [];
+  const charged: string[] = [];
   const service = createAutoApplyService({
     repository,
     actions,
     hh,
-    plan: async () => ({ allowed: true, spend: (key) => spent.push(key) > 0 }),
+    plan: async () => ({ allowed: true, spend: (key) => spent.push(key) > 0, charge: (key) => void charged.push(key) }),
     refund: (_candidateId, key) => void refunded.push(key),
     hasMandate: () => true,
     applications: () => [],
@@ -72,7 +73,7 @@ export function setup(platforms: readonly AutoApplyPlatform[] = BOTH, overrides:
   });
   const claim = (minute: number, supported: readonly AutoApplyPlatform[] = BOTH) => service.claim('alice', at(minute), supported);
   const settle = (taskId: string, result: AutoApplyReport, minute: number) => service.settle('alice', taskId, result, at(minute));
-  return { repository, actions, service, claim, settle, applied, spent, refunded };
+  return { repository, actions, hh, service, claim, settle, applied, spent, refunded, charged };
 }
 
 export type Harness = ReturnType<typeof setup>;
