@@ -6,6 +6,7 @@
  */
 import { DatabaseSync } from 'node:sqlite';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
+import { readLandingFeeds } from '../landing/landingFeedRead';
 import { readLandingStats } from '../landing/landingStatsJob';
 import type { LandingStats } from '../../shared/landingStats';
 import type { MarketDashboardExtras, MarketReport } from '../../shared/marketReport';
@@ -60,7 +61,10 @@ export function chunksOf<T>(items: readonly T[], size: number = PART_ROWS): T[][
 }
 
 async function* landingParts(database: DatabaseSync): AsyncGenerator<WebRefreshPart> {
-  yield { kind: 'landing', stats: readLandingStats(database) };
+  const stats = readLandingStats(database);
+  // B891: сохранённый снимок пересчитывается раз в 3 часа, а отметки «нет текста» — постоянно.
+  const feeds = stats ? readLandingFeeds(database, new Date()) : undefined;
+  yield { kind: 'landing', stats: stats && feeds?.feed.length ? { ...stats, ...feeds } : stats };
   for (const rows of chunksOf(await readCatalogSources(database))) yield { kind: 'sources', rows };
 }
 

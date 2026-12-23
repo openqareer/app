@@ -8,6 +8,7 @@ import { buildNodePath } from '../routes';
 import { CONSULTANT_PATH } from '../shell/navigation';
 import { BlockError } from '../today/parts';
 import { useLoad, type Load } from '../today/useLoad';
+import { hhOffered } from './hhOffer';
 import { importedDay } from './importedDay';
 import { Cell, MobileGroup, MoreCell } from './MobileCells';
 import { loadVersions, type ProfileTerms } from './profileAsideApi';
@@ -102,7 +103,10 @@ function Sources({ view }: { readonly view: ResumeStudioView }) {
       chevron={!linkedin}
     />
   );
-  const [first, last] = importOrder(hhCell, linkedinCell);
+  const [first, last] = importOrder(
+    hhOffered(load.state === 'ready' ? load.data : null) ? hhCell : null,
+    linkedinCell,
+  );
   return (
     <MobileGroup title={t('Откуда опыт')}>
       <ul className="pf-m-list">

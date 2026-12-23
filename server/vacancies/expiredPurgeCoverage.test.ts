@@ -24,6 +24,8 @@ const OWNER_COLUMN =
 
 const POOL = 'служебная таблица пула или каталога, данных человека в ней нет';
 const ADMIN = 'служебное действие администратора, не ссылка человека на вакансию';
+const SALARY_DRAFT =
+  'черновой файл расчёта зарплат рядом с базой: только вакансии пула, удаляется после расчёта';
 
 /** Столбцы с id, за которыми не стоит ссылка человека. */
 const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
@@ -37,7 +39,9 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'vacancy_subscription_items.vacancy_id': 'ссылается на таблицу vacancies, а не на пул',
   'vacancy_versions.vacancy_id': 'ссылается на таблицу vacancies, а не на пул',
   'vacancies.external_id': 'отдельная таблица подписок, не пул',
-  'vacancy_hidden.source_id': 'источник скрытой вакансии; сама ссылка — vacancy_hidden.vacancy_id',
+  'vacancy_hidden.source_id': 'скрытие компании служебной задачей, не ссылка человека',
+  'vacancy_hidden.vacancy_id':
+    'скрытие компании служебной задачей, не ссылка человека; строка остаётся после чистки',
   'candidate_notifications.source_id': 'id отклика, интервью или черновика, не вакансии',
   'admin_audit.subject_user_id': ADMIN,
   'company_rename_job.job_id': ADMIN,
@@ -49,14 +53,19 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'cluster_split_progress.cluster_id': POOL,
   'vacancy_catalog_redirects.new_cluster_id': POOL,
   'catalog_card_rollout.cluster_id': POOL,
+  'catalog_dead_card.cluster_id': POOL,
   'catalog_entries.cluster_id': POOL,
   'catalog_entries_seen.cluster_id': POOL,
-  'catalog_first_seen.cluster_id': 'дата первого появления карточки в каталоге; строка уходит вместе с карточкой',
+  'catalog_first_seen.cluster_id':
+    'дата первого появления карточки в каталоге; строка уходит вместе с карточкой',
   'catalog_entry_facets.cluster_id':
     'формат работы и зарплата в рублях для фильтров каталога; строка уходит вместе с карточкой',
   'catalog_ru_summaries.cluster_id': POOL,
+  'catalog_text_record_dirty.cluster_id': POOL,
   'catalog_text_hidden.cluster_id':
     'служебная таблица скрытия карточки без текста; строку уносит триггер вместе с карточкой',
+  'catalog_text_short.cluster_id':
+    'служебная отметка «только выдержка» для порядка списка; строку уносит триггер вместе с карточкой',
   'catalog_sources.source_id': POOL,
   'cluster_text_pending.vacancy_id': POOL,
   'company_discovery_queue.sample_vacancy_id': POOL,
@@ -67,6 +76,8 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'link_reading_rule.source_id': POOL,
   'link_review_log.source_id': POOL,
   'link_review_queue.source_id': POOL,
+  'salary_market_classified.cluster_id': SALARY_DRAFT,
+  'salary_market_cursor.cluster_id': SALARY_DRAFT,
   'selection_liveness.vacancy_id': POOL,
   'selection_liveness_tried.vacancy_id': POOL,
   'vacancy_cluster_keys.cluster_id': POOL,
@@ -77,6 +88,7 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'vacancy_company.vacancy_id': POOL,
   'vacancy_pool.source_id': POOL,
   'vacancy_pool_index.source_id': POOL,
+  'vacancy_text_need.source_id': POOL,
   'vacancy_requirements_cache.cluster_id': POOL,
   'vacancy_requirements_cache.vacancy_id': POOL,
   'vacancy_source_state.source_id': POOL,

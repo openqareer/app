@@ -60,15 +60,20 @@ function page(html: string, url = JOB, submit = false, extra: object = {}) {
     submitted = true;
     doc.getElementById('s3')!.textContent = 'Your application was sent to Acme';
   });
-  const script = SCRIPT.replace('__OQ_EASY_APPLY__', () =>
-    JSON.stringify({ ...ACT, ...extra, submit }),
-  );
+  const scriptFor = (send: boolean) =>
+    SCRIPT.replace('__OQ_EASY_APPLY__', () => JSON.stringify({ ...ACT, ...extra, submit: send }));
+  let script = scriptFor(submit);
   let answer: { code: string; resumeFile?: string; resumeOurs?: boolean; appliedAt?: string } = {
     code: '',
   };
   const step = () => {
     answer = window.eval(script) as typeof answer;
     return answer.code;
+  };
+  /** Кандидат нажал «Отправить в LinkedIn»: та же страница, новая команда. */
+  const confirm = () => {
+    script = scriptFor(true);
+    return run();
   };
   const run = () => {
     const codes: string[] = [];
@@ -80,7 +85,7 @@ function page(html: string, url = JOB, submit = false, extra: object = {}) {
     return codes;
   };
   const value = (id: string) => (doc.getElementById(id) as HTMLInputElement).value;
-  return { run, step, value, doc, submitted: () => submitted, window, last: () => answer };
+  return { run, confirm, step, value, doc, submitted: () => submitted, window, last: () => answer };
 }
 
 describe('B641: ответы в форме Easy Apply в окне LinkedIn приложения', () => {
@@ -167,16 +172,130 @@ describe('B641: ответы в форме Easy Apply в окне LinkedIn пр�
   });
 
   it('по подтверждению кандидата нажимает «Submit application» и видит отправку', () => {
-    const p = page(FORM, JOB, true);
-    const codes = p.run();
+    const p = page(FORM);
+    p.run();
+    const codes = p.confirm();
     expect(p.submitted()).toBe(true);
     expect(codes.at(-1)).toBe('already_sent');
+  });
+
+  it('отправляет форму такой, какой её оставил кандидат', () => {
+    const p = page(FORM);
+    p.run();
+    const field = (id: string) => p.doc.getElementById(id) as HTMLInputElement;
+    // Вернулся к первому шагу и поправил город.
+    p.doc.getElementById('s3')!.hidden = true;
+    p.doc.getElementById('s1')!.hidden = false;
+    field('ct').value = 'Дубай';
+    field('why').value = 'My own words.';
+    // Шаг и ответы уже не те, что он проверил: сначала показываем ещё раз.
+    expect(p.confirm().at(-1)).toBe('ready');
+    expect(p.submitted()).toBe(false);
+    expect(p.confirm().at(-1)).toBe('already_sent');
+    expect(p.value('ct')).toBe('Дубай');
+    expect(p.value('why')).toBe('My own words.');
+  });
+
+  it('поле на проверенном шаге изменилось — возвращает к проверке, а не отправляет', () => {
+    const p = page(FORM);
+    p.run();
+    (p.doc.getElementById('ct') as HTMLInputElement).value = 'Дубай';
+    expect(p.confirm().at(-1)).toBe('ready');
+    expect(p.submitted()).toBe(false);
+  });
+
+  it('LinkedIn не ответил на отправку — второй раз «Submit application» не нажимает', () => {
+    const p = page(FORM);
+    p.run();
+    let presses = 0;
+    // Обрыв: нажатие ушло, а форма осталась на месте.
+    p.doc.getElementById('submit')!.addEventListener(
+      'click',
+      (event) => {
+        presses += 1;
+        event.stopImmediatePropagation();
+      },
+      true,
+    );
+    p.confirm();
+    expect(p.confirm().at(-1)).toBe('waiting');
+    expect(presses).toBe(1);
+  });
+
+  it('форму, которой кандидат не видел, заполняет и показывает, а не отправляет', () => {
+    const p = page(FORM, JOB, true);
+    expect(p.run().at(-1)).toBe('ready');
+    expect(p.submitted()).toBe(false);
+    expect(p.confirm().at(-1)).toBe('already_sent');
+  });
+
+  it('закрытую и открытую заново форму снова показывает до отправки', () => {
+    const p = page(FORM);
+    p.run();
+    p.doc.getElementById('dialog')!.hidden = true;
+    expect(p.confirm().at(-1)).toBe('ready');
+    expect(p.submitted()).toBe(false);
+  });
+
+  it('форму, которую кандидат закрыл и открыл сам, снова показывает до отправки', () => {
+    const p = page(FORM);
+    p.run();
+    // LinkedIn рисует новое окно формы со своими значениями.
+    const old = p.doc.getElementById('dialog')!;
+    const fresh = old.cloneNode(true) as HTMLElement;
+    old.replaceWith(fresh);
+    fresh.querySelector('#s3')!.addEventListener('click', () => fresh.remove());
+    expect(p.confirm().at(-1)).toBe('ready');
+    expect(p.doc.getElementById('dialog')).not.toBeNull();
+    expect(p.confirm().at(-1)).not.toBe('ready');
+    expect(p.doc.getElementById('dialog')).toBeNull();
   });
 
   it('без подтверждения и с пустым обязательным вопросом не отправляет', () => {
     const p = page(FORM.replace('with Team Management', 'with Kubernetes'), JOB, true);
     expect(p.run().at(-1)).toBe('needs_candidate');
     expect(p.submitted()).toBe(false);
+  });
+
+  describe('кнопки «Easy Apply» нет', () => {
+    const reason = (html: string, lang = 'en') => {
+      const p = page(html);
+      p.doc.documentElement.lang = lang;
+      const codes = p.run();
+      expect(codes[0]).toBe('waiting');
+      return codes.at(-1);
+    };
+
+    it.each([
+      [
+        'отклик на сайте компании',
+        '<a aria-label="Apply to IT Director on company website">Apply</a>',
+        'external_apply',
+      ],
+      ['вакансия закрыта', '<span>No longer accepting applications</span>', 'job_closed'],
+      // Живая страница 21.12: вакансия SmAile Health, LinkedIn 4498917124.
+      ['отклики не принимают', '<span>Not currently accepting applications</span>', 'job_closed'],
+      ['вход не выполнен', '<button>Join to apply</button>', 'signed_out'],
+      [
+        'закрыта соседняя вакансия',
+        '<ul><li><span>No longer accepting applications</span></li></ul>',
+        'waiting',
+      ],
+      ['страница ещё грузится', '<p>About the job</p>', 'waiting'],
+    ])('%s', (_, html, code) => {
+      expect(reason(html)).toBe(code);
+    });
+
+    it('LinkedIn на другом языке', () => {
+      expect(reason('<button>Candidature simplifiée</button>', 'fr')).toBe('not_english');
+    });
+
+    it('кнопка появилась позже остального — форма открывается', () => {
+      const p = page('<a aria-label="Apply to X on company website">Apply</a>');
+      p.step();
+      p.doc.body.innerHTML = FORM;
+      expect(p.step()).toBe('opening');
+    });
   });
 
   it('скрипт не отправляет форму и не ходит в сеть', () => {
@@ -241,9 +360,18 @@ function resumePage({ accepts = true, submit = false, resume = FILE as typeof FI
     p.doc.getElementById('s1')!.hidden = true;
     p.doc.getElementById('s3')!.hidden = false;
   });
+  let atSubmit: boolean | null = null;
+  p.doc.getElementById('submit')!.addEventListener(
+    'click',
+    () => {
+      atSubmit = followed();
+    },
+    true,
+  );
+  const wasFollowed = () => atSubmit;
   const followed = () =>
     (p.doc.getElementById('follow-company-checkbox') as HTMLInputElement).checked;
-  return { ...p, picked, followed, uploads: () => uploads };
+  return { ...p, picked, followed, wasFollowed, uploads: () => uploads };
 }
 
 describe('B868: резюме под вакансию в форме Easy Apply', () => {
@@ -272,9 +400,22 @@ describe('B868: резюме под вакансию в форме Easy Apply', 
   });
 
   it('по «Отправить» с нашим файлом не отправляет, если файл не встал', () => {
-    const p = resumePage({ accepts: false, submit: true });
-    expect(p.run().at(-1)).toBe('resume_lost');
+    const p = resumePage({ accepts: false });
+    p.run();
+    expect(p.confirm().at(-1)).toBe('resume_lost');
     expect(p.submitted()).toBe(false);
+  });
+
+  it('по «Отправить» файл второй раз не загружает и «Follow» кандидата не трогает', () => {
+    const p = resumePage();
+    p.run();
+    (p.doc.getElementById('follow-company-checkbox') as HTMLInputElement).checked = true;
+    // Галочка другая: форма возвращается на проверку, затем уходит как есть.
+    expect(p.confirm().at(-1)).toBe('ready');
+    p.confirm();
+    expect(p.submitted()).toBe(true);
+    expect(p.uploads()).toBe(1);
+    expect(p.wasFollowed()).toBe(true);
   });
 });
 

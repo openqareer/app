@@ -22,6 +22,7 @@ mod hh_chat_send;
 mod hh_apply_scripts;
 #[cfg(test)]
 mod hh_jsdom_harness;
+mod hh_page_state;
 mod hh_questionnaire;
 mod hh_raise;
 mod hh_resume_copy;
@@ -30,6 +31,7 @@ mod hh_resume_edit;
 mod hh_resume_edit_scripts;
 mod hh_resume_experience;
 mod hh_resume_experience_scripts;
+mod hh_written_places;
 mod linkedin_easy_apply;
 mod linkedin_edit;
 mod linkedin_edit_scripts;
@@ -109,7 +111,13 @@ async fn start_tunnel(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<TunnelStatusReport, String> {
-    state.tunnel.start(&app, config).await
+    let started = state.tunnel.start(&app, config).await;
+    if let Err(error) = &started {
+        // Only the code: the text after it may name addresses.
+        let code = error.split(':').next().unwrap_or_default();
+        ats_apply::note(&app, "linkedin-tunnel", code);
+    }
+    started
 }
 
 #[tauri::command]

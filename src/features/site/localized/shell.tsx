@@ -1,9 +1,10 @@
 /**
  * B874: шапка и подвал переведённых страниц. Та же разметка `ps-*`, что у
  * русских; ссылки только на то, что есть на этом языке. Страницы статические:
- * меню телефона раскрывает `oq-chrome-3.js`, переключатель — `oq-lang-1.js`.
+ * меню телефона раскрывает `oq-chrome-4.js`, переключатель — `oq-lang-3.js`.
  */
 import React from 'react';
+import { List } from '@phosphor-icons/react';
 import { BrandMark } from '../../brand/BrandMark';
 import { MENU_ID } from '../../../../shared/publicSiteChrome';
 import { authHrefFor } from '../../../../shared/authLanguagePath';
@@ -44,23 +45,28 @@ function Header(props: ShellProps) {
       <div className="ps-wrap ps-top-row">
         <Brand {...props} />
         <nav className="ps-nav" aria-label={chrome.sections}>
-          {navItems(props).map((item) => (
-            <a
-              key={item.id}
-              href={item.href}
-              aria-current={item.id === current ? 'page' : undefined}
-            >
-              {item.label}
-            </a>
-          ))}
+          {navItems(props)
+            .filter((item) => item.id !== 'blog')
+            .map((item) => (
+              <a
+                key={item.id}
+                href={item.href}
+                aria-current={item.id === current ? 'page' : undefined}
+              >
+                {item.label}
+              </a>
+            ))}
         </nav>
         <div className="ps-top-actions">
           {SWITCHER_SLOT}
           <a href={authHrefFor('/login', props.code)} className="ps-btn is-cta ps-guest">
             {chrome.signIn}
           </a>
-          <a href="/app" className="ps-btn is-cta ps-member ps-admin">
+          <a href="/app" className="ps-btn is-cta ps-member">
             {chrome.openWorkspace}
+          </a>
+          <a href="/admin" className="ps-btn is-cta ps-admin">
+            {chrome.admin}
           </a>
           <button
             type="button"
@@ -70,7 +76,7 @@ function Header(props: ShellProps) {
             aria-controls={MENU_ID}
             data-ps-menu=""
           >
-            <span aria-hidden="true">☰</span>
+            <List size={22} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -109,7 +115,7 @@ function Footer(props: ShellProps) {
         <div className="ps-footer-group">
           <b>{chrome.legal}</b>
           {legal.map((slug, index) => (
-            <a key={slug} href={localizedPath(`/legal/${slug}`, code)}>
+            <a key={slug} href={localizedPath(`/legal/${slug}`, 'en')} hrefLang="en">
               {chrome.legalLinks[index]}
             </a>
           ))}

@@ -53,6 +53,8 @@ export interface SalarySkillEvidence {
 export interface SalaryMarketSnapshot {
   readonly role: string;
   readonly roleLabel: string;
+  /** B912: set while a page is held outside the role limit (`salaryMarketRetention`). */
+  readonly openedSampleSize?: number;
   readonly updatedAt: string;
   readonly windowDays: 90;
   readonly sampleSize: number;
@@ -140,6 +142,8 @@ export interface SalaryMarketIndexEntry {
   readonly sampleSize: number;
   readonly updatedAt: string;
   readonly indexable: boolean;
+  /** The page shows city salaries and has no «Смежные профессии» block. */
+  readonly cityPage?: boolean;
 }
 
 export function salarySnapshotIndexable(snapshot: SalaryMarketSnapshot | null): boolean {

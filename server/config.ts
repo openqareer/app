@@ -117,6 +117,14 @@ const configSchema = z.object({
     .refine((names) => names.every(isCabinetB640Entry), {
       message: 'expected sign-in names separated by commas, or *',
     }),
+  OPENQAREER_AUTO_APPLY_USERNAMES: z
+    .string()
+    .max(8_192)
+    .default('')
+    .transform(parseCabinetB640Usernames)
+    .refine((names) => names.every(isCabinetB640Entry), {
+      message: 'expected sign-in names separated by commas, or *',
+    }),
   OPENQAREER_RESEND_API_KEY: blankAsUnset(z.string().min(10).max(2_048)),
   OPENQAREER_ACCOUNT_EMAIL_FROM: blankAsUnset(z.string().min(3).max(320)),
   OPENQAREER_EMAIL_VERIFICATION_REQUIRED: z.preprocess(
@@ -359,6 +367,8 @@ export interface ServerConfig {
   cabinetB640Usernames?: readonly string[];
   /** B845: кому доступен английский интерфейс; пусто — никому. */
   englishUsernames?: readonly string[];
+  /** B922: за кого приложение отправляет автоотклики; пусто — ни за кого, `*` — за всех. */
+  autoApplyUsernames?: readonly string[];
   desktopTunnel?: DesktopTunnelConfig;
   robokassa?: RobokassaGatewayConfig;
 }
@@ -508,6 +518,7 @@ export function readServerConfig(
     emailMxCheckBypassDomains: parsed.OPENQAREER_MX_CHECK_BYPASS_DOMAINS,
     cabinetB640Usernames: parsed.OPENQAREER_CABINET_B640_USERNAMES,
     englishUsernames: parsed.OPENQAREER_ENGLISH_USERNAMES,
+    autoApplyUsernames: parsed.OPENQAREER_AUTO_APPLY_USERNAMES,
     emailVerificationRequired: parsed.OPENQAREER_EMAIL_VERIFICATION_REQUIRED,
     interviewRecordingEnabled: parsed.OPENQAREER_INTERVIEW_RECORDING_ENABLED,
     emailVerificationFixedCode: parsed.OPENQAREER_TEST_FIXED_CODE,

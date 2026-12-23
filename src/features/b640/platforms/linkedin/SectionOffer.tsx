@@ -3,6 +3,7 @@ import type { LinkedinOffer } from '../../../../../shared/b640LinkedinProfile';
 import { CoachApiError } from '../../../coach/apiClient';
 import { Icon } from '../../kit';
 import { requestOfferVariant } from './linkedinProfileApi';
+import { t } from '../../../../../shared/i18n/t';
 
 type Busy = 'done' | 'variant' | null;
 
@@ -30,21 +31,21 @@ export function OfferVariantSwitch({
 }) {
   if (total < 2) return null;
   return (
-    <div className="var-sw" role="group" aria-label={`Варианты: ${label}`}>
+    <div className="var-sw" role="group" aria-label={t('Варианты: {label}', { label })}>
       <button
         className="icon-btn"
         type="button"
-        aria-label="Предыдущий вариант"
+        aria-label={t('Предыдущий вариант')}
         disabled={index === 0}
         onClick={() => onSelect(index - 1)}
       >
         <Icon name="left" />
       </button>
-      <span className="num">{`${index + 1} из ${total}`}</span>
+      <span className="num">{t('{number} из {total}', { number: index + 1, total })}</span>
       <button
         className="icon-btn"
         type="button"
-        aria-label="Следующий вариант"
+        aria-label={t('Следующий вариант')}
         disabled={index >= total - 1}
         onClick={() => onSelect(index + 1)}
       >
@@ -65,9 +66,6 @@ export function useShownVariant(offer: LinkedinOffer) {
     select: (next: number) => setPicked({ total, index: next }),
   };
 }
-
-const VARIANT_FAILED = 'Не получилось предложить другой вариант';
-const DONE_FAILED = 'Не удалось сохранить отметку';
 
 function errorText(error: unknown, fallback: string): string {
   // Варианты кончились или ещё готовятся — сервер говорит своими словами.
@@ -99,7 +97,12 @@ export function useOfferActions({ offer, onDone, onVariant }: SectionOfferProps)
     } catch (error) {
       setFailed({
         kind,
-        text: errorText(error, kind === 'done' ? DONE_FAILED : VARIANT_FAILED),
+        text: errorText(
+          error,
+          kind === 'done'
+            ? t('Не удалось сохранить отметку')
+            : t('Не получилось предложить другой вариант'),
+        ),
         final: limitReached(error),
       });
     } finally {
@@ -132,7 +135,7 @@ export function DoneControl({
     return (
       <span className="li-done" role="status" tabIndex={-1} ref={status}>
         <Icon name="check" />
-        Выполнено
+        {t('Выполнено')}
       </span>
     );
   }
@@ -140,7 +143,7 @@ export function DoneControl({
     <button
       className="btn is-sm"
       type="button"
-      aria-label={`Выполнено: ${label}`}
+      aria-label={t('Выполнено: {label}', { label })}
       aria-describedby={textId}
       aria-busy={busy || undefined}
       disabled={busy}
@@ -150,7 +153,7 @@ export function DoneControl({
       }}
     >
       <Icon name="check" />
-      Выполнено
+      {t('Выполнено')}
     </button>
   );
 }

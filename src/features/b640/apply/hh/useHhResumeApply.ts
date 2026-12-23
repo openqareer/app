@@ -1,10 +1,12 @@
 import { t } from '../../../../../shared/i18n/t';
 import { useCallback, useState } from 'react';
 import type { HhResumeEdit } from '../../../../../shared/hhCandidateSession';
+import { logConnectorDiagnostic } from '../../../connections/connectorSession';
 import { applyHhResumeEditInSession, type HhResumeEditInput } from './hhDesktop';
 import { pauseBetweenEdits } from './hhEditPace';
 import { desktopFailureCode } from './hhSendModel';
 import { forgetReadResumes } from './hhResumeReading';
+import { markHhCopyUnsettled } from './hhSessionApi';
 
 /**
  * B678, срезы 3–4: правка раздела переносится в резюме hh.ru в окне кандидата. Место работы на hh.ru
@@ -29,6 +31,10 @@ const FAILURE_TEXT: Readonly<Record<string, string>> = {
   other_resumes_ticked:
     t('На hh.ru это место работы отмечено и другими резюме: изменение задело бы их. Скопируйте текст и вставьте на hh.ru.'),
   original_locked: t('hh.ru не даёт убрать прежнее место из этого резюме. Скопируйте текст и вставьте на hh.ru.'),
+  versions_ambiguous:
+    t('В этом резюме на hh.ru уже две версии этого места. Оставьте отмеченной одну и нажмите ещё раз.'),
+  version_not_ours:
+    t('У этого места на hh.ru свой текст, приложение его не заменяет. Скопируйте новый текст и вставьте на hh.ru.'),
   new_place_left:
     t('Новое место добавилось в резюме, а прежнее место осталось. Откройте резюме на hh.ru и снимите у прежнего места галочку этого резюме.'),
   saved_unconfirmed: t('hh.ru сохранил правку, но проверить её не получилось. Откройте резюме на hh.ru и посмотрите раздел.'),
@@ -67,6 +73,18 @@ export interface HhResumeApply {
   readonly busy: boolean;
 }
 
+/**
+ * B868: после неудачной записи места в резюме могли остаться две его версии. Если это
+ * копия под вакансию, ею не откликаются, пока заполнение её не перечитает. Код отказа
+ * не говорит, дошла ли запись до hh.ru, поэтому отмечаем при любом.
+ */
+function unsettle(resumeId: string, input: HhResumeEditInput): void {
+  if (input.section !== 'experience') return;
+  void markHhCopyUnsettled(resumeId).catch(() =>
+    logConnectorDiagnostic('hh-resume', 'unsettle_failed'),
+  );
+}
+
 export function useHhResumeApply(resumeId: string): HhResumeApply {
   const [states, setStates] = useState<Readonly<Record<string, HhApplyState>>>({});
   const set = (id: string, state: HhApplyState) => setStates((current) => ({ ...current, [id]: state }));
@@ -79,6 +97,7 @@ export function useHhResumeApply(resumeId: string): HhResumeApply {
         const report = await applyHhResumeEditInSession(input);
         if (report.outcome !== 'applied') {
           const code = report.failureCode ?? '';
+          unsettle(resumeId, input);
           set(edit.id, { kind: 'failed', message: failureText(code), retry: !NO_RETRY.has(code), captcha: code === 'captcha' });
           return false;
         }
@@ -86,6 +105,7 @@ export function useHhResumeApply(resumeId: string): HhResumeApply {
         set(edit.id, { kind: 'applied' });
         return true;
       } catch (reason: unknown) {
+        unsettle(resumeId, input);
         set(edit.id, { kind: 'failed', message: failureText(desktopFailureCode(reason)), retry: true });
         return false;
       }

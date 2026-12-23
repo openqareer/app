@@ -11,6 +11,9 @@ export type CandidateAutomationQueueStatus =
   | 'attempted'
   | 'failed';
 
+/** Порог совпадения, пока кандидат не задал свой. */
+export const DEFAULT_MINIMUM_MATCH_PERCENT = 80;
+
 export interface CandidateAutomationRules {
   readonly roles: readonly string[];
   readonly minimumMatchPercent: number;

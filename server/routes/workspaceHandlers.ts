@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { z } from 'zod';
 import {
   candidateWorkspaceSchema,
@@ -59,7 +60,7 @@ function workspaceMutation(complete: boolean): Handler {
     const { placeholder: _placeholder, ...answers } = body.workspace;
     const workspace = { ...answers, ...serverOwnedWorkspaceFields(stored) };
     if (complete && !candidateStore.completeCandidateWorkspace) {
-      return sendError(reply, request, 503, 'unavailable', 'Завершение настройки временно недоступно.', true);
+      return sendError(reply, request, 503, 'unavailable', t('Завершение настройки временно недоступно.'), true);
     }
     return {
       data: complete

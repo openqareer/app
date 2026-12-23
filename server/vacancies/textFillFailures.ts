@@ -10,10 +10,16 @@ export type FailureReason =
   | 'dns'
   | 'tls'
   | 'bad_body'
+  | 'too_large'
+  | 'not_listed'
   | 'http_4xx'
   | 'http_5xx'
   | 'http_other'
   | 'no_text'
+  /** Проверка Cloudflare «вы не бот»: хост ждёт часы, карточка попытку не теряет. */
+  | 'challenge'
+  /** Правила обхода сайта запрещают страницу: запроса не было. */
+  | 'robots'
   | 'write_failed'
   | 'scan_failed';
 
@@ -52,11 +58,26 @@ export const NETWORK_REASONS: ReadonlySet<FailureReason> = new Set([
   'tls',
 ]);
 
+/**
+ * B886: повтор ответа не изменит: вакансии на площадке нет, читать её нельзя или описания нет.
+ * Просьба остановиться и сбой сети сюда не входят: карточка тут ни при чём.
+ */
+export const FINAL_REASONS: ReadonlySet<FailureReason> = new Set([
+  'no_url',
+  'not_listed',
+  'http_4xx',
+  'http_other',
+  'no_text',
+  'robots',
+  'too_large',
+]);
+
 /** Причина исключения запроса по имени и коду ошибки; текст ошибки и адрес не читаются. */
 export function reasonForError(error: unknown): FailureReason {
   const name = error instanceof Error ? error.name : '';
   if (name === 'TimeoutError' || name === 'AbortError') return 'timeout';
   if (name === 'SyntaxError') return 'bad_body';
+  if (name === 'BodyTooLargeError') return 'too_large';
   const cause =
     error instanceof Error ? (error.cause as { code?: unknown } | undefined) : undefined;
   const code = typeof cause?.code === 'string' ? cause.code : '';
@@ -79,6 +100,10 @@ export class FailureLog {
     const reasons = this.bySource.get(sourceId) ?? new Map<FailureReason, number>();
     reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
     this.bySource.set(sourceId, reasons);
+  }
+
+  has(sourceId: string, reason: FailureReason): boolean {
+    return this.bySource.get(sourceId)?.has(reason) === true;
   }
 
   addWriteError(error: unknown): void {
@@ -107,5 +132,54 @@ export class FailureLog {
       worstSources: totals.sort((a, b) => b.failed - a.failed).slice(0, WORST_SOURCES),
       writeErrors: this.errors,
     };
+  }
+}
+
+/**
+ * Неудачи карточек внутри площадки: после `max` карточка не запрашивается до перезапуска.
+ * B886: выборка читает строк на число исключений больше, поэтому чужие неудачи в неё не идут.
+ */
+export class AttemptLog {
+  private readonly bySource = new Map<string, Map<string, number>>();
+
+  constructor(private readonly max: number) {}
+
+  /** Возвращает, кончились ли попытки. */
+  add(sourceId: string, id: string, by: number): boolean {
+    const tried = this.bySource.get(sourceId) ?? new Map<string, number>();
+    const count = (tried.get(id) ?? 0) + by;
+    this.bySource.set(sourceId, tried.set(id, count));
+    return count >= this.max;
+  }
+
+  forget(sourceId: string, id: string): void {
+    this.bySource.get(sourceId)?.delete(id);
+  }
+
+  exhausted(sourceId: string): string[] {
+    const tried = this.bySource.get(sourceId) ?? [];
+    return [...tried].filter(([, count]) => count >= this.max).map(([id]) => id);
+  }
+}
+
+/** B886: столько пачек подряд без единого текста; на одиночном пути пачкой считаются пять карточек. */
+const NO_TEXT_BATCHES = 5;
+const NO_TEXT_SINGLE_BATCH = 5;
+
+/** B891: ответы без текста подряд по площадке: дошла до предела — у неё текста нет, спрашивать незачем. */
+export class NoTextStreak {
+  private readonly bySource = new Map<string, number>();
+
+  add(sourceId: string, count: number): void {
+    this.bySource.set(sourceId, (this.bySource.get(sourceId) ?? 0) + count);
+  }
+
+  forget(sourceId: string): void {
+    this.bySource.delete(sourceId);
+  }
+
+  reached(sourceId: string, batch: number): boolean {
+    const limit = NO_TEXT_BATCHES * Math.max(NO_TEXT_SINGLE_BATCH, batch);
+    return (this.bySource.get(sourceId) ?? 0) >= limit;
   }
 }

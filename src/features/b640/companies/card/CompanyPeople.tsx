@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { B640CompanyPerson } from '../../../../../shared/b640Companies';
 import { Icon, InfoTip, Link, StatusLine } from '../../kit';
 import { MessageDraft } from '../../messages/MessageDraft';
@@ -7,14 +8,14 @@ import { RetryLine } from '../RetryLine';
 import type { CompanyPeopleState } from './usePeople';
 import './people.css';
 
-export const CIRCLES_TIP =
-  'Круг 1 — вы знакомы, круг 2 — вас может представить общий контакт, круг 3 — холодный отклик.';
+export const circlesTip = (): string =>
+  t('Круг 1 — вы знакомы, круг 2 — вас может представить общий контакт, круг 3 — холодный отклик.');
 
-export const ACTION_LABELS: Readonly<Record<B640CompanyPerson['nextStep'], string>> = {
-  write_known_contact: 'Написать знакомому',
-  ask_for_introduction: 'Попросить представить',
-  cold_application: 'Холодный отклик',
-};
+export const actionLabels = (): Readonly<Record<B640CompanyPerson['nextStep'], string>> => ({
+  write_known_contact: t('Написать знакомому'),
+  ask_for_introduction: t('Попросить представить'),
+  cold_application: t('Холодный отклик'),
+});
 
 /** Какая строка открыта: черновик одной строки за раз; шапка открывает строку знакомого. */
 export interface PeopleDraft {
@@ -39,7 +40,7 @@ function PersonAction({
   readonly person: B640CompanyPerson;
   readonly draft: PeopleDraft;
 }) {
-  const label = ACTION_LABELS[person.nextStep];
+  const label = actionLabels()[person.nextStep];
   const sentAt = draft.sent.get(person.id);
   if (sentAt) {
     // B698: результат отправки виден в строке, как «писали ДД.ММ» в «Контактах».
@@ -75,9 +76,9 @@ function PersonRow({
   readonly draft: PeopleDraft;
 }) {
   const title = person.platformMember
-    ? (person.roleTitle ?? 'Участник платформы')
-    : (person.name ?? 'Без имени');
-  const role = person.platformMember ? 'имя скрыто' : person.roleTitle;
+    ? (person.roleTitle ?? t('Участник платформы'))
+    : (person.name ?? t('Без имени'));
+  const role = person.platformMember ? t('имя скрыто') : person.roleTitle;
   const open = draft.openId === person.id && person.message && person.name;
   return (
     <li className="row co-person" id={personRowId(person.id)}>
@@ -91,7 +92,9 @@ function PersonRow({
           </div>
         ) : null}
       </div>
-      <span className={person.circle === 1 ? 'tag ok' : 'tag'}>{`круг ${person.circle}`}</span>
+      <span className={person.circle === 1 ? 'tag ok' : 'tag'}>
+        {t('круг {circle}', { circle: person.circle })}
+      </span>
       <PersonAction person={person} draft={draft} />
       {open && person.message && person.name ? (
         <div className="co-write">
@@ -99,7 +102,9 @@ function PersonRow({
             target={person.message.target}
             kind={person.message.kind}
             recipientName={person.name}
-            onSent={(sentAt, id) => draft.onSent(person.id, sentAt, { id, name: person.name ?? '' })}
+            onSent={(sentAt, id) =>
+              draft.onSent(person.id, sentAt, { id, name: person.name ?? '' })
+            }
             onClose={() => draft.onToggle(person.id)}
           />
         </div>
@@ -125,14 +130,14 @@ export function NextStep({ next }: { readonly next: PeopleNext }) {
   if (next.kind === 'vacancies') {
     return (
       <button className="btn" type="button" onClick={toVacancies}>
-        Откликнуться на вакансию
+        {t('Откликнуться на вакансию')}
       </button>
     );
   }
   if (next.kind === 'vacancy') {
     return (
       <Link className="btn" to={buildNodePath('v04', { vacancyId: next.vacancyId })}>
-        Откликнуться на вакансию
+        {t('Откликнуться на вакансию')}
       </Link>
     );
   }
@@ -141,7 +146,7 @@ export function NextStep({ next }: { readonly next: PeopleNext }) {
       className="btn"
       to={`${buildNodePath('a02')}?company=${encodeURIComponent(next.company)}`}
     >
-      Найти рекрутера
+      {t('Найти рекрутера')}
     </Link>
   );
 }
@@ -153,14 +158,15 @@ interface PeopleBodyProps {
 }
 
 function PeopleBody({ state, next, draft }: PeopleBodyProps) {
-  if (state.load === 'loading') return <StatusLine state="wait" text="Ищем знакомых в компании…" />;
+  if (state.load === 'loading')
+    return <StatusLine state="wait" text={t('Ищем знакомых в компании…')} />;
   if (state.load === 'error')
-    return <RetryLine text="Не удалось загрузить людей компании" onRetry={state.retry} />;
+    return <RetryLine text={t('Не удалось загрузить людей компании')} onRetry={state.retry} />;
   if (state.people.length === 0) {
     return (
       <div className="co-ppl-next">
         <p className="row-sub" role="status">
-          Знакомых в компании не нашли
+          {t('Знакомых в компании не нашли')}
         </p>
         <NextStep next={next} />
       </div>
@@ -180,8 +186,8 @@ export function CompanyPeople({ state, next, draft }: PeopleBodyProps) {
   return (
     <section className="mod" aria-labelledby="co-ppl">
       <h3 className="mod-title" id="co-ppl">
-        Люди компании из вашей сети
-        <InfoTip label="Что значат круги" text={CIRCLES_TIP} />
+        {t('Люди компании из вашей сети')}
+        <InfoTip label={t('Что значат круги')} text={circlesTip()} />
       </h3>
       <PeopleBody state={state} next={next} draft={draft} />
     </section>

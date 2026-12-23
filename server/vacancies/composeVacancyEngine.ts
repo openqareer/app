@@ -1,6 +1,15 @@
 import { DatabaseRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
 import { NEW_BOARDS_PER_DAY_ENV, readRolloutPlacementBoards } from './placementBoardRollout';
+import { registryFingerprintNow } from './registryFingerprint';
 import { abortableSleep } from './abortableSleep';
+import {
+  MAINTENANCE_SNAPSHOT_MAX_AGE_MS,
+  REGISTRY_SNAPSHOT_MAX_AGE_MS,
+  type RegistryInputs,
+  readRegistrySnapshot,
+  registrySnapshotPath,
+  writeRegistrySnapshot,
+} from './registrySnapshot';
 import { readVerifiedRequestedAts } from './verifiedRequestedAts';
 import { readAdminRequestedSource, readAdminSources } from './adminLinkSources';
 import { SwitchedOffCache, readSwitchedOffSources } from './switchedOffSources';
@@ -15,7 +24,12 @@ import { HhCrawlCoordinator } from './hhCrawlCoordinator';
 import { createHhCrawlSettings, type SqliteHhCrawlSettings } from './hhCrawlSettings';
 import { buildHhPageFetcher, type HhFetchEvent } from './hhSearchTransport';
 import type { HhSearchTransport } from './hhSearchFetcher';
+import { createHhTextPauseStore } from './hhTextPause';
 import { HhTextRateController } from './hhTextRate';
+import { parseRereadSince } from './onceReread';
+import type { LaneSeats } from './laneSeats';
+import type { ReadingDayLog } from './readingDay';
+import { sourceQueueOn } from './sourceQueueFlag';
 import { createLinkedinLivenessProbe } from './linkedinGuestLiveness';
 import { HhVacancyDescriptionLoader } from './hhVacancyDescription';
 import { createHttpLinkProbe } from './linkLivenessProbe';
@@ -41,6 +55,7 @@ import { DEFAULT_VACANCY_SOURCES, type RegisteredVacancySource } from './default
 import { RobotsPolicyLoader, type RobotsFetcher } from './robotsPolicyLoader';
 import { SqliteVacancyPoolStore, type PoolWriteEvent } from './sqliteVacancyPoolStore';
 import type { RenderScriptPage } from './scriptPageRenderer';
+import type { TextFetchThread } from './textFetchInWorker';
 
 export interface ComposedVacancyEngine {
   readonly engine: MultiSourceVacancyEngine;
@@ -53,6 +68,12 @@ export interface ComposedVacancyEngine {
 export interface ComposeVacancyEngineOptions {
   readonly databasePath: string;
   readonly registerRequestedAts?: boolean;
+  /** B901: `'write'` — обслуживание кладёт снимок реестра, `'read'` — веб берёт его вместо пересчёта. */
+  readonly registry?: 'read' | 'write';
+  readonly registryLog?: {
+    info(fields: Record<string, unknown>, message: string): void;
+    warn(fields: Record<string, unknown>, message: string): void;
+  };
   /** Подмена сети в тестах: по умолчанию — настоящие площадки, robots и ссылки. */
   readonly fetcher?: SourceFetcher;
   readonly fetchRobots?: RobotsFetcher;
@@ -60,10 +81,17 @@ export interface ComposeVacancyEngineOptions {
   readonly recluster?: ReclusterMode;
   /** Свидетель транзакций записи пула — журнал обслуживателя (PRB-043 срез 2). */
   readonly onPoolWrite?: (event: PoolWriteEvent) => void;
+  /** B886: суточный журнал чтения; только у процесса обслуживания. */
+  readonly readingDay?: ReadingDayLog;
+  readonly laneSeats?: LaneSeats;
   /** Каждая прямая выборка hh.ru: время до заголовков, тело, задержка цикла (B756). */
   readonly onHhFetch?: (event: HhFetchEvent) => void;
   /** Прямая выборка hh.ru в своём потоке (B756): строка и замеры приходят сообщением. */
   readonly hhDirect?: HhSearchTransport;
+  /** B886: запрос и разбор текста вакансий в своём потоке; без него — прежний путь. */
+  readonly textFetchThread?: TextFetchThread;
+  /** B901: процесс сразу зовёт `restoreAsync` — конструктору состояния не нужны. */
+  readonly deferSourceStates?: boolean;
   /** Остановка процесса (B759): обход hh сохраняет курсор по прочитанному и выходит. */
   readonly signal?: AbortSignal;
   /** Ожидание между транзакциями записи кластеров: только у фонового процесса. */
@@ -107,36 +135,67 @@ function verifiedCompanySourceEnvironment(env: NodeJS.ProcessEnv = process.env):
   };
 }
 
+/** Читает из базы то, от чего зависит реестр: компании справочника, допущенные доски и админские источники. */
+export function readRegistryInputs(databasePath: string): RegistryInputs {
+  const sourceEnvironment = verifiedCompanySourceEnvironment();
+  try {
+    const database = new DatabaseSync(databasePath, { readOnly: true });
+    try {
+      return {
+        companies: [
+          ...readDirectoryCompanies(database),
+          ...readRolloutPlacementBoards(database, Date.now(), sourceEnvironment),
+        ],
+        adminSources: readAdminSources(database),
+      };
+    } finally {
+      database.close();
+    }
+  } catch {
+    return { companies: [], adminSources: [] };
+  }
+}
+
+function readAdminInputs(
+  databasePath: string,
+  fallback: readonly RegisteredVacancySource[],
+): readonly RegisteredVacancySource[] {
+  try {
+    const database = new DatabaseSync(databasePath, { readOnly: true });
+    try {
+      return readAdminSources(database);
+    } finally {
+      database.close();
+    }
+  } catch {
+    return fallback;
+  }
+}
+
+/** Реестр из кода выпуска (`defaults`) и прочитанного из базы. */
+export function buildRegistry(
+  inputs: RegistryInputs,
+  defaults: readonly RegisteredVacancySource[] = DEFAULT_VACANCY_SOURCES,
+): RegisteredVacancySource[] {
+  const planned = planCompanyChannels(defaults, inputs.companies, verifiedCompanySourceEnvironment()).sources;
+  const known = new Set(planned.map((source) => source.id));
+  return [...planned, ...inputs.adminSources.filter((source) => !known.has(source.id))];
+}
+
 /**
  * Registry of company-owned direct sources (B622). Exact company evidence is
  * admitted by default; board placements enter through the bounded daily ramp.
  */
 export function registryWithCompanyChannels(databasePath: string): RegisteredVacancySource[] {
-  // Keep the 4-vCPU host's source rollout bounded while admitting exact channels.
-  const sourceEnvironment = verifiedCompanySourceEnvironment();
-  let companies: ReturnType<typeof readDirectoryCompanies> = [];
-  let adminSources: readonly RegisteredVacancySource[] = [];
-  try {
-    const database = new DatabaseSync(databasePath, { readOnly: true });
-    try {
-      companies = [
-        ...readDirectoryCompanies(database),
-        ...readRolloutPlacementBoards(database, Date.now(), sourceEnvironment),
-      ];
-      adminSources = readAdminSources(database);
-    } finally {
-      database.close();
-    }
-  } catch {
-    companies = [];
-  }
-  const planned = planCompanyChannels(
-    DEFAULT_VACANCY_SOURCES,
-    companies,
-    sourceEnvironment,
-  ).sources;
-  const known = new Set(planned.map((source) => source.id));
-  return [...planned, ...adminSources.filter((source) => !known.has(source.id))];
+  return buildRegistry(readRegistryInputs(databasePath));
+}
+
+function registryFingerprintForEnvironment(): string {
+  const env = verifiedCompanySourceEnvironment();
+  return registryFingerprintNow({
+    [VERIFIED_COMPANY_SOURCES_ENV]: env[VERIFIED_COMPANY_SOURCES_ENV],
+    [NEW_BOARDS_PER_DAY_ENV]: env[NEW_BOARDS_PER_DAY_ENV],
+  });
 }
 
 /**
@@ -170,9 +229,13 @@ function linkedinLiveness({ linkedinBudget, linkedinFetch }: ComposeVacancyEngin
     : {};
 }
 
-function createDescriptionLoader(transport: ReturnType<typeof buildHhPageFetcher>) {
+function createDescriptionLoader(
+  transport: ReturnType<typeof buildHhPageFetcher>,
+  databasePath: string,
+) {
   return new HhVacancyDescriptionLoader({
     transport,
+    pause: createHhTextPauseStore(databasePath),
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     // 03.11: адаптивный темп (старт 2/с, потолок 10/с); первый отказ делит его пополам.
     rate: new HhTextRateController(),
@@ -196,6 +259,55 @@ function createHhCrawlCoordinator(
   });
 }
 
+/**
+ * B901: обслуживание читает вход реестра из базы и кладёт снимок (`registry: 'write'`); веб (`'read'`) берёт
+ * снимок, а реестр строит из кода своего выпуска. Причина каждого пересчёта и возраст снимка идут в журнал.
+ */
+function registryFor(options: ComposeVacancyEngineOptions): RegisteredVacancySource[] {
+  const log = options.registryLog;
+  const path = registrySnapshotPath(options.databasePath);
+  const fingerprint = registryFingerprintForEnvironment();
+  let reason = 'снимок не запрошен';
+  if (options.registry) {
+    const maxAge =
+      options.registry === 'write' ? MAINTENANCE_SNAPSHOT_MAX_AGE_MS : REGISTRY_SNAPSHOT_MAX_AGE_MS;
+    const snapshot = readRegistrySnapshot(path, fingerprint, Date.now(), maxAge);
+    if (snapshot.ok) {
+      // Админские источники читаются заново: это один небольшой запрос, а ссылку админ мог добавить после снимка.
+      const sources = buildRegistry({
+        companies: snapshot.inputs.companies,
+        adminSources: readAdminInputs(options.databasePath, snapshot.inputs.adminSources),
+      });
+      log?.info(
+        { source: 'снимок', ageMs: snapshot.ageMs, companies: snapshot.inputs.companies.length, sources: sources.length },
+        'registry-loaded',
+      );
+      return sources;
+    }
+    reason = snapshot.reason;
+  }
+  const inputs = readRegistryInputs(options.databasePath);
+  const sources = buildRegistry(inputs);
+  if (options.registry === 'write' && inputs.companies.length === 0) {
+    // Пустой список — сбой чтения базы: хороший снимок не затираем.
+    log?.warn({ path }, 'registry-snapshot-skipped-empty');
+  } else if (options.registry === 'write') {
+    try {
+      writeRegistrySnapshot(path, inputs, fingerprint, Date.now());
+    } catch (error) {
+      log?.warn(
+        { path, reason: error instanceof Error ? error.message : String(error) },
+        'registry-snapshot-write-failed',
+      );
+    }
+  }
+  log?.info(
+    { source: 'пересчёт', reason, companies: inputs.companies.length, sources: sources.length },
+    'registry-loaded',
+  );
+  return sources;
+}
+
 export function composeVacancyEngine(options: ComposeVacancyEngineOptions): ComposedVacancyEngine {
   const pool = new SqliteVacancyPoolStore({
     databasePath: options.databasePath,
@@ -213,7 +325,8 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
   // Карточки пула LinkedIn читаются своим соединением и только при опросе источника.
   const poolJobs = createPoolJobsReader(options.databasePath, (id) => engine.hasVacancy(id));
   const engine: MultiSourceVacancyEngine = new MultiSourceVacancyEngine({
-    sources: registryWithCompanyChannels(options.databasePath),
+    sources: registryFor(options),
+    ...(options.deferSourceStates ? { deferSourceStates: true } : {}),
     ...(options.registerRequestedAts
       ? {
           loadRequestedSource: (sourceId) =>
@@ -223,6 +336,7 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
       : {}),
     // Во время паузы бюджета LinkedIn-источники не занимают места в волне (B622).
     holdSource: holdForWorker(options),
+    ...sourceQueueOptions(options),
     fetcher:
       options.fetcher ??
       buildFetcher(options, hhCrawlCoordinator, poolJobs.read, (id) => pool.getVacancy(id)),
@@ -235,8 +349,9 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
     // срез 2).
     linkProbe: options.linkProbe ?? createHttpLinkProbe(),
     ...linkedinLiveness(options),
-    descriptionLoader: createDescriptionLoader(hhPageFetcher),
+    descriptionLoader: createDescriptionLoader(hhPageFetcher, options.databasePath),
     ...(options.recluster ? { recluster: options.recluster } : {}),
+    ...(options.textFetchThread ? { textFetchThread: options.textFetchThread } : {}),
     ...(options.signal ? { signal: options.signal } : {}),
   });
   // The worker holds sources dynamically (no restart needed to switch one back on); only the HTTP list is set here.
@@ -265,6 +380,20 @@ function applyPersistedSwitches(engine: MultiSourceVacancyEngine, databasePath: 
   } catch {
     // The list shows the source as on until the next start; the worker's hold does not depend on it.
   }
+}
+
+function sourceQueueOptions({ readingDay, laneSeats }: ComposeVacancyEngineOptions) {
+  return {
+    ...rereadOption(process.env.OPENQAREER_REREAD_SINCE),
+    sourceQueue: sourceQueueOn(),
+    ...(readingDay ? { readingDay } : {}),
+    ...(laneSeats ? { laneSeats } : {}),
+  };
+}
+
+function rereadOption(raw: string | undefined): { rereadSinceMs?: number } {
+  const rereadSinceMs = parseRereadSince(raw);
+  return rereadSinceMs === undefined ? {} : { rereadSinceMs };
 }
 
 function holdForWorker(options: ComposeVacancyEngineOptions) {

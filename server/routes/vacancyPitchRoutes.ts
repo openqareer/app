@@ -14,6 +14,7 @@ import {
 import { retryOnSqliteBusy } from '../data/sqliteBusyRetry';
 import { writeCoverLetterBody, type WrittenLetterBody } from './vacancyLetterBody';
 import { translateLetterFacts } from '../domain/letterFactTranslation';
+import { placesAwaitReview } from '../domain/resumeImportReview';
 import { letterFactsToTranslate, withTranslatedStatements } from '../domain/letterResults';
 import type { RouteDeps } from './deps';
 import { snapshotWithDescription } from './applicationVacancyText';
@@ -66,12 +67,13 @@ import { latinEmployerNames, withLatinEmployerNames } from '../domain/letterLati
 import { letterCompanyLink } from '../domain/letterCompanyLink';
 import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
 import { checkPitchOutputFacts } from '../domain/generatedTextFactGate';
+import { startAutoApplyFill, type AutoApplyLetters } from './autoApplyFillJob';
 import { registerManualApplyRoutes, type ManualApplyService, type QueuedLetterWriter } from './manualApplyRoutes';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { vacancyDescriptionHash } from '../domain/vacancyRequirements';
 import { labelVacancyRequirement } from '../domain/vacancyRequirementLabel';
 
-type LetterDeps = ResumeEditDeps & LetterDraftDeps;
+type LetterDeps = ResumeEditDeps & LetterDraftDeps & { readonly autoApplyLetters?: AutoApplyLetters | null };
 
 const vacancyPitchInputSchema = z
   .object({
@@ -533,11 +535,14 @@ function currentSourceMark(
   vacancyId: string,
   body: z.infer<typeof vacancyPitchInputSchema>,
 ): string {
+  const founder = pitchSourceId(vacancyId);
+  // B891: письмо пишется по записи, заменившей снятую основную: пометка сверяется по ней же.
+  const sourceId = deps.multiSourceEngine.textRecordIdFor?.(founder) ?? founder;
   const vacancy = resolvePitchVacancy(
     body,
     vacancyId,
     deps.multiSourceEngine.getActiveCluster(vacancyId),
-    deps.multiSourceEngine.getVacancy?.(pitchSourceId(vacancyId)),
+    deps.multiSourceEngine.getVacancy?.(sourceId),
   );
   const snapshot = deps.candidateStore.getSnapshot(candidateId);
   const relocation = snapshot.resume?.draft.additional?.relocation;
@@ -562,6 +567,14 @@ const queuedLetterWriter = (letters: ReadyLetterDeps): QueuedLetterWriter => asy
   const result = await writeVacancyPitch(deps, request, candidateId, {}, { ...vacancy, requiredSkills, title: vacancy.title });
   if (result.written.refused) return null;
   return { text: result.pitch.emailPitch.body, pitch: pitchData(result) };
+};
+
+/** B922: письмо автоотклика остаётся на экране письма — кандидат одобряет ровно тот текст, что уйдёт. */
+const keptLetterWriter = (letters: ReadyLetterDeps, write: QueuedLetterWriter): QueuedLetterWriter => async (deps, request, candidateId, vacancyId) => {
+  const mark = currentSourceMark(letters, candidateId, vacancyId, {});
+  const written = await write(deps, request, candidateId, vacancyId);
+  if (written) keepReadyLetter(letters, candidateId, readyLetterKey(vacancyId, {}), written.pitch as object, mark);
+  return written;
 };
 
 /** Тон экрана письма по умолчанию: только такое письмо собирается в очереди заранее. */
@@ -709,7 +722,9 @@ const handlePrepareLetterResume = async (deps: ResumeEditDeps, request: FastifyR
       return { data: { resumeAvailable: state.available, resumeKind: state.kind, ready: false, versionId: null }, meta: { requestId: request.id } };
     }
     const state = await prepareLetterResume(deps, candidate.id, cluster, await prepareVacancyLang(deps, candidate.id, cluster));
-    return { data: { resumeAvailable: state.available, resumeKind: state.kind, ready: state.available, versionId: state.versionId, replaceable: replaceableApplication(deps, candidate.id, vacancyId) !== null }, meta: { requestId: request.id } };
+    const snapshot = candidateStore.getSnapshot(candidate.id);
+    const awaitsReview = !state.available && placesAwaitReview(snapshot.resume, snapshot.memory);
+    return { data: { resumeAvailable: state.available, resumeKind: state.kind, ready: state.available, awaitsReview, versionId: state.versionId, replaceable: replaceableApplication(deps, candidate.id, vacancyId) !== null }, meta: { requestId: request.id } };
   } catch (error) {
     if (error instanceof ResumeSnapshotError) return resumeSnapshotFailed(deps, reply, request, candidate.id, error);
     throw error;
@@ -755,15 +770,11 @@ const handleApproveVacancyLetter = async (deps: LetterDeps, request: FastifyRequ
   }
   // Одобренный текст и есть черновик: правка больше не нужна.
   deps.letterDrafts.remove(candidate.id, vacancyId);
+  // B922: письмо работодателю одобрено — автоотклик из очереди уходит с этим текстом.
+  if (!parsed.data.recipient) deps.autoApplyLetters?.approved(candidate.id, vacancyId, body);
+  const { application, document, resume } = stored;
   return {
-    data: {
-      applicationId: stored.application.id,
-      documentId: stored.document.id,
-      approvedAt,
-      status: 'approved',
-      sent: false,
-      resume: stored.resume,
-    },
+    data: { applicationId: application.id, documentId: document.id, approvedAt, status: 'approved', sent: false, resume },
     meta: { requestId: request.id },
   };
 };
@@ -842,7 +853,9 @@ export function registerVacancyPitchRoutes(app: FastifyInstance, deps: RouteDeps
   registerResumeEditRoutes(app, editDeps);
   registerLetterDraftRoutes(app, editDeps);
   const letterTexts = new SqliteLetterTextRepository(database, deps.config.dataEncryptionKey);
-  const manualApply = registerManualApplyRoutes(app, editDeps, database, queuedLetterWriter({ ...deps, letterTexts }));
+  const writeQueuedLetter = queuedLetterWriter({ ...deps, letterTexts });
+  const manualApply = registerManualApplyRoutes(app, editDeps, database, writeQueuedLetter);
+  const autoApplyLetters = startAutoApplyFill(app, editDeps, keptLetterWriter({ ...deps, letterTexts }, writeQueuedLetter));
   app.post(
     '/api/v1/candidate/vacancies/:id/pitch',
     { config: { rateLimit: { max: 60, timeWindow: '1 hour' } } },
@@ -851,7 +864,7 @@ export function registerVacancyPitchRoutes(app: FastifyInstance, deps: RouteDeps
   app.post(
     '/api/v1/candidate/vacancies/:id/letter-approvals',
     { config: { rateLimit: { max: 20, timeWindow: '1 hour' } } },
-    withDeps(editDeps, handleApproveVacancyLetter),
+    withDeps({ ...editDeps, autoApplyLetters }, handleApproveVacancyLetter),
   );
   app.get('/api/v1/candidate/vacancies/:id/letter-approvals/latest', withDeps(editDeps, handleReadLetterApproval));
   app.get('/api/v1/candidate/vacancies/:id/letter-approvals/previous', withDeps(editDeps, handleReadPreviousLetterApproval));

@@ -3,8 +3,15 @@ import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ResumeDocument } from '../../resume/resumeTypes';
 import { click, mount, type Mounted } from '../kit/testDom';
+import { PROFILE_CHANGED } from '../profile/profileChanged';
 import { ResumeStep } from './ResumeStep';
 
+vi.mock('../kit', async (original) => ({
+  ...(await original<object>()),
+  Link: ({ children, to }: { children?: React.ReactNode; to: string }) => (
+    <a href={to}>{children}</a>
+  ),
+}));
 const api = vi.hoisted(() => ({ getResumeEdits: vi.fn(), decideResumeEdit: vi.fn() }));
 vi.mock('./model/resumeEditsApi', () => api);
 const preview = vi.hoisted(() => ({ loadLetterResumePreview: vi.fn() }));
@@ -77,5 +84,46 @@ describe('o03: смена языка резюме (B785)', () => {
     await flush();
     expect(container.querySelector('[aria-label="Резюме переводится"]')).toBeNull();
     expect(container.querySelector('.cv-doc')?.textContent).toContain('Team Lead');
+  });
+});
+
+describe('o03: факты о местах работы ещё не проверены (B845)', () => {
+  const step = () => (
+    <ResumeStep
+      vacancyId="v"
+      approved={null}
+      confirmed={false}
+      onConfirm={async () => undefined}
+      dock={null}
+      onDocument={() => undefined}
+    />
+  );
+
+  it('зовёт проверить факты, а не говорит, что мест работы нет', async () => {
+    preview.loadLetterResumePreview.mockResolvedValue({
+      kind: 'none',
+      title: 'Резюме',
+      text: '',
+      awaitsReview: true,
+    });
+    view = mount(step());
+    await flush();
+    const text = view.container.textContent ?? '';
+    expect(text).toContain('Проверьте факты');
+    expect(text).not.toContain('Резюме не из чего собрать');
+    expect(view.container.querySelector('[aria-label="Пояснение"]')).toBeNull();
+    const link = view.container.querySelector('a');
+    expect(link?.textContent).toContain('Проверить факты');
+    expect(link?.getAttribute('href')).toContain('/app/profile');
+  });
+
+  it('после правки профиля перечитывает резюме', async () => {
+    preview.loadLetterResumePreview.mockResolvedValue({ kind: 'none', title: 'Резюме', text: '' });
+    view = mount(step());
+    await flush();
+    expect(preview.loadLetterResumePreview).toHaveBeenCalledTimes(1);
+    act(() => void window.dispatchEvent(new Event(PROFILE_CHANGED)));
+    await flush();
+    expect(preview.loadLetterResumePreview).toHaveBeenCalledTimes(2);
   });
 });

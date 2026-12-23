@@ -9,17 +9,17 @@
 import { poolPayload, registerPoolText } from '../vacancies/poolText';
 import type { DatabaseSync } from 'node:sqlite';
 import {
-  LANDING_FEED_ROWS,
   LANDING_VACANCY_ROWS,
-  type LandingFeedRow,
   type LandingStats,
   type LandingVacancy,
 } from '../../shared/landingStats';
-import { isNamedEmployer } from '../../shared/employerLabel';
-import { type FeedPlaceRow, landingFeedMeta, readVacancyCounts } from './landingReach';
+import { cleanLandingTitle, isLandingTitle, readLandingFeeds } from './landingFeedRead';
+import { readVacancyCounts } from './landingReach';
 import type { WindowedReadOptions } from '../data/windowedRead';
 import { readPoolCounts, type PoolCounts } from '../vacancies/catalogSources';
 import { readStoredLandingStats } from './landingStatsRow';
+
+export { cleanLandingTitle, isLandingTitle } from './landingFeedRead';
 
 export const LANDING_STATS_TABLE_SQL = `CREATE TABLE IF NOT EXISTS landing_stats (
   id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -118,26 +118,6 @@ export function landingCountry(payload: PoolPayload): string | null {
   return COUNTRY_NAMES[first] ?? null;
 }
 
-/** Professional roles the landing's audience searches for (owner: «интересные позиции»). */
-const ROLE_WORDS =
-  /(руковод|директор|разработ|аналит|инженер|бухгалт|маркетол|дизайн|менеджер|продукт|engineer|developer|analyst|manager|director|head of|lead|architect|designer|product|scientist|accountant|marketing|devops|sre)/iu;
-/** Roles outside the audience or listings that read as noise on a landing. */
-const NOISE_WORDS =
-  /(physician|nurse|dentist|teacher|tutor|instructor|driver|per diem|cashier|courier|closer|intern|future opening|assistant|ассистент|стажер|стажёр|курьер|(?:^|[^а-яё])водител|оператор|продав|кассир)/iu;
-
-/** Drops board decorations such as «(#Удалёнка)» or trailing hashtags. */
-export function cleanLandingTitle(raw: string): string {
-  return raw
-    .replace(/\(\s*#[^)]*\)/gu, ' ')
-    .replace(/(^|\s)#[\p{L}\p{N}_-]+/gu, ' ')
-    .replace(/\s+/gu, ' ')
-    .trim();
-}
-
-export function isLandingTitle(title: string): boolean {
-  return title.length <= 48 && ROLE_WORDS.test(title) && !NOISE_WORDS.test(title);
-}
-
 /** Up to seven salaried rows with a known country and distinct titles. */
 export function pickLandingVacancies(payloads: readonly PoolPayload[]): LandingVacancy[] {
   const picked: LandingVacancy[] = [];
@@ -153,43 +133,6 @@ export function pickLandingVacancies(payloads: readonly PoolPayload[]): LandingV
     picked.push({ title, salary, country });
   }
   return picked;
-}
-
-interface CatalogFeedRow extends FeedPlaceRow {
-  title: string;
-  path: string;
-  salary_label: string | null;
-}
-
-/**
- * Newest salaried cards of the public catalog, as links to their own pages
- * (B569). Reads the materialized `catalog_entries`; empty when it is absent.
- */
-export function readLandingFeed(database: DatabaseSync): LandingFeedRow[] {
-  const exists = database
-    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_entries'")
-    .get();
-  if (!exists) return [];
-  const rows = database
-    .prepare(
-      `SELECT title, path, salary_label, place_label, location, is_remote, company
-       FROM catalog_entries
-       WHERE status = 'active' AND salary_label IS NOT NULL AND salary_label != ''
-       ORDER BY published_ms DESC LIMIT ?`,
-    )
-    .all(CANDIDATE_ROWS) as unknown as CatalogFeedRow[];
-  const feed: LandingFeedRow[] = [];
-  const titles = new Set<string>();
-  for (const row of rows) {
-    if (feed.length >= LANDING_FEED_ROWS) break;
-    const title = cleanLandingTitle(row.title);
-    if (!isLandingTitle(title) || titles.has(title.toLowerCase())) continue;
-    if (!row.path.startsWith('/vacancies/job/') || !row.salary_label) continue;
-    if (!row.company || !isNamedEmployer(row.company)) continue; // B648: the row names the employer
-    titles.add(title.toLowerCase());
-    feed.push({ title, salary: row.salary_label, meta: landingFeedMeta(row), href: row.path });
-  }
-  return feed;
 }
 
 /** Russian and international vacancies alternate, so both audiences see their market. */
@@ -266,7 +209,7 @@ export function computeLandingStats(
     remoteCount: open?.remote ?? counts.remote,
     updatedAt: now.toISOString().slice(0, 10),
     vacancies,
-    feed: readLandingFeed(database),
+    ...readLandingFeeds(database, now),
     ...(open ? { reach: open.reach } : {}),
   };
 }

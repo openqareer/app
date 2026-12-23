@@ -77,6 +77,49 @@ describe('B891: detail text for ATS Oracle and Taleo boards', () => {
     ).toBeUndefined();
   });
 
+  it('B886 Oracle: разделы о компании идут после описания, повтор и пустая вакансия без них', () => {
+    const read = (item: Record<string, string>) =>
+      detailTextSourceFor(ORACLE_ID)!.readText({ items: [item] });
+    const role = '<p>Guard the stores.</p>';
+    const benefits = '<p>Free meals and paid parental leave.</p>';
+    expect(
+      read({
+        ExternalDescriptionStr: role,
+        CorporateDescriptionStr: benefits,
+        OrganizationDescriptionStr: '<p>Hilton runs hotels.</p>',
+      }),
+    ).toBe('Guard the stores.\n\nFree meals and paid parental leave.\n\nHilton runs hotels.');
+    expect(
+      read({ ExternalDescriptionStr: `${role}${benefits}`, CorporateDescriptionStr: benefits }),
+    ).toBe('Guard the stores.\n\nFree meals and paid parental leave.');
+    expect(read({ ExternalDescriptionStr: '', CorporateDescriptionStr: benefits })).toBe('');
+  });
+
+  it('B886 Taleo: оклад и условия отдельным полем попадают в текст, служебные поля нет', () => {
+    const pay =
+      '$202,163 pa. Package includes salary from $154,231 to $178,369, plus superannuation of 12%.';
+    const address = `<BR><SPAN class="text">Durham</SPAN> ${'220 Leigh Farm Road '.repeat(5)}`;
+    const page = taleoPage('<p>Lead the crew.</p>').replace(
+      "'x']",
+      [
+        'Submission for the position: Crew Lead - (Job Number: 147584) at the Durham office today',
+        pay,
+        pay,
+        address,
+        'Oklahoma City',
+      ]
+        .map((value) => `'${enc(value)}'`)
+        .join(',') + ']',
+    );
+    expect(detailTextSourceFor(TALEO_ID)!.readText(page)).toBe(`Lead the crew.\n\n${pay}`);
+  });
+
+  it('B886 Taleo: незакодированный знак процента не теряет кусок текста', () => {
+    const page = taleoPage('<p>Travel up to 25% of the time.</p>').replace('25%25', '25%');
+    expect(page).toContain('25%%20of');
+    expect(detailTextSourceFor(TALEO_ID)!.readText(page)).toBe('Travel up to 25% of the time.');
+  });
+
   it('Taleo: reads the encoded description chunks once each, as plain text', () => {
     const source = detailTextSourceFor(TALEO_ID)!;
     const body =
@@ -93,7 +136,7 @@ describe('B891: detail text for ATS Oracle and Taleo boards', () => {
 
   it('Taleo: a page without description chunks gives empty text', () => {
     const source = detailTextSourceFor(TALEO_ID)!;
-    expect(source.readText('<html>Page not Found</html>')).toBe('');
+    expect(source.readText(taleoPage())).toBe('');
     expect(source.readText(undefined)).toBe('');
   });
 });
@@ -457,10 +500,12 @@ describe('B891: the pass reports itself, by family and gate', () => {
   });
 
   it('the WAL gate resumes soon after the stop threshold, not hours later', () => {
+    // B901 21.12: ждём выше 900 МБ, продолжаем ниже 700: пик пилы WAL (~600) ворота не закрывает.
     const gate = createWalGate();
-    expect(gate(650)).toBe(false);
-    expect(gate(560)).toBe(false);
-    expect(gate(540)).toBe(true);
+    expect(gate(650)).toBe(true);
+    expect(gate(950)).toBe(false);
+    expect(gate(760)).toBe(false);
+    expect(gate(690)).toBe(true);
   });
 });
 

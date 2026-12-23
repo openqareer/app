@@ -485,7 +485,7 @@ export function buildVacancyCircles(
     .getContactsByVacancyId(candidateId, matched.cluster.id)
     .map(toConnectionRecruiter);
   const snapshot = deps.candidateStore.getSnapshot(candidateId);
-  const candidateName = snapshot.resume?.draft.candidate.fullName?.trim() || 'Кандидат';
+  const candidateName = snapshot.resume?.draft.candidate.fullName?.trim() || t('Кандидат');
   const built = buildConnectionCircles({
     candidate: { id: candidateId, fullName: candidateName },
     vacancy: {

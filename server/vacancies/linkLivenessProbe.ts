@@ -1,4 +1,5 @@
 import { guardWebFetch } from '../connectors/publicFetch';
+import { logGoneEvidence } from './goneEvidence';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { mapWithConcurrency } from './boundedConcurrency';
 
@@ -34,12 +35,22 @@ function redirectsToList(url: string, location: string): boolean {
     const from = new URL(url);
     const to = new URL(location, from);
     if (to.host !== from.host) return false;
+    if (keepsPostingId(from, to)) return false;
     const target = to.pathname.replace(/\/+$/u, '');
     const origin = from.pathname.replace(/\/+$/u, '');
     return target === '' || (target.length < origin.length && origin.startsWith(`${target}/`));
   } catch {
     return false;
   }
+}
+
+/** B891: тот же id вакансии остался в адресе или в параметре — это всё та же страница. */
+function keepsPostingId(from: URL, to: URL): boolean {
+  const id = postingId(from)?.toLowerCase();
+  if (!id) return false;
+  return [...to.searchParams.values(), ...to.pathname.split('/')].some(
+    (part) => part.toLowerCase() === id,
+  );
 }
 
 export type LinkProbe = (url: string) => Promise<LinkProbeOutcome>;
@@ -77,6 +88,16 @@ export const DEFAULT_LINK_SAMPLE = 20;
  */
 const DEFAULT_LINK_CONCURRENCY = 2;
 
+/** `…myworkdayjobs.com/job/…` без имени доски отвечает 404 на открытую вакансию. */
+function isSitelessWorkdayUrl(raw: string): boolean {
+  try {
+    const url = new URL(raw);
+    return url.hostname.endsWith('.myworkdayjobs.com') && url.pathname.startsWith('/job/');
+  } catch {
+    return false;
+  }
+}
+
 export function judgeLinkOutcome(outcome: LinkProbeOutcome, url?: string): LinkJudgement {
   const { status } = outcome;
   if (outcome.pageSignal === 'challenge') {
@@ -99,6 +120,9 @@ export function judgeLinkOutcome(outcome: LinkProbeOutcome, url?: string): LinkJ
     redirectsToList(url, outcome.location)
   ) {
     return { verdict: 'gone', reason: `Объявление снято: переход ${status} на список` };
+  }
+  if ((status === 404 || status === 410) && url && isSitelessWorkdayUrl(url)) {
+    return { verdict: 'unknown', reason: 'Адрес Workday без имени доски: ответ 404 ничего не значит' };
   }
   if (status === 404 || status === 410) {
     return { verdict: 'gone', reason: `Объявление снято: ответ ${status}` };
@@ -183,6 +207,10 @@ export interface LinkProbeOptions {
   readonly sample?: number;
   readonly concurrency?: number;
   readonly nowMs?: number;
+  /** B878: открывшиеся ссылки пачки — называются до решения о снятых. */
+  readonly opened?: (ids: readonly string[]) => void;
+  /** B878: `false` — «снята» по этой ссылке сейчас не принимается, ответ «неизвестно». */
+  readonly mayRetire?: (id: string) => boolean;
 }
 
 export interface LinkProbeReport {
@@ -191,6 +219,48 @@ export interface LinkProbeReport {
   readonly goneVacancyIds: readonly string[];
   /** Записи, чья ссылка открылась (B642: виденные вновь). */
   readonly openVacancyIds: readonly string[];
+}
+
+async function judgeLink(
+  vacancy: ProbeableVacancy,
+  probe: LinkProbe,
+): Promise<ReturnType<typeof judgeLinkOutcome>> {
+  const url = vacancy.url!.trim();
+  // Исключение самой пробы — это тоже «ответа нет», а не приговор объявлению: обход обязан
+  // дойти до конца и назвать причину.
+  let outcome: LinkProbeOutcome;
+  try {
+    outcome = await probe(url);
+  } catch (error) {
+    outcome = { error: error instanceof Error ? error.message : String(error) };
+  }
+  return judgeLinkOutcome(outcome, url);
+}
+
+interface JudgedLink {
+  readonly vacancy: ProbeableVacancy;
+  readonly judgement: ReturnType<typeof judgeLinkOutcome>;
+}
+
+/**
+ * Раскладывает ответы пачки по исходам. Открытые называются первыми: открытая страница
+ * соседней вакансии подтверждает, что площадка жива, и тогда «снята» принимается (B878).
+ */
+function settleJudged(
+  judged: readonly JudgedLink[],
+  options: LinkProbeOptions,
+): { readonly goneVacancyIds: string[]; readonly openVacancyIds: string[] } {
+  const openVacancyIds = judged
+    .filter(({ judgement }) => judgement.verdict === 'open')
+    .map(({ vacancy }) => vacancy.id);
+  options.opened?.(openVacancyIds);
+  const goneVacancyIds: string[] = [];
+  for (const { vacancy, judgement } of judged) {
+    if (judgement.verdict !== 'gone' || options.mayRetire?.(vacancy.id) === false) continue;
+    goneVacancyIds.push(vacancy.id);
+    logGoneEvidence('link_probe', { id: vacancy.id, url: vacancy.url, ...judgement });
+  }
+  return { goneVacancyIds, openVacancyIds };
 }
 
 /** Обходит выборку ссылок площадки и считает, сколько из них ещё открывается. */
@@ -205,40 +275,17 @@ export async function probeVacancyLinks(
   const judged = await mapWithConcurrency(
     sample,
     options.concurrency ?? DEFAULT_LINK_CONCURRENCY,
-    async (vacancy) => {
-      // Исключение самой пробы — это тоже «ответа нет», а не приговор
-      // объявлению: обход обязан дойти до конца и назвать причину.
-      let outcome: LinkProbeOutcome;
-      try {
-        outcome = await probe(vacancy.url!.trim());
-      } catch (error) {
-        outcome = { error: error instanceof Error ? error.message : String(error) };
-      }
-      return { vacancy, judgement: judgeLinkOutcome(outcome, vacancy.url!.trim()) };
-    },
+    async (vacancy) => ({ vacancy, judgement: await judgeLink(vacancy, probe) }),
   );
 
-  let open = 0;
-  let gone = 0;
-  let unknown = 0;
-  const goneVacancyIds: string[] = [];
-  const openVacancyIds: string[] = [];
-  for (const { vacancy, judgement } of judged) {
-    if (judgement.verdict === 'open') {
-      open += 1;
-      openVacancyIds.push(vacancy.id);
-    } else if (judgement.verdict === 'gone') {
-      gone += 1;
-      goneVacancyIds.push(vacancy.id);
-    } else unknown += 1;
-  }
+  const { goneVacancyIds, openVacancyIds } = settleJudged(judged, options);
 
   return {
     census: {
       checkedAt: new Date(nowMs).toISOString(),
-      open,
-      gone,
-      unknown,
+      open: openVacancyIds.length,
+      gone: goneVacancyIds.length,
+      unknown: judged.length - openVacancyIds.length - goneVacancyIds.length,
       checked: judged.length,
       sampledFrom: vacancies.length,
     },
@@ -261,6 +308,8 @@ const HEAD_NEEDS_PAGE = new Set([...HEAD_NOT_SUPPORTED, 404, 410]);
 export interface HttpLinkProbeOptions {
   readonly fetchImpl?: typeof fetch;
   readonly timeoutMs?: number;
+  /** B891: сразу страница, без HEAD: закрывать карточку можно только по ответу на GET. */
+  readonly getOnly?: boolean;
 }
 
 // These hosts are ATS surfaces where HTTP 200 commonly serves an HTML job page.
@@ -345,7 +394,7 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
   return async (url: string): Promise<LinkProbeOutcome> => {
     try {
       let refused: Response | undefined;
-      if (!ATS_PAGE_HOST.test(new URL(url).hostname)) {
+      if (!options.getOnly && !ATS_PAGE_HOST.test(new URL(url).hostname)) {
         const head = await ask(url, 'HEAD');
         if (!HEAD_NEEDS_PAGE.has(head.status)) return outcomeOf(head);
         if (!HEAD_NOT_SUPPORTED.has(head.status)) refused = head;

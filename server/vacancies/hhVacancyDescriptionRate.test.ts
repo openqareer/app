@@ -53,7 +53,10 @@ describe('hh text loader with adaptive rate (03.11)', () => {
   });
 
   it('treats a captcha page as a refusal', async () => {
-    const { loader, rate } = setup(() => ({ status: 200, body: '<html>showcaptcha</html>' }));
+    const { loader, rate } = setup(() => ({
+      status: 200,
+      body: '<title>Подтвердите, что вы не робот</title>',
+    }));
     expect(await loader.load(url(1))).toMatchObject({ blocked: 'refused' });
     expect(rate.snapshot().refusalsTotal).toBe(1);
   });

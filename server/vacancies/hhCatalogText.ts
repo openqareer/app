@@ -1,4 +1,5 @@
 import type { HhTextRateWindow } from './hhTextRate';
+import { HhTextReserve, type ReservedRow } from './hhTextReserve';
 import type { VacancyDescriptionLoadResult } from './multiSourceVacancyEngine';
 
 /**
@@ -49,7 +50,12 @@ export interface HhCatalogTextEngine {
   dropPriority?(ids: readonly string[]): void;
   loadVacancyDescription(
     id: string,
-  ): Promise<Pick<VacancyDescriptionLoadResult, 'status' | 'unavailable' | 'blocked' | 'restricted'>>;
+  ): Promise<
+    Pick<
+      VacancyDescriptionLoadResult,
+      'status' | 'unavailable' | 'blocked' | 'restricted' | 'reason'
+    >
+  >;
 }
 
 export interface HhCatalogTextReport {
@@ -58,6 +64,8 @@ export interface HhCatalogTextReport {
   /** Работодатель снял вакансию — запись ушла в архив. */
   readonly retired: number;
   readonly failed: number;
+  /** B929: неудачные карточки такта и причина каждой. */
+  readonly failures?: readonly { readonly id: string; readonly reason: string }[];
   /** Работодатель скрыл текст: строка ушла из очередей (02.11). */
   readonly hidden?: number;
   /** Тик оборван признаком блокировки площадки. */
@@ -72,6 +80,9 @@ export interface HhTextAttempts {
   readonly nextAt: number;
 }
 
+/** B929: больше в одну строку журнала не кладём. */
+const MAX_LOGGED_FAILURES = 20;
+
 const EMPTY: HhCatalogTextReport = { requested: 0, loaded: 0, retired: 0, failed: 0 };
 
 export class HhCatalogTextBackfill {
@@ -80,8 +91,7 @@ export class HhCatalogTextBackfill {
   private readonly concurrencyOf: () => number;
   private readonly now: () => number;
   private readonly attempts = new Map<string, HhTextAttempts>();
-  private cursor: string | undefined;
-  private cursorRead = false;
+  private readonly reserve: HhTextReserve;
   private running = false;
 
   constructor(options: {
@@ -91,6 +101,8 @@ export class HhCatalogTextBackfill {
     /** 03.11: карточек в полёте (старты всё равно разнесены загрузчиком). */
     concurrency?: number | (() => number);
     now?: () => number;
+    /** B901: `false` — цикл занят, страницу обхода в этот такт не читать. */
+    refillAllowed?: () => boolean;
   }) {
     const concurrency = options.concurrency ?? 1;
     this.concurrencyOf = () =>
@@ -99,6 +111,7 @@ export class HhCatalogTextBackfill {
     const perTick = options.perTick ?? DEFAULT_PER_TICK;
     this.perTickOf = () => (typeof perTick === 'function' ? perTick() : perTick);
     this.now = options.now ?? Date.now;
+    this.reserve = new HhTextReserve(options.engine, options.refillAllowed);
   }
 
   /** Отметка неудачных попыток записи: время, счётчик, когда повторить. */
@@ -131,46 +144,53 @@ export class HhCatalogTextBackfill {
     this.attempts.set(id, { count, lastAt, nextAt: lastAt + delay });
   }
 
+  /** Порция такта: подборки, затем роли, остальное из запаса общего обхода. */
   private async loadPage(): Promise<HhCatalogTextReport> {
-    // 01.11: подборки кандидатов раньше каталога — процент ждёт именно их текст.
     const perTick = this.perTickOf();
+    const skip = (id: string): boolean => this.waiting(id);
+    // 01.11: подборки кандидатов раньше каталога — процент ждёт именно их текст.
     const priority = (this.engine.peekPriority?.(perTick * 4) ?? [])
-      .filter((id) => !this.waiting(id))
+      .filter((id) => !skip(id))
       .slice(0, perTick);
-    if (priority.length > 0) return this.loadIds(priority, true);
-    const role = this.engine.loadRoleCandidates?.(perTick);
-    if (role) {
-      const ids = role.ids.filter((id) => !this.waiting(id));
-      const report = ids.length > 0 ? await this.loadIds(ids, false) : undefined;
-      if (!report?.blocked) this.engine.saveRolePosition?.(role.position);
-      if (report) return report;
-    }
-    if (!this.cursorRead) {
-      // 02.11: the worker restarts ~22 times a day; each start walked from the newest row again.
-      this.cursor = this.engine.loadSavedCursor?.();
-      this.cursorRead = true;
-    }
-    const page = this.engine.loadHhTextCandidates(this.cursor, perTick);
-    const report = await this.loadIds(page.ids, false);
-    // Страница пройдена — дальше; конец прохода начинает с самых свежих карточек.
+    const role =
+      priority.length < perTick
+        ? this.engine.loadRoleCandidates?.(perTick - priority.length)
+        : undefined;
+    const roleIds = (role?.ids ?? []).filter((id) => !skip(id) && !priority.includes(id));
+    const free = perTick - priority.length - roleIds.length;
+    const filled = free > 0 && this.reserve.size === 0 && this.reserve.refill();
+    // Карточка из головы очереди стоит и в общем обходе: второе место в такте она не занимает.
+    const taken = new Set([...priority, ...roleIds]);
+    const reserved = this.reserve.take(Math.max(0, free), (id) => skip(id) || taken.has(id));
+    const { report, untried } = await this.loadIds(
+      [...priority, ...roleIds, ...reserved.map((row) => row.id)],
+      new Set(priority),
+    );
     if (!report.blocked) {
-      this.cursor = page.cursor;
-      this.engine.saveCursor?.(page.cursor);
+      if (role) this.engine.saveRolePosition?.(role.position);
     }
+    this.keep(reserved, untried);
+    // Дочитываем запас вперёд: следующий такт берёт готовое.
+    if (!filled && !report.blocked) this.reserve.refill();
+    this.reserve.persist();
     return report;
   }
 
-  private async loadIds(ids: readonly string[], priority: boolean): Promise<HhCatalogTextReport> {
+  private keep(reserved: readonly ReservedRow[], untried: ReadonlySet<string>): void {
+    this.reserve.putBack(reserved.filter((row) => untried.has(row.id)));
+  }
+
+  private async loadIds(
+    ids: readonly string[],
+    priority: ReadonlySet<string>,
+  ): Promise<{ report: HhCatalogTextReport; untried: ReadonlySet<string> }> {
     const tally = { requested: 0, loaded: 0, retired: 0, failed: 0 };
     let hidden = 0;
-    const report = (extra: { blocked?: true } = {}): HhCatalogTextReport => ({
-      ...tally,
-      ...(hidden > 0 ? { hidden } : {}),
-      ...extra,
-    });
+    let failures: readonly { id: string; reason: string }[] = [];
     let stop = false;
     let blocked = false;
     let next = 0;
+    const untried = new Set(ids);
     const worker = async (): Promise<void> => {
       while (!stop && next < ids.length) {
         const id = ids[next++]!;
@@ -182,12 +202,14 @@ export class HhCatalogTextBackfill {
           blocked = true;
           continue;
         }
+        untried.delete(id);
         tally.requested += 1;
         if (result.status === 'failed') {
           tally.failed += 1;
+          failures = [...failures, { id, reason: result.reason ?? 'unknown' }];
           this.markFailed(id);
           // Неудачная строка подборки уходит в общий обход с отступом и не держит голову очереди.
-          if (priority) this.engine.dropPriority?.([id]);
+          if (priority.has(id)) this.engine.dropPriority?.([id]);
           if (result.blocked === 'refused') {
             stop = true;
             blocked = true;
@@ -195,13 +217,19 @@ export class HhCatalogTextBackfill {
           continue;
         }
         this.attempts.delete(id);
-        if (priority) this.engine.dropPriority?.([id]);
+        if (priority.has(id)) this.engine.dropPriority?.([id]);
         if (result.status === 'loaded') tally.loaded += 1;
         else if (result.restricted) hidden += 1;
         else if (result.unavailable) tally.retired += 1;
       }
     };
     await Promise.all(Array.from({ length: Math.min(this.concurrencyOf(), ids.length) }, worker));
-    return blocked ? report({ blocked: true }) : report();
+    const report: HhCatalogTextReport = {
+      ...tally,
+      ...(failures.length > 0 ? { failures: failures.slice(0, MAX_LOGGED_FAILURES) } : {}),
+      ...(hidden > 0 ? { hidden } : {}),
+      ...(blocked ? { blocked: true } : {}),
+    };
+    return { report, untried };
   }
 }

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { SITE_ORIGIN } from '../../shared/aeoSurface';
+import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import {
   interviewEvidence,
   INTERVIEW_HUB_PATH,
@@ -61,6 +61,7 @@ function hubEntries(readIndex: () => readonly SalaryMarketIndexEntry[]): Intervi
     .map((profession) => ({
       profession,
       vacancies: counts.get(profession.slug) ?? interviewEvidence(profession.slug)?.vacancies ?? 0,
+      hasSalaryPage: counts.has(profession.slug),
     }))
     .sort((a, b) => b.vacancies - a.vacancies);
 }
@@ -224,6 +225,7 @@ export function renderInterviewProfession(
       React.createElement(InterviewProfessionPage, {
         profession,
         vacancies: own?.vacancies ?? 0,
+        hasSalaryPage: own?.hasSalaryPage ?? false,
         related,
         unlocked,
       }),

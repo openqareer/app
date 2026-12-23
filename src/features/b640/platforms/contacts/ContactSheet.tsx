@@ -4,8 +4,8 @@ import type { B640ContactSort } from '../../../../../shared/b640Contacts';
 import { Icon } from '../../kit';
 import { useModalFocus } from '../../kit/useModalFocus';
 import { ContactPane, type PaneProps } from './ContactPanes';
-import { contactsWord } from './contactsModel';
-import { KINDS, SORT_OPTIONS, kindLabel } from './contactsFilters';
+import { KINDS, kindLabel, sortOptions } from './contactsFilters';
+import { t } from '../../../../../shared/i18n/t';
 
 export interface ContactSheetProps extends PaneProps {
   readonly open: boolean;
@@ -32,7 +32,7 @@ function SortPane({ sort, onSort }: Pick<ContactSheetProps, 'sort' | 'onSort'>) 
   const name = useId();
   return (
     <ul className="vt-opts">
-      {SORT_OPTIONS.map((option) => (
+      {sortOptions().map((option) => (
         <li key={option.id}>
           <label className="vt-opt">
             <input type="radio" name={name} checked={sort === option.id} onChange={() => onSort(option.id)} />
@@ -45,10 +45,10 @@ function SortPane({ sort, onSort }: Pick<ContactSheetProps, 'sort' | 'onSort'>) 
 }
 
 function SheetBody(props: ContactSheetProps) {
-  const sortLabel = SORT_OPTIONS.find((option) => option.id === props.sort)?.label ?? '';
+  const sortLabel = sortOptions().find((option) => option.id === props.sort)?.label ?? '';
   return (
     <div className="vt-sheet-body">
-      <Section title={`Сортировка · ${sortLabel}`}>
+      <Section title={t('Сортировка · {sortLabel}', { sortLabel })}>
         <SortPane sort={props.sort} onSort={props.onSort} />
       </Section>
       {KINDS.map((kind) => (
@@ -83,18 +83,18 @@ export function ContactSheet(props: ContactSheetProps) {
               <div ref={dialog} className="vt-sheet" id="ct-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
                 <span className="grab" aria-hidden="true" />
                 <div className="vt-sheet-head">
-                  <h2 id={titleId}>Фильтры</h2>
+                  <h2 id={titleId}>{t('Фильтры')}</h2>
                   <button className="btn is-primary vt-sheet-go" type="button" onClick={onClose}>
-                    Показать {props.total} {contactsWord(props.total)}
+                    {t('Показать {total} {count, plural, one {контакт} few {контакта} many {контактов} other {контакта}}', { total: String(props.total), count: props.total })}
                   </button>
-                  <button className="icon-btn" type="button" aria-label="Закрыть фильтры" onClick={onClose}>
+                  <button className="icon-btn" type="button" aria-label={t('Закрыть фильтры')} onClick={onClose}>
                     <Icon name="close" />
                   </button>
                 </div>
                 <SheetBody {...props} />
                 <div className="vt-sheet-foot">
                   <button className="btn is-quiet" type="button" onClick={props.onReset}>
-                    Сбросить всё
+                    {t('Сбросить всё')}
                   </button>
                 </div>
               </div>

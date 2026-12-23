@@ -260,11 +260,14 @@ export const FIND_REMOTE_JOB: Guide = {
   ],
   sources: [],
   related: [
+    '/blog/job-scams',
     '/blog/where-to-find-a-job',
     '/blog/working-abroad',
+    '/blog/second-job',
     '/blog/job-offer-checklist',
     '/guides/cant-find-a-job',
     '/tools/resume',
+    '/blog/return-to-work-after-parental-leave',
   ],
   queries: ['как найти удаленную работу', 'we work remotely удаленные вакансии', 'работа на дому'],
 };

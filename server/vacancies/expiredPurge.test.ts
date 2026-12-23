@@ -28,22 +28,42 @@ function vacancy(n: number): UnifiedVacancy {
   } as unknown as UnifiedVacancy;
 }
 
+const keeper = (sourceId: string): UnifiedVacancy => ({
+  ...vacancy(99),
+  id: `${sourceId}:open`,
+});
+
+/** Удачный опрос и одна открытая вакансия: без них снятиям источника не верят. */
+function alive(store: SqliteVacancyPoolStore, sourceId: string): void {
+  store.saveSourceState({
+    sourceId,
+    lastStatus: 'healthy',
+    lastSyncAt: new Date(NOW).toISOString(),
+    itemsFoundTotal: 1,
+    itemsActiveTotal: 1,
+  });
+}
+
 function setup(count = 3) {
   const dir = mkdtempSync(join(tmpdir(), 'oq-purge-'));
   dirs.push(dir);
   const databasePath = join(dir, 'pool.db');
   const store = new SqliteVacancyPoolStore({ databasePath });
-  store.replaceSourceSlice(
-    SOURCE,
-    Array.from({ length: count }, (_, i) => vacancy(i + 1)),
-  );
+  store.replaceSourceSlice(SOURCE, [
+    ...Array.from({ length: count }, (_, i) => vacancy(i + 1)),
+    keeper(SOURCE),
+  ]);
+  // Источник жив: открытая вакансия и удачное чтение после снятий.
   const database = new DatabaseSync(databasePath);
+  alive(store, SOURCE);
   for (const [table, column] of PEOPLE_REFERENCES)
     database.exec(`CREATE TABLE IF NOT EXISTS ${table} (${column} TEXT)`);
   const rows = () =>
-    (database.prepare('SELECT id FROM vacancy_pool ORDER BY id').all() as { id: string }[]).map(
-      (row) => row.id,
-    );
+    (
+      database
+        .prepare("SELECT id FROM vacancy_pool WHERE id NOT LIKE '%:open' ORDER BY id")
+        .all() as { id: string }[]
+    ).map((row) => row.id);
   const purge = (mode: 'on' | 'dry' = 'on', windowRows?: number) =>
     createExpiredPurge(database, { mode, now: () => NOW, windowRows });
   return { store, database, rows, purge };
@@ -62,6 +82,126 @@ describe('B878 purge of long-expired vacancies', () => {
         undefined,
       );
     }
+  });
+
+  it('takes the text-check marks of a removed vacancy along with it', async () => {
+    const { store, database, purge } = setup();
+    store.markExpired([`${SOURCE}:1`], OLD);
+    const step = purge();
+    const mark = database.prepare(
+      'INSERT INTO vacancy_text_check_mark (scope, id, sig) VALUES (?, ?, ?)',
+    );
+    mark.run('hh', `${SOURCE}:1`, 's');
+    mark.run('address', `cluster-${SOURCE}:1`, 's');
+    await step.step();
+    expect(database.prepare('SELECT count(*) AS n FROM vacancy_text_check_mark').get()).toEqual({
+      n: 0,
+    });
+  });
+
+  const shownAgain = (store: SqliteVacancyPoolStore, observedAt: string, ...numbers: number[]) =>
+    store.mergeSourceSlice(
+      SOURCE,
+      (numbers.length ? numbers : [1]).map((n) => ({
+        ...vacancy(n),
+        provenance: { ...vacancy(n).provenance, observedAt },
+      })),
+    );
+
+  it('B891: keeps a vacancy the platform listed after it was expired', async () => {
+    const { store, rows, purge } = setup();
+    store.markExpired([`${SOURCE}:1`, `${SOURCE}:2`], OLD);
+    // Свежий показ после снятия его оспаривает.
+    shownAgain(store, '2026-12-15T00:00:00.000Z');
+
+    const step = await purge().step();
+
+    expect(step).toMatchObject({ expired: 2, listed: 1, referenced: 0, removed: 1 });
+    expect(rows()).toEqual([`${SOURCE}:1`, `${SOURCE}:3`]);
+  });
+
+  it('B891: keeps a vacancy listed while the pass was choosing rows', async () => {
+    const { store, database, rows } = setup();
+    store.markExpired([`${SOURCE}:1`], OLD);
+    const step = createExpiredPurge(database, {
+      mode: 'on',
+      now: () => NOW,
+      beforeRemove: () => shownAgain(store, '2026-12-15T00:00:00.000Z'),
+    });
+
+    await step.step();
+
+    expect(rows()).toContain(`${SOURCE}:1`);
+    expect(database.prepare('SELECT 1 FROM vacancy_pool_gone').get()).toBeUndefined();
+  });
+
+  it('B891: показ старше трёх дней запись уже не держит', async () => {
+    const { store, rows, purge } = setup();
+    store.markExpired([`${SOURCE}:1`], OLD);
+    shownAgain(store, '2026-12-12T00:00:00.000Z');
+
+    const step = await purge().step();
+
+    expect(step).toMatchObject({ expired: 1, listed: 0, removed: 1 });
+    expect(rows()).toEqual([`${SOURCE}:2`, `${SOURCE}:3`]);
+  });
+
+  it('B891: недавний показ не держит, когда страница ответила «нет»', async () => {
+    const { store, rows, purge } = setup();
+    store.markExpired([`${SOURCE}:1`, `${SOURCE}:2`], OLD);
+    shownAgain(store, '2026-12-15T00:00:00.000Z', 1, 2);
+    // Первая ответила «нет», вторая не ответила вовсе.
+    store.settleRelisting({
+      open: [],
+      closed: [`${SOURCE}:1`, `${SOURCE}:2`],
+      gone: [`${SOURCE}:1`],
+    });
+
+    const step = await purge().step();
+
+    expect(step).toMatchObject({ expired: 2, listed: 1, removed: 1 });
+    expect(rows()).toEqual([`${SOURCE}:2`, `${SOURCE}:3`]);
+  });
+
+  it('B891: скрытие компании запись не держит, строка скрытия остаётся', async () => {
+    const { store, database, rows, purge } = setup();
+    database
+      .prepare(
+        'INSERT INTO vacancy_hidden (vacancy_id, company_key, source_id, hidden_at) VALUES (?, ?, ?, ?)',
+      )
+      .run(`${SOURCE}:1`, 'acme', SOURCE, NOW);
+    store.markExpired([`${SOURCE}:1`], OLD);
+
+    const step = await purge().step();
+
+    expect(step).toMatchObject({ removed: 1, referenced: 0 });
+    expect(rows()).not.toContain(`${SOURCE}:1`);
+    expect(database.prepare('SELECT count(*) AS n FROM vacancy_hidden').get()).toEqual({ n: 1 });
+    // Площадка перечисляет её дальше: по карточке приём отказывает, скрытая не возвращается.
+    expect([...store.refusedIntake([vacancy(1)]).closed]).toEqual([`${SOURCE}:1`]);
+  });
+
+  it('B891: скрытая не возвращается и с новой датой площадки, карточка не стареет', async () => {
+    const { store, database, purge } = setup();
+    database
+      .prepare(
+        'INSERT INTO vacancy_hidden (vacancy_id, company_key, source_id, hidden_at) VALUES (?, ?, ?, ?)',
+      )
+      .run(`${SOURCE}:1`, 'acme', SOURCE, NOW);
+    store.markExpired([`${SOURCE}:1`, `${SOURCE}:2`], '2026-01-01T00:00:00.000Z');
+
+    await purge().step();
+
+    const reopened = [1, 2].map((n) => ({
+      ...vacancy(n),
+      publishedAt: '2026-12-15T00:00:00.000Z',
+    }));
+    // Вторая не скрыта: её работодатель открыл заново. Первая скрыта.
+    expect([...store.refusedIntake(reopened).closed]).toEqual([`${SOURCE}:1`]);
+    // Карточка старше срока и давно не в списках: без скрытия её бы забыли.
+    expect(database.prepare('SELECT id FROM vacancy_pool_gone ORDER BY id').all()).toEqual([
+      { id: `${SOURCE}:1` },
+    ]);
   });
 
   it('counts without writing in dry mode', async () => {
@@ -95,6 +235,8 @@ describe('B878 purge of long-expired vacancies', () => {
     );
     expect(await purge('on', 2).step()).toMatchObject({ removed: 2, passFinished: false });
     expect(await purge('on', 2).step()).toMatchObject({ removed: 4, passFinished: false });
+    // Шестая строка пула — открытая вакансия источника.
+    expect(await purge('on', 2).step()).toMatchObject({ removed: 5, passFinished: false });
     expect(await purge('on', 2).step()).toMatchObject({ removed: 5, passFinished: true });
     expect(rows()).toEqual([]);
   });
@@ -222,10 +364,70 @@ describe('B878 purge holds vacancies buried by a lying HEAD', () => {
     'keeps %s until it is rechecked with GET',
     async (id) => {
       const { store, database, purge } = setup(0);
-      store.replaceSourceSlice(id.split(':')[0]!, [{ ...vacancy(1), id }]);
+      const source = id.split(':')[0]!;
+      store.replaceSourceSlice(source, [{ ...vacancy(1), id }, keeper(source)]);
+      alive(store, source);
       store.markExpired([id], OLD);
       expect((await purge().step()).removed).toBe(0);
       expect(database.prepare('SELECT 1 FROM vacancy_pool WHERE id = ?').get(id)).toBeDefined();
     },
   );
+});
+
+describe('B878 purge holds sources whose expiry cannot be trusted', () => {
+  it.each([
+    'src-darktrace-ai:1',
+    'src-accenture:1',
+    'src-fh-icims-athletico:1',
+    'ats-icims-24hrhcs:23209',
+  ])('keeps %s even when expired after the HEAD fix', async (id) => {
+    const { store, database, purge } = setup(0);
+    const source = id.split(':')[0]!;
+    store.replaceSourceSlice(source, [{ ...vacancy(1), id }, keeper(source)]);
+    alive(store, source);
+    store.markExpired([id], OLD);
+    expect((await purge().step()).removed).toBe(0);
+    expect(database.prepare('SELECT 1 FROM vacancy_pool WHERE id = ?').get(id)).toBeDefined();
+  });
+});
+
+describe('B878 purge trusts an expiry only from a living, freshly read source', () => {
+  const attempt = async (lastStatus: 'healthy' | 'error', lastSyncAt: string, open = true) => {
+    const { store, purge, database } = setup(1);
+    store.markExpired([`${SOURCE}:1`, ...(open ? [] : [`${SOURCE}:open`])], OLD);
+    database
+      .prepare('UPDATE vacancy_source_state SET last_status = ?, last_sync_at = ?')
+      .run(lastStatus, lastSyncAt);
+    return (await purge().step()).removed;
+  };
+
+  it('removes when the source is healthy, was read after the expiry and has open rows', async () => {
+    expect(await attempt('healthy', RECENT)).toBe(1);
+  });
+
+  it('holds when the last read failed', async () => {
+    expect(await attempt('error', RECENT)).toBe(0);
+  });
+
+  it('holds when the source was not read since the expiry', async () => {
+    expect(await attempt('healthy', '2026-11-30T00:00:00.000Z')).toBe(0);
+  });
+
+  it('holds a source with no open vacancy left', async () => {
+    expect(await attempt('healthy', RECENT, false)).toBe(0);
+  });
+});
+
+describe('B878 purge holds Workday boards read only partly', () => {
+  it.each([
+    ['src-company-site-valmet', 0],
+    ['ats-workday-valmet', 1],
+  ])('%s: removed %i', async (source, removed) => {
+    const { store, purge } = setup(0);
+    const url = 'https://valmet.wd103.myworkdayjobs.com/job/Oslo/Engineer_R1';
+    store.replaceSourceSlice(source, [{ ...vacancy(1), id: `${source}:1`, url }, keeper(source)]);
+    alive(store, source);
+    store.markExpired([`${source}:1`], OLD);
+    expect((await purge().step()).removed).toBe(removed);
+  });
 });

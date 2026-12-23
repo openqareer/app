@@ -125,7 +125,7 @@ describe('B351: data-dependent raw HTML budget', () => {
       undefined,
       'senior',
     );
-    expect(Buffer.byteLength(html)).toBeLessThan(20_000);
+    expect(Buffer.byteLength(html)).toBeLessThan(20_500); // B874: +список языков в шапке
     expect(html).not.toContain(longLabel);
     expect(html).toContain('Другие валюты и периоды');
     expect(html).toContain('Предыдущие группы');
@@ -175,7 +175,7 @@ describe('B351: data-dependent raw HTML budget', () => {
       related,
       'europe',
     );
-    expect(Buffer.byteLength(html)).toBeLessThan(20_000);
+    expect(Buffer.byteLength(html)).toBeLessThan(20_500); // B874: +список языков в шапке
     expect(html).toContain('data-location="europe"');
     expect(html).toContain('Смежные профессии');
   });
@@ -199,7 +199,7 @@ describe('B351: data-dependent raw HTML budget', () => {
         4,
       ),
     ]) {
-      expect(Buffer.byteLength(html)).toBeLessThan(20_000);
+      expect(Buffer.byteLength(html)).toBeLessThan(20_500); // B874: +список языков в шапке
       expect(html).not.toContain(longLabel);
       expect(html).not.toContain('noindex');
     }
@@ -214,7 +214,7 @@ describe('B351: data-dependent raw HTML budget', () => {
       skills: skills.map((skill, i) => ({ ...skill, name: `${escaped}${i}` })),
     };
     const html = renderSalaryMarketDocument(wholeTemplate(), hostile, snapshot.role, 4);
-    expect(Buffer.byteLength(html)).toBeLessThan(20_000);
+    expect(Buffer.byteLength(html)).toBeLessThan(20_500); // B874: +список языков в шапке
     expect(html).toContain('…');
   });
 });

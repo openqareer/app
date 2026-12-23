@@ -12,6 +12,7 @@ import {
 import { CandidateNotFoundError } from '../data/store/errors';
 import { hiddenBrokers, referralsAllowed } from '../domain/networkConsent';
 import type { RouteDeps } from './deps';
+import { t } from '../../shared/i18n/t';
 
 /**
  * B561: what the routes put into the shared network index and read back. Owner 30.10:
@@ -222,7 +223,7 @@ function platformMember(
     ? canonicalLinkedInProfile(candidate.contact.linkedinUrl)
     : null;
   return {
-    fullName: candidate.fullName?.trim().slice(0, 120) || 'Участник OpenQareer',
+    fullName: candidate.fullName?.trim().slice(0, 120) || t('Участник OpenQareer'),
     linkedinUrl: connected ?? declared,
     personName,
   };

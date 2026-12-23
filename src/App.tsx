@@ -32,7 +32,9 @@ import { CareerShellBootstrap } from './features/shell/CareerShellBootstrap';
 import { loadCabinetB640 } from './features/b640/loadCabinetB640';
 import { CabinetB640Bootstrap } from './features/b640/CabinetB640Bootstrap';
 import { legalSlugFromPath } from '../shared/legalRegistry';
-import { localizeAuthTarget, splitAuthPath, type AuthLanguage } from '../shared/authLanguagePath';
+import { localizeAuthTarget, type AuthLanguage } from '../shared/authLanguagePath';
+import { splitAppPath } from '../shared/siteLanguages';
+import { siteHref } from './features/site/siteHref';
 import { getLoadedAuthPages, loadAuthPages } from './features/site/authPagesLoader';
 import {
   desktopSessionFailureRequiresSignOut,
@@ -52,7 +54,12 @@ import type { ResumeImportSource } from './features/resume/resumeApi';
 import { clearCareerCabinetCache } from './features/cabinet/careerCabinetCache';
 import { SESSION_EXPIRED_TEXT } from './features/onboarding/firstRunSpecialState';
 import { readRememberedCabinetB640, rememberSignedIn } from './features/site/signedInFlag';
-import { forgetInterfaceLanguage, syncInterfaceLanguage } from './features/i18n/interfaceLanguage';
+import { dictionaryDiffersFromAddress } from './features/i18n/addressLanguage';
+import {
+  forgetInterfaceLanguage,
+  rememberedLanguage,
+  syncSessionLanguage,
+} from './features/i18n/interfaceLanguage';
 import { APP_SIGN_IN_PATH } from './features/site/appSignIn';
 
 const EXPIRED_SESSION_NOTICE = SESSION_EXPIRED_TEXT;
@@ -70,7 +77,14 @@ const CabinetB640 = lazy(async () => {
 });
 // B760: устройство, где новый кабинет уже открывался, грузит его код рядом с /auth/me,
 // а не после ответа сессии. Сбой загрузки здесь молчит: lazy выше повторит и покажет ошибку.
-if (readRememberedCabinetB640()) void loadCabinetB640().catch(() => undefined);
+// B874: вместе с кодом встаёт словарь аккаунта, а на публичной странице язык задаёт только
+// адрес. Поэтому вне кабинета (и .app) предзагрузка идёт, когда и аккаунт, и адрес русские.
+const canPreloadCabinet = (pathname: string): boolean =>
+  isTauriEnvironment() ||
+  isAppPath(pathname) ||
+  (rememberedLanguage() === 'ru' && splitAppPath(pathname).code === 'ru');
+if (readRememberedCabinetB640() && canPreloadCabinet(window.location.pathname))
+  void loadCabinetB640().catch(() => undefined);
 const landingPage = preloadablePage(loadLandingPage);
 const LandingPage = landingPage.Page;
 const AuthSiteFrame = lazy(() =>
@@ -129,13 +143,23 @@ const PUBLIC_PAGE_PRELOADS: Readonly<Record<string, () => Promise<void>>> = {
   '/authors/alexey-denisov': authorPage.preload,
 };
 
+const publicPageKey = (path: string): string => (path === '/' ? '/' : path.replace(/\/$/u, ''));
+
+const isPublicPagePath = (path: string): boolean =>
+  publicPageKey(path) in PUBLIC_PAGE_PRELOADS || Boolean(legalSlugFromPath(path));
+
+/** B874: публичную страницу с чужим словарём открывают заново (`addressLanguage.ts`). */
+const needsOwnDictionary = (url: string): boolean =>
+  isPublicPagePath(splitAppPath(url.split(/[?#]/u)[0] ?? '/').path) &&
+  dictionaryDiffersFromAddress(url);
+
 /**
  * B577: loads the public page for `path` before the first mount, so React
  * draws it in one commit instead of an empty root and then the page again.
  * Resolves at once for paths that are not public pages.
  */
 export function preloadPublicPage(path: string): Promise<void> {
-  const page = path === '/' ? '/' : path.replace(/\/$/u, '');
+  const page = publicPageKey(path);
   if (legalSlugFromPath(path)) return legalDocumentPage.preload();
   return PUBLIC_PAGE_PRELOADS[page]?.() ?? Promise.resolve();
 }
@@ -230,11 +254,11 @@ export default function App() {
   const [isResolvingSession, setIsResolvingSession] = useState(true);
   // B874: `/en/login` и родня — те же страницы; язык держит отдельное значение, а маршрутизатор видит русский адрес.
   const [authLanguage, setAuthLanguage] = useState<AuthLanguage>(() =>
-    typeof window === 'undefined' ? 'ru' : splitAuthPath(window.location.pathname).language,
+    typeof window === 'undefined' ? 'ru' : splitAppPath(window.location.pathname).code,
   );
   const [currentPath, setCurrentPath] = useState<string>(() => {
     if (typeof window !== 'undefined') {
-      const path = splitAuthPath(window.location.pathname).path;
+      const path = splitAppPath(window.location.pathname).path;
       if (isTauriEnvironment() && (path === '/' || path === '' || path === '/index.html')) {
         return '/app';
       }
@@ -260,19 +284,29 @@ export default function App() {
       if (typeof window !== 'undefined') {
         // B535: navigating to the page already open (the session check sends an
         // anonymous visitor to `/`) must not throw the reader back to the top.
-        const here = `${splitAuthPath(window.location.pathname).path}${window.location.search}`;
+        const herePath = splitAppPath(window.location.pathname).path;
+        const here = `${herePath}${window.location.search}`;
         if (path === here) return;
         if (isDesktop && path === '/') {
           navigateDesktopHome(setCurrentPath);
           return;
         }
-        if (requiresAnalyticsDocumentNavigation(here, path, isDesktop)) {
-          window.location.assign(path);
+        if (authLanguage !== 'ru' && path === '/') {
+          // Главная на языке страницы — готовая страница сервера, не маршрут приложения.
+          window.location.assign(`/${authLanguage}/`);
           return;
         }
-        if (authLanguage === 'en' && path === '/') {
-          // Английская главная — готовая страница сервера, не маршрут приложения.
-          window.location.assign('/en/');
+        // B919: с инструмента на языке уходим новым документом, чтобы следующая страница не
+        // рисовалась со словарём этого языка на русском адресе.
+        if (authLanguage !== 'ru' && herePath.startsWith('/tools/')) {
+          window.location.assign(siteHref(path));
+          return;
+        }
+        if (
+          (!isDesktop && needsOwnDictionary(path)) ||
+          requiresAnalyticsDocumentNavigation(here, path, isDesktop)
+        ) {
+          window.location.assign(path);
           return;
         }
         window.history.pushState(null, '', localizeAuthTarget(path, authLanguage));
@@ -313,7 +347,7 @@ export default function App() {
         onboardingComplete: false,
       });
       setIsResolvingSession(false);
-      const path = splitAuthPath(window.location.pathname).path;
+      const path = splitAppPath(window.location.pathname).path;
       if (path !== '/login' && path !== '/signup') navigate('/login');
       return;
     }
@@ -325,7 +359,7 @@ export default function App() {
       rememberSignedIn(Boolean(session), session?.role, session?.features?.cabinetB640);
       if (!session) forgetInterfaceLanguage();
       else if (
-        syncInterfaceLanguage(session.interfaceLanguage, leavingEnglishAuth(authLanguage, session))
+        syncSessionLanguage(authLanguage, session, splitAppPath(window.location.pathname).path)
       )
         return;
       if (session?.emailVerified === false) {
@@ -336,7 +370,7 @@ export default function App() {
           onboardingStatusKnown: true,
           onboardingComplete: false,
         });
-        if (splitAuthPath(window.location.pathname).path !== '/verify-email')
+        if (splitAppPath(window.location.pathname).path !== '/verify-email')
           navigate('/verify-email');
         return;
       }
@@ -464,8 +498,13 @@ export default function App() {
 
   useEffect(() => {
     const handlePopState = () => {
-      const split = splitAuthPath(window.location.pathname);
-      setAuthLanguage(split.language);
+      // «Назад» из кабинета на публичную страницу.
+      if (!isTauriEnvironment() && needsOwnDictionary(window.location.pathname)) {
+        window.location.reload();
+        return;
+      }
+      const split = splitAppPath(window.location.pathname);
+      setAuthLanguage(split.code);
       setCurrentPath(split.path);
     };
     window.addEventListener('popstate', handlePopState);
@@ -588,10 +627,7 @@ export default function App() {
   function handleSessionChange(session: AuthUser | null) {
     if (session === null) clearCountryFitScenario();
     if (session === null) forgetInterfaceLanguage();
-    else if (
-      syncInterfaceLanguage(session.interfaceLanguage, leavingEnglishAuth(authLanguage, session))
-    )
-      return;
+    else if (syncSessionLanguage(authLanguage, session, currentPath)) return;
     // A delayed restore must never replace a login/logout completed after it.
     const revision = ++sessionRevision.current;
     const emailVerificationPending = session?.emailVerified === false;
@@ -961,12 +997,6 @@ function WorkspaceLoadingFallback() {
 
 function AuthLoadingFallback() {
   return <div className="auth-page-container" aria-busy="true" />;
-}
-
-/** B874: язык кабинета берётся из аккаунта; с английской страницы входа другой язык уходит сразу в кабинет. */
-function leavingEnglishAuth(language: AuthLanguage, session: AuthUser): string | undefined {
-  if (language !== 'en') return undefined;
-  return session.emailVerified === false ? '/verify-email' : '/app';
 }
 
 export function isAuthPath(path: string): boolean {

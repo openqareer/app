@@ -103,6 +103,28 @@ describe('useHhResumes (B710)', () => {
     expect(resumeStep().snapshot).toEqual(SAVED);
   });
 
+  it('B868: копию с двумя версиями лист выбора не показывает', async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const bad = { id: 'bad', title: 'CTO', url: 'https://hh.ru/resume/bad' };
+    api.getHhResumes.mockResolvedValue(null);
+    desktop.readHhResumes.mockResolvedValue({ kind: 'ready', resumes: [ITEM, bad] });
+    desktop.readHhResumeContent.mockResolvedValue(SAVED.selected);
+    api.saveHhResumes.mockResolvedValue({ ...SAVED, spoiled: ['bad'] });
+    api.getHhResumeReview.mockResolvedValue(null);
+    const state = await mount();
+
+    await act(async () => state().openPicker());
+
+    const picker = state().picker;
+    expect(picker.kind === 'choose' ? picker.resumes : []).toEqual([ITEM]);
+    // Сохраняется весь список hh.ru: сервер не должен забыть про копию.
+    api.chooseHhResumeFor.mockResolvedValue(SAVED);
+    api.saveHhResumes.mockClear();
+    await act(async () => state().choose(ITEM));
+    const [listed] = api.saveHhResumes.mock.calls[0] as [{ id: string }[]];
+    expect(listed.map((item) => item.id)).toEqual(['r1', 'bad']);
+  });
+
   it('B678: открытие листа читает все резюме, сохраняет их и показывает сверку с вакансией', async () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const SECOND = { id: 'r2', title: 'CTO', url: 'https://hh.ru/resume/r2' };
@@ -147,5 +169,41 @@ describe('useHhResumes (B710)', () => {
     expect(api.getHhResumeReview).toHaveBeenCalledWith('cluster-1', true);
     const picker = state().picker;
     expect(picker.kind === 'choose' ? picker.review : undefined).toEqual(review);
+  });
+});
+
+describe('B868: резюме, прочитанное до проверки всех мест', () => {
+  const place = SAVED.selected!.sections!.places[0]!;
+  const open = async (count: number, placesComplete?: boolean) => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const selected = SAVED.selected!;
+    api.getHhResumes.mockResolvedValue({
+      ...SAVED,
+      selected: {
+        ...selected,
+        sections: {
+          ...selected.sections!,
+          places: Array.from({ length: count }, () => place),
+          ...(placesComplete === undefined ? {} : { placesComplete }),
+        },
+      },
+    });
+    desktop.readHhResumeContent.mockResolvedValue(selected);
+    api.saveHhResumes.mockResolvedValue(SAVED);
+    await mount();
+  };
+
+  it('три места без отметки — читается заново один раз', async () => {
+    await open(3);
+    expect(desktop.readHhResumeContent).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['двум местам сворачиваться нечему', 2, undefined],
+    ['прочитано целиком', 3, true],
+    ['раскрыть не вышло: ждёт обычного срока', 3, false],
+  ])('не перечитывается: %s', async (_name, count, complete) => {
+    await open(count, complete);
+    expect(desktop.readHhResumeContent).not.toHaveBeenCalled();
   });
 });

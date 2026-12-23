@@ -1,3 +1,4 @@
+import { VACANCY_MATCH_ROW_TABLE } from '../vacancies/matchRowSchema';
 export const MIGRATION_1 = `
 CREATE TABLE IF NOT EXISTS schema_migrations (
   version INTEGER PRIMARY KEY,
@@ -723,8 +724,7 @@ export const VACANCY_CLUSTER_INPUT_TABLE = `
 CREATE TABLE IF NOT EXISTS vacancy_cluster_input (
   id TEXT PRIMARY KEY,
   cluster_json TEXT NOT NULL
-) STRICT;
-`;
+) STRICT;${VACANCY_MATCH_ROW_TABLE}`;
 
 export const VACANCY_CLUSTERS_TABLE = `
 CREATE TABLE IF NOT EXISTS vacancy_clusters (

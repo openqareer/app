@@ -227,6 +227,7 @@ export const HOW_TO_PASS_INTERVIEW: Guide = {
   ],
   sources: [],
   related: [
+    '/blog/reply-to-a-rejection',
     '/blog/interview-questions-and-answers',
     '/blog/questions-to-ask-an-employer',
     '/blog/reason-for-leaving-a-job',

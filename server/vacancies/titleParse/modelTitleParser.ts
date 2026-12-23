@@ -1,3 +1,4 @@
+import { rewriteSemanticAll } from './semanticRewrite';
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
 import { ROLE_TAXONOMY, TAXONOMY_VERSION, type FunctionCode } from '../../../shared/roleTaxonomy';
@@ -157,6 +158,8 @@ interface PassTally {
   failedCall: boolean;
 }
 
+const SEED_EVERY_MS = 5 * 60_000;
+
 export class TitleModelStep {
   private readonly dailyCalls: number;
   private readonly maxBatches: number;
@@ -172,6 +175,11 @@ export class TitleModelStep {
    * неполная пачка ждёт ещё `maxWaitMs`; название при этом не теряется — оно в очереди в SQLite.
    */
   private partialSince: number | null = null;
+  /** B901: когда очередь пополнялась в последний раз и хватило ли для этого всей порции. */
+  private seededAt = Number.NEGATIVE_INFINITY;
+  private seedFilled = false;
+  /** Прочитанная порция: очередь меняют только пополнение и отправка, между ними её не перечитывают. */
+  private batchRead: TitleModelInput[] | null = null;
 
   constructor(
     private readonly database: DatabaseSync,
@@ -200,14 +208,17 @@ export class TitleModelStep {
       failedCall: false,
     };
     if (startedAt < this.pausedUntil) return this.report(tally, startedAt, 0);
-    this.seedQueue(500);
+    if (this.seedDue(startedAt)) {
+      this.seedQueue(500, startedAt);
+      this.batchRead = null;
+    }
     const daily = this.dailyState();
     while (
       tally.batches < this.maxBatches &&
       daily.calls + tally.batches < this.dailyCalls &&
       this.callsRun < this.maxCallsPerRun
     ) {
-      const items = this.nextBatch();
+      const items = (this.batchRead ??= this.nextBatch());
       if (!this.shouldSend(items, tally)) break;
       await this.sendBatch(items, tally);
       if (tally.failedCall) break;
@@ -232,6 +243,7 @@ export class TitleModelStep {
 
   private async sendBatch(items: readonly TitleModelInput[], tally: PassTally): Promise<void> {
     const partial = items.length < MAX_BATCH;
+    this.batchRead = null;
     const outcome = await this.tryParse(items);
     tally.batches += 1;
     tally.titles += items.length;
@@ -262,7 +274,15 @@ export class TitleModelStep {
     };
   }
 
-  private seedQueue(limit: number): void {
+  /**
+   * B901: на проде за час 109 запусков по ~1 с чтения, и в 100 % из них 0 пачек: один и тот же отбор
+   * по очереди шёл каждые 30 с. Пополнение — раз в пять минут, если прошлое не набрало полную порцию.
+   */
+  private seedDue(now: number): boolean {
+    return this.seedFilled || now - this.seededAt >= SEED_EVERY_MS;
+  }
+
+  private seedQueue(limit: number, now: number): void {
     const rows = this.database
       .prepare(
         `SELECT p.title_key, p.sample_title FROM title_parse p INDEXED BY title_parse_queue
@@ -279,6 +299,8 @@ export class TitleModelStep {
     );
     for (const row of rows)
       insert.run(row.title_key, uncertain(rulesParse(row.sample_title)) ? 1 : 0);
+    this.seededAt = now;
+    this.seedFilled = rows.length >= limit;
   }
 
   private nextBatch(): TitleModelInput[] {
@@ -370,20 +392,10 @@ export class TitleModelStep {
 
   /** Вакансии названия переписываются сразу: иначе они выпадают из подбора до следующего прохода разметки. */
   private rewriteSemantic(result: TitleModelResult): void {
-    const rows = this.database
-      .prepare(
-        'SELECT DISTINCT id, published_ms, is_remote FROM vacancy_semantic WHERE title_key = ?',
-      )
-      .all(result.titleKey) as { id: string; published_ms: number; is_remote: number }[];
-    this.database.prepare('DELETE FROM vacancy_semantic WHERE title_key = ?').run(result.titleKey);
-    const insert = this.database.prepare(
-      `INSERT OR IGNORE INTO vacancy_semantic (id, function_code, level_rank, title_key, published_ms, is_remote)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-    );
-    const pairs = rows.flatMap((row) => result.functions.map((code) => ({ row, code })));
-    for (const { row, code } of pairs) {
-      insert.run(row.id, code, result.levelRank, result.titleKey, row.published_ms, row.is_remote);
-    }
+    rewriteSemanticAll(this.database, result.titleKey, {
+      functions: result.functions,
+      levelRank: result.levelRank,
+    });
   }
 
   private dailyState(): { day: string; calls: number } {

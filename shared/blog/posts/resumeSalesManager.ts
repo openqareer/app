@@ -225,6 +225,7 @@ export const RESUME_SALES_MANAGER: Guide = {
   ],
   sources: [],
   related: [
+    '/blog/resume-manager',
     '/blog/resume-no-experience',
     '/blog/resume-for-ats',
     '/blog/resume-template',

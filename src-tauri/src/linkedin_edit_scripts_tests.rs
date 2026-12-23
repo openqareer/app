@@ -106,19 +106,19 @@ fn stops_on_sign_in_security_check_and_other_pages() {
 }
 
 #[test]
-fn takes_the_form_address_from_the_captured_profile_link() {
-    let link = r#"<a componentkey="ivan_about_edit" aria-label="Edit about" href="/in/ivan/edit/forms/summary/new/"></a>"#;
-    let Some(out) = answers(
-        link,
-        "https://www.linkedin.com/in/ivan/",
-        &[edit_link_script()],
-    ) else {
+fn reads_the_own_profile_address_after_the_me_redirect() {
+    let script = [own_profile_script()];
+    let Some(out) = answers("<main></main>", "https://www.linkedin.com/in/me/", &script) else {
         return;
     };
-    assert_eq!(
-        out["results"][0]["value"],
-        "https://www.linkedin.com/in/ivan/edit/forms/summary/new/"
-    );
+    assert_eq!(codes(&out), ["waiting"]);
+    let out = answers(
+        "<main></main>",
+        "https://www.linkedin.com/in/ivan/",
+        &script,
+    )
+    .unwrap();
+    assert_eq!(out["results"][0]["value"], "ivan");
 }
 
 #[test]
@@ -129,4 +129,75 @@ fn does_not_replace_a_text_the_import_does_not_know() {
     };
     assert_eq!(codes(&out), ["changed_since_import"]);
     assert_eq!(out["typed"].as_array().map(Vec::len), Some(0));
+}
+
+/// The «О себе» form as captured 22.12.2026, its texts replaced: LinkedIn's
+/// editor is a ProseMirror block with one paragraph per line, no textarea.
+fn editor(paragraphs: &str, editable: bool) -> String {
+    format!(
+        r#"<dialog data-testid="dialog" open><button aria-label="Dismiss" id="dismiss"></button>
+<h2>Edit about</h2><div data-testid="ui-core-tiptap-text-editor-wrapper">
+<div contenteditable="{editable}" role="textbox" aria-label="About" class="tiptap ProseMirror" id="field">{paragraphs}</div></div>
+<div role="button" tabindex="0">Get writing suggestions</div><p>1,872/2,600</p>
+<button type="button" id="save"><span>Save</span></button></dialog>"#
+    )
+}
+
+/// Tiptap hangs its editor on the node; `setContent` redraws the paragraphs.
+const TIPTAP: &str = r#"var f=document.getElementById('field');if(f)f.editor={commands:{setContent:function(d){
+f.innerHTML='';d.content.forEach(function(p){var el=document.createElement('p');
+el.textContent=(p.content||[]).map(function(t){return t.text;}).join('');f.appendChild(el);});}}};"#;
+
+const PARAGRAPHS: &str = r#"<p>Первая строка</p><p><br class="ProseMirror-trailingBreak"></p><p>• Третья<br>четвёртая</p>"#;
+const AS_TEXT: &str = "Первая строка\n\n• Третья\nчетвёртая";
+
+#[test]
+fn reads_and_replaces_the_text_of_linkedins_editor() {
+    let next = format!("{AS_TEXT}\nИтог.");
+    let Some(out) = run_on(
+        &editor(PARAGRAPHS, true),
+        FORM,
+        TIPTAP,
+        &[
+            read_script(),
+            fill_script(AS_TEXT, &next),
+            read_script(),
+            save_script(&next),
+            saved_script(),
+        ],
+    ) else {
+        return;
+    };
+    assert_eq!(
+        codes(&out),
+        ["read", "field_set", "read", "save_clicked", "waiting"]
+    );
+    assert_eq!(out["results"][0]["value"], AS_TEXT);
+    assert_eq!(out["results"][2]["value"], next);
+    assert_eq!(clicks(&out), ["save"]);
+}
+
+#[test]
+fn waits_while_the_editor_is_not_editable_yet_and_refuses_unknown_blocks() {
+    let Some(out) = run_on(
+        &editor(PARAGRAPHS, false),
+        FORM,
+        TIPTAP,
+        &[read_script(), fill_script(AS_TEXT, "Новый")],
+    ) else {
+        return;
+    };
+    assert_eq!(codes(&out), ["read", "waiting"]);
+    let list = editor("<ul><li>пункт</li></ul>", true);
+    let out = run_on(&list, FORM, TIPTAP, &[read_script()]).unwrap();
+    assert_eq!(codes(&out), ["layout_unknown"]);
+    // The paragraphs alone, without tiptap's editor, are never typed into.
+    let out = run_on(
+        &editor(PARAGRAPHS, true),
+        FORM,
+        "",
+        &[fill_script(AS_TEXT, "Новый")],
+    )
+    .unwrap();
+    assert_eq!(codes(&out), ["layout_unknown"]);
 }

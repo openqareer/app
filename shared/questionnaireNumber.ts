@@ -1,3 +1,4 @@
+import { interfaceLocale, t } from './i18n/t';
 /** B787: границы числового поля формы работодателя, как их называет сама форма. */
 export interface NumberLimits {
   readonly min: number | null;
@@ -50,13 +51,18 @@ export function isBadNumber(question: NumericQuestion, text: string): boolean {
   return Boolean(question.numeric && text.trim()) && acceptedNumber(text, question.limits) === null;
 }
 
-const show = (value: number): string => new Intl.NumberFormat('ru-RU').format(value);
+const show = (value: number): string => new Intl.NumberFormat(interfaceLocale()).format(value);
 
 /** «Число от 0 до 50 000 $, шаг 500». */
 export function numberRule({ limits }: NumericQuestion): string {
   const { min = null, max = null, step = null, unit = null } = limits ?? {};
-  const from = min === null ? '' : ` от ${show(min)}`;
-  const to = max === null ? '' : ` до ${show(max)}`;
-  const every = step !== null && step !== 1 ? `, шаг ${show(step)}` : '';
-  return `Число${from}${to}${unit ? ` ${unit}` : ''}${every}`;
+  const range = [
+    t('Число'),
+    min === null ? '' : t('от {value}', { value: show(min) }),
+    max === null ? '' : t('до {value}', { value: show(max) }),
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const every = step !== null && step !== 1 ? `, ${t('шаг {value}', { value: show(step) })}` : '';
+  return `${range}${unit ? ` ${unit}` : ''}${every}`;
 }

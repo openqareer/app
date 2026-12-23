@@ -255,6 +255,7 @@ export const ABOUT_ME_IN_A_RESUME: Guide = {
   ],
   sources: [],
   related: [
+    '/blog/work-experience-in-a-resume',
     '/guides/how-to-write-a-resume',
     '/blog/resume-template',
     '/blog/create-a-resume-online',

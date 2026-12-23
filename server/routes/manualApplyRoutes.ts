@@ -132,27 +132,36 @@ async function prepareQuestions(
   candidateId: string,
   item: StoredManualApply,
 ): Promise<void> {
-  const { vacancyId } = item;
   // Анкету hh.ru присылает приложение; прочитанную раньше не трогаем. У письма и Telegram
   // формы нет — спрашивать нечего.
   const noForm = item.host === 'hh.ru' || item.reason === 'email' || item.reason === 'telegram';
-  if (deps.forms.get(candidateId, vacancyId) || noForm) return;
+  if (!noForm) await prepareFormAnswers(deps, deps.forms, candidateId, item);
+}
+
+/** Вопросы формы и известные ответы; прочитанную раньше анкету не трогает. Нужны и автоотклику (B922). */
+export async function prepareFormAnswers(
+  deps: RouteDeps,
+  forms: SqliteQuestionnaireRepository,
+  candidateId: string,
+  { vacancyId, url }: { readonly vacancyId: string; readonly url: string },
+): Promise<void> {
+  if (forms.get(candidateId, vacancyId)) return;
   const source = await poolReader(deps)(vacancyId);
   const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId);
   const skills = cluster?.skills ?? [];
   const questions =
     source?.questions ??
     standardQuestions({ vacancyId, skills, location: cluster?.canonicalLocation });
-  if (deps.forms.get(candidateId, vacancyId)) return;
-  deps.forms.saveQuestions(candidateId, vacancyId, {
+  if (forms.get(candidateId, vacancyId)) return;
+  forms.saveQuestions(candidateId, vacancyId, {
     questions,
-    formUrl: manualApplyUrl(item.url),
+    formUrl: manualApplyUrl(url),
     readAt: new Date().toISOString(),
   });
   const places = profileWorkplaces(deps.candidateStore.getSnapshot(candidateId));
-  const previous = deps.forms.exportAll(candidateId).flatMap((form) => form.answers);
+  const previous = forms.exportAll(candidateId).flatMap((form) => form.answers);
   const answers = knownAnswers(questions, previous, skillYearAnswers(skills, places, new Date()));
-  if (answers.length > 0) deps.forms.saveAnswers(candidateId, vacancyId, answers);
+  if (answers.length > 0) forms.saveAnswers(candidateId, vacancyId, answers);
 }
 
 /** Резюме под вакансию заранее; не собралось — письмо и ответы всё равно готовятся. */
@@ -493,6 +502,24 @@ const skip: Handler = async (deps, request, reply) => {
   return { data: { applicationId: item.applicationId }, meta: { requestId: request.id } };
 };
 
+/**
+ * B868: окно LinkedIn в приложении показало, что вакансия не принимает отклики. Сервер сам
+ * эту страницу не читает, поэтому верит приложению только про отклик самого кандидата.
+ */
+const markClosed: Handler = async (deps, request, reply) => {
+  const who = await signed(deps, request, reply);
+  if (!who) return reply;
+  const item = openItem(deps, request, who.candidateId);
+  if (!item || !isLinkedinPosting(item.url)) return notFound(request, reply);
+  deps.candidateStore.archiveClosedVacancy(who.candidateId, item.applicationId);
+  deps.queue.close(who.candidateId, item.vacancyId, 'skipped', new Date().toISOString());
+  return { data: { applicationId: item.applicationId }, meta: { requestId: request.id } };
+};
+
+function isLinkedinPosting(url: string): boolean {
+  return /^https:\/\/([a-z0-9-]+\.)?linkedin\.com\/jobs\//iu.test(url);
+}
+
 export function registerManualApplyRoutes(
   app: FastifyInstance,
   deps: ResumeEditDeps,
@@ -519,6 +546,7 @@ export function registerManualApplyRoutes(
   app.get(`${BASE}/:id`, withDeps(bound, readItem));
   app.post(`${BASE}/:id/sent`, write, withDeps(bound, markSent));
   app.post(`${BASE}/:id/skip`, write, withDeps(bound, skip));
+  app.post(`${BASE}/:id/closed`, write, withDeps(bound, markClosed));
   app.addHook('onClose', async () => {
     await Promise.allSettled(bound.inFlight.values());
     bound.hh.close();

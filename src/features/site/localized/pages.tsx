@@ -6,13 +6,7 @@ import React from 'react';
 import { authHrefFor } from '../../../../shared/authLanguagePath';
 import { localizedPath } from '../../../../shared/siteLanguages';
 import { formatTariffPrice, TARIFF_PRICES } from '../../../../shared/tariffPrices';
-import {
-  LOCALIZED_ARTICLES,
-  localizedArticlePath,
-  type TranslatedLanguageCode,
-} from '../../../../shared/guides/localized';
-import { AppleLogo, WindowsLogo } from '@phosphor-icons/react';
-import { DESKTOP_DOWNLOAD_PATH, WINDOWS_DOWNLOAD_PATH } from '../DesktopDownload';
+import type { TranslatedLanguageCode } from '../../../../shared/guides/localized';
 import { TARIFF_NAMES, type TariffTierId } from '../../tariffs/tariffsData';
 import type { Card, Question, SiteContent } from './types';
 
@@ -150,69 +144,6 @@ function HomeOffer({ code, content }: PageProps) {
   );
 }
 
-const HOME_BLOG_POSTS = 3;
-
-function HomeDownload({ content }: PageProps) {
-  const home = content.home;
-  return (
-    <section className="scr sh0" id="download" aria-labelledby="download-heading">
-      <div className="wrap">
-        <div className="dl">
-          <div>
-            <span className="label">{home.downloadKicker}</span>
-            <h2 id="download-heading">{home.downloadHeading}</h2>
-            <p>{home.downloadText}</p>
-          </div>
-          <div className="bt">
-            <a className="macbadge" href={WINDOWS_DOWNLOAD_PATH} download>
-              <WindowsLogo className="apl" weight="fill" aria-hidden="true" />
-              <span>
-                <small>{home.downloadLead}</small>Windows
-              </span>
-            </a>
-            <a className="macbadge" href={DESKTOP_DOWNLOAD_PATH} download>
-              <AppleLogo className="apl" weight="fill" aria-hidden="true" />
-              <span>
-                <small>{home.downloadLead}</small>Mac
-              </span>
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function HomeBlog({ code, content }: PageProps) {
-  const home = content.home;
-  const posts = LOCALIZED_ARTICLES.filter(
-    (article) => article.language === code && article.kind === 'blog',
-  )
-    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
-    .slice(0, HOME_BLOG_POSTS);
-  if (posts.length === 0) return null;
-  return (
-    <section className="scr sh0 blog" id="blog" aria-labelledby="blog-heading">
-      <div className="wrap">
-        <div className="sh">
-          <div>
-            <span className="label">{home.blogKicker}</span>
-            <h2 id="blog-heading">{home.blogHeading}</h2>
-          </div>
-        </div>
-        <div className="b3">
-          {posts.map((post) => (
-            <a href={localizedArticlePath(post)} key={post.slug}>
-              <b>{post.h1}</b>
-              <p>{post.description}</p>
-            </a>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function HomeEnd({ code, content }: PageProps) {
   const home = content.home;
   return (
@@ -234,23 +165,34 @@ function HomeEnd({ code, content }: PageProps) {
   );
 }
 
-export function HomeBody(props: PageProps) {
-  const home = props.content.home;
+/** Тот же первый экран, что у русской главной: текст и справа лента (B926). */
+function HomeHero({ code, content }: PageProps) {
+  const home = content.home;
   return (
-    <>
-      <div className="pg">
-        <Hero kicker={home.kicker} heading={home.heading} lead={home.lead}>
-          <p>
-            <a className="pg-btn is-primary" href={authHrefFor('/signup', props.code)}>
+    <section className="scr hero" aria-labelledby="hero-heading">
+      <div className="wrap">
+        <div>
+          <span className="label">{home.kicker}</span>
+          <h1 id="hero-heading">{home.heading}</h1>
+          <p className="lead">{home.lead}</p>
+          <div className="cta">
+            <a className="btn primary lg" href={authHrefFor('/signup', code)}>
               {home.primary}
             </a>
-          </p>
-        </Hero>
+          </div>
+        </div>
+        <div data-oq-feed="" />
       </div>
+    </section>
+  );
+}
+
+export function HomeBody(props: PageProps) {
+  return (
+    <>
+      <HomeHero {...props} />
       <HomeHow {...props} />
       <HomeOffer {...props} />
-      <HomeDownload {...props} />
-      <HomeBlog {...props} />
       <HomeEnd {...props} />
     </>
   );

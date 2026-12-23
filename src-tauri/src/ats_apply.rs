@@ -369,6 +369,16 @@ impl Steady {
     }
 }
 
+/// The wait ran out on a page still on its way: nothing is known of its form
+/// yet. A window that got no answer at all still shows an empty page of no host.
+fn not_loaded(form: &Value) -> bool {
+    match form["state"].as_str() {
+        None => true,
+        Some("form_missing") => form["loaded"] != true || form["host"] == "",
+        Some(_) => false,
+    }
+}
+
 async fn read_page(app: &AppHandle, target: &AtsTarget) -> Result<FormReport, String> {
     let steady = Steady::default();
     let opened = tokio::time::Instant::now();
@@ -376,6 +386,10 @@ async fn read_page(app: &AppHandle, target: &AtsTarget) -> Result<FormReport, St
         steady.settled(value, opened.elapsed())
     })
     .await?;
+    if not_loaded(&form) {
+        note(app, "read", &format!("{}_page_not_loaded", target.adapter));
+        return Err("page_not_loaded".to_string());
+    }
     if let Some(run) = app
         .state::<AtsFormState>()
         .run
@@ -855,6 +869,18 @@ mod steady_tests {
         assert!(steady.settled(&form(18, true), Duration::ZERO));
         let empty = Steady::default();
         assert!((0..9).all(|_| !empty.settled(&form(0, true), LOAD_WAIT)));
+    }
+
+    #[test]
+    fn a_page_that_did_not_load_is_not_a_page_without_a_form() {
+        let page = |state: &str, host: &str, loaded: bool| json!({ "state": state, "host": host, "loaded": loaded });
+        let board = "job-boards.greenhouse.io";
+        assert!(not_loaded(&page("form_missing", board, false)));
+        assert!(not_loaded(&page("form_missing", "", true)));
+        assert!(not_loaded(&Value::Null));
+        assert!(!not_loaded(&page("form_missing", board, true)));
+        assert!(!not_loaded(&page("ready", board, false)));
+        assert!(!not_loaded(&page("account_required", board, false)));
     }
 
     #[test]

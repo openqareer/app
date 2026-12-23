@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { createHash, randomUUID } from 'node:crypto';
 import type { CandidateIdentity } from '../data/candidateStore';
 import {
@@ -46,6 +47,7 @@ import { registerCandidateDocumentRoutes } from './candidateDocumentRoutes';
 import { registerCandidateResumeVersionRoutes } from './candidateResumeVersionRoutes';
 import { rebuildCampaignRoles } from '../vacancies/rebuildCampaignRoles';
 import { resumeStructurerForRequest } from './resumeLlmAccess';
+import { partialReadRefusal } from './partialResumeRead';
 import { readForImport, readResume } from './resumeImportReading';
 import { parseResumeContent } from '../../src/features/workspace/resumeParser';
 import { containsPdn, redactPdn } from '../../shared/pdnRedaction';
@@ -363,7 +365,7 @@ const handleChangeMemory: Handler = async (deps, request, reply) => {
   const change = memoryChangeSchema.parse(request.body);
   const memory = candidateStore.changeMemory(candidate.id, memoryId, change);
   if (!memory && change.action !== 'delete') {
-    return sendError(reply, request, 404, 'memory_not_found', 'Элемент памяти не найден.', false);
+    return sendError(reply, request, 404, 'memory_not_found', t('Элемент памяти не найден.'), false);
   }
   return {
     data: { memory, deleted: change.action === 'delete' },
@@ -390,7 +392,7 @@ const handleReviewMemories: Handler = async (deps, request, reply) => {
       request,
       404,
       'memory_not_found',
-      'Один из фактов не найден — обновите страницу и повторите.',
+      t('Один из фактов не найден — обновите страницу и повторите.'),
       false,
     );
   }
@@ -464,7 +466,7 @@ function importRefusal(
   return {
     code: 'resume_without_facts',
     message:
-      'В документе не нашлось ни одного факта для профиля. Проверьте файл или добавьте опыт вручную.',
+      t('В документе не нашлось ни одного факта для профиля. Проверьте файл или добавьте опыт вручную.'),
   };
 }
 
@@ -481,6 +483,8 @@ async function importResumeIntoDossier(
     : 'profile';
   const early = nativeImportShortcut(candidateStore, candidate.id, body, mode);
   if (early) return { data: early.data, meta: { requestId: request.id, ...early.meta } };
+  const partial = partialReadRefusal(candidateStore, candidate.id, body.partialRead);
+  if (partial) return sendError(reply, request, 422, partial.code, partial.message, false);
   const { read, refineWith, lateAnswer } = await readForImport(deps, body, request.log);
   const plan = planResumeImport(read.resume, { idPrefix: newImportMemoryIdPrefix(randomUUID()) });
   const refusal = importRefusal(body, plan.evidence.length, read.resume);
@@ -739,7 +743,7 @@ const handlePutResume: Handler = async (deps, request, reply) => {
       request,
       409,
       'resume_client_outdated',
-      'Обновите приложение, чтобы сохранить резюме.',
+      t('Обновите приложение, чтобы сохранить резюме.'),
       false,
     );
   }

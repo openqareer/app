@@ -179,6 +179,11 @@ interface ResumeBodyProps {
   readonly canWrite: boolean;
 }
 
+/** B868: копию с двумя версиями одного места выбрать нельзя. */
+function offeredResumes(snapshot: NonNullable<HhResumesState['snapshot']>) {
+  return snapshot.resumes.filter((item) => !snapshot.spoiled?.includes(item.id));
+}
+
 function ResumeBody({
   resumes,
   edits: { edits, loading, failed, closed, retry },
@@ -202,7 +207,7 @@ function ResumeBody({
       </div>
       {resumes.snapshot && !running ? (
         <HhResumeSelect
-          resumes={resumes.snapshot.resumes}
+          resumes={offeredResumes(resumes.snapshot)}
           selectedId={selected?.id ?? null}
           reading={resumes.loading}
           onPick={resumes.pick}
@@ -257,6 +262,8 @@ function StepActions({ resumes, copy, offer, unfinished, confirmed, onConfirm }:
   }
   const running = copy.state.kind === 'running';
   const failed = copy.state.kind === 'failed' ? copy.state : null;
+  // Копия не довелась до конца, а выбрано исходное резюме: им откликнуться можно.
+  const fallback = failed !== null && resumes.snapshot?.copy?.copyId !== selected?.id;
   const create = (offer || unfinished || failed !== null) && failed?.retry !== false;
   const make = create ? (
     <Button
@@ -272,7 +279,7 @@ function StepActions({ resumes, copy, offer, unfinished, confirmed, onConfirm }:
     <>
       {/* v2: в узкой колонке «Создать» стоит своим рядом над одобрением. */}
       {make && wide ? <div className="actions">{make}</div> : make}
-      {unfinished ? null : (
+      {unfinished && !fallback ? null : (
         <Button
           variant={create ? 'quiet' : 'primary'}
           icon="check"

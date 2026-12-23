@@ -1,13 +1,14 @@
 import React from 'react';
+import { GLOBE_ICON_HREF, languageButtonCode } from '../../../shared/publicSiteChrome';
 import {
   openSiteLanguages,
   splitSitePath,
   switchTarget,
   type SiteLanguage,
 } from '../../../shared/siteLanguages';
-import { useSitePath, useSiteLanguageList } from './siteLanguageContext';
+import { SiteLanguageStaticContext, useSitePath, useSiteLanguageList } from './siteLanguageContext';
 import { useLanguageStyles } from './useLanguageStyles';
-import { rememberSiteLanguage } from './siteLanguageCookie';
+import { rememberChosenLanguage } from './siteLanguageCookie';
 
 /** Список ссылок: выбранный язык отмечен `aria-current` и знаком, не только цветом. */
 function LanguageLinks({
@@ -26,7 +27,7 @@ function LanguageLinks({
           href={switchTarget(path, language.code, languages)}
           lang={language.htmlLang}
           aria-current={language.code === current ? 'true' : undefined}
-          onClick={() => rememberSiteLanguage(language.htmlLang)}
+          onClick={() => rememberChosenLanguage(language.htmlLang)}
         >
           {language.name}
         </a>
@@ -57,35 +58,37 @@ function useCloseOutside(details: React.RefObject<HTMLDetailsElement | null>) {
 }
 
 /**
- * B874: выпадающий список в шапке и тот же список внутри меню телефона. Ссылки
- * рисуются при раскрытии: у страниц-инструментов бюджет на размер документа, а
- * поисковику пары языков называет `hreflang`.
+ * B874: кнопка языка в шапке на любой ширине: с названием языка, на телефоне — с кодом. Ссылки
+ * рисуются при раскрытии: у страниц-инструментов бюджет на размер документа, а поисковику пары
+ * языков называет `hreflang`. На странице без приложения ссылки стоят в документе сразу, а выбор и
+ * Escape берёт на себя `oq-lang-3.js`.
  */
-export function SiteLanguageSwitcher({ where }: { readonly where: 'bar' | 'menu' }) {
+export function SiteLanguageSwitcher() {
   const path = useSitePath();
   const languages = useSiteLanguageList();
   const details = React.useRef<HTMLDetailsElement>(null);
+  const isStatic = React.useContext(SiteLanguageStaticContext);
   useCloseOutside(details);
   const [expanded, setExpanded] = React.useState(false);
   useLanguageStyles(openSiteLanguages(languages).length > 1);
   if (openSiteLanguages(languages).length < 2) return null;
   const current = languages.find((language) => language.code === splitSitePath(path).code)!;
-  if (where === 'menu') {
-    return (
-      <div className="ps-lang is-menu" role="group" aria-label={current.switcherLabel}>
-        <span className="ps-lang-label">{current.switcherLabel}</span>
-        <LanguageLinks path={path} languages={languages} />
-      </div>
-    );
-  }
   return (
     <details
       className="ps-lang is-bar"
       ref={details}
       onToggle={(event) => setExpanded(event.currentTarget.open)}
     >
-      <summary aria-label={`${current.switcherLabel}: ${current.name}`}>{current.name}</summary>
-      {expanded ? (
+      <summary aria-label={`${current.switcherLabel}: ${current.name}`}>
+        <svg width="18" height="18" aria-hidden="true">
+          <use href={GLOBE_ICON_HREF} />
+        </svg>
+        <span className="ps-lang-name">{current.name}</span>
+        <span className="ps-lang-code" hidden>
+          {languageButtonCode(current)}
+        </span>
+      </summary>
+      {expanded || isStatic ? (
         <div className="ps-lang-list">
           <LanguageLinks path={path} languages={languages} />
         </div>

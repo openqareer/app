@@ -5,13 +5,13 @@ import { createPoolRepack, type PoolRepackMode } from './poolRepack';
 
 const BETWEEN_STEPS_MS = 1_000;
 const AFTER_FAILURE_MS = 10 * 60_000;
-const FIRST_STEP_MS = 10 * 60_000;
+const FIRST_STEP_MS = 3 * 60_000;
 /**
  * Пережатие освобождает места больше, чем занимает пакет, но WAL растёт с записью:
  * при тесном диске или раздутом WAL оно ждёт, а не пишет.
  */
 export const REPACK_MIN_FREE_MB = 3_000;
-export const REPACK_MAX_WAL_MB = 600;
+export const REPACK_MAX_WAL_MB = 900;
 /** Раз в столько окон ход виден в журнале. */
 const REPORT_EVERY_STEPS = 500;
 

@@ -116,6 +116,38 @@ describe('первое готовое письмо вакансии', () => {
     expect(calls()).toBe(2);
   });
 
+  it('B891: основную вакансию склейки сняли — письмо по заменившей открывается без пересборки', async () => {
+    const { open, calls, multiSourceEngine } = await stand();
+    const standIn = {
+      id: 'src-test:2',
+      fingerprint: 'f',
+      title: cluster.canonicalTitle,
+      company: cluster.canonicalCompany,
+      description: 'Полный текст вакансии, которую работодатель всё ещё показывает.',
+      requiredSkills: [],
+      url: 'https://example.com/vacancies/2',
+      publishedAt: '2026-09-17T00:00:00.000Z',
+      status: 'active',
+      provenance: {
+        sourceType: 'json_api',
+        sourceId: 'src-test',
+        sourceUrl: 'https://example.com/vacancies/2',
+        observedAt: '2026-09-17T00:00:00.000Z',
+      },
+    };
+    const engine = multiSourceEngine as unknown as {
+      clusters: VacancyCluster[];
+      pool: { replaceSourceSlice(sourceId: string, vacancies: unknown[]): void };
+    };
+    engine.pool.replaceSourceSlice('src-test', [standIn]);
+    engine.clusters = [{ ...cluster, textRecordId: standIn.id }];
+
+    await open();
+    await open();
+
+    expect(calls()).toBe(1);
+  });
+
   it('неподтверждённая догадка консультанта письмо не трогает', async () => {
     const { open, calls, candidates, candidateId } = await stand();
     const first = await open();
@@ -155,12 +187,12 @@ describe('первое готовое письмо вакансии', () => {
   });
 
   it('резюме убрали — письмо «резюме приложено» не отдаётся', async () => {
-    const { open, calls, candidates, candidateId } = await stand(false, true);
-    await open();
+    const { open, candidates, candidateId } = await stand(false, true);
+    const first = await open();
     candidates.saveResumeDraft(candidateId, EMPTY_RESUME_DRAFT, []);
-    await open();
+    const second = await open();
 
-    expect(calls()).toBe(2);
+    expect(second.emailPitch.body).not.toBe(first.emailPitch.body);
   });
 
   it('факт письма перестал быть верным — письмо пишется заново', async () => {

@@ -20,6 +20,12 @@ import { FIND_JOB_AFTER_40 } from './posts/findJobAfter40';
 import { FIND_JOB_FAST } from './posts/findJobFast';
 import { FIND_JOB_NO_EXPERIENCE } from './posts/findJobNoExperience';
 import { FIND_REMOTE_JOB } from './posts/findRemoteJob';
+import { COUNTEROFFER } from './posts/counteroffer';
+import { UNUSED_VACATION_PAY } from './posts/unusedVacationPay';
+import { ELECTRONIC_EMPLOYMENT_RECORD } from './posts/electronicEmploymentRecord';
+import { JOB_BURNOUT } from './posts/jobBurnout';
+import { SECOND_JOB } from './posts/secondJob';
+import { REGISTER_AS_UNEMPLOYED } from './posts/registerAsUnemployed';
 import { HOW_MANY_APPLICATIONS } from './posts/howManyApplications';
 import { HOW_TO_PASS_INTERVIEW } from './posts/howToPassInterview';
 import { HR_INTERVIEW_QUESTIONS } from './posts/hrInterviewQuestions';
@@ -40,13 +46,37 @@ import { RESUME_NO_EXPERIENCE } from './posts/resumeNoExperience';
 import { RESUME_ON_HH } from './posts/resumeOnHh';
 import { RESUME_SALES_MANAGER } from './posts/resumeSalesManager';
 import { SALARY_EXPECTATIONS } from './posts/salaryExpectations';
+import { EMPLOYMENT_OR_CIVIL_CONTRACT } from './posts/employmentOrCivilContract';
+import { UNOFFICIAL_SALARY } from './posts/unofficialSalary';
+import { DISMISSAL_DURING_PROBATION } from './posts/dismissalDuringProbation';
+import { RETURN_TO_WORK_AFTER_PARENTAL_LEAVE } from './posts/returnToWorkAfterParentalLeave';
+import { RESUME_ENGINEER } from './posts/resumeEngineer';
+import { ASK_FOR_A_RAISE } from './posts/askForARaise';
 import { SHORT_COVER_LETTER } from './posts/shortCoverLetter';
 import { STRENGTHS_AND_WEAKNESSES } from './posts/strengthsAndWeaknesses';
 import { TELL_ABOUT_YOURSELF } from './posts/tellAboutYourself';
+import { WORK_EXPERIENCE_IN_A_RESUME } from './posts/workExperienceInResume';
+import { RESUME_MANAGER } from './posts/resumeManager';
+import { CAREER_CONSULTANT } from './posts/careerConsultant';
+import { RECRUITMENT_AGENCIES } from './posts/recruitmentAgencies';
+import { JOB_SCAMS } from './posts/jobScams';
+import { TAKE_HOME_PAY } from './posts/takeHomePay';
 import { ABOUT_ME_IN_A_RESUME } from './posts/aboutMeInResume';
 import { WHICH_COUNTRY_TO_MOVE_TO } from './posts/whichCountryToMoveTo';
+import { AI_FOR_JOB_SEARCH } from './posts/aiForJobSearch';
+import { REPLY_TO_A_REJECTION } from './posts/replyToARejection';
+import { INTERVIEW_IN_ENGLISH } from './posts/interviewInEnglish';
+import { WORKING_IN_UAE } from './posts/workingInUae';
+import { AVITO_JOB_SEARCH } from './posts/avitoJobSearch';
+import { REDUNDANCY_PAYMENTS } from './posts/redundancyPayments';
 import { HH_RU_JOB_SEARCH } from './posts/hhRuJobSearch';
 import { WORK_IN_SERBIA } from './posts/workInSerbia';
+import { ACHIEVEMENTS_IN_RESUME } from './posts/achievementsInResume';
+import { JOB_SEARCH_IN_MOSCOW } from './posts/jobSearchInMoscow';
+import { RESUME_IN_ENGLISH } from './posts/resumeInEnglish';
+import { IN_DEMAND_PROFESSIONS } from './posts/inDemandProfessions';
+import { HH_APPLICATION_STATUSES } from './posts/hhApplicationStatuses';
+import { RESPOND_TO_VACANCY } from './posts/respondToVacancy';
 
 /**
  * B617: статьи блога. Каждая попадает сюда только смёрженным PR после вычитки
@@ -76,6 +106,12 @@ export const BLOG_POSTS: readonly Guide[] = [
   FIND_JOB_FAST,
   FIND_JOB_NO_EXPERIENCE,
   FIND_REMOTE_JOB,
+  COUNTEROFFER,
+  UNUSED_VACATION_PAY,
+  ELECTRONIC_EMPLOYMENT_RECORD,
+  JOB_BURNOUT,
+  SECOND_JOB,
+  REGISTER_AS_UNEMPLOYED,
   HOW_MANY_APPLICATIONS,
   HOW_TO_PASS_INTERVIEW,
   HR_INTERVIEW_QUESTIONS,
@@ -96,13 +132,37 @@ export const BLOG_POSTS: readonly Guide[] = [
   RESUME_ON_HH,
   RESUME_SALES_MANAGER,
   SALARY_EXPECTATIONS,
+  EMPLOYMENT_OR_CIVIL_CONTRACT,
+  UNOFFICIAL_SALARY,
+  DISMISSAL_DURING_PROBATION,
+  RETURN_TO_WORK_AFTER_PARENTAL_LEAVE,
+  RESUME_ENGINEER,
+  ASK_FOR_A_RAISE,
   SHORT_COVER_LETTER,
   STRENGTHS_AND_WEAKNESSES,
   TELL_ABOUT_YOURSELF,
+  WORK_EXPERIENCE_IN_A_RESUME,
+  RESUME_MANAGER,
+  CAREER_CONSULTANT,
+  RECRUITMENT_AGENCIES,
+  JOB_SCAMS,
+  TAKE_HOME_PAY,
   RECOMMENDATION_LETTER,
   WHICH_COUNTRY_TO_MOVE_TO,
+  AI_FOR_JOB_SEARCH,
+  REPLY_TO_A_REJECTION,
+  INTERVIEW_IN_ENGLISH,
+  WORKING_IN_UAE,
+  AVITO_JOB_SEARCH,
+  REDUNDANCY_PAYMENTS,
   HH_RU_JOB_SEARCH,
   WORK_IN_SERBIA,
+  ACHIEVEMENTS_IN_RESUME,
+  JOB_SEARCH_IN_MOSCOW,
+  RESUME_IN_ENGLISH,
+  IN_DEMAND_PROFESSIONS,
+  HH_APPLICATION_STATUSES,
+  RESPOND_TO_VACANCY,
 ];
 
 export function blogPath(slug: string): string {

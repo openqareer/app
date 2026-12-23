@@ -24,8 +24,11 @@ describe('B569: public chrome has one link list', () => {
   const props = { onNavigate: noop, onLanding: false, signedIn: false } as const;
 
   it('React and server headers link the same places', () => {
-    const react = renderToStaticMarkup(React.createElement(PublicHeader, props));
-    const server = catalogChromeHeader();
+    // The language list is printed by the server and drawn on opening in React (B874).
+    const withoutSwitcher = (html: string) =>
+      html.replace(/<details class="ps-lang[\s\S]*?<\/details>/u, '');
+    const react = withoutSwitcher(renderToStaticMarkup(React.createElement(PublicHeader, props)));
+    const server = withoutSwitcher(catalogChromeHeader());
     const nav = PUBLIC_NAV.map((item) => item.href);
     for (const html of [react, server]) {
       for (const href of nav) expect(hrefs(html)).toContain(href);
@@ -42,7 +45,6 @@ describe('B569: public chrome has one link list', () => {
       'Тарифы',
       'Вопросы',
       'Скачать',
-      'Блог',
     ]);
     expect(PUBLIC_NAV.map((item) => item.href)).toEqual([
       '/#how',
@@ -51,7 +53,6 @@ describe('B569: public chrome has one link list', () => {
       '/#tariffs',
       '/#faq',
       '/#download',
-      '/blog',
     ]);
     for (const html of [
       renderToStaticMarkup(React.createElement(PublicHeader, props)),
@@ -91,23 +92,23 @@ describe('B569: public chrome has one link list', () => {
       expect(html).toMatch(/class="ps-btn is-cta ps-guest"[^>]*>Войти/u);
       expect(html).toMatch(/class="ps-btn is-cta ps-member"[^>]*>Открыть кабинет/u);
     }
-    // Static markup prints only the words; the arrows come with the bundle or oq-chrome-3.js.
+    // Static markup prints only the words; the arrows come with the bundle or oq-chrome-4.js.
     expect(react).not.toContain('ps-sl-caret');
     expect(server).not.toContain('ps-sl-caret');
   });
 
-  it('B574: oq-chrome-3.js builds the same six tools as PUBLIC_TOOLS', () => {
+  it('B574: oq-chrome-4.js builds the same six tools as PUBLIC_TOOLS', () => {
     const script = readFileSync(
-      new URL('../public/assets/oq-chrome-3.js', import.meta.url),
+      new URL('../public/assets/oq-chrome-4.js', import.meta.url),
       'utf8',
     );
     const listed = [...script.matchAll(/\['([^']+)', '([^']+)'\]/gu)].map((m) => [m[1], m[2]]);
     expect(listed).toEqual(PUBLIC_TOOLS.map((tool) => [tool.href, tool.label]));
   });
 
-  it('B888: oq-chrome-3.js lists the same two installers as PUBLIC_DOWNLOADS', () => {
+  it('B888: oq-chrome-4.js lists the same two installers as PUBLIC_DOWNLOADS', () => {
     const script = readFileSync(
-      new URL('../public/assets/oq-chrome-3.js', import.meta.url),
+      new URL('../public/assets/oq-chrome-4.js', import.meta.url),
       'utf8',
     );
     const listed = [...script.matchAll(/href: '([^']+)', label: '([^']+)', icon: '([^']+)'/gu)].map(
@@ -125,7 +126,7 @@ describe('B569: public chrome has one link list', () => {
     expect(catalogChromeHeader()).toContain('href="/#vacancies" aria-current="page"');
     expect(sectionForPath('/faq')).toBe('faq');
     expect(sectionForPath('/tariffs')).toBe('tariffs');
-    expect(sectionForPath('/blog/some-article')).toBe('blog');
+    expect(sectionForPath('/blog/some-article')).toBeUndefined();
     expect(sectionForPath('/')).toBeUndefined();
     expect(sectionForPath('/vacancies/moscow')).toBe('vacancies');
     expect(sectionForPath('/tools/resume')).toBe('tools');

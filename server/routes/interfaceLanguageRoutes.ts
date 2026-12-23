@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { CABINET_LANGUAGES } from '../../shared/i18n/language';
+import { RELEASED_CABINET_LANGUAGES } from '../../shared/i18n/language';
 import { interfaceLanguageEnabled } from '../i18n/interfaceLanguageAccess';
 import type { RouteDeps } from './deps';
 import {
@@ -11,8 +11,9 @@ import {
   sendError,
   withDeps,
 } from './helpers';
+import { t } from '../../shared/i18n/t';
 
-const bodySchema = z.object({ language: z.enum(CABINET_LANGUAGES) }).strict();
+const bodySchema = z.object({ language: z.enum(RELEASED_CABINET_LANGUAGES) }).strict();
 
 type LanguageRouteDeps = Pick<RouteDeps, 'config' | 'authService'>;
 
@@ -24,13 +25,13 @@ async function handleSaveLanguage(
   if (!hasAllowedOrigin(request, deps.config)) return csrfError(request, reply);
   const principal = await authenticateSession(request, deps.authService, deps.config);
   if (!principal) {
-    return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+    return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
   }
   if (
     !interfaceLanguageEnabled(deps.config, principal.username) ||
     !deps.authService.saveInterfaceLanguage
   ) {
-    return sendError(reply, request, 404, 'route_not_found', 'Такого API-маршрута нет.', false);
+    return sendError(reply, request, 404, 'route_not_found', t('Такого API-маршрута нет.'), false);
   }
   if (!requireVerifiedEmail(request, reply, principal)) return undefined;
   const body = bodySchema.safeParse(request.body);
@@ -40,7 +41,7 @@ async function handleSaveLanguage(
       request,
       400,
       'invalid_interface_language',
-      'Настройка не сохранилась.',
+      t('Настройка не сохранилась.'),
       false,
     );
   }

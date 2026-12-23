@@ -283,6 +283,7 @@ export const RELOCATION_JOBS: Guide = {
     },
   ],
   related: [
+    '/blog/working-in-uae',
     '/tools/relocation',
     '/blog/working-abroad',
     '/blog/where-to-find-a-job',

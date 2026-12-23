@@ -61,7 +61,7 @@ const LOST_TEXT_SQL = `FROM catalog_card_rollout r
    LEFT JOIN vacancy_pool_index i ON i.id = substr(r.cluster_id, ${POOL_ID_FROM})
   WHERE (e.cluster_id IS NULL
      OR (coalesce(i.expired, 1) = 1 AND length(trim(e.summary)) < ?))`;
-/** Cards read and deleted per window; each DELETE is a few-millisecond write. */
+/** Admitted cards checked per window, lost or not; each DELETE is a few-millisecond write. */
 const DROP_WINDOW = 500;
 
 /**
@@ -69,22 +69,23 @@ const DROP_WINDOW = 500;
  * on prod, longer than busy_timeout. Now the scan reads windows by key outside
  * any transaction, and each DELETE names only the window's ids, re-checking the
  * condition for them so a card that got its text back in between stays.
+ * B901 22.12: a window is the next 500 keys, checked afterwards — a filtered
+ * `LIMIT` walked the whole table (18 s on prod) looking for 500 lost cards.
  */
 async function dropWithoutText(
   database: DatabaseSync,
   pause: () => Promise<void>,
 ): Promise<number> {
   const window = database.prepare(
-    `SELECT r.cluster_id AS id ${LOST_TEXT_SQL} AND r.cluster_id > ?
-      ORDER BY r.cluster_id LIMIT ${DROP_WINDOW}`,
+    `SELECT cluster_id AS id FROM catalog_card_rollout WHERE cluster_id > ?
+      ORDER BY cluster_id LIMIT ${DROP_WINDOW}`,
   );
   let dropped = 0;
   let cursor = '';
   for (;;) {
-    const ids = (window.all(INDEXED_CARD_SUMMARY_MIN, cursor) as Array<{ id: string }>).map(
-      (row) => row.id,
-    );
-    if (ids.length > 0) dropped += deleteLostText(database, ids);
+    const ids = (window.all(cursor) as Array<{ id: string }>).map((row) => row.id);
+    const lost = lostAmong(database, ids);
+    if (lost.length > 0) dropped += deleteLostText(database, lost);
     if (ids.length < DROP_WINDOW) break;
     cursor = ids[ids.length - 1]!;
     // B761 23.11: 73 тыс. карточек подряд держали цикл 5–8 с на каждом проходе карт сайта.
@@ -93,13 +94,26 @@ async function dropWithoutText(
   return dropped;
 }
 
+function lostAmong(database: DatabaseSync, ids: readonly string[]): string[] {
+  if (ids.length === 0) return [];
+  const rows = database
+    .prepare(
+      `SELECT r.cluster_id AS id ${LOST_TEXT_SQL} AND r.cluster_id IN (${placeholdersFor(ids)})`,
+    )
+    .all(INDEXED_CARD_SUMMARY_MIN, ...ids) as Array<{ id: string }>;
+  return rows.map((row) => row.id);
+}
+
+function placeholdersFor(ids: readonly string[]): string {
+  return ids.map(() => '?').join(', ');
+}
+
 function deleteLostText(database: DatabaseSync, ids: readonly string[]): number {
-  const placeholders = ids.map(() => '?').join(', ');
   return Number(
     database
       .prepare(
         `DELETE FROM catalog_card_rollout WHERE cluster_id IN (
-           SELECT r.cluster_id ${LOST_TEXT_SQL} AND r.cluster_id IN (${placeholders}))`,
+           SELECT r.cluster_id ${LOST_TEXT_SQL} AND r.cluster_id IN (${placeholdersFor(ids)}))`,
       )
       .run(INDEXED_CARD_SUMMARY_MIN, ...ids).changes,
   );
@@ -113,22 +127,46 @@ export interface CandidateRow {
   readonly text_length: number;
 }
 
-function candidates(database: DatabaseSync, now: Date): CandidateRow[] {
+/**
+ * B904 (21.12): one scan of every active card (2.2 M rows) ran out of the worker's
+ * heap on each run. The order is by day, so days are read one at a time, newest
+ * first through `catalog_entries_order`, and the reader stops once the portion is full.
+ */
+function* candidates(database: DatabaseSync, now: Date): Generator<CandidateRow> {
   registerPoolText(database);
+  const newestBefore = database.prepare(
+    `SELECT max(published_ms) AS ms FROM catalog_entries
+      WHERE status = 'active' AND published_ms < ?`,
+  );
+  const ofDay = dayCandidates(database);
+  let before = Number.MAX_SAFE_INTEGER;
+  for (;;) {
+    const { ms } = newestBefore.get(before) as { ms: number | null };
+    if (ms === null) return;
+    const from = Math.floor(ms / DAY_MS) * DAY_MS;
+    yield* ofDay(from, now);
+    before = from;
+  }
+}
+
+/** One day's cards, the longest text first. */
+function dayCandidates(
+  database: DatabaseSync,
+): (fromMs: number, now: Date) => Iterable<CandidateRow> {
   const restricted = SEARCH_RESTRICTED_JSON_NEEDLES.map(() => 'instr(c.cluster_json, ?) > 0').join(
     ' OR ',
   );
-  return database
-    .prepare(
-      `SELECT * FROM (
-         SELECT e.cluster_id, e.title, e.location, e.is_remote, e.published_ms, e.entry_key,
+  const statement = database.prepare(
+    `SELECT * FROM (
+         SELECT e.cluster_id, e.title, e.location, e.is_remote, e.entry_key,
                 ${TEXT_LENGTH_SQL} AS text_length
            FROM catalog_entries e
            JOIN vacancy_clusters c ON c.id = e.cluster_id
            LEFT JOIN vacancy_pool_index i
              ON i.id = substr(e.cluster_id, ${POOL_ID_FROM}) AND i.expired = 0
            LEFT JOIN vacancy_pool p ON p.id = i.id
-          WHERE e.status = 'active' AND e.path <> '' AND e.last_seen_ms >= ?
+          WHERE e.status = 'active' AND e.published_ms >= ? AND e.published_ms < ?
+            AND e.path <> '' AND e.last_seen_ms >= ?
             AND trim(e.company) NOT IN ('', ?) AND e.role_slug IS NOT NULL
             AND NOT EXISTS (SELECT 1 FROM catalog_card_rollout r WHERE r.cluster_id = e.cluster_id)
             AND NOT (e.salary_label GLOB '*[1-9]*' AND coalesce(
@@ -138,9 +176,12 @@ function candidates(database: DatabaseSync, now: Date): CandidateRow[] {
                                 AND s.status = 'ready' AND s.version = ?), 0))
             AND NOT (${restricted}))
         WHERE text_length >= ?
-        ORDER BY published_ms / ${DAY_MS} DESC, text_length DESC, entry_key ASC`,
-    )
-    .all(
+        ORDER BY text_length DESC, entry_key ASC`,
+  );
+  return (fromMs, now) =>
+    statement.all(
+      fromMs,
+      fromMs + DAY_MS,
       now.getTime() - CARD_SEEN_WITHIN_DAYS * DAY_MS,
       PRIVATE_EMPLOYER,
       INDEXED_CARD_SUMMARY_MIN,
@@ -160,6 +201,7 @@ export function chooseCardRolloutCandidates(
   quota: number,
 ): CandidateRow[] {
   const chosen: CandidateRow[] = [];
+  if (quota <= 0) return chosen;
   for (const row of candidates(database, now)) {
     if (chosen.length >= quota) break;
     const entry = { title: row.title, ...(row.location ? { location: row.location } : {}) };

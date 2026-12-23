@@ -24,12 +24,12 @@ import { pluralRu } from '../../../shared/pluralRu';
 import { CheckCircle } from '@phosphor-icons/react';
 import { vacancyGeoLabel, vacancyLevelLabel } from './VacancyScreenRowCells';
 import { VacancyScreenRequirementChips } from './VacancyScreenDetails';
-import { useVacancySummary, HIDDEN_TEXT_COPY, type VacancySummaryText } from './vacancyDetailApi';
+import { useVacancySummary, hiddenTextCopy, type VacancySummaryText } from './vacancyDetailApi';
 
 function summaryLine(summary: VacancySummaryText): string {
   if (summary.text) return summary.text;
   if (summary.loading) return 'Загружаем описание…';
-  return summary.hidden ? HIDDEN_TEXT_COPY : 'Краткого описания нет.';
+  return summary.hidden ? hiddenTextCopy() : 'Краткого описания нет.';
 }
 import type { CompanyPathActions } from './VacancyCompanyPathPanel';
 import { useVacancyPathCircles, type VacancyPathCirclesState } from './useVacancyPathCircles';

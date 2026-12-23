@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { Channel, Resource, invoke, isTauri } from '@tauri-apps/api/core';
 
 // The Rust plugins are registered, but their guest npm packages are not in this lockfile.
@@ -40,7 +41,7 @@ export type UpdateActionResult =
 
 export class SignatureVerificationError extends Error {
   constructor() {
-    super('Подпись обновления не прошла проверку. Установка отменена.');
+    super(t('Подпись обновления не прошла проверку. Установка отменена.'));
     this.name = 'SignatureVerificationError';
   }
 }

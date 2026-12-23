@@ -1,3 +1,4 @@
+import { authLanguageForHtmlLang } from '../../../shared/authLanguagePath';
 import { apiMessages } from './apiMessages';
 import {
   desktopNativeFetch,
@@ -169,10 +170,12 @@ function reportFunnel(
   return response;
 }
 
-/** B874: страница входа на английском просит ответы и письма на английском. Сервер читает заголовок только у входа, регистрации и сброса пароля. */
+/** B874: страница входа на другом языке просит ответы и письма на нём. Сервер читает заголовок только у входа, регистрации и сброса пароля. */
 function addPageLanguage(headers: Record<string, string>): void {
-  if (typeof document !== 'undefined' && document.documentElement.lang === 'en') {
-    headers['X-OpenQareer-Page-Language'] = 'en';
+  if (typeof document === 'undefined') return;
+  const language = document.documentElement.lang;
+  if (authLanguageForHtmlLang(language)) {
+    headers['X-OpenQareer-Page-Language'] = language;
   }
 }
 

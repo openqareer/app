@@ -1,4 +1,5 @@
 import { apiFetch, readData } from '../../../coach/apiClient';
+import { t } from '../../../../../shared/i18n/t';
 import { DraftApiError } from '../../../today/linkedinDraftApi';
 import type {
   FeedApproveResponse,
@@ -21,7 +22,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     if (response.ok) throw error;
     throw new DraftApiError(
       response.status,
-      error instanceof Error ? error.message : 'Не удалось завершить действие',
+      error instanceof Error ? error.message : t('Не удалось завершить действие'),
       error instanceof Error && 'code' in error && typeof error.code === 'string'
         ? error.code
         : undefined,

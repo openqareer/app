@@ -20,6 +20,7 @@ export const EN_CONTENT: SiteContent = {
     about: 'About',
     signIn: 'Sign in',
     openWorkspace: 'Open workspace',
+    admin: 'Administration',
     footerAbout:
       'Vacancies from company career boards in one list, a resume for each job built from your facts, applications and interview practice.',
     product: 'Product',
@@ -92,12 +93,6 @@ export const EN_CONTENT: SiteContent = {
     endHeading: 'Start with your resume',
     endText: 'Upload it and see which roles your experience supports right now.',
     endAction: 'Start free',
-    downloadKicker: 'Download',
-    downloadHeading: 'The app for Windows and Mac',
-    downloadText: 'In the app: connect LinkedIn, apply, and write LinkedIn posts and comments',
-    downloadLead: 'Download for',
-    blogKicker: 'Blog',
-    blogHeading: 'Articles on job search',
   },
   tariffs: {
     title: 'OpenQareer pricing: Free and monthly plans',

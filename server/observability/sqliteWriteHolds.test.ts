@@ -2,8 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { Worker } from 'node:worker_threads';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { watchWriteHolds, type WriteHold } from './sqliteWriteHolds';
 
 const cleanups: Array<() => void> = [];
@@ -135,32 +134,27 @@ describe('watchWriteHolds (PRB-041: holds of 2–4 s stayed unnamed)', () => {
     expect(holds).toEqual([]);
   });
 
-  it('names a transaction that waited long for the lock even if it held it briefly (B702)', async () => {
+  // Часы подменены: на занятом раннере настоящее удержание доходило до 246 мс при пороге 200.
+  it('names a transaction that waited long for the lock even if it held it briefly (B702)', () => {
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const realExec = DatabaseSync.prototype.exec;
+    // Чужую блокировку SQLite ждёт внутри BEGIN IMMEDIATE: там часы и уходят вперёд.
+    DatabaseSync.prototype.exec = function (this: DatabaseSync, sql: string): void {
+      if (sql === 'BEGIN IMMEDIATE') now += 600;
+      realExec.call(this, sql);
+    };
     const { database, holds } = setup(200);
-    database.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;');
-    const other = new Worker(
-      `
-      const { DatabaseSync } = require('node:sqlite');
-      const { parentPort, workerData } = require('node:worker_threads');
-      const db = new DatabaseSync(workerData.path);
-      db.exec('BEGIN IMMEDIATE');
-      parentPort.postMessage('locked');
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 600);
-      db.exec('COMMIT');
-      db.close();
-      `,
-      { eval: true, workerData: { path: database.location() } },
-    );
-    await new Promise((resolve) => other.once('message', resolve));
-    holds.length = 0;
+    // После stop() из setup: он возвращает то, что застал, то есть подмену.
+    cleanups.push(() => {
+      DatabaseSync.prototype.exec = realExec;
+      clock.mockRestore();
+    });
 
     database.exec('BEGIN IMMEDIATE');
     database.prepare('INSERT INTO secret_notes (body) VALUES (?)').run('x');
     database.exec('COMMIT');
-    await other.terminate();
 
-    expect(holds).toHaveLength(1);
-    expect(holds[0]!.lockWaitMs).toBeGreaterThanOrEqual(200);
-    expect(holds[0]!.heldMs).toBeLessThan(200);
+    expect(holds).toEqual([expect.objectContaining({ lockWaitMs: 600, heldMs: 0 })]);
   });
 });

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isResumeEvidenceEligible } from '../domain/resumeEvidenceEligibility';
@@ -124,7 +125,9 @@ const handleCreateStarStory: Handler = async (deps, request, reply) => {
       request,
       409,
       'star_story_limit_reached',
-      `Достигнут предел в ${MAX_STAR_STORIES_PER_CANDIDATE} STAR-историй. Измените уже сохранённую историю.`,
+      t('Достигнут предел в {count} STAR-историй. Измените уже сохранённую историю.', {
+        count: MAX_STAR_STORIES_PER_CANDIDATE,
+      }),
       false,
     );
   }
@@ -155,7 +158,7 @@ const handleUpdateStarStory: Handler = async (deps, request, reply) => {
       request,
       404,
       'star_story_not_found',
-      'STAR-история не найдена.',
+      t('STAR-история не найдена.'),
       false,
     );
   const facts = loadFacts(deps, candidate.id);
@@ -175,7 +178,7 @@ const handleUpdateStarStory: Handler = async (deps, request, reply) => {
       request,
       409,
       'star_story_version_conflict',
-      'История уже изменилась. Обновите список.',
+      t('История уже изменилась. Обновите список.'),
       false,
     );
   return {
@@ -201,7 +204,7 @@ const handleDeleteStarStory: Handler = async (deps, request, reply) => {
       request,
       404,
       'star_story_not_found',
-      'STAR-история не найдена.',
+      t('STAR-история не найдена.'),
       false,
     );
   return { data: { deleted: true }, meta: { requestId: request.id } };
@@ -209,8 +212,8 @@ const handleDeleteStarStory: Handler = async (deps, request, reply) => {
 
 function userFacingSourceError(code: string): string {
   return code === 'star_story_result_needs_source'
-    ? 'Числа в результате должны совпадать с выбранным подтверждённым фактом.'
-    : 'Выберите подтверждённый факт из своего профиля.';
+    ? t('Числа в результате должны совпадать с выбранным подтверждённым фактом.')
+    : t('Выберите подтверждённый факт из своего профиля.');
 }
 
 /** Candidate-owned STAR stories and their confirmed profile fact references (B466). */

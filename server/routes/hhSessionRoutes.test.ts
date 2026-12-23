@@ -103,6 +103,14 @@ function tableRows(databasePath: string, table: string): Array<Record<string, un
   }
 }
 
+/** Копия, прочитанная целиком: без такого чтения она не готова (B868). */
+function readWholeCopy(app: App, resumes: readonly { id: string; title: string }[]) {
+  const place = { employer: 'Ромашка', title: 'CTO', period: '2020', text: 'Вёл платформу' };
+  const sections = { title: 'Копия', about: '', skills: [], places: [place], placesComplete: true };
+  const selected = { id: 'copy1', title: 'Копия', text: 't', sections };
+  return call(app, 'PUT', RESUMES, flagged, { resumes, selected, vacancyId: 'v-read' });
+}
+
 const attempt = (overrides: Record<string, unknown> = {}) => ({
   vacancyId: '123456',
   resumeId: 'abc123',
@@ -390,6 +398,7 @@ describe('B787: копия резюме hh.ru под вакансию', () => {
     const { app } = await setup();
     const resumes = [...SNAPSHOT.resumes, { id: 'copy1', title: 'Копия' }];
     await call(app, 'PUT', RESUMES, flagged, { ...SNAPSHOT, resumes });
+    await readWholeCopy(app, resumes);
     await call(app, 'PUT', `${RESUMES}/copy`, flagged, {
       vacancyId: '123456',
       copy: { ...COPY, stage: 'ready' },
@@ -415,10 +424,236 @@ describe('B787: копия резюме hh.ru под вакансию', () => {
     const { app } = await setup();
     const resumes = [...SNAPSHOT.resumes, { id: 'copy1', title: 'Копия' }];
     await call(app, 'PUT', RESUMES, flagged, { ...SNAPSHOT, resumes });
+    await readWholeCopy(app, resumes);
     await put(app, COPY);
     const refused = await call(app, 'POST', APPLY, flagged, attempt({ resumeId: 'copy1' }));
     expect([refused.statusCode, refused.json().error.code]).toEqual([409, 'hh_copy_not_ready']);
     await put(app, { ...COPY, stage: 'ready' });
     expect((await call(app, 'POST', APPLY, flagged, attempt({ resumeId: 'copy1' }))).json().error?.code).not.toBe('hh_copy_not_ready');
+  });
+});
+
+describe('B868: испорченной копией отклик не уходит', () => {
+  const COPY = { sourceId: 'abc123', knownIds: ['abc123'], copyId: 'copy1', stage: 'ready' };
+  const PLACE = { employer: 'Ромашка', title: 'CTO', period: '2020', text: 'Вёл платформу' };
+  const resumes = [...SNAPSHOT.resumes, { id: 'copy1', title: 'Копия' }];
+  const read = (places: (typeof PLACE)[]) => ({
+    resumes,
+    selected: {
+      id: 'copy1',
+      title: 'Копия',
+      text: 't',
+      sections: { title: 'Копия', about: '', skills: [], places, placesComplete: true },
+    },
+    vacancyId: 'v-1',
+  });
+  const copyOf = async (app: App, vacancyId: string) =>
+    (await call(app, 'GET', `${RESUMES}?vacancyId=${vacancyId}`, flagged)).json().data.copy;
+  const refusal = async (app: App, resumeId: string) =>
+    (await call(app, 'POST', APPLY, flagged, attempt({ resumeId }))).json().error?.code;
+
+  async function withCopy(places: (typeof PLACE)[] = [PLACE]) {
+    const built = await setup();
+    await call(built.app, 'PUT', RESUMES, flagged, { ...SNAPSHOT, resumes });
+    await call(built.app, 'PUT', RESUMES, flagged, read(places));
+    await call(built.app, 'PUT', `${RESUMES}/copy`, flagged, { vacancyId: 'v-1', copy: COPY });
+    return built;
+  }
+
+  it('две версии одного места в прочитанной копии — не готова, пока чтение не покажет одну', async () => {
+    const { app } = await withCopy([PLACE, { ...PLACE, text: 'Вырастил платформу' }]);
+    expect(await refusal(app, 'copy1')).toBe('hh_copy_not_ready');
+    expect(await copyOf(app, 'v-1')).toMatchObject({ copyId: 'copy1', stage: 'hidden' });
+    await call(app, 'PUT', RESUMES, flagged, read([PLACE]));
+    expect(await copyOf(app, 'v-1')).toMatchObject({ stage: 'ready' });
+    expect(await refusal(app, 'copy1')).toBeUndefined();
+  });
+
+  it('в копии мест не столько, сколько в исходном резюме, — не готова', async () => {
+    const { app } = await withCopy();
+    const whole = (id: string, places: (typeof PLACE)[]) => ({
+      id,
+      title: 'CTO',
+      text: 't',
+      sections: { title: 'CTO', about: '', skills: [], places, placesComplete: true },
+    });
+    const put = (source: (typeof PLACE)[]) =>
+      call(app, 'PUT', RESUMES, flagged, {
+        ...read([PLACE]),
+        selected: whole('copy1', [PLACE]),
+        contents: [whole('abc123', source)],
+      });
+    await put([PLACE, { ...PLACE, employer: 'Банк' }]);
+    expect(await refusal(app, 'copy1')).toBe('hh_copy_not_ready');
+    await put([PLACE]);
+    expect(await refusal(app, 'copy1')).toBeUndefined();
+  });
+
+  it('копия, прочитанная не целиком, не готова', async () => {
+    const { app } = await setup();
+    await call(app, 'PUT', RESUMES, flagged, { ...SNAPSHOT, resumes });
+    await call(app, 'PUT', `${RESUMES}/copy`, flagged, { vacancyId: 'v-1', copy: COPY });
+    const cut = read([PLACE]);
+    const sections = { ...cut.selected.sections, placesComplete: false };
+    await call(app, 'PUT', RESUMES, flagged, { ...cut, selected: { ...cut.selected, sections } });
+    expect(await refusal(app, 'copy1')).toBe('hh_copy_not_ready');
+  });
+
+  const TWICE = [PLACE, { ...PLACE, text: 'Вырастил платформу' }];
+  const view = async (app: App, query: string) =>
+    (await call(app, 'GET', `${RESUMES}${query}`, flagged)).json().data;
+  const ids = (data: { resumes: { id: string }[] }) => data.resumes.map((item) => item.id);
+
+  it('копия с двумя версиями не предлагается ни своей вакансии, ни чужой', async () => {
+    const { app } = await withCopy(TWICE);
+    for (const query of ['?vacancyId=v-1', '?vacancyId=v-2', '']) {
+      const data = await view(app, query);
+      // Список остаётся как на hh.ru: по нему отправка различает одноимённые резюме.
+      expect(ids(data)).toContain('copy1');
+      expect(data.selected?.id).not.toBe('copy1');
+      expect(data.spoiled).toEqual(['copy1']);
+    }
+    // Своей вакансии запись остаётся: по ней приложение делает чистую взамен.
+    expect((await view(app, '?vacancyId=v-1')).copy).toMatchObject({ copyId: 'copy1', stage: 'hidden' });
+    expect((await view(app, '?vacancyId=v-2')).copy).toBeUndefined();
+  });
+
+  it('выбранная вакансии копия с двумя версиями заменяется её исходным', async () => {
+    const { app } = await withCopy(TWICE);
+    await call(app, 'PUT', `${RESUMES}/choice`, flagged, { vacancyId: 'v-1', resumeId: 'copy1' });
+    expect((await view(app, '?vacancyId=v-1')).selected.id).toBe('abc123');
+    expect(await refusal(app, 'copy1')).toBe('hh_copy_not_ready');
+  });
+
+  it('заменённая копия не предлагается и после того, как запись заняла чистая', async () => {
+    const { app } = await withCopy();
+    const next = { ...COPY, copyId: 'copy2', replaces: 'copy1' };
+    const saved = await call(app, 'PUT', `${RESUMES}/copy`, flagged, { vacancyId: 'v-1', copy: next });
+    expect(saved.statusCode).toBe(200);
+    const listed = [...resumes, { id: 'copy2', title: 'Копия 2' }];
+    await call(app, 'PUT', RESUMES, flagged, { ...SNAPSHOT, resumes: listed });
+    const data = await view(app, '?vacancyId=v-1');
+    expect(ids(data)).toEqual(['abc123', 'def456', 'copy1', 'copy2']);
+    expect(data.spoiled).toEqual(['copy1']);
+    expect(await refusal(app, 'copy1')).toBe('hh_copy_not_ready');
+  });
+
+  const unflagged = () => {
+    const { sections, ...content } = read([PLACE]).selected;
+    const { placesComplete: _flag, ...old } = sections;
+    return { ...read([PLACE]), selected: { ...content, sections: old } };
+  };
+
+  it('копия, прочитанная без отметки о всех местах, не годится, пока не перечитана', async () => {
+    const { app } = await setup();
+    await call(app, 'PUT', RESUMES, flagged, { ...SNAPSHOT, resumes });
+    await call(app, 'PUT', RESUMES, flagged, unflagged());
+    await call(app, 'PUT', `${RESUMES}/copy`, flagged, { vacancyId: 'v-1', copy: COPY });
+    expect(await copyOf(app, 'v-1')).toMatchObject({ stage: 'hidden' });
+    expect(await refusal(app, 'copy1')).toBe('hh_copy_not_ready');
+    await call(app, 'PUT', RESUMES, flagged, read([PLACE]));
+    expect(await copyOf(app, 'v-1')).toMatchObject({ stage: 'ready' });
+    expect(await refusal(app, 'copy1')).toBeUndefined();
+  });
+
+  it('исходное прочитано без отметки и в нём было чему свернуться — копия ждёт перечитывания', async () => {
+    const three = [PLACE, { ...PLACE, employer: 'Банк' }, { ...PLACE, employer: 'Завод' }];
+    const content = (id: string, flag: { placesComplete?: true }) => ({
+      id,
+      title: 'CTO',
+      text: 't',
+      sections: { title: 'CTO', about: '', skills: [], places: three, ...flag },
+    });
+    const { app } = await setup();
+    await call(app, 'PUT', RESUMES, flagged, { resumes, selected: content('abc123', {}) });
+    const copyRead = content('copy1', { placesComplete: true });
+    await call(app, 'PUT', RESUMES, flagged, { resumes, selected: copyRead, vacancyId: 'v-1' });
+    await call(app, 'PUT', `${RESUMES}/copy`, flagged, { vacancyId: 'v-1', copy: COPY });
+    expect(await refusal(app, 'copy1')).toBe('hh_copy_not_ready');
+    await call(app, 'PUT', RESUMES, flagged, {
+      resumes,
+      selected: copyRead,
+      contents: [content('abc123', { placesComplete: true })],
+      vacancyId: 'v-1',
+    });
+    expect(await refusal(app, 'copy1')).toBeUndefined();
+  });
+
+  it('новая копия вместо прежней помнит, откуда взялась, а прежнюю больше не предлагают', async () => {
+    const { app } = await setup();
+    const three = [...resumes, { id: 'copy2', title: 'Копия' }];
+    await call(app, 'PUT', RESUMES, flagged, { ...SNAPSHOT, resumes: three });
+    await call(app, 'PUT', `${RESUMES}/copy`, flagged, { vacancyId: 'v-1', copy: COPY });
+    const next = { ...COPY, copyId: 'copy2', replaces: 'copy1', afterDamage: true, sourcePlaces: 2 };
+    const put = await call(app, 'PUT', `${RESUMES}/copy`, flagged, { vacancyId: 'v-1', copy: next });
+    expect(put.statusCode).toBe(200);
+    const data = (await call(app, 'GET', `${RESUMES}?vacancyId=v-1`, flagged)).json().data;
+    expect(data.copy).toMatchObject({ copyId: 'copy2', afterDamage: true, sourcePlaces: 2 });
+    expect(data.spoiled).toEqual(['copy1']);
+    expect(await refusal(app, 'copy1')).toBe('hh_copy_not_ready');
+  });
+
+  it('копия, которую сервер не читал, не годится', async () => {
+    const { app } = await setup();
+    await call(app, 'PUT', RESUMES, flagged, { ...SNAPSHOT, resumes });
+    await call(app, 'PUT', `${RESUMES}/copy`, flagged, { vacancyId: 'v-1', copy: COPY });
+    expect(await refusal(app, 'copy1')).toBe('hh_copy_not_ready');
+  });
+
+  it('число мест сверяется с последним чтением исходного, а не с прежним выбранным', async () => {
+    const whole = (id: string, places: (typeof PLACE)[]) => ({
+      id,
+      title: 'CTO',
+      text: 't',
+      sections: { title: 'CTO', about: '', skills: [], places, placesComplete: true },
+    });
+    const two = [PLACE, { ...PLACE, employer: 'Банк' }];
+    const { app } = await setup();
+    const selected = whole('abc123', [PLACE]);
+    await call(app, 'PUT', RESUMES, flagged, { resumes, selected });
+    await call(app, 'PUT', RESUMES, flagged, {
+      resumes,
+      selected: whole('copy1', two),
+      contents: [whole('abc123', two)],
+      vacancyId: 'v-1',
+    });
+    await call(app, 'PUT', `${RESUMES}/copy`, flagged, { vacancyId: 'v-1', copy: COPY });
+    expect(await refusal(app, 'copy1')).toBeUndefined();
+  });
+
+  it('неподтверждённая запись возвращает копию в «не готова»', async () => {
+    const { app } = await withCopy();
+    const mark = (resumeId: string) =>
+      call(app, 'PUT', `${RESUMES}/copy/unsettled`, flagged, { resumeId });
+    expect((await mark('copy1')).statusCode).toBe(200);
+    expect(await copyOf(app, 'v-1')).toMatchObject({ stage: 'hidden' });
+    expect(await refusal(app, 'copy1')).toBe('hh_copy_not_ready');
+    // Не копия — отметка ничего не меняет.
+    expect((await mark('abc123')).statusCode).toBe(200);
+    expect(await refusal(app, 'abc123')).toBeUndefined();
+  });
+
+  it('другая вакансия, выбравшая неготовую копию, видит её начатой', async () => {
+    const { app } = await withCopy();
+    await call(app, 'PUT', `${RESUMES}/copy/unsettled`, flagged, { resumeId: 'copy1' });
+    await call(app, 'PUT', `${RESUMES}/choice`, flagged, { vacancyId: 'v-2', resumeId: 'copy1' });
+    expect(await copyOf(app, 'v-2')).toMatchObject({ copyId: 'copy1', stage: 'hidden' });
+  });
+});
+
+describe('B868: чужая копия как общее выбранное резюме', () => {
+  it('другой вакансии показывается исходное, а не переписанная под чужую копия', async () => {
+    const { app } = await setup();
+    const resumes = [...SNAPSHOT.resumes, { id: 'copy1', title: 'Копия' }];
+    const selected = { id: 'copy1', title: 'Копия', text: 't' };
+    await call(app, 'PUT', RESUMES, flagged, { resumes, selected });
+    await call(app, 'PUT', `${RESUMES}/copy`, flagged, {
+      vacancyId: 'v-1',
+      copy: { sourceId: 'abc123', knownIds: ['abc123'], copyId: 'copy1', stage: 'ready' },
+    });
+    const read = async (vacancyId: string) =>
+      (await call(app, 'GET', `${RESUMES}?vacancyId=${vacancyId}`, flagged)).json().data;
+    expect((await read('v-2')).selected.id).toBe('abc123');
+    expect((await read('v-1')).selected.id).toBe('copy1');
   });
 });

@@ -8,10 +8,10 @@ function database(): DatabaseSync {
   db.exec(`
     CREATE TABLE vacancy_semantic (id TEXT, function_code TEXT, level_rank INTEGER,
       title_key TEXT, published_ms INTEGER);
-    CREATE INDEX vacancy_semantic_match ON vacancy_semantic (function_code, published_ms);
+    CREATE INDEX vacancy_semantic_match_cover ON vacancy_semantic (function_code, published_ms);
     CREATE TABLE vacancy_pool_index (id TEXT PRIMARY KEY, published_ms INTEGER,
       is_active INTEGER, is_remote INTEGER, expired INTEGER);
-    CREATE TABLE vacancy_cluster_input (id TEXT PRIMARY KEY, cluster_json TEXT);
+    CREATE TABLE vacancy_cluster_input (id TEXT PRIMARY KEY, cluster_json TEXT); CREATE TABLE vacancy_match_row (id TEXT PRIMARY KEY, pack TEXT NOT NULL);
   `);
   const insert = (id: string, code: string, vacancy: object, active = 1) => {
     db.prepare('INSERT INTO vacancy_semantic VALUES (?, ?, NULL, ?, 500)').run(id, code, id);

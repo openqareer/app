@@ -260,6 +260,7 @@ export const QUIT_BY_AGREEMENT: Guide = {
     },
   ],
   related: [
+    '/blog/redundancy-payments',
     '/blog/how-to-quit-a-job',
     '/blog/job-offer-checklist',
     '/blog/probation-period',

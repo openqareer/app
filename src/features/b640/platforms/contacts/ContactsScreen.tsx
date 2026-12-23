@@ -1,21 +1,21 @@
 import { useState } from 'react';
+import { rich } from '../../../i18n/rich';
 import { Icon, PagedList, StatusLine } from '../../kit';
 import { useShell } from '../../shell/ShellContext';
 import { ContactRow } from './ContactRow';
 import { ContactsControls } from './ContactsControls';
-import { pluralRu } from '../../vacancies/format';
-import { formatCount } from './contactsModel';
 import { useContacts, type ContactsState } from './useContacts';
 import './contacts.css';
+import { t } from '../../../../../shared/i18n/t';
 
 function RetryLine({ onRetry }: { readonly onRetry: () => void }) {
   return (
     <StatusLine
       state="err"
-      text="Связи не загрузились"
+      text={t('Связи не загрузились')}
       action={
         <button className="btn is-sm" type="button" onClick={onRetry}>
-          Повторить
+          {t('Повторить')}
         </button>
       }
     />
@@ -27,10 +27,10 @@ function Empty() {
   return (
     <section className="lead col-wide" aria-labelledby="ct-empty">
       <h2 className="lead-title" id="ct-empty">
-        Мои связи
+        {t('Мои связи')}
       </h2>
       <div className="vl-empty" role="status">
-        <p className="vl-empty-t">Связей пока нет</p>
+        <p className="vl-empty-t">{t('Связей пока нет')}</p>
         <div className="actions">
           <button
             className="btn is-primary"
@@ -38,7 +38,7 @@ function Empty() {
             onClick={() => navigate('/app/profile/linkedin')}
           >
             <Icon name="refresh" />
-            Обновить из LinkedIn
+            {t('Обновить из LinkedIn')}
           </button>
         </div>
       </div>
@@ -49,9 +49,9 @@ function Empty() {
 function NothingFound({ onReset }: { readonly onReset: () => void }) {
   return (
     <div className="vl-empty" role="status">
-      <p className="vl-empty-t">Никого не нашли</p>
+      <p className="vl-empty-t">{t('Никого не нашли')}</p>
       <button className="btn" type="button" onClick={onReset}>
-        Сбросить всё
+        {t('Сбросить всё')}
       </button>
     </div>
   );
@@ -60,7 +60,7 @@ function NothingFound({ onReset }: { readonly onReset: () => void }) {
 function Rows({ state }: { readonly state: ContactsState }) {
   const { criteria } = state;
   const [openId, setOpenId] = useState<string | null>(null);
-  if (state.load === 'loading') return <StatusLine state="wait" text="Загружаем контакты…" />;
+  if (state.load === 'loading') return <StatusLine state="wait" text={t('Загружаем контакты…')} />;
   if (state.load === 'error') return <RetryLine onRetry={state.retry} />;
   if (!state.items.length) return <NothingFound onReset={state.resetAll} />;
   return (
@@ -91,8 +91,13 @@ function List({ state }: { readonly state: ContactsState }) {
       <section className="col ct-list" aria-labelledby="ct-title">
         <div className="list-head">
           <h2 id="ct-title">
-            <span className="num">{formatCount(state.total)}</span>{' '}
-            {pluralRu(state.total, 'человек, который нанимает', 'человека, которые нанимают', 'человек, которые нанимают')}
+            {rich(
+              t(
+                '{count, plural, one {<num>#</num> человек, который нанимает} few {<num>#</num> человека, которые нанимают} many {<num>#</num> человек, которые нанимают} other {<num>#</num> человека, которые нанимают}}',
+                { count: state.total },
+              ),
+              { num: (text) => <span className="num">{text}</span> },
+            )}
           </h2>
         </div>
         <ContactsControls state={state} />
@@ -105,7 +110,7 @@ function List({ state }: { readonly state: ContactsState }) {
 function Body({ state }: { readonly state: ContactsState }) {
   if (!state.everLoaded) {
     if (state.load === 'error') return <RetryLine onRetry={state.retry} />;
-    return <StatusLine state="wait" text="Загружаем контакты…" />;
+    return <StatusLine state="wait" text={t('Загружаем контакты…')} />;
   }
   if (!state.filtered && state.load === 'ready' && !state.items.length) return <Empty />;
   return <List state={state} />;

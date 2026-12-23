@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import type { CandidateCompanyWantStage } from '../../../shared/candidateCompany';
 import type { ApplicationView as StoredApplicationView } from '../../../server/domain/applicationDerivedFields';
 import {
@@ -210,14 +211,14 @@ async function parseApplicationListPage(
   try {
     payload = await response.json();
   } catch {
-    throw new CoachApiError('Сервис вернул ответ неожиданной формы. Повторите запрос.', 'malformed_response', true);
+    throw new CoachApiError(t('Сервис вернул ответ неожиданной формы. Повторите запрос.'), 'malformed_response', true);
   }
   if (!payload || typeof payload !== 'object') {
-    throw new CoachApiError('Сервис вернул ответ неожиданной формы. Повторите запрос.', 'malformed_response', true);
+    throw new CoachApiError(t('Сервис вернул ответ неожиданной формы. Повторите запрос.'), 'malformed_response', true);
   }
   const body = payload as { data?: unknown; meta?: Partial<ApplicationListPageMeta> };
   if (!Array.isArray(body.data)) {
-    throw new CoachApiError('Сервис вернул ответ неожиданной формы. Повторите запрос.', 'malformed_response', true);
+    throw new CoachApiError(t('Сервис вернул ответ неожиданной формы. Повторите запрос.'), 'malformed_response', true);
   }
   const items = body.data as ApplicationView[];
   const meta = body.meta;

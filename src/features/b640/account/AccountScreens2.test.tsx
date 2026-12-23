@@ -526,7 +526,8 @@ describe('n06 «Приложение»', () => {
     const root = await open(<AppScreen node={node('n06')} />, '', { ...session, interfaceLanguage: 'ru' });
     const [russian, english, ...rest] = [...root.querySelectorAll<HTMLButtonElement>('button[lang]')];
     const pressed = (button: Element) => button.getAttribute('aria-pressed') === 'true';
-    expect([russian, english, ...rest].map((button) => button.textContent)).toEqual(['Русский', 'English', 'Deutsch', 'Español', 'Português (Brasil)', 'Français']);
+    // B874: кабинет выпущен на двух языках; остальные в список не попадают.
+    expect([russian, english, ...rest].map((button) => button.textContent)).toEqual(['Русский', 'English']);
     expect(english.lang).toBe('en');
     expect(pressed(russian)).toBe(true);
     click(russian);
@@ -801,10 +802,10 @@ describe('t01 «Тарифы»', () => {
     expect(tiers[3].querySelector('a.btn')?.getAttribute('href')).toBe('/app/account/billing?pay=max');
     expect(tiers[0].querySelector('a.btn')).toBeNull();
     expect(tiers.map((tier) => [...tier.querySelectorAll('.q li')].map((item) => n(item.textContent)))).toEqual([
-      ['Отклики2 в месяц', 'Автооткликинет', 'Консультант3 диалога в месяц', 'Тренировкинет', 'LinkedInнет'],
-      ['Отклики30 в месяц', 'Автооткликинет', 'Консультант10 диалогов', 'Тренировки3 в месяц', 'LinkedInнет'],
-      ['Отклики150 в месяц', 'Автооткликинет', 'Консультант40 диалогов', 'Тренировки15 в месяц', 'LinkedInнет'],
-      ['Откликибез лимита', 'Автооткликискоро', 'Консультантбез ограничений', 'Тренировкибез лимита', 'LinkedInесть'],
+      ['Отклики2 в месяц', 'Консультант3 диалога в месяц', 'Тренировкинет', 'LinkedInнет'],
+      ['Отклики30 в месяц', 'Консультант10 диалогов', 'Тренировки3 в месяц', 'LinkedInнет'],
+      ['Отклики150 в месяц', 'Консультант40 диалогов', 'Тренировки15 в месяц', 'LinkedInнет'],
+      ['Откликибез лимита', 'Консультантбез ограничений', 'Тренировкибез лимита', 'LinkedInесть'],
     ]);
     expect(n(root.querySelector('.tf-all')?.textContent)).toContain('Входит в любой тариф');
     expect(root.querySelectorAll('.tf-chips li').length).toBeGreaterThan(0);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runTracked, type SyncRecord } from './syncStages';
+import { runTracked, type SyncRecord, newSyncRecord } from './syncStages';
 import {
   PACED_IN_FLIGHT_LIMIT,
   admitPaced,
@@ -52,7 +52,7 @@ describe('B761 paced platforms', () => {
 
   it('marks the wait as a paced queue', async () => {
     const pace = createPlatformPacer();
-    const record: SyncRecord = { provider: 'ats_pandape', startedAtMs: 0, stage: 'other' };
+    const record: SyncRecord = newSyncRecord('ats_pandape');
     await runTracked(record, () => pace('https://a.pandape.infojobs.com.br/', {}));
     const waiting = runTracked(record, () =>
       pace('https://a.pandape.infojobs.com.br/', {

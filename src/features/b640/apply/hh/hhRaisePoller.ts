@@ -7,6 +7,17 @@ export const HH_RAISE_POLL_MS = 5 * 60 * 1000;
 
 const OUTCOMES: readonly HhRaiseOutcome[] = ['ok', 'captcha', 'logged_out', 'foreign_page', 'too_early', 'error'];
 
+/** Шаги до страницы hh.ru команда приложения не видит: их причину пишем в тот же журнал отсюда. */
+async function logRaise(event: 'skipped' | 'failed', reason: unknown): Promise<void> {
+  try {
+    const { logConnectorDiagnostic } = await import('../../../connections/connectorSession');
+    const { desktopFailureCode } = await import('./hhSendModel');
+    logConnectorDiagnostic('hh-raise', event, desktopFailureCode(reason));
+  } catch {
+    // Без записи в журнал исход всё равно уходит на сервер.
+  }
+}
+
 interface HhRaiseReport {
   readonly outcome: string;
   readonly availableAt?: string;
@@ -28,12 +39,14 @@ export async function runHhRaiseOnce(): Promise<void> {
     const report = signedOut
       ? ({ outcome: 'logged_out' } as HhRaiseReport)
       : await invokeDesktopCommand<HhRaiseReport>('run_hh_raise', { request: { resumeId: task.resumeId } });
-    if (report?.outcome === 'busy') return;
+    if (signedOut) await logRaise('failed', 'logged_out');
+    if (report?.outcome === 'busy') return await logRaise('skipped', 'busy');
     const reported = report?.outcome as HhRaiseOutcome | undefined;
     if (reported && OUTCOMES.includes(reported)) outcome = reported;
     if (outcome === 'too_early' && HH_RAISE_CLOCK.test(report?.availableAt ?? '')) availableAt = report?.availableAt;
-  } catch {
+  } catch (reason: unknown) {
     // Окно не открылось или сбой команды: исход «error», кандидат увидит «Повторить».
+    await logRaise('failed', reason);
   }
   await sendHhRaiseResult(task.taskId, outcome, availableAt);
 }

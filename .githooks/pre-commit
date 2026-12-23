@@ -1,6 +1,7 @@
 #!/bin/sh
-# B851: prettier --write и eslint --fix на файлы из индекса, до коммита (секунды).
-# Один коммит без правки: SKIP_PRE_COMMIT=1 git commit. Подключение: npm run hooks:install
+# B851: prettier --write, eslint --fix и список обходящих тестов на файлы из индекса (секунды).
+# Что не чинится само, останавливает коммит. Без vitest и проверки типов.
+# Один коммит без правки: SKIP_PRE_COMMIT=1 git commit. Подключение: npm run hooks:install (само при npm install)
 [ "${SKIP_PRE_COMMIT:-0}" = "1" ] && exit 0
 [ -x node_modules/.bin/prettier ] || { echo "pre-commit: нет node_modules, правка пропущена" >&2; exit 0; }
 exec node scripts/pre-commit-fix.mjs

@@ -273,6 +273,7 @@ export const REASON_FOR_LEAVING: Guide = {
   ],
   sources: [],
   related: [
+    '/blog/dismissal-during-probation',
     '/blog/interview-questions-and-answers',
     '/blog/questions-to-ask-an-employer',
     '/blog/how-to-quit-a-job',

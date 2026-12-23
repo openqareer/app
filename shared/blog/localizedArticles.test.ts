@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LOCALIZED_ARTICLES, localizedArticlePath } from '../guides/localized';
-import { LOCALIZABLE_PATHS } from '../siteLanguages';
+import { localizedPath, siteLanguage } from '../siteLanguages';
 
-const allowed = new Set([...LOCALIZABLE_PATHS, '/blog', '/guides', '/signup']);
 const cases = LOCALIZED_ARTICLES.map((post) => [localizedArticlePath(post), post] as const);
 
 describe('B885 articles in other languages', () => {
@@ -29,12 +28,24 @@ describe('B885 articles in other languages', () => {
         if (block.kind === 'paragraph')
           for (const id of block.sourceIds ?? []) expect(sourceIds.has(id), id).toBe(true);
     const actions = [post.primaryAction, ...post.sections.flatMap((s) => s.action ?? [])];
-    for (const action of actions) expect(allowed.has(action.href), action.href).toBe(true);
     const siblings = LOCALIZED_ARTICLES.filter((item) => item.language === post.language);
     for (const entry of post.related)
       expect(
         siblings.map((item) => item.slug),
         entry,
       ).toContain(entry);
+    // Links in the text carry the language prefix and lead to pages that exist in it.
+    const pages = new Set([
+      '/signup',
+      ...siteLanguage(post.language).translatedPaths.map((path) =>
+        localizedPath(path, post.language),
+      ),
+      ...siblings.map(localizedArticlePath),
+    ]);
+    // B912: a button too; «/tariffs» on a German article opens the Russian page.
+    for (const action of actions) expect(pages.has(action.href), action.href).toBe(true);
+    for (const block of post.sections.flatMap((section) => section.blocks))
+      if (block.kind === 'links')
+        for (const link of block.items) expect(pages.has(link.href), link.href).toBe(true);
   });
 });

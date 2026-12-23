@@ -11,6 +11,7 @@ import type { SectionFacts } from './catalogSectionFacts';
 import type { CandidateMatchProfile } from './vacancyMatcher';
 import type { FunctionCode } from '../../shared/roleTaxonomy';
 import type { IntakeRefusal } from './expiredPurgeCards';
+import type { HostChallengePauses } from './hostChallengePause';
 import type {
   ClusterProjection,
   FreshnessWindow,
@@ -24,6 +25,7 @@ import type {
   CatalogEntriesQuery,
   CatalogEntryRow,
 } from './vacancyCatalogProjection';
+import type { RelistAnswers } from './feedRelisting';
 
 export type { ClusterProjection, MatchCandidateQueryOptions };
 export type { CatalogCursor, CatalogEntriesPage, CatalogEntriesQuery, CatalogEntryRow };
@@ -72,6 +74,14 @@ export interface SliceWriteOptions {
 
 export interface MergeSliceResult {
   readonly dropped: readonly VacancyLink[];
+}
+
+/** B886: что уже известно о вакансиях, которые площадка показала. */
+export interface ListedCounts {
+  readonly open: number;
+  readonly buried: number;
+  /** Вычищены раньше, а площадка открыла их заново. */
+  readonly returned: number;
 }
 
 /** Ссылка объявления без остальной записи — всё, что нужно обходу живости. */
@@ -219,6 +229,8 @@ export interface VacancyPoolStore {
   loadUnseenLinks?(sourceIds: readonly string[], beforeMs: number, limit: number): VacancyLink[];
   /** B642: ссылка открылась — запись считается виденной в `nowMs`. */
   markSeen?(vacancyIds: readonly string[], nowMs: number): void;
+  /** B886: сколько показанных площадкой вакансий у нас открыто, закрыто и вычищено. */
+  countListed?(vacancyIds: readonly string[]): ListedCounts;
   /** Drops rows of sources the registry no longer knows and stale readings. */
   prune(knownSourceIds: readonly string[], oldestPublishedAt: string): void;
   /**
@@ -237,6 +249,8 @@ export interface VacancyPoolStore {
   upsertCluster(cluster: VacancyCluster): void;
   deleteCluster(clusterId: string): void;
   countClusters(): number;
+  /** B901: есть ли хоть один кластер; `count(*)` по 460 тыс. строк на старте стоил 8 с. */
+  hasClusters?(): boolean;
   /** B485: пересчёт итогов каталога — только процесс обслуживания. */
   recomputeCatalogTotals?(observedAt: string, computedAt?: string): CatalogTotalsRow;
   /** То же порциями с паузами: очередь обслуживания не стоит весь проход. */
@@ -257,6 +271,8 @@ export interface VacancyPoolStore {
   clusterKeysReady?(): boolean;
   /** Materialized public catalog (B229); absent while its bounded backfill runs. */
   loadCatalogEntriesPage?(query: CatalogEntriesQuery): CatalogEntriesPage;
+  /** B891: из заданных карточек каталога (id кластеров) те, у которых нет текста. */
+  catalogClustersWithoutText?(clusterIds: readonly string[]): ReadonlySet<string>;
   loadCatalogListings?(): Array<{
     place: string;
     placeLabel: string;
@@ -285,6 +301,12 @@ export interface VacancyPoolStore {
   getVacancyIncludingExpired?(id: string): UnifiedVacancy | undefined;
   /** Когда запись сняли — дата для «Вакансия закрыта» (C5). */
   expiredAtOf?(id: string): string | undefined;
+  /** B891: какие из названных записей сняты. */
+  expiredAmong?(vacancyIds: readonly string[]): ReadonlySet<string>;
+  /** B891: снятые из улова официальной ленты, чью страницу пора спросить. */
+  relistCandidates?(vacancies: readonly UnifiedVacancy[]): readonly UnifiedVacancy[];
+  /** B891: вернуть открывшиеся, остальные спросить позже. */
+  settleRelisting?(answers: RelistAnswers): number;
   /** B878: что из улова не пишут: вычищенные, а на полном диске и новые. */
   refusedIntake?(vacancies: readonly UnifiedVacancy[]): IntakeRefusal;
   /** Точечный поиск сохранённого кластера по ключу `member` (B247 S5). */
@@ -358,11 +380,25 @@ export interface VacancyPoolStore {
   reloadVacanciesWithoutFullText?(sourceId: string, ids: readonly string[]): UnifiedVacancy[];
   /** B891: хватает ли места на диске, чтобы дозаполнять тексты; неизвестно — хватает. */
   hasRoomForTextBackfill?(): boolean;
-  textFillGateState?(): { open: boolean; wal: boolean; room: boolean; walMb: number };
-  /** B891: площадки с открытой человеком карточкой без текста. */
-  sourcesWithDetailTextPriority?(): string[];
-  /** B891: текст пришёл в пул — карточка возвращается в каталог. */
-  unhideCatalogText?(poolId: string): void;
+  /** B886: описания нет на самой площадке: из очереди до изменения записи или на 14 дней. */
+  markTextAbsent?(vacancies: readonly UnifiedVacancy[]): void;
+  /** B886: площадки, у которых есть записи в очереди на текст. */
+  sourcesNeedingText?(): ReadonlySet<string>;
+  textFillGateState?(): {
+    open: boolean;
+    wal: boolean;
+    room: boolean;
+    walMb: number;
+    moving?: boolean;
+  };
+  /** B891: площадки с открытой человеком карточкой без текста, запрошенной не раньше `sinceMs`. */
+  sourcesWithDetailTextPriority?(sinceMs?: number): string[];
+  /** B886: паузы хостов после проверки Cloudflare, пережившие перезапуск. */
+  hostChallengePauses?(): HostChallengePauses;
+  /** B886: площадка ответила окончательно, карточки уходят с первого места. */
+  settleDetailTextPriority?(vacancyIds: readonly string[], nowMs?: number): void;
+  /** B891: текст пришёл в пул — карточка возвращается в каталог и получает выжимку. */
+  textArrived?(poolId: string): void;
   /** Bounded maintenance tick: enriches stored vacancies that have descriptions with management skills (B307). */
   backfillDescriptionSkillsStep?(chunk?: number): {
     inspected: number;

@@ -275,6 +275,7 @@ export const QUIT_WITHOUT_TWO_WEEKS: Guide = {
     },
   ],
   related: [
+    '/blog/unused-vacation-pay',
     '/blog/how-to-quit-a-job',
     '/blog/job-offer-checklist',
     '/blog/probation-period',

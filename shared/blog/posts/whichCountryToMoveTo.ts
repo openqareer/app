@@ -316,6 +316,7 @@ export const WHICH_COUNTRY_TO_MOVE_TO: Guide = {
     },
   ],
   related: [
+    '/blog/working-in-uae',
     '/tools/relocation',
     '/blog/working-abroad',
     '/blog/relocation-jobs',

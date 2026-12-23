@@ -5,6 +5,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BLOG_POSTS as GUIDES, blogPath as guidePath } from '../../shared/blog';
 import { SALARY_MARKET_TEMPLATE } from '../../src/features/site/SalaryMarketPage';
+import { GUIDES as PILLARS, guidePath as pillarPath } from '../../shared/guides';
+import { renderLanguageSwitcherHtml } from '../../shared/publicSiteChrome';
+import { SITE_LANGUAGES } from '../../shared/siteLanguages';
+import { LOCALIZED_ARTICLES } from '../../shared/guides/localized';
 import { registerBlogRoutes } from './blogRoutes';
 
 const TEMPLATE =
@@ -66,9 +70,46 @@ describe('B617 blog checklist', () => {
     }
   });
 
+  it('links posts only to published posts and guides', () => {
+    const published = new Set([
+      ...GUIDES.map((post) => guidePath(post.slug)),
+      ...PILLARS.map((guide) => pillarPath(guide.slug)),
+    ]);
+    for (const post of GUIDES) {
+      const links = JSON.stringify(post).match(/"\/(?:blog|guides)\/[^"]+"/gu) ?? [];
+      for (const link of links)
+        expect(published.has(JSON.parse(link) as string), `${post.slug}: ${link}`).toBe(true);
+    }
+  });
+
   it('links blog and guides hubs to each other', async () => {
     const server = await app();
     const blog = (await server.inject('/blog')).body;
     expect(blog).toContain('href="/guides/cant-find-a-job"');
+  });
+});
+
+describe('B874: меню языков на статьях', () => {
+  // Та же разметка списка, что стоит в шаблоне: путь при сборке равен «/».
+  const menu = renderLanguageSwitcherHtml(SITE_LANGUAGES, '/');
+
+  async function page(url: string): Promise<string> {
+    const root = mkdtempSync(join(tmpdir(), 'blog-menu-'));
+    writeFileSync(join(root, SALARY_MARKET_TEMPLATE), TEMPLATE.replace('<body>', `<body>${menu}`));
+    const server = Fastify();
+    registerBlogRoutes(server, { staticRoot: root });
+    return (await server.inject(url)).body;
+  }
+
+  it('из блога ведёт в блог на том же языке, а не на главную', async () => {
+    const html = await page('/blog');
+    expect(html).toContain('<a href="/en/blog" lang="en"');
+    expect(html).toContain('<a href="/blog" lang="ru"');
+  });
+
+  it('статья без перевода оставляет главную языка', async () => {
+    const paired = new Set(LOCALIZED_ARTICLES.flatMap((article) => article.translationOf ?? []));
+    const lonely = GUIDES.find((post) => !paired.has(post.slug))!;
+    expect(await page(guidePath(lonely.slug))).toContain('<a href="/en" lang="en"');
   });
 });

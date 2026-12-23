@@ -33,18 +33,20 @@ describe('landingFeedMeta (B648: «Формат · География · Ком�
   });
 });
 
-describe('readLandingFeed (B648)', () => {
+describe('readLandingFeeds (B648)', () => {
   it('shows only cards with a named employer', async () => {
-    const { readLandingFeed } = await import('./landingStatsJob');
+    const { readLandingFeeds } = await import('./landingFeedRead');
     const database = new DatabaseSync(':memory:');
     database.exec(`CREATE TABLE catalog_entries (title TEXT, path TEXT, salary_label TEXT,
       place_label TEXT, location TEXT, is_remote INTEGER, company TEXT, status TEXT, published_ms INTEGER)`);
     const insert = database.prepare(
-      "INSERT INTO catalog_entries VALUES (?, ?, '$100 тыс.', NULL, 'United States', 1, ?, 'active', ?)",
+      "INSERT INTO catalog_entries VALUES (?, ?, '100 000 $', NULL, 'United States', 1, ?, 'active', ?)",
     );
     insert.run('Product Manager', '/vacancies/job/pm', '', 2);
     insert.run('Data Engineer', '/vacancies/job/de', 'GitLab', 1);
-    expect(readLandingFeed(database).map((row) => row.meta)).toEqual(['Удалённо · США · GitLab']);
+    expect(readLandingFeeds(database, new Date()).feed.map((row) => row.meta)).toEqual([
+      'Удалённо · США · GitLab',
+    ]);
   });
 });
 

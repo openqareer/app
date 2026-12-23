@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { linkedinDraftsPerDay } from '../billing/linkedinDraftTariff';
@@ -171,8 +172,8 @@ function installWorkflowSchema(database: DatabaseSync): void {
 function draftTopics(snapshot: CandidateSnapshot, candidateId: string): DraftTopic[] {
   return collectDraftFacts({ memory: snapshot.memory, resume: snapshot.resume }).map((fact) => ({
     id: createHash('sha256').update(`${candidateId}\n${fact.ref}\n${fact.statement}`).digest('hex'),
-    title: fact.statement.trim().slice(0, 200),
-    source: fact.ref.startsWith('resume:') ? 'Резюме' : 'Подтверждённый факт профиля',
+    title: (fact.title ?? fact.statement).trim().slice(0, 200),
+    source: fact.ref.startsWith('resume:') ? t('Резюме') : t('Подтверждённый факт профиля'),
     sourceRef: fact.ref,
   }));
 }
@@ -383,23 +384,23 @@ async function workflowError(
   result: Exclude<ReturnType<typeof transitionWorkflow>, { draft: DraftDatabaseRow }>,
 ) {
   if (result.error === 'not_found')
-    return routeError(reply, request, 404, 'draft_not_found', 'Черновик не найден.');
+    return routeError(reply, request, 404, 'draft_not_found', t('Черновик не найден.'));
   if (result.error === 'approval_required')
-    return routeError(reply, request, 409, 'draft_approval_required', 'Сначала одобрите черновик.');
+    return routeError(reply, request, 409, 'draft_approval_required', t('Сначала одобрите черновик.'));
   if (result.error === 'already_published')
     return routeError(
       reply,
       request,
       409,
       'draft_already_published',
-      'Черновик уже отмечен опубликованным.',
+      t('Черновик уже отмечен опубликованным.'),
     );
   return routeError(
     reply,
     request,
     409,
     'draft_cadence_limit',
-    `Следующий пост можно отметить опубликованным не раньше ${result.nextAllowedAt}.`,
+    t('Следующий пост можно отметить опубликованным не раньше {date}.', { date: result.nextAllowedAt }),
   );
 }
 
@@ -454,15 +455,15 @@ export async function prepareDraftText(
   };
   const account = await accountContext(deps, request, candidate);
   const limit = linkedinDraftsPerDay(account.tier, input.kind);
-  if (!limit) return refuse(402, 'paywall_required', 'Черновики LinkedIn доступны на тарифе Max.', { upgradePlan: 'max' });
+  if (!limit) return refuse(402, 'paywall_required', t('Черновики LinkedIn доступны на тарифе Max.'), { upgradePlan: 'max' });
   const localDate = formatLocalDate(new Date(), account.timezone);
   if (deps.candidateDraftRepository.countForDay(candidate.id, localDate, input.kind) >= limit)
-    return refuse(429, 'draft_daily_limit', `На сегодня черновиков больше нет: лимит ${limit} в день`);
+    return refuse(429, 'draft_daily_limit', t('На сегодня черновиков больше нет: лимит {limit} в день', { limit }));
   const quotaUnit = randomUUID();
   if (!await requireTariffQuota(deps, request, reply, candidate.id, 'linkedin_drafts', quotaUnit)) return null;
   const text = await writeCandidateDraft(deps, request, candidate, input, account.headline);
   if (!text) releaseTariffQuota(deps, candidate.id, 'linkedin_drafts', quotaUnit, request);
-  if (!text) return refuse(503, 'draft_writer_unavailable', 'Не получилось подготовить черновик. Попробуйте позже.');
+  if (!text) return refuse(503, 'draft_writer_unavailable', t('Не получилось подготовить черновик. Попробуйте позже.'));
   return { text, localDate };
 }
 
@@ -484,16 +485,16 @@ function validateTopicUse(deps: CandidateDraftRouteDeps, candidate: CandidateIde
     return {
       status: 503,
       code: 'draft_workflow_unavailable',
-      message: 'Не удалось обновить темы. Попробуйте позже.',
+      message: t('Не удалось обновить темы. Попробуйте позже.'),
     };
   const snapshot = deps.candidateStore.getSnapshot(candidate.id);
   if (!draftTopics(snapshot, candidate.id).some((topic) => topic.id === topicId))
-    return { status: 404, code: 'draft_topic_not_found', message: 'Тема не найдена.' };
+    return { status: 404, code: 'draft_topic_not_found', message: t('Тема не найдена.') };
   if (topicDecisionExists(database, candidate.id, topicId))
     return {
       status: 409,
       code: 'draft_topic_unavailable',
-      message: 'Эта тема уже использована или скрыта.',
+      message: t('Эта тема уже использована или скрыта.'),
     };
   return null;
 }
@@ -537,7 +538,7 @@ function persistDraft(
       request,
       removed ? 404 : 500,
       removed ? 'candidate_not_found' : 'draft_save_failed',
-      removed ? 'Профиль удалён. Черновик не сохранён.' : 'Не получилось сохранить черновик. Попробуйте позже.',
+      removed ? t('Профиль удалён. Черновик не сохранён.') : t('Не получилось сохранить черновик. Попробуйте позже.'),
     );
   }
 }
@@ -570,7 +571,7 @@ async function handleStatusUpdate(
 ) {
   if (status === 'copied' || status === 'rejected') {
     const draft = deps.candidateDraftRepository.setStatus(candidate.id, draftId, status);
-    if (!draft) return routeError(reply, request, 404, 'draft_not_found', 'Черновик не найден.');
+    if (!draft) return routeError(reply, request, 404, 'draft_not_found', t('Черновик не найден.'));
     if (status === 'rejected')
       workflowDatabase(deps)?.prepare('DELETE FROM candidate_draft_workflow WHERE candidate_id = ? AND draft_id = ?').run(candidate.id, draftId);
     return reply.send({ data: draft });
@@ -582,7 +583,7 @@ async function handleStatusUpdate(
       request,
       503,
       'draft_workflow_unavailable',
-      'Не удалось обновить черновик. Попробуйте позже.',
+      t('Не удалось обновить черновик. Попробуйте позже.'),
     );
   const timezone = (await accountContext(deps, request, candidate)).timezone;
   const result = applyWorkflowTransition(database, candidate.id, draftId, status, timezone);
@@ -606,11 +607,11 @@ async function handleTextUpdate(
   text: string,
 ) {
   const database = workflowDatabase(deps);
-  if (!database) return routeError(reply, request, 503, 'draft_workflow_unavailable', 'Не удалось обновить черновик. Попробуйте позже.');
+  if (!database) return routeError(reply, request, 503, 'draft_workflow_unavailable', t('Не удалось обновить черновик. Попробуйте позже.'));
   const result = updateDraftText(database, candidate.id, draftId, text);
-  if (result.error === 'not_found') return routeError(reply, request, 404, 'draft_not_found', 'Черновик не найден.');
-  if (result.error === 'text_too_long') return routeError(reply, request, 400, 'invalid_draft_text', 'Комментарий не может быть длиннее 600 символов.');
-  if (result.error === 'already_published') return routeError(reply, request, 409, 'draft_already_published', 'Опубликованный черновик нельзя изменить.');
+  if (result.error === 'not_found') return routeError(reply, request, 404, 'draft_not_found', t('Черновик не найден.'));
+  if (result.error === 'text_too_long') return routeError(reply, request, 400, 'invalid_draft_text', t('Комментарий не может быть длиннее 600 символов.'));
+  if (result.error === 'already_published') return routeError(reply, request, 409, 'draft_already_published', t('Опубликованный черновик нельзя изменить.'));
   return reply.send({ data: result.draft });
 }
 
@@ -625,11 +626,11 @@ async function handleDraftCreationRequest(
   const candidate = await authenticate(deps, request, reply, true);
   if (!candidate) return;
   const parsed = createSchema.safeParse(request.body);
-  if (!parsed.success) return routeError(reply, request, 400, 'invalid_draft_payload', 'Проверьте тему и текст поста.');
+  if (!parsed.success) return routeError(reply, request, 400, 'invalid_draft_payload', t('Проверьте тему и текст поста.'));
   const topicError = validateTopicUse(deps, candidate, parsed.data.topicId, database);
   if (topicError) return routeError(reply, request, topicError.status, topicError.code, topicError.message);
   const count = pendingCounts.get(candidate.id) ?? 0;
-  if (count >= 3) return routeError(reply, request, 429, 'draft_request_busy', 'Черновик уже готовится. Дождитесь результата.');
+  if (count >= 3) return routeError(reply, request, 429, 'draft_request_busy', t('Черновик уже готовится. Дождитесь результата.'));
   pendingCounts.set(candidate.id, count + 1);
   const previous = queues.get(candidate.id) ?? Promise.resolve();
   const operation = previous.then(async () =>
@@ -673,7 +674,7 @@ function registerDraftTopicListRoute(app: FastifyInstance, deps: CandidateDraftR
         request,
         400,
         'invalid_draft_topic_limit',
-        'Проверьте количество тем.',
+        t('Проверьте количество тем.'),
       );
     const account = await accountContext(deps, request, candidate);
     return reply.send({
@@ -687,10 +688,10 @@ function registerDraftTopicDismissRoute(app: FastifyInstance, deps: CandidateDra
     const candidate = await authenticate(deps, request, reply, true);
     if (!candidate) return;
     const params = z.object({ id: z.string().regex(/^[a-f0-9]{64}$/u) }).safeParse(request.params);
-    if (!params.success) return routeError(reply, request, 400, 'invalid_draft_topic_id', 'Проверьте тему.');
-    if (!database) return routeError(reply, request, 503, 'draft_workflow_unavailable', 'Не удалось обновить темы. Попробуйте позже.');
+    if (!params.success) return routeError(reply, request, 400, 'invalid_draft_topic_id', t('Проверьте тему.'));
+    if (!database) return routeError(reply, request, 503, 'draft_workflow_unavailable', t('Не удалось обновить темы. Попробуйте позже.'));
     const exists = draftTopics(deps.candidateStore.getSnapshot(candidate.id), candidate.id).some((topic) => topic.id === params.data.id);
-    if (!exists) return routeError(reply, request, 404, 'draft_topic_not_found', 'Тема не найдена.');
+    if (!exists) return routeError(reply, request, 404, 'draft_topic_not_found', t('Тема не найдена.'));
     saveTopicDecision(database, candidate.id, params.data.id, 'dismissed');
     return reply.send({ data: { id: params.data.id, decision: 'dismissed' } });
   });
@@ -701,7 +702,7 @@ function registerDraftListRoute(app: FastifyInstance, deps: CandidateDraftRouteD
     const candidate = await authenticate(deps, request, reply);
     if (!candidate) return;
     const parsed = limitSchema.safeParse(request.query);
-    if (!parsed.success) return routeError(reply, request, 400, 'invalid_draft_limit', 'Количество черновиков — от 1 до 50.');
+    if (!parsed.success) return routeError(reply, request, 400, 'invalid_draft_limit', t('Количество черновиков — от 1 до 50.'));
     const drafts = deps.candidateDraftRepository.listRecent(candidate.id, parsed.data.limit);
     return reply.send({ data: mergeWorkflow(database, candidate.id, drafts) });
   });
@@ -713,7 +714,7 @@ function registerDraftUpdateRoute(app: FastifyInstance, deps: CandidateDraftRout
     if (!candidate) return;
     const parsed = updateSchema.safeParse(request.body);
     const params = z.object({ id: z.string().min(1).max(100) }).safeParse(request.params);
-    if (!parsed.success || !params.success) return routeError(reply, request, 400, 'invalid_draft_update', 'Проверьте статус или текст черновика.');
+    if (!parsed.success || !params.success) return routeError(reply, request, 400, 'invalid_draft_update', t('Проверьте статус или текст черновика.'));
     if ('status' in parsed.data) return handleStatusUpdate(deps, request, reply, candidate, params.data.id, parsed.data.status);
     return handleTextUpdate(deps, request, reply, candidate, params.data.id, parsed.data.text);
   });

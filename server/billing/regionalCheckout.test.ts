@@ -129,6 +129,21 @@ async function usaApp(options: { regionPricing?: boolean } = {}) {
 }
 
 describe('B881: оплата из-за рубежа', () => {
+  it('B845: кабинету из-за рубежа сервер отдаёт долларовые цены тарифов', async () => {
+    const { get } = await usaApp();
+
+    const summary = await get('/api/v1/candidate/billing');
+
+    expect(summary.priceCurrency).toBe('USD');
+    const prices = Object.fromEntries(
+      (summary.plans as { id: string; priceMinor: number; priceCurrency: string }[]).map((plan) => [
+        plan.id,
+        `${plan.priceMinor} ${plan.priceCurrency}`,
+      ]),
+    );
+    expect(prices).toEqual({ basic: '1900 USD', pro: '3900 USD', max: '7900 USD' });
+  });
+
   it('счёт в рублях по курсу, в истории — те доллары, что видел человек', async () => {
     const { checkout, result, get, rate, invoices, database } = await usaApp();
     rate(83.36);

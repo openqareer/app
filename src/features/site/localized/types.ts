@@ -32,6 +32,7 @@ export interface ChromeText {
   readonly about: string;
   readonly signIn: string;
   readonly openWorkspace: string;
+  readonly admin: string;
   readonly footerAbout: string;
   readonly product: string;
   readonly legal: string;
@@ -75,12 +76,6 @@ export interface SiteContent {
     readonly endHeading: string;
     readonly endText: string;
     readonly endAction: string;
-    readonly downloadKicker: string;
-    readonly downloadHeading: string;
-    readonly downloadText: string;
-    readonly downloadLead: string;
-    readonly blogKicker: string;
-    readonly blogHeading: string;
   };
   readonly tariffs: PageMeta & {
     readonly kicker: string;

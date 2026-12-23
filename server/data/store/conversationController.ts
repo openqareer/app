@@ -12,6 +12,7 @@ import {
 import { memoryStatusAfter, memoryStatementAfter, memorySourceRefsAfter } from './memoryRowHelpers';
 import { StageMessageStore, type StoredTurnStage } from './stageMessageStore';
 import { ConsultantRejectionStore } from './consultantRejectionStore';
+import { SqliteResumeRepository } from '../sqliteResumeRepository';
 import { buildKnowledgeContext } from './knowledgeContextHelper';
 import type { CoachProviderResult } from '../../providers/coachProvider';
 import type {
@@ -696,6 +697,7 @@ export class ConversationController {
       this.memory(candidateId),
       candidateId,
       this.documentRepository,
+      new SqliteResumeRepository(this.database, this.sealedText).get(candidateId)?.draft,
     );
   }
 

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { requireLinkedinPlan } from './tariffQuotaGuard';
 import { z } from 'zod';
@@ -56,7 +57,7 @@ async function context(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   const zone = (await deps.authService.getUser?.(principal.userId))?.timezone;
@@ -91,7 +92,7 @@ async function createFeedComment(
     return ok(request, created);
   } catch (error) {
     request.log.error({ code: 'feed_post_save_failed', failureType: error instanceof Error ? error.name : 'UnknownError', candidateId: candidate.id }, 'b640-feed-post-save-failed');
-    return sendError(reply, request, 500, 'draft_save_failed', 'Не получилось сохранить черновик. Попробуйте позже.', false);
+    return sendError(reply, request, 500, 'draft_save_failed', t('Не получилось сохранить черновик. Попробуйте позже.'), false);
   }
 }
 
@@ -117,7 +118,7 @@ function registerReads(app: FastifyInstance, deps: CandidateDraftRouteDeps, feed
     const ctx = await context(deps, request, reply);
     if (!ctx) return reply;
     const parsed = listSchema.safeParse(request.query);
-    if (!parsed.success) return sendError(reply, request, 400, 'invalid_query', 'Проверьте параметры списка.', false);
+    if (!parsed.success) return sendError(reply, request, 400, 'invalid_query', t('Проверьте параметры списка.'), false);
     return ok(request, feed.list(ctx.candidate.id, parsed.data.offset, parsed.data.limit));
   });
 }
@@ -128,8 +129,8 @@ function registerWrites(app: FastifyInstance, deps: CandidateDraftRouteDeps, fee
     const ctx = await context(deps, request, reply);
     if (!ctx) return reply;
     const parsed = createSchema.safeParse(request.body);
-    if (!parsed.success) return sendError(reply, request, 400, 'invalid_feed_post', 'Нужна ссылка на пост linkedin.com или текст поста до 3000 знаков.', false);
-    if (busy.has(ctx.candidate.id)) return sendError(reply, request, 429, 'draft_request_busy', 'Черновик уже готовится. Дождитесь результата.', false);
+    if (!parsed.success) return sendError(reply, request, 400, 'invalid_feed_post', t('Нужна ссылка на пост linkedin.com или текст поста до 3000 знаков.'), false);
+    if (busy.has(ctx.candidate.id)) return sendError(reply, request, 429, 'draft_request_busy', t('Черновик уже готовится. Дождитесь результата.'), false);
     busy.add(ctx.candidate.id);
     try {
       return await createFeedComment(deps, feed, request, reply, ctx.candidate, parsed.data);
@@ -148,7 +149,7 @@ function registerWrites(app: FastifyInstance, deps: CandidateDraftRouteDeps, fee
         request,
         400,
         'invalid_approve_request',
-        `Выберите от 1 до ${FEED_APPROVE_BATCH_MAX} разных черновиков.`,
+        t('Выберите от 1 до {max} разных черновиков.', { max: FEED_APPROVE_BATCH_MAX }),
         false,
       );
     return ok(request, {
@@ -168,13 +169,13 @@ function registerSkip(app: FastifyInstance, deps: CandidateDraftRouteDeps, feed:
     const ctx = await context(deps, request, reply);
     if (!ctx) return reply;
     const params = skipParams.safeParse(request.params);
-    if (!params.success) return sendError(reply, request, 400, 'invalid_draft_id', 'Проверьте черновик.', false);
+    if (!params.success) return sendError(reply, request, 400, 'invalid_draft_id', t('Проверьте черновик.'), false);
     const { draftId } = params.data;
     const state = feed.stateOf(ctx.candidate.id, draftId);
-    if (!state) return sendError(reply, request, 404, 'draft_not_found', 'Черновик не найден.', false);
+    if (!state) return sendError(reply, request, 404, 'draft_not_found', t('Черновик не найден.'), false);
     if (state === 'queued' || state === 'published') {
       const code = state === 'published' ? 'already_published' : 'already_queued';
-      return sendError(reply, request, 409, code, 'Этот комментарий уже в очереди или опубликован.', false);
+      return sendError(reply, request, 409, code, t('Этот комментарий уже в очереди или опубликован.'), false);
     }
     deps.candidateDraftRepository.setStatus(ctx.candidate.id, draftId, 'rejected');
     // Одобренный без слота тоже снимается: его отметка одобрения больше не нужна.

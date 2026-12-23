@@ -6,7 +6,7 @@ import { buildSemanticMatchQuery } from './semanticMatchQuery';
 
 /**
  * План запроса и корректность выборки (B267 S3, план §4-5): одна ветка на
- * код функции читает `vacancy_semantic_match` напрямую, без полного
+ * код функции читает `vacancy_semantic_match_cover` напрямую, без полного
  * сканирования таблицы.
  */
 describe('buildSemanticMatchQuery (B267 S3)', () => {
@@ -41,7 +41,7 @@ describe('buildSemanticMatchQuery (B267 S3)', () => {
       .run(id, JSON.stringify({ id }));
   }
 
-  it('использует индекс vacancy_semantic_match и не сканирует таблицу целиком', () => {
+  it('использует индекс vacancy_semantic_match_cover и не сканирует таблицу целиком', () => {
     seed('v1', 'eng-mgmt', 3, 1_000);
     const { sql, params } = buildSemanticMatchQuery({
       functionCodes: ['eng-mgmt', 'it-ops', 'ops'],
@@ -54,7 +54,7 @@ describe('buildSemanticMatchQuery (B267 S3)', () => {
       detail: string;
     }>;
     const detail = plan.map((row) => row.detail).join('\n');
-    expect(detail).toContain('vacancy_semantic_match');
+    expect(detail).toContain('vacancy_semantic_match_cover');
     expect(detail).not.toMatch(/SCAN .*vacancy_semantic\b/u);
     expect(detail).toMatch(/SEARCH excluded USING .*\(id=\? AND function_code=\?\)/u);
   });

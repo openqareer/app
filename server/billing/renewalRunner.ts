@@ -1,3 +1,4 @@
+import type { InterfaceLanguage } from '../../shared/i18n/language';
 import type { BillingStore } from './billingStore';
 import type { BillingSubscription } from './sqliteBillingRepository';
 import type { RobokassaGateway } from './robokassaGateway';
@@ -7,6 +8,8 @@ import { TARIFF_PRICES, type PriceCurrency } from '../../shared/tariffPrices';
 export interface RenewalReminderSenderInput {
   readonly email: string;
   readonly timezone: string | null;
+  readonly username: string;
+  readonly interfaceLanguage: InterfaceLanguage | null;
   readonly planId: 'basic' | 'pro' | 'max';
   readonly periodEnd: string;
   /** Цена в той валюте, в которой человек её видел; рубли по курсу он увидит только в чеке. */

@@ -4,6 +4,7 @@
  */
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { SOURCE_SITE_LANGUAGE, splitSitePath } from '../../shared/siteLanguages';
 import type { PriceCurrency } from '../../shared/tariffPrices';
 import { authenticateSession } from '../routes/helpers';
 import type { SessionAuth } from '../auth/authService';
@@ -37,7 +38,11 @@ export function rememberedCurrency(request: FastifyRequest, key: Buffer): PriceC
   );
 }
 
-function isRobot(userAgent: string | undefined): boolean {
+function robotCurrency(url: string): PriceCurrency {
+  return splitSitePath(url.split(/[?#]/u)[0] ?? '/').code === SOURCE_SITE_LANGUAGE ? 'RUB' : 'USD';
+}
+
+export function isRobot(userAgent: string | undefined): boolean {
   return !userAgent || reportedBot(userAgent) !== null || ANY_ROBOT.test(userAgent);
 }
 
@@ -48,7 +53,9 @@ export function createPageCurrency(deps: {
 }): PageCurrency {
   const { pricing, authService, config } = deps;
   const resolve: PageCurrency = async (request, reply) => {
-    if (!pricing.enabled || isRobot(request.headers['user-agent'])) return 'RUB';
+    if (!pricing.enabled) return 'RUB';
+    // B874: на страницах другого языка робот видит доллары, как посетитель из США.
+    if (isRobot(request.headers['user-agent'])) return robotCurrency(request.url);
     const remembered = rememberedCurrency(request, config.dataEncryptionKey);
     const language = request.headers['accept-language'] ?? null;
     const now = new Date().toISOString();

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { companyLanePerHost, pickCompanyLane, pickWave, type ChannelTier } from './syncWave';
+import { companyLanePerHost, pickCompanyLane, pickWave, type ChannelTier,
+  laneOrderMs,
+} from './syncWave';
 
 const items = (tier: ChannelTier, n: number) =>
   Array.from({ length: n }, (_, i) => ({ id: `t${tier}-${i}`, tier }));
@@ -48,5 +50,108 @@ describe('companyLanePerHost (B628 throughput)', () => {
   it('pickCompanyLane accepts a per-host limit function', () => {
     const sorted = Array.from({ length: 20 }, (_, i) => ({ id: `g${i}`, host: 'boards-api.greenhouse.io' }));
     expect(pickCompanyLane(sorted, 96, companyLanePerHost, (s) => s.host)).toHaveLength(16);
+  });
+});
+
+describe('B903 — lane throughput', () => {
+  it('the lane takes three times the old 96 channels per tick', async () => {
+    const { COMPANY_LANE_LIMIT } = await import('./syncWave');
+    expect(COMPANY_LANE_LIMIT).toBe(288);
+  });
+
+  it('single-host ATS services get a careful 8, not the corporate-site 3 and not the API-service 16', () => {
+    for (const host of [
+      'recruiting.paylocity.com',
+      'join.com',
+      'recruitingbypaycor.com',
+      'workforcenow.adp.com',
+      'careers.hireology.com',
+      'recruit.zoho.com',
+    ]) {
+      expect(companyLanePerHost(host)).toBe(8);
+    }
+    expect(companyLanePerHost('www.example.com')).toBe(3);
+  });
+
+  it('failing channels yield seats to healthy ones but keep a reserved share', async () => {
+    const { pickCompanyLaneWithRetries, FAILING_LANE_RESERVE } = await import('./syncWave');
+    const healthy = Array.from({ length: 400 }, (_, i) => ({ id: `h${i}`, host: `h${i}.io`, bad: false }));
+    const failing = Array.from({ length: 100 }, (_, i) => ({ id: `f${i}`, host: `f${i}.io`, bad: true }));
+    const picked = pickCompanyLaneWithRetries(
+      [...failing, ...healthy],
+      288,
+      3,
+      (s) => s.host,
+      (s) => s.bad,
+    );
+    expect(picked).toHaveLength(288);
+    expect(picked.filter((s) => s.bad)).toHaveLength(FAILING_LANE_RESERVE);
+    expect(picked[0]?.bad).toBe(false);
+  });
+
+  it('failing channels take every free seat when healthy ones run out', async () => {
+    const { pickCompanyLaneWithRetries } = await import('./syncWave');
+    const healthy = Array.from({ length: 10 }, (_, i) => ({ id: `h${i}`, host: `h${i}.io`, bad: false }));
+    const failing = Array.from({ length: 500 }, (_, i) => ({ id: `f${i}`, host: `f${i}.io`, bad: true }));
+    const picked = pickCompanyLaneWithRetries(
+      [...healthy, ...failing],
+      288,
+      3,
+      (s) => s.host,
+      (s) => s.bad,
+    );
+    expect(picked).toHaveLength(288);
+    expect(picked.filter((s) => !s.bad)).toHaveLength(10);
+  });
+});
+
+describe('B903 — предел времени на старт опросов', () => {
+  it('after the deadline nothing new starts and the rest is reported as deferred', async () => {
+    const { mapUntilDeadline } = await import('./syncWave');
+    let clock = 0;
+    const started: number[] = [];
+    const result = await mapUntilDeadline(
+      Array.from({ length: 10 }, (_, i) => i),
+      2,
+      async (n) => {
+        started.push(n);
+        clock += 100;
+        return n;
+      },
+      () => clock >= 400,
+    );
+    expect(started.length).toBeLessThan(10);
+    expect(result.done).toHaveLength(started.length);
+    expect(result.deferred).toBe(10 - started.length);
+  });
+
+  it('runs everything when the deadline never comes', async () => {
+    const { mapUntilDeadline } = await import('./syncWave');
+    const result = await mapUntilDeadline([1, 2, 3], 2, async (n) => n * 2, () => false);
+    expect(result).toEqual({ done: [2, 4, 6], deferred: 0 });
+  });
+
+  it('the start budget is a named constant of four minutes', async () => {
+    const { COMPANY_LANE_START_BUDGET_MS } = await import('./syncWave');
+    expect(COMPANY_LANE_START_BUDGET_MS).toBe(240_000);
+  });
+});
+
+describe('laneOrderMs (B903: доски с открытыми вакансиями впереди пустых)', () => {
+  const now = 1_000 * 24 * 60 * 60 * 1_000;
+  const daysAgo = (days: number) => now - days * 24 * 60 * 60 * 1_000;
+
+  it('keeps the real age for a board with open vacancies', () => {
+    expect(laneOrderMs(daysAgo(2), 5, now)).toBe(daysAgo(2));
+  });
+
+  it('an empty board waits three times longer for the same place in the queue', () => {
+    expect(laneOrderMs(daysAgo(6), 0, now)).toBe(daysAgo(2));
+    expect(laneOrderMs(daysAgo(3), 7, now)).toBeLessThan(laneOrderMs(daysAgo(6), 0, now));
+    expect(laneOrderMs(daysAgo(12), 0, now)).toBeLessThan(laneOrderMs(daysAgo(3), 7, now));
+  });
+
+  it('a never-read board stays first even without vacancies', () => {
+    expect(laneOrderMs(0, 0, now)).toBe(0);
   });
 });

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { t } from '../../../../../../shared/i18n/t';
 import { Icon, Link } from '../../../kit';
 import { buildNodePath } from '../../../routes';
 import type { SectionProps } from '../../../sections';
@@ -7,11 +8,12 @@ import './desk-390.css';
 
 export type DeskTab = 'profile' | 'posts' | 'comments';
 
-const TABS = [
-  { id: 'profile', label: 'Профиль', node: 'a03' },
-  { id: 'posts', label: 'Посты', node: 'a03b' },
-  { id: 'comments', label: 'Комментарии', node: 'a05' },
-] as const;
+const tabs = () =>
+  [
+    { id: 'profile', label: t('Профиль'), node: 'a03' },
+    { id: 'posts', label: t('Посты'), node: 'a03b' },
+    { id: 'comments', label: t('Комментарии'), node: 'a05' },
+  ] as const;
 
 /** Страница LinkedIn на 1440 (linkedin.html): «Профиль / Посты / Комментарии» над содержимым. */
 export function DeskPage({
@@ -27,7 +29,7 @@ export function DeskPage({
     <div className="page li2" data-b640-node={node.code} data-b640-section={node.section}>
       {tab ? (
         <nav className="b6-seg" aria-label="LinkedIn">
-          {TABS.map((item) => (
+          {tabs().map((item) => (
             <Link
               key={item.id}
               to={buildNodePath(item.node)}
@@ -57,7 +59,7 @@ export function DeskError({
       <span>{text}</span>
       {onRetry ? (
         <button className="btn is-line" type="button" onClick={onRetry}>
-          Повторить
+          {t('Повторить')}
         </button>
       ) : null}
     </p>

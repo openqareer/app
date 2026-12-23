@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { B640_CONTACT_LINKS, B640_CONTACT_STATES, type B640ContactFacets } from '../../../../../shared/b640Contacts';
+import { interfaceLocale, t } from '../../../../../shared/i18n/t';
 import { Icon } from '../../kit';
 import {
-  LINK_LABELS,
-  STATE_LABELS,
+  linkLabels,
+  stateLabels,
   toggleValue,
   type ContactFilters,
   type ContactKind,
@@ -41,17 +42,17 @@ function Options({ options, chosen, onToggle }: { options: readonly Option[]; ch
 
 function CompanyPane({ filters, facets, onChange }: PaneProps) {
   const [query, setQuery] = useState('');
-  const needle = query.trim().toLocaleLowerCase('ru-RU');
+  const needle = query.trim().toLocaleLowerCase(interfaceLocale());
   const options = (facets?.companies ?? [])
-    .filter((entry) => !needle || entry.name.toLocaleLowerCase('ru-RU').includes(needle))
+    .filter((entry) => !needle || entry.name.toLocaleLowerCase(interfaceLocale()).includes(needle))
     .slice(0, COMPANY_LIMIT)
     .map((entry) => ({ id: entry.name, label: entry.name, count: entry.count }));
   return (
     <>
       <label className="search">
         <Icon name="search" />
-        <span className="vh">Найти компанию</span>
-        <input type="search" placeholder="Найти компанию" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <span className="vh">{t('Найти компанию')}</span>
+        <input type="search" placeholder={t('Найти компанию')} value={query} onChange={(event) => setQuery(event.target.value)} />
       </label>
       <div className="vt-pop-list">
         <Options options={options} chosen={filters.company} onToggle={(id) => onChange({ ...filters, company: toggleValue(filters.company, id) })} />
@@ -61,7 +62,8 @@ function CompanyPane({ filters, facets, onChange }: PaneProps) {
 }
 
 function LinkPane({ filters, facets, onChange }: PaneProps) {
-  const options = B640_CONTACT_LINKS.map((id) => ({ id, label: LINK_LABELS[id], count: facets?.link[id] }));
+  const labels = linkLabels();
+  const options = B640_CONTACT_LINKS.map((id) => ({ id, label: labels[id], count: facets?.link[id] }));
   return (
     <div className="vt-pop-list">
       <Options options={options} chosen={filters.link} onToggle={(id) => onChange({ ...filters, link: toggleValue(filters.link, id as (typeof B640_CONTACT_LINKS)[number]) })} />
@@ -70,7 +72,8 @@ function LinkPane({ filters, facets, onChange }: PaneProps) {
 }
 
 function StatusPane({ filters, facets, onChange }: PaneProps) {
-  const options = B640_CONTACT_STATES.map((id) => ({ id, label: STATE_LABELS[id], count: facets?.status[id] }));
+  const labels = stateLabels();
+  const options = B640_CONTACT_STATES.map((id) => ({ id, label: labels[id], count: facets?.status[id] }));
   return (
     <div className="vt-pop-list">
       <Options options={options} chosen={filters.status} onToggle={(id) => onChange({ ...filters, status: toggleValue(filters.status, id as (typeof B640_CONTACT_STATES)[number]) })} />

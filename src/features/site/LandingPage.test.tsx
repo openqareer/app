@@ -10,7 +10,6 @@ import {
 import { LandingPage } from './LandingPage';
 import { HOME_TIERS } from './landingHomeContent';
 import { TARIFF_LEVELS } from '../tariffs/tariffsData';
-import { BLOG_POSTS, blogPath } from '../../../shared/blog';
 
 const candidate = {
   id: 'u1',
@@ -42,10 +41,14 @@ function render(session?: AuthUser | null, stats: LandingStats = FEED_STATS) {
 describe('LandingPage (B569, mockup 01-home)', () => {
   it('leads with the approved hero, lead and both actions', () => {
     const html = render();
-    expect(html).toContain('Выберите роль. <span>Остальное подготовим\u00a0мы</span>');
+    expect(html).toContain(
+      'Выберите вакансию. <br/><span>Отклик уйдёт в\u00a0одно\u00a0нажатие</span>',
+    );
     expect(html).toContain('Не ищите работу. Выбирайте');
     expect(html).toContain('Загрузите резюме или расскажите о себе');
-    expect(html).toMatch(/href="\/signup\?from=home" class="btn primary lg ps-guest">Найти роль</u);
+    expect(html).toMatch(
+      /href="\/signup\?from=home" class="btn primary lg ps-guest">Загрузить резюме бесплатно</u,
+    );
     expect(html).toMatch(/href="\/app" class="btn primary lg ps-member">Открыть кабинет</u);
     expect(html).toContain('<a href="/vacancies">свежие вакансии</a>');
     expect(html).toContain('Скачать для');
@@ -54,24 +57,23 @@ describe('LandingPage (B569, mockup 01-home)', () => {
     expect(html.match(/class="macbadge"/gu)).toHaveLength(2);
   });
 
-  it('has nine blocks in the approved order, and no tagline over the tools (B888)', () => {
+  it('has seven blocks, download last before the footer, no blog block (B888)', () => {
     const html = render();
-    const order = ['how', 'vacancies', 'tools', 'tariffs', 'faq', 'download', 'blog'].map((id) =>
+    const order = ['how', 'vacancies', 'tools', 'tariffs', 'faq', 'download'].map((id) =>
       html.indexOf(`id="${id}"`),
     );
     expect(order.every((at) => at > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(html.indexOf('class="scr end"')).toBeGreaterThan(order[6] ?? 0);
+    expect(html.indexOf('class="scr end"')).toBeLessThan(order[5] ?? 0);
     expect(html).not.toContain('Открыты всем');
-    const blog = html.slice(html.indexOf('id="blog"'));
-    const latest = [...BLOG_POSTS].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
-    for (const post of latest.slice(0, 3)) expect(blog).toContain(`href="${blogPath(post.slug)}"`);
+    expect(html).not.toContain('id="blog"');
+    expect(html).not.toContain('Статьи о поиске работы');
     expect(html).toContain('href="/vacancies/moscow/accountant"');
   });
 
-  it('has the nine screens and the tools anchor', () => {
+  it('has the seven screens and the tools anchor', () => {
     const html = render();
-    expect(html.match(/class="scr[ "]/gu)).toHaveLength(9);
+    expect(html.match(/class="scr[ "]/gu)).toHaveLength(7);
     expect(html).not.toContain('Что умеет OpenQareer');
     expect(html).toContain('id="tools"');
     expect(html).toContain('Попробуйте без регистрации');
@@ -163,7 +165,7 @@ describe('LandingPage (B569, mockup 01-home)', () => {
     const html = render();
     expect(html.match(/<details class="q">/gu)).toHaveLength(8);
     expect(html).toContain('href="/faq"');
-    expect(html).toContain('В приложении: подключение hh.ru и LinkedIn');
+    expect(html).toContain('В приложении: отклик в одно нажатие, подключение LinkedIn');
   });
 
   it('publishes one organization graph with offers and no FAQPage', () => {

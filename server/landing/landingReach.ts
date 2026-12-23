@@ -18,14 +18,6 @@ import { PUBLIC_CATALOG_ENTRY } from '../vacancies/publicCatalogEntry';
 import { hideNoTextMode, type HideNoTextMode } from '../vacancies/catalogTextHidden';
 
 const DAY_MS = 86_400_000;
-/**
- * «New» is a card we met for the first time in the last 24 hours AND whose source
- * published it no earlier than a week before that. A board added in bulk brings its
- * whole backlog with first-seen = today; those cards keep their old publication
- * date and are not new.
- */
-const NEW_PUBLISHED_WITHIN_MS = 7 * DAY_MS;
-
 export interface FeedPlaceRow {
   readonly company: string | null;
   readonly location: string | null;
@@ -113,38 +105,19 @@ export interface VacancyCounts {
 }
 
 /**
- * «New in 24 h» by the card's first appearance (`catalog_first_seen`, read by its index).
- * Cards from before B890 have no row, so until the oldest row is a full day old the old
- * rule counts: published in the last day. Neither rule counts a card dated in the future.
+ * B927: «за сутки» — открытые вакансии, опубликованные за последние 24 часа. Дата в будущем
+ * не считается. То же число показывают лента главной и отчёт о рынке.
  */
 function countNew(database: DatabaseSync, nowMs: number, hide: boolean): number {
   const visible = hide
     ? 'AND NOT EXISTS (SELECT 1 FROM catalog_text_hidden h WHERE h.cluster_id = catalog_entries.cluster_id)'
     : '';
-  const coverage = tableExists(database, 'catalog_first_seen')
-    ? (database.prepare('SELECT min(first_seen_ms) AS at FROM catalog_first_seen').get() as {
-        at: number | null;
-      })
-    : { at: null };
-  if (coverage.at === null || nowMs - coverage.at < DAY_MS) {
-    const row = database
-      .prepare(
-        `SELECT count(*) AS n FROM catalog_entries
-          WHERE ${PUBLIC_CATALOG_ENTRY} ${visible} AND published_ms > ? AND published_ms <= ?`,
-      )
-      .get(nowMs - DAY_MS, nowMs) as { n: number };
-    return Number(row.n);
-  }
   const row = database
     .prepare(
-      `SELECT count(*) AS n FROM catalog_first_seen f
-         JOIN catalog_entries e ON e.cluster_id = f.cluster_id
-        WHERE f.first_seen_ms > ? AND f.first_seen_ms <= ?
-          AND e.status = 'active' AND e.path <> ''
-          ${visible.replaceAll('catalog_entries.', 'e.')}
-          AND e.published_ms >= f.first_seen_ms - ? AND e.published_ms <= ?`,
+      `SELECT count(*) AS n FROM catalog_entries
+        WHERE ${PUBLIC_CATALOG_ENTRY} ${visible} AND published_ms > ? AND published_ms <= ?`,
     )
-    .get(nowMs - DAY_MS, nowMs, NEW_PUBLISHED_WITHIN_MS, nowMs) as { n: number };
+    .get(nowMs - DAY_MS, nowMs) as { n: number };
   return Number(row.n);
 }
 
@@ -171,6 +144,17 @@ function countCatalog(database: DatabaseSync, mode: HideNoTextMode): CatalogCoun
         WHERE ${PUBLIC_CATALOG_ENTRY} ${visible}`,
     )
     .get() as unknown as CatalogCounts;
+}
+
+/** B927: one number of `readVacancyCounts`, cheap enough to be read on its own. */
+export function readNewToday(
+  database: DatabaseSync,
+  now: Date,
+  mode: HideNoTextMode = hideNoTextMode(process.env.OPENQAREER_HIDE_NO_TEXT),
+): number | undefined {
+  if (!tableExists(database, 'catalog_entries')) return undefined;
+  const hide = mode === 'on' && tableExists(database, 'catalog_text_hidden');
+  return countNew(database, now.getTime(), hide);
 }
 
 /** Open vacancies, remote ones, companies, sources and new cards; absent until the catalog is projected. */

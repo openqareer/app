@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
-import { SEMANTIC_COVER_INDEX, buildSemanticCoverIndex } from './semanticCoverIndex';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 import { SEMANTIC_MATCH_CANDIDATE_LIMIT } from './vacancyPoolQuery';
 
@@ -48,40 +47,43 @@ describe('SqliteVacancyPoolStore · semantic match limit (B338)', () => {
     expect(SEMANTIC_MATCH_CANDIDATE_LIMIT).toBeGreaterThanOrEqual(3000);
   });
 
-  it('B725: picks the covering index once maintenance has built it', async () => {
+  it('B878: without the remote preference it walks the shared freshness index', () => {
     const directory = mkdtempSync(join(tmpdir(), 'vacancy-pool-store-'));
     directories.push(directory);
     const path = join(directory, 'pool.db');
-    new SqliteVacancyPoolStore({ databasePath: path }).close();
-    const statements: string[] = [];
-    const store = new SqliteVacancyPoolStore({
-      databasePath: path,
-      matchReader: {
-        read: (sql) => {
-          statements.push(sql);
-          return Promise.resolve([]);
-        },
-        close: () => undefined,
-      },
-    });
+    const store = new SqliteVacancyPoolStore({ databasePath: path });
     stores.push(store);
-    const read = () =>
-      store.queryMatchCandidatesAsync(
-        {
-          candidateId: 'c1',
-          targetRoles: ['VP Engineering'],
-          semanticRoleFunctions: ['eng-mgmt'],
-          confirmedSkills: [],
-          confirmedFacts: [],
-        },
-        { nowMs: Date.parse('2026-09-02T10:00:00.000Z') },
-      );
-    await read();
-    const maintenance = new DatabaseSync(path);
-    buildSemanticCoverIndex(maintenance);
-    maintenance.close();
-    await read();
-    expect(statements[0]).not.toContain(SEMANTIC_COVER_INDEX);
-    expect(statements[1]).toContain(`INDEXED BY ${SEMANTIC_COVER_INDEX}`);
+    const db = new DatabaseSync(path);
+    const add = db.prepare(
+      `INSERT INTO vacancy_pool_index (id, source_id, published_ms, observed_ms, is_active, url, search_text, expired)
+       VALUES (?, 's', ?, ?, ?, 'https://x', ?, ?)`,
+    );
+    const input = db.prepare('INSERT INTO vacancy_cluster_input (id, cluster_json) VALUES (?, ?)');
+    const now = Date.parse('2026-09-02T10:00:00.000Z');
+    // Одна дата у трёх записей: внутри неё порядок по id, как при прежнем индексе.
+    const rows: [string, number, number, string, number][] = [
+      ['c', now - 1_000, 1, 'плотник', 0],
+      ['a', now - 1_000, 1, 'плотник', 0],
+      ['b', now - 1_000, 1, 'плотник', 0],
+      ['newest', now, 1, 'плотник', 0],
+      ['inactive', now, 0, 'плотник', 0],
+      ['expired', now, 1, 'плотник', 1],
+    ];
+    for (const [id, ms, active, text, expired] of rows) {
+      add.run(id, ms, ms, active, text, expired);
+      input.run(id, JSON.stringify({ id, title: text, publishedAt: '2026-09-02', provenance: { sourceId: 's' } }));
+    }
+    const names = db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'vacancy_pool_index'")
+      .all()
+      .map((row) => row.name);
+    db.close();
+    const found = store.queryMatchCandidates(
+      { candidateId: 'c1', targetRoles: ['плотник'], confirmedSkills: [], confirmedFacts: [] },
+      { nowMs: now, limit: 3 },
+    );
+    expect(found.map((row) => row.id)).toEqual(['newest', 'a', 'b']);
+    expect(names).toContain('vacancy_pool_index_fresh');
+    expect(names).not.toContain('vacancy_pool_match_recent');
   });
 });

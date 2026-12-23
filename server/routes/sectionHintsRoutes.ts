@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { SqliteSectionHintsRepository } from '../candidate/sqliteSectionHintsRepository';
@@ -18,7 +19,7 @@ async function candidateOf(deps: BoundDeps, request: FastifyRequest, reply: Fast
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   return principal.candidate.id;
@@ -41,7 +42,14 @@ const markShown: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
   const { section } = request.params as { section?: string };
   if (!isHintSection(section))
-    return sendError(reply, request, 404, 'hint_section_not_found', 'Такого раздела нет.', false);
+    return sendError(
+      reply,
+      request,
+      404,
+      'hint_section_not_found',
+      t('Такого раздела нет.'),
+      false,
+    );
   deps.hints.markShown(candidateId, section, new Date().toISOString());
   return { data: { shown: deps.hints.shown(candidateId) }, meta: { requestId: request.id } };
 };

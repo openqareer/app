@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { randomUUID } from 'node:crypto';
 import type { Page } from 'playwright';
 import type { DeliveryReceipt } from '../../shared/applicationStage';
@@ -53,14 +54,14 @@ export interface CandidateApplicationTracker {
 
 export class CandidateConfirmationRequiredError extends Error {
   constructor() {
-    super('Действия требуют обязательного подтверждения кандидатом');
+    super(t('Действия требуют обязательного подтверждения кандидатом'));
     this.name = 'CandidateConfirmationRequiredError';
   }
 }
 
 export class CandidateConsentRequiredError extends Error {
   constructor() {
-    super('Требуется согласие кандидата на действия от его имени (actions_on_behalf)');
+    super(t('Требуется согласие кандидата на действия от его имени (actions_on_behalf)'));
     this.name = 'CandidateConsentRequiredError';
   }
 }
@@ -69,7 +70,7 @@ export class CandidateRunnerNotConnectedError extends Error {
   readonly code = 'runner_not_connected';
 
   constructor(
-    message = 'Исполнитель действий не подключён к сессии на этом устройстве. Действия не запускались.',
+    message = t('Исполнитель действий не подключён к сессии на этом устройстве. Действия не запускались.'),
   ) {
     super(message);
     this.name = 'CandidateRunnerNotConnectedError';
@@ -80,7 +81,7 @@ export class CandidateActionTargetError extends Error {
   readonly code = 'action_target_not_allowed';
 
   constructor() {
-    super('Ссылка действия должна вести на выбранную площадку по защищённому соединению.');
+    super(t('Ссылка действия должна вести на выбранную площадку по защищённому соединению.'));
     this.name = 'CandidateActionTargetError';
   }
 }
@@ -89,7 +90,7 @@ export class CandidateActionLimitError extends Error {
   readonly code = 'action_limit_reached';
 
   constructor(readonly reason: string) {
-    super('Суточный лимит действий исчерпан или сейчас действуют тихие часы.');
+    super(t('Суточный лимит действий исчерпан или сейчас действуют тихие часы.'));
     this.name = 'CandidateActionLimitError';
   }
 }
@@ -306,12 +307,12 @@ export class CandidateActionExecutor {
       const session = await resolver.resolve(candidateId, platform);
       if (!session) {
         throw new CandidateRunnerNotConnectedError(
-          `Подключите свою сессию ${platform} в приложении для компьютера.`,
+          t('Подключите свою сессию {platform} в приложении для компьютера.', { platform }),
         );
       }
       if (session.candidateId !== candidateId || session.platform !== platform) {
         throw new CandidateRunnerNotConnectedError(
-          'Сессия площадки не совпадает с аккаунтом кандидата.',
+          t('Сессия площадки не совпадает с аккаунтом кандидата.'),
         );
       }
       sessions.set(platform, session);
@@ -494,19 +495,7 @@ export class CandidateActionExecutor {
     outcome: RunnerOutcome,
   ): void {
     if (!this.applicationTracker || !applicationId) return;
-    try {
-      const application = this.applicationTracker.getApplication(candidateId, applicationId);
-      // B870: подтверждённая отправка поднимает и карточку, убранную в архив до неё.
-      if (!application || wasSent(application as SentFacts)) return;
-      this.applicationTracker.patchApplication(candidateId, applicationId, {
-        expectedVersion: application.version,
-        stage: 'applied',
-        occurredAt: nowIso,
-        deliveryReceipt: providerDeliveryReceipt(outcome),
-      });
-    } catch {
-      // The provider receipt remains truthful; never roll a newer card version back.
-    }
+    markApplicationApplied(this.applicationTracker, candidateId, applicationId, nowIso, providerDeliveryReceipt(outcome));
   }
 
   private recordApplicationAttemptNote(
@@ -575,16 +564,46 @@ function usageAfterAction(
   return { ...usage, hhBoostsCount: usage.hhBoostsCount + 1, lastHhBoostAt: at };
 }
 
+/** Площадка держит отклик: карточка переходит в «Отправлен» с квитанцией. */
+export function markApplicationApplied(
+  tracker: Pick<CandidateApplicationTracker, 'getApplication' | 'patchApplication'>,
+  candidateId: string,
+  applicationId: string,
+  occurredAt: string,
+  deliveryReceipt: DeliveryReceipt,
+): void {
+  try {
+    const application = tracker.getApplication(candidateId, applicationId);
+    // B870: подтверждённая отправка поднимает и карточку, убранную в архив до неё.
+    if (!application || wasSent(application as SentFacts)) return;
+    tracker.patchApplication(candidateId, applicationId, {
+      expectedVersion: application.version,
+      stage: 'applied',
+      occurredAt,
+      deliveryReceipt,
+    });
+  } catch {
+    // The provider receipt remains truthful; never roll a newer card version back.
+  }
+}
+
+export const HH_DELIVERY_RECEIPT: DeliveryReceipt = {
+  kind: 'auto_reply',
+  value: 'hh.ru подтвердил отправку отклика',
+};
+
+export const LINKEDIN_DELIVERY_RECEIPT: DeliveryReceipt = {
+  kind: 'auto_reply',
+  value: 'LinkedIn подтвердил отправку заявки',
+};
+
 /** Квитанция доставки для карточки: площадка подтвердила отправку, а не «пробовали». */
 function providerDeliveryReceipt(outcome: RunnerOutcome): DeliveryReceipt {
   if (outcome.confirmationUrl) return { kind: 'confirmation_url', value: outcome.confirmationUrl };
   const status = outcome.providerStatus ?? '';
-  const value = status.startsWith('linkedin')
-    ? 'LinkedIn подтвердил отправку заявки'
-    : status.startsWith('hh')
-      ? 'hh.ru подтвердил отправку отклика'
-      : 'Площадка подтвердила отправку';
-  return { kind: 'auto_reply', value };
+  if (status.startsWith('hh')) return HH_DELIVERY_RECEIPT;
+  if (status.startsWith('linkedin')) return LINKEDIN_DELIVERY_RECEIPT;
+  return { kind: 'auto_reply', value: 'Площадка подтвердила отправку' };
 }
 
 function hasProviderConfirmation(action: CandidateActionItem, outcome: RunnerOutcome): boolean {

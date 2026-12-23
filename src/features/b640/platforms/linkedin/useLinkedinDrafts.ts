@@ -1,4 +1,5 @@
 import { DraftApiError, listDrafts, type LinkedinDraft } from '../../../today/linkedinDraftApi';
+import { t } from '../../../../../shared/i18n/t';
 import { useLoad } from '../../today/useLoad';
 
 const LIST_LIMIT = 50;
@@ -13,5 +14,5 @@ export function useLinkedinDrafts() {
 /** Понятный текст ошибки черновика; сервер уже пишет по-русски про лимиты. */
 export function draftErrorText(error: unknown): string {
   if (error instanceof DraftApiError && error.status !== 500 && error.message) return error.message;
-  return 'Черновик не получился';
+  return t('Черновик не получился');
 }

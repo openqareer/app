@@ -4,6 +4,12 @@ import {
   type CabinetLanguage,
   type TranslatedLanguage,
 } from '../../../shared/i18n/language';
+import {
+  AUTH_PATHS,
+  authLanguageForHtmlLang,
+  type AuthLanguage,
+} from '../../../shared/authLanguagePath';
+import { isTauriEnvironment } from '../../services/desktop/desktopBridge';
 
 /** Подсказка до ответа `/auth/me`: словарь нужен раньше, чем исполнятся модули кабинета. */
 export const INTERFACE_LANGUAGE_KEY = 'oq_interface_language';
@@ -81,4 +87,34 @@ export function syncInterfaceLanguage(
   if (leaveTo) window.location.replace(leaveTo);
   else window.location.reload();
   return true;
+}
+
+/**
+ * B845: язык при открытии сессии; `true` — страница уходит по другому адресу.
+ * Пока почта не подтверждена, язык держит адрес страницы: с /en/signup код из письма вводят
+ * по-английски, даже если язык аккаунта не записан. С русского адреса аккаунт на другом языке
+ * уходит на свою страницу подтверждения. После подтверждения язык берётся из аккаунта.
+ * B874: публичная страница под префиксом языка (`pagePath` не из входа) говорит на языке
+ * адреса, поэтому вошедший остаётся на ней и видит свою кнопку кабинета.
+ */
+export function syncSessionLanguage(
+  pageLanguage: AuthLanguage,
+  session: { readonly interfaceLanguage?: CabinetLanguage; readonly emailVerified?: boolean },
+  pagePath = '/login',
+): boolean {
+  if (pageLanguage !== 'ru' && !AUTH_PATHS.includes(pagePath)) return false;
+  if (session.emailVerified === false) {
+    if (pageLanguage !== 'ru') return false;
+    const own = isTauriEnvironment()
+      ? undefined
+      : authLanguageForHtmlLang(session.interfaceLanguage ?? SOURCE_LANGUAGE);
+    if (own) {
+      window.location.replace(`/${own}/verify-email`);
+      return true;
+    }
+  }
+  return syncInterfaceLanguage(
+    session.interfaceLanguage,
+    pageLanguage === 'ru' ? undefined : '/app',
+  );
 }

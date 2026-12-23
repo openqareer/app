@@ -51,7 +51,16 @@ export interface CardCuration {
   readonly edits: readonly CardEdit[];
 }
 
+export interface SourceObservation {
+  readonly kind: string;
+  readonly provider: string;
+  readonly identity: string;
+  readonly observations: number;
+  readonly fetchedAt: string;
+}
+
 export interface CompanyCardData {
+  readonly observations?: readonly SourceObservation[];
   readonly company: DirectoryFields & { readonly suspicious: readonly string[] };
   readonly curation: CardCuration;
   readonly links: readonly CardLink[];
@@ -162,6 +171,22 @@ export function readCuration(db: DatabaseSync, key: string): CardCuration {
   };
 }
 
+function readObservations(db: DatabaseSync, key: string): SourceObservation[] {
+  const available = db.prepare("SELECT 1 FROM sqlite_master WHERE name = ? LIMIT 1");
+  const rows = available.get('freehire_company_sources')
+    ? db.prepare(`SELECT kind, provider, identity, observations, fetched_at AS fetchedAt
+        FROM freehire_company_sources WHERE company_key = ?
+        ORDER BY kind, provider, identity`).all(key) as unknown as SourceObservation[]
+    : [];
+  if (available.get('employer_discovery_links')) {
+    const found = db.prepare(`SELECT 'discovery' AS kind, host AS provider, url AS identity,
+        1 AS observations, observed_at AS fetchedAt FROM employer_discovery_links
+        WHERE company_key = ? ORDER BY host, url`).all(key) as unknown as SourceObservation[];
+    rows.push(...found);
+  }
+  return rows;
+}
+
 export class CompanyCard {
   constructor(
     private readonly database: DatabaseSync,
@@ -185,6 +210,7 @@ export class CompanyCard {
       },
       curation: readCuration(this.database, companyKey),
       links: withSamples,
+      observations: readObservations(this.database, companyKey),
       computedAt: now,
     };
   }

@@ -1,5 +1,6 @@
 import type { ClusterSibling } from './clusterSiblingsQuery';
 import { hhTextNeedsRead } from './hhStubText';
+import { HH_FRESH_TEXT_RANK } from './hhTextPriorityTable';
 import { isHhCutText } from './hhStubText';
 import { hasDetailText } from './detailTextPriority';
 import { confirmsLiveness, freshnessAnchorMs, NOT_SEEN_PRUNE_DAYS } from './poolLiveness';
@@ -35,6 +36,7 @@ import type {
   CatalogTotalsRow,
   MergeSliceResult,
   StoredSourceState,
+  ListedCounts,
   VacancyLink,
   VacancyPoolStore,
   ClusterMerge,
@@ -329,7 +331,15 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
     vacancies: readonly UnifiedVacancy[],
     dropObservedBefore?: string,
   ): MergeSliceResult {
+    const fresh = vacancies.filter(({ id, fullDescription }) => {
+      return !this.rows.has(id) && !fullDescription?.trim();
+    });
     for (const vacancy of vacancies) this.upsert(sourceId, vacancy);
+    // Как в базе: новая карточка hh без текста сразу в голове очереди (B886).
+    this.requestHhTextPriority(
+      fresh.map(({ id }) => id),
+      HH_FRESH_TEXT_RANK,
+    );
     const dropBeforeMs = parseMs(dropObservedBefore);
     const dropped: VacancyLink[] = [];
     if (dropBeforeMs === undefined) return { dropped };
@@ -342,6 +352,12 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
       }
     }
     return { dropped };
+  }
+
+  countListed(vacancyIds: readonly string[]): ListedCounts {
+    const rows = vacancyIds.flatMap((id) => this.rows.get(id) ?? []);
+    const buried = rows.filter((row) => row.expiredAt !== undefined).length;
+    return { open: rows.length - buried, buried, returned: 0 };
   }
 
   markExpired(vacancyIds: readonly string[], atIso: string): number {
@@ -444,6 +460,10 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
     this.clusters.delete(clusterId);
   }
 
+  hasClusters(): boolean {
+    return this.countClusters() > 0;
+  }
+
   countClusters(): number {
     return this.clusters.size;
   }
@@ -472,6 +492,7 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
       .filter((entry): entry is CatalogEntryRow => entry !== null)
       .filter((entry) => !query.place || entry.placeSlug === query.place)
       .filter((entry) => !query.role || entry.roleSlug === query.role)
+      .filter((entry) => !query.ruSalaried || isRussianSalaried(entry))
       .filter((entry) => !query.format || workFormatOf(entry) === query.format)
       .filter(
         (entry) =>
@@ -743,4 +764,9 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
     }
     return { inspected, updated, passFinished: true };
   }
+}
+
+/** B889: начало русского списка — зарплата названа, в названии кириллица. */
+function isRussianSalaried(entry: CatalogEntryRow): boolean {
+  return Boolean(entry.salaryLabel) && /[А-Яа-яЁё]/u.test(entry.title);
 }

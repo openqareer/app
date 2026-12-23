@@ -3,6 +3,7 @@ import { ATS_PROVIDERS, atsBoardSourceId, type AtsProvider } from './atsBoardAda
 import { avatureBoardParts, mokahrBoardParts } from './atsBoardExternalProviders';
 import { atsBoardSource } from './atsBoardSources';
 import type { RegisteredVacancySource } from './defaultVacancySources';
+import { mayReadUkgBoard } from './ukgProBoards';
 
 const SEGMENT = /^[A-Za-z0-9._~%-]{1,200}$/;
 
@@ -80,7 +81,8 @@ export function readVerifiedRequestedAts(
       !row ||
       !provider ||
       !validProviderSlug(provider, row.slug) ||
-      atsBoardSourceId(provider, row.slug) !== sourceId
+      atsBoardSourceId(provider, row.slug) !== sourceId ||
+      (provider === 'ukg' && !mayReadUkgBoard(row.slug, row.company_key, Date.now()))
     )
       return undefined;
     const source = atsBoardSource({

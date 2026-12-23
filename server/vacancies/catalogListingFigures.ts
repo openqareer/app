@@ -4,28 +4,32 @@
  * process wrote; a figure the data cannot carry (fewer than 30 ranges, fewer than 30 vacancies
  * with a stated format) is left out and the other columns share the width.
  */
-import { t } from '../../shared/i18n/t';
+import { isRussianInterface, tightPercent } from '../../shared/i18n/dates';
+import { interfaceLocale, t } from '../../shared/i18n/t';
+import { vacancyWord } from './catalogCopy';
 import { escapeHtml } from './catalogHtml';
 import type { SectionFacts, SectionMedian } from './catalogSectionFacts';
 import type { Names } from './catalogListingNames';
 
 const NBSP = '\u00a0';
 
-const grouped = (value: number): string => value.toLocaleString('ru-RU').replace(/\s/gu, NBSP);
+const grouped = (value: number): string =>
+  value.toLocaleString(interfaceLocale()).replace(/\s/gu, NBSP);
 
-/** «20.12.2026» из `2026-12-20`. */
+/** «20.12.2026» из `2026-12-20`; на других языках — их запись даты. */
 function shortDate(day: string): string {
   const [year, month, date] = day.split('-');
-  return `${date}.${month}.${year}`;
+  if (isRussianInterface()) return `${date}.${month}.${year}`;
+  return new Intl.DateTimeFormat(interfaceLocale(), {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${day}T00:00:00Z`));
 }
 
 function sample(count: number, day: string): string {
-  const word = t(
-    '{count, plural, one {вакансия} few {вакансии} many {вакансий} other {вакансии}}',
-    {
-      count,
-    },
-  );
+  const word = vacancyWord(count);
   return (
     `<p class="n">${grouped(count)}${NBSP}${escapeHtml(word)}, ` +
     `<span class="nb">${shortDate(day)}</span></p>`
@@ -78,7 +82,7 @@ function formatsColumn(facts: SectionFacts): string {
     .map(([label, count]) => {
       const share = Math.round((count / formats.sample) * 100);
       return (
-        `<li><div><span>${escapeHtml(label)}</span><b>${share}${NBSP}%</b></div>` +
+        `<li><div><span>${escapeHtml(label)}</span><b>${share}${tightPercent() ? '' : NBSP}%</b></div>` +
         `<progress value="${share}" max="100" aria-hidden="true"></progress></li>`
       );
     })

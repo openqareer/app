@@ -1,6 +1,14 @@
+import { AUTO_APPLY_PLATFORM_DAY_MAX } from '../../shared/autoApply';
 import { DEFAULT_CANDIDATE_ACTION_LIMITS } from '../../shared/candidateActionPolicy';
-import type { HhResumeSnapshot } from '../../shared/hhCandidateSession';
+import {
+  hhPlacesSingle,
+  hhPlacesUnchecked,
+  type HhResumeCopy,
+  type HhResumeSnapshot,
+} from '../../shared/hhCandidateSession';
+import { hhSectionsAsRead, hhSpoiledCopyIds } from './hhSpoiledCopies';
 import { HH_ATTEMPT_STALE_MS, type HhAttemptRow } from '../candidate/sqliteHhSessionRepository';
+import { isAutoAttempt } from './autoApply';
 
 /**
  * B704: можно ли начать отклик через hh.ru от имени кандидата. Предел — тот же, что у
@@ -35,6 +43,8 @@ export interface HhApplyGateInput {
   readonly recent: readonly HhAttemptRow[];
   readonly forVacancy: readonly HhAttemptRow[];
   readonly now: Date;
+  /** B922: автоотклик; его дневной лимит задаёт правило кандидата, здесь — только общий потолок. */
+  readonly automatic?: boolean;
 }
 
 export type HhApplyGateResult =
@@ -42,7 +52,30 @@ export type HhApplyGateResult =
   | { readonly ok: false; readonly refusal: HhApplyRefusal };
 
 function inProgress(attempt: HhAttemptRow, now: Date): boolean {
-  return attempt.outcome === null && now.getTime() - Date.parse(attempt.startedAt) < HH_ATTEMPT_STALE_MS;
+  return (
+    attempt.outcome === null && now.getTime() - Date.parse(attempt.startedAt) < HH_ATTEMPT_STALE_MS
+  );
+}
+
+/**
+ * B868: копия готова, только когда сервер читал всю её страницу, у каждого места там одна
+ * версия, а мест столько же, сколько в исходном. Иначе она не готова, какой бы ни была
+ * сохранённая стадия.
+ */
+export function hhCopyAsRead(snapshot: HhResumeSnapshot, copy: HhResumeCopy): HhResumeCopy {
+  if (copy.stage !== 'ready') return copy;
+  const read = copy.copyId ? hhSectionsAsRead(snapshot, copy.copyId) : undefined;
+  // Без отметки о всех местах прочитано до проверки: не всё могло быть видно.
+  if (read?.placesComplete !== true) return { ...copy, stage: 'hidden' };
+  const source = hhSectionsAsRead(snapshot, copy.sourceId);
+  // Исходное, прочитанное без проверки, могло показать не все места: сверять пока не с чем.
+  if (hhPlacesUnchecked(source)) return { ...copy, stage: 'hidden' };
+  // С неполным чтением исходного число мест не сверяется.
+  const short =
+    source !== undefined &&
+    source.placesComplete !== false &&
+    source.places.length !== read.places.length;
+  return hhPlacesSingle(read.places) && !short ? copy : { ...copy, stage: 'hidden' };
 }
 
 export function hhApplyGate(input: HhApplyGateInput): HhApplyGateResult {
@@ -51,8 +84,14 @@ export function hhApplyGate(input: HhApplyGateInput): HhApplyGateResult {
     return { ok: false, refusal: 'hh_resume_not_in_session' };
   }
   // B787: копия под вакансию без правок или с видимостью «всем» работодателю не уходит.
-  const copies = Object.values(input.snapshot.copies ?? {});
-  if (copies.some((copy) => copy.copyId === input.resumeId && copy.stage !== 'ready')) {
+  const { snapshot, resumeId } = input;
+  const copies = Object.values(snapshot.copies ?? {});
+  if (
+    hhSpoiledCopyIds(snapshot).has(resumeId) ||
+    copies.some(
+      (copy) => copy.copyId === resumeId && hhCopyAsRead(snapshot, copy).stage !== 'ready',
+    )
+  ) {
     return { ok: false, refusal: 'hh_copy_not_ready' };
   }
   if (input.forVacancy.some((attempt) => inProgress(attempt, input.now))) {
@@ -63,11 +102,23 @@ export function hhApplyGate(input: HhApplyGateInput): HhApplyGateResult {
     return { ok: false, refusal: 'hh_already_applied' };
   }
   // Анкета после отклика тоже значит, что отклик на hh.ru ушёл.
-  if (input.forVacancy.some((attempt) => attempt.outcome === 'sent' || attempt.outcome === 'questionnaire')) {
+  if (
+    input.forVacancy.some(
+      (attempt) => attempt.outcome === 'sent' || attempt.outcome === 'questionnaire',
+    )
+  ) {
     return { ok: false, refusal: 'hh_already_applied' };
   }
   if (coolingDown(input.recent, input.now)) return { ok: false, refusal: 'hh_cooldown' };
-  const limit = DEFAULT_CANDIDATE_ACTION_LIMITS.maxHhAppliesPerDay;
-  if (input.recent.length >= limit) return { ok: false, refusal: 'hh_daily_limit_reached' };
-  return { ok: true, remainingToday: limit - input.recent.length - 1 };
+  const left = remainingAttempts(input);
+  if (left <= 0) return { ok: false, refusal: 'hh_daily_limit_reached' };
+  return { ok: true, remainingToday: left - 1 };
+}
+
+/** Автоотклики не съедают 15 ручных, но вместе за сутки их не больше общего потолка. */
+function remainingAttempts({ recent, automatic }: HhApplyGateInput): number {
+  const total = AUTO_APPLY_PLATFORM_DAY_MAX.hh - recent.length;
+  if (automatic) return total;
+  const manual = recent.filter((attempt) => !isAutoAttempt(attempt.id)).length;
+  return Math.min(total, DEFAULT_CANDIDATE_ACTION_LIMITS.maxHhAppliesPerDay - manual);
 }

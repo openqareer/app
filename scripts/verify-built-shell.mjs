@@ -1,10 +1,11 @@
 import { verifyCoachDelivery } from './verify-coach-delivery.mjs';
+import { verifyFirstFrameHeader } from './verify-first-frame-header.mjs';
 import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
 import { preview } from 'vite';
 
 // B535: hero of the v18 landing.
-const LANDING_HEADING = /Выберите роль\. Остальное подготовим/u;
+const LANDING_HEADING = /Выберите вакансию\. Отклик уйдёт/u;
 
 const BROWSER_WALK_MESSAGES = [
   {
@@ -1872,6 +1873,7 @@ try {
       viewport: result.viewport,
     });
   }
+  await verifyFirstFrameHeader(browser, baseUrl);
   const sessionRestore = await verifyExpiredSessionRestore(browser, baseUrl);
   process.stdout.write(
     `${JSON.stringify({ status: 'pass', results, candidateResults, sessionRestore })}\n`,
