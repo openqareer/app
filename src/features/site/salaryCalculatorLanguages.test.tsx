@@ -107,14 +107,15 @@ describe('B919: калькулятор на языках сайта', () => {
     expect(codes('GB')).toEqual(['GB', 'DE', 'CY', 'AE', 'ME', 'RS']);
     expect(codes('RU')).toEqual(['RU', 'DE', 'CY', 'RS', 'AE', 'GE']);
     expect(calcCountries('RU')).toBe(CALC_COUNTRIES);
-    expect(calcCountries('DE')).toHaveLength(CALC_COUNTRIES.length);
+    // На языковой странице к тринадцати добавлены США, Испания, Бразилия и Франция.
+    expect(calcCountries('DE')).toHaveLength(17);
     expect(calcCountries('DE').map((c) => c.code)).toEqual(expect.arrayContaining(['RU', 'BY']));
   });
 
   it('в шкале подсвечена ступень расчёта по умолчанию', () => {
-    // Германия: 60 000 € в год дают облагаемый доход в зоне 24–42 %; Великобритания: 40 %.
+    // Германия: 60 000 € в год дают облагаемый доход в зоне 24–42 %; США: 96 000 $ — 22 %.
     expect(calcHomeScale('DE').bands[calcHomeScale('DE').current]!.rate).toMatch(/^24/u);
-    expect(calcHomeScale('GB').bands[calcHomeScale('GB').current]!.rate).toMatch(/^40/u);
+    expect(calcHomeScale('US').bands[calcHomeScale('US').current]!.rate).toMatch(/^22/u);
   });
 
   it('страна расчёта берётся по языку', () => {
