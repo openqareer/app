@@ -47,6 +47,7 @@ import {
 import { LocalizedShell, SWITCHER_SLOT } from '../src/features/site/localized/shell';
 import type { PageMeta, SiteContent } from '../src/features/site/localized/types';
 import { pageHead } from './prerender-career-shell';
+import { writeInterviewTemplates } from './prerender-interview-templates';
 
 interface Translation {
   readonly content: SiteContent;
@@ -288,6 +289,7 @@ export async function writeLocalizedPages(
   assets: LocalizedAssets,
 ): Promise<void> {
   const switcherStyles = await writeSwitcherStyles(distDirectory);
+  await writeInterviewTemplates(html, distDirectory, assets.articleStyles);
   const pageStyles = `${assets.docStyles}${switcherStyles}`;
   for (const language of SITE_LANGUAGES) {
     if (language.code === 'ru') continue;

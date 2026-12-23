@@ -90,8 +90,8 @@ describe('B919: калькулятор на языках сайта', () => {
       .map((a) => a.getAttribute('href') ?? '')
       .filter((href) => href.startsWith('/'));
     expect(internal.length).toBeGreaterThan(0);
-    // Блока инструментов на главной языка нет — крошка на него не рисуется.
-    expect(internal).not.toContain(`/${code}#tools`);
+    // B920: блок инструментов на главной языка есть — крошка ведёт на него.
+    expect(internal).toContain(`/${code}#tools`);
     // Главная языка — `/de`, без косой черты на конце.
     expect(internal.filter((href) => !new RegExp(`^/${code}(?:[/?#]|$)`, 'u').test(href))).toEqual(
       [],
@@ -99,11 +99,11 @@ describe('B919: калькулятор на языках сайта', () => {
   });
 
   it.each(TRANSLATED)(
-    '$code: пока каталога на языке нет, главная кнопка ведёт на регистрацию',
+    '$code: главная кнопка ведёт в каталог на языке страницы',
     async ({ code, htmlLang }) => {
       const page = await renderIn(htmlLang as TranslatedLanguage);
       const button = page.querySelector('main .sc-out a.sc-btn')!;
-      expect(button.getAttribute('href')).toBe(`/${code}/signup?from=calc`);
+      expect(button.getAttribute('href')).toBe(`/${code}/vacancies`);
     },
   );
 

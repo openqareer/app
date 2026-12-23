@@ -4,6 +4,7 @@ import { diffProfileDrafts } from '../domain/profileChangeDiff';
 import type { ResumeDraft } from '../domain/resumeDraft';
 import { DetachedProfileFactStore } from './detachedProfileFactStore';
 import { PROFILE_CHANGE_LOG_MIGRATION } from './profileChangeLogSchema';
+import { removedPlaceLineIds } from './removedPlaceLines';
 import type { SealedText } from './sealedText';
 
 export const PROFILE_CHANGE_ACTORS = ['candidate', 'consultant', 'import', 'skill_check'] as const;
@@ -155,6 +156,19 @@ export class SqliteProfileChangeLogRepository {
       )
       .get(candidateId, commandId) as unknown as ChangeRow | undefined;
     return row ? this.mapRow(row) : null;
+  }
+
+  /** Факты для нового текста: без строк мест, которых в профиле больше нет. */
+  factsForWriting<T extends { readonly id: string }>(
+    candidateId: string,
+    snapshot: {
+      readonly memory?: readonly T[];
+      readonly resume?: { readonly draft: ResumeDraft } | null;
+    },
+  ): T[] {
+    const draft = snapshot.resume?.draft;
+    const removed = removedPlaceLineIds(this.database, this.sealedText, candidateId, draft);
+    return (snapshot.memory ?? []).filter((fact) => !removed.has(fact.id));
   }
 
   markReverted(candidateId: string, id: string, revertedAt: string): void {

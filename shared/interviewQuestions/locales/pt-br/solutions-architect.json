@@ -1,0 +1,203 @@
+{
+  "slug": "solutions-architect",
+  "label": "Arquiteto de Soluções",
+  "questions": [
+    {
+      "id": "requirements",
+      "kind": "professional",
+      "question": "Como você levanta requisitos e os transforma em uma solução de arquitetura?",
+      "checks": "Se você distingue a necessidade do negócio da tecnologia desejada e registra as restrições.",
+      "strong": "“Começo pelo objetivo de negócio e por requisitos mensuráveis: carga, disponibilidade, prazo, orçamento, regulação. Listo à parte os requisitos não funcionais, como 99,9% de disponibilidade e resposta em até 300 ms em 95% das requisições. Depois proponho duas ou três opções com seus trade-offs e recomendo uma, para o cliente decidir com clareza.”",
+      "weak": "“Pego os desejos do cliente e escolho as tecnologias mais modernas.”",
+      "topic": "levantamento e análise de requisitos"
+    },
+    {
+      "id": "architecture-design",
+      "kind": "professional",
+      "question": "Conte como você projeta a arquitetura de um sistema novo",
+      "checks": "Se você tem visão do todo: componentes, dados, integrações, implantação.",
+      "strong": "“Primeiro o contexto e as fronteiras do sistema, depois os componentes principais e os fluxos de dados, e por fim implantação e operação. Para cada decisão relevante, escrevo um ADR: opções consideradas, por que escolhemos essa e em que condições vamos rever. Desenho em C4 em três níveis, para negócio e desenvolvimento entenderem.”",
+      "topic": "desenho de arquitetura"
+    },
+    {
+      "id": "monolith-vs-micro",
+      "kind": "professional",
+      "question": "Monólito ou microsserviços: como você toma essa decisão?",
+      "checks": "Se você se apoia no contexto, e não na moda.",
+      "strong": "“Olho o tamanho dos times, a frequência de releases, a diferença de carga entre partes do sistema e a maturidade de operação. Para um time de 10 pessoas e um produto, eu escolheria um monólito modular com fronteiras claras e extrairia serviços conforme a necessidade. Microsserviços fazem sentido quando os times se atrapalham nos releases ou partes do sistema precisam escalar de formas diferentes.”",
+      "weak": "“Microsserviço é sempre melhor, é a abordagem moderna.”",
+      "topic": "microsserviços e sistemas distribuídos"
+    },
+    {
+      "id": "integration",
+      "kind": "professional",
+      "question": "Como você projeta integrações entre sistemas, principalmente externos e legados?",
+      "checks": "Se você conhece os padrões de integração e os riscos de acoplamento.",
+      "strong": "“Escolho pelo requisito de latência e confiabilidade: REST ou gRPC síncrono onde é preciso resposta imediata, fila, como Kafka ou RabbitMQ, onde importam entrega e desacoplamento. Para legados, coloco uma camada anticorrupção, para as particularidades não se espalharem pelo ecossistema. Sempre prevejo idempotência e retentativas com limite.”",
+      "topic": "integrações e APIs"
+    },
+    {
+      "id": "cloud",
+      "kind": "professional",
+      "question": "Qual é a sua experiência com soluções em nuvem e como decide entre nuvem e servidores próprios?",
+      "checks": "Se você avalia custo, dependência do fornecedor e requisitos sobre os dados.",
+      "strong": "“Trabalhei com AWS e Google Cloud, projetando soluções em Kubernetes e bancos gerenciados. Decido pelo custo total em três anos, pelos requisitos de armazenamento de dados e pelo risco de lock-in. Quando contrato ou regulação exigem que os dados fiquem no país, uso regiões no Brasil. Descrevo a infraestrutura em Terraform, para os ambientes serem reproduzíveis.”",
+      "topic": "plataformas de nuvem"
+    },
+    {
+      "id": "nfr",
+      "kind": "professional",
+      "question": "Como você incorpora escalabilidade, resiliência e desempenho na arquitetura?",
+      "checks": "Se você entende os atributos não funcionais e sabe verificá-los, e não só declará-los.",
+      "strong": "“Para cada atributo, defino uma meta mensurável e uma forma de validar. Escalabilidade: teste de carga com o triplo do tráfego. Resiliência: redundância, teste de recuperação a cada trimestre e simulações derrubando um nó. Desempenho: cache e índices onde o profiling mostrou gargalo, não por antecipação.”",
+      "weak": "“Coloco mais servidores e adiciono cache.”",
+      "topic": "escalabilidade e alta disponibilidade"
+    },
+    {
+      "id": "security",
+      "kind": "professional",
+      "question": "Como você considera a segurança da informação no projeto da solução?",
+      "checks": "Se a segurança entra no começo, e não depois do lançamento.",
+      "strong": "“Começo pela modelagem de ameaças: que dados existem e quem os busca. Prevejo acesso pelo menor privilégio, criptografia em repouso e em trânsito, segredos em cofre e auditoria de ações. Para dados pessoais, considero as exigências da LGPD e onde são armazenados. Coloco a verificação de segurança no pipeline, não deixo para o final.”",
+      "topic": "segurança e proteção de dados"
+    },
+    {
+      "id": "data-storage",
+      "kind": "professional",
+      "question": "Como você escolhe o armazenamento de dados para cada problema?",
+      "checks": "Se você conhece a diferença entre bancos relacionais, de documentos, colunares e caches.",
+      "strong": "“Escolho pelo padrão de acesso e pela consistência exigida. Dados transacionais com integridade forte: PostgreSQL. Busca textual: Elasticsearch. Cache quente e sessões: Redis. Consultas analíticas: um banco colunar, como ClickHouse ou um data warehouse. Não adoto um banco novo se o que já usamos resolve, porque cada tecnologia nova também é operação.”",
+      "topic": "bancos de dados"
+    },
+    {
+      "id": "devops",
+      "kind": "professional",
+      "question": "Como você trabalha com desenvolvimento e operações para a arquitetura sair do papel?",
+      "checks": "Se você influencia sem comando direto e acompanha a decisão depois de aprovada.",
+      "strong": "“Discuto as decisões com as lideranças técnicas antes de aprovar, não entrego o pacote pronto. Acordamos princípios e um mínimo de padrões, e o resto fica com os times. Depois do lançamento, participo da revisão das mudanças importantes e a cada trimestre comparo o sistema real com o projeto. Se um time contorna a decisão, primeiro entendo onde ela atrapalha e, se preciso, mudo.”",
+      "weak": "“Eu aprovo a arquitetura e os times implementam.”",
+      "topic": "CI/CD e DevOps"
+    },
+    {
+      "id": "tradeoffs",
+      "kind": "professional",
+      "question": "Conte sobre uma decisão de arquitetura que você depois reverteu ou revisou",
+      "checks": "Maturidade: se você admite erros e aprende com eles.",
+      "strong": "“Separamos um serviço de notificações esperando crescimento, e o crescimento não veio. O serviço exigiu deploy, monitoramento e plantão próprios com carga mínima. Seis meses depois, devolvemos ao módulo principal. Hoje atrelo a extração de um serviço a um limite concreto de carga ou a uma necessidade do time, não a uma suposição.”",
+      "weak": "“Minhas decisões sempre estiveram certas; os problemas vieram de quem executou.”"
+    },
+    {
+      "id": "stakeholders",
+      "kind": "professional",
+      "question": "Como você explica uma decisão de arquitetura ao negócio e à diretoria?",
+      "checks": "Se você traduz a escolha técnica em custo, risco e prazo.",
+      "strong": "“Falo de consequências, não de tecnologias: a opção A custa 20% mais em desenvolvimento, mas aguenta cinco vezes mais volume sem retrabalho. A opção B sai dois meses antes, mas em um ano vai exigir reescrever uma parte. Mostro um diagrama de uma página e uma tabela de riscos e peço a decisão com prazo definido.”",
+      "topic": "comunicação com stakeholders"
+    },
+    {
+      "id": "presales",
+      "kind": "professional",
+      "question": "Como você participa da proposta para um cliente e da estimativa de prazo e custo?",
+      "checks": "Se você estima com honestidade e considera os riscos.",
+      "strong": "“Divido a solução em grandes blocos, estimo cada um com uma faixa, não um número só, e registro riscos e premissas por escrito. Ao total, acrescento uma reserva de 15% a 25% conforme a incerteza. Se os requisitos estão vagos, proponho uma fase paga de discovery em vez de preço fechado às cegas.”",
+      "topic": "pré-vendas e estimativas"
+    },
+    {
+      "id": "tech-debt",
+      "kind": "professional",
+      "question": "Como você decide o que fazer com um sistema legado: reescrever, atualizar ou manter?",
+      "checks": "Se você avalia a dívida técnica em custo e risco.",
+      "strong": "“Calculo o custo de manter: quanto tempo o time gasta em suporte, quantos incidentes por trimestre, o que trava a evolução. Comparo com o custo de migrar por partes. Quase nunca escolho reescrever tudo: uso o padrão strangler fig, extraindo funções uma a uma atrás de uma interface e desligando o antigo quando o novo funciona. Os primeiros resultados aparecem em um trimestre.”",
+      "weak": "“Código antigo tem que ser reescrito do zero.”",
+      "topic": "migração e modernização de sistemas"
+    },
+    {
+      "id": "hard-project",
+      "kind": "experience",
+      "question": "Conte sobre o projeto mais complexo em que você respondeu pela arquitetura",
+      "checks": "Porte, seu papel e resultado.",
+      "strong": "“Uma plataforma de processamento de pedidos de três frentes de negócio, com cerca de 800 requisições por segundo no pico. Projetei a divisão em seis serviços, o desenho de eventos e a migração do monólito em nove meses sem parar as vendas. Depois do lançamento, o tempo de resposta caiu pela metade e os releases passaram de um por mês para vários por semana.”"
+    },
+    {
+      "id": "disagreement",
+      "kind": "experience",
+      "question": "Conte sobre uma vez em que você discordou do time ou da liderança sobre arquitetura",
+      "checks": "Se você defende a posição com argumentos e sabe aceitar a decisão de outra pessoa.",
+      "strong": "“A liderança queria uma plataforma pronta, e eu achava que ela não aguentaria nossos cenários. Fiz em uma semana um protótipo com dados reais e mostrei as medições. A plataforma não suportou o dobro da carga planejada, e escolhemos outro caminho. Em outra ocasião, meus argumentos não convenceram: aceitei a decisão, registrei os riscos e acompanhei.”",
+      "weak": "“Eu sempre tenho razão, então tudo foi do meu jeito.”"
+    },
+    {
+      "id": "why-architect",
+      "kind": "motivation",
+      "question": "Por que você seguiu para arquitetura em vez de ficar no desenvolvimento ou ir para a gestão?",
+      "checks": "Se a escolha do papel foi consciente.",
+      "strong": "“Me interessa tomar decisões que afetam vários times e o produto por anos e responder pelas consequências. Gerir pessoas, com contratação e avaliação, me interessa menos. É importante para mim continuar na técnica e, ao mesmo tempo, trabalhar com o negócio.”"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "Por que nossa empresa e este desafio atraem você?",
+      "checks": "Se você entende o contexto técnico da empresa e o que pode agregar.",
+      "strong": "“Vocês estão passando de um monólito para vários times de produto, o mesmo desafio que resolvi no emprego anterior, e quero fazer isso em outra escala. Li o blog de engenharia de vocês e vi que a stack é próxima da que uso.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Qual é a sua pretensão salarial?",
+      "checks": "Se você conhece o mercado e liga a remuneração ao porte das decisões.",
+      "strong": "Dê uma faixa apoiada no porte dos sistemas pelos quais você respondeu, no número de times com que trabalhou e na experiência na sua stack. Se houver escolha entre cargo e remuneração, esclareça o escopo: o mesmo título pode esconder desafios diferentes."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Time de oito pessoas, um produto, um release por mês. Que arquitetura escolher?",
+      "options": [
+        "Microsserviços, porque é moderno",
+        "Monólito modular com fronteiras claras, extraindo serviços quando houver necessidade real",
+        "Um back-end sem divisão em módulos"
+      ],
+      "correct": 1,
+      "explain": "Microsserviços aumentam a complexidade operacional. Para um time pequeno, um monólito com fronteiras é mais simples e barato."
+    },
+    {
+      "question": "Qual é a melhor forma de registrar uma decisão de arquitetura relevante?",
+      "options": [
+        "Combinar verbalmente numa reunião",
+        "Escrever um ADR: opções, escolha, motivos e condições de revisão",
+        "Deixar um comentário no código"
+      ],
+      "correct": 1,
+      "explain": "O ADR preserva o contexto da decisão. Um ano depois, ninguém lembra por que foi assim."
+    },
+    {
+      "question": "O cliente diz: “Precisamos de alta disponibilidade”. O que fazer?",
+      "options": [
+        "Colocar um servidor reserva",
+        "Definir a meta mensurável: 99,9% ou 99,99%, tempo de parada aceitável e custo de cada opção",
+        "Prometer 100%"
+      ],
+      "correct": 1,
+      "explain": "Sem número não dá para projetar nem verificar. Cada nove a mais encarece bastante a solução."
+    },
+    {
+      "question": "É preciso substituir um grande sistema legado. Qual abordagem é mais sensata?",
+      "options": [
+        "Parar o desenvolvimento e reescrever tudo do zero",
+        "Extrair funções por partes atrás de uma interface e desligar o código antigo quando o novo funciona",
+        "Deixar como está para sempre"
+      ],
+      "correct": 1,
+      "explain": "A substituição gradual reduz o risco e entrega resultado cedo. Reescrever tudo costuma se arrastar e perder conhecimento de negócio."
+    },
+    {
+      "question": "Como explicar à liderança a escolha entre duas soluções?",
+      "options": [
+        "Descrever em detalhes as tecnologias de cada uma",
+        "Mostrar custo, prazo e riscos das duas e a sua recomendação",
+        "Pedir que a liderança escolha sem explicações"
+      ],
+      "correct": 1,
+      "explain": "A liderança precisa das consequências: dinheiro, prazo e risco. Uma lista de tecnologias não ajuda a decidir."
+    }
+  ]
+}

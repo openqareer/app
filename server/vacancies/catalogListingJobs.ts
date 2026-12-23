@@ -12,6 +12,8 @@ import { t } from '../../shared/i18n/t';
 import { isRussianInterface } from '../../shared/i18n/dates';
 import { shownEmployer, shownWorkFormat } from './catalogLabels';
 import { escapeHtml } from './catalogHtml';
+import { siteHref } from './catalogSiteLinks';
+import { salaryPeriods } from './salaryLabelLocalized';
 import { catalogPlaceOf } from './vacancyCatalogFacets';
 import { placeDisplayName } from './catalogPlaceName';
 import type { CatalogEntry } from './vacancyCatalogPage';
@@ -68,13 +70,13 @@ const tight = (value: string): string => value.replace(/\s+/gu, NBSP);
 export function salaryCell(label: string | undefined): string {
   const text = label?.trim();
   if (!text) return notStated(t('Не указана'));
-  const period = /\s+(в месяц|в год|в час|в день|в неделю)$/u.exec(text);
-  const amount = period ? text.slice(0, period.index) : text;
+  const period = Object.values(salaryPeriods()).find((word) => text.endsWith(` ${word}`));
+  const amount = period ? text.slice(0, -period.length - 1) : text;
   const bounds = amount
     .split(/\s+—\s+/u)
     .map((bound) => `<span class="nb">${escapeHtml(tight(bound))}</span>`)
     .join('–');
-  return `<b>${bounds}</b>${period ? ` <small>${escapeHtml(period[1]!)}</small>` : ''}`;
+  return `<b>${bounds}</b>${period ? ` <small>${escapeHtml(period)}</small>` : ''}`;
 }
 
 export function formatCell(entry: CatalogEntry): string {
@@ -96,7 +98,7 @@ function companyCell(entry: CatalogEntry): string {
 
 /** Ссылка на окно «Узнать совпадение»; без скриптов ведёт на регистрацию. */
 function matchButton(entry: CatalogEntry): string {
-  const href = `/signup?from=catalog&amp;job=${encodeURIComponent(entry.path)}`;
+  const href = siteHref(`/signup?from=catalog&amp;job=${encodeURIComponent(entry.path)}`)!;
   return (
     `<a class="fit" href="${href}" data-match>${SPINNER}` +
     `${escapeHtml(t('Узнать совпадение'))}</a>`
@@ -157,7 +159,7 @@ export function jobsTable(entries: readonly CatalogEntry[], nextPath?: string): 
 
 /** Блок «Насколько вам подходит вакансия» на странице вакансии. */
 export function matchBlock(entry: CatalogEntry): string {
-  const href = `/signup?from=catalog&amp;job=${encodeURIComponent(entry.path)}`;
+  const href = siteHref(`/signup?from=catalog&amp;job=${encodeURIComponent(entry.path)}`)!;
   return (
     `<div class="fb" data-job="${jobData(entry)}"><h2>${escapeHtml(t('Насколько вам подходит эта вакансия?'))}</h2>` +
     `<a class="fit" href="${href}" data-match>${escapeHtml(t('Узнать совпадение'))}</a></div>`

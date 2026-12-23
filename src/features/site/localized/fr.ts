@@ -70,6 +70,14 @@ export const FR_CONTENT: SiteContent = {
         text: 'L’entraînement aux entretiens fait partie des formules payantes. Max ajoute le débriefing et l’aide à la négociation de la proposition.',
       },
     ],
+    tools: {
+      kicker: 'Outils',
+      heading: 'Essayez sans inscription',
+      interviews: {
+        title: 'Questions d’entretien',
+        text: 'Par métier, avec l’analyse d’une bonne réponse.',
+      },
+    },
     tariffsHeading: 'Quelle part du travail déléguer',
     tariffsLink: 'Comparer les tarifs',
     faqHeading: 'Questions fréquentes',

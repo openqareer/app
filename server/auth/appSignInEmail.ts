@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { interfaceLocale, t } from '../../shared/i18n/t';
+import { SOURCE_LANGUAGE } from '../../shared/i18n/language';
 import { deviceLabelText } from '../../shared/deviceLabelText';
 import { requestLanguage } from '../i18n/requestLanguage';
 import type { AppSignInDelivery } from './authTypes';
@@ -13,16 +14,17 @@ interface AppSignInNotifierOptions {
   readonly fetchImpl?: typeof fetch;
 }
 
-/** Время в письме московское и так и названо. */
-function moscowTime(at: Date): string {
+/** Часового пояса читателя сервер не знает: по-русски — Москва, остальным — UTC (B845). */
+function signInTime(at: Date): string {
+  const russian = requestLanguage() === SOURCE_LANGUAGE;
   const time = new Intl.DateTimeFormat(interfaceLocale(), {
-    timeZone: 'Europe/Moscow',
+    timeZone: russian ? 'Europe/Moscow' : 'UTC',
     day: 'numeric',
     month: 'long',
     hour: '2-digit',
     minute: '2-digit',
   }).format(at);
-  return t('{time} по Москве', { time });
+  return russian ? t('{time} по Москве', { time }) : `${time} UTC`;
 }
 
 /**
@@ -41,7 +43,7 @@ export function buildAppSignInNotifier({
     const greeting = input.displayName
       ? t('Здравствуйте, {name}!', { name: escapeHtml(input.displayName) })
       : t('Здравствуйте!');
-    const when = moscowTime(input.at);
+    const when = signInTime(input.at);
     const response = await fetchImpl('https://api.resend.com/emails', {
       method: 'POST',
       headers: {

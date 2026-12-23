@@ -1,7 +1,8 @@
 import { dayMonth, isRussianInterface } from '../../../../shared/i18n/dates';
 import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import { placeLabel } from '../../i18n/placeLabel';
-import { convertAmount, type CurrencyRates } from '../../../../shared/currencyRates';
+import { convertAmount, sameCurrency, type CurrencyRates } from '../../../../shared/currencyRates';
+import { ratePairs } from './ratePairs';
 import { marketSalaryLabel } from '../../../../shared/marketSalaryEstimate';
 import {
   monthlyAmount,
@@ -135,23 +136,18 @@ function splitRouble(text: string): MoneyView {
   return text.endsWith(' ₽') ? { text, amount: text.slice(0, -2), unit: '₽' } : { text };
 }
 
-const RATE_SIGN: Readonly<Record<string, string>> = { USD: '$', EUR: '€', AED: 'AED' };
-
-/** Курс ЦБ к рублю: доллар и евро всегда, дирхам — когда в нём показываем. */
-function ratesNote(rates: CurrencyRates, target: MoneyCurrency): string {
+/**
+ * Курс ЦБ в подсказке: по-русски и для рублёвых сумм — доллар и евро к рублю (дирхам, когда в нём
+ * показываем); в остальных кабинетах — курс валюты вакансии к показываемой (B845).
+ */
+function ratesNote(rates: CurrencyRates, target: MoneyCurrency, source: string): string {
   const [, month, day] = rates.date.split('-');
   const shortDay = isRussianInterface()
     ? `${day}.${month}`
     : dayMonth(new Date(rates.date), 'short', 'UTC');
+  const inRubles = isRussianInterface() || target === 'RUB' || sameCurrency(source, 'RUB');
   const codes = target === 'AED' ? ['USD', 'EUR', 'AED'] : ['USD', 'EUR'];
-  const pairs = codes
-    .filter((code) => rates.rubPerUnit[code] !== undefined)
-    .map((code) => {
-      const rate = new Intl.NumberFormat(interfaceLocale(), { maximumFractionDigits: 1 }).format(
-        rates.rubPerUnit[code],
-      );
-      return t('1 {sign} = {rate} ₽', { sign: RATE_SIGN[code], rate });
-    });
+  const pairs = inRubles ? ratePairs(rates, codes, 'RUB') : ratePairs(rates, [source], target);
   return pairs.length > 0
     ? t('курс ЦБ на {date}: {pairs}', { date: shortDay, pairs: pairs.join(', ') })
     : t('курс ЦБ на {date}', { date: shortDay });
@@ -226,7 +222,7 @@ export function salaryMoneyView(
   const converted = hourly ? t('{sum} в час', { sum }) : sum;
   if (converted === original) return splitRouble(original);
   const view = hourly ? { text: `≈ ${converted}` } : splitRouble(`≈ ${converted}`);
-  const rates = ratesNote(options.rates, target);
+  const rates = ratesNote(options.rates, target, source);
   return {
     ...view,
     title: estimate

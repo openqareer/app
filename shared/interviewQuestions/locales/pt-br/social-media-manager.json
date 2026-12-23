@@ -1,0 +1,199 @@
+{
+  "slug": "social-media-manager",
+  "label": "Social Media",
+  "questions": [
+    {
+      "id": "content-strategy",
+      "kind": "professional",
+      "question": "Como você constrói a estratégia de conteúdo de uma marca nova, do zero?",
+      "checks": "Se você começa pelo público e pelos objetivos do negócio ou direto pelos posts.",
+      "strong": "“Primeiro o objetivo: por exemplo, 300 leads por trimestre vindos das redes. Depois o público: entrevistas com 5 a 7 clientes e análise dos comentários nos concorrentes. Então 3 ou 4 editorias por etapa do funil: utilidade, prova, produto e bastidores. No primeiro mês testo 12 formatos e fico com os melhores em alcance, salvamentos e cliques. Em 3 meses, o perfil de um cliente chegou a 4.200 seguidores com verba de R$ 6 mil por mês.”",
+      "weak": "“Crio um conteúdo interessante e posto três vezes por semana.”",
+      "topic": "estratégia de conteúdo"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Por quais métricas você avalia o trabalho nas redes e o que faz quando elas caem?",
+      "checks": "Se você distingue métrica de vaidade das que mexem no negócio.",
+      "strong": "“Para alcance, o das publicações e a parcela de seguidores alcançada; para engajamento, a taxa por alcance e os salvamentos; para vendas, cliques, leads e custo por lead via UTM. Se o engajamento cai de 6% para 3,5%, primeiro vejo o que mudou: formato, horário, plataforma, algoritmo. Depois testo dois formatos na semana e ajusto o plano. Seguidor em si é secundário: um cliente ficou com 20% a menos depois de limpar bots, e os leads aumentaram.”",
+      "topic": "métricas e análise"
+    },
+    {
+      "id": "platforms",
+      "kind": "professional",
+      "question": "Quais plataformas você administra e como decide onde a marca deve estar?",
+      "checks": "Se você entende as particularidades de cada plataforma e do mercado local.",
+      "strong": "“Trabalho com Instagram, TikTok, YouTube, LinkedIn e canais de WhatsApp. Escolho pelo público e pelo objetivo: para serviços B2B, LinkedIn e YouTube; para varejo, Instagram, TikTok e vídeos curtos. Não abro várias frentes de uma vez: primeiro chego ao resultado em uma e depois replico o formato.”",
+      "topic": "redes sociais e plataformas"
+    },
+    {
+      "id": "paid",
+      "kind": "professional",
+      "question": "Como você roda impulsionamento e mídia paga e com que verbas já trabalhou?",
+      "checks": "Se você controla o dinheiro e sabe usar o gerenciador de anúncios.",
+      "strong": "“Meta Ads, TikTok Ads e publis com creators, com verbas de R$ 8 mil a R$ 50 mil por mês. Antes de lançar, preparo 4 ou 5 criativos e três públicos, reservo 15% da verba para teste e levo o resto só para as combinações com CPL abaixo do plano. Para um cliente, reduzi o custo por lead de R$ 110 para R$ 65 em 6 semanas, desligando 3 de 8 públicos e reescrevendo os 2 primeiros segundos do vídeo.”",
+      "topic": "tráfego pago"
+    },
+    {
+      "id": "crisis",
+      "kind": "experience",
+      "question": "Conte sobre uma onda de críticas ou crise nas redes. O que você fez?",
+      "checks": "Se você age com rapidez e calma quando a reputação da marca está em risco.",
+      "strong": "“Uma reclamação sobre entrega num post juntou 80 comentários numa noite. Em 20 minutos conferi os fatos com o atendimento e respondi em público: reconhecemos o problema, demos o prazo de solução e oferecemos contato direto. Apaguei só ofensas e spam. Um dia depois publicamos o desfecho. Mais da metade das pessoas insatisfeitas voltou, e o tom das menções se normalizou em uma semana.”",
+      "weak": "“Apagamos comentários negativos e bloqueamos quem escreve.”",
+      "topic": "reputação e gestão de crise"
+    },
+    {
+      "id": "influencers",
+      "kind": "professional",
+      "question": "Como você escolhe influenciadores e mede o resultado da ação?",
+      "checks": "Se você separa alcance de efeito real e respeita as regras de publicidade.",
+      "strong": "“Não olho seguidores, e sim o alcance das publicações no último mês, a parcela de público real e os comentários: há perguntas de verdade? Combino antes formato, prazos e métricas e entrego cupons individuais e UTM. A publi precisa estar identificada como publicidade, e isso vai no contrato. Num teste com 12 ações, mantive 4; as outras não se pagaram e a verba foi para as que funcionaram.”",
+      "topic": "influenciadores e publicidade"
+    },
+    {
+      "id": "video",
+      "kind": "professional",
+      "question": "Como você trabalha com vídeos curtos e o que grava por conta própria?",
+      "checks": "Se você domina o formato que hoje traz a maior parte do alcance.",
+      "strong": "“Planejo de 8 a 12 vídeos curtos por mês com roteiro: gancho nos 2 primeiros segundos, uma ideia, chamada para ação. Gravo no celular e edito no CapCut ou no Premiere. Uso o mesmo vídeo em Reels, TikTok e Shorts, adaptando legendas e enquadramento vertical. Os melhores do trimestre fizeram de 40 a 120 mil visualizações, e a retenção média até o fim subiu de 28% para 41%.”",
+      "topic": "vídeo e edição"
+    },
+    {
+      "id": "tools",
+      "kind": "professional",
+      "question": "Que ferramentas você usa para planejamento, métricas e design?",
+      "checks": "Se você trabalha com método ou faz tudo na mão.",
+      "strong": "“Planejamento no Notion e no Trello, agendamento com mLabs e Meta Business Suite, métricas com os insights nativos e o mLabs, cliques com Google Analytics e UTM, design no Figma e no Canva. Para captar leads nas mensagens, configurei um chatbot, e o relatório do cliente sai em 30 minutos em vez de três horas.”",
+      "topic": "ferramentas de social media"
+    },
+    {
+      "id": "ai",
+      "kind": "professional",
+      "question": "Como você usa IA no conteúdo e onde está o limite?",
+      "checks": "Se você economiza tempo sem perder qualidade e a confiança do público.",
+      "strong": "“Uso IA para rascunhos de ideias, variações de título, transcrições e resumos, o que me poupa umas 6 horas por semana. O texto final eu sempre reviso: acrescento fatos do cliente, confiro números, tiro frases genéricas e vícios reconhecíveis. Não publico pessoas ou depoimentos gerados como se fossem reais, e sinalizo imagens de IA quando isso pesa na confiança.”",
+      "weak": "“A IA escreve os posts e eu publico.”"
+    },
+    {
+      "id": "funnel",
+      "kind": "professional",
+      "question": "Como você conecta as redes sociais a vendas e leads?",
+      "checks": "Se as suas publicações geram contato, e não só curtida.",
+      "strong": "“Cada tipo de post tem uma ação esperada: seguir, clicar, deixar contato. Uso link na bio e post fixado com material rico, fluxo automatizado nas mensagens e UTM. Com o time de vendas, vejo toda semana de quais posts vieram os leads e com que qualidade. Num cliente, 11% dos leads das redes viravam venda contra 7% dos da busca, e aumentamos a fatia das redes na verba.”",
+      "topic": "leads e funil"
+    },
+    {
+      "id": "flop",
+      "kind": "experience",
+      "question": "Conte sobre uma campanha ou formato que não funcionou. O que você mudou?",
+      "checks": "Se você admite o erro e tira conclusões rápido.",
+      "strong": "“Lancei uma série de textos longos e técnicos no perfil de um cliente. O alcance caiu 35% e os unfollows subiram. Uma semana depois, olhei post a post: os cases curtos com números eram salvos 4 vezes mais. Encurtei o formato, deixei uma análise longa por semana e o alcance voltou ao nível anterior em 3 semanas.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Qual é a sua pretensão salarial?",
+      "checks": "Se você conhece o mercado e amarra o preço a resultados.",
+      "strong": "Um número ou uma faixa curta, apoiada no mercado e no seu resultado: “a partir de X, dentro das faixas publicadas para o meu nível; nos últimos 6 meses meu canal gerou 420 leads com custo 30% abaixo do plano.” Confirme se há variável por resultado."
+    },
+    {
+      "id": "community",
+      "kind": "professional",
+      "question": "Como você desenvolve a comunidade e mantém o diálogo com os seguidores?",
+      "checks": "Se você transforma seguidores em um público que responde.",
+      "strong": "“Respondo comentários em até uma hora no horário comercial. Uma vez por semana faço pergunta ou enquete e uma vez por mês uma live com especialista. Reúno os seguidores mais ativos num grupo fechado, onde testamos ideias. Em seis meses o grupo chegou a 600 pessoas, 18% compraram o produto e o retorno ajudou a mudar duas ofertas.”",
+      "topic": "gestão de comunidade"
+    },
+    {
+      "id": "team-contractors",
+      "kind": "professional",
+      "question": "Com quem você trabalha: design, redação, vídeo? Como passa as demandas?",
+      "checks": "Se você coordena freelancers e consegue resultado sem microgestão.",
+      "strong": "“No projeto, trabalho com duas pessoas de design e uma de vídeo. Cada editoria tem um briefing: objetivo, público, referências, formato e prazo. A aprovação é em uma rodada, com no máximo 2 ajustes. Confiro a carga toda semana, não perdi nenhum freelancer em um ano e 95% das peças saíram no prazo.”"
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "Como você presta contas à liderança ou ao cliente?",
+      "checks": "Se você mostra o resultado e tira conclusões para o negócio.",
+      "strong": "“Um relatório mensal de uma página: resultado contra o objetivo, três conclusões e o que faremos a seguir. Métricas de funil, não de curtidas: alcance, cliques, leads e custo por lead. Peço que o cliente avalie a qualidade dos leads, para os números não se descolarem da realidade. Depois desse formato, o cliente parou de perguntar sobre curtidas e passou a discutir verba.”",
+      "topic": "relatórios de resultados"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Por que você quer sair do emprego atual?",
+      "checks": "Se você não está fugindo de problemas que também vai encontrar aqui.",
+      "strong": "“O canal que eu cuidava atingiu as metas: 4 vezes mais seguidores e leads das redes de 40 para 160 por mês. A empresa não planeja ampliar a presença, e quero trabalhar com verba e estratégia maiores.” Sem criticar a chefia anterior.",
+      "weak": "“Cansei de fazer sempre a mesma coisa.”"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Por que você quer cuidar das redes justamente desta marca?",
+      "checks": "Se você estudou a marca e enxerga oportunidades de crescimento.",
+      "strong": "“Estudei os perfis de vocês. No LinkedIn, os cases de clientes têm ótima resposta, e no Instagram o conteúdo é replicado e alcança 5 vezes menos. Eu começaria por uma auditoria das plataformas e refaria as editorias para o Instagram. No emprego anterior, assim levamos o alcance de 6 mil para 18 mil em 2 meses.”"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Onde você se vê daqui a três anos?",
+      "checks": "Se o seu caminho combina com as possibilidades da vaga.",
+      "strong": "“Na coordenação de redes sociais e conteúdo, com um time de 3 ou 4 pessoas. Hoje vocês têm uma pessoa para todas as plataformas e a verba está crescendo, e me interessa estruturar o processo: estratégia, fornecedores e relatórios. Em paralelo, estudo web analytics para ligar as redes à receita.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "“Como você avalia o resultado do trabalho nas redes?” Qual resposta é a mais forte?",
+      "options": [
+        "Pelo número de seguidores e curtidas",
+        "Pelo objetivo do negócio: alcance e salvamentos para conteúdo, cliques e leads via UTM, custo por lead; seguidores são secundários",
+        "Pela opinião da chefia"
+      ],
+      "correct": 1,
+      "explain": "Seguidores e curtidas são fáceis de inflar e não garantem venda. Métricas de funil mostram a contribuição para o negócio."
+    },
+    {
+      "question": "Um post junta 80 comentários negativos numa noite. O que você faz?",
+      "options": [
+        "Apago todos os comentários negativos e bloqueio os autores",
+        "Não respondo até as pessoas se acalmarem",
+        "Em 20 minutos confiro os fatos com o atendimento, respondo em público, ofereço solução e contato direto e apago só ofensas e spam"
+      ],
+      "correct": 2,
+      "explain": "Uma resposta pública, calma e com solução protege a reputação. Apagar críticas aumenta a desconfiança e costuma gerar uma nova onda."
+    },
+    {
+      "question": "“Como você escolhe um influenciador para uma ação?”",
+      "options": [
+        "Pego quem tem mais seguidores",
+        "Vejo o alcance do último mês, o público real e os comentários; combino métricas, dou cupom e UTM e exijo a identificação de publicidade",
+        "Escolho quem conhecidos recomendaram"
+      ],
+      "correct": 1,
+      "explain": "Seguidores não mostram o alcance real. A publicidade precisa ser identificada, e falhar nisso prejudica também a marca."
+    },
+    {
+      "question": "“Como você usa IA no trabalho?”",
+      "options": [
+        "A IA escreve os posts e eu publico sem mudar",
+        "Não uso, piora a qualidade",
+        "Uso para ideias e rascunhos e reviso o texto final: confiro fatos e números, incluo dados do cliente e não apresento conteúdo gerado como depoimento ou pessoa real"
+      ],
+      "correct": 2,
+      "explain": "A IA acelera, mas quem responde pelo resultado é você. Erros factuais e depoimentos falsos destroem a confiança e violam as regras das plataformas."
+    },
+    {
+      "question": "“Por que você quer cuidar da nossa marca?”",
+      "options": [
+        "Gosto da marca de vocês",
+        "Estudei os perfis: no LinkedIn os cases têm boa resposta e no Instagram o alcance é 5 vezes menor. Começo pela auditoria e pelas editorias; no emprego anterior levei o alcance de 6 mil para 18 mil",
+        "Quero trabalhar numa grande empresa"
+      ],
+      "correct": 1,
+      "explain": "Você mostra que estudou a marca, achou uma oportunidade e a sustenta com experiência. “Gosto da marca” não diferencia você."
+    }
+  ]
+}

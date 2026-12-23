@@ -451,7 +451,7 @@
 "{count, plural, one {# новая вакансия} few {# новые вакансии} many {# новых вакансий} other {# новой вакансии}} {role}":[["count","plural",{"one":["#"," new job"],"other":["#"," new jobs"]}]," for ",["role"]],\
 "{count, plural, one {# новая вакансия} few {# новые вакансии} many {# новых вакансий} other {# новой вакансии}} по вашей роли":[["count","plural",{"one":["#"," new job"],"other":["#"," new jobs"]}]," for your role"],\
 "{count, plural, one {# новая вакансия} few {# новые вакансии} many {# новых вакансий} other {# новой вакансии}} по вашим ролям":[["count","plural",{"one":["#"," new job"],"other":["#"," new jobs"]}]," for your roles"],\
-"{source}, курс ЦБ на {date}":[["source"],", Central Bank of Russia rate on ",["date"]],\
+"{source}, курс ЦБ на {date}":[["source"],", exchange rate on ",["date"]],\
 "в год":["per year"],\
 "в месяц":["a month"],\
 "в час":["per hour"],\
@@ -713,7 +713,9 @@
 "Для этой команды нет правки профиля.":["There’s no profile change for this command."],\
 "Правка уже откатана.":["This change has already been undone."],\
 "Профиль изменился после подготовки. Обновите предложение перед повтором.":["Your profile changed after this suggestion was prepared. Refresh the suggestion before trying again."],\
+"{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}}":[["count","plural",{"one":["#"," edit"],"other":["#"," edits"]}]],\
 "Изменение не найдено.":["Change not found."],\
+"Рассказ об опыте":["Your experience story"],\
 "С тех пор это место изменилось. Вернуть прежнее значение нельзя.":["This entry has changed since then, so the earlier value can’t be restored."],\
 "Эта правка сейчас действует: возвращать нечего.":["This edit is already in effect. There’s nothing to restore."],\
 "Это изменение уже возвращено.":["This change has already been undone."],\
@@ -1111,6 +1113,10 @@
 "Неверные данные разбора.":["The review data is invalid."],\
 "Обновите список записей.":["Refresh the list of recordings."],\
 "Проверьте тренировку.":["Check the practice session."],\
+"OpenQareer: вопросы на собеседовании с разбором ответов":["OpenQareer: interview questions with answer breakdowns"],\
+"Вопросы на собеседовании":["Interview questions"],\
+"Вопросы на собеседовании по профессиям":["Interview questions by profession"],\
+"Главная":["Home"],\
 "Неверные данные завершения записи.":["The recording couldn’t be finished: some of the data is invalid."],\
 "Неверный источник записи.":["The recording source is invalid."],\
 "Ключ записи недействителен.":["The recording key isn’t valid."],\
@@ -1171,6 +1177,9 @@
 "С тех пор это место изменилось. Вернуть правку нельзя.":["This entry has changed since then, so the edit can’t be restored."],\
 "Слишком много загрузок фото. Попробуйте через час.":["Too many photo uploads. Try again in an hour."],\
 "Укажите сумму в рублях целым числом.":["Enter the amount in rubles as a whole number."],\
+"Правки не найдены.":["Edits not found."],\
+"Проверьте текст правок.":["Check the text of the edits."],\
+"Эти правки уже изменились. Обновите беседу.":["These edits have already changed. Refresh the conversation."],\
 "Слишком много запросов. Повторите действие позже.":["Too many requests. Try again later."],\
 "Слишком много запросов. Повторите действие через {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минут}}.":["Too many requests. Try again in ",["minutes","plural",{"one":["#"," minute"],"other":["#"," minutes"]}],"."],\
 "Вакансия не найдена в серверном пуле.":["Job not found in the server pool."],\
@@ -1273,6 +1282,9 @@
 "Двухфакторная защита уже включена.":["Two-factor authentication is already on."],\
 "Начните подключение заново.":["Start the setup again."],\
 "Это может сделать только сам кандидат.":["Only the candidate can do this."],\
+"Вакансии в городах: {cities}. С сайтов работодателей и открытых площадок, у каждой источник, дата и ссылка на отклик.":["Jobs in these places: ",["cities"],". From employer websites and public job sites, each with its source, date and link to apply."],\
+"С релокацией":["With relocation"],\
+"У каждой вакансии работодатель, источник и дата публикации. Отклик подаётся на сайте работодателя.":["Each job shows the employer, source and publication date. You apply on the employer’s website."],\
 "Расчёт пока недоступен.":["The match score isn’t available yet."],\
 "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["This application has a different resume attached. Open the “Resume” step again."],\
 "Не удалось подготовить письмо. Попробуйте ещё раз.":["We couldn’t write the letter. Try again."],\
@@ -1297,16 +1309,18 @@
 "Удалённо":["Remote"],\
 "Удалённо · {place}":["Remote · ",["place"]],\
 "Частный работодатель":["Private employer"],\
+"{count, plural, one {{shown} вакансия в городах из списка: с открытых площадок и сайтов работодателей.} few {{shown} вакансии в городах из списка: с открытых площадок и сайтов работодателей.} many {{shown} вакансий в городах из списка: с открытых площадок и сайтов работодателей.} other {{shown} вакансии в городах из списка: с открытых площадок и сайтов работодателей.}}":[["count","plural",{"one":[["shown"]," job in the listed cities, from public job sites and employer websites."],"other":[["shown"]," jobs in the listed cities, from public job sites and employer websites."]}]],\
 "{count, plural, one {{shown} вакансия с открытых площадок и сайтов работодателей.} few {{shown} вакансии с открытых площадок и сайтов работодателей.} many {{shown} вакансий с открытых площадок и сайтов работодателей.} other {{shown} вакансии с открытых площадок и сайтов работодателей.}}":[["count","plural",{"one":[["shown"]," job from public job sites and employer websites."],"other":[["shown"]," jobs from public job sites and employer websites."]}]],\
 "{count, plural, one {# вопрос на собеседовании {role}} few {# вопроса на собеседовании {role}} many {# вопросов на собеседовании {role}} other {# вопроса на собеседовании {role}}}":[["count","plural",{"one":["#"," interview question for ",["role"]],"other":["#"," interview questions for ",["role"]]}]],\
 "Вопросы":["Questions"],\
 "Зарплата указана в {count} вакансиях.":["Salary is listed in ",["count"]," jobs."],\
 "Как откликнуться?":["How do I apply?"],\
 "Какие вопросы зададут на собеседовании?":["What will they ask in the interview?"],\
+"Медиана вилок — {median} {period}, по {sample} вакансиям.":["The median salary range is ",["median"]," ",["period"],", based on ",["sample"]," jobs."],\
 "Медиана вилок — {median} ₽ в месяц, по {sample} вакансиям.":["Median pay range: ₽",["median"]," a month, based on ",["sample"]," jobs."],\
 "О вакансиях {role} в {place}":["About ",["role"]," jobs in ",["place"]],\
 "О вакансиях этого раздела":["About the jobs in this section"],\
-"Отклик подаётся на сайте работодателя по ссылке из вакансии. В OpenQareer вы один раз задаёте правила — какие вакансии, от какой зарплаты, сколько откликов в день, — и на тарифе Pro сервис откликается сам, показывая каждый отправленный отклик.":["You apply on the employer’s website through the link in the job. In OpenQareer you set your rules once — which jobs, from what salary, how many applications a day — and on the Pro plan the service applies for you and shows every application it sends."],\
+"Отклик подаётся на сайте работодателя по ссылке из вакансии. В OpenQareer ИИ собирает резюме, письмо и ответы на анкету под вакансию, а приложение для Mac и Windows отправляет отклик в одно нажатие.":["You apply on the employer’s website through the link in the job. In OpenQareer, AI puts together a resume, a cover letter and answers to the application form for the job, and the app for Mac and Windows sends the application in one click."],\
 "Подробнее по городам":["More by city"],\
 "с разбором сильного ответа и тем, что проверяет работодатель.":["with a strong sample answer and what the employer is checking."],\
 "Сколько вакансий {role} сейчас в {place}?":["How many ",["role"]," jobs are in ",["place"]," now?"],\
@@ -1320,16 +1334,15 @@
 "Кто больше нанимает":["Who hires the most"],\
 "Медиана зарплат":["Median salary"],\
 "У половины вакансий":["Half of the jobs pay"],\
+"{count, plural, one {вакансия в городах из списка} few {вакансии в городах из списка} many {вакансий в городах из списка} other {вакансии в городах из списка}}":[["count","plural",{"one":["job in the listed cities"],"other":["jobs in the listed cities"]}]],\
 "{role} в других городах":[["role"]," in other cities"],\
 "OpenQareer соберёт свежие вакансии {role} и подготовит резюме под каждую.":["OpenQareer will collect fresh ",["role"]," jobs and prepare a resume for each."],\
 "OpenQareer соберёт свежие вакансии и подготовит резюме под каждую.":["OpenQareer will collect fresh jobs and prepare a resume for each."],\
 "В этом разделе сейчас нет вакансий":["There are no jobs in this section right now"],\
 "Вакансии":["Jobs"],\
 "Вакансии {role} в {place}":[["role"]," jobs in ",["place"]],\
-"Вопросы на собеседовании":["Interview questions"],\
 "Вопросы на собеседовании {role}":["Interview questions for ",["role"]],\
 "Все":["All"],\
-"Главная":["Home"],\
 "Другие вакансии в {place}":["Other jobs in ",["place"]],\
 "Загрузить резюме":["Upload resume"],\
 "Зарплаты {role} по городам":[["role"]," salaries by city"],\
@@ -1371,11 +1384,18 @@
 "Зарплата от":["Minimum pay"],\
 "Любой":["Any"],\
 "Найти":["Search"],\
+"Например, {sum}":["For example, ",["sum"]],\
 "Например, 100 000":["For example, 100,000"],\
 "Например, бухгалтер":["For example, accountant"],\
 "Например, Москва":["For example, London"],\
+"Нет такой должности в каталоге":["No such job title in the catalog"],\
 "от":["from"],\
+"Показать все":["Show all"],\
+"Свернуть":["Close"],\
+"Такого города нет в каталоге":["No such city in the catalog"],\
 "Фильтры":["Filters"],\
+"в день":["a day"],\
+"в неделю":["a week"],\
 "{title} — {employer}, вакансия в архиве · OpenQareer":[["title"]," — ",["employer"],", archived job · OpenQareer"],\
 "OpenQareer не кадровое агентство: вакансия из открытого источника, отклик у работодателя.":["OpenQareer is not a staffing agency: this job comes from a public source, and you apply with the employer."],\
 "В архиве":["Archived"],\
@@ -1435,7 +1455,6 @@
 "Работа с релокацией. {count}, где работодатель пишет о помощи с переездом.":["Jobs with relocation. ",["count"]," where the employer mentions moving support."],\
 "Свежие вакансии и удалённая работа · OpenQareer":["Fresh jobs and remote work · OpenQareer"],\
 "Свежие вакансии и удалённая работа. {count} с сайтов работодателей и открытых площадок, у каждой источник, дата и ссылка на отклик.":["Fresh jobs and remote work. ",["count"]," from employer websites and public job sites, each with its source, date and a link to apply."],\
-"У каждой вакансии работодатель, источник и дата публикации. Отклик подаётся на сайте работодателя.":["Each job shows the employer, source and publication date. You apply on the employer’s website."],\
 "Удалённая работа и вакансии":["Remote work and jobs"],\
 "Удалённая работа: {count} на удалёнку. Отбор по должности и зарплате, отдельно вакансии без опыта. У каждой источник, дата и ссылка на отклик.":["Remote work: ",["count"]," you can do from anywhere. Filter by job title and salary, each with its source, date and a link to apply."],\
 "Email не должен содержать символ «+»":["Email must not contain the \\"+\\" character"],\
@@ -2452,7 +2471,6 @@
 "Показать резюме работодателям из другой страны":["Show my resume to employers in another country"],\
 "Согласен на обработку персональных данных работодателем":["I agree to the employer processing my personal data"],\
 "Чтобы отправить отклик, войдите в hh.ru в окне приложения":["To send your application, sign in to hh.ru in the app window"],\
-"{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}}":[["count","plural",{"one":["#"," edit"],"other":["#"," edits"]}]],\
 "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию":[["count","plural",{"one":["#"," edit"],"other":["#"," edits"]}]," for this job"],\
 "Без правок":["No edits"],\
 "Изменено на hh.ru":["Updated on hh.ru"],\
@@ -2744,7 +2762,6 @@
 "Одна история для письма и интервью":["One story for your cover letter and interview"],\
 "Пример из вашего опыта":["An example from your experience"],\
 "Рассказать":["Tell us"],\
-"Свернуть":["Close"],\
 "Сменить роль":["Change role"],\
 "Сначала: {role}":["First step: ",["role"]],\
 "Чего не хватает":["What’s missing"],\
@@ -2796,7 +2813,7 @@
 "Доход до налогов — середина вилок {sampleSize} вакансий страны.{rate}":["Pay before tax is the midpoint of the pay ranges in ",["sampleSize"]," jobs in the country.",["rate"]],\
 "Зарплаты не прочитались":["Pay data did not load"],\
 "Зарплаты: мало данных":["Pay: not enough data"],\
-"Курс ЦБ на {date}.":["Central Bank rate as of ",["date"],"."],\
+"Курс ЦБ на {date}.":["Exchange rate as of ",["date"],"."],\
 "На руки":["Take-home pay"],\
 "на руки {net}":["take-home ",["net"]],\
 "Налоги и взносы":["Taxes and contributions"],\
@@ -3950,8 +3967,9 @@
 "доллары":["US dollars"],\
 "евро":["euros"],\
 "Как в вакансии":["As posted"],\
-"Курс ЦБ на {day}: 1 $ = {usd} ₽, 1 € = {eur} ₽. Нет курса: исходная сумма без «≈»":["Bank of Russia rate for ",["day"],": $1 = ₽",["usd"],", €1 = ₽",["eur"],". Without a rate, you see the original amount with no “≈”"],\
-"Курса ЦБ нет. Суммы показаны в исходной валюте, без «≈».":["The Bank of Russia rate isn’t available. Amounts are in the original currency, with no “≈”."],\
+"Курс ЦБ на {day}: 1 $ = {usd} ₽, 1 € = {eur} ₽. Нет курса: исходная сумма без «≈»":["Exchange rate for ",["day"],": $1 = ₽",["usd"],", €1 = ₽",["eur"],". Without a rate, you see the original amount with no “≈”"],\
+"Курса ЦБ нет. Суммы показаны в исходной валюте, без «≈».":["The exchange rate isn’t available. Amounts are in the original currency, with no “≈”."],\
+"Пересчёт по курсу ЦБ на {date}: {pairs}. Нет курса — исходная сумма без «≈».":["Converted at the exchange rate for ",["date"],": ",["pairs"],". If there is no rate, the original amount is shown without “≈”."],\
 "рубли":["rubles"],\
 "Оклад":["Salary"],\
 "Подготовить встречное":["Prepare a counteroffer"],\
@@ -4880,6 +4898,8 @@
 "Путь":["Breadcrumb"],\
 "{feature}: на тарифе {plan}":[["feature"],": available on ",["plan"]],\
 "Эта функция открывается на тарифе {plan} и выше.":["This feature is available on ",["plan"]," and higher."],\
+"Открыть «Сегодня»":["Open Today"],\
+"Такой страницы нет":["Page not found"],\
 "OpenQareer, Сегодня":["OpenQareer, Today"],\
 "Загрузить снова":["Upload again"],\
 "Итог разбора скрыт. Факты остались в профиле":["Results hidden. The details are still in your profile"],\
@@ -4888,8 +4908,6 @@
 "Кабинет":["Workspace"],\
 "Назад к «Сегодня»":["Back to Today"],\
 "Общие компоненты":["Shared components"],\
-"Открыть «Сегодня»":["Open Today"],\
-"Такой страницы нет":["Page not found"],\
 "ИИ-консультант: открыть":["Open AI coach"],\
 "ИИ-консультант: открыть. Есть предложение":["Open AI coach. New suggestion"],\
 "ИИ-консультант: свернуть":["Close AI coach"],\
@@ -5210,8 +5228,8 @@
 "{amount} {sign}":[["sign"],["amount"]],\
 "{amount} ₽":["₽",["amount"]],\
 "{amount} тыс. ₽":["₽",["amount"],"K"],\
-"{money} в месяц по курсу ЦБ на {day}":[["money"]," a month at the Bank of Russia rate for ",["day"]],\
-"{money} по курсу ЦБ на {day}":[["money"]," at the Bank of Russia rate for ",["day"]],\
+"{money} в месяц по курсу ЦБ на {day}":[["money"]," a month at the exchange rate for ",["day"]],\
+"{money} по курсу ЦБ на {day}":[["money"]," at the exchange rate for ",["day"]],\
 "Ваши ожидания выше: здесь платят до {sum}.":["Your target is higher: this job pays up to ",["sum"],"."],\
 "Ваши ожидания: от {amount}":["Your target: from ",["amount"]],\
 "до {money}":["up to ",["money"]],\
@@ -5244,7 +5262,7 @@
 "частично · {quote}":["partly · ",["quote"]],\
 "{count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}} с зарплатой":[["count","plural",{"one":["#"," job"],"other":["#"," jobs"]}]," with a listed salary"],\
 "в вакансии":["in the job post"],\
-"в вакансии {money}, курс ЦБ на {day}":[["money"]," in the job post, Bank of Russia rate for ",["day"]],\
+"в вакансии {money}, курс ЦБ на {day}":[["money"]," in the job post, exchange rate for ",["day"]],\
 "Ваши ожидания — {value}":["You expect ",["value"]],\
 "рынка по роли нет":["no market data for the role"],\
 "Рынка по этой роли нет: мало вакансий с зарплатой.":["No market data for this role: too few jobs list a salary."],\
@@ -5265,11 +5283,10 @@
 "Через знакомого: {name}":["Through someone you know: ",["name"]],\
 "{cities}, ещё {rest}":[["cities"],", ",["rest"]," more"],\
 "{sum} в час":[["sum"]," per hour"],\
-"1 {sign} = {rate} ₽":[["sign"],"1 = ₽",["rate"]],\
 "В вакансии {original}; {rates}":["Listed as ",["original"],"; ",["rates"]],\
 "В валюте оценки {original}; {rates}":["Estimated as ",["original"],"; ",["rates"]],\
-"курс ЦБ на {date}":["Bank of Russia rate for ",["date"]],\
-"курс ЦБ на {date}: {pairs}":["Bank of Russia rate for ",["date"],": ",["pairs"]],\
+"курс ЦБ на {date}":["exchange rate for ",["date"]],\
+"курс ЦБ на {date}: {pairs}":["exchange rate for ",["date"],": ",["pairs"]],\
 "сильное":["strong"],\
 "слабое":["weak"],\
 "Удалённо · везде":["Remote · anywhere"],\
@@ -5472,7 +5489,6 @@
 "Требования в тексте не нашлись":["No requirements found in the description"],\
 "Уровень вакансии не входит в ваши условия поиска":["The job’s level is outside your job preferences"],\
 "Формат работы не входит в ваши условия поиска":["The work format is outside your job preferences"],\
-"Пересчёт по курсу ЦБ на {date}: {pairs}. Нет курса — исходная сумма без «≈».":["Converted at the Bank of Russia rate for ",["date"],": ",["pairs"],". If there is no rate, the original amount is shown without “≈”."],\
 "Не удалось снять условие. Попробуйте ещё раз.":["Couldn’t remove the filter. Try again."],\
 "С условием «{label}» вакансий нет":["No jobs match “",["label"],"”"],\
 "Не удалось вернуть вакансий: {failed}":["Jobs that couldn’t be restored: ",["failed"]],\
@@ -5487,6 +5503,7 @@
 "Процент показывает, сколько требований вакансии есть в вашем опыте: {matched} из {total}{partial, plural, =0 {} other { и ещё # частично}} дают {percent} %. Пожелания «будет плюсом» процент не снижают.":["The percentage shows how many of the job’s requirements you have in your experience: ",["matched"]," of ",["total"],["partial","plural",{"0":[],"one":[" plus ","#"," partly"],"other":[" plus ","#"," partly"]}]," gives ",["percent"],"%. Nice-to-haves don’t lower it."],\
 "текст скрыт":["text hidden"],\
 "Подборка ещё собирается. Обновите экран через минуту.":["Your matches are still being put together. Refresh the page in a minute."],\
+"1 {sign} = {rate} ₽":[["sign"],"1 = ₽",["rate"]],\
 "Зарплата ниже ожиданий":["Salary below expectations"],\
 "Не подходят условия":["Conditions don’t suit me"],\
 "Не та компания или отрасль":["Wrong company or industry"],\
@@ -5743,6 +5760,90 @@
 "Сохранить адрес":["Save email"],\
 "Укажите новый адрес и текущий пароль.":["Enter the new email and your current password."],\
 "указанный адрес":["the address you gave"],\
+" — тренажёр с ИИ в Standard.":[" — AI interview practice in Standard."],\
+"«Расскажите о случае, когда…» — ответ по методу STAR":["“Tell me about a time when…” — answer with the STAR method"],\
+"[i] из [n]":["[i] of [n]"],\
+"{base} с ответами":[["base"]," and answers"],\
+"{count, plural, one {# вакансии} few {# вакансий} many {# вакансий} other {# вакансий}}":[["count","plural",{"one":["#"," job posting"],"other":["#"," job postings"]}]],\
+"{count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}}":[["count","plural",{"one":["#"," question"],"other":["#"," questions"]}]],\
+"{open} вопросов с разбором ответа открыты сразу, ещё {locked} после бесплатной регистрации.":[["open"]," questions with answer breakdowns are open right away, ",["locked"]," more after free sign-up."],\
+"{open} вопросов с разбором ответа открыты сразу.":[["open"]," questions with answer breakdowns are open right away."],\
+"{open} вопросов с разбором ответа.":[["open"]," questions with answer breakdowns."],\
+"{open} вопросов с разбором открыты сразу, ещё {locked} — после бесплатной регистрации.":[["open"]," questions with breakdowns are open right away, ",["locked"]," more after free sign-up."],\
+"{open} вопросов с разбором открыты сразу.":[["open"]," questions with breakdowns are open right away."],\
+"Верно [score] из [n]":["[score] of [n] correct"],\
+"Верно.":["Correct."],\
+"Вопросы и ответы о собеседовании":["Questions and answers about interviews"],\
+"Вопросы на собеседовании {genitive}":[["genitive"],": interview questions"],\
+"Вопросы на собеседовании {genitive} и ответы на них":[["genitive"],": interview questions and answers"],\
+"Вопросы на собеседовании и ответы по профессиям":["Interview questions and answers by profession"],\
+"Вопросы на собеседовании и ответы по профессиям · OpenQareer":["Interview questions and answers by profession · OpenQareer"],\
+"Вопросы по другим профессиям":["Questions for other professions"],\
+"Вопросы после регистрации":["Questions available after sign-up"],\
+"Вопросы составила редакция OpenQareer по темам из требований вакансий: что работодатели просят, то и проверяют на собеседовании.":["The OpenQareer editorial team wrote these questions around the topics in job requirements: what employers ask for is what they check in the interview."],\
+"Вопросы составила редакция OpenQareer по темам, которые чаще всего встречаются в требованиях вакансий каталога за {days} дней: что работодатели просят, то и проверяют на собеседовании. У каждого вопроса указано, в скольких вакансиях встречается тема, у страницы — выборка и дата замера.":["The OpenQareer editorial team wrote these questions around the topics that appear most often in the requirements of catalog job postings over ",["days"]," days: what employers ask for is what they check in the interview. Each question shows how many job postings mention the topic, and each page shows the sample and the measurement date."],\
+"Все открытые":["All open"],\
+"Все профессии":["All professions"],\
+"Выберите профессию, прочитайте разборы вопросов и пройдите тест самопроверки из 5 вопросов. Для подготовки под конкретную вакансию есть тренажёр, он доступен в Standard и выше.":["Pick a profession, read the question breakdowns and take the 5-question self-check. To prepare for a specific job there is a practice tool, available in Standard and higher."],\
+"Выберите свою профессию":["Choose your profession"],\
+"Для каких профессий есть вопросы?":["Which professions have questions?"],\
+"Для профессий, по которым в каталоге достаточно вакансий с полным текстом требований — от {min} описаний. Список растёт по мере вычитки новых профессий.":["Professions for which the catalog has enough job postings with the full requirements text — at least ",["min"]," descriptions. The list grows as new professions are reviewed."],\
+"Ещё [questions] с разбором — после бесплатной регистрации. Тренажёр с ИИ под конкретную вакансию — в Standard.":["[questions] more with breakdowns — after free sign-up. AI practice for a specific job is in Standard."],\
+"Ещё {questions} с разбором ответа":[["questions"]," more with answer breakdowns"],\
+"Знания и инструменты из требований вакансий":["Knowledge and tools from job requirements"],\
+"ИИ разберёт ваш ответ по тем же критериям, что и работодатель. Тренажёр — в Standard.":["AI reviews your answer by the same criteria an employer uses. Practice is in Standard."],\
+"Итог":["Result"],\
+"К каждому вопросу показано, что проверяет работодатель и как звучит сильный ответ.":["Every question shows what the employer is checking and what a strong answer sounds like."],\
+"Как отвечать на вопросы на собеседовании?":["How should I answer interview questions?"],\
+"Как подготовиться к собеседованию?":["How do I prepare for an interview?"],\
+"Какие вопросы задают на собеседовании {genitive} и как отвечать. {open} из {total} вопросов с разбором ответа открыты.":[["genitive"],": which questions come up in the interview and how to answer them. ",["open"]," of ",["total"]," questions with answer breakdowns are open."],\
+"Какие вопросы задают на собеседовании и как на них отвечать. Вопросы сверены с требованиями реальных вакансий. У каждого показано, что им проверяют и как звучит сильный ответ, а в конце есть тест на 5 вопросов. Выберите профессию, и вопросы откроются сразу, без регистрации.":["Which questions come up in interviews and how to answer them. The questions are matched against the requirements of real job postings. Each one shows what it checks and what a strong answer sounds like, and there is a 5-question test at the end. Pick a profession and the questions open right away, no sign-up."],\
+"Какие вопросы задают на собеседовании по вашей профессии и как на них отвечать. Разбор сильного ответа, тест без регистрации. Темы сверены с вакансиями.":["Which questions come up in interviews for your profession and how to answer them. Strong-answer breakdowns and a test with no sign-up."],\
+"Какие вопросы задают на собеседовании?":["Which questions are asked in an interview?"],\
+"мотивация":["motivation"],\
+"Мотивация":["Motivation"],\
+"Мотивация и деньги":["Motivation and money"],\
+"Найти профессию":["Find a profession"],\
+"Найти профессию, например «бухгалтер»":["Find a profession, for example “accountant”"],\
+"Нет: первые {open} вопросов с разбором и тест самопроверки открыты. Регистрация нужна для остальных вопросов профессии; тренажёр под конкретную вакансию — в Standard и выше.":["No: the first ",["open"]," questions with breakdowns and the self-check test are open. Sign-up is needed for the rest of the questions for a profession; practice for a specific job is in Standard and higher."],\
+"Нужна ли регистрация?":["Do I need to sign up?"],\
+"Ожидания по зарплате с опорой на рынок":["Salary expectations grounded in the market"],\
+"Ответы проверяются сразу":["Answers are checked instantly"],\
+"открываются после бесплатной регистрации. Первые {open} — на этой странице целиком.":["open after free sign-up. The first ",["open"]," are on this page in full."],\
+"Открыть все вопросы с разбором — бесплатно":["Open all questions with breakdowns — free"],\
+"Открыть ещё {count} бесплатно":["Open ",["count"]," more for free"],\
+"Открыть остальные вопросы":["Open the remaining questions"],\
+"Откуда эти вопросы?":["Where do these questions come from?"],\
+"Отрепетировать ответ":["Practice the answer"],\
+"Отрепетировать ответ в тренажёре":["Practice the answer in the trainer"],\
+"Отрепетировать ответы под вашу профессию":["Practice answers for your profession"],\
+"Перейти к тренажёру":["Go to practice"],\
+"По этой профессии":["For this profession"],\
+"Подготовка к собеседованию под вакансию":["Prepare for an interview for a specific job"],\
+"Показать все профессии":["Show all professions"],\
+"после регистрации":["after sign-up"],\
+"Почему уходите и почему к нам":["Why are you leaving and why us"],\
+"про опыт":["experience"],\
+"Про опыт":["Experience"],\
+"Проверьте себя · без регистрации":["Check yourself · no sign-up"],\
+"Профессиональные":["Professional"],\
+"профессиональный":["professional"],\
+"Сильнее вариант [k].":["Option [k] is stronger."],\
+"Сильный ответ":["Strong answer"],\
+"Слабый ответ":["Weak answer"],\
+"Собеседование · {profession}":["Interview · ",["profession"]],\
+"Собеседование · вопросы по профессиям":["Interview · questions by profession"],\
+"Составить резюме онлайн с проверкой на ATS":["Build a resume online with an ATS check"],\
+"Темы сверены с требованиями {vacancies}.":["Topics are matched against the requirements of ",["vacancies"],"."],\
+"Тип вопросов":["Question type"],\
+"Тренажёр задаёт вопросы из требований выбранной вакансии, разбирает ваш ответ и собирает истории по методу STAR из вашего опыта. Тренажёр — в Standard и выше.":["The practice tool asks questions from the requirements of the job you chose, reviews your answer and collects STAR stories from your experience. Practice is in Standard and higher."],\
+"Тренажёр задаст вопросы по требованиям любой вакансии.":["The practice tool asks questions based on the requirements of any job."],\
+"Тренажёр с ИИ разберёт ваши ответы под конкретную вакансию — в Standard.":["AI practice reviews your answers for a specific job — in Standard."],\
+"Тренажёр собеседования":["Interview practice"],\
+"У каждого вопроса показано, что им проверяют, и как звучит сильный ответ; у части есть слабый ответ для сравнения. На вопросы про опыт отвечайте по методу STAR, то есть ситуация, задача, действие, результат.":["Every question shows what it checks and what a strong answer sounds like; some also show a weak answer for comparison. Answer experience questions with the STAR method: situation, task, action, result."],\
+"Частые профессии из разных сфер":["Common professions from different fields"],\
+"Четыре типа. Профессиональные проверяют знания и инструменты из требований вакансий. Вопросы про опыт звучат как «Расскажите о случае, когда…». Вопросы о мотивации выясняют, почему вы уходите и почему идёте к этому работодателю. Вопросы про деньги касаются зарплатных ожиданий.":["Four types. Professional questions check the knowledge and tools named in job requirements. Experience questions sound like “Tell me about a time when…”. Motivation questions find out why you are leaving and why you want this employer. Money questions are about salary expectations."],\
+"Что проверяют:":["What they check:"],\
 "Новые вакансии из открытого каталога":["New jobs from the open catalog"],\
 "Присылать новые по моей профессии":["Email me new jobs for my profession"],\
 "Войдите, чтобы узнать процент":["Sign in to see your match"],\

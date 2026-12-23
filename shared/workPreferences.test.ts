@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DECISION_WORK_FORMATS,
   WORK_FAMILIES,
   WORK_PREFERENCE_KEY_VERSION,
   WORK_PREFERENCE_TASKS,
@@ -341,5 +342,11 @@ describe('«Показывать вакансии без зарплаты»', ()
   it('включено или не задано — показываются все', () => {
     expect(shown(undefined)).toBe(true);
     expect(shown(undefined, true)).toBe(true);
+  });
+});
+
+describe('B845: названия форматов работы', () => {
+  it('не называют Россию: идентификаторы говорят только о своей стране', () => {
+    expect(DECISION_WORK_FORMATS.map((format) => format.label).join(' ')).not.toContain('РФ');
   });
 });

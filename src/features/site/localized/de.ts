@@ -70,6 +70,14 @@ export const DE_CONTENT: SiteContent = {
         text: 'Interviewtraining gibt es in den kostenpflichtigen Tarifen. Max bietet zusätzlich Nachbesprechungen und Hilfe bei der Gehaltsverhandlung.',
       },
     ],
+    tools: {
+      kicker: 'Werkzeuge',
+      heading: 'Ohne Anmeldung ausprobieren',
+      interviews: {
+        title: 'Fragen im Vorstellungsgespräch',
+        text: 'Nach Beruf, mit Erklärung einer starken Antwort.',
+      },
+    },
     tariffsHeading: 'Wie viel Arbeit Sie abgeben',
     tariffsLink: 'Tarife vergleichen',
     faqHeading: 'Häufige Fragen',

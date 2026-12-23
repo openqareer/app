@@ -1,0 +1,199 @@
+{
+  "slug": "social-media-manager",
+  "label": "Social Media Manager",
+  "questions": [
+    {
+      "id": "content-strategy",
+      "kind": "professional",
+      "question": "How do you build a content strategy for a new brand from scratch?",
+      "checks": "Whether you start with audience and business goals or jump straight to posts.",
+      "strong": "“Goal first: say 300 leads a quarter from social. Then audience: interviews with 5–7 customers and a read through competitors' comments. Then 3–4 content pillars mapped to funnel stages: useful, proof, product, people. In month one I test 12 formats and keep the best on reach, saves and clicks. After 3 months one client had 4,200 followers on LinkedIn on a $1,500 monthly budget.”",
+      "weak": "“I come up with interesting content and post three times a week.”",
+      "topic": "content strategy"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Which metrics do you judge social work by, and what do you do when they drop?",
+      "checks": "Whether you separate vanity metrics from ones that affect the business.",
+      "strong": "“For awareness, post reach and share of followers reached; for engagement, engagement rate by reach and saves; for sales, clicks, leads and cost per lead via UTMs. If engagement falls from 6% to 3.5%, I first look at what changed: format, timing, platform, algorithm. Then a two-format test that week and a plan adjustment. Followers alone are secondary: one client lost 20% after a bot cleanup and got more leads.”",
+      "topic": "social metrics and analytics"
+    },
+    {
+      "id": "platforms",
+      "kind": "professional",
+      "question": "Which platforms do you run, and how do you decide where a brand should be?",
+      "checks": "Whether you understand platform differences and audience behavior in your market.",
+      "strong": "“Instagram, TikTok, LinkedIn, YouTube, Facebook and X. I choose by audience and goal: LinkedIn for B2B services, Instagram and short video for retail. I don't launch on several at once: I get results on one, then replicate the format.”",
+      "topic": "social platforms"
+    },
+    {
+      "id": "paid",
+      "kind": "professional",
+      "question": "How do you run paid promotion, and what budgets have you handled?",
+      "checks": "Whether you count money and can work in ad managers.",
+      "strong": "“Meta, TikTok and LinkedIn ads plus creator partnerships, budgets of $2,000 to $15,000 a month. Before launch I write 4–5 creatives and three audiences, put 15% of budget into testing and the rest only into combinations with cost per lead below plan. For one client I cut cost per lead from $40 to $24 in six weeks by switching off 3 of 8 audiences and rewriting the first 2 seconds of the video.”",
+      "topic": "paid social advertising"
+    },
+    {
+      "id": "crisis",
+      "kind": "experience",
+      "question": "Tell me about negativity or a crisis on social. What did you do?",
+      "checks": "Whether you act fast and calmly when the brand's reputation is at stake.",
+      "strong": "“A delivery complaint under a post drew 80 comments in an evening. Within 20 minutes I checked the facts with support and replied publicly: acknowledged the problem, gave a timeline and offered to follow up directly. I removed only abuse and spam. A day later we posted the outcome. More than half of the unhappy customers came back, and sentiment in mentions recovered within a week.”",
+      "weak": "“We delete negative comments and ban whoever writes them.”",
+      "topic": "reputation and handling negative feedback"
+    },
+    {
+      "id": "influencers",
+      "kind": "professional",
+      "question": "How do you choose creators, and how do you check the result of a partnership?",
+      "checks": "Whether you distinguish reach from real effect and follow disclosure rules.",
+      "strong": "“I look past follower count to post reach over the last month, the share of real audience and the comments: are there real questions? I agree format, timing and metrics in advance and give unique codes and UTMs. Paid partnerships are clearly disclosed, in line with platform rules and local requirements. Of 12 test partnerships I kept 4; the rest didn't pay back, so I moved the budget to the winners.”",
+      "topic": "influencer marketing and disclosure"
+    },
+    {
+      "id": "video",
+      "kind": "professional",
+      "question": "How do you work with short video, and what do you shoot yourself?",
+      "checks": "Whether you've mastered the format that currently drives most reach.",
+      "strong": "“I plan 8–12 short videos a month from a script: a hook in the first 2 seconds, one point, a call to action. I shoot on a phone and edit in CapCut or Premiere. One video serves Reels, TikTok and Shorts with adapted captions. The quarter's best got 40,000 to 120,000 views, and average completion rose from 28% to 41%.”",
+      "topic": "video and editing"
+    },
+    {
+      "id": "tools",
+      "kind": "professional",
+      "question": "Which tools do you use for planning, analytics and design?",
+      "checks": "Whether you work systematically or do everything by hand.",
+      "strong": "“Planning in Notion or Trello, scheduling in Buffer or Hootsuite, native platform analytics plus GA4 and UTM tags for clicks, design in Figma and Canva. I set up a chatbot to collect leads from direct messages, and the client report now takes 30 minutes instead of three hours.”",
+      "topic": "social media tools"
+    },
+    {
+      "id": "ai",
+      "kind": "professional",
+      "question": "How do you use AI in content, and where do you draw the line?",
+      "checks": "Whether you can save time without losing quality or audience trust.",
+      "strong": "“I use AI for draft ideas, headline variants, transcripts and trimming copy, which saves me about 6 hours a week. I always edit the final text: add the client's facts, check figures, cut generic phrases and telltale turns. I never publish generated people or reviews as real, and I label AI images when it matters for trust.”",
+      "weak": "“AI writes the posts and I publish them.”"
+    },
+    {
+      "id": "funnel",
+      "kind": "professional",
+      "question": "How do you connect social media to sales and leads?",
+      "checks": "Whether your posts lead to leads, not just likes.",
+      "strong": "“Each post type has a target action: follow, click, lead. I use a pinned post with a lead magnet, a messaging funnel and UTM tagging. Weekly, with sales, I review which posts brought leads and of what quality. For one client 11% of social leads closed, against 7% from search, so we raised social's share of budget.”",
+      "topic": "leads and funnel"
+    },
+    {
+      "id": "flop",
+      "kind": "experience",
+      "question": "Tell me about a campaign or format that didn't work. What did you change?",
+      "checks": "Whether you admit failure and learn from it quickly.",
+      "strong": "“I launched a series of long expert posts on a client's page. Reach fell 35% and unfollows rose. A week later I looked at post stats: short case studies with numbers were saved 4 times more often. I shortened the format, added one long breakdown a week, and reach recovered within 3 weeks.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you expecting?",
+      "checks": "Whether you know the market and tie your price to results.",
+      "strong": "One number or a narrow range backed by the market and your results: “From X, which is within published ranges for my level; over the past 6 months my channel delivered 420 leads at 30% below planned cost per lead.” Ask whether the package includes performance pay."
+    },
+    {
+      "id": "community",
+      "kind": "professional",
+      "question": "How do you grow a community and keep a conversation with followers?",
+      "checks": "Whether you can turn followers into an audience that responds.",
+      "strong": "“I reply to comments within an hour during working hours. A question or poll weekly, a live session with an expert monthly. I invite the most engaged followers into a private group where we test new ideas. In six months the group grew to 600 people, 18% of them bought, and their feedback changed two offers.”",
+      "topic": "community management"
+    },
+    {
+      "id": "team-contractors",
+      "kind": "professional",
+      "question": "Who do you work with: designers, copywriters, videographers? How do you brief them?",
+      "checks": "Whether you can manage freelancers and get results without micromanaging.",
+      "strong": "“I work with two designers and a videographer on the project. Each content pillar has a brief: goal, audience, references, format, deadline. Approval in one round, two edits at most. I check workload weekly, and we haven't lost a freelancer in a year. Assets were on time 95% of the time.”"
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "How do you report to a manager or client?",
+      "checks": "Whether you can show results and draw business conclusions from them.",
+      "strong": "“A one-page monthly report: results against goal, three main findings, what we do next. Funnel metrics rather than likes: reach, clicks, leads, cost per lead. I ask the client to rate lead quality so the numbers match reality. After we introduced this report, the client stopped asking about likes and started discussing budget.”",
+      "topic": "reporting"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Why are you leaving your current job?",
+      "checks": "Whether you're running from problems that will follow you here.",
+      "strong": "“The channel I ran hit its targets: four times the followers, and social leads rose from 40 to 160 a month. The company doesn't plan to expand further, and I want a bigger budget and more strategy.” No criticism of your former manager.",
+      "weak": "“I'm tired of doing the same thing.”"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Why do you want to run social for this brand?",
+      "checks": "Whether you've studied the brand and see room to grow.",
+      "strong": "“I studied your pages. Customer stories get a good response on LinkedIn, while Instagram reposts the same content and gets a fifth of the reach. I'd start with a platform audit and rebuild the pillars for Instagram. That's how I took reach from 6,000 to 18,000 in 2 months at my last job.”"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Where do you see yourself in three years?",
+      "checks": "Whether your path matches what the role offers.",
+      "strong": "“Leading social and content with a team of 3–4. You have one person across all platforms and a growing budget, and I'd like to build the process: strategy, freelancers and reporting. I'm also learning web analytics to link social to revenue.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "“How do you measure the results of social work?” Which answer is stronger?",
+      "options": [
+        "By followers and likes",
+        "By business goal: reach and saves for content, clicks and leads via UTMs, cost per lead; followers are secondary",
+        "By my manager's feedback"
+      ],
+      "correct": 1,
+      "explain": "Followers and likes are easy to inflate and don't guarantee sales. Funnel metrics show the contribution to the business."
+    },
+    {
+      "question": "80 negative comments under a post in one evening. What do you do?",
+      "options": [
+        "Delete all the negative comments and ban the authors",
+        "Don't reply until it dies down",
+        "Check facts with support within 20 minutes, reply publicly, offer a fix and direct contact, and remove only abuse and spam"
+      ],
+      "correct": 2,
+      "explain": "A calm public reply with a fix protects reputation. Deleting criticism deepens distrust and usually brings a new wave."
+    },
+    {
+      "question": "“How do you choose a creator for a partnership?”",
+      "options": [
+        "I take whoever has the most followers",
+        "I check a month of post reach, real audience share and comments, agree metrics, give a code and UTMs, and make sure the ad is clearly disclosed",
+        "I pick creators friends recommended"
+      ],
+      "correct": 1,
+      "explain": "Followers don't show real reach. Clear disclosure protects the audience's trust and the brand."
+    },
+    {
+      "question": "“How do you use AI in your work?”",
+      "options": [
+        "AI writes the posts and I publish them unchanged",
+        "I don't use it, it lowers quality",
+        "For ideas and drafts; I edit the final text, check facts and figures, add client data and never pass off generated content as real reviews or people"
+      ],
+      "correct": 2,
+      "explain": "AI speeds up work, but you're accountable for the result. Factual errors and fake reviews destroy trust and break platform rules."
+    },
+    {
+      "question": "“Why do you want to run our brand?”",
+      "options": [
+        "I like your brand",
+        "I studied your pages: customer stories do well on LinkedIn, while Instagram gets a fifth of the reach. I'd start with an audit and rework the pillars; that's how I took reach from 6,000 to 18,000 at my last job",
+        "I want to work at a big company"
+      ],
+      "correct": 1,
+      "explain": "You show you've studied the brand, found a growth point and can back it with experience. “I like the brand” doesn't set you apart."
+    }
+  ]
+}
