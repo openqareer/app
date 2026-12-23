@@ -118,7 +118,6 @@ export const TARIFF_LEVELS: readonly TariffLevel[] = [
       'Отклики с резюме и письмом без лимита',
       'Тренировки интервью без лимита',
       'Ведение аккаунта и оптимизация профиля LinkedIn',
-      'Автоотклики (скоро)',
       'Анонимный режим',
       'Приоритет в очередях',
     ],
@@ -154,7 +153,6 @@ export const COMPARISON_STEPS: readonly ComparisonStep[] = [
   { title: 'Подготовка к торгу по офферу', tierIndex: 2 },
   { title: 'Без лимитов на отклики и тренировки', tierIndex: 3 },
   { title: 'Ведение аккаунта и оптимизация профиля LinkedIn', tierIndex: 3 },
-  { title: 'Автоотклики (скоро)', tierIndex: 3 },
   { title: 'Анонимный режим', tierIndex: 3 },
 ] as const;
 

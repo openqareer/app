@@ -5,7 +5,7 @@
  */
 
 /** Raise it with every redraw: messengers cache a picture by its address. */
-export const OG_VERSION = 'v2';
+export const OG_VERSION = 'v3';
 
 const home = (title, meta, summary, facts) => ({
   kind: 'fit',
@@ -31,13 +31,22 @@ const plans = (title, meta, unlimited) => ({
 
 const RUSSIAN = {
   home: {
-    heading: ['Выберите роль.', 'Остальное подготовим мы'],
-    size: 74,
-    card: home('Руководитель проектов', 'Москва · Гибрид', '6 из 7 требований есть в вашем опыте', [
-      'Управление проектами',
-      'Бюджет и сроки',
-      'Опыт в логистике',
-    ]),
+    heading: ['Отклик на вакансию', 'в одно нажатие'],
+    caption: 'ИИ собрал резюме, письмо и ответы на анкету. Вы нажали, отклик ушёл',
+    size: 54,
+    card: {
+      kind: 'fit',
+      title: 'Руководитель проектов',
+      meta: 'Москва · Гибрид',
+      figure: 'Отклик<br>готов',
+      size: 96,
+      summary: '',
+      facts: [
+        ['Резюме под вакансию', true],
+        ['Письмо', true],
+        ['Ответы на анкету', true],
+      ],
+    },
   },
   faq: {
     heading: ['Какую работу выбрать', 'и как её найти'],
@@ -50,8 +59,9 @@ const RUSSIAN = {
     ),
   },
   tariffs: {
-    heading: ['От выбора роли<br>до оффера:', 'тарифы OpenQareer'],
-    size: 70,
+    heading: ['Начните бесплатно:', '2 отклика в месяц'],
+    caption: 'Резюме, письмо и отклик в одно нажатие. Карта не нужна',
+    size: 54,
     card: plans('Резюме и письмо под вакансию', 'в месяц', 'без лимита'),
   },
   'salary-calculator': {
@@ -137,8 +147,9 @@ const RUSSIAN = {
     },
   },
   vacancies: {
-    heading: ['Свежие<br>вакансии'],
-    size: 98,
+    heading: ['Больше 2\u00a0млн<br>вакансий', 'в одном списке'],
+    caption: 'Загрузите резюме и увидите процент совпадения с вашим опытом',
+    size: 58,
     card: {
       kind: 'list',
       rows: [

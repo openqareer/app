@@ -114,7 +114,7 @@ function items(page: CatalogPage, names: Names, extras: ListingExtras): Item[] {
   };
   const interview = interviewItem(role);
   return [
-    countItem(page, names),
+    ...(page.partial ? [] : [countItem(page, names)]),
     ...(salary ? [salary] : []),
     apply,
     ...(interview ? [interview] : []),

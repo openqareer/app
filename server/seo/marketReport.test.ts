@@ -283,16 +283,29 @@ describe('B901: обход года продолжается после пере
     expect(resumed.reads[0]).toBe('');
   });
 
-  it('в другой день обход начинается заново, а прежний отчёт виден до готовности', async () => {
+  const interrupted = async () => {
     const database = db();
     seed(database, rows);
     const broken = failing(database, 3);
     await expect(
       computeMarketReport(database, '2026', at, { saveEveryBatches: 1 }),
-    ).rejects.toThrow();
+    ).rejects.toThrow('restart');
     broken.restore();
+    return database;
+  };
+  const hoursLater = (hours: number) => new Date(at.getTime() + hours * 3_600_000);
+
+  it('начатый вчера обход продолжается после перезапуска за полночь UTC', async () => {
+    const database = await interrupted();
     const later = failing(database, 100);
-    await computeMarketReport(database, '2026', new Date('2026-11-02T00:00:00Z'));
+    await computeMarketReport(database, '2026', hoursLater(26));
+    expect(later.reads[0]).toBe('c0599');
+  });
+
+  it('позиция старше двух суток не годится: обход начинается заново', async () => {
+    const database = await interrupted();
+    const later = failing(database, 100);
+    await computeMarketReport(database, '2026', hoursLater(49));
     expect(later.reads[0]).toBe('');
   });
 });

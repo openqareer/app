@@ -4,9 +4,10 @@
  */
 import type { DatabaseSync } from 'node:sqlite';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
+import { UNKNOWN_PUBLISHED_AT } from './jsonVacancyRecord';
 
 const DAY_MS = 24 * 60 * 60_000;
-/** Без даты от площадки читатели подставляют время чтения: такая дата не в счёт. */
+/** Дата ближе этого к времени чтения — подставленная. */
 const SYNTHETIC_DATE_MS = 60_000;
 /** Отметку «всё ещё отдают» переписываем не чаще: лишняя запись на каждом обходе не нужна. */
 const LISTED_REFRESH_MS = 30 * DAY_MS;
@@ -36,12 +37,17 @@ export function cardRecord(payload: string): string {
   });
 }
 
-/** Работодатель открыл заново: у площадки своя дата позже закрытия. */
-export function reopenedAfter(vacancy: UnifiedVacancy, expiredAt: string): boolean {
+/** Площадка даты не дала: читатель подставил время чтения или нулевую дату. */
+export function publishedDateUnknown(vacancy: UnifiedVacancy): boolean {
+  if (vacancy.publishedAt === UNKNOWN_PUBLISHED_AT) return true;
   const published = Date.parse(vacancy.publishedAt);
   const observed = Date.parse(vacancy.provenance?.observedAt ?? '');
-  if (!(published > Date.parse(expiredAt))) return false;
-  return !(Math.abs(published - observed) <= SYNTHETIC_DATE_MS);
+  return Math.abs(published - observed) <= SYNTHETIC_DATE_MS;
+}
+
+/** Работодатель открыл заново: у площадки своя дата позже закрытия. */
+export function reopenedAfter(vacancy: UnifiedVacancy, expiredAt: string): boolean {
+  return Date.parse(vacancy.publishedAt) > Date.parse(expiredAt) && !publishedDateUnknown(vacancy);
 }
 
 export interface IntakeRefusal {
@@ -61,13 +67,21 @@ export function refusedIntake(
   const byId = new Map(vacancies.map((vacancy) => [vacancy.id, vacancy]));
   const unknown = database
     .prepare(
-      `SELECT j.value AS id, g.expired_at AS expiredAt FROM json_each(?) j
+      `SELECT j.value AS id, g.expired_at AS expiredAt, r.id IS NOT NULL AS relisted
+         FROM json_each(?) j
          LEFT JOIN vacancy_pool_gone g ON g.id = j.value
+         LEFT JOIN vacancy_pool_relisted r ON r.id = j.value
         WHERE NOT EXISTS (SELECT 1 FROM vacancy_pool p WHERE p.id = j.value)`,
     )
-    .all(JSON.stringify([...byId.keys()])) as { id: string; expiredAt: string | null }[];
+    .all(JSON.stringify([...byId.keys()])) as {
+    id: string;
+    expiredAt: string | null;
+    relisted: number;
+  }[];
+  // B891: показанную официальной лентой (`markRelisted`) берём без даты открытия.
   const stillClosed = unknown.filter(
-    (row) => row.expiredAt !== null && !reopenedAfter(byId.get(row.id)!, row.expiredAt),
+    (row) =>
+      row.expiredAt !== null && !row.relisted && !reopenedAfter(byId.get(row.id)!, row.expiredAt),
   );
   if (stillClosed.length > 0) {
     database

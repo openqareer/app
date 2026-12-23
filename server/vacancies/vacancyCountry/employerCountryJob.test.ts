@@ -53,6 +53,20 @@ describe('B901: проход по странам переживает перез
   }
   const options = { sliceRows: 5, every: 1, saveEveryMs: 0 };
 
+  it('сообщает размер сохранённой позиции и время записи', async () => {
+    const saved: Array<{ bytes: number; ms: number }> = [];
+
+    await computeEmployerCountries(seeded(), {
+      ...options,
+      pause: async () => {},
+      onSaved: (save) => saved.push(save),
+    });
+
+    expect(saved.length).toBeGreaterThan(0);
+    expect(saved.at(-1)!.bytes).toBeGreaterThan(20);
+    expect(saved.at(-1)!.ms).toBeGreaterThanOrEqual(0);
+  });
+
   it('обрыв и новый запуск дают тот же итог и не читают пройденное', async () => {
     const expected = await computeEmployerCountries(seeded(), {
       ...options,

@@ -173,6 +173,9 @@ function paged(
   const next = offset + CATALOG_PAGE_SIZE;
   return {
     ...page,
+    // B928: отобранное из части списка — не число всех вакансий.
+    ...(isFiltered(facets) && !list.complete ? { partial: true } : {}),
+    ...(offset > 0 ? { continuation: true } : {}),
     canonicalPath: path,
     ...(next < list.keys.length ? { nextPath: pageHref(path, facets, next) } : {}),
   };

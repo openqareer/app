@@ -239,7 +239,9 @@ function cursorPageView(
   cursor: ReturnType<typeof decodeCatalogCursor>,
   firstPagePath: string,
 ): CatalogPage {
-  return cursor ? { ...page, canonicalPath: firstPagePath, indexable: false } : page;
+  return cursor
+    ? { ...page, canonicalPath: firstPagePath, indexable: false, continuation: true }
+    : page;
 }
 
 function withoutCursor(page: CatalogEntriesPage): CatalogEntriesPage {
@@ -264,7 +266,9 @@ function facetPage(
     ...built,
     indexable: false,
     canonicalPath: firstPage,
-    ...(page.nextCursor ? { nextPath: withCursor(firstPage, page.nextCursor, facets) } : {}),
+    ...(page.nextCursor
+      ? { nextPath: withCursor(firstPage, page.nextCursor, facets), partial: true }
+      : {}),
   };
 }
 
@@ -439,7 +443,7 @@ function handleProjectedListing(
   const requestedPage = cursor ? (listing.page ?? 1) : 1;
   const built = projectedPage(projected, requestedPage, summary, facets);
   const narrowed = isFiltered(facets);
-  const page = narrowed ? built : cursorPageView(built, cursor, summary.path);
+  const page = cursorPageView(built, cursor, summary.path);
   // A facet page counts its own list; the listing itself is the unfiltered total.
   const total = narrowed ? summary.count : projected.total;
   const html = renderCatalogDocument(

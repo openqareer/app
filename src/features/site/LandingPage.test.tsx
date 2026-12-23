@@ -41,10 +41,14 @@ function render(session?: AuthUser | null, stats: LandingStats = FEED_STATS) {
 describe('LandingPage (B569, mockup 01-home)', () => {
   it('leads with the approved hero, lead and both actions', () => {
     const html = render();
-    expect(html).toContain('Выберите роль. <span>Остальное подготовим\u00a0мы</span>');
+    expect(html).toContain(
+      'Выберите вакансию. <br/><span>Отклик уйдёт в\u00a0одно\u00a0нажатие</span>',
+    );
     expect(html).toContain('Не ищите работу. Выбирайте');
     expect(html).toContain('Загрузите резюме или расскажите о себе');
-    expect(html).toMatch(/href="\/signup\?from=home" class="btn primary lg ps-guest">Найти роль</u);
+    expect(html).toMatch(
+      /href="\/signup\?from=home" class="btn primary lg ps-guest">Загрузить резюме бесплатно</u,
+    );
     expect(html).toMatch(/href="\/app" class="btn primary lg ps-member">Открыть кабинет</u);
     expect(html).toContain('<a href="/vacancies">свежие вакансии</a>');
     expect(html).toContain('Скачать для');
@@ -161,7 +165,7 @@ describe('LandingPage (B569, mockup 01-home)', () => {
     const html = render();
     expect(html.match(/<details class="q">/gu)).toHaveLength(8);
     expect(html).toContain('href="/faq"');
-    expect(html).toContain('В приложении: подключение hh.ru и LinkedIn');
+    expect(html).toContain('В приложении: отклик в одно нажатие, подключение LinkedIn');
   });
 
   it('publishes one organization graph with offers and no FAQPage', () => {

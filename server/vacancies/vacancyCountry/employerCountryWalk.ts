@@ -5,6 +5,11 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { createPassCursor } from '../../maintenance/passCursor';
 
+export interface SavedSize {
+  readonly bytes: number;
+  readonly ms: number;
+}
+
 /** Работодатель → страна → сколько вакансий. */
 export type EmployerCounts = Map<string, Map<string, number>>;
 
@@ -37,12 +42,20 @@ export function openEmployerWalk(database: DatabaseSync) {
     scan: saved?.scan ?? 0,
     from: saved?.from ?? 0,
     counts,
-    save: (scan: number, from: number): void => {
+    save: (scan: number, from: number): SavedSize => {
+      const startedAt = performance.now();
       const rows = [...counts].map(([employer, known]): [string, Array<[string, number]>] => [
         employer,
         [...known],
       ]);
       store.save({ scan, from, counts: rows });
+      const ms = Math.round(performance.now() - startedAt);
+      const { bytes } = database
+        .prepare(
+          "SELECT octet_length(value) AS bytes FROM maintenance_cursors WHERE name = 'employer-countries'",
+        )
+        .get() as { bytes: number };
+      return { bytes, ms };
     },
     finish: (): void => store.save(null),
   };

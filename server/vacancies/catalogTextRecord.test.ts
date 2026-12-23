@@ -73,8 +73,7 @@ function seed(members: readonly UnifiedVacancy[]): void {
   store.saveClusters([cluster]);
 }
 
-const records = () =>
-  createCatalogTextRecords(database, (cluster) => store.retargetClusterText(cluster));
+const records = () => createCatalogTextRecords(database, store, { closeDead: true });
 
 const card = () =>
   database
@@ -160,28 +159,103 @@ describe('B891: у склейки нет живой основной вакан�
     expect(card()).toEqual(before);
   });
 
-  it('нет ни одной живой вакансии — карточка не тронута', () => {
+  it('сняты все вакансии склейки — карточка закрывается', () => {
     seed([founder, second]);
     const step = records();
-    const before = card();
 
     store.markExpired([founder.id, second.id], GONE_AT);
 
-    expect(step.step().replaced).toBe(0);
+    expect(step.step()).toMatchObject({ replaced: 0, closed: 1 });
+    expect(card()).toBeUndefined();
+    expect(store.getCluster(CARD)).toBeUndefined();
+  });
+
+  it('без флага закрытия карточка остаётся, а замена идёт', () => {
+    seed([founder, second]);
+    const step = createCatalogTextRecords(database, store);
+
+    store.markExpired([founder.id], GONE_AT);
+    expect(step.step()).toMatchObject({ replaced: 1, closed: 0 });
+
+    store.markExpired([second.id], GONE_AT);
+    expect(step.step()).toMatchObject({ closed: 0 });
+    expect(store.getCluster(CARD)).toBeDefined();
+  });
+
+  it('вычищенная чисткой вакансия — тоже снятая', () => {
+    seed([founder]);
+    const step = records();
+    database
+      .prepare(
+        `INSERT INTO vacancy_pool_gone (id, expired_at, first_seen_ms, record) VALUES (?, ?, 0, '{}')`,
+      )
+      .run(founder.id, GONE_AT);
+
+    purge(founder.id);
+
+    expect(step.step().closed).toBe(1);
+    expect(card()).toBeUndefined();
+  });
+
+  it('участник без записи в пуле снятия не доказывает: карточка остаётся', () => {
+    seed([founder, second]);
+    const step = records();
+    const before = card();
+    purge(second.id);
+
+    store.markExpired([founder.id], GONE_AT);
+
+    expect(step.step()).toMatchObject({ replaced: 0, closed: 0 });
     expect(card()).toEqual(before);
+  });
+
+  it('неактивная, но не снятая запись снятия не доказывает', () => {
+    seed([founder]);
+    const step = records();
+
+    database.prepare('UPDATE vacancy_pool_index SET is_active = 0 WHERE id = ?').run(founder.id);
+
+    expect(step.step().closed).toBe(0);
+    expect(card()).toBeDefined();
+  });
+
+  it('лента работодателя показывала запись после снятия — карточка остаётся', () => {
+    const listed = vacancy('ats-greenhouse-acme', text('Лента', 8));
+    seed([listed]);
+    const step = records();
+
+    // Лента читала запись 01.12, а снята она числом раньше.
+    store.markExpired([listed.id], '2026-11-20T00:00:00.000Z');
+
+    expect(step.step().closed).toBe(0);
+    expect(store.getCluster(`cluster-${listed.id}`)).toBeDefined();
+  });
+
+  it('снята после последнего показа лентой — карточка закрывается', () => {
+    const listed = vacancy('ats-greenhouse-acme', text('Лента', 8));
+    seed([listed]);
+    const step = records();
+
+    store.markExpired([listed.id], new Date(Date.now() + 1_000).toISOString());
+
+    expect(step.step().closed).toBe(1);
+    expect(store.getCluster(`cluster-${listed.id}`)).toBeUndefined();
   });
 
   it('занятая база не откладывает замену до следующего круга', () => {
     seed([founder, second]);
     let busy = true;
-    const step = createCatalogTextRecords(database, (cluster) => {
-      if (busy) {
-        throw Object.assign(new Error('database is locked'), {
-          code: 'ERR_SQLITE_ERROR',
-          errcode: 5,
-        });
-      }
-      store.retargetClusterText(cluster);
+    const step = createCatalogTextRecords(database, {
+      deleteCluster: (id) => store.deleteCluster(id),
+      retargetClusterText: (cluster) => {
+        if (busy) {
+          throw Object.assign(new Error('database is locked'), {
+            code: 'ERR_SQLITE_ERROR',
+            errcode: 5,
+          });
+        }
+        store.retargetClusterText(cluster);
+      },
     });
     step.step();
     store.markExpired([founder.id], GONE_AT);
