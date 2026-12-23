@@ -14,7 +14,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { clusterProjectionOf } from './vacancyPoolQuery';
 import { matchPayload, parseMatchPayload } from './matchRowTable';
 import { matchRowWriter } from './matchRowWriter';
-import { parseVacancy } from './sqliteVacancyPoolStore';
+import { parseVacancy } from './parseVacancy';
 
 /**
  * Новая версия правил разбора — новый ключ: проход начнётся сначала.

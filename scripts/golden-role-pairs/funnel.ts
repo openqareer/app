@@ -14,7 +14,7 @@ import { LEVEL_RANK } from '../../server/vacancies/levelMatcher';
 import { matchGeographyOf } from '../../server/vacancies/matchGeography';
 import { dropForeignRemote, markGeography } from '../../server/vacancies/vacancyGeography';
 import { buildSemanticMatchQuery } from '../../server/vacancies/semanticMatchQuery';
-import { parseVacancy } from '../../server/vacancies/sqliteVacancyPoolStore';
+import { parseVacancy } from '../../server/vacancies/parseVacancy';
 import { clusterVacancies } from '../../server/vacancies/vacancyDeduplicator';
 import { matchCandidateWithVacancy } from '../../server/vacancies/vacancyMatcher';
 import { normalizeTitleKey } from '../../server/vacancies/titleParse/normalizeTitleKey';
