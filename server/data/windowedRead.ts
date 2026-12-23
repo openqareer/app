@@ -8,7 +8,12 @@ import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
  * WAL вырос до 4,6 ГБ (замер на проде: подсчёт пула 137 с, зарплаты 30 с на
  * 20 тыс. строк). Между окнами — сверка размера WAL и короткий зазор.
  */
-export const WAL_LIMIT_MB = 1024;
+/**
+ * B927, прод 22–23.12: сверяется размер файла WAL, а он не уменьшается после контрольной точки.
+ * В обычный день там 1,2–2,5 ГБ при нескольких мегабайтах несведённого, и порог 1 ГБ четыре раза
+ * подряд обрывал пересчёт сводки. 4 ГБ ещё берегут диск (свободно 15 ГБ).
+ */
+export const WAL_LIMIT_MB = 4096;
 const TARGET_WINDOW_MS = 1_000;
 const FIRST_WINDOW_ROWS = 2_000;
 const MIN_WINDOW_ROWS = 100;
@@ -23,7 +28,7 @@ export class WalLimitError extends Error {
 }
 
 export interface WindowedReadOptions {
-  /** Бросает, когда чтение надо прервать; по умолчанию — WAL больше 1024 МБ. */
+  /** Бросает, когда чтение надо прервать; по умолчанию — WAL больше `WAL_LIMIT_MB`. */
   readonly guard?: () => void;
   readonly pause?: () => void;
   readonly targetMs?: number;
