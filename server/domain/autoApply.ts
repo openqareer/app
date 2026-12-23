@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { ApplicationStage } from '../../shared/applicationStage';
 import { wasSent } from '../../shared/applicationSent';
-import { AUTO_APPLY_NOT_SENT } from '../../shared/autoApply';
+import { AUTO_APPLY_FOR_CANDIDATE, AUTO_APPLY_NOT_SENT } from '../../shared/autoApply';
 import type { HhApplyOutcome } from '../../shared/hhCandidateSession';
 import { DEFAULT_MINIMUM_MATCH_PERCENT, companyStopKey } from './candidateAutomation';
 
@@ -71,19 +71,36 @@ export function unansweredAutoApplies(
 export type SettledOutcome =
   | { readonly kind: 'delivered' }
   | { readonly kind: 'released' }
+  /** Не отправлено, нужен шаг кандидата: отклик ждёт его в очереди. */
+  | { readonly kind: 'blocked'; readonly code: string }
   | { readonly kind: 'dropped'; readonly code: string }
+  /** Не отправлено: этот отклик отдаётся кандидату, очередь идёт дальше. */
+  | { readonly kind: 'skipped'; readonly code: string }
   | { readonly kind: 'failed'; readonly code: string }
   | { readonly kind: 'attempted'; readonly code: string };
 
 /** Отклик не нужен: очередь идёт дальше. */
-const DROPPED: ReadonlySet<string> = new Set(['already_applied', 'vacancy_closed']);
+const DROPPED: ReadonlySet<string> = new Set(['already_applied', 'vacancy_closed', 'external_apply']);
+/** Окно занято или площадка не открылась: тот же отклик уйдёт позже. */
+const RELEASED: ReadonlySet<string> = new Set(['apply_running', 'not_started']);
+/** Шаг кандидата, после которого уйдёт этот же отклик. */
+const BLOCKED: ReadonlySet<string> = new Set(['not_signed_in', 'captcha', 'not_english']);
 
-/** Всё, чего мы не знаем точно, считается «могло уйти»: само не повторяется никогда. */
-export function settledOutcome(outcome: HhApplyOutcome, failureCode: string | null): SettledOutcome {
+/**
+ * Всё, чего мы не знаем точно, считается «могло уйти»: само не повторяется никогда. `submitted: false`
+ * — приложение само видело, что до отправки не дошло.
+ */
+export function settledOutcome(
+  outcome: HhApplyOutcome,
+  failureCode: string | null,
+  submitted?: false,
+): SettledOutcome {
   if (outcome === 'sent' || outcome === 'questionnaire') return { kind: 'delivered' };
   const code = failureCode ?? 'no_confirmation';
-  if (code === 'apply_running') return { kind: 'released' };
+  if (RELEASED.has(code)) return { kind: 'released' };
   if (DROPPED.has(code)) return { kind: 'dropped', code };
+  if (AUTO_APPLY_FOR_CANDIDATE.has(code)) return { kind: 'skipped', code };
+  if (submitted === false) return { kind: BLOCKED.has(code) ? 'blocked' : 'failed', code };
   return { kind: AUTO_APPLY_NOT_SENT.has(code) ? 'failed' : 'attempted', code };
 }
 

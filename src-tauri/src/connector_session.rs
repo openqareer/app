@@ -2017,6 +2017,10 @@ async fn read_page(
         .ok_or_else(|| "session_window_missing".to_string())?;
     if request.platform == "linkedin" && request.session_key.is_none() {
         tokio::time::sleep(admit_linkedin_read(app, url.path())?).await;
+        // B922: the candidate may have opened the window during the pause.
+        if request.background && is_session_window_on_screen(app, "linkedin") {
+            return Err("session_window_in_use".to_string());
+        }
     }
 
     // LinkedIn rewrites the query and trailing slash of a page it just

@@ -858,7 +858,7 @@ export function registerVacancyPitchRoutes(app: FastifyInstance, deps: RouteDeps
   const letterTexts = new SqliteLetterTextRepository(database, deps.config.dataEncryptionKey);
   const writeQueuedLetter = queuedLetterWriter({ ...deps, letterTexts });
   const manualApply = registerManualApplyRoutes(app, editDeps, database, writeQueuedLetter);
-  const autoApplyLetters = startAutoApplyFill(app, deps, keptLetterWriter({ ...deps, letterTexts }, writeQueuedLetter));
+  const autoApplyLetters = startAutoApplyFill(app, editDeps, keptLetterWriter({ ...deps, letterTexts }, writeQueuedLetter));
   app.post(
     '/api/v1/candidate/vacancies/:id/pitch',
     { config: { rateLimit: { max: 60, timeWindow: '1 hour' } } },
