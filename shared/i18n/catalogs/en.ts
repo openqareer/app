@@ -4726,6 +4726,8 @@
 "Отмечено: не подходит":["Saved: not for me"],\
 "Заметки не загрузились.":["Notes didn’t load."],\
 "{company}: hh.ru не подтвердил отклик, проверьте его на hh.ru":[["company"],": hh.ru didn’t confirm your application, check it on hh.ru"],\
+"{company}: hh.ru принял отклик без письма, проверьте его на hh.ru":[["company"],": hh.ru accepted the application without a letter, check it on hh.ru"],\
+"{company}: LinkedIn не подтвердил отклик, проверьте его в LinkedIn":[["company"],": LinkedIn didn’t confirm your application, check it on LinkedIn"],\
 "{company}: в форме нужно ваше согласие, отклик не отправлен":[["company"],": the form needs your consent, application not sent"],\
 "{company}: вакансия в другом городе, отклик не отправлен":[["company"],": the job is in another city, application not sent"],\
 "{company}: отклик не отправлен":[["company"],": application not sent"],\
@@ -4735,11 +4737,15 @@
 "{company}: письмо ждёт вашего одобрения, всего писем: {count}":[["company"],": cover letter is waiting for your approval, ",["count"]," in total"],\
 "{company}: работодатель просит ответить на вопросы, отклик не отправлен":[["company"],": the employer has questions for you, application not sent"],\
 "{company}: резюме скрыто на hh.ru, отклик не отправлен":[["company"],": your resume is hidden on hh.ru, application not sent"],\
+"{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} отправки: откройте приложение на компьютере":[["count","plural",{"one":["#"," application is"],"other":["#"," applications are"]}]," waiting to be sent: open the app on your computer"],\
 "{count, plural, one {На # последний автоотклик} few {На # последних автоотклика} many {На # последних автооткликов} other {На # последних автоотклика}} пока нет ответа":[["count","plural",{"one":["No reply yet to your last ","#"," automatic application"],"other":["No reply yet to your last ","#"," automatic applications"]}]],\
+"LinkedIn просит пройти проверку":["LinkedIn asks you to pass a check"],\
 "Автоотклики доступны на тарифе Max":["Auto-apply is available on Max"],\
 "Автоотклики ждут вашего согласия на отправку":["Auto-apply needs your consent to send applications"],\
 "Автоотклики этого месяца закончились":["You’ve used all automatic applications for this month"],\
 "Войдите в hh.ru, чтобы автоотклики продолжились":["Sign in to hh.ru to continue auto-apply"],\
+"Войдите в LinkedIn, чтобы автоотклики там продолжились":["Sign in to LinkedIn to continue auto-apply there"],\
+"Выберите в LinkedIn английский язык, чтобы автоотклики там продолжились":["Switch LinkedIn to English to continue auto-apply there"],\
 "Выберите резюме hh.ru для автооткликов":["Choose an hh.ru resume for auto-apply"],\
 "Запись из приложения есть, {duration}.":["There’s a recording from the app, ",["duration"],"."],\
 "Запись из файла есть, {duration}.":["There’s an uploaded recording, ",["duration"],"."],\

@@ -4726,6 +4726,8 @@
 "Отмечено: не подходит":["Gespeichert: passt nicht"],\
 "Заметки не загрузились.":["Die Notizen wurden nicht geladen."],\
 "{company}: hh.ru не подтвердил отклик, проверьте его на hh.ru":[["company"],": hh.ru hat die Bewerbung nicht bestätigt, prüfen Sie sie auf hh.ru"],\
+"{company}: hh.ru принял отклик без письма, проверьте его на hh.ru":[["company"],": hh.ru hat die Bewerbung ohne Anschreiben angenommen, prüfen Sie sie auf hh.ru"],\
+"{company}: LinkedIn не подтвердил отклик, проверьте его в LinkedIn":[["company"],": LinkedIn hat die Bewerbung nicht bestätigt, prüfen Sie sie auf LinkedIn"],\
 "{company}: в форме нужно ваше согласие, отклик не отправлен":[["company"],": Das Formular braucht Ihre Einwilligung, Bewerbung nicht gesendet"],\
 "{company}: вакансия в другом городе, отклик не отправлен":[["company"],": Die Stelle ist in einer anderen Stadt, Bewerbung nicht gesendet"],\
 "{company}: отклик не отправлен":[["company"],": Bewerbung nicht gesendet"],\
@@ -4735,11 +4737,15 @@
 "{company}: письмо ждёт вашего одобрения, всего писем: {count}":[["company"],": Anschreiben wartet auf Ihre Freigabe, insgesamt ",["count"]],\
 "{company}: работодатель просит ответить на вопросы, отклик не отправлен":[["company"],": Der Arbeitgeber hat Fragen, Bewerbung nicht gesendet"],\
 "{company}: резюме скрыто на hh.ru, отклик не отправлен":[["company"],": Ihr Lebenslauf ist auf hh.ru verborgen, Bewerbung nicht gesendet"],\
+"{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} отправки: откройте приложение на компьютере":[["count","plural",{"one":["#"," Bewerbung wartet"],"other":["#"," Bewerbungen warten"]}]," auf den Versand: Öffnen Sie die App auf Ihrem Computer"],\
 "{count, plural, one {На # последний автоотклик} few {На # последних автоотклика} many {На # последних автооткликов} other {На # последних автоотклика}} пока нет ответа":[["count","plural",{"one":["Noch keine Antwort auf die letzte ","#"," Auto-Bewerbung"],"other":["Noch keine Antwort auf die letzten ","#"," Auto-Bewerbungen"]}]],\
+"LinkedIn просит пройти проверку":["LinkedIn verlangt eine Prüfung"],\
 "Автоотклики доступны на тарифе Max":["Auto-Bewerbungen gibt es mit Max"],\
 "Автоотклики ждут вашего согласия на отправку":["Auto-Bewerbungen warten auf Ihre Einwilligung zum Senden"],\
 "Автоотклики этого месяца закончились":["Die Auto-Bewerbungen dieses Monats sind aufgebraucht"],\
 "Войдите в hh.ru, чтобы автоотклики продолжились":["Melden Sie sich bei hh.ru an, damit die Auto-Bewerbungen weiterlaufen"],\
+"Войдите в LinkedIn, чтобы автоотклики там продолжились":["Melden Sie sich bei LinkedIn an, damit die Auto-Bewerbungen dort weiterlaufen"],\
+"Выберите в LinkedIn английский язык, чтобы автоотклики там продолжились":["Stellen Sie LinkedIn auf Englisch um, damit die Auto-Bewerbungen dort weiterlaufen"],\
 "Выберите резюме hh.ru для автооткликов":["Wählen Sie einen hh.ru-Lebenslauf für Auto-Bewerbungen"],\
 "Запись из приложения есть, {duration}.":["Eine Aufnahme aus der App liegt vor, ",["duration"],"."],\
 "Запись из файла есть, {duration}.":["Eine hochgeladene Aufnahme liegt vor, ",["duration"],"."],\

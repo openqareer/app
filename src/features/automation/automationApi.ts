@@ -12,7 +12,7 @@ import type {
 } from '../../../server/domain/candidateAutomation';
 import type { CandidateAutomationDeliveryStats } from '../../../server/candidate/sqliteCandidateAutomationScheduleRepository';
 import type { CandidateAutomationSchedule } from '../../../server/candidate/candidateAutomationScheduler';
-import type { AutoApplyState } from '../../../shared/autoApply';
+import type { AutoApplyPlatform, AutoApplyState } from '../../../shared/autoApply';
 import { apiFetch, readDataObject, throwApiError } from '../coach/apiClient';
 
 export interface CandidateAutomationSnapshot {
@@ -198,8 +198,10 @@ export async function pauseCandidateAutomation(days: number): Promise<void> {
   await readDataObject(response);
 }
 
-export async function resumeCandidateAutomation(): Promise<void> {
-  const response = await apiFetch('/api/v1/candidate/automation/pause', { method: 'DELETE' });
+/** `platform` — снять остановку одной площадки; без неё снимается общая пауза. */
+export async function resumeCandidateAutomation(platform?: AutoApplyPlatform): Promise<void> {
+  const query = platform ? `?platform=${platform}` : '';
+  const response = await apiFetch(`/api/v1/candidate/automation/pause${query}`, { method: 'DELETE' });
   await readDataObject(response);
 }
 
