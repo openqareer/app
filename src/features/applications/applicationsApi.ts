@@ -8,6 +8,7 @@ import {
 } from '../../../shared/applicationStage';
 import type {
   CandidateActionKind,
+  CandidateActionPlatform,
   CandidateActionUsageSummary,
   CandidateDailyLimits,
 } from '../../../shared/candidateActionPolicy';
@@ -511,7 +512,7 @@ export interface CandidateActionInput {
 export interface CandidateActionReceiptView {
   readonly id: string;
   readonly batchId: string;
-  readonly platform: 'hh' | 'linkedin';
+  readonly platform: CandidateActionPlatform;
   readonly actionKind: CandidateActionKind;
   readonly status: 'pending' | 'delivered' | 'attempted' | 'failed';
   readonly applicationId?: string | null;

@@ -14,6 +14,8 @@ export const INVARIANT_TESTS = [
   // B845: словари против всех вызовов t().
   'scripts/i18n/catalogs.test.ts',
   'scripts/vite/logicalVarToPhysical.test.ts',
+  // 23.12: читает граф импортов фоновых бандлов и public/og; архив выпуска перерос предел сервера.
+  'scripts/releaseArchiveContents.test.ts',
   // B859: читают весь server/ по типам; пропущенный await у проверки входа.
   // B859: ищет по всему server/ чтения тарифа мимо ворот.
   'server/billing/tariffReadGuard.test.ts',

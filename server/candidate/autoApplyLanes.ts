@@ -47,7 +47,9 @@ export interface AutoApplyLanePorts {
   readonly isSignedOut?: (candidateId: string) => boolean;
   readonly resumeFor: (snapshot: HhResumeSnapshot, vacancyId: string) => HhResumeSnapshot;
   /** Резюме кандидата для этого отклика; `null` — приложить нечего. Повтор отвечает тем же. */
-  readonly linkedinResume?: (item: CandidateAutomationQueueItem, now: Date) => AutoApplyResume | null;
+  readonly ownResume?: (item: CandidateAutomationQueueItem, now: Date) => AutoApplyResume | null;
+  /** Адрес формы работодателя сейчас; `null` — такой формы у вакансии нет. */
+  readonly siteForm?: (item: CandidateAutomationQueueItem) => string | null;
 }
 
 const plainTitle = (title: string): string => title.replace(/\s+/gu, ' ').trim();
@@ -142,25 +144,50 @@ class HhLane implements AutoApplyLane {
   }
 }
 
-/** LinkedIn был занят или не открылся: следующая проба не раньше. */
+/** Окно площадки было занято или не открылось: следующая проба не раньше. */
 export const LINKEDIN_REST_MS = 60 * 60_000;
+export const SITE_REST_MS = 15 * 60_000;
 
-/** Время отдыха LinkedIn по кандидатам; после перезапуска сервера проба будет чуть раньше. */
-export type LinkedinRest = Map<string, number>;
+type RestingPlatform = 'linkedin' | 'site';
 
-class LinkedinLane implements AutoApplyLane {
+/** До какого времени площадка кандидата отдыхает; после перезапуска сервера проба будет чуть раньше. */
+export class LaneRest {
+  private readonly until = new Map<string, number>();
+  private readonly key = (platform: RestingPlatform, candidateId: string) => `${platform}:${candidateId}`;
+
+  start(platform: RestingPlatform, candidateId: string, now: Date): void {
+    const ms = platform === 'site' ? SITE_REST_MS : LINKEDIN_REST_MS;
+    this.until.set(this.key(platform, candidateId), now.getTime() + ms);
+  }
+
+  stop(platform: RestingPlatform, candidateId: string, now: Date): LaneStop | null {
+    const until = this.until.get(this.key(platform, candidateId)) ?? 0;
+    return until > now.getTime() ? { code: `${platform}_unavailable`, until: new Date(until) } : null;
+  }
+}
+
+/** Своего учёта попыток у площадки нет: второй раз не пускает квитанция. */
+abstract class ReceiptLane {
+  start(): void {}
+  finish(): void {}
+  confirm(): void {}
+  discard(): void {}
+}
+
+class LinkedinLane extends ReceiptLane implements AutoApplyLane {
   readonly actionKind = 'linkedin_easy_apply';
   readonly noTaskCode = 'linkedin_job_unknown';
 
   constructor(
     private readonly ports: AutoApplyLanePorts,
-    private readonly rest: LinkedinRest,
-  ) {}
+    private readonly rest: LaneRest,
+  ) {
+    super();
+  }
 
   refusal(candidateId: string, now: Date): LaneStop | null {
     if (this.ports.actions.isKillSwitchActive('linkedin', candidateId)) return { code: 'automation_paused' };
-    const until = this.rest.get(candidateId) ?? 0;
-    return until > now.getTime() ? { code: 'linkedin_unavailable', until: new Date(until) } : null;
+    return this.rest.stop('linkedin', candidateId, now);
   }
 
   /** Без своего резюме отклик ждёт в очереди: файл, который хранит LinkedIn, за кандидата не прикладываем. */
@@ -171,21 +198,55 @@ class LinkedinLane implements AutoApplyLane {
 
   task(item: CandidateAutomationQueueItem, now: Date): AutoApplyTask | null {
     const jobId = linkedinJobId(item.payload.targetUrl);
-    const resume = jobId ? this.ports.linkedinResume?.(item, now) : null;
+    const resume = jobId ? this.ports.ownResume?.(item, now) : null;
     if (!jobId || !resume) return null;
     return { taskId: item.id, platform: 'linkedin', vacancyId: item.payload.clusterId, jobId, resume };
   }
+}
 
-  /** Своего учёта попыток у LinkedIn нет: второй раз не пускает квитанция. */
-  start(): void {}
-  finish(): void {}
-  confirm(): void {}
-  discard(): void {}
+/** Форма работодателя. Сам отклик уходит только на узнанные площадки: чужая страница — дело кандидата. */
+class SiteLane extends ReceiptLane implements AutoApplyLane {
+  readonly actionKind = 'site_apply';
+  readonly noTaskCode = 'site_form_unknown';
+
+  constructor(
+    private readonly ports: AutoApplyLanePorts,
+    private readonly rest: LaneRest,
+  ) {
+    super();
+  }
+
+  refusal(candidateId: string, now: Date): LaneStop | null {
+    if (this.ports.actions.isKillSwitchActive('site', candidateId)) return { code: 'automation_paused' };
+    return this.rest.stop('site', candidateId, now);
+  }
+
+  check(_candidateId: string, item: CandidateAutomationQueueItem, now: Date): LaneCheck {
+    if (!item.applicationId || !this.ports.siteForm?.(item)) return 'drop';
+    return this.task(item, now) ? 'ok' : 'skip';
+  }
+
+  task(item: CandidateAutomationQueueItem, now: Date): AutoApplyTask | null {
+    const { applicationId, payload } = item;
+    const url = this.ports.siteForm?.(item);
+    const resume = applicationId && url ? this.ports.ownResume?.(item, now) : null;
+    if (!applicationId || !url || !resume) return null;
+    return {
+      taskId: item.id,
+      platform: 'site',
+      vacancyId: payload.clusterId,
+      applicationId,
+      url,
+      company: payload.company,
+      letter: payload.letterText,
+      resume,
+    };
+  }
 }
 
 export function createAutoApplyLanes(
   ports: AutoApplyLanePorts,
-  rest: LinkedinRest,
+  rest: LaneRest,
 ): Readonly<Record<AutoApplyPlatform, AutoApplyLane>> {
-  return { hh: new HhLane(ports), linkedin: new LinkedinLane(ports, rest) };
+  return { hh: new HhLane(ports), linkedin: new LinkedinLane(ports, rest), site: new SiteLane(ports, rest) };
 }

@@ -4,10 +4,11 @@ import { z } from 'zod';
 import { hasAutoApplyMandate } from '../candidate/applyMandate';
 import { CandidateAutomationDispatch } from '../candidate/candidateAutomationDispatch';
 import {
+  completeCandidateAutomationSchedule,
   validateCandidateAutomationSchedule,
-  type CandidateAutomationSchedule,
 } from '../candidate/candidateAutomationScheduler';
 import type { SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
+import { CANDIDATE_AUTOMATION_PLATFORMS } from '../domain/candidateAutomation';
 import type { RouteDeps } from './deps';
 import { authenticateCandidate, csrfError, hasSafeMutationOrigin, sendError, storedPlan } from './helpers';
 
@@ -27,11 +28,15 @@ const scheduleSchema = z
   .object({
     timezone: z.string().trim().min(1).max(64),
     dailyLimits: z
-      .object({ hh: z.number().int().min(1).max(100), linkedin: z.number().int().min(1).max(100) })
+      .object({
+        hh: z.number().int().min(1).max(100),
+        linkedin: z.number().int().min(1).max(100),
+        site: z.number().int().min(1).max(100).optional(),
+      })
       .strict(),
     minPauseMinutes: z.number().int().min(1).max(60),
     maxPauseMinutes: z.number().int().min(1).max(60),
-    sendWindows: z.object({ hh: windowSchema, linkedin: windowSchema }).strict(),
+    sendWindows: z.object({ hh: windowSchema, linkedin: windowSchema, site: windowSchema.optional() }).strict(),
     quietWindows: z.array(windowSchema).max(8),
     excludedDates: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/u)).max(100),
     breakAfterSent: z.number().int().min(1).max(20),
@@ -42,7 +47,7 @@ const scheduleSchema = z
 const journalQuerySchema = z
   .object({
     result: z.enum(['delivered', 'error', 'removed']).optional(),
-    platform: z.enum(['hh', 'linkedin']).optional(),
+    platform: z.enum(CANDIDATE_AUTOMATION_PLATFORMS).optional(),
     periodDays: z.coerce.number().int().min(1).max(30).default(30),
     limit: z.coerce.number().int().min(1).max(100).default(20),
     offset: z.coerce.number().int().min(0).default(0),
@@ -107,10 +112,11 @@ async function saveSchedule(
   const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const parsed = scheduleSchema.safeParse(request.body);
-  if (
-    !parsed.success ||
-    !validateCandidateAutomationSchedule(parsed.data as CandidateAutomationSchedule).valid
-  ) {
+  const { schedulerRepository } = deps.automationRepository;
+  const requested = parsed.success
+    ? completeCandidateAutomationSchedule(parsed.data, schedulerRepository.getSchedule(candidate.id))
+    : null;
+  if (!requested || !validateCandidateAutomationSchedule(requested).valid) {
     return sendError(
       reply,
       request,
@@ -121,14 +127,10 @@ async function saveSchedule(
     );
   }
   const now = new Date().toISOString();
-  const schedule = deps.automationRepository.schedulerRepository.saveSchedule(
-    candidate.id,
-    parsed.data as CandidateAutomationSchedule,
-    now,
-  );
-  const runtime = deps.automationRepository.schedulerRepository.getRuntime(candidate.id);
+  const schedule = schedulerRepository.saveSchedule(candidate.id, requested, now);
+  const runtime = schedulerRepository.getRuntime(candidate.id);
   if (!runtime.emergencyPaused) {
-    deps.automationRepository.schedulerRepository.setRuntime(
+    schedulerRepository.setRuntime(
       candidate.id,
       {
         nextSendAt: now,
@@ -308,6 +310,7 @@ function stateLabel(status: string, failureCode: string | null): string {
 }
 
 function channelLabel(platform: string): string {
+  if (platform === 'site') return t('Сайт работодателя');
   return platform === 'hh' ? 'hh.ru' : 'LinkedIn';
 }
 function resultLabel(result: string): string {

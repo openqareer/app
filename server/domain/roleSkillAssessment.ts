@@ -1,4 +1,4 @@
-import { inLanguage } from '../i18n/requestLanguage';
+import { inLanguage } from '../i18n/languageContext';
 import { SOURCE_LANGUAGE } from '../../shared/i18n/language';
 import { requirementPrompt } from './roleSkillText';
 import { z } from 'zod';

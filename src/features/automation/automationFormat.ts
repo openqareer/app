@@ -1,4 +1,4 @@
-import type { CandidateAutomationQueueStatus } from '../../../server/domain/candidateAutomation';
+import type { CandidateAutomationPlatform, CandidateAutomationQueueStatus } from '../../../server/domain/candidateAutomation';
 import type { CandidateAutomationJournalEntry } from '../../../server/candidate/sqliteCandidateAutomationRepository';
 
 export function automationQueueStatusLabel(status: CandidateAutomationQueueStatus): string {
@@ -21,7 +21,8 @@ export function automationJournalStatusLabel(entry: CandidateAutomationJournalEn
   return 'Ошибка · ничего не отправлено';
 }
 
-export function automationPlatformLabel(platform: 'hh' | 'linkedin'): string {
+export function automationPlatformLabel(platform: CandidateAutomationPlatform): string {
+  if (platform === 'site') return 'Сайт работодателя';
   return platform === 'hh' ? 'hh.ru' : 'LinkedIn';
 }
 

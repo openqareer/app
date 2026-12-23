@@ -5,6 +5,7 @@ import type { DeliveryReceipt } from '../../shared/applicationStage';
 import {
   classifyLinkedinSafetyStopReason,
   type CandidateActionKind,
+  type CandidateActionPlatform,
   checkActionCapacity,
   getCandidateActionPauseMs,
   isAllowedCandidateActionTarget,
@@ -97,7 +98,7 @@ export class CandidateActionLimitError extends Error {
 
 export interface CandidateActionItem {
   readonly id?: string;
-  readonly platform: 'hh' | 'linkedin';
+  readonly platform: CandidateActionPlatform;
   readonly actionKind: CandidateActionKind;
   readonly applicationId?: string | null;
   readonly targetUrl: string;
@@ -122,7 +123,7 @@ export interface RunnerOutcome {
 /** A session is resolved only for the authenticated candidate and chosen platform. */
 export interface CandidateActionSession {
   readonly candidateId: string;
-  readonly platform: 'hh' | 'linkedin';
+  readonly platform: CandidateActionPlatform;
   readonly page: Page;
 }
 
@@ -548,8 +549,9 @@ function validateBatch(actions: readonly CandidateActionItem[]): void {
   }
 }
 
-function isActionKindForPlatform(kind: CandidateActionKind, platform: 'hh' | 'linkedin'): boolean {
-  return platform === 'hh' ? kind !== 'linkedin_easy_apply' : kind === 'linkedin_easy_apply';
+function isActionKindForPlatform(kind: CandidateActionKind, platform: CandidateActionPlatform): boolean {
+  if (platform === 'hh') return kind.startsWith('hh_');
+  return platform === 'linkedin' && kind === 'linkedin_easy_apply';
 }
 
 function usageAfterAction(
@@ -595,6 +597,11 @@ export const HH_DELIVERY_RECEIPT: DeliveryReceipt = {
 export const LINKEDIN_DELIVERY_RECEIPT: DeliveryReceipt = {
   kind: 'auto_reply',
   value: 'LinkedIn подтвердил отправку заявки',
+};
+
+export const SITE_DELIVERY_RECEIPT: DeliveryReceipt = {
+  kind: 'auto_reply',
+  value: 'Сайт работодателя подтвердил отправку отклика',
 };
 
 /** Квитанция доставки для карточки: площадка подтвердила отправку, а не «пробовали». */

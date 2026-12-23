@@ -486,8 +486,9 @@ describe('candidate automation API (B452)', () => {
       minPauseMinutes: 3,
     });
     expect(saved.statusCode).toBe(200);
+    // Прежняя вкладка про сайты работодателей не знает: их лимит остаётся прежним.
     expect(repository.schedulerRepository.getSchedule('alice')).toMatchObject({
-      dailyLimits: { hh: 12, linkedin: 8 },
+      dailyLimits: { hh: 12, linkedin: 8, site: 10 },
       minPauseMinutes: 3,
     });
   });
