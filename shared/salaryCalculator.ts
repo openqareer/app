@@ -253,7 +253,9 @@ export const EXTRA_CALC_COUNTRIES: readonly CalcCountryInfo[] = [
     defaultGross: 3500,
     primary: false,
     get note() {
-      return t('Без статуса cadre и дополнительной медстраховки, один налоговый пай.');
+      return t(
+        'Без статуса cadre и дополнительной медстраховки, один налоговый пай. Налог на высокие доходы (CEHR) не учтён.',
+      );
     },
   },
 ];

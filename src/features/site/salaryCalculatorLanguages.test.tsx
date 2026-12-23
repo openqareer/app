@@ -8,6 +8,7 @@ import {
   CALC_COUNTRIES,
   calcCountries,
   calcCountry,
+  EXTRA_CALC_COUNTRIES,
   formatCalcMoney,
   primaryCountries,
 } from '../../../shared/salaryCalculator';
@@ -70,7 +71,7 @@ describe('B919: калькулятор на языках сайта', () => {
     '$code: ни у одной страны нет кириллицы в названии, пометке и деньгах',
     async ({ htmlLang }) => {
       await speak(htmlLang as TranslatedLanguage);
-      for (const country of CALC_COUNTRIES) {
+      for (const country of [...CALC_COUNTRIES, ...EXTRA_CALC_COUNTRIES]) {
         const shown = [
           country.label,
           country.note,
@@ -81,6 +82,18 @@ describe('B919: калькулятор на языках сайта', () => {
       }
     },
   );
+
+  it.each(TRANSLATED)('$code: у второй страны в сравнении видна её оговорка', async (language) => {
+    const page = await renderIn(language.htmlLang as TranslatedLanguage);
+    // Второй по умолчанию идёт США, а на странице США — Германия.
+    const second = calcCountry(language.code === 'en' ? 'DE' : 'US')!;
+    expect(page.querySelector('.sc-compare-body')!.textContent).toContain(second.note);
+  });
+
+  it.each(TRANSLATED)('$code: в пометке Франции сказано про CEHR', async ({ htmlLang }) => {
+    await speak(htmlLang as TranslatedLanguage);
+    expect(calcCountry('FR')!.note).toContain('CEHR');
+  });
 
   it('по-русски узбекские суммы записаны как раньше', () => {
     expect(calcCountry('UZ')!.symbol).toBe('сум');

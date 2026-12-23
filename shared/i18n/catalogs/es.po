@@ -2337,7 +2337,7 @@ msgid "Абзац этого поля уже есть в вопросе"
 msgstr "Esta pregunta ya tiene un párrafo para este campo"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:293
+#: shared/salaryCalculator.ts:295
 msgid "Август"
 msgstr "agosto"
 
@@ -2612,7 +2612,7 @@ msgid "Анкета отправлена в чат hh.ru"
 msgstr "Respuestas enviadas al chat de hh.ru"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:289
+#: shared/salaryCalculator.ts:291
 msgid "Апрель"
 msgstr "abril"
 
@@ -2820,8 +2820,8 @@ msgstr "sin fecha de fin"
 
 #. js-lingui-explicit-id
 #: shared/salaryCalculator.ts:256
-msgid "Без статуса cadre и дополнительной медстраховки, один налоговый пай."
-msgstr "Sin categoría de cadre ni seguro médico complementario, una parte fiscal."
+msgid "Без статуса cadre и дополнительной медстраховки, один налоговый пай. Налог на высокие доходы (CEHR) не учтён."
+msgstr "Sin categoría de cadre ni seguro médico complementario, una parte fiscal. No incluye el impuesto sobre las rentas altas (CEHR)."
 
 #. js-lingui-explicit-id
 #: server/domain/profileHistoryText.ts:37
@@ -4981,7 +4981,7 @@ msgid "Вопросы на собеседовании {role}"
 msgstr "Preguntas de entrevista para {role}"
 
 #. js-lingui-explicit-id
-#: src/features/site/SalaryCalculatorPage.tsx:647
+#: src/features/site/SalaryCalculatorPage.tsx:648
 msgid "Вопросы о расчёте зарплаты"
 msgstr "Preguntas sobre el cálculo del salario"
 
@@ -5734,7 +5734,7 @@ msgid "Выберите, чего не хватило."
 msgstr "Elige qué faltó."
 
 #. js-lingui-explicit-id
-#: src/features/site/SalaryCalculatorPage.tsx:711
+#: src/features/site/SalaryCalculatorPage.tsx:712
 msgid "Выбираете страну для работы?"
 msgstr "¿Estás eligiendo país para trabajar?"
 
@@ -6804,7 +6804,7 @@ msgid "Действует до {until}."
 msgstr "Activo hasta el {until}."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:297
+#: shared/salaryCalculator.ts:299
 msgid "Декабрь"
 msgstr "diciembre"
 
@@ -10945,7 +10945,7 @@ msgid "Источник ставок: {source}."
 msgstr "Fuente de los tipos: {source}."
 
 #. js-lingui-explicit-id
-#: src/features/site/SalaryCalculatorPage.tsx:584
+#: src/features/site/SalaryCalculatorPage.tsx:585
 msgid "Источник:"
 msgstr "Fuente:"
 
@@ -11131,12 +11131,12 @@ msgid "Ищу, кем работать"
 msgstr "Buscando mi camino"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:292
+#: shared/salaryCalculator.ts:294
 msgid "Июль"
 msgstr "julio"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:291
+#: shared/salaryCalculator.ts:293
 msgid "Июнь"
 msgstr "junio"
 
@@ -11257,7 +11257,7 @@ msgstr "Saltar al contenido"
 
 #. js-lingui-explicit-id
 #: server/vacancies/vacancyCatalogDocument.ts:158
-#: src/features/site/SalaryCalculatorPage.tsx:731
+#: src/features/site/SalaryCalculatorPage.tsx:732
 msgid "К содержимому"
 msgstr "Ir al contenido"
 
@@ -11660,7 +11660,7 @@ msgstr "Kaliningrado"
 #: shared/publicSiteChrome.ts:154
 #: shared/publicSiteChrome.ts:231
 #: src/features/site/salaryCalculatorData.ts:125
-#: src/features/site/SalaryCalculatorPage.tsx:747
+#: src/features/site/SalaryCalculatorPage.tsx:748
 msgid "Калькулятор зарплаты на руки"
 msgstr "Calculadora de salario neto"
 
@@ -12696,7 +12696,7 @@ msgid "Люди не загрузились."
 msgstr "No se cargaron las personas."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:290
+#: shared/salaryCalculator.ts:292
 msgid "Май"
 msgstr "mayo"
 
@@ -12756,7 +12756,7 @@ msgid "Мало требований для расчёта"
 msgstr "Hay muy pocos requisitos para calcular"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:288
+#: shared/salaryCalculator.ts:290
 msgid "Март"
 msgstr "marzo"
 
@@ -16663,7 +16663,7 @@ msgid "Новых уведомлений нет"
 msgstr "No hay notificaciones nuevas"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:296
+#: shared/salaryCalculator.ts:298
 msgid "Ноябрь"
 msgstr "noviembre"
 
@@ -17404,7 +17404,7 @@ msgid "Окончание раньше начала"
 msgstr "La fecha de fin es anterior a la de inicio"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:295
+#: shared/salaryCalculator.ts:297
 msgid "Октябрь"
 msgstr "octubre"
 
@@ -19892,7 +19892,7 @@ msgid "Оценим ответ по трём пунктам:"
 msgstr "Miramos tres cosas en tu respuesta:"
 
 #. js-lingui-explicit-id
-#: src/features/site/SalaryCalculatorPage.tsx:713
+#: src/features/site/SalaryCalculatorPage.tsx:714
 msgid "Оцените пути переезда"
 msgstr "Evalúa tus vías de reubicación"
 
@@ -20907,7 +20907,7 @@ msgid "По контактам в сети"
 msgstr "Por contactos en tu red"
 
 #. js-lingui-explicit-id
-#: src/features/site/SalaryCalculatorPage.tsx:538
+#: src/features/site/SalaryCalculatorPage.tsx:539
 msgid "По месяцам"
 msgstr "Por meses"
 
@@ -25290,12 +25290,12 @@ msgid "Расчёт для найма."
 msgstr "Cálculo para asalariados."
 
 #. js-lingui-explicit-id
-#: src/features/site/SalaryCalculatorPage.tsx:696
+#: src/features/site/SalaryCalculatorPage.tsx:697
 msgid "Расчёт зарплаты на руки в {count, plural, one {# стране} other {# странах}} по ставкам 2026 года."
 msgstr "Cálculo del salario neto en {count, plural, one {# país} other {# países}} con los tipos de 2026."
 
 #. js-lingui-explicit-id
-#: src/features/site/SalaryCalculatorPage.tsx:691
+#: src/features/site/SalaryCalculatorPage.tsx:692
 msgid "Расчёт зарплаты на руки в {count, plural, one {# стране} other {# странах}}. НДФЛ России по месяцам и ещё {rest, plural, one {# страна} few {# страны} many {# стран} other {# страны}} по ставкам 2026 года. Выбираете страну для работы?"
 msgstr "Cálculo del salario neto en {count, plural, one {# país} other {# países}}. El impuesto ruso por meses y {rest, plural, one {# país más} other {# países más}} con los tipos de 2026. ¿Estás eligiendo país para trabajar?"
 
@@ -26873,7 +26873,7 @@ msgid "секретный ключ API (sk-*)"
 msgstr "clave secreta de API (sk-*)"
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:294
+#: shared/salaryCalculator.ts:296
 msgid "Сентябрь"
 msgstr "septiembre"
 
@@ -30976,7 +30976,7 @@ msgid "Факты профиля изменились. Письмо подгот
 msgstr "Los datos de tu perfil han cambiado. Hemos reescrito la carta. Revísala y apruébala."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:287
+#: shared/salaryCalculator.ts:289
 msgid "Февраль"
 msgstr "febrero"
 
@@ -31902,7 +31902,7 @@ msgstr "Qué averiguar las primeras semanas y con quién"
 #: src/features/b640/footprint/FindingCards.tsx:101
 #: src/features/b640/responses/ResponseDetail.tsx:378
 #: src/features/b640/responses/ResponsesTable.tsx:19
-#: src/features/site/SalaryCalculatorPage.tsx:627
+#: src/features/site/SalaryCalculatorPage.tsx:628
 msgid "Что дальше"
 msgstr "Qué sigue"
 
@@ -32566,7 +32566,7 @@ msgid "Языки не сохранились. Повторите."
 msgstr "Los idiomas no se guardaron. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: shared/salaryCalculator.ts:286
+#: shared/salaryCalculator.ts:288
 msgid "Январь"
 msgstr "enero"
 

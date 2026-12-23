@@ -470,6 +470,7 @@ function CountryCompareDetails({ calc }: { readonly calc: ReturnType<typeof useC
             </small>
           </div>
         </div>
+        {home === 'RU' ? null : <p className="sc-small">{compareResult.country.note}</p>}
         <CountrySourcesList result={result} />
       </div>
     </details>
