@@ -21,7 +21,7 @@ import { z } from 'zod';
 import { STAGE_TO_PHASE, type CoachTurnInput, type MarketObservation } from '../domain/coach';
 import { checkGeneratedTextFacts } from '../domain/generatedTextFactGate';
 import { awaitedPackage, runProfilePackage } from '../orchestration/profilePackageRun';
-import { profileTurn } from '../domain/profilePackageTrigger';
+import { isCourtesy, tellsAboutSelf } from '../domain/profilePackageTrigger';
 import { profileReplyDraft, withoutProfileRecital } from '../domain/profileRecital';
 import { selectCoachPhase } from '../orchestration/coachPhaseRouter';
 import { CoachProviderError, type CoachProvider } from '../providers/coachProvider';
@@ -205,7 +205,7 @@ async function completeTurnWithProvider(
   deadlineAt?: number,
 ) {
   const factsPending = listCandidateFacts(deps, candidateId, key, input);
-  if (input.collectsProfile) startProfilePackage(deps, candidateId, input.messages);
+  if (input.profileEditsCard) startProfilePackage(deps, candidateId, input.messages);
   // 28.10: in a three-role section the consultant answers first; the analysis follows.
   const split = Boolean(deps.candidateStore.updateCoachTurnResult) && turnHasAnalysis(input);
   try {
@@ -238,7 +238,7 @@ async function completeTurnWithProvider(
           checkGeneratedTextFacts(answer, facts).status === 'checked'),
       },
     } : generated;
-    const output = input.collectsProfile ? withoutFactCards(answeredTurn) : answeredTurn;
+    const output = input.profileEditsCard ? withoutFactCards(answeredTurn) : answeredTurn;
     deps.candidateStore.completeTurn(candidateId, key, output);
     // The reader gets the saved reply now, not after the fact extractor below.
     stream.end(streamId);
@@ -267,7 +267,7 @@ function listCandidateFacts(
   const bulk = deps.bulkLlmRuntime?.client;
   const latest = input.messages.at(-1);
   // B930: карточка правок заменяет отдельные записи: решение по реплике одно.
-  if (input.collectsProfile) return null;
+  if (input.profileEditsCard) return null;
   if (!bulk || input.internalPurpose || latest?.role !== 'user') return null;
   const known = deps.candidateStore.getSnapshot(candidateId).memory.map((item) => item.statement);
   return extractCandidateFacts({ bulk, messageId: latest.id, answer: latest.content, runId: `candidate-facts:${key}`, known });
@@ -296,21 +296,23 @@ function startProfilePackage(
   );
 }
 
-/** Правки собираются, если экран их умеет и в реплике есть рассказ; короткий ответ — только на рассказ без просьбы. */
+/** Правки собираются, если экран их умеет и в реплике есть рассказ о себе или ответ на вопрос о пакете. */
 function profileFlags(
   deps: RouteDeps,
   candidateId: string,
   body: { readonly profilePackage?: boolean; readonly isService?: boolean; readonly content: string; readonly stage?: string },
   messages: Parameters<typeof awaitedPackage>[2],
-): Pick<CoachTurnInput, 'collectsProfile' | 'profileEditsCard'> {
+): Pick<CoachTurnInput, 'profileEditsCard'> {
   if (!body.profilePackage || body.isService || body.stage === 'diary') return {};
   if (!deps.profilePackageComposer) return {};
-  const awaited = awaitedPackage(deps.candidateStore, candidateId, messages) !== undefined;
-  const { collects, brief } = profileTurn(body.content, awaited);
-  if (!collects) return {};
-  const corrected = correctionCards(deps.candidateStore.getSnapshot(candidateId), body.content);
-  if (corrected.length > 0) return {};
-  return { collectsProfile: true, ...(brief ? { profileEditsCard: true } : {}) };
+  const { content } = body;
+  const answers =
+    !content.trim().endsWith('?') &&
+    !isCourtesy(content) &&
+    awaitedPackage(deps.candidateStore, candidateId, messages) !== undefined;
+  if (!answers && !tellsAboutSelf(content)) return {};
+  const corrected = correctionCards(deps.candidateStore.getSnapshot(candidateId), content);
+  return corrected.length > 0 ? {} : { profileEditsCard: true };
 }
 
 async function proposeListedFacts(

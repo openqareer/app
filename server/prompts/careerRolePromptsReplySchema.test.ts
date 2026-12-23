@@ -4,7 +4,7 @@ import { careerInstructionsForRole, careerPromptRevision } from './careerRolePro
 
 /** sha256 `careerInstructionsForRole('career_consultant')` с правилом карточки правок (B930, 23.12.2026). */
 const MAIN_CONSULTANT_PROMPT_SHA256 =
-  'ae9288f9ae6ae616febe060de8346fe3f0084abf8e7fa8fb579691fb0d6c0375';
+  'e9393a03488a7d4190096abe74eed1d80724c6989d872a9550fe9b2f61c755bf';
 const OLD_RULE = 'Верни careerTrack = null и actionProposals = []';
 const OLD_FULL =
   '- Верни careerTrack = null и actionProposals = []; итоговый трек оркестратор\n  берёт только из валидированного вклада стратега.';
@@ -21,7 +21,7 @@ describe('consultant prompt and the short-schema switch (B-H2)', () => {
 
     expect(text).toContain(OLD_RULE);
     expect(text).not.toContain(NEW_RULE);
-    expect(careerPromptRevision('career_consultant')).toBe('career-consultant-v1.11-2026-12-23');
+    expect(careerPromptRevision('career_consultant')).toBe('career-consultant-v1.12-2026-12-23');
     expect(createHash('sha256').update(text).digest('hex')).toBe(MAIN_CONSULTANT_PROMPT_SHA256);
   });
 

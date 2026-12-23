@@ -3,20 +3,21 @@ import { buildPackageRequest } from '../domain/profilePackageRequest';
 import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
 import { QueuedProfilePackageComposer, type PackageStage } from './profilePackageComposer';
 
+const DRAFT = {
+  ...EMPTY_RESUME_DRAFT,
+  experience: [
+    {
+      id: 'exp-1',
+      chronologyMemoryId: 'c1',
+      title: 'Пекарь',
+      employer: 'Хлебный дом',
+      current: true,
+      bulletMemoryIds: [],
+    },
+  ],
+};
 const request = buildPackageRequest({
-  draft: {
-    ...EMPTY_RESUME_DRAFT,
-    experience: [
-      {
-        id: 'exp-1',
-        chronologyMemoryId: 'c1',
-        title: 'Пекарь',
-        employer: 'Хлебный дом',
-        current: true,
-        bulletMemoryIds: [],
-      },
-    ],
-  },
+  draft: DRAFT,
   memory: [],
   story: 'Запустил новую линию за 45 дней. Обучил 12 пекарей.',
   today: '2026-12-23',
@@ -82,6 +83,48 @@ describe('QueuedProfilePackageComposer', () => {
     const result = await new QueuedProfilePackageComposer([one.stage]).compose(told);
     expect(result?.calls).toBe(4);
     expect(result?.content.lines.filter(({ kind }) => kind === 'skill')).toHaveLength(4);
+  });
+
+  it('длинный рассказ с парой правок читает заново и берёт полный ответ', async () => {
+    const steps = [
+      'Запустил утреннюю выпечку багетов',
+      'Обучил новичков работе с тестом',
+      'Наладил учёт муки и сахара',
+      'Договорился с поставщиками масла',
+      'Составил график ночных смен',
+      'Отремонтировал старую печь',
+      'Открыл доставку для кофеен',
+      'Придумал рецепт ржаного хлеба',
+      'Провёл проверку санитарных норм',
+    ].map((text, i) => [text, `s${i + 1}`]);
+    const long = buildPackageRequest({
+      draft: DRAFT,
+      memory: [],
+      story: steps
+        .map(([text]) => `${text}, хотя сначала никто в это не верил и помогать не хотел.`)
+        .join(' '),
+      today: '2026-12-23',
+    });
+    const skills = ['Выпечка', 'Обучение персонала', 'Складской учёт', 'Закупки'];
+    const answer = (count: number) => ({
+      places: [
+        {
+          place: 'e1',
+          lines: steps.slice(0, count).map(([text, from]) => ({ text, from: [from] })),
+        },
+      ],
+      skills: skills.slice(0, count > 2 ? 4 : 0).map((name) => ({ name, from: ['s1'] })),
+    });
+    const poor = stage('one', [answer(1), answer(9)]);
+    const result = await new QueuedProfilePackageComposer([poor.stage]).compose(long);
+    expect(result?.content.lines).toHaveLength(13);
+    expect(result?.calls).toBe(2);
+    expect(poor.create.mock.calls[1]![0].messages).toHaveLength(2);
+
+    const stuck = stage('one', [answer(1), answer(2), answer(1)]);
+    const kept = await new QueuedProfilePackageComposer([stuck.stage]).compose(long);
+    expect(kept?.content.lines).toHaveLength(2);
+    expect(kept?.calls).toBe(3);
   });
 
   it('негодный ответ передаёт следующей ступени, без ступеней — null', async () => {
