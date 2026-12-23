@@ -8,6 +8,7 @@ import { Icon, type IconName } from '../kit';
 import { vacanciesWord } from '../vacancies/format';
 import { ConditionsError } from './ConditionsStates';
 import * as places from './conditionsPlaces';
+import { useHhOffered } from '../profile/hhOffer';
 import type { PlaceChip, WhereDraft } from './conditionsPlaces';
 
 const FOUND = 6;
@@ -153,9 +154,12 @@ function Tiles({ where, facets, onChange }: WhereProps) {
     count: places.sideCount(facets, id),
     onClick: () => onChange(places.toggleSide(where, id, suggested)),
   });
+  // B845: Россия «своя страна» там же, где предлагаем hh.ru; выбранное остаётся, чтобы снять.
+  const russia = useHhOffered();
+  const shows = (id: places.Side) => russia || places.isSideOn(where, id);
   return (
     <div className="cc-wts">
-      <Tile icon="pin" label={t('В России')} {...side('ru')} />
+      {shows('ru') ? <Tile icon="pin" label={t('В России')} {...side('ru')} /> : null}
       <Tile
         icon="devices"
         label={t('Удалённо')}
@@ -163,18 +167,22 @@ function Tiles({ where, facets, onChange }: WhereProps) {
         count={places.remoteCount(facets)}
         onClick={() => onChange(places.toggleRemote(where))}
       />
-      <Tile icon="plane" label={t('За рубежом')} {...side('abroad')} />
+      {shows('abroad') ? <Tile icon="plane" label={t('За рубежом')} {...side('abroad')} /> : null}
     </div>
   );
 }
 
 function RemoteFromChips({ where, facets, onChange }: WhereProps) {
   const title = t('Удалённо, откуда работаете');
+  const russia = useHhOffered();
+  const origins = (['ru', 'any'] as const).filter(
+    (from) => from === 'any' || russia || places.isRemoteFromOn(where, from),
+  );
   return (
     <>
       <span className="cc-wp-l">{title}</span>
       <div className="chips" role="group" aria-label={title}>
-        {(['ru', 'any'] as const).map((from) => (
+        {origins.map((from) => (
           <Chip
             key={from}
             label={from === 'ru' ? t('Из России') : t('Из любой страны')}

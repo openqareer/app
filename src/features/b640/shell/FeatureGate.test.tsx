@@ -61,6 +61,13 @@ describe('FeatureGate (B836)', () => {
     expect(link?.getAttribute('href')).toBe('/app/tariffs');
   });
 
+  it('B845: вкладка браузера называет закрытую функцию, а не прошлый экран', async () => {
+    getSummary.mockResolvedValue({ currentPlan: 'free' });
+    document.title = 'x';
+    await open('c04');
+    expect(document.title).toBe('Проверка навыков · OpenQareer');
+  });
+
   it('opens the screen on the plan that has the feature', async () => {
     getSummary.mockResolvedValue({ currentPlan: 'basic' });
     expect((await open('d01')).textContent).toContain('screen');

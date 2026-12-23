@@ -14,7 +14,7 @@ import {
 import { aboutStructuredData, authorStructuredData, faqAnswerText } from './aboutStructuredData';
 import { AUTHOR_BIO } from '../../../shared/author';
 import { BLOG_POSTS } from '../../../shared/blog';
-import { HOME_TOOLS } from './landingHomeContent';
+import { homeTools } from './landingHomeContent';
 import { legalPath } from '../../../shared/legalRegistry';
 import { GUIDES } from '../../../shared/guides';
 import { PUBLIC_FOOTER_COLUMNS } from '../../../shared/publicSiteChrome';
@@ -99,7 +99,7 @@ describe('/about', () => {
   });
 
   it('tool cards come from HOME_TOOLS and every tool link is present', () => {
-    for (const tool of HOME_TOOLS) {
+    for (const tool of homeTools()) {
       expect(about).toContain(`href="${tool.href}"`);
       expect(about).toContain(tool.title);
       expect(about).toContain(tool.text);

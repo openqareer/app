@@ -28,6 +28,8 @@ export interface LandingFeedRow {
   readonly meta: string;
   /** Path of the public card, `/vacancies/job/<slug>`. */
   readonly href: string;
+  /** B874: сумма и период, уже записанные сервером на языке страницы. */
+  readonly short?: ShortSalary;
 }
 
 /**
@@ -44,9 +46,6 @@ export interface LandingIntlRow {
   readonly area: string;
   readonly href: string;
 }
-
-/** B926: место ленты в переведённой главной; сервер подставляет на него карточку. */
-export const LOCALIZED_FEED_SLOT = '<div data-oq-feed=""></div>';
 
 /** B648: the reach the feed's head shows instead of the aggregators. */
 export interface LandingReach {
@@ -71,6 +70,8 @@ export interface LandingStats {
   readonly feedIntl?: readonly LandingIntlRow[];
   /** Absent until the next reading; the snapshot's reach is shown meanwhile. */
   readonly reach?: LandingReach;
+  /** B874: лента на языке страницы; русских примеров в запас у неё нет. */
+  readonly localized?: boolean;
 }
 
 export const LANDING_VACANCY_ROWS = 7;
@@ -165,7 +166,7 @@ export function hasLiveCount(stats: LandingStats): boolean {
 
 /** The bold head of the count line: the number, or the same line without one. */
 export function landingCountHead(stats: LandingStats): string {
-  return hasLiveCount(stats) ? formatVacancyCount(stats.activeCount) : 'Вакансии';
+  return hasLiveCount(stats) ? formatVacancyCount(stats.activeCount) : t('Вакансии');
 }
 
 /** B887: the words after the bold head of the hero line: «вакансий в каталоге», or the line without a number. */
@@ -331,6 +332,7 @@ export function fullSalary(label: string): string {
 
 /** Catalog rows for the feed; before the first reading, the salaried rows with a link to the catalog. */
 export function landingFeed(stats: LandingStats): readonly LandingFeedRow[] {
+  if (stats.localized) return stats.feed ?? [];
   if (stats.feed && stats.feed.length >= LANDING_FEED_SHOWN) return stats.feed;
   return stats.vacancies.map((row) => ({
     title: row.title,
@@ -431,7 +433,7 @@ export function applyLandingStats(html: string, stats: LandingStats): string {
   const feed = landingFeed(stats);
   for (let index = 0; index < LANDING_FEED_SHOWN; index += 1) {
     const row = feed[index];
-    const short = shortSalary(row?.salary ?? '');
+    const short = row?.short ?? shortSalary(row?.salary ?? '');
     out = out
       .split(LANDING_TOKENS.feedAmount(index))
       .join(escapeHtml(short.amount))

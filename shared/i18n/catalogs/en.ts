@@ -451,7 +451,7 @@
 "{count, plural, one {# новая вакансия} few {# новые вакансии} many {# новых вакансий} other {# новой вакансии}} {role}":[["count","plural",{"one":["#"," new job"],"other":["#"," new jobs"]}]," for ",["role"]],\
 "{count, plural, one {# новая вакансия} few {# новые вакансии} many {# новых вакансий} other {# новой вакансии}} по вашей роли":[["count","plural",{"one":["#"," new job"],"other":["#"," new jobs"]}]," for your role"],\
 "{count, plural, one {# новая вакансия} few {# новые вакансии} many {# новых вакансий} other {# новой вакансии}} по вашим ролям":[["count","plural",{"one":["#"," new job"],"other":["#"," new jobs"]}]," for your roles"],\
-"{source}, курс ЦБ на {date}":[["source"],", Central Bank of Russia rate on ",["date"]],\
+"{source}, курс ЦБ на {date}":[["source"],", exchange rate on ",["date"]],\
 "в год":["per year"],\
 "в месяц":["a month"],\
 "в час":["per hour"],\
@@ -2834,7 +2834,7 @@
 "Доход до налогов — середина вилок {sampleSize} вакансий страны.{rate}":["Pay before tax is the midpoint of the pay ranges in ",["sampleSize"]," jobs in the country.",["rate"]],\
 "Зарплаты не прочитались":["Pay data did not load"],\
 "Зарплаты: мало данных":["Pay: not enough data"],\
-"Курс ЦБ на {date}.":["Central Bank rate as of ",["date"],"."],\
+"Курс ЦБ на {date}.":["Exchange rate as of ",["date"],"."],\
 "На руки":["Take-home pay"],\
 "на руки {net}":["take-home ",["net"]],\
 "Налоги и взносы":["Taxes and contributions"],\
@@ -3988,8 +3988,9 @@
 "доллары":["US dollars"],\
 "евро":["euros"],\
 "Как в вакансии":["As posted"],\
-"Курс ЦБ на {day}: 1 $ = {usd} ₽, 1 € = {eur} ₽. Нет курса: исходная сумма без «≈»":["Bank of Russia rate for ",["day"],": $1 = ₽",["usd"],", €1 = ₽",["eur"],". Without a rate, you see the original amount with no “≈”"],\
-"Курса ЦБ нет. Суммы показаны в исходной валюте, без «≈».":["The Bank of Russia rate isn’t available. Amounts are in the original currency, with no “≈”."],\
+"Курс ЦБ на {day}: 1 $ = {usd} ₽, 1 € = {eur} ₽. Нет курса: исходная сумма без «≈»":["Exchange rate for ",["day"],": $1 = ₽",["usd"],", €1 = ₽",["eur"],". Without a rate, you see the original amount with no “≈”"],\
+"Курса ЦБ нет. Суммы показаны в исходной валюте, без «≈».":["The exchange rate isn’t available. Amounts are in the original currency, with no “≈”."],\
+"Пересчёт по курсу ЦБ на {date}: {pairs}. Нет курса — исходная сумма без «≈».":["Converted at the exchange rate for ",["date"],": ",["pairs"],". If there is no rate, the original amount is shown without “≈”."],\
 "рубли":["rubles"],\
 "Оклад":["Salary"],\
 "Подготовить встречное":["Prepare a counteroffer"],\
@@ -4917,6 +4918,8 @@
 "Путь":["Breadcrumb"],\
 "{feature}: на тарифе {plan}":[["feature"],": available on ",["plan"]],\
 "Эта функция открывается на тарифе {plan} и выше.":["This feature is available on ",["plan"]," and higher."],\
+"Открыть «Сегодня»":["Open Today"],\
+"Такой страницы нет":["Page not found"],\
 "OpenQareer, Сегодня":["OpenQareer, Today"],\
 "Загрузить снова":["Upload again"],\
 "Итог разбора скрыт. Факты остались в профиле":["Results hidden. The details are still in your profile"],\
@@ -4925,8 +4928,6 @@
 "Кабинет":["Workspace"],\
 "Назад к «Сегодня»":["Back to Today"],\
 "Общие компоненты":["Shared components"],\
-"Открыть «Сегодня»":["Open Today"],\
-"Такой страницы нет":["Page not found"],\
 "ИИ-консультант: открыть":["Open AI coach"],\
 "ИИ-консультант: открыть. Есть предложение":["Open AI coach. New suggestion"],\
 "ИИ-консультант: свернуть":["Close AI coach"],\
@@ -5247,8 +5248,8 @@
 "{amount} {sign}":[["sign"],["amount"]],\
 "{amount} ₽":["₽",["amount"]],\
 "{amount} тыс. ₽":["₽",["amount"],"K"],\
-"{money} в месяц по курсу ЦБ на {day}":[["money"]," a month at the Bank of Russia rate for ",["day"]],\
-"{money} по курсу ЦБ на {day}":[["money"]," at the Bank of Russia rate for ",["day"]],\
+"{money} в месяц по курсу ЦБ на {day}":[["money"]," a month at the exchange rate for ",["day"]],\
+"{money} по курсу ЦБ на {day}":[["money"]," at the exchange rate for ",["day"]],\
 "Ваши ожидания выше: здесь платят до {sum}.":["Your target is higher: this job pays up to ",["sum"],"."],\
 "Ваши ожидания: от {amount}":["Your target: from ",["amount"]],\
 "до {money}":["up to ",["money"]],\
@@ -5281,7 +5282,7 @@
 "частично · {quote}":["partly · ",["quote"]],\
 "{count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}} с зарплатой":[["count","plural",{"one":["#"," job"],"other":["#"," jobs"]}]," with a listed salary"],\
 "в вакансии":["in the job post"],\
-"в вакансии {money}, курс ЦБ на {day}":[["money"]," in the job post, Bank of Russia rate for ",["day"]],\
+"в вакансии {money}, курс ЦБ на {day}":[["money"]," in the job post, exchange rate for ",["day"]],\
 "Ваши ожидания — {value}":["You expect ",["value"]],\
 "рынка по роли нет":["no market data for the role"],\
 "Рынка по этой роли нет: мало вакансий с зарплатой.":["No market data for this role: too few jobs list a salary."],\
@@ -5302,11 +5303,10 @@
 "Через знакомого: {name}":["Through someone you know: ",["name"]],\
 "{cities}, ещё {rest}":[["cities"],", ",["rest"]," more"],\
 "{sum} в час":[["sum"]," per hour"],\
-"1 {sign} = {rate} ₽":[["sign"],"1 = ₽",["rate"]],\
 "В вакансии {original}; {rates}":["Listed as ",["original"],"; ",["rates"]],\
 "В валюте оценки {original}; {rates}":["Estimated as ",["original"],"; ",["rates"]],\
-"курс ЦБ на {date}":["Bank of Russia rate for ",["date"]],\
-"курс ЦБ на {date}: {pairs}":["Bank of Russia rate for ",["date"],": ",["pairs"]],\
+"курс ЦБ на {date}":["exchange rate for ",["date"]],\
+"курс ЦБ на {date}: {pairs}":["exchange rate for ",["date"],": ",["pairs"]],\
 "сильное":["strong"],\
 "слабое":["weak"],\
 "Удалённо · везде":["Remote · anywhere"],\
@@ -5509,7 +5509,6 @@
 "Требования в тексте не нашлись":["No requirements found in the description"],\
 "Уровень вакансии не входит в ваши условия поиска":["The job’s level is outside your job preferences"],\
 "Формат работы не входит в ваши условия поиска":["The work format is outside your job preferences"],\
-"Пересчёт по курсу ЦБ на {date}: {pairs}. Нет курса — исходная сумма без «≈».":["Converted at the Bank of Russia rate for ",["date"],": ",["pairs"],". If there is no rate, the original amount is shown without “≈”."],\
 "Не удалось снять условие. Попробуйте ещё раз.":["Couldn’t remove the filter. Try again."],\
 "С условием «{label}» вакансий нет":["No jobs match “",["label"],"”"],\
 "Не удалось вернуть вакансий: {failed}":["Jobs that couldn’t be restored: ",["failed"]],\
@@ -5524,6 +5523,7 @@
 "Процент показывает, сколько требований вакансии есть в вашем опыте: {matched} из {total}{partial, plural, =0 {} other { и ещё # частично}} дают {percent} %. Пожелания «будет плюсом» процент не снижают.":["The percentage shows how many of the job’s requirements you have in your experience: ",["matched"]," of ",["total"],["partial","plural",{"0":[],"one":[" plus ","#"," partly"],"other":[" plus ","#"," partly"]}]," gives ",["percent"],"%. Nice-to-haves don’t lower it."],\
 "текст скрыт":["text hidden"],\
 "Подборка ещё собирается. Обновите экран через минуту.":["Your matches are still being put together. Refresh the page in a minute."],\
+"1 {sign} = {rate} ₽":[["sign"],"1 = ₽",["rate"]],\
 "Зарплата ниже ожиданий":["Salary below expectations"],\
 "Не подходят условия":["Conditions don’t suit me"],\
 "Не та компания или отрасль":["Wrong company or industry"],\
@@ -5754,6 +5754,7 @@
 "Разделы сайта":["Sections"],\
 "Частые вопросы":["FAQ"],\
 "Войти через браузер":["Sign in with your browser"],\
+"Версия":["Version"],\
 "ваш адрес":["your address"],\
 "Введите код из письма":["Enter the code from the email"],\
 "Вернуться к коду":["Back to the code"],\
@@ -5862,8 +5863,41 @@
 "Частые профессии из разных сфер":["Common professions from different fields"],\
 "Четыре типа. Профессиональные проверяют знания и инструменты из требований вакансий. Вопросы про опыт звучат как «Расскажите о случае, когда…». Вопросы о мотивации выясняют, почему вы уходите и почему идёте к этому работодателю. Вопросы про деньги касаются зарплатных ожиданий.":["Four types. Professional questions check the knowledge and tools named in job requirements. Experience questions sound like “Tell me about a time when…”. Motivation questions find out why you are leaving and why you want this employer. Money questions are about salary expectations."],\
 "Что проверяют:":["What they check:"],\
+"site.feed.pause":["Pause"],\
+"site.feed.resume":["Resume"],\
 "Новые вакансии из открытого каталога":["New jobs from the open catalog"],\
 "Присылать новые по моей профессии":["Email me new jobs for my profession"],\
+"В приложении: отклик в одно нажатие, подключение LinkedIn, посты и комментарии":["In the app: one-click apply, LinkedIn connection, posts and comments"],\
+"Все вопросы и ответы":["All questions and answers"],\
+"Вы выбираете вакансии, ИИ готовит резюме, письма и ответы на анкеты. Отклик уходит из приложения в одно нажатие.":["You choose the jobs, AI prepares resumes, letters and form answers. The application goes from the app in one click."],\
+"Выберите вакансию.":["Pick a job."],\
+"Загрузите резюме и посмотрите, на какие должности вы проходите прямо сейчас.":["Upload your resume and see which roles you qualify for right now."],\
+"Загрузите резюме: ИИ покажет, кем вам работать и сколько там платят, найдёт <a>свежие вакансии</a> с процентом совпадения, сделает резюме, письмо и ответы на анкету. Вы нажимаете один раз, и приложение для Mac или Windows отправляет отклик.":["Upload your resume: AI shows which roles suit you and what they pay, finds <a>fresh jobs</a> with a match score, and prepares a resume, letter and form answers. You click once, and the Mac or Windows app sends the application."],\
+"Как составить резюме и почему отклики остаются без ответа.":["How to write a resume and why applications go unanswered."],\
+"Как устроены подбор вакансий, отклики и тарифы.":["How job matching, applications and plans work."],\
+"Какую работу выбрать и как её найти":["Which job to choose and how to find it"],\
+"Какую работу выбрать? Начните с резюме":["Which job should you choose? Start with your resume"],\
+"Начать бесплатно":["Start free"],\
+"Не ищите работу. Выбирайте":["Stop hunting. Start choosing"],\
+"Ответы на вопросы":["Common questions"],\
+"Отклик уйдёт в одно нажатие":["Apply in one click"],\
+"Попробуйте без регистрации":["Try without signing up"],\
+"Пять шагов от резюме до оффера":["Five steps from resume to offer"],\
+"Скачать для":["Download for"],\
+"Сколько работы отдать нам":["How much of the work to hand over"],\
+"Сравнить тарифы":["Compare plans"],\
+"Сравнить тарифы подробно":["Compare plans in detail"],\
+"Статьи о поиске работы":["Job search articles"],\
+"Что входит в бесплатный и платные тарифы.":["What the free and paid plans include."],\
+"Вакансии из разных источников собраны вместе, повторы убраны.":["Jobs from different sources brought together, duplicates removed."],\
+"Ещё города":["More cities"],\
+"Загрузите резюме: у каждой вакансии появится процент совпадения с вашим опытом.":["Upload your resume: every job gets a match score for your experience."],\
+"На какие вакансии вы подходите?":["Which jobs do you qualify for?"],\
+"Найдите свою вакансию":["Find your job"],\
+"Один список без дублей":["One list, no duplicates"],\
+"По городам":["By city"],\
+"По профессиям в Москве":["By profession in Moscow"],\
+"У каждой вакансии видно, насколько она совпадает с вашим опытом.":["Every job shows how well it matches your experience."],\
 "Войдите, чтобы узнать процент":["Sign in to see your match"],\
 "Вы подходите на":["You match"],\
 "Если резюме уже в профиле, сразу покажем совпадение с этой вакансией.":["If your resume is already in your profile, we will show how you match this job right away."],\
@@ -5927,6 +5961,74 @@
 "Введите код":["Enter the code"],\
 "Код из приложения или резервный код":["Code from your authenticator app or a backup code"],\
 "Не удалось войти. Повторите попытку.":["Couldn\'t sign in. Try again."],\
+"Free бесплатно и без срока, карта не нужна. Платные тарифы от {price} в месяц.":["Free costs nothing and has no time limit, no card needed. Paid plans start at ",["price"]," a month."],\
+"Free остаётся с вами навсегда, карта не нужна. В нём оценка профиля, должности, на которые вы проходите, подбор вакансий по одной роли с процентом совпадения и 2 отклика в месяц с резюме и письмом под вакансию.":["Free stays yours forever and needs no card. It includes a profile review, the roles you qualify for, job matching for one role with a match score and 2 applications a month with a tailored resume and cover letter."],\
+"Больше ролей и откликов":["More roles and applications"],\
+"Вакансии из разных источников в одном списке без дублей, у каждой процент совпадения с вашим опытом.":["Jobs from different sources in one list without duplicates, each with a match score for your experience."],\
+"Вопросы к собеседованиям, проверка навыков":["Likely interview questions and skill checks"],\
+"Всё из Free, плюс:":["Everything in Free, plus:"],\
+"Всё из Pro, плюс:":["Everything in Pro, plus:"],\
+"Всё из Standard, плюс:":["Everything in Standard, plus:"],\
+"Выберите вакансии":["Choose jobs"],\
+"Выбрать {name}":["Choose ",["name"]],\
+"Да, напишите на support@openqareer.com. Если отмените платный тариф, профиль и история останутся на Free.":["Yes, write to support@openqareer.com. If you cancel a paid plan, your profile and history stay on Free."],\
+"Да: удалённые и зарубежные вакансии и оценка путей переезда.":["Yes: remote and international jobs, plus a relocation path assessment."],\
+"Да: удалённые и зарубежные вакансии и расчёт зарплаты на руки в {count} странах.":["Yes: remote and international jobs, plus a take-home pay calculator for ",["count"]," countries."],\
+"Да: удалённые и зарубежные вакансии, расчёт зарплаты на руки в {count} странах и оценка путей переезда.":["Yes: remote and international jobs, a take-home pay calculator for ",["count"]," countries and a relocation path assessment."],\
+"Да: удалённые и зарубежные вакансии.":["Yes: remote and international jobs."],\
+"Загрузите резюме или расскажите о себе":["Upload a resume or tell us about yourself"],\
+"Загрузите резюме или расскажите о себе. Покажем должности, на которые вы проходите уже сейчас, чего не хватает для соседних и сколько там платят. Знать свою профессию заранее не нужно.":["Upload your resume or tell us about yourself. We show the roles you qualify for now, what is missing for nearby ones and what they pay. You do not need to know your profession in advance."],\
+"ИИ готовит резюме под вакансию, письмо и ответы на анкету. Вы всё видите, нажимаете один раз, и приложение отправляет отклик.":["AI prepares a tailored resume, letter and form answers. You see everything, click once, and the app sends the application."],\
+"ИИ карьерный консультант: 10 диалогов в месяц":["AI career coach: 10 conversations a month"],\
+"ИИ карьерный консультант: 3 диалога в месяц":["AI career coach: 3 conversations a month"],\
+"ИИ карьерный консультант: 40 диалогов в месяц":["AI career coach: 40 conversations a month"],\
+"ИИ карьерный консультант: без ограничений":["AI career coach: unlimited"],\
+"Как составить резюме, если не умею?":["What if I do not know how to write a resume?"],\
+"Какие пути открыты с вашим паспортом и профессией.":["Which routes are open with your citizenship and profession."],\
+"Кем я могу работать с моим опытом?":["What jobs fit my experience?"],\
+"Конструктор резюме, подключение LinkedIn и hh.ru, усиление резюме и проверка на ATS":["Resume builder, LinkedIn connection, resume boost and ATS check"],\
+"конструкторе резюме":["resume builder"],\
+"Кто отправляет отклики?":["Who sends the applications?"],\
+"Можно ли вернуть деньги?":["Can I get a refund?"],\
+"Можно начать и с нуля в конструкторе резюме.":["You can also start from scratch in the resume builder."],\
+"навсегда":["forever"],\
+"НДФЛ 2026 и налоги ещё в {count} странах.":["2026 income tax and taxes in ",["count"]," more countries."],\
+"Откликнитесь в одно нажатие":["Apply in one click"],\
+"оценка путей переезда":["relocation path assessment"],\
+"Оценка соответствия вакансии: по 1 роли":["Vacancy match score: 1 role"],\
+"Оценка соответствия вакансии: по 3 ролям":["Vacancy match score: 3 roles"],\
+"Оценка соответствия вакансии: по всем ролям":["Vacancy match score: all roles"],\
+"По городам и профессиям, удалённые тоже.":["By city and profession, remote too."],\
+"По профессиям, с разбором сильного ответа.":["By profession, with a breakdown of a strong answer."],\
+"По шагам, с примерами. Скачать в PDF и DOCX.":["Step by step, with examples. Download as PDF and DOCX."],\
+"Подготовка к собеседованиям и все роли":["Interview preparation and all roles"],\
+"Подключите LinkedIn или hh.ru, загрузите резюме или просто расскажите о себе. ИИ задаст вопросы о ваших результатах и соберёт резюме сам.":["Connect LinkedIn, upload your resume or just tell us about yourself. AI asks about your results and puts the resume together for you."],\
+"Подходит ли, если я хочу переехать или работать удалённо?":["Does it work if I want to relocate or work remotely?"],\
+"Покажем должности, на которые вы проходите, даже если не знаете, куда идти, и зарплаты по ним.":["We show the roles you qualify for, even if you do not know where to go next, and what they pay."],\
+"Приложение для Mac или Windows, по вашему нажатию. ИИ готовит резюме, письмо и ответы на анкету из ваших фактов, вы их видите и можете поправить. Без вашего нажатия ничего не уйдёт. Все отклики видны одним списком.":["The Mac or Windows app, when you click. AI prepares the resume, letter and form answers from your facts, and you can see and edit them. Nothing is sent without your click. All applications are in one list."],\
+"Пройдите собеседование и обсудите оффер":["Interview and discuss the offer"],\
+"Профиль видите только вы. Работодатели его не видят, отклик получает только компания, куда он отправлен. Резюме и письма собираются из ваших фактов, и вы правите текст до отправки.":["Your profile is visible only to you. Employers cannot see it, and an application reaches only the company you send it to. Resumes and letters are built from your facts, and you edit the text before sending."],\
+"расчёт зарплаты на руки":["take-home pay calculator"],\
+"Резюме и письма для откликов в одно нажатие: без лимита":["Resumes and letters for one-click applications: unlimited"],\
+"Резюме, письма и тренировки без лимита":["Unlimited resumes, letters and practice"],\
+"Рекомендации по должностям и зарплатам":["Role and salary recommendations"],\
+"Сколько останется на руки":["Your take-home pay"],\
+"Сколько просить на вашей должности и в вашем городе.":["What to ask for in your role and your city."],\
+"Сколько стоит?":["How much does it cost?"],\
+"Соберём резюме из вашего опыта и проверим его на ATS.":["We build a resume from your experience and check it for ATS."],\
+"Собрать резюме":["Build a resume"],\
+"Сопроводительное письмо и резюме под вакансию: 150 в месяц":["Tailored resume and cover letter: 150 a month"],\
+"Сопроводительное письмо и резюме под вакансию: 2 в месяц":["Tailored resume and cover letter: 2 a month"],\
+"Сопроводительное письмо и резюме под вакансию: 30 в месяц":["Tailored resume and cover letter: 30 a month"],\
+"Тренировки собеседований, разбор прохождения интервью и подготовка к разговору о деньгах: какую сумму назвать и как её обосновать.":["Mock interviews, interview debriefs and preparation for the money talk: what figure to name and how to back it up."],\
+"Тренировки собеседований: 15 в месяц":["Interview practice: 15 a month"],\
+"Тренировки собеседований: 3 в месяц":["Interview practice: 3 a month"],\
+"Тренировки собеседований: без лимита":["Interview practice: unlimited"],\
+"Узнайте, кем вам работать":["Find out which roles fit you"],\
+"Узнайте, кем и где вам работать":["Find out what work suits you and where"],\
+"Хочу в компанию и адаптация на новом месте":["Target companies and first weeks at a new job"],\
+"Что с моим резюме и данными?":["What happens to my resume and data?"],\
+"Что я получу бесплатно?":["What do I get for free?"],\
 "Вакансии от нужной суммы":["Jobs from this amount"],\
 "Вилки из вакансий по городам, с выборкой и датой.":["Pay ranges from job postings by city, with sample size and date."],\
 "Германия: сколько остаётся на руки":["Germany: what you take home"],\
@@ -5994,6 +6096,8 @@
 "НДФЛ в месяц, в среднем":["Income tax per month, average"],\
 "При зарплате выше 200 000 ₽ в месяц доход за год превышает 2,4 млн ₽, и с превышения берут 15 %. Источник ставок: ФНС России.":["With a salary above ₽200,000 a month, yearly income exceeds ₽2.4 million and the excess is taxed at 15%. Source of the rates: Federal Tax Service of Russia."],\
 "Ставка":["Rate"],\
+"ИИ найдёт вакансии под ваш опыт, сделает резюме под вакансию и сопроводительное письмо. Отклик на вакансию уходит в одно нажатие. Начните бесплатно.":["AI finds jobs that fit your experience and writes a tailored resume and cover letter. Apply to a job in one click. Start free."],\
+"Какую работу выбрать и кем работать по резюме":["Which jobs fit your experience? Find out from your resume"],\
 "Не удалось начать проверку.":["Couldn’t start the check."],\
 "Не удалось отозвать. Попробуйте ещё раз.":["Couldn’t withdraw the request. Try again."],\
 "Не удалось сохранить ответ. Попробуйте ещё раз.":["Couldn’t save your answer. Try again."],\

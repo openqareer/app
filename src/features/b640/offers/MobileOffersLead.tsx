@@ -15,6 +15,7 @@ import {
   type CurrencyChoice,
   type OfferCard,
 } from './model/offerModel';
+import { fallbackCurrency } from '../account/fallbackCurrency';
 
 function OfferTerms(props: {
   readonly card: OfferCard;
@@ -54,7 +55,7 @@ function OfferTerms(props: {
 /** O6 на 390 (макеты g25, g25d): оффер за оффером, а не таблица; решение у каждого своё. */
 export function MobileOffersLead({ data }: { readonly data: OffersData }) {
   const { cards, rates, floor } = data;
-  const [choice, setChoice] = useState<CurrencyChoice>('RUB');
+  const [choice, setChoice] = useState<CurrencyChoice>(fallbackCurrency);
   const live = useLiveConsultantPrice();
   const rows = conditionRows(cards);
   const single = cards.length === 1;

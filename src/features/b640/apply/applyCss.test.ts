@@ -22,3 +22,11 @@ describe('B868: карточка отправки на широком окне',
     expect(wide).toMatch(/\.res-row \.res-t \{\s*white-space: normal;/);
   });
 });
+
+describe('B845: «Письмо одобрено» в широком окне', () => {
+  const wide = readFileSync(join(__dirname, 'wide/apply-wide.css'), 'utf8');
+
+  it('пояснение стоит своей строкой, а не слитно с заголовком', () => {
+    expect(wide).toMatch(/\.ap-wide \.ap-entry b \{\s*display: flex;/);
+  });
+});

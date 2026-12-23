@@ -27,4 +27,17 @@ describe('B881: валюта публичной страницы', () => {
     await expect(page(incoming, reply)).resolves.toBe('RUB');
     expect(incoming.log.error).toHaveBeenCalledOnce();
   });
+
+  it.each([
+    ['/de', 'USD'],
+    ['/pt-br/tariffs', 'USD'],
+    ['/tariffs', 'RUB'],
+  ])('B874: страна не определена, %s: %s', async (url, currency) => {
+    const authService = { authenticate: async () => null } as unknown as SessionAuth;
+    const pricing = { enabled: true, guestCurrency: () => null } as unknown as RegionalPricing;
+    const page = createPageCurrency({ pricing, authService, config });
+
+    await expect(page({ ...request(), url } as FastifyRequest, reply)).resolves.toBe(currency);
+    expect(reply.setCookie).not.toHaveBeenCalled();
+  });
 });
