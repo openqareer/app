@@ -6,11 +6,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { loadMixedCatalogPage } from './catalogEmployerMix';
 import { languageList, type PlaceCursors } from './catalogLanguageList';
-import { TITLE_KEY_CAP, TITLE_REQUEST_MS, titleSearchKey } from './catalogTitleSearch';
+import {
+  TITLE_KEY_CAP,
+  TITLE_REQUEST_MS,
+  TITLE_WHOLE_WORD_CARDS,
+  titleSearchKey,
+} from './catalogTitleSearch';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 import type { CatalogEntriesQuery } from './vacancyCatalogProjection';
 import { CATALOG_PAGE_SIZE } from './vacancyCatalogPage';
+import { MemoryVacancyPoolStore } from './memoryVacancyPoolStore';
+import { decodeCatalogCursor, encodeCatalogCursor } from './vacancyCatalogProjection';
+import { decodeFrom, encodeFrom } from './catalogLanguageList';
 
 const directories: string[] = [];
 const stores: SqliteVacancyPoolStore[] = [];
@@ -367,8 +375,8 @@ describe('последнее слово названия — начало сло
 
   it.each(CASES)('просмотром свежих то же самое: «%s»', (title, indexes) => {
     const { page, frequent } = open(PARTIAL);
-    const key = title.split(' ').at(-1)!;
-    frequent(key);
+    // Карточек с более длинным словом на этом начале много: ключи не годятся, идёт просмотр.
+    frequent(`${title.split(' ').at(-1)!}zz`);
     frequent('dev');
     expect(found(page, title)).toEqual(expected(indexes));
   });
@@ -387,5 +395,86 @@ describe('последнее слово названия — начало сло
   it('порядок слов различает запросы в кеше языковых списков', () => {
     expect(titleSearchKey('web developer')).not.toBe(titleSearchKey('developer web'));
     expect(titleSearchKey('Developer  web')).toBe(titleSearchKey('developer web'));
+  });
+});
+
+describe('последнее слово сначала целое (B918)', () => {
+  const many = (title: string, count: number): Titles =>
+    Array.from({ length: count }, () => [title] as const);
+  /** `java` — целое слово у `exact` вакансий, и ещё одна про JavaScript. */
+  const java = (exact: number): Titles => [
+    ['JavaScript Developer'],
+    ...many('Java Developer', exact),
+  ];
+  const all = (page: Page, title: string) => walk(page, { limit: 50, title }).seen;
+
+  it('порог — 20 карточек', () => {
+    expect(TITLE_WHOLE_WORD_CARDS).toBe(20);
+  });
+
+  it.each([
+    ['по ключам', false],
+    ['просмотром свежих', true],
+  ])('«java» не находит JavaScript (%s)', (_name, scan) => {
+    const { page, frequent } = open(java(TITLE_WHOLE_WORD_CARDS));
+    if (scan) frequent('java');
+    const seen = all(page, 'java');
+    expect(seen).toHaveLength(TITLE_WHOLE_WORD_CARDS);
+    expect(seen).not.toContain('cluster-0');
+  });
+
+  it('с обеих сторон порога: 19 целых — начало слова, 20 — только целое', () => {
+    expect(all(open(java(TITLE_WHOLE_WORD_CARDS - 1)).page, 'java')).toContain('cluster-0');
+    expect(all(open(java(TITLE_WHOLE_WORD_CARDS)).page, 'java')).not.toContain('cluster-0');
+  });
+
+  it.each([
+    ['водител', 'Водитель такси'],
+    ['бухгал', 'Главный бухгалтер'],
+    ['manag', 'Product Manager'],
+  ])('«%s»: целых нет, находится начало слова', (title, stored) => {
+    expect(all(open([[stored]]).page, title)).toEqual(['cluster-0']);
+  });
+
+  it('город не меняет решение: целых хватает во всём каталоге', () => {
+    const titles: Titles = [
+      ['JavaScript Developer', 'Lyon'],
+      ...many('Java Developer', TITLE_WHOLE_WORD_CARDS),
+    ];
+    expect(ids(open(titles).page({ limit: 10, title: 'java', place: 'lyon' }))).toEqual([]);
+  });
+
+  it('вторая страница не меняет режим, даже если целых стало больше порога', () => {
+    const titles: Titles = [...many('Javanese Teacher', 5), ...many('Java Developer', 19)];
+    const { databasePath, page } = open(titles);
+    const first = page({ limit: 5, title: 'java' })!;
+    expect(first.nextCursor?.lastWord).toBe('start');
+    const db = new DatabaseSync(databasePath);
+    db.exec(
+      "INSERT INTO vacancy_cluster_keys (kind, key, cluster_id) VALUES ('title_token', 'java', 'x')",
+    );
+    db.close();
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 3_600_000);
+    const rest = walk(page, { limit: 5, title: 'java', after: first.nextCursor! });
+    expect([...ids(first), ...rest.seen]).toHaveLength(24);
+  });
+
+  it('режим доезжает в адресе «Показать ещё» на обоих списках, чужое значение отброшено', () => {
+    const cursor = { publishedMs: 5, key: 'k', lastWord: 'start' as const };
+    expect(decodeCatalogCursor(encodeCatalogCursor(cursor))).toEqual(cursor);
+    expect(decodeFrom(encodeFrom({ '*': cursor }))).toEqual({ '*': cursor });
+    const junk = encodeCatalogCursor({ ...cursor, lastWord: 'all' as never });
+    expect(decodeCatalogCursor(junk)).toEqual({ publishedMs: 5, key: 'k' });
+  });
+
+  it('хранилище в памяти решает так же', () => {
+    const found = (titles: Titles) => {
+      const store = new MemoryVacancyPoolStore();
+      store.saveClusters(titles.map((title, index) => cluster(index, title)));
+      const engine = new MultiSourceVacancyEngine({ sources: [], pool: store });
+      return ids(engine.getPublicCatalogEntriesPage({ limit: 50, title: 'java' }));
+    };
+    expect(found(java(TITLE_WHOLE_WORD_CARDS - 1))).toContain('cluster-0');
+    expect(found(java(TITLE_WHOLE_WORD_CARDS))).not.toContain('cluster-0');
   });
 });

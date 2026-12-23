@@ -38,9 +38,17 @@ export function catalogEntryRowOfCluster(
 }
 
 /** A cursor is the complete ordering key, never an OFFSET disguised as a page. */
+/** B918: чем было последнее слово поиска по названию — целым словом или его началом. */
+export type LastWord = 'whole' | 'start';
+
+export const asLastWord = (value: unknown): LastWord | undefined =>
+  value === 'whole' || value === 'start' ? value : undefined;
+
 export interface CatalogCursor {
   readonly publishedMs: number;
   readonly key: string;
+  /** Только у поиска по названию: следующая страница ищет так же. */
+  readonly lastWord?: LastWord;
   /**
    * B889: the first pages are mixed by employer inside a fixed window of the list;
    * this names the window (where it starts) and the page of it that comes next.
@@ -110,9 +118,11 @@ export function decodeCatalogCursor(raw: unknown): CatalogCursor | undefined {
     }
     const mix = mixOf(candidate.mix);
     const head = Number.isSafeInteger(candidate.head) ? (candidate.head as number) : undefined;
+    const lastWord = asLastWord(candidate.lastWord);
     return {
       publishedMs: candidate.publishedMs,
       key: candidate.key,
+      ...(lastWord ? { lastWord } : {}),
       ...(mix ? { mix } : {}),
       ...(head !== undefined && head >= 0 && head <= 4 ? { head } : {}),
     };
