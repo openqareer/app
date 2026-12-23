@@ -79,7 +79,7 @@ import {
   publicCatalogEntrySql,
   unhideCatalogText,
 } from './catalogTextHidden';
-import { queueArrivedText } from './catalogTextRecord';
+import { clustersWithArrivedExcerpt } from './catalogTextRecord';
 import { freeSpaceCritical, hasWriteRoomMb } from './diskGuard';
 import { matchMoveHoldsFill } from './matchMoveGate';
 import { createWalGate } from './textFillGuard';
@@ -2944,7 +2944,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   /** B891: текст пришёл — карточка возвращается в каталог и получает выжимку, не дожидаясь круга. */
   textArrived(poolId: string): void {
     unhideCatalogText(this.database, poolId);
-    queueArrivedText(this.database, poolId);
+    for (const cluster of clustersWithArrivedExcerpt(this.database, poolId)) {
+      this.retargetClusterText(cluster);
+    }
   }
 
   /** B891: площадки, где есть карточка без текста, открытая человеком или из подборки. */
