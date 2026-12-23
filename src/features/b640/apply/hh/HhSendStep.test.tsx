@@ -154,6 +154,23 @@ describe('B704: отклик через hh.ru в приложении', () => {
     expect(view!.container.textContent).toContain('Отклик отправлен на hh.ru');
   });
 
+  it('B922: автоотклик не подтверждён — снова только после ответа «Не ушёл»', async () => {
+    api.startHhApply.mockRejectedValueOnce(new CoachApiError('не подтверждён', 'no_confirmation', false));
+    await render();
+    await confirmSend();
+    expect(view!.container.textContent).toContain('hh.ru не подтвердил отклик. Проверьте его на hh.ru.');
+    expect(desktop.runHhApplyInSession).not.toHaveBeenCalled();
+    expect(view!.container.textContent).not.toContain('Отправить отклик');
+    click(button('Отправить снова'));
+    expect(view!.container.textContent).toContain('Отклик точно не ушёл?');
+    expect(api.startHhApply).toHaveBeenCalledOnce();
+    click(button('Не ушёл'));
+    await settle();
+    expect(api.startHhApply).toHaveBeenLastCalledWith('123', 'abc1', expect.any(String), expect.any(String), true);
+    expect(desktop.runHhApplyInSession).toHaveBeenCalledOnce();
+    expect(view!.container.textContent).toContain('Отклик отправлен на hh.ru');
+  });
+
   it('B787: без поручения показывает его текст один раз; после согласия отклик уходит', async () => {
     api.startHhApply.mockRejectedValueOnce(new CoachApiError('нужно согласие', 'apply_mandate_required', false));
     consentApi.grantAccountCapabilityConsent.mockResolvedValue({});
