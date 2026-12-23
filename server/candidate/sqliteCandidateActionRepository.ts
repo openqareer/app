@@ -406,15 +406,15 @@ export class SqliteCandidateActionRepository {
     return mapReceiptRow(row);
   }
 
-  /** B922: незакрытая квитанция кандидата — отклик выдан приложению и его исход ещё не известен. */
-  openReceipt(candidateId: string): StoredActionReceipt | null {
-    const row = this.database
+  /** B922: незакрытые квитанции кандидата — действие начато, и его исход ещё не известен. */
+  openReceipts(candidateId: string): readonly StoredActionReceipt[] {
+    const rows = this.database
       .prepare(
         `SELECT * FROM candidate_action_receipts
-         WHERE candidate_id = ? AND status = 'pending' ORDER BY executed_at, id LIMIT 1`,
+         WHERE candidate_id = ? AND status = 'pending' ORDER BY executed_at, id`,
       )
-      .get(candidateId) as ActionReceiptRow | undefined;
-    return row ? mapReceiptRow(row) : null;
+      .all(candidateId) as unknown as ActionReceiptRow[];
+    return rows.map(mapReceiptRow);
   }
 
   /** B922: приложение не дошло до площадки. Закрытую квитанцию не трогает. */
