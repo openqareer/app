@@ -22,6 +22,7 @@ import {
 } from './vacancyLinkKey';
 import { titleCore } from './vacancyTitleCore';
 import { runSteps, type Steps } from './yieldingSteps';
+import { isEditorJson } from './editorJsonText';
 
 const ATS_URL_REGEX =
   /(https?:\/\/(?:boards\.greenhouse\.io|job-boards\.greenhouse\.io|jobs\.lever\.co|api\.eu\.lever\.co|jobs\.ashbyhq\.com|apply\.workable\.com|[a-z0-9-]+\.recruitee\.com|[a-z0-9-]+\.pinpointhq\.com|[a-z0-9-]+\.myworkdayjobs\.com)\/[^\s"')]+)/i;
@@ -378,6 +379,11 @@ export function mergeVacancyIntoCluster(cluster: VacancyCluster, vacancy: Unifie
   // re-observation of the same employer (INC-023).
   if (vacancy.employerIsPerson === true && vacancy.company === cluster.canonicalCompany) {
     cluster.employerIsPerson = true;
+  }
+
+  // B891: выжимка, записанная JSON редактора, заменяется прочитанной заново.
+  if (isEditorJson(cluster.descriptionSummary)) {
+    cluster.descriptionSummary = (vacancy.description ?? '').slice(0, 300);
   }
 
   if (!cluster.textKey) {

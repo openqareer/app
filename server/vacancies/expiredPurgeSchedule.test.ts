@@ -58,6 +58,12 @@ describe('расписание чистки (B878)', () => {
     );
   });
 
+  it('первый шаг — через две минуты: выкатки перезапускают обслуживание часто', async () => {
+    const { info } = watch(await prodLikeDatabase('early.sqlite'));
+    await vi.advanceTimersByTimeAsync(3 * 60_000);
+    expect(info).toHaveBeenCalledWith(expect.anything(), 'expired-purge-pass');
+  });
+
   it('занятую базу пишет кодом и шагом и пробует снова через минуту', async () => {
     const databasePath = await prodLikeDatabase('busy.sqlite');
     const { info, error } = watch(databasePath);
