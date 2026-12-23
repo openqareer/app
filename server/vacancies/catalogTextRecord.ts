@@ -135,6 +135,7 @@ function prepare(database: DatabaseSync) {
     again: database.prepare(
       'INSERT OR IGNORE INTO catalog_text_record_dirty (cluster_id) VALUES (?)',
     ),
+    waiting: database.prepare('SELECT 1 FROM catalog_text_record_dirty LIMIT 1'),
     goneOf: database.prepare(
       `SELECT k.value AS id, i.source_id AS source, i.observed_ms AS seen, p.expired_at AS at
          FROM json_each(?) k
@@ -250,7 +251,12 @@ export function deadClusterReader(
 }
 
 export interface TextRecordTally {
+  /** Карточки, разобранные из очереди и пройденные кругом. */
   readonly checked: number;
+  /** Из них пройдено кругом по каталогу. */
+  readonly swept: number;
+  /** Круг не окончен или очередь не пуста: следующей доле есть что делать. */
+  readonly more: boolean;
   readonly replaced: number;
   /** Склейки, отмеченные на закрытие. */
   readonly dead: number;
@@ -419,10 +425,10 @@ function sweep(
   saved: ReturnType<typeof createPassCursor<PassState>>,
   windowRows: number,
   spent: () => boolean,
-): Pick<TextRecordTally, 'checked' | 'replaced' | 'dead' | 'passFinished'> {
+): Pick<TextRecordTally, 'checked' | 'replaced' | 'dead' | 'passFinished' | 'more'> {
   const state = saved.load() ?? START;
   if (state.after === 0 && Date.now() - state.finishedAtMs < BETWEEN_PASSES_MS) {
-    return { checked: 0, replaced: 0, dead: 0, passFinished: false };
+    return { checked: 0, replaced: 0, dead: 0, passFinished: false, more: false };
   }
   let after = state.after;
   let checked = 0;
@@ -446,7 +452,8 @@ function sweep(
       finished ? { after: 0, pass: state.pass + 1, finishedAtMs: Date.now() } : { ...state, after },
     );
   }
-  return { checked, replaced: done.replaced, dead: done.dead, passFinished: finished };
+  const { replaced, dead } = done;
+  return { checked, replaced, dead, passFinished: finished, more: !finished };
 }
 
 export function createCatalogTextRecords(
@@ -484,6 +491,8 @@ export function createCatalogTextRecords(
       const rest = spent() ? undefined : drainDirty(replacer, spent);
       return {
         checked: named.checked + swept.checked + (rest?.checked ?? 0),
+        swept: swept.checked,
+        more: swept.more || replacer.sql.waiting.get() !== undefined,
         replaced: named.replaced + swept.replaced + (rest?.replaced ?? 0),
         dead: named.dead + swept.dead + (rest?.dead ?? 0),
         replaceMs: times.reduce((sum, ms) => sum + ms, 0),
@@ -495,6 +504,12 @@ export function createCatalogTextRecords(
 }
 
 const BETWEEN_STEPS_MS = 3_000;
+/**
+ * Шаг — несколько долей по 150 мс: цикл обслуживания занят, и шаг идёт раз в 20 с (замер 23.12:
+ * 2,6 тыс. карточек в час). Между долями цикл отдаётся, ворота проверяются заново.
+ */
+const SLICES_PER_STEP = 6;
+const BETWEEN_SLICES_MS = 50;
 const AFTER_FAILURE_MS = 60_000;
 /** Обслуживание перезапускается каждой выкаткой: первый шаг не откладывается надолго. */
 const FIRST_STEP_MS = 90_000;
@@ -507,13 +522,24 @@ interface InfoLog {
 
 /** Строка в журнале раз в полчаса и при остановке: замены видны и между перезапусками. */
 export function createTextRecordReport(log: InfoLog, now: () => number = Date.now) {
-  const total = { replaced: 0, dead: 0, replaceMs: 0, maxReplaceMs: 0 };
+  const total = {
+    checked: 0,
+    swept: 0,
+    slices: 0,
+    replaced: 0,
+    dead: 0,
+    replaceMs: 0,
+    maxReplaceMs: 0,
+  };
   let writtenAt = now();
   const write = (passFinished: boolean): void => {
     writtenAt = now();
-    const { replaced, dead, replaceMs, maxReplaceMs } = total;
+    const { checked, swept, slices, replaced, dead, replaceMs, maxReplaceMs } = total;
     log.info(
       {
+        checked,
+        swept,
+        slices,
         replaced,
         dead,
         msPerReplaced: replaced > 0 ? Math.round(replaceMs / replaced) : 0,
@@ -525,6 +551,9 @@ export function createTextRecordReport(log: InfoLog, now: () => number = Date.no
   };
   return {
     add(tally: TextRecordTally): void {
+      total.checked += tally.checked;
+      total.swept += tally.swept;
+      total.slices += 1;
       total.replaced += tally.replaced;
       total.dead += tally.dead;
       total.replaceMs += tally.replaceMs;
@@ -535,30 +564,56 @@ export function createTextRecordReport(log: InfoLog, now: () => number = Date.no
   };
 }
 
+export interface TextRecordScheduleOptions {
+  readonly records?: { step(): TextRecordTally };
+  readonly walOpen?: () => boolean;
+  readonly loopFree?: () => boolean;
+}
+
+function walGateOf(database: DatabaseSync): () => boolean {
+  const gate = createWalGate();
+  return () => gate(readDiskCapacity(database.location() ?? undefined)?.walSizeMb ?? 0);
+}
+
 /** Возвращает остановку: последняя строка журнала пишется до закрытия баз. */
 export function scheduleCatalogTextRecords(
   database: DatabaseSync,
   writer: CardWriter,
   log: InfoLog & { error(context: Record<string, unknown>, message: string): void },
+  options: TextRecordScheduleOptions = {},
 ): () => void {
-  const records = createCatalogTextRecords(database, writer);
-  const walOpen = createWalGate();
-  const loopFree = createLoopGate();
+  const records = options.records ?? createCatalogTextRecords(database, writer);
+  const walOpen = options.walOpen ?? walGateOf(database);
+  let ownBusyMs = 0;
+  const loopFree = options.loopFree ?? createLoopGate({ ownBusyMs: () => ownBusyMs });
   const report = createTextRecordReport(log);
   let timer: NodeJS.Timeout;
-  const run = (): void => {
-    let delay = BETWEEN_STEPS_MS;
+  let slice = 0;
+  const work = (): TextRecordTally => {
+    const startedAt = performance.now();
     try {
-      const wal = readDiskCapacity(database.location() ?? undefined)?.walSizeMb ?? 0;
-      if (!walOpen(wal)) {
-        delay = WAITING_MS;
-      } else if (loopFree()) {
-        report.add(records.step());
-      }
+      return records.step();
+    } finally {
+      ownBusyMs += performance.now() - startedAt;
+    }
+  };
+  /** Одна доля; возвращает паузу до следующей. Цепочка таймеров одна: двух шагов сразу нет. */
+  const next = (): number => {
+    if (!walOpen()) return WAITING_MS;
+    if (!loopFree()) return BETWEEN_STEPS_MS;
+    const tally = work();
+    report.add(tally);
+    slice += 1;
+    return tally.more && slice < SLICES_PER_STEP ? BETWEEN_SLICES_MS : BETWEEN_STEPS_MS;
+  };
+  const run = (): void => {
+    let delay = AFTER_FAILURE_MS;
+    try {
+      delay = next();
     } catch (error: unknown) {
       log.error({ errorName: (error as Error).name }, 'catalog-text-record-failed');
-      delay = AFTER_FAILURE_MS;
     }
+    if (delay !== BETWEEN_SLICES_MS) slice = 0;
     timer = setTimeout(run, delay).unref();
   };
   timer = setTimeout(run, FIRST_STEP_MS).unref();

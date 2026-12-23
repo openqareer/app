@@ -15,6 +15,24 @@ describe('B901: фоновый проход уступает занятому ц
     expect(seen.flatMap((open, index) => (open ? [index] : []))).toEqual([6, 13]);
   });
 
+  it('своё время прохода занятостью цикла не считается', async () => {
+    const spin = (ms: number) => {
+      const until = performance.now() + ms;
+      while (performance.now() < until);
+    };
+    await new Promise((done) => setImmediate(done));
+    let own = 0;
+    const counting = createLoopGate();
+    const excluding = createLoopGate({ ownBusyMs: () => own });
+
+    const started = performance.now();
+    spin(1_500);
+    own += performance.now() - started;
+    await new Promise((done) => setTimeout(done, 300));
+
+    expect([counting(), excluding()]).toEqual([false, true]);
+  });
+
   it('может уступать через раз', () => {
     const gate = createLoopGate({ sample: () => 1, maxDeferrals: 1 });
     expect([gate(), gate(), gate(), gate()]).toEqual([false, true, false, true]);

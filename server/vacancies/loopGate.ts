@@ -7,24 +7,37 @@ const MAX_DEFERRALS = 6;
 /** На более коротком отрезке доля занятости ничего не говорит: шаг разрешается. */
 const MIN_SAMPLE_MS = 1_000;
 
-/** Занятость с прошлого вызова: синхронный SQLite считается работой, ожидание — простоем. */
-function loopUtilization(): () => number {
+/**
+ * Занятость с прошлого замера: синхронный SQLite считается работой, ожидание — простоем.
+ * Своё время прохода вычитается: иначе шаг из долей закрывает ворота сам себе.
+ */
+function loopUtilization(ownBusyMs: () => number): () => number {
   let last = performance.eventLoopUtilization();
+  let lastOwn = ownBusyMs();
   return () => {
     const now = performance.eventLoopUtilization();
-    if (now.idle + now.active - last.idle - last.active < MIN_SAMPLE_MS) return 0;
-    const { utilization } = performance.eventLoopUtilization(now, last);
+    const total = now.idle + now.active - last.idle - last.active;
+    if (total < MIN_SAMPLE_MS) return 0;
+    const own = ownBusyMs();
+    const rest = total - (own - lastOwn);
+    const others = now.active - last.active - (own - lastOwn);
     last = now;
-    return utilization;
+    lastOwn = own;
+    return rest > 0 ? Math.max(0, others) / rest : 0;
   };
 }
 
 /** `true` — можно делать шаг фонового прохода (B901). */
 export function createLoopGate(
-  options: { readonly sample?: () => number; readonly maxDeferrals?: number } = {},
+  options: {
+    readonly sample?: () => number;
+    readonly maxDeferrals?: number;
+    /** Сколько всего цикл занимал сам проход, мс. */
+    readonly ownBusyMs?: () => number;
+  } = {},
 ): () => boolean {
   const maxDeferrals = options.maxDeferrals ?? MAX_DEFERRALS;
-  const sample = options.sample ?? loopUtilization();
+  const sample = options.sample ?? loopUtilization(options.ownBusyMs ?? (() => 0));
   let deferred = 0;
   return () => {
     const busy = sample() >= BUSY_AT && deferred < maxDeferrals;
