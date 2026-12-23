@@ -1161,6 +1161,11 @@ msgid "{names} и {last}"
 msgstr "{names} and {last}"
 
 #. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorHome.ts:135
+msgid "{net} в месяц на руки, налоги и взносы — {tax}."
+msgstr "{net} a month take-home; taxes and contributions {tax}."
+
+#. js-lingui-explicit-id
 #: src/features/b640/account/TariffsPhone.tsx:129
 #: src/features/b640/account/TariffsScreen.tsx:53
 msgid "{note} Отключить в <a>Аккаунте</a>"
@@ -1653,6 +1658,11 @@ msgid "{withoutMeeting} без встречи"
 msgstr "{withoutMeeting} not met yet"
 
 #. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:427
+msgid "{year}, проверено {date}"
+msgstr "{year}, checked on {date}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/profile/desktopModel.ts:20
 #: src/features/b640/profile/desktopModel.ts:29
 #: src/features/b640/profile/profileMobileModel.ts:40
@@ -1826,14 +1836,44 @@ msgid "API приёма, очередь по каналам, воркеры от
 msgstr "an intake API, a queue per channel, sending workers, a delivery status table"
 
 #. js-lingui-explicit-id
+#: shared/taxData/index.ts:55
+msgid "Bundesgesundheitsministerium: средняя дополнительная ставка и предел 2026"
+msgstr "Bundesgesundheitsministerium: average additional contribution and 2026 ceiling"
+
+#. js-lingui-explicit-id
+#: shared/taxData/index.ts:46
+msgid "Bundesregierung: страховые пределы 2026; Arbeitnehmeranteil по ставке 2,6%"
+msgstr "Bundesregierung: social insurance ceilings 2026; employee share at 2.6%"
+
+#. js-lingui-explicit-id
 #: server/domain/systemDesignTaskSpecs.ts:290
 msgid "CI-конвейер, реестр образов, кластер Kubernetes, сбор метрик и логов"
 msgstr "a CI pipeline, an image registry, a Kubernetes cluster, metrics and log collection"
 
 #. js-lingui-explicit-id
+#: shared/taxData/index.ts:64
+msgid "Deutsche Rentenversicherung: взносы в социальное страхование 2026"
+msgstr "Deutsche Rentenversicherung: social insurance contributions 2026"
+
+#. js-lingui-explicit-id
+#: shared/taxData/index.ts:37
+msgid "Deutsche Rentenversicherung: значения пенсионного страхования 2026"
+msgstr "Deutsche Rentenversicherung: pension insurance values 2026"
+
+#. js-lingui-explicit-id
+#: shared/taxData/index.ts:74
+msgid "Deutsche Rentenversicherung: надбавка для бездетных работников"
+msgstr "Deutsche Rentenversicherung: surcharge for childless employees"
+
+#. js-lingui-explicit-id
 #: src/features/workspace/documentText.ts:30
 msgid "DOCX повреждён или не является документом Word."
 msgstr "This DOCX is damaged or isn’t a Word document."
+
+#. js-lingui-explicit-id
+#: shared/taxData/index.ts:27
+msgid "Einkommensteuergesetz, § 32a: тариф налога на доходы за 2026 год"
+msgstr "Einkommensteuergesetz, § 32a: 2026 income tax schedule"
 
 #. js-lingui-explicit-id
 #: src/features/site/PasswordResetPage.tsx:59
@@ -1862,9 +1902,24 @@ msgid "Free навсегда"
 msgstr "Free forever"
 
 #. js-lingui-explicit-id
+#: shared/taxData/waveOneTaxData.ts:57
+msgid "GİB: тариф подоходного налога 2026, шкала для зарплаты"
+msgstr "GİB: 2026 income tax rates, wage scale"
+
+#. js-lingui-explicit-id
 #: src/features/b640/footprint/FindingScreen.tsx:126
 msgid "Google: «Результаты с вашими данными», откроется в новой вкладке"
 msgstr "Google: “Results about you”, opens in a new tab"
+
+#. js-lingui-explicit-id
+#: shared/taxData/waveOneTaxData.ts:26
+msgid "GOV.UK: пороги и ставки National Insurance для работодателей 2026–27"
+msgstr "GOV.UK: employer National Insurance thresholds and rates 2026–27"
+
+#. js-lingui-explicit-id
+#: shared/taxData/waveOneTaxData.ts:22
+msgid "GOV.UK: ставки и необлагаемый минимум подоходного налога 2026–27"
+msgstr "GOV.UK: income tax rates and personal allowance 2026–27"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/card/waysModel.ts:133
@@ -2019,6 +2074,11 @@ msgid "hh.ru, страница резюме «{title}», прочитана {rea
 msgstr "hh.ru, resume page “{title}”, read {read}."
 
 #. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:48
+msgid "I налоговый класс, без церковного налога, медстраховка со средней надбавкой 2,9 %, без детей."
+msgstr "Tax class I, no church tax, health insurance with the average 2.9% surcharge, no children."
+
+#. js-lingui-explicit-id
 #: src/features/b640/profile/PhotoScreen.tsx:70
 msgid "JPEG или PNG, до 5 МБ"
 msgstr "JPEG or PNG, up to 5 MB"
@@ -2097,12 +2157,12 @@ msgstr "LinkedIn: reading sections in the background, {read} of {total}"
 #. js-lingui-explicit-id
 #: src/features/b640/career/relocationTaxNames.ts:32
 msgid "National Insurance: 2% свыше £50 270"
-msgstr "National Insurance: 2% above £50 270"
+msgstr "National Insurance: 2% above £50,270"
 
 #. js-lingui-explicit-id
 #: src/features/b640/career/relocationTaxNames.ts:30
 msgid "National Insurance: 8% от £12 570 до £50 270"
-msgstr "National Insurance: 8% from £12 570 to £50 270"
+msgstr "National Insurance: 8% from £12,570 to £50,270"
 
 #. js-lingui-explicit-id
 #: shared/publicSiteChrome.ts:131
@@ -2152,6 +2212,16 @@ msgid "PDF или DOCX, до 10 МБ"
 msgstr "PDF or DOCX, up to 10 MB"
 
 #. js-lingui-explicit-id
+#: shared/taxData/index.ts:155
+msgid "Pension and Disability Insurance Fund: максимальная база взноса 2026 года"
+msgstr "Pension and Disability Insurance Fund: maximum 2026 contribution base"
+
+#. js-lingui-explicit-id
+#: shared/taxData/index.ts:228
+msgid "Pension Fund of Georgia: размер взноса участника"
+msgstr "Pension Fund of Georgia: participant contribution rate"
+
+#. js-lingui-explicit-id
 #: src/features/b640/account/TwoFactorQr.tsx:21
 msgid "QR-код для приложения-аутентификатора"
 msgstr "QR code for your authenticator app"
@@ -2162,15 +2232,45 @@ msgid "RSS-лента"
 msgstr "RSS feed"
 
 #. js-lingui-explicit-id
+#: shared/taxData/waveOneTaxData.ts:61
+msgid "SGK: минимальная и максимальная база взносов на 2026 год"
+msgstr "SGK: minimum and maximum contribution base for 2026"
+
+#. js-lingui-explicit-id
 #: src/features/b640/responses/ResponseDetail.tsx:44
 msgid "SHA-256 политики: {hash}"
 msgstr "Policy SHA-256: {hash}"
+
+#. js-lingui-explicit-id
+#: shared/taxData/index.ts:112
+msgid "Social Insurance Services: максимум страхуемого заработка за 2026 год"
+msgstr "Social Insurance Services: maximum insurable earnings for 2026"
 
 #. js-lingui-explicit-id
 #: server/routes/starStoryRoutes.ts:161
 #: server/routes/starStoryRoutes.ts:207
 msgid "STAR-история не найдена."
 msgstr "We couldn’t find this STAR story."
+
+#. js-lingui-explicit-id
+#: shared/taxData/index.ts:144
+msgid "Tax Administration: необлагаемая часть зарплаты с 1 января 2026 года"
+msgstr "Tax Administration: tax-free part of salary from 1 January 2026"
+
+#. js-lingui-explicit-id
+#: shared/taxData/index.ts:165
+msgid "Tax Administration: ставки взносов и минимальная база за 2026 год"
+msgstr "Tax Administration: contribution rates and minimum base for 2026"
+
+#. js-lingui-explicit-id
+#: shared/taxData/index.ts:121
+msgid "Tax Department: взносы GeSY и максимальный доход €180 000"
+msgstr "Tax Department: GeSY contributions and the €180,000 income cap"
+
+#. js-lingui-explicit-id
+#: shared/taxData/index.ts:102
+msgid "Tax Department: налоговые шкалы физических лиц с 2026 года"
+msgstr "Tax Department: personal income tax bands from 2026"
 
 #. js-lingui-explicit-id
 #: src/features/b640/account/NotificationSettingsScreen.tsx:126
@@ -2206,6 +2306,11 @@ msgstr "A"
 #: server/routes/starPrepValidation.ts:31
 msgid "Абзац этого поля уже есть в вопросе"
 msgstr "This question already has a paragraph for this field"
+
+#. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:232
+msgid "Август"
+msgstr "August"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/ResponsesTable.tsx:123
@@ -2410,6 +2515,11 @@ msgid "английский"
 msgstr "English"
 
 #. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:115
+msgid "Англия, Уэльс и Северная Ирландия (2026–27), National Insurance категории A."
+msgstr "England, Wales and Northern Ireland (2026–27), National Insurance category A."
+
+#. js-lingui-explicit-id
 #: src/features/b640/apply/ChatFormScreen.tsx:35
 #: src/features/b640/apply/ChatFormScreen.tsx:266
 #: src/features/b640/apply/MobileApply.tsx:179
@@ -2473,6 +2583,11 @@ msgid "Анкета отправлена в чат hh.ru"
 msgstr "Answers sent to the hh.ru chat"
 
 #. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:228
+msgid "Апрель"
+msgstr "April"
+
+#. js-lingui-explicit-id
 #: src/features/b640/career/growthModel.ts:34
 msgid "Аргументы к разговору о переходе"
 msgstr "What to say about changing roles"
@@ -2486,6 +2601,16 @@ msgstr "What to say about a promotion"
 #: src/features/b640/career/growthModel.ts:30
 msgid "Аргументы к разговору о прибавке"
 msgstr "What to say about a raise"
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:391
+msgid "Аренда"
+msgstr "Rent"
+
+#. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:121
+msgid "Армения"
+msgstr "Armenia"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseList.ts:33
@@ -2584,6 +2709,11 @@ msgid "Без встречи — {count, plural, one {# человек} few {# �
 msgstr "{count, plural, one {# person} other {# people}} not met yet"
 
 #. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:183
+msgid "Без вычетов на детей, ФСЗН 1 % в пределах лимита по Белстату."
+msgstr "No child deductions, 1% to the Social Protection Fund within the Belstat limit."
+
+#. js-lingui-explicit-id
 #: src/features/b640/companies/card/CompanyPeople.tsx:80
 #: src/features/b640/companies/wide/WidePeople.tsx:73
 #: src/features/b640/responses/ResponseHiring.tsx:28
@@ -2611,6 +2741,11 @@ msgstr "No limits on applications or practice interviews"
 #: src/features/b640/responses/ReviewRejections.tsx:28
 msgid "Без названия"
 msgstr "Untitled"
+
+#. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:102
+msgid "Без накопительной пенсии."
+msgstr "No funded pension."
 
 #. js-lingui-explicit-id
 #: src/features/b640/account/tariffGrid.ts:51
@@ -2663,6 +2798,16 @@ msgstr "no photo"
 #: src/features/b640/diary/EntryEditor.tsx:99
 msgid "Без цели"
 msgstr "No goal"
+
+#. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:176
+msgid "Беларусь"
+msgstr "Belarus"
+
+#. js-lingui-explicit-id
+#: shared/taxData/waveOneTaxData.ts:113
+msgid "БелТА со ссылкой на Белстат: средняя зарплата в августе 2026 года 3 135,9 рубля (потолок взноса — пять средних зарплат)"
+msgstr "BelTA citing Belstat: average salary in August 2026 was 3,135.9 rubles (the contribution cap is five average salaries)"
 
 #. js-lingui-explicit-id
 #: src/features/b640/offers/OfferFields.tsx:207
@@ -3527,6 +3672,11 @@ msgid "Вакансии нужных компаний"
 msgstr "Jobs at target companies"
 
 #. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorData.ts:70
+msgid "Вакансии от нужной суммы"
+msgstr "Jobs from this amount"
+
+#. js-lingui-explicit-id
 #: src/features/b640/companies/card/CompanyVacancies.tsx:160
 #: src/features/b640/companies/wide/WideCompanyCard.tsx:117
 msgid "Вакансии по вашим ролям · <n>{total}</n>"
@@ -4144,6 +4294,16 @@ msgid "Ведение аккаунта и оптимизация профиля 
 msgstr "LinkedIn profile and account management"
 
 #. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:108
+msgid "Великобритания"
+msgstr "United Kingdom"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorHome.ts:122
+msgid "Великобритания: сколько остаётся на руки"
+msgstr "United Kingdom: what you take home"
+
+#. js-lingui-explicit-id
 #: src/features/b640/apply/LetterFacts.tsx:79
 msgid "верно"
 msgstr "correct"
@@ -4434,6 +4594,11 @@ msgid "вилка по {count, plural, one {# вакансии} few {# вака�
 msgstr "range based on {count, plural, one {# job} other {# jobs}} with a listed salary"
 
 #. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorData.ts:56
+msgid "Вилки из вакансий по городам, с выборкой и датой."
+msgstr "Pay ranges from job postings by city, with sample size and date."
+
+#. js-lingui-explicit-id
 #: server/domain/systemDesignTaskSpecs.ts:163
 msgid "витрина читает из кэша и может показать старый остаток; при заказе остаток проверяется в базе"
 msgstr "the storefront reads from the cache and may show old stock, so stock is checked in the database when an order is placed"
@@ -4521,6 +4686,11 @@ msgstr "Add a measurement"
 #: src/features/b640/interview/DebriefNotes.tsx:50
 msgid "Внести оффер"
 msgstr "Add offer"
+
+#. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:128
+msgid "ВНЖ по работе: подоходный налог, накопительная пенсия и военный взнос."
+msgstr "Work residence permit: income tax, funded pension and military levy."
 
 #. js-lingui-explicit-id
 #: src/features/b640/platforms/linkedin/desk/ApplyControl.tsx:96
@@ -4779,6 +4949,11 @@ msgid "Вопросы на собеседовании {role}"
 msgstr "Interview questions for {role}"
 
 #. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:647
+msgid "Вопросы о расчёте зарплаты"
+msgstr "Questions about the salary calculation"
+
+#. js-lingui-explicit-id
 #: src/features/b640/interview/PrepScreen.tsx:48
 msgid "Вопросы общие, по должности."
 msgstr "These are general questions for this job title."
@@ -4869,6 +5044,11 @@ msgid "Все {count, plural, one {# вакансия} few {# вакансии} 
 msgstr "All {count, plural, one {# job} other {# jobs}}"
 
 #. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:308
+msgid "Все {count, plural, one {# страна} few {# страны} many {# стран} other {# страны}}"
+msgstr "All {count, plural, one {# country} other {# countries}}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/career/ProfessionDesk.tsx:98
 #: src/features/b640/career/ProfessionMobile.tsx:58
 msgid "Все {count}"
@@ -4878,6 +5058,11 @@ msgstr "All {count}"
 #: src/features/b640/offers/model/offerModel.ts:286
 msgid "Все {count} выше вашей планки"
 msgstr "All {count} are above your minimum"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorTables.tsx:63
+msgid "Все 12 месяцев"
+msgstr "All 12 months"
 
 #. js-lingui-explicit-id
 #: src/features/b640/offers/OffersScreen.tsx:162
@@ -4958,6 +5143,11 @@ msgstr "All roles with Pro"
 #: src/features/b640/vacancies/card/AcquaintBlock.tsx:28
 msgid "Все связи"
 msgstr "All connections"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorTables.tsx:113
+msgid "Все суммы"
+msgstr "All amounts"
 
 #. js-lingui-explicit-id
 #: server/notifications/notificationDelivery.ts:224
@@ -5078,6 +5268,11 @@ msgstr "Met with {met} of {total, plural, one {# person} other {# people}}"
 #: src/features/b640/platforms/linkedin/rhythmModel.ts:25
 msgid "Вт"
 msgstr "Tue"
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:443
+msgid "Вторая страна"
+msgstr "Second country"
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/hh/HhPhoneStates.tsx:74
@@ -5472,6 +5667,11 @@ msgid "Выберите роль, и посчитаем совпадение"
 msgstr "Pick a role to get a match score"
 
 #. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorHome.ts:190
+msgid "Выберите страну, укажите сумму до налогов или нужную на руки. Калькулятор покажет налоги и взносы по ставкам 2026 года и зарплату на руки в месяц."
+msgstr "Pick a country and enter the gross amount or the take-home you need. The calculator shows taxes and contributions at 2026 rates and monthly take-home pay."
+
+#. js-lingui-explicit-id
 #: server/routes/planRequestRoutes.ts:32
 msgid "Выберите тариф для заявки."
 msgstr "Choose a plan for your request."
@@ -5500,6 +5700,11 @@ msgstr "Choose at least one job site."
 #: src/features/b640/responses/RejectionReasonForm.tsx:121
 msgid "Выберите, чего не хватило."
 msgstr "Choose what was missing."
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:711
+msgid "Выбираете страну для работы?"
+msgstr "Choosing a country to work in?"
 
 #. js-lingui-explicit-id
 #: server/domain/interviewSimulator.ts:99
@@ -5879,6 +6084,17 @@ msgid "Гербовый сбор"
 msgstr "Stamp duty"
 
 #. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:41
+msgid "Германия"
+msgstr "Germany"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorData.ts:60
+#: src/features/site/salaryCalculatorHome.ts:121
+msgid "Германия: сколько остаётся на руки"
+msgstr "Germany: what you take home"
+
+#. js-lingui-explicit-id
 #: shared/vacancyWorkFormat.ts:28
 #: src/features/b640/career/conditionsModel.ts:22
 #: src/features/b640/profile/profileAsideModel.ts:14
@@ -5913,6 +6129,8 @@ msgstr "Suggested by the market: {vacancies} with this title in the functions yo
 
 #. js-lingui-explicit-id
 #: server/vacancies/catalogListingHtml.ts:74
+#: src/features/site/salaryCalculatorData.ts:120
+#: src/features/site/ToolCrumbs.tsx:29
 msgid "Главная"
 msgstr "Home"
 
@@ -5920,6 +6138,11 @@ msgstr "Home"
 #: server/domain/systemDesignTaskSpecs.ts:50
 msgid "Главная задача роли: план на первый месяц"
 msgstr "The role’s main task: a plan for the first month"
+
+#. js-lingui-explicit-id
+#: shared/taxData/waveOneTaxData.ts:105
+msgid "Главный город Подгорица: решение о надбавке к подоходному налогу, ставка 15% (Sl. list CG — opštinski propisi 31/2019)"
+msgstr "Capital city Podgorica: decision on the income tax surcharge, 15% rate (Sl. list CG — opštinski propisi 31/2019)"
 
 #. js-lingui-explicit-id
 #: src/features/b640/diary/kpiModel.ts:134
@@ -6220,6 +6443,11 @@ msgstr "Would you accept {range}% less pay while you make the switch?"
 #: src/features/b640/profile/ProfileMobileResumes.tsx:36
 msgid "Готовые резюме"
 msgstr "Your resumes"
+
+#. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:95
+msgid "Грузия"
+msgstr "Georgia"
 
 #. js-lingui-explicit-id
 #: src/features/b640/adaptation/PeopleDialogs.tsx:66
@@ -6540,6 +6768,11 @@ msgid "Действует до {until}."
 msgstr "Active until {until}."
 
 #. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:236
+msgid "Декабрь"
+msgstr "December"
+
+#. js-lingui-explicit-id
 #: src/features/b640/apply/LetterStep.tsx:22
 msgid "Деловой"
 msgstr "Formal"
@@ -6648,6 +6881,11 @@ msgstr "Children"
 #: src/features/b640/career/relocationCostsModel.ts:35
 msgid "Дети и учёба"
 msgstr "Children and education"
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:387
+msgid "дефицит"
+msgstr "shortfall"
 
 #. js-lingui-explicit-id
 #: server/domain/adaptationText.ts:52
@@ -6905,6 +7143,7 @@ msgstr "to"
 
 #. js-lingui-explicit-id
 #: server/domain/salaryMarketAnswer.ts:98
+#: src/features/site/salaryCalculatorHome.ts:88
 msgid "до {amount}"
 msgstr "up to {amount}"
 
@@ -6983,6 +7222,11 @@ msgstr "Until what time"
 #: src/features/b640/profile/StatusSheet.tsx:174
 msgid "До конца дня можно вернуть прежний статус на «Сегодня»"
 msgstr "You can restore your previous status in Today until the end of the day"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorTables.tsx:116
+msgid "До налогов в месяц"
+msgstr "Gross per month"
 
 #. js-lingui-explicit-id
 #: server/orchestration/candidateActions.ts:33
@@ -7455,6 +7699,11 @@ msgstr "Estimated annual pay"
 #: src/features/b640/career/ProfessionMoney.tsx:123
 msgid "Доход при переходе"
 msgstr "Pay while you switch"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorTables.tsx:67
+msgid "Доход с начала года"
+msgstr "Income since the start of the year"
 
 #. js-lingui-explicit-id
 #: server/domain/profileHistoryText.ts:30
@@ -8713,6 +8962,11 @@ msgid "Задайте город, формат и деньги"
 msgstr "Set your city, work setup, and salary"
 
 #. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorData.ts:71
+msgid "Задайте зарплату на руки, и OpenQareer покажет вакансии, где столько платят."
+msgstr "Set your take-home pay and OpenQareer will show jobs that pay that much."
+
+#. js-lingui-explicit-id
 #: server/auth/passwordResetEmail.ts:75
 msgid "Задать новый пароль"
 msgstr "Set a new password"
@@ -8823,6 +9077,41 @@ msgstr "peak orders per second, acceptable latency, neighboring services"
 #: server/domain/systemDesignTaskSpecs.ts:221
 msgid "заказов в час, число курьеров, как часто обновляются координаты"
 msgstr "orders per hour, number of couriers, how often coordinates update"
+
+#. js-lingui-explicit-id
+#: shared/taxData/waveOneTaxData.ts:53
+msgid "Закон Армении о возмещении вреда военнослужащим, ст. 11–12: дрошманишаин вчар"
+msgstr "Law of Armenia on compensation for servicemen, art. 11–12: military levy"
+
+#. js-lingui-explicit-id
+#: shared/taxData/waveOneTaxData.ts:49
+msgid "Закон Армении о накопительных пенсиях, ст. 5–6: социальный платёж"
+msgstr "Law of Armenia on funded pensions, art. 5–6: social payment"
+
+#. js-lingui-explicit-id
+#: shared/taxData/waveOneTaxData.ts:83
+msgid "Закон Беларуси о взносах в ФСЗН, ст. 5: 1% работающего гражданина"
+msgstr "Law of Belarus on contributions to the Social Protection Fund, art. 5: 1% from the employee"
+
+#. js-lingui-explicit-id
+#: shared/taxData/index.ts:175
+msgid "Закон о взносах на обязательное социальное страхование, статья 44"
+msgstr "Law on compulsory social insurance contributions, article 44"
+
+#. js-lingui-explicit-id
+#: shared/taxData/waveOneTaxData.ts:39
+msgid "Закон РК об обязательном социальном медицинском страховании, ст. 28: взнос работника и предел дохода"
+msgstr "Law of Kazakhstan on compulsory social health insurance, art. 28: employee contribution and income cap"
+
+#. js-lingui-explicit-id
+#: shared/taxData/waveOneTaxData.ts:66
+msgid "Закон Турции о гербовом сборе № 488: ставка 7,59‰ на зарплату и освобождение минимальной зарплаты"
+msgstr "Turkish stamp duty law No. 488: 7.59‰ on salary, minimum wage exempt"
+
+#. js-lingui-explicit-id
+#: shared/taxData/waveOneTaxData.ts:119
+msgid "Закон Черногории о взносах, ст. 18: взнос работника на страхование от безработицы 0,5%"
+msgstr "Montenegro contributions law, art. 18: 0.5% employee unemployment insurance"
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/ApplyScreen.tsx:727
@@ -9396,6 +9685,22 @@ msgid "Зарплата"
 msgstr "Salary"
 
 #. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:85
+msgid "Зарплата до налогов"
+msgstr "Gross salary"
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:122
+#: src/features/site/SalaryCalculatorPage.tsx:337
+msgid "Зарплата до налогов в месяц"
+msgstr "Gross salary per month"
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:455
+msgid "Зарплата до налогов, {symbol}/мес"
+msgstr "Gross salary, {symbol}/month"
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/skipApi.ts:10
 msgid "Зарплата ниже ожиданий"
 msgstr "Salary below expectations"
@@ -9428,6 +9733,11 @@ msgid "зарплаты"
 msgstr "salaries"
 
 #. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorData.ts:112
+msgid "Зарплаты"
+msgstr "Salaries"
+
+#. js-lingui-explicit-id
 #: server/vacancies/catalogListingHtml.ts:176
 msgid "Зарплаты {role} по городам"
 msgstr "{role} salaries by city"
@@ -9446,6 +9756,7 @@ msgstr "Salaries by city"
 #: server/vacancies/catalogListingHtml.ts:177
 #: shared/publicSiteChrome.ts:155
 #: shared/publicSiteChrome.ts:232
+#: src/features/site/salaryCalculatorData.ts:55
 msgid "Зарплаты по профессиям"
 msgstr "Salaries by profession"
 
@@ -9740,6 +10051,11 @@ msgid "Из записи {longDate}: «{quote}»."
 msgstr "From your entry on {longDate}: “{quote}”."
 
 #. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorHome.ts:148
+msgid "Из зарплаты удерживаются ещё пенсионный взнос, медстраховка, страхование по безработице и уходу. Калькулятор считает их по ставкам 2026 года для I налогового класса."
+msgstr "Pension, health, unemployment and long-term care contributions are also withheld. The calculator uses the 2026 rates for tax class I."
+
+#. js-lingui-explicit-id
 #: src/features/b640/profile/ReplaceConfirm.tsx:50
 msgid "Из конструктора возьмём места работы и навыки, а правки, сделанные вручную, заменятся."
 msgstr "We’ll take the jobs and skills from the builder. Your manual edits will be replaced."
@@ -9759,6 +10075,11 @@ msgstr "From any country"
 #: server/vacancies/catalogListingHtml.ts:99
 msgid "из них {count} с вилкой «от — до»"
 msgstr "{count} with a “from–to” range"
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:103
+msgid "Из них социальные взносы"
+msgstr "Of which social contributions"
 
 #. js-lingui-explicit-id
 #: src/features/b640/interview/model/practiceModel.ts:229
@@ -10222,8 +10543,14 @@ msgid "индексатор из очереди изменений, поиско
 msgstr "an indexer fed by a change queue, a search index, a query API with a cache of popular queries"
 
 #. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:89
+msgid "Иностранный работник: подоходного налога и обязательных взносов нет."
+msgstr "Foreign employee: no income tax or compulsory contributions."
+
+#. js-lingui-explicit-id
 #: shared/publicSiteChrome.ts:118
 #: shared/publicSiteChrome.ts:227
+#: src/features/site/ToolCrumbs.tsx:11
 msgid "Инструменты"
 msgstr "Tools"
 
@@ -10567,6 +10894,26 @@ msgid "Источник неизвестен"
 msgstr "Source unknown"
 
 #. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorTables.tsx:128
+msgid "Источник ставок: {source}."
+msgstr "Rate source: {source}."
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:584
+msgid "Источник:"
+msgstr "Source:"
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:361
+msgid "Источник: {source}. Расчёт для найма, без ИП и digital nomad."
+msgstr "Source: {source}. Calculation for employees, not for sole traders or digital nomads."
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:419
+msgid "Источники для страны «{country}»"
+msgstr "Sources for “{country}”"
+
+#. js-lingui-explicit-id
 #: server/routes/b640HhRaiseRoutes.ts:161
 msgid "Исход не записался."
 msgstr "The outcome wasn’t saved."
@@ -10738,6 +11085,16 @@ msgid "Ищу, кем работать"
 msgstr "Figuring out what to do"
 
 #. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:231
+msgid "Июль"
+msgstr "July"
+
+#. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:230
+msgid "Июнь"
+msgstr "June"
+
+#. js-lingui-explicit-id
 #: src/features/b640/adaptation/adaptationModel.ts:71
 msgid "К 30-му дню"
 msgstr "By day 30"
@@ -10854,6 +11211,7 @@ msgstr "Skip to content"
 
 #. js-lingui-explicit-id
 #: server/vacancies/vacancyCatalogDocument.ts:158
+#: src/features/site/SalaryCalculatorPage.tsx:731
 msgid "К содержимому"
 msgstr "Skip to content"
 
@@ -10872,6 +11230,11 @@ msgstr "Workspace"
 #: src/features/legal/capabilityConsents.ts:102
 msgid "Каждую просьбу о знакомстве вы подтверждаете сами"
 msgstr "You approve every intro request yourself"
+
+#. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:134
+msgid "Казахстан"
+msgstr "Kazakhstan"
 
 #. js-lingui-explicit-id
 #: shared/timezoneUtils.ts:122
@@ -11067,6 +11430,11 @@ msgid "Как разобрать интервью"
 msgstr "How to review the interview"
 
 #. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorHome.ts:189
+msgid "Как рассчитать зарплату на руки после вычета налогов?"
+msgstr "How do I calculate take-home pay after tax?"
+
+#. js-lingui-explicit-id
 #: server/domain/adaptationText.ts:35
 msgid "Как сейчас идёт основной процесс: по шагам"
 msgstr "How the main process works today, step by step"
@@ -11245,8 +11613,20 @@ msgstr "Kaliningrad"
 #. js-lingui-explicit-id
 #: shared/publicSiteChrome.ts:154
 #: shared/publicSiteChrome.ts:231
+#: src/features/site/salaryCalculatorData.ts:125
+#: src/features/site/SalaryCalculatorPage.tsx:747
 msgid "Калькулятор зарплаты на руки"
 msgstr "Take-home pay calculator"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorData.ts:10
+msgid "Калькулятор зарплаты на руки и НДФЛ 2026 | OpenQareer"
+msgstr "Take-home pay calculator 2026 | OpenQareer"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorData.ts:9
+msgid "Калькулятор зарплаты на руки после вычета налогов"
+msgstr "Take-home pay calculator after tax"
 
 #. js-lingui-explicit-id
 #: server/domain/footprintText.ts:143
@@ -11418,6 +11798,11 @@ msgstr "What role do you want?"
 #: shared/timezoneUtils.ts:80
 msgid "Киев"
 msgstr "Kyiv"
+
+#. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:56
+msgid "Кипр"
+msgstr "Cyprus"
 
 #. js-lingui-explicit-id
 #: server/domain/systemDesignSchema.ts:67
@@ -11949,6 +12334,11 @@ msgid "критический"
 msgstr "critical"
 
 #. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorHome.ts:169
+msgid "Кроме налога на доходы удерживается National Insurance: 8 % с дохода от £12 570 до £50 270 в год и 2 % сверх этого."
+msgstr "Besides income tax, National Insurance is withheld: 8% on income from £12,570 to £50,270 a year and 2% above that."
+
+#. js-lingui-explicit-id
 #: src/features/b640/companies/card/CompanyPeople.tsx:96
 msgid "круг {circle}"
 msgstr "degree {circle}"
@@ -12053,6 +12443,11 @@ msgstr "Where are you starting?"
 #: src/features/b640/apply/ManualSendStep.tsx:141
 msgid "Куда отправить"
 msgstr "Where to send"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorData.ts:65
+msgid "Куда переехать работать"
+msgstr "Where to move for work"
 
 #. js-lingui-explicit-id
 #: src/features/b640/career/RelocationPlacesDialog.tsx:159
@@ -12179,6 +12574,11 @@ msgid "личные и групповые чаты, доставка в реал
 msgstr "direct and group chats, real-time delivery and history"
 
 #. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:383
+msgid "Личные расходы и остаток"
+msgstr "Personal expenses and what’s left"
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/filterModel.ts:28
 #: src/features/b640/vacancies/list/FilterPanes.tsx:211
 msgid "локации"
@@ -12240,6 +12640,11 @@ msgid "Люди не загрузились."
 msgstr "People did not load."
 
 #. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:229
+msgid "Май"
+msgstr "May"
+
+#. js-lingui-explicit-id
 #: src/features/b640/career/ProfessionScreen.tsx:59
 msgid "Мало вакансий для разбора"
 msgstr "Too few jobs to analyze"
@@ -12293,6 +12698,11 @@ msgstr "too few requirements"
 #: src/features/b640/vacancies/list/ownNoScore.ts:37
 msgid "Мало требований для расчёта"
 msgstr "Too few requirements for a score"
+
+#. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:227
+msgid "Март"
+msgstr "March"
 
 #. js-lingui-explicit-id
 #: server/routes/candidateResumeVersionRoutes.ts:779
@@ -12444,6 +12854,7 @@ msgstr "Location: {location}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/MonthField.tsx:44
+#: src/features/site/salaryCalculatorTables.tsx:66
 msgid "Месяц"
 msgstr "Month"
 
@@ -12505,6 +12916,11 @@ msgstr "Millions of persistent connections"
 #: src/features/site/MatchDialog.tsx:89
 msgid "Минимум 8 символов"
 msgstr "At least 8 characters"
+
+#. js-lingui-explicit-id
+#: shared/taxData/waveOneTaxData.ts:97
+msgid "Министерство финансов Черногории: наибольшая годовая база пенсионного взноса 75 453 € (за 2025 год, за 2026 год ещё не опубликована)"
+msgstr "Ministry of Finance of Montenegro: maximum annual pension contribution base €75,453 (for 2025; not yet published for 2026)"
 
 #. js-lingui-explicit-id
 #: shared/timezoneUtils.ts:74
@@ -12693,6 +13109,8 @@ msgstr "after tax"
 
 #. js-lingui-explicit-id
 #: src/features/b640/career/RelocationRow.tsx:64
+#: src/features/site/salaryCalculatorTables.tsx:70
+#: src/features/site/salaryCalculatorTables.tsx:102
 msgid "На руки"
 msgstr "Take-home pay"
 
@@ -12700,6 +13118,27 @@ msgstr "Take-home pay"
 #: src/features/b640/career/RelocationRow.tsx:79
 msgid "на руки {net}"
 msgstr "take-home {net}"
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:123
+#: src/features/site/SalaryCalculatorPage.tsx:466
+msgid "На руки в месяц"
+msgstr "Take-home per month"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorTables.tsx:118
+msgid "На руки в месяц, в среднем"
+msgstr "Take-home per month, average"
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:123
+msgid "На руки в месяц, в среднем за год"
+msgstr "Take-home per month, yearly average"
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:108
+msgid "На руки за год"
+msgstr "Take-home per year"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/model/platform.ts:83
@@ -12863,6 +13302,11 @@ msgid "Нагрузка запросов без давления на основ
 msgstr "Query load without pressure on the main database"
 
 #. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:469
+msgid "Нагрузка: {rate}"
+msgstr "Tax burden: {rate}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/career/relocationTaxNames.ts:13
 msgid "Надбавка по уходу для бездетных"
 msgstr "Care insurance surcharge for childless employees"
@@ -12875,6 +13319,11 @@ msgstr "Care insurance surcharge for childless employees"
 #: src/features/b640/kit/Composer.tsx:74
 msgid "Надиктовать"
 msgstr "Dictate"
+
+#. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:154
+msgid "Наёмный работник: SGK, страхование от безработицы и гербовый сбор."
+msgstr "Employee: SGK, unemployment insurance and stamp duty."
 
 #. js-lingui-explicit-id
 #: src/features/b640/hints/hintSteps.ts:120
@@ -13086,6 +13535,11 @@ msgid "Найти компанию"
 msgstr "Find a company"
 
 #. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:130
+msgid "Найти подходящие вакансии"
+msgstr "Find matching jobs"
+
+#. js-lingui-explicit-id
 #: src/features/b640/companies/card/CompanyPeople.tsx:149
 msgid "Найти рекрутера"
 msgstr "Find a recruiter"
@@ -13144,13 +13598,64 @@ msgstr "Tax, %"
 
 #. js-lingui-explicit-id
 #: src/features/b640/career/RelocationRow.tsx:49
+#: src/features/site/salaryCalculatorTables.tsx:89
 msgid "Налоги и взносы"
 msgstr "Taxes and contributions"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorTables.tsx:92
+msgid "Налоги и взносы в месяц, в среднем"
+msgstr "Taxes and contributions per month, average"
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:96
+msgid "Налоги и взносы за год"
+msgstr "Taxes and contributions per year"
 
 #. js-lingui-explicit-id
 #: server/domain/adaptationText.ts:43
 msgid "Налоговое резидентство: не изменилось ли"
 msgstr "Tax residency: check if it has changed"
+
+#. js-lingui-explicit-id
+#: shared/taxData/waveOneTaxData.ts:45
+msgid "Налоговый кодекс Армении, ст. 150: ставка подоходного налога"
+msgstr "Tax Code of Armenia, art. 150: income tax rate"
+
+#. js-lingui-explicit-id
+#: shared/taxData/waveOneTaxData.ts:77
+msgid "Налоговый кодекс Беларуси (Особенная часть), ст. 209 и 214: вычет и ставки подоходного налога"
+msgstr "Tax Code of Belarus (Special Part), art. 209 and 214: deduction and income tax rates"
+
+#. js-lingui-explicit-id
+#: shared/taxData/index.ts:218
+msgid "Налоговый кодекс Грузии, статья 81: ставка подоходного налога"
+msgstr "Tax Code of Georgia, article 81: income tax rate"
+
+#. js-lingui-explicit-id
+#: shared/taxData/waveOneTaxData.ts:30
+msgid "Налоговый кодекс РК, ст. 363, 402, 403: ставки ИПН и вычеты"
+msgstr "Tax Code of Kazakhstan, art. 363, 402, 403: income tax rates and deductions"
+
+#. js-lingui-explicit-id
+#: shared/taxData/waveOneTaxData.ts:72
+msgid "Налоговый кодекс Узбекистана, ст. 381 и 385: ставка 12% и пенсионный взнос из налога"
+msgstr "Tax Code of Uzbekistan, art. 381 and 385: 12% rate and pension contribution out of the tax"
+
+#. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:35
+msgid "Налоговый резидент РФ, без вычетов."
+msgstr "Russian tax resident, no deductions."
+
+#. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:141
+msgid "Налоговый резидент: ОПВ, ОСМС и базовый вычет 30 МРП в месяц."
+msgstr "Tax resident: pension and health contributions and the basic deduction of 30 monthly calculation indices."
+
+#. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:170
+msgid "Налоговый резидент: ставка 12 %, пенсионный взнос включён в налог."
+msgstr "Tax resident: 12% rate, pension contribution included in the tax."
 
 #. js-lingui-explicit-id
 #: server/domain/footprintText.ts:165
@@ -13810,6 +14315,22 @@ msgid "Нашли {total, plural, one {# упоминание} few {# упоми
 msgstr "Found {total, plural, one {# mention} other {# mentions}}"
 
 #. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorTables.tsx:69
+#: src/features/site/salaryCalculatorTables.tsx:89
+msgid "НДФЛ"
+msgstr "Income tax"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorTables.tsx:91
+msgid "НДФЛ в месяц, в среднем"
+msgstr "Income tax per month, average"
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:96
+msgid "НДФЛ за год"
+msgstr "Income tax per year"
+
+#. js-lingui-explicit-id
 #: src/features/b640/platforms/linkedin/useLinkedinPlan.ts:36
 msgid "не больше {count, plural, =1 {# поста} other {# постов}} в неделю"
 msgstr "no more than {count, plural, one {# post} other {# posts}} a week"
@@ -13854,6 +14375,11 @@ msgstr "Not selected"
 #: server/domain/interviewSimulator.ts:93
 msgid "Не выделены ваши действия."
 msgstr "Your own actions don’t stand out."
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:114
+msgid "не выросла"
+msgstr "not reached"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/experienceForm.ts:127
@@ -16100,6 +16626,11 @@ msgid "Новых уведомлений нет"
 msgstr "No new notifications"
 
 #. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:235
+msgid "Ноябрь"
+msgstr "November"
+
+#. js-lingui-explicit-id
 #: shared/manualApply.ts:45
 msgid "Нужен аккаунт на {host}"
 msgstr "You need an account on {host}"
@@ -16373,6 +16904,11 @@ msgid "О чём пост"
 msgstr "What the post is about"
 
 #. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:82
+msgid "ОАЭ"
+msgstr "UAE"
+
+#. js-lingui-explicit-id
 #: src/features/b640/offers/model/offerModel.ts:286
 msgid "Оба выше вашей планки"
 msgstr "Both are above your minimum"
@@ -16551,7 +17087,7 @@ msgid "общих знакомых нет"
 msgstr "no mutual connections"
 
 #. js-lingui-explicit-id
-#: server/routes/coachRoutes.ts:519
+#: server/routes/coachRoutes.ts:521
 msgid "Объект не найден."
 msgstr "Item not found."
 
@@ -16834,6 +17370,11 @@ msgid "Окончание раньше начала"
 msgstr "The end date is before the start date"
 
 #. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:234
+msgid "Октябрь"
+msgstr "October"
+
+#. js-lingui-explicit-id
 #: server/domain/resumeEditReply.ts:10
 msgid "Она встанет в резюме после «Применить»."
 msgstr "It will go into your resume after you tap “Apply”."
@@ -16993,6 +17534,11 @@ msgid "Основной API продукта"
 msgstr "The product’s main API"
 
 #. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:307
+msgid "Основные {count}"
+msgstr "Main {count}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/responses/AutoApplyNotice.tsx:133
 msgid "autoApply.keepRunning"
 msgstr "Keep going"
@@ -17114,6 +17660,11 @@ msgstr "This stops posting on LinkedIn."
 #: server/domain/systemDesignTaskSpecs.ts:157
 msgid "Остаток при заказе без продажи лишнего"
 msgstr "Stock checks at order time without overselling"
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:386
+msgid "Остаток:"
+msgstr "Left:"
 
 #. js-lingui-explicit-id
 #: src/features/b640/account/CheckoutScreen.tsx:228
@@ -18069,7 +18620,7 @@ msgid "Откройте новую вакансию"
 msgstr "Open a new job"
 
 #. js-lingui-explicit-id
-#: server/routes/coachRoutes.ts:569
+#: server/routes/coachRoutes.ts:571
 msgid "Откройте обсуждение из карьерного дневника."
 msgstr "Open the discussion from your career journal."
 
@@ -18492,6 +19043,11 @@ msgstr "Where {now} comes from"
 #: src/features/b640/offers/OffersScreen.tsx:123
 msgid "Откуда берутся офферы"
 msgstr "Where offers come from"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorHome.ts:197
+msgid "Откуда берутся расходы на жильё и жизнь?"
+msgstr "Where do housing and living costs come from?"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/SourcesScreen.tsx:288
@@ -19213,6 +19769,11 @@ msgid "Официальнее"
 msgstr "More formal"
 
 #. js-lingui-explicit-id
+#: shared/taxData/index.ts:196
+msgid "Официальный портал ОАЭ: подоходный налог с физических лиц не взимается"
+msgstr "UAE official portal: no personal income tax is levied"
+
+#. js-lingui-explicit-id
 #: src/features/b640/adaptation/responseCompanies.ts:59
 #: src/features/b640/responses/model/responseRow.ts:410
 #: src/features/b640/responses/model/responseRow.ts:412
@@ -19298,6 +19859,11 @@ msgstr "What we look at in your answer:"
 #: src/features/b640/career/SkillQuestion.tsx:29
 msgid "Оценим ответ по трём пунктам:"
 msgstr "We look at three things in your answer:"
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:713
+msgid "Оцените пути переезда"
+msgstr "Estimate your relocation paths"
 
 #. js-lingui-explicit-id
 #: server/domain/adaptationText.ts:66
@@ -19570,7 +20136,7 @@ msgstr "Send up to 100 of your rejected applications."
 
 #. js-lingui-explicit-id
 #: server/billing/billingRoutes.ts:341
-#: server/routes/coachRoutes.ts:503
+#: server/routes/coachRoutes.ts:505
 msgid "Передайте корректный Idempotency-Key."
 msgstr "Provide a valid Idempotency-Key."
 
@@ -20310,6 +20876,11 @@ msgid "По контактам в сети"
 msgstr "By contacts in your network"
 
 #. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:538
+msgid "По месяцам"
+msgstr "By month"
+
+#. js-lingui-explicit-id
 #: server/candidate/draftFacts.ts:68
 msgid "по настоящее время"
 msgstr "present"
@@ -20662,6 +21233,11 @@ msgstr "Sum up the week"
 #: server/domain/careerDiaryCheckpoints.ts:122
 msgid "Подвожу итоги первого месяца: {facts}."
 msgstr "Here is where I am after my first month: {facts}."
+
+#. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:196
+msgid "Подгорица, надбавка к налогу 15 %, предел пенсионного взноса за 2025 г."
+msgstr "Podgorica, 15% tax surcharge, 2025 pension contribution cap"
 
 #. js-lingui-explicit-id
 #: server/orchestration/candidateActions.ts:91
@@ -21799,6 +22375,11 @@ msgid "Пора оставить комментарий"
 msgstr "Time to leave a comment"
 
 #. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorHome.ts:110
+msgid "Пороги для Англии, Уэльса и Северной Ирландии. С дохода выше £100 000 необлагаемый минимум уменьшается."
+msgstr "Thresholds for England, Wales and Northern Ireland. Above £100,000 the tax-free allowance is reduced."
+
+#. js-lingui-explicit-id
 #: src/features/legal/capabilityConsents.ts:89
 msgid "Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне."
 msgstr "I authorize OpenQareer, at my command, to send an application to the employer I choose and to confirm on my behalf consent to the processing of my data for the review of that application on hh, LinkedIn and the employer’s site; the text is saved and available to me."
@@ -22057,6 +22638,11 @@ msgid "Почему в архиве"
 msgstr "Why it’s archived"
 
 #. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorHome.ts:147
+msgid "Почему в Германии на руки меньше, чем «минус налог»?"
+msgstr "Why is take-home pay in Germany less than “salary minus tax”?"
+
+#. js-lingui-explicit-id
 #: src/features/interview/interviewPrepEngine.ts:312
 #: src/features/interview/interviewPrepEngine.ts:325
 msgid "Почему вам интересна позиция «{title}» в {company}?"
@@ -22072,6 +22658,11 @@ msgstr "Why you’re changing careers"
 #: src/features/b640/today/wide/StatusCards.tsx:75
 msgid "Почему мы так думаем"
 msgstr "Why we think so"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorHome.ts:168
+msgid "Почему на руки меньше, чем «минус налог»?"
+msgstr "Why is take-home pay less than “salary minus tax”?"
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/SkipFromSend.tsx:69
@@ -22432,6 +23023,11 @@ msgstr "previous photo"
 #: server/domain/adaptationText.ts:73
 msgid "Презентовать стратегию и OKR на следующий год руководству компании."
 msgstr "Present next year’s strategy and OKRs to company leadership."
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorTables.tsx:125
+msgid "При зарплате выше 200 000 ₽ в месяц доход за год превышает 2,4 млн ₽, и с превышения берут 15 %. Источник ставок: ФНС России."
+msgstr "With a salary above ₽200,000 a month, yearly income exceeds ₽2.4 million and the excess is taxed at 15%. Source of the rates: Federal Tax Service of Russia."
 
 #. js-lingui-explicit-id
 #: src/features/b640/career/GrowthScreen.tsx:105
@@ -23917,6 +24513,7 @@ msgstr "You’ve used this period’s match scores. They renew at the start of t
 
 #. js-lingui-explicit-id
 #: src/features/b640/career/relocationCostsModel.ts:36
+#: src/features/site/SalaryCalculatorPage.tsx:391
 msgid "Прочее"
 msgstr "Other"
 
@@ -24026,6 +24623,11 @@ msgstr "An item is empty or too long, or all items were removed. Fix it and acce
 #: src/features/b640/career/skillCheckModel.ts:49
 msgid "Пункты не раскрыты"
 msgstr "No points covered"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorData.ts:66
+msgid "Пути переезда, которые открыты вам, с требованиями и зарплатой после налогов."
+msgstr "Relocation paths open to you, with requirements and take-home pay."
 
 #. js-lingui-explicit-id
 #: src/features/b640/shell/Crumbs.tsx:20
@@ -24682,6 +25284,31 @@ msgstr "Doesn’t match your resume"
 #: shared/footprintRisk.ts:123
 msgid "Расхождения с резюме"
 msgstr "Doesn’t match your resume"
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:364
+msgid "Расчёт для найма."
+msgstr "Calculation for employees."
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:696
+msgid "Расчёт зарплаты на руки в {count, plural, one {# стране} other {# странах}} по ставкам 2026 года."
+msgstr "Take-home pay calculation for {count, plural, one {# country} other {# countries}} at 2026 rates."
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:691
+msgid "Расчёт зарплаты на руки в {count, plural, one {# стране} other {# странах}}. НДФЛ России по месяцам и ещё {rest, plural, one {# страна} few {# страны} many {# стран} other {# страны}} по ставкам 2026 года. Выбираете страну для работы?"
+msgstr "Take-home pay calculation for {count, plural, one {# country} other {# countries}}. Russian income tax by month and {rest, plural, one {# more country} other {# more countries}} at 2026 rates. Choosing a country to work in?"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorData.ts:17
+msgid "Расчёт зарплаты на руки после вычета налогов в {count, plural, one {# стране} other {# странах}} по ставкам 2026 года. Личный бюджет расходов и сравнение двух стран."
+msgstr "Take-home pay after tax for {count, plural, one {# country} other {# countries}} at 2026 rates. Personal expense budget and a comparison of two countries."
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorData.ts:13
+msgid "Расчёт зарплаты на руки после вычета налогов. НДФЛ 2026 по месяцам и ещё {count, plural, one {# страна} few {# страны} many {# стран} other {# страны}}. Личный бюджет расходов и сравнение двух стран."
+msgstr "Take-home pay after tax. Russian income tax 2026 by month and {count, plural, one {# more country} other {# more countries}}. Personal expense budget and a comparison of two countries."
 
 #. js-lingui-explicit-id
 #: server/routes/relocationScenarioRoutes.ts:54
@@ -25545,6 +26172,11 @@ msgid "Роль поиска не выбрана"
 msgstr "No target role selected"
 
 #. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:28
+msgid "Россия"
+msgstr "Russia"
+
+#. js-lingui-explicit-id
 #: server/domain/candidateStatus.ts:76
 msgid "Рост в роли в «Карьере»"
 msgstr "Growth in your role, in Career"
@@ -25627,6 +26259,16 @@ msgstr "Market for the role: {range}"
 #: src/features/b640/platforms/linkedin/RhythmPopover.tsx:97
 msgid "linkedin.rhythm.from"
 msgstr "from"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorHome.ts:181
+msgid "С {amount} дохода в год."
+msgstr "From {amount} of income a year."
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorHome.ts:160
+msgid "С {amount} налогооблагаемого дохода в год. Он меньше зарплаты до налогов."
+msgstr "From {amount} of taxable income a year. It is lower than gross salary."
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/model/reviewChecks.ts:86
@@ -25712,6 +26354,16 @@ msgstr "What are the main technical problems or constraints in your service arch
 #: src/features/b640/platforms/linkedin/RhythmPopover.tsx:103
 msgid "С какого времени"
 msgstr "From what time"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorHome.ts:180
+msgid "С какой суммы ставка 40 %?"
+msgstr "From what amount is the rate 40%?"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorHome.ts:159
+msgid "С какой суммы ставка 42 %?"
+msgstr "From what amount is the rate 42%?"
 
 #. js-lingui-explicit-id
 #: src/features/b640/adaptation/PeopleDialogs.tsx:152
@@ -25941,6 +26593,7 @@ msgstr "Checked against the requirements of {vacancies}."
 #: src/features/b640/shell/panels.tsx:59
 #: src/features/b640/vacancies/list/OwnRows.tsx:192
 #: src/features/b640/vacancies/list/WideRowCells.tsx:162
+#: src/features/site/salaryCalculatorTables.tsx:51
 msgid "Свернуть"
 msgstr "Close"
 
@@ -26008,6 +26661,11 @@ msgstr "Add a role"
 #: src/features/b640/platforms/linkedin/StrategyView.tsx:252
 msgid "Своя тема"
 msgstr "Your own topic"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorHome.ts:90
+msgid "свыше {amount}"
+msgstr "over {amount}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/platforms/contacts/ContactsScreen.tsx:33
@@ -26195,9 +26853,19 @@ msgid "секретный ключ API (sk-*)"
 msgstr "secret API key (sk-*)"
 
 #. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:233
+msgid "Сентябрь"
+msgstr "September"
+
+#. js-lingui-explicit-id
 #: src/features/b640/offers/OfferFields.tsx:215
 msgid "Серая премия, частые переработки, обязательный офис"
 msgstr "Unofficial bonus, frequent overtime, mandatory office days"
+
+#. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:69
+msgid "Сербия"
+msgstr "Serbia"
 
 #. js-lingui-explicit-id
 #: src/features/connections/linkedinProtectedRoute.ts:27
@@ -26407,6 +27075,11 @@ msgid "склад и оплата получают события асинхро
 msgstr "warehouse and payment receive events asynchronously; responses are faster, but reconciliation is needed"
 
 #. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorHome.ts:134
+msgid "Сколько будет на руки со {amount}?"
+msgstr "How much is left of {amount}?"
+
+#. js-lingui-explicit-id
 #: server/vacancies/catalogListingFaq.ts:57
 msgid "Сколько вакансий {role} сейчас в {place}?"
 msgstr "How many {role} jobs are in {place} now?"
@@ -26543,6 +27216,11 @@ msgstr "Copy letter"
 #: src/features/b640/vacancies/list/RowMenu.tsx:182
 msgid "Скопировать ссылку"
 msgstr "Copy link"
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:148
+msgid "Скопировать ссылку на расчёт"
+msgstr "Copy link to this calculation"
 
 #. js-lingui-explicit-id
 #: src/features/b640/interview/RecordConsentLead.tsx:59
@@ -26840,6 +27518,16 @@ msgid "слов в минуту"
 msgstr "words per minute"
 
 #. js-lingui-explicit-id
+#: shared/taxData/waveOneTaxData.ts:87
+msgid "Службени лист Черногории 160/2025: ставки налога на доход с 1 января 2026 года"
+msgstr "Official Gazette of Montenegro 160/2025: income tax rates from 1 January 2026"
+
+#. js-lingui-explicit-id
+#: shared/taxData/waveOneTaxData.ts:91
+msgid "Службени лист Черногории 94/2024: пенсионный взнос работника 10%"
+msgstr "Official Gazette of Montenegro 94/2024: 10% employee pension contribution"
+
+#. js-lingui-explicit-id
 #: server/domain/footprintRisk.ts:142
 msgid "Служебные данные файла"
 msgstr "Hidden file data"
@@ -26948,6 +27636,7 @@ msgstr "Change plan"
 #: src/features/b640/today/wide/DayCards.tsx:39
 #: src/features/b640/vacancies/card/desktop/DesktopCard.tsx:141
 #: src/features/b640/vacancies/card/desktop/parts.tsx:70
+#: src/features/site/SalaryCalculatorPage.tsx:129
 msgid "Смотреть вакансии"
 msgstr "View jobs"
 
@@ -27462,7 +28151,7 @@ msgid "Создать резюме под вакансию"
 msgstr "Create a resume for this job"
 
 #. js-lingui-explicit-id
-#: server/routes/coachRoutes.ts:565
+#: server/routes/coachRoutes.ts:567
 msgid "Сократите вопрос до 7000 символов."
 msgstr "Shorten your question to 7000 characters."
 
@@ -27745,6 +28434,11 @@ msgid "Сохранить разбор"
 msgstr "Save review"
 
 #. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:408
+msgid "Сохранить страну для подбора вакансий"
+msgstr "Save the country for job matching"
+
+#. js-lingui-explicit-id
 #: src/features/b640/platforms/linkedin/StrategyView.tsx:319
 msgid "Сохранить стратегию"
 msgstr "Save strategy"
@@ -27796,9 +28490,19 @@ msgid "Социальное страхование (SGK)"
 msgstr "Social insurance (SGK)"
 
 #. js-lingui-explicit-id
+#: shared/taxData/waveOneTaxData.ts:34
+msgid "Социальный кодекс РК, ст. 249: ставка и предел обязательных пенсионных взносов"
+msgstr "Social Code of Kazakhstan, art. 249: mandatory pension contribution rate and cap"
+
+#. js-lingui-explicit-id
 #: src/features/b640/footprint/wide/SideCards.tsx:48
 msgid "Соцсети"
 msgstr "Social networks"
+
+#. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:63
+msgid "Соцстрахование вычтено из базы, GeSY не вычитается, без индивидуальных вычетов."
+msgstr "Social insurance is deducted from the base; GeSY is not; no individual deductions."
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/ReviewScreen.tsx:127
@@ -27916,6 +28620,11 @@ msgstr "Expect a question about “{text}”."
 #: src/features/b640/platforms/linkedin/rhythmModel.ts:26
 msgid "Ср"
 msgstr "Wed"
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:439
+msgid "Сравнение и источники ставок"
+msgstr "Comparison and rate sources"
 
 #. js-lingui-explicit-id
 #: server/domain/candidateStatus.ts:58
@@ -28094,6 +28803,7 @@ msgstr "This link is no longer valid. Request a new one."
 #: src/features/b640/vacancies/card/desktop/MoreMenu.tsx:82
 #: src/features/b640/vacancies/list/HiddenMenu.tsx:45
 #: src/features/b640/vacancies/list/RowMenu.tsx:182
+#: src/features/site/SalaryCalculatorPage.tsx:148
 msgid "Ссылка скопирована"
 msgstr "Link copied"
 
@@ -28112,6 +28822,31 @@ msgstr "The link has expired"
 #: shared/publicSiteChrome.ts:170
 msgid "Ссылки для скачивания"
 msgstr "Download links"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorTables.tsx:68
+msgid "Ставка"
+msgstr "Rate"
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:113
+msgid "Ставка 15 % с месяца"
+msgstr "15% rate from month"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorHome.ts:101
+msgid "Ставка применяется к годовому налогооблагаемому доходу после вычетов, а не к зарплате до налогов."
+msgstr "The rate applies to yearly taxable income after deductions, not to gross salary."
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorHome.ts:109
+msgid "Ставки налога на доходы в Великобритании 2026–27"
+msgstr "Income tax rates in the United Kingdom 2026–27"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorHome.ts:100
+msgid "Ставки налога на доходы в Германии 2026"
+msgstr "Income tax rates in Germany 2026"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/ResponsesScreen.tsx:179
@@ -28251,6 +28986,7 @@ msgstr "Blocked companies"
 
 #. js-lingui-explicit-id
 #: src/features/b640/career/ConditionsWhere.tsx:246
+#: src/features/site/SalaryCalculatorPage.tsx:298
 msgid "Страна"
 msgstr "Country"
 
@@ -28320,6 +29056,11 @@ msgid "Страхование по уходу"
 msgstr "Long-term care insurance"
 
 #. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:391
+msgid "Страховка"
+msgstr "Insurance"
+
+#. js-lingui-explicit-id
 #: server/domain/systemDesignTaskSpecs.ts:104
 msgid "строгая согласованность журнала важнее скорости; уведомления клиенту идут асинхронно"
 msgstr "strict log consistency matters more than speed; customer notifications go out asynchronously"
@@ -28366,9 +29107,24 @@ msgid "Сумма"
 msgstr "Amount"
 
 #. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:86
+msgid "Сумма на руки"
+msgstr "Take-home amount"
+
+#. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:337
+msgid "Сумма на руки в месяц"
+msgstr "Take-home amount per month"
+
+#. js-lingui-explicit-id
 #: src/features/b640/career/RelocationCostEdit.tsx:117
 msgid "Сумма не сохранилась. Попробуйте ещё раз."
 msgstr "The amount was not saved. Try again."
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorHome.ts:198
+msgid "Суммы аренды, страховки и прочих расходов вы задаёте сами. Расчёт подходит для зарплаты по найму, не для самозанятых."
+msgstr "You enter rent, insurance and other expenses yourself. The calculation is for employee salaries, not for the self-employed."
 
 #. js-lingui-explicit-id
 #: server/candidate/candidateActionExecutor.ts:93
@@ -28478,9 +29234,19 @@ msgid "считаем…"
 msgstr "calculating…"
 
 #. js-lingui-explicit-id
+#: src/features/site/SalaryCalculatorPage.tsx:331
+msgid "Считать от"
+msgstr "Calculate from"
+
+#. js-lingui-explicit-id
 #: server/vacancies/vacancyCatalogFilters.ts:109
 msgid "Та же роль в других местах"
 msgstr "Same role elsewhere"
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorData.ts:61
+msgid "Таблица от 2 000 до 10 000 € в месяц и порог Blue Card."
+msgstr "A table from €2,000 to €10,000 a month and the Blue Card threshold."
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/ReviewScreen.tsx:205
@@ -28622,6 +29388,7 @@ msgstr "Pricing"
 #: src/features/b640/vacancies/card/desktop/Quota.tsx:38
 #: src/features/b640/vacancies/card/quotaModel.ts:25
 #: src/features/site/AuthSiteFrame.tsx:83
+#: src/features/site/salaryCalculatorData.ts:41
 msgid "Тарифы"
 msgstr "Plans"
 
@@ -28894,6 +29661,16 @@ msgid "Только компании из подборки"
 msgstr "Only companies in your job matches"
 
 #. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorHome.ts:175
+msgid "Только необлагаемый минимум £12 570; с дохода выше £100 000 он уменьшается. Личные льготы не считаются."
+msgstr "Only the personal allowance of £12,570; above £100,000 of income it is reduced. Individual reliefs are not counted."
+
+#. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorHome.ts:154
+msgid "Только стандартные суммы I налогового класса. Личные вычеты не считаются: с ними на руки может быть больше."
+msgstr "Only the standard flat allowances of tax class I. Individual deductions are not counted: with them take-home pay can be higher."
+
+#. js-lingui-explicit-id
 #: src/features/b640/profile/CurrentIncome.tsx:75
 #: src/features/b640/profile/DesktopIncome.tsx:50
 #: src/features/b640/profile/experienceForm.ts:116
@@ -29091,6 +29868,11 @@ msgstr "TrudVsem"
 #: server/domain/adaptationText.ts:38
 msgid "Трудовой договор и испытательный срок"
 msgstr "Employment contract and probation"
+
+#. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:147
+msgid "Турция"
+msgstr "Turkey"
 
 #. js-lingui-explicit-id
 #: shared/landingStats.ts:267
@@ -29593,6 +30375,11 @@ msgid "Уже работаю, хочу расти"
 msgstr "I have a job and want to grow"
 
 #. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:160
+msgid "Узбекистан"
+msgstr "Uzbekistan"
+
+#. js-lingui-explicit-id
 #: src/features/site/MatchDialog.tsx:178
 msgid "Узнайте свой процент"
 msgstr "See your match"
@@ -30007,6 +30794,12 @@ msgid "Учётные данные и сессионные параметры х
 msgstr "Credentials and session data are stored encrypted and are never shared with third parties."
 
 #. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorHome.ts:153
+#: src/features/site/salaryCalculatorHome.ts:174
+msgid "Учитываются ли вычеты?"
+msgstr "Are deductions taken into account?"
+
+#. js-lingui-explicit-id
 #: src/features/b640/diary/KpiSourceDelete.tsx:9
 msgid "файл"
 msgstr "file"
@@ -30122,6 +30915,11 @@ msgid "Факты профиля изменились. Письмо подгот
 msgstr "The facts in your profile have changed. We rewrote the letter. Check it and approve it."
 
 #. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:226
+msgid "Февраль"
+msgstr "February"
+
+#. js-lingui-explicit-id
 #: src/features/b640/diary/EntriesScreen.tsx:41
 msgid "Фильтр по типу записи"
 msgstr "Filter by entry type"
@@ -30171,6 +30969,11 @@ msgstr "Contact filters"
 #: src/features/b640/vacancies/list/FiltersBar.tsx:48
 msgid "Фильтры: {kind}"
 msgstr "Filters: {kind}"
+
+#. js-lingui-explicit-id
+#: shared/taxData/index.ts:256
+msgid "ФНС России: ставки НДФЛ по основной налоговой базе в 2026 году"
+msgstr "Federal Tax Service of Russia: income tax rates for the main tax base in 2026"
 
 #. js-lingui-explicit-id
 #: src/features/legal/capabilityConsents.ts:64
@@ -30336,6 +31139,7 @@ msgstr "Habr Career"
 
 #. js-lingui-explicit-id
 #: server/vacancies/catalogListingHtml.ts:87
+#: src/features/site/ToolCrumbs.tsx:37
 msgid "Хлебные крошки"
 msgstr "Breadcrumbs"
 
@@ -30861,6 +31665,11 @@ msgid "Черновики LinkedIn доступны на тарифе Max."
 msgstr "LinkedIn drafts are available on the Max plan."
 
 #. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:189
+msgid "Черногория"
+msgstr "Montenegro"
+
+#. js-lingui-explicit-id
 #: server/routes/starStoryRoutes.ts:215
 msgid "Числа в результате должны совпадать с выбранным подтверждённым фактом."
 msgstr "The numbers in the result must match the confirmed fact you chose."
@@ -30998,6 +31807,11 @@ msgid "Что видно"
 msgstr "What’s visible"
 
 #. js-lingui-explicit-id
+#: src/features/site/salaryCalculatorData.ts:42
+msgid "Что входит бесплатно и что добавляют платные тарифы."
+msgstr "What is free and what the paid plans add."
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/StartScreen.tsx:73
 msgid "Что вы ищете"
 msgstr "What you’re looking for"
@@ -31017,6 +31831,7 @@ msgstr "What to find out in the first weeks, and from whom"
 #: src/features/b640/footprint/FindingCards.tsx:101
 #: src/features/b640/responses/ResponseDetail.tsx:378
 #: src/features/b640/responses/ResponsesTable.tsx:19
+#: src/features/site/SalaryCalculatorPage.tsx:627
 msgid "Что дальше"
 msgstr "What’s next"
 
@@ -31342,6 +32157,11 @@ msgstr "a gateway for persistent connections, a message service, a delivery queu
 #: server/domain/systemDesignTaskSpecs.ts:75
 msgid "шлюз с авторизацией, сервис бизнес-логики, база данных и кэш для частых чтений"
 msgstr "a gateway with authorization, a business logic service, a database and a cache for frequent reads"
+
+#. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:76
+msgid "Штатный работник, без годового налога на высокий доход."
+msgstr "Full-time employee, without the annual high-income tax."
 
 #. js-lingui-explicit-id
 #: src/features/b640/interview/model/practiceModel.ts:19
@@ -31678,6 +32498,11 @@ msgstr "The languages weren’t saved."
 #: src/features/b640/profile/RoleLanguagesButton.tsx:9
 msgid "Языки не сохранились. Повторите."
 msgstr "The languages weren’t saved. Try again."
+
+#. js-lingui-explicit-id
+#: shared/salaryCalculator.ts:225
+msgid "Январь"
+msgstr "January"
 
 #. js-lingui-explicit-id
 #: shared/deviceLabelText.ts:8

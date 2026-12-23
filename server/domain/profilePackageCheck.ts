@@ -23,6 +23,8 @@ export interface PackageCheck {
   readonly incomplete: boolean;
   /** Результаты есть, а навыков почти нет: модель ответила небрежно. */
   readonly thin: boolean;
+  /** Рассказ длинный, а правок единицы: модель закончила сама, не дочитав, и отбрасывать было нечего. */
+  readonly sparse: boolean;
 }
 
 const LINE_MIN = 8;
@@ -43,6 +45,10 @@ const FIRST_PERSON_VERB =
 const REFUSED_FOR_RETRY = 2;
 const RESULTS_WITH_SKILLS = 3;
 const SKILLS_EXPECTED = 4;
+/** Полные пакеты длинного рассказа дают строку на 40–65 знаков, оборванный дал одну на 400 (замер 23.12). */
+const LONG_STORY_CHARS = 500;
+const CHARS_PER_LINE = 80;
+const LINES_ENOUGH = 20;
 
 type Gender = 'f' | 'm';
 
@@ -171,6 +177,7 @@ class PackageChecker {
     return {
       incomplete,
       thin: noSkills,
+      sparse: this.sparse(),
       content: {
         lines: this.lines.slice(0, PROFILE_PACKAGE_MAX_LINES),
         droppedFactIds,
@@ -178,6 +185,13 @@ class PackageChecker {
       },
       problems: this.problems,
     };
+  }
+
+  private sparse(): boolean {
+    const told = this.request.sentences.reduce((sum, { text }) => sum + text.length, 0);
+    if (told < LONG_STORY_CHARS) return false;
+    const added = this.lines.filter(({ kind }) => kind !== 'remove').length;
+    return added < Math.min(LINES_ENOUGH, told / CHARS_PER_LINE);
   }
 
   /** Спорный срок в профиль не идёт: консультант спрашивает о нём одним вопросом. */

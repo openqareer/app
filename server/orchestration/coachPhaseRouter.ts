@@ -1,5 +1,5 @@
 import type { CoachPhase } from '../domain/coach';
-import { expectsAnswer, isPastedVacancy } from '../domain/profilePackageTrigger';
+import { isPastedVacancy } from '../domain/profilePackageTrigger';
 
 const PHASE_SIGNALS: ReadonlyArray<{
   phase: CoachPhase;
@@ -17,8 +17,7 @@ const PHASE_SIGNALS: ReadonlyArray<{
   },
   {
     phase: 'market',
-    pattern:
-      /(?:рынок|ваканси|работодател|компани|зарплат|market|vacanc|salary)/iu,
+    pattern: /(?:рынок|ваканси|работодател|компани|зарплат|market|vacanc|salary)/iu,
   },
   {
     phase: 'role',
@@ -27,15 +26,14 @@ const PHASE_SIGNALS: ReadonlyArray<{
   },
   {
     phase: 'evidence',
-    pattern:
-      /(?:доказательств|результат работы|достижени|метрик|evidence|achievement)/iu,
+    pattern: /(?:доказательств|результат работы|достижени|метрик|evidence|achievement)/iu,
   },
 ];
 
-/** Просьба о письме без слова «отклик»: «напиши письмо для этой вакансии». */
+/** Прямая просьба об отклике или письме, какой бы длины ни был текст рядом. */
 const LETTER_REQUEST =
-  /(?:напиши|составь|подготовь|сделай|перепиши|сократи|write|draft|prepare|shorten)\p{L}*(?:\s+[\p{L}-]+){0,3}\s+(?:письм|(?:a |the )?letter)/iu;
-/** Рассказ о себе без просьбы: слово «отклик» в нём — о самой работе, а не о письме. */
+  /(?<!\p{L})(?:напиши|составь|подготовь|сделай|перепиши|сократи|помоги|write|draft|prepare|shorten)(?:те)?(?:\s+[\p{L}-]+){0,3}\s+(?:письм|отклик|letter|application)/iu;
+/** Длинный рассказ о себе: слово «отклик» в нём — о самой работе, а не просьба о письме. */
 const STORY_CHARS = 400;
 
 const matches = (phase: CoachPhase, content: string): boolean =>
@@ -47,8 +45,7 @@ export function selectCoachPhase(input: {
 }): CoachPhase {
   const { content } = input;
   if (isPastedVacancy(content) || LETTER_REQUEST.test(content)) return 'targeting';
-  if (content.length >= STORY_CHARS && matches('resume', content) && !expectsAnswer(content))
-    return 'resume';
+  if (content.length >= STORY_CHARS && matches('resume', content)) return 'resume';
   return (
     PHASE_SIGNALS.find(({ pattern }) => pattern.test(input.content))?.phase ??
     input.previousPhase ??

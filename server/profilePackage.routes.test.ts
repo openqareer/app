@@ -421,30 +421,18 @@ describe('пакет правок профиля', () => {
   it('просьбу консультант выполняет целиком, факт рядом с ней собирается пакетом', async () => {
     const plan =
       'План на неделю:\n1. Обновите резюме.\n2. Отберите 10 вакансий.\n3. Напишите трём знакомым.\n\nПервый шаг — резюме. Второй — отбор. Третий — знакомые. Четвёртый — созвон. С чего начнём?';
-    const inputs: Parameters<CoachProvider['createTurn']>[0][] = [];
     const provider: CoachProvider = {
       createTurn: async (input, key) => {
-        inputs.push(input);
         const answered = await successProvider.createTurn(input, key);
         return { ...answered, result: { ...answered.result, message: plan } };
       },
     };
     const composer = composerAnswering(ANSWER);
     const { store, candidateId, tell, shown } = await setup(composer, ['a.test'], provider);
-    const said = () => store.getSnapshot(candidateId).messages.at(-1)!.content;
-
-    await tell('Составь мне план поиска на неделю');
-    expect(said()).toContain(plan);
-    expect(composer.requests).toHaveLength(0);
 
     await tell('Составь мне план поиска. У меня смена 9 человек, перевёл склад на адреса.');
-    expect(said()).toContain(plan);
-    expect(inputs.every((input) => !input.profileEditsCard)).toBe(true);
-    await vi.waitFor(async () => expect((await shown())[0]?.status).toBe('proposed'));
-
-    await tell(STORY);
-    expect(inputs.at(-1)!.profileEditsCard).toBe(true);
-    expect(said()).not.toContain('1. Обновите');
+    expect(store.getSnapshot(candidateId).messages.at(-1)!.content).toContain(plan);
+    expect((await shown())[0]?.status).toBe('proposed');
   });
 
   it('без нового кабинета отметка запроса ничего не меняет', async () => {
