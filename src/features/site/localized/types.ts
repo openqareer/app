@@ -68,11 +68,14 @@ export interface SiteContent {
     readonly howHeading: string;
     readonly howLead: string;
     readonly steps: readonly Card[];
-    /** Блок инструментов: пока переведён один — банк вопросов для интервью. */
+    /** Блок инструментов: карточка видна, когда её страница на языке открыта (`homeTools`). */
     readonly tools: {
       readonly kicker: string;
       readonly heading: string;
+      readonly calculator: Card;
+      readonly resume: Card;
       readonly interviews: Card;
+      readonly relocation: Card;
     };
     readonly tariffsHeading: string;
     readonly tariffsLink: string;

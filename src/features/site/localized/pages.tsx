@@ -3,9 +3,11 @@
  * поэтому стили не дублируются; тексты целиком из `SiteContent`.
  */
 import React from 'react';
-import { ArrowRight, ChatCircle } from '@phosphor-icons/react';
+import { ArrowRight } from '@phosphor-icons/react';
 import { authHrefFor } from '../../../../shared/authLanguagePath';
 import { localizedPath } from '../../../../shared/siteLanguages';
+import { TOOL_ICONS } from '../homeToolIcons';
+import { homeTools } from './homeTools';
 import { formatTariffPrice, TARIFF_PRICES } from '../../../../shared/tariffPrices';
 import type { TranslatedLanguageCode } from '../../../../shared/guides/localized';
 import { TARIFF_NAMES, type TariffTierId } from '../../tariffs/tariffsData';
@@ -109,6 +111,8 @@ function HomeHow({ content }: PageProps) {
 
 function HomeTools({ code, content }: PageProps) {
   const { tools } = content.home;
+  const cards = homeTools(code, content);
+  if (cards.length === 0) return null;
   return (
     <section className="scr" id="tools" aria-labelledby="tools-heading">
       <div className="wrap">
@@ -119,16 +123,21 @@ function HomeTools({ code, content }: PageProps) {
           </div>
         </div>
         <div className="tools">
-          <a className="tool" href={localizedPath('/tools/interview-questions', code)}>
-            <span className="ib">
-              <ChatCircle size={22} aria-hidden="true" />
-            </span>
-            <h3>
-              {tools.interviews.title}
-              <ArrowRight className="ic" aria-hidden="true" />
-            </h3>
-            <p>{tools.interviews.text}</p>
-          </a>
+          {cards.map((card) => {
+            const Icon = TOOL_ICONS[card.icon];
+            return (
+              <a className="tool" href={card.href} key={card.href}>
+                <span className="ib">
+                  <Icon size={22} aria-hidden="true" />
+                </span>
+                <h3>
+                  {card.title}
+                  <ArrowRight className="ic" aria-hidden="true" />
+                </h3>
+                <p>{card.text}</p>
+              </a>
+            );
+          })}
         </div>
       </div>
     </section>

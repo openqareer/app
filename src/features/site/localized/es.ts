@@ -73,9 +73,21 @@ export const ES_CONTENT: SiteContent = {
     tools: {
       kicker: 'Herramientas',
       heading: 'Pruébalo sin registrarte',
+      calculator: {
+        title: 'Calculadora de salario neto',
+        text: 'Lo que queda tras los impuestos de 2026, por país.',
+      },
+      resume: {
+        title: 'Creador de currículum',
+        text: 'Paso a paso, con ejemplos. Descárgalo en PDF o DOCX.',
+      },
       interviews: {
         title: 'Preguntas de entrevista',
         text: 'Por profesión, con el análisis de una buena respuesta.',
+      },
+      relocation: {
+        title: 'A qué país mudarte',
+        text: 'Vías abiertas con tu pasaporte y profesión.',
       },
     },
     tariffsHeading: 'Cuánto trabajo quieres delegar',

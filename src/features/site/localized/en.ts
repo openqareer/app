@@ -67,9 +67,21 @@ export const EN_CONTENT: SiteContent = {
     tools: {
       kicker: 'Tools',
       heading: 'Try it without signing up',
+      calculator: {
+        title: 'Take-home pay calculator',
+        text: 'What is left after 2026 taxes, country by country.',
+      },
+      resume: {
+        title: 'Resume builder',
+        text: 'Step by step, with examples. Download as PDF or DOCX.',
+      },
       interviews: {
         title: 'Interview questions',
         text: 'By profession, with a breakdown of a strong answer.',
+      },
+      relocation: {
+        title: 'Which country to move to',
+        text: 'Routes open with your passport and profession.',
       },
     },
     tariffsHeading: 'How much of the work to hand over',

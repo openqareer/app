@@ -73,9 +73,21 @@ export const PT_CONTENT: SiteContent = {
     tools: {
       kicker: 'Ferramentas',
       heading: 'Experimente sem cadastro',
+      calculator: {
+        title: 'Calculadora de salário líquido',
+        text: 'Quanto sobra depois dos impostos de 2026, por país.',
+      },
+      resume: {
+        title: 'Criador de currículo',
+        text: 'Passo a passo, com exemplos. Baixe em PDF ou DOCX.',
+      },
       interviews: {
         title: 'Perguntas de entrevista',
         text: 'Por profissão, com a análise de uma boa resposta.',
+      },
+      relocation: {
+        title: 'Para qual país se mudar',
+        text: 'Caminhos abertos com seu passaporte e profissão.',
       },
     },
     tariffsHeading: 'Quanto do trabalho você quer delegar',

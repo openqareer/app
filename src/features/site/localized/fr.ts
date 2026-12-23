@@ -73,9 +73,21 @@ export const FR_CONTENT: SiteContent = {
     tools: {
       kicker: 'Outils',
       heading: 'Essayez sans inscription',
+      calculator: {
+        title: 'Calculateur de salaire net',
+        text: 'Ce qui reste après les impôts 2026, par pays.',
+      },
+      resume: {
+        title: 'Créateur de CV',
+        text: 'Étape par étape, avec des exemples. Téléchargez en PDF ou DOCX.',
+      },
       interviews: {
         title: 'Questions d’entretien',
         text: 'Par métier, avec l’analyse d’une bonne réponse.',
+      },
+      relocation: {
+        title: 'Dans quel pays s’installer',
+        text: 'Les voies ouvertes avec votre passeport et métier.',
       },
     },
     tariffsHeading: 'Quelle part du travail déléguer',

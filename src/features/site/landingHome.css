@@ -466,6 +466,10 @@ html:has(.hm) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--s4);
 }
+/* Четыре карточки (главная языка): две пары, а не три и одна. */
+.hm .tools:has(> .tool:nth-child(4):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .hm .tool {
   display: grid;
   align-content: start;

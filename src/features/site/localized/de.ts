@@ -73,9 +73,21 @@ export const DE_CONTENT: SiteContent = {
     tools: {
       kicker: 'Werkzeuge',
       heading: 'Ohne Anmeldung ausprobieren',
+      calculator: {
+        title: 'Brutto-Netto-Rechner',
+        text: 'Was nach den Steuern 2026 bleibt, je Land.',
+      },
+      resume: {
+        title: 'Lebenslauf-Editor',
+        text: 'Schritt für Schritt, mit Beispielen. Download als PDF oder DOCX.',
+      },
       interviews: {
         title: 'Fragen im Vorstellungsgespräch',
         text: 'Nach Beruf, mit Erklärung einer starken Antwort.',
+      },
+      relocation: {
+        title: 'In welches Land umziehen',
+        text: 'Welche Wege Ihr Pass und Beruf öffnen.',
       },
     },
     tariffsHeading: 'Wie viel Arbeit Sie abgeben',
