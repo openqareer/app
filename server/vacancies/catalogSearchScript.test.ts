@@ -19,12 +19,13 @@ const INDEX = {
   roles: [
     ['product-manager', 'Product Manager', 40, 'paris'],
     ['analista-fiscal', 'Analista fiscal', 17, 'sao-paulo'],
+    ['analista-contable', 'Analista contable', 9, 'sao-paulo'],
   ],
 };
 
 const VARIANTS = [
-  { name: 'русская страница', language: 'ru', script: 7, base: '/vacancies' },
-  { name: 'другой язык', language: 'fr', script: 6, base: '/fr/vacancies' },
+  { name: 'русская страница', language: 'ru', script: 8, base: '/vacancies' },
+  { name: 'другой язык', language: 'fr', script: 9, base: '/fr/vacancies' },
 ] as const;
 
 type Variant = (typeof VARIANTS)[number];
@@ -112,34 +113,47 @@ describe.each(VARIANTS)('поиск каталога: $name', (variant) => {
     expect(page.assign).toHaveBeenCalledWith(`${variant.base}?title=camarero`);
   });
 
-  it.each(['click', 'enter'] as const)(
-    'похожие должности («analista», %s): остаёмся в форме с открытыми подсказками',
-    async (send) => {
-      const page = await mount(variant);
-      page.type('city', 'São Paulo');
-      page.type('role', 'analista');
+  describe.each(['click', 'enter'] as const)('неполное название, первое нажатие (%s)', (send) => {
+    const press = async (role: string, city?: string, network: Network = {}) => {
+      const page = await mount(variant, {}, network);
+      if (city) page.type('city', city);
+      page.type('role', role);
       if (send === 'click') {
         page.input('role').blur();
         page.click();
       } else page.enter('role');
       await page.settle();
-      expect(page.assign).not.toHaveBeenCalled();
-      expect(document.activeElement).toBe(page.input('role'));
-      expect(page.input('role').getAttribute('aria-invalid')).toBe('true');
-      expect(page.options('role').join()).toContain('Analista fiscal');
-      page.type('role', 'analista f');
-      expect(page.input('role').hasAttribute('aria-invalid')).toBe(false);
-    },
-  );
+      return page.assign;
+    };
 
-  it('повторное «Найти» с тем же текстом ищет его по названиям, а не держит в форме', async () => {
-    const page = await mount(variant);
-    page.type('role', 'analista');
-    page.click();
-    await page.settle();
-    page.click();
-    await page.settle();
-    expect(page.assign).toHaveBeenCalledWith(`${variant.base}?title=analista`);
+    it('подходит одна профессия: её страница в выбранном городе', async () => {
+      expect(await press('analista fis', 'Paris')).toHaveBeenCalledWith(
+        at('/paris/analista-fiscal'),
+      );
+    });
+
+    it('подходит одна, город не выбран: её самый большой список', async () => {
+      expect(await press('product man')).toHaveBeenCalledWith(at('/paris/product-manager'));
+    });
+
+    it('подходит одна, но в городе такого списка нет: поиск по названию в нём', async () => {
+      const assign = await press('analista fis', 'Paris', {
+        moved: [at('/paris/analista-fiscal')],
+      });
+      expect(assign).toHaveBeenCalledWith(at('/paris?title=analista%20fis'));
+    });
+
+    it('подходят несколько: текст ищется в названиях, город сохранён', async () => {
+      expect(await press('analista', 'São Paulo')).toHaveBeenCalledWith(
+        at('/sao-paulo?title=analista'),
+      );
+    });
+
+    it('ничего не подходит: поиск по названию', async () => {
+      expect(await press('водител', 'Paris')).toHaveBeenCalledWith(
+        at(`/paris?title=${encodeURIComponent('водител')}`),
+      );
+    });
   });
 
   it('должность из подсказок открывает свой список', async () => {
@@ -248,12 +262,14 @@ describe('русский каталог: латинские слова из ад
     expect(page.assign).toHaveBeenCalledWith(`/vacancies/moscow/${slug}`);
   });
 
-  it('начало латинского названия при отправке — подсказки, а не поиск по словам', async () => {
+  it.each([
+    ['product man', 'product-manager'],
+    ['бэкенд', 'backend-engineer'],
+  ])('часть названия «%s» с одной подходящей профессией открывает её', async (typed, slug) => {
     const page = await mountRussian();
-    page.type('role', 'product man');
+    page.type('role', typed);
     page.click();
     await page.settle();
-    expect(page.assign).not.toHaveBeenCalled();
-    expect(page.options('role')).toEqual([expect.stringContaining('Менеджер продукта')]);
+    expect(page.assign).toHaveBeenCalledWith(`/vacancies/moscow/${slug}`);
   });
 });
