@@ -96,6 +96,7 @@ describe('vacancy keywords without a model (B567)', () => {
     expect(keywords.join(' ')).toEqual(expect.stringContaining(expected[0]));
     for (const word of expected) expect(keywords.join(' ')).toContain(word);
     for (const noise of keywords) {
+      expect(noise).not.toMatch(/^\p{Ll}+ /u);
       expect(noise).not.toMatch(
         /^(Gesch|Exp|Erfahrung|Kenntnisse|Anforderungen|Profil|Experiencia|Conocimientos|Requisitos|Experiência|Conhecimento|Expérience|Maîtrise)$/u,
       );

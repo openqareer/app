@@ -27,16 +27,16 @@ const CYRILLIC_ABBREVIATION =
 const PRODUCT_WITH_DIGIT =
   /(?<![\p{L}\d])\d[A-Za-zА-ЯЁа-яё]{0,3}[:-][A-Za-zА-ЯЁа-яё][\wА-ЯЁа-яё.]*/gu;
 
-function withoutForeignStops(term: string): string {
-  return term
-    .split(' ')
-    .filter((word) => !isForeignStopWord(word))
-    .join(' ');
+/** Служебные слова языков и строчное слово перед термином («nach HGB», «e SAP») — проза. */
+function withoutProse(term: string): string {
+  const words = term.split(' ').filter((word) => !isForeignStopWord(word));
+  const opensWithProse = words.length > 1 && /^\p{Ll}+$/u.test(words[0]);
+  return (opensWithProse ? words.slice(1) : words).join(' ');
 }
 
 function latinTerms(line: string): string[] {
   return [...line.matchAll(LATIN_TERM)]
-    .map((match) => withoutForeignStops(match[0].replace(/[.\-/]+$/u, '')))
+    .map((match) => withoutProse(match[0].replace(/[.\-/]+$/u, '')))
     .filter((term) => {
       const words = term.toLowerCase().split(' ');
       if (words.every((word) => ENGLISH_STOP.has(word))) return false;
