@@ -644,7 +644,7 @@ export function pageModuleHints(manifest: Manifest | undefined, names: readonly 
       (file) => `<link rel="preload" as="style" crossorigin href="${path(file, 'css')}">`,
     ),
   ];
-  // Inert until oq-entry-loader-3.js clones it after the first frame, so the
+  // Inert until oq-entry-loader-4.js clones it after the first frame, so the
   // preloads never share the line with the first paint's styles and fonts.
   return `<!--oq-page-hints--><template id="oq-page-hints">${links.join('')}</template><!--/oq-page-hints-->`;
 }
