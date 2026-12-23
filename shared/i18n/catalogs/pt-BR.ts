@@ -5815,7 +5815,7 @@
 "Какие вопросы задают на собеседовании {genitive} и как отвечать. {open} из {total} вопросов с разбором ответа открыты.":[["genitive"],": o que perguntam na entrevista e como responder. ",["open"]," de ",["total"]," perguntas com análise da resposta estão abertas."],\
 "Какие вопросы задают на собеседовании и как на них отвечать. Вопросы сверены с требованиями реальных вакансий. У каждого показано, что им проверяют и как звучит сильный ответ, а в конце есть тест на 5 вопросов. Выберите профессию, и вопросы откроются сразу, без регистрации.":["O que perguntam em entrevistas e como responder. As perguntas são conferidas com os requisitos de vagas reais. Cada uma mostra o que é avaliado e como soa uma boa resposta, e no fim há um teste de 5 perguntas. Escolha uma profissão e as perguntas abrem na hora, sem cadastro."],\
 "Какие вопросы задают на собеседовании по вашей профессии и как на них отвечать. Разбор сильного ответа, тест без регистрации. Темы сверены с вакансиями.":["O que perguntam em entrevistas na sua profissão e como responder. Análise de boas respostas e teste sem cadastro."],\
-"Какие вопросы задают на собеседовании?":["Que perguntas fazem na entrevista?"],\
+"Какие вопросы задают на собеседовании?":["Que perguntas são feitas em uma entrevista?"],\
 "мотивация":["motivação"],\
 "Мотивация":["Motivação"],\
 "Мотивация и деньги":["Motivação e salário"],\

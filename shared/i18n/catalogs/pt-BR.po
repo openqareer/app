@@ -23273,7 +23273,7 @@ msgstr "O que perguntam em entrevistas na sua profissão e como responder. Anál
 
 #. js-lingui-explicit-id
 msgid "Какие вопросы задают на собеседовании?"
-msgstr "Que perguntas fazem na entrevista?"
+msgstr "Que perguntas são feitas em uma entrevista?"
 
 #. js-lingui-explicit-id
 msgid "мотивация"
