@@ -65,7 +65,7 @@ try {
       process.stderr.write(`${picture.name}: ${problems.join(' | ')}\n`);
     }
     const png = toPalettePng(await tab.screenshot({ type: 'png' }));
-    await writeFile(new URL(`${picture.name}-${picture.version ?? OG_VERSION}.png`, OUTPUT), png);
+    await writeFile(new URL(`${picture.name}-${OG_VERSION}.png`, OUTPUT), png);
     files.push({ name: picture.name, png });
   }
   if (sheet) await writeSheet(tab, files, sheet);

@@ -7,14 +7,10 @@
 /** Raise it with every redraw: messengers cache a picture by its address. */
 export const OG_VERSION = 'v3';
 
-/** B874: the home pictures of the other languages were redrawn alone, so only they moved on. */
-export const TRANSLATED_HOME_VERSION = 'v4';
-
 const home = (heading, caption, title, meta, figure, facts) => ({
   heading,
   caption,
   size: 54,
-  version: TRANSLATED_HOME_VERSION,
   card: {
     kind: 'fit',
     title,
