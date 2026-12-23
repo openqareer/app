@@ -110,6 +110,18 @@ describe('production career shell prerender', () => {
     // B535: pool numbers are server tokens, replaced on every request.
     expect(html).toContain('%%OQ_ACTIVE%%');
     expect(html).toContain('Как это работает');
+    // B874: страницы на других языках — те же компоненты с тем же приложением.
+    for (const [file, part] of [
+      ['en/tariffs.html', 'class="pg-tc'],
+      ['de/faq.html', '%%OQ_COUNT_REST%%'],
+      ['es/support.html', 'class="ps-channels"'],
+      ['fr/about.html', 'class="ab"'],
+    ] as const) {
+      const page = readFileSync(join(directory, file), 'utf8');
+      expect(page, file).toContain('data-bootstrap-shell="true">');
+      expect(page, file).toContain(part);
+      expect(page, file).not.toContain('application/ld+json');
+    }
     expect(readFileSync(join(directory, 'faq.html'), 'utf8')).toContain(
       'Какую работу выбрать и как её найти',
     );

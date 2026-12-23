@@ -31,13 +31,7 @@ import { FaqAnswer, PublicFooter, PublicHeader } from './PublicSiteChrome';
 import { LandingFeed } from './LandingFeed';
 import { LandingTiers } from './LandingTiers';
 import { LandingVacancies } from './LandingVacancies';
-import {
-  homeFaq,
-  homeTools,
-  howSteps,
-  type HomeFaqLink,
-  type HomeTool,
-} from './landingHomeContent';
+import { homeFaq, shownTools, howSteps, type HomeFaqLink } from './landingHomeContent';
 import { TOOL_ICONS } from './homeToolIcons';
 import { landingStructuredData } from './publicSiteStructuredData';
 import { landingTitle } from './siteTitles';
@@ -290,47 +284,6 @@ function How({ onNavigate }: { onNavigate: Navigate }) {
       </div>
     </section>
   );
-}
-
-const MIN_TOOL_CARDS = 3;
-
-/** Что на этом языке открыто без регистрации помимо инструментов: добирает ряд до трёх карточек. */
-function readingCards(): readonly HomeTool[] {
-  return [
-    {
-      href: '/blog',
-      icon: 'doc',
-      title: t('Статьи о поиске работы'),
-      text: t('Как составить резюме и почему отклики остаются без ответа.'),
-    },
-    {
-      href: '/faq',
-      icon: 'chat',
-      title: t('Вопросы и ответы'),
-      text: t('Как устроены подбор вакансий, отклики и тарифы.'),
-    },
-    {
-      href: '/tariffs',
-      icon: 'list',
-      title: t('Сравнение тарифов'),
-      text: t('Что входит в бесплатный и платные тарифы.'),
-    },
-  ];
-}
-
-/**
- * B874: инструменты, которые есть на языке страницы. Переведённый инструмент появляется сам;
- * пока их меньше трёх, ряд дополняют статьи, вопросы и тарифы, чтобы не стояла одна карточка.
- */
-function shownTools(): readonly HomeTool[] {
-  const own = (tools: readonly HomeTool[]) =>
-    tools.flatMap((tool) => {
-      const href = pageHref(tool.href);
-      return href ? [{ ...tool, href }] : [];
-    });
-  const tools = own(homeTools());
-  if (tools.length >= MIN_TOOL_CARDS) return tools;
-  return [...tools, ...own(readingCards()).slice(0, MIN_TOOL_CARDS - tools.length)];
 }
 
 function Tools() {

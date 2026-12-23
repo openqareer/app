@@ -56,6 +56,18 @@ export const NOINDEX_PATHS: readonly string[] = ['/login', '/signup'];
 
 export const SOURCE_SITE_LANGUAGE: SiteLanguageCode = 'ru';
 
+/**
+ * B874: эти страницы на других языках рисует само приложение, как на русском; пререндер у них
+ * готов, и без словаря приложение его не перерисовывает.
+ */
+export const APP_RENDERED_PATHS: readonly string[] = [
+  '/',
+  '/tariffs',
+  '/faq',
+  '/support',
+  '/about',
+];
+
 /** B874: главная на всех языках — одна страница, блоки у неё одни. */
 const HOME_BLOCKS: readonly string[] = ['how', 'vacancies', 'tools', 'tariffs', 'faq', 'download'];
 

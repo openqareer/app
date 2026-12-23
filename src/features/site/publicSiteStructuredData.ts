@@ -8,7 +8,7 @@
 import { TARIFF_LEVELS } from '../tariffs/tariffsData';
 import { DESKTOP_DOWNLOAD_PATH } from './DesktopDownload';
 import { LANDING_TITLE } from './siteTitles';
-import { FAQ_TOPICS } from './faqPageContent';
+import { faqTopics } from './faqPageContent';
 import {
   LANDING_DESCRIPTION,
   ORG_ID,
@@ -135,7 +135,7 @@ export function faqStructuredData(): Node {
         isPartOf: { '@id': WEBSITE_ID },
         publisher: { '@id': ORG_ID },
         dateModified: PUBLIC_COPY_UPDATED_AT,
-        mainEntity: FAQ_TOPICS.flatMap((topic) => topic.items.map(question)),
+        mainEntity: faqTopics().flatMap((topic) => topic.items.map(question)),
       },
       breadcrumb('Вопросы и ответы', '/faq'),
     ],

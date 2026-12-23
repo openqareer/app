@@ -3,22 +3,26 @@ import { Check } from '@phosphor-icons/react';
 import { DocCrumbs, PublicDocShell, type DocPageProps } from './PublicDocShell';
 import { TariffComparison } from './TariffComparison';
 import {
-  PAYMENT_FAQ,
-  PLAN_CARDS,
-  REPLY_MODES,
-  TARIFFS_TITLE,
+  paymentFaq,
+  planCards,
+  replyModes,
+  tariffsTitle,
   type PlanCard,
 } from './tariffsPageContent';
+import { t } from '../../../shared/i18n/t';
+import { pageHref } from './pageHref';
 import { tariffsStructuredData } from './publicSiteStructuredData';
 
-const PROMOTED = PLAN_CARDS.findIndex((card) => card.recommended);
+/** Pro стоит третьим: его карточка выделена и на телефоне открыта первой. */
+const PROMOTED = 2;
 
 function Plan({ card }: Readonly<{ card: PlanCard }>) {
+  const hint = card.hint ? pageHref(card.hint.href) : null;
   return (
     <div className={`pg-tc${card.recommended ? ' is-hl' : ''}`}>
       <span className="pg-nm">
         {card.name}
-        {card.recommended ? <span className="pg-chip is-blue">Рекомендуем</span> : null}
+        {card.recommended ? <span className="pg-chip is-blue">{t('Рекомендуем')}</span> : null}
       </span>
       <span className="pg-who">{card.who}</span>
       <span className="pg-pr">{card.price}</span>
@@ -32,12 +36,15 @@ function Plan({ card }: Readonly<{ card: PlanCard }>) {
           </li>
         ))}
       </ul>
-      {card.hint ? (
-        <a className="pg-link pg-tr" href={card.hint.href}>
-          {card.hint.text}
+      {hint ? (
+        <a className="pg-link pg-tr" href={hint}>
+          {card.hint?.text}
         </a>
       ) : null}
-      <a className={`pg-btn${card.recommended ? ' is-primary' : ''}`} href={card.cta.href}>
+      <a
+        className={`pg-btn${card.recommended ? ' is-primary' : ''}`}
+        href={pageHref(card.cta.href) ?? card.cta.href}
+      >
         {card.cta.label}
       </a>
     </div>
@@ -46,6 +53,7 @@ function Plan({ card }: Readonly<{ card: PlanCard }>) {
 
 /** Cards swipe sideways on a phone, Pro first, with one dot per card. */
 function PlanRow() {
+  const cards = planCards();
   const row = React.useRef<HTMLDivElement>(null);
   const [active, setActive] = React.useState(PROMOTED);
   React.useEffect(() => {
@@ -79,14 +87,14 @@ function PlanRow() {
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard scroll of the card row
         tabIndex={0}
         role="group"
-        aria-label="Тарифы, листаются вбок"
+        aria-label={t('Тарифы, листаются вбок')}
       >
-        {PLAN_CARDS.map((card) => (
+        {cards.map((card) => (
           <Plan key={card.id} card={card} />
         ))}
       </div>
       <div className="pg-dots" aria-hidden="true">
-        {PLAN_CARDS.map((card, index) => (
+        {cards.map((card, index) => (
           <span key={card.id} className={index === active ? 'is-on' : undefined} />
         ))}
       </div>
@@ -101,9 +109,9 @@ function ReplyModes() {
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard scroll of the card row
       tabIndex={0}
       role="group"
-      aria-label="Шаги, листаются вбок"
+      aria-label={t('Шаги, листаются вбок')}
     >
-      {REPLY_MODES.map((mode) => (
+      {replyModes().map((mode) => (
         <div key={mode.title} className={`pg-mode${mode.accent ? ' is-accent' : ''}`}>
           <span className={`pg-chip${mode.accent ? ' is-blue' : ''}`}>{mode.badge}</span>
           <h3>{mode.title}</h3>
@@ -114,22 +122,28 @@ function ReplyModes() {
   );
 }
 
+function More({ link }: Readonly<{ link?: { readonly text: string; readonly href: string } }>) {
+  const href = link ? pageHref(link.href) : null;
+  if (!link || !href) return null;
+  return (
+    <>
+      {' '}
+      <a href={href}>{link.text}</a>.
+    </>
+  );
+}
+
 function PaymentFaq() {
   return (
     <div className="pg-faq">
-      {PAYMENT_FAQ.map((column) => (
+      {paymentFaq().map((column) => (
         <div key={column[0]?.q}>
           {column.map((item) => (
             <details key={item.q} className="pg-q" open={item.open}>
               <summary>{item.q}</summary>
               <div className="pg-a">
                 {item.a}
-                {item.more ? (
-                  <>
-                    {' '}
-                    <a href={item.more.href}>{item.more.text}</a>.
-                  </>
-                ) : null}
+                <More link={item.more} />
               </div>
             </details>
           ))}
@@ -143,11 +157,12 @@ function TariffsHero() {
   return (
     <section className="pg-hero is-short">
       <div className="ps-wrap">
-        <span className="pg-eyebrow">Тарифы</span>
-        <h1>От выбора роли до оффера: тарифы OpenQareer</h1>
+        <span className="pg-eyebrow">{t({ id: 'site.pricing', message: 'Тарифы' })}</span>
+        <h1>{t('От выбора роли до оффера: тарифы OpenQareer')}</h1>
         <p className="pg-lead">
-          Начните бесплатно: должности под ваш опыт, вакансии и 2 отклика в месяц с резюме и
-          письмом. Нужно больше откликов, ролей и тренировок? Выберите платный тариф.
+          {t(
+            'Начните бесплатно: должности под ваш опыт, вакансии и 2 отклика в месяц с резюме и письмом. Нужно больше откликов, ролей и тренировок? Выберите платный тариф.',
+          )}
         </p>
       </div>
     </section>
@@ -160,12 +175,13 @@ function ReplyModesSection() {
       <div className="ps-wrap">
         <div className="pg-sh">
           <div>
-            <span className="pg-label">Как работают отклики</span>
-            <h2>Отклик в одно нажатие</h2>
+            <span className="pg-label">{t('Как работают отклики')}</span>
+            <h2>{t('Отклик в одно нажатие')}</h2>
           </div>
           <p>
-            ИИ собирает отклик, вы нажимаете один раз, приложение отправляет. Без вашего нажатия
-            ничего не уйдёт.
+            {t(
+              'ИИ собирает отклик, вы нажимаете один раз, приложение отправляет. Без вашего нажатия ничего не уйдёт.',
+            )}
           </p>
         </div>
         <ReplyModes />
@@ -180,13 +196,44 @@ function PaymentSection() {
       <div className="ps-wrap">
         <div className="pg-sh">
           <div>
-            <span className="pg-label">Вопросы</span>
-            <h2>Об оплате</h2>
+            <span className="pg-label">{t({ id: 'site.faq', message: 'Вопросы' })}</span>
+            <h2>{t('Об оплате')}</h2>
           </div>
         </div>
         <PaymentFaq />
       </div>
     </section>
+  );
+}
+
+function freeTools(): readonly { readonly href: string; readonly text: string }[] {
+  return [
+    { href: '/tools/salary-calculator', text: t('калькулятор зарплаты на руки') },
+    { href: '/tools/interview-questions', text: t('вопросы на собеседовании') },
+    { href: '/tools/relocation', text: t('оценка переезда') },
+  ].flatMap((tool) => {
+    const href = pageHref(tool.href);
+    return href ? [{ ...tool, href }] : [];
+  });
+}
+
+/** Инструменты без регистрации, которые есть на языке страницы; нет ни одного — нет и абзаца. */
+function FreeTools() {
+  const tools = freeTools();
+  if (tools.length === 0) return null;
+  return (
+    <p className="pg-small pg-free-tools">
+      {t('Без регистрации уже доступны:')}{' '}
+      {tools.map((tool, index) => (
+        <React.Fragment key={tool.href}>
+          {index > 0 ? ', ' : null}
+          <a className="pg-link" href={tool.href}>
+            {tool.text}
+          </a>
+        </React.Fragment>
+      ))}
+      .
+    </p>
   );
 }
 
@@ -196,30 +243,16 @@ export function TariffsPage({ onNavigate, signedIn, isAdmin }: DocPageProps) {
       onNavigate={onNavigate}
       signedIn={signedIn}
       isAdmin={isAdmin}
-      title={TARIFFS_TITLE}
+      title={tariffsTitle()}
       current="tariffs"
       structuredData={tariffsStructuredData()}
     >
-      <DocCrumbs current="Тарифы" onNavigate={onNavigate} />
+      <DocCrumbs current={t({ id: 'site.pricing', message: 'Тарифы' })} onNavigate={onNavigate} />
       <TariffsHero />
       <section className="pg-sec is-first">
         <div className="ps-wrap">
           <PlanRow />
-          <p className="pg-small pg-free-tools">
-            Без регистрации уже доступны:{' '}
-            <a className="pg-link" href="/tools/salary-calculator">
-              калькулятор зарплаты на руки
-            </a>
-            ,{' '}
-            <a className="pg-link" href="/tools/interview-questions">
-              вопросы на собеседовании
-            </a>
-            ,{' '}
-            <a className="pg-link" href="/tools/relocation">
-              оценка переезда
-            </a>
-            .
-          </p>
+          <FreeTools />
         </div>
       </section>
       <ReplyModesSection />

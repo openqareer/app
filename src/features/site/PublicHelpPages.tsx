@@ -2,12 +2,26 @@ import React from 'react';
 import { SiteLink } from './SiteLink';
 import { preloadAuthPages } from './authPagesLoader';
 import { PublicFooter, PublicHeader } from './PublicSiteChrome';
+import { rich } from '../i18n/rich';
 import { SUPPORT_EMAIL, TELEGRAM_BOT_URL, TELEGRAM_COMMUNITY_URL } from './publicSiteContent';
 import { supportStructuredData } from './publicSiteStructuredData';
+import { PageLink, StructuredData } from './PublicDocShell';
+import { isAbroad, pageHref } from './pageHref';
+import { t } from '../../../shared/i18n/t';
 
-export const SUPPORT_TITLE = 'Поддержка OpenQareer: почта, Telegram-бот и сообщество';
-export const SUPPORT_DESCRIPTION =
-  'Поддержка OpenQareer: support@openqareer.com, Telegram-бот @openqareer_bot. Отвечаем в течение рабочего дня на вопросы о резюме, вакансиях и тарифах.';
+export function supportTitle(): string {
+  return t('Поддержка OpenQareer: почта, Telegram-бот и сообщество');
+}
+
+export function supportDescription(): string {
+  return isAbroad()
+    ? t(
+        'Поддержка OpenQareer: support@openqareer.com. Отвечаем в течение рабочего дня на вопросы о резюме, вакансиях и тарифах.',
+      )
+    : t(
+        'Поддержка OpenQareer: support@openqareer.com, Telegram-бот @openqareer_bot. Отвечаем в течение рабочего дня на вопросы о резюме, вакансиях и тарифах.',
+      );
+}
 
 interface HelpPageProps {
   readonly onNavigate: (path: string) => void;
@@ -35,16 +49,9 @@ function HelpShell({
   return (
     <div className="ps">
       <a className="ps-skip" href="#main">
-        К содержимому
+        {t('К содержимому')}
       </a>
-      {Object.keys(structuredData).length > 0 ? (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(structuredData).replace(/</gu, '\\u003c'),
-          }}
-        />
-      ) : null}
+      <StructuredData data={structuredData} />
       <PublicHeader
         onNavigate={onNavigate}
         onLanding={false}
@@ -62,12 +69,44 @@ function HelpShell({
 
 function Crumbs({ current, onNavigate }: { current: string; onNavigate: (p: string) => void }) {
   return (
-    <nav className="ps-crumbs" aria-label="Навигационная цепочка">
-      <SiteLink to="/" onNavigate={onNavigate}>
+    <nav className="ps-crumbs" aria-label={t('Навигационная цепочка')}>
+      <PageLink to="/" onNavigate={onNavigate}>
         OpenQareer
-      </SiteLink>{' '}
+      </PageLink>{' '}
       / <span aria-current="page">{current}</span>
     </nav>
+  );
+}
+
+/** Telegram есть там же, где его называет подвал: только на русском. */
+function TelegramChannels() {
+  const bot = pageHref(TELEGRAM_BOT_URL);
+  const community = pageHref(TELEGRAM_COMMUNITY_URL);
+  return (
+    <>
+      {bot ? (
+        <div className="ps-channel">
+          <h3>{t('Telegram-бот')}</h3>
+          <p>
+            {t(
+              'Уведомления об откликах и интервью приходят в Telegram. Вопросы поддержки пишите на почту.',
+            )}
+          </p>
+          <a className="ps-btn" href={bot} rel="noopener">
+            {t('Открыть @openqareer_bot')}
+          </a>
+        </div>
+      ) : null}
+      {community ? (
+        <div className="ps-channel">
+          <h3>{t('Сообщество')}</h3>
+          <p>{t('Группа пользователей OpenQareer: новости продукта, идеи и обсуждения.')}</p>
+          <a className="ps-btn" href={community} rel="noopener">
+            {t('Вступить в группу')}
+          </a>
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -76,85 +115,111 @@ function SupportChannels() {
     <>
       <div className="ps-channels">
         <div className="ps-channel">
-          <h3>Почта</h3>
+          <h3>{t('Почта')}</h3>
           <p>
-            Для вопросов по оплате, данным и аккаунту. Возврат денег тоже по письму. Пишите с
-            адреса, на который зарегистрирован аккаунт.
+            {t(
+              'Для вопросов по оплате, данным и аккаунту. Возврат денег тоже по письму. Пишите с адреса, на который зарегистрирован аккаунт.',
+            )}
           </p>
           <a className="ps-btn is-primary" href={`mailto:${SUPPORT_EMAIL}`}>
             {SUPPORT_EMAIL}
           </a>
         </div>
-        <div className="ps-channel">
-          <h3>Telegram-бот</h3>
-          <p>
-            Уведомления об откликах и интервью приходят в Telegram. Вопросы поддержки пишите на
-            почту.
-          </p>
-          <a className="ps-btn" href={TELEGRAM_BOT_URL} rel="noopener">
-            Открыть @openqareer_bot
-          </a>
-        </div>
-        <div className="ps-channel">
-          <h3>Сообщество</h3>
-          <p>Группа пользователей OpenQareer: новости продукта, идеи и обсуждения.</p>
-          <a className="ps-btn" href={TELEGRAM_COMMUNITY_URL} rel="noopener">
-            Вступить в группу
-          </a>
-        </div>
+        <TelegramChannels />
       </div>
     </>
   );
 }
 
 function LegalDocumentLinks() {
+  const href = (path: string) => pageHref(path) ?? path;
   return (
     <div className="ps-req">
-      <b>Документы</b>
+      <b>{t({ id: 'site.legal', message: 'Документы' })}</b>
       <span>
-        <a href="/legal/terms">Оферта</a>, <a href="/legal/consent">согласие</a>,{' '}
-        <a href="/legal/privacy">персональные данные</a>.
+        <a href={href('/legal/terms')}>{t('Оферта')}</a>,{' '}
+        <a href={href('/legal/consent')}>{t('согласие')}</a>,{' '}
+        <a href={href('/legal/privacy')}>{t('персональные данные')}</a>.
       </span>
     </div>
   );
 }
 
-function SupportExtras({ onNavigate }: { onNavigate: (p: string) => void }) {
+function quickLinks(): readonly { readonly href: string; readonly text: string }[] {
+  return [
+    { href: '/faq', text: t('Все вопросы и ответы') },
+    { href: '/faq#cancel', text: t('Как отменить подписку') },
+    { href: '/faq#delete-data', text: t('Как выгрузить или удалить данные') },
+    { href: '/faq#mac-install', text: t('Как установить приложение на Mac') },
+    { href: '/faq#ats', text: t('Как проверить резюме на ATS') },
+    { href: '/faq#remote', text: t('Как найти удалённую работу') },
+  ].flatMap((link) => {
+    const href = pageHref(link.href);
+    return href ? [{ ...link, href }] : [];
+  });
+}
+
+function SupportChecklists() {
   return (
     <>
       <div className="ps-checklist">
-        <h2>Чтобы ответ пришёл быстрее</h2>
+        <h2>{t('Чтобы ответ пришёл быстрее')}</h2>
         <ol>
-          <li>Укажите email аккаунта.</li>
-          <li>Опишите, что делали и что произошло, по шагам.</li>
-          <li>Приложите снимок экрана, если что-то выглядит не так.</li>
-          <li>Не присылайте пароли и данные банковских карт: поддержка их не запрашивает.</li>
+          <li>{t('Укажите email аккаунта.')}</li>
+          <li>{t('Опишите, что делали и что произошло, по шагам.')}</li>
+          <li>{t('Приложите снимок экрана, если что-то выглядит не так.')}</li>
+          <li>
+            {t('Не присылайте пароли и данные банковских карт: поддержка их не запрашивает.')}
+          </li>
         </ol>
       </div>
       <div className="ps-checklist">
-        <h2>Частые вопросы</h2>
+        <h2>{t('Частые вопросы')}</h2>
         <ul className="ps-qlinks">
-          {QUICK_LINKS.map((link) => (
+          {quickLinks().map((link) => (
             <li key={link.href}>
               <a href={link.href}>{link.text}</a>
             </li>
           ))}
         </ul>
       </div>
+    </>
+  );
+}
+
+/** На другом языке вход берёт свой язык при открытии страницы: обычная ссылка. */
+function SupportSignup({ onNavigate }: { onNavigate: (p: string) => void }) {
+  const label = t('Загрузить резюме бесплатно');
+  if (isAbroad()) {
+    return (
+      <a href={pageHref('/signup') ?? '/signup'} className="ps-btn is-primary">
+        {label}
+      </a>
+    );
+  }
+  return (
+    <SiteLink
+      to="/signup"
+      className="ps-btn is-primary"
+      onNavigate={onNavigate}
+      onWarm={preloadAuthPages}
+    >
+      {label}
+    </SiteLink>
+  );
+}
+
+function SupportExtras({ onNavigate }: { onNavigate: (p: string) => void }) {
+  return (
+    <>
+      <SupportChecklists />
       <div className="ps-cta-box">
         <div>
-          <h2>Ещё не зарегистрированы?</h2>
-          <p>Соберите профиль из резюме и посмотрите подходящие вакансии.</p>
+          <h2>{t('Ещё не зарегистрированы?')}</h2>
+          <p>{t('Соберите профиль из резюме и посмотрите подходящие вакансии.')}</p>
         </div>
         <div className="ps-cta">
-          <SiteLink
-            to="/signup"
-            className="ps-btn is-primary"
-            onNavigate={onNavigate}
-            onWarm={preloadAuthPages}
-          >
-            Загрузить резюме бесплатно
-          </SiteLink>
+          <SupportSignup onNavigate={onNavigate} />
         </div>
       </div>
       <LegalDocumentLinks />
@@ -162,14 +227,25 @@ function SupportExtras({ onNavigate }: { onNavigate: (p: string) => void }) {
   );
 }
 
-const QUICK_LINKS = [
-  { href: '/faq', text: 'Все вопросы и ответы' },
-  { href: '/faq#cancel', text: 'Как отменить подписку' },
-  { href: '/faq#delete-data', text: 'Как выгрузить или удалить данные' },
-  { href: '/faq#mac-install', text: 'Как установить приложение на Mac' },
-  { href: '/faq#ats', text: 'Как проверить резюме на ATS' },
-  { href: '/faq#remote', text: 'Как найти удалённую работу' },
-] as const;
+/** «… в разделе «Вопросы и ответы».» — ссылка внутри предложения. */
+function SupportIntro({ onNavigate }: { onNavigate: (p: string) => void }) {
+  return (
+    <p className="ps-intro">
+      {rich(
+        t(
+          'Вопрос по аккаунту, оплате или работе кабинета: выберите удобный канал. Поддержка отвечает в течение рабочего дня. Частые ответы собраны в разделе <a>«Вопросы и ответы»</a>.',
+        ),
+        {
+          a: (text) => (
+            <PageLink to="/faq" onNavigate={onNavigate}>
+              {text}
+            </PageLink>
+          ),
+        },
+      )}
+    </p>
+  );
+}
 
 export function SupportPage({ onNavigate, signedIn, isAdmin }: HelpPageProps) {
   return (
@@ -177,20 +253,13 @@ export function SupportPage({ onNavigate, signedIn, isAdmin }: HelpPageProps) {
       onNavigate={onNavigate}
       signedIn={signedIn}
       isAdmin={isAdmin}
-      title={SUPPORT_TITLE}
+      title={supportTitle()}
       structuredData={supportStructuredData()}
     >
-      <Crumbs current="Поддержка" onNavigate={onNavigate} />
-      <h1>Поддержка OpenQareer</h1>
-      <p className="ps-intro">
-        Вопрос по аккаунту, оплате или работе кабинета: выберите удобный канал. Поддержка отвечает в
-        течение рабочего дня. Частые ответы собраны в разделе{' '}
-        <SiteLink to="/faq" onNavigate={onNavigate}>
-          «Вопросы и ответы»
-        </SiteLink>
-        .
-      </p>
-      <h2 className="ps-contact-h">Как связаться с поддержкой</h2>
+      <Crumbs current={t('Поддержка')} onNavigate={onNavigate} />
+      <h1>{t('Поддержка OpenQareer')}</h1>
+      <SupportIntro onNavigate={onNavigate} />
+      <h2 className="ps-contact-h">{t('Как связаться с поддержкой')}</h2>
       <SupportChannels />
       <SupportExtras onNavigate={onNavigate} />
     </HelpShell>

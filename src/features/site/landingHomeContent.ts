@@ -6,6 +6,7 @@
  */
 import { t } from '../../../shared/i18n/t';
 import { CALC_COUNTRIES } from '../../../shared/salaryCalculator';
+import { pageHref } from './pageHref';
 import { TARIFF_LEVELS, TARIFF_NAMES, type TariffTierId } from '../tariffs/tariffsData';
 
 export function howSteps(): readonly (readonly [title: string, text: string])[] {
@@ -89,6 +90,47 @@ export function homeTools(): readonly HomeTool[] {
       text: t('Какие пути открыты с вашим паспортом и профессией.'),
     },
   ];
+}
+
+const MIN_TOOL_CARDS = 3;
+
+/** Что на этом языке открыто без регистрации помимо инструментов: добирает ряд до трёх карточек. */
+function readingCards(): readonly HomeTool[] {
+  return [
+    {
+      href: '/blog',
+      icon: 'doc',
+      title: t('Статьи о поиске работы'),
+      text: t('Как составить резюме и почему отклики остаются без ответа.'),
+    },
+    {
+      href: '/faq',
+      icon: 'chat',
+      title: t('Вопросы и ответы'),
+      text: t('Как устроены подбор вакансий, отклики и тарифы.'),
+    },
+    {
+      href: '/tariffs',
+      icon: 'list',
+      title: t('Сравнение тарифов'),
+      text: t('Что входит в бесплатный и платные тарифы.'),
+    },
+  ];
+}
+
+/**
+ * B874: инструменты, которые есть на языке страницы. Переведённый инструмент появляется сам;
+ * пока их меньше трёх, ряд дополняют статьи, вопросы и тарифы, чтобы не стояла одна карточка.
+ */
+export function shownTools(): readonly HomeTool[] {
+  const own = (tools: readonly HomeTool[]) =>
+    tools.flatMap((tool) => {
+      const href = pageHref(tool.href);
+      return href ? [{ ...tool, href }] : [];
+    });
+  const tools = own(homeTools());
+  if (tools.length >= MIN_TOOL_CARDS) return tools;
+  return [...tools, ...own(readingCards()).slice(0, MIN_TOOL_CARDS - tools.length)];
 }
 
 export interface HomeTier {

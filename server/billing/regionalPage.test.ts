@@ -27,6 +27,7 @@ async function site(options: { regionPricing?: boolean } = {}) {
   mkdirSync(join(directory, 'en'));
   for (const file of ['en/index.html', 'en/tariffs.html', 'en/not-found.html'])
     writeFileSync(join(directory, file), PAGE);
+  writeFileSync(join(directory, 'en/faq.html'), '<!doctype html><b>%%OQ_ACTIVE%%</b>');
   const candidates = new SqliteCandidateStore({ databasePath, encryptionKey: Buffer.alloc(32, 8) });
   const auth = new AuthService({ databasePath, candidateStore: candidates });
   const config: ServerConfig = {
@@ -184,6 +185,15 @@ describe('B881: цена на публичной странице', () => {
     expect(tariffs.body).toContain('<b>$19</b>');
     expect(missing.statusCode).toBe(404);
     expect(missing.body).toContain('<b>$19</b>');
+  });
+
+  it('B874: прямой файл переведённых «Вопросов» отдаётся с числами, а не с метками', async () => {
+    const get = await site();
+
+    const faq = await get('/en/faq.html', { 'accept-language': 'en-US,en;q=0.9' });
+
+    expect(faq.statusCode).toBe(200);
+    expect(faq.body).not.toContain('%%OQ_');
   });
 
   // Один адрес с косой чертой на конце или прямой файл не должен обходить цену региона.

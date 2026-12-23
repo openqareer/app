@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { FaqPage } from './FaqPage';
-import { COMPARE_ROWS } from './tariffsPageContent';
+import { compareRows } from './tariffsPageContent';
 import { TariffsPage } from './TariffsPage';
-import { FAQ_TOPICS } from './faqPageContent';
+import { faqTopics } from './faqPageContent';
 import { faqStructuredData, tariffsStructuredData } from './publicSiteStructuredData';
 
 const noop = () => {};
@@ -12,8 +12,8 @@ describe('/faq page', () => {
   const html = renderToStaticMarkup(<FaqPage onNavigate={noop} />);
 
   it('shows 55 questions in eight topics with the first answer of each open on desktop', () => {
-    expect(FAQ_TOPICS).toHaveLength(8);
-    expect(FAQ_TOPICS.flatMap((topic) => topic.items)).toHaveLength(55);
+    expect(faqTopics()).toHaveLength(8);
+    expect(faqTopics().flatMap((topic) => topic.items)).toHaveLength(55);
     expect((html.match(/class="pg-qa[^"]*is-first/gu) ?? []).length).toBe(8);
     expect(html).toContain('Какую работу выбрать и как её найти');
   });
@@ -55,7 +55,7 @@ describe('/tariffs page', () => {
   });
 
   it('shows every mechanic of the comparison table without a fold button', () => {
-    expect((html.match(/<tr/gu) ?? []).length).toBe(1 + COMPARE_ROWS.length);
+    expect((html.match(/<tr/gu) ?? []).length).toBe(1 + compareRows().length);
     expect(html).not.toContain('Все возможности тарифов');
     expect(html).toContain('Хочу в компанию');
     expect(html).toContain('Подготовка отклика на сайтах работодателей и ATS');
