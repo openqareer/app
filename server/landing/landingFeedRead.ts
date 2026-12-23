@@ -1,12 +1,14 @@
 /**
  * B926: ленты главной из открытого каталога: русская и для остальных языков. Свежие удалённые
  * идут первыми, при нехватке добираются свежие офисные, затем более старые: пустой ленты не бывает.
+ * На компанию одна вакансия; внутри группы первыми те, чьи место и профессия ещё не встречались.
  * Закрытые карточки и карточки без текста вакансии не показываются.
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { isNamedEmployer } from '../../shared/employerLabel';
 import {
   LANDING_FEED_POOL,
+  LANDING_FEED_SHOWN,
   type LandingFeedRow,
   type LandingIntlRow,
 } from '../../shared/landingStats';
@@ -14,10 +16,12 @@ import { namesCurrency } from '../../shared/landingFeedMoney';
 import { publicEmployerName } from '../../shared/privateEmployer';
 import { readCatalogTextMarks } from '../vacancies/catalogTextHidden';
 import { PUBLIC_CATALOG_ENTRY } from '../vacancies/publicCatalogEntry';
+import { companyMatchName } from '../vacancies/vacancyDeduplicator';
 import { type FeedPlaceRow, landingFeedMeta } from './landingReach';
 
 const CANDIDATE_ROWS = 600;
 const FRESH_WITHIN_MS = 7 * 86_400_000;
+const DAY_MS = 86_400_000;
 
 /** Professional roles the landing's audience searches for (owner: «интересные позиции»). */
 const ROLE_WORDS =
@@ -64,7 +68,8 @@ function audienceFilter(audience: Audience, columns: ReadonlySet<string>): strin
 }
 
 interface Candidates {
-  readonly fresh: readonly CatalogFeedRow[];
+  readonly day: readonly CatalogFeedRow[];
+  readonly week: readonly CatalogFeedRow[];
   readonly older: readonly CatalogFeedRow[];
 }
 
@@ -94,10 +99,12 @@ function candidates(
     rows.flatMap((row) => (row.cluster_id ? [row.cluster_id] : [])),
   );
   const shown = rows.filter((row) => !textless.has(row.cluster_id ?? ''));
-  const since = nowMs - FRESH_WITHIN_MS;
+  const day = nowMs - DAY_MS;
+  const week = nowMs - FRESH_WITHIN_MS;
   return {
-    fresh: shown.filter((row) => row.published_ms > since),
-    older: shown.filter((row) => row.published_ms <= since),
+    day: shown.filter((row) => row.published_ms > day),
+    week: shown.filter((row) => row.published_ms <= day && row.published_ms > week),
+    older: shown.filter((row) => row.published_ms <= week),
   };
 }
 
@@ -110,27 +117,76 @@ function isShowable(row: CatalogFeedRow, title: string, audience: Audience): boo
   return audience === 'ru' || !(CYRILLIC.test(title) || CYRILLIC.test(row.company));
 }
 
-/** Свежие удалённые, свежие офисные, старые удалённые, старые офисные. */
-function pickRows(database: DatabaseSync, audience: Audience, nowMs: number): CatalogFeedRow[] {
+interface Choice {
+  readonly row: CatalogFeedRow;
+  readonly company: string;
+  readonly place: string;
+  readonly role: string;
+}
+
+function choice(row: CatalogFeedRow, title: string): Choice {
+  const name = publicEmployerName(row.company ?? '');
+  return {
+    row: { ...row, title },
+    company: companyMatchName(name) || name.trim().toLowerCase(),
+    place: (row.location ?? '').split(/[;,]/u)[0]?.trim().toLowerCase() ?? '',
+    role: ROLE_WORDS.exec(title)?.[0]?.toLowerCase() ?? '',
+  };
+}
+
+/** Набирает ленту группа за группой: по одной вакансии на компанию и на название. */
+function feedPool(audience: Audience) {
+  const picked: Choice[] = [];
+  const passed: Choice[] = [];
   const titles = new Set<string>();
-  const picked: CatalogFeedRow[] = [];
+  const companies = new Set<string>();
+  const places = new Set<string>();
+  const roles = new Set<string>();
+  const repeats = (item: Choice) => Number(places.has(item.place)) + Number(roles.has(item.role));
+  const add = (item: Choice) => {
+    picked.push(item);
+    titles.add(item.row.title.toLowerCase());
+    companies.add(item.company);
+    places.add(item.place);
+    roles.add(item.role);
+  };
+  const isNew = (item: Choice) =>
+    !companies.has(item.company) && !titles.has(item.row.title.toLowerCase());
   const take = (rows: readonly CatalogFeedRow[]) => {
-    for (const row of rows) {
-      if (picked.length >= LANDING_FEED_POOL) return;
+    let rest = rows.flatMap((row) => {
       const title = cleanLandingTitle(row.title);
-      if (titles.has(title.toLowerCase()) || !isShowable(row, title, audience)) continue;
-      titles.add(title.toLowerCase());
-      picked.push({ ...row, title });
+      return isShowable(row, title, audience) ? [choice(row, title)] : [];
+    });
+    passed.push(...rest);
+    while (picked.length < LANDING_FEED_POOL) {
+      rest = rest.filter(isNew);
+      // Меньше всего повторов места и профессии; при равенстве — тот, что свежее.
+      const [next] = [...rest].sort((a, b) => repeats(a) - repeats(b));
+      if (!next) return;
+      add(next);
     }
   };
+  /** Компаний меньше, чем строк в карточке: добираем повторами, пустой она не бывает. */
+  const rows = (): CatalogFeedRow[] => {
+    for (const item of passed) {
+      if (picked.length >= LANDING_FEED_SHOWN) break;
+      if (!titles.has(item.row.title.toLowerCase())) add(item);
+    }
+    return picked.map((item) => item.row);
+  };
+  return { take, rows, isFull: () => picked.length >= LANDING_FEED_POOL };
+}
+
+/** Удалённые за сутки и за неделю, затем офисные так же, затем старые. */
+function pickRows(database: DatabaseSync, audience: Audience, nowMs: number): CatalogFeedRow[] {
+  const pool = feedPool(audience);
   const remote = candidates(database, audience, true, nowMs);
-  take(remote.fresh);
-  if (picked.length >= LANDING_FEED_POOL) return picked;
+  pool.take(remote.day);
+  pool.take(remote.week);
+  if (pool.isFull()) return pool.rows();
   const office = candidates(database, audience, false, nowMs);
-  take(office.fresh);
-  take(remote.older);
-  take(office.older);
-  return picked;
+  for (const group of [office.day, office.week, remote.older, office.older]) pool.take(group);
+  return pool.rows();
 }
 
 const AREA_CODES: Readonly<Record<string, string>> = {
