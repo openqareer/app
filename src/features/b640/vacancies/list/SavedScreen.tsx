@@ -2,12 +2,12 @@ import { t } from '../../../../../shared/i18n/t';
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import type { OwnVacancy } from '../../../../../shared/b640OwnVacancy';
 import { useCurrencyRates } from '../../../vacancies/useCurrencyRates';
+import { usePreferredListCurrency } from '../../account/usePreferredListCurrency';
 import type { ApplicationView } from '../../../applications/applicationsApi';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { OWN_VACANCY_ID_PREFIX } from '../../../../../shared/b640OwnVacancy';
 import { Link, useToast } from '../../kit';
 import { buildNodePath } from '../../routes';
-import { type MoneyCurrency } from '../format';
 import { groupIds } from '../cityChoice';
 import { isSaved, useVacancyLinks, type VacancyLinks } from '../vacancyLinks';
 import { CountTitle, LoadErrors, LoadingLine } from './ListParts';
@@ -131,7 +131,7 @@ interface SavedTableProps {
 }
 
 function SavedTable({ items, ownSaved, removeOwn, links, rows, rates, sortState, setSortState }: SavedTableProps) {
-  const [currency, setCurrency] = useState<MoneyCurrency>('RUB');
+  const [currency, setCurrency] = usePreferredListCurrency();
   const env = { currency, rates, noRole: false };
   return (
     <TableBlock

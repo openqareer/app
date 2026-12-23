@@ -54,7 +54,7 @@ test.describe('B384: Candidate Decision Profile', () => {
     await taxInput.fill('Самозанятый');
 
     // Select work format
-    const remoteCheckbox = panel.getByLabel('Удалёнка из РФ');
+    const remoteCheckbox = panel.getByLabel('Удалёнка из своей страны');
     await remoteCheckbox.check();
 
     // Fill languages

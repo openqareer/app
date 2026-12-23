@@ -21,6 +21,7 @@ import {
   type OfferCard,
 } from './model/offerModel';
 import { LoadingState } from '../interview/LoadingState';
+import { fallbackCurrency } from '../account/fallbackCurrency';
 
 export const NEW_OFFER_ID = 'new';
 
@@ -136,7 +137,7 @@ function OffersEmpty() {
 }
 
 function OffersLead({ data }: { readonly data: OffersData }) {
-  const [choice, setChoice] = useState<CurrencyChoice>('RUB');
+  const [choice, setChoice] = useState<CurrencyChoice>(fallbackCurrency);
   const desktop = useWideList();
   const live = useLiveConsultantPrice();
   const single = data.cards.length === 1;

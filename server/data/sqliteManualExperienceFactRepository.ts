@@ -38,6 +38,7 @@ export class SqliteManualExperienceFactRepository {
     memoryId: string,
     statement: string,
     sourceMessageIds: readonly string[],
+    sort: Pick<StoredMemory, 'kind' | 'domain'> = { kind: 'fact', domain: 'responsibility' },
   ): StoredMemory {
     const clean = statement.trim();
     if (!clean || this.find(candidateId, memoryId)) throw new CandidateStoreConflictError();
@@ -48,19 +49,21 @@ export class SqliteManualExperienceFactRepository {
         `INSERT INTO memory
           (id, candidate_id, conversation_id, kind, domain, statement_cipher,
            confidence, source_message_ids, sensitive, status, created_at, updated_at)
-         VALUES (?, ?, ?, 'fact', 'responsibility', ?, 'candidate-confirmed', ?, 0, 'confirmed', ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, 'candidate-confirmed', ?, 0, 'confirmed', ?, ?)`,
       )
       .run(
         memoryId,
         candidateId,
         conversationId,
+        sort.kind,
+        sort.domain,
         this.sealedText.seal(clean, memoryAssociatedData(candidateId, memoryId)),
         JSON.stringify(sourceMessageIds),
         now,
         now,
       );
     this.touchConversation(conversationId, now);
-    return { ...this.record(memoryId, '', clean, now), sourceMessageIds: [...sourceMessageIds] };
+    return { ...this.record(memoryId, '', clean, now), ...sort, sourceMessageIds: [...sourceMessageIds] };
   }
 
   private find(candidateId: string, memoryId: string): StoredMemory | null {

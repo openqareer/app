@@ -54,6 +54,7 @@ export function serializeCoachInput(
     ...(history?.messageSnippets.length ? { pastMessageMatches: history.messageSnippets } : {}),
     ...(input.correctionCards?.length ? { correctionCards: input.correctionCards } : {}),
     ...(input.resumeEditCard ? { resumeEditCard: input.resumeEditCard } : {}),
+    ...(input.profileEditsCard ? { profileEditsCard: true } : {}),
     conversation: input.messages,
   });
 }

@@ -60,7 +60,8 @@ async function createStaticApp(
   const directory = mkdtempSync(join(tmpdir(), 'openqareer-static-'));
   writeFileSync(
     join(directory, 'index.html'),
-    options.indexHtml ?? '<!doctype html><title>current release</title>',
+    options.indexHtml ??
+      '<!doctype html><title>current release</title><main>current release</main>',
   );
   writeFileSync(join(directory, 'faq.html'), '<!doctype html><title>faq document</title>');
   writeFileSync(join(directory, 'support.html'), '<!doctype html><title>support document</title>');
@@ -293,6 +294,19 @@ describe('static release delivery', () => {
       expect(response.body, url).not.toContain('LandingPage-x.js');
     }
     expect(landing.body).toContain('LandingPage-x.js');
+  });
+
+  it('B845: до загрузки кабинета вкладка называется брендом, а не русским заголовком лендинга', async () => {
+    const app = await createStaticApp({
+      indexHtml: '<!doctype html><title>Кем работать по резюме</title>',
+    });
+    for (const url of ['/app', '/app/profile', '/app?x=1']) {
+      const response = await app.inject({ method: 'GET', url });
+      expect(response.body, url).toContain('<title>OpenQareer</title>');
+      expect(response.body, url).not.toContain('Кем работать');
+    }
+    const landing = await app.inject({ method: 'GET', url: '/' });
+    expect(landing.body).toContain('<title>Кем работать по резюме</title>');
   });
 
   it('answers /faq and /support with their own prerendered documents and redirects legacy /tools/country-fit', async () => {

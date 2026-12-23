@@ -6,7 +6,7 @@ import { vacanciesWord } from '../format';
 import type { MoneyCurrency } from '../format';
 import { splitOptions, type FilterOption, type FilterOptions } from './filterOptions';
 import {
-  CURRENCY_OPTIONS,
+  currencyOptions,
   toggleValue,
   type DateId,
   type FilterKind,
@@ -139,7 +139,7 @@ function CurrencySeg({
     <fieldset className="ccy">
       <legend className="vh">{t('Валюта денег')}</legend>
       <div className="ccy-seg">
-        {CURRENCY_OPTIONS.map((option) => (
+        {currencyOptions(currency).map((option) => (
           <label key={option.code}>
             <input
               type="radio"
