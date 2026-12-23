@@ -100,7 +100,7 @@ function MoneyRow({
           year: String(money.taxYear),
         })}
         {money.rateDate
-          ? ` ${t('Курс Банка России на {date}.', { date: formatDate(money.rateDate) })}`
+          ? ` · ${t('Курс Банка России на {date}.', { date: formatDate(money.rateDate) })}`
           : null}
       </span>
       <b>≈ {formatMoney(money.grossMonthly, money.currency)}</b>
