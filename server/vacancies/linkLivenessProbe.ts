@@ -308,6 +308,8 @@ const HEAD_NEEDS_PAGE = new Set([...HEAD_NOT_SUPPORTED, 404, 410]);
 export interface HttpLinkProbeOptions {
   readonly fetchImpl?: typeof fetch;
   readonly timeoutMs?: number;
+  /** B891: сразу страница, без HEAD: закрывать карточку можно только по ответу на GET. */
+  readonly getOnly?: boolean;
 }
 
 // These hosts are ATS surfaces where HTTP 200 commonly serves an HTML job page.
@@ -392,7 +394,7 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
   return async (url: string): Promise<LinkProbeOutcome> => {
     try {
       let refused: Response | undefined;
-      if (!ATS_PAGE_HOST.test(new URL(url).hostname)) {
+      if (!options.getOnly && !ATS_PAGE_HOST.test(new URL(url).hostname)) {
         const head = await ask(url, 'HEAD');
         if (!HEAD_NEEDS_PAGE.has(head.status)) return outcomeOf(head);
         if (!HEAD_NOT_SUPPORTED.has(head.status)) refused = head;
