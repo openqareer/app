@@ -6,7 +6,8 @@
  * отмечается: закрывает `deadCardCloser.ts`, спросив страницы (у записей, вычищенных до защиты
  * чистки, снятие бывало ложным).
  *
- * Новые снятия называют триггеры пула, уже случившиеся находит круг по каталогу.
+ * Новые снятия называют триггеры пула, уже случившиеся находит круг по каталогу. Карточки первых
+ * страниц списков встают в ту же срочную очередь раз в 10 минут: их видит человек.
  *
  * Выжимка пишется при сведении; если текст записи пришёл позже, карточка остаётся без неё. Такую
  * ставит в срочную очередь приход текста (`queueArrivedText`), а прежние у Oracle берёт круг.
@@ -15,6 +16,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
 import { isSqliteBusy } from '../data/sqliteBusyRetry';
 import { createPassCursor } from '../maintenance/passCursor';
+import { HEAD_WINDOWS, MAIN_PLACES, PLACE_ROWS } from './catalogFirstWindowMarks';
 import { meaningfulText } from './catalogMarkdown';
 import { entryHasFullText, unhideCatalogText } from './catalogTextHidden';
 import { expireClusterSources } from './clusterExpiry';
@@ -34,6 +36,8 @@ const SUMMARY_CHARS = 300;
 /** Короче — обрывок из списка площадки; тогда выжимка берётся из полного описания. */
 const SNIPPET_CHARS = 150;
 const STEP_BUDGET_MS = 150;
+/** Как часто первые страницы списков встают в срочную очередь заново. */
+const HEAD_EVERY_MS = 10 * 60_000;
 /** Снятия называют триггеры; круг по каталогу нужен только тому, что было до них. */
 const BETWEEN_PASSES_MS = 24 * 60 * 60_000;
 
@@ -167,6 +171,42 @@ function prepare(database: DatabaseSync) {
 
 type Statements = ReturnType<typeof prepare>;
 
+/** Окно списка: карточки на снятой записи — в срочную очередь. Одно окно за шаг. */
+function prepareHeadWindows(database: DatabaseSync): (() => unknown)[] {
+  const queue = (where: string, rows: number) =>
+    database.prepare(
+      `INSERT OR IGNORE INTO catalog_text_record_dirty (cluster_id)
+         SELECT h.id FROM (
+           SELECT cluster_id AS id FROM catalog_entries
+            WHERE status = 'active' AND path <> '' AND ${where}
+            ORDER BY published_ms DESC LIMIT ${rows}) h
+          WHERE NOT EXISTS (
+            SELECT 1 FROM vacancy_pool_index i
+             WHERE i.id = substr(h.id, ${CLUSTER_PREFIX.length + 1})
+               AND i.expired = 0 AND i.is_active = 1)`,
+    );
+  const place = queue('place_slug = ?', PLACE_ROWS);
+  return [
+    ...HEAD_WINDOWS.map(({ where, rows }) => {
+      const window = queue(where, rows);
+      return () => window.run();
+    }),
+    ...MAIN_PLACES.map((slug) => () => place.run(slug)),
+  ];
+}
+
+/** Круг по окнам с паузой между кругами; после перезапуска начинается сразу и сверху. */
+function headQueue(windows: readonly (() => unknown)[], now: () => number): () => void {
+  let next = 0;
+  let finishedAt: number | undefined;
+  return () => {
+    if (next === 0 && finishedAt !== undefined && now() - finishedAt < HEAD_EVERY_MS) return;
+    windows[next]!();
+    next = (next + 1) % windows.length;
+    if (next === 0) finishedAt = now();
+  };
+}
+
 function liveMembers(sql: Statements, cluster: VacancyCluster, current: string): UnifiedVacancy[] {
   const founder = cluster.id.slice(CLUSTER_PREFIX.length);
   const ids = [...new Set([founder, ...cluster.sources.map(sourceMemberKey)])].filter(
@@ -229,6 +269,9 @@ export interface TextRecordTally {
   readonly replaced: number;
   /** Склейки, отмеченные на закрытие. */
   readonly dead: number;
+  /** Сколько заняли замены этого шага и самая долгая из них. */
+  readonly replaceMs: number;
+  readonly maxReplaceMs: number;
   readonly passFinished: boolean;
 }
 
@@ -261,6 +304,9 @@ interface Replacer {
   readonly database: DatabaseSync;
   readonly sql: Statements;
   readonly writer: CardWriter;
+  readonly now: () => number;
+  /** Длительности замен текущего шага. */
+  readonly times: number[];
 }
 
 type Outcome = 'replaced' | 'dead' | 'kept';
@@ -305,11 +351,18 @@ function retarget(replacer: Replacer, clusterId: string): Outcome {
   return 'replaced';
 }
 
+function timed(replacer: Replacer, clusterId: string): Outcome {
+  const startedAt = replacer.now();
+  const outcome = retarget(replacer, clusterId);
+  if (outcome === 'replaced') replacer.times.push(replacer.now() - startedAt);
+  return outcome;
+}
+
 /** Названные триггерами — первыми: замена после снятия не ждёт круга. */
 function drainDirty(
   replacer: Replacer,
   spent: () => boolean,
-): Omit<TextRecordTally, 'passFinished'> {
+): Pick<TextRecordTally, 'checked' | 'replaced' | 'dead'> {
   const { sql } = replacer;
   const done = { kept: 0, replaced: 0, dead: 0 };
   let checked = 0;
@@ -319,7 +372,7 @@ function drainDirty(
     sql.done.run(id);
     checked += 1;
     try {
-      done[retarget(replacer, id)] += 1;
+      done[timed(replacer, id)] += 1;
     } catch (error) {
       // База занята — не сбой склейки: замена не ждёт суточного круга.
       if (isSqliteBusy(error)) sql.again.run(id);
@@ -335,7 +388,7 @@ function sweep(
   saved: ReturnType<typeof createPassCursor<PassState>>,
   windowRows: number,
   spent: () => boolean,
-): TextRecordTally {
+): Pick<TextRecordTally, 'checked' | 'replaced' | 'dead' | 'passFinished'> {
   const state = saved.load() ?? START;
   if (state.after === 0 && Date.now() - state.finishedAtMs < BETWEEN_PASSES_MS) {
     return { checked: 0, replaced: 0, dead: 0, passFinished: false };
@@ -355,7 +408,7 @@ function sweep(
       if (checked > 0 && spent()) break;
       after = row.rowid;
       checked += 1;
-      if (!row.live || row.bare) done[retarget(replacer, row.id)] += 1;
+      if (!row.live || row.bare) done[timed(replacer, row.id)] += 1;
     }
   } finally {
     saved.save(
@@ -384,18 +437,24 @@ export function createCatalogTextRecords(
     version: '4',
     accepts: isPassState,
   });
-  const replacer: Replacer = { database, sql: prepare(database), writer };
+  const times: number[] = [];
+  const replacer: Replacer = { database, sql: prepare(database), writer, now, times };
+  const queueHead = headQueue(prepareHeadWindows(database), now);
 
   return {
     step(): TextRecordTally {
+      times.length = 0;
       const startedAt = now();
       const spent = () => now() - startedAt >= budgetMs;
+      queueHead();
       const named = drainDirty(replacer, spent);
       const swept = sweep(replacer, saved, windowRows, spent);
       return {
         checked: named.checked + swept.checked,
         replaced: named.replaced + swept.replaced,
         dead: named.dead + swept.dead,
+        replaceMs: times.reduce((sum, ms) => sum + ms, 0),
+        maxReplaceMs: Math.max(0, ...times),
         passFinished: swept.passFinished,
       };
     },
@@ -407,21 +466,53 @@ const AFTER_FAILURE_MS = 60_000;
 /** Обслуживание перезапускается каждой выкаткой: первый шаг не откладывается надолго. */
 const FIRST_STEP_MS = 90_000;
 const WAITING_MS = 60_000;
-const REPORT_EVERY_CHANGED = 500;
+const REPORT_EVERY_MS = 30 * 60_000;
 
+interface InfoLog {
+  info(context: Record<string, unknown>, message: string): void;
+}
+
+/** Строка в журнале раз в полчаса и при остановке: замены видны и между перезапусками. */
+export function createTextRecordReport(log: InfoLog, now: () => number = Date.now) {
+  const total = { replaced: 0, dead: 0, replaceMs: 0, maxReplaceMs: 0 };
+  let writtenAt = now();
+  const write = (passFinished: boolean): void => {
+    writtenAt = now();
+    const { replaced, dead, replaceMs, maxReplaceMs } = total;
+    log.info(
+      {
+        replaced,
+        dead,
+        msPerReplaced: replaced > 0 ? Math.round(replaceMs / replaced) : 0,
+        maxReplaceMs: Math.round(maxReplaceMs),
+        passFinished,
+      },
+      'catalog-text-record-progress',
+    );
+  };
+  return {
+    add(tally: TextRecordTally): void {
+      total.replaced += tally.replaced;
+      total.dead += tally.dead;
+      total.replaceMs += tally.replaceMs;
+      total.maxReplaceMs = Math.max(total.maxReplaceMs, tally.maxReplaceMs);
+      if (tally.passFinished || now() - writtenAt >= REPORT_EVERY_MS) write(tally.passFinished);
+    },
+    flush: (): void => write(false),
+  };
+}
+
+/** Возвращает остановку: последняя строка журнала пишется до закрытия баз. */
 export function scheduleCatalogTextRecords(
   database: DatabaseSync,
   writer: CardWriter,
-  log: {
-    info(context: Record<string, unknown>, message: string): void;
-    error(context: Record<string, unknown>, message: string): void;
-  },
-): void {
+  log: InfoLog & { error(context: Record<string, unknown>, message: string): void },
+): () => void {
   const records = createCatalogTextRecords(database, writer);
   const walOpen = createWalGate();
   const loopFree = createLoopGate();
-  const total = { replaced: 0, dead: 0 };
-  let reported = 0;
+  const report = createTextRecordReport(log);
+  let timer: NodeJS.Timeout;
   const run = (): void => {
     let delay = BETWEEN_STEPS_MS;
     try {
@@ -429,20 +520,17 @@ export function scheduleCatalogTextRecords(
       if (!walOpen(wal)) {
         delay = WAITING_MS;
       } else if (loopFree()) {
-        const tally = records.step();
-        total.replaced += tally.replaced;
-        total.dead += tally.dead;
-        const changed = total.replaced + total.dead;
-        if (tally.passFinished || changed - reported >= REPORT_EVERY_CHANGED) {
-          reported = changed;
-          log.info({ ...total, passFinished: tally.passFinished }, 'catalog-text-record-progress');
-        }
+        report.add(records.step());
       }
     } catch (error: unknown) {
       log.error({ errorName: (error as Error).name }, 'catalog-text-record-failed');
       delay = AFTER_FAILURE_MS;
     }
-    setTimeout(run, delay).unref();
+    timer = setTimeout(run, delay).unref();
   };
-  setTimeout(run, FIRST_STEP_MS).unref();
+  timer = setTimeout(run, FIRST_STEP_MS).unref();
+  return () => {
+    clearTimeout(timer);
+    report.flush();
+  };
 }
