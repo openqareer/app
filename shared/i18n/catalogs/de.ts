@@ -768,6 +768,9 @@
 "Ссылка недействительна. Запросите новую.":["Dieser Link ist nicht mehr gültig. Fordern Sie einen neuen an."],\
 "Текущий пароль указан неверно.":["Das aktuelle Passwort ist falsch."],\
 "Этот email уже связан с другим аккаунтом.":["Diese E-Mail-Adresse ist bereits mit einem anderen Konto verknüpft."],\
+"Исход отклика не записался.":["Das Ergebnis der Bewerbung wurde nicht erfasst."],\
+"Исход отклика уже записан.":["Das Ergebnis dieser Bewerbung ist bereits gespeichert."],\
+"Неверный запрос.":["Ungültige Anfrage."],\
 "Настройка не сохранилась.":["Die Einstellung wurde nicht gespeichert."],\
 "реестр компаний":["Unternehmensregister"],\
 "добавлено вами":["von Ihnen hinzugefügt"],\
@@ -1090,7 +1093,6 @@
 "hh.ru просил проверку. Следующий отклик через hh.ru — через час.":["hh.ru hat eine Prüfung verlangt. In einer Stunde können Sie sich wieder über hh.ru bewerben."],\
 "Вы уже откликнулись на эту вакансию через hh.ru.":["Sie haben sich auf diese Stelle bereits über hh.ru beworben."],\
 "Выберите резюме hh.ru.":["Wählen Sie einen hh.ru-Lebenslauf."],\
-"Исход отклика не записался.":["Das Ergebnis der Bewerbung wurde nicht erfasst."],\
 "Исход этого отклика уже записан.":["Das Ergebnis dieser Bewerbung ist bereits erfasst."],\
 "На hh.ru по этому адресу другая вакансия. Отклик не отправлен.":["Dieser hh.ru-Link führt zu einer anderen Stelle. Ihre Bewerbung wurde nicht gesendet."],\
 "На сегодня отклики через hh.ru закончились. Завтра можно продолжить.":["Die hh.ru-Bewerbungen für heute sind aufgebraucht. Morgen können Sie weitermachen."],\
@@ -4485,6 +4487,11 @@
 "{actions, plural, one {# действие} few {# действия} many {# действий} other {# действия}}":[["actions","plural",{"one":["#"," Aktion"],"other":["#"," Aktionen"]}]],\
 "{edits, plural, one {# правка} few {# правки} many {# правок} other {# правки}}":[["edits","plural",{"one":["#"," Änderung"],"other":["#"," Änderungen"]}]],\
 "Сегодня, {name}":["Heute, ",["name"]],\
+"autoApply.keepRunning":["Weiterlaufen lassen"],\
+"Не получилось возобновить автоотклики":["Auto-Bewerbungen konnten nicht fortgesetzt werden"],\
+"Не получилось поставить на паузу":["Pausieren hat nicht geklappt"],\
+"Открыть hh.ru":["hh.ru öffnen"],\
+"Поставить на паузу":["Pausieren"],\
 "{sent} сегодня из {limit}":[["sent"]," von ",["limit"]," heute"],\
 "Автоотклики не загрузились.":["Auto-Bewerbungen wurden nicht geladen."],\
 "Настройки автооткликов сохранены":["Einstellungen der Auto-Bewerbungen gespeichert"],\
@@ -4501,6 +4508,8 @@
 "Пауза до":["Pause bis"],\
 "Площадки":["Jobportale"],\
 "Разрешаю готовить отклики, отправлять их после моего одобрения и присылать уведомления":["Ich erlaube openqareer, Bewerbungen vorzubereiten, nach meiner Freigabe zu senden und mir Benachrichtigungen zu schicken"],\
+"Разрешаю готовить отклики, отправлять подходящие без отдельного одобрения каждого, в рамках выбранных правил и тарифных лимитов, и присылать уведомления":["Ich erlaube openqareer, Bewerbungen vorzubereiten, passende ohne einzelne Freigabe zu senden, im Rahmen der gewählten Regeln und der Tariflimits, und mir Benachrichtigungen zu schicken"],\
+"Разрешаю отправлять подходящие отклики без отдельного одобрения каждого, в рамках выбранных правил и тарифных лимитов":["Ich erlaube openqareer, passende Bewerbungen ohne einzelne Freigabe zu senden, im Rahmen der gewählten Regeln und der Tariflimits"],\
 "Сначала мне на одобрение":["Zuerst mir zur Freigabe"],\
 "Вы:":["Sie:"],\
 "Ответ не отправлен. Текст сохранён.":["Ihre Antwort wurde nicht gesendet. Der Text ist gespeichert."],\
@@ -4630,6 +4639,22 @@
 "Отмечено: готово":["Gespeichert: erledigt"],\
 "Отмечено: не подходит":["Gespeichert: passt nicht"],\
 "Заметки не загрузились.":["Die Notizen wurden nicht geladen."],\
+"{company}: hh.ru не подтвердил отклик, проверьте его на hh.ru":[["company"],": hh.ru hat die Bewerbung nicht bestätigt, prüfen Sie sie auf hh.ru"],\
+"{company}: в форме нужно ваше согласие, отклик не отправлен":[["company"],": Das Formular braucht Ihre Einwilligung, Bewerbung nicht gesendet"],\
+"{company}: вакансия в другом городе, отклик не отправлен":[["company"],": Die Stelle ist in einer anderen Stadt, Bewerbung nicht gesendet"],\
+"{company}: отклик не отправлен":[["company"],": Bewerbung nicht gesendet"],\
+"{company}: отклик не подтверждён, hh.ru просит пройти проверку":[["company"],": Bewerbung nicht bestätigt, hh.ru verlangt eine Prüfung"],\
+"{company}: отклик не подтверждён, войдите в hh.ru":[["company"],": Bewerbung nicht bestätigt, melden Sie sich bei hh.ru an"],\
+"{company}: письмо ждёт вашего одобрения":[["company"],": Anschreiben wartet auf Ihre Freigabe"],\
+"{company}: письмо ждёт вашего одобрения, всего писем: {count}":[["company"],": Anschreiben wartet auf Ihre Freigabe, insgesamt ",["count"]],\
+"{company}: работодатель просит ответить на вопросы, отклик не отправлен":[["company"],": Der Arbeitgeber hat Fragen, Bewerbung nicht gesendet"],\
+"{company}: резюме скрыто на hh.ru, отклик не отправлен":[["company"],": Ihr Lebenslauf ist auf hh.ru verborgen, Bewerbung nicht gesendet"],\
+"{count, plural, one {На # последний автоотклик} few {На # последних автоотклика} many {На # последних автооткликов} other {На # последних автоотклика}} пока нет ответа":[["count","plural",{"one":["Noch keine Antwort auf die letzte ","#"," Auto-Bewerbung"],"other":["Noch keine Antwort auf die letzten ","#"," Auto-Bewerbungen"]}]],\
+"Автоотклики доступны на тарифе Max":["Auto-Bewerbungen gibt es mit Max"],\
+"Автоотклики ждут вашего согласия на отправку":["Auto-Bewerbungen warten auf Ihre Einwilligung zum Senden"],\
+"Автоотклики этого месяца закончились":["Die Auto-Bewerbungen dieses Monats sind aufgebraucht"],\
+"Войдите в hh.ru, чтобы автоотклики продолжились":["Melden Sie sich bei hh.ru an, damit die Auto-Bewerbungen weiterlaufen"],\
+"Выберите резюме hh.ru для автооткликов":["Wählen Sie einen hh.ru-Lebenslauf für Auto-Bewerbungen"],\
 "Запись из приложения есть, {duration}.":["Eine Aufnahme aus der App liegt vor, ",["duration"],"."],\
 "Запись из файла есть, {duration}.":["Eine hochgeladene Aufnahme liegt vor, ",["duration"],"."],\
 "Вакансия на {platform}":["Stelle auf ",["platform"]," ansehen"],\

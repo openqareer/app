@@ -62,6 +62,8 @@ export function poolItem(row: PoolRow): MatchedVacancyItem {
 export interface HarnessOptions {
   readonly pool: () => MatchedVacancyItem[];
   readonly billing?: boolean;
+  /** B922: кому включены автоотклики из приложения; по умолчанию никому. */
+  readonly autoApplyUsernames?: readonly string[];
   /** Журнал сервера по строкам: нужен тестам, которые различают запечатанный ответ и холодный. */
   readonly logLines?: string[];
   /** Дополнительные методы подставного движка пула (getVacancy, getActiveCluster). */
@@ -119,7 +121,7 @@ export async function createB640Harness(options: HarnessOptions) {
     model: 'gpt-5.6-sol', staticRoot: directory, release: 'test', logLevel: options.logLines ? 'info' : 'fatal',
     secureCookies: false, allowedOrigins: ['http://localhost:3000'], seedAccounts: [],
     cabinetB640Usernames: ['flagged.test', 'other.test'], interviewRecordingEnabled: options.interviewRecording ?? true,
-    ...(options.billing ? { billingEnforcement: true } : {}), ...(options.providerCredentials && { providerCredentials: options.providerCredentials }),
+    ...(options.billing ? { billingEnforcement: true } : {}), ...(options.autoApplyUsernames ? { autoApplyUsernames: options.autoApplyUsernames } : {}), ...(options.providerCredentials && { providerCredentials: options.providerCredentials }),
   } as ServerConfig;
   let poolReads = 0, poolHangs = false;
   const engine = {

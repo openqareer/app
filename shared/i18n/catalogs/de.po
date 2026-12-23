@@ -3084,6 +3084,18 @@ msgid "Этот email уже связан с другим аккаунтом."
 msgstr "Diese E-Mail-Adresse ist bereits mit einem anderen Konto verknüpft."
 
 #. js-lingui-explicit-id
+msgid "Исход отклика не записался."
+msgstr "Das Ergebnis der Bewerbung wurde nicht erfasst."
+
+#. js-lingui-explicit-id
+msgid "Исход отклика уже записан."
+msgstr "Das Ergebnis dieser Bewerbung ist bereits gespeichert."
+
+#. js-lingui-explicit-id
+msgid "Неверный запрос."
+msgstr "Ungültige Anfrage."
+
+#. js-lingui-explicit-id
 msgid "Настройка не сохранилась."
 msgstr "Die Einstellung wurde nicht gespeichert."
 
@@ -4370,10 +4382,6 @@ msgstr "Sie haben sich auf diese Stelle bereits über hh.ru beworben."
 #. js-lingui-explicit-id
 msgid "Выберите резюме hh.ru."
 msgstr "Wählen Sie einen hh.ru-Lebenslauf."
-
-#. js-lingui-explicit-id
-msgid "Исход отклика не записался."
-msgstr "Das Ergebnis der Bewerbung wurde nicht erfasst."
 
 #. js-lingui-explicit-id
 msgid "Исход этого отклика уже записан."
@@ -17952,6 +17960,26 @@ msgid "Сегодня, {name}"
 msgstr "Heute, {name}"
 
 #. js-lingui-explicit-id
+msgid "autoApply.keepRunning"
+msgstr "Weiterlaufen lassen"
+
+#. js-lingui-explicit-id
+msgid "Не получилось возобновить автоотклики"
+msgstr "Auto-Bewerbungen konnten nicht fortgesetzt werden"
+
+#. js-lingui-explicit-id
+msgid "Не получилось поставить на паузу"
+msgstr "Pausieren hat nicht geklappt"
+
+#. js-lingui-explicit-id
+msgid "Открыть hh.ru"
+msgstr "hh.ru öffnen"
+
+#. js-lingui-explicit-id
+msgid "Поставить на паузу"
+msgstr "Pausieren"
+
+#. js-lingui-explicit-id
 msgid "{sent} сегодня из {limit}"
 msgstr "{sent} von {limit} heute"
 
@@ -18014,6 +18042,14 @@ msgstr "Jobportale"
 #. js-lingui-explicit-id
 msgid "Разрешаю готовить отклики, отправлять их после моего одобрения и присылать уведомления"
 msgstr "Ich erlaube openqareer, Bewerbungen vorzubereiten, nach meiner Freigabe zu senden und mir Benachrichtigungen zu schicken"
+
+#. js-lingui-explicit-id
+msgid "Разрешаю готовить отклики, отправлять подходящие без отдельного одобрения каждого, в рамках выбранных правил и тарифных лимитов, и присылать уведомления"
+msgstr "Ich erlaube openqareer, Bewerbungen vorzubereiten, passende ohne einzelne Freigabe zu senden, im Rahmen der gewählten Regeln und der Tariflimits, und mir Benachrichtigungen zu schicken"
+
+#. js-lingui-explicit-id
+msgid "Разрешаю отправлять подходящие отклики без отдельного одобрения каждого, в рамках выбранных правил и тарифных лимитов"
+msgstr "Ich erlaube openqareer, passende Bewerbungen ohne einzelne Freigabe zu senden, im Rahmen der gewählten Regeln und der Tariflimits"
 
 #. js-lingui-explicit-id
 msgid "Сначала мне на одобрение"
@@ -18530,6 +18566,70 @@ msgstr "Gespeichert: passt nicht"
 #. js-lingui-explicit-id
 msgid "Заметки не загрузились."
 msgstr "Die Notizen wurden nicht geladen."
+
+#. js-lingui-explicit-id
+msgid "{company}: hh.ru не подтвердил отклик, проверьте его на hh.ru"
+msgstr "{company}: hh.ru hat die Bewerbung nicht bestätigt, prüfen Sie sie auf hh.ru"
+
+#. js-lingui-explicit-id
+msgid "{company}: в форме нужно ваше согласие, отклик не отправлен"
+msgstr "{company}: Das Formular braucht Ihre Einwilligung, Bewerbung nicht gesendet"
+
+#. js-lingui-explicit-id
+msgid "{company}: вакансия в другом городе, отклик не отправлен"
+msgstr "{company}: Die Stelle ist in einer anderen Stadt, Bewerbung nicht gesendet"
+
+#. js-lingui-explicit-id
+msgid "{company}: отклик не отправлен"
+msgstr "{company}: Bewerbung nicht gesendet"
+
+#. js-lingui-explicit-id
+msgid "{company}: отклик не подтверждён, hh.ru просит пройти проверку"
+msgstr "{company}: Bewerbung nicht bestätigt, hh.ru verlangt eine Prüfung"
+
+#. js-lingui-explicit-id
+msgid "{company}: отклик не подтверждён, войдите в hh.ru"
+msgstr "{company}: Bewerbung nicht bestätigt, melden Sie sich bei hh.ru an"
+
+#. js-lingui-explicit-id
+msgid "{company}: письмо ждёт вашего одобрения"
+msgstr "{company}: Anschreiben wartet auf Ihre Freigabe"
+
+#. js-lingui-explicit-id
+msgid "{company}: письмо ждёт вашего одобрения, всего писем: {count}"
+msgstr "{company}: Anschreiben wartet auf Ihre Freigabe, insgesamt {count}"
+
+#. js-lingui-explicit-id
+msgid "{company}: работодатель просит ответить на вопросы, отклик не отправлен"
+msgstr "{company}: Der Arbeitgeber hat Fragen, Bewerbung nicht gesendet"
+
+#. js-lingui-explicit-id
+msgid "{company}: резюме скрыто на hh.ru, отклик не отправлен"
+msgstr "{company}: Ihr Lebenslauf ist auf hh.ru verborgen, Bewerbung nicht gesendet"
+
+#. js-lingui-explicit-id
+msgid "{count, plural, one {На # последний автоотклик} few {На # последних автоотклика} many {На # последних автооткликов} other {На # последних автоотклика}} пока нет ответа"
+msgstr "{count, plural, one {Noch keine Antwort auf die letzte # Auto-Bewerbung} other {Noch keine Antwort auf die letzten # Auto-Bewerbungen}}"
+
+#. js-lingui-explicit-id
+msgid "Автоотклики доступны на тарифе Max"
+msgstr "Auto-Bewerbungen gibt es mit Max"
+
+#. js-lingui-explicit-id
+msgid "Автоотклики ждут вашего согласия на отправку"
+msgstr "Auto-Bewerbungen warten auf Ihre Einwilligung zum Senden"
+
+#. js-lingui-explicit-id
+msgid "Автоотклики этого месяца закончились"
+msgstr "Die Auto-Bewerbungen dieses Monats sind aufgebraucht"
+
+#. js-lingui-explicit-id
+msgid "Войдите в hh.ru, чтобы автоотклики продолжились"
+msgstr "Melden Sie sich bei hh.ru an, damit die Auto-Bewerbungen weiterlaufen"
+
+#. js-lingui-explicit-id
+msgid "Выберите резюме hh.ru для автооткликов"
+msgstr "Wählen Sie einen hh.ru-Lebenslauf für Auto-Bewerbungen"
 
 #. js-lingui-explicit-id
 msgid "Запись из приложения есть, {duration}."

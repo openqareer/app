@@ -768,6 +768,9 @@
 "Ссылка недействительна. Запросите новую.":["Este link não é mais válido. Solicite um novo."],\
 "Текущий пароль указан неверно.":["A senha atual está incorreta."],\
 "Этот email уже связан с другим аккаунтом.":["Este e-mail já está vinculado a outra conta."],\
+"Исход отклика не записался.":["O resultado da candidatura não foi registrado."],\
+"Исход отклика уже записан.":["O resultado desta candidatura já foi salvo."],\
+"Неверный запрос.":["Solicitação inválida."],\
 "Настройка не сохранилась.":["A configuração não foi salva."],\
 "реестр компаний":["registro de empresas"],\
 "добавлено вами":["adicionado por você"],\
@@ -1090,7 +1093,6 @@
 "hh.ru просил проверку. Следующий отклик через hh.ru — через час.":["O hh.ru pediu uma verificação. Você poderá se candidatar de novo pelo hh.ru em uma hora."],\
 "Вы уже откликнулись на эту вакансию через hh.ru.":["Você já se candidatou a esta vaga pelo hh.ru."],\
 "Выберите резюме hh.ru.":["Escolha um currículo do hh.ru."],\
-"Исход отклика не записался.":["O resultado da candidatura não foi registrado."],\
 "Исход этого отклика уже записан.":["O resultado desta candidatura já está registrado."],\
 "На hh.ru по этому адресу другая вакансия. Отклик не отправлен.":["Este link do hh.ru leva a outra vaga. Sua candidatura não foi enviada."],\
 "На сегодня отклики через hh.ru закончились. Завтра можно продолжить.":["Você usou as candidaturas pelo hh.ru de hoje. Pode continuar amanhã."],\
@@ -4485,6 +4487,11 @@
 "{actions, plural, one {# действие} few {# действия} many {# действий} other {# действия}}":[["actions","plural",{"one":["#"," ação"],"other":["#"," ações"]}]],\
 "{edits, plural, one {# правка} few {# правки} many {# правок} other {# правки}}":[["edits","plural",{"one":["#"," edição"],"other":["#"," edições"]}]],\
 "Сегодня, {name}":["Hoje, ",["name"]],\
+"autoApply.keepRunning":["Manter"],\
+"Не получилось возобновить автоотклики":["Não foi possível retomar a candidatura automática"],\
+"Не получилось поставить на паузу":["Não foi possível pausar"],\
+"Открыть hh.ru":["Abrir o hh.ru"],\
+"Поставить на паузу":["Pausar"],\
 "{sent} сегодня из {limit}":[["sent"]," de ",["limit"]," hoje"],\
 "Автоотклики не загрузились.":["A candidatura automática não carregou."],\
 "Настройки автооткликов сохранены":["Configurações da candidatura automática salvas"],\
@@ -4501,6 +4508,8 @@
 "Пауза до":["Pausar até"],\
 "Площадки":["Plataformas de vagas"],\
 "Разрешаю готовить отклики, отправлять их после моего одобрения и присылать уведомления":["Permito que o openqareer prepare candidaturas, envie-as depois da minha aprovação e me notifique"],\
+"Разрешаю готовить отклики, отправлять подходящие без отдельного одобрения каждого, в рамках выбранных правил и тарифных лимитов, и присылать уведомления":["Permito que o openqareer prepare candidaturas, envie as adequadas sem minha aprovação de cada uma, dentro das regras escolhidas e dos limites do plano, e me notifique"],\
+"Разрешаю отправлять подходящие отклики без отдельного одобрения каждого, в рамках выбранных правил и тарифных лимитов":["Permito que o openqareer envie candidaturas adequadas sem minha aprovação de cada uma, dentro das regras escolhidas e dos limites do plano"],\
 "Сначала мне на одобрение":["Perguntar antes"],\
 "Вы:":["Você:"],\
 "Ответ не отправлен. Текст сохранён.":["Sua resposta não foi enviada. O texto está salvo."],\
@@ -4630,6 +4639,22 @@
 "Отмечено: готово":["Salvo: concluído"],\
 "Отмечено: не подходит":["Salvo: não é para mim"],\
 "Заметки не загрузились.":["As notas não carregaram."],\
+"{company}: hh.ru не подтвердил отклик, проверьте его на hh.ru":[["company"],": o hh.ru não confirmou sua candidatura, confira no hh.ru"],\
+"{company}: в форме нужно ваше согласие, отклик не отправлен":[["company"],": o formulário pede seu consentimento, candidatura não enviada"],\
+"{company}: вакансия в другом городе, отклик не отправлен":[["company"],": a vaga é em outra cidade, candidatura não enviada"],\
+"{company}: отклик не отправлен":[["company"],": candidatura não enviada"],\
+"{company}: отклик не подтверждён, hh.ru просит пройти проверку":[["company"],": candidatura não confirmada, o hh.ru pede uma verificação"],\
+"{company}: отклик не подтверждён, войдите в hh.ru":[["company"],": candidatura não confirmada, entre no hh.ru"],\
+"{company}: письмо ждёт вашего одобрения":[["company"],": a carta aguarda sua aprovação"],\
+"{company}: письмо ждёт вашего одобрения, всего писем: {count}":[["company"],": a carta aguarda sua aprovação, ",["count"]," no total"],\
+"{company}: работодатель просит ответить на вопросы, отклик не отправлен":[["company"],": o empregador faz perguntas, candidatura não enviada"],\
+"{company}: резюме скрыто на hh.ru, отклик не отправлен":[["company"],": seu currículo está oculto no hh.ru, candidatura não enviada"],\
+"{count, plural, one {На # последний автоотклик} few {На # последних автоотклика} many {На # последних автооткликов} other {На # последних автоотклика}} пока нет ответа":[["count","plural",{"one":["Ainda sem resposta para sua última ","#"," candidatura automática"],"other":["Ainda sem resposta para suas últimas ","#"," candidaturas automáticas"]}]],\
+"Автоотклики доступны на тарифе Max":["A candidatura automática está disponível no Max"],\
+"Автоотклики ждут вашего согласия на отправку":["A candidatura automática aguarda seu consentimento para o envio"],\
+"Автоотклики этого месяца закончились":["As candidaturas automáticas deste mês acabaram"],\
+"Войдите в hh.ru, чтобы автоотклики продолжились":["Entre no hh.ru para continuar a candidatura automática"],\
+"Выберите резюме hh.ru для автооткликов":["Escolha um currículo do hh.ru para a candidatura automática"],\
 "Запись из приложения есть, {duration}.":["Há uma gravação do app, ",["duration"],"."],\
 "Запись из файла есть, {duration}.":["Há uma gravação enviada, ",["duration"],"."],\
 "Вакансия на {platform}":["Ver a vaga no ",["platform"]],\

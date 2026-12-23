@@ -768,6 +768,9 @@
 "Ссылка недействительна. Запросите новую.":["Ce lien n’est plus valide. Demandez-en un nouveau."],\
 "Текущий пароль указан неверно.":["Le mot de passe actuel est incorrect."],\
 "Этот email уже связан с другим аккаунтом.":["Cette adresse e-mail est déjà liée à un autre compte."],\
+"Исход отклика не записался.":["Le résultat de la candidature n’a pas été enregistré."],\
+"Исход отклика уже записан.":["Le résultat de cette candidature est déjà enregistré."],\
+"Неверный запрос.":["Requête non valide."],\
 "Настройка не сохранилась.":["Le paramètre n’a pas été enregistré."],\
 "реестр компаний":["registre des entreprises"],\
 "добавлено вами":["ajouté par vous"],\
@@ -1090,7 +1093,6 @@
 "hh.ru просил проверку. Следующий отклик через hh.ru — через час.":["hh.ru a demandé une vérification. Vous pourrez postuler de nouveau via hh.ru dans une heure."],\
 "Вы уже откликнулись на эту вакансию через hh.ru.":["Vous avez déjà postulé à cette offre via hh.ru."],\
 "Выберите резюме hh.ru.":["Choisissez un CV hh.ru."],\
-"Исход отклика не записался.":["Le résultat de la candidature n’a pas été enregistré."],\
 "Исход этого отклика уже записан.":["Le résultat de cette candidature est déjà enregistré."],\
 "На hh.ru по этому адресу другая вакансия. Отклик не отправлен.":["Ce lien hh.ru mène à une autre offre. Votre candidature n’a pas été envoyée."],\
 "На сегодня отклики через hh.ru закончились. Завтра можно продолжить.":["Vous avez atteint la limite de candidatures hh.ru du jour. Vous pourrez continuer demain."],\
@@ -4485,6 +4487,11 @@
 "{actions, plural, one {# действие} few {# действия} many {# действий} other {# действия}}":[["actions","plural",{"one":["#"," action"],"other":["#"," actions"]}]],\
 "{edits, plural, one {# правка} few {# правки} many {# правок} other {# правки}}":[["edits","plural",{"one":["#"," modification"],"other":["#"," modifications"]}]],\
 "Сегодня, {name}":["Aujourd’hui, ",["name"]],\
+"autoApply.keepRunning":["Continuer"],\
+"Не получилось возобновить автоотклики":["Impossible de reprendre les candidatures automatiques"],\
+"Не получилось поставить на паузу":["Impossible de mettre en pause"],\
+"Открыть hh.ru":["Ouvrir hh.ru"],\
+"Поставить на паузу":["Mettre en pause"],\
 "{sent} сегодня из {limit}":[["sent"]," sur ",["limit"]," aujourd’hui"],\
 "Автоотклики не загрузились.":["Les candidatures automatiques ne se sont pas chargées."],\
 "Настройки автооткликов сохранены":["Réglages des candidatures automatiques enregistrés"],\
@@ -4501,6 +4508,8 @@
 "Пауза до":["Pause jusqu’au"],\
 "Площадки":["Sites d’emploi"],\
 "Разрешаю готовить отклики, отправлять их после моего одобрения и присылать уведомления":["J’autorise openqareer à préparer des candidatures, à les envoyer après ma validation et à me notifier"],\
+"Разрешаю готовить отклики, отправлять подходящие без отдельного одобрения каждого, в рамках выбранных правил и тарифных лимитов, и присылать уведомления":["J’autorise openqareer à préparer des candidatures, à envoyer celles qui conviennent sans valider chacune, dans le cadre des règles choisies et des limites de mon offre, et à me notifier"],\
+"Разрешаю отправлять подходящие отклики без отдельного одобрения каждого, в рамках выбранных правил и тарифных лимитов":["J’autorise openqareer à envoyer les candidatures adaptées sans valider chacune, dans le cadre des règles choisies et des limites de mon offre"],\
 "Сначала мне на одобрение":["Me demander d’abord"],\
 "Вы:":["Vous :"],\
 "Ответ не отправлен. Текст сохранён.":["Votre réponse n’a pas été envoyée. Le texte est enregistré."],\
@@ -4630,6 +4639,22 @@
 "Отмечено: готово":["Enregistré : fait"],\
 "Отмечено: не подходит":["Enregistré : pas pour moi"],\
 "Заметки не загрузились.":["Les notes ne se sont pas chargées."],\
+"{company}: hh.ru не подтвердил отклик, проверьте его на hh.ru":[["company"]," : hh.ru n’a pas confirmé votre candidature, vérifiez-la sur hh.ru"],\
+"{company}: в форме нужно ваше согласие, отклик не отправлен":[["company"]," : le formulaire demande votre consentement, candidature non envoyée"],\
+"{company}: вакансия в другом городе, отклик не отправлен":[["company"]," : l’offre est dans une autre ville, candidature non envoyée"],\
+"{company}: отклик не отправлен":[["company"]," : candidature non envoyée"],\
+"{company}: отклик не подтверждён, hh.ru просит пройти проверку":[["company"]," : candidature non confirmée, hh.ru demande une vérification"],\
+"{company}: отклик не подтверждён, войдите в hh.ru":[["company"]," : candidature non confirmée, connectez-vous à hh.ru"],\
+"{company}: письмо ждёт вашего одобрения":[["company"]," : la lettre attend votre validation"],\
+"{company}: письмо ждёт вашего одобрения, всего писем: {count}":[["company"]," : la lettre attend votre validation, ",["count"]," au total"],\
+"{company}: работодатель просит ответить на вопросы, отклик не отправлен":[["company"]," : l’employeur pose des questions, candidature non envoyée"],\
+"{company}: резюме скрыто на hh.ru, отклик не отправлен":[["company"]," : votre CV est masqué sur hh.ru, candidature non envoyée"],\
+"{count, plural, one {На # последний автоотклик} few {На # последних автоотклика} many {На # последних автооткликов} other {На # последних автоотклика}} пока нет ответа":[["count","plural",{"one":["Pas encore de réponse à votre dernière ","#"," candidature automatique"],"other":["Pas encore de réponse à vos ","#"," dernières candidatures automatiques"]}]],\
+"Автоотклики доступны на тарифе Max":["Les candidatures automatiques sont disponibles avec Max"],\
+"Автоотклики ждут вашего согласия на отправку":["Les candidatures automatiques attendent votre consentement pour l’envoi"],\
+"Автоотклики этого месяца закончились":["Les candidatures automatiques de ce mois sont épuisées"],\
+"Войдите в hh.ru, чтобы автоотклики продолжились":["Connectez-vous à hh.ru pour poursuivre les candidatures automatiques"],\
+"Выберите резюме hh.ru для автооткликов":["Choisissez un CV hh.ru pour les candidatures automatiques"],\
 "Запись из приложения есть, {duration}.":["Il y a un enregistrement depuis l’application, ",["duration"],"."],\
 "Запись из файла есть, {duration}.":["Il y a un enregistrement importé, ",["duration"],"."],\
 "Вакансия на {platform}":["Voir l’offre sur ",["platform"]],\
