@@ -83,9 +83,11 @@ function questionBefore(messages: readonly PackageMessage[], latest: PackageMess
   return asked?.content.slice(-QUESTION_CHARS) ?? '';
 }
 
+const ANSWERABLE: ReadonlySet<string> = new Set(['proposed', 'applied', 'reverted']);
+
 /**
- * Пакет, чей вопрос ждёт ответа: последний в этой беседе. Невнесённый ждёт, пока виден; решённый —
- * ещё пару реплик, дальше кандидат говорит уже о другом.
+ * Пакет, чей вопрос ждёт ответа: последний в этой беседе. Ждёт пару реплик, дальше
+ * кандидат говорит уже о другом.
  */
 export function awaitedPackage(
   store: Pick<CandidateStore, 'profilePackages'>,
@@ -98,8 +100,7 @@ export function awaitedPackage(
     .list(candidateId)
     .find(({ messageId }) => messageId !== latest && said.includes(messageId));
   if (!item?.content.clarify) return undefined;
-  if (item.status === 'proposed') return item;
-  if (item.status !== 'applied' && item.status !== 'reverted') return undefined;
+  if (!ANSWERABLE.has(item.status)) return undefined;
   return said.length - 1 - said.indexOf(item.messageId) <= ANSWER_WITHIN ? item : undefined;
 }
 

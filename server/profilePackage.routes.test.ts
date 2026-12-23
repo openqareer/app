@@ -10,6 +10,7 @@ import { checkPackageOutput } from './domain/profilePackageCheck';
 import type { PackageRequest } from './domain/profilePackageRequest';
 import { EMPTY_RESUME_DRAFT, type ResumeDraft } from './domain/resumeDraft';
 import { sessionCookieName } from './routes/helpers';
+import type { CoachProvider } from './providers/coachProvider';
 import type { ProfilePackageComposer } from './providers/profilePackageComposer';
 
 const ORIGIN = 'http://localhost:3000';
@@ -55,7 +56,11 @@ afterEach(async () => {
   for (const cleanup of cleanups.splice(0)) await cleanup();
 });
 
-async function setup(composer: ProfilePackageComposer | undefined, flagged = ['a.test']) {
+async function setup(
+  composer: ProfilePackageComposer | undefined,
+  flagged = ['a.test'],
+  coachProvider: CoachProvider = successProvider,
+) {
   const config = { ...baseConfig, databasePath: ':memory:', cabinetB640Usernames: flagged };
   const store = new SqliteCandidateStore({
     databasePath: ':memory:',
@@ -80,7 +85,7 @@ async function setup(composer: ProfilePackageComposer | undefined, flagged = ['a
     config,
     candidateStore: store,
     authService,
-    coachProvider: successProvider,
+    coachProvider,
     serveStatic: false,
     profilePackageComposer: composer,
   });
@@ -414,7 +419,12 @@ describe('пакет правок профиля', () => {
 
   it('место удалили после внесения: отмена пакета не возвращает его записи, место возвращает', async () => {
     const composer = composerAnswering({
-      places: [{ place: 'e1', lines: [{ text: 'Перевёл склад на адреса', replaces: ['e1.2'], from: ['s2'] }] }],
+      places: [
+        {
+          place: 'e1',
+          lines: [{ text: 'Перевёл склад на адреса', replaces: ['e1.2'], from: ['s2'] }],
+        },
+      ],
     });
     const { store, candidateId, tell, act } = await setup(composer);
     store.addManualExperienceFact(candidateId, 'note', 'Готов к сменному графику.');
@@ -445,6 +455,35 @@ describe('пакет правок профиля', () => {
     store.saveResumeDraft(candidateId, kept, []);
     expect(memory()).toContain('ну склад на адреса перевели мы');
     expect(memory()).toContain('Приёмка и отгрузка товара.');
+  });
+
+  it('просьбу консультант выполняет целиком, факт рядом с ней собирается пакетом', async () => {
+    const plan =
+      'План на неделю:\n1. Обновите резюме.\n2. Отберите 10 вакансий.\n3. Напишите трём знакомым.\n\nПервый шаг — резюме. Второй — отбор. Третий — знакомые. Четвёртый — созвон. С чего начнём?';
+    const inputs: Parameters<CoachProvider['createTurn']>[0][] = [];
+    const provider: CoachProvider = {
+      createTurn: async (input, key) => {
+        inputs.push(input);
+        const answered = await successProvider.createTurn(input, key);
+        return { ...answered, result: { ...answered.result, message: plan } };
+      },
+    };
+    const composer = composerAnswering(ANSWER);
+    const { store, candidateId, tell, shown } = await setup(composer, ['a.test'], provider);
+    const said = () => store.getSnapshot(candidateId).messages.at(-1)!.content;
+
+    await tell('Составь мне план поиска на неделю');
+    expect(said()).toContain(plan);
+    expect(composer.requests).toHaveLength(0);
+
+    await tell('Составь мне план поиска. У меня смена 9 человек, перевёл склад на адреса.');
+    expect(said()).toContain(plan);
+    expect(inputs.every((input) => !input.profileEditsCard)).toBe(true);
+    await vi.waitFor(async () => expect((await shown())[0]?.status).toBe('proposed'));
+
+    await tell(STORY);
+    expect(inputs.at(-1)!.profileEditsCard).toBe(true);
+    expect(said()).not.toContain('1. Обновите');
   });
 
   it('без нового кабинета отметка запроса ничего не меняет', async () => {

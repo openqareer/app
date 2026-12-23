@@ -8,10 +8,12 @@ const MONTHS_IN_YEAR = 12;
 const TOLERANCE_MONTHS = 2;
 /** «Архив за 10 лет», «10 years of records» — о самих данных, а не о сроке работы. */
 const DATA_BEFORE =
-  /(?:архив|данны|истори|отч[её]т|запис|статистик|документ|анализ|бюджет|прогноз|выгрузк|выборк|показател|свёл|свел|records|data|history|archive|reports|analy[sz]|budget|forecast|figures|statements)\p{L}*(?:\s+[\p{L}\d-]+){0,3}\s+$/iu;
+  /(?:архив|данны|истори|отч[её]т|запис|статистик|документ|анализ|бюджет|прогноз|выгрузк|выборк|показател|свёл|свел|records|data|history|archive|reports|analy[sz]|budget|forecast|figures|statements)\p{L}*(?:\s+(?!(?:и|and)\s)[\p{L}\d-]+){0,3}\s+$/iu;
+/** «В течение 5 лет» и «within 3 years» говорят о работе, данные бывают «за» и «over». */
+const WORK_SPAN = /^(?:в течение|in|within|during)\s/iu;
 /** «Улучшил данные за два года» — уже срок работы: слово о переменах сильнее слова о данных. */
 const CHANGE =
-  /(?<!\p{L})(?:увелич|вырос|вырас|рост(?!\p{L})|удво|утро|сниз|сократ|улучш|повыс|ускор|удешев|подня|doubl|tripl|gr[eo]w|increas|reduc|cut(?!\p{L})|improv|rais|boost|lower|scaled)/iu;
+  /(?<!\p{L})(?:увелич|вырос|вырас|рост(?!\p{L})|удво|утро|сниз|сократ|улучш|повыс|вывел|ускор|удешев|подня|doubl|tripl|gr[eo]w|increas|reduc|cut(?!\p{L})|improv|rais|boost|lower|scaled)/iu;
 const HALF = /с\s+половиной|and\s+a\s+half/iu;
 const OF_AFTER = /^\s+of(?![\p{L}])/iu;
 /** «За 2025 год» — дата, а не срок. */
@@ -40,7 +42,7 @@ const spansOf = (text: string): Span[] =>
   [...text.matchAll(SPAN)].flatMap(({ 0: said, 2: amount, 3: unit, index }) => {
     const clause = text.slice(0, index).split(/[.,;!?\n]\s/u).at(-1)!;
     const aboutData =
-      (DATA_BEFORE.test(clause) && !CHANGE.test(clause)) ||
+      (!WORK_SPAN.test(said) && DATA_BEFORE.test(clause) && !CHANGE.test(clause)) ||
       OF_AFTER.test(text.slice(index + said.length));
     return aboutData ? [] : [{ said: said.trim(), months: spanMonths(amount, unit!) }];
   });

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { transitionCandidateAutomationQueue } from '../domain/candidateAutomation';
+import { DEFAULT_MINIMUM_MATCH_PERCENT, transitionCandidateAutomationQueue } from '../domain/candidateAutomation';
 import type {
   CandidateAutomationPlatform,
   CandidateAutomationQueueAction,
@@ -63,6 +63,10 @@ export interface CandidateAutomationQueuePayload {
   readonly materials: readonly CandidateAutomationMaterial[];
   readonly approvalType?: 'candidate' | 'automatic_consent';
   readonly approvedAt?: string | null;
+  /** B922: правило (роли), по которому вакансия попала в очередь. */
+  readonly ruleKey?: string;
+  /** B922: процент, с которым вакансия попала в очередь: порог правила могли поднять. */
+  readonly fit?: number;
 }
 
 export interface CandidateAutomationQueueItem {
@@ -154,11 +158,13 @@ interface QueueRow {
 
 export const DEFAULT_CANDIDATE_AUTOMATION_RULES: CandidateAutomationRules = {
   roles: [],
-  minimumMatchPercent: 80,
+  minimumMatchPercent: DEFAULT_MINIMUM_MATCH_PERCENT,
   platforms: ['hh', 'linkedin'],
   excludeStopCompanies: true,
 };
 export const MAX_OPEN_CANDIDATE_AUTOMATION_ITEMS = 500;
+const LETTER_OPEN_STATUSES: ReadonlySet<CandidateAutomationQueueStatus> = new Set(['letter_not_ready', 'pending_approval', 'approved']);
+const RULE_APPROVED_STATUSES: ReadonlySet<CandidateAutomationQueueStatus> = new Set(['approved', 'sent', 'attempted', 'failed']);
 
 export const CANDIDATE_AUTOMATION_SCHEMA = `
 CREATE TABLE IF NOT EXISTS candidate_auto_apply_settings (
@@ -252,6 +258,8 @@ export class SqliteCandidateAutomationRepository {
     try {
       this.writeSettings(candidateId, input, now);
       if (!input.enabled) this.returnApprovedItemsToReview(candidateId, now);
+      // B922: «сначала мне на одобрение» — одобренное само возвращается к кандидату.
+      else if (input.mode !== 'automatic') this.returnApprovedItemsToReview(candidateId, now, 'automatic_consent');
       this.database.exec('COMMIT');
     } catch (error) {
       this.database.exec('ROLLBACK');
@@ -334,11 +342,16 @@ export class SqliteCandidateAutomationRepository {
     }
   }
 
-  private returnApprovedItemsToReview(candidateId: string, now: string): void {
+  private returnApprovedItemsToReview(
+    candidateId: string,
+    now: string,
+    only?: CandidateAutomationQueuePayload['approvalType'],
+  ): void {
     const rows = this.database.prepare(`SELECT * FROM candidate_auto_apply_queue
       WHERE candidate_id = ? AND status = 'approved'`).all(candidateId) as unknown as QueueRow[];
     for (const row of rows) {
       const current = this.queueFromRow(row);
+      if (only && current.payload.approvalType !== only) continue;
       const payload: CandidateAutomationQueuePayload = {
         clusterId: current.payload.clusterId,
         applicationId: current.payload.applicationId,
@@ -350,6 +363,8 @@ export class SqliteCandidateAutomationRepository {
         requirements: current.payload.requirements,
         letterText: current.payload.letterText,
         materials: current.payload.materials,
+        ...(current.payload.ruleKey ? { ruleKey: current.payload.ruleKey } : {}),
+        ...(current.payload.fit === undefined ? {} : { fit: current.payload.fit }),
       };
       this.database.prepare(`UPDATE candidate_auto_apply_queue SET status = 'pending_approval',
         payload_cipher = ?, updated_at = ? WHERE candidate_id = ? AND id = ? AND status = 'approved'`)
@@ -438,6 +453,52 @@ export class SqliteCandidateAutomationRepository {
     return row ? this.queueFromRow(row) : null;
   }
 
+  /** B922: одобренные отклики в порядке очереди; отправить можно не обязательно первый. */
+  listApprovedQueue(candidateId: string): CandidateAutomationQueueItem[] {
+    const rows = this.database.prepare(`SELECT * FROM candidate_auto_apply_queue
+      WHERE candidate_id = ? AND status = 'approved' ORDER BY created_at, rowid LIMIT ?`)
+      .all(candidateId, MAX_OPEN_CANDIDATE_AUTOMATION_ITEMS) as unknown as QueueRow[];
+    return rows.map((row) => this.queueFromRow(row));
+  }
+
+  /** B922: одобрял ли кандидат сам хотя бы одно письмо этого правила. */
+  isRuleApproved(candidateId: string, ruleKey: string): boolean {
+    return this.exportQueue(candidateId).some(({ status, payload }) =>
+      payload.ruleKey === ruleKey && payload.approvalType === 'candidate' && RULE_APPROVED_STATUSES.has(status));
+  }
+
+  /**
+   * B922: роли правила сменились. Не одобренное самим кандидатом либо уходит из очереди, либо
+   * ждёт одобрения уже по новому правилу.
+   */
+  reviewRuleChange(
+    candidateId: string,
+    ruleKey: string,
+    stillFits: (item: CandidateAutomationQueueItem) => boolean,
+    now = new Date().toISOString(),
+  ): void {
+    for (const status of ['pending_approval', 'approved'] as const) {
+      for (const item of this.listQueue(candidateId, { status, limit: MAX_OPEN_CANDIDATE_AUTOMATION_ITEMS })) {
+        const { approvalType, approvedAt: _approvedAt, ...rest } = item.payload;
+        if (rest.ruleKey === ruleKey || approvalType === 'candidate') continue;
+        if (!stillFits(item)) {
+          this.transitionQueueItem(candidateId, item.id, 'remove', now);
+          continue;
+        }
+        this.database.prepare(`UPDATE candidate_auto_apply_queue SET status = 'pending_approval',
+          payload_cipher = ?, updated_at = ? WHERE candidate_id = ? AND id = ? AND status = ?`)
+          .run(this.encryptQueuePayload(candidateId, item.id, { ...rest, ruleKey }), now, candidateId, item.id, status);
+      }
+    }
+  }
+
+  /** B922: кандидаты, у которых автоотклики включены и не стоят на паузе. */
+  listEnabledCandidateIds(now: string, limit = 200): string[] {
+    return (this.database.prepare(`SELECT candidate_id FROM candidate_auto_apply_settings
+      WHERE enabled = 1 AND (paused_until IS NULL OR paused_until <= ?) ORDER BY candidate_id LIMIT ?`)
+      .all(now, limit) as unknown as Array<{ candidate_id: string }>).map((row) => row.candidate_id);
+  }
+
   listQueue(candidateId: string, options: {
     readonly status?: CandidateAutomationQueueStatus;
     readonly platform?: CandidateAutomationPlatform;
@@ -475,6 +536,7 @@ export class SqliteCandidateAutomationRepository {
     id: string,
     action: CandidateAutomationQueueAction,
     now = new Date().toISOString(),
+    approvalType: NonNullable<CandidateAutomationQueuePayload['approvalType']> = 'candidate',
   ): CandidateAutomationQueueItem | null {
     this.database.exec('BEGIN IMMEDIATE');
     try {
@@ -485,7 +547,7 @@ export class SqliteCandidateAutomationRepository {
       }
       const status = transitionCandidateAutomationQueue(current.status, action, current.payload.letterText.trim().length > 0);
       const payload = status === 'approved'
-        ? { ...current.payload, approvalType: 'candidate' as const, approvedAt: now }
+        ? { ...current.payload, approvalType, approvedAt: now }
         : status === 'removed' || status === 'sent' || status === 'attempted' || status === 'failed'
           ? scrubQueuePayload(current.payload)
           : current.payload;
@@ -528,7 +590,8 @@ export class SqliteCandidateAutomationRepository {
         this.database.exec('COMMIT');
         return null;
       }
-      if (current.status === 'approved' || current.status === 'pending_approval') {
+      const confirmed = current.status === 'attempted' && input.action === 'sent';
+      if (current.status === 'approved' || current.status === 'pending_approval' || confirmed) {
         const payload = scrubQueuePayload(current.payload);
         this.database.prepare(`UPDATE candidate_auto_apply_queue SET status = ?,
           payload_cipher = ?, updated_at = ? WHERE candidate_id = ? AND id = ? AND status = ?`)
@@ -559,6 +622,20 @@ export class SqliteCandidateAutomationRepository {
       SET status = ?, payload_cipher = ?, updated_at = ? WHERE candidate_id = ? AND id = ? AND status = ?`)
       .run(status, this.encryptQueuePayload(candidateId, id, payload), now, candidateId, id, current.status);
     return result.changes === 1 ? this.getQueueItem(candidateId, id) : null;
+  }
+
+  /**
+   * B922: кандидат одобрил письмо на экране письма — уходит именно этот текст, даже если отклик
+   * уже стоял одобренным по правилу. Снятый и завершённый отклик не возвращается.
+   */
+  approveLetter(candidateId: string, clusterId: string, letterText: string, now = new Date().toISOString()): CandidateAutomationQueueItem | null {
+    const current = this.getQueueItemByCluster(candidateId, clusterId);
+    if (!current || !LETTER_OPEN_STATUSES.has(current.status) || !letterText.trim()) return null;
+    const payload = { ...current.payload, letterText, approvalType: 'candidate' as const, approvedAt: now };
+    const result = this.database.prepare(`UPDATE candidate_auto_apply_queue SET status = 'approved',
+      payload_cipher = ?, updated_at = ? WHERE candidate_id = ? AND id = ? AND status = ?`)
+      .run(this.encryptQueuePayload(candidateId, current.id, payload), now, candidateId, current.id, current.status);
+    return result.changes === 1 ? this.getQueueItem(candidateId, current.id) : null;
   }
 
   queueCounts(candidateId: string): Readonly<Record<CandidateAutomationQueueStatus, number>> {
