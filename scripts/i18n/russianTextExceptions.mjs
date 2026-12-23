@@ -73,7 +73,7 @@ const REASONS = {
     'src/features/onboarding/executiveOnboarding.ts',
   ],
   'уходит работодателю, на hh.ru или в само резюме': [
-    'shared/resumeBuilder/model.ts#{HEADINGS,jobPeriod}',
+    'shared/resumeBuilder/model.ts#{HEADINGS,PRESENT}',
     'server/domain/resumeAtsText.ts',
     'src/features/applications/companyReminderDraft.ts',
     'src/features/b640/apply/ats/atsRun.ts#AUTO_SEND_COMMAND',

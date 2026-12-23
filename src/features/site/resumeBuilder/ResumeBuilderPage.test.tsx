@@ -8,7 +8,9 @@ import {
   readBuilderState,
   RESUME_BUILDER_STORAGE_KEY,
   authReturnPath,
+  writeBuilderState,
 } from './resumeBuilderStorage';
+import { SAMPLE_BUILDER_RESUME } from '../../../../shared/resumeBuilder/model';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -60,6 +62,22 @@ describe('/tools/resume first paint (B567)', () => {
     expect(html).toContain('Вопросы на собеседовании по вашей профессии');
     expect(html).not.toContain('Сколько будет на руки');
     expect(html).toContain('class="rb-hide-m"');
+  });
+});
+
+describe('B919: возврат после регистрации на язык страницы', () => {
+  it.each([
+    ['de', '/de/tools/resume'],
+    ['pt-BR', '/pt-br/tools/resume'],
+    ['en', '/en/tools/resume'],
+  ] as const)('%s → %s', (lang, path) => {
+    writeBuilderState({
+      resume: { ...SAMPLE_BUILDER_RESUME, lang },
+      template: 'strict',
+      pendingExport: 'pdf',
+    });
+    expect(authReturnPath('')).toBe(path);
+    expect(authReturnPath('?from=resume')).toBe(path);
   });
 });
 

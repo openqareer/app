@@ -7196,6 +7196,86 @@ msgid "Удалённо: {shown} и ещё {hidden}"
 msgstr "Remote: {shown} and {hidden} more"
 
 #. js-lingui-explicit-id
+msgid "Все {count} слов из требований есть в резюме."
+msgstr "All {count} words from the requirements are in your resume."
+
+#. js-lingui-explicit-id
+msgid "Вставьте ссылку или текст вакансии — покажем, каких слов из требований нет в резюме."
+msgstr "Paste a job link or its text and we will show which words from the requirements your resume lacks."
+
+#. js-lingui-explicit-id
+msgid "Даты"
+msgstr "Dates"
+
+#. js-lingui-explicit-id
+msgid "Добавьте опыт с месяцем и годом начала и окончания."
+msgstr "Add experience with the start and end month and year."
+
+#. js-lingui-explicit-id
+msgid "Есть {present} из {total}. Нет: {list}."
+msgstr "{present} of {total} present. Missing: {list}."
+
+#. js-lingui-explicit-id
+msgid "заголовок"
+msgstr "job title"
+
+#. js-lingui-explicit-id
+msgid "Ключевые слова"
+msgstr "Keywords"
+
+#. js-lingui-explicit-id
+msgid "место работы"
+msgstr "job"
+
+#. js-lingui-explicit-id
+msgid "навыки"
+msgstr "skills"
+
+#. js-lingui-explicit-id
+msgid "Не хватает разделов: {list}."
+msgstr "Missing sections: {list}."
+
+#. js-lingui-explicit-id
+msgid "Нет месяца и года (ММ.ГГГГ): {list}."
+msgstr "Month and year missing (MM/YYYY): {list}."
+
+#. js-lingui-explicit-id
+msgid "образование"
+msgstr "education"
+
+#. js-lingui-explicit-id
+msgid "Одна колонка, без таблиц и картинок с текстом."
+msgstr "One column, no tables or images with text."
+
+#. js-lingui-explicit-id
+msgid "опыт"
+msgstr "experience"
+
+#. js-lingui-explicit-id
+msgid "Разделы читаются системой: заголовок, опыт, образование, навыки."
+msgstr "The sections are readable by the system: header, experience, education, skills."
+
+#. js-lingui-explicit-id
+msgid "Структура"
+msgstr "Structure"
+
+#. js-lingui-explicit-id
+msgid "У каждого места работы есть месяц и год начала и окончания."
+msgstr "Every job has the start and end month and year."
+
+#. js-lingui-explicit-id
+msgid "Компактный"
+msgstr "Compact"
+
+#. js-lingui-explicit-id
+msgid "Современный"
+msgstr "Modern"
+
+#. js-lingui-explicit-id
+msgid "Строгий"
+msgstr "Classic"
+
+#. js-lingui-explicit-id
 msgid "I налоговый класс, без церковного налога, медстраховка со средней надбавкой 2,9 %, без детей."
 msgstr "Tax class I, no church tax, health insurance with the average 2.9% surcharge, no children."
 
@@ -10352,24 +10432,12 @@ msgid "Цепочка знакомств"
 msgstr "Contact chain"
 
 #. js-lingui-explicit-id
-msgid "Компактный"
-msgstr "Compact"
-
-#. js-lingui-explicit-id
 msgid "Параметры файла"
 msgstr "File options"
 
 #. js-lingui-explicit-id
 msgid "Скачать PDF или DOCX"
 msgstr "Download PDF or DOCX"
-
-#. js-lingui-explicit-id
-msgid "Современный"
-msgstr "Modern"
-
-#. js-lingui-explicit-id
-msgid "Строгий"
-msgstr "Classic"
 
 #. js-lingui-explicit-id
 msgid "Шаблон"
@@ -13682,6 +13750,10 @@ msgstr "The chats didn’t load"
 #. js-lingui-explicit-id
 msgid "Разговоры, последние сверху"
 msgstr "Chats, newest first"
+
+#. js-lingui-explicit-id
+msgid "consultant.package.toProfile"
+msgstr "View profile"
 
 #. js-lingui-explicit-id
 msgid "Внесено: {count}"
@@ -18820,10 +18892,6 @@ msgid "Дальше"
 msgstr "Next"
 
 #. js-lingui-explicit-id
-msgid "Даты"
-msgstr "Dates"
-
-#. js-lingui-explicit-id
 msgid "Исправить: {name}"
 msgstr "Fix: {name}"
 
@@ -23460,16 +23528,8 @@ msgid "места работы"
 msgstr "work history"
 
 #. js-lingui-explicit-id
-msgid "навыки"
-msgstr "skills"
-
-#. js-lingui-explicit-id
 msgid "обо мне"
 msgstr "about"
-
-#. js-lingui-explicit-id
-msgid "образование"
-msgstr "education"
 
 #. js-lingui-explicit-id
 msgid "проекты"
@@ -26670,6 +26730,466 @@ msgstr "What the free and paid plans include."
 #. js-lingui-explicit-id
 msgid "Что с моим резюме и данными?"
 msgstr "What happens to my resume and data?"
+
+#. js-lingui-explicit-id
+msgid "{label}, пункт {number}"
+msgstr "{label}, item {number}"
+
+#. js-lingui-explicit-id
+msgid "Удалить пункт {number}"
+msgstr "Delete item {number}"
+
+#. js-lingui-explicit-id
+msgid "3–5 пунктов: глагол, что сделали, цифра."
+msgstr "3–5 bullets: verb, what you did, number."
+
+#. js-lingui-explicit-id
+msgid "Главные результаты"
+msgstr "Key results"
+
+#. js-lingui-explicit-id
+msgid "Год окончания"
+msgstr "Graduation year"
+
+#. js-lingui-explicit-id
+msgid "Добавить пункт"
+msgstr "Add item"
+
+#. js-lingui-explicit-id
+msgid "Добавить результат"
+msgstr "Add result"
+
+#. js-lingui-explicit-id
+msgid "Добавить учёбу"
+msgstr "Add education"
+
+#. js-lingui-explicit-id
+msgid "Имя и фамилия"
+msgstr "Full name"
+
+#. js-lingui-explicit-id
+msgid "Место работы {number}"
+msgstr "Job {number}"
+
+#. js-lingui-explicit-id
+msgid "Навыки через запятую"
+msgstr "Skills separated by commas"
+
+#. js-lingui-explicit-id
+msgid "Начало, ММ.ГГГГ"
+msgstr "Start, MM/YYYY"
+
+#. js-lingui-explicit-id
+msgid "Одна должность, словами из вакансий: «Главный бухгалтер», а не «Специалист по финансам и учёту»."
+msgstr "One job title, in the words of job postings: “Accounting Manager”, not “Finance and accounting specialist”."
+
+#. js-lingui-explicit-id
+msgid "Окончание, ММ.ГГГГ"
+msgstr "End, MM/YYYY"
+
+#. js-lingui-explicit-id
+msgid "Опыт в обратном порядке: последнее место — первым. Месяц и год у каждой даты."
+msgstr "Experience in reverse order: the latest job first. Month and year on every date."
+
+#. js-lingui-explicit-id
+msgid "Работаю сейчас"
+msgstr "I currently work here"
+
+#. js-lingui-explicit-id
+msgid "Результат цифрой: «Перевела учёт 4 юрлиц на 1С:ERP за 7 месяцев»."
+msgstr "A result with a number: “Moved the books of 4 entities to NetSuite in 7 months”."
+
+#. js-lingui-explicit-id
+msgid "Словами из вакансии: если в требованиях «1С:ERP», не пишите «программы учёта»."
+msgstr "In the words of the job posting: if the requirements say “NetSuite”, don’t write “accounting software”."
+
+#. js-lingui-explicit-id
+msgid "Сократила закрытие месяца с 10 до 6 рабочих дней"
+msgstr "Cut month-end close from 10 to 6 business days"
+
+#. js-lingui-explicit-id
+msgid "Степень и специальность"
+msgstr "Degree and field"
+
+#. js-lingui-explicit-id
+msgid "Учёба {number}"
+msgstr "Education {number}"
+
+#. js-lingui-explicit-id
+msgid "Что сделали"
+msgstr "What you did"
+
+#. js-lingui-explicit-id
+msgid "PDF и DOCX"
+msgstr "PDF and DOCX"
+
+#. js-lingui-explicit-id
+msgid "PDF и DOCX."
+msgstr "PDF and DOCX."
+
+#. js-lingui-explicit-id
+msgid "В кабинете помощник задаст вопросы о ваших результатах, соберёт резюме и покажет вакансии, где оно подходит."
+msgstr "In your account the assistant asks about your results, builds the resume and shows jobs that fit it."
+
+#. js-lingui-explicit-id
+msgid "в порядке"
+msgstr "fine"
+
+#. js-lingui-explicit-id
+msgid "Вакансии, где подойдёт это резюме"
+msgstr "Jobs that fit this resume"
+
+#. js-lingui-explicit-id
+msgid "Версия под каждую вакансию на Standard и выше"
+msgstr "A version for each job on Standard and above"
+
+#. js-lingui-explicit-id
+msgid "Вопросы на собеседовании по вашей профессии"
+msgstr "Interview questions for your profession"
+
+#. js-lingui-explicit-id
+msgid "Вопросы о конструкторе резюме"
+msgstr "Questions about the resume builder"
+
+#. js-lingui-explicit-id
+msgid "Все вопросы о резюме"
+msgstr "All resume questions"
+
+#. js-lingui-explicit-id
+msgid "Гайд"
+msgstr "Guide"
+
+#. js-lingui-explicit-id
+msgid "Должность, результаты, опыт, образование, навыки — с примерами сильных формулировок."
+msgstr "Job title, results, experience, education, skills — with examples of strong wording."
+
+#. js-lingui-explicit-id
+msgid "Ещё {count, plural, one {# шаг} few {# шага} many {# шагов} other {# шага}}"
+msgstr "{count, plural, one {# more step} other {# more steps}}"
+
+#. js-lingui-explicit-id
+msgid "Загрузить готовое"
+msgstr "Upload yours"
+
+#. js-lingui-explicit-id
+msgid "И сразу список вакансий, на которые с ним можно откликнуться."
+msgstr "And right away, the jobs you can apply to with it."
+
+#. js-lingui-explicit-id
+msgid "Как составить резюме на работу"
+msgstr "How to write a resume for a job"
+
+#. js-lingui-explicit-id
+msgid "Компании принимают отклики через ATS: система разбирает резюме и ищет слова из вакансии. Структуру, даты и формат проверяем сразу, ключевые слова — по вакансии: вставьте ссылку или текст."
+msgstr "Companies take applications through ATS: the system parses the resume and looks for words from the job posting. Structure, dates and format are checked right away; keywords need a job — paste its link or text."
+
+#. js-lingui-explicit-id
+msgid "Конструктор резюме · 3 шаблона"
+msgstr "Resume builder · 3 templates"
+
+#. js-lingui-explicit-id
+msgid "Конструктор резюме онлайн с образцом и проверкой на ATS"
+msgstr "Online resume builder with an example and ATS check"
+
+#. js-lingui-explicit-id
+msgid "нужна вакансия"
+msgstr "job needed"
+
+#. js-lingui-explicit-id
+msgid "Обновите резюме за один сеанс"
+msgstr "Update your resume in one sitting"
+
+#. js-lingui-explicit-id
+msgid "одна колонка"
+msgstr "one column"
+
+#. js-lingui-explicit-id
+msgid "поправить"
+msgstr "fix"
+
+#. js-lingui-explicit-id
+msgid "Проверка на ATS сразу."
+msgstr "ATS check right away."
+
+#. js-lingui-explicit-id
+msgid "Проверка резюме на ATS"
+msgstr "ATS resume check"
+
+#. js-lingui-explicit-id
+msgid "Проверки, листаются вбок"
+msgstr "Checks, swipe sideways"
+
+#. js-lingui-explicit-id
+msgid "Резюме из всех ваших фактов"
+msgstr "A resume from all your facts"
+
+#. js-lingui-explicit-id
+msgid "Сильно"
+msgstr "Strong"
+
+#. js-lingui-explicit-id
+msgid "Скачать можно после регистрации: резюме сохранится в профиле, и его не придётся заполнять заново."
+msgstr "Download is available after sign-up: the resume is saved to your profile, so you won’t need to fill it in again."
+
+#. js-lingui-explicit-id
+msgid "Слабо"
+msgstr "Weak"
+
+#. js-lingui-explicit-id
+msgid "Соберём резюме по вашим фактам"
+msgstr "We will build a resume from your facts"
+
+#. js-lingui-explicit-id
+msgid "Собрать резюме в кабинете"
+msgstr "Build a resume in your account"
+
+#. js-lingui-explicit-id
+msgid "Создать резюме"
+msgstr "Create resume"
+
+#. js-lingui-explicit-id
+msgid "Составьте резюме онлайн по образцу прямо на этой странице. К каждому полю есть подсказка, как записать результат цифрой. Готовое резюме скачайте в PDF или DOCX."
+msgstr "Build a resume online from the example right on this page. Every field has a hint on how to state a result with a number. Download the finished resume as PDF or DOCX."
+
+#. js-lingui-explicit-id
+msgid "Структура, даты и формат проверяются по ходу; вставьте ссылку или текст вакансии — проверим и ключевые слова."
+msgstr "Structure, dates and format are checked as you go; paste a job link or text and we will check keywords too."
+
+#. js-lingui-explicit-id
+msgid "Читаем файл…"
+msgstr "Reading the file…"
+
+#. js-lingui-explicit-id
+msgid "Что видит система"
+msgstr "What the system sees"
+
+#. js-lingui-explicit-id
+msgid "Шаг за шагом."
+msgstr "Step by step."
+
+#. js-lingui-explicit-id
+msgid "ATS: есть что поправить"
+msgstr "ATS: something to fix"
+
+#. js-lingui-explicit-id
+msgid "ATS: структура, даты и формат в порядке"
+msgstr "ATS: structure, dates and format are fine"
+
+#. js-lingui-explicit-id
+msgid "Вакансии, где подойдёт это резюме, — показать процент совпадения →"
+msgstr "Jobs that fit this resume — see the match percentage →"
+
+#. js-lingui-explicit-id
+msgid "Ключевые слова —"
+msgstr "Keywords —"
+
+#. js-lingui-explicit-id
+msgid "по ссылке на вакансию"
+msgstr "from the job link"
+
+#. js-lingui-explicit-id
+msgid "Резюме под каждую вакансию — в Standard"
+msgstr "A resume for each job — in Standard"
+
+#. js-lingui-explicit-id
+msgid "Скачать PDF"
+msgstr "Download PDF"
+
+#. js-lingui-explicit-id
+msgid "Собираем…"
+msgstr "Building…"
+
+#. js-lingui-explicit-id
+msgid "Шаги резюме"
+msgstr "Resume steps"
+
+#. js-lingui-explicit-id
+msgid "Имя Фамилия"
+msgstr "Your Name"
+
+#. js-lingui-explicit-id
+msgid "Превью резюме"
+msgstr "Resume preview"
+
+#. js-lingui-explicit-id
+msgid "https://hh.ru/vacancy/… или текст вакансии"
+msgstr "https://www.linkedin.com/jobs/view/… or the job text"
+
+#. js-lingui-explicit-id
+msgid "Вакансия из каталога: {title}"
+msgstr "Job from the catalog: {title}"
+
+#. js-lingui-explicit-id
+msgid "Проверить ключевые слова"
+msgstr "Check keywords"
+
+#. js-lingui-explicit-id
+msgid "Проверка по вакансии"
+msgstr "Check against a job"
+
+#. js-lingui-explicit-id
+msgid "Ссылка на вакансию или её текст"
+msgstr "Job link or job text"
+
+#. js-lingui-explicit-id
+msgid "Ссылки с hh.ru и LinkedIn ищем в каталоге OpenQareer. Если вакансии там нет — вставьте её текст."
+msgstr "We look up LinkedIn links in the OpenQareer catalog. If the job isn’t there, paste its text."
+
+#. js-lingui-explicit-id
+msgid "3–5 главных результатов наверху"
+msgstr "3–5 key results at the top"
+
+#. js-lingui-explicit-id
+msgid "Вела бухгалтерский учёт организации"
+msgstr "Was responsible for the company’s accounting"
+
+#. js-lingui-explicit-id
+msgid "Да: заполните шаги конструктора, у каждого поля есть подсказка и пример сильной формулировки."
+msgstr "Yes: fill in the builder steps; every field has a hint and an example of strong wording."
+
+#. js-lingui-explicit-id
+msgid "Да. Составлять резюме, менять шаблон и проверять его на ATS можно без регистрации. Регистрация нужна, чтобы скачать готовое резюме в PDF или DOCX."
+msgstr "Yes. You can write a resume, change the template and check it for ATS without signing up. Sign-up is needed to download the finished resume as PDF or DOCX."
+
+#. js-lingui-explicit-id
+msgid "Для отклика через сайты и ATS — «Строгий» (классический формат Стэнфорда: одна колонка, опыт и образование с датами) или «Современный». «Компактный» — чтобы уместиться на одну страницу."
+msgstr "For applications through websites and ATS, use “Strict” (the classic Stanford format: one column, experience and education with dates) or “Modern”. “Compact” helps fit everything on one page."
+
+#. js-lingui-explicit-id
+msgid "Если в требованиях «1С:ERP», не пишите «программы учёта» — система не поймёт, что это одно и то же."
+msgstr "If the requirements say “NetSuite”, don’t write “accounting software”: the system won’t know they are the same."
+
+#. js-lingui-explicit-id
+msgid "Заполните шаги конструктора. Он, шаблоны и проверка на ATS бесплатны. Скачать PDF и DOCX можно после регистрации на бесплатном тарифе."
+msgstr "Fill in the builder steps. The builder, templates and ATS check are free. PDF and DOCX can be downloaded after sign-up on the free plan."
+
+#. js-lingui-explicit-id
+msgid "Зачем регистрироваться, чтобы скачать резюме?"
+msgstr "Why sign up to download a resume?"
+
+#. js-lingui-explicit-id
+msgid "Как выглядит образец резюме на работу?"
+msgstr "What does a job resume example look like?"
+
+#. js-lingui-explicit-id
+msgid "Как составить резюме онлайн бесплатно?"
+msgstr "How can I write a resume online for free?"
+
+#. js-lingui-explicit-id
+msgid "Какой шаблон выбрать?"
+msgstr "Which template should I choose?"
+
+#. js-lingui-explicit-id
+msgid "Конструктор резюме онлайн и образец резюме · OpenQareer"
+msgstr "Online resume builder with resume example · OpenQareer"
+
+#. js-lingui-explicit-id
+msgid "Можно ли начать с нуля, без старого резюме?"
+msgstr "Can I start from scratch, without an old resume?"
+
+#. js-lingui-explicit-id
+msgid "Можно ли составить резюме онлайн без регистрации?"
+msgstr "Can I write a resume online without signing up?"
+
+#. js-lingui-explicit-id
+msgid "Навыки словами из вакансии"
+msgstr "Skills in the words of job postings"
+
+#. js-lingui-explicit-id
+msgid "Образец открыт на этой странице. Это заполненное резюме главного бухгалтера в строгом шаблоне. Выберите шаблон и замените данные своими."
+msgstr "The example is open on this page. It is a finished resume of an accounting manager in the strict template. Pick a template and replace the data with your own."
+
+#. js-lingui-explicit-id
+msgid "Одна должность в заголовке"
+msgstr "One job title in the header"
+
+#. js-lingui-explicit-id
+msgid "Одна колонка, без таблиц и картинок с текстом. PDF для отклика, DOCX — если просят редактируемый файл."
+msgstr "One column, no tables or images with text. PDF for applications, DOCX if an editable file is requested."
+
+#. js-lingui-explicit-id
+msgid "Опыт в обратном порядке"
+msgstr "Experience in reverse order"
+
+#. js-lingui-explicit-id
+msgid "Последние 10–15 лет подробно, более раннее — строкой. Месяц и год у каждой даты."
+msgstr "The last 10–15 years in detail, earlier jobs in one line. Month and year on every date."
+
+#. js-lingui-explicit-id
+msgid "Простой формат и проверка"
+msgstr "Simple format and check"
+
+#. js-lingui-explicit-id
+msgid "Работает ли проверка на ATS без вакансии?"
+msgstr "Does the ATS check work without a job?"
+
+#. js-lingui-explicit-id
+msgid "Резюме хранится в вашем профиле: его можно править, собирать версии под вакансии и откликаться, не загружая файл заново."
+msgstr "The resume is kept in your profile: you can edit it, build versions for jobs and apply without uploading the file again."
+
+#. js-lingui-explicit-id
+msgid "Рекрутер смотрит первый экран секунды. Глагол, что сделали, цифра."
+msgstr "A recruiter looks at the first screen for seconds. Verb, what you did, number."
+
+#. js-lingui-explicit-id
+msgid "Система разбирает резюме на поля — должность, опыт, даты, навыки — и ищет слова из вакансии. Таблицы, колонки и текст на картинках она часто не читает."
+msgstr "The system splits a resume into fields — job title, experience, dates, skills — and looks for words from the job posting. Tables, columns and text in images are often not read."
+
+#. js-lingui-explicit-id
+msgid "Составьте резюме онлайн бесплатно по образцу. Три шаблона, подсказки к полям, проверка на ATS. Составлять без регистрации, PDF и DOCX после неё."
+msgstr "Build a resume online for free from an example. Three templates, field hints, ATS check. Write it without signing up, download PDF and DOCX after it."
+
+#. js-lingui-explicit-id
+msgid "Та, которую ищете, и словами из вакансий: «Главный бухгалтер», а не «Специалист по финансам и учёту»."
+msgstr "The one you are looking for, in the words of job postings: “Accounting Manager”, not “Finance and accounting specialist”."
+
+#. js-lingui-explicit-id
+msgid "Частично: структуру, даты и формат проверяем сразу. Ключевые слова сравниваются с требованиями, поэтому для них нужна вакансия — вставьте ссылку на неё или её текст."
+msgstr "Partly: structure, dates and format are checked right away. Keywords are compared with requirements, so they need a job — paste its link or text."
+
+#. js-lingui-explicit-id
+msgid "Что видит ATS в моём резюме?"
+msgstr "What does an ATS see in my resume?"
+
+#. js-lingui-explicit-id
+msgid "Резюме пока не сохранилось в профиле. Попробуйте скачать ещё раз."
+msgstr "The resume is not saved to your profile yet. Try downloading again."
+
+#. js-lingui-explicit-id
+msgid "Резюме сохранено в профиле, источник — «конструктор резюме»."
+msgstr "The resume is saved to your profile, source: resume builder."
+
+#. js-lingui-explicit-id
+msgid "Браузер не дал сохранить резюме перед регистрацией. Разрешите хранение данных сайта."
+msgstr "Your browser did not let us save the resume before sign-up. Allow this site to store data."
+
+#. js-lingui-explicit-id
+msgid "В тексте не нашлось требований. Вставьте текст вакансии целиком, с разделом «Требования»."
+msgstr "No requirements found in the text. Paste the whole job posting, including the requirements section."
+
+#. js-lingui-explicit-id
+msgid "Опыт и учёбу в файле не нашли, ваш черновик на месте. Заполните шаги или загрузите другой файл."
+msgstr "We found no experience or education in this file, so your draft is unchanged. Fill in the steps or upload another file."
+
+#. js-lingui-explicit-id
+msgid "По этой ссылке вакансию не открыть. Вставьте текст вакансии."
+msgstr "This link can’t be opened. Paste the job text."
+
+#. js-lingui-explicit-id
+msgid "Проверка не удалась. Вставьте текст вакансии."
+msgstr "The check failed. Paste the job text."
+
+#. js-lingui-explicit-id
+msgid "Резюме прочитано. Проверьте поля: где не хватает месяца и года, проверка на ATS подскажет."
+msgstr "Resume read. Check the fields: the ATS check will show where month and year are missing."
+
+#. js-lingui-explicit-id
+msgid "Файл не прочитался. Загрузите PDF или DOCX либо заполните шаги."
+msgstr "The file could not be read. Upload a PDF or DOCX, or fill in the steps."
+
+#. js-lingui-explicit-id
+msgid "Этой вакансии нет в нашей базе. Вставьте текст вакансии."
+msgstr "This job is not in our catalog. Paste the job text."
 
 #. js-lingui-explicit-id
 msgid "Вакансии от нужной суммы"

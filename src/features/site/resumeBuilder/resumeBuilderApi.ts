@@ -2,7 +2,11 @@ import { t } from '../../../../shared/i18n/t';
 import { apiFetch, readData } from '../../coach/apiClient';
 import { importCandidateResume } from '../../resume/resumeApi';
 import { builderResumeText } from '../../../../shared/resumeBuilder/text';
-import type { BuilderResume, ResumeTemplate } from '../../../../shared/resumeBuilder/model';
+import {
+  compactBuilderResume,
+  type BuilderResume,
+  type ResumeTemplate,
+} from '../../../../shared/resumeBuilder/model';
 import type { ExportFormat } from './resumeBuilderStorage';
 
 export type KeywordsOutcome = 'text' | 'pool' | 'unsupported_link' | 'not_in_pool' | 'no_keywords';
@@ -68,5 +72,9 @@ export async function downloadResumeFile(
 
 /** The builder's document enters the profile with the source «конструктор резюме». */
 export async function saveBuilderResumeToProfile(resume: BuilderResume): Promise<void> {
-  await importCandidateResume({ text: builderResumeText(resume), source: 'builder' });
+  await importCandidateResume({
+    text: builderResumeText(resume),
+    source: 'builder',
+    builder: compactBuilderResume(resume),
+  });
 }

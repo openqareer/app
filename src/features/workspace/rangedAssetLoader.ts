@@ -40,7 +40,9 @@ async function readPart(
   end: number,
   options: Required<Pick<RangedFetchOptions, 'fetchImpl'>> & { signal?: AbortSignal },
 ): Promise<Response> {
-  const response = await options.fetchImpl(url, {
+  // Вызов без объекта: родной `fetch` отказывается работать методом («Illegal invocation»).
+  const { fetchImpl } = options;
+  const response = await fetchImpl(url, {
     headers: { Range: `bytes=${start}-${end}` },
     signal: options.signal,
   });

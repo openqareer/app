@@ -21,6 +21,12 @@ import {
   RelocationPage,
   relocationTitle,
 } from '../src/features/site/RelocationPage';
+import { ResumeBuilderPage } from '../src/features/site/resumeBuilder/ResumeBuilderPage';
+import {
+  RESUME_BUILDER_PATH,
+  resumeBuilderDescription,
+  resumeBuilderTitle,
+} from '../src/features/site/resumeBuilder/resumeBuilderContent';
 import { SalaryCalculatorPage } from '../src/features/site/SalaryCalculatorPage';
 import { calcDescription, calcTitle } from '../src/features/site/salaryCalculatorData';
 import type { Manifest } from 'vite';
@@ -52,6 +58,13 @@ const TOOLS: readonly LocalizedTool[] = [
     page: () => <SalaryCalculatorPage onNavigate={() => {}} />,
   },
   {
+    path: RESUME_BUILDER_PATH,
+    route: 'resumeBuilderRoute',
+    title: resumeBuilderTitle,
+    description: resumeBuilderDescription,
+    page: () => <ResumeBuilderPage onNavigate={() => {}} />,
+  },
+  {
     path: '/tools/relocation',
     route: 'relocationRoute',
     title: relocationTitle,
@@ -64,6 +77,7 @@ const TOOLS: readonly LocalizedTool[] = [
 export function russianDocumentFile(path: string): string {
   if (path === '/') return 'index.html';
   if (path === '/tools/salary-calculator') return 'salary-calculator.html';
+  if (path === RESUME_BUILDER_PATH) return 'resume-builder.html';
   if (path === '/tools/relocation') return 'relocation.html';
   return `${path.slice(1).replace('/', '-')}.html`;
 }

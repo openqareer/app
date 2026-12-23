@@ -10,10 +10,10 @@ import { AdminConsole } from '../src/features/admin/AdminConsole';
 import { ResumeBuilderPage } from '../src/features/site/resumeBuilder/ResumeBuilderPage';
 import { sitemapUrls } from './sitemapUrls';
 import {
-  RESUME_BUILDER_DESCRIPTION,
+  resumeBuilderDescription,
   RESUME_BUILDER_PATH,
   RESUME_BUILDER_PUBLISHED_AT,
-  RESUME_BUILDER_TITLE,
+  resumeBuilderTitle,
 } from '../src/features/site/resumeBuilder/resumeBuilderContent';
 import {
   relocationDescription,
@@ -304,7 +304,7 @@ async function writeResumeBuilderPage(
   const structured = toolStructuredData({
     path: RESUME_BUILDER_PATH,
     name: 'Конструктор резюме онлайн с образцом и проверкой на ATS',
-    description: RESUME_BUILDER_DESCRIPTION,
+    description: resumeBuilderDescription(),
     applicationCategory: 'BusinessApplication',
   });
   const document = compactCountryFitDocument(
@@ -312,8 +312,8 @@ async function writeResumeBuilderPage(
       withPageStyles(
         pageHead(html, {
           path: RESUME_BUILDER_PATH,
-          title: RESUME_BUILDER_TITLE,
-          description: RESUME_BUILDER_DESCRIPTION,
+          title: resumeBuilderTitle(),
+          description: resumeBuilderDescription(),
           shareDescription:
             'Составьте резюме онлайн по образцу, с подсказками и проверкой на ATS. PDF и DOCX.',
         }),

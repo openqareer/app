@@ -3,9 +3,11 @@ import {
   compactBuilderResume,
   contactLine,
   jobPeriod,
+  resumeHeadings,
   type BuilderResume,
   type ResumeTemplate,
 } from '../../../../shared/resumeBuilder/model';
+import { t } from '../../../../shared/i18n/t';
 
 interface ResumeSheetProps {
   readonly resume: BuilderResume;
@@ -20,18 +22,23 @@ interface ResumeSheetProps {
 export function ResumeSheet({ resume: input, template, clipped }: ResumeSheetProps) {
   const resume = compactBuilderResume(input);
   const contacts = contactLine(resume);
+  // Заголовки разделов — на языке самого файла, подписи интерфейса — на языке страницы.
+  const titles = resumeHeadings(resume);
   return (
-    <div className={`sheet t-${template}${clipped ? '' : ' is-full'}`} aria-label="Превью резюме">
+    <div
+      className={`sheet t-${template}${clipped ? '' : ' is-full'}`}
+      aria-label={t('Превью резюме')}
+    >
       <div className="hd">
         <div>
-          <p className="nm">{resume.fullName || 'Имя Фамилия'}</p>
+          <p className="nm">{resume.fullName || t('Имя Фамилия')}</p>
           {resume.title ? <div className="role">{resume.title}</div> : null}
           {contacts ? <div className="ct">{contacts}</div> : null}
         </div>
       </div>
       {resume.results.length ? (
         <div className="res">
-          <p className="sec">Главные результаты</p>
+          <p className="sec">{titles.results}</p>
           <ul>
             {resume.results.map((item, index) => (
               <li key={index}>{item}</li>
@@ -39,7 +46,7 @@ export function ResumeSheet({ resume: input, template, clipped }: ResumeSheetPro
           </ul>
         </div>
       ) : null}
-      {resume.jobs.length ? <p className="sec">Опыт работы</p> : null}
+      {resume.jobs.length ? <p className="sec">{titles.jobs}</p> : null}
       {resume.jobs.map((job, index) => (
         <React.Fragment key={index}>
           <div className="job-h">
@@ -48,7 +55,7 @@ export function ResumeSheet({ resume: input, template, clipped }: ResumeSheetPro
           </div>
           <div className="job-r">
             <i>{job.company ? job.role : ''}</i>
-            <span>{jobPeriod(job)}</span>
+            <span>{jobPeriod(job, resume.lang)}</span>
           </div>
           {job.bullets.length ? (
             <ul>
@@ -59,7 +66,7 @@ export function ResumeSheet({ resume: input, template, clipped }: ResumeSheetPro
           ) : null}
         </React.Fragment>
       ))}
-      {resume.education.length ? <p className="sec">Образование</p> : null}
+      {resume.education.length ? <p className="sec">{titles.education}</p> : null}
       {resume.education.map((item, index) => (
         <React.Fragment key={index}>
           <div className="job-h">
@@ -75,7 +82,7 @@ export function ResumeSheet({ resume: input, template, clipped }: ResumeSheetPro
       ))}
       {resume.skills.trim() ? (
         <>
-          <p className="sec">Навыки</p>
+          <p className="sec">{titles.skills}</p>
           <p>{resume.skills.trim()}</p>
         </>
       ) : null}
