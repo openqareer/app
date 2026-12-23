@@ -1,6 +1,6 @@
 import { parseResumeContent } from '../../workspace/resumeParser';
 import type { ParsedResume } from '../../workspace/resumeParserTypes';
-import { isRussianResume, readForeignResume } from './foreignResumeText';
+import { isRussianResume, isSectionHeading, readForeignResume } from './foreignResumeText';
 import { monthYear } from './monthYear';
 import {
   EMPTY_BUILDER_RESUME,
@@ -101,7 +101,9 @@ export function resumeFromText(text: string): FileResume {
   const fullName = isRussianResume(text)
     ? parsed.fullName
     : personName(parsed.fullName || (NAME_LINE.test(first) ? first : ''));
-  const title = parsed.title || (isRussianResume(text) ? '' : headline(text));
+  const stated = parsed.title || (isRussianResume(text) ? '' : headline(text));
+  // A section that follows the name at once is not the title.
+  const title = isSectionHeading(stated) ? '' : stated;
   const resume: BuilderResume = { ...parsed, ...found, fullName, title };
   return { resume, usable: isUsable(resume, hasExperience) };
 }

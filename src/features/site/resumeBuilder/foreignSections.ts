@@ -15,6 +15,13 @@ import { EDUCATION_MARK, JOB_MARK, MARK } from './ownFileLayout';
 const PERIOD =
   /^(?:(.+?)\s*·\s*)?((?:\p{L}+\s+)?(?:19|20)\d{2})\s*[—–-]\s*(present|(?:\p{L}+\s+)?(?:19|20)\d{2})$/iu;
 const BULLET = /^\s*[-•*–]\s+/u;
+const DATE = '(?:\\p{L}+\\s+)?(?:19|20)\\d{2}';
+/** «(2015/2017)», on its own line or after the name of a place. */
+const BRACKETED = new RegExp(
+  `^(.{0,120}?)\\s*\\((${DATE})\\s*[—–/-]\\s*(present|${DATE})\\)$`,
+  'iu',
+);
+const SLASHED_YEARS = /^((?:19|20)\d{2})\s*\/\s*((?:19|20)\d{2})$/u;
 const SUFFIX =
   '(?:S\\.\\s?L\\.(?:\\s?U\\.)?|S\\.\\s?A\\.(?:\\s?S\\.)?|SL|SA|SAS|SARL|Ltda\\.?|LTDA|Ltd\\.?|LLC|Inc\\.?|Corp\\.?|GmbH|mbH|AG|KG|SE|S\\/A|plc|PLC)';
 const COMPANY = new RegExp(`(?<![\\p{L}])${SUFFIX}(?![\\p{L}])`, 'u');
@@ -103,15 +110,28 @@ function header(lines: readonly string[], period: number): { start: number; read
   return { start: period - 2, read: place(role, name, city.join(', ')) };
 }
 
+/** A year without a month stays in the field: the person sees it and can complete it. */
 function monthAndYear(value: string, toMonthYear: (value: string) => string): string {
-  return /^(?:19|20)\d{2}$/u.test(value) ? '' : toMonthYear(value);
+  return /^(?:19|20)\d{2}$/u.test(value) ? value : toMonthYear(value);
+}
+
+/** Every way of writing a period becomes a line of its own, «2015 — 2017». */
+function periodLines(line: string): string[] {
+  const text = line.trim();
+  const slashed = SLASHED_YEARS.exec(text);
+  if (slashed) return [`${slashed[1]} — ${slashed[2]}`];
+  const found = BULLET.test(line) ? null : BRACKETED.exec(text);
+  if (!found) return [line];
+  const [, name, start, end] = found;
+  return [...(name ? [name] : []), `${start} — ${end}`];
 }
 
 /** Places of work of an experience section; `null` when no line states a period. */
 export function readJobs(
-  lines: readonly string[],
+  section: readonly string[],
   toMonthYear: (value: string) => string,
 ): BuilderJob[] | null {
+  const lines = section.flatMap(periodLines);
   const periods = lines.flatMap((line, index) => (PERIOD.test(line.trim()) ? [index] : []));
   if (periods.length === 0) return null;
   const headers = periods.map((period) => header(lines, period));

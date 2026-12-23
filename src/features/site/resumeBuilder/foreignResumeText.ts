@@ -154,7 +154,7 @@ const NAMED_MONTH = new RegExp(
 );
 const NUMBERED_MONTH = /(?<![\d./])(0?[1-9]|1[0-2])[./]((?:19|20)\d{2})(?!\d)/gu;
 const ONGOING =
-  /(?<=(?:19|20)\d{2}\s*(?:—|–|-|bis|à|a|até|hasta)\s*)(?:(?:à|a)\s+)?(?:hasta la actualidad|actualmente|hoy|hoje|en cours|heute|jetzt|aktuell|actualidad|la actualidad|actual|presente|présent|aujourd['’]hui|ce jour|atualmente|atual|o momento)(?=\s*(?:$|[·|,(]))/giu;
+  /(?<=(?:19|20)\d{2}\s*(?:—|–|-|bis|à|a|até|hasta)\s*)(?:(?:à|a)\s+)?(?:hasta la actualidad|actualmente|hoy|hoje|en cours|heute|jetzt|aktuell|actualidad|la actualidad|actual|presente|présent|aujourd['’]hui|ce jour|atualmente|atual|o momento)(?=\s*(?:$|[·|,()]))/giu;
 const RANGE_WORD = new RegExp(
   `((?:19|20)\\d{2})\\s+(?:bis|à|a|até|hasta)\\s+(?=(?:${ENGLISH_MONTHS.join('|')})\\s|(?:19|20)\\d{2}|present)`,
   'gu',
@@ -206,6 +206,12 @@ function heading(line: string): string {
   const key = headingKey(line);
   const found = HEADINGS.find(([, names]) => names.includes(key));
   return found?.[0] ?? line;
+}
+
+/** The name of a section, in English or in one of the four languages: never a job title. */
+export function isSectionHeading(line: string): boolean {
+  const key = headingKey(line);
+  return HEADINGS.some(([, names]) => names.includes(key));
 }
 
 /** A heading in German, Spanish, French or Portuguese. */

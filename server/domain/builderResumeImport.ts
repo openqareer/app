@@ -53,17 +53,60 @@ export function parsedFromBuilder(input: BuilderResume, rawText: string): Parsed
   };
 }
 
+/** Every text field, in the order of the form, so that neighbours are read one after another. */
+function mapText(resume: BuilderResume, map: (value: string) => string): BuilderResume {
+  const optional = (value: string | undefined) => (value === undefined ? undefined : map(value));
+  const all = (values: readonly string[]) => values.map((value) => map(value));
+  return {
+    ...resume,
+    fullName: map(resume.fullName),
+    title: map(resume.title),
+    city: map(resume.city),
+    phone: map(resume.phone),
+    email: map(resume.email),
+    link: optional(resume.link),
+    about: optional(resume.about),
+    results: all(resume.results),
+    jobs: resume.jobs.map((job) => ({
+      ...job,
+      company: map(job.company),
+      city: map(job.city),
+      role: map(job.role),
+      start: map(job.start),
+      end: map(job.end),
+      bullets: all(job.bullets),
+    })),
+    education: resume.education.map((item) => ({
+      ...item,
+      school: map(item.school),
+      degree: map(item.degree),
+      year: map(item.year),
+    })),
+    skills: map(resume.skills),
+    languages: optional(resume.languages),
+    extra: resume.extra?.map((section) => ({
+      title: map(section.title),
+      lines: all(section.lines),
+    })),
+  };
+}
+
 /** B809: passport and bank details leave every field before the profile, the answer or the journal. */
 export function scrubBuilderPdn(input: BuilderResume): BuilderResume {
-  return scrubPdnDeep({
-    ...input,
-    results: redactPdnList(input.results),
-    jobs: input.jobs.map((job) => ({ ...job, bullets: redactPdnList(job.bullets) })),
-    extra: input.extra?.map((section) => {
-      const [title = '', ...lines] = redactPdnList([section.title, ...section.lines]);
-      return { title, lines };
-    }),
+  const values: string[] = [];
+  mapText(input, (value) => {
+    values.push(value);
+    return value;
   });
+  const clean = redactPdnList(values).values();
+  const chained = mapText(input, () => clean.next().value ?? '');
+  // The file states the title before the company, the other way round from the form.
+  const jobs = chained.jobs.map((job, index) => {
+    const before = input.jobs[index];
+    const company = redactPdnList([before.role, before.company])[1] ?? '';
+    return company === before.company ? job : { ...job, company };
+  });
+  return scrubPdnDeep({ ...chained, jobs });
 }
 
 /** «03.2021» and «03/2021» → «2021-03»; a bare year stays a year. */

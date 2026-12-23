@@ -103,7 +103,7 @@ describe('B919: замечания ревью', () => {
     const result = read(
       'Lucía García\n\nExperiencia laboral\nJefa de contabilidad\nNorte S.L.\n2020 – actualmente\n- IVA\nCertificaciones\nCurso de NIIF',
     );
-    expect(result.jobs).toEqual([['Jefa de contabilidad', 'Norte S.L.', '', '', true]]);
+    expect(result.jobs).toEqual([['Jefa de contabilidad', 'Norte S.L.', '2020', '', true]]);
     expect(result.bullets).toEqual(['IVA']);
   });
 
