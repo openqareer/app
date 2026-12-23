@@ -46,7 +46,8 @@ describe('B874: шапка и подвал на языке страницы', ()
       translatedPaths: ['/', '/vacancies'],
       homeBlocks: ['how', 'tools'],
     });
-    expect(chromeHref('/#vacancies', 'de')).toBeNull();
+    const before = withReady('de', { translatedPaths: ['/'], homeBlocks: ['how'] });
+    expect(chromeHref('/#vacancies', 'de', before)).toBeNull();
     expect(chromeHref('/#vacancies', 'de', ready)).toBe('/de/vacancies');
     expect(chromeHref('/#tools', 'de', ready)).toBe('/de#tools');
     expect(chromeHref('/reports', 'en')).toBeNull();

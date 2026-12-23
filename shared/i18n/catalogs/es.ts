@@ -1273,6 +1273,9 @@
 "Двухфакторная защита уже включена.":["La verificación en dos pasos ya está activada."],\
 "Начните подключение заново.":["Empieza de nuevo la configuración."],\
 "Это может сделать только сам кандидат.":["Esto solo lo puede hacer el candidato."],\
+"Вакансии в городах: {cities}. С сайтов работодателей и открытых площадок, у каждой источник, дата и ссылка на отклик.":["Empleos en estos lugares: ",["cities"],". De webs de empresas y portales de empleo abiertos, cada uno con su fuente, fecha y enlace para postularte."],\
+"С релокацией":["Con reubicación"],\
+"У каждой вакансии работодатель, источник и дата публикации. Отклик подаётся на сайте работодателя.":["Cada vacante muestra la empresa, la fuente y la fecha de publicación. La candidatura se envía en la web de la empresa."],\
 "Расчёт пока недоступен.":["El porcentaje de compatibilidad aún no está disponible."],\
 "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["Esta candidatura tiene adjunto otro currículum. Abre de nuevo el paso «Currículum»."],\
 "Не удалось подготовить письмо. Попробуйте ещё раз.":["No pudimos redactar la carta. Inténtalo de nuevo."],\
@@ -1297,16 +1300,18 @@
 "Удалённо":["Remoto"],\
 "Удалённо · {place}":["Remoto · ",["place"]],\
 "Частный работодатель":["Particular"],\
+"{count, plural, one {{shown} вакансия в городах из списка: с открытых площадок и сайтов работодателей.} few {{shown} вакансии в городах из списка: с открытых площадок и сайтов работодателей.} many {{shown} вакансий в городах из списка: с открытых площадок и сайтов работодателей.} other {{shown} вакансии в городах из списка: с открытых площадок и сайтов работодателей.}}":[["count","plural",{"one":[["shown"]," vacante en las ciudades de la lista, de portales de empleo abiertos y webs de empresas."],"many":[["shown"]," vacantes en las ciudades de la lista, de portales de empleo abiertos y webs de empresas."],"other":[["shown"]," vacantes en las ciudades de la lista, de portales de empleo abiertos y webs de empresas."]}]],\
 "{count, plural, one {{shown} вакансия с открытых площадок и сайтов работодателей.} few {{shown} вакансии с открытых площадок и сайтов работодателей.} many {{shown} вакансий с открытых площадок и сайтов работодателей.} other {{shown} вакансии с открытых площадок и сайтов работодателей.}}":[["count","plural",{"one":[["shown"]," vacante de portales de empleo abiertos y webs de empresas."],"many":[["shown"]," vacantes de portales de empleo abiertos y webs de empresas."],"other":[["shown"]," vacantes de portales de empleo abiertos y webs de empresas."]}]],\
 "{count, plural, one {# вопрос на собеседовании {role}} few {# вопроса на собеседовании {role}} many {# вопросов на собеседовании {role}} other {# вопроса на собеседовании {role}}}":[["count","plural",{"one":["#"," pregunta de entrevista para ",["role"]],"many":["#"," preguntas de entrevista para ",["role"]],"other":["#"," preguntas de entrevista para ",["role"]]}]],\
 "Вопросы":["Preguntas"],\
 "Зарплата указана в {count} вакансиях.":["El salario aparece en ",["count"]," vacantes."],\
 "Как откликнуться?":["¿Cómo envío la candidatura?"],\
 "Какие вопросы зададут на собеседовании?":["¿Qué preguntas harán en la entrevista?"],\
+"Медиана вилок — {median} {period}, по {sample} вакансиям.":["La mediana de las horquillas salariales es de ",["median"]," ",["period"],", según ",["sample"]," vacantes."],\
 "Медиана вилок — {median} ₽ в месяц, по {sample} вакансиям.":["Mediana de rangos: ",["median"]," ₽ al mes, sobre ",["sample"]," vacantes."],\
 "О вакансиях {role} в {place}":["Sobre las vacantes de ",["role"]," en ",["place"]],\
 "О вакансиях этого раздела":["Sobre las vacantes de esta sección"],\
-"Отклик подаётся на сайте работодателя по ссылке из вакансии. В OpenQareer вы один раз задаёте правила — какие вакансии, от какой зарплаты, сколько откликов в день, — и на тарифе Pro сервис откликается сам, показывая каждый отправленный отклик.":["La candidatura se envía en la web de la empresa desde el enlace de la vacante. En OpenQareer defines las reglas una vez —qué vacantes, desde qué salario, cuántas candidaturas al día— y en el plan Pro el servicio envía las candidaturas por ti y te muestra cada una."],\
+"Отклик подаётся на сайте работодателя по ссылке из вакансии. В OpenQareer ИИ собирает резюме, письмо и ответы на анкету под вакансию, а приложение для Mac и Windows отправляет отклик в одно нажатие.":["La candidatura se envía en la web de la empresa desde el enlace de la vacante. En OpenQareer, la IA prepara el currículum, la carta y las respuestas al formulario para la vacante, y la app para Mac y Windows envía la candidatura con un clic."],\
 "Подробнее по городам":["Más por ciudad"],\
 "с разбором сильного ответа и тем, что проверяет работодатель.":["con una buena respuesta de ejemplo y lo que evalúa la empresa."],\
 "Сколько вакансий {role} сейчас в {place}?":["¿Cuántas vacantes de ",["role"]," hay ahora en ",["place"],"?"],\
@@ -1320,6 +1325,7 @@
 "Кто больше нанимает":["Quién contrata más"],\
 "Медиана зарплат":["Mediana salarial"],\
 "У половины вакансий":["La mitad de las vacantes paga"],\
+"{count, plural, one {вакансия в городах из списка} few {вакансии в городах из списка} many {вакансий в городах из списка} other {вакансии в городах из списка}}":[["count","plural",{"one":["oferta en las ciudades de la lista"],"many":["ofertas en las ciudades de la lista"],"other":["ofertas en las ciudades de la lista"]}]],\
 "{role} в других городах":[["role"]," en otras ciudades"],\
 "OpenQareer соберёт свежие вакансии {role} и подготовит резюме под каждую.":["OpenQareer reunirá vacantes recientes de ",["role"]," y preparará un currículum para cada una."],\
 "OpenQareer соберёт свежие вакансии и подготовит резюме под каждую.":["OpenQareer reunirá vacantes recientes y preparará un currículum para cada una."],\
@@ -1371,11 +1377,18 @@
 "Зарплата от":["Salario mínimo"],\
 "Любой":["Cualquiera"],\
 "Найти":["Buscar"],\
+"Например, {sum}":["Por ejemplo, ",["sum"]],\
 "Например, 100 000":["Por ejemplo, 100 000"],\
 "Например, бухгалтер":["Por ejemplo, contador"],\
 "Например, Москва":["Por ejemplo, Madrid"],\
+"Нет такой должности в каталоге":["No hay ese puesto en el catálogo"],\
 "от":["desde"],\
+"Показать все":["Ver todo"],\
+"Свернуть":["Cerrar"],\
+"Такого города нет в каталоге":["No hay esa ciudad en el catálogo"],\
 "Фильтры":["Filtros"],\
+"в день":["al día"],\
+"в неделю":["a la semana"],\
 "{title} — {employer}, вакансия в архиве · OpenQareer":[["title"]," — ",["employer"],", vacante archivada · OpenQareer"],\
 "OpenQareer не кадровое агентство: вакансия из открытого источника, отклик у работодателя.":["OpenQareer no es una agencia de colocación: la vacante viene de una fuente pública y la candidatura se envía a la empresa."],\
 "В архиве":["Archivada"],\
@@ -1435,7 +1448,6 @@
 "Работа с релокацией. {count}, где работодатель пишет о помощи с переездом.":["Trabajo con reubicación. ",["count"]," en las que la empresa menciona ayuda para mudarse."],\
 "Свежие вакансии и удалённая работа · OpenQareer":["Vacantes recientes y trabajo remoto · OpenQareer"],\
 "Свежие вакансии и удалённая работа. {count} с сайтов работодателей и открытых площадок, у каждой источник, дата и ссылка на отклик.":["Vacantes recientes y trabajo remoto. ",["count"]," de webs de empresas y portales abiertos, cada una con fuente, fecha y enlace para postular."],\
-"У каждой вакансии работодатель, источник и дата публикации. Отклик подаётся на сайте работодателя.":["Cada vacante muestra la empresa, la fuente y la fecha de publicación. La candidatura se envía en la web de la empresa."],\
 "Удалённая работа и вакансии":["Trabajo remoto y vacantes"],\
 "Удалённая работа: {count} на удалёнку. Отбор по должности и зарплате, отдельно вакансии без опыта. У каждой источник, дата и ссылка на отклик.":["Trabajo remoto: ",["count"]," a distancia. Filtra por cargo y salario; cada una con fuente, fecha y enlace para postular."],\
 "Email не должен содержать символ «+»":["El correo no debe contener el carácter «+»"],\
@@ -2765,7 +2777,6 @@
 "Одна история для письма и интервью":["Una historia para tu carta y tu entrevista"],\
 "Пример из вашего опыта":["Un ejemplo de tu experiencia"],\
 "Рассказать":["Contar"],\
-"Свернуть":["Cerrar"],\
 "Сменить роль":["Cambiar puesto"],\
 "Сначала: {role}":["Primer paso: ",["role"]],\
 "Чего не хватает":["Qué falta"],\

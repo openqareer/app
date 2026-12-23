@@ -29,6 +29,9 @@ import { ruSummaryBlock } from './catalogRuSummaryHtml';
 import { ogImageUrl } from '../../shared/seoHead';
 import { CATALOG_STYLE } from './catalogStyle';
 import { catalogChromeFooter, catalogChromeHeader } from './catalogChrome';
+import { CATALOG_LANGUAGE_STYLESHEET_PATH } from './catalogLanguageStyle';
+import { catalogLanguage, siteHref } from './catalogSiteLinks';
+import { siteLanguage } from '../../shared/siteLanguages';
 import { cardHasText } from './catalogTextHidden';
 import { meaningfulText, plainSummary, renderDescriptionHtml } from './catalogMarkdown';
 import { renderListingMain, type ListingExtras } from './catalogListingHtml';
@@ -92,13 +95,15 @@ function contentLanguageOf(detail: VacancyDetail): string | undefined {
 }
 
 const SEARCH_SCRIPT = '<script src="/assets/oq-vacancy-search-3.js" defer></script>';
+/** Подсказки поиска на других языках берут тексты из формы. */
+const LANGUAGE_SEARCH_SCRIPT = '<script src="/assets/oq-vacancy-search-4.js" defer></script>';
 const LIST_SCRIPT = '<script src="/assets/oq-vacancy-list-2.js" defer></script>';
 
 function pageScripts(): string {
   const base =
     '<script src="/assets/oq-analytics-9.js" defer></script>' +
     '<script src="/assets/oq-chrome-4.js" defer></script>' +
-    SEARCH_SCRIPT;
+    (catalogLanguage() ? LANGUAGE_SEARCH_SCRIPT : SEARCH_SCRIPT);
   return base + LIST_SCRIPT;
 }
 
@@ -137,7 +142,7 @@ function head(options: {
     `<meta property="og:image" content="${ogImageUrl('vacancies')}">`,
     '<meta property="og:image:width" content="1200">',
     '<meta property="og:image:height" content="630">',
-    `<meta property="og:locale" content="${options.ogLocale ?? 'ru_RU'}">`,
+    `<meta property="og:locale" content="${options.ogLocale ?? pageOgLocale()}">`,
     '<meta name="twitter:card" content="summary_large_image">',
     `<meta name="twitter:title" content="${escapeHtml(shareTitle(options.title))}">`,
     `<meta name="twitter:description" content="${escapeHtml(options.description)}">`,
@@ -147,6 +152,7 @@ function head(options: {
     `<meta property="og:description" content="${escapeHtml(options.description)}">`,
     `<meta property="og:url" content="${SITE_ORIGIN}${escapeHtml(options.canonicalPath)}">`,
     `<link rel="stylesheet" href="${CATALOG_STYLESHEET_PATH}">`,
+    catalogLanguage() ? `<link rel="stylesheet" href="${CATALOG_LANGUAGE_STYLESHEET_PATH}">` : '',
     jsonLdScript(options.jsonLd),
     pageScripts(),
   ]
@@ -155,7 +161,15 @@ function head(options: {
 }
 
 function shell(headHtml: string, bodyHtml: string): string {
-  return `<!doctype html><html lang="ru"><head>${headHtml}</head><body><div class="ps"><a class="ps-skip" href="#main">${escapeHtml(t('К содержимому'))}</a>${bodyHtml}</div></body></html>`;
+  const code = catalogLanguage();
+  const htmlLang = code ? siteLanguage(code).htmlLang : 'ru';
+  return `<!doctype html><html lang="${htmlLang}"><head>${headHtml}</head><body><div class="ps"><a class="ps-skip" href="#main">${escapeHtml(t('К содержимому'))}</a>${bodyHtml}</div></body></html>`;
+}
+
+function pageOgLocale(): string {
+  const code = catalogLanguage();
+  if (!code) return 'ru_RU';
+  return code === 'en' ? 'en_US' : siteLanguage(code).htmlLang.replace('-', '_');
 }
 
 function siteHeader(): string {
@@ -173,7 +187,7 @@ function ctaBox(): string {
   return (
     `<div class="cat-box"><h2>${escapeHtml(t('Вакансии с процентом совпадения'))}</h2>` +
     `<p>${escapeHtml(lead)}</p>` +
-    `<a class="ps-btn is-primary" href="/signup">${escapeHtml(t('Загрузить резюме бесплатно'))}</a></div>`
+    `<a class="ps-btn is-primary" href="${siteHref('/signup')}">${escapeHtml(t('Загрузить резюме бесплатно'))}</a></div>`
   );
 }
 
@@ -200,7 +214,7 @@ function descriptionBlock(
 
 function crumbs(trail: readonly { readonly label: string; readonly path: string }[]): string {
   if (trail.length === 0) return '';
-  const links = [{ label: 'OpenQareer', path: '/' }, ...trail]
+  const links = [{ label: 'OpenQareer', path: siteHref('/') ?? '/' }, ...trail]
     .map((item) => `<a href="${escapeHtml(item.path)}">${escapeHtml(item.label)}</a>`)
     .join(' / ');
   return `<nav class="ps-crumbs" aria-label="${escapeHtml(t('Навигационная цепочка'))}">${links}</nav>`;
@@ -392,11 +406,16 @@ function prepNote(): string {
   const lead = t(
     'OpenQareer не кадровое агентство: вакансия из открытого источника, отклик у работодателя.',
   );
-  return (
-    `<p class="cat-note">${escapeHtml(lead)} <a href="/tools/resume">${escapeHtml(t('Проверить резюме на ATS'))}</a>, ` +
-    `<a href="/tools/interview-questions">${escapeHtml(t('вопросы интервью'))}</a>, ` +
-    `<a href="/salaries">${escapeHtml(t('зарплаты'))}</a>.</p>`
-  );
+  const links = [
+    ['/tools/resume', t('Проверить резюме на ATS')],
+    ['/tools/interview-questions', t('вопросы интервью')],
+    ['/salaries', t('зарплаты')],
+  ].flatMap(([path, label]) => {
+    const href = siteHref(path!);
+    return href ? [`<a href="${href}">${escapeHtml(label!)}</a>`] : [];
+  });
+  const tail = links.length > 0 ? ` ${links.join(', ')}.` : '';
+  return `<p class="cat-note">${escapeHtml(lead)}${tail}</p>`;
 }
 
 function vacancySide(detail: VacancyDetail, employer: string): string {
@@ -448,7 +467,7 @@ export function renderVacancyDocument(detail: VacancyDetail): string {
       canonicalPath: entry.path,
       jsonLd,
       ogType: 'article',
-      ...(contentLanguage === 'en' ? { ogLocale: 'en_US' } : {}),
+      ...(contentLanguage === 'en' && !catalogLanguage() ? { ogLocale: 'en_US' } : {}),
       // 11.11: outside the indexable set the card only loses its sitemap line.
       // B891 (владелец 20.12): страница без текста вакансии в индекс не идёт совсем.
       ...(catalogCardHasText(detail) ? {} : { noindex: true }),

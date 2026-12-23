@@ -121,11 +121,11 @@ describe('B919: калькулятор на языках сайта', () => {
   });
 
   it.each(TRANSLATED)(
-    '$code: пока каталога на языке нет, главная кнопка ведёт на регистрацию',
+    '$code: главная кнопка ведёт в каталог на языке страницы',
     async ({ code, htmlLang }) => {
       const page = await renderIn(htmlLang as TranslatedLanguage);
       const button = page.querySelector('main .sc-out a.sc-btn')!;
-      expect(button.getAttribute('href')).toBe(`/${code}/signup?from=calc`);
+      expect(button.getAttribute('href')).toBe(`/${code}/vacancies`);
     },
   );
 
