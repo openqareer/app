@@ -1,0 +1,203 @@
+{
+  "slug": "engineering-manager",
+  "label": "Gerente de Engenharia de Software",
+  "questions": [
+    {
+      "id": "team-building",
+      "kind": "professional",
+      "question": "Como você forma e desenvolve um time de desenvolvimento?",
+      "checks": "Se você sabe escolher pessoas e fazê-las crescer, e não só distribuir tarefas.",
+      "strong": "“Defino quais papéis e competências as metas do ano exigem e cubro as lacunas com contratação ou capacitação. Cada pessoa tem um plano de desenvolvimento de seis meses: o próximo nível e as tarefas concretas para chegar lá. Em dois anos, num time de seis, duas pessoas viraram sênior, uma virou tech lead e só uma saiu, por decisão própria.”",
+      "weak": "“Contrato os melhores e não atrapalho.”",
+      "topic": "formação e desenvolvimento de times"
+    },
+    {
+      "id": "hiring",
+      "kind": "professional",
+      "question": "Como você contrata desenvolvedores e o que avalia na entrevista?",
+      "checks": "Se você seleciona com estrutura e não por impressão.",
+      "strong": "“O processo tem quatro etapas: conversa curta sobre motivação, entrevista técnica com um problema real, discussão de um projeto anterior e conversa com o time. Cada nível tem critérios, e cada pessoa que entrevista preenche a avaliação antes da discussão. Não passo teste com mais de duas horas, senão os bons candidatos desistem.”",
+      "topic": "contratação de desenvolvedores"
+    },
+    {
+      "id": "delivery",
+      "kind": "professional",
+      "question": "Como você garante que o time entregue resultado no prazo?",
+      "checks": "Se você sabe gerir a entrega: planejamento, prioridades, riscos.",
+      "strong": "“Alinho as metas do trimestre com produto e divido em iterações semanais. Acompanho o progresso no board e pela velocidade das últimas seis sprints, por isso comprometo prazos em faixa. Os riscos são registrados no planejamento, não na última semana. No trimestre passado, entregamos 11 das 12 iniciativas planejadas, e uma foi adiada de propósito, com aviso à área solicitante três semanas antes.”",
+      "weak": "“Coloco deadlines rígidos e o time dá um jeito.”",
+      "topic": "planejamento e entrega"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Com quais métricas você avalia o trabalho do time e como as usa?",
+      "checks": "Se você mede resultado sem transformar métrica em pressão sobre as pessoas.",
+      "strong": "“Olho as métricas DORA: frequência de deploy, lead time para mudanças, taxa de falha em mudanças e tempo de recuperação. Complemento com tempo de code review e a fatia de trabalho em bugs. Mostro as métricas ao time e discutimos juntos; não cobro indivíduos por elas nem uso na avaliação de desempenho. Nosso cycle time caiu de nove para quatro dias depois que limitamos o trabalho em andamento.”",
+      "weak": "“Conto tarefas fechadas e linhas de código por pessoa.”",
+      "topic": "métricas de engenharia"
+    },
+    {
+      "id": "tech-quality",
+      "kind": "professional",
+      "question": "Como você cuida da qualidade técnica e da dívida técnica?",
+      "checks": "Se você sabe negociar tempo para qualidade e defendê-lo.",
+      "strong": "“Acordei com produto que 20% da capacidade de cada sprint vai para dívida técnica e confiabilidade, e mostro o resultado em números: tempo de build, número de incidentes, tempo gasto com bugs. Implantei code review obrigatório e testes automatizados nos fluxos críticos. Depois disso, os incidentes críticos por trimestre caíram de seis para dois.”",
+      "topic": "qualidade de código e dívida técnica"
+    },
+    {
+      "id": "product-collab",
+      "kind": "professional",
+      "question": "Como você trabalha com produto e negócio, e o que faz quando as prioridades entram em conflito?",
+      "checks": "Se você sabe negociar com produto, e não só executar.",
+      "strong": "“Participo da definição das prioridades em vez de receber a lista pronta. Quando produto pede uma feature urgente no meio do trimestre, mostro o que precisa sair do plano e peço a decisão de quem é dono do produto. A cada duas semanas temos um alinhamento de prioridades. Com isso, pedidos fora do plano ocupam em média menos de 15% da capacidade.”",
+      "weak": "“O negócio define, a gente faz.”",
+      "topic": "parceria com produto e negócio"
+    },
+    {
+      "id": "performance",
+      "kind": "professional",
+      "question": "Como você dá feedback e lida com alguém que não está entregando?",
+      "checks": "Se você fala de baixo desempenho de forma direta e respeitosa.",
+      "strong": "“Falo logo e com fatos: o que se esperava, o que aconteceu e qual o impacto no time. Montamos juntos um plano de 4 a 6 semanas, com critérios claros e conversas semanais. Se a causa for sobrecarga ou tarefas mal definidas, corrijo a minha parte. Se não houver melhora, conduzo o desligamento dentro da lei e com o RH, sem surpresas para a pessoa.”",
+      "weak": "“Espero a própria pessoa perceber que está na hora de sair.”",
+      "topic": "feedback e avaliação de desempenho"
+    },
+    {
+      "id": "architecture-role",
+      "kind": "professional",
+      "question": "Quanto você se envolve nas decisões técnicas e como as divide com o time?",
+      "checks": "Se você mantém profundidade técnica sem impedir o time de decidir.",
+      "strong": "“Conheço a arquitetura e sei avaliar um design doc, mas quem decide são os engenheiros que vão ser donos da solução. Faço perguntas sobre risco e custo e peço que as decisões sejam registradas por escrito. Escrevo pouco código, só tarefas pequenas fora do caminho crítico. Leio os reviews das mudanças importantes para não perder o contato com a realidade.”",
+      "topic": "conhecimento técnico"
+    },
+    {
+      "id": "incidents",
+      "kind": "professional",
+      "question": "Como você organiza a resposta a incidentes e a análise depois deles?",
+      "checks": "Se você conduz o time na crise sem caçar culpados.",
+      "strong": "“Temos escala de plantão e níveis de severidade claros. No incidente, uma pessoa coordena, outra registra a linha do tempo e as demais resolvem. Dois ou três dias depois, fazemos um post-mortem sem culpados: causa, o que ajudou, o que atrapalhou e três ações concretas com responsável e prazo. As ações são concluídas em até um mês.”",
+      "topic": "incidentes e operação"
+    },
+    {
+      "id": "processes",
+      "kind": "professional",
+      "question": "Que processos de desenvolvimento você implantou e como verificou que ajudaram?",
+      "checks": "Se você implanta processo pelo benefício ou por modismo.",
+      "strong": "“Implantei limite de trabalho em andamento, code review em até 24 horas e uma demo semanal. Dois meses depois, comparei cycle time e retrabalho: o tempo caiu de nove para cinco dias e o retrabalho, em um terço. A prática que não deu efeito, uma daily longa, nós cancelamos.”",
+      "weak": "“Implantei Scrum porque todo mundo usa.”",
+      "topic": "processos e metodologias ágeis"
+    },
+    {
+      "id": "remote-team",
+      "kind": "professional",
+      "question": "Como você gerencia um time distribuído em fusos diferentes?",
+      "checks": "Se você mantém coesão e transparência sem chamadas o tempo todo.",
+      "strong": "“Combinamos uma janela de sobreposição de 3 a 4 horas e registramos decisões por escrito, para não depender de reunião. Obrigatórios são o one-on-one semanal e um encontro geral a cada duas semanas. As tarefas têm descrições claras e, quando ajuda, um vídeo curto de demonstração. Num time em quatro países, mantemos o cycle time no mesmo nível dos times presenciais.”",
+      "topic": "times distribuídos"
+    },
+    {
+      "id": "hard-people",
+      "kind": "experience",
+      "question": "Conte sobre a decisão mais difícil que você tomou em relação a um time",
+      "checks": "Maturidade em questões de pessoas e honestidade.",
+      "strong": "“Um desenvolvedor sênior muito bom descumpria combinados com frequência e era grosseiro com os mais novos. Dei feedback duas vezes, com exemplos, e depois avisei que, sem mudança, ele não ficaria. Não houve melhora e nós o desligamos. Os dois juniores ficaram no time e, um trimestre depois, o tempo de review caiu, porque as pessoas perderam o medo de abrir PR.”"
+    },
+    {
+      "id": "turnaround",
+      "kind": "experience",
+      "question": "Conte sobre uma vez em que você assumiu um time com problemas e o que mudou",
+      "checks": "Se você sabe diagnosticar causas e mostrar resultado.",
+      "strong": "“Assumi um time de sete pessoas que tinha perdido três releases e dois desenvolvedores em um ano. No primeiro mês, fiz conversas individuais e estudei o processo: não havia prioridade e o code review levava uma semana. Limitamos o trabalho em andamento, combinamos um prazo de review e refizemos o plano. Em dois trimestres, as releases saíam no prazo e só uma pessoa saiu, por mudança de cidade.”"
+    },
+    {
+      "id": "big-delivery",
+      "kind": "experience",
+      "question": "Conte sobre o projeto mais relevante que seu time levou até o lançamento",
+      "checks": "Escala, seu papel, resultado para o negócio.",
+      "strong": "“Um time de nove pessoas lançou em sete meses um aplicativo para clientes, com 300 mil cadastros no primeiro trimestre. Meu papel foi negociar o escopo com produto, cortar o que não era essencial e montar o cronograma de releases e testes. O lançamento não teve falhas críticas e saiu com desvio de duas semanas no prazo.”"
+    },
+    {
+      "id": "why-manager",
+      "kind": "motivation",
+      "question": "Por que você escolheu a gestão, e não a carreira técnica?",
+      "checks": "Se foi uma escolha consciente, e não um crescimento forçado.",
+      "strong": "“Percebi que com um time consigo fazer mais do que só. Gosto de desenvolver pessoas e tirar obstáculos, mais do que escrever o código eu mesmo. Reservo tempo para leitura técnica e reviews, para não perder o contato com o produto. Se quisesse só programar, teria seguido a trilha de arquitetura.”",
+      "weak": "“Me convidaram e ficou chato recusar.”"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "Por que você quer liderar justamente o nosso time?",
+      "checks": "Se você entende os desafios da empresa e enxerga sua contribuição.",
+      "strong": "“Vocês têm um time em crescimento e vários produtos, e precisam de alguém que estruture processos e contratação. No último emprego, levei a área de seis para quinze pessoas e implantei processos sem perder velocidade. Me identifico com a stack e a cultura de review de vocês, visíveis nas palestras dos seus engenheiros.”"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Por que você está procurando uma nova oportunidade?",
+      "checks": "Se você está indo em direção a um desafio, e não fugindo de um conflito.",
+      "strong": "“O time atual funciona de forma estável e se vira sem mim, e o produto é maduro. Preciso de desafios em escala maior: vocês têm vários times e uma plataforma comum. Vou sair com calma, preparar meu sucessor e passar os processos.”",
+      "weak": "“A diretoria é fraca e o time não me ouve.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Qual é a sua pretensão salarial?",
+      "checks": "Se você conhece o mercado e liga o valor à dimensão da responsabilidade.",
+      "strong": "Dê uma faixa apoiada no tamanho do time, no número de times e no orçamento que você geriu. Confirme se a proposta inclui bônus e opções de ações e do que dependem."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Uma pessoa do time perde prazos com frequência. Qual é o primeiro passo de quem lidera?",
+      "options": [
+        "Chamar a atenção na frente de todo o time",
+        "Conversar a sós, com fatos, entender a causa e combinar um plano de 4 a 6 semanas",
+        "Passar as tarefas dela para outros sem conversar"
+      ],
+      "correct": 1,
+      "explain": "A causa pode estar na carga, em tarefas confusas ou em habilidades. Primeiro diagnóstico e plano, depois a decisão."
+    },
+    {
+      "question": "Produto pede uma feature urgente no meio do trimestre. O que faz uma boa liderança?",
+      "options": [
+        "Aceita e pede ao time para trabalhar à noite",
+        "Mostra o que vai sair do plano e pede a quem é dono do produto que escolha a prioridade",
+        "Recusa porque o plano já foi aprovado"
+      ],
+      "correct": 1,
+      "explain": "A capacidade é finita, e quem responde pelo produto deve escolher sabendo o custo da decisão."
+    },
+    {
+      "question": "Quais métricas são melhores para avaliar a entrega de um time?",
+      "options": [
+        "Linhas de código por desenvolvedor",
+        "Frequência de deploy, lead time, taxa de falha em mudanças e tempo de recuperação",
+        "Horas online no chat de trabalho"
+      ],
+      "correct": 1,
+      "explain": "As métricas DORA mostram o resultado do time, não a ocupação de cada pessoa, e são mais difíceis de distorcer."
+    },
+    {
+      "question": "Qual é a melhor forma de negociar dívida técnica com o negócio?",
+      "options": [
+        "Pedir tempo “para refatorar” sem explicar",
+        "Reservar uma fatia da capacidade de cada sprint e mostrar o resultado em números: incidentes, tempo de build",
+        "Adiar até o sistema quebrar"
+      ],
+      "correct": 1,
+      "explain": "O negócio aceita investir na dívida quando vê custo e efeito em números compreensíveis."
+    },
+    {
+      "question": "O que você responde a “Como você avalia o sucesso do seu time?”",
+      "options": [
+        "O time fecha todas as tarefas",
+        "Metas do trimestre cumpridas, releases estáveis, pessoas crescendo e permanecendo, áreas clientes satisfeitas",
+        "A diretoria não cobra nada"
+      ],
+      "correct": 1,
+      "explain": "A resposta forte combina resultado para o negócio, estabilidade da entrega e a situação das pessoas."
+    }
+  ]
+}

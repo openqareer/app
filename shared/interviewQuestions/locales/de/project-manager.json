@@ -1,0 +1,195 @@
+{
+  "slug": "project-manager",
+  "label": "Projektmanager",
+  "questions": [
+    {
+      "id": "plan",
+      "kind": "professional",
+      "question": "Wie erstellen Sie einen Projektplan und schätzen Termine?",
+      "checks": "Ob Sie sich auf Arbeitspakete und Schätzungen des Teams stützen und nicht auf das Wunschdatum.",
+      "strong": "„Ich zerlege das Ergebnis in Phasen und Arbeitspakete, hole die Schätzungen bei den Ausführenden ein und plane je Phase einen Risikopuffer ein. Den kritischen Pfad halte ich im Gantt-Diagramm, ein Datum nenne ich nach der Schätzung, nicht davor. Im letzten Projekt lag die Planabweichung unter 10 %.“",
+      "weak": "„Ich schaue, wann der Auftraggeber es braucht, und verteile die Aufgaben entsprechend.“",
+      "topic": "Planung und Termine"
+    },
+    {
+      "id": "scope-change",
+      "kind": "professional",
+      "question": "Der Auftraggeber möchte mitten im Projekt eine Funktion ergänzen. Was tun Sie?",
+      "checks": "Ob Sie Änderungen steuern, ohne Termine und Budget zu reißen.",
+      "strong": "„Ich halte den Wunsch fest, bewerte mit dem Team die Wirkung auf Termin, Budget und Risiken und zeige dem Auftraggeber Optionen: Termin verschieben, etwas anderes streichen oder in eine zweite Phase legen. Die Entscheidung kommt ins Änderungsprotokoll.“",
+      "topic": "Änderungs- und Scope-Management"
+    },
+    {
+      "id": "risks",
+      "kind": "professional",
+      "question": "Wie steuern Sie Projektrisiken?",
+      "checks": "Ob Sie Risiken früh sehen und jedem jemand zugeordnet ist.",
+      "strong": "„Ich führe ein Risikoregister mit Wahrscheinlichkeit, Auswirkung und verantwortlicher Person und prüfe es wöchentlich. Für die drei größten Risiken gibt es einen Maßnahmenplan. So hat ein Lieferant, der ausfiel, den Start nicht gefährdet: Der Ersatz war vorab abgestimmt.“",
+      "topic": "Risikomanagement"
+    },
+    {
+      "id": "stakeholders",
+      "kind": "professional",
+      "question": "Wie arbeiten Sie mit Stakeholdern, die unterschiedliche Ziele haben?",
+      "checks": "Ob Sie Einigungen erzielen und alle auf dem Laufenden halten.",
+      "strong": "„Ich erstelle eine Stakeholder-Analyse: wer Einfluss hat und wem was wichtig ist. Mit den zentralen Personen vereinbare ich zu Beginn die Erfolgskriterien, danach gibt es regelmäßig einen kurzen Status. Strittige Punkte bringe ich mit Optionen in den Lenkungsausschuss, nicht nur als Problem.“",
+      "topic": "Stakeholder-Management"
+    },
+    {
+      "id": "failed-project",
+      "kind": "experience",
+      "question": "Erzählen Sie von einem Projekt, das nicht nach Plan lief",
+      "checks": "Ob Sie Verantwortung übernehmen und aus Fehlern lernen.",
+      "strong": "„Der Start drohte sich um einen Monat zu verschieben, weil eine Integration unterschätzt worden war. Wir haben neu geplant, einen stufenweisen Start und einen wöchentlichen Status mit dem Auftraggeber vereinbart. Gestartet sind wir zwei Wochen später statt einen Monat, und seitdem schätzen wir Integrationen als eigene Phase.“"
+    },
+    {
+      "id": "methodology",
+      "kind": "professional",
+      "question": "Welche Vorgehensmodelle haben Sie eingesetzt und wie wählen Sie den Ansatz?",
+      "checks": "Ob Sie die Methode zum Projekt wählen und nicht umgekehrt.",
+      "strong": "„Für eine Bauphase mit festem Umfang ein Wasserfallplan, für Produktentwicklung Scrum mit zweiwöchigen Sprints. Einen hybriden Ansatz nutze ich, wenn sich der Umfang ändert, der Starttermin aber fest ist.“",
+      "topic": "Projektmethoden"
+    },
+    {
+      "id": "conflict",
+      "kind": "experience",
+      "question": "Wie haben Sie einen Konflikt im Team gelöst?",
+      "checks": "Ob Sie rechtzeitig eingreifen und die Arbeit am Laufen halten.",
+      "strong": "„Zwei Leads stritten über die Architektur, Aufgaben lagen eine Woche still. Ich habe mit beiden einzeln gesprochen und sie mit Entscheidungskriterien und Frist an einen Tisch geholt. In einer Stunde war eine Variante gewählt, die andere Person übernahm die Verantwortung für die Risiken der gewählten.“"
+    },
+    {
+      "id": "budget",
+      "kind": "professional",
+      "question": "Wie überwachen Sie das Projektbudget?",
+      "checks": "Ob Sie das Geld genauso verfolgen wie die Termine.",
+      "strong": "„Ich vergleiche monatlich Plan- und Ist-Kosten und prognostiziere die Kosten bei Abschluss. Bei mehr als 5 % Abweichung informiere ich den Sponsor mit Ursache und Optionen.“",
+      "topic": "Budget"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Warum möchten Sie bei uns arbeiten?",
+      "checks": "Ob Sie das Unternehmen kennen und sehen, wo Ihre Erfahrung gebraucht wird.",
+      "strong": "„Sie starten mehrere Projekte gleichzeitig und bauen das Team aus. Ich hatte ein Portfolio von vier Projekten und habe ein gemeinsames Reporting aufgebaut: Genau das werden Sie im nächsten Jahr brauchen.“"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welche Gehaltsvorstellung haben Sie?",
+      "checks": "Ob Sie den Markt kennen und ins Budget passen.",
+      "strong": "Eine Spanne, gestützt auf den Markt und den Umfang Ihrer Projekte: „Ab X, im Rahmen der veröffentlichten Spannen für Projektmanagement mit einem Portfolio dieser Größe.“"
+    },
+    {
+      "id": "status",
+      "kind": "professional",
+      "question": "Wie sieht Ihr wöchentlicher Statusbericht aus?",
+      "checks": "Ob Sie über Entscheidungen und Risiken sprechen statt über erledigte Arbeit.",
+      "strong": "„Eine Seite: Ampel für Termin, Budget und Umfang, die drei größten Risiken, die Entscheidungen, die ich von der Leitung brauche, und was wir nächste Woche tun.“",
+      "topic": "Reporting"
+    },
+    {
+      "id": "vendors",
+      "kind": "professional",
+      "question": "Wie steuern Sie externe Dienstleister?",
+      "checks": "Ob Sie das Ergebnis des Dienstleisters kontrollieren und nicht nur die Zahlung.",
+      "strong": "„Im Vertrag stehen Meilensteine mit messbarem Ergebnis und Abnahme. Regelmäßige Statustermine, Zahlung nach Abnahme des Meilensteins. Für kritische Arbeiten halte ich einen Ersatzanbieter bereit.“",
+      "topic": "Dienstleistersteuerung"
+    },
+    {
+      "id": "tools",
+      "kind": "professional",
+      "question": "Mit welchen Werkzeugen führen Sie Projekte?",
+      "checks": "Ob Sie Arbeit organisieren können und nicht nur Programmnamen kennen.",
+      "strong": "„Jira oder ein vergleichbares Tool für die Aufgaben des Teams, ein Gantt-Diagramm in MS Project für den Plan, ein gemeinsames Risiko-Board. Ich richte es so ein, dass sich der Status automatisch aus den Aufgaben ergibt und nicht von Hand.“",
+      "topic": "Projektmanagement-Tools"
+    },
+    {
+      "id": "certification",
+      "kind": "professional",
+      "question": "Was hat Ihnen eine Zertifizierung oder Weiterbildung im Projektmanagement gebracht?",
+      "checks": "Ob Sie das Wissen in der Praxis anwenden.",
+      "strong": "„Nach einem Kurs zum Risikomanagement haben wir im Team ein Risikoregister mit Verantwortlichen eingeführt. Innerhalb eines Jahres halbierte sich die Zahl gerissener Meilensteine.“",
+      "topic": "Zertifizierung"
+    },
+    {
+      "id": "priorities",
+      "kind": "professional",
+      "question": "Wie priorisieren Sie, wenn die Ressourcen nicht für alles reichen?",
+      "checks": "Ob Sie nach Wert entscheiden und nicht danach, wer am lautesten fragt.",
+      "strong": "„Ich gleiche die Aufgaben mit dem Projektziel ab, bewerte Nutzen und Aufwand und lege Strittiges mit Optionen dem Sponsor vor. Was nicht in die Phase passt, verschiebe ich offen und halte es im Plan fest.“"
+    },
+    {
+      "id": "remote-team",
+      "kind": "experience",
+      "question": "Erzählen Sie, wie Sie ein verteiltes Team geführt haben",
+      "checks": "Ob Sie Rhythmus und Transparenz ohne Büro halten.",
+      "strong": "„Das Team saß in drei Zeitzonen: ein gemeinsames Daily von 15 Minuten, Status in den Aufgaben, Entscheidungen schriftlich. Der Starttermin wurde gehalten, und Fragen, die früher tagelang offen waren, waren innerhalb eines Tages geklärt.“"
+    },
+    {
+      "id": "quality",
+      "kind": "professional",
+      "question": "Wie kontrollieren Sie die Qualität des Ergebnisses?",
+      "checks": "Ob Abnahmekriterien vor Arbeitsbeginn feststehen.",
+      "strong": "„Die Abnahmekriterien stimme ich vor Phasenbeginn mit dem Auftraggeber ab, Zwischenstände zeige ich alle zwei Wochen. Fehler, die nach der Übergabe auftauchen, besprechen wir in der Retrospektive und ändern den Prozess.“"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Warum verlassen Sie Ihre jetzige Stelle?",
+      "checks": "Ob Sie zu etwas hin wechseln und nicht von etwas weg.",
+      "strong": "„Ich habe ein großes Projekt bis zum Start gebracht. Der nächste Schritt sind mehrere Projekte und Personalverantwortung. In meinem Unternehmen wird es diese Rolle im nächsten Jahr nicht geben.“"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "„Das Projekt ist zwei Wochen im Rückstand. Was tun Sie?“",
+      "options": [
+        "Ich bitte das Team, am Wochenende zu arbeiten",
+        "Ich finde die Ursache, zeige dem Sponsor Optionen bei Termin, Umfang oder Ressourcen und stimme die Entscheidung ab",
+        "Ich warte ab: Vielleicht holen wir es auf"
+      ],
+      "correct": 1,
+      "explain": "Die starke Antwort schafft Transparenz und zeigt Lösungswege statt verdeckter Überstunden."
+    },
+    {
+      "question": "„Der Auftraggeber möchte eine neue Funktion zum alten Termin.“",
+      "options": [
+        "Ich stimme zu, um die Beziehung nicht zu belasten",
+        "Ich lehne ab",
+        "Ich bewerte die Auswirkungen und biete Optionen: Termin verschieben, eine andere Funktion ersetzen oder eine zweite Phase"
+      ],
+      "correct": 2,
+      "explain": "Änderungsmanagement heißt: Die Entscheidung beruht auf einer Bewertung, nicht auf Nachgeben."
+    },
+    {
+      "question": "„Erzählen Sie von Ihrem wichtigsten Erfolg.“",
+      "options": [
+        "Ich habe ein System für 12 Standorte drei Wochen vor Termin und im Budget eingeführt",
+        "Ich liefere Projekte immer pünktlich",
+        "Mein Team schätzt mich"
+      ],
+      "correct": 0,
+      "explain": "Ein konkretes Ergebnis mit Zahlen überzeugt mehr als allgemeine Worte."
+    },
+    {
+      "question": "Was gehört am besten in den wöchentlichen Status für die Leitung?",
+      "options": [
+        "Eine Liste aller erledigten Aufgaben",
+        "Termine, Budget, größte Risiken und die Entscheidungen, die von der Leitung gebraucht werden",
+        "Nichts, wenn alles nach Plan läuft"
+      ],
+      "correct": 1,
+      "explain": "Die Leitung braucht Status und Entscheidungsbedarf, kein Arbeitsprotokoll."
+    },
+    {
+      "question": "„Warum wechseln Sie?“",
+      "options": [
+        "Die Projekte wiederholen sich, und ich möchte ein Portfolio und Menschen führen",
+        "Die Leitung versteht nichts von Projekten",
+        "Ich habe einfach keine Lust mehr"
+      ],
+      "correct": 0,
+      "explain": "Entwicklung und nächster Schritt statt Klagen."
+    }
+  ]
+}

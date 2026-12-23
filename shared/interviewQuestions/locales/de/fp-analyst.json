@@ -1,0 +1,203 @@
+{
+  "slug": "fp-analyst",
+  "label": "FP&A Analyst",
+  "questions": [
+    {
+      "id": "budget-process",
+      "kind": "professional",
+      "question": "Wie organisieren Sie den Budgetprozess vom Start bis zur Verabschiedung?",
+      "checks": "Ob Sie den gesamten Zyklus verstehen und nicht nur Zahlen einsammeln.",
+      "strong": "„Ich starte mit den Prämissen: Marktwachstum, Preise, Wechselkurse, Personalstand. Die Verantwortlichen erhalten Vorlagen mit Fristen, und ich prüfe, ob die Budgets der Bereiche zueinander passen. Die erste Version steht nach zwei Wochen, dann folgen zwei Runden mit den Führungskräften und die Freigabe durch den CFO. Jede Prämisse dokumentiere ich, um später Abweichungen erklären zu können.“",
+      "weak": "„Ich sammle die Tabellen der Abteilungen und führe sie in eine Datei zusammen.“",
+      "topic": "Budgetierung und Planung"
+    },
+    {
+      "id": "forecast",
+      "kind": "professional",
+      "question": "Worin unterscheidet sich ein rollierender Forecast vom Budget und wie führen Sie ihn?",
+      "checks": "Ob Sie verstehen, wozu ein Forecast dient und wie er Entscheidungen unterstützt.",
+      "strong": "„Das Budget legt das Jahresziel fest, der Forecast zeigt, was wir nach aktuellem Stand erreichen. Ich aktualisiere ihn monatlich für die nächsten zwölf Monate: Ist plus angepasste Annahmen zu Absatz und Kosten. Die Genauigkeit für das nächste Quartal halte ich innerhalb von 5 % beim Umsatz und bespreche Abweichungen mit den Verantwortlichen, um die Annahmen zu verbessern.“",
+      "topic": "Forecasting"
+    },
+    {
+      "id": "variance",
+      "kind": "professional",
+      "question": "Wie führen Sie eine Abweichungsanalyse durch und was machen Sie mit den Ergebnissen?",
+      "checks": "Ob Sie die Ursache der Abweichung finden und eine Maßnahme vorschlagen.",
+      "strong": "„Umsatzabweichungen zerlege ich in Menge, Preis und Mix, Kostenabweichungen in Satz, Verbrauch und Menge. Liegt der Umsatz 6 % unter Plan, prüfe ich, ob es an Kunden, am Preis oder an einer zeitlichen Verschiebung liegt. Zum Bericht gehören Fazit und Vorschlag: was sich im Forecast ändert und welche Entscheidung die Führungskraft treffen muss.“",
+      "weak": "„Ich zeige eine Tabelle mit Plan, Ist und der Abweichung.“",
+      "topic": "Soll-Ist-Analyse"
+    },
+    {
+      "id": "financial-model",
+      "kind": "professional",
+      "question": "Beschreiben Sie, wie Sie ein Finanzmodell aufbauen und prüfen, dass es funktioniert",
+      "checks": "Struktur des Modells, Szenarien und Selbstkontrolle.",
+      "strong": "„Ich trenne Annahmen, Berechnungen und Ergebnisse auf eigene Blätter und mische keine Eingaben in Formeln. Ich baue Kontrollsummen ein: Die Bilanz geht auf, der Cashflow entspricht der Veränderung des Bestands. Es gibt ein Basis-, ein optimistisches und ein pessimistisches Szenario und für die wichtigsten Annahmen eine Sensitivitätsanalyse. Vor der Übergabe prüft eine Kollegin oder ein Kollege das Modell anhand einer Checkliste.“",
+      "topic": "Finanzmodellierung"
+    },
+    {
+      "id": "excel-bi",
+      "kind": "professional",
+      "question": "Welche Analyse- und Visualisierungswerkzeuge beherrschen Sie und was haben Sie automatisiert?",
+      "checks": "Ihr echtes Niveau in Excel, SQL und BI statt einer Aufzählung.",
+      "strong": "„Excel mit Power Query und Datenmodell, SQL für Abfragen aus dem Data Warehouse, Power BI für Dashboards. Ich habe den monatlichen Kostenbericht automatisiert: Die Daten kommen aus ERP und CRM, Handarbeit sind nur noch die Kommentare. Die Erstellung dauert statt zwei Tagen drei Stunden. Python nutze ich für Einzelaufgaben mit großen Datenexporten.“",
+      "topic": "Excel, SQL und BI"
+    },
+    {
+      "id": "planning-systems",
+      "kind": "professional",
+      "question": "In welchen Planungs- und ERP-Systemen haben Sie gearbeitet?",
+      "checks": "Erfahrung mit Unternehmenssystemen und Verständnis für ihren Zweck.",
+      "strong": "„Geplant habe ich in Anaplan, davor in Excel und SAP. Die Migration haben wir mit der IT umgesetzt: Ich habe die Rechenlogik beschrieben und die Tests am historischen Budget geprüft, die Abweichungen lagen unter 0,1 %. Seit der Umstellung dauert die Budgeterstellung drei statt sechs Wochen.“",
+      "topic": "Planungssysteme (Anaplan, Hyperion, SAP)"
+    },
+    {
+      "id": "unit-economics",
+      "kind": "professional",
+      "question": "Wie berechnen Sie die Unit Economics eines Produkts oder Kunden?",
+      "checks": "Ob Sie Deckungsbeiträge rechnen und entscheiden können, wo gewachsen werden soll.",
+      "strong": "„Umsatz je Kunde minus variable Kosten ergibt den Deckungsbeitrag je Kunde. Den vergleiche ich mit den Akquisekosten und der Kundenlebensdauer. In einem früheren Projekt amortisierte sich die Akquise in einem Segment nach 14 Monaten, in einem anderen nach 5, und ich habe vorgeschlagen, das Akquisebudget umzuschichten. Die Rechnung aktualisiere ich jedes Quartal.“",
+      "topic": "Unit Economics und Deckungsbeiträge"
+    },
+    {
+      "id": "business-case",
+      "kind": "professional",
+      "question": "Wie bewerten Sie ein Investitionsprojekt oder einen Business Case?",
+      "checks": "Ob Sie die Bewertungsmethoden und ihre Grenzen kennen.",
+      "strong": "„Ich modelliere die Cashflows des Projekts über einen Horizont, der zur Nutzungsdauer passt, und berechne Kapitalwert, internen Zinsfuß und Amortisationsdauer. Den Kalkulationszins stimme ich mit dem CFO ab. Ich zeige drei Szenarien und die sensibelsten Annahmen. In der Vorlage halte ich fest, unter welchen Bedingungen das Projekt gestoppt werden sollte, etwa bei 15 % höheren Kosten.“",
+      "topic": "Investitionsrechnung und Business Cases"
+    },
+    {
+      "id": "reporting-dashboards",
+      "kind": "professional",
+      "question": "Welche Berichte und Dashboards erstellen Sie für die Leitung und woran merken Sie, dass sie genutzt werden?",
+      "checks": "Ob Sie Berichte für Entscheidungen erstellen und nicht fürs Archiv.",
+      "strong": "„Für die Führungskraft eine Seite mit sechs bis acht Kennzahlen, Verlauf und Kommentar, für den CFO ein Detailbericht mit Aufschlüsselung. Ich frage, welche Entscheidungen sie treffen, und streiche Kennzahlen ohne Einfluss darauf. Die Aufrufe des Dashboards sehe ich im System; im letzten Jahr habe ich vier Berichte abgeschafft, die niemand geöffnet hat.“",
+      "topic": "Reporting und Dashboards"
+    },
+    {
+      "id": "business-partnering",
+      "kind": "professional",
+      "question": "Wie arbeiten Sie mit Bereichsleitungen zusammen, die Finanzleute nicht mögen?",
+      "checks": "Ob Sie dem Fachbereich nützen und Vertrauen aufbauen können.",
+      "strong": "„Ich komme mit den Zahlen der Bereichsleitung statt mit Forderungen und zeige, was Kosten und Margen des Bereichs erkennen lassen. Ich helfe, die Begründung für das eigene Budget vorzubereiten. Alle zwei Wochen gibt es einen kurzen Termin. Nach einem halben Jahr kommt die Leitung selbst vor einer Entscheidung und bittet um eine Rechnung.“",
+      "topic": "Business Partnering und Zusammenarbeit mit der Leitung"
+    },
+    {
+      "id": "pnl-structure",
+      "kind": "professional",
+      "question": "Wie erklären Sie den Unterschied zwischen EBITDA, Jahresüberschuss und Cashflow?",
+      "checks": "Verständnis der Finanzkennzahlen und des Zusammenhangs der Abschlussbestandteile.",
+      "strong": "„Das EBITDA zeigt das operative Ergebnis vor Abschreibungen, Zinsen und Steuern. Der Jahresüberschuss berücksichtigt alle Aufwendungen inklusive Zinsen und Steuern. Der Cashflow ist echtes Geld: Er hängt auch vom Working Capital und von Investitionen ab. Ein Unternehmen kann ein positives EBITDA ausweisen und trotzdem Geld verlieren, wenn die Forderungen wachsen oder große Anschaffungen anstehen.“",
+      "topic": "GuV, EBITDA und Cashflow"
+    },
+    {
+      "id": "communication",
+      "kind": "professional",
+      "question": "Wie präsentieren Sie Analyseergebnisse Menschen ohne Finanzausbildung?",
+      "checks": "Ob Sie Zahlen in ein verständliches Fazit übersetzen können.",
+      "strong": "„Ich beginne mit Fazit und Handlungsbedarf: Ändern wir nichts, sinkt die Marge bis zum vierten Quartal um drei Prozentpunkte. Dann zwei bis drei Zahlen, die das erklären, und ein Lösungsvorschlag. Tabellen kommen in den Anhang. Vor dem Termin teste ich die Formulierungen an jemandem außerhalb der Finanzabteilung.“",
+      "weak": "„Ich zeige eine Präsentation mit 30 Folien voller Tabellen.“",
+      "topic": "Ergebnispräsentation und Kommunikation"
+    },
+    {
+      "id": "insight",
+      "kind": "experience",
+      "question": "Erzählen Sie von einem Fall, in dem Ihre Analyse eine Entscheidung der Leitung verändert hat",
+      "checks": "Wirkung auf das Geschäft, nicht nur Qualität der Rechnung.",
+      "strong": "„Eine Bereichsleitung wollte ein zweites Lager eröffnen. Ich habe die Auslastung berechnet und gezeigt, dass das bestehende Lager zu 55 % genutzt wird und das Problem in der Tourenplanung liegt, nicht in der Fläche. Ich habe geänderte Touren und Versandzeiten vorgeschlagen. Das Lager wurde nicht eröffnet, wir sparten rund 120.000 € pro Jahr, und die Lieferzeit sank um einen Tag.“"
+    },
+    {
+      "id": "model-error",
+      "kind": "experience",
+      "question": "Erzählen Sie von einem Fehler in einem Modell oder Bericht und davon, wie Sie ihn behoben haben",
+      "checks": "Ehrlichkeit, Reaktionsgeschwindigkeit und was Sie im Prozess geändert haben.",
+      "strong": "„Im Budgetmodell verwies ein Bezug auf den Gehaltssatz des Vorjahres: Die Personalkosten waren um 2 % zu niedrig. Ich habe das beim Abgleich mit den HR-Daten vor der Freigabe entdeckt, meine Führungskraft am selben Tag informiert und neu gerechnet. Seitdem stehen alle Annahmen auf einem Blatt, und der Abgleich mit den HR-Daten ist ein Pflichtpunkt der Checkliste.“",
+      "weak": "„In meinen Modellen gab es nie Fehler.“"
+    },
+    {
+      "id": "deadline-conflict",
+      "kind": "experience",
+      "question": "Erzählen Sie von einer Situation, in der jemand mit Budgetverantwortung Ihren Zahlen widersprochen hat",
+      "checks": "Ob Sie Ihre Ergebnisse vertreten und sich ohne Konflikt einigen können.",
+      "strong": "„Die Vertriebsleitung hielt meine Umsatzprognose für 10 % zu niedrig. Ich habe die Conversion der letzten sechs Monate und die Abschlussdauern in der Pipeline gezeigt. Wir haben uns geeinigt: ein Basisforecast auf tatsächlichen Quoten und daneben ein Zielszenario. Am Quartalsende lag der Ist-Umsatz innerhalb von 2 % des Basisforecasts.“"
+    },
+    {
+      "id": "why-fpa",
+      "kind": "motivation",
+      "question": "Warum möchten Sie gerade im FP&A arbeiten?",
+      "checks": "Ein bewusstes Interesse daran, Entscheidungen zu beeinflussen und sich im Finanzbereich zu entwickeln.",
+      "strong": "„Mich reizt die Schnittstelle zwischen Zahlen und Entscheidungen: verstehen, warum das Geschäft vom Plan abweicht und was man ändern kann. In der Buchhaltung habe ich das Ergebnis erst im Nachhinein gesehen, im FP&A kann ich vorab Einfluss nehmen. Forecast und Modell für einen Bereich habe ich schon selbst gebaut und möchte das für das ganze Unternehmen tun.“"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Warum verlassen Sie Ihre jetzige Stelle und was reizt Sie bei uns?",
+      "checks": "Ob Sie zu etwas hin wechseln und wissen, wohin Sie gehen.",
+      "strong": "„Unser Team ist klein, ich habe das Reporting automatisiert und den Forecast aufgebaut. Weiter wachsen kann ich dort nicht: Es gibt keine Projektmodelle und keine Investitionsrechnung. Bei Ihnen gibt es Produktbereiche und ein starkes Finanzteam, in dem ich von erfahrenen Kolleginnen und Kollegen lernen kann.“",
+      "weak": "„Wenig Geld und viel Arbeit.“"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welche Gehaltsvorstellung haben Sie?",
+      "checks": "Ob Sie den Markt kennen und wissen, wofür Sie bezahlt werden.",
+      "strong": "Stützen Sie sich auf veröffentlichte Spannen für Ihren Standort und Ihr Niveau. Nennen Sie eine Spanne und die Grundlage: „Ich gehe von meiner Erfahrung in der Budgetierung, meinen Excel- und BI-Kenntnissen und dem Umfang meiner Eigenverantwortung aus.“ Klären Sie den Bonusanteil und die Auszahlungsbedingungen.",
+      "weak": "„So viel, wie Sie geben“ oder eine Zahl ohne Begründung."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Der Ist-Umsatz liegt 6 % unter Plan. Was tun Sie zuerst?",
+      "options": [
+        "Der Führungskraft die Abweichungstabelle zeigen",
+        "Die Abweichung in Menge, Preis und Mix zerlegen, die Ursache finden und eine Lösung vorschlagen",
+        "Den Plan an das Ist anpassen"
+      ],
+      "correct": 1,
+      "explain": "Der Wert des Analysten liegt in Ursache und Lösung, nicht in der Höhe der Abweichung."
+    },
+    {
+      "question": "Wie baut man ein Finanzmodell richtig auf?",
+      "options": [
+        "Der Einfachheit halber alles auf ein Blatt",
+        "Annahmen, Berechnungen und Ergebnisse getrennt, mit Kontrollprüfungen",
+        "Nur eine Ergebnistabelle ohne Formeln",
+        "Das Modell vom Vorjahr kopieren"
+      ],
+      "correct": 1,
+      "explain": "Getrennte Blätter und Prüfungen erlauben es, Fehler zu finden und Ergebnisse zu erklären."
+    },
+    {
+      "question": "Die Führungskraft sagt: „Ihr Forecast ist unrealistisch.“ Was ist die beste Antwort?",
+      "options": [
+        "Darauf beharren, dass die Zahlen stimmen",
+        "Sofort zustimmen und den Forecast ändern",
+        "Die zugrunde liegenden Daten zeigen und ein Basis- und ein Zielszenario vorschlagen"
+      ],
+      "correct": 2,
+      "explain": "Daten und zwei Szenarien ermöglichen eine Einigung und die spätere Überprüfung der Annahmen am Ist."
+    },
+    {
+      "question": "Was muss in einem Bericht für die Führungskraft unbedingt stehen?",
+      "options": [
+        "Alle Daten aus dem System",
+        "Ein Fazit, zwei bis drei Kernzahlen und die Entscheidung, die zu treffen ist",
+        "Nur Diagramme"
+      ],
+      "correct": 1,
+      "explain": "Die Führungskraft braucht Fazit und Handlung, Details bleiben im Anhang."
+    },
+    {
+      "question": "Das EBITDA wächst, aber der Kontostand sinkt. Was prüfen Sie?",
+      "options": [
+        "Ob das EBITDA falsch berechnet ist",
+        "Die Veränderung des Working Capital, Investitionen und den Schuldendienst",
+        "Das Absatzvolumen"
+      ],
+      "correct": 1,
+      "explain": "Forderungen, Vorräte und Investitionen binden Geld, obwohl der Gewinn wächst."
+    }
+  ]
+}

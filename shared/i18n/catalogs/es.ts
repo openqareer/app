@@ -713,7 +713,9 @@
 "Для этой команды нет правки профиля.":["Este comando no tiene ningún cambio de perfil."],\
 "Правка уже откатана.":["Este cambio ya se deshizo."],\
 "Профиль изменился после подготовки. Обновите предложение перед повтором.":["Tu perfil cambió después de preparar la propuesta. Actualiza la propuesta antes de repetir."],\
+"{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}}":[["count","plural",{"one":["#"," cambio"],"other":["#"," cambios"]}]],\
 "Изменение не найдено.":["No se encontró el cambio."],\
+"Рассказ об опыте":["Relato de su experiencia"],\
 "С тех пор это место изменилось. Вернуть прежнее значение нельзя.":["Esta entrada ha cambiado desde entonces, así que no se puede restaurar el valor anterior."],\
 "Эта правка сейчас действует: возвращать нечего.":["Este cambio ya está en vigor. No hay nada que restaurar."],\
 "Это изменение уже возвращено.":["Este cambio ya se deshizo."],\
@@ -1111,6 +1113,10 @@
 "Неверные данные разбора.":["Los datos del análisis no son válidos."],\
 "Обновите список записей.":["Actualiza la lista de grabaciones."],\
 "Проверьте тренировку.":["Revisa la sesión de práctica."],\
+"OpenQareer: вопросы на собеседовании с разбором ответов":["OpenQareer: preguntas de entrevista con análisis de las respuestas"],\
+"Вопросы на собеседовании":["Preguntas de entrevista"],\
+"Вопросы на собеседовании по профессиям":["Preguntas de entrevista por profesión"],\
+"Главная":["Inicio"],\
 "Неверные данные завершения записи.":["No se pudo terminar la grabación: algunos datos no son válidos."],\
 "Неверный источник записи.":["La fuente de la grabación no es válida."],\
 "Ключ записи недействителен.":["La clave de la grabación no es válida."],\
@@ -1171,6 +1177,9 @@
 "С тех пор это место изменилось. Вернуть правку нельзя.":["Esta entrada ha cambiado desde entonces, así que no se puede restaurar el cambio."],\
 "Слишком много загрузок фото. Попробуйте через час.":["Demasiadas fotos subidas. Inténtalo de nuevo dentro de una hora."],\
 "Укажите сумму в рублях целым числом.":["Indica la cantidad en rublos como número entero."],\
+"Правки не найдены.":["No se encontraron los cambios."],\
+"Проверьте текст правок.":["Revise el texto de los cambios."],\
+"Эти правки уже изменились. Обновите беседу.":["Estos cambios ya no están vigentes. Actualice la conversación."],\
 "Слишком много запросов. Повторите действие позже.":["Demasiadas solicitudes. Inténtalo de nuevo más tarde."],\
 "Слишком много запросов. Повторите действие через {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минут}}.":["Demasiadas solicitudes. Inténtalo de nuevo dentro de ",["minutes","plural",{"one":["#"," minuto"],"other":["#"," minutos"]}],"."],\
 "Вакансия не найдена в серверном пуле.":["No se encontró la oferta en el grupo del servidor."],\
@@ -1332,10 +1341,8 @@
 "В этом разделе сейчас нет вакансий":["Ahora mismo no hay vacantes en esta sección"],\
 "Вакансии":["Empleos"],\
 "Вакансии {role} в {place}":["Empleos de ",["role"]," en ",["place"]],\
-"Вопросы на собеседовании":["Preguntas de entrevista"],\
 "Вопросы на собеседовании {role}":["Preguntas de entrevista para ",["role"]],\
 "Все":["Todas"],\
-"Главная":["Inicio"],\
 "Другие вакансии в {place}":["Otras vacantes en ",["place"]],\
 "Загрузить резюме":["Subir currículum"],\
 "Зарплаты {role} по городам":["Salarios de ",["role"]," por ciudad"],\
@@ -2485,7 +2492,6 @@
 "Показать резюме работодателям из другой страны":["Mostrar mi currículum a empresas de otro país"],\
 "Согласен на обработку персональных данных работодателем":["Acepto que la empresa trate mis datos personales"],\
 "Чтобы отправить отклик, войдите в hh.ru в окне приложения":["Para enviar tu candidatura, inicia sesión en hh.ru en la ventana de la app"],\
-"{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}}":[["count","plural",{"one":["#"," cambio"],"other":["#"," cambios"]}]],\
 "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию":[["count","plural",{"one":["#"," cambio"],"other":["#"," cambios"]}]," para esta oferta"],\
 "Без правок":["Sin cambios"],\
 "Изменено на hh.ru":["Actualizado en hh.ru"],\
@@ -5772,6 +5778,90 @@
 "Сохранить адрес":["Guardar correo"],\
 "Укажите новый адрес и текущий пароль.":["Escribe el correo nuevo y tu contraseña actual."],\
 "указанный адрес":["la dirección que indicaste"],\
+" — тренажёр с ИИ в Standard.":[" — práctica con IA en Standard."],\
+"«Расскажите о случае, когда…» — ответ по методу STAR":["«Cuéntame una ocasión en la que…»: respuesta con el método STAR"],\
+"[i] из [n]":["[i] de [n]"],\
+"{base} с ответами":[["base"]," y respuestas"],\
+"{count, plural, one {# вакансии} few {# вакансий} many {# вакансий} other {# вакансий}}":[["count","plural",{"one":["#"," oferta"],"other":["#"," ofertas"]}]],\
+"{count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}}":[["count","plural",{"one":["#"," pregunta"],"other":["#"," preguntas"]}]],\
+"{open} вопросов с разбором ответа открыты сразу, ещё {locked} после бесплатной регистрации.":[["open"]," preguntas con análisis de la respuesta están abiertas ya, y ",["locked"]," más tras registrarte gratis."],\
+"{open} вопросов с разбором ответа открыты сразу.":[["open"]," preguntas con análisis de la respuesta están abiertas ya."],\
+"{open} вопросов с разбором ответа.":[["open"]," preguntas con análisis de la respuesta."],\
+"{open} вопросов с разбором открыты сразу, ещё {locked} — после бесплатной регистрации.":[["open"]," preguntas con análisis están abiertas ya, y ",["locked"]," más tras registrarte gratis."],\
+"{open} вопросов с разбором открыты сразу.":[["open"]," preguntas con análisis están abiertas ya."],\
+"Верно [score] из [n]":["[score] de [n] correctas"],\
+"Верно.":["Correcto."],\
+"Вопросы и ответы о собеседовании":["Preguntas y respuestas sobre la entrevista"],\
+"Вопросы на собеседовании {genitive}":[["genitive"],": preguntas de entrevista"],\
+"Вопросы на собеседовании {genitive} и ответы на них":[["genitive"],": preguntas de entrevista y respuestas"],\
+"Вопросы на собеседовании и ответы по профессиям":["Preguntas de entrevista y respuestas por profesión"],\
+"Вопросы на собеседовании и ответы по профессиям · OpenQareer":["Preguntas de entrevista y respuestas por profesión · OpenQareer"],\
+"Вопросы по другим профессиям":["Preguntas de otras profesiones"],\
+"Вопросы после регистрации":["Preguntas disponibles tras el registro"],\
+"Вопросы составила редакция OpenQareer по темам из требований вакансий: что работодатели просят, то и проверяют на собеседовании.":["La redacción de OpenQareer preparó las preguntas a partir de los temas de los requisitos de las ofertas: lo que piden las empresas es lo que comprueban en la entrevista."],\
+"Вопросы составила редакция OpenQareer по темам, которые чаще всего встречаются в требованиях вакансий каталога за {days} дней: что работодатели просят, то и проверяют на собеседовании. У каждого вопроса указано, в скольких вакансиях встречается тема, у страницы — выборка и дата замера.":["La redacción de OpenQareer preparó las preguntas a partir de los temas que más aparecen en los requisitos de las ofertas del catálogo en ",["days"]," días: lo que piden las empresas es lo que comprueban en la entrevista. Cada pregunta indica en cuántas ofertas aparece el tema, y cada página muestra la muestra y la fecha de medición."],\
+"Все открытые":["Todas las abiertas"],\
+"Все профессии":["Todas las profesiones"],\
+"Выберите профессию, прочитайте разборы вопросов и пройдите тест самопроверки из 5 вопросов. Для подготовки под конкретную вакансию есть тренажёр, он доступен в Standard и выше.":["Elige una profesión, lee los análisis de las preguntas y haz el test de 5 preguntas. Para prepararte para una oferta concreta está el simulador, disponible en Standard y planes superiores."],\
+"Выберите свою профессию":["Elige tu profesión"],\
+"Для каких профессий есть вопросы?":["¿Para qué profesiones hay preguntas?"],\
+"Для профессий, по которым в каталоге достаточно вакансий с полным текстом требований — от {min} описаний. Список растёт по мере вычитки новых профессий.":["Para las profesiones con suficientes ofertas con el texto completo de requisitos en el catálogo: a partir de ",["min"]," descripciones. La lista crece a medida que se revisan nuevas profesiones."],\
+"Ещё [questions] с разбором — после бесплатной регистрации. Тренажёр с ИИ под конкретную вакансию — в Standard.":["[questions] más con análisis, tras registrarte gratis. La práctica con IA para una oferta concreta está en Standard."],\
+"Ещё {questions} с разбором ответа":[["questions"]," más con análisis de la respuesta"],\
+"Знания и инструменты из требований вакансий":["Conocimientos y herramientas de los requisitos de las ofertas"],\
+"ИИ разберёт ваш ответ по тем же критериям, что и работодатель. Тренажёр — в Standard.":["La IA revisa tu respuesta con los mismos criterios que una empresa. El simulador está en Standard."],\
+"Итог":["Resultado"],\
+"К каждому вопросу показано, что проверяет работодатель и как звучит сильный ответ.":["En cada pregunta se indica qué comprueba la empresa y cómo suena una buena respuesta."],\
+"Как отвечать на вопросы на собеседовании?":["¿Cómo responder a las preguntas de una entrevista?"],\
+"Как подготовиться к собеседованию?":["¿Cómo prepararse para una entrevista?"],\
+"Какие вопросы задают на собеседовании {genitive} и как отвечать. {open} из {total} вопросов с разбором ответа открыты.":[["genitive"],": qué preguntan en la entrevista y cómo responder. ",["open"]," de ",["total"]," preguntas con análisis de la respuesta están abiertas."],\
+"Какие вопросы задают на собеседовании и как на них отвечать. Вопросы сверены с требованиями реальных вакансий. У каждого показано, что им проверяют и как звучит сильный ответ, а в конце есть тест на 5 вопросов. Выберите профессию, и вопросы откроются сразу, без регистрации.":["Qué preguntan en las entrevistas y cómo responder. Las preguntas se contrastan con los requisitos de ofertas reales. Cada una indica qué se comprueba y cómo suena una buena respuesta, y al final hay un test de 5 preguntas. Elige una profesión y las preguntas se abren al instante, sin registro."],\
+"Какие вопросы задают на собеседовании по вашей профессии и как на них отвечать. Разбор сильного ответа, тест без регистрации. Темы сверены с вакансиями.":["Qué preguntan en las entrevistas de tu profesión y cómo responder. Análisis de buenas respuestas y test sin registro."],\
+"Какие вопросы задают на собеседовании?":["¿Qué preguntas se hacen en una entrevista?"],\
+"мотивация":["motivación"],\
+"Мотивация":["Motivación"],\
+"Мотивация и деньги":["Motivación y salario"],\
+"Найти профессию":["Buscar profesión"],\
+"Найти профессию, например «бухгалтер»":["Busca una profesión, por ejemplo «contable»"],\
+"Нет: первые {open} вопросов с разбором и тест самопроверки открыты. Регистрация нужна для остальных вопросов профессии; тренажёр под конкретную вакансию — в Standard и выше.":["No: las primeras ",["open"]," preguntas con análisis y el test de autoevaluación están abiertos. El registro hace falta para el resto de preguntas de la profesión; la práctica para una oferta concreta está en Standard y planes superiores."],\
+"Нужна ли регистрация?":["¿Hace falta registrarse?"],\
+"Ожидания по зарплате с опорой на рынок":["Expectativas salariales apoyadas en el mercado"],\
+"Ответы проверяются сразу":["Las respuestas se comprueban al instante"],\
+"открываются после бесплатной регистрации. Первые {open} — на этой странице целиком.":["se abren tras registrarte gratis. Las primeras ",["open"]," están completas en esta página."],\
+"Открыть все вопросы с разбором — бесплатно":["Abrir todas las preguntas con análisis, gratis"],\
+"Открыть ещё {count} бесплатно":["Abrir ",["count"]," más gratis"],\
+"Открыть остальные вопросы":["Abrir las preguntas restantes"],\
+"Откуда эти вопросы?":["¿De dónde salen estas preguntas?"],\
+"Отрепетировать ответ":["Practicar la respuesta"],\
+"Отрепетировать ответ в тренажёре":["Practicar la respuesta en el simulador"],\
+"Отрепетировать ответы под вашу профессию":["Practica respuestas para tu profesión"],\
+"Перейти к тренажёру":["Ir al simulador"],\
+"По этой профессии":["Sobre esta profesión"],\
+"Подготовка к собеседованию под вакансию":["Preparación para la entrevista de una oferta concreta"],\
+"Показать все профессии":["Ver todas las profesiones"],\
+"после регистрации":["tras el registro"],\
+"Почему уходите и почему к нам":["Por qué dejas tu puesto y por qué aquí"],\
+"про опыт":["experiencia"],\
+"Про опыт":["Experiencia"],\
+"Проверьте себя · без регистрации":["Ponte a prueba · sin registro"],\
+"Профессиональные":["Técnicas"],\
+"профессиональный":["técnica"],\
+"Сильнее вариант [k].":["La opción [k] es mejor."],\
+"Сильный ответ":["Buena respuesta"],\
+"Слабый ответ":["Respuesta floja"],\
+"Собеседование · {profession}":["Entrevista · ",["profession"]],\
+"Собеседование · вопросы по профессиям":["Entrevista · preguntas por profesión"],\
+"Составить резюме онлайн с проверкой на ATS":["Crea tu currículum online con revisión ATS"],\
+"Темы сверены с требованиями {vacancies}.":["Los temas se contrastan con los requisitos de ",["vacancies"],"."],\
+"Тип вопросов":["Tipo de pregunta"],\
+"Тренажёр задаёт вопросы из требований выбранной вакансии, разбирает ваш ответ и собирает истории по методу STAR из вашего опыта. Тренажёр — в Standard и выше.":["El simulador hace preguntas según los requisitos de la oferta elegida, revisa tu respuesta y reúne historias STAR de tu experiencia. El simulador está en Standard y planes superiores."],\
+"Тренажёр задаст вопросы по требованиям любой вакансии.":["El simulador hace preguntas según los requisitos de cualquier oferta."],\
+"Тренажёр с ИИ разберёт ваши ответы под конкретную вакансию — в Standard.":["La práctica con IA revisa tus respuestas para una oferta concreta, en Standard."],\
+"Тренажёр собеседования":["Simulador de entrevistas"],\
+"У каждого вопроса показано, что им проверяют, и как звучит сильный ответ; у части есть слабый ответ для сравнения. На вопросы про опыт отвечайте по методу STAR, то есть ситуация, задача, действие, результат.":["Cada pregunta indica qué se comprueba y cómo suena una buena respuesta; algunas incluyen una respuesta floja para comparar. Responde las preguntas de experiencia con el método STAR: situación, tarea, acción y resultado."],\
+"Частые профессии из разных сфер":["Profesiones frecuentes de distintos sectores"],\
+"Четыре типа. Профессиональные проверяют знания и инструменты из требований вакансий. Вопросы про опыт звучат как «Расскажите о случае, когда…». Вопросы о мотивации выясняют, почему вы уходите и почему идёте к этому работодателю. Вопросы про деньги касаются зарплатных ожиданий.":["Cuatro tipos. Las técnicas comprueban conocimientos y herramientas de los requisitos de las ofertas. Las de experiencia suenan como «Cuéntame una ocasión en la que…». Las de motivación averiguan por qué dejas tu puesto y por qué quieres esta empresa. Las de dinero tratan tus expectativas salariales."],\
+"Что проверяют:":["Qué comprueban:"],\
 "Новые вакансии из открытого каталога":["Ofertas nuevas del catálogo abierto"],\
 "Присылать новые по моей профессии":["Enviarme por correo las nuevas de mi profesión"],\
 "Войдите, чтобы узнать процент":["Inicia sesión para ver tu compatibilidad"],\

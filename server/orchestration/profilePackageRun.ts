@@ -1,0 +1,198 @@
+import type { ProfilePackageView } from '../../shared/profilePackage';
+import type { CandidateStore } from '../data/candidateStore';
+import type { StoredProfilePackage } from '../data/sqliteProfilePackageRepository';
+import { packageLineView } from '../domain/profilePackage';
+import { buildPackageRequest } from '../domain/profilePackageRequest';
+import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
+import type { ProfilePackageComposer } from '../providers/profilePackageComposer';
+
+/** Выкатка или сбой обрывает сборку: дольше этого «готовлю» не держим, кандидат может повторить. */
+const PREPARING_TTL_MS = 5 * 60_000;
+/** Рассказ в нескольких репликах собирается в один пакет, пока он помещается во вход модели. */
+const MAX_STORY_CHARS = 14_000;
+const QUESTION_CHARS = 600;
+/** Между внесением и ответом на вопрос кандидат может переспросить: «а зачем?». */
+const ANSWER_WITHIN = 3;
+
+type Store = Pick<CandidateStore, 'getSnapshot' | 'profilePackages' | 'profileChangeLog'>;
+
+export interface PackageMessage {
+  readonly id: string;
+  readonly role: string;
+  readonly content: string;
+}
+
+export interface PackageRunDeps {
+  readonly store: Store;
+  readonly composer: ProfilePackageComposer;
+  readonly log: (event: Readonly<Record<string, unknown>>) => void;
+}
+
+/** Ещё не решённые: первый рассказ может собираться, когда приходит второй. */
+const OPEN: ReadonlySet<string> = new Set(['preparing', 'proposed', 'failed']);
+
+const isStale = (item: StoredProfilePackage): boolean =>
+  item.status === 'preparing' && Date.now() - Date.parse(item.updatedAt) > PREPARING_TTL_MS;
+
+export function profilePackageView(item: StoredProfilePackage): ProfilePackageView {
+  return {
+    id: item.id,
+    messageId: item.messageId,
+    status: isStale(item) ? 'failed' : item.status,
+    lines: item.content.lines.map(packageLineView),
+    ...(item.content.clarify ? { clarify: item.content.clarify } : {}),
+    ...(item.applied ? { appliedCount: item.applied.count } : {}),
+  };
+}
+
+/** Невнесённые пакеты этой беседы: новый рассказ продолжает их, решение остаётся одно. */
+function openPackages(
+  store: Store,
+  candidateId: string,
+  messages: readonly PackageMessage[],
+  messageId: string,
+): StoredProfilePackage[] {
+  const shown = new Set(messages.map((message) => message.id));
+  return store.profilePackages
+    .list(candidateId)
+    .filter(
+      (item) => item.messageId !== messageId && OPEN.has(item.status) && shown.has(item.messageId),
+    )
+    .reverse();
+}
+
+function storyOf(
+  messages: readonly PackageMessage[],
+  latest: PackageMessage,
+  open: readonly StoredProfilePackage[],
+): { readonly story: string; readonly messageIds: string[]; readonly merged: boolean } {
+  const alone = { story: latest.content, messageIds: [latest.id], merged: false };
+  if (open.length === 0) return alone;
+  const ids = new Set([...open.flatMap((item) => item.content.messageIds), latest.id]);
+  const parts = messages.filter((message) => message.role === 'user' && ids.has(message.id));
+  const story = parts.map((message) => message.content).join('\n');
+  // Реплика выпала из окна беседы — прежний пакет остаётся отдельным, иначе её правки пропали бы.
+  if (parts.length !== ids.size || story.length > MAX_STORY_CHARS) return alone;
+  return { story, messageIds: parts.map((message) => message.id), merged: true };
+}
+
+/** Вопрос консультанта, на который отвечает реплика: «38 человек» без него непонятно. */
+function questionBefore(messages: readonly PackageMessage[], latest: PackageMessage): string {
+  const before = messages.slice(0, messages.indexOf(latest));
+  const asked = before.filter((message) => message.role === 'assistant').at(-1);
+  return asked?.content.slice(-QUESTION_CHARS) ?? '';
+}
+
+const ANSWERABLE: ReadonlySet<string> = new Set(['proposed', 'applied', 'reverted']);
+
+/**
+ * Пакет, чей вопрос ждёт ответа: последний в этой беседе. Ждёт пару реплик, дальше
+ * кандидат говорит уже о другом.
+ */
+export function awaitedPackage(
+  store: Pick<CandidateStore, 'profilePackages'>,
+  candidateId: string,
+  messages: readonly PackageMessage[],
+): StoredProfilePackage | undefined {
+  const said = messages.filter((message) => message.role === 'user').map(({ id }) => id);
+  const latest = said.at(-1);
+  const item = store.profilePackages
+    .list(candidateId)
+    .find(({ messageId }) => messageId !== latest && said.includes(messageId));
+  if (!item?.content.clarify) return undefined;
+  if (!ANSWERABLE.has(item.status)) return undefined;
+  return said.length - 1 - said.indexOf(item.messageId) <= ANSWER_WITHIN ? item : undefined;
+}
+
+/** Вопрос рассказа и ждёт ли он ответа; несобранный ответ и продолжение помнят его через `asked`. */
+function questionOf(open: readonly StoredProfilePackage[]): { asked?: string; pending: boolean } {
+  const item = open.filter(({ content }) => content.clarify ?? content.asked).at(-1);
+  const asked = item?.content.clarify ?? item?.content.asked;
+  return { ...(asked ? { asked } : {}), pending: Boolean(item?.content.clarify) };
+}
+
+function requestOf(
+  store: Store,
+  candidateId: string,
+  story: string,
+  question: { readonly question: string; readonly clarified: boolean },
+) {
+  const snapshot = store.getSnapshot(candidateId);
+  const today = new Date().toISOString().slice(0, 10);
+  return buildPackageRequest({
+    draft: snapshot.resume?.draft ?? EMPTY_RESUME_DRAFT,
+    memory: store.profileChangeLog.factsForWriting(candidateId, snapshot),
+    story,
+    ...question,
+    today,
+  });
+}
+
+/**
+ * Собирает пакет правок из последней реплики. Отказ модели оставляет пакет в состоянии `failed`,
+ * реплика без новых сведений не оставляет ничего; ход консультанта от этого не зависит.
+ */
+export async function runProfilePackage(
+  deps: PackageRunDeps,
+  candidateId: string,
+  messages: readonly PackageMessage[],
+): Promise<void> {
+  const latest = messages.filter((message) => message.role === 'user').at(-1);
+  if (!latest) return;
+  const { store } = deps;
+  const waiting = openPackages(store, candidateId, messages, latest.id);
+  const awaited = awaitedPackage(store, candidateId, messages);
+  const open = waiting.length > 0 || !awaited ? waiting : [awaited];
+  const { story, messageIds, merged } = storyOf(messages, latest, open);
+  const { asked, pending } = questionOf(merged ? open : []);
+  const origin = { messageIds, ...(asked ? { asked } : {}) };
+  const id = store.profilePackages.start(candidateId, latest.id, origin);
+  if (!id) return;
+  try {
+    // Ответ на вопрос из прежнего пакета без самого вопроса непонятен.
+    const before = pending ? undefined : questionBefore(messages, latest);
+    const question = {
+      question: [asked, before].filter(Boolean).join('\n'),
+      clarified: asked !== undefined,
+    };
+    const composed = await deps.composer.compose(requestOf(store, candidateId, story, question));
+    if (!composed) {
+      store.profilePackages.update(candidateId, id, 'preparing', { status: 'failed' });
+      deps.log({ event: 'profile-package-failed' });
+      return;
+    }
+    const { content, ...usage } = composed;
+    deps.log({ event: 'profile-package-composed', lines: content.lines.length, ...usage });
+    if (content.lines.length === 0 && !content.clarify) {
+      // Все строки отброшены проверкой — сказанное не теряем: рассказ можно собрать ещё раз.
+      if (composed.refused > 0)
+        store.profilePackages.update(candidateId, id, 'preparing', { status: 'failed' });
+      else store.profilePackages.remove(candidateId, id);
+      return;
+    }
+    const ready = store.profilePackages.update(candidateId, id, 'preparing', {
+      status: 'proposed',
+      content: { ...content, ...origin },
+    });
+    if (ready && merged) open.forEach((item) => dropMerged(store, candidateId, item.id));
+  } catch (error) {
+    store.profilePackages.update(candidateId, id, 'preparing', { status: 'failed' });
+    deps.log({
+      event: 'profile-package-failed',
+      reason: error instanceof Error ? error.name : 'unknown',
+    });
+  }
+}
+
+/** Прежний пакет вошёл в новый, отменённый тоже: вернуть его рядом с новым нельзя. Внесённый остаётся. */
+function dropMerged(store: Store, candidateId: string, id: string): void {
+  const status = store.profilePackages.get(candidateId, id)?.status;
+  if (status && (OPEN.has(status) || status === 'reverted')) {
+    store.profilePackages.remove(candidateId, id);
+  }
+}
+
+/** «Повторить» у несобранного пакета: та же реплика, сообщения берутся из беседы. */
+export function canRetry(item: StoredProfilePackage): boolean {
+  return item.status === 'failed' || isStale(item);
+}

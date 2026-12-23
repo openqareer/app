@@ -70,6 +70,14 @@ export const PT_CONTENT: SiteContent = {
         text: 'O treino de entrevistas está nos planos pagos. O Max traz ainda a análise posterior e ajuda para negociar a proposta.',
       },
     ],
+    tools: {
+      kicker: 'Ferramentas',
+      heading: 'Experimente sem cadastro',
+      interviews: {
+        title: 'Perguntas de entrevista',
+        text: 'Por profissão, com a análise de uma boa resposta.',
+      },
+    },
     tariffsHeading: 'Quanto do trabalho você quer delegar',
     tariffsLink: 'Comparar planos',
     faqHeading: 'Perguntas frequentes',

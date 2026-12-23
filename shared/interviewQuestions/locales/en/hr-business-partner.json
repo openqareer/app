@@ -1,0 +1,202 @@
+{
+  "slug": "hr-business-partner",
+  "label": "HR Business Partner",
+  "questions": [
+    {
+      "id": "first-90-days",
+      "kind": "professional",
+      "question": "How would you step into the HR business partner role in a unit that's new to you?",
+      "checks": "Whether you start with the business and people rather than HR processes.",
+      "strong": "“The first two weeks are meetings with the leader and their team, and a review of unit goals, structure, turnover and payroll cost. Then I set 2–3 priorities, such as filling key roles and reducing exits of strong people. I agree them with the leader and report progress in numbers monthly.”",
+      "weak": "“I learn the processes and run an engagement survey.”",
+      "topic": "the HR business partner role"
+    },
+    {
+      "id": "org-diagnostics",
+      "kind": "professional",
+      "question": "How do you diagnose an organization or team, and what do you do with the findings?",
+      "checks": "Whether you can find the causes of problems and turn them into a plan.",
+      "strong": "“First the facts: structure, spans of control, turnover, time to fill, performance results. Then 10–12 interviews with managers and employees and a short survey. The output is 3–4 evidence-backed hypotheses and a change plan for the quarter. If a manager has 14 direct reports, for instance, I propose adding a layer.”",
+      "topic": "organizational diagnostics and design"
+    },
+    {
+      "id": "talent-review",
+      "kind": "professional",
+      "question": "How do you run talent reviews and succession planning?",
+      "checks": "Whether you can turn assessment into development and career decisions.",
+      "strong": "“Once a year we hold a calibration session with managers: we assess performance and potential, build a nine-box grid and decide who we're preparing for bigger roles. Each person in the pipeline gets a one-year development plan and a successor for their current job. A year later I check how many actually moved up.”",
+      "topic": "talent reviews and succession planning"
+    },
+    {
+      "id": "performance",
+      "kind": "professional",
+      "question": "How do you set up goal setting and performance management?",
+      "checks": "Whether you tie reviews to business results and honest conversations.",
+      "strong": "“Goals cascade from company priorities through OKRs or KPIs, 3–5 measurable ones each. Managers hold a performance conversation quarterly using one format. Calibration evens out ratings across teams so strictness doesn't depend on the manager. I make sure the conversations actually happen: last year 96% of managers held them.”",
+      "topic": "goals and performance management"
+    },
+    {
+      "id": "attrition",
+      "kind": "professional",
+      "question": "Turnover has risen in a unit. How do you find out why?",
+      "checks": "Whether you rely on data and conversations rather than guesses.",
+      "strong": "“I look at who's leaving: tenure, rating, manager, pay against market. I run exit interviews and 6–8 conversations with those who stayed. In the last case, 70% of exits came from two teams under one manager, so we worked on their management style and workload. In six months unit turnover fell from 22% to 14%.”",
+      "weak": "“I run an engagement survey and organize team building.”",
+      "topic": "turnover and retention"
+    },
+    {
+      "id": "labor-law",
+      "kind": "professional",
+      "question": "Which employment law matters have you handled yourself?",
+      "checks": "Whether you know employment law in practice and when you need a lawyer.",
+      "strong": "“On my own: changes to roles and terms, disciplinary action, mutual separations and redundancies, remote work arrangements. Complex cases, such as dismissals for cause and disputes, I agree with legal counsel. None of my cases in the past two years led to a claim or a regulator complaint.”",
+      "topic": "employment law"
+    },
+    {
+      "id": "employee-relations",
+      "kind": "professional",
+      "question": "An employee comes to you with a complaint about their manager. What do you do?",
+      "checks": "Whether you can investigate, keep confidentiality and balance interests.",
+      "strong": "“I listen, explain what confidentiality I can and can't guarantee, and record the facts. Then I check independently: talk to the manager and witnesses, review documents. The outcome depends on what I find: a conversation, coaching for the manager or disciplinary action. I tell the employee the result and watch that they face no retaliation.”",
+      "topic": "employee relations and conflict"
+    },
+    {
+      "id": "compensation",
+      "kind": "professional",
+      "question": "How do you handle pay and grading questions in a unit?",
+      "checks": "Whether you know the principles of compensation and fairness.",
+      "strong": "“I use the grading system and market surveys, comparing salary bands with the market at least yearly. A raise is justified by performance, position in band and market value. If a strong person has an outside offer, I check how far below market they are and discuss it with their manager before any counteroffer.”",
+      "topic": "compensation and grading"
+    },
+    {
+      "id": "change-management",
+      "kind": "professional",
+      "question": "How do you support a reorganization or other major change?",
+      "checks": "Whether you can manage change and people, not just paperwork.",
+      "strong": "“Before the announcement I agree with leadership why we're changing and what employees will ask. I prepare the communication: what changes, whom it affects, what stays. Managers get a guide for team conversations. Afterwards I track exits and mood: weekly check-ins with key people and answers to questions within a day.”",
+      "topic": "change management"
+    },
+    {
+      "id": "hr-analytics",
+      "kind": "professional",
+      "question": "Which HR metrics do you track, and how do they affect decisions?",
+      "checks": "Whether you use data when talking to leaders.",
+      "strong": "“Turnover by unit and tenure, time to fill, internal hire rate, payroll cost and positions filled. Monthly I give the leader a one-page report with conclusions. For example, I showed that two thirds of exits happened in year one, and we added an onboarding program and a 30-day check-in.”",
+      "topic": "HR analytics and metrics"
+    },
+    {
+      "id": "workforce-planning",
+      "kind": "professional",
+      "question": "How do you take part in headcount planning and hiring for the unit?",
+      "checks": "Whether you link headcount to plans and budget.",
+      "strong": "“Once a year the leader, finance and I check the revenue and project plan against headcount and payroll. For each open role we set six-month deliverables and selection criteria. I join final interviews and watch time to fill: no more than 45 days for individual contributor roles. I meet new hires on day 30 and day 90.”",
+      "topic": "workforce planning and hiring"
+    },
+    {
+      "id": "manager-coaching",
+      "kind": "professional",
+      "question": "How do you help leaders become better managers?",
+      "checks": "Whether you can influence and develop managers.",
+      "strong": "“I use data: team survey results, turnover, 360 feedback. I suggest concrete steps, such as weekly one-on-ones and fact-based feedback. I run short sessions on difficult situations. After a quarter I compare the team data and show the manager the trend.”",
+      "topic": "coaching and developing managers"
+    },
+    {
+      "id": "hard-reorg",
+      "kind": "experience",
+      "question": "Tell me about your hardest project, such as layoffs or a reorganization",
+      "checks": "Whether you can hold hard conversations, comply with the law and keep trust.",
+      "strong": "“We cut 18% of a unit of 120 people. With legal counsel I prepared selection criteria, the notification process and severance. Every manager got a conversation guide, and I sat in on the hardest ones myself. There were no legal disputes, two of those remaining left within six months, and we helped 15 people find jobs through partners.”"
+    },
+    {
+      "id": "pushback",
+      "kind": "experience",
+      "question": "A manager asks you to fire someone “without all the paperwork”. What did you do?",
+      "checks": "Whether you protect the company and people while staying a partner.",
+      "strong": "“I explained the risk: without grounds and a fair process a claim was likely, and it would cost more than doing it properly. I offered two routes: if there was real misconduct, document and follow the process; if it was performance, a two-month improvement plan or a mutual separation. The manager chose the second, and the employee left with severance and no conflict.”",
+      "weak": "“I did what the manager asked” or “I refused and quoted the law.”"
+    },
+    {
+      "id": "result",
+      "kind": "experience",
+      "question": "What do you see as your most important result as an HR business partner, and what part of it was yours?",
+      "checks": "Impact on business metrics and honesty about your contribution.",
+      "strong": "“Over two years I cut turnover of strong performers in sales from 25% to 12%. My part was analyzing causes, redesigning incentives and training team leads. Revenue per employee rose 9%, though part of that was the market, which we assess separately.”"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "Why do you want to be an HR business partner here?",
+      "checks": "Whether you've studied the business and understand the challenges ahead.",
+      "strong": "“You're growing fast and reshaping your structure, so you need someone who helps leaders with people and organization questions. I've taken a unit from 60 to 180 people. I can see your HR director expects a partner, not an administrator.”"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Why are you leaving your current job?",
+      "checks": "Whether you're moving toward something rather than away.",
+      "strong": "“I built the processes in my unit and handed them to a successor, and turnover came down. Now I want a more complex organization and influence on leadership decisions. You offer that, and I can contribute from month one.”",
+      "weak": "“Management doesn't listen to HR.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you expecting?",
+      "checks": "Whether you know the market and your expectation fits the scope.",
+      "strong": "Base it on published ranges for your location and level, considering how many employees you support and the bonus share. Name a range and explain: “I'm going by the size of the unit and my experience with senior leaders.”",
+      "weak": "“What are you willing to pay?” or a number with no explanation."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "A leader says “I need three more people on the team.” Where do you start?",
+      "options": [
+        "Open the vacancies right away",
+        "Understand the work and workload, check against plan and payroll, then agree hiring criteria",
+        "Ask finance to approve the budget"
+      ],
+      "correct": 1,
+      "explain": "A partner first checks what the business is missing, then starts recruiting."
+    },
+    {
+      "question": "Turnover is rising in a unit. What's most useful?",
+      "options": [
+        "Run a team-building event",
+        "Find out who's leaving and why from data and conversations, and agree actions with the leader",
+        "Give everyone a raise",
+        "Stay out of it until the numbers get worse"
+      ],
+      "correct": 1,
+      "explain": "Actions should answer the cause of exits, which you need to find first."
+    },
+    {
+      "question": "A manager wants to fire someone without grounds. What do you do?",
+      "options": [
+        "Process the dismissal as the manager asks",
+        "Explain the risks and offer proper options: an improvement plan or a mutual separation",
+        "Refuse to discuss it"
+      ],
+      "correct": 1,
+      "explain": "Protecting the company while finding a workable solution is what separates a partner from an order taker."
+    },
+    {
+      "question": "How should you present HR's results to a leader?",
+      "options": [
+        "Number of training sessions delivered",
+        "Impact on business metrics: retention of strong performers, time to fill, productivity",
+        "Engagement survey results with no conclusions"
+      ],
+      "correct": 1,
+      "explain": "A leader judges business results, not the volume of HR activity."
+    },
+    {
+      "question": "Which answer best shows motivation for changing jobs?",
+      "options": [
+        "My last company was boring",
+        "I want to influence leadership decisions and work with a more complex organization",
+        "You pay more here"
+      ],
+      "correct": 1,
+      "explain": "Strong motivation is about greater responsibility, not criticizing the last place."
+    }
+  ]
+}

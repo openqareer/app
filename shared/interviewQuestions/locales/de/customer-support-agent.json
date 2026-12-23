@@ -1,0 +1,195 @@
+{
+  "slug": "customer-support-agent",
+  "label": "Mitarbeiter im Kundenservice",
+  "questions": [
+    {
+      "id": "angry-customer",
+      "kind": "professional",
+      "question": "Ein Kunde schreibt in grobem Ton und will sein Geld zurück. Wie antworten Sie?",
+      "checks": "Ob Sie ruhig bleiben und das Problem lösen, statt zu streiten.",
+      "strong": "„Ich erkenne das Problem an und entschuldige mich für die Unannehmlichkeit, kläre die Bestelldetails und sage, was ich bis wann tue. Steht ihm die Erstattung nach den Regeln zu, veranlasse ich sie sofort. Wenn nicht, erkläre ich warum und schlage vor, was möglich ist.“",
+      "weak": "„Ich sage, dass eine Erstattung nach unseren Regeln nicht möglich ist.“",
+      "topic": "Beschwerdemanagement"
+    },
+    {
+      "id": "unknown-answer",
+      "kind": "professional",
+      "question": "Was tun Sie, wenn Sie die Antwort auf eine Kundenfrage nicht kennen?",
+      "checks": "Ob Sie keine Antworten erfinden und die Wissensdatenbank nutzen können.",
+      "strong": "„Ich suche in der Wissensdatenbank und frage im Team. Muss eine andere Abteilung antworten, sage ich dem Kunden, bis wann ich mich melde, und melde mich auch dann, wenn die Antwort noch aussteht. Die gefundene Lösung schlage ich für die Wissensdatenbank vor.“",
+      "topic": "Wissensdatenbank"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "An welchen Kennzahlen wurde Ihre Arbeit gemessen?",
+      "checks": "Ob Sie Support-Kennzahlen und Ihre eigenen Ergebnisse kennen.",
+      "strong": "„An der Zeit bis zur ersten Antwort, der Lösung beim Erstkontakt und der Kundenbewertung nach dem Gespräch. Ich hatte 92 % positive Bewertungen bei einem Ziel von 85 % und im Chat durchschnittlich zwei Minuten bis zur ersten Antwort.“",
+      "topic": "Support-Kennzahlen"
+    },
+    {
+      "id": "channels",
+      "kind": "professional",
+      "question": "In welchen Kanälen und Systemen haben Sie gearbeitet?",
+      "checks": "Ob Sie der Belastung durch mehrere Kanäle gewachsen sind.",
+      "strong": "„Chat, E-Mail und Telefon, bis zu fünf Chats gleichzeitig. Als Systeme Zendesk und Freshdesk, dazu ein CRM für die Kundenhistorie. Textbausteine nutze ich, passe sie aber immer an die Person an.“",
+      "topic": "Kanäle und Systeme"
+    },
+    {
+      "id": "best-case",
+      "kind": "experience",
+      "question": "Erzählen Sie von einem Fall, in dem Sie einem Kunden mehr geholfen haben, als er erwartet hat",
+      "checks": "Ob Sie an das Ergebnis für den Kunden denken und nicht nur ans Schließen des Tickets.",
+      "strong": "„Ein Kunde konnte kurz vor den Feiertagen seine Bestellung nicht bezahlen. Es stellte sich heraus, dass die Bank die Karte wegen eines Limits ablehnte. Ich habe eine andere Zahlungsart vorgeschlagen und das Lager vorgewarnt. Die Bestellung kam rechtzeitig an, der Kunde hat eine Bewertung geschrieben und noch zweimal bestellt.“"
+    },
+    {
+      "id": "escalation",
+      "kind": "professional",
+      "question": "Wann geben Sie eine Anfrage an den 2nd Level oder die Teamleitung weiter?",
+      "checks": "Ob Sie die Grenzen Ihrer Befugnisse kennen.",
+      "strong": "„Wenn die Lösung außerhalb meiner Befugnisse liegt: ein technischer Fehler, eine Kulanzleistung über dem Limit oder die Ankündigung, sich an eine Behörde oder Schlichtungsstelle zu wenden. Ich übergebe mit vollständiger Beschreibung, damit der Kunde nichts wiederholen muss, und nenne ihm eine Frist für die Antwort.“",
+      "topic": "Eskalation"
+    },
+    {
+      "id": "repeated-issue",
+      "kind": "experience",
+      "question": "Sie merken, dass viele Kunden wegen desselben Problems schreiben. Was tun Sie?",
+      "checks": "Ob Sie Feedback ins Unternehmen weitergeben.",
+      "strong": "„In einer Woche kamen 40 Anfragen zu einem Zustellfehler in einer Region, ich habe sie mit Beispielen an die Teamleitung weitergegeben. Der Fehler wurde behoben, die Anfragen dazu haben sich halbiert.“"
+    },
+    {
+      "id": "stress",
+      "kind": "professional",
+      "question": "Wie gehen Sie mit hohem Aufkommen und unangenehmen Gesprächen um?",
+      "checks": "Ob Sie das Tempo ohne Qualitätsverlust durchhalten.",
+      "strong": "„Ich bearbeite Anfragen nach Priorität und Frist, nicht nach Eingang. Nach einem schweren Gespräch mache ich eine kurze Pause. Mir hilft, dass ich die Kritik am Unternehmen von einem Angriff auf mich persönlich trenne.“",
+      "topic": "Stressresistenz"
+    },
+    {
+      "id": "why-support",
+      "kind": "motivation",
+      "question": "Warum möchten Sie bei uns im Kundenservice arbeiten?",
+      "checks": "Ob Sie das Produkt und die Kunden des Unternehmens verstehen.",
+      "strong": "„Ich nutze Ihren Service selbst und weiß, welche Fragen Kunden haben. Ich löse gern Probleme von Menschen, und bei Ihnen wirkt der Support aufs Produkt. Genau daran möchte ich weiterarbeiten.“"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welche Gehaltsvorstellung haben Sie?",
+      "checks": "Ob Sie den Markt kennen und ins Budget passen.",
+      "strong": "Nennen Sie eine Spanne, gestützt auf veröffentlichte Werte und Ihr Arbeitszeitmodell: Schichtarbeit, Nachtschichten und Sprachkenntnisse werden meist höher vergütet."
+    },
+    {
+      "id": "languages",
+      "kind": "professional",
+      "question": "Können Sie auf Englisch korrespondieren?",
+      "checks": "Ob Ihr Sprachniveau für den Kundenkontakt ausreicht.",
+      "strong": "„Ja, seit einem halben Jahr beantworte ich Anfragen internationaler Kunden auf Englisch per Chat und E-Mail. Schwierige rechtliche Formulierungen gleiche ich mit den Vorlagen des Unternehmens ab.“",
+      "topic": "Fremdsprachen"
+    },
+    {
+      "id": "tone",
+      "kind": "professional",
+      "question": "Wie schreiben Sie eine Antwort, die der Kunde beim ersten Lesen versteht?",
+      "checks": "Ob Sie einfach und auf den Punkt schreiben.",
+      "strong": "„Kurze Absätze, Schritte in der richtigen Reihenfolge, keine internen Fachbegriffe. Am Ende steht, was als Nächstes passiert und bis wann.“",
+      "topic": "schriftlicher Ausdruck"
+    },
+    {
+      "id": "tech",
+      "kind": "professional",
+      "question": "Wie gehen Sie bei einem technischen Problem eines Kunden vor?",
+      "checks": "Ob Sie die Daten zusammentragen können, die die Entwicklung braucht.",
+      "strong": "„Ich frage nach Gerät, Browser, Schritten und Uhrzeit und bitte um einen Screenshot. Ich versuche, das Problem nachzustellen, und gebe es erst dann mit vollständiger Beschreibung weiter.“",
+      "topic": "technischer Support"
+    },
+    {
+      "id": "sales",
+      "kind": "professional",
+      "question": "Bieten Sie Kunden Zusatzleistungen an?",
+      "checks": "Ob Sie erkennen, wann Sie Unternehmen und Kunde zugleich helfen können.",
+      "strong": "„Nur wenn es das Problem des Kunden löst. Wer zum Beispiel oft Versandkosten zahlt, dem biete ich das Abo mit kostenlosem Versand an. Das spart ihm Geld, und Beschwerden über Aufdringlichkeit gibt es nicht.“",
+      "topic": "Verkauf im Support"
+    },
+    {
+      "id": "knowledge-base",
+      "kind": "professional",
+      "question": "Wie arbeiten Sie mit der Wissensdatenbank?",
+      "checks": "Ob Sie dem Team helfen und nicht nur sich selbst.",
+      "strong": "„Ich antworte auf Basis der Wissensdatenbank, und wenn ein Artikel fehlt oder veraltet ist, schreibe oder korrigiere ich ihn selbst und gebe ihn zur Prüfung. In einem Quartal habe ich 20 Artikel ergänzt, die Rückfragen zu diesen Themen sind zurückgegangen.“"
+    },
+    {
+      "id": "refund",
+      "kind": "professional",
+      "question": "Ein Kunde verlangt eine Erstattung, die ihm nach den Regeln nicht zusteht. Was tun Sie?",
+      "checks": "Ob Sie die Regeln einhalten und trotzdem eine Lösung für den Kunden suchen.",
+      "strong": "„Ich erkläre, was nach den Regeln möglich ist, und biete an, was ich kann: Ersatz, Gutschein oder die Weitergabe an die Teamleitung mit meiner Einschätzung. Ich nenne eine Frist für die Antwort und halte sie ein.“"
+    },
+    {
+      "id": "feedback",
+      "kind": "experience",
+      "question": "Erzählen Sie, wie Sie Kritik von Ihrer Führungskraft aufgenommen haben",
+      "checks": "Ob Sie Feedback annehmen und sich verändern können.",
+      "strong": "„Meine Führungskraft hat angemerkt, dass meine Antworten zu lang sind. Ich habe die Vorlagen gekürzt, und nach einem Monat stieg die Kundenbewertung von 4,5 auf 4,8.“"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Wo sehen Sie sich in zwei Jahren?",
+      "checks": "Ob Ihr Plan zu den Möglichkeiten im Unternehmen passt.",
+      "strong": "„Ich möchte Senior im Support werden und neue Kolleginnen und Kollegen einarbeiten. Ihr Team wächst und es gibt eine Mentorenrolle, das passt zu mir.“"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Ein Kunde schreibt in grobem Ton. Was ist Ihr erster Schritt?",
+      "options": [
+        "Um einen höflichen Ton bitten",
+        "Das Problem anerkennen, Details klären und eine Frist für die Lösung nennen",
+        "An die Teamleitung weitergeben"
+      ],
+      "correct": 1,
+      "explain": "Dem Kunden ist wichtig, dass er gehört wird und sein Problem bearbeitet wird."
+    },
+    {
+      "question": "Sie kennen die Antwort nicht. Was sagen Sie dem Kunden?",
+      "options": [
+        "Das wird wohl so sein",
+        "Ich kläre das im Team und melde mich bis 15:00 Uhr bei Ihnen",
+        "Dafür bin ich nicht zuständig"
+      ],
+      "correct": 1,
+      "explain": "Eine ehrliche Frist ist besser als eine erfundene Antwort."
+    },
+    {
+      "question": "„Erzählen Sie von Ihren Ergebnissen“",
+      "options": [
+        "92 % positive Bewertungen bei einem Ziel von 85 %, erste Antwort im Chat nach zwei Minuten",
+        "Ich antworte immer höflich",
+        "Über mich gab es nie eine Beschwerde"
+      ],
+      "correct": 0,
+      "explain": "Support-Kennzahlen zeigen die Qualität der Arbeit genauer als allgemeine Aussagen."
+    },
+    {
+      "question": "Viele Kunden schreiben wegen desselben Fehlers. Was tun Sie?",
+      "options": [
+        "Jedem mit dem Textbaustein antworten",
+        "Beispiele sammeln und an die Teamleitung weitergeben, damit der Fehler behoben wird",
+        "Nichts, das ist nicht Aufgabe des Supports"
+      ],
+      "correct": 1,
+      "explain": "Der Support ist eine Feedback-Quelle für das ganze Unternehmen."
+    },
+    {
+      "question": "„Warum möchten Sie im Kundenservice arbeiten?“",
+      "options": [
+        "Das ist eine einfache Arbeit",
+        "Ich löse gern Probleme von Menschen, und bei Ihnen wirkt der Support aufs Produkt",
+        "Ich hatte keine anderen Angebote"
+      ],
+      "correct": 1,
+      "explain": "Motivation über das Ergebnis für den Kunden und Interesse am Produkt."
+    }
+  ]
+}
