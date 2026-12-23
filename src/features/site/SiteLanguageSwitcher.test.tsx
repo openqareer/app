@@ -52,7 +52,7 @@ describe('переключатель языка', () => {
   it('с серверных страниц ведёт на главную языка', () => {
     const html = renderLanguageSwitcherHtml(OPEN);
     expect(html).toContain('href="/de"');
-    expect(html).toContain('oq-lang-1.js');
+    expect(html).toContain('oq-lang-2.js');
   });
 
   // Статьи и зарплаты приложение не оживляет: раскрыть список там некому.

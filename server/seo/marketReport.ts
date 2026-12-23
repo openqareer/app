@@ -36,17 +36,26 @@ export const MARKET_REPORTS_TABLE_SQL = `CREATE TABLE IF NOT EXISTS market_repor
 
 const TOP_ROLES = 10;
 const BATCH = 200;
-/** B901: позиция пишется в базу раз в столько порций (на проде — около 10 с обхода). */
-const SAVE_EVERY_BATCHES = 200;
+/** B901: позиция пишется раз в столько порций — на проде около двух минут обхода. */
+const SAVE_EVERY_BATCHES = 50;
 
 function yearBounds(year: string): { from: number; to: number } {
   const y = Number(year);
   return { from: Date.UTC(y, 0, 1), to: Date.UTC(y + 1, 0, 1) };
 }
 
-function median(sorted: readonly number[]): number {
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
+/** Медиана по счётчикам значений: как по отсортированному списку из `total` чисел. */
+function median(counts: ReadonlyMap<number, number>, total: number): number {
+  const sorted = [...counts].sort((a, b) => a[0] - b[0]);
+  const at = (position: number): number => {
+    let seen = 0;
+    for (const [value, count] of sorted) {
+      seen += count;
+      if (position < seen) return value;
+    }
+    return sorted.at(-1)![0];
+  };
+  return (at(Math.floor((total - 1) / 2)) + at(Math.floor(total / 2))) / 2;
 }
 
 function round(value: number): number {
@@ -81,11 +90,13 @@ function add(acc: Accumulator, row: Row): void {
   const group = acc.ranges.get(key) ?? {
     currency: range.currency,
     period: range.period,
-    low: [],
-    high: [],
+    sample: 0,
+    low: new Map<number, number>(),
+    high: new Map<number, number>(),
   };
-  group.low.push(range.from);
-  group.high.push(range.to);
+  group.sample += 1;
+  group.low.set(range.from, (group.low.get(range.from) ?? 0) + 1);
+  group.high.set(range.to, (group.high.get(range.to) ?? 0) + 1);
   acc.ranges.set(key, group);
 }
 
@@ -95,13 +106,13 @@ function salaryGroups(acc: Accumulator): {
 } {
   const all = [...acc.ranges.values()];
   const groups = all
-    .filter((group) => group.low.length >= MIN_REPORT_SAMPLE)
+    .filter((group) => group.sample >= MIN_REPORT_SAMPLE)
     .map((group) => ({
       currency: group.currency,
       period: group.period as MarketReportSalaryGroup['period'],
-      sample: group.low.length,
-      medianLow: round(median([...group.low].sort((a, b) => a - b))),
-      medianHigh: round(median([...group.high].sort((a, b) => a - b))),
+      sample: group.sample,
+      medianLow: round(median(group.low, group.sample)),
+      medianHigh: round(median(group.high, group.sample)),
     }))
     .sort((a, b) => b.sample - a.sample || a.currency.localeCompare(b.currency));
   return { groups, hidden: all.length - groups.length };

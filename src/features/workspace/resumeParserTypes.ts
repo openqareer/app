@@ -150,6 +150,8 @@ export interface ParsedResume {
   experience: ParsedResumeExperience[];
   /** B868: hh.ru сворачивает места; `false` — раскрыть не вышло. Нет — не проверяли. */
   experienceComplete?: boolean;
+  /** B868: приложение не долистало страницу до конца: разделы ниже могли не нарисоваться. */
+  readCutShort?: boolean;
   skills: string[];
   /** v2: names from `skills` that LinkedIn marks «Passed LinkedIn Skill Assessment» (C13). */
   skillAssessments?: string[];

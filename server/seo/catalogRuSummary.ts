@@ -155,6 +155,32 @@ function numbersOf(text: string): string[] {
   return (text.match(/\d[\d\s.,]*\d/gu) ?? []).map((value) => value.replace(/[\s.,]/gu, ''));
 }
 
+function knownNumbers(source: CatalogRuSummarySource): string {
+  return numbersOf(
+    `${source.title} ${source.company} ${source.location ?? ''} ${source.description}`,
+  ).join(' ');
+}
+
+/** Сколько знаков ответа модели с каждой стороны числа уходит в журнал. */
+const PHRASE_CHARS = 60;
+
+/** Первое число ответа, которого нет в тексте, и слова модели вокруг него. */
+export function inventedNumberIn(
+  content: string,
+  source: CatalogRuSummarySource,
+): { number: string; phrase: string } | undefined {
+  const known = knownNumbers(source);
+  const found = numbersOf(content).find((number) => !known.includes(number));
+  if (!found) return undefined;
+  const written = new RegExp([...found].join('[\\s.,]*'), 'u').exec(content);
+  const at = written?.index ?? 0;
+  const end = at + (written?.[0].length ?? found.length);
+  return {
+    number: found,
+    phrase: content.slice(Math.max(0, at - PHRASE_CHARS), end + PHRASE_CHARS),
+  };
+}
+
 /**
  * Why an answer cannot be shown, or undefined when it can. A number the text
  * does not contain is an invented fact; English output is a translation the
@@ -170,9 +196,7 @@ export function catalogRuSummaryIssue(
   const all = [summary.text, ...Object.values(summary.facts).flat()].join(' ');
   if (cyrillicShare(summary.text) < 0.6) return 'not_russian';
   if (/https?:\/\/|@\w/iu.test(all)) return 'contact';
-  const known = numbersOf(
-    `${source.title} ${source.company} ${source.location ?? ''} ${source.description}`,
-  ).join(' ');
+  const known = knownNumbers(source);
   if (numbersOf(all).some((number) => !known.includes(number))) return 'invented_number';
   return undefined;
 }

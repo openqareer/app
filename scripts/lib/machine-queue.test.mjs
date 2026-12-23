@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { acquireSlot, lockPaths, queueDisabled, vitestSlot } from './machine-queue.mjs';
+import { acquireSlot, childSpawn, lockPaths, queueDisabled, vitestSlot } from './machine-queue.mjs';
 
 let dir;
 let children;
@@ -173,5 +173,23 @@ describe('что стоит в очереди', () => {
     expect(typedEslint({ CI: '', OQ_LINT_TYPES: '' })).toBe('false');
     expect(typedEslint({ CI: 'true', OQ_LINT_TYPES: '' })).toBe('true');
     expect(typedEslint({ CI: '', OQ_LINT_TYPES: '1' })).toBe('true');
+  });
+});
+
+describe('childSpawn', () => {
+  it('на Windows идёт через оболочку: tsc там — это tsc.cmd', () => {
+    expect(childSpawn('tsc', ['--noEmit', '-p', 'a b.json'], 'win32')).toEqual([
+      'tsc --noEmit -p "a b.json"',
+      [],
+      { stdio: 'inherit', shell: true },
+    ]);
+  });
+
+  it('на macOS и Linux запускает саму команду без оболочки', () => {
+    expect(childSpawn('tsc', ['--noEmit'], 'darwin')).toEqual([
+      'tsc',
+      ['--noEmit'],
+      { stdio: 'inherit' },
+    ]);
   });
 });

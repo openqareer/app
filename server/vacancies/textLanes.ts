@@ -1,4 +1,5 @@
 import type { BoardPace } from './detailTextSources';
+import type { HostChallengePauses, PausedHosts } from './hostChallengePause';
 
 /** Досок с открытой человеком карточкой за такт, сверх счёта семейства. */
 const PRIORITY_BOARDS_PER_TICK = 8;
@@ -20,6 +21,13 @@ const REFUSALS_MAX = 6;
 export class HostPace {
   private readonly dueAt = new Map<string, number>();
   private readonly refusals = new Map<string, number>();
+  private challenged: PausedHosts;
+
+  /** `pauses` — паузы после проверки Cloudflare из базы: перезапуск их не отменяет. */
+  constructor(private readonly pauses?: HostChallengePauses) {
+    this.challenged = pauses?.load() ?? {};
+    for (const [host, untilMs] of Object.entries(this.challenged)) this.wait(host, untilMs);
+  }
 
   readyAt(host: string): number {
     return this.dueAt.get(host) ?? 0;
@@ -43,7 +51,14 @@ export class HostPace {
     this.refusals.set(host, count);
     const pause = challenged ? PAUSE_MAX_MS : Math.min(PAUSE_MAX_MS, baseMs * 2 ** (count - 1));
     this.wait(host, nowMs + pause);
+    if (challenged) this.keepChallenge(host, nowMs, nowMs + pause);
     return pause;
+  }
+
+  private keepChallenge(host: string, nowMs: number, untilMs: number): void {
+    const waiting = Object.entries(this.challenged).filter(([, until]) => until > nowMs);
+    this.challenged = { ...Object.fromEntries(waiting), [host]: untilMs };
+    this.pauses?.save(this.challenged);
   }
 
   /** Удачный ответ снимает один отказ. */
