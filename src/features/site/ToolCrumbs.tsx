@@ -1,11 +1,16 @@
 import React from 'react';
+import { t } from '../../../shared/i18n/t';
+import { hasTranslation, siteHref } from './siteHref';
 
 export interface ToolCrumb {
   readonly label: string;
   readonly href?: string;
 }
 
-export const TOOLS_CRUMB: Required<ToolCrumb> = { label: 'Инструменты', href: '/#tools' };
+const toolsCrumb = (): Required<ToolCrumb> => ({
+  label: t('Инструменты'),
+  href: siteHref('/#tools'),
+});
 
 /**
  * B574: crumbs of every /tools/* page — «Главная / Инструменты / <страница>»,
@@ -20,11 +25,16 @@ export function ToolCrumbs({
   readonly trail: readonly ToolCrumb[];
   readonly wrapped?: boolean;
 }) {
-  const steps: readonly ToolCrumb[] = [{ label: 'Главная', href: '/' }, TOOLS_CRUMB, ...trail];
+  const steps: readonly ToolCrumb[] = [
+    { label: t('Главная'), href: siteHref('/') },
+    // Раздел инструментов на главной языка ещё не переведён — крошки нет.
+    ...(hasTranslation('/#tools') ? [toolsCrumb()] : []),
+    ...trail,
+  ];
   return (
     <nav
       className={wrapped ? 'ps-tool-crumbs' : 'ps-wrap ps-tool-crumbs'}
-      aria-label="Хлебные крошки"
+      aria-label={t('Хлебные крошки')}
     >
       {steps.map((step, index) => {
         const last = index === steps.length - 1;
