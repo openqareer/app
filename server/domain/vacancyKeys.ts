@@ -1,0 +1,68 @@
+import { createHash } from 'node:crypto';
+import { knownAtsAddress } from '../../shared/atsForm';
+import { hhVacancyIdFromUrl } from '../../shared/hhCandidateSession';
+import { linkedinJobId } from '../../shared/linkedinJobId';
+import { rowIds } from './sentApplication';
+
+/** Вакансия так, как её видит отклик: у каждой карточки и площадки свои номер и адрес. */
+export interface VacancyFacts {
+  readonly clusterId?: string | null;
+  readonly title?: string | null;
+  readonly company?: string | null;
+  readonly urls?: readonly (string | null | undefined)[];
+}
+
+const GREENHOUSE = /^(?:job-)?boards(?:\.eu)?\.greenhouse\.io$/u;
+/** Страница формы и страница вакансии — один адрес. */
+const FORM_TAIL = /\/(?:apply|application)$/u;
+
+const words = (value: string | null | undefined): string =>
+  (value ?? '')
+    .normalize('NFKC')
+    .toLocaleLowerCase('ru')
+    .split(/[^\p{L}\p{N}+#]+/u)
+    .filter(Boolean)
+    .join(' ');
+
+function formKey(raw: string): string | null {
+  const address = knownAtsAddress(raw);
+  if (!address) return null;
+  const url = new URL(address.url);
+  if (GREENHOUSE.test(url.hostname)) {
+    const id =
+      /\/jobs\/(\d+)/u.exec(url.pathname)?.[1] ??
+      url.searchParams.get('token') ??
+      url.searchParams.get('gh_jid');
+    if (id) return `form:greenhouse:${id}`;
+  }
+  const path = url.pathname.toLowerCase().replace(/\/+$/u, '').replace(FORM_TAIL, '');
+  return path ? `form:${url.hostname}${path}` : null;
+}
+
+function urlKey(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const hh = hhVacancyIdFromUrl(raw);
+  if (hh) return `hh:${hh}`;
+  const linkedin = linkedinJobId(raw);
+  return linkedin ? `linkedin:${linkedin}` : formKey(raw);
+}
+
+/**
+ * B922: по этим ключам узнаётся та же вакансия под другой карточкой, адресом или площадкой. Одна
+ * компания с тем же названием — тоже одна вакансия: лучше не отправить второй, чем повторить.
+ */
+export function vacancyKeys({
+  clusterId,
+  title,
+  company,
+  urls = [],
+}: VacancyFacts): readonly string[] {
+  const job = words(company) && words(title) ? `job:${words(company)}|${words(title)}` : null;
+  const card = clusterId ? `card:${rowIds(clusterId)[0]}` : null;
+  return [...new Set([card, job, ...urls.map(urlKey)].flatMap((key) => key ?? []))];
+}
+
+/** В базе лежит отпечаток: названия компаний кандидата там открыто не хранятся. */
+export function vacancyKeyHash(candidateId: string, key: string): string {
+  return createHash('sha256').update(`${candidateId}\n${key}`).digest('hex');
+}

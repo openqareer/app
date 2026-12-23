@@ -11,6 +11,8 @@ import { DEFAULT_MINIMUM_MATCH_PERCENT, companyStopKey } from './candidateAutoma
 export const AUTO_APPLY_DEFAULT_MINIMUM_FIT = 60;
 const COMPANY_COOLDOWN_MS = 14 * 86_400_000;
 const AUTO_ATTEMPT_PREFIX = 'auto:';
+/** Приложение молчит дольше — его закрыли посреди отклика: исход неизвестен, сам он не повторяется. */
+export const AUTO_APPLY_STALE_MS = 15 * 60_000;
 
 /** Роли правила одним ключом: первое письмо каждого правила кандидат одобряет сам. */
 export function autoApplyRuleKey(roles: readonly string[]): string {

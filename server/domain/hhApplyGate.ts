@@ -8,7 +8,7 @@ import {
 } from '../../shared/hhCandidateSession';
 import { hhSectionsAsRead, hhSpoiledCopyIds } from './hhSpoiledCopies';
 import { HH_ATTEMPT_STALE_MS, type HhAttemptRow } from '../candidate/sqliteHhSessionRepository';
-import { isAutoAttempt } from './autoApply';
+import { AUTO_APPLY_STALE_MS, isAutoAttempt } from './autoApply';
 
 /**
  * B704: можно ли начать отклик через hh.ru от имени кандидата. Предел — тот же, что у
@@ -52,9 +52,9 @@ export type HhApplyGateResult =
   | { readonly ok: false; readonly refusal: HhApplyRefusal };
 
 function inProgress(attempt: HhAttemptRow, now: Date): boolean {
-  return (
-    attempt.outcome === null && now.getTime() - Date.parse(attempt.startedAt) < HH_ATTEMPT_STALE_MS
-  );
+  // Автоотклик ждёт исхода дольше: пока он может уйти, второй на ту же вакансию не начинается.
+  const stale = isAutoAttempt(attempt.id) ? AUTO_APPLY_STALE_MS : HH_ATTEMPT_STALE_MS;
+  return attempt.outcome === null && now.getTime() - Date.parse(attempt.startedAt) < stale;
 }
 
 /**

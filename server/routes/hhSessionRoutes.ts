@@ -46,6 +46,8 @@ import { cachedEdits, editsCacheKey, hhEditsInput, rememberEdits, readWithSectio
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { resolvePoolVacancyCluster } from '../vacancies/poolVacancyCluster';
 import { sameVacancyTitle } from '../vacancies/vacancyIdentity';
+import { AUTO_APPLY_STALE_MS } from '../domain/autoApply';
+import { vacancyKeys } from '../domain/vacancyKeys';
 import { resolveHhLoginNotice } from './b640HhSessionState';
 import { requireCabinetB640 } from './cabinetB640Flag';
 import type { RouteDeps } from './deps';
@@ -485,6 +487,28 @@ const getEdits: Handler = async (deps, request, reply) => {
   return { data: { resumeId: selected.id, vacancyId, edits, ...(pending ? { pending } : {}) }, meta: { requestId: request.id } };
 };
 
+/** B922: дальше автоотклик эту вакансию не берёт ни под какой карточкой. `false` — он её уже отправляет. */
+function holdForHand(
+  deps: BoundDeps,
+  candidateId: string,
+  { vacancyId, vacancyTitle, cardId }: z.infer<typeof attemptSchema>,
+  record: { readonly title: string; readonly company?: string } | null | undefined,
+  now: Date,
+): boolean {
+  const actions = deps.candidateActionRepository;
+  if (!actions) return true;
+  const card = cardId ? deps.candidateStore.getApplication(candidateId, cardId) : null;
+  const keys = vacancyKeys({
+    title: record?.title ?? vacancyTitle ?? card?.vacancy?.title,
+    company: record?.company ?? card?.vacancy?.company,
+    clusterId: card?.clusterId,
+    urls: [`https://hh.ru/vacancy/${vacancyId}`, card?.vacancy?.url],
+  });
+  if (actions.isVacancyBeingSent(candidateId, keys, new Date(now.getTime() - AUTO_APPLY_STALE_MS))) return false;
+  actions.takeVacancyByHand(candidateId, keys, now.toISOString());
+  return true;
+}
+
 const postAttempt: Handler = async (deps, request, reply) => {
   const candidateId = await hhCandidateOf(deps, request, reply);
   if (!candidateId) return reply;
@@ -511,6 +535,10 @@ const postAttempt: Handler = async (deps, request, reply) => {
   }
   if (!hasApplyMandate(deps.capabilityConsentStore, candidateId)) {
     return sendError(reply, request, 403, APPLY_MANDATE_REQUIRED, t('Для отклика от вашего имени нужно ваше согласие.'), false);
+  }
+  if (!holdForHand(deps, candidateId, parsed.data, record, now)) {
+    const [status, message] = refusalReplies().hh_apply_in_progress;
+    return sendError(reply, request, status, 'hh_apply_in_progress', message, false);
   }
   const attemptId = deps.hh.startAttempt(candidateId, { vacancyId, resumeId: chosen, cardId, now });
   return reply.status(201).send({

@@ -70,6 +70,14 @@ export function siteFormOf(deps: RouteDeps, clusterId: string): AtsAddress | nul
   return knownAtsForm(resolveVacancyApplyTarget(deps.multiSourceEngine, cluster), cluster.primaryUrl);
 }
 
+/** Название, компания и все адреса вакансии: по ним узнаётся её двойник под другой карточкой. */
+export function vacancyFactsOf(deps: Pick<RouteDeps, 'multiSourceEngine'>, clusterId: string) {
+  const cluster = resolvePoolVacancyCluster(deps.multiSourceEngine, clusterId);
+  if (!cluster) return { urls: [] };
+  const urls = [cluster.primaryUrl, ...cluster.sources.map(({ sourceUrl }) => sourceUrl)];
+  return { title: cluster.canonicalTitle, company: cluster.canonicalCompany, urls };
+}
+
 export interface AutoApplyStores {
   readonly hh: SqliteHhSessionRepository;
   readonly raise: SqliteHhRaiseRepository;
@@ -113,6 +121,7 @@ export function createAutoApplyPorts(
         title: payload.title,
         urls: [payload.targetUrl],
       }) !== null,
+    vacancyUrls: ({ payload }) => vacancyFactsOf(deps, payload.clusterId).urls,
     isOpenVacancy: (item) => isOpenVacancy(deps, item),
     siteForm: ({ payload }) => siteFormOf(deps, payload.clusterId)?.url ?? null,
     resumeFor: (snapshot, vacancyId) => resumesForVacancy(deps, snapshot, vacancyId),
