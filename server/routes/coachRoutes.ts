@@ -20,8 +20,8 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { STAGE_TO_PHASE, type CoachTurnInput, type MarketObservation } from '../domain/coach';
 import { checkGeneratedTextFacts } from '../domain/generatedTextFactGate';
-import { awaitsAnswer, runProfilePackage } from '../orchestration/profilePackageRun';
-import { tellsAboutWork } from '../domain/profilePackageTrigger';
+import { awaitedPackage, runProfilePackage } from '../orchestration/profilePackageRun';
+import { isCourtesy, tellsAboutWork } from '../domain/profilePackageTrigger';
 import { profileReplyDraft, withoutProfileRecital } from '../domain/profileRecital';
 import { selectCoachPhase } from '../orchestration/coachPhaseRouter';
 import { CoachProviderError, type CoachProvider } from '../providers/coachProvider';
@@ -301,12 +301,14 @@ function wantsProfilePackage(
   deps: RouteDeps,
   candidateId: string,
   body: { readonly profilePackage?: boolean; readonly isService?: boolean; readonly content: string; readonly stage?: string },
+  messages: Parameters<typeof awaitedPackage>[2],
 ): boolean {
   if (!body.profilePackage || body.isService || body.stage === 'diary') return false;
   if (!deps.profilePackageComposer) return false;
   const answers =
     !body.content.trim().endsWith('?') &&
-    awaitsAnswer(deps.candidateStore.profilePackages.list(candidateId)[0]);
+    !isCourtesy(body.content) &&
+    awaitedPackage(deps.candidateStore, candidateId, messages) !== undefined;
   if (!answers && !tellsAboutWork(body.content)) return false;
   return correctionCards(deps.candidateStore.getSnapshot(candidateId), body.content).length === 0;
 }
@@ -532,7 +534,7 @@ const handleCoachTurn: Handler = async (deps, request, reply) => {
   if (body.stage === 'diary' && started.state === 'ready') started.input.knowledgeContext = scopeAdaptationKnowledge(started.input.knowledgeContext, stageContext ?? '');
   if (started.state === 'ready' && !body.isService && body.stage !== 'diary') attachStarStories(deps, request, candidate.id, body.content, started);
   if (started.state === 'ready' && (await candidatePlan(deps, candidate.id)) === 'free') started.input.modelTier = 'free';
-  if (started.state === 'ready' && wantsProfilePackage(deps, candidate.id, { ...body, profilePackage: profilePackage && cabinetB640Enabled(config, session?.principal?.username ?? '') })) started.input = { ...started.input, profileEditsCard: true };
+  if (started.state === 'ready' && wantsProfilePackage(deps, candidate.id, { ...body, profilePackage: profilePackage && cabinetB640Enabled(config, session?.principal?.username ?? '') }, started.input.messages)) started.input = { ...started.input, profileEditsCard: true };
   if (started.state === 'ready' && !body.subject) await attachCareerContext(deps, request, candidate.id, started);
   // A chosen vacancy is the topic itself: its turn needs no live market sample (block C R5).
   const marketQuery = body.subject?.kind === 'vacancy' ? undefined : body.marketQuery;

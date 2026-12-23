@@ -1,4 +1,5 @@
 import { verifyCoachDelivery } from './verify-coach-delivery.mjs';
+import { verifyFirstFrameHeader } from './verify-first-frame-header.mjs';
 import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
 import { preview } from 'vite';
@@ -1872,6 +1873,7 @@ try {
       viewport: result.viewport,
     });
   }
+  await verifyFirstFrameHeader(browser, baseUrl);
   const sessionRestore = await verifyExpiredSessionRestore(browser, baseUrl);
   process.stdout.write(
     `${JSON.stringify({ status: 'pass', results, candidateResults, sessionRestore })}\n`,

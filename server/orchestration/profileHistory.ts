@@ -461,7 +461,9 @@ export function reapplyProfileChange(
       throw new ProfileChangeConflictError();
     }
     const applied = withProfileValue(draft, entry.section, entry.itemId, entry.applied);
-    const projection = buildResumeStudioProjection({ ...applied, evidence: snapshot.memory });
+    store.profileChangeLog.detachedFacts.restore(candidateId, applied);
+    const evidence = store.getSnapshot(candidateId).memory;
+    const projection = buildResumeStudioProjection({ ...applied, evidence });
     store.saveResumeDraft(candidateId, applied, projection.evidenceSnapshot);
     store.profileChangeLog.markReapplied(candidateId, entry.id);
   });
@@ -491,7 +493,9 @@ function revertValue(store: CandidateStore, candidateId: string, entry: ProfileC
     throw new ProfileChangeConflictError();
   }
   const reverted = withProfileValue(draft, entry.section, entry.itemId, entry.previous);
-  const projection = buildResumeStudioProjection({ ...reverted, evidence: snapshot.memory });
+  store.profileChangeLog.detachedFacts.restore(candidateId, reverted);
+  const evidence = store.getSnapshot(candidateId).memory;
+  const projection = buildResumeStudioProjection({ ...reverted, evidence });
   store.saveResumeDraft(candidateId, reverted, projection.evidenceSnapshot);
 }
 

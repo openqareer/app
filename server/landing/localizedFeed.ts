@@ -6,9 +6,15 @@ import type { FastifyRequest } from 'fastify';
 import type { AppMoneyCurrency } from '../../shared/b640AppPreferences';
 import type { CurrencyRates } from '../../shared/currencyRates';
 import type { TranslatedLanguageCode } from '../../shared/guides/localized';
-import { convertSalary, convertSalaryLabel } from '../../shared/landingFeedMoney';
+import {
+  convertSalary,
+  convertSalaryLabel,
+  isShownIn,
+  namesCurrency,
+} from '../../shared/landingFeedMoney';
 import {
   hasLiveCount,
+  LANDING_FEED_ROWS,
   LANDING_FEED_SHOWN,
   LOCALIZED_FEED_SLOT,
   type LandingIntlRow,
@@ -43,16 +49,31 @@ export function feedVisitor(request: FastifyRequest, language: SiteLanguageCode)
   return { currency: currencyForCountry(country) ?? fallback, rates: getCurrencyRates() };
 }
 
-/** Русская главная: те же строки, суммы в валюте посетителя. */
+/**
+ * Только суммы в валюте посетителя или пересчитанные в неё. Когда таких меньше `enough` (курсов
+ * нет), остаются все с названной валютой: пустой лента не бывает.
+ */
+function inCurrency<Row extends { readonly salary: string }>(
+  rows: readonly Row[],
+  visitor: FeedVisitor,
+  enough: number,
+): readonly Row[] {
+  const kept = rows.filter((row) => isShownIn(row.salary, visitor.currency, visitor.rates));
+  return kept.length >= enough ? kept : rows.filter((row) => namesCurrency(row.salary));
+}
+
+/** Русская главная: суммы в валюте посетителя, строки с другими суммами пропущены. */
 export function localizeFeed(stats: LandingStats, visitor: FeedVisitor): LandingStats {
   const { feedIntl: _other, ...own } = stats;
   if (!own.feed) return own;
   return {
     ...own,
-    feed: own.feed.map((row) => ({
-      ...row,
-      salary: convertSalaryLabel(row.salary, visitor.currency, visitor.rates),
-    })),
+    feed: inCurrency(own.feed, visitor, LANDING_FEED_SHOWN)
+      .slice(0, LANDING_FEED_ROWS)
+      .map((row) => ({
+        ...row,
+        salary: convertSalaryLabel(row.salary, visitor.currency, visitor.rates),
+      })),
   };
 }
 
@@ -144,7 +165,7 @@ export function fillLocalizedFeed(
   stats: LandingStats,
   visitor: FeedVisitor,
 ): string {
-  const rows = (stats.feedIntl ?? []).slice(0, LANDING_FEED_SHOWN);
+  const rows = inCurrency(stats.feedIntl ?? [], visitor, 1).slice(0, LANDING_FEED_SHOWN);
   if (rows.length === 0) return html.replace(LOCALIZED_FEED_SLOT, '');
   const text = LOCALIZED_FEED_TEXT[code];
   const card =

@@ -101,7 +101,7 @@ function items(
   };
   const interview = interviewItem(role);
   return [
-    countItem(page, names),
+    ...(page.partial ? [] : [countItem(page, names)]),
     ...(salary ? [salary] : []),
     apply,
     ...(interview ? [interview] : []),

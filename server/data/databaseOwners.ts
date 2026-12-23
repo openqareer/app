@@ -148,6 +148,7 @@ export const USERS_TABLES: readonly string[] = [
   'consultant_summary_claims',
   'consultation_usage_events',
   'conversations',
+  'detached_profile_facts',
   'email_verifications',
   'executive_requests',
   'hh_apply_attempt_cards',

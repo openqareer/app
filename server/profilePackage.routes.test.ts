@@ -340,6 +340,57 @@ describe('пакет правок профиля', () => {
     expect(answered.sentences.map(({ text }) => text).join(' ')).toContain('адресное хранение');
   });
 
+  const QUESTION = 'За какой срок ошибок стало меньше?';
+  const DISPUTED = {
+    places: [{ place: 'e1', lines: [], team: { size: 9, from: ['s1'] } }],
+    clarify: QUESTION,
+  };
+  const storyIn = (request: PackageRequest) => request.sentences.map(({ text }) => text).join(' ');
+
+  it('ответ слышен и после отмены, и после встречного вопроса, а «спасибо» ответом не считается', async () => {
+    const composer = composerAnswering(DISPUTED);
+    const { tell, act, shown } = await setup(composer);
+    await tell(STORY);
+    const [pack] = await shown();
+    await act(pack!.id, 'apply');
+    await act(pack!.id, 'revert');
+    await tell('спасибо');
+    await tell('а зачем?');
+    expect(composer.requests).toHaveLength(1);
+    await tell('за четыре месяца');
+    expect(composer.requests[1]).toMatchObject({ question: QUESTION, clarified: true });
+    expect(storyIn(composer.requests[1]!)).toContain('адресное хранение');
+    // Отменённый пакет вошёл в новый: вернуть его рядом нельзя.
+    expect((await shown()).map((item) => item.status)).toEqual(['proposed']);
+  });
+
+  it('вопрос не повторяется, когда к ответу добавили ещё один рассказ', async () => {
+    const composer = composerAnswering(DISPUTED);
+    const { tell, shown } = await setup(composer);
+    await tell(STORY);
+    await tell('за четыре месяца');
+    await tell('Ещё я обучил 4 новых кладовщиков за год.');
+    expect(composer.requests[2]!.clarified).toBe(true);
+    const packages = await shown();
+    expect(packages).toHaveLength(1);
+    expect(packages[0]!.clarify).toBeUndefined();
+  });
+
+  it('несобранный ответ не теряет ни рассказа, ни вопроса', async () => {
+    const composer = composerAnswering(DISPUTED);
+    const { tell, act, shown } = await setup(composer);
+    await tell(STORY);
+    await act((await shown())[0]!.id, 'apply');
+    vi.mocked(composer.compose).mockResolvedValueOnce(null);
+    await tell('за четыре месяца');
+    await tell('Ещё я обучил 4 новых кладовщиков за год.');
+    const last = composer.requests.at(-1)!;
+    expect(last.clarified).toBe(true);
+    expect(last.question).toContain(QUESTION);
+    expect(storyIn(last)).toContain('адресное хранение');
+    expect(storyIn(last)).toContain('за четыре месяца');
+  });
+
   it('пакет из одного вопроса внести нельзя', async () => {
     const { tell, act, shown } = await setup(
       composerAnswering({ clarify: 'За какой срок ошибок стало меньше?' }),

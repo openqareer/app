@@ -34,6 +34,19 @@ export function busyHeavyReads(): HeavyReadJob[] {
   return [...reading].map((entry) => entry.job);
 }
 
+interface ThreadReply<K extends HeavyReadJob> {
+  readonly result?: HeavyReadResult<K>;
+  readonly error?: string;
+  readonly errorName?: string;
+}
+
+/** Ошибка потока приходит строками; имя нужно журналу. */
+function threadError(message: string, name: string | undefined): Error {
+  const error = new Error(message);
+  if (name) error.name = name;
+  return error;
+}
+
 /**
  * B649-3: чтение идёт в своём потоке со своим соединением readOnly; без
  * собранного файла потока (тесты, dev) или для базы в памяти — в процессе.
@@ -61,9 +74,9 @@ export function runHeavyRead<K extends HeavyReadJob>(
     });
     const entry = { job };
     reading.add(entry);
-    worker.once('message', (message: { result?: HeavyReadResult<K>; error?: string }) => {
+    worker.once('message', (message: ThreadReply<K>) => {
       settled = true;
-      if (message.error !== undefined) reject(new Error(message.error));
+      if (message.error !== undefined) reject(threadError(message.error, message.errorName));
       else resolve(message.result as HeavyReadResult<K>);
       void worker.terminate();
     });
