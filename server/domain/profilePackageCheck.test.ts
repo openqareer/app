@@ -485,3 +485,36 @@ describe('срок результата и даты места', () => {
     expect(content.clarify).toBeUndefined();
   });
 });
+
+describe('тысячи в тексте пакета', () => {
+  const run = (statement: string, story: string, text: string) => {
+    const memory = [
+      {
+        id: 'b1',
+        kind: 'fact',
+        domain: 'outcome',
+        status: 'confirmed',
+        statement,
+        provenance: { kind: 'hh' },
+      },
+    ];
+    const experience = [
+      { ...draft.experience[0]!, title: '', employer: 'Northlight', bulletMemoryIds: ['b1'] },
+    ];
+    const own = { ...draft, candidate: { about: statement }, experience, projects: [], skills: [] };
+    return checkPackageOutput(
+      buildPackageRequest({ draft: own, memory, story, today: '2026-12-23' }),
+      answer(place({ lines: [{ text, from: ['s1'] }] })),
+    ).content.lines.map((line) => line.text);
+  };
+
+  it('в английской строке делит запятая, в русской остаётся пробел', () => {
+    const story = 'Внёс 1 340 изменений в код склада.';
+    expect(
+      run('Led the warehouse team.', story, 'Shipped 1 340 code changes for the warehouse'),
+    ).toEqual(['Shipped 1,340 code changes for the warehouse.']);
+    expect(run('Веду учёт на складе.', story, 'Внёс 1 340 изменений в код склада')).toEqual([
+      'Внёс 1 340 изменений в код склада.',
+    ]);
+  });
+});

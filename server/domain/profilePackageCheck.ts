@@ -7,6 +7,7 @@ import type { PackageOutput } from './profilePackagePrompt';
 import type { PackagePlace, PackagePlaceLine, PackageRequest } from './profilePackageRequest';
 import { arithmeticFails, speaksInFirstPerson } from './experienceFactRewrite';
 import { unsourcedNames } from './profilePackageNames';
+import { withEnglishThousands } from './englishNumbers';
 import { textLanguage, type ProfileLanguage } from './profileLanguage';
 import { longerThanPlace, type PlaceDates } from './periodConflict';
 import { sourceMark } from './profilePackageContinuity';
@@ -363,6 +364,7 @@ class PackageChecker {
     this.lines.push({
       id,
       ...line,
+      ...(textLanguage(line.text) === 'en' ? { text: withEnglishThousands(line.text) } : {}),
       ...(evidence.sentences.length > 0 ? { source: evidence.sentences.map(sourceMark) } : {}),
       sourceFactIds: evidence.sourceFactIds,
     });
