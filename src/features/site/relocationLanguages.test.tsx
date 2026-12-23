@@ -145,6 +145,66 @@ describe('B919: страница переезда на языках сайта',
     expect(parseRelocationQuery(relocationQuery(abroad))).toEqual(abroad);
   });
 
+  it.each(TRANSLATED)(
+    '$code: ни для одного гражданства его страна не предлагается',
+    async ({ htmlLang }) => {
+      await speak(htmlLang);
+      for (const citizenship of citizenshipOptions()) {
+        expect(destinationCountries(citizenship)).not.toContain(citizenship);
+        const own = {
+          ...relocationExample(),
+          citizenship,
+          countries: ['CY', citizenship],
+        };
+        expect(parseRelocationQuery(relocationQuery(own))).toBeUndefined();
+      }
+    },
+  );
+
+  it.each([
+    { htmlLang: 'en', citizenship: 'GB', own: 'United Kingdom' },
+    { htmlLang: 'de', citizenship: 'DE', own: 'Deutschland' },
+  ])('$htmlLang: в «добавить страну» своей страны нет', async ({ htmlLang, citizenship, own }) => {
+    await speak(htmlLang);
+    const answers = { ...relocationExample(), citizenship, countries: ['CY'] };
+    window.history.replaceState(null, '', `/${htmlLang}/tools/relocation${relocationQuery(answers)}`);
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    await act(async () => root.render(<RelocationPage onNavigate={() => {}} />));
+    const options = [...host.querySelectorAll('.rl-cadd option')].map((item) => item.textContent);
+    expect(options.length).toBeGreaterThan(5);
+    expect(options).not.toContain(own);
+    await act(async () => root.unmount());
+    host.remove();
+  });
+
+  it.each(['DE', 'ES', 'FR'])(
+    '%s: в стране ЕС — свободное передвижение, а не визовый путь',
+    (citizenship) => {
+      for (const country of ['DE', 'CY'].filter((code) => code !== citizenship)) {
+        for (const hasDegree of [true, false]) {
+          const card = estimateRelocationCountry(country, {
+            ...relocationExample(),
+            citizenship,
+            hasDegree,
+            countries: [country],
+          });
+          expect(card).toMatchObject({ pathLabel: 'Свободное передвижение граждан ЕС' });
+        }
+      }
+    },
+  );
+
+  it.each(['GB', 'BR', 'RU'])('%s: в стране ЕС свободного передвижения нет', (citizenship) => {
+    const card = estimateRelocationCountry('DE', {
+      ...relocationExample(),
+      citizenship,
+      countries: ['DE'],
+    });
+    expect(card).not.toMatchObject({ pathLabel: 'Свободное передвижение граждан ЕС' });
+  });
+
   it('выбранная страна пропадает, когда она оказалась своим гражданством', async () => {
     await speak('en');
     window.history.replaceState(null, '', '/');

@@ -10,7 +10,7 @@ import { getCountryTaxData } from '../taxData';
 import type { TaxDataSource } from '../taxData/types';
 import type { GermanOpportunityCardLanguage } from './germanyOpportunityCard';
 import { evaluateRequirement, evaluateCountryFit } from './index';
-import { getCountryMobilityData, isVerifiableSource } from './mobilityData';
+import { getCountryMobilityData, isEuMember, isVerifiableSource } from './mobilityData';
 import type {
   MobilityCandidateProfile,
   MobilityPath,
@@ -264,7 +264,13 @@ function bestPath(countryCode: string, profile: MobilityCandidateProfile): Ranke
       ({ scenario, lines }) =>
         scenario.id !== 'simple_mobility' || lines.every(({ mark }) => mark === 'ok'),
     );
-  return [...ranked].sort((a, b) => b.score - a.score)[0];
+  // Гражданину ЕС в стране ЕС виза не нужна, сколько бы условий визового пути ни совпало.
+  const euCitizenAtHome =
+    isEuMember(data.countryCode) && profile.citizenshipCountryCodes.some(isEuMember);
+  const free = euCitizenAtHome
+    ? ranked.find(({ scenario }) => scenario.id === 'simple_mobility')
+    : undefined;
+  return free ?? [...ranked].sort((a, b) => b.score - a.score)[0];
 }
 
 export function pathSources(path: MobilityPath, profile: MobilityCandidateProfile): TaxDataSource[] {

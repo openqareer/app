@@ -49,6 +49,9 @@ const euMembers = [
   'SE',
 ] as const;
 
+export const isEuMember = (countryCode: string): boolean =>
+  (euMembers as readonly string[]).includes(countryCode);
+
 const countryNames: Readonly<Record<string, string>> = {
   get AE() {
     return t('ОАЭ');
@@ -596,7 +599,7 @@ export function getCountryMobilityData(countryCode: string): CountryMobilityData
 
   const name = countryNames[code] ?? code;
   const eaeu = (eaeuMembers as readonly string[]).includes(code);
-  const eu = (euMembers as readonly string[]).includes(code);
+  const eu = isEuMember(code);
   const scenarios = noDataScenarios();
   scenarios[0] = domesticScenario(code);
   if (eaeu)
