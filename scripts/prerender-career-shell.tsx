@@ -15,8 +15,8 @@ import {
   RESUME_BUILDER_TITLE,
 } from '../src/features/site/resumeBuilder/resumeBuilderContent';
 import {
-  RELOCATION_DESCRIPTION,
-  RELOCATION_TITLE,
+  relocationDescription,
+  relocationTitle,
   RelocationPage,
 } from '../src/features/site/RelocationPage';
 import {
@@ -347,7 +347,7 @@ async function writeRelocationPage(
   const structured = toolStructuredData({
     path: '/tools/relocation',
     name: 'Работа за границей и релокация: оценка путей переезда',
-    description: RELOCATION_DESCRIPTION,
+    description: relocationDescription(),
     applicationCategory: 'BusinessApplication',
   });
   const document = compactCountryFitDocument(
@@ -355,8 +355,8 @@ async function writeRelocationPage(
       withPageStyles(
         pageHead(html, {
           path: '/tools/relocation',
-          title: RELOCATION_TITLE,
-          description: RELOCATION_DESCRIPTION,
+          title: relocationTitle(),
+          description: relocationDescription(),
           shareDescription:
             'Работа за границей и релокация. Пути переезда в выбранные страны с официальными порогами 2026 года.',
         }),
@@ -798,8 +798,9 @@ async function applyRussianAlternates(indexPath: string, distDirectory: string):
 
 function russianDocumentFile(path: string): string {
   if (path === '/') return 'index.html';
-  // Русский файл калькулятора назван не по адресу.
+  // Русские файлы инструментов названы не по адресу.
   if (path === '/tools/salary-calculator') return 'salary-calculator.html';
+  if (path === '/tools/relocation') return 'relocation.html';
   return `${path.slice(1).replace('/', '-')}.html`;
 }
 

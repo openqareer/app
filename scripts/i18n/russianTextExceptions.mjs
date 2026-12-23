@@ -83,9 +83,9 @@ const REASONS = {
   ],
   'название площадки': ['shared/vacancyBoards.ts#VACANCY_BOARDS'],
   'новый кабинет этот текст не показывает: он для прежнего и публичных страниц': [
-    'shared/countryFit/{germanyOpportunityCard,index,mobilityData,mobilityRoutes}.ts',
+    'shared/countryFit/{germanyOpportunityCard,index,mobilityRoutes}.ts',
     'shared/countryFit/{mobilityRoutesWaveOne,mobilityScenarioBuilders}.ts',
-    'shared/countryFit/{mobilitySources,residenceDocuments}.ts',
+    'shared/countryFit/residenceDocuments.ts',
     'shared/taxCalculators/{index,waveOnePayroll}.ts',
     'shared/taxData/{costOfLiving,index,waveOneTaxData}.ts',
     'shared/{applyTarget,skipReasons,vacancyTrustSignals}.ts',

@@ -10,54 +10,64 @@ import {
   type RelocationProfession,
 } from '../../../shared/countryFit/relocationEstimate';
 import { getCountryMobilityData } from '../../../shared/countryFit';
-import { COUNTRY_CODES } from './countryFitScenario';
-import { RELOCATION_CITIZENSHIPS, RELOCATION_CURRENCIES } from './relocationQuery';
+import { t } from '../../../shared/i18n/t';
+import { citizenshipLabel, citizenshipOptions, destinationCountries } from './relocationLanguage';
+import { relocationCurrencies } from './relocationQuery';
 
 export type RelocationDraft = Partial<Omit<RelocationAnswers, 'countries'>> & {
   readonly countries: readonly string[];
 };
 
-const CITIZENSHIP_LABELS: Readonly<Record<(typeof RELOCATION_CITIZENSHIPS)[number], string>> = {
-  RU: 'Россия',
-  BY: 'Беларусь',
-  KZ: 'Казахстан',
-  UZ: 'Узбекистан',
-  AM: 'Армения',
-  other: 'Другое',
-};
 export const PROFESSION_LABELS: Readonly<Record<RelocationProfession, string>> = {
-  it: 'IT и разработка',
-  finance: 'Финансы и бухгалтерия',
-  engineering: 'Инженерия и производство',
-  medicine: 'Медицина',
-  sales: 'Продажи и маркетинг',
-  other: 'Другая профессия',
+  get it() {
+    return t('IT и разработка');
+  },
+  get finance() {
+    return t('Финансы и бухгалтерия');
+  },
+  get engineering() {
+    return t('Инженерия и производство');
+  },
+  get medicine() {
+    return t('Медицина');
+  },
+  get sales() {
+    return t('Продажи и маркетинг');
+  },
+  get other() {
+    return t('Другая профессия');
+  },
 };
-const ENGLISH_LABELS: Readonly<Record<RelocationEnglish, string>> = {
-  none: 'Не знаю английский',
-  A2: 'A2 — базовый',
-  B1: 'B1 — средний',
-  B2: 'B2 — рабочий',
-  C1: 'C1 и выше',
+const ENGLISH_LABELS: Readonly<Record<RelocationEnglish, () => string>> = {
+  none: () => t('Не знаю английский'),
+  A2: () => t('A2 — базовый'),
+  B1: () => t('B1 — средний'),
+  B2: () => t('B2 — рабочий'),
+  C1: () => t('C1 и выше'),
 };
 export const FAMILY_LABELS: Readonly<Record<RelocationFamily, string>> = {
-  alone: 'Один',
-  partner: 'С партнёром',
-  partner_kids: 'С партнёром и детьми',
-  unknown: 'Пока не знаю',
+  get alone() {
+    return t('Один');
+  },
+  get partner() {
+    return t('С партнёром');
+  },
+  get partner_kids() {
+    return t('С партнёром и детьми');
+  },
+  get unknown() {
+    return t('Пока не знаю');
+  },
 };
-const EXPERIENCE = [
-  [1, 'До 2 лет'],
-  [3, '2–4 года'],
-  [5, '5–9 лет'],
-  [10, '10 лет и больше'],
-] as const;
+const experienceOptions = () =>
+  [
+    [1, t('До 2 лет')],
+    [3, t('2–4 года')],
+    [5, t('5–9 лет')],
+    [10, t('10 лет и больше')],
+  ] as const;
 
 export const RELOCATION_STEPS = 6;
-
-export function citizenshipLabel(code: string): string {
-  return CITIZENSHIP_LABELS[code as keyof typeof CITIZENSHIP_LABELS] ?? code;
-}
 
 export function countryName(code: string): string {
   return getCountryMobilityData(code).name;
@@ -115,22 +125,22 @@ function ExperienceStep({ draft, update }: StepProps) {
         onPick={(profession) => update({ profession })}
       />
       <span className="rl-sub" id="rl-q-exp">
-        Опыт в профессии
+        {t('Опыт в профессии')}
       </span>
       <Choices
         labelledBy="rl-q-exp"
-        options={EXPERIENCE}
+        options={experienceOptions()}
         value={draft.experienceYears}
         onPick={(experienceYears) => update({ experienceYears })}
       />
       <span className="rl-sub" id="rl-q-deg">
-        Высшее образование
+        {t('Высшее образование')}
       </span>
       <Choices
         labelledBy="rl-q-deg"
         options={[
-          ['yes', 'Есть диплом'],
-          ['no', 'Нет диплома'],
+          ['yes', t('Есть диплом')],
+          ['no', t('Нет диплома')],
         ]}
         value={draft.hasDegree === undefined ? undefined : draft.hasDegree ? 'yes' : 'no'}
         onPick={(value) => update({ hasDegree: value === 'yes' })}
@@ -143,7 +153,7 @@ function MoneyStep({ draft, update }: StepProps) {
   return (
     <div className="rl-money-in">
       <label className="rl-field">
-        <span>Сумма на руки в месяц</span>
+        <span>{t('Сумма на руки в месяц')}</span>
         <input
           inputMode="numeric"
           autoComplete="off"
@@ -155,12 +165,12 @@ function MoneyStep({ draft, update }: StepProps) {
         />
       </label>
       <label className="rl-field">
-        <span>Валюта</span>
+        <span>{t('Валюта')}</span>
         <select
           value={draft.netCurrency ?? 'EUR'}
           onChange={(event) => update({ netCurrency: event.target.value })}
         >
-          {RELOCATION_CURRENCIES.map((currency) => (
+          {relocationCurrencies().map((currency) => (
             <option key={currency} value={currency}>
               {currency}
             </option>
@@ -183,25 +193,27 @@ function CountriesStep({ draft, update }: StepProps) {
   return (
     <>
       <div className="rl-choices is-countries" role="group" aria-labelledby="rl-q">
-        {COUNTRY_CODES.map((code) => (
+        {destinationCountries().map((code) => (
           <Choice key={code} pressed={draft.countries.includes(code)} onClick={() => toggle(code)}>
             {countryName(code)}
           </Choice>
         ))}
       </div>
-      <span className="rl-hint">До {RELOCATION_MAX_COUNTRIES} стран — по карточке на каждую.</span>
+      <span className="rl-hint">
+        {t('До {max} стран — по карточке на каждую.', { max: RELOCATION_MAX_COUNTRIES })}
+      </span>
     </>
   );
 }
 
-const STEP_QUESTIONS = [
-  'Какое у вас гражданство?',
-  'Кем вы работаете?',
-  'Какой у вас английский?',
-  'Вы переезжаете один или с семьёй?',
-  'Сколько вы хотите получать на руки?',
-  'Какие страны рассматриваете?',
-] as const;
+const stepQuestions = () => [
+  t('Какое у вас гражданство?'),
+  t('Кем вы работаете?'),
+  t('Какой у вас английский?'),
+  t('Вы переезжаете один или с семьёй?'),
+  t('Сколько вы хотите получать на руки?'),
+  t('Какие страны рассматриваете?'),
+];
 
 function stepDone(step: number, draft: RelocationDraft): boolean {
   switch (step) {
@@ -230,8 +242,8 @@ function StepBody({ step, draft, update }: StepProps & { readonly step: number }
       return (
         <Choices
           labelledBy="rl-q"
-          options={RELOCATION_CITIZENSHIPS.map((code) => [code, CITIZENSHIP_LABELS[code]] as const)}
-          value={draft.citizenship as (typeof RELOCATION_CITIZENSHIPS)[number] | undefined}
+          options={citizenshipOptions().map((code) => [code, citizenshipLabel(code)] as const)}
+          value={draft.citizenship}
           onPick={(citizenship) => update({ citizenship })}
         />
       );
@@ -241,7 +253,7 @@ function StepBody({ step, draft, update }: StepProps & { readonly step: number }
       return (
         <Choices
           labelledBy="rl-q"
-          options={RELOCATION_ENGLISH.map((id) => [id, ENGLISH_LABELS[id]] as const)}
+          options={RELOCATION_ENGLISH.map((id) => [id, ENGLISH_LABELS[id]()] as const)}
           value={draft.english}
           onPick={(english) => update({ english })}
         />
@@ -264,14 +276,15 @@ function StepBody({ step, draft, update }: StepProps & { readonly step: number }
 
 function AnswerChips({ draft }: { readonly draft: RelocationDraft }) {
   const chips = [
-    draft.citizenship && `Гражданство: ${citizenshipLabel(draft.citizenship)}`,
-    draft.profession && `Профессия: ${PROFESSION_LABELS[draft.profession]}`,
-    draft.english && `Английский: ${draft.english === 'none' ? 'нет' : draft.english}`,
+    draft.citizenship && t('Гражданство: {value}', { value: citizenshipLabel(draft.citizenship) }),
+    draft.profession && t('Профессия: {value}', { value: PROFESSION_LABELS[draft.profession] }),
+    draft.english &&
+      t('Английский: {value}', { value: draft.english === 'none' ? t('нет') : draft.english }),
     draft.family && FAMILY_LABELS[draft.family],
   ].filter((chip): chip is string => Boolean(chip));
   if (chips.length === 0) return null;
   return (
-    <div className="rl-answers" aria-label="Ваши ответы">
+    <div className="rl-answers" aria-label={t('Ваши ответы')}>
       {chips.map((chip) => (
         <span className="ps-chip" key={chip}>
           {chip}
@@ -304,10 +317,8 @@ function WizardProgress({ step }: { readonly step: number }) {
   return (
     <>
       <div className="rl-wh">
-        <span>
-          Вопрос {step + 1} из {RELOCATION_STEPS}
-        </span>
-        <span>около минуты</span>
+        <span>{t('Вопрос {step} из {total}', { step: step + 1, total: RELOCATION_STEPS })}</span>
+        <span>{t('около минуты')}</span>
       </div>
       <div className="rl-steps" aria-hidden="true">
         {Array.from({ length: RELOCATION_STEPS }, (_, index) => (
@@ -347,7 +358,7 @@ export function RelocationWizard({ initial, onComplete }: RelocationWizardProps)
       <div className="rl-wb">
         <AnswerChips draft={draft} />
         <span className="rl-qn" id="rl-q">
-          {STEP_QUESTIONS[step]}
+          {stepQuestions()[step]}
         </span>
         <StepBody step={step} draft={draft} update={update} />
       </div>
@@ -358,10 +369,10 @@ export function RelocationWizard({ initial, onComplete }: RelocationWizardProps)
           disabled={step === 0}
           onClick={() => setStep(step - 1)}
         >
-          Назад
+          {t('Назад')}
         </button>
         <button className="ps-btn is-primary" type="button" disabled={!ready} onClick={next}>
-          {last ? 'Показать пути' : 'Дальше'}
+          {last ? t('Показать пути') : t('Дальше')}
         </button>
       </div>
     </div>

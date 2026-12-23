@@ -1,0 +1,168 @@
+// @vitest-environment jsdom
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, describe, expect, it } from 'vitest';
+import { createTranslator, setTranslatorSource } from '../../../shared/i18n/t';
+import type { TranslatedLanguage } from '../../../shared/i18n/language';
+import { estimateRelocationCountry } from '../../../shared/countryFit/relocationEstimate';
+import { SITE_LANGUAGES } from '../../../shared/siteLanguages';
+import { DICTIONARIES } from '../i18n/dictionaries';
+import { RelocationPage } from './RelocationPage';
+import { citizenshipOptions, destinationCountries, relocationExample } from './relocationLanguage';
+
+const TRANSLATED = SITE_LANGUAGES.filter((language) => language.code !== 'ru');
+const CYRILLIC = /[а-яё]/iu;
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+async function speak(htmlLang: string): Promise<void> {
+  if (htmlLang === 'ru') return setTranslatorSource(null);
+  const { messages } = await DICTIONARIES[htmlLang as TranslatedLanguage]();
+  const translator = createTranslator(htmlLang as TranslatedLanguage, messages);
+  setTranslatorSource(() => translator);
+}
+
+function staticPage(): Element {
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(<RelocationPage onNavigate={() => {}} />);
+  return host;
+}
+
+/** Блоки, поля и кнопки страницы без шапки и подвала. */
+function outline(page: Element) {
+  return [...page.querySelector('main')!.querySelectorAll(':scope > section, :scope > nav')].map(
+    (section) => ({
+      block: section.className,
+      headings: section.querySelectorAll('h1, h2, h3').length,
+      fields: section.querySelectorAll('input, textarea, select').length,
+      buttons: section.querySelectorAll('.rl-wf button, .rl-copy').length,
+      questions: section.querySelectorAll('details').length,
+      cards: section.querySelectorAll('article').length,
+    }),
+  );
+}
+
+const click = (element: Element) =>
+  act(async () => {
+    (element as HTMLElement).click();
+  });
+
+async function type(input: HTMLInputElement, value: string): Promise<void> {
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+  await act(async () => {
+    setValue.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
+/** Проходит все шесть вопросов; возвращает разметку каждого шага и результата. */
+async function walkWizard(): Promise<{ readonly screens: string[]; readonly address: string }> {
+  window.history.replaceState(null, '', '/');
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  await act(async () => root.render(<RelocationPage onNavigate={() => {}} />));
+  const screens: string[] = [];
+  const all = (selector: string) => [...host.querySelectorAll(selector)];
+  for (let step = 0; step < 6; step += 1) {
+    screens.push(host.querySelector('main')!.outerHTML);
+    for (const group of all('.rl-wiz [role="group"]')) {
+      await click(group.querySelector('button')!);
+    }
+    const money = host.querySelector<HTMLInputElement>('.rl-money-in input');
+    if (money) await type(money, '4000');
+    await click(all('.rl-wf button')[1]!);
+  }
+  screens.push(host.querySelector('main')!.outerHTML);
+  await act(async () => root.unmount());
+  host.remove();
+  return { screens, address: window.location.pathname };
+}
+
+afterEach(() => {
+  setTranslatorSource(null);
+  window.history.replaceState(null, '', '/');
+});
+
+describe('B919: страница переезда на языках сайта', () => {
+  it.each(SITE_LANGUAGES)('$code: страница открыта', ({ translatedPaths }) => {
+    expect(translatedPaths).toContain('/tools/relocation');
+  });
+
+  it.each(TRANSLATED)('$code: те же блоки, поля и кнопки, что по-русски', async ({ htmlLang }) => {
+    const russian = outline(staticPage());
+    await speak(htmlLang);
+    expect(outline(staticPage())).toEqual(russian);
+  });
+
+  it.each(TRANSLATED)('$code: ссылки только своего языка', async ({ code, htmlLang }) => {
+    await speak(htmlLang);
+    const internal = [...staticPage().querySelectorAll('main a')]
+      .map((a) => a.getAttribute('href') ?? '')
+      .filter((href) => href.startsWith('/'));
+    expect(internal.filter((href) => !new RegExp(`^/${code}(?:[/?#]|$)`, 'u').test(href))).toEqual(
+      [],
+    );
+  });
+
+  it.each(TRANSLATED)('$code: в «Что дальше» не меньше двух карточек', async ({ htmlLang }) => {
+    await speak(htmlLang);
+    expect(staticPage().querySelectorAll('main .rl-next a').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it.each(TRANSLATED)('$code: своя страна первая, без России и Беларуси', async ({ htmlLang }) => {
+    await speak(htmlLang);
+    const home = { en: 'GB', de: 'DE', es: 'ES', fr: 'FR', 'pt-BR': 'BR' }[htmlLang]!;
+    expect(citizenshipOptions()[0]).toBe(home);
+    expect(citizenshipOptions()).not.toEqual(expect.arrayContaining(['RU']));
+    expect(destinationCountries()).toHaveLength(11);
+    expect(destinationCountries()).not.toContain('RU');
+    expect(destinationCountries()).not.toContain('BY');
+    expect(relocationExample().countries).not.toContain(home);
+  });
+
+  it.each(TRANSLATED)(
+    '$code: все шаги мастера и результат без русских букв и hh.ru',
+    async ({ code, htmlLang }) => {
+      await speak(htmlLang);
+      const { screens, address } = await walkWizard();
+      expect(screens).toHaveLength(7);
+      expect(address).toBe(`/${code}/tools/relocation`);
+      for (const screen of screens) {
+        expect(screen).not.toMatch(CYRILLIC);
+        expect(screen).not.toContain('hh.ru');
+      }
+    },
+  );
+
+  it.each(TRANSLATED)(
+    '$code: карточки всех стран для всех гражданств без русских букв и hh.ru',
+    async ({ htmlLang }) => {
+      await speak(htmlLang);
+      const cards = citizenshipOptions().flatMap((citizenship) =>
+        destinationCountries().flatMap((country) =>
+          (['it', 'other'] as const).map((profession) =>
+            estimateRelocationCountry(country, {
+              ...relocationExample(),
+              citizenship,
+              profession,
+              countries: [country],
+            }),
+          ),
+        ),
+      );
+      const text = JSON.stringify(cards);
+      expect(text.match(/[^"]*[а-яё][^"]*/giu) ?? []).toEqual([]);
+      expect(text).not.toContain('hh.ru');
+    },
+  );
+
+  it('русская страница: мастер проходится, адрес и ссылки прежние', async () => {
+    const { screens, address } = await walkWizard();
+    expect(address).toBe('/tools/relocation');
+    expect(screens[0]).toContain('для россиян и не только');
+    expect(screens[0]).toContain('href="/faq#abroad"');
+    expect(destinationCountries()).toContain('RU');
+  });
+});

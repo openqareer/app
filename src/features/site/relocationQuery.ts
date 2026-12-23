@@ -10,13 +10,14 @@ import {
   type RelocationAnswers,
 } from '../../../shared/countryFit/relocationEstimate';
 import { getCountryTaxData } from '../../../shared/taxData';
-import { COUNTRY_CODES } from './countryFitScenario';
+import { citizenshipOptions, destinationCountries } from './relocationLanguage';
 
 export const RELOCATION_PATH = '/tools/relocation';
-export const RELOCATION_CITIZENSHIPS = ['RU', 'BY', 'KZ', 'UZ', 'AM', 'other'] as const;
-export const RELOCATION_CURRENCIES: readonly string[] = [
-  ...new Set(['EUR', ...COUNTRY_CODES.map((code) => getCountryTaxData(code).currency)]),
-];
+export function relocationCurrencies(): readonly string[] {
+  return [
+    ...new Set(['EUR', ...destinationCountries().map((code) => getCountryTaxData(code).currency)]),
+  ];
+}
 const MAX_NET_MONTHLY = 100_000_000;
 
 function oneOf<T extends string>(list: readonly T[], value: string | null): T | undefined {
@@ -31,20 +32,20 @@ function wholeNumber(value: string | null, max: number): number | undefined {
 
 export function parseRelocationQuery(search: string): RelocationAnswers | undefined {
   const params = new URLSearchParams(search);
-  const citizenship = oneOf(RELOCATION_CITIZENSHIPS, params.get('c'));
+  const citizenship = oneOf(citizenshipOptions(), params.get('c'));
   const profession = oneOf(RELOCATION_PROFESSIONS, params.get('p'));
   const experienceYears = wholeNumber(params.get('x'), 50);
   const degree = params.get('d');
   const english = oneOf(RELOCATION_ENGLISH, params.get('en'));
   const family = oneOf(RELOCATION_FAMILY, params.get('f'));
   const netMonthly = wholeNumber(params.get('net'), MAX_NET_MONTHLY);
-  const netCurrency = oneOf(RELOCATION_CURRENCIES, params.get('cur'));
+  const netCurrency = oneOf(relocationCurrencies(), params.get('cur'));
   const countries = (params.get('to') ?? '').split(',').filter(Boolean);
   const countriesValid =
     countries.length > 0 &&
     countries.length <= RELOCATION_MAX_COUNTRIES &&
     new Set(countries).size === countries.length &&
-    countries.every((code) => (COUNTRY_CODES as readonly string[]).includes(code));
+    countries.every((code) => (destinationCountries() as readonly string[]).includes(code));
   if (
     !citizenship ||
     !profession ||

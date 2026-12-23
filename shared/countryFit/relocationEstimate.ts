@@ -4,6 +4,7 @@
  * gross salary needed for the net amount the candidate wants. A country without a verified path
  * gets an honest answer with the sources behind it, never an empty card.
  */
+import { interfaceLanguage, interfaceLocale, t } from '../i18n/t';
 import { calculateAnnualPayroll } from '../taxCalculators';
 import { getCountryTaxData } from '../taxData';
 import type { TaxDataSource } from '../taxData/types';
@@ -135,7 +136,10 @@ export function relocationProfile(answers: RelocationAnswers): MobilityCandidate
 }
 
 function firstSentence(text: string): string {
-  const match = /^(.+?[.!?])(\s|$)/u.exec(text);
+  // В переводах точка стоит и внутри предложения: «1. März», «z. B.».
+  const stop =
+    interfaceLanguage() === 'ru' ? '' : '(?<!(?<![\\p{L}\\p{N}])(?:\\p{L}|\\p{N}{1,2})\\.)';
+  const match = new RegExp(`^(.+?[.!?]${stop})(\\s|$)`, 'u').exec(text);
   return (match?.[1] ?? text).trim();
 }
 
@@ -145,28 +149,30 @@ function requirementSource(requirement: MobilityRequirement): TaxDataSource | un
     : undefined;
 }
 
-const PERIOD_SUFFIX: Partial<Record<MobilityRequirement['kind'], string>> = {
-  minimum_annual_salary: 'в год',
-  minimum_monthly_funds: 'в месяц',
-  minimum_remote_income: 'в месяц',
-  minimum_savings: 'на счёте',
+const THRESHOLD_TEXT: Partial<
+  Record<MobilityRequirement['kind'], (values: { amount: string }) => string>
+> = {
+  minimum_annual_salary: (values) => t('Порог: {amount} в год.', values),
+  minimum_monthly_funds: (values) => t('Порог: {amount} в месяц.', values),
+  minimum_remote_income: (values) => t('Порог: {amount} в месяц.', values),
+  minimum_savings: (values) => t('Порог: {amount} на счёте.', values),
 };
 
 /** The official amount, so the card never shows a threshold without its number. */
 function amountSuffix(requirement: MobilityRequirement): string {
-  const suffix = PERIOD_SUFFIX[requirement.kind];
-  if (!suffix || !('amount' in requirement) || !('currency' in requirement)) return '';
-  const amount = new Intl.NumberFormat('ru-RU', {
+  const text = THRESHOLD_TEXT[requirement.kind];
+  if (!text || !('amount' in requirement) || !('currency' in requirement)) return '';
+  const amount = new Intl.NumberFormat(interfaceLocale(), {
     style: 'currency',
     currency: requirement.currency,
     maximumFractionDigits: 0,
   }).format(requirement.amount);
-  return ` Порог: ${amount} ${suffix}.`;
+  return ` ${text({ amount })}`;
 }
 
 function requirementText(requirement: MobilityRequirement): string {
   if (requirement.kind === 'domestic_right')
-    return 'Вы гражданин страны: разрешение на работу не нужно.';
+    return t('Вы гражданин страны: разрешение на работу не нужно.');
   const sentence = firstSentence(requirement.explanation);
   return /\d/u.test(sentence) ? sentence : `${sentence}${amountSuffix(requirement)}`;
 }
@@ -297,8 +303,10 @@ function noPathCard(
     );
   const reason =
     evaluation.status === 'legally_unavailable'
-      ? 'Официальные правила не дают иностранцу пути на работу в этой стране по вашим ответам.'
-      : 'Для вашего гражданства проверенного пути на работу нет: правила по остальным путям мы ещё не сверили с официальными источниками.';
+      ? t('Официальные правила не дают иностранцу пути на работу в этой стране по вашим ответам.')
+      : t(
+          'Для вашего гражданства проверенного пути на работу нет: правила по остальным путям мы ещё не сверили с официальными источниками.',
+        );
   return {
     countryCode: data.countryCode,
     countryName: data.name,
@@ -330,7 +338,7 @@ export function estimateRelocationCountry(
     sources: pathSources(best.path),
     money,
     ...(best.lines.some(({ mark }) => mark === 'barrier')
-      ? { reason: 'По вашим ответам есть препятствие.' }
+      ? { reason: t('По вашим ответам есть препятствие.') }
       : {}),
   };
 }

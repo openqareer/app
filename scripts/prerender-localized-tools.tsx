@@ -16,6 +16,11 @@ import {
   type SiteLanguageCode,
 } from '../shared/siteLanguages';
 import { DICTIONARIES } from '../src/features/i18n/dictionaries';
+import {
+  relocationDescription,
+  RelocationPage,
+  relocationTitle,
+} from '../src/features/site/RelocationPage';
 import { SalaryCalculatorPage } from '../src/features/site/SalaryCalculatorPage';
 import { calcDescription, calcTitle } from '../src/features/site/salaryCalculatorData';
 import type { Manifest } from 'vite';
@@ -45,6 +50,13 @@ const TOOLS: readonly LocalizedTool[] = [
     title: calcTitle,
     description: calcDescription,
     page: () => <SalaryCalculatorPage onNavigate={() => {}} />,
+  },
+  {
+    path: '/tools/relocation',
+    route: 'relocationRoute',
+    title: relocationTitle,
+    description: relocationDescription,
+    page: () => <RelocationPage onNavigate={() => {}} />,
   },
 ];
 

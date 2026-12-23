@@ -8,26 +8,16 @@ import {
   type RequirementMark,
 } from '../../../shared/countryFit/relocationEstimate';
 import type { TaxDataSource } from '../../../shared/taxData/types';
-import { COUNTRY_CODES } from './countryFitScenario';
+import { t } from '../../../shared/i18n/t';
 import {
-  FAMILY_LABELS,
-  PROFESSION_LABELS,
   citizenshipLabel,
-  countryName,
-} from './RelocationWizard';
-
-export function formatMoney(amount: number, currency: string): string {
-  return new Intl.NumberFormat('ru-RU', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
-
-export function formatDate(isoDate: string): string {
-  const [year, month, day] = isoDate.split('-');
-  return `${day}.${month}.${year}`;
-}
+  destinationCountries,
+  formatDate,
+  formatMoney,
+  isRussianPage,
+} from './relocationLanguage';
+import { FAMILY_LABELS, PROFESSION_LABELS, countryName } from './RelocationWizard';
+import { hasTranslation, siteHref } from './siteHref';
 
 function sourceHost(source: TaxDataSource): string {
   try {
@@ -37,11 +27,32 @@ function sourceHost(source: TaxDataSource): string {
   }
 }
 
-const MARK_ICON: Readonly<Record<RequirementMark, React.ReactNode>> = {
-  ok: <CheckCircle size={16} weight="bold" aria-label="Выполнено" />,
-  check: <Clock size={16} weight="bold" aria-label="Нужно проверить" />,
-  barrier: <XCircle size={16} weight="bold" aria-label="Препятствие" />,
+const MARK_ICON: Readonly<Record<RequirementMark, () => React.ReactNode>> = {
+  ok: () => <CheckCircle size={16} weight="bold" aria-label={t('Выполнено')} />,
+  check: () => <Clock size={16} weight="bold" aria-label={t('Нужно проверить')} />,
+  barrier: () => <XCircle size={16} weight="bold" aria-label={t('Препятствие')} />,
 };
+
+function OtherCurrency({ entered, needed }: { readonly entered: string; readonly needed: string }) {
+  return (
+    <div className="rl-money">
+      <span>
+        {t('Сумма указана в {entered}, зарплата здесь в {needed}: курс без источника не берём.', {
+          entered,
+          needed,
+        })}
+        {hasTranslation('/tools/salary-calculator') ? (
+          <>
+            {' '}
+            <a href={siteHref('/tools/salary-calculator')}>
+              {t('Посчитать в {needed}', { needed })}
+            </a>
+          </>
+        ) : null}
+      </span>
+    </div>
+  );
+}
 
 function MoneyRow({
   money,
@@ -50,29 +61,24 @@ function MoneyRow({
   readonly money: RelocationMoney;
   readonly answers: RelocationAnswers;
 }) {
-  const net = formatMoney(answers.netMonthly, answers.netCurrency);
   if (money.kind === 'no_income_tax') {
     return (
       <div className="rl-money">
-        <span>Налога на доход нет: на руки</span>
-        <b>= до налогов</b>
+        <span>{t('Налога на доход нет: на руки')}</span>
+        <b>{t('= до налогов')}</b>
       </div>
     );
   }
   if (money.kind === 'other_currency') {
-    return (
-      <div className="rl-money">
-        <span>
-          Сумма указана в {answers.netCurrency}, зарплата здесь в {money.currency}: курс без
-          источника не берём. <a href="/tools/salary-calculator">Посчитать в {money.currency}</a>
-        </span>
-      </div>
-    );
+    return <OtherCurrency entered={answers.netCurrency} needed={money.currency} />;
   }
   return (
     <div className="rl-money">
       <span>
-        Чтобы {net} на руки, нужно до налогов в месяц (ставки {money.taxYear})
+        {t('Чтобы {net} на руки, нужно до налогов в месяц (ставки {year})', {
+          net: formatMoney(answers.netMonthly, answers.netCurrency),
+          year: String(money.taxYear),
+        })}
       </span>
       <b>≈ {formatMoney(money.grossMonthly, money.currency)}</b>
     </div>
@@ -83,7 +89,7 @@ function Sources({ sources }: { readonly sources: readonly TaxDataSource[] }) {
   if (sources.length === 0) return null;
   return (
     <p className="rl-src">
-      Источник:{' '}
+      {t('Источник:')}{' '}
       {sources.map((source, index) => (
         <React.Fragment key={source.url}>
           {index > 0 && ', '}
@@ -92,7 +98,7 @@ function Sources({ sources }: { readonly sources: readonly TaxDataSource[] }) {
           </a>
         </React.Fragment>
       ))}
-      , проверено {formatDate(sources[0]?.retrievedAt ?? '')}
+      {t(', проверено {date}', { date: formatDate(sources[0]?.retrievedAt ?? '') })}
     </p>
   );
 }
@@ -112,11 +118,11 @@ function ResultCard({
       <div className="rl-rt">
         <span className="rl-rk">
           {rank + 1}
-          {top ? ' · лучше всего подходит' : ''}
+          {top ? t(' · лучше всего подходит') : ''}
         </span>
         <h3>{card.countryName}</h3>
         <span className="rl-way">
-          {card.kind === 'path' ? card.pathLabel : 'Проверенного пути нет'}
+          {card.kind === 'path' ? card.pathLabel : t('Проверенного пути нет')}
         </span>
         {card.scenarioLabel && <span className="rl-scn">{card.scenarioLabel}</span>}
       </div>
@@ -124,7 +130,7 @@ function ResultCard({
         <ul>
           {card.requirements.map((line) => (
             <li key={line.text} className={`is-${line.mark}`}>
-              {MARK_ICON[line.mark]}
+              {MARK_ICON[line.mark]()}
               <span>{line.text}</span>
             </li>
           ))}
@@ -140,13 +146,26 @@ function ResultCard({
 
 export function answersSummary(answers: RelocationAnswers): string {
   const experience =
-    answers.experienceYears >= 10 ? '10+ лет опыта' : `${answers.experienceYears} лет опыта`;
+    answers.experienceYears >= 10
+      ? t('10+ лет опыта')
+      : t(
+          '{years, plural, one {# лет опыта} few {# лет опыта} many {# лет опыта} other {# лет опыта}}',
+          {
+            years: answers.experienceYears,
+          },
+        );
+  const family = FAMILY_LABELS[answers.family];
   return [
     citizenshipLabel(answers.citizenship),
-    `${PROFESSION_LABELS[answers.profession]}, ${experience}, ${answers.hasDegree ? 'с дипломом' : 'без диплома'}`,
-    answers.english === 'none' ? 'без английского' : `английский ${answers.english}`,
-    FAMILY_LABELS[answers.family].toLowerCase(),
-    `хочу ${formatMoney(answers.netMonthly, answers.netCurrency)} на руки`,
+    `${PROFESSION_LABELS[answers.profession]}, ${experience}, ${answers.hasDegree ? t('с дипломом') : t('без диплома')}`,
+    answers.english === 'none'
+      ? t('без английского')
+      : t('английский {level}', { level: answers.english }),
+    // В других языках строчная буква ломает существительные (немецкий).
+    isRussianPage() ? family.toLowerCase() : family,
+    t('хочу {amount} на руки', {
+      amount: formatMoney(answers.netMonthly, answers.netCurrency),
+    }),
     answers.countries.map(countryName).join(', '),
   ].join(' · ');
 }
@@ -165,10 +184,10 @@ function CopyLinkButton({ href }: { readonly href: string }) {
   return (
     <button type="button" className="ps-btn is-lg rl-copy" onClick={() => void copy()}>
       {state === 'done'
-        ? 'Ссылка скопирована'
+        ? t('Ссылка скопирована')
         : state === 'failed'
-          ? 'Скопируйте адрес страницы'
-          : 'Скопировать ссылку'}
+          ? t('Скопируйте адрес страницы')
+          : t('Скопировать ссылку')}
     </button>
   );
 }
@@ -178,20 +197,21 @@ function SaveEstimate({ shareHref }: { readonly shareHref: string }) {
     <>
       <div className="rl-notcount">
         <p>
-          <b>Что ещё не учтено.</b> признание диплома, документы для партнёра, вакансии в стране под
-          вашу профессию и сколько стоит жизнь. Это следующий шаг — ваши 6 ответов перенесутся в
-          полную анкету.
+          <b>{t('Что ещё не учтено.')}</b>{' '}
+          {t(
+            'признание диплома, документы для партнёра, вакансии в стране под вашу профессию и сколько стоит жизнь. Это следующий шаг — ваши 6 ответов перенесутся в полную анкету.',
+          )}
         </p>
         <div className="rl-save">
-          <a className="ps-btn is-primary is-lg" href="/signup?from=relocation">
-            Загрузить резюме
+          <a className="ps-btn is-primary is-lg" href={siteHref('/signup?from=relocation')}>
+            {t('Загрузить резюме')}
           </a>
           <CopyLinkButton href={shareHref} />
         </div>
       </div>
       <p className="rl-pro">
-        Полная оценка переезда с документами и ограничениями профиля доступна в Pro.{' '}
-        <a href="/signup?plan=pro&from=relocation">Полная оценка в Pro</a>
+        {t('Полная оценка переезда с документами и ограничениями профиля доступна в Pro.')}{' '}
+        <a href={siteHref('/signup?plan=pro&from=relocation')}>{t('Полная оценка в Pro')}</a>
       </p>
     </>
   );
@@ -206,14 +226,14 @@ function CountryPicker({
 }) {
   const full = countries.length >= RELOCATION_MAX_COUNTRIES;
   return (
-    <div className="rl-cpick" role="group" aria-label="Страны для сравнения">
-      <span className="rl-small">Сравнить страны:</span>
+    <div className="rl-cpick" role="group" aria-label={t('Страны для сравнения')}>
+      <span className="rl-small">{t('Сравнить страны:')}</span>
       {countries.map((code) => (
         <button
           key={code}
           type="button"
           className="ps-chip is-blue rl-cchip"
-          aria-label={`Убрать ${countryName(code)}`}
+          aria-label={t('Убрать {country}', { country: countryName(code) })}
           disabled={countries.length === 1}
           onClick={() => onChange(countries.filter((item) => item !== code))}
         >
@@ -221,30 +241,32 @@ function CountryPicker({
         </button>
       ))}
       {full ? (
-        <span className="rl-small">Можно сравнить до трёх стран</span>
+        <span className="rl-small">{t('Можно сравнить до трёх стран')}</span>
       ) : (
         <select
           className="rl-cadd"
-          aria-label="Добавить страну"
+          aria-label={t('Добавить страну')}
           value=""
           onChange={(event) => event.target.value && onChange([...countries, event.target.value])}
         >
-          <option value="">+ Добавить страну</option>
-          {COUNTRY_CODES.filter((code) => !countries.includes(code)).map((code) => (
-            <option key={code} value={code}>
-              {countryName(code)}
-            </option>
-          ))}
+          <option value="">{t('+ Добавить страну')}</option>
+          {destinationCountries()
+            .filter((code) => !countries.includes(code))
+            .map((code) => (
+              <option key={code} value={code}>
+                {countryName(code)}
+              </option>
+            ))}
         </select>
       )}
     </div>
   );
 }
 
-const PATHS_HEADING: Readonly<Record<number, string>> = {
-  1: 'Путь, который вам открыт',
-  2: 'Два пути, которые вам открыты',
-  3: 'Три пути, которые вам открыты',
+const PATHS_HEADING: Readonly<Record<number, () => string>> = {
+  1: () => t('Путь, который вам открыт'),
+  2: () => t('Два пути, которые вам открыты'),
+  3: () => t('Три пути, которые вам открыты'),
 };
 
 interface RelocationResultsProps {
@@ -268,16 +290,18 @@ export function RelocationResults({
       <div className="ps-wrap">
         <div className="rl-res-h">
           <div>
-            <span className="ps-label">{isExample ? 'Пример результата' : 'Ваш результат'}</span>
-            <h2 id="rl-result-h">{PATHS_HEADING[count] ?? PATHS_HEADING[3]}</h2>
+            <span className="ps-label">
+              {isExample ? t('Пример результата') : t('Ваш результат')}
+            </span>
+            <h2 id="rl-result-h">{(PATHS_HEADING[count] ?? PATHS_HEADING[3]!)()}</h2>
           </div>
           <span className="ps-chip is-warn">
             <Clock size={14} weight="bold" aria-hidden="true" />
-            Предварительная оценка по 6 ответам
+            {t('Предварительная оценка по 6 ответам')}
           </span>
         </div>
         <CountryPicker countries={answers.countries} onChange={onCountriesChange} />
-        <p className="rl-sum">Ответы: {answersSummary(answers)}.</p>
+        <p className="rl-sum">{t('Ответы: {summary}.', { summary: answersSummary(answers) })}</p>
         <div className="rl-rc">
           {cards.map((card, index) => (
             <ResultCard key={card.countryCode} card={card} rank={index} answers={answers} />
