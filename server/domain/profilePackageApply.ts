@@ -2,7 +2,6 @@ import {
   PROFILE_ABOUT_MAX,
   type ProfilePackageDecision,
   type ProfilePackageWrittenLine,
-  PROFILE_PACKAGE_MAX_LINES,
 } from '../../shared/profilePackage';
 import type { PackageContent, PackageLine } from './profilePackage';
 import { saysTheSame } from './profilePackageCheck';
@@ -446,9 +445,22 @@ export function acceptedContent(
   const accepted = new Set(lines.map((line) => line.id));
   const excluded = content.lines.filter((line) => !accepted.has(line.id));
   const kept = new Set([...(content.keptFactIds ?? []), ...excluded.flatMap(factsOf)]);
-  const off = excluded.map((line) => ({ ...settled(line), kept: { off: true } }));
-  const pastLines = [...off, ...(content.pastLines ?? [])].slice(0, PROFILE_PACKAGE_MAX_LINES);
-  return { ...content, lines: lines.map(settled), keptFactIds: [...kept], pastLines };
+  const excludedLines = excluded.map((line) => ({ ...settled(line), kept: { off: true } }));
+  return { ...content, lines: lines.map(settled), keptFactIds: [...kept], excludedLines };
+}
+
+/** «Вернуть»: тот же список, что был до внесения, исключённые строки в нём выключены. */
+export function restoredContent(content: PackageContent): PackageContent {
+  const { excludedLines = [], ...rest } = content;
+  if (excludedLines.length === 0) return content;
+  const place = (line: PackageLine) => Number(line.id.slice(1));
+  const back = new Set(excludedLines.flatMap(factsOf));
+  return {
+    ...rest,
+    lines: [...content.lines, ...excludedLines].sort((a, b) => place(a) - place(b)),
+    // Включат строку снова — её сырые записи уйдут вместе с ней.
+    keptFactIds: (content.keptFactIds ?? []).filter((id) => !back.has(id)),
+  };
 }
 
 export function applyPackage(input: {

@@ -210,7 +210,10 @@ const currentOf = (
     const { status, content } = item;
     const appliedMeanwhile = status === 'applied' && before !== 'applied';
     return [
-      { id, status, lines: content.lines, pastLines: content.pastLines ?? [], appliedMeanwhile },
+      {
+        ...{ id, status, lines: content.lines, appliedMeanwhile },
+        pastLines: [...(content.excludedLines ?? []), ...(content.pastLines ?? [])],
+      },
     ];
   });
 

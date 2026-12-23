@@ -74,7 +74,9 @@ export const packageContentSchema = z
     asked: z.string().max(PROFILE_PACKAGE_CLARIFY_MAX).optional(),
     /** Факты исключённых строк: повторное внесение их тоже не снимает. */
     keptFactIds: z.array(z.string().max(120)).optional(),
-    /** Прежние строки, которых здесь нет: исключены при внесении или не повторились в новом рассказе. */
+    /** Исключённые при внесении: «Вернуть» показывает их снова, выключенными. */
+    excludedLines: z.array(packageLineSchema).max(PROFILE_PACKAGE_MAX_LINES).optional(),
+    /** Строки прежних пакетов, которые не повторились в новом рассказе. */
     pastLines: z.array(packageLineSchema).max(PROFILE_PACKAGE_MAX_LINES).optional(),
   })
   .strict();

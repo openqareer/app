@@ -238,6 +238,31 @@ describe('пакет правок профиля', () => {
     expect(place1().lines).toContain('Внедрил адресное хранение.');
   });
 
+  it('«Вернуть» после отмены показывает весь список: выключенные строки на месте и выключены', async () => {
+    const { tell, act, shown, place1 } = await setup(composerAnswering(ANSWER));
+    await tell(STORY);
+    const [pack] = await shown();
+    const off = pack!.lines[0]!;
+    const decision = { excluded: [off.id] };
+    const again = async () => {
+      expect((await act(pack!.id, 'apply', decision)).statusCode).toBe(200);
+      expect((await shown())[0]!.lines.map((line) => line.id)).not.toContain(off.id);
+      await act(pack!.id, 'revert');
+      return (await act(pack!.id, 'restore')).json().data as ProfilePackageView;
+    };
+    for (const restored of [await again(), await again()]) {
+      expect(restored.lines.map((line) => line.id)).toEqual(pack!.lines.map((line) => line.id));
+      expect(restored.lines.filter((line) => line.kept?.off).map((line) => line.id)).toEqual([
+        off.id,
+      ]);
+    }
+
+    // Включённая после возврата вносится и снимает свою сырую запись.
+    expect((await act(pack!.id, 'apply')).statusCode).toBe(200);
+    expect(place1().lines).toContain(off.text);
+    expect(place1().lines).not.toContain('ну склад на адреса перевели мы');
+  });
+
   it('отклонённый пакет ничего не меняет и возвращается', async () => {
     const { tell, act, shown, place1 } = await setup(composerAnswering(ANSWER));
     await tell(STORY);
@@ -277,7 +302,10 @@ describe('пакет правок профиля', () => {
   });
 
   it('исключённое и поправленное при внесении не возвращается с ответом на вопрос', async () => {
-    const composer = composerAnswering({ ...ANSWER, clarify: 'За какой срок ошибок стало меньше?' });
+    const composer = composerAnswering({
+      ...ANSWER,
+      clarify: 'За какой срок ошибок стало меньше?',
+    });
     const { tell, act, shown } = await setup(composer);
     await tell(STORY);
     const [pack] = await shown();
@@ -351,7 +379,7 @@ describe('пакет правок профиля', () => {
     expect((await act(pack!.id, 'apply', { excluded })).statusCode).toBe(200);
     await act(pack!.id, 'revert');
     await act(pack!.id, 'restore');
-    expect((await act(pack!.id, 'apply')).statusCode).toBe(200);
+    expect((await act(pack!.id, 'apply', { excluded })).statusCode).toBe(200);
     expect(place1().lines).toContain('ну склад на адреса перевели мы');
   });
 
