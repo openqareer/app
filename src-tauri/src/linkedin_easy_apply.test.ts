@@ -520,3 +520,45 @@ describe('B922: автоотклик не отвечает за кандидат
     expect(auto(`${CONTACTS}<label for="q">Anything else?</label><textarea id="q"></textarea>`).run().at(-1)).toBe('ready');
   });
 });
+
+describe('B922: проверка отклика только читает страницу вакансии', () => {
+  const OFFER = '<button aria-label="Easy Apply to IT Director" id="offer">Easy Apply</button>';
+  const look = (html: string, url = JOB) => {
+    const { window } = new JSDOM(`<body>${html}</body>`, { url, runScripts: 'outside-only' });
+    window.Element.prototype.getClientRects = function (this: Element) {
+      return (this.closest('[hidden]') ? [] : [{}]) as unknown as DOMRectList;
+    };
+    const touched: string[] = [];
+    for (const type of ['click', 'submit', 'input', 'change']) {
+      window.document.addEventListener(type, () => touched.push(type), true);
+    }
+    const script = SCRIPT.replace('__OQ_EASY_APPLY__', () => JSON.stringify({ watch: true, look: true }));
+    const step = () => (window.eval(script) as { code: string }).code;
+    const settle = () => Array.from({ length: 24 }, step).at(-1);
+    return { document: window.document, step, settle, touched };
+  };
+
+  it.each([
+    ['отклик есть', '<span>Application submitted</span>', 'applied_before'],
+    ['кнопка на месте, пометки нет', OFFER, 'not_applied'],
+    ['пометка и кнопка вместе', `${OFFER}<span>Application submitted</span>`, 'applied_before'],
+    ['гость с кнопкой', `<a href="/login">Sign in</a>${OFFER}`, 'waiting'],
+    ['гость', '<a href="/signup">Join to apply for the IT Director role</a>', 'signed_out'],
+    ['вакансия закрыта', '<span>No longer accepting applications</span>', 'job_closed'],
+    ['кнопка соседней вакансии', `<ul><li>${OFFER}</li></ul>`, 'waiting'],
+    ['страница пуста', '', 'waiting'],
+    ['форма уже открыта', FORM.replace(' hidden>', '>'), 'waiting'],
+  ])('%s', (_name, html, code) => {
+    const p = look(html);
+    expect(p.settle()).toBe(code);
+    expect(p.touched).toEqual([]);
+  });
+
+  it('одного взгляда на недорисованную страницу мало: пометка появилась позже кнопки', () => {
+    const p = look(OFFER);
+    expect([p.step(), p.step(), p.step()]).toEqual(['waiting', 'waiting', 'waiting']);
+    p.document.body.insertAdjacentHTML('beforeend', '<span>Application submitted</span>');
+    expect(p.step()).toBe('applied_before');
+    expect(p.touched).toEqual([]);
+  });
+});

@@ -1,5 +1,5 @@
 import { t } from '../../../../../shared/i18n/t';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useAction } from '../../account/consentParts';
 import { Button, StatusLine } from '../../kit';
 
@@ -30,4 +30,25 @@ export function AtsAgain({ onAgain }: { readonly onAgain: () => Promise<void> })
       {failed ? <StatusLine state="err" text={t('Не получилось. Повторите.')} /> : null}
     </>
   );
+}
+
+/** B922: автоотклик на эту вакансию мог уйти: рукой он уходит только после ответа «Не ушёл». */
+export function AutoUnconfirmed({ host, onAgain }: { readonly host: string; readonly onAgain: () => void }) {
+  return (
+    <>
+      <StatusLine state="err" text={t('{host} не подтвердил отклик. Проверьте его на {host}.', { host })} />
+      <AtsAgain onAgain={async () => onAgain()} />
+    </>
+  );
+}
+
+/** Ответ «Не ушёл» действует только для вакансии, про которую его дали. */
+export function useRepeatAnswer(vacancyId: string) {
+  const answered = useRef<string | null>(null);
+  return {
+    isRepeat: () => answered.current === vacancyId,
+    allow: () => {
+      answered.current = vacancyId;
+    },
+  };
 }

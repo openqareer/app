@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import { PLATFORM_CHECK_WITH_SITE, widenCheck } from '../data/widenCheck';
+import { AUTO_APPLY_CHECKED_NOT_SENT } from '../../shared/autoApply';
 import type {
   CandidateActionKind,
   CandidateActionPlatform,
@@ -137,6 +138,20 @@ CREATE TABLE IF NOT EXISTS candidate_vacancy_sends (
   owner_id TEXT NOT NULL,
   created_at TEXT NOT NULL,
   PRIMARY KEY (candidate_id, vacancy_key)
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS candidate_send_checks (
+  candidate_id TEXT NOT NULL,
+  item_id TEXT NOT NULL,
+  platform TEXT NOT NULL CHECK (platform IN ('hh', 'linkedin', 'site')),
+  posting_id TEXT,
+  state TEXT NOT NULL CHECK (state IN ('open', 'unknown', 'not_sent', 'sent')),
+  tries INTEGER NOT NULL,
+  last_at TEXT,
+  next_at TEXT NOT NULL,
+  seen_at TEXT,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (candidate_id, item_id)
 ) STRICT;
 `;
 
@@ -488,6 +503,24 @@ export class SqliteCandidateActionRepository {
     );
   }
 
+  /**
+   * B922: автоотклик на эту вакансию мог уйти: исход неизвестен или проверка его не нашла, а смотреть
+   * могла и под другим аккаунтом. Рукой — только по слову кандидата; после него вакансия уже за ним.
+   */
+  mayHaveGone(candidateId: string, keys: readonly string[]): boolean {
+    const unclear = this.database.prepare(
+      `SELECT 1 FROM candidate_vacancy_sends AS sends
+       JOIN candidate_action_receipts AS receipts
+         ON receipts.id = sends.owner_id AND receipts.candidate_id = sends.candidate_id
+       WHERE sends.candidate_id = ? AND sends.vacancy_key = ?
+         AND (receipts.status = 'attempted' OR (receipts.status = 'failed' AND receipts.failure_code = ?))`,
+    );
+    return keys.some(
+      (key) =>
+        unclear.get(candidateId, vacancyKeyHash(candidateId, key), AUTO_APPLY_CHECKED_NOT_SENT) !== undefined,
+    );
+  }
+
   /** B922: незакрытые квитанции кандидата — действие начато, и его исход ещё не известен. */
   openReceipts(candidateId: string): readonly StoredActionReceipt[] {
     const rows = this.database
@@ -532,7 +565,7 @@ export class SqliteCandidateActionRepository {
       .run(candidateId, id);
   }
 
-  /** B922: неизвестный исход с этим кодом оказался отправленным; `null` — исправлять нечего. */
+  /** B922: неизвестный исход с этим кодом или «не отправлен» проверки оказался отправленным; `null` — исправлять нечего. */
   confirmAttemptedReceipt(
     candidateId: string,
     id: string,
@@ -542,10 +575,22 @@ export class SqliteCandidateActionRepository {
     const confirmed = this.database
       .prepare(
         `UPDATE candidate_action_receipts SET status = 'delivered', failure_code = NULL, executed_at = ?
-         WHERE candidate_id = ? AND id = ? AND status = 'attempted' AND failure_code = ?`,
+         WHERE candidate_id = ? AND id = ? AND failure_code = ?
+           AND (status = 'attempted' OR (status = 'failed' AND failure_code = ?))`,
       )
-      .run(executedAt, candidateId, id, failureCode);
+      .run(executedAt, candidateId, id, failureCode, AUTO_APPLY_CHECKED_NOT_SENT);
     return Number(confirmed.changes) === 1 ? this.getReceipt(candidateId, id) : null;
+  }
+
+  /** B922: проверка показала, что неизвестного отклика на площадке нет. */
+  rejectAttemptedReceipt(candidateId: string, id: string, failureCode: string): boolean {
+    const rejected = this.database
+      .prepare(
+        `UPDATE candidate_action_receipts SET status = 'failed', failure_code = ?
+         WHERE candidate_id = ? AND id = ? AND status = 'attempted'`,
+      )
+      .run(failureCode, candidateId, id);
+    return Number(rejected.changes) === 1;
   }
 
   updateBatchStatus(batchId: string, status: 'completed' | 'partial_failure' | 'aborted'): void {

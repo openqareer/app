@@ -105,6 +105,7 @@ export const USERS_TABLES: readonly string[] = [
   'candidate_role_resume_languages',
   'candidate_section_hints',
   'candidate_source_connections',
+  'candidate_send_checks',
   'candidate_star_stories',
   'candidate_status_changes',
   'candidate_status_signal_answers',

@@ -6,6 +6,8 @@
 (function () {
   var ACT = __OQ_EASY_APPLY__;
   var NO_FORM_CHECKS = 6;
+  // Около 15 секунд: пометку об отклике LinkedIn может дорисовать позже кнопки.
+  var LOOK_CHECKS = 22;
   var norm = function (text) {
     return String(text || '')
       .replace(/\s+/g, ' ')
@@ -137,7 +139,22 @@
       return ![].some.call(el.querySelectorAll('textarea, [contenteditable]'), visible);
     });
     if (closed.some(isThisSent)) return { code: 'already_sent' };
-    return appliedBefore() || { code: 'waiting' };
+    var applied = appliedBefore();
+    if (applied || !ACT.look) return applied || { code: 'waiting' };
+    // Проверка отклика: «нет» — только когда живая кнопка этой вакансии держится, а пометки
+    // «Application submitted» так и нет. Сама кнопка не нажимается.
+    var offer = buttons(document).some(function (el) {
+      return !el.closest('li') && /^easy apply\b/i.test(buttonText(el));
+    });
+    var guest = [].some.call(document.querySelectorAll('a, button'), function (el) {
+      return visible(el) && /^(sign in|join now|join to apply)\b/i.test(buttonText(el));
+    });
+    if (!offer || guest) {
+      window.__oqNoReply = 0;
+      return { code: noForm() };
+    }
+    window.__oqNoReply = (window.__oqNoReply || 0) + 1;
+    return { code: window.__oqNoReply >= LOOK_CHECKS ? 'not_applied' : 'waiting' };
   }
   if (!dialog) {
     // Фраза из переписки — не отправка: окно с полем сообщения не в счёт.
