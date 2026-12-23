@@ -53,6 +53,10 @@ import { deferEntryScript, landingTokenStats } from '../shared/landingStats';
 import { LegalDocumentPage, legalDocumentTitle } from '../src/features/legal/LegalDocumentPage';
 import { buildLlmsFullTxt, buildLlmsTxt } from '../shared/aeoSurface';
 import { CATALOG_STYLE, CATALOG_STYLESHEET_PATH } from '../server/vacancies/vacancyCatalogDocument';
+import {
+  CATALOG_LANGUAGE_STYLE,
+  CATALOG_LANGUAGE_STYLESHEET_PATH,
+} from '../server/vacancies/catalogLanguageStyle';
 import { MATCH_BUNDLE_FILE, matchBundleFromManifest } from '../server/vacancies/catalogMatchBundle';
 import { publicPages } from '../shared/publicPages';
 import {
@@ -919,6 +923,7 @@ export async function prerenderShells(
 async function writeCatalogStylesheet(distDirectory: string): Promise<void> {
   const faces = onestFontFaceCss(await onestFiles(distDirectory));
   await writeFile(`${distDirectory}${CATALOG_STYLESHEET_PATH}`, `${faces}${CATALOG_STYLE}`);
+  await writeFile(`${distDirectory}${CATALOG_LANGUAGE_STYLESHEET_PATH}`, CATALOG_LANGUAGE_STYLE);
 }
 
 const directPath = process.argv[1];

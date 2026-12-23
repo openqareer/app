@@ -664,7 +664,7 @@ async function handleVacancy(deps: RouteDeps, request: FastifyRequest, reply: Fa
 
 const SIMILAR_LIMIT = 6;
 
-function archiveEntry(card: CatalogArchiveCard): CatalogEntry {
+export function archiveEntry(card: CatalogArchiveCard): CatalogEntry {
   return {
     key: card.entryKey,
     path: card.path,
@@ -683,7 +683,7 @@ function archiveEntry(card: CatalogArchiveCard): CatalogEntry {
 }
 
 /** Open cards of the same role and place; the place alone when the role has none. */
-function similarOpen(
+export function similarOpen(
   deps: RouteDeps,
   card: CatalogArchiveCard,
 ): { readonly items: readonly CatalogEntry[]; readonly sameRole: boolean } {
@@ -702,7 +702,10 @@ function similarOpen(
     : { items: others(page()), sameRole: false };
 }
 
-function publishedListingPath(deps: RouteDeps, card: CatalogArchiveCard): string | undefined {
+export function publishedListingPath(
+  deps: RouteDeps,
+  card: CatalogArchiveCard,
+): string | undefined {
   if (!card.placeSlug) return undefined;
   const found = (deps.multiSourceEngine.getPublicCatalogListings() ?? []).find(
     (listing) => listing.place === card.placeSlug && (listing.role ?? undefined) === card.roleSlug,

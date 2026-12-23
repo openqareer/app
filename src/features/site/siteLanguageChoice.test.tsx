@@ -53,7 +53,7 @@ describe('B874: выбор языка переключателем', () => {
   });
 
   it('на русской странице без пары «Русский» никуда не уводит', () => {
-    document.body.innerHTML = renderLanguageSwitcherHtml(SITE_LANGUAGES, '/vacancies');
+    document.body.innerHTML = renderLanguageSwitcherHtml(SITE_LANGUAGES, '/reports');
     expect(link('ru').getAttribute('href')).toBe('');
     expect(link('ru').getAttribute('aria-current')).toBe('true');
     expect(link('de').getAttribute('href')).toBe('/de');
