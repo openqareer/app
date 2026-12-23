@@ -16,7 +16,7 @@ export type OgImageName =
 
 /** B914: the home, pricing and FAQ pictures of the translated site. */
 export type LocalizedOgImageName =
-  `${Exclude<SiteLanguageCode, 'ru'>}-${'home' | 'tariffs' | 'faq'}`;
+  `${Exclude<SiteLanguageCode, 'ru'>}-${'home' | 'tariffs' | 'faq' | 'interview-questions'}`;
 
 /** Raised with every redraw (`OG_VERSION` in scripts/og/content.mjs): messengers cache by address. */
 const OG_IMAGE_VERSION = 'v3';

@@ -4,6 +4,8 @@
  * `vacancy_fit_own_rows`) отсюда не видны — у них от вакансии остаётся карточка.
  * `vacancy_subscription_items.vacancy_id` в список не входит: он ссылается на
  * таблицу `vacancies`, а не на пул.
+ * `vacancy_hidden` тоже не входит: компанию скрывает служебная задача, а не человек; строку
+ * скрытия чистка не трогает, а приём отказывает вычищенной скрытой (B891).
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { sourceMemberKey } from './vacancyDeduplicator';
@@ -12,7 +14,6 @@ export const PEOPLE_REFERENCES: readonly (readonly [table: string, column: strin
   ['applications', 'cluster_id'],
   ['vacancy_applications', 'cluster_id'],
   ['vacancy_skips', 'cluster_id'],
-  ['vacancy_hidden', 'vacancy_id'],
   ['candidate_auto_apply_queue', 'cluster_id'],
   ['manual_apply_queue', 'vacancy_id'],
   ['hh_apply_attempts', 'vacancy_id'],

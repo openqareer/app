@@ -216,7 +216,10 @@ export async function listSitemapBoard(
   now: () => number = Date.now,
 ): Promise<FeedListing> {
   const deadline = now() + (board.maxReadMs ?? DEFAULT_MAX_READ_MS);
-  const hits = await listSitemapHits(client, board);
+  // B916: строку, вырезанную из страницы или sitemap, V8 хранит ссылкой на весь исходный текст.
+  // Кэш вакансий живёт весь процесс, поэтому адреса и карточки кладутся в него копиями: без этого
+  // каждая вакансия держала свою страницу целиком, и обслуживание падало по памяти.
+  const hits = structuredClone(await listSitemapHits(client, board));
   if (hits.length === 0)
     throw new Error(`vacancy_source_payload_unreadable: sitemap has no vacancies`);
   const known = hydrated.get(sourceId) ?? new Map<string, UnifiedVacancy>();
@@ -237,7 +240,7 @@ export async function listSitemapBoard(
     if (index > 0) await client.pause(board.pageDelayMs ?? DEFAULT_DELAY_MS);
     try {
       const vacancy = await hydrate(client, board, hit, context, sourceId);
-      if (vacancy) cache.set(hit.id, vacancy);
+      if (vacancy) cache.set(hit.id, structuredClone(vacancy));
       else empty.add(hit.id);
     } catch {
       unread += 1; // страница не прочиталась сейчас — прочтётся в следующий опрос

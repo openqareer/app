@@ -1,3 +1,5 @@
+import { SOURCE_LANGUAGE } from '../../shared/i18n/language';
+import { requestLanguage } from '../i18n/languageContext';
 import { normalizeTextForComparison } from '../vacancies/vacancyFingerprint';
 
 /**
@@ -12,27 +14,33 @@ import { normalizeTextForComparison } from '../vacancies/vacancyFingerprint';
 export interface ManagementSkillDefinition {
   readonly canonical: string;
   readonly synonyms: readonly string[];
+  /** B845: название вне русского интерфейса; входит в синонимы, так что канон тот же. */
+  readonly english?: string;
   readonly textPatterns?: readonly string[];
 }
 
 export const MANAGEMENT_SKILLS_DICTIONARY: readonly ManagementSkillDefinition[] = [
   {
     canonical: 'Управление P&L',
+    english: 'P&L management',
     synonyms: ['P&L', 'p&l', 'P&L Management', 'p&l management', 'управление P&L', 'управление p&l', 'ответственность за P&L', 'ответственностью за P&L', 'ведение P&L', 'P and L', 'profit and loss', 'P&L responsibility'],
     textPatterns: ['p&l', 'p\\s*and\\s*l', 'profit\\s+(?:and|&)\\s+loss', '(?:управлен\\S*|ответственност\\S*|веден\\S*)\\s+(?:за\\s+)?p&l'],
   },
   {
     canonical: 'Управление командой',
+    english: 'Team management',
     synonyms: ['управление командой', 'руководство командой', 'руководство коллективом', 'управление коллективом', 'team management', 'people management', 'командное лидерство', 'руководство людьми', 'руководство отделом', 'управление людьми', 'управление персоналом', 'Team Leadership', 'Cross-functional Team Leadership', 'Cross-functional Leadership', 'Executive Leadership', 'Leadership', 'лидерство', 'построение команды', 'масштабирование команды'],
     textPatterns: ['(?:управл\\S*|руковод\\S*)\\s+(?:команд\\S*|коллектив\\S*|людьми|персонал\\S*|отдел\\S*)', 'team\\s+management', 'people\\s+management', '(?:cross-functional\\s+)?team\\s+leadership', 'executive\\s+leadership', '(?:led|lead|leading|managed|managing)\\s+(?:a\\s+|the\\s+)?(?:cross-functional\\s+)?teams?', 'построен\\S*\\s+команд\\S*', 'масштабирован\\S*\\s+команд\\S*', 'лидерств\\S*'],
   },
   {
     canonical: 'Бюджетирование',
+    english: 'Budgeting',
     synonyms: ['бюджет', 'бюджетирование', 'управление бюджетом', 'формирование бюджета', 'контроль бюджета', 'планирование бюджета', 'budget management', 'budgeting', 'бюджетный контроль', 'управление расходной частью', 'бюджеты'],
     textPatterns: ['бюджетирован\\S*', '(?:управлен\\S*|формирован\\S*|контрол\\S*|планирован\\S*)\\s+бюджет\\S*', 'управлен\\S*\\s+расходной\\s+част\\S*', 'budgeting', 'budget\\s+management'],
   },
   {
     canonical: 'Стратегическое планирование',
+    english: 'Strategic planning',
     synonyms: ['стратегия', 'стратегическое планирование', 'разработка стратегии', 'бизнес-стратегия', 'strategic planning', 'business strategy', 'стратегическое развитие', 'стратегический менеджмент', 'strategy development', 'стратегия развития', 'технологическая стратегия', 'technology strategy'],
     textPatterns: ['стратегическ\\S*\\s+планирован\\S*', 'разработк\\S*\\s+стратег\\S*', 'стратег\\S*\\s+развит\\S*', 'стратегическ\\S*\\s+менеджмент\\S*', 'бизнес[\\s-]стратег\\S*', 'strategic\\s+planning', 'business\\s+strategy', 'technology\\s+strategy'],
   },
@@ -43,6 +51,7 @@ export const MANAGEMENT_SKILLS_DICTIONARY: readonly ManagementSkillDefinition[] 
   },
   {
     canonical: 'Операционная эффективность',
+    english: 'Operational efficiency',
     synonyms: ['операционная эффективность', 'оптимизация бизнес-процессов', 'управление процессами', 'управление бизнес-процессами', 'управление бизнес процессами', 'оптимизация процессов', 'operational excellence', 'operational efficiency', 'process optimization', 'business process management', 'BPM', 'эффективность процессов', 'регламенты и процессы', 'описание бизнес-процессов'],
     textPatterns: ['операционн\\S*\\s+эффективност\\S*', 'оптимизац\\S*\\s+(?:бизнес[\\s-])?процесс\\S*', 'управлен\\S*\\s+(?:бизнес[\\s-])?процесс\\S*', 'operational\\s+(?:excellence|efficiency)', 'process\\s+optimization', 'business\\s+process\\s+management', '\\bbpm\\b'],
   },
@@ -58,56 +67,67 @@ export const MANAGEMENT_SKILLS_DICTIONARY: readonly ManagementSkillDefinition[] 
   },
   {
     canonical: 'Цифровая трансформация',
+    english: 'Digital transformation',
     synonyms: ['трансформация', 'цифровая трансформация', 'digital transformation', 'трансформация бизнеса', 'бизнес-трансформация', 'change management', 'управление изменениями', 'организационная трансформация'],
     textPatterns: ['цифров\\S*\\s+трансформац\\S*', 'трансформац\\S*\\s+бизнес\\S*', 'digital\\s+transformation', 'change\\s+management', 'управлен\\S*\\s+изменени\\S*'],
   },
   {
     canonical: 'Продажи B2B',
+    english: 'B2B sales',
     synonyms: ['продажи B2B', 'продажи b2b', 'b2b продажи', 'b2b sales', 'B2B Sales', 'корпоративные продажи', 'развитие продаж', 'sales-функция'],
     textPatterns: ['b2b\\s+sales', '(?:b2b|b\\s*2\\s*b)\\s+продаж\\S*', 'продаж\\S*\\s+(?:b2b|b\\s*2\\s*b)', 'корпоративн\\S*\\s+продаж\\S*', 'sales[\\s-]функци\\S*'],
   },
   {
     canonical: 'Запуск продукта',
+    english: 'Product launch',
     synonyms: ['запуск продукта', 'product launch', 'запуск новых продуктов', 'вывод продукта на рынок', 'go-to-market', 'GTM', 'gtm'],
     textPatterns: ['запуск\\S*\\s+(?:нов\\S*\\s+)?продукт\\S*', 'вывод\\S*\\s+продукт\\S*\\s+на\\s+рынок', 'product\\s+launch', 'go[\\s-]to[\\s-]market', 'gtm'],
   },
   {
     canonical: 'Управление рисками',
+    english: 'Risk management',
     synonyms: ['управление рисками', 'риск-менеджмент', 'risk management', 'снижение рисков', 'оценка рисков', 'комплаенс', 'compliance', 'incident management', 'управление инцидентами'],
     textPatterns: ['(?:управлен\\S*|снижен\\S*|оценк\\S*)\\s+риск\\S*', 'риск[\\s-]менеджмент\\S*', 'risk\\s+management', 'incident\\s+management', 'управлен\\S*\\s+инцидент\\S*', 'compliance', 'комплаенс'],
   },
   {
     canonical: 'Управление проектами',
+    english: 'Project management',
     synonyms: ['управление проектами', 'проектное управление', 'project management', 'ведение проектов', 'руководство проектами'],
     textPatterns: ['(?:управлен\\S*|руководств\\S*|веден\\S*)\\s+проект\\S*', 'проектн\\S*\\s+управлен\\S*', 'project\\s+management'],
   },
   {
     canonical: 'Операционное управление',
+    english: 'Operations management',
     synonyms: ['операционное управление', 'operations management', 'руководство операциями', 'операционный менеджмент', 'операционная деятельность', 'управление операциями'],
     textPatterns: ['операционн\\S*\\s+(?:управлен\\S*|деятельност\\S*|менеджмент\\S*)', 'operations\\s+management', '(?:руководств\\S*|управлен\\S*)\\s+операци\\S*'],
   },
   {
     canonical: 'Управление стейкхолдерами',
+    english: 'Stakeholder management',
     synonyms: ['управление стейкхолдерами', 'stakeholder management', 'взаимодействие со стейкхолдерами', 'работа со стейкхолдерами'],
     textPatterns: ['(?:управлен\\S*|взаимодейств\\S*|работ\\S*)\\s+(?:с[о]?\\s+)?стейкхолдер\\S*', 'stakeholder\\s+management'],
   },
   {
     canonical: 'Управление подрядчиками',
+    english: 'Vendor management',
     synonyms: ['управление вендорами', 'vendor management', 'работа с подрядчиками', 'управление подрядчиками', 'vendor relationship management', 'работа с партнерами', 'партнёрства'],
     textPatterns: ['(?:управлен\\S*|работ\\S*)\\s+(?:с[о]?\\s+)?(?:подрядчик\\S*|вендор\\S*|партнер\\S*|партнёр\\S*)', 'vendor\\s+(?:relationship\\s+)?management', 'партнёрств\\S*'],
   },
   {
     canonical: 'Развитие бизнеса',
+    english: 'Business development',
     synonyms: ['развитие бизнеса', 'business development', 'bizdev', 'бизнес-девелопмент'],
     textPatterns: ['развит\\S*\\s+бизнес\\S*', 'business\\s+development', 'bizdev'],
   },
   {
     canonical: 'Unit-экономика',
+    english: 'Unit economics',
     synonyms: ['unit-экономика', 'юнит-экономика', 'unit economics', 'unit-экономикой'],
     textPatterns: ['(?:unit|юнит)[\\s-]экономик\\S*', 'unit\\s+economics'],
   },
   {
     canonical: 'Найм и развитие талантов',
+    english: 'Talent acquisition',
     synonyms: ['найм', 'подбор персонала', 'talent acquisition', 'talent acquisition & team development', 'мотивация персонала', 'обучение и развитие', 'развитие талантов'],
     textPatterns: ['talent\\s+acquisition', 'найм\\S*|подбор\\S*\\s+персонал\\S*', 'мотивац\\S*\\s+персонал\\S*', 'обучен\\S*\\s+и\\s+развит\\S*', 'развит\\S*\\s+талант\\S*'],
   },
@@ -192,4 +212,10 @@ export function extractManagementSkillsFromText(text: string): string[] {
 export function managementSkillMatcher(skill: string): RegExp | null {
   const canonical = canonicalizeSkill(skill);
   return COMPILED_PATTERNS.find((item) => item.canonical === canonical)?.regex ?? null;
+}
+
+/** B845: канон — русский ключ сравнения; вне русского интерфейса человек видит английское название. */
+export function shownManagementSkill(canonical: string): string {
+  if (requestLanguage() === SOURCE_LANGUAGE) return canonical;
+  return MANAGEMENT_SKILLS_DICTIONARY.find((entry) => entry.canonical === canonical)?.english ?? canonical;
 }

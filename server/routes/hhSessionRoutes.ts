@@ -21,7 +21,7 @@ import {
   type HhResumeEdit,
   type HhResumeSnapshot,
 } from '../../shared/hhCandidateSession';
-import { APPLY_MANDATE_REQUIRED, APPLY_MANDATE_VERSION, hasApplyMandate } from '../candidate/applyMandate';
+import { acceptedMandate, APPLY_MANDATE_REQUIRED, FIRST_APPLY_MANDATE, hasApplyMandate } from '../candidate/applyMandate';
 import type { SqliteApplyConsentJournal } from '../candidate/sqliteApplyConsentJournal';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
 import { hhApplyGate, hhCopyAsRead, type HhApplyRefusal } from '../domain/hhApplyGate';
@@ -46,6 +46,8 @@ import { cachedEdits, editsCacheKey, hhEditsInput, rememberEdits, readWithSectio
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { resolvePoolVacancyCluster } from '../vacancies/poolVacancyCluster';
 import { sameVacancyTitle } from '../vacancies/vacancyIdentity';
+import { AUTO_APPLY_STALE_MS } from '../domain/autoApply';
+import { vacancyKeys } from '../domain/vacancyKeys';
 import { resolveHhLoginNotice } from './b640HhSessionState';
 import { requireCabinetB640 } from './cabinetB640Flag';
 import type { RouteDeps } from './deps';
@@ -485,6 +487,28 @@ const getEdits: Handler = async (deps, request, reply) => {
   return { data: { resumeId: selected.id, vacancyId, edits, ...(pending ? { pending } : {}) }, meta: { requestId: request.id } };
 };
 
+/** B922: дальше автоотклик эту вакансию не берёт ни под какой карточкой. `false` — он её уже отправляет. */
+function holdForHand(
+  deps: BoundDeps,
+  candidateId: string,
+  { vacancyId, vacancyTitle, cardId }: z.infer<typeof attemptSchema>,
+  record: { readonly title: string; readonly company?: string } | null | undefined,
+  now: Date,
+): boolean {
+  const actions = deps.candidateActionRepository;
+  if (!actions) return true;
+  const card = cardId ? deps.candidateStore.getApplication(candidateId, cardId) : null;
+  const keys = vacancyKeys({
+    title: record?.title ?? vacancyTitle ?? card?.vacancy?.title,
+    company: record?.company ?? card?.vacancy?.company,
+    clusterId: card?.clusterId,
+    urls: [`https://hh.ru/vacancy/${vacancyId}`, card?.vacancy?.url],
+  });
+  if (actions.isVacancyBeingSent(candidateId, keys, new Date(now.getTime() - AUTO_APPLY_STALE_MS))) return false;
+  actions.takeVacancyByHand(candidateId, keys, now.toISOString());
+  return true;
+}
+
 const postAttempt: Handler = async (deps, request, reply) => {
   const candidateId = await hhCandidateOf(deps, request, reply);
   if (!candidateId) return reply;
@@ -512,6 +536,10 @@ const postAttempt: Handler = async (deps, request, reply) => {
   if (!hasApplyMandate(deps.capabilityConsentStore, candidateId)) {
     return sendError(reply, request, 403, APPLY_MANDATE_REQUIRED, t('Для отклика от вашего имени нужно ваше согласие.'), false);
   }
+  if (!holdForHand(deps, candidateId, parsed.data, record, now)) {
+    const [status, message] = refusalReplies().hh_apply_in_progress;
+    return sendError(reply, request, status, 'hh_apply_in_progress', message, false);
+  }
   const attemptId = deps.hh.startAttempt(candidateId, { vacancyId, resumeId: chosen, cardId, now });
   return reply.status(201).send({
     data: { attemptId, remainingToday: gate.remainingToday, consent: true },
@@ -528,7 +556,7 @@ function journalConsents(
   candidateId: string,
   attemptId: string,
   { consents = [], outcome, failureCode, employer, applicationId }: z.infer<typeof resultSchema>,
-  now: Date,
+  { mandateVersion, now }: { readonly mandateVersion: string; readonly now: Date },
 ): void {
   if (outcome === 'failed' && failureCode !== 'no_confirmation') return;
   const ids = consentIds(attemptId);
@@ -547,7 +575,7 @@ function journalConsents(
         checkboxLabel: text,
         command: t('Отправить отклик'),
       },
-      { mandateVersion: APPLY_MANDATE_VERSION, now },
+      { mandateVersion, now },
     );
     journal.appendResult(candidateId, id, outcome === 'failed' ? 'unconfirmed' : 'sent', now);
   });
@@ -569,7 +597,10 @@ const postResult: Handler = async (deps, request, reply) => {
   const now = new Date();
   const otherVacancy = vacancyId !== undefined && vacancyId !== stored.vacancyId;
   // Журнал до исхода: прерванная запись повторится вместе с ним, номера записей те же.
-  if (!otherVacancy && stored.outcome === null) journalConsents(deps.journal, candidateId, attemptId, parsed.data, now);
+  if (!otherVacancy && stored.outcome === null) {
+    const mandateVersion = acceptedMandate(deps.capabilityConsentStore, candidateId) ?? FIRST_APPLY_MANDATE;
+    journalConsents(deps.journal, candidateId, attemptId, parsed.data, { mandateVersion, now });
+  }
   const written =
     !otherVacancy &&
     (deps.hh.finishAttempt(candidateId, attemptId, { outcome, failureCode: failureCode ?? null, now }) ||

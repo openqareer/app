@@ -374,7 +374,7 @@ export type StartedTurn =
         modelTier?: CoachTurnInput['modelTier'];
         stageContext?: string;
         rejectedProposals?: string[];
-      } & Pick<CoachTurnInput, 'conversationId' | 'dialogSummary'>;
+      } & Pick<CoachTurnInput, 'conversationId' | 'dialogSummary' | 'profileEditsCard'>;
     }
   | {
       state: 'completed';
@@ -565,6 +565,8 @@ export interface CandidateStore extends ConsultantHistoryMethods, NativeSourceCo
     isCurrent: (snapshot: CandidateSnapshot) => boolean,
   ): ResumeFactRewriteRecord;
   revertExperienceFactRewrite(candidateId: string, rewriteId: string): boolean;
+  /** B930: пакеты правок профиля, собранные из рассказа кандидата. */
+  readonly profilePackages: import('./profilePackageMethods').ProfilePackageStore;
   /** Keeps the shown proposal on the draft; false when the facts changed meanwhile. */
   saveFactRewriteProposal(
     candidateId: string,

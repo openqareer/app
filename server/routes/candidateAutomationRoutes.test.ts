@@ -476,7 +476,7 @@ describe('candidate automation API (B452)', () => {
 
     const rejected = await inject('PUT', '/api/v1/candidate/automation/schedule', {
       ...DEFAULT_CANDIDATE_AUTOMATION_SCHEDULE,
-      dailyLimits: { hh: 16, linkedin: 10 },
+      dailyLimits: { hh: 51, linkedin: 10 },
     });
     expect(rejected.statusCode).toBe(400);
 
@@ -486,8 +486,9 @@ describe('candidate automation API (B452)', () => {
       minPauseMinutes: 3,
     });
     expect(saved.statusCode).toBe(200);
+    // Прежняя вкладка про сайты работодателей не знает: их лимит остаётся прежним.
     expect(repository.schedulerRepository.getSchedule('alice')).toMatchObject({
-      dailyLimits: { hh: 12, linkedin: 8 },
+      dailyLimits: { hh: 12, linkedin: 8, site: 10 },
       minPauseMinutes: 3,
     });
   });

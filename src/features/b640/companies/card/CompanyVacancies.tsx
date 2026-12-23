@@ -6,12 +6,20 @@ import type { ApplicationStage } from '../../../../../shared/applicationStage';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { Button, Icon, InfoTip, Link, StatusLine } from '../../kit';
 import { buildNodePath } from '../../routes';
-import { rowMoneyView, rowDate, rowFormat, type MoneyView } from '../../vacancies/format';
+import {
+  rowMoneyView,
+  rowDate,
+  rowFormat,
+  type MoneyCurrency,
+  type MoneyView,
+} from '../../vacancies/format';
 import type { CurrencyRates } from '../../../../../shared/currencyRates';
 import { useCurrencyRates } from '../../../vacancies/useCurrencyRates';
 import { rememberClusters } from '../../shell/vacancyNames';
 import { FitCell } from '../../vacancies/list/VacancyRow';
 import { applicationTag, formatCount } from '../format';
+import { fallbackCurrency } from '../../account/fallbackCurrency';
+import { usePreferredMoneyCurrency } from '../../account/usePreferredMoneyCurrency';
 
 export interface CompanyVacanciesProps {
   readonly vacancies: readonly MatchedVacancyItem[];
@@ -28,15 +36,19 @@ const PAGE = 20;
 const ENV = { currency: 'RUB', noRole: false } as const;
 
 /** Деньги, формат и дата строки вакансии; пустая часть выпадает. */
-function vacancyParts(item: MatchedVacancyItem, rates: CurrencyRates | undefined) {
+function vacancyParts(
+  item: MatchedVacancyItem,
+  rates: CurrencyRates | undefined,
+  currency: MoneyCurrency,
+) {
   return {
-    money: rowMoneyView(item, { currency: 'RUB', rates }),
+    money: rowMoneyView(item, { currency, rates }),
     format: rowFormat(item).toLocaleLowerCase('ru-RU'),
     date: rowDate(item),
   };
 }
 
-/** Деньги строки в рублях, как в подборке; у оценки источник в title и скрытом тексте (B803). */
+/** Деньги строки в валюте кандидата, как в подборке; у оценки источник в title и скрытом тексте (B803). */
 function Money({ money }: { readonly money: MoneyView }) {
   return (
     <span className="num" title={money.title}>
@@ -48,9 +60,14 @@ function Money({ money }: { readonly money: MoneyView }) {
 
 type RowProps = { readonly item: MatchedVacancyItem; readonly rates: CurrencyRates | undefined };
 
+function useRowCurrency(): MoneyCurrency {
+  return usePreferredMoneyCurrency() ?? fallbackCurrency();
+}
+
 /** «480–580 тыс. ₽ · гибрид · 11.11»: деньги и дата — числа, формат — обычный текст. */
 function RoleSub({ item, rates }: RowProps) {
-  const { money, format, date } = vacancyParts(item, rates);
+  const currency = useRowCurrency();
+  const { money, format, date } = vacancyParts(item, rates, currency);
   const parts: ReactNode[] = [
     money.text ? <Money money={money} key="money" /> : null,
     format || null,
@@ -69,7 +86,8 @@ function RoleSub({ item, rates }: RowProps) {
 
 /** «320–380 тыс. ₽ · 09.11» — другие вакансии: деньги и дата. */
 function OthersSub({ item, rates }: RowProps) {
-  const { money, date } = vacancyParts(item, rates);
+  const currency = useRowCurrency();
+  const { money, date } = vacancyParts(item, rates, currency);
   const parts: ReactNode[] = [
     money.text ? <Money money={money} key="money" /> : null,
     date || null,

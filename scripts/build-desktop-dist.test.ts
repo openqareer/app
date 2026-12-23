@@ -7,6 +7,7 @@ import {
   desktopIndexHtml,
   forbiddenText,
   isDesktopFile,
+  leakedText,
   missingBundleFiles,
 } from './build-desktop-dist';
 
@@ -48,6 +49,13 @@ describe('.app bundle without the landing (B589)', () => {
     expect(html).toContain('<script type="module" src="/assets/index-a.js"></script>');
     expect(html).not.toContain('LandingPage');
     expect(html).toContain('<title>OpenQareer</title>');
+  });
+
+  it('B874: a dictionary chunk may carry Russian keys, pages and other chunks may not', () => {
+    expect(leakedText('dist-desktop/assets/de-CxHwQUqt.js', 'Отклик уйдёт в')).toEqual([]);
+    expect(leakedText('dist-desktop/assets/Shell-a.js', 'Отклик уйдёт в')).toHaveLength(1);
+    expect(leakedText('dist-desktop/assets/de-CxHwQUqt.js', '%%OQ_')).toHaveLength(1);
+    expect(['en', 'de', 'es', 'fr', 'pt-br'].some(isDesktopFile)).toBe(false);
   });
 
   it('refuses a page without a root', () => {

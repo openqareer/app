@@ -47,6 +47,8 @@ export interface RouteDeps {
   /** B732: SMM-чат владельца получает свои обновления с общего вебхука бота. */
   smmTelegram?: SmmTelegramUpdates;
   vacancyMechanics?: import('../domain/vacancyMechanicsRuntime').VacancyMechanicsRuntime;
+  /** B930: собирает правки профиля из рассказа; без ключа модели его нет, и карточек правок тоже. */
+  profilePackageComposer?: import('../providers/profilePackageComposer').ProfilePackageComposer;
   bulkLlmRuntime?: import('../providers/bulkLlmRuntime').BulkLlmRuntime;
   /** Черновики LinkedIn: очередь «Сегодня» показывает посты, ждущие одобрения. */
   candidateDraftRepository?: Pick<

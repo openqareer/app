@@ -12,6 +12,8 @@ import { t } from '../../shared/i18n/t';
 import { isRussianInterface } from '../../shared/i18n/dates';
 import { shownEmployer, shownWorkFormat } from './catalogLabels';
 import { escapeHtml } from './catalogHtml';
+import { siteHref } from './catalogSiteLinks';
+import { salaryPeriods } from './salaryLabelLocalized';
 import { catalogPlaceOf } from './vacancyCatalogFacets';
 import { placeDisplayName } from './catalogPlaceName';
 import type { CatalogEntry } from './vacancyCatalogPage';
@@ -68,13 +70,13 @@ const tight = (value: string): string => value.replace(/\s+/gu, NBSP);
 export function salaryCell(label: string | undefined): string {
   const text = label?.trim();
   if (!text) return notStated(t('Не указана'));
-  const period = /\s+(в месяц|в год|в час|в день|в неделю)$/u.exec(text);
-  const amount = period ? text.slice(0, period.index) : text;
+  const period = Object.values(salaryPeriods()).find((word) => text.endsWith(` ${word}`));
+  const amount = period ? text.slice(0, -period.length - 1) : text;
   const bounds = amount
     .split(/\s+—\s+/u)
     .map((bound) => `<span class="nb">${escapeHtml(tight(bound))}</span>`)
     .join('–');
-  return `<b>${bounds}</b>${period ? ` <small>${escapeHtml(period[1]!)}</small>` : ''}`;
+  return `<b>${bounds}</b>${period ? ` <small>${escapeHtml(period)}</small>` : ''}`;
 }
 
 export function formatCell(entry: CatalogEntry): string {
@@ -96,7 +98,7 @@ function companyCell(entry: CatalogEntry): string {
 
 /** Ссылка на окно «Узнать совпадение»; без скриптов ведёт на регистрацию. */
 function matchButton(entry: CatalogEntry): string {
-  const href = `/signup?from=catalog&amp;job=${encodeURIComponent(entry.path)}`;
+  const href = siteHref(`/signup?from=catalog&amp;job=${encodeURIComponent(entry.path)}`)!;
   return (
     `<a class="fit" href="${href}" data-match>${SPINNER}` +
     `${escapeHtml(t('Узнать совпадение'))}</a>`
@@ -136,12 +138,16 @@ function tableHead(): string {
 }
 
 /** Подписи состояний «загружаем» и «не удалось»: скрипт берёт их отсюда, сам он их не знает. */
-function statesData(): string {
+/** `fills` — список под названием: скрипт догружает его сам и может дойти до пустого конца. */
+function statesData(fills: boolean): string {
+  const empty = fills
+    ? ` data-t-empty="${escapeHtml(t('В этом разделе сейчас нет вакансий'))}"`
+    : '';
   return (
     `data-t-loading="${escapeHtml(t('Загружаем…'))}" data-t-more="${escapeHtml(t('Показать ещё'))}" ` +
     `data-t-fail="${escapeHtml(t('Не удалось загрузить вакансии'))}" ` +
     `data-t-fail-hint="${escapeHtml(t('Проверьте интернет и попробуйте ещё раз.'))}" ` +
-    `data-t-retry="${escapeHtml(t('Повторить'))}"`
+    `data-t-retry="${escapeHtml(t('Повторить'))}"${empty}`
   );
 }
 
@@ -150,14 +156,14 @@ export function jobsTable(entries: readonly CatalogEntry[], nextPath?: string): 
     ? `<div class="more"><a class="ps-btn" rel="next" data-more href="${escapeHtml(nextPath)}">${escapeHtml(t('Показать ещё'))}</a></div>`
     : '';
   return (
-    `<div class="jl" data-jobs ${statesData()}><table class="jt">${tableHead()}` +
+    `<div class="jl" data-jobs ${statesData(nextPath?.includes('title=') ?? false)}><table class="jt">${tableHead()}` +
     `<tbody>${entries.map(jobRow).join('')}</tbody></table></div>${next}`
   );
 }
 
 /** Блок «Насколько вам подходит вакансия» на странице вакансии. */
 export function matchBlock(entry: CatalogEntry): string {
-  const href = `/signup?from=catalog&amp;job=${encodeURIComponent(entry.path)}`;
+  const href = siteHref(`/signup?from=catalog&amp;job=${encodeURIComponent(entry.path)}`)!;
   return (
     `<div class="fb" data-job="${jobData(entry)}"><h2>${escapeHtml(t('Насколько вам подходит эта вакансия?'))}</h2>` +
     `<a class="fit" href="${href}" data-match>${escapeHtml(t('Узнать совпадение'))}</a></div>`

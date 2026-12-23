@@ -165,6 +165,19 @@ describe('B200 · обход ссылок площадки', () => {
   });
 });
 
+describe('B891 · переход, сохранивший id вакансии', () => {
+  const url = 'https://teachstone.com/careers/5274830007?gh_jid=5274830007';
+  const verdictOf = (location: string) => judgeLinkOutcome({ status: 301, location }, url).verdict;
+
+  it('id остался в параметре — это не переход на список', () => {
+    expect(verdictOf('https://teachstone.com/careers/?gh_jid=5274830007')).toBe('open');
+  });
+
+  it('id пропал — это список', () => {
+    expect(verdictOf('https://teachstone.com/careers/')).toBe('gone');
+  });
+});
+
 describe('B200 · проба по сети', () => {
   it('спрашивает только заголовки, а тело не тянет', async () => {
     const calls: Array<{ url: string; method?: string }> = [];
@@ -193,6 +206,20 @@ describe('B200 · проба по сети', () => {
 
     expect(await probe('https://example.test/v1')).toEqual({ status: 200 });
     expect(methods).toEqual(['HEAD', 'GET']);
+  });
+
+  it('спрашивает сразу страницу, когда нужен только GET', async () => {
+    const methods: string[] = [];
+    const probe = createHttpLinkProbe({
+      getOnly: true,
+      fetchImpl: async (_url, init) => {
+        methods.push(init?.method ?? 'GET');
+        return new Response(null, { status: 200 });
+      },
+    });
+
+    expect(await probe('https://example.test/v1')).toEqual({ status: 200 });
+    expect(methods).toEqual(['GET']);
   });
 
   // pinpoint и paylocity отвечают на HEAD 404, а на GET той же открытой вакансии — 200 (16.12).

@@ -7,11 +7,13 @@ import type {
   CandidateAutomationStopCompany,
 } from '../../../server/candidate/sqliteCandidateAutomationRepository';
 import type {
+  CandidateAutomationPlatform,
   CandidateAutomationQueueStatus,
   CandidateAutomationRules,
 } from '../../../server/domain/candidateAutomation';
 import type { CandidateAutomationDeliveryStats } from '../../../server/candidate/sqliteCandidateAutomationScheduleRepository';
 import type { CandidateAutomationSchedule } from '../../../server/candidate/candidateAutomationScheduler';
+import type { AutoApplyPlatform, AutoApplyState } from '../../../shared/autoApply';
 import { apiFetch, readDataObject, throwApiError } from '../coach/apiClient';
 
 export interface CandidateAutomationSnapshot {
@@ -23,6 +25,8 @@ export interface CandidateAutomationSnapshot {
   readonly schedule: CandidateAutomationSchedule;
   readonly schedulerRuntime: CandidateAutomationRuntime;
   readonly linkedinPublishing: { readonly enabled: false; readonly reason: string };
+  /** B922: автоотклики уходят из приложения; `null` или нет поля — кандидату не включены. */
+  readonly autoApply?: AutoApplyState | null;
 }
 
 export interface AutomationQueueItem {
@@ -35,7 +39,7 @@ export interface AutomationQueueItem {
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly clusterId: string;
-  readonly platform: 'hh' | 'linkedin';
+  readonly platform: CandidateAutomationPlatform;
   readonly title: string;
   readonly role: string;
   readonly company: string;
@@ -58,7 +62,7 @@ export interface AutomationQueuePreview {
   readonly title: string;
   readonly company: string;
   readonly role: string;
-  readonly platform: 'hh' | 'linkedin';
+  readonly platform: CandidateAutomationPlatform;
   readonly targetUrl: string;
   readonly requirements: { readonly matched: number; readonly total: number };
   readonly letterText: string;
@@ -85,7 +89,7 @@ export interface AutomationJournalPage {
 
 export interface AutomationQueueFilter {
   readonly status?: CandidateAutomationQueueStatus;
-  readonly platform?: 'hh' | 'linkedin';
+  readonly platform?: CandidateAutomationPlatform;
   readonly limit?: number;
   readonly offset?: number;
 }
@@ -122,11 +126,16 @@ export async function revokeCandidateAutomationConsent(key: string): Promise<voi
 
 export async function updateCandidateAutomationRules(
   rules: CandidateAutomationRules,
+  /** Режим письма и отметка согласия к нему; выключенные автоотклики они не включают. */
+  letter: {
+    readonly mode?: Exclude<CandidateAutomationMode, 'drafts_only'>;
+    readonly acceptAutomatic?: true;
+  } = {},
 ): Promise<CandidateAutomationSettings> {
   const response = await apiFetch('/api/v1/candidate/automation/rules', {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(rules),
+    body: JSON.stringify({ ...rules, ...letter }),
   });
   return readDataObject<{ settings: CandidateAutomationSettings }>(response).then((value) => value.settings);
 }
@@ -190,8 +199,10 @@ export async function pauseCandidateAutomation(days: number): Promise<void> {
   await readDataObject(response);
 }
 
-export async function resumeCandidateAutomation(): Promise<void> {
-  const response = await apiFetch('/api/v1/candidate/automation/pause', { method: 'DELETE' });
+/** `platform` — снять остановку одной площадки; без неё снимается общая пауза. */
+export async function resumeCandidateAutomation(platform?: AutoApplyPlatform): Promise<void> {
+  const query = platform ? `?platform=${platform}` : '';
+  const response = await apiFetch(`/api/v1/candidate/automation/pause${query}`, { method: 'DELETE' });
   await readDataObject(response);
 }
 
@@ -227,7 +238,7 @@ export async function pauseCandidateAutomationImmediately(): Promise<void> {
 export async function listCandidateAutomationJournal(options: {
   readonly periodDays: number;
   readonly result?: 'delivered' | 'error' | 'removed';
-  readonly platform?: 'hh' | 'linkedin';
+  readonly platform?: CandidateAutomationPlatform;
   readonly limit?: number;
   readonly offset?: number;
 }): Promise<AutomationJournalPage> {

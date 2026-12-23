@@ -1,0 +1,202 @@
+{
+  "slug": "customer-success-manager",
+  "label": "Customer Success Manager",
+  "questions": [
+    {
+      "id": "onboarding",
+      "kind": "professional",
+      "question": "Wie gestalten Sie den Start eines Neukunden, damit er schnell Nutzen hat?",
+      "checks": "Ob Sie verstehen, dass sich der Kundenerfolg in den ersten Wochen entscheidet und nicht bei der Unterschrift.",
+      "strong": "„Zu Beginn kläre ich, für welches Ergebnis der Kunde gekauft hat: welche Zahl er bis wann verbessern will. Das halte ich in einem Onboarding-Plan mit Schritten, Verantwortlichen auf beiden Seiten und Terminen fest. Das erste spürbare Ergebnis muss innerhalb von 30 Tagen kommen, sonst entsteht keine Nutzungsroutine. Sind die Key User in der dritten Woche nicht im Produkt aktiv, rufe ich selbst an und kläre die Ursache.“",
+      "weak": "„Ich schule die Funktionen und schicke eine Anleitung.“",
+      "topic": "Kunden-Onboarding"
+    },
+    {
+      "id": "churn",
+      "kind": "professional",
+      "question": "Wie binden Sie Kunden und was tun Sie, wenn Sie ein Abwanderungsrisiko sehen?",
+      "checks": "Ob Sie Risiken früh erkennen und an der Ursache arbeiten statt mit Rabatten.",
+      "strong": "„Risiken erkenne ich an Signalen: sinkende Aktivität, neue Ansprechperson, Beschwerden, keine Rückmeldung. 90 Tage vor Vertragsende führe ich ein Gespräch und kläre, welches Ziel erreicht wurde. Will der Kunde gehen, bitte ich um den wahren Grund: Preis, Produkt, geänderte Prioritäten. Einen Rabatt biete ich zuletzt an, zuerst löse ich das Problem. Im letzten Jahr habe ich von 12 gefährdeten Kunden neun gehalten.“",
+      "weak": "„Ich rufe kurz vor der Verlängerung an und biete Rabatt an.“",
+      "topic": "Kundenbindung und Churn"
+    },
+    {
+      "id": "health-score",
+      "kind": "professional",
+      "question": "Woran erkennen Sie, ob ein Kunde gesund oder gefährdet ist?",
+      "checks": "Ob Sie sich auf Daten stützen und nicht auf das Gefühl aus Gesprächen.",
+      "strong": "„Ich bilde einen Health Score aus mehreren Signalen: Anteil aktiver Nutzer, Nutzung der Kernfunktionen, Häufigkeit der Support-Anfragen, pünktliche Zahlungen, Zufriedenheitswerte und Teilnahme an Terminen. Jedes Signal bekommt eine Gewichtung, und einmal pro Woche schaue ich mir die Kunden an, deren Wert gefallen ist. Das Modell prüfe ich an verlorenen Kunden: Waren die Signale drei Monate vorher sichtbar?“",
+      "topic": "Health Score und NPS"
+    },
+    {
+      "id": "qbr",
+      "kind": "professional",
+      "question": "Wie führen Sie regelmäßige Termine mit Kunden und was zeigen Sie darin?",
+      "checks": "Ob Sie mit dem Kunden in der Sprache seiner Ergebnisse sprechen.",
+      "strong": "„Einmal im Quartal treffe ich die Leitung beim Kunden: Was war geplant, was ist in Zahlen erreicht, was bremst, was machen wir als Nächstes. Ich zähle keine Produktfunktionen auf, sondern zeige das Ergebnis fürs Geschäft, zum Beispiel: Die Bearbeitungszeit eines Vorgangs ist von drei Tagen auf einen gesunken. Am Ende stehen drei Vereinbarungen mit Terminen, die Zusammenfassung schicke ich noch am selben Tag.“",
+      "topic": "Regeltermine und Business Reviews"
+    },
+    {
+      "id": "upsell",
+      "kind": "professional",
+      "question": "Wie finden Sie Potenzial für Ausbau oder Zusatzverkäufe, ohne den Kunden zu drängen?",
+      "checks": "Ob Sie Wachstum als Folge von Nutzen erzeugen und nicht als separaten Verkauf.",
+      "strong": "„Potenzial sehe ich, wenn der Kunde an ein Limit stößt, nach einer Funktion aus einem höheren Tarif fragt oder ein neuer Bereich mit ähnlicher Aufgabe dazukommt. Dann schlage ich keinen Kauf vor, sondern zeige anhand der Daten, was die Erweiterung bringt. Für den Abschluss hole ich den Account Manager dazu, das Gespräch mit dem Kunden bleibt bei mir. In meinem Kundenstamm ist der Umsatz in einem Jahr um 18 % gewachsen, ohne dass der Churn gestiegen ist.“",
+      "weak": "„Ich biete bei jedem Anruf neue Leistungen an.“",
+      "topic": "Upselling und Kundenwachstum"
+    },
+    {
+      "id": "escalation",
+      "kind": "professional",
+      "question": "Ein Kunde schreibt, er sei unzufrieden, und droht zu gehen. Was tun Sie in der ersten Stunde und in der ersten Woche?",
+      "checks": "Ob Sie einen Konflikt entschärfen und interne Teams einbinden können.",
+      "strong": "„In der ersten Stunde antworte ich, dass ich das Problem verstanden habe, und nenne eine Uhrzeit, zu der ich mit einem Plan zurückkomme. Ich sammle die Fakten: Was ist passiert, welcher Schaden, wer ist intern zuständig. Ich rufe an, statt zu schreiben, und wiederhole seine Punkte in meinen Worten, damit er merkt, dass er gehört wurde. Innerhalb einer Woche schlage ich eine Lösung mit Termin vor und melde mich bei jedem Schritt. Danach klären wir im Team, was schiefgelaufen ist.“",
+      "topic": "Eskalationen und unzufriedene Kunden"
+    },
+    {
+      "id": "lost-client",
+      "kind": "experience",
+      "question": "Erzählen Sie von einem Kunden, den Sie verloren haben. Was haben Sie daraus gelernt?",
+      "checks": "Ehrlichkeit und die Fähigkeit, aus Verlusten Schlüsse zu ziehen.",
+      "strong": "„Ein großer Kunde ging nach einem Wechsel in der Geschäftsführung. Ich hatte nur mit der früheren Leitung gesprochen und die neue nicht erreicht. Seitdem bauen wir ab dem ersten Monat zwei bis drei Kontakte auf verschiedenen Ebenen auf und prüfen jedes Quartal, ob unser Sponsor noch da ist. Beim nächsten Fall dieser Art haben wir den Wechsel innerhalb einer Woche bemerkt und den Vertrag gehalten.“"
+    },
+    {
+      "id": "saved-client",
+      "kind": "experience",
+      "question": "Erzählen Sie, wie Sie einen Kunden zurückgewonnen haben, der gehen wollte",
+      "checks": "Wie Sie in einer riskanten Lage handeln und welches Ergebnis Sie erzielt haben.",
+      "strong": "„Ein Kunde nutzte nur 15 % seiner Lizenzen und sah keinen Sinn in einer Verlängerung. Ich habe mit seinem Team zwei Workshops gemacht, das Szenario auf dessen Prozess angepasst und fünf Schlüsselpersonen geschult. Nach zwei Monaten lag die Nutzung bei 70 %, der Vertrag wurde um ein Jahr verlängert und erweitert.“"
+    },
+    {
+      "id": "portfolio",
+      "kind": "professional",
+      "question": "Sie haben 40 Kunden, jeder mit eigenen Problemen. Wie teilen Sie Ihre Zeit ein?",
+      "checks": "Ob Sie priorisieren können, ohne auszubrennen.",
+      "strong": "„Ich segmentiere nach Vertragsvolumen und Risiko. Große und gefährdete Kunden bekommen regelmäßige persönliche Termine, kleine E-Mails, Webinare und standardisierte Checks. Jede Woche schaue ich auf die Liste mit den Health Scores und wähle drei bis fünf aus, um die ich mich jetzt kümmern muss. Meinen Kalender plane ich zu 70 % voll, der Rest bleibt für Dringendes.“",
+      "weak": "„Ich versuche, allen sofort zu antworten, und arbeite bis spät.“",
+      "topic": "Portfoliosteuerung und Kundensegmentierung"
+    },
+    {
+      "id": "tools",
+      "kind": "professional",
+      "question": "Mit welchen Systemen haben Sie gearbeitet und wie führen Sie die Kundenhistorie?",
+      "checks": "Ob Sie den Kunden im System führen und nicht im Kopf und in privaten Notizen.",
+      "strong": "„Ich habe mit HubSpot und Salesforce gearbeitet, für Nutzungssignale mit Gainsight und Produktdaten im BI-Tool, für Anfragen mit Zendesk. Jeden Termin dokumentiere ich noch am selben Tag: Vereinbarungen, Risiken, Kontakte. Bin ich im Urlaub, versteht eine Vertretung in einer Stunde, was beim Kunden los ist.“",
+      "topic": "CRM und Customer-Success-Tools"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welches Einkommen erwarten Sie und wie stehen Sie zu einem Bonus für Bindung und Wachstum?",
+      "checks": "Ob Ihre Erwartungen realistisch sind und Sie wissen, wie Ihre Arbeit bewertet wird.",
+      "strong": "„Ich stelle mir ein Fixgehalt plus Bonus für Bindung und Wachstum in meinem Kundenstamm vor. Die Spanne nenne ich anhand veröffentlichter Werte für mein Niveau und meiner Ergebnisse: Bindung und Wachstum im bisherigen Portfolio. Ich frage nach, wie die Ziele berechnet werden: Wenn ich Kunden in schlechtem Zustand übernehme, sollte das berücksichtigt werden.“",
+      "weak": "„Nennen Sie die Spanne, ich sage zu.“"
+    },
+    {
+      "id": "why-cs",
+      "kind": "motivation",
+      "question": "Warum haben Sie sich für die Arbeit mit Kunden nach dem Verkauf entschieden und nicht für den Verkauf selbst?",
+      "checks": "Ob Sie den Unterschied der Rollen verstehen und eine langfristige Kundenbeziehung zu Ihnen passt.",
+      "strong": "„Mich interessiert das langfristige Ergebnis: dem Kunden zu Nutzen zu verhelfen und zu sehen, wie er mit uns wächst. Im Vertrieb schließt man ab und geht weiter, im Customer Success steht man für das Versprochene ein. Verkaufen kann ich und nutze es, wenn ein Vertrag erweitert werden soll, aber an erster Stelle steht für mich das Ergebnis des Kunden.“",
+      "weak": "„Im Vertrieb ist mir zu viel Druck, hier ist es ruhiger.“"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Welche Kennzahlen sind in Ihrer Arbeit die wichtigsten und wie verantworten Sie sie?",
+      "checks": "Ob Sie den Zusammenhang zwischen Ihrer Arbeit und dem Umsatz des Unternehmens verstehen.",
+      "strong": "„In meinem Portfolio verfolge ich Gross und Net Revenue Retention, die Kundenbindungsquote, den Anteil aktiver Nutzer und die Time to Value. Zum Beispiel habe ich die Einführungszeit von 45 auf 28 Tage verkürzt, und Kunden, die schneller gestartet sind, haben häufiger verlängert. Diese Zahlen zeige ich meiner Führungskraft einmal im Monat.“",
+      "topic": "Retention- und Umsatzkennzahlen"
+    },
+    {
+      "id": "product-feedback",
+      "kind": "professional",
+      "question": "Wie bringen Sie die Stimme der Kunden ins Produktteam?",
+      "checks": "Ob Sie aus Beschwerden klare Aufgaben für das Produkt machen können.",
+      "strong": "„Ich führe eine Liste der Kundenwünsche mit der Angabe, wie viele Kunden und wie viel Umsatz hinter jedem stehen. Einmal im Monat gehe ich nicht mit Beschwerden, sondern mit drei Anliegen, einer Problembeschreibung und Zahlen ins Produktteam. Eines davon, die Schnittstelle zu DATEV, kam in die Planung, und nach der Veröffentlichung haben wir zwei gefährdete Verträge gehalten.“",
+      "topic": "Kundenfeedback ans Produkt"
+    },
+    {
+      "id": "stakeholders",
+      "kind": "professional",
+      "question": "Wie bauen Sie Beziehungen im Kundenunternehmen auf, wenn Sie nur eine Ansprechperson haben?",
+      "checks": "Ob Sie die Abhängigkeit von einem einzelnen Kontakt verringern können.",
+      "strong": "„Ich bitte meinen Hauptkontakt, mich mit der Person bekannt zu machen, die das Budget verantwortet, und mit zwei Anwendern, die im Produkt arbeiten. Mit jedem spreche ich einzeln und erfahre sein Ziel. Heute habe ich bei den meisten Kunden mindestens drei Kontakte auf verschiedenen Ebenen, und ein Personalwechsel zerstört die Beziehung nicht.“",
+      "topic": "Stakeholder-Management beim Kunden"
+    },
+    {
+      "id": "difficult-stakeholder",
+      "kind": "experience",
+      "question": "Erzählen Sie von Ihrem schwierigsten Kunden und wie Sie mit ihm gearbeitet haben",
+      "checks": "Geduld, Grenzen und die Fähigkeit, professionell zu bleiben.",
+      "strong": "„Eine Abteilungsleitung beim Kunden schickte täglich dringende Anfragen außerhalb des Vertrags. Ich habe alle Anfragen eines Monats gesammelt und gezeigt, dass 40 % davon über den Leistungsumfang hinausgingen. Ich habe Prioritäten und ein kostenpflichtiges Paket für Zusatzaufgaben vorgeschlagen. Das wurde angenommen, die Belastung sank, und wir haben verlängert.“"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Warum möchten Sie bei uns als Customer Success Manager arbeiten?",
+      "checks": "Ob Sie unsere Kunden und unser Produkt verstehen.",
+      "strong": "„Ihre Kunden sind Industrieunternehmen, und ich habe drei Jahre Erfahrung mit solchen Kunden bei einem ähnlichen Produkt. Ich sehe, dass bei Ihnen der Anteil des Mittelstands wächst und Sie jemanden brauchen, der einen Onboarding-Standard aufbaut. Genau das habe ich an meiner letzten Stelle getan.“"
+    },
+    {
+      "id": "renewal-negotiation",
+      "kind": "money",
+      "question": "Ein Kunde verlangt bei der Verlängerung einen niedrigeren Preis. Wie führen Sie das Gespräch?",
+      "checks": "Ob Sie den Preis über den Nutzen verteidigen, statt nachzugeben.",
+      "strong": "„Zuerst frage ich, was dahintersteckt: Budget, Wettbewerber oder das Gefühl geringen Nutzens. Geht es um das Gefühl, zeige ich die Jahresergebnisse in Zahlen. Geht es ums Budget, schlage ich statt eines bloßen Rabatts ein anderes Paket oder eine längere Laufzeit mit Preisbindung vor. Rabatt gibt es nur gegen eine Gegenleistung: Laufzeit, Referenz, Erweiterung. Die Grenzen stimme ich vorab mit meiner Führungskraft ab.“",
+      "weak": "„Ich gebe sofort Rabatt, um den Kunden nicht zu verlieren.“"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Was zeigt drei Monate vor Vertragsende am genauesten, dass ein Kunde abspringen könnte?",
+      "options": [
+        "Die Aktivität im Produkt ist gesunken und die Ansprechperson hat gewechselt",
+        "Er hat sich nie beschwert",
+        "Er hat die Unterlagen pünktlich unterschrieben"
+      ],
+      "correct": 0,
+      "explain": "Sinkende Nutzung und ein Wechsel des Sponsors sind typische frühe Signale. Ausbleibende Beschwerden beweisen nichts: Viele Kunden gehen stillschweigend."
+    },
+    {
+      "question": "Ein Kunde verlangt bei der Verlängerung Rabatt. Womit beginnen Sie?",
+      "options": [
+        "Sofort 10 % anbieten, um nichts zu riskieren",
+        "Den Grund klären und die Ergebnisse des Jahres zeigen",
+        "Ohne Erklärung ablehnen"
+      ],
+      "correct": 1,
+      "explain": "Ein Rabatt ohne Kenntnis des Grundes entwertet das Produkt und löst das Problem nicht. Geht es um den wahrgenommenen Nutzen, wirken Zahlen besser als ein Zugeständnis."
+    },
+    {
+      "question": "Was ist im Ergebnis eines Quartalsgesprächs mit der Kundenleitung am wichtigsten?",
+      "options": [
+        "Ein ausführlicher Überblick über alle neuen Funktionen",
+        "Die erreichten Ergebnisse des Kunden und drei Vereinbarungen für das nächste Quartal",
+        "Die Bitte um eine Bewertung"
+      ],
+      "correct": 1,
+      "explain": "Der Leitung geht es um das Ergebnis für ihr Geschäft und klare nächste Schritte, nicht um eine Aufzählung der Funktionen."
+    },
+    {
+      "question": "Sie haben 40 Kunden. Wie teilen Sie Ihre Zeit richtig ein?",
+      "options": [
+        "Gleichmäßig auf alle",
+        "Nur auf die, die am häufigsten schreiben",
+        "Mehr Zeit für große und gefährdete Kunden, für die übrigen standardisierte Kontaktpunkte"
+      ],
+      "correct": 2,
+      "explain": "Die Zeit ist begrenzt, deshalb zählen Vertragsvolumen und Risiko. Wer am lautesten schreibt, ist nicht unbedingt am wichtigsten."
+    },
+    {
+      "question": "Auf die Frage „Womit belegen Sie, dass Sie wirksam arbeiten?“ antworten Sie am besten",
+      "options": [
+        "Meine Kunden mögen mich",
+        "Die Bindung in meinem Portfolio liegt bei 92 %, der Umsatz ist um 15 % gestiegen, die Einführungszeit von 45 auf 28 Tage gesunken",
+        "Ich arbeite viel und antworte schnell"
+      ],
+      "correct": 1,
+      "explain": "Ergebnisse in Zahlen zeigen den Beitrag zu Umsatz und Bindung. Lob und Fleiß ohne Zahlen sagen nichts über das Ergebnis."
+    }
+  ]
+}

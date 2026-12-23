@@ -1,0 +1,202 @@
+{
+  "slug": "customer-success-manager",
+  "label": "Gerente de Customer Success",
+  "questions": [
+    {
+      "id": "onboarding",
+      "kind": "professional",
+      "question": "Como você estrutura o onboarding de um novo cliente para que ele comece a ter valor?",
+      "checks": "Se você entende que o sucesso do cliente se define nas primeiras semanas, e não na assinatura do contrato.",
+      "strong": "“No começo, descubro por qual resultado o cliente comprou: que número quer melhorar e até quando. Registro isso num plano de implantação com etapas, responsáveis dos dois lados e datas. O primeiro valor precisa aparecer em até 30 dias, senão o hábito de uso não se forma. Se na terceira semana os usuários-chave não estiverem ativos, eu ligo e investigo o motivo.”",
+      "weak": "“Dou o treinamento das funcionalidades e mando o manual.”",
+      "topic": "onboarding e implantação"
+    },
+    {
+      "id": "churn",
+      "kind": "professional",
+      "question": "Como você retém clientes e o que faz quando vê risco de churn?",
+      "checks": "Se você percebe o risco cedo e trata a causa, em vez de oferecer desconto.",
+      "strong": "“Vejo o risco pelos sinais: queda de uso, troca do nosso contato, reclamações, silêncio. Noventa dias antes do fim do contrato, faço uma reunião para checar qual objetivo foi atingido. Se o cliente pretende sair, peço o motivo real: preço, produto ou mudança de prioridade. Desconto fica por último; primeiro resolvo o problema. No ano passado, retive nove de 12 clientes em risco.”",
+      "weak": "“Ligo na véspera da renovação e ofereço desconto.”",
+      "topic": "retenção e churn"
+    },
+    {
+      "id": "health-score",
+      "kind": "professional",
+      "question": "Como você sabe se um cliente está saudável ou em risco?",
+      "checks": "Se você se apoia em dados, e não na impressão das conversas.",
+      "strong": "“Monto um health score com vários sinais: percentual de usuários ativos, uso das funcionalidades principais, frequência de chamados, pagamentos em dia, notas de satisfação e presença nas reuniões. Dou um peso a cada um e toda semana olho quem caiu. Valido o modelo nos clientes que saíram: os sinais apareciam três meses antes?”",
+      "topic": "health score e NPS"
+    },
+    {
+      "id": "qbr",
+      "kind": "professional",
+      "question": "Como você conduz as reuniões periódicas com o cliente e o que apresenta nelas?",
+      "checks": "Se você sabe falar com o cliente na linguagem dos resultados dele.",
+      "strong": "“Faço uma reunião trimestral com a liderança do cliente: o que foi planejado, o que foi alcançado em números, o que está atrapalhando e o que vem a seguir. Não repasso funcionalidades; mostro o resultado para o negócio dele, por exemplo, o tempo de atendimento de uma solicitação caiu de 3 dias para 1. Termino com três combinados com data e envio o resumo por e-mail no mesmo dia.”",
+      "topic": "QBR e reuniões de acompanhamento"
+    },
+    {
+      "id": "upsell",
+      "kind": "professional",
+      "question": "Como você identifica oportunidades de expansão ou upsell sem pressionar o cliente?",
+      "checks": "Se você sabe fazer a conta crescer como consequência do valor entregue, e não como uma venda à parte.",
+      "strong": "“A oportunidade aparece quando o cliente bate no limite, pede um recurso do plano superior ou abre uma área nova com um problema parecido. Aí não empurro a compra: mostro com dados o que a expansão entrega. Envolvo o vendedor na negociação, mas a conversa com o cliente continua comigo. Na minha carteira, a receita cresceu 18% em um ano sem aumento de churn.”",
+      "weak": "“Ofereço serviços novos toda vez que ligo para o cliente.”",
+      "topic": "expansão e upsell"
+    },
+    {
+      "id": "escalation",
+      "kind": "professional",
+      "question": "Um cliente escreve que está insatisfeito e ameaça sair. O que você faz na primeira hora e na primeira semana?",
+      "checks": "Se você sabe apagar o incêndio e envolver os times internos.",
+      "strong": "“Na primeira hora, respondo que entendi o problema e digo quando volto com um plano. Levanto os fatos: o que aconteceu, qual o impacto, quem responde internamente. Ligo em vez de escrever e repito com as palavras do cliente o que ouvi, para ele ver que foi escutado. Em uma semana, proponho solução e prazo e dou retorno a cada etapa. Depois, analiso com o time o que quebrou para não repetir.”",
+      "topic": "escalações e clientes insatisfeitos"
+    },
+    {
+      "id": "lost-client",
+      "kind": "experience",
+      "question": "Conte sobre um cliente que você perdeu. O que aprendeu?",
+      "checks": "Honestidade e capacidade de tirar lições das perdas.",
+      "strong": "“Um grande cliente saiu depois de uma troca de diretoria. Eu só falava com o gestor anterior e não cheguei ao novo. Hoje mapeamos dois ou três contatos em níveis diferentes desde o primeiro mês e checamos a cada trimestre se o nosso sponsor mudou. No caso seguinte, percebemos a troca em uma semana e mantivemos o contrato.”"
+    },
+    {
+      "id": "saved-client",
+      "kind": "experience",
+      "question": "Conte como você recuperou um cliente que ia cancelar",
+      "checks": "Como você age numa situação de risco e que resultado obteve.",
+      "strong": "“O cliente usava 15% das licenças e dizia não ver sentido em renovar. Fiz duas sessões de trabalho com a equipe dele, reconfigurei o fluxo para o processo deles e treinei cinco pessoas-chave. Em dois meses, o uso subiu para 70%, e o contrato foi renovado por um ano com expansão.”"
+    },
+    {
+      "id": "portfolio",
+      "kind": "professional",
+      "question": "Você tem 40 clientes, cada um com seus problemas. Como divide o tempo?",
+      "checks": "Se você sabe priorizar sem se esgotar.",
+      "strong": "“Segmento por valor de contrato e risco. Os grandes e os em risco têm reuniões individuais regulares; os pequenos, e-mails, webinars e checagens padronizadas. Toda semana olho a lista com o health score e escolho de três a cinco que precisam de ação agora. Preencho 70% da agenda e deixo o resto para urgências.”",
+      "weak": "“Tento responder todo mundo na hora e trabalho até tarde.”",
+      "topic": "gestão de carteira e segmentação"
+    },
+    {
+      "id": "tools",
+      "kind": "professional",
+      "question": "Em quais sistemas você já trabalhou e como registra o histórico com o cliente?",
+      "checks": "Se você cuida do cliente num sistema, e não na cabeça e em anotações pessoais.",
+      "strong": "“Já trabalhei com HubSpot e RD Station CRM; para sinais de uso, Gainsight e dados do produto no BI; para chamados, Zendesk. Registro cada reunião no mesmo dia: combinados, riscos, contatos. Se eu sair de férias, um colega entende a situação do cliente em uma hora.”",
+      "topic": "CRM e ferramentas de Customer Success"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Que remuneração você espera e o que acha de um bônus por retenção e expansão?",
+      "checks": "Se a expectativa é realista e se você entende como seu trabalho é avaliado.",
+      "strong": "“Considero fixo mais bônus por retenção e expansão da minha carteira. A faixa que indico se apoia nas faixas publicadas para o meu nível e no meu resultado: retenção e crescimento da carteira anterior. Peço para saber como as metas são calculadas; se parte dos clientes chegar a mim em mau estado, quero que isso seja considerado.”",
+      "weak": "“Digam vocês a faixa que eu aceito.”"
+    },
+    {
+      "id": "why-cs",
+      "kind": "motivation",
+      "question": "Por que você escolheu cuidar do cliente no pós-venda em vez de vender?",
+      "checks": "Se você entende a diferença entre as funções e se o relacionamento longo combina com você.",
+      "strong": "“Me interessa mais o resultado de longo prazo: ajudar o cliente a tirar valor e vê-lo crescer junto com a gente. Em vendas, você fecha e segue em frente; em Customer Success, responde pelo que foi prometido. Sei vender e uso isso na hora de expandir o contrato, mas o principal para mim é o resultado do cliente.”",
+      "weak": "“Vendas tem muita pressão, aqui é mais tranquilo.”"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Quais métricas você considera principais no seu trabalho e como responde por elas?",
+      "checks": "Se você entende a ligação entre o seu trabalho e a receita da empresa.",
+      "strong": "“Na minha carteira, acompanho retenção de receita e de logos, expansão nos clientes atuais, percentual de usuários ativos e time to value. Por exemplo, reduzi o tempo de implantação de 45 para 28 dias, e o grupo que entrou em operação mais rápido renovou mais. Apresento esses números à liderança uma vez por mês.”",
+      "topic": "métricas de retenção e receita"
+    },
+    {
+      "id": "product-feedback",
+      "kind": "professional",
+      "question": "Como você leva a voz do cliente para o time de produto?",
+      "checks": "Se você sabe transformar reclamações em demandas claras para o produto.",
+      "strong": "“Mantenho um registro dos pedidos, com quantos clientes e quanta receita estão por trás de cada um. Uma vez por mês, vou ao time de produto não com reclamação, mas com três demandas, a descrição do problema e os números. Uma delas, a integração com o ERP mais usado pela nossa base, entrou no roadmap, e depois do lançamento mantivemos dois contratos que estavam ameaçados.”",
+      "topic": "feedback de clientes para produto"
+    },
+    {
+      "id": "stakeholders",
+      "kind": "professional",
+      "question": "Como você constrói relacionamento na empresa do cliente quando só tem um contato?",
+      "checks": "Se você sabe reduzir a dependência de uma única pessoa.",
+      "strong": "“Peço ao contato principal que me apresente a quem paga a conta e a dois usuários do dia a dia. Converso separadamente com cada um e entendo o objetivo de cada. Hoje a maioria dos meus clientes tem pelo menos três contatos em níveis diferentes, e a saída de uma pessoa não derruba a relação.”",
+      "topic": "relacionamento com múltiplos stakeholders"
+    },
+    {
+      "id": "difficult-stakeholder",
+      "kind": "experience",
+      "question": "Conte sobre o cliente mais difícil que você teve e como trabalhou com ele",
+      "checks": "Paciência, limites e capacidade de manter o profissionalismo.",
+      "strong": "“Um gestor do cliente mandava todo dia pedidos urgentes fora do contrato. Juntei todos os pedidos de um mês e mostrei que 40% estavam fora do escopo. Propus uma ordem de prioridades e um pacote pago para as demandas extras. Ele aceitou, a carga diminuiu e renovamos.”"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Por que você quer trabalhar com Customer Success aqui?",
+      "checks": "Se você entende nossos clientes e nosso produto.",
+      "strong": "“Os clientes de vocês são indústrias, e tenho três anos de experiência com esse público num produto parecido. Vejo que a fatia de médias empresas está crescendo e que vocês precisam de alguém para criar um padrão de implantação. Foi exatamente o que fiz no último emprego.”"
+    },
+    {
+      "id": "renewal-negotiation",
+      "kind": "money",
+      "question": "O cliente pede redução de preço na renovação. Como você conduz a conversa?",
+      "checks": "Se você sabe defender o preço pelo valor, e não por concessões.",
+      "strong": "“Primeiro pergunto o que motivou o pedido: orçamento, concorrente ou sensação de pouco retorno. Se for percepção, mostro os resultados do ano em números. Se for orçamento, proponho outro pacote em vez de um simples desconto, ou um contrato mais longo com preço travado. Só dou desconto em troca de algo: prazo, depoimento, expansão. Alinho os limites com meu gestor antes.”",
+      "weak": "“Dou o desconto na hora para não perder o cliente.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "O que indica com mais precisão o risco de o cliente sair três meses antes do fim do contrato?",
+      "options": [
+        "O uso do produto caiu e nosso contato mudou",
+        "Ele nunca reclamou",
+        "Ele assinou os documentos em dia"
+      ],
+      "correct": 0,
+      "explain": "Queda de uso e troca de sponsor são sinais antecipados típicos. A falta de reclamação não prova nada: muitos clientes saem em silêncio."
+    },
+    {
+      "question": "O cliente pede desconto na renovação. Por onde começar?",
+      "options": [
+        "Oferecer 10% de cara para não arriscar",
+        "Entender o motivo do pedido e mostrar os resultados do ano",
+        "Recusar sem explicar"
+      ],
+      "correct": 1,
+      "explain": "Desconto sem entender o motivo desvaloriza o produto e não resolve o problema. Se a questão é percepção de valor, números funcionam melhor que concessão."
+    },
+    {
+      "question": "O que é mais importante no fechamento da reunião trimestral com a liderança do cliente?",
+      "options": [
+        "Uma revisão detalhada de todas as novas funcionalidades",
+        "Os resultados alcançados pelo cliente e três combinados para o próximo trimestre",
+        "Um pedido de depoimento"
+      ],
+      "correct": 1,
+      "explain": "Para a liderança do cliente, importam o resultado para o negócio e próximos passos claros, não a lista de recursos do produto."
+    },
+    {
+      "question": "Você tem 40 clientes. Qual é a forma certa de dividir o tempo?",
+      "options": [
+        "Igualmente entre todos",
+        "Só para quem escreve mais",
+        "Mais tempo para os grandes ou em risco, e contatos padronizados para os demais"
+      ],
+      "correct": 2,
+      "explain": "O tempo é limitado, então a prioridade segue o valor do contrato e o risco. Quem reclama mais alto nem sempre é o mais importante."
+    },
+    {
+      "question": "Para a pergunta “Como você comprova que seu trabalho é eficaz?”, a melhor resposta é",
+      "options": [
+        "Os clientes me adoram",
+        "A retenção na minha carteira é de 92%, a receita cresceu 15% e a implantação caiu de 45 para 28 dias",
+        "Trabalho muito e respondo rápido"
+      ],
+      "correct": 1,
+      "explain": "Resultado em números mostra a contribuição para receita e retenção. Elogios e esforço sem números não demonstram resultado."
+    }
+  ]
+}

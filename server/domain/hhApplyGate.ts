@@ -1,3 +1,4 @@
+import { AUTO_APPLY_PLATFORM_DAY_MAX } from '../../shared/autoApply';
 import { DEFAULT_CANDIDATE_ACTION_LIMITS } from '../../shared/candidateActionPolicy';
 import {
   hhPlacesSingle,
@@ -7,6 +8,7 @@ import {
 } from '../../shared/hhCandidateSession';
 import { hhSectionsAsRead, hhSpoiledCopyIds } from './hhSpoiledCopies';
 import { HH_ATTEMPT_STALE_MS, type HhAttemptRow } from '../candidate/sqliteHhSessionRepository';
+import { AUTO_APPLY_STALE_MS, isAutoAttempt } from './autoApply';
 
 /**
  * B704: можно ли начать отклик через hh.ru от имени кандидата. Предел — тот же, что у
@@ -41,6 +43,8 @@ export interface HhApplyGateInput {
   readonly recent: readonly HhAttemptRow[];
   readonly forVacancy: readonly HhAttemptRow[];
   readonly now: Date;
+  /** B922: автоотклик; его дневной лимит задаёт правило кандидата, здесь — только общий потолок. */
+  readonly automatic?: boolean;
 }
 
 export type HhApplyGateResult =
@@ -48,9 +52,9 @@ export type HhApplyGateResult =
   | { readonly ok: false; readonly refusal: HhApplyRefusal };
 
 function inProgress(attempt: HhAttemptRow, now: Date): boolean {
-  return (
-    attempt.outcome === null && now.getTime() - Date.parse(attempt.startedAt) < HH_ATTEMPT_STALE_MS
-  );
+  // Автоотклик ждёт исхода дольше: пока он может уйти, второй на ту же вакансию не начинается.
+  const stale = isAutoAttempt(attempt.id) ? AUTO_APPLY_STALE_MS : HH_ATTEMPT_STALE_MS;
+  return attempt.outcome === null && now.getTime() - Date.parse(attempt.startedAt) < stale;
 }
 
 /**
@@ -106,7 +110,15 @@ export function hhApplyGate(input: HhApplyGateInput): HhApplyGateResult {
     return { ok: false, refusal: 'hh_already_applied' };
   }
   if (coolingDown(input.recent, input.now)) return { ok: false, refusal: 'hh_cooldown' };
-  const limit = DEFAULT_CANDIDATE_ACTION_LIMITS.maxHhAppliesPerDay;
-  if (input.recent.length >= limit) return { ok: false, refusal: 'hh_daily_limit_reached' };
-  return { ok: true, remainingToday: limit - input.recent.length - 1 };
+  const left = remainingAttempts(input);
+  if (left <= 0) return { ok: false, refusal: 'hh_daily_limit_reached' };
+  return { ok: true, remainingToday: left - 1 };
+}
+
+/** Автоотклики не съедают 15 ручных, но вместе за сутки их не больше общего потолка. */
+function remainingAttempts({ recent, automatic }: HhApplyGateInput): number {
+  const total = AUTO_APPLY_PLATFORM_DAY_MAX.hh - recent.length;
+  if (automatic) return total;
+  const manual = recent.filter((attempt) => !isAutoAttempt(attempt.id)).length;
+  return Math.min(total, DEFAULT_CANDIDATE_ACTION_LIMITS.maxHhAppliesPerDay - manual);
 }

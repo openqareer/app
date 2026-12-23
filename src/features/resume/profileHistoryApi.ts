@@ -1,3 +1,4 @@
+import type { ProfilePackageWrittenLine } from '../../../shared/profilePackage';
 import { apiFetch, malformedResponseError, readData, readDataObject } from '../coach/apiClient';
 
 export type ProfileHistoryActor = 'candidate' | 'consultant' | 'import' | 'skill_check';
@@ -12,6 +13,8 @@ export interface ProfileHistoryItem {
   readonly previousText: string;
   readonly appliedText: string;
   readonly details?: readonly string[];
+  /** Строки внесённого пакета правок (B930). */
+  readonly packageLines?: readonly ProfilePackageWrittenLine[];
   readonly createdAt: string;
   readonly revertedAt: string | null;
   /** Только у статуса, дохода и фото: сервер говорит, можно ли отменить из «Истории». */

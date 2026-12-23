@@ -14,6 +14,8 @@ export const INVARIANT_TESTS = [
   // B845: словари против всех вызовов t().
   'scripts/i18n/catalogs.test.ts',
   'scripts/vite/logicalVarToPhysical.test.ts',
+  // 23.12: читает граф импортов фоновых бандлов и public/og; архив выпуска перерос предел сервера.
+  'scripts/releaseArchiveContents.test.ts',
   // B859: читают весь server/ по типам; пропущенный await у проверки входа.
   // B859: ищет по всему server/ чтения тарифа мимо ворот.
   'server/billing/tariffReadGuard.test.ts',
@@ -49,6 +51,7 @@ export const NOT_INVARIANT = [
   'scripts/seo-prepared-projection.test.ts',
   'src/features/site/vacancyCountSurfaces.test.tsx',
   'server/observability/cpuProfileOnSignal.test.ts',
+  'server/vacancies/collectorBuffer.test.ts',
 ];
 
 const TEST_FILE = /^(src|server|shared|scripts)\/.*\.test\.(ts|tsx|mjs)$/;

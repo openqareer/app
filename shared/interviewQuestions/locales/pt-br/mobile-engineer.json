@@ -1,0 +1,207 @@
+{
+  "slug": "mobile-engineer",
+  "label": "Desenvolvedor Mobile",
+  "questions": [
+    {
+      "id": "architecture",
+      "kind": "professional",
+      "question": "Que arquitetura você usa em apps mobile e por quê?",
+      "checks": "Se você entende para que separar camadas ou aplica o padrão da moda sem motivo.",
+      "strong": "“No Android, MVVM com fluxo de dados unidirecional: o estado da tela fica no ViewModel e a interface em Compose só exibe. A camada de dados é isolada por repositórios, com dependências via Hilt. Escolhi porque a lógica é testada sem aparelho e a rotação da tela não perde estado. Em telas pequenas, não acrescento camadas: abstração demais atrasa o time.”",
+      "weak": "“Uso MVVM porque é o padrão.”",
+      "topic": "arquitetura de apps"
+    },
+    {
+      "id": "lifecycle-state",
+      "kind": "professional",
+      "question": "O que acontece com a tela na rotação, quando o app vai para segundo plano e com falta de memória, e como você preserva o estado?",
+      "checks": "Se você conhece o ciclo de vida da plataforma, principal fonte de bugs difíceis no mobile.",
+      "strong": "“O sistema pode matar o processo em segundo plano, então o estado importante, como texto digitado ou etapa de um fluxo, eu salvo com SavedStateHandle no Android e scene storage no iOS, e os dados do usuário no banco local. Testo manualmente com a opção “não manter atividades” e matando o processo via adb. Vazamentos de contexto eu pego com o LeakCanary.”",
+      "weak": "“O app simplesmente reinicia, é normal.”",
+      "topic": "ciclo de vida e estado"
+    },
+    {
+      "id": "platform-stack",
+      "kind": "professional",
+      "question": "Com qual stack você desenvolve e quais os pontos fortes e fracos de cada abordagem: nativo, Flutter, React Native, Kotlin Multiplatform?",
+      "checks": "Se você escolhe a ferramenta pelo problema, e não por hábito.",
+      "strong": "“Minha experiência principal é Kotlin com Jetpack Compose no Android e Swift com SwiftUI no iOS. Cross-platform dá um código só e um começo rápido, mas recursos do aparelho, como câmera, tarefas em segundo plano e pagamentos, acabam em módulos nativos. Para um produto que usa muito o hardware, vou de nativo; para um cliente padrão com interface comum, Flutter, ou Kotlin Multiplatform com lógica compartilhada e UI nativa.”",
+      "topic": "plataformas e frameworks"
+    },
+    {
+      "id": "offline-sync",
+      "kind": "professional",
+      "question": "Como você projeta o app para funcionar sem rede ou com conexão ruim?",
+      "checks": "Se você pensa nas condições reais de uso: metrô, elevador, roaming.",
+      "strong": "“A fonte da verdade é o banco local: a interface lê só dele, e a rede atualiza o banco. As alterações do usuário vão para uma fila, enviada com WorkManager; em conflito, uso a versão do registro e mostro uma mensagem clara. Faço retry com backoff e a tela avisa com honestidade que os dados podem estar desatualizados. Testo com modo avião e rede limitada.”",
+      "weak": "“Se não tem rede, mostro um erro.”",
+      "topic": "offline e armazenamento local"
+    },
+    {
+      "id": "performance-battery",
+      "kind": "professional",
+      "question": "O app está engasgando ou drenando a bateria. Como você procura a causa?",
+      "checks": "Se você sabe usar profilers em vez de adivinhar.",
+      "strong": "“No Android, Android Studio Profiler e Perfetto; no iOS, Instruments. Para fluidez, procuro frames acima de 16 ms: trabalho pesado na main thread, recomposições desnecessárias no Compose, imagens grandes sem redimensionar. Para bateria, procuro despertares frequentes, GPS ligado o tempo todo e requisições à toa em segundo plano. Num projeto anterior, tirei uma atualização de localização a cada segundo, e o consumo em background caiu várias vezes, segundo nossas métricas.”",
+      "weak": "“Otimizo no feeling.”",
+      "topic": "performance e profiling"
+    },
+    {
+      "id": "release-store",
+      "kind": "professional",
+      "question": "Como funciona sua publicação na App Store e no Google Play e o que você faz se soltar um bug?",
+      "checks": "Release mobile não tem rollback instantâneo: se você entende as consequências.",
+      "strong": "“O release passa pelo CI: build, testes, assinatura, envio ao TestFlight e à faixa de teste interno do Play. Depois vem o rollout gradual em 5, 20, 50 e 100%, acompanhando a taxa de crashes no Crashlytics. Funcionalidades críticas ficam atrás de feature flag remota, para desligar sem nova versão. Se o erro for sério, pauso o rollout e preparo a correção; no iOS, peço revisão acelerada.”",
+      "weak": "“Publico na mão e, se der algo, corrige na próxima versão.”",
+      "topic": "releases e publicação nas lojas"
+    },
+    {
+      "id": "testing",
+      "kind": "professional",
+      "question": "Que testes você escreve para um app mobile?",
+      "checks": "Se você conhece a pirâmide de testes e a diferença entre testar com e sem aparelho.",
+      "strong": "“A lógica de ViewModels e repositórios eu testo com testes unitários, sem emulador, em segundos. Nas telas principais, Compose UI Test e XCUITest para 8 a 10 fluxos-chave, como login e pagamento. Screenshot tests pegam mudanças acidentais na interface. Emulador no CI é lento, então no PR rodo só os módulos afetados e a suíte completa roda à noite.”",
+      "topic": "testes automatizados"
+    },
+    {
+      "id": "networking",
+      "kind": "professional",
+      "question": "Como você organiza a camada de rede: requisições, autenticação, renovação de token, erros?",
+      "checks": "Se você não vai criar um loop infinito de renovação de token ou perder dados numa falha.",
+      "strong": "“Retrofit ou URLSession, uma camada única com interceptor que adiciona o token. Se chega um 401, renovo o token com uma única requisição compartilhada, as outras esperam e são repetidas, e se falhar de novo, mando para o login. Os erros viram tipos próprios: sem rede, timeout, erro do servidor, erro de validação. Os tokens ficam no Keychain e no Keystore, não nas preferências do app.”",
+      "weak": "“Requisição em cada tela e erro com try-catch.”",
+      "topic": "rede e APIs"
+    },
+    {
+      "id": "ui-adaptive",
+      "kind": "professional",
+      "question": "Como você faz uma interface funcionar bem em telas e configurações de sistema diferentes?",
+      "checks": "Se você testa além do seu próprio celular.",
+      "strong": "“Não amarro tamanhos a aparelhos específicos. Uso layouts adaptativos, fontes em sp com suporte a fonte grande do sistema e tema escuro desde o começo. Testo em tela estreita, dobrável e com fonte grande, porque é aí que os textos cortam. Para acessibilidade, adiciono descrições aos elementos e verifico com TalkBack e VoiceOver.”",
+      "topic": "interface e diretrizes das plataformas"
+    },
+    {
+      "id": "permissions-security",
+      "kind": "professional",
+      "question": "Como você lida com permissões, dados pessoais e segurança no aparelho?",
+      "checks": "As consequências: rejeição na loja, vazamento de dados, perda de confiança.",
+      "strong": "“Peço a permissão na hora em que é necessária, explicando o porquê, e trato a recusa. Segredos vão para o Keychain e o Keystore, e não escrevo dados sensíveis em log. Na rede, só HTTPS e certificate pinning nas requisições de pagamento. Sigo as regras das lojas sobre declaração de coleta de dados e a LGPD, e checo regras novas antes do release, não depois da rejeição.”",
+      "weak": "“Peço todas as permissões na primeira abertura para não ter que voltar nisso.”",
+      "topic": "segurança e dados"
+    },
+    {
+      "id": "tough-bug",
+      "kind": "experience",
+      "question": "Conte sobre o bug mais difícil que você resolveu num app mobile",
+      "checks": "Método de depuração: reprodução, logs, crashes em aparelhos que você não tem.",
+      "strong": "“O app travava para 0,4% dos usuários de Android 12 num modelo específico, e nos meus aparelhos não reproduzia. Pelo Crashlytics, achei o ponto em comum: interrupção de tarefa em segundo plano com economia de bateria ligada. Reproduzi numa device farm na nuvem e encontrei uma condição de corrida no reinício do serviço. Corrigi e acrescentei teste e monitoramento. Os crashes caíram bastante.”",
+      "weak": "“Tivemos vários crashes, fomos consertando.”"
+    },
+    {
+      "id": "metrics",
+      "kind": "experience",
+      "question": "Por quais métricas você avalia a qualidade do app e o que já melhorou?",
+      "checks": "Se você olha o produto pelos olhos do usuário e pelos dados.",
+      "strong": "“A principal é a taxa de sessões sem crash: a meta era 99,7% e partimos de 98,9%. A segunda é o tempo de cold start, e a terceira, a nota e o texto das avaliações. Identifiquei que três pontos causavam 40% dos crashes, resolvi em duas semanas e a nota na loja subiu de 4,1 para 4,5 no trimestre.”"
+    },
+    {
+      "id": "product-collab",
+      "kind": "experience",
+      "question": "Conte como você trabalha com design, QA e back-end quando o prazo está apertado",
+      "checks": "Se você sabe negociar e avisar os riscos com antecedência.",
+      "strong": "“Se a especificação da API muda tarde, registro no chat do time e mostro o que se desloca. Faço mocks no app com base no contrato enquanto o servidor não está pronto, para não ficar parado. Acordo simplificações com o design antes de implementar. No último release, tiramos uma animação de transição, mantivemos o prazo e ela voltou na sprint seguinte.”",
+      "weak": "“Faço o que mandam e, se não der tempo, viro a noite.”"
+    },
+    {
+      "id": "sdk-update",
+      "kind": "professional",
+      "question": "Como você mantém o app diante de novas versões de iOS e Android e da atualização de dependências?",
+      "checks": "Se você faz manutenção de forma contínua ou reage quando tudo já quebrou.",
+      "strong": "“Instalo as betas em aparelhos de teste assim que saem e procuro incompatibilidades antes do lançamento. Subo o target API level exigido pelo Google Play com antecedência. Atualizo dependências uma vez por mês em PRs pequenos, o que facilita achar o que quebrou. A versão mínima suportada eu decido pelos dados de analytics: se 2% do público gera 15% da complexidade, proponho subir o piso.”",
+      "topic": "versões e manutenção"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Por que você quer mudar de emprego?",
+      "checks": "O que move você: desafios, crescimento ou fuga.",
+      "strong": "“O app chegou a um crescimento estável e hoje o trabalho é basicamente correção e suporte. Quero conduzir um produto do zero ou com uma revisão séria de arquitetura, e vocês estão reconstruindo o cliente em Compose e levando a lógica comum para Kotlin Multiplatform. Para mim, é importante participar das decisões, não só da implementação.”"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Quais frentes você quer dominar no próximo ano?",
+      "checks": "Se você está crescendo na direção de que a empresa precisa.",
+      "strong": "“Quero me aprofundar em lógica compartilhada com Kotlin Multiplatform e em Swift, para trabalhar com segurança nas duas plataformas. E também em performance de inicialização: hoje o app abre em 2,8 segundos e quero entender como chegar a 1,5. No produto de vocês, essas duas frentes estão no plano.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Qual é a sua pretensão salarial?",
+      "checks": "Se você conhece o mercado e consegue explicar o número.",
+      "strong": "Faixa de mercado para o seu nível, sustentada por resultado: “considero as faixas publicadas para o meu nível, e minha contribuição foi subir a nota do app e reduzir os crashes.” Em propostas do exterior, confirme moeda e formato de contratação.",
+      "weak": "“Não sei, façam uma proposta.”"
+    },
+    {
+      "id": "background-work",
+      "kind": "professional",
+      "question": "Como você implementa tarefas em segundo plano e push notifications diante das restrições dos sistemas?",
+      "checks": "Se você sabe que as plataformas limitam severamente o que roda em background.",
+      "strong": "“No Android, tarefas longas vão para o WorkManager, e push imediato passa pelo Firebase Cloud Messaging com alta prioridade só onde é urgente de verdade. No iOS, o background é muito restrito: push silencioso não garante execução, então não construo lógica crítica em cima dele. Peço permissão de notificação depois de mostrar valor, não na primeira abertura. Meço entrega e abertura no analytics.”",
+      "weak": "“Subo um serviço e ele fica rodando para sempre.”",
+      "topic": "push e tarefas em segundo plano"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "O que fazer com um estado importante da tela se o sistema pode matar o processo em segundo plano?",
+      "options": [
+        "Nada: o usuário digita de novo",
+        "Salvar nos mecanismos de restauração de estado e no banco local",
+        "Impedir que o app vá para segundo plano"
+      ],
+      "correct": 1,
+      "explain": "O sistema encerra processos em background sem aviso. Com o estado salvo, o usuário volta de onde parou."
+    },
+    {
+      "question": "O que é mais seguro para guardar um token no aparelho?",
+      "options": [
+        "Preferências do app em texto puro",
+        "Keychain no iOS e Keystore no Android",
+        "Um arquivo de texto na área do app"
+      ],
+      "correct": 1,
+      "explain": "Os cofres do sistema criptografam os dados e protegem contra a leitura por outros apps."
+    },
+    {
+      "question": "Você publicou uma versão com bug. Qual é a melhor atitude?",
+      "options": [
+        "Pausar o rollout gradual, desligar a funcionalidade pela flag e publicar a correção",
+        "Esperar os usuários atualizarem",
+        "Tirar o app da loja"
+      ],
+      "correct": 0,
+      "explain": "Release mobile não se desfaz na hora, por isso rollout gradual e flags remotas. Eles limitam o dano."
+    },
+    {
+      "question": "“Conte sobre um bug difícil.” Qual resposta é a mais forte?",
+      "options": [
+        "Tivemos vários crashes, fomos consertando",
+        "Achei o ponto em comum dos crashes no Crashlytics, reproduzi no modelo do aparelho, corrigi e acrescentei teste e monitoramento",
+        "Só reiniciava o app até passar"
+      ],
+      "correct": 1,
+      "explain": "Mostra método e proteção contra a repetição. Frases genéricas não provam experiência."
+    },
+    {
+      "question": "“Qual é a sua pretensão salarial?”",
+      "options": [
+        "Uma faixa de mercado para o meu nível, apoiada no resultado do projeto",
+        "O quanto vocês acharem justo",
+        "O que paga a empresa mais cara da cidade"
+      ],
+      "correct": 0,
+      "explain": "Uma faixa apoiada no mercado e na contribuição mostra que você sabe o seu valor. Extremos geram dúvida."
+    }
+  ]
+}

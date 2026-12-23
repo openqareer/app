@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { calculateAnnualIncomeTax, calculateAnnualPayroll, calculateDisposableIncome } from './index';
+import {
+  calculateAnnualIncomeTax,
+  calculateAnnualPayroll,
+  calculateDisposableIncome,
+} from './index';
 
 describe('country tax calculators', () => {
   it.each([
@@ -56,7 +60,11 @@ describe('country tax calculators', () => {
   it('does not calculate disposable income without a sourced rent and insurance amount', () => {
     const payroll = calculateAnnualPayroll('DE', 60_000);
     const unavailable = calculateDisposableIncome(payroll, null, null);
-    expect(unavailable).toMatchObject({ status: 'unavailable', amount: null, missing: ['rent', 'insurance'] });
+    expect(unavailable).toMatchObject({
+      status: 'unavailable',
+      amount: null,
+      missing: ['rent', 'insurance'],
+    });
 
     const source = {
       title: 'Официальные данные города',

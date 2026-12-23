@@ -35,12 +35,22 @@ function redirectsToList(url: string, location: string): boolean {
     const from = new URL(url);
     const to = new URL(location, from);
     if (to.host !== from.host) return false;
+    if (keepsPostingId(from, to)) return false;
     const target = to.pathname.replace(/\/+$/u, '');
     const origin = from.pathname.replace(/\/+$/u, '');
     return target === '' || (target.length < origin.length && origin.startsWith(`${target}/`));
   } catch {
     return false;
   }
+}
+
+/** B891: тот же id вакансии остался в адресе или в параметре — это всё та же страница. */
+function keepsPostingId(from: URL, to: URL): boolean {
+  const id = postingId(from)?.toLowerCase();
+  if (!id) return false;
+  return [...to.searchParams.values(), ...to.pathname.split('/')].some(
+    (part) => part.toLowerCase() === id,
+  );
 }
 
 export type LinkProbe = (url: string) => Promise<LinkProbeOutcome>;
@@ -298,6 +308,8 @@ const HEAD_NEEDS_PAGE = new Set([...HEAD_NOT_SUPPORTED, 404, 410]);
 export interface HttpLinkProbeOptions {
   readonly fetchImpl?: typeof fetch;
   readonly timeoutMs?: number;
+  /** B891: сразу страница, без HEAD: закрывать карточку можно только по ответу на GET. */
+  readonly getOnly?: boolean;
 }
 
 // These hosts are ATS surfaces where HTTP 200 commonly serves an HTML job page.
@@ -382,7 +394,7 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
   return async (url: string): Promise<LinkProbeOutcome> => {
     try {
       let refused: Response | undefined;
-      if (!ATS_PAGE_HOST.test(new URL(url).hostname)) {
+      if (!options.getOnly && !ATS_PAGE_HOST.test(new URL(url).hostname)) {
         const head = await ask(url, 'HEAD');
         if (!HEAD_NEEDS_PAGE.has(head.status)) return outcomeOf(head);
         if (!HEAD_NOT_SUPPORTED.has(head.status)) refused = head;

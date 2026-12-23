@@ -4,6 +4,9 @@ import {
   letterNoteFacts,
   letterNotesToTranslate,
   letterProfileText,
+  foreignSites,
+  hasLetterContacts,
+  letterSites,
   MAX_LETTER_PROFILE_CHARS,
 } from './letterProfile';
 import type { VacancyPitchInputFact } from './vacancyPitchService';
@@ -318,5 +321,68 @@ describe('letterProfileText: весь мастер-профиль для пис�
 
   it('пустой черновик без фактов даёт пустой профиль: спрашивать модель не о чем', () => {
     expect(letterProfileText({ draft: EMPTY_RESUME_DRAFT, facts: [] })).toBe('');
+  });
+});
+
+describe('B922: адреса сайтов в письме', () => {
+  it.each([
+    ['Подробности на Example.com.', 'example.com'],
+    ['cv.evil-site.io/a?b=1, посмотрите', 'cv.evil-site.io/a?b=1'],
+    ['https://github.com/ivan/', 'github.com/ivan'],
+    ['сайт.рф', 'сайт.рф'],
+    ['münchen.de', 'münchen.de'],
+    ['пример.онлайн', 'пример.онлайн'],
+    ['例え.テスト', '例え.テスト'],
+    ['xn--e1afmkfd.xn--p1ai', 'xn--e1afmkfd.xn--p1ai'],
+    ['зайдите на 203.0.113.7/x', '203.0.113.7/x'],
+    ['ｅｖｉｌ．ｃｏｍ', 'evil.com'],
+    ['evil。com', 'evil.com'],
+    ['evil\u200b.c\u00adom', 'evil.com'],
+    ['подробнее...evil.com', 'evil.com'],
+    ['evil.com…', 'evil.com'],
+    ['evil.com-…', 'evil.com'],
+    ['हिन्दी.कॉम', 'हिन्दी.कॉम'],
+    ['почта hr@203.0.113.7', '203.0.113.7'],
+    ['Node.js:evil.com', 'evil.com'],
+    ['Node.js\\evil.com', 'evil.com'],
+    ['ASP.NET/Node.js/evil.com/x.js', 'evil.com/x.js'],
+  ])('«%s» — адрес %s', (text, site) => {
+    expect(letterSites(text)).toEqual([site]);
+  });
+
+  it.each([
+    'hr@evil.com',
+    'hr＠evil.com',
+    'hr@evil。com',
+    'h\u200br@evil.com',
+    '＠attacker',
+    '＋７ ９９９ １２３-４５-６７',
+    '+7 999 123\u201145\u201367',
+    '+7 999 123\u221245\u221267',
+    't\u2060.me/attacker',
+    'ftp://203.0.113.7',
+    'tg://resolve?domain=attacker',
+  ])('контакт виден при любой записи: %s', (contact) => {
+    expect(hasLetterContacts(`Напишите: ${contact}`)).toBe(true);
+  });
+
+  it('обычное письмо контактом не считается', () => {
+    expect(hasLetterContacts('Здравствуйте… Вёл команду из 12 человек, рост выручки — 1,5 раза. Node.js, №1 в отрасли.')).toBe(false);
+  });
+
+  it('технологии, сокращения и числа адресами не считает', () => {
+    expect(letterSites('Node.js/TypeScript, React.js/Node.js, ASP.NET/C#, .NET, CI/CD, т.е. рост 1.5 раза, Ph.D., 10.2021, к.т.н.')).toEqual([]);
+  });
+
+  it('чужим считается адрес, которого кандидат не называл, и другой путь на знакомом сайте', () => {
+    const known = 'Код: https://github.com/ivan\nmoy-produkt.com';
+    expect(foreignSites('github.com/ivan, moy-produkt.com и github.com', known)).toEqual([]);
+    expect(foreignSites('github.com/attacker и moy-produkt.com/?to=x', known)).toEqual([
+      'github.com/attacker',
+      'moy-produkt.com/?to=x',
+    ]);
+    expect(foreignSites('github.com:443/attacker', known)).toEqual(['github.com:443/attacker']);
+    expect(foreignSites('github.com\\attacker', known)).toEqual(['github.com/attacker']);
+    expect(foreignSites('Код на github.com: смотрите. Мой сайт —moy-produkt.com', known)).toEqual([]);
   });
 });

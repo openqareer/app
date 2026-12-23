@@ -95,6 +95,7 @@ export async function createApp(
       | 'searchConsentRepo'
       | 'skillQuizModel'
       | 'experienceFactRewriter'
+      | 'profilePackageComposer'
     >
   > = {},
 ) {

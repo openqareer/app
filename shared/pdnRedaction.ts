@@ -27,8 +27,11 @@ const word = (source: string) => new RegExp(`${NOT_LETTER_BEFORE}(?:${source})(?
 const labelled = (label: string, value: string) =>
   new RegExp(`${NOT_LETTER_BEFORE}(?:${label})(?![\\p{L}])${value}`, 'iu');
 
-const ADDRESS_LABEL =
-  'адрес\\s+(?:(?:постоянной|временной)\\s+)?(?:регистрации|прописки|по\\s+прописке|по\\s+паспорту)|место\\s+(?:регистрации|рождения)|прописка|зарегистрирован\\p{L}{0,3}|прописан\\p{L}{0,3}|registration\\s+address|place\\s+of\\s+birth';
+const ADDRESS_NOUNS =
+  'адрес\\s+(?:(?:постоянной|временной)\\s+)?(?:регистрации|прописки|по\\s+прописке|по\\s+паспорту)|место\\s+(?:регистрации|рождения)|прописка|registration\\s+address|place\\s+of\\s+birth';
+/** «Прописан», «зарегистрирована» бывают обычными словами. */
+const ADDRESS_PARTICIPLES = 'зарегистрирован\\p{L}{0,3}|прописан\\p{L}{0,3}';
+const ADDRESS_LABEL = `${ADDRESS_NOUNS}|${ADDRESS_PARTICIPLES}`;
 
 const ADDRESS_SIGN =
   /(?<![\p{L}])(?:ул\.?|улица|г\.|гор\.|город|д\.|дом|кв\.?|обл\.?|область|р-н|пос\.|проспект|пр-т|пер\.)(?![\p{L}])|(?<!\d)\d{6}(?!\d)/iu;
@@ -40,6 +43,14 @@ const PASSPORT_NUMBER =
 
 const LINE_RULES: ReadonlyArray<readonly [PdnKind, RegExp]> = [
   ['passport', labelled(PASSPORT_LABEL, `[^\\n]{0,60}?(?<!\\d)${PASSPORT_NUMBER}`)],
+  // Запятая и подчёркивание между серией и номером: только сразу после подписи.
+  [
+    'passport',
+    labelled(
+      PASSPORT_LABEL,
+      '(?:[ :]{1,2}(?:рф|данные|сери[яи]|гражданина рф)){0,3}[\\s:№-]{0,8}\\d{2} ?\\d{2} ?[,_] ?(?:(?:номер|№) ?)?\\d{6}(?!\\d)',
+    ),
+  ],
   [
     'passport',
     labelled(
@@ -108,12 +119,22 @@ const BARE_LABELS: ReadonlyArray<readonly [PdnKind, RegExp]> = [
   ['address', new RegExp(`^(?:${ADDRESS_LABEL})(?: по адресу)? ?:?$`, 'iu')],
 ];
 
+/** Подпись в конце строки, после другого текста: номер или адрес ждёт в начале следующей. */
+const TRAILING_LABEL = new RegExp(
+  `${NOT_LETTER_BEFORE}(?:(?:(?:${PASSPORT_LABEL})(?:[ :,.-]{1,3}(?:рф|данные|сери[яи](?: и номер)?|номер|гражданина[^:,]{0,40}))*|серия и номер(?: паспорта)?|серия паспорта|серия ?:|passport (?:no\\.?|number)|снилс|snils|инн|бик|кпп|огрн(?:ип)?|р ?/ ?с|номер (?:сч[её]та|карты)) ?[:№-]? ?|(?:${ADDRESS_NOUNS})(?: по адресу)? ?[:-]? ?|(?:${ADDRESS_PARTICIPLES})(?: по адресу)? ?[:-] ?)$`,
+  'iu',
+);
+/** Значением следующей строки считается только то, что стоит в её начале. */
+const NUMBER_START = /^(?:(?:серия|номер|№|no\.?|number|сч[её]т)[ :№.-]{0,3}){0,2}\d/iu;
+const ADDRESS_START =
+  /^\d{6}(?!\d)|^(?:ул\.?|улица|г\.|гор\.|город|обл\.?|область|пос\.|проспект|пр-т|пер\.)(?![\p{L}])|^\p{L}[\p{L} .-]{1,40}(?:, ?\p{L}[\p{L} .-]{1,60}){1,6},? ?(?:(?:д\.?|дом) ?)?\d{1,4}\p{L}?(?=$|,| кв)/iu;
+
 const SECTION_LINE =
   /^(?:опыт|навыки|ключевые навыки|образование|о себе|обо мне|контакты|языки|достижения|experience|skills|education|summary)(?![\p{L}])/iu;
 
 /** Внутри паспортного блока строки без собственных примет тоже паспортные. */
 const PASSPORT_BLOCK_LINE =
-  /^(?:(?!(?:19|20)\d\d ?- ?(?:19|20)\d\d)[\d №./-]{4,}|(?:серия|номер|выдан|кем выдан|дата (?:выдачи|рождения)|код подразделения)(?![\p{L}]).{0,200})$/iu;
+  /^(?:(?!(?:19|20)\d\d ?- ?(?:19|20)\d\d)[\d №./-]{4,}|\d{2} ?\d{2} ?[,_] ?\d{6}|(?:серия|номер|выдан|кем выдан|дата (?:выдачи|рождения)|код подразделения)(?![\p{L}]).{0,200})$/iu;
 
 const PASSPORT_WORD = word('паспортные данные|паспорт');
 
@@ -201,6 +222,8 @@ interface ScanState {
   readonly counts: PdnCounts;
   /** Подпись или блок, значения которых ещё идут. */
   readonly pending?: Pending;
+  /** Прошлая непустая строка: в её конце может стоять подпись. */
+  readonly previous?: string;
 }
 
 function counted(counts: PdnCounts, kinds: readonly PdnKind[]): PdnCounts {
@@ -215,23 +238,35 @@ function continued(kind: PdnKind): Pending | undefined {
   return kind === 'passport' || kind === 'address' ? { kind, bare: false } : undefined;
 }
 
+/** Что называет строка вместе с подписью из конца прошлой. */
+function labelledKinds(previous: string, line: string): PdnKind[] {
+  // Разметка документа (`**`, `|`, скобки, маркер пункта) подпись и номер не разделяет.
+  const tail = previous.slice(-80).replace(/[*_|()#\s]+/gu, ' ').trim();
+  if (!TRAILING_LABEL.test(tail)) return [];
+  const value = line.replace(/^[-–—•*_|>\s]+/u, '');
+  // «Серия и номер» сама паспорт не называет.
+  const label = /серия и номер/iu.test(tail) ? `паспорт ${tail}` : tail;
+  // Двоеточие, как если бы подпись и значение стояли в одной строке формы.
+  return kindsOf(`${label.replace(/[ :—-]+$/u, '')}: ${value}`).filter((kind) =>
+    (kind === 'address' ? ADDRESS_START : NUMBER_START).test(value),
+  );
+}
+
+/** Строка с личными данными не остаётся, а паспорт и адрес открывают блок. */
+function dropped(state: ScanState, kinds: readonly PdnKind[], line: string): ScanState {
+  const block = kinds.includes('passport') || PASSPORT_WORD.test(line) ? 'passport' : kinds[0]!;
+  return { ...state, counts: counted(state.counts, kinds), pending: continued(block) };
+}
+
 // `kept` принадлежит одному вызову `redactPdn`: копирование на каждой строке было бы квадратичным.
-function scanChunk(state: ScanState, raw: string): ScanState {
-  const line = probeOf(raw);
-  // Пустая строка между подписью и значением подпись не отменяет.
-  if (!line) {
-    state.kept.push(raw);
-    return state;
-  }
+function judge(state: ScanState, raw: string, line: string): ScanState {
   const bare = bareLabelOf(line);
   if (bare) {
     return { ...state, counts: counted(state.counts, [bare]), pending: { kind: bare, bare: true } };
   }
-  const kinds = kindsOf(line);
-  if (kinds.length > 0) {
-    const block = kinds.includes('passport') || PASSPORT_WORD.test(line) ? 'passport' : kinds[0]!;
-    return { ...state, counts: counted(state.counts, kinds), pending: continued(block) };
-  }
+  const own = kindsOf(line);
+  const kinds = own.length > 0 ? own : labelledKinds(state.previous ?? '', line);
+  if (kinds.length > 0) return dropped(state, kinds, line);
   const { pending } = state;
   if (pending && isValueLine(pending.kind, line, pending.bare)) {
     return {
@@ -244,6 +279,16 @@ function scanChunk(state: ScanState, raw: string): ScanState {
   return { kept: state.kept, counts: state.counts };
 }
 
+function scanChunk(state: ScanState, raw: string): ScanState {
+  const line = probeOf(raw);
+  // Пустая строка между подписью и значением подпись не отменяет.
+  if (!line) {
+    state.kept.push(raw);
+    return state;
+  }
+  return { ...judge(state, raw, line), previous: line };
+}
+
 function scanLine(state: ScanState, rawLine: string): ScanState {
   if (rawLine.length <= CHUNK) return scanChunk(state, rawLine);
   const inner = chunksOf(rawLine).reduce<ScanState>(scanChunk, { ...state, kept: [] });
@@ -254,6 +299,19 @@ function scanLine(state: ScanState, rawLine: string): ScanState {
 export function redactPdn(text: string): PdnRedaction {
   const result = text.split('\n').reduce<ScanState>(scanLine, { kept: [], counts: {} });
   return { text: result.kept.join('\n'), counts: result.counts };
+}
+
+/**
+ * Пункты списка читаются подряд, как строки одного текста: подпись в одном пункте снимает номер
+ * в следующем. Число и порядок пунктов сохраняются, вычищенный пункт становится пустым.
+ */
+export function redactPdnList(items: readonly string[]): string[] {
+  let carried: Pick<ScanState, 'pending' | 'previous'> = {};
+  return items.map((item) => {
+    const state = item.split('\n').reduce<ScanState>(scanLine, { kept: [], counts: {}, ...carried });
+    carried = { pending: state.pending, previous: state.previous };
+    return state.kept.join('\n');
+  });
 }
 
 export function pdnTotal(counts: PdnCounts): number {

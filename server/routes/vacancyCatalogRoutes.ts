@@ -71,6 +71,7 @@ import { parseFormatFilter, parseSalaryFilter, type WorkFormat } from '../../sha
 import type { RouteDeps } from './deps';
 import { createYandexIndexing, type YandexIndexing } from '../seo/yandexIndexing';
 import { withDeps } from './helpers';
+import { signedOutLimit } from './rateLimitPolicy';
 import { loadRuFirstCatalogPage } from '../vacancies/catalogRuFirst';
 import { loadMixedCatalogPage, type TextProbe } from '../vacancies/catalogEmployerMix';
 import { createPageTextProbe } from '../vacancies/catalogTextProbe';
@@ -167,6 +168,7 @@ interface FacetFilter {
   readonly format?: WorkFormat;
   readonly salary?: number;
   readonly company?: string;
+  readonly title?: string;
 }
 
 /** The store query fields of a facet filter. */
@@ -175,11 +177,12 @@ function facetQuery(facets: FacetFilter) {
     ...(facets.format ? { format: facets.format } : {}),
     ...(facets.salary !== undefined ? { salaryFrom: facets.salary } : {}),
     ...(facets.company ? { company: facets.company } : {}),
+    ...(facets.title ? { title: facets.title } : {}),
   };
 }
 
-/** `?company=`: название работодателя, обрезанное по краям; длиннее 120 знаков не принимаем. */
-function parseCompanyFilter(raw: unknown): string | undefined {
+/** `?company=` и `?title=`: название без лишних пробелов; длиннее 120 знаков не принимаем. */
+export function parseTextFilter(raw: unknown): string | undefined {
   const value = typeof raw === 'string' ? raw.trim().replace(/\s+/g, ' ') : '';
   return value && value.length <= 120 ? value : undefined;
 }
@@ -187,19 +190,25 @@ function parseCompanyFilter(raw: unknown): string | undefined {
 function facetFilterOf(request: FastifyRequest): FacetFilter {
   const format = parseFormatFilter(queryValue(request, 'format'));
   const salary = parseSalaryFilter(queryValue(request, 'salary'));
-  const company = parseCompanyFilter(queryValue(request, 'company'));
+  const company = parseTextFilter(queryValue(request, 'company'));
+  const title = parseTextFilter(queryValue(request, 'title'));
   return {
     ...(format ? { format } : {}),
     ...(salary !== undefined ? { salary } : {}),
     ...(company ? { company } : {}),
+    ...(title ? { title } : {}),
   };
 }
+
+/** Без входа: новое название читает базу до 0,6 с, человеку двадцати в минуту хватает. */
+export const TITLE_SEARCH_MAX = 20;
+const TITLE_SEARCH_LIMIT = { max: TITLE_SEARCH_MAX, timeWindow: '1 minute' };
+const asksTitle = (request: FastifyRequest): boolean => queryValue(request, 'title') !== undefined;
 
 /** Сколько свежих вакансий из других разделов показывает пустой список. */
 const FRESH_WHEN_EMPTY = 10;
 
-const isFiltered = (facets: FacetFilter): boolean =>
-  facets.format !== undefined || facets.salary !== undefined || facets.company !== undefined;
+const isFiltered = (facets: FacetFilter): boolean => Object.keys(facets).length > 0;
 
 function withCursor(
   path: string,
@@ -210,6 +219,7 @@ function withCursor(
     ...(facets.format ? [`format=${facets.format}`] : []),
     ...(facets.salary !== undefined ? [`salary=${facets.salary}`] : []),
     ...(facets.company ? [`company=${encodeURIComponent(facets.company)}`] : []),
+    ...(facets.title ? [`title=${encodeURIComponent(facets.title)}`] : []),
     ...(cursor ? [`after=${encodeCatalogCursor(cursor)}`] : []),
   ];
   return query.length > 0 ? `${path}?${query.join('&')}` : path;
@@ -239,7 +249,9 @@ function cursorPageView(
   cursor: ReturnType<typeof decodeCatalogCursor>,
   firstPagePath: string,
 ): CatalogPage {
-  return cursor ? { ...page, canonicalPath: firstPagePath, indexable: false } : page;
+  return cursor
+    ? { ...page, canonicalPath: firstPagePath, indexable: false, continuation: true }
+    : page;
 }
 
 function withoutCursor(page: CatalogEntriesPage): CatalogEntriesPage {
@@ -264,7 +276,9 @@ function facetPage(
     ...built,
     indexable: false,
     canonicalPath: firstPage,
-    ...(page.nextCursor ? { nextPath: withCursor(firstPage, page.nextCursor, facets) } : {}),
+    ...(page.nextCursor
+      ? { nextPath: withCursor(firstPage, page.nextCursor, facets), partial: true }
+      : {}),
   };
 }
 
@@ -398,6 +412,7 @@ function listingExtras(
     search: {
       ...(facets.salary !== undefined ? { salary: facets.salary } : {}),
       ...(facets.format ? { format: facets.format } : {}),
+      ...(facets.title ? { title: facets.title } : {}),
     },
     ...(fresh ? { fresh: buildCatalogPageFromEntries(fresh.items, 1, fresh.total).entries } : {}),
   };
@@ -439,7 +454,7 @@ function handleProjectedListing(
   const requestedPage = cursor ? (listing.page ?? 1) : 1;
   const built = projectedPage(projected, requestedPage, summary, facets);
   const narrowed = isFiltered(facets);
-  const page = narrowed ? built : cursorPageView(built, cursor, summary.path);
+  const page = cursorPageView(built, cursor, summary.path);
   // A facet page counts its own list; the listing itself is the unfiltered total.
   const total = narrowed ? summary.count : projected.total;
   const html = renderCatalogDocument(
@@ -664,7 +679,7 @@ async function handleVacancy(deps: RouteDeps, request: FastifyRequest, reply: Fa
 
 const SIMILAR_LIMIT = 6;
 
-function archiveEntry(card: CatalogArchiveCard): CatalogEntry {
+export function archiveEntry(card: CatalogArchiveCard): CatalogEntry {
   return {
     key: card.entryKey,
     path: card.path,
@@ -683,7 +698,7 @@ function archiveEntry(card: CatalogArchiveCard): CatalogEntry {
 }
 
 /** Open cards of the same role and place; the place alone when the role has none. */
-function similarOpen(
+export function similarOpen(
   deps: RouteDeps,
   card: CatalogArchiveCard,
 ): { readonly items: readonly CatalogEntry[]; readonly sameRole: boolean } {
@@ -702,7 +717,10 @@ function similarOpen(
     : { items: others(page()), sameRole: false };
 }
 
-function publishedListingPath(deps: RouteDeps, card: CatalogArchiveCard): string | undefined {
+export function publishedListingPath(
+  deps: RouteDeps,
+  card: CatalogArchiveCard,
+): string | undefined {
   if (!card.placeSlug) return undefined;
   const found = (deps.multiSourceEngine.getPublicCatalogListings() ?? []).find(
     (listing) => listing.place === card.placeSlug && (listing.role ?? undefined) === card.roleSlug,
@@ -819,14 +837,16 @@ export function registerVacancyCatalogRoutes(app: FastifyInstance, deps: RouteDe
   app.get(`${CATALOG_ROOT}/home-counts.json`, withDeps(deps, handleHomeCounts));
   app.get(`${CATALOG_ROOT}/search-index.json`, withDeps(deps, handleSearchIndex));
   app.get(`${CATALOG_ROOT}/match-bundle.json`, withDeps(deps, handleMatchBundle));
-  app.get(CATALOG_ROOT, withDeps(deps, handleCatalog));
-  app.get(`${CATALOG_ROOT}/page/:page`, withDeps(deps, handleCatalog));
+  // B918: поиск по названию читает базу мимо кеша.
+  const onRequest = signedOutLimit(app, TITLE_SEARCH_LIMIT, asksTitle);
+  app.get(CATALOG_ROOT, { onRequest }, withDeps(deps, handleCatalog));
+  app.get(`${CATALOG_ROOT}/page/:page`, { onRequest }, withDeps(deps, handleCatalog));
   app.get(`${CATALOG_ROOT}/job/:slug`, withDeps(deps, handleVacancy));
   // Списки по месту и роли, со своей постраничной навигацией (срез 2b).
-  app.get(`${CATALOG_ROOT}/:place`, withDeps(deps, handleListing));
-  app.get(`${CATALOG_ROOT}/:place/page/:page`, withDeps(deps, handleListing));
-  app.get(`${CATALOG_ROOT}/:place/:role`, withDeps(deps, handleListing));
-  app.get(`${CATALOG_ROOT}/:place/:role/page/:page`, withDeps(deps, handleListing));
+  app.get(`${CATALOG_ROOT}/:place`, { onRequest }, withDeps(deps, handleListing));
+  app.get(`${CATALOG_ROOT}/:place/page/:page`, { onRequest }, withDeps(deps, handleListing));
+  app.get(`${CATALOG_ROOT}/:place/:role`, { onRequest }, withDeps(deps, handleListing));
+  app.get(`${CATALOG_ROOT}/:place/:role/page/:page`, { onRequest }, withDeps(deps, handleListing));
   // Карта сайта живая, поэтому маршрут перекрывает файл сборки. Сама карта —
   // индекс дочерних файлов, подготовленных процессом обслуживания.
   app.get('/sitemap.xml', withDeps(deps, handleSitemapIndex));

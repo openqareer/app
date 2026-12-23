@@ -1,4 +1,5 @@
 import React from 'react';
+import { isSourcePage } from './pageHref';
 import { List } from '@phosphor-icons/react';
 import { BrandMark } from '../brand/BrandMark';
 import {
@@ -10,7 +11,6 @@ import {
   headerActionLabels,
   MENU_ID,
   menuLabel,
-  pageSiteCode,
   PLAN_BAR,
   planBarLabel,
   PUBLIC_FOOTER_COLUMNS,
@@ -86,7 +86,7 @@ function HeaderLink({
   readonly onWarm?: () => void;
   readonly children: React.ReactNode;
 }) {
-  if (pageSiteCode() !== 'ru') {
+  if (!isSourcePage()) {
     return (
       <a href={chromeHref(to) ?? to} className={className}>
         {children}
@@ -102,7 +102,7 @@ function HeaderLink({
 
 function BrandLink({ onNavigate }: Pick<PublicChromeProps, 'onNavigate'>) {
   const mark = <BrandMark variant="lockup" size={26} />;
-  if (pageSiteCode() !== 'ru') {
+  if (!isSourcePage()) {
     const home = chromeHomeHref();
     const toTop = (event: React.MouseEvent<HTMLAnchorElement>) => {
       if (shouldHandleInApp(event) && scrollHomeIfThere(home)) event.preventDefault();
@@ -239,7 +239,7 @@ export function PublicHeader({ onNavigate, current }: PublicChromeProps) {
             <NavLinks where="nav" onNavigate={onNavigate} current={current} />
           </nav>
           <div className="ps-top-actions">
-            <SiteLanguageSwitcher where="bar" />
+            <SiteLanguageSwitcher />
             <HeaderActions onNavigate={onNavigate} />
             <button
               ref={button}
@@ -265,7 +265,6 @@ export function PublicHeader({ onNavigate, current }: PublicChromeProps) {
           {/* Drawn when opened: server-rendered pages copy the nav in with
             oq-chrome-4.js, and /salaries keeps to a 20 KB budget. */}
           {open ? <NavLinks where="menu" onNavigate={onNavigate} current={current} /> : null}
-          {open ? <SiteLanguageSwitcher where="menu" /> : null}
           <MenuLogin onNavigate={onNavigate} />
         </nav>
       </header>

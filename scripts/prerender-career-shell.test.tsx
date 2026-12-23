@@ -16,8 +16,8 @@ import {
   pageModuleHints,
   pageStylesheets,
   prerenderShells,
-  sitemapUrls,
 } from './prerender-career-shell';
+import { sitemapUrls } from './sitemapUrls';
 
 const authManifest = {
   'index.html': {
@@ -53,6 +53,7 @@ const authManifest = {
     css: ['assets/landing-from-build.css'],
   },
   'src/features/site/landingBlocks.css': { file: 'assets/landingBlocks-from-build.css' },
+  'src/features/site/siteLanguage.css': { file: 'assets/siteLanguage-from-build.css' },
   'auth-key': {
     name: 'auth',
     file: 'assets/auth-from-build.js',
@@ -109,6 +110,19 @@ describe('production career shell prerender', () => {
     // B535: pool numbers are server tokens, replaced on every request.
     expect(html).toContain('%%OQ_ACTIVE%%');
     expect(html).toContain('Как это работает');
+    // B874: страницы на других языках — те же компоненты с тем же приложением.
+    for (const [file, part] of [
+      ['en/tariffs.html', 'class="pg-tc'],
+      ['de/faq.html', '%%OQ_COUNT_REST%%'],
+      ['es/support.html', 'class="ps-channels"'],
+      ['fr/about.html', 'class="ab"'],
+    ] as const) {
+      const page = readFileSync(join(directory, file), 'utf8');
+      expect(page, file).toContain('data-bootstrap-shell="true">');
+      expect(page, file).toContain(part);
+      // JSON-LD на языке есть только у вопросов: он собран на языке страницы.
+      expect(page.includes('application/ld+json'), file).toBe(file === 'de/faq.html');
+    }
     expect(readFileSync(join(directory, 'faq.html'), 'utf8')).toContain(
       'Какую работу выбрать и как её найти',
     );
@@ -379,7 +393,7 @@ describe('production career shell prerender', () => {
 
     const template = readFileSync(join(directory, 'salary-market.html'), 'utf8');
     expect(template).toMatch(/<a href="\/en" lang="en">English<\/a>/u);
-    expect(template).toContain('<script src="/assets/oq-lang-2.js" defer></script>');
+    expect(template).toContain('<script src="/assets/oq-lang-3.js" defer></script>');
   });
 
   it('points the language menu of a translated article at its Russian pair', async () => {

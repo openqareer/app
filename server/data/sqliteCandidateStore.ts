@@ -574,9 +574,9 @@ export class SqliteCandidateStore implements CandidateStore {
   ): StoredResumeDraft {
     this.requireCandidate(candidateId);
     return this.transaction(() => {
-      const saved = this.resumeRepository.save(candidateId, draft, evidenceSnapshot);
+      this.profileChangeLog.detachedFacts.sync(candidateId, this.resumeRepository.get(candidateId)?.draft, draft);
       this.candidateMediaRepository.pruneUnreferenced(candidateId, referencedMediaIds(draft));
-      return saved;
+      return this.resumeRepository.save(candidateId, draft, evidenceSnapshot);
     });
   }
 
@@ -804,7 +804,7 @@ export class SqliteCandidateStore implements CandidateStore {
   declare answerEmployerName: MemoryMethods['answerEmployerName']; declare reviewMemories: MemoryMethods['reviewMemories'];
   declare applyExperienceFactRewrite: MemoryMethods['applyExperienceFactRewrite'];
   declare revertExperienceFactRewrite: MemoryMethods['revertExperienceFactRewrite'];
-  declare saveFactRewriteProposal: MemoryMethods['saveFactRewriteProposal'];
+  declare saveFactRewriteProposal: MemoryMethods['saveFactRewriteProposal']; declare profilePackages: MemoryMethods['profilePackages'];
 
   deleteCandidate(candidateId: string): boolean {
     const result = this.transaction(() => {

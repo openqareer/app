@@ -1,10 +1,24 @@
 /**
- * B926: зарплата ленты главной в валюте посетителя по курсу ЦБ. Пересчитанная сумма помечена «≈»,
- * как в кабинете; без курса или с непонятной подписью остаётся сумма работодателя.
+ * B926: зарплата ленты главной в валюте языка страницы по курсу ЦБ. Пересчитанная сумма помечена
+ * «≈», как в кабинете; без курса или с непонятной подписью остаётся сумма работодателя.
  */
 import type { AppMoneyCurrency } from './b640AppPreferences';
 import { convertAmount, currencyCode, type CurrencyRates } from './currencyRates';
 import { CONVERTED_MARK, readSalaryLabel } from './landingStats';
+import type { SiteLanguageCode } from './siteLanguages';
+
+/** Реал есть только у ленты главной: список валют кабинета не расширяется. */
+export type FeedCurrency = AppMoneyCurrency | 'BRL';
+
+/** Решение владельца 23.12: валюту ленты задаёт язык страницы, не страна и настройки посетителя. */
+export const FEED_CURRENCY: Readonly<Record<SiteLanguageCode, FeedCurrency>> = {
+  ru: 'RUB',
+  en: 'USD',
+  de: 'EUR',
+  es: 'EUR',
+  fr: 'EUR',
+  'pt-br': 'BRL',
+};
 
 const SIGN_CODE: Readonly<Record<string, string>> = {
   '₽': 'RUB',
@@ -13,14 +27,16 @@ const SIGN_CODE: Readonly<Record<string, string>> = {
   '£': 'GBP',
   '₸': 'KZT',
   '₴': 'UAH',
+  R$: 'BRL',
   Br: 'BYN',
 };
 
-const TARGET_SIGN: Readonly<Record<AppMoneyCurrency, string>> = {
+const TARGET_SIGN: Readonly<Record<FeedCurrency, string>> = {
   RUB: '₽',
   USD: '$',
   EUR: '€',
   AED: 'AED',
+  BRL: 'R$',
 };
 
 export interface ShownSalary {
@@ -40,7 +56,7 @@ function rounded(value: number): number {
 /** Сумма для показа; null, когда подпись не разобрана. */
 export function convertSalary(
   label: string,
-  target: AppMoneyCurrency,
+  target: FeedCurrency,
   rates: CurrencyRates | undefined,
 ): ShownSalary | null {
   const parts = readSalaryLabel(label);
@@ -63,10 +79,24 @@ export function convertSalary(
   return { bound, values: [...new Set(values)], currency: target, period, converted: true };
 }
 
-/** Подпись ленты в валюте посетителя, в том же виде, что и подпись каталога. */
+/** Сумма уже в этой валюте или пересчитывается в неё по имеющемуся курсу. */
+export function isShownIn(
+  label: string,
+  target: FeedCurrency,
+  rates: CurrencyRates | undefined,
+): boolean {
+  return convertSalary(label, target, rates)?.currency === target;
+}
+
+/** В подписи разобраны и сумма, и валюта. */
+export function namesCurrency(label: string): boolean {
+  return convertSalary(label, 'USD', undefined) !== null;
+}
+
+/** Подпись ленты в нужной валюте, в том же виде, что и подпись каталога. */
 export function convertSalaryLabel(
   label: string,
-  target: AppMoneyCurrency,
+  target: FeedCurrency,
   rates: CurrencyRates | undefined,
 ): string {
   const salary = convertSalary(label, target, rates);

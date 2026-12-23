@@ -32,6 +32,7 @@ import {
   newImportMemoryIdPrefix,
   planResumeImport,
 } from '../domain/resumeImport';
+import { withStoredPeriods } from '../domain/keptPeriods';
 import { clearResumeRefinement, resumeRefinementOf, startResumeRefinement } from './resumeImportRefinement';
 import { regionAfterImport } from './regionAfterImport';
 import { handleImportStructuredResume } from './structuredResumeImportRoute';
@@ -42,13 +43,14 @@ import { withStoredFactRewrites } from '../domain/experienceFactRewrite';
 import { registerCandidateConsultantHistoryRoutes } from './candidateConsultantHistoryRoutes';
 import { registerFactCorrectionRoutes } from './factCorrectionRoutes';
 import { registerConsultantB640Routes } from './consultantB640Routes';
+import { registerProfilePackageRoutes } from './profilePackageRoutes';
 import { registerCandidateMediaRoutes } from './candidateMediaRoutes';
 import { registerCandidateDocumentRoutes } from './candidateDocumentRoutes';
 import { registerCandidateResumeVersionRoutes } from './candidateResumeVersionRoutes';
 import { rebuildCampaignRoles } from '../vacancies/rebuildCampaignRoles';
 import { resumeStructurerForRequest } from './resumeLlmAccess';
 import { partialReadRefusal } from './partialResumeRead';
-import { readForImport, readResume } from './resumeImportReading';
+import { readForImport, readResume, withFormText } from './resumeImportReading';
 import { parseResumeContent } from '../../src/features/workspace/resumeParser';
 import { containsPdn, redactPdn } from '../../shared/pdnRedaction';
 import { looksLikeResume, NOT_A_RESUME_MESSAGE } from '../../shared/resumeLikeness';
@@ -458,7 +460,9 @@ function importRefusal(
 ) {
   const pdn = containsPdn(body.text);
   // Чек площадки присылает клиент: с паспортом или реквизитами он проверку не снимает.
-  const foreign = (!body.sourceReceipt || pdn) && !looksLikeResume(body.text);
+  // Поля конструктора — наша форма, чужим файлом они не бывают. С паспортом или реквизитами — общая проверка.
+  const fromForm = body.source === 'builder' && Boolean(body.builder) && !pdn;
+  const foreign = !fromForm && (!body.sourceReceipt || pdn) && !looksLikeResume(body.text);
   if (foreign && (factCount > 0 || pdn)) {
     return { code: 'resume_not_recognized', message: NOT_A_RESUME_MESSAGE };
   }
@@ -485,7 +489,8 @@ async function importResumeIntoDossier(
   if (early) return { data: early.data, meta: { requestId: request.id, ...early.meta } };
   const partial = partialReadRefusal(candidateStore, candidate.id, body.partialRead);
   if (partial) return sendError(reply, request, 422, partial.code, partial.message, false);
-  const { read, refineWith, lateAnswer } = await readForImport(deps, body, request.log);
+  const { read: fresh, refineWith, lateAnswer } = await readForImport(deps, body, request.log);
+  const read = keepingPeriods(candidateStore, candidate.id, body, fresh);
   const plan = planResumeImport(read.resume, { idPrefix: newImportMemoryIdPrefix(randomUUID()) });
   const refusal = importRefusal(body, plan.evidence.length, read.resume);
   if (refusal) return sendError(reply, request, 422, refusal.code, refusal.message, false);
@@ -510,6 +515,18 @@ async function importResumeIntoDossier(
     },
     meta: { requestId: request.id },
   };
+}
+
+/** B868: чтение площадки без дат не стирает периоды тех же мест в профиле. */
+function keepingPeriods(
+  candidateStore: CandidateStore,
+  candidateId: string,
+  body: z.infer<typeof resumeImportSchema>,
+  read: Awaited<ReturnType<typeof readForImport>>['read'],
+) {
+  if (!body.sourceReceipt) return read;
+  const saved = candidateStore.getSnapshot(candidateId).resume?.draft.experience;
+  return { ...read, resume: withStoredPeriods(read.resume, saved) };
 }
 
 /**
@@ -661,7 +678,7 @@ const handleImportResume: Handler = async (deps, request, reply) => {
     deps.config,
   );
   if (!candidate) return undefined;
-  const body = resumeImportSchema.parse(request.body);
+  const body = withFormText(resumeImportSchema.parse(request.body));
   if (body.structuredFallback) {
     request.log.warn({ reason: body.structuredFallback }, 'linkedin_structured_fallback');
   }
@@ -863,6 +880,7 @@ export async function registerCandidateRoutes(
   await registerCandidateLifecycle(app, deps);
   await registerCandidateConsultantHistoryRoutes(app, deps);
   registerConsultantB640Routes(app, deps);
+  registerProfilePackageRoutes(app, deps);
   registerFactCorrectionRoutes(app, deps);
   await registerCandidateExperienceFactRoutes(app, deps);
   await registerExperienceFactRewriteRoutes(app, deps);

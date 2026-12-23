@@ -9,16 +9,17 @@ import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { formatStatedCompensation } from '../../../vacancies/vacancyCompensation';
 import { moneyView, type MoneyCurrency } from '../format';
 import type { Expectation } from './moneyScale';
+import { fallbackCurrency } from '../../account/fallbackCurrency';
 
 const TARGETS: readonly MoneyCurrency[] = ['RUB', 'USD', 'EUR', 'AED', 'ORIG'];
 
-/** B593: валюта, в которой показываем суммы: выбор в «Приложении», затем валюта условий, иначе рубли. */
+/** B593: валюта, в которой показываем суммы: выбор в «Приложении», затем валюта условий, иначе по языку интерфейса. */
 export function targetMoneyCurrency(
   preferred: string | null,
   conditions: string | undefined,
 ): MoneyCurrency {
   const code = (preferred ?? conditions)?.toUpperCase();
-  return TARGETS.find((value) => value === code) ?? 'RUB';
+  return TARGETS.find((value) => value === code) ?? fallbackCurrency();
 }
 
 export interface MoneyLines {

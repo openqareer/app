@@ -8,11 +8,12 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { AdminConsole } from '../src/features/admin/AdminConsole';
 import { ResumeBuilderPage } from '../src/features/site/resumeBuilder/ResumeBuilderPage';
+import { sitemapUrls } from './sitemapUrls';
 import {
-  RESUME_BUILDER_DESCRIPTION,
+  resumeBuilderDescription,
   RESUME_BUILDER_PATH,
   RESUME_BUILDER_PUBLISHED_AT,
-  RESUME_BUILDER_TITLE,
+  resumeBuilderTitle,
 } from '../src/features/site/resumeBuilder/resumeBuilderContent';
 import {
   RELOCATION_DESCRIPTION,
@@ -20,39 +21,41 @@ import {
   RelocationPage,
 } from '../src/features/site/RelocationPage';
 import {
-  CALC_DESCRIPTION,
-  CALC_TITLE,
+  calcDescription,
+  calcTitle,
   SalaryCalculatorPage,
 } from '../src/features/site/SalaryCalculatorPage';
 import { localizedArticleSitemapPaths } from '../shared/guides/localizedRoutes';
 import { writeLocalizedPages } from './prerender-localized';
 import { applyLocalizedOgImages } from './prerender-og-images';
 import { writeAuthShells } from './prerender-auth-shells';
+import { russianDocumentFile, writeLocalizedTools } from './prerender-localized-tools';
 import { LoginPage, SignupPage } from '../src/features/site/AuthPages';
 import { LandingPage } from '../src/features/site/LandingPage';
 import { PublicHeader, PublicFooter } from '../src/features/site/PublicSiteChrome';
 import {
   NOT_FOUND_TITLE,
   NotFoundPage,
-  SUPPORT_DESCRIPTION,
-  SUPPORT_TITLE,
+  supportDescription,
+  supportTitle,
   SupportPage,
 } from '../src/features/site/PublicHelpPages';
-import { FAQ_DESCRIPTION, FAQ_TITLE, FaqPage } from '../src/features/site/FaqPage';
+import { faqDescription, faqTitle, FaqPage } from '../src/features/site/FaqPage';
 import { AboutPage, AuthorPage } from '../src/features/site/AboutPages';
 import {
-  ABOUT_DESCRIPTION,
-  ABOUT_TITLE,
+  aboutDescription,
+  aboutTitle,
   AUTHOR_DESCRIPTION,
   AUTHOR_TITLE,
 } from '../src/features/site/aboutContent';
 import { ABOUT_PATH, AUTHOR_PAGE_PATH } from '../shared/author';
 import { TariffsPage } from '../src/features/site/TariffsPage';
-import { TARIFFS_DESCRIPTION, TARIFFS_TITLE } from '../src/features/site/tariffsPageContent';
+import { tariffsDescription, tariffsTitle } from '../src/features/site/tariffsPageContent';
 import { deferEntryScript, landingTokenStats } from '../shared/landingStats';
 import { LegalDocumentPage, legalDocumentTitle } from '../src/features/legal/LegalDocumentPage';
 import { buildLlmsFullTxt, buildLlmsTxt } from '../shared/aeoSurface';
-import { CATALOG_STYLE, CATALOG_STYLESHEET_PATH } from '../server/vacancies/vacancyCatalogDocument';
+import { writeCatalogStylesheets } from './prerender-catalog-styles';
+import { joinPageAssets } from './prerender-page-assets';
 import { MATCH_BUNDLE_FILE, matchBundleFromManifest } from '../server/vacancies/catalogMatchBundle';
 import { publicPages } from '../shared/publicPages';
 import {
@@ -65,6 +68,7 @@ import {
   SitePathContext,
 } from '../src/features/site/siteLanguageContext';
 import { applyLanguageHead } from '../shared/siteLanguageHead';
+import { linkSwitcherStyles } from './prerender-switcher-styles';
 import { publicPathViolation } from '../shared/seoSlugPolicy';
 import { interviewSitemapUrls } from '../server/seo/interviewSitemapUrls';
 import {
@@ -89,10 +93,7 @@ export function legalDocumentFileName(slug: LegalDocSlug): string {
   return `legal-${slug}.html`;
 }
 
-/**
- * A legal page is indexed on its own terms: its own title, description and
- * canonical have to be in the served HTML, not applied after hydration.
- */
+/** A legal page carries its own title, description and canonical in the served HTML. */
 function legalHead(html: string, slug: LegalDocSlug, description: string): string {
   return pageHead(html, {
     path: legalPath(slug),
@@ -103,20 +104,20 @@ function legalHead(html: string, slug: LegalDocSlug, description: string): strin
 
 /** B535: /faq and /support carry their own title, description, canonical and og. */
 export const HELP_PAGES = [
-  { path: '/faq', file: 'faq.html', title: FAQ_TITLE, description: FAQ_DESCRIPTION },
+  { path: '/faq', file: 'faq.html', title: faqTitle(), description: faqDescription() },
   {
     path: '/tariffs',
     file: 'tariffs.html',
-    title: TARIFFS_TITLE,
-    description: TARIFFS_DESCRIPTION,
+    title: tariffsTitle(),
+    description: tariffsDescription(),
   },
   {
     path: '/support',
     file: 'support.html',
-    title: SUPPORT_TITLE,
-    description: SUPPORT_DESCRIPTION,
+    title: supportTitle(),
+    description: supportDescription(),
   },
-  { path: ABOUT_PATH, file: 'about.html', title: ABOUT_TITLE, description: ABOUT_DESCRIPTION },
+  { path: ABOUT_PATH, file: 'about.html', title: aboutTitle(), description: aboutDescription() },
   {
     path: AUTHOR_PAGE_PATH,
     file: 'author.html',
@@ -202,11 +203,6 @@ export function buildSitemap(): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
 }
 
-/** Адреса из готовой карты сайта — вход для сторожа политики адресов. */
-export function sitemapUrls(sitemap: string): readonly string[] {
-  return Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/gu), (match) => match[1] as string);
-}
-
 /**
  * B209 — правило владельца «только естественный английский URL, транслит
  * запрещён» держит сборка. Нарушение роняет её здесь, а не всплывает через
@@ -219,7 +215,7 @@ export function assertSitemapUrlPolicy(urls: readonly string[]): void {
   }
 }
 
-const EMPTY_ROOT = '<div id="root"></div>';
+export const EMPTY_ROOT = '<div id="root"></div>';
 
 /** Served with status 404 for addresses no surface owns (B535). */
 export const NOT_FOUND_DOCUMENT = 'not-found.html';
@@ -230,7 +226,7 @@ export const NOT_FOUND_DOCUMENT = 'not-found.html';
  * маршруте это 10–17 с, и владелец 2026-09-20 не мог нажать «Войти»). `inert`
  * остаётся только у консоли, где до гидратации нечего нажимать.
  */
-function bootstrapRoot(markup: string, options: { inert?: boolean } = {}): string {
+export function bootstrapRoot(markup: string, options: { inert?: boolean } = {}): string {
   const inert = options.inert ? ' inert' : '';
   return (
     `<div id="root" aria-busy="true">` +
@@ -296,8 +292,9 @@ function toolStructuredData(options: {
  * B567: the builder renders its sample resume and copy before the bundle loads.
  * 28_500: the shared footer gained the «О проекте» link (+~60 bytes on every page).
  * 29_000: B888, the shared header gained «Как это работает», «Скачать», «Блог» and two arrows (+~500 bytes).
+ * 31_000: B918, the language split preloads more shared chunks; the menu still has links to gain.
  */
-const RESUME_BUILDER_DOCUMENT_BUDGET = 29_000;
+const RESUME_BUILDER_DOCUMENT_BUDGET = 31_000;
 
 async function writeResumeBuilderPage(
   html: string,
@@ -307,7 +304,7 @@ async function writeResumeBuilderPage(
   const structured = toolStructuredData({
     path: RESUME_BUILDER_PATH,
     name: 'Конструктор резюме онлайн с образцом и проверкой на ATS',
-    description: RESUME_BUILDER_DESCRIPTION,
+    description: resumeBuilderDescription(),
     applicationCategory: 'BusinessApplication',
   });
   const document = compactCountryFitDocument(
@@ -315,8 +312,8 @@ async function writeResumeBuilderPage(
       withPageStyles(
         pageHead(html, {
           path: RESUME_BUILDER_PATH,
-          title: RESUME_BUILDER_TITLE,
-          description: RESUME_BUILDER_DESCRIPTION,
+          title: resumeBuilderTitle(),
+          description: resumeBuilderDescription(),
           shareDescription:
             'Составьте резюме онлайн по образцу, с подсказками и проверкой на ATS. PDF и DOCX.',
         }),
@@ -381,8 +378,8 @@ async function writeSalaryCalculatorPage(
     withPageStyles(
       pageHead(html, {
         path: '/tools/salary-calculator',
-        title: CALC_TITLE,
-        description: CALC_DESCRIPTION,
+        title: calcTitle(),
+        description: calcDescription(),
       }),
       styles,
     ),
@@ -490,7 +487,7 @@ async function writeSalaryTemplate(html: string, distDirectory: string): Promise
       .replace(
         '</body>',
         '<script src="/assets/oq-chrome-4.js" defer></script>' +
-          '<script src="/assets/oq-lang-2.js" defer></script></body>',
+          '<script src="/assets/oq-lang-3.js" defer></script></body>',
       )
       .replace(
         EMPTY_ROOT,
@@ -662,11 +659,11 @@ export function landingBlocksStylesheet(manifest: Manifest | undefined): string 
 }
 
 /** A page chunk's stylesheet plus the preloads of its modules (B574). */
-function pageAssets(manifest: Manifest | undefined, name: string): string {
-  return pageStylesheets(manifest, name) + pageModuleHints(manifest, [name]);
+export function pageAssets(manifest: Manifest | undefined, name: string): string {
+  return joinPageAssets(pageStylesheets(manifest, name), pageModuleHints(manifest, [name]));
 }
 
-function withPageStyles(html: string, styles: string): string {
+export function withPageStyles(html: string, styles: string): string {
   return styles ? html.replace('</head>', `${styles}</head>`) : html;
 }
 
@@ -776,7 +773,7 @@ const OG_BY_FILE: Readonly<Record<string, OgImageName>> = {
 };
 
 /** Пререндер страницы, которая знает свой адрес: по нему переключатель находит пару. */
-function renderAt(path: string, element: React.ReactElement): string {
+export function renderAt(path: string, element: React.ReactElement): string {
   return renderToStaticMarkup(
     <SitePathContext.Provider value={path}>{element}</SitePathContext.Provider>,
   );
@@ -793,11 +790,6 @@ async function applyRussianAlternates(indexPath: string, distDirectory: string):
     const withAlternates = applyLanguageHead(html, { path, code: SOURCE_SITE_LANGUAGE });
     if (withAlternates !== html) await writeFile(target, withAlternates);
   }
-}
-
-function russianDocumentFile(path: string): string {
-  if (path === '/') return 'index.html';
-  return `${path.slice(1).replace('/', '-')}.html`;
 }
 
 /** SEO-03/04: font preload and the page's own share image, applied to the written documents. */
@@ -895,10 +887,13 @@ export async function prerenderShells(
   await writeServerTemplates(html, indexPath, distDirectory);
   await writeLocalizedPages(html, distDirectory, {
     docStyles: pageAssets(manifest, 'publicDocsRoute'),
+    homeStyles: landingBlocksStylesheet(manifest) + pageModuleHints(manifest, LANDING_CHUNKS),
     articleStyles: `<link rel="stylesheet" href="${await writeServerPageStyles(distDirectory)}">`,
   });
+  await writeLocalizedTools(html, distDirectory, manifest);
   await writeAuthPages(html, distDirectory, manifest ? authResourceHints(manifest) : '');
   await applyLocalizedOgImages(distDirectory);
+  if (manifest) await linkSwitcherStyles(distDirectory, manifest);
 
   // Карту сайта отдаёт сервер из живого пула (B209, срез 2), поэтому файла в
   // сборке больше нет. Постоянные адреса всё равно проверяются здесь: сборка
@@ -908,17 +903,7 @@ export async function prerenderShells(
   // поэтому расхождение с ним невозможно (B209).
   await writeFile(`${distDirectory}/llms.txt`, buildLlmsTxt());
   await writeFile(`${distDirectory}/llms-full.txt`, buildLlmsFullTxt());
-  await writeCatalogStylesheet(distDirectory);
-}
-
-/**
- * Стиль публичного каталога — настоящий файл, а не инлайн: боевая политика
- * `style-src 'self'` инлайновый стиль не применит (B209). Бандла у каталога нет,
- * поэтому шрифт Onest объявлен в самом файле (B569).
- */
-async function writeCatalogStylesheet(distDirectory: string): Promise<void> {
-  const faces = onestFontFaceCss(await onestFiles(distDirectory));
-  await writeFile(`${distDirectory}${CATALOG_STYLESHEET_PATH}`, `${faces}${CATALOG_STYLE}`);
+  await writeCatalogStylesheets(distDirectory, onestFontFaceCss(await onestFiles(distDirectory)));
 }
 
 const directPath = process.argv[1];

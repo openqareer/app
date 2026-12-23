@@ -1,3 +1,4 @@
+import { withEditorText } from './editorJsonText';
 import { silenceCaseTwin } from './caseTwinBoards';
 import { LaneSeats } from './laneSeats';
 import { closesOldList, OldListTwins, splitOldList } from './oldListTwins';
@@ -324,6 +325,20 @@ function isVacancyFresh(publishedAt: string, nowMs: number = Date.now()): boolea
   return isWithin(parseMs(publishedAt), freshnessWindow(nowMs));
 }
 
+/** Что из улова вообще принимается, с названием площадки и читаемым текстом. */
+function keptReading(
+  source: VacancySourceConfig,
+  fetched: readonly UnifiedVacancy[],
+  readingPartial: boolean,
+): UnifiedVacancy[] {
+  return fetched
+    .filter((v) => keptOnIntake(v, source.id, readingPartial))
+    .map(withEditorText)
+    .map((v) =>
+      v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v,
+    );
+}
+
 /** Замер B642: сколько записей улова отсёк срок публикации. */
 function logStaleIntake(
   source: VacancySourceConfig,
@@ -400,6 +415,8 @@ function addChannelTime(total: TickChannelTime, record: SyncRecord): TickChannel
     pauseMs: total.pauseMs + time.pauseMs,
     queueMs: total.queueMs + time.queueMs,
     writeMs: total.writeMs + time.writeMs,
+    writeBusyMs: total.writeBusyMs + time.writeBusyMs,
+    handoffMs: total.handoffMs + time.handoffMs,
     otherMs: total.otherMs + time.otherMs,
     stalledMs: total.stalledMs + time.stalledMs,
   };
@@ -1219,6 +1236,7 @@ export class MultiSourceVacancyEngine {
       !query.role &&
       !query.format &&
       !query.company &&
+      !query.title &&
       query.salaryFrom === undefined &&
       known === undefined
     ) {
@@ -1635,7 +1653,7 @@ export class MultiSourceVacancyEngine {
         markExpired: (ids, atIso) => pool.markExpired(ids, atIso),
         sourcesWithPriority: (sinceMs) => pool.sourcesWithDetailTextPriority?.(sinceMs) ?? [],
         prioritySettled: pool.settleDetailTextPriority?.bind(pool),
-        textArrived: (id) => pool.unhideCatalogText?.(id),
+        textArrived: (id) => pool.textArrived?.(id),
         textAbsent: pool.markTextAbsent?.bind(pool),
         ...(this.textFetchThread && pool.sourcesNeedingText
           ? { sourcesNeedingText: () => pool.sourcesNeedingText!() }
@@ -2431,7 +2449,8 @@ export class MultiSourceVacancyEngine {
   ): Promise<{ kept: number; replaceRefused?: ReplaceRefusal }> {
     // Название площадки едет вместе с записью: на экране кандидат читает
     // источник, а не тип адаптера (PRB-017).
-    const { listed, freshFetched, refusedClosed } = this.intakeOf(source, fetched, readingPartial);
+    const kept = await this.relistedReading(source, fetched, readingPartial);
+    const { listed, freshFetched, refusedClosed } = this.intakeOf(kept);
     const known = this.pool.countListed?.(listed.map(({ id }) => id));
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
     const replaceRefused = await this.replaceRefusal(source.id, listed, readingPartial);
@@ -2468,11 +2487,9 @@ export class MultiSourceVacancyEngine {
       if (dropObservedBefore) this.requiresFullRecluster = true;
       if (changedExistingMembership) this.requiresFullRecluster = true;
     }
-    const slice = await this.sourceSlice(source.id);
-
     // The clock of the run, so the next due check measures the same instant
     // the scheduler used rather than drifting against wall time.
-    this.settleReading(source, slice, nowMs, !partial);
+    this.settleReading(source, await this.sourceSlice(source.id), nowMs, !partial);
     if (known) {
       const { open: confirmed, buried, returned } = known;
       const added = Math.max(0, freshFetched.length - confirmed - buried - returned);
@@ -2565,22 +2582,65 @@ export class MultiSourceVacancyEngine {
    * `freshFetched` — что пишется. B878: вычищенная снятая не возвращается; на
    * полном диске новые не пишутся, но закрытия у источника идут как обычно.
    */
-  private intakeOf(
-    source: VacancySourceConfig,
-    fetched: readonly UnifiedVacancy[],
-    readingPartial: boolean,
-  ): { listed: UnifiedVacancy[]; freshFetched: UnifiedVacancy[]; refusedClosed: number } {
-    const kept = fetched
-      .filter((v) => keptOnIntake(v, source.id, readingPartial))
-      .map((v) =>
-        v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v,
-      );
+  private intakeOf(kept: UnifiedVacancy[]): {
+    listed: UnifiedVacancy[];
+    freshFetched: UnifiedVacancy[];
+    refusedClosed: number;
+  } {
     const refused = this.pool.refusedIntake?.(kept);
     const listed = refused?.closed.size ? kept.filter((v) => !refused.closed.has(v.id)) : kept;
     const freshFetched = refused?.noRoom.size
       ? listed.filter((v) => !refused.noRoom.has(v.id))
       : listed;
     return { listed, freshFetched, refusedClosed: refused?.closed.size ?? 0 };
+  }
+
+  /** B891: улов площадки; показанное официальной лентой открывается до отказа вычищенным. */
+  private async relistedReading(
+    source: VacancySourceConfig,
+    fetched: readonly UnifiedVacancy[],
+    readingPartial: boolean,
+  ): Promise<UnifiedVacancy[]> {
+    const kept = keptReading(source, fetched, readingPartial);
+    await this.relistOpened(source.id, kept);
+    return kept;
+  }
+
+  /** B891: снятую, которую лента показывает, возвращаем, когда открывается её страница. */
+  private async relistOpened(sourceId: string, kept: readonly UnifiedVacancy[]): Promise<void> {
+    const probe = this.linkProbe;
+    if (!probe || this.signal?.aborted) return;
+    const candidates = this.pool.relistCandidates?.(kept) ?? [];
+    if (candidates.length === 0) return;
+    // Остановка обслуживания не ждёт остальных ссылок; не спрошенные не считаются закрытыми.
+    const skipped = new Set<string>();
+    const { openVacancyIds, goneVacancyIds } = await probeVacancyLinks(
+      candidates,
+      async (url) => {
+        if (!this.signal?.aborted) return probe(url);
+        skipped.add(url);
+        return { error: 'остановка обслуживания' };
+      },
+      { sample: candidates.length },
+    );
+    const open = new Set(openVacancyIds);
+    const closedIds = candidates
+      .filter((vacancy) => !open.has(vacancy.id) && !skipped.has(vacancy.url.trim()))
+      .map((vacancy) => vacancy.id);
+    this.pool.settleRelisting?.({
+      open: openVacancyIds,
+      closed: closedIds,
+      gone: goneVacancyIds,
+    });
+    console.info(
+      JSON.stringify({
+        event: 'feed-relist',
+        sourceId,
+        returned: openVacancyIds.length,
+        notOpened: closedIds.length,
+        saidNo: goneVacancyIds.length,
+      }),
+    );
   }
 
   /** B761: срез площадки считается в потоке чтения, если хранилище это умеет. */
@@ -2620,9 +2680,12 @@ export class MultiSourceVacancyEngine {
     // записи всего среза, и остановка посреди записи (выкат) оставляла уже
     // записанные строки без кластера навсегда.
     const clustered = new Set<string>();
-    const clusterChunk = async (chunk: readonly UnifiedVacancy[]) => {
+    const clusterChunk = async (
+      chunk: readonly UnifiedVacancy[],
+      unchanged: readonly UnifiedVacancy[] = [],
+    ) => {
       await this.clusterInBatches(store, chunk);
-      for (const vacancy of chunk) clustered.add(vacancy.id);
+      for (const vacancy of [...chunk, ...unchanged]) clustered.add(vacancy.id);
       // Записанная порция сведена; остальное чтение повторит следующий старт (B759). Дописывается
       // только обход hh: его курсор уже сдвинут. Остальные частичные чтения не укладывали
       // остановку в 60 с (прод 30.11).
@@ -2658,6 +2721,12 @@ export class MultiSourceVacancyEngine {
     return gone.length;
   }
 
+  /** B891: снятую запись площадка может показать снова — карточку по ней сведение не открывает. */
+  private notRetired(batch: readonly UnifiedVacancy[]): readonly UnifiedVacancy[] {
+    const retired = this.pool.expiredAmong?.(batch.map((vacancy) => vacancy.id));
+    return retired?.size ? batch.filter((vacancy) => !retired.has(vacancy.id)) : batch;
+  }
+
   /** Партиями `batchSize`, с уступкой циклу событий между партиями (B230). */
   private async clusterInBatches(
     store: KeyedClusterStore,
@@ -2667,7 +2736,7 @@ export class MultiSourceVacancyEngine {
       this.reclusterMode.mode === 'keyed' ? this.reclusterMode.batchSize : DEFAULT_KEYED_BATCH_SIZE;
     for (let offset = 0; offset < vacancies.length; offset += batchSize) {
       if (offset > 0) await new Promise<void>((resolve) => setImmediate(resolve));
-      clusterBatchByKeys(store, vacancies.slice(offset, offset + batchSize));
+      clusterBatchByKeys(store, this.notRetired(vacancies.slice(offset, offset + batchSize)));
     }
     return vacancies.length;
   }

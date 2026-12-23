@@ -34,6 +34,7 @@ import { CabinetB640Bootstrap } from './features/b640/CabinetB640Bootstrap';
 import { legalSlugFromPath } from '../shared/legalRegistry';
 import { localizeAuthTarget, type AuthLanguage } from '../shared/authLanguagePath';
 import { splitAppPath } from '../shared/siteLanguages';
+import { siteHref } from './features/site/siteHref';
 import { getLoadedAuthPages, loadAuthPages } from './features/site/authPagesLoader';
 import {
   desktopSessionFailureRequiresSignOut,
@@ -74,11 +75,19 @@ const CabinetB640 = lazy(async () => {
 });
 // B760: устройство, где новый кабинет уже открывался, грузит его код рядом с /auth/me,
 // а не после ответа сессии. Сбой загрузки здесь молчит: lazy выше повторит и покажет ошибку.
-// B874: в приложении без входа кабинет заранее не грузим: его тексты вычислились бы
-// на языке прошлого аккаунта раньше, чем выбран язык системы.
-if (readRememberedCabinetB640() && (!isTauriEnvironment() || getStoredSessionToken())) {
+// B874: вместе с кодом встаёт словарь аккаунта, а на публичной странице язык задаёт только
+// адрес. Поэтому в браузере вне кабинета предзагрузка идёт, когда и аккаунт, и адрес русские.
+// В приложении без входа заранее не грузим: тексты кабинета вычислились бы на языке прошлого
+// аккаунта раньше, чем выбран язык системы.
+const canPreloadCabinet = (pathname: string): boolean => {
+  if (isTauriEnvironment()) return Boolean(getStoredSessionToken());
+  return (
+    isAppPath(pathname) ||
+    (rememberedLanguage() === 'ru' && splitAppPath(pathname).code === 'ru')
+  );
+};
+if (readRememberedCabinetB640() && canPreloadCabinet(window.location.pathname))
   void loadCabinetB640().catch(() => undefined);
-}
 const landingPage = preloadablePage(loadLandingPage);
 const LandingPage = landingPage.Page;
 const AuthSiteFrame = lazy(() =>
@@ -283,8 +292,15 @@ export default function App() {
       if (typeof window !== 'undefined') {
         // B535: navigating to the page already open (the session check sends an
         // anonymous visitor to `/`) must not throw the reader back to the top.
-        const here = `${splitAppPath(window.location.pathname).path}${window.location.search}`;
+        const herePath = splitAppPath(window.location.pathname).path;
+        const here = `${herePath}${window.location.search}`;
         if (path === here) return;
+        // B919: адрес с префиксом языка — готовая страница сервера: маршрутизатор знает только
+        // русские адреса и без этого увёл бы после регистрации в кабинет.
+        if (splitAppPath(path).code !== 'ru') {
+          window.location.assign(path);
+          return;
+        }
         if (isDesktop && path === '/') {
           navigateDesktopHome(setCurrentPath);
           return;
@@ -294,14 +310,22 @@ export default function App() {
           window.location.assign(`/${authLanguage}/`);
           return;
         }
-        if (
-          (!isDesktop && needsOwnDictionary(path)) ||
-          requiresAnalyticsDocumentNavigation(here, path, isDesktop)
-        ) {
-          window.location.assign(path);
+        // B919: с инструмента на языке уходим новым документом, чтобы следующая страница не
+        // рисовалась со словарём этого языка на русском адресе.
+        if (authLanguage !== 'ru' && herePath.startsWith('/tools/')) {
+          window.location.assign(siteHref(path));
           return;
         }
-        window.history.pushState(null, '', localizeAuthTarget(path, authLanguage));
+        // B874: экраны входа остаются на языке страницы, и словарь сверяется с этим адресом.
+        const target = localizeAuthTarget(path, authLanguage);
+        if (
+          (!isDesktop && needsOwnDictionary(target)) ||
+          requiresAnalyticsDocumentNavigation(here, path, isDesktop)
+        ) {
+          window.location.assign(target);
+          return;
+        }
+        window.history.pushState(null, '', target);
         setCurrentPath(path);
         window.scrollTo(0, 0);
       }

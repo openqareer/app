@@ -26,6 +26,8 @@ import {
   COVER_LETTER_VERTEX_TIMEOUT_MS,
 } from './providers/coverLetterWriter';
 import { buildExperienceFactRewriter } from './providers/experienceFactRewriter';
+import { handOverPackages } from './orchestration/profilePackageRecovery';
+import { buildProfilePackageComposer } from './providers/profilePackageComposer';
 import { BudgetedCoachProvider } from './providers/budgetedCoachProvider';
 import { MeteredCoachProvider } from './providers/meteredCoachProvider';
 import { openCoachCallJournal } from './data/sqliteCoachCallJournal';
@@ -90,6 +92,11 @@ import { openVacancyDemandStore } from './vacancies/vacancyDemandStore';
 // размера выпуска): `node server.mjs --user-region-census`. Только чтение, печатает числа и выходит.
 if (process.argv.includes('--user-region-census')) {
   await import('../scripts/user-region-census');
+  process.exit(0);
+}
+// B930: сколько записей памяти разошлось с профилем. Так же: только чтение, числа и выход.
+if (process.argv.includes('--profile-facts-census')) {
+  await import('../scripts/profile-facts-census');
   process.exit(0);
 }
 
@@ -333,6 +340,13 @@ const app = await buildApp({
   resumeStructurer: buildResumeStructurer({
     providerCredentials: config.providerCredentials,
   }),
+  profilePackageComposer: buildProfilePackageComposer({
+    providerCredentials: config.providerCredentials,
+    onStageFailure: (model, error) =>
+      process.stdout.write(
+        `${JSON.stringify({ level: 40, time: Date.now(), msg: 'profile-package-stage-failed', model, reason: error instanceof Error ? error.message.slice(0, 200) : 'unknown' })}\n`,
+      ),
+  }),
   // Пункты резюме из фактов беседы; в журнал — только модель и причина отказа.
   experienceFactRewriter: buildExperienceFactRewriter({
     providerCredentials: config.providerCredentials,
@@ -532,6 +546,7 @@ function runLinkedinPoolSessionExpiryPurge(): void {
 
 async function shutdown(signal: string): Promise<void> {
   app.log.info({ signal }, 'shutdown-started');
+  handOverPackages(candidateStore);
   if (vacancyRefreshTimer) clearInterval(vacancyRefreshTimer);
   if (recruiterIntelligenceTimer) clearInterval(recruiterIntelligenceTimer);
   if (documentRetentionTimer) clearInterval(documentRetentionTimer);

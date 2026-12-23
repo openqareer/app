@@ -43,11 +43,11 @@ describe('candidate auto-apply schedule', () => {
     expect(next.toISOString()).toBe('2026-10-13T07:00:00.000Z');
   });
 
-  it('keeps the daily limit stable for a candidate and local day within B370 caps', () => {
+  it('keeps the daily limit stable for a candidate and local day around the default 10', () => {
     const first = dailyCandidateAutomationLimit('candidate-a', '2026-10-12', 'hh');
     expect(dailyCandidateAutomationLimit('candidate-a', '2026-10-12', 'hh')).toBe(first);
-    expect(first).toBeGreaterThanOrEqual(12);
-    expect(first).toBeLessThanOrEqual(15);
+    expect(first).toBeGreaterThanOrEqual(8);
+    expect(first).toBeLessThanOrEqual(10);
     expect(
       dailyCandidateAutomationLimit('candidate-a', '2026-10-12', 'linkedin'),
     ).toBeLessThanOrEqual(10);
@@ -60,9 +60,18 @@ describe('candidate auto-apply schedule', () => {
     expect(
       validateCandidateAutomationSchedule({
         ...DEFAULT_CANDIDATE_AUTOMATION_SCHEDULE,
-        dailyLimits: { hh: 16, linkedin: 10 },
+        dailyLimits: { hh: 40, linkedin: 10, site: 10 },
       }),
-    ).toMatchObject({ valid: false, reason: 'daily_limit_exceeds_executor' });
+    ).toEqual({ valid: true });
+    for (const dailyLimits of [
+      { hh: 51, linkedin: 10, site: 10 },
+      { hh: 10, linkedin: 11, site: 10 },
+      { hh: 10, linkedin: 10, site: 11 },
+    ]) {
+      expect(
+        validateCandidateAutomationSchedule({ ...DEFAULT_CANDIDATE_AUTOMATION_SCHEDULE, dailyLimits }),
+      ).toMatchObject({ valid: false, reason: 'daily_limit_exceeds_executor' });
+    }
     expect(
       validateCandidateAutomationSchedule({
         ...DEFAULT_CANDIDATE_AUTOMATION_SCHEDULE,

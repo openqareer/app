@@ -23,18 +23,23 @@ afterEach(() => {
 });
 
 describe('B874: выбор языка переключателем', () => {
-  it('щелчок в меню приложения запоминает выбор, «Русский» его заменяет', () => {
+  it('щелчок в шапке приложения запоминает выбор, «Русский» его заменяет', () => {
     const host = document.body.appendChild(document.createElement('div'));
     const root = createRoot(host);
     act(() =>
       root.render(
         <SiteLanguageListContext.Provider value={SITE_LANGUAGES}>
           <SitePathContext.Provider value="/tariffs">
-            <SiteLanguageSwitcher where="menu" />
+            <SiteLanguageSwitcher />
           </SitePathContext.Provider>
         </SiteLanguageListContext.Provider>,
       ),
     );
+    const details = host.querySelector('details')!;
+    act(() => {
+      details.open = true;
+      details.dispatchEvent(new Event('toggle'));
+    });
     document.addEventListener('click', stay);
     act(() => link('de').click());
     expect(cookies()).toEqual(['oq_lang=de', 'oq_site_lang=de']);
@@ -53,7 +58,7 @@ describe('B874: выбор языка переключателем', () => {
   });
 
   it('на русской странице без пары «Русский» никуда не уводит', () => {
-    document.body.innerHTML = renderLanguageSwitcherHtml(SITE_LANGUAGES, '/vacancies');
+    document.body.innerHTML = renderLanguageSwitcherHtml(SITE_LANGUAGES, '/reports');
     expect(link('ru').getAttribute('href')).toBe('');
     expect(link('ru').getAttribute('aria-current')).toBe('true');
     expect(link('de').getAttribute('href')).toBe('/de');

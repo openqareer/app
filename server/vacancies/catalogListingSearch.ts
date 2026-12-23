@@ -8,12 +8,17 @@ import { FORMAT_FILTER_VALUES, type WorkFormat } from '../../shared/workFormat';
 import { interfaceLocale, t } from '../../shared/i18n/t';
 import { shownWorkFormat } from './catalogLabels';
 import { escapeHtml } from './catalogHtml';
+import { CURRENCY_SIGN, FILTER_CURRENCY } from './catalogLanguageRegions';
+import { catalogLanguage } from './catalogSiteLinks';
+import { localizedAmount } from './salaryLabelLocalized';
 import type { Names } from './catalogListingNames';
 import type { CatalogPage } from './vacancyCatalogPage';
 
 export interface SearchState {
   readonly salary?: number;
   readonly format?: WorkFormat;
+  /** B918: название вакансии, по которому отобран список (`?title=`). */
+  readonly title?: string;
 }
 
 const CHEVRON =
@@ -24,15 +29,17 @@ const CHECK =
 const grouped = (value: number): string =>
   value.toLocaleString(interfaceLocale()).replace(/\s/gu, '\u00a0');
 
-function textBox(kind: 'role' | 'city', page: CatalogPage, names: Names): string {
+function textBox(kind: 'role' | 'city', page: CatalogPage, names: Names, title?: string): string {
   const label = kind === 'role' ? t('Должность') : t('Город');
   const hint = kind === 'role' ? t('Например, бухгалтер') : t('Например, Москва');
   const list = kind === 'role' ? t('Должности') : t('Города');
   const value = kind === 'role' ? names.roleName : names.placeName;
   const slug = kind === 'role' ? page.listing?.role : page.listing?.place;
-  const filled = value
-    ? ` value="${escapeHtml(value)}"${slug ? ` data-slug="${escapeHtml(slug)}"` : ''}`
-    : ` placeholder="${escapeHtml(hint)}"`;
+  const filled = title
+    ? ` value="${escapeHtml(title)}" data-title="${escapeHtml(title)}"`
+    : value
+      ? ` value="${escapeHtml(value)}"${slug ? ` data-slug="${escapeHtml(slug)}"` : ''}`
+      : ` placeholder="${escapeHtml(hint)}"`;
   return (
     `<div class="cat-fld ${kind === 'role' ? 'f1' : 'f2'}"><label for="cat-${kind}">${escapeHtml(label)}</label>` +
     `<input class="cat-in" id="cat-${kind}" data-cat-${kind}${filled} role="combobox" ` +
@@ -41,12 +48,25 @@ function textBox(kind: 'role' | 'city', page: CatalogPage, names: Names): string
   );
 }
 
+/** Знак валюты фильтра: на русском рубли, на другом языке валюта этого языка. */
+function filterSign(): string {
+  const code = catalogLanguage();
+  return code ? CURRENCY_SIGN[FILTER_CURRENCY[code]]! : '₽';
+}
+
+function salaryHint(): string {
+  const code = catalogLanguage();
+  if (!code) return t('Например, 100 000');
+  const example = code === 'en' ? 5000 : code === 'pt-br' ? 8000 : 3000;
+  return t('Например, {sum}', { sum: localizedAmount(example, filterSign()) });
+}
+
 function salaryBox(id: string, state: SearchState, cls = ''): string {
   const value = state.salary !== undefined ? ` value="${grouped(state.salary)}"` : '';
   return (
     `<div class="cat-fld${cls}"><label for="${id}">${escapeHtml(t('Зарплата от'))}</label>` +
     `<input class="cat-in" id="${id}" data-cat-pay inputmode="numeric" ` +
-    `placeholder="${escapeHtml(t('Например, 100 000'))}" autocomplete="off"${value}></div>`
+    `placeholder="${escapeHtml(salaryHint())}" autocomplete="off"${value}></div>`
   );
 }
 
@@ -73,7 +93,9 @@ function formatBox(state: SearchState): string {
 /** Под значением кнопки «Фильтры» на телефоне: «от 100 000 ₽, гибрид». */
 function filtersSummary(state: SearchState): string {
   const parts = [
-    ...(state.salary !== undefined ? [`${t('от')} ${grouped(state.salary)}\u00a0₽`] : []),
+    ...(state.salary !== undefined
+      ? [`${t('от')} ${grouped(state.salary)}\u00a0${filterSign()}`]
+      : []),
     ...(state.format ? [shownWorkFormat(state.format).toLocaleLowerCase(interfaceLocale())] : []),
   ];
   return parts.join(', ');
@@ -96,10 +118,28 @@ function phoneFilters(state: SearchState): string {
   );
 }
 
+/** Тексты и адрес для `oq-vacancy-search-6.js`; у русского скрипта они свои. */
+function languageData(): string {
+  const code = catalogLanguage();
+  if (!code) return '';
+  const data: Record<string, string> = {
+    base: `/${code}/vacancies`,
+    locale: interfaceLocale(),
+    sign: filterSign(),
+    from: t('от'),
+    'no-city': t('Такого города нет в каталоге'),
+    'show-all': t('Показать все'),
+    collapse: t('Свернуть'),
+  };
+  return Object.entries(data)
+    .map(([name, value]) => ` data-${name}="${escapeHtml(value)}"`)
+    .join('');
+}
+
 export function searchForm(page: CatalogPage, names: Names, state: SearchState = {}): string {
   return (
-    '<form class="cat-search k5f" role="search" action="/vacancies" data-cat-search>' +
-    textBox('role', page, names) +
+    `<form class="cat-search k5f" role="search" action="/vacancies" data-cat-search${languageData()}>` +
+    textBox('role', page, names, state.title) +
     textBox('city', page, names) +
     salaryBox('cat-pay', state, ' f3') +
     formatBox(state) +

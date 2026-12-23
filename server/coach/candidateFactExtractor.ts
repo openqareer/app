@@ -2,6 +2,9 @@ import { z } from 'zod';
 import type { BulkCompletion } from '../domain/measuredBulkClient';
 import type { CoachProviderResult } from '../providers/coachProvider';
 import { numbersIn, statementKey } from '../orchestration/memoryCandidateGuard';
+import type { CabinetLanguage } from '../../shared/i18n/language';
+import { languageInEnglish } from '../../shared/i18n/modelLanguage';
+import { requestLanguage } from '../i18n/requestLanguage';
 
 type MemoryCandidate = CoachProviderResult['result']['memoryCandidates'][number];
 
@@ -22,13 +25,13 @@ const DOMAINS = [
   'other',
 ] as const;
 
-const PREFIX = [
+const prefixFor = (language: CabinetLanguage): string => [
   'You extract facts a job candidate states about himself from one part of his message.',
   'Return only JSON: {"facts":[{"kind":"fact"|"preference","domain":"' +
     DOMAINS.join('"|"') +
     '","statement":"..."}]}.',
   'One fact per statement: role, scope, team, numbers, dates, results, reasons, salary expectations, work format, constraints.',
-  'Write each statement in Russian with the candidate’s own words and numbers: do not round, convert or add anything.',
+  `Write each statement in ${languageInEnglish(language)} with the candidate’s own words and numbers: do not round, convert or add anything.`,
   'Keep his hedges ("примерно", "не помню", "не знаю точно"). Something he says he does not know is not a fact.',
   'Copy names of companies, industries, products, technologies and job titles letter for letter from the text: never replace a word with a similar one.',
   'A correction of an earlier claim ("не с нуля, а …", "80% такого не было") is a fact in his words.',
@@ -92,7 +95,7 @@ async function askPart(bulk: BulkCompletion, part: string, runId: string) {
       task: 'candidate-facts',
       dataClass: 'candidate',
       withoutVertex: true,
-      prefix: PREFIX,
+      prefix: prefixFor(requestLanguage()),
       input: part,
       maxTokens: 2_048,
       accept: (content) => readAnswer(content) !== null,

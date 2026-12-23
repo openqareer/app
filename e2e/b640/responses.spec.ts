@@ -211,7 +211,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
       .getByRole('button', { name: 'Настроить' })
       .click();
     const dialog = page.getByRole('dialog', { name: 'Настроить автоотклики' });
-    await expect(dialog.getByText('Автоотклики на Max (скоро)')).toBeVisible();
+    await expect(dialog.getByText('Автоотклики на Max')).toBeVisible();
     await expect(dialog.getByRole('link', { name: 'Перейти на Max' })).toHaveAttribute(
       'href',
       '/app/account/billing',

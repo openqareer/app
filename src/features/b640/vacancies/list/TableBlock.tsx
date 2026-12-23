@@ -50,7 +50,7 @@ export function TableBlock({ items, env, sort, onSort, links, rows, rates, hidde
       wantedKeys={rows.wantedKeys}
       openId={openId}
       menu={rows.menu}
-      moneyTip={ratesTipText(rates)}
+      moneyTip={ratesTipText(rates, currency?.value)}
       actionsFor={rows.actionsFor}
       pickFor={pickFor}
       onToggleOpen={(id) => rows.setOpen(id === openId ? null : id)}

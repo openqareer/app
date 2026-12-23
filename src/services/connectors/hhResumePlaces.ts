@@ -100,3 +100,20 @@ export function hhResumeExperience(html: string): HhResumeExperience {
   const hidden = stated.slice(shown.length).map((place) => toExperience(place, russian));
   return { experience: [...shown, ...hidden], complete: true };
 }
+
+/**
+ * Место работы в тексте для сервера: период, компания, должность, дела пунктами. Только так сервер
+ * читает периоды; строку описания с годами без пункта он принял бы за новое место.
+ */
+export function hhPlaceText(place: ParsedResumeExperience): string {
+  const ongoing = /[а-яё]/iu.test(place.startDate ?? '') ? 'настоящее время' : 'present';
+  const end = place.current ? ongoing : place.endDate;
+  const bullets = place.responsibilities
+    .flatMap((text) => text.split('\n'))
+    .map((line) => line.trim().replace(/^[•·▪-]\s*/u, ''))
+    .filter(Boolean)
+    .map((line) => `• ${line}`);
+  return [place.startDate && end ? `${place.startDate} — ${end}` : '', place.employer, place.title, ...bullets]
+    .filter(Boolean)
+    .join('\n');
+}

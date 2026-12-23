@@ -1,0 +1,139 @@
+import type { HhApplyOutcome } from './hhCandidateSession';
+
+/** B922: лимит правила в день по карточке B452 — 20 по умолчанию, потолок 50. */
+export const AUTO_APPLY_DAY_LIMIT_MAX = 50;
+/** LinkedIn и формы работодателей строже: больше 10 откликов в день от имени кандидата не отправляем. */
+export const AUTO_APPLY_PLATFORM_DAY_MAX = { hh: 50, linkedin: 10, site: 10 } as const;
+/** Столько отправленных подряд без ответа, чтобы предложить паузу. */
+export const AUTO_APPLY_UNANSWERED_OFFER = 30;
+/** На сколько дней встают автоотклики по этому предложению. */
+export const AUTO_APPLY_PAUSE_DAYS = 7;
+
+/**
+ * Версия обмена с приложением. Приложение ниже неё нажимает отправку без второй сверки и не
+ * показывает кандидату вопросы LinkedIn: заданий ему не выдаём.
+ */
+export const AUTO_APPLY_PROTOCOL = 2;
+export const AUTO_APPLY_OUTDATED = 'app_update_required';
+
+export interface HhAutoApplyTask {
+  readonly taskId: string;
+  readonly platform: 'hh';
+  readonly vacancyId: string;
+  readonly resumeId: string;
+  readonly resumeTitle?: string;
+  readonly letter: string;
+}
+
+/** Резюме кандидата: одобренное вместе с письмом или собранное под вакансию. */
+export interface AutoApplyResume {
+  readonly kind: 'targeted' | 'master' | 'general';
+  readonly versionId: string | null;
+  readonly documentId: string;
+  readonly snapshotAt: string;
+}
+
+export interface LinkedinAutoApplyTask {
+  readonly taskId: string;
+  readonly platform: 'linkedin';
+  /** Вакансия в кабинете: по ней приложение берёт ответы анкеты и файл резюме. */
+  readonly vacancyId: string;
+  readonly jobId: string;
+  readonly resume: AutoApplyResume;
+}
+
+/** Отклик через форму работодателя: её приложение заполняет в своём окне. */
+export interface SiteAutoApplyTask {
+  readonly taskId: string;
+  readonly platform: 'site';
+  readonly vacancyId: string;
+  readonly applicationId: string;
+  /** Адрес формы узнанной площадки: Greenhouse, Ashby, Lever и другие. */
+  readonly url: string;
+  readonly company: string;
+  readonly letter: string;
+  readonly resume: AutoApplyResume;
+}
+
+/** Один отклик, который приложение отправляет в окне площадки. Сервер на площадку не ходит. */
+export type AutoApplyTask = HhAutoApplyTask | LinkedinAutoApplyTask | SiteAutoApplyTask;
+
+export type AutoApplyPlatform = AutoApplyTask['platform'];
+
+export interface AutoApplyClaim {
+  readonly task: AutoApplyTask | null;
+  /** Номер выдачи: тот же отклик могут выдать снова, и исход прежней выдачи к новой не относится. */
+  readonly claimId?: string;
+  /** Когда спросить снова; `null` — сервер не знает, приложение спрашивает в своём темпе. */
+  readonly nextCheckAt: string | null;
+}
+
+export interface AutoApplyResult {
+  readonly outcome: HhApplyOutcome;
+  readonly failureCode?: string;
+  /** Приложение точно не нажимало отправку: такой отклик не считается ушедшим. */
+  readonly submitted?: false;
+}
+
+/** Исход вместе с номером выдачи, к которой он относится. */
+export type AutoApplyReport = AutoApplyResult & { readonly claimId?: string };
+
+/** Почему отправка стоит и что показать кандидату. */
+export interface AutoApplyStop {
+  readonly code: string;
+  /** Площадка отклика, на котором встали. */
+  readonly platform?: AutoApplyPlatform;
+  readonly company: string | null;
+  readonly applicationId: string | null;
+}
+
+/** Письма, которые не уйдут без «Одобрить»; показывается самое раннее. */
+export interface AutoApplyWaiting {
+  readonly count: number;
+  readonly company: string;
+  readonly applicationId: string;
+}
+
+export interface AutoApplyState {
+  readonly stop: AutoApplyStop | null;
+  readonly waiting: AutoApplyWaiting | null;
+  readonly unanswered: number;
+  /** Столько одобренных откликов ждёт приложение, которое давно не открывали; `0` — ждать нечего. */
+  readonly waitingForApp: number;
+}
+
+/**
+ * Не отправлено из-за самой вакансии: вопросы без ответа, согласие или переезд решает кандидат.
+ * Уходит из очереди только этот отклик, следующие идут дальше.
+ */
+export const AUTO_APPLY_FOR_CANDIDATE: ReadonlySet<string> = new Set([
+  'questionnaire_required',
+  'consent_required',
+  'relocation_warning',
+]);
+
+/** hh.ru принял отклик сразу, без формы: он ушёл без письма и без выбора резюме. */
+export const AUTO_APPLY_WITHOUT_LETTER = 'sent_without_letter';
+
+/** Шаг остановился до нашего «Откликнуться»: на площадку ничего не ушло. */
+export const AUTO_APPLY_NOT_SENT: ReadonlySet<string> = new Set([
+  'questionnaire_required',
+  'resume_not_found',
+  'resume_unknown',
+  'letter_field_missing',
+  'letter_not_kept',
+  'submit_unavailable',
+  'no_response_button',
+  'page_not_ready',
+  'relocation_warning',
+  'visibility_warning',
+  'consent_required',
+  'target_redirect_rejected',
+  'hh_window_not_opened',
+  'hh_window_not_loaded',
+  // hh.ru видит VPN и вместо страницы вакансии показывает проверку.
+  'hh_vpn_check',
+  // Команда приложения отклонила запрос до открытия страницы.
+  'letter_invalid',
+  'resume_title_invalid',
+]);

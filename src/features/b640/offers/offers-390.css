@@ -23,6 +23,16 @@
     .b640 .page[data-b640-section='offers'] .of-ccy-l button {
       margin-block: calc((var(--career-space-8) - var(--career-target-min)) / 2);
     }
+    /* Подсказка о курсе растёт от начала строки: от значка «i» она уходила за край 390. */
+    .b640 .page[data-b640-section='offers'] .of-ccy-l {
+      position: relative;
+    }
+    .b640 .page[data-b640-section='offers'] .of-ccy-l .tip {
+      position: static;
+    }
+    .b640 .page[data-b640-section='offers'] .of-ccy-l .tip-bubble {
+      inset-inline: 0 auto;
+    }
     .b640 .page[data-b640-section='offers'] .cmp-ccy .vh + .ccy-seg {
       inline-size: fit-content;
       padding: var(--career-space-1);

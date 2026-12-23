@@ -24,6 +24,7 @@ const OWNER_COLUMN =
 
 const POOL = 'служебная таблица пула или каталога, данных человека в ней нет';
 const ADMIN = 'служебное действие администратора, не ссылка человека на вакансию';
+const COLLECTOR = 'id источника в буфере сбора (B934), не ссылка человека на вакансию';
 const SALARY_DRAFT =
   'черновой файл расчёта зарплат рядом с базой: только вакансии пула, удаляется после расчёта';
 
@@ -32,6 +33,8 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'application_sent_postings.posting_token':
     'отпечаток текста объявления у отклика; сама вакансия держится applications.cluster_id',
   'b640_own_vacancies.candidate_key': 'это ключ кандидата; своя вакансия хранится целиком у него',
+  'candidate_vacancy_sends.vacancy_key':
+    'односторонний отпечаток для запрета повторного отклика: id не восстановить',
   'vacancy_fit_answers.vacancy_key':
     'односторонний ключ: id не восстановить, после чистки читается карточка',
   'vacancy_fit_own_rows.vacancy_key':
@@ -39,7 +42,9 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'vacancy_subscription_items.vacancy_id': 'ссылается на таблицу vacancies, а не на пул',
   'vacancy_versions.vacancy_id': 'ссылается на таблицу vacancies, а не на пул',
   'vacancies.external_id': 'отдельная таблица подписок, не пул',
-  'vacancy_hidden.source_id': 'источник скрытой вакансии; сама ссылка — vacancy_hidden.vacancy_id',
+  'vacancy_hidden.source_id': 'скрытие компании служебной задачей, не ссылка человека',
+  'vacancy_hidden.vacancy_id':
+    'скрытие компании служебной задачей, не ссылка человека; строка остаётся после чистки',
   'candidate_notifications.source_id': 'id отклика, интервью или черновика, не вакансии',
   'admin_audit.subject_user_id': ADMIN,
   'company_rename_job.job_id': ADMIN,
@@ -51,6 +56,7 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'cluster_split_progress.cluster_id': POOL,
   'vacancy_catalog_redirects.new_cluster_id': POOL,
   'catalog_card_rollout.cluster_id': POOL,
+  'catalog_dead_card.cluster_id': POOL,
   'catalog_entries.cluster_id': POOL,
   'catalog_entries_seen.cluster_id': POOL,
   'catalog_first_seen.cluster_id':
@@ -64,6 +70,9 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'catalog_text_short.cluster_id':
     'служебная отметка «только выдержка» для порядка списка; строку уносит триггер вместе с карточкой',
   'catalog_sources.source_id': POOL,
+  'collector_source_read.source_id': COLLECTOR,
+  'result.source_id': COLLECTOR,
+  'result_failed.source_id': COLLECTOR,
   'cluster_text_pending.vacancy_id': POOL,
   'company_discovery_queue.sample_vacancy_id': POOL,
   'company_placement.source_id': POOL,
@@ -218,6 +227,8 @@ const NO_VACANCY_IDS = [
   'profile_change_log.previous_cipher',
   'profile_change_log.applied_cipher',
   'profile_change_log.fact_states_json',
+  'profile_packages.content_cipher',
+  'profile_packages.applied_cipher',
   'profile_revisions.previous_text_cipher',
   'profile_revisions.applied_text_cipher',
   'relocation_questionnaire_profiles.profile_cipher',

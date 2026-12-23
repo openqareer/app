@@ -146,6 +146,17 @@ function countCatalog(database: DatabaseSync, mode: HideNoTextMode): CatalogCoun
     .get() as unknown as CatalogCounts;
 }
 
+/** B927: one number of `readVacancyCounts`, cheap enough to be read on its own. */
+export function readNewToday(
+  database: DatabaseSync,
+  now: Date,
+  mode: HideNoTextMode = hideNoTextMode(process.env.OPENQAREER_HIDE_NO_TEXT),
+): number | undefined {
+  if (!tableExists(database, 'catalog_entries')) return undefined;
+  const hide = mode === 'on' && tableExists(database, 'catalog_text_hidden');
+  return countNew(database, now.getTime(), hide);
+}
+
 /** Open vacancies, remote ones, companies, sources and new cards; absent until the catalog is projected. */
 export function readVacancyCounts(
   database: DatabaseSync,

@@ -15,6 +15,7 @@ import type { ServerMoney, ServerPlaces } from '../b640Api';
 import type { MoneyCurrency } from '../format';
 import { roleLabel, type RoleTitlesRu } from '../../career/roleLabel';
 import { matchesRemoteFrom, matchesWhere, type RemoteFrom, type WhereId } from './whereModel';
+import { fallbackCurrency, showsCurrency } from '../../account/fallbackCurrency';
 
 export type FilterKind = 'roles' | 'locations' | 'formats' | 'money' | 'dates';
 export type DateId = 'any' | 'today' | '7' | '30' | '90';
@@ -60,6 +61,11 @@ export const CURRENCY_OPTIONS: ReadonlyArray<{
   { code: 'ORIG', label: t('Как в вакансии') },
 ];
 
+/** B845: список валют для переключателя; выбранный ₽ не пропадает. */
+export function currencyOptions(current: MoneyCurrency): typeof CURRENCY_OPTIONS {
+  return CURRENCY_OPTIONS.filter((option) => showsCurrency(option.code, current));
+}
+
 export interface ListFilters {
   readonly roles: readonly string[];
   readonly locations: readonly string[];
@@ -92,9 +98,15 @@ export function dateLabel(id: DateId): string {
   return DATE_OPTIONS.find((option) => option.id === id)?.label ?? t('Любая');
 }
 
+/** «Как в вакансии» порог считает в рублях по-русски и в долларах в остальных языках (B845). */
+export function filterCurrency(currency: MoneyCurrency): Exclude<MoneyCurrency, 'ORIG'> {
+  return currency === 'ORIG' ? fallbackCurrency() : currency;
+}
+
 export function currencySymbol(currency: MoneyCurrency): string {
-  if (currency === 'ORIG' || currency === 'RUB') return '₽';
-  return currency === 'USD' ? '$' : currency === 'EUR' ? '€' : 'AED';
+  const unit = filterCurrency(currency);
+  if (unit === 'RUB') return '₽';
+  return unit === 'USD' ? '$' : unit === 'EUR' ? '€' : 'AED';
 }
 
 function currencyWord(currency: MoneyCurrency): string {
@@ -245,7 +257,7 @@ function salaryState(filters: ListFilters, currency: MoneyCurrency): VacanciesSc
     salaryMinimum: filters.moneyFrom * 1000,
     // B645 s07: a vacancy without a salary stays in the list as «не указана», as in the mockup.
     includeMissingSalary: true,
-    salaryCurrency: normalizeSalaryCurrency(currency === 'ORIG' ? 'RUB' : currency),
+    salaryCurrency: normalizeSalaryCurrency(filterCurrency(currency)),
   };
 }
 
@@ -255,7 +267,7 @@ function salaryState(filters: ListFilters, currency: MoneyCurrency): VacanciesSc
  */
 export function serverMoney(filters: ListFilters, currency: MoneyCurrency): ServerMoney | null {
   if (filters.moneyFrom === null) return null;
-  return { from: filters.moneyFrom * 1000, currency: currency === 'ORIG' ? 'RUB' : currency };
+  return { from: filters.moneyFrom * 1000, currency: filterCurrency(currency) };
 }
 
 /** «Где» для сервера (B850): города без «Удалённо», признаки удалёнки и переезда; без них — `null`. */

@@ -58,16 +58,18 @@ export function catalogRuSummaryTicker(
   _store: CatalogRuSummaryStore,
   log: SummaryLog,
 ) {
-  let lastSkip: string | undefined;
+  let lastReason: string | undefined;
   return async () => {
     try {
       const report = await job.step();
       if (worthLogging(report)) log.info({ ...report }, 'catalog-ru-summary-tick');
-      if (report.skipped && report.skipped !== 'idle' && report.skipped !== lastSkip) {
+      const { skipped, reason, until } = report;
+      if (skipped && (reason ?? skipped) !== lastReason) {
         // B901: число готовых сводок здесь не считается — count(*) без индекса держал цикл до 11 с.
-        log.info({ skipped: report.skipped }, 'catalog-ru-summary-paused');
+        const why = { ...(reason ? { reason } : {}), ...(until ? { until } : {}) };
+        log.info({ skipped, ...why }, 'catalog-ru-summary-paused');
       }
-      lastSkip = report.skipped;
+      lastReason = skipped ? (reason ?? skipped) : undefined;
     } catch (error: unknown) {
       log.error(
         { errorName: error instanceof Error ? error.name : 'UnknownError' },

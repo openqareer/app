@@ -65,6 +65,20 @@ describe('B926: the landing feeds', () => {
     ]);
   });
 
+  it('does not take a card whose salary names no currency', () => {
+    const db = database([{ id: 'no-currency', salary: '120 000 в год' }, { id: 'ok' }]);
+    const feeds = readLandingFeeds(db, NOW);
+    expect(hrefs(feeds.feed)).toEqual(['ok']);
+    expect(hrefs(feeds.feedIntl)).toEqual(['ok']);
+  });
+
+  it('keeps spare rows to replace those a visitor currency cannot show', () => {
+    const db = database(
+      Array.from({ length: 40 }, (_, index) => ({ id: `c${index}`, company: `Employer${index}` })),
+    );
+    expect(readLandingFeeds(db, NOW).feedIntl.length).toBe(36);
+  });
+
   it('shows no closed, textless, unsalaried or future card', () => {
     const db = database([
       { id: 'closed', status: 'archived' },
@@ -96,6 +110,51 @@ describe('B926: the landing feeds', () => {
     expect(feeds.feed.find((row) => row.href.endsWith('/us'))?.meta).toBe(
       'Удалённо · США · GitLab',
     );
+  });
+
+  it('shows one vacancy per employer, whatever the legal suffix', () => {
+    const batch: Card[] = Array.from({ length: 8 }, (_, index) => ({
+      id: `hs${index}`,
+      company: index % 2 ? 'HEALTHSTREAM INC' : 'HealthStream',
+    }));
+    const others: Card[] = ['Acme', 'Globex', 'Initech', 'Umbrella'].map((company) => ({
+      id: company,
+      company,
+      ageMs: 20 * HOUR,
+    }));
+    const feeds = readLandingFeeds(database([...batch, ...others]), NOW);
+    const expected = ['hs0', 'Acme', 'Globex', 'Initech', 'Umbrella'];
+    expect(hrefs(feeds.feedIntl)).toEqual(expected);
+    expect(hrefs(feeds.feed)).toEqual(expected);
+  });
+
+  it('prefers a new place and profession among the cards of the last day', () => {
+    const db = database([
+      { id: 'us-manager', company: 'A', title: 'Account Manager' },
+      { id: 'us-manager-2', company: 'B', title: 'Sales Manager' },
+      { id: 'de-engineer', company: 'C', title: 'QA Engineer', location: 'Germany' },
+      {
+        id: 'week-analyst',
+        company: 'D',
+        title: 'Data Analyst',
+        location: 'Spain',
+        ageMs: 3 * DAY,
+      },
+    ]);
+    expect(hrefs(readLandingFeeds(db, NOW).feedIntl)).toEqual([
+      'us-manager',
+      'de-engineer',
+      'us-manager-2',
+      'week-analyst',
+    ]);
+  });
+
+  it('takes older cards of other employers before repeating one', () => {
+    const db = database([
+      ...['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, company: 'Acme' })),
+      { id: 'old', company: 'Globex', ageMs: 30 * DAY },
+    ]);
+    expect(hrefs(readLandingFeeds(db, NOW).feedIntl)).toEqual(['a', 'old', 'b', 'c', 'd']);
   });
 
   it('is empty without a catalog', () => {

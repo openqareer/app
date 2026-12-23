@@ -1,0 +1,201 @@
+{
+  "slug": "data-engineer",
+  "label": "Engenheiro de Dados",
+  "questions": [
+    {
+      "id": "sql",
+      "kind": "professional",
+      "question": "Como você escreve e otimiza consultas SQL complexas? Explique com o exemplo de uma consulta lenta",
+      "checks": "Se você domina SQL além de SELECT e JOIN: planos de execução, índices, window functions.",
+      "strong": "“Um relatório de pedidos levava 14 minutos. Olhei o plano de execução: full scan numa tabela de 200 milhões de linhas e ordenação em disco. Criei um índice composto por data e cliente, troquei a subconsulta por uma window function e levei o pré-cálculo para uma view materializada. A consulta passou a rodar em 12 segundos.”",
+      "weak": "“Se a consulta está lenta, crio índice em todos os campos.”",
+      "topic": "SQL"
+    },
+    {
+      "id": "etl-design",
+      "kind": "professional",
+      "question": "Como você projeta um pipeline de ingestão de dados confiável?",
+      "checks": "Se você pensa em idempotência, retries, qualidade e monitoramento, e não só em “levar de A para B”.",
+      "strong": "“Faço as etapas idempotentes: rodar de novo o mesmo dia não gera duplicatas, por exemplo com escrita por chave ou substituição da partição. Prevejo retries com limite, alerta de falha e testes de qualidade na saída: contagem de linhas, nulos em campos-chave, atualidade. O estado de cada execução fica em log, para saber rápido o que quebrou e quando.”",
+      "weak": "“Escrevo um script em Python e coloco no cron.”",
+      "topic": "ETL e ELT"
+    },
+    {
+      "id": "orchestration",
+      "kind": "professional",
+      "question": "O que você usa para orquestrar tarefas e como funcionam dependências, retries e reprocessamentos?",
+      "checks": "Se você conhece orquestradores e sabe manter processos diários sem trabalho manual.",
+      "strong": "“Trabalho com Airflow: DAGs separadas por domínio, tarefas pequenas e reexecutáveis, cada uma com timeout, retries e aviso no chat do time. Para dependências entre DAGs, uso datasets e sensores. Reprocessamento histórico faço com backfill e paralelismo limitado, para não derrubar a fonte. Também testei Dagster e Prefect, mas o Airflow dava conta da stack atual.”",
+      "topic": "orquestração"
+    },
+    {
+      "id": "spark-big-data",
+      "kind": "professional",
+      "question": "Quando você precisa de Spark e como lida com grandes volumes de dados?",
+      "checks": "Se você entende processamento distribuído e não usa ferramenta grande para problema pequeno.",
+      "strong": "“Se os dados cabem num banco só e a consulta cumpre o SLA, não precisa de Spark. Ele se justifica com centenas de gigabytes ou terabytes. Otimizo o particionamento, evito shuffles desnecessários e fico de olho em chaves desbalanceadas. Em uma tarefa, reescrevi o join usando broadcast, e o processamento caiu de 90 para 25 minutos.”",
+      "weak": "“Spark é sempre necessário, é o padrão para dados.”",
+      "topic": "Spark e big data"
+    },
+    {
+      "id": "streaming",
+      "kind": "professional",
+      "question": "Como funciona seu processamento em streaming e quando ele se justifica no lugar do batch?",
+      "checks": "Se você sabe escolher entre streaming e batch e conhece as garantias de entrega.",
+      "strong": "“Streaming faz sentido quando o valor do dado cai em minutos: antifraude, alertas, painéis operacionais. Para relatórios diários, batch basta e é mais simples. Trabalhei com Kafka: partições por chave, consumer groups e entrega pelo menos uma vez com escrita idempotente. Monitorava o consumer lag com alerta quando subia.”",
+      "topic": "processamento em streaming"
+    },
+    {
+      "id": "dwh-modeling",
+      "kind": "professional",
+      "question": "Como você projeta um data warehouse e a modelagem dentro dele?",
+      "checks": "Se você conhece as abordagens de modelagem e o custo de cada uma.",
+      "strong": "“Para analytics, uso camadas: dados brutos, camada tratada e data marts. Modelo os marts em estrela: tabelas fato e dimensões com versionamento onde o histórico importa. Escolho Data Vault quando há muitas fontes que mudam com frequência. O principal é acordar com os analistas a granularidade do fato antes de começar a carga, senão os números não batem.”",
+      "topic": "data warehouse e modelagem"
+    },
+    {
+      "id": "dbt-analytics",
+      "kind": "professional",
+      "question": "Como você organiza as transformações de dados e como as testa?",
+      "checks": "Se você aplica práticas de engenharia às transformações em SQL.",
+      "strong": "“Uso dbt: modelos no repositório, code review, testes de unicidade e not null nas chaves, documentação e grafo de dependências. As mudanças passam por um schema separado com dados de teste antes de ir para produção. No último trimestre, um número de receita não bateu, e um teste de relacionamento entre fato e dimensão achou a duplicata antes que os gestores vissem o relatório.”",
+      "topic": "dbt e transformações"
+    },
+    {
+      "id": "python",
+      "kind": "professional",
+      "question": "Como você usa Python com dados e que práticas de código aplica?",
+      "checks": "Se você escreve código que dá para manter, e não scripts descartáveis.",
+      "strong": "“Escrevo Python com tipagem, separo o código em módulos, cubro a lógica de transformação com testes e deixo as conexões em configuração. Uso pandas em volumes pequenos e Polars ou PySpark nos grandes. Implantei lint e verificação no build, e os rollbacks por erro de código caíram quase pela metade.”",
+      "weak": "“Escrevo scripts em notebook e rodo na mão.”",
+      "topic": "Python"
+    },
+    {
+      "id": "cloud-infra",
+      "kind": "professional",
+      "question": "Com quais soluções de nuvem e infraestrutura para dados você já trabalhou?",
+      "checks": "Se você conhece a stack de uma plataforma de dados e o custo das escolhas.",
+      "strong": "“Trabalhei com AWS e Google Cloud: armazenamento de objetos, bancos gerenciados, Kubernetes para as tarefas e Terraform para descrever o ambiente. Para analytics, usei ClickHouse. Acompanho o custo: depois de revisar os armazenamentos, removemos cópias duplicadas e movemos dados antigos para armazenamento frio, economizando cerca de um terço da fatura mensal.”",
+      "topic": "nuvem e infraestrutura"
+    },
+    {
+      "id": "data-quality",
+      "kind": "professional",
+      "question": "Como você controla a qualidade dos dados e o que faz quando eles saem errados?",
+      "checks": "Se você previne problemas e sabe agir quando eles já chegaram aos usuários.",
+      "strong": "“Testes na entrada e na saída: schema, faixas de valores, nulos, duplicatas e atualidade. Os críticos param a carga; os demais geram aviso. Quando apareceu um erro num relatório, a primeira coisa que fiz foi avisar os donos dos dados; depois corrigi a causa, recalculei o período afetado e documentei o caso. Por fim, incluí um teste que pega esse erro.”",
+      "weak": "“Dado errado? Problema da fonte.”",
+      "topic": "qualidade de dados"
+    },
+    {
+      "id": "security-privacy",
+      "kind": "professional",
+      "question": "Como você garante segurança e conformidade com dados pessoais na plataforma?",
+      "checks": "Se você entende de acessos, mascaramento e proteção de dados pessoais.",
+      "strong": "“Controlo o acesso por papéis e schemas, mascaro ou criptografo campos sensíveis e registro os acessos em log. Para cumprir a LGPD, trabalho com minimização e prazos de retenção definidos junto com o time de privacidade. Para as camadas analíticas vão identificadores pseudonimizados, e as chaves de correspondência ficam separadas, com acesso restrito.”",
+      "topic": "segurança de dados e LGPD"
+    },
+    {
+      "id": "performance-cost",
+      "kind": "professional",
+      "question": "Como você identifica que a plataforma de dados está lenta ou cara demais?",
+      "checks": "Se você mede a plataforma e sabe achar os principais geradores de custo.",
+      "strong": "“Acompanho por semana o tempo das tarefas principais, o atraso em relação ao horário de entrega dos relatórios e o custo por time e por job. No último trimestre, 10% dos jobs geravam cerca de 60% da carga. Refizemos o particionamento, eliminamos recálculos completos desnecessários, e a carga noturna parou de estourar o prazo das 9h.”"
+    },
+    {
+      "id": "biggest-pipeline",
+      "kind": "experience",
+      "question": "Conte sobre o pipeline ou a plataforma mais complexa que você construiu",
+      "checks": "Escala, seu papel, decisões técnicas e resultado para o negócio.",
+      "strong": "“Uma plataforma de relatórios para uma rede varejista com 600 lojas: cinco fontes e cerca de 400 gigabytes de dados novos por mês. Projetei as camadas do warehouse, a ingestão com Airflow e os data marts no ClickHouse. Antes, o relatório de vendas levava um dia para ser montado à mão; depois, fica pronto às 7h, e as divergências com a contabilidade caíram para menos de dez por mês.”"
+    },
+    {
+      "id": "incident",
+      "kind": "experience",
+      "question": "Conte sobre uma vez em que seu pipeline caiu ou os dados foram corrompidos. O que você fez?",
+      "checks": "Responsabilidade, velocidade de reação e aprendizado sistêmico.",
+      "strong": "“De madrugada, a fonte mudou o formato de data, a carga gravou valores vazios e de manhã o relatório mostrou vendas zeradas. Parei a carga, avisei os usuários de negócio, reverti a partição e reprocessei o dia até as 11h. Depois incluí validação de schema na entrada e um alerta, e hoje uma falha dessas é detectada durante a noite.”",
+      "weak": "“Isso nunca aconteceu comigo.”"
+    },
+    {
+      "id": "stakeholders",
+      "kind": "experience",
+      "question": "Como você trabalha com analistas e cientistas de dados e o que faz quando os requisitos divergem?",
+      "checks": "Se você sabe negociar com quem consome os dados.",
+      "strong": "“Acordo um data contract: campos, granularidade, atualidade e um responsável por cada conjunto. Os analistas queriam dados em tempo real, mas o streaming custava três vezes mais. Descobrimos que as decisões eram tomadas de hora em hora e fizemos a carga a cada 15 minutos. Todo mundo ficou satisfeito e o custo subiu pouco.”"
+    },
+    {
+      "id": "why-data-engineering",
+      "kind": "motivation",
+      "question": "Por que você trabalha com engenharia de dados, e não com análise ou desenvolvimento?",
+      "checks": "Se a escolha da área foi consciente.",
+      "strong": "“Gosto de construir a base sobre a qual os outros tomam decisões. Quando um relatório para de ser montado à mão e os números batem, dá para ver na hora. Me identifico com a parte de engenharia: confiabilidade, escala, automação, e não com interpretar dados ou construir produto para usuário final.”"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "Por que esta empresa e esta vaga atraem você?",
+      "checks": "Se você entende a stack, os dados e os desafios da empresa.",
+      "strong": "“Vocês têm muitas fontes, uma área de analytics em crescimento e estão migrando para um warehouse único. Passei por uma migração assim no último emprego e sei onde é fácil errar. A stack é parecida: Airflow, ClickHouse, dbt, e vai ser ótimo trabalhar numa escala maior que a anterior.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Qual é a sua pretensão salarial?",
+      "checks": "Se você conhece o mercado e avalia seu nível pela escala dos dados.",
+      "strong": "Dê uma faixa apoiada na escala das plataformas que você construiu: volume de dados, número de fontes, responsabilidade pela operação. Sua stack e a experiência com streaming aumentam o valor."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Reexecutar a carga noturna gerou duplicatas na tabela. Qual é a causa?",
+      "options": [
+        "A fonte enviou dados errados",
+        "A carga não é idempotente: é preciso gravar por chave ou substituir a partição",
+        "É preciso rodar com menos frequência"
+      ],
+      "correct": 1,
+      "explain": "Um pipeline confiável pode ser reexecutado sem efeitos colaterais. A escrita idempotente protege contra duplicatas em reexecuções."
+    },
+    {
+      "question": "Quando o streaming se justifica no lugar do batch?",
+      "options": [
+        "Sempre, streaming é mais moderno",
+        "Quando o valor do dado cai em minutos: antifraude, alertas, painéis operacionais",
+        "Quando há poucos dados"
+      ],
+      "correct": 1,
+      "explain": "Streaming é mais difícil de operar. Se as decisões são tomadas uma vez por dia, batch basta."
+    },
+    {
+      "question": "Uma consulta leva 14 minutos. O que fazer primeiro?",
+      "options": [
+        "Criar índices em todos os campos",
+        "Olhar o plano de execução e procurar full scan, ordenação ou join ruim",
+        "Aumentar a capacidade do servidor"
+      ],
+      "correct": 1,
+      "explain": "Sem o plano, você trata o sintoma. Índices a mais deixam a escrita lenta e não garantem que a consulta acelere."
+    },
+    {
+      "question": "De manhã, o relatório mostrou vendas zeradas por causa de uma falha na carga. O que é mais importante fazer de imediato?",
+      "options": [
+        "Corrigir em silêncio e não comentar",
+        "Avisar os usuários do relatório, estancar a causa, reprocessar os dados e incluir um teste",
+        "Esperar alguém perguntar"
+      ],
+      "correct": 1,
+      "explain": "A confiança nos dados depende de transparência. Primeiro avisar, depois corrigir e então impedir que se repita."
+    },
+    {
+      "question": "Um analista pede dados em tempo real. Como proceder?",
+      "options": [
+        "Construir logo um pipeline de streaming",
+        "Descobrir com que frequência as decisões são tomadas e escolher a atualização mínima suficiente",
+        "Recusar porque é caro"
+      ],
+      "correct": 1,
+      "explain": "Muitas vezes atualizar a cada 15 minutos resolve. É muito mais barato que streaming e mais fácil de manter."
+    }
+  ]
+}

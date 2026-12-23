@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { SealedText } from '../data/sealedText';
+import { PLATFORM_CHECK_WITH_SITE, widenCheck } from '../data/widenCheck';
 import {
   DEFAULT_CANDIDATE_AUTOMATION_SCHEDULE,
+  completeCandidateAutomationSchedule,
   validateCandidateAutomationSchedule,
   type CandidateAutomationSchedule,
+  type StoredCandidateAutomationSchedule,
 } from './candidateAutomationScheduler';
 import type { CandidateAutomationPlatform } from '../domain/candidateAutomation';
 import type {
@@ -92,7 +95,7 @@ CREATE TABLE IF NOT EXISTS candidate_auto_apply_journal (
   candidate_id TEXT NOT NULL REFERENCES candidates(id) ON DELETE CASCADE,
   event_key TEXT NOT NULL,
   queue_item_id TEXT NOT NULL,
-  platform TEXT NOT NULL CHECK (platform IN ('hh', 'linkedin')),
+  platform TEXT NOT NULL CHECK (platform IN ('hh', 'linkedin', 'site')),
   result TEXT NOT NULL CHECK (result IN ('delivered', 'error', 'removed')),
   receipt_status TEXT CHECK (receipt_status IN ('delivered', 'attempted', 'failed', 'pending')),
   attempted INTEGER NOT NULL CHECK (attempted IN (0, 1)),
@@ -122,6 +125,7 @@ export class SqliteCandidateAutomationScheduleRepository {
     this.database = database;
     this.sealedText = new SealedText(encryptionKey);
     this.database.exec(CANDIDATE_AUTOMATION_SCHEDULE_SCHEMA);
+    widenCheck(this.database, { table: 'candidate_auto_apply_journal', ...PLATFORM_CHECK_WITH_SITE });
   }
 
   getSchedule(candidateId: string): CandidateAutomationSchedule {
@@ -132,9 +136,9 @@ export class SqliteCandidateAutomationScheduleRepository {
       )
       .get(candidateId) as { schedule_cipher: string } | undefined;
     if (!row) return DEFAULT_CANDIDATE_AUTOMATION_SCHEDULE;
-    const value = JSON.parse(
-      this.sealedText.open(row.schedule_cipher, scheduleAad(candidateId)),
-    ) as CandidateAutomationSchedule;
+    const value = completeCandidateAutomationSchedule(
+      JSON.parse(this.sealedText.open(row.schedule_cipher, scheduleAad(candidateId))) as StoredCandidateAutomationSchedule,
+    );
     if (!validateCandidateAutomationSchedule(value).valid)
       throw new Error('automation_schedule_invalid_at_rest');
     return value;

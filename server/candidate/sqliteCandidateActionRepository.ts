@@ -1,12 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
+import { PLATFORM_CHECK_WITH_SITE, widenCheck } from '../data/widenCheck';
 import type {
   CandidateActionKind,
+  CandidateActionPlatform,
   CandidateActionUsageSummary,
   CandidateLinkedinSafetyStopReason,
 } from '../../shared/candidateActionPolicy';
 import { isCandidateLinkedinSafetyStopReason } from '../../shared/candidateActionPolicy';
+import { vacancyKeyHash } from '../domain/vacancyKeys';
 
 export type CandidateLinkedinSafetyStopPublicReason =
   CandidateLinkedinSafetyStopReason | 'manual_pause' | 'platform_pause';
@@ -22,7 +25,7 @@ export interface StoredActionReceipt {
   readonly id: string;
   readonly batchId: string;
   readonly candidateId: string;
-  readonly platform: 'hh' | 'linkedin';
+  readonly platform: CandidateActionPlatform;
   readonly actionKind: CandidateActionKind;
   readonly status: 'pending' | 'delivered' | 'attempted' | 'failed';
   readonly applicationId?: string | null;
@@ -35,7 +38,7 @@ export interface RecordActionReceiptInput {
   readonly id?: string;
   readonly batchId: string;
   readonly candidateId: string;
-  readonly platform: 'hh' | 'linkedin';
+  readonly platform: CandidateActionPlatform;
   readonly actionKind: CandidateActionKind;
   readonly status: 'pending' | 'delivered' | 'attempted' | 'failed';
   readonly applicationId?: string | null;
@@ -47,7 +50,7 @@ interface ActionReceiptRow {
   id: string;
   batch_id: string;
   candidate_id: string;
-  platform: 'hh' | 'linkedin';
+  platform: CandidateActionPlatform;
   action_kind: CandidateActionKind;
   status: 'pending' | 'delivered' | 'attempted' | 'failed';
   application_id: string | null;
@@ -72,6 +75,14 @@ interface DailyUsageRow {
   last_hh_boost_at: string | null;
 }
 
+const RECEIPTS = 'candidate_action_receipts';
+const BY_HAND_OWNER = 'by-hand';
+/** B922: отклик через форму работодателя. */
+const ACTION_KIND_CHECK_WITH_SITE = {
+  from: "action_kind IN ('hh_apply', 'hh_resume_boost', 'linkedin_easy_apply')",
+  to: "action_kind IN ('hh_apply', 'hh_resume_boost', 'linkedin_easy_apply', 'site_apply')",
+} as const;
+
 export const CANDIDATE_ACTION_SCHEMA = `
 CREATE TABLE IF NOT EXISTS candidate_action_batches (
   id TEXT PRIMARY KEY,
@@ -85,8 +96,8 @@ CREATE TABLE IF NOT EXISTS candidate_action_receipts (
   id TEXT PRIMARY KEY,
   batch_id TEXT NOT NULL,
   candidate_id TEXT NOT NULL,
-  platform TEXT NOT NULL CHECK (platform IN ('hh', 'linkedin')),
-  action_kind TEXT NOT NULL CHECK (action_kind IN ('hh_apply', 'hh_resume_boost', 'linkedin_easy_apply')),
+  platform TEXT NOT NULL CHECK (platform IN ('hh', 'linkedin', 'site')),
+  action_kind TEXT NOT NULL CHECK (action_kind IN ('hh_apply', 'hh_resume_boost', 'linkedin_easy_apply', 'site_apply')),
   status TEXT NOT NULL CHECK (status IN ('pending', 'delivered', 'attempted', 'failed')),
   application_id TEXT,
   target_url TEXT NOT NULL,
@@ -119,6 +130,14 @@ CREATE TABLE IF NOT EXISTS candidate_action_daily_usage (
   last_hh_boost_at TEXT,
   PRIMARY KEY (candidate_id, local_date)
 ) STRICT;
+
+CREATE TABLE IF NOT EXISTS candidate_vacancy_sends (
+  candidate_id TEXT NOT NULL,
+  vacancy_key TEXT NOT NULL,
+  owner_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (candidate_id, vacancy_key)
+) STRICT;
 `;
 
 export class SqliteCandidateActionRepository {
@@ -137,6 +156,8 @@ export class SqliteCandidateActionRepository {
     applySqliteBusyTimeout(this.database);
     this.database.exec(CANDIDATE_ACTION_SCHEMA);
     this.migrateReceiptStatusConstraint();
+    widenCheck(this.database, { table: RECEIPTS, ...PLATFORM_CHECK_WITH_SITE });
+    widenCheck(this.database, { table: RECEIPTS, ...ACTION_KIND_CHECK_WITH_SITE });
     this.clearRetiredActionPayloads();
     this.normalizeStoredFailureCodes();
   }
@@ -170,8 +191,8 @@ export class SqliteCandidateActionRepository {
         id TEXT PRIMARY KEY,
         batch_id TEXT NOT NULL,
         candidate_id TEXT NOT NULL,
-        platform TEXT NOT NULL CHECK (platform IN ('hh', 'linkedin')),
-        action_kind TEXT NOT NULL CHECK (action_kind IN ('hh_apply', 'hh_resume_boost', 'linkedin_easy_apply')),
+        platform TEXT NOT NULL CHECK (platform IN ('hh', 'linkedin', 'site')),
+        action_kind TEXT NOT NULL CHECK (action_kind IN ('hh_apply', 'hh_resume_boost', 'linkedin_easy_apply', 'site_apply')),
         status TEXT NOT NULL CHECK (status IN ('pending', 'delivered', 'attempted', 'failed')),
         application_id TEXT,
         target_url TEXT NOT NULL,
@@ -229,14 +250,14 @@ export class SqliteCandidateActionRepository {
   }
 
   /** Один выключатель по точному scope: кто-то мог поставить его раньше нас (B665). */
-  getKillSwitch(scope: string): { active: boolean; updatedAt: string } | null {
+  getKillSwitch(scope: string): { active: boolean; updatedAt: string; reason: string | null } | null {
     const row = this.database
-      .prepare('SELECT active, updated_at FROM candidate_action_kill_switches WHERE scope = ?')
-      .get(scope) as { active: number; updated_at: string } | undefined;
-    return row ? { active: row.active === 1, updatedAt: row.updated_at } : null;
+      .prepare('SELECT active, updated_at, reason FROM candidate_action_kill_switches WHERE scope = ?')
+      .get(scope) as { active: number; updated_at: string; reason: string | null } | undefined;
+    return row ? { active: row.active === 1, updatedAt: row.updated_at, reason: row.reason } : null;
   }
 
-  isKillSwitchActive(platform?: 'hh' | 'linkedin', candidateId?: string): boolean {
+  isKillSwitchActive(platform?: CandidateActionPlatform, candidateId?: string): boolean {
     const scopes = ['global'];
     if (platform && candidateId) scopes.push(`candidate:${candidateId}:${platform}`);
     if (platform) scopes.push(`platform:${platform}`);
@@ -356,7 +377,7 @@ export class SqliteCandidateActionRepository {
     candidateId: string,
     actions: readonly {
       id: string;
-      platform: 'hh' | 'linkedin';
+      platform: CandidateActionPlatform;
       actionKind: CandidateActionKind;
       applicationId?: string | null;
     }[],
@@ -404,6 +425,127 @@ export class SqliteCandidateActionRepository {
       .get(input.id, input.candidateId) as ActionReceiptRow | undefined;
     if (!row) throw new Error('candidate_action_pending_receipt_missing');
     return mapReceiptRow(row);
+  }
+
+  /**
+   * B922: вакансия закрепляется за одним откликом до отправки и навсегда. `false` — она уже за
+   * другим. Вторую запись не пускает первичный ключ, поэтому двум окнам и серверам её не взять.
+   */
+  reserveVacancy(
+    candidateId: string,
+    ownerId: string,
+    keys: readonly string[],
+    at: string,
+  ): boolean {
+    const insert = this.database.prepare(
+      `INSERT INTO candidate_vacancy_sends (candidate_id, vacancy_key, owner_id, created_at)
+       VALUES (?, ?, ?, ?) ON CONFLICT(candidate_id, vacancy_key) DO NOTHING`,
+    );
+    this.database.exec('BEGIN IMMEDIATE');
+    try {
+      for (const key of keys)
+        insert.run(candidateId, vacancyKeyHash(candidateId, key), ownerId, at);
+      const isOurs = !this.isVacancyTaken(candidateId, ownerId, keys);
+      this.database.exec(isOurs ? 'COMMIT' : 'ROLLBACK');
+      return isOurs;
+    } catch (error) {
+      this.database.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
+  /** B922: кандидат отправляет сам: вакансия переходит к нему, и автоотклик её больше не берёт. */
+  takeVacancyByHand(candidateId: string, keys: readonly string[], at: string): void {
+    const take = this.database.prepare(
+      `INSERT INTO candidate_vacancy_sends (candidate_id, vacancy_key, owner_id, created_at)
+       VALUES (?, ?, '${BY_HAND_OWNER}', ?)
+       ON CONFLICT(candidate_id, vacancy_key) DO UPDATE SET owner_id = excluded.owner_id`,
+    );
+    for (const key of keys) take.run(candidateId, vacancyKeyHash(candidateId, key), at);
+  }
+
+  /** B922: вакансию уже отправлял другой отклик или сам кандидат. */
+  isVacancyTaken(candidateId: string, ownerId: string, keys: readonly string[]): boolean {
+    const other = this.database.prepare(
+      'SELECT 1 FROM candidate_vacancy_sends WHERE candidate_id = ? AND vacancy_key = ? AND owner_id <> ?',
+    );
+    return keys.some(
+      (key) => other.get(candidateId, vacancyKeyHash(candidateId, key), ownerId) !== undefined,
+    );
+  }
+
+  /** B922: приложение прямо сейчас отправляет эту вакансию, хоть и под другой карточкой. */
+  isVacancyBeingSent(candidateId: string, keys: readonly string[], since: Date): boolean {
+    const open = this.database.prepare(
+      `SELECT 1 FROM candidate_vacancy_sends AS sends
+       JOIN candidate_action_receipts AS receipts
+         ON receipts.id = sends.owner_id AND receipts.candidate_id = sends.candidate_id
+       WHERE sends.candidate_id = ? AND sends.vacancy_key = ?
+         AND receipts.status = 'pending' AND receipts.executed_at > ?`,
+    );
+    return keys.some(
+      (key) => open.get(candidateId, vacancyKeyHash(candidateId, key), since.toISOString()) !== undefined,
+    );
+  }
+
+  /** B922: незакрытые квитанции кандидата — действие начато, и его исход ещё не известен. */
+  openReceipts(candidateId: string): readonly StoredActionReceipt[] {
+    const rows = this.database
+      .prepare(
+        `SELECT * FROM candidate_action_receipts
+         WHERE candidate_id = ? AND status = 'pending' ORDER BY executed_at, id`,
+      )
+      .all(candidateId) as unknown as ActionReceiptRow[];
+    return rows.map(mapReceiptRow);
+  }
+
+  /** B922: приложение не дошло до площадки. Закрытую квитанцию не трогает. */
+  discardPendingReceipt(candidateId: string, id: string): boolean {
+    const removed = this.database
+      .prepare(
+        "DELETE FROM candidate_action_receipts WHERE candidate_id = ? AND id = ? AND status = 'pending'",
+      )
+      .run(candidateId, id);
+    if (Number(removed.changes) !== 1) return false;
+    this.database
+      .prepare('DELETE FROM candidate_action_batches WHERE candidate_id = ? AND id = ?')
+      .run(candidateId, id);
+    return true;
+  }
+
+  /** B922: действие с неизвестным исходом точно не состоялось. */
+  discardAttemptedReceipt(candidateId: string, id: string): void {
+    this.database
+      .prepare(
+        "DELETE FROM candidate_action_receipts WHERE candidate_id = ? AND id = ? AND status = 'attempted'",
+      )
+      .run(candidateId, id);
+  }
+
+  /** B922: пачка без квитанций осталась от сбоя: по ней ничего не отправлялось. */
+  discardEmptyBatch(candidateId: string, id: string): void {
+    this.database
+      .prepare(
+        `DELETE FROM candidate_action_batches WHERE candidate_id = ? AND id = ?
+         AND NOT EXISTS (SELECT 1 FROM candidate_action_receipts WHERE batch_id = candidate_action_batches.id)`,
+      )
+      .run(candidateId, id);
+  }
+
+  /** B922: неизвестный исход с этим кодом оказался отправленным; `null` — исправлять нечего. */
+  confirmAttemptedReceipt(
+    candidateId: string,
+    id: string,
+    failureCode: string,
+    executedAt: string,
+  ): StoredActionReceipt | null {
+    const confirmed = this.database
+      .prepare(
+        `UPDATE candidate_action_receipts SET status = 'delivered', failure_code = NULL, executed_at = ?
+         WHERE candidate_id = ? AND id = ? AND status = 'attempted' AND failure_code = ?`,
+      )
+      .run(executedAt, candidateId, id, failureCode);
+    return Number(confirmed.changes) === 1 ? this.getReceipt(candidateId, id) : null;
   }
 
   updateBatchStatus(batchId: string, status: 'completed' | 'partial_failure' | 'aborted'): void {

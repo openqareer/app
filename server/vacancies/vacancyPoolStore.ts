@@ -25,6 +25,7 @@ import type {
   CatalogEntriesQuery,
   CatalogEntryRow,
 } from './vacancyCatalogProjection';
+import type { RelistAnswers } from './feedRelisting';
 
 export type { ClusterProjection, MatchCandidateQueryOptions };
 export type { CatalogCursor, CatalogEntriesPage, CatalogEntriesQuery, CatalogEntryRow };
@@ -68,7 +69,11 @@ export interface StoredSourceState {
 /** Что снял `mergeSourceSlice`: по этим ссылкам записи покидают кластеры (B230). */
 /** B763: что делать с каждой записанной порцией среза, пока срез ещё пишется. */
 export interface SliceWriteOptions {
-  readonly onChunkWritten?: (chunk: readonly UnifiedVacancy[]) => Promise<void> | void;
+  /** `unchanged` — записи без перезаписи (B901): сводить их заново незачем. */
+  readonly onChunkWritten?: (
+    changed: readonly UnifiedVacancy[],
+    unchanged?: readonly UnifiedVacancy[],
+  ) => Promise<void> | void;
 }
 
 export interface MergeSliceResult {
@@ -300,6 +305,12 @@ export interface VacancyPoolStore {
   getVacancyIncludingExpired?(id: string): UnifiedVacancy | undefined;
   /** Когда запись сняли — дата для «Вакансия закрыта» (C5). */
   expiredAtOf?(id: string): string | undefined;
+  /** B891: какие из названных записей сняты. */
+  expiredAmong?(vacancyIds: readonly string[]): ReadonlySet<string>;
+  /** B891: снятые из улова официальной ленты, чью страницу пора спросить. */
+  relistCandidates?(vacancies: readonly UnifiedVacancy[]): readonly UnifiedVacancy[];
+  /** B891: вернуть открывшиеся, остальные спросить позже. */
+  settleRelisting?(answers: RelistAnswers): number;
   /** B878: что из улова не пишут: вычищенные, а на полном диске и новые. */
   refusedIntake?(vacancies: readonly UnifiedVacancy[]): IntakeRefusal;
   /** Точечный поиск сохранённого кластера по ключу `member` (B247 S5). */
@@ -390,8 +401,8 @@ export interface VacancyPoolStore {
   hostChallengePauses?(): HostChallengePauses;
   /** B886: площадка ответила окончательно, карточки уходят с первого места. */
   settleDetailTextPriority?(vacancyIds: readonly string[], nowMs?: number): void;
-  /** B891: текст пришёл в пул — карточка возвращается в каталог. */
-  unhideCatalogText?(poolId: string): void;
+  /** B891: текст пришёл в пул — карточка возвращается в каталог и получает выжимку. */
+  textArrived?(poolId: string): void;
   /** Bounded maintenance tick: enriches stored vacancies that have descriptions with management skills (B307). */
   backfillDescriptionSkillsStep?(chunk?: number): {
     inspected: number;

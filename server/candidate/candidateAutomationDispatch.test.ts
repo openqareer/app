@@ -164,7 +164,7 @@ describe('CandidateAutomationDispatch', () => {
     const schedule = repository.schedulerRepository.getSchedule('alice');
     repository.schedulerRepository.saveSchedule('alice', {
       ...schedule,
-      dailyLimits: { hh: 1, linkedin: 10 },
+      dailyLimits: { hh: 1, linkedin: 10, site: 10 },
     });
     const first = addApproved(repository, { clusterId: 'cluster-first' });
     repository.schedulerRepository.appendJournalEntry({

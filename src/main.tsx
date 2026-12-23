@@ -17,7 +17,7 @@ import './features/site/countryFitPage.css';
 import './features/shell/session-gate.css';
 import './features/desktopNotify/desktopNotificationService';
 import { AUTH_PATHS } from '../shared/authLanguagePath';
-import { splitAppPath } from '../shared/siteLanguages';
+import { APP_RENDERED_PATHS, splitAppPath } from '../shared/siteLanguages';
 import { loadAuthPages } from './features/site/authPagesLoader';
 import { prepareAuthLanguage } from './features/site/authLanguage';
 import { APP_SIGN_IN_PATH } from './features/site/appSignIn';
@@ -57,8 +57,10 @@ if (!isTauriEnvironment() && page.code !== 'ru') {
     .then((): Promise<unknown> =>
       AUTH_PATHS.includes(page.path) ? loadAuthPages() : preloadPublicPage(page.path),
     )
-    .catch(() => undefined)
-    .then(mountApp);
+    .then(mountApp, () => {
+      // Без словаря приложение нарисовало бы страницу по-русски: готовая на её языке лучше.
+      if (!APP_RENDERED_PATHS.includes(page.path)) mountApp();
+    });
 } else if (!isTauriEnvironment() && ['/login', '/signup'].includes(window.location.pathname)) {
   // Keep the styled, disabled server form until its lazy module AND CSS are
   // ready. Otherwise createRoot commits an empty Suspense fallback in between.

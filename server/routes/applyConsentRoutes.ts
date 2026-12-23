@@ -4,8 +4,7 @@ import { z } from 'zod';
 import { APPLY_CONSENT_RESULTS } from '../../shared/applyConsent';
 import {
   APPLY_MANDATE_REQUIRED,
-  APPLY_MANDATE_VERSION,
-  hasApplyMandate,
+  acceptedMandate,
 } from '../candidate/applyMandate';
 import type { SqliteApplyConsentJournal } from '../candidate/sqliteApplyConsentJournal';
 import type { RouteDeps } from './deps';
@@ -80,7 +79,8 @@ const postEntry: Handler = async (deps, request, reply) => {
       false,
     );
   }
-  if (!hasApplyMandate(deps.capabilityConsentStore, candidateId)) {
+  const mandateVersion = acceptedMandate(deps.capabilityConsentStore, candidateId);
+  if (!mandateVersion) {
     return sendError(
       reply,
       request,
@@ -91,7 +91,7 @@ const postEntry: Handler = async (deps, request, reply) => {
     );
   }
   const outcome = deps.journal.append(candidateId, parsed.data, {
-    mandateVersion: APPLY_MANDATE_VERSION,
+    mandateVersion,
     now: new Date(),
   });
   if (outcome === 'conflict' || outcome === 'full') {

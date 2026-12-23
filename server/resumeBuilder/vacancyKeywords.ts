@@ -1,5 +1,6 @@
 import { extractSkillsFromText } from '../connectors/telegramChannelParser';
 import { extractVacancyRequirements } from '../domain/vacancyRequirements';
+import { isForeignStopWord } from './foreignStopWords';
 
 /**
  * B567: keywords of one vacancy for the builder's ATS check, read without a
@@ -19,20 +20,28 @@ const ENGLISH_STOP = new Set(
   ).split(' '),
 );
 
-const LATIN_TERM = /[A-Za-z][A-Za-z0-9+#]*(?:[.\-/][A-Za-z0-9+#]+)*(?: [A-Z][A-Za-z0-9+#]*)?/gu;
+const LATIN_TERM =
+  /\p{Script=Latin}[\p{Script=Latin}\d+#]*(?:[.\-/][\p{Script=Latin}\d+#]+)*(?: (?=\p{Lu})\p{Script=Latin}[\p{Script=Latin}\d+#]*)?/gu;
 const CYRILLIC_ABBREVIATION =
   /(?<![\p{L}\d])\d?[А-ЯЁ]{2,6}(?:[:-][A-Za-zА-ЯЁа-яё0-9.]+)?(?![\p{L}])/gu;
 const PRODUCT_WITH_DIGIT =
   /(?<![\p{L}\d])\d[A-Za-zА-ЯЁа-яё]{0,3}[:-][A-Za-zА-ЯЁа-яё][\wА-ЯЁа-яё.]*/gu;
 
+/** Служебные слова языков и строчное слово перед термином («nach HGB», «e SAP») — проза. */
+function withoutProse(term: string): string {
+  const words = term.split(' ').filter((word) => !isForeignStopWord(word));
+  const opensWithProse = words.length > 1 && /^\p{Ll}+$/u.test(words[0]);
+  return (opensWithProse ? words.slice(1) : words).join(' ');
+}
+
 function latinTerms(line: string): string[] {
   return [...line.matchAll(LATIN_TERM)]
-    .map((match) => match[0].replace(/[.\-/]+$/u, ''))
+    .map((match) => withoutProse(match[0].replace(/[.\-/]+$/u, '')))
     .filter((term) => {
       const words = term.toLowerCase().split(' ');
       if (words.every((word) => ENGLISH_STOP.has(word))) return false;
       // A lowercase English word is prose; a skill has a capital, a digit or a sign.
-      return /[A-Z0-9+#]/u.test(term) && term.length >= 2 && !ENGLISH_STOP.has(words[0]);
+      return /[\p{Lu}\d+#]/u.test(term) && term.length >= 2 && !ENGLISH_STOP.has(words[0]);
     });
 }
 

@@ -29,6 +29,7 @@ export interface RewriteMemory {
   readonly domain: string;
   readonly statement: string;
   readonly status: string;
+  readonly sensitive?: boolean;
   readonly provenance?: { readonly kind: string };
 }
 
@@ -76,7 +77,7 @@ export interface ProposedPlace {
 
 export type FactRewriteProposal = ResumeFactRewriteProposal;
 
-function linkedMemoryIds(draft: ResumeDraft): Set<string> {
+export function linkedMemoryIds(draft: ResumeDraft): Set<string> {
   const lists = [
     draft.skills,
     draft.education,

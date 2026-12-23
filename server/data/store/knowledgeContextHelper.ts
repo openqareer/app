@@ -1,6 +1,9 @@
 import { redactPdn } from '../../../shared/pdnRedaction';
 import type { CoachTurnInput } from '../../domain/coach';
 import { isImportedMemoryId } from '../../domain/resumeImport';
+import { linkedMemoryIds } from '../../domain/experienceFactRewrite';
+import { isProfileRecord } from '../../domain/detachedProfileFacts';
+import type { ResumeDraft } from '../../domain/resumeDraft';
 import type { StoredMemory } from '../candidateStore';
 import type { SqliteDocumentRepository } from '../sqliteDocumentRepository';
 
@@ -38,11 +41,31 @@ export function buildDocumentKnowledgeContext(
     .slice(0, 2);
 }
 
-export function buildKnowledgeContext(
+/**
+ * Запись «Место работы», «Образование», «Язык» или «Проект», за которую профиль не держится, — это
+ * удалённое место или прежняя редакция: консультант спрашивал про место, которого у кандидата нет.
+ */
+function currentMemory(
   memory: StoredMemory[],
+  draft: ResumeDraft | undefined,
+  removedLines: ReadonlySet<string>,
+): StoredMemory[] {
+  if (!draft) return memory;
+  const linked = linkedMemoryIds(draft);
+  return memory.filter(
+    (item) => linked.has(item.id) || !(isProfileRecord(item) || removedLines.has(item.id)),
+  );
+}
+
+export function buildKnowledgeContext(
+  stored: StoredMemory[],
   candidateId: string,
   documentRepository: SqliteDocumentRepository,
+  draft?: ResumeDraft,
+  /** Строки мест, которые «История» помнит удалёнными. */
+  removedLines: ReadonlySet<string> = new Set(),
 ): NonNullable<CoachTurnInput['knowledgeContext']> {
+  const memory = currentMemory(stored, draft, removedLines);
   const isConfirmed = (item: StoredMemory) =>
     item.status === 'confirmed' || item.status === 'corrected';
   const isImported = (item: StoredMemory) =>

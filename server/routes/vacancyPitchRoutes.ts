@@ -67,12 +67,13 @@ import { latinEmployerNames, withLatinEmployerNames } from '../domain/letterLati
 import { letterCompanyLink } from '../domain/letterCompanyLink';
 import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
 import { checkPitchOutputFacts } from '../domain/generatedTextFactGate';
+import { startAutoApplyFill, type AutoApplyLetters } from './autoApplyFillJob';
 import { registerManualApplyRoutes, type ManualApplyService, type QueuedLetterWriter } from './manualApplyRoutes';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { vacancyDescriptionHash } from '../domain/vacancyRequirements';
 import { labelVacancyRequirement } from '../domain/vacancyRequirementLabel';
 
-type LetterDeps = ResumeEditDeps & LetterDraftDeps;
+type LetterDeps = ResumeEditDeps & LetterDraftDeps & { readonly autoApplyLetters?: AutoApplyLetters | null };
 
 const vacancyPitchInputSchema = z
   .object({
@@ -234,7 +235,7 @@ function readLetterContext(
   const contextStart = Date.now();
   const rankingContext = pitchRankingContext(deps.candidateStore, deps.titleParseStore, candidateId, vacancy.title);
   const snapshot = deps.candidateStore.getSnapshot(candidateId);
-  const allFacts = snapshot.memory ?? [];
+  const allFacts = deps.candidateStore.profileChangeLog.factsForWriting(candidateId, snapshot);
   const draft = snapshot.resume?.draft ?? EMPTY_RESUME_DRAFT;
   const withheldEvidenceIds = new Set(
     allFacts.filter((fact) => fact.sensitive === true).map((fact) => fact.id),
@@ -247,11 +248,12 @@ function readLetterContext(
   return {
     rankingContext,
     candidateName: snapshot.resume?.draft?.candidate?.fullName,
+    // Свежесть правленых и одобренных писем считается по всей памяти, как и раньше.
     profileHash: letterFactSource(snapshot).profileHash,
     resume,
     facts: allFacts,
     conditions,
-    sourceMark: letterSourceMark(snapshot, conditions, vacancy),
+    sourceMark: letterSourceMark({ ...snapshot, memory: allFacts }, conditions, vacancy),
     candidateWorkplaces,
     workplaces,
     draft,
@@ -545,7 +547,9 @@ function currentSourceMark(
   );
   const snapshot = deps.candidateStore.getSnapshot(candidateId);
   const relocation = snapshot.resume?.draft.additional?.relocation;
-  return letterSourceMark(snapshot, letterConditions(deps, candidateId, relocation), vacancy);
+  const memory = deps.candidateStore.profileChangeLog.factsForWriting(candidateId, snapshot);
+  const conditions = letterConditions(deps, candidateId, relocation);
+  return letterSourceMark({ ...snapshot, memory }, conditions, vacancy);
 }
 
 /** Письмо отклика из очереди «отправить вручную» (B787): первое письмо к вакансии, без экрана. */
@@ -566,6 +570,14 @@ const queuedLetterWriter = (letters: ReadyLetterDeps): QueuedLetterWriter => asy
   const result = await writeVacancyPitch(deps, request, candidateId, {}, { ...vacancy, requiredSkills, title: vacancy.title });
   if (result.written.refused) return null;
   return { text: result.pitch.emailPitch.body, pitch: pitchData(result) };
+};
+
+/** B922: письмо автоотклика остаётся на экране письма — кандидат одобряет ровно тот текст, что уйдёт. */
+const keptLetterWriter = (letters: ReadyLetterDeps, write: QueuedLetterWriter): QueuedLetterWriter => async (deps, request, candidateId, vacancyId) => {
+  const mark = currentSourceMark(letters, candidateId, vacancyId, {});
+  const written = await write(deps, request, candidateId, vacancyId);
+  if (written) keepReadyLetter(letters, candidateId, readyLetterKey(vacancyId, {}), written.pitch as object, mark);
+  return written;
 };
 
 /** Тон экрана письма по умолчанию: только такое письмо собирается в очереди заранее. */
@@ -761,15 +773,11 @@ const handleApproveVacancyLetter = async (deps: LetterDeps, request: FastifyRequ
   }
   // Одобренный текст и есть черновик: правка больше не нужна.
   deps.letterDrafts.remove(candidate.id, vacancyId);
+  // B922: письмо работодателю одобрено — автоотклик из очереди уходит с этим текстом.
+  if (!parsed.data.recipient) deps.autoApplyLetters?.approved(candidate.id, vacancyId, body);
+  const { application, document, resume } = stored;
   return {
-    data: {
-      applicationId: stored.application.id,
-      documentId: stored.document.id,
-      approvedAt,
-      status: 'approved',
-      sent: false,
-      resume: stored.resume,
-    },
+    data: { applicationId: application.id, documentId: document.id, approvedAt, status: 'approved', sent: false, resume },
     meta: { requestId: request.id },
   };
 };
@@ -848,7 +856,9 @@ export function registerVacancyPitchRoutes(app: FastifyInstance, deps: RouteDeps
   registerResumeEditRoutes(app, editDeps);
   registerLetterDraftRoutes(app, editDeps);
   const letterTexts = new SqliteLetterTextRepository(database, deps.config.dataEncryptionKey);
-  const manualApply = registerManualApplyRoutes(app, editDeps, database, queuedLetterWriter({ ...deps, letterTexts }));
+  const writeQueuedLetter = queuedLetterWriter({ ...deps, letterTexts });
+  const manualApply = registerManualApplyRoutes(app, editDeps, database, writeQueuedLetter);
+  const autoApplyLetters = startAutoApplyFill(app, editDeps, keptLetterWriter({ ...deps, letterTexts }, writeQueuedLetter));
   app.post(
     '/api/v1/candidate/vacancies/:id/pitch',
     { config: { rateLimit: { max: 60, timeWindow: '1 hour' } } },
@@ -857,7 +867,7 @@ export function registerVacancyPitchRoutes(app: FastifyInstance, deps: RouteDeps
   app.post(
     '/api/v1/candidate/vacancies/:id/letter-approvals',
     { config: { rateLimit: { max: 20, timeWindow: '1 hour' } } },
-    withDeps(editDeps, handleApproveVacancyLetter),
+    withDeps({ ...editDeps, autoApplyLetters }, handleApproveVacancyLetter),
   );
   app.get('/api/v1/candidate/vacancies/:id/letter-approvals/latest', withDeps(editDeps, handleReadLetterApproval));
   app.get('/api/v1/candidate/vacancies/:id/letter-approvals/previous', withDeps(editDeps, handleReadPreviousLetterApproval));

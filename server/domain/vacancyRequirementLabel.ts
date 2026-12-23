@@ -1,5 +1,6 @@
 import { t } from '../../shared/i18n/t';
 import { languageNameRu } from '../../shared/languageNames';
+import { shownManagementSkill } from '../connectors/managementSkillsDictionary';
 import { extractSkillsFromText } from '../connectors/telegramChannelParser';
 import type { VacancyRequirement } from './vacancyRequirements';
 
@@ -98,7 +99,7 @@ export function labelVacancyRequirement(requirement: VacancyRequirement): Vacanc
   const skillKinds = requirement.kind === 'other' || requirement.kind === 'experience';
   const skills = skillKinds ? extractSkillsFromText(requirement.text) : [];
   const skill = alternativesLabel(requirement.text, skills) ?? skills[0];
-  if (skill) return { ...requirement, label: skill, skill: true };
+  if (skill) return { ...requirement, label: shownManagementSkill(skill), skill: true };
   const short = shortRequirementLabel(requirement.text);
   if (short) return { ...requirement, label: short, skill: requirement.kind === 'other' };
   const label = kindLabel(requirement);
