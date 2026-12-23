@@ -1,0 +1,195 @@
+{
+  "slug": "recruiter-talent-acquisition-specialist",
+  "label": "Recruiter",
+  "questions": [
+    {
+      "id": "intake",
+      "kind": "professional",
+      "question": "How do you run the intake meeting with a hiring manager for a new role?",
+      "checks": "Whether you can turn “we need someone good” into selection criteria.",
+      "strong": "“I find out the first six months' deliverables, must-haves and nice-to-haves, the salary range and interview stages. We agree feedback times on resumes, no more than two days. I send a written summary so we don't argue about criteria later.”",
+      "weak": "“I take the job description and start searching.”",
+      "topic": "working with hiring managers"
+    },
+    {
+      "id": "sourcing",
+      "kind": "professional",
+      "question": "Where and how do you find candidates when applications are few?",
+      "checks": "Whether you can source actively, not just screen applicants.",
+      "strong": "“Resume database searches with Boolean queries, LinkedIn and specialist communities, employee referrals and candidates from past pipelines. I write personal messages referring to the candidate's experience, and they get noticeably more replies than a template.”",
+      "topic": "candidate sourcing"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Which recruiting metrics do you track?",
+      "checks": "Whether you run your pipeline by the numbers.",
+      "strong": "“Time to fill, conversion by pipeline stage, offer acceptance rate, source of hire and how many new hires pass probation. If conversion after the manager interview is below 30%, I revisit the criteria with them.”",
+      "topic": "recruiting metrics"
+    },
+    {
+      "id": "ats",
+      "kind": "professional",
+      "question": "Which applicant tracking systems have you worked with?",
+      "checks": "Whether your pipeline lives in a system rather than your head and spreadsheets.",
+      "strong": "“Greenhouse and Lever: every candidate moves through stages there, with email templates and reports for managers. I set up stages and rejection reasons so we can see where we lose people.”",
+      "topic": "applicant tracking systems (ATS)"
+    },
+    {
+      "id": "hard-vacancy",
+      "kind": "experience",
+      "question": "Tell me about the hardest role you've filled",
+      "checks": "What you do when a standard search doesn't work.",
+      "strong": "“A senior engineer in a regional location, open for six months before me. With the manager I revisited requirements: we dropped two nice-to-haves and allowed remote work at the start. We found the person through referrals in five weeks, and they're in their second year.”"
+    },
+    {
+      "id": "offer-decline",
+      "kind": "professional",
+      "question": "A candidate declines the offer at the last minute. What do you do?",
+      "checks": "Whether you can prevent and handle declines.",
+      "strong": "“I find the real reason: money, a counteroffer, doubts about the work. If it can be solved, I agree it with the manager. To reduce it, I check motivation and other offers at every stage.”",
+      "topic": "offers and negotiation"
+    },
+    {
+      "id": "manager-conflict",
+      "kind": "experience",
+      "question": "How have you worked with a manager who rejects every candidate?",
+      "checks": "Whether you can influence a stakeholder with evidence.",
+      "strong": "“I collected rejection reasons for 15 candidates: half were rejected on a requirement that didn't exist at the start. We updated the criteria, and the next candidate got an offer.”"
+    },
+    {
+      "id": "candidate-experience",
+      "kind": "professional",
+      "question": "How do you look after candidate experience?",
+      "checks": "Whether you understand hiring is also employer reputation.",
+      "strong": "“I reply to everyone who reached interview within two days, explain the stages in advance and give reasons with rejections. Once a quarter I run a short candidate survey.”",
+      "topic": "employer branding"
+    },
+    {
+      "id": "why-recruiting",
+      "kind": "motivation",
+      "question": "Why do you want to work here?",
+      "checks": "Whether you understand whom the company hires and why.",
+      "strong": "“You're opening a new line and will be hiring engineers in several countries. I've done high-volume technical hiring and international recruitment, which is your problem for the year.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you expecting?",
+      "checks": "Whether you know the market and fit the budget.",
+      "strong": "A recruiter should know the market better than anyone: name a range based on published figures for your level and the hiring volume you've handled."
+    },
+    {
+      "id": "assessment",
+      "kind": "professional",
+      "question": "How do you assess a candidate in a first interview?",
+      "checks": "Whether you separate facts from impressions.",
+      "strong": "“A structured interview on competencies agreed in advance, with questions about specific situations from their experience. I score on a scale and note examples so the manager can see what the rating rests on.”",
+      "topic": "candidate assessment"
+    },
+    {
+      "id": "volume",
+      "kind": "professional",
+      "question": "How many roles do you handle at once, and how do you avoid losing candidates?",
+      "checks": "Whether you can organize a high volume of work.",
+      "strong": "“Up to 20 roles. I go through new applications daily, clean the pipeline weekly and send each manager a short update on Fridays.”",
+      "topic": "high-volume recruiting"
+    },
+    {
+      "id": "law",
+      "kind": "professional",
+      "question": "What rules do you follow when handling candidates' personal data?",
+      "checks": "Whether you know your data protection obligations.",
+      "strong": "“I use an application for the role it was sent for, and get separate consent to keep someone in a talent pool where that's required. Data stays in the ATS, with access limited to people involved in hiring, and I delete it according to our retention policy or on request. I don't forward resumes in messaging apps.”",
+      "topic": "personal data"
+    },
+    {
+      "id": "onboarding",
+      "kind": "professional",
+      "question": "What do you do after a new hire starts?",
+      "checks": "Whether you own the hiring outcome, not just the filled role.",
+      "strong": "“I meet the new hire and manager after one month and three to spot attrition risk early. Probation attrition on my roles is under 5%.”",
+      "topic": "onboarding"
+    },
+    {
+      "id": "employer-brand",
+      "kind": "professional",
+      "question": "How do you tell candidates about the company?",
+      "checks": "Whether you can sell a role honestly.",
+      "strong": "“With the manager I pick three strengths of the role, and I'm honest about the challenges. The job ad covers the work and outcomes, not a list of requirements. Since then, fewer candidates drop out at the final stage.”"
+    },
+    {
+      "id": "analytics",
+      "kind": "professional",
+      "question": "How do you find where candidates drop out of the pipeline?",
+      "checks": "Whether you run recruiting on data.",
+      "strong": "“I look at conversion and time at each stage. If candidates drop after the take-home task, we shorten it or move it later, and I check the result a month on.”"
+    },
+    {
+      "id": "mass-hiring",
+      "kind": "experience",
+      "question": "Tell me about a high-volume hiring campaign you ran",
+      "checks": "Whether you can scale a process without losing quality.",
+      "strong": "“We hired 60 agents in two months for a new center opening: group interviews, a screening script, a chatbot for scheduling. We hit target, and 85% of hires were still there after three months.”"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Why are you leaving your current job?",
+      "checks": "Whether you're moving toward something rather than away.",
+      "strong": "“I've grown in frontline hiring and now want to recruit specialists and leaders. You have exactly those roles and a strong team to learn from.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "A manager asks for “someone good, fast”. What do you do?",
+      "options": [
+        "Start searching right away",
+        "Hold an intake: deliverables, must-haves, salary range, stages and feedback times",
+        "Ask the manager to write the job ad"
+      ],
+      "correct": 1,
+      "explain": "Without agreed criteria, a search turns into endless rejections."
+    },
+    {
+      "question": "What's the best first message to a passive candidate?",
+      "options": [
+        "A template describing the company",
+        "A personal note: what in their experience fits the challenge and what they'd get",
+        "A link to the vacancy with no text"
+      ],
+      "correct": 1,
+      "explain": "A personal message gets more replies than a template."
+    },
+    {
+      "question": "“Tell me about your results”",
+      "options": [
+        "48 roles filled in a year, average 31 days, 4% probation attrition",
+        "I work very hard",
+        "Candidates love me"
+      ],
+      "correct": 0,
+      "explain": "Recruiting metrics are a language managers understand."
+    },
+    {
+      "question": "A candidate turned down the offer. What matters most?",
+      "options": [
+        "Move straight on to the next one",
+        "Find the real reason and use it at later stages",
+        "Offer more money without approval"
+      ],
+      "correct": 1,
+      "explain": "Knowing why helps you avoid losing the next candidates."
+    },
+    {
+      "question": "“Why are you moving from an agency to in-house?”",
+      "options": [
+        "Everything's bad at the agency",
+        "I want to own hiring end to end, from planning to onboarding, not just filling roles",
+        "You pay more"
+      ],
+      "correct": 1,
+      "explain": "Motivation through greater responsibility, not criticizing the last place."
+    }
+  ]
+}

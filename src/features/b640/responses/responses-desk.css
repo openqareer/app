@@ -23,6 +23,11 @@
       border: 0;
       background: transparent;
     }
+    /* B845: строка «Резюме прочитано» стоит между вкладками и страницей — поднятая плашка ложилась на неё. */
+    .b640 .main:has(> .rimp) .ot-wrap > .ot-auto {
+      position: static;
+      justify-self: end;
+    }
     .b640 .ot-wrap > .ot-auto .ot-auto-b {
       margin-inline-start: 0;
       margin-inline-end: calc(-1 * var(--career-space-3));

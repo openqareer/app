@@ -415,6 +415,8 @@ function addChannelTime(total: TickChannelTime, record: SyncRecord): TickChannel
     pauseMs: total.pauseMs + time.pauseMs,
     queueMs: total.queueMs + time.queueMs,
     writeMs: total.writeMs + time.writeMs,
+    writeBusyMs: total.writeBusyMs + time.writeBusyMs,
+    handoffMs: total.handoffMs + time.handoffMs,
     otherMs: total.otherMs + time.otherMs,
     stalledMs: total.stalledMs + time.stalledMs,
   };
@@ -2677,9 +2679,12 @@ export class MultiSourceVacancyEngine {
     // записи всего среза, и остановка посреди записи (выкат) оставляла уже
     // записанные строки без кластера навсегда.
     const clustered = new Set<string>();
-    const clusterChunk = async (chunk: readonly UnifiedVacancy[]) => {
+    const clusterChunk = async (
+      chunk: readonly UnifiedVacancy[],
+      unchanged: readonly UnifiedVacancy[] = [],
+    ) => {
       await this.clusterInBatches(store, chunk);
-      for (const vacancy of chunk) clustered.add(vacancy.id);
+      for (const vacancy of [...chunk, ...unchanged]) clustered.add(vacancy.id);
       // Записанная порция сведена; остальное чтение повторит следующий старт (B759). Дописывается
       // только обход hh: его курсор уже сдвинут. Остальные частичные чтения не укладывали
       // остановку в 60 с (прод 30.11).

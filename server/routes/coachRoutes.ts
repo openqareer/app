@@ -1,6 +1,7 @@
 import { t } from '../../shared/i18n/t';
 import { refreshDialogSummary } from './coachDialogSummaryRefresh';
 import { isRequirementPrompt } from '../../shared/vacancyRequirementPrompt';
+import { cabinetB640Enabled } from './cabinetB640Flag';
 import { guardRoleRejection } from './campaignRoleGuard';
 import { withoutWriteClaims } from '../domain/factCorrection';
 import { withoutWishRequest } from '../domain/resumeEditReply';
@@ -19,6 +20,9 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { STAGE_TO_PHASE, type CoachTurnInput, type MarketObservation } from '../domain/coach';
 import { checkGeneratedTextFacts } from '../domain/generatedTextFactGate';
+import { awaitedPackage, runProfilePackage } from '../orchestration/profilePackageRun';
+import { isCourtesy, tellsAboutSelf } from '../domain/profilePackageTrigger';
+import { profileReplyDraft, withoutProfileRecital } from '../domain/profileRecital';
 import { selectCoachPhase } from '../orchestration/coachPhaseRouter';
 import { CoachProviderError, type CoachProvider } from '../providers/coachProvider';
 import { isFinishedReply, preferFinishedReply } from '../providers/coachReplyShape';
@@ -28,6 +32,7 @@ import type { HhVacancySample } from '../connectors/hhVacancySearch';
 import type { RouteDeps } from './deps';
 import {
   authenticateCandidate,
+  authenticateCandidateSession,
   csrfError,
   hasSafeMutationOrigin,
   candidatePlan,
@@ -163,26 +168,33 @@ async function editReady(
   return (await prepareReword(deps, candidateId, edit.experienceId)).state === 'ready';
 }
 
+const asIs = (message: string): string => message;
+
 async function honestTurn(
   deps: RouteDeps,
   candidateId: string,
   input: Parameters<CoachProvider['createTurn']>[0],
-): Promise<{ readonly input: typeof input; readonly honest: (message: string) => string }> {
+): Promise<{
+  readonly input: typeof input;
+  readonly honest: (message: string) => string;
+  /** Что показать, пока ответ ещё пишется. */
+  readonly draft: (text: string) => string;
+}> {
   const latest = input.messages.at(-1);
-  if (input.internalPurpose || latest?.role !== 'user') return { input, honest: (message) => message };
+  if (input.internalPurpose || latest?.role !== 'user') return { input, honest: asIs, draft: asIs };
   const snapshot = deps.candidateStore.getSnapshot(candidateId);
+  if (input.profileEditsCard) return { input, honest: withoutProfileRecital, draft: profileReplyDraft };
   const cards = correctionCards(snapshot, latest.content);
   const edit = cards.length > 0 ? null : resumeEditRequest(snapshot, latest.content);
   const ready = await editReady(deps, candidateId, edit);
   const withCards = cards.length > 0 ? { ...input, correctionCards: cards } : input;
-  return {
-    input: edit && ready ? { ...withCards, resumeEditCard: { place: edit.place } } : withCards,
-    honest: (message) => {
-      const truthful = withoutWriteClaims(message, cards.length > 0 || ready);
-      // B786: у «Другой вариант» k06 нет окна пожелания — просьбу «скажите, что поправить» не показываем.
-      return edit && ready ? withoutWishRequest(truthful) : truthful;
-    },
+  const honest = (message: string): string => {
+    const truthful = withoutWriteClaims(message, cards.length > 0 || ready);
+    // B786: у «Другой вариант» k06 нет окна пожелания — просьбу «скажите, что поправить» не показываем.
+    return edit && ready ? withoutWishRequest(truthful) : truthful;
   };
+  const shown = edit && ready ? { ...withCards, resumeEditCard: { place: edit.place } } : withCards;
+  return { input: shown, honest, draft: honest };
 }
 
 async function completeTurnWithProvider(
@@ -193,19 +205,19 @@ async function completeTurnWithProvider(
   deadlineAt?: number,
 ) {
   const factsPending = listCandidateFacts(deps, candidateId, key, input);
+  if (input.profileEditsCard) startProfilePackage(deps, candidateId, input.messages);
   // 28.10: in a three-role section the consultant answers first; the analysis follows.
   const split = Boolean(deps.candidateStore.updateCoachTurnResult) && turnHasAnalysis(input);
   try {
     // 29.10: the consultant's words reach the stream reader while they are written.
     const stream = turnStreamHub(deps);
     const streamId = turnStreamId(candidateId, key);
-    const { input: informed, honest } = await honestTurn(deps, candidateId, input);
-    const onMessageText = (text: string) => stream.publish(streamId, honest(text));
+    const { input: informed, honest, draft } = await honestTurn(deps, candidateId, input);
     // B735: ответ, которому строки подборки противоречат, пишет следующая ступень.
     const selection = input.careerContext?.selection;
     const prefer = (result: { readonly message: string }) =>
       preferFinishedReply(result) && selectionClaimsHold(result.message, selection);
-    const options = { ...(deadlineAt ? { deadlineAt } : {}), ...(split ? { split: 'reply' as const } : {}), onMessageText, prefer };
+    const options = { ...(deadlineAt ? { deadlineAt } : {}), ...(split ? { split: 'reply' as const } : {}), onMessageText: (text: string) => stream.publish(streamId, draft(text)), prefer };
     const answered = await deps.coachProvider.createTurn(informed, key, options);
     const checked = withCheckedMessage(answered.result, selection);
     const turn = { ...answered, result: { ...checked, message: honest(checked.message) } };
@@ -218,7 +230,7 @@ async function completeTurnWithProvider(
     // general advice. Check them before persistence so replay cannot restore
     // an invented achievement that was suppressed in the initial response.
     const facts = deps.candidateStore.getSnapshot(candidateId).memory;
-    const output = generated.result.quickReplies ? {
+    const answeredTurn = generated.result.quickReplies ? {
       ...generated,
       result: {
         ...generated.result,
@@ -226,6 +238,7 @@ async function completeTurnWithProvider(
           checkGeneratedTextFacts(answer, facts).status === 'checked'),
       },
     } : generated;
+    const output = input.profileEditsCard ? withoutFactCards(answeredTurn) : answeredTurn;
     deps.candidateStore.completeTurn(candidateId, key, output);
     // The reader gets the saved reply now, not after the fact extractor below.
     stream.end(streamId);
@@ -253,9 +266,53 @@ function listCandidateFacts(
 ): Promise<ExtractedFacts> | null {
   const bulk = deps.bulkLlmRuntime?.client;
   const latest = input.messages.at(-1);
+  // B930: карточка правок заменяет отдельные записи: решение по реплике одно.
+  if (input.profileEditsCard) return null;
   if (!bulk || input.internalPurpose || latest?.role !== 'user') return null;
   const known = deps.candidateStore.getSnapshot(candidateId).memory.map((item) => item.statement);
   return extractCandidateFacts({ bulk, messageId: latest.id, answer: latest.content, runId: `candidate-facts:${key}`, known });
+}
+
+/** B930: факты рассказа идут одним пакетом, отдельных карточек рядом с ним нет. */
+const withoutFactCards = (
+  output: Awaited<ReturnType<CoachProvider['createTurn']>>,
+): typeof output => ({
+  ...output,
+  result: { ...output.result, memoryCandidates: [] },
+});
+
+/** Пакет собирается рядом с ответом и ответа не задерживает. */
+function startProfilePackage(
+  deps: RouteDeps,
+  candidateId: string,
+  messages: Parameters<CoachProvider['createTurn']>[0]['messages'],
+): void {
+  const composer = deps.profilePackageComposer;
+  if (!composer) return;
+  const log = (event: Readonly<Record<string, unknown>>) => console.warn(JSON.stringify(event));
+  void runProfilePackage({ store: deps.candidateStore, composer, log }, candidateId, messages).catch(
+    (error: unknown) =>
+      log({ event: 'profile-package-failed', reason: error instanceof Error ? error.name : 'unknown' }),
+  );
+}
+
+/** Правки собираются, если экран их умеет и в реплике есть рассказ о себе или ответ на вопрос о пакете. */
+function profileFlags(
+  deps: RouteDeps,
+  candidateId: string,
+  body: { readonly profilePackage?: boolean; readonly isService?: boolean; readonly content: string; readonly stage?: string },
+  messages: Parameters<typeof awaitedPackage>[2],
+): Pick<CoachTurnInput, 'profileEditsCard'> {
+  if (!body.profilePackage || body.isService || body.stage === 'diary') return {};
+  if (!deps.profilePackageComposer) return {};
+  const { content } = body;
+  const answers =
+    !content.trim().endsWith('?') &&
+    !isCourtesy(content) &&
+    awaitedPackage(deps.candidateStore, candidateId, messages) !== undefined;
+  if (!answers && !tellsAboutSelf(content)) return {};
+  const corrected = correctionCards(deps.candidateStore.getSnapshot(candidateId), content);
+  return corrected.length > 0 ? {} : { profileEditsCard: true };
 }
 
 async function proposeListedFacts(
@@ -434,7 +491,8 @@ function continueStartedTurn(
 const handleCoachTurn: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
+  const session = await authenticateCandidateSession(request, reply, candidateStore, authService, config);
+  const candidate = session?.candidate;
   if (!candidate) return undefined;
 
   const parsedKey = z.string().uuid().safeParse(request.headers['idempotency-key']);
@@ -449,7 +507,7 @@ const handleCoachTurn: Handler = async (deps, request, reply) => {
     );
   }
   const key = parsedKey.data;
-  const { screenDraft, ...body } = coachTurnRequestSchema.parse(request.body);
+  const { screenDraft, profilePackage, ...body } = coachTurnRequestSchema.parse(request.body);
   const refusal = adaptationRefusal(body);
   if (refusal) return sendError(reply, request, 400, refusal.code, refusal.message, false);
   const phase = body.stage
@@ -478,6 +536,7 @@ const handleCoachTurn: Handler = async (deps, request, reply) => {
   if (body.stage === 'diary' && started.state === 'ready') started.input.knowledgeContext = scopeAdaptationKnowledge(started.input.knowledgeContext, stageContext ?? '');
   if (started.state === 'ready' && !body.isService && body.stage !== 'diary') attachStarStories(deps, request, candidate.id, body.content, started);
   if (started.state === 'ready' && (await candidatePlan(deps, candidate.id)) === 'free') started.input.modelTier = 'free';
+  if (started.state === 'ready') started.input = { ...started.input, ...profileFlags(deps, candidate.id, { ...body, profilePackage: profilePackage && cabinetB640Enabled(config, session?.principal?.username ?? '') }, started.input.messages) };
   if (started.state === 'ready' && !body.subject) await attachCareerContext(deps, request, candidate.id, started);
   // A chosen vacancy is the topic itself: its turn needs no live market sample (block C R5).
   const marketQuery = body.subject?.kind === 'vacancy' ? undefined : body.marketQuery;

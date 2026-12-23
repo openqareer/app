@@ -29,6 +29,7 @@ export interface RewriteMemory {
   readonly domain: string;
   readonly statement: string;
   readonly status: string;
+  readonly sensitive?: boolean;
   readonly provenance?: { readonly kind: string };
 }
 

@@ -1,0 +1,85 @@
+import { z } from 'zod';
+import {
+  PROFILE_ABOUT_MAX,
+  PROFILE_PACKAGE_CLARIFY_MAX,
+  PROFILE_PACKAGE_LINE_KINDS,
+  PROFILE_PACKAGE_MAX_LINES,
+  PROFILE_PACKAGE_TEXT_MAX,
+  type ProfilePackageLineView,
+} from '../../shared/profilePackage';
+
+/**
+ * B930: пакет правок профиля из рассказа кандидата. Строка пакета — одна правка одного раздела;
+ * `sourceFactIds` — записи беседы, из которых она взята. Сами слова кандидата остаются в его сообщениях.
+ * Пакет их не хранит, поэтому удалённая беседа не оставляет копии.
+ */
+const text = z.string().max(PROFILE_PACKAGE_TEXT_MAX);
+/** «О себе» бывает длиннее правки: прежний текст хранится целиком. */
+const previousText = z.string().max(PROFILE_ABOUT_MAX);
+const fieldsSchema = z
+  .object({
+    title: text.optional(),
+    employer: text.optional(),
+    startDate: text.optional(),
+    endDate: text.optional(),
+    current: z.boolean().optional(),
+    name: text.optional(),
+    url: text.optional(),
+  })
+  .strict();
+
+export const packageLineSchema = z
+  .object({
+    id: z.string().min(1).max(40),
+    kind: z.enum(PROFILE_PACKAGE_LINE_KINDS),
+    group: text,
+    text,
+    previous: previousText.optional(),
+    dependsOn: z.string().max(40).optional(),
+    /** Место профиля; у нового места — id строки `place` этого же пакета. */
+    experienceId: z.string().max(120).optional(),
+    /** Существующий проект, который строка обновляет. */
+    projectId: z.string().max(120).optional(),
+    /** Записи места, вместо которых встаёт строка (или которые убирает `remove`). */
+    replacesMemoryIds: z.array(z.string().max(120)).max(20).optional(),
+    fields: fieldsSchema.optional(),
+    /** У «О себе»: `all` — весь текст, `paragraph` — абзац `previous`, `add` — новый абзац. */
+    aboutMode: z.enum(['all', 'paragraph', 'add']).optional(),
+    wishKind: z.enum(['preference', 'constraint']).optional(),
+    sourceFactIds: z.array(z.string().max(120)).max(100),
+  })
+  .strict();
+
+export type PackageLine = z.infer<typeof packageLineSchema>;
+export type PackageLineFields = z.infer<typeof fieldsSchema>;
+
+export const packageContentSchema = z
+  .object({
+    lines: z.array(packageLineSchema).max(PROFILE_PACKAGE_MAX_LINES),
+    /** Сырые записи беседы без ценности для профиля: слабые места, обрывки. */
+    droppedFactIds: z.array(z.string().max(120)).max(300),
+    /** Реплики кандидата, из которых собран пакет: источник новых записей профиля. */
+    messageIds: z.array(z.string().max(120)).max(500).default([]),
+    /** Что уточнить у кандидата: срок из рассказа не сходится с датами. */
+    clarify: z.string().max(PROFILE_PACKAGE_CLARIFY_MAX).optional(),
+    /** Вопрос этого рассказа, на который кандидат уже ответил: второй раз его не задаём. */
+    asked: z.string().max(PROFILE_PACKAGE_CLARIFY_MAX).optional(),
+    /** Факты исключённых строк: повторное внесение их тоже не снимает. */
+    keptFactIds: z.array(z.string().max(120)).optional(),
+  })
+  .strict();
+
+export type PackageContent = z.infer<typeof packageContentSchema>;
+/** Проверенный ответ модели: какие это реплики, она не знает. */
+export type CheckedContent = Omit<PackageContent, 'messageIds' | 'asked'>;
+
+export function packageLineView(line: PackageLine): ProfilePackageLineView {
+  return {
+    id: line.id,
+    kind: line.kind,
+    group: line.group,
+    text: line.text,
+    ...(line.previous ? { previous: line.previous } : {}),
+    ...(line.dependsOn ? { dependsOn: line.dependsOn } : {}),
+  };
+}

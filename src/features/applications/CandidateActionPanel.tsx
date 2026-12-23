@@ -107,7 +107,7 @@ function ConsentPanel({ panel }: { panel: ReturnType<typeof useCandidateActionPa
           onChange={(event) => panel.setConsentAccepted(event.currentTarget.checked)}
         />
         <span className="career-checkbox-text">
-          Я прочитал условия и согласен на действия, которые подтвержу отдельно.
+          Я прочитал условия и согласен с ними.
         </span>
       </label>
       {panel.consentError ? <Notice role="alert" message={panel.consentError} /> : null}

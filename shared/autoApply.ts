@@ -2,12 +2,19 @@ import type { HhApplyOutcome } from './hhCandidateSession';
 
 /** B922: лимит правила в день по карточке B452 — 20 по умолчанию, потолок 50. */
 export const AUTO_APPLY_DAY_LIMIT_MAX = 50;
-/** LinkedIn строже: больше 10 быстрых откликов в день от имени кандидата не отправляем. */
-export const AUTO_APPLY_PLATFORM_DAY_MAX = { hh: 50, linkedin: 10 } as const;
+/** LinkedIn и формы работодателей строже: больше 10 откликов в день от имени кандидата не отправляем. */
+export const AUTO_APPLY_PLATFORM_DAY_MAX = { hh: 50, linkedin: 10, site: 10 } as const;
 /** Столько отправленных подряд без ответа, чтобы предложить паузу. */
 export const AUTO_APPLY_UNANSWERED_OFFER = 30;
 /** На сколько дней встают автоотклики по этому предложению. */
 export const AUTO_APPLY_PAUSE_DAYS = 7;
+
+/**
+ * Версия обмена с приложением. Приложение ниже неё нажимает отправку без второй сверки и не
+ * показывает кандидату вопросы LinkedIn: заданий ему не выдаём.
+ */
+export const AUTO_APPLY_PROTOCOL = 2;
+export const AUTO_APPLY_OUTDATED = 'app_update_required';
 
 export interface HhAutoApplyTask {
   readonly taskId: string;
@@ -35,8 +42,21 @@ export interface LinkedinAutoApplyTask {
   readonly resume: AutoApplyResume;
 }
 
+/** Отклик через форму работодателя: её приложение заполняет в своём окне. */
+export interface SiteAutoApplyTask {
+  readonly taskId: string;
+  readonly platform: 'site';
+  readonly vacancyId: string;
+  readonly applicationId: string;
+  /** Адрес формы узнанной площадки: Greenhouse, Ashby, Lever и другие. */
+  readonly url: string;
+  readonly company: string;
+  readonly letter: string;
+  readonly resume: AutoApplyResume;
+}
+
 /** Один отклик, который приложение отправляет в окне площадки. Сервер на площадку не ходит. */
-export type AutoApplyTask = HhAutoApplyTask | LinkedinAutoApplyTask;
+export type AutoApplyTask = HhAutoApplyTask | LinkedinAutoApplyTask | SiteAutoApplyTask;
 
 export type AutoApplyPlatform = AutoApplyTask['platform'];
 

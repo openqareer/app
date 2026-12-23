@@ -40,7 +40,7 @@ import {
   type AboutLink,
   type AboutPoint,
 } from './aboutContent';
-import { HOME_TOOLS } from './landingHomeContent';
+import { homeTools } from './landingHomeContent';
 import { TOOL_ICONS } from './homeToolIcons';
 import { aboutStructuredData, authorStructuredData } from './aboutStructuredData';
 import { SUPPORT_EMAIL, TELEGRAM_BOT_URL } from './publicSiteContent';
@@ -282,7 +282,7 @@ function Contacts() {
 }
 
 function Tools() {
-  const byHref = new Map(HOME_TOOLS.map((tool) => [tool.href, tool]));
+  const byHref = new Map(homeTools().map((tool) => [tool.href, tool]));
   return (
     <div className="tools">
       {ABOUT_TOOLS.order.flatMap((href) => {

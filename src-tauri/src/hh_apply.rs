@@ -11,8 +11,8 @@ use crate::connector_session::{
     read_fresh_session_page, session_window_label, SessionWindowRequest,
 };
 use crate::hh_apply_scripts::{
-    diagnostic_script, letter_script, open_script, page_result_script, popup_script, result_script,
-    resume_script, submit_script, window_script, Agreed,
+    diagnostic_script, letter_script, open_script, page_result_script, popup_script, ready_script,
+    result_script, resume_script, submit_script, window_script, Agreed,
 };
 use crate::hh_questionnaire::{
     fill_questionnaire, read_questionnaire, valid_answers, HhAnswer, HhConsent, HhQuestionnaire,
@@ -228,7 +228,40 @@ fn settled_code(code: &str) -> &str {
     }
 }
 
+/// The answer of a page that was only read: nothing was pressed, so it never means "unknown".
+fn unpressed_code(code: &str) -> &str {
+    if code == "script_error" {
+        "page_not_ready"
+    } else {
+        settled_code(code)
+    }
+}
+
+/// Waits for a live «Откликнуться» without pressing it. A lost answer here is only a page
+/// still loading: "closed" and "not signed in" stay what they are.
+async fn wait_to_open(window: &tauri::Webview, vacancy_id: &str) -> String {
+    let script = ready_script(vacancy_id);
+    let deadline = tokio::time::Instant::now() + OPEN_WAIT;
+    let mut last = "page_not_ready".to_string();
+    loop {
+        match step(window, &script).await {
+            Ok(code) if !is_unsettled(&code) => return unpressed_code(&code).into(),
+            Ok(code) => last = code,
+            Err(error) if !is_transient_eval_error(&error) => return "page_not_ready".into(),
+            Err(_) => {}
+        }
+        if tokio::time::Instant::now() >= deadline {
+            return unpressed_code(&last).into();
+        }
+        tokio::time::sleep(STEP_POLL).await;
+    }
+}
+
 async fn open_response(window: &tauri::Webview, vacancy_id: &str) -> String {
+    let seen = wait_to_open(window, vacancy_id).await;
+    if seen != "can_open" {
+        return seen;
+    }
     let script = open_script(vacancy_id);
     let deadline = tokio::time::Instant::now() + OPEN_WAIT;
     let mut last = "waiting".to_string();
@@ -621,6 +654,21 @@ mod tests {
         assert!(!shows(
             "https://hh.ru/applicant/resumes?hhtmFrom=vacancy101"
         ));
+    }
+
+    #[test]
+    fn before_the_press_the_reason_stays_known() {
+        for code in [
+            "vacancy_closed",
+            "not_signed_in",
+            "already_applied",
+            "captcha",
+        ] {
+            assert_eq!(unpressed_code(code), code);
+        }
+        assert_eq!(unpressed_code("waiting"), "target_redirect_rejected");
+        assert_eq!(unpressed_code("script_error"), "page_not_ready");
+        assert!(!is_unsettled("can_open"));
     }
 
     #[test]

@@ -79,6 +79,8 @@ export const MODEL_CHAINS = {
   resumeParsing: [GLM_FLASH, DEEPSEEK_FLASH, DEEPSEEK_1017],
   /** Пункты резюме: GLM первой (B814), затем 1017 и V4.1 — 02.12 6/6, p50 1,9 с, 0,33 $ против 2,8 с и 0,38 $ с Luna. */
   experienceBullets: [GLM_FLASH, DEEPSEEK_1017, DEEPSEEK_FLASH],
+  /** B930: пакет правок профиля из рассказа. 23.12 на 5 рассказах ×3: 1017 — 12 из 15 и $0,0016, GLM — 9 и $0,0007, V4.1 — 9 и $0,0018. */
+  profilePackage: [DEEPSEEK_1017, GLM_FLASH, DEEPSEEK_FLASH],
   /** B686: KPI из текста, таблицы или фото; Luna в хвосте заменена 1017. DeepSeek на фото пропускается. */
   kpiImport: [GLM_FLASH, DEEPSEEK_FLASH, DEEPSEEK_1017],
   /**

@@ -11,6 +11,8 @@ interface RequestQueueState {
 const JITTER_MIN_MS = 100;
 const JITTER_MAX_MS = 300;
 const MAX_COOLDOWN_WAIT_MS = 60_000;
+/** Ошибочный `Retry-After` не должен закрыть площадку навсегда. */
+const MAX_REST_MS = 24 * 60 * 60_000;
 const requests = new Map<AtsProvider, RequestQueueState>();
 
 function stateFor(provider: AtsProvider): RequestQueueState {
@@ -30,14 +32,42 @@ function retryAfterMs(value: string | null, nowMs: number): number {
   return Number.isFinite(at) && at > nowMs ? at - nowMs : 60_000;
 }
 
+/** Запрос сообщает, когда ушёл на самом деле: до него ещё DNS и robots. */
+export type StartedAt = (atMs: number) => void;
+
+type AtsGate = <T>(
+  provider: AtsProvider,
+  request: (startedAt: StartedAt) => Promise<T>,
+  robotsDelayMs: number,
+) => Promise<T>;
+let remoteGate: AtsGate | undefined;
+
+/** B903: в потоке опроса своей очереди нет — очередь и отдых после 429 держит главный поток. */
+export function useRemoteAtsGate(gate: AtsGate | undefined): void {
+  remoteGate = gate;
+}
+
+/** Отдых площадки после 429; другие ошибки темпа не меняют. */
+export function noteAtsRefusal(provider: AtsProvider, error: unknown, nowMs = Date.now()): void {
+  const { statusCode, headers } = error as {
+    statusCode?: number;
+    headers?: { get(name: string): string | null };
+  };
+  if (statusCode !== 429) return;
+  const state = stateFor(provider);
+  const restMs = Math.min(retryAfterMs(headers?.get('retry-after') ?? null, nowMs), MAX_REST_MS);
+  state.pausedUntil = Math.max(state.pausedUntil, nowMs + restMs);
+}
+
 /** Serializes provider requests, enforces the declared gap, and honors 429 cooldowns. */
 export async function withAtsRequest<T>(
   provider: AtsProvider,
-  request: () => Promise<T>,
+  request: (startedAt: StartedAt) => Promise<T>,
   sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   now: () => number = Date.now,
   robotsDelayMs = 0,
 ): Promise<T> {
+  if (remoteGate) return remoteGate(provider, request, robotsDelayMs);
   const state = stateFor(provider);
   const prior = state.queue;
   let release!: () => void;
@@ -59,18 +89,11 @@ export async function withAtsRequest<T>(
     if (waitMs > 0 || jitterMs > 0) await inStage('pause', () => sleep(waitMs + jitterMs));
     state.lastStartedAt = now();
     try {
-      return await request();
+      return await request((atMs) => {
+        state.lastStartedAt = Math.max(state.lastStartedAt, atMs);
+      });
     } catch (error) {
-      const sourceError = error as Error & {
-        statusCode?: number;
-        headers?: { get(name: string): string | null };
-      };
-      if (sourceError.statusCode === 429) {
-        state.pausedUntil = Math.max(
-          state.pausedUntil,
-          now() + retryAfterMs(sourceError.headers?.get('retry-after') ?? null, now()),
-        );
-      }
+      noteAtsRefusal(provider, error, now());
       throw error;
     }
   } finally {

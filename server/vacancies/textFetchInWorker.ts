@@ -1,12 +1,15 @@
 import {
   SERIES_BUDGET_MS,
-  type CardRead,
   type CardSeries,
   type SeriesAnswer,
   type SeriesFetch,
 } from './cardSeries';
 import type { WorkdayDetailFetch, WorkdayDetailResponse } from './detailFetch';
+import { createBoardChannel } from './boardFetchInWorker';
+import type { BoardReply, BoardRequest } from './boardFetchProtocol';
+import type { BoardFetchThread } from './boardFetchThread';
 import type { DetailFormat } from './detailTextSources';
+import type { SeriesNote, TextFetchErrorNote } from './textFetchNotes';
 
 /**
  * B886: дочитка текста — запрос, тело и разбор JSON — в отдельном потоке. Цикл обслуживания стоит
@@ -17,22 +20,14 @@ export type TextFetchRequest =
   | { readonly id: number; readonly url: string; readonly format: DetailFormat }
   | { readonly id: number; readonly series: CardSeries };
 
-/** Имя и код ошибки: по ним `reasonForError` называет причину. Адреса и текста ошибки здесь нет. */
-export interface TextFetchErrorNote {
-  readonly name: string;
-  readonly code?: string;
-}
-
-export type SeriesNote = CardRead | { readonly error: TextFetchErrorNote };
-
 export type TextFetchReply =
   | { readonly id: number; readonly response: WorkdayDetailResponse }
   | { readonly id: number; readonly series: readonly SeriesNote[] }
   | { readonly id: number; readonly error: TextFetchErrorNote };
 
 export interface TextFetchWorkerHandle {
-  postMessage(message: TextFetchRequest): void;
-  on(event: 'message', listener: (message: TextFetchReply) => void): unknown;
+  postMessage(message: TextFetchRequest | BoardRequest): void;
+  on(event: 'message', listener: (message: TextFetchReply | BoardReply) => void): unknown;
   on(event: 'error', listener: (error: Error) => void): unknown;
   on(event: 'exit', listener: (code: number) => void): unknown;
   unref(): void;
@@ -49,6 +44,8 @@ export interface TextFetchInWorkerOptions {
 }
 
 export interface TextFetchInWorker {
+  /** B903: опрос досок ATS. На проде у него свой поток (`fetchThreads.ts`). */
+  readonly board: BoardFetchThread;
   readonly fetchDetail: WorkdayDetailFetch;
   readonly fetchSeries: SeriesFetch;
   /** Остановка процесса: поток снимается, ожидающие получают отказ сети. */
@@ -69,20 +66,10 @@ interface Pending {
   timer: NodeJS.Timeout;
 }
 
-export function errorNote(error: unknown): TextFetchErrorNote {
-  if (!(error instanceof Error)) return { name: 'Error' };
-  const code = (error.cause as { code?: unknown } | undefined)?.code;
-  return { name: error.name, ...(typeof code === 'string' ? { code } : {}) };
-}
-
 function errorFrom({ name, code }: TextFetchErrorNote): Error {
   const error = new Error('text fetch failed', code ? { cause: { code } } : undefined);
   error.name = name;
   return error;
-}
-
-export function answerNote(answer: SeriesAnswer): SeriesNote {
-  return 'error' in answer ? { error: errorNote(answer.error) } : answer;
 }
 
 function answerFrom(note: SeriesNote): SeriesAnswer {
@@ -114,7 +101,7 @@ function createPendingTable() {
 function listen(
   current: TextFetchWorkerHandle,
   log: TextFetchInWorkerOptions['log'],
-  answer: (reply: TextFetchReply) => void,
+  answer: (reply: TextFetchReply | BoardReply) => void,
   drop: (name: string) => void,
 ): void {
   current.on('message', answer);
@@ -150,38 +137,77 @@ function fetchesOver(ask: AskThread, timeoutMs: number): TextFetchThread {
   };
 }
 
+/** Один живой поток: поднимает, снимает и раздаёт его ответы. */
+function threadHolder(
+  options: TextFetchInWorkerOptions,
+  onReply: (reply: TextFetchReply | BoardReply, late: boolean) => void,
+  onDropped: (name: string) => void,
+) {
+  let worker: TextFetchWorkerHandle | undefined;
+
+  const drop = (current: TextFetchWorkerHandle, name: string): void => {
+    if (worker !== current) return;
+    worker = undefined;
+    onDropped(name);
+  };
+
+  return {
+    running: (): TextFetchWorkerHandle | undefined => worker,
+    drop,
+    ensure(): TextFetchWorkerHandle {
+      if (worker) return worker;
+      const current = options.spawn();
+      const answer = (reply: TextFetchReply | BoardReply): void =>
+        onReply(reply, worker !== current);
+      listen(current, options.log, answer, (name) => drop(current, name));
+      worker = current;
+      return current;
+    },
+    /** Поток молчит: снять его, ждущие получат отказ. */
+    abandon(
+      current: TextFetchWorkerHandle,
+      message: string,
+      fields: Record<string, unknown>,
+    ): void {
+      options.log(fields, message);
+      drop(current, 'TimeoutError');
+      void current.terminate().catch(() => undefined);
+    },
+  };
+}
+
 export function createTextFetchInWorker(options: TextFetchInWorkerOptions): TextFetchInWorker {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const graceMs = options.graceMs ?? DEFAULT_GRACE_MS;
   const pending = createPendingTable();
-  let worker: TextFetchWorkerHandle | undefined;
   let closed = false;
   let nextId = 1;
 
-  /** Поток потерян: ждущие получают отказ сети, следующий запрос поднимет новый. */
-  const drop = (current: TextFetchWorkerHandle, name: string): void => {
-    if (worker !== current) return;
-    worker = undefined;
-    pending.rejectAll(name);
-  };
+  const holder = threadHolder(
+    options,
+    (reply, late) => ('kind' in reply ? board.onMessage(reply, late) : pending.answer(reply)),
+    /** Поток потерян: ждущие получают отказ сети, следующий запрос поднимет новый. */
+    (name) => {
+      pending.rejectAll(name);
+      if (!closed) board.onLost(name);
+    },
+  );
+  const board = createBoardChannel({
+    // Поднимает поток только новое чтение; ответы и отмены без живого потока некому слать.
+    post: (message) =>
+      (message.kind === 'board' ? holder.ensure() : holder.running())?.postMessage(message),
+    discard: () => {
+      const current = holder.running();
+      if (current) holder.abandon(current, 'board-fetch-thread-stuck', {});
+    },
+  });
 
-  const ensureWorker = (): TextFetchWorkerHandle => {
-    if (worker) return worker;
-    const current = options.spawn();
-    listen(current, options.log, pending.answer, (name) => drop(current, name));
-    worker = current;
-    return current;
-  };
-
-  const onStuck = (url: string, current: TextFetchWorkerHandle): void => {
-    options.log({ host: new URL(url).host }, 'text-fetch-worker-timeout');
-    drop(current, 'TimeoutError');
-    void current.terminate().catch(() => undefined);
-  };
+  const onStuck = (url: string, current: TextFetchWorkerHandle): void =>
+    holder.abandon(current, 'text-fetch-worker-timeout', { host: new URL(url).host });
 
   const ask: AskThread = (url, waitMs, request) => {
     if (closed) return Promise.reject(errorFrom({ name: 'WorkerClosed' }));
-    const current = ensureWorker();
+    const current = holder.ensure();
     const id = nextId++;
     return new Promise((resolve, reject) => {
       const entry: Pending = {
@@ -198,11 +224,12 @@ export function createTextFetchInWorker(options: TextFetchInWorkerOptions): Text
 
   const close = async (): Promise<void> => {
     closed = true;
-    const current = worker;
+    board.close();
+    const current = holder.running();
     if (!current) return;
-    drop(current, 'WorkerClosed');
+    holder.drop(current, 'WorkerClosed');
     await current.terminate().catch(() => undefined);
   };
 
-  return { ...fetchesOver(ask, timeoutMs), close };
+  return { ...fetchesOver(ask, timeoutMs), board, close };
 }

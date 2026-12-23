@@ -5,6 +5,7 @@ import type {
   AutoApplyTask,
   HhAutoApplyTask,
   LinkedinAutoApplyTask,
+  SiteAutoApplyTask,
 } from '../../../../../shared/autoApply';
 import { HH_APPLY_OUTCOMES } from '../../../../../shared/hhCandidateSession';
 import { invokeDesktopCommand, isTauriEnvironment } from '../../../../services/desktop/desktopBridge';
@@ -30,7 +31,7 @@ const FAILURE_CODE = /^[a-z][a-z0-9_]{0,63}$/u;
 const UNKNOWN: AutoApplyResult = { outcome: 'failed', failureCode: 'no_confirmation' };
 
 /** Площадки, на которые эта версия приложения отправляет сама. */
-const PLATFORMS: readonly AutoApplyPlatform[] = ['hh', 'linkedin'];
+const PLATFORMS: readonly AutoApplyPlatform[] = ['hh', 'linkedin', 'site'];
 
 /** Что приложение делает в окнах площадок; подменяется в тестах. */
 export interface HhAutoApplyDriver {
@@ -39,6 +40,7 @@ export interface HhAutoApplyDriver {
   /** `maySend` спрашивает сервер ещё раз, когда форма уже заполнена. */
   send(task: HhAutoApplyTask, maySend: () => Promise<boolean>): Promise<HhAutoReport>;
   sendLinkedin(task: LinkedinAutoApplyTask, maySend: () => Promise<boolean>): Promise<AutoApplyResult>;
+  sendSite(task: SiteAutoApplyTask, maySend: () => Promise<boolean>): Promise<AutoApplyResult>;
 }
 
 const windowDriver: HhAutoApplyDriver = {
@@ -53,6 +55,10 @@ const windowDriver: HhAutoApplyDriver = {
   async sendLinkedin(task, maySend) {
     const { sendLinkedinTask } = await import('../linkedin/easyApplyAutoTask');
     return sendLinkedinTask(task, maySend);
+  },
+  async sendSite(task, maySend) {
+    const { sendSiteTask } = await import('../ats/atsAutoTask');
+    return sendSiteTask(task, maySend);
   },
 };
 
@@ -121,8 +127,9 @@ function sendTask(driver: HhAutoApplyDriver, task: AutoApplyTask, claimId: strin
     return (await mayAutoApply(task.taskId, claimId)) && Date.now() - askedAt < AUTO_APPLY_PERMIT_MS;
   };
   if (task.platform === 'hh') return driver.send(task, maySend).then(resultOf, thrownResult);
-  // Отправка LinkedIn сама различает «не дошло» и «неизвестно»; её сбой — неизвестность.
-  return driver.sendLinkedin(task, maySend).catch(() => UNKNOWN);
+  // Отправка в LinkedIn и в форму сама различает «не дошло» и «неизвестно»; её сбой — неизвестность.
+  const sent = task.platform === 'site' ? driver.sendSite(task, maySend) : driver.sendLinkedin(task, maySend);
+  return sent.catch(() => UNKNOWN);
 }
 
 function untilNext(nextCheckAt: string | null): number {

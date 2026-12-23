@@ -6,7 +6,7 @@ const REASONS = {
   'словарь, а не текст в коде': ['shared/i18n/catalogs/{de,en,es,fr,pt-BR}.ts'],
   'название языка на нём самом': [
     'shared/i18n/language.ts#INTERFACE_LANGUAGE_NAMES',
-    'shared/siteLanguages.ts#SITE_LANGUAGES',
+    'shared/siteLanguages.ts#LANGUAGE_PAGES',
   ],
   'на каждом языке своя запись, словарь ещё не загружен': [
     'src/features/b640/CabinetB640Bootstrap.tsx#OPENING',
@@ -31,6 +31,7 @@ const REASONS = {
     'src/features/workspace/{resumeParserConstants,resumeParserSections,resumeResidence}.ts',
     'src/features/workspace/resumeSourceText.ts',
     'src/services/connectors/{hhMonths,hhProfileParser,hhResumeCards,hhResumeParser}.ts',
+    'src/services/connectors/hhResumePlaces.ts#hhPlaceText',
   ],
   'справочник мест: название на своём языке даёт placeLabel': [
     'shared/geo/{countryNames,geoDirectory,moscowArea}.ts',
@@ -60,6 +61,7 @@ const REASONS = {
   'значение хранится или сравнивается, на экран идёт перевод': [
     'shared/deviceLabelText.ts#deviceLabelText',
     'src/features/b640/account/tariffGrid.ts#LIMIT_ROWS',
+    'src/features/b640/apply/ats/atsOwnConsent.ts',
     'src/features/b640/apply/ats/atsQuestions.ts#{NO,YES}',
     'src/features/b640/apply/model/choiceModel.ts#optionText',
     'src/features/b640/apply/model/referralModel.ts#NO_RELATION',
@@ -75,6 +77,7 @@ const REASONS = {
     'shared/resumeBuilder/model.ts#{HEADINGS,PRESENT}',
     'server/domain/resumeAtsText.ts',
     'src/features/applications/companyReminderDraft.ts',
+    'src/features/b640/apply/ats/atsRun.ts#AUTO_SEND_COMMAND',
     'src/features/b640/apply/ats/atsRun.ts#SEND_COMMAND',
     'src/features/b640/apply/hh/hhDesktop.ts#sectionsOf',
     'src/features/b640/apply/hh/hhHiddenCopy.ts#UNTITLED',

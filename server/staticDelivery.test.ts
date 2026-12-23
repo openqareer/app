@@ -60,7 +60,8 @@ async function createStaticApp(
   const directory = mkdtempSync(join(tmpdir(), 'openqareer-static-'));
   writeFileSync(
     join(directory, 'index.html'),
-    options.indexHtml ?? '<!doctype html><title>current release</title>',
+    options.indexHtml ??
+      '<!doctype html><title>current release</title><main>current release</main>',
   );
   writeFileSync(join(directory, 'faq.html'), '<!doctype html><title>faq document</title>');
   writeFileSync(join(directory, 'support.html'), '<!doctype html><title>support document</title>');
@@ -283,6 +284,19 @@ describe('static release delivery', () => {
     expect(landing.body).toContain('LandingPage-x.js');
   });
 
+  it('B845: до загрузки кабинета вкладка называется брендом, а не русским заголовком лендинга', async () => {
+    const app = await createStaticApp({
+      indexHtml: '<!doctype html><title>Кем работать по резюме</title>',
+    });
+    for (const url of ['/app', '/app/profile', '/app?x=1']) {
+      const response = await app.inject({ method: 'GET', url });
+      expect(response.body, url).toContain('<title>OpenQareer</title>');
+      expect(response.body, url).not.toContain('Кем работать');
+    }
+    const landing = await app.inject({ method: 'GET', url: '/' });
+    expect(landing.body).toContain('<title>Кем работать по резюме</title>');
+  });
+
   it('answers /faq and /support with their own prerendered documents and redirects legacy /tools/country-fit', async () => {
     const app = await createStaticApp();
     for (const [url, marker] of [
@@ -453,7 +467,7 @@ describe('B874: страницы на других языках', () => {
 
   it('неизвестный адрес под префиксом языка отдаёт 404 на этом языке', async () => {
     const app = await createStaticApp({ files });
-    for (const url of ['/en/nope', '/en/blog/nope', '/en/vacancies']) {
+    for (const url of ['/en/nope', '/en/blog/nope', '/en/reports']) {
       const response = await app.inject({ url, headers: { accept: 'text/html' } });
       expect(response.statusCode, url).toBe(404);
       expect(response.body, url).toContain('en/not-found.html');
@@ -582,7 +596,7 @@ describe('B874: страницы на других языках', () => {
 
   it('отвечает 404, пока перевода страницы нет', async () => {
     const app = await createStaticApp({ files });
-    for (const url of ['/fr', '/de/faq', '/de/vacancies', '/en/..%2Findex']) {
+    for (const url of ['/fr', '/de/faq', '/de/reports', '/en/..%2Findex']) {
       const response = await app.inject({ method: 'GET', url });
       expect(response.statusCode).toBe(404);
     }

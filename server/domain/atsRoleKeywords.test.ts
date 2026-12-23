@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { inLanguage } from '../i18n/requestLanguage';
 import { requirementLabels, topRoleKeywords } from './atsRoleKeywords';
 import type { VacancyRequirementsResult } from './vacancyRequirements';
 
@@ -104,5 +105,13 @@ describe('requirementLabels', () => {
       ],
     } as unknown as VacancyRequirementsResult;
     expect(requirementLabels(result)).toEqual(['Kafka']);
+  });
+});
+
+describe('topRoleKeywords вне русского интерфейса (B845)', () => {
+  it('показывает английские названия вместо русского канона', () => {
+    const perVacancy = Array.from({ length: 10 }, () => ['budgeting', 'stakeholder management']);
+    const { keywords } = inLanguage('en', () => topRoleKeywords(perVacancy));
+    expect(keywords).toEqual(['Budgeting', 'Stakeholder management']);
   });
 });

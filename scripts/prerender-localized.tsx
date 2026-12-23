@@ -37,16 +37,25 @@ import { ES_GUIDE_TEXT } from '../src/features/site/localized/esGuideText';
 import { EN_CONTENT } from '../src/features/site/localized/en';
 import { EN_GUIDE_TEXT } from '../src/features/site/localized/enGuideText';
 import { NOT_FOUND_TEXT } from '../src/features/site/localized/notFound';
-import {
-  AboutBody,
-  FaqBody,
-  HomeBody,
-  SupportBody,
-  TariffsBody,
-} from '../src/features/site/localized/pages';
+import { AboutBody, FaqBody, SupportBody, TariffsBody } from '../src/features/site/localized/pages';
 import { LocalizedShell, SWITCHER_SLOT } from '../src/features/site/localized/shell';
 import type { PageMeta, SiteContent } from '../src/features/site/localized/types';
-import { pageHead } from './prerender-career-shell';
+import { bootstrapRoot, pageHead } from './prerender-career-shell';
+import { writeInterviewTemplates } from './prerender-interview-templates';
+import { createTranslator, withTranslator } from '../shared/i18n/t';
+import type { TranslatedLanguage } from '../shared/i18n/language';
+import { messages as DE_MESSAGES } from '../shared/i18n/catalogs/de';
+import { messages as EN_MESSAGES } from '../shared/i18n/catalogs/en';
+import { messages as ES_MESSAGES } from '../shared/i18n/catalogs/es';
+import { messages as FR_MESSAGES } from '../shared/i18n/catalogs/fr';
+import { messages as PT_MESSAGES } from '../shared/i18n/catalogs/pt-BR';
+import { deferEntryScript, landingTokenStats } from '../shared/landingStats';
+import { LandingPage } from '../src/features/site/LandingPage';
+import { landingDescription, landingTitle } from '../src/features/site/siteTitles';
+import {
+  SitePathContext,
+  SiteLanguageStaticContext,
+} from '../src/features/site/siteLanguageContext';
 
 interface Translation {
   readonly content: SiteContent;
@@ -97,6 +106,8 @@ const TRANSLATIONS: Partial<Record<TranslatedLanguageCode, Translation>> = {
 export interface LocalizedAssets {
   /** Теги стилей страниц-документов (тарифы, FAQ). */
   readonly docStyles: string;
+  /** Стили и предзагрузки главной: те же, что у русской. */
+  readonly homeStyles: string;
   /** Стили статей: тот же файл, что у серверных русских страниц. */
   readonly articleStyles: string;
 }
@@ -152,6 +163,53 @@ async function writeDocument(
   );
 }
 
+const CATALOGS = {
+  en: EN_MESSAGES,
+  de: DE_MESSAGES,
+  es: ES_MESSAGES,
+  'pt-br': PT_MESSAGES,
+  fr: FR_MESSAGES,
+} as const;
+
+/**
+ * B874: главная на языке — тот же `LandingPage` под словарём языка, с тем же приложением, что на
+ * русской; числа и ленту сервер ставит на метки при отдаче.
+ */
+async function writeHomeDocument(
+  html: string,
+  distDirectory: string,
+  code: TranslatedLanguageCode,
+  styles: string,
+): Promise<void> {
+  const address = localizedPath('/', code);
+  const htmlLang = siteLanguage(code).htmlLang as TranslatedLanguage;
+  const { meta, markup } = withTranslator(createTranslator(htmlLang, CATALOGS[code]), () => ({
+    meta: { title: landingTitle(), description: landingDescription() },
+    markup: renderToStaticMarkup(
+      <SitePathContext.Provider value={address}>
+        <SiteLanguageStaticContext.Provider value={true}>
+          <LandingPage onNavigate={() => {}} stats={landingTokenStats()} />
+        </SiteLanguageStaticContext.Provider>
+      </SitePathContext.Provider>,
+    ),
+  }));
+  const template = deferEntryScript(
+    html
+      .replace(/<meta (?:property|name)="(?:og|twitter):image[^>]*>/gu, '')
+      .replace('</head>', () => `${styles}</head>`),
+  ).replace('</body>', '<script src="/assets/oq-lang-3.js" defer></script></body>');
+  const head = applyLanguageHead(pageHead(template, { path: address, ...meta }), {
+    path: '/',
+    code,
+  });
+  // До запуска приложения слово меню остаётся ссылкой: списки `oq-chrome-4.js` знает только по-русски.
+  const words = markup.replace(/<div class="ps-sl">(<a [^>]*>[^<]*<\/a>)<\/div>/gu, '$1');
+  await writeFile(
+    `${distDirectory}/${localizedDocumentFile(code, '/')}`,
+    pointSwitcherAtPairs(head.replace('<div id="root"></div>', () => bootstrapRoot(words))),
+  );
+}
+
 function sitePages(code: TranslatedLanguageCode, translation: Translation): Document[] {
   const { content } = translation;
   const hasBlog = localizedArticleRoutes(code).includes('/blog');
@@ -172,7 +230,6 @@ function sitePages(code: TranslatedLanguageCode, translation: Translation): Docu
   );
   const props = { code, content };
   return [
-    { code, path: '/', meta: content.home, body: shell('hm', <HomeBody {...props} />) },
     {
       code,
       path: '/tariffs',
@@ -288,6 +345,7 @@ export async function writeLocalizedPages(
   assets: LocalizedAssets,
 ): Promise<void> {
   const switcherStyles = await writeSwitcherStyles(distDirectory);
+  await writeInterviewTemplates(html, distDirectory, assets.articleStyles);
   const pageStyles = `${assets.docStyles}${switcherStyles}`;
   for (const language of SITE_LANGUAGES) {
     if (language.code === 'ru') continue;
@@ -299,6 +357,7 @@ export async function writeLocalizedPages(
       `${distDirectory}/${localizedDocumentFile(code, '/not-found')}`,
       notFoundDocument(pageTemplate, code),
     );
+    await writeHomeDocument(html, distDirectory, code, `${assets.homeStyles}${switcherStyles}`);
     const translation = TRANSLATIONS[code];
     if (!translation) continue;
     for (const page of sitePages(code, translation)) {

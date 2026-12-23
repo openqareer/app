@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BulkCompletion } from '../domain/measuredBulkClient';
 import type { BulkLlmInput } from '../providers/bulkLlmClient';
+import { inLanguage } from '../i18n/requestLanguage';
 import { extractCandidateFacts, splitAnswer } from './candidateFactExtractor';
 
 const MESSAGE_ID = 'message-1';
@@ -180,5 +181,35 @@ describe('extractCandidateFacts', () => {
     expect(result.facts.map((fact) => fact.statement)).toEqual([
       'Нанял команду из прошлого коллектива в ВКТех',
     ]);
+  });
+});
+
+describe('B845: язык фактов из ответа', () => {
+  const answer =
+    'I ran three delivery teams with 34 people for four years and cut the lead time from 21 to 8 days across the whole card platform.';
+
+  async function prefixFor(language: 'ru' | 'en' | 'de'): Promise<string> {
+    const seen: BulkLlmInput[] = [];
+    const bulk: BulkCompletion = {
+      async complete(input) {
+        seen.push(input);
+        return {
+          content: JSON.stringify({ facts: [] }),
+          model: 'deepseek/deepseek-v4-flash',
+          provider: 'DeepSeek',
+          usage: { cost: 0, promptTokens: 1, cachedTokens: 0, completionTokens: 1 },
+        };
+      },
+    };
+    await inLanguage(language, () =>
+      extractCandidateFacts({ bulk, messageId: MESSAGE_ID, answer, runId: 'run' }),
+    );
+    return seen[0]!.prefix ?? '';
+  }
+
+  it('просит писать факт на языке кабинета', async () => {
+    expect(await prefixFor('ru')).toContain('Write each statement in Russian');
+    expect(await prefixFor('en')).toContain('Write each statement in English');
+    expect(await prefixFor('de')).toContain('Write each statement in German');
   });
 });

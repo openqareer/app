@@ -1,0 +1,202 @@
+{
+  "slug": "hr-business-partner",
+  "label": "HR Business Partner",
+  "questions": [
+    {
+      "id": "first-90-days",
+      "kind": "professional",
+      "question": "Como você assumiria o papel de HR Business Partner em uma área nova para você?",
+      "checks": "Se você começa pelo negócio e pelas pessoas, e não pelos processos de RH.",
+      "strong": "“Nas duas primeiras semanas, converso com a liderança da área e o time e analiso metas, estrutura, turnover e custo de folha. Depois formulo 2 ou 3 prioridades, por exemplo preencher as vagas críticas e reduzir a saída de talentos. Alinho com a liderança e mostro o avanço em números todo mês.”",
+      "weak": "“Me familiarizo com os processos e aplico uma pesquisa de engajamento.”",
+      "topic": "papel do HR Business Partner"
+    },
+    {
+      "id": "org-diagnostics",
+      "kind": "professional",
+      "question": "Como você faz o diagnóstico de uma organização ou time e o que faz com o resultado?",
+      "checks": "Se você sabe encontrar as causas dos problemas e transformá-las em plano.",
+      "strong": "“Primeiro olho os fatos: estrutura, span de controle, turnover, tempo de preenchimento de vagas, resultados de avaliação. Depois faço de 10 a 12 entrevistas com lideranças e equipe e uma pesquisa curta. Saem 3 ou 4 hipóteses com dados e um plano de mudanças para o trimestre. Por exemplo, se um gestor tem 14 liderados diretos, proponho um nível intermediário.”",
+      "topic": "diagnóstico e desenho organizacional"
+    },
+    {
+      "id": "talent-review",
+      "kind": "professional",
+      "question": "Como você organiza a avaliação de talentos e o plano de sucessão?",
+      "checks": "Se você transforma a avaliação em decisões de desenvolvimento e carreira.",
+      "strong": "“Uma vez por ano, fazemos a calibração com as lideranças: avaliamos desempenho e potencial, montamos a matriz 9-box e definimos quem preparar para um papel maior. Cada pessoa do pipeline tem um PDI de um ano e um sucessor para a posição atual. Um ano depois, vejo quantas de fato avançaram.”",
+      "topic": "avaliação de talentos e sucessão"
+    },
+    {
+      "id": "performance",
+      "kind": "professional",
+      "question": "Como você estrutura metas e avaliação de desempenho?",
+      "checks": "Se você liga a avaliação aos resultados do negócio e a uma conversa franca.",
+      "strong": "“As metas descem dos objetivos da empresa via OKR ou KPI: cada pessoa tem de 3 a 5 metas mensuráveis. As lideranças fazem a conversa de resultado a cada trimestre, com um roteiro único. Na calibração, equilibramos as notas entre times para o rigor não depender do gestor. Controlo se as conversas de fato acontecem: no ano passado, 96% das lideranças as fizeram.”",
+      "topic": "metas e avaliação de desempenho"
+    },
+    {
+      "id": "attrition",
+      "kind": "professional",
+      "question": "O turnover de uma área subiu. Como você investiga as causas?",
+      "checks": "Se você se apoia em dados e conversas, e não em palpites.",
+      "strong": "“Vejo quem está saindo: tempo de casa, avaliação, gestor, salário em relação ao mercado. Faço entrevistas de desligamento e de 6 a 8 conversas com quem ficou. No último caso, 70% das saídas vinham de dois times com o mesmo gestor, e trabalhamos o estilo de liderança e a carga. Em seis meses, o turnover da área caiu de 22% para 14%.”",
+      "weak": "“Aplico pesquisa de engajamento e faço team building.”",
+      "topic": "turnover e retenção"
+    },
+    {
+      "id": "labor-law",
+      "kind": "professional",
+      "question": "Que questões trabalhistas você já resolveu por conta própria?",
+      "checks": "Se você conhece a CLT na prática e sabe quando precisa do jurídico.",
+      "strong": "“Por conta própria: mudanças de função e de condições, medidas disciplinares, desligamentos sem justa causa e por acordo, trabalho remoto. Casos complexos, como justa causa e litígios, alinho com o jurídico. Nos últimos dois anos, nenhum caso que conduzi virou processo trabalhista.”",
+      "topic": "legislação trabalhista"
+    },
+    {
+      "id": "employee-relations",
+      "kind": "professional",
+      "question": "Uma pessoa procura você com uma queixa sobre o gestor. O que você faz?",
+      "checks": "Se você sabe apurar, manter o sigilo e equilibrar os interesses.",
+      "strong": "“Escuto, explico que garanto a confidencialidade dentro do que a lei permite e registro os fatos. Depois apuro de forma independente: converso com o gestor e testemunhas e vejo documentos. A decisão depende do resultado: conversa, desenvolvimento do gestor ou medida disciplinar. Informo o desfecho à pessoa e acompanho para que não haja retaliação.”",
+      "topic": "relações trabalhistas e conflitos"
+    },
+    {
+      "id": "compensation",
+      "kind": "professional",
+      "question": "Como você trata as questões de salário e níveis de cargo na área?",
+      "checks": "Se você conhece os princípios de remuneração e equidade.",
+      "strong": "“Uso a estrutura de cargos e salários e pesquisas de mercado: comparo as faixas com o mercado ao menos uma vez por ano. Justifico um aumento pelo resultado, pela posição na faixa e pelo valor de mercado. Se um talento recebe proposta de fora, verifico quanto está abaixo do mercado e discuto com a liderança antes de qualquer contraproposta.”",
+      "topic": "remuneração e cargos"
+    },
+    {
+      "id": "change-management",
+      "kind": "professional",
+      "question": "Como você acompanha uma reorganização ou outra grande mudança?",
+      "checks": "Se você sabe gerir mudanças e pessoas, e não só documentos.",
+      "strong": "“Antes do anúncio, alinho com a diretoria o motivo da mudança e a lista de dúvidas que vão surgir. Preparo a comunicação: o que muda, quem é afetado, o que permanece. As lideranças recebem um guia para conversar com os times. Depois do anúncio, acompanho saídas e clima: reuniões semanais com pessoas-chave e respostas às dúvidas em até um dia.”",
+      "topic": "gestão de mudanças"
+    },
+    {
+      "id": "hr-analytics",
+      "kind": "professional",
+      "question": "Que indicadores de RH você acompanha e como eles afetam decisões?",
+      "checks": "Se você usa dados nas conversas com as lideranças.",
+      "strong": "“Turnover por área e por tempo de casa, tempo de preenchimento de vagas, percentual de movimentações internas, custo de folha e quadro preenchido. Uma vez por mês, faço um relatório de uma página para a liderança, com conclusões. Por exemplo, mostrei que dois terços das saídas aconteciam no primeiro ano, e criamos um programa de integração e uma conversa aos 30 dias.”",
+      "topic": "people analytics e indicadores"
+    },
+    {
+      "id": "workforce-planning",
+      "kind": "professional",
+      "question": "Como você participa do planejamento de quadro e das contratações da área?",
+      "checks": "Se você liga o quadro aos planos e ao orçamento.",
+      "strong": "“Uma vez por ano, cruzamos com a liderança e o financeiro o plano de receita e de projetos com o quadro e a folha. Para cada vaga, registramos as entregas de seis meses e os critérios de seleção. Participo das entrevistas finais e acompanho o tempo de preenchimento: a meta é no máximo 45 dias nas vagas operacionais. Depois da admissão, converso com a pessoa no 30º e no 90º dia.”",
+      "topic": "planejamento de quadro e recrutamento"
+    },
+    {
+      "id": "manager-coaching",
+      "kind": "professional",
+      "question": "Como você ajuda as lideranças a serem melhores gestores?",
+      "checks": "Se você sabe influenciar e desenvolver lideranças.",
+      "strong": "“Uso dados: pesquisas do time, turnover, avaliação 360. Proponho passos concretos, como one-on-one semanal e feedback baseado em fatos. Faço sessões curtas para discutir situações difíceis. Um trimestre depois, confiro os dados do time e mostro a evolução à liderança.”",
+      "topic": "coaching e desenvolvimento de lideranças"
+    },
+    {
+      "id": "hard-reorg",
+      "kind": "experience",
+      "question": "Conte sobre o projeto mais pesado que você viveu, como um corte ou uma reestruturação",
+      "checks": "Se você conduz conversas difíceis, cumpre a lei e preserva a confiança.",
+      "strong": "“Cortamos 18% do quadro de uma área com 120 pessoas. Com o jurídico, preparei os critérios, o cronograma de comunicação e o pacote de desligamento. Cada gestor recebeu um roteiro de conversa, e participei pessoalmente das mais difíceis. Não houve ações judiciais, entre quem ficou saíram duas pessoas em seis meses, e ajudamos 15 a se recolocar por meio de parceiros.”"
+    },
+    {
+      "id": "pushback",
+      "kind": "experience",
+      "question": "Um gestor pede que você desligue uma pessoa “sem muita formalidade”. Como você agiu?",
+      "checks": "Se você protege a empresa e as pessoas sem deixar de ser parceiro.",
+      "strong": "“Expliquei o risco: desligar sem cuidado, sem registro e sem verificar estabilidades pode virar processo e sair muito mais caro. Propus dois caminhos: se há faltas reais, documentá-las; se a questão é resultado, um plano de melhoria de dois meses ou um desligamento por acordo. O gestor escolheu o segundo, e a pessoa saiu com o pacote, sem conflito.”",
+      "weak": "“Fiz o que o gestor pediu” ou “Recusei e citei a lei”."
+    },
+    {
+      "id": "result",
+      "kind": "experience",
+      "question": "Qual resultado você considera o principal no trabalho de um HR Business Partner e o que nele é contribuição sua?",
+      "checks": "Impacto nos indicadores do negócio e honestidade ao avaliar a própria contribuição.",
+      "strong": "“Em dois anos, reduzi o turnover de talentos em vendas de 25% para 12%. Minha parte foi analisar as causas, rever o modelo de incentivos e treinar os gestores dos times. A receita por pessoa cresceu 9%, mas parte disso veio do mercado, e avaliamos isso em separado.”"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "Por que você quer ser HR Business Partner justamente aqui?",
+      "checks": "Se você estudou o negócio e entende os desafios que terá.",
+      "strong": "“Vocês estão crescendo rápido e redesenhando a estrutura: é preciso alguém que ajude as lideranças a resolver questões de pessoas e organização. Tenho experiência no crescimento de uma área de 60 para 180 pessoas. Vejo que a direção de RH de vocês espera um parceiro, não um executor de rotinas.”"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Por que você quer sair do emprego atual?",
+      "checks": "Se você está indo em direção a algo, e não fugindo de algo.",
+      "strong": "“Estruturei os processos da área e passei para quem me sucedeu, e o turnover caiu. Agora quero uma organização mais complexa e influenciar decisões da diretoria. Aqui há essa possibilidade, e consigo contribuir desde o primeiro mês.”",
+      "weak": "“A chefia não escuta o RH.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Qual é a sua pretensão salarial?",
+      "checks": "Se você conhece o mercado e se a expectativa condiz com o tamanho da responsabilidade.",
+      "strong": "Apoie-se nas faixas publicadas para sua cidade e nível, considerando quantas pessoas você atende e o peso do bônus. Dê uma faixa e explique: “considero o porte da área e a experiência com lideranças.”",
+      "weak": "“Quanto vocês estão dispostos a pagar?” ou um número sem explicação."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Um gestor diz: “Preciso de mais três pessoas no time”. Por onde você começa?",
+      "options": [
+        "Abro as vagas na hora",
+        "Levanto demandas e carga, cruzo com o plano e a folha e então alinho os critérios de contratação",
+        "Peço ao financeiro que aprove a verba"
+      ],
+      "correct": 1,
+      "explain": "Um parceiro primeiro verifica o que falta ao negócio e só depois começa a recrutar."
+    },
+    {
+      "question": "O turnover de uma área está subindo. O que é mais útil fazer?",
+      "options": [
+        "Fazer um team building",
+        "Analisar quem sai e por quê, com dados e conversas, e combinar ações com a liderança",
+        "Dar aumento a todos",
+        "Não intervir até os números piorarem"
+      ],
+      "correct": 1,
+      "explain": "As ações precisam responder à causa das saídas, que primeiro tem de ser descoberta."
+    },
+    {
+      "question": "Um gestor quer desligar alguém sem justificativa nem cuidado. O que você faz?",
+      "options": [
+        "Processo o desligamento como ele pediu",
+        "Explico os riscos e proponho caminhos corretos: plano de melhoria ou desligamento por acordo",
+        "Me recuso a discutir"
+      ],
+      "correct": 1,
+      "explain": "Proteger a empresa e buscar uma solução viável é o que diferencia um parceiro de um executor."
+    },
+    {
+      "question": "Qual é a melhor forma de apresentar à liderança os resultados do RH?",
+      "options": [
+        "Número de treinamentos realizados",
+        "Impacto nos indicadores do negócio: saída de talentos, tempo de preenchimento, produtividade",
+        "Resultado da pesquisa de engajamento sem conclusões"
+      ],
+      "correct": 1,
+      "explain": "A liderança avalia o resultado para o negócio, não o volume de atividade do RH."
+    },
+    {
+      "question": "Qual resposta mostra melhor a motivação para mudar de emprego?",
+      "options": [
+        "A empresa anterior era entediante",
+        "Quero influenciar decisões da diretoria e atuar em uma organização mais complexa",
+        "Aqui pagam mais"
+      ],
+      "correct": 1,
+      "explain": "Uma motivação forte está ligada ao aumento de responsabilidade, não a críticas ao emprego anterior."
+    }
+  ]
+}

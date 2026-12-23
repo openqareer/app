@@ -1,0 +1,792 @@
+import type { CheckedContent, PackageLine } from './profilePackage';
+import {
+  PROFILE_PACKAGE_CLARIFY_MAX,
+  PROFILE_PACKAGE_MAX_LINES,
+} from '../../shared/profilePackage';
+import type { PackageOutput } from './profilePackagePrompt';
+import type { PackagePlace, PackagePlaceLine, PackageRequest } from './profilePackageRequest';
+import { arithmeticFails, speaksInFirstPerson } from './experienceFactRewrite';
+import { unsourcedNames } from './profilePackageNames';
+import { textLanguage, type ProfileLanguage } from './profileLanguage';
+import { longerThanPlace, type PlaceDates } from './periodConflict';
+import { quantityFacts, unsourcedQuantities } from './quantityFacts';
+
+/**
+ * Ответ модели становится пакетом только здесь: каждая строка стоит на словах кандидата или на
+ * тексте профиля, написана языком раздела, не от первого лица и не повторяет то, что уже есть.
+ */
+export interface PackageCheck {
+  readonly content: CheckedContent;
+  /** Что модель может исправить со второй попытки. */
+  readonly problems: readonly string[];
+  /** Ответу не хватает целого раздела или нескольких строк: стоит спросить ещё раз. */
+  readonly incomplete: boolean;
+  /** Результаты есть, а навыков почти нет: модель ответила небрежно. */
+  readonly thin: boolean;
+  /** Рассказ длинный, а правок единицы: модель закончила сама, не дочитав, и отбрасывать было нечего. */
+  readonly sparse: boolean;
+}
+
+const LINE_MIN = 8;
+const LINE_MAX = 400;
+const ABOUT_MAX = 2_000;
+const SKILL_MAX = 60;
+const LABEL_MAX = 300;
+/** Метки рассказа и разговорные обороты, которых в резюме не бывает. */
+const CHAT_TALK =
+  /(?:^|[^\p{L}])(?:проект\s*№?\s*\d+|project\s*#?\d+|часть\s*\d+|факт:|наверное|по-моему|скорее всего|вроде бы|как бы|короче|в общем-то|честно говоря)(?=$|[^\p{L}])/iu;
+/** Слабое место прямо в тексте правки: строка не идёт в профиль, даже если модель его не отметила. */
+const WEAKNESS =
+  /(?:не\s+(?:умею|умеет|удалось|смог\p{L}*|справил\p{L}*|хватает|хватило|получил\p{L}*|довел\p{L}*|развивал\p{L}*|разбираюсь)|пока\s+(?:не|нет|без)(?!\p{L})|продаж\s+(?:пока\s+)?нет|слаб(?:ое|ые|ая)\s+(?:мест|сторон)|провал|weakness|failed to|not yet|struggled|lack of experience)/iu;
+
+/** «Руковожу», «веду», «отвечаю»: первое лицо без местоимения. */
+const FIRST_PERSON_VERB =
+  /(?:^|[^\p{L}])(?:руковожу|веду|пишу|вожу|делаю|умею|хочу|могу|\p{L}{2,}(?:аю|яю|ирую|изую|аюсь|яюсь))(?=$|[^\p{L}])/iu;
+const REFUSED_FOR_RETRY = 2;
+const RESULTS_WITH_SKILLS = 3;
+const SKILLS_EXPECTED = 4;
+/** Полные пакеты длинного рассказа дают строку на 40–65 знаков, оборванный дал одну на 400 (замер 23.12). */
+const LONG_STORY_CHARS = 500;
+const CHARS_PER_LINE = 80;
+const LINES_ENOUGH = 20;
+
+type Gender = 'f' | 'm';
+
+/** Род глагола в начале предложения или после «я»: только там он точно о самом кандидате. */
+function genders(texts: readonly string[]): Gender[] {
+  return texts.flatMap((text) =>
+    [...text.matchAll(/(?:^|[.!?]\s+|(?:^|[^\p{L}])я\s+)(\p{L}{4,})/giu)].flatMap(([, word]) => {
+      if (/(?:[аияеу]ла|лась)$/iu.test(word!)) return ['f' as const];
+      return /(?:[аияеу]л|лся)$/iu.test(word!) ? ['m' as const] : [];
+    }),
+  );
+}
+
+const clean = (text: string): string =>
+  text
+    .replace(/[ \t\u00a0]+/gu, ' ')
+    .replace(/^[-–—•*]\s*/u, '')
+    .trim();
+const sentence = (text: string): string => {
+  const flat = clean(text.replace(/\s+/gu, ' '));
+  return flat && !/[.!?…]$/u.test(flat) ? `${flat}.` : flat;
+};
+const nameKey = (name: string): string =>
+  name
+    .toLocaleLowerCase('ru')
+    .replace(/ё/gu, 'е')
+    .replace(/\([^)]*\)/gu, ' ')
+    .replace(/[^\p{L}\p{N}+#]+/gu, '');
+
+/** Основы слов и числа: «сократил сроки на 30 %» и «сроки сокращены на 30 %» — одно и то же. */
+function stems(text: string): string[] {
+  const words =
+    text
+      .toLocaleLowerCase('ru')
+      .replace(/ё/gu, 'е')
+      .match(/\p{L}{3,}|\d+/gu) ?? [];
+  return [...new Set(words.map((word) => word.slice(0, 5)))];
+}
+
+const SAME_SHARE = 0.85;
+/** Уточнение модель часто пишет другими словами: в одном месте пакета хватает и меньшего сходства. */
+const RETOLD_SHARE = 0.6;
+
+export function saysTheSame(left: string, right: string, share = SAME_SHARE): boolean {
+  const [a, b] = [stems(left), stems(right)];
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  if (short.length === 0) return false;
+  return short.filter((stem) => long.includes(stem)).length / short.length >= share;
+}
+
+interface Evidence {
+  readonly sentences: string[];
+  readonly sourceFactIds: string[];
+  /** Все ключи строки отмечены слабым местом. */
+  readonly weak: boolean;
+}
+
+/** «Заведи отдельно», «оставь параллельно»: как разложить профиль, а не что сделано. */
+const LAYOUT_REQUEST =
+  /(?:^|[^\p{L}])(?:заведи|оставь|размести|перенеси|вынеси)(?=$|[^\p{L}])|^(?:please\s+)?(?:keep|move|put|split)\s/iu;
+const PARALLEL = /параллельн|parallel|alongside/iu;
+const DATES_ONLY = /параллельн|parallel|(?:19|20)\d{2}/iu;
+
+/** Просьба о разделах, пересказанная как результат: «вёл параллельно с ноября 2025». */
+function retellsLayout(text: string, sentences: readonly string[]): boolean {
+  return (
+    sentences.length > 0 &&
+    sentences.every((said) => LAYOUT_REQUEST.test(said)) &&
+    DATES_ONLY.test(text) &&
+    quantityFacts(text).every(({ value }) => value >= 1900 && value < 2100)
+  );
+}
+
+const NO_EVIDENCE: Evidence = { sentences: [], sourceFactIds: [], weak: false };
+
+class PackageChecker {
+  private readonly lines: PackageLine[] = [];
+  private readonly problems: string[] = [];
+  private readonly story: ReadonlyMap<string, string>;
+  private readonly facts: ReadonlyMap<string, { readonly memoryId: string; readonly text: string }>;
+  private readonly weak: ReadonlySet<string>;
+  private readonly gender: Gender | undefined;
+  private aboutRefused = false;
+  /** Просьба «оставь параллельно» попала в текст правки: ответ стоит исправить. */
+  private layoutLeaked = false;
+  /** Строки профиля, вместо которых уже встала новая. */
+  private readonly taken = new Set<string>();
+  private conflict: { readonly said: string; readonly group: string } | undefined;
+
+  constructor(
+    private readonly request: PackageRequest,
+    private readonly output: PackageOutput,
+  ) {
+    this.story = new Map(request.sentences.map(({ key, text }) => [key, text]));
+    this.facts = new Map(request.facts.map((fact) => [fact.key, fact]));
+    this.weak = new Set(output.weak);
+    const own = genders(request.sentences.map(({ text }) => text));
+    this.gender = new Set(own).size === 1 ? own[0] : undefined;
+  }
+
+  run(): PackageCheck {
+    this.about();
+    this.places();
+    this.projects();
+    this.skills();
+    this.wishes();
+    this.removals();
+    const used = new Set(this.lines.flatMap((line) => line.sourceFactIds));
+    const droppedFactIds = [...this.weak].flatMap((key) => {
+      const memoryId = this.facts.get(key)?.memoryId;
+      return memoryId && !used.has(memoryId) ? [memoryId] : [];
+    });
+    const results = this.lines.filter(({ kind }) => kind === 'result').length;
+    const offered = this.output.skills.length + this.request.skills.length;
+    const noSkills = results >= RESULTS_WITH_SKILLS && offered < SKILLS_EXPECTED;
+    const missed = [...this.missedNumbers(), ...this.erasedNumbers()];
+    const incomplete =
+      this.aboutRefused ||
+      this.layoutLeaked ||
+      noSkills ||
+      missed.length > 0 ||
+      this.problems.length >= REFUSED_FOR_RETRY;
+    this.problems.push(...missed);
+    const clarify = this.clarify();
+    if (noSkills) this.refuse('skills: в рассказе видно больше навыков, перечисли их');
+    return {
+      incomplete,
+      thin: noSkills,
+      sparse: this.sparse(),
+      content: {
+        lines: this.lines.slice(0, PROFILE_PACKAGE_MAX_LINES),
+        droppedFactIds,
+        ...(clarify ? { clarify } : {}),
+      },
+      problems: this.problems,
+    };
+  }
+
+  private sparse(): boolean {
+    const told = this.request.sentences.reduce((sum, { text }) => sum + text.length, 0);
+    if (told < LONG_STORY_CHARS) return false;
+    const added = this.lines.filter(({ kind }) => kind !== 'remove').length;
+    return added < Math.min(LINES_ENOUGH, told / CHARS_PER_LINE);
+  }
+
+  /** Спорный срок в профиль не идёт: консультант спрашивает о нём одним вопросом. */
+  private clarify(): string | undefined {
+    if (this.request.clarified) return undefined;
+    const asked = clean(this.output.clarify ?? '');
+    if (asked.endsWith('?') && asked.length <= PROFILE_PACKAGE_CLARIFY_MAX) return asked;
+    if (!this.conflict) return undefined;
+    const { said, group } = this.conflict;
+    const question =
+      textLanguage(this.request.sentences.map(({ text }) => text).join(' ')) === 'en'
+        ? `“${said}” is longer than the dates of “${group}”. Which is right?`
+        : `«${said}» больше, чем длится «${group}» по датам. Как правильно?`;
+    return question.length <= PROFILE_PACKAGE_CLARIFY_MAX ? question : undefined;
+  }
+
+  /** Модель убрала спорный срок сама: строка годится, но спросить о нём всё равно надо. */
+  private noteDispute(sentences: readonly string[], dates: PlaceDates, group: string): void {
+    const said = sentences
+      .map((text) => longerThanPlace(text, dates, this.request.today))
+      .find((span) => span !== null);
+    if (said) this.conflict ??= { said, group };
+  }
+
+  /** Срок длиннее самого места: строка не вносится, пока кандидат не уточнит. */
+  private contradicts(text: string, dates: PlaceDates, group: string): boolean {
+    const said = longerThanPlace(text, dates, this.request.today);
+    if (!said) return false;
+    this.conflict ??= { said, group };
+    this.refuse(`«${text.slice(0, 160)}»: срок «${said}» длиннее самого места, напиши без срока`);
+    return true;
+  }
+
+  /** Число из рассказа, которого нет ни в одной правке, — потерянный факт, если это не слабое место. */
+  private missedNumbers(): string[] {
+    const written = quantityFacts(
+      this.lines.map((line) => `${line.text} ${JSON.stringify(line.fields ?? {})}`).join('\n'),
+    );
+    const stands = quantityFacts(this.standing().join('\n'));
+    const disputed = new Set(quantityFacts(this.conflict?.said ?? '').map(({ value }) => value));
+    return this.request.sentences.flatMap(({ key, text }) => {
+      if (this.weak.has(key) || CHAT_TALK.test(text.replace(CHAT_TALK, ' '))) return [];
+      const lost = quantityFacts(text.replace(CHAT_TALK, ' ')).filter(
+        ({ value }) =>
+          value > 3 &&
+          !disputed.has(value) &&
+          ![...written, ...stands].some((fact) => fact.value === value),
+      );
+      if (lost.length === 0) return [];
+      const numbers = [...new Set(lost.map(({ value }) => value))].join(', ');
+      return [`${key}: числа ${numbers} не вошли ни в одну правку`];
+    });
+  }
+
+  /** Тексты профиля, которые пакет не меняет. */
+  private standing(): string[] {
+    const gone = new Set(this.lines.flatMap((line) => line.replacesMemoryIds ?? []));
+    const changed = new Set(this.lines.map((line) => line.projectId));
+    const abouts = this.lines.filter((line) => line.kind === 'about');
+    const { about, places, projects } = this.request;
+    return [
+      ...about
+        .map(({ text }) => text)
+        .filter(
+          (text) =>
+            !abouts.some(({ aboutMode, previous }) => aboutMode === 'all' || previous === text),
+        ),
+      ...places.flatMap((place) =>
+        place.lines.filter((line) => !gone.has(line.memoryId)).map(({ text }) => text),
+      ),
+      ...projects
+        .filter(({ projectId }) => !changed.has(projectId))
+        .map((project) => project.description),
+    ];
+  }
+
+  /** Число прежней строки не должно пропасть, когда её заменяет новая. */
+  private erasedNumbers(): string[] {
+    const kept = quantityFacts(
+      [...this.standing(), ...this.lines.map((line) => line.text)].join('\n'),
+    );
+    return this.lines.flatMap((line) => {
+      if (line.kind === 'remove' || line.kind === 'teamSize') return [];
+      const lost = lostNumbers(line.previous ?? '', kept);
+      return lost.length > 0
+        ? [`«${line.text.slice(0, 80)}»: верни из прежнего текста ${lost.join(', ')}`]
+        : [];
+    });
+  }
+
+  private evidence(from: readonly string[]): Evidence | null {
+    const keys = [...new Set(from.flatMap((key) => key.split(/[,\s]+/u)))].filter(
+      (key) => this.story.has(key) || this.facts.has(key),
+    );
+    if (keys.length === 0) return null;
+    return {
+      sentences: keys.flatMap((key) => this.story.get(key) ?? []),
+      sourceFactIds: keys.flatMap((key) => this.facts.get(key)?.memoryId ?? []),
+      weak: keys.every((key) => this.weak.has(key)),
+    };
+  }
+
+  /** Слова, на которых стоит строка: названные предложения и записи. */
+  private words(evidence: Evidence): string[] {
+    const ids = new Set(evidence.sourceFactIds);
+    return [
+      ...evidence.sentences,
+      ...this.request.facts.filter((fact) => ids.has(fact.memoryId)).map((fact) => fact.text),
+    ];
+  }
+
+  /** Весь рассказ: названия кандидат часто даёт в одном предложении, а число — в соседнем. */
+  private allWords(): string[] {
+    return [...this.story.values(), ...this.request.facts.map((fact) => fact.text)];
+  }
+
+  private passes(
+    text: string,
+    evidence: Evidence,
+    language: ProfileLanguage,
+    profileText: readonly string[],
+  ): boolean {
+    if (evidence.weak || WEAKNESS.test(text) || CHAT_TALK.test(text)) return false;
+    const quote = `«${text.slice(0, 160)}»`;
+    if (speaksInFirstPerson(text) || FIRST_PERSON_VERB.test(text))
+      return this.refuse(`${quote}: убери первое лицо`);
+    if (this.gender && genders([text]).some((gender) => gender !== this.gender)) {
+      return this.refuse(`${quote}: кандидат говорит о себе в другом роде`);
+    }
+    if (this.leaksLayout(text)) {
+      this.layoutLeaked = true;
+      return this.refuse(`${quote}: «параллельно» — просьба о разделах, напиши без неё`);
+    }
+    const written = textLanguage(text);
+    if (written && written !== language) {
+      return this.refuse(`${quote}: язык этого раздела — ${language}`);
+    }
+    // Ключи предложений модель иногда называет неполно, поэтому число ищется во всём рассказе.
+    const sources = [...this.words(evidence), ...this.allWords(), ...profileText];
+    const numbers = unsourcedQuantities(text, sources);
+    if (numbers.length > 0) {
+      return this.refuse(
+        `${quote}: чисел ${numbers.map(({ value }) => value).join(', ')} нет в рассказе и профиле`,
+      );
+    }
+    const names = unsourcedNames(text, sources);
+    if (names.length > 0) {
+      return this.refuse(`${quote}: названий ${names.join(', ')} нет в рассказе и профиле`);
+    }
+    if (arithmeticFails(text)) return this.refuse(`${quote}: числа противоречат друг другу`);
+    return true;
+  }
+
+  /** «Параллельно» кандидат сказал только о том, как разложить профиль. */
+  private leaksLayout(text: string): boolean {
+    if (!PARALLEL.test(text)) return false;
+    const said = [...this.story.values()].filter((own) => PARALLEL.test(own));
+    return said.length > 0 && said.every((own) => LAYOUT_REQUEST.test(own));
+  }
+
+  private has(kind: PackageLine['kind'], experienceId: string): boolean {
+    return this.lines.some((line) => line.kind === kind && line.experienceId === experienceId);
+  }
+
+  private refuse(problem: string): false {
+    this.problems.push(problem);
+    return false;
+  }
+
+  private add(line: Omit<PackageLine, 'id' | 'sourceFactIds'>, evidence: Evidence) {
+    const id = `l${this.lines.length + 1}`;
+    this.lines.push({
+      id,
+      ...line,
+      sourceFactIds: evidence.sourceFactIds,
+    });
+    return id;
+  }
+
+  private about(): void {
+    const { about: proposal } = this.output;
+    if (!proposal?.text || (proposal.mode !== 'all' && proposal.mode !== 'paragraph')) return;
+    const evidence = this.evidence(proposal.from);
+    const { about, aboutLanguage } = this.request;
+    const whole = proposal.mode === 'all' || about.length === 0;
+    // Правка абзаца не повторяет соседние: модель иногда присылает раздел целиком.
+    const others = whole ? [] : about.filter(({ key }) => key !== proposal.paragraph);
+    const text = proposal.text
+      .split('\n')
+      .map(clean)
+      .filter(
+        (line) => line && !others.some((paragraph) => saysTheSame(clean(paragraph.text), line)),
+      )
+      .join('\n');
+    const current = about.map((paragraph) => paragraph.text).join('\n');
+    if (!evidence || text.length < LINE_MIN || text.length > ABOUT_MAX || text === current) return;
+    if (!this.passes(text, evidence, aboutLanguage, this.profileText())) return;
+    if (whole) this.wholeAbout(text, current, evidence);
+    else
+      this.aboutParagraph(
+        text,
+        about.find(({ key }) => key === proposal.paragraph)?.text,
+        evidence,
+      );
+  }
+
+  /** Новый текст целиком не стирает прежние достижения: тогда правится один абзац. */
+  private wholeAbout(text: string, current: string, evidence: Evidence): void {
+    const lost = lostNumbers(current, quantityFacts(text));
+    if (lost.length > 0) {
+      this.aboutRefused = true;
+      this.refuse(
+        `about: пропали ${lost.join(', ')} из прежнего текста; дай mode "paragraph" и один абзац`,
+      );
+      return;
+    }
+    const previous = current ? { previous: current } : {};
+    this.add({ kind: 'about', group: '', text, aboutMode: 'all', ...previous }, evidence);
+  }
+
+  private aboutParagraph(text: string, previous: string | undefined, evidence: Evidence): void {
+    if (previous === undefined) {
+      this.add({ kind: 'about', group: '', text, aboutMode: 'add' }, evidence);
+      return;
+    }
+    // Маркер списка у абзаца кандидата остаётся.
+    const next = (/^\s*[•*–—-]\s+/u.exec(previous)?.[0] ?? '') + text;
+    if (previous === next) return;
+    this.add({ kind: 'about', group: '', text: next, aboutMode: 'paragraph', previous }, evidence);
+  }
+
+  /** Тексту «О себе» источником служит и остальной профиль: он сводит уже подтверждённое. */
+  private profileText(): string[] {
+    const { about, places, projects, headline } = this.request;
+    return [
+      headline,
+      ...about.map(({ text }) => text),
+      ...places.flatMap((place) => [
+        `${place.title} ${place.employer} ${place.period} ${place.teamSize ?? ''}`,
+        ...place.lines.map(({ text }) => text),
+      ]),
+      ...projects.map((project) => `${project.name} ${project.url} ${project.description}`),
+    ];
+  }
+
+  private places(): void {
+    for (const proposal of this.output.places) {
+      const known = this.request.places.find(({ key }) => key === proposal.place);
+      const target = known
+        ? { id: known.experienceId, group: groupOf(known.employer, known.title), place: known }
+        : this.newPlace(proposal);
+      if (!target) continue;
+      const { place, dates = place ?? {}, ...link } = target;
+      this.placeLines(proposal, link, place, dates);
+      this.team(proposal, link, place);
+      this.tools(proposal, link, place);
+    }
+  }
+
+  private readonly created = new Map<string, NewPlaceLink>();
+
+  private newPlace(proposal: PackageOutput['places'][number]): NewPlaceLink | null {
+    const made = this.created.get(proposal.place) ?? this.describedPlace(proposal);
+    if (made) this.created.set(proposal.place, made);
+    return made;
+  }
+
+  private describedPlace(proposal: PackageOutput['places'][number]): NewPlaceLink | null {
+    const evidence = proposal.new ? this.evidence(proposal.new.from) : null;
+    if (!proposal.new || !evidence) return null;
+    const employer = clean(proposal.new.employer ?? '').slice(0, LABEL_MAX);
+    const title = clean(proposal.new.title ?? '').slice(0, LABEL_MAX);
+    const twin = this.request.places.find(
+      (place) =>
+        nameKey(place.employer) === nameKey(employer) && nameKey(place.title) === nameKey(title),
+    );
+    if (twin) {
+      return { id: twin.experienceId, group: groupOf(twin.employer, twin.title), place: twin };
+    }
+    if (!employer && !title) return null;
+    const names = unsourcedNames(`${title}, ${employer}`, this.allWords());
+    if (names.length > 0) {
+      this.refuse(`новое место «${employer}»: названий ${names.join(', ')} нет в рассказе`);
+      return null;
+    }
+    const group = groupOf(employer, title);
+    const dates = this.dates(proposal.new);
+    const text = [title, employer].filter(Boolean).join(' · ');
+    const lineId = this.add(
+      { kind: 'place', group, text, fields: { title, employer, ...dates } },
+      evidence,
+    );
+    return { id: lineId, group, dependsOn: lineId, dates, place: undefined };
+  }
+
+  /** Год даты должен звучать в рассказе; у текущего дела окончания нет. */
+  private dates(value: { start?: string | null; end?: string | null; current?: boolean | null }) {
+    const sources = this.allWords();
+    const checked = (date: string | null | undefined) => {
+      const match = /^(\d{4})(?:-(0[1-9]|1[0-2]))?$/u.exec(date ?? '');
+      return match && unsourcedQuantities(match[1]!, sources).length === 0 ? match[0] : undefined;
+    };
+    const [startDate, endDate] = [checked(value.start), checked(value.end)];
+    const current = Boolean(value.current) && !endDate;
+    return {
+      ...(startDate ? { startDate } : {}),
+      ...(endDate ? { endDate } : {}),
+      ...(current ? { current } : {}),
+    };
+  }
+
+  private placeLines(
+    proposal: PackageOutput['places'][number],
+    link: PlaceLink,
+    place: PackagePlace | undefined,
+    dates: PlaceDates,
+  ): void {
+    const language = place?.language ?? this.newPlaceLanguage();
+    const own = place?.lines ?? [];
+    const movable = this.movableTo(link, place);
+    for (const item of proposal.lines) {
+      const replaced = this.replacedBy(item.replaces ?? [], [...own, ...movable]);
+      // Перенесённая строка стоит на тексте профиля, слов рассказа у неё может не быть.
+      const evidence = this.evidence(item.from) ?? (replaced.length > 0 ? NO_EVIDENCE : null);
+      const text = sentence(item.text);
+      if (!evidence || text.length < LINE_MIN || text.length > LINE_MAX) continue;
+      const others = own.filter((line) => !replaced.includes(line));
+      if (others.some((line) => saysTheSame(line.text, text))) continue;
+      if (replaced.length === 1 && own.includes(replaced[0]!) && replaced[0]!.text === text)
+        continue;
+      // Одно дело не стоит под двумя местами: остаётся то, где модель назвала его первым.
+      if (this.alreadyWritten(text, link.id)) continue;
+      if (replaced.length === 0 && retellsLayout(text, evidence.sentences)) continue;
+      const known = [...own, ...replaced].map((line) => line.text);
+      if (!this.passes(text, evidence, language, known)) continue;
+      if (this.contradicts(text, dates, link.group)) continue;
+      this.noteDispute(evidence.sentences, dates, link.group);
+      replaced.forEach((line) => this.taken.add(line.memoryId));
+      this.add(
+        {
+          kind: 'result',
+          group: link.group,
+          text,
+          experienceId: link.id,
+          ...(link.dependsOn ? { dependsOn: link.dependsOn } : {}),
+          ...(replaced.length > 0
+            ? {
+                previous: replaced.map((line) => line.text).join('\n'),
+                replacesMemoryIds: replaced.map((line) => line.memoryId),
+              }
+            : {}),
+        },
+        evidence,
+      );
+    }
+  }
+
+  private alreadyWritten(text: string, placeId: string): boolean {
+    return this.lines.some(
+      (line) =>
+        line.kind === 'result' &&
+        saysTheSame(line.text, text, line.experienceId === placeId ? RETOLD_SHARE : SAME_SHARE),
+    );
+  }
+
+  private replacedBy(keys: readonly string[], lines: readonly PackagePlaceLine[]) {
+    return keys.flatMap((key) => {
+      const line = lines.find((candidate) => candidate.key === key);
+      return line && !this.taken.has(line.memoryId) ? [line] : [];
+    });
+  }
+
+  /** Чужие строки переходят только к месту, которое кандидат заводит или называет в рассказе. */
+  private movableTo(link: PlaceLink, place: PackagePlace | undefined): PackagePlaceLine[] {
+    const employer = nameKey(place?.employer ?? '');
+    const named =
+      employer.length > 0 && nameKey([...this.story.values()].join(' ')).includes(employer);
+    if (!link.dependsOn && !named) return [];
+    return this.request.places.filter((other) => other !== place).flatMap((other) => other.lines);
+  }
+
+  private newPlaceLanguage(): ProfileLanguage {
+    return this.request.places[0]?.language ?? this.request.aboutLanguage;
+  }
+
+  private team(
+    proposal: PackageOutput['places'][number],
+    link: PlaceLink,
+    place: PackagePlace | undefined,
+  ): void {
+    const evidence = proposal.team ? this.evidence(proposal.team.from) : null;
+    const size = proposal.team?.size ?? 0;
+    if (!evidence || evidence.weak || !Number.isInteger(size) || size < 1 || size > 100_000) return;
+    if (size === place?.teamSize || this.has('teamSize', link.id)) return;
+    if (unsourcedQuantities(String(size), this.words(evidence)).length > 0) return;
+    this.add(
+      {
+        kind: 'teamSize',
+        group: link.group,
+        text: String(size),
+        experienceId: link.id,
+        ...(link.dependsOn ? { dependsOn: link.dependsOn } : {}),
+        ...(place?.teamSize ? { previous: String(place.teamSize) } : {}),
+      },
+      evidence,
+    );
+  }
+
+  private tools(
+    proposal: PackageOutput['places'][number],
+    link: PlaceLink,
+    place: PackagePlace | undefined,
+  ): void {
+    const evidence = proposal.tools ? this.evidence(proposal.tools.from) : null;
+    if (!evidence || evidence.weak || this.has('tools', link.id)) return;
+    const have = new Set((place?.tools ?? []).map(nameKey));
+    const names = (proposal.tools?.names ?? []).map(clean).filter((name) => {
+      const key = nameKey(name);
+      if (!key || have.has(key) || name.length > SKILL_MAX || /[;,]/u.test(name)) return false;
+      if (unsourcedNames(name, this.allWords()).length > 0) return false;
+      have.add(key);
+      return true;
+    });
+    if (names.length === 0) return;
+    this.add(
+      {
+        kind: 'tools',
+        group: link.group,
+        text: names.join(', '),
+        experienceId: link.id,
+        ...(link.dependsOn ? { dependsOn: link.dependsOn } : {}),
+      },
+      evidence,
+    );
+  }
+
+  private projects(): void {
+    const seen = new Set<string>();
+    for (const proposal of this.output.projects) {
+      const evidence = this.evidence(proposal.from);
+      const description = sentence(proposal.description);
+      const url = httpsUrl(proposal.url, this.allWords());
+      const name = clean(proposal.name ?? '').slice(0, LABEL_MAX);
+      const known =
+        this.request.projects.find(({ key }) => key === proposal.project) ??
+        this.request.projects.find((project) => sameProject(project, name, url));
+      const id = known?.projectId ?? nameKey(name);
+      if (!evidence || !id || seen.has(id) || description.length < LINE_MIN) continue;
+      if (known && known.description === description) continue;
+      const profile = known ? [known.name, known.description, known.url] : [];
+      if (!this.passes(description, evidence, this.request.projectLanguage, profile)) continue;
+      if (!known && unsourcedNames(name, this.allWords()).length > 0) continue;
+      seen.add(id);
+      const employer = this.projectEmployer(proposal.employer);
+      this.add(
+        {
+          kind: 'project',
+          group: known?.name ?? name,
+          text: description,
+          ...(known ? { projectId: known.projectId, previous: known.description } : {}),
+          fields: {
+            name: known?.name ?? name,
+            ...(employer && this.placesProject(employer, known?.employer) ? { employer } : {}),
+            ...(url && !known?.url ? { url } : {}),
+            ...(known?.period ? {} : this.dates(proposal)),
+          },
+        },
+        evidence,
+      );
+    }
+  }
+
+  /** Проект переходит к другому месту, только если кандидат завёл его этим рассказом. */
+  private placesProject(employer: string, known: string | undefined): boolean {
+    if (!known) return true;
+    const created = this.lines.some(
+      (line) => line.kind === 'place' && line.fields?.employer === employer,
+    );
+    return created && nameKey(known) !== nameKey(employer);
+  }
+
+  /** Работодатель проекта — только место профиля или место этого пакета. */
+  private projectEmployer(value: string | null | undefined): string | undefined {
+    const key = nameKey(value ?? '');
+    if (!key) return undefined;
+    const known = this.request.places.find((place) => nameKey(place.employer) === key)?.employer;
+    return (
+      known ??
+      this.lines.find(
+        (line) => line.kind === 'place' && nameKey(line.fields?.employer ?? '') === key,
+      )?.fields?.employer
+    );
+  }
+
+  private skills(): void {
+    const have = new Set(this.request.skills.map(nameKey));
+    for (const skill of this.output.skills) {
+      const evidence = this.evidence(skill.from);
+      const name = clean(skill.name).replace(/\.$/u, '');
+      const key = nameKey(name);
+      if (!evidence || evidence.weak || !key || have.has(key) || name.length > SKILL_MAX) continue;
+      if (WEAKNESS.test(name) || unsourcedNames(name, this.allWords()).length > 0) continue;
+      const written = textLanguage(name);
+      // Названия технологий латиницей стоят и в русском профиле; русский навык в английском — нет.
+      if (written === 'ru' && this.request.skillLanguage === 'en') continue;
+      have.add(key);
+      this.add({ kind: 'skill', group: '', text: name }, evidence);
+    }
+  }
+
+  private wishes(): void {
+    for (const wish of this.output.wishes) {
+      const evidence = this.evidence(wish.from);
+      const text = clean(wish.text);
+      if (!evidence || text.length < 3 || text.length > LINE_MAX) continue;
+      if (this.lines.some((line) => line.kind === 'wish' && saysTheSame(line.text, text))) continue;
+      if (unsourcedQuantities(text, this.allWords()).length > 0) continue;
+      const wishKind =
+        wish.kind === 'constraint' ? ('constraint' as const) : ('preference' as const);
+      this.add({ kind: 'wish', group: '', text, wishKind }, evidence);
+    }
+  }
+
+  /** Убирается только запись из беседы, которую не заменила другая строка. */
+  private removals(): void {
+    const replaced = new Set(this.lines.flatMap((line) => line.replacesMemoryIds ?? []));
+    // Слабое место в профиле не остаётся, даже если модель про него забыла.
+    const weak = this.request.places.flatMap((place) =>
+      place.lines.filter((line) => line.raw && WEAKNESS.test(line.text)).map((line) => line.key),
+    );
+    for (const key of new Set([...this.output.remove, ...weak])) {
+      const place = this.request.places.find((item) => item.lines.some((line) => line.key === key));
+      const line = place?.lines.find((item) => item.key === key);
+      if (!place || !line || !line.raw || replaced.has(line.memoryId)) continue;
+      this.add(
+        {
+          kind: 'remove',
+          group: groupOf(place.employer, place.title),
+          text: '',
+          previous: line.text,
+          experienceId: place.experienceId,
+          replacesMemoryIds: [line.memoryId],
+        },
+        { sentences: [], sourceFactIds: [], weak: false },
+      );
+    }
+  }
+}
+
+const lostNumbers = (text: string, kept: ReturnType<typeof quantityFacts>): number[] => [
+  ...new Set(
+    quantityFacts(text)
+      .map(({ value }) => value)
+      .filter((value) => value > 3 && !kept.some((fact) => fact.value === value)),
+  ),
+];
+
+interface PlaceLink {
+  readonly id: string;
+  readonly group: string;
+  readonly dependsOn?: string;
+}
+
+interface NewPlaceLink extends PlaceLink {
+  readonly dates?: PlaceDates;
+  readonly place: PackagePlace | undefined;
+}
+
+const groupOf = (employer: string, title: string): string => employer || title;
+
+function httpsUrl(
+  value: string | null | undefined,
+  sources: readonly string[],
+): string | undefined {
+  const host = (value ?? '')
+    .trim()
+    .replace(/^https?:\/\//iu, '')
+    .replace(/\/+$/u, '');
+  if (!host || !/^[\p{L}\d-]+(?:\.[\p{L}\d-]+)+(?:\/\S*)?$/u.test(host)) return undefined;
+  if (!sources.some((source) => source.toLowerCase().includes(host.toLowerCase())))
+    return undefined;
+  return `https://${host}`;
+}
+
+function sameProject(
+  project: { readonly name: string; readonly url: string },
+  name: string,
+  url: string | undefined,
+): boolean {
+  const [known, key] = [nameKey(project.name), nameKey(name)];
+  if (url && project.url.toLowerCase().includes(url.slice('https://'.length).toLowerCase()))
+    return true;
+  return key.length >= 4 && (known.startsWith(key) || key.startsWith(known));
+}
+
+export function checkPackageOutput(request: PackageRequest, output: PackageOutput): PackageCheck {
+  return new PackageChecker(request, output).run();
+}

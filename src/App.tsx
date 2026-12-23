@@ -308,14 +308,16 @@ export default function App() {
           window.location.assign(siteHref(path));
           return;
         }
+        // B874: экраны входа остаются на языке страницы, и словарь сверяется с этим адресом.
+        const target = localizeAuthTarget(path, authLanguage);
         if (
-          (!isDesktop && needsOwnDictionary(path)) ||
+          (!isDesktop && needsOwnDictionary(target)) ||
           requiresAnalyticsDocumentNavigation(here, path, isDesktop)
         ) {
-          window.location.assign(path);
+          window.location.assign(target);
           return;
         }
-        window.history.pushState(null, '', localizeAuthTarget(path, authLanguage));
+        window.history.pushState(null, '', target);
         setCurrentPath(path);
         window.scrollTo(0, 0);
       }

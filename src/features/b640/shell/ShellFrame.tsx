@@ -21,7 +21,7 @@ import { BackLink, Crumbs, type Crumb } from './Crumbs';
 import { keepKeyOf, navOfTrail, type Journey } from './journey';
 import { KeptScreen } from './KeptScreen';
 import { NO_KEPT, nextKept } from './keptModel';
-import { Link } from './Link';
+import { NotFound } from './NotFound';
 import { backLabel, DEAL_CODES, TAB_ROOT_CODES } from './navigation';
 import { ShellPanels } from './panels';
 import { Rail } from './Rail';
@@ -142,19 +142,6 @@ function useScrolled(): boolean {
 function initialOf(session: { displayName?: string | null; username: string }): string {
   const name = session.displayName ?? session.username;
   return name.trim().charAt(0).toUpperCase() || t({ id: 'account.initial', message: 'А' });
-}
-
-function NotFound() {
-  return (
-    <div className="page" data-b640-node="not-found">
-      <section className="b640-stub" aria-labelledby="b640-not-found">
-        <h2 id="b640-not-found">{t('Такой страницы нет')}</h2>
-        <Link className="btn is-primary" to={B640_HOME_PATH}>
-          {t('Открыть «Сегодня»')}
-        </Link>
-      </section>
-    </div>
-  );
 }
 
 const pageFrame = (failure: ReactNode) => <div className="page">{failure}</div>;

@@ -9,6 +9,7 @@ import type {
 } from '../domain/candidateAutomation';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import { SealedText } from '../data/sealedText';
+import { PLATFORM_CHECK_WITH_SITE, widenCheck } from '../data/widenCheck';
 import { SqliteCandidateAutomationScheduleRepository } from './sqliteCandidateAutomationScheduleRepository';
 
 export type CandidateAutomationMode = 'drafts_only' | 'approval_required' | 'automatic';
@@ -201,7 +202,7 @@ CREATE TABLE IF NOT EXISTS candidate_auto_apply_queue (
   candidate_id TEXT NOT NULL REFERENCES candidates(id) ON DELETE CASCADE,
   cluster_id TEXT NOT NULL,
   application_id TEXT,
-  platform TEXT NOT NULL CHECK (platform IN ('hh', 'linkedin')),
+  platform TEXT NOT NULL CHECK (platform IN ('hh', 'linkedin', 'site')),
   status TEXT NOT NULL CHECK (status IN ('letter_not_ready', 'pending_approval', 'approved', 'removed', 'consultant', 'sent', 'attempted', 'failed')),
   send_timing TEXT NOT NULL CHECK (send_timing IN ('today', 'later')),
   payload_cipher TEXT NOT NULL,
@@ -228,6 +229,7 @@ export class SqliteCandidateAutomationRepository {
     if (this.ownsDatabase) this.database.exec('PRAGMA journal_mode = WAL;');
     applySqliteBusyTimeout(this.database);
     this.database.exec(CANDIDATE_AUTOMATION_SCHEMA);
+    widenCheck(this.database, { table: 'candidate_auto_apply_queue', ...PLATFORM_CHECK_WITH_SITE });
     this.schedulerRepository = new SqliteCandidateAutomationScheduleRepository(this.database, encryptionKey);
     this.installDeletionTrigger();
   }

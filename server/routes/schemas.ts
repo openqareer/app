@@ -488,6 +488,8 @@ export const coachTurnRequestSchema = z.object({
   /** Текст письма с экрана (макет 9): без него консультант гадает, что в письме. */
   screenDraft: z.string().max(8_000).optional(),
   isService: z.boolean().optional(),
+  /** B930: экран показывает пакет правок профиля; без отметки остаются прежние карточки фактов. */
+  profilePackage: z.boolean().optional(),
 });
 
 export const coachProposalRejectRequestSchema = z.object({

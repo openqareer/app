@@ -32,6 +32,7 @@ import {
   newImportMemoryIdPrefix,
   planResumeImport,
 } from '../domain/resumeImport';
+import { withStoredPeriods } from '../domain/keptPeriods';
 import { clearResumeRefinement, resumeRefinementOf, startResumeRefinement } from './resumeImportRefinement';
 import { regionAfterImport } from './regionAfterImport';
 import { handleImportStructuredResume } from './structuredResumeImportRoute';
@@ -42,17 +43,16 @@ import { withStoredFactRewrites } from '../domain/experienceFactRewrite';
 import { registerCandidateConsultantHistoryRoutes } from './candidateConsultantHistoryRoutes';
 import { registerFactCorrectionRoutes } from './factCorrectionRoutes';
 import { registerConsultantB640Routes } from './consultantB640Routes';
+import { registerProfilePackageRoutes } from './profilePackageRoutes';
 import { registerCandidateMediaRoutes } from './candidateMediaRoutes';
 import { registerCandidateDocumentRoutes } from './candidateDocumentRoutes';
 import { registerCandidateResumeVersionRoutes } from './candidateResumeVersionRoutes';
 import { rebuildCampaignRoles } from '../vacancies/rebuildCampaignRoles';
 import { resumeStructurerForRequest } from './resumeLlmAccess';
 import { partialReadRefusal } from './partialResumeRead';
-import { readForImport, readResume } from './resumeImportReading';
+import { readForImport, readResume, withFormText } from './resumeImportReading';
 import { parseResumeContent } from '../../src/features/workspace/resumeParser';
-import { builderResumeText } from '../../shared/resumeBuilder/text';
 import { containsPdn, redactPdn } from '../../shared/pdnRedaction';
-import { scrubBuilderPdn } from '../domain/builderResumeImport';
 import { looksLikeResume, NOT_A_RESUME_MESSAGE } from '../../shared/resumeLikeness';
 import type { CandidateStore, CommittedResumeImport, ResumeReaderProvenance } from '../data/candidateStore';
 import { modelReaderProvenance, rulesReaderProvenance } from '../domain/resumeReaderProvenance';
@@ -474,18 +474,6 @@ function importRefusal(
   };
 }
 
-/**
- * B919: у конструктора текст собирает сервер из полей — проверки видят то же, что попадёт в профиль.
- * B809: паспорт и реквизиты вычищаются из каждого поля до разбора, записи и ответа.
- */
-function withFormText(
-  body: z.infer<typeof resumeImportSchema>,
-): z.infer<typeof resumeImportSchema> {
-  if (body.source !== 'builder' || !body.builder) return body;
-  const builder = scrubBuilderPdn(body.builder);
-  return { ...body, builder, text: builderResumeText(builder) };
-}
-
 async function importResumeIntoDossier(
   deps: RouteDeps,
   request: FastifyRequest,
@@ -501,7 +489,8 @@ async function importResumeIntoDossier(
   if (early) return { data: early.data, meta: { requestId: request.id, ...early.meta } };
   const partial = partialReadRefusal(candidateStore, candidate.id, body.partialRead);
   if (partial) return sendError(reply, request, 422, partial.code, partial.message, false);
-  const { read, refineWith, lateAnswer } = await readForImport(deps, body, request.log);
+  const { read: fresh, refineWith, lateAnswer } = await readForImport(deps, body, request.log);
+  const read = keepingPeriods(candidateStore, candidate.id, body, fresh);
   const plan = planResumeImport(read.resume, { idPrefix: newImportMemoryIdPrefix(randomUUID()) });
   const refusal = importRefusal(body, plan.evidence.length, read.resume);
   if (refusal) return sendError(reply, request, 422, refusal.code, refusal.message, false);
@@ -526,6 +515,18 @@ async function importResumeIntoDossier(
     },
     meta: { requestId: request.id },
   };
+}
+
+/** B868: чтение площадки без дат не стирает периоды тех же мест в профиле. */
+function keepingPeriods(
+  candidateStore: CandidateStore,
+  candidateId: string,
+  body: z.infer<typeof resumeImportSchema>,
+  read: Awaited<ReturnType<typeof readForImport>>['read'],
+) {
+  if (!body.sourceReceipt) return read;
+  const saved = candidateStore.getSnapshot(candidateId).resume?.draft.experience;
+  return { ...read, resume: withStoredPeriods(read.resume, saved) };
 }
 
 /**
@@ -879,6 +880,7 @@ export async function registerCandidateRoutes(
   await registerCandidateLifecycle(app, deps);
   await registerCandidateConsultantHistoryRoutes(app, deps);
   registerConsultantB640Routes(app, deps);
+  registerProfilePackageRoutes(app, deps);
   registerFactCorrectionRoutes(app, deps);
   await registerCandidateExperienceFactRoutes(app, deps);
   await registerExperienceFactRewriteRoutes(app, deps);

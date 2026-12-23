@@ -1,6 +1,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { ConsultantReplyExtras } from '../../shared/consultantReply';
+import type { ProfilePackageView } from '../../shared/profilePackage';
+import { profilePackageView } from '../orchestration/profilePackageRun';
 import { coachTurnStageSchema } from '../domain/coach';
 import { factCorrectionProposals } from '../domain/factCorrectionProposals';
 import { resolvePoolVacancyCluster } from '../vacancies/poolVacancyCluster';
@@ -48,10 +50,27 @@ const handleCurrent: Handler = async (deps, request, reply) => {
     return sendError(reply, request, 400, 'invalid_stage', t('Проверьте раздел.'), false);
   const conversation = deps.candidateStore.currentConsultantConversation(id, query.data.stage);
   const data = conversation
-    ? { ...conversation, ...replyExtras(deps, id, conversation.id, conversation.messages) }
+    ? {
+        ...conversation,
+        ...replyExtras(deps, id, conversation.id, conversation.messages),
+        packages: packagesOf(deps, id, conversation.messages),
+      }
     : null;
   return { data, meta: { requestId: request.id } };
 };
+
+/** B930: пакеты правок под репликами этого разговора. */
+function packagesOf(
+  deps: RouteDeps,
+  candidateId: string,
+  messages: readonly ThreadMessage[],
+): ProfilePackageView[] {
+  const shown = new Set(messages.map(({ id }) => id));
+  return deps.candidateStore.profilePackages
+    .list(candidateId)
+    .filter((item) => shown.has(item.messageId))
+    .map(profilePackageView);
+}
 
 interface ReplyExtrasData {
   readonly replies: ConsultantReplyExtras[];
@@ -112,7 +131,12 @@ function replyExtras(
   );
   const memory = deps.candidateStore.getSnapshot(candidateId).memory;
   const lastId = results.at(-1)?.messageId;
-  const { corrections, ...edit } = cardsFor(deps, candidateId, askedBefore(messages, lastId));
+  const asked = askedBefore(messages, lastId);
+  // B930: под рассказом стоит его пакет правок, второй карточки рядом нет.
+  const packed = packagesOf(deps, candidateId, messages).some(
+    ({ messageId }) => messages.find(({ id }) => id === messageId)?.content === asked,
+  );
+  const { corrections, ...edit } = cardsFor(deps, candidateId, packed ? null : asked);
   const replies = results
     .map(({ messageId, result }) => ({
       messageId,

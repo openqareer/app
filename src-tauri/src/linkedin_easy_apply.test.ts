@@ -453,3 +453,70 @@ describe('B868: наблюдение за окном после «ready»', () =
     expect(before - at).toBeLessThan(24 * 60_000);
   });
 });
+
+describe('B922: автоотклик не отвечает за кандидата', () => {
+  const auto = (fields: string) =>
+    page(
+      `<button aria-label="Easy Apply to IT Director" id="open">Easy Apply</button>
+       <div role="dialog" id="dialog" hidden>${fields}
+       <button aria-label="Submit application" id="submit">Submit application</button></div>`,
+      JOB,
+      false,
+      { background: true },
+    );
+  const CONTACTS = `<label for="ph">Mobile phone number</label><input id="ph" required>
+    <label for="ct">City</label><input id="ct" required value="Dubai">
+    <label for="fn">First name</label><input id="fn" required value="Анна">
+    <label for="cc"><span>Phone country code</span><span>Phone country code</span></label>
+    <select id="cc" required><option value="ru" selected>Russia (+7)</option></select>
+    <label for="em">Email address</label><select id="em" required><option value="a@b.c" selected>a@b.c</option></select>`;
+  const RESUME = `<div><input type="radio" name="cv" checked><span>CV.pdf</span></div>
+    <div><input type="radio" name="cv"><span>Old.pdf</span></div>`;
+
+  it('контакты и выбор резюме проходят до отправки', () => {
+    const p = auto(CONTACTS + RESUME);
+    expect(p.run().at(-1)).toBe('ready');
+    expect(p.value('ph')).toBe('+7 965 193 6059');
+    expect(p.value('ct')).toBe('Москва');
+  });
+
+  it.each([
+    ['обязательный вопрос пуст', '<label for="q">How many years of work experience do you have with Team Management?</label><input id="q" required>', ''],
+    ['LinkedIn подставил прежний ответ', '<label for="q">Salary expectation</label><input id="q" required value="300000">', '300000'],
+    ['подставлен необязательный ответ', '<label for="q">Why this role?</label><textarea id="q">Old words</textarea>', 'Old words'],
+    ['слово mobile в другом вопросе', '<label for="q">Years of mobile development experience?</label><input id="q" required>', ''],
+    ['выбран вариант в списке', '<label for="q">Will you require sponsorship?</label><select id="q"><option value="No" selected>No</option></select>', 'No'],
+  ])('%s: отклик отдаётся кандидату', (_name, question, value) => {
+    const p = auto(CONTACTS + question);
+    expect(p.run().at(-1)).toBe('needs_candidate');
+    expect(p.value('q')).toBe(value);
+    expect(p.submitted()).toBe(false);
+  });
+
+  it('отмеченный за кандидата переключатель или галочка останавливают отклик', () => {
+    const radio = `<fieldset><legend>Are you legally authorized to work?</legend>
+      <input type="radio" id="ry" name="r" checked><label for="ry">Yes</label><input type="radio" id="rn" name="r"><label for="rn">No</label></fieldset>`;
+    const box = '<input type="checkbox" id="ag" checked><label for="ag">I agree to receive job offers by email</label>';
+    const role = '<div role="radio" aria-checked="true" aria-label="Yes, I have a visa">Yes</div>';
+    for (const field of [radio, box, role]) expect(auto(CONTACTS + field).run().at(-1)).toBe('needs_candidate');
+  });
+
+  it('ответы в самодельных полях и под общей подписью тоже видны', () => {
+    for (const field of [
+      '<div role="combobox" aria-label="Notice period">2 weeks</div>',
+      '<div contenteditable="true" aria-label="Cover letter">Old letter</div>',
+      '<button aria-pressed="true" aria-label="I have a driving licence">Yes</button>',
+      '<label>Share my profile with partners <input type="checkbox" hidden checked></label>',
+    ])
+      expect(auto(CONTACTS + field).run().at(-1)).toBe('needs_candidate');
+    expect(auto(`${CONTACTS}<div role="combobox" aria-label="Notice period">Select an option</div>`).run().at(-1)).toBe('ready');
+  });
+
+  it('черновик, открытый сразу на проверке, не отправляется', () => {
+    expect(auto('<p>Salary expectation: 300000</p>').run().at(-1)).toBe('needs_candidate');
+  });
+
+  it('пустой необязательный вопрос отправке не мешает', () => {
+    expect(auto(`${CONTACTS}<label for="q">Anything else?</label><textarea id="q"></textarea>`).run().at(-1)).toBe('ready');
+  });
+});

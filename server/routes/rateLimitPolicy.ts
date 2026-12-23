@@ -1,5 +1,5 @@
 import type { RateLimitOptions } from '@fastify/rate-limit';
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyRequest, onRequestHookHandler } from 'fastify';
 
 /**
  * Владелец (23.10, B557): лимиты частоты касаются только действий до входа.
@@ -38,11 +38,31 @@ export function governRateLimit(
   return { ...rateLimit, allowList: (request) => isSignedIn(request) };
 }
 
+const signedInChecks = new WeakMap<FastifyInstance, SignedIn>();
+
+/**
+ * Лимит открытой страницы на дорогие запросы: считаются только подходящие под `applies` и только
+ * без входа, одним счётчиком на все маршруты, где стоит этот обработчик.
+ */
+export function signedOutLimit(
+  app: FastifyInstance,
+  limit: Pick<RateLimitOptions, 'max' | 'timeWindow'>,
+  applies: (request: FastifyRequest) => boolean,
+): onRequestHookHandler {
+  const isSignedIn = signedInChecks.get(app);
+  return app.rateLimit({
+    ...limit,
+    allowList: async (request) =>
+      !applies(request) || (isSignedIn ? await isSignedIn(request) : false),
+  });
+}
+
 /** Подключать до регистрации `@fastify/rate-limit`: тот читает настройки в своём `onRoute`. */
 export function installRateLimitPolicy(
   app: FastifyInstance,
   options: RateLimitPolicyOptions,
 ): void {
+  signedInChecks.set(app, options.isSignedIn);
   app.addHook('onRoute', (route) => {
     const config = route.config as { rateLimit?: RateLimitOptions } | undefined;
     const governed = governRateLimit(route.url, config?.rateLimit, options.isSignedIn);

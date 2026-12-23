@@ -1,28 +1,44 @@
-import { CAPABILITY_CONSENT_CURRENT_VERSION } from '../../src/features/legal/capabilityConsents';
+import {
+  CAPABILITY_CONSENT_CURRENT_VERSION,
+  MANUAL_APPLY_MANDATES,
+} from '../../src/features/legal/capabilityConsents';
 import type { SqliteCapabilityConsentStore } from '../auth/capabilityConsentStore';
 
-/** Действующая версия поручения на отклик (B787). */
+/** Действующая версия поручения (B922): только она разрешает отправку без нажатия на каждую вакансию. */
 export const APPLY_MANDATE_VERSION = CAPABILITY_CONSENT_CURRENT_VERSION.actions_on_behalf;
+
+/** Первая версия, разрешившая отклик: на неё ссылается журнал, когда поручение отозвали до исхода. */
+export const FIRST_APPLY_MANDATE = 'actions_on_behalf-v1.1';
 
 export const APPLY_MANDATE_REQUIRED = 'apply_mandate_required';
 
+type ConsentVersions = Pick<SqliteCapabilityConsentStore, 'hasConsentVersion'> | undefined;
+
+/** Поручение, по которому уходит отклик после нажатия кандидата; `null` — не принято. */
+export function acceptedMandate(store: ConsentVersions, candidateId: string): string | null {
+  const isAccepted = (version: string) => store?.hasConsentVersion(candidateId, 'actions_on_behalf', version) ?? false;
+  return MANUAL_APPLY_MANDATES.find(isAccepted) ?? null;
+}
+
 /**
- * B787: принял ли кандидат действующее поручение. Одна проверка для откликов hh, движка форм и
- * действий от имени кандидата; нет хранилища — считается, что не принял.
+ * B787: принял ли кандидат поручение на отклик по его нажатию. Одна проверка для откликов hh, движка
+ * форм и действий от имени кандидата; нет хранилища — считается, что не принял.
  */
-export function hasApplyMandate(
-  store: Pick<SqliteCapabilityConsentStore, 'hasConsentVersion'> | undefined,
-  candidateId: string,
-): boolean {
+export function hasApplyMandate(store: ConsentVersions, candidateId: string): boolean {
+  return acceptedMandate(store, candidateId) !== null;
+}
+
+/** B922: отправка без нажатия — только по действующей версии: прежние говорят «по моей команде». */
+export function hasAutoApplyMandate(store: ConsentVersions, candidateId: string): boolean {
   return store?.hasConsentVersion(candidateId, 'actions_on_behalf', APPLY_MANDATE_VERSION) ?? false;
 }
 
 /**
- * Согласие на пакет действий. Подъём резюме в поручение v1.1 не входит: для него хватает любого
+ * Согласие на пакет действий. Подъём резюме в поручение не входит: для него хватает любого
  * действующего согласия, в том числе v1.0; отклику нужно поручение.
  */
 export function hasActionsConsent(
-  store: Pick<SqliteCapabilityConsentStore, 'hasConsentVersion'> | undefined,
+  store: ConsentVersions,
   candidateId: string,
   actions: readonly { readonly actionKind: string }[],
 ): boolean {
