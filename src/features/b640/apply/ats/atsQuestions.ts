@@ -6,7 +6,14 @@ import {
 import { acceptedNumber, isBadNumber } from '../../../../../shared/questionnaireNumber';
 import { answerOf, type AnswerDraft } from '../model/formModel';
 import { choiceValues } from '../model/choiceModel';
-import { categoryOf, consentOption, declines, isCoverLetter, isResumeFile } from './atsFieldPlan';
+import {
+  categoryOf,
+  consentOption,
+  declines,
+  isCoverLetter,
+  isOwnProcessing,
+  isResumeFile,
+} from './atsFieldPlan';
 import type { AtsField, AtsOption } from './atsFormTypes';
 import { identityOf, type IdentityFacts } from './atsIdentity';
 
@@ -70,7 +77,7 @@ function isAsked(field: AtsField): boolean {
   if (field.kind === 'file' || field.kind === 'password' || category === 'marketing') return false;
   if (isCoverLetter(field)) return false;
   if (field.kind === 'checkbox') {
-    if (category === 'processing') return false;
+    if (category === 'processing') return field.required && !isOwnProcessing(field);
     return category === 'fact' || category === 'composite' || field.required;
   }
   if (category === 'demographic') return field.required && !declines(field);

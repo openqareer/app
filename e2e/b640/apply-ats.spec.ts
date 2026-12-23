@@ -66,7 +66,7 @@ test.describe('B787: отклик на сайте работодателя в п
     const calls = await open(page, 'form');
     // g06s: готовый ответ читается строкой, поле открывается по «Изменить».
     await expect(page.locator('.ap-q', { hasText: 'Full name' })).toContainText('Марина Соколова');
-    await expect(page.getByText('privacy policy')).toHaveCount(0);
+    await expect(page.getByText('processing of my personal data')).toHaveCount(0);
     await expect(page.getByText('Вернулись с сайта компании?')).toHaveCount(0);
     await expectLayout(page);
     await expectGates(page);
@@ -76,7 +76,9 @@ test.describe('B787: отклик на сайте работодателя в п
     await expect(page.locator('.ap-parts')).toContainText(HOST);
     await page.getByText('Ответы · 3').click();
     await expect(page.locator('details .cb-item')).toHaveCount(3);
-    await expect(page.locator('details .cb-list')).toContainText('I agree to the privacy policy');
+    await expect(page.locator('details .cb-list')).toContainText(
+      'I consent to the processing of my personal data',
+    );
     await expectLayout(page);
     await expectGates(page);
     await shot(page, 'ready', info.project.name);

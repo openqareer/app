@@ -1,6 +1,6 @@
 import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { authLanguageForHtmlLang } from '../../../shared/authLanguagePath';
+import { authLanguageForHtmlLang, localizeAuthTarget } from '../../../shared/authLanguagePath';
 import type { LandingFeedRow } from '../../../shared/landingStats';
 import { prepareAuthLanguage } from './authLanguage';
 import MatchDialog from './MatchDialog';
@@ -44,7 +44,8 @@ export default async function openCatalogMatch(
       job={job}
       opener={opener}
       onClose={close}
-      onNavigate={(path) => window.location.assign(path)}
+      // B874: письмо с кодом и сброс пароля остаются на языке страницы.
+      onNavigate={(path) => window.location.assign(localizeAuthTarget(path, language ?? 'ru'))}
     />,
   );
 }

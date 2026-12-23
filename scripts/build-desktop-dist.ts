@@ -14,7 +14,7 @@ const DESKTOP_BACKGROUND = '#090d12';
 
 /** Server code, public pages and files only the site needs. */
 const SITE_ONLY =
-  /^(?:.+\.html|.+\.mjs|chunks|data|llms.*\.txt|robots\.txt|og-cover.*|og|landing|\.vite|health)$/u;
+  /^(?:.+\.html|.+\.mjs|chunks|data|llms.*\.txt|robots\.txt|og-cover.*|og|landing|\.vite|health|en|de|es|fr|pt-br)$/u;
 /**
  * The only chunk with landing text. `landing-*` next to it are shared styles the
  * cabinet loads, so they stay. This one stays by name too: `index` lists it among
@@ -40,6 +40,17 @@ export function desktopIndexHtml(webIndex: string): string {
       '</head>',
       `<style>html,body{margin:0;background:${DESKTOP_BACKGROUND}}</style></head>`,
     );
+}
+
+/** Словари кабинета: ключ строки это её русский текст, страницы в них нет. */
+const DICTIONARY_CHUNK = /[\\/](?:en|de|es|fr|pt-BR)-[^\\/]+\.js$/u;
+/** Токены лежат константами в общем модуле; страницу в таком чанке выдаст другая строка. */
+const TOKEN_CHUNK = /[\\/](?:landingStats|homeToolIcons)-[^\\/]+\.js$/u;
+
+export function leakedText(path: string, text: string): readonly string[] {
+  return forbiddenText(text).filter(
+    (found) => !(found === '%%OQ_' ? TOKEN_CHUNK : DICTIONARY_CHUNK).test(path),
+  );
 }
 
 export function forbiddenText(text: string): readonly string[] {
@@ -100,12 +111,7 @@ export async function verifyDesktopDist(directory: string): Promise<void> {
   const leaks: string[] = [];
   for (const path of await filesUnder(directory)) {
     if (!TEXT_FILE.test(path)) continue;
-    // Токены лежат константами в общем модуле landingStats, страницы там нет. Сборщик может
-    // слить его в общий чанк homeToolIcons (иконки берут и лендинг, и /about): текст страницы
-    // такой чанк всё равно выдаст другими запрещёнными строками.
-    const found = forbiddenText(await readFile(path, 'utf8')).filter(
-      (text) => !(text === '%%OQ_' && /[\\/](landingStats|homeToolIcons)-[^\\/]+\.js$/u.test(path)),
-    );
+    const found = leakedText(path, await readFile(path, 'utf8'));
     if (found.length) leaks.push(`${path}: ${found.join(', ')}`);
   }
   if (leaks.length) throw new Error(`landing text in the .app bundle:\n${leaks.join('\n')}`);

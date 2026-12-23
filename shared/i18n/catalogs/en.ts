@@ -773,6 +773,9 @@
 "Исход отклика не записался.":["The application result wasn’t recorded."],\
 "Исход отклика уже записан.":["The result of this application is already saved."],\
 "Неверный запрос.":["Invalid request."],\
+"Отклик на эту вакансию уже отправляется.":["An application for this job is already being sent."],\
+"Отклик не подтверждён":["Application not confirmed"],\
+"Отклик отправлен":["Application sent"],\
 "Настройка не сохранилась.":["The setting wasn’t saved."],\
 "реестр компаний":["company registry"],\
 "добавлено вами":["added by you"],\
@@ -905,6 +908,7 @@
 "Подготовлено":["Prepared"],\
 "Проверьте лимиты, паузы и окна отправки.":["Check the limits, pauses and sending hours."],\
 "Проверьте фильтры журнала.":["Check the log filters."],\
+"Сайт работодателя":["Employer site"],\
 "Снято вами":["Removed by you"],\
 "Требуется новое одобрение":["New approval needed"],\
 "Требуется согласие на автоотклики":["Auto-apply consent needed"],\
@@ -1099,7 +1103,6 @@
 "На hh.ru по этому адресу другая вакансия. Отклик не отправлен.":["This hh.ru link leads to a different job. Your application wasn’t sent."],\
 "На сегодня отклики через hh.ru закончились. Завтра можно продолжить.":["You’ve used today’s hh.ru applications. You can continue tomorrow."],\
 "Не указана вакансия.":["No job specified."],\
-"Отклик на эту вакансию уже отправляется.":["An application for this job is already being sent."],\
 "Отправить отклик":["Send application"],\
 "Подтвердите отклик и выберите резюме.":["Confirm the application and choose a resume."],\
 "Резюме hh.ru не прочитались. Повторите.":["Couldn’t read your hh.ru resumes. Try again."],\
@@ -2396,7 +2399,6 @@
 "одобрено":["approved"],\
 "одобрено {day}":["approved ",["day"]],\
 "Ответы анкеты":["Form answers"],\
-"Отклик отправлен":["Application sent"],\
 "Открыть вакансию на сайте":["Open the job on the site"],\
 "Отправлен {via}":["Sent ",["via"]],\
 "Отправлять из приложения":["Send from the app"],\
@@ -2447,7 +2449,6 @@
 "Ответы · {count}":["Answers · ",["count"]],\
 "Отклик не отправлен: кнопка отправки на {host} не сработала. Повторите.":["Your application wasn’t sent: the submit button on ",["host"]," didn’t work. Try again."],\
 "Отклик не отправлен. Повторите.":["Your application wasn’t sent. Try again."],\
-"Отклик не подтверждён":["Application not confirmed"],\
 "Открыть форму":["Open the form"],\
 "Отправлено · {host}":["Sent · ",["host"]],\
 "Отправлено {day}, {time} · {host}":["Sent ",["day"],", ",["time"]," · ",["host"]],\
@@ -4737,6 +4738,7 @@
 "{company}: LinkedIn не подтвердил отклик, проверьте его в LinkedIn":[["company"],": LinkedIn didn’t confirm your application, check it on LinkedIn"],\
 "{company}: в форме нужно ваше согласие, отклик не отправлен":[["company"],": the form needs your consent, application not sent"],\
 "{company}: вакансия в другом городе, отклик не отправлен":[["company"],": the job is in another city, application not sent"],\
+"{company}: на сайте нужен вход, отклик не отправлен":[["company"],": the site requires signing in, application not sent"],\
 "{company}: отклик не отправлен":[["company"],": application not sent"],\
 "{company}: отклик не подтверждён, hh.ru просит пройти проверку":[["company"],": application not confirmed, hh.ru asks you to pass a check"],\
 "{company}: отклик не подтверждён, войдите в hh.ru":[["company"],": application not confirmed, sign in to hh.ru"],\
@@ -4744,6 +4746,8 @@
 "{company}: письмо ждёт вашего одобрения, всего писем: {count}":[["company"],": cover letter is waiting for your approval, ",["count"]," in total"],\
 "{company}: работодатель просит ответить на вопросы, отклик не отправлен":[["company"],": the employer has questions for you, application not sent"],\
 "{company}: резюме скрыто на hh.ru, отклик не отправлен":[["company"],": your resume is hidden on hh.ru, application not sent"],\
+"{company}: сайт просит пройти проверку, отклик не отправлен":[["company"],": the site asks you to pass a check, application not sent"],\
+"{company}: сайт работодателя не подтвердил отклик, проверьте его":[["company"],": the employer’s site didn’t confirm your application, please check it"],\
 "{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} отправки: откройте приложение на компьютере":[["count","plural",{"one":["#"," application is"],"other":["#"," applications are"]}]," waiting to be sent: open the app on your computer"],\
 "{count, plural, one {На # последний автоотклик} few {На # последних автоотклика} many {На # последних автооткликов} other {На # последних автоотклика}} пока нет ответа":[["count","plural",{"one":["No reply yet to your last ","#"," automatic application"],"other":["No reply yet to your last ","#"," automatic applications"]}]],\
 "LinkedIn просит пройти проверку":["LinkedIn asks you to pass a check"],\
@@ -4755,6 +4759,7 @@
 "Выберите в LinkedIn английский язык, чтобы автоотклики там продолжились":["Switch LinkedIn to English to continue auto-apply there"],\
 "Выберите резюме hh.ru для автооткликов":["Choose an hh.ru resume for auto-apply"],\
 "Обновите приложение OpenQareer, чтобы автоотклики продолжились":["Update the OpenQareer app to continue auto-apply"],\
+"Сайты работодателей":["Employer sites"],\
 "Запись из приложения есть, {duration}.":["There’s a recording from the app, ",["duration"],"."],\
 "Запись из файла есть, {duration}.":["There’s an uploaded recording, ",["duration"],"."],\
 "Вакансия на {platform}":["View job on ",["platform"]],\
@@ -5736,6 +5741,7 @@
 "Разделы сайта":["Sections"],\
 "Частые вопросы":["FAQ"],\
 "Войти через браузер":["Sign in with your browser"],\
+"Версия":["Version"],\
 "ваш адрес":["your address"],\
 "Введите код из письма":["Enter the code from the email"],\
 "Вернуться к коду":["Back to the code"],\
@@ -5844,8 +5850,41 @@
 "Частые профессии из разных сфер":["Common professions from different fields"],\
 "Четыре типа. Профессиональные проверяют знания и инструменты из требований вакансий. Вопросы про опыт звучат как «Расскажите о случае, когда…». Вопросы о мотивации выясняют, почему вы уходите и почему идёте к этому работодателю. Вопросы про деньги касаются зарплатных ожиданий.":["Four types. Professional questions check the knowledge and tools named in job requirements. Experience questions sound like “Tell me about a time when…”. Motivation questions find out why you are leaving and why you want this employer. Money questions are about salary expectations."],\
 "Что проверяют:":["What they check:"],\
+"site.feed.pause":["Pause"],\
+"site.feed.resume":["Resume"],\
 "Новые вакансии из открытого каталога":["New jobs from the open catalog"],\
 "Присылать новые по моей профессии":["Email me new jobs for my profession"],\
+"В приложении: отклик в одно нажатие, подключение LinkedIn, посты и комментарии":["In the app: one-click apply, LinkedIn connection, posts and comments"],\
+"Все вопросы и ответы":["All questions and answers"],\
+"Вы выбираете вакансии, ИИ готовит резюме, письма и ответы на анкеты. Отклик уходит из приложения в одно нажатие.":["You choose the jobs, AI prepares resumes, letters and form answers. The application goes from the app in one click."],\
+"Выберите вакансию.":["Pick a job."],\
+"Загрузите резюме и посмотрите, на какие должности вы проходите прямо сейчас.":["Upload your resume and see which roles you qualify for right now."],\
+"Загрузите резюме: ИИ покажет, кем вам работать и сколько там платят, найдёт <a>свежие вакансии</a> с процентом совпадения, сделает резюме, письмо и ответы на анкету. Вы нажимаете один раз, и приложение для Mac или Windows отправляет отклик.":["Upload your resume: AI shows which roles suit you and what they pay, finds <a>fresh jobs</a> with a match score, and prepares a resume, letter and form answers. You click once, and the Mac or Windows app sends the application."],\
+"Как составить резюме и почему отклики остаются без ответа.":["How to write a resume and why applications go unanswered."],\
+"Как устроены подбор вакансий, отклики и тарифы.":["How job matching, applications and plans work."],\
+"Какую работу выбрать и как её найти":["Which job to choose and how to find it"],\
+"Какую работу выбрать? Начните с резюме":["Which job should you choose? Start with your resume"],\
+"Начать бесплатно":["Start free"],\
+"Не ищите работу. Выбирайте":["Stop hunting. Start choosing"],\
+"Ответы на вопросы":["Common questions"],\
+"Отклик уйдёт в одно нажатие":["Apply in one click"],\
+"Попробуйте без регистрации":["Try without signing up"],\
+"Пять шагов от резюме до оффера":["Five steps from resume to offer"],\
+"Скачать для":["Download for"],\
+"Сколько работы отдать нам":["How much of the work to hand over"],\
+"Сравнить тарифы":["Compare plans"],\
+"Сравнить тарифы подробно":["Compare plans in detail"],\
+"Статьи о поиске работы":["Job search articles"],\
+"Что входит в бесплатный и платные тарифы.":["What the free and paid plans include."],\
+"Вакансии из разных источников собраны вместе, повторы убраны.":["Jobs from different sources brought together, duplicates removed."],\
+"Ещё города":["More cities"],\
+"Загрузите резюме: у каждой вакансии появится процент совпадения с вашим опытом.":["Upload your resume: every job gets a match score for your experience."],\
+"На какие вакансии вы подходите?":["Which jobs do you qualify for?"],\
+"Найдите свою вакансию":["Find your job"],\
+"Один список без дублей":["One list, no duplicates"],\
+"По городам":["By city"],\
+"По профессиям в Москве":["By profession in Moscow"],\
+"У каждой вакансии видно, насколько она совпадает с вашим опытом.":["Every job shows how well it matches your experience."],\
 "Войдите, чтобы узнать процент":["Sign in to see your match"],\
 "Вы подходите на":["You match"],\
 "Если резюме уже в профиле, сразу покажем совпадение с этой вакансией.":["If your resume is already in your profile, we will show how you match this job right away."],\
@@ -5909,6 +5948,74 @@
 "Введите код":["Enter the code"],\
 "Код из приложения или резервный код":["Code from your authenticator app or a backup code"],\
 "Не удалось войти. Повторите попытку.":["Couldn\'t sign in. Try again."],\
+"Free бесплатно и без срока, карта не нужна. Платные тарифы от {price} в месяц.":["Free costs nothing and has no time limit, no card needed. Paid plans start at ",["price"]," a month."],\
+"Free остаётся с вами навсегда, карта не нужна. В нём оценка профиля, должности, на которые вы проходите, подбор вакансий по одной роли с процентом совпадения и 2 отклика в месяц с резюме и письмом под вакансию.":["Free stays yours forever and needs no card. It includes a profile review, the roles you qualify for, job matching for one role with a match score and 2 applications a month with a tailored resume and cover letter."],\
+"Больше ролей и откликов":["More roles and applications"],\
+"Вакансии из разных источников в одном списке без дублей, у каждой процент совпадения с вашим опытом.":["Jobs from different sources in one list without duplicates, each with a match score for your experience."],\
+"Вопросы к собеседованиям, проверка навыков":["Likely interview questions and skill checks"],\
+"Всё из Free, плюс:":["Everything in Free, plus:"],\
+"Всё из Pro, плюс:":["Everything in Pro, plus:"],\
+"Всё из Standard, плюс:":["Everything in Standard, plus:"],\
+"Выберите вакансии":["Choose jobs"],\
+"Выбрать {name}":["Choose ",["name"]],\
+"Да, напишите на support@openqareer.com. Если отмените платный тариф, профиль и история останутся на Free.":["Yes, write to support@openqareer.com. If you cancel a paid plan, your profile and history stay on Free."],\
+"Да: удалённые и зарубежные вакансии и оценка путей переезда.":["Yes: remote and international jobs, plus a relocation path assessment."],\
+"Да: удалённые и зарубежные вакансии и расчёт зарплаты на руки в {count} странах.":["Yes: remote and international jobs, plus a take-home pay calculator for ",["count"]," countries."],\
+"Да: удалённые и зарубежные вакансии, расчёт зарплаты на руки в {count} странах и оценка путей переезда.":["Yes: remote and international jobs, a take-home pay calculator for ",["count"]," countries and a relocation path assessment."],\
+"Да: удалённые и зарубежные вакансии.":["Yes: remote and international jobs."],\
+"Загрузите резюме или расскажите о себе":["Upload a resume or tell us about yourself"],\
+"Загрузите резюме или расскажите о себе. Покажем должности, на которые вы проходите уже сейчас, чего не хватает для соседних и сколько там платят. Знать свою профессию заранее не нужно.":["Upload your resume or tell us about yourself. We show the roles you qualify for now, what is missing for nearby ones and what they pay. You do not need to know your profession in advance."],\
+"ИИ готовит резюме под вакансию, письмо и ответы на анкету. Вы всё видите, нажимаете один раз, и приложение отправляет отклик.":["AI prepares a tailored resume, letter and form answers. You see everything, click once, and the app sends the application."],\
+"ИИ карьерный консультант: 10 диалогов в месяц":["AI career coach: 10 conversations a month"],\
+"ИИ карьерный консультант: 3 диалога в месяц":["AI career coach: 3 conversations a month"],\
+"ИИ карьерный консультант: 40 диалогов в месяц":["AI career coach: 40 conversations a month"],\
+"ИИ карьерный консультант: без ограничений":["AI career coach: unlimited"],\
+"Как составить резюме, если не умею?":["What if I do not know how to write a resume?"],\
+"Какие пути открыты с вашим паспортом и профессией.":["Which routes are open with your citizenship and profession."],\
+"Кем я могу работать с моим опытом?":["What jobs fit my experience?"],\
+"Конструктор резюме, подключение LinkedIn и hh.ru, усиление резюме и проверка на ATS":["Resume builder, LinkedIn connection, resume boost and ATS check"],\
+"конструкторе резюме":["resume builder"],\
+"Кто отправляет отклики?":["Who sends the applications?"],\
+"Можно ли вернуть деньги?":["Can I get a refund?"],\
+"Можно начать и с нуля в конструкторе резюме.":["You can also start from scratch in the resume builder."],\
+"навсегда":["forever"],\
+"НДФЛ 2026 и налоги ещё в {count} странах.":["2026 income tax and taxes in ",["count"]," more countries."],\
+"Откликнитесь в одно нажатие":["Apply in one click"],\
+"оценка путей переезда":["relocation path assessment"],\
+"Оценка соответствия вакансии: по 1 роли":["Vacancy match score: 1 role"],\
+"Оценка соответствия вакансии: по 3 ролям":["Vacancy match score: 3 roles"],\
+"Оценка соответствия вакансии: по всем ролям":["Vacancy match score: all roles"],\
+"По городам и профессиям, удалённые тоже.":["By city and profession, remote too."],\
+"По профессиям, с разбором сильного ответа.":["By profession, with a breakdown of a strong answer."],\
+"По шагам, с примерами. Скачать в PDF и DOCX.":["Step by step, with examples. Download as PDF and DOCX."],\
+"Подготовка к собеседованиям и все роли":["Interview preparation and all roles"],\
+"Подключите LinkedIn или hh.ru, загрузите резюме или просто расскажите о себе. ИИ задаст вопросы о ваших результатах и соберёт резюме сам.":["Connect LinkedIn, upload your resume or just tell us about yourself. AI asks about your results and puts the resume together for you."],\
+"Подходит ли, если я хочу переехать или работать удалённо?":["Does it work if I want to relocate or work remotely?"],\
+"Покажем должности, на которые вы проходите, даже если не знаете, куда идти, и зарплаты по ним.":["We show the roles you qualify for, even if you do not know where to go next, and what they pay."],\
+"Приложение для Mac или Windows, по вашему нажатию. ИИ готовит резюме, письмо и ответы на анкету из ваших фактов, вы их видите и можете поправить. Без вашего нажатия ничего не уйдёт. Все отклики видны одним списком.":["The Mac or Windows app, when you click. AI prepares the resume, letter and form answers from your facts, and you can see and edit them. Nothing is sent without your click. All applications are in one list."],\
+"Пройдите собеседование и обсудите оффер":["Interview and discuss the offer"],\
+"Профиль видите только вы. Работодатели его не видят, отклик получает только компания, куда он отправлен. Резюме и письма собираются из ваших фактов, и вы правите текст до отправки.":["Your profile is visible only to you. Employers cannot see it, and an application reaches only the company you send it to. Resumes and letters are built from your facts, and you edit the text before sending."],\
+"расчёт зарплаты на руки":["take-home pay calculator"],\
+"Резюме и письма для откликов в одно нажатие: без лимита":["Resumes and letters for one-click applications: unlimited"],\
+"Резюме, письма и тренировки без лимита":["Unlimited resumes, letters and practice"],\
+"Рекомендации по должностям и зарплатам":["Role and salary recommendations"],\
+"Сколько останется на руки":["Your take-home pay"],\
+"Сколько просить на вашей должности и в вашем городе.":["What to ask for in your role and your city."],\
+"Сколько стоит?":["How much does it cost?"],\
+"Соберём резюме из вашего опыта и проверим его на ATS.":["We build a resume from your experience and check it for ATS."],\
+"Собрать резюме":["Build a resume"],\
+"Сопроводительное письмо и резюме под вакансию: 150 в месяц":["Tailored resume and cover letter: 150 a month"],\
+"Сопроводительное письмо и резюме под вакансию: 2 в месяц":["Tailored resume and cover letter: 2 a month"],\
+"Сопроводительное письмо и резюме под вакансию: 30 в месяц":["Tailored resume and cover letter: 30 a month"],\
+"Тренировки собеседований, разбор прохождения интервью и подготовка к разговору о деньгах: какую сумму назвать и как её обосновать.":["Mock interviews, interview debriefs and preparation for the money talk: what figure to name and how to back it up."],\
+"Тренировки собеседований: 15 в месяц":["Interview practice: 15 a month"],\
+"Тренировки собеседований: 3 в месяц":["Interview practice: 3 a month"],\
+"Тренировки собеседований: без лимита":["Interview practice: unlimited"],\
+"Узнайте, кем вам работать":["Find out which roles fit you"],\
+"Узнайте, кем и где вам работать":["Find out what work suits you and where"],\
+"Хочу в компанию и адаптация на новом месте":["Target companies and first weeks at a new job"],\
+"Что с моим резюме и данными?":["What happens to my resume and data?"],\
+"Что я получу бесплатно?":["What do I get for free?"],\
 "Вакансии от нужной суммы":["Jobs from this amount"],\
 "Вилки из вакансий по городам, с выборкой и датой.":["Pay ranges from job postings by city, with sample size and date."],\
 "Германия: сколько остаётся на руки":["Germany: what you take home"],\
@@ -5956,6 +6063,8 @@
 "НДФЛ в месяц, в среднем":["Income tax per month, average"],\
 "При зарплате выше 200 000 ₽ в месяц доход за год превышает 2,4 млн ₽, и с превышения берут 15 %. Источник ставок: ФНС России.":["With a salary above ₽200,000 a month, yearly income exceeds ₽2.4 million and the excess is taxed at 15%. Source of the rates: Federal Tax Service of Russia."],\
 "Ставка":["Rate"],\
+"ИИ найдёт вакансии под ваш опыт, сделает резюме под вакансию и сопроводительное письмо. Отклик на вакансию уходит в одно нажатие. Начните бесплатно.":["AI finds jobs that fit your experience and writes a tailored resume and cover letter. Apply to a job in one click. Start free."],\
+"Какую работу выбрать и кем работать по резюме":["Which jobs fit your experience? Find out from your resume"],\
 "Не удалось начать проверку.":["Couldn’t start the check."],\
 "Не удалось отозвать. Попробуйте ещё раз.":["Couldn’t withdraw the request. Try again."],\
 "Не удалось сохранить ответ. Попробуйте ещё раз.":["Couldn’t save your answer. Try again."],\

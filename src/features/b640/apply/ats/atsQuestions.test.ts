@@ -34,7 +34,7 @@ const news = field('id:news', 'Send me marketing newsletters', {
   kind: 'checkbox',
   required: false,
 });
-const gdpr = field('id:gdpr', 'I agree to the privacy policy', { kind: 'checkbox' });
+const gdpr = field('id:gdpr', 'I consent to the processing of my personal data', { kind: 'checkbox' });
 const fields = [name, resume, letter, visa, news, gdpr];
 
 describe('вопросы формы работодателя в «Анкете»', () => {

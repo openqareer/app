@@ -1,0 +1,151 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const SCRIPT = join(import.meta.dirname, 'openqareer-env-set');
+const B64 = 'A'.repeat(120);
+
+/** Каждый разрешённый ключ с примером значения; новый ключ добавляется и сюда. */
+const KEYS: Readonly<Record<string, string>> = {
+  CLUSTER_SPLIT_ENABLED: 'true',
+  CLUSTER_SPLIT_RSS_LIMIT_BYTES: '1000000',
+  OPENQAREER_ANTHROPIC_API_KEY: 'sk-ant-abc',
+  OPENQAREER_AUTO_APPLY_USERNAMES: 'first.test,second.test',
+  OPENQAREER_BOARD_FETCH_THREAD: 'on',
+  OPENQAREER_BULK_LLM_BATCH_ENABLED: 'true',
+  OPENQAREER_BULK_LLM_DAY_USD: '1',
+  OPENQAREER_BULK_LLM_ENABLED: 'true',
+  OPENQAREER_BULK_LLM_INPUT_PER_MILLION_USD: '0.1',
+  OPENQAREER_BULK_LLM_MODEL: 'deepseek/deepseek-v4-flash',
+  OPENQAREER_BULK_LLM_MONTH_USD: '10',
+  OPENQAREER_BULK_LLM_OUTPUT_PER_MILLION_USD: '0.2',
+  OPENQAREER_BULK_LLM_PROVIDER: 'parasail/fp8',
+  OPENQAREER_BULK_LLM_QUANTIZATION: 'fp8',
+  OPENQAREER_BULK_LLM_REQUEST_USD: '0.01',
+  OPENQAREER_BULK_LLM_RUN_USD: '1',
+  OPENQAREER_BULK_LLM_TOTAL_USD: '50',
+  OPENQAREER_CABINET_B640_USERNAMES: 'first.test',
+  OPENQAREER_CATALOG_ADDRESS_FILL: 'count',
+  OPENQAREER_CLOSE_DEAD_CARDS: 'off',
+  OPENQAREER_ENGLISH_USERNAMES: '*',
+  OPENQAREER_EXA_API_KEY: 'exa-abc',
+  OPENQAREER_EXPIRED_PURGE: 'dry',
+  OPENQAREER_GSC_SERVICE_ACCOUNT_B64: B64,
+  OPENQAREER_HEAD_RECHECK: 'count',
+  OPENQAREER_HIDE_NO_TEXT: 'count',
+  OPENQAREER_LINKEDIN_POOL_EXECUTOR_ACCOUNT_ID: 'account-1',
+  OPENQAREER_LINKEDIN_POOL_EXECUTOR_ENABLED: 'true',
+  OPENQAREER_LINKEDIN_POOL_EXECUTOR_MODE: 'manual',
+  OPENQAREER_LINKEDIN_POOL_EXECUTOR_TIMEZONE: 'Europe/Moscow',
+  OPENQAREER_LINK_REVIEW_AGENT_ON: '1',
+  OPENQAREER_LINK_REVIEW_DAILY_CALLS: '100',
+  OPENQAREER_LINK_REVIEW_DAILY_USD: '0.5',
+  OPENQAREER_MATCH_MODE: 'shadow',
+  OPENQAREER_MATCH_ROW_MOVE: 'off',
+  OPENQAREER_POOL_REPACK: 'count',
+  OPENQAREER_POOL_REWRITE_UNCHANGED: 'on',
+  OPENQAREER_REREAD_SINCE: 'off',
+  OPENQAREER_ROBOKASSA_HASH_ALGORITHM: 'SHA256',
+  OPENQAREER_ROBOKASSA_MERCHANT_LOGIN: 'shop',
+  OPENQAREER_ROBOKASSA_PASSWORD_1: 'abcdefgh',
+  OPENQAREER_ROBOKASSA_PASSWORD_2: 'abcdefgh',
+  OPENQAREER_ROBOKASSA_PAYMENT_METHOD: 'full_payment',
+  OPENQAREER_ROBOKASSA_PAYMENT_METHODS: 'BankCard,SBP',
+  OPENQAREER_ROBOKASSA_RECURRING_APPROVED: 'false',
+  OPENQAREER_ROBOKASSA_TAX_SYSTEM: 'osn',
+  OPENQAREER_ROBOKASSA_VAT: 'none',
+  OPENQAREER_SMM_AUTOPOST: 'false',
+  OPENQAREER_SMM_CHAT_ID: '42',
+  OPENQAREER_SMM_ENABLED: 'true',
+  OPENQAREER_SOURCE_QUEUE: 'off',
+  OPENQAREER_STALL_PROFILE: '1',
+  OPENQAREER_TELEGRAM_BOT_TOKEN: '1:abc',
+  OPENQAREER_TELEGRAM_OWNER_CHAT_ID: '42',
+  OPENQAREER_TEXT_BULK: '25',
+  OPENQAREER_TEXT_FETCH_THREAD: 'on',
+  OPENQAREER_TEXT_FILL: 'on',
+  OPENQAREER_TEXT_FILL_PER_TICK: '4',
+  OPENQAREER_VERTEX_CATALOG_SUMMARY_DAY_USD: '5',
+  OPENQAREER_VERTEX_CREDIT_SINCE: '2026-11-04',
+  OPENQAREER_VERTEX_CREDIT_UNTIL: '2026-11-09',
+  OPENQAREER_VERTEX_CREDIT_USD: '250',
+  OPENQAREER_VERTEX_DAY_USD: '80',
+  OPENQAREER_VERTEX_LOCATION: 'global',
+  OPENQAREER_VERTEX_MODEL: 'gemini',
+  OPENQAREER_VERTEX_SERVICE_ACCOUNT_B64: B64,
+  OPENQAREER_YANDEX_CARDS: 'off',
+  OPENQAREER_YANDEX_LISTS: 'count',
+  OPENQAREER_YOUTUBE_API_KEY: 'yt-abc',
+};
+
+function envFile(): string {
+  const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+  writeFileSync(file, 'OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
+  return file;
+}
+
+function run(input: string, file: string): string {
+  return execFileSync('bash', [SCRIPT], {
+    input,
+    env: {
+      ...process.env,
+      OPENQAREER_ENV_FILE: file,
+      OPENQAREER_ENV_OWNER: `${process.getuid?.()}:${process.getgid?.()}`,
+    },
+    encoding: 'utf8',
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+}
+
+/** Строки списка ALLOWED_KEYS из самого скрипта. */
+function scriptKeys(): string[] {
+  const list = /readonly ALLOWED_KEYS=\(\n([\s\S]*?)\n\)/u.exec(readFileSync(SCRIPT, 'utf8'));
+  return (list?.[1] ?? '').split('\n').map((line) => line.trim());
+}
+
+describe('openqareer-env-set: список разрешённых ключей', () => {
+  it('по одному в строке, по алфавиту, и у каждого есть пример в этом тесте', () => {
+    const keys = scriptKeys();
+    expect(keys).toEqual([...keys].sort());
+    expect(keys).toEqual(Object.keys(KEYS).sort());
+  });
+
+  it('принимает каждый разрешённый ключ', () => {
+    const file = envFile();
+    const output = run(
+      Object.entries(KEYS)
+        .map(([key, value]) => `${key}=${value}\n`)
+        .join(''),
+      file,
+    );
+    const written = readFileSync(file, 'utf8');
+    for (const [key, value] of Object.entries(KEYS)) {
+      expect(output).toContain(`${key} set\n`);
+      expect(written).toContain(`${key}=${value}\n`);
+    }
+  });
+
+  it.each([
+    'OPENQAREER_UNKNOWN',
+    'OPENQAREER_STALL',
+    'XOPENQAREER_STALL_PROFILE',
+    'OPENQAREER_ROBOKASSA_TEST_PASSWORD_1',
+    'OPENQAREER_TEXT_FILL_PER',
+    'PATH',
+  ])('отказывает неизвестному ключу %s и файл не меняет', (key) => {
+    const file = envFile();
+    expect(() => run(`${key}=1\n`, file)).toThrow(/key not allowed/);
+    expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
+  });
+
+  it.each(['2', 'on', 'true', ''])('OPENQAREER_STALL_PROFILE не принимает %j', (value) => {
+    expect(() => run(`OPENQAREER_STALL_PROFILE=${value}\n`, envFile())).toThrow(/unexpected shape/);
+  });
+
+  it('OPENQAREER_STALL_PROFILE выключается нулём', () => {
+    const file = envFile();
+    expect(run('OPENQAREER_STALL_PROFILE=0\n', file)).toContain('OPENQAREER_STALL_PROFILE set');
+  });
+});

@@ -67,6 +67,9 @@ export const NOINDEX_PATHS: readonly string[] = ['/login', '/signup'];
 
 export const SOURCE_SITE_LANGUAGE: SiteLanguageCode = 'ru';
 
+/** B874: главная на всех языках — одна страница, блоки у неё одни. */
+const HOME_BLOCKS: readonly string[] = ['how', 'vacancies', 'tools', 'tariffs', 'faq', 'download'];
+
 const LANGUAGE_PAGES: readonly SiteLanguage[] = [
   {
     code: 'ru',
@@ -75,7 +78,7 @@ const LANGUAGE_PAGES: readonly SiteLanguage[] = [
     switcherLabel: 'Язык',
     open: true,
     translatedPaths: LOCALIZABLE_PATHS,
-    homeBlocks: ['how', 'vacancies', 'tools', 'tariffs', 'faq', 'download'],
+    homeBlocks: HOME_BLOCKS,
     articleSections: ['/blog', '/guides'],
   },
   {
@@ -97,7 +100,7 @@ const LANGUAGE_PAGES: readonly SiteLanguage[] = [
       '/legal/consent',
       '/legal/disclaimer',
     ],
-    homeBlocks: ['how', 'tools'],
+    homeBlocks: HOME_BLOCKS,
     articleSections: ['/blog'],
     suggestion: {
       text: 'This site is also available in English.',
@@ -120,7 +123,7 @@ const LANGUAGE_PAGES: readonly SiteLanguage[] = [
       '/tools/interview-questions',
       '/tools/salary-calculator',
     ],
-    homeBlocks: ['how', 'tools'],
+    homeBlocks: HOME_BLOCKS,
     articleSections: ['/blog'],
     suggestion: {
       text: 'Diese Website gibt es auch auf Deutsch.',
@@ -135,7 +138,7 @@ const LANGUAGE_PAGES: readonly SiteLanguage[] = [
     switcherLabel: 'Idioma',
     open: true,
     translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about', '/tools/interview-questions'],
-    homeBlocks: ['how', 'tools'],
+    homeBlocks: HOME_BLOCKS,
     articleSections: ['/blog'],
     suggestion: {
       text: 'Este sitio también está disponible en español.',
@@ -150,7 +153,7 @@ const LANGUAGE_PAGES: readonly SiteLanguage[] = [
     switcherLabel: 'Idioma',
     open: true,
     translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about', '/tools/interview-questions'],
-    homeBlocks: ['how', 'tools'],
+    homeBlocks: HOME_BLOCKS,
     articleSections: ['/blog'],
     suggestion: {
       text: 'Este site também está disponível em português.',
@@ -165,7 +168,7 @@ const LANGUAGE_PAGES: readonly SiteLanguage[] = [
     switcherLabel: 'Langue',
     open: true,
     translatedPaths: ['/', '/tariffs', '/faq', '/support', '/about', '/tools/interview-questions'],
-    homeBlocks: ['how', 'tools'],
+    homeBlocks: HOME_BLOCKS,
     articleSections: ['/blog'],
     suggestion: {
       text: 'Ce site est aussi disponible en français.',

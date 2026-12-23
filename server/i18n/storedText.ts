@@ -1,5 +1,5 @@
 import { SOURCE_LANGUAGE } from '../../shared/i18n/language';
-import { inLanguage, requestLanguage } from './requestLanguage';
+import { inLanguage, requestLanguage } from './languageContext';
 
 type Values = Readonly<Record<string, string>>;
 

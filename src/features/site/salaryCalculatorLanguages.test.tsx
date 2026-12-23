@@ -90,7 +90,7 @@ describe('B919: калькулятор на языках сайта', () => {
       .map((a) => a.getAttribute('href') ?? '')
       .filter((href) => href.startsWith('/'));
     expect(internal.length).toBeGreaterThan(0);
-    // B920: блок инструментов на главной языка есть — крошка ведёт на него.
+    // B874: блок инструментов есть на главной каждого языка, и крошка ведёт на него.
     expect(internal).toContain(`/${code}#tools`);
     // Главная языка — `/de`, без косой черты на конце.
     expect(internal.filter((href) => !new RegExp(`^/${code}(?:[/?#]|$)`, 'u').test(href))).toEqual(

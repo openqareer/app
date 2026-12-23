@@ -79,6 +79,9 @@ export async function sendEasyApplyInBackground(
   run: typeof runEasyApplyInSession = runEasyApplyInSession,
 ): Promise<AutoApplyResult> {
   const request = { ...payload, background: true, resume };
+  const isAllowed = () => maySend().catch(() => false);
+  // LinkedIn забирает файл уже при заполнении: разрешение нужно и до него.
+  if (!(await isAllowed())) return failed('not_started');
   let filled: EasyApplyReport;
   try {
     filled = await run(jobId, { ...request, submit: false });
@@ -89,7 +92,7 @@ export async function sendEasyApplyInBackground(
   // Форма взяла другой файл: с чужим резюме отклик сам не уходит.
   if (!filled.resumeOurs) return failed('resume_lost');
   // Нет ответа — нет и разрешения: отклик вернётся в очередь.
-  if (!(await maySend().catch(() => false))) return failed('not_started');
+  if (!(await isAllowed())) return failed('not_started');
   try {
     return submitted(await run(jobId, { ...request, submit: true }));
   } catch {

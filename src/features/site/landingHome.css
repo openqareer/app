@@ -1073,6 +1073,26 @@ html:has(.hm) {
 .hm .rows.k li:hover {
   background: var(--bg-2);
 }
+/* B874: колонка суммы общая для строк и растёт по самой длинной; по-русски это те же 120px. */
+@supports (grid-template-columns: subgrid) {
+  @media (min-width: 761px) {
+    .hm .rows.k:not(.wide) {
+      display: grid;
+      grid-template-columns: 4px minmax(0, 1fr) auto minmax(120px, max-content) 4px;
+      grid-auto-rows: 80px;
+      align-content: start;
+      column-gap: 16px;
+    }
+    .hm .rows.k:not(.wide) li {
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      padding: 0;
+    }
+    .hm .rows.k:not(.wide) li > :first-child {
+      grid-column: 2;
+    }
+  }
+}
 /* B926: лента переведённой главной без кнопки совпадения, сумма берёт свою ширину. */
 @media (min-width: 761px) {
   .hm .rows.k.wide li {
@@ -1141,9 +1161,18 @@ html:has(.hm) {
   }
   .hm .rows.k li {
     height: auto;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 10px 12px;
     padding: 14px 16px;
+  }
+  /* Сумма не переносится: место ей уступает подпись кнопки. */
+  .hm .rows.k .fit {
+    justify-self: start;
+    white-space: normal;
+    text-align: left;
+    line-height: 1.25;
+    /* На 360 «compatibilidad» — одно слово: поле кнопки уступает отступу до суммы. */
+    padding: 0 8px;
   }
   .hm .rows.k li:nth-child(n + 4) {
     display: none;

@@ -1,4 +1,3 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
 import type { I18n } from '@lingui/core';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { messages as german } from '../../shared/i18n/catalogs/de';
@@ -12,10 +11,9 @@ import {
   type CabinetLanguage,
 } from '../../shared/i18n/language';
 import { createTranslator, setTranslatorSource } from '../../shared/i18n/t';
+import { languageContext, requestLanguage, type LanguageContext } from './languageContext';
 
-interface LanguageContext {
-  language: CabinetLanguage;
-}
+export { inLanguage, requestLanguage } from './languageContext';
 
 const translators: Readonly<Record<CabinetLanguage, I18n>> = {
   ru: createTranslator('ru'),
@@ -25,22 +23,11 @@ const translators: Readonly<Record<CabinetLanguage, I18n>> = {
   'pt-BR': createTranslator('pt-BR', portuguese),
   fr: createTranslator('fr', french),
 };
-const current = new AsyncLocalStorage<LanguageContext>();
 const contexts = new WeakMap<FastifyRequest, LanguageContext>();
 
 /** Переводчик языка: для страниц, язык которых задаёт адрес, а не запрос. */
 export function languageTranslator(language: CabinetLanguage): I18n {
   return translators[language];
-}
-
-/** Язык, на котором `t()` отвечает в этом запросе. */
-export function requestLanguage(): CabinetLanguage {
-  return current.getStore()?.language ?? SOURCE_LANGUAGE;
-}
-
-/** Выполняет `read` на заданном языке: для текста, который сохраняется, а не показывается. */
-export function inLanguage<T>(language: CabinetLanguage, read: () => T): T {
-  return current.run({ language }, read);
 }
 
 /** Язык становится известен вместе с сессией; до этого запрос русский. */
@@ -73,13 +60,13 @@ export function registerRequestLanguage(app: FastifyInstance): void {
   app.addHook('onRequest', (request, _reply, done) => {
     const context: LanguageContext = { language: SOURCE_LANGUAGE };
     contexts.set(request, context);
-    current.run(context, done);
+    languageContext.run(context, done);
   });
   app.addHook('preValidation', (request, _reply, done) => {
     const context = contexts.get(request);
     if (!context) return done();
     const guest = guestLanguage(request);
     if (guest) context.language = guest;
-    current.run(context, done);
+    languageContext.run(context, done);
   });
 }

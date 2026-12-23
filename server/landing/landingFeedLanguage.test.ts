@@ -3,11 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { convertSalary } from '../../shared/landingFeedMoney';
-import {
-  LANDING_STATS_SNAPSHOT,
-  LANDING_TOKENS,
-  LOCALIZED_FEED_SLOT,
-} from '../../shared/landingStats';
+import { LANDING_STATS_SNAPSHOT, LANDING_TOKENS } from '../../shared/landingStats';
 import { buildApp } from '../app';
 import { config, noSessions, successProvider } from '../appTestHarness';
 import { installIpCountryResolver } from '../auth/userRegion/ipCountrySchedule';
@@ -38,7 +34,11 @@ async function homeApp() {
   );
   for (const code of ['en', 'de', 'es', 'fr', 'pt-br']) {
     await mkdir(join(root, code), { recursive: true });
-    await writeFile(join(root, code, 'index.html'), `<main>${LOCALIZED_FEED_SLOT}</main>`);
+    await writeFile(
+      join(root, code, 'index.html'),
+      `<main>${LANDING_TOKENS.active}<ul><li><a class="v" href="${LANDING_TOKENS.feed(0, 'href')}"></a>` +
+        `<span class="s">${LANDING_TOKENS.feedAmount(0)}</span></li></ul></main>`,
+    );
   }
   const candidateStore = new SqliteCandidateStore({
     databasePath: ':memory:',

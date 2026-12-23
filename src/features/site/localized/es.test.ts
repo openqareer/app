@@ -25,7 +25,6 @@ describe('textos en español', () => {
     expect(ES_CONTENT.faq.topics.map((topic) => topic.items.length)).toEqual(
       EN_CONTENT.faq.topics.map((topic) => topic.items.length),
     );
-    expect(ES_CONTENT.home.steps).toHaveLength(EN_CONTENT.home.steps.length);
     expect(ES_CONTENT.tariffs.payment).toHaveLength(EN_CONTENT.tariffs.payment.length);
   });
 
@@ -36,13 +35,7 @@ describe('textos en español', () => {
   });
 
   it('tienen título y descripción acotados en cada página', () => {
-    for (const page of [
-      ES_CONTENT.home,
-      ES_CONTENT.tariffs,
-      ES_CONTENT.faq,
-      ES_CONTENT.support,
-      ES_CONTENT.about,
-    ]) {
+    for (const page of [ES_CONTENT.tariffs, ES_CONTENT.faq, ES_CONTENT.support, ES_CONTENT.about]) {
       expect(page.title.length, page.title).toBeLessThanOrEqual(80);
       expect(page.description.length, page.description).toBeLessThanOrEqual(200);
     }

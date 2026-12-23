@@ -773,6 +773,9 @@
 "Исход отклика не записался.":["O resultado da candidatura não foi registrado."],\
 "Исход отклика уже записан.":["O resultado desta candidatura já foi salvo."],\
 "Неверный запрос.":["Solicitação inválida."],\
+"Отклик на эту вакансию уже отправляется.":["Uma candidatura para esta vaga já está sendo enviada."],\
+"Отклик не подтверждён":["Candidatura não confirmada"],\
+"Отклик отправлен":["Candidatura enviada"],\
 "Настройка не сохранилась.":["A configuração não foi salva."],\
 "реестр компаний":["registro de empresas"],\
 "добавлено вами":["adicionado por você"],\
@@ -905,6 +908,7 @@
 "Подготовлено":["Preparado"],\
 "Проверьте лимиты, паузы и окна отправки.":["Confira os limites, as pausas e os horários de envio."],\
 "Проверьте фильтры журнала.":["Confira os filtros do log."],\
+"Сайт работодателя":["Site da empresa"],\
 "Снято вами":["Removido por você"],\
 "Требуется новое одобрение":["Precisamos de uma nova aprovação"],\
 "Требуется согласие на автоотклики":["Precisamos do consentimento para a candidatura automática"],\
@@ -1099,7 +1103,6 @@
 "На hh.ru по этому адресу другая вакансия. Отклик не отправлен.":["Este link do hh.ru leva a outra vaga. Sua candidatura não foi enviada."],\
 "На сегодня отклики через hh.ru закончились. Завтра можно продолжить.":["Você usou as candidaturas pelo hh.ru de hoje. Pode continuar amanhã."],\
 "Не указана вакансия.":["Nenhuma vaga informada."],\
-"Отклик на эту вакансию уже отправляется.":["Uma candidatura para esta vaga já está sendo enviada."],\
 "Отправить отклик":["Enviar candidatura"],\
 "Подтвердите отклик и выберите резюме.":["Confirme a candidatura e escolha um currículo."],\
 "Резюме hh.ru не прочитались. Повторите.":["Não foi possível ler seus currículos do hh.ru. Tente de novo."],\
@@ -2396,7 +2399,6 @@
 "одобрено":["aprovado"],\
 "одобрено {day}":["aprovado ",["day"]],\
 "Ответы анкеты":["Respostas do formulário"],\
-"Отклик отправлен":["Candidatura enviada"],\
 "Открыть вакансию на сайте":["Abrir a vaga no site"],\
 "Отправлен {via}":["Enviado ",["via"]],\
 "Отправлять из приложения":["Enviar pelo app"],\
@@ -2447,7 +2449,6 @@
 "Ответы · {count}":["Respostas · ",["count"]],\
 "Отклик не отправлен: кнопка отправки на {host} не сработала. Повторите.":["Sua candidatura não foi enviada: o botão de envio em ",["host"]," não funcionou. Tente de novo."],\
 "Отклик не отправлен. Повторите.":["Sua candidatura não foi enviada. Tente de novo."],\
-"Отклик не подтверждён":["Candidatura não confirmada"],\
 "Открыть форму":["Abrir o formulário"],\
 "Отправлено · {host}":["Enviado · ",["host"]],\
 "Отправлено {day}, {time} · {host}":["Enviado ",["day"],", ",["time"]," · ",["host"]],\
@@ -4737,6 +4738,7 @@
 "{company}: LinkedIn не подтвердил отклик, проверьте его в LinkedIn":[["company"],": o LinkedIn não confirmou sua candidatura, confira no LinkedIn"],\
 "{company}: в форме нужно ваше согласие, отклик не отправлен":[["company"],": o formulário pede seu consentimento, candidatura não enviada"],\
 "{company}: вакансия в другом городе, отклик не отправлен":[["company"],": a vaga é em outra cidade, candidatura não enviada"],\
+"{company}: на сайте нужен вход, отклик не отправлен":[["company"],": o site exige login, candidatura não enviada"],\
 "{company}: отклик не отправлен":[["company"],": candidatura não enviada"],\
 "{company}: отклик не подтверждён, hh.ru просит пройти проверку":[["company"],": candidatura não confirmada, o hh.ru pede uma verificação"],\
 "{company}: отклик не подтверждён, войдите в hh.ru":[["company"],": candidatura não confirmada, entre no hh.ru"],\
@@ -4744,6 +4746,8 @@
 "{company}: письмо ждёт вашего одобрения, всего писем: {count}":[["company"],": a carta aguarda sua aprovação, ",["count"]," no total"],\
 "{company}: работодатель просит ответить на вопросы, отклик не отправлен":[["company"],": o empregador faz perguntas, candidatura não enviada"],\
 "{company}: резюме скрыто на hh.ru, отклик не отправлен":[["company"],": seu currículo está oculto no hh.ru, candidatura não enviada"],\
+"{company}: сайт просит пройти проверку, отклик не отправлен":[["company"],": o site pede uma verificação, candidatura não enviada"],\
+"{company}: сайт работодателя не подтвердил отклик, проверьте его":[["company"],": o site da empresa não confirmou sua candidatura, confira"],\
 "{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} отправки: откройте приложение на компьютере":[["count","plural",{"one":["#"," candidatura aguarda"],"other":["#"," candidaturas aguardam"]}]," o envio: abra o aplicativo no seu computador"],\
 "{count, plural, one {На # последний автоотклик} few {На # последних автоотклика} many {На # последних автооткликов} other {На # последних автоотклика}} пока нет ответа":[["count","plural",{"one":["Ainda sem resposta para sua última ","#"," candidatura automática"],"other":["Ainda sem resposta para suas últimas ","#"," candidaturas automáticas"]}]],\
 "LinkedIn просит пройти проверку":["O LinkedIn pede uma verificação"],\
@@ -4755,6 +4759,7 @@
 "Выберите в LinkedIn английский язык, чтобы автоотклики там продолжились":["Mude o LinkedIn para inglês para continuar a candidatura automática por lá"],\
 "Выберите резюме hh.ru для автооткликов":["Escolha um currículo do hh.ru para a candidatura automática"],\
 "Обновите приложение OpenQareer, чтобы автоотклики продолжились":["Atualize o aplicativo OpenQareer para continuar a candidatura automática"],\
+"Сайты работодателей":["Sites das empresas"],\
 "Запись из приложения есть, {duration}.":["Há uma gravação do app, ",["duration"],"."],\
 "Запись из файла есть, {duration}.":["Há uma gravação enviada, ",["duration"],"."],\
 "Вакансия на {platform}":["Ver a vaga no ",["platform"]],\
@@ -5736,6 +5741,7 @@
 "Разделы сайта":["Seções"],\
 "Частые вопросы":["FAQ"],\
 "Войти через браузер":["Entrar pelo navegador"],\
+"Версия":["Versão"],\
 "ваш адрес":["seu endereço"],\
 "Введите код из письма":["Digite o código do e-mail"],\
 "Вернуться к коду":["Voltar ao código"],\
@@ -5844,8 +5850,41 @@
 "Частые профессии из разных сфер":["Profissões comuns de várias áreas"],\
 "Четыре типа. Профессиональные проверяют знания и инструменты из требований вакансий. Вопросы про опыт звучат как «Расскажите о случае, когда…». Вопросы о мотивации выясняют, почему вы уходите и почему идёте к этому работодателю. Вопросы про деньги касаются зарплатных ожиданий.":["Quatro tipos. As técnicas avaliam conhecimentos e ferramentas dos requisitos das vagas. As de experiência soam como “Conte uma situação em que…”. As de motivação descobrem por que você está saindo e por que quer esta empresa. As de dinheiro tratam da pretensão salarial."],\
 "Что проверяют:":["O que avaliam:"],\
+"site.feed.pause":["Pausar"],\
+"site.feed.resume":["Retomar"],\
 "Новые вакансии из открытого каталога":["Novas vagas do catálogo aberto"],\
 "Присылать новые по моей профессии":["Receber por e-mail as novas vagas da minha profissão"],\
+"В приложении: отклик в одно нажатие, подключение LinkedIn, посты и комментарии":["No aplicativo: candidatura em um clique, conexão com o LinkedIn, posts e comentários"],\
+"Все вопросы и ответы":["Todas as perguntas e respostas"],\
+"Вы выбираете вакансии, ИИ готовит резюме, письма и ответы на анкеты. Отклик уходит из приложения в одно нажатие.":["Você escolhe as vagas, a IA prepara currículos, cartas e respostas dos formulários. A candidatura sai do aplicativo em um clique."],\
+"Выберите вакансию.":["Escolha a vaga."],\
+"Загрузите резюме и посмотрите, на какие должности вы проходите прямо сейчас.":["Envie seu currículo e veja quais cargos sua experiência sustenta hoje."],\
+"Загрузите резюме: ИИ покажет, кем вам работать и сколько там платят, найдёт <a>свежие вакансии</a> с процентом совпадения, сделает резюме, письмо и ответы на анкету. Вы нажимаете один раз, и приложение для Mac или Windows отправляет отклик.":["Envie seu currículo: a IA mostra com o que você pode trabalhar e quanto se paga, encontra <a>vagas recentes</a> com a compatibilidade e faz o currículo, a carta e as respostas do formulário. Você clica uma vez, e o aplicativo para Mac ou Windows envia a candidatura."],\
+"Как составить резюме и почему отклики остаются без ответа.":["Como escrever um currículo e por que as candidaturas ficam sem resposta."],\
+"Как устроены подбор вакансий, отклики и тарифы.":["Como funcionam as vagas recomendadas, as candidaturas e os planos."],\
+"Какую работу выбрать и как её найти":["Que trabalho escolher e como encontrá-lo"],\
+"Какую работу выбрать? Начните с резюме":["Que trabalho escolher? Comece pelo currículo"],\
+"Начать бесплатно":["Começar grátis"],\
+"Не ищите работу. Выбирайте":["Pare de procurar. Escolha"],\
+"Ответы на вопросы":["Perguntas frequentes"],\
+"Отклик уйдёт в одно нажатие":["Candidate-se em um clique"],\
+"Попробуйте без регистрации":["Experimente sem cadastro"],\
+"Пять шагов от резюме до оффера":["Cinco passos do currículo à proposta"],\
+"Скачать для":["Baixar para"],\
+"Сколько работы отдать нам":["Quanto do trabalho delegar"],\
+"Сравнить тарифы":["Comparar planos"],\
+"Сравнить тарифы подробно":["Comparar planos em detalhes"],\
+"Статьи о поиске работы":["Artigos sobre busca de emprego"],\
+"Что входит в бесплатный и платные тарифы.":["O que inclui o plano gratuito e os pagos."],\
+"Вакансии из разных источников собраны вместе, повторы убраны.":["Vagas de várias fontes reunidas, sem repetições."],\
+"Ещё города":["Mais cidades"],\
+"Загрузите резюме: у каждой вакансии появится процент совпадения с вашим опытом.":["Envie seu currículo: cada vaga mostrará a compatibilidade com sua experiência."],\
+"На какие вакансии вы подходите?":["Que vagas combinam com você?"],\
+"Найдите свою вакансию":["Encontre sua vaga"],\
+"Один список без дублей":["Uma lista sem duplicatas"],\
+"По городам":["Por cidade"],\
+"По профессиям в Москве":["Por profissão em Moscou"],\
+"У каждой вакансии видно, насколько она совпадает с вашим опытом.":["Cada vaga mostra quanto ela combina com sua experiência."],\
 "Войдите, чтобы узнать процент":["Entre para ver sua compatibilidade"],\
 "Вы подходите на":["Você combina em"],\
 "Если резюме уже в профиле, сразу покажем совпадение с этой вакансией.":["Se o seu currículo já está no perfil, mostramos na hora como você se encaixa nesta vaga."],\
@@ -5909,6 +5948,74 @@
 "Введите код":["Digite o código"],\
 "Код из приложения или резервный код":["Código do seu app autenticador ou um código de backup"],\
 "Не удалось войти. Повторите попытку.":["Não foi possível entrar. Tente de novo."],\
+"Free бесплатно и без срока, карта не нужна. Платные тарифы от {price} в месяц.":["Free é grátis e sem prazo, sem precisar de cartão. Planos pagos a partir de ",["price"]," por mês."],\
+"Free остаётся с вами навсегда, карта не нужна. В нём оценка профиля, должности, на которые вы проходите, подбор вакансий по одной роли с процентом совпадения и 2 отклика в месяц с резюме и письмом под вакансию.":["O Free é seu para sempre, sem cartão. Ele inclui avaliação do perfil, os cargos que sua experiência sustenta, vagas para um cargo com a compatibilidade e 2 candidaturas por mês com currículo e carta adaptados à vaga."],\
+"Больше ролей и откликов":["Mais cargos e candidaturas"],\
+"Вакансии из разных источников в одном списке без дублей, у каждой процент совпадения с вашим опытом.":["Vagas de várias fontes em uma só lista sem duplicatas, cada uma com a compatibilidade com sua experiência."],\
+"Вопросы к собеседованиям, проверка навыков":["Perguntas de entrevista e testes de competências"],\
+"Всё из Free, плюс:":["Tudo do Free, mais:"],\
+"Всё из Pro, плюс:":["Tudo do Pro, mais:"],\
+"Всё из Standard, плюс:":["Tudo do Standard, mais:"],\
+"Выберите вакансии":["Escolha as vagas"],\
+"Выбрать {name}":["Escolher ",["name"]],\
+"Да, напишите на support@openqareer.com. Если отмените платный тариф, профиль и история останутся на Free.":["Sim, escreva para support@openqareer.com. Se você cancelar o plano pago, seu perfil e histórico continuam no Free."],\
+"Да: удалённые и зарубежные вакансии и оценка путей переезда.":["Sim: vagas remotas e no exterior, além de uma avaliação de caminhos de mudança."],\
+"Да: удалённые и зарубежные вакансии и расчёт зарплаты на руки в {count} странах.":["Sim: vagas remotas e no exterior, além do cálculo do salário líquido em ",["count"]," países."],\
+"Да: удалённые и зарубежные вакансии, расчёт зарплаты на руки в {count} странах и оценка путей переезда.":["Sim: vagas remotas e no exterior, cálculo do salário líquido em ",["count"]," países e avaliação de caminhos de mudança."],\
+"Да: удалённые и зарубежные вакансии.":["Sim: vagas remotas e no exterior."],\
+"Загрузите резюме или расскажите о себе":["Envie o currículo ou conte sobre você"],\
+"Загрузите резюме или расскажите о себе. Покажем должности, на которые вы проходите уже сейчас, чего не хватает для соседних и сколько там платят. Знать свою профессию заранее не нужно.":["Envie seu currículo ou conte sobre você. Mostramos os cargos que sua experiência já sustenta, o que falta para os próximos e quanto pagam. Você não precisa saber sua profissão de antemão."],\
+"ИИ готовит резюме под вакансию, письмо и ответы на анкету. Вы всё видите, нажимаете один раз, и приложение отправляет отклик.":["A IA prepara um currículo para a vaga, a carta e as respostas do formulário. Você vê tudo, clica uma vez, e o aplicativo envia a candidatura."],\
+"ИИ карьерный консультант: 10 диалогов в месяц":["Coach de carreira com IA: 10 conversas por mês"],\
+"ИИ карьерный консультант: 3 диалога в месяц":["Coach de carreira com IA: 3 conversas por mês"],\
+"ИИ карьерный консультант: 40 диалогов в месяц":["Coach de carreira com IA: 40 conversas por mês"],\
+"ИИ карьерный консультант: без ограничений":["Coach de carreira com IA: ilimitado"],\
+"Как составить резюме, если не умею?":["E se eu não sei fazer um currículo?"],\
+"Какие пути открыты с вашим паспортом и профессией.":["Quais caminhos estão abertos para seu passaporte e profissão."],\
+"Кем я могу работать с моим опытом?":["Em que posso trabalhar com a minha experiência?"],\
+"Конструктор резюме, подключение LinkedIn и hh.ru, усиление резюме и проверка на ATS":["Editor de currículo, conexão com o LinkedIn, melhorias no currículo e verificação ATS"],\
+"конструкторе резюме":["editor de currículo"],\
+"Кто отправляет отклики?":["Quem envia as candidaturas?"],\
+"Можно ли вернуть деньги?":["Posso ter o dinheiro de volta?"],\
+"Можно начать и с нуля в конструкторе резюме.":["Você também pode começar do zero no editor de currículo."],\
+"навсегда":["para sempre"],\
+"НДФЛ 2026 и налоги ещё в {count} странах.":["Imposto de renda 2026 e impostos em mais ",["count"]," países."],\
+"Откликнитесь в одно нажатие":["Candidate-se em um clique"],\
+"оценка путей переезда":["avaliação de caminhos de mudança"],\
+"Оценка соответствия вакансии: по 1 роли":["Compatibilidade com vagas: 1 cargo"],\
+"Оценка соответствия вакансии: по 3 ролям":["Compatibilidade com vagas: 3 cargos"],\
+"Оценка соответствия вакансии: по всем ролям":["Compatibilidade com vagas: todos os cargos"],\
+"По городам и профессиям, удалённые тоже.":["Por cidade e profissão, inclusive remotas."],\
+"По профессиям, с разбором сильного ответа.":["Por profissão, com a análise de uma boa resposta."],\
+"По шагам, с примерами. Скачать в PDF и DOCX.":["Passo a passo, com exemplos. Baixe em PDF e DOCX."],\
+"Подготовка к собеседованиям и все роли":["Preparação para entrevistas e todos os cargos"],\
+"Подключите LinkedIn или hh.ru, загрузите резюме или просто расскажите о себе. ИИ задаст вопросы о ваших результатах и соберёт резюме сам.":["Conecte o LinkedIn, envie seu currículo ou apenas fale sobre você. A IA pergunta sobre seus resultados e monta o currículo sozinha."],\
+"Подходит ли, если я хочу переехать или работать удалённо?":["Serve se eu quero me mudar ou trabalhar remoto?"],\
+"Покажем должности, на которые вы проходите, даже если не знаете, куда идти, и зарплаты по ним.":["Mostramos os cargos que sua experiência sustenta, mesmo que você não saiba para onde ir, e os salários deles."],\
+"Приложение для Mac или Windows, по вашему нажатию. ИИ готовит резюме, письмо и ответы на анкету из ваших фактов, вы их видите и можете поправить. Без вашего нажатия ничего не уйдёт. Все отклики видны одним списком.":["Um aplicativo para Mac ou Windows, quando você clica. A IA prepara o currículo, a carta e as respostas do formulário com os seus dados, e você pode ver e corrigir. Nada é enviado sem o seu clique. Todas as candidaturas ficam em uma só lista."],\
+"Пройдите собеседование и обсудите оффер":["Faça a entrevista e negocie a proposta"],\
+"Профиль видите только вы. Работодатели его не видят, отклик получает только компания, куда он отправлен. Резюме и письма собираются из ваших фактов, и вы правите текст до отправки.":["Seu perfil só você vê. As empresas não o veem; a candidatura chega apenas à empresa para a qual foi enviada. Currículos e cartas são feitos com os seus dados, e você edita o texto antes de enviar."],\
+"расчёт зарплаты на руки":["cálculo do salário líquido"],\
+"Резюме и письма для откликов в одно нажатие: без лимита":["Currículos e cartas para candidaturas em um clique: ilimitado"],\
+"Резюме, письма и тренировки без лимита":["Currículos, cartas e treinos ilimitados"],\
+"Рекомендации по должностям и зарплатам":["Recomendações de cargos e salários"],\
+"Сколько останется на руки":["Quanto sobra líquido"],\
+"Сколько просить на вашей должности и в вашем городе.":["Quanto pedir para o seu cargo e a sua cidade."],\
+"Сколько стоит?":["Quanto custa?"],\
+"Соберём резюме из вашего опыта и проверим его на ATS.":["Montamos o currículo com sua experiência e verificamos no ATS."],\
+"Собрать резюме":["Montar currículo"],\
+"Сопроводительное письмо и резюме под вакансию: 150 в месяц":["Carta e currículo adaptados: 150 por mês"],\
+"Сопроводительное письмо и резюме под вакансию: 2 в месяц":["Carta e currículo adaptados: 2 por mês"],\
+"Сопроводительное письмо и резюме под вакансию: 30 в месяц":["Carta e currículo adaptados: 30 por mês"],\
+"Тренировки собеседований, разбор прохождения интервью и подготовка к разговору о деньгах: какую сумму назвать и как её обосновать.":["Treino de entrevistas, análise das suas entrevistas e preparação para falar de dinheiro: que valor pedir e como justificar."],\
+"Тренировки собеседований: 15 в месяц":["Treino de entrevistas: 15 por mês"],\
+"Тренировки собеседований: 3 в месяц":["Treino de entrevistas: 3 por mês"],\
+"Тренировки собеседований: без лимита":["Treino de entrevistas: ilimitado"],\
+"Узнайте, кем вам работать":["Descubra com o que trabalhar"],\
+"Узнайте, кем и где вам работать":["Descubra com o que e onde trabalhar"],\
+"Хочу в компанию и адаптация на новом месте":["Empresas-alvo e integração no novo emprego"],\
+"Что с моим резюме и данными?":["E meu currículo e meus dados?"],\
+"Что я получу бесплатно?":["O que recebo de graça?"],\
 "Вакансии от нужной суммы":["Vagas a partir deste valor"],\
 "Вилки из вакансий по городам, с выборкой и датой.":["Faixas salariais das vagas por cidade, com amostra e data."],\
 "Германия: сколько остаётся на руки":["Alemanha: quanto sobra líquido"],\
@@ -5956,6 +6063,8 @@
 "НДФЛ в месяц, в среднем":["Imposto por mês, em média"],\
 "При зарплате выше 200 000 ₽ в месяц доход за год превышает 2,4 млн ₽, и с превышения берут 15 %. Источник ставок: ФНС России.":["Com salário acima de 200.000 ₽ por mês, a renda anual passa de 2,4 milhões de ₽ e o excedente é tributado em 15%. Fonte das alíquotas: Serviço Federal de Impostos da Rússia."],\
 "Ставка":["Alíquota"],\
+"ИИ найдёт вакансии под ваш опыт, сделает резюме под вакансию и сопроводительное письмо. Отклик на вакансию уходит в одно нажатие. Начните бесплатно.":["A IA encontra vagas para sua experiência e faz um currículo e uma carta de apresentação para cada uma. Candidate-se em um clique. Comece grátis."],\
+"Какую работу выбрать и кем работать по резюме":["Que trabalho escolher com base no seu currículo"],\
 "Не удалось начать проверку.":["Não foi possível iniciar a verificação."],\
 "Не удалось отозвать. Попробуйте ещё раз.":["Não foi possível revogar a solicitação. Tente de novo."],\
 "Не удалось сохранить ответ. Попробуйте ещё раз.":["Não foi possível salvar sua resposta. Tente de novo."],\
