@@ -1,0 +1,205 @@
+{
+  "slug": "operations-manager",
+  "label": "Operations Manager",
+  "questions": [
+    {
+      "id": "process-improvement",
+      "kind": "professional",
+      "question": "Tell me about a process you improved. Where did you start and what changed?",
+      "checks": "Whether you find bottlenecks from data and carry an improvement through to a result.",
+      "strong": "“Orders went through three approvals and average processing time was 26 hours. I measured where orders sat: 70% of the time was waiting for a signature. We removed one approval for orders under a limit and moved the rest to a shared channel with named owners. Time fell to 9 hours and customer complaints halved.”",
+      "weak": "“I optimized everything and put things in order.”",
+      "topic": "process improvement"
+    },
+    {
+      "id": "kpi",
+      "kind": "professional",
+      "question": "Which metrics do you run operations by?",
+      "checks": "Whether you see the work through numbers rather than impressions.",
+      "strong": "“Cycle time, on-time share, error and repeat-contact rates, cost per transaction. Weekly I review a dashboard with the team: if on-time drops below 95%, we look into causes the same day, not at month end.”",
+      "weak": "“What matters is that customers are happy.”",
+      "topic": "KPIs and metrics"
+    },
+    {
+      "id": "budget",
+      "kind": "professional",
+      "question": "How do you manage your department's budget and reduce costs?",
+      "checks": "Whether you understand the money in operations and can save without losing quality.",
+      "strong": "“I run the budget by line: staff, premises, contractors, logistics. Monthly I compare plan and actual and investigate variances over 5%. I renegotiated with the carrier and moved part of shipments to another service level: logistics costs fell 12% with the same delivery times.”",
+      "topic": "budget and costs"
+    },
+    {
+      "id": "team-management",
+      "kind": "professional",
+      "question": "How do you organize your team's work and control results?",
+      "checks": "Whether you lead through goals and rhythm rather than checking every step.",
+      "strong": "“Every shift lead and specialist has quarterly goals with numbers. A short weekly results meeting and a monthly one-on-one. If a metric slips, I find the cause first, workload, tools or training, and only then talk about consequences.”",
+      "weak": "“I'm a demanding manager, I keep everything under control.”",
+      "topic": "team management"
+    },
+    {
+      "id": "vendors",
+      "kind": "professional",
+      "question": "How do you choose vendors and suppliers, and what do you do when they miss deadlines?",
+      "checks": "Whether you can manage external partners and contracts.",
+      "strong": "“I compare at least three on price, lead time and references, and always ask for a trial batch. The contract sets SLAs and penalties for misses. For critical items I keep a backup supplier with a 20% share. When one vendor missed two deliveries running, I shifted volume to the backup and did a root cause review with them.”",
+      "topic": "suppliers and contractors"
+    },
+    {
+      "id": "incident",
+      "kind": "professional",
+      "question": "A critical process has stopped: warehouse, line or service. What do you do in the first hour?",
+      "checks": "How you act under pressure and whether you prevent repeats.",
+      "strong": "“First, size the impact, how many orders and customers, and name one owner for the fix. Second, warn customers and other teams before they ask. Third, set up a temporary workaround. Within three days of recovery I run a blameless review and close the causes with dated actions.”",
+      "weak": "“I jump in and fix it myself until everything works.”",
+      "topic": "incidents and business continuity"
+    },
+    {
+      "id": "automation",
+      "kind": "professional",
+      "question": "Which systems and tools do you use to manage operations?",
+      "checks": "Whether you rely on systems and automation or keep everything in spreadsheets.",
+      "strong": "“I've worked with an ERP and ticketing tools for orders and tasks, with reports in Excel and Power BI. I moved manual stock tracking from spreadsheets into the ERP feeding a dashboard: mis-picks fell from 6% to 1% and month-end close gained two days.”",
+      "topic": "systems and automation"
+    },
+    {
+      "id": "regulations",
+      "kind": "professional",
+      "question": "How do you document and roll out procedures so people follow them?",
+      "checks": "Whether you can turn one person's experience into a process that works without you.",
+      "strong": "“I write the procedure with the people who do the work: one page, steps and owners, a checklist at the end. I train the shift on real cases and after two weeks audit a sample of 10 transactions. If people skip a step, it's unnecessary or awkward, and I change it.”",
+      "weak": "“I wrote an instruction and emailed it to everyone.”",
+      "topic": "procedures and standardization"
+    },
+    {
+      "id": "cross-functional",
+      "kind": "professional",
+      "question": "How do you reach agreement with neighboring teams: sales, finance, procurement?",
+      "checks": "Whether you can get results without direct authority.",
+      "strong": "“Sales was promising delivery dates the warehouse couldn't meet. I showed with data that 30% of misses came from orders after 4 p.m. We agreed a cut-off time and a priority lane for urgent orders. Missed dates halved and there was less conflict.”",
+      "topic": "cross-functional collaboration"
+    },
+    {
+      "id": "hiring",
+      "kind": "professional",
+      "question": "How do you hire and train frontline staff and shift leads?",
+      "checks": "Whether you can build a team and keep it.",
+      "strong": "“For frontline roles I use a short practical test: a 20-minute task instead of a long chat. A new hire gets a mentor for two weeks and I check results weekly. Probation turnover fell from 30% to 15% after we added mentors and honest working conditions in the job ad.”",
+      "topic": "hiring and training"
+    },
+    {
+      "id": "capacity",
+      "kind": "professional",
+      "question": "How do you plan workload and headcount for seasonal peaks?",
+      "checks": "Whether you can plan resources ahead.",
+      "strong": "“I take previous years' weekly data and the sales forecast, calculate the people needed at peak and add a 10% buffer. Two months ahead I book a temp agency and train reserves from other teams. We got through the last peak without overtime or a drop in on-time rate.”",
+      "weak": "“When it's peak, everyone comes in and works harder.”",
+      "topic": "capacity planning"
+    },
+    {
+      "id": "quality",
+      "kind": "professional",
+      "question": "How do you control quality, and what do you do when error rates rise?",
+      "checks": "Whether you see the causes of errors and can remove them systematically.",
+      "strong": "“I sample transactions weekly and count error rates by type. When returns rose from 2% to 5%, 60% of errors traced to one packing step. We changed the checklist and trained the shift, and returns were back to 2% within a month.”",
+      "topic": "quality control"
+    },
+    {
+      "id": "hard-case",
+      "kind": "experience",
+      "question": "Tell me about the toughest situation you've faced in operations",
+      "checks": "Maturity and ownership: how you act when nothing goes to plan.",
+      "strong": "“Just before peak season a supplier failed to deliver a large batch, and sales had already promised dates. Within a day I found replacements at two other suppliers, agreed partial shipments with some customers and sent leadership a daily update. We delivered 92% of orders on time and lost one small customer instead of several large ones.”"
+    },
+    {
+      "id": "team-conflict",
+      "kind": "experience",
+      "question": "Tell me about a time you had to let go of a strong but difficult employee",
+      "checks": "Whether you can make hard people decisions and keep the team.",
+      "strong": "“An experienced shift lead hit targets, but people were leaving their team: four in six months. I talked to them twice with facts, offered a mentor and a deadline for change. Nothing improved and we parted by agreement. Turnover on the shift halved the next quarter and targets held.”",
+      "weak": "“I never let anyone go; all my people are great.”"
+    },
+    {
+      "id": "why-ops",
+      "kind": "motivation",
+      "question": "Why did you choose operations management?",
+      "checks": "Whether you have real interest in processes and results rather than ending up in the job by chance.",
+      "strong": "“I like seeing order in a process turn into money and a calmer team. The best moment is when the numbers confirm a change worked. I want to do this where operations are the core of the product, as they are here.”"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Why are you looking for a new role?",
+      "checks": "Whether you're moving toward a challenge, not just away from the current one.",
+      "strong": "“I built the processes where I am: metrics are stable and the team works without my daily involvement. I want bigger, more complex scale: you have several sites and growing volume, which I haven't had yet.”",
+      "weak": "“Management doesn't appreciate me and pays little.”"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "What would you want to change in our operations in your first three months?",
+      "checks": "Whether you've prepared and start with diagnosis rather than loud reforms.",
+      "strong": "“Month one I study processes and numbers: where orders wait, where errors happen, what a transaction costs. In month two I pick two or three quick wins and agree them with the team and leadership. By the end of month three I'll show a first measurable result, such as shorter processing time or fewer errors.”",
+      "weak": "“I'd change everything first, since it's probably a mess.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "What salary are you expecting?",
+      "checks": "Whether you know the market and tie pay to scope of responsibility.",
+      "strong": "Name a range based on scale: number of people, budget size and volume you were accountable for. Ask how much of the package is bonus and what it depends on."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Orders are taking too long. Where do you start?",
+      "options": [
+        "Hire more people",
+        "Measure which step orders wait longest at and remove that bottleneck",
+        "Introduce penalties for delays"
+      ],
+      "correct": 1,
+      "explain": "Without measuring, it's easy to strengthen the wrong step. Data, not impressions, identifies the bottleneck."
+    },
+    {
+      "question": "What's the best way to roll out a new procedure?",
+      "options": [
+        "Email the document to everyone",
+        "Write it with the people doing the work, train on cases and audit a sample after a couple of weeks",
+        "Set penalties for breaking it"
+      ],
+      "correct": 1,
+      "explain": "A procedure people helped write and that gets checked is followed. An emailed document usually isn't."
+    },
+    {
+      "question": "How should you present a process improvement in an interview?",
+      "options": [
+        "Say things got much better",
+        "Give the metric before and after: processing time cut from 26 hours to 9",
+        "Describe how much overtime you worked"
+      ],
+      "correct": 1,
+      "explain": "Before-and-after numbers show the size of the change and your part in it."
+    },
+    {
+      "question": "Sales promises dates the warehouse can't meet. Best step?",
+      "options": [
+        "Complain to the head of sales",
+        "Show data on the misses and agree rules for order cut-offs and lead times",
+        "Demand that the warehouse work faster"
+      ],
+      "correct": 1,
+      "explain": "Data and shared rules work better than complaints. You have no authority over the other team."
+    },
+    {
+      "question": "How should you answer “What will you do in your first three months?”",
+      "options": [
+        "Rebuild every process",
+        "Study processes and numbers first, then pick a few quick wins and show results",
+        "Replace part of the team"
+      ],
+      "correct": 1,
+      "explain": "A strong candidate starts with diagnosis and promises a measurable result, not a revolution."
+    }
+  ]
+}

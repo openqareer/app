@@ -32,6 +32,7 @@
     "format:check": "prettier --cache --check package.json eslint.config.mjs playwright.config.ts e2e scripts/render_html_screenshot.js scripts/check-changed.mjs scripts/check-changed.test.mjs",
     "format": "prettier --cache --write package.json eslint.config.mjs playwright.config.ts e2e scripts/render_html_screenshot.js scripts/check-changed.mjs scripts/check-changed.test.mjs",
     "coach:eval": "tsx scripts/coach-evals/cli.ts",
+    "profile-package:eval": "tsx scripts/profile-package-evals/cli.ts",
     "i18n:extract": "lingui extract --clean && lingui compile && node scripts/i18n/catalogForm.mjs",
     "i18n:check": "node scripts/i18n/russianTextGate.mjs",
     "i18n:merge": "node scripts/i18n/mergeCatalogs.mjs",

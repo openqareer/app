@@ -15,7 +15,7 @@ import { defaultRoles } from './defaultRoles';
 import { buildOptions, countPending, listCount, serverCountState, type FilterOptions } from './filterOptions';
 import { firstPortionOf, useServerSortedList, type FirstPortion, type ServerListStatus, type ServerSortedList } from './useServerSortedList';
 import { getFirstListPage } from '../b640Api';
-import { usePreferredMoneyCurrency } from '../../account/usePreferredMoneyCurrency';
+import { usePreferredListCurrency } from '../../account/usePreferredListCurrency';
 import { PAGE_SIZE, DEFAULT_LIST_SORT, nextSort, serverSortApplies, serverFoot, sortItems, visibleSlice, type SortKey, type SortState } from './sortModel';
 
 export interface VacancyList {
@@ -266,17 +266,6 @@ function useListRows(input: RowsInput): DerivedRows {
     rowsNarrowed: serverMode && narrowed,
     countKnown: countKnown && footKnown,
   };
-}
-
-/** B593: список открывается в валюте из «Приложения»; кандидат может сменить её фильтром. */
-function usePreferredListCurrency() {
-  const state = useState<MoneyCurrency>('RUB');
-  const preferred = usePreferredMoneyCurrency();
-  const setCurrency = state[1];
-  useEffect(() => {
-    if (preferred) setCurrency(preferred);
-  }, [preferred, setCurrency]);
-  return state;
 }
 
 /**

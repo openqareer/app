@@ -28,6 +28,64 @@ function draft(overrides: Partial<ResumeDraft> = {}): ResumeDraft {
   } as ResumeDraft;
 }
 
+describe('B845: место, сохранённое перевёрнутым, при повторном импорте то же самое', () => {
+  const read = { title: 'Head of Delivery', employer: 'Northwind Software', location: 'London' };
+  const answers = { employerRealName: 'Northwind', teamSizeDeclined: true };
+  const incoming = draft({ experience: [role('new-1', read)] });
+  // Правила без модели: пара перевёрнута, город прилип к «должности».
+  const byRules = { title: 'Northwind Software, London', employer: 'Head of Delivery' };
+  // Ответ модели о компании отклонялся: на месте компании стоит та же должность.
+  const titleTwice = { title: 'Head of Delivery', employer: 'Head of Delivery' };
+
+  it.each([byRules, titleTwice])('не теряет id и ответы: %o', (saved) => {
+    const existing = draft({ experience: [role('old-1', { ...saved, ...answers })] });
+    const merged = mergeReimportedDraft(incoming, existing, NO_EDITS, 'linkedin');
+    expect(merged.experience).toHaveLength(1);
+    expect(merged.experience[0]).toMatchObject({ id: 'old-1', ...read, ...answers });
+  });
+
+  it.each([byRules, titleTwice])('правленое не задваивается и получает компанию: %o', (saved) => {
+    const existing = draft({ experience: [role('old-1', { ...saved, ...answers })] });
+    const edits = protectedEditsFromRevisions([{ section: 'experience', experienceId: 'old-1' }]);
+    const merged = mergeReimportedDraft(incoming, existing, edits, 'linkedin');
+    expect(merged.experience).toHaveLength(1);
+    expect(merged.experience[0]).toMatchObject({
+      id: 'old-1',
+      ...read,
+      ...answers,
+      bulletMemoryIds: ['old-1-b1'],
+    });
+    expect(merged.sourceSuggestions?.profileUpdates).toBeUndefined();
+  });
+
+  it('из двух перевёрнутых берёт место с той же датой начала', () => {
+    const existing = draft({
+      experience: [
+        role('old-2015', { ...byRules, startDate: '2015-01' }),
+        role('old-2019', byRules),
+      ],
+    });
+    const merged = mergeReimportedDraft(incoming, existing, NO_EDITS, 'linkedin');
+    expect(merged.experience[0]?.id).toBe('old-2019');
+  });
+
+  it('не склеивает разные места', () => {
+    const existing = draft({
+      experience: [role('old-1', { title: 'Contoso, London', employer: 'Head of Delivery' })],
+    });
+    const merged = mergeReimportedDraft(incoming, existing, NO_EDITS, 'linkedin');
+    expect(merged.experience[0]?.id).toBe('new-1');
+  });
+
+  it('дважды названную должность узнаёт только с той же датой начала', () => {
+    const existing = draft({
+      experience: [role('old-1', { ...titleTwice, startDate: '2011-05' })],
+    });
+    const merged = mergeReimportedDraft(incoming, existing, NO_EDITS, 'linkedin');
+    expect(merged.experience[0]?.id).toBe('new-1');
+  });
+});
+
 describe('mergeReimportedDraft — a re-import merges, never silently overwrites', () => {
   it('keeps the existing experience id when employer and start date match', () => {
     const existing = draft({ experience: [role('impold-exp-1')] });

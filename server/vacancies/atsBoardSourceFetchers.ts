@@ -44,10 +44,21 @@ const ATS_ROBOTS = new RobotsPolicyLoader({
  */
 async function prepareAtsRequest(url: string): Promise<RobotsPolicy> {
   await assertAtsUrlPublic(url);
-  const policy = await ATS_ROBOTS.policyFor(url, Date.now(), 'openqareer');
+  const policy = await atsRobotsPolicy(url);
   // Resolve again after awaiting robots so a DNS change cannot redirect the data request.
   await assertAtsUrlPublic(url);
   return policy;
+}
+
+let remoteRobots: ((url: string) => Promise<RobotsPolicy>) | undefined;
+
+/** B903: в потоке опроса robots спрашиваются у главного потока. */
+export function useRemoteAtsRobots(source: typeof remoteRobots): void {
+  remoteRobots = source;
+}
+
+export function atsRobotsPolicy(url: string): Promise<RobotsPolicy> {
+  return remoteRobots ? remoteRobots(url) : ATS_ROBOTS.policyFor(url, Date.now(), 'openqareer');
 }
 
 async function assertAtsUrlPublic(value: string): Promise<void> {

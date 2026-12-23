@@ -1,0 +1,199 @@
+{
+  "slug": "social-media-manager",
+  "label": "Social Media Manager",
+  "questions": [
+    {
+      "id": "content-strategy",
+      "kind": "professional",
+      "question": "Wie entwickeln Sie eine Content-Strategie für eine neue Marke von null an?",
+      "checks": "Ob Sie bei Zielgruppe und Geschäftsziel beginnen oder gleich mit Posts.",
+      "strong": "„Zuerst das Ziel, etwa 300 Anfragen im Quartal aus Social Media. Dann die Zielgruppe: Interviews mit fünf bis sieben Kunden, Analyse der Kommentare beim Wettbewerb. Danach drei bis vier Formatreihen entlang des Funnels: Nutzwert, Belege, Produkt, Persönliches. Im ersten Monat teste ich zwölf Formate und behalte nach Reichweite, Speicherungen und Klicks die besten. Nach drei Monaten hatte ein Kunde 4.200 Follower auf LinkedIn bei 3.000 € Budget im Monat.“",
+      "weak": "„Ich denke mir interessanten Content aus und poste dreimal pro Woche.“",
+      "topic": "Content-Strategie"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "An welchen Kennzahlen bewerten Sie Ihre Social-Media-Arbeit und was tun Sie, wenn sie sinken?",
+      "checks": "Ob Sie Vanity Metrics von geschäftsrelevanten Kennzahlen unterscheiden.",
+      "strong": "„Für Reichweite die Reichweite der Beiträge und den Anteil der Follower darin, für Engagement die Engagement-Rate nach Reichweite und Speicherungen, für den Vertrieb Klicks, Anfragen und Kosten je Lead über UTM. Fällt die Engagement-Rate von 6 auf 3,5 %, prüfe ich, was sich geändert hat: Format, Zeitpunkt, Plattform, Algorithmus. Dann teste ich in einer Woche zwei Formate und passe den Plan an. Follower allein sind für mich zweitrangig: Bei einem Kunden waren es nach dem Entfernen von Bots 20 % weniger, dafür mehr Anfragen.“",
+      "topic": "Kennzahlen und Analytics"
+    },
+    {
+      "id": "platforms",
+      "kind": "professional",
+      "question": "Welche Plattformen betreuen Sie und wie entscheiden Sie, wo die Marke auftreten soll?",
+      "checks": "Ob Sie die Eigenheiten der Plattformen und die Bedingungen Ihres Marktes verstehen.",
+      "strong": "„Ich arbeite mit Instagram, TikTok, LinkedIn, YouTube und Facebook, bei Bedarf auch XING. Die Plattform wähle ich nach Zielgruppe und Aufgabe: für B2B-Leistungen LinkedIn, für den Handel Instagram, TikTok und Kurzvideos. Ich eröffne nicht mehrere gleichzeitig: Erst erziele ich auf einer ein Ergebnis, dann übertrage ich das Format.“",
+      "topic": "Plattformen"
+    },
+    {
+      "id": "paid",
+      "kind": "professional",
+      "question": "Wie setzen Sie bezahlte Reichweite auf und mit welchem Budget haben Sie gearbeitet?",
+      "checks": "Ob Sie das Geld rechnen und mit Werbekonten umgehen können.",
+      "strong": "„Meta Ads, LinkedIn Ads, TikTok Ads und Creator-Kooperationen mit Budgets von 2.000 bis 12.000 € im Monat. Vor dem Start schreibe ich vier bis fünf Creatives und definiere drei Zielgruppen, 15 % des Budgets gehen in den Test, der Rest nur in Kombinationen mit CPL unter Plan. Für einen Kunden habe ich die Kosten je Anfrage in sechs Wochen von 45 auf 27 € gesenkt, indem ich drei von acht Zielgruppen abgeschaltet und die ersten zwei Sekunden des Videos neu gemacht habe.“",
+      "topic": "Paid Social"
+    },
+    {
+      "id": "crisis",
+      "kind": "experience",
+      "question": "Erzählen Sie von negativen Reaktionen oder einer Krise in Social Media. Was haben Sie getan?",
+      "checks": "Ob Sie schnell und ruhig handeln, wenn der Ruf der Marke auf dem Spiel steht.",
+      "strong": "„Unter einem Beitrag häufte sich Kritik an der Lieferung, 80 Kommentare an einem Abend. Innerhalb von 20 Minuten habe ich die Fakten mit dem Support geprüft und öffentlich geantwortet: Problem eingeräumt, Frist für die Lösung genannt, persönlichen Kontakt angeboten. Gelöscht habe ich nur Beleidigungen und Spam. Nach einem Tag haben wir das Ergebnis veröffentlicht. Mehr als die Hälfte der Unzufriedenen kam zurück, und die Tonalität der Erwähnungen hatte sich nach einer Woche normalisiert.“",
+      "weak": "„Wir löschen negative Kommentare und sperren, wer schreibt.“",
+      "topic": "Reputation und Krisenkommunikation"
+    },
+    {
+      "id": "influencers",
+      "kind": "professional",
+      "question": "Wie wählen Sie Influencer aus und prüfen das Ergebnis der Kooperation?",
+      "checks": "Ob Sie Reichweite von echter Wirkung unterscheiden und die rechtlichen Vorgaben einhalten.",
+      "strong": "„Ich schaue nicht auf die Followerzahl, sondern auf die Reichweite der Beiträge im letzten Monat, den Anteil echter Accounts und die Kommentare: Gibt es echte Fragen? Format, Termine und Kennzahlen vereinbare ich vorab und vergebe persönliche Rabattcodes und UTM. Die Beiträge müssen klar als Werbung gekennzeichnet sein, das steht im Vertrag, und ich prüfe es vor der Veröffentlichung. Von zwölf Testkooperationen habe ich vier behalten, die übrigen rechneten sich nicht, und das Budget ging an die vier.“",
+      "topic": "Influencer und Werbekennzeichnung"
+    },
+    {
+      "id": "video",
+      "kind": "professional",
+      "question": "Wie arbeiten Sie mit Kurzvideos und was drehen Sie selbst?",
+      "checks": "Ob Sie das Format beherrschen, das derzeit die meiste Reichweite bringt.",
+      "strong": "„Ich plane acht bis zwölf Kurzvideos im Monat nach Skript: Hook in den ersten zwei Sekunden, eine These, ein Call-to-Action. Ich drehe mit dem Smartphone und schneide in CapCut oder Premiere. Für Reels, TikTok und Shorts nutze ich ein Video mit angepassten Untertiteln im Hochformat. Die besten Videos des Quartals erreichten 40.000 bis 120.000 Aufrufe, und die durchschnittliche Wiedergabequote stieg von 28 auf 41 %.“",
+      "topic": "Video und Schnitt"
+    },
+    {
+      "id": "tools",
+      "kind": "professional",
+      "question": "Welche Werkzeuge nutzen Sie für Planung, Analyse und Design?",
+      "checks": "Ob Sie systematisch arbeiten oder alles von Hand zusammentragen.",
+      "strong": "„Planung in Notion und Trello, Vorausplanung der Posts mit Later oder Hootsuite, Analyse über die Plattform-Insights und Metricool, Klicks über Google Analytics und UTM-Parameter, Design in Figma und Canva. Für Anfragen aus Direktnachrichten habe ich einen Chatbot mit ManyChat eingerichtet, und der Kundenbericht entsteht in 30 Minuten statt in drei Stunden.“",
+      "topic": "Werkzeuge"
+    },
+    {
+      "id": "ai",
+      "kind": "professional",
+      "question": "Wie nutzen Sie KI im Content und wo liegt die Grenze?",
+      "checks": "Ob Sie Zeit sparen, ohne Qualität und Vertrauen der Zielgruppe zu verlieren.",
+      "strong": "„KI nutze ich für Ideenentwürfe, Überschriftenvarianten, Transkripte und Kürzungen: Das spart mir etwa sechs Stunden pro Woche. Den finalen Text überarbeite ich immer: Ich ergänze Fakten des Kunden, prüfe Zahlen und streiche Floskeln und typische Wendungen. Generierte Personen und Bewertungen gebe ich nie als echt aus, und KI-Bilder kennzeichne ich, wo es für das Vertrauen wichtig oder vorgeschrieben ist.“",
+      "weak": "„Die KI schreibt die Posts, ich veröffentliche sie.“"
+    },
+    {
+      "id": "funnel",
+      "kind": "professional",
+      "question": "Wie verbinden Sie Social Media mit Verkäufen und Leads?",
+      "checks": "Ob Ihre Beiträge zu Anfragen führen und nicht nur zu Likes.",
+      "strong": "„Für jeden Beitragstyp lege ich die Zielaktion fest: Follow, Klick, Anfrage. Auf LinkedIn und Instagram nutze ich angeheftete Beiträge mit Lead-Magnet, automatisierte Nachrichtenstrecken und UTM. Mit dem Vertrieb sehe ich wöchentlich, aus welchen Posts Leads kamen und wie gut sie waren. Bei einem Kunden wurden 11 % der Social-Leads zu Abschlüssen, bei Suchanzeigen 7 %, deshalb haben wir den Social-Anteil im Budget erhöht.“",
+      "topic": "Leads und Funnel"
+    },
+    {
+      "id": "flop",
+      "kind": "experience",
+      "question": "Erzählen Sie von einer Kampagne oder einem Format, das nicht funktioniert hat. Was haben Sie geändert?",
+      "checks": "Ob Sie einen Misserfolg eingestehen und schnell Schlüsse ziehen.",
+      "strong": "„Ich hatte auf dem Kanal eines Kunden eine Reihe langer Fachbeiträge gestartet. Die Reichweite sank um 35 %, die Zahl der Entfolgungen stieg. Nach einer Woche habe ich die Zahlen je Post angesehen: Kurze Fallbeispiele mit Zahlen wurden viermal häufiger gespeichert. Ich habe das Format gekürzt, eine lange Analyse pro Woche ergänzt, und nach drei Wochen war die Reichweite wieder auf dem alten Niveau.“"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welche Gehaltsvorstellung haben Sie?",
+      "checks": "Ob Sie den Markt kennen und den Preis an Ergebnisse knüpfen.",
+      "strong": "Eine Zahl oder eine enge Spanne, gestützt auf den Markt und Ihr Ergebnis: „Ab X, im Rahmen der veröffentlichten Spannen für mein Niveau. In den letzten sechs Monaten brachte mein Kanal 420 Anfragen, bei Kosten je Lead 30 % unter Plan.“ Klären Sie, ob es einen erfolgsabhängigen Anteil gibt."
+    },
+    {
+      "id": "community",
+      "kind": "professional",
+      "question": "Wie bauen Sie eine Community auf und halten den Dialog mit den Followern?",
+      "checks": "Ob Sie aus Followern eine Zielgruppe machen, die antwortet.",
+      "strong": "„Kommentare beantworte ich während der Arbeitszeit innerhalb einer Stunde. Einmal pro Woche stelle ich eine Frage oder Umfrage, einmal im Monat gibt es ein Live mit Fachleuten. Die aktivsten Follower sammle ich in einer geschlossenen Gruppe, dort testen wir neue Ideen. In einem halben Jahr wuchs die Gruppe auf 600 Personen, 18 % davon haben das Produkt gekauft, und das Feedback half, zwei Angebote zu ändern.“",
+      "topic": "Community Management"
+    },
+    {
+      "id": "team-contractors",
+      "kind": "professional",
+      "question": "Mit wem arbeiten Sie: Design, Text, Video? Wie stellen Sie Aufgaben?",
+      "checks": "Ob Sie Freelancer führen und Ergebnisse ohne Mikromanagement bekommen.",
+      "strong": "„Im Projekt arbeite ich mit zwei Designern und einem Videografen. Jede Formatreihe hat ein Briefing: Ziel, Zielgruppe, Referenzen, Format, Termin. Abgestimmt wird in einer Runde mit höchstens zwei Korrekturen. Wöchentlich prüfe ich die Auslastung, in einem Jahr habe ich niemanden aus dem Team verloren. 95 % der Materialien kamen termingerecht.“"
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "Wie berichten Sie an Führungskraft oder Kunde?",
+      "checks": "Ob Sie Ergebnisse zeigen und daraus Schlüsse fürs Geschäft ziehen.",
+      "strong": "„Einmal im Monat eine Seite: Ergebnis gegen Ziel, drei wichtigste Erkenntnisse, nächste Schritte. Kennzahlen entlang des Funnels statt Likes: Reichweite, Klicks, Leads, Kosten je Lead. Ich bitte den Kunden, die Leadqualität zu bewerten, damit die Zahlen nicht an der Realität vorbeigehen. Seit diesem Bericht fragt der Kunde nicht mehr nach Likes, sondern spricht über das Budget.“",
+      "topic": "Reporting"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Warum verlassen Sie Ihre jetzige Stelle?",
+      "checks": "Ob Sie vor Problemen davonlaufen, die es auch hier geben wird.",
+      "strong": "„Der Kanal, den ich betreut habe, hat die Planwerte erreicht: viermal so viele Follower, die Anfragen aus Social Media sind von 40 auf 160 im Monat gestiegen. Das Unternehmen will den Auftritt nicht weiter ausbauen, und ich möchte mit größerem Budget und an der Strategie arbeiten.“ Ohne Kritik an früheren Vorgesetzten.",
+      "weak": "„Ich bin es leid, immer dasselbe zu tun.“"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Warum möchten Sie die Social-Media-Kanäle gerade dieser Marke betreuen?",
+      "checks": "Ob Sie die Marke angesehen haben und Wachstumsfelder erkennen.",
+      "strong": "„Ich habe mir Ihre Profile angesehen. Auf LinkedIn reagieren die Leute gut auf Kundenbeispiele, auf Instagram wird derselbe Content gespiegelt und erreicht fünfmal weniger Menschen. Ich würde mit einem Audit der Plattformen beginnen und die Formate für Instagram neu aufsetzen. An meiner letzten Stelle haben wir so die Reichweite in zwei Monaten von 6.000 auf 18.000 gesteigert.“"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Wo sehen Sie sich in drei Jahren?",
+      "checks": "Ob Ihr Weg zu den Möglichkeiten der Rolle passt.",
+      "strong": "„In der Leitung von Social Media und Content mit einem Team von drei bis vier Personen. Bei Ihnen betreut derzeit eine Person alle Plattformen, und das Budget wächst. Mich reizt es, den Prozess aufzubauen: Strategie, Dienstleister und Reporting. Parallel lerne ich Webanalyse, um Social Media mit Umsatz zu verbinden.“"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "„Wie bewerten Sie das Ergebnis Ihrer Social-Media-Arbeit?“ Welche Antwort ist stärker?",
+      "options": [
+        "Nach der Zahl der Follower und Likes",
+        "Nach dem Geschäftsziel: Reichweite und Speicherungen für den Content, Klicks und Anfragen über UTM, Kosten je Lead; Follower sind zweitrangig",
+        "Nach der Rückmeldung der Führungskraft"
+      ],
+      "correct": 1,
+      "explain": "Follower und Likes lassen sich leicht aufblähen und garantieren keine Verkäufe. Funnel-Kennzahlen zeigen den Beitrag zum Geschäft."
+    },
+    {
+      "question": "Unter einem Beitrag stehen an einem Abend 80 negative Kommentare. Was tun Sie?",
+      "options": [
+        "Alle negativen Kommentare löschen und die Verfasser sperren",
+        "Nicht antworten, bis sich alle beruhigt haben",
+        "Binnen 20 Minuten die Fakten mit dem Support prüfen, öffentlich antworten, Lösung und persönlichen Kontakt anbieten, nur Beleidigungen und Spam löschen"
+      ],
+      "correct": 2,
+      "explain": "Eine öffentliche, ruhige Antwort mit Lösung schützt den Ruf. Kritik zu löschen verstärkt das Misstrauen und löst meist eine neue Welle aus."
+    },
+    {
+      "question": "„Wie wählen Sie Influencer für eine Kooperation aus?“",
+      "options": [
+        "Ich nehme die mit den meisten Followern",
+        "Ich prüfe die Reichweite des letzten Monats, echte Accounts und Kommentare, vereinbare Kennzahlen, vergebe Code und UTM und sorge für die Werbekennzeichnung",
+        "Ich nehme, wen Bekannte empfehlen"
+      ],
+      "correct": 1,
+      "explain": "Follower zeigen nicht die echte Reichweite. Werbung muss gekennzeichnet sein, Fehler können auch die Marke teuer zu stehen kommen."
+    },
+    {
+      "question": "„Wie nutzen Sie KI in Ihrer Arbeit?“",
+      "options": [
+        "Die KI schreibt die Posts, ich veröffentliche sie unverändert",
+        "Gar nicht, das senkt die Qualität",
+        "Für Ideen und Entwürfe; den finalen Text überarbeite ich, prüfe Fakten und Zahlen, ergänze Kundendaten und gebe Generiertes nie als echte Bewertungen oder Menschen aus"
+      ],
+      "correct": 2,
+      "explain": "KI beschleunigt die Arbeit, für das Ergebnis haften aber Sie. Sachfehler und gefälschte Bewertungen zerstören Vertrauen und verstoßen gegen Plattformregeln."
+    },
+    {
+      "question": "„Warum möchten Sie unsere Marke betreuen?“",
+      "options": [
+        "Mir gefällt Ihre Marke",
+        "Ich habe Ihre Profile angesehen: Auf LinkedIn kommen die Kundenbeispiele gut an, auf Instagram ist die Reichweite fünfmal niedriger. Ich beginne mit einem Audit und neuen Formaten; so habe ich zuletzt die Reichweite von 6.000 auf 18.000 gebracht",
+        "Ich möchte in einem großen Unternehmen arbeiten"
+      ],
+      "correct": 1,
+      "explain": "Sie zeigen, dass Sie die Marke untersucht und ein Wachstumsfeld gefunden haben, und belegen es mit Erfahrung. „Mir gefällt die Marke“ unterscheidet Sie nicht von anderen."
+    }
+  ]
+}

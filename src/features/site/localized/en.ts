@@ -64,6 +64,14 @@ export const EN_CONTENT: SiteContent = {
         text: 'Interview practice is on paid plans. Max adds debriefs and help negotiating the offer.',
       },
     ],
+    tools: {
+      kicker: 'Tools',
+      heading: 'Try it without signing up',
+      interviews: {
+        title: 'Interview questions',
+        text: 'By profession, with a breakdown of a strong answer.',
+      },
+    },
     tariffsHeading: 'How much of the work to hand over',
     tariffsLink: 'Compare plans',
     faqHeading: 'Common questions',

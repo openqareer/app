@@ -1,0 +1,201 @@
+{
+  "slug": "business-development-representative",
+  "label": "SDR / BDR (Pré-vendas)",
+  "questions": [
+    {
+      "id": "cold-outreach",
+      "kind": "professional",
+      "question": "Como você estrutura o outbound: canais, cadência e textos?",
+      "checks": "Se você tem uma cadência de contatos ou só manda e-mails e liga conforme o humor.",
+      "strong": "“Pego um segmento de 150 a 200 empresas e monto uma cadência de duas semanas: e-mail, toque no LinkedIn, ligação, segundo e-mail com um case e uma mensagem final curta. Os textos têm três ou quatro frases: o motivo do contato, o que o cliente ganha e uma pergunta. Testo duas versões do primeiro e-mail em paralelo e, depois de uns cem envios, fico com a que tem mais respostas.”",
+      "weak": "“Disparo o mesmo template para todo mundo e espero responderem.”",
+      "topic": "prospecção outbound"
+    },
+    {
+      "id": "cold-call",
+      "kind": "professional",
+      "question": "Como você passa pelo gatekeeper e conduz a primeira cold call?",
+      "checks": "Se você consegue chegar à pessoa certa e prender a atenção nos primeiros 30 segundos.",
+      "strong": "“Não tento vender para quem atende: peço para falar sobre um assunto específico que interessa à liderança da área ou descubro quem responde por ela. Em meio minuto, digo à pessoa o motivo da ligação e o benefício em números, e então pergunto sobre a situação atual. O objetivo é agendar 20 minutos, não fechar a venda. Num bom dia, faço de 40 a 50 conexões e marco 1 ou 2 reuniões.”",
+      "weak": "“Leio o script inteiro e já falo de todas as funcionalidades do produto.”",
+      "topic": "cold call"
+    },
+    {
+      "id": "icp",
+      "kind": "professional",
+      "question": "Como você decide quais empresas e pessoas abordar primeiro?",
+      "checks": "Se você investe tempo em quem pode comprar, e não em qualquer um.",
+      "strong": "“Pego os três a cinco melhores clientes atuais e vejo o que têm em comum: setor, porte, gatilho de compra, cargo de quem decidiu. Com isso, monto o perfil de cliente ideal e uma lista de 200 empresas. Depois de um mês, vejo qual segmento gerou mais respostas e reuniões e redistribuo meu tempo.”",
+      "topic": "ICP e segmentação"
+    },
+    {
+      "id": "qualification",
+      "kind": "professional",
+      "question": "Com base em quais critérios você decide passar um lead para o vendedor?",
+      "checks": "Se você entende a diferença entre interesse e uma oportunidade real.",
+      "strong": "“Uso um critério simples, na linha do BANT: a pessoa tem orçamento ou um caminho para consegui-lo, quem decide, qual dor precisa resolver e em que prazo. Com três dos quatro pontos confirmados, eu passo. Os demais voltam para a nutrição e retomo em dois ou três meses. Passo com um resumo curto: o que o cliente disse, quem citou e que número mencionou.”",
+      "weak": "“Passo qualquer um que respondeu o e-mail, o vendedor que se vire.”",
+      "topic": "qualificação de leads"
+    },
+    {
+      "id": "objections",
+      "kind": "professional",
+      "question": "O cliente responde “não precisamos disso” ou “me mande uma apresentação”. O que você faz?",
+      "checks": "Se você sabe contornar a objeção em vez de encerrar a conversa.",
+      "strong": "“Diante de um não, faço uma pergunta: como resolvem isso hoje e o que está funcionando? Se realmente não precisam, registro o motivo e combino de voltar em um trimestre. Se pedem a apresentação, respondo: mando, sim, mas me dá cinco minutos sobre o seu cenário para eu enviar só o que interessa. Cerca de um terço dessas conversas vira reunião.”",
+      "topic": "contorno de objeções"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Que indicadores você acompanha e que meta de reuniões considera realista?",
+      "checks": "Se você gere o funil por números e entende onde o resultado se perde.",
+      "strong": "“Acompanho por semana: contatos, respostas, reuniões agendadas, reuniões realizadas e leads aceitos pelo vendedor. Por exemplo, de 300 contatos saem 25 respostas, 10 reuniões e 6 leads aceitos. Muita reunião e pouco aceite indica problema de qualificação; pouca resposta, problema de texto ou de lista. Para mim, o principal não é o número de reuniões, e sim os leads aceitos e as vendas que saem deles.”",
+      "weak": "“Ligo o máximo que consigo e bato a meta.”",
+      "topic": "métricas e funil"
+    },
+    {
+      "id": "missed-plan",
+      "kind": "experience",
+      "question": "Conte sobre um período em que você não bateu a meta de reuniões. O que fez?",
+      "checks": "Como você reage a um resultado ruim e se busca a causa nos dados.",
+      "strong": "“Fiquei dois meses seguidos em 60% da meta. Analisei meu funil: as respostas eram suficientes, mas as reuniões caíam. Percebi que eu agendava sem confirmar a pauta. Passei a mandar a pauta e um lembrete na véspera, e os no-shows caíram pela metade. No terceiro mês, bati a meta.”"
+    },
+    {
+      "id": "tools",
+      "kind": "professional",
+      "question": "Com quais ferramentas de prospecção e gestão de contatos você trabalha?",
+      "checks": "Se você usa um stack atual, e não só telefone e planilha.",
+      "strong": "“Para achar empresas e contatos, LinkedIn Sales Navigator e bases como Apollo e Econodata; para cadências, Outreach ou Lemlist; para registro, RD Station CRM ou HubSpot. Lanço cada contato e cada toque no CRM no mesmo dia, para o vendedor ver o histórico antes da reunião. Valido os e-mails antes do disparo para não cair em spam.”",
+      "topic": "CRM e ferramentas de prospecção"
+    },
+    {
+      "id": "decision-maker",
+      "kind": "professional",
+      "question": "Como você chega ao decisor quando seu contato é um analista?",
+      "checks": "Se você sabe mapear o caminho dentro da empresa em vez de parar no primeiro contato.",
+      "strong": "“Pergunto ao analista quem mais participa da decisão e como funciona a compra por lá. Em paralelo, encontro o gestor da área no LinkedIn e mando uma mensagem curta citando o problema que discuti com a equipe dele. Se o analista se interessou, peço que me apresente numa reunião; é mais fácil do que escrever do zero para a diretoria.”",
+      "topic": "acesso ao decisor"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Que remuneração você espera e o que acha do modelo fixo mais variável?",
+      "checks": "Se a expectativa é realista e se você topa ser remunerado por resultado.",
+      "strong": "“Para mim, o importante é um fixo claro e um variável por leads aceitos e vendas. A faixa que indico se apoia nas faixas publicadas para o meu nível e nos meus números: quantas reuniões gero por mês de forma consistente. Peço para ver como o variável foi calculado no último trimestre para o time.”",
+      "weak": "“O que vocês pagarem está bom” ou “Quero ganhar o máximo possível, o resto não importa”."
+    },
+    {
+      "id": "why-bdr",
+      "kind": "motivation",
+      "question": "Por que você escolheu a pré-venda, e não cuidar de clientes já conquistados?",
+      "checks": "Se você entende as particularidades da função e aguenta a rejeição.",
+      "strong": "“Gosto de começar uma conversa do zero e ver um contato frio virar reunião. Encaro o não como dado: é com ele que melhoro o texto e a lista. Essa função é o jeito mais rápido de aprender o mercado e o produto, e meu plano é crescer para vendedor.”",
+      "weak": "“É o jeito mais fácil de entrar em vendas.”"
+    },
+    {
+      "id": "personalization",
+      "kind": "professional",
+      "question": "Como você se prepara para o primeiro contato com uma empresa para a mensagem não parecer um template?",
+      "checks": "Se você sabe achar um motivo para escrever, em vez de só inserir o nome no modelo.",
+      "strong": "“Gasto de cinco a sete minutos por empresa: notícias recentes, vagas abertas, troca de liderança, entrada em um novo mercado. Escolho um gancho e ligo a uma dor do cliente; vagas abertas para vendedores, por exemplo, são um bom motivo para falar de treinamento. Para as 20 contas mais valiosas, vou mais fundo: leio entrevistas dos executivos e relatórios.”",
+      "topic": "pesquisa de contas e personalização"
+    },
+    {
+      "id": "handoff",
+      "kind": "professional",
+      "question": "Como você passa o lead para o vendedor e o que faz se ele não der andamento?",
+      "checks": "Se você sabe trabalhar na interface com vendas em vez de largar o lead depois da reunião.",
+      "strong": "“Registro no CRM com um resumo: papel do contato, dor, orçamento e prazo, resultado da ligação e próximo passo combinado. Temos um SLA acordado de um dia útil. Se o lead é recusado, peço o motivo e anoto; a cada trimestre ajustamos segmento e qualificação com base nisso. Na primeira reunião, participo junto com o vendedor para o cliente não perder o contexto.”",
+      "topic": "passagem de leads para vendas"
+    },
+    {
+      "id": "email",
+      "kind": "professional",
+      "question": "Como você escreve um e-mail comercial para quem não te conhece e como verifica se funciona?",
+      "checks": "Se você sabe escrever de forma curta e objetiva e melhorar o texto com dados.",
+      "strong": "“Assunto curto e específico, três ou quatro frases no corpo e uma pergunta fácil de responder. Não anexo arquivos no primeiro e-mail. Acompanho taxa de abertura e respostas e mudo um elemento por vez: assunto, primeira frase ou chamada para ação. Depois de 100 envios, comparo as versões.”",
+      "topic": "e-mails e cadências"
+    },
+    {
+      "id": "best-meeting",
+      "kind": "experience",
+      "question": "Conte sobre a reunião mais difícil que você conseguiu marcar partindo do zero",
+      "checks": "Como você age quando as técnicas padrão não funcionam.",
+      "strong": "“Precisávamos falar com quem dirigia a logística de uma grande rede, impossível de achar por telefone. Depois de dois meses e sete toques, consegui chegar por meio de um colega de uma área próxima, para quem escrevi sobre um problema em comum. A reunião aconteceu, o vendedor propôs um piloto e a venda fechou seis meses depois.”"
+    },
+    {
+      "id": "new-market",
+      "kind": "experience",
+      "question": "Você já precisou entrar em um segmento ou setor do qual não sabia nada?",
+      "checks": "A rapidez com que você aprende e entra em um assunto novo.",
+      "strong": "“A empresa decidiu entrar em construção civil, e até então eu só tinha trabalhado com varejo. Em uma semana, li material do setor, fiz cinco conversas com clientes atuais e perguntei como tomavam decisões. Em um mês, eu tinha uma lista de 120 empresas e três roteiros de e-mail, dos quais um funcionou.”"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Por que você quer fazer pré-venda justamente aqui?",
+      "checks": "Se você pesquisou o produto e os clientes da empresa.",
+      "strong": "“Vocês vendem um serviço com valor claro para a diretoria financeira, um público com quem já conversei. Vi os cases de vocês e notei que os clientes são empresas de 200 a 500 pessoas. É exatamente com esse porte que trabalhei, e tenho como contribuir desde a primeira semana.”"
+    },
+    {
+      "id": "rejection",
+      "kind": "experience",
+      "question": "Como você lida com uma sequência de nãos e mantém o ritmo?",
+      "checks": "Resiliência e capacidade de atuar em uma função repetitiva e emocionalmente exigente.",
+      "strong": "“Nesse trabalho, a maioria das respostas é não, então olho a semana, não a ligação isolada. Acompanho o número de contatos, não só os resultados, e assim vejo que o processo está rodando. Se a semana é ruim, sento com meu mentor para analisar gravações de ligações. Isso recupera a confiança mais rápido do que só descansar.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Qual é o objetivo da primeira cold call?",
+      "options": [
+        "Apresentar o produto e sair com um pedido",
+        "Combinar uma reunião curta ou o próximo passo",
+        "Descobrir o nome de quem dirige a área e desligar"
+      ],
+      "correct": 1,
+      "explain": "Quase ninguém compra numa única ligação fria. A meta é conseguir um próximo passo em que já dê para entender a situação do cliente."
+    },
+    {
+      "question": "Você marca muitas reuniões, mas o vendedor quase não aceita os leads. Qual é a causa mais provável?",
+      "options": [
+        "A qualificação: você passa quem não tem orçamento, decisor ou prazo",
+        "O vendedor: é preguiça dele",
+        "O texto do primeiro e-mail"
+      ],
+      "correct": 0,
+      "explain": "Se há reuniões e poucos leads aceitos, o problema está depois da resposta do cliente: orçamento, decisão e prazo estão sendo checados de forma superficial."
+    },
+    {
+      "question": "O cliente diz “me mande uma apresentação”. O que é melhor fazer?",
+      "options": [
+        "Enviar na hora e esperar a resposta",
+        "Recusar até que ele aceite uma reunião",
+        "Fazer uma ou duas perguntas sobre a necessidade, para enviar o material certo, e propor uma conversa curta"
+      ],
+      "correct": 2,
+      "explain": "Apresentação sem conversa costuma ficar sem leitura. As perguntas mostram se há interesse e dão motivo para retomar."
+    },
+    {
+      "question": "Qual é a melhor forma de avaliar duas versões do primeiro e-mail?",
+      "options": [
+        "Escolher a que os colegas gostaram mais",
+        "Enviar as duas para amostras iguais e comparar o número de respostas",
+        "Enviar uma variação diferente por dia e avaliar a impressão geral"
+      ],
+      "correct": 1,
+      "explain": "É preciso comparar em grupos equivalentes, com envios suficientes, e mudar um elemento por vez; senão não dá para saber o que funcionou."
+    },
+    {
+      "question": "Para a pergunta “Por que você quer essa função?”, a resposta mais forte é",
+      "options": [
+        "É um caminho rápido para ganhar muito dinheiro",
+        "Gosto de começar conversas do zero e aprender com os nãos; quero crescer para vendedor",
+        "Outras funções ainda não são para mim"
+      ],
+      "correct": 1,
+      "explain": "A empresa procura alguém que aguente o volume de recusas e aprenda com elas. Uma resposta ligada a processo e crescimento mostra exatamente isso."
+    }
+  ]
+}

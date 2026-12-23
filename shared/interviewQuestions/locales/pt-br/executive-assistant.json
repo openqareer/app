@@ -1,0 +1,204 @@
+{
+  "slug": "executive-assistant",
+  "label": "Assistente Executivo",
+  "questions": [
+    {
+      "id": "calendar",
+      "kind": "professional",
+      "question": "Como você gerencia a agenda de um executivo quando há mais reuniões do que tempo?",
+      "checks": "Se você sabe proteger o tempo do executivo e priorizar pelo que importa, não pela ordem de chegada.",
+      "strong": "“Primeiro combino as regras com o executivo: quais reuniões são intocáveis, quanto tempo por semana ele precisa para trabalho concentrado, quais dias ficam sem reuniões externas. A partir delas, decido por conta própria e levo os casos duvidosos numa conversa rápida por dia. Deixo 15 minutos entre reuniões, e a agenda para de atrasar. No fim da semana, mostro a ele para onde foi o tempo.”",
+      "weak": "“Anoto tudo o que pedem e aviso quando há conflito.”",
+      "topic": "gestão de agenda"
+    },
+    {
+      "id": "prioritization",
+      "kind": "professional",
+      "question": "Chegam ao mesmo tempo três demandas urgentes de diretores diferentes. O que você faz?",
+      "checks": "Como você define prioridades e conversa com várias lideranças.",
+      "strong": "“Comparo prazos e consequências: o que quebra se não for feito hoje. Se a prioridade não for óbvia, peço que os diretores alinhem entre si e pergunto ao meu executivo o que vem primeiro. Aos demais, escrevo quando vai ficar pronto e por quê. Assim não há conflito e todos sabem os prazos. Se isso se repetir, proponho ao executivo formalizar uma regra de prioridades.”",
+      "weak": "“Tento dar conta de tudo e fico até tarde.”",
+      "topic": "priorização e multitarefa"
+    },
+    {
+      "id": "confidentiality",
+      "kind": "professional",
+      "question": "Com que informações confidenciais você já trabalhou e como as protegeu?",
+      "checks": "Se dá para confiar a você os assuntos sigilosos do executivo e da empresa.",
+      "strong": "“Passavam por mim informações sobre aquisições, organograma e salários da diretoria. Guardo documentos restritos em pastas com controle de acesso e não os envio por aplicativos de mensagem pessoais. Se alguém pede algo a que não tem direito, não recuso de forma ríspida: oriento a falar com o executivo. O que vejo no trabalho não comento nem com colegas próximos.”",
+      "weak": "“Não conto nada para ninguém, é óbvio.”",
+      "topic": "confidencialidade"
+    },
+    {
+      "id": "travel",
+      "kind": "professional",
+      "question": "Como você organiza uma viagem do executivo e o que faz se o voo é cancelado no dia?",
+      "checks": "Se você pensa um passo à frente e age bem no imprevisto.",
+      "strong": "“Planejo a viagem inteira: passagens, hotel perto dos compromissos, transfer, vistos, seguro, roteiro hora a hora e planos alternativos. Prefiro itinerários com folga nas conexões. Se o voo é cancelado, em uma hora apresento duas ou três opções: outro voo, outro aeroporto, rota alternativa ou reunião remota. Aviso o anfitrião imediatamente e reorganizo o resto da programação.”",
+      "weak": "“Compro as passagens quando pedem e espero o executivo dizer o que mudar.”",
+      "topic": "viagens e vistos"
+    },
+    {
+      "id": "communication",
+      "kind": "professional",
+      "question": "Como você cuida da correspondência em nome do executivo, inclusive em inglês?",
+      "checks": "Se você escreve de modo que o e-mail soe como o executivo e não crie riscos.",
+      "strong": "“Para mensagens recorrentes, combinamos um conjunto de modelos e o tom. Em situações novas, escrevo um rascunho e mostro até acertar de fato o estilo dele. Em inglês, cuido da correspondência com parceiros e preparo o executivo para reuniões com visitantes estrangeiros. Não envio nada sobre tema delicado sem aprovação, mesmo que me peçam com urgência.”",
+      "topic": "comunicação empresarial e inglês"
+    },
+    {
+      "id": "meetings",
+      "kind": "professional",
+      "question": "Como você prepara o executivo para uma reunião importante e o que faz depois?",
+      "checks": "Se você ajuda o executivo a ser eficaz, e não só cuida da logística.",
+      "strong": "“Dois dias antes, monto um briefing: quem vai, objetivo, histórico da relação, pontos em aberto e números. Na reunião, faço a ata quando necessário. No mesmo dia, envio um resumo: decisões, responsáveis e prazos. Depois cobro quem tem entrega e acompanho até o resultado.”",
+      "topic": "preparação de reuniões e atas"
+    },
+    {
+      "id": "tools",
+      "kind": "professional",
+      "question": "Que ferramentas você usa para agenda, tarefas e documentos?",
+      "checks": "Seu domínio das ferramentas atuais de escritório.",
+      "strong": "“Domino Outlook e Google Workspace, Excel com fórmulas e tabelas dinâmicas e PowerPoint para apresentações. Acompanho as tarefas do executivo no Notion ou no Trello, para ele ver o status sem perguntar. Para vídeo, Zoom e Teams; para notas e documentos, Drive e Confluence. O sistema de vocês eu aprendo em uma semana: já configurei ferramentas parecidas.”",
+      "topic": "pacote Office e ferramentas digitais"
+    },
+    {
+      "id": "tasks-control",
+      "kind": "professional",
+      "question": "Como você acompanha a execução das demandas do executivo por outras pessoas?",
+      "checks": "Se você consegue resultado sem autoridade formal.",
+      "strong": "“Registro cada demanda com responsável, prazo e resultado esperado numa lista única. Um dia antes, lembro o responsável; no prazo, confiro. Se não foi feito, pergunto o que está travando e ajudo em vez de reclamar. Uma vez por semana, o executivo recebe um resumo curto: o que foi feito, o que atrasou e por quê.”",
+      "weak": "“Se não fazem, falo para o diretor.”",
+      "topic": "follow-up de demandas"
+    },
+    {
+      "id": "new-boss",
+      "kind": "experience",
+      "question": "Conte como você começou a trabalhar com um novo executivo",
+      "checks": "Se você se adapta rápido ao estilo e às expectativas da pessoa.",
+      "strong": "“Na primeira semana, observo e pergunto: como prefere receber informações, o que posso resolver sem ele, quais e-mails precisa ver. Escrevo um documento curto com as regras e valido com ele. Depois de um mês, fizemos uma conversa: o que funciona, o que mudar. No terceiro mês, ele já não conferia minhas decisões sobre agenda e e-mail.”"
+    },
+    {
+      "id": "hard-situation",
+      "kind": "experience",
+      "question": "Conte sobre a situação mais difícil que você viveu no trabalho e como a resolveu",
+      "checks": "Como você age sob pressão e assume responsabilidade.",
+      "strong": "“Na véspera de uma negociação importante, descobrimos que o intérprete estava doente e o material não estava pronto. Em três horas, achei outro intérprete por indicação, preparei um briefing bilíngue com os números e remarquei os demais compromissos do executivo. A negociação aconteceu e, depois, montei uma lista de fornecedores reserva para não repetir o problema.”"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Que remuneração você espera?",
+      "checks": "Se você conhece o mercado e cabe no orçamento da vaga.",
+      "strong": "O valor depende do nível do executivo, da empresa e do escopo. Dê uma faixa apoiada nas faixas publicadas para o seu nível e na sua responsabilidade: quantos executivos você atendeu, o grau de autonomia, se fala inglês, o que assume além da agenda.",
+      "weak": "“O que vocês pagarem” ou “Quero o máximo possível”."
+    },
+    {
+      "id": "why-ea",
+      "kind": "motivation",
+      "question": "Por que você escolheu o assessoramento executivo?",
+      "checks": "Se você entende a essência da função e quer crescer nela.",
+      "strong": "“Gosto de ser o braço direito de quem lidera e de ver como as decisões são tomadas no alto nível. Meus pontos fortes são organização, atenção a detalhes e capacidade de tocar muitos assuntos ao mesmo tempo. Quero chegar a chefe de gabinete ou gerência de office, e sei que para isso preciso conhecer o negócio a fundo.”",
+      "weak": "“Quero um trabalho tranquilo de escritório perto da chefia.”"
+    },
+    {
+      "id": "boundaries",
+      "kind": "professional",
+      "question": "Como você filtra os pedidos ao executivo sem passar a impressão de porta fechada?",
+      "checks": "Se você sabe ser filtro e, ao mesmo tempo, uma porta de entrada cordial.",
+      "strong": "“Não respondo com um não seco. Entendo o assunto e resolvo por conta própria ou com outra pessoa, se estiver na minha alçada. Se precisa do executivo, proponho o horário mais próximo e peço um resumo curto do tema. Reservo janelas para parceiros-chave e para colegas com assuntos urgentes. Assim, em um ano, o executivo ganhou cerca de seis horas por semana.”",
+      "topic": "triagem de demandas e representação"
+    },
+    {
+      "id": "events",
+      "kind": "professional",
+      "question": "Como você organiza um evento para a liderança: reunião de conselho, offsite, confraternização?",
+      "checks": "Se você sabe tocar um projeto com orçamento, fornecedores e prazos.",
+      "strong": "“Começo pelo objetivo e orçamento e monto o plano: local, programação hora a hora, alimentação, equipamentos, transporte e lista de participantes. Uma semana antes, faço uma chamada de alinhamento com os fornecedores; na véspera, visito o local. Tenho plano B para falha de equipamento, atraso de palestrante e clima. O último offsite, com 40 pessoas, saiu dentro do orçamento e sem imprevistos.”",
+      "topic": "organização de eventos"
+    },
+    {
+      "id": "documents",
+      "kind": "professional",
+      "question": "Como você organiza os documentos do executivo: assinaturas, arquivo, aprovações?",
+      "checks": "Organização documental e conhecimento de rotinas administrativas.",
+      "strong": "“Mantenho contratos e comunicados num controle único, com datas e status. Só levo para assinatura o que já passou por jurídico e financeiro, com um resumo do conteúdo. Para documentos eletrônicos, uso plataformas como DocuSign ou Clicksign; os físicos ficam arquivados com índice. Em um ano, não perdi nenhum documento.”",
+      "topic": "gestão de documentos"
+    },
+    {
+      "id": "expenses",
+      "kind": "professional",
+      "question": "Como você lida com o orçamento do escritório do executivo, notas e reembolsos?",
+      "checks": "Cuidado com assuntos financeiros e entendimento dos processos da empresa.",
+      "strong": "“Mantenho uma planilha de despesas por categoria: viagens, representação, fornecedores. Alinho os pagamentos com o financeiro antes e fecho a prestação de contas em até cinco dias após a viagem, para os comprovantes não acumularem. Uma vez por trimestre, mostro ao executivo onde foi o orçamento e proponho onde economizar sem perder qualidade.”",
+      "topic": "orçamento e despesas"
+    },
+    {
+      "id": "hours",
+      "kind": "money",
+      "question": "A função exige horários flexíveis, às vezes fora do expediente. Como você vê isso?",
+      "checks": "Honestidade sobre a carga e capacidade de preservar limites.",
+      "strong": "“Sei que o executivo pode ter urgências à noite ou no fim de semana, e estou disponível para isso. Só quero combinar antes como é compensado, com banco de horas ou pagamento, e com que frequência acontece. Pela minha experiência, são algumas vezes por mês, e eu organizo meu tempo com antecedência para estar disponível nos dias necessários.”",
+      "weak": "“Trabalho a qualquer hora, o quanto for” ou “Só das nove às seis”."
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Por que você quer trabalhar justamente com o nosso executivo?",
+      "checks": "Se você pesquisou a liderança e a empresa e sabe como pode ajudar.",
+      "strong": "“Li entrevistas de quem preside a empresa e vi que viaja muito e toca várias frentes. Tenho experiência assessorando agendas intensas, inclusive com viagens para a Europa e a Ásia. Me identifico com um ritmo de decisões rápidas e tenho segurança de que posso assumir parte da carga operacional já no primeiro mês.”"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "O executivo pede uma reunião urgente com um parceiro, mas o horário tem outro compromisso importante. O que faz um bom assistente?",
+      "options": [
+        "Cancela o compromisso anterior sem perguntar",
+        "Apresenta opções e consequências ao executivo: mover uma das reuniões ou achar outro horário",
+        "Diz não ao parceiro"
+      ],
+      "correct": 1,
+      "explain": "A decisão sobre prioridade é do executivo, e o assistente chega a ele com opções prontas e o efeito de cada uma."
+    },
+    {
+      "question": "Um colega pede o e-mail com o resumo de uma reunião fechada do executivo. Como proceder?",
+      "options": [
+        "Enviar na hora, afinal é um colega",
+        "Confirmar com o executivo se pode compartilhar e passar só o que for autorizado",
+        "Fingir que o e-mail não existe"
+      ],
+      "correct": 1,
+      "explain": "Quem define o acesso a informações confidenciais é o executivo. O assistente não amplia o círculo sem autorização."
+    },
+    {
+      "question": "O voo foi cancelado uma hora antes do embarque. Por onde começar?",
+      "options": [
+        "Avisar o anfitrião e preparar duas ou três alternativas para o executivo",
+        "Esperar a companhia aérea propor uma troca",
+        "Dizer ao executivo que a viagem caiu"
+      ],
+      "correct": 0,
+      "explain": "Um bom assistente leva ao executivo soluções, não só o problema, e já com as pessoas afetadas avisadas."
+    },
+    {
+      "question": "Qual é a melhor forma de mostrar seu valor na entrevista?",
+      "options": [
+        "Dizer que você é uma pessoa muito responsável",
+        "Descrever resultados: quantos executivos atendeu, o que assumiu, como reduziu os furos de agenda",
+        "Listar todos os programas que conhece"
+      ],
+      "correct": 1,
+      "explain": "Resultado e dimensão da responsabilidade mostram a contribuição real. Lista de qualidades e programas não prova nada."
+    },
+    {
+      "question": "Pedem que você trabalhe no fim de semana. O que demonstra uma postura madura?",
+      "options": [
+        "Aceitar calado para não criar problema",
+        "Recusar porque não está no contrato",
+        "Aceitar e combinar antes como será compensado e com que frequência acontece"
+      ],
+      "correct": 2,
+      "explain": "A empresa valoriza flexibilidade, e você precisa de combinados. A resposta madura une disponibilidade e regras claras."
+    }
+  ]
+}

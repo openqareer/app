@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { createTranslator, setTranslatorSource } from '../../../../shared/i18n/t';
 import type { SearchConditionsDraft } from '../../career-map/careerScreenTypes';
 import { searchRole, termsRows, versionDate } from './profileAsideModel';
 
@@ -63,5 +64,18 @@ describe('B645 23.11: роль поиска в s01', () => {
       'Head of Ops',
     );
     expect(searchRole({ value: [], origin: 'default' }, titlesRu)).toBeNull();
+  });
+});
+
+describe('B845: роль поиска вне русского интерфейса', () => {
+  afterEach(() => setTranslatorSource(null));
+
+  it('платформенная роль не подменяется русским названием', () => {
+    const translator = createTranslator('en');
+    setTranslatorSource(() => translator);
+    const roles = { value: ['Head of Delivery'], origin: 'ontology' };
+    expect(searchRole(roles, { 'Head of Delivery': 'Руководитель доставки' })).toBe(
+      'Head of Delivery',
+    );
   });
 });

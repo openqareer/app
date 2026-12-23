@@ -11,17 +11,20 @@ function text(tag, value, className) {
   return node;
 }
 
-const MORE_LABEL = 'Показать все профессии';
+/* B920: подписи приходят со страницы на её языке; сам скрипт слов не знает. */
+const fill = (template, values) =>
+  template.replace(/\[(\w+)\]/g, (mark, key) => (key in values ? values[key] : mark));
 
 /* B574: on phones the list shows five professions until «Показать все профессии». */
 function bindMore(root) {
   const button = root.querySelector('[data-iq-more]');
   const list = root.querySelector('#iq-list');
   if (!button || !list) return;
+  const more = button.textContent;
   button.addEventListener('click', () => {
     const open = list.classList.toggle('is-open');
     button.setAttribute('aria-expanded', String(open));
-    button.textContent = open ? 'Свернуть' : MORE_LABEL;
+    button.textContent = open ? button.dataset.iqLess : more;
   });
 }
 
@@ -30,12 +33,13 @@ function bindSearch(root) {
   const list = root.querySelector('#iq-list');
   const empty = root.querySelector('[data-iq-empty]');
   if (!input || !list) return;
+  const locale = root.documentElement.lang || 'ru';
   input.addEventListener('input', () => {
-    const query = input.value.trim().toLocaleLowerCase('ru-RU');
+    const query = input.value.trim().toLocaleLowerCase(locale);
     list.classList.toggle('is-searching', Boolean(query));
     let visible = 0;
     for (const item of list.querySelectorAll('li')) {
-      const match = !query || item.textContent.toLocaleLowerCase('ru-RU').includes(query);
+      const match = !query || item.textContent.toLocaleLowerCase(locale).includes(query);
       item.hidden = !match;
       if (match) visible += 1;
     }
@@ -56,21 +60,16 @@ function bindFilters(root) {
 }
 
 function renderResult(box, data, score) {
-  box.replaceChildren(text('b', `Верно ${score} из ${data.items.length}`));
+  const words = data.text;
+  box.replaceChildren(text('b', fill(words.score, { score, n: data.items.length })));
   box.append(
     text(
       'p',
-      data.locked > 0
-        ? `Ещё ${data.lockedLabel} с разбором — после бесплатной регистрации. Тренажёр с ИИ под конкретную вакансию — в Standard.`
-        : 'Тренажёр с ИИ разберёт ваши ответы под конкретную вакансию — в Standard.',
+      data.locked > 0 ? fill(words.locked, { questions: data.lockedLabel }) : words.unlocked,
       'ps-soft',
     ),
   );
-  const link = text(
-    'a',
-    data.locked > 0 ? 'Открыть остальные вопросы' : 'Перейти к тренажёру',
-    'ps-btn is-primary',
-  );
+  const link = text('a', data.locked > 0 ? words.openRest : words.toTrainer, 'ps-btn is-primary');
   link.href = data.signup;
   box.append(link);
 }
@@ -95,10 +94,10 @@ function bindQuiz(root) {
 
   function show() {
     const item = data.items[index];
-    step.textContent = `${index + 1} из ${data.items.length}`;
+    step.textContent = fill(data.text.step, { i: index + 1, n: data.items.length });
     bar.style.width = `${(index / data.items.length) * 100}%`;
     next.disabled = true;
-    next.textContent = index === data.items.length - 1 ? 'Итог' : 'Дальше';
+    next.textContent = index === data.items.length - 1 ? data.text.finish : data.text.next;
     box.replaceChildren(text('b', item.question));
     item.options.forEach((option, k) => {
       const button = document.createElement('button');
@@ -126,7 +125,10 @@ function bindQuiz(root) {
         for (const other of options) other.setAttribute('aria-pressed', String(other === option));
         option.classList.add(right ? 'is-right' : 'is-wrong');
         explain.replaceChildren(
-          text('b', right ? 'Верно. ' : `Сильнее вариант ${item.correct + 1}. `),
+          text(
+            'b',
+            `${right ? data.text.right : fill(data.text.stronger, { k: item.correct + 1 })} `,
+          ),
           document.createTextNode(item.explain),
         );
         explain.hidden = false;
@@ -141,7 +143,7 @@ function bindQuiz(root) {
       show();
       return;
     }
-    step.textContent = 'Итог';
+    step.textContent = data.text.finish;
     next.hidden = true;
     renderResult(box, data, scoreQuiz(data.items, answers));
   });

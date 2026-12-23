@@ -6,6 +6,9 @@ import {
 } from '../domain/generatedSkillQuiz';
 import { chainRoutes, MODEL_CHAINS } from './modelChains';
 import type { ProviderId } from './modelRegistry';
+import { SOURCE_LANGUAGE, type CabinetLanguage } from '../../shared/i18n/language';
+import { inLanguage } from '../../shared/i18n/modelLanguage';
+import { requestLanguage } from '../i18n/requestLanguage';
 import { requestChatJson } from './openRouterJson';
 import type { ProviderRoute } from './providerQueue';
 
@@ -17,9 +20,10 @@ export interface SkillQuizModel {
   generate(input: { skill: string; level: SkillQuizLevel }): Promise<GeneratedQuestion[]>;
 }
 
-const SYSTEM_PROMPT = `
+/** B845: вопросы, варианты и пояснения пишутся на языке кабинета. */
+const systemPrompt = (language: CabinetLanguage) => `
 Ты составляешь проверочный тест по профессиональному навыку для кандидата любой профессии.
-Составь ровно ${GENERATED_QUIZ_QUESTION_COUNT} вопросов на русском языке по навыку и уровню из запроса.
+Составь ровно ${GENERATED_QUIZ_QUESTION_COUNT} вопросов ${language === SOURCE_LANGUAGE ? 'на русском языке' : inLanguage(language)} по навыку и уровню из запроса.
 - Большинство вопросов ситуационные: «что произойдёт», «что выберете и почему», а не определения.
 - У каждого вопроса ровно 4 разных варианта ответа и только один верный.
 - Верный вариант однозначен и проверяем по общепринятой практике; не опирайся на мнения.
@@ -45,7 +49,7 @@ export class ChatSkillQuizModel implements SkillQuizModel {
     const answer = await requestChatJson(
       this.route,
       {
-        system: SYSTEM_PROMPT,
+        system: systemPrompt(requestLanguage()),
         user: JSON.stringify({ skill: input.skill, level: input.level }),
         maxTokens: ANSWER_TOKENS,
         timeoutMs: STAGE_TIMEOUT_MS,

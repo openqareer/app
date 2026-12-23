@@ -169,6 +169,7 @@ import {
   prepareTextNeedSync,
   TEXT_NEED_TABLE,
 } from './textNeedQueue';
+import { noteWriteBusy } from './syncStages';
 import {
   ensureTextCheckMarks,
   MARK_RULE_VERSION,
@@ -4256,6 +4257,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
    * если другой процесс успел закоммитить. IMMEDIATE ждёт по busy_timeout.
    */
   private inTransaction(operation: () => void): void {
+    const startedAt = performance.now();
     this.database.exec('BEGIN IMMEDIATE');
     try {
       operation();
@@ -4263,6 +4265,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     } catch (error) {
       this.database.exec('ROLLBACK');
       throw error;
+    } finally {
+      noteWriteBusy(Math.round(performance.now() - startedAt));
     }
   }
 }

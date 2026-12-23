@@ -1817,7 +1817,7 @@ msgstr "{count, plural, one {# neue Stelle} other {# neue Stellen}} für Ihre Ro
 
 #. js-lingui-explicit-id
 msgid "{source}, курс ЦБ на {date}"
-msgstr "{source}, Kurs der russischen Zentralbank vom {date}"
+msgstr "{source}, Wechselkurs vom {date}"
 
 #. js-lingui-explicit-id
 msgid "в год"
@@ -2864,8 +2864,16 @@ msgid "Профиль изменился после подготовки. Обн
 msgstr "Ihr Profil hat sich seit der Vorbereitung geändert. Aktualisieren Sie den Vorschlag, bevor Sie es erneut versuchen."
 
 #. js-lingui-explicit-id
+msgid "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}}"
+msgstr "{count, plural, one {# Änderung} other {# Änderungen}}"
+
+#. js-lingui-explicit-id
 msgid "Изменение не найдено."
 msgstr "Änderung nicht gefunden."
+
+#. js-lingui-explicit-id
+msgid "Рассказ об опыте"
+msgstr "Bericht über Ihre Erfahrung"
 
 #. js-lingui-explicit-id
 msgid "С тех пор это место изменилось. Вернуть прежнее значение нельзя."
@@ -3098,6 +3106,14 @@ msgstr "Ungültige Anfrage."
 #. js-lingui-explicit-id
 msgid "Отклик на эту вакансию уже отправляется."
 msgstr "Eine Bewerbung auf diese Stelle wird bereits gesendet."
+
+#. js-lingui-explicit-id
+msgid "Отклик не подтверждён"
+msgstr "Bewerbung nicht bestätigt"
+
+#. js-lingui-explicit-id
+msgid "Отклик отправлен"
+msgstr "Bewerbung gesendet"
 
 #. js-lingui-explicit-id
 msgid "Настройка не сохранилась."
@@ -4460,6 +4476,22 @@ msgid "Проверьте тренировку."
 msgstr "Prüfen Sie die Übung."
 
 #. js-lingui-explicit-id
+msgid "OpenQareer: вопросы на собеседовании с разбором ответов"
+msgstr "OpenQareer: Fragen im Vorstellungsgespräch mit erklärten Antworten"
+
+#. js-lingui-explicit-id
+msgid "Вопросы на собеседовании"
+msgstr "Fragen im Vorstellungsgespräch"
+
+#. js-lingui-explicit-id
+msgid "Вопросы на собеседовании по профессиям"
+msgstr "Fragen im Vorstellungsgespräch nach Beruf"
+
+#. js-lingui-explicit-id
+msgid "Главная"
+msgstr "Startseite"
+
+#. js-lingui-explicit-id
 msgid "Неверные данные завершения записи."
 msgstr "Die Aufnahme ließ sich nicht abschließen: Einige Daten sind ungültig."
 
@@ -4698,6 +4730,18 @@ msgstr "Zu viele Foto-Uploads. Versuchen Sie es in einer Stunde erneut."
 #. js-lingui-explicit-id
 msgid "Укажите сумму в рублях целым числом."
 msgstr "Geben Sie den Betrag in Rubel als ganze Zahl ein."
+
+#. js-lingui-explicit-id
+msgid "Правки не найдены."
+msgstr "Änderungen nicht gefunden."
+
+#. js-lingui-explicit-id
+msgid "Проверьте текст правок."
+msgstr "Prüfen Sie den Text der Änderungen."
+
+#. js-lingui-explicit-id
+msgid "Эти правки уже изменились. Обновите беседу."
+msgstr "Diese Änderungen sind nicht mehr aktuell. Aktualisieren Sie das Gespräch."
 
 #. js-lingui-explicit-id
 msgid "Слишком много запросов. Повторите действие позже."
@@ -5108,6 +5152,18 @@ msgid "Это может сделать только сам кандидат."
 msgstr "Das kann nur die Bewerberin oder der Bewerber selbst tun."
 
 #. js-lingui-explicit-id
+msgid "Вакансии в городах: {cities}. С сайтов работодателей и открытых площадок, у каждой источник, дата и ссылка на отклик."
+msgstr "Stellen an diesen Orten: {cities}. Von Arbeitgeber-Websites und öffentlichen Jobportalen, jede mit Quelle, Datum und Bewerbungslink."
+
+#. js-lingui-explicit-id
+msgid "С релокацией"
+msgstr "Mit Umzugshilfe"
+
+#. js-lingui-explicit-id
+msgid "У каждой вакансии работодатель, источник и дата публикации. Отклик подаётся на сайте работодателя."
+msgstr "Jede Stelle nennt Arbeitgeber, Quelle und Veröffentlichungsdatum. Die Bewerbung erfolgt auf der Website des Arbeitgebers."
+
+#. js-lingui-explicit-id
 msgid "Расчёт пока недоступен."
 msgstr "Die Übereinstimmung ist noch nicht verfügbar."
 
@@ -5204,6 +5260,10 @@ msgid "Частный работодатель"
 msgstr "Privater Arbeitgeber"
 
 #. js-lingui-explicit-id
+msgid "{count, plural, one {{shown} вакансия в городах из списка: с открытых площадок и сайтов работодателей.} few {{shown} вакансии в городах из списка: с открытых площадок и сайтов работодателей.} many {{shown} вакансий в городах из списка: с открытых площадок и сайтов работодателей.} other {{shown} вакансии в городах из списка: с открытых площадок и сайтов работодателей.}}"
+msgstr "{count, plural, one {{shown} Stelle in den aufgeführten Städten: von öffentlichen Jobportalen und Arbeitgeber-Websites.} other {{shown} Stellen in den aufgeführten Städten: von öffentlichen Jobportalen und Arbeitgeber-Websites.}}"
+
+#. js-lingui-explicit-id
 msgid "{count, plural, one {{shown} вакансия с открытых площадок и сайтов работодателей.} few {{shown} вакансии с открытых площадок и сайтов работодателей.} many {{shown} вакансий с открытых площадок и сайтов работодателей.} other {{shown} вакансии с открытых площадок и сайтов работодателей.}}"
 msgstr "{count, plural, one {{shown} Stelle von öffentlichen Jobportalen und Arbeitgeber-Websites.} other {{shown} Stellen von öffentlichen Jobportalen und Arbeitgeber-Websites.}}"
 
@@ -5228,6 +5288,10 @@ msgid "Какие вопросы зададут на собеседовании?
 msgstr "Welche Fragen kommen im Vorstellungsgespräch?"
 
 #. js-lingui-explicit-id
+msgid "Медиана вилок — {median} {period}, по {sample} вакансиям."
+msgstr "Der Median der Gehaltsspannen liegt bei {median} {period}, berechnet aus {sample} Stellen."
+
+#. js-lingui-explicit-id
 msgid "Медиана вилок — {median} ₽ в месяц, по {sample} вакансиям."
 msgstr "Median der Spannen: {median} ₽ pro Monat, aus {sample} Stellen."
 
@@ -5240,8 +5304,8 @@ msgid "О вакансиях этого раздела"
 msgstr "Über die Stellen in diesem Bereich"
 
 #. js-lingui-explicit-id
-msgid "Отклик подаётся на сайте работодателя по ссылке из вакансии. В OpenQareer вы один раз задаёте правила — какие вакансии, от какой зарплаты, сколько откликов в день, — и на тарифе Pro сервис откликается сам, показывая каждый отправленный отклик."
-msgstr "Sie bewerben sich auf der Website des Arbeitgebers über den Link in der Stelle. In OpenQareer legen Sie einmal Regeln fest — welche Stellen, ab welchem Gehalt, wie viele Bewerbungen am Tag — und im Tarif Pro bewirbt sich der Dienst selbst und zeigt jede gesendete Bewerbung."
+msgid "Отклик подаётся на сайте работодателя по ссылке из вакансии. В OpenQareer ИИ собирает резюме, письмо и ответы на анкету под вакансию, а приложение для Mac и Windows отправляет отклик в одно нажатие."
+msgstr "Sie bewerben sich auf der Website des Arbeitgebers über den Link in der Stelle. In OpenQareer erstellt die KI Lebenslauf, Anschreiben und Antworten auf den Bewerbungsfragebogen passend zur Stelle, und die App für Mac und Windows sendet die Bewerbung mit einem Klick."
 
 #. js-lingui-explicit-id
 msgid "Подробнее по городам"
@@ -5296,6 +5360,10 @@ msgid "У половины вакансий"
 msgstr "Die Hälfte der Stellen zahlt"
 
 #. js-lingui-explicit-id
+msgid "{count, plural, one {вакансия в городах из списка} few {вакансии в городах из списка} many {вакансий в городах из списка} other {вакансии в городах из списка}}"
+msgstr "{count, plural, one {Stelle in den aufgeführten Städten} other {Stellen in den aufgeführten Städten}}"
+
+#. js-lingui-explicit-id
 msgid "{role} в других городах"
 msgstr "{role} in anderen Städten"
 
@@ -5320,20 +5388,12 @@ msgid "Вакансии {role} в {place}"
 msgstr "{role}: Stellen in {place}"
 
 #. js-lingui-explicit-id
-msgid "Вопросы на собеседовании"
-msgstr "Fragen im Vorstellungsgespräch"
-
-#. js-lingui-explicit-id
 msgid "Вопросы на собеседовании {role}"
 msgstr "Interviewfragen für {role}"
 
 #. js-lingui-explicit-id
 msgid "Все"
 msgstr "Alle"
-
-#. js-lingui-explicit-id
-msgid "Главная"
-msgstr "Startseite"
 
 #. js-lingui-explicit-id
 msgid "Другие вакансии в {place}"
@@ -5500,6 +5560,10 @@ msgid "Найти"
 msgstr "Suchen"
 
 #. js-lingui-explicit-id
+msgid "Например, {sum}"
+msgstr "Zum Beispiel {sum}"
+
+#. js-lingui-explicit-id
 msgid "Например, 100 000"
 msgstr "Zum Beispiel 100.000"
 
@@ -5512,12 +5576,36 @@ msgid "Например, Москва"
 msgstr "Zum Beispiel Berlin"
 
 #. js-lingui-explicit-id
+msgid "Нет такой должности в каталоге"
+msgstr "Diese Position gibt es im Katalog nicht"
+
+#. js-lingui-explicit-id
 msgid "от"
 msgstr "ab"
 
 #. js-lingui-explicit-id
+msgid "Показать все"
+msgstr "Alle anzeigen"
+
+#. js-lingui-explicit-id
+msgid "Свернуть"
+msgstr "Zuklappen"
+
+#. js-lingui-explicit-id
+msgid "Такого города нет в каталоге"
+msgstr "Diese Stadt gibt es im Katalog nicht"
+
+#. js-lingui-explicit-id
 msgid "Фильтры"
 msgstr "Filter"
+
+#. js-lingui-explicit-id
+msgid "в день"
+msgstr "pro Tag"
+
+#. js-lingui-explicit-id
+msgid "в неделю"
+msgstr "pro Woche"
 
 #. js-lingui-explicit-id
 msgid "{title} — {employer}, вакансия в архиве · OpenQareer"
@@ -5754,10 +5842,6 @@ msgstr "Aktuelle Stellen und Remote-Arbeit · OpenQareer"
 #. js-lingui-explicit-id
 msgid "Свежие вакансии и удалённая работа. {count} с сайтов работодателей и открытых площадок, у каждой источник, дата и ссылка на отклик."
 msgstr "Aktuelle Stellen und Remote-Arbeit. {count} von Arbeitgeber-Websites und öffentlichen Jobportalen, jeweils mit Quelle, Datum und Link zur Bewerbung."
-
-#. js-lingui-explicit-id
-msgid "У каждой вакансии работодатель, источник и дата публикации. Отклик подаётся на сайте работодателя."
-msgstr "Jede Stelle nennt Arbeitgeber, Quelle und Veröffentlichungsdatum. Die Bewerbung erfolgt auf der Website des Arbeitgebers."
 
 #. js-lingui-explicit-id
 msgid "Удалённая работа и вакансии"
@@ -9524,10 +9608,6 @@ msgid "Ответы анкеты"
 msgstr "Formularantworten"
 
 #. js-lingui-explicit-id
-msgid "Отклик отправлен"
-msgstr "Bewerbung gesendet"
-
-#. js-lingui-explicit-id
 msgid "Открыть вакансию на сайте"
 msgstr "Stelle auf der Website öffnen"
 
@@ -9728,10 +9808,6 @@ msgid "Отклик не отправлен. Повторите."
 msgstr "Ihre Bewerbung wurde nicht gesendet. Versuchen Sie es erneut."
 
 #. js-lingui-explicit-id
-msgid "Отклик не подтверждён"
-msgstr "Bewerbung nicht bestätigt"
-
-#. js-lingui-explicit-id
 msgid "Открыть форму"
 msgstr "Formular öffnen"
 
@@ -9822,10 +9898,6 @@ msgstr "Ich bin damit einverstanden, dass der Arbeitgeber meine personenbezogene
 #. js-lingui-explicit-id
 msgid "Чтобы отправить отклик, войдите в hh.ru в окне приложения"
 msgstr "Um Ihre Bewerbung zu senden, melden Sie sich bei hh.ru im App-Fenster an"
-
-#. js-lingui-explicit-id
-msgid "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}}"
-msgstr "{count, plural, one {# Änderung} other {# Änderungen}}"
 
 #. js-lingui-explicit-id
 msgid "{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию"
@@ -10992,10 +11064,6 @@ msgid "Рассказать"
 msgstr "Erzählen"
 
 #. js-lingui-explicit-id
-msgid "Свернуть"
-msgstr "Zuklappen"
-
-#. js-lingui-explicit-id
 msgid "Сменить роль"
 msgstr "Rolle wechseln"
 
@@ -11201,7 +11269,7 @@ msgstr "Gehälter: zu wenig Daten"
 
 #. js-lingui-explicit-id
 msgid "Курс ЦБ на {date}."
-msgstr "Kurs der Zentralbank vom {date}."
+msgstr "Wechselkurs vom {date}."
 
 #. js-lingui-explicit-id
 msgid "На руки"
@@ -15817,11 +15885,15 @@ msgstr "Wie ausgeschrieben"
 
 #. js-lingui-explicit-id
 msgid "Курс ЦБ на {day}: 1 $ = {usd} ₽, 1 € = {eur} ₽. Нет курса: исходная сумма без «≈»"
-msgstr "Kurs der Zentralbank für {day}: 1 $ = {usd} ₽, 1 € = {eur} ₽. Ohne Kurs sehen Sie den Originalbetrag ohne „≈“"
+msgstr "Wechselkurs für {day}: 1 $ = {usd} ₽, 1 € = {eur} ₽. Ohne Kurs sehen Sie den Originalbetrag ohne „≈“"
 
 #. js-lingui-explicit-id
 msgid "Курса ЦБ нет. Суммы показаны в исходной валюте, без «≈»."
-msgstr "Der Kurs der Zentralbank ist nicht verfügbar. Beträge stehen in der Originalwährung, ohne „≈“."
+msgstr "Der Wechselkurs ist nicht verfügbar. Beträge stehen in der Originalwährung, ohne „≈“."
+
+#. js-lingui-explicit-id
+msgid "Пересчёт по курсу ЦБ на {date}: {pairs}. Нет курса — исходная сумма без «≈»."
+msgstr "Umrechnung zum Wechselkurs vom {date}: {pairs}. Ohne Kurs steht der Originalbetrag ohne „≈“."
 
 #. js-lingui-explicit-id
 msgid "рубли"
@@ -19552,6 +19624,14 @@ msgid "Эта функция открывается на тарифе {plan} и 
 msgstr "Diese Funktion gibt es ab dem Tarif {plan}."
 
 #. js-lingui-explicit-id
+msgid "Открыть «Сегодня»"
+msgstr "„Heute“ öffnen"
+
+#. js-lingui-explicit-id
+msgid "Такой страницы нет"
+msgstr "Diese Seite gibt es nicht"
+
+#. js-lingui-explicit-id
 msgid "OpenQareer, Сегодня"
 msgstr "OpenQareer, Heute"
 
@@ -19582,14 +19662,6 @@ msgstr "Zurück zu „Heute“"
 #. js-lingui-explicit-id
 msgid "Общие компоненты"
 msgstr "Gemeinsame Komponenten"
-
-#. js-lingui-explicit-id
-msgid "Открыть «Сегодня»"
-msgstr "„Heute“ öffnen"
-
-#. js-lingui-explicit-id
-msgid "Такой страницы нет"
-msgstr "Diese Seite gibt es nicht"
 
 #. js-lingui-explicit-id
 msgid "ИИ-консультант: открыть"
@@ -20873,11 +20945,11 @@ msgstr "{amount} Tsd. ₽"
 
 #. js-lingui-explicit-id
 msgid "{money} в месяц по курсу ЦБ на {day}"
-msgstr "{money} pro Monat zum Kurs der Zentralbank vom {day}"
+msgstr "{money} pro Monat zum Wechselkurs vom {day}"
 
 #. js-lingui-explicit-id
 msgid "{money} по курсу ЦБ на {day}"
-msgstr "{money} zum Kurs der Zentralbank vom {day}"
+msgstr "{money} zum Wechselkurs vom {day}"
 
 #. js-lingui-explicit-id
 msgid "Ваши ожидания выше: здесь платят до {sum}."
@@ -21009,7 +21081,7 @@ msgstr "in der Stellenanzeige"
 
 #. js-lingui-explicit-id
 msgid "в вакансии {money}, курс ЦБ на {day}"
-msgstr "{money} in der Stellenanzeige, Kurs der Zentralbank vom {day}"
+msgstr "{money} in der Stellenanzeige, Wechselkurs vom {day}"
 
 #. js-lingui-explicit-id
 msgid "Ваши ожидания — {value}"
@@ -21092,10 +21164,6 @@ msgid "{sum} в час"
 msgstr "{sum} pro Stunde"
 
 #. js-lingui-explicit-id
-msgid "1 {sign} = {rate} ₽"
-msgstr "1 {sign} = {rate} ₽"
-
-#. js-lingui-explicit-id
 msgid "В вакансии {original}; {rates}"
 msgstr "Laut Stelle {original}; {rates}"
 
@@ -21105,11 +21173,11 @@ msgstr "In der Schätzwährung {original}; {rates}"
 
 #. js-lingui-explicit-id
 msgid "курс ЦБ на {date}"
-msgstr "Kurs der Zentralbank vom {date}"
+msgstr "Wechselkurs vom {date}"
 
 #. js-lingui-explicit-id
 msgid "курс ЦБ на {date}: {pairs}"
-msgstr "Kurs der Zentralbank vom {date}: {pairs}"
+msgstr "Wechselkurs vom {date}: {pairs}"
 
 #. js-lingui-explicit-id
 msgid "сильное"
@@ -21920,10 +21988,6 @@ msgid "Формат работы не входит в ваши условия п
 msgstr "Die Arbeitsform gehört nicht zu Ihren Suchkriterien"
 
 #. js-lingui-explicit-id
-msgid "Пересчёт по курсу ЦБ на {date}: {pairs}. Нет курса — исходная сумма без «≈»."
-msgstr "Umrechnung zum Kurs der Zentralbank vom {date}: {pairs}. Ohne Kurs steht der Originalbetrag ohne „≈“."
-
-#. js-lingui-explicit-id
 msgid "Не удалось снять условие. Попробуйте ещё раз."
 msgstr "Der Filter konnte nicht entfernt werden. Versuchen Sie es erneut."
 
@@ -21978,6 +22042,10 @@ msgstr "Text verborgen"
 #. js-lingui-explicit-id
 msgid "Подборка ещё собирается. Обновите экран через минуту."
 msgstr "Ihre Treffer werden noch zusammengestellt. Aktualisieren Sie die Seite in einer Minute."
+
+#. js-lingui-explicit-id
+msgid "1 {sign} = {rate} ₽"
+msgstr "1 {sign} = {rate} ₽"
 
 #. js-lingui-explicit-id
 msgid "Зарплата ниже ожиданий"
@@ -23002,6 +23070,342 @@ msgstr "Geben Sie die neue Adresse und Ihr aktuelles Passwort ein."
 #. js-lingui-explicit-id
 msgid "указанный адрес"
 msgstr "die angegebene Adresse"
+
+#. js-lingui-explicit-id
+msgid " — тренажёр с ИИ в Standard."
+msgstr " – KI-Training in Standard."
+
+#. js-lingui-explicit-id
+msgid "«Расскажите о случае, когда…» — ответ по методу STAR"
+msgstr "„Erzählen Sie von einer Situation, in der …“ – Antwort mit der STAR-Methode"
+
+#. js-lingui-explicit-id
+msgid "[i] из [n]"
+msgstr "[i] von [n]"
+
+#. js-lingui-explicit-id
+msgid "{base} с ответами"
+msgstr "{base} und Antworten"
+
+#. js-lingui-explicit-id
+msgid "{count, plural, one {# вакансии} few {# вакансий} many {# вакансий} other {# вакансий}}"
+msgstr "{count, plural, one {# Stellenanzeige} other {# Stellenanzeigen}}"
+
+#. js-lingui-explicit-id
+msgid "{count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}}"
+msgstr "{count, plural, one {# Frage} other {# Fragen}}"
+
+#. js-lingui-explicit-id
+msgid "{open} вопросов с разбором ответа открыты сразу, ещё {locked} после бесплатной регистрации."
+msgstr "{open} Fragen mit Antworterklärung sind sofort offen, {locked} weitere nach kostenloser Registrierung."
+
+#. js-lingui-explicit-id
+msgid "{open} вопросов с разбором ответа открыты сразу."
+msgstr "{open} Fragen mit Antworterklärung sind sofort offen."
+
+#. js-lingui-explicit-id
+msgid "{open} вопросов с разбором ответа."
+msgstr "{open} Fragen mit Antworterklärung."
+
+#. js-lingui-explicit-id
+msgid "{open} вопросов с разбором открыты сразу, ещё {locked} — после бесплатной регистрации."
+msgstr "{open} Fragen mit Erklärung sind sofort offen, {locked} weitere nach kostenloser Registrierung."
+
+#. js-lingui-explicit-id
+msgid "{open} вопросов с разбором открыты сразу."
+msgstr "{open} Fragen mit Erklärung sind sofort offen."
+
+#. js-lingui-explicit-id
+msgid "Верно [score] из [n]"
+msgstr "[score] von [n] richtig"
+
+#. js-lingui-explicit-id
+msgid "Верно."
+msgstr "Richtig."
+
+#. js-lingui-explicit-id
+msgid "Вопросы и ответы о собеседовании"
+msgstr "Fragen und Antworten zum Vorstellungsgespräch"
+
+#. js-lingui-explicit-id
+msgid "Вопросы на собеседовании {genitive}"
+msgstr "{genitive}: Fragen im Vorstellungsgespräch"
+
+#. js-lingui-explicit-id
+msgid "Вопросы на собеседовании {genitive} и ответы на них"
+msgstr "{genitive}: Fragen im Vorstellungsgespräch und Antworten"
+
+#. js-lingui-explicit-id
+msgid "Вопросы на собеседовании и ответы по профессиям"
+msgstr "Fragen im Vorstellungsgespräch und Antworten nach Beruf"
+
+#. js-lingui-explicit-id
+msgid "Вопросы на собеседовании и ответы по профессиям · OpenQareer"
+msgstr "Vorstellungsgespräch: Fragen und Antworten nach Beruf · OpenQareer"
+
+#. js-lingui-explicit-id
+msgid "Вопросы по другим профессиям"
+msgstr "Fragen für andere Berufe"
+
+#. js-lingui-explicit-id
+msgid "Вопросы после регистрации"
+msgstr "Fragen nach der Registrierung"
+
+#. js-lingui-explicit-id
+msgid "Вопросы составила редакция OpenQareer по темам из требований вакансий: что работодатели просят, то и проверяют на собеседовании."
+msgstr "Die Redaktion von OpenQareer hat die Fragen zu den Themen aus den Stellenanforderungen formuliert: Was Arbeitgeber verlangen, prüfen sie auch im Gespräch."
+
+#. js-lingui-explicit-id
+msgid "Вопросы составила редакция OpenQareer по темам, которые чаще всего встречаются в требованиях вакансий каталога за {days} дней: что работодатели просят, то и проверяют на собеседовании. У каждого вопроса указано, в скольких вакансиях встречается тема, у страницы — выборка и дата замера."
+msgstr "Die Redaktion von OpenQareer hat die Fragen zu den Themen formuliert, die in den Anforderungen der Stellen im Katalog der letzten {days} Tage am häufigsten vorkommen: Was Arbeitgeber verlangen, prüfen sie auch im Gespräch. Bei jeder Frage steht, in wie vielen Stellen das Thema vorkommt, und auf jeder Seite Stichprobe und Messdatum."
+
+#. js-lingui-explicit-id
+msgid "Все открытые"
+msgstr "Alle offenen"
+
+#. js-lingui-explicit-id
+msgid "Все профессии"
+msgstr "Alle Berufe"
+
+#. js-lingui-explicit-id
+msgid "Выберите профессию, прочитайте разборы вопросов и пройдите тест самопроверки из 5 вопросов. Для подготовки под конкретную вакансию есть тренажёр, он доступен в Standard и выше."
+msgstr "Wählen Sie einen Beruf, lesen Sie die Erklärungen zu den Fragen und machen Sie den Selbsttest mit 5 Fragen. Für die Vorbereitung auf eine bestimmte Stelle gibt es das Training, verfügbar ab Standard."
+
+#. js-lingui-explicit-id
+msgid "Выберите свою профессию"
+msgstr "Wählen Sie Ihren Beruf"
+
+#. js-lingui-explicit-id
+msgid "Для каких профессий есть вопросы?"
+msgstr "Für welche Berufe gibt es Fragen?"
+
+#. js-lingui-explicit-id
+msgid "Для профессий, по которым в каталоге достаточно вакансий с полным текстом требований — от {min} описаний. Список растёт по мере вычитки новых профессий."
+msgstr "Für Berufe, zu denen der Katalog genügend Stellen mit vollständigem Anforderungstext enthält – ab {min} Beschreibungen. Die Liste wächst, sobald weitere Berufe geprüft sind."
+
+#. js-lingui-explicit-id
+msgid "Ещё [questions] с разбором — после бесплатной регистрации. Тренажёр с ИИ под конкретную вакансию — в Standard."
+msgstr "Noch [questions] mit Erklärung – nach kostenloser Registrierung. KI-Training für eine bestimmte Stelle gibt es in Standard."
+
+#. js-lingui-explicit-id
+msgid "Ещё {questions} с разбором ответа"
+msgstr "Noch {questions} mit Antworterklärung"
+
+#. js-lingui-explicit-id
+msgid "Знания и инструменты из требований вакансий"
+msgstr "Wissen und Werkzeuge aus den Stellenanforderungen"
+
+#. js-lingui-explicit-id
+msgid "ИИ разберёт ваш ответ по тем же критериям, что и работодатель. Тренажёр — в Standard."
+msgstr "Die KI prüft Ihre Antwort nach denselben Kriterien wie ein Arbeitgeber. Das Training ist in Standard enthalten."
+
+#. js-lingui-explicit-id
+msgid "Итог"
+msgstr "Ergebnis"
+
+#. js-lingui-explicit-id
+msgid "К каждому вопросу показано, что проверяет работодатель и как звучит сильный ответ."
+msgstr "Bei jeder Frage steht, was der Arbeitgeber prüft und wie eine starke Antwort klingt."
+
+#. js-lingui-explicit-id
+msgid "Как отвечать на вопросы на собеседовании?"
+msgstr "Wie beantwortet man Fragen im Vorstellungsgespräch?"
+
+#. js-lingui-explicit-id
+msgid "Как подготовиться к собеседованию?"
+msgstr "Wie bereitet man sich auf ein Vorstellungsgespräch vor?"
+
+#. js-lingui-explicit-id
+msgid "Какие вопросы задают на собеседовании {genitive} и как отвечать. {open} из {total} вопросов с разбором ответа открыты."
+msgstr "{genitive}: welche Fragen im Vorstellungsgespräch kommen und wie Sie antworten. {open} von {total} Fragen mit Antworterklärung sind offen."
+
+#. js-lingui-explicit-id
+msgid "Какие вопросы задают на собеседовании и как на них отвечать. Вопросы сверены с требованиями реальных вакансий. У каждого показано, что им проверяют и как звучит сильный ответ, а в конце есть тест на 5 вопросов. Выберите профессию, и вопросы откроются сразу, без регистрации."
+msgstr "Welche Fragen im Vorstellungsgespräch kommen und wie Sie darauf antworten. Die Fragen sind mit den Anforderungen echter Stellenanzeigen abgeglichen. Bei jeder steht, was geprüft wird und wie eine starke Antwort klingt, und am Ende gibt es einen Test mit 5 Fragen. Wählen Sie einen Beruf, und die Fragen öffnen sich sofort, ohne Registrierung."
+
+#. js-lingui-explicit-id
+msgid "Какие вопросы задают на собеседовании по вашей профессии и как на них отвечать. Разбор сильного ответа, тест без регистрации. Темы сверены с вакансиями."
+msgstr "Welche Fragen im Vorstellungsgespräch für Ihren Beruf kommen und wie Sie antworten. Erklärte starke Antworten und Test ohne Registrierung."
+
+#. js-lingui-explicit-id
+msgid "Какие вопросы задают на собеседовании?"
+msgstr "Welche Fragen werden im Vorstellungsgespräch gestellt?"
+
+#. js-lingui-explicit-id
+msgid "мотивация"
+msgstr "Motivation"
+
+#. js-lingui-explicit-id
+msgid "Мотивация"
+msgstr "Motivation"
+
+#. js-lingui-explicit-id
+msgid "Мотивация и деньги"
+msgstr "Motivation und Gehalt"
+
+#. js-lingui-explicit-id
+msgid "Найти профессию"
+msgstr "Beruf finden"
+
+#. js-lingui-explicit-id
+msgid "Найти профессию, например «бухгалтер»"
+msgstr "Beruf suchen, zum Beispiel „Buchhaltung“"
+
+#. js-lingui-explicit-id
+msgid "Нет: первые {open} вопросов с разбором и тест самопроверки открыты. Регистрация нужна для остальных вопросов профессии; тренажёр под конкретную вакансию — в Standard и выше."
+msgstr "Nein: Die ersten {open} Fragen mit Erklärung und der Selbsttest sind offen. Die Registrierung braucht man für die übrigen Fragen eines Berufs; das Training für eine bestimmte Stelle gibt es ab Standard."
+
+#. js-lingui-explicit-id
+msgid "Нужна ли регистрация?"
+msgstr "Muss ich mich registrieren?"
+
+#. js-lingui-explicit-id
+msgid "Ожидания по зарплате с опорой на рынок"
+msgstr "Gehaltsvorstellung mit Blick auf den Markt"
+
+#. js-lingui-explicit-id
+msgid "Ответы проверяются сразу"
+msgstr "Antworten werden sofort geprüft"
+
+#. js-lingui-explicit-id
+msgid "открываются после бесплатной регистрации. Первые {open} — на этой странице целиком."
+msgstr "öffnen sich nach kostenloser Registrierung. Die ersten {open} stehen vollständig auf dieser Seite."
+
+#. js-lingui-explicit-id
+msgid "Открыть все вопросы с разбором — бесплатно"
+msgstr "Alle Fragen mit Erklärung öffnen – kostenlos"
+
+#. js-lingui-explicit-id
+msgid "Открыть ещё {count} бесплатно"
+msgstr "Noch {count} kostenlos öffnen"
+
+#. js-lingui-explicit-id
+msgid "Открыть остальные вопросы"
+msgstr "Übrige Fragen öffnen"
+
+#. js-lingui-explicit-id
+msgid "Откуда эти вопросы?"
+msgstr "Woher stammen diese Fragen?"
+
+#. js-lingui-explicit-id
+msgid "Отрепетировать ответ"
+msgstr "Antwort üben"
+
+#. js-lingui-explicit-id
+msgid "Отрепетировать ответ в тренажёре"
+msgstr "Antwort im Training üben"
+
+#. js-lingui-explicit-id
+msgid "Отрепетировать ответы под вашу профессию"
+msgstr "Antworten für Ihren Beruf üben"
+
+#. js-lingui-explicit-id
+msgid "Перейти к тренажёру"
+msgstr "Zum Training"
+
+#. js-lingui-explicit-id
+msgid "По этой профессии"
+msgstr "Zu diesem Beruf"
+
+#. js-lingui-explicit-id
+msgid "Подготовка к собеседованию под вакансию"
+msgstr "Vorbereitung auf das Gespräch für eine bestimmte Stelle"
+
+#. js-lingui-explicit-id
+msgid "Показать все профессии"
+msgstr "Alle Berufe anzeigen"
+
+#. js-lingui-explicit-id
+msgid "после регистрации"
+msgstr "nach der Registrierung"
+
+#. js-lingui-explicit-id
+msgid "Почему уходите и почему к нам"
+msgstr "Warum Sie wechseln und warum zu uns"
+
+#. js-lingui-explicit-id
+msgid "про опыт"
+msgstr "Erfahrung"
+
+#. js-lingui-explicit-id
+msgid "Про опыт"
+msgstr "Erfahrung"
+
+#. js-lingui-explicit-id
+msgid "Проверьте себя · без регистрации"
+msgstr "Testen Sie sich · ohne Registrierung"
+
+#. js-lingui-explicit-id
+msgid "Профессиональные"
+msgstr "Fachfragen"
+
+#. js-lingui-explicit-id
+msgid "профессиональный"
+msgstr "fachlich"
+
+#. js-lingui-explicit-id
+msgid "Сильнее вариант [k]."
+msgstr "Variante [k] ist stärker."
+
+#. js-lingui-explicit-id
+msgid "Сильный ответ"
+msgstr "Starke Antwort"
+
+#. js-lingui-explicit-id
+msgid "Слабый ответ"
+msgstr "Schwache Antwort"
+
+#. js-lingui-explicit-id
+msgid "Собеседование · {profession}"
+msgstr "Vorstellungsgespräch · {profession}"
+
+#. js-lingui-explicit-id
+msgid "Собеседование · вопросы по профессиям"
+msgstr "Vorstellungsgespräch · Fragen nach Beruf"
+
+#. js-lingui-explicit-id
+msgid "Составить резюме онлайн с проверкой на ATS"
+msgstr "Lebenslauf online erstellen mit ATS-Prüfung"
+
+#. js-lingui-explicit-id
+msgid "Темы сверены с требованиями {vacancies}."
+msgstr "Die Themen sind mit den Anforderungen von {vacancies} abgeglichen."
+
+#. js-lingui-explicit-id
+msgid "Тип вопросов"
+msgstr "Art der Frage"
+
+#. js-lingui-explicit-id
+msgid "Тренажёр задаёт вопросы из требований выбранной вакансии, разбирает ваш ответ и собирает истории по методу STAR из вашего опыта. Тренажёр — в Standard и выше."
+msgstr "Das Training stellt Fragen aus den Anforderungen der gewählten Stelle, prüft Ihre Antwort und sammelt STAR-Geschichten aus Ihrer Erfahrung. Das Training gibt es ab Standard."
+
+#. js-lingui-explicit-id
+msgid "Тренажёр задаст вопросы по требованиям любой вакансии."
+msgstr "Das Training stellt Fragen nach den Anforderungen jeder Stelle."
+
+#. js-lingui-explicit-id
+msgid "Тренажёр с ИИ разберёт ваши ответы под конкретную вакансию — в Standard."
+msgstr "Das KI-Training prüft Ihre Antworten für eine bestimmte Stelle – in Standard."
+
+#. js-lingui-explicit-id
+msgid "Тренажёр собеседования"
+msgstr "Interviewtraining"
+
+#. js-lingui-explicit-id
+msgid "У каждого вопроса показано, что им проверяют, и как звучит сильный ответ; у части есть слабый ответ для сравнения. На вопросы про опыт отвечайте по методу STAR, то есть ситуация, задача, действие, результат."
+msgstr "Bei jeder Frage steht, was geprüft wird und wie eine starke Antwort klingt; bei einigen gibt es zum Vergleich eine schwache Antwort. Fragen zur Erfahrung beantworten Sie mit der STAR-Methode: Situation, Aufgabe, Handlung, Ergebnis."
+
+#. js-lingui-explicit-id
+msgid "Частые профессии из разных сфер"
+msgstr "Häufige Berufe aus verschiedenen Bereichen"
+
+#. js-lingui-explicit-id
+msgid "Четыре типа. Профессиональные проверяют знания и инструменты из требований вакансий. Вопросы про опыт звучат как «Расскажите о случае, когда…». Вопросы о мотивации выясняют, почему вы уходите и почему идёте к этому работодателю. Вопросы про деньги касаются зарплатных ожиданий."
+msgstr "Vier Typen. Fachfragen prüfen Wissen und Werkzeuge aus den Stellenanforderungen. Fragen zur Erfahrung klingen wie „Erzählen Sie von einer Situation, in der …“. Fragen zur Motivation klären, warum Sie wechseln und warum Sie zu diesem Arbeitgeber möchten. Fragen zum Gehalt betreffen Ihre Gehaltsvorstellung."
+
+#. js-lingui-explicit-id
+msgid "Что проверяют:"
+msgstr "Was geprüft wird:"
 
 #. js-lingui-explicit-id
 msgid "Новые вакансии из открытого каталога"

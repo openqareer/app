@@ -10,6 +10,7 @@ export type SyncStage =
   | 'network'
   | 'pause'
   | 'write'
+  | 'remote'
   | 'queue_ats'
   | 'queue_linkedin'
   | 'queue_freehire'
@@ -37,6 +38,10 @@ export interface ChannelTime {
   pauseMs: number;
   queueMs: number;
   writeMs: number;
+  /** Из writeMs — сами транзакции; остаток канал ждал своей очереди на запись. */
+  writeBusyMs: number;
+  /** Чтение в потоке: сколько ответ ждал, пока главный поток его примет. */
+  handoffMs: number;
   /** Разбор ответа и всё прочее. */
   otherMs: number;
   /** Сколько поток стоял, пока канал был в работе (стояния от секунды). */
@@ -44,7 +49,16 @@ export interface ChannelTime {
 }
 
 export function emptyChannelTime(): ChannelTime {
-  return { networkMs: 0, pauseMs: 0, queueMs: 0, writeMs: 0, otherMs: 0, stalledMs: 0 };
+  return {
+    networkMs: 0,
+    pauseMs: 0,
+    queueMs: 0,
+    writeMs: 0,
+    writeBusyMs: 0,
+    handoffMs: 0,
+    otherMs: 0,
+    stalledMs: 0,
+  };
 }
 
 let stalledTotalMs = 0;
@@ -78,6 +92,7 @@ function partOf(stage: SyncStage): keyof ChannelTime {
   if (stage === 'network') return 'networkMs';
   if (stage === 'pause') return 'pauseMs';
   if (stage === 'write') return 'writeMs';
+  if (stage === 'remote') return 'handoffMs';
   return stage === 'other' ? 'otherMs' : 'queueMs';
 }
 
@@ -96,6 +111,7 @@ export function settleChannelTime(record: SyncRecord): ChannelTime {
 /** Несколько запросов идут разом: стадией считается самая «тяжёлая» из открытых. */
 const STAGE_PRIORITY: readonly SyncStage[] = [
   'write',
+  'remote',
   'network',
   'pause',
   'queue_ats',
@@ -127,6 +143,40 @@ export async function inStage<T>(stage: SyncStage, run: () => PromiseLike<T>): P
     return await run();
   } finally {
     switchStage(record, stage, -1);
+  }
+}
+
+/** Транзакция записи, сделанная внутри опроса. */
+export function noteWriteBusy(ms: number): void {
+  const record = current.getStore();
+  if (record) record.time.writeBusyMs += ms;
+}
+
+const REMOTE_PARTS = ['networkMs', 'pauseMs', 'queueMs', 'otherMs'] as const;
+
+/**
+ * B903: опрос идёт в другом потоке. Его части времени заменяют ожидание здесь; разница —
+ * `handoffMs`. Сигнал прерывания опроса передаётся исполнителю.
+ */
+export async function runRemote<T>(
+  run: (signal: AbortSignal | undefined) => Promise<{ reading: T; time: ChannelTime }>,
+): Promise<T> {
+  const record = current.getStore();
+  const adopt = (time: ChannelTime | undefined): void => {
+    if (!record || !time) return;
+    settleChannelTime(record);
+    for (const part of REMOTE_PARTS) {
+      record.time[part] += time[part];
+      record.time.handoffMs = Math.max(0, record.time.handoffMs - time[part]);
+    }
+  };
+  try {
+    const { reading, time } = await inStage('remote', () => run(record?.abort.signal));
+    adopt(time);
+    return reading;
+  } catch (error) {
+    adopt((error as { remoteTime?: ChannelTime }).remoteTime);
+    throw error;
   }
 }
 

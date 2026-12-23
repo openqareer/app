@@ -173,6 +173,22 @@ const TRANSLATED = {
         'Logistics experience',
       ]),
     },
+    'interview-questions': {
+      heading: ['Interview questions', 'and answers by profession'],
+      size: 62,
+      card: {
+        kind: 'fit',
+        title: 'Account Manager',
+        meta: 'Self-check before the interview',
+        figure: '4/5',
+        summary: '4 correct answers out of 5',
+        facts: [
+          ['Client portfolio', true],
+          ['Upselling', true],
+          ['Customer retention', false],
+        ],
+      },
+    },
     tariffs: {
       heading: ['From choosing<br>a role', 'to an offer'],
       size: 78,
@@ -199,6 +215,22 @@ const TRANSLATED = {
         '6 von 7 Anforderungen in Ihrer Erfahrung vorhanden',
         ['Projektmanagement', 'Budget und Termine', 'Erfahrung in Logistik'],
       ),
+    },
+    'interview-questions': {
+      heading: ['Fragen im<br>Vorstellungsgespräch', 'und Antworten nach Beruf'],
+      size: 54,
+      card: {
+        kind: 'fit',
+        title: 'Kundenbetreuung',
+        meta: 'Selbsttest vor dem Gespräch',
+        figure: '4/5',
+        summary: '4 von 5 Antworten richtig',
+        facts: [
+          ['Kundenportfolio', true],
+          ['Zusatzverkäufe', true],
+          ['Kundenbindung', false],
+        ],
+      },
     },
     tariffs: {
       heading: ['Von der<br>Rollenwahl', 'bis zum<br>Jobangebot'],
@@ -227,6 +259,22 @@ const TRANSLATED = {
         ['Gestión de proyectos', 'Presupuesto y plazos', 'Experiencia en logística'],
       ),
     },
+    'interview-questions': {
+      heading: ['Preguntas de entrevista', 'y respuestas por profesión'],
+      size: 62,
+      card: {
+        kind: 'fit',
+        title: 'Gestor de cuentas',
+        meta: 'Autoevaluación antes de la entrevista',
+        figure: '4/5',
+        summary: '4 respuestas correctas de 5',
+        facts: [
+          ['Cartera de clientes', true],
+          ['Venta adicional', true],
+          ['Retención de clientes', false],
+        ],
+      },
+    },
     tariffs: {
       heading: ['De elegir un puesto', 'a recibir una oferta'],
       size: 78,
@@ -254,6 +302,22 @@ const TRANSLATED = {
         ['Gestão de projetos', 'Orçamento e prazos', 'Experiência em logística'],
       ),
     },
+    'interview-questions': {
+      heading: ['Perguntas de entrevista', 'e respostas por profissão'],
+      size: 62,
+      card: {
+        kind: 'fit',
+        title: 'Gerente de contas',
+        meta: 'Autoteste antes da entrevista',
+        figure: '4/5',
+        summary: '4 respostas certas de 5',
+        facts: [
+          ['Carteira de clientes', true],
+          ['Upsell', true],
+          ['Retenção de clientes', false],
+        ],
+      },
+    },
     tariffs: {
       heading: ['Da escolha do cargo', 'à proposta'],
       size: 78,
@@ -279,6 +343,22 @@ const TRANSLATED = {
         'Budget et délais',
         'Expérience en logistique',
       ]),
+    },
+    'interview-questions': {
+      heading: ['Questions d’entretien', 'et réponses par métier'],
+      size: 62,
+      card: {
+        kind: 'fit',
+        title: 'Chargé de clientèle',
+        meta: 'Test avant l’entretien',
+        figure: '4/5',
+        summary: '4 bonnes réponses sur 5',
+        facts: [
+          ['Portefeuille clients', true],
+          ['Ventes additionnelles', true],
+          ['Fidélisation', false],
+        ],
+      },
     },
     tariffs: {
       heading: ['Du choix du poste', 'à la proposition d’embauche'],

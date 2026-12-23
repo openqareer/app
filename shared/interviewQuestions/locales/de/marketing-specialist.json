@@ -1,0 +1,200 @@
+{
+  "slug": "marketing-specialist",
+  "label": "Marketing Manager",
+  "questions": [
+    {
+      "id": "marketing-plan",
+      "kind": "professional",
+      "question": "Wie erstellen Sie Marketingplan und Budget für ein Quartal oder Jahr?",
+      "checks": "Ob Sie vom Geschäftsziel und von Daten ausgehen oder Kanäle aufzählen.",
+      "strong": "„Ich beginne beim Vertriebsziel, etwa 600 neue Kunden im Jahr bei einem durchschnittlichen Auftragswert von 1.000 €. Über die Conversion im Funnel berechne ich, wie viele Leads aus welchem Kanal nötig sind. Das Budget teile ich: 70 % in bewährte Kanäle, 20 % in Wachstum, 10 % in Tests. Monatlich vergleiche ich Plan und Ist und verschiebe Budget aus Kanälen, deren Kundenkosten über Plan liegen. Im letzten Jahr hat diese Steuerung rund 15 % Budget gespart, ohne Leads zu verlieren.“",
+      "weak": "„Ich mache eine Liste mit Maßnahmen: Werbung, Social Media, Events.“",
+      "topic": "Marketingplan und Budget"
+    },
+    {
+      "id": "channels",
+      "kind": "professional",
+      "question": "Welche Akquisekanäle haben Sie selbst betreut und welcher brachte das beste Ergebnis?",
+      "checks": "Praktische Erfahrung, nicht nur Kenntnis der Kanalnamen.",
+      "strong": "„Google Ads, SEO, E-Mail-Marketing, Social Ads und Partnerprogramme. Ich habe selbst Suchkampagnen mit bis zu 15.000 € im Monat gesteuert. Das beste Ergebnis bei den Kundenkosten brachte SEO: Nach acht Monaten kamen 30 % der Anfragen aus der Suche, bei 40 % niedrigeren Kosten als über Anzeigen. Anzeigen blieben für schnelle Starts trotzdem nötig.“",
+      "topic": "Akquisekanäle"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "Welche Kennzahlen verfolgen Sie und wie entscheiden Sie damit?",
+      "checks": "Ob Sie Marketing mit Umsatz verbinden und nicht mit Aktivität.",
+      "strong": "„Im Funnel: Reichweite, Traffic, Conversion jeder Stufe, CPL und CAC. Wirtschaftlich: ROMI, Customer Lifetime Value und Amortisationsdauer. Steigt die CAC in einem Monat um 25 %, schaue ich, wo die Conversion gesunken ist, auf der Website, bei den Leads oder im Vertrieb, statt das ganze Budget zu kürzen. Für die Leitung baue ich ein Dashboard, das den Weg von den Kosten zum Umsatz zeigt.“",
+      "topic": "Marketingkennzahlen"
+    },
+    {
+      "id": "analytics",
+      "kind": "professional",
+      "question": "Welche Analysewerkzeuge nutzen Sie und wie richten Sie kanalübergreifendes Tracking ein?",
+      "checks": "Ob Sie Daten selbst zusammentragen können oder ganz von Analysten abhängen.",
+      "strong": "„Google Analytics 4, Matomo, Looker Studio für Dashboards, Call-Tracking und CRM. Ich habe selbst Ziele und Events, UTM-Parameter, das Consent-Management und die Übergabe ins CRM eingerichtet. Dabei fand ich, dass 18 % der Leads aus Anzeigen an einem defekten Formular in der mobilen Version verloren gingen: Nach der Korrektur stieg die Conversion der Website von 2,1 auf 2,9 %.“",
+      "topic": "Webanalyse"
+    },
+    {
+      "id": "seo",
+      "kind": "professional",
+      "question": "Wie arbeiten Sie mit SEO und Content für Suchtraffic?",
+      "checks": "Ob Sie verstehen, wie aus Suche Kunden werden und nicht nur Seitenaufrufe.",
+      "strong": "„Ich beginne mit der Keyword-Recherche: Suchvolumen, Suchintention, Wettbewerb. Die Begriffe ordne ich gleich den Funnel-Stufen zu und bearbeite zuerst die kaufnahen. Ein technisches Audit mache ich quartalsweise: Ladezeit, Indexierung, Duplikate. In zehn Monaten ist der Suchtraffic von 4.000 auf 11.000 Besuche im Monat gewachsen, die Anfragen daraus von 40 auf 105.“",
+      "topic": "SEO und Content"
+    },
+    {
+      "id": "launch",
+      "kind": "professional",
+      "question": "Erzählen Sie vom Launch eines Produkts oder einer Kampagne von der Idee bis zum Ergebnis",
+      "checks": "Ob Sie einen Launch bis zum Verkauf bringen und nicht nur bis zur Veröffentlichung.",
+      "strong": "„Wir haben eine neue Leistung für kleine Unternehmen gestartet. Recherche: zwölf Interviews und Analyse von sechs Wettbewerbern, Positionierung auf ein Kernproblem. Vorbereitet haben wir Landingpage, drei Creatives, ein Mailing an 8.000 Bestandskontakte mit Einwilligung und einen Gesprächsleitfaden für den Vertrieb. Ziel waren 80 Anfragen in sechs Wochen, es wurden 97. Die Analyse zeigte 30 % Verlust am Formular, und wir haben es vereinfacht.“",
+      "weak": "„Wir haben eine Kampagne gestartet und viel Reichweite bekommen.“",
+      "topic": "Produkt- und Kampagnenlaunch"
+    },
+    {
+      "id": "positioning",
+      "kind": "professional",
+      "question": "Wie bestimmen Sie Positionierung und Zielgruppe?",
+      "checks": "Ob Sie sich auf Kundenforschung stützen oder auf Vermutungen.",
+      "strong": "„Interviews mit 10 bis 15 Kunden, Analyse von Anfragen, Bewertungen und Absagegründen, Segmentierung nach Aufgaben statt nach Alter. Ich wähle zwei bis drei Segmente, formuliere je ein Wertversprechen und teste es mit Anzeigen. Bei einem Produkt zeigte sich, dass nicht die Geschäftsführung, sondern das Office Management kauft: Wir haben die Botschaften geändert, und die Conversion zur Anfrage stieg von 3 auf 5 %.“",
+      "topic": "Positionierung und Zielgruppe"
+    },
+    {
+      "id": "sales-alignment",
+      "kind": "professional",
+      "question": "Wie arbeiten Sie mit dem Vertrieb zusammen?",
+      "checks": "Ob Sie für die Leadqualität einstehen oder die Aufgabe mit der Übergabe als erledigt ansehen.",
+      "strong": "„Wir haben gemeinsam definiert, was ein qualifizierter Lead ist: Budget, Zeitrahmen, Rolle. Wöchentlich sehen wir mit dem Vertrieb, aus welchen Kanälen Abschlüsse kommen. Es zeigte sich, dass der Partnerkanal nur 3 % Abschlussquote hatte, die Suche 12 %, und wir haben die Partnerkonditionen überarbeitet. Der Vertrieb sieht im CRM die Quelle jedes Leads, ich sehe Status und Absagegrund.“",
+      "topic": "Zusammenarbeit mit dem Vertrieb"
+    },
+    {
+      "id": "automation",
+      "kind": "professional",
+      "question": "Welche Marketingprozesse haben Sie automatisiert?",
+      "checks": "Ob Sie Systeme bauen, die jeden Tag ohne Sie laufen.",
+      "strong": "„In HubSpot und Brevo habe ich E-Mail-Strecken eingerichtet: eine Willkommensserie mit fünf Mails und eine Nachricht nach 14 Tagen ohne Aktivität. Leads aus Formularen gehen automatisch mit Quelle und Tag ins CRM, der Vertrieb bekommt eine Benachrichtigung. Die Reaktionszeit sank von drei Stunden auf 15 Minuten, die Antwortquote auf Mailings stieg von 2 auf 5 %.“",
+      "topic": "Marketing Automation"
+    },
+    {
+      "id": "ab-testing",
+      "kind": "professional",
+      "question": "Wie prüfen Sie Hypothesen und führen A/B-Tests durch?",
+      "checks": "Ob Sie anhand von Daten entscheiden und die Grenzen von Tests verstehen.",
+      "strong": "„Ich formuliere Hypothese, Metrik und Mindesteffekt und berechne die Stichprobe, um nicht zu früh abzubrechen. Beispiel: Betreffzeile mit ‚bis zu 30 % Rabatt‘ gegen ‚passend für Ihr Unternehmen‘. Die zweite hatte eine um 4 Prozentpunkte höhere Öffnungsrate und 22 % mehr Klicks. Bei wenig Traffic teste ich große Unterschiede und vergleiche Segmente statt Kleinigkeiten.“",
+      "topic": "Tests und Hypothesen"
+    },
+    {
+      "id": "wasted-budget",
+      "kind": "experience",
+      "question": "Erzählen Sie von einer Kampagne, die sich nicht gerechnet hat. Was haben Sie getan?",
+      "checks": "Ob Sie einen Misserfolg eingestehen und Ausgaben rechtzeitig stoppen.",
+      "strong": "„Wir haben 5.000 € in Banner und Reichweitenwerbung für einen Launch gesteckt und 9 statt 40 Anfragen bekommen. Nach zwei Wochen habe ich die Kampagne gestoppt und Zielgruppe und Creatives geprüft: Die Botschaft handelte von der Marke, nicht vom Problem des Kunden. Das Restbudget habe ich auf Suchanzeigen und Mailing verlegt und einen Lead-Magneten ergänzt. Der nächste Launch brachte 55 Anfragen mit demselben Budget.“"
+    },
+    {
+      "id": "agency",
+      "kind": "professional",
+      "question": "Wie arbeiten Sie mit Agenturen und Freelancern?",
+      "checks": "Ob Sie Aufgaben stellen und Ergebnisse abnehmen, statt Verantwortung abzugeben.",
+      "strong": "„Jede Aufgabe bekommt ein Briefing mit Ziel, Metrik und Grenzen, Reporting und Schwellenwerte vereinbaren wir zu Beginn: Liegt der CPL zwei Wochen in Folge 20 % über Plan, klären wir die Ursache. Monatlich prüfe ich die Kontozugriffe und gleiche Ausgaben mit den Rechnungen ab. Von drei Dienstleistern sind zwei geblieben, beim dritten haben wir die Konditionen geändert, und die Kosten je Lead sanken im Quartal von 80 auf 55 €.“",
+      "topic": "Agenturen und Dienstleister"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welche Gehaltsvorstellung haben Sie?",
+      "checks": "Ob Sie den Markt kennen und den Preis an Ergebnisse knüpfen.",
+      "strong": "Eine Zahl oder eine enge Spanne, gestützt auf den Markt und Ihr Ergebnis: „Ab X, im Rahmen der veröffentlichten Spannen für mein Niveau. In einem Jahr ist der von mir betreute Kanal von 40 auf 105 Anfragen im Monat gewachsen, bei 25 % niedrigeren Kosten je Lead.“ Klären Sie, ob es eine Erfolgsprämie gibt."
+    },
+    {
+      "id": "brand-pr",
+      "kind": "professional",
+      "question": "Was haben Sie zu Marke, PR und Events gemacht?",
+      "checks": "Ob Sie nicht nur Performance, sondern auch Bekanntheit bearbeiten.",
+      "strong": "„Ich habe drei Branchenveranstaltungen mit je 120 bis 200 Teilnehmenden organisiert: 11 % wurden zu Anfragen. In der PR haben wir Fachbeiträge in zwei Branchenmedien platziert: mehr Suchanfragen nach der Marke und 90 Website-Besuche im Monat. Das Markenbudget begrenze ich auf 15 % des Gesamtbudgets, der Rest geht in messbare Kanäle.“",
+      "topic": "Marke, PR und Events"
+    },
+    {
+      "id": "content",
+      "kind": "professional",
+      "question": "Wie organisieren Sie die Arbeit mit Content: Website, Social Media, Newsletter, Fallstudien?",
+      "checks": "Ob Sie Content, der Kunden bringt, von Content um seiner selbst willen unterscheiden.",
+      "strong": "„Ich gliedere Content nach Funnel-Stufen: Nutzwert zum Gewinnen, Fallstudien und Vergleiche zur Auswahl, Anleitungen zur Bindung. Fallstudien sammle ich beim Vertrieb: Die stärkste im letzten Jahr hat zu einem Abschluss über 15.000 € beigetragen. Für jede Veröffentlichung lege ich die Zielaktion fest und prüfe sie nach einem Monat. Content ohne Wirkung überarbeite ich oder entferne ihn.“",
+      "topic": "Content und Social Media"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Warum verlassen Sie Ihre jetzige Stelle?",
+      "checks": "Ob Sie vor Problemen davonlaufen, die es auch hier geben wird.",
+      "strong": "„Der Funnel steht, die Anfragen sind von 40 auf 105 im Monat gestiegen, die Kundenkosten um 25 % gesunken. Für weiteres Wachstum gibt es im Unternehmen weder Budget noch Aufgaben, und ich möchte mit größerem Budget und Team arbeiten.“ Ohne Kritik an früheren Vorgesetzten.",
+      "weak": "„Wenig Geld und keine Entwicklung.“"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "Warum möchten Sie bei uns im Marketing arbeiten?",
+      "checks": "Ob Sie sich mit dem Geschäft befasst haben und Wachstumsfelder sehen.",
+      "strong": "„Ich habe mir Ihre Website und Ihre Werbung angesehen. Ihr Traffic kommt aus Anzeigen, organisch gibt es fast nichts, und bei den wichtigsten Suchbegriffen Ihrer Wettbewerber tauchen Sie nicht auf. Ich würde mit einem Audit der Kanäle und Keywords beginnen und in den ersten drei Monaten zwei bis drei Tests starten. Eine ähnliche Aufgabe habe ich in meinem letzten Unternehmen gelöst: Der Anteil der Suche an den Anfragen stieg von 8 auf 30 %.“"
+    },
+    {
+      "id": "growth",
+      "kind": "motivation",
+      "question": "Wo sehen Sie sich in drei Jahren?",
+      "checks": "Ob Ihr Weg zu den Möglichkeiten dieser Rolle passt.",
+      "strong": "„In der Marketing- oder Growth-Leitung mit einem Team von vier bis fünf Personen. Bei Ihnen gibt es derzeit eine Marketingstelle, die Budgets wachsen, und mich reizt es, Prozesse aufzubauen: Analytik, Content, Zusammenarbeit mit dem Vertrieb. Gerade lerne ich Budgetsteuerung und Produktarbeit.“"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "„Wie bewerten Sie die Wirksamkeit des Marketings?“ Welche Antwort ist stärker?",
+      "options": [
+        "Nach Reichweite und Zahl der Klicks",
+        "Nach Funnel und Wirtschaftlichkeit: Kosten je Lead und Kunde, ROMI, Amortisation; steigt die CAC, prüfe ich, wo die Conversion gesunken ist",
+        "Nach der Zahl der durchgeführten Maßnahmen"
+      ],
+      "correct": 1,
+      "explain": "Reichweite und Klicks sagen nicht, ob das Unternehmen verdient. Funnel und Wirtschaftlichkeit zeigen den Umsatzbeitrag und wo nachzubessern ist."
+    },
+    {
+      "question": "Eine Kampagne hat 5.000 € verbraucht und 9 statt 40 Anfragen gebracht. Was tun Sie?",
+      "options": [
+        "Bis zum Kampagnenende warten, vielleicht kommt die Wirkung später",
+        "Innerhalb von zwei Wochen stoppen, die Ursache bei Zielgruppe und Botschaft suchen, den Rest auf bewährte Kanäle verlegen und einen korrigierten Test fahren",
+        "Das Budget erhöhen, um mehr Daten zu sammeln"
+      ],
+      "correct": 1,
+      "explain": "Schnelles Stoppen und Analysieren begrenzt den Verlust. Mehr Budget ohne Grund vervielfacht den Schaden."
+    },
+    {
+      "question": "„Wie arbeiten Sie mit dem Vertrieb?“",
+      "options": [
+        "Ich übergebe die Leads und warte auf den Bericht zu den Abschlüssen",
+        "Ich arbeite getrennt, wir haben verschiedene Aufgaben",
+        "Wir definieren den qualifizierten Lead gemeinsam, sehen wöchentlich die Abschlüsse je Kanal, der Vertrieb sieht die Quelle im CRM, ich den Absagegrund"
+      ],
+      "correct": 2,
+      "explain": "Marketing verantwortet die Qualität der Leads, nicht die Menge. Gemeinsame Kennzahl und Feedback lenken das Budget in Kanäle mit Abschlüssen."
+    },
+    {
+      "question": "„Wie prüfen Sie eine Hypothese?“",
+      "options": [
+        "Ich setze die Änderung um und schaue, ob es besser wird",
+        "Ich formuliere Hypothese und Metrik, berechne die Stichprobe, breche nicht vorzeitig ab und vergleiche nach Segmenten",
+        "Ich frage im Team nach der Meinung"
+      ],
+      "correct": 1,
+      "explain": "Ohne Metrik und Stichprobengröße sehen Zufallsschwankungen wie Ergebnisse aus. Vorab festgelegte Hypothese und Metrik schützen vor falschen Schlüssen."
+    },
+    {
+      "question": "„Warum möchten Sie bei uns arbeiten?“",
+      "options": [
+        "Mir gefällt Ihr Produkt",
+        "Ich möchte in ein großes Unternehmen",
+        "Ich habe Ihre Website angesehen: Der Traffic kommt aus Anzeigen, organisch gibt es fast nichts. Ich beginne mit Audit und Keywords; so habe ich den Suchanteil an den Anfragen zuletzt von 8 auf 30 % gebracht"
+      ],
+      "correct": 2,
+      "explain": "Sie zeigen, dass Sie das Unternehmen untersucht und ein Wachstumsfeld gefunden haben, und belegen es mit Erfahrung. Allgemeine Worte unterscheiden Sie nicht von anderen."
+    }
+  ]
+}

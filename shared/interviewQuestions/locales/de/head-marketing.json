@@ -1,0 +1,203 @@
+{
+  "slug": "head-marketing",
+  "label": "Marketingleiter",
+  "questions": [
+    {
+      "id": "strategy",
+      "kind": "professional",
+      "question": "Wie entwickeln Sie eine Jahresstrategie im Marketing für ein Unternehmen, das für Sie neu ist?",
+      "checks": "Ob Sie von Geschäftszielen, Kunden und Positionierung ausgehen und nicht von einer Liste von Kanälen.",
+      "strong": "„Im ersten Monat spreche ich mit Vertrieb, Kunden und Gründern und analysiere Umsatz- und Funnel-Daten. Dann lege ich Zielsegmente, Positionierung und zwei bis drei Jahresprioritäten mit Zahlen fest, etwa höheren Wiederkaufanteil und niedrigere Akquisekosten. Die Kanäle wähle ich passend zu diesen Zielen, nicht umgekehrt. Einmal im Quartal passe ich den Plan an die Ist-Zahlen an.“",
+      "weak": "„Ich erstelle einen Redaktionsplan und bespiele Social Media, Anzeigen und Newsletter.“",
+      "topic": "Marketingstrategie und Positionierung"
+    },
+    {
+      "id": "budget",
+      "kind": "professional",
+      "question": "Wie verteilen Sie das Marketingbudget auf die Kanäle und vertreten es gegenüber der Finanzabteilung?",
+      "checks": "Ob Sie Ausgaben mit Ergebnissen verbinden und mit dem CFO in seiner Sprache sprechen.",
+      "strong": "„Ich teile das Budget in drei Teile: Basiskanäle mit planbarem Ertrag, etwa 70 %, Experimente, etwa 20 %, Marke und langfristige Investitionen der Rest. Für jeden Kanal kenne ich die Kosten je Lead und Abschluss, die Amortisationsdauer und den Umsatzbeitrag. Der Finanzabteilung zeige ich monatlich Soll und Ist und sage vorab, was ich stoppe, wenn ein Kanal die Zielrentabilität nicht in zwei Quartalen erreicht.“",
+      "topic": "Marketingbudget und ROI"
+    },
+    {
+      "id": "metrics",
+      "kind": "professional",
+      "question": "An welchen Kennzahlen bewerten Sie das Marketing und was zeigen Sie der Geschäftsführung?",
+      "checks": "Ob Sie Ergebnisse in Geld fürs Geschäft messen und nicht in Reichweite und Likes.",
+      "strong": "„Der Geschäftsführung zeige ich den Umsatzbeitrag des Marketings, die Zahl der qualifizierten Leads, die Customer Acquisition Cost, den Customer Lifetime Value und die Amortisationsdauer. Operative Werte wie CTR, CPL und Stufen-Conversion beobachtet das Team. Steigt die CAC zwei Monate in Folge, analysiere ich den Kanal nach Segmenten, statt einfach das Budget zu kürzen.“",
+      "weak": "„Ich schaue auf Reichweite, Follower und Engagement.“",
+      "topic": "Marketingkennzahlen (CAC, LTV, CPL)"
+    },
+    {
+      "id": "sales-alignment",
+      "kind": "professional",
+      "question": "Wie organisieren Sie die Zusammenarbeit von Marketing und Vertrieb, damit keine Leads verloren gehen?",
+      "checks": "Ob Sie für die Qualität der Leads und das gemeinsame Ergebnis mit dem Vertrieb einstehen.",
+      "strong": "„Mit der Vertriebsleitung lege ich fest, was ein qualifizierter Lead ist und wie schnell reagiert wird: bei heißen Anfragen innerhalb von 15 Minuten. Einmal pro Woche sehen wir uns die Ablehnungen an: Gründe, Quellen, Qualität. Das Marketing bekommt Feedback zu jedem Kanal und passt das Targeting an. Das gemeinsame Ziel ist Umsatz, nicht die Zahl der Anfragen.“",
+      "topic": "Zusammenarbeit mit dem Vertrieb und Leadgenerierung"
+    },
+    {
+      "id": "channels",
+      "kind": "professional",
+      "question": "Wie wählen Sie Akquisekanäle aus und entscheiden, wo Sie wachsen und was Sie stoppen?",
+      "checks": "Ob Sie auf Basis von Daten und Tests entscheiden.",
+      "strong": "„Für jeden Kanal berechne ich die Kosten je Abschluss und die Grenze der Skalierbarkeit. Einen neuen Kanal starte ich mit begrenztem Budget für vier bis sechs Wochen und einem vorab festgelegten Erfolgskriterium. Ist es erfüllt, erhöhe ich das Budget schrittweise und beobachte die Kostenentwicklung. Wenn nicht, stoppe ich und halte die Erkenntnis fest, damit wir nicht wieder bei derselben Idee landen.“",
+      "topic": "Kanäle: Performance, SEO, Digital"
+    },
+    {
+      "id": "analytics",
+      "kind": "professional",
+      "question": "Wie ist Ihr Tracking aufgebaut und woran erkennen Sie, welcher Kanal tatsächlich Umsatz bringt?",
+      "checks": "Ob Sie kanalübergreifende Analytik und ihre Grenzen kennen.",
+      "strong": "„Ich verbinde Werbesysteme, Website und CRM über UTM-Parameter und IDs, soweit die Einwilligung vorliegt, um den Weg bis zur Zahlung zu sehen. Für die Attribution nutze ich mehrere Modelle und gleiche sie mit Experimenten ab: Ich schalte einen Kanal für einen Teil der Zielgruppe ab und sehe, was mit den Verkäufen passiert. Das Dashboard in Looker Studio oder Power BI aktualisiert sich automatisch, manuelle Exporte gibt es nur für Einzelfragen.“",
+      "weak": "„Ich schaue in die Berichte der Werbekonten und in Google Analytics.“",
+      "topic": "Tracking und Attribution"
+    },
+    {
+      "id": "brand",
+      "kind": "professional",
+      "question": "Wie entwickeln Sie die Marke und messen, dass sie auf den Verkauf einzahlt?",
+      "checks": "Ob Sie den Nutzen der Marke belegen können, statt sich mit „Image“ zu rechtfertigen.",
+      "strong": "„Ich messe einmal im Quartal Bekanntheit und den Anteil der Anfragen, die nach unserem Firmennamen suchen: mit einer Zielgruppenbefragung und der Entwicklung von Direkt- und Brand-Traffic. Ich schaue, wie sich die Abschlussquote bei denen verändert, die uns vorher kannten. Zeigt sich Markenwachstum nach zwei bis drei Quartalen nicht in Brand-Suche und Inbound, überarbeite ich Botschaften und Kanäle.“",
+      "topic": "Marke und Kommunikation"
+    },
+    {
+      "id": "team",
+      "kind": "professional",
+      "question": "Wie würden Sie ein Marketingteam aufbauen und wen würden Sie zuerst einstellen?",
+      "checks": "Ob Sie das Zusammenspiel der Rollen verstehen und Menschen einstellen und entwickeln können.",
+      "strong": "„Ich schaue auf den Engpass im Funnel. Fehlen Daten, stelle ich zuerst jemanden für Marketing Analytics ein, fehlt Inbound, eine Performance-Fachkraft. Für jede Rolle formuliere ich ein Ergebnis nach drei Monaten und die Kennzahlen dafür. Alle zwei Wochen gibt es ein Eins-zu-eins, einmal im Quartal ein Entwicklungsgespräch.“",
+      "topic": "Führung des Marketingteams"
+    },
+    {
+      "id": "agencies",
+      "kind": "professional",
+      "question": "Was geben Sie an Agenturen und Freelancer und was machen Sie im Team?",
+      "checks": "Ob Sie Dienstleister steuern und die Kosten eigener Ressourcen rechnen können.",
+      "strong": "„Strategie, Analytik und Produktarbeit bleiben intern. Einmalige und seltene Aufgaben wie Videoproduktion, komplexe Integrationen oder Lastspitzen gehen an Dienstleister. Der Agentur gebe ich KPIs und nicht nur einen Leistungsumfang vor und vergleiche einmal im Quartal mit intern: Liegen ihre Kosten je Abschluss 30 % über unseren, ändern wir das Modell.“",
+      "topic": "Steuerung von Agenturen und Dienstleistern"
+    },
+    {
+      "id": "martech",
+      "kind": "professional",
+      "question": "Welche Marketing-Automation-Tools haben Sie eingeführt und wozu?",
+      "checks": "Ob Sie Werkzeuge für Ergebnisse einsetzen und nicht um ihrer selbst willen.",
+      "strong": "„Ich habe ein CRM mit automatisierten E-Mail-Strecken und Benachrichtigungen an den Vertrieb eingeführt und die Telefonie an die Analytik angebunden. Ausgewählt nach Bedarf: erst die Szenarien beschrieben, dann drei Anbieter nach Preis, Schnittstellen und Datenschutz verglichen. Ergebnis: Der Anteil der innerhalb von 15 Minuten bearbeiteten Anfragen stieg von 60 auf 90 %, jede Vertriebskraft spart einen Tag Handarbeit pro Woche.“",
+      "topic": "CRM und Marketing Automation"
+    },
+    {
+      "id": "market-research",
+      "kind": "professional",
+      "question": "Wie untersuchen Sie Markt und Kunden vor dem Start eines neuen Produkts oder einer Kampagne?",
+      "checks": "Ob Sie sich auf Fakten über Kunden stützen statt auf eigene Annahmen.",
+      "strong": "„Ich nutze drei Quellen: Daten aus Vertrieb und Support, acht bis zehn Tiefeninterviews mit Kunden und drei bis fünf mit Abgewanderten sowie eine Analyse der Wettbewerbsangebote. Aus den Interviews ziehe ich Kaufgründe und Einwände und prüfe sie quantitativ. Am Ende stehen Segmente und Botschaften, die ich an einer kleinen Zielgruppe teste.“",
+      "topic": "Markt- und Kundenforschung"
+    },
+    {
+      "id": "content",
+      "kind": "professional",
+      "question": "Wie bestimmen Sie, welchen Content Sie brauchen, und wie bewerten Sie seinen Ertrag?",
+      "checks": "Ob Sie Content mit Funnel-Stufen und Ergebnissen verbinden.",
+      "strong": "„Ich beginne mit den Fragen, die Kunden an Vertrieb und Support stellen, und mit Suchanfragen. Jedes Thema bekommt ein Ziel: gewinnen, qualifizieren oder beim Abschluss helfen. Ich messe nicht Aufrufe, sondern den Anteil der Anfragen, bei denen der Kunde vorher den Beitrag gelesen hat, und den Beitrag zu Abschlüssen. Inhalte ohne Wirkung nach einem halben Jahr überarbeite ich oder bewerbe sie nicht weiter.“",
+      "topic": "Content-Marketing und Social Media"
+    },
+    {
+      "id": "launch",
+      "kind": "experience",
+      "question": "Erzählen Sie von Ihrem bedeutendsten Produktlaunch oder Markteintritt",
+      "checks": "Was genau Sie selbst getan haben und welches Ergebnis in Zahlen herauskam.",
+      "strong": "„Wir haben einen neuen Tarif für kleine Unternehmen gestartet. Ich habe zwölf Kunden interviewt, eine Positionierung rund um die Zeitersparnis in der Buchhaltung vorgeschlagen und den Funnel aufgebaut: Website, Demo, Testphase. In drei Monaten kamen 420 Anfragen und 90 zahlende Kunden, die Akquisekosten lagen im Plan. Nach einem halben Jahr habe ich die Botschaften anhand der Absagen-Analyse neu aufgesetzt.“"
+    },
+    {
+      "id": "failed-campaign",
+      "kind": "experience",
+      "question": "Erzählen Sie von einer Kampagne, die nicht funktioniert hat. Was haben Sie getan?",
+      "checks": "Ob Sie Fehler eingestehen und daraus lernen, statt Schuldige zu suchen.",
+      "strong": "„Wir hatten rund 20 % des Quartalsbudgets in eine Reichweitenkampagne ohne messbares Ziel gesteckt. Die Conversion zur Anfrage war dreimal niedriger als erwartet. In der dritten Woche habe ich sie gestoppt und die Ursachen analysiert: zu breite Zielgruppe und keine Verbindung zum Vertrieb. Seitdem halte ich vor jedem Start Erfolgskriterium und Abbruchschwelle schriftlich fest.“",
+      "weak": "„So etwas ist mir nicht passiert“ oder „Die Agentur hat versagt“."
+    },
+    {
+      "id": "sales-conflict",
+      "kind": "experience",
+      "question": "Der Vertrieb sagt, die Leads seien schlecht, das Marketing sieht es anders. Wie haben Sie solche Konflikte gelöst?",
+      "checks": "Ob Sie Streit durch Daten ersetzen und eine Einigung erreichen.",
+      "strong": "„Ich habe die letzten 100 Leads nach Quellen exportiert und mit der Vertriebsleitung bewertet: passend, unpassend, warum. Es zeigte sich, dass eine Kampagne 30 % günstigere Anfragen brachte, aber fast keine Abschlüsse. Sie wurde neu ausgerichtet, der Rest blieb. Seitdem gleichen wir monatlich ab.“"
+    },
+    {
+      "id": "why-company",
+      "kind": "motivation",
+      "question": "Warum möchten Sie gerade bei uns das Marketing leiten?",
+      "checks": "Ob Sie Produkt und Markt kennen und verstehen, welche Aufgabe man Ihnen überträgt.",
+      "strong": "„Sie erschließen neue Märkte, und das Team braucht ein System statt einzelner Kampagnen. Einen solchen Ansatz habe ich schon aufgebaut und kann zeigen, wie das erste Jahr lief. Ich möchte ein Marketing führen, das Umsatzverantwortung trägt, und sehe diese Möglichkeit bei Ihnen.“"
+    },
+    {
+      "id": "why-leave",
+      "kind": "motivation",
+      "question": "Warum verlassen Sie Ihre jetzige Stelle?",
+      "checks": "Ob Sie zu etwas hin wechseln und nicht von etwas weg.",
+      "strong": "„Die Aufgaben, für die ich kam, sind erfüllt: Die Akquisekosten sind um ein Drittel gesunken, die Prozesse stehen, das Team arbeitet ohne mich. Ich möchte eine größere Aufgabe lösen: neue Märkte erschließen und die Umsatzverantwortung als Ganzes tragen.“",
+      "weak": "„Mein Chef versteht Marketing nicht und gibt kein Budget.“"
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "Welche Gehaltsvorstellung haben Sie?",
+      "checks": "Ob Sie den Markt kennen und die Erwartung zu Verantwortungsbereich und Budget passt.",
+      "strong": "Stützen Sie sich auf veröffentlichte Spannen für Standort und Teamgröße und berücksichtigen Sie den variablen Anteil und das Budget, das Sie verantworten. Nennen Sie eine Spanne und ihre Zusammensetzung: „Ich stelle mir ein Fixgehalt in diesem Rahmen und einen Bonus vor, der an Umsatz oder Akquisekosten gekoppelt ist.“",
+      "weak": "„Wie viel zahlen Sie?“ oder eine Zahl ohne Erklärung."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Sie sollen „über das Marketing den Umsatz steigern“. Womit beginnen Sie?",
+      "options": [
+        "Ich starte Werbung in allen Kanälen und schaue, was wirkt",
+        "Ich analysiere Funnel und Vertriebsdaten, finde den Engpass und stimme die Ziele mit dem Vertrieb ab",
+        "Ich erneuere Website und Corporate Design"
+      ],
+      "correct": 1,
+      "explain": "Ohne zu wissen, wo Kunden verloren gehen, wachsen die Ausgaben schneller als das Ergebnis."
+    },
+    {
+      "question": "Welche Kennzahl zeigt der Geschäftsführung den Nutzen des Marketings am besten?",
+      "options": [
+        "Die Zahl der Follower in sozialen Netzwerken",
+        "Die Reichweite der Werbekampagnen",
+        "Umsatz und Akquisekosten im Verhältnis zum Kundenwert (CAC und LTV)",
+        "Die Zahl der veröffentlichten Beiträge"
+      ],
+      "correct": 2,
+      "explain": "Die Geschäftsführung bewertet Geld und Rentabilität, Reichweite hängt nicht direkt mit dem Umsatz zusammen."
+    },
+    {
+      "question": "Der Vertrieb beklagt schlechte Leadqualität. Was tun Sie?",
+      "options": [
+        "Ich zeige, dass es mehr Leads geworden sind",
+        "Wir prüfen gemeinsam eine Stichprobe mit Ablehnungsgründen, und ich richte die Quellen neu aus",
+        "Ich bitte den Vertrieb, die Anfragen besser zu bearbeiten"
+      ],
+      "correct": 1,
+      "explain": "Gemeinsames Bewerten ersetzt Streit durch Daten und zeigt, welche Kanäle Abschlüsse bringen."
+    },
+    {
+      "question": "Wie startet man einen neuen Akquisekanal richtig?",
+      "options": [
+        "Gleich ein großes Budget einsetzen, um schneller Daten zu haben",
+        "Mit einem begrenzten Test, vorab festgelegtem Erfolgskriterium und Zeitrahmen",
+        "Warten, bis die Wettbewerber den Kanal erschlossen haben"
+      ],
+      "correct": 1,
+      "explain": "Ein Erfolgskriterium vor dem Start verhindert, dass man einen schwachen Kanal im Nachhinein schönredet."
+    },
+    {
+      "question": "„Erzählen Sie von Ihrem wichtigsten Ergebnis“",
+      "options": [
+        "Wir sind bei der Bekanntheit gewachsen",
+        "Das Team hat sehr gut zusammengearbeitet",
+        "In einem Jahr habe ich den Inbound-Anteil am Umsatz von 30 auf 45 % gebracht und die CAC um 20 % gesenkt"
+      ],
+      "correct": 2,
+      "explain": "Ein Ergebnis in Geld fürs Geschäft und Ihr persönlicher Beitrag sind das, was die einstellende Führungskraft bewertet."
+    }
+  ]
+}

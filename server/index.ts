@@ -26,6 +26,7 @@ import {
   COVER_LETTER_VERTEX_TIMEOUT_MS,
 } from './providers/coverLetterWriter';
 import { buildExperienceFactRewriter } from './providers/experienceFactRewriter';
+import { buildProfilePackageComposer } from './providers/profilePackageComposer';
 import { BudgetedCoachProvider } from './providers/budgetedCoachProvider';
 import { MeteredCoachProvider } from './providers/meteredCoachProvider';
 import { openCoachCallJournal } from './data/sqliteCoachCallJournal';
@@ -337,6 +338,13 @@ const app = await buildApp({
   careerCommandExecutor,
   resumeStructurer: buildResumeStructurer({
     providerCredentials: config.providerCredentials,
+  }),
+  profilePackageComposer: buildProfilePackageComposer({
+    providerCredentials: config.providerCredentials,
+    onStageFailure: (model, error) =>
+      process.stdout.write(
+        `${JSON.stringify({ level: 40, time: Date.now(), msg: 'profile-package-stage-failed', model, reason: error instanceof Error ? error.message.slice(0, 200) : 'unknown' })}\n`,
+      ),
   }),
   // Пункты резюме из фактов беседы; в журнал — только модель и причина отказа.
   experienceFactRewriter: buildExperienceFactRewriter({

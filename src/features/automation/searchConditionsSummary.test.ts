@@ -12,7 +12,7 @@ describe('summarizeSearchGeography', () => {
         citizenship: ['Москва'],
         workFormats: ['office', 'remote_home'],
       }),
-    ).toBe('Москва · Удалёнка из РФ, Офис');
+    ).toBe('Москва · Удалёнка из своей страны, Офис');
   });
 
   it('shows only formats when no place is stored', () => {

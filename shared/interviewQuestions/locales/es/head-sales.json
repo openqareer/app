@@ -1,0 +1,195 @@
+{
+  "slug": "head-sales",
+  "label": "Director Comercial",
+  "questions": [
+    {
+      "id": "plan",
+      "kind": "professional",
+      "question": "¿Cómo construyes el plan de ventas y lo repartes entre el equipo?",
+      "checks": "Si el plan se apoya en el embudo y la capacidad del equipo y no en un deseo.",
+      "strong": "«Desde el objetivo de ingresos retrocedo por el embudo: ticket medio, conversiones por etapa, ventas y reuniones necesarias. Lo reparto según la carga y la antigüedad de cada comercial, y quien acaba de llegar sube gradualmente hasta la cuota completa. Cada semana comparo la previsión con lo real».",
+      "weak": "«Cojo el plan de la dirección y lo divido a partes iguales».",
+      "topic": "plan y previsión de ventas"
+    },
+    {
+      "id": "funnel",
+      "kind": "professional",
+      "question": "¿Qué indicadores del embudo revisas cada semana?",
+      "checks": "Si gestionas las ventas con cifras.",
+      "strong": "«Oportunidades nuevas, conversión por etapa, ticket medio, duración del ciclo de venta y cobertura del objetivo con el pipeline. Si la cobertura del trimestre baja de tres veces el objetivo, refuerzo la captación en vez de presionar los cierres».",
+      "topic": "embudo y CRM"
+    },
+    {
+      "id": "underperformer",
+      "kind": "professional",
+      "question": "Un comercial lleva dos meses sin cumplir. ¿Qué haces?",
+      "checks": "Si buscas la causa y sabes tomar decisiones.",
+      "strong": "«Miro en qué etapa del embudo falla, escucho sus llamadas y le acompaño a reuniones. Hacemos un plan de un mes con objetivos concretos de actividad y habilidades. Si no mejora, hablamos con franqueza de cambiar de rol o de una salida acordada».",
+      "topic": "gestión de equipos"
+    },
+    {
+      "id": "hiring",
+      "kind": "professional",
+      "question": "¿Cómo seleccionas comerciales?",
+      "checks": "Si eliges personas que encajen con tu proceso de venta.",
+      "strong": "«Busco experiencia en ciclos de venta parecidos. En la entrevista hay un role play con una objeción real y un repaso de ventas pasadas con cifras. La incorporación son dos semanas de formación y después ventas acompañadas por mí».",
+      "topic": "selección e incorporación"
+    },
+    {
+      "id": "turnaround",
+      "kind": "experience",
+      "question": "Cuéntame cómo sacaste a un equipo de una mala racha",
+      "checks": "Si tienes experiencia real de cambios con resultado.",
+      "strong": "«El equipo llevaba tres trimestres al 70 % del objetivo. Hicimos obligatorio registrar las oportunidades en el CRM, separamos captación y gestión de clientes e introdujimos una revisión semanal de ventas. En dos trimestres llegamos al 104 % y la rotación se redujo a la mitad»."
+    },
+    {
+      "id": "motivation-scheme",
+      "kind": "professional",
+      "question": "¿Cómo diseñas la retribución variable del equipo comercial?",
+      "checks": "Si entiendes qué comportamiento premia el esquema.",
+      "strong": "«Fijo más variable por cumplimiento, con acelerador a partir del 100 %. Un indicador aparte de margen o de clientes nuevos si es el objetivo del año. El esquema lo reviso una vez al año, no a mitad de trimestre».",
+      "topic": "incentivos y KPI"
+    },
+    {
+      "id": "big-deal",
+      "kind": "experience",
+      "question": "Háblame de la venta más grande en la que hayas participado",
+      "checks": "Si sabes llevar ventas complejas personalmente.",
+      "strong": "«Un contrato de 500.000 USD con una red de clínicas, con un ciclo de 7 meses y cinco personas que influían en la decisión. Hicimos el mapa de decisión, implicamos a nuestros técnicos en un piloto y acordamos pagos por fases. El cliente renovó el segundo año»."
+    },
+    {
+      "id": "key-accounts",
+      "kind": "professional",
+      "question": "¿Cómo trabajas con las cuentas clave?",
+      "checks": "Si haces crecer los ingresos de los clientes actuales.",
+      "strong": "«Cada cuenta clave tiene un plan anual: qué productos añadir, quién decide y qué riesgos de pérdida hay. Cada trimestre me reúno personalmente con la dirección del cliente».",
+      "topic": "cuentas clave"
+    },
+    {
+      "id": "why-us",
+      "kind": "motivation",
+      "question": "¿Por qué te interesa este puesto?",
+      "checks": "Si tu experiencia coincide con el reto de la empresa.",
+      "strong": "«Entran en un segmento nuevo y van a crear el equipo desde cero. He puesto en marcha dos equipos comerciales en segmentos nuevos y ambos alcanzaron el objetivo en seis meses»."
+    },
+    {
+      "id": "salary",
+      "kind": "money",
+      "question": "¿Qué ingresos esperas?",
+      "checks": "Si conoces el mercado y cómo se paga a una dirección comercial.",
+      "strong": "Habla del fijo y del variable: «un fijo de X y un bonus por cumplimiento del equipo; cumpliendo, el total anual es Y»."
+    },
+    {
+      "id": "pricing",
+      "kind": "professional",
+      "question": "¿Cómo decides si conceder un descuento a un cliente?",
+      "checks": "Si proteges el margen.",
+      "strong": "«Solo a cambio de algo: volumen, plazo de contrato o pago por adelantado. El límite de cada comercial depende de su nivel; por encima pasa por mí con el cálculo del margen».",
+      "topic": "negociación y precio"
+    },
+    {
+      "id": "reporting",
+      "kind": "professional",
+      "question": "¿Qué enseñas a la dirección sobre el trabajo de tu equipo?",
+      "checks": "Si hablas el idioma del negocio.",
+      "strong": "«Cumplimiento del objetivo, previsión del trimestre con su nivel de confianza, embudo, principales riesgos y coste de adquisición de clientes. Y lo que necesito de la empresa para cumplir».",
+      "topic": "reporting"
+    },
+    {
+      "id": "marketing",
+      "kind": "professional",
+      "question": "¿Cómo trabajas con marketing?",
+      "checks": "Si sabes pactar la calidad de los leads.",
+      "strong": "«Definimos juntos qué es un lead de calidad y cada semana revisamos cuántos llegan a venta por canal. Movemos el presupuesto hacia los canales que dan ingresos, no volumen».",
+      "topic": "trabajo con marketing"
+    },
+    {
+      "id": "process",
+      "kind": "professional",
+      "question": "¿Qué procesos comerciales has implantado?",
+      "checks": "Si sabes hacer repetible el resultado.",
+      "strong": "«Etapas de venta con criterios de avance, guion de cualificación y un estándar de propuesta comercial. Tras implantarlo, el ciclo medio bajó de 60 a 45 días».",
+      "topic": "procesos comerciales"
+    },
+    {
+      "id": "crm-discipline",
+      "kind": "professional",
+      "question": "¿Cómo consigues que el equipo actualice el CRM?",
+      "checks": "Si implantas disciplina sin burocracia.",
+      "strong": "«Dejo en el CRM solo los campos necesarios para prever y revisar ventas. Las revisiones y los bonus se basan únicamente en sus datos: lo que no está en el sistema no cuenta»."
+    },
+    {
+      "id": "lost-deal",
+      "kind": "experience",
+      "question": "Háblame de una venta grande que perdiste",
+      "checks": "Si sacas conclusiones de las derrotas.",
+      "strong": "«Perdimos una licitación de 300.000 USD frente a un competidor más barato. Al analizarlo vimos que llegamos tarde a la dirección técnica. Ahora el mapa de influencia es obligatorio en las ventas grandes, y ganamos la siguiente licitación similar»."
+    },
+    {
+      "id": "new-market",
+      "kind": "professional",
+      "question": "¿Cómo entras en un segmento o una región nueva?",
+      "checks": "Si validas la hipótesis antes de contratar un equipo.",
+      "strong": "«Primero un piloto: dos comerciales, una lista de clientes objetivo y tres meses. Miramos la conversión y el ciclo de venta, y solo entonces ampliamos equipo y objetivo»."
+    },
+    {
+      "id": "management-style",
+      "kind": "motivation",
+      "question": "¿Cómo te describiría tu equipo?",
+      "checks": "Si conoces tus puntos fuertes y débiles como líder.",
+      "strong": "«Que exijo, pero con claridad: los objetivos y las reglas se conocen de antemano. Mi punto débil: mantuve demasiado tiempo a comerciales que no rendían; ahora decido tras dos meses de plan de desarrollo»."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "El equipo no cumple el objetivo. ¿Por dónde empiezas?",
+      "options": [
+        "Subo el número de llamadas de todos",
+        "Localizo la etapa del embudo donde se pierde y analizo la causa venta por venta",
+        "Cambio a la mitad del equipo"
+      ],
+      "correct": 1,
+      "explain": "La solución empieza por diagnosticar el embudo, no por presionar a todos."
+    },
+    {
+      "question": "Un cliente pide un 20 % de descuento. ¿Qué respondes?",
+      "options": [
+        "Se lo doy para no perder la venta",
+        "Me niego",
+        "Ofrezco descuento a cambio de volumen, plazo de contrato o pago por adelantado"
+      ],
+      "correct": 2,
+      "explain": "Un descuento a cambio de valor protege el margen."
+    },
+    {
+      "question": "«Háblame de tu principal logro»",
+      "options": [
+        "El equipo pasó del 70 % al 104 % del objetivo en dos trimestres tras reorganizar el embudo",
+        "Siempre cumplo el objetivo",
+        "Mi equipo me respeta"
+      ],
+      "correct": 0,
+      "explain": "Un resultado con cifras y plazo convence más que las frases generales."
+    },
+    {
+      "question": "¿Cómo se fija el objetivo de alguien recién incorporado?",
+      "options": [
+        "La cuota completa desde el primer día",
+        "Subida gradual hasta la cuota completa y formación con ventas reales",
+        "Sin objetivo los primeros seis meses"
+      ],
+      "correct": 1,
+      "explain": "La subida gradual reduce la rotación y permite una previsión realista."
+    },
+    {
+      "question": "«¿Por qué te vas?»",
+      "options": [
+        "El propietario se mete en mi trabajo",
+        "El equipo ya cumple y es estable; quiero crear ventas en un segmento nuevo",
+        "No me ascendieron"
+      ],
+      "correct": 1,
+      "explain": "Un objetivo cumplido y un siguiente paso son una motivación sólida."
+    }
+  ]
+}

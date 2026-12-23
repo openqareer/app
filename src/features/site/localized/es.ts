@@ -70,6 +70,14 @@ export const ES_CONTENT: SiteContent = {
         text: 'La práctica de entrevistas está en los planes de pago. Max añade el análisis posterior y ayuda para negociar la oferta.',
       },
     ],
+    tools: {
+      kicker: 'Herramientas',
+      heading: 'Pruébalo sin registrarte',
+      interviews: {
+        title: 'Preguntas de entrevista',
+        text: 'Por profesión, con el análisis de una buena respuesta.',
+      },
+    },
     tariffsHeading: 'Cuánto trabajo quieres delegar',
     tariffsLink: 'Comparar planes',
     faqHeading: 'Preguntas frecuentes',
