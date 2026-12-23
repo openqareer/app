@@ -1388,7 +1388,6 @@
 "Например, 100 000":["Zum Beispiel 100.000"],\
 "Например, бухгалтер":["Zum Beispiel Buchhalter"],\
 "Например, Москва":["Zum Beispiel Berlin"],\
-"Нет такой должности в каталоге":["Diese Position gibt es im Katalog nicht"],\
 "от":["ab"],\
 "Показать все":["Alle anzeigen"],\
 "Свернуть":["Zuklappen"],\

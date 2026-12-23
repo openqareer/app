@@ -5564,10 +5564,6 @@ msgid "Например, Москва"
 msgstr "Par exemple, Paris"
 
 #. js-lingui-explicit-id
-msgid "Нет такой должности в каталоге"
-msgstr "Ce poste n’est pas dans le catalogue"
-
-#. js-lingui-explicit-id
 msgid "от"
 msgstr "à partir de"
 
