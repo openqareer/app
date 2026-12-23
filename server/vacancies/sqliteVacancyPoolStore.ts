@@ -10,8 +10,7 @@ import { readCompanyCatalogRows } from './catalogCompanySearch';
 import { readTitleCatalogRows, titleMatches } from './catalogTitleSearch';
 import { parsePlaceRow, type PlaceCountRow } from './conditionPlaceCounts';
 import { freshnessAnchorMs, VACANCY_POOL_INDEX_FIRST_SEEN_COLUMN } from './poolLiveness';
-/** B889: сколько строк списка просматривает страница с фильтром формата и зарплаты. */
-export const FACET_SCAN_CAP = 4000;
+import { FACET_SCAN_CAP } from './vacancyCatalogProjection';
 
 interface FacetRow {
   readonly workFormat: string | null;

@@ -13,10 +13,11 @@ import { workFormatOf, type StoredWorkFormat, type WorkFormat } from '../../shar
 import { getCurrencyRates } from '../currency/cbrRates';
 import { salaryMonthRub } from '../data/catalogEntryFacets';
 import type { CatalogLanguage } from './catalogLanguageRegions';
-import type {
-  CatalogCursor,
-  CatalogEntriesPage,
-  CatalogEntriesQuery,
+import {
+  FACET_SCAN_CAP,
+  type CatalogCursor,
+  type CatalogEntriesPage,
+  type CatalogEntriesQuery,
 } from './vacancyCatalogProjection';
 import { vacancyTextLanguage, type VacancyTextLanguage } from './vacancyLanguage';
 
@@ -165,13 +166,15 @@ function read(reader: EntriesReader, request: LanguageListRequest): Omit<Cached,
   const next: Record<string, CatalogCursor> = {};
   const { from } = request;
   const places = from ? request.places.filter((place) => from[place]) : request.places;
+  // Частое слово читают просмотром: окно одно на запрос, а не на каждый город.
+  const scanCap = Math.ceil(FACET_SCAN_CAP / places.length);
   for (const place of places) {
     const page = reader({
       limit: request.perPlace,
       place,
       knownTotal: 0,
       ...(request.role ? { role: request.role } : {}),
-      ...(request.title ? { title: request.title } : {}),
+      ...(request.title ? { title: request.title, scanCap } : {}),
       ...(from ? { after: from[place]! } : {}),
     });
     if (!page) return undefined;

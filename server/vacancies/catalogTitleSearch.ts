@@ -4,7 +4,7 @@
  * читаются обычным просмотром свежих вакансий (до 0,5 с). Новый индекс не нужен.
  */
 import type { DatabaseSync } from 'node:sqlite';
-import { PUBLIC_CATALOG_ENTRY } from './publicCatalogEntry';
+import { publicCatalogEntrySql } from './catalogTextHidden';
 import type { CatalogEntriesQuery } from './vacancyCatalogProjection';
 import { titleSearchTokens } from './vacancyDeduplicator';
 
@@ -52,7 +52,7 @@ function readByKeys(database: DatabaseSync, keys: readonly string[]): TitleCatal
          FROM vacancy_cluster_keys k
          CROSS JOIN catalog_entries ON catalog_entries.cluster_id = k.cluster_id
          LEFT JOIN catalog_entry_facets f ON f.cluster_id = catalog_entries.cluster_id
-        WHERE ${["k.kind = 'title_token' AND k.key = ?", ...also, PUBLIC_CATALOG_ENTRY].join(' AND ')}
+        WHERE ${["k.kind = 'title_token' AND k.key = ?", ...also, publicCatalogEntrySql()].join(' AND ')}
         ORDER BY catalog_entries.published_ms DESC, catalog_entries.entry_key ASC`,
     )
     .all(driver, ...rest) as unknown as TitleCatalogRow[];

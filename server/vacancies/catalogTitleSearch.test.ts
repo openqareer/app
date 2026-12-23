@@ -2,16 +2,19 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
+import { languageList } from './catalogLanguageList';
 import { TITLE_KEY_CAP, readTitleCatalogRows } from './catalogTitleSearch';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
+import { FACET_SCAN_CAP } from './vacancyCatalogProjection';
 
 const directories: string[] = [];
 const stores: SqliteVacancyPoolStore[] = [];
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   stores.splice(0).forEach((store) => store.close());
   directories.splice(0).forEach((directory) => rmSync(directory, { recursive: true, force: true }));
 });
@@ -87,6 +90,31 @@ describe('поиск списка каталога по названию вак�
   it('строка без единого слова ничего не находит', () => {
     const { page } = open();
     expect(ids(page({ limit: 5, title: '!!' }))).toEqual([]);
+  });
+
+  it('скрытую карточку без текста не находит', () => {
+    vi.stubEnv('OPENQAREER_HIDE_NO_TEXT', 'on');
+    const { databasePath, page } = open();
+    const db = new DatabaseSync(databasePath);
+    db.exec("INSERT INTO catalog_text_hidden VALUES ('cluster-0')");
+    db.close();
+    expect(ids(page({ limit: 5, title: 'comptable' }))).toEqual([]);
+  });
+
+  it('страница языка делит окно просмотра между городами', () => {
+    const caps = (title?: string) => {
+      const seen: (number | undefined)[] = [];
+      const places = ['paris', 'lyon', 'lille', 'nantes'];
+      languageList({}, (query) => (seen.push(query.scanCap), { items: [], total: 0 }), {
+        code: 'fr',
+        places,
+        perPlace: 5,
+        ...(title ? { title } : {}),
+      });
+      return seen;
+    };
+    expect(caps('manager')).toEqual(Array(4).fill(FACET_SCAN_CAP / 4));
+    expect(caps()).toEqual(Array(4).fill(undefined));
   });
 
   it('листает совпадения по порядку', () => {

@@ -50,6 +50,9 @@ export interface CatalogCursor {
   readonly head?: number;
 }
 
+/** B889: сколько строк списка просматривает страница с фильтром формата и зарплаты. */
+export const FACET_SCAN_CAP = 4000;
+
 export interface CatalogEntriesQuery {
   readonly limit: number;
   readonly after?: CatalogCursor;
