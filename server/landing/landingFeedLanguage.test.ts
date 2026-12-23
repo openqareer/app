@@ -32,7 +32,10 @@ afterEach(async () => {
 async function homeApp() {
   const root = await mkdtemp(join(tmpdir(), 'openqareer-feed-'));
   directories.push(root);
-  await writeFile(join(root, 'index.html'), `<main><i>${LANDING_TOKENS.feedAmount(0)}</i></main>`);
+  await writeFile(
+    join(root, 'index.html'),
+    `<main>${LANDING_TOKENS.active}<i>${LANDING_TOKENS.feedAmount(0)}</i></main>`,
+  );
   for (const code of ['en', 'de', 'es', 'fr', 'pt-br']) {
     await mkdir(join(root, code), { recursive: true });
     await writeFile(join(root, code, 'index.html'), `<main>${LOCALIZED_FEED_SLOT}</main>`);
@@ -56,8 +59,11 @@ async function homeApp() {
 }
 
 function seed(salary: string) {
+  // Без числа открытых и строк таблицы кэш такие показания не принимает.
   setLandingStats({
     ...LANDING_STATS_SNAPSHOT,
+    activeCount: 100,
+    vacancies: Array.from({ length: 7 }, () => ({ title: 'Аналитик', salary, country: 'Россия' })),
     // Меньше пяти строк русская главная заменяет ленту таблицей вакансий.
     feed: Array.from({ length: 5 }, (_, index) => ({
       title: `Аналитик ${index}`,
