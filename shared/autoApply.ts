@@ -108,6 +108,8 @@ export const AUTO_APPLY_NOT_SENT: ReadonlySet<string> = new Set([
   'target_redirect_rejected',
   'hh_window_not_opened',
   'hh_window_not_loaded',
+  // hh.ru видит VPN и вместо страницы вакансии показывает проверку.
+  'hh_vpn_check',
   // Команда приложения отклонила запрос до открытия страницы.
   'letter_invalid',
   'resume_title_invalid',

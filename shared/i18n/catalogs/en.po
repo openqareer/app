@@ -588,7 +588,7 @@ msgstr "{count, plural, one {# rejection} other {# rejections}}: what to fix"
 #. js-lingui-explicit-id
 #: src/features/b640/responses/model/autoApplyNotice.ts:145
 msgid "{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} отправки: откройте приложение на компьютере"
-msgstr ""
+msgstr "{count, plural, one {# application is} other {# applications are}} waiting to be sent: open the app on your computer"
 
 #. js-lingui-explicit-id
 #: server/domain/statusSignals.ts:126

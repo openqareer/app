@@ -84,7 +84,7 @@ describe('автоотклики: исход из окна hh.ru', () => {
   });
 
   it('шаг до отправки — не отправлено, всё неизвестное — «могло уйти»', () => {
-    for (const code of ['no_response_button', 'resume_not_found', 'letter_invalid']) {
+    for (const code of ['no_response_button', 'resume_not_found', 'letter_invalid', 'hh_vpn_check']) {
       expect(settledOutcome('failed', code)).toEqual({ kind: 'failed', code });
     }
     // Окно не появилось после нажатия или вход пропал: отклик мог уйти без окна.

@@ -201,10 +201,12 @@ describe('выдача автоотклика приложению', () => {
     const next = queue(harness, { clusterId: '2' });
     await harness.service.claim('alice', at(20));
     resumePlatform(harness.actions, 'alice', 'hh');
-    await claimDue(harness, 30);
-    harness.service.settle('alice', next.id, { outcome: 'failed', failureCode: 'no_confirmation' }, at(31));
+    // Час после неясного исхода hh.ru отдыхает и после «Продолжить».
+    expect((await claimDue(harness, 30)).task).toBeNull();
+    expect((await claimDue(harness, 90)).task?.taskId).toBe(next.id);
+    harness.service.settle('alice', next.id, { outcome: 'failed', failureCode: 'no_confirmation' }, at(91));
 
-    expect(harness.service.settle('alice', item.id, { outcome: 'sent' }, at(32))).toBe(true);
+    expect(harness.service.settle('alice', item.id, { outcome: 'sent' }, at(92))).toBe(true);
 
     expect(platformStopOf(harness.actions, 'alice', 'hh')).toEqual({ code: 'no_confirmation', itemId: next.id });
   });
